@@ -1,0 +1,93 @@
+MODULE fr10
+% FOR limit, kinds of limit. Each loop has a body that changes what the limit reads from.
+% Rounds are counted in s. By the manual (RM p.115) every loop below would run 3 times, except
+% where the body ends it with WHILE (loops 5 and 8, which would run 3 and 3 too).
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, n, s, k
+INTEGER ARRAY : a(0:4)
+TYPE rec = RECORD
+  INTEGER : c
+ENDRECORD
+rec : r
+ROUTINE VOID,VOID (INTEGER) : p(pv)
+  OUTPUT(1,'I8',pv)
+ENDROUTINE
+ROUTINE VOID,VOID : zap
+  1 =: n
+ENDROUTINE
+ROUTINE INTEGER,INTEGER : lim
+  n RETURN
+ENDROUTINE
+ROUTINE VOID,VOID : locloop
+  INTEGER : li, ls, lm
+  3 =: lm ; 0 =: ls
+  FOR li IN 1:lm DO
+    ls + 1 =: ls
+    1 =: lm
+  ENDFOR
+  p(ls)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  % 1 plain variable, body stores 1 into it
+  3 =: n ; 0 =: s
+  FOR i IN 1:n DO s + 1 =: s ; 1 =: n ENDFOR
+  p(s)
+  % 2 plain variable, body does not change it (control)
+  3 =: n ; 0 =: s
+  FOR i IN 1:n DO s + 1 =: s ENDFOR
+  p(s)
+  % 3 constant limit
+  0 =: s
+  FOR i IN 1:3 DO s + 1 =: s ; 1 =: n ENDFOR
+  p(s)
+  % 4 expression n + 0 (an operation)
+  3 =: n ; 0 =: s
+  FOR i IN 1:n + 0 DO s + 1 =: s ; 1 =: n ENDFOR
+  p(s)
+  % 5 plain variable the body makes larger: manual 3 rounds; re-read: no end, WHILE ends it at 8
+  3 =: n ; 0 =: s
+  FOR i IN 1:n DO s + 1 =: s ; n + 1 =: n ; WHILE s < 8 ENDFOR
+  p(s)
+  % 6 a call as limit, the body changes what the call reads
+  3 =: n ; 0 =: s
+  FOR i IN 1:0 lim DO s + 1 =: s ; 1 =: n ENDFOR
+  p(s)
+  % 7 a component of a record
+  3 =: r.c ; 0 =: s
+  FOR i IN 1:r.c DO s + 1 =: s ; 1 =: r.c ENDFOR
+  p(s)
+  % 8 an array element with a constant index
+  3 =: a(2) ; 0 =: s
+  FOR i IN 1:a(2) DO s + 1 =: s ; 1 =: a(2) ENDFOR
+  p(s)
+  % 9 an array element with a variable index
+  2 =: k ; 3 =: a(2) ; 0 =: s
+  FOR i IN 1:a(k) DO s + 1 =: s ; 1 =: a(2) ENDFOR
+  p(s)
+  % 10 plain variable changed by a call in the body
+  3 =: n ; 0 =: s
+  FOR i IN 1:n DO s + 1 =: s ; zap ENDFOR
+  p(s)
+  % 11 the lower bound is a variable the body changes (read once into i by any reading)
+  1 =: n ; 0 =: s
+  FOR i IN n:3 DO s + 1 =: s ; 3 =: n ENDFOR
+  p(s)
+  % 13 a local variable of a routine as limit
+  locloop
+  % 14 a list: two ranges, the second with a plain variable limit
+  3 =: n ; 0 =: s
+  FOR i IN 1:2, 1:n DO s + 1 =: s ; 1 =: n ENDFOR
+  p(s)
+  % 15 REVERSE, the lower bound is a plain variable, the body makes it smaller:
+  %    manual 3 rounds (5,4,3); re-read each round 5 rounds
+  3 =: n ; 0 =: s
+  FOR i IN REVERSE n:5 DO s + 1 =: s ; 1 =: n ENDFOR
+  p(s)
+  % 16 REVERSE, the lower bound is a plain variable, the body makes it larger:
+  %    manual 3 rounds; re-read each round 1 round
+  3 =: n ; 0 =: s
+  FOR i IN REVERSE n:5 DO s + 1 =: s ; 5 =: n ENDFOR
+  p(s)
+ENDROUTINE
+ENDMODULE

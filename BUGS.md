@@ -1221,6 +1221,16 @@ the text - no suffix reaches the encoder; writing the four bytes with `.byte` wo
 stays open here, with the fix named: in `max_size()` let a CONSTANT operand have the ceiling of its own data part (`O_WS`)
 when the text names it with a suffix, or always. Owner of that repository to decide.
 
+### C18 - A FOR limit that is a record component is read again every round (open, 2026-10-13)
+
+Found by the analysis of Q2 (`docs/analysis-q2-for-limit.md`). Probe `be/FR10` loop 7: a FOR
+whose limit is a record component `r.c` that the body changes. Both real compilers (PLANC-500 G
+and PLANC-100 F) copy the limit once and run 3 rounds, as the manual says; ours reads the
+component again every round and runs 1. Wrong against the manual and against both real
+compilers, so it needs fixing whatever the owner picks for Q2. Why `for_keeps` in
+`src/fe/lower.c` lets a component through is not looked at. `FR10` is in no gate list until
+this is fixed.
+
 ### C17 - A routine inside a routine inside a routine (depth 2 built; deeper and the first routine with a temporary open, card T3b)
 
 **Done.** Probes `be/LR04` (depth 2, parameters and values) and `be/LR08` (two routines inside one, a local word, a
