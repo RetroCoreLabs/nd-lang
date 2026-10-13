@@ -198,11 +198,12 @@ static int packed_jump(cg *g, const ir_expr *e, int target, int when)
  *     record of 3 bytes has a pack word that reaches one byte past its end: that byte is
  *     read and written back as it was.
  *   The value of the store, when it is used (`used`; "m =: v.py =: n"): the register
- *     is cut to what the component now holds - Wn AND mask for a component that is
- *     never negative, the two W SHA for one with a sign - as src/be-nd500/packed.inc
- *     does, where the rule, the manual lines (RM 6148, 6163) and the probe are
- *     (tests/oracle/be PKU08). PLANC-500 G stores the uncut register on and prints 13
- *     where the component holds 5: a WRITTEN DIFFERENCE (BUGS.md A2).
+ *     UNCUT, as PLANC-500 G hands it on (tests/oracle/be PKU08: W1 := m; W1 PUTBF;
+ *     W1 =: n - the real program prints 13 where the component holds 5, and 300 where
+ *     it holds 4; with a sign BY WCONV BY2,W3; W3 =: n). The manual's value is the cut
+ *     one (RM 6148, 6163); ours copies the real compiler since card R2 (owner's rule of
+ *     2026-10-13; docs/be-nd500/byte-differences.md 27). Until then this file cut the
+ *     register (Wn AND mask, or the two W SHA).
  *
  * An element of a row of bits:
  *   Rule: the constant TRUE is BI SET1 array(Wn), FALSE BI STZ array(Wn); any other
@@ -240,13 +241,8 @@ static txt packed_store(cg *g, const ir_expr *e, int used)
         out(g, "    %s = %s;\n", r.s, lazy ? operand(g, src, src->size).s : v.s);
         out(g, "    planc_st4(%s, (planc_ld4(%s) & ~0x%lxu) | ((%s & 0x%lxu) << %ldu));\n", w.s,
             w.s, packed_mask(width) << dst->value, r.s, packed_mask(width), (long)dst->value);
-        if (used && dst->hi) {
-            /* W SHA Wn,32-width ; W SHA Wn,-(32-width) */
-            out(g, "    %s = planc_sha(4, %s, %du);\n", r.s, r.s, 32 - width);
-            out(g, "    %s = planc_sha(4, %s, 0x%xu);\n", r.s, r.s,
-                (unsigned)((256 - (32 - width)) & 0xFF));
-        } else if (used)                        /* Wn AND mask */
-            out(g, "    %s = %s & 0x%lxu;\n", r.s, r.s, packed_mask(width));
+        /* the value of the store is the register UNCUT (card R2, see the head comment) */
+        (void)used;
         return r;
     }
     lazy = is_operand(src, src->size);

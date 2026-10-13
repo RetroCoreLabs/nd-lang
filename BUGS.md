@@ -252,12 +252,13 @@ single components and the byte and bit of single elements, both machines:
 `tests/unit/test_layout.c` (`planc_component_get` and `planc_bit_element_get` in
 `src/fe/planc.h` are there for them).
 
-**A written difference from PLANC-500 G, round fifteen (`PKU01`, held to one place in
-`tests/bytes/OPEN`):** the value of `++` or `--` on a component of some bits WITHOUT a sign,
+**Closed by card R2 (2026-10-13), copied from PLANC-500 G against the manual (`PKU01`, the real
+object now):** the value of `++` or `--` on a component of some bits WITHOUT a sign,
 when it is used ("++ v.py =: n"). PLANC-500 G hands the uncut register on (`W2 + 1B; W2 PUTBF;
-W2 =: n`: n is 8 after 7 where the component holds 0, the fault of `PKU08` below). The value of
-`++ x` is the new content of x (RM 6148); ours writes `W2 AND 7B` first - one instruction at
-program 321B. The component with a sign is cut by the two `W SHA` in the real code too.
+W2 =: n`: n is 8 after 7 where the component holds 0, as `PKU08` below). The value of
+`++ x` is the new content of x (RM 6148); until card R2 ours wrote `W2 AND 7B` first. Now ours
+writes what the real compiler writes (`docs/be-nd500/byte-differences.md` 27). The component
+with a sign is cut by the two `W SHA` in the real code too.
 **NOT a written difference, and wrongly said to be one until round fifteen:** `:=:` on a
 component (`PKU02`). The real code leaves `n` as it was in `n :=: v.py`, and so does the
 manual: the exchange of two places is `i :=: j =: i` (RM 6219). Real, manual and ours print
@@ -266,15 +267,16 @@ manual: the exchange of two places is `i :=: j =: i` (RM 6219). Real, manual and
 -5 -5 -5 2 300 300 300 -1 and the object is the real one byte for byte (section 21.6 of
 `docs/be-nd500/byte-differences.md`).
 
-**A written difference from PLANC-500 G:** the value of a store into a component of some
-bits, when it is used ("m =: v.py =: n"). PLANC-500 G stores the uncut register on: its
-program prints 13 for n where the 3-bit component then holds 5, and 300 where it holds 4
-(probe `tests/oracle/be/PKU08`, listing 62B to 103B). The manual: the conversion to the
-receiving data-element, with truncation, takes place before the store, and the store does
-not change the value (RM 6148, 6163) - the reading decided for bytes with probe BE08. Ours
-cuts the register to the component after the store (`Wn AND mask`, or the two `W SHA` for a
-component with a sign) and prints 5 and 4, on the ND-500 and natively. `PKU08` is on
-`tests/bytes/OPEN` and in no run-and-compare list.
+**Closed by card R2 (2026-10-13), copied from PLANC-500 G against the manual:** the value of a
+store into a component of some bits, when it is used ("m =: v.py =: n"). PLANC-500 G stores the
+uncut register on: its program prints 13 for n where the 3-bit component then holds 5, and 300
+where it holds 4 (probe `tests/oracle/be/PKU08`, listing 62B to 103B). The manual: the
+conversion to the receiving data-element, with truncation, takes place before the store, and
+the store does not change the value (RM 6148, 6163). Until card R2 ours cut the register to the
+component after the store (`Wn AND mask`, or the two `W SHA` for a component with a sign) and
+printed 5 and 4. Now ours writes no cut, on the ND-500 and natively, and prints 13 and 300:
+`PKU08` is the real object and the real domain file, and it is in `e2e_nd500` and `e2e_host`
+(`docs/be-nd500/byte-differences.md` 27, which also lists the shapes that were not measured).
 
 **Refused by name** (`not compiled yet: ...`), each measured on PLANC-500 G unless said
 (section 11 of the measurement file has the real code of each):

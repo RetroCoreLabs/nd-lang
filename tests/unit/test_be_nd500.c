@@ -1862,6 +1862,62 @@ static void t_monitor_call_array_call(void)
     planc_source_free(source);
 }
 
+/* The value of a store into a component of some bits, and of "++" on one, when it is used
+ * (card R2; probes be/PKU08 and be/PKU01, real listings read in order). PLANC-500 G hands
+ * the UNCUT register on: nothing stands between the PUTBF and the store of the value for a
+ * component without a sign (no Wn AND mask), and for one with a sign only the BY WCONV of
+ * the taker (no W SHA pair behind a plain store; "++" keeps its two shifts). The manual's
+ * value is the cut one (RM 6148, 6163); ours copies the real compiler (owner's rule of
+ * 2026-10-13, docs/be-nd500/byte-differences.md 27). */
+static void t_packed_value_uncut(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "TYPE pr = RECORD PACKED\n"
+        "  BOOLEAN : pz\n"
+        "  INTEGER RANGE (0:7) : py\n"
+        "  INTEGER RANGE (-8:7) : ps\n"
+        "ENDRECORD\n"
+        "INTEGER ARRAY : stack(0:400)\n"
+        "INTEGER : n, m\n"
+        "pr : v\n"
+        "PROGRAM : main\n"
+        "  INISTACK stack\n"
+        "  13 =: m\n"
+        "  m =: v.py =: n\n"
+        "  -3 =: m\n"
+        "  m =: v.ps =: n\n"
+        "  ++ v.py =: n\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* PKU08 62B to 103B: W1 := m; R := v; W1 PUTBF R.0B,34B,3B; W1 =: n */
+        "        w1 putbf r.0,$28,$3\n"
+        "        w1 =: d_N\n",
+        /* PKU08 262B to 307B: W2 PUTBF R.0B,30B,4B; BY WCONV BY2,W3; W3 =: n */
+        "        w2 putbf r.0,$24,$4\n"
+        "        by wconv r2,r3\n"
+        "        w3 =: d_N\n",
+        /* PKU01 305B to 323B: W2 GETBF; W2 + 1B; W2 PUTBF; W2 =: n (here the register
+         * given out is W1: nothing is stamped in front of it) */
+        "        w1 getbf r.0,$28,$3\n"
+        "        w1 + $1\n"
+        "        w1 putbf r.0,$28,$3\n"
+        "        w1 =: d_N\n"
+    };
+    char *as;
+
+    expect_program("the uncut value of a packed store", src, want, sizeof want / sizeof want[0]);
+    /* and no cut anywhere in the program: neither the mask nor the pair of shifts */
+    as = compile("the uncut value of a packed store", src, strlen(src), 1);
+    CHECK(as != NULL);
+    if (as) {
+        CHECK(strstr(as, " and $7") == NULL);
+        CHECK(strstr(as, "w sha") == NULL);
+    }
+    free(as);
+}
+
 /* A single value stored into a whole BYTES data-element fills it (probes BE33, TS01,
  * TS03; regs.inc, val_fill): a value that is worked out goes into a byte of the frame of
  * its own, eight bytes are kept for a string descriptor, W2 CLR, BYn SFILL descriptor. */
@@ -2153,6 +2209,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.routine_with_its_own_stack", t_routine_with_its_own_stack },
     { "be_nd500.monitor_call", t_monitor_call },
     { "be_nd500.monitor_call_array_call", t_monitor_call_array_call },
+    { "be_nd500.packed_value_uncut", t_packed_value_uncut },
     { "be_nd500.fill_bytes", t_fill_bytes },
     { "be_nd500.arrays_and_records", t_arrays_and_records },
     { "be_nd500.using", t_using },

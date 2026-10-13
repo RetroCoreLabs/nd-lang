@@ -200,10 +200,11 @@ static const program programs[] = {
      * the start value of a record with components of some bits (PKU09). NOT in the
      * list, for the reason BE08 is not - the real program's output is not the manual's
      * and ours follows the manual: dcl/PKR05 (16 bits "= an 8-bit component" in a packed
-     * record: the real program prints 1 and 515, ours 258 and 772; BUGS.md A18) and
-     * be/PKU08 (the value of a store into a component of some bits: the real program
-     * prints 13 and 300, ours 5 and 4; BUGS.md A2). */
-    P("dcl/PKW03"), P("be/PKU06"), P("be/PKU07"), P("be/PKU09"),
+     * record: the real program prints 1 and 515, ours 258 and 772; BUGS.md A18).
+     * be/PKU08 (the value of a store into a component of some bits) IS in the list since
+     * card R2: ours copies the real compiler and prints 13 and 300 as the real program
+     * does, where the manual gives 5 and 4 (docs/be-nd500/byte-differences.md 27). */
+    P("dcl/PKW03"), P("be/PKU06"), P("be/PKU07"), P("be/PKU08"), P("be/PKU09"),
     /* round five: a compare of two part results and the register given out behind it
      * (RM11); parts of arrays and whole arrays as parameters, the address of an element
      * as a value, and the words of the frame a descriptor is built in (AP01 to AP03) */
@@ -215,6 +216,11 @@ static const program programs[] = {
      * 0; the manual gives 1 21 31 7, and ours clears the rest of the register - BUGS.md
      * C8). */
     P("be/RM12"), P("be/FL01"),
+    /* Since the owner's rule "copy the real compiler" (2026-10-13) these three are the
+     * real object (tests/bytes/MATCH: be/NW01 and be/TS05 since card Q1B, be/CS09 since
+     * card R1), so they are run and compared like every other probe: what was said
+     * above about be/NW01 and be/CS09 staying out is no longer true. */
+    P("be/NW01"), P("be/TS05"), P("be/CS09"),
     /* more words of the frame: a FOR limit inside a handler, a FOR whose start value has
      * a part result, a CASE selector, FOR over a list (FL02, FL03). NOT in the list:
      * be/FL04 - a handler whose own part result waits takes the word the statement it

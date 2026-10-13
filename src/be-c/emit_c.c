@@ -529,7 +529,12 @@ static txt gen(cg *g, const ir_expr *e)
         if (e->a->nonneg) {
             /* never negative: the register is used as it is (CP 4.4, probe GEN31) */
             a = gen(g, e->a);
-            if (e->a->kind == IRX_STORE && e->a->a->size > e->a->size) {
+            /* NOT for a store into a component of some bits: there the uncut register is
+             * the value, as PLANC-500 G hands it on (card R2; tests/oracle/be PKU08:
+             * W1 := m; W1 PUTBF; W1 =: n prints 300 for n where the 3-bit component holds
+             * 4; packed.inc, packed_store). */
+            if (e->a->kind == IRX_STORE && e->a->a->size > e->a->size &&
+                e->a->b->kind != IRX_BITFIELD) {
                 /* the value of a store is the value stored (RM 6146): after a store into
                  * a narrower place the register still holds the wide value, so it is cut
                  * here before it is used as the value of the store.

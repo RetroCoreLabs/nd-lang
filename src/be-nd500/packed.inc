@@ -483,8 +483,8 @@ static void packed_forget_elements(emitter *em)
  * What the register memory is told: see the head of this file.
  * Limit: the value of such a store, when the store is itself used as a value
  *   ("5 =: v.py =: n"): for a component of some bits see the comment at that place in
- *   the function (the register is cut to the component - a written difference from
- *   PLANC-500 G, probe PKU08). For an element of a row of bits it is the register that
+ *   the function (the uncut register, as PLANC-500 G writes it - a difference with the
+ *   manual, probe PKU08). For an element of a row of bits it is the register that
  *   was stored (a BOOLEAN: 0 or 1 either way).
  */
 static void packed_store(emitter *em, const ir_expr *e, value *res)
@@ -531,35 +531,31 @@ static void packed_store(emitter *em, const ir_expr *e, value *res)
              * THE VALUE OF A STORE INTO A COMPONENT OF SOME BITS, WHEN IT IS USED
              * ("m =: v.py =: n")
              *
-             * Rule: after the PUTBF the register is cut to what the component now holds
-             *   - Wn AND mask for a component that is never negative, the two shifts
-             *   W SHA Wn,32-width ; W SHA Wn,-(32-width) for one with a sign - and that
-             *   is the value of the store.
-             * Why: the value of a store into a place too small for the value is the value
-             *   as it was cut to the place (RM 6148: the conversion to the receiving
-             *   data-element, with truncation, takes place before the store; RM 6163:
-             *   the store does not change the resulting value) - the reading the owner
-             *   decided for bytes (probe BE08). PLANC-500 G does NOT cut: it stores the
-             *   whole register on.
+             * Rule (COPIED FROM PLANC-500 G, owner's rule of 2026-10-13): the register
+             *   that was stored is the value of the store, UNCUT. Nothing is written
+             *   behind the PUTBF. The register then counts as a value of the component's
+             *   type: one that is never negative is used whole (W1 =: n), one with a sign
+             *   is widened from its byte by whoever takes it (BY WCONV BY2,W3; W3 =: n).
              * Evidence: tests/oracle/be PKU08 on PLANC-500 G - "13 =: m; m =: v.py =: n"
              *   with py RANGE (0:7) is W1 := m; W1 PUTBF R.0B:S,34B,3B; W1 =: n (listing
              *   62B to 103B) and prints 13 for n where the component holds 5; with 300
              *   it prints 300 and 4. With ps RANGE (-8:7): W2 PUTBF ..; BY WCONV BY2,W3;
-             *   W3 =: n (276B to 307B). The two shifts behind a PUTBF are the real
-             *   compiler's own for "++ component" with a sign (PKU01 226B to 237B).
-             * Limit: a WRITTEN DIFFERENCE from PLANC-500 G - ours prints 5 and 4 where
-             *   the real program prints 13 and 300 (BUGS.md A2; PKU08 is in no
-             *   run-and-compare list). The register names no data-element afterwards.
+             *   W3 =: n (276B to 307B), prints -3 and -3.
+             * DIFFERENCE WITH THE MANUAL (docs/be-nd500/byte-differences.md 27): RM 6148
+             *   says the conversion to the receiving data-element, with truncation, takes
+             *   place before the store, and RM 6163 that the store does not change the
+             *   resulting value - so the manual's value is the CUT one (5 and 4). Until
+             *   card R2 ours cut the register (Wn AND mask, or the two W SHA) and printed
+             *   5 and 4; now it prints 13 and 300 as the real program does.
+             * Limit: measured for a component of 3 and of 4 bits of a record of the
+             *   module, the value a plain data-element, the taker a store into a word.
+             *   The register names no data-element afterwards.
              */
-            int n = r - E_W1 + 1, width = (int)dst->lo;
-            if (dst->hi) {
-                out(em, "        w sha r%d,$%d\n", n, 32 - width);
-                out(em, "        w sha r%d,$%d\n", n, -(32 - width));
+            int width = (int)dst->lo;
+            if (dst->hi)
                 rm->zext[r] = 4;
-            } else {
-                out(em, "        w%d and $%ld\n", n, (long)((1ul << width) - 1ul));
+            else
                 rm->zext[r] = width <= 8 ? 1 : width <= 16 ? 2 : 4;
-            }
             rm->ent[r].kind = WH_NONE;
             rm->ent[r].val = NULL;
             take(em, res, r, size);
@@ -625,13 +621,14 @@ written:
  *   124B to 161B (W2 then W3: the first register is stamped), "++ v.ps" (RANGE (-8:7)) 217B
  *   to 237B, "++ v.py =: n" 305B to 323B (W2 =: n), "-- v.ps =: n" 342B to 402B (the two
  *   shifts, then BY WCONV BY2,W3 and W3 =: n).
- * WRITTEN DIFFERENCE FROM PLANC-500 G (BUGS.md A2): when the value of "++" is USED and the
- *   component is one without a sign, the real compiler hands the uncut register on: "++
- *   v.py =: n" with py = 7 gives n = 8 where the component holds 0 (the same fault as the
+ * COPIED FROM PLANC-500 G, AGAINST THE MANUAL (owner's rule of 2026-10-13; card R2): when
+ *   the value of "++" is USED and the component is one without a sign, the real compiler
+ *   hands the uncut register on: "++ v.py =: n" is W2 GETBF; W2 + 1B; W2 PUTBF; W2 =: n
+ *   (PKU01 305B to 323B), so with py = 7 n is 8 where the component holds 0 (the same as the
  *   value of a store into a component, probe PKU08). The manual's value of "++ x" is the
- *   new content of x. Ours cuts the register to the component (Wn AND mask) when the value
- *   is used and the component has no sign; one instruction more than the real object at
- *   that place only (PKU01 321B). With a sign the real code is cut already (the two shifts).
+ *   new content of x. Ours writes what the real compiler writes; until card R2 it cut the
+ *   register (Wn AND mask). With a sign the real code is cut already (the two shifts).
+ *   docs/be-nd500/byte-differences.md 27.
  * Limit: only a component of a record that is a data-element of the module, of 2 to 31
  *   bits (a BOOLEAN or an enumeration of one bit is no number to count). A record behind a
  *   pointer, a local record and an element of an array of records were not measured and
@@ -661,7 +658,7 @@ static void packed_incr(emitter *em, const ir_expr *e, int used, value *res)
         out(em, "        w sha r%d,$%d\n", n, -(32 - width));
         rm->zext[r] = 4;
     } else if (used) {
-        out(em, "        w%d and $%ld\n", n, (long)((1ul << width) - 1ul));
+        /* no cut: the uncut register is the value (see the head comment, card R2) */
         rm->zext[r] = width <= 8 ? 1 : width <= 16 ? 2 : 4;
     } else
         rm->zext[r] = 4;

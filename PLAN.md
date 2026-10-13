@@ -101,6 +101,13 @@ the same day (`e2e_nd100`, `planc_unit_tests`, `brf_unit`).
   for any call. The chat cannot run on the host without these five. (a) Keep the handlers as an optional object until
   ndmonlib has the calls, then delete them (what is done now). (b) Wait: the chat runs on the host when ndmonlib's owner
   has the five calls (`docs/host/ndmonlib-review.md` N10, N11). Blocks: phase 6 todo 6.
+- **Q21 - Must a host program print what the real ND-500 program prints where that comes from the real compiler's
+  register memory?** Example `be/BE08`: `300 =: w; w =: u1; u1 =: w` with `u1` an `INTEGER RANGE (0:255)`. The real
+  ND-500 program and ours for the ND-500 print 300 (card R1). Ours for the host prints 44, the manual's value: the C back
+  end has no register memory and cannot know "the register still holds `u1`". (a) Leave the host on the manual's value in
+  these shapes and keep them out of `e2e_host` by name. (b) Give the C back end the same register memory, so that the
+  host prints 300: much work, and every rule of `regs.inc` then lives twice. Where the real value shows inside ONE
+  expression (card R2, `PKU08`) the host already copies it. Blocks: phase 2 todo 9.
 - **Q20 - Who starts the message system on the host.** `ndxmsgd` is started by hand, once, before the chat programs (as
   START-XMSG is on SINTRAN); without it the programs get 16933 and say so. (a) Keep that. (b) The first program that
   needs XMSG starts `ndxmsgd` itself and it ends when the last program has gone (needs a way to start a process on
@@ -215,9 +222,13 @@ the compile by name).
     instruction takes no halfword literal; located in `optable.c`: `max_size()` gives a constant the ceiling of the
     instruction's data type, `BUGS.md` C16). Ours works round all five; the fix belongs in pcc-nd500.
 
-Written differences that stay (ours follows the manual, each held to exact places or run-listed): `RM07`, `PT01`,
-`PKU01` (round fifteen: the value of `++` on a component without a sign, A2), `PL01`, `GEN22`, `BE22` (one place of the assembler, C16), `NW01`, `BE40`, `BE06`, `TS05`, `CS08`, `CS09`, `FL04`, `FR04`, `PKU08`, `PKR05` (A18), `BE08` (C8; on no list
-on purpose). Nothing to do for them except Q1 and Q2.
+8. [back end] The old written differences, one card each under the owner's rule "copy the real compiler" (probe the edges
+   on the real compiler first, then copy, then write the difference with the manual): `RM07`, `PT01`, `PL01`, `GEN22`
+   (what the register memory keeps over `++` and over a store through a pointer, C8), `CS08` (no RET behind a CASE whose
+   groups all return, C12), `FL04` (the frame word of a handler's part result, C9), `FR04` (FOR over an enumeration IN
+   REVERSE, C12), `PKR05` (A18). Each is held to exact places in `tests/bytes/OPEN` until its card. `BE22` is one place
+   of the assembler (C16, todo 7). Done: `BE08`, `CS09` (card R1), `PKU08`, `PKU01` (card R2).
+9. [back end, host] The host side of the copied differences waits for Q21.
 
 ### 3. ndlink
 

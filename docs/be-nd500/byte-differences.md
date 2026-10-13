@@ -2794,3 +2794,48 @@ mark there) were not measured.
 **Tests.** The 19 probes are in `tests/oracle/MANIFEST`, `tests/bytes/MATCH` (with real
 `.LIST` and `.NRF` in `tests/bytes/golden`), `tests/ndlink/order/LIST` with a packed real
 domain each, and in `e2e_nd500`. Unit case `be_nd500.store_narrow_whole_register`.
+
+**Host.** Card R1 did not change the host back end (`src/be-c`): a program built for the host
+still prints 44 for `BE08`, and `BE08` is not in `e2e_host`. The host back end has no register
+memory, so it cannot say "the register still holds `u1`". Whether the host must print what the
+real ND-500 program prints in these shapes is a decision for the owner (`PLAN.md`, Q21).
+
+## 27. Card R2: the value of a store into a component of some bits, and of `++` on one, is the uncut register (PKU08, PKU01 copied)
+
+**Manual.** RM 6148: the conversion to the receiving data-element, with truncation, takes place
+before the store. RM 6163: the store does not change the resulting value. So the value of
+`m =: v.py =: n` with `py` an `INTEGER RANGE (0:7)` component of a `RECORD PACKED` is the value
+as the three bits hold it, and the value of `++ v.py` is the new content of `v.py`.
+
+**Real compiler (PLANC-500 G, measured; listings in `tests/bytes/golden`, read in address order).**
+
+| probe | source | real code | real prints | manual gives |
+|---|---|---|---|---|
+| `PKU08` 62B | `13 =: m; m =: v.py =: n` | `W1 := m; R := v; W1 PUTBF R.0B:S,34B,3B; W1 =: n` | n 13, component 5 | 5, 5 |
+| `PKU08` 163B | `300 =: m; m =: v.py =: n` | the same with W2 | n 300, component 4 | 4, 4 |
+| `PKU08` 262B | `-3 =: m; m =: v.ps =: n`, `ps` RANGE (-8:7) | `W2 := m; W2 PUTBF R.0B:S,30B,4B; BY WCONV BY2,W3; W3 =: n` | -3, -3 | -3, -3 |
+| `PKU01` 305B | `++ v.py =: n` | `W2 GETBF; W2 + 1B; W2 PUTBF; W2 =: n` | 3 (from 2) | 3 |
+| `PKU01` 350B | `-- v.ps =: n` | `GETBF; W2 - 1B; PUTBF; W SHA W2,34B; W SHA W2,-34B; BY WCONV BY2,W3; W3 =: n` | -5 | -5 |
+
+The register that was stored is handed on as it is. For a component that is never negative
+nothing stands between the `PUTBF` and the next use, so a value that does not fit shows whole
+(13 and 300). For a component with a sign the taker widens the low BYTE (`BY WCONV`), not the
+four bits: -3 fits, so the probe does not show a difference there. `++` and `--` on a component
+with a sign keep their two shifts (they were the real object before).
+
+**Ours (before).** `packed_store` and `packed_incr` in `src/be-nd500/packed.inc` cut the register
+behind the `PUTBF` (`Wn AND mask`, or the two `W SHA` for a plain store into a component with a
+sign) and the program printed 5 and 4. The host back end (`src/be-c/packed.inc`, `emit_c.c`) did
+the same in C.
+
+**Ours (now).** No cut in either back end. `PKU08` and `PKU01` are the real object byte for byte
+and left `tests/bytes/OPEN`; `PKU08` is the real domain file (`domains_nd500`), and it is in the
+run lists `e2e_nd500` and `e2e_host`, where it prints 13 5 300 4 -3 -3 like the real program.
+
+**Not proven.** Only the shapes in the table were run on the real compiler: a component of 3 and
+of 4 bits of a record of the module, the value a plain data-element, the taker a store into a
+word. Not measured: a value with a sign that does not fit the byte (`-200 =: m; m =: v.ps =: n`),
+a taker other than a store into a word, a record behind a pointer or in a routine.
+
+**Tests.** Unit case `be_nd500.packed_value_uncut`; `PKU08` and `PKU01` in `tests/bytes/MATCH`,
+`tests/ndlink/order/LIST` with a packed real domain each, `tests/oracle/MANIFEST`.
