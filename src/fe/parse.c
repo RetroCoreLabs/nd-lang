@@ -1075,9 +1075,9 @@ static fe_type *parse_record_body(parser *p, fe_type *base)
     if (tk(p)->kind != PLANC_TOK_EOS && starts_type(p)) {
         /* A component written on the line of RECORD: ILLEGAL SYNTAX "<its first word>"
          * and the warning "- IN RECORD SPECIFICATION", and the components are read on
-         * as usual (probes tests/oracle/dcl RC01 and RC03 on PLANC-500 G, "TYPE pair =
+         * as usual (probes tests/oracle/dcl ROL01 and ROL03 on PLANC-500 G, "TYPE pair =
          * RECORD INTEGER : f, g"; ENDRECORD behind the last component on its line is
-         * fine, RC02; BUGS.md B9). Until 2026-10-14 ours took it in silence. */
+         * fine, ROL02; BUGS.md B9). Until 2026-10-14 ours took it in silence. */
         error_syntax(p);
         diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_RECORD_SPEC, "- IN RECORD SPECIFICATION");
         p->failed = 0;

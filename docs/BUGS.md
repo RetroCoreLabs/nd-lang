@@ -249,16 +249,18 @@ the real message, built in the front end, the row struck from the document.
 
 ## B9 - A RECORD type written on one line: the real compiler refuses it, ours takes it (FIXED 2026-10-14)
 
-Found 2026-10-14 with probe `tests/oracle/dcl/RC01` (`TYPE pair = RECORD INTEGER : f, g ENDRECORD` on
+Found 2026-10-14 with probe `tests/oracle/dcl/ROL01` (`TYPE pair = RECORD INTEGER : f, g ENDRECORD` on
 one line): PLANC-500 G gives `ILLEGAL SYNTAX "INTEGER"` and the warning `- IN RECORD SPECIFICATION`,
 both on that line. Ours compiles the type without a word. Probably the components of a record must
 start on a line of their own, but one probe cannot tell which part of the line is the fault (the
 word behind RECORD, the ENDRECORD on the same line, or both). To do: vary it (components on the next
 line with ENDRECORD on the same line as the last component, and the other way round), then build the
-rule. DONE the same day: RC02 (components on the next line, ENDRECORD behind them) has no message;
-RC03 (a component on the line of RECORD, ENDRECORD on the next) has the same two as RC01. So a
+rule. DONE the same day: ROL02 (components on the next line, ENDRECORD behind them) has no message;
+ROL03 (a component on the line of RECORD, ENDRECORD on the next) has the same two as ROL01. So a
 component on the line of RECORD is the fault; the components are then read on as usual. Built in
-`parse_record_body` (new message id PLANC_D_RECORD_SPEC); RC01 to RC03 are in `tests/oracle/MANIFEST`.
+`parse_record_body` (new message id PLANC_D_RECORD_SPEC); ROL01 to ROL03 are in `tests/oracle/MANIFEST`
+(named RC01 to RC03 until 2026-10-14, which `be/RC01` to `RC03` already were: one `oracle-out/RC01`
+held both).
 
 ## Found by the comment audit of 2026-10-12 (A numbers)
 
