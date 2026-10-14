@@ -42,19 +42,19 @@ Exit gate: `tutorial_host` green; BE08, RM07, PT01, PL01, FL04, CS08 on the `e2e
 |---|---|---|
 | A10 | H5: find why the host gate once took 512 s, not 70 s | cause written in `BUGS.md` H5, fixed or closed |
 | A12 | H2: `#FATA` prints `(HOST)` for the address | output equals the real one, or entry closed with reason |
-| A14 | H1: settle the 7 refused monitor calls (22B 24B 122B 162B 214B 313B 327B) on real SINTRAN | each one built or written as a fault of ndmonlib |
+| A14 | H1: settle the 7 refused monitor calls (22B 24B 122B 162B 214B 313B 327B) on SINTRAN III under nd100x (lane 2) | each one built or written as a fault of ndmonlib |
 | A15 | A15: a test that makes each of those 7 calls | test in `host_unit_monlib` |
-| A17 | Fill the missing handlers in the order of `docs/host/monitor-calls-used.md`, each checked on real SINTRAN | list empty |
-| A18 | Inline assembly on the host - **blocked on Q12** | - |
+| A17 | Fill the missing handlers in the order of `docs/host/monitor-calls-used.md`, each checked on SINTRAN III under nd100x (lane 2) | list empty |
+| A18 | Inline assembly on the host works like the oracle (owner, Q12, 2026-10-14): the host carries out every `$*` form the ND-500 back end builds on its copies of the registers (`rg[]`, `docs/host/register-memory-on-host.md`), so the program prints what the real one prints | ASM1, ASM3 and T1605 pass on the host |
 | A22 | T1406: read on the ND-500 what lies in the frame word behind the operands; copy it or name it (H15) | T1406 off `HOST-OPEN` or a measured entry |
 
-### Phase B - REAL numbers, B3 (next; needs real SINTRAN on the image)
+### Phase B - REAL numbers, B3 (next; needs lane 2: SINTRAN III running under nd100x, reached through RetroTerm)
 
 Exit gate: `ch16/T1601` passes on the ND-500 and the host; REAL refused nowhere.
 
 | # | Todo | Done when |
 |---|---|---|
-| B1 | Compile `LEX46` and `GEN01` with the real compiler on real SINTRAN; compare with the nd500x objects | the objects compared byte for byte |
+| B1 | Compile `LEX46` and `GEN01` with the real compiler on lane 2 (SINTRAN III under nd100x, emulated ND-5000); compare with the objects lane 1 (nd500x alone) made | the objects compared byte for byte |
 | B2 | If they differ: write the fault into nd500x's list. If the same: write it into `docs/real-compiler-faults.md` | entry written |
 | B3 | Build REAL constants and arithmetic in the front end and the ND-500 back end | REAL probes in `bytes_nd500` and `e2e_nd500` |
 | B4 | Build REAL on the host, with the `F`, `E`, `D` output formats | T1601 passes on the host |
@@ -169,7 +169,7 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 
 | # | Todo | Done when |
 |---|---|---|
-| I1 | Emulated ND-5000 on real SINTRAN: all client commands, two clients, another user | session run, faults to `BUGS.md` |
+| I1 | Emulated ND-5000 under SINTRAN III on nd100x: all client commands, two clients, another user | session run, faults to `BUGS.md` |
 | I2 | XMSG under nd500x (513B, 512B) - **XMSG hold** | - |
 | I3 | A real ND-5000 - **needs a machine** | - |
 
@@ -190,21 +190,20 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 |---|---|---|
 | Q3 | Packed ranges the real compiler lays out too narrow (A19): copy the real width, or the width the values need | D8, E17 |
 | Q4 | `INTEGER1 ARRAY PACKED` on the ND-100 reads without sign (A20): copy or follow the manual | E17 |
-| Q5 | `ndlink` default segment numbers: 2 and 3 (nd500x) or 0 and 1 (real SINTRAN) | F6 |
+| Q5 | `ndlink` default segment numbers: 2 and 3 (nd500x) or 0 and 1 (SINTRAN III under nd100x) | F6 |
 | Q6 | REF/DRF/LRF with a 1-3 byte field (N19): manual or ND Linker B01 | F6 |
 | Q7 | Review, commit, install the fixed `nd100-as` | E17 |
 | Q8 | The word of `banc` (table says = `band`, manual 177000B) | - |
 | Q9-Q11 | The image: START-SWAPPER, `PLANC-100-B-I01:PROG`, where the domains sit | J5 |
-| Q12 | Inline assembly on the host: refuse for good, or a small ND-500 interpreter | A18 |
 | Q13 | `docs/frontend-design.md` promises a full tree and `planc_root`: change the page or build | H3 |
 | Q14 | Host value of `$TARGET-MACHINE`; option name for checked arithmetic | - |
 | Q15 | `ndlink`'s own choices (own NRF reader, VERSION B / REVISION 1, LINKLOCK 0, sparse layout) | - |
 | Q16 | Which Norsk Data files may stay in the repository | G6, J5 |
 | Q18 | How debugging reaches the machines (emulator DAP directly or an adapter of ours) | H8 |
 | Q19, Q20 | Host monitor-call handlers; who starts `ndxmsgd` | XMSG hold |
-| Q22 | A host program that reads past the end of its input: stop by name (now) or give the byte 0 as nd500x does (BUGS.md H16, probes IN01, IN02) | IN01, IN02 on the host |
+| Q22 | A host program that reads past the end of its input: stop by name (now), or give the byte 0 as nd500x's emulated monitor call 1B does when its standard input has ended (BUGS.md H16, probes IN01, IN02; SINTRAN III would wait) | IN01, IN02 on the host |
 
-Answered: Q1 and Q2 - copy the real compiler (2026-10-13); Q17 - grow the AST; Q-NPL - NPL in this repository, MAC
+Answered: Q12 - inline assembly on the host works like the oracle (2026-10-14); Q1 and Q2 - copy the real compiler (2026-10-13); Q17 - grow the AST; Q-NPL - NPL in this repository, MAC
 text first; Q21 - the host prints 300 too (2026-10-14); C16 closed, the owner may fix `nd500-as`.
 
 ## Rules for this repository
