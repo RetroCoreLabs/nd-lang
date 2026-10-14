@@ -127,7 +127,15 @@ PLANC-100 is not measured, so with the ND-100 as target machine the old rule sta
 whether the real compiler takes a declaration (`INTEGER : t`) at the start of an inner block
 was not measured - ours still reads one there.
 
-## B5 - Two places where the real compiler says OUT OF RANGE and ours says nothing
+## B5 - Two places where the real compiler says OUT OF RANGE and ours says nothing (FIXED 2026-10-14)
+
+**Fixed 2026-10-14** (`src/fe/parse.c`): a declaration whose type is the name of a set type that got
+OUT OF RANGE gets the warning once for its line, whatever the number of names, and a start value in it
+none of its own (new probe `tests/oracle/dcl/SR01`: two names, one warning; DCL37 line 4); a CASE whose
+selector is `+` on a range is warned about as a plain INTEGER (CS05 line 32; only `+` is measured).
+SC03 and CS05 left `tests/oracle/TEXT-OPEN`. Not measured: a set type written out in the declaration,
+two start values in one such declaration, other operators as a CASE selector. Not touched: C13 d (the
+32 bytes of such a set). The entry as it was opened:
 
 Both are warnings, found with probes that are warned about on purpose:
 - a data-element of a set type with more than 256 members: PLANC-500 G warns at the TYPE

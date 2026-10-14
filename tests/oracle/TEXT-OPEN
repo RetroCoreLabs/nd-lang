@@ -36,6 +36,4 @@ dcl/MPG02 a type between PROGRAM and the colon: EXPECTS ":" is the same; the fou
 dcl/MPG03 as MPG02 (BUGS.md B2)
 dcl/MPG04 as MPG02 (BUGS.md B2)
 dcl/MPG05 as MPG02 (BUGS.md B2)
-be/SC03 a data-element of a set type with more than 256 members: the real compiler says OUT OF RANGE again at the declaration (BUGS.md B5)
-be/CS05 CASE with a selector that is an operation on a range: the real compiler says OUT OF RANGE (BUGS.md B5)
 be/LR03 a routine declared behind a statement: the real compiler says ILLEGAL SYNTAX "ROUTINE" and then 8 more messages; ours gives a different first message and fewer follow-on ones; the line of the first error is the same (BUGS.md B2)

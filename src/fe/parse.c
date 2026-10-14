@@ -147,6 +147,9 @@ typedef struct {
                                         (parse_decl_statement), or NULL: BUGS.md T14 */
     int                loops;        /* how many DO and FOR bodies the statement being
                                         read stands in (parse_statement, WHILE) */
+    int                set_decl_warned; /* the declaration being read got OUT OF RANGE for
+                                        its set type (parse_decl_statement): its start
+                                        values get none of their own */
     const target_layout *lay;        /* sizes of data on the machine compiled for
                                         (layout.inc); set once, from the options */
 } parser;
@@ -2709,7 +2712,7 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
         } else if (accept_op(p, PLANC_OP_INIT)) {
             fe_node *init = parse_init(p);
             add(p, d, init);
-            if (init && init->kind == N_LIST)
+            if (init && init->kind == N_LIST && !p->set_decl_warned)
                 check_set_constant(p, type, init, 0, name);
             if (strict && init && init->kind == N_LIST)
                 (void)check_record_init(p, type, init, name);   /* the errors fail the compile */
@@ -2823,10 +2826,23 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
 static void parse_decl_statement(parser *p, fe_node *parent)
 {
     fe_type *ty;
-    p->decl_first = tk(p);              /* for the rule of T14 in parse_declaration */
+    const planc_token *first = tk(p);
+    p->decl_first = first;              /* for the rule of T14 in parse_declaration */
     ty = parse_type(p);
+    if (!p->failed && ty && ty->kind == TY_SET && first->kind == PLANC_TOK_IDENT &&
+        small_range_fails(ty->base)) {
+        /* data-elements of a set type that got OUT OF RANGE at its TYPE get it once more
+         * for each declaration - once for the line, whatever the number of names (probes
+         * tests/oracle/be SC03 line 9, tests/oracle/dcl SR01 lines 7 and 8; BUGS.md B5) -
+         * and a start value in that declaration gets none of its own (DCL37 line 4,
+         * "rset : rs := (10, 12, 20), r2": one warning). Two start values in one such
+         * declaration, and a set type written out in the declaration, are not measured. */
+        diag_at(p, first, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE, "OUT OF RANGE");
+        p->set_decl_warned = 1;
+    }
     if (!p->failed)
         parse_declaration(p, parent, ty, 0);
+    p->set_decl_warned = 0;
     p->decl_first = NULL;
 }
 
@@ -3502,7 +3518,14 @@ static fe_node *parse_statement(parser *p)
                 /* a selector that is a BOOLEAN or a pointer is warned about with the
                  * name of its type (probe TYP11) */
                 type_named_message(p, at, PLANC_SEV_WARNING, sel, sel->type);
-            if (sel && !p->failed && small_range_fails(sel->type))
+            if (sel && !p->failed &&
+                (small_range_fails(sel->type) ||
+                 /* "r + 1" with r a range: for the real compiler the sum is a plain
+                  * INTEGER, so the CASE is warned about (probe tests/oracle/be CS05 line
+                  * 32; BUGS.md B5). Ours gives the sum the range of r elsewhere; only the
+                  * measured operator, +, is taken here. */
+                 (sel->kind == N_BINARY && sel->op == PLANC_OP_PLUS &&
+                  class_of(sel->type) == C_INT)))
                 diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE, "OUT OF RANGE");
             else if (sel && sel->type && sel->type->kind == TY_INTEGER &&
                      sel->type->has_range && sel->type->range_known)

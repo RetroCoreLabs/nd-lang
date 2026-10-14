@@ -1,6 +1,6 @@
 # new-planc - plan
 
-**Next:** phase C in order (C1, C2, C3, C5 ...); phase A is done but for the todos that need a machine or an owner answer.
+**Next:** phase C in order (C1, C2, C6 ...); phase A is done but for the todos that need a machine or an owner answer.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
@@ -28,7 +28,7 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `tutorial_host` (the tutorial, natively) | 127 of 131; 4 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
 | `ndlink_oracle` | 171 links, the real file every byte |
 | `e2e_nd100` (tree `a31d1f0`) | 186 of 186 probes, 222 of 222 designed probes; 3 written differences (D12, D25, D26) |
-| Message texts word for word | 41 probes open (B1, B2, B5); tutorial: 28 match, 15 open (`tests/tutorial/TEXT-OPEN`) |
+| Message texts word for word | 645 match, 39 open (B1, B2); tutorial: 28 match, 15 open (`tests/tutorial/TEXT-OPEN`) |
 
 ## Phases and todos
 
@@ -67,7 +67,6 @@ Exit gate: `TEXT-OPEN` and `tests/tutorial/TEXT-OPEN` empty, or each line a name
 |---|---|---|
 | C1 | B1: read the scanner and the error routine in `nd500/planc-500-g00.asm`; find what is dropped after a bad token | the 11 B1 probes match |
 | C2 | B2: follow-on messages after an error, one probe and one rule per case | the 28 B2 probes match |
-| C3 | B5: the second `OUT OF RANGE` (sets over 256 members; CASE selector that is a range operation) | 2 B5 probes match |
 | C6 | The 15 tutorial message differences | `tests/tutorial/TEXT-OPEN` empty |
 | C7 | B4 rest: set constant first in an inner block on PLANC-100; declaration at the start of an inner block | probes on both compilers, built |
 | C8 | A3: a set whose range starts at 1 (NOT, ABS, set operators, constants) | measured, built or refused by name |
