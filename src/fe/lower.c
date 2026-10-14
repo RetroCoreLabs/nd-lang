@@ -5280,6 +5280,35 @@ static void lower_statement(lowerer *lw, const fe_node *n)
     if (!n)
         return;
     switch (n->kind) {
+    case N_DIRECTIVE: {
+        /* an inline assembly line (parse_asm in parse.c; BUGS.md A1): one IRS_ASM per
+         * instruction. The operand must have the register's size (a number any). */
+        uint32_t k;
+        if (lw->res->opt.data_layout == 100) {
+            refuse(lw, n, "an inline assembly line on the ND-100 (BUGS.md A1: not built)");
+            return;
+        }
+        for (k = 0; k < n->nkids; k++) {
+            const fe_node *ins = n->kids[k];
+            int size = (int)(ins->ivalue >> 8 & 0xFF);
+            ir_expr *o = ins->kids[0]->kind == N_INT ? new_const(lw, (int32_t)ins->kids[0]->ivalue)
+                                                      : lower_place(lw, ins->kids[0]);
+            ir_stmt *s;
+            if (!o)
+                return;
+            if (o->kind != IRX_CONST && (o->size != size || o->is_bool)) {
+                refuse(lw, ins->kids[0], "an operand of an inline assembly line that is not "
+                                         "of the register's size (BUGS.md A1)");
+                return;
+            }
+            s = emit(lw, IRS_ASM, n);
+            s->label = (int)(ins->ivalue >> 16 & 0xFF);
+            s->format = size;
+            s->slot = ins->ivalue & 0xFF;
+            s->e = o;
+        }
+        return;
+    }
     case N_EXPR: {
         const fe_node *e = n->nkids ? n->kids[0] : NULL;
         ir_expr *x;

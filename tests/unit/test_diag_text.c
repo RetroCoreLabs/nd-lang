@@ -359,23 +359,30 @@ static int compile_says(const char *text, int machine, const char *needle, size_
                   "PROGRAM : main\n  INISTACK stack\n  20 =: n\n"
 #define PROG_TAIL "  OUTPUT(1,'I4',m)\nENDROUTINE\nENDMODULE\n"
 
-/* BUGS.md A1 (closed 2026-10-12). A "$*" line used to be dropped without a word: the
- * program compiled and did something else. Now the front end takes the line as the real
- * compilers do (tutorial program ch16/T1605, probes ASM1, ASM3; PLANC-100 F: CH11) - no
- * message, so the linter and the language server stay quiet - and the COMPILE fails by
- * name. Outside a routine the line is the real compilers' MISPLACED STATEMENT "" (probes
- * ASM2, ASM5, CH16), which the word-for-word cases above hold. */
+/* BUGS.md A1. A "$*" line used to be dropped without a word: the program compiled and did
+ * something else. The front end takes the line as the real compilers do (tutorial program
+ * ch16/T1605, probes ASM1, ASM3; PLANC-100 F: CH11) - no message, so the linter and the
+ * language server stay quiet. Since 2026-10-14 the measured ND-500 forms compile (parse_asm
+ * in parse.c); any other form, and every line for the ND-100, fails the COMPILE by name.
+ * Outside a routine the line is the real compilers' MISPLACED STATEMENT "" (probes ASM2,
+ * ASM5, CH16), which the word-for-word cases above hold. */
 static void t_inline_assembly_fails_the_compile(void)
 {
     size_t front = 99;
-    int compiled = 1;
+    int compiled = 0;
 
-    CHECK(compile_says(PROG_HEAD "$* W1 := n; W1 + 1; W1 =: m\n" PROG_TAIL, 0,
-                       "not compiled yet: an inline assembly line ($*)", &front, &compiled));
+    CHECK(!compile_says(PROG_HEAD "$* W1 := n; W1 + 1; W1 =: m\n" PROG_TAIL, 0,
+                        "not compiled yet", &front, &compiled));
+    CHECK(front == 0);
+    CHECK(compiled == 1);
+    CHECK(compile_says(PROG_HEAD "$* W1 * n\n" PROG_TAIL, 0,
+                       "not compiled yet: an inline assembly instruction of a form that was "
+                       "not measured", &front, &compiled));
     CHECK(front == 0);
     CHECK(compiled == 0);
     CHECK(compile_says(PROG_HEAD "$* LDA n; AAA 1; STA m\n" PROG_TAIL, 100,
-                       "not compiled yet: an inline assembly line ($*)", &front, &compiled));
+                       "not compiled yet: an inline assembly line on the ND-100", &front,
+                       &compiled));
     CHECK(front == 0);
     CHECK(compiled == 0);
     /* the same program without the line compiles */

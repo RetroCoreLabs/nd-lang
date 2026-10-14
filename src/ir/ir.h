@@ -665,6 +665,12 @@ typedef enum {
                         parameter. Probes tests/oracle/be IN01, IN02)                  */
     IRS_INPUT_TEXT,  /* e = the device, format, e2 = the BYTES the text is read into, as
                         for IRS_OUTPUT_TEXT (#INBY; IN01 line 14, IN02 line 10)        */
+    IRS_ASM,         /* one instruction of an inline assembly line ($*, BUGS.md A1):
+                        label = the register number (1 to 4), format = its size (4 W,
+                        2 H, 1 BY), slot = the operation (0 :=, 1 =:, 2 +, 3 -), e = the
+                        operand: IRX_CONST, or a place of the register's size. Written
+                        as it stands; what the registers hold is unknown behind it.
+                        ND-500 only (tests/oracle/pre ASM1, ASM3)                     */
     IRS_LABEL,       /* label. slot = 1: the code in front of this label ALSO reaches the
                         label that follows it directly - the end of the last group of an
                         IF without ELSE, and the end of a FOR without EXITWHILE. PLANC-500

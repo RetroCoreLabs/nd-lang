@@ -208,7 +208,20 @@ first (`docs/measurements/commands-2026-10-12.md`, `frontend-2026-10-12.md`,
 still open: A1, A2, A3, A6, A14, A15, A16, A17 (the last one measured, not built). A9, A10
 and A11 were not touched.
 
-### A1 - The inline assembler is not built: a `$*` line fails the compile
+### A1 - The inline assembler is not built: a `$*` line fails the compile (BUILT 2026-10-14 for the measured ND-500 forms)
+
+**Built 2026-10-14** for PLANC-500 G's measured forms: `Wn`, `Hn`, `BYn` with `:=`, `=:`, `+`, `-` and an
+operand that is a data-element (module, parameter, local) or a number (one digit, or digits with the octal
+mark `B`). The parser keeps the line as a statement with its names bound (`parse_asm` in `src/fe/parse.c`);
+the ND-500 back end writes each instruction as it stands and forgets what the registers held (`IRS_ASM`,
+`regs.inc`) - the real compiler also loads `loc` again behind the line (ASM3: `W1 =: B.34B; W1 := B.34B; RET`).
+`tests/oracle/pre/ASM1` and `ASM3` are the real objects and domains and run in `e2e_nd500`; the tutorial
+program `ch16/T1605` passes. Still open: every other form (refused by name: "an inline assembly instruction
+of a form that was not measured"), the message `OPERATION   NOT RECOGNIZED` (ASM4) and `ILL. REFERENCE(S)`
+(CH17), the ND-100 (MAC notation; refused by name), and the host - ND-500 instructions cannot run natively;
+whether the host should carry them out is the owner's to decide (refused by name until then).
+
+The entry as it was opened:
 
 No longer silent (2026-10-12): the front end takes a `$*` line inside a routine as the real
 compilers do, and the compile fails with `not compiled yet: an inline assembly line ($*)`.

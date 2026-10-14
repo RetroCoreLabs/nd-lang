@@ -4,4 +4,3 @@
 # pass fails the gate until its line is taken out; a program that fails and is not on this
 # list fails the gate. Every one of these the real PLANC-500 G compiles without a message.
 ch16/T1601 BUGS.md B3: REAL is not built
-ch16/T1605 BUGS.md A1: an inline assembly line ($*) is not built

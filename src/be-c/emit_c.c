@@ -1363,6 +1363,11 @@ static void gen_statement(cg *g, const ir_stmt *s)
     case IRS_INPUT_TEXT:
         gen_output(g, s);
         return;
+    case IRS_ASM:
+        /* ND-500 instructions cannot run in a native program (BUGS.md A1: whether the host
+         * should carry them out is the owner's to decide) */
+        refuse(g, "an inline assembly line (BUGS.md A1)");
+        return;
     case IRS_LABEL:
         define_label(g, s->label);
         return;

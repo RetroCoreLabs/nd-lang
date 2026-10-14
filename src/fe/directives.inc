@@ -760,10 +760,11 @@ static int command(parser *p)
      * else. What building it needs, per back end:
      * docs/measurements/commands-2026-10-12.md, "What an inline assembler needs". */
     case PLANC_CMD_ASM:
+        /* inside a routine the line is a statement: left for parse_statement (parse_asm,
+         * BUGS.md A1); outside one it is the real message (probes ASM2, ASM5) */
         if (p->res->routine)
-            fe_refuse(p->res, t, "an inline assembly line ($*)");
-        else
-            command_error(p, t, PLANC_D_MISPLACED, "MISPLACED STATEMENT \"\"");
+            return 0;
+        command_error(p, t, PLANC_D_MISPLACED, "MISPLACED STATEMENT \"\"");
         next(p);
         return 1;
 

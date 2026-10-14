@@ -6386,6 +6386,34 @@ static int val_statement(emitter *em, const ir_stmt *s)
     case IRS_INPUT_INT:
     case IRS_INPUT_TEXT:
         return val_output(em, s);
+    case IRS_ASM: {
+        /*
+         * ONE INSTRUCTION OF AN INLINE ASSEMBLY LINE ($*, BUGS.md A1)
+         *
+         * Rule: written as it stands, the data-element as any operand is (d_N for one of
+         *   the module, B.offset for a parameter or a local), a number as a constant.
+         *   What the registers held is forgotten behind it: the line changes registers
+         *   behind the compiler's back. A store writes its place (write_note).
+         * Evidence: PLANC-500 G, tests/oracle/pre ASM1 ("$* W1 := n; W1 + 1; W1 =: m",
+         *   module data-elements, prints 21; the tutorial program T1605) and ASM3 (a
+         *   parameter and a local: W1 := B.24B:S). Both are the real object.
+         * Limit: the forms parse_asm takes (src/fe/parse.c); a place that is no
+         *   data-element of a word stops here by name.
+         */
+        static const char *const opname[4] = { ":=", "=:", "+", "-" };
+        const char *rn = s->format == 4 ? "w" : s->format == 2 ? "h" : "by";
+        if (s->e->kind != IRX_CONST && !is_place(s->e))
+            limit_hit("an inline assembly operand that is not a data-element (BUGS.md A1)");
+        if (s->e->kind == IRX_CONST)
+            snprintf(a, sizeof a, "$%ld", (long)s->e->value);
+        else
+            operand(s->e, a, sizeof a);
+        out(em, "        %s%d %s %s\n", rn, s->label, opname[s->slot & 3], a);
+        forget_everything(em);
+        if (s->slot == 1)
+            write_note(em, s->e);
+        return 1;
+    }
     case IRS_CASE: {
         /*
          * CASE: ONE JUMP THROUGH A TABLE IN THE DATA AREA (CP 6.3; ir.h, IRS_CASE)
