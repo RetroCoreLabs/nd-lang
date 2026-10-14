@@ -1,6 +1,6 @@
 # new-planc - plan
 
-**Next:** A9 (design: docs/host/register-memory-on-host.md), then A10 ... in order. One todo at a time.
+**Next:** A10, then A11 ... in order. One todo at a time.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
@@ -40,7 +40,6 @@ Exit gate: `tutorial_host` green; BE08, RM07, PT01, PL01, FL04, CS08 on the `e2e
 
 | # | Todo | Done when |
 |---|---|---|
-| A9 | Host copy of CS08 (falls into the next routine) | the same for CS08, or a `BUGS.md` entry saying why C cannot |
 | A10 | H5: find why the host gate once took 512 s, not 70 s | cause written in `BUGS.md` H5, fixed or closed |
 | A11 | A10: `OUTPUT` to a device other than 1 | probe passes on the host |
 | A12 | H2: `#FATA` prints `(HOST)` for the address | output equals the real one, or entry closed with reason |

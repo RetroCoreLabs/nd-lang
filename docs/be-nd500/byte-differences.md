@@ -2917,8 +2917,9 @@ there) and the program printed the ten numbers.
 
 **Ours (now).** The ELSE group is not asked for. `CS08` is the real object byte for byte, left
 `tests/bytes/OPEN`, is the real domain file, and is in `e2e_nd500`, where it prints 1 and
-stops like the real program. Only the ND-500 back end reads this answer: a host program still
-returns from the routine (`PLAN.md` Q21).
+stops like the real program. A host program stops by name at that place since 2026-10-14
+(`BUGS.md` H17): a trace showed the real program jumping to the ENTS of the next routine,
+which traps under nd500x; a real ND-500 there was not measured.
 
 **Not proven.** A loop as the last statement (the loop parser, 08009BC3 to 08009C5F, was not
 read); a CASE without any group; a statement behind such a CASE. All three keep the RET.

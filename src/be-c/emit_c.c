@@ -1696,6 +1696,17 @@ static void emit_routine(cg *g, const ir_routine *rt)
     free(body);
     if (rt->is_main)
         out(g, "    planc_leave();\n");                         /* CALL 37'0B,0B (CP 2.1) */
+    else if (rt->end_unreached)
+        /* PLANC-500 G writes no RET here (ir.h, end_unreached; card R4): a value of the
+         * CASE that has no group reaches this place and the real program runs on into the
+         * ENTS of the routine behind it in the object, reached by a jump and not by a
+         * CALL. Under nd500x that ENTS traps and the program ends (probe CS08, trace of
+         * 2026-10-14); what a real ND-500 does there was not measured (BUGS.md H17). The
+         * host does not guess a value: it stops by name here. A program that never gets
+         * here is not affected. */
+        out(g, "    planc_stop(\"the routine ends without RET (a CASE whose groups all "
+               "return, and a value with no group): the real program runs on into the next "
+               "routine here, BUGS.md H17\");\n");
     else {
         if (own_stack(g))
             out(g, "    planc_tos = planc_ld4(planc_ld4(planc_ld4(B) + 8u));\n");

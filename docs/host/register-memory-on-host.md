@@ -91,7 +91,10 @@ than given a guessed tail call.
    `planc_stop` at run time - only a program whose handler runs stops. For that W1 is followed
    through every part result (a KEEP in `eval` for a value in a register). `FL01` to `FL05` in
    `e2e_host` (200 of 200).
-5. A trace of `CS08`, then `FALL` or a refusal (A9).
+5. DONE 2026-10-14 (A9): the trace of `CS08` under nd500x shows the value with no group jumping
+   through the CASE table to the ENTS of the next routine, which traps. That trap is known only
+   from the emulator, so `FALL` is not built: the C back end writes `planc_stop` with a message
+   at the place with no RET (`end_unreached`, `BUGS.md` H17). No fact is needed for it.
 
 Each step: a unit case in `planc_unit_tests` that compiles a probe with `--emit c` and checks the fact
 in the C text, the probes on the `e2e_host` list, all gates.

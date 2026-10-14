@@ -1705,6 +1705,20 @@ entry has it:
   afterwards; natively it is 0. What lies in that word on the ND-500 was not read; the host's
   frame has something else there. Not measured.
 
+### H17 - A routine without RET (CS08): the host stops where the real program runs into the next routine
+
+PLANC-500 G writes no RET for an ENDROUTINE behind a CASE whose groups all return, also with no ELSE
+group (card R4, `docs/be-nd500/byte-differences.md` 29). A value with no group jumps through the CASE
+table to the label behind the CASE - which is the ENTS of the routine behind it in the object. A trace of
+the real domain of `CS08` under nd500x (2026-10-14; `f(0)`: `BY COMP2 x,limit; BY1 := x; JUMPG
+table(R1)` to 0800004C, the ENTS of `g`) shows that ENTS, reached by a jump and not by a CALL, TRAPS
+(data 0), and the program ends after printing `1`. That is the emulator's behaviour; what a real ND-500
+does at an ENTS that no CALL prepared was not measured (it needs the microcode of ENTS or a real
+machine). So the host does not copy it: the C back end writes `planc_stop` with a message at that place
+(`src/be-c/emit_c.c`, `end_unreached`), and a host program that gets there stops by name with status 3.
+`CS08` is not in `e2e_host` for that reason (its real `.out` is what nd500x printed before the trap).
+Open: the real machine's behaviour (PLAN.md B, the second lane).
+
 ### H16 - Reading past the end of the input: nd500x gives the byte 0, the host program stops
 
 Probes `IN01` and `IN02` read more than the oracle's harness typed (`NAME`, then `EXIT`). Their real

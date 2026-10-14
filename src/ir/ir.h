@@ -900,8 +900,9 @@ struct ir_routine {
                                    without a group does reach the ENDROUTINE and the
                                    real program runs on into the next routine (probe
                                    CS08, card R4; the rule is at case_never_falls_out
-                                   in src/fe/lower.c). Only the ND-500 back end reads
-                                   it. */
+                                   in src/fe/lower.c). The ND-500 back end leaves the
+                                   RET out; the host back end stops the program by name
+                                   there (BUGS.md H17). */
     ir_hidden  *hidden;         /* the words of the frame the front end made by itself
                                    (see ir_hidden above), or NULL. For a routine declared
                                    inside another one the list is on the OUTERMOST routine,

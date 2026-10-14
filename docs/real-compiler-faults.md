@@ -76,14 +76,14 @@ Sections:
 - **Why wrong:** the waiting value is 14 and the handler leaves 10, so 24. The entry says this was NOT checked against a line of the manual.
 - **Probes:** `be/FL04`, `FL05`.
 - **Recorded:** `BUGS.md` C9; `byte-differences.md` 12.3 and 32.
-- **Ours:** copies it on the ND-500 (card R7). The host prints 24 (Q21, not built yet).
+- **Ours:** copies it on the ND-500 (card R7), and since 2026-10-14 on the host too (PLAN.md A8, `docs/host/register-memory-on-host.md`): the host prints 14.
 
 ### 1.9 No return behind a CASE without ELSE whose groups all return (ND-500)
-- **Real:** a routine whose last statement is such a CASE gets no RET; a value with no group runs on into the code of the next routine. The program prints 1 and stops.
+- **Real:** a routine whose last statement is such a CASE gets no RET; a value with no group runs on into the code of the next routine. The program prints 1 and stops. A trace of the real domain under nd500x (2026-10-14) shows how it stops: the CASE table sends the value 0 to the label behind the CASE, which is the ENTS of the next routine `g`, and that ENTS - reached by a jump, not by a CALL - traps. Whether a real ND-500 traps there too is not measured (`BUGS.md` H17).
 - **Why wrong:** a value without a group should leave the CASE and the routine should return: 1 0 11 12 13 14 11 12 13 14. The entry says this reading was NOT checked against the manual text.
 - **Probes:** `be/CS08`.
 - **Recorded:** `BUGS.md` C12; `byte-differences.md` 10.3, 10.6 and 29.
-- **Ours:** copies it on the ND-500 (card R4). The host still returns (Q21).
+- **Ours:** copies it on the ND-500 (card R4). The host stops the program by name at that place (`BUGS.md` H17): the trap is known only from the emulator.
 
 ### 1.10 FOR over an enumeration IN REVERSE never ends by itself (ND-500)
 - **Real:** the round ends with `W DECR c; W TEST c; IF >>= GO`, a compare without sign. Below the first value comes -1, the largest number without sign, so the loop goes on. With a WHILE in the body it prints 3 5 12; without one it never ends. Same for a component of some bits (`PKU24`).
