@@ -114,6 +114,11 @@ struct xnode *xn_p;
 	struct xnode_disk disk_xn;
 	int i;
 
+	/* the whole record is cleared first: its padding and the parts of the union not set
+	 * below went into the intermediate file as whatever memory held (valgrind), and
+	 * nd500-as crashed or misread now and then (new-planc BUGS.md C21) */
+	memset(&disk_xn, 0, sizeof disk_xn);
+
 #	ifdef DEBUG
 	TRACE("xpr_add",1,"add expression to file %d", f_no);
 #	endif
@@ -176,6 +181,11 @@ int pcrel;
 	struct xnode_disk disk_terminator;
 	int i;
 
+	/* the whole record is cleared first: its padding and the parts of the union not set
+	 * below went into the intermediate file as whatever memory held (valgrind), and
+	 * nd500-as crashed or misread now and then (new-planc BUGS.md C21) */
+	memset(&disk_terminator, 0, sizeof disk_terminator);
+
 	/* Zero out the structure */
 	for (i = 0; i < MAXSYMLEN; i++) {
 		disk_terminator.x.sym_name[i] = 0;
@@ -203,6 +213,8 @@ int f_no;
 struct rldt__relocation_datum *rel_p;
 {
 	struct rldt_disk disk_rel;
+
+	memset(&disk_rel, 0, sizeof disk_rel);	/* see xpr_add */
 
 #	ifdef DEBUG
 	TRACE("rel_add",1,"write relocation to file %d",f_no);

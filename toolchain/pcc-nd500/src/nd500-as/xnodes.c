@@ -39,7 +39,17 @@ union uval val;			/* numeric value */
 	x = new_xnode();
 	x->n_type = n_type;
 	x->x.num.type = a_type;
-	x->x.num.value = val;
+	/* Only the member of the union that a_type names is copied; the rest of
+	 * the value stays 0 (new_xnode cleared it). Every caller builds the union
+	 * on its stack and sets one member, so a whole-union copy brought the
+	 * other bytes along as stack garbage, and xpr_add wrote them into the
+	 * intermediate file (valgrind; new-planc BUGS.md C21). */
+	if (a_type == T_FLOAT)
+		x->x.num.value.f = val.f;
+	else if (a_type == T_DOUBLE)
+		x->x.num.value.d = val.d;
+	else
+		x->x.num.value.i = val.i;
 	x->rel_p = relocator;
 #	ifdef DEBUG
 	TRACE("num_node",2,

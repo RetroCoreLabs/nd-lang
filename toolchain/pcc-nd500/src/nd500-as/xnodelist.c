@@ -29,6 +29,7 @@ static char *sccsid = "@(#) xnodelist.c 3.1 87/12/15\n";
 #include "literals.h"
 #include "externals.h"
 #include "structs.h"
+#include <string.h>	/* memset in new_xnode */
 
 /*
  *  Instead of allocating and freeing xnodes repetitively, xnodes are only
@@ -134,6 +135,14 @@ new_xnode()
 		TRACE("new_xnode",3,"Allocate new xnode at 0x%x", new_p);
 #		endif
 	}
+
+	/* --- every node starts empty: op_node sets only n_type, and xpr_add
+	 * reads rel_p and x of every node. A fresh node from malloc held
+	 * garbage there and a re-used one the fields of the node it was
+	 * before - a stale rel_p made xpr_add copy a name through a pointer
+	 * that was no longer good (the random crashes and wrong "unknown
+	 * instruction" of new-planc BUGS.md C21). --- */
+	memset(&new_p->x_body, 0, sizeof(new_p->x_body));
 
 	if (end_p) {
 		new_pp = &end_p->next;	/* must add new node after x */
