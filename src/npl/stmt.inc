@@ -1621,7 +1621,7 @@ static void do_label(C *c)
     c->sym[si].defined = 1;
     strcpy(c->lastlabel_name, c->sym[si].name);
     c->lastlabel = si;
-    c->lastlabel_line = t->line;
+    c->lastlabel_line = stmt_end_line(c, t);       /* the line the compiler has read to when the label is defined (U20) */
 }
 
 /* ---------------------------------------------------------------- @ commands and @LIB */

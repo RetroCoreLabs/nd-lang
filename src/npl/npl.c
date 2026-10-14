@@ -734,7 +734,18 @@ void npl_error_info_at(size_t i, npl_error_info *out)
 static void report(C *c, int code, const char *elem, const Tok *at, int line, int statement_level);
 /* An error found at token `at`: the line of the console text is the line of that token plus one (the compiler has read
  * ahead, measured throughout the probes), and the position in the record is the token itself. */
-static void error_at(C *c, int code, const char *elem, const Tok *at) { report(c, code, elem, at, at->line + 1, 1); }
+/* The line of the end of the statement the token is in: a ; or the end of a line. Under @ICR a statement may run over several
+ * lines, and the compiler has read all of it when it finds the fault (measured: probes Y444.., J1..J8, L1, L2, L4). */
+static int stmt_end_line(const C *c, const Tok *at)
+{
+    const Tok *end = c->ts.t + c->ts.n;
+    const Tok *e = at;
+    if (at < c->ts.t || at >= end) return at->line;
+    /* the compiler fills its buffer up to a ; the end of a line or a comma (see buffer_full), so the line is that of the first */
+    while (e < end && e->type != TK_SEMI && e->type != TK_EOL && e->type != TK_EOF && !(e->type == TK_OP && e->text[0] == ',' && !e->text[1])) e++;
+    return e < end ? e->line : at->line;
+}
+static void error_at(C *c, int code, const char *elem, const Tok *at) { report(c, code, elem, at, stmt_end_line(c, at) + 1, 1); }
 
 /* The error of an expression, in the context that was open when it was found: the condition of an IF or a WHILE, a data
  * expression, or a plain expression. */
