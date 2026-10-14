@@ -1,6 +1,6 @@
 # new-planc - plan
 
-**Next:** A3, then A4 ... in order. One todo at a time.
+**Next:** A4 (design: docs/host/register-memory-on-host.md), then A5 ... in order. One todo at a time.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
@@ -40,7 +40,6 @@ Exit gate: `tutorial_host` green; BE08, RM07, PT01, PL01, FL04, CS08 on the `e2e
 
 | # | Todo | Done when |
 |---|---|---|
-| A3 | Write the design: how the C back end knows a register still holds an old value (Q21) | page in `docs/host/` with each of the six shapes and its real code |
 | A4 | Host copy of BE08 (prints 300) | BE08 on the `e2e_host` list, passes |
 | A5 | Host copy of RM07 | the same for RM07 |
 | A6 | Host copy of PT01 | the same for PT01 |

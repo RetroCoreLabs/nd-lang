@@ -1,0 +1,78 @@
+# The real compiler's register memory in a host program (PLAN.md A3; owner answer Q21)
+
+**Decision (owner, 2026-10-14, Q21):** a host program prints what the real ND-500 program prints, also
+where that comes from the register memory of PLANC-500 G and not from the manual. This page says how the
+C back end gets there without a second copy of the rules of `src/be-nd500/regs.inc`.
+
+## 1. What must be copied
+
+Six probes, each the real object on the ND-500 (`bytes_nd500`) and printing the real output there
+(`e2e_nd500`). The host prints the manual's value today. Sections of `docs/be-nd500/byte-differences.md`:
+
+| probe | section | the shape | real ND-500 prints | host prints today | what the real code does |
+|---|---|---|---|---|---|
+| `BE08` (and `BE08A` to `R`) | 26 | `w =: u1; u1 =: w`, `u1` a RANGE (0:255) | 300 | 44 | the register stored into `u1` counts as `u1`, uncut |
+| `RM07` (and `A` to `C`) | 30 | `0 =: d; ++ d; d =: e` | 19 | 20 | `d =: e` is `W STZ e`: "last stored with 0" still names `d` |
+| `PT01` | 31 | `c + 1 =: a; 7 =: IND(p); a =: d` | 4 | 7 | a store through a pointer forgets nothing; `a` read from the old register |
+| `PL01` | 31 | `q.f1 + q.f2` read through a register that held `q` before `ADDR r2 =: IND(qq)` | 4 and 4 | 4 and 6 | the same rule |
+| `FL04` (and `FL05`) | 32 | a handler's part result and the part result of the statement it serves share a frame word | 14 | 24 | one pool of frame words; the handler overwrites the waiting value |
+| `CS08` | 29 | ENDROUTINE behind a CASE without ELSE whose groups all RETURN | 1, then stops | 1 0 11 12 ... | no RET: `f(0)` runs on into the next routine |
+
+The tutorial program `ch07/T0705` is the shape of `BE08` (`tests/tutorial/HOST-OPEN`).
+
+## 2. Not chosen: a register memory of its own in the C back end
+
+The C back end could model registers, stamps and the two entries "last stored with 0 / 1" itself. Every
+rule of `regs.inc` (6 725 lines on 2026-10-14, built and measured in fifteen rounds) would then live twice, and a
+rule changed on the ND-500 side would leave the host printing something else without any test saying
+which side moved. Rejected.
+
+## 3. Chosen: the ND-500 back end leaves facts, the C back end reads them
+
+`plancc --emit c` runs the ND-500 back end over the same `ir_unit` first (the driver hands both back ends
+the same unit: `src/driver/plancc.c`). Its assembly text is thrown away. While it writes, it notes in a
+side table, keyed by the address of the IR node (`const ir_expr *` or `const ir_stmt *`; the IR is not
+changed), every place where the code it writes gives another value than the plain meaning of the IR:
+
+| fact | written by the ND-500 back end where | the C back end does |
+|---|---|---|
+| `KEEP(node, n)` | a value goes into a register that a later read is served from (the source of a store, `val_store`) | keeps the value, uncut and 32 bits, in a C variable `k<n>` as it works the node out |
+| `FROM(read, n)` | a read of a data-element is served from a register that holds the value of `KEEP` number `n` and not what the data-element holds now (the mark of section 26, a register kept over a pointer store, section 31) | reads `k<n>` instead of memory |
+| `CONST(read, v)` | a plain copy of a data-element is written as `W STZ` / `W SET1` from the entries "last stored with 0 / 1" while the data-element holds something else (section 30) | takes the number `v` instead of memory |
+| `WORD(node, offset)` | a part result that waits is put into the frame word `B.offset` (section 32) | keeps that part result in the program's memory at `B + offset` and reads it back from there, so the handler's own part result overwrites it as on the ND-500 |
+| `FALL(routine)` | ENDROUTINE writes no RET (section 29) | see section 4: not designed until measured |
+
+A fact is written only where the two values can differ: the back end knows it, since it is the place
+where it leaves out a cut or a reload that the plain meaning would need. A program with none of the six
+shapes gets no facts, and its C text stays as it is today, byte for byte (the 160 programs of
+`e2e_host` are the proof).
+
+**When the ND-500 back end refuses** a program, the host compile refuses it too, by name: the host must
+print what the ND-500 program prints, and without the ND-500 code nobody knows what that is. The
+programs of `e2e_nd500` and the tutorial programs that pass `tutorial_host` compile for the ND-500
+(their gates), and the seven host probes of `tests/host/probes` were compiled for the ND-500 on
+2026-10-14 without a message. So this loses nothing that passes now.
+
+**The cost.** A host compile runs both back ends. A whole ND-500 compile of the chat server
+(`tests/corpus/ndinsight/CHATSV.PLNC`, the largest source) took 0.16 seconds on 2026-10-14 (Debug build
+with sanitizers); the host gate's time is the C compiler's.
+
+## 4. CS08: what must be measured first
+
+On the ND-500, `f(0)` with no RET runs on into the ENTS of the routine placed behind `f` in the object.
+What that routine then sees as its parameters, which frame its ENTS builds on, and where its RET returns
+to, were not read in a trace. Until a trace of `CS08` under nd500x shows it, `FALL` is not built: the
+host compile of a routine that would get `FALL` is refused by name (`BUGS.md` H15 gets a line), rather
+than given a guessed tail call.
+
+## 5. Order of the work (PLAN.md A4 to A9)
+
+1. The side table, the driver step, `KEEP` and `FROM` for the mark of section 26: `BE08` to `BE08R` on
+   the `e2e_host` list, `T0705` off `HOST-OPEN` (A4).
+2. `CONST`: the four `RM07` probes (A5).
+3. `FROM` for the pointer store: `PT01`, `PT03`, `PL01` to `PL03` (A6, A7).
+4. `WORD`: `FL04`, `FL05` (A8).
+5. A trace of `CS08`, then `FALL` or a refusal (A9).
+
+Each step: a unit case in `planc_unit_tests` that compiles a probe with `--emit c` and checks the fact
+in the C text, the probes on the `e2e_host` list, all gates.
