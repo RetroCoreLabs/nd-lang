@@ -1,6 +1,6 @@
 # Task queue
 
-**Next:** card T8. One card at a time. When a card ends, the next one starts in a NEW agent with an empty context.
+**Next:** the "Next" line of `PLAN.md`. One card at a time. When a card ends, the next one starts in a NEW agent with an empty context.
 
 ## How the queue is run (owner's rule, 2026-10-13)
 
@@ -27,43 +27,4 @@
 
 ## Cards
 
-Each card: id, task, files, done when, gates.
-
-### ND-500
-
-- **T8. PKU10, PKU11, PKA01: measure and write down only.** No code change (needs Q3).
-- **T9. Re-check the open ND-500 entries of `BUGS.md`, part 1 (A and B series).** Run each against the current tree; close those proven; write what blocks the rest. Gates: the ones the entry names.
-- **T10. Same, part 2 (C series).**
-- **T11. `nd500-as` C16 experiment.** Try every text we can write for the BE22 constant `CE0080/CD80`; write the evidence into `BUGS.md` C16. No code change in the other repository.
-
-### ND-100
-
-- **T20. D15: arrays of records.** Probe on the real PLANC-100 F, build. Files: `src/be-nd100/emit100_rec.inc`. Gates: unit, brf_unit, e2e_nd100 (set the ctest timeout to 7200 first: that is T29).
-- **T21. D15: arrays and BYTES inside a record.**
-- **T22. D20: NOT, shifts, ABS, `**` on 32-bit values.**
-- **T23. D20: a 32-bit FOR variable; a WRITE parameter that is an element.**
-- **T24. D33 to D35.**
-- **T25. D13 leftovers: arrays of 32-bit elements and records in a routine.**
-- **T26. D31: ON OVERFLOW per operator** (measured in `docs/be-nd100/handler-patterns.md` 1.8).
-- **T27. STANDARD routines** (measured NS1 to NS3, `docs/be-nd100/routine-patterns.md` 13).
-- **T28. D44 and D9: decide by the standing rule and write it into `BUGS.md`; D3 try.**
-- **T29. e2e_nd100 under ctest:** set the TIMEOUT property to 7200 in the CMake test definition so the gate can run under ctest.
-
-### Housekeeping
-
-- **T40. Windows H10** (`-Werror=clobbered` in `nd500_emit`, `src/be-nd500/emit.c`). Root cause, fix, build on Windows with `build.bat` Release.
-- **T41. Windows H11** (`%lu` for a 64-bit value in `src/ndlink/tests/e2e_nd500.c`). Fix, build Debug on Windows.
-- **T42. Repo hygiene table** (`docs/repo-hygiene.md`): list what lives only outside the repo, with sizes; `.gitignore` check; drive-letter and home-path check.
-- **T43. Comment audit, part 1** (texts P1 to P15 of `docs/comment-audit-2026-10-12.md` section 7): comment-only edits, proof that the compiler output of the corpus is unchanged.
-- **T44. Comment audit, part 2** (P16 to P31).
-- **T45. Comment audit, part 3** (F1 to F16; F15 is out of date).
-- **T46b. Tutorial test, what is left** (the ND-500 gate `tutorial_nd500` exists since 2026-10-13, list `tests/tutorial/OPEN`): the same gate for the host back end; and a comparison of our messages with the `.diag` files of the 43 programs that have no real output.
-- **T47 to T59. The 24 open tutorial programs:** one card per entry T1 to T13 of `BUGS.md`, in the order of `PLAN.md` phase 2 todo 10. Each: probe the forms on the real compiler, build, take the lines out of `tests/tutorial/OPEN`. Gates: unit, bytes_nd500, domains_nd500, e2e_nd500, tutorial_nd500.
-
-### Front end and editor (needs Q17 and Q18 first, not started)
-
-- **T60 to T66:** see `docs/tools/editor-plan.md`; each step becomes a card when Q17 is answered.
-
-### Left for the owner (no card)
-
-Q1 to Q20 in `PLAN.md`, the NPL layout, the NDInsight commit, BYTES with a negative lowest index, and everything about XMSG.
+The cards are the todos of `PLAN.md` (phases A to J), taken in the order of its "Next" line.
