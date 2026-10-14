@@ -1,0 +1,13 @@
+MODULE ms07
+% BUGS.md B8 row 39: the result of a ROUTINE VOID,VOID stored.
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+ROUTINE VOID,VOID : p
+  1 =: a
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p =: a
+  OUTPUT(1,'I4',a)
+ENDROUTINE
+ENDMODULE

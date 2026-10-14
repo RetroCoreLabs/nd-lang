@@ -1,0 +1,13 @@
+MODULE ms09
+% BUGS.md B8 row 46: more parameter names than parameter types.
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+ROUTINE VOID,VOID (INTEGER) : p(x, y)
+  x =: a
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p(3)
+  OUTPUT(1,'I4',a)
+ENDROUTINE
+ENDMODULE

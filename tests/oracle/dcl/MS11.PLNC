@@ -1,0 +1,13 @@
+MODULE ms11
+% BUGS.md B8 row 46, a second form: three parameter names for one type.
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+ROUTINE VOID,VOID (INTEGER) : p(x, y, z)
+  x =: a
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p(3)
+  OUTPUT(1,'I4',a)
+ENDROUTINE
+ENDMODULE

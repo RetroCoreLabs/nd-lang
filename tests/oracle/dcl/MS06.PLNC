@@ -1,0 +1,18 @@
+MODULE ms06
+% BUGS.md B8 rows 38 and 48: two routine names that are equal in their first ten
+% characters.
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+ROUTINE VOID,VOID : abcdefghij1
+  1 =: a
+ENDROUTINE
+ROUTINE VOID,VOID : abcdefghij2
+  2 =: a
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  abcdefghij1
+  abcdefghij2
+  OUTPUT(1,'I4',a)
+ENDROUTINE
+ENDMODULE

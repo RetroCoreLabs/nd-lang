@@ -1,0 +1,14 @@
+MODULE ms08
+% BUGS.md B8 row 45: a data-element of a routine with a start value.
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+ROUTINE VOID,VOID : p
+  INTEGER : k := 5
+  k =: a
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p
+  OUTPUT(1,'I4',a)
+ENDROUTINE
+ENDMODULE

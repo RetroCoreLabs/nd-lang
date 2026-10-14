@@ -1,0 +1,17 @@
+MODULE ms10
+% BUGS.md B8 row 47: a call with one argument too many, and one with one too few.
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  x =: a
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, INTEGER) : q(x, y)
+  x + y =: a
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p(1, 2)
+  q(3)
+  OUTPUT(1,'I4',a)
+ENDROUTINE
+ENDMODULE

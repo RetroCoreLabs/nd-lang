@@ -764,7 +764,7 @@ static fe_sym *declare_how(parser *p, const planc_token *t, sy_kind kind, fe_typ
         return old;
     }
     if (old && kind == SY_ROUTINE && old->kind == SY_ROUTINE && type &&
-        same_signature_in_scope(p, t->text, type)) {
+        same_signature_in_scope(p, old->key, type)) {
         /* Two routines of one name are a family only when they differ in the type of the
          * in-value or of the parameters (R-014, RM 7732). The same types: the ERROR
          * IDENTIFIER ALREADY SPECIFIED/DECLARED, and the routine is not declared (probe
@@ -2351,6 +2351,7 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
 {
     fe_node *r = node(p, N_ROUTINE);
     const planc_token *name = tk(p);
+    const planc_token *extra_comma = NULL;       /* the first "," of names that have no type */
     const planc_token *formals[64];              /* our own limit, as in
                                                     parse_routine_type: a formal name
                                                     after the 64th is dropped silently */
@@ -2417,6 +2418,13 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
             if (nformals < 64)
                 formals[nformals++] = tk(p);
             next(p);
+            if (rt->nparams > 0 && nformals == rt->nparams && is_punct(p, ',')) {
+                /* more names than parameter types: see extra_comma below */
+                extra_comma = tk(p);
+                while (!is_eos(p) && !is_punct(p, ')'))
+                    next(p);
+                break;
+            }
         } while (accept_punct(p, ','));
         expect_punct(p, ')');
     }
@@ -2450,6 +2458,23 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
     p->sym_parent = sym_index;
 
     p->res->routine = y->name;
+    if (extra_comma) {
+        /*
+         * MORE PARAMETER NAMES THAN PARAMETER TYPES
+         *
+         * Rule: three errors on the heading line, whatever the number of names that are
+         *   too many - EXPECTS ")" ILLEGAL SYNTAX "," and twice ILLEGAL SYNTAX "," - and
+         *   the routine is read on with the names that have a type; its body gets no
+         *   message.
+         * Evidence: PLANC-500 G, tests/oracle/dcl MS09 (one type, two names), MS11 (one
+         *   type, three names), MS12 (two types, three names): the same three messages
+         *   each time (BUGS.md B8 row 46). Until 2026-10-14 ours said nothing.
+         */
+        diag_at(p, extra_comma, PLANC_SEV_ERROR, PLANC_D_EXPECTS,
+                "EXPECTS \")\" ILLEGAL SYNTAX \",\"");
+        diag_at(p, extra_comma, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_SYNTAX, "ILLEGAL SYNTAX \",\"");
+        diag_at(p, extra_comma, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_SYNTAX, "ILLEGAL SYNTAX \",\"");
+    }
     p->in_type = rt->in;
     p->out_type = rt->out;
     push_scope(p);
@@ -2669,7 +2694,19 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
             }
             y->nbounds = known && dim <= 2 ? dim : 0;
         }
-        if (accept_op(p, PLANC_OP_INIT)) {
+        if (p->res->routine && p->sc->kind != SC_RECORD && is_op(p, PLANC_OP_INIT) &&
+            type->kind != TY_ARRAY && type->kind != TY_RECORD) {
+            /* A plain data-element of a routine with a start value: the ERROR INITIAL VALUE
+             * ILLEGAL HERE "name" at its line, and the value goes (probe tests/oracle/dcl
+             * MS08 on PLANC-500 G, "INTEGER : k := 5" in a routine; BUGS.md B8 row 45).
+             * Until 2026-10-14 ours took it and the lowering refused it by name. An array
+             * or a record of a routine with a start value is not measured: it stays
+             * refused in the lowering. */
+            error_named(p, name, PLANC_D_INITIAL_ILLEGAL, "INITIAL VALUE ILLEGAL HERE");
+            p->failed = 0;
+            next(p);
+            (void)parse_init(p);
+        } else if (accept_op(p, PLANC_OP_INIT)) {
             fe_node *init = parse_init(p);
             add(p, d, init);
             if (init && init->kind == N_LIST)

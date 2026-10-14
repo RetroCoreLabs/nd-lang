@@ -195,7 +195,14 @@ loop) - `MISPLACED STATEMENT "WHILE"` and, for the ENDDO behind it, `ILLEGAL SYN
 `parse.c`; ours used to refuse in the lowering); row 25 (two `ROUTINE VOID,VOID : p`) - the ERROR
 `IDENTIFIER ALREADY SPECIFIED/DECLARED "P"` and the routine is dropped (built: a routine of a name in
 use is a family member only when its in-value or parameter types differ, R-014; ours took both).
-Left: rows 2, 8, 38, 39, 40, 43, 45, 46, 47, 48, 49. The entry as it was opened:
+The same day, probes `MS06` to `MS12`, all now the real messages: rows 38 and 48 (two routine names
+equal in ten characters) - the same as row 25, the name quoted in ten characters; row 39 (`p =: a`
+with a VOID routine) and row 47 (one argument too many, one too few: `ILLEGAL DATA TYPE`, `INVALID
+PARAMETER LIST`) - ours already did; row 45 (`INTEGER : k := 5` in a routine) - `INITIAL VALUE ILLEGAL
+HERE "K"` (built; arrays and records of a routine with a start value are not measured and stay
+refused in the lowering); row 46 (more parameter names than types) - always the same three errors,
+`EXPECTS ")" ILLEGAL SYNTAX ","` and twice `ILLEGAL SYNTAX ","`, for one or two names too many (MS09,
+MS11, MS12; built). Left: rows 2, 8, 40, 43, 49. The entry as it was opened:
 
 `docs/tools/lint-rules.md` section 2 lists, as "c compiler", rows of the old `planc-lint.py` where the
 real compiler gives a message and the front end said nothing on the sample: 1 (`ADDR(...) FORCE
@@ -1370,14 +1377,21 @@ R6; why the real compiler saves R there was not read in its code and no second s
 is not built. `PL04` is on `tests/bytes/OPEN` under this entry. To do: one card - probe the shapes (one
 IND, two, three; as a parameter, in a store, in OUTPUT), read the routine that writes `R =:`, build it.
 
-### C21 - `nd500-as` failed once on EXP08 in `domains_nd500`, with an empty log; not seen again
+### C21 - `nd500-as` crashes now and then (a segmentation fault), on programs that assemble at other times
 
-2026-10-14, in one run of the twelve gates (after a front-end change that does not touch EXP08):
-`domains_nd500` said `FAILED EXP08: nd500-as failed on .../work-domains/EXP08.EXP08.s`, and the
-assembler's log was empty. In the same run `bytes_nd500` assembled the same program and it matched.
-`domains_nd500` alone right after, and the whole set once more, passed with EXP08 the real domain.
-Cause not found. Open: if it comes back, keep the work folder and run the assembler by hand on the
-`.s` file.
+2026-10-14, twice in runs of the twelve gates, each time after a front-end change that does not touch
+the program: `domains_nd500` on EXP08 (the log was empty) and `bytes_nd500` on BE43 (the log holds
+`Segmentation fault (core dumped)`). In both runs the other test assembled the same program and it
+matched; the next runs passed. By hand the same `BE43.s` assembled 310 times without a crash.
+**Found:** valgrind on that `BE43.s` reports `Syscall param write(buf) points to uninitialised byte(s)`
+from `xpr_end` (pcc-nd500, `src/nd500-as/intfiles.c` line 195, called from `put_xnode_list`,
+`put_expr`, `ops_out`): the terminator record `struct xnode_disk` is written to the intermediate file
+with parts never set (only the two name arrays and five fields are). Pass 2 reads these records back;
+whether it reads a part that was not set, and so whether this is the crash, is NOT proven - a crash
+that comes and goes with what memory held fits it. The first fix to try belongs in the pcc-nd500
+repository (owner's, PLAN.md D19): clear the whole record (`memset(&disk_terminator, 0, sizeof
+disk_terminator)`) and the records `xpr_add` and `rel_add` write; then run valgrind over every probe.
+Until then a gate may fail on this by chance; the failing run names the program and the next run passes.
 
 ### C17 - A routine inside a routine inside a routine (depth 2 built; deeper and the first routine with a temporary open, card T3b)
 

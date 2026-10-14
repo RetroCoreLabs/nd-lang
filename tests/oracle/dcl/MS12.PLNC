@@ -1,0 +1,14 @@
+MODULE ms12
+% BUGS.md B8 row 46, a third form: three parameter names for two types, and nothing
+% else on the line behind the closing bracket.
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+ROUTINE VOID,VOID (INTEGER, INTEGER) : p(x, y, z)
+  x =: a
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p(3, 4)
+  OUTPUT(1,'I4',a)
+ENDROUTINE
+ENDMODULE
