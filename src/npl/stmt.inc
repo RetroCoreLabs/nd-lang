@@ -1492,7 +1492,7 @@ static void flush_kill(C *c)
         int cnt = 0;
         for (int i = 0; i < n; i++) {
             Sym *s = &c->sym[ks[order[i]]];
-            int undef = s->kind == SK_LABEL && !s->defined;
+            int undef = (s->kind == SK_LABEL && !s->defined) || s->pending;   /* =? names too (U20) */
             if (i > 0 && (undef || cnt == 8)) {
                 out_line(c, b.p ? b.p : "");
                 free(b.p);

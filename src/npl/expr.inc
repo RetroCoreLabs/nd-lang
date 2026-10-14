@@ -600,6 +600,13 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                         emit_zero_cmd(c, rm, f6, f10, "AD1");
                         continue;
                     }
+                    if (ch == '+' && is_op(c, "+") && peek_at(c, 1)->type == TK_ID && reg_of(peek_at(c, 1)->text) == R_C) {
+                        /* X+A+C : the one RADD with the carry added (measured: U20) */
+                        adv(c);
+                        adv(c);
+                        emit_zero_cmd(c, rm, f6, f10, "ADC");
+                        continue;
+                    }
                     emit_zero_cmd(c, rm, f6, f10, NULL);
                     continue;
                 }
