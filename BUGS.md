@@ -1703,6 +1703,17 @@ entry has it:
   afterwards; natively it is 0. What lies in that word on the ND-500 was not read; the host's
   frame has something else there. Not measured.
 
+### H16 - Reading past the end of the input: nd500x gives the byte 0, the host program stops
+
+Probes `IN01` and `IN02` read more than the oracle's harness typed (`NAME`, then `EXIT`). Their real
+outputs (`0` and `41`) fit only one reading: under nd500x monitor call 1B gives the byte 0, without an
+error, when the input has ended (ndmonlib's `mon_1B_InByte`: "Return 0 on EOF"; `IN02` would print
+nothing if K were set, since `IF K RET` would leave the routine before its OUTPUT). A host program
+stops there by name ("waits for input ... and there is no more input", `runtime/planc_mon_ndmon.c`,
+`con_available`): a rule written on purpose, because real SINTRAN has no end of the input on a
+terminal and would wait for ever. So both are emulator-only results and are not in `e2e_host`. Which
+way the host goes is PLAN.md Q22.
+
 ### H14 - On Windows, a host test program that never ends hangs `e2e_host` and `tutorial_host`
 
 On 2026-10-14 the tutorial program `ch12/T1207` ran without end on the host (the C back end
@@ -2867,7 +2878,7 @@ probe `tests/oracle/be/ND01`). The 24 that are left are refused by `plancc` by n
 `tests/tutorial/OPEN` under one of the entries below, and the gate fails when one of them starts to pass
 until its line is taken out. Every one is a construct the real compiler takes: one card each, probe first.
 
-### T1 - The value of OUTPUT and of INPUT is not built (BUILT 2026-10-14 for the ND-500; INPUT open on the host)
+### T1 - The value of OUTPUT and of INPUT is not built (BUILT 2026-10-14 for the ND-500 and the host)
 
 **Built 2026-10-14** from probes `tests/oracle/be/SU02`, `IN01` and `IN02` on PLANC-500 G, which are
 the real objects and domains and are in `e2e_nd500`: INPUT is the parameter block of OUTPUT, `CALL
@@ -2875,9 +2886,12 @@ the real objects and domains and are in `e2e_nd500`: INPUT is the parameter bloc
 either is W1 behind the call. The tutorial programs `ch04/T0405`, `ch04/T0407` and `ch08/T0811` pass.
 `docs/be-nd500/byte-differences.md` 42; unit case `be_nd500.input_and_io_value`.
 
-Still open: **INPUT on the host** - `#INI4` and `#INBY` are not in the host runtime (`runtime/planc_io.c`)
-and were not read out of the real library; `src/be-c/emit_c.c` refuses INPUT by name. The value of
-OUTPUT runs on the host (SU02 in `e2e_host`). Refused by name, not measured: INPUT into a parameter
+**INPUT on the host built 2026-10-14:** `#INI4` and `#INBY` were read from the real library's code in
+the domain of `IN01` and written out in `runtime/planc_io.c` (each step with its address); `#INBYT`
+makes monitor call 1B through ndmonlib. Probe `IN04` measured what a program reads under nd500x when
+the harness types a line: the bytes of the line and a carriage return, no line feed. `e2e_host` runs
+SU02, IN01 and IN02 with the oracle's standard input (the `input=` line, then `EXIT`); the tutorial
+programs `ch04/T0407` and `ch08/T0811` pass in `tutorial_host`. Refused by name, not measured: INPUT into a parameter
 (PLANC-500 G refuses an INTEGER value parameter with `ILLEGAL DATA TYPE "INPUT"`, probe `IN03`; ours
 says "not compiled yet" - another text), into an element of an array of the frame, a component, a
 place that is not an INTEGER of four bytes, a BYTES parameter; the value anywhere but first in its

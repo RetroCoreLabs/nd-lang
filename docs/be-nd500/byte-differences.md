@@ -3425,8 +3425,9 @@ its statement works out, with data-elements and numbers as the other operands
 (`lower_standard`, `io_first` in `src/fe/lower.c`). The ND-500 back end writes INPUT in
 `val_output` and the copy back with `copy_back_slot` (`regs.inc`); the value is W1. SU02, IN01
 and IN02 are the real objects and domains and are in `e2e_nd500`; the tutorial programs T0405,
-T0407 and T0811 pass; unit case `be_nd500.input_and_io_value`. The host runs SU02; it refuses
-INPUT by name, since `#INI4` and `#INBY` are not in the host runtime.
+T0407 and T0811 pass; unit case `be_nd500.input_and_io_value`. The host runs SU02, and since
+2026-10-14 INPUT too: `#INI4` and `#INBY` were read from the real library (`runtime/planc_io.c`),
+T0407 and T0811 pass in `tutorial_host` (IN01 and IN02 not: BUGS.md H16).
 
 **Not measured, refused by name.** INPUT into a parameter (the real compiler refuses an INTEGER
 value parameter; ours says "not compiled yet"); into an element of an array of the frame, a

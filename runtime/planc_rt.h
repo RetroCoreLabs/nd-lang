@@ -222,6 +222,8 @@ void planc_call_pointer(uint32_t address, uint32_t pb); /* CALLG pointer,0B     
 void planc_uti4(uint32_t pb);       /* #UTI4    OUTPUT of an integer                      */
 void planc_utby(uint32_t pb);       /* #UTBY    OUTPUT of BYTES                           */
 void planc_utbo(uint32_t pb);       /* #UTBO    OUTPUT of a BOOLEAN                       */
+void planc_ini4(uint32_t pb);       /* #INI4    INPUT of an integer                       */
+void planc_inby(uint32_t pb);       /* #INBY    INPUT of a text into BYTES                */
 void planc_demand(uint32_t b);      /* #DEMAND  NEW type: storage from the stack          */
 void planc_new(uint32_t pb);        /* #NEW     NEW type IN array                         */
 void planc_dispose(uint32_t pb);    /* #DISPOSE                                           */

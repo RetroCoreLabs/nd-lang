@@ -1330,20 +1330,18 @@ static txt gen_call(cg *g, const ir_expr *e)
  * CALL #UTI4, #UTBO or #UTBY and what stands after any call. */
 static void gen_output(cg *g, const ir_stmt *s)
 {
-    int is_text = s->kind == IRS_OUTPUT_TEXT, sub = 0;
+    /* INPUT fills the same block (BUGS.md T1, docs/be-nd500/byte-differences.md 42): a
+     * text the same way, a number with no value - #INI4 leaves the number read in the
+     * third word, R.44B, and the code behind the call moves it into its place. */
+    int is_text = s->kind == IRS_OUTPUT_TEXT || s->kind == IRS_INPUT_TEXT;
+    int in_int = s->kind == IRS_INPUT_INT, sub = 0;
     txt dev, val, d[3];
     ir_expr fmt;
 
-    if (s->kind == IRS_INPUT_INT || s->kind == IRS_INPUT_TEXT) {
-        /* the library routines #INI4 and #INBY are not in the host runtime: they were
-         * not read out of the real library yet (BUGS.md T1) */
-        refuse(g, "INPUT (BUGS.md T1: #INI4 and #INBY are not in the host runtime)");
-        return;
-    }
     dev = val = mk("0u");
     if (!is_operand(s->e, 4))
         dev = gen(g, s->e);
-    if (!is_text && !is_operand(s->e2, 4))
+    if (!is_text && !in_int && !is_operand(s->e2, 4))
         val = gen(g, s->e2);
     if (is_text && s->e2 && s->e2->kind == IRX_SUB_ARR) {
         build_sub_array(g, s->e2, d);
@@ -1359,10 +1357,23 @@ static void gen_output(cg *g, const ir_stmt *s)
         store_descriptor(g, "R + 36u", d[0].s, d[1].s, d[2].s);
     else if (is_text)
         gen_descriptor(g, s->e2, "R + 36u");
-    else
+    else if (!in_int)
         store(g, 4, "R + 36u", is_operand(s->e2, 4) ? operand(g, s->e2, 4).s : val.s);
-    out(g, "    planc_%s(B);\n", is_text ? "utby" : s->kind == IRS_OUTPUT_BOOL ? "utbo" : "uti4");
+    out(g, "    planc_%s(B);\n",
+        s->kind == IRS_INPUT_INT    ? "ini4"
+        : s->kind == IRS_INPUT_TEXT ? "inby"
+        : is_text                   ? "utby"
+        : s->kind == IRS_OUTPUT_BOOL ? "utbo" : "uti4");
     after_call(g, s->handler, s->leave_slot);
+    if (in_int) {
+        /* IF K RET; (the index of the place); R := B.10B; W MOVE R.44B,place - the
+         * place is worked out after the call, R after the place (byte-differences 42) */
+        prep pr = place_prepare(g, s->e2);
+        txt at = place_addr(g, s->e2, pr);
+        /* the address text of the place may use R itself: the word is read through
+         * B.10B without changing R */
+        out(g, "    planc_st4(%s, planc_ld4(planc_ld4(B + 8u) + 36u));\n", at.s);
+    }
 }
 
 static void gen_statement(cg *g, const ir_stmt *s)

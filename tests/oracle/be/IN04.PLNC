@@ -1,0 +1,15 @@
+MODULE in04
+% The bytes a program gets from the terminal under nd500x when the harness types one line
+% (ORACLE_INPUT=21): six bytes read with monitor call 1B InByte, each printed as a number.
+% Settles what #INI4 and #INBY see (PLAN.md A2, INPUT on the host).
+INTEGER ARRAY : stack(0:300)
+INTEGER : terminal := 1, i, ch
+PROGRAM : main
+  INISTACK stack
+  FOR i IN 1:6 DO
+    MONITOR_CALL(1B, terminal, ch)
+    OUTPUT(1,'I4',ch)
+  ENDFOR
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

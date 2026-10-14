@@ -14,8 +14,9 @@
  *   The twelve differences are listed in one place: docs/host/measurements.md section 5,
  *   "Where the real library differs from the manual". A change that makes a routine
  *   here "agree with the manual" breaks the gate: the oracle is what the real library
- *   printed. Not read from the library and not here: #UTRE (REAL, refused: BUGS.md B3)
- *   and the input routines (INPUT is refused by the front end).
+ *   printed. Not read from the library and not here: #UTRE (REAL, refused: BUGS.md B3).
+ *   The input routines #INI4 and #INBY are at the end of this file, read from the
+ *   domain of probe IN01.
  *
  * WHAT IS NOT THE SAME
  *   The real routines are entered with ENTS and have frames of their own on the PLANC
@@ -40,6 +41,7 @@
  *   wrong or missing.
  */
 #include "planc_rt.h"
+#include "planc_mon_ndmon.h"           /* planc_mon_inbyte: #INBYT reads with monitor call 1B */
 
 #include <stdio.h>
 
@@ -453,4 +455,172 @@ void planc_utbo(uint32_t pb)
         count += spasi(p.dev, width, ' ', 0u);
     planc_outbt(p.dev, planc_ld4(p.at) != 0u ? 'T' : 'F');
     ret(count + 1u);
+}
+
+/* ---- INPUT ---------------------------------------------------------------------------
+ *
+ * #INI4 and #INBY of PLANC-LIB, read from their machine code as the ND Linker put them
+ * into the domain of probe IN01 (oracle-out/IN01/IN01.DOM, nd500-dis; "IN xxxx" is the
+ * address of an instruction in its program segment). nd500-dis lost its place at
+ * IN 0418 to 042E; those bytes were decoded by hand (E1 4E 54 FF7E is LOOPI with a
+ * halfword displacement back to IN 0396, then W INCR B.34B, W MOVE B.4CB,B.24B,
+ * W TEST B.40B, IF = GO, W1 := B.24B, W1 NEG, W1 =: B.24B, GO IN 04B4).
+ * The bytes a program reads under nd500x when the harness types one line were measured
+ * with probe IN04 (the line 21: 62B 61B 15B, then the next line) - the line end is a
+ * carriage return and no line feed comes before or after it. The host's console hands a
+ * line feed of standard input on as a carriage return (planc_mon_ndmon.c, fetch).
+ * Checked against the real programs: tutorial ch04/T0407 (21 with 'I8': 21, value 2),
+ * ch08/T0811 (Kari with 'A8': "Kari    ", value 4), probe IN02 ('I4' on EXIT: 4).
+ */
+
+/* LIB #INBYT (IN 08B7): one byte through MON1 (IN 08D8: monitor call 1B InByte), AND 177B.
+ * -1 when the monitor call came back with K set (IF K RET in every routine above it). */
+static int inbyt(uint32_t dev)
+{
+    int c = planc_mon_inbyte(dev);
+    if (c < 0) {
+        planc_k = 1;
+        return -1;
+    }
+    return c & 0x7F;
+}
+
+/*
+ * #INI4 - INPUT of an INTEGER (IN 032C). The format: its first letter (AND 337B) O reads
+ * octal, I decimal, any other letter decimal with a width of 100; the width is the number
+ * behind the letter (#GETNO), 0 or none giving 100. At most `width` bytes are taken:
+ *      the very first byte a line feed: skipped, not counted as a position
+ *      before the first digit: '-' sets the sign (decimal only), blank and '+' ('+'
+ *          decimal only) and every other byte that is no digit are skipped
+ *      carriage return or ',': the end
+ *      after the first digit, any byte that is no digit: the end
+ * The number goes into the third word of the block (R.44B), negated when '-' was seen.
+ * W1 is the count of bytes read, less one for the byte that ended the number - and as
+ * the real routine counts: the count is made one less twice when the end was a carriage
+ * return or ',' before any digit or after a skipped line feed (IN 03E6 and IN 04B4), and
+ * once when the width ran out (IN 041D adds one, IN 04B4 takes it away). No overflow test.
+ */
+void planc_ini4(uint32_t pb)
+{
+    parameters p = fetch(pb);
+    uint32_t   fmt_lo = p.fmt_lo;
+    int32_t    width, last, i = 0, count = 0;
+    uint32_t   acc = 0, letter;
+    int        started = 0, minus = 0, lf = 0, octal, c;
+
+    width = planc_s4(getno(&p, fmt_lo + 1u));                   /* IN 0348 to 035D  */
+    if (width == 0)
+        width = 100;                                            /* IN 0363          */
+    letter = planc_ld1(p.fmt + fmt_lo) & 0xDFu;
+    octal = letter == 'O';                                      /* IN 036C to 0375  */
+    if (!octal && letter != 'I')
+        width = 100;                                            /* IN 0384          */
+    last = width - 1;
+    if (i > last)
+        goto ran_out;                                           /* IN 0393, 0439    */
+    for (;;) {
+        c = inbyt(p.dev);                                       /* IN 0396, 043C    */
+        if (c < 0)
+            return;
+        count++;
+        if (count == 1 && c == 0x0A) {                          /* IN 03A1, 0447    */
+            lf = 1;
+            continue;
+        }
+        if (!octal && c == '-' && !started) {                   /* IN 03AF          */
+            minus = 1;
+            goto next;
+        }
+        if ((c == ' ' || (!octal && c == '+')) && !started)     /* IN 03BE, 0455    */
+            goto next;
+        if (c == 0x0D || c == ',') {                            /* IN 03D0, 0461    */
+            if (started == 1 && !lf)
+                goto done;
+            if (count > 0)
+                count--;                                        /* IN 03E6, 0477    */
+            goto done;
+        }
+        if (c < '0' || c > (octal ? '7' : '9')) {               /* IN 03EE, 047F    */
+            if (!started)
+                goto next;                                      /* IN 0402, 0493    */
+            goto done;
+        }
+        started = 1;                                            /* IN 0408, 0499    */
+        acc = octal ? (acc << 3) + ((uint32_t)c & 7u) : acc * 10u + ((uint32_t)c & 0xFu);
+    next:
+        if (++i > last)                                         /* IN 0418, 04AB    */
+            break;
+    }
+ran_out:
+    count++;                                                    /* IN 041D, 04AF    */
+done:
+    planc_st4(p.at, minus ? 0u - acc : acc);                    /* IN 041F to 0429  */
+    if (count > 0)
+        count--;                                                /* IN 04B4          */
+    ret((uint32_t)count);
+}
+
+/*
+ * #INBY - INPUT of a text into BYTES (IN 00FE). The width is the number behind the
+ * format's letter (#GETNO). A letter other than A: the length of the BYTES. 'A' alone
+ * (no number): the length of the BYTES, at most 136, and no blanks are added.
+ *      the very first byte a line feed: skipped
+ *      the very first byte a carriage return, when blanks are added: skipped
+ *      a carriage return: the end; with blanks added the BYTES is filled with blanks up
+ *          to the width
+ *      every other byte goes into the BYTES, one after the other from its lowest index,
+ *          until the width is full (the rest of the line stays for the next INPUT)
+ * The bytes are written from the lowest index on for `width` positions: a width larger
+ * than the BYTES writes past its end, as the real routine does (IN 019F, IN 01BF).
+ * W1 is the count of bytes read, less the carriage return and a skipped line feed.
+ */
+void planc_inby(uint32_t pb)
+{
+    parameters p = fetch(pb);
+    uint32_t   t = planc_ld4(p.at), idx = planc_ld4(p.at + 4u);
+    int32_t    len = planc_s4(planc_ld4(p.at + 8u) - idx + 1u);
+    int32_t    width, last, i = 0, count = 0;
+    int        free_form = 0, lf = 0, c;
+
+    width = planc_s4(getno(&p, p.fmt_lo + 1u));                 /* IN 0116 to 012B  */
+    if ((planc_ld1(p.fmt + p.fmt_lo) & 0xDFu) != 'A')
+        width = len;                                            /* IN 013B          */
+    if (width == 0) {                                           /* IN 0143          */
+        width = len;
+        if (width > 135)
+            width = 136;                                        /* IN 0155          */
+        free_form = 1;                                          /* IN 015A          */
+    }
+    last = width - 1;
+    if (i > last)
+        goto end;                                               /* IN 0169          */
+    for (;;) {
+        c = inbyt(p.dev);                                       /* IN 016B          */
+        if (c < 0)
+            return;
+        count++;
+        if (count == 1 && c == 0x0A) {                          /* IN 0176          */
+            lf = 1;
+            continue;
+        }
+        if (count == 1 && !free_form && c == 0x0D) {            /* IN 0184          */
+            count--;
+            continue;
+        }
+        if (c == 0x0D)                                          /* IN 0196          */
+            break;
+        planc_st1(t + idx++, (uint32_t)c);                      /* IN 019B to 01A2  */
+        if (++i > last)                                         /* IN 01A4          */
+            goto end;
+    }
+    if (count < width && !free_form) {                          /* IN 01AA, 01AF    */
+        for (i++; i <= width; i++)                              /* IN 01B3 to 01C4  */
+            planc_st1(t + idx++, ' ');
+    }
+    if (count > 0)
+        count--;                                                /* IN 01C8          */
+end:
+    if (lf)
+        count--;                                                /* IN 01CE          */
+    ret((uint32_t)count);
 }

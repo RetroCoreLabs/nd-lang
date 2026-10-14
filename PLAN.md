@@ -1,6 +1,6 @@
 # new-planc - plan
 
-**Next:** A2, then A3 ... in order. One todo at a time.
+**Next:** A3, then A4 ... in order. One todo at a time.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
@@ -20,12 +20,12 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | Gate | Result |
 |---|---|
 | `planc_unit_tests` | 191 of 191 |
-| `bytes_nd500` (ND-500 object = the real one) | 343 of 343 probes |
-| `domains_nd500` (whole `:DOM` = the real one) | 352; 1 refused by name |
+| `bytes_nd500` (ND-500 object = the real one) | 344 of 344 probes |
+| `domains_nd500` (whole `:DOM` = the real one) | 353; 1 refused by name |
 | `e2e_nd500` (runs on nd500x, prints what the real build prints) | 328 of 328 |
 | `tutorial_nd500` | 130 of 131; open: `ch16/T1601` (REAL, B3) |
 | `e2e_host` (runs natively) | 160 of 160 |
-| `tutorial_host` (the tutorial, natively) | 118 of 131; 13 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
+| `tutorial_host` (the tutorial, natively) | 120 of 131; 11 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
 | `ndlink_oracle` | 170 links, the real file every byte |
 | `e2e_nd100` (tree `a31d1f0`) | 186 of 186 probes, 222 of 222 designed probes; 3 written differences (D12, D25, D26) |
 | Message texts word for word | 41 probes open (B1, B2, B5); tutorial: 28 match, 15 open (`tests/tutorial/TEXT-OPEN`) |
@@ -40,7 +40,6 @@ Exit gate: `tutorial_host` green; BE08, RM07, PT01, PL01, FL04, CS08 on the `e2e
 
 | # | Todo | Done when |
 |---|---|---|
-| A2 | Build INPUT in `libplanc` (`#INI4`, `#INBY` on the host) | T0407, T0811 off `HOST-OPEN`; `e2e_host` runs IN01, IN02 |
 | A3 | Write the design: how the C back end knows a register still holds an old value (Q21) | page in `docs/host/` with each of the six shapes and its real code |
 | A4 | Host copy of BE08 (prints 300) | BE08 on the `e2e_host` list, passes |
 | A5 | Host copy of RM07 | the same for RM07 |
@@ -219,6 +218,7 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 | Q16 | Which Norsk Data files may stay in the repository | G6, J5 |
 | Q18 | How debugging reaches the machines (emulator DAP directly or an adapter of ours) | H8 |
 | Q19, Q20 | Host monitor-call handlers; who starts `ndxmsgd` | XMSG hold |
+| Q22 | A host program that reads past the end of its input: stop by name (now) or give the byte 0 as nd500x does (BUGS.md H16, probes IN01, IN02) | IN01, IN02 on the host |
 
 Answered: Q1 and Q2 - copy the real compiler (2026-10-13); Q17 - grow the AST; Q-NPL - NPL in this repository, MAC
 text first; Q21 - the host prints 300 too (2026-10-14); C16 closed, the owner may fix `nd500-as`.

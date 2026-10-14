@@ -291,8 +291,10 @@ static uint64_t cb_instruction_count(void *cpu)
  *
  * Input: the line end key of an ND terminal sends carriage return (15B). The host's
  * line end is the line feed, so a line feed read from standard input is handed on as
- * a carriage return - the mirror of what output does. This is a rule of the host, not
- * a measured fact, and no probe reads input yet.
+ * a carriage return - the mirror of what output does. Measured 2026-10-14 under nd500x
+ * (probe tests/oracle/be/IN04, monitor call 1B six times after the harness typed the
+ * line 21): 62B 61B 15B, then the next line - a carriage return at the line end and no
+ * line feed before or after it. INPUT reads through here (#INBYT, runtime/planc_io.c).
  * Also to know: ndmonlib takes the byte 33B (escape) from the console as the break key
  * and ends the program unless monitor call 71B switched that off (review section 3,
  * last row). And every logical device from 0 to 77B is this one console in ndmonlib

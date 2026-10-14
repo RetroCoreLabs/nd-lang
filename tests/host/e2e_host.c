@@ -58,10 +58,12 @@ typedef struct {
                                date=N; BUGS.md B6), or NULL */
     const char *open;       /* the tutorial mode: the cause in tests/tutorial/HOST-OPEN, or
                                NULL */
+    const char *input;      /* the tutorial mode: the line the program reads from the
+                               terminal (MANIFEST, input=TEXT), or NULL */
 } program;
 
-#define P(path) { path, 0, 0, NULL, NULL }
-#define H(path) { path, 0, 1, NULL, NULL }
+#define P(path) { path, 0, 0, NULL, NULL, NULL }
+#define H(path) { path, 0, 1, NULL, NULL, NULL }
 
 /* How a program that fails is named: "FAILED " - or, in the tutorial mode, "open   " for
  * one tests/tutorial/HOST-OPEN names. */
@@ -84,7 +86,7 @@ static const program programs[] = {
     P("be/BE09"), P("be/BE10"), P("be/BE11"), P("be/BE12"), P("be/BE13"), P("be/BE14"), P("be/BE15"), P("be/BE16"),
     P("be/BE17"), P("be/BE18"), P("be/BE19"), P("be/BE20"), P("be/BE21"), P("be/BE22"), P("be/BE23"), P("be/BE24"),
     P("be/BE26"), P("be/BE27"), P("be/BE28"),
-    { "be/BE29", 1, 0, NULL, NULL },
+    { "be/BE29", 1, 0, NULL, NULL, NULL },
     P("be/BE33"), P("be/BE35"),
     P("dcl/DCL01"), P("dcl/DCL02"), P("dcl/DCL04"), P("dcl/DCL07"), P("dcl/DCL10"), P("dcl/DCL13"), P("dcl/DCL15"),
     P("dcl/DCL17"), P("dcl/DCL18"), P("dcl/DCL19"), P("dcl/DCL30"),
@@ -125,9 +127,11 @@ static const program programs[] = {
     /* SUCC and PRED, FORCE of a word to an enumeration, FOR IN REVERSE over a list
      * (BUGS.md T2, T3, T4): all three are made in the front end */
     P("be/SU01"),
-    /* the value of OUTPUT (BUGS.md T1): the number of characters the host runtime's
-     * #UTI4 and #UTBY give back. INPUT is refused on the host (be/IN01, be/IN02 are not
-     * here): #INI4 and #INBY are not in the host runtime */
+    /* the value of OUTPUT and INPUT (BUGS.md T1): the number of characters the host
+     * runtime's #UTI4 and #UTBY give back; INPUT through #INI4 and #INBY, read from the
+     * real library (runtime/planc_io.c). be/IN01 and be/IN02 are NOT here: they read past
+     * the last line the oracle's harness typed, and their real output shows nd500x giving
+     * the byte 0 there, where the host program stops (BUGS.md H16, PLAN.md Q22) */
     P("be/SU02"),
     /* one row of an array of BYTES as a text (BUGS.md T15) */
     P("be/BR01"), P("be/BR02"),
@@ -153,7 +157,7 @@ static const program programs[] = {
     /* the host path's own probes: arithmetic at its edges, OUTPUT formats */
     H("HST01"), H("HST02"), H("HST03"), H("HST04"), H("HSF01"), H("HSF02"),
     H("HST05"),
-    { NULL, 0, 0, NULL, NULL }
+    { NULL, 0, 0, NULL, NULL, NULL }
 };
 
 /* libplanc asks a socket with select (runtime/planc_term.c); on Windows that is in
@@ -268,7 +272,7 @@ static int one_program(const program *prog)
     const char *dir = prog->host_probe ? E2E_HOST_PROBE_DIR : E2E_PROBE_DIR;
     const char *name = strrchr(prog->path, '/');
     char        src[1024], want_path[1024], work[1024], log[1100], include_opt[1100];
-    char        printed[1100], date_env[96];
+    char        printed[1100], date_env[96], stdin_path[1100];
     char       *want, *got;
     size_t      want_len = 0, got_len = 0, r, w;
     int         ok;
@@ -326,7 +330,25 @@ static int one_program(const program *prog)
         free(want);
         return 0;
     }
-    /* 3. run */
+    /* 3. run. Standard input holds what the oracle's harness typed behind the program's
+     * name: the input= line, if any, then EXIT (tools/oracle/planc500-oracle.sh, step 4).
+     * A program that reads more than its line reads EXIT, as the real one did: probe IN02
+     * reads 'I4' with no line of its own and prints 4 for the four letters of EXIT. The
+     * host console hands each line feed on as a carriage return, the byte the emulator
+     * gives at a line end (probe IN04). */
+    snprintf(stdin_path, sizeof stdin_path, "%s.stdin.txt", work);
+    {
+        FILE *in = fopen(stdin_path, "wb");
+        if (in == NULL) {
+            printf("%s %s: cannot write %s\n", fail_word, name, stdin_path);
+            free(want);
+            return 0;
+        }
+        if (prog->input != NULL)
+            fprintf(in, "%s\n", prog->input);
+        fprintf(in, "EXIT\n");
+        fclose(in);
+    }
     snprintf(log, sizeof log, "%s.stderr.log", work);
     snprintf(printed, sizeof printed, "%s.stdout", work);
     /* A program that never ends must fail, not stop the test or fill the disk: on
@@ -336,9 +358,10 @@ static int one_program(const program *prog)
      * shell has no such limit: there a program that never ends hangs the test (BUGS.md
      * H14). */
 #ifdef _WIN32
-    ok = run("\"%s.exe\" > \"%s\" 2> \"%s\"", work, printed, log);
+    ok = run("\"%s.exe\" < \"%s\" > \"%s\" 2> \"%s\"", work, stdin_path, printed, log);
 #else
-    ok = run("ulimit -f 20480; timeout 60 \"%s.exe\" > \"%s\" 2> \"%s\"", work, printed, log);
+    ok = run("ulimit -f 20480; timeout 60 \"%s.exe\" < \"%s\" > \"%s\" 2> \"%s\"", work,
+             stdin_path, printed, log);
 #endif
     got = read_file(printed, &got_len);
     if (ok != 0 || got == NULL) {
@@ -376,8 +399,8 @@ static int one_program(const program *prog)
  * do not pass yet in tests/tutorial/HOST-OPEN: a named program that fails is "open", one
  * that passes fails the test until its line is taken out, a line must cite a BUGS.md entry
  * and name a program of the MANIFEST, and a program that fails without a line fails the
- * test. The fields input= and needs= of the MANIFEST are not read: the host refuses INPUT
- * (BUGS.md T1) and its monitor calls are ndmonlib's.
+ * test. The field input= is the line typed to the program (see "3. run"); needs= is not
+ * read: the host's monitor calls are ndmonlib's.
  */
 #define TUT_MAX 512
 
@@ -438,6 +461,8 @@ int main(void)
                 *e = '\0';
             if (strncmp(f, "date=", 5) == 0)
                 prog.date = f + 5;
+            else if (strncmp(f, "input=", 6) == 0)
+                prog.input = f + 6;
             f = e ? e + 1 : NULL;
         }
         for (k = 0; k < nopn; k++) {
