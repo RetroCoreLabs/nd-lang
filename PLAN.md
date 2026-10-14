@@ -1,6 +1,6 @@
 # new-planc - plan
 
-**Next:** A12, then A14 ... in order. One todo at a time.
+**Next:** phase C in order (C1, C2, C3, C5 ...); phase A is done but for the todos that need a machine or an owner answer.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
@@ -68,7 +68,6 @@ Exit gate: `TEXT-OPEN` and `tests/tutorial/TEXT-OPEN` empty, or each line a name
 | C1 | B1: read the scanner and the error routine in `nd500/planc-500-g00.asm`; find what is dropped after a bad token | the 11 B1 probes match |
 | C2 | B2: follow-on messages after an error, one probe and one rule per case | the 28 B2 probes match |
 | C3 | B5: the second `OUT OF RANGE` (sets over 256 members; CASE selector that is a range operation) | 2 B5 probes match |
-| C4 | B7: a routine declared behind a statement - give the real message | probe matches |
 | C5 | B8: the 17 mistakes the real compiler rejects and ours takes, one probe each | 17 probes match |
 | C6 | The 15 tutorial message differences | `tests/tutorial/TEXT-OPEN` empty |
 | C7 | B4 rest: set constant first in an inner block on PLANC-100; declaration at the start of an inner block | probes on both compilers, built |

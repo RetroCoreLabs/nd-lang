@@ -1,0 +1,11 @@
+MODULE rb03
+% A data-element of the module, alone on a line at the outer level of the module (the
+% line 11 of probe RB01 with a name that IS declared; BUGS.md B7).
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+x
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I4',x)
+ENDROUTINE
+ENDMODULE

@@ -164,7 +164,17 @@ source the real compiler accepts (`src/fe/directives.inc`, `command`, the commen
 date goes into the object and two compiles on two days cannot be the same bytes (the requirement of
 `PLAN.md`). Until then the message should say `not compiled yet: $DATE`.
 
-## B7 - A routine declared behind a statement of the routine around it
+## B7 - A routine declared behind a statement of the routine around it (FIXED 2026-10-14)
+
+**Measured and fixed 2026-10-14:** probes `tests/oracle/dcl/RB01` to `RB03` on PLANC-500 G. RB01: the
+routine behind `1 =: x` is `ILLEGAL SYNTAX "ROUTINE"` at its line, and only that line is dropped: the
+inner routine's body is read as statements of the outer one and its ENDROUTINE ends the outer one.
+The call of the inner routine then stands at the outer level of the module, where a name that is not
+declared, alone on a line, is read as the type of a declaration: `NOT PREVIOUSLY DECLARED`, `EXPECTS
+":" ILLEGAL SYNTAX "END OF STATEMENT"` and the warning `IDENTIFIER ALREADY SPECIFIED/DECLARED "END OF
+STATEMENT"` (RB02 has the same three at the start of a module; a declared name gets `MISPLACED
+STATEMENT` and `EXPRESSION DOES NOT STORE A VALUE`, RB03). Ours gives the same messages at the same
+lines (`src/fe/parse.c`); the three probes are in `tests/oracle/MANIFEST`. The entry as it was opened:
 
 PLANC-500 G answers `ILLEGAL SYNTAX "ROUTINE"` to a routine declared behind a statement
 (`docs/be-nd500/byte-differences.md` 16.1, a throw-away probe of round ten; the skill file says the

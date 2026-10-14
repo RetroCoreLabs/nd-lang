@@ -3802,6 +3802,16 @@ static fe_node *parse_statements(parser *p)
             skip_statement(p);
             continue;
         }
+        if (block->nkids != block->ivalue && is_kw(p, PLANC_KW_ROUTINE)) {
+            /* A routine declared behind a statement of the routine around it: ILLEGAL
+             * SYNTAX "ROUTINE", and only the rest of that line is dropped - the body of the
+             * would-be routine is read as statements of this one, and its ENDROUTINE ends
+             * this routine (probe tests/oracle/dcl RB01 on PLANC-500 G: messages at line 8
+             * only, then line 11 is read at the outer level of the module; BUGS.md B7) */
+            error_syntax(p);
+            skip_statement(p);
+            continue;
+        }
         if (block->nkids == block->ivalue &&
             (decl_paren ? starts_local_declaration(p) : starts_declaration(p))) {
             if (is_kw(p, PLANC_KW_TYPE))
@@ -3982,6 +3992,32 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
         } else if (starts_declaration(p)) {
             p->sc->data_seen = 1;                      /* IMPORT is misplaced from here on */
             parse_decl_statement(p, parent);
+        } else if (t->kind == PLANC_TOK_IDENT && !lookup(p, t->text) &&
+                   strcmp(t->text, "TYPEOF") != 0 && peek1(p)->kind == PLANC_TOK_EOS) {
+            /*
+             * A NAME THAT IS NOT DECLARED, ALONE ON A LINE AT THE OUTER LEVEL OF A MODULE
+             *
+             * Rule: it is read as the type of a declaration that is not known - NOT
+             *   PREVIOUSLY DECLARED "name" - with the colon and the name missing: EXPECTS
+             *   ":" ILLEGAL SYNTAX "END OF STATEMENT", and the warning IDENTIFIER ALREADY
+             *   SPECIFIED/DECLARED "END OF STATEMENT"; all three on the line of the name.
+             * Evidence: PLANC-500 G, tests/oracle/dcl RB02 line 5 ("nosuch" before any
+             *   routine) and RB01 line 11 ("inner" behind a routine, BUGS.md B7). A name
+             *   that IS declared gets MISPLACED STATEMENT and EXPRESSION DOES NOT STORE A
+             *   VALUE (RB03, the branch below). Not measured: such a name inside a routine.
+             */
+            const planc_token *eos;
+            char buf[200];
+            error_named(p, t, PLANC_D_NOT_DECLARED, "NOT PREVIOUSLY DECLARED");
+            p->failed = 0;
+            next(p);
+            eos = tk(p);
+            error_expects(p, ":");
+            snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"",
+                     tok_name(eos));
+            diag_at(p, eos, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, buf);
+            skip_statement(p);
+            continue;
         } else {
             error_named(p, t, PLANC_D_MISPLACED, "MISPLACED STATEMENT");
             misplaced_value(p);
