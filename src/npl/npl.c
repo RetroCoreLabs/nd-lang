@@ -63,6 +63,7 @@ typedef struct {
     long val;        /* TK_NUM */
     char text[96];   /* TK_ID: upper case, as written; TK_OP: the operator; TK_QUOTE/STR/STAR/MACBLK: payload */
     char *big;       /* TK_MACBLK: the lines, owned */
+    int closed;      /* TK_QUOTE: the closing quote was found on the line */
 } Tok;
 
 typedef struct {
@@ -229,8 +230,10 @@ static void lex_source(const char *src, size_t len, Toks *ts)
                 Tok *k = tok_new(ts, TK_QUOTE, line);
                 size_t w = 0;
                 p++;
-                while (ln[p] && ln[p] != '"') { if (w < sizeof k->text - 1) k->text[w++] = ln[p]; p++; }
-                if (ln[p] == '"') p++;
+                int has_close = strchr(ln + p, '"') != NULL;
+                /* with no closing quote on the line the text ends at a semicolon, which ends the statement (measured: Q08) */
+                while (ln[p] && ln[p] != '"' && (has_close || ln[p] != ';')) { if (w < sizeof k->text - 1) k->text[w++] = ln[p]; p++; }
+                if (ln[p] == '"') { p++; k->closed = 1; }
                 k->text[w] = 0;
                 continue;
             }
@@ -434,6 +437,7 @@ typedef struct {
     Sym *sym;
     int nsym, capsym;
     int in_subr;
+    int ghost;               /* after an executable statement outside a SUBR was refused, the compiler reads on as if inside one: statements are taken, SUBR is refused, RBUS ends it (measured: V1..V6, U01) */
     char subr[6];
     int nlab;            /* generated label counter */
     int genlabs[256];
@@ -457,6 +461,8 @@ typedef struct {
     int loop_depth;
     int force_prim;      /* the primary register of the next expression statement (a limit goes to T) */
     char dexpr_name[8];      /* the name that has no value in a data expression with * (ERROR IN DATA EXPR -NAME-) */
+    int quiet_next;          /* the error of the next report() has been written already (the unclosed quote) */
+    int swallow_next;        /* an error was found on the line end: that end is passed and the next statement is lost with it */
     int last_err_expr;       /* the last message was ERROR IN EXPR. (the name after GO was still entered, U39) */
     int no_compare;          /* the test of a WHILE with no DO: the loads are written, the compare is not (U37, Y78) */
     char bad_sym[32][8];     /* SYMBOL names whose definition failed; a later SYMBOL that uses one names it in the error (U03) */
@@ -756,6 +762,9 @@ static void report(C *c, int code, const char *elem, const Tok *at, int line, in
 {
     char hdr[96], msg[256], ctext[96];
     npl_diag d;
+    /* the quote reader has written its own error for this statement: the one the statement code would write is the same fault seen
+     * twice, and the real compiler writes one */
+    if (c->quiet_next) { c->quiet_next = 0; return; }
     const char *mid = ERR[code].kind == 1 ? " ERROR IN " : ERR[code].kind == 2 ? " ERROR, ILL. " : " ERROR, ";
     const char *text = ERR[code].text;
     c->errors++;
@@ -800,6 +809,14 @@ static void report(C *c, int code, const char *elem, const Tok *at, int line, in
  * error is gone with it; Y276 a label after the error on the same statement is gone too. */
 static void skip_stmt(C *c)
 {
+    if (c->swallow_next) {
+        /* the error was found on the end of the line, which the compiler had already read: the end is passed here, so the
+         * whole next statement is lost (measured: unclosed quote, Q02 R05 R09) */
+        Tok *e = cur(c);
+        c->swallow_next = 0;
+        if (e->type == TK_EOL || e->type == TK_SEMI) adv(c);
+    }
+    c->quiet_next = 0;
     for (;;) {
         Tok *t = cur(c);
         if (t->type == TK_EOL || t->type == TK_EOF) return;
@@ -923,6 +940,12 @@ static int dexpr(C *c, Toks *ts, int *pi, long *val, char *text, size_t tsz, int
 static int parse_quoted(C *c, Tok *q, Opnd *o)
 {
     Toks sub = { 0 };
+    if (!q->closed && !q->text[0]) {
+        /* a quote opened and not closed, with nothing in it: ERROR IN DATA EXPR names the last name the compiler read
+         * (measured: R08, A:=1" after a name) */
+        for (long k = (q - c->ts.t) - 1; k >= 0; k--)
+            if (c->ts.t[k].type == TK_ID) { symkey(c->ts.t[k].text, c->dexpr_name); c->swallow_next = 1; return -4; }
+    }
     lex_source(q->text, strlen(q->text), &sub);
     int pi = 0, isconst = 0;
     long v = 0;
@@ -941,9 +964,29 @@ static int parse_quoted(C *c, Tok *q, Opnd *o)
             }
         }
     }
-    if (dexpr(c, &sub, &pi, &v, tx, sizeof tx, &isconst) < 0 || sub.t[pi].type != TK_EOL) {
+    if (dexpr(c, &sub, &pi, &v, tx, sizeof tx, &isconst) < 0) {
         free(sub.t);
         return c->dexpr_name[0] ? -4 : -1;
+    }
+    if (sub.t[pi].type == TK_ID || sub.t[pi].type == TK_NUM) {
+        /* two terms with no operator between: ERROR IN DATA EXPR names the last name read, the one that came with the
+         * second term, or the first when the second is a number (measured: Q01 Q03 Q04 Q05 R01 R02 R10) */
+        for (int k = pi; k >= 0; k--)
+            if (sub.t[k].type == TK_ID) { symkey(sub.t[k].text, c->dexpr_name); break; }
+        free(sub.t);
+        return c->dexpr_name[0] ? -4 : -1;
+    }
+    if (sub.t[pi].type != TK_EOL) { free(sub.t); return -1; }
+    if (!q->closed) {
+        /* the quote ends with the line: ILL. ELEM names the last name in it, and the end of the line is lost (measured:
+         * Q02 Q06 Q08 R05 R09 R11 R12) */
+        int have = 0;
+        for (int k = pi; k >= 0; k--)
+            if (sub.t[k].type == TK_ID) { symkey(sub.t[k].text, c->dexpr_name); have = 1; break; }
+        free(sub.t);
+        if (have) return -5;
+        c->dexpr_name[0] = 0;
+        return -1;
     }
     if (isconst) { o->kind = O_CONST; o->val = v; }
     else {
@@ -987,6 +1030,14 @@ static int parse_operand(C *c, Opnd *o)
         {
             int qrc = parse_quoted(c, t, o);
             if (qrc == -4) { strcpy(o->name, c->dexpr_name); c->force_ctx = "DATA EXPR"; adv(c); return -3; }
+            if (qrc == -5) {
+                /* the quote reader itself finds the missing closing quote: ILL. ELEM, whatever the statement was doing */
+                error_at(c, E_ELEM, c->dexpr_name, t);
+                c->quiet_next = 1;
+                c->swallow_next = 1;
+                adv(c);
+                return -1;
+            }
             if (qrc < 0) return -1;
         }
         adv(c);

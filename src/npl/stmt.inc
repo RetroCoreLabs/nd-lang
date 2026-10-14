@@ -1423,16 +1423,29 @@ static void do_data(C *c)
 /* ---------------------------------------------------------------- SUBR, RBUS, labels */
 static void do_subr(C *c)
 {
-    if (c->in_subr) { Tok *t = cur(c); adv(c); error_at(c, E_STATEMENT, NULL, t); skip_stmt(c); return; }
+    if (c->in_subr || c->ghost) { Tok *t = cur(c); adv(c); error_at(c, E_STATEMENT, NULL, t); skip_stmt(c); return; }
     adv(c);
     c->in_subr = 1;
     c->nlab = 0;                  /* the generated labels start at ,0001 in every SUBR (measured: U03) */
     /* the last label stays over a new SUBR: SCGLN+13 IN CTRSC (measured: U09) */
+    char prev_subr[sizeof c->subr];
+    memcpy(prev_subr, c->subr, sizeof prev_subr);
     c->subr[0] = 0;
     for (;;) {
         Tok *nt = cur(c);
         int si;
         if (nt->type != TK_ID) break;
+        if (reg_of(nt->text) || word_of(nt->text)) {
+            if (!c->subr[0]) memcpy(c->subr, prev_subr, sizeof prev_subr);     /* the name of the last SUBR stays in the error line (W6) */
+            /* a register or a word of the language cannot be the name of a SUBR: ILL. ELEM, and the SUBR is entered all the same
+             * (its RBUS is taken, the body is compiled) (measured: W1..W7) */
+            char bn[8];
+            canon5(nt->text, bn);
+            adv(c);
+            error_at(c, E_ELEM, bn, nt);
+            skip_stmt(c);
+            return;
+        }
         canon5(nt->text, c->subr);          /* the name in error lines is the LAST entry name (measured: U02 5RELW) */
         si = find_sym(c, nt->text);
         if (si < 0) si = add_sym(c, nt->text, SK_ENTRY);
@@ -1527,7 +1540,7 @@ static void do_rbus(C *c)
 {
     Tok *t = cur(c);
     adv(c);
-    if (!c->in_subr) { error_at(c, E_STATEMENT, NULL, t); skip_stmt(c); return; }
+    if (!c->in_subr && !c->ghost) { error_at(c, E_STATEMENT, NULL, t); skip_stmt(c); return; }
     out_line(c, ")FILL");
     flush_kill(c);
     if (c->nnest) {
@@ -1540,6 +1553,7 @@ static void do_rbus(C *c)
     c->nkill = 0;
     c->ngen = 0;
     c->in_subr = 0;
+    c->ghost = 0;
     c->seen_rbus = 1;
 }
 
@@ -1806,9 +1820,10 @@ static void stmt(C *c)
             size_t k;
             for (k = 0; k < sizeof STMT_TABLE / sizeof STMT_TABLE[0]; k++)
                 if (STMT_TABLE[k].word == w) break;
-            if (k == sizeof STMT_TABLE / sizeof STMT_TABLE[0] || (STMT_TABLE[k].subr_only && !c->in_subr)) {
+            if (k == sizeof STMT_TABLE / sizeof STMT_TABLE[0] || (STMT_TABLE[k].subr_only && !c->in_subr && !c->ghost)) {
                 error_at(c, E_STATEMENT, NULL, t);
                 skip_stmt(c);
+                if (k != sizeof STMT_TABLE / sizeof STMT_TABLE[0]) c->ghost = 1;     /* GO and DO outside a SUBR (V5, V6) */
                 return;
             }
             STMT_TABLE[k].fn(c, STMT_TABLE[k].arg);
@@ -1829,9 +1844,23 @@ static void stmt(C *c)
     default: break;
     }
     /* an expression statement */
-    if (!c->in_subr) {
+    if (!c->in_subr && !c->ghost) {
+        if (t->type == TK_QUOTE) {
+            /* the quote is read before the statement is judged: its own error comes first and then there is no refusal
+             * (measured: T02 T07 T08) */
+            Opnd qo;
+            int qrc = parse_quoted(c, t, &qo);
+            if (qrc == -4 || qrc == -5) {
+                error_at(c, qrc == -4 ? E_DATA_EXPR : E_ELEM, c->dexpr_name, t);
+                adv(c);
+                if (qrc == -5) c->swallow_next = 1;
+                skip_stmt(c);
+                return;
+            }
+        }
         error_at(c, E_STATEMENT, NULL, t);
         skip_stmt(c);
+        c->ghost = 1;
         return;
     }
     {
@@ -1854,6 +1883,16 @@ static void stmt(C *c)
             canon5(e->text, en);
             error_at(c, E_EXPR, en, e);
             skip_stmt(c);
+        } else
+        if (e->type == TK_QUOTE && !e->closed && !e->text[0]) {
+            /* A:=1" : a quote opened at the end of a finished statement and never closed: ERROR IN DATA EXPR with the last
+             * name read, and the end of the line is lost with the next statement (measured: R08) */
+            Opnd qo;
+            if (parse_quoted(c, e, &qo) == -4) {
+                error_at(c, E_DATA_EXPR, c->dexpr_name, e);
+                adv(c);
+                skip_stmt(c);
+            }
         } else
         if (e->type == TK_OP || e->type == TK_NUM || e->type == TK_QUOTE) {
             error_at(c, E_STATEMENT, NULL, e);

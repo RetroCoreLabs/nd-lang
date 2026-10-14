@@ -1,0 +1,10 @@
+
+A1=*;0
+B1=*;0
+LDA          (8SCSI-8ZSCS
+SAA           1
+)FILL
+%
+)LINE
+%
+

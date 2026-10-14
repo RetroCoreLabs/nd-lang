@@ -1,0 +1,13 @@
+
+A1=*;0
+
+LDA    I     (A1
+SAA           2
+
+)FILL
+
+)FILL
+%
+)LINE
+%
+
