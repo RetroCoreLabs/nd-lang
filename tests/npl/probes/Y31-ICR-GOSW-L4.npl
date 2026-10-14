@@ -1,0 +1,9 @@
+SUBR S
+@ICR
+N1: A GOSW
+            STUPR,       RMICVE,    FAR MILLFU,  FAR MILLFU,
+            FAR MILLFU,  SWMESS,    EXAMD,       DEPMD,
+            RMEMD,       WMEMD,     CACHE,       RAMED,
+            WAMED,       FAR RNEWCO,EXARG,       DEPRG;
+@CR;
+RBUS

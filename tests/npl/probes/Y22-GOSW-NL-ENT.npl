@@ -1,0 +1,5 @@
+SUBR S,E2
+N1: A GOSW
+E2;
+E2: A:=2
+RBUS

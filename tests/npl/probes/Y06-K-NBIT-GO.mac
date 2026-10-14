@@ -1,0 +1,13 @@
+
+BSKP  ONE SSK
+JMP           LAB
+              ,0001=*
+              LAB=*
+EXIT
+)FILL
+)KILL LAB
+)KILL ,0001
+%
+)LINE
+%
+

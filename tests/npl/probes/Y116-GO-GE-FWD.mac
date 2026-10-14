@@ -1,0 +1,13 @@
+
+JAP           LP
+              ,0001=*
+SAA           1
+              LP=*
+EXIT
+)FILL
+)KILL LP
+)KILL ,0001
+%
+)LINE
+%
+

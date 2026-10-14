@@ -1,0 +1,11 @@
+
+I1=14
+I2=15
+LDA ,X        I1
+STA     ,B    I2
+)FILL
+)KILL I1 I2
+%
+)LINE
+%
+

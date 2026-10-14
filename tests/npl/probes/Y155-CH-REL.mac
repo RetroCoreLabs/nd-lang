@@ -1,0 +1,15 @@
+
+D1=0
+LDA ,X        D1
+SAT           3
+SKP   ST  DA  EQL
+JMP           ,0001
+EXIT
+              ,0001=*
+)FILL
+)KILL D1
+)KILL ,0001
+%
+)LINE
+%
+

@@ -1,0 +1,4 @@
+SUBR S
+GO 5
+A:=B
+RBUS

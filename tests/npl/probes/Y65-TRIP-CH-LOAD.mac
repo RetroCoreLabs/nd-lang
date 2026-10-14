@@ -1,0 +1,10 @@
+
+P1=14
+P2=17
+LDF ,X        P1
+)FILL
+)KILL P1 P2
+%
+)LINE
+%
+

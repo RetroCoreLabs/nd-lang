@@ -1,0 +1,11 @@
+
+P1=14
+P2=17
+LDF     ,B    P1
+STF     ,B    P2
+)FILL
+)KILL P1 P2
+%
+)LINE
+%
+

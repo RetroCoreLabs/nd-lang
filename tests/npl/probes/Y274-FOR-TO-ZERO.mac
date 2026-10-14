@@ -1,0 +1,14 @@
+
+              ,0001=*
+SKP   SD      GRE
+JMP           ,0002
+SAA           1
+RADD      DD  AD1
+JMP           ,0001
+              ,0002=*
+)FILL
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

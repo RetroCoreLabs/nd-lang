@@ -1,0 +1,11 @@
+
+D1=177770
+COPY  SA  DX
+LDA ,X        D1
+BSET  ZRO DA  30
+STA ,X        D1
+)FILL
+%
+)LINE
+%
+

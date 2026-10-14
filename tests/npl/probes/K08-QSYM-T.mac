@@ -1,0 +1,11 @@
+
+LRSA=21
+              S1=*
+COPY  SL  DT  AD1
+
+EXIT
+)FILL
+%
+)LINE
+%
+

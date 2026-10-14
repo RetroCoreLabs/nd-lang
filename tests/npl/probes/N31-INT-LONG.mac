@@ -1,0 +1,9 @@
+
+ABCDE=*;0
+
+)FILL
+)KILL ABCDE
+%
+)LINE
+%
+

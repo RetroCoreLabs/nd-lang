@@ -1,0 +1,3 @@
+ SUBR S1
+ S1: X."LRSA"=:L; EXIT
+ RBUS

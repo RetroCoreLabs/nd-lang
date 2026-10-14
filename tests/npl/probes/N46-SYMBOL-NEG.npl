@@ -1,0 +1,4 @@
+SYMBOL NN=-5
+SUBR S
+A:=NN
+RBUS

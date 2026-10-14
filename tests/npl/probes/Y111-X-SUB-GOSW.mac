@@ -1,0 +1,15 @@
+
+AAX           177766
+RADD  SX  DP
+JMP           L1
+JMP           L2
+              L1=*
+SAA           1
+              L2=*
+SAA           2
+)FILL
+)KILL L1 L2
+%
+)LINE
+%
+

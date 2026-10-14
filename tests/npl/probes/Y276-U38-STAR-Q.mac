@@ -1,0 +1,57 @@
+
+D0=*;0
+LDA           D0
+
+"8DIMI
+RADD  SA  DP
+JMP           ILFNC
+JMP           RDMT
+JMP           WDMT
+JMP           RDMH
+JMP           WDMH
+JMP           LOABS
+JMP           LODLT
+JMP           LODEI
+JMP           LCLDB
+JMP           LOSAB
+JMP           DDRES
+JMP           DDREL
+JMP           LOABM
+JMP           DOLCK
+JMP           DULCK
+JMP           D9FLE
+"-8DIMI
+
+JMP           OUT1
+
+JMP           OUT1
+JMP           FIN
+              WDMT=*
+JPL    I     (WRDMT
+JMP           OUT1
+JMP           FIN
+              OUT1=*
+EXIT
+              FIN=*
+EXIT
+)FILL
+
+)KILL LOSAB FIN
+)KILL LOABS
+)KILL LOABM
+)KILL DOLCK
+)KILL DULCK D0 OUT1
+)KILL LCLDB
+)KILL LODLT
+)KILL D9FLE
+)KILL RDMH
+)KILL WDMH
+)KILL LODEI
+)KILL DDRES
+)KILL RDMT WDMT
+)KILL DDREL
+)KILL ILFNC
+%
+)LINE
+%
+

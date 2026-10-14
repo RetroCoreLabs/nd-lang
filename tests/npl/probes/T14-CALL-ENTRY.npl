@@ -1,0 +1,3 @@
+SUBR S,E2
+CALL E2
+RBUS

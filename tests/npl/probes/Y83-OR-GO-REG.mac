@@ -1,0 +1,15 @@
+
+JAZ           ,0001
+SKP       DT  UEQ
+              ,0001=*
+JMP           LL
+              ,0002=*
+              LL=*
+EXIT
+)FILL
+)KILL LL
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

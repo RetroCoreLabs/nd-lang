@@ -1,0 +1,20 @@
+
+V=*;0
+W=*;0
+LDA           V
+JAZ           ,0001
+LDA           W
+SKP       DA  UEQ
+              ,0001=*
+JMP           LL
+              ,0002=*
+SAA           1
+              LL=*
+EXIT
+)FILL
+)KILL V W LL
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

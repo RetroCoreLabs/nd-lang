@@ -1,0 +1,11 @@
+
+V=*;0
+LDX    I     (V
+COPY  DX  SX  CM2
+
+COPY  SB  DA
+)FILL
+%
+)LINE
+%
+

@@ -1,0 +1,13 @@
+
+JMP    I     (OA
+JMP    I     (OB
+JMP    I     (OC
+)FILL
+
+)KILL OA
+)KILL OB
+)KILL OC
+%
+)LINE
+%
+

@@ -1,0 +1,24 @@
+
+JMP    I     (OA
+JMP    I     (OB
+JMP    I     (OC
+
+JMP    I     (OE
+JMP    I     (OF
+JMP    I     (OG
+JMP    I     (OH
+JMP    I     (OI
+)FILL
+
+)KILL OH
+)KILL OA
+)KILL OI
+)KILL OB
+)KILL OC
+)KILL OE
+)KILL OF
+)KILL OG
+%
+)LINE
+%
+

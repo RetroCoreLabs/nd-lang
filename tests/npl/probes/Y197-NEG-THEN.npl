@@ -1,0 +1,4 @@
+INTEGER V
+SUBR S
+X:=V- THEN; A:=B
+RBUS

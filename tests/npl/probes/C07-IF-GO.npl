@@ -1,0 +1,4 @@
+SUBR S
+L1: A:=A+1
+IF A=5 GO L1
+RBUS

@@ -1,0 +1,10 @@
+
+S0=0
+S1=1
+SAA           1
+)FILL
+)KILL S0 S1
+%
+)LINE
+%
+

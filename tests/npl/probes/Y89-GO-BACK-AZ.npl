@@ -1,0 +1,4 @@
+SUBR S
+LAB: A:=1
+IF A=0 GO LAB
+RBUS

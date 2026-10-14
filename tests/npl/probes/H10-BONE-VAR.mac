@@ -1,0 +1,10 @@
+
+V=*;0
+LDA           V
+BSET  ONE DA  30
+)FILL
+)KILL V
+%
+)LINE
+%
+

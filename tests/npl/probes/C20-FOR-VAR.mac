@@ -1,0 +1,21 @@
+
+V=*;0
+LDA           V
+COPY      DA
+              ,0001=*
+SAT           5
+SKP   SA  DT  GRE
+JMP           ,0002
+COPY  SA  DA  AD1
+LDA           V
+AAA           1
+STA           V
+JMP           ,0001
+              ,0002=*
+)FILL
+)KILL V
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

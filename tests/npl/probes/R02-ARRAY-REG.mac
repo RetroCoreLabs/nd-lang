@@ -1,0 +1,11 @@
+
+V=*
+*10/
+COPY  ST  DX
+LDA ,X I     (V
+)FILL
+)KILL V
+%
+)LINE
+%
+

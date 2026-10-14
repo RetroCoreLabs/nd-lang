@@ -1,0 +1,14 @@
+
+V=*;0
+SAA           5
+LDT    I     (V
+SKP   ST  DA  LST
+JMP           ,0001
+EXIT
+              ,0001=*
+)FILL
+)KILL ,0001
+%
+)LINE
+%
+

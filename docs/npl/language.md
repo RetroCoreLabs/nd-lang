@@ -215,14 +215,17 @@ written ONCE PER NAME, not as one line with all names as the manual shows; the c
 zero is one conditional jump (`JAF`) round the THEN part; a register shift is the `SHA` family
 with the ND type word (`ROT`); the full error line is `LABEL+n IN SUBR ERROR, ...` once a SUBR
 is open. Column layout as the terminal showed it: the operand field starts at column 15 for
-memory and argument instructions; register operations have their pieces two blanks apart. Whether
-these are blanks or tabs in the file is NOT known from a terminal echo: the first probe through
-the file mode must look at the bytes of `NAME:MAC`.
+memory and argument instructions; register operations have their pieces two blanks apart. The
+binary explains the columns: each output line is built as a 64-word character image with the
+pieces at fixed positions (mnemonic at 0, `,X` at 4, ` I` or the shift type at 6, the register
+fields at 8, ` (` at 12, the operand at 14; `compiler-internals.md` section 5e), so the file
+holds blanks, not tabs. Whether trailing blanks are written is the one thing the first
+file-mode probe must still look at in the bytes of `NAME:MAC`.
 
 The reserved words themselves were read out of the binary's predefined symbol table
 (`compiler-internals.md` section 5): they are the manual's list with the five-character cut
-(`INTEG`, `DOUBL`, `TRIPL`, `POINT`, `SYMBO`), registers and operators with their codes,
-and NO `MIN` and no MODULE words. Names are kept as five 6-bit characters (`char AND 3FH`) in
+(`INTEG`, `DOUBL`, `TRIPL`, `POINT`, `SYMBO`), registers and operators with their codes
+(MIN among them, as `,MIN`), and no MODULE words. Names are kept as five 6-bit characters (`char AND 3FH`) in
 two words, which IS the "first five characters" rule.
 
 ## 10. Where the guide (G) contradicts the manual and the sources

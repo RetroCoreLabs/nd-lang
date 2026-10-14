@@ -1,0 +1,13 @@
+
+PT=*;0
+LDA    I      PT
+JAF           ,0001
+EXIT
+              ,0001=*
+)FILL
+)KILL PT
+)KILL ,0001
+%
+)LINE
+%
+

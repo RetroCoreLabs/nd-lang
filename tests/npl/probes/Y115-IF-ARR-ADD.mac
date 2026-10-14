@@ -1,0 +1,19 @@
+
+AR=*
+*3/
+BR=*
+*3/
+COPY      DX
+LDA ,X I     (AR
+ADD ,X I     (BR
+JAN           LP
+              ,0001=*
+              LP=*
+EXIT
+)FILL
+)KILL LP
+)KILL ,0001
+%
+)LINE
+%
+

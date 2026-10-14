@@ -1,0 +1,12 @@
+
+V=*;0
+W=*;0
+PT=*
+V
+LDA    I     (PT
+STA    I     (W
+)FILL
+%
+)LINE
+%
+

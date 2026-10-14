@@ -1,0 +1,10 @@
+
+V=*;0
+SKP       DA  EQL
+
+)FILL
+)KILL ,0001
+%
+)LINE
+%
+

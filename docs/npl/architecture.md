@@ -163,9 +163,14 @@ names and numbering are the biggest unknown of the text comparison (the manual w
 and `NEXT` as placeholders only). The conditional jumps are `JAF JAN JAZ JAP JXN JXZ JNC` for a
 compare with zero and `SKP IF ... ; JMP` otherwise (manual 3.2.5.4).
 
-Layout: column, blanks between fields, `;` versus a new line, the 14-blank indent that was seen
-before `SU1=*` and not before `VAR=*;0` - measured on the first ten probes, then written down in
-`docs/npl/text-format.md` and held by the text comparison.
+Layout: the real compiler builds every line as a 64-word character image with the pieces at
+fixed positions (`compiler-internals.md` section 5e: mnemonic at character 0, `,X` at 4, ` I`
+or the shift type at 6, register fields at 8, ` (` at 12, operand at 14). Ours does the same -
+one array per line, pieces stored at those positions, printed as characters - so the columns
+are never computed. What the probes measure is only what the image does not fix: trailing
+blanks, `;` versus a new line between the words of a declaration, the indent of label lines
+(`              SU1=*` against `VAR=*;0`), written down in `docs/npl/text-format.md` and held
+by the text comparison.
 
 Raw lines and `@MAC` blocks: written unchanged, in place.
 

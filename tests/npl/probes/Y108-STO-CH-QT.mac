@@ -1,0 +1,10 @@
+
+V=*;0
+COPY  SL  DA
+LDX    I     (V
+
+)FILL
+%
+)LINE
+%
+

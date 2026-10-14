@@ -1,0 +1,14 @@
+
+AR=*
+1
+L2
+              L1=*
+SAA           1
+              L2=*
+SAA           2
+)FILL
+)KILL AR L1 L2
+%
+)LINE
+%
+

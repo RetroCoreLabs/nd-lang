@@ -1,0 +1,3 @@
+SUBR S
+FOR X:=-1000 DO A:=A+1 OD
+RBUS

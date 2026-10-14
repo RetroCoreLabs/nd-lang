@@ -1,0 +1,4 @@
+SUBR S
+CALL L9
+L9: A:=1
+RBUS

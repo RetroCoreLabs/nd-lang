@@ -1,0 +1,18 @@
+
+V=*;0
+W=*;0
+LDT           V
+SKP   ST  DB  UEQ
+JMP           ,0001
+LDA           W
+
+LDX           V
+JPL    I     (S
+
+)FILL
+)KILL V W
+)KILL ,0001
+%
+)LINE
+%
+

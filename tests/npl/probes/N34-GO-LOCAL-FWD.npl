@@ -1,0 +1,4 @@
+SUBR S
+GO L9
+L9: A:=1
+RBUS

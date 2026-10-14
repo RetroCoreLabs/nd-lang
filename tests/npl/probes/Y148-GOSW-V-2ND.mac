@@ -1,0 +1,13 @@
+
+V1=*;0
+RADD  SA  DP
+JMP           L1
+
+              L1=*
+SAA           1
+)FILL
+)KILL L1
+%
+)LINE
+%
+

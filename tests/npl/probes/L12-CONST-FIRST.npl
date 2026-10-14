@@ -1,0 +1,4 @@
+SUBR S
+INTEGER V
+5=:V
+RBUS

@@ -1,0 +1,116 @@
+/* nplc.c - command line driver:
+ *   nplc [--messages=classic|modern|json] IN.npl [OUT.mac [OUT.diag [OUT.map]]]
+ *   nplc --list-errors
+ * Writes the MAC text to OUT.mac (or standard output) and the console text to OUT.diag (or
+ * standard error). Files are written in binary mode, so the text is the same on every host.
+ *
+ * --messages chooses the form of the console text (the MAC text is the same in every form):
+ *   classic  the text of the real compiler NPL-1896D, byte for byte. This is the default and the form the tests compare.
+ *   modern   one line per message: file:line:col: error: plain words [code; NPL-1896D: the real text], and "n errors".
+ *            The shape of gcc output, so an editor (VS Code problem matcher) and make-style tools can read it.
+ *   json     a JSON array, one object per message, with the code, the severity, the range, both texts: for the editor
+ *            extension and for other tools.
+ * --list-errors prints the table of messages: code, text of the real compiler, plain text. */
+#include "npl.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+enum { FORM_CLASSIC, FORM_MODERN, FORM_JSON };
+
+static void json_string(FILE *f, const char *s)
+{
+    fputc('"', f);
+    for (; *s; s++) {
+        unsigned char ch = (unsigned char)*s;
+        if (ch == '"' || ch == '\\') { fputc('\\', f); fputc(ch, f); }
+        else if (ch < 0x20) fprintf(f, "\\u%04x", ch);
+        else fputc(ch, f);
+    }
+    fputc('"', f);
+}
+
+static void write_json(FILE *f, const char *file, const npl_result *res)
+{
+    fputs("[\n", f);
+    for (size_t i = 0; i < res->ndiags; i++) {
+        const npl_diag *d = &res->diags[i];
+        fputs("  {\"file\": ", f); json_string(f, file);
+        fprintf(f, ", \"severity\": \"%s\"", d->severity == NPL_DIAG_ERROR ? "error" : d->severity == NPL_DIAG_WARNING ? "warning" : "note");
+        fputs(", \"code\": ", f); json_string(f, d->code);
+        fprintf(f, ", \"line\": %d, \"column\": %d, \"endLine\": %d, \"endColumn\": %d", d->line, d->col, d->end_line, d->end_col);
+        fputs(", \"message\": ", f); json_string(f, d->message);
+        fputs(", \"classic\": ", f); json_string(f, d->classic);
+        fputs(", \"routine\": ", f); json_string(f, d->routine);
+        fputs(", \"element\": ", f); json_string(f, d->element);
+        fputs(i + 1 < res->ndiags ? "},\n" : "}\n", f);
+    }
+    fputs("]\n", f);
+}
+
+static void list_errors(void)
+{
+    for (size_t i = 0; i < npl_error_count(); i++) {
+        npl_error_info e;
+        npl_error_info_at(i, &e);
+        printf("%s\t%s\t%s\n", e.code, e.classic, e.plain);
+    }
+}
+
+int main(int argc, char **argv)
+{
+    FILE *f;
+    char *buf = NULL;
+    size_t n = 0, cap = 0, r;
+    npl_result res;
+    npl_options opt;
+    const char *av[8];
+    int ac = 0, form = FORM_CLASSIC;
+    memset(&opt, 0, sizeof opt);
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--list-errors")) { list_errors(); return 0; }
+        else if (!strcmp(argv[i], "--messages=classic")) form = FORM_CLASSIC;
+        else if (!strcmp(argv[i], "--messages=modern")) form = FORM_MODERN;
+        else if (!strcmp(argv[i], "--messages=json")) form = FORM_JSON;
+        else if (!strncmp(argv[i], "--", 2) && argv[i][2]) { fprintf(stderr, "nplc: unknown option %s\n", argv[i]); return 2; }
+        else if (ac < 8) av[ac++] = argv[i];
+    }
+    if (ac < 1) {
+        fprintf(stderr, "usage: nplc [--messages=classic|modern|json] IN.npl [OUT.mac [OUT.diag [OUT.map]]]\n       nplc --list-errors\n");
+        return 2;
+    }
+    f = fopen(av[0], "rb");
+    if (!f) { perror(av[0]); return 2; }
+    for (;;) {
+        if (n + 4096 > cap) { cap = cap ? cap * 2 : 65536; buf = (char *)realloc(buf, cap); }
+        r = fread(buf + n, 1, cap - n, f);
+        if (r == 0) break;
+        n += r;
+    }
+    fclose(f);
+    opt.modern_messages = form == FORM_MODERN;
+    opt.file_name = av[0];
+    npl_compile_ex(buf ? buf : "", n, &opt, &res);
+    if (ac > 1) {
+        f = fopen(av[1], "wb");
+        if (!f) { perror(av[1]); return 2; }
+        fwrite(res.mac, 1, res.mac_len, f);
+        fclose(f);
+    } else fwrite(res.mac, 1, res.mac_len, stdout);
+    if (ac > 2) f = fopen(av[2], "wb");
+    else f = stderr;
+    if (!f) { perror(av[2]); return 2; }
+    if (form == FORM_JSON) write_json(f, av[0], &res);
+    else fwrite(res.diag, 1, res.diag_len, f);
+    if (ac > 2) fclose(f);
+    if (ac > 3) {
+        f = fopen(av[3], "wb");
+        if (f) {
+            for (size_t i = 0; i < res.nlinemap; i++) fprintf(f, "%d\n", res.linemap[i]);
+            fclose(f);
+        }
+    }
+    npl_result_free(&res);
+    free(buf);
+    return res.errors ? 1 : 0;
+}

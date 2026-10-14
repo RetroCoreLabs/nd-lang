@@ -1,0 +1,16 @@
+
+NA=*;0
+NB=*;0
+RR=*;0
+LDT    I     (NA
+SKP   ST  DX  EQL
+JMP           ,0001
+LDT    I     (NB
+SKP   ST  DX  UEQ
+
+)FILL
+)KILL ,0001
+%
+)LINE
+%
+

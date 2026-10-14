@@ -1,0 +1,15 @@
+
+V=*;0
+LDT           V
+SHT   ZIN SHR 10
+SKP   ST  DA  EQL
+JMP           ,0001
+EXIT
+              ,0001=*
+)FILL
+)KILL V
+)KILL ,0001
+%
+)LINE
+%
+

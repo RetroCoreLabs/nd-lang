@@ -1,0 +1,11 @@
+
+DFOPP=12
+              S1=*
+SAA           12
+COPY  DB  SA
+EXIT
+)FILL
+%
+)LINE
+%
+

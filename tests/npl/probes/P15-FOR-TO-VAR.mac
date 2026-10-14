@@ -1,0 +1,18 @@
+
+V=*;0
+COPY      DX
+              ,0001=*
+LDT           V
+SKP   SX  DT  GRE
+JMP           ,0002
+COPY  SA  DA  AD1
+AAX           1
+JMP           ,0001
+              ,0002=*
+)FILL
+)KILL V
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

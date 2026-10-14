@@ -1,0 +1,4 @@
+SYMBOL A1=1, % C
+   A2=2;
+SUBR S
+RBUS

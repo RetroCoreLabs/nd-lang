@@ -1,0 +1,4 @@
+INTEGER G
+SUBR S
+0=:G
+RBUS

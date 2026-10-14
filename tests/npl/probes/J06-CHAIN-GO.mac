@@ -1,0 +1,13 @@
+
+STATU=*;0
+F5=*;0
+
+JMP           L9
+              L9=*
+SAA           1
+)FILL
+)KILL L9 STATU F5
+%
+)LINE
+%
+

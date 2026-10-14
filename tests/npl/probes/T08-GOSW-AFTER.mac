@@ -1,0 +1,16 @@
+
+V=*;0
+LDT           V
+RADD  ST  DP
+JMP           L1
+JMP           L2
+              L1=*
+SAA           1
+              L2=*
+SAA           2
+)FILL
+)KILL V L1 L2
+%
+)LINE
+%
+

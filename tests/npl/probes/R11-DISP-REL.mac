@@ -1,0 +1,14 @@
+
+D0=0
+LDA     ,B    D0
+SAT           17
+SKP   SA  DT  MGRE
+JMP           ,0001
+EXIT
+              ,0001=*
+)FILL
+)KILL ,0001
+%
+)LINE
+%
+

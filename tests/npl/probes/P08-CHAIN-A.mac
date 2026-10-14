@@ -1,0 +1,9 @@
+
+D1=177770
+COPY  SA  DX
+LDA ,X        D1
+)FILL
+%
+)LINE
+%
+

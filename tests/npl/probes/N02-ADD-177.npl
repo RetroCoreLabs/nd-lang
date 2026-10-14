@@ -1,0 +1,3 @@
+SUBR S
+A:=A+177
+RBUS

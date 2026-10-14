@@ -1,0 +1,11 @@
+
+XRSA=10
+              S1=*
+LDA ,X        XRSA
+COPY  DB  SA
+EXIT
+)FILL
+%
+)LINE
+%
+

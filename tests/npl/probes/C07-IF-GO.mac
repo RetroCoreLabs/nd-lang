@@ -1,0 +1,14 @@
+
+              L1=*
+COPY  SA  DA  AD1
+SAT           5
+SKP   ST  DA  UEQ
+JMP           L1
+              ,0001=*
+)FILL
+)KILL L1
+)KILL ,0001
+%
+)LINE
+%
+

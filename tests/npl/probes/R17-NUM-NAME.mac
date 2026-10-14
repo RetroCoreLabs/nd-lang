@@ -1,0 +1,9 @@
+
+5AB=*;0
+LDA           5AB
+)FILL
+)KILL 5AB
+%
+)LINE
+%
+

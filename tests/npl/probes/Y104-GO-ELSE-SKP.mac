@@ -1,0 +1,20 @@
+
+V=*;0
+LDA           V
+SKP   ST  DA  LST
+JMP           ,0001
+JMP           LA
+              ,0001=*
+JMP           LB
+              ,0002=*
+              LA=*
+SAA           1
+              LB=*
+SAA           2
+)FILL
+)KILL V LA LB
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

@@ -1,0 +1,11 @@
+SUBR S
+N1: A GOSW
+            STUPR,       RMICVE,    FAR MILLFU,  FAR MILLFU,
+            FAR MILLFU,  SWMESS,    EXAMD,       DEPMD,
+            RMEMD,       WMEMD,     CACHE,       RAMED,
+            WAMED,       FAR RNEWCO,EXARG,       DEPRG,
+            REREG,       WRREG,     FAR P0START, FAR STAOPP,
+            FAR MONCO,   FAR MTRACO,FAR WMONCO,  FAR 5RLBH,
+            MPHSREAD,    MPHSWRITE, EXAMP,       DEPMP,
+            RMEMP,       WMEMP,     FAR FQUEUE,  RAMEP;
+RBUS

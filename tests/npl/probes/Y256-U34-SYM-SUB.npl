@@ -1,0 +1,8 @@
+SUBR S
+  @ICR
+
+  SYMBOL   5ACCO = 36,                   % ACCOUNT:DATA BLOCK SIZE
+           5RTPR = 14;                   % RTPROJ:DATA BLOCK SIZE
+
+@CR;
+RBUS

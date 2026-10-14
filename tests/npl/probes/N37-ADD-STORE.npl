@@ -1,0 +1,4 @@
+SUBR S
+INTEGER V,W
+V+1=:W
+RBUS

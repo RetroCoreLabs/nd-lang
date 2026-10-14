@@ -1,0 +1,4 @@
+INTEGER G,H
+SUBR S
+A:="G+H"
+RBUS

@@ -1,0 +1,10 @@
+
+G=*;0
+H=G
+LDA           H
+)FILL
+)KILL H G
+%
+)LINE
+%
+

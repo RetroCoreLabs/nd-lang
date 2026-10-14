@@ -1,0 +1,5 @@
+SUBR S
+IF A=0 THEN
+OD
+FI
+RBUS

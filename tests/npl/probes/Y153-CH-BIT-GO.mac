@@ -1,0 +1,15 @@
+
+D1=0
+LDA ,X        D1
+BSKP  ZRO DA  30
+JMP    I     (LB
+              ,0001=*
+              LB=*
+EXIT
+)FILL
+)KILL D1 LB
+)KILL ,0001
+%
+)LINE
+%
+

@@ -1,0 +1,4 @@
+SUBR S
+INTEGER V
+A:=X.V
+RBUS

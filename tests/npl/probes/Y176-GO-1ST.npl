@@ -1,0 +1,5 @@
+SUBR S
+GO BBRT
+ABRT: A:=1
+BBRT: A:=2
+RBUS

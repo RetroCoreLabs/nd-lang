@@ -1,0 +1,5 @@
+SUBR S
+DISP NOTDEF
+A:=B
+A:=B
+RBUS

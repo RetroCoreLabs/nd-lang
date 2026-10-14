@@ -1,0 +1,15 @@
+
+V=*;0
+W=*;0
+AR=*
+*3/
+COPY      DX
+LDA ,X I     (AR
+COPY  DA  SA  CM1
+AND    I     (W
+STA    I     (V
+)FILL
+%
+)LINE
+%
+

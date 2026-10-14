@@ -1,0 +1,10 @@
+
+JMP           L1
+              L1=*
+JMP           L1
+)FILL
+)KILL L1
+%
+)LINE
+%
+

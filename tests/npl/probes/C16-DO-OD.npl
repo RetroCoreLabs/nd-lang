@@ -1,0 +1,3 @@
+SUBR S
+DO A:=A+1 OD
+RBUS

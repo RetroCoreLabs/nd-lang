@@ -1,0 +1,5 @@
+SUBR S
+DO WHILE A<5 AND T<6
+T:=1
+OD
+RBUS

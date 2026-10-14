@@ -1,0 +1,7 @@
+INTEGER V
+SUBR S
+DISP V
+GO
+A:=B
+A:=B
+RBUS

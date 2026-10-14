@@ -1,0 +1,4 @@
+SUBR S,U
+CALL U
+U: A:=1
+RBUS

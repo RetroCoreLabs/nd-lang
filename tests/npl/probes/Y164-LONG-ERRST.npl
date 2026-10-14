@@ -1,0 +1,6 @@
+INTEGER G
+SUBR S
+L1: A:=1
+T=:X.G; 0=:X.G %xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+A:=
+RBUS

@@ -1,0 +1,13 @@
+
+V=*;0
+LDT    I     (V
+SKP   ST      UEQ
+JMP           ,0001
+EXIT
+              ,0001=*
+)FILL
+)KILL ,0001
+%
+)LINE
+%
+

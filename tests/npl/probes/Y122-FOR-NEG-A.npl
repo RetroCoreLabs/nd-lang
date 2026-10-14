@@ -1,0 +1,3 @@
+SUBR S
+FOR A:=-20 DO T:=T+1 OD
+RBUS

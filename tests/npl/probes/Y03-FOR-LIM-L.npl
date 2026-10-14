@@ -1,0 +1,3 @@
+SUBR S
+FOR X:=0 TO L DO A:=A+1 OD
+RBUS

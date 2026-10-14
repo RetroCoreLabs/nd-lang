@@ -1,0 +1,13 @@
+
+AR=*
+*3/
+BR=*
+*3/
+COPY      DX
+LDA ,X I     (AR
+ADD ,X I     (BR
+)FILL
+%
+)LINE
+%
+

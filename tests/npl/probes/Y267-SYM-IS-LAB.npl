@@ -1,0 +1,5 @@
+SUBR S
+L1: A:=1
+SYMBOL L1=2, S2=3;
+A:=S2
+RBUS

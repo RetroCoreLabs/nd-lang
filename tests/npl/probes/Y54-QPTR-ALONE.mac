@@ -1,0 +1,10 @@
+
+V=*;0
+PT=*
+V
+LDA    I     (PT
+)FILL
+%
+)LINE
+%
+

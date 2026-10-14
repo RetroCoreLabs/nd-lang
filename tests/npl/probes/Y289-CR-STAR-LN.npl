@@ -1,0 +1,6 @@
+SUBR S
+L1: A:=1
+*SAA 1
+*SAA 2
+A:=NOTDEF
+RBUS

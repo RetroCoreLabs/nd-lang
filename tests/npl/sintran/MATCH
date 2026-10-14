@@ -1,0 +1,49 @@
+# SINTRAN NPL units whose MAC text and console are byte-equal to the real compiler (NPL-1896D on the
+# oracle). The gate of the phase 7b refactor (docs/npl/plan.md): after each stage every unit named
+# here must stay equal, or the stage is undone. Checked with tools/npl/compare-units.py UNITDIR NPLC,
+# where UNITDIR holds, per unit, the cleaned source with its prelude (clean-unit.py, add-prelude.py)
+# and the real compiler's .real.mac and .real.log from the oracle batch run (npl-oracle.sh --batch);
+# the unit sources are SINTRAN files and are not kept in this repository.
+# U35 joined 2026-10-14: a name met in a DATA list or an array list is entered at its first mention (its place in )KILL).
+# Not equal on 2026-10-14 (all after an error of the stand-in prelude; owner decision: left as they are):
+# U23 joined 2026-10-14: a WHILE that finds no DO or FOR empties the nesting list (read in STMT_WHILE).
+# U01 U06 U20 U30 U31 U38.
+U02
+U03
+U04
+U05
+U07
+U08
+U09
+U10
+U11
+U12
+U13
+U14
+U15
+U16
+U17
+U18
+U19
+U21
+U22
+U23
+U24
+U25
+U26
+U27
+U28
+U29
+U32
+U33
+U34
+U35
+U36
+U37
+U39
+U40
+U41
+U42
+U43
+U44
+U45

@@ -1,0 +1,5 @@
+@LIB XX
+SUBR S
+A:=1
+RBUS
+@ELIB

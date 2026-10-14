@@ -1,0 +1,13 @@
+
+D1=177770
+LDA ,X        D1
+BSKP  ONE DA  30
+JMP           ,0001
+EXIT
+              ,0001=*
+)FILL
+)KILL ,0001
+%
+)LINE
+%
+

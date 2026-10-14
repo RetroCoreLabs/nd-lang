@@ -1,0 +1,39 @@
+
+              N1=*
+RADD  SA  DP
+JMP           STUPR
+JMP           RMICV
+JMP    I     (MILLF
+JMP    I     (MILLF
+JMP    I     (MILLF
+JMP           SWMES
+JMP           EXAMD
+JMP           DEPMD
+JMP           RMEMD
+JMP           WMEMD
+JMP           CACHE
+JMP           RAMED
+JMP           WAMED
+JMP    I     (RNEWC
+JMP           EXARG
+JMP           DEPRG
+)FILL
+
+)KILL STUPR
+)KILL CACHE
+)KILL EXARG
+)KILL DEPRG
+)KILL RMICV
+)KILL MILLF
+)KILL SWMES
+)KILL EXAMD
+)KILL DEPMD
+)KILL RMEMD
+)KILL WMEMD
+)KILL RAMED
+)KILL WAMED N1
+)KILL RNEWC
+%
+)LINE
+%
+

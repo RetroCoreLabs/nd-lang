@@ -1,0 +1,6 @@
+@ICR
+SYMBOL 5ACCO = 36,  % C
+   5RTPR = 14;
+@CR;
+SUBR S
+RBUS

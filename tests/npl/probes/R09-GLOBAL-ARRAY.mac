@@ -1,0 +1,10 @@
+
+GA=*
+*10/
+SAX           2
+LDA ,X I     (GA
+)FILL
+%
+)LINE
+%
+

@@ -1,0 +1,6 @@
+@ICR
+SYMBOL A1=1,                   % ACCOUNT:DATA BLOCK SIZE
+         A2=2;                   % RTPROJ:DATA BLOCK SIZE
+@CR;
+SUBR S
+RBUS

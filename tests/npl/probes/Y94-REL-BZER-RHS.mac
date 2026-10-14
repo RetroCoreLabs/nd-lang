@@ -1,0 +1,15 @@
+
+V=*;0
+LDT           V
+BSET  ZRO DT  170
+SKP   ST  DA  UEQ
+JMP           ,0001
+EXIT
+              ,0001=*
+)FILL
+)KILL V
+)KILL ,0001
+%
+)LINE
+%
+

@@ -1,0 +1,10 @@
+
+D1=0
+LDA ,X        D1
+
+)FILL
+)KILL D1
+%
+)LINE
+%
+

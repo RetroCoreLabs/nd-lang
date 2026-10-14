@@ -1,0 +1,17 @@
+
+V=*;0
+W=*;0
+LDA           V
+JAZ           ,0001
+LDA           W
+JAF           ,0002
+              ,0001=*
+EXIT
+              ,0002=*
+)FILL
+)KILL V W
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

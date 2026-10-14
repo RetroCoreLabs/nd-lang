@@ -1,0 +1,13 @@
+
+V=*;0
+LDA          (V
+JAF           ,0001
+EXIT
+              ,0001=*
+)FILL
+)KILL V
+)KILL ,0001
+%
+)LINE
+%
+

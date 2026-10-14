@@ -1,0 +1,9 @@
+
+D1=0
+MIN ,X        D1
+)FILL
+)KILL D1
+%
+)LINE
+%
+

@@ -1,0 +1,8 @@
+SUBR S
+DO
+IF A=1 THEN
+OD
+FI
+OD
+A:=B
+RBUS

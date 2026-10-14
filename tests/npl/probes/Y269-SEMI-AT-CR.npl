@@ -1,0 +1,8 @@
+@ICR;
+SYMBOL A1=1,
+A2=2;
+;@CR;
+SUBR S
+A:=1
+A:=2
+RBUS

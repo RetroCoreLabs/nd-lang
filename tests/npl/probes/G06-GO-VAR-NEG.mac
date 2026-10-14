@@ -1,0 +1,12 @@
+
+V=*;0
+SAT           177777
+SKP   ST  DA  UEQ
+
+)FILL
+)KILL V
+)KILL ,0001
+%
+)LINE
+%
+

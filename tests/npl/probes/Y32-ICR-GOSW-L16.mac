@@ -1,0 +1,118 @@
+
+              N1=*
+RADD  SA  DP
+JMP           STUPR
+JMP           RMICV
+JMP    I     (MILLF
+JMP    I     (MILLF
+JMP    I     (MILLF
+JMP           SWMES
+JMP           EXAMD
+JMP           DEPMD
+JMP           RMEMD
+JMP           WMEMD
+JMP           CACHE
+JMP           RAMED
+JMP           WAMED
+JMP    I     (RNEWC
+JMP           EXARG
+JMP           DEPRG
+JMP           REREG
+JMP           WRREG
+JMP    I     (P0STA
+JMP    I     (STAOP
+JMP    I     (MONCO
+JMP    I     (MTRAC
+JMP    I     (WMONC
+JMP    I     (5RLBH
+JMP           MPHSR
+JMP           MPHSW
+JMP           EXAMP
+JMP           DEPMP
+JMP           RMEMP
+JMP           WMEMP
+JMP    I     (FQUEU
+JMP           RAMEP
+JMP           WAMEP
+JMP           RLIMI
+JMP           PRTRA
+JMP           WLIMI
+JMP    I     (MILLF
+JMP           MPCLR
+JMP    I     (MILLF
+JMP    I     (MILLF
+JMP    I     (MILLF
+JMP    I     (MILLF
+JMP    I     (NKREL
+JMP    I     (MILLF
+JMP    I     (MILLF
+JMP    I     (MILLF
+JMP    I     (MILLF
+JMP    I     (MILLF
+JMP           CLRPR
+JMP    I     (MILLF
+JMP    I     (MILLF
+JMP    I     (MILLF
+JMP    I     (MILLF
+JMP    I     (MILLF
+JMP    I     (MILLF
+JMP    I     (MILLF
+JMP           TRC70
+JMP           TRC71
+JMP           TRC72
+JMP           TRC73
+JMP           TRC74
+JMP           TRC75
+JMP           SCACH
+JMP           RSCRR
+)FILL
+
+)KILL STUPR
+)KILL CLRPR
+)KILL CACHE
+)KILL MTRAC
+)KILL 5RLBH
+)KILL PRTRA
+)KILL RSCRR
+)KILL EXARG
+)KILL DEPRG
+)KILL SCACH
+)KILL MPHSR
+)KILL RMICV
+)KILL MONCO
+)KILL MPHSW
+)KILL P0STA
+)KILL MPCLR
+)KILL MILLF
+)KILL EXAMP
+)KILL DEPMP
+)KILL RMEMP
+)KILL WMEMP
+)KILL RAMEP
+)KILL WAMEP
+)KILL RLIMI
+)KILL WLIMI
+)KILL SWMES
+)KILL EXAMD
+)KILL DEPMD
+)KILL RMEMD
+)KILL WMEMD
+)KILL RAMED
+)KILL WAMED
+)KILL NKREL
+)KILL FQUEU
+)KILL REREG
+)KILL WRREG N1
+)KILL WMONC
+)KILL STAOP
+)KILL TRC70
+)KILL TRC71
+)KILL TRC72
+)KILL RNEWC
+)KILL TRC73
+)KILL TRC74
+)KILL TRC75
+%
+)LINE
+%
+

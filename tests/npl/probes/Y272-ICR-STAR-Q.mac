@@ -1,0 +1,12 @@
+
+"8DIMI
+              L1=*
+JPL    I     (S
+JMP           L1
+EXIT
+)FILL
+)KILL L1
+%
+)LINE
+%
+

@@ -1,0 +1,10 @@
+
+V=*;0
+W=*;0
+LDA          (V+2
+)FILL
+)KILL V W
+%
+)LINE
+%
+

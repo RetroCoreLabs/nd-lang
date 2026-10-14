@@ -26,7 +26,7 @@
  * answered with one parse error (lsp_bad_frame). One broken message can so give more
  * than one error answer before reading is back in step.
  */
-#include "lsp.h"
+#include "frame.h"
 
 #include <stdlib.h>
 #include <string.h>

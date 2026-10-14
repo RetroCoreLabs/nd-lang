@@ -1,0 +1,16 @@
+
+COPY      DL
+              ,0001=*
+SAT           5
+SKP   SL  DT  GRE
+JMP           ,0002
+COPY  SA  DA  AD1
+RADD      DL  AD1
+JMP           ,0001
+              ,0002=*
+)FILL
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

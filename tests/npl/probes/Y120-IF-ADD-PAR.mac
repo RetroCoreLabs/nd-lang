@@ -1,0 +1,11 @@
+
+V=*;0
+W=*;0
+LDA    I     (V
+ADD    I     (W
+
+)FILL
+%
+)LINE
+%
+

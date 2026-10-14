@@ -1,0 +1,14 @@
+
+V=*;0
+W=*;0
+
+
+JMP           L9
+              L9=*
+SAA           1
+)FILL
+)KILL V W L9
+%
+)LINE
+%
+

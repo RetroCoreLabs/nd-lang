@@ -1,0 +1,8 @@
+SUBR S
+   @ICR;
+          SYMBOL RSC=2,         % REED SEEK COND
+                 LBA=3,         % LOAD BLOCK ADDR
+                 RSR=4,         % READ STATUS REG
+                 LCO=5;         % LOAD CONTR WORD
+@CR;
+RBUS

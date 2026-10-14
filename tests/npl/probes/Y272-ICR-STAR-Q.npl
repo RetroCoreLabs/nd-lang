@@ -1,0 +1,6 @@
+SUBR S
+@ICR;
+*"8DIMI
+L1: CALL S; GO L1; EXIT
+@CR;
+RBUS

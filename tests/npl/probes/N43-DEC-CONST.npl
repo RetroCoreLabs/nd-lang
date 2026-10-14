@@ -1,0 +1,4 @@
+SUBR S
+@DEC
+A:=1000
+RBUS

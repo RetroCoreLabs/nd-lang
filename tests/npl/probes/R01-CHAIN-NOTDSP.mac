@@ -1,0 +1,10 @@
+
+V=*;0
+COPY  ST  DX
+
+)FILL
+)KILL V
+%
+)LINE
+%
+

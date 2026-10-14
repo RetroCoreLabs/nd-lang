@@ -1,0 +1,14 @@
+
+V=*;0
+LDA    I     (V
+
+              L1=*
+SAA           1
+              SW=*
+SAA           2
+)FILL
+)KILL SW L1
+%
+)LINE
+%
+

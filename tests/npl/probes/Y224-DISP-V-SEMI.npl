@@ -1,0 +1,5 @@
+INTEGER V
+SUBR S
+DISP V; A:=B; A:=B
+A:=B
+RBUS

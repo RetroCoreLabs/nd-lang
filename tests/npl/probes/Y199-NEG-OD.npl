@@ -1,0 +1,4 @@
+INTEGER V
+SUBR S
+X:=V- OD; A:=B
+RBUS

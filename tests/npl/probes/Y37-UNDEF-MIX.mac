@@ -1,0 +1,17 @@
+
+              L1=*
+SAA           1
+JMP    I     (OA
+JMP    I     (OB
+JMP    I     (OC
+              L2=*
+SAA           2
+)FILL
+)KILL L1 L2
+)KILL OA
+)KILL OB
+)KILL OC
+%
+)LINE
+%
+

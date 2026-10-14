@@ -1,0 +1,4 @@
+INTEGER G
+SUBR S
+T=:X.G
+RBUS

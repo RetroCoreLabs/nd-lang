@@ -1,0 +1,14 @@
+
+V=*;0
+              ,0001=*
+COPY  SA  DA  AD1
+MIN           V
+JMP           ,0001
+              ,0002=*
+)FILL
+)KILL V
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

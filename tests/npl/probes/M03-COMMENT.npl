@@ -1,0 +1,4 @@
+SUBR S
+% a comment
+A:=1 % trailing
+RBUS

@@ -1,0 +1,10 @@
+
+LR=0
+COPY  SL  DA
+STA     ,B    LR
+)FILL
+)KILL LR
+%
+)LINE
+%
+

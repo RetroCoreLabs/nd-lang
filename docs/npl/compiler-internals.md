@@ -31,7 +31,9 @@ the code read, not yet seen in a run). The Ghidra project holds the same finding
 - Variables of the compiler are B-relative words below B: B-0x68/-0x67 the name of the last
   label (two words), B-0x6A lines since that label, B-0x69 the current element (pointer to its
   symbol entry), B-0x6E/-0x6F/-0x70 the device numbers (list, output, communication), B-0x5C
-  the error count, B-0x64 the current statement handler (`JMP I -0x64,B` ends a statement).
+  the length of the element buffer at 55EC (B-0x5D is the read index into it; the lexer at 5D44
+  fills it with one element: 5E7F moves the write index to B-0x5C and clears B-0x5D), B-0x64 the
+  current statement handler (`JMP I -0x64,B` ends a statement).
   **reading**
 
 ## 2. Output primitives (verified by reading, the names in Ghidra)
@@ -68,8 +70,13 @@ What the reporter does, in order (**bytes**; the run confirms the shape):
 5. for the kinds that name an element (the jump table at 5975): `  -`, the element's name from
    its symbol entry (two words at offset 1 of the entry at B-0x69, printed through B+1), `-`
    (run: `  -VAR-`);
-6. two new lines, the error count B-0x5C increased (5990..5991), and for a fatal kind the rest
-   of the line is skipped up to a `:` (5997..599A).
+6. two new lines, then the recovery (5990..599B): B-0x6B (the "reporting" flag set at 5945) is
+   cleared; if the element buffer holds an element (B-0x5C not zero) elements are read through
+   B-0xE (669B) until one with the code 0x3A, which is the `;` of the table at 5E8A (word `103A`;
+   a line end is a `;` too unless `@ICR`), that is to the end of the statement in the buffer; if
+   the buffer is empty the lexer state is reset (5A11), one element is read (5D44) and the state
+   reset again; then `JMP I *59BC` = 5AB7, the statement loop. The reporter never returns to its
+   caller. (Decoded 2026-10-14; the earlier reading "error count" and "up to a colon" was wrong.)
 
 Texts of the subjects found: `STATEMENT` (5B1A), `DOUBLE DEFINED` (140A), `DOUBLE DEF` (63D7),
 `DECL` (6467, 650F), `NO )` (64D3), `DATA EXPR ` (65B6), `ELEM` (666E), `ELSE/FI/OD` (6895),
@@ -116,8 +123,8 @@ Things this settles or opens:
 
 - The reserved words are exactly the manual's list (Appendix A.2) - with the five-character
   cut applied (`INTEG`, `DOUBL`, `TRIPL`, `POINT`, `SYMBO`), so `INTEGERS` or `POINTERX` are
-  the same words. **MIN is not in the table**: how `MIN` is recognised is a probe (it may be
-  read as an identifier and handled by the statement code, or be missing from this version).
+  the same words. MIN IS in the table, as `,MIN` at 5528 with code 4F (found in the third
+  round; the first decode stopped one entry short).
 - `REAL` has code 0 where the others count up: its handling is special (the manual: REAL is
   TRIPLE or DOUBLE by the floating format) - a probe for `REAL` declarations.
 - No MODULE, IMPORT, EXPORT, ENDMODULE words are in the table although their messages exist:
@@ -382,13 +389,31 @@ path as a sign, MIN (4F) ends the operand and the zero register code 0x14 become
 primary when a statement starts with `0` (`0=:T` is `COPY ... DT`, manual 3.2.2); the
 register code 0x14 is therefore the zero register, between P (13) and AD (15).
 
+## 5f. Input lines and the listing (**bytes**, 5EEC..5F6A)
+
+The line reader fetches characters through B+0x12, strips bit 7 (5F2E), keeps the line in
+the buffer, and writes the listing as the manual's section 7.1 says: when the list device
+equals the object device (B-0x70 against B-0x6F) every source line is preceded by `%`
+(5F06) and a blank, and when `@XREF` is on (B-0x26 holds the line count, B-0x21 the switch)
+the line number is written first as five octal digits (5F1A..5F26: `SHA ROT 3`, `AND 7`,
+`AAA 0x30`, five rounds), then the source. Carriage return and line feed go out as 0x0D and
+0x0A (5EFE..5F01), and a control character 0x17 or 0x0C ends the input (5F34..5F45:
+end of file on paper tape and form feed). This is the listing format our `-l` option must
+reproduce: `%` plus the line for a shared device, and five octal digits for `@XREF`.
+
 ## 6. What is NOT found yet
 
-- The lookup routine 675E and the hash function (the chain head index from the name).
-- The text writer for declarations and operations (the mnemonic table at 6A28 is used from
-  code near 6B06..6B30, where the `SAA`/`AAA` literal `SAAA` lies at 6D02 and `BSET` at 6B04).
-- The `@` command table and the `@LIB` flag handling.
+- How the bare word `IF` (`SHR`, `MIN`, `OCT`, `DEC`, `CLEAR`) reaches its comma entry: the
+  lookup compares both name words exactly, so either the lexer adds the comma for words that
+  are MAC built-ins, or a second lookup is made. Where to read: the lexer actions behind the
+  table at 5E8A, and the reader's first-character path 66A3..66BC.
+- The remaining expression actions (6209..6298: the writers for load, store, swap,
+  arithmetic, shift, bit and the relations) and the declaration value forms (table 6434).
+- The line printer that flushes the 64-word image (which routine, and whether trailing
+  blanks are written) - the first file-mode probe answers the second half directly.
+- The `@LIB` include-flag handling inside the handlers 5B29, 5B79, 5B6D, 5B6F.
 - The code region 0x0400..0x1200 (compiled routines with the `59 82 0C 06 04 07` pattern =
-  `LDX -0x7E,B; STA 0x6,X; STZ 0x7,X` before many calls) - what they are.
+  `LDX -0x7E,B; STA 0x6,X; STZ 0x7,X` before many calls): the statement handlers for the
+  control words most likely, with the message texts between them.
 - The decoder is `tools/npl/decode-symtab.py FILE.BPUN START END` (word addresses in hex):
   it finds the image offset from the banner text and prints five words per entry.

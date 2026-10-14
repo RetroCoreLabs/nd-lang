@@ -1,0 +1,11 @@
+
+G=*;0
+D1=0
+LDX ,X        D1
+
+)FILL
+)KILL D1
+%
+)LINE
+%
+

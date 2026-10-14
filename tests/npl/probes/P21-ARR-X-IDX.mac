@@ -1,0 +1,10 @@
+
+V=*
+*10/
+LDA ,X I     (V
+)FILL
+)KILL V
+%
+)LINE
+%
+

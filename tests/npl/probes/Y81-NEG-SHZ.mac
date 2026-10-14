@@ -1,0 +1,10 @@
+
+V=*;0
+LDA    I     (V
+COPY  DA  SA  CM2
+SHA   ZIN SHR 3
+)FILL
+%
+)LINE
+%
+

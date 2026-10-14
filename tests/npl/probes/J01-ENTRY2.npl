@@ -1,0 +1,3 @@
+SUBR S,S2
+S: A:=1
+RBUS

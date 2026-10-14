@@ -1,0 +1,11 @@
+
+V=*;0
+AR=*
+*10/
+LDX    I     (V
+LDA ,X I     (AR
+)FILL
+%
+)LINE
+%
+

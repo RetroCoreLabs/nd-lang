@@ -1,0 +1,5 @@
+SUBR S
+IF A>=0 GO LP
+A:=1
+LP: EXIT
+RBUS

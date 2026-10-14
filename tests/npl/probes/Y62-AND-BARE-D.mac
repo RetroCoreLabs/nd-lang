@@ -1,0 +1,15 @@
+
+SAT           6
+SKP   ST  DD  EQL
+JMP           ,0001
+SAT           13
+SKP   SA  DT  GRE
+JMP           ,0001
+EXIT
+              ,0001=*
+)FILL
+)KILL ,0001
+%
+)LINE
+%
+

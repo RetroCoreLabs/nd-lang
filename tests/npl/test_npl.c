@@ -1,0 +1,205 @@
+/* test_npl.c - unit tests of the NPL compiler (src/npl).
+ *
+ * The main test compiles every probe of tests/npl/probes/MANIFEST and compares the MAC text and
+ * the console text with the golden files NAME.mac and NAME.diag, which the REAL compiler wrote
+ * on the ND-100 oracle lane (tools/oracle/run-probes-npl.sh). A probe named in
+ * tests/npl/probes/OPEN may differ; it must still differ (an OPEN probe that is equal must be
+ * taken out of OPEN, so the list only shrinks). Every other probe must be equal.
+ */
+#include "npl.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#ifndef NPL_TEST_DATA_DIR
+#error "NPL_TEST_DATA_DIR must be defined by the build"
+#endif
+
+static int g_fail, g_checks;
+
+#define CHECK(cond, ...)                                                   \
+    do {                                                                   \
+        g_checks++;                                                        \
+        if (!(cond)) {                                                     \
+            g_fail++;                                                      \
+            printf("FAIL %s:%d: ", __FILE__, __LINE__);                    \
+            printf(__VA_ARGS__);                                           \
+            printf("\n");                                                  \
+        }                                                                  \
+    } while (0)
+
+static char *read_file(const char *path, size_t *len)
+{
+    FILE *f = fopen(path, "rb");
+    char *b;
+    long n;
+    if (!f) return NULL;
+    fseek(f, 0, SEEK_END);
+    n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    b = (char *)malloc((size_t)n + 1);
+    if (fread(b, 1, (size_t)n, f) != (size_t)n) { fclose(f); free(b); return NULL; }
+    b[n] = 0;
+    fclose(f);
+    *len = (size_t)n;
+    return b;
+}
+
+static int in_list(const char *list, const char *name)
+{
+    size_t nl = strlen(name);
+    const char *p = list;
+    while (p && *p) {
+        if (!strncmp(p, name, nl) && (p[nl] == ' ' || p[nl] == '\n' || p[nl] == '\r' || p[nl] == 0) &&
+            (p == list || p[-1] == '\n')) return 1;
+        p = strchr(p, '\n');
+        if (p) p++;
+    }
+    return 0;
+}
+
+/* a short text of the first difference, for the failure line */
+static void first_diff(const char *a, size_t al, const char *b, size_t bl, char *out, size_t osz)
+{
+    size_t i = 0, line = 1;
+    while (i < al && i < bl && a[i] == b[i]) { if (a[i] == '\n') line++; i++; }
+    snprintf(out, osz, "first difference at line %zu (ours %zu bytes, real %zu bytes)", line, al, bl);
+}
+
+static void test_probes(void)
+{
+    char path[512];
+    size_t mlen = 0, olen = 0;
+    char *manifest, *open_list;
+    char *p;
+    int n_equal = 0, n_open = 0;
+
+    snprintf(path, sizeof path, "%s/npl/probes/MANIFEST", NPL_TEST_DATA_DIR);
+    manifest = read_file(path, &mlen);
+    CHECK(manifest != NULL, "cannot read %s", path);
+    if (!manifest) return;
+    snprintf(path, sizeof path, "%s/npl/probes/OPEN", NPL_TEST_DATA_DIR);
+    open_list = read_file(path, &olen);
+    if (!open_list) open_list = (char *)calloc(1, 1);      /* an empty list (plain C99 has no strdup) */
+
+    for (p = manifest; *p;) {
+        char name[64];
+        size_t k = 0, sl = 0, ml = 0, dl = 0;
+        char *src, *mac, *diag;
+        npl_result r;
+        int equal;
+        while (*p && *p != '\n' && *p != '\r' && k < sizeof name - 1) name[k++] = *p++;
+        name[k] = 0;
+        while (*p == '\n' || *p == '\r') p++;
+        if (!k) continue;
+        snprintf(path, sizeof path, "%s/npl/probes/%s.npl", NPL_TEST_DATA_DIR, name);
+        src = read_file(path, &sl);
+        snprintf(path, sizeof path, "%s/npl/probes/%s.mac", NPL_TEST_DATA_DIR, name);
+        mac = read_file(path, &ml);
+        snprintf(path, sizeof path, "%s/npl/probes/%s.diag", NPL_TEST_DATA_DIR, name);
+        diag = read_file(path, &dl);
+        CHECK(src && mac && diag, "%s: probe or golden file missing", name);
+        if (!(src && mac && diag)) { free(src); free(mac); free(diag); continue; }
+        memset(&r, 0, sizeof r);
+        npl_compile(src, sl, &r);
+        equal = r.mac_len == ml && !memcmp(r.mac, mac, ml) && r.diag_len == dl && !memcmp(r.diag, diag, dl);
+        if (in_list(open_list, name)) {
+            n_open++;
+            CHECK(!equal, "%s is in OPEN but now equals the real compiler: take it out of OPEN", name);
+        } else {
+            char why[160] = "";
+            if (!equal) {
+                if (r.mac_len != ml || memcmp(r.mac, mac, ml)) first_diff(r.mac, r.mac_len, mac, ml, why, sizeof why);
+                else first_diff(r.diag, r.diag_len, diag, dl, why, sizeof why);
+            }
+            CHECK(equal, "%s differs from the real compiler: %s", name, why);
+            if (equal) n_equal++;
+        }
+        npl_result_free(&r);
+        free(src); free(mac); free(diag);
+    }
+    printf("probes: %d equal to the real compiler, %d open\n", n_equal, n_open);
+    free(manifest);
+    free(open_list);
+}
+
+/* the compiler is a pure function of its input: twice gives the same bytes */
+static void test_deterministic(void)
+{
+    static const char src[] = "SUBR S\nINTEGER V\nIF A=0 THEN V:=5 FI\nRBUS\n";
+    npl_result a, b;
+    memset(&a, 0, sizeof a);
+    memset(&b, 0, sizeof b);
+    npl_compile(src, sizeof src - 1, &a);
+    npl_compile(src, sizeof src - 1, &b);
+    CHECK(a.mac_len == b.mac_len && !memcmp(a.mac, b.mac, a.mac_len), "two compiles of one source differ");
+    npl_result_free(&a);
+    npl_result_free(&b);
+}
+
+/* an empty source gives the bare frame the real compiler writes */
+static void test_empty(void)
+{
+    npl_result r;
+    memset(&r, 0, sizeof r);
+    npl_compile("", 0, &r);
+    CHECK(r.errors == 0, "empty source gave %d errors", r.errors);
+    CHECK(r.mac_len == strlen("\n%\n)LINE\n%\n\f") && !memcmp(r.mac, "\n%\n)LINE\n%\n\f", r.mac_len), "empty source text is wrong");
+    npl_result_free(&r);
+}
+
+/* The table of messages: every code is there once, has both texts, and the codes run NPL001 ... in order. */
+static void test_error_table(void)
+{
+    size_t n = npl_error_count();
+    CHECK(n >= 20, "the error table has %zu entries", n);
+    for (size_t i = 0; i < n; i++) {
+        npl_error_info e;
+        char want[32];
+        npl_error_info_at(i, &e);
+        snprintf(want, sizeof want, "NPL%03zu", i + 1);
+        CHECK(e.code && !strcmp(e.code, want), "entry %zu has the code %s, expected %s", i, e.code ? e.code : "(null)", want);
+        CHECK(e.classic[0] && e.plain && e.plain[0], "entry %zu has an empty text", i);
+    }
+}
+
+/* The options change the console text and nothing else: the MAC text is equal, the records are equal, and the default
+ * (no options) is the classic text of the real compiler. */
+static void test_options_and_records(void)
+{
+    static const char src[] = "SUBR S\nIF A=1 THEN\nDO\nFI\nOD\nFI\nRBUS\n";   /* the probe Y237 shape: three nesting errors */
+    npl_result a, b, c;
+    npl_options m;
+    memset(&a, 0, sizeof a); memset(&b, 0, sizeof b); memset(&c, 0, sizeof c);
+    memset(&m, 0, sizeof m);
+    m.modern_messages = 1;
+    m.file_name = "t.npl";
+    npl_compile(src, sizeof src - 1, &a);
+    npl_compile_ex(src, sizeof src - 1, NULL, &b);
+    npl_compile_ex(src, sizeof src - 1, &m, &c);
+    CHECK(a.diag_len == b.diag_len && !memcmp(a.diag, b.diag, a.diag_len), "no options differs from npl_compile");
+    CHECK(a.mac_len == c.mac_len && !memcmp(a.mac, c.mac, a.mac_len), "the MAC text changes with the message form");
+    CHECK(a.errors == c.errors && a.ndiags == c.ndiags && a.ndiags == (size_t)a.errors, "error and record counts differ: %d %zu %zu", a.errors, a.ndiags, c.ndiags);
+    CHECK(strstr(a.diag, "ERRORS DETECTED") != NULL, "the classic text lost its end line");
+    CHECK(strstr(c.diag, "t.npl:4:1: error: ") != NULL && strstr(c.diag, "NPL011") != NULL, "the modern text is not file:line:col: error: ... [code]");
+    CHECK(strstr(c.diag, "ERRORS DETECTED") == NULL, "the modern text has a classic end line");
+    if (a.ndiags >= 3) {
+        CHECK(!strcmp(a.diags[0].code, "NPL011") && a.diags[0].line == 4 && a.diags[0].col == 1, "record 0: %s %d:%d", a.diags[0].code, a.diags[0].line, a.diags[0].col);
+        CHECK(!strcmp(a.diags[1].code, "NPL018") && a.diags[1].line == 5, "record 1: %s line %d", a.diags[1].code, a.diags[1].line);
+        CHECK(!strcmp(a.diags[2].code, "NPL010") && a.diags[2].line == 6, "record 2: %s line %d", a.diags[2].code, a.diags[2].line);
+        CHECK(a.diags[0].severity == NPL_DIAG_ERROR && !strcmp(a.diags[0].classic, "ERROR IN ELSE/FI") && !strcmp(a.diags[0].routine, "S"), "record 0 fields");
+    }
+    npl_result_free(&a); npl_result_free(&b); npl_result_free(&c);
+}
+
+int main(void)
+{
+    test_empty();
+    test_deterministic();
+    test_error_table();
+    test_options_and_records();
+    test_probes();
+    printf("%d checks, %d failed\n", g_checks, g_fail);
+    return g_fail ? 1 : 0;
+}

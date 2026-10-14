@@ -1,0 +1,9 @@
+SUBR S
+IF A=1 THEN
+IF A=2 THEN
+DO
+FI
+FI
+FI
+A:=B
+RBUS

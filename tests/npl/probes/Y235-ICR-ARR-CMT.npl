@@ -1,0 +1,7 @@
+SYMBOL S1=3, S2=4;
+@ICR
+INTEGER ARRAY V(S1), % C
+   W(S2);
+@CR;
+SUBR S
+RBUS

@@ -1,0 +1,13 @@
+
+V=*;0
+LDX    I     (V
+COPY  DX  SX  CM2
+              ,0001=*
+COPY  SB  DA
+)FILL
+)KILL ,0001 ,0002
+
+%
+)LINE
+%
+

@@ -1,7 +1,16 @@
 # NPL compiler - plan
 
-**Next:** the owner answers Q-NPL1 (where the compiler lives) and Q-NPL2 (text first); then phase 0
-(the oracle script) and the first ten probes.
+**Next:** the six open units (U20 first: console equal, text differs at the end of a SUBR); messages and codes for the editor are in `docs/npl/diagnostics.md` (central handler done, VS Code extension not started);  phase 8 (BRF output in `mac-c`, TSS repository) is the owner's choice; phase 5 (object check) is
+done: 622 of 622 BRF files equal; the unit comparison stopped by the owner decision of 2026-10-14
+(no more work on what the real compiler does after an error) and the six table stages of phase 7b are in.
+The compiler is in `src/npl` (built by `CMakeLists.txt`, test `npl_unit_tests`); it was started on
+the recommended answers to Q-NPL1 (this repository) and Q-NPL2 (text equality first). The owner
+may reverse either; nothing else depends on them yet.
+
+**Owner answers (2026-10-13):** the SINTRAN unit work goes on by probing the real compiler (no Ghidra
+track for now, Q-NPL5 b); host assembly: add BRF output to `mac-c` in the TSS repository (Q-NPL3 b,
+phase 8, not started); reverse NPL starts after the units match (Q-NPL7 a). Q-NPL1 (this repository)
+and Q-NPL2 (text equality first) stand as built.
 
 This file holds outstanding work only. Companion documents, written on the same day from the
 same evidence: `language.md` (every construct with its source and status) and `architecture.md`
@@ -88,10 +97,11 @@ How to run it headless (phase 0 builds this as `tools/oracle/npl-oracle.sh`, a t
    quotes, manual 8.2); the source must end with `@EOF`, which prints `- END OF COMPILATION`
    and `n ERRORS DETECTED` on the terminal and gives the `@` back; a source that ends with
    `@DEV 1` instead comes back to the terminal still inside NPL;
-3. `MAC`, wait for `- MAC -`; then `)9ASSM NAME:MAC,,"NAME:BRF"` for a BRF (only if the source
-   carries `*)9BEG` ... `*)9END` ... `*)9EOF`), else `)9ASSM NAME:MAC,"NAME:LST",` for a listing
-   and `)9TSS` to leave (manual 8.3, Appendix D). The MAC prompt and how `)9ASSM` reports its
-   end are not measured: probe in phase 0;
+3. `MAC` prints `- MAC -` and takes commands without a prompt character; `)9ASSM NAME:MAC,,"NAME:BRF"`
+   writes the BRF and prints ` **** 000000 DIAGNOSTICS **** ` (the count of its messages, measured
+   2026-10-14 on 622 probe texts between `)9BEG` and `)9END` `)9EOF`); `)9ASSM NAME:MAC,"NAME:LST",`
+   writes a listing that is only the source echoed; `)9TSS` gives the `@` back. `npl-oracle.sh` runs
+   this with `ORACLE_MAC=1` (a listing after NPL) or `ORACLE_MAC=2` (MAC texts in, BRF out, no NPL);
 4. take `NAME:MAC`, `NAME:LIST`, `NAME:BRF` off the copy with `ndtool -x -p` (text) and
    `ndtool -x` (BRF) into `oracle-out/npl/NAME/`; `run-probes-npl.sh` writes `NAME.mac`,
    `NAME.diag` (the terminal messages up to `ERRORS DETECTED`) and `NAME.brf` beside the probe.
@@ -101,9 +111,11 @@ file mode is the one the tests use.
 
 A second track, the owner's: the binary is loaded in Ghidra (2026-10-12, with bookmarks in
 category `npl`: start and restart entries, the message pieces, the mnemonic table, the MODULE
-messages, the SINTRAN error table copy). What the disassembly can give that probes cannot:
-the reserved-word table (not stored as plain text: `INTEG` is not in the file, so it is packed
-or hashed - find the lookup routine), the exact output format routine, and the error recovery.
+messages, the SINTRAN error table copy). What it has given so far is in
+`compiler-internals.md`: the reserved words with their codes (6-bit packed, five characters),
+the `@` command table, the error reporter's format, the two automata of lexer and expression
+parser, the mnemonic table keyed by register and operator, and the 64-word line image that
+fixes the output columns. What is still open there is its section 6.
 
 ## 3. Output target
 
@@ -227,42 +239,66 @@ second source.
 
 ## 7. Phases
 
-Each phase has one exit gate: a test that must pass, measured, before the next phase starts.
+Each phase has one exit gate: a test that must pass, measured, before the next phase starts. The
+real compiler is the only oracle: a rule that is not in `docs/npl/text-format.md` with a probe
+is not implemented.
 
-0. **Oracle script.** `tools/oracle/npl-oracle.sh` and `run-probes-npl.sh`; the first probe
-   (`HELLO.NPL`: one SUBR, `*MON 65` output, `@EOF`) gives `HELLO.mac`, `HELLO.diag`, and
-   through MAC `HELLO.brf` or a listing. Needs: the nd100x lane (there). Gate: the probe runner
-   writes the three files for three probes in one boot, twice with the same bytes.
-1. **The text format.** Thirty probes from the manual's examples; `docs/npl/text-format.md`
-   written from their `.mac` files (column, separators, number base, label form, `)FILL`/`)KILL`,
-   generated label names). Needs: phase 0. Gate: every rule in the document cites a probe line
-   that `check-code-lines.py`-style script finds in the `.mac` file (a copy of
-   `tools/oracle/check-code-lines.py` for `.mac` files).
-2. **Lexer and parser.** `src/npl/lex.c`, `parse.c`, the symbol table; `npl_unit` with the
-   lexer and parser cases; the `@` commands; `--parse-only` accepts the 45 + 25 SINTRAN units
-   with their `@DEV` lines rewritten. Needs: nothing from other tracks. Gate: 70 of 70 units
-   parse, or each failure is a named `BUGS.md` P entry with the construct.
-3. **Emitter, declarations and plain statements.** `emit.c`; `npl_text` over the phase-1 probes.
-   Gate: 30 of 30 `.mac` files equal, or named in `OPEN`.
-4. **Control statements and messages.** IF/FOR/WHILE/GOSW/CALL with their generated labels;
-   the message probes and `npl_diag`. Gate: every probe of `tests/npl/oracle` text-equal or
-   named; every message probe word-equal or named.
-5. **Object check.** The MAC stage of the oracle script on both texts; `brfdump` comparison;
-   `npl_object` runs on the probes that carry `*)9BEG`. Needs: phase 0's MAC stage measured.
-   Gate: for every text-equal probe the two BRF files are equal (a difference there is a MAC
-   nondeterminism or a harness fault, to be found, not a compiler fault).
-6. **The SINTRAN units.** Each unit through both compilers; the gate counts units whose text is
-   equal; `@LIB` flags set as the generation set them (from the symbol lists in
-   `SINTRAN/NPL-SOURCE/SYMBOLS` and the build log `BOUT-6.SYMB`, to be worked out). Gate: a
-   list `tests/npl/sintran/MATCH` that only grows; the first target is the eleven files of the
-   table in section 4.
-7. **MODULE / IMPORT / EXPORT, @XREF, listing file.** After the binary or probes give the
-   syntax. Gate: probes for each, text-equal.
+2. **Lexer and parser.** Missing: `@XREF`, `@MODE`, `@FLO32/48`, floating numbers, `MODULE` words,
+   `@LIB` with a comma, multi-line declarations (`@ICR`: under it the real compiler does not take a
+   following `@CR` or `@EOF` line as a command and ends with `END OF FILE`, probe M08), strings in expressions, `DISP DV=n`, `FOR` without `TO`, `IF ... ELSE IF` forms
+   from the units. Gate: the 44 units parse, or each failure is a named `BUGS.md` P entry.
+3. **Emitter.** Missing: the forms the units use that no probe covers (found by phase 6 differences),
+   the listing file (`NAME.LIST` as the real compiler writes it), `)KILL` of undefined names beyond
+   `GO`. Gate: every probe of `tests/npl/probes` equal or in `OPEN` with a cause (now 240 of 241).
+4. **Control statements and messages.** Missing: the messages the manual lists that no probe has
+   made yet (`ILL. BASE`, `BUFFER FULL`, `IN COMMAND`, `TABLE FULL`, `TOO COMPLEX`, `UNDEFINED`,
+   `IN I/O`, `IN OUTPUT`, `TABLE DESTROYED`); several errors in one statement.
+5. **Object check.** `tools/npl/make-ours-mac.py` writes our MAC text and the golden text of every
+   probe (not the OPEN ones) into two directories; `tools/npl/object-check.sh` assembles both sets
+   with the real MAC on the oracle (`ORACLE_MAC=2`, 200 texts a boot) and compares the BRF files byte
+   for byte, printing "N equal, M not equal". MAC takes a text with names it does not know (an
+   undefined name is left to the loader), so every probe text assembles. Result of the run on
+   2026-10-14 over all 622 equal probes (two sets, about three hours): **622 equal, 0 not equal** by
+   `cmp` of the BRF files. The script's own gate also needs MAC to report 000000 DIAGNOSTICS and it
+   passed for 612 of them; for 10 probes MAC itself answered with diagnostics or `NO SUCH PAGE` for
+   both texts (E01-QQ-END E03-QTEXT-END E05-QQQ-END E08-LIB-NOELIB Q19-DATA-TWO-NM Q25-MAC-OPEN
+   R18-QUOTE-VARS Y252-QEXPR-VWS Y253-QEXPR-VSW Y272-ICR-STAR-Q); their two BRF files are equal too,
+   but that says less, because MAC did not accept the text. Phase 5 is done for the 622 probes.
+6. **The SINTRAN units.** Method (works, `tools/npl/`): `clean-unit.py` and `add-prelude.py` make each
+   of the 44 NPL units a source both compilers can read (`0.SIN-GEN` is MAC text, not NPL); the oracle
+   compiles them in one boot (`npl-oracle.sh --batch`; 11 of the 44 end with `END OF FILE`: the real
+   compiler then waits for a command and the oracle script types `@EOF;`, status 3); `compare-units.py` shows, per unit, the first differing line, the source statement behind it
+   and the first differing console line. Equal now (text and console): 38 of 44 with a real text (U01, U06, U20, U30, U31, U38 differ; U01 now has a real text; U45 has none in the one-boot batch and is equal when run alone; the gate in tests/npl/sintran/MATCH names 39 units). U35 and U23 were fixed by reading the compiler: a name met in a DATA list is entered at its first mention, and a WHILE that finds no DO empties the nesting list. The six that differ are being looked at one by one; they are NOT closed by the 2026-10-14 decision, which only covers what the real compiler does after its first error; for the 11 units that end with `END OF FILE` the real text file holds only whole 512 byte blocks (`text-format.md`
+   section 9); our compiler reproduces that ending since 2026-10-13 (`@LIB` skip with no `@ELIB`, open `@MAC`). What the first differences showed and our
+   compiler does not do yet (each is a measured real output, kept in the unit result files, not a guess):
+   - the number in `LABEL+n` and `n IN SUBR`: the real count is larger than the source line distance by
+     2 after `*"...` / `*"` pairs and differs by one near `RBUS`; the rule is not found (needs a probe
+     with a `*"` line between label and error);
+   - an unterminated `@MAC` block (U15, U24, U28): the rest of the file is copied, then
+     `1120 ERROR, ILL. STATEMENT` and `END OF FILE`; the number counts something other than lines;
+   - `SYMBOL a=1, b=2` over several lines, a `SYMBOL` list that continues after a comma, errors
+     `ILL. ELEM -NAME-`; `INTEGER X=SYMBOLNAME` is `IN DECL`; `DOUBLE POINTER` in `DISP`;
+   - zero stores to a global (`0=:G`), `A.NAME BZERO n=:X.NAME`, `X."NAME":=:L`, chains through
+     variables inside conditions, `FOR COUNT DO` without `TO`, `IF ... ELSE IF` label numbers,
+     `MIN "NAME"`, relations with `#` constants and omitted left sides (`><#90`), `D0<<=17`;
+   - the names in error lines: the real compiler names the element it stopped at (`-5SYSR-`,
+     `-4WSTA-`), ours names the register.
+   A single session over all units in build order (`tools/npl/make-session.py`, `ORACLE_ALL_FILES=1`, measured
+   2026-10-13) does not give a clean build either: it prints about 4200 messages (final count 10161) and ends with
+   `END OF FILE` where the first unit with an unterminated `@LIB OLD` (U02) skips the rest of the text, so the
+   units after it are not compiled. A real build needs the library marks and the symbols of the generation
+   (`SYMBOLS/`, `BOUT-6.SYMB`), which are not worked out. The per-unit method above stays the working one.
+   Gate: a list `tests/npl/sintran/MATCH` of units whose text and console are equal, that only grows.
+7. **MODULE / IMPORT / EXPORT, @XREF, listing file.** After the binary or probes give the syntax.
+7b. **Table refactor of `src/npl` (owner, 2026-10-14).** In, each stage gated by all probes and every unit in
+   `tests/npl/sintran/MATCH` byte-equal: the columns of the line image (`COL_*`), the memory mnemonics (`MEM_MN`),
+   the operand forms of a variable (`OPND_FORM`), the error messages (`ERR`, `error()`), the jump forms
+   (`JUMP_FORM`), the relations (`REL_FORM`), the constant loads (`CONST_LOAD`), the statement words (`STMT_TABLE`),
+   register widths and shifts. Still code, not tables: the choice of the element named in a message and the
+   per-construct parsing rules (about 100 `measured:` branches); a table for those needs a grammar of the
+   constructs first, which is phase 7c if the owner wants it.
 8. **Host assembly (if wanted, Q-NPL3).** Either `mac-c` with BRF output (TSS repository) or
    nothing. Gate: the BRF of phase 5 made on the host equals the one from the oracle lane.
-
-Order of building: 0, 1, 2 and 3 in parallel by two workers at most (one in `src/npl`, one in
-`tools/oracle`), then 4, 5, 6, 7, 8.
 
 ## 8. Risks and owner questions
 

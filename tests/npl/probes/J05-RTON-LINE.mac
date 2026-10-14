@@ -1,0 +1,20 @@
+
+G1=*;0
+RC=*;0
+STATU=*;0
+F5=*;0
+              S=*
+
+
+
+JMP           RTO
+              S2=*
+SAA           1
+              RTO=*
+SAA           2
+)FILL
+)KILL RC STATU RTO F5 G1
+%
+)LINE
+%
+
