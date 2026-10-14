@@ -925,6 +925,10 @@ static void after_call(emitter *em, int handler, uint32_t leave_slot)
 
 /* ---- the register memory, and the expression code that works with it ----------------- */
 
+/* Where the register memory writes its facts for a host program (nd500_emit_facts), or
+ * NULL for an ND-500 compile. regs.inc, fact_keep and fact_read. */
+static ir_facts *fact_sink;
+
 #include "regs.inc"
 
 /* ---- the code that reaches single bits of packed records and rows of bits ------------- */
@@ -1876,6 +1880,15 @@ static void emit_unit(emitter *em, const ir_unit *unit)
     }
     em->string_base += unit->nstrings;
     em->module++;
+}
+
+char *nd500_emit_facts(const ir_unit *unit, size_t *len, ir_facts *facts)
+{
+    char *text;
+    fact_sink = facts;
+    text = nd500_emit(unit, len);
+    fact_sink = NULL;
+    return text;
 }
 
 char *nd500_emit(const ir_unit *unit, size_t *len)

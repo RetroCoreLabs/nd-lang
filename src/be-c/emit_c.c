@@ -94,7 +94,28 @@ typedef struct {
     uint32_t ftemp_base;
     int     ftemps, max_ftemps, ftemp_floor;
     const char *why;                /* the first construct that was refused, or NULL */
+    /* The facts of the ND-500 back end's register memory (src/ir/ir_facts.h,
+     * docs/host/register-memory-on-host.md), or NULL when the program needs none: no
+     * read of the program is served from a register that may hold another value than its
+     * data-element. With facts every function has the copies rg[4..7] of W1..W4. */
+    ir_facts *facts;
 } cg;
+
+/* ---- the register memory of the real compiler (ir_facts.h) ---------------------------
+ *
+ * A host program prints what the real ND-500 program prints (PLAN.md Q21). Where the
+ * real compiler serves a read from a register that holds another value than the
+ * data-element - the mark of probe BE08: "w =: u1; u1 =: w" keeps 300 in W1 and stores
+ * 44 into u1, and the read of u1 is W1 - the ND-500 back end says so with a FROM fact,
+ * and says with KEEP facts what went into each register. The C program keeps a copy of
+ * W1..W4, rg[4] to rg[7], assigned where a KEEP stands, and a FROM read takes the copy.
+ * The rules live in src/be-nd500/regs.inc only. */
+static const ir_fact *fact_of(cg *g, const ir_expr *e, int kind)
+{
+    return g->facts ? ir_facts_find(g->facts, e, kind) : NULL;
+}
+
+static void refuse(cg *g, const char *what);
 
 static char refusal[256];
 
@@ -224,6 +245,36 @@ static void define_label(cg *g, int id) { out(g, "\001%d\n", id); }
 
 static txt new_temp(cg *g) { return mk("t[%d]", g->temps++); }
 
+/* A read the ND-500 back end served from a register (FROM): the copy of the register.
+ * STOP: the register's value was not followed; the compile is refused by name. */
+static int fact_read_c(cg *g, const ir_expr *e, txt *res)
+{
+    const ir_fact *f = fact_of(g, e, IR_FACT_STOP);
+    if (f) {
+        refuse(g, f->text);
+        *res = mk("0u");
+        return 1;
+    }
+    f = fact_of(g, e, IR_FACT_FROM);
+    if (!f)
+        return 0;
+    *res = mk("rg[%d]", f->reg);
+    return 1;
+}
+
+/* The value of `e` went into a register (KEEP): the copy is assigned here, cut to the
+ * size the fact names (a constant loaded in the size of its place). */
+static void fact_keep_c(cg *g, const ir_expr *e, const char *value)
+{
+    const ir_fact *f = fact_of(g, e, IR_FACT_KEEP);
+    if (!f)
+        return;
+    if (f->size == 1 || f->size == 2)
+        out(g, "    rg[%d] = (%s) & 0x%xu;\n", f->reg, value, f->size == 1 ? 0xFFu : 0xFFFFu);
+    else
+        out(g, "    rg[%d] = %s;\n", f->reg, value);
+}
+
 /* One more word of the frame, after what the front end laid out, for a value whose
  * ADDRESS is passed (a STANDARD routine, #MON_P). The real compiler does the same:
  * `mix(2,40)` is `BY MOVE 2B,B.30B:S`, `W MOVE 50B,B.24B:S`, `CALL mix,2B,B.30B:S,
@@ -283,9 +334,15 @@ static txt direct_addr(cg *g, const ir_expr *e)
  * ND-500. */
 static txt operand(cg *g, const ir_expr *e, int size)
 {
+    txt r;
     if (e->kind == IRX_CONST)
         return mk("0x%lxu", (unsigned long)(uint32_t)e->value);
-    return mk("planc_ld%d%s", size, direct_addr(g, e).s);
+    if (fact_read_c(g, e, &r))          /* served from a register: the copy */
+        r = mk("%s", r.s);
+    else
+        r = mk("planc_ld%d%s", size, direct_addr(g, e).s);
+    fact_keep_c(g, e, r.s);             /* the read went into a register */
+    return r;
 }
 
 static txt gen(cg *g, const ir_expr *e);
@@ -503,7 +560,20 @@ static void store(cg *g, int size, const char *addr, const char *value)
     out(g, "    planc_st%d(%s, %s);\n", size, addr, value);
 }
 
+static txt gen_node(cg *g, const ir_expr *e);
+
+/* An expression's value; when it went into a register the real compiler later serves a
+ * read from (a KEEP fact on a node that is not a plain read - those are in operand), the
+ * copy of the register is assigned too. */
 static txt gen(cg *g, const ir_expr *e)
+{
+    txt r = gen_node(g, e);
+    if (e && e->kind != IRX_VAR && e->kind != IRX_LOCAL)
+        fact_keep_c(g, e, r.s);
+    return r;
+}
+
+static txt gen_node(cg *g, const ir_expr *e)
 {
     txt a, b, r;
     prep pr;
@@ -1537,6 +1607,8 @@ static void emit_routine(cg *g, const ir_routine *rt)
     out(g, "    uint32_t B = 0, R = 0, ret = 0;\n");
     if (g->temps)
         out(g, "    uint32_t t[%d];\n    (void)t;\n", g->temps);
+    if (g->facts)                       /* the copies of W1..W4 (fact_keep_c, fact_read_c) */
+        out(g, "    uint32_t rg[8] = { 0 };\n    (void)rg;\n");
     out(g, "    (void)B;\n    (void)R;\n    (void)ret;\n");
     if (rt->exported || rt->is_main)
         out(g, "    planc_place_all();\n");
@@ -1701,6 +1773,11 @@ static void emit_placing(cg *g, const ir_unit *u)
 
 char *c_emit(const ir_unit *unit, size_t *len, const char **why)
 {
+    return c_emit_facts(unit, len, why, NULL);
+}
+
+char *c_emit_facts(const ir_unit *unit, size_t *len, const char **why, ir_facts *facts)
+{
     cg gs, *g = &gs;
     const ir_unit *u;
     const ir_routine *main_routine = NULL;
@@ -1709,6 +1786,7 @@ char *c_emit(const ir_unit *unit, size_t *len, const char **why)
     size_t i;
 
     memset(g, 0, sizeof *g);
+    g->facts = facts && facts->reads ? facts : NULL;
     out(g, "/* C code for PLANC module %s - made by the new PLANC compiler.\n"
            " * Link with the runtime library libplanc. */\n#include \"planc_rt.h\"\n\n"
            "static int planc_placed;\nstatic void planc_place_all(void);\n", unit->module);

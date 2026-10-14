@@ -2795,10 +2795,11 @@ mark there) were not measured.
 `.LIST` and `.NRF` in `tests/bytes/golden`), `tests/ndlink/order/LIST` with a packed real
 domain each, and in `e2e_nd500`. Unit case `be_nd500.store_narrow_whole_register`.
 
-**Host.** Card R1 did not change the host back end (`src/be-c`): a program built for the host
-still prints 44 for `BE08`, and `BE08` is not in `e2e_host`. The host back end has no register
-memory, so it cannot say "the register still holds `u1`". Whether the host must print what the
-real ND-500 program prints in these shapes is a decision for the owner (`PLAN.md`, Q21).
+**Host.** Since 2026-10-14 (owner answer Q21, PLAN.md A4) a host program prints 300 too: the
+ND-500 back end runs first and its register memory leaves facts - KEEP where a value goes into a
+register, FROM where a read is served from a register marked this way - and the C back end
+keeps copies of W1 to W4 and reads the copy (`docs/host/register-memory-on-host.md`,
+`src/ir/ir_facts.h`). The 19 probes are in `e2e_host`; unit case `be_nd500.facts_for_the_host`.
 
 ## 27. Card R2: the value of a store into a component of some bits, and of `++` on one, is the uncut register (PKU08, PKU01 copied)
 

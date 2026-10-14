@@ -136,6 +136,76 @@ static void t_store_narrow_whole_register(void)
     }
 }
 
+/* The facts for a host program (src/ir/ir_facts.h, docs/host/register-memory-on-host.md;
+ * PLAN.md A4): the read of u1 that the register serves whole (BE08) is the one FROM, its
+ * register was told (a KEEP on the same register), and nothing else gets a FROM - not a
+ * data-element with a sign, not a read behind a call, not a plain word. */
+static void t_facts_for_the_host(void)
+{
+    static const char mod[] =
+        "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER : w, x\n"
+        "INTEGER RANGE (0:255) : u1\nINTEGER1 : b1\n"
+        "ROUTINE VOID,VOID : g\nENDROUTINE\nPROGRAM : main\nINISTACK stack\n300 =: w\n";
+    static const char end[] = "ENDROUTINE\nENDMODULE\n";
+    static const struct { const char *body, *what; int froms; } c[] = {
+        { "w =: u1\nu1 =: x\n", "RANGE (0:255) read whole: one FROM", 1 },
+        { "w =: b1\nb1 =: x\n", "INTEGER1 is read with a sign: no FROM", 0 },
+        { "w =: u1\ng\nu1 =: x\n", "a call forgets it: no FROM", 0 },
+        { "w =: x\nx =: w\n", "a word: no FROM", 0 },
+    };
+    size_t i, k;
+    for (i = 0; i < sizeof c / sizeof c[0]; i++) {
+        char           src[1024], *as = NULL;
+        planc_source  *s;
+        planc_result  *res;
+        const ir_unit *unit;
+        ir_facts       facts;
+        int            froms = 0, stops = 0, keep_ok = 1;
+
+        memset(&facts, 0, sizeof facts);
+        snprintf(src, sizeof src, "%s%s%s", mod, c[i].body, end);
+        s = planc_source_from_buffer(c[i].what, src, strlen(src));
+        res = planc_analyse(s, NULL);
+        unit = planc_lower(res);
+        if (unit)
+            as = nd500_emit_facts(unit, NULL, &facts);
+        if (!as) {
+            printf("    %s: not compiled\n", c[i].what);
+            ptest_failed_checks++;
+        }
+        for (k = 0; k < facts.n; k++) {
+            const ir_fact *f = &facts.v[k];
+            const ir_expr *e = (const ir_expr *)f->node;
+            if (f->kind == IR_FACT_STOP)
+                stops++;
+            if (f->kind != IR_FACT_FROM)
+                continue;
+            froms++;
+            if (e->kind != IRX_VAR || strcmp(e->var->name, "U1") != 0) {
+                printf("    %s: a FROM on another node than the read of U1\n", c[i].what);
+                ptest_failed_checks++;
+            }
+            {   /* a KEEP for the same register stands in front of it */
+                size_t j;
+                int seen = 0;
+                for (j = 0; j < k; j++)
+                    if (facts.v[j].kind == IR_FACT_KEEP && facts.v[j].reg == f->reg)
+                        seen = 1;
+                keep_ok &= seen;
+            }
+        }
+        if (froms != c[i].froms || stops != 0 || !keep_ok) {
+            printf("    %s: %d FROM (want %d), %d STOP, KEEP in front: %s\n", c[i].what, froms,
+                   c[i].froms, stops, keep_ok ? "yes" : "no");
+            ptest_failed_checks++;
+        }
+        ir_facts_free(&facts);
+        free(as);
+        planc_free(res);
+        planc_source_free(s);
+    }
+}
+
 static void t_program_frame(void)           /* code-patterns 2.1 */
 {
     expect_lines("",
@@ -3254,6 +3324,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.round_eight", t_round_eight },
     { "be_nd500.no_mask_for_narrow_values", t_no_mask_for_narrow_values },
     { "be_nd500.store_narrow_whole_register", t_store_narrow_whole_register },
+    { "be_nd500.facts_for_the_host", t_facts_for_the_host },
     { "be_nd500.probes_assemble_with_nd500_as", t_probes_assemble },
     { NULL, NULL }
 };

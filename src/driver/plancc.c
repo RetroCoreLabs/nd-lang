@@ -265,9 +265,34 @@ int main(int argc, char **argv)
         planc_source_free(src);
         return 1;
     }
-    assembly = emit_c ? c_emit(unit, &assembly_len, &why)
-             : opt.data_layout == 100 ? nd100_emit(unit, &assembly_len, &why)
-             : nd500_emit(unit, &assembly_len);
+    if (emit_c) {
+        /*
+         * THE HOST PROGRAM PRINTS WHAT THE REAL ND-500 PROGRAM PRINTS (owner, PLAN.md Q21)
+         *
+         * The ND-500 back end runs first over the same unit; its text is thrown away and
+         * its register memory leaves facts where the real compiler's code gives another
+         * value than the plain meaning (src/ir/ir_facts.h; docs/host/register-memory-on-
+         * host.md). When it refuses the program the host refuses it too: without the
+         * ND-500 code nobody knows what the real program prints.
+         */
+        ir_facts facts;
+        char    *nd500_text;
+        memset(&facts, 0, sizeof facts);
+        nd500_text = nd500_emit_facts(unit, NULL, &facts);
+        if (nd500_text == NULL) {
+            fputs("plancc: the ND-500 back end does not compile this, so the host back end "
+                  "cannot know what the real program prints\n", stderr);
+            ir_facts_free(&facts);
+            planc_free(res);
+            planc_source_free(src);
+            return 1;
+        }
+        free(nd500_text);
+        assembly = c_emit_facts(unit, &assembly_len, &why, &facts);
+        ir_facts_free(&facts);
+    } else
+        assembly = opt.data_layout == 100 ? nd100_emit(unit, &assembly_len, &why)
+                 : nd500_emit(unit, &assembly_len);
     if (assembly == NULL) {
         if (opt.data_layout == 100)
             fprintf(stderr, "plancc: the ND-100 back end does not compile this yet: %s\n",

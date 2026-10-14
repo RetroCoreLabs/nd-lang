@@ -1697,7 +1697,9 @@ entry has it:
 - **A record that holds a BYTES stored whole into an element** of an array of records,
   `b1 =: shelf(i)` (`ch09/T0902`, `this kind of array argument`).
 - **The register memory of the real compiler** (`ch07/T0705`, `w =: u; u =: w` prints 300 on the
-  ND-500, 44 natively): the shape of probe BE08, PLAN.md Q21 and todos A3 to A9.
+  ND-500, 44 natively): FIXED 2026-10-14 (PLAN.md A4, `docs/host/register-memory-on-host.md`):
+  the host prints 300; T0705 passes. The other shapes (RM07, PT01, PL01, FL04, CS08) are PLAN.md
+  A5 to A9.
 - **A routine called with one parameter short** through a wrong IMPORT (`ch14/T1406`): the real
   program reads the word behind the operands in the frame, and `amount` read as INTEGER1 is 8
   afterwards; natively it is 0. What lies in that word on the ND-500 was not read; the host's

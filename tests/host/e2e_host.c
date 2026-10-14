@@ -69,12 +69,12 @@ typedef struct {
  * one tests/tutorial/HOST-OPEN names. */
 static const char *fail_word = "FAILED ";
 
-/* be/BE08 is NOT in the list yet. The real compiler prints 300 there: for `u1 =: w` it
- * writes `W1 =: w` with W1 still holding 300 (its register memory). The ND-500 back end
- * copies that; the C back end has no register memory and prints 44, the manual's value.
- * The owner decided on 2026-10-14 (PLAN.md Q21) that the host must print 300 too: BE08,
- * RM07, PT01, PL01, FL04 and CS08 come into this list with PLAN.md todos A3 to A9. The
- * decision of 2026-10-12 that kept the host on 44 is replaced by that one.
+/* be/BE08 and its family are in the list since 2026-10-14 (PLAN.md A4). The real compiler
+ * prints 300 there: for `u1 =: w` it writes `W1 =: w` with W1 still holding 300 (its
+ * register memory). The owner decided (PLAN.md Q21) that the host prints 300 too; the C
+ * back end gets it from the facts of the ND-500 back end's register memory
+ * (docs/host/register-memory-on-host.md). RM07, PT01, PL01, FL04 and CS08 follow with
+ * PLAN.md todos A5 to A9. The decision of 2026-10-12 that kept the host on 44 is replaced.
  *
  * MUST STAY IN STEP with the list in src/ndlink/tests/e2e_nd500.c: a probe added there
  * belongs here too, or this comment must say why not. Not in either list: a probe with
@@ -83,6 +83,13 @@ static const char *fail_word = "FAILED ";
  * ND-500 test it needs no library from outside, so here it always runs. */
 static const program programs[] = {
     P("be/BE01"), P("be/BE02"), P("be/BE03"), P("be/BE04"), P("be/BE05"), P("be/BE06"), P("be/BE07"),
+    /* the real compiler's register memory, copied through the facts of the ND-500 back
+     * end (docs/host/register-memory-on-host.md; PLAN.md A4): a register stored into a
+     * narrow data-element that is never negative is read back whole */
+    P("be/BE08"), P("be/BE08A"), P("be/BE08B"), P("be/BE08C"), P("be/BE08D"), P("be/BE08E"),
+    P("be/BE08F"), P("be/BE08G"), P("be/BE08H"), P("be/BE08I"), P("be/BE08J"), P("be/BE08K"),
+    P("be/BE08L"), P("be/BE08M"), P("be/BE08N"), P("be/BE08O"), P("be/BE08P"), P("be/BE08Q"),
+    P("be/BE08R"),
     P("be/BE09"), P("be/BE10"), P("be/BE11"), P("be/BE12"), P("be/BE13"), P("be/BE14"), P("be/BE15"), P("be/BE16"),
     P("be/BE17"), P("be/BE18"), P("be/BE19"), P("be/BE20"), P("be/BE21"), P("be/BE22"), P("be/BE23"), P("be/BE24"),
     P("be/BE26"), P("be/BE27"), P("be/BE28"),

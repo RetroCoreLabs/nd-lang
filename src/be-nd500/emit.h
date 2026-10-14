@@ -5,10 +5,15 @@
 #define PLANC_BE_ND500_EMIT_H
 
 #include "../ir/ir.h"
+#include "../ir/ir_facts.h"
 
 /* Returns the assembly text for a unit, for nd500-as. The caller frees it with free().
  * `len`, if not NULL, gets the length without the closing NUL. */
 char *nd500_emit(const ir_unit *unit, size_t *len);
+
+/* The same, and the facts of the register memory are added to `facts` while the text is
+ * written (src/ir/ir_facts.h): for `plancc --emit c`, which throws the text away. */
+char *nd500_emit_facts(const ir_unit *unit, size_t *len, ir_facts *facts);
 
 /* FOR THE UNIT TESTS ONLY: sets the limits of the back end's own tables lower, so that a
  * small source reaches them (emit.c, limit_hit; BUGS.md C14). A number that is 0 or out of

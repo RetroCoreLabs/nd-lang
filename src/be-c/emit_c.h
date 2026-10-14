@@ -8,6 +8,7 @@
 #define PLANC_BE_C_EMIT_C_H
 
 #include "../ir/ir.h"
+#include "../ir/ir_facts.h"
 
 /*
  * Returns the C text (to be freed) and sets *len. If the unit holds a construct the host
@@ -20,5 +21,11 @@
  * for that reason (src/driver/plancc.c); this function does not test it itself.
  */
 char *c_emit(const ir_unit *unit, size_t *len, const char **why);
+
+/* The same with the facts of the ND-500 back end's register memory (src/ir/ir_facts.h;
+ * docs/host/register-memory-on-host.md): where the real compiler serves a read from a
+ * register that holds another value than the data-element, the C program does too. The
+ * driver runs nd500_emit_facts over the same unit first. NULL: as c_emit. */
+char *c_emit_facts(const ir_unit *unit, size_t *len, const char **why, ir_facts *facts);
 
 #endif /* PLANC_BE_C_EMIT_C_H */

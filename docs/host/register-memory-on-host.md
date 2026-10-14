@@ -67,8 +67,14 @@ than given a guessed tail call.
 
 ## 5. Order of the work (PLAN.md A4 to A9)
 
-1. The side table, the driver step, `KEEP` and `FROM` for the mark of section 26: `BE08` to `BE08R` on
-   the `e2e_host` list, `T0705` off `HOST-OPEN` (A4).
+1. DONE 2026-10-14: the side table (`src/ir/ir_facts.h`), the driver step (`src/driver/plancc.c`),
+   `KEEP` and `FROM` for the mark of section 26 (`regs.inc`: `fact_keep`, `fact_read`, the flags
+   `diff` and `kept` of every register, merged at labels like `zext`; `emit_c.c`: `fact_read_c`,
+   `fact_keep_c`, the copies `rg[4..7]`), and a third fact `STOP` that refuses a host compile
+   where a read is served from a register whose value was not followed. `BE08` to `BE08R` are in
+   `e2e_host` and print the real output; `T0705` passes `tutorial_host`; unit case
+   `be_nd500.facts_for_the_host`. The C text of a program without the mark is unchanged: the
+   160 programs that passed before still pass.
 2. `CONST`: the four `RM07` probes (A5).
 3. `FROM` for the pointer store: `PT01`, `PT03`, `PL01` to `PL03` (A6, A7).
 4. `WORD`: `FL04`, `FL05` (A8).

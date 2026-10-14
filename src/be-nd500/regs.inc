@@ -170,6 +170,8 @@ typedef struct {
                                    (val_statement, IRS_CASE): it is no label at all */
     what ent[E_COUNT];
     int  zext[E_COUNT];
+    int  diff[E_COUNT];         /* see regmem.diff: set on ANY jump to the label */
+    int  kept[E_COUNT];         /* see regmem.kept: set on EVERY jump to the label */
 } label_state;
 
 struct regmem {
@@ -182,6 +184,13 @@ struct regmem {
     int          busy[E_COUNT];     /* 0800B750: may not be given out just now */
     int          zext[E_COUNT];     /* W1..W4: the register is zero above this many bytes
                                        (4: nothing known). Ours alone, see the head: BE08 */
+    int          diff[E_COUNT];     /* W1..W4 that name a data-element: the register may
+                                       hold another value than the data-element does (the
+                                       mark of BE08). Only for the facts of a host compile
+                                       (fact_read below; src/ir/ir_facts.h) - it changes
+                                       no instruction */
+    int          kept[E_COUNT];     /* the C back end was told what the register holds now
+                                       (a KEEP fact): fact_keep */
     long         go_pos;            /* emitter.pos right behind the last GO (0800B6DC), or -1 */
     label_state *lab;               /* per label of the routine being written */
     int          nlab;
@@ -282,6 +291,39 @@ static void forget(struct regmem *rm, int i)
     rm->ent[i].lit = NULL;
     rm->stamp[i] = 0;
     rm->zext[i] = 4;
+    rm->diff[i] = 0;
+    rm->kept[i] = 0;
+}
+
+/*
+ * THE FACTS FOR A HOST PROGRAM (src/ir/ir_facts.h; docs/host/register-memory-on-host.md)
+ *
+ * When `plancc --emit c` runs this back end first (nd500_emit_facts), fact_sink is set and
+ * the register memory says where its code gives another value than the plain meaning of
+ * the intermediate form: KEEP - the value of a node went into a register; FROM - a read
+ * was served from a register that may hold another value than its data-element. Nothing
+ * here changes an instruction; with fact_sink NULL (every ND-500 compile) both do nothing.
+ */
+static void fact_keep(emitter *em, const ir_expr *node, int r, int size)
+{
+    struct regmem *rm = rm_of(em);
+    if (r < E_W1 || r > E_W4)
+        return;
+    rm->kept[r] = 1;
+    ir_facts_add(fact_sink, node, IR_FACT_KEEP, r, size, NULL);
+}
+
+static void fact_read(emitter *em, const ir_expr *node, int r)
+{
+    struct regmem *rm = rm_of(em);
+    if (!fact_sink || r < E_W1 || r > E_W4 || !rm->diff[r])
+        return;
+    if (rm->kept[r])
+        ir_facts_add(fact_sink, node, IR_FACT_FROM, r, 0, NULL);
+    else
+        ir_facts_add(fact_sink, node, IR_FACT_STOP, r, 0,
+                     "a read the real compiler serves from a register whose value the host "
+                     "back end was not told (docs/host/register-memory-on-host.md)");
 }
 
 /* All three tables (GENTER 080135BC at the start of a routine; GENLDEF 0801A188 at a label
@@ -472,6 +514,10 @@ static void remember(struct regmem *rm, int i, const ir_expr *p)
     rm->ent[i].size = (int)p->size;
     rm->ent[i].rec = p->kind == IRX_LOCAL && p->shape == 1;
     rm->ent[i].val = NULL;
+    /* named anew: what it holds is its data-element's value unless the caller says
+     * otherwise (val_store, the mark of BE08), and the C side must be told again */
+    rm->diff[i] = 0;
+    rm->kept[i] = 0;
 }
 
 /* The register that holds the data-element p: the first hit in W1..W4 (0801A4E8). */
@@ -681,6 +727,8 @@ static void take(emitter *em, value *v, int r, int size)
     v->temp = -1;
     rm->ent[r].kind = WH_VALUE;
     rm->ent[r].val = v;
+    rm->diff[r] = 0;
+    rm->kept[r] = 0;
 }
 
 static int in_register(emitter *em, const value *v)
@@ -732,9 +780,10 @@ static const char *src_text(emitter *em, const value *v, char *buf, size_t cap)
         snprintf(buf, cap, "r%d", addr_load(em, (value *)v, 0) - E_W1 + 1);
     else if (v->place)
         asm_place(em, v->place, v->inner, buf, cap);    /* loads its index or base now */
-    else if (v->leaf && (r = find_elem(rm_of(em), v->leaf)) != 0)
+    else if (v->leaf && (r = find_elem(rm_of(em), v->leaf)) != 0) {
         snprintf(buf, cap, "r%d", r - E_W1 + 1);
-    else
+        fact_read(em, v->leaf, r);
+    } else
         snprintf(buf, cap, "%s", v->text);
     return buf;
 }
@@ -785,7 +834,7 @@ static int load_value(emitter *em, value *v, int wanted)
 {
     struct regmem *rm = rm_of(em);
     char src[96], rn[16];
-    int r = 0, dst, zext = 4;
+    int r = 0, dst, zext = 4, copied_diff = 0;
 
     if (v->kind == V_MEM && v->place && v->place->kind == IRX_ADDR)
         return addr_load(em, v, wanted);        /* an address that waited: addr_lazy */
@@ -803,11 +852,17 @@ static int load_value(emitter *em, value *v, int wanted)
     if (r && (!wanted || r == wanted) &&
         !(v->kind == V_MEM && v->leaf && v->leaf->rec_addr && !wanted)) {
         rm->stamp[r] = em->pos;
+        if (v->kind == V_MEM && v->leaf)
+            fact_read(em, v->leaf, r);  /* the read is the register as it is */
         return r;
     }
     if (r) {
         snprintf(src, sizeof src, "r%d", r - E_W1 + 1);
         zext = rm->zext[r];
+        if (v->kind == V_MEM && v->leaf) {
+            fact_read(em, v->leaf, r);  /* copied from the register that holds it */
+            copied_diff = rm->diff[r];
+        }
     }
     if (wanted) {
         /*
@@ -887,9 +942,13 @@ loaded:
         take(em, v, dst, v->size);
     } else if (v->kind == V_MEM && v->leaf && v->leaf->rec_addr) {
         take(em, v, dst, v->size);      /* an address: a part result, not the pointer */
-    } else if (v->kind == V_MEM && v->leaf)
+    } else if (v->kind == V_MEM && v->leaf) {
         remember(rm, dst, v->leaf);
-    else if (v->kind == V_MEM) {
+        /* the register holds the value of this read: what the data-element held, or what
+         * the register it was copied from held (copied_diff) */
+        rm->diff[dst] = copied_diff;
+        fact_keep(em, v->leaf, dst, 4);
+    } else if (v->kind == V_MEM) {
         int size = v->size;
         consume(em, v);
         take(em, v, dst, size);
@@ -970,11 +1029,15 @@ static void jump_note(emitter *em, label_state *ls)
         if (!ls->have) {
             ls->ent[i] = w;
             ls->zext[i] = rm->zext[i];
+            ls->diff[i] = rm->diff[i];
+            ls->kept[i] = rm->kept[i];
         } else {
             if (!same_what(&ls->ent[i], &w))
                 ls->ent[i].kind = WH_NONE;
             if (rm->zext[i] > ls->zext[i])
                 ls->zext[i] = rm->zext[i];
+            ls->diff[i] |= rm->diff[i];
+            ls->kept[i] &= rm->kept[i];
         }
     }
     ls->have = 1;
@@ -1018,14 +1081,20 @@ static void label_define(emitter *em, label_state *ls)
             w.kind = WH_NONE;
         if (!same_what(&ls->ent[i], &w))
             forget(rm, i);
-        else if (ls->zext[i] > rm->zext[i])
-            rm->zext[i] = ls->zext[i];
+        else {
+            if (ls->zext[i] > rm->zext[i])
+                rm->zext[i] = ls->zext[i];
+            rm->diff[i] |= ls->diff[i];
+            rm->kept[i] &= ls->kept[i];
+        }
     }
     if (rm->go_pos == em->pos) {
         rm->go_pos = -1;
         for (i = 0; i < E_COUNT; i++) {
             rm->ent[i] = ls->ent[i];
             rm->zext[i] = ls->zext[i];
+            rm->diff[i] = ls->diff[i];
+            rm->kept[i] = ls->kept[i];
             if (rm->ent[i].kind != WH_NONE)
                 rm->stamp[i] = em->pos;
         }
@@ -1278,6 +1347,8 @@ static const char *asm_place(emitter *em, const ir_expr *p, value *inner, char *
         if (ptr_is_leaf(p)) {
             const ir_expr *a = p->a;
             r = find_elem(rm, a);
+            if (r)
+                fact_read(em, a, r);    /* the pointer as the register holds it */
             if (p->shape != 1) {                        /* IND(pointer) */
                 if (a->kind == IRX_LOCAL && p->value == 0) {
                     snprintf(buf, cap, "ind(b.%ld)", (long)a->value);
@@ -1701,6 +1772,8 @@ static void make_clean(emitter *em, int r, int from)
     if (from < 4 && rm->zext[r] > from) {
         out(em, "        w%d and $%d\n", r - E_W1 + 1, from == 1 ? 255 : 65535);
         rm->zext[r] = from;
+        rm->diff[r] = 0;                /* cut: it holds what its data-element holds */
+        rm->kept[r] = 0;                /* and the C side's copy is no longer it */
     }
 }
 
@@ -2041,6 +2114,15 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
     r = load_value(em, &v, 0);                                          /* e */
     if (v.kind != V_CONST && v.size < size)
         make_clean(em, r, v.size);
+    /* the register holds the value of the source (a constant loaded in the size of the
+     * place holds it cut to that size): the C side keeps a copy of it, for a later read
+     * of the place that is served from the register (the mark below) */
+    {
+        int cut = v.kind == V_CONST && v.size < 4 ? v.size : 4;
+        int was_diff = rm->diff[r];
+        fact_keep(em, e->a, r, cut);
+        rm->diff[r] = was_diff;
+    }
     if (!leaf) {
         /* the value is in its register before the destination's index or base is
          * loaded (GEN08 line 27: W1 := 7B; W2 := 2B; W1 =: IND(B.24B)(W2); the register
@@ -2112,8 +2194,14 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
          *   in-value cut (val_call) leave the register alone - the same use the real
          *   compiler makes. Nothing else about u is claimed.
          */
-        if (!res && size < 4 && dst->nonneg)
+        if (!res && size < 4 && dst->nonneg) {
             rm->zext[r] = size;
+            /* the register keeps the WHOLE value, the data-element its low part: a read of
+             * the data-element served from here gives another value than the data-element
+             * (300 for 44, BE08). The C side was told the value above (fact_keep). */
+            rm->diff[r] = 1;
+        }
+        rm->kept[r] = 1;                /* remember cleared it; the content is the source's */
         if (res) {
             val_leaf(res, dst);
             res->based = dst->shape == 1;
@@ -5201,6 +5289,8 @@ static void val_jump(emitter *em, const ir_expr *e, const char *target, label_st
             }
             la = a.kind == V_REG ? a.reg
                  : a.kind == V_MEM && a.leaf ? find_elem(rm, a.leaf) : 0;
+            if (la && a.kind == V_MEM)
+                fact_read(em, a.leaf, la);      /* compared as the register holds it */
             if (la) {
                 if (a.kind == V_REG)
                     rm->stamp[la] = em->pos;
@@ -6508,6 +6598,8 @@ static int val_statement(emitter *em, const ir_stmt *s)
             n_lim = em->descriptors++;
             snprintf(lim, sizeof lim, "vd_%d", n_lim);
             r = find_elem(m, s->e);
+            if (r)
+                fact_read(em, s->e, r);         /* the selector as the register holds it */
             if (r)
                 out(em, "        %s comp %s\n", regname(size, r, rn, sizeof rn), lim);
             else
