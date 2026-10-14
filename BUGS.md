@@ -1228,7 +1228,17 @@ that is a component of some bits with a limit that is a record component or an o
 the component at every round before); the ND-100 back end: the front-end change reaches it (a record component limit is copied once, as PLANC-100 F does); the ND-100 sweep (`tools/oracle/nd100-diff/sweep.sh`) is the same before and after, 419 same, 3 different, 8 refused; FR10 itself was not compiled and compared on the ND-100.
 Probe each on the real PLANC-500 G before building anything for them.
 
-### C16 - `nd500-as` cannot write a halfword literal for a BY instruction (assembler, open)
+### C16 - `nd500-as` could not write a halfword literal for a BY instruction (CLOSED 2026-10-14)
+
+**Closed 2026-10-14, with the owner's leave to change the assembler.** In `pcc-nd500`,
+`src/nd500-as/optable.c`, `decide_operand`: when a constant does not fit the instruction's data type and the
+text gives an explicit length (`$128:h`), that length now stands; without a suffix nothing changed (the
+largest size of the type, as before). Built and installed as `/usr/local/bin/nd500-as` (the old binary is
+kept beside it as `nd500-as.before-2026-10-14`); committed in that repository, not pushed. Ours writes
+`by2 := $128:h` for a byte constant above 127 (`regs.inc`, eval of `IRX_CONST` shape 1). `be/BE22` is the real
+object: `bytes_nd500` 329 of 329, `tests/bytes/OPEN` holds no probe. Measured for 128 only; 129 to 255 take the
+same form for the same reason (they do not fit a signed byte), not run on the real compiler. The text below
+is the entry as it was opened.
 
 PLANC-500 G loads the number 128 (`ABS` of a set of 100 members; probe `be/BE22` line 66) as
 `BY2 := CE 00 80` - a literal of two bytes, because 128 does not fit a signed byte. `nd500-as`

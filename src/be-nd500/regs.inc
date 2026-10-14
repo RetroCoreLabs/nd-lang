@@ -3053,11 +3053,16 @@ static void eval(emitter *em, const ir_expr *e, value *res)
             r = giveout(em);
             /* A number over 127 does not fit the signed byte the constant is typed in, so
              * the real compiler writes it as a halfword literal (BE22 line 66: ABS of a
-             * set of 128 bits is BY2 := CE 00 80). nd500-as cuts the constant to the
-             * instruction's type whatever suffix is written and gives CD 80 (BUGS.md
-             * C16), so the plain form is written: the jump pass counts what the
-             * assembler writes. */
-            out(em, "        %s := $%ld\n", regname(1, r, rn1, sizeof rn1), (long)e->value);
+             * set of 128 bits is BY2 := CE 00 80). nd500-as wrote CD 80 for it whatever
+             * suffix the text had, until 2026-10-14; since then an explicit ":h" on a
+             * constant stands (pcc-nd500, src/nd500-as/optable.c, decide_operand;
+             * BUGS.md C16), so the suffix is written here. Measured for 128 only; the
+             * other values from 128 to 255 follow the same reason (they do not fit the
+             * signed byte) and were not run on the real compiler. */
+            if (e->value > 127 && e->value <= 255)
+                out(em, "        %s := $%ld:h\n", regname(1, r, rn1, sizeof rn1), (long)e->value);
+            else
+                out(em, "        %s := $%ld\n", regname(1, r, rn1, sizeof rn1), (long)e->value);
             rm->zext[r] = 1;
             take(em, res, r, 1);
             return;

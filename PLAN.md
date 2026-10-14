@@ -105,7 +105,12 @@ the same day (`e2e_nd100`, `planc_unit_tests`, `brf_unit`).
   for any call. The chat cannot run on the host without these five. (a) Keep the handlers as an optional object until
   ndmonlib has the calls, then delete them (what is done now). (b) Wait: the chat runs on the host when ndmonlib's owner
   has the five calls (`docs/host/ndmonlib-review.md` N10, N11). Blocks: phase 6 todo 6.
-- **Q21 - Must a host program print what the real ND-500 program prints where that comes from the real compiler's
+- **Q21 - ANSWERED by the owner, 2026-10-14: the host prints 300 too** (what the real ND-500 program prints), after the
+  root cause was shown: it is in the real compiler's object, not in the emulator - for `u1 =: w` PLANC-500 G wrote
+  `W1 =: w` with W1 still holding 300 (probe `BE08` lines 9 and 10: `W1 := w; BY1 =: u1; W1 =: w`), so a real ND-500
+  prints 300 too. To do: the C back end gets the behaviour for the six shapes (BE08, RM07, PT01, PL01, FL04, CS08), one
+  card each, and they go onto the host run list. The text below is the question as it was asked.
+- **Q21 (as asked) - Must a host program print what the real ND-500 program prints where that comes from the real compiler's
   register memory?** Example `be/BE08`: `300 =: w; w =: u1; u1 =: w` with `u1` an `INTEGER RANGE (0:255)`. The real
   ND-500 program and ours for the ND-500 print 300 (card R1). Ours for the host prints 44, the manual's value: the C back
   end has no register memory and cannot know "the register still holds `u1`". (a) Leave the host on the manual's value in
