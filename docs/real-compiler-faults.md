@@ -47,6 +47,9 @@ Sections:
 - **Real:** `a - 43 =: u; CASE u` with a = 300 and `u` an `INTEGER RANGE (0:255)`: the compare sees the byte, the jump uses the word, 257, in a table of three, and the program stops at address 0 (and `p(u)` prints 257). `MK02` prints 11 and then jumps to address 0 and stops.
 - **Why wrong:** the manual gives 1 21 31 7 for `CS09`, and 11 11 7 for `MK02`.
 - **Probes:** `be/CS09`, `MK01`, `MK02`; the chat client at 2146B and 2774B.
+- **Under SINTRAN III** (lane 2, 2026-10-14): CS09 stops with `PROTECT VIOLATION` at its
+  `JUMPG table(R2)` with R2 = 257 (logical address 0 of segment 0), where nd500x reads on and
+  stops at address 0 (BUGS.md H18).
 - **Recorded:** `BUGS.md` C8 round five; `byte-differences.md` 10.6, 11.4, 24 and 26.
 - **Ours:** copies it (cards Q1B and R1).
 
@@ -282,6 +285,24 @@ The routine that reads the width (`getno`) reads one byte past the end of the fo
 
 ### 3.8 REMOVE and APPEND end the program
 `REMOVE` of a record that is not in the list (an empty list too) ends the program with monitor call 0: no error exit, no handler. `APPEND` of a record already in the list does the same. The manual promises "no error indication" only for NIL and the empty list. Point 12 of the list; the skill file. **Ours:** the entries do not say.
+
+### 3.8a REMOVE of NIL reads and clears the word at address 4 (ND-500)
+- **Real:** `#REMV` walks the list comparing each element with the one to remove; the end
+  mark of the list is NIL (0), so `NIL =: q; q REMOVE head:link` takes the end for the element:
+  it reads the link of "element 0" (address 0 + 4) and clears it (`W3 := R2.0; W STZ R2.0` at
+  0959H/095CH of BE19's domain). Under SINTRAN III (lane 2) address 4 lies in segment 0, which is
+  no part of the domain: `PROTECT VIOLATION`, trap 36, the program stops (BE19, BE41, BE42).
+  Under nd500x the read gives 0 and the write goes through, and the program goes on.
+- **Manual:** promises "no error indication" for NIL (see 3.8) - the real library writes into
+  a word that is not the program's.
+- **Ours:** BUGS.md H18; what the host should do there is the owner's (PLAN.md B5).
+
+### 3.8b NEW without IN heap reads the word at address 4 (ND-500)
+- **Real:** `NEW node =: r` with no heap named passes 0 for the heap, and the library reads the
+  heap's header at 0 + 4 (`W COMP2 B.20,R.4` at 07ADH of ND01's domain, R = 0). Under SINTRAN
+  III: `PROTECT VIOLATION`, trap 36 (ND01). Under nd500x it reads 0 and goes on.
+- **Manual:** not read yet for NEW without a heap.
+- **Ours:** BUGS.md H18 (PLAN.md B5).
 
 ### 3.9 NEW and DISPOSE never call the handler in force (ND-500)
 - **Real:** behind `CALL #NEW`, `#DEMAND` and `#DISPOSE` the compiler writes `IF K RET`, also while an `ON ROUTINEERROR` handler is in force; behind an ordinary call it writes `IF -K GO; CALL handler`. In `ch12/T1207` the eighth `NEW node IN heap` in a full array gives NIL and the handler prints nothing.

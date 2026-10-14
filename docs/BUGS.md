@@ -1834,28 +1834,23 @@ under nd500x and on the host, which traps on nothing there either. **Open:** rea
 probe which instruction reads and through what (a pointer that is 0?), then decide with the
 owner what the expected output of these probes is and whether the host should stop there too.
 
-Read so far (2026-10-14; the routine names come from the names in each domain's link
-information next to the address, the nearest one below it - not yet checked against the
-linker's map). Program part of segment 1, the probe's own code ends at the size the linker
-gives for its LOAD (`oracle-out/NAME/link.log`):
+Read 2026-10-14: each probe traced under nd500x (`nd500x --dom NAME.DOM --run
+--trace-file`) at the program address where it traps under SINTRAN III; for BE19 the
+registers at the trap were also read in the ND-500 monitor under SINTRAN III
+(`PLACE-DOMAIN BE19`, `RUN`, `LOOK-AT-REGISTER`: L 1000001522B, I1 0, I2 4, I3 4).
 
-| probe | trap at | own code ends | in |
+| probe | trap at | what reads segment 0 | entry |
 |---|---|---|---|
-| BE19 | 0959H | 0397H (1627B) | PLANC-LIB `#REMV` (REMOVE) |
-| BE41 | 0622H | 01BCH (674B) | PLANC-LIB `#REMV` |
-| BE42 | 04DDH | 00A1H (241B) | PLANC-LIB `#REMV` |
-| ND01 | 07ADH | 00F3H (363B) | PLANC-LIB, behind `#DISPOSE` |
-| PKA01 | 04C5H | 048EH (2216B) | PLANC-LIB, behind `#UTBY` |
-| CS09 | 00B9H | 00FDH (375B) | its own code |
+| BE19, BE41, BE42 | `#REMV` (0959H, 0622H, 04DDH) | `NIL REMOVE list`: the library reads and clears address 4 | `real-compiler-faults.md` 3.8a |
+| ND01 | 07ADH, behind `#DISPOSE` | `NEW node` without a heap: the library reads address 4 | `real-compiler-faults.md` 3.8b |
+| CS09 | 00B9H, its own code | the CASE fault: `JUMPG table(R2)` with R2 = 257 | `real-compiler-faults.md` 1.4 |
+| PKA01 | 04C5H, PLANC-LIB | `BY2 := IND(B.24B)(R1)`: under nd500x the pointer is 080006D0H, under SINTRAN III the read went to 3160B of segment 0 - why the pointer differs is not known | open |
 
-BE19 traced under nd500x (`nd500x --dom ... --run --trace-file`): its only monitor calls are
-2B OutByte and the closing 0B, so no monitor call can answer differently. `#REMV` is called 4
-times by the program's REMOVE statements and a 5th time from inside the library (0857H, in
-the `#NEW`/`#DISPOSE` code), with the list head the heap cell 08000670H; under nd500x that
-cell holds 08000690H, written at 090AH (`W1 =: R2.0`) before it is read, and the program goes
-on. Under SINTRAN III the same read ends at logical address 4 of segment 0. Not yet known
-whether the cell's first content differs (it is tested once at 0823H before it is written)
-or an earlier step went another way; lane 2 has no instruction trace to show it.
+So in five of them the program (or the library for it) really reads outside the domain, and
+**nd500x lets reads and writes to segment 0 go through** where SINTRAN III stops the program:
+an nd500x fault, for its own list. BE19 run with `PLACE-DOMAIN` and `RUN` prints everything
+lane 1 prints but the last `-1` before it traps (under `ND BE19` the line in progress is lost
+at the trap). PKA01 and the compiler's trap on DCL06 are not explained yet.
 
 DCL31: under SINTRAN III the compiler printed the warnings of lines 3 to 10 and then nothing
 for 600 s; ESCAPE gave `N500 USER BREAK WHEN EXECUTING MONITOR CALL AT: 1 411545B`. Under
