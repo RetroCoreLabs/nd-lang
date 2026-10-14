@@ -349,6 +349,25 @@ struct pdop__parsed_operand *or_p;
 		 *  as "by1 := $250" or "h1 := $65500".
 		 *  iywarn("Operand %d - Data Part too large", op_count);  
 		 */
+		/*
+		 * A CONSTANT WITH AN EXPLICIT DATA PART LENGTH THAT IS BIGGER THAN
+		 * THE INSTRUCTION'S DATA TYPE ("by2 := $128:h")
+		 *
+		 * The value is written in the length the text asks for: 128 for a
+		 * BY instruction is the halfword literal CE 00 80. PLANC-500 G, the
+		 * real ND-500 PLANC compiler, writes exactly that for ABS of a set
+		 * of 128 members (BY2 := CE 00 80), and the program runs on the
+		 * machine, so the ND-500 takes a halfword literal for a BY
+		 * instruction. Without the length in the text nothing changes: the
+		 * largest size of the data type is chosen below, as it always was.
+		 * Added 2026-10-14 for the new-planc compiler (its BUGS.md C16,
+		 * probe be/BE22). The writer of the text is trusted to give a
+		 * length the value fits in, as with every other ":h".
+		 */
+		if (dpls && (o_type & O_CON)) {
+		    or_p->sz = dpls;
+		    return;
+		}
 		/* -- Choose largest possible -- */
 		max_size(o_type & O_ALL, template & O_DPLS, &or_p->sz);
 		return;
