@@ -153,6 +153,9 @@ static const program programs[] = {
     P("be/SU02"),
     /* one row of an array of BYTES as a text (BUGS.md T15) */
     P("be/BR01"), P("be/BR02"),
+    /* a text into a part of a BYTES and into a BYTES component of a record (BUGS.md T6,
+     * H15; PLAN.md A19) */
+    P("be/TM01"), P("be/TM02"), P("be/TM03"),
     /* FOR over the members of a set; CONVERT of an enumeration (BUGS.md T9) */
     P("be/FS01"), P("be/CV01"),
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */

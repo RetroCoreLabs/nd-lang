@@ -1693,6 +1693,9 @@ words in bytes, BUGS.md T7); `ch16/T1603` failed because the test did not give t
 MON-CALL-NAMES file. The rest, each named in `tests/tutorial/HOST-OPEN`, open here unless another
 entry has it:
 
+- FIXED 2026-10-14 (PLAN.md A19, A21; `text_span` and `gen_output` in `src/be-c/emit_c.c`, as
+  the ND-500 back end's `text_side_build` and `comp_array`): T0805, T0902, T0904, T0907 pass
+  natively; TM01 to TM03 are in `e2e_host`. The two items below as they were opened:
 - **Text stores the host refuses** (`this kind of text in a text store`): a part of a BYTES on
   either side, `'abracadabra' =: magic(5:15)` and `magic(9:13) =: word` (`ch08/T0805`); a text into
   a BYTES component of a record, through USING (`ch09/T0904`) and as `folk(1).hname`

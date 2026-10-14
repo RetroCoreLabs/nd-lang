@@ -355,6 +355,7 @@ static txt operand(cg *g, const ir_expr *e, int size)
 
 static txt gen(cg *g, const ir_expr *e);
 static void gen_output(cg *g, const ir_stmt *s);
+static void build_sub_array(cg *g, const ir_expr *e, txt d[3]);
 
 /* A place that needs working out - an array element, a bit, storage behind an address -
  * is used in two steps, as in emit.c: place_prepare works out the index or the address
@@ -994,6 +995,26 @@ static void text_span(cg *g, const ir_expr *e, txt *addr, txt *len)
         out(g, "    %s = %s + 0x%lxu;\n", t.s, base.s, (unsigned long)(uint32_t)e->b->value);
         *addr = t;
         *len = mk("0x%lxu", (unsigned long)(uint32_t)(e->c->value - e->b->value + 1));
+    } else if (e->kind == IRX_SUB_ARR && e->a->kind != IRX_ELEM) {
+        /* a part of a BYTES, s(lowest:highest) (BUGS.md H15; the ND-500 back end's
+         * text_side_build: the address of the lowest byte, the length highest - lowest + 1,
+         * worked out by the program; tutorial ch08/T0805) */
+        txt d[3], a = new_temp(g), l = new_temp(g);
+        build_sub_array(g, e, d);
+        out(g, "    %s = %s + %s;\n", a.s, d[0].s, d[1].s);
+        out(g, "    %s = %s - %s + 1u;\n", l.s, d[2].s, d[1].s);
+        *addr = a;
+        *len = l;
+    } else if (e->kind == IRX_ADDR_ARR && e->a->kind == IRX_AT) {
+        /* a BYTES component of a record reached through an address - USING, an element of
+         * an array of records, a pointer (BUGS.md H15; the ND-500 back end's comp_array:
+         * Wn LADDR place of index 0, plus the lowest index; probe TM02, tutorial ch09/T0904
+         * and T0907) */
+        prep pr = place_prepare(g, e->a);
+        txt base = place_addr(g, e->a, pr), t = new_temp(g);
+        out(g, "    %s = %s + 0x%lxu;\n", t.s, base.s, (unsigned long)(uint32_t)e->lo);
+        *addr = t;
+        *len = mk("0x%lxu", (unsigned long)(uint32_t)(e->hi - e->lo + 1));
     } else {
         refuse(g, "this kind of text in a text store");
         *addr = *len = mk("0u");
@@ -1443,6 +1464,16 @@ static void gen_output(cg *g, const ir_stmt *s)
         val = gen(g, s->e2);
     if (is_text && s->e2 && s->e2->kind == IRX_SUB_ARR) {
         build_sub_array(g, s->e2, d);
+        sub = 1;
+    } else if (is_text && s->e2 && s->e2->kind == IRX_ADDR_ARR && s->e2->a->kind == IRX_AT) {
+        /* a BYTES component of a record reached through an address (USING, an element of
+         * an array of records): its address is worked out before R is set for the block,
+         * since reaching it may load R (BUGS.md H15; tutorial ch09/T0904, T0907; TM02) */
+        prep pr = place_prepare(g, s->e2->a);
+        d[0] = new_temp(g);
+        out(g, "    %s = %s;\n", d[0].s, place_addr(g, s->e2->a, pr).s);
+        d[1] = mk("0x%lxu", (unsigned long)(uint32_t)s->e2->lo);
+        d[2] = mk("0x%lxu", (unsigned long)(uint32_t)s->e2->hi);
         sub = 1;
     }
     out(g, "    R = planc_ld4(B + 8u);\n");
