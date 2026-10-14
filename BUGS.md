@@ -2856,7 +2856,18 @@ routine". PRED was not tried.
 
 `w FORCE colour =: c` (`ch07/T0711`): "not compiled yet: CONVERT or FORCE to or from this type".
 
-### T15 - One row of an array of BYTES as a text is not built
+### T15 - One row of an array of BYTES as a text is not built (BUILT 2026-10-14)
+
+**Built 2026-10-14** from probes `tests/oracle/be/BR01` (an array of the module) and `BR02` (of the frame) on
+PLANC-500 G, which are the real objects and domains and are in `e2e_nd500` and `e2e_host`. The row is a part
+of an array whose address for index 0 is the byte element (i, 0): PLANC-500 G builds its descriptor in twelve
+bytes of the frame - the index times the row length first, then highest, lowest, `BYn LADDR array(Wi)` - and
+uses it for OUTPUT (`BY BMOVE` into the block) and for a text move (`W SUB3; W ADD3; W INCR` into the eight
+bytes of the move; a target row's twelve bytes come before the source). The tutorial program `ch08/T0810`
+passes. `docs/be-nd500/byte-differences.md` 43; unit case `be_nd500.bytes_row`. Refused by name, not measured:
+a row as a parameter of a routine, a row on both sides of one move, a row of an array parameter, the ND-100.
+
+The entry as it was opened:
 
 `OUTPUT(1,'A',town(i))` with `BYTES ARRAY : town(1:3,1:6)` (`ch08/T0810` line 8): "not compiled yet: this kind
 of array or this number of indexes". Found when the start value of that array (T5) was built: the program

@@ -226,6 +226,8 @@ static const program programs[] = {
      * the line the emulator's shell gets after the domain name, EXIT, as when the real
      * ones ran (tools/oracle/planc500-oracle.sh) */
     P("be/SU02"), P("be/IN01"), P("be/IN02"),
+    /* one row of an array of BYTES as a text (BUGS.md T15) */
+    P("be/BR01"), P("be/BR02"),
     P("be/PT02"), P("be/RM08"), P("be/RM09"), P("be/RM10"), P("be/FR01"), P("be/FR02"),
     /* round four: set constants among the literals and one member of a set through the
      * register memory (SC01, SC02, SC04); CASE as a jump through a table - ranges,

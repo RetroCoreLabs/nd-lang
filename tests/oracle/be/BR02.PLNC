@@ -1,0 +1,19 @@
+MODULE br02
+% One row of an array of BYTES of the FRAME as a text (BUGS.md T15): OUTPUT of a row with
+% an index that is a local and one that is a number, a text moved into a row.
+INTEGER ARRAY : stack(0:300)
+ROUTINE VOID,VOID : p
+  BYTES ARRAY : w(0:1,0:3)
+  INTEGER : k
+  'abcd' =: w(0)
+  'efgh' =: w(1)
+  FOR k IN 0:1 DO
+    OUTPUT(1,'A',w(k))
+  ENDFOR
+  OUTPUT(1,'A',w(1))
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p
+ENDROUTINE
+ENDMODULE

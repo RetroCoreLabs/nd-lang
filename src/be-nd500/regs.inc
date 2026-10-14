@@ -4051,12 +4051,74 @@ static int comp_array_laddr(emitter *em, const ir_expr *x, int place_first)
     return r;
 }
 
+/* Is this ONE ROW OF AN ARRAY OF BYTES, "town(i)" (ir.h, IRX_SUB_ARR whose `a` is the byte
+ * element in front of the row; src/fe/lower.c, bytes_row_argument; BUGS.md T15)? */
+static int row_array(const ir_expr *x)
+{
+    return x->kind == IRX_SUB_ARR && x->a->kind == IRX_ELEM;
+}
+
+/*
+ * THE DESCRIPTOR OF ONE ROW OF AN ARRAY OF BYTES, built in the twelve bytes at B.t
+ *
+ * Rule:
+ *     an index that needs code      Wi := i; Wi * length of a row     (first)
+ *     highest -> B.t+10B; lowest -> B.t+4B      (W MOVE, W STZ for 0)
+ *     a constant index              Wi := i * length                  (here)
+ *     BYj LADDR array(Wi); Wj =: B.t
+ *   Wj is given out before a constant index is loaded, so the constant gets the register
+ *   after it.
+ * Evidence: PLANC-500 G, tests/oracle/be BR01 - line 12 (OUTPUT of town(i): W1 := i;
+ *   W1 * 6B; W MOVE 6B,B.34B; W MOVE 1B,B.30B; BY2 LADDR town-7(W1); W2 =: B.24B), line 14
+ *   (town(2): W MOVE 6B,B.34B; W MOVE 1B,B.30B; W2 := 14B; BY1 LADDR town-7(W2);
+ *   W1 =: B.24B); BR02 lines 8 to 13 (a row of the frame: W MOVE 3B,B.50B; W STZ B.44B;
+ *   W2 := 0B; BY1 LADDR B.24B(W2); W1 =: B.40B).
+ */
+static void row_desc_build(emitter *em, const ir_expr *x, int t)
+{
+    struct regmem *rm = rm_of(em);
+    value *in, lo, hi;
+    char pl[96];
+    int r;
+
+    if (!plain_expr(x->a->b))
+        limit_hit("a row of an array of BYTES whose index needs a call (BUGS.md T15: not "
+                  "measured)");
+    in = place_inner(em, x->a);
+    val_const(&hi, (long)x->c->value);
+    val_const(&lo, (long)x->b->value);
+    bound_store(em, &hi, t + 8);
+    bound_store(em, &lo, t + 4);
+    r = giveout(em);
+    rm->busy[r] = 1;
+    asm_place(em, x->a, in, pl, sizeof pl);
+    rm->busy[r] = 0;
+    out(em, "        by%d laddr %s\n", r - E_W1 + 1, pl);
+    out(em, "        w%d =: b.%d\n", r - E_W1 + 1, t);
+    rm->ent[r].kind = WH_CONST;         /* not empty, and never taken for a value */
+    rm->ent[r].var = NULL;
+    rm->ent[r].val = NULL;
+    rm->ent[r].at = em->pos;
+    rm->zext[r] = 4;
+    rm->stamp[r] = em->pos;
+}
+
 static void array_param(emitter *em, const ir_expr *e, unsigned long offset)
 {
     struct regmem *rm = rm_of(em);
     char name[96];
     int r, t;
 
+    if (row_array(e)) {
+        /* one row of an array of BYTES (BUGS.md T15): its descriptor is built as for a
+         * part and moved in (BR01 line 12: ...W2 =: B.24B; BY BMOVE B.24B,R.44B,14B) */
+        t = desc_take(em);
+        row_desc_build(em, e, t);
+        load_frees(em);
+        out(em, "        by bmove b.%d,%s.%lu,$12\n", t, rm->in_frame ? "b" : "r", offset);
+        desc_free(em, t);
+        return;
+    }
     if (e->kind == IRX_SUB_ARR) {
         value lo, hi;
         /* The bounds are worked out BEFORE the three words of the descriptor are taken: a
@@ -5587,6 +5649,8 @@ static int text_side_known(const ir_expr *x, int target)
 {
     if (x->kind == IRX_ADDR_STR)
         return !target;
+    if (row_array(x))
+        return 1;                       /* one row of an array of BYTES (BUGS.md T15) */
     if (x->kind == IRX_SUB_ARR) {
         if (!part_array(x))
             limit_hit("a part of a BYTES in a text move that is not a part of a BYTES of "
@@ -5604,6 +5668,33 @@ static int text_side_built(const ir_expr *x)
     if (x->kind == IRX_SUB_ARR)
         return 1;
     return x->kind == IRX_ADDR_ARR && (x->a->kind == IRX_LOCAL || x->lo != 0 || comp_array(x));
+}
+
+/*
+ * ONE ROW OF AN ARRAY OF BYTES AS A SIDE OF A TEXT MOVE (BUGS.md T15)
+ *
+ * Rule: the row's descriptor is built in a temporary of twelve bytes (row_desc_build),
+ *   then the eight bytes of the side are taken behind it and filled from it:
+ *       W SUB3 B.t+10B,B.t+4B,B.d ; W ADD3 B.t+4B,B.t,B.d+4 ; W INCR B.d
+ *   - the length is highest - lowest + 1, the address that of the lowest byte. Returns d.
+ * Evidence: PLANC-500 G, tests/oracle/be BR01 - line 15, "town(3) =: s" as the source
+ *   (W MOVE 6B,B.34B; W MOVE 1B,B.30B; W3 := 22B; BY2 LADDR town-7(W3); W2 =: B.24B;
+ *   W SUB3 B.34B,B.30B,B.40B; W ADD3 B.30B,B.24B,B.44B; W INCR B.40B; then s at B.50B),
+ *   line 17 as the target (IF < GO behind the W INCR); BR02 line 8 (B.40B and B.54B).
+ *   The twelve bytes of a TARGET row are built before the source's descriptor, the eight
+ *   after it: BR01 line 19, "s =: town(1)": W MOVE 6B,B.34B; W MOVE 1B,B.30B; W3 := 6B;
+ *   BY2 LADDR town-7(W3); W2 =: B.24B; W ADD3 address of s,1B,B.44B; W MOVE 6B,B.40B;
+ *   W SUB3 B.34B,B.30B,B.50B; ... A row on both sides was not measured.
+ * row_side_finish takes the eight bytes and fills them from the twelve at B.t.
+ */
+static int row_side_finish(emitter *em, int t)
+{
+    int d = temp_take(em, 8);
+    out(em, "        w sub3 b.%d,b.%d,b.%d\n", t + 8, t + 4, d);
+    out(em, "        w add3 b.%d,b.%d,b.%d\n", t + 4, t, d + 4);
+    out(em, "        w incr b.%d\n", d);
+    desc_free(em, t);
+    return d;
 }
 
 /* Builds the descriptor of one side in the eight bytes at B.d (rule 1 above). */
@@ -5758,7 +5849,7 @@ static int val_text_move(emitter *em, const ir_expr *e)
     struct regmem *rm = rm_of(em);
     const ir_expr *src = e->a, *dst = e->b;
     char sa[96], sb[96], skip[24];
-    int d, i, taken = 0;
+    int d, i, taken = 0, dst_row = 0;
     long first, len;
 
     if (!text_side_known(src, 0) || !text_side_known(dst, 1))
@@ -5777,7 +5868,18 @@ static int val_text_move(emitter *em, const ir_expr *e)
      *   not B.24B, which the source took and left unused; line 19, a part on both sides:
      *   B.34B and B.60B.
      */
-    if (text_side_built(src)) {                                         /* 1 */
+    if (row_array(src) && row_array(dst))
+        limit_hit("a text move with a row of an array of BYTES on both sides (BUGS.md T15: "
+                  "not measured)");
+    if (row_array(dst)) {               /* its twelve bytes first (row_side_finish) */
+        dst_row = desc_take(em);
+        row_desc_build(em, dst, dst_row);
+    }
+    if (row_array(src)) {                                               /* 1 */
+        int t = desc_take(em);
+        row_desc_build(em, src, t);
+        snprintf(sa, sizeof sa, "b.%d", row_side_finish(em, t));
+    } else if (text_side_built(src)) {
         d = temp_take(em, 8);
         if (src->kind == IRX_SUB_ARR)
             d = temp_take(em, 12);
@@ -5785,17 +5887,24 @@ static int val_text_move(emitter *em, const ir_expr *e)
         snprintf(sa, sizeof sa, "b.%d", d);
     } else
         text_descriptor(em, src, sa, sizeof sa, &taken);        /* data: takes no word */
-    d = temp_take(em, 8);                                               /* 2 */
-    if (dst->kind == IRX_SUB_ARR)
-        d = temp_take(em, 12);
     skip[0] = 0;
-    if (text_side_built(dst)) {
+    if (row_array(dst)) {                                               /* 2 */
+        d = row_side_finish(em, dst_row);
+        snprintf(skip, sizeof skip, "M%d", own_label(em));
+        out(em, "        if < go %s\n", skip);
+        snprintf(sb, sizeof sb, "b.%d", d);
+    } else if (text_side_built(dst)) {
+        d = temp_take(em, 8);
+        if (dst->kind == IRX_SUB_ARR)
+            d = temp_take(em, 12);
         text_side_build(em, dst, d);
         snprintf(skip, sizeof skip, "M%d", own_label(em));
         out(em, "        if < go %s\n", skip);
         snprintf(sb, sizeof sb, "b.%d", d);
-    } else
+    } else {
+        (void)temp_take(em, 8);         /* taken also when the descriptor is data (rule 2) */
         text_descriptor(em, dst, sb, sizeof sb, &taken);
+    }
     savrg(em, E_W1);                                                    /* 3 */
     savrg(em, E_W1 + 1);
     out(em, "        w1 clr\n");
@@ -5819,6 +5928,18 @@ static int val_text_move(emitter *em, const ir_expr *e)
         const what *w = &rm->ent[i];
         int in_frame = dst->a->kind != IRX_VAR;
         int hit = i >= E_W1 && i <= E_W4;
+        if (row_array(dst)) {
+            /* a row of an array of BYTES: which row is not known here, so every entry
+             * that names the array (or, for one of the frame, any word of the frame) is
+             * forgotten. Forgetting can never change what a program computes. */
+            const ir_expr *arr = dst->a->a;
+            if (!hit && w->kind == WH_ELEM)
+                hit = arr->kind == IRX_VAR ? w->var != NULL && may_alias(w->var, arr->var)
+                                           : w->var == NULL;
+            if (hit)
+                forget(rm, i);
+            continue;
+        }
         if (dst->a->kind == IRX_AT) {
             /* the target lies behind an address: a store through a pointer forgets no
              * data-element (store_note); the registers are forgotten as always */

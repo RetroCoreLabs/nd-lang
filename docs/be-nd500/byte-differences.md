@@ -3432,3 +3432,24 @@ INPUT by name, since `#INI4` and `#INBY` are not in the host runtime.
 value parameter; ours says "not compiled yet"); into an element of an array of the frame, a
 component, a place that is not an INTEGER of four bytes, a BYTES parameter; the value of
 OUTPUT or INPUT anywhere but first in its statement; the ND-100.
+
+## 43. One row of an array of BYTES as a text: `town(i)` (BUGS.md T15; probes BR01, BR02)
+
+Measured on PLANC-500 G with `BYTES ARRAY : town(1:3,1:6)` of the module and `w(0:1,0:3)` of a routine:
+
+| source | real code |
+|---|---|
+| `OUTPUT(1,'A',town(i))` | `...format; W1 := i; W1 * 6B; W MOVE 6B,B.34B; W MOVE 1B,B.30B; BY2 LADDR town-7(W1); W2 =: B.24B; BY BMOVE B.24B,R.44B,14B; CALL #UTBY` |
+| `OUTPUT(1,'A',town(2))` | `W MOVE 6B,B.34B; W MOVE 1B,B.30B; W2 := 14B; BY1 LADDR town-7(W2); W1 =: B.24B; ...` - the constant index after the bounds |
+| `town(3) =: s` | the row's twelve bytes at B.24B as above; `W SUB3 B.34B,B.30B,B.40B; W ADD3 B.30B,B.24B,B.44B; W INCR B.40B`; s at B.50B; `IF < GO; W1 CLR; W2 CLR; BY SMOVE B.40B,B.50B` |
+| `s =: town(1)` | the row's twelve bytes FIRST, then s's descriptor, then the SUB3 / ADD3 / INCR of the row, `IF < GO`, the move |
+| `'abcd' =: w(0)` (frame) | `W MOVE 3B,B.50B; W STZ B.44B; W2 := 0B; BY1 LADDR B.24B(W2); W1 =: B.40B; W SUB3 ...` - index 0 is loaded too |
+
+`town-7` is the address of the element (0, 0): the row's descriptor has the address for ITS index 0, the byte
+in front of its lowest one. BR01 prints `Oslo  BergenTromsoBergenTromsoNarvikTromso`.
+
+**Ours.** The front end makes the row an `IRX_SUB_ARR` whose `a` is that byte element (`bytes_row_argument` in
+`src/fe/lower.c`); the ND-500 back end writes it in `row_desc_build`, `array_param` and `row_side_finish`
+(`regs.inc`); the host takes the address of the element (`src/be-c/emit_c.c`). Unit case `be_nd500.bytes_row`.
+Not measured, refused by name: a row as a routine's parameter, a row on both sides of one move, a row of an
+array parameter, the ND-100.

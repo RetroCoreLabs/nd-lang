@@ -2385,10 +2385,83 @@ static ir_expr *array_argument(lowerer *lw, const fe_node *n)
 }
 
 /* "name ( lo : hi )": a part of an array (RM 5003). */
+/* One row of a two-dimensional array of BYTES named with the first index only: "town(i)"
+ * with BYTES ARRAY : town(1:3,1:6) - a text (BUGS.md T15). */
+static int is_bytes_row(const fe_node *n)
+{
+    const fe_node *arr = n && n->kind == N_INDEX && n->nkids == 2 ? n->kids[0] : NULL;
+    return arr && arr->kind == N_NAME && arr->sym && arr->sym->kind == SY_VAR &&
+           arr->sym->type && arr->sym->type->kind == TY_ARRAY &&
+           array_dims(arr->sym->type) == 2 &&
+           array_element(arr->sym->type)->kind == TY_BYTE && n->kids[1] &&
+           n->kids[1]->kind != N_RANGE;
+}
+
 static int is_sub_array(const fe_node *n)
 {
-    return n && n->kind == N_INDEX && n->nkids == 2 && n->kids[1] &&
-           n->kids[1]->kind == N_RANGE && n->kids[1]->nkids == 2;
+    return (n && n->kind == N_INDEX && n->nkids == 2 && n->kids[1] &&
+            n->kids[1]->kind == N_RANGE && n->kids[1]->nkids == 2) ||
+           is_bytes_row(n);
+}
+
+/*
+ * ONE ROW OF AN ARRAY OF BYTES AS A TEXT: "town(i)" (BUGS.md T15)
+ *
+ * Rule: the row is a part of an array whose bounds are those of the second dimension and
+ *   whose address for index 0 is the byte in front of the row's lowest one: the element
+ *   (i, 0) of the array, reached as a BYTE element with the index i * the length of a row
+ *   (ir.h, IRX_SUB_ARR with a = that IRX_ELEM). PLANC-500 G builds the descriptor in the
+ *   frame - highest, lowest, then BYn LADDR array(Wi); Wn =: address word - and uses it
+ *   as the descriptor of any part.
+ * Evidence: PLANC-500 G, tests/oracle/be BR01 (an array of the module, (1:3,1:6)): OUTPUT
+ *   of town(i) is W1 := i; W1 * 6B; W MOVE 6B,B.34B; W MOVE 1B,B.30B; BY2 LADDR
+ *   town-7(W1); W2 =: B.24B; BY BMOVE B.24B,R.44B,14B; town(2) is W2 := 14B; BY1 LADDR
+ *   town-7(W2) after the bounds; BR02 (an array of the frame, (0:1,0:3)): W2 := 0B;
+ *   BY1 LADDR B.24B(W2). The tutorial program T0810.
+ * Limit: OUTPUT and the two sides of a text move, an array of the module or of the frame
+ *   (no parameter); as a parameter of a routine it is refused (not measured).
+ */
+static ir_expr *bytes_row_argument(lowerer *lw, const fe_node *n)
+{
+    const fe_sym *y = n->kids[0]->sym;
+    fsym *f = find_fsym(lw, y);
+    bounds *dims = NULL;
+    ir_expr *ix, *base, *el, *e;
+    int32_t len;
+
+    if (f && f->kind == F_SLOT)
+        dims = &f->dims;
+    else if (!f && var_of(lw, y))
+        dims = &lw->gdims[var_of(lw, y) - lw->unit->vars];
+    if (!dims || dims->ndims != 2 || lw->res->opt.data_layout == 100) {
+        refuse(lw, n, "a row of an array of BYTES that is a parameter, or on the ND-100 "
+                      "(not measured)");
+        return NULL;
+    }
+    len = dims->hi[1] - dims->lo[1] + 1;
+    ix = fit(lw, lower_expr(lw, n->kids[1]), 4);
+    if (!ix)
+        return NULL;
+    /* i * length; between constants worked out here as for an element (index_place) */
+    ix = ix->kind == IRX_CONST ? new_const(lw, (int32_t)((uint32_t)ix->value * (uint32_t)len))
+                               : binary(lw, n, IRX_MUL, ix, new_const(lw, len));
+    if (f)
+        base = new_local(lw, f->offset, 1);
+    else {
+        base = new_expr(lw, IRX_VAR, 1);
+        base->var = var_of(lw, y);
+    }
+    /* the address for the element (0, 0) of the whole array */
+    base->value -= dims->lo[0] * len + dims->lo[1];
+    el = new_expr(lw, IRX_ELEM, 1);
+    el->a = base;
+    el->b = ix;
+    el->nonneg = 1;
+    e = new_expr(lw, IRX_SUB_ARR, 4);
+    e->a = el;
+    e->b = new_const(lw, dims->lo[1]);
+    e->c = new_const(lw, dims->hi[1]);
+    return e;
 }
 
 /* A part of an array as an argument: the descriptor of the whole array with the bounds
@@ -2398,6 +2471,8 @@ static ir_expr *sub_array_argument(lowerer *lw, const fe_node *n)
     const fe_node *arr = n->kids[0];
     ir_expr *whole, *e;
 
+    if (is_bytes_row(n))
+        return bytes_row_argument(lw, n);
     if (!arr || arr->kind != N_NAME || !arr->sym || !arr->sym->type ||
         arr->sym->type->kind != TY_ARRAY) {
         refuse(lw, n, "a part of something that is not an array data-element");
@@ -2544,6 +2619,11 @@ static ir_expr *lower_call_to(lowerer *lw, const fe_node *n, const fe_type *rt,
                 a->e = fit(lw, lower_expr(lw, arg), a->size);
         } else if (sig->is_desc[i]) {
             a->mode = IRA_DESC;
+            if (is_bytes_row(arg)) {
+                refuse(lw, arg, "a row of an array of BYTES as a parameter (BUGS.md T15: "
+                                "not measured)");
+                return NULL;
+            }
             a->e = is_sub_array(arg) ? sub_array_argument(lw, arg) : array_argument(lw, arg);
         } else if (sig->is_rec[i]) {
             /* a record, WRITE or not: its address, and nothing is copied back (CP 3.4

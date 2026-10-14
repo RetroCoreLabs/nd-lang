@@ -120,6 +120,8 @@ static const program programs[] = {
      * #UTI4 and #UTBY give back. INPUT is refused on the host (be/IN01, be/IN02 are not
      * here): #INI4 and #INBY are not in the host runtime */
     P("be/SU02"),
+    /* one row of an array of BYTES as a text (BUGS.md T15) */
+    P("be/BR01"), P("be/BR02"),
     /* pointers: the address of a record component, "++" and "--" on a pointer, FOR with
      * a pointer over an array (BUGS.md T12, T16) */
     P("be/AD01"), P("be/AD02"), P("be/AD03"),

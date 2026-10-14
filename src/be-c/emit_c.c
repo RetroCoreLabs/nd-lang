@@ -875,6 +875,15 @@ static void text_span(cg *g, const ir_expr *e, txt *addr, txt *len)
         first.value += e->lo;
         *addr = direct_addr(g, &first);
         *len = mk("0x%lxu", (unsigned long)(uint32_t)(e->hi - e->lo + 1));
+    } else if (e->kind == IRX_SUB_ARR && e->a->kind == IRX_ELEM && e->b->kind == IRX_CONST &&
+               e->c->kind == IRX_CONST) {
+        /* one row of an array of BYTES (BUGS.md T15): the byte element `a` is the place of
+         * index 0 of the row, its bounds are constants */
+        prep pr = place_prepare(g, e->a);
+        txt base = place_addr(g, e->a, pr), t = new_temp(g);
+        out(g, "    %s = %s + 0x%lxu;\n", t.s, base.s, (unsigned long)(uint32_t)e->b->value);
+        *addr = t;
+        *len = mk("0x%lxu", (unsigned long)(uint32_t)(e->c->value - e->b->value + 1));
     } else {
         refuse(g, "this kind of text in a text store");
         *addr = *len = mk("0u");
@@ -951,6 +960,13 @@ static void build_sub_array(cg *g, const ir_expr *e, txt d[3])
     out(g, "    %s = %s;\n", d[2].s, v.s);
     v = gen(g, e->b);
     out(g, "    %s = %s;\n", d[1].s, v.s);
+    if (e->a->kind == IRX_ELEM) {
+        /* one row of an array of BYTES (ir.h, IRX_SUB_ARR; BUGS.md T15): the address for
+         * index 0 of the row is the address of the byte element `a` */
+        prep pr = place_prepare(g, e->a);
+        out(g, "    %s = %s;\n", d[0].s, place_addr(g, e->a, pr).s);
+        return;
+    }
     out(g, "    %s = %s;\n", d[0].s, sub_array_base(g, e->a).s);
 }
 

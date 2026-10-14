@@ -2750,6 +2750,46 @@ static void t_input_and_io_value(void)
                    sizeof want / sizeof want[0]);
 }
 
+/* One row of an array of BYTES as a text (BUGS.md T15; probes be/BR01, be/BR02 and the
+ * tutorial program T0810 on PLANC-500 G; regs.inc, row_desc_build): the descriptor in
+ * twelve bytes of the frame - the index first, highest, lowest, BYn LADDR array(Wi) - moved
+ * into OUTPUT's block, or, as the target of a text move, built before the source and then
+ * turned into the eight bytes of the move. */
+static void t_bytes_row(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "BYTES ARRAY : town(1:3,1:6)\n"
+        "BYTES : s(1:6)\n"
+        "INTEGER : i\n"
+        "PROGRAM : main\n"
+        "  INISTACK stack\n"
+        "  OUTPUT(1,'A',town(i))\n"
+        "  s =: town(1)\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        "        w1 := d_I\n"
+        "        w1 * $6\n"
+        "        w move $6,b.28\n"
+        "        w move $1,b.24\n"
+        "        by2 laddr d_TOWN-7(r1)\n"
+        "        w2 =: b.20\n"
+        "        by bmove b.20,r.36,$12\n",
+        "        w3 := $6\n"
+        "        by2 laddr d_TOWN-7(r3)\n"
+        "        w2 =: b.20\n"
+        "        w add3 $d_S-1,$1,b.36\n"
+        "        w move $6,b.32\n"
+        "        w sub3 b.28,b.24,b.40\n"
+        "        w add3 b.24,b.20,b.44\n"
+        "        w incr b.40\n"
+        "        if < go "
+    };
+    expect_program("one row of an array of BYTES", src, want, sizeof want / sizeof want[0]);
+}
+
 /* No RET for the ENDROUTINE behind a CASE in which every group ends with RETURN - also
  * when the CASE has NO ELSE group (card R4; probe be/CS08 on PLANC-500 G: no RET at program
  * 110B, a value without a group runs on into the next routine). The manual's reading is
@@ -3167,6 +3207,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.bytes_relation", t_bytes_relation },
     { "be_nd500.record_relation", t_record_relation },
     { "be_nd500.input_and_io_value", t_input_and_io_value },
+    { "be_nd500.bytes_row", t_bytes_row },
     { "be_nd500.case_all_return_no_ret", t_case_all_return_no_ret },
     { "be_nd500.packed_value_uncut", t_packed_value_uncut },
     { "be_nd500.for_enum_reverse_unsigned", t_for_enum_reverse_unsigned },
