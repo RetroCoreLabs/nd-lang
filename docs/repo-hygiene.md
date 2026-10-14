@@ -14,7 +14,7 @@ that use it are finished.
 
 | name | named in | size | decision | how it is rebuilt |
 |---|---|---|---|---|
-| `ND-PLANC.IMG` (in `~/nd-planc-image/`, with `stage`, logs) | `docs/image/contents.md`, `docs/image/verification.md`, `docs/chat/status.md`, `docs/ndlink/link-information-*.md`, `.claude/skills/new-planc/SKILL.md`, `PLAN.md` Q9 | 75 MB image, 152 MB the folder | rebuilt | `tools/image/make-nd-planc-img.sh` (check with `tools/image/verify-nd-planc-img.sh`); sources named in `docs/image/contents.md` |
+| `ND-PLANC.IMG` (in `~/nd-planc-image/`, with `stage`, logs) | `docs/image/contents.md`, `docs/image/verification.md`, `docs/chat/status.md`, `docs/ndlink/link-information-*.md`, the project skill file (`skills/new-planc/SKILL.md`), `PLAN.md` Q9 | 75 MB image, 152 MB the folder | rebuilt | `tools/image/make-nd-planc-img.sh` (check with `tools/image/verify-nd-planc-img.sh`); sources named in `docs/image/contents.md` |
 | `~/ND500USERS` (owner's SINTRAN root, never written) | `tools/oracle/planc500-oracle.sh` (default `SINTRAN_ROOT`), `tools/oracle/README.md`, `docs/be-nd500/vtm-library-search.md` | 2.9 GB | rebuilt | `populate-system.sh` inside the folder itself (not in this repo; todo 1 of phase 10 moves a version of it into `tools/`) |
 | `~/npc-oracle-root` (private copy with the libraries; `SINTRAN_ROOT` of the e2e test) | `SKILL.md`, `BUGS.md`, `docs/image/contents.md`, `docs/be-nd500/vtm-library-search.md` | 1.2 GB | rebuilt | same `populate-system.sh`, pointed at a new folder; `npc-nd500-r16-root` is a second copy of the same layout |
 | real NRF libraries: `PLANC-LIB.NRF` | variable `NDLINK_PLANC_LIB` (`e2e_nd500.c`, `e2e_chat.c`, `src/ndlink/CMakeLists.txt`, `PLAN.md`) | 16 KB | in repo (Q16) | copy from `SYSTEM/` of the root above |
@@ -72,8 +72,8 @@ the fixes: 5 real hits in 3 files, plus one allowed example. After the fixes: 0 
 
 | file | what it was | action |
 |---|---|---|
-| `.claude/skills/new-planc/SKILL.md` line 332 to 333 | the trap that a file tool given a `/mnt/e/...` path makes a folder `E:\mnt\e\...` | text kept, written as `/mnt/<drive>/...` |
-| `.claude/skills/new-planc/SKILL.md` line 696 | `/mnt/c/...` path and `/c/...` in a Git Bash note | written as `/mnt/<drive>/...` and `/<drive>/...` |
+| the project skill file (`skills/new-planc/SKILL.md`) line 332 to 333 | the trap that a file tool given a `/mnt/e/...` path makes a folder `E:\mnt\e\...` | text kept, written as `/mnt/<drive>/...` |
+| the project skill file (`skills/new-planc/SKILL.md`) line 696 | `/mnt/c/...` path and `/c/...` in a Git Bash note | written as `/mnt/<drive>/...` and `/<drive>/...` |
 | `BUGS.md` H-series entry near line 1560 | the diagnostic of `tests/tools/test_lsp.c:143` loses `E:` | worded as "the drive letter" |
 | `BUGS.md` line 1568 | `build/` seen from WSL as `/mnt/e/...` | written as `/mnt/<drive>/` |
 | `src/lsp/server.c` line 227 | a comment example of a file URI, `file:///c%3A/Source/A.PLNC` to `c:/Source/A.PLNC` | left: it is an example of the rule the code implements, not a location. The script lists it in its head comment as allowed |

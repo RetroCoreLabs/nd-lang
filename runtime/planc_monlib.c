@@ -18,7 +18,7 @@
  *   (planc_mon_ndmon.c "RULES A LATER CHANGE MUST KEEP"); no routine here answers with
  *   a made-up value.
  *
- * WHAT IS READ AND WHAT IS NOT (the honest part - CLAUDE.md RULE #0)
+ * WHAT IS READ AND WHAT IS NOT (the honest part: verify first, never assume)
  *   Read: the signatures, from ND-60.117.5 appendix E; the order and meaning of the
  *   monitor call's own parameters, from the handler of ndmonlib for that call (its
  *   header gives the manual's list, SINTRAN III Monitor Calls ND-860228.2).
