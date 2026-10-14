@@ -14,7 +14,7 @@ target_compile_definitions(bytes_nd500 PRIVATE
   BYTES_PLANCC="$<TARGET_FILE:plancc>"
   BYTES_PROBE_DIR="${CMAKE_SOURCE_DIR}/tests/oracle"
   BYTES_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
-  BYTES_BUGS_FILE="${CMAKE_SOURCE_DIR}/BUGS.md"
+  BYTES_BUGS_FILE="${CMAKE_SOURCE_DIR}/docs/BUGS.md"
   BYTES_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}/work")
 add_test(NAME bytes_nd500 COMMAND bytes_nd500)
 set_tests_properties(bytes_nd500 PROPERTIES SKIP_RETURN_CODE 77)
@@ -50,7 +50,7 @@ target_compile_definitions(domains_nd500 PRIVATE
   DOMAINS_PLANCC="$<TARGET_FILE:plancc>"
   DOMAINS_TESTS_DIR="${CMAKE_SOURCE_DIR}/tests"
   DOMAINS_INCLUDE_DIR="${CMAKE_SOURCE_DIR}/tests/corpus/include"
-  DOMAINS_BUGS_FILE="${CMAKE_SOURCE_DIR}/BUGS.md"
+  DOMAINS_BUGS_FILE="${CMAKE_SOURCE_DIR}/docs/BUGS.md"
   DOMAINS_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}/work-domains")
 add_test(NAME domains_nd500 COMMAND domains_nd500)
 set_tests_properties(domains_nd500 PROPERTIES SKIP_RETURN_CODE 77)

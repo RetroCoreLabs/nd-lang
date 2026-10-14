@@ -183,6 +183,7 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 | J3 | Move the chat measurement scripts into `tools/` | in the repo |
 | J4 | One set-up page for a new machine, linked from `README.md` | written |
 | J5 | The image questions Q9, Q10, Q11; the file question Q16 - **owner** | - |
+| J6 | Sweep the repository by the two rules at the end of this plan: Markdown outside `docs/` (2026-10-14: `tests/corpus/README.md`, `tools/image/README.md`, `tools/oracle/README.md`, `tools/oracle/README-ND100.md`, `vscode/README.md` - each kept beside its tool or moved to `docs/`), dated work notes in `docs/` that a later reader does not need (handoffs, round reports, `plan-archive-*`), and scratch folders in the WSL home (`docs/repo-hygiene.md`) | every Markdown file has a reader; nothing left over |
 
 ## Decisions waiting for the owner
 
@@ -209,6 +210,13 @@ text first; Q21 - the host prints 300 too (2026-10-14); C16 closed, the owner ma
 
 ## Rules for this repository
 
+- DOCUMENTS LIVE IN `docs/` (owner, 2026-10-14), never in the root folder. The root holds only what
+  tools and GitHub expect there: `README.md`, `CMakeLists.txt`, the build scripts, the licence. This
+  plan and `BUGS.md` moved to `docs/` that day.
+- CLEAN UP WHEN A PIECE OF WORK IS DONE (owner, 2026-10-14): temp files, scratch scripts, notes and
+  Markdown files made along the way are deleted, not kept. What a later reader needs goes into the one
+  document it belongs in (`docs/`, `docs/BUGS.md`, this plan); everything else goes. Before a commit:
+  `git status` shows nothing untracked but the work itself.
 - No machine-specific paths in any file. Sibling repositories are named, not located.
 - A failing test names a real defect or goes into `BUGS.md`. No tolerated-failure counts.
 - COPY THE REAL COMPILER (owner, 2026-10-13): proved by a probe on it; the difference with the manual written down; a

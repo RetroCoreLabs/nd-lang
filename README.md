@@ -18,7 +18,7 @@ I01) run in emulators and serve as *oracles* for comparison, never as the specif
 
 | | |
 |---|---|
-| `PLAN.md` | what is outstanding, in order; "Next" at the top |
+| `docs/PLAN.md` | what is outstanding, in order; "Next" at the top |
 | `docs/ir.md` | the IR - the contract between front end and back ends |
 | `docs/frontend-design.md` | lexer, parser, binder, checker, the C API for lint/LSP |
 | `docs/ndlink-design.md` | the host linker for SINTRAN objects, and the NRF format in one page |
@@ -46,5 +46,5 @@ vscode/        the VS Code extension
 ## Rules
 
 - No machine-specific paths in any file here. Sibling repositories are named, not located.
-- A failing test names a real defect or goes into `BUGS.md`. No tolerated-failure counts.
+- A failing test names a real defect or goes into `docs/BUGS.md`. No tolerated-failure counts.
 - Comments cite the manual line they rely on.
