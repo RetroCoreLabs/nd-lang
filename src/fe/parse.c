@@ -1906,6 +1906,15 @@ static fe_node *parse_operand(parser *p)
             next(p);
             return n;
         }
+        if (t->sub == PLANC_CMD_DATE) {
+            /* $DATE is a string token from the lexer (lexer.c, date_text); it is still a
+             * command only for the ND-100, where it was not measured, or when no date
+             * could be read (BUGS.md B6) */
+            fe_refuse(p->res, t, "$DATE on the ND-100 (not measured), or with no date");
+            n = node(p, N_ERROR);
+            next(p);
+            return n;
+        }
         break;
     case PLANC_TOK_IDENT: {
         fe_sym *y = lookup(p, t->text);

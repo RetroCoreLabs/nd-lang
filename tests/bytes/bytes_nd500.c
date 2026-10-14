@@ -113,6 +113,12 @@
 
 #define NOT_RUN 77
 
+/* The day $DATE gives (BUGS.md B6): every probe is compiled as if on 2026-01-02 12:00 UTC,
+ * the day the real objects of probes with $DATE were made on (the emulator's clock fixed
+ * with ND500X_PIN_CLOCK=1767355200; tests/oracle/pre/DT01). The same in domains_nd500.c
+ * and lengths_nd500.c. */
+#define PROBE_DATE "SOURCE_DATE_EPOCH=1767355200 "
+
 /* ------------------------------------------------------------------------------------ */
 /* Small helpers                                                                         */
 /* ------------------------------------------------------------------------------------ */
@@ -1156,7 +1162,7 @@ static int one_probe(const char *probe, int detail, char *first, size_t cap, con
      * of a MONITOR_CALL with a name) and among the include files of the corpus programs
      * (tests/corpus/include) */
     snprintf(log, sizeof log, "%s.plancc.log", work);
-    if (run("\"%s\" -I \"%s\" -I \"%s/../corpus/include\" \"%s\" -o \"%s.s\" > \"%s\" 2>&1",
+    if (run(PROBE_DATE "\"%s\" -I \"%s\" -I \"%s/../corpus/include\" \"%s\" -o \"%s.s\" > \"%s\" 2>&1",
             BYTES_PLANCC, dir, BYTES_PROBE_DIR, src, work, log) != 0) {
         snprintf(first, cap, "plancc did not compile it (%s)", log);
         return BROKEN;

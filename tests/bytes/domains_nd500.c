@@ -77,6 +77,9 @@
 #include "packed.h"
 
 #define NOT_RUN 77
+
+/* The day $DATE gives: as bytes_nd500.c, PROBE_DATE (BUGS.md B6) */
+#define PROBE_DATE "SOURCE_DATE_EPOCH=1767355200 "
 #define MAX_PARTS 8
 
 static int run(const char *fmt, ...)
@@ -423,7 +426,7 @@ static int link_chain(const char *name, const char *libs, char sources[][512], i
                  base_name(sources[i]));
         snprintf(obj, sizeof obj, "%s.o", work);
         remove(obj);
-        if (run("\"%s\" -I \"%s\" \"%s/%s.PLNC\" -o \"%s.s\" > \"%s.plancc.log\" 2>&1",
+        if (run(PROBE_DATE "\"%s\" -I \"%s\" \"%s/%s.PLNC\" -o \"%s.s\" > \"%s.plancc.log\" 2>&1",
                 DOMAINS_PLANCC, DOMAINS_INCLUDE_DIR, DOMAINS_TESTS_DIR, sources[i], work,
                 work) != 0) {
             printf("FAILED  %s: plancc did not compile %s (%s.plancc.log)\n", name,
@@ -1432,7 +1435,7 @@ int main(void)
             continue;
         }
         snprintf(work, sizeof work, "%s/%s.refused", DOMAINS_WORK_DIR, name);
-        if (run("\"%s\" -I \"%s\" \"%s/%s.PLNC\" -o \"%s.s\" > \"%s.plancc.log\" 2>&1",
+        if (run(PROBE_DATE "\"%s\" -I \"%s\" \"%s/%s.PLNC\" -o \"%s.s\" > \"%s.plancc.log\" 2>&1",
                 DOMAINS_PLANCC, DOMAINS_INCLUDE_DIR, DOMAINS_TESTS_DIR, source, work,
                 work) == 0) {
             printf("FAILED  %s: plancc compiles %s now - take its refused line out of "

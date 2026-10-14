@@ -35,8 +35,10 @@
  */
 #include "fe_internal.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 /* ---- character reader ------------------------------------------------------------- */
 
@@ -872,10 +874,48 @@ static int dollar_starts_command(const lexer *lx)
     return is_letter(c) || c == '*';
 }
 
+/*
+ * $DATE - THE DAY OF THE COMPILE AS A TEXT (BUGS.md B6)
+ *
+ * Rule: the month in capital letters, a blank, the day with no leading zero or blank, a
+ *   comma and a blank, the year with four digits: "JANUARY 2, 2026". The text is as long
+ *   as it is - a BYTES given it as its start value is that long.
+ * Evidence: PLANC-500 G, probe tests/oracle/pre/DT01 compiled with the emulator's clock
+ *   fixed (ND500X_PIN_CLOCK): "JANUARY 2, 2026", "SEPTEMBER 30, 2026", "DECEMBER 31, 1999"
+ *   in the data of the object; the tutorial program T1509, "OCTOBER 12, 2026". The manual
+ *   prints "month dd, 19yy" (two digits for the year).
+ * The day: from SOURCE_DATE_EPOCH when it is set (seconds since 1970, read as UTC - the
+ *   variable reproducible builds use, so two compiles on two days can give the same
+ *   bytes), else today's date on this machine, as the real compiler takes the date of
+ *   the machine it runs on.
+ * Limit: PLANC-100 F was not measured; on the ND-100 $DATE is refused (parse.c).
+ */
+static int date_text(char *buf, size_t cap)
+{
+    static const char *const month[12] = {
+        "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST",
+        "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"
+    };
+    const char *fixed = getenv("SOURCE_DATE_EPOCH");
+    time_t now;
+    struct tm *tm;
+    if (fixed && *fixed) {
+        now = (time_t)strtoll(fixed, NULL, 10);
+        tm = gmtime(&now);
+    } else {
+        now = time(NULL);
+        tm = localtime(&now);
+    }
+    if (!tm)
+        return 0;               /* no date: $DATE stays a command and is refused (parse.c) */
+    snprintf(buf, cap, "%s %d, %d", month[tm->tm_mon], tm->tm_mday, tm->tm_year + 1900);
+    return 1;
+}
+
 static void lex_directive(lexer *lx, const cchar *first)
 {
     planc_token t;
-    char name[40];
+    char name[40], date[40];
     size_t n = 0;
     int c, cmd;
     uint32_t body;
@@ -893,6 +933,15 @@ static void lex_directive(lexer *lx, const cchar *first)
         }
         name[n] = 0;
         cmd = find_command(name, n, lx->res->opt.target_machine);
+        if (cmd >= 0 && commands[cmd].id == PLANC_CMD_DATE && lx->res->opt.target_machine != 100 &&
+            date_text(date, sizeof date)) {
+            /* $DATE is a TEXT: the token becomes a string (date_text has the form) */
+            t.kind = PLANC_TOK_STRING;
+            t.text = fe_strndup(lx->res, date, strlen(date));
+            t.text_len = (uint32_t)strlen(date);
+            finish_token(lx, &t);
+            return;
+        }
         if (cmd >= 0 && commands[cmd].planc_text) {
             t.sub = commands[cmd].id;
             t.text = fe_strndup(lx->res, commands[cmd].name, strlen(commands[cmd].name));

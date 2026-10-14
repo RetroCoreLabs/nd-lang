@@ -97,6 +97,9 @@ typedef struct {
                                terminal (MANIFEST, input=TEXT), or NULL */
     const char *open;       /* the tutorial mode: the program is on tests/tutorial/OPEN -
                                the cause written there, or NULL */
+    const char *date;       /* the tutorial mode: the day the real program was compiled,
+                               seconds since 1970 (MANIFEST, date=N), given to plancc as
+                               SOURCE_DATE_EPOCH for $DATE (BUGS.md B6), or NULL */
 } program;
 
 /* "FAILED " for a program that must pass, "open   " for one that is on the list of the
@@ -104,7 +107,7 @@ typedef struct {
 static const char *fail_word = "FAILED ";
 
 /* A program that needs nothing more. */
-#define P(path) { path, NULL, 0, NULL, NULL }
+#define P(path) { path, NULL, 0, NULL, NULL, NULL }
 
 /* be/BE08 and BE08A to BE08R are in the list (card R1, docs/be-nd500/byte-differences.md section
  * 26): PLANC-500 G keeps the whole register as the value of a never-negative narrow
@@ -121,10 +124,10 @@ static const program programs[] = {
     P("be/BE17"), P("be/BE18"), P("be/BE19"), P("be/BE20"), P("be/BE21"), P("be/BE22"), P("be/BE23"), P("be/BE24"),
     P("be/BE26"), P("be/BE27"), P("be/BE28"),
     /* MONITOR_CALL: the library with #MON_P, and the names file beside the probe */
-    { "be/BE29", "NDLINK_MON_LIB", 1, NULL, NULL },
-    { "be/OE02", "NDLINK_MON_LIB", 1, NULL, NULL },
-    { "be/OE03", "NDLINK_MON_LIB", 1, NULL, NULL },
-    { "be/OE04", "NDLINK_MON_LIB", 1, NULL, NULL },
+    { "be/BE29", "NDLINK_MON_LIB", 1, NULL, NULL, NULL },
+    { "be/OE02", "NDLINK_MON_LIB", 1, NULL, NULL, NULL },
+    { "be/OE03", "NDLINK_MON_LIB", 1, NULL, NULL, NULL },
+    { "be/OE04", "NDLINK_MON_LIB", 1, NULL, NULL, NULL },
     P("be/PKU01"), P("be/PKU02"), P("be/PKU04"), P("be/PKU05"), P("be/PKU12"), P("be/PKU13"), P("be/PKU14"), P("be/PKU15"), P("be/PKU16"),
     P("be/PKU17"), P("be/PKU18"), P("be/PKU19"), P("be/PKU20"), P("be/PKU21"), P("be/PKU22"), P("be/PKU23"),
     P("be/BE33"), P("be/BE35"),
@@ -351,7 +354,7 @@ static const program programs[] = {
     P("be/OD05"),
     P("be/OD06"),
     P("be/OE01"),
-    { NULL, NULL, 0, NULL, NULL }
+    { NULL, NULL, 0, NULL, NULL, NULL }
 };
 #endif
 
@@ -590,8 +593,9 @@ static int one_program(const program *prog)
 
     /* 1. compile */
     snprintf(log, sizeof log, "%s.plancc.log", work);
-    if (run("\"%s\" %s\"%s\" -o \"%s.s\" > \"%s\" 2>&1", E2E_PLANCC, include_opt, src, work,
-            log) != 0) {
+    if (run("%s%s%s\"%s\" %s\"%s\" -o \"%s.s\" > \"%s\" 2>&1",
+            prog->date ? "SOURCE_DATE_EPOCH=" : "", prog->date ? prog->date : "",
+            prog->date ? " " : "", E2E_PLANCC, include_opt, src, work, log) != 0) {
         printf("%s %s: plancc did not compile it\n", fail_word, name);
         show_log(log);
         free(want);
@@ -771,6 +775,8 @@ static int tutorial_run(void)
                 *e = '\0';
             if (strncmp(f, "input=", 6) == 0)
                 prog.input = f + 6;
+            else if (strncmp(f, "date=", 5) == 0)
+                prog.date = f + 5;
             else if (strcmp(f, "needs=moncalls") == 0)
                 prog.lib_env = "NDLINK_MON_LIB";
             f = e ? e + 1 : NULL;

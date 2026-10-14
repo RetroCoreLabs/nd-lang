@@ -139,7 +139,20 @@ Both are warnings, found with probes that are warned about on purpose:
   line 32); ours takes the range of `r`.
 The two probes are in `tests/oracle/TEXT-OPEN` under this number.
 
-## B6 - `$DATE` is not built: a valid source gets a message that looks like the real compiler's
+## B6 - `$DATE` is not built: a valid source gets a message that looks like the real compiler's (BUILT 2026-10-14 for the ND-500)
+
+**Built 2026-10-14.** Measured on PLANC-500 G with the emulator's clock fixed (`ND500X_PIN_CLOCK`, nd500x's
+ndmonlib), probe `tests/oracle/pre/DT01`: `JANUARY 2, 2026`, `SEPTEMBER 30, 2026`, `DECEMBER 31, 1999` - the
+month in capitals, the day with no leading zero, a comma, the year in four digits; the BYTES is as long as the
+text (DT01 prints `JANUARY 2, 2026/14`). The lexer makes `$DATE` a string token (`date_text` in
+`src/fe/lexer.c`); the day comes from `SOURCE_DATE_EPOCH` when it is set (UTC), else from this machine's clock.
+The byte tests compile every probe with `SOURCE_DATE_EPOCH=1767355200` (2026-01-02, the day DT01's real object
+was made on: `PROBE_DATE` in `tests/bytes/*.c`); the tutorial MANIFEST gives `ch15/T1509` `date=1791806400`
+(2026-10-12, the day of its real output) and the program passes `tutorial_nd500`. DT01 is in the byte test, not
+in `e2e_nd500` (that list has no date for a program). Still refused: the ND-100 (not measured) - now by name,
+"not compiled yet", no longer `ILLEGAL SYNTAX`. No unit case: the unit program cannot set the date.
+
+The entry as it was opened:
 
 PLANC-500 G takes `$DATE` (it is not in the compiler's HELP list; probe `ch15/T1509`,
 `docs/tutorial/new-findings.md` B.12) and gives a text with the day of the compile and a four-digit

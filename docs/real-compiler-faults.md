@@ -284,6 +284,11 @@ The routine that reads the width (`getno`) reads one byte past the end of the fo
 
 ---
 
+### 3.13 `$DATE` has a four-digit year and no leading zero in the day (ND-500)
+The manual prints `month dd, 19yy`; PLANC-500 G gives `JANUARY 2, 2026`, `DECEMBER 31, 1999`. `$DATE` is also
+not in the compiler's HELP list, but it works. Probe `pre/DT01` (the emulator's clock fixed), the tutorial
+program T1509. `BUGS.md` B6; `docs/tutorial/new-findings.md` B.12. **Ours:** the same text.
+
 ## 4. The real compiler stops, traps or never finishes
 
 ### 4.1 `ABS` of a set after a text value: the compiler stops (ND-500)

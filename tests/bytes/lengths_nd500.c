@@ -38,6 +38,9 @@
 
 #define NOT_RUN 77
 
+/* The day $DATE gives: as bytes_nd500.c, PROBE_DATE (BUGS.md B6) */
+#define PROBE_DATE "SOURCE_DATE_EPOCH=1767355200 "
+
 static const char *assembler, *dumper;
 
 static int run(const char *fmt, ...)
@@ -172,7 +175,7 @@ static int one_probe(const char *probe)
     snprintf(src, sizeof src, "%s/%s.PLNC", BYTES_PROBE_DIR, probe);
     snprintf(dir, sizeof dir, "%s/%.*s", BYTES_PROBE_DIR, (int)(name - probe), probe);
     snprintf(work, sizeof work, "%s/%s", BYTES_WORK_DIR, name);
-    if (run("\"%s\" -I \"%s\" -I \"%s/../corpus/include\" \"%s\" -o \"%s.s\" > \"%s.plancc.log\" 2>&1",
+    if (run(PROBE_DATE "\"%s\" -I \"%s\" -I \"%s/../corpus/include\" \"%s\" -o \"%s.s\" > \"%s.plancc.log\" 2>&1",
             BYTES_PLANCC, dir, BYTES_PROBE_DIR, src, work, work) != 0) {
         printf("FAILED  %s: plancc did not compile it (%s.plancc.log)\n", name, work);
         return 1;

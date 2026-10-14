@@ -14,7 +14,8 @@
 #   - T1014: the stack array is too small; the run did not end within the time limit;
 #   - T1308: the compiler stops without any message (the .diag is empty);
 #   - T1404, T1311: the link fails (see the .link file).
-# T1509 prints the date of the compilation: its .out changes from day to day.
+# T1509 prints the date of the compilation: its .out was made on 2026-10-12, so the gate
+# compiles it with SOURCE_DATE_EPOCH=1791806400 (date=, BUGS.md B6).
 # T1601 is a REAL program: its .out is known to be WRONG on this lane (BUGS.md B3).
 # The include file ch15/T15INC1.SYMB belongs to T1501 and T1502.
 ch01/T0101
@@ -182,7 +183,7 @@ ch15/T1505
 ch15/T1506
 ch15/T1507
 ch15/T1508
-ch15/T1509
+ch15/T1509 date=1791806400
 ch15/T1510
 ch15/T1511
 ch15/T1512

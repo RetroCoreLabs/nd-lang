@@ -1,0 +1,15 @@
+MODULE dt01
+% $DATE (BUGS.md B6; the tutorial program T1509): the text of the day of the compile.
+% Compiled with the emulator's clock fixed (ND500X_PIN_CLOCK, nd500x's ndmonlib) to see the
+% form of a day below 10, of a long month name and of a year before 2000; the program prints
+% the text and its highest index.
+INTEGER ARRAY : stack(0:300)
+BYTES : built := $DATE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A',built)
+  OUTPUT(1,'A','/')
+  OUTPUT(1,'I',MAXINDEX(built,1))
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

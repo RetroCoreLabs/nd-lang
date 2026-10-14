@@ -630,16 +630,10 @@ static int command(parser *p)
      * (probe PRE03: prints 500, 500, 1; "$TA-MA" is the same command). parse.c makes
      * the value.
      *
-     * $DATE is NOT BUILT. It is handed to the expression parser like $TARGET-MACHINE,
-     * and the expression parser has no case for it, so a source that uses $DATE gets a
-     * syntax error - it fails loudly, on purpose (PLAN.md, "Not done"). What the real
-     * compiler does: $DATE works in version G, though it is not in the compiler's HELP
-     * list, and gives a text with a four-digit year, "OCTOBER 12, 2026"; the manual
-     * prints "month dd, 19yy" (tutorial program ch15/T1509, docs/tutorial/
-     * new-findings.md B.12). Whoever builds it: the date of the compile goes into the
-     * object file, so two compiles of the same source on different days cannot give the
-     * same bytes - the byte comparison of PLAN.md ("the final files must match") needs
-     * a way to set the date. */
+     * $DATE is made a STRING token by the lexer (lexer.c, date_text: "JANUARY 2, 2026",
+     * the day from SOURCE_DATE_EPOCH when that is set, so the bytes can be made again;
+     * BUGS.md B6, probe tests/oracle/pre/DT01). It reaches this place only on the
+     * ND-100, where it was not measured; the expression parser refuses it by name. */
     case PLANC_CMD_TARGET_MACHINE:
     case PLANC_CMD_DATE:
         return 0;
