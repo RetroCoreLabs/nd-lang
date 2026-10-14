@@ -99,6 +99,9 @@ typedef struct {
      * read of the program is served from a register that may hold another value than its
      * data-element. With facts every function has the copies rg[4..7] of W1..W4. */
     ir_facts *facts;
+    uint32_t  word_end;             /* the number of fw words this function needs: one past
+                                       the highest frame word (in words) a WORD fact put a
+                                       waiting value into, or 0 */
 } cg;
 
 /* ---- the register memory of the real compiler (ir_facts.h) ---------------------------
@@ -110,7 +113,7 @@ typedef struct {
  * and says with KEEP facts what went into each register. The C program keeps a copy of
  * W1..W4, rg[4] to rg[7], assigned where a KEEP stands, and a FROM read takes the copy.
  * The rules live in src/be-nd500/regs.inc only. */
-static const ir_fact *fact_of(cg *g, const ir_expr *e, int kind)
+static const ir_fact *fact_of(cg *g, const void *e, int kind)
 {
     return g->facts ? ir_facts_find(g->facts, e, kind) : NULL;
 }
@@ -572,9 +575,29 @@ static txt gen_node(cg *g, const ir_expr *e);
  * copy of the register is assigned too. */
 static txt gen(cg *g, const ir_expr *e)
 {
+    const ir_fact *w;
     txt r = gen_node(g, e);
     if (e && e->kind != IRX_VAR && e->kind != IRX_LOCAL)
         fact_keep_c(g, e, r.s);
+    w = fact_of(g, e, IR_FACT_WORD);
+    if (w && w->reg >= 0 && (w->size == 1 || w->size == 2 || w->size == 4)) {
+        /* the real program lets this value wait in the frame word B.w, where a handler
+         * that runs before the value is used may put its own part result (FL04,
+         * docs/be-nd500/byte-differences.md 32). The host's frame is laid out otherwise,
+         * so the word is not a place in the program's memory but fw[w / 4], one C word per
+         * frame word of the real compiler: two part results the real compiler puts into
+         * one word share one fw, and nothing else is touched. Stored as the register
+         * store writes it (Hn =: / BYn =: keep the low part). */
+        uint32_t idx = (uint32_t)w->reg / 4u;
+        if (w->size == 4)
+            out(g, "    fw[%lu] = %s;\n", (unsigned long)idx, r.s);
+        else
+            out(g, "    fw[%lu] = (%s) & 0x%xu;\n", (unsigned long)idx, r.s,
+                w->size == 1 ? 0xFFu : 0xFFFFu);
+        if (idx + 1u > g->word_end)
+            g->word_end = idx + 1u;
+        r = mk("fw[%lu]", (unsigned long)idx);
+    }
     return r;
 }
 
@@ -1527,6 +1550,10 @@ static void gen_statement(cg *g, const ir_stmt *s)
                 refuse(g, "this place for the error value");
             else
                 store(g, s->e->size, direct_addr(g, s->e).s, "planc_w1");
+            /* W1 holds the error value as the handler starts (a KEEP on the statement:
+             * the ND-500 back end follows W1 through the handler, see IRS_SUB_RETURN) */
+            if (fact_of(g, s, IR_FACT_KEEP))
+                out(g, "    rg[4] = planc_w1;\n");
         }
         return;
     case IRS_CASE:
@@ -1549,6 +1576,20 @@ static void gen_statement(cg *g, const ir_stmt *s)
         if (s->e) {
             a = gen(g, s->e);
             out(g, "    planc_w1 = %s;\n", a.s);
+        }
+        {
+            /* the end of a handler: the statement it served goes on with W1 as the handler
+             * left it (FL04: "f(m + 10) + bad(7)" adds the handler's last sum, 10, where
+             * bad(7) failed) - a FROM on the statement gives the copy of W1 */
+            const ir_fact *f = fact_of(g, s, IR_FACT_STOP);
+            if (f)
+                /* W1 at the end of this handler was not followed (a loop in the handler
+                 * makes the register memory forget it): a program whose handler runs
+                 * stops here by name; one whose handler never runs is not affected
+                 * (probe FL02). Never a guessed value. */
+                out(g, "    planc_stop(\"%s\");\n", f->text);
+            else if ((f = fact_of(g, s, IR_FACT_FROM)) != NULL)
+                out(g, "    planc_w1 = rg[%d];\n", f->reg);
         }
         if (s->label)
             out(g, "    planc_k = 0;\n");                       /* CLRK (CP 2.4) */
@@ -1594,6 +1635,7 @@ static void emit_routine(cg *g, const ir_routine *rt)
     g->rt = rt;
     g->temps = g->own_labels = g->resumes = g->uses_dispatch = 0;
     g->ftemps = g->max_ftemps = g->ftemp_floor = 0;
+    g->word_end = 0;
     if (g->label_used)
         memset(g->label_used, 0, g->label_cap);
     g->ftemp_base = (rt->frame_size + 3u) / 4u * 4u;
@@ -1614,6 +1656,8 @@ static void emit_routine(cg *g, const ir_routine *rt)
         out(g, "    uint32_t t[%d];\n    (void)t;\n", g->temps);
     if (g->facts)                       /* the copies of W1..W4 (fact_keep_c, fact_read_c) */
         out(g, "    uint32_t rg[8] = { 0 };\n    (void)rg;\n");
+    if (g->word_end)                    /* the real compiler's frame words of part results */
+        out(g, "    uint32_t fw[%lu] = { 0 };\n", (unsigned long)g->word_end);
     out(g, "    (void)B;\n    (void)R;\n    (void)ret;\n");
     if (rt->exported || rt->is_main)
         out(g, "    planc_place_all();\n");

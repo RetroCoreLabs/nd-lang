@@ -1223,6 +1223,22 @@ static void frame_rewrite_text(emitter *em, const ir_routine *rt, const char *te
 
 static void frame_rewrite(emitter *em, const ir_routine *rt, size_t len)
 {
+    /* the WORD facts of a host program (savrg) name a temporary by its offset while the
+     * body was written: the true offset, by the same sum as frame_rewrite_text */
+    if (fact_sink) {
+        size_t k;
+        for (k = 0; k < fact_sink->n; k++) {
+            ir_fact *f = &fact_sink->v[k];
+            unsigned long n = (unsigned long)(uint32_t)f->reg;
+            if (f->kind != IR_FACT_WORD || n < TEMP_VIRTUAL)
+                continue;
+            {
+                unsigned long region = (n - TEMP_VIRTUAL) / TEMP_REGION;
+                f->reg = (int)((region ? em->reg_real[region - 1] : em->real_base) +
+                               (n - TEMP_VIRTUAL) % TEMP_REGION);
+            }
+        }
+    }
     frame_rewrite_text(em, rt, em->raw, len);
     free(em->raw);
     em->raw = NULL;

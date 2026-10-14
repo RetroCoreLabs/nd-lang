@@ -3100,8 +3100,14 @@ statement's part result, and 24 printed for `FL04`.
 object byte for byte and the real domain file and are in `e2e_nd500`, where they print what
 the real programs print.
 
-**Host.** The C back end keeps every part result in a C variable of its own: a host program
-prints 24 for `FL04` (`PLAN.md` Q21).
+**Host.** Since 2026-10-14 (PLAN.md A8) a host program prints 14 for `FL04` too. Two facts of
+the ND-500 back end: WORD - a part result moved into a frame word (`savrg`) is kept by the C
+program in `fw[word]`, one C word per frame word of the real compiler (the frame layouts
+differ, so not in the program's frame), and a handler's part result in the same word
+overwrites it; and at the end of a handler, W1 as the handler left it (the copy `rg[4]`, or
+`planc_w1` when the last thing was a call) is the value of the call that failed. Where W1 at a
+handler's end is not followed (a loop in the handler), the program stops by name if that
+handler runs (`FL02`'s never runs). `FL01` to `FL05` are in `e2e_host`.
 
 **Not proven.** A handler inside a handler, and a handler in a routine inside a routine: the
 words such an inner subroutine takes are still fenced off (`temp_floor = max_temps` in

@@ -98,6 +98,9 @@ static const program programs[] = {
      * register that held it before the store (PLAN.md A6, A7; byte-differences 31) */
     P("be/PT01"), P("be/PT02"), P("be/PT03"), P("be/PL01"), P("be/PL02"), P("be/PL03"),
     P("be/PL04"), P("be/PL05"),
+    /* ... and a part result that waits in a frame word a handler uses for its own part
+     * result (PLAN.md A8; byte-differences 32) */
+    P("be/FL01"), P("be/FL02"), P("be/FL03"), P("be/FL04"), P("be/FL05"),
     P("be/BE09"), P("be/BE10"), P("be/BE11"), P("be/BE12"), P("be/BE13"), P("be/BE14"), P("be/BE15"), P("be/BE16"),
     P("be/BE17"), P("be/BE18"), P("be/BE19"), P("be/BE20"), P("be/BE21"), P("be/BE22"), P("be/BE23"), P("be/BE24"),
     P("be/BE26"), P("be/BE27"), P("be/BE28"),

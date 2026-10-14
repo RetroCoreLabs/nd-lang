@@ -82,7 +82,15 @@ than given a guessed tail call.
    register named after a frame word (the in-value, a handler's error value, an own
    temporary) has no IR node the C side could copy; a read served from one after a pointer
    store is a STOP. None of the 195 programs of `e2e_host` reaches one.
-4. `WORD`: `FL04`, `FL05` (A8).
+4. DONE 2026-10-14: `WORD` (A8). Two changes against section 3: the word is not a place in
+   the program's frame but `fw[offset / 4]` in the C function (the first try wrote into the
+   frame at the real compiler's offsets, which lie inside the host's own frame - BE24 and BE29
+   broke); and the value of a call whose handler ran is W1 as the handler left it, so the
+   handler's return gets a FROM on the statement (`planc_w1 = rg[4]`), nothing when W1 still
+   holds what a call left (`native_w1`, set in `call_done`), or a STOP that becomes a
+   `planc_stop` at run time - only a program whose handler runs stops. For that W1 is followed
+   through every part result (a KEEP in `eval` for a value in a register). `FL01` to `FL05` in
+   `e2e_host` (200 of 200).
 5. A trace of `CS08`, then `FALL` or a refusal (A9).
 
 Each step: a unit case in `planc_unit_tests` that compiles a probe with `--emit c` and checks the fact

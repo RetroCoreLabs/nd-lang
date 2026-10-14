@@ -157,6 +157,8 @@ struct value {
                                    relation. Two such cannot stand in one MOVE (can_move) */
     int            noplain;     /* V_MEM with a leaf: the data-element stands for "x + 0" - a
                                    store of it goes through a register (eval, IRX_ADD) */
+    const ir_expr *node;        /* the node this value is the value of (set by eval), for the
+                                   facts of a host program: savrg, IR_FACT_WORD */
     int            bi;          /* packed.inc: an element of a row of bits is brought
                                    into a register with BIn := (1) or with BI WCONV
                                    array(Wm),Wn (0): packed_elem_read has the two cases */
@@ -172,6 +174,7 @@ typedef struct {
     int  zext[E_COUNT];
     int  diff[E_COUNT];         /* see regmem.diff: set on ANY jump to the label */
     int  kept[E_COUNT];         /* see regmem.kept: set on EVERY jump to the label */
+    int  native_w1;             /* see regmem.native_w1: set on EVERY jump to the label */
 } label_state;
 
 struct regmem {
@@ -191,6 +194,8 @@ struct regmem {
                                        no instruction */
     int          kept[E_COUNT];     /* the C back end was told what the register holds now
                                        (a KEEP fact): fact_keep */
+    int          native_w1;         /* W1 still holds what the last call left in it, which
+                                       the C program has in planc_w1 itself (call_done) */
     long         go_pos;            /* emitter.pos right behind the last GO (0800B6DC), or -1 */
     label_state *lab;               /* per label of the routine being written */
     int          nlab;
@@ -293,6 +298,8 @@ static void forget(struct regmem *rm, int i)
     rm->zext[i] = 4;
     rm->diff[i] = 0;
     rm->kept[i] = 0;
+    if (i == E_W1)
+        rm->native_w1 = 0;
 }
 
 /*
@@ -310,6 +317,8 @@ static void fact_keep(emitter *em, const ir_expr *node, int r, int size)
     if (r < E_W1 || r > E_W4)
         return;
     rm->kept[r] = 1;
+    if (r == E_W1)
+        rm->native_w1 = 0;
     ir_facts_add(fact_sink, node, IR_FACT_KEEP, r, size, NULL);
 }
 
@@ -530,6 +539,8 @@ static void remember(struct regmem *rm, int i, const ir_expr *p)
      * otherwise (val_store, the mark of BE08), and the C side must be told again */
     rm->diff[i] = 0;
     rm->kept[i] = 0;
+    if (i == E_W1)
+        rm->native_w1 = 0;
 }
 
 /* The register that holds the data-element p: the first hit in W1..W4 (0801A4E8). */
@@ -651,6 +662,11 @@ static void savrg(emitter *em, int i)
         value *v = rm->ent[i].val;
         int t = temp_take(em, v->size);
         out(em, "        %s =: b.%d\n", regname(v->size, i, rn, sizeof rn), t);
+        /* the host program keeps it in the same frame word (the offset is made the true
+         * one in frame_rewrite, emit.c): a handler that takes the word for its own part
+         * result overwrites it there too (FL04, byte-differences 32) */
+        if (v->node)
+            ir_facts_add(fact_sink, v->node, IR_FACT_WORD, t, v->size, NULL);
         v->kind = V_MEM;
         v->temp = t;
         v->leaf = NULL;
@@ -741,6 +757,8 @@ static void take(emitter *em, value *v, int r, int size)
     rm->ent[r].val = v;
     rm->diff[r] = 0;
     rm->kept[r] = 0;
+    if (r == E_W1)
+        rm->native_w1 = 0;
 }
 
 static int in_register(emitter *em, const value *v)
@@ -995,6 +1013,8 @@ loaded:
     }
     rm->zext[dst] = zext;
     rm->stamp[dst] = em->pos;
+    if (dst == E_W1 && rm->ent[dst].kind == WH_CONST)
+        rm->native_w1 = 0;              /* (the other kinds went through remember or take) */
     return dst;
 }
 
@@ -1052,6 +1072,7 @@ static void jump_note(emitter *em, label_state *ls)
             ls->kept[i] &= rm->kept[i];
         }
     }
+    ls->native_w1 = ls->have ? ls->native_w1 & rm->native_w1 : rm->native_w1;
     ls->have = 1;
 }
 
@@ -1100,8 +1121,10 @@ static void label_define(emitter *em, label_state *ls)
             rm->kept[i] &= ls->kept[i];
         }
     }
+    rm->native_w1 &= ls->native_w1;
     if (rm->go_pos == em->pos) {
         rm->go_pos = -1;
+        rm->native_w1 = ls->native_w1;
         for (i = 0; i < E_COUNT; i++) {
             rm->ent[i] = ls->ent[i];
             rm->zext[i] = ls->zext[i];
@@ -1811,6 +1834,8 @@ static void make_clean(emitter *em, int r, int from)
         rm->zext[r] = from;
         rm->diff[r] = 0;                /* cut: it holds what its data-element holds */
         rm->kept[r] = 0;                /* and the C side's copy is no longer it */
+        if (r == E_W1)
+            rm->native_w1 = 0;
     }
 }
 
@@ -3177,7 +3202,20 @@ static void val_incr_plain(emitter *em, const ir_expr *e, value *res)
 
 static void val_textrel(emitter *em, const ir_expr *e, int t);
 
+static void eval_node(emitter *em, const ir_expr *e, value *res);
+
+/* The value of e, with the node it is the value of noted on it (value.node, for the
+ * facts of a host program). */
 static void eval(emitter *em, const ir_expr *e, value *res)
+{
+    eval_node(em, e, res);
+    res->node = e;
+    /* a part result in a register: the host's copy of the register is this value */
+    if (res->kind == V_REG && res->reg >= E_W1 && res->reg <= E_W4 && fact_sink)
+        fact_keep(em, e, res->reg, 4);
+}
+
+static void eval_node(emitter *em, const ir_expr *e, value *res)
 {
     struct regmem *rm = rm_of(em);
     value a, b;
@@ -3964,6 +4002,7 @@ static void call_done(emitter *em)
     forget(rm, E_ZERO);
     forget(rm, E_ONE);
     forget(rm, E_R);
+    rm->native_w1 = 1;                  /* W1 is what the call left: the host has it too */
 }
 
 /* The pointer of a call through a routine pointer that needs code: an element of an array
@@ -6310,6 +6349,9 @@ static int val_sub(emitter *em, const ir_stmt *s)
             out(em, "        w1 =: %s\n", operand(s->e, a, sizeof a));
             if (is_place(s->e))
                 remember(rm, E_W1, s->e);
+            /* the host's copy of W1 is the error value here (emit_c.c, IRS_SUB_ENTRY) */
+            ir_facts_add(fact_sink, s, IR_FACT_KEEP, E_W1, 4, NULL);
+            rm->kept[E_W1] = 1;
         }
         return 1;
     case IRS_SUB_RETURN:
@@ -6323,6 +6365,18 @@ static int val_sub(emitter *em, const ir_stmt *s)
             for (i = E_W1; i <= E_W4; i++)
                 savrg(em, i);
             forget_everything(em);
+        } else if (fact_sink) {
+            /* A handler returns with the registers as it leaves them, and the statement it
+             * served goes on with W1 as the value of the call that failed (FL04). The host
+             * takes its copy of W1 - or stops by name when W1 was not followed. */
+            if (rm->kept[E_W1])
+                ir_facts_add(fact_sink, s, IR_FACT_FROM, E_W1, 0, NULL);
+            else if (rm->native_w1)
+                ;                       /* what the last call left: planc_w1 has it */
+            else
+                ir_facts_add(fact_sink, s, IR_FACT_STOP, E_W1, 0,
+                             "a handler that leaves a value in W1 the host back end was not "
+                             "told (docs/host/register-memory-on-host.md)");
         }
         if (s->label)
             out(em, "        clrk\n");                                   /* CP 2.4 */
