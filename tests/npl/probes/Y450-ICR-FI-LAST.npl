@@ -1,0 +1,7 @@
+SUBR S
+@ICR;
+A:=1;
+A:=2;
+FI;
+RBUS
+@CR;

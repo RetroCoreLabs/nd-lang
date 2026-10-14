@@ -1,0 +1,8 @@
+SUBR S
+@ICR;
+FI
+*"8DIMI
+A:=1;
+A:=2;
+RBUS
+@CR;

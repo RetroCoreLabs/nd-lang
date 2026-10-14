@@ -915,6 +915,28 @@ p('Y441-FOR-TA', 'INTEGER ESMAX\nSUBR S\nFOR T:=0 TO "ESMAX-1*3" DO\nA:=1\nOD\nA
 p('Y442-IF-Q', 'INTEGER ESMAX\nSUBR S\nIF A="ESMAX-1*3" THEN\nA:=1\nOD\nA:=2\nRBUS\n')
 p('Y443-ASSIGN-Q', 'INTEGER ESMAX\nSUBR S\nA:="ESMAX-1*3"\nA:=1\nOD\nA:=2\nRBUS\n')
 
+# 2026-10-14: a quote ends at a semicolon or a comment, a name read in a statement, a condition with no relation, FOR/IF with
+# nothing after them (U01); goldens from the real compiler
+p('Y444-ICR-FI-SEMI', 'SUBR S\n@ICR;\nFI;\nA:=1;\nA:=2;\nA:=3;\nRBUS\n@CR;\n')
+p('Y445-ICR-FI-NOSE', 'SUBR S\n@ICR;\nFI\nA:=1;\nA:=2;\nA:=3;\nRBUS\n@CR;\n')
+p('Y446-ICR-FI-SAME', 'SUBR S\n@ICR;\nFI; A:=1; A:=2;\nA:=3;\nA:=4;\nRBUS\n@CR;\n')
+p('Y447-ICR-FI-A1', 'SUBR S\n@ICR;\nFI A:=1;\nA:=2;\nA:=3;\nRBUS\n@CR;\n')
+p('Y448-ICR-FI-BLAN', 'SUBR S\n@ICR;\nFI\n\n\nA:=1;\nA:=2;\nA:=3;\nRBUS\n@CR;\n')
+p('Y449-ICR-FI-LINE', 'SUBR S\n@ICR;\nA:=1;\nFI;\nA:=2;\nA:=3;\nA:=4;\nRBUS\n@CR;\n')
+p('Y450-ICR-FI-LAST', 'SUBR S\n@ICR;\nA:=1;\nA:=2;\nFI;\nRBUS\n@CR;\n')
+p('Y451-ICR-FI-LABE', 'SUBR S\n@ICR;\nFI\nL1: A:=1;\nA:=2;\nA:=3;\nRBUS\n@CR;\n')
+p('Y452-ICR-FI-MAC', 'SUBR S\n@ICR;\nFI\n*"8DIMI\nA:=1;\nA:=2;\nRBUS\n@CR;\n')
+p('Y453-ICR-FI-LAB-', 'SUBR S\n@ICR;\nFI\nL1: A:=1; GO L1\n\n*"8DIMI\nL2: A:=2;\nA:=3;\nRBUS\n@CR;\n')
+p('Y454-ICR-GO-MAC', 'SUBR S\n@ICR;\nGO L1\n\n*"8DIMI\nL2: A:=2;\nA:=3;\nA:=4;\nL1: EXIT;\nRBUS\n@CR;\n')
+p('Y455-ICR-GO-NEXT', 'SUBR S\n@ICR;\nGO L1\nA:=2;\nA:=3;\nA:=4;\nL1: EXIT;\nRBUS\n@CR;\n')
+p('Y456-ICR-GO-SAME', 'SUBR S\n@ICR;\nA:=1; GO L1\nA:=2;\nA:=3;\nA:=4;\nL1: EXIT;\nRBUS\n@CR;\n')
+p('Y457-ICR-FI-THEN', 'SUBR S\n@ICR;\nFI;\nGO L1\n\n*"8DIMI\nL2: A:=2;\nA:=3;\nL1: EXIT;\nRBUS\n@CR;\n')
+p('Y458-ICR-ERR-THE', 'SUBR S\n@ICR;\nA:=NOTDEF;\nGO L1\n\n*"8DIMI\nL2: A:=2;\nA:=3;\nL1: EXIT;\nRBUS\n@CR;\n')
+p('Y459-ICR-OK-THEN', 'SUBR S\n@ICR;\nA:=1;\nGO L1\n\n*"8DIMI\nL2: A:=2;\nA:=3;\nL1: EXIT;\nRBUS\n@CR;\n')
+p('Y460-ICR-FI-GO-N', 'SUBR S\n@ICR;\nFI;\nGO L1\n*"8DIMI\nL2: A:=2;\nA:=3;\nL1: EXIT;\nRBUS\n@CR;\n')
+p('Y461-ICR-FI-A1GO', 'SUBR S\n@ICR;\nFI;\nA:=1; GO L1\n\n*"8DIMI\nL2: A:=2;\nA:=3;\nL1: EXIT;\nRBUS\n@CR;\n')
+p('Y462-ICR-L3-AGAI', 'SUBR S\n@ICR;\nFI\nL1: A:=1; GO L1\n\n*"8DIMI\nL2: A:=2;\nA:=3;\nRBUS\n@CR;\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):

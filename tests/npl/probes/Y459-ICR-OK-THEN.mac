@@ -1,0 +1,13 @@
+
+SAA           1
+JMP           L1
+
+SAA           3
+              L1=*
+EXIT
+)FILL
+)KILL L1
+%
+)LINE
+%
+

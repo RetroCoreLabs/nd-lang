@@ -1,0 +1,9 @@
+SUBR S
+@ICR;
+GO L1
+A:=2;
+A:=3;
+A:=4;
+L1: EXIT;
+RBUS
+@CR;
