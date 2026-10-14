@@ -75,8 +75,13 @@ than given a guessed tail call.
    `e2e_host` and print the real output; `T0705` passes `tutorial_host`; unit case
    `be_nd500.facts_for_the_host`. The C text of a program without the mark is unchanged: the
    160 programs that passed before still pass.
-2. `CONST`: the four `RM07` probes (A5).
-3. `FROM` for the pointer store: `PT01`, `PT03`, `PL01` to `PL03` (A6, A7).
+2. DONE 2026-10-14: `CONST` (`fact_const`; the two entries are marked `diff` by an operation in
+   place, `write_note_in_place`): `RM07` to `RM07G` in `e2e_host` (A5).
+3. DONE 2026-10-14: the pointer store marks every entry that names a data-element
+   (`through_pointer_note`): `PT01` to `PT03`, `PL01` to `PL05` in `e2e_host` (A6, A7). A
+   register named after a frame word (the in-value, a handler's error value, an own
+   temporary) has no IR node the C side could copy; a read served from one after a pointer
+   store is a STOP. None of the 195 programs of `e2e_host` reaches one.
 4. `WORD`: `FL04`, `FL05` (A8).
 5. A trace of `CS08`, then `FALL` or a refusal (A9).
 

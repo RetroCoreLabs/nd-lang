@@ -504,6 +504,18 @@ static void write_note_in_place(emitter *em, const ir_expr *p)
     for (i = 0; i < E_COUNT; i++)
         if (i != E_ZERO && i != E_ONE && touches(&rm->ent[i], p))
             forget(rm, i);
+        else if (touches(&rm->ent[i], p))
+            rm->diff[i] = 1;            /* the entry names p, p holds something else now:
+                                           a copy written from it is a CONST fact */
+}
+
+/* A plain copy of `node` written as W STZ / W SET1 from entry E_ZERO or E_ONE: when the
+ * data-element was changed in place since (diff), the C side takes the number, as the
+ * real program does (RM07: "0 =: d; ++ d; d =: e" leaves 0 in e). */
+static void fact_const(emitter *em, const ir_expr *node, int entry)
+{
+    if (fact_sink && rm_of(em)->diff[entry])
+        ir_facts_add(fact_sink, node, IR_FACT_CONST, entry, entry == E_ONE, NULL);
 }
 
 static void remember(struct regmem *rm, int i, const ir_expr *p)
@@ -1624,6 +1636,28 @@ static int can_move(emitter *em, const value *v, const ir_expr *dst, int size)
  *   data-elements at a record pointer, words of the frame). The exceptions were the rule.
  * docs/be-nd500/byte-differences.md 31.
  */
+/*
+ * A STORE THROUGH A POINTER MAY HAVE CHANGED ANY DATA-ELEMENT A REGISTER NAMES
+ *
+ * The real compiler forgets nothing there (card R6, byte-differences 31): a register and
+ * the entries "last stored with 0 / 1" go on naming a data-element the store may just
+ * have changed (PT01: "c + 1 =: a; 7 =: IND(p); a =: d" copies 4 from W2, a holds 7).
+ * For the host's facts every entry that names a data-element is marked `diff`: a read
+ * served from it is a FROM (or a CONST for the two entries), and the C side reads its
+ * copy of the register - which equals the data-element when the pointer pointed
+ * elsewhere, so marking too many changes no result. A register the C side was not told
+ * about (kept 0: named after a frame word, routine_begin, the handler's error value, an
+ * own temporary) gives a STOP if such a read comes. Changes no instruction.
+ */
+static void through_pointer_note(emitter *em)
+{
+    struct regmem *rm = rm_of(em);
+    int i;
+    for (i = 0; i < E_COUNT; i++)
+        if (rm->ent[i].kind == WH_ELEM)
+            rm->diff[i] = 1;
+}
+
 static void store_note(emitter *em, const ir_expr *dst)
 {
     struct regmem *rm = rm_of(em);
@@ -1634,8 +1668,10 @@ static void store_note(emitter *em, const ir_expr *dst)
     }
     /* an element of an array that is a component of a record reached through an address
      * is a store through that address: nothing is forgotten */
-    if (dst->kind == IRX_ELEM && dst->a->kind == IRX_AT)
+    if (dst->kind == IRX_ELEM && dst->a->kind == IRX_AT) {
+        through_pointer_note(em);
         return;
+    }
     if (dst->kind == IRX_ELEM) {
         if (dst->a->kind == IRX_VAR)
             for (i = 0; i < E_COUNT; i++)
@@ -1645,6 +1681,7 @@ static void store_note(emitter *em, const ir_expr *dst)
         return;
     }
     /* through a pointer: nothing (the head of this function) */
+    through_pointer_note(em);
 }
 
 /* ---- one bit of a set ------------------------------------------------------------------- */
@@ -2012,6 +2049,8 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
              * constant it names no data-element any more - as in param_store. */
             if (!leaf)
                 asm_place(em, dst, din, dtext, sizeof dtext);
+            if (v.kind == V_MEM && v.leaf)
+                fact_const(em, v.leaf, zero ? E_ZERO : E_ONE);
             out(em, "        %s %s %s\n", ty(size), zero ? "stz" : "set1", dtext);
             store_note(em, dst);
             if (leaf)
@@ -3839,6 +3878,8 @@ static void param_store(emitter *em, value *v, int size, unsigned long offset)
 
     if (zero || one) {
         load_frees(em);
+        if (v->kind == V_MEM && v->leaf)
+            fact_const(em, v->leaf, zero ? E_ZERO : E_ONE);
         out(em, "        %s %s %s.%lu\n", ty(size), zero ? "stz" : "set1", pb, offset);
         /* The entry "keeps the source" (0801645D): after a CONSTANT 0 or 1 was stored
          * this way the entry names that constant and no data-element any more. Probes

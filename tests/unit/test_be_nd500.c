@@ -147,11 +147,14 @@ static void t_facts_for_the_host(void)
         "INTEGER RANGE (0:255) : u1\nINTEGER1 : b1\n"
         "ROUTINE VOID,VOID : g\nENDROUTINE\nPROGRAM : main\nINISTACK stack\n300 =: w\n";
     static const char end[] = "ENDROUTINE\nENDMODULE\n";
-    static const struct { const char *body, *what; int froms; } c[] = {
-        { "w =: u1\nu1 =: x\n", "RANGE (0:255) read whole: one FROM", 1 },
-        { "w =: b1\nb1 =: x\n", "INTEGER1 is read with a sign: no FROM", 0 },
-        { "w =: u1\ng\nu1 =: x\n", "a call forgets it: no FROM", 0 },
-        { "w =: x\nx =: w\n", "a word: no FROM", 0 },
+    static const struct { const char *body, *what; int froms, consts; } c[] = {
+        { "w =: u1\nu1 =: x\n", "RANGE (0:255) read whole: one FROM", 1, 0 },
+        { "w =: b1\nb1 =: x\n", "INTEGER1 is read with a sign: no FROM", 0, 0 },
+        { "w =: u1\ng\nu1 =: x\n", "a call forgets it: no FROM", 0, 0 },
+        { "w =: x\nx =: w\n", "a word: no FROM", 0, 0 },
+        /* RM07 (PLAN.md A5): the copy after ++ is W STZ from the stale entry */
+        { "0 =: x\n++ x\nx =: w\n", "0, ++, copy: one CONST", 0, 1 },
+        { "0 =: x\nx =: w\n", "0, copy: W STZ but no CONST", 0, 0 },
     };
     size_t i, k;
     for (i = 0; i < sizeof c / sizeof c[0]; i++) {
@@ -160,7 +163,7 @@ static void t_facts_for_the_host(void)
         planc_result  *res;
         const ir_unit *unit;
         ir_facts       facts;
-        int            froms = 0, stops = 0, keep_ok = 1;
+        int            froms = 0, stops = 0, consts = 0, keep_ok = 1;
 
         memset(&facts, 0, sizeof facts);
         snprintf(src, sizeof src, "%s%s%s", mod, c[i].body, end);
@@ -178,6 +181,13 @@ static void t_facts_for_the_host(void)
             const ir_expr *e = (const ir_expr *)f->node;
             if (f->kind == IR_FACT_STOP)
                 stops++;
+            if (f->kind == IR_FACT_CONST &&
+                (e->kind != IRX_VAR || strcmp(e->var->name, "X") != 0 || f->size != 0)) {
+                printf("    %s: a CONST that is not 0 for the read of X\n", c[i].what);
+                ptest_failed_checks++;
+            }
+            if (f->kind == IR_FACT_CONST)
+                consts++;
             if (f->kind != IR_FACT_FROM)
                 continue;
             froms++;
@@ -194,9 +204,10 @@ static void t_facts_for_the_host(void)
                 keep_ok &= seen;
             }
         }
-        if (froms != c[i].froms || stops != 0 || !keep_ok) {
-            printf("    %s: %d FROM (want %d), %d STOP, KEEP in front: %s\n", c[i].what, froms,
-                   c[i].froms, stops, keep_ok ? "yes" : "no");
+        if (froms != c[i].froms || consts != c[i].consts || stops != 0 || !keep_ok) {
+            printf("    %s: %d FROM (want %d), %d CONST (want %d), %d STOP, KEEP in front: "
+                   "%s\n", c[i].what, froms, c[i].froms, consts, c[i].consts, stops,
+                   keep_ok ? "yes" : "no");
             ptest_failed_checks++;
         }
         ir_facts_free(&facts);

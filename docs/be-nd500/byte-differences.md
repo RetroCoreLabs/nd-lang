@@ -2975,8 +2975,10 @@ program printed 20.
 leaves the two entries. `RM07`, `RM07A`, `RM07B`, `RM07C` are the real object byte for byte and
 the real domain file, and are in `e2e_nd500`, where they print what the real programs print.
 
-**Host.** The C back end has no register memory: a host program prints 20 for `RM07`
-(`PLAN.md` Q21). None of the four is in `e2e_host`.
+**Host.** Since 2026-10-14 (PLAN.md A5) a host program prints 19 for `RM07` too: the copy
+written as `W STZ` / `W SET1` from a stale entry is a CONST fact of the ND-500 back end
+(`fact_const` in `regs.inc`, `docs/host/register-memory-on-host.md`). `RM07` to `RM07G` are in
+`e2e_host`.
 
 **Not proven.** An array element or a record component changed in place (`W INCR ia(W1)`,
 `W INCR R.4B`): entries for such places were not probed and ours notes them as any store.
@@ -3051,9 +3053,11 @@ was not read in its code.
 **Result.** `PT01`, `GEN22`, `PL01` left `tests/bytes/OPEN`; with the new `PT03`, `PL02`, `PL03`
 they are the real object and the real domain file and are in `e2e_nd500`.
 
-**Host.** The C back end has no register memory: a host program prints 7 and 9 for `PT01`
-(`PLAN.md` Q21). `GEN22` was and is in `e2e_host` (its printed result does not depend on the
-rule).
+**Host.** Since 2026-10-14 (PLAN.md A6, A7) a host program prints 4 and 4 for `PT01` too: a
+store through a pointer marks every entry that names a data-element (`through_pointer_note` in
+`regs.inc`), and a read served from such a register or entry is a FROM or CONST fact for the C
+back end (`docs/host/register-memory-on-host.md`). `PT01` to `PT03` and `PL01` to `PL05` are in
+`e2e_host`; `GEN22` was and is.
 
 **Found on the way, not built.** `p(IND(IND(ppa)))`: the real compiler stores R into a word of
 the frame that nothing reads (`PL04`, `BUGS.md` C20, on `tests/bytes/OPEN`).

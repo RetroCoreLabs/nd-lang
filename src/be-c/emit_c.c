@@ -255,6 +255,11 @@ static int fact_read_c(cg *g, const ir_expr *e, txt *res)
         *res = mk("0u");
         return 1;
     }
+    f = fact_of(g, e, IR_FACT_CONST);   /* W STZ / W SET1 from a stale entry (RM07) */
+    if (f) {
+        *res = mk("0x%xu", (unsigned)f->size);
+        return 1;
+    }
     f = fact_of(g, e, IR_FACT_FROM);
     if (!f)
         return 0;

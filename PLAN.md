@@ -1,6 +1,6 @@
 # new-planc - plan
 
-**Next:** A5 (design: docs/host/register-memory-on-host.md), then A6 ... in order. One todo at a time.
+**Next:** A8 (design: docs/host/register-memory-on-host.md), then A9 ... in order. One todo at a time.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
@@ -24,7 +24,7 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `domains_nd500` (whole `:DOM` = the real one) | 353; 1 refused by name |
 | `e2e_nd500` (runs on nd500x, prints what the real build prints) | 328 of 328 |
 | `tutorial_nd500` | 130 of 131; open: `ch16/T1601` (REAL, B3) |
-| `e2e_host` (runs natively) | 179 of 179 |
+| `e2e_host` (runs natively) | 195 of 195 |
 | `tutorial_host` (the tutorial, natively) | 121 of 131; 10 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
 | `ndlink_oracle` | 171 links, the real file every byte |
 | `e2e_nd100` (tree `a31d1f0`) | 186 of 186 probes, 222 of 222 designed probes; 3 written differences (D12, D25, D26) |
@@ -40,9 +40,6 @@ Exit gate: `tutorial_host` green; BE08, RM07, PT01, PL01, FL04, CS08 on the `e2e
 
 | # | Todo | Done when |
 |---|---|---|
-| A5 | Host copy of RM07 | the same for RM07 |
-| A6 | Host copy of PT01 | the same for PT01 |
-| A7 | Host copy of PL01 | the same for PL01 |
 | A8 | Host copy of FL04 | the same for FL04 |
 | A9 | Host copy of CS08 (falls into the next routine) | the same for CS08, or a `BUGS.md` entry saying why C cannot |
 | A10 | H5: find why the host gate once took 512 s, not 70 s | cause written in `BUGS.md` H5, fixed or closed |

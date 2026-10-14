@@ -20,6 +20,11 @@
  *   FROM  node, reg        the read `node` (IRX_VAR, IRX_LOCAL) is served from register
  *                          `reg`, which may hold another value than the data-element: the
  *                          C program reads rg[reg].
+ *   CONST node, size       the read `node` was written as W STZ / W SET1 from the entries
+ *                          "last stored with 0 / 1" while the data-element holds something
+ *                          else (an operation in place changed it, docs/be-nd500/byte-
+ *                          differences.md 30): the C program takes the number (`size`
+ *                          holds it, 0 or 1).
  *   STOP  node, text       the ND-500 back end served a read from a register whose content
  *                          the C side was not told: the host compile stops by name with
  *                          `text` rather than print a value that may be wrong.
@@ -35,7 +40,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { IR_FACT_KEEP = 1, IR_FACT_FROM, IR_FACT_STOP };
+enum { IR_FACT_KEEP = 1, IR_FACT_FROM, IR_FACT_STOP, IR_FACT_CONST };
 
 typedef struct {
     const void *node;           /* a const ir_expr * */
@@ -50,7 +55,8 @@ typedef struct {
     ir_fact *v;
     size_t   n, cap;
     int      sorted;
-    int      reads;             /* how many FROM and STOP facts: 0 means none is needed */
+    int      reads;             /* how many FROM, CONST and STOP facts: 0 means none is
+                                   needed */
 } ir_facts;
 
 static inline void ir_facts_add(ir_facts *f, const void *node, int kind, int reg, int size,

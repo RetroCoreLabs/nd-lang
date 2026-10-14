@@ -90,6 +90,14 @@ static const program programs[] = {
     P("be/BE08F"), P("be/BE08G"), P("be/BE08H"), P("be/BE08I"), P("be/BE08J"), P("be/BE08K"),
     P("be/BE08L"), P("be/BE08M"), P("be/BE08N"), P("be/BE08O"), P("be/BE08P"), P("be/BE08Q"),
     P("be/BE08R"),
+    /* ... and a copy of a data-element written as W STZ / W SET1 from "last stored with 0
+     * / 1" after an operation in place changed it (PLAN.md A5; byte-differences 30) */
+    P("be/RM07"), P("be/RM07A"), P("be/RM07B"), P("be/RM07C"), P("be/RM07D"), P("be/RM07E"),
+    P("be/RM07F"), P("be/RM07G"),
+    /* ... and a store through a pointer that forgets nothing: a data-element read from the
+     * register that held it before the store (PLAN.md A6, A7; byte-differences 31) */
+    P("be/PT01"), P("be/PT02"), P("be/PT03"), P("be/PL01"), P("be/PL02"), P("be/PL03"),
+    P("be/PL04"), P("be/PL05"),
     P("be/BE09"), P("be/BE10"), P("be/BE11"), P("be/BE12"), P("be/BE13"), P("be/BE14"), P("be/BE15"), P("be/BE16"),
     P("be/BE17"), P("be/BE18"), P("be/BE19"), P("be/BE20"), P("be/BE21"), P("be/BE22"), P("be/BE23"), P("be/BE24"),
     P("be/BE26"), P("be/BE27"), P("be/BE28"),
