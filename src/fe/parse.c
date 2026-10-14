@@ -2402,13 +2402,16 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
          * SYNTAX "<word>" (probes MPG02-MPG05; given by the caller). The rest of the
          * heading line is dropped and the body is compiled: the real compiler reports
          * nothing in the lines after it. It gives one more message on the heading line,
-         * INISTACK INVOCATION MISSING, which ours does not (BUGS.md B2).
-         * Until this was built the list was read as formal names without a type and
+         * INISTACK INVOCATION MISSING - also when the body's first statement is the
+         * INISTACK (MPG01 has it on line 5) - and so does ours since 2026-10-14 (BUGS.md
+         * B2). Until this was built the list was read as formal names without a type and
          * the program was compiled with it. */
         if (!p->failed) {
             char buf[40];
             snprintf(buf, sizeof buf, "ILLEGAL SYNTAX \"%s\"", tok_name(tk(p)));
             diag_at(p, tk(p), PLANC_SEV_ERROR, PLANC_D_ILLEGAL_SYNTAX, buf);
+            diag_at(p, tk(p), PLANC_SEV_ERROR, PLANC_D_INISTACK_MISSING,
+                    "INISTACK INVOCATION MISSING");
         }
         while (!is_eos(p))
             next(p);
@@ -4109,6 +4112,32 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
             rt->in = rt->out = &p->ty_void;
             rt->mods = MOD_MAIN;
             next(p);
+            if (!is_op(p, PLANC_OP_COLON) &&
+                (tk(p)->kind == PLANC_TOK_KEYWORD || is_punct(p, '('))) {
+                /*
+                 * A TYPE OR A PARAMETER LIST BETWEEN PROGRAM AND THE COLON
+                 *
+                 * Rule: EXPECTS ":" ILLEGAL SYNTAX "<word>", then the word where the colon
+                 *   should be is taken as the name of the program - the word PROGRAM
+                 *   itself when it is "(" - and as it is a name in use, the ERROR
+                 *   IDENTIFIER ALREADY SPECIFIED/DECLARED "<that name>"; the heading is
+                 *   dropped, so the body stands at the outer level of the module: its
+                 *   INISTACK, its statements and its ENDROUTINE are MISPLACED STATEMENT.
+                 * Evidence: PLANC-500 G, tests/oracle/dcl MPG02 "PROGRAM (INTEGER) :
+                 *   main(k)" (names PROGRAM), MPG03 "PROGRAM INTEGER, INTEGER : main"
+                 *   (INTEGER), MPG04 and MPG05 "PROGRAM VOID, VOID ..." (VOID); BUGS.md B2.
+                 *   Not measured: a plain name there ("PROGRAM main").
+                 */
+                const planc_token *w = tk(p);
+                char buf[200];
+                error_expects(p, ":");
+                snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"",
+                         is_punct(p, '(') ? "PROGRAM" : tok_name(w));
+                p->failed = 0;
+                error_text(p, w, PLANC_D_ALREADY_DECLARED, buf);
+                skip_statement(p);
+                continue;
+            }
             expect_op(p, PLANC_OP_COLON);
             if (!p->failed)
                 parse_routine(p, parent, rt, 0);

@@ -45,8 +45,10 @@ settled it.
 **2026-10-14, closed from the list below:** IMP08 (the name behind a misplaced EXPORT is ILLEGAL
 SYNTAX, with probe MS13); DCL20, DCL26, DCL27 (a type word at the start of a statement behind the
 first one gets no EXPRESSION DOES NOT STORE A VALUE); and LR03 (a name followed by a keyword at the
-outer level is read as an unknown type, as RB02 with the end of a statement). 35 probes open in
-`tests/oracle/TEXT-OPEN`.
+outer level is read as an unknown type, as RB02 with the end of a statement). 35 probes were open in
+`tests/oracle/TEXT-OPEN`. Then MPG01 to MPG05 (a broken PROGRAM heading: INISTACK INVOCATION MISSING on
+the heading line; a type or "(" before the colon is taken as the name - PROGRAM for "(" - and is the
+error IDENTIFIER ALREADY SPECIFIED/DECLARED, the body then standing at the outer level). 30 open.
 
 **Seen in:** message comparison for probes DCL16, DCL20, DCL24, DCL26, DCL27, DCL50, DCL64,
 DCL65, LEX40, LEX54, MAC01, MAC19, CMD08, CMD21, CMD35, CMD36, CMD38, CMD40, TYN11, TYN12, IMP08, INI07, STO05, MPG01 to MPG05

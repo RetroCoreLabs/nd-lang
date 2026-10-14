@@ -28,8 +28,3 @@ dcl/TYN11 "5 CONVERT xraddr": NOT PREVIOUSLY DECLARED "XRADDR" is the same; the 
 dcl/TYN12 "xraddr ARRAY : arr(1:3)": the first two messages are the same; the eight that follow are not built (BUGS.md B2)
 dcl/INI07 INISTACK inside an IF of the main program: the message on the IF is the same; the real compiler then drops the IF and reports its ENDIF, ours reports the statements after it (BUGS.md B2)
 dcl/STO05 "5 =: -a": the real compiler takes it with the warning EXPRESSION DOES NOT STORE A VALUE; ours reads a store into "-a" and says nothing in the front end (BUGS.md B2)
-dcl/MPG01 "PROGRAM : main(k)": ILLEGAL SYNTAX "(" is the same; INISTACK INVOCATION MISSING on the same line is not built (BUGS.md B2)
-dcl/MPG02 a type between PROGRAM and the colon: EXPECTS ":" is the same; the four messages after it are not built (BUGS.md B2)
-dcl/MPG03 as MPG02 (BUGS.md B2)
-dcl/MPG04 as MPG02 (BUGS.md B2)
-dcl/MPG05 as MPG02 (BUGS.md B2)
