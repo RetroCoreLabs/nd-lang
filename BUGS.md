@@ -2998,8 +2998,9 @@ makes monitor call 1B through ndmonlib. Probe `IN04` measured what a program rea
 the harness types a line: the bytes of the line and a carriage return, no line feed. `e2e_host` runs
 SU02, IN01 and IN02 with the oracle's standard input (the `input=` line, then `EXIT`); the tutorial
 programs `ch04/T0407` and `ch08/T0811` pass in `tutorial_host`. Refused by name, not measured: INPUT into a parameter
-(PLANC-500 G refuses an INTEGER value parameter with `ILLEGAL DATA TYPE "INPUT"`, probe `IN03`; ours
-says "not compiled yet" - another text), into an element of an array of the frame, a component, a
+(PLANC-500 G refuses an INTEGER value parameter with `ILLEGAL DATA TYPE "INPUT"`, probe `IN03`, and
+so does ours since 2026-10-14 - IN03 is in `tests/oracle/MANIFEST`; a WRITE or BYTES parameter is not
+measured), into an element of an array of the frame, a component, a
 place that is not an INTEGER of four bytes, a BYTES parameter; the value anywhere but first in its
 statement; the ND-100.
 

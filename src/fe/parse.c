@@ -1845,6 +1845,15 @@ static fe_node *parse_prefix_call(parser *p, fe_sym *y)
     parse_args(p, call);
     if (!y->std)
         check_user_call(p, call, name, 0);
+    if (y->std && strcmp(y->key, "INPUT") == 0 && call->nkids >= 3 && call->kids[2] &&
+        call->kids[2]->kind == N_NAME && call->kids[2]->sym && call->kids[2]->sym->formal &&
+        call->kids[2]->sym->type && call->kids[2]->sym->type->kind == TY_INTEGER &&
+        !(call->kids[2]->sym->type->access & ACC_WRITE) && !p->failed)
+        /* INPUT into an INTEGER value parameter: ILLEGAL DATA TYPE "INPUT" (probe
+         * tests/oracle/be IN03 on PLANC-500 G; BUGS.md T1). Until 2026-10-14 ours
+         * refused it in the lowering with another text. A WRITE parameter, a BYTES
+         * parameter and the ND-100 are not measured and stay refused there. */
+        error_named(p, name, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
     if (y->std && strcmp(y->key, "MONITOR_CA") == 0 && call->nkids && call->kids[0] &&
         call->kids[0]->kind == N_STRING && !p->failed)
         monitor_call_name(p, call->kids[0]);
