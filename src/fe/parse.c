@@ -3791,12 +3791,14 @@ static fe_node *parse_statement(parser *p)
          * The warning is made here, when the statement is done, so it comes after the
          * errors found inside the statement, as in the real compiler (probe MAC11);
          * order_diagnostics in support.c relies on that order and never moves a
-         * message of the parser in front of an earlier one. Not built: a type word
-         * standing alone gets no such warning from the real compiler and may get one
-         * here (BUGS.md B2). */
+         * message of the parser in front of an earlier one. A type word - INTEGER, or a
+         * TYPE name - at the start of such a statement gets no warning: "INTEGER :
+         * late := 2" and "mychar : x" behind the first statement are ILLEGAL SYNTAX ":"
+         * alone (probes DCL20, DCL26, DCL27; BUGS.md B2). */
         fe_node *e = n->kids[0];
         int stores = e->kind == N_STORE || e->kind == N_CHANGE || e->kind == N_CALL ||
-                     e->kind == N_ERROR ||
+                     e->kind == N_ERROR || e->kind == N_TYPE ||
+                     (e->kind == N_NAME && e->sym && e->sym->kind == SY_TYPE) ||
                      (e->kind == N_UNARY && e->op != PLANC_OP_MINUS);
         if (!stores)
             diag_at(p, &p->t[n->tok], PLANC_SEV_WARNING, PLANC_D_NO_STORE,
@@ -4127,7 +4129,8 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
             p->sc->data_seen = 1;                      /* IMPORT is misplaced from here on */
             parse_decl_statement(p, parent);
         } else if (t->kind == PLANC_TOK_IDENT && !lookup(p, t->text) &&
-                   strcmp(t->text, "TYPEOF") != 0 && peek1(p)->kind == PLANC_TOK_EOS) {
+                   strcmp(t->text, "TYPEOF") != 0 &&
+                   (peek1(p)->kind == PLANC_TOK_EOS || peek1(p)->kind == PLANC_TOK_KEYWORD)) {
             /*
              * A NAME THAT IS NOT DECLARED, ALONE ON A LINE AT THE OUTER LEVEL OF A MODULE
              *
@@ -4138,7 +4141,10 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
              * Evidence: PLANC-500 G, tests/oracle/dcl RB02 line 5 ("nosuch" before any
              *   routine) and RB01 line 11 ("inner" behind a routine, BUGS.md B7). A name
              *   that IS declared gets MISPLACED STATEMENT and EXPRESSION DOES NOT STORE A
-             *   VALUE (RB03, the branch below). Not measured: such a name inside a routine.
+             *   VALUE (RB03, the branch below). The same three messages when a keyword
+             *   follows the name, the second and third naming it: tests/oracle/be LR03
+             *   line 11, "x RETURN" - EXPECTS ":" ILLEGAL SYNTAX "RETURN". Not measured:
+             *   such a name inside a routine, and other tokens behind it.
              */
             const planc_token *eos;
             char buf[200];

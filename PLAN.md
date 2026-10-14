@@ -28,7 +28,7 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `tutorial_host` (the tutorial, natively) | 127 of 131; 4 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
 | `ndlink_oracle` | 171 links, the real file every byte |
 | `e2e_nd100` (tree `a31d1f0`) | 186 of 186 probes, 222 of 222 designed probes; 3 written differences (D12, D25, D26) |
-| Message texts word for word | 645 match, 39 open (B1, B2); tutorial: 28 match, 15 open (`tests/tutorial/TEXT-OPEN`) |
+| Message texts word for word | 649 match, 35 open (B1, B2); tutorial: 28 match, 15 open (`tests/tutorial/TEXT-OPEN`) |
 
 ## Phases and todos
 
