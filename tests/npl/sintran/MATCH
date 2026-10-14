@@ -10,7 +10,8 @@
 # U20 joined 2026-10-14: a name declared with =? starts a line of its own in )KILL, and X+A+C is one RADD with ADC.
 # U01 joined 2026-10-14 (quotes end at a semicolon or a comment; the state after a refused statement outside a SUBR; a condition with no relation).
 # U31 joined 2026-10-14 (an empty quote is an error, a swallowed MAC line, FOR limit with a DATA EXPR error, an array name is entered before its size is judged).
-# Still not equal: U06 U30 U38.
+# U30 joined 2026-10-14 (more than 256 generated labels in a routine; at the end of the file outside a SUBR the message is ILL. STATEMENT).
+# Still not equal: U06 U38.
 U02
 U03
 U04
@@ -30,6 +31,7 @@ U18
 U19
 U01
 U20
+U30
 U31
 U21
 U22

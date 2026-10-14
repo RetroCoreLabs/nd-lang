@@ -19,6 +19,9 @@
 #include <ctype.h>
 
 /* ---------------------------------------------------------------- growing text buffer */
+/* the most names and generated labels a routine may leave to be killed at its RBUS (the real compiler printed 465 generated labels in one routine, U30) */
+#define MAXKILL 4096
+
 typedef struct {
     char *p;
     size_t n, cap;
@@ -475,9 +478,9 @@ typedef struct {
     int ghost;               /* after an executable statement outside a SUBR was refused, the compiler reads on as if inside one: statements are taken, SUBR is refused, RBUS ends it (measured: V1..V6, U01) */
     char subr[6];
     int nlab;            /* generated label counter */
-    int genlabs[256];
+    int genlabs[MAXKILL];
     int ngen;
-    int userkill[256];   /* symbol indexes listed in )KILL */
+    int userkill[MAXKILL];   /* symbol indexes listed in )KILL */
     int nkill;
     Nest nest[32];
     int nnest;
@@ -607,7 +610,7 @@ static void labname(char *dst, int n) { sprintf(dst, ",%04o", (unsigned)n); }
 static int newgen(C *c)
 {
     int n = ++c->nlab;
-    if (c->ngen < 256) c->genlabs[c->ngen++] = n;
+    if (c->ngen < MAXKILL) c->genlabs[c->ngen++] = n;
     return n;
 }
 
@@ -1042,7 +1045,7 @@ static int parse_quoted(C *c, Tok *q, Opnd *o)
                 gi = add_sym(c, qn, SK_LABEL);
                 c->sym[gi].local = 1;
                 c->sym[gi].quote_only = 1;
-                if (c->nkill < 256) c->userkill[c->nkill++] = gi;
+                if (c->nkill < MAXKILL) c->userkill[c->nkill++] = gi;
             }
         }
     }

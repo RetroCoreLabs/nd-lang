@@ -428,7 +428,7 @@ static void do_if_body(C *c)
                         gi = add_sym(c, gn, SK_LABEL);
                         c->sym[gi].local = 1;
                         c->sym[gi].quote_only = 1;
-                        if (c->nkill < 256) c->userkill[c->nkill++] = gi;
+                        if (c->nkill < MAXKILL) c->userkill[c->nkill++] = gi;
                     }
                     break;
                 }
@@ -534,7 +534,7 @@ static void do_if_body(C *c)
                     /* the name is entered at its first use, so it is in )KILL in the order of the real compiler (U07) */
                     gi = add_sym(c, nm, SK_LABEL);
                     c->sym[gi].local = 1;
-                    if (c->nkill < 256) c->userkill[c->nkill++] = gi;
+                    if (c->nkill < MAXKILL) c->userkill[c->nkill++] = gi;
                 }
                 c->go_defined = (gi >= 0 && c->sym[gi].kind == SK_LABEL && c->sym[gi].defined);
                 if (gofar || (gi >= 0 && c->sym[gi].kind == SK_ENTRY)) {
@@ -975,7 +975,7 @@ static void do_go_call(C *c, int is_call)
         if (si < 0 && !is_call && !reg_of(nm)) {
             si = add_sym(c, nm, SK_LABEL);
             c->sym[si].local = 1;
-            if (c->nkill < 256) c->userkill[c->nkill++] = si;
+            if (c->nkill < MAXKILL) c->userkill[c->nkill++] = si;
         }
         img_clear(&im);
         img_put(&im, COL_MN, is_call ? "JPL" : "JMP");
@@ -1071,7 +1071,7 @@ static void do_gosw(C *c, int reg)
                         if (!reg_of(ln)) {
                             int gi = add_sym(c, ln, SK_LABEL);
                             c->sym[gi].local = 1;
-                            if (c->nkill < 256) c->userkill[c->nkill++] = gi;
+                            if (c->nkill < MAXKILL) c->userkill[c->nkill++] = gi;
                         }
                     }
                     adv(c);
@@ -1088,7 +1088,7 @@ static void do_gosw(C *c, int reg)
             /* a label named in GOSW is entered when it is named (measured: U07, the order of )KILL) */
             int gi = add_sym(c, nm, SK_LABEL);
             c->sym[gi].local = 1;
-            if (c->nkill < 256) c->userkill[c->nkill++] = gi;
+            if (c->nkill < MAXKILL) c->userkill[c->nkill++] = gi;
         }
         adv(c);
         img_clear(&im);
@@ -1117,7 +1117,7 @@ static void enter_forward_names(C *c, int from, int to)
         gi = add_sym(c, nm, SK_LABEL);
         c->sym[gi].local = 1;
         c->sym[gi].quote_only = 1;     /* not listed in )KILL while it is never defined here (a name taken from outside) */
-        if (c->nkill < 256) c->userkill[c->nkill++] = gi;
+        if (c->nkill < MAXKILL) c->userkill[c->nkill++] = gi;
     }
 }
 
@@ -1143,7 +1143,7 @@ static void define_var(C *c, const char *name, int words, int isarr, int isptr, 
     else if (c->in_subr) { s->attr = AT_LOCAL; s->local = 1; }
     else if (c->curbase >= 0) { s->attr = AT_BASE; s->base = c->curbase; }
     else s->attr = AT_GLOBAL;
-    if (s->local && !again && !slot && c->nkill < 256) c->userkill[c->nkill++] = si;
+    if (s->local && !again && !slot && c->nkill < MAXKILL) c->userkill[c->nkill++] = si;
     *si_out = si;
 }
 
@@ -1415,7 +1415,7 @@ static void do_symbol(C *c)
         }
         si = add_sym(c, nm, SK_CONST);
         c->sym[si].val = v;
-        if (c->in_subr) { c->sym[si].local = 1; if (c->nkill < 256) c->userkill[c->nkill++] = si; }
+        if (c->in_subr) { c->sym[si].local = 1; if (c->nkill < MAXKILL) c->userkill[c->nkill++] = si; }
         snprintf(ln, sizeof ln, "%s=%lo", nm, (unsigned long)(v & 0xFFFF));
         out_line(c, ln);
         prev = v;
@@ -1531,8 +1531,8 @@ static void kill_lines(C *c, const char *const *names, int count)
 
 static void flush_kill(C *c)
 {
-    const char *names[256];
-    int hs[256], order[256], ks[256], n = 0;
+    const char *names[MAXKILL];
+    int hs[MAXKILL], order[MAXKILL], ks[MAXKILL], n = 0;
     for (int i = 0; i < c->nkill; i++) {
         Sym *s = &c->sym[c->userkill[i]];
         if (s->kind == SK_LABEL && !s->defined && s->quote_only) continue;     /* a quoted name never defined is not listed (Y76) */
@@ -1579,8 +1579,8 @@ static void flush_kill(C *c)
         if (b.p) { out_line(c, b.p); free(b.p); }
     }
     if (c->ngen) {
-        char store[256][8];
-        const char *gl[256];
+        char store[MAXKILL][8];
+        const char *gl[MAXKILL];
         for (int i = 0; i < c->ngen; i++) { labname(store[i], c->genlabs[i]); gl[i] = store[i]; }
         kill_lines(c, gl, c->ngen);
     }
@@ -1625,7 +1625,7 @@ static void do_label(C *c)
     if (si < 0 || c->sym[si].kind == SK_CONST) {
         si = add_sym(c, nm, SK_LABEL);
         c->sym[si].local = 1;
-        if (c->nkill < 256) c->userkill[c->nkill++] = si;
+        if (c->nkill < MAXKILL) c->userkill[c->nkill++] = si;
     }
     snprintf(ln, sizeof ln, "              %s=*", nm);
     out_line(c, ln);
@@ -2060,7 +2060,7 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
         if (c.ts.open_mac) {
             Tok *eoft = &c.ts.t[c.ts.n - 1];
             c.curline = eoft->line;
-            if (c.in_subr || c.subr[0]) { c.eof_report = 1; report(&c, E_ELEM, "EOF", eoft, eoft->line + 1, c.in_subr || !c.subr[0] ? 1 : 0); c.eof_report = 0; }
+            if (c.in_subr) { c.eof_report = 1; report(&c, E_ELEM, "EOF", eoft, eoft->line + 1, 1); c.eof_report = 0; }
             else report(&c, E_STATEMENT, NULL, eoft, eoft->line + 1, 1);
         }
         for (i = 0; i < c.mac.n; i++) {
