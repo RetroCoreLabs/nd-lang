@@ -1,0 +1,9 @@
+MODULE ms15
+% BUGS.md B8 row 43: one name imported twice.
+IMPORT (INTEGER : shared), (INTEGER : shared)
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I4',shared)
+ENDROUTINE
+ENDMODULE

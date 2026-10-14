@@ -68,7 +68,7 @@ Exit gate: `TEXT-OPEN` and `tests/tutorial/TEXT-OPEN` empty, or each line a name
 | C1 | B1: read the scanner and the error routine in `nd500/planc-500-g00.asm`; find what is dropped after a bad token | the 11 B1 probes match |
 | C2 | B2: follow-on messages after an error, one probe and one rule per case | the 28 B2 probes match |
 | C3 | B5: the second `OUT OF RANGE` (sets over 256 members; CASE selector that is a range operation) | 2 B5 probes match |
-| C5 | B8: the rest of the 17 mistakes the real compiler rejects and ours takes (rows 2, 8, 40, 43, 49), one probe each | every row measured and matching |
+| C5 | B8 row 40: find the old linter's sample for "a parameter named like a module name with an initial value", probe it | measured and matching |
 | C6 | The 15 tutorial message differences | `tests/tutorial/TEXT-OPEN` empty |
 | C7 | B4 rest: set constant first in an inner block on PLANC-100; declaration at the start of an inner block | probes on both compilers, built |
 | C8 | A3: a set whose range starts at 1 (NOT, ABS, set operators, constants) | measured, built or refused by name |

@@ -1,0 +1,10 @@
+MODULE ms13
+% BUGS.md B8 row 2: EXPORT behind a declaration.
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+EXPORT a
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I4',a)
+ENDROUTINE
+ENDMODULE

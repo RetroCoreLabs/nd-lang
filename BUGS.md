@@ -202,7 +202,14 @@ PARAMETER LIST`) - ours already did; row 45 (`INTEGER : k := 5` in a routine) - 
 HERE "K"` (built; arrays and records of a routine with a start value are not measured and stay
 refused in the lowering); row 46 (more parameter names than types) - always the same three errors,
 `EXPECTS ")" ILLEGAL SYNTAX ","` and twice `ILLEGAL SYNTAX ","`, for one or two names too many (MS09,
-MS11, MS12; built). Left: rows 2, 8, 40, 43, 49. The entry as it was opened:
+MS11, MS12; built). Then `MS13` to `MS16`: row 2 (EXPORT behind a declaration) - `MISPLACED STATEMENT
+"EXPORT"` and `ILLEGAL SYNTAX "A"` for the name behind it (built; the same as probe IMP08, which left
+`tests/oracle/TEXT-OPEN`); row 8 (`IMPORT (BYTES : name)`) - `ARRAY BOUNDS MISSING`, ours already did;
+row 43 (a name imported twice) - the WARNING `IDENTIFIER ALREADY SPECIFIED/DECLARED`, as ours (the
+row's `ILLEGAL PREDECLARATION` was wrong); row 49 (a long line) - a line of 120 characters gets NO
+message (the row's limit of 108 was wrong). Left: row 40 ("a parameter named like a module name with
+an initial value"), which is not clear enough to write as a program; it needs the old linter's sample.
+The entry as it was opened:
 
 `docs/tools/lint-rules.md` section 2 lists, as "c compiler", rows of the old `planc-lint.py` where the
 real compiler gives a message and the front end said nothing on the sample: 1 (`ADDR(...) FORCE

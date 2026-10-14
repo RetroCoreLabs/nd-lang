@@ -1,0 +1,9 @@
+MODULE ms14
+% BUGS.md B8 row 8: IMPORT of a BYTES without bounds.
+IMPORT (BYTES : name)
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A',name)
+ENDROUTINE
+ENDMODULE

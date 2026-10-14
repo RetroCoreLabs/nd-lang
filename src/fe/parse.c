@@ -4061,6 +4061,15 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
              * Not measured: whether a predeclaration ("name ?") counts as the first
              * data declaration - here it does - and PLANC-100. */
             error_named(p, t, PLANC_D_MISPLACED, "MISPLACED STATEMENT");
+            if (is_kw(p, PLANC_KW_EXPORT) && peek1(p)->kind == PLANC_TOK_IDENT) {
+                /* ... and behind a misplaced EXPORT the name that follows is ILLEGAL
+                 * SYNTAX "name", on the same line (probes IMP08 "EXPORT n", MS13 "EXPORT
+                 * a"; BUGS.md B2 and B8 row 2). A misplaced IMPORT has no second message
+                 * (IMP01, IMP03, IMP07). */
+                next(p);
+                p->failed = 0;
+                error_syntax(p);
+            }
             skip_statement(p);
             continue;
         } else if (is_kw(p, PLANC_KW_IMPORT))
