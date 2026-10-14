@@ -1,0 +1,74 @@
+# NPL for VS Code
+
+Language support for NPL (NORD PL), the system language of SINTRAN III on the ND-100.
+NPL is its own language. It is not PLANC, and this extension is not the PLANC extension.
+
+- Colouring comes from a TextMate grammar (scope `source.npl`) inside the extension.
+- Diagnostics come only from the language server `npl-lsp`. The extension computes none itself.
+  If the server cannot be started the extension shows one error message and the colouring stays.
+
+## The server it needs
+
+`npl-lsp` is built from `src/npl_lsp` of this repository. It speaks the protocol on standard
+input and output and takes no arguments. Put it on the PATH, or set `npl.serverPath`.
+
+## Settings
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `npl.serverPath` | `npl-lsp` | The server program. A bare name is looked for on the PATH. The server is restarted when this changes. |
+
+## File types
+
+Language id `npl`, extensions `.npl`, `.NPL` and `.SYMB`.
+
+The PLANC extension also claims `.SYMB`. When two extensions claim one file, VS Code picks one of
+them. Choose the language yourself with the language picker (the language name in the status bar),
+or fix it for good in your settings, for example:
+
+```json
+"files.associations": { "*.SYMB": "npl" }
+```
+
+## Build and install
+
+```
+cd vscode-npl
+npm install
+npm run compile
+npx vsce package --no-dependencies
+code --install-extension npl-0.1.0.vsix
+```
+
+## What the grammar is written from
+
+Only `docs/npl/language.md`, `docs/npl/text-format.md` and the function `lex_source` in
+`src/npl/npl.c`. Scopes: `comment.line.percentage` (`%` to end of line), `meta.preprocessor`
+(`@` commands, with the rest of the line as `string.unquoted.argument`; an `@MAC` block runs to a line
+holding only `@`), the MAC text of `*` lines and `@MAC` blocks (its own scopes: `keyword.other.mnemonic.mac`,
+`meta.preprocessor.mac` for `)` commands, `comment.line.percentage.mac`, `constant.numeric.mac`,
+`variable.other.mac`, `string.quoted.*.mac`), `entity.name.function` (the names after SUBR), `string.quoted.double` (`"NAME"`), `string.quoted.single` (`'text'`),
+`constant.numeric` (octal by default, `&octal`, `#xy` characters), `entity.name.function.label` (a scope every theme colours; `entity.name.label` is left white by many),
+`keyword.control`, `storage.type` (INTEGER ... SYMBOL), `storage.type.declaration` (DATA BASE ESAB
+DISP PSID SUBR RBUS), `keyword.operator.word`, `variable.language.register`, and the operators of
+`lex_source`.
+
+## Not sure about (kept here, not in the JSON)
+
+- The MAC text has no grammar of VS Code to lean on, so it has its own small one: the first word of a line is the
+  mnemonic, a `)` word is a MAC command, `%` starts a comment. It does not know the real instruction set, so a
+  misspelt mnemonic is coloured like a right one.
+- The grammar does not know `@DEC`, so it does not tell octal from decimal digits; every digit string
+  is `constant.numeric`.
+- Reserved words are matched in any case. A word of five or more letters is taken by its first five characters, as
+  the compiler does (`INTEGER`, `INTEG` and `INTEGERX` are all `INTEG`); the shorter words must be whole.
+  Tested with the tokenizer VS Code uses (vscode-textmate) on units of the SINTRAN source: scopes come out as
+  listed; the colours themselves depend on the theme and were not looked at in an editor.
+- The register list (A X T B L D P AD TAD K Z Q O C M) is from the manual list in `language.md`; a
+  user variable with one of these names (not possible per the compiler, but not checked here) would
+  be coloured as a register.
+- A label is taken as NAME and a colon at the start of a line or after a `;`. Under `@ICR` a
+  statement may start elsewhere; that is not followed.
+- Floating-point numbers (`#` as exponent) are not handled as one token.
+- A `*` that is the multiply operator at the start of a line under `@ICR` is coloured as a MAC line.
+- Nothing in the extension was tried inside a running VS Code at the time of writing.

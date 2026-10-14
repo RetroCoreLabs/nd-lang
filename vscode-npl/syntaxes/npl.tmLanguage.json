@@ -1,0 +1,342 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "NPL",
+  "scopeName": "source.npl",
+  "patterns": [
+    {
+      "include": "#comment"
+    },
+    {
+      "include": "#macblock"
+    },
+    {
+      "include": "#command"
+    },
+    {
+      "include": "#macline"
+    },
+    {
+      "include": "#label"
+    },
+    {
+      "include": "#expression"
+    }
+  ],
+  "repository": {
+    "comment": {
+      "name": "comment.line.percentage.npl",
+      "match": "%.*$"
+    },
+    "macblock": {
+      "begin": "(?i)^\\s*(@MAC)(?![A-Za-z0-9])(.*)$",
+      "beginCaptures": {
+        "1": {
+          "name": "meta.preprocessor.npl"
+        },
+        "2": {
+          "name": "string.unquoted.argument.npl"
+        }
+      },
+      "end": "^\\s*(@)\\s*$",
+      "endCaptures": {
+        "1": {
+          "name": "meta.preprocessor.npl"
+        }
+      },
+      "name": "meta.embedded.block.mac.npl",
+      "patterns": [
+        {
+          "include": "#blockmnemonic"
+        },
+        {
+          "include": "#maccontent"
+        }
+      ]
+    },
+    "command": {
+      "patterns": [
+        {
+          "match": "^\\s*(@[A-Za-z]*)(.*)$",
+          "captures": {
+            "1": {
+              "name": "meta.preprocessor.npl"
+            },
+            "2": {
+              "name": "string.unquoted.argument.npl"
+            }
+          }
+        },
+        {
+          "match": "(?<=;)\\s*(@[A-Za-z]*)(.*)$",
+          "captures": {
+            "1": {
+              "name": "meta.preprocessor.npl"
+            },
+            "2": {
+              "name": "string.unquoted.argument.npl"
+            }
+          }
+        }
+      ]
+    },
+    "macline": {
+      "patterns": [
+        {
+          "match": "^\\s*(\\*)\\s*([A-Za-z][A-Za-z0-9]*)?(.*)$",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.mac.npl"
+            },
+            "2": {
+              "name": "keyword.other.mnemonic.mac.npl"
+            },
+            "3": {
+              "name": "meta.embedded.line.mac.npl",
+              "patterns": [
+                {
+                  "include": "#maccontent"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "match": "(?<=;)\\s*(\\*)\\s*([A-Za-z][A-Za-z0-9]*)?(.*)$",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.mac.npl"
+            },
+            "2": {
+              "name": "keyword.other.mnemonic.mac.npl"
+            },
+            "3": {
+              "name": "meta.embedded.line.mac.npl",
+              "patterns": [
+                {
+                  "include": "#maccontent"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "maccontent": {
+      "patterns": [
+        {
+          "name": "comment.line.percentage.mac.npl",
+          "match": "%.*$"
+        },
+        {
+          "name": "meta.preprocessor.mac.npl",
+          "match": "\\)[A-Za-z0-9]*"
+        },
+        {
+          "name": "string.quoted.double.mac.npl",
+          "match": "\"[^\"]*\"?"
+        },
+        {
+          "name": "string.quoted.single.mac.npl",
+          "match": "'[^']*'?"
+        },
+        {
+          "name": "constant.numeric.mac.npl",
+          "match": "(?<![A-Za-z0-9])[0-9]+(?![A-Za-z0-9])"
+        },
+        {
+          "name": "variable.other.mac.npl",
+          "match": "[A-Za-z0-9]+"
+        },
+        {
+          "name": "keyword.operator.mac.npl",
+          "match": "[=*+\\-/,;()<>]"
+        }
+      ]
+    },
+    "label": {
+      "patterns": [
+        {
+          "match": "^\\s*([A-Za-z0-9]+)\\s*(:)(?!=)(?:\\s*(\\*)\\s*([A-Za-z][A-Za-z0-9]*)?(.*)$)?",
+          "captures": {
+            "1": {
+              "name": "entity.name.function.label.npl"
+            },
+            "2": {
+              "name": "punctuation.separator.label.npl"
+            },
+            "3": {
+              "name": "punctuation.definition.mac.npl"
+            },
+            "4": {
+              "name": "keyword.other.mnemonic.mac.npl"
+            },
+            "5": {
+              "name": "meta.embedded.line.mac.npl",
+              "patterns": [
+                {
+                  "include": "#maccontent"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "match": "(?<=;)\\s*([A-Za-z0-9]+)\\s*(:)(?!=)(?:\\s*(\\*)\\s*([A-Za-z][A-Za-z0-9]*)?(.*)$)?",
+          "captures": {
+            "1": {
+              "name": "entity.name.function.label.npl"
+            },
+            "2": {
+              "name": "punctuation.separator.label.npl"
+            },
+            "3": {
+              "name": "punctuation.definition.mac.npl"
+            },
+            "4": {
+              "name": "keyword.other.mnemonic.mac.npl"
+            },
+            "5": {
+              "name": "meta.embedded.line.mac.npl",
+              "patterns": [
+                {
+                  "include": "#maccontent"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "expression": {
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#subr"
+        },
+        {
+          "include": "#quoted"
+        },
+        {
+          "include": "#string"
+        },
+        {
+          "include": "#charconst"
+        },
+        {
+          "include": "#words"
+        },
+        {
+          "include": "#identifier"
+        },
+        {
+          "include": "#number"
+        },
+        {
+          "include": "#operator"
+        }
+      ]
+    },
+    "subr": {
+      "match": "(?i)(?<![A-Za-z0-9])(SUBR)\\s+([A-Za-z0-9]+(?:\\s*,\\s*[A-Za-z0-9]+)*)",
+      "captures": {
+        "1": {
+          "name": "storage.type.declaration.npl"
+        },
+        "2": {
+          "name": "entity.name.function.npl"
+        }
+      }
+    },
+    "quoted": {
+      "name": "string.quoted.double.npl",
+      "match": "\"[^\"]*\"?"
+    },
+    "string": {
+      "name": "string.quoted.single.npl",
+      "match": "'[^']*'?"
+    },
+    "charconst": {
+      "name": "constant.numeric.character.npl",
+      "match": "##.|#.."
+    },
+    "words": {
+      "patterns": [
+        {
+          "comment": "A word of five or more letters is taken by its first five characters (the compiler cuts every name to five): INTEGER, INTEG and INTEGERX are all INTEG. The shorter words must be whole.",
+          "name": "storage.type.npl",
+          "match": "(?i)(?<![A-Za-z0-9])(?:INTEG|DOUBL|TRIPL|ARRAY|POINT|SYMBO)[A-Za-z0-9]*|(?<![A-Za-z0-9])REAL(?![A-Za-z0-9])"
+        },
+        {
+          "name": "storage.type.declaration.npl",
+          "match": "(?i)(?<![A-Za-z0-9])(?:DATA|BASE|ESAB|DISP|PSID|SUBR|RBUS)(?![A-Za-z0-9])"
+        },
+        {
+          "name": "keyword.control.npl",
+          "match": "(?i)(?<![A-Za-z0-9])(?:WHILE|EXITA)[A-Za-z0-9]*|(?<![A-Za-z0-9])(?:GOSW|GO|CALL|IF|THEN|ELSE|FI|AND|OR|FOR|STEP|TO|DO|OD|EXIT|FAR)(?![A-Za-z0-9])"
+        },
+        {
+          "name": "keyword.operator.word.npl",
+          "match": "(?i)(?<![A-Za-z0-9])BZERO[A-Za-z0-9]*|(?<![A-Za-z0-9])(?:XOR|BONE|SHZ|SHR|SHL|SH|MIN|NBIT|BIT)(?![A-Za-z0-9])"
+        },
+        {
+          "name": "variable.language.register.npl",
+          "match": "(?i)(?<![A-Za-z0-9])(?:TAD|AD|A|X|T|B|L|D|P|K|Z|Q|O|C|M)(?![A-Za-z0-9])"
+        }
+      ]
+    },
+    "identifier": {
+      "name": "variable.other.npl",
+      "match": "[0-9]*[A-Za-z][A-Za-z0-9]*"
+    },
+    "number": {
+      "patterns": [
+        {
+          "name": "constant.numeric.octal.npl",
+          "match": "&[0-7]*"
+        },
+        {
+          "name": "constant.numeric.npl",
+          "match": "[0-9]+"
+        }
+      ]
+    },
+    "operator": {
+      "patterns": [
+        {
+          "name": "keyword.operator.assignment.npl",
+          "match": ":=:|:=|=:"
+        },
+        {
+          "name": "keyword.operator.comparison.npl",
+          "match": ">>=|<<=|>>|<<|>=|<=|><|=|>|<"
+        },
+        {
+          "name": "keyword.operator.logical.npl",
+          "match": "/\\\\|\\\\/"
+        },
+        {
+          "name": "keyword.operator.arithmetic.npl",
+          "match": "[-+*/]"
+        },
+        {
+          "name": "punctuation.separator.npl",
+          "match": "[,.:;]"
+        },
+        {
+          "name": "punctuation.parenthesis.npl",
+          "match": "[()]"
+        }
+      ]
+    },
+    "blockmnemonic": {
+      "match": "^\\s*([A-Za-z][A-Za-z0-9]*)(?=\\s|$|;)",
+      "captures": {
+        "1": {
+          "name": "keyword.other.mnemonic.mac.npl"
+        }
+      }
+    }
+  }
+}

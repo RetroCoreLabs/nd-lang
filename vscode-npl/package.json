@@ -1,0 +1,98 @@
+{
+  "name": "npl",
+  "displayName": "NPL",
+  "description": "NPL (NORD PL) language support: colouring and diagnostics from the npl-lsp language server.",
+  "version": "0.1.0",
+  "publisher": "retrocorelabs",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RetroCoreLabs/new-planc"
+  },
+  "engines": {
+    "vscode": "^1.82.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "languages": [
+      {
+        "id": "npl",
+        "aliases": [
+          "NPL",
+          "npl"
+        ],
+        "extensions": [
+          ".npl",
+          ".NPL",
+          ".SYMB"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "npl",
+        "scopeName": "source.npl",
+        "path": "./syntaxes/npl.tmLanguage.json"
+      }
+    ],
+    "configuration": {
+      "title": "NPL",
+      "properties": {
+        "npl.serverPath": {
+          "type": "string",
+          "default": "npl-lsp",
+          "description": "The npl-lsp program. A bare name is looked for on the PATH."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "editor.tokenColorCustomizations": {
+        "textMateRules": [
+          {
+            "scope": [
+              "entity.name.function.label.npl",
+              "punctuation.separator.label.npl"
+            ],
+            "settings": {
+              "foreground": "#FF8C1A",
+              "fontStyle": "bold"
+            }
+          }
+        ],
+        "[*Light*]": {
+          "textMateRules": [
+            {
+              "scope": [
+                "entity.name.function.label.npl",
+                "punctuation.separator.label.npl"
+              ],
+              "settings": {
+                "foreground": "#C2410C",
+                "fontStyle": "bold"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "vscode:prepublish": "npm run compile",
+    "package": "vsce package --no-dependencies"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "~1.82.0",
+    "@vscode/vsce": "^2.24.0",
+    "typescript": "^5.4.0"
+  }
+}
