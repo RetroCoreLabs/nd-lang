@@ -155,6 +155,22 @@ void planc_sfill(uint32_t target, uint32_t target_len, uint32_t value)
     planc_k = 1;
 }
 
+/* W2 CLR; Hn SFILL or Wn SFILL target: the value goes into every halfword or word of
+ * the target. "7 =: a" with a(1:4) an INTEGER ARRAY is W3 := 7B; W3 SFILL descriptor
+ * (probe WM01 line 30, BUGS.md T7) and leaves 7 7 7 7 (tutorial program ch08/T0806).
+ * target_len is in bytes; size is 2 or 4. The flag K as for BYn SFILL. */
+void planc_sfill_wide(uint32_t target, uint32_t target_len, uint32_t size, uint32_t value)
+{
+    uint32_t i;
+    for (i = 0; i + size <= target_len; i += size) {
+        if (size == 2u)
+            planc_st2(target + i, value);
+        else
+            planc_st4(target + i, value);
+    }
+    planc_k = 1;
+}
+
 /* ---- frames --------------------------------------------------------------------------
  *
  * A frame is on the PLANC stack, which is the array the program named in INISTACK

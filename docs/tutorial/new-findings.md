@@ -124,8 +124,10 @@ a loop of `NEW node IN heap` (a record of 8 bytes). Seven records are made, at b
 
 The manual promises `ROUTINEERROR` (RM 6.8). `docs/host/measurements.md` section 5 reads
 `#NEW` as "no room: `RETK` with W1 = 0". The run shows the `NIL`; it does not show an error
-exit being taken. Which is right - no K, or K set and no test after the call - needs the
-listing of T1207 and a trace. An earlier form of the program stored through the `NIL`
+exit being taken. SETTLED (probe `be/ND01`, 2026-10-13): K is set and the compiler does not
+call the handler after the call - behind `CALL #NEW`, `#DEMAND` and `#DISPOSE` it writes
+`IF K RET`, which does nothing in the main program (`docs/be-nd500/byte-differences.md` 36).
+Both of our back ends write the same since 2026-10-14. An earlier form of the program stored through the `NIL`
 pointer (`made =: q.num`) 1000 times with no trap (emulator only).
 
 ### 9. A stack array that is too small: the run never ends
@@ -237,7 +239,5 @@ second call) prints 14 (`ch10/T1002`).
 ## F. Not followed up
 
 - Finding 5, 6 and 7 need the compiler's listing or its disassembly to find the cause.
-- Finding 8 needs the listing of `ch12/T1207` (is there a test after `CALL #NEW`?) and a
-  trace.
 - An untracked folder `SCRATCH` with an empty file `SCRATCH64.DATA` appeared in the root of
   the repository during the runs. Which run made it was not found.

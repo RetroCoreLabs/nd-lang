@@ -70,14 +70,13 @@ void planc_demand(uint32_t b)
  * A block that was given back is used again only for a request of exactly the same
  * size; after DISPOSE the next NEW of that size gets the same address (probe BE19
  * printed 1 for `q = cur`).
- * NOT SETTLED - the "no room" way out. The reading above (RETK, so K set) is from the
- * disassembly. A run of the real program showed the eighth NEW in a full heap giving
- * NIL and an ON ROUTINEERROR handler in force NOT running (tutorial program
- * ch12/T1207, docs/tutorial/new-findings.md A 8; the manual promises ROUTINEERROR,
- * RM 6.8). Either the routine does not set K there, or the compiler's code does not
- * test it after CALL #NEW. Which one needs the listing of that program and a trace;
- * until then this routine sets K as read, and the host may run a handler the ND-500
- * does not. No BUGS.md entry yet.
+ * The "no room" way out (RETK, so K set) is read from the disassembly. A run of the
+ * real program showed the eighth NEW in a full heap giving NIL and an ON ROUTINEERROR
+ * handler in force NOT running (tutorial program ch12/T1207; the manual promises
+ * ROUTINEERROR, RM 6.8). Settled 2026-10-13 by probe ND01: the compiler's code behind
+ * CALL #NEW is IF K RET, never a call of the handler (docs/be-nd500/byte-differences.md
+ * 36), and IF K RET in the main program does nothing. So K is set here as read, and
+ * the C back end (emit_c.c, IRX_NEW) writes the same IF K RET.
  */
 void planc_new(uint32_t pb)
 {

@@ -1,6 +1,6 @@
 # new-planc - plan
 
-**Next:** A1, then A2, A3 ... in order. One todo at a time.
+**Next:** A2, then A3 ... in order. One todo at a time.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
@@ -24,7 +24,8 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `domains_nd500` (whole `:DOM` = the real one) | 352; 1 refused by name |
 | `e2e_nd500` (runs on nd500x, prints what the real build prints) | 328 of 328 |
 | `tutorial_nd500` | 130 of 131; open: `ch16/T1601` (REAL, B3) |
-| `e2e_host` (runs natively) | 158 of 158 |
+| `e2e_host` (runs natively) | 160 of 160 |
+| `tutorial_host` (the tutorial, natively) | 118 of 131; 13 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
 | `ndlink_oracle` | 170 links, the real file every byte |
 | `e2e_nd100` (tree `a31d1f0`) | 186 of 186 probes, 222 of 222 designed probes; 3 written differences (D12, D25, D26) |
 | Message texts word for word | 41 probes open (B1, B2, B5); tutorial: 28 match, 15 open (`tests/tutorial/TEXT-OPEN`) |
@@ -39,7 +40,6 @@ Exit gate: `tutorial_host` green; BE08, RM07, PT01, PL01, FL04, CS08 on the `e2e
 
 | # | Todo | Done when |
 |---|---|---|
-| A1 | Run the new gate `tutorial_host`; put each program that fails into `tests/tutorial/HOST-OPEN` with its `BUGS.md` entry | `tutorial_host` passes; committed |
 | A2 | Build INPUT in `libplanc` (`#INI4`, `#INBY` on the host) | T0407, T0811 off `HOST-OPEN`; `e2e_host` runs IN01, IN02 |
 | A3 | Write the design: how the C back end knows a register still holds an old value (Q21) | page in `docs/host/` with each of the six shapes and its real code |
 | A4 | Host copy of BE08 (prints 300) | BE08 on the `e2e_host` list, passes |
@@ -57,6 +57,10 @@ Exit gate: `tutorial_host` green; BE08, RM07, PT01, PL01, FL04, CS08 on the `e2e
 | A16 | List the monitor calls the corpus and tutorial use, most used first | list in `docs/host/` |
 | A17 | Fill the missing handlers from A16, in order, each checked on real SINTRAN | list empty |
 | A18 | Inline assembly on the host - **blocked on Q12** | - |
+| A19 | Text stores on the host: a part of a BYTES, a BYTES component of a record (H15) | T0805, T0904, T0907 off `HOST-OPEN` |
+| A20 | Two BYTES compared as a whole on the host (H15, T8) | T0809 off `HOST-OPEN` |
+| A21 | A record holding a BYTES stored into an array element on the host (H15) | T0902 off `HOST-OPEN` |
+| A22 | T1406: read on the ND-500 what lies in the frame word behind the operands; copy it or name it (H15) | T1406 off `HOST-OPEN` or a measured entry |
 
 ### Phase B - REAL numbers, B3 (next; needs real SINTRAN on the image)
 

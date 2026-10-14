@@ -32,6 +32,27 @@ target_compile_definitions(e2e_host PRIVATE
   E2E_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}")
 add_test(NAME e2e_host COMMAND e2e_host)
 
+# The same four steps for the programs of the tutorial (tests/tutorial/MANIFEST) that have
+# a real output: the same source in its tutorial mode, with the programs that do not pass
+# natively yet in tests/tutorial/HOST-OPEN, each with its BUGS.md entry (PLAN.md phase 8
+# todo 1 (b)).
+add_executable(tutorial_host e2e_host.c)
+add_dependencies(tutorial_host plancc planc)
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/tutorial")
+target_compile_definitions(tutorial_host PRIVATE
+  E2E_TUTORIAL=1
+  E2E_PLANCC="$<TARGET_FILE:plancc>"
+  E2E_CC="${CMAKE_C_COMPILER}"
+  E2E_CFLAGS="${CMAKE_C_FLAGS}"
+  E2E_RUNTIME_INCLUDE="${CMAKE_SOURCE_DIR}/runtime"
+  E2E_RUNTIME_LIB="$<TARGET_FILE:planc>"
+  E2E_PROBE_DIR="${CMAKE_SOURCE_DIR}/tests/tutorial"
+  E2E_NAMES_DIR="${CMAKE_SOURCE_DIR}/tests/oracle/be"
+  E2E_HOST_PROBE_DIR="${CMAKE_SOURCE_DIR}/tests/host/probes"
+  E2E_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}/tutorial")
+add_test(NAME tutorial_host COMMAND tutorial_host)
+set_tests_properties(tutorial_host PROPERTIES TIMEOUT 1800)
+
 # Unit tests of the monitor call routines MON1 ... MN120 (runtime/planc_monlib.c). Its
 # ctest name starts with host_unit so that "-R host_unit" runs it with the other two.
 add_executable(host_monlib_tests test_monlib.c)

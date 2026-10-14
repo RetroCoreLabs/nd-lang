@@ -1677,6 +1677,41 @@ diagnostic names the path without its drive letter (`/Dev/.../tests/tools/data/B
 path with the drive letter in front is wanted. The path made from a file URI (or into one) drops the drive letter. Open, not looked into. The
 other 48 cases of `tools_unit` pass on Windows.
 
+### H15 - Tutorial programs the host back end refuses, or runs with another output (gate `tutorial_host`, 2026-10-14)
+
+The first run of `tutorial_host` (2026-10-14): 116 of the 131 programs with a real output printed
+the same natively. Two were faults of ours and were fixed the same day: `ch12/T1207` ran without
+end (the C back end called the ROUTINEERROR handler behind `#NEW`; PLANC-500 G writes `IF K RET`
+there, `docs/be-nd500/byte-differences.md` 36) and `ch08/T0806` printed `0 0 0 0` for `a =: b`
+with INTEGER arrays (the C back end counted the lowest index and the length of a whole array of
+words in bytes, BUGS.md T7); `ch16/T1603` failed because the test did not give the folder of the
+MON-CALL-NAMES file. The rest, each named in `tests/tutorial/HOST-OPEN`, open here unless another
+entry has it:
+
+- **Text stores the host refuses** (`this kind of text in a text store`): a part of a BYTES on
+  either side, `'abracadabra' =: magic(5:15)` and `magic(9:13) =: word` (`ch08/T0805`); a text into
+  a BYTES component of a record, through USING (`ch09/T0904`) and as `folk(1).hname`
+  (`ch09/T0907`). Built for the ND-500 (BUGS.md T6); the C back end's `text_span` takes a literal,
+  a whole array and one row of a BYTES array only.
+- **Two BYTES compared as a whole** (`ch08/T0809`): built for the ND-500 (T8), the host refuses.
+- **A record that holds a BYTES stored whole into an element** of an array of records,
+  `b1 =: shelf(i)` (`ch09/T0902`, `this kind of array argument`).
+- **The register memory of the real compiler** (`ch07/T0705`, `w =: u; u =: w` prints 300 on the
+  ND-500, 44 natively): the shape of probe BE08, PLAN.md Q21 and todos A3 to A9.
+- **A routine called with one parameter short** through a wrong IMPORT (`ch14/T1406`): the real
+  program reads the word behind the operands in the frame, and `amount` read as INTEGER1 is 8
+  afterwards; natively it is 0. What lies in that word on the ND-500 was not read; the host's
+  frame has something else there. Not measured.
+
+### H14 - On Windows, a host test program that never ends hangs `e2e_host` and `tutorial_host`
+
+On 2026-10-14 the tutorial program `ch12/T1207` ran without end on the host (the C back end
+called the ROUTINEERROR handler behind `#NEW`, fixed the same day) and wrote 14 GB of output
+until it was killed by hand. `tests/host/e2e_host.c` now runs each program with
+`ulimit -f 20480; timeout 60` on POSIX, so such a program fails by name. The Windows shell
+(`cmd /c`) has neither; there a program that never ends still hangs the test. Open: run the
+program through `CreateProcess` with a job object (time and output limit) on Windows.
+
 ### H12 - `e2e_chat_host` fails when the machine is busy: the join answer is read in two polls
 
 **Correction, 2026-10-13, measured on a machine with load average 0.00 (no other agent

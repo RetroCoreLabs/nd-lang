@@ -1,0 +1,18 @@
+# The tutorial programs that do not pass the gate tutorial_host yet (tests/host/e2e_host.c,
+# "THE TUTORIAL MODE"): run natively, they do not print what the real PLANC-500 G program
+# printed. One line a program: its path as in MANIFEST, then the BUGS.md entry and the
+# cause. A program on this list that starts to pass fails the gate until its line is
+# taken out; a program that fails and is not on this list fails the gate.
+ch04/T0407 BUGS.md T1: INPUT is not in the host runtime
+ch04/T0411 BUGS.md A10: OUTPUT to device 0 stops the program on the host
+ch07/T0705 BUGS.md H15: the real compiler's register memory (BE08 shape, PLAN.md Q21)
+ch08/T0805 BUGS.md H15: a part of a BYTES in a text store
+ch08/T0809 BUGS.md H15: two BYTES compared as a whole (T8 host part)
+ch08/T0811 BUGS.md T1: INPUT is not in the host runtime
+ch09/T0902 BUGS.md H15: a record holding a BYTES stored into an element of an array of records
+ch09/T0904 BUGS.md H15: a text into a BYTES component of a record (USING)
+ch09/T0907 BUGS.md H15: a text into a BYTES component of a record
+ch11/T1106 BUGS.md H2: a failed ASSERT prints (HOST) for the address; the real .out also holds nd500x's own [ENTF] line
+ch14/T1406 BUGS.md H15: a call one parameter short reads a frame word the host does not have
+ch16/T1601 BUGS.md B3: REAL is not built
+ch16/T1605 BUGS.md A1: inline assembly on the host (PLAN.md Q12)

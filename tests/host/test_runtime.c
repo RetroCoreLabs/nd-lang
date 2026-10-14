@@ -369,6 +369,16 @@ static void test_storage(void)
     CHECK(memcmp(planc_mem + area + 3100u, "12345", 5) == 0 && planc_k == 1);
     planc_sfill(area + 3100u, 2u, 0x168u);              /* the low byte: 'h' (probe BE33) */
     CHECK(memcmp(planc_mem + area + 3100u, "hh345", 5) == 0 && planc_k == 1);
+    /* W3 SFILL: every word gets the value, not every byte (probe WM01 "7 =: a",
+     * BUGS.md T7); H3 SFILL the same for halfwords; the word behind is left alone */
+    planc_st4(area + 3216u, 0x55u);
+    planc_k = 0;
+    planc_sfill_wide(area + 3200u, 16u, 4u, 7u);
+    CHECK(planc_ld4(area + 3200u) == 7u && planc_ld4(area + 3212u) == 7u &&
+          planc_ld4(area + 3216u) == 0x55u && planc_k == 1);
+    planc_sfill_wide(area + 3200u, 4u, 2u, 0x12345u);
+    CHECK(planc_ld2(area + 3200u) == 0x2345u && planc_ld2(area + 3202u) == 0x2345u &&
+          planc_ld4(area + 3204u) == 7u);
 }
 
 int main(void)

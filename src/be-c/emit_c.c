@@ -741,10 +741,13 @@ static txt gen(cg *g, const ir_expr *e)
         return r;
     }
     case IRX_DISPOSE:
-        /* W1 := pointer, CALL #DISPOSE,0B, then what stands after any call (BE19) */
+        /* W1 := pointer, CALL #DISPOSE,0B, IF K RET (BE19). No call of the handler in
+         * force: PLANC-500 G writes IF K RET behind #DISPOSE also inside the reach of ON
+         * ROUTINEERROR (probe ND01, docs/be-nd500/byte-differences.md 36; the ND-500
+         * back end, regs.inc "NEW AND DISPOSE DO NOT CALL THE HANDLER IN FORCE"). */
         a = gen(g, e->a);
         out(g, "    planc_w1 = %s;\n    planc_dispose(B);\n", a.s);
-        after_call(g, e->handler, e->leave_slot);
+        after_call(g, 0, e->leave_slot);
         return mk("planc_w1");
     case IRX_LIST_INSERT:
     case IRX_LIST_APPEND:
@@ -824,12 +827,15 @@ static txt gen(cg *g, const ir_expr *e)
     case IRX_NEW:
         /* the size in W1, CALL #DEMAND; with IN array: the descriptor of the array as
          * the parameter, CALL #NEW. The address comes back in W1 (CP 7.4).
-         * NOT SETTLED: what happens when the array is full. #NEW was read as "no room:
-         * RETK with W1 = 0" (docs/host/measurements.md 5) and planc_new does that, so
-         * after_call below takes the error exit. A run of the real program showed the
-         * NIL and showed NO handler running (tutorial program ch12/T1207,
-         * docs/tutorial/new-findings.md A 8). Whether K is not set, or is set and not
-         * tested after the call, needs the listing of that program and a trace. */
+         * When the array is full #NEW gives W1 = 0 with K set (RETK,
+         * docs/host/measurements.md 5; planc_new does that). Behind the call PLANC-500 G
+         * writes IF K RET, never a call of the handler in force, also inside the reach of
+         * ON ROUTINEERROR (probe ND01, docs/be-nd500/byte-differences.md 36). In the main
+         * program IF K RET does nothing (after_call), so the program goes on with NIL:
+         * that is what the real run of the tutorial program ch12/T1207 printed. Until
+         * 2026-10-14 the host called the handler here; the handler's own calls changed W1
+         * and T1207 ran without end on the host. Not measured: a routine declared inside
+         * a routine (leave_slot), the same limit as the ND-500 back end. */
         if (e->b) {
             a = gen(g, e->b);
             out(g, "    planc_w1 = %s;\n    planc_demand(B);\n", a.s);
@@ -841,7 +847,7 @@ static txt gen(cg *g, const ir_expr *e)
             out(g, "    planc_w1 = 0x%lxu;\n    planc_%s(B);\n",
                 (unsigned long)(uint32_t)e->value, e->a ? "new" : "demand");
         }
-        after_call(g, e->handler, e->leave_slot);
+        after_call(g, 0, e->leave_slot);
         r = new_temp(g);
         out(g, "    %s = planc_w1;\n", r.s);
         return r;
@@ -870,11 +876,17 @@ static void text_span(cg *g, const ir_expr *e, txt *addr, txt *len)
         *addr = mk("(D%d + 0x%lxu)", g->module, (unsigned long)at);
         *len = mk("0x%lxu", (unsigned long)g->unit->strings[e->value].len);
     } else if (e->kind == IRX_ADDR_ARR && (e->a->kind == IRX_VAR || e->a->kind == IRX_LOCAL)) {
-        /* e->a is the address for index 0; the text starts at index lo (CP 1.5) */
-        ir_expr first = *e->a;
-        first.value += e->lo;
+        /* e->a is the address for index 0; the text starts at index lo (CP 1.5). For an
+         * array of halfwords or words (a whole array moved or filled, BUGS.md T7) the
+         * lowest index and the length are counted in elements of e->a->size bytes, as in
+         * the ND-500 back end's descriptor (emit.c text_descriptor, probe WM01). Until
+         * 2026-10-14 this took them as bytes, and "a =: b" with INTEGER arrays moved 4
+         * bytes from the wrong place (tutorial program ch08/T0806 printed 0 0 0 0). */
+        ir_expr  first = *e->a;
+        uint32_t size  = e->a->size > 1 ? (uint32_t)e->a->size : 1u;
+        first.value += e->lo * (int32_t)size;
         *addr = direct_addr(g, &first);
-        *len = mk("0x%lxu", (unsigned long)(uint32_t)(e->hi - e->lo + 1));
+        *len = mk("0x%lxu", (unsigned long)((uint32_t)(e->hi - e->lo + 1) * size));
     } else if (e->kind == IRX_SUB_ARR && e->a->kind == IRX_ELEM && e->b->kind == IRX_CONST &&
                e->c->kind == IRX_CONST) {
         /* one row of an array of BYTES (BUGS.md T15): the byte element `a` is the place of
@@ -914,7 +926,13 @@ static void gen_effect(cg *g, const ir_expr *e)
          * (docs/measurements/backend-2026-10-11.md 1.20). Not a store of one element. */
         text_span(g, e->b, &da, &dl);
         v = gen(g, e->a);
-        out(g, "    planc_sfill(%s, %s, %s);\n", da.s, dl.s, v.s);
+        if (e->b->kind == IRX_ADDR_ARR && e->b->a->size > 1)
+            /* an array of halfwords or words: W3 := value; W3 SFILL (H3 for halfwords) -
+             * every ELEMENT gets the value (BUGS.md T7, probe WM01 "7 =: a") */
+            out(g, "    planc_sfill_wide(%s, %s, %du, %s);\n", da.s, dl.s, (int)e->b->a->size,
+                v.s);
+        else
+            out(g, "    planc_sfill(%s, %s, %s);\n", da.s, dl.s, v.s);
         return;
     }
     if (e->kind == IRX_INCR || e->kind == IRX_DECR) {

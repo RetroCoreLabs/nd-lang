@@ -203,6 +203,8 @@ void planc_load(uint32_t addr, const uint8_t *image, uint32_t bytes);
 void planc_bmove(uint32_t source, uint32_t target, uint32_t bytes);     /* BY BMOVE     */
 void planc_smove(uint32_t source, uint32_t source_len, uint32_t target, uint32_t target_len);
 void planc_sfill(uint32_t target, uint32_t target_len, uint32_t value); /* BYn SFILL    */
+/* Hn SFILL, Wn SFILL: target_len in bytes, size 2 or 4                                  */
+void planc_sfill_wide(uint32_t target, uint32_t target_len, uint32_t size, uint32_t value);
 
 uint32_t planc_init(uint32_t bottom, uint32_t demand, uint32_t total);  /* INIT         */
 uint32_t planc_ents(uint32_t pb, uint32_t demand, int has_operands);    /* ENTS         */

@@ -54,16 +54,25 @@ typedef struct {
     int         own_include; /* plancc gets "-I <directory of the probe>" (BE29: the
                                 names file of MONITOR_CALL lies beside it) */
     int         host_probe; /* it lies in tests/host/probes */
+    const char *date;       /* the tutorial mode: SOURCE_DATE_EPOCH for $DATE (MANIFEST,
+                               date=N; BUGS.md B6), or NULL */
+    const char *open;       /* the tutorial mode: the cause in tests/tutorial/HOST-OPEN, or
+                               NULL */
 } program;
 
-#define P(path) { path, 0, 0 }
-#define H(path) { path, 0, 1 }
+#define P(path) { path, 0, 0, NULL, NULL }
+#define H(path) { path, 0, 1, NULL, NULL }
 
-/* be/BE08 is NOT in the list, by decision (2026-10-12): it is the one documented
- * difference from PLANC-500 G (docs/measurements/backend-2026-10-11.md section 2).
- * The real compiler prints 300 there through a fault of its register memory; ours
- * follows the manual and prints 44. The probe and its .out stay in the oracle's
- * folder. Do not put BE08 back and do not change the compiler to print 300.
+/* How a program that fails is named: "FAILED " - or, in the tutorial mode, "open   " for
+ * one tests/tutorial/HOST-OPEN names. */
+static const char *fail_word = "FAILED ";
+
+/* be/BE08 is NOT in the list yet. The real compiler prints 300 there: for `u1 =: w` it
+ * writes `W1 =: w` with W1 still holding 300 (its register memory). The ND-500 back end
+ * copies that; the C back end has no register memory and prints 44, the manual's value.
+ * The owner decided on 2026-10-14 (PLAN.md Q21) that the host must print 300 too: BE08,
+ * RM07, PT01, PL01, FL04 and CS08 come into this list with PLAN.md todos A3 to A9. The
+ * decision of 2026-10-12 that kept the host on 44 is replaced by that one.
  *
  * MUST STAY IN STEP with the list in src/ndlink/tests/e2e_nd500.c: a probe added there
  * belongs here too, or this comment must say why not. Not in either list: a probe with
@@ -75,7 +84,7 @@ static const program programs[] = {
     P("be/BE09"), P("be/BE10"), P("be/BE11"), P("be/BE12"), P("be/BE13"), P("be/BE14"), P("be/BE15"), P("be/BE16"),
     P("be/BE17"), P("be/BE18"), P("be/BE19"), P("be/BE20"), P("be/BE21"), P("be/BE22"), P("be/BE23"), P("be/BE24"),
     P("be/BE26"), P("be/BE27"), P("be/BE28"),
-    { "be/BE29", 1, 0 },
+    { "be/BE29", 1, 0, NULL, NULL },
     P("be/BE33"), P("be/BE35"),
     P("dcl/DCL01"), P("dcl/DCL02"), P("dcl/DCL04"), P("dcl/DCL07"), P("dcl/DCL10"), P("dcl/DCL13"), P("dcl/DCL15"),
     P("dcl/DCL17"), P("dcl/DCL18"), P("dcl/DCL19"), P("dcl/DCL30"),
@@ -131,6 +140,12 @@ static const program programs[] = {
     /* pointers: the address of a record component, "++" and "--" on a pointer, FOR with
      * a pointer over an array (BUGS.md T12, T16) */
     P("be/AD01"), P("be/AD02"), P("be/AD03"),
+    /* NEW, DEMAND and DISPOSE under ON ROUTINEERROR: IF K RET behind the call, the handler
+     * is not called (docs/be-nd500/byte-differences.md 36) */
+    P("be/ND01"),
+    /* a whole array of words or halfwords moved into another, and one value stored into
+     * one (BUGS.md T7) */
+    P("be/WM01"),
     /* be/PKU08 is in the list since card R2: ours copies the real compiler there (the
      * uncut register is the value of a store into a component of some bits) and prints
      * 13 and 300 as the real program does. */
@@ -138,7 +153,7 @@ static const program programs[] = {
     /* the host path's own probes: arithmetic at its edges, OUTPUT formats */
     H("HST01"), H("HST02"), H("HST03"), H("HST04"), H("HSF01"), H("HSF02"),
     H("HST05"),
-    { NULL, 0, 0 }
+    { NULL, 0, 0, NULL, NULL }
 };
 
 /* libplanc asks a socket with select (runtime/planc_term.c); on Windows that is in
@@ -253,7 +268,7 @@ static int one_program(const program *prog)
     const char *dir = prog->host_probe ? E2E_HOST_PROBE_DIR : E2E_PROBE_DIR;
     const char *name = strrchr(prog->path, '/');
     char        src[1024], want_path[1024], work[1024], log[1100], include_opt[1100];
-    char        printed[1100];
+    char        printed[1100], date_env[96];
     char       *want, *got;
     size_t      want_len = 0, got_len = 0, r, w;
     int         ok;
@@ -264,6 +279,12 @@ static int one_program(const program *prog)
         int dir_len = (int)(name - prog->path);
         snprintf(include_opt, sizeof include_opt, "-I \"%s/%.*s\" ", dir,
                  dir_len > 0 ? dir_len - 1 : 0, prog->path);
+#ifdef E2E_TUTORIAL
+        /* ... and the directory that holds the MON-CALL-NAMES file of the probes, as the
+         * tutorial mode of e2e_nd500.c gives it (ch16/T1603 names monitor calls) */
+        snprintf(include_opt + strlen(include_opt), sizeof include_opt - strlen(include_opt),
+                 "-I \"%s\" ", E2E_NAMES_DIR);
+#endif
     }
     snprintf(src, sizeof src, "%s/%s.PLNC", dir, prog->path);
     snprintf(want_path, sizeof want_path, "%s/%s.out", dir, prog->path);
@@ -271,14 +292,23 @@ static int one_program(const program *prog)
 
     want = read_file(want_path, &want_len);
     if (want == NULL) {
-        printf("FAILED  %s: no %s.out beside the source\n", name, name);
+        printf("%s %s: no %s.out beside the source\n", fail_word, name, name);
         return 0;
     }
+    /* the day $DATE gives, for a program whose real output holds one (date=, BUGS.md B6) */
+    date_env[0] = '\0';
+    if (prog->date != NULL)
+#ifdef _WIN32
+        snprintf(date_env, sizeof date_env, "set \"SOURCE_DATE_EPOCH=%s\" && ", prog->date);
+#else
+        snprintf(date_env, sizeof date_env, "SOURCE_DATE_EPOCH=%s ", prog->date);
+#endif
     /* 1. compile to C */
     snprintf(log, sizeof log, "%s.plancc.log", work);
-    if (run("\"%s\" --emit c %s\"%s\" -o \"%s.c\" > \"%s\" 2>&1", E2E_PLANCC, include_opt, src,
-            work, log) != 0) {
-        printf("REFUSED %s: plancc --emit c did not compile it\n", name);
+    if (run("%s\"%s\" --emit c %s\"%s\" -o \"%s.c\" > \"%s\" 2>&1", date_env, E2E_PLANCC,
+            include_opt, src, work, log) != 0) {
+        printf("%s %s: plancc --emit c did not compile it\n", prog->open ? fail_word : "REFUSED",
+               name);
         show_log(log);
         free(want);
         return 0;
@@ -290,8 +320,8 @@ static int one_program(const program *prog)
              "-o \"%s.exe\" " SYSLIBS " > \"%s\" 2>&1",
              E2E_CC, E2E_CFLAGS, E2E_RUNTIME_INCLUDE, work, E2E_RUNTIME_LIB, work, log);
     if (ok != 0) {
-        printf("FAILED  %s: the C compiler did not take the text plancc wrote (%s.c)\n", name,
-               work);
+        printf("%s %s: the C compiler did not take the text plancc wrote (%s.c)\n", fail_word,
+               name, work);
         show_log(log);
         free(want);
         return 0;
@@ -299,10 +329,20 @@ static int one_program(const program *prog)
     /* 3. run */
     snprintf(log, sizeof log, "%s.stderr.log", work);
     snprintf(printed, sizeof printed, "%s.stdout", work);
+    /* A program that never ends must fail, not stop the test or fill the disk: on
+     * 2026-10-14 the tutorial program T1207 ran without end on the host and wrote 14 GB
+     * of output before it was killed. On POSIX it gets 60 seconds and 10 MB of output
+     * (ulimit -f counts blocks of 512 bytes); the real outputs are a few KB. The Windows
+     * shell has no such limit: there a program that never ends hangs the test (BUGS.md
+     * H14). */
+#ifdef _WIN32
     ok = run("\"%s.exe\" > \"%s\" 2> \"%s\"", work, printed, log);
+#else
+    ok = run("ulimit -f 20480; timeout 60 \"%s.exe\" > \"%s\" 2> \"%s\"", work, printed, log);
+#endif
     got = read_file(printed, &got_len);
     if (ok != 0 || got == NULL) {
-        printf("FAILED  %s: the program did not run to its end\n", name);
+        printf("%s %s: the program did not run to its end\n", fail_word, name);
         show_log(log);
         free(got);
         free(want);
@@ -318,7 +358,8 @@ static int one_program(const program *prog)
     if (ok)
         printf("passed  %s\n", name);
     else {
-        printf("FAILED  %s: it prints something else than the real compiler's program\n", name);
+        printf("%s %s: it prints something else than the real compiler's program\n",
+               fail_word, name);
         show_difference(got, got_len, want, want_len);
     }
     free(got);
@@ -326,6 +367,133 @@ static int one_program(const program *prog)
     return ok;
 }
 
+#ifdef E2E_TUTORIAL
+/*
+ * THE TUTORIAL MODE (PLAN.md phase 8 todo 1 (b)): the four steps for every program of the
+ * tutorial (tests/tutorial/MANIFEST) that has a NAME.out - what the real PLANC-500 G's
+ * program printed on the ND-500 - run natively. The same rules as tutorial_nd500
+ * (src/ndlink/tests/e2e_nd500.c, "THE TUTORIAL MODE"), with the list of the programs that
+ * do not pass yet in tests/tutorial/HOST-OPEN: a named program that fails is "open", one
+ * that passes fails the test until its line is taken out, a line must cite a BUGS.md entry
+ * and name a program of the MANIFEST, and a program that fails without a line fails the
+ * test. The fields input= and needs= of the MANIFEST are not read: the host refuses INPUT
+ * (BUGS.md T1) and its monitor calls are ndmonlib's.
+ */
+#define TUT_MAX 512
+
+static int split_lines(char *text, char **lines, int max)
+{
+    int   n = 0;
+    char *p = text;
+    while (p && *p) {
+        char *e = strchr(p, '\n');
+        if (e)
+            *e = '\0';
+        if (e && e > p && e[-1] == '\r')
+            e[-1] = '\0';
+        if (*p && *p != '#' && n < max)
+            lines[n++] = p;
+        p = e ? e + 1 : NULL;
+    }
+    return n;
+}
+
+int main(void)
+{
+    static char *man[TUT_MAX], *opn[TUT_MAX];
+    static char  used[TUT_MAX];
+    char         path[1024];
+    char        *man_text, *open_text;
+    size_t       len = 0;
+    int          nman, nopn = 0, i, k;
+    int          passed = 0, failed = 0, open = 0, no_out = 0;
+
+    (void)programs;                     /* the list of the other mode */
+    snprintf(path, sizeof path, "%s/MANIFEST", E2E_PROBE_DIR);
+    man_text = read_file(path, &len);
+    if (man_text == NULL) {
+        printf("FAILED  cannot read %s\n", path);
+        return 1;
+    }
+    nman = split_lines(man_text, man, TUT_MAX);
+    snprintf(path, sizeof path, "%s/HOST-OPEN", E2E_PROBE_DIR);
+    open_text = read_file(path, &len);
+    if (open_text != NULL)
+        nopn = split_lines(open_text, opn, TUT_MAX);
+
+    for (i = 0; i < nman; i++) {
+        program prog;
+        char   *sp = strchr(man[i], ' '), *f;
+        FILE   *o;
+        int     r;
+
+        memset(&prog, 0, sizeof prog);
+        if (sp)
+            *sp = '\0';
+        prog.path = man[i];
+        prog.own_include = 1;                   /* an include file lies beside its program */
+        for (f = sp ? sp + 1 : NULL; f && *f; ) {
+            char *e = strchr(f, ' ');
+            if (e)
+                *e = '\0';
+            if (strncmp(f, "date=", 5) == 0)
+                prog.date = f + 5;
+            f = e ? e + 1 : NULL;
+        }
+        for (k = 0; k < nopn; k++) {
+            size_t pl = strlen(prog.path);
+            if (strncmp(opn[k], prog.path, pl) == 0 && opn[k][pl] == ' ') {
+                used[k] = 1;
+                prog.open = opn[k] + pl + 1;
+            }
+        }
+        snprintf(path, sizeof path, "%s/%s.out", E2E_PROBE_DIR, prog.path);
+        o = fopen(path, "rb");
+        if (o == NULL) {
+            if (prog.open) {
+                printf("FAILED  %s: it is on tests/tutorial/HOST-OPEN and has no .out - take "
+                       "its line out\n", prog.path);
+                failed++;
+            } else
+                no_out++;
+            continue;
+        }
+        fclose(o);
+        fail_word = prog.open ? "open   " : "FAILED ";
+        r = one_program(&prog);
+        fail_word = "FAILED ";
+        if (r && prog.open) {
+            printf("FAILED  %s: it is on tests/tutorial/HOST-OPEN and it passes now - take its "
+                   "line out (%s)\n", prog.path, prog.open);
+            failed++;
+        } else if (r)
+            passed++;
+        else if (prog.open) {
+            if (strstr(prog.open, "BUGS.md ") == NULL) {
+                printf("FAILED  %s: its line in tests/tutorial/HOST-OPEN cites no BUGS.md "
+                       "entry\n", prog.path);
+                failed++;
+            } else {
+                printf("        (%s)\n", prog.open);
+                open++;
+            }
+        } else
+            failed++;
+    }
+    for (k = 0; k < nopn; k++)
+        if (!used[k]) {
+            printf("FAILED  a line of tests/tutorial/HOST-OPEN names no program of the "
+                   "MANIFEST: %s\n", opn[k]);
+            failed++;
+        }
+    printf("%d tutorial programs: %d print natively what the real compiler's program prints, "
+           "%d open (named in tests/tutorial/HOST-OPEN), %d failed, %d have no output to "
+           "compare\n", nman, passed, open, failed, no_out);
+    free(man_text);
+    free(open_text);
+    return failed ? 1 : 0;
+}
+#else
 int main(void)
 {
     int i, passed = 0, failed = 0;
@@ -339,3 +507,4 @@ int main(void)
            failed);
     return failed ? 1 : 0;
 }
+#endif
