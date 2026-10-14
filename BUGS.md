@@ -2900,7 +2900,11 @@ the new node `IRX_TEXTREL` (`src/ir/ir.h`), made by `relation` in `src/fe/lower.
 in `src/be-nd500/regs.inc` exactly as measured below. Probe `tests/oracle/be/TR01` is the real object and
 domain and is in `e2e_nd500`; the tutorial program `ch08/T0809` passes. Unit case `be_nd500.bytes_relation`.
 Still stopping by name: two BYTES in a CONDITION, `<=` `>` `>=`, other sides; the host back end refuses
-the node by name. **Open:** two records compared (`ch09/T0901`).
+the node by name. **Built 2026-10-14 as well: two records compared with `=`** (records of the module or of
+the frame): the set relation's byte loop over the size of the record (`relation` in `src/fe/lower.c` makes
+an `IRX_SETREL`). Probe `tests/oracle/be/RQ01` (records of 16 and 6 bytes, equal and not, of a routine) is
+the real object and domain and is in `e2e_nd500`; `ch09/T0901` passes. Unit case `be_nd500.record_relation`.
+`><` and other places of records stop by name (not measured).
 
 `OUTPUT(1,'L',p = q)` with `p` and `q` BYTES (`ch08/T0809`), and `IF p1 = p2` with two records
 (`ch09/T0901` lines 21 and 23): "not compiled yet: this kind of data-element in an expression".

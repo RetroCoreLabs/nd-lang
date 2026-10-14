@@ -7,7 +7,6 @@ ch04/T0405 BUGS.md T1: the value of OUTPUT is not built (OUTPUT(1,'I',12345) =: 
 ch04/T0407 BUGS.md T1: the value of INPUT is not built (INPUT(1,'I8',n) =: got)
 ch08/T0810 BUGS.md T15: one row of an array of BYTES as a text is not built (OUTPUT(1,'A',town(i)))
 ch08/T0811 BUGS.md T1: the value of INPUT is not built (INPUT(1,'A8',who) =: got)
-ch09/T0901 BUGS.md T8: two records compared as a whole are not built (IF p1 = p2)
 ch13/T1306 BUGS.md T9: FOR over the members of a set that is a data-element is not built
 ch15/T1509 BUGS.md B6: $DATE is not built
 ch16/T1601 BUGS.md B3: REAL is not built

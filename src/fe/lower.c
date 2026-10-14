@@ -859,6 +859,7 @@ static ir_expr *desc_word(lowerer *lw, const ir_expr *desc, int k);
 static int is_array_node(const fe_node *n);
 static ir_expr *field_elem_place(lowerer *lw, const fe_node *n);
 static ir_expr *array_argument(lowerer *lw, const fe_node *n);
+static int record_base(lowerer *lw, const fe_node *n, ir_var **var, uint32_t *off);
 
 /* Brings a value to the size its user needs (CP 4.4): a narrower value is widened, a
  * constant simply takes the size, a wider value is left alone - its user takes the low
@@ -1363,6 +1364,49 @@ static ir_expr *relation(lowerer *lw, const fe_node *n)
     ir_expr *e = new_expr(lw, IRX_REL, bool_size(lw)), *a, *b;
     if (set_type_of(n->kids[0]) || set_type_of(n->kids[1]))
         return set_relation(lw, n);                  /* CP 9.2 lines 21, 22 */
+    /*
+     * TWO RECORDS COMPARED WITH "=" (BUGS.md T8)
+     *
+     * Rule: the same loop over the bytes that compares two sets (IRX_SETREL, value 0),
+     *   over the size of the record:
+     *     W STZ i ; top: W2 := i ; BY1 := a(W2) ; BY3 := b(W2) ; BY1 COMP BY3 ;
+     *     IF >< GO not-equal ; W LOOPI i,size-1,top
+     * Evidence: PLANC-500 G on the tutorial program tests/tutorial/ch09/T0901 line 21,
+     *   "IF p1 = p2 THEN" with records of 16 bytes: W STZ B.34B; W2 := B.34B; BY1 := p1(W2);
+     *   BY3 := p2(W2); BY1 COMP BY3; IF >< GO; W LOOPI B.34B,17B; probe tests/oracle/be RQ01.
+     * Limit: "=" between two records of the module or of the frame of the same size, the
+     *   ND-500 layout. "><", records behind pointers, parameters and elements stop by name.
+     */
+    if (lw->res->opt.data_layout != 100 && n->nkids == 2 && n->kids[0] && n->kids[1] &&
+        n->kids[0]->type && n->kids[1]->type && n->kids[0]->type->kind == TY_RECORD &&
+        n->kids[1]->type->kind == TY_RECORD) {
+        ir_var *va = NULL, *vb = NULL;
+        uint32_t oa = 0, ob = 0, size = n->kids[0]->type->rec_size;
+        ir_expr *x;
+        if (n->op != PLANC_OP_EQ || !size || size != n->kids[1]->type->rec_size ||
+            !record_base(lw, n->kids[0], &va, &oa) || !record_base(lw, n->kids[1], &vb, &ob)) {
+            refuse(lw, n, "this relation between two records (only = between two records of "
+                          "the module or of the frame is built)");
+            return NULL;
+        }
+        x = new_expr(lw, IRX_SETREL, 4);
+        if (va) {
+            x->a = new_expr(lw, IRX_VAR, 1);
+            x->a->var = va;
+            x->a->value = (int32_t)oa;
+        } else
+            x->a = new_local(lw, oa, 1);
+        if (vb) {
+            x->b = new_expr(lw, IRX_VAR, 1);
+            x->b->var = vb;
+            x->b->value = (int32_t)ob;
+        } else
+            x->b = new_local(lw, ob, 1);
+        x->lo = (int32_t)size;
+        x->value = 0;
+        x->is_bool = 1;
+        return x;
+    }
     /*
      * TWO BYTES COMPARED AS A WHOLE (BUGS.md T8)
      *

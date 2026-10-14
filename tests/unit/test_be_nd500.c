@@ -2679,6 +2679,35 @@ static void t_bytes_relation(void)
     expect_program("two BYTES compared", src, want, sizeof want / sizeof want[0]);
 }
 
+/* Two records compared with "=" in a condition (BUGS.md T8; probe be/RQ01 and the tutorial
+ * program T0901 on PLANC-500 G): the byte loop of a set relation over the size of the record
+ * - W STZ i; W2 := i; BY1 := p1(W2); BY3 := p2(W2); BY1 COMP BY3; IF >< GO; W LOOPI. */
+static void t_record_relation(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "TYPE small = RECORD\n"
+        "  INTEGER2 : a\n"
+        "  INTEGER : b\n"
+        "ENDRECORD\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "small : s1, s2\n"
+        "INTEGER : n\n"
+        "PROGRAM : main\n"
+        "  INISTACK stack\n"
+        "  IF s1 = s2 THEN 1 =: n ENDIF\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        "by1 := d_S1(r2)\n",
+        "by3 := d_S2(r2)\n",
+        "        by1 comp r3\n"
+        "        if >< go ",
+        "        w loopi "
+    };
+    expect_program("two records compared", src, want, sizeof want / sizeof want[0]);
+}
+
 /* No RET for the ENDROUTINE behind a CASE in which every group ends with RETURN - also
  * when the CASE has NO ELSE group (card R4; probe be/CS08 on PLANC-500 G: no RET at program
  * 110B, a value without a group runs on into the next routine). The manual's reading is
@@ -3094,6 +3123,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.operator_named_routine", t_operator_named_routine },
     { "be_nd500.macro_quoted_parameter_after_blank", t_macro_quoted_parameter_after_blank },
     { "be_nd500.bytes_relation", t_bytes_relation },
+    { "be_nd500.record_relation", t_record_relation },
     { "be_nd500.case_all_return_no_ret", t_case_all_return_no_ret },
     { "be_nd500.packed_value_uncut", t_packed_value_uncut },
     { "be_nd500.for_enum_reverse_unsigned", t_for_enum_reverse_unsigned },

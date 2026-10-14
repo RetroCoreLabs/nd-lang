@@ -1,0 +1,36 @@
+MODULE rq01
+% Two RECORDS compared with "=" in a condition (BUGS.md T8; the tutorial program T0901,
+% "IF p1 = p2 THEN"): records of the module that differ, that are the same after a copy, a
+% record of 16 bytes and one of 6, and two records of a routine.
+TYPE person = RECORD
+  BYTES : pname(1:8)
+  INTEGER : born
+  BOOLEAN : member
+ENDRECORD
+TYPE small = RECORD
+  INTEGER2 : a
+  INTEGER : b
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+person : p1, p2
+small : s1, s2
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I4',v)
+ENDROUTINE
+ROUTINE VOID,VOID : loc
+  small : l1, l2
+  1 =: l1.a ; 2 =: l1.b
+  l1 =: l2
+  IF l1 = l2 THEN p(5) ELSE p(6) ENDIF
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  'Kari    ' =: p1.pname ; 1962 =: p1.born
+  IF p1 = p2 THEN p(1) ELSE p(2) ENDIF
+  p1 =: p2
+  IF p1 = p2 THEN p(1) ELSE p(2) ENDIF
+  7 =: s1.b
+  IF s1 = s2 THEN p(3) ELSE p(4) ENDIF
+  loc
+ENDROUTINE
+ENDMODULE
