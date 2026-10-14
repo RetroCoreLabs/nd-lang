@@ -3147,6 +3147,12 @@ into a work folder; no probe of its own yet):
 
 ### T9 - FOR over the members of a set that is a data-element is not built (BUILT 2026-10-14)
 
+**IN REVERSE, the same day:** probe `tests/oracle/be/FS02` - PLANC-500 G warns `NOT IMPLEMENTED` at the
+FOR and writes the forward loop (prints 1 4 6, 0 3 17 20; `docs/real-compiler-faults.md` 1.25). Ours
+does the same: the warning in the front end, REVERSE not read by the lowering. On the way: a constant
+member 0 is loaded as a word, `W1 := 0B` (line 22, `0 INSERT s`), where 3 is `BY2 := 3B`
+(`bit_operand` in `regs.inc`). FS02 is the real object and domain and is in `e2e_nd500` and `e2e_host`.
+
 **Built 2026-10-14** from probe `tests/oracle/be/FS01` on PLANC-500 G, the real object and domain, in
 `e2e_nd500` and `e2e_host`. The control variable runs over every member the set TYPE can hold, from 0: an
 enumeration to its last value (`W INCR d; W COMP2 d,6B; IF <<= GO`), a set of numbers to the last bit of its

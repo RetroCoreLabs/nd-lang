@@ -254,6 +254,9 @@ typedef enum {
                                         CMD22, CMD23, CMD26, CMD34) */
     PLANC_D_INITIAL_ILLEGAL,         /* "INITIAL VALUE ILLEGAL HERE \"<name>\"": a data-element of
                                         a routine with a start value (probe MS08, BUGS.md B8) */
+    PLANC_D_NOT_IMPLEMENTED,         /* warning "NOT IMPLEMENTED": FOR over a set IN REVERSE -
+                                        the real compiler then writes the loop forward (probe
+                                        FS02) */
     PLANC_D_RECORD_SPEC,             /* warning "- IN RECORD SPECIFICATION": behind ILLEGAL
                                         SYNTAX for a component on the line of RECORD (probes
                                         RC01, RC03; BUGS.md B9) */

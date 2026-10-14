@@ -20,11 +20,11 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | Gate | Result |
 |---|---|
 | `planc_unit_tests` | 192 of 192 |
-| `bytes_nd500` (ND-500 object = the real one) | 346 of 346 probes |
-| `domains_nd500` (whole `:DOM` = the real one) | 355; 1 refused by name |
-| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 329 of 329 |
+| `bytes_nd500` (ND-500 object = the real one) | 347 of 347 probes |
+| `domains_nd500` (whole `:DOM` = the real one) | 356; 1 refused by name |
+| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 330 of 330 |
 | `tutorial_nd500` | 130 of 131; open: `ch16/T1601` (REAL, B3) |
-| `e2e_host` (runs natively) | 205 of 205 |
+| `e2e_host` (runs natively) | 206 of 206 |
 | `tutorial_host` (the tutorial, natively) | 127 of 131; 4 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
 | `ndlink_oracle` | 171 links, the real file every byte |
 | `e2e_nd100` (tree `a31d1f0`) | 186 of 186 probes, 222 of 222 designed probes; 3 written differences (D12, D25, D26) |
@@ -86,7 +86,6 @@ Exit gate: nothing refused by name that a real program can reach.
 |---|---|---|
 | D1 | INPUT into a BYTES parameter, a READ WRITE parameter, a component of a record in the frame or behind a pointer: measure, then build (INTEGER value parameter IN03, WRITE parameter and module record component IN05 are done) | probe built and matching |
 | D2 | A row of BYTES as a parameter | the same |
-| D3 | FOR over a set IN REVERSE | the same |
 | D4 | The other inline assembly forms; the message `OPERATION NOT RECOGNIZED` (`ASM4`) | the same |
 | D5 | Records compared as a whole (T8, records half) | the same |
 | D6 | Packed: `++` `--` `:=:` WRITE parameter, FOR variable in a local record, behind a pointer, in an array element | each built and matching |

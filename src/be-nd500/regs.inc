@@ -1758,7 +1758,9 @@ static const char *bit_operand(emitter *em, const ir_expr *e, char *buf, size_t 
         make_clean(em, r, (int)e->b->a->size);
     } else {
         eval(em, e->b, &v);
-        if (v.kind == V_CONST && e->value != 4 && v.k >= 0 && v.k <= 65535)
+        /* (the member 0 is loaded as a word, W1 := 0B, where 3 is BY2 := 3B: probe
+         * tests/oracle/be FS02 line 22, "0 INSERT s" beside "3 INSERT s") */
+        if (v.kind == V_CONST && e->value != 4 && v.k >= 1 && v.k <= 65535)
             v.size = v.k <= 255 ? 1 : 2;
         r = load_value(em, &v, 0);
         consume(em, &v);

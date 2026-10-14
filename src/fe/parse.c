@@ -3624,6 +3624,12 @@ static fe_node *parse_statement(parser *p)
                 add(p, n, parse_expr(p, 6));
             while (accept_punct(p, ','));
             p->ranges--;
+            if ((n->flags & NF_REVERSE) && n->nkids == 2 && n->kids[1] && n->kids[1]->type &&
+                n->kids[1]->type->kind == TY_SET && !p->failed)
+                /* FOR over the members of a set IN REVERSE: the warning NOT IMPLEMENTED at
+                 * the FOR, and the real compiler writes the loop forward (probe
+                 * tests/oracle/be FS02 lines 15 and 23; the lowering ignores REVERSE there) */
+                diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_NOT_IMPLEMENTED, "NOT IMPLEMENTED");
             if (!p->failed && check_for(p, n, in_tok)) {
                 /* after the error the rest of the line is not read: the ENDFOR on it
                  * is lost, and the FOR is closed by whatever closes it later (probes

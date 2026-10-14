@@ -1,0 +1,28 @@
+MODULE fs02
+% PLAN.md D3: FOR over the members of a set data-element IN REVERSE (FS01 has the forward
+% loop): an enumeration set and a set of a range, members printed in the order met.
+INTEGER ARRAY : stack(0:300)
+TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)
+day SET : u
+INTEGER RANGE (0:20) SET : s
+day : d
+INTEGER RANGE (0:20) : k
+PROGRAM : main
+  INISTACK stack
+  tue INSERT u
+  fri INSERT u
+  sun INSERT u
+  FOR d IN REVERSE u DO
+    OUTPUT(1,'I3',d FORCE INTEGER)
+  ENDFOR
+  OUTPUT(1,'A','$')
+  3 INSERT s
+  17 INSERT s
+  20 INSERT s
+  0 INSERT s
+  FOR k IN REVERSE s DO
+    OUTPUT(1,'I3',k)
+  ENDFOR
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

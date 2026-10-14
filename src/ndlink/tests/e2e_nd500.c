@@ -234,7 +234,7 @@ static const program programs[] = {
     /* one row of an array of BYTES as a text (BUGS.md T15) */
     P("be/BR01"), P("be/BR02"),
     /* FOR over the members of a set; CONVERT of an enumeration (BUGS.md T9) */
-    P("be/FS01"), P("be/CV01"),
+    P("be/FS01"), P("be/CV01"), P("be/FS02"),
     /* an inline assembly line (BUGS.md A1); not on the host, which refuses it */
     P("pre/ASM1"), P("pre/ASM3"),
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */

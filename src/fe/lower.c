@@ -4566,14 +4566,20 @@ static void lower_for(lowerer *lw, const fe_node *n)
                  *   eight bytes (limit 77B = 63: the control variable ends at 64, outside
                  *   its range - docs/real-compiler-faults.md), a set of a routine. The
                  *   program prints 2 5 6 1 33 40 2 5 6; the tutorial program T1306.
-                 * Limit: sets of at most eight bytes, not IN REVERSE, the ND-500 layout;
-                 *   the rest is refused by name (not measured).
+                 * IN REVERSE: the real compiler warns NOT IMPLEMENTED at the FOR (the
+                 *   front end, parse.c) and writes the loop forward, the same code as
+                 *   without REVERSE (probe tests/oracle/be FS02, linked in spite of the
+                 *   warning: it prints 1 4 6 and 0 3 17 20; docs/real-compiler-faults.md).
+                 *   So `reverse` is not read here.
+                 * Limit: sets of at most eight bytes, the ND-500 layout; the rest is
+                 *   refused by name (not measured).
                  */
                 uint32_t bytes = 0, members = 0;
                 int is_enum = 0;
-                if (reverse || lw->res->opt.data_layout == 100 ||
+                (void)reverse;
+                if (lw->res->opt.data_layout == 100 ||
                     !set_shape(set_type_of(item), &bytes, &members, &is_enum) || bytes > 8) {
-                    refuse(lw, item, "FOR over a set IN REVERSE, of more than eight bytes, or "
+                    refuse(lw, item, "FOR over a set of more than eight bytes, or "
                                      "on the ND-100 (BUGS.md T9: not measured)");
                     break;
                 }

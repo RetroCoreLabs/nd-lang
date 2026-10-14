@@ -177,6 +177,12 @@ Sections:
 - **Probes:** `oracle100/PKN3`. **Recorded:** `BUGS.md` A20.
 - **Ours:** refuses every data-element of that type by name. The owner decides.
 
+### 1.25 FOR over a set IN REVERSE runs forward (ND-500)
+- **Real:** `FOR d IN REVERSE u DO`, with `u` a set data-element, gets the warning `NOT IMPLEMENTED` at the FOR and is compiled as the same loop without REVERSE: the members come in rising order (`tue, fri, sun` prints 1 4 6; `0, 3, 17, 20` prints 0 3 17 20).
+- **Why wrong:** RM 7157: IN REVERSE goes downwards. The compiler says it does not do it, and then does the other thing instead of refusing the program.
+- **Probes:** `be/FS02` (linked in spite of the warning). **Recorded:** `BUGS.md` T9.
+- **Ours:** copies it on the ND-500 and the host - the same warning, the forward loop, the real object (2026-10-14).
+
 ---
 
 ## 2. Strange but harmless
