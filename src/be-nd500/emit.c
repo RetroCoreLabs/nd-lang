@@ -92,6 +92,10 @@
  * n-th such routine are written from TEMP_VIRTUAL + (n + 1) * TEMP_REGION up. */
 #define TEMP_REGION  0x00400000
 
+/* Where the facts for a host program go (nd500_emit_facts; src/ir/ir_facts.h), or NULL.
+ * Defined again in front of regs.inc, which writes most of them. */
+static ir_facts *fact_sink;
+
 struct regmem;                      /* the register memory: regs.inc */
 
 typedef struct {
@@ -174,6 +178,7 @@ typedef struct {
                                        unit case be_nd500.limits. */
     char   *pend_text;              /* the characters of the statement being written */
     size_t  pend_text_len, pend_text_cap;
+    long    pend_last;                  /* the literal pooled last into pend_text (pool_text) */
     char   *pend_desc;              /* its descriptors */
     size_t  pend_desc_len, pend_desc_cap;
     unsigned char *text_done;       /* per string literal of the module: 1 when its
@@ -341,6 +346,12 @@ static void pool_text(emitter *em, long index)
     if (em->text_done[index])
         return;
     em->text_done[index] = 1;
+    /* for a host program: this literal follows the one pooled last in the same run, with
+     * no gap (ir_facts.h, RUN; BUGS.md A9) */
+    if (em->pend_text_len)
+        ir_facts_add(fact_sink, &em->unit->strings[em->pend_last], IR_FACT_RUN, (int)index, 0,
+                     NULL);
+    em->pend_last = index;
     n = snprintf(line, sizeof line, "s_%lu:\n", (unsigned long)(em->string_base + (size_t)index));
     grow(&em->pend_text, &em->pend_text_len, &em->pend_text_cap, line, (size_t)n);
     for (i = 0; i < st->len; i++) {

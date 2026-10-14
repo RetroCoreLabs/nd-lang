@@ -30,6 +30,12 @@
  *                          call, whose handler may use the same word for its own part
  *                          result (docs/be-nd500/byte-differences.md 32, probe FL04): the C
  *                          program puts the value there and reads it back from there.
+ *   RUN   string, reg      the string literal `string` (a const ir_string * of the unit) is
+ *                          followed in the data, with no gap, by literal number `reg` of the
+ *                          same unit: the real compiler puts the characters of all literals
+ *                          of a statement in one run (CP 1.4). The real #GETNO reads one byte
+ *                          past a format text, so the host lays its literals out the same
+ *                          way (BUGS.md A9, probe FM01: 'A3' then '9abcdef' is A39).
  *   STOP  node, text       the ND-500 back end served a read from a register whose content
  *                          the C side was not told: the host compile stops by name with
  *                          `text` rather than print a value that may be wrong.
@@ -45,7 +51,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { IR_FACT_KEEP = 1, IR_FACT_FROM, IR_FACT_STOP, IR_FACT_CONST, IR_FACT_WORD };
+enum { IR_FACT_KEEP = 1, IR_FACT_FROM, IR_FACT_STOP, IR_FACT_CONST, IR_FACT_WORD,
+       IR_FACT_RUN };
 
 typedef struct {
     const void *node;           /* a const ir_expr * */

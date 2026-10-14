@@ -225,6 +225,8 @@ static const program programs[] = {
     P("pre/MAC31"),
     /* two BYTES compared as a whole, as a value (BUGS.md T8) */
     P("be/TR01"), P("be/RQ01"),
+    /* the byte after a format text is the next literal of the statement (BUGS.md A9) */
+    P("be/FM01"),
     /* INPUT, and the value of OUTPUT and INPUT (BUGS.md T1). What IN01 and IN02 read is
      * the line the emulator's shell gets after the domain name, EXIT, as when the real
      * ones ran (tools/oracle/planc500-oracle.sh) */

@@ -1,0 +1,17 @@
+MODULE fm01
+% The byte after a format text (BUGS.md A9; PLAN.md A13): the real #GETNO reads one byte
+% past the format and takes it as a digit of the width. Format 'A' followed in the same
+% statement by a text that starts with a digit; then 'A3' the same way; then 'A' with a
+% text that starts with a letter, for the plain case.
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','[')
+  OUTPUT(1,'A','2345678')
+  OUTPUT(1,'A',']$[')
+  OUTPUT(1,'A3','9abcdef')
+  OUTPUT(1,'A',']$[')
+  OUTPUT(1,'A','abc')
+  OUTPUT(1,'A',']$')
+ENDROUTINE
+ENDMODULE

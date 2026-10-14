@@ -357,6 +357,7 @@ static txt gen(cg *g, const ir_expr *e);
 static void gen_output(cg *g, const ir_stmt *s);
 static void build_sub_array(cg *g, const ir_expr *e, txt d[3]);
 static void text_span(cg *g, const ir_expr *e, txt *addr, txt *len);
+static uint32_t string_layout(cg *g, const ir_unit *u, uint32_t *off);
 
 /* A place that needs working out - an array element, a bit, storage behind an address -
  * is used in two steps, as in emit.c: place_prepare works out the index or the address
@@ -974,9 +975,8 @@ static txt gen_node(cg *g, const ir_expr *e)
 
 /* One side of a text move or a fill as "address of the first byte, length in bytes" -
  * what the string descriptor of emit.c's text_descriptor holds (CP 1.4).
- * The address of a string literal is worked out here by the same sum as in module_size
- * and emit_placing below: the three MUST STAY IN STEP (see module_size for the layout
- * and for where it is not the ND-500's).
+ * The address of a string literal comes from string_layout below, as for emit_placing
+ * (the runs of the real compiler; BUGS.md A9).
  * Refused: a text that is neither a literal nor a whole array at a known place - a
  * BYTES parameter, a part of an array. The real compiler takes a part of an array on
  * either side of a text store (tutorial program ch08/T0805, docs/tutorial/
@@ -984,10 +984,16 @@ static txt gen_node(cg *g, const ir_expr *e)
 static void text_span(cg *g, const ir_expr *e, txt *addr, txt *len)
 {
     if (e->kind == IRX_ADDR_STR) {
-        uint32_t at = (g->unit->data_size + 3u) / 4u * 4u;
-        int32_t i;
-        for (i = 0; i < e->value; i++)
-            at += (g->unit->strings[i].len + 3u) / 4u * 4u;
+        /* where string_layout puts literal n (BUGS.md A9: the runs of the real compiler) */
+        uint32_t *off = (uint32_t *)calloc(g->unit->nstrings ? g->unit->nstrings : 1u,
+                                           sizeof *off);
+        uint32_t  at = 0;
+        if (off) {
+            string_layout(g, g->unit, off);
+            at = off[e->value];
+            free(off);
+        } else
+            refuse(g, "out of memory");
         *addr = mk("(D%d + 0x%lxu)", g->module, (unsigned long)at);
         *len = mk("0x%lxu", (unsigned long)g->unit->strings[e->value].len);
     } else if (e->kind == IRX_ADDR_ARR && (e->a->kind == IRX_VAR || e->a->kind == IRX_LOCAL)) {
@@ -1779,10 +1785,11 @@ static void emit_bytes(cg *g, const uint8_t *p, uint32_t n)
     out(g, "\n");
 }
 
-/* How many bytes the module needs: its data-elements, then the text of every string
- * literal, each on a multiple of four (emit.c puts them in the same order).
+/* The history of the layout of the literals on the host (the layout itself is in
+ * string_layout below, since 2026-10-14):
  *
- * CORRECTION 2026-10-12 - the bracket above, and docs/host/design.md 1, no longer hold:
+ * CORRECTION 2026-10-12 - "each literal on a multiple of four, in the order emit.c puts
+ * them", and docs/host/design.md 1, did not hold:
  *   - design.md 1 says each literal is "the text, zeros up to a multiple of four, and
  *     12 bytes for its descriptor". This code writes NO descriptor into the data: the
  *     text and its padding only. A descriptor is built where it is used
@@ -1799,17 +1806,68 @@ static void emit_bytes(cg *g, const uint8_t *p, uint32_t n)
  * the NEXT literal of the module. On the ND-500, by emit.c's header, it is the first
  * character of the next literal of the SAME statement when there is one
  * (OUTPUT(1,'A3','xyz') is the five bytes A3xyz), so a format text followed by a value
- * text that starts with a digit is where the two can part. Whether any probe of the
- * gate has that shape was not checked. Not listed in BUGS.md.
+ * text that starts with a digit is where the two can part. BUGS.md A9; measured
+ * 2026-10-14 with probe FM01 (the real program prints '9abcdef' with 'A3' in a field of
+ * 39) and fixed by string_layout.
  *
  * MUST STAY IN STEP: the same sum is in text_span (the address of literal n) and in
  * emit_placing (where its bytes are loaded). Change one and change all three. */
-static uint32_t module_size(const ir_unit *u)
+/*
+ * WHERE THE LITERALS LIE (BUGS.md A9, fixed 2026-10-14)
+ *
+ * The real compiler puts the characters of all literals of a statement in one run, with
+ * no gap, then zeros up to a multiple of four (src/be-nd500/emit.c, pool_text; CP 1.4).
+ * The ND-500 back end says which literal follows which in a run (RUN facts, ir_facts.h),
+ * and the literals are laid out here the same way: a run from the first literal no other
+ * one is followed by, each next one right behind it, the run padded to four. What the
+ * real compiler puts behind a run that is a multiple of four long - that statement's
+ * descriptors, which begin with an address (08 ...) or a length - is not copied: here
+ * the next run or zeros follow; neither is a digit for #GETNO. Without RUN facts every
+ * literal is a run of its own: the layout this file had before.
+ * Probe FM01: OUTPUT(1,'A3','9abcdef') prints the text in a field of 39 on the ND-500.
+ * Fills off[i] with the offset of literal i in the module's data; returns the size.
+ * text_span, module_size and emit_placing all take the offsets from here.
+ */
+static uint32_t string_layout(cg *g, const ir_unit *u, uint32_t *off)
 {
     uint32_t at = (u->data_size + 3u) / 4u * 4u;
-    size_t i;
-    for (i = 0; i < u->nstrings; i++)
-        at += (u->strings[i].len + 3u) / 4u * 4u;
+    size_t   n = u->nstrings, i;
+    long    *next = n ? (long *)malloc(n * sizeof *next) : NULL;
+    unsigned char *is_next = n ? (unsigned char *)calloc(n, 1) : NULL,
+                  *placed = n ? (unsigned char *)calloc(n, 1) : NULL;
+    int      pass;
+
+    if (n && (!next || !is_next || !placed)) {
+        refuse(g, "out of memory");
+        free(next);
+        free(is_next);
+        free(placed);
+        return at;
+    }
+    for (i = 0; i < n; i++) {
+        const ir_fact *f = fact_of(g, &u->strings[i], IR_FACT_RUN);
+        next[i] = f && f->reg >= 0 && (size_t)f->reg < n ? f->reg : -1;
+        if (next[i] >= 0)
+            is_next[next[i]] = 1;
+    }
+    /* first every run from its head, in the order of the heads; then anything left (a
+     * literal whose head was never pooled) as a head of its own */
+    for (pass = 0; pass < 2; pass++)
+        for (i = 0; i < n; i++) {
+            long j = (long)i;
+            if (placed[i] || (pass == 0 && is_next[i]))
+                continue;
+            while (j >= 0 && !placed[j]) {
+                off[j] = at;
+                at += u->strings[j].len;
+                placed[j] = 1;
+                j = next[j];
+            }
+            at = (at + 3u) / 4u * 4u;
+        }
+    free(next);
+    free(is_next);
+    free(placed);
     return at;
 }
 
@@ -1860,22 +1918,23 @@ static void emit_declarations(cg *g, const ir_unit *u)
 /* The statements that put one module into the address space. */
 static void emit_placing(cg *g, const ir_unit *u)
 {
-    uint32_t at = (u->data_size + 3u) / 4u * 4u;
+    uint32_t *off = u->nstrings ? (uint32_t *)calloc(u->nstrings, sizeof *off) : NULL;
+    uint32_t  end = string_layout(g, u, off);
     size_t i;
 
-    out(g, "    D%d = planc_place(%luu);\n", g->module, (unsigned long)module_size(u));
+    out(g, "    D%d = planc_place(%luu);\n", g->module, (unsigned long)end);
     for (i = 0; i < u->nvars; i++) {
         const ir_var *v = &u->vars[i];
         if (!v->external && v->init && v->size)
             out(g, "    planc_load(D%d + %luu, I%d_%lu, %luu);\n", g->module,
                 (unsigned long)v->offset, g->module, (unsigned long)i, (unsigned long)v->size);
     }
-    for (i = 0; i < u->nstrings; i++) {
+    for (i = 0; i < u->nstrings; i++)
         if (u->strings[i].len)
-            out(g, "    planc_load(D%d + %luu, S%d_%lu, %luu);\n", g->module, (unsigned long)at,
-                g->module, (unsigned long)i, (unsigned long)u->strings[i].len);
-        at += (u->strings[i].len + 3u) / 4u * 4u;
-    }
+            out(g, "    planc_load(D%d + %luu, S%d_%lu, %luu);\n", g->module,
+                (unsigned long)off[i], g->module, (unsigned long)i,
+                (unsigned long)u->strings[i].len);
+    free(off);
 }
 
 char *c_emit(const ir_unit *unit, size_t *len, const char **why)

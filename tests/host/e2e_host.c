@@ -158,6 +158,8 @@ static const program programs[] = {
     P("be/TM01"), P("be/TM02"), P("be/TM03"),
     /* two BYTES compared as a whole: BY SCOPA (BUGS.md T8; PLAN.md A20) */
     P("be/TR01"),
+    /* the byte after a format text: #GETNO takes a digit there (BUGS.md A9; PLAN.md A13) */
+    P("be/FM01"),
     /* FOR over the members of a set; CONVERT of an enumeration (BUGS.md T9) */
     P("be/FS01"), P("be/CV01"),
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */

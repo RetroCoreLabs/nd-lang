@@ -1,6 +1,6 @@
 # new-planc - plan
 
-**Next:** A12, then A13 ... in order. One todo at a time.
+**Next:** A12, then A14 ... in order. One todo at a time.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
@@ -20,11 +20,11 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | Gate | Result |
 |---|---|
 | `planc_unit_tests` | 192 of 192 |
-| `bytes_nd500` (ND-500 object = the real one) | 344 of 344 probes |
-| `domains_nd500` (whole `:DOM` = the real one) | 353; 1 refused by name |
-| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 328 of 328 |
+| `bytes_nd500` (ND-500 object = the real one) | 345 of 345 probes |
+| `domains_nd500` (whole `:DOM` = the real one) | 354; 1 refused by name |
+| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 329 of 329 |
 | `tutorial_nd500` | 130 of 131; open: `ch16/T1601` (REAL, B3) |
-| `e2e_host` (runs natively) | 204 of 204 |
+| `e2e_host` (runs natively) | 205 of 205 |
 | `tutorial_host` (the tutorial, natively) | 127 of 131; 4 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
 | `ndlink_oracle` | 171 links, the real file every byte |
 | `e2e_nd100` (tree `a31d1f0`) | 186 of 186 probes, 222 of 222 designed probes; 3 written differences (D12, D25, D26) |
@@ -42,7 +42,6 @@ Exit gate: `tutorial_host` green; BE08, RM07, PT01, PL01, FL04, CS08 on the `e2e
 |---|---|---|
 | A10 | H5: find why the host gate once took 512 s, not 70 s | cause written in `BUGS.md` H5, fixed or closed |
 | A12 | H2: `#FATA` prints `(HOST)` for the address | output equals the real one, or entry closed with reason |
-| A13 | A9: text layout against the real number reader | `BUGS.md` A9 closed |
 | A14 | H1: settle the 7 refused monitor calls (22B 24B 122B 162B 214B 313B 327B) on real SINTRAN | each one built or written as a fault of ndmonlib |
 | A15 | A15: a test that makes each of those 7 calls | test in `host_unit_monlib` |
 | A16 | List the monitor calls the corpus and tutorial use, most used first | list in `docs/host/` |

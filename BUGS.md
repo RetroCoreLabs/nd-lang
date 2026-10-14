@@ -500,12 +500,20 @@ the word still means the standard routine. Ours makes the new data-element and c
 store. One word was measured; what the other predeclared names do after such a declaration
 is not known (`name_token` in `src/fe/parse.c` says the same).
 
-### A9 - Host: the string literal layout fits neither the design nor the ND-500 emitter
+### A9 - Host: the string literal layout fits neither the design nor the ND-500 emitter (FIXED 2026-10-14)
 
 `src/be-c/emit_c.c`, `module_size`, `text_span`, `emit_placing`. The real number reader
 looks at the byte after a format text, so a format followed by a text that starts with a
 digit can print differently on the host. Whether any gate probe has that shape is not
 checked.
+**Measured and fixed 2026-10-14:** probe `tests/oracle/be/FM01` on PLANC-500 G -
+`OUTPUT(1,'A3','9abcdef')` prints the text in a field of 39 (the two literals of the
+statement are one run, `A39abcdef`, and #GETNO takes the 9); the host printed `9ab`. The
+ND-500 back end now says which literal follows which in a run (RUN facts, `pool_text`) and
+the C back end lays them out the same way (`string_layout`). FM01 is the real object and
+domain and passes `e2e_nd500` and `e2e_host`. Not copied: what follows a run that is a
+multiple of four long on the ND-500 (that statement's descriptors, starting with an address
+or a length; no digit).
 
 ### A10 - Host: `OUTPUT` to a device other than 1 stops the program (FIXED 2026-10-14)
 
