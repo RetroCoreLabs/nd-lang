@@ -1,0 +1,7 @@
+INTEGER A1
+SUBR S
+""032514   *"
+ * -1
+A:=1
+A:=2
+RBUS

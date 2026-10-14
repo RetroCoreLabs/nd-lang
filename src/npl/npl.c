@@ -230,11 +230,16 @@ static void lex_source(const char *src, size_t len, Toks *ts)
                 Tok *k = tok_new(ts, TK_QUOTE, line);
                 size_t w = 0;
                 p++;
-                int has_close = strchr(ln + p, '"') != NULL;
-                /* with no closing quote on the line the text ends at a semicolon, which ends the statement (measured: Q08) */
-                while (ln[p] && ln[p] != '"' && (has_close || ln[p] != ';')) { if (w < sizeof k->text - 1) k->text[w++] = ln[p]; p++; }
+                /* the text of a quote runs to the closing quote, or to the semicolon that ends the statement, or to the end of
+                 * the line (measured: Q08, Z1, Z7) */
+                while (ln[p] && ln[p] != '"' && ln[p] != ';' && ln[p] != '%') { if (w < sizeof k->text - 1) k->text[w++] = ln[p]; p++; }
                 if (ln[p] == '"') { p++; k->closed = 1; }
                 k->text[w] = 0;
+                if (!k->closed) {
+                    /* not closed: a comment after it is a comment (U01 FLDNO; "FLDNO;FLDNO=277;"  % ... "FTX" ...), and the blanks
+                     * before the end are nothing (Z6) */
+                    while (w && k->text[w - 1] == ' ') k->text[--w] = 0;
+                }
                 continue;
             }
             if (c == '\'') {
@@ -463,6 +468,8 @@ typedef struct {
     char dexpr_name[8];      /* the name that has no value in a data expression with * (ERROR IN DATA EXPR -NAME-) */
     int quiet_next;          /* the error of the next report() has been written already (the unclosed quote) */
     int swallow_next;        /* an error was found on the line end: that end is passed and the next statement is lost with it */
+    int eof_lost;            /* the swallowed statement was the last one: the @EOF line the oracle appends is lost in it (END OF FILE, Z01) */
+    int stmt_over;           /* a swallow ended the statement on a whole MAC line: no leftover check for it */
     int last_err_expr;       /* the last message was ERROR IN EXPR. (the name after GO was still entered, U39) */
     int no_compare;          /* the test of a WHILE with no DO: the loads are written, the compare is not (U37, Y78) */
     char bad_sym[32][8];     /* SYMBOL names whose definition failed; a later SYMBOL that uses one names it in the error (U03) */
@@ -765,6 +772,13 @@ static void report(C *c, int code, const char *elem, const Tok *at, int line, in
     /* the quote reader has written its own error for this statement: the one the statement code would write is the same fault seen
      * twice, and the real compiler writes one */
     if (c->quiet_next) { c->quiet_next = 0; return; }
+    if (elem && !elem[0]) elem = NULL;       /* no name read in this statement: the message has none */
+    char spelled[8];
+    if (elem && elem[0] != ',' && strlen(elem) <= 4 && is_macword(elem)) {
+        /* a name the assembler also knows is held with a comma in front, and the message shows it so (-,IF-: measured P1 P5 P12) */
+        snprintf(spelled, sizeof spelled, ",%s", elem);
+        elem = spelled;
+    }
     const char *mid = ERR[code].kind == 1 ? " ERROR IN " : ERR[code].kind == 2 ? " ERROR, ILL. " : " ERROR, ";
     const char *text = ERR[code].text;
     c->errors++;
@@ -815,6 +829,10 @@ static void skip_stmt(C *c)
         Tok *e = cur(c);
         c->swallow_next = 0;
         if (e->type == TK_EOL || e->type == TK_SEMI) adv(c);
+        /* nothing is left but the end of the file: the swallowed statement was the @EOF line the oracle puts at the end */
+        if (cur(c)->type == TK_EOF) c->eof_lost = 1;
+        /* a MAC line (*...) is one whole statement: it is lost and nothing else with it (N6) */
+        if (cur(c)->type == TK_STAR) { adv(c); c->quiet_next = 0; c->stmt_over = 1; return; }
     }
     c->quiet_next = 0;
     for (;;) {
@@ -828,6 +846,22 @@ static void skip_stmt(C *c)
 /* The failing code had read one element past the separator, so the statement after it is in the compiler's statement
  * buffer and is lost with the error: GO; A:=B (Y211), D0; A:=B (Y208), GO at the end of a line (Y210, Y215).
  * The separator is passed and the statement after it skipped; an empty statement after it loses nothing (Y221). */
+/* The name an error shows when the compiler blames "the last name it read": the last identifier of the statement before the
+ * current element, as the compiler spells it (measured: C6 K3 K4 P12 P15). Empty when the
+ * statement has none. */
+static void last_name_read(C *c, char out[8])
+{
+    out[0] = 0;
+    for (int k = c->pos - 1; k >= 0; k--) {
+        Tok *t = &c->ts.t[k];
+        if (t->type == TK_EOL || t->type == TK_SEMI || t->type == TK_EOF || t->type == TK_CMD) break;
+        if (t->type == TK_ID) {
+            canon5(t->text, out);
+            return;
+        }
+    }
+}
+
 static void eat_next_stmt(C *c)
 {
     Tok *t = cur(c);
@@ -884,7 +918,10 @@ static int dexpr(C *c, Toks *ts, int *pi, long *val, char *text, size_t tsz, int
         if (t->type == TK_OP && !strcmp(t->text, "-") && first) { op = '-'; (*pi)++; t = &ts->t[*pi]; }
         if (t->type == TK_NUM) { v = t->val; isnum = 1; (*pi)++; }
         else if (t->type == TK_ID) {
-            int si = find_sym(c, t->text);
+            int si;
+            /* a register has no value in a data expression: ERROR IN DATA EXPR names it (measured: X4) */
+            if (reg_of(t->text)) { symkey(t->text, c->dexpr_name); return -1; }
+            si = find_sym(c, t->text);
             if (si >= 0 && c->sym[si].kind == SK_CONST) { v = c->sym[si].val; isnum = 1; }
             else if (si >= 0 && c->sym[si].kind == SK_DISP) { v = c->sym[si].val; isnum = 1; }
             else { symkey(t->text, nm); }      /* a name not seen yet is an address to MAC (measured: U05) */
@@ -940,11 +977,19 @@ static int dexpr(C *c, Toks *ts, int *pi, long *val, char *text, size_t tsz, int
 static int parse_quoted(C *c, Tok *q, Opnd *o)
 {
     Toks sub = { 0 };
-    if (!q->closed && !q->text[0]) {
+    if (!q->text[0]) {
         /* a quote opened and not closed, with nothing in it: ERROR IN DATA EXPR names the last name the compiler read
          * (measured: R08, A:=1" after a name) */
-        for (long k = (q - c->ts.t) - 1; k >= 0; k--)
-            if (c->ts.t[k].type == TK_ID) { symkey(c->ts.t[k].text, c->dexpr_name); c->swallow_next = 1; return -4; }
+        /* "the last name read" belongs to the statement: it is forgotten at the start of every statement (the compiler
+         * clears it in its main loop), so a quote that opens a statement names nothing (measured: Z3 Z4) */
+        c->dexpr_name[0] = 0;
+        for (long k = (q - c->ts.t) - 1; k >= 0; k--) {
+            int ty = c->ts.t[k].type;
+            if (ty == TK_EOL || ty == TK_SEMI || ty == TK_EOF || ty == TK_CMD) break;
+            if (ty == TK_ID) { symkey(c->ts.t[k].text, c->dexpr_name); break; }
+        }
+        if (!q->closed) c->swallow_next = 1;          /* a closed one ("") ends at its own quote: nothing is lost (M2 M3) */
+        return -4;
     }
     lex_source(q->text, strlen(q->text), &sub);
     int pi = 0, isconst = 0;

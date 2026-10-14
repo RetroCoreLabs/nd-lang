@@ -8,7 +8,8 @@
 # Not equal on 2026-10-14 (all after an error of the stand-in prelude; owner decision: left as they are):
 # U23 joined 2026-10-14: a WHILE that finds no DO or FOR empties the nesting list (read in STMT_WHILE).
 # U20 joined 2026-10-14: a name declared with =? starts a line of its own in )KILL, and X+A+C is one RADD with ADC.
-# Still not equal: U01 U06 U30 U31 U38 (U01 now differs at line 1061: an empty ERROR IN DATA EXPR).
+# U01 joined 2026-10-14 (quotes end at a semicolon or a comment; the state after a refused statement outside a SUBR; a condition with no relation).
+# Still not equal: U06 U30 U31 U38.
 U02
 U03
 U04
@@ -26,6 +27,7 @@ U16
 U17
 U18
 U19
+U01
 U20
 U21
 U22

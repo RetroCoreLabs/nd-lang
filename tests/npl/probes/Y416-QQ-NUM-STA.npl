@@ -1,0 +1,5 @@
+INTEGER A1
+SUBR S
+"" 032511 * "X; 560 ;"
+A:=1
+RBUS

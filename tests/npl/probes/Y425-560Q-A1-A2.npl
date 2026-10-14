@@ -1,0 +1,6 @@
+INTEGER A1
+SUBR S
+560 ;"
+A:=1
+A:=2
+RBUS

@@ -101,6 +101,16 @@ static int cond_one(C *c, int *prim, int on_true, const char *target)
     int rc;
     char f6[8], f10[8];
 
+    if (c->cond_word && (t0->type == TK_EOL || t0->type == TK_SEMI || t0->type == TK_EOF)) {
+        /* IF with nothing after it: ERROR IN IF naming the word, and the end that was read is lost with the next statement
+         * (measured: P12 MMON IF) */
+        char wn[8];
+        last_name_read(c, wn);
+        report(c, ctx_error(c->cond_word), wn, t0, t0->line + 1, 1);
+        c->swallow_next = 1;
+        skip_stmt(c);
+        return -1;
+    }
     if (t0->type == TK_NUM && t0->val == 0 && peek_at(c, 1)->type == TK_OP &&
         (!strcmp(peek_at(c, 1)->text, "=") || !strcmp(peek_at(c, 1)->text, "><"))) {
         /* IF 0><V, IF 0=T : the zero stays the zero register, the right side is compared with it: SKP ST  UEQ
@@ -179,11 +189,27 @@ static int cond_one(C *c, int *prim, int on_true, const char *target)
             emit_jmp(c, "JMP", target);
             return 0;
         }
-        if (c->cond_word && t0->type == TK_ID && !reg_of(t0->text) && cur(c)->type == TK_ID && word_of(cur(c)->text)) {
-            /* IF D0 THEN with a variable and no relation: the variable is loaded, then ERROR IN IF -THEN- (Y276) */
+        if (c->cond_word) {
+            /* A condition with an operand and no relation after it. The element that stands there is named: a word or a name
+             * the compiler does not know gives ERROR IN IF/WHILE (IF D0 THEN, IF 3 GO, IF V UNDEF: Y276 C3 C4 C5 C7 C8), a
+             * register or a name it knows gives ERROR IN EXPR. (IF A SIBAS, IF 3 T: C1 C2 C11 C10), the end of the line
+             * names the word of the statement (C6) and a number the same word in ERROR IN EXPR. (C9) */
+            Tok *x = cur(c);
             char wn[8];
-            canon5(cur(c)->text, wn);
-            report(c, ctx_error(c->cond_word), wn, t0, t0->line + 1, 1);
+            int code;
+            if (x->type == TK_ID) {
+                int known = !word_of(x->text) && (reg_of(x->text) || find_sym(c, x->text) >= 0);
+                canon5(x->text, wn);
+                code = known ? E_EXPR : ctx_error(c->cond_word);
+            } else {
+                /* no name follows: the last name read is blamed, which is the operand when that is a name and else the word
+                 * of the statement (IF is entered as ",IF", WHILE as WHILE: C6 K3 K4) */
+                int at_end = x->type == TK_EOL || x->type == TK_SEMI || x->type == TK_EOF;
+                last_name_read(c, wn);
+                code = at_end ? ctx_error(c->cond_word) : E_EXPR;
+                if (at_end) c->swallow_next = 1;         /* the end of the line was read to find out: it is lost with the next statement */
+            }
+            report(c, code, wn, t0, t0->line + 1, 1);
             skip_stmt(c);
             return -1;
         }
@@ -764,6 +790,13 @@ static void do_for(C *c)
     char tg[16], f6[8];
     int rc;
     adv(c);
+    if (cur(c)->type == TK_EOL || cur(c)->type == TK_SEMI || cur(c)->type == TK_EOF) {
+        /* FOR with nothing after it: ERROR IN FOR, no name, and the end that was read is lost with the next statement (K5) */
+        report(c, E_FOR, NULL, t0, t0->line + 1, 1);
+        c->swallow_next = 1;
+        skip_stmt(c);
+        return;
+    }
     if (cur(c)->type == TK_ID && !reg_of(cur(c)->text) && word_of(peek_at(c, 1)->type == TK_ID ? peek_at(c, 1)->text : "") == W_DO) {
         int vi = find_sym(c, cur(c)->text);
         if (vi >= 0 && c->sym[vi].kind == SK_VAR) {
@@ -1779,6 +1812,7 @@ static void stmt(C *c)
     Tok *t = cur(c);
     c->curline = t->line;
     c->cond_ctx = NULL;
+    c->stmt_over = 0;
     if (c->disp_err && t->type != TK_SEMI && t->type != TK_EOL && t->type != TK_EOF && t->type != TK_CMD) {
         /* after an ILL. DISP the compiler is inside the DISP: a declaration is read as usual (U16 INTEGER ARRAY after
          * DISP SUWA=SYUWA) and PSID ends it; any other statement (EXIT, GO, RBUS, A:=B) is an ILL. STATEMENT and is
@@ -1868,7 +1902,8 @@ static void stmt(C *c)
         int errs0 = c->errors;
     do_expr_stmt(c, NULL, NULL);
     /* anything left that is not the end of the statement is not understood */
-    {
+    if (c->stmt_over) c->stmt_over = 0;
+    else {
         Tok *e = cur(c);
         if (e->type == TK_OP && !strcmp(e->text, "*") && peek_at(c, 1)->type == TK_QUOTE) {
             /* GO OUT1 followed at the next line by *"8DIMI under @ICR: ERROR IN EXPR., the rest of the statement
@@ -1893,6 +1928,14 @@ static void stmt(C *c)
                 adv(c);
                 skip_stmt(c);
             }
+        } else
+        if (e->type == TK_NUM && c->mac.n > mac0 && c->errors == errs0) {
+            /* MMON 3 : a number right after a finished expression statement that wrote text: ERROR IN EXPR. with the last name
+             * read (measured: P11) */
+            char en[8];
+            last_name_read(c, en);
+            report(c, E_EXPR, en, e, e->line + 1, 1);
+            skip_stmt(c);
         } else
         if (e->type == TK_OP || e->type == TK_NUM || e->type == TK_QUOTE) {
             error_at(c, E_STATEMENT, NULL, e);
@@ -1947,7 +1990,7 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
         if (t->type == TK_CMD && !strncmp(t->text, "ELI", 3)) { adv(&c); adv(&c); continue; }
         stmt(&c);
     }
-    if (c.lib_skip || c.ts.open_mac) {
+    if (c.lib_skip || c.ts.open_mac || c.eof_lost) {
         /* The file ended inside something open: text skipped by a false @LIB with no @ELIB, or an @MAC block with
          * no closing @. The appended @EOF line is lost in it, so the real compiler prints END OF FILE and waits
          * for a command; the oracle script types @EOF; and the compile ends. The text file holds only the whole

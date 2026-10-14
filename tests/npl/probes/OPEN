@@ -1,7 +1,4 @@
 M08-ICR under @ICR the line "@CR" is not taken as a command, the appended @EOF is read as part of the open declaration, and the real compiler ends with "END OF FILE": it then waits for a command at the terminal; its text file stays empty. Not a hang (typing @EOF at it ends the compile). Rule for @ICR statements not found.
 Y276-U38-STAR-Q the text is equal; the line numbers of the two messages are not: under @ICR the real compiler counts two lines more after two MAC lines (*"8DIMI, *"-8DIMI) than the source has (14 and 17 where the lines are 12 and 16). Y287 and Y288 showed that MAC lines and comment lines count once in a plain case. The rule is not found; by the owner decision of 2026-10-14 (no more work on what the real compiler does after an error) it stays open.
 K10-SYM-FIELD a SYMBOL used as the first name of a chain in a condition (T:=DFOPP.PORTN=0): the real compiler loads the constant into X (SAX 12) and reports ERROR IN EXPR -PORTN- for the SYMBOL field; ours loads T (SAT 12) and reports ILL. RELATION. The rule for a constant as the head of a chain is not implemented.
-Z01-STARQ-NL a line *"text with no closing quote, the string running on to a line that starts with ": the real compiler says ERROR IN DATA EXPR and then END OF FILE, and writes no MAC text; ours says ILL. STATEMENT and writes text. The input is FMAC macro text, not NPL. Rule not found.
-Z02-STARQ-WORD same as Z01-STARQ-NL.
-Z04-STARQ-TWO same as Z01-STARQ-NL (two such lines).
-Z05-STARQ-SYM same as Z01-STARQ-NL (a SYMBOL line inside the string).
+Z04-STARQ-TWO two *" lines with no closing quote, the second line starting with a quote: the real compiler names -CH5CP- in the first ERROR IN DATA EXPR, ours says ILL. STATEMENT there. Rule not found.

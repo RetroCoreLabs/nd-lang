@@ -1,0 +1,5 @@
+INTEGER A1
+SUBR S
+"" A1
+A:=1
+RBUS
