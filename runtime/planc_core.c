@@ -155,6 +155,24 @@ void planc_sfill(uint32_t target, uint32_t target_len, uint32_t value)
     planc_k = 1;
 }
 
+/* W1 CLR; W2 CLR; BY SCOPA source-1,source-2,pad (ND-500 Reference Manual ND-05.009.4,
+ * 14.12 "String compare with pad"): the bytes of the two strings are compared, WITHOUT
+ * SIGN, until two differ or both end; the shorter string goes on as pad bytes. -1 when
+ * source-1 has the smaller byte (K=1 S=1), 1 when the greater (K=1 S=0), 0 for an exact
+ * match (Z=1). PLANC-500 G compares two BYTES as a whole with it, the pad 0 (BUGS.md T8,
+ * tutorial ch08/T0809; src/be-nd500/regs.inc val_textrel). */
+int planc_scopa(uint32_t a, uint32_t alen, uint32_t b, uint32_t blen, uint32_t pad)
+{
+    uint32_t i, n = alen > blen ? alen : blen;
+    for (i = 0; i < n; i++) {
+        uint32_t x = i < alen ? planc_ld1(a + i) : (pad & 0xFFu);
+        uint32_t y = i < blen ? planc_ld1(b + i) : (pad & 0xFFu);
+        if (x != y)
+            return x < y ? -1 : 1;
+    }
+    return 0;
+}
+
 /* W2 CLR; Hn SFILL or Wn SFILL target: the value goes into every halfword or word of
  * the target. "7 =: a" with a(1:4) an INTEGER ARRAY is W3 := 7B; W3 SFILL descriptor
  * (probe WM01 line 30, BUGS.md T7) and leaves 7 7 7 7 (tutorial program ch08/T0806).

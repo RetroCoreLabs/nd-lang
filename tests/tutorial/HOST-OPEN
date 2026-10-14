@@ -3,7 +3,6 @@
 # printed. One line a program: its path as in MANIFEST, then the BUGS.md entry and the
 # cause. A program on this list that starts to pass fails the gate until its line is
 # taken out; a program that fails and is not on this list fails the gate.
-ch08/T0809 BUGS.md H15: two BYTES compared as a whole (T8 host part)
 ch11/T1106 BUGS.md H2: a failed ASSERT prints (HOST) for the address; the real .out also holds nd500x's own [ENTF] line
 ch14/T1406 BUGS.md H15: a call one parameter short reads a frame word the host does not have
 ch16/T1601 BUGS.md B3: REAL is not built

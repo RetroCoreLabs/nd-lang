@@ -356,6 +356,7 @@ static txt operand(cg *g, const ir_expr *e, int size)
 static txt gen(cg *g, const ir_expr *e);
 static void gen_output(cg *g, const ir_stmt *s);
 static void build_sub_array(cg *g, const ir_expr *e, txt d[3]);
+static void text_span(cg *g, const ir_expr *e, txt *addr, txt *len);
 
 /* A place that needs working out - an array element, a bit, storage behind an address -
  * is used in two steps, as in emit.c: place_prepare works out the index or the address
@@ -761,10 +762,25 @@ static txt gen_node(cg *g, const ir_expr *e)
         define_label(g, skip);
         return r;
     }
-    case IRX_TEXTREL:
-        /* two BYTES compared as a whole (ir.h; BUGS.md T8): built for the ND-500 only */
-        refuse(g, "a relation between two BYTES as a whole (BUGS.md T8: the ND-500 only)");
-        return mk("0u");
+    case IRX_TEXTREL: {
+        /* two BYTES (or a BYTES and a text) compared as a whole (ir.h; BUGS.md T8): the two
+         * sides as for a text move, then BY SCOPA left,right,0B (planc_scopa) and the
+         * relation from its flags - = for =, >< for ><, the smaller byte for < - as
+         * src/be-nd500/regs.inc val_textrel writes it (tutorial ch08/T0809, probe TR01) */
+        txt sa, sl, da, dl;
+        const char *rel;
+        if (e->value != IRC_EQ && e->value != IRC_NE && e->value != IRC_LT) {
+            refuse(g, "a relation between two BYTES other than =, >< and < (BUGS.md T8)");
+            return mk("0u");
+        }
+        text_span(g, e->a, &sa, &sl);
+        text_span(g, e->b, &da, &dl);
+        rel = e->value == IRC_EQ ? "== 0" : e->value == IRC_NE ? "!= 0" : "< 0";
+        r = new_temp(g);
+        out(g, "    %s = planc_scopa(%s, %s, %s, %s, 0u) %s ? 1u : 0u;\n", r.s, sa.s, sl.s,
+            da.s, dl.s, rel);
+        return r;
+    }
     case IRX_SETREL:
         /* a relation between two sets: a loop over the bytes (runtime/planc_rt.h) */
         r = new_temp(g);

@@ -376,6 +376,16 @@ static void test_storage(void)
     planc_sfill_wide(area + 3200u, 16u, 4u, 7u);
     CHECK(planc_ld4(area + 3200u) == 7u && planc_ld4(area + 3212u) == 7u &&
           planc_ld4(area + 3216u) == 0x55u && planc_k == 1);
+    /* BY SCOPA (ND-05.009.4 14.12): unsigned bytes, the shorter string padded */
+    put_text(area + 3300u, "apple");
+    put_text(area + 3310u, "apply");
+    CHECK(planc_scopa(area + 3300u, 5u, area + 3310u, 5u, 0u) == -1);
+    CHECK(planc_scopa(area + 3310u, 5u, area + 3300u, 5u, 0u) == 1);
+    CHECK(planc_scopa(area + 3300u, 5u, area + 3300u, 5u, 0u) == 0);
+    CHECK(planc_scopa(area + 3300u, 4u, area + 3310u, 4u, 0u) == 0);      /* "appl" */
+    CHECK(planc_scopa(area + 3300u, 4u, area + 3300u, 5u, 0u) == -1);     /* pad 0 < 'e' */
+    planc_st1(area + 3320u, 0xC1u);
+    CHECK(planc_scopa(area + 3320u, 1u, area + 3300u, 1u, 0u) == 1);      /* no sign */
     planc_sfill_wide(area + 3200u, 4u, 2u, 0x12345u);
     CHECK(planc_ld2(area + 3200u) == 0x2345u && planc_ld2(area + 3202u) == 0x2345u &&
           planc_ld4(area + 3204u) == 7u);

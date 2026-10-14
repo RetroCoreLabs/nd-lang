@@ -24,8 +24,8 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `domains_nd500` (whole `:DOM` = the real one) | 353; 1 refused by name |
 | `e2e_nd500` (runs on nd500x, prints what the real build prints) | 328 of 328 |
 | `tutorial_nd500` | 130 of 131; open: `ch16/T1601` (REAL, B3) |
-| `e2e_host` (runs natively) | 203 of 203 |
-| `tutorial_host` (the tutorial, natively) | 126 of 131; 5 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
+| `e2e_host` (runs natively) | 204 of 204 |
+| `tutorial_host` (the tutorial, natively) | 127 of 131; 4 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
 | `ndlink_oracle` | 171 links, the real file every byte |
 | `e2e_nd100` (tree `a31d1f0`) | 186 of 186 probes, 222 of 222 designed probes; 3 written differences (D12, D25, D26) |
 | Message texts word for word | 41 probes open (B1, B2, B5); tutorial: 28 match, 15 open (`tests/tutorial/TEXT-OPEN`) |
@@ -48,7 +48,6 @@ Exit gate: `tutorial_host` green; BE08, RM07, PT01, PL01, FL04, CS08 on the `e2e
 | A16 | List the monitor calls the corpus and tutorial use, most used first | list in `docs/host/` |
 | A17 | Fill the missing handlers from A16, in order, each checked on real SINTRAN | list empty |
 | A18 | Inline assembly on the host - **blocked on Q12** | - |
-| A20 | Two BYTES compared as a whole on the host (H15, T8) | T0809 off `HOST-OPEN` |
 | A22 | T1406: read on the ND-500 what lies in the frame word behind the operands; copy it or name it (H15) | T1406 off `HOST-OPEN` or a measured entry |
 
 ### Phase B - REAL numbers, B3 (next; needs real SINTRAN on the image)
