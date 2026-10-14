@@ -1,0 +1,12 @@
+MODULE ms03
+% BUGS.md B8 row 14: WHILE cond DO as the head of a loop.
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+PROGRAM : main
+  INISTACK stack
+  WHILE a < 3 DO
+    ++ a
+  ENDDO
+  OUTPUT(1,'I4',a)
+ENDROUTINE
+ENDMODULE

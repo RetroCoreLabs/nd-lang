@@ -187,6 +187,16 @@ known, so what "takes" meant in round ten is not established. **To do:** write t
 
 ## B8 - Mistakes the real compiler reports and the front end does not (17 rows of the old linter)
 
+**2026-10-14, five rows measured** with probes `tests/oracle/dcl/MS01` to `MS05` on PLANC-500 G, all
+five now give the real messages (in `tests/oracle/MANIFEST`): row 1 (`ADDR(a) FORCE INTEGER4`) - the
+real compiler gives NO message, the old row was wrong; row 5 (`p(a = b)` for an INTEGER parameter) and
+row 34 (`'a' =: s(1)`) - `ILLEGAL DATA TYPE`, ours already did; row 14 (`WHILE a < 3 DO` outside any
+loop) - `MISPLACED STATEMENT "WHILE"` and, for the ENDDO behind it, `ILLEGAL SYNTAX "ENDDO"` (built in
+`parse.c`; ours used to refuse in the lowering); row 25 (two `ROUTINE VOID,VOID : p`) - the ERROR
+`IDENTIFIER ALREADY SPECIFIED/DECLARED "P"` and the routine is dropped (built: a routine of a name in
+use is a family member only when its in-value or parameter types differ, R-014; ours took both).
+Left: rows 2, 8, 38, 39, 40, 43, 45, 46, 47, 48, 49. The entry as it was opened:
+
 `docs/tools/lint-rules.md` section 2 lists, as "c compiler", rows of the old `planc-lint.py` where the
 real compiler gives a message and the front end said nothing on the sample: 1 (`ADDR(...) FORCE
 INTEGER4`, warning `ILLEGAL DATA-ELEMENT TO BE CONVERTED`), 2 and 42 (`IMPORT`/`EXPORT` after a
@@ -1359,6 +1369,15 @@ program and `INIT ..,14H` where the real object has `18H`. Both programs print 5
 R6; why the real compiler saves R there was not read in its code and no second shape was probed, so it
 is not built. `PL04` is on `tests/bytes/OPEN` under this entry. To do: one card - probe the shapes (one
 IND, two, three; as a parameter, in a store, in OUTPUT), read the routine that writes `R =:`, build it.
+
+### C21 - `nd500-as` failed once on EXP08 in `domains_nd500`, with an empty log; not seen again
+
+2026-10-14, in one run of the twelve gates (after a front-end change that does not touch EXP08):
+`domains_nd500` said `FAILED EXP08: nd500-as failed on .../work-domains/EXP08.EXP08.s`, and the
+assembler's log was empty. In the same run `bytes_nd500` assembled the same program and it matched.
+`domains_nd500` alone right after, and the whole set once more, passed with EXP08 the real domain.
+Cause not found. Open: if it comes back, keep the work folder and run the assembler by hand on the
+`.s` file.
 
 ### C17 - A routine inside a routine inside a routine (depth 2 built; deeper and the first routine with a temporary open, card T3b)
 

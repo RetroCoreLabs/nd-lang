@@ -145,6 +145,8 @@ typedef struct {
     const planc_token *stmt;         /* the first token of the statement being read */
     const planc_token *decl_first;   /* the first word of the declaration being read
                                         (parse_decl_statement), or NULL: BUGS.md T14 */
+    int                loops;        /* how many DO and FOR bodies the statement being
+                                        read stands in (parse_statement, WHILE) */
     const target_layout *lay;        /* sizes of data on the machine compiled for
                                         (layout.inc); set once, from the options */
 } parser;
@@ -691,6 +693,8 @@ static fe_sym *new_sym(parser *p, const char *name, sy_kind kind, fe_type *type)
  * warning in the real compiler, not an error (probes LEX06, LEX58, DCL11). A name that
  * was predeclared with '?' is completed without a message (probe DCL10). Several routines
  * may share a name (a "family", R-014); that is not reported here. */
+static int same_signature_in_scope(parser *p, const char *name, const fe_type *type);
+
 static fe_sym *declare_how(parser *p, const planc_token *t, sy_kind kind, fe_type *type,
                            int formal)
 {
@@ -758,6 +762,19 @@ static fe_sym *declare_how(parser *p, const planc_token *t, sy_kind kind, fe_typ
         old->kind = kind;
         sym_record(p, t, sk, old);                    /* the real declaration */
         return old;
+    }
+    if (old && kind == SY_ROUTINE && old->kind == SY_ROUTINE && type &&
+        same_signature_in_scope(p, t->text, type)) {
+        /* Two routines of one name are a family only when they differ in the type of the
+         * in-value or of the parameters (R-014, RM 7732). The same types: the ERROR
+         * IDENTIFIER ALREADY SPECIFIED/DECLARED, and the routine is not declared (probe
+         * tests/oracle/dcl MS04 on PLANC-500 G, two "ROUTINE VOID,VOID : p"; BUGS.md B8
+         * row 25). Until 2026-10-14 ours took both. */
+        char buf[120];
+        snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"", old->key);
+        p->failed = 0;
+        error_text(p, t, PLANC_D_ALREADY_DECLARED, buf);
+        return NULL;
     }
     if (old && !(kind == SY_ROUTINE && old->kind == SY_ROUTINE)) {
         char buf[120];
@@ -868,6 +885,31 @@ static int binary_strength(int op);
 static int member_value(const target_layout *L, fe_node *n, int32_t *v);
 
 #include "types.inc"
+
+/* A routine of this scope with the name `name` whose in-value and parameters have the
+ * same types as `type`: then a routine of that type is no member of a family but the
+ * same name declared twice (R-014; declare_how; probe tests/oracle/dcl MS04). The types
+ * are compared as same_type compares them; a type that is not known counts as the same. */
+static int same_signature_in_scope(parser *p, const char *name, const fe_type *type)
+{
+    const fe_sym *s;
+    int i;
+    if (type->kind != TY_ROUTINE)
+        return 0;
+    for (s = p->sc->syms; s; s = s->next) {
+        const fe_type *o = s->type;
+        if (s->kind != SY_ROUTINE || strcmp(s->key, name) != 0 || !o || o->kind != TY_ROUTINE)
+            continue;
+        if (!same_type(p->lay, o->in, type->in) || o->nparams != type->nparams)
+            continue;
+        for (i = 0; i < type->nparams; i++)
+            if (!same_type(p->lay, o->params[i], type->params[i]))
+                break;
+        if (i == type->nparams)
+            return 1;
+    }
+    return 0;
+}
 
 /* ---- types ------------------------------------------------------------------------- */
 
@@ -3508,6 +3550,7 @@ static fe_node *parse_statement(parser *p)
                 p->failed = 0;
             } else
                 expect_kw(p, PLANC_KW_DO);
+            p->loops++;                     /* the body and the EXIT groups */
             add(p, n, parse_statements(p));
             for (;;) {                                /* either order: D-60 */
                 uint32_t which = accept_kw(p, PLANC_KW_EXITFOR) ? NF_EXITFOR
@@ -3519,19 +3562,32 @@ static fe_node *parse_statement(parser *p)
                 group->flags |= which;
                 add(p, n, group);
             }
+            p->loops--;
             if (!accept_kw(p, PLANC_KW_ENDFOR))
                 missing_end(p);
             return n;
         case PLANC_KW_DO:                             /* S-021 */
             n = node(p, N_DO);
             next(p);
+            p->loops++;                     /* the body and the EXITWHILE group (GEN17) */
             add(p, n, parse_statements(p));
             if (accept_kw(p, PLANC_KW_EXITWHILE))
                 add(p, n, parse_statements(p));
+            p->loops--;
             if (!accept_kw(p, PLANC_KW_ENDDO))
                 missing_end(p);
             return n;
         case PLANC_KW_WHILE:                          /* S-036 */
+            if (!p->loops) {
+                /* WHILE in no DO and no FOR body: MISPLACED STATEMENT "WHILE", and the
+                 * rest of the line goes (probe tests/oracle/dcl MS03 on PLANC-500 G,
+                 * "WHILE a < 3 DO" as the head of a loop; BUGS.md B8 row 14). Until
+                 * 2026-10-14 ours took it and the lowering refused it by name. */
+                error_named(p, t, PLANC_D_MISPLACED, "MISPLACED STATEMENT");
+                skip_statement(p);
+                p->failed = 0;
+                return NULL;
+            }
             n = node(p, N_WHILE);
             next(p);
             add(p, n, parse_expr(p, 1));
@@ -3769,6 +3825,15 @@ static fe_node *parse_statements(parser *p)
         size_t first_sym;
         separators(p);
         p->failed = 0;
+        if (is_kw(p, PLANC_KW_ENDDO) && !p->loops) {
+            /* an ENDDO that ends no DO, in the body of a routine: ILLEGAL SYNTAX "ENDDO",
+             * the word goes and the routine goes on (probe tests/oracle/dcl MS03 line 9,
+             * behind a misplaced WHILE: the OUTPUT and the ENDROUTINE that follow get no
+             * message). The other closing words in this place are not measured. */
+            error_syntax(p);
+            next(p);
+            continue;
+        }
         if (ends_block(p)) {
             if (main_body && !has_stack && is_kw(p, PLANC_KW_ENDROUTINE)) {
                 diag_at(p, tk(p), PLANC_SEV_ERROR, PLANC_D_INISTACK_MISSING,

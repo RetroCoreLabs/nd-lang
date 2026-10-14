@@ -1,0 +1,10 @@
+MODULE ms05
+% BUGS.md B8 row 34: a string stored into an element of a BYTES.
+INTEGER ARRAY : stack(0:300)
+BYTES : s(1:4)
+PROGRAM : main
+  INISTACK stack
+  'a' =: s(1)
+  OUTPUT(1,'A',s)
+ENDROUTINE
+ENDMODULE

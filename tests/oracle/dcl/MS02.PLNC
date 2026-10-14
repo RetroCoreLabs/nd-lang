@@ -1,0 +1,12 @@
+MODULE ms02
+% BUGS.md B8 row 5: a comparison passed for an INTEGER parameter.
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I4',v)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p(a = b)
+ENDROUTINE
+ENDMODULE

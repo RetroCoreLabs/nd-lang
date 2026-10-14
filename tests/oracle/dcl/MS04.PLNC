@@ -1,0 +1,16 @@
+MODULE ms04
+% BUGS.md B8 row 25: two routines with one name.
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+ROUTINE VOID,VOID : p
+  1 =: a
+ENDROUTINE
+ROUTINE VOID,VOID : p
+  2 =: a
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p
+  OUTPUT(1,'I4',a)
+ENDROUTINE
+ENDMODULE
