@@ -1,12 +1,12 @@
 # new-planc - plan
 
-**Next:** phase A (the host tutorial gate, then the host copies of the six real-compiler shapes), then phase B (REAL).
+**Next:** A1, then A2, A3 ... in order. One todo at a time.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
-in `BUGS.md` by number. The first plan and the old design records are in `docs/plan-archive-2026-10-13.md`.
+in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
 
 **HOLD (owner, 2026-10-12): no XMSG development** (`ndlibxmsg`, `ndxmsgd`, the XMP routines, Q19, Q20) until the owner
-says he is involved. Runs of the chat on real SINTRAN are not development.
+says he is involved.
 
 ## Goal
 
@@ -29,146 +29,195 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `e2e_nd100` (tree `a31d1f0`) | 186 of 186 probes, 222 of 222 designed probes; 3 written differences (D12, D25, D26) |
 | Message texts word for word | 41 probes open (B1, B2, B5); tutorial: 28 match, 15 open (`tests/tutorial/TEXT-OPEN`) |
 
-## Phases
+## Phases and todos
 
-Status words: **in progress**, **next**, **blocked on Qn**, **needs a machine**, **later**.
+Every todo is one action. "Done when" is how it is checked. Each phase has an exit gate.
 
-### Phase A - The host prints what the real ND-500 prints  - in progress
+### Phase A - The host prints what the real ND-500 prints (in progress)
 
-Exit gate: `tutorial_host` green; the six shapes of Q21 in `e2e_host`.
+Exit gate: `tutorial_host` green; BE08, RM07, PT01, PL01, FL04, CS08 on the `e2e_host` list and passing.
 
-- [ ] A1. Finish the gate `tutorial_host` (built, not yet run to the end): run it, write every failing program into
-      `tests/tutorial/HOST-OPEN` with its `BUGS.md` entry, commit.
-- [ ] A2. INPUT on the host (T1): build it in `libplanc`, take T0407 and T0811 off `HOST-OPEN`.
-- [ ] A3. Q21 design: how the C back end knows "the register still holds the old value" (BE08 prints 300). Write the
-      design down before code; one rule set, not a second copy of `regs.inc`.
-- [ ] A4. Q21 cards, one each, onto the `e2e_host` list: BE08, RM07, PT01, PL01, FL04, CS08 (CS08 falls into the next
-      routine - the hardest one in C).
-- [ ] A5. H5: the host gate once took 512 seconds instead of about 70. Find why.
-- [ ] A6. A10 (`OUTPUT` to a device other than 1), A9 (text layout), H2 (`#FATA` prints `(HOST)`).
-- [ ] A7. H1: seven monitor calls refused (22B, 24B, 122B, 162B, 214B, 313B, 327B). Settle each on real SINTRAN, then
-      a test that makes each (A15).
-- [ ] A8. List the monitor calls the corpus and tutorial use; fill missing handlers in that order.
-- [ ] A9. Inline assembly on the host - **blocked on Q12**.
+| # | Todo | Done when |
+|---|---|---|
+| A1 | Run the new gate `tutorial_host`; put each program that fails into `tests/tutorial/HOST-OPEN` with its `BUGS.md` entry | `tutorial_host` passes; committed |
+| A2 | Build INPUT in `libplanc` (`#INI4`, `#INBY` on the host) | T0407, T0811 off `HOST-OPEN`; `e2e_host` runs IN01, IN02 |
+| A3 | Write the design: how the C back end knows a register still holds an old value (Q21) | page in `docs/host/` with each of the six shapes and its real code |
+| A4 | Host copy of BE08 (prints 300) | BE08 on the `e2e_host` list, passes |
+| A5 | Host copy of RM07 | the same for RM07 |
+| A6 | Host copy of PT01 | the same for PT01 |
+| A7 | Host copy of PL01 | the same for PL01 |
+| A8 | Host copy of FL04 | the same for FL04 |
+| A9 | Host copy of CS08 (falls into the next routine) | the same for CS08, or a `BUGS.md` entry saying why C cannot |
+| A10 | H5: find why the host gate once took 512 s, not 70 s | cause written in `BUGS.md` H5, fixed or closed |
+| A11 | A10: `OUTPUT` to a device other than 1 | probe passes on the host |
+| A12 | H2: `#FATA` prints `(HOST)` for the address | output equals the real one, or entry closed with reason |
+| A13 | A9: text layout against the real number reader | `BUGS.md` A9 closed |
+| A14 | H1: settle the 7 refused monitor calls (22B 24B 122B 162B 214B 313B 327B) on real SINTRAN | each one built or written as a fault of ndmonlib |
+| A15 | A15: a test that makes each of those 7 calls | test in `host_unit_monlib` |
+| A16 | List the monitor calls the corpus and tutorial use, most used first | list in `docs/host/` |
+| A17 | Fill the missing handlers from A16, in order, each checked on real SINTRAN | list empty |
+| A18 | Inline assembly on the host - **blocked on Q12** | - |
 
-### Phase B - REAL numbers (B3) - next, needs a machine
+### Phase B - REAL numbers, B3 (next; needs real SINTRAN on the image)
 
-Exit gate: `ch16/T1601` passes on the ND-500 and the host; REAL no longer refused.
+Exit gate: `ch16/T1601` passes on the ND-500 and the host; REAL refused nowhere.
 
-- [ ] B1. Compile `LEX46` and `GEN01` with the real compiler on real SINTRAN (the image) and compare with the nd500x
-      objects. Different: the fault is nd500x's, write it to its list. Same: the real compiler is at fault, document it
-      in `docs/real-compiler-faults.md`.
-- [ ] B2. Build REAL in the front end and the ND-500 back end; then the host, with the `F`, `E`, `D` formats.
+| # | Todo | Done when |
+|---|---|---|
+| B1 | Compile `LEX46` and `GEN01` with the real compiler on real SINTRAN; compare with the nd500x objects | the objects compared byte for byte |
+| B2 | If they differ: write the fault into nd500x's list. If the same: write it into `docs/real-compiler-faults.md` | entry written |
+| B3 | Build REAL constants and arithmetic in the front end and the ND-500 back end | REAL probes in `bytes_nd500` and `e2e_nd500` |
+| B4 | Build REAL on the host, with the `F`, `E`, `D` output formats | T1601 passes on the host |
 
-### Phase C - Front-end messages = the real compiler's - in progress
+### Phase C - Messages the same as the real compiler's (in progress)
 
-Exit gate: message texts with no open probe that lacks a real BUGS entry.
+Exit gate: `TEXT-OPEN` and `tests/tutorial/TEXT-OPEN` empty, or each line a named `BUGS.md` entry.
 
-- [ ] C1. B1: what the real compiler drops after a malformed token (11 probes). Read the scanner in
-      `nd500/planc-500-g00.asm`.
-- [ ] C2. B2: follow-on messages after an error (28 probes), one rule per case.
-- [ ] C3. B5: the second `OUT OF RANGE` warning (sets over 256 members, a CASE selector that is a range operation).
-- [ ] C4. B8 and B7: what the real compiler refuses and ours takes. Probe each, give the same message.
-- [ ] C5. The 15 tutorial message differences (`tests/tutorial/TEXT-OPEN`).
-- [ ] C6. B4 rest, A3, A6, A14 (special cases built by likeness): one probe each, then build or refuse by name.
-- [ ] C7. Lexer leftovers (`docs/measurements/lexer-2026-10-11.md`, end) and the `docs/ir.md` section 10 checks.
-- [ ] C8. The 197 "doubtful point" rows in `docs/spec/`: probe and settle each.
-- [ ] C9. `$DATE` on the ND-100.
-- [ ] C10. The include-name mapping (`(user)` dropped today); test on the 12 chat sources.
+| # | Todo | Done when |
+|---|---|---|
+| C1 | B1: read the scanner and the error routine in `nd500/planc-500-g00.asm`; find what is dropped after a bad token | the 11 B1 probes match |
+| C2 | B2: follow-on messages after an error, one probe and one rule per case | the 28 B2 probes match |
+| C3 | B5: the second `OUT OF RANGE` (sets over 256 members; CASE selector that is a range operation) | 2 B5 probes match |
+| C4 | B7: a routine declared behind a statement - give the real message | probe matches |
+| C5 | B8: the 17 mistakes the real compiler rejects and ours takes, one probe each | 17 probes match |
+| C6 | The 15 tutorial message differences | `tests/tutorial/TEXT-OPEN` empty |
+| C7 | B4 rest: set constant first in an inner block on PLANC-100; declaration at the start of an inner block | probes on both compilers, built |
+| C8 | A3: a set whose range starts at 1 (NOT, ABS, set operators, constants) | measured, built or refused by name |
+| C9 | A6: other predeclared names declared again | measured, built |
+| C10 | A14: the 8 special cases built by likeness, one probe each | each proven or refused |
+| C11 | Lexer leftovers (`%%` outside a string, `$` and blank, unknown `$` word, control characters, `#` at line end, reserved words over 10 characters) | one probe each, matching |
+| C12 | `docs/ir.md` section 10 checks (2-D array parameter descriptor, `REFERENCE`, order of `FOR x IN set`) | measured, written down |
+| C13 | The 197 "doubtful point" rows in `docs/spec/`, one probe each | no `D-` row left |
+| C14 | `$DATE` on the ND-100 | probe matches on `e2e_nd100` |
+| C15 | Include-name mapping: look in the named user's directory, then SYSTEM | the 12 chat sources compile with it |
 
-### Phase D - ND-500 back end leftovers - in progress
+### Phase D - ND-500 back end leftovers (in progress)
 
-Exit gate: nothing refused by name that a probe can reach.
+Exit gate: nothing refused by name that a real program can reach.
 
-- [ ] D1. Parts still refused from the tutorial cards: INPUT into a parameter or component, a row of BYTES as a
-      parameter, FOR over a set IN REVERSE, the other inline assembly forms (`OPERATION NOT RECOGNIZED`, `ASM4`),
-      records compared as a whole (T8).
-- [ ] D2. Packed uses still refused (A2, A18): in a local record, behind a pointer, in an element; a signed FOR
-      variable; `++` on one bit; rows of bits in a record (`PKU10`, `PKU11`, `PKA01` - measure first).
-- [ ] D3. Measure then build or refuse: a bit component in `MONITOR_CALL`; an array to a STANDARD routine; addresses
-      `addr_known` does not name; the 4 "not verified" items of `docs/be-nd500/byte-differences.md` 16.6; a jump over
-      32767 bytes (C7); C11; the `abort()` limits in `packed.inc` (C14).
-- [ ] D4. Read the real routine that writes a local subroutine entry and fix the comment in `regs.inc` (`val_sub`).
-- [ ] D5. Re-check every open A, B and C entry of `BUGS.md` against today's tree; close what is proven.
-- [ ] D6. Re-measure the 4 corpus programs once held to places (`CHAT`, `CHATMON`, `CHATUI`, `TESTUI`) after Q1.
-- [ ] D7. `nd500-as` C3, C5, C6, C7 - in the pcc-nd500 repository (owner may fix it himself).
+| # | Todo | Done when |
+|---|---|---|
+| D1 | INPUT into a parameter or a record component | probe built and matching |
+| D2 | A row of BYTES as a parameter | the same |
+| D3 | FOR over a set IN REVERSE | the same |
+| D4 | The other inline assembly forms; the message `OPERATION NOT RECOGNIZED` (`ASM4`) | the same |
+| D5 | Records compared as a whole (T8, records half) | the same |
+| D6 | Packed: `++` `--` `:=:` WRITE parameter, FOR variable in a local record, behind a pointer, in an array element | each built and matching |
+| D7 | Packed: signed / enumeration / REVERSE FOR variable; `++` on one bit | the same |
+| D8 | Rows of bits in a record (`PKU10`, `PKU11`) and `= other` over a row of bits (`PKA01`): measure | measurement written; build after Q3 |
+| D9 | A bit component in `MONITOR_CALL`: measure, build | probe matching |
+| D10 | An array passed to a STANDARD routine: measure | built or refused by name |
+| D11 | Addresses `addr_known` does not name: probe them | built or refused by name |
+| D12 | The 4 "not verified" items of `docs/be-nd500/byte-differences.md` 16.6 | each measured |
+| D13 | C7: a jump over 32767 bytes | probe matching |
+| D14 | C11: index of a 2-D array with one constant index | probe matching |
+| D15 | C14: the `abort()` limits in `packed.inc` give a message | no `abort()` reachable |
+| D16 | Read the real routine for a local subroutine entry; fix the comment in `regs.inc` (`val_sub`) | comment cites the read addresses |
+| D17 | Re-check every open A, B, C entry of `BUGS.md` against today's tree | each closed or still proven open |
+| D18 | Re-measure `CHAT`, `CHATMON`, `CHATUI`, `TESTUI` | all four the real object, or the places named |
+| D19 | `nd500-as` C3, C5, C6, C7 in pcc-nd500 (owner may fix himself) | fixed there, our work-rounds removed |
 
-### Phase E - ND-100 back end - in progress
+### Phase E - ND-100 back end (in progress)
 
 Exit gate: `e2e_nd100` green with every measured construct built.
 
-- [ ] E1. D15: arrays of records (`src/be-nd100/emit100_rec.inc`).
-- [ ] E2. D15: arrays and BYTES inside a record.
-- [ ] E3. D20: NOT, shifts, ABS, `**` on 32-bit values.
-- [ ] E4. D20: a 32-bit FOR variable; a WRITE parameter that is an element.
-- [ ] E5. D33 to D35.
-- [ ] E6. D13 rest: arrays of 32-bit elements and records in a routine.
-- [ ] E7. D31: ON OVERFLOW per operator (`docs/be-nd100/handler-patterns.md` 1.8).
-- [ ] E8. D2: STANDARD routines (`NS1` to `NS3`), a pointer call through a local or a parameter.
-- [ ] E9. D41 rest, D17, D18, D19, D38 edge, D9, D3, D44.
-- [ ] E10. Inline assembly (`ILL. REFERENCE(S)`, `CH17`), two-bank code.
-- [ ] E11. Chat on the ND-100 beyond one client (needs a second terminal on nd100x).
-- [ ] E12. Packing A20, A21 - **blocked on Q3, Q4**. Assembler D5, D6 - **blocked on Q7**.
+| # | Todo | Done when |
+|---|---|---|
+| E1 | D15: arrays of records (`src/be-nd100/emit100_rec.inc`) | probes the real object |
+| E2 | D15: arrays and BYTES inside a record (`DR4`) | the same |
+| E3 | D20: NOT, shifts, ABS, `**` on 32-bit values | the same |
+| E4 | D20: a 32-bit FOR variable; a WRITE parameter that is an element (`LS`) | the same |
+| E5 | D33: AND, OR, XOR rest (`WO3`) | the same |
+| E6 | D34, D35: whole BYTES store, words behind a pair | the same |
+| E7 | D13: arrays of 32-bit elements and records in a routine | the same |
+| E8 | D31: ON OVERFLOW per operator (`handler-patterns.md` 1.8) | the same |
+| E9 | D2: STANDARD routines (`NS1` to `NS3`) | the same |
+| E10 | D2: a pointer call through a local or a parameter; inner routine refusals | the same |
+| E11 | D41 rest: a worked-out CASE selector | the same |
+| E12 | D17, D18, D19: front-end refusals for the ND-100 | real messages or built |
+| E13 | D38 edge, D9 corner, D3 (the eight zero words), D44 | each measured and closed or named |
+| E14 | Inline assembly on the ND-100 (`ILL. REFERENCE(S)`, `CH17`) | probes matching |
+| E15 | Two-bank code | probe matching |
+| E16 | Chat on the ND-100 with two clients (needs a second terminal on nd100x) | session run, logged |
+| E17 | A20, A21 packing - **blocked on Q3, Q4**; D5, D6 assembler - **blocked on Q7** | - |
 
-### Phase F - ndlink - in progress
+### Phase F - ndlink (in progress)
 
-- [ ] F1. N8, then N1, N2, N5, N6, N7, N10, N11, N12 with hand-made files on the real linker.
-- [ ] F2. N18 and A11 leftovers.
-- [ ] F3. The `a.out` to NRF converter (so the real linker can link our objects).
-- [ ] F4. Build `ndlink` and its tests on Windows and macOS.
-- [ ] F5. N14 default - **blocked on Q5**. N19 - **blocked on Q6**.
-- [ ] F6. Later: common blocks, debug info, routine vectors, and the ND-100 BRF side.
+Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry measured or named.
 
-### Phase G - Tutorial and documents - in progress
+| # | Todo | Done when |
+|---|---|---|
+| F1 | N8: a module without END in a file with no fast load vector | built, unit case |
+| F2 | N1, N2, N5, N6, N7, N10, N11, N12: one hand-made file each on the real linker | each measured and built |
+| F3 | N18, A11 leftovers (`REF_ANY`, no order marks, module boundaries, exported stack array, `APPEND-DOMAIN`, 19-letter names) | each built or named |
+| F4 | The `a.out` to NRF converter (`--emit-nrf`) so the real linker links our objects | real linker makes the real `:DOM` from it |
+| F5 | Build `ndlink` and its tests on Windows | `ndlink_unit` passes on Windows |
+| F6 | N14 default - **blocked on Q5**; N19 - **blocked on Q6** | - |
+| F7 | Later: common blocks, debug info, routine vectors, the ND-100 BRF reader and `:PROG` writer | - |
 
-- [ ] G1. The 43 tutorial programs without real output: our messages against their `.diag` (part of C5).
-- [ ] G2. Thin tutorial chapters: REAL, files, monitor calls, inline assembly, ND-100 differences, uncovered features.
-- [ ] G3. Redraw `docs/how-it-builds.md`; refresh `docs/algorithms.md` numbers; comment audit texts
-      (`docs/comment-audit-2026-10-12.md` 7 and 8).
-- [ ] G4. Publish the tutorial on GitHub Pages - **blocked on Q16**.
+### Phase G - Tutorial and documents
 
-### Phase H - Editor and tools - next after A to C
+| # | Todo | Done when |
+|---|---|---|
+| G1 | Compare our messages with the `.diag` of the 43 tutorial programs with no real output | a gate does it; differences named |
+| G2 | Write the thin tutorial chapters: REAL, files, monitor calls, inline assembly, ND-100 differences | chapters with real-compiled programs |
+| G3 | Redraw `docs/how-it-builds.md` as the paths are today | diagrams match the code |
+| G4 | Refresh `docs/algorithms.md` numbers | done |
+| G5 | The 24 missing and 7 partial comment texts of `docs/comment-audit-2026-10-12.md` 7 | all in the code |
+| G6 | Publish the tutorial on GitHub Pages - **blocked on Q16** | - |
 
-- [ ] H1. Run `planc-lsp` in VS Code; the extension tested, `.vsix`, install steps.
-- [ ] H2. Grow the AST (Q17 answered): trivia, ranges, error nodes, round trip test.
-- [ ] H3. Parser recovery for the editor, use lists, `planc_root` API.
-- [ ] H4. Editor features (references, rename, completion ...), lint rules left, user docs.
-- [ ] H5. Debugging - **blocked on Q18**. WebAssembly build.
+### Phase H - Editor and tools
 
-### Phase I - Chat on three machines - blocked on the XMSG hold
+| # | Todo | Done when |
+|---|---|---|
+| H1 | Run `planc-lsp` in VS Code with the extension; `.vsix`; install steps | works in an editor |
+| H2 | AST step one: trivia, ranges, error nodes, round trip test | round trip passes on every source |
+| H3 | Parser recovery, use lists, `planc_root` API | broken files give a tree, no crash |
+| H4 | Editor features: references, rename, completion, signature help, formatting | one unit test each |
+| H5 | The `planc-lint` rules not yet built | each rule with a test |
+| H6 | User documentation in `docs/plugin/` | written |
+| H7 | Host debugging with `#line` and gdb | a test stops on a PLANC line |
+| H8 | ND-500 / ND-100 debugging - **blocked on Q18** | - |
 
-- [ ] I1. Emulated ND-5000 on real SINTRAN: the rest of the client's commands, two clients, runs.
-- [ ] I2. XMSG under nd500x (513B, 512B) and the stub monitor calls - **XMSG hold**.
-- [ ] I3. A real ND-5000 - **needs a machine**.
+### Phase I - Chat on three machines (on hold: XMSG)
 
-### Phase J - Image, harness, repository hygiene - later
+| # | Todo | Done when |
+|---|---|---|
+| I1 | Emulated ND-5000 on real SINTRAN: all client commands, two clients, another user | session run, faults to `BUGS.md` |
+| I2 | XMSG under nd500x (513B, 512B) - **XMSG hold** | - |
+| I3 | A real ND-5000 - **needs a machine** | - |
 
-- [ ] J1. One command that runs every gate and says NOT RUN by name.
-- [ ] J2. A script that makes the private SINTRAN root; move the chat scripts into `tools/`.
-- [ ] J3. One set-up page for a new machine.
-- [ ] J4. Q9, Q10, Q11 (image); Q16 (which ND files stay).
+### Phase J - Test setup and repository
+
+| # | Todo | Done when |
+|---|---|---|
+| J1 | One command that runs every gate and says NOT RUN by name | script in `tools/` |
+| J2 | A script that makes the private SINTRAN root from named sources | new machine needs one command |
+| J3 | Move the chat measurement scripts into `tools/` | in the repo |
+| J4 | One set-up page for a new machine, linked from `README.md` | written |
+| J5 | The image questions Q9, Q10, Q11; the file question Q16 - **owner** | - |
 
 ## Decisions waiting for the owner
 
 | Q | Question | Blocks |
 |---|---|---|
-| Q3 | Packed ranges the real compiler lays out too narrow (A19): copy the real width, or the width the values need | D2, E12 |
-| Q4 | `INTEGER1 ARRAY PACKED` on the ND-100 reads without sign (A20): copy or follow the manual | E12 |
-| Q5 | `ndlink` default segment numbers: 2 and 3 (nd500x) or 0 and 1 (real SINTRAN) | F5 |
-| Q6 | REF/DRF/LRF with a 1-3 byte field (N19): manual or ND Linker B01 | F5 |
-| Q7 | Review, commit, install the fixed `nd100-as` | E12 |
+| Q3 | Packed ranges the real compiler lays out too narrow (A19): copy the real width, or the width the values need | D8, E17 |
+| Q4 | `INTEGER1 ARRAY PACKED` on the ND-100 reads without sign (A20): copy or follow the manual | E17 |
+| Q5 | `ndlink` default segment numbers: 2 and 3 (nd500x) or 0 and 1 (real SINTRAN) | F6 |
+| Q6 | REF/DRF/LRF with a 1-3 byte field (N19): manual or ND Linker B01 | F6 |
+| Q7 | Review, commit, install the fixed `nd100-as` | E17 |
 | Q8 | The word of `banc` (table says = `band`, manual 177000B) | - |
-| Q9-Q11 | The image: START-SWAPPER, `PLANC-100-B-I01:PROG`, where the domains sit | J4 |
-| Q12 | Inline assembly on the host: refuse for good, or a small ND-500 interpreter | A9 |
+| Q9-Q11 | The image: START-SWAPPER, `PLANC-100-B-I01:PROG`, where the domains sit | J5 |
+| Q12 | Inline assembly on the host: refuse for good, or a small ND-500 interpreter | A18 |
 | Q13 | `docs/frontend-design.md` promises a full tree and `planc_root`: change the page or build | H3 |
-| Q14 | Host value of `$TARGET-MACHINE`; option name for checked arithmetic | A |
-| Q15 | `ndlink`'s own choices (own NRF reader, VERSION B / REVISION 1, LINKLOCK 0, sparse layout) | F |
-| Q16 | Which Norsk Data files may stay in the repository | G4, J4 |
-| Q18 | How debugging reaches the machines (emulator DAP directly or an adapter of ours) | H5 |
+| Q14 | Host value of `$TARGET-MACHINE`; option name for checked arithmetic | - |
+| Q15 | `ndlink`'s own choices (own NRF reader, VERSION B / REVISION 1, LINKLOCK 0, sparse layout) | - |
+| Q16 | Which Norsk Data files may stay in the repository | G6, J5 |
+| Q18 | How debugging reaches the machines (emulator DAP directly or an adapter of ours) | H8 |
 | Q19, Q20 | Host monitor-call handlers; who starts `ndxmsgd` | XMSG hold |
 
-Answered (kept for reference): Q1 and Q2 - copy the real compiler (2026-10-13); Q17 - grow the AST; Q-NPL - NPL in this
-repository, MAC text first; Q21 - the host prints 300 too (2026-10-14); C16 - closed, the owner may fix `nd500-as`.
+Answered: Q1 and Q2 - copy the real compiler (2026-10-13); Q17 - grow the AST; Q-NPL - NPL in this repository, MAC
+text first; Q21 - the host prints 300 too (2026-10-14); C16 closed, the owner may fix `nd500-as`.
 
 ## Rules for this repository
 
@@ -177,4 +226,4 @@ repository, MAC text first; Q21 - the host prints 300 too (2026-10-14); C16 - cl
 - COPY THE REAL COMPILER (owner, 2026-10-13): proved by a probe on it; the difference with the manual written down; a
   unit case for ours and the probe's real object and output for the oracle. Not sure: refused by name with a `BUGS.md`
   entry. Every oddity of the real compiler goes into `docs/real-compiler-faults.md`.
-- One card at a time (rules in `docs/task-queue.md`).
+- One todo at a time (rules in `docs/task-queue.md`).
