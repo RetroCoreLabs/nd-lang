@@ -1,6 +1,6 @@
 # new-planc - plan
 
-**Next:** phase C in order (C1, C2, C6 ...); phase A is done but for the todos that need a machine or an owner answer.
+**Next:** B0 - the 100% measurement on the ND-5000 machine (real SINTRAN III); then phase C in order (C1, C2, C6 ...).
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
@@ -48,12 +48,13 @@ Exit gate: `tutorial_host` green; BE08, RM07, PT01, PL01, FL04, CS08 on the `e2e
 | A18 | Inline assembly on the host works like the oracle (owner, Q12, 2026-10-14): the host carries out every `$*` form the ND-500 back end builds on its copies of the registers (`rg[]`, `docs/host/register-memory-on-host.md`), so the program prints what the real one prints | ASM1, ASM3 and T1605 pass on the host |
 | A22 | T1406: read on the ND-500 what lies in the frame word behind the operands; copy it or name it (H15) | T1406 off `HOST-OPEN` or a measured entry |
 
-### Phase B - REAL numbers, B3 (next; needs lane 2: SINTRAN III running under nd100x, reached through RetroTerm)
+### Phase B - Lane 2: the ND-5000 machine under real SINTRAN III; REAL numbers, B3 (next)
 
 Exit gate: `ch16/T1601` passes on the ND-500 and the host; REAL refused nowhere.
 
 | # | Todo | Done when |
 |---|---|---|
+| B0 | THE 100% MEASUREMENT (owner, 2026-10-14). Every ND-500 result so far rests on lane 1 only: the real PLANC-500 G, ND Linker and PLANC-LIB on the nd500x CPU emulator with nd500x's own emulated monitor calls, no SINTRAN III. Build the lane-2 oracle: the ND-5000 machine (`ND5000.ini` in the nd100x repository - ND-100 front end, MFbus, octobus, ND-5000 CPU at 070B; the pack `ND-PLANC.IMG` of `tools/image`), driven by `tools/image/nd-session.sh` - compile every ND-500 probe with the real PLANC-500 G, link with the real ND Linker, run the `:DOM` under real SINTRAN III; then compare objects, domains and printed outputs with lane 1 | every probe of `tests/oracle/MANIFEST` measured on lane 2; each difference written as an nd500x fault or a fault of ours |
 | B1 | Compile `LEX46` and `GEN01` with the real compiler on lane 2 (SINTRAN III under nd100x, emulated ND-5000); compare with the objects lane 1 (nd500x alone) made | the objects compared byte for byte |
 | B2 | If they differ: write the fault into nd500x's list. If the same: write it into `docs/real-compiler-faults.md` | entry written |
 | B3 | Build REAL constants and arithmetic in the front end and the ND-500 back end | REAL probes in `bytes_nd500` and `e2e_nd500` |
@@ -138,7 +139,7 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 | F3 | N18, A11 leftovers (`REF_ANY`, no order marks, module boundaries, exported stack array, `APPEND-DOMAIN`, 19-letter names) | each built or named |
 | F4 | The `a.out` to NRF converter (`--emit-nrf`) so the real linker links our objects | real linker makes the real `:DOM` from it |
 | F5 | Build `ndlink` and its tests on Windows | `ndlink_unit` passes on Windows |
-| F6 | N14 default - **blocked on Q5**; N19 - **blocked on Q6** | - |
+| F6 | N19 - **blocked on Q6** | - |
 | F7 | Later: common blocks, debug info, routine vectors, the ND-100 BRF reader and `:PROG` writer | - |
 
 ### Phase G - Tutorial and documents
@@ -190,7 +191,6 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 |---|---|---|
 | Q3 | Packed ranges the real compiler lays out too narrow (A19): copy the real width, or the width the values need | D8, E17 |
 | Q4 | `INTEGER1 ARRAY PACKED` on the ND-100 reads without sign (A20): copy or follow the manual | E17 |
-| Q5 | `ndlink` default segment numbers: 2 and 3 (nd500x) or 0 and 1 (SINTRAN III under nd100x) | F6 |
 | Q6 | REF/DRF/LRF with a 1-3 byte field (N19): manual or ND Linker B01 | F6 |
 | Q7 | Review, commit, install the fixed `nd100-as` | E17 |
 | Q8 | The word of `banc` (table says = `band`, manual 177000B) | - |

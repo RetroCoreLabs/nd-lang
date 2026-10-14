@@ -104,13 +104,18 @@
  *
  * Which segment that is the monitor decides when the linker opens the file. Under the
  * nd500x emulator it is segment 3: the first entry of every real domain measured points at
- * 182020xxH = segment 3, byte 2020xxH. On a real SINTRAN III it is segment 1 (measured
- * 2026-10-12: 082020xxH; tests/ndlink/sintran, BUGS.md N14 - the default is the owner's).
- * ndl_set_linker_segments() changes it.
+ * 182020xxH = segment 3, byte 2020xxH. Under SINTRAN III (booted on the nd100x emulator
+ * with its ND-5000) it is segment 1 (measured 2026-10-12: 082020xxH; tests/ndlink/sintran;
+ * measured again 2026-10-14 on the probes of tests/oracle, tools/image/lane2-probes.sh).
+ * The default is SINTRAN III's (owner, 2026-10-14, PLAN.md Q5): a domain ndlink writes is
+ * the one the ND Linker writes on the machine. A test that compares with a domain made
+ * under nd500x sets NDL_ND500X_FILE_SEGMENT with ndl_set_linker_segments().
  */
 #define NDL_LINK_AREA_AT         0x00202000u
 #define NDL_LINK_AREA_SPACE      0x00200000u
-#define NDL_DEFAULT_FILE_SEGMENT 3u
+#define NDL_SINTRAN_FILE_SEGMENT 1u
+#define NDL_ND500X_FILE_SEGMENT  3u
+#define NDL_DEFAULT_FILE_SEGMENT NDL_SINTRAN_FILE_SEGMENT
 
 typedef struct ndl_linker ndl_linker;
 

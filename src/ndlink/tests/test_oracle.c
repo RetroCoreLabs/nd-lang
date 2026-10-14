@@ -29,6 +29,7 @@
  */
 #include <stdlib.h>
 
+#include "linkinfo.h"
 #include "ntest.h"
 #include "packed.h"
 
@@ -55,7 +56,10 @@ static uint8_t *link_bytes(const char *name, const uint8_t *nrf, size_t nrf_len,
     l = ndl_create(NULL, NULL);
     if (l == NULL)
         return NULL;
-    if (ndl_load(l, name, nrf, nrf_len, NDL_LOAD) != 0 ||
+    /* The real domains here were made by ND Linker B01 under nd500x: table segment 2,
+     * domain file segment 3 (ndlink's default is SINTRAN III's 0 and 1, PLAN.md Q5). */
+    if (ndl_set_linker_segments(l, LIT_ND500X_TABLE_SEGMENT, NDL_ND500X_FILE_SEGMENT) != 0 ||
+        ndl_load(l, name, nrf, nrf_len, NDL_LOAD) != 0 ||
         (mon != NULL && ndl_load(l, "MON-CALL-LIB", mon, mon_len, NDL_LOAD_LIBRARY) != 0) ||
         ndl_load(l, "PLANC-LIB", lib, lib_len, NDL_LOAD_LIBRARY) != 0 ||
         ndl_close(l, &d) != 0) {
@@ -301,6 +305,8 @@ static void order_links(void)
         CHECK(l != NULL);
         if (l == NULL)
             break;
+        /* made under nd500x: segments 2 and 3, as in link_bytes above */
+        CHECK(ndl_set_linker_segments(l, LIT_ND500X_TABLE_SEGMENT, NDL_ND500X_FILE_SEGMENT) == 0);
         while (ok && (word = strtok(NULL, " ")) != NULL) {
             size_t   nrf_len = 0;
             uint8_t *nrf;
@@ -426,11 +432,11 @@ static void order_links(void)
 }
 
 /*
- * The links of tests/ndlink/sintran/LIST: domains ND Linker B01 wrote on a REAL SINTRAN
- * III, where the monitor gives the linker segment 0 for its table and has the domain file
- * as segment 1 (under nd500x: 2 and 3). ndlink is set to those two numbers
- * (ndl_set_linker_segments, the options --table-segment and --file-segment) and must then
- * write the same file.
+ * The links of tests/ndlink/sintran/LIST: domains ND Linker B01 wrote under SINTRAN III
+ * (booted on the nd100x emulator with its ND-5000), where the monitor gives the linker
+ * segment 0 for its table and has the domain file as segment 1 (under nd500x: 2 and 3).
+ * Those two are ndlink's default (owner, 2026-10-14, PLAN.md Q5), so the linker is NOT
+ * set here: this case holds the default, and must write the same file.
  *
  * THE LINKLOCK IS NOT COMPARED, AND ONLY THE LINKLOCK
  *
@@ -491,7 +497,6 @@ static void sintran_links(void)
         l = ndl_create(NULL, NULL);
         ok = nrf != NULL && packed != NULL && l != NULL && packed_len >= 24 &&
              memcmp(packed, PACKED_MAGIC, 8) == 0 &&
-             ndl_set_linker_segments(l, 0, 1) == 0 &&
              ndl_load(l, name, nrf, nrf_len, NDL_LOAD) == 0 &&
              (!with_mon || ndl_load(l, "MON-CALL-LIB", mon, mon_len, NDL_LOAD_LIBRARY) == 0) &&
              ndl_load(l, "PLANC-LIB", lib, lib_len, NDL_LOAD_LIBRARY) == 0 &&

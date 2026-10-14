@@ -8,6 +8,7 @@
  */
 #include <stdlib.h>
 
+#include "linkinfo.h"
 #include "ntest.h"
 #include "packed.h"
 
@@ -775,6 +776,10 @@ static void measured_module_that_ends_with_the_file(void)
         CHECK(packed != NULL);
         lk = ndl_create(NULL, NULL);
         if (lib != NULL && packed != NULL && lk != NULL) {
+            /* made under nd500x: table segment 2, domain file segment 3 (ndlink's
+             * default is SINTRAN III's 0 and 1, PLAN.md Q5) */
+            CHECK(ndl_set_linker_segments(lk, LIT_ND500X_TABLE_SEGMENT,
+                                          NDL_ND500X_FILE_SEGMENT) == 0);
             CHECK(ndl_load(lk, "NZ", nz, nz_len, NDL_LOAD) == 0);
             CHECK(ndl_load(lk, links[i].library, lib, lib_len, NDL_LOAD_LIBRARY) == 0);
             CHECK_HEX(ndl_program_address(lk), A(links[i].program));
@@ -844,6 +849,10 @@ static void measured_vector_entry_without_a_symbol(void)
         CHECK(prog != NULL && lib != NULL && packed != NULL);
         lk = ndl_create(NULL, NULL);
         if (prog != NULL && lib != NULL && packed != NULL && lk != NULL) {
+            /* made under nd500x: table segment 2, domain file segment 3 (ndlink's
+             * default is SINTRAN III's 0 and 1, PLAN.md Q5) */
+            CHECK(ndl_set_linker_segments(lk, LIT_ND500X_TABLE_SEGMENT,
+                                          NDL_ND500X_FILE_SEGMENT) == 0);
             CHECK(ndl_load(lk, links[i].program, prog, prog_len, NDL_LOAD) == 0);
             CHECK(ndl_load(lk, links[i].library, lib, lib_len, NDL_LOAD_LIBRARY) == 0);
             CHECK_HEX(ndl_program_address(lk), A(links[i].ends));

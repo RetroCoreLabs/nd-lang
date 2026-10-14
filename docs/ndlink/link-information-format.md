@@ -228,12 +228,12 @@ Nothing but two segment numbers:
 
 | What | Seen as | Where the real value comes from | In `ndlink` |
 |---|---|---|---|
-| the segment the linker's table lies in | the addresses in the bytes behind the list, `100000xxH` | The linker asks the monitor for a scratch segment (B01 20488: monitor call 422B) and keeps its number in the cell 27D6CH. Under nd500x: 2. | 2; `--table-segment N` |
-| the segment the domain file is for the linker | every ELINK of the list, `182020xxH` | The linker has the open domain file as a segment; the address of the area is in the cell 2858CH. Under nd500x: segment 3, so `18000000H` + file offset. | 3; `--file-segment N` |
+| the segment the linker's table lies in | the addresses in the bytes behind the list, `100000xxH` | The linker asks the monitor for a scratch segment (B01 20488: monitor call 422B) and keeps its number in the cell 27D6CH. Under nd500x: 2. | 0 (SINTRAN III) by default; `--table-segment N` |
+| the segment the domain file is for the linker | every ELINK of the list, `182020xxH` | The linker has the open domain file as a segment; the address of the area is in the cell 2858CH. Under nd500x: segment 3, so `18000000H` + file offset. | 1 (SINTRAN III) by default; `--file-segment N` |
 
 Both are the same in every real domain made under nd500x that was compared (section 9).
 
-**On a real SINTRAN they are 0 and 1** (measured 2026-10-12; `BUGS.md` N14). The real chain
+**Under SINTRAN III (booted on the nd100x emulator with its emulated ND-5000) they are 0 and 1** (measured 2026-10-12; `BUGS.md` N14). The real chain
 - PLANC-500 G and ND Linker B01 - was run on SINTRAN III VSX/500 L with the ND-500/5000
 monitor J04, booted from a copy of the pack `ND-PLANC.IMG` under the nd100x emulator with
 its emulated ND-5000 (`OPEN-DOMAIN "X"`, `LOAD X`, `CLOSE`), for the probes TRAP2 (twice,
@@ -241,7 +241,7 @@ in two boots), GEN19 and BE18. The objects are the files the same compiler makes
 nd500x, byte for byte. The domain files, read off the pack page by page and compared whole
 with those made under nd500x:
 
-| | under nd500x | on real SINTRAN |
+| | under nd500x | SINTRAN III on nd100x |
 |---|---|---|
 | every ELINK of the list | `182020xxH` (segment 3) | `082020xxH` (segment 1) |
 | a link behind the list (GEN19 +33) | `10000032H` (segment 2) | `00000032H` (segment 0) |
@@ -251,13 +251,21 @@ and nothing else. `ndlink --table-segment 0 --file-segment 1` writes those files
 the LINKLOCK, which is another number for every link ("a random number", LM 8962); the
 three domains are kept packed in `tests/ndlink/sintran` and the test `ndlink_oracle`
 compares them. (BE18 took a module out of MON-CALL-LIB there, which the linker job of the
-pack's work user loads in front of PLANC-LIB.) `ndlink` writes 2 and 3 unless told
-otherwise; which pair is the default is the owner's decision.
+pack's work user loads in front of PLANC-LIB.) `ndlink` writes SINTRAN III's 0 and 1
+unless told otherwise (owner, 2026-10-14, PLAN.md Q5); `--table-segment 2
+--file-segment 3` writes the domain made under nd500x, and the tests that compare with
+those domains set it.
 
 A tool trap met here: `ndtool -x` (0.0.7) does not keep the holes of such a file - a
 megabyte whose index entry is empty is left out, so the link information comes out at
 `102000H` and the program segment at `202000H`. The files were read through their index
-pages instead (the domain has 6 pages on the disk).
+pages instead (the domain has 6 pages on the disk). The cause is in the library of the
+`norskdata-ndfs` repository (`ndfs-c/src/filesystem.c`): the reader of a sub-indexed file
+skipped an empty sub-index entry without moving the file position on by its 512 pages, and
+`ndfs_get_file_blocks` stopped at the first empty entry. Fixed there on 2026-10-14 with a
+test (`test_subindexed_empty_group_entry`); `tools/image/lane2-probes.sh` takes the files
+off the pack with the ndtool named in `NDTOOL_READ`, so a fixed build can be used before the
+installed one is replaced.
 
 Not in the area, checked: the same link done twice gives the same file (S5, `cmp`); the date
 and time the linker prints, the names of the files loaded, the user and the linker's version
@@ -311,7 +319,7 @@ every byte and the same length:
   domains closed with undefined names (three of them with the mark of section 3), domains
   without a main program, the corpus programs, and libraries written by hand (a module
   that ends with the file, a vector entry without a symbol, LRF);
-- three domains made on a real SINTRAN, with the two segment numbers set (section 7).
+- three domains made under SINTRAN III on nd100x, with the two segment numbers set (section 7).
 
 With OUR compiler's objects the whole domain is the real file for every probe of
 `tests/bytes/MATCH` and every link of `tests/bytes/DOMAINS` but the chat client, whose
@@ -320,7 +328,7 @@ domain is held to the exact places of its six written differences (test `domains
 ## 10. What the area is for
 
 LM 834, 3546, 6376: the linker's own later sessions read it - APPEND-DOMAIN, LINK,
-SPECIAL-DEFINE. Real SINTRAN places and runs a domain without it
+SPECIAL-DEFINE. SINTRAN III (on nd100x) places and runs a domain without it
 (`link-information-on-real-sintran.md`); nd500x reads only the two header fields (it checks
 them against the file length).
 
@@ -337,7 +345,7 @@ parameter and take the following lines for the answer; `APPEND-DOMAIN X,,` works
 
 ## 11. Not known, not done
 
-- Where ND Linker B01 takes the LINKLOCK from on a real SINTRAN (section 7; it is 0 under
+- Where ND Linker B01 takes the LINKLOCK from under SINTRAN III (section 7; it is 0 under
   nd500x).
 - How large the linker's table segment is; B01 stops with error 452H when it is full
   (B01 1F1B5), `ndlink` has no such stop.

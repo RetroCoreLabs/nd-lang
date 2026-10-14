@@ -402,6 +402,11 @@ static int link_chain(const char *name, const char *libs, char sources[][512], i
     l = k->l = ndl_create(NULL, NULL);
     if (l == NULL)
         return -1;
+    /* The real domains compared with were made by ND Linker B01 under nd500x: table
+     * segment 2, domain file segment 3 (ndlink's default is SINTRAN III's 0 and 1,
+     * PLAN.md Q5). */
+    if (ndl_set_linker_segments(l, LIT_ND500X_TABLE_SEGMENT, NDL_ND500X_FILE_SEGMENT) != 0)
+        return -1;
     if (watch)
         ndl_watch_fields(l, keep_field, k);
     for (i = 0; i < nsources; i++) {

@@ -1469,40 +1469,24 @@ references from its link information. No test is red for N14 any more.
 
 **Left, each by name:**
 
-- **The two segment numbers - measured on real SINTRAN, the default is the owner's to
-  decide.** The area holds addresses in the real linker's own address space: its table
-  segment and the segment the domain file is. Measured 2026-10-12 with the real chain
-  (PLANC-500 G, ND Linker B01) on a real SINTRAN III VSX/500 L, ND-500/5000 monitor J04,
-  booted from a copy of `ND-PLANC.IMG` under nd100x with its emulated ND-5000, three probes
-  and four links (`tests/ndlink/sintran/LIST` says how):
+- **The LINKLOCK (bytes 0 to 3 of a domain file).** ND Linker B01 under SINTRAN III
+  writes another number for every link (`06360000H`, `06350000H`, `08040000H`,
+  `09C40000H` in four links; "a random number", LM 8962); under nd500x it writes 0, and so
+  does `ndlink`. Where B01 takes the number from was not read. The 13 vendor domains of the
+  oracle root: nine have `FFFF0000H`, four a 16-bit number in the upper half; the lower 16
+  bits are 0 in all of them (`docs/ndinsight-format-review.md`).
 
-  | | under nd500x | on real SINTRAN |
-  |---|---|---|
-  | the linker's table segment | 2 (`100000xxH` behind the list) | **0** (`000000xxH`) |
-  | the domain file as a segment | 3 (every link of the list `182020xxH`) | **1** (`082020xxH`) |
-  | LINKLOCK, bytes 0 to 3 of the file | 0 | `06360000H`, `06350000H`, `08040000H`, `09C40000H`: another number for every link |
-
-  Nothing else differs between the two files of one probe. `ndlink --table-segment 0
-  --file-segment 1` writes the file made on real SINTRAN, every byte but the LINKLOCK
-  (test `ndlink_oracle`, the links of `tests/ndlink/sintran`; table segment 0 did not
-  work in `ndlink` before this round - a chain and an entry were told apart by the size
-  of the number). `ndlink` still writes 2 and 3 by default. What each default means:
-  **2 and 3** - every golden domain of the tests (made under nd500x) stays the same file,
-  and a domain linked by `ndlink` differs from one linked on a real SINTRAN in one byte
-  per entry of the list and in the links behind it; **0 and 1** - a domain from `ndlink`
-  is the file a real SINTRAN makes but for the LINKLOCK, and the golden domains of the
-  tests (`tests/ndlink/whole`, `order`, `chat`, all made under nd500x) would have to be
-  made again on real SINTRAN (a boot takes about a minute and held three links) or
-  compared with the two options set. The LINKLOCK cannot be the same in either
-  case: the manual calls it a random number (LM 8962) and real SINTRAN gives one; where
-  B01 takes it from was not read. More real values, read 2026-10-12 from the 13 vendor
-  domains of the oracle root (`docs/ndinsight-format-review.md`): nine have exactly
-  `FFFF0000H`, four have a 16-bit number in the upper half (`973C0000H`, `B0600000H`,
-  `A04A0000H`, `4C3C0000H`); the LOWER 16 bits are 0 in every one of them and in the four
-  made on real SINTRAN. The NDInsight `LINK-FILE-FORMAT.md` samples (the older linker NLL)
-  carry `18000000H` + file position in the link word of 8 of 11 files: the older linker
-  also saw its file as segment 3 on its real machines, so the segment number is a thing of
-  the session, as measured here for B01. Nothing there tells which pair to make the default.
+  **The two segment numbers are decided (owner, 2026-10-14, PLAN.md Q5):** `ndlink`
+  writes SINTRAN III's 0 (its table) and 1 (the domain file) by default, so a domain from
+  `ndlink` is the file B01 writes under SINTRAN III but for the LINKLOCK. Measured
+  2026-10-12 on three probes (`tests/ndlink/sintran`) and again 2026-10-14 on the linked
+  probes of `tests/oracle` (`tools/image/lane2-probes.sh`, `tools/image/dom-diff-kind.py`;
+  the count is in PLAN.md B0), all under SINTRAN III VSX/500 L booted on the nd100x
+  emulator with its ND-5000. The
+  tests that compare with domains made under nd500x (`tests/ndlink/whole`, `order`,
+  `chat`, the domains of `tests/bytes`) set nd500x's 2 and 3 (`LIT_ND500X_TABLE_SEGMENT`,
+  `NDL_ND500X_FILE_SEGMENT`; `--table-segment 2 --file-segment 3`); the links of
+  `tests/ndlink/sintran` use the default and so hold it.
 - **The size of the linker's table segment** was not read; B01 stops with error 452H when
   it is full, `ndlink` does not.
 - **A second domain opened in the same run of the real linker**: whether the table memory

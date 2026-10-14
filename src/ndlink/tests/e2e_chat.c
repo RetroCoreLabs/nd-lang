@@ -334,7 +334,10 @@ static int link_and_read(const chat_program *prog, const char *tag, const char *
     remove(path);
     /* ndlink stops when a name is left undefined and says how many references are open
      * and which name is the first. */
-    if (run("\"%s\" -o \"%s\"%s%s > \"%s\" 2>&1", CHAT_NDLINK, path, objects, libs, log)
+    /* The real domains were made by ND Linker B01 under nd500x: table segment 2, domain
+     * file segment 3 (ndlink's default is SINTRAN III's 0 and 1, PLAN.md Q5). */
+    if (run("\"%s\" --table-segment 2 --file-segment 3 -o \"%s\"%s%s > \"%s\" 2>&1",
+            CHAT_NDLINK, path, objects, libs, log)
         != 0) {
         printf("FAILED  %s, %s objects: ndlink did not link it\n", prog->name, tag);
         show_log(log);

@@ -158,11 +158,14 @@ enum lit_flag_bit {
  * table starts at 10000004H - the address read in the instruction trace of every link
  * looked at and in the bytes after the list of every real domain (LI 5). A real SINTRAN
  * III gives segment 0: measured 2026-10-12, a link left behind the list of GEN19 is
- * 00000032H there and 10000032H under nd500x (LI 7; tests/ndlink/sintran). Which of the
- * two is the default is the owner's decision (BUGS.md, N14); lit_create and
- * lit_set_segment take either.
+ * 00000032H there and 10000032H under nd500x (LI 7; tests/ndlink/sintran). The default
+ * is SINTRAN III's (owner, 2026-10-14, PLAN.md Q5); a test that compares with a domain
+ * made under nd500x sets LIT_ND500X_TABLE_SEGMENT. lit_create and lit_set_segment take
+ * either.
  */
-#define LIT_DEFAULT_TABLE_SEGMENT 2u
+#define LIT_SINTRAN_TABLE_SEGMENT 0u
+#define LIT_ND500X_TABLE_SEGMENT  2u
+#define LIT_DEFAULT_TABLE_SEGMENT LIT_SINTRAN_TABLE_SEGMENT
 #define LIT_FIRST_ENTRY_OFFSET    4u
 
 typedef struct lit_table lit_table;

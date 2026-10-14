@@ -27,7 +27,7 @@
 #include "linkinfo_real.inc"
 
 /* Addresses of the real linker's own address space under nd500x (linkinfo.h, link.h). */
-#define AREA_ADDRESS (((uint32_t)NDL_DEFAULT_FILE_SEGMENT << NDL_OFFSET_BITS) | \
+#define AREA_ADDRESS (((uint32_t)NDL_ND500X_FILE_SEGMENT << NDL_OFFSET_BITS) | \
                       NDL_LINK_AREA_AT)
 
 /* Program and data addresses in segment 1, as the groups of the test files give them. */
@@ -69,7 +69,7 @@ static void check_area(const lit_table *t, const uint8_t *want, size_t want_len,
 /* The list has the chains in order 0 to 127: the exclusive-or of the name, modulo 128. */
 static void chains_in_order(void)
 {
-    lit_table *t = lit_create(LIT_DEFAULT_TABLE_SEGMENT);
+    lit_table *t = lit_create(LIT_ND500X_TABLE_SEGMENT);
     uint8_t   *bytes = NULL;
     uint32_t   nbytes = 0, size = 0;
 
@@ -105,7 +105,7 @@ static void chains_in_order(void)
  * the area all zero). */
 static void empty_table(void)
 {
-    lit_table *t = lit_create(LIT_DEFAULT_TABLE_SEGMENT);
+    lit_table *t = lit_create(LIT_ND500X_TABLE_SEGMENT);
     uint8_t   *bytes = (uint8_t *)1;
     uint32_t   nbytes = 1, size = 1;
 
@@ -129,7 +129,7 @@ static void empty_table(void)
  */
 static void table_s2(void)
 {
-    lit_table *t = lit_create(LIT_DEFAULT_TABLE_SEGMENT);
+    lit_table *t = lit_create(LIT_ND500X_TABLE_SEGMENT);
     CHECK(t != NULL);
     if (t == NULL)
         return;
@@ -160,7 +160,7 @@ static void table_s2(void)
  */
 static void table_s3(void)
 {
-    lit_table *t = lit_create(LIT_DEFAULT_TABLE_SEGMENT);
+    lit_table *t = lit_create(LIT_ND500X_TABLE_SEGMENT);
     CHECK(t != NULL);
     if (t == NULL)
         return;
@@ -202,7 +202,7 @@ static void gone(void *ctx, const uint8_t *name, unsigned len, int data_symbol)
  */
 static void table_s4(void)
 {
-    lit_table *t = lit_create(LIT_DEFAULT_TABLE_SEGMENT);
+    lit_table *t = lit_create(LIT_ND500X_TABLE_SEGMENT);
     CHECK(t != NULL);
     if (t == NULL)
         return;
@@ -268,7 +268,7 @@ static void list_marks(void)
 {
     static const unsigned undefined_kinds[4] = { 0x01, 0x03, 0x05, 0x07 };
     static const unsigned defined_kinds[3]   = { 0x00, 0x06, 0x0E };
-    lit_table *t = lit_create(LIT_DEFAULT_TABLE_SEGMENT);
+    lit_table *t = lit_create(LIT_ND500X_TABLE_SEGMENT);
     uint8_t   *bytes = NULL;
     uint32_t   nbytes = 0, size = 0;
     unsigned   k, marks = 0;
@@ -340,7 +340,7 @@ static void list_marks(void)
  * in the order of the chain, rising address (B01 1EC0D-1ECC5). */
 static void list_order(void)
 {
-    lit_table *t = lit_create(LIT_DEFAULT_TABLE_SEGMENT);
+    lit_table *t = lit_create(LIT_ND500X_TABLE_SEGMENT);
     CHECK(t != NULL);
     if (t == NULL)
         return;
@@ -367,7 +367,7 @@ static void list_order(void)
  * stays. */
 static void any_kind_reference(void)
 {
-    lit_table *t = lit_create(LIT_DEFAULT_TABLE_SEGMENT);
+    lit_table *t = lit_create(LIT_ND500X_TABLE_SEGMENT);
     CHECK(t != NULL);
     if (t == NULL)
         return;
@@ -385,7 +385,7 @@ static void any_kind_reference(void)
 /* The list must fit in the area: the real linker stops with error 457H. */
 static void area_full(void)
 {
-    lit_table *t = lit_create(LIT_DEFAULT_TABLE_SEGMENT);
+    lit_table *t = lit_create(LIT_ND500X_TABLE_SEGMENT);
     uint8_t   *bytes = NULL;
     uint32_t   nbytes = 0, size = 0;
     CHECK(t != NULL);
@@ -404,7 +404,7 @@ static void area_full(void)
  * behind the list then carry that segment. */
 static void other_segments(void)
 {
-    lit_table *t = lit_create(LIT_DEFAULT_TABLE_SEGMENT);
+    lit_table *t = lit_create(LIT_ND500X_TABLE_SEGMENT);
     CHECK(t != NULL);
     if (t == NULL)
         return;
@@ -456,7 +456,7 @@ static uint32_t s2_list_in_segment(unsigned segment, uint8_t *list, size_t cap)
 static void table_in_segment_zero(void)
 {
     uint8_t  in2[256], in0[256];
-    uint32_t size2 = s2_list_in_segment(LIT_DEFAULT_TABLE_SEGMENT, in2, sizeof in2);
+    uint32_t size2 = s2_list_in_segment(LIT_ND500X_TABLE_SEGMENT, in2, sizeof in2);
     uint32_t size0 = s2_list_in_segment(0, in0, sizeof in0);
 
     CHECK_HEX(size2, REAL_S2_SIZE);
@@ -484,6 +484,9 @@ static void link_case(const nrf_file *files, unsigned nfiles, const uint8_t *wan
     CHECK(l != NULL);
     if (l == NULL)
         return;
+    /* The areas measured here were written by ND Linker B01 under nd500x: table segment 2,
+     * domain file segment 3 (ndlink's default is SINTRAN III's 0 and 1, PLAN.md Q5). */
+    CHECK(ndl_set_linker_segments(l, LIT_ND500X_TABLE_SEGMENT, NDL_ND500X_FILE_SEGMENT) == 0);
     for (i = 0; i < nfiles && ok; i++) {
         if (ndl_load(l, "measurement", files[i].nrf, files[i].len, NDL_LOAD) != 0)
             ok = 0;

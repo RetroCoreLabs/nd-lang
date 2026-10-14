@@ -30,15 +30,15 @@
  * The link information of a domain file holds addresses in the address space of the
  * linker that wrote it: the real linker has its symbol table in a scratch segment and the
  * domain file as another segment, and the monitor says which two segments those are.
+ * SINTRAN III (booted on the nd100x emulator with its ND-5000) gives 0 and 1 (measured
+ * 2026-10-12, tests/ndlink/sintran, and 2026-10-14 on the probes of tests/oracle), and
+ * those are what ndlink writes (owner, 2026-10-14, PLAN.md Q5): the file the real linker
+ * writes there, but for the first four bytes of the file, the LINKLOCK - a random number
+ * under SINTRAN III (LM 8962; four links gave four numbers), 0 under nd500x and 0 here.
  * Under the nd500x emulator they are 2 and 3, in every real domain measured
- * (docs/ndlink/link-information-format.md, section 7), and those are what ndlink writes.
- * --table-segment and --file-segment (0 to 31) give other numbers, for a comparison with
- * a domain the real linker wrote on a machine where the monitor gave it other segments.
- * A real SINTRAN III gives 0 and 1 (measured 2026-10-12, tests/ndlink/sintran):
- * "--table-segment 0 --file-segment 1" writes the file the real linker writes there, but
- * for the first four bytes of the file, the LINKLOCK - a random number on a real SINTRAN
- * (LM 8962; four links gave four numbers), 0 under nd500x and 0 here. Which pair is the
- * default is the owner's decision (BUGS.md N14).
+ * (docs/ndlink/link-information-format.md, section 7). --table-segment and
+ * --file-segment (0 to 31) give other numbers: "--table-segment 2 --file-segment 3"
+ * writes the domain the real linker writes under nd500x.
  * Nothing else in the file depends on the session: no date, no time, no file name, no
  * user name.
  *
@@ -181,7 +181,8 @@ static void usage(void)
           "  -l LIBRARY.NRF  load only the modules that are needed (SPECIAL-LOAD LIBRARY)\n"
           "  --table-segment N, --file-segment N\n"
           "                  the segments of the real linker that show in the link\n"
-          "                  information: its symbol table (2) and the domain file (3)\n"
+          "                  information: its symbol table (0) and the domain file (1),\n"
+          "                  as under SINTRAN III; nd500x gives 2 and 3\n"
           "  -o FILE         the domain file to write\n"
           "  -v              say for every module why it was loaded or left out\n",
           stderr);
