@@ -1,0 +1,7 @@
+SUBR S
+@ICR;
+FI % COMMENT
+A:=1;
+A:=2;
+RBUS
+@CR;

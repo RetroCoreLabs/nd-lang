@@ -136,7 +136,7 @@ static int tok_cost(const Tok *t)
 /* The lexer works on one source line at a time. dec = the @DEC number mode. */
 static void lex_source(const char *src, size_t len, Toks *ts)
 {
-    int dec = 0, icr = 0, line = 0;
+    int dec = 0, icr = 0, line = 0, icr_cost = 0;
     size_t i = 0;
     int in_mac = 0;
     Buf macbuf = { 0, 0, 0 };
@@ -209,6 +209,7 @@ static void lex_source(const char *src, size_t len, Toks *ts)
         }
 
         size_t p = 0;
+        int first_tok = ts->n;           /* the tokens of this line start here */
         ts->pcol = 0;
         while (ln[p] == ' ' || ln[p] == '	') p++;
         ts->pcol = (int)p;
@@ -371,6 +372,24 @@ static void lex_source(const char *src, size_t len, Toks *ts)
         }
         if (ts->n > 0 && ts->t[ts->n - 1].line == line && ts->t[ts->n - 1].ecol < 0 && ts->t[ts->n - 1].type != TK_STAR && ts->t[ts->n - 1].type != TK_CMD && ts->t[ts->n - 1].type != TK_STR) ts->t[ts->n - 1].ecol = (int)p;      /* a MAC line or a command runs to the end of the line: ecol stays -1 */
         ts->pcol = (int)ll;
+        if (icr) {
+            /* Under @ICR a statement may run over many lines. When one does not fit the 128 bytes of the statement buffer
+             * the compiler resets its reader, and a reset puts the line ends back: the lines after it are read in the @CR way
+             * (measured: probe W1, unit U38). The parser reports the overflow itself (buffer_full in stmt.inc) from the same
+             * costs; here only the mode is changed. */
+            for (int ti = first_tok; ti < ts->n; ti++) {
+                const Tok *t = &ts->t[ti];
+                int comma = t->type == TK_OP && t->text[0] == ',' && !t->text[1];
+                if (t->type == TK_SEMI || comma) {
+                    if (icr_cost + 1 > 128) { icr = 0; icr_cost = 0; break; }
+                    icr_cost = 0;
+                    continue;
+                }
+                if (t->type == TK_CMD || t->type == TK_STAR || t->type == TK_EOL) { icr_cost = 0; continue; }
+                icr_cost += tok_cost(t);
+                if (icr_cost > 128) { icr = 0; icr_cost = 0; break; }
+            }
+        }
         if (!icr) tok_new(ts, TK_EOL, line);
         if (long_line && rem_chars >= 2) {
             /* the leftover (from character 128 on) is read together with the next line: ERROR IN ELEMENT, the next line
@@ -416,6 +435,7 @@ typedef struct {
     int defined;      /* a label that has been printed */
     int quote_only;   /* entered by a quoted name only: not listed in )KILL while it is never defined (Y174) */
     int pending;      /* declared with =? : the room comes with a later declaration */
+    int dead;         /* declared while the declaration mode was 0 (after PSID of a DISP that failed): printed as usual, but no name for an expression (D1..D4, E1..E6, U38) */
 } Sym;
 
 /* Reserved words, by the first five characters. */
@@ -503,6 +523,8 @@ typedef struct {
     int nsym, capsym;
     int in_subr;
     int ghost;               /* after an executable statement outside a SUBR was refused, the compiler reads on as if inside one: statements are taken, SUBR is refused, RBUS ends it (measured: V1..V6, U01) */
+    int saved_mode;          /* B-0x44: the mode (1 in a SUBR, 2 outside) that the last successful DISP saved; 0 until there is one */
+    int decl_dead;           /* the declaration mode is 0: PSID after a DISP that failed restores the saved mode, which is 0 when none was saved */
     char subr[6];
     int nlab;            /* generated label counter */
     int genlabs[MAXKILL];
@@ -566,7 +588,7 @@ static int find_sym(C *c, const char *name)
     char k[8];
     symkey(name, k);
     for (int i = c->nsym - 1; i >= 0; i--)
-        if (!strcmp(c->sym[i].name, k)) return i;
+        if (!c->sym[i].dead && !strcmp(c->sym[i].name, k)) return i;
     return -1;
 }
 
@@ -742,7 +764,11 @@ static int stmt_end_line(const C *c, const Tok *at)
     const Tok *e = at;
     if (at < c->ts.t || at >= end) return at->line;
     /* the compiler fills its buffer up to a ; the end of a line or a comma (see buffer_full), so the line is that of the first */
-    while (e < end && e->type != TK_SEMI && e->type != TK_EOL && e->type != TK_EOF && !(e->type == TK_OP && e->text[0] == ',' && !e->text[1])) e++;
+    while (e < end && e->type != TK_SEMI && e->type != TK_EOL && e->type != TK_EOF && e->type != TK_CMD &&
+           !(e->type == TK_OP && e->text[0] == ',' && !e->text[1])) e++;
+    /* a command line (and the @EOF the oracle puts at the end) ends the fill at the start of its line: the statement ends on the
+     * line before it (measured: unit U38, probes P245..P251) */
+    if (e < end && (e->type == TK_CMD || e->type == TK_EOF) && e > at) return (e - 1)->line;
     return e < end ? e->line : at->line;
 }
 static void error_at(C *c, int code, const char *elem, const Tok *at) { report(c, code, elem, at, stmt_end_line(c, at) + 1, 1); }

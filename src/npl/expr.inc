@@ -336,7 +336,12 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                 char wn[8];
                 if (c->cond_word) report(c, ctx_error(c->cond_word), o.name, start, start->line + 1, 1);     /* an unknown name that starts a condition: ERROR IN IF -NAME- (U08, U41) */
                 else if (nx->type == TK_ID && word_of(nx->text) && !reg_of(nx->text)) { canon5(nx->text, wn); error_at(c, E_ELEM, wn, start); }
-                else { error_at(c, E_ELEM, o.name, start); }
+                else {
+                    /* a name declared in the dead mode (after PSID of a failed DISP) is known, and cannot be operated on */
+                    int dead = 0;
+                    for (int k = 0; k < c->nsym; k++) if (c->sym[k].dead && !strcmp(c->sym[k].name, o.name)) dead = 1;
+                    error_at(c, dead ? E_OPERATION : E_ELEM, o.name, start);
+                }
             }
             bare = peek_at(c, 1)->type == TK_SEMI || peek_at(c, 1)->type == TK_EOL;
             skip_stmt(c);

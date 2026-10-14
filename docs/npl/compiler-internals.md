@@ -456,3 +456,13 @@ main loop, 5ABB) with STMT_GO (6130) and writes the jump over the else part only
 statements of their own, so `GO L1` and `ELSE` on two lines give the jump, and `GO L1 ELSE` on one line does not (probes S1..S10).
 The end that an error has read while it skipped the rest of a statement is not a statement: after a GO that failed, ELSE on the next
 line writes no jump (unit U06).
+
+## 5g. The declaration mode and PSID (**measured**, probes Y594.., unit U38; the code is STMT_DISP 62DD and STMT_PSID 6321)
+
+The compiler keeps a mode for declarations in B-0x42 (1 in a SUBR, 2 outside, 4 inside a DISP). A DISP that is read well saves
+the old mode in B-0x44 and sets 4; PSID gives B-0x44 back to B-0x42. A DISP that fails (ILL. DISP) saves nothing, so a PSID after it
+puts back the mode that an EARLIER DISP saved, or 0 when there was none. In mode 0 the declarations after the PSID are written as
+always (`B1=*;0`, and listed in `)KILL`) but the name cannot be used: `B1:=1` is `ILL. OPERATION -B1-`. SUBR and RBUS set the
+mode again, so the damage ends with the routine. A name declared before the PSID, in the failed DISP, is an ordinary name. Not found:
+an array declared in the failed DISP (`A1:=2` is ILL. ELEM there), a second DISP in mode 0 (ERROR IN DATA EXPR -name-), and what
+other statements do in mode 0 (probe Y603).

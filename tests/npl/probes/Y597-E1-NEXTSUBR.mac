@@ -1,0 +1,15 @@
+
+
+B1=*;0
+)FILL
+)KILL B1
+
+B2=*;0
+LDA           B2
+SAA           1
+)FILL
+)KILL B2
+%
+)LINE
+%
+

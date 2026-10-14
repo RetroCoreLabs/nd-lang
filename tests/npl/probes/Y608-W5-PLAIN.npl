@@ -1,0 +1,9 @@
+SUBR S
+@ICR;
+B:=2;
+X+1=:U
+OD
+A:=2;
+A:=3;
+RBUS
+@CR;

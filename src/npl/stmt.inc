@@ -1132,6 +1132,7 @@ static void define_var(C *c, const char *name, int words, int isarr, int isptr, 
     else if (c->in_subr) { s->attr = AT_LOCAL; s->local = 1; }
     else if (c->curbase >= 0) { s->attr = AT_BASE; s->base = c->curbase; }
     else s->attr = AT_GLOBAL;
+    s->dead = c->decl_dead;
     if (s->local && !again && !slot && c->nkill < MAXKILL) c->userkill[c->nkill++] = si;
     *si_out = si;
 }
@@ -1465,6 +1466,7 @@ static void do_subr(C *c)
     if (c->in_subr || c->ghost) { Tok *t = cur(c); adv(c); error_at(c, E_STATEMENT, NULL, t); skip_stmt(c); return; }
     adv(c);
     c->in_subr = 1;
+    c->decl_dead = 0;                     /* SUBR sets the declaration mode again */
     c->nlab = 0;                  /* the generated labels start at ,0001 in every SUBR (measured: U03) */
     /* the last label stays over a new SUBR: SCGLN+13 IN CTRSC (measured: U09) */
     char prev_subr[sizeof c->subr];
@@ -1593,6 +1595,7 @@ static void do_rbus(C *c)
     c->ngen = 0;
     c->in_subr = 0;
     c->ghost = 0;
+    c->decl_dead = 0;                     /* and so does RBUS */
     c->seen_rbus = 1;
 }
 
@@ -1730,6 +1733,7 @@ static void do_disp(C *c, int arg)
         }
         c->pos = pi;
         c->indisp = 1;
+        c->saved_mode = c->in_subr ? 1 : 2;       /* the mode before the DISP, for PSID */
         c->dispval = v;
         return;
 }
@@ -1764,7 +1768,10 @@ static void do_min(C *c, int arg)
 }
 
 static void do_esab(C *c, int arg) { (void)arg; adv(c); c->curbase = -1; }
-static void do_psid(C *c, int arg) { (void)arg; adv(c); c->indisp = 0; }
+/* PSID takes the mode back from the cell the last successful DISP saved it in (STMT_PSID 6321: B-0x44 to B-0x42). After a DISP that
+ * failed, nothing was saved by it: the mode is the one saved by an earlier DISP, or 0, and what is declared in mode 0 is printed
+ * as usual but cannot be used in an expression (measured: D1..D4, E1..E6). SUBR and RBUS set the mode again. */
+static void do_psid(C *c, int arg) { (void)arg; adv(c); c->indisp = 0; c->decl_dead = c->saved_mode == 0; }
 static void do_exit(C *c, int arg) { adv(c); out_line(c, arg ? "EXIT AD1" : "EXIT"); }
 static void h_decl(C *c, int arg) { do_decl(c, arg); }
 static void h_symbol(C *c, int arg) { (void)arg; do_symbol(c); }
