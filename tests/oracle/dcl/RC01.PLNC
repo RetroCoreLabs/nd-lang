@@ -1,0 +1,19 @@
+MODULE rc01
+% A RECORD type written on one line (line 6): PLANC-500 G refuses it (found 2026-10-14 with
+% the first form of probe IN05); the rest of the program is that of IN05.
+%
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD INTEGER : f, g ENDRECORD
+pair : r
+INTEGER : total
+ROUTINE VOID,VOID (INTEGER WRITE) : p(v)
+  INPUT(1,'I4',v)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  INPUT(1,'I4',r.g)
+  p(total)
+  OUTPUT(1,'I6',r.g)
+  OUTPUT(1,'I6',total)
+ENDROUTINE
+ENDMODULE

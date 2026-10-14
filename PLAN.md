@@ -20,15 +20,15 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | Gate | Result |
 |---|---|
 | `planc_unit_tests` | 192 of 192 |
-| `bytes_nd500` (ND-500 object = the real one) | 345 of 345 probes |
-| `domains_nd500` (whole `:DOM` = the real one) | 354; 1 refused by name |
+| `bytes_nd500` (ND-500 object = the real one) | 346 of 346 probes |
+| `domains_nd500` (whole `:DOM` = the real one) | 355; 1 refused by name |
 | `e2e_nd500` (runs on nd500x, prints what the real build prints) | 329 of 329 |
 | `tutorial_nd500` | 130 of 131; open: `ch16/T1601` (REAL, B3) |
 | `e2e_host` (runs natively) | 205 of 205 |
 | `tutorial_host` (the tutorial, natively) | 127 of 131; 4 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
 | `ndlink_oracle` | 171 links, the real file every byte |
 | `e2e_nd100` (tree `a31d1f0`) | 186 of 186 probes, 222 of 222 designed probes; 3 written differences (D12, D25, D26) |
-| Message texts word for word | 658 match, 27 open (B1, B2); tutorial: 28 match, 15 open (`tests/tutorial/TEXT-OPEN`) |
+| Message texts word for word | 662 match, 27 open (B1, B2); tutorial: 28 match, 15 open (`tests/tutorial/TEXT-OPEN`) |
 
 ## Phases and todos
 
@@ -84,7 +84,7 @@ Exit gate: nothing refused by name that a real program can reach.
 
 | # | Todo | Done when |
 |---|---|---|
-| D1 | INPUT into a WRITE or BYTES parameter, or a record component: measure, then build or give the real message (an INTEGER value parameter is done: IN03) | probe built and matching |
+| D1 | INPUT into a BYTES parameter, a READ WRITE parameter, a component of a record in the frame or behind a pointer: measure, then build (INTEGER value parameter IN03, WRITE parameter and module record component IN05 are done) | probe built and matching |
 | D2 | A row of BYTES as a parameter | the same |
 | D3 | FOR over a set IN REVERSE | the same |
 | D4 | The other inline assembly forms; the message `OPERATION NOT RECOGNIZED` (`ASM4`) | the same |

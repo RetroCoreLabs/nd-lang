@@ -3858,6 +3858,29 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
         return NULL;
     }
     val = call->kids[2];
+    if (val->kind == N_FIELD) {
+        /* an INTEGER component of a record of the module: R := B.10B; W2 := R.44B;
+         * R := address of the record; W2 =: R.4B (probe tests/oracle/be IN05 line 16 on
+         * PLANC-500 G; the copy back of a WRITE parameter writes it the same way, TX02:
+         * copy_back_slot in src/be-nd500/regs.inc). Other records - in the frame, behind
+         * a pointer, in an element - are not measured. */
+        dev = fit(lw, lower_expr(lw, call->kids[0]), 4);
+        v = lower_expr(lw, val);
+        if (!v)
+            return NULL;
+        if (v->kind != IRX_VAR || v->shape != 1 || v->size != 4 || v->is_bool) {
+            refuse(lw, val, "INPUT into a component that is not an INTEGER of a record of the "
+                            "module (not measured)");
+            return NULL;
+        }
+        s = io_stmt(lw, linked, IRS_INPUT_INT, call);
+        s->handler = lw->on_error;
+        s->leave_slot = lw->leave_slot;
+        s->e = dev;
+        s->e2 = v;
+        s->format = add_string(lw, &lw->res->tokens[call->kids[1]->tok]);
+        return s;
+    }
     /* the data-element the third parameter names: the name itself, or the array of an
      * element */
     base = val->kind == N_INDEX && val->nkids == 2 ? val->kids[0] : val;
@@ -3866,7 +3889,13 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
         return NULL;
     }
     f = find_fsym(lw, base->sym);
-    if (f && (f->kind != F_SLOT || (lw->cx && f->offset < lw->cx->info->sig.end))) {
+    if (f && (f->kind != F_SLOT || (lw->cx && f->offset < lw->cx->info->sig.end)) &&
+        !(f->kind == F_SLOT && val->kind == N_NAME && base->sym->type &&
+          base->sym->type->kind == TY_INTEGER && (base->sym->type->access & ACC_WRITE))) {
+        /* A parameter. An INTEGER WRITE parameter is a word of the frame copied back at
+         * the return, and INPUT goes into it as into a local: W MOVE R.44B,B.24B (probe
+         * IN05 line 12 on PLANC-500 G). An INTEGER value parameter gets ILLEGAL DATA TYPE
+         * "INPUT" from the front end (IN03); the rest are not measured. */
         refuse(lw, val, "INPUT into a parameter (PLANC-500 G: ILLEGAL DATA TYPE \"INPUT\")");
         return NULL;
     }

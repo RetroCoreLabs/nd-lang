@@ -1,0 +1,21 @@
+MODULE in05
+% PLAN.md D1: INPUT into an INTEGER WRITE parameter (line 12) and into an INTEGER
+% component of a record of the module (line 16). Run with ORACLE_INPUT=42: the lines the
+% program reads are 42 and then EXIT.
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD
+  INTEGER : f, g
+ENDRECORD
+pair : r
+INTEGER : total
+ROUTINE VOID,VOID (INTEGER WRITE) : p(v)
+  INPUT(1,'I4',v)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  INPUT(1,'I4',r.g)
+  p(total)
+  OUTPUT(1,'I6',r.g)
+  OUTPUT(1,'I6',total)
+ENDROUTINE
+ENDMODULE

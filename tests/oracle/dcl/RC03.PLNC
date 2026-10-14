@@ -1,0 +1,20 @@
+MODULE rc03
+% B9 variant: the components behind RECORD on its line, ENDRECORD on the next line.
+%
+%
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD INTEGER : f, g
+ENDRECORD
+pair : r
+INTEGER : total
+ROUTINE VOID,VOID (INTEGER WRITE) : p(v)
+  INPUT(1,'I4',v)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  INPUT(1,'I4',r.g)
+  p(total)
+  OUTPUT(1,'I6',r.g)
+  OUTPUT(1,'I6',total)
+ENDROUTINE
+ENDMODULE
