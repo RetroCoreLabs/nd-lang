@@ -1437,6 +1437,17 @@ A third time the same day, in `e2e_nd500` on KW30, the assembler did not crash b
 other time (the byte test assembled KW30 in the same run, and `e2e_nd500` passed it right after): a
 wrong reading, which fits garbage in the intermediate file as well as the crash does.
 
+**Fixed in pcc-nd500 (owner's go-ahead 2026-10-14; commit `f591df0` there, not pushed).** valgrind
+over all 1964 assembler files of the build found uninitialised data in 661, from three places:
+`new_xnode` handed out nodes as `malloc` or the retired list left them (`op_node` sets only
+`n_type`; `xpr_add` reads `rel_p` of every node and copied a name through a garbage or stale
+pointer - the crash); `num_node` copied the whole `union uval` though its callers set one member;
+and the three disk records were written with their padding unset. After the fix valgrind reports 0
+of 1964, and `bytes_nd500`, `domains_nd500`, `e2e_nd500`, `tutorial_nd500` and `ndlink_chat` pass
+with it. **Left:** the gates take `nd500-as` from the PATH, which is `/usr/local/bin/nd500-as`, the
+old build; installing the new one there needs root. Until then a gate can still fail on this by
+chance.
+
 ### C17 - A routine inside a routine inside a routine (depth 2 built; deeper and the first routine with a temporary open, card T3b)
 
 **Done.** Probes `be/LR04` (depth 2, parameters and values) and `be/LR08` (two routines inside one, a local word, a
