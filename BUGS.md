@@ -507,10 +507,15 @@ looks at the byte after a format text, so a format followed by a text that start
 digit can print differently on the host. Whether any gate probe has that shape is not
 checked.
 
-### A10 - Host: `OUTPUT` to a device other than 1 stops the program
+### A10 - Host: `OUTPUT` to a device other than 1 stops the program (FIXED 2026-10-14)
 
 `runtime/planc_io.c`, `planc_outbt`. The real library makes monitor call 2B with that
-device. `docs/host/design.md` 6 states the stop as a rule with no measurement behind it.
+device. `docs/host/design.md` 6 stated the stop as a rule with no measurement behind it.
+**Fixed:** `planc_outbt` makes monitor call 2B through ndmonlib for every device but 1
+(`planc_mon_outbyte`), as the real `#OUTBYT` does; ndmonlib's console takes devices 0 to 77B.
+The tutorial program `ch04/T0411` (devices 0 and 2) prints natively what it printed under
+nd500x. Left: an error of that monitor call stops the host program by name, where the real
+routines return with K set behind the byte (the C routines do not return per byte).
 
 ### A11 - ndlink: a domain with undefined references is written as the real linker writes it; what is left
 

@@ -197,8 +197,9 @@ compared with the real runs.
 
 Device 1 is standard output. Bytes are written as the library sends them, with two changes
 (`planc_outbt`): a carriage return directly followed by a line feed is not written - the pair is
-the ND line end, the host's is the line feed - and the byte 0 is not written (HM 6). The OUTPUT
-routines of the library write to device 1 only; any other device stops the program there.
+the ND line end, the host's is the line feed - and the byte 0 is not written (HM 6). For any
+other device the OUTPUT routines make monitor call 2B OutByte with it through ndmonlib, as the
+real `#OUTBYT` does (since 2026-10-14, BUGS.md A10); ndmonlib's console takes devices 0 to 77B.
 Through a monitor call a program can open files and write to them (section 5a).
 
 ## 7. Modules

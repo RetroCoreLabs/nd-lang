@@ -38,6 +38,9 @@ int planc_mon_input_waiting(void);
  * has its parity bit as the monitor gives it. Waits as 1B does. */
 int planc_mon_inbyte(uint32_t device);
 
+/* One byte to logical device `device` (monitor call 2B OutByte): 0, or -1 on an error. */
+int planc_mon_outbyte(uint32_t device, uint32_t byte);
+
 /* Asks that `hook` be run at the end of every planc_mon_start, after ndmonlib's table
  * of handlers is made: an extension library uses it to register host handlers for
  * monitor calls ndmonlib has only a stub for (runtime/planc_monx.c). Not run before

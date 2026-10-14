@@ -3,7 +3,6 @@
 # printed. One line a program: its path as in MANIFEST, then the BUGS.md entry and the
 # cause. A program on this list that starts to pass fails the gate until its line is
 # taken out; a program that fails and is not on this list fails the gate.
-ch04/T0411 BUGS.md A10: OUTPUT to device 0 stops the program on the host
 ch08/T0805 BUGS.md H15: a part of a BYTES in a text store
 ch08/T0809 BUGS.md H15: two BYTES compared as a whole (T8 host part)
 ch09/T0902 BUGS.md H15: a record holding a BYTES stored into an element of an array of records

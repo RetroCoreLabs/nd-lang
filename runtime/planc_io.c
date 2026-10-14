@@ -91,11 +91,22 @@ void planc_outbt(uint32_t device, uint32_t byte)
 {
     uint8_t c = (uint8_t)(byte & 0xFFu);
     if (device != 1u) {
-        char text[120];
-        snprintf(text, sizeof text,
-                 "output to device %lu: the host runtime only has device 1, the terminal",
-                 (unsigned long)device);
-        planc_stop(text);
+        /* Another device: the real #OUTBYT makes monitor call 2B OutByte with it (HM 5,
+         * MON2), and so does this - what the device is, is the monitor's business
+         * (ndmonlib: logical devices 0 to 77B are the one console, review D5; under
+         * nd500x devices 0 and 2 print on the terminal too, tutorial ch04/T0411). Until
+         * 2026-10-14 the host stopped here by a rule of its own (BUGS.md A10).
+         * An error of the call would come back with K set through the IF K RET behind
+         * every byte of the real routines; these C routines do not return early per
+         * byte, so the host stops by name there rather than go on. */
+        if (planc_mon_outbyte(device, c) != 0) {
+            char text[120];
+            snprintf(text, sizeof text,
+                     "output to device %lu: monitor call 2B came back with an error",
+                     (unsigned long)device);
+            planc_stop(text);
+        }
+        return;
     }
     /* The byte 0 shows nothing on an ND terminal (it is the padding character). In the
      * oracle's log of probe BE14 the two zero bytes the program sends after "ab" (BYTES

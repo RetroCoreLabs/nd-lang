@@ -694,6 +694,25 @@ int planc_mon_inbyte(uint32_t device)
     return (int)(planc_ld4(cells + 4u) & 0xFFu);
 }
 
+/* One byte to a logical device through monitor call 2B OutByte, for #OUTBYT of the host
+ * runtime when the device is not 1 (planc_io.c, planc_outbt). 0 when it went out, -1 when
+ * the call came back with an error. The operands lie in two cells of PLANC memory, as for
+ * planc_mon_inbyte. */
+int planc_mon_outbyte(uint32_t device, uint32_t byte)
+{
+    static uint32_t cells;              /* two words, placed on the first call          */
+    uint32_t addr[2];
+    if (!cells)
+        cells = planc_place(8u);
+    planc_st4(cells, device);
+    planc_st4(cells + 4u, byte & 0xFFu);
+    addr[0] = cells;
+    addr[1] = cells + 4u;
+    planc_k = 0;
+    monitor(2u, 2u, addr);
+    return planc_k ? -1 : 0;
+}
+
 void planc_mon_leave(void)
 {
     monitor(0u, 0u, NULL);
