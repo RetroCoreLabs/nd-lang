@@ -325,15 +325,32 @@ static int fetch(void)
  * runs the instruction again when a key was pressed. A native program has no program
  * counter to put back - it waits right here, inside the question, in the C library's
  * read. Seen from the program the two are the same: the monitor call comes back when
- * there is a byte, and not before. The answer "no" is left for the one case where no
- * byte can ever come: standard input has ended.
+ * there is a byte, and not before.
+ *
+ * When standard input has ENDED (a pipe whose writer closed it, a file read to its end)
+ * no byte can ever come, and the answer is "yes, the read will not wait" - the meaning
+ * the question has at the end of a Unix input - so that con_read gives EOF and InByte
+ * makes it the error return with Standard Error Code 3, end of file. That is what
+ * SINTRAN III does at the end of a file (manual, InByte; appendix A), measured
+ * 2026-10-14 under SINTRAN III on nd100x with its ND-5000: probe EOF01 in
+ * docs/measurements/end-of-input-2026-10-14.md (PLAN.md Q22: a terminal waits, an
+ * input that has ended is the end of a file). Until then the answer was "no", the
+ * handler asked to wait, and the program was ended by name (BUGS.md H16).
  */
+static int eof_ahead;                   /* con_available met the end of input: the next
+                                           con_read gives it, once. Not kept beyond that:
+                                           a pipe that has ended ends again at the next
+                                           read, and a terminal can go on after a ^D.   */
+
 static bool con_available(void *context)
 {
     (void)context;
-    if (ahead < 0)
+    if (ahead < 0 && !eof_ahead) {
         ahead = fetch();
-    return ahead >= 0;
+        if (ahead < 0)
+            eof_ahead = 1;
+    }
+    return true;
 }
 
 static int con_read(void *context)
@@ -344,6 +361,10 @@ static int con_read(void *context)
         c = ahead;
         ahead = -1;
         return c;
+    }
+    if (eof_ahead) {
+        eof_ahead = 0;
+        return EOF;
     }
     c = fetch();
     return c < 0 ? EOF : c;
@@ -649,10 +670,10 @@ static void monitor(uint32_t number, uint32_t count, const uint32_t *addr)
     /* ADAPTER, in its order: wait, halt, break. */
     if (ctx.wait_requested) {
         /* The handler found no input and wants the call made again later. The console
-         * above waits inside con_available, so this only happens when no byte can ever
-         * come: the end of standard input, or logical device 0 (the command buffer)
-         * read past its end. A SINTRAN program would wait for ever; a native program
-         * says so and ends. */
+         * above waits inside con_available and gives the end of a file when standard
+         * input has ended, so this only happens for logical device 0 (the command
+         * buffer) read past its end - what SINTRAN III does there was not measured. A
+         * native program says so and ends. */
         char why[160];
         snprintf(why, sizeof why,
                  "the program waits for input on logical device %lu and there is no "

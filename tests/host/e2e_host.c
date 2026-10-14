@@ -149,7 +149,8 @@ static const program programs[] = {
      * runtime's #UTI4 and #UTBY give back; INPUT through #INI4 and #INBY, read from the
      * real library (runtime/planc_io.c). be/IN01 and be/IN02 are NOT here: they read past
      * the last line the oracle's harness typed, and their real output shows nd500x giving
-     * the byte 0 there, where the host program stops (BUGS.md H16, PLAN.md Q22) */
+     * the byte 0 there - an nd500x fault; the host gives the end of a file, as SINTRAN III
+     * does at the end of a file (BUGS.md H16) */
     P("be/SU02"),
     /* one row of an array of BYTES as a text (BUGS.md T15) */
     P("be/BR01"), P("be/BR02"),

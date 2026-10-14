@@ -1806,16 +1806,23 @@ machine). So the host does not copy it: the C back end writes `planc_stop` with 
 `CS08` is not in `e2e_host` for that reason (its real `.out` is what nd500x printed before the trap).
 Open: the real machine's behaviour (PLAN.md B, the second lane).
 
-### H16 - Reading past the end of the input: nd500x gives the byte 0, the host program stops
+### H16 - Reading past the end of the input: the host gives the end of a file; IN01 and IN02 rest on an nd500x fault
 
-Probes `IN01` and `IN02` read more than the oracle's harness typed (`NAME`, then `EXIT`). Their real
-outputs (`0` and `41`) fit only one reading: under nd500x monitor call 1B gives the byte 0, without an
-error, when the input has ended (ndmonlib's `mon_1B_InByte`: "Return 0 on EOF"; `IN02` would print
-nothing if K were set, since `IF K RET` would leave the routine before its OUTPUT). A host program
-stops there by name ("waits for input ... and there is no more input", `runtime/planc_mon_ndmon.c`,
-`con_available`): a rule written on purpose, because real SINTRAN has no end of the input on a
-terminal and would wait for ever. So both are emulator-only results and are not in `e2e_host`. Which
-way the host goes is PLAN.md Q22.
+**Host settled (owner, 2026-10-14, PLAN.md Q22).** A terminal waits; standard input that has
+ended (a pipe, a file) gives InByte's error return with Standard Error Code 3, end of file - what
+SINTRAN III does at the end of a file. Measured with probe EOF01 under SINTRAN III on nd100x with
+its ND-5000; the host now prints the same (`docs/measurements/end-of-input-2026-10-14.md`;
+`runtime/planc_mon_ndmon.c` `con_available`/`con_read`; test `host_unit_mon`,
+`test_end_of_input`). Until then the host ended the program by name.
+
+**Left: IN01 and IN02.** They read more than the oracle's harness typed (`NAME`, then `EXIT`).
+Their lane-1 outputs (`0` and `41`) come from nd500x giving the byte 0, without an error, when the
+input has ended: ndmonlib's `mon_1B_InByte` had "Return 0 on EOF" in its console and its file
+branch, which the manual does not have (InByte, appendix A). Fixed in the ndmonlib repository
+(`e99c7f9`, 2026-10-14, with a test) and in this repository's copy of it; nd500x still runs the
+old copy. Under SINTRAN III the two programs would wait at the terminal for ever. So their outputs
+are emulator-only and they stay out of `e2e_host` until their expected output is measured again on
+an nd500x with the fixed ndmonlib.
 
 ### H14 - On Windows, a host test program that never ends hangs `e2e_host` and `tutorial_host`
 

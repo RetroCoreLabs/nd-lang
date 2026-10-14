@@ -266,7 +266,8 @@ static void test_errors(void)
 
 /* Calls that cannot be carried out stop the program and say which call it was.
  * Tested: a stub (267B), a call a native program cannot give what it needs (30B), a
- * number above the table of #MON_P (515B), input that can never come.
+ * number above the table of #MON_P (515B). (Input that has ended is no refusal any more:
+ * test_end_of_input.)
  * NOT TESTED: the seven calls of BUGS.md H1 (22B, 24B, 122B, 162B, 214B, 313B, 327B),
  * which runtime/planc_mon_ndmon.c not_settled refuses. Nothing here would notice if
  * one of them were taken off that list. */
@@ -291,12 +292,42 @@ static void test_refused(void)
     MUST_STOP(monitor_call(333u, 1u, op));              /* above the table of #MON_P    */
     CHECK(strstr(stopped, "515B") != NULL);
 
-    /* input that can never come: the terminal has ended */
-    typed = "";
-    MUST_STOP(monitor_call(1u, 2u, op));
-    CHECK(strstr(stopped, "1B") != NULL);
-    CHECK(strstr(stopped, "InByte") != NULL);
-    CHECK(strstr(stopped, "waits for input") != NULL);
+}
+
+/* Standard input that has ended (a pipe whose writer closed it, a file read to its end):
+ * InByte gives the bytes that came, then the error return with Standard Error Code 3, end
+ * of file - what SINTRAN III does at the end of a file (PLAN.md Q22, owner 2026-10-14;
+ * probe EOF01, docs/measurements/end-of-input-2026-10-14.md). The program goes on: until
+ * 2026-10-14 the host ended it here by name (BUGS.md H16). Asked again, it is the end of
+ * the file again; input that comes later is read. */
+static void test_end_of_input(void)
+{
+    uint32_t op[2];
+    op[0] = CELL(0);
+    op[1] = CELL(1);
+    planc_st4(CELL(0), 1u);
+
+    typed = "q";
+    planc_st4(CELL(1), 0xFFFFu);
+    monitor_call(1u, 2u, op);
+    CHECK(planc_k == 0);
+    CHECK(planc_ld4(CELL(1)) == 'q');
+
+    planc_st4(CELL(1), 0xFFFFu);
+    monitor_call(1u, 2u, op);           /* the input has ended: no stop                */
+    CHECK(planc_k == 1);
+    CHECK(planc_w1 == 3u);              /* 003B End of file                             */
+    CHECK(planc_ld4(CELL(1)) == 0xFFFFu);   /* nothing written: not the byte 0          */
+
+    planc_w1 = 0u;
+    monitor_call(1u, 2u, op);           /* and again                                    */
+    CHECK(planc_k == 1);
+    CHECK(planc_w1 == 3u);
+
+    typed = "r";
+    monitor_call(1u, 2u, op);           /* input that comes later is read               */
+    CHECK(planc_k == 0);
+    CHECK(planc_ld4(CELL(1)) == 'r');
 }
 
 /* The memory callbacks at the two ends of the program's storage. */
@@ -451,6 +482,7 @@ int main(void)
     test_text();
     test_errors();
     test_refused();
+    test_end_of_input();
     test_edges();
     test_start_and_stop();
     printf("%d checks, %d failed\n", checks, failures);

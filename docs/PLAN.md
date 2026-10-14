@@ -57,6 +57,7 @@ Exit gate: `ch16/T1601` passes on the ND-500 and the host; REAL refused nowhere.
 | B0 | THE 100% MEASUREMENT (owner, 2026-10-14). Every ND-500 result so far rests on lane 1 only: the real PLANC-500 G, ND Linker and PLANC-LIB on the nd500x CPU emulator with nd500x's own emulated monitor calls, no SINTRAN III. Build the lane-2 oracle: the ND-5000 machine (`ND5000.ini` in the nd100x repository - ND-100 front end, MFbus, octobus, ND-5000 CPU at 070B; the pack `ND-PLANC.IMG` of `tools/image`), driven by `tools/image/nd-session.sh` - compile every ND-500 probe with the real PLANC-500 G, link with the real ND Linker, run the `:DOM` under real SINTRAN III; then compare objects, domains and printed outputs with lane 1 | every probe of `tests/oracle/MANIFEST` measured on lane 2; each difference written as an nd500x fault or a fault of ours |
 | B1 | Compile `LEX46` and `GEN01` with the real compiler on lane 2 (SINTRAN III under nd100x, emulated ND-5000); compare with the objects lane 1 (nd500x alone) made | the objects compared byte for byte |
 | B2 | If they differ: write the fault into nd500x's list. If the same: write it into `docs/real-compiler-faults.md` | entry written |
+| B2a | nd500x runs the old ndmonlib, which gives the byte 0 at the end of input (BUGS.md H16; fixed in ndmonlib `e99c7f9`). When nd500x has the fixed ndmonlib: measure `IN01`, `IN02` and probe EOF01 (`docs/measurements/end-of-input-2026-10-14.md`) again on lane 1, take EOF01 into the probes, and decide on IN01/IN02 on the host | lane 1 and lane 2 print the same for EOF01 |
 | B3 | Build REAL constants and arithmetic in the front end and the ND-500 back end | REAL probes in `bytes_nd500` and `e2e_nd500` |
 | B4 | Build REAL on the host, with the `F`, `E`, `D` output formats | T1601 passes on the host |
 
@@ -201,7 +202,6 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 | Q16 | Which Norsk Data files may stay in the repository | G6, J5 |
 | Q18 | How debugging reaches the machines (emulator DAP directly or an adapter of ours) | H8 |
 | Q19, Q20 | Host monitor-call handlers; who starts `ndxmsgd` | XMSG hold |
-| Q22 | A host program that reads past the end of its input: stop by name (now), or give the byte 0 as nd500x's emulated monitor call 1B does when its standard input has ended (BUGS.md H16, probes IN01, IN02; SINTRAN III would wait) | IN01, IN02 on the host |
 
 Answered: Q12 - inline assembly on the host works like the oracle (2026-10-14); Q1 and Q2 - copy the real compiler (2026-10-13); Q17 - grow the AST; Q-NPL - NPL in this repository, MAC
 text first; Q21 - the host prints 300 too (2026-10-14); C16 closed, the owner may fix `nd500-as`.
