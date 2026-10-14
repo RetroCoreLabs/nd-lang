@@ -862,6 +862,15 @@ static void do_for(C *c)
         c->nnest--;           /* the loop is not open: its OD is ILL. ELSE/FI/OD (U42) */
         return;
     }
+    if (rc == -3 && c->force_ctx && !strcmp(c->force_ctx, "DATA EXPR")) {
+        /* FOR X:=0 TO "ESMAX-1*3": ERROR IN DATA EXPR naming the name with no value; no test is written and the loop is not
+         * open, so its OD is ILL. ELSE/FI/OD (measured: F1 F2 F5 F6, U31) */
+        err_expr(c, lim.name, t0);
+        c->nnest--;
+        c->nlab--;                  /* the end label is not given out yet: the next label is the one after the start label */
+        if (c->ngen) c->ngen--;
+        return;
+    }
     if (rc < 0) { err_op(c, REGNAME[R], t0); return; }
     if (lim.kind == O_ZERO && step < 0 && (R == R_X || R == R_A)) {
         /* counting down to zero: leave when the register is negative (measured: P14 JXN) */
@@ -1286,7 +1295,15 @@ static void do_decl(C *c, int words)
             adv(c);
             szt = cur(c);
             pi = c->pos;
-            if (dexpr(c, &c->ts, &pi, &v, tx, sizeof tx, &isc) < 0) { error_at(c, E_DATA_EXPR, c->dexpr_name[0] ? c->dexpr_name : NULL, cur(c)); skip_stmt(c); return; }
+            if (dexpr(c, &c->ts, &pi, &v, tx, sizeof tx, &isc) < 0) {
+                /* the name is entered and its label written before the size is judged: ARR=* and no size line (measured: A1 A3 A4 A6 A7) */
+                define_var(c, nm, words, isarr, isptr, &si);
+                snprintf(ln, sizeof ln, "%s=*", nm);
+                out_line(c, ln);
+                error_at(c, E_DATA_EXPR, c->dexpr_name[0] ? c->dexpr_name : NULL, cur(c));
+                skip_stmt(c);
+                return;
+            }
             c->pos = pi;
             if (is_op(c, ")")) adv(c);
             define_var(c, nm, words, isarr, isptr, &si);

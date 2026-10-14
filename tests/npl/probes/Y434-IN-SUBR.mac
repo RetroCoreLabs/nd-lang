@@ -1,0 +1,10 @@
+
+ARR2=*
+
+V=*;0
+)FILL
+)KILL V ARR2
+%
+)LINE
+%
+

@@ -1,0 +1,18 @@
+
+ESMAX=*;0
+COPY      DX
+              ,0001=*
+LDT          (ESMAX-1
+SKP   SX  DT  GRE
+JMP           ,0002
+SAA           1
+AAX           3
+JMP           ,0001
+              ,0002=*
+SAA           2
+)FILL
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

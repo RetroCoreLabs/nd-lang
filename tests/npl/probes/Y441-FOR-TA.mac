@@ -1,0 +1,14 @@
+
+ESMAX=*;0
+COPY      DT
+              ,0001=*
+
+SAA           1
+
+SAA           2
+)FILL
+)KILL ,0001
+%
+)LINE
+%
+

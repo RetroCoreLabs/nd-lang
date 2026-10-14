@@ -1,6 +1,6 @@
 # NPL compiler - plan
 
-**Next:** the four open units (U06 U30 U31 U38); messages and codes for the editor are in `docs/npl/diagnostics.md` (central handler done, VS Code extension not started);  phase 8 (BRF output in `mac-c`, TSS repository) is the owner's choice; phase 5 (object check) is
+**Next:** the three open units (U06 U30 U38); messages and codes for the editor are in `docs/npl/diagnostics.md` (central handler done, VS Code extension not started);  phase 8 (BRF output in `mac-c`, TSS repository) is the owner's choice; phase 5 (object check) is
 done: 622 of 622 BRF files equal; the unit comparison stopped by the owner decision of 2026-10-14
 (no more work on what the real compiler does after an error) and the six table stages of phase 7b are in.
 The compiler is in `src/npl` (built by `CMakeLists.txt`, test `npl_unit_tests`); it was started on
@@ -268,7 +268,7 @@ is not implemented.
    of the 44 NPL units a source both compilers can read (`0.SIN-GEN` is MAC text, not NPL); the oracle
    compiles them in one boot (`npl-oracle.sh --batch`; 11 of the 44 end with `END OF FILE`: the real
    compiler then waits for a command and the oracle script types `@EOF;`, status 3); `compare-units.py` shows, per unit, the first differing line, the source statement behind it
-   and the first differing console line. Equal now (text and console): 40 of 44 with a real text (U06, U30, U31, U38 differ; U01 now has a real text; U45 has none in the one-boot batch and is equal when run alone; the gate in tests/npl/sintran/MATCH names 41 units). U35 and U23 were fixed by reading the compiler: a name met in a DATA list is entered at its first mention, and a WHILE that finds no DO empties the nesting list. The six that differ are being looked at one by one; they are NOT closed by the 2026-10-14 decision, which only covers what the real compiler does after its first error; for the 11 units that end with `END OF FILE` the real text file holds only whole 512 byte blocks (`text-format.md`
+   and the first differing console line. Equal now (text and console): 41 of 44 with a real text (U06, U30, U38 differ; U01 now has a real text; U45 has none in the one-boot batch and is equal when run alone; the gate in tests/npl/sintran/MATCH names 42 units). U35 and U23 were fixed by reading the compiler: a name met in a DATA list is entered at its first mention, and a WHILE that finds no DO empties the nesting list. The six that differ are being looked at one by one; they are NOT closed by the 2026-10-14 decision, which only covers what the real compiler does after its first error; for the 11 units that end with `END OF FILE` the real text file holds only whole 512 byte blocks (`text-format.md`
    section 9); our compiler reproduces that ending since 2026-10-13 (`@LIB` skip with no `@ELIB`, open `@MAC`). What the first differences showed and our
    compiler does not do yet (each is a measured real output, kept in the unit result files, not a guess):
    - the number in `LABEL+n` and `n IN SUBR`: the real count is larger than the source line distance by

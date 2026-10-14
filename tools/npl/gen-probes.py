@@ -896,6 +896,25 @@ p('Y425-560Q-A1-A2', 'INTEGER A1\nSUBR S\n560 ;"\nA:=1\nA:=2\nRBUS\n')
 p('Y426-L428-L430', 'INTEGER A1\nSUBR S\n""032511   *"8CP55; 560 ;"\n  *"8CP53; 660 ;"\n""032512   *"8CP54; 760 ;"\nA:=2\nRBUS\n')
 p('Y427-L428-L429', 'INTEGER A1\nSUBR S\n""032511   *"8CP55; 560 ;"\n  *"8CP53; 660 ;"\nA:=2\nRBUS\n')
 
+# 2026-10-14: a quote ends at a semicolon or a comment, a name read in a statement, a condition with no relation, FOR/IF with
+# nothing after them (U01); goldens from the real compiler
+p('Y428-DBL-MUL', 'DOUBLE ARRAY LAMARR(NINSZ*2)\n*LAMAR<*; )ZERO\n*"\nINTEGER V\n')
+p('Y429-INT-NAME', 'INTEGER ARRAY ARR1(NOTDEF)\nINTEGER V\n')
+p('Y430-INT-NMUL', 'INTEGER ARRAY ARR2(NOTDEF*2)\nINTEGER V\n')
+p('Y431-INT-MULN', 'INTEGER ARRAY ARR3(3*NOTDEF)\nINTEGER V\n')
+p('Y432-DBL-PLUS', 'DOUBLE ARRAY ARR4(NOTDEF+2)\nINTEGER V\n')
+p('Y433-TWO', 'INTEGER ARRAY ARR5(NOTDEF*2)\nINTEGER ARRAY ARR6(4)\nINTEGER V\n')
+p('Y434-IN-SUBR', 'SUBR S\nINTEGER ARRAY ARR2(NOTDEF*2)\nINTEGER V\nRBUS\n')
+p('Y435-SYM-MUL', 'SYMBOL KNOWN=3\nINTEGER ARRAY ARR2(KNOWN*2)\nINTEGER V\n')
+p('Y436-FOR-DEFD', 'INTEGER ESMAX\nSUBR S\nFOR X:=0 STEP 3 TO "ESMAX-1*3" DO\nA:=1\nOD\nA:=2\nRBUS\n')
+p('Y437-FOR-UNDEF', 'INTEGER ESMAX\nSUBR S\nFOR X:=0 STEP 3 TO "NOPE-1*3" DO\nA:=1\nOD\nA:=2\nRBUS\n')
+p('Y438-FOR-OK', 'INTEGER ESMAX\nSUBR S\nFOR X:=0 STEP 3 TO "ESMAX-1" DO\nA:=1\nOD\nA:=2\nRBUS\n')
+p('Y439-FOR-NUM', 'INTEGER ESMAX\nSUBR S\nFOR X:=0 STEP 3 TO "4*3" DO\nA:=1\nOD\nA:=2\nRBUS\n')
+p('Y440-FOR-ERR2', 'INTEGER ESMAX\nSUBR S\nFOR X:=0 STEP 3 TO "ESMAX ESMAX" DO\nA:=1\nOD\nA:=2\nRBUS\n')
+p('Y441-FOR-TA', 'INTEGER ESMAX\nSUBR S\nFOR T:=0 TO "ESMAX-1*3" DO\nA:=1\nOD\nA:=2\nRBUS\n')
+p('Y442-IF-Q', 'INTEGER ESMAX\nSUBR S\nIF A="ESMAX-1*3" THEN\nA:=1\nOD\nA:=2\nRBUS\n')
+p('Y443-ASSIGN-Q', 'INTEGER ESMAX\nSUBR S\nA:="ESMAX-1*3"\nA:=1\nOD\nA:=2\nRBUS\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):
