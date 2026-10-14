@@ -1,0 +1,9 @@
+SUBR S
+@ICR;
+"AB" "AB" "AB" "AB" "AB" "AB" "AB" "AB" 
+"AB" "AB" "AB" "AB" "AB" "AB" "AB" "AB" 
+"AB" "AB" "AB" "AB" "AB" "AB" "AB" "AB" 
+"AB" "AB" ;
+A:=2;
+RBUS
+@CR;

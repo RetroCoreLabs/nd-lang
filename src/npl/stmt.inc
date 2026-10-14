@@ -1823,6 +1823,49 @@ static const struct { int word; StmtFn fn; int arg; int subr_only; } STMT_TABLE[
     { W_MIN,   do_min,    0,    1 },
 };
 
+/* The compiler reads a statement into a buffer of 128 bytes before it looks at it: all of it up to the ; or the end of the
+ * line, and the end counts one byte. A statement that does not fit gives ERROR, BUFFER FULL (the line is the line of the
+ * byte that did not fit, as always plus one), and the rest of it, up to its end, is passed over without a word. What the
+ * real compiler does when that rest is again longer than the buffer is not known (BUGS.md). Returns 1 when it reported. */
+static int buffer_full(C *c)
+{
+    int bytes = 0, i;
+    Tok *ov = NULL;
+    for (i = c->pos; i < c->ts.n; i++) {
+        Tok *t = &c->ts.t[i];
+        if (t->type == TK_SEMI || t->type == TK_EOL || t->type == TK_EOF) {
+            if (!ov && bytes + 1 > 128) ov = t;
+            break;
+        }
+        if (t->type == TK_OP && !strcmp(t->text, ",")) {
+            /* a comma ends a fill of the buffer as a ; does: the names of a list, the entries of a GOSW table or the items of
+             * a DATA list are read a chunk at a time (measured: S2C, the 64 entry GOSW table of Y32) */
+            if (!ov && bytes + 1 > 128) ov = t;
+            if (ov) break;
+            bytes = 0;
+            continue;
+        }
+        if (t->type == TK_CMD || t->type == TK_STAR || t->type == TK_MACBLK || t->type == TK_LONG || t->type == TK_ELEMERR) {
+            if (i == c->pos) return 0;
+            break;
+        }
+        bytes += tok_cost(t);
+        if (!ov && bytes > 128) ov = t;
+    }
+    if (!ov) return 0;
+    report(c, E_BUFFER_FULL, NULL, ov, ov->line + 1, 1);
+    /* The compiler throws the line it was reading away from the byte that did not fit, and the whole line after it (its line
+     * image is flushed, as after a line that is too long): the rest of the statement, and whatever stands on those two lines,
+     * is lost, ; or no ; (measured: V1..V8, K-M10, R1; T1-41 where the byte was the end of the line itself). */
+    {
+        int last = ov->line + 1;
+        i = (int)(ov - c->ts.t);
+        while (i < c->ts.n && c->ts.t[i].type != TK_EOF && c->ts.t[i].line <= last) i++;
+        c->pos = i;
+    }
+    return 1;
+}
+
 static void stmt(C *c);
 static void stmt(C *c)
 {
@@ -1830,6 +1873,7 @@ static void stmt(C *c)
     c->curline = t->line;
     c->cond_ctx = NULL;
     c->stmt_over = 0;
+    if (t->type != TK_EOL && t->type != TK_SEMI && t->type != TK_EOF && buffer_full(c)) return;
     if (c->disp_err && t->type != TK_SEMI && t->type != TK_EOL && t->type != TK_EOF && t->type != TK_CMD) {
         /* after an ILL. DISP the compiler is inside the DISP: a declaration is read as usual (U16 INTEGER ARRAY after
          * DISP SUWA=SYUWA) and PSID ends it; any other statement (EXIT, GO, RBUS, A:=B) is an ILL. STATEMENT and is
@@ -1927,7 +1971,7 @@ static void stmt(C *c)
              * (up to the ;) is lost (measured: Y276, U38) */
             error_at(c, E_EXPR, NULL, e);
             skip_stmt(c);
-        } else if (e->type == TK_ID && !word_of(e->text) && !reg_of(e->text) && c->mac.n > mac0 && c->errors == errs0) {
+        } else if (e->type == TK_ID && !word_of(e->text) && !reg_of(e->text) && c->mac.n > mac0 && c->errors == errs0 && !is_op_at(c, 1, ":")) {
             /* D:=0 V=:W on one line (or joined under @ICR): a name right after a finished expression statement that
              * wrote text is ERROR IN EXPR. -V- and the rest of the statement is lost (measured: Y281, Y282; U38).
              * After a statement that wrote nothing the name starts a statement of its own (Y20: ILL. ELEM -L2-) */

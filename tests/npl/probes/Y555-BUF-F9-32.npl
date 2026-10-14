@@ -1,0 +1,10 @@
+SUBR S
+@ICR;
+"A" "A" "A" "A" "A" "A" "A" "A" 
+"A" "A" "A" "A" "A" "A" "A" "A" 
+"A" "A" "A" "A" "A" "A" "A" "A" 
+"A" "A" "A" "A" "A" "A" "A" "A" 
+;
+A:=2;
+RBUS
+@CR;

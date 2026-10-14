@@ -417,3 +417,30 @@ reproduce: `%` plus the line for a shared device, and five octal digits for `@XR
   control words most likely, with the message texts between them.
 - The decoder is `tools/npl/decode-symtab.py FILE.BPUN START END` (word addresses in hex):
   it finds the image offset from the banner text and prints five words per entry.
+
+## 5f. The statement buffer (**measured**, 2026-10-14, probes Y460-Y569 and the T, B, E, F, G, K, V series)
+
+The compiler reads a statement into a buffer of **128 bytes** before it looks at it: all the text up to a `;`, to the end of the
+line (when `@CR` is on) or to a comma. The end itself takes one byte. BUFFER_PUT_BYTE (6D91) stores a byte while the write index
+(B-0x5D) is below the limit word at 6DC8 (0x0080), and ERR_BUFFER_FULL (6D9F) is the answer when it is not. The bytes one element takes
+(a name is cut to its first five characters, as everywhere):
+
+| element | bytes |
+|---|---|
+| name, reserved word, register | first five characters + 1 (`IF` 3, `THEN` 5, `WHILE` and `INTEGER` 6) |
+| decimal number | every digit + 1 (`1` 2, `12` 3, `12345` 6) |
+| octal number | the `&` and every digit (`&777` 4) |
+| character constant | `#AB` 3 |
+| `+ - * / ( ) , . :` and every operator of two or three characters (`:=` `=:` `><` `>>=` `<<=` `/\` `\/`) | 1 |
+| a quote | 1 for the opening quote, the elements inside, 1 for the closing quote if there is one |
+| text in single quotes | length + 1 |
+| blanks, comments | 0 |
+| the end of the statement | 1 |
+
+A statement of exactly 128 bytes and its end gives the error, because the end is the 129th byte. The comma is the end of a fill:
+the names of a list, the entries of a GOSW table and the items of a DATA list are read a chunk at a time, so a table of
+64 entries is no trouble (probe Y32). `ERROR, BUFFER FULL` is reported with the line of the byte that did not fit plus one. Then the
+compiler **throws the line it was reading away from that byte, and the whole next line** (V1..V8): the `;` does not save the rest of
+the statement, and a statement on the next line is lost with it. The same happens without `@ICR`. What the compiler does with a
+junk statement that is longer than 128 bytes again (probes R3, R4, F, G series) is not found: after the first error the later
+messages differ (BUGS.md, U38).

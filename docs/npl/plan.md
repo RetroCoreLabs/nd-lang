@@ -1,6 +1,6 @@
 # NPL compiler - plan
 
-**Next:** the three open units (U06 U30 U38); messages and codes for the editor are in `docs/npl/diagnostics.md` (central handler done, VS Code extension not started);  phase 8 (BRF output in `mac-c`, TSS repository) is the owner's choice; phase 5 (object check) is
+**Next:** the three open units (U06 U30 U38; U38 is the statement buffer and the @ICR line numbers, see compiler-internals.md 5f); messages and codes for the editor are in `docs/npl/diagnostics.md` (central handler done, VS Code extension not started);  phase 8 (BRF output in `mac-c`, TSS repository) is the owner's choice; phase 5 (object check) is
 done: 622 of 622 BRF files equal; the unit comparison stopped by the owner decision of 2026-10-14
 (no more work on what the real compiler does after an error) and the six table stages of phase 7b are in.
 The compiler is in `src/npl` (built by `CMakeLists.txt`, test `npl_unit_tests`); it was started on

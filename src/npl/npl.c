@@ -63,6 +63,7 @@ typedef struct {
     long val;        /* TK_NUM */
     char text[96];   /* TK_ID: upper case, as written; TK_OP: the operator; TK_QUOTE/STR/STAR/MACBLK: payload */
     char *big;       /* TK_MACBLK: the lines, owned */
+    int cost;        /* TK_NUM: the bytes the number takes in the statement buffer (digits and one more) */
     int closed;      /* TK_QUOTE: the closing quote was found on the line */
 } Tok;
 
@@ -100,6 +101,32 @@ static void star_clean(char *t)
 }
 
 static int is_idch(int c) { return isalnum(c) != 0; }
+
+static void lex_source(const char *src, size_t len, Toks *ts);
+
+/* The bytes an element takes in the compiler's statement buffer (128 bytes for a statement up to its ; or its end of line).
+ * Measured with probes that overflow it on purpose (Y428.., and the T, B, E, F, G series of 2026-10-14): a name or word takes
+ * its first five characters and one more; a number every digit and one more (an octal & is the one more); an operator, a
+ * bracket, a comma or a point one byte, and the two and three character operators (:= =: >>= /\ ...) one byte; a quote one
+ * byte for each quote and its inner elements between; blanks and comments nothing. */
+static int tok_cost(const Tok *t)
+{
+    switch (t->type) {
+    case TK_ID: { size_t n = strlen(t->text); return (int)(n > 5 ? 5 : n) + 1; }
+    case TK_NUM: return t->cost ? t->cost : 2;
+    case TK_OP: return 1;
+    case TK_STR: { size_t n = strlen(t->text); return (int)(n >= 2 ? n - 2 : 0) + 1; }
+    case TK_QUOTE: {
+        Toks sub = { 0 };
+        int sum = 1 + (t->closed ? 1 : 0);
+        lex_source(t->text, strlen(t->text), &sub);
+        for (int i = 0; i < sub.n; i++) sum += tok_cost(&sub.t[i]);
+        free(sub.t);
+        return sum;
+    }
+    default: return 0;
+    }
+}
 
 /* The lexer works on one source line at a time. dec = the @DEC number mode. */
 static void lex_source(const char *src, size_t len, Toks *ts)
@@ -255,6 +282,7 @@ static void lex_source(const char *src, size_t len, Toks *ts)
             }
             if (c == '#') {
                 Tok *k = tok_new(ts, TK_NUM, line);
+                k->cost = 3;
                 if (ln[p + 1] == '#') { k->val = (unsigned char)ln[p + 2]; p += 3; }
                 else { k->val = ((unsigned char)ln[p + 1] << 8) | (unsigned char)ln[p + 2]; p += 3; }
                 continue;
@@ -263,7 +291,8 @@ static void lex_source(const char *src, size_t len, Toks *ts)
                 Tok *k = tok_new(ts, TK_NUM, line);
                 p++;
                 long v = 0;
-                while (ln[p] >= '0' && ln[p] <= '7') v = v * 8 + (ln[p++] - '0');
+                k->cost = 1;                          /* the & itself */
+                while (ln[p] >= '0' && ln[p] <= '7') { v = v * 8 + (ln[p++] - '0'); k->cost++; }
                 k->val = v;
                 continue;
             }
@@ -279,6 +308,7 @@ static void lex_source(const char *src, size_t len, Toks *ts)
                 } else {
                     Tok *k = tok_new(ts, TK_NUM, line);
                     long v = 0;
+                    k->cost = (int)(q - p) + 1;       /* every digit and one more (measured: T1..T7) */
                     for (; p < q; p++) v = v * (dec ? 10 : 8) + (ln[p] - '0');
                     k->val = v;
                 }
@@ -603,7 +633,7 @@ static void blank_mac(C *c) { out_line(c, ""); }
  * The plain texts are written from what the real compiler does (probes and the code of NPL-1896D). */
 enum { E_STATEMENT, E_ELEM, E_DECL, E_DATA_EXPR, E_DOUBLE_DEF, E_JUMP, E_EXPR, E_RELATION, E_OPERATION, E_ELSE_FI_OD,
        E_ELSE_FI, E_WHILE, E_DISP, E_FOR, E_ELEMENT, E_NO_FI_OD, E_NO_PAREN, E_OD_NESTING,
-       E_IF_COND, E_WHILE_COND, E_LIB_COND, E_COUNT };
+       E_IF_COND, E_WHILE_COND, E_LIB_COND, E_BUFFER_FULL, E_COUNT };
 static const struct { int kind; const char *text; const char *code; const char *plain; } ERR[E_COUNT] = {
     [E_STATEMENT]  = { 2, "STATEMENT", "NPL001", "this is not a statement NPL understands here" },
     [E_ELEM]       = { 2, "ELEM", "NPL002", "unknown name or element used here" },
@@ -626,6 +656,7 @@ static const struct { int kind; const char *text; const char *code; const char *
     [E_IF_COND]    = { 1, "IF", "NPL019", "invalid condition in the IF statement" },
     [E_WHILE_COND] = { 1, "WHILE", "NPL020", "invalid condition in the WHILE statement" },
     [E_LIB_COND]   = { 2, "CONDITION", "NPL021", "invalid condition in the @LIB command" },
+    [E_BUFFER_FULL] = { 0, "BUFFER FULL", "NPL024", "the statement is longer than the 128 bytes the compiler keeps for it (see docs/npl/diagnostics.md)" },
 };
 /* The two messages that are not errors of a statement have codes of their own, written by console_toolong and console_eof. */
 #define CODE_TOO_LONG "NPL022"
@@ -642,22 +673,28 @@ static void classic_text(int code, char *out, size_t n)
 }
 
 /* The table for a tool (nplc --list-errors, the editor extension, the documentation): entry i, 0 <= i < npl_error_count(). */
-size_t npl_error_count(void) { return (size_t)E_COUNT + 2; }
+size_t npl_error_count(void) { return (size_t)E_COUNT + 2; }   /* the table, TOO LONG INPUT LINE and END OF FILE */
 void npl_error_info_at(size_t i, npl_error_info *out)
 {
     memset(out, 0, sizeof *out);
-    if (i < (size_t)E_COUNT) {
+    /* NPL001..NPL021 are the table, NPL022 and NPL023 the two console messages, NPL024 the last statement error (BUFFER FULL,
+     * the last entry of the enum), so the codes run in order */
+    if (i < (size_t)E_BUFFER_FULL) {
         out->code = ERR[i].code;
         classic_text((int)i, out->classic, sizeof out->classic);
         out->plain = ERR[i].plain;
-    } else if (i == (size_t)E_COUNT) {
+    } else if (i == (size_t)E_BUFFER_FULL) {
         out->code = CODE_TOO_LONG;
         snprintf(out->classic, sizeof out->classic, "%s", CLASSIC_TOO_LONG);
         out->plain = PLAIN_TOO_LONG;
-    } else if (i == (size_t)E_COUNT + 1) {
+    } else if (i == (size_t)E_BUFFER_FULL + 1) {
         out->code = CODE_EOF;
         snprintf(out->classic, sizeof out->classic, "%s", CLASSIC_EOF);
         out->plain = PLAIN_EOF;
+    } else if (i == (size_t)E_BUFFER_FULL + 2) {
+        out->code = ERR[E_BUFFER_FULL].code;
+        classic_text(E_BUFFER_FULL, out->classic, sizeof out->classic);
+        out->plain = ERR[E_BUFFER_FULL].plain;
     }
 }
 
