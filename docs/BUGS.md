@@ -1834,6 +1834,29 @@ under nd500x and on the host, which traps on nothing there either. **Open:** rea
 probe which instruction reads and through what (a pointer that is 0?), then decide with the
 owner what the expected output of these probes is and whether the host should stop there too.
 
+Read so far (2026-10-14; the routine names come from the names in each domain's link
+information next to the address, the nearest one below it - not yet checked against the
+linker's map). Program part of segment 1, the probe's own code ends at the size the linker
+gives for its LOAD (`oracle-out/NAME/link.log`):
+
+| probe | trap at | own code ends | in |
+|---|---|---|---|
+| BE19 | 0959H | 0397H (1627B) | PLANC-LIB `#REMV` (REMOVE) |
+| BE41 | 0622H | 01BCH (674B) | PLANC-LIB `#REMV` |
+| BE42 | 04DDH | 00A1H (241B) | PLANC-LIB `#REMV` |
+| ND01 | 07ADH | 00F3H (363B) | PLANC-LIB, behind `#DISPOSE` |
+| PKA01 | 04C5H | 048EH (2216B) | PLANC-LIB, behind `#UTBY` |
+| CS09 | 00B9H | 00FDH (375B) | its own code |
+
+BE19 traced under nd500x (`nd500x --dom ... --run --trace-file`): its only monitor calls are
+2B OutByte and the closing 0B, so no monitor call can answer differently. `#REMV` is called 4
+times by the program's REMOVE statements and a 5th time from inside the library (0857H, in
+the `#NEW`/`#DISPOSE` code), with the list head the heap cell 08000670H; under nd500x that
+cell holds 08000690H, written at 090AH (`W1 =: R2.0`) before it is read, and the program goes
+on. Under SINTRAN III the same read ends at logical address 4 of segment 0. Not yet known
+whether the cell's first content differs (it is tested once at 0823H before it is written)
+or an earlier step went another way; lane 2 has no instruction trace to show it.
+
 DCL31: under SINTRAN III the compiler printed the warnings of lines 3 to 10 and then nothing
 for 600 s; ESCAPE gave `N500 USER BREAK WHEN EXECUTING MONITOR CALL AT: 1 411545B`. Under
 nd500x it goes on. Not known which call it waits in, or whether the emulated console's output
