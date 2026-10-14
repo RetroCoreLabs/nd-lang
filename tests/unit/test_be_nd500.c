@@ -2790,6 +2790,42 @@ static void t_bytes_row(void)
     expect_program("one row of an array of BYTES", src, want, sizeof want / sizeof want[0]);
 }
 
+/* FOR over the members of a set that is a data-element (BUGS.md T9; probes be/FS01, be/CV01
+ * and the tutorial program T1306 on PLANC-500 G): the enumeration runs from its first value to
+ * its last, each member is tested with BI TEST and the body, a local subroutine, is called
+ * for those in the set; CONVERT of the enumeration to INTEGER is a load into a register. */
+static void t_for_over_set(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)\n"
+        "TYPE days = day SET\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "days : free\n"
+        "day : d\n"
+        "INTEGER : n\n"
+        "PROGRAM : main\n"
+        "  INISTACK stack\n"
+        "  FOR d IN free DO\n"
+        "    d CONVERT INTEGER =: n\n"
+        "  ENDFOR\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        "        w stz d_D\n",
+        "        w1 := d_D\n"
+        "        bi test d_FREE(r1)\n"
+        "        if = go ",
+        "        w incr d_D\n"
+        "        w comp2 d_D,$6\n"
+        "        if <<= go ",
+        "        w1 := d_D\n"
+        "        w1 =: d_N\n"
+        "        jumpg b.20\n"
+    };
+    expect_program("FOR over a set", src, want, sizeof want / sizeof want[0]);
+}
+
 /* No RET for the ENDROUTINE behind a CASE in which every group ends with RETURN - also
  * when the CASE has NO ELSE group (card R4; probe be/CS08 on PLANC-500 G: no RET at program
  * 110B, a value without a group runs on into the next routine). The manual's reading is
@@ -3208,6 +3244,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.record_relation", t_record_relation },
     { "be_nd500.input_and_io_value", t_input_and_io_value },
     { "be_nd500.bytes_row", t_bytes_row },
+    { "be_nd500.for_over_set", t_for_over_set },
     { "be_nd500.case_all_return_no_ret", t_case_all_return_no_ret },
     { "be_nd500.packed_value_uncut", t_packed_value_uncut },
     { "be_nd500.for_enum_reverse_unsigned", t_for_enum_reverse_unsigned },

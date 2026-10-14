@@ -3,7 +3,6 @@
 # MANIFEST, then the BUGS.md entry and the cause. A program on this list that starts to
 # pass fails the gate until its line is taken out; a program that fails and is not on this
 # list fails the gate. Every one of these the real PLANC-500 G compiles without a message.
-ch13/T1306 BUGS.md T9: FOR over the members of a set that is a data-element is not built
 ch15/T1509 BUGS.md B6: $DATE is not built
 ch16/T1601 BUGS.md B3: REAL is not built
 ch16/T1605 BUGS.md A1: an inline assembly line ($*) is not built

@@ -3453,3 +3453,22 @@ in front of its lowest one. BR01 prints `Oslo  BergenTromsoBergenTromsoNarvikTro
 (`regs.inc`); the host takes the address of the element (`src/be-c/emit_c.c`). Unit case `be_nd500.bytes_row`.
 Not measured, refused by name: a row as a routine's parameter, a row on both sides of one move, a row of an
 array parameter, the ND-100.
+
+## 44. FOR over the members of a set, and CONVERT of an enumeration (BUGS.md T9; probes FS01, CV01)
+
+| source | real code |
+|---|---|
+| `FOR d IN free DO`, `days` a set of an enumeration of 7 values | `W STZ d; top: W1 := d; BI TEST free(W1); IF = GO skip; CALL body; skip: W INCR d; W COMP2 d,6B; IF <<= GO top; GO past; body: ENTD; L =: B.x; ...; JUMPG B.x` |
+| `FOR k IN ns DO`, `INTEGER RANGE (0:40) SET` (8 bytes) | `W STZ k; top: W1 := k; BI TEST ns(W1); IF = GO skip; CALL body; skip: W LOOPI k,77B,top` - to 63, the last bit, not 40 |
+| `FOR e IN loc DO`, a set of the routine | the same with `BI TEST B.24B(W1)` |
+| `d CONVERT INTEGER =: n` | `W1 := d; W1 =: n` (an INTEGER: `W MOVE i,n`) |
+| `OUTPUT(1,'I3',d CONVERT INTEGER)` | `W2 := d; W2 =: R.44B` |
+
+The loop is the one FOR has over a range from 0, with the form the control variable's type gives it (INCR and a
+compare without sign for an enumeration, LOOPI for an INTEGER); the body is the local subroutine of a FOR over a
+list. FS01 prints `2 5 6 1 33 40 2 5 6`.
+
+**Ours.** `lower_for` and `lower_for_range` in `src/fe/lower.c` (the member test in front of the call, `for_set`);
+CONVERT of an enumeration is an `IRX_WIDEN` to the same size, which the ND-500 back end writes as a load
+(`regs.inc`). Unit case `be_nd500.for_over_set`. Not measured, refused by name: IN REVERSE, a set of more than
+eight bytes, the ND-100.

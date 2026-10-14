@@ -3407,6 +3407,13 @@ static void eval(emitter *em, const ir_expr *e, value *res)
             *res = a;
             return;
         }
+        if (a.size == size) {
+            /* to the same size: CONVERT of an enumeration value, a load into a register
+             * (src/fe/lower.c; tests/oracle/be CV01: W1 := d; W1 =: n) */
+            r = load_value(em, &a, 0);
+            take(em, res, r, size);
+            return;
+        }
         if (e->a->nonneg) {
             /* never negative: the narrow value is used as the whole register (CP 4.4,
              * probe GEN31: BY1 := u1; W1 =: w) - when the rest of the register is zero */

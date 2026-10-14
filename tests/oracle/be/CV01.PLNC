@@ -1,0 +1,19 @@
+MODULE cv01
+% CONVERT to INTEGER of a value of the same size (BUGS.md T9, found with FS01): of an
+% enumeration and of an INTEGER, stored, in OUTPUT, and in an expression.
+TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)
+INTEGER ARRAY : stack(0:300)
+day : d := fri
+INTEGER : i := 7, n
+PROGRAM : main
+  INISTACK stack
+  d CONVERT INTEGER =: n
+  OUTPUT(1,'I3',n)
+  i CONVERT INTEGER =: n
+  OUTPUT(1,'I3',n)
+  OUTPUT(1,'I3',d CONVERT INTEGER)
+  OUTPUT(1,'I3',i CONVERT INTEGER)
+  d CONVERT INTEGER + 1 =: n
+  OUTPUT(1,'I3',n)
+ENDROUTINE
+ENDMODULE

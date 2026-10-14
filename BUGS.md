@@ -2950,7 +2950,19 @@ into a work folder; no probe of its own yet):
 - Not measured: two BYTES in a CONDITION (`IF p = q`), `<=` `>` `>=`, BYTES of different lengths, a
   BYTES component or a part as a side, records as a value.
 
-### T9 - FOR over the members of a set that is a data-element is not built
+### T9 - FOR over the members of a set that is a data-element is not built (BUILT 2026-10-14)
+
+**Built 2026-10-14** from probe `tests/oracle/be/FS01` on PLANC-500 G, the real object and domain, in
+`e2e_nd500` and `e2e_host`. The control variable runs over every member the set TYPE can hold, from 0: an
+enumeration to its last value (`W INCR d; W COMP2 d,6B; IF <<= GO`), a set of numbers to the last bit of its
+words (`W LOOPI k,77B` for `INTEGER RANGE (0:40) SET` - so `k` ends at 64, outside its range; listed in
+`docs/real-compiler-faults.md`). Each member is tested (`W1 := d; BI TEST set(W1); IF = GO`) and the body, a
+local subroutine as for a list, is called for those in the set. Found with it and built: `d CONVERT INTEGER` of
+an enumeration value is a LOAD into a register (`W1 := d; W1 =: n`), where an INTEGER is moved as it is (probe
+`CV01`). The tutorial program `ch13/T1306` passes. `docs/be-nd500/byte-differences.md` 44; unit case
+`be_nd500.for_over_set`. Refused by name, not measured: IN REVERSE, a set of more than eight bytes, the ND-100.
+
+The entry as it was opened:
 
 `FOR d IN free DO` with `free` a set (`ch13/T1306`): "not compiled yet: this kind of data-element in an
 expression".

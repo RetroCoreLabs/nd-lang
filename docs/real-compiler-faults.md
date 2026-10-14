@@ -1,0 +1,336 @@
+# Faults and strange behaviour of the real ND compilers and library
+
+Collected 2026-10-14 from what this repository has already measured. Nothing here was measured
+again for this page: every item names the entry it comes from, and that entry has the listing,
+the probe and the full story. Where an entry does not say something, this page says so.
+
+The compilers: **PLANC-500 G** (ND-500), **PLANC-100 F** (ND-100). The library: **PLANC-LIB-F00**
+(ND-500) and the ND-100 library routines (`5IDV`). "The manual" is the PLANC Reference Manual
+ND-60.117.5; "RM n" is a line number in it, as the entries cite it.
+
+"Ours" says what our compiler does about each item today, as the entry says it. The owner's rule
+since 2026-10-13 is "copy the real compiler" (`PLAN.md` Q1 and Q2), so many items that were once
+"written differences" (ours followed the manual) are now copied.
+
+Sections:
+1. Wrong code - the program computes something other than the source says
+2. Strange but harmless - extra or missing words or instructions that change no result
+3. The real library or compiler against the manual
+4. The real compiler itself stops, traps or never finishes
+
+---
+
+## 1. Wrong code
+
+### 1.1 A narrow data-element is read back as the whole register (ND-500)
+- **Real:** after `BY1 =: u1` the register counts as holding `u1`, and a later read of `u1` takes the whole register. `300 =: w; w =: u1; u1 =: w` with `u1` an `INTEGER RANGE (0:255)` prints 300. 19 shapes measured (`BE08C`, `D`, `R`: a type with a sign is read from memory and is right).
+- **Why wrong:** the store cuts the value to the receiving type (manual 5.1, RM 6148, 6163): `u1` holds 44, so 44.
+- **Probes:** `be/BE08`, `BE08A` to `BE08R`.
+- **Recorded:** `BUGS.md` C8; `docs/be-nd500/byte-differences.md` 9.8 and 26; `PLAN.md` Q21.
+- **Ours:** copies it on the ND-500 (card R1). The host still prints 44; the owner answered Q21 on 2026-10-14 that the host must print 300 too - not built yet.
+
+### 1.2 A narrow in-value that is in W1 already is not cut (ND-500)
+- **Real:** `m same` with m = 300 and an in-value of `INTEGER RANGE (0:255)` passes 300; `(m + 1) same` passes 301; `m =: b; b same` with a BYTE b passes 300 (the case of 1.1). A value loaded narrow is cut by its load.
+- **Why wrong:** the manual's values are 44, 45 and 44. Probe `MK06`: word 300 into a BYTE argument prints 300 where the manual gives 44.
+- **Probes:** `be/TS05`, `MK05`, `MK06`; the chat client at 6215B (`carriageRet =: b; b MON2(dev)`).
+- **Recorded:** `BUGS.md` C8 round seven; `byte-differences.md` 13.5 and 24.
+- **Ours:** copies it (card Q1B, 2026-10-13).
+
+### 1.3 The out-value of a narrow routine is not cut (ND-500)
+- **Real:** a routine with an out-value of `INTEGER RANGE (0:65535)` that returns 70000 gives 70000; `a + 1 RETURN` in a `(0:255)` routine with a = 255 gives 256; `rd(300)` of a BYTE routine prints 301.
+- **Why wrong:** the manual's values are 4464, 0 and 45.
+- **Probes:** `be/NW01`, `BE40`, `MK04`; places in CHAT, CHATMON, CHATUI, TESTUI (`MON1(...) =: c`).
+- **Recorded:** `BUGS.md` C8 round four; `byte-differences.md` 10.6, 14.6 and 24.
+- **Ours:** copies it (card Q1B). Note: `BE06` (a narrow in-value cut by the caller) was found to be RIGHT in the real code; it was held only for these out-value places.
+
+### 1.4 A CASE compares one byte and jumps with the whole register (ND-500)
+- **Real:** `a - 43 =: u; CASE u` with a = 300 and `u` an `INTEGER RANGE (0:255)`: the compare sees the byte, the jump uses the word, 257, in a table of three, and the program stops at address 0 (and `p(u)` prints 257). `MK02` prints 11 and then jumps to address 0 and stops.
+- **Why wrong:** the manual gives 1 21 31 7 for `CS09`, and 11 11 7 for `MK02`.
+- **Probes:** `be/CS09`, `MK01`, `MK02`; the chat client at 2146B and 2774B.
+- **Recorded:** `BUGS.md` C8 round five; `byte-differences.md` 10.6, 11.4, 24 and 26.
+- **Ours:** copies it (cards Q1B and R1).
+
+### 1.5 `0 =: d; ++ d; d =: e` stores 0 into `e` (ND-500)
+- **Real:** the register memory remembers "last stored with 0" and "last stored with 1", and an operation in place (`INCR`, `DECR`, `ADD2`, `SUB2`, `MUL2`, `DIV2`) does not forget them, so `d =: e` is written `W STZ e`. The probe prints 19.
+- **Why wrong:** `d` holds 1 after the `++`, so the sum is 20. The entry notes that no line of the manual was looked up for this ("it is what the statements mean in any reading").
+- **Probes:** `be/RM07`, `RM07A`, `RM07B`, `RM07C`.
+- **Recorded:** `BUGS.md` C8; `byte-differences.md` 9.8 and 30.
+- **Ours:** copies it on the ND-500 (card R5). The host prints 20; Q21 asks for the host to copy it - not built yet.
+
+### 1.6 A store through a pointer forgets nothing (ND-500)
+- **Real:** `ADDR a =: p; c + 1 =: a; 7 =: IND(p); a =: d` stores the old register into `d`: 4 and 4. Also through a WRITE parameter, a local, and in a compare (`PT03`). In `GEN22` an index register loaded three statements earlier is used behind `9 =: IND(ip)` (wrong when `ip` points at `i`; the probe's output does not show it).
+- **Why wrong:** `a` holds 7 after the store through `p`: 7 and 9 (no manual line looked up, says the entry).
+- **Probes:** `be/PT01`, `PT03`, `gen/GEN22`.
+- **Recorded:** `BUGS.md` C8 round three and nine; `byte-differences.md` 9.8, 15.6 and 31.
+- **Ours:** copies it on the ND-500 (card R6). The host prints 7 and 9 (Q21, not built yet).
+
+### 1.7 A pointer stored through a pointer to a pointer (ND-500)
+- **Real:** with `qq` pointing at `q`, `ADDR r2 =: IND(qq)` and then `q.f1 + q.f2` goes on reading through the register that held the old `q`: 4 and 4; for an `INTEGER POINTER POINTER` 6 and 6.
+- **Why wrong:** the manual gives 4 and 6; 6 and 7.
+- **Probes:** `be/PL01`, `PL02`, `PL03`.
+- **Recorded:** `BUGS.md` C8 round four; `byte-differences.md` 10.6 and 31.
+- **Ours:** copies it (card R6). Before round four ours had the same fault by accident.
+
+### 1.8 A handler overwrites a value the statement is still waiting on (ND-500)
+- **Real:** one pool of frame words; a handler's part result and the part result of the statement it is called from get the same word. `f(m + 10) + bad(7) =: s` under a handler with `f(m) + f(m + 2) =: t` gives 14: the waiting 14 is overwritten with the handler's 4.
+- **Why wrong:** the waiting value is 14 and the handler leaves 10, so 24. The entry says this was NOT checked against a line of the manual.
+- **Probes:** `be/FL04`, `FL05`.
+- **Recorded:** `BUGS.md` C9; `byte-differences.md` 12.3 and 32.
+- **Ours:** copies it on the ND-500 (card R7). The host prints 24 (Q21, not built yet).
+
+### 1.9 No return behind a CASE without ELSE whose groups all return (ND-500)
+- **Real:** a routine whose last statement is such a CASE gets no RET; a value with no group runs on into the code of the next routine. The program prints 1 and stops.
+- **Why wrong:** a value without a group should leave the CASE and the routine should return: 1 0 11 12 13 14 11 12 13 14. The entry says this reading was NOT checked against the manual text.
+- **Probes:** `be/CS08`.
+- **Recorded:** `BUGS.md` C12; `byte-differences.md` 10.3, 10.6 and 29.
+- **Ours:** copies it on the ND-500 (card R4). The host still returns (Q21).
+
+### 1.10 FOR over an enumeration IN REVERSE never ends by itself (ND-500)
+- **Real:** the round ends with `W DECR c; W TEST c; IF >>= GO`, a compare without sign. Below the first value comes -1, the largest number without sign, so the loop goes on. With a WHILE in the body it prints 3 5 12; without one it never ends. Same for a component of some bits (`PKU24`).
+- **Why wrong:** RM 7157: REVERSE steps "downwards to the first value of the range": 3 5 8.
+- **Probes:** `be/FR04`, `PKU24`.
+- **Recorded:** `BUGS.md` C12; `byte-differences.md` 16.3 and 28.
+- **Ours:** copies it (card R3); it is in the front end, so the host does the same.
+
+### 1.11 The limit of a FOR is read again every round (ND-500 and ND-100)
+- **Real:** both compilers read a limit that is the name of a plain variable at every round; constants, operations, calls, components and elements are worked out once. With `1 =: limit` in the body: 1 1 1 4.
+- **Why wrong:** RM 7146, 7148 (printed page 115): bounds are worked out at loop start and changing them "will have no effect on the control of the loop": 3 5 4 4.
+- **Probes:** `be/FR06`, `FR10` (FR10 on PLANC-100 F too).
+- **Recorded:** `BUGS.md` C15; `byte-differences.md` 16.3 and 25; `docs/analysis-q2-for-limit.md`.
+- **Ours:** copies it (card Q2A).
+
+### 1.12 The value of a store into a component of some bits is not cut (ND-500)
+- **Real:** `m =: v.py =: n` with `py` a 3-bit `INTEGER RANGE (0:7)` hands the uncut register on: n is 13 (component 5) and 300 (component 4). `++ v.py =: n` hands the uncut register on too (8 after 7, where the component holds 0).
+- **Why wrong:** RM 6148, 6163: the cut comes before the store and the store does not change the value: 5 and 4.
+- **Probes:** `be/PKU08`, `PKU01`.
+- **Recorded:** `BUGS.md` A2 (card R2 part); `byte-differences.md` 27.
+- **Ours:** copies it on the ND-500 and on the host (card R2).
+
+### 1.13 A component declared `= another` in a RECORD PACKED lies elsewhere (ND-500)
+- **Real:** 8 or 16 bits declared `= g` END on the last byte of `g`, so 16 bits over the first byte start one byte in front of the record (offset -1). Bytes 1 2 3 4 read as 1 and 515.
+- **Why strange:** RM 4541 says the two share storage; the earlier reading (and PLANC-100 F, probe `PKL1`) has them start at the same byte: 258 and 772. Whether PLANC-500 G is "wrong" depends on that reading; the entry treats the same start as the manual's reading.
+- **Probes:** `dcl/PKR05`, `PKR08` to `PKR11`; `oracle100/PKL1`.
+- **Recorded:** `BUGS.md` A18; `byte-differences.md` 33.
+- **Ours:** copies it on the ND-500 and host (card R8); the ND-100 keeps the same start, as PLANC-100 F.
+
+### 1.14 A range with a negative bound in a packed record gets too few bits (ND-500)
+- **Real:** 52 ranges measured. (-1:1) gets 1 bit, (-3:3) 2, (-7:7) 3, (-129:127) 8, (-1000:1000) 10. Storing 1 into (-1:1) reads back -1; storing -1000 into (-1000:1000) reads back 24.
+- **Why wrong:** RM 11998: enough bits to hold the values (2, 3, 4, 9, 11 for those ranges).
+- **Probes:** `dcl/PKW01`, `PKW02`, `PKR02`.
+- **Recorded:** `BUGS.md` A19; `docs/measurements/packed-2026-10-13.md` section 9.
+- **Ours:** refuses every range the real compiler gets wrong; the ranges it gets right are built (`PKW03`). For the owner to decide.
+
+### 1.15 `ADDR` of a component of some bits gives the wrong byte (ND-500)
+- **Real:** taken without a message; `IND` of the address reads 0 where the component holds 3.
+- **Probes:** `PKU03`. **Recorded:** `BUGS.md` A2, "Refused by name".
+- **Ours:** refuses it by name - "there is nothing right to copy".
+
+### 1.16 A name declared twice with another type (ND-500)
+- **Real:** `INTEGER : x := 1`, `INTEGER2 : x := 2`: the name uses the FIRST place with the SECOND type - `OUTPUT(1,'I8',x)` is `H WCONV` on the first two bytes of the word, `7 =: x` is `H MOVE` into them. The probe has warnings, so it has no output to compare.
+- **Probes:** `dcl/RD01`, `DCL11`. **Recorded:** `BUGS.md` C14 ("a fault of the real compiler that is not copied").
+- **Ours:** refuses it by name. (The same type twice is copied: the name keeps meaning the first.)
+
+### 1.17 An INTEGER ARRAY passed to a STANDARD routine makes the program trap (ND-500) - section not sure
+- **Real:** `sa(ia)` makes the real PROGRAM stop with `[MMU] TRAP: No data capability`; the listing shows nothing wrong.
+- **Probes:** none kept ("no array parameter of a STANDARD routine is in any probe").
+- **Recorded:** `byte-differences.md` 20.4 item 5; the skill file. Whether the cause is the compiler, the library or the emulator, and what ours does, the entries do not say.
+
+### 1.18 `c / c` divides by 0 (ND-100)
+- **Real:** `300 =: b ; b =: c ; c / c =: d` prints 0. The code is `LDA I b ; STA I c ; SAD SHR 20 ; COPY SA DT ; RDIV ST`: the compiler thinks A holds `c` and takes the divisor from A after `SAD SHR 20` made A the sign of the dividend. Division by 0 gives 0 on the ND-100.
+- **Why wrong:** the manual gives 1.
+- **Probes:** `oracle100/RC03`. **Recorded:** `BUGS.md` D12; `docs/be-nd100/nd100-vs-nd500.md` 3a.
+- **Ours:** follows the manual (a written difference; not yet reviewed under "copy the real compiler").
+
+### 1.19 A division by a BYTES element divides another number (ND-100)
+- **Real:** `70 =: x ; x / sb(i)` with `sb(i)` 67 prints 3. Behind the `LBYT` the compiler loads `x` into A again, although `SAD SHR 20` had made A the high word of the dividend: it divides `x * 65536 + x`. `100 / sb(i)` prints 33; `x MOD sb(i - 1)` prints 70 for 70 MOD 66.
+- **Why wrong:** RM 6288: a division gives its quotient - 1.
+- **Probes:** `oracle100/ELA`, `EL8`. **Recorded:** `BUGS.md` D26; `docs/be-nd100/pair-patterns.md` 8.
+- **Ours:** follows the manual (a written difference).
+
+### 1.20 Division of -2147483648 by a large number, between constants and in the library (ND-100)
+- **Real:** PLANC-100 F works constant divisions out with its own copy of `5IDV`, which is wrong for the dividend -2147483648 and a divisor of 32768 or more in size: `/ 65536` is -1, `/ 32768` -1, `/ (-32768)` -65536, `/ 65535` -1, `/ (-65536)` 1, `MOD 65536` -2147418112. The same `5IDV` runs in every compiled program, so programs get the same wrong results at run time.
+- **Why wrong:** RM 6288: the quotient (-32768, -65536, 65536, -32768, 32768, 0).
+- **Probes:** `oracle100/KGJ`. **Recorded:** `BUGS.md` D25; `docs/be-nd100/const-patterns.md`.
+- **Ours:** gives the quotient between constants; at run time ours calls `5IDV` like the real compiler and gets its results, "wrong or not".
+
+### 1.21 The value of a call through a routine pointer is lost (ND-100)
+- **Real:** `IND(fp)(21) =: g` with `fp` a routine that doubles prints 21; `IND(fp)(21) + 1 =: g` 22; `IND(fp)(h) =: g` with h = 4 prints 4. Code: `SAA 26 ; STA I g ; ... ; JPL ,X 0`: the statement is worked out with the ARGUMENT in place of the call, and the call comes after it with its value thrown away. As an argument of another pointer call it is right (`NP6` prints 10).
+- **Why wrong:** the manual gives 42, 43, 8 (and 7 for the routine case).
+- **Probes:** `oracle100/NP2`, `NP4`, `NP5`, `NP7`. **Recorded:** `BUGS.md` D44; `docs/be-nd100/routine-patterns.md` 11.
+- **Ours:** refuses the value of a pointer call by name.
+
+### 1.22 A handler writes over a value the statement is waiting on (ND-100)
+- **Real:** a handler uses the same stack words for waiting values as the statements round it. When the call fails while `g + 1` waits, the handler writes `g + 3` over it: the probe prints 16.
+- **Why wrong:** 11 - (-3) is 14; the manual (section 6.8) lets nothing in a handler change a value another statement is working out.
+- **Probes:** `oracle100/HN7` (routine `share`). **Recorded:** `BUGS.md` D32.
+- **Ours:** refuses a waiting value inside a handler. (Compare 1.8: on the ND-500 the same kind of fault is now copied.)
+
+### 1.23 An inner routine that calls itself never ends (ND-100)
+- **Real:** the return address of an inner routine is one word of the frame, and the second call writes over it; the probe `m + inner(m - 1)` never ended.
+- **Probes:** the entry does not name one ("no `.out`, on no list").
+- **Recorded:** `BUGS.md` D2 ("A PLANC-100 F defect, not copied"); `docs/be-nd100/routine-patterns.md` 10.
+- **Ours:** not copied; the entry does not say which message ours gives.
+
+### 1.24 `INTEGER1 ARRAY PACKED` is read without its sign (ND-100)
+- **Real:** laid out and read exactly as BYTES (`LBYT` gives 0 to 255): `-2 =: pe(4) ; pe(4) =: n` prints 254, and `IF pe(4) < 0` does not hold.
+- **Why wrong:** the manual gives INTEGER1 the values -128 to 127.
+- **Probes:** `oracle100/PKN3`. **Recorded:** `BUGS.md` A20.
+- **Ours:** refuses every data-element of that type by name. The owner decides.
+
+---
+
+## 2. Strange but harmless
+
+### 2.1 R stored into a frame word nothing reads (ND-500)
+`p(IND(IND(ppa)))`: `R =: B.24B` before `R := B.10B`; the word is never read and is free again at once, but the stack demand is one word more. Probes `be/PL04`, `PL05`. `BUGS.md` C20; `byte-differences.md` 35. **Ours:** copies it.
+
+### 2.2 `ADDR x` becomes `LADDR` when a register holds x (ND-500)
+When one of W1 to W4 holds `x`, `ADDR x` is `Wn LADDR x` in a new register and the old register is forgotten; otherwise the address is loaded as a number. "This rule changes no result of a program"; why the compiler does it was not read. Probes `be/PL01`, `PL02`, `PL03`. `byte-differences.md` 31. **Ours:** copies it.
+
+### 2.3 Words of the frame that are never given back (ND-500)
+- A MONITOR_CALL's descriptor words are never used again: `BE29` has a frame of 68B where 44B would do (`BUGS.md` "C12 and C10, round eleven/twelve").
+- A text move takes eight frame bytes for the target's string descriptor even when the target is BYTES of the module and the bytes stay unused (`TM01`, `GEN03`; `BUGS.md` C9 round eight).
+- The limit of a FOR that is worked out and a handler's return address take a pool word and never give it back (`be/FL01`; `BUGS.md` C9 round five).
+**Ours:** copies all three.
+
+### 2.4 A jump over the fill of a BYTES that can never be taken (ND-500)
+For BYTES in the frame, `IF < GO` behind the store of a constant length jumps over the fill; the length is never below zero. Probe `BE33`. `docs/measurements/backend-2026-10-11.md` 1.20. **Ours:** at the time of that measurement ours left it out; the entry does not say what ours does now.
+
+### 2.5 The fill loop of a BYTES takes a word no instruction names (ND-100)
+The loop takes two words while it lasts, the counter and one behind it that nothing names (`72 =: one` gives a count word of 2). Probes `oracle100/FI1` to `FI4`. `BUGS.md` D34 ("Not understood"). **Ours:** takes and gives back the same two words.
+
+### 2.6 Eight zero words in front of every main program (ND-100)
+Every PLANC-100 F object has an `AFL 10` group of eight zero words in front of MAIN; what reads or writes them was not found. `BUGS.md` D3. **Ours:** writes them too.
+
+### 2.7 A relation between two BYTES elements is two words longer than needed (ND-100)
+`IF inBuf(textAt + i - 1) >< myName(i - 1)`: both sides are described first and A is saved and loaded again; the same result in two words less is possible. CHATARR listing 1732-1751. `BUGS.md` D24. **Ours:** CHATARR is now the real object word for word.
+
+### 2.8 Messages given twice (both machines)
+- PLANC-100 F: `REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS` printed twice for one CASE (`BE09` line 56; `docs/be-nd100/nd100-vs-nd500.md` 2). PLANC-500 G gives no message there.
+- PLANC-500 G: `INISTACK INVOCATION MISSING` twice, on the statement and on the ENDROUTINE (`ch01/T0104`; `docs/tutorial/new-findings.md` B.3).
+**Ours:** the entries do not say.
+
+### 2.9 `BOOLEAN ARRAY PACKED (1:16)` is 3 bytes - not sure it belongs here
+`SIZE` gives 3, not 2; `(0:15)` gives 2 (`ch09/T0903`, `PKD02`). `docs/tutorial/new-findings.md` D; `docs/measurements/frontend-2026-10-12.md` 9. The entries state the size and do not call it a fault. **Ours:** the entries do not say.
+
+### 2.10 A set of more than 256 members is 32 bytes - not sure it belongs here
+Both compilers warn `OUT OF RANGE` at such a type; the real object has 32 bytes, ours 40. Probe `SC03`. `BUGS.md` C13 (e), B5.
+
+### 2.11 FOR over a set of numbers runs to the last bit, not to the last member (ND-500)
+`FOR k IN ns` with `ns` of `INTEGER RANGE (0:40) SET` (eight bytes) tests the members 0 to 63 (`W LOOPI k,77B`), so
+`k` ends the loop at 64, outside its type's range. Members 41 to 63 can never be in the set, so the loop does no
+wrong work. Over an enumeration the loop stops at the last value (`W COMP2 d,6B`). Probe `be/FS01`. `BUGS.md` T9;
+`docs/be-nd500/byte-differences.md` 44. **Ours:** copies it.
+
+### 2.12 CONVERT of an enumeration value goes through a register (ND-500)
+`d CONVERT INTEGER =: n` is `W1 := d; W1 =: n`, where the same CONVERT of an INTEGER is one `W MOVE i,n`. Same
+value, one more instruction. Probe `be/CV01`. `BUGS.md` T9; `byte-differences.md` 44. **Ours:** copies it.
+
+---
+
+## 3. The real library and compiler against the manual
+
+The library items 3.1 to 3.8 are from PLANC-LIB-F00 on the ND-500, read from its machine code
+and checked by the probes `HSF01` and `HSF02`. The list is `docs/host/measurements.md` section 5,
+"Where the real library differs from the manual"; the code with each point is
+`runtime/planc_io.c` (marked DIFFERS FROM THE MANUAL). **Ours:** the host runtime follows the
+real library in all of 3.1 to 3.7 - "a change that makes a routine here agree with the manual
+breaks the gate".
+
+### 3.1 A number that does not fit its field (#UTI4)
+One blank and width - 1 asterisks: `'I8'` of 123456789 is ` *******`, `'I2'` of -15 is ` *`. The manual (RM 10060): the field is "filled with asterisk (*) characters". A width of 1 prints nothing; a width of 0 counts down through every 32-bit number and prints 4294967295 asterisks.
+
+### 3.2 No error exit for it (#UTI4)
+RM 9738 promises ROUTINEERROR for errors in the input/output routines. The real routine returns the normal way with a negative count: `'I4'` of 12345 prints ` ***` and OUTPUT gives -4 (`ch04/T0405`).
+
+### 3.3 Width 1 prints the digits anyway, without the sign (#UTI4)
+`'I1'` of -15 prints 15; `I1` of 1234 prints 1234 (`ch04/T0401`).
+
+### 3.4 Formats the manual does not have, or has otherwise (#UTI4)
+- O and Z print the 32 bits as they are, never a minus sign (the manual has -5 in `'O6'` as 177773, a 16-bit number).
+- Z that is too small prints the low digits, no asterisks. Z is taken only as a capital (`z4` of 8 prints `8` in decimal, no field); I, O and B are taken in either case.
+- A letter the routine does not know (H, A, L ...) prints the value in decimal with no field (`ch04/T0409`).
+- B (raw bytes) is not in the manual at all.
+- -2147483648 is printed as its 11 characters whatever the width and the letter.
+
+### 3.5 Text output (#UTBY)
+- The manual has A and AL the other way round in one sentence (RM 10241) and right in its table: A puts the blanks in front, AL after.
+- A text longer than the width is cut with A; with AL it is cut and FOLLOWED by a star field of `width` characters (`AL17` of 18 characters: 17 characters, a blank and 16 asterisks).
+- `$` as a line end fills one position of the width but is two characters (15B, 12B).
+
+### 3.6 BOOLEAN output (#UTBO)
+`'Lw'` is w + 1 characters; RM 10261 puts the letter in the right-most of w positions. Any other letter, B as well, prints just the one letter.
+
+### 3.7 The width can take a digit that lies one byte after the format text
+The routine that reads the width (`getno`) reads one byte past the end of the format; if that byte is a digit it counts. Where a format text lies in the data therefore matters. `planc_io.c`, `getno`; point 11 of the list.
+
+### 3.8 REMOVE and APPEND end the program
+`REMOVE` of a record that is not in the list (an empty list too) ends the program with monitor call 0: no error exit, no handler. `APPEND` of a record already in the list does the same. The manual promises "no error indication" only for NIL and the empty list. Point 12 of the list; the skill file. **Ours:** the entries do not say.
+
+### 3.9 NEW and DISPOSE never call the handler in force (ND-500)
+- **Real:** behind `CALL #NEW`, `#DEMAND` and `#DISPOSE` the compiler writes `IF K RET`, also while an `ON ROUTINEERROR` handler is in force; behind an ordinary call it writes `IF -K GO; CALL handler`. In `ch12/T1207` the eighth `NEW node IN heap` in a full array gives NIL and the handler prints nothing.
+- **Why strange:** the manual promises ROUTINEERROR (RM 6.8), says `docs/tutorial/new-findings.md` A.8.
+- **Probes:** `be/ND01`, `ch12/T1207`. **Recorded:** `byte-differences.md` 36; `docs/be-nd100/nd100-vs-nd500.md` 3b.
+- **Ours:** copies it.
+
+### 3.10 PLANC-100 F takes numbers too big for a 16-bit INTEGER without a message - not sure it belongs here
+`100000 =: pr.k2` gives -31072, a start value `220000` gives 23392, a range `(0:100000)` is taken; all with `0 DIAGNOSTICS`, the value cut to its low 16 bits. `docs/be-nd100/nd100-vs-nd500.md` 3.1 (probes BE05, BE06, BE11, BE14). The entry does not compare this with the manual or call it a fault.
+
+### 3.11 PLANC-100 F keeps more than a byte in one-byte types - not sure it belongs here
+`INTEGER1` and `(0:255)` variables hold and print 300, 1000, 128 where the ND-500 prints 44, -24, -128. `docs/be-nd100/nd100-vs-nd500.md` 3.3, marked there "a reading"; whether PLANC-100 stores them in a whole word was not read. The entry does not call it a fault. Compare 1.24.
+
+### 3.12 PLANC-100 F: division by 0 between constants
+`7 / 0` is 1 and `7 MOD 0` is 7 (the compiler's own copy of `5IDV`). The manual gives division by 0 no value (`BUGS.md` D25). `docs/be-nd100/const-patterns.md`; the skill file. **Ours:** gives what the routine gives.
+
+---
+
+## 4. The real compiler stops, traps or never finishes
+
+### 4.1 `ABS` of a set after a text value: the compiler stops (ND-500)
+`ABS set =: n` stops PLANC-500 G with no summary line (nd500x prints `[MMU] TRAP: No data capability! domain=1 segment=17`) when a text literal was used as a VALUE earlier in the module (third parameter of an `OUTPUT`). A text used as a format does no harm. `ch13/T1308` stops, `ch13/T1309` (two lines swapped) works. Whether the fault is the compiler's or the emulator's is not known. `docs/tutorial/new-findings.md` A.5; `docs/measurements/frontend-2026-10-12.md` 10; the skill file. **Ours:** the entries do not say.
+
+### 4.2 An array named `input` (ND-500)
+`INTEGER ARRAY : input := (42, 7, 19)` gives the warning for a taken name and `MISPLACED STATEMENT ""` (`ch12/T1211`). Followed by `FOR i IN input DO` the compiler ends with its own trap, twice: `ND 500 TRAP NO. 00000007633B AT ADDR. 01000327565B`, and no summary line (`ch12/T1212`). `docs/tutorial/new-findings.md` A.6. **Ours:** not copied (`docs/comment-audit-2026-10-12.md`, `parse.c` `name_token`).
+
+### 4.3 Declaring some keywords as names: never finishes (both machines)
+Declaring `NIL`, `TRUE`, `OVERFLOW`, `POINTERERROR`, `RANGEERROR`, `ROUTINEERROR`, `STACKERROR` or `INTEGER1` gives the warning and then PLANC-500 G never finishes (no summary line; "a fault of the compiler"). Probes `KW07`, `KW09`, `KW12`, `KW16`, `KW25`, `KW28`, `KW32`, `DCL31`. On PLANC-100 F `KW16` (RANGEERROR) ends with ` - ASSERT VIOLATION AT 136747B` and no summary line. `docs/measurements/preprocessor-keywords-2026-10-11.md`; `docs/be-nd100/nd100-vs-nd500.md` 2; `docs/be-nd100/oracle-findings.md`. **Ours:** not copied (`docs/comment-audit-2026-10-12.md`).
+
+### 4.4 Macros: two shapes that never finish (ND-500)
+- An operator character directly in front of `$ENDMACRO` (body line `-&`, `$ENDMACRO` on the next): the compiler reads to the end of the file and ends without a summary line. Probe `MAC24`. **Ours:** refuses that shape with its own message.
+- A macro with parameters called without `(`: `EXPECTS "(" ILLEGAL SYNTAX "END OF STATEMENT"`, then never finishes. Probe `MAC05`. **Ours:** the entry does not say.
+`docs/measurements/macros-using-2026-10-12.md` 1.2 and 1.4.
+
+### 4.5 Some errors in declarations are followed by no summary line (ND-500)
+- An unknown type name in an imported routine's heading: `NOT PREVIOUSLY DECLARED`, five more messages, no summary line (`TYN09`, the chat source CHATXMS; `docs/measurements/frontend-2026-10-12.md` 1).
+- A record component with the name of an earlier data-element: the probe never finished (`DCL58`; `docs/measurements/types-2026-10-12.md` 1).
+- A module named with a taken name (`MODULE bits`, `convert`, `overflow`) and a main program without INISTACK end with `MISPLACED STATEMENT "ENDMODULE"` and no summary line (`ch05/T0508`, `ch01/T0104`; `docs/tutorial/new-findings.md` B.2, B.3). Not sure these two are a crash: the entry only says there is no summary line.
+**Ours:** the entries do not say.
+
+### 4.6 PLANC-100 F never finishes after `ARRAY BOUNDS MISSING`
+`IMPORT` of an array without bounds: the two errors, then no summary line in 120 s. PLANC-500 G gives the same two errors and finishes. Probe `oracle100/BE34`. `docs/be-nd100/nd100-vs-nd500.md` 2; `BUGS.md` D18. **Ours:** refuses with a message of its own (no code).
+
+### 4.7 PLANC-100 F never finishes the fragment CHATXMS
+8 errors, then it never finishes. CHATXMS is a fragment (it uses a type from another file), so errors are right; the hang is the odd part. `docs/chat/status.md` (the PLANC-100 F table). **Ours:** the same first message.
+
+### 4.8 PLANC-100 F never finishes a constant divided by -2147483648
+The loop at 3331B of its `5IDV` copy does not end. Probe `oracle100/KGF` (on no list). `BUGS.md` D25; `docs/be-nd100/const-patterns.md`. **Ours:** gives the quotient, 0 or 1.
+
+### 4.9 An include file without `$EOF` - not sure it is a fault
+The real compiler never comes back from an include file that does not end with `$EOF` (the source ends there). `docs/measurements/frontend-2026-10-12.md` 7; `docs/tutorial/15-compiler-commands.md`. **Ours:** does the same.
+
+### 4.10 `x IN (set OR set)` makes an object that cannot be linked (ND-500) - not a crash, section not sure
+Compiles with `0 DIAGNOSTICS`, but the object refers to a symbol with an EMPTY name, and the linker reports one undefined entry. The same program with the union stored in a set data-element first links and runs (`ch13/T1310`). Probe `ch13/T1311`. `docs/tutorial/new-findings.md` A.7 (the object was not taken apart). **Ours:** the entry does not say.
+
+---
+
+## Looked at and left out
+
+These come up in the same entries but the entries do not call them faults:
+- `BE06`: a narrow in-value - the real code is right (every caller cuts it). `BUGS.md` C8 round four.
+- `BE36`: after a narrow `DIV4` the rest of the register is zero - settled, not a fault. `BUGS.md` C8 round five.
+- `PKU02`: `n :=: v.py` leaves `n` as it was - real, manual and ours agree (`:=:` is not an exchange). `BUGS.md` A2.
+- `IN03`: `INPUT` into an INTEGER value parameter is refused with `ILLEGAL DATA TYPE "INPUT"`. `BUGS.md` T1 records it as a measured message (ours says "not compiled yet"), not as a fault.
+- `ON OVERFLOW` on the ND-500 compiles to a handler nothing calls: "by design, no fault of either compiler" (traps are off by default). `docs/be-nd100/nd100-vs-nd500.md` 3.6.
+- A stack array that is too small: the program never ends with no message (`ch10/T1014`); the manual says `STACKERROR` is "not implemented" (RM 6.8).
+- A wrong type in an `IMPORT` inside one file is not caught (`ch14/T1406`); the manual compares the pair only when both modules are nested in another (RM 8.3).
+- `ERRETURN` with no handler: the ND-500 main program goes on, the ND-100 stops with a message (`BE04`; `nd100-vs-nd500.md` 3.4). Not compared with the manual there.

@@ -228,6 +228,8 @@ static const program programs[] = {
     P("be/SU02"), P("be/IN01"), P("be/IN02"),
     /* one row of an array of BYTES as a text (BUGS.md T15) */
     P("be/BR01"), P("be/BR02"),
+    /* FOR over the members of a set; CONVERT of an enumeration (BUGS.md T9) */
+    P("be/FS01"), P("be/CV01"),
     P("be/PT02"), P("be/RM08"), P("be/RM09"), P("be/RM10"), P("be/FR01"), P("be/FR02"),
     /* round four: set constants among the literals and one member of a set through the
      * register memory (SC01, SC02, SC04); CASE as a jump through a table - ranges,

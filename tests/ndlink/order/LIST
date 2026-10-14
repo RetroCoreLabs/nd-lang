@@ -239,3 +239,5 @@ IN02 mon+planc IN02
 SU02 mon+planc SU02
 BR01 mon+planc BR01
 BR02 mon+planc BR02
+FS01 mon+planc FS01
+CV01 mon+planc CV01

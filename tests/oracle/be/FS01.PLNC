@@ -1,0 +1,35 @@
+MODULE fs01
+% FOR over the members of a set that is a data-element (BUGS.md T9; the tutorial program
+% T1306): a set of an enumeration of the module, a set of numbers of the module of more
+% than one word, a set of a routine, and an empty one.
+TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)
+TYPE days = day SET
+TYPE nums = INTEGER RANGE (0:40) SET
+INTEGER ARRAY : stack(0:300)
+days : free := (wed, sat, sun)
+days : none
+nums : ns := (1, 33, 40)
+day : d
+INTEGER : k
+ROUTINE VOID,VOID : p
+  days : loc
+  day : e
+  free =: loc
+  FOR e IN loc DO
+    OUTPUT(1,'I3',e CONVERT INTEGER)
+  ENDFOR
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  FOR d IN free DO
+    OUTPUT(1,'I3',d CONVERT INTEGER)
+  ENDFOR
+  FOR d IN none DO
+    OUTPUT(1,'I3',d CONVERT INTEGER)
+  ENDFOR
+  FOR k IN ns DO
+    OUTPUT(1,'I3',k)
+  ENDFOR
+  p
+ENDROUTINE
+ENDMODULE

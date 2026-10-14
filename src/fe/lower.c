@@ -153,6 +153,9 @@ typedef struct {
     int           keep_next;    /* set by set_op: the next statement made uses the words it
                                    made, so it keeps the pool of temporaries (ir.h,
                                    keep_temps) */
+    const fe_node *for_set;     /* FOR over the members of a set: the set data-element whose
+                                   member test stands in front of each call of the body
+                                   (lower_for, lower_for_range; BUGS.md T9), or NULL */
     const fe_node *io_first;    /* the call of OUTPUT or INPUT that is the first thing the
                                    statement being lowered works out, or NULL: the only
                                    place its value is taken (lower_standard, BUGS.md T1) */
@@ -3261,6 +3264,22 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
             a->nonneg = a->value >= 0;
             return a;
         }
+        if (a->size == ts.size && lw->res->opt.data_layout != 100 && is_enum_node(n->kids[0])) {
+            /*
+             * CONVERT OF AN ENUMERATION VALUE TO AN INTEGER OF ITS SIZE IS A LOAD
+             *
+             * Rule: the value is loaded into a register and used from there - a part
+             *   result, not the data-element: "d CONVERT INTEGER =: n" is W1 := d;
+             *   W1 =: n, where "i CONVERT INTEGER =: n" of an INTEGER is W MOVE i,n.
+             * Evidence: PLANC-500 G, tests/oracle/be CV01 lines 10 to 17 (stored, in
+             *   OUTPUT: W2 := d; W2 =: R.44B, in "+ 1": W2 := d; W2 + 1B) and FS01.
+             * Made as IRX_WIDEN to the same size, which the ND-500 back end writes as a
+             *   plain load; the host takes it as the value.
+             */
+            e = new_expr(lw, IRX_WIDEN, ts.size);
+            e->a = a;
+            return e;
+        }
         if (a->size <= ts.size)
             return fit(lw, a, ts.size);
         e = new_expr(lw, IRX_NARROW, ts.size);
@@ -4217,7 +4236,19 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
         emit_jump_rel(lw, IRS_JUMP_IF, var, reverse ? IRC_LT : IRC_GT, limit,
                       mode == FOR_ENUM, after, n);
     emit_label(lw, top, n);
-    if (call_label >= 0)
+    if (call_label >= 0 && lw->for_set) {
+        /* FOR over a set: the body is called only for a member that is in the set -
+         * W1 := d; BI TEST set(W1); IF = GO past the call (lower_for, BUGS.md T9) */
+        int skip = new_label(lw);
+        ir_expr *bit = set_bit(lw, lw->for_set, n->kids[0]);
+        if (bit) {
+            s = emit(lw, IRS_JUMP_UNLESS, n);
+            s->e = bit;
+            s->label = skip;
+        }
+        emit(lw, IRS_SUB_CALL, n)->label = call_label;
+        emit_label(lw, skip, n);
+    } else if (call_label >= 0)
         emit(lw, IRS_SUB_CALL, n)->label = call_label;
     else
         lower_block(lw, body);
@@ -4488,7 +4519,41 @@ static void lower_for(lowerer *lw, const fe_node *n)
             if (item->kind == N_RANGE)
                 lower_for_range(lw, n, var, item->kids[0], item->kids[1], NULL, NULL, reverse,
                                 sub, NULL);
-            else {
+            else if (item->kind == N_NAME && set_type_of(item)) {
+                /*
+                 * FOR OVER THE MEMBERS OF A SET THAT IS A DATA-ELEMENT (BUGS.md T9)
+                 *
+                 * Rule: the control variable runs over every member the set TYPE can
+                 *   hold, as over a range from 0 - for an enumeration up to its last
+                 *   value, for a set of numbers up to the last BIT of the set's words -
+                 *   and the body, a local subroutine as for any list, is called for each
+                 *   member that is in the set:
+                 *       W STZ d
+                 *     top: W1 := d; BI TEST set(W1); IF = GO skip; CALL body
+                 *     skip: W INCR d; W COMP2 d,6B; IF <<= GO top   (an enumeration)
+                 *           W LOOPI k,77B,top                        (numbers)
+                 * Evidence: PLANC-500 G, tests/oracle/be FS01 - a set of an enumeration of
+                 *   seven values (limit 6), an empty one, a set of INTEGER RANGE (0:40) of
+                 *   eight bytes (limit 77B = 63: the control variable ends at 64, outside
+                 *   its range - docs/real-compiler-faults.md), a set of a routine. The
+                 *   program prints 2 5 6 1 33 40 2 5 6; the tutorial program T1306.
+                 * Limit: sets of at most eight bytes, not IN REVERSE, the ND-500 layout;
+                 *   the rest is refused by name (not measured).
+                 */
+                uint32_t bytes = 0, members = 0;
+                int is_enum = 0;
+                if (reverse || lw->res->opt.data_layout == 100 ||
+                    !set_shape(set_type_of(item), &bytes, &members, &is_enum) || bytes > 8) {
+                    refuse(lw, item, "FOR over a set IN REVERSE, of more than eight bytes, or "
+                                     "on the ND-100 (BUGS.md T9: not measured)");
+                    break;
+                }
+                lw->for_set = item;
+                lower_for_range(lw, n, var, NULL, NULL, new_const(lw, 0),
+                                new_const(lw, (int32_t)(is_enum ? members - 1u : bytes * 8u - 1u)),
+                                0, sub, NULL);
+                lw->for_set = NULL;
+            } else {
                 ir_expr *v = lower_expr(lw, item);
                 if (!v)
                     break;
