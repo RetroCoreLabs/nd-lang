@@ -1,0 +1,10 @@
+MODULE sn04
+% A data-element named as a standard routine (BUGS.md T14): an INTEGER named OUTPUT, no
+% start value, stored into.
+INTEGER ARRAY : stack(0:300)
+INTEGER : output
+PROGRAM : main
+  INISTACK stack
+  1 =: output
+ENDROUTINE
+ENDMODULE

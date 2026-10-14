@@ -1,0 +1,10 @@
+MODULE rs04
+% A start value of an ARRAY with fewer values than elements (BUGS.md T14, against the
+% record of RS01): one value for three elements.
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : a(1:3) := (1)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I3',a(1)) ; OUTPUT(1,'I3',a(3))
+ENDROUTINE
+ENDMODULE

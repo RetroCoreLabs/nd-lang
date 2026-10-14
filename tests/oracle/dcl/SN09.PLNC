@@ -1,0 +1,9 @@
+MODULE sn09
+% A data-element named as a predeclared word that is no routine (BUGS.md T14): an INTEGER
+% ARRAY named THEN with bounds and a start value.
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : then(0:1) := (1, 2)
+PROGRAM : main
+  INISTACK stack
+ENDROUTINE
+ENDMODULE

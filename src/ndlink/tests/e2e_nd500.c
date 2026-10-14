@@ -235,6 +235,8 @@ static const program programs[] = {
     P("be/FS01"), P("be/CV01"),
     /* an inline assembly line (BUGS.md A1); not on the host, which refuses it */
     P("pre/ASM1"), P("pre/ASM3"),
+    /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */
+    P("dcl/RS04"),
     P("be/PT02"), P("be/RM08"), P("be/RM09"), P("be/RM10"), P("be/FR01"), P("be/FR02"),
     /* round four: set constants among the literals and one member of a set through the
      * register memory (SC01, SC02, SC04); CASE as a jump through a table - ranges,

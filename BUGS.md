@@ -3061,7 +3061,20 @@ MIDDLE of a parameter (`a"b"`), and text between the closing quote and the `,` o
 parameter (what PLANC-500 does here is not measured)". The real compiler takes the program and it prints;
 the measurement is the tutorial program itself.
 
-### T14 - Programs the real compiler refuses and ours takes (three of the tutorial)
+### T14 - Programs the real compiler refuses and ours takes (three of the tutorial) (FIXED 2026-10-14)
+
+**Fixed 2026-10-14**, both rules measured on PLANC-500 G and copied word for word (the probes are in
+`tests/oracle/MANIFEST`, so `diag_text` holds them): (1) a parenthesised start value of a record with fewer values
+than components is `ILLEGAL SYNTAX ")"` twice, with more it is `EXPECTS ")" ILLEGAL SYNTAX ","`, `IDENTIFIER
+ALREADY SPECIFIED/DECLARED ""`, `ILLEGAL SYNTAX ")"` - also inside an array of records; an array may have fewer
+values (probes `dcl/RS01` to `RS05`; `check_record_init` in `src/fe/parse.c`). (2) An ARRAY at the outer level
+named by a keyword or a standard routine and given a start value gets, after the warning, `MISPLACED STATEMENT ""`
+(INTEGER ARRAY) or `MISPLACED STATEMENT "BYTES"` (BYTES); without a start value, or a plain INTEGER, only the
+warning (probes `dcl/SN01` to `SN09`; `parse_declaration`). Other array types and arrays in a routine named so
+with a start value are refused by name (not measured). `ch09/T0908`, `ch12/T1211`, `ch12/T1212` now get the real
+messages. Both are listed in `docs/real-compiler-faults.md`.
+
+The entry as it was opened:
 
 `ch09/T0908`: `pair : pa := (1)` for a record of two components - the real compiler says `ILLEGAL SYNTAX ")"`
 twice; ours compiles it. `ch12/T1211` and `ch12/T1212`: `INTEGER ARRAY : input := (42, 7, 19)` - the real

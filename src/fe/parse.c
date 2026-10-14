@@ -143,6 +143,8 @@ typedef struct {
     long               sym_module;   /* index of the module being read, or -1 */
     int                importing;    /* > 0: inside IMPORT */
     const planc_token *stmt;         /* the first token of the statement being read */
+    const planc_token *decl_first;   /* the first word of the declaration being read
+                                        (parse_decl_statement), or NULL: BUGS.md T14 */
     const target_layout *lay;        /* sizes of data on the machine compiled for
                                         (layout.inc); set once, from the options */
 } parser;
@@ -309,13 +311,14 @@ static int accept_word(parser *p, const char *word)
  * the warning IDENTIFIER ALREADY SPECIFIED/DECLARED (probes DCL31, KW03-KW39). What the
  * word means in the lines after that is not measured; here it keeps its built-in meaning.
  *
- * Two faults of the real compiler are NOT copied here
+ * One fault of the real compiler is NOT copied here
  * (docs/measurements/preprocessor-keywords-2026-10-11.md; docs/tutorial/new-findings.md
- * A.6): declaring NIL, TRUE, OVERFLOW, POINTERERROR, RANGEERROR, ROUTINEERROR, STACKERROR
- * or INTEGER1 makes PLANC-500 G never finish after the warning (probes KW07, KW09, KW12,
- * KW16, KW25, KW28, KW32, DCL31), and an array named INPUT with a start value gets
- * MISPLACED STATEMENT "" after the warning (program ch12/T1211). Ours gives the warning
- * and goes on. No BUGS.md entry names these two differences. */
+ * A.6; docs/real-compiler-faults.md section 4): declaring NIL, TRUE, OVERFLOW,
+ * POINTERERROR, RANGEERROR, ROUTINEERROR, STACKERROR or INTEGER1 makes PLANC-500 G never
+ * finish after the warning (probes KW07, KW09, KW12, KW16, KW25, KW28, KW32, DCL31). Ours
+ * gives the warning and goes on. An ARRAY named by a predeclared word with a start value
+ * (MISPLACED STATEMENT "" after the warning, program ch12/T1211) IS copied since
+ * 2026-10-14: parse_declaration, BUGS.md T14. */
 static int name_token(parser *p, const planc_token *t)
 {
     if (t->kind == PLANC_TOK_IDENT && strcmp(t->text, "PACK") != 0 &&
@@ -2463,6 +2466,57 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
 /* type : item { , item }
  *   item = name [ ( bounds ) ] [ := start-value | = name | ? ] [ ALIAS 'x' ] [ MOD expr ]
  * (docs/spec/declarations.md section 2; probes DCL01-DCL19) */
+/*
+ * THE NUMBER OF VALUES IN THE START VALUE OF A RECORD (BUGS.md T14)
+ *
+ * Rule: a parenthesised start value of a record must have one value per component. With
+ *   FEWER, PLANC-500 G gives ILLEGAL SYNTAX ")" twice on the line; with MORE, EXPECTS ")"
+ *   ILLEGAL SYNTAX ",", the warning IDENTIFIER ALREADY SPECIFIED/DECLARED "" and ILLEGAL
+ *   SYNTAX ")". The same inside the start value of an array of records. An ARRAY may have
+ *   fewer values than elements (the rest are 0).
+ * Evidence: tests/oracle/dcl RS01 (one value for three components), RS02 (two for three),
+ *   RS03 (four for three), RS05 ((3) for a record of two inside an array of records),
+ *   RS04 (an INTEGER ARRAY (1:3) := (1) compiles and prints 1 0); the tutorial program
+ *   T0908.
+ * Limit: a record with an equivalence component or a variant, and a record inside a
+ *   record, were not measured: those lists are not checked here (as before).
+ * Returns 1 when it gave the messages.
+ */
+static int check_record_init(parser *p, const fe_type *t, const fe_node *init,
+                             const planc_token *at)
+{
+    const fe_sym *f;
+    uint32_t n = 0, k;
+    if (!t || !init || init->kind != N_LIST)
+        return 0;
+    if (t->kind == TY_ARRAY) {
+        for (k = 0; k < init->nkids; k++)
+            if (check_record_init(p, t->base, init->kids[k], at))
+                return 1;
+        return 0;
+    }
+    if (t->kind != TY_RECORD || t->base)
+        return 0;
+    for (f = t->fields; f; f = f->next) {
+        if (f->same_as || (f->type && f->type->kind == TY_RECORD))
+            return 0;                   /* not measured */
+        n++;
+    }
+    if (init->nkids < n) {
+        diag_at(p, at, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_SYNTAX, "ILLEGAL SYNTAX \")\"");
+        diag_at(p, at, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_SYNTAX, "ILLEGAL SYNTAX \")\"");
+        return 1;
+    }
+    if (init->nkids > n) {
+        diag_at(p, at, PLANC_SEV_ERROR, PLANC_D_EXPECTS, "EXPECTS \")\" ILLEGAL SYNTAX \",\"");
+        diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED,
+                "IDENTIFIER ALREADY SPECIFIED/DECLARED \"\"");
+        diag_at(p, at, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_SYNTAX, "ILLEGAL SYNTAX \")\"");
+        return 1;
+    }
+    return 0;
+}
+
 static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int importing)
 {
     if (type->kind == TY_ROUTINE) {
@@ -2476,11 +2530,20 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
         fe_node *d = node(p, N_DECL);
         const planc_token *name = tk(p);
         fe_sym *y;
-        int bounded = 0, shares = 0, strict, depth;
+        int bounded = 0, shares = 0, strict, depth, predeclared;
         const fe_type *at;
 
         while (tk(p)->kind == PLANC_TOK_EOS && tk(p)->sub == '\n' && d->tok != p->i)
             next(p);
+        {
+            /* is the name a predeclared word - a keyword, or a standard routine (the rule
+             * of T14 below)? A copy of the text, so that the lookup binds nothing */
+            char nm[PLANC_IDENT_SIGNIFICANT + 32];
+            const fe_sym *was;
+            snprintf(nm, sizeof nm, "%s", name->text ? name->text : "");
+            was = name->kind == PLANC_TOK_IDENT ? lookup(p, nm) : NULL;
+            predeclared = name->kind == PLANC_TOK_KEYWORD || (was && was->std);
+        }
         if (name->kind != PLANC_TOK_ERROR && !name_token(p, name)) {
             /* Whatever stands in the place of the name is taken as the name, with the
              * warning that any name that is not new gets: "INTEGER" at the end of a
@@ -2569,6 +2632,39 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
             add(p, d, init);
             if (init && init->kind == N_LIST)
                 check_set_constant(p, type, init, 0, name);
+            if (strict && init && init->kind == N_LIST)
+                (void)check_record_init(p, type, init, name);   /* the errors fail the compile */
+            /*
+             * AN ARRAY NAMED BY A PREDECLARED WORD, WITH A START VALUE (BUGS.md T14)
+             *
+             * Rule: at the outer level of a module, an array whose name is a keyword or a
+             *   standard routine and that has a start value gets, after the warning
+             *   IDENTIFIER ALREADY SPECIFIED/DECLARED, the error MISPLACED STATEMENT "" for
+             *   an INTEGER ARRAY and MISPLACED STATEMENT "BYTES" for a BYTES, on the same
+             *   line. Without a start value, and for a plain INTEGER with one, there is
+             *   only the warning.
+             * Evidence: PLANC-500 G, tests/oracle/dcl SN01 (INPUT with bounds), SN05
+             *   (INPUT without bounds, the form of the tutorial programs T1211 and T1212),
+             *   SN06 (OUTPUT), SN07 (ABS), SN09 (THEN), SN08 (BYTES : input := 'abc');
+             *   SN02, SN03, SN04: only the warning.
+             * Limit: other array types and arrays in a routine were not measured: the
+             *   compile is refused by name there.
+             */
+            if (predeclared && type->kind == TY_ARRAY && init && !p->failed) {
+                const planc_token *f = p->decl_first;
+                const char *what = NULL;
+                if (strict && f && f->text && strcmp(f->text, "BYTES") == 0)
+                    what = "MISPLACED STATEMENT \"BYTES\"";
+                else if (strict && f && f->text && strcmp(f->text, "INTEGER") == 0 &&
+                         type->base && type->base->kind != TY_ARRAY)
+                    what = "MISPLACED STATEMENT \"\"";
+                if (what)
+                    diag_at(p, name, PLANC_SEV_ERROR, PLANC_D_MISPLACED, what);
+                else
+                    fe_refuse(p->res, name, "an array of this type, or in a routine, named "
+                                            "by a predeclared word and with a start value "
+                                            "(BUGS.md T14: not measured)");
+            }
             /* An array declared without bounds takes them from its start value: as many
              * elements as the list or the string has, counted from 0. Measured: the
              * descriptor of "BYTES READ : crlf := (15B,12B)" is address, 0, 1 (probe GEN03). */
@@ -2647,9 +2743,12 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
 
 static void parse_decl_statement(parser *p, fe_node *parent)
 {
-    fe_type *ty = parse_type(p);
+    fe_type *ty;
+    p->decl_first = tk(p);              /* for the rule of T14 in parse_declaration */
+    ty = parse_type(p);
     if (!p->failed)
         parse_declaration(p, parent, ty, 0);
+    p->decl_first = NULL;
 }
 
 /* TYPE name = type (RM 4481) */

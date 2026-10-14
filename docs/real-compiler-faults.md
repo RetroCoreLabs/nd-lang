@@ -222,6 +222,16 @@ Both compilers warn `OUT OF RANGE` at such a type; the real object has 32 bytes,
 wrong work. Over an enumeration the loop stops at the last value (`W COMP2 d,6B`). Probe `be/FS01`. `BUGS.md` T9;
 `docs/be-nd500/byte-differences.md` 44. **Ours:** copies it.
 
+### 2.13 Odd messages for a start value (ND-500)
+- A record start value with too FEW values gets `ILLEGAL SYNTAX ")"` twice; with too MANY, `EXPECTS ")"
+  ILLEGAL SYNTAX ","` and then the warning `IDENTIFIER ALREADY SPECIFIED/DECLARED ""` - about a name that is
+  empty. Probes `dcl/RS01` to `RS05`; tutorial program T0908.
+- An ARRAY named by a predeclared word (INPUT, OUTPUT, ABS, even THEN) with a start value gets, after the
+  warning, the error `MISPLACED STATEMENT ""` - a statement with no name, where nothing is misplaced - and
+  `MISPLACED STATEMENT "BYTES"` for a BYTES. Without a start value the same name gets the warning only.
+  Probes `dcl/SN01` to `SN09`; tutorial programs T1211, T1212.
+`BUGS.md` T14. **Ours:** gives the same messages.
+
 ### 2.12 CONVERT of an enumeration value goes through a register (ND-500)
 `d CONVERT INTEGER =: n` is `W1 := d; W1 =: n`, where the same CONVERT of an INTEGER is one `W MOVE i,n`. Same
 value, one more instruction. Probe `be/CV01`. `BUGS.md` T9; `byte-differences.md` 44. **Ours:** copies it.

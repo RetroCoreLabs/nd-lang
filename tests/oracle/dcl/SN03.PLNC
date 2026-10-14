@@ -1,0 +1,10 @@
+MODULE sn03
+% A data-element named as a standard routine (BUGS.md T14): an INTEGER named INPUT with a
+% start value.
+INTEGER ARRAY : stack(0:300)
+INTEGER : input := 5
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I4',input)
+ENDROUTINE
+ENDMODULE

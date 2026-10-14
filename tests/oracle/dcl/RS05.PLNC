@@ -1,0 +1,11 @@
+MODULE rs05
+% A start value of an array of records where one record has fewer values (BUGS.md T14).
+TYPE duo = RECORD
+  INTEGER : a, b
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+duo ARRAY : d(1:2) := ((1, 2), (3))
+PROGRAM : main
+  INISTACK stack
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,11 @@
+MODULE sn05
+% A data-element named as a standard routine (BUGS.md T14): an INTEGER ARRAY named INPUT
+% WITHOUT bounds, with a start value - the form of T1211 - and one named ABS.
+INTEGER ARRAY : stack(0:300)
+INTEGER : abs
+INTEGER ARRAY : input := (42, 7, 19)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I4',3)
+ENDROUTINE
+ENDMODULE

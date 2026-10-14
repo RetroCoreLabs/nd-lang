@@ -1,0 +1,9 @@
+MODULE sn07
+% A data-element named as a standard routine (BUGS.md T14): an INTEGER ARRAY named ABS
+% with bounds and a start value.
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : abs(0:1) := (1, 2)
+PROGRAM : main
+  INISTACK stack
+ENDROUTINE
+ENDMODULE
