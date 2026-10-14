@@ -245,8 +245,8 @@ static int skip_branch_text(parser *p)
  *   1/0 = 1                                   FALSE, no message          CMD44
  * The five first are built as measured. After ILLEGAL DATA TYPE the real compiler gives
  * two more messages on the line (MISPLACED STATEMENT, EXPRESSION DOES NOT STORE A
- * VALUE); those are follow-on messages and open (BUGS.md B2), and ours does not compile
- * the branch. Every other test whose value is not known - `1/0 = 1` too, because what a
+ * VALUE); ours gives them too since 2026-10-14 (BUGS.md B2), and does not compile the
+ * branch. Every other test whose value is not known - `1/0 = 1` too, because what a
  * divide by zero gives at compile time is not settled (eval above) - is an error of OUR
  * OWN, so that nothing is taken for FALSE in silence.
  *
@@ -292,6 +292,16 @@ static void conditional(parser *p)
                     snprintf(buf, sizeof buf, "ILLEGAL DATA TYPE \"%.100s\"",
                              tok_name(&p->t[e->tok]));
                     command_error(p, at, PLANC_D_ILLEGAL_DATA_TYPE, buf);
+                    /* ... and the test is then read as a statement where it stands: two
+                     * more messages on the line, MISPLACED STATEMENT - naming the
+                     * data-element when the test is one, "" for a number and for "n = 1" -
+                     * and the warning EXPRESSION DOES NOT STORE A VALUE (probes CMD36,
+                     * CMD38, CMD40; BUGS.md B2) */
+                    snprintf(buf, sizeof buf, "MISPLACED STATEMENT \"%.100s\"",
+                             is_var ? tok_name(&p->t[e->tok]) : "");
+                    command_error(p, at, PLANC_D_MISPLACED, buf);
+                    diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_NO_STORE,
+                            "EXPRESSION DOES NOT STORE A VALUE");
                 } else
                     own_error_here(p, at, "the test of this $IF has no value at compile "
                                           "time (what PLANC-500 does is measured for six "

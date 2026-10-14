@@ -48,7 +48,8 @@ first one gets no EXPRESSION DOES NOT STORE A VALUE); and LR03 (a name followed 
 outer level is read as an unknown type, as RB02 with the end of a statement). 35 probes were open in
 `tests/oracle/TEXT-OPEN`. Then MPG01 to MPG05 (a broken PROGRAM heading: INISTACK INVOCATION MISSING on
 the heading line; a type or "(" before the colon is taken as the name - PROGRAM for "(" - and is the
-error IDENTIFIER ALREADY SPECIFIED/DECLARED, the body then standing at the outer level). 30 open.
+error IDENTIFIER ALREADY SPECIFIED/DECLARED, the body then standing at the outer level). Then CMD36, CMD38, CMD40 ($IF with a test that is no
+BOOLEAN: MISPLACED STATEMENT and EXPRESSION DOES NOT STORE A VALUE after the ILLEGAL DATA TYPE). 27 open.
 
 **Seen in:** message comparison for probes DCL16, DCL20, DCL24, DCL26, DCL27, DCL50, DCL64,
 DCL65, LEX40, LEX54, MAC01, MAC19, CMD08, CMD21, CMD35, CMD36, CMD38, CMD40, TYN11, TYN12, IMP08, INI07, STO05, MPG01 to MPG05
@@ -1416,6 +1417,10 @@ that comes and goes with what memory held fits it. The first fix to try belongs 
 repository (owner's, PLAN.md D19): clear the whole record (`memset(&disk_terminator, 0, sizeof
 disk_terminator)`) and the records `xpr_add` and `rel_add` write; then run valgrind over every probe.
 Until then a gate may fail on this by chance; the failing run names the program and the next run passes.
+A third time the same day, in `e2e_nd500` on KW30, the assembler did not crash but stopped with
+`Fatal: unknown instruction` at the label line `planc_sync0_t:` of a text that assembles at every
+other time (the byte test assembled KW30 in the same run, and `e2e_nd500` passed it right after): a
+wrong reading, which fits garbage in the intermediate file as well as the crash does.
 
 ### C17 - A routine inside a routine inside a routine (depth 2 built; deeper and the first routine with a temporary open, card T3b)
 
