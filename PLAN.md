@@ -44,8 +44,7 @@ Exit gate: `tutorial_host` green; BE08, RM07, PT01, PL01, FL04, CS08 on the `e2e
 | A12 | H2: `#FATA` prints `(HOST)` for the address | output equals the real one, or entry closed with reason |
 | A14 | H1: settle the 7 refused monitor calls (22B 24B 122B 162B 214B 313B 327B) on real SINTRAN | each one built or written as a fault of ndmonlib |
 | A15 | A15: a test that makes each of those 7 calls | test in `host_unit_monlib` |
-| A16 | List the monitor calls the corpus and tutorial use, most used first | list in `docs/host/` |
-| A17 | Fill the missing handlers from A16, in order, each checked on real SINTRAN | list empty |
+| A17 | Fill the missing handlers in the order of `docs/host/monitor-calls-used.md`, each checked on real SINTRAN | list empty |
 | A18 | Inline assembly on the host - **blocked on Q12** | - |
 | A22 | T1406: read on the ND-500 what lies in the frame word behind the operands; copy it or name it (H15) | T1406 off `HOST-OPEN` or a measured entry |
 
