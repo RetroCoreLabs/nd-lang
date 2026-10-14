@@ -161,7 +161,7 @@ static const program programs[] = {
     /* the byte after a format text: #GETNO takes a digit there (BUGS.md A9; PLAN.md A13) */
     P("be/FM01"),
     /* FOR over the members of a set; CONVERT of an enumeration (BUGS.md T9) */
-    P("be/FS01"), P("be/CV01"), P("be/FS02"),
+    P("be/FS01"), P("be/CV01"), P("be/FS02"), P("be/RQ02"),
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */
     P("dcl/RS04"),
     /* an expression that stores nothing is worked out and dropped (probe NS01, T0309) */

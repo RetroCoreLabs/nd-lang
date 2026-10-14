@@ -1389,8 +1389,8 @@ static ir_expr *relation(lowerer *lw, const fe_node *n)
      * Evidence: PLANC-500 G on the tutorial program tests/tutorial/ch09/T0901 line 21,
      *   "IF p1 = p2 THEN" with records of 16 bytes: W STZ B.34B; W2 := B.34B; BY1 := p1(W2);
      *   BY3 := p2(W2); BY1 COMP BY3; IF >< GO; W LOOPI B.34B,17B; probe tests/oracle/be RQ01.
-     * Limit: "=" between two records of the module or of the frame of the same size, the
-     *   ND-500 layout. "><", records behind pointers, parameters and elements stop by name.
+     * Limit: "=" and "><" between two records of the module or of the frame of the same size, the
+     *   ND-500 layout. Records behind pointers, parameters and elements stop by name.
      */
     if (lw->res->opt.data_layout != 100 && n->nkids == 2 && n->kids[0] && n->kids[1] &&
         n->kids[0]->type && n->kids[1]->type && n->kids[0]->type->kind == TY_RECORD &&
@@ -1398,9 +1398,10 @@ static ir_expr *relation(lowerer *lw, const fe_node *n)
         ir_var *va = NULL, *vb = NULL;
         uint32_t oa = 0, ob = 0, size = n->kids[0]->type->rec_size;
         ir_expr *x;
-        if (n->op != PLANC_OP_EQ || !size || size != n->kids[1]->type->rec_size ||
+        if ((n->op != PLANC_OP_EQ && n->op != PLANC_OP_NE) || !size ||
+            size != n->kids[1]->type->rec_size ||
             !record_base(lw, n->kids[0], &va, &oa) || !record_base(lw, n->kids[1], &vb, &ob)) {
-            refuse(lw, n, "this relation between two records (only = between two records of "
+            refuse(lw, n, "this relation between two records (only = and >< between two records of "
                           "the module or of the frame is built)");
             return NULL;
         }
@@ -1418,7 +1419,11 @@ static ir_expr *relation(lowerer *lw, const fe_node *n)
         } else
             x->b = new_local(lw, ob, 1);
         x->lo = (int32_t)size;
-        x->value = 0;
+        /* = is the set relation 0, >< the set relation 1: the same loop, and the result
+         * read from K the other way round (probe tests/oracle/be RQ02 on PLANC-500 G: as a
+         * value, CLRK; .. IF = GO; SETK; W LOOPI; IF -K GO; W SET1 - in an IF, IF -K GO
+         * to the ELSE) */
+        x->value = n->op == PLANC_OP_NE ? 1 : 0;
         x->is_bool = 1;
         return x;
     }

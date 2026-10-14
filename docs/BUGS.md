@@ -3115,7 +3115,14 @@ into such an array; an array parameter on either side; the ND-100. The entry bel
 
 `a =: b` with both `INTEGER ARRAY` (`ch08/T0806`).
 
-### T8 - Two BYTES, or two records, compared as a whole (BYTES as a value BUILT 2026-10-14; records open)
+### T8 - Two BYTES, or two records, compared as a whole (BYTES as a value BUILT 2026-10-14; records = and >< BUILT the same day)
+
+**Records, `><`, 2026-10-14:** probe `tests/oracle/be/RQ02` on PLANC-500 G - `a >< b` is the loop of
+`a = b` with the result read from K the other way round (the set relation 1), as a value (`CLRK; ..;
+IF = GO; SETK; W LOOPI; IF -K GO; W SET1`) and in an IF. The real compiler clears R at the head of
+that loop (a label only the LOOPI reaches), so behind it R := B.10B comes again: built in
+`setrel_code`. RQ02 is the real object and domain and passes `e2e_nd500` and `e2e_host`. Still refused
+by name: records behind pointers, parameters and elements, and `<`, `>` between records.
 
 **Built 2026-10-14: two BYTES as a value** (`=`, `><`, `<`; BYTES of the module or of a routine, or a text):
 the new node `IRX_TEXTREL` (`src/ir/ir.h`), made by `relation` in `src/fe/lower.c`, written by `val_textrel`

@@ -1,0 +1,23 @@
+MODULE rq02
+% PLAN.md D5 (BUGS.md T8, the records half): two records of the module compared as a
+% whole with = and ><, as a value (OUTPUT 'L') and in an IF.
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD
+  INTEGER : f, g
+ENDRECORD
+pair : a, b
+PROGRAM : main
+  INISTACK stack
+  1 =: a.f ; 2 =: a.g
+  1 =: b.f ; 2 =: b.g
+  OUTPUT(1,'L',a = b)
+  OUTPUT(1,'L',a >< b)
+  3 =: b.g
+  OUTPUT(1,'L',a = b)
+  IF a >< b THEN
+    OUTPUT(1,'A',' differ$')
+  ELSE
+    OUTPUT(1,'A',' same$')
+  ENDIF
+ENDROUTINE
+ENDMODULE

@@ -20,11 +20,11 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | Gate | Result |
 |---|---|
 | `planc_unit_tests` | 192 of 192 |
-| `bytes_nd500` (ND-500 object = the real one) | 347 of 347 probes |
-| `domains_nd500` (whole `:DOM` = the real one) | 356; 1 refused by name |
-| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 330 of 330 |
+| `bytes_nd500` (ND-500 object = the real one) | 348 of 348 probes |
+| `domains_nd500` (whole `:DOM` = the real one) | 357; 1 refused by name |
+| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 331 of 331 |
 | `tutorial_nd500` | 130 of 131; open: `ch16/T1601` (REAL, B3) |
-| `e2e_host` (runs natively) | 206 of 206 |
+| `e2e_host` (runs natively) | 207 of 207 |
 | `tutorial_host` (the tutorial, natively) | 127 of 131; 4 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
 | `ndlink_oracle` | 171 links, the real file every byte |
 | `e2e_nd100` (tree `a31d1f0`) | 186 of 186 probes, 222 of 222 designed probes; 3 written differences (D12, D25, D26) |
@@ -87,7 +87,7 @@ Exit gate: nothing refused by name that a real program can reach.
 | D1 | INPUT into a BYTES parameter, a READ WRITE parameter, a component of a record in the frame or behind a pointer: measure, then build (INTEGER value parameter IN03, WRITE parameter and module record component IN05 are done) | probe built and matching |
 | D2 | A row of BYTES as a parameter | the same |
 | D4 | The other inline assembly forms; the message `OPERATION NOT RECOGNIZED` (`ASM4`) | the same |
-| D5 | Records compared as a whole (T8, records half) | the same |
+| D5 | Records compared as a whole behind a pointer, as parameters or elements, and with < >: measure, then build (= and >< of the module and the frame are done: RQ01, RQ02) | the same |
 | D6 | Packed: `++` `--` `:=:` WRITE parameter, FOR variable in a local record, behind a pointer, in an array element | each built and matching |
 | D7 | Packed: signed / enumeration / REVERSE FOR variable; `++` on one bit | the same |
 | D8 | Rows of bits in a record (`PKU10`, `PKU11`) and `= other` over a row of bits (`PKA01`): measure | measurement written; build after Q3 |

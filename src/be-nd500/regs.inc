@@ -3014,6 +3014,13 @@ static void setrel_code(emitter *em, const ir_expr *e, int flag, const char *tar
     out(em, "        w stz b.%d\n", idx);
     set_stamp(em, E_W1 + 1);
     out(em, "%s:\n", top);              /* the loop starts at the load of the count */
+    /* The head of the loop is a label only the LOOPI from further down reaches: the real
+     * compiler clears the register memory there (GENLDEF, label_define), R too - after
+     * "a >< b" as the value of an OUTPUT parameter it loads R := B.10B again (probe
+     * tests/oracle/be RQ02 line 14). Only R is cleared here: W1 to W3 are given up behind
+     * the loop below; whether W4 and the entries "last stored with 0 / 1" go too is not
+     * measured. */
+    forget(rm, E_R);
     out(em, "        w2 := b.%d\n", idx);
     set_stamp(em, E_W1);
     set_text(e->a, ta, sizeof ta);
