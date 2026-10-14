@@ -858,6 +858,7 @@ static ir_expr *set_relation(lowerer *lw, const fe_node *n);
 static ir_expr *desc_word(lowerer *lw, const ir_expr *desc, int k);
 static int is_array_node(const fe_node *n);
 static ir_expr *field_elem_place(lowerer *lw, const fe_node *n);
+static ir_expr *array_argument(lowerer *lw, const fe_node *n);
 
 /* Brings a value to the size its user needs (CP 4.4): a narrower value is widened, a
  * constant simply takes the size, a wider value is left alone - its user takes the low
@@ -1362,6 +1363,37 @@ static ir_expr *relation(lowerer *lw, const fe_node *n)
     ir_expr *e = new_expr(lw, IRX_REL, bool_size(lw)), *a, *b;
     if (set_type_of(n->kids[0]) || set_type_of(n->kids[1]))
         return set_relation(lw, n);                  /* CP 9.2 lines 21, 22 */
+    /*
+     * TWO BYTES COMPARED AS A WHOLE (BUGS.md T8)
+     *
+     * Rule: "p = q", "p < q", "p >< q" with p and q BYTES data-elements or texts are one
+     *   node (ir.h, IRX_TEXTREL) the ND-500 back end writes with BY SCOPA.
+     * Evidence: PLANC-500 G on the tutorial program tests/tutorial/ch08/T0809 and probe
+     *   tests/oracle/be TR01 (the code is at val_textrel in src/be-nd500/regs.inc).
+     * Limit: the ND-500 layout; =, ><, < (the three measured); a BYTES of the module or
+     *   of a routine, or a text. Every other relation of two arrays stops by name.
+     */
+    if (lw->res->opt.data_layout != 100 && n->nkids == 2 &&
+        is_array_node(n->kids[0]) && is_array_node(n->kids[1]) &&
+        (n->kids[0]->kind != N_STRING || n->kids[1]->kind != N_STRING)) {
+        const fe_type *t0 = n->kids[0]->kind == N_STRING ? NULL : array_element(n->kids[0]->sym->type);
+        const fe_type *t1 = n->kids[1]->kind == N_STRING ? NULL : array_element(n->kids[1]->sym->type);
+        ir_expr *x;
+        if ((t0 && t0->kind != TY_BYTE) || (t1 && t1->kind != TY_BYTE) ||
+            (n->op != PLANC_OP_EQ && n->op != PLANC_OP_NE && n->op != PLANC_OP_LT)) {
+            refuse(lw, n, "this relation between two arrays (only =, >< and < between BYTES "
+                          "are built)");
+            return NULL;
+        }
+        x = new_expr(lw, IRX_TEXTREL, 4);
+        x->a = array_argument(lw, n->kids[0]);
+        x->b = array_argument(lw, n->kids[1]);
+        if (!x->a || !x->b)
+            return NULL;
+        x->value = n->op == PLANC_OP_EQ ? IRC_EQ : n->op == PLANC_OP_NE ? IRC_NE : IRC_LT;
+        x->is_bool = 1;
+        return x;
+    }
     switch (n->op) {
     case PLANC_OP_EQ: e->cmp = IRC_EQ; break;
     case PLANC_OP_NE: e->cmp = IRC_NE; break;

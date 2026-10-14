@@ -1,0 +1,28 @@
+MODULE tr01
+% Two BYTES compared as a whole, as a VALUE (BUGS.md T8; the tutorial program T0809): =,
+% < and >< between two BYTES of the module, a BYTES and a text, and two BYTES of a routine,
+% each printed with OUTPUT 'L' and stored into a BOOLEAN.
+INTEGER ARRAY : stack(0:300)
+BYTES : p(1:5), q(1:5)
+BYTES : z(0:4)
+BOOLEAN : f
+ROUTINE VOID,VOID : loc
+  BYTES : la(1:3), lb(1:3)
+  'abc' =: la ; 'abd' =: lb
+  OUTPUT(1,'L',la < lb)
+  la = lb =: f
+  OUTPUT(1,'L',f)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  'apple' =: p ; 'apply' =: q ; 'apple' =: z
+  OUTPUT(1,'L',p = q)
+  OUTPUT(1,'L',p < q)
+  OUTPUT(1,'L',p = 'apple')
+  OUTPUT(1,'L',p >< q)
+  OUTPUT(1,'L',z = p)
+  p >< 'pears' =: f
+  OUTPUT(1,'L',f)
+  loc
+ENDROUTINE
+ENDMODULE

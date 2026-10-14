@@ -660,6 +660,10 @@ static txt gen(cg *g, const ir_expr *e)
         define_label(g, skip);
         return r;
     }
+    case IRX_TEXTREL:
+        /* two BYTES compared as a whole (ir.h; BUGS.md T8): built for the ND-500 only */
+        refuse(g, "a relation between two BYTES as a whole (BUGS.md T8: the ND-500 only)");
+        return mk("0u");
     case IRX_SETREL:
         /* a relation between two sets: a loop over the bytes (runtime/planc_rt.h) */
         r = new_temp(g);

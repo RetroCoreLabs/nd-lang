@@ -437,6 +437,10 @@ static const form typed_forms[] = {
     { "hconv", { 2, 2, 0, 2 }, "TD" },
     { "bmove", { 0, 2, 2, 2 }, "TDW" },
     { "smove", { 2, 2, 2, 2 }, "TT" },
+    { "scopa", { 2, 2, 2, 2 }, "TTT" },     /* BY SCOPA d1,d2,fill: the listing of the
+                                               tutorial program T0809 has the instruction
+                                               and its first operand as three bytes, like
+                                               SMOVE; assembled 2026-10-14 (BUGS.md T8) */
     { "rladdr", { 0, 2, 0, 1 }, "D" },      /* BY RLADDR place: FC 5A (assembled for BY,
                                                2026-10-12; tests/oracle/be RC01). W RLADDR
                                                place: one byte (the real listing of

@@ -2184,6 +2184,7 @@ static int plain_expr(const ir_expr *e)
     case IRX_BITELEM:
         return plain_expr(e->b);
     case IRX_SETREL:            /* two places; the loop has no call (BE21, BE22) */
+    case IRX_TEXTREL:           /* two descriptors and BY SCOPA; no call (TR01) */
         return 1;
     case IRX_REL:               /* probe BE07 line 91 */
     case IRX_ADD: case IRX_SUB: case IRX_MUL: case IRX_AND: case IRX_OR: case IRX_XOR:
@@ -3033,6 +3034,8 @@ static void val_incr_plain(emitter *em, const ir_expr *e, value *res)
     take(em, res, r, size);
 }
 
+static void val_textrel(emitter *em, const ir_expr *e, int t);
+
 static void eval(emitter *em, const ir_expr *e, value *res)
 {
     struct regmem *rm = rm_of(em);
@@ -3523,6 +3526,23 @@ static void eval(emitter *em, const ir_expr *e, value *res)
         rm->zext[r] = 4;
         take(em, res, r, (int)e->b->size);
         return;
+    case IRX_TEXTREL: {
+        /* two BYTES compared as a whole, as a value (val_textrel); the value is the word
+         * of the frame, as for a set relation below */
+        int t = temp_take(em, 4);
+        val_textrel(em, e, t);
+        memset(res ? res : &a, 0, sizeof a);
+        if (res) {
+            res->kind = V_MEM;
+            res->size = 4;
+            res->temp = t;
+            res->leaf = NULL;
+            res->based = 1;
+            snprintf(res->text, sizeof res->text, "b.%d", t);
+        } else
+            temp_free(em, t);
+        return;
+    }
     case IRX_SETREL: {
         /* a relation between two sets as a value: the word of the frame is taken first,
          * then the loop (setrel_code); the value is that word, as for IRX_REL below */
@@ -4993,6 +5013,11 @@ static void val_jump(emitter *em, const ir_expr *e, const char *target, label_st
     case IRX_SETREL:
         setrel_code(em, e, -1, target, ls, when);   /* the loop with no flag word */
         return;
+    case IRX_TEXTREL:
+        /* two BYTES compared in a CONDITION ("IF p = q"): not measured (BUGS.md T8) */
+        limit_hit("two BYTES compared as a whole in a condition (BUGS.md T8: only the value "
+                  "is measured)");
+        return;
     case IRX_BIT:
         /* "member IN set": BI TEST set(Wn), and IF = GO when the bit is 0 - no member
          * (CP 9.2 lines 13-15; bit_operand has the rule for the register and the
@@ -5633,6 +5658,63 @@ static void text_side_build(emitter *em, const ir_expr *x, int d)
         out(em, "        w add3 $%s,$%ld,b.%d\n", sym, (long)x->lo * (long)x->a->size, d + 4);
     }
     out(em, "        w move $%ld,b.%d\n", (long)x->hi - (long)x->lo + 1, d);
+}
+
+/*
+ * TWO BYTES COMPARED AS A WHOLE, AS A VALUE: "p = q", "p >< q", "p < q" (ir.h, IRX_TEXTREL;
+ * BUGS.md T8)
+ *
+ * Rule:
+ *     W STZ B.t                       the word of the result, taken first (a new word)
+ *     the descriptor of each side     as for a text move: built in eight bytes of the frame
+ *                                     (text_side_build), or in the data for a text and a
+ *                                     BYTES of the module with lowest index 0
+ *     W1 CLR ; W2 CLR
+ *     BY SCOPA left,right,0B
+ *     IF <opposite> GO past           >< for =, = for ><, >= for <
+ *     W SET1 B.t
+ *   past:
+ *   The value is the word B.t. What the registers held is forgotten.
+ * Evidence: PLANC-500 G on the tutorial program tests/tutorial/ch08/T0809 lines 7 to 10
+ *   (OUTPUT(1,'L',p = q) and the others, BYTES p(1:5), q(1:5)): W STZ B.34B; W ADD3
+ *   address of p for index 0,1B,B.30B; W MOVE 5B,B.24B; W ADD3 .. q ..,1B,B.44B; W MOVE 5B,
+ *   B.40B; W1 CLR; W2 CLR; BY SCOPA B.24B,B.40B,0B; IF >< GO; W SET1 B.34B; W1 := B.34B -
+ *   prints F T T T; probe tests/oracle/be TR01.
+ * Limit: as a value only (in a condition it stops by name: not measured); =, ><, <.
+ */
+static void val_textrel(emitter *em, const ir_expr *e, int t)
+{
+    struct regmem *rm = rm_of(em);
+    const ir_expr *side[2];
+    char txt[2][96], skip[24];
+    int k, i, d, taken = 0;
+
+    side[0] = e->a;
+    side[1] = e->b;
+    out(em, "        w stz b.%d\n", t);
+    for (k = 0; k < 2; k++) {
+        if (!text_side_known(side[k], 0))
+            limit_hit("a side of a BYTES relation that is no BYTES of the module or of a "
+                      "routine and no text (BUGS.md T8: not measured)");
+        if (text_side_built(side[k])) {
+            d = temp_take(em, 8);
+            text_side_build(em, side[k], d);
+            snprintf(txt[k], sizeof txt[k], "b.%d", d);
+        } else
+            text_descriptor(em, side[k], txt[k], sizeof txt[k], &taken);
+    }
+    savrg(em, E_W1);
+    savrg(em, E_W1 + 1);
+    out(em, "        w1 clr\n");
+    out(em, "        w2 clr\n");
+    out(em, "        by scopa %s,%s,$0\n", txt[0], txt[1]);
+    snprintf(skip, sizeof skip, "M%d", own_label(em));
+    out(em, "        if %s go %s\n",
+        e->value == IRC_EQ ? "><" : e->value == IRC_NE ? "=" : ">=", skip);
+    out(em, "        w set1 b.%d\n", t);
+    out(em, "%s:\n", skip);
+    for (i = E_W1; i <= E_W4; i++)
+        forget(rm, i);
 }
 
 static int val_text_move(emitter *em, const ir_expr *e)

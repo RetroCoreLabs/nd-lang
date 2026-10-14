@@ -2893,7 +2893,14 @@ into such an array; an array parameter on either side; the ND-100. The entry bel
 
 `a =: b` with both `INTEGER ARRAY` (`ch08/T0806`).
 
-### T8 - Two BYTES, or two records, compared as a whole are not built
+### T8 - Two BYTES, or two records, compared as a whole (BYTES as a value BUILT 2026-10-14; records open)
+
+**Built 2026-10-14: two BYTES as a value** (`=`, `><`, `<`; BYTES of the module or of a routine, or a text):
+the new node `IRX_TEXTREL` (`src/ir/ir.h`), made by `relation` in `src/fe/lower.c`, written by `val_textrel`
+in `src/be-nd500/regs.inc` exactly as measured below. Probe `tests/oracle/be/TR01` is the real object and
+domain and is in `e2e_nd500`; the tutorial program `ch08/T0809` passes. Unit case `be_nd500.bytes_relation`.
+Still stopping by name: two BYTES in a CONDITION, `<=` `>` `>=`, other sides; the host back end refuses
+the node by name. **Open:** two records compared (`ch09/T0901`).
 
 `OUTPUT(1,'L',p = q)` with `p` and `q` BYTES (`ch08/T0809`), and `IF p1 = p2` with two records
 (`ch09/T0901` lines 21 and 23): "not compiled yet: this kind of data-element in an expression".

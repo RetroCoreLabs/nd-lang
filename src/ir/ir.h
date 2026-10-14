@@ -396,6 +396,12 @@ typedef enum {
                        TOP, of the word (i / 16) from that address; a BOOLEAN of 2
                        bytes. Measured on PLANC-100 F, probes tests/oracle100 PKM6 to
                        PKM9; src/be-nd100/emit100_packed.inc. */
+    IRX_TEXTREL,   /* a relation between two BYTES (or a BYTES and a text) as a whole, ND-500
+                       layout (BUGS.md T8). a and b are the two sides as array_argument gives
+                       them (IRX_ADDR_ARR, IRX_ADDR_STR); value = the relation (ir_cmp: only
+                       IRC_EQ, IRC_NE, IRC_LT are measured). A BOOLEAN of 4 bytes. PLANC-500 G
+                       writes BY SCOPA over the two descriptors and sets a word of the frame
+                       (src/be-nd500/regs.inc, val_textrel). */
     IRX_SETREL,    /* a relation between two sets of any size (ND-500 layout; the ND-100 does
                        not compile sets). a and b are places (IRX_VAR or IRX_LOCAL) where
                        the bytes of the two sets lie, in the order the source wrote them;
