@@ -45,6 +45,9 @@
 #   ORACLE_ROOT    the lane-1 SINTRAN root (default: ~/npc-oracle-root)
 #   ND_WORK_USER   the work user           (default: LANE2)
 #   INPUT_PROBES   names that read the terminal, space separated (default: IN01 IN02 IN03 IN04 IN05)
+#   LANE2_FILES    more files for the work user, space separated HOSTFILE=NAME:TYPE (a data
+#                  file a probe reads); put as they are, no line-end change
+#   LANE2_LINK_ALL 1: link and run every probe that compiles, also one lane 1 has not linked
 
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -58,6 +61,8 @@ ORACLE_OUT="${ORACLE_OUT:-$REPO/oracle-out}"
 ORACLE_ROOT="${ORACLE_ROOT:-$HOME/npc-oracle-root}"
 U="${ND_WORK_USER:-LANE2}"
 INPUT_PROBES="${INPUT_PROBES:-IN01 IN02 IN03 IN04 IN05}"
+LANE2_FILES="${LANE2_FILES:-}"
+LANE2_LINK_ALL="${LANE2_LINK_ALL:-0}"
 SES="$HERE/nd-session.sh"
 T="$OUT/transcript.txt"
 
@@ -126,6 +131,9 @@ for inc in "$REPO"/tests/oracle/*/*.SYMB; do
     tr -d '\r' < "$inc" | sed 's/$/\r/' > "$OUT/include/$b.SYMB"
     putfile "$OUT/include/$b.SYMB" "$U/$b:SYMB"
 done
+for spec in $LANE2_FILES; do
+    putfile "${spec%%=*}" "$U/${spec#*=}"
+done
 NAMES=()
 for src in "$@"; do
     [ -f "$src" ] || die "no such probe: $src"
@@ -177,17 +185,54 @@ for name in "${NAMES[@]}"; do
     ses send "$OUT" "ND PLANC-500-G00"; ses wait "$OUT" "*" 300; keep
     for c in "LIST ON" "OPTION OBLIST ON" "COMPILE $name:PLNC,\"$name:LIST\",\"$name:NRF\""; do
         ses send "$OUT" "$c"
-        if ! ses wait "$OUT" "*" 600; then st="compile: no prompt"; keep; break; fi
-        ses show "$OUT" >> "$d/compile.txt"; keep
+        # The compiler gives its prompt "*" back - or it ends in the middle of a compile and
+        # SINTRAN gives "@" (a trap of the compiler; lane 1 shows the same: no summary line
+        # in NAME.diag, e.g. DCL05). Both end the wait; the text is kept either way.
+        if ! ses expect "$OUT" '^(\*|@)$' 600; then
+            st="compile: no prompt"; ses show "$OUT" >> "$d/compile.txt"; keep; break
+        fi
+        ses quiet "$OUT" 2 30
+        ses show "$OUT" >> "$d/compile.txt"
+        if [ "$(ses show "$OUT" | tail -1)" = "@" ]; then
+            st="compile: the compiler ended without its summary"; keep; break
+        fi
+        keep
     done
     if [ "$st" = "ok" ]; then
-        ses send "$OUT" "EXIT"; ses wait "$OUT" "@" 120 || st="compile: no @ after EXIT"; keep
-    else
+        # EXIT twice, as lane 1 types it (planc500-oracle.sh): a compile that ended inside
+        # the module (an open string, LEX12) answers the first EXIT with ILLEGAL MODULE
+        # TERMINATION and its prompt "*" again.
+        ses send "$OUT" "EXIT"
+        if ses expect "$OUT" '^(\*|@)$' 120; then
+            ses quiet "$OUT" 2 30
+            if [ "$(ses show "$OUT" | tail -1)" = "*" ]; then
+                ses show "$OUT" >> "$d/compile.txt"; keep
+                ses send "$OUT" "EXIT"
+                ses expect "$OUT" '^(\*|@)$' 120; ses quiet "$OUT" 2 30
+                if [ "$(ses show "$OUT" | tail -1)" = "*" ]; then
+                    # Still in the compiler (LEX12 answers every EXIT so). Lane 1 left
+                    # only because nd500x ends a program whose input has run out; under
+                    # SINTRAN III it waits at "*". ESCAPE leaves it.
+                    ses show "$OUT" >> "$d/compile.txt"; keep
+                    ses keys "$OUT" '\033'; ses wait "$OUT" "@" 60
+                    st="compile: still in the compiler after two EXITs (left with ESCAPE)"
+                fi
+            fi
+        else
+            st="compile: no @ after EXIT"
+        fi
+        keep
+    elif [ "$st" = "compile: no prompt" ]; then
         ses keys "$OUT" '\033'; ses wait "$OUT" "@" 60; keep
     fi
     echo "$st" > "$d/status"
     [ "$st" = "ok" ] || continue
-    [ -f "$ORACLE_OUT/$name/$name.DOM" ] || { echo "link: not linked on lane 1" >> "$d/status"; continue; }
+    # Linked on lane 1 means its last run says "link: ok" (summary.txt): a NAME.DOM in
+    # oracle-out can be left from an older run (EXP05 compiles with an error and has a
+    # domain of 2026-10-11).
+    if [ "$LANE2_LINK_ALL" != 1 ] && ! grep -q '^link: ok' "$ORACLE_OUT/$name/summary.txt" 2>/dev/null; then
+        echo "link: not linked on lane 1" >> "$d/status"; continue
+    fi
     ses send "$OUT" "ND LINKER-B01"
     ses expect "$OUT" "What is your terminal type|NDL" 300 || { keep; echo "link: the linker did not start" >> "$d/status"; continue; }
     if seen "What is your terminal type"; then keep; note "typed: 2"; ses send "$OUT" "2"; fi
@@ -204,9 +249,22 @@ for name in "${NAMES[@]}"; do
     echo "link: $lst" >> "$d/status"
     [ "$lst" = "ok" ] || continue
     case " $INPUT_PROBES " in *" $name "*) echo "run: not run (input)" >> "$d/status"; continue ;; esac
+    # A program that reads the terminal waits there under SINTRAN III; what lane 1 typed
+    # for it is not recorded for every probe (GEN28, dcl/ROL01), so it is not run.
+    if tr -d ' ' < "$(cat "$d/source-path")" | grep -a -q -i 'INPUT(1,'; then
+        echo "run: not run (reads the terminal)" >> "$d/status"; continue
+    fi
     ses send "$OUT" "ND $name"
-    if ses wait "$OUT" "@" 300; then
-        ses show "$OUT" > "$d/run.txt"; echo "run: ok" >> "$d/status"
+    # The program ends at "@" - also when it traps: SINTRAN prints the trap, "@", and then
+    # its ERROR report behind the "@" (BE19), so the wait is for a line "@", then quiet.
+    if ses expect "$OUT" '^@$' 300; then
+        ses quiet "$OUT" 2 30
+        ses show "$OUT" > "$d/run.txt"
+        if grep -a -q -E 'PROTECT VIOLATION|Trap number' "$d/run.txt"; then
+            echo "run: trapped" >> "$d/status"
+        else
+            echo "run: ok" >> "$d/status"
+        fi
     else
         ses show "$OUT" > "$d/run.txt"; echo "run: no @ within 300 s" >> "$d/status"
         ses keys "$OUT" '\033'; ses wait "$OUT" "@" 60
@@ -245,7 +303,7 @@ for name in "${NAMES[@]}"; do
     # numbers); dom-diff-kind.py says "known" when nothing else differs
     if [ -f "$o/$name.DOM" ] && [ -f "$d/$name.DOM" ]; then
         line="$line DOM=$(python3 -I "$HERE/dom-diff-kind.py" "$o/$name.DOM" "$d/$name.DOM" | tr ' ' '_')"
-    elif [ -f "$o/$name.DOM" ]; then line="$line DOM=MISSING"
+    elif grep -q '^link: ok' "$o/summary.txt" 2>/dev/null; then line="$line DOM=MISSING"
     fi
     if [ -f "$d/run.txt" ]; then
         # what the program printed: the lines after the typed "ND NAME", without the last "@"
