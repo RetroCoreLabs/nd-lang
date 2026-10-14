@@ -410,13 +410,22 @@ typedef enum {
                        BOOLEAN of 4 bytes. PLANC-500 G compares the sets byte by byte in a
                        loop, also a set of one word (probes tests/oracle/be BE21 and BE22,
                        docs/be-nd500/byte-differences.md section 19). */
-    IRX_SETOP      /* AND, OR, XOR or NOT of sets of more than one word, worked out byte by
+    IRX_SETOP,     /* AND, OR, XOR or NOT of sets of more than one word, worked out byte by
                        byte into the place c (a statement of its own, IRS_EVAL): a, b = the
                        two sets as for IRX_SETREL (b is NULL for NOT), c = the place that
                        gets the bytes, lo = the number of bytes, value = 0 AND, 1 OR, 2 XOR,
                        3 NOT, hi = the frame offset of the word that counts the bytes. The
                        words c and hi are words of the frame that the front end made
                        (IRH_SET_TEMP). Probe BE22 lines 31 to 38. */
+    IRX_IO_VALUE   /* the VALUE of OUTPUT or INPUT (BUGS.md T1): `io` is the statement
+                       (IRS_OUTPUT_* or IRS_INPUT_*, not linked into any list) that is
+                       written where this expression is worked out; the value is what the
+                       library routine leaves in W1 - the number of characters written or
+                       read. 4 bytes, with a sign (a star field gives minus its length).
+                       The front end makes it only as the first thing its statement works
+                       out (lower_standard). Probes tests/oracle/be SU02, IN01, IN02:
+                       PLANC-500 G writes the call as for the statement and then uses W1
+                       (CALL #UTI4; IF K RET; W1 =: n). */
 } ir_expr_kind;
 
 typedef enum { IRC_EQ, IRC_NE, IRC_GT, IRC_LT, IRC_GE, IRC_LE } ir_cmp;
@@ -613,6 +622,7 @@ struct ir_expr {
     ir_expr     *c;             /* IRX_SUB_ARR: the highest index */
     ir_cmp       cmp;           /* IRX_REL */
     ir_routine  *callee;        /* IRX_CALL */
+    const ir_stmt *io;          /* IRX_IO_VALUE: the OUTPUT or INPUT statement */
     ir_arg      *args;
     int          nargs;
     uint32_t     leave_slot;    /* IRX_CALL inside a routine that is declared inside a
@@ -648,6 +658,13 @@ typedef enum {
     IRS_OUTPUT_BOOL, /* e = the device, format, e2 = the BOOLEAN (CP 8: #UTBO)          */
     IRS_OUTPUT_TEXT, /* e = the device, format, e2 = IRX_ADDR_STR, IRX_ADDR_ARR or
                         IRX_DESC: the text                                             */
+    IRS_INPUT_INT,   /* e = the device, format, e2 = the place of 4 bytes the number
+                        read goes into (BUGS.md T1: #INI4; the number comes back in the
+                        word of the parameter block where OUTPUT has its value, R.44B,
+                        and is moved into the place behind the call as for a WRITE
+                        parameter. Probes tests/oracle/be IN01, IN02)                  */
+    IRS_INPUT_TEXT,  /* e = the device, format, e2 = the BYTES the text is read into, as
+                        for IRS_OUTPUT_TEXT (#INBY; IN01 line 14, IN02 line 10)        */
     IRS_LABEL,       /* label. slot = 1: the code in front of this label ALSO reaches the
                         label that follows it directly - the end of the last group of an
                         IF without ELSE, and the end of a FOR without EXITWHILE. PLANC-500

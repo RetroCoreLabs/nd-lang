@@ -1,0 +1,13 @@
+MODULE in03
+% INPUT into an INTEGER parameter (IN) of the routine: PLANC-500 G refuses it with
+% ILLEGAL DATA TYPE "INPUT" (BUGS.md T1).
+INTEGER ARRAY : stack(0:300)
+INTEGER : total
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  INPUT(1,'I4',v)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p(total)
+ENDROUTINE
+ENDMODULE

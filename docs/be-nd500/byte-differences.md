@@ -3398,3 +3398,37 @@ domain; the tutorial program `T1402` passes; unit case `be_nd500.imported_record
 
 **Not measured.** OUTPUT of a component of an element whose index is worked out (the order of
 the registers there); a BYTES component as a parameter of a routine.
+
+## 42. INPUT, and the value of OUTPUT and INPUT (BUGS.md T1; probes SU02, IN01, IN02, IN03)
+
+Measured on PLANC-500 G. INPUT fills the parameter block of OUTPUT - the device at `R.24B`, the
+format at `R.30B` - and the third word is where the result goes:
+
+| source | real code |
+|---|---|
+| `INPUT(1,'I8',n)` | `R := B.10B; W SET1 R.24B; BY BMOVE format,R.30B,14B; CALL #INI4; IF K RET; R := B.10B; W MOVE R.44B,n` |
+| `INPUT(1,'I',a(2))` | `...CALL #INI4; IF K RET; W2 := 2B; R := B.10B; W MOVE R.44B,a(W2)` - the index after the call, R after the index |
+| `INPUT(1,'A8',who)`, BYTES of the module | `...; BY BMOVE descriptor,R.44B,14B; CALL #INBY; IF K RET` |
+| `INPUT(1,'A4',t)`, BYTES of the frame | `...; W2 LADDR B.40B; W2 =: R.44B; W STZ R.50B; W MOVE 3B,R.54B; CALL #INBY; IF K RET` |
+| `INPUT(1,'I8',n) =: got` | the statement, then `W1 =: got` |
+| `OUTPUT(1,'I',12345) =: n` | the statement, then `W1 =: n` |
+| `OUTPUT(1,'I',k) + total =: total` | `...CALL #UTI4; IF K RET; W1 + total; W1 =: total` |
+| `INPUT(1,'I4',v)`, v an INTEGER parameter | refused: `ILLEGAL DATA TYPE "INPUT"` (IN03) |
+
+The number `#INI4` read is moved behind the call as the copy back of a WRITE parameter is. The
+value is what the library routine leaves in W1: the characters written or read (SU02 prints
+`12345     5abc     3`; IN02, which reads the line `EXIT` with `'I4'`, prints `41`).
+
+**Ours.** The front end makes `IRS_INPUT_INT` and `IRS_INPUT_TEXT`, and for the value an
+expression `IRX_IO_VALUE` that holds the statement; it takes the value only as the first thing
+its statement works out, with data-elements and numbers as the other operands
+(`lower_standard`, `io_first` in `src/fe/lower.c`). The ND-500 back end writes INPUT in
+`val_output` and the copy back with `copy_back_slot` (`regs.inc`); the value is W1. SU02, IN01
+and IN02 are the real objects and domains and are in `e2e_nd500`; the tutorial programs T0405,
+T0407 and T0811 pass; unit case `be_nd500.input_and_io_value`. The host runs SU02; it refuses
+INPUT by name, since `#INI4` and `#INBY` are not in the host runtime.
+
+**Not measured, refused by name.** INPUT into a parameter (the real compiler refuses an INTEGER
+value parameter; ours says "not compiled yet"); into an element of an array of the frame, a
+component, a place that is not an INTEGER of four bytes, a BYTES parameter; the value of
+OUTPUT or INPUT anywhere but first in its statement; the ND-100.

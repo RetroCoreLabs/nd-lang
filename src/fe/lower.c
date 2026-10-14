@@ -153,6 +153,9 @@ typedef struct {
     int           keep_next;    /* set by set_op: the next statement made uses the words it
                                    made, so it keeps the pool of temporaries (ir.h,
                                    keep_temps) */
+    const fe_node *io_first;    /* the call of OUTPUT or INPUT that is the first thing the
+                                   statement being lowered works out, or NULL: the only
+                                   place its value is taken (lower_standard, BUGS.md T1) */
 } lowerer;
 
 /* ---- the frame per machine ----------------------------------------------------------
@@ -279,12 +282,19 @@ static ir_expr *new_local(lowerer *lw, uint32_t offset, int size)
     return e;
 }
 
-static ir_stmt *emit(lowerer *lw, ir_stmt_kind kind, const fe_node *at)
+/* A statement that is linked into no list: the OUTPUT or INPUT behind an IRX_IO_VALUE. */
+static ir_stmt *new_stmt(lowerer *lw, ir_stmt_kind kind, const fe_node *at)
 {
     ir_stmt *s = fe_alloc(lw->res, sizeof *s);
     memset(s, 0, sizeof *s);
     s->kind = kind;
     s->line = at ? lw->res->tokens[at->tok].global_line : 0;
+    return s;
+}
+
+static ir_stmt *emit(lowerer *lw, ir_stmt_kind kind, const fe_node *at)
+{
+    ir_stmt *s = new_stmt(lw, kind, at);
     if (lw->keep_next) {
         s->keep_temps = 1;
         lw->keep_next = 0;
@@ -857,6 +867,8 @@ static const fe_type *set_type_of(const fe_node *n);
 static ir_expr *set_relation(lowerer *lw, const fe_node *n);
 static ir_expr *desc_word(lowerer *lw, const ir_expr *desc, int k);
 static int is_array_node(const fe_node *n);
+static ir_stmt *lower_output(lowerer *lw, const fe_node *call, int linked);
+static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked);
 static ir_expr *field_elem_place(lowerer *lw, const fe_node *n);
 static ir_expr *array_argument(lowerer *lw, const fe_node *n);
 static int record_base(lowerer *lw, const fe_node *n, ir_var **var, uint32_t *off);
@@ -3061,6 +3073,35 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
         return lower_place(lw, n);
     if (strcmp(key, "IN") == 0 && n->nkids == 2)
         return lower_in(lw, n);
+    if (strcmp(key, "OUTPUT") == 0 || strcmp(key, "INPUT") == 0) {
+        /*
+         * THE VALUE OF OUTPUT AND OF INPUT (BUGS.md T1)
+         *
+         * Rule: the call is written as for the statement and the value is W1 behind it -
+         *   the number of characters written or read.
+         * Evidence: PLANC-500 G, tests/oracle/be SU02 ("OUTPUT(1,'I',12345) =: n": CALL
+         *   #UTI4; IF K RET; W1 =: n; the program prints 12345 5), IN01 lines 13 to 18
+         *   (INPUT into an INTEGER, a BYTES and an element, the value into an INTEGER and
+         *   an element), IN02 lines 9 to 12 (locals; line 12 "OUTPUT(1,'I',k) + total =:
+         *   total" is ...CALL #UTI4; IF K RET; W1 + total; W1 =: total).
+         * Limit: only as the first thing its statement works out (io_first in
+         *   lower_statement) - a value further in might be worked out after the rest, and
+         *   that was not measured. The ND-100 was not measured.
+         */
+        ir_stmt *s;
+        if (n != lw->io_first || lw->res->opt.data_layout == 100) {
+            refuse(lw, n, "the value of OUTPUT or INPUT that is not the first thing its "
+                          "statement works out, or on the ND-100 (not measured)");
+            return NULL;
+        }
+        lw->io_first = NULL;
+        s = key[0] == 'O' ? lower_output(lw, n, 0) : lower_input(lw, n, 0);
+        if (!s)
+            return NULL;
+        e = new_expr(lw, IRX_IO_VALUE, 4);
+        e->io = s;
+        return e;
+    }
     if (strcmp(key, "SIZE") == 0 && n->nkids == 1 && n->kids[0]) {
         /* SIZE: the bytes a data-element or a type takes, a constant (RM 4639; probe
          * BE23: 4, 1, 32 for INTEGER ARRAY (1:8), 6 for a record and for its type) */
@@ -3626,7 +3667,15 @@ static uint32_t frame_alloc(lowerer *lw, uint32_t size, uint32_t align)
 
 /* OUTPUT(device, format, value). The routine of the runtime library that is called is
  * chosen by the type of the VALUE, never by the format (code-patterns.md section 8). */
-static void lower_output(lowerer *lw, const fe_node *call)
+/* The statement of an OUTPUT or INPUT: linked into the routine's list, or (linked = 0)
+ * made for an IRX_IO_VALUE that writes it where its value is worked out. */
+static ir_stmt *io_stmt(lowerer *lw, int linked, ir_stmt_kind kind, const fe_node *at)
+{
+    return linked ? emit(lw, kind, at) : new_stmt(lw, kind, at);
+}
+
+/* Returns the statement, or NULL when it was refused. */
+static ir_stmt *lower_output(lowerer *lw, const fe_node *call, int linked)
 {
     const fe_node *fmt, *val;
     ir_stmt *s;
@@ -3634,7 +3683,7 @@ static void lower_output(lowerer *lw, const fe_node *call)
 
     if (call->nkids != 3 || !call->kids[1] || call->kids[1]->kind != N_STRING) {
         refuse(lw, call, "this form of OUTPUT");
-        return;
+        return NULL;
     }
     fmt = call->kids[1];
     val = call->kids[2];
@@ -3645,26 +3694,26 @@ static void lower_output(lowerer *lw, const fe_node *call)
         v = sub_array_argument(lw, val);
         if (v && array_element(val->kids[0]->sym->type)->kind != TY_BYTE) {
             refuse(lw, val, "OUTPUT of an array that is not BYTES");
-            return;
+            return NULL;
         }
-        s = emit(lw, IRS_OUTPUT_TEXT, call);
+        s = io_stmt(lw, linked, IRS_OUTPUT_TEXT, call);
     } else if (is_bytes_field(val) && lw->res->opt.data_layout != 100) {
         /* a BYTES component of a record as the text (BUGS.md T6; tests/oracle/be TM02) */
         v = field_array_argument(lw, val);
-        s = emit(lw, IRS_OUTPUT_TEXT, call);
+        s = io_stmt(lw, linked, IRS_OUTPUT_TEXT, call);
     } else if (is_array_node(val)) {
         v = array_argument(lw, val);
         if (v && val->kind != N_STRING && array_element(val->sym->type)->kind != TY_BYTE) {
             refuse(lw, val, "OUTPUT of an array that is not BYTES");
-            return;
+            return NULL;
         }
-        s = emit(lw, IRS_OUTPUT_TEXT, call);
+        s = io_stmt(lw, linked, IRS_OUTPUT_TEXT, call);
     } else {
         v = lower_expr(lw, val);
         if (v && v->is_bool)
-            s = emit(lw, IRS_OUTPUT_BOOL, call);         /* #UTBO */
+            s = io_stmt(lw, linked, IRS_OUTPUT_BOOL, call);     /* #UTBO */
         else
-            s = emit(lw, IRS_OUTPUT_INT, call);          /* #UTI4, also for a BYTE */
+            s = io_stmt(lw, linked, IRS_OUTPUT_INT, call);      /* #UTI4, also for a BYTE */
         v = fit(lw, v, 4);
     }
     s->handler = lw->on_error;          /* a library call is a call too (CP 6.7) */
@@ -3672,6 +3721,86 @@ static void lower_output(lowerer *lw, const fe_node *call)
     s->e = dev;
     s->e2 = v;
     s->format = add_string(lw, &lw->res->tokens[fmt->tok]);
+    return s;
+}
+
+/*
+ * INPUT(device, format, place) - BUGS.md T1
+ *
+ * Rule: the parameter block is the one of OUTPUT - the device at R.24B, the format at
+ *   R.30B - and the third word is where the result goes: a number (#INI4) comes back in
+ *   R.44B and is moved into the place behind the call, as the copy back of a WRITE
+ *   parameter; a text (#INBY) is read straight into the BYTES whose descriptor stands at
+ *   R.44B, as for OUTPUT of a BYTES.
+ * Evidence: PLANC-500 G, tests/oracle/be IN01 (data-elements of the module: an INTEGER,
+ *   a BYTES, an element of an INTEGER ARRAY) and IN02 (an INTEGER and a BYTES of the
+ *   frame): "INPUT(1,'I8',n)" is R := B.10B; W SET1 R.24B; BY BMOVE format,R.30B,14B;
+ *   CALL #INI4; IF K RET; R := B.10B; W MOVE R.44B,n. The tutorial programs T0407 and
+ *   T0811 read a line and print what was read.
+ * Limit: what was measured. INPUT into a parameter is refused - PLANC-500 G refuses an
+ *   INTEGER value parameter too, with ILLEGAL DATA TYPE "INPUT" (IN03); ours says "not
+ *   compiled yet". A number into a place that is not an INTEGER of 4 bytes, an element of
+ *   an array of the frame, a component, a BOOLEAN, a BYTES parameter or a part of a BYTES,
+ *   and the whole ND-100, were not measured and are refused.
+ */
+static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
+{
+    const fe_node *val, *base;
+    ir_stmt *s;
+    ir_expr *dev, *v;
+    fsym *f;
+
+    if (lw->res->opt.data_layout == 100) {
+        refuse(lw, call, "INPUT on the ND-100 (not measured)");
+        return NULL;
+    }
+    if (call->nkids != 3 || !call->kids[1] || call->kids[1]->kind != N_STRING || !call->kids[2]) {
+        refuse(lw, call, "this form of INPUT");
+        return NULL;
+    }
+    val = call->kids[2];
+    /* the data-element the third parameter names: the name itself, or the array of an
+     * element */
+    base = val->kind == N_INDEX && val->nkids == 2 ? val->kids[0] : val;
+    if (!base || base->kind != N_NAME || !base->sym || base->sym->kind != SY_VAR) {
+        refuse(lw, val, "INPUT into something that is not a data-element or an element");
+        return NULL;
+    }
+    f = find_fsym(lw, base->sym);
+    if (f && (f->kind != F_SLOT || (lw->cx && f->offset < lw->cx->info->sig.end))) {
+        refuse(lw, val, "INPUT into a parameter (PLANC-500 G: ILLEGAL DATA TYPE \"INPUT\")");
+        return NULL;
+    }
+    dev = fit(lw, lower_expr(lw, call->kids[0]), 4);
+    if (val->kind == N_NAME && is_array_node(val)) {
+        v = array_argument(lw, val);
+        if (!v)
+            return NULL;
+        if (array_element(val->sym->type)->kind != TY_BYTE || v->kind == IRX_DESC) {
+            refuse(lw, val, "INPUT into an array that is not BYTES");
+            return NULL;
+        }
+        s = io_stmt(lw, linked, IRS_INPUT_TEXT, call);
+    } else {
+        if (val->kind == N_INDEX && f) {
+            refuse(lw, val, "INPUT into an element of an array of the frame (not measured)");
+            return NULL;
+        }
+        v = lower_expr(lw, val);
+        if (!v)
+            return NULL;
+        if (v->size != 4 || v->is_bool) {
+            refuse(lw, val, "INPUT into a place that is not an INTEGER of 4 bytes (not measured)");
+            return NULL;
+        }
+        s = io_stmt(lw, linked, IRS_INPUT_INT, call);
+    }
+    s->handler = lw->on_error;          /* a library call is a call too (CP 6.7) */
+    s->leave_slot = lw->leave_slot;
+    s->e = dev;
+    s->e2 = v;
+    s->format = add_string(lw, &lw->res->tokens[call->kids[1]->tok]);
+    return s;
 }
 
 /* Evaluates a bound or a selector once: a constant or a plain data-element is used as it
@@ -5009,9 +5138,29 @@ static void lower_statement(lowerer *lw, const fe_node *n)
     case N_EXPR: {
         const fe_node *e = n->nkids ? n->kids[0] : NULL;
         ir_expr *x;
+        {
+            /* the call of OUTPUT or INPUT whose VALUE this statement may take: the first
+             * thing it works out, at the left end of a chain of stores and binary
+             * operators ("OUTPUT(1,'I',k) + total =: total"; lower_standard) */
+            /* the right operand of a binary operator on the way is a data-element or a
+             * number - the shape that was measured (IN02 line 12); anything with a call
+             * in it might be worked out first */
+            const fe_node *l = e;
+            while (l && (l->kind == N_STORE || l->kind == N_BINARY) && l->nkids == 2 &&
+                   (l->kind == N_STORE ||
+                    (l->kids[1] && (l->kids[1]->kind == N_NAME || l->kids[1]->kind == N_INT))))
+                l = l->kids[0];
+            lw->io_first = l && l != e && l->kind == N_CALL && l->sym && l->sym->std &&
+                           (strcmp(l->sym->key, "OUTPUT") == 0 ||
+                            strcmp(l->sym->key, "INPUT") == 0) ? l : NULL;
+        }
         if (e && e->kind == N_CALL && e->sym && e->sym->std) {
             if (strcmp(e->sym->key, "OUTPUT") == 0) {
-                lower_output(lw, e);
+                (void)lower_output(lw, e, 1);
+                return;
+            }
+            if (strcmp(e->sym->key, "INPUT") == 0) {
+                (void)lower_input(lw, e, 1);
                 return;
             }
             if (strcmp(e->sym->key, "MONITOR_CA") == 0) {   /* names count by 10 characters */

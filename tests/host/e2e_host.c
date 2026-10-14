@@ -116,6 +116,10 @@ static const program programs[] = {
     /* SUCC and PRED, FORCE of a word to an enumeration, FOR IN REVERSE over a list
      * (BUGS.md T2, T3, T4): all three are made in the front end */
     P("be/SU01"),
+    /* the value of OUTPUT (BUGS.md T1): the number of characters the host runtime's
+     * #UTI4 and #UTBY give back. INPUT is refused on the host (be/IN01, be/IN02 are not
+     * here): #INI4 and #INBY are not in the host runtime */
+    P("be/SU02"),
     /* pointers: the address of a record component, "++" and "--" on a pointer, FOR with
      * a pointer over an array (BUGS.md T12, T16) */
     P("be/AD01"), P("be/AD02"), P("be/AD03"),

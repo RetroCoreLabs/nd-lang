@@ -2806,7 +2806,23 @@ probe `tests/oracle/be/ND01`). The 24 that are left are refused by `plancc` by n
 `tests/tutorial/OPEN` under one of the entries below, and the gate fails when one of them starts to pass
 until its line is taken out. Every one is a construct the real compiler takes: one card each, probe first.
 
-### T1 - The value of OUTPUT and of INPUT is not built
+### T1 - The value of OUTPUT and of INPUT is not built (BUILT 2026-10-14 for the ND-500; INPUT open on the host)
+
+**Built 2026-10-14** from probes `tests/oracle/be/SU02`, `IN01` and `IN02` on PLANC-500 G, which are
+the real objects and domains and are in `e2e_nd500`: INPUT is the parameter block of OUTPUT, `CALL
+#INI4` or `#INBY`, and for a number the copy back `R := B.10B; W MOVE R.44B,place`; the value of
+either is W1 behind the call. The tutorial programs `ch04/T0405`, `ch04/T0407` and `ch08/T0811` pass.
+`docs/be-nd500/byte-differences.md` 42; unit case `be_nd500.input_and_io_value`.
+
+Still open: **INPUT on the host** - `#INI4` and `#INBY` are not in the host runtime (`runtime/planc_io.c`)
+and were not read out of the real library; `src/be-c/emit_c.c` refuses INPUT by name. The value of
+OUTPUT runs on the host (SU02 in `e2e_host`). Refused by name, not measured: INPUT into a parameter
+(PLANC-500 G refuses an INTEGER value parameter with `ILLEGAL DATA TYPE "INPUT"`, probe `IN03`; ours
+says "not compiled yet" - another text), into an element of an array of the frame, a component, a
+place that is not an INTEGER of four bytes, a BYTES parameter; the value anywhere but first in its
+statement; the ND-100.
+
+The entry as it was opened:
 
 Measured 2026-10-13 for OUTPUT (probe `tests/oracle/be/SU02`, kept with its real listing and object, in no
 byte or run list because ours does not compile it): `OUTPUT(1,'I',12345) =: n` is the call as for the

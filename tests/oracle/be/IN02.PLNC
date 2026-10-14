@@ -1,0 +1,18 @@
+MODULE in02
+% INPUT and the value of INPUT and OUTPUT (BUGS.md T1) inside a routine: into locals,
+% and a value that is used at once in an expression. INPUT into a parameter is IN03.
+INTEGER ARRAY : stack(0:300)
+INTEGER : total
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  INTEGER : k, m
+  BYTES : t(0:3)
+  INPUT(1,'I4',k) =: m
+  INPUT(1,'A4',t) =: k
+  OUTPUT(1,'I',m) =: k
+  OUTPUT(1,'I',k) + total =: total
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p(total)
+ENDROUTINE
+ENDMODULE

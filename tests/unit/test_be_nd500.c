@@ -2708,6 +2708,48 @@ static void t_record_relation(void)
     expect_program("two records compared", src, want, sizeof want / sizeof want[0]);
 }
 
+/* INPUT, and the value of INPUT and OUTPUT (BUGS.md T1; probes be/IN01, be/IN02, be/SU02
+ * and the tutorial programs T0405, T0407, T0811 on PLANC-500 G; regs.inc, val_output): the
+ * block of OUTPUT, CALL #INI4 or #INBY, the number read moved from R.44B into the place
+ * behind the call (an element after its index), and the value is W1. */
+static void t_input_and_io_value(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER : n, got\n"
+        "BYTES : who(0:7)\n"
+        "INTEGER ARRAY : a(1:3)\n"
+        "PROGRAM : main\n"
+        "  INISTACK stack\n"
+        "  INPUT(1,'I8',n) =: got\n"
+        "  INPUT(1,'A8',who)\n"
+        "  INPUT(1,'I',a(2))\n"
+        "  OUTPUT(1,'I',n) + got =: got\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        "        call ndlib_INI4,$0\n"
+        "        if k ret\n"
+        "        r := b.8\n"
+        "        w move r.36,d_N\n"
+        "        w1 =: d_GOT\n",
+        "        by bmove vd_2,r.36,$12\n"
+        "        call ndlib_INBY,$0\n",
+        "        call ndlib_INI4,$0\n"
+        "        if k ret\n"
+        "        w2 := $2\n"
+        "        r := b.8\n"
+        "        w move r.36,d_A-4(r2)\n",
+        "        call ndlib_UTI4,$0\n"
+        "        if k ret\n"
+        "        w1 + d_GOT\n"
+        "        w1 =: d_GOT\n"
+    };
+    expect_program("INPUT and the value of INPUT and OUTPUT", src, want,
+                   sizeof want / sizeof want[0]);
+}
+
 /* No RET for the ENDROUTINE behind a CASE in which every group ends with RETURN - also
  * when the CASE has NO ELSE group (card R4; probe be/CS08 on PLANC-500 G: no RET at program
  * 110B, a value without a group runs on into the next routine). The manual's reading is
@@ -3124,6 +3166,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.macro_quoted_parameter_after_blank", t_macro_quoted_parameter_after_blank },
     { "be_nd500.bytes_relation", t_bytes_relation },
     { "be_nd500.record_relation", t_record_relation },
+    { "be_nd500.input_and_io_value", t_input_and_io_value },
     { "be_nd500.case_all_return_no_ret", t_case_all_return_no_ret },
     { "be_nd500.packed_value_uncut", t_packed_value_uncut },
     { "be_nd500.for_enum_reverse_unsigned", t_for_enum_reverse_unsigned },

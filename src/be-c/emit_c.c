@@ -52,7 +52,8 @@
  *     writes C that gives a likely value. The list is docs/host/design.md 8.
  *
  * WHAT IS NOT COVERED
- *   - REAL and INPUT never get here: the front end refuses them (BUGS.md B3 for REAL).
+ *   - REAL never gets here: the front end refuses it (BUGS.md B3). INPUT is refused here
+ *     by name (gen_output; BUGS.md T1).
  *   - --target 100: the driver refuses "--emit c" with it, because the offsets and sizes
  *     this file gets would be the ND-100's (src/driver/plancc.c).
  *   - Not built or run on Windows, macOS, ARM or a big-endian host (design.md 9).
@@ -288,6 +289,7 @@ static txt operand(cg *g, const ir_expr *e, int size)
 }
 
 static txt gen(cg *g, const ir_expr *e);
+static void gen_output(cg *g, const ir_stmt *s);
 
 /* A place that needs working out - an array element, a bit, storage behind an address -
  * is used in two steps, as in emit.c: place_prepare works out the index or the address
@@ -711,6 +713,14 @@ static txt gen(cg *g, const ir_expr *e)
         return r;
     case IRX_CALL:
         return gen_call(g, e);
+    case IRX_IO_VALUE:
+        /* the value of OUTPUT: the statement, then the out-value the library routine left
+         * in W1 - the number of characters (ir.h; BUGS.md T1, probe SU02). Taken into a
+         * temporary at once, as a call leaves it. */
+        gen_output(g, e->io);
+        r = new_temp(g);
+        out(g, "    %s = planc_w1;\n", r.s);
+        return r;
     case IRX_MON_CALL:
         gen_mon_call(g, e);
         return mk("planc_w1");
@@ -1290,6 +1300,12 @@ static void gen_output(cg *g, const ir_stmt *s)
     txt dev, val, d[3];
     ir_expr fmt;
 
+    if (s->kind == IRS_INPUT_INT || s->kind == IRS_INPUT_TEXT) {
+        /* the library routines #INI4 and #INBY are not in the host runtime: they were
+         * not read out of the real library yet (BUGS.md T1) */
+        refuse(g, "INPUT (BUGS.md T1: #INI4 and #INBY are not in the host runtime)");
+        return;
+    }
     dev = val = mk("0u");
     if (!is_operand(s->e, 4))
         dev = gen(g, s->e);
@@ -1327,6 +1343,8 @@ static void gen_statement(cg *g, const ir_stmt *s)
     case IRS_OUTPUT_INT:
     case IRS_OUTPUT_BOOL:
     case IRS_OUTPUT_TEXT:
+    case IRS_INPUT_INT:
+    case IRS_INPUT_TEXT:
         gen_output(g, s);
         return;
     case IRS_LABEL:

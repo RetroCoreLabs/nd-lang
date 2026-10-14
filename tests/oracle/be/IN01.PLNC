@@ -1,0 +1,20 @@
+MODULE in01
+% INPUT, as a statement and with its VALUE (BUGS.md T1; the tutorial programs T0407 and
+% T0811), into data-elements of the module: an INTEGER, a BYTES and an element of an
+% INTEGER ARRAY, the value into an INTEGER and into an element. Then the value of OUTPUT
+% into an element.
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, got
+BYTES : who(0:7)
+INTEGER ARRAY : a(1:3)
+PROGRAM : main
+  INISTACK stack
+  INPUT(1,'I8',n)
+  INPUT(1,'I8',n) =: got
+  INPUT(1,'A8',who)
+  INPUT(1,'A8',who) =: got
+  INPUT(1,'I',a(2)) =: a(3)
+  OUTPUT(1,'I',n) =: a(1)
+  OUTPUT(1,'A',who) =: got
+ENDROUTINE
+ENDMODULE

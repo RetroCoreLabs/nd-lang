@@ -2213,6 +2213,7 @@ static int plain_expr(const ir_expr *e)
 }
 
 static int call_is_plain(const ir_expr *e);
+static int val_output(emitter *em, const ir_stmt *s);
 static void val_call(emitter *em, const ir_expr *e, value *res);
 static int std_call_plain(const ir_expr *e);
 static void val_std_call(emitter *em, const ir_expr *e, value *res);
@@ -3454,6 +3455,13 @@ static void eval(emitter *em, const ir_expr *e, value *res)
             break;              /* INSERT / REMOVE on a set: the old code */
         val_store(em, e, res);
         return;
+    case IRX_IO_VALUE:
+        /* the value of OUTPUT or INPUT: the statement is written here and its value is
+         * W1 (ir.h; tests/oracle/be SU02, IN01, IN02 - CALL #UTI4; IF K RET; W1 =: n) */
+        if (!val_output(em, e->io))
+            break;
+        take(em, res, E_W1, 4);
+        return;
     case IRX_CALL:
         if (std_call_plain(e)) {
             val_std_call(em, e, res);
@@ -4131,12 +4139,15 @@ static void array_param(emitter *em, const ir_expr *e, unsigned long offset)
  * Limit: the order "in-value first" is the old code's and was not measured against a call
  *   that has both an in-value that needs code and parameters that need code.
  */
+static void copy_back_slot(emitter *em, const ir_expr *p, uint32_t offset, int size,
+                           int in_frame);
+
 static void val_call(emitter *em, const ir_expr *e, value *res)
 {
     const ir_routine *callee = e->callee;
     struct regmem *rm = rm_of(em);
     value arg[64], in;
-    char dst[96], name[96];
+    char name[96];
     int have[64], have_in = 0, i, copy_back = 0, in_turn = 1, filled = 0, in_frame;
     long up = rm->frees_up;
 
@@ -4412,42 +4423,52 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
             const ir_arg *a = &e->args[i];
             if (a->mode != IRA_WRITE && a->mode != IRA_READWRITE)
                 continue;
-            if (!is_place(a->e)) {
-                /* an element or a component: the slot is stored into it like any other
-                 * value that stands in memory behind R (probe TX02: W2 := 2B; R := B.10B;
-                 * W MOVE R.30B,ia(W2); and for a component W2 := R.30B; R := r1;
-                 * W2 =: R.4B). The slot is a place through the pointer word B.10B. */
-                ir_expr loc, slot, st;
-                memset(&loc, 0, sizeof loc);
-                loc.kind = IRX_LOCAL;
-                loc.size = 4;
-                loc.value = 8;
-                memset(&slot, 0, sizeof slot);
-                slot.size = a->size;
-                if (in_frame) {
-                    slot.kind = IRX_LOCAL;
-                    slot.value = (int32_t)a->offset;
-                } else {
-                    slot.kind = IRX_AT;
-                    slot.a = &loc;
-                    slot.shape = 1;     /* a place behind R, like a component */
-                    slot.value = (int32_t)a->offset;
-                }
-                memset(&st, 0, sizeof st);
-                st.kind = IRX_STORE;
-                st.size = a->size;
-                st.a = &slot;
-                st.b = a->e;
-                val_store(em, &st, NULL);
-                continue;
-            }
-            if (!in_frame)
-                load_frees(em);         /* (an element is stored after its index: above) */
-            out(em, "        %s move %s.%lu,%s\n", ty((int)a->size), in_frame ? "b" : "r",
-                (unsigned long)a->offset, operand(a->e, dst, sizeof dst));
-            write_note(em, a->e);
+            copy_back_slot(em, a->e, a->offset, (int)a->size, in_frame);
         }
     }
+}
+
+/* The copy back of one word of the parameter block (offset bytes from where the frame of
+ * the callee lies, or of this frame when in_frame) into the place p: a WRITE parameter
+ * behind its call (val_call), the number INPUT read (val_input). */
+static void copy_back_slot(emitter *em, const ir_expr *p, uint32_t offset, int size,
+                           int in_frame)
+{
+    char dst[96];
+    if (!is_place(p)) {
+        /* an element or a component: the slot is stored into it like any other
+         * value that stands in memory behind R (probe TX02: W2 := 2B; R := B.10B;
+         * W MOVE R.30B,ia(W2); and for a component W2 := R.30B; R := r1;
+         * W2 =: R.4B). The slot is a place through the pointer word B.10B. */
+        ir_expr loc, slot, st;
+        memset(&loc, 0, sizeof loc);
+        loc.kind = IRX_LOCAL;
+        loc.size = 4;
+        loc.value = 8;
+        memset(&slot, 0, sizeof slot);
+        slot.size = (uint8_t)size;
+        if (in_frame) {
+            slot.kind = IRX_LOCAL;
+            slot.value = (int32_t)offset;
+        } else {
+            slot.kind = IRX_AT;
+            slot.a = &loc;
+            slot.shape = 1;     /* a place behind R, like a component */
+            slot.value = (int32_t)offset;
+        }
+        memset(&st, 0, sizeof st);
+        st.kind = IRX_STORE;
+        st.size = (uint8_t)size;
+        st.a = &slot;
+        st.b = (ir_expr *)p;
+        val_store(em, &st, NULL);
+        return;
+    }
+    if (!in_frame)
+        load_frees(em);         /* (an element is stored after its index: above) */
+    out(em, "        %s move %s.%lu,%s\n", ty(size), in_frame ? "b" : "r",
+        (unsigned long)offset, operand(p, dst, sizeof dst));
+    write_note(em, p);
 }
 
 /* A value for a parameter of a STANDARD routine that has calls of ordinary routines in it,
@@ -4877,16 +4898,28 @@ static void val_mon_call(emitter *em, const ir_expr *e)
  * a call in it, or one the old code must write, is worked out before R is loaded: a call
  * would overwrite the parameter block. Returns 0 when the statement is the old code's.
  */
+/*
+ * INPUT(device, format, place) - BUGS.md T1. The same block as OUTPUT without the value:
+ *     R := B.10B; device -> R.24B; BY BMOVE format descriptor,R.30B,14B;
+ *     a text: its descriptor -> R.44B, as for OUTPUT;   CALL #INI4 / #INBY; IF K RET
+ *     a number: R := B.10B; W MOVE R.44B,place   - the copy back of a WRITE parameter
+ * Evidence: tests/oracle/be IN01 lines 12 to 16 (an element: W2 := 2B; R := B.10B;
+ *   W MOVE R.44B,a(W2)), IN02 lines 9 and 10 (a BYTES of the frame: W2 LADDR B.40B;
+ *   W2 =: R.44B; W STZ R.50B; W MOVE 3B,R.54B). Written by val_output.
+ */
 static int val_output(emitter *em, const ir_stmt *s)
 {
-    int is_text = s->kind == IRS_OUTPUT_TEXT;
+    int is_input = s->kind == IRS_INPUT_INT || s->kind == IRS_INPUT_TEXT;
+    int is_text = s->kind == IRS_OUTPUT_TEXT || s->kind == IRS_INPUT_TEXT;
     int dev_early = !plain_expr(s->e);
     /* a value whose calls can be written with FREES moved up around them is worked out
      * in its turn, behind the format (val_call, "a call inside the value of a
      * parameter"; tests/oracle/be TS04 line 54, BE01 line 46: W ADD2 B.10B,44B) */
-    int val_early = !is_text && !plain_expr(s->e2) && !wrap_expr(s->e2);
+    int val_early = !is_input && !is_text && !plain_expr(s->e2) && !wrap_expr(s->e2);
     value dev, val;
 
+    if (is_input && !is_text && !plain_expr(s->e2))
+        return 0;               /* a place whose address needs a call: not measured */
     /* (a part of an array as the text is built where its turn comes, like the part of
      * an array that is a parameter - array_param; tests/oracle/be BE23 line 41,
      * "OUTPUT(1,'A',tx(2:5))": R := B.10B; W SET1 R.24B; BY BMOVE format,R.30B,14B;
@@ -4921,7 +4954,7 @@ static int val_output(emitter *em, const ir_stmt *s)
     else if (is_text) {
         load_frees(em);
         gen_descriptor(em, s->e2, "r", 36);
-    } else {
+    } else if (!is_input) {
         if (!val_early) {
             rm_of(em)->frees_up = plain_expr(s->e2) ? 0 : 36;
             eval(em, s->e2, &val);
@@ -4931,9 +4964,12 @@ static int val_output(emitter *em, const ir_stmt *s)
     }
     call_clobber(em);
     out(em, "        call ndlib_%s,$0\n",
+        s->kind == IRS_INPUT_INT ? "INI4" : s->kind == IRS_INPUT_TEXT ? "INBY" :
         is_text ? "UTBY" : s->kind == IRS_OUTPUT_BOOL ? "UTBO" : "UTI4");
     call_done(em);
     after_call(em, s->handler, s->leave_slot);
+    if (s->kind == IRS_INPUT_INT)
+        copy_back_slot(em, s->e2, 36, 4, 0);    /* the number read, from R.44B */
     return 1;
 }
 
@@ -6219,6 +6255,8 @@ static int val_statement(emitter *em, const ir_stmt *s)
     case IRS_OUTPUT_INT:
     case IRS_OUTPUT_BOOL:
     case IRS_OUTPUT_TEXT:
+    case IRS_INPUT_INT:
+    case IRS_INPUT_TEXT:
         return val_output(em, s);
     case IRS_CASE: {
         /*
