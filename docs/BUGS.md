@@ -1844,10 +1844,11 @@ registers at the trap were also read in the ND-500 monitor under SINTRAN III
 | BE19, BE41, BE42 | `#REMV` (0959H, 0622H, 04DDH) | `NIL REMOVE list`: the library reads and clears address 4 | `real-compiler-faults.md` 3.8a |
 | ND01 | 07ADH, behind `#DISPOSE` | `NEW node` without a heap: the library reads address 4 | `real-compiler-faults.md` 3.8b |
 | CS09 | 00B9H, its own code | the CASE fault: `JUMPG table(R2)` with R2 = 257 | `real-compiler-faults.md` 1.4 |
-| PKA01 | 04C5H, PLANC-LIB | `BY2 := IND(B.24B)(R1)`: under nd500x the pointer is 080006D0H, under SINTRAN III the read went to 3160B of segment 0 - why the pointer differs is not known | open |
+| PKA01 | 04C5H, PLANC-LIB | `BY2 := IND(B.24B)(R1)` with the pointer 00000670H - segment 0 on both lanes: the nd500x trace marks the read `0x670` (its other three reads of that instruction carry the segment, `0x800068C`), SINTRAN III traps at 3160B of segment 0; nd500x reads there what segment 1 holds at 670H (41H, the first byte of `pi`). Where the pointer loses its segment is not read (the operand order of the `BY BMOVE` before the call is not checked) | open |
 
-So in five of them the program (or the library for it) really reads outside the domain, and
-**nd500x lets reads and writes to segment 0 go through** where SINTRAN III stops the program:
+So in all six the program (or the library for it) reads outside the domain, and
+**nd500x lets reads and writes to segment 0 go through** (PKA01 shows it reads there what
+segment 1 holds) where SINTRAN III stops the program:
 an nd500x fault, for its own list. BE19 run with `PLACE-DOMAIN` and `RUN` prints everything
 lane 1 prints but the last `-1` before it traps (under `ND BE19` the line in progress is lost
 at the trap). PKA01 and the compiler's trap on DCL06 are not explained yet.
