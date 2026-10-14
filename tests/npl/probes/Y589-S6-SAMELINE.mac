@@ -1,0 +1,17 @@
+
+SAT           1
+SKP   ST  DA  EQL
+JMP           ,0001
+JMP           L1
+              ,0001=*
+SAA           2
+              ,0002=*
+              L1=*
+EXIT
+)FILL
+)KILL L1
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

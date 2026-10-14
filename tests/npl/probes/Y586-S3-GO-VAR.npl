@@ -1,0 +1,8 @@
+INTEGER V
+SUBR S
+IF A=1 THEN
+  GO V
+ELSE
+  A:=2
+FI
+RBUS

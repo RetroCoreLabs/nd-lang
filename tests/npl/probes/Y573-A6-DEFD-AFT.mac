@@ -1,0 +1,21 @@
+
+CTRG=*;0
+AAREG=*;0
+LDA    I     (CTRG
+SAT           50
+SKP   ST  DA  EQL
+JMP           ,0001
+JMP           MTLRG
+JMP           ,0002
+              ,0001=*
+SAA           2
+              ,0002=*
+              MTLRG=*
+EXIT
+)FILL
+)KILL MTLRG
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

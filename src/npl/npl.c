@@ -66,6 +66,8 @@ typedef struct {
     long val;        /* TK_NUM */
     char text[96];   /* TK_ID: upper case, as written; TK_OP: the operator; TK_QUOTE/STR/STAR/MACBLK: payload */
     char *big;       /* TK_MACBLK: the lines, owned */
+    int *ev;         /* TK_MACBLK: what the compiler said about its lines, pairs (kind, source line): 1 TOO LONG INPUT LINE, 2 BUFFER FULL */
+    int nev;         /* the number of ints in ev */
     int cost;        /* TK_NUM: the bytes the number takes in the statement buffer (digits and one more) */
     int closed;      /* TK_QUOTE: the closing quote was found on the line */
 } Tok;
@@ -140,6 +142,7 @@ static void lex_source(const char *src, size_t len, Toks *ts)
     Buf macbuf = { 0, 0, 0 };
     int mac_line = 0;
     int skip_next_line = 0;
+    int *mac_ev = NULL, mac_nev = 0, mac_drop = 0;      /* the events of the block being read */
     while (i < len) {
         size_t e = i;
         while (e < len && src[e] != '\n') e++;
@@ -174,11 +177,32 @@ static void lex_source(const char *src, size_t len, Toks *ts)
             if (ln[s] == '@' && ln[s + 1] == 0) {
                 Tok *k = tok_new(ts, TK_MACBLK, mac_line);
                 k->big = macbuf.p ? macbuf.p : empty_string();
+                k->ev = mac_ev; k->nev = mac_nev;
+                mac_ev = NULL; mac_nev = 0; mac_drop = 0;
                 macbuf.p = NULL; macbuf.n = macbuf.cap = 0;
                 in_mac = 0;
+            } else if (mac_drop) {
+                mac_drop = 0;                    /* the line after a line that overflowed the buffer is lost with it */
             } else {
-                buf_str(&macbuf, ln);
-                buf_str(&macbuf, "\n");
+                /* The lines of a block go through the same reading as every other line (measured: unit U06): a line of 128
+                 * or more characters gives TOO LONG INPUT LINE and is cut to 127; a line of 127 gives ERROR, BUFFER FULL
+                 * (the line and its end do not fit in the 128 bytes); such a line is written as an empty one, and after a
+                 * line of exactly 127 the next line is lost too. */
+                size_t rl = strlen(ln);
+                if (rl >= 127) {
+                    /* the line is not copied: its place in the text is the empty line that the error itself writes, so the
+                     * events carry the place in the text where they happened (kind, line, offset) */
+                    mac_ev = (int *)realloc(mac_ev, (size_t)(mac_nev + 6) * sizeof(int));
+                    int line0 = line;
+                    if (rl >= 128) {
+                        mac_ev[mac_nev++] = 1; mac_ev[mac_nev++] = line; mac_ev[mac_nev++] = (int)macbuf.n;
+                        line++;                       /* the rest counts as a line of its own, as elsewhere */
+                    } else mac_drop = 1;
+                    mac_ev[mac_nev++] = 2; mac_ev[mac_nev++] = line0; mac_ev[mac_nev++] = (int)macbuf.n;
+                } else {
+                    buf_str(&macbuf, ln);
+                    buf_str(&macbuf, "\n");
+                }
             }
             free(ln);
             continue;
@@ -366,9 +390,12 @@ static void lex_source(const char *src, size_t len, Toks *ts)
     if (in_mac) {
         Tok *k = tok_new(ts, TK_MACBLK, mac_line);
         k->big = macbuf.p ? macbuf.p : empty_string();
+        k->ev = mac_ev; k->nev = mac_nev;
+        mac_ev = NULL;
         macbuf.p = NULL;
         ts->open_mac = 1;
     }
+    free(mac_ev);
     tok_new(ts, TK_EOF, line + 1);
     free(macbuf.p);
 }
@@ -503,6 +530,9 @@ typedef struct {
     int swallow_next;        /* an error was found on the line end: that end is passed and the next statement is lost with it */
     int eof_lost;            /* the swallowed statement was the last one: the @EOF line the oracle appends is lost in it (END OF FILE, Z01) */
     int stmt_over;           /* a swallow ended the statement on a whole MAC line: no leftover check for it */
+    int prev_go, cur_go;     /* the statement before this one was a GO (the handler the compiler keeps in B-0x63): ELSE then writes no jump over the else part */
+    int term_eaten;          /* skip_stmt stopped on the end of the statement: the compiler read that end while it skipped, so it is no statement of its own */
+    int in_mac_event;        /* console_toolong is told about a line of an @MAC block: no blanks in front of it (L128) */
     int last_err_expr;       /* the last message was ERROR IN EXPR. (the name after GO was still entered, U39) */
     int no_compare;          /* the test of a WHILE with no DO: the loads are written, the compare is not (U37, Y78) */
     char bad_sym[32][8];     /* SYMBOL names whose definition failed; a later SYMBOL that uses one names it in the error (U03) */
@@ -732,6 +762,11 @@ static void diag_range(const C *c, const Tok *at, npl_diag *d)
     const Tok *e = at, *end = c->ts.t + c->ts.n;
     d->line = at->line;
     d->col = at->col + 1;
+    if (at < c->ts.t || at >= end) {          /* a token made up for a line inside a @MAC block */
+        d->end_line = at->line;
+        d->end_col = 0;
+        return;
+    }
     while (e + 1 < end && e[1].type != TK_SEMI && e[1].type != TK_EOL && e[1].type != TK_EOF) e++;
     d->end_line = e->line;
     d->end_col = e->ecol < 0 ? 0 : e->ecol + 1;
@@ -767,7 +802,7 @@ static void console_toolong(C *c, const Tok *at)
     else {
         /* no empty line in front of this one (measured: F05); as the first message inside a SUBR it stands after 14
          * blanks (Y163..Y168); no empty line goes into the text (Y165) */
-        if (!c->console_dirty && c->in_subr) buf_str(&c->diag, "              ");
+        if (!c->console_dirty && c->in_subr && !c->in_mac_event) buf_str(&c->diag, "              ");
         buf_str(&c->diag, CLASSIC_TOO_LONG "\n\n");
     }
     c->console_dirty = 1;
@@ -877,8 +912,8 @@ static void skip_stmt(C *c)
     c->quiet_next = 0;
     for (;;) {
         Tok *t = cur(c);
-        if (t->type == TK_EOL || t->type == TK_EOF) return;
-        if (t->type == TK_SEMI) return;     /* the next statement is read (measured: U02) */
+        if (t->type == TK_EOL || t->type == TK_EOF) { if (t->type == TK_EOL) c->term_eaten = 1; return; }
+        if (t->type == TK_SEMI) { c->term_eaten = 1; return; }     /* the next statement is read (measured: U02) */
         adv(c);
     }
 }

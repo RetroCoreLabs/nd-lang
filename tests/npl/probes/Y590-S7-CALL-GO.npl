@@ -1,0 +1,8 @@
+SUBR S
+IF A=1 THEN
+  CALL S; GO L1
+ELSE
+  A:=2
+FI
+L1: EXIT
+RBUS

@@ -444,3 +444,15 @@ compiler **throws the line it was reading away from that byte, and the whole nex
 the statement, and a statement on the next line is lost with it. The same happens without `@ICR`. What the compiler does with a
 junk statement that is longer than 128 bytes again (probes R3, R4, F, G series) is not found: after the first error the later
 messages differ (BUGS.md, U38).
+
+**The lines of an `@MAC` block** go through the same reading as every other line (probes L125..L130, unit U06): a line of 126
+characters or less is copied; a line of exactly 127 gives ERROR, BUFFER FULL (the line and its end do not fit in the 128 bytes),
+is not copied (the empty line the error writes stands in its place) and the next line is lost with it; a line of 128 or more
+gives `***** TOO LONG INPUT LINE` and then BUFFER FULL at the same line, the empty line stands in its place and the next line is kept.
+The message has no blanks in front of it inside a block.
+
+**ELSE after GO.** STMT_ELSE (6034) compares the handler of the statement before it (B-0x63, copied from B-0x64 at the top of the
+main loop, 5ABB) with STMT_GO (6130) and writes the jump over the else part only when they differ. The end of a line and a `;` are
+statements of their own, so `GO L1` and `ELSE` on two lines give the jump, and `GO L1 ELSE` on one line does not (probes S1..S10).
+The end that an error has read while it skipped the rest of a statement is not a statement: after a GO that failed, ELSE on the next
+line writes no jump (unit U06).

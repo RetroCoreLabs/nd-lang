@@ -620,18 +620,7 @@ static void do_else(C *c)
         char tg[16];
         /* GO LABEL directly in front of ELSE on the same line: the jump over the ELSE part is not written, the label
          * stays (measured: Y103..Y107). With ELSE on a line of its own it is written (U17, U27). */
-        int after_jump = 0;
-        {
-            int ei = c->pos - 1;       /* the ELSE token, adv() has been called */
-            if (ei >= 2 && c->ts.t[ei - 1].type == TK_ID && c->ts.t[ei - 1].line == c->ts.t[ei].line &&
-                c->ts.t[ei - 2].type == TK_ID && c->ts.t[ei - 2].line == c->ts.t[ei].line &&
-                (word_of(c->ts.t[ei - 2].text) == W_GO || word_of(c->ts.t[ei - 2].text) == W_FAR) && c->mac.n >= 4) {
-                const char *mp = c->mac.p;
-                size_t e = c->mac.n - 1, b2 = e;
-                while (b2 > 0 && mp[b2 - 1] != '\n') b2--;
-                after_jump = !strncmp(mp + b2, "JMP", 3) && mp[b2 + 3] == ' ' && mp[b2 + 4] != 'I';
-            }
-        }
+        int after_jump = c->prev_go;
         labname(tg, n->el);
         if (!after_jump) emit_jmp(c, "JMP", tg);
     }
@@ -1873,6 +1862,13 @@ static void stmt(C *c)
     c->curline = t->line;
     c->cond_ctx = NULL;
     c->stmt_over = 0;
+    /* The compiler keeps the handler of the statement before this one (B-0x63, copied from B-0x64 at the top of its main loop).
+     * Every statement counts, and so does the end of a line or a ; (a statement of its own); the end that an error has read and
+     * skipped does not (measured: S1..S10, Y103..Y107, U06). */
+    if ((t->type == TK_EOL || t->type == TK_SEMI) && c->term_eaten) { c->term_eaten = 0; adv(c); return; }
+    c->term_eaten = 0;
+    c->prev_go = c->cur_go;
+    c->cur_go = t->type == TK_ID && word_of(t->text) == W_GO;
     if (t->type != TK_EOL && t->type != TK_SEMI && t->type != TK_EOF && buffer_full(c)) return;
     if (c->disp_err && t->type != TK_SEMI && t->type != TK_EOL && t->type != TK_EOF && t->type != TK_CMD) {
         /* after an ILL. DISP the compiler is inside the DISP: a declaration is read as usual (U16 INTEGER ARRAY after
@@ -1901,9 +1897,19 @@ static void stmt(C *c)
     case TK_MACBLK: {
         const char *q;
         size_t nlines = 0;
+        size_t done = 0, total = strlen(t->big);
         for (q = t->big; *q; q++) if (*q == '\n') nlines++;
         note_lines(c, nlines);
-        buf_str(&c->mac, t->big);
+        /* the text up to each event, then the event: the empty line that an error writes lands where the line was */
+        for (int e = 0; e + 2 < t->nev; e += 3) {
+            Tok at = *t;
+            size_t off = (size_t)t->ev[e + 2];
+            at.line = t->ev[e + 1];
+            if (off > done) { buf_add(&c->mac, t->big + done, off - done); done = off; }
+            if (t->ev[e] == 1) { c->in_mac_event = 1; console_toolong(c, &at); c->in_mac_event = 0; }
+            else report(c, E_BUFFER_FULL, NULL, &at, at.line + 1, 1);
+        }
+        if (total > done) buf_add(&c->mac, t->big + done, total - done);
         adv(c);
         return;
     }
@@ -2088,7 +2094,7 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
     out->diags = c.dg;
     out->ndiags = (size_t)c.ndg;
     out->nlinemap = c.nl;
-    for (int i = 0; i < c.ts.n; i++) free(c.ts.t[i].big);
+    for (int i = 0; i < c.ts.n; i++) { free(c.ts.t[i].big); free(c.ts.t[i].ev); }
     free(c.ts.t);
     free(c.sym);      /* c.dg is handed to the caller in the result */
     return c.errors ? 1 : 0;

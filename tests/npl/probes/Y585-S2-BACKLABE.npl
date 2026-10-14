@@ -1,0 +1,8 @@
+SUBR S
+L1: A:=1
+IF A=1 THEN
+  GO L1
+ELSE
+  A:=2
+FI
+RBUS
