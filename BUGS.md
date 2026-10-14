@@ -185,7 +185,7 @@ other text than the real one. The throw-away probe was not kept and the exact fo
 known, so what "takes" meant in round ten is not established. **To do:** write the probe, keep it in
 `tests/oracle`, run both compilers, and give the real message and position.
 
-## B8 - Mistakes the real compiler reports and the front end does not (17 rows of the old linter)
+## B8 - Mistakes the real compiler reports and the front end does not (17 rows of the old linter) (CLOSED 2026-10-14: every row measured)
 
 **2026-10-14, five rows measured** with probes `tests/oracle/dcl/MS01` to `MS05` on PLANC-500 G, all
 five now give the real messages (in `tests/oracle/MANIFEST`): row 1 (`ADDR(a) FORCE INTEGER4`) - the
@@ -208,7 +208,8 @@ MS11, MS12; built). Then `MS13` to `MS16`: row 2 (EXPORT behind a declaration) -
 row 43 (a name imported twice) - the WARNING `IDENTIFIER ALREADY SPECIFIED/DECLARED`, as ours (the
 row's `ILLEGAL PREDECLARATION` was wrong); row 49 (a long line) - a line of 120 characters gets NO
 message (the row's limit of 108 was wrong). Left: row 40 ("a parameter named like a module name with
-an initial value"), which is not clear enough to write as a program; it needs the old linter's sample.
+an initial value") - measured with MS17 (a parameter `k` beside `INTEGER : k := 5` of the module): the ERROR
+`IDENTIFIER ALREADY SPECIFIED/DECLARED "K"` at the heading, as ours. All seventeen rows are done.
 The entry as it was opened:
 
 `docs/tools/lint-rules.md` section 2 lists, as "c compiler", rows of the old `planc-lint.py` where the

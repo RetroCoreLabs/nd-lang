@@ -1,0 +1,15 @@
+MODULE ms17
+% BUGS.md B8 row 40: a parameter with the name of a data-element of the module that has a
+% start value (docs/tools/lint-rules.md row 40).
+INTEGER ARRAY : stack(0:300)
+INTEGER : k := 5, a
+ROUTINE VOID,VOID (INTEGER) : p(k)
+  k =: a
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p(7)
+  OUTPUT(1,'I4',a)
+  OUTPUT(1,'I4',k)
+ENDROUTINE
+ENDMODULE
