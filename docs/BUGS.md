@@ -118,9 +118,13 @@ compiler converts the literal with the machine's own real arithmetic while it ru
 settled. Nothing in this repository works around it: REAL literals are kept as text by the
 front end and no back end converts them yet.
 
-**How to find the cause:** compile the same line with the real compiler on the second lane
-(real SINTRAN on nd100x with the ND-5000 CPU, PLAN.md phase 0) and compare the object bytes.
-If they differ, it is an nd500x defect and belongs in that repository's bug list.
+**Tried 2026-10-14, not settled:** LEX46 and GEN01 compiled under SINTRAN III on nd100x with
+its ND-5000 give the same objects as under nd500x, byte for byte
+(`docs/measurements/lane2-2026-10-14.md`). That does not decide it: nd100x builds its ND-5000
+from nd500x (submodule `external/nd500x`), so both runs used the same CPU code and the same
+floating point. **How to find the cause now:** run the compiler's conversion of one literal on
+a CPU that is not nd500x's (for example the RetroCore ND-5000 that runs the real microcode - not tried), or read the
+conversion routine of PLANC-500 G and work it through by hand for `1.5` and `2.5`.
 
 ## B4 - A set constant as the first statement of an inner block was refused (fixed for the ND-500)
 
@@ -1494,9 +1498,8 @@ references from its link information. No test is red for N14 any more.
   `ndlink` is the file B01 writes under SINTRAN III but for the LINKLOCK. Measured
   2026-10-12 on three probes (`tests/ndlink/sintran`) and again 2026-10-14 on the linked
   probes of `tests/oracle` (`tools/image/lane2-probes.sh`, `tools/image/dom-diff-kind.py`;
-  the count is in PLAN.md B0), all under SINTRAN III VSX/500 L booted on the nd100x
-  emulator with its ND-5000. The
-  tests that compare with domains made under nd500x (`tests/ndlink/whole`, `order`,
+  the count is in `docs/measurements/lane2-2026-10-14.md`), all under SINTRAN III VSX/500 L
+  booted on the nd100x emulator with its ND-5000. The tests that compare with domains made under nd500x (`tests/ndlink/whole`, `order`,
   `chat`, the domains of `tests/bytes`) set nd500x's 2 and 3 (`LIT_ND500X_TABLE_SEGMENT`,
   `NDL_ND500X_FILE_SEGMENT`; `--table-segment 2 --file-segment 3`); the links of
   `tests/ndlink/sintran` use the default and so hold it.
@@ -1818,6 +1821,32 @@ machine). So the host does not copy it: the C back end writes `planc_stop` with 
 (`src/be-c/emit_c.c`, `end_unreached`), and a host program that gets there stops by name with status 3.
 `CS08` is not in `e2e_host` for that reason (its real `.out` is what nd500x printed before the trap).
 Open: the real machine's behaviour (PLAN.md B, the second lane).
+
+### H18 - Reads that SINTRAN III traps go through under nd500x; and the compiler stops in a monitor call on DCL31
+
+Measured 2026-10-14 on lane 2 (SINTRAN III on nd100x with its ND-5000;
+`docs/measurements/lane2-2026-10-14.md` section 2). Six programs - BE19, BE41, BE42, CS09,
+ND01, PKA01 - and the compiler on DCL06 stop with `PROTECT VIOLATION`, trap 36, a data read
+in segment 0 (logical address 0, 4B, 44B or 3160B). Under nd500x the same reads give a value
+and the program goes on, so the lane-1 outputs of these probes after that point (`NAME.out`)
+and the 8 last messages of `DCL06.diag` are nd500x results. Our programs match those outputs
+under nd500x and on the host, which traps on nothing there either. **Open:** read for each
+probe which instruction reads and through what (a pointer that is 0?), then decide with the
+owner what the expected output of these probes is and whether the host should stop there too.
+
+DCL31: under SINTRAN III the compiler printed the warnings of lines 3 to 10 and then nothing
+for 600 s; ESCAPE gave `N500 USER BREAK WHEN EXECUTING MONITOR CALL AT: 1 411545B`. Under
+nd500x it goes on. Not known which call it waits in, or whether the emulated console's output
+stopped (it is the longest message list of all probes). Open.
+
+### H19 - Output to a logical device other than the terminal: nd500x and the host print it on the console
+
+GEN24's last statement `OUTPUT(a,'I8',a)` with `a` = 5 printed `       5` under nd500x and
+nothing under SINTRAN III (lane 2, 2026-10-14; the program ended normally). ndmonlib makes
+every logical device from 0 to 77B the one console (`docs/host/ndmonlib-review.md` D5), in
+nd500x and in the host runtime alike. What SINTRAN III does with the bytes (another device,
+an error the library ignores) was not read. Open: measure it with a probe that looks at the
+error code, then make ndmonlib follow it.
 
 ### H16 - Reading past the end of the input: the host gives the end of a file; IN01 and IN02 rest on an nd500x fault
 

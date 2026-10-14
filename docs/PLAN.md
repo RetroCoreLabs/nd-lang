@@ -1,6 +1,6 @@
 # new-planc - plan
 
-**Next:** B0 - the 100% measurement on the ND-5000 machine (real SINTRAN III); then phase C in order (C1, C2, C6 ...).
+**Next:** B5 - the probes that trap under SINTRAN III (H18); then phase C in order (C1, C2, C6 ...).
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
@@ -48,15 +48,16 @@ Exit gate: `tutorial_host` green; BE08, RM07, PT01, PL01, FL04, CS08 on the `e2e
 | A18 | Inline assembly on the host works like the oracle (owner, Q12, 2026-10-14): the host carries out every `$*` form the ND-500 back end builds on its copies of the registers (`rg[]`, `docs/host/register-memory-on-host.md`), so the program prints what the real one prints | ASM1, ASM3 and T1605 pass on the host |
 | A22 | T1406: read on the ND-500 what lies in the frame word behind the operands; copy it or name it (H15) | T1406 off `HOST-OPEN` or a measured entry |
 
-### Phase B - Lane 2: the ND-5000 machine under real SINTRAN III; REAL numbers, B3 (next)
+### Phase B - Lane 2 (SINTRAN III on nd100x with its ND-5000): what it showed; REAL numbers, B3 (next)
 
 Exit gate: `ch16/T1601` passes on the ND-500 and the host; REAL refused nowhere.
 
 | # | Todo | Done when |
 |---|---|---|
-| B0 | THE 100% MEASUREMENT (owner, 2026-10-14). Every ND-500 result so far rests on lane 1 only: the real PLANC-500 G, ND Linker and PLANC-LIB on the nd500x CPU emulator with nd500x's own emulated monitor calls, no SINTRAN III. Build the lane-2 oracle: the ND-5000 machine (`ND5000.ini` in the nd100x repository - ND-100 front end, MFbus, octobus, ND-5000 CPU at 070B; the pack `ND-PLANC.IMG` of `tools/image`), driven by `tools/image/nd-session.sh` - compile every ND-500 probe with the real PLANC-500 G, link with the real ND Linker, run the `:DOM` under real SINTRAN III; then compare objects, domains and printed outputs with lane 1 | every probe of `tests/oracle/MANIFEST` measured on lane 2; each difference written as an nd500x fault or a fault of ours |
-| B1 | Compile `LEX46` and `GEN01` with the real compiler on lane 2 (SINTRAN III under nd100x, emulated ND-5000); compare with the objects lane 1 (nd500x alone) made | the objects compared byte for byte |
-| B2 | If they differ: write the fault into nd500x's list. If the same: write it into `docs/real-compiler-faults.md` | entry written |
+| B2 | Settle B3 (REAL literals): lane 2 runs nd500x's CPU too (`docs/measurements/lane2-2026-10-14.md`), so run the conversion of one literal on another CPU or work the compiler's conversion routine through by hand | cause of B3 written: compiler or nd500x |
+| B5 | H18: for BE19, BE41, BE42, CS09, ND01, PKA01 and the compiler on DCL06, read which instruction reads segment 0 and through what; then ask the owner what their expected output is and whether the host stops there too | each probe explained, decision asked |
+| B6 | H19: what SINTRAN III does with `OUTPUT` to logical device 5 (a probe that reads the error code); make ndmonlib follow it | measured, ndmonlib changed with a test |
+| B7 | H18: why PLANC-500 G stops in a monitor call on DCL31 under SINTRAN III | cause written |
 | B2a | nd500x runs the old ndmonlib, which gives the byte 0 at the end of input (BUGS.md H16; fixed in ndmonlib `e99c7f9`). When nd500x has the fixed ndmonlib: measure `IN01`, `IN02` and probe EOF01 (`docs/measurements/end-of-input-2026-10-14.md`) again on lane 1, take EOF01 into the probes, and decide on IN01/IN02 on the host | lane 1 and lane 2 print the same for EOF01 |
 | B3 | Build REAL constants and arithmetic in the front end and the ND-500 back end | REAL probes in `bytes_nd500` and `e2e_nd500` |
 | B4 | Build REAL on the host, with the `F`, `E`, `D` output formats | T1601 passes on the host |
