@@ -1,0 +1,22 @@
+MODULE ns01
+% An expression that stores nothing (the warning EXPRESSION DOES NOT STORE A VALUE): the
+% tutorial program T0309. PLANC-500 G works the value out and drops it - W1 := a; W1 + 1 -
+% and a relation into a word of the frame, as any relation that is a value. In a routine
+% too, with a local and a parameter.
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  INTEGER : k
+  v * 2
+  k - v
+  v >< k
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  3 =: a
+  a + 1
+  b = a + 1
+  OUTPUT(1,'I4',a)
+  p(a)
+ENDROUTINE
+ENDMODULE

@@ -2214,6 +2214,19 @@ static int plain_expr(const ir_expr *e)
 
 static int call_is_plain(const ir_expr *e);
 static int val_output(emitter *em, const ir_stmt *s);
+
+/* An operand of a relation that is an arithmetic operation: its code is written before the
+ * W STZ of a relation that is a value (see "A RELATION AS A VALUE" in eval; probe NS01). */
+static int rel_operation(const ir_expr *x)
+{
+    switch (x->kind) {
+    case IRX_ADD: case IRX_SUB: case IRX_MUL: case IRX_DIV: case IRX_MOD: case IRX_AND:
+    case IRX_OR: case IRX_XOR: case IRX_SHIFT: case IRX_NEG:
+        return 1;
+    default:
+        return 0;
+    }
+}
 static void val_call(emitter *em, const ir_expr *e, value *res);
 static int std_call_plain(const ir_expr *e);
 static void val_std_call(emitter *em, const ir_expr *e, value *res);
@@ -3613,18 +3626,20 @@ static void eval(emitter *em, const ir_expr *e, value *res)
          *   W COMP2 B.24B,W1; line 77, "sb(2, f(n) < m)": the call, then W STZ B.24B;
          *   W1 COMP m; line 78 (no call: W STZ B.24B; W COMP2 n,m). First met in the
          *   corpus program CHATTST. Until round eight the STZ was written first.
-         * Limit: done for one relation (IRX_REL) with a CALL in an operand - what was
-         *   measured. An operand that is an operation without a call ("a + 1 < b" as a
-         *   value) keeps the STZ in front of its code as before: by the reading of
-         *   GENRLOP it should stand behind it too, but no probe shows it. A set
-         *   membership and the other BOOLEAN forms keep the STZ in front.
+         *   An operand that is an OPERATION without a call is the same: tests/oracle/be
+         *   NS01 line 18, "b = a + 1" as a statement: W2 := a; W2 + 1B; W STZ B.24B;
+         *   W COMP2 b,W2 (measured 2026-10-14; until then the STZ stood in front of it).
+         * Limit: one relation (IRX_REL) with a call or an arithmetic operation in an
+         *   operand. An element with a worked-out index, a set membership and the other
+         *   BOOLEAN forms keep the STZ in front (not measured).
          */
         label_state over;
         char skip[24];
         int t;
         memset(&over, 0, sizeof over);
         snprintf(skip, sizeof skip, "M%d", own_label(em));
-        if (e->kind == IRX_REL && !(plain_expr(e->a) && plain_expr(e->b))) {
+        if (e->kind == IRX_REL && (!(plain_expr(e->a) && plain_expr(e->b)) ||
+                                   rel_operation(e->a) || rel_operation(e->b))) {
             rm->want_stz = 1;
             val_jump(em, e, skip, &over, 0);
             t = rm->stz_temp;
@@ -5158,7 +5173,7 @@ static void val_jump(emitter *em, const ir_expr *e, const char *target, label_st
         int want_stz = rm->want_stz;
         rm->want_stz = 0;               /* (a relation inside an operand asks for itself) */
         val_operand(em, e->a, size, &a);
-        if (want_stz && (plain_expr(e->b) ||
+        if (want_stz && ((plain_expr(e->b) && !rel_operation(e->b)) ||
                          (size == 4 && e->b->kind == IRX_CONST && e->b->value == 0))) {
             rm->stz_temp = temp_take(em, 4);    /* eval, "A RELATION AS A VALUE" */
             out(em, "        w stz b.%d\n", rm->stz_temp);
@@ -6379,6 +6394,24 @@ static int val_statement(emitter *em, const ir_stmt *s)
             return val_fill(em, s->e);
         if (s->e->kind == IRX_TEXT_MOVE)
             return val_text_move(em, s->e);
+        if (plain_expr(s->e)) {
+            /*
+             * AN EXPRESSION THAT STORES NOTHING IS WORKED OUT AND DROPPED
+             *
+             * Rule: "a + 1" or "b = a + 1" as a statement (the warning EXPRESSION DOES NOT
+             *   STORE A VALUE) is worked out as any value is, and the result is left
+             *   where it ends: W1 := a; W1 + 1 - a relation in a word of the frame
+             *   (W STZ B.t; W COMP2; IF GO; W SET1 B.t).
+             * Evidence: PLANC-500 G, tests/oracle/be NS01 (the tutorial program T0309)
+             *   lines 10 to 12 in a routine (W1 := v; W1 * 2B - W2 := k; W2 - v - W STZ
+             *   B.34B; W COMP2 v,k; IF = GO; W SET1 B.34B) and 17, 18 in the main program.
+             * Limit: an expression with no call in it (plain_expr); one with a call stops
+             *   by name below (not measured).
+             */
+            eval(em, s->e, &v);
+            consume(em, &v);
+            return 1;
+        }
         return 0;
     case IRS_OUTPUT_INT:
     case IRS_OUTPUT_BOOL:

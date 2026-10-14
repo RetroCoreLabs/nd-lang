@@ -293,6 +293,68 @@ static void t_texts_match_with(int limit)
 static void t_texts_match(void) { t_texts_match_with(0); }
 static void t_texts_match_limit_4(void) { t_texts_match_with(4); }
 
+/* The tutorial programs that have NO real output (tests/tutorial/MANIFEST, PLAN.md phase 8
+ * todo 1 (a)): the real compiler gave a message, so the gate tutorial_nd500 does not run
+ * them and only the messages can be compared. Each must give the real list word for word,
+ * or be named with its cause in tests/tutorial/TEXT-OPEN; a named one that starts to match
+ * fails the test, as above. Compared as the linter sees a source (no limit). The day $DATE
+ * gives is not set here: no such program uses it. */
+static void t_texts_match_tutorial(void)
+{
+    char path[1024], line[512];
+    char *open_list;
+    size_t open_len;
+    FILE *m;
+    int compared = 0, open = 0;
+
+    snprintf(path, sizeof path, "%s/tutorial/TEXT-OPEN", PLANC_TEST_DATA_DIR);
+    open_list = test_read_file(path, &open_len);
+    CHECK(open_list != NULL);
+    snprintf(path, sizeof path, "%s/tutorial/MANIFEST", PLANC_TEST_DATA_DIR);
+    m = fopen(path, "r");
+    CHECK(m != NULL);
+    if (!m || !open_list) {
+        if (m)
+            fclose(m);
+        free(open_list);
+        return;
+    }
+    while (fgets(line, sizeof line, m)) {
+        char out[1024];
+        FILE *o;
+        int listed, same;
+        line[strcspn(line, " \t\r\n")] = 0;     /* the path; the fields behind it are not read */
+        if (!line[0] || line[0] == '#')
+            continue;
+        snprintf(out, sizeof out, "%s/tutorial/%s.out", PLANC_TEST_DATA_DIR, line);
+        o = fopen(out, "r");
+        if (o) {                                /* it has a real output: tutorial_nd500 runs it */
+            fclose(o);
+            continue;
+        }
+        listed = is_open(open_list, line);
+        same = compare_probe_in("tutorial", 0, line, !listed, 0, 0);
+        if (same < 0)
+            continue;
+        if (listed) {
+            open++;
+            if (same) {
+                printf("    %s matches now: take it out of tests/tutorial/TEXT-OPEN\n", line);
+                ptest_failed_checks++;
+            }
+        } else {
+            compared++;
+            if (!same)
+                ptest_failed_checks++;
+        }
+    }
+    fclose(m);
+    free(open_list);
+    printf("    message texts, tutorial programs without an output: %d match word for word, "
+           "%d still open\n", compared, open);
+    CHECK(compared >= 20);       /* the list was found and read, as the 50 above */
+}
+
 /* The front-end probes of PLANC-100 F (tests/oracle100-fe/MANIFEST; made with
  * tools/oracle/run-probes100.sh): the compiler commands, which the two real compilers do
  * not answer alike - "$ND100-EXTENDED" is a command of PLANC-100 and INVALID COMMAND on
@@ -723,6 +785,7 @@ const ptest_case diag_text_cases[] = {
     { "diag_text.probes_the_real_compiler_never_finished", t_probes_the_real_compiler_never_finished },
     { "types.pointer_to_a_type_declared_later", t_pointer_to_a_type_declared_later },
     { "diag_text.messages_match_planc100_for_the_commands", t_texts_match_planc100 },
+    { "diag_text.messages_match_tutorial_without_output", t_texts_match_tutorial },
     { "commands.inline_assembly_fails_the_compile", t_inline_assembly_fails_the_compile },
     { "commands.what_changes_code_fails_the_compile", t_commands_that_change_code_fail_the_compile },
     { "diag_text.messages_match_planc500_word_for_word", t_texts_match },

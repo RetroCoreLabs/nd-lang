@@ -333,6 +333,13 @@ The loop at 3331B of its `5IDV` copy does not end. Probe `oracle100/KGF` (on no 
 ### 4.9 An include file without `$EOF` - not sure it is a fault
 The real compiler never comes back from an include file that does not end with `$EOF` (the source ends there). `docs/measurements/frontend-2026-10-12.md` 7; `docs/tutorial/15-compiler-commands.md`. **Ours:** does the same.
 
+### 4.11 A trap inside the compiler after an array named INPUT (ND-500)
+Tutorial program `ch12/T1212`: after `INTEGER ARRAY : input := (42, 7, 19, 3, 25)` gave its warning and
+`MISPLACED STATEMENT ""` (2.13), `FOR i IN input DO` on line 16 makes PLANC-500 G print
+`ND 500 TRAP NO. 00000007633B  AT ADDR. 01000327565B` twice as messages, and it never prints its summary line.
+Whether the trap is the compiler's own or the emulator's is not known (as 4.1). **Ours:** gives the first two
+messages and no trap; the program is on `tests/tutorial/TEXT-OPEN`.
+
 ### 4.10 `x IN (set OR set)` makes an object that cannot be linked (ND-500) - not a crash, section not sure
 Compiles with `0 DIAGNOSTICS`, but the object refers to a symbol with an EMPTY name, and the linker reports one undefined entry. The same program with the union stored in a set data-element first links and runs (`ch13/T1310`). Probe `ch13/T1311`. `docs/tutorial/new-findings.md` A.7 (the object was not taken apart). **Ours:** the entry does not say.
 

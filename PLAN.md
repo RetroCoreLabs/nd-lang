@@ -1,6 +1,6 @@
 # new-planc - plan
 
-**Next:** the tutorial programs ours refuses, one card per kind (phase 2 todo 10: 25 of 134 programs, each refused by name), with the test that keeps the list (phase 8 todo 1); then the ND-100 constructs that are measured and not built (phase 4 todo 2); the owner answers Q3 to Q21.
+**Next:** the host side of Q21 (phase 2 todo 9: the host copies BE08, RM07, PT01, PL01, FL04, CS08), the tutorial gate for the host (phase 8 todo 1 (b)), and B3 (REAL, the last open tutorial program: settle on the second lane whether the emulator or the compiler is at fault); then the ND-100 constructs that are measured and not built (phase 4 todo 2); the owner answers Q3 to Q20.
 
 **HOLD (owner, 2026-10-12): no XMSG development** (`ndlibxmsg`, `ndxmsgd`, the XMP routines, XMSG rules, Q19, Q20) until the
 owner says he is very involved. What is in the tree stays as it is. Runs of the chat on real SINTRAN are not development.
@@ -30,11 +30,11 @@ the same day (`e2e_nd100`, `planc_unit_tests`, `brf_unit`).
 
 | What | Number | Gate (measured unless it says otherwise) |
 |---|---|---|
-| Unit suite | 183 of 183 cases (2026-10-13, after card T7; own build, Debug with sanitizers; 594 message texts word for word, 42 open) | `planc_unit_tests` (ctest `unit`); `brf_unit` passed |
+| Unit suite | 190 of 190 cases (2026-10-14, after card T14; before that 183 on 2026-10-13, after card T7; own build, Debug with sanitizers; 594 message texts word for word, 42 open) | `planc_unit_tests` (ctest `unit`); `brf_unit` passed |
 | Message texts of the real compiler, word for word | 518 of 559 probes; 41 open (B1 11, B2 28, B5 2) (round fifteen, unit suite: 514 of 555, and round thirteen of the ND-100 worker: four more, `INI10`, `IND01` to `IND03`; and 24 probes of PLANC-100 F in `tests/oracle100-fe`) | `planc_unit_tests`, case "message texts"; `tests/oracle/TEXT-OPEN` |
-| ND-500 object bytes | 326 of 327 probes are the real object (2026-10-13, after card T7); 1 open: `BE22`, one place the assembler cannot write (C16). No written difference is left | `bytes_nd500`; `bytes_nd500_lengths` passed |
-| ND-500 whole domain file from our chain | 335 are the real file; 1 refused by our compiler (2026-10-13, after card T7) | `domains_nd500` |
-| ND-500 programs run | `e2e_nd500` 313 of 313 programs print what the real build prints; `e2e_host` 151 of 151 natively, about 60 seconds (2026-10-13, after card T7). The tutorial: 119 of the 131 programs that have a real output print the same, 12 are open by name (`tests/tutorial/OPEN`) | `e2e_nd500`, `e2e_host`, `tutorial_nd500` |
+| ND-500 object bytes | 342 of 342 probes are the real object (2026-10-14, after card T14; `BE22` since the assembler fix of C16). No written difference is left | `bytes_nd500`; `bytes_nd500_lengths` passed |
+| ND-500 whole domain file from our chain | 351 are the real file; 1 refused by our compiler (2026-10-14, after card T14) | `domains_nd500` |
+| ND-500 programs run | `e2e_nd500` 327 of 327 programs print what the real build prints; `e2e_host` 157 of 157 natively, about 70 seconds (2026-10-14, after card T14). The tutorial: 130 of the 131 programs that have a real output print the same; 1 is open by name (`ch16/T1601`, REAL, B3) | `e2e_nd500`, `e2e_host`, `tutorial_nd500` |
 | Corpus programs PLANC-500 G compiles (13) | 9 are the real objects (`CHATSV` `CHATLIB` `CHATARR` `CHATCTST` `CHATKT` `CHATTST` `CHATVT` `KEYPROB` `SPLITA`); 4 differ only in written differences (`CHAT` 16 places, `CHATMON` 2, `CHATUI` 4, `TESTUI` 1) | `bytes_nd500` |
 | ndlink fed the real objects | the real file, every byte: 204 + 1 probes, 154 of 154 links, 3 domains made on real SINTRAN but for the LINKLOCK; chat client and server whole (2026-10-13, after card T7) | `ndlink_oracle` (74 unit cases in `ndlink_unit`), `ndlink_chat` 2 of 2 |
 | Tools and host runtime | 49 cases (lint, language server); 160 + 72 checks (runtime, ndmonlib binding); new, 2026-10-12: 37 (monitor call routines), 32 (host handlers), 195 (ndlibxmsg), 76 (screen library), 25 (terminal module, POSIX) | `tools_unit`, `host_unit`, `host_unit_mon`, `host_unit_monlib`, `host_unit_monx`, `host_unit_xmsg`, `host_unit_screen`, `host_unit_term` |
@@ -237,13 +237,11 @@ the compile by name).
    (R8); sections 26 to 33 of `docs/be-nd500/byte-differences.md`. What `tests/bytes/OPEN` still holds: `BE22` only,
    one place of the assembler (C16, todo 7). Found on the way, built the same day: C19 (`++` on a plain data-element
    whose value is used, section 34) and C20 (R stored into a frame word behind two pointers, section 35).
-10. [back end, front end] THE TUTORIAL PROGRAMS OURS REFUSES: 10 programs, each refused by name and held by the gate
-   `tutorial_nd500` through `tests/tutorial/OPEN` (121 of 131 pass). One card per `BUGS.md` entry, probe first, in
-   this order: T8 two BYTES and two records compared as a whole (2 programs; both are measured, the real code is
-   in the entry: `BY SCOPA` with a result word, and a byte loop); T1 the value of OUTPUT and INPUT (3; OUTPUT is
-   measured, probe `SU02`; INPUT is not); T15 one row of an array of BYTES as a text; T9 FOR over the members of a
-   set that is a data-element; then B6 (`$DATE`), A1 (inline assembly), B3 (REAL). T14: three programs the real
-   compiler refuses and ours takes.
+10. [back end, front end] THE TUTORIAL PROGRAMS OURS REFUSES: 1 program left, `ch16/T1601` (REAL, B3), held by the
+   gate `tutorial_nd500` through `tests/tutorial/OPEN` (130 of 131 pass, 2026-10-14). Parts still refused by name
+   from the cards of 2026-10-14: INPUT on the host (T1), INPUT into a parameter or a component, a row of BYTES as a
+   parameter (T15), FOR over a set IN REVERSE (T9), every inline assembly form but Wn/Hn/BYn with := =: + - (A1),
+   `$DATE` on the ND-100 (B6).
    The gate has found WRONG CODE three times where ours compiled without a message (`BUGS.md` T16 and section 36 of
    `docs/be-nd500/byte-differences.md`: NEW under a handler, `++` on a pointer, FOR with a pointer over an array).
    So a construct no probe and no tutorial program uses is not known to be right: phase 8 todo 1 (b), the same
@@ -422,10 +420,10 @@ Purpose: a graded PLANC tutorial and documents that match the code. Status: tuto
 each compiled by the real compiler); checking against ours not started.
 
 1. [tutorial] The gate `tutorial_nd500` (2026-10-13) runs every tutorial program that has a real output through ours
-   for the ND-500 and compares what it prints: 107 of 131 the same, 24 open, each a line of `tests/tutorial/OPEN` with
-   its `BUGS.md` entry (T1 to T13, B3, B6, A1). What is left: (a) the 43 programs WITHOUT a real output are not looked
-   at - compare our messages with their `.diag` files (three are known wrong: T14); (b) the same gate for the host
-   back end; (c) the 24 open programs themselves: phase 2 todo 10.
+   for the ND-500 and compares what it prints: 130 of 131 the same (2026-10-14), 1 open (`ch16/T1601`, B3). What is
+   left: (a) the 43 programs WITHOUT a real output are not compared by a gate - compare our messages with their `.diag`
+   files (the three of T14 now give the real messages; the rest not checked); (b) the same gate for the host back end;
+   (c) the open program: phase 2 todo 10.
 2. [tutorial] The thin parts (`docs/tutorial/index.md`, "To come"): REAL (B3), files and monitor calls on real SINTRAN,
    inline assembly, what differs on the ND-100, and what is not covered at all (routine families and `ALIAS`, `INLINE`,
    `STANDARD`, `SPECIAL`, `REFERENCE`, nested modules, `BITS`, equivalence, `REAL PRECISION`, files, listing and library

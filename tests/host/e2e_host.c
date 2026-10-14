@@ -126,6 +126,8 @@ static const program programs[] = {
     P("be/FS01"), P("be/CV01"),
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */
     P("dcl/RS04"),
+    /* an expression that stores nothing is worked out and dropped (probe NS01, T0309) */
+    P("be/NS01"),
     /* pointers: the address of a record component, "++" and "--" on a pointer, FOR with
      * a pointer over an array (BUGS.md T12, T16) */
     P("be/AD01"), P("be/AD02"), P("be/AD03"),
