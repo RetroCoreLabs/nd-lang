@@ -4086,6 +4086,8 @@ static int shadow_kind(parser *p, const planc_token *t, int *klass)
             return FE_KIND_VALUE;
         if (t->sub == PLANC_OP_PLUSPLUS || t->sub == PLANC_OP_MINUSMINUS)
             return 0x54;
+        if (t->sub == PLANC_OP_COLON)
+            return 0x33;
         return 0x3B;
     case PLANC_TOK_KEYWORD:
         switch ((planc_keyword)t->sub) {
@@ -4667,6 +4669,13 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
             snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"",
                      tok_name(eos));
             diag_at(p, eos, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, buf);
+            skip_statement(p);
+            continue;
+        } else if (!p->shadow_refused && fe_statement_route(p->shadow_kind).route == FE_ROUTE_ILLEGAL_SYNTAX) {
+            /* the order check lets the word through and the statement table sends its kind to
+             * ILLEGAL SYNTAX (08004848): a ":" that starts a statement (probe MAC01 line 12,
+             * ": i,j" left alone by the macro) */
+            error_syntax(p);
             skip_statement(p);
             continue;
         } else {
