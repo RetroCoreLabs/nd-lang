@@ -2101,6 +2101,14 @@ static fe_node *parse_operand(parser *p)
             next(p);
             return n;
         }
+        if (y->kind == SY_VAR && y->unknown_type) {
+            /* a data element made from the word behind an unknown type ("xx yy"): its type is the
+             * error type, and as an operand it is ILLEGAL DATA TYPE (probe UNK02 line 6) */
+            error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+            n = node(p, N_ERROR);
+            next(p);
+            return n;
+        }
         switch (y->kind) {
         case SY_USING: {
             /* a component named alone inside USING: pointer.component (RM 6763) */
@@ -2116,6 +2124,14 @@ static fe_node *parse_operand(parser *p)
             return parse_postfix(p, n);
         }
         case SY_TYPE:
+            if (y->unknown_type) {
+                /* the name was read as a type once (an unknown declaration); as an operand it is
+                 * not declared (probes NPD01 line 7, UNK02 line 7, MAC01 lines 18-21) */
+                error_named(p, t, PLANC_D_NOT_DECLARED, "NOT PREVIOUSLY DECLARED");
+                n = node(p, N_ERROR);
+                next(p);
+                return n;
+            }
             n = node(p, N_TYPE);
             n->type = parse_type(p);
             if (is_punct(p, '(')) {                   /* set constant: type ( members ) RM 5755 */
@@ -4266,10 +4282,25 @@ static void unknown_type_statement(parser *p)
     error_named(p, name, PLANC_D_NOT_DECLARED, "NOT PREVIOUSLY DECLARED");
     p->failed = 0;
     next(p);
+    /* the name is now a type entry (kind 03, class 1): a later use finds it (unknown-name-2026-10-15.md,
+     * section 3) */
+    {
+        fe_sym *y = declare(p, name, SY_TYPE, new_type(p, TY_ERROR));
+        if (y)
+            y->unknown_type = 1;
+    }
     eos = tk(p);
     error_expects(p, ":");
-    snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"", tok_name(eos));
-    diag_at(p, eos, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, buf);
+    if (eos->kind == PLANC_TOK_IDENT && !lookup(p, eos->text)) {
+        /* another unknown name is taken as the declared name: a data element of the error type,
+         * no warning (probes UNK02, UNK04) */
+        fe_sym *v = declare(p, eos, SY_VAR, &p->ty_err);
+        if (v)
+            v->unknown_type = 1;
+    } else {
+        snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"", tok_name(eos));
+        diag_at(p, eos, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, buf);
+    }
     next(p);
 }
 
@@ -4399,6 +4430,23 @@ static fe_node *parse_statements(parser *p)
             else
                 parse_decl_statement(p, block);
             block->ivalue = block->nkids;             /* ivalue counts the declarations */
+        } else if (is_body && !in_statements && !p->shadow_refused && t->kind == PLANC_TOK_IDENT &&
+                   !lookup(p, t->text) && strcmp(t->text, "TYPEOF") != 0 &&
+                   strcmp(t->text, "USING") != 0 && strcmp(t->text, "ENDUSING") != 0) {
+            /* A name that is not declared where the first statement of a body starts: parse
+             * state 3, so the statement table sends the kind to the declaration (0800469A) and the
+             * name is read as the type of an unknown declaration (probes NPD01, UNK02, UNK04,
+             * UNK05; docs/measurements/unknown-name-2026-10-15.md). A name followed by a colon,
+             * POINTER or ARRAY is a declaration already, above. */
+            unknown_type_statement(p);
+            continue;
+        } else if (is_body && !in_statements && !p->shadow_refused && t->kind == PLANC_TOK_IDENT &&
+                   lookup(p, t->text) && lookup(p, t->text)->kind == SY_TYPE) {
+            /* A type name at parse state 3 goes to the declaration whatever follows it
+             * (kind 03: 0800469A, state is not 4; probe UNK04 line 6 "aa cc") */
+            parse_decl_statement(p, block);
+            block->ivalue = block->nkids;
+            continue;
         } else if (is_kw(p, PLANC_KW_IMPORT) && (!is_body || p->shadow_refused)) {
             /* IMPORT inside a routine is MISPLACED STATEMENT "IMPORT" wherever it
              * stands: as the first line of the body, after a local and after a
