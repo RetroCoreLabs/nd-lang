@@ -1903,6 +1903,24 @@ first-pass result (1 message, PV at 44B) came from the work user LANE2. Open: wh
 differs, and whether the second trap is one inside the trap handler (OTE is cleared there,
 ND-05.009.4 6.4) that nd500x delivers where the machine propagates it. The messages are the same.
 
+The read of 44B (2026-10-15, nd500x trace of the compile as GUEST, `TRACEF` of the oracle
+script): at 0800CADB (`nd500/planc-500-g00.asm`) the compiler does `R:= B.30H`, `R:= R.14H`,
+`W COMP2 R.24H,W2` on the record P = 08011608H that the routine at 0800CAC0 gets as its
+parameter. Bit 0 of byte 9 of P is 1, which makes the routine follow the word at P + 14H; that
+word is 0, so `R.24H` is address 24H of segment 0. Both values are already so in the domain file
+(`PLANC-500-G00:DOM`, data offset 11608H: `00000000 10000A01 00010000 00000000 00000000 00000000`),
+and P lies in the table the compiler walks at start-up (trace line 113, records of 14H bytes from
+0801161CH). Not found yet: whether anything is meant to fill P + 14H before this point, and
+which part of the source leads here (DCL06's `{1,2,3}` is read as `[`: the messages say
+ILLEGAL SYNTAX "[" and the empty name). Not settled either: is this the real compiler's own NIL
+or an nd500x CPU fault that changed what the compiler does before it (as in PKA01 above)? Lanes
+1 and 2 run the same CPU code, so only another CPU can tell (the RetroCore ND-5000 that runs
+the real microcode - also the open step of B3). And the work user matters: as SYSTEM on lane 2
+the compiler printed all 9 messages and the PV SINTRAN III reported was at 10811A03H, not 44B.
+Seen on the way: with `--trace-file` the same compile under nd500x prints one warning fewer
+after the trap (8 instead of 9; two runs without the trace both give the committed
+`DCL06.diag`). Tracing should not change what a program does; not looked into.
+
 DCL31: in the first lane-2 pass the compiler printed the warnings of lines 3 to 10 and then
 nothing for 600 s; ESCAPE gave `N500 USER BREAK WHEN EXECUTING MONITOR CALL AT: 1 411545B`,
 the return address of monitor call 120B WriteToFile (`nd500/planc-500-g00.asm` 08021359).
