@@ -11,7 +11,7 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 
 | What | Result | How measured |
 |---|---|---|
-| NPL probes (`tests/npl/probes`) | 925 equal, 35 in `OPEN`, 0 different | `tools/npl/compare.sh` |
+| NPL probes (`tests/npl/probes`) | 933 equal, 34 in `OPEN`, 0 different (2026-10-15, after K10) | `tools/npl/compare.sh` |
 | SINTRAN units (`tests/npl/sintran/MATCH`) | 42 of 44 equal; U38 differs; U44 and U45 are one-boot-batch artefacts (U44 equal alone, U45 gives no real text in the batch) | `tools/npl/compare-units.py` in WSL |
 | Object check (phase 5 of the NPL plan) | 622 of 622 BRF equal | `tools/npl/object-check.sh`, 2026-10-14 |
 | `ctest` in WSL, Debug | 22 of 24 pass; `e2e_host` fails 4 of 209 (BE19, BE41, BE42, ND01); `tutorial_host` fails T0906, T0907, T0909 (the C text does not link); 6 skipped (no emulator). Measured on a working tree where another session had uncommitted PLANC edits in exactly those files (`tests/oracle/be/BE19.out`, `BE41.out`, `BE42.out`, `ND01.out`, `tests/host/e2e_host.c`, `runtime/planc_core.c`, `tests/tutorial/ch12/T1208.out`), so these two results say nothing until that work is committed | `/tmp/cmkd`, gcc 11.4 |
@@ -26,12 +26,13 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 A Release build must compile on both platforms, because the extension ships a Release `npl`. These are PLANC-side files, not
 NPL, so the fixes are small and the owner enters the defects.
 
-- [ ] `src/lint/lint.c:421`: the `snprintf` target can be smaller than the text; size the buffer from the text, do not drop `-Werror`.
-- [ ] `src/be-nd500/emit.c:607,609`: `"%s+%ld"` into a 96 byte buffer with a name of up to 95; size the buffer for name plus 11, or
-      bound the name. Root cause, not a cast.
-- [ ] `build.bat test` runs to the end on Windows and every test it runs passes; the result is written here as "N of M".
-- [ ] `e2e_host` and `tutorial_host`: measure again on a committed tree (the PLANC session is editing those very files); only a
-      failure that stays then is a defect for the owner's `BUGS.md`.
+The two `-Werror` errors are fixed by the PLANC session (commit `2afe1b4`, on origin). Its measurement on the committed tree:
+WSL Debug gates, `host_unit`, `e2e_host` 209 of 209 and `tutorial_host` pass, WSL Release builds; `build.bat test` builds and 25 of
+26 pass or are skipped, the one failure was `mac_unit` (the source map was written in text mode; fixed in `86ed6c4`, 756 of 756 on
+Windows).
+
+- [ ] `build.bat test` whole on Windows, measured by this track, after the PLANC session has pushed D5 (the `planc` rename; until then
+      origin/master names files that are renamed and does not configure).
 - Gate: `ctest` in WSL Debug and Release and `build.bat test` on Windows all pass, or every failing test is a named `BUGS.md` entry.
 
 ## Phase 1: the NPL compiler is complete against the real compiler
@@ -45,8 +46,6 @@ probe. Nothing is implemented from the manual alone (`copy-the-real-compiler` ru
       probes `Y601`, `Y602`, `Y603`, `Y605` are the failed-`DISP` state (array declared in the failed `DISP`, a second `DISP`, use
       before, undefined `OD`). Method: one probe per element of the cascade, read `.real.log`, change the lexer state, never a
       special case on the unit.
-- [ ] **K10-SYM-FIELD.** A `SYMBOL` as the head of a chain in a condition: the real compiler loads the constant into X (`SAX 12`)
-      and says `ERROR IN EXPR -PORTN-`; ours loads T and says `ILL. RELATION`. Probe the constant-head rule.
 - [ ] **Z04-STARQ-TWO.** Two `*"` lines, the second starting with a quote: the real compiler names `-CH5CP-`. Probe which name it holds.
 - [ ] **M08-ICR.** Under `@ICR` the real compiler takes `@CR` and `@EOF` as text and ends with `END OF FILE`. Probe when `@ICR`
       stops reading commands.
@@ -183,7 +182,7 @@ emulator change needed for that); the entry maps to `ex.npl:2`; step by line goe
 stops there with A = 5 (the loop ran to its end); step by instruction works; `disassemble` gives the ND-100 words; the registers
 scope shows A, T, X, B, L, D, P, STS and the internal registers. One defect found and fixed: the stack frame carried line 0 and no
 source, because `nd100x` kept an empty C debug info table when the map had no `FUNC` lines; fixed on the `nd100x` branch
-`dap-map-only-source` (commit `76cb227`, 90 of 90 nd100x tests pass, frame now `ex.npl` line 2 then 3). Waiting for the owner's review.
+`dap-map-only-source` (commits `76cb227` and `e31ad7c`, 90 of 90 nd100x tests pass, frame now `ex.npl` line 2 then 3). Waiting for the owner's review.
 Still open from that run: the frame name is `<unknown>` (the map has no label names), `disassemble` gives no source line per
 instruction, and the program sits at address 0 (no location set in the NPL text).
 
