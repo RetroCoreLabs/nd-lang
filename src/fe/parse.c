@@ -4251,20 +4251,18 @@ static void shadow_begin(parser *p, const planc_token *t, int kind, int klass)
     p->shadow_inistack = out.inistack_check;
 }
 
-/* The closing words of a statement construct that are no statement of their own: for the real
- * order check they are the "closers" (08004F42), allowed at state 4 only. */
+/* A keyword the real statement table sends to ILLEGAL SYNTAX (stmt.c): the closing words of a
+ * construct (ELSE, ELSIF, ENDIF, INCASE, ENDCASE, EXITFOR, EXITWHILE, ENDFOR, ENDON, THEN),
+ * the type words POINTER, ARRAY, RANGE, and the error names. For the real order check the
+ * closing words are "closers" (08004F42), allowed at state 4 only. Kind 05 is the bucket of
+ * words whose kind is not known here (shadow_kind), never taken for this. */
 static int stray_closer(parser *p)
 {
+    int klass, kind;
     if (tk(p)->kind != PLANC_TOK_KEYWORD)
         return 0;
-    switch ((planc_keyword)tk(p)->sub) {
-    case PLANC_KW_ELSE: case PLANC_KW_ELSIF: case PLANC_KW_ENDIF: case PLANC_KW_INCASE:
-    case PLANC_KW_ENDCASE: case PLANC_KW_EXITFOR: case PLANC_KW_EXITWHILE: case PLANC_KW_ENDFOR:
-    case PLANC_KW_ENDON:
-        return 1;
-    default:
-        return 0;
-    }
+    kind = shadow_kind(p, tk(p), &klass);
+    return kind != 0x05 && fe_statement_route(kind).route == FE_ROUTE_ILLEGAL_SYNTAX;
 }
 
 static fe_node *parse_statements(parser *p)
