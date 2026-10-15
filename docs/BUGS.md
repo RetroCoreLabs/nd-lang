@@ -1853,6 +1853,22 @@ an nd500x fault, for its own list. BE19 run with `PLACE-DOMAIN` and `RUN` prints
 lane 1 prints but the last `-1` before it traps (under `ND BE19` the line in progress is lost
 at the trap). PKA01 and the compiler's trap on DCL06 are not explained yet.
 
+**Fixed 2026-10-15 (owner: stop like SINTRAN III; fix nd500x by the CPU documentation).**
+nd500x's DOM loader gave every domain with an unused segment 0 a data capability for segment
+1's data ("FORTRAN-500 compatibility", `src/ndlib/ndlib_dom_loader.c`), and its MMU mapped a
+zero capability one to one onto physical memory. Both are gone for domain runs: a zero
+capability is a protect violation, as ND-ND5000-08 page 3 gives it (the one-to-one mapping
+stays for a flat-loaded image and for a bare machine with no capability at all; nd500x's own
+test `rphs_wphs` now sets up the MMU for its segment 0 before it loads code; 44 of 44 nd500x
+tests pass; nd500x commit `d3a66c8`, not pushed). Under the fixed nd500x the six
+probes stop where SINTRAN III stops them and print the same; their `.out` files and those of
+`MK02` and the tutorial program `ch12/T1208` (removing NIL: chapter 12 corrected) were
+measured again. The oracle harness and `e2e_nd500` keep nd500x's own messages (`[MMU] TRAP`,
+`[STOP]`) out of the program's output; the summary says `run: trapped`. The host stops on a
+read or write below `PLANC_FIRST_DATA` with PROTECT VIOLATION, exit status 4
+(`runtime/planc_rt.h`); `e2e_host` takes that status as the program's end. Left open: why
+PKA01's pointer has no segment number, the compiler's trap on DCL06, and DCL31.
+
 DCL31: under SINTRAN III the compiler printed the warnings of lines 3 to 10 and then nothing
 for 600 s; ESCAPE gave `N500 USER BREAK WHEN EXECUTING MONITOR CALL AT: 1 411545B`. Under
 nd500x it goes on. Not known which call it waits in, or whether the emulated console's output

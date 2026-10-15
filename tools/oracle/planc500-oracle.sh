@@ -78,7 +78,10 @@ cp "$USERDIR/$NAME.SYMB" "$OUT/$NAME.PLNC"
 run_shell() {
     # $1 = log file; stdin = the lines to type at the SINTRAN shell.
     # ANSI escapes are stripped (the linker paints a screen), CRs dropped.
-    timeout "$ORACLE_TIMEOUT" "$ND500X" --monitor --user "$SINTRAN_USER" --sintran-root "$SINTRAN_ROOT" ${TRACEF:+--trace-file "$TRACEF.$(basename $1 .log)"} 2>&1 \
+    # The emulator's own messages (standard error: "[MMU] TRAP: ...") go to $1.err, not
+    # into the log: they are not what the program printed, and they used to land inside a
+    # line of its output when it trapped (BE41, 2026-10-15).
+    timeout "$ORACLE_TIMEOUT" "$ND500X" --monitor --user "$SINTRAN_USER" --sintran-root "$SINTRAN_ROOT" ${TRACEF:+--trace-file "$TRACEF.$(basename $1 .log)"} 2> "$1.err" \
         | sed -e 's/\x1b\[[0-9;]*[A-Za-z]//g' -e 's/\r//g' > "$1"
 }
 
@@ -146,8 +149,18 @@ if [ "$status" -eq 0 ]; then
     awk -v name="$NAME" '
         $0 ~ "^-- " name " placed" { on=1; next }
         $0 ~ "^-- program exited"  { on=0 }
+        on && /\[STOP\] / {
+            # the emulator says why it stopped, at the start of a line or behind the
+            # last bytes the program printed (CS09): not program output
+            if ($0 ~ /^\[STOP\] /) next
+            sub(/\[STOP\] .*$/, "")
+        }
         on { print }' "$OUT/run.log" > "$OUT/output.txt"
-    if grep -q '^-- program exited' "$OUT/run.log"; then
+    if grep -q -E 'TRAP|protection violation' "$OUT/run.log.err" "$OUT/run.log" 2>/dev/null; then
+        # The program stopped on a trap (a protect violation: a read outside its domain,
+        # as SINTRAN III stops it; BUGS.md H18). What it printed up to there is its output.
+        echo "run: trapped ($(grep -h -m1 -E 'TRAP|protection violation' "$OUT/run.log.err" "$OUT/run.log" 2>/dev/null | head -1))" >> "$OUT/summary.txt"
+    elif grep -q '^-- program exited' "$OUT/run.log"; then
         echo "run: ok ($(grep -oE '[0-9]+ instructions' "$OUT/run.log" | head -1))" >> "$OUT/summary.txt"
     else
         echo "run: failed (no clean exit, see run.log)" >> "$OUT/summary.txt"; status=1

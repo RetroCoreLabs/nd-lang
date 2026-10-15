@@ -30,9 +30,15 @@
 /* ---- the address space -------------------------------------------------------------- */
 
 /* All storage a PLANC program can address. A PLANC address is an offset into it; it is
- * never a host pointer. Addresses below planc_mem_top are valid. The first 256 bytes are
- * left free of data so that NIL (0) is the address of nothing a program declared; they
- * can still be read and written, as the low addresses can on the ND-500 (HM 4). */
+ * never a host pointer. Addresses from PLANC_FIRST_DATA up to planc_mem_top are valid.
+ * The first 256 bytes hold nothing, so that NIL (0) is the address of nothing a program
+ * declared, and a read or write there stops the program as a protect violation: on the
+ * machine NIL and the addresses near it lie in segment 0, which is no part of a PLANC
+ * domain, and SINTRAN III stops the program with PROTECT VIOLATION (lane 2, 2026-10-14:
+ * BE19, BE41, BE42, ND01 - docs/measurements/lane2-2026-10-14.md; owner, PLAN.md B5).
+ * Until 2026-10-15 they could be read and written, as under nd500x, which aliased
+ * segment 0 onto segment 1 (BUGS.md H18). */
+#define PLANC_FIRST_DATA 0x100u
 extern uint8_t *planc_mem;
 extern uint32_t planc_mem_top;
 
@@ -46,11 +52,19 @@ extern int planc_k;
  * memory management system would stop the program there. */
 void planc_bad_address(uint32_t addr, uint32_t bytes);
 
+/* Stops the program as the machine does for a read or write below PLANC_FIRST_DATA: what
+ * was printed is flushed, "PROTECT VIOLATION" and the address go to standard error, and
+ * the exit status is PLANC_EXIT_PROTECT. */
+#define PLANC_EXIT_PROTECT 4
+void planc_protect_violation(uint32_t addr, uint32_t bytes);
+
 /* Stops the program: a return through a slot that holds no return address. */
 void planc_bad_return(uint32_t value);
 
 static inline uint8_t *planc_at(uint32_t addr, uint32_t bytes)
 {
+    if (addr < PLANC_FIRST_DATA)
+        planc_protect_violation(addr, bytes);
     if (addr >= planc_mem_top || planc_mem_top - addr < bytes)
         planc_bad_address(addr, bytes);
     return planc_mem + addr;

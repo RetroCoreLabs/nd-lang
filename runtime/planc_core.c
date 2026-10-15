@@ -18,18 +18,19 @@ int planc_k;
 
 static uint32_t mem_room;               /* bytes allocated for planc_mem */
 
-/* Addresses from here on hold the data of modules.
+/* Addresses from PLANC_FIRST_DATA on hold the data of modules.
  * The 256 bytes below it hold nothing a program declared, so NIL (0) is the address of
- * no data-element - and they are real, readable, writable zero bytes, on purpose: the
- * real library's #REMV does not test for a NIL record; it "finds" it at the end of the
- * list and then reads and clears the word at address 0 + the offset of the link
- * (docs/host/measurements.md 4; docs/measurements/backend-2026-10-11.md 1.13, trace of
- * probe BE42). Under nd500x that word reads 0, and here it does too. Do not make these
- * addresses stop the program.
- * LIMIT: what lies at that address on a real ND-500 was not measured. 256 is this
- * runtime's own number (docs/host/design.md 1); a link offset of 252 or more in a
- * record would reach into the data of the first module. */
-#define FIRST_DATA 0x100u
+ * no data-element, and a read or write there stops the program (planc_at, planc_rt.h):
+ * the real library's #REMV does not test for a NIL record; it "finds" it at the end of
+ * the list and then reads and clears the word at address 0 + the offset of the link
+ * (docs/host/measurements.md 4; real-compiler-faults.md 3.8a). Under nd500x that word
+ * read 0, through its alias of segment 0 onto segment 1; under SINTRAN III on nd100x with
+ * its ND-5000 it is a PROTECT VIOLATION (lane 2, 2026-10-14), and the owner chose that
+ * for the host (PLAN.md B5, 2026-10-15).
+ * LIMIT: 256 is this runtime's own number (docs/host/design.md 1); on the machine every
+ * address of segment 0 is outside the domain, and a link offset of 256 or more in a record
+ * would reach into the data of the first module here. */
+#define FIRST_DATA PLANC_FIRST_DATA
 
 /* The runtime's own way out: something a native program cannot do, or an address
  * outside its storage. What was printed so far is flushed first, the message goes to
@@ -52,6 +53,16 @@ void planc_bad_address(uint32_t addr, uint32_t bytes)
              "(%lXH bytes)", (unsigned long)bytes, (unsigned long)addr,
              (unsigned long)planc_mem_top);
     planc_stop(text);
+}
+
+void planc_protect_violation(uint32_t addr, uint32_t bytes)
+{
+    planc_terminal_flush();
+    fflush(stdout);
+    fprintf(stderr, "\nPROTECT VIOLATION\nplanc runtime: the program used %lu byte(s) at "
+            "address %lXH, below its storage (segment 0 on the machine)\n",
+            (unsigned long)bytes, (unsigned long)addr);
+    exit(PLANC_EXIT_PROTECT);
 }
 
 void planc_bad_return(uint32_t value)

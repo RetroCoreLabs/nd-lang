@@ -392,15 +392,20 @@ ENDMODULE
 <!-- file: ch12/T1208.out -->
 ```text
 two records in the list
-removing NIL did nothing
 ```
 
-Removing with a `NIL` pointer does nothing, as the manual says (RM 4.6). Removing a record
-that is not in the list **stops the program on the spot**, with no message. The last line
-was never printed. The library ends the program itself here; there is no error exit that a
-handler could catch (`docs/host/measurements.md`, section 4). The same document reads from
-the library's code that `APPEND` of a record that is already in the list ends the program in
-the same way; that was not run here.
+The manual says that removing with a `NIL` pointer does nothing (RM 4.6). The real library
+does something else: it walks the list looking for the record, takes the `NIL` at the end of
+the list for it, and reads and clears the word at address 4 - the `link` of a record at
+address 0. On the machine that address is outside the program, and the program stops with
+`PROTECT VIOLATION` (measured under SINTRAN III; `docs/real-compiler-faults.md` 3.8a). So
+the second line is never printed: **do not REMOVE a `NIL` pointer.**
+
+Removing a record that is not in the list **stops the program on the spot** too, with no
+message: the library ends the program itself, and there is no error exit that a handler
+could catch (`docs/host/measurements.md`, section 4). The same document reads from the
+library's code that `APPEND` of a record that is already in the list ends the program in the
+same way; that was not run here.
 
 ## Pointers to routines
 

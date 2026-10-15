@@ -497,6 +497,26 @@ static char *program_output(char *log)
     if (out_start == NULL || out_end == NULL)
         return NULL;
     *out_end = '\0';
+    /* The emulator says why it stopped with "[STOP] ...": on a line of its own, or behind
+     * the last bytes the program printed when it trapped (CS09). That is not program
+     * output and is cut, as the oracle harness cuts it; the emulator's messages on
+     * standard error go to LOG.err and never reach here. */
+    {
+        char prev = '\n';               /* the last byte kept: a line starts after '\n' */
+        for (r = w = out_start; *r != '\0';) {
+            if (strncmp(r, "[STOP] ", 7) == 0) {
+                int alone = prev == '\n';
+                while (*r != '\0' && *r != '\n')
+                    r++;
+                if (alone && *r == '\n')
+                    r++;
+                continue;
+            }
+            prev = *r;
+            *w++ = *r++;
+        }
+        *w = '\0';
+    }
     return out_start;
 }
 
@@ -652,12 +672,12 @@ static int one_program(const program *prog)
         fprintf(in, "%s\n%s\nEXIT\n", domain_name, prog->input);
         fclose(in);
         run("timeout " RUN_TIMEOUT " \"%s\" --monitor --user \"%s\" --sintran-root \"%s\" "
-            "< \"%s\" > \"%s\" 2>&1",
-            nd500x, sintran_user, sintran_root, in_path, log);
+            "< \"%s\" > \"%s\" 2> \"%s.err\"",
+            nd500x, sintran_user, sintran_root, in_path, log, log);
     } else
     run("timeout " RUN_TIMEOUT " \"%s\" --monitor --user \"%s\" --sintran-root \"%s\" "
-        "< \"%s/stdin.txt\" > \"%s\" 2>&1",
-        nd500x, sintran_user, sintran_root, E2E_WORK_DIR, log);
+        "< \"%s/stdin.txt\" > \"%s\" 2> \"%s.err\"",
+        nd500x, sintran_user, sintran_root, E2E_WORK_DIR, log, log);
     remove(dom_in_sintran);
     run_log = read_file(log, &log_len);
     got     = run_log ? program_output(run_log) : NULL;

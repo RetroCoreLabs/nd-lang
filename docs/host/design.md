@@ -21,8 +21,9 @@ Measured facts this design rests on are in `docs/host/measurements.md` ("HM n").
   (`runtime/planc_rt.h`), which put the most significant byte first. No data-element is a C
   variable. So equivalence, `FORCE`, records, BYTES over other data and monitor call parameters
   see the bytes the ND-500 has.
-- The first 256 addresses hold no data, so `NIL` (0) is the address of nothing declared. They can
-  be read and written: the real library does that for a `NIL` record (HM 4).
+- The first 256 addresses hold no data, so `NIL` (0) is the address of nothing declared. A read
+  or write there stops the program with PROTECT VIOLATION (exit status 4), as SINTRAN III stops it
+  for an address in segment 0 (HM 4; BUGS.md H18; owner, PLAN.md B5, 2026-10-15).
 - The stack array (`INISTACK`) and every heap array (`NEW ... IN array`) are data-elements, so
   frames and heap blocks are inside the same address space.
 - A routine address (`ADDR routine`) is a number the runtime gives out for a C function

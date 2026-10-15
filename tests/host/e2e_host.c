@@ -48,6 +48,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef _WIN32
+#include <sys/wait.h>
+#endif
+
+/* The exit status of a program the runtime stopped with PROTECT VIOLATION
+ * (PLANC_EXIT_PROTECT in runtime/planc_rt.h; this test does not include the runtime). */
+#define PLANC_EXIT_PROTECT 4
 
 typedef struct {
     const char *path;       /* under the probe directory, without the file type */
@@ -390,6 +397,17 @@ static int one_program(const program *prog)
              stdin_path, printed, log);
 #endif
     got = read_file(printed, &got_len);
+    /* A program that stops with PROTECT VIOLATION (a read or write below its storage,
+     * runtime/planc_rt.h) has run to its end as the machine runs it: what it printed up
+     * to there is compared (BE19, BE41, BE42, ND01; BUGS.md H18, PLAN.md B5). Any other
+     * status that is not 0 is a failure. */
+#ifdef _WIN32
+    if (ok == PLANC_EXIT_PROTECT)
+        ok = 0;
+#else
+    if (ok != -1 && WIFEXITED(ok) && WEXITSTATUS(ok) == PLANC_EXIT_PROTECT)
+        ok = 0;
+#endif
     if (ok != 0 || got == NULL) {
         printf("%s %s: the program did not run to its end\n", fail_word, name);
         show_log(log);

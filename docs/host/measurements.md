@@ -71,8 +71,10 @@ the same for an empty list, which differs from RM 6073); `src/ir/ir.h` and
 `docs/measurements/backend-2026-10-11.md` 1.13 are corrected and hold the routine's code.
 
 A `NIL` record is not tested for: it is found at the end of the list, and the routine reads
-and clears the word at address 0 + link offset. Under nd500x that word reads 0. What lies there
-on a real machine was not measured. The host has 256 zero bytes at address 0 for it.
+and clears the word at address 0 + link offset. Under nd500x that word read 0 (nd500x mapped
+segment 0 onto segment 1). Under SINTRAN III on nd100x with its ND-5000 the read is a PROTECT
+VIOLATION and the program stops (2026-10-14, BE19, BE41, BE42; real-compiler-faults.md 3.8a).
+The host stops there too since 2026-10-15 (runtime/planc_rt.h, PLANC_FIRST_DATA).
 
 ## 5. The real library, read from its code
 
@@ -145,4 +147,5 @@ the domain of probe BE29: `docs/host/ndmonlib-review.md` section 5.
   K = 0.
 - Monitor call 32B, OutMessage: whether real SINTRAN sends zero bytes inside the text to the
   terminal (BUGS.md H1; what `#MON_P` hands over is measured).
-- What a real SINTRAN does at `IF K RET` in the main program and for a `NIL` record in `REMOVE`.
+- What SINTRAN III does at `IF K RET` in the main program. (For a `NIL` record in `REMOVE` it is
+  measured: PROTECT VIOLATION, section 4.)

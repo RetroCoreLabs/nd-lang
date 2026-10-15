@@ -368,15 +368,19 @@ static void test_edges(void)
     MUST_STOP(monitor_call(2u, 2u, op));
     CHECK(strstr(stopped, "outside the storage") != NULL);
 
-    /* address 0, the first byte of the storage, is inside (planc_rt.h: the low
-     * addresses can be read) */
-    forget();
-    planc_st4(0u, 'N');
-    op[1] = 0u;
-    monitor_call(2u, 2u, op);
-    planc_terminal_flush();
-    CHECK(strcmp(seen, "N") == 0);
-    planc_st4(0u, 0u);
+    /* PLANC_FIRST_DATA, the first address of the storage, is inside. (The 256 bytes below
+     * it stop the program with PROTECT VIOLATION since 2026-10-15 - planc_rt.h; that stop
+     * ends the process, so e2e_host holds it with BE19, BE41, BE42 and ND01.) */
+    {
+        uint32_t keep = planc_ld4(PLANC_FIRST_DATA);
+        forget();
+        planc_st4(PLANC_FIRST_DATA, 'N');
+        op[1] = PLANC_FIRST_DATA;
+        monitor_call(2u, 2u, op);
+        planc_terminal_flush();
+        CHECK(strcmp(seen, "N") == 0);
+        planc_st4(PLANC_FIRST_DATA, keep);
+    }
 }
 
 /* Start twice, a call after the stop, and a file left open at the stop. */
