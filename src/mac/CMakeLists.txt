@@ -1,0 +1,28 @@
+# The MAC assembler (ND-100 style text, the NORD-10 MAC of 1978) and its unit tests.
+# The same sources as the Makefile next to this file; that Makefile is what the TSS
+# repository calls, this file is the nd-lang build. Keep the two source lists equal.
+#
+# The root CMakeLists.txt sets C99 and -Wall -Wextra -Wpedantic -Werror for every target.
+
+set(MAC_CORE_SRC
+    src/mac_symtab.c
+    src/mac_expr.c
+    src/mac_macro.c
+    src/mac_cmd.c
+    src/mac_stmt.c
+    src/mac_api.c
+    src/mac_bpun.c
+    src/mac_permsym.c)   # GENERATED from the real MAC.BPUN - do not hand-edit
+
+add_library(maccore STATIC ${MAC_CORE_SRC})
+target_include_directories(maccore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+
+# The command line driver: `mac`.
+add_executable(mac src/main.c)
+target_link_libraries(mac PRIVATE maccore)
+
+# The unit tests (732 checks on 2026-10-15). They write scratch files mac_test_* into the
+# current directory and remove them again, so they run in their own binary directory.
+add_executable(mac_unit_tests tests/test_mac.c)
+target_link_libraries(mac_unit_tests PRIVATE maccore)
+add_test(NAME mac_unit COMMAND mac_unit_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

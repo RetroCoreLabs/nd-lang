@@ -229,6 +229,7 @@ flowchart LR
 | output on the host | `e2e_host` | the same program run natively does what the real one does |
 | object bytes | `bytes_nd500` (being built) | our code is the real compiler's code |
 | output on the ND-100 | `e2e_nd100` (being built) | the same for the ND-100 |
+| MAC text assembled on the host | `mac_unit` (`src/mac`, 732 checks, the assembler that came from the TSS repository) | the host MAC assembler does what the 1978 MAC did on the TSS sources |
 
 A probe that does not pass a check is named in a list with its cause (`tests/oracle/TEXT-OPEN`,
 `tests/bytes/OPEN`, `BUGS.md`). A test that lacks a tool says NOT RUN; that is not a pass.

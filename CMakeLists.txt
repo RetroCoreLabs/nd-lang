@@ -68,6 +68,8 @@ add_subdirectory(tests/host)
 add_subdirectory(src/brf)
 add_subdirectory(tests/bytes)
 add_subdirectory(src/be-nd100)
+# The MAC assembler (from the TSS repository, 2026-10-15): targets mac, mac_unit_tests, test mac_unit.
+add_subdirectory(src/mac)
 
 # The NPL (NORD PL) compiler: MAC text out, compared byte for byte with the real compiler's
 # output (tests/npl/probes, golden files from tools/oracle/run-probes-npl.sh). Shares no code

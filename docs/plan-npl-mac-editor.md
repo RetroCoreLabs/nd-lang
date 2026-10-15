@@ -14,7 +14,7 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 | NPL probes (`tests/npl/probes`) | 925 equal, 35 in `OPEN`, 0 different | `tools/npl/compare.sh` |
 | SINTRAN units (`tests/npl/sintran/MATCH`) | 42 of 44 equal; U38 differs; U44 and U45 are one-boot-batch artefacts (U44 equal alone, U45 gives no real text in the batch) | `tools/npl/compare-units.py` in WSL |
 | Object check (phase 5 of the NPL plan) | 622 of 622 BRF equal | `tools/npl/object-check.sh`, 2026-10-14 |
-| `ctest` in WSL, Debug | 22 of 24 pass; `e2e_host` fails 4 of 209 (BE19, BE41, BE42, ND01); `tutorial_host` fails T0906, T0907, T0909 (the C text does not link); 6 skipped (no emulator) | `/tmp/cmkd`, gcc 11.4 |
+| `ctest` in WSL, Debug | 22 of 24 pass; `e2e_host` fails 4 of 209 (BE19, BE41, BE42, ND01); `tutorial_host` fails T0906, T0907, T0909 (the C text does not link); 6 skipped (no emulator). Measured on a working tree where another session had uncommitted PLANC edits in exactly those files (`tests/oracle/be/BE19.out`, `BE41.out`, `BE42.out`, `ND01.out`, `tests/host/e2e_host.c`, `runtime/planc_core.c`, `tests/tutorial/ch12/T1208.out`), so these two results say nothing until that work is committed | `/tmp/cmkd`, gcc 11.4 |
 | `cmake` in WSL, Release | does not build: `src/lint/lint.c:421` `-Werror=format-truncation` | gcc 11.4, `-O2` |
 | `build.bat test` on Windows | does not build: `src/be-nd500/emit.c:607` and `:609` `-Werror=format-truncation` | MinGW gcc 16.2, `-O3`; no NPL binary has been built on Windows since 2026-10-12 |
 | `npl-lsp` | diagnostics only: `initialize`, `shutdown`, `exit`, `didOpen`, `didChange`, `didClose`, `didSave`, `publishDiagnostics`; `npl_lsp_unit` passes | `src/npl_lsp/npl_lsp.c`, `tests/npl/test_lsp.c` |
@@ -30,8 +30,8 @@ NPL, so the fixes are small and the owner enters the defects.
 - [ ] `src/be-nd500/emit.c:607,609`: `"%s+%ld"` into a 96 byte buffer with a name of up to 95; size the buffer for name plus 11, or
       bound the name. Root cause, not a cast.
 - [ ] `build.bat test` runs to the end on Windows and every test it runs passes; the result is written here as "N of M".
-- [ ] `e2e_host` BE19, BE41, BE42, ND01 and `tutorial_host` T0906, T0907, T0909: find the cause of each (they are PLANC host back end
-      results; for the owner's `BUGS.md`); until then the two tests are red and named here.
+- [ ] `e2e_host` and `tutorial_host`: measure again on a committed tree (the PLANC session is editing those very files); only a
+      failure that stays then is a defect for the owner's `BUGS.md`.
 - Gate: `ctest` in WSL Debug and Release and `build.bat test` on Windows all pass, or every failing test is a named `BUGS.md` entry.
 
 ## Phase 1: the NPL compiler is complete against the real compiler
@@ -108,14 +108,7 @@ server is not inside the package and is not on the PATH, so an installed extensi
 
 Steps 1 to 3 of `docs/mac-c-move-plan.md`. TSS is not touched.
 
-- [ ] `git subtree split --prefix=mac-c` of a fresh TSS clone (27 commits), `git subtree add --prefix=src/mac`; one commit removes
-      `scripts/` and `README.md` from `src/mac` (they stay in TSS). Check: `make -C src/mac test` says 732 passed.
-- [ ] `src/mac/Makefile` independent: goals `tools` (default), `mac`, `test_mac`, `test`, `clean`; `BUILDDIR` may be absolute; no
-      artifact targets.
-- [ ] `src/mac/CMakeLists.txt`: targets `mac`, `mac_unit_tests`, test `mac_unit` with `WORKING_DIRECTORY` the binary dir (the tests
-      write `mac_test_*` files where they run). Root `CMakeLists.txt` gets `add_subdirectory(src/mac)`.
-- [ ] Checks: `ctest -R mac_unit` in WSL; on Windows `gcc` of the same sources until phase 0 lets `build.bat test` run; `tools/check-paths.sh`
-      0 new hits; `docs/how-it-builds.md` names the new target.
+- [ ] `build.bat test` on Windows runs `mac_unit` as part of the whole (blocked by phase 0; the target alone passes on Windows today).
 - [ ] Commit and push (`git remote -v` first); the commit id is the TSS pin, written into `docs/mac-c-move-plan.md`.
 - [ ] `docs/npl/plan.md` phase 8 and `docs/PLAN.md` line for the owner: "BRF output in `src/mac`, this repository".
 - Gate: `mac_unit` 732 passed in WSL and on Windows; the rest of `ctest` unchanged.

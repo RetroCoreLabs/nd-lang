@@ -295,7 +295,7 @@ is not implemented.
    register widths and shifts. Still code, not tables: the choice of the element named in a message and the
    per-construct parsing rules (about 100 `measured:` branches); a table for those needs a grammar of the
    constructs first, which is phase 7c if the owner wants it.
-8. **Host assembly (if wanted, Q-NPL3).** Either `mac-c` with BRF output (TSS repository) or
+8. **Host assembly (if wanted, Q-NPL3).** Either `mac` with BRF output (`src/mac` of this repository, since 2026-10-15) or
    nothing. Gate: the BRF of phase 5 made on the host equals the one from the oracle lane.
 
 ## 8. Risks and owner questions
