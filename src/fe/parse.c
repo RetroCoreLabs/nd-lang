@@ -4515,7 +4515,7 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
             skip_statement(p);
             continue;
         } else if ((is_kw(p, PLANC_KW_IMPORT) || is_kw(p, PLANC_KW_EXPORT)) &&
-                   p->sc->data_seen) {
+                   p->shadow_refused) {
             /* WHERE IMPORT AND EXPORT MAY STAND (BUGS.md A6, closed 2026-10-12;
              * docs/measurements/frontend-2026-10-12.md section 2): only before the
              * first data-element, routine or main program of the module. After one of
