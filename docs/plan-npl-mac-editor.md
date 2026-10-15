@@ -219,6 +219,79 @@ submodule. No TSS push from this machine until the owner says so.
 - [ ] `MODULE`/`IMPORT`/`EXPORT` (Q-NPL6): only if a probe or the binary gives the syntax; the SINTRAN sources never use it.
 - [ ] FMAC: oracle experiments feeding `(SYSTEM)FMAC-1408D:PROG` small inputs; not started, not planned in detail.
 
+## Phase 9: one ND development extension; where it lives; WebAssembly at the very end (owner 2026-10-15)
+
+Facts this rests on (read 2026-10-15):
+
+- Naming standard `NAMING.md` ("Editor / tool plugin: host first, lowercase": `vscode-nd100-dev`, `ghidra-nd100`, `rz-nd100`). The org
+  has `vscode-nd100-dev` (PUBLIC), `vscode-nd100-assembly` (PUBLIC, the older name; the extension's `package.json` still says publisher
+  `hackercorplabs` and the repository URL `HackerCorpLabs/vscode-nd100-assembly`), and `vs-extension-nd110-uc` (PUBLIC, the microcode
+  editor, a name outside the standard).
+- Visibility: `nd-lang`, `nd100-pcc`, `nd100-tools`, `pcc-nd500` are PRIVATE; `nd100x`, `nd500x`, `libdap`, `libsymbols`,
+  `nd100-definitions` are PUBLIC. A public extension repository cannot carry a private repository as a submodule for the public; it can
+  carry a built file.
+- `nd100x` has a WebAssembly front end (`src/frontend/nd100wasm`, Emscripten 4.0.8 in `~/repos/emsdk`) that links the debugger and
+  `libdap`; `nd500x` has `BUILD_WASM`. `libdap` is in `nd100x` as a submodule. On Windows `nd100x` is built WITHOUT the debugger
+  (`CMakeLists.txt`: "libdap/libsymbols not ported yet"), so native debugging today means the emulator runs in WSL or Linux.
+- Our compilers and servers (`nplc`, `npl-lsp`, `planc-lsp`, `plancc`, `ndlink`, `mac`) include only `stdio`, `stdlib`, `string`,
+  `ctype`, `fcntl`/`io.h` (binary mode); no threads, sockets or directory reading. `nd100-ld` and `nd100-as` likewise; the `pcc` driver
+  (`cc/cc/cc.c`) forks its passes, the passes themselves do not.
+- VS Code can run WASI programs inside an extension: `@vscode/wasm-wasi-core` 1.0.1 and `@vscode/wasm-wasi-lsp` 0.1.0-pre.1 are on
+  npm (the "WebAssembly Execution Engine" extension; a language server over stdio). I have not run them in this session.
+
+### Name
+
+`vscode-nd-dev` follows the standard (host first, then the subject; the subject is now ND, not ND-100). The extension id becomes
+`nd-dev`, display name "ND Development", publisher `retrocorelabs` (the current `hackercorplabs` must go in the same change). GitHub
+keeps a redirect from `vscode-nd100-dev`; the `.git/config` of every clone gets the new URL. `vscode-nd100-assembly` is the older
+repository with the same extension; it stays or is archived, the owner's call.
+
+### Where the extension lives: three ways, best first
+
+1. **Its own repository `vscode-nd-dev`, the tools as externals only when they are built into it.** The extension is a product of many
+   repositories (nd-lang, nd100-tools, nd100-pcc, pcc-nd500, nd100x, nd500x, libdap, libsymbols, nd100-definitions), so it belongs to
+   none of them. In the early phases it calls programs found on the PATH or named in settings (what `vscode-nd100-dev` does today, and
+   what the owner wants as the override anyway). Later phases add submodules and build steps for the tools it embeds. Release: a `.vsix`
+   on the GitHub release of this one repository, built by its workflow (`release-vsix.yml` exists). Cost: versions of the tools and the
+   extension are kept in step by the submodule pins; a private tool repository is pinned but not fetchable by the public until it is
+   public (binaries built from it can still ship).
+2. **Inside nd-lang** (`vscode/` and `vscode-npl/` today). Cost: the emulator and `nd100-tools` parts of the extension do not belong to a
+   compiler repository; the .NET generator of the `ndasm` data would come into a C repository; nd-lang is private, so the `.vsix` cannot
+   be released from it; two small client extensions already exist there and would have to merge. Easiest for the NPL part, worse for all
+   the rest.
+3. **Keep several extensions** (an extension pack). Cost: three installs, three READMEs, shared settings in three places; the owner
+   already said one extension.
+
+### Tools inside the extension, in three steps (the last is WebAssembly)
+
+- **Step 1, PATH and settings (phases 3 to 4c).** Every tool is a setting with a PATH default (`nd-dev.tools.nplc`, `.mac`, `.plancc`,
+  `.ndlink`, `.nd100as`, `.nd100ld`, `.pcc`, `.nd100x`, `.nd500x`); the settings panel of `vscode-nd100-dev` shows them. This stays for
+  good as the override and the upgrade path, whatever the later steps bring.
+- **Step 2, native binaries in the package.** One `.vsix` per platform (`vsce package --target win32-x64 | linux-x64 | darwin-arm64`)
+  with the tools under `bin/<platform>/`; a setting left empty means the bundled one. The emulators are the exception on Windows (no
+  debugger there), so a Windows user still debugs through WSL in this step. Gain: "no external tools" for compiling and the language
+  servers, long before WebAssembly.
+- **Step 3, WebAssembly (the very end).** Each tool built with Emscripten or wasi-sdk to a WASI program and run by `wasm-wasi-core`
+  inside the extension, the workspace mounted as its file system; the language servers through `wasm-wasi-lsp`. What the facts say:
+  - the compilers, assemblers, linkers and language servers: plain C with files and stdio, no reason found that blocks a WASI build;
+    `pcc` needs the extension to run its passes one by one instead of the forking driver. Not tried yet; the first todo is to build
+    `nplc` and `npl-lsp` as WASI and run a probe through them in the extension.
+  - the emulators: `nd100x` already builds for the browser with the debugger inside; for the extension the DAP must flow over a
+    message channel instead of TCP (an in-extension debug adapter that passes DAP messages into the WebAssembly instance), and the
+    console over a pseudo-terminal. Biggest piece; it also gives Windows users a debugger without WSL. `nd500x` the same, after.
+  - then the extension works with nothing installed, on every platform VS Code runs on, including the web; the settings of step 1
+    still override any tool.
+
+- [ ] Rename the repository and the extension (name, id, display name, publisher, URLs); fix the stale `hackercorplabs` publisher.
+- [ ] Move the NPL and PLANC clients in (`vscode-npl/src/extension.ts`, `vscode/src/extension.ts` are ~70 lines each); keep their
+      grammars and tests; nd-lang keeps the servers and their unit tests and drops the two client folders once the move is proved.
+- [ ] Step 1 settings and the task provider for `nplc`, `mac`, `plancc`, `ndlink` with problem matchers for the modern message form.
+- [ ] Step 2 per-platform packages (after phase 0 gives a Windows build of the servers).
+- [ ] Step 3, in order: `nplc` and `npl-lsp` as WASI (the proof), then `mac`, `plancc`, `ndlink`, the `nd100-tools`, the `pcc` passes,
+      then `nd100x` with an in-extension DAP channel, then `nd500x`.
+- Gate for step 3: a fresh VS Code with only the `.vsix`, no tool on the PATH, compiles a probe `.npl`, assembles it, boots it in
+  `nd100x` and stops at the first NPL line.
+
 ## Decisions still open (asked through the question tool, recorded here when answered)
 
 - D1 (answered 2026-10-15): "working" is phases 3, 4, 4b and 4c: the full editor support, compiling and running from the editor, and
@@ -226,7 +299,4 @@ submodule. No TSS push from this machine until the owner says so.
   `nd500x` map loader and the `nd100x` BPUN-plus-map check are done by this track.
 - D2 (answered 2026-10-15): another session is building PLANC; this track does not touch `lint.c` or `emit.c`. The Windows server
   binary is built with a plain `gcc` line (like `src/mac`) until the PLANC track makes `build.bat test` pass.
-- D3. Extend `vscode-nd100-dev` into the one ND development extension (languages `ndasm`, `npl`, `planc`, `mac`; debug types for `nd100x`
-  with a.out or BPUN and for `nd500x`; the servers and tools from nd-lang found on the PATH or by setting), keep the language extensions in
-  nd-lang and put only debugging and tasks into `vscode-nd100-dev` (an extension pack), or a new extension in nd-lang that copies the
-  340 lines of DAP wiring. Asked 2026-10-15.
+- D3 (answered 2026-10-15): ONE extension, `vscode-nd100-dev` extended; the name, the home repository and the WebAssembly order are in phase 9 (name and home asked; WebAssembly is the last step, owner).
