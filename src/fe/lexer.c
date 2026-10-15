@@ -820,6 +820,16 @@ static int names_command(const char *given, size_t n, const char *full)
     }
 }
 
+/* One row of the table above, for planc --grammar (planc.h). */
+const char *planc_command_name(size_t index, int *not_on)
+{
+    if (index >= sizeof commands / sizeof commands[0])
+        return NULL;
+    if (not_on)
+        *not_on = commands[index].not_on;
+    return commands[index].name;
+}
+
 /* Finds the command a name stands for: its place in the table, -1 when the name fits no
  * command (the real compiler's INVALID COMMAND, probes CMD16 and CH13), -2 when it fits
  * more than one (AMBIGUOUS COMMAND: "$L" and "$CO", probes CMD17, CMD30, CH14). `machine`

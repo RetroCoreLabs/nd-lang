@@ -11,6 +11,16 @@ RetroCore Labs.
 
 What the server can and cannot do yet is in `docs/tools/lsp-notes.md` of the repository.
 
+The word rules of the TextMate grammar (`keyword`, `word-operator`, `operator` in
+`syntaxes/planc.tmLanguage.json`) are generated from the compiler's own tables, `planc --grammar`:
+
+```
+node scripts/gen-grammar.js --planc <the planc program>
+```
+
+Do not edit those three rules by hand; the test `planc_grammar` fails when they are not what
+the compiler says. The other rules (comments, `$` commands, strings, numbers) are written by hand.
+
 ## Settings
 
 | setting | default | meaning |

@@ -9,8 +9,13 @@
  *     planc --lint [-I DIR]... [--target 100|500] [--format text|json] FILE...
  *                                                 the linter (planc_lint_run,
  *                                                 src/lint/planc_lint.c)
+ *     planc --grammar                             the words of the language as JSON
+ *                                                 (planc_grammar_json, src/fe/grammar.c);
+ *                                                 the editor's colouring grammar is
+ *                                                 generated from it
  *
- * --lsp and --lint must be the first argument; what follows --lint is the linter's.
+ * --lsp, --lint and --grammar must be the first argument; what follows --lint is the
+ * linter's.
  *
  * The compiler:
  *
@@ -154,6 +159,7 @@ static void usage(void)
     fputs("usage: planc [-I DIR]... [--target 100|500] [--emit c]\n"
           "             [--max-illegal-characters N] SOURCE.PLNC -o OUT\n"
           "       planc --lsp\n"
+          "       planc --grammar\n"
           "       planc --lint [-I DIR]... [--target 100|500] [--format text|json] FILE...\n",
           stderr);
 }
@@ -200,6 +206,21 @@ int main(int argc, char **argv)
     }
     if (argc >= 2 && strcmp(argv[1], "--lint") == 0)
         return run_lint(argc - 1, argv + 1);
+    if (argc >= 2 && strcmp(argv[1], "--grammar") == 0) {
+        char *json;
+        if (argc != 2) {
+            usage();
+            return 1;
+        }
+        json = planc_grammar_json();
+        if (json == NULL) {
+            fputs("planc: out of memory\n", stderr);
+            return 1;
+        }
+        fputs(json, stdout);
+        free(json);
+        return fflush(stdout) == 0 ? 0 : 1;
+    }
 
     memset(&dirs, 0, sizeof dirs);
     memset(&opt, 0, sizeof opt);

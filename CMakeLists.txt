@@ -20,6 +20,7 @@ add_library(plancfe STATIC
   src/fe/parse.c
   src/fe/lower.c
   src/fe/support.c
+  src/fe/grammar.c
 )
 target_include_directories(plancfe PUBLIC src/fe)
 
@@ -63,6 +64,20 @@ add_test(NAME unit COMMAND planc_unit_tests)
 add_executable(planc_driver src/driver/planc.c)
 set_target_properties(planc_driver PROPERTIES OUTPUT_NAME planc)
 target_link_libraries(planc_driver PRIVATE plancfe plancbe500 planclsp)
+
+# The PLANC colouring grammar (vscode/syntaxes/planc.tmLanguage.json) must call a word what
+# the compiler calls a word: its word rules are generated from `planc --grammar`
+# (docs/plan-npl-mac-editor.md, D6; vscode/scripts/gen-grammar.js). This test fails when
+# the file is not what the compiler says. It needs node; without node it is not run, and
+# says so.
+find_program(NODE_EXECUTABLE node)
+if(NODE_EXECUTABLE)
+    add_test(NAME planc_grammar
+             COMMAND ${NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/vscode/scripts/gen-grammar.js
+                     --planc $<TARGET_FILE:planc_driver> --check)
+else()
+    message(STATUS "node not found: the test planc_grammar is NOT RUN")
+endif()
 add_subdirectory(src/ndlink)
 add_subdirectory(src/lint)
 add_subdirectory(src/lsp)

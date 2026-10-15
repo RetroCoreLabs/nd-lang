@@ -428,6 +428,17 @@ long planc_symbol_at(const planc_result *res, uint16_t file, uint32_t offset);
 const char *planc_keyword_name(planc_keyword kw);
 const char *planc_op_name(planc_op op);
 
+/* Compiler command `index` of the lexer's table ($IF, $INCLUDE, ...), in full and without
+ * the "$", or NULL past the end. *not_on, if not NULL, is the target machine the command
+ * is not known on (100 or 500), or 0. */
+const char *planc_command_name(size_t index, int *not_on);
+
+/* The words of the language as JSON, from the tables the front end itself uses: the
+ * reserved words, the operators (punctuation and words) and the compiler commands
+ * (src/fe/grammar.c). The output of "planc --grammar"; the colouring grammar of the editor
+ * is generated from it (vscode/scripts/gen-grammar.js). The caller frees the text. */
+char *planc_grammar_json(void);
+
 #ifdef __cplusplus
 }
 #endif
