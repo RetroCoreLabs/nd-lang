@@ -42,11 +42,12 @@
  *                     (docs/be-nd100/design.md). "--emit c" with it is refused: the host
  *                     back end has the ND-500 sizes.
  *     --max-illegal-characters N
- *                     how many ILLEGAL CHARACTER errors in a row are reported before the
- *                     compiler says nothing more for the rest of the source. Without the
- *                     option: 4, which is what PLANC-500 G does (probes LEX48, LEX65,
- *                     LEX66; docs/measurements/lexer-2026-10-11.md). 0: no limit, every
- *                     message is printed.
+ *                     0: every message is printed. Any other N (and without the option):
+ *                     nothing more is printed from where PLANC-500 G leaves the compile -
+ *                     in a routine body after the fourth ILLEGAL CHARACTER in a row
+ *                     (planc_options.max_chained_illegal_characters in planc.h;
+ *                     docs/measurements/recovery-2026-10-15.md). N is no count: the name
+ *                     of the option is older than the reading of the real compiler.
  *
  * Every diagnostic of the front end goes to stderr as
  *
@@ -70,18 +71,15 @@
 #include "planc.h"
 #include "planc_lower.h"
 
-/* What PLANC-500 G does: four ILLEGAL CHARACTER errors in a row, then nothing more.
- * Measured: after the FOURTH such error with no statement between them that was read
- * without an error, the real compiler prints nothing more to the end of the file
- * (probes LEX48, LEX65, LEX66; five errors with good statements between them are all
- * reported, LEX69; docs/measurements/lexer-2026-10-11.md, "What the compiler does after
- * ILLEGAL CHARACTER"). It looks like a fault of the real compiler, not a rule of the
- * language. DECIDED by the owner 2026-10-12: the COMPILER gives up the same way by
- * default; the linter and the language server leave the option 0 and keep reporting.
- * So this 4 belongs to the driver alone - do not move it into the front end's default.
- * Not measured: whether a statement with an error of another kind breaks the chain.
- * The real compiler also prints ILLEGAL MODULE TERMINATION after going quiet; ours
- * does not. */
+/* What PLANC-500 G does: it leaves the compile, and prints nothing more, when an error
+ * chain after malformed tokens goes past the module's error catcher - in a routine body
+ * the fourth ILLEGAL CHARACTER in a row (probes LEX48, LEX65, LEX66; at module level never,
+ * LEX71; docs/measurements/recovery-2026-10-15.md). It looks like a fault of the real
+ * compiler, not a rule of the language. DECIDED by the owner 2026-10-12: the COMPILER gives
+ * up the same way by default; the linter and the language server leave the option 0 and
+ * keep reporting. So this belongs to the driver alone - do not move it into the front
+ * end's default. Any value but 0 has the same effect (planc.h). The real compiler also
+ * prints ILLEGAL MODULE TERMINATION after going quiet; ours does not. */
 #define PLANCC_DEFAULT_MAX_ILLEGAL_CHARACTERS 4
 
 /* Read a whole file. Returns the bytes (to be freed) and sets *len, or NULL. */

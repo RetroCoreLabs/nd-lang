@@ -93,16 +93,14 @@ struct planc_result {
                                        pointers into them stay valid until planc_free */
     size_t              nkept;
     const char         *routine;   /* name of the routine being parsed, for diagnostics */
-    /* planc_options.max_chained_illegal_characters: set by the parser at the moment the
-     * limit is reached. Every message made after that moment, and every message of the
-     * lexer that lies behind the token that reached it, is taken out of the list when
-     * the analysis is done (planc_analyse).
-     * Set in bad_token_passed (parse.c), read in order_diagnostics (support.c); the two
-     * must stay in step. The limit copies what looks like a fault of PLANC-500 G (four
-     * messages, then silence: probes LEX48, LEX65, LEX66) because the owner decided so
-     * for the compiler; the linter and the language server run without it
-     * (docs/measurements/lexer-2026-10-11.md, last table; PLAN.md "Decided by Ronny"). */
-    int                 quiet;        /* 1: the limit was reached */
+    /* Set by the parser where PLANC-500 G leaves the compile (an error chain past the
+     * module's catcher; planc_options.max_chained_illegal_characters not 0). Every message
+     * made after that moment, and every message of the lexer that lies behind the token
+     * that did it, is taken out of the list when the analysis is done (planc_analyse).
+     * Set in leave_compile (parse.c), read in order_diagnostics (support.c); the two must
+     * stay in step (docs/measurements/recovery-2026-10-15.md; PLAN.md "Decided by
+     * Ronny"). */
+    int                 quiet;        /* 1: the compile was left */
     size_t              quiet_ndiags; /* how many messages there were at that moment */
     uint16_t            quiet_file;   /* the malformed token that reached the limit: */
     uint32_t            quiet_offset; /*   its file and its place in that file */

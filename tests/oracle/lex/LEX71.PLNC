@@ -1,0 +1,15 @@
+MODULE lex71
+% B1: four malformed names in a row in the declarations of the module. Read in the
+% real compiler: fewer error catchers are stacked here than in a routine body, so the
+% chain that ends the compile should be shorter than the four of LEX65.
+INTEGER ARRAY : stack(0:200)
+INTEGER : a1_
+INTEGER : a2_
+INTEGER : a3_
+INTEGER : a4_
+INTEGER : b
+PROGRAM : main
+INISTACK stack
+1 =: b
+ENDROUTINE
+ENDMODULE

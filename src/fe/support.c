@@ -305,35 +305,22 @@ static void order_diagnostics(planc_result *res)
         }
     }
     if (res->quiet) {
-        /* The limit on chained ILLEGAL CHARACTER errors was reached (planc.h,
-         * max_chained_illegal_characters): the real compiler prints nothing after the
-         * message that reached it. Taken out: every message made after that moment, and
-         * every message the lexer had already made for text that is read later than the
-         * token that reached the limit.
+        /* The compile was left (parse.c, leave_compile): an error chain went past the
+         * module's catcher, and PLANC-500 G prints nothing after the message that did it
+         * (in a routine body the fourth ILLEGAL CHARACTER in a row: probes LEX48, LEX65,
+         * LEX66; docs/measurements/recovery-2026-10-15.md). Taken out: every message made
+         * after that moment, and every message the lexer had already made for text that
+         * is read later than the token that did it. Both an error and a WARNING made
+         * later go: nothing at all is reported.
          *
-         * The rule and its evidence: after the FOURTH ILLEGAL CHARACTER with no good
-         * statement between them PLANC-500 G prints nothing more and reads to the end of
-         * the file without a summary line (probes LEX48, LEX65, LEX66; five such errors
-         * with good statements between them are all reported, probe LEX69;
-         * docs/measurements/lexer-2026-10-11.md, last section). It looks like a fault of
-         * that compiler, not a rule of the language. The owner decided on 2026-10-12
-         * (PLAN.md, "Decided by Ronny", item 2): the COMPILER gives up the same way by
-         * default, the tools do not. So the limit is an option and 0 means none:
-         * planc sets 4 (src/driver/planc.c, --max-illegal-characters changes it); the
-         * linter and the language server leave it 0 and report every malformed token.
-         * Do not hard-wire 4 here and do not set it in the tools.
+         * It looks like a fault of that compiler, not a rule of the language. The owner
+         * decided on 2026-10-12 (PLAN.md, "Decided by Ronny", item 2): the COMPILER gives
+         * up the same way by default, the tools do not (planc_options.
+         * max_chained_illegal_characters: 0 in the linter and the language server).
          *
-         * The counting is in parse.c (bad_token_passed sets res->quiet and the place,
-         * statement_done breaks a chain); this function only takes the messages out.
-         * Both an error and a WARNING made later go: nothing at all is reported.
-         *
-         * Not the same as the real compiler, and not built: after it has gone quiet the
-         * real one still prints ILLEGAL MODULE TERMINATION when its next command
-         * arrives (that line is in the oracle's compile.log, not in the .diag files).
-         * Not measured: whether a statement with an error of ANOTHER kind between two
-         * malformed tokens breaks the chain (here it does not), and whether a macro
-         * call that cannot be carried out counts (here it counts when it has an ILLEGAL
-         * CHARACTER message of its own). */
+         * Not built: after it has gone quiet the real compiler still prints ILLEGAL
+         * MODULE TERMINATION when its next command arrives (that line is in the oracle's
+         * compile.log, not in the .diag files). */
         quiet_key = res->ntokens;
         for (j = 0; j < res->ntokens; j++)
             if (res->tokens[j].file == res->quiet_file &&

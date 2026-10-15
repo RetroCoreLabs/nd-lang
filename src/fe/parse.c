@@ -126,17 +126,17 @@ typedef struct {
                                         measured and the statement is skipped */
     int                no_postfix;   /* 1: the operand read next takes no index list and
                                         no component after it (the operand of ADDR) */
-    /* chains of ILLEGAL CHARACTER (planc_options.max_chained_illegal_characters) */
-    unsigned           bad_tokens;   /* malformed tokens the parser has gone past so far */
-    int                chain;        /* ILLEGAL CHARACTER messages gone past since the last
-                                        statement that was read without an error */
-    struct counted_token {
-        uint16_t file;
-        uint32_t offset;
-    }                 *counted;      /* the malformed tokens counted so far: a token that
-                                        is read twice (parse_init reads its "(" again)
-                                        counts once */
-    size_t             ncounted, capcounted;
+    /* The error catchers of PLANC-500 G after a malformed token
+     * (docs/measurements/recovery-2026-10-15.md; catcher_skip) */
+    int                escape;       /* 1: the error of a malformed token is going out of
+                                        the catcher that met it while it skipped */
+    int                given_up;     /* 1: a routine was left by such an error before its
+                                        ENDROUTINE: the module is in parse state 4 (the
+                                        statements of a routine) until an ENDROUTINE */
+    const planc_token *eos_back;     /* the end of statement an inner statement list put
+                                        back when it ended on a malformed token (read
+                                        next by tk), or NULL */
+    planc_token        eos_back_tok;
     /* symbols for the tools (planc.h, planc_symbol_*) */
     long               sym_parent;   /* index of the module, routine or TYPE whose
                                         declarations are being read, or -1 */
@@ -164,6 +164,8 @@ static int expand_macro(parser *p);            /* macros.inc */
  * MAC13, MAC16). */
 static const planc_token *tk(parser *p)
 {
+    if (p->eos_back)
+        return p->eos_back;
     for (;;) {
         while (p->t[p->i].kind == PLANC_TOK_COMMENT)
             p->i++;
@@ -178,6 +180,13 @@ static const planc_token *peek1(parser *p)
 {
     const planc_token *r;
     size_t at;
+    if (p->eos_back) {                  /* the token after it is the one the parser is at */
+        const planc_token *back = p->eos_back;
+        p->eos_back = NULL;
+        r = tk(p);
+        p->eos_back = back;
+        return r;
+    }
     if (tk(p)->kind == PLANC_TOK_EOF)
         return tk(p);
     at = p->i;
@@ -187,88 +196,163 @@ static const planc_token *peek1(parser *p)
     return r;
 }
 
-/* The parser goes past a malformed token. Counts the ILLEGAL CHARACTER messages that
- * follow each other with no good statement between them, and when the limit the caller
- * set is reached notes the place: from there on nothing more is reported (PLANC-500 G
- * prints four and then nothing, probes LEX48, LEX65, LEX66). A token counts only if it
- * has its message: the token a failed macro call leaves behind does not always have one
- * (macros.inc).
- *
- * Why this exists: going quiet after four looks like a fault of PLANC-500 G, not a rule
- * of the language. The owner decided on 2026-10-12 that the COMPILER gives up the same
- * way and the tools do not (PLAN.md "Decided by Ronny" item 2;
- * docs/measurements/lexer-2026-10-11.md, "What the compiler does after ILLEGAL
- * CHARACTER"). So the limit is an option: planc sets 4 (src/driver/planc.c), the linter
- * and the language server leave it 0 and report every malformed token. Do not write the
- * 4 in here.
- *
- * Must stay in step with order_diagnostics in support.c: this function only notes the
- * moment (quiet, quiet_ndiags, quiet_file, quiet_offset in fe_internal.h); the messages
- * are taken out of the list there, when the analysis is done.
- *
- * Limits: after it has gone quiet the real compiler still prints ILLEGAL MODULE
- * TERMINATION when its next command arrives; ours does not (that line is in the oracle's
- * compile.log, not in a .diag file). Whether a macro call that cannot be carried out
- * counts in the real compiler is not measured; here it counts when it has an ILLEGAL
- * CHARACTER message of its own. */
-static void bad_token_passed(parser *p, const planc_token *t)
-{
-    planc_result *res = p->res;
-    size_t i;
-    int has_message = 0;
-
-    for (i = 0; i < p->ncounted; i++)
-        if (p->counted[i].file == t->file && p->counted[i].offset == t->offset)
-            return;
-    if (p->ncounted == p->capcounted) {
-        size_t cap = p->capcounted ? p->capcounted * 2 : 16;
-        struct counted_token *bigger = fe_alloc(res, cap * sizeof *bigger);
-        if (p->ncounted)
-            memcpy(bigger, p->counted, p->ncounted * sizeof *bigger);
-        p->counted = bigger;
-        p->capcounted = cap;
-    }
-    p->counted[p->ncounted].file = t->file;
-    p->counted[p->ncounted].offset = t->offset;
-    p->ncounted++;
-    p->bad_tokens++;
-    if (t->sub != (int)PLANC_D_ILLEGAL_CHARACTER)
-        return;
-    for (i = 0; i < res->ndiags && !has_message; i++)
-        has_message = res->diags[i].id == PLANC_D_ILLEGAL_CHARACTER &&
-                      res->diag_file[i] == t->file && res->diags[i].offset == t->offset;
-    if (!has_message)
-        return;
-    p->chain++;
-    if (!res->quiet && res->opt.max_chained_illegal_characters > 0 &&
-        p->chain >= res->opt.max_chained_illegal_characters) {
-        res->quiet = 1;
-        res->quiet_ndiags = res->ndiags;
-        res->quiet_file = t->file;
-        res->quiet_offset = t->offset;
-    }
-}
-
-/* A statement was read to its end. If it had no error and no malformed token in it
- * (`bad_before` is p->bad_tokens from before it), the chain of ILLEGAL CHARACTER errors
- * is broken: probe LEX69 has five such errors with two good stores after each and gets
- * all five messages. Measured only with stores as the good statements; a statement with
- * an error of another kind between two malformed tokens is not measured and does not
- * break the chain here. */
-static void statement_done(parser *p, unsigned bad_before)
-{
-    if (!p->failed && p->bad_tokens == bad_before)
-        p->chain = 0;
-}
-
 static void next(parser *p)
 {
-    const planc_token *t = tk(p);
-    if (t->kind == PLANC_TOK_EOF)
+    if (p->eos_back) {                  /* the end of statement that was put back */
+        p->eos_back = NULL;
         return;
-    if (t->kind == PLANC_TOK_ERROR)
-        bad_token_passed(p, t);
+    }
+    if (tk(p)->kind == PLANC_TOK_EOF)
+        return;
     p->i++;
+}
+
+/*
+ * THE ERROR CATCHERS OF PLANC-500 G AFTER A MALFORMED TOKEN
+ *
+ * Rule (docs/measurements/recovery-2026-10-15.md, read in nd500/planc-500-g00.asm and
+ *   checked against probes): the lexer has dropped the rest of the line with its line end
+ *   (illegal_character in lexer.c). The error then goes to the nearest catcher:
+ *   - the statement list of a routine body (08004628): skips to the next end of statement
+ *     or ENDROUTINE and goes on there;
+ *   - a statement list inside IF, CASE, FOR, DO, ON (08004892): ends quietly, nothing
+ *     skipped; the construct then sees the end of statement that was read last (eos_back)
+ *     and carries on with its own checks;
+ *   - a declaration, a whole routine too (080063DC): skips to the next end of statement
+ *     and passes the error on;
+ *   - the statement list of the module (08004628 again): in parse state 1 or 2 (the
+ *     module head and its declarations) it goes on at once; in state 3 or 4 it skips as
+ *     the body list does.
+ *   A malformed token met while a catcher skips is a new error: that catcher is given up
+ *   and the error goes to the next one out. When it goes past the module's catcher, the
+ *   real compiler leaves the COMPILE command and reads no more of the source
+ *   (leave_compile).
+ * Limit: only the error of a malformed token is handled so. Every other message of the
+ *   real compiler raises an error to the same catchers too (BUGS.md B2); ours still gives
+ *   up the statement after those (skip_statement).
+ */
+
+/* The skip of a catcher: symbols are read to the next end of statement, and with
+ * `at_endroutine` to an ENDROUTINE. That symbol is put back (left for the caller): the
+ * statement list goes on there, and a catcher further out that skips next stops at it at
+ * once. Returns the malformed token met on the way - it is gone past: a new error while
+ * the catcher skipped - or NULL. */
+static const planc_token *catcher_skip(parser *p, int at_endroutine)
+{
+    for (;;) {
+        const planc_token *t = tk(p);
+        if (t->kind == PLANC_TOK_EOF)
+            return NULL;
+        if (t->kind == PLANC_TOK_ERROR) {
+            next(p);
+            return t;
+        }
+        if (t->kind == PLANC_TOK_EOS)
+            return NULL;
+        if (at_endroutine && t->kind == PLANC_TOK_KEYWORD && t->sub == (int)PLANC_KW_ENDROUTINE)
+            return NULL;
+        next(p);
+    }
+}
+
+/* An error went past the module's catcher at the malformed token `t`: PLANC-500 G leaves
+ * the COMPILE command there and reads commands from the terminal - no more message, no
+ * summary line (probes LEX48, LEX65, LEX66: the fourth error in a row in a routine body;
+ * at module level it does not happen, LEX71). Going quiet looks like a fault of that
+ * compiler, not a rule of the language. The owner decided on 2026-10-12 that the COMPILER
+ * gives up the same way and the tools do not (PLAN.md "Decided by Ronny" item 2): with
+ * planc_options.max_chained_illegal_characters 0 (the linter, the language server) nothing
+ * happens here and the module's catcher goes on.
+ * Must stay in step with order_diagnostics in support.c: this only notes the place (quiet,
+ * quiet_ndiags, quiet_file, quiet_offset in fe_internal.h); the messages are taken out
+ * there. Not built: after it has gone quiet the real compiler still prints ILLEGAL MODULE
+ * TERMINATION when its next command arrives (in the oracle's compile.log, not a .diag). */
+static void leave_compile(parser *p, const planc_token *t)
+{
+    planc_result *res = p->res;
+    if (res->quiet || res->opt.max_chained_illegal_characters <= 0)
+        return;
+    res->quiet = 1;
+    res->quiet_ndiags = res->ndiags;
+    res->quiet_file = t->file;
+    res->quiet_offset = t->offset;
+}
+
+/* A statement list inside a construct ended on the malformed token `t` (08004892): it puts
+ * back the end of statement it had read last, and the construct reads that next. A message
+ * about it carries the line of `t`: PLANC-500 G gives a message the number of the last line
+ * READ (08007118), and that is the line of the bad token (probe LEX72: EXPECTS "ENDIF" ...
+ * "END OF STATEMENT" on line 10, the line of "9B"). */
+static void put_back_eos(parser *p, const planc_token *t)
+{
+    p->eos_back_tok = *t;
+    p->eos_back_tok.kind = PLANC_TOK_EOS;
+    p->eos_back_tok.sub = 0;
+    p->eos_back_tok.length = 0;
+    p->eos_back_tok.text = NULL;
+    p->eos_back_tok.text_len = 0;
+    p->eos_back = &p->eos_back_tok;
+}
+
+/* The catcher of a statement list met the malformed token at tk(p) (a statement starts
+ * with it, or a statement stopped at it). It is gone past. In a routine body (08004628)
+ * the catcher skips; when that meets another one, the error goes out (p->escape). In a
+ * list inside a construct (08004892) the list ends. Returns 1 if the list ends. */
+static int list_catches(parser *p, int is_body)
+{
+    const planc_token *bad = tk(p);
+    next(p);
+    if (!is_body) {
+        put_back_eos(p, bad);
+        return 1;
+    }
+    if (catcher_skip(p, 1)) {
+        p->escape = 1;
+        return 1;
+    }
+    return 0;
+}
+
+/* The condition of an IF or ELSIF stopped at a malformed token. The expression's catcher
+ * (0800E41E) skips to a symbol of kind 18H to 2FH - of those known: THEN, ENDIF, INCASE,
+ * ENDCASE, ENDFOR, ENDDO, ENDON, ENDROUTINE, the end of statement - puts it back and passes
+ * the error on; the condition's catcher (0800D553) ends it quietly, and the IF goes on and
+ * expects THEN (probe LEX31: EXPECTS "THEN" ILLEGAL SYNTAX "END OF STATEMENT" on the line
+ * after the bad one). LIMIT: kinds 19H-1AH, 1CH, 1FH-22H, 25H-28H, 2AH-2CH, 2EH are not
+ * known (ELSE, ELSIF and DO may be among them); the skip does not stop at those words. */
+static void condition_catches(parser *p)
+{
+    if (tk(p)->kind != PLANC_TOK_ERROR)
+        return;
+    next(p);
+    for (;;) {
+        const planc_token *t = tk(p);
+        if (t->kind == PLANC_TOK_EOF || t->kind == PLANC_TOK_EOS)
+            break;
+        if (t->kind == PLANC_TOK_KEYWORD &&
+            (t->sub == (int)PLANC_KW_THEN || t->sub == (int)PLANC_KW_ENDIF ||
+             t->sub == (int)PLANC_KW_INCASE || t->sub == (int)PLANC_KW_ENDCASE ||
+             t->sub == (int)PLANC_KW_ENDFOR || t->sub == (int)PLANC_KW_ENDDO ||
+             t->sub == (int)PLANC_KW_ENDON || t->sub == (int)PLANC_KW_ENDROUTINE))
+            break;
+        next(p);        /* a malformed token met here ends this catcher: the condition's
+                           catcher ends that error quietly too */
+    }
+    p->failed = 0;
+}
+
+/* The catcher of the module's statement list (08004628): in parse state 1 or 2 (the module
+ * head and its declarations) it goes on at once, nothing skipped (probe LEX71); after a
+ * routine was left by an error (state 3 or 4, p->given_up) it skips as the body's catcher
+ * does, and a malformed token met then takes the error past it: the compile is left. */
+static void module_catches(parser *p)
+{
+    const planc_token *bad;
+    if (!p->given_up)
+        return;
+    bad = catcher_skip(p, 1);
+    if (bad)
+        leave_compile(p, bad);
 }
 
 static int is_kw(parser *p, planc_keyword kw)
@@ -1503,10 +1587,7 @@ static fe_node *parse_init(parser *p)
         expect_punct(p, ')');
         p->ranges = saved;
         /* "(a + 1) * 2" as a start value begins with '(' too: the parser goes back to the
-         * "(" and reads the whole thing again as an expression. A malformed token in
-         * between is therefore gone past twice; bad_token_passed counts it once (its
-         * `counted` list), or one bad start value would be two links of a chain of
-         * ILLEGAL CHARACTER errors. */
+         * "(" and reads the whole thing again as an expression. */
         if (list->nkids == 1 && !is_eos(p) && !is_punct(p, ',') && !is_punct(p, ')')) {
             p->i = list->tok;
             return parse_expr(p, 2);
@@ -2521,7 +2602,12 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
     p->main_pending = (rt->mods & MOD_MAIN) != 0;      /* parse_statements: INISTACK */
     p->body_pending = 1;                               /* parse_statements: "type (" */
     add(p, r, parse_statements(p));
-    {
+    if (p->escape) {
+        /* the body was left by the error of a malformed token: the catcher of the
+         * declaration (080063DC) skips to the end of statement and passes the error on;
+         * the routine has no ENDROUTINE here (recovery-2026-10-15.md, probe LEX67) */
+        catcher_skip(p, 0);
+    } else {
         /* A routine with an out-value must end with a RETURN (probes TYP09, DCL34;
          * docs/measurements/types-2026-10-12.md section 7). The warning is given only
          * for the last statements that were measured - a store, a call, an IF without
@@ -2535,12 +2621,12 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
             diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_RETURN_REQUIRED,
                     "ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN");
     }
-    if (is_kw(p, PLANC_KW_ENDROUTINE))
+    if (is_kw(p, PLANC_KW_ENDROUTINE) && !p->escape)
         forward_types_left(p);                        /* probe FWD05: on this line */
-    if (!accept_kw(p, PLANC_KW_ENDROUTINE)) {
+    if (!p->escape && !accept_kw(p, PLANC_KW_ENDROUTINE)) {  /* p->escape: no ENDROUTINE */
         p->failed = 0;
         error_named(p, tk(p), PLANC_D_MISPLACED, "MISPLACED STATEMENT");
-    } else if (sym_index >= 0) {
+    } else if (!p->escape && sym_index >= 0) {
         /* for the tools: the declaration runs to the end of the ENDROUTINE */
         fe_symrec *sr = &p->res->symrecs[sym_index];
         uint32_t end = prev_token_end(p, sr->info.file);
@@ -3485,6 +3571,7 @@ static fe_node *parse_statement(parser *p)
             next(p);
             add(p, n, parse_expr(p, 1));
             check_condition(p, n->kids[n->nkids - 1]);
+            condition_catches(p);
             expect_kw(p, PLANC_KW_THEN);
             add(p, n, parse_statements(p));
             while (is_kw(p, PLANC_KW_ELSIF)) {
@@ -3492,14 +3579,26 @@ static fe_node *parse_statement(parser *p)
                 p->failed = 0;
                 add(p, n, parse_expr(p, 1));
                 check_condition(p, n->kids[n->nkids - 1]);
+                condition_catches(p);
                 expect_kw(p, PLANC_KW_THEN);
 
                 add(p, n, parse_statements(p));
             }
             if (accept_kw(p, PLANC_KW_ELSE))
                 add(p, n, parse_statements(p));
-            if (!accept_kw(p, PLANC_KW_ENDIF))
-                missing_end(p);
+            /* The real IF expects ENDIF (0800972B): any other symbol is EXPECTS "ENDIF"
+             * ILLEGAL SYNTAX "<it>", the symbol stays, and the IF is done (probe LEX72:
+             * a THEN list that ended on a malformed token leaves the end of statement).
+             * MISSING KEYWORD is the statement list's message when it meets ENDROUTINE
+             * inside a construct (080049B5; probes LEX31, TYP13-TYP15); missing_end. */
+            if (!accept_kw(p, PLANC_KW_ENDIF)) {
+                if (is_kw(p, PLANC_KW_ENDROUTINE) || tk(p)->kind == PLANC_TOK_EOF)
+                    missing_end(p);
+                else {
+                    p->failed = 0;
+                    error_expects(p, "ENDIF");
+                }
+            }
             return n;
         case PLANC_KW_CASE:                           /* S-014..S-020 */
         {
@@ -3906,12 +4005,12 @@ static fe_node *parse_statements(parser *p)
      *   compiler takes one there was not measured.
      */
     int decl_paren = p->body_pending || p->res->opt.target_machine == 100;
+    int is_body = p->body_pending;      /* the statement list of a routine body */
 
     p->body_pending = 0;
     p->main_pending = 0;                              /* blocks inside are not the body */
     for (;;) {
         const planc_token *t;
-        unsigned bad_before;
         size_t first_sym;
         separators(p);
         p->failed = 0;
@@ -3924,6 +4023,19 @@ static fe_node *parse_statements(parser *p)
             next(p);
             continue;
         }
+        if (is_body && is_kw(p, PLANC_KW_ENDIF)) {
+            /* an ENDIF that ends no IF, in the body of a routine: ILLEGAL SYNTAX "ENDIF"
+             * (08004848), and the body's catcher skips to the end of statement (probe
+             * LEX72 line 13). The other closing words at this place are not measured
+             * here; ENDDO is above. */
+            error_syntax(p);
+            next(p);
+            if (catcher_skip(p, 1)) {
+                p->escape = 1;
+                break;
+            }
+            continue;
+        }
         if (ends_block(p)) {
             if (main_body && !has_stack && is_kw(p, PLANC_KW_ENDROUTINE)) {
                 diag_at(p, tk(p), PLANC_SEV_ERROR, PLANC_D_INISTACK_MISSING,
@@ -3933,23 +4045,13 @@ static fe_node *parse_statements(parser *p)
             break;
         }
         t = tk(p);
-        bad_before = p->bad_tokens;
         p->stmt = t;                                  /* for the tools: sym_record */
         first_sym = p->res->nsymrecs;
         if (t->kind == PLANC_TOK_ERROR) {
-            /* a malformed token: the real compiler drops the whole statement without a
-             * second message (docs/measurements/lexer-2026-10-11.md). The lexer has
-             * already dropped the rest of the source line together with its line end, so
-             * "the statement" here runs on into the next line.
-             * OPEN, BUGS.md B1: this fits probes LEX62, LEX02, LEX31 and LEX67 and not
-             * LEX04, where the ENDROUTINE on the next line is honoured. No single rule
-             * fits all the measurements; the messages AFTER the ILLEGAL CHARACTER are
-             * therefore wrong for the probes B1 names (they are in
-             * tests/oracle/TEXT-OPEN). The message itself, its line, and that there is
-             * no second message for the same token are right. To be settled by reading
-             * the real compiler's scanner (nd500/planc-500-g00.asm), not by one more
-             * special case here. The same skip stands in parse_module_items. */
-            skip_statement(p);
+            /* a malformed token: its catcher (docs/measurements/recovery-2026-10-15.md;
+             * list_catches) */
+            if (list_catches(p, is_body))
+                break;
             continue;
         }
         if (is_kw(p, PLANC_KW_MODULE) || is_kw(p, PLANC_KW_PROGRAM)) {
@@ -3998,15 +4100,29 @@ static fe_node *parse_statements(parser *p)
         }
         p->resume = 0;
         sym_close_statement(p, first_sym);
+        if (p->escape) {
+            /* the error of a malformed token came out of a routine declared in this body
+             * (its declaration catcher passed it on): this list's catcher skips */
+            p->escape = 0;
+            if (catcher_skip(p, 1)) {
+                p->escape = 1;
+                break;
+            }
+            continue;
+        }
+        if (tk(p)->kind == PLANC_TOK_ERROR) {
+            /* the statement stopped at a malformed token. LIMIT: the real compiler has a
+             * catcher in the expression parser as well (0800E41E: it skips to THEN or
+             * an end word or the end of statement and passes the error on), one more
+             * level in a chain; not built (recovery-2026-10-15.md, LEX31) */
+            if (list_catches(p, is_body))
+                break;
+            continue;
+        }
         if (p->failed) {
             skip_statement(p);
             continue;
         }
-        if (tk(p)->kind == PLANC_TOK_ERROR) {
-            skip_statement(p);
-            continue;
-        }
-        statement_done(p, bad_before);
         /* Nothing is needed between two statements: where an expression cannot go on, the
          * next statement starts. Measured: "a ++ b" is the statement "a" followed by "++ b"
          * (probe LEX44, one warning for the first), "a @ b" is three statements (three
@@ -4066,27 +4182,54 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
 {
     for (;;) {
         const planc_token *t;
-        unsigned bad_before;
         size_t first_sym;
         separators(p);
         p->failed = 0;
         t = tk(p);
-        bad_before = p->bad_tokens;
         p->stmt = t;                                  /* for the tools: sym_record */
         first_sym = p->res->nsymrecs;
         if (t->kind == PLANC_TOK_EOF)
             return;
         if (t->kind == PLANC_TOK_ERROR) {
-            /* a malformed token: as in parse_statements, and open in the same way
-             * (BUGS.md B1) */
-            skip_statement(p);
+            /* a malformed token where a statement starts: the module's catcher
+             * (recovery-2026-10-15.md) */
+            next(p);
+            module_catches(p);
+            continue;
+        }
+        if (p->given_up && is_kw(p, PLANC_KW_ENDROUTINE)) {
+            /* the ENDROUTINE of the routine an error left: it closes it (parse state 4
+             * to 2, 08004E40) */
+            next(p);
+            p->given_up = 0;
             continue;
         }
         if (is_kw(p, PLANC_KW_ENDMODULE)) {
-            if (in_module)
+            if (in_module && !p->given_up)
                 return;
+            /* in parse state 4 (a routine left by an error is still open) ENDMODULE is
+             * misplaced, and the catcher skips (probe LEX67) */
             error_named(p, t, PLANC_D_MISPLACED, "MISPLACED STATEMENT");
-            skip_statement(p);
+            if (p->given_up) {
+                next(p);
+                module_catches(p);
+            } else
+                skip_statement(p);
+            continue;
+        }
+        if (p->given_up && !starts_declaration(p)) {
+            /* parse state 4: the statements of the routine an error left are still read
+             * as statements, with their messages (probes LEX60, LEX61: "2 =: a" after the
+             * chain gets no message). Not measured: whether they see the routine's own
+             * names (here the routine's scope is closed already). */
+            fe_node *lost = node(p, N_BLOCK);
+            add(p, lost, parse_statement(p));
+            sym_close_statement(p, first_sym);
+            if (tk(p)->kind == PLANC_TOK_ERROR) {
+                next(p);
+                module_catches(p);
+            } else if (p->failed)
+                skip_statement(p);
             continue;
         }
         if (is_kw(p, PLANC_KW_MODULE))
@@ -4223,7 +4366,25 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
             p->resume = 0;
             continue;
         }
-        if (p->failed || tk(p)->kind == PLANC_TOK_ERROR) {
+        if (p->escape) {
+            /* a routine was left by the error of a malformed token and its declaration
+             * catcher passed it on: the module is in parse state 3 or 4 until an
+             * ENDROUTINE, and its catcher skips */
+            p->escape = 0;
+            p->given_up = 1;
+            module_catches(p);
+            continue;
+        }
+        if (tk(p)->kind == PLANC_TOK_ERROR) {
+            /* the declaration stopped at a malformed token: its catcher (080063DC) skips
+             * to the end of statement and passes the error on to the module's */
+            next(p);
+            catcher_skip(p, 0);     /* a second one met here: the module's catcher skips on
+                                       from behind it */
+            module_catches(p);
+            continue;
+        }
+        if (p->failed) {
             skip_statement(p);
             continue;
         }
@@ -4240,7 +4401,6 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
             skip_statement(p);
             continue;
         }
-        statement_done(p, bad_before);
     }
 }
 
@@ -4322,7 +4482,11 @@ static void parse_module(parser *p, fe_node *parent)
         p->failed = 0;
     }
     p->module_broken = saved_broken;
-    if (!accept_kw(p, PLANC_KW_ENDMODULE)) {           /* M-041 */
+    if (p->given_up && tk(p)->kind == PLANC_TOK_EOF) {
+        /* the source ends while a routine left by an error is still open (parse state
+         * 4): PLANC-500 G gives no message and no summary line there (probe LEX67) */
+        p->given_up = 0;
+    } else if (!accept_kw(p, PLANC_KW_ENDMODULE)) {    /* M-041 */
         p->failed = 0;
         error_text(p, tk(p), PLANC_D_MODULE_END, "ILLEGAL MODULE TERMINATION");
     } else if (sym_index >= 0) {

@@ -31,7 +31,7 @@
  * blank, control characters other than tab and the line ends, '#' as the last character
  * of a line, a reserved word cut to ten characters.
  *
- * What happens AFTER a malformed token is BUGS.md B1 and is open: see illegal_character.
+ * What happens AFTER a malformed token: see illegal_character.
  */
 #include "fe_internal.h"
 
@@ -384,41 +384,17 @@ static void finish_token(lexer *lx, planc_token *t)
     fe_push_token(lx->res, t);
 }
 
-/* The real compiler's answer to a malformed token is one "ILLEGAL CHARACTER" and nothing
- * else for that statement. What it does with the input was read from three probes:
- *   LEX31  IF a=2THEN 5=:a ENDIF   -> the next message is on the FOLLOWING line and says
- *                                     EXPECTS "THEN" ... "END OF STATEMENT"
- *   LEX02  INTEGER : abc_          -> the next line (PROGRAM : main) is swallowed
- *   LEX21  listing                 -> no code for the line after the bad one
- * All three fit: the rest of the source line is dropped TOGETHER WITH its line end, so the
- * statement carries on with the next line. That is what is done here.
+/* The real compiler's answer to a malformed token: one "ILLEGAL CHARACTER", and its scanner
+ * then drops the rest of the source line TOGETHER WITH its line end (08000DF7 sets the line
+ * position and length to 0), so the next symbol comes from the next line; in an included
+ * file it also leaves that file (PRE04). That is what is done here. What follows is decided
+ * by the error catchers of the parser (parse.c, catcher_skip and the functions around it;
+ * read in nd500/planc-500-g00.asm and checked against probes LEX02, LEX04, LEX31, LEX62,
+ * LEX65-LEX67, LEX69, LEX71, LEX72: docs/measurements/recovery-2026-10-15.md).
  *
- * OPEN - BUGS.md B1. "All three fit" was the belief when this was written. Later probes
- * showed that this one rule does NOT explain everything the real compiler does after a
- * malformed token:
- *   LEX04  78B =: a / ENDROUTINE          -> the ENDROUTINE on the next line IS honoured,
- *                                            which "the next line is joined" forbids
- *   LEX67  9B =: b / 0.5B =: b / ENDROUTINE -> the ENDROUTINE is lost
- *   LEX62  9B =: b / 1 =: a / 2 =: b      -> no code for "1 =: a", "2 =: b" is compiled
- * "The next line is joined and the statement skipped" fits LEX62, LEX02, LEX31 and LEX67
- * but not LEX04; "the bad token is simply left out" fits LEX62, LEX04 and LEX31 but not
- * LEX67 and LEX02. No rule that fits all of them is known.
- *
- * What is right today: the ILLEGAL CHARACTER message itself, its line, and that no second
- * message is given for the same token. What is wrong for some sources: the messages that
- * FOLLOW. The probes that differ are named in tests/oracle/TEXT-OPEN with this cause.
- *
- * Do not "fix" this by trying another guess against the probes: more probes have not
- * settled it. The way to the cause is to read the scanner and the error routine in the
- * disassembly of the real compiler (nd500/planc-500-g00.asm): find the place that prints
- * ILLEGAL CHARACTER and follow what it does to the input buffer and the parser's state.
- *
- * Two other parts of the front end lean on the shape made here and must stay in step:
- *   - bad_call() in macros.inc turns a macro call that cannot be carried out into the
- *     same thing: one error token that takes the rest of its line and the line end;
- *   - bad_token_passed() in parse.c counts these tokens for the limit on chained
- *     ILLEGAL CHARACTER errors (planc_options.max_chained_illegal_characters) and finds
- *     the message of a token by the token's file and offset, as set here. */
+ * bad_call() in macros.inc turns a macro call that cannot be carried out into the same
+ * thing: one error token that takes the rest of its line and the line end. The parser
+ * finds a token's message by the token's file and offset, as set here. */
 static void illegal_character(lexer *lx, planc_token *t)
 {
     int c;

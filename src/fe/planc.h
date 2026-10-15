@@ -302,14 +302,14 @@ typedef struct {
      * file. May be NULL: every $INCLUDE is then an error. */
     planc_source *(*include)(void *user, const char *name);
     void *include_user;
-    /* How many ILLEGAL CHARACTER errors in a row are reported; 0 = no limit. "In a row":
-     * with no statement between them that was read without an error. When the limit is
-     * reached, nothing more is reported for the rest of the source - no error and no
-     * warning. PLANC-500 G does this after the fourth (probes LEX48, LEX65, LEX66; five
-     * such errors with good statements between them are all reported, probe LEX69:
-     * docs/measurements/lexer-2026-10-11.md). The compiler driver sets 4; a linter or an
-     * editor leaves it 0 and sees every message. The count is kept by the parser: with
-     * lexer_only the option does nothing. */
+    /* 0: every message is reported. Any other value: nothing more is reported - no
+     * error, no warning - from where PLANC-500 G leaves the compile, which is when an
+     * error chain after malformed tokens goes past the module's error catcher (in a
+     * routine body the fourth ILLEGAL CHARACTER in a row, probes LEX48, LEX65, LEX66; at
+     * module level it never happens, LEX71; with good statements between the errors
+     * nothing is cut, LEX69; docs/measurements/recovery-2026-10-15.md). A switch, not a
+     * count: the name is older than the reading of the real compiler. The compiler driver
+     * sets it; a linter or an editor leaves it 0. With lexer_only it does nothing. */
     int max_chained_illegal_characters;
 } planc_options;
 

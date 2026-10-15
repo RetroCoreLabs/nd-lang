@@ -1,0 +1,16 @@
+MODULE lex72
+% B1: a malformed token inside the THEN part of an IF. Read in the real compiler: no
+% catcher in the IF, so the error goes to the catcher of the routine body, which skips
+% to the next statement end; the IF is left and its ENDIF stands alone.
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+IF a = 0 THEN
+  9B =: b
+  2 =: b
+  4 =: b
+ENDIF
+3 =: a
+ENDROUTINE
+ENDMODULE

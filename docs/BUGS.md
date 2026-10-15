@@ -4,41 +4,43 @@ Each entry names a real difference between this compiler and the specification o
 PLANC-500 G compiler. An entry stays here until its cause is found and fixed. Tests that are
 affected name the entry.
 
-## B1 - What the real compiler drops after a malformed token is not understood
+## B1 - What the real compiler drops after a malformed token (built 2026-10-15; PRE04 open)
 
-**Seen in:** message comparison for probes LEX04, LEX05, LEX16, LEX25, LEX26, LEX31, LEX39,
-LEX47, PRE01, PRE02, PRE04 (`tests/oracle/TEXT-OPEN`). LEX02 and LEX03 match word for word
-since a number is named `""` in a message (2026-10-12).
+**Read and built 2026-10-15.** The mechanism was read in the real compiler's code
+(`nd500/planc-500-g00.asm`) and is written with its addresses in
+`docs/measurements/recovery-2026-10-15.md`: the scanner drops the rest of the line with its
+line end; then error catchers decide what is read next - a routine body's statement list skips
+to the next end of statement or ENDROUTINE, a list inside IF/CASE/FOR/DO/ON ends quietly (the
+construct goes on), a declaration skips and passes the error on, the module's list skips only
+in parse state 3 or 4; a bad token met while a catcher skips sends the error one catcher out,
+and past the module's the compile is left (the "silence after four"). Two new probes checked
+the reading where it predicted something not measured before: LEX71 (four bad declarations at
+module level: no silence, the next line is read) and LEX72 (a bad token in a THEN part:
+EXPECTS "ENDIF" ... "END OF STATEMENT", the lone ENDIF refused). Built in `src/fe/parse.c`
+(`catcher_skip`, `list_catches`, `module_catches`, `condition_catches`, `leave_compile`,
+`put_back_eos`); the count of four is gone (`planc_options.max_chained_illegal_characters` is
+now a switch). LEX04, LEX05, LEX16, LEX25, LEX26, LEX31, LEX39, LEX47, LEX60, LEX61, LEX67,
+LEX71, LEX72, PRE01 and PRE02 match the real compiler's messages word for word.
 
-A macro call that cannot be carried out (the wrong number of parameters, a parameter list
-that is not closed, too many calls inside each other) is turned into the same malformed
-token, so what follows such a call is open in the same way (probes MAC05, MAC14, MAC17,
-MAC18, MAC21 match as they stand).
-
-**What is right today:** the `ILLEGAL CHARACTER` message itself, its line, and that no second
-message is given for the same token.
-
-**What is wrong:** the messages that follow. Our front end drops the rest of the line together
-with its line end and then gives up the whole statement. The measurements do not fit one rule:
-
-| Probe | Source | Real compiler |
-|---|---|---|
-| LEX62 | `9B =: b` / `1 =: a` / `2 =: b` | no code for `1 =: a`; `2 =: b` is compiled |
-| LEX04 | `78B =: a` / `ENDROUTINE` | the `ENDROUTINE` is honoured (no further message) |
-| LEX67 | `9B =: b` / `0.5B =: b` / `ENDROUTINE` | the `ENDROUTINE` is lost: `MISPLACED STATEMENT "ENDMODULE"` |
-| LEX02 | `INTEGER : abc_` / `PROGRAM : main` / `INISTACK stack` | `PROGRAM : main` is lost: `MISPLACED STATEMENT "INISTACK"` |
-| LEX31 | `IF a=2THEN 5=:a ENDIF` / `OUTPUT(...)` | `EXPECTS "THEN" ILLEGAL SYNTAX "END OF STATEMENT"` on the OUTPUT line |
-| LEX65, LEX66 | five or six bad lines in a row | four messages, then silence to the end of the file |
-| PRE04 | a bad token in an include file | the rest of the include file is not read |
-
-"The next line is joined to the statement and the statement is skipped" explains LEX62, LEX02,
-LEX31 and LEX67 but not LEX04. "The bad token is simply left out" explains LEX62, LEX04 and LEX31
-but not LEX67 and not LEX02.
-
-**How to find the cause:** read the scanner and the error routine in the disassembly of the
-real compiler (`nd500/planc-500-g00.asm`): find the place that prints `ILLEGAL CHARACTER` and
-follow what it does to the input buffer and to the parser's state. More probes alone have not
-settled it.
+**Open:**
+- PRE04 (`tests/oracle/TEXT-OPEN`): after a bad token in an included file our parser sees none
+  of the main file's lines that follow (no MISPLACED STATEMENT for INISTACK, OUTPUT,
+  ENDROUTINE); that was so before this work too. The cause is in how the lexer ends a stopped
+  include (`lexer.c`, `lx->stop`), not in the catchers - not found yet.
+- Only the error of a malformed token goes to the catchers. Every other message of the real
+  compiler raises the same error (`080035A8`, `0800500A`), so the same catchers decide what
+  follows those too - that is B2 below, and the frame to build it in now exists.
+- The expression's catcher is built for the condition of IF and ELSIF only
+  (`condition_catches`); in other expressions a bad token is handled by the statement list.
+  Token kinds 19H-1AH, 1CH, 1FH-22H, 25H-28H, 2AH-2CH and 2EH are not known, so that skip
+  does not stop at ELSE, ELSIF or DO if they are among them.
+- In parse state 4 after a routine was left, its statements are read at module level with
+  the routine's scope already closed; whether the real compiler still sees the routine's own
+  names there is not measured.
+- A construct word other than ENDIF and ENDDO that stands alone in a routine body is not
+  measured (ours: as before).
+- A macro call that cannot be carried out becomes the same malformed token; whether the real
+  catchers treat it the same is not measured (MAC05, MAC14, MAC17, MAC18, MAC21 match).
 
 ## B2 - Follow-on messages in a statement that already has an error
 

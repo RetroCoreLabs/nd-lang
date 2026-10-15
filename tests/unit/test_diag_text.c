@@ -187,11 +187,12 @@ static int count_messages(const char *name, int limit)
     return n;
 }
 
-/* The limit the compiler driver sets: after the fourth ILLEGAL CHARACTER in a row the
- * real compiler prints nothing more and never gets to its summary line (probes LEX48,
- * LEX65, LEX66). With the limit 4 our list is the real list, message for message, and
- * ends where the real one ends. LEX69 has five such errors with good statements between
- * them: all five are reported.
+/* What the compiler driver sets (any value but 0 works the same, t_chain_limit_is_a_switch):
+ * when an error chain goes past the module's catcher - in a routine body the fourth
+ * ILLEGAL CHARACTER in a row - the real compiler prints nothing more and never gets to its
+ * summary line (probes LEX48, LEX65, LEX66; docs/measurements/recovery-2026-10-15.md). Our
+ * list is the real list, message for message, and ends where the real one ends. LEX69 has
+ * five such errors with good statements between them: all five are reported.
  *
  * Going quiet after four looks like a fault of PLANC-500 G, not a rule of the language.
  * The owner decided on 2026-10-12 that the compiler copies it by default and the tools do
@@ -224,17 +225,19 @@ static void t_chain_no_limit_reports_all(void)
     CHECK(compare_probe_with("lex/LEX65", 0, 0, 0) == 0);
 }
 
-/* The limit is a number, not a switch: other values cut at their own place. */
-static void t_chain_limit_other_values(void)
+/* The option is a switch, not a count: the real compiler leaves the compile where an error
+ * chain goes past the module's catcher (docs/measurements/recovery-2026-10-15.md), which in
+ * a routine body is the fourth error and at module level never happens. Every value but 0
+ * gives that list. */
+static void t_chain_limit_is_a_switch(void)
 {
-    CHECK(count_messages("lex/LEX65", 1) == 1);
-    CHECK(count_messages("lex/LEX65", 2) == 2);
-    CHECK(count_messages("lex/LEX65", 5) == 5);
-    CHECK(count_messages("lex/LEX65", 6) == 6);
-    CHECK(count_messages("lex/LEX65", 7) == 6);
-    /* LEX69: one error, then good statements - a limit of 1 stops at the first */
-    CHECK(count_messages("lex/LEX69", 1) == 1);
-    CHECK(count_messages("lex/LEX69", 2) == 5);
+    CHECK(count_messages("lex/LEX65", 1) == 4);
+    CHECK(count_messages("lex/LEX65", 7) == 4);
+    CHECK(count_messages("lex/LEX69", 1) == 5);
+    /* LEX71: four bad declarations in a row at module level - not cut, and the line after
+     * them is read (the real compiler's list, with its summary line) */
+    CHECK(count_messages("lex/LEX71", 4) == 4);
+    CHECK(compare_probe_with("lex/LEX71", 1, 4, 1) == 1);
 }
 
 static void t_texts_match_with(int limit)
@@ -792,6 +795,6 @@ const ptest_case diag_text_cases[] = {
     { "diag_text.messages_match_with_the_compilers_limit_of_4", t_texts_match_limit_4 },
     { "diag_text.chain_limit_4_is_the_real_compilers_list", t_chain_limit_as_the_real_compiler },
     { "diag_text.chain_no_limit_reports_every_illegal_character", t_chain_no_limit_reports_all },
-    { "diag_text.chain_limit_other_values", t_chain_limit_other_values },
+    { "diag_text.chain_limit_is_a_switch", t_chain_limit_is_a_switch },
     { NULL, NULL }
 };

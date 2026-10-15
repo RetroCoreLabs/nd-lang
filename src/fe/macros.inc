@@ -218,16 +218,10 @@ static void macro_not_measured(parser *p, const planc_token *at, const char *wha
  * the rest of its line with it, line end included (lexer.c, illegal_character). `say` is 0
  * when no ILLEGAL CHARACTER was measured for the case.
  *
- * Open, BUGS.md B1: because the call is turned into the same malformed token, what
- * follows such a call is open in the same way as what follows any malformed token - the
- * real compiler's rule for what it drops is not understood. The five probes named above
- * match the real compiler as they stand; a source of another shape may not.
- *
- * Whether the token made here counts towards the limit on chained ILLEGAL CHARACTER
- * errors is decided in bad_token_passed() in parse.c: it counts when it has an ILLEGAL
- * CHARACTER message of its own, that is with `say` = 1. Whether the real compiler counts
- * a failed macro call is not measured (docs/measurements/lexer-2026-10-11.md, last
- * section). */
+ * What follows the call is then what follows any malformed token: the error catchers of
+ * parse.c (catcher_skip; docs/measurements/recovery-2026-10-15.md). Not measured: whether
+ * the real compiler's catchers treat a failed macro call the same way as a malformed
+ * token met by the scanner; the five probes named above match as they stand. */
 static void bad_call(parser *p, size_t at, int say)
 {
     planc_token err = p->t[at];

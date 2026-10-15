@@ -200,9 +200,14 @@ compiler was never measured on (a control character, `#` at a line end, a string
 closed) get an error of our own (`own_error`) and nothing more is dropped. The scanner never
 fails and always ends with an end-of-file token.
 
-**The limit on chained errors** is not in the scanner. The parser counts
-(`parse.c:bad_token_passed`), and `support.c:order_diagnostics` takes the later messages out.
-`planc` sets the limit to 4, the linter and the language server leave it at 0.
+**What follows a bad token** is not in the scanner. The parser copies the real compiler's
+error catchers (`parse.c:catcher_skip` and the functions after it;
+`docs/measurements/recovery-2026-10-15.md`): a statement list of a routine body skips to the
+next end of statement or ENDROUTINE, a list inside a construct ends, a declaration skips and
+passes the error on, the module's list skips only in parse state 3 or 4; a bad token met while
+a catcher skips sends the error to the next catcher out. When it goes past the module's, the
+real compiler leaves the compile (`parse.c:leave_compile`) and `support.c:order_diagnostics`
+takes the later messages out. `planc` does that, the linter and the language server do not.
 
 ### 3.2 Data structures and cost
 
@@ -686,9 +691,8 @@ manuals' formulas (`layout.inc` header).
   section 8 lists them).
 - For the ND-100 the size-dependent type rules use the ND-100 sizes, but what PLANC-100 says
   was not measured (`BUGS.md` D4).
-- Messages are stored in an array, and two helpers scan it or the token array from the start
-  each time: `bad_token_passed` and `order_diagnostics` (messages times tokens). Not measured
-  as a problem.
+- Messages are stored in an array, and `order_diagnostics` scans the token array from the
+  start for each message (messages times tokens). Not measured as a problem.
 
 ### 6.7 Alternatives and why not
 

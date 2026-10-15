@@ -1,6 +1,6 @@
 # nd-lang - plan
 
-**Next:** B5 rest (DCL06); then phase C in order (C1, C2, C6 ...).
+**Next:** C1 rest (PRE04), then C2 in the frame of `docs/measurements/recovery-2026-10-15.md`; B5 (DCL06) and B2 (B3) wait on a run of the real compiler on a CPU that is not nd500x's.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
@@ -66,8 +66,8 @@ Exit gate: `TEXT-OPEN` and `tests/tutorial/TEXT-OPEN` empty, or each line a name
 
 | # | Todo | Done when |
 |---|---|---|
-| C1 | B1: read the scanner and the error routine in `nd500/planc-500-g00.asm`; find what is dropped after a bad token | the 11 B1 probes match |
-| C2 | B2: follow-on messages after an error, one probe and one rule per case | the 28 B2 probes match |
+| C1 | B1 rest: PRE04 - after a bad token in an included file the parser sees none of the main file's lines that follow (lexer `lx->stop`) | PRE04 matches |
+| C2 | B2: follow-on messages after an error. Every message of the real compiler raises the error the catchers of `docs/measurements/recovery-2026-10-15.md` take (built for malformed tokens in `src/fe/parse.c`); give the other messages the same path, one probe per case | the 28 B2 probes match |
 | C6 | The 15 tutorial message differences | `tests/tutorial/TEXT-OPEN` empty |
 | C7 | B4 rest: set constant first in an inner block on PLANC-100; declaration at the start of an inner block | probes on both compilers, built |
 | C8 | A3: a set whose range starts at 1 (NOT, ABS, set operators, constants) | measured, built or refused by name |
