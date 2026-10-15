@@ -4337,7 +4337,7 @@ static fe_node *parse_statements(parser *p)
             else
                 parse_decl_statement(p, block);
             block->ivalue = block->nkids;             /* ivalue counts the declarations */
-        } else if (is_kw(p, PLANC_KW_IMPORT)) {
+        } else if (is_kw(p, PLANC_KW_IMPORT) && (!is_body || p->shadow_refused)) {
             /* IMPORT inside a routine is MISPLACED STATEMENT "IMPORT" wherever it
              * stands: as the first line of the body, after a local and after a
              * statement (probes IMP04, IMP05, IMP09). Until 2026-10-12 ours took it in
