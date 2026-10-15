@@ -22,6 +22,7 @@ static const ptest_case *const tables[] = {
     using_cases,
     types_cases,
     symbols_cases,
+    order_cases,
     NULL
 };
 
