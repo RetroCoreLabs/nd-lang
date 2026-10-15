@@ -71,6 +71,7 @@ typedef struct {
     int                 file;        /* index of this source in res->files */
     uint32_t            gbase;       /* lines the compiler read before this source */
     int                 stop;        /* 1: no more of this source is read */
+    int                 exit_stop;   /* 1: it stopped at a $EXIT; the end token then has sub 1 */
     int                 expansion;   /* 1: the source is the text a macro call stands for */
     uint32_t            checked_line; /* the last line whose length was checked */
 } lexer;
@@ -1143,7 +1144,7 @@ static void lex_directive(lexer *lx, const cchar *first)
      * there the token is left for the parser, which gives an error of our own
      * (directives.inc, command). */
     if (t.sub == PLANC_CMD_EXIT && lx->file == 0 && !lx->expansion)
-        lx->stop = 1;
+        lx->stop = lx->exit_stop = 1;
 }
 
 static void lex_simple(lexer *lx, const cchar *first, planc_tok_kind kind, int sub)
@@ -1168,6 +1169,7 @@ static void lex_source(lexer *lx)
             planc_token t;
             memset(&t, 0, sizeof t);
             t.kind = PLANC_TOK_EOF;
+            t.sub = lx->exit_stop;      /* 1: the end of the source is a $EXIT (probes CMD35, EOF03) */
             t.offset = lx->st.pos;
             t.line = lx->st.line;
             t.column = lx->st.column;
@@ -1201,9 +1203,12 @@ static void lex_source(lexer *lx)
         ch = rd(lx);
 
         if (ch.kind == C_EOF) {
-            if (lx->file != 0 && !lx->expansion)
+            int ran_out = lx->file != 0 && !lx->expansion;
+            if (ran_out)
                 res->include_ran_out = 1;    /* an included file with no $EOF: see $EOF */
-            lex_simple(lx, &ch, PLANC_TOK_EOF, 0);
+            /* sub 1: ILLEGAL MODULE TERMINATION is given where this token stands (probes PRE07,
+             * PRE08); the end of the main file gives none (EOF01) */
+            lex_simple(lx, &ch, PLANC_TOK_EOF, ran_out);
             break;
         }
         if (ch.kind == C_EOL) {

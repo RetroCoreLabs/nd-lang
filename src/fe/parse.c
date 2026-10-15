@@ -4776,6 +4776,10 @@ static void parse_module(parser *p, fe_node *parent)
         /* the source ends while a routine left by an error is still open (parse state
          * 4): PLANC-500 G gives no message and no summary line there (probe LEX67) */
         p->given_up = 0;
+    } else if (tk(p)->kind == PLANC_TOK_EOF && !tk(p)->sub) {
+        /* The source ends with no ENDMODULE and no $EXIT: PLANC-500 G gives no message and no
+         * summary line (probes EOF01 after the last routine, EOF02 inside one). The message
+         * ILLEGAL MODULE TERMINATION belongs to the $EXIT (below). Summary line: not built. */
     } else if (!accept_kw(p, PLANC_KW_ENDMODULE)) {    /* M-041 */
         p->failed = 0;
         error_text(p, tk(p), PLANC_D_MODULE_END, "ILLEGAL MODULE TERMINATION");

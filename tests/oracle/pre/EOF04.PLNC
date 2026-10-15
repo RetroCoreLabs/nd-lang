@@ -1,0 +1,9 @@
+MODULE cmd
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+$EXIT
+PROGRAM : main
+  INISTACK stack
+  7 =: n
+ENDROUTINE
+ENDMODULE

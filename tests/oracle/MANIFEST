@@ -743,3 +743,7 @@ dcl/ROL02
 dcl/ROL03
 be/FS02
 be/RQ02
+pre/EOF01
+pre/EOF02
+pre/EOF03
+pre/EOF04
