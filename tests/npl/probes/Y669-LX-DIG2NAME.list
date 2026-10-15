@@ -1,0 +1,7 @@
+
+SUBR S
+A:=12X
+***** ERROR, ILL. OPERATION  -12X-
+
+RBUS
+@EOF

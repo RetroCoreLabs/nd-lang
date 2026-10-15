@@ -1,6 +1,6 @@
 # Plan: NPL compiler complete, a working VS Code extension, the MAC assembler in this repository
 
-**Next:** phase 1 (the listing file) and phase 4 (the extension carries no server).
+**Next:** phase 1 (the second corpus, NPL-CLEAN version J) and phase 4 (the extension carries no server).
 
 This file holds outstanding work only. A finished todo is deleted; its facts go into `docs/npl/*.md` or `docs/mac-c-move-plan.md`.
 Each phase has a gate that is measured, never assumed. Reference material (the language, the oracle, the measured rules) stays in
@@ -30,8 +30,6 @@ probe. Nothing is implemented from the manual alone (`copy-the-real-compiler` ru
       `WRDMT+30` and writes `MIN (HOME` at source line 300. Not matched by the 2026-10-14 decision (no matching after an error).
       The 32 `OPEN` probes are the same kind (28 junk statements over 128 bytes, Y605 after a failed `DISP`) or forms no real
       source uses (Y701, Y702, Y711, the `#` constants)."
-- [ ] **The listing file.** The real compiler writes `NAME.LIST` (manual 8.5.1, asterisks under the line). Probe it in file mode;
-      implement from the probe; the test compares the file byte for byte.
 - [ ] **The second corpus** (the 25 units of `NPL-SOURCE-2/NPL-CLEAN`, version J, 1985): strip the `@DEV` lines the way `clean-unit.py`
       strips the s3vs-4 units, compile them on the oracle, compare. Earlier text equal only for N07, N13, N18 because the `@DEV` lines
       were left in; that run is not meaningful and is not counted.

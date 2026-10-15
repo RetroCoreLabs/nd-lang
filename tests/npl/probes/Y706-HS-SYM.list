@@ -1,0 +1,5 @@
+
+SYMBOL S1=#AB
+SUBR S
+RBUS
+@EOF

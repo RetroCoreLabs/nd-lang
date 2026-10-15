@@ -1,0 +1,5 @@
+
+INTEGER ARRAY IA:=(#AB,##C,#35)
+SUBR S
+RBUS
+@EOF

@@ -1,0 +1,7 @@
+
+REAL R:=2+1.5
+***** ERROR IN DATA EXPR   -R-
+
+SUBR S
+RBUS
+@EOF

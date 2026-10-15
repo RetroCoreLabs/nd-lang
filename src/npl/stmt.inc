@@ -1556,7 +1556,7 @@ static void kill_lines(C *c, const char *const *names, int count)
     }
 }
 
-static void flush_kill(C *c)
+static void flush_kill(C *c, int line)
 {
     const char *names[MAXKILL];
     int hs[MAXKILL], order[MAXKILL], ks[MAXKILL], n = 0;
@@ -1583,6 +1583,13 @@ static void flush_kill(C *c)
         for (int i = 0; i < n; i++) {
             Sym *s = &c->sym[ks[order[i]]];
             int undef = (s->kind == SK_LABEL && !s->defined) || s->pending;   /* =? names too (U20) */
+            if (undef) {
+                /* the same flag (bit 1 of the symbol's word 4) writes %****UNDEF: NAME to the listing as a line of its
+                 * own before the name goes into )KILL (0x67CC..0x67D5; measured: Y651, Y652, Y653) */
+                char ul[24];
+                snprintf(ul, sizeof ul, "%%****UNDEF: %s", names[order[i]]);
+                listing_add(c, line, ul, 1);
+            }
             if (i > 0 && (undef || cnt == 8)) {
                 out_line(c, b.p ? b.p : "");
                 free(b.p);
@@ -1619,7 +1626,7 @@ static void do_rbus(C *c)
     adv(c);
     if (!c->in_subr && !c->ghost) { error_at(c, E_STATEMENT, NULL, t); skip_stmt(c); return; }
     out_line(c, ")FILL");
-    flush_kill(c);
+    flush_kill(c, t->line + 1);
     if (c->nnest) {
         report(c, E_NO_FI_OD, NULL, t, t->line + 1, 0);
         c->nnest = 0;
@@ -2133,6 +2140,57 @@ static void result_text(Buf *b, npl_result *r_text, char **dst, size_t *len)
     *len = b->n;
 }
 
+/* The listing file (NAME.LIST, the second file of @DEV). Every source line is written as a line end and then the line,
+ * so the file starts with an empty line and its last line has no line end. A message comes after the line the compiler
+ * had read when it found it (its line counter less one): a line end, ***** and the message, a line end; every message
+ * after the first has one more empty line before it (measured: Y676, Y693, Y712, Y717, U44, U45). */
+static void listing_entry(C *c, int m, int *nmsg, Buf *out)
+{
+    if (c->lst_raw[m]) {
+        /* a line of its own, written like a source line (%****UNDEF: NAME) */
+        buf_str(out, "\n");
+        buf_str(out, c->lst_text[m]);
+        return;
+    }
+    buf_str(out, *nmsg ? "\n\n" : "\n");
+    buf_str(out, c->lst_text[m]);
+    buf_str(out, "\n");
+    (*nmsg)++;
+}
+
+static void build_listing(C *c, const char *src, size_t len, Buf *out)
+{
+    size_t i = 0;
+    int line = 0, m = 0, nmsg = 0;
+    while (i < len) {
+        size_t e = i;
+        while (e < len && src[e] != '\n') e++;
+        size_t ll = e - i;
+        while (ll && src[i + ll - 1] == '\r') ll--;
+        line++;
+        buf_str(out, "\n");
+        buf_add(out, src + i, ll);
+        for (; m < c->nlst && c->lst_line[m] <= line + 1; m++) listing_entry(c, m, &nmsg, out);
+        i = e < len ? e + 1 : e;
+    }
+    {
+        /* the source is read up to the @EOF line that ends the input (the oracle types it after the file); a source
+         * without one is compiled as if it were there, so the listing has it as its last line too */
+        size_t e = len;
+        while (e > 0 && (src[e - 1] == '\n' || src[e - 1] == '\r' || src[e - 1] == ' ')) e--;
+        size_t s = e;
+        while (s > 0 && src[s - 1] != '\n') s--;
+        while (s < e && src[s] == ' ') s++;
+        if (!(e - s >= 4 && !strncmp(src + s, "@EOF", 4))) {
+            line++;
+            for (; m < c->nlst && c->lst_line[m] <= line; m++) listing_entry(c, m, &nmsg, out);
+            buf_str(out, "\n@EOF");
+        }
+    }
+    for (; m < c->nlst; m++) listing_entry(c, m, &nmsg, out);
+    if (!out->p) buf_add(out, "", 0);
+}
+
 int npl_compile(const char *src, size_t len, npl_result *out) { return npl_compile_ex(src, len, NULL, out); }
 
 int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_result *out)
@@ -2201,6 +2259,26 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
     console_end(&c);
     result_text(&c.mac, out, &out->mac, &out->mac_len);
     result_text(&c.diag, out, &out->diag, &out->diag_len);
+    {
+        Buf lst = { 0, 0, 0 };
+        build_listing(&c, src, len, &lst);
+        if (c.lib_skip || c.ts.open_mac || c.eof_lost || c.ts.open_cmd) {
+            /* the compile ended at END OF FILE: like the text file, the listing holds only the whole 512 byte blocks
+             * written out, a line end counting as CR LF (measured: Y623..Y627, an empty listing) */
+            size_t crlf = 0, keep = 0;
+            for (size_t k = 0; k < lst.n; k++) {
+                crlf += lst.p[k] == '\n' ? 2 : 1;
+                if (crlf % 512 == 0) keep = k + 1;
+            }
+            lst.n = keep;
+            lst.p[keep] = 0;
+        }
+        out->list = lst.p;
+        out->list_len = lst.n;
+    }
+    free(c.lst_line);
+    free(c.lst_text);
+    free(c.lst_raw);
     out->errors = c.errors;
     out->linemap = c.lmap;
     out->diags = c.dg;
@@ -2218,6 +2296,9 @@ void npl_result_free(npl_result *r)
     free(r->diag);
     free(r->linemap);
     free(r->diags);
+    free(r->list);
+    r->list = NULL;
+    r->list_len = 0;
     r->diags = NULL;
     r->ndiags = 0;
     r->linemap = NULL;

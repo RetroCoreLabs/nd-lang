@@ -1,0 +1,7 @@
+
+SUBR S
+TAD:=-1.5
+***** ERROR, ILL. OPERATION  -TAD-
+
+RBUS
+@EOF

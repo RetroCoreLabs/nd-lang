@@ -1,0 +1,5 @@
+
+INTEGER IX:=1.5
+SUBR S
+RBUS
+@EOF

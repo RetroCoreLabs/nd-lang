@@ -1,0 +1,8 @@
+
+SUBR S
+INTEGER ARRAY A1(3)
+A:=A1
+***** ERROR, ILL. ELEM  -A1-
+
+RBUS
+@EOF

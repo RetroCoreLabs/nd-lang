@@ -1,0 +1,5 @@
+
+REAL ARRAY RA:=(1.5,2.0)
+SUBR S
+RBUS
+@EOF

@@ -1,0 +1,7 @@
+
+SYMBOL S1=1.5
+***** ERROR IN DECL  -S1-
+
+SUBR S
+RBUS
+@EOF

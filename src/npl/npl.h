@@ -50,6 +50,8 @@ typedef struct {
     size_t nlinemap;
     npl_diag *diags; /* every message, in the order they were found (owned; npl_result_free frees it) */
     size_t ndiags;
+    char *list;      /* the listing file (NAME.LIST of the real compiler): the source lines with the messages after them */
+    size_t list_len;
 } npl_result;
 
 /* Compile one NPL source (the lines of one @DEV unit; no @DEV line is needed). The result

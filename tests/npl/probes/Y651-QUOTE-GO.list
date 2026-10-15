@@ -1,0 +1,7 @@
+
+SUBR S
+MIN "LBL"
+GO LBL
+RBUS
+%****UNDEF: LBL
+@EOF

@@ -1,5 +1,5 @@
 /* main.c - the npl program, the NPL compiler on the command line and in the editor:
- *   npl [--messages=classic|modern|json] IN.npl [OUT.mac [OUT.diag [OUT.map]]]
+ *   npl [--messages=classic|modern|json] [--list=OUT.list] IN.npl [OUT.mac [OUT.diag [OUT.map]]]
  *   npl --list-errors
  *   npl --grammar        the words of NPL as JSON, from the compiler's own tables (for the editor colouring)
  *   npl --lsp            the editor mode: the language server on standard input and output (src/npl_lsp)
@@ -12,6 +12,8 @@
  *            The shape of gcc output, so an editor (VS Code problem matcher) and make-style tools can read it.
  *   json     a JSON array, one object per message, with the code, the severity, the range, both texts: for the editor
  *            extension and for other tools.
+ * --list=FILE writes the listing, the second file of the real compiler's @DEV (NAME.LIST): the source lines with each
+ *   message after the line where it was found.
  * --list-errors prints the table of messages: code, text of the real compiler, plain text. */
 #include "npl.h"
 #include "npl_lsp.h"
@@ -69,6 +71,7 @@ int main(int argc, char **argv)
     npl_options opt;
     const char *av[8];
     int ac = 0, form = FORM_CLASSIC;
+    const char *list_file = NULL;     /* --list=FILE: the listing, as the real compiler's NAME.LIST */
     memset(&opt, 0, sizeof opt);
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--list-errors")) { list_errors(); return 0; }
@@ -77,11 +80,12 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--messages=classic")) form = FORM_CLASSIC;
         else if (!strcmp(argv[i], "--messages=modern")) form = FORM_MODERN;
         else if (!strcmp(argv[i], "--messages=json")) form = FORM_JSON;
+        else if (!strncmp(argv[i], "--list=", 7) && argv[i][7]) list_file = argv[i] + 7;
         else if (!strncmp(argv[i], "--", 2) && argv[i][2]) { fprintf(stderr, "npl: unknown option %s\n", argv[i]); return 2; }
         else if (ac < 8) av[ac++] = argv[i];
     }
     if (ac < 1) {
-        fprintf(stderr, "usage: npl [--messages=classic|modern|json] IN.npl [OUT.mac [OUT.diag [OUT.map]]]\n       npl --list-errors\n       npl --grammar\n       npl --lsp\n");
+        fprintf(stderr, "usage: npl [--messages=classic|modern|json] [--list=OUT.list] IN.npl [OUT.mac [OUT.diag [OUT.map]]]\n       npl --list-errors\n       npl --grammar\n       npl --lsp\n");
         return 2;
     }
     f = fopen(av[0], "rb");
@@ -114,6 +118,12 @@ int main(int argc, char **argv)
             for (size_t i = 0; i < res.nlinemap; i++) fprintf(f, "%d\n", res.linemap[i]);
             fclose(f);
         }
+    }
+    if (list_file) {
+        f = fopen(list_file, "wb");
+        if (!f) { perror(list_file); return 2; }
+        fwrite(res.list, 1, res.list_len, f);
+        fclose(f);
     }
     npl_result_free(&res);
     free(buf);

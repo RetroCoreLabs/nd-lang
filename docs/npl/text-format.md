@@ -152,6 +152,24 @@ line where the error was found. (X01..X09, N26, N27)
 
 After the last line: `- END OF COMPILATION` and `n ERRORS DETECTED`.
 
+### The listing file (`NAME.LIST`, the second file of `@DEV`)
+
+Measured 2026-10-15 on 117 real listings from the oracle runs (the probes Y600..Y720 and the units U44, U45), 113
+equal with `npl --list=FILE`; the probes keep the real one as `NAME.list` and `tools/npl/compare.sh` checks it.
+
+- Every source line is written as a line end and then the line, so the file starts with an empty line and its last
+  line (`@EOF`, the line that ends the input) has no line end. Line ends are LF only, no CR.
+- A message comes after the line the compiler had read when it found it (the line counter of the message, less one):
+  a line end, `*****` and the message without its place (`***** ERROR IN DECL  -R-`), a line end. Every message after
+  the first has one more empty line before it, so two messages from one line have two empty lines between them.
+- At `RBUS` a label that is used and never defined (the names that start a `)KILL` line of their own) gets a line of
+  its own after the `RBUS` line: `%****UNDEF: LBL` (67CC..67D5; Y651, Y652, Y653). The MAC text does not have it.
+- When the compile ends at END OF FILE, the listing holds only the whole 512-byte blocks written out, like the MAC
+  text: a short one is empty (Y623..Y627).
+- Not known: a tab. The line reader turns a tab into one blank (5F37, 5F58), and `ndtool` puts the tab on the pack
+  unchanged, but the real listing of `A:=<tab>1` shows four blanks (Y660). One sample does not give the rule, and no
+  real source has a tab, so Y660 has no `.list`. The open probes Y701, Y702, Y711 differ in their listings too.
+
 ## 9. Rules found with the prelude-wrapped SINTRAN units (U-numbers: `tools/npl/compare-units.py`)
 
 Measured on the real compiler; the probes that hold a rule are named. Rules marked (units) were seen

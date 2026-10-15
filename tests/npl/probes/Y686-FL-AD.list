@@ -1,0 +1,7 @@
+
+SUBR S
+AD:=1.5
+***** ERROR, ILL. OPERATION  -AD-
+
+RBUS
+@EOF

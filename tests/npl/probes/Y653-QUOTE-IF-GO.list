@@ -1,0 +1,7 @@
+
+SUBR S
+MIN "LBL"; A:=1
+IF A=1 GO LBL
+RBUS
+%****UNDEF: LBL
+@EOF

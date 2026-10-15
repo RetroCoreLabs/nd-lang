@@ -1,0 +1,5 @@
+
+SUBR S
+A:=#AB+1
+RBUS
+@EOF

@@ -1,0 +1,11 @@
+
+SUBR S
+@ICR
+INTEGER V,
+W
+@DEC;
+***** ERROR IN DECL  -W-
+
+RBUS;
+@CR;
+@EOF

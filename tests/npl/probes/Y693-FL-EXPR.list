@@ -1,0 +1,7 @@
+
+REAL R:=1.5+2
+***** ERROR IN DECL  -R-
+
+SUBR S
+RBUS
+@EOF

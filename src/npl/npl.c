@@ -804,6 +804,10 @@ typedef struct {
     char dexpr_name[8];      /* the name ERROR IN DATA EXPR shows: the last name looked up (B-0x30 of NPL-1896D) */
     char dexpr_outer[8];     /* for a quote: the last name of the statement before the quote */
     int dexpr_float;         /* the data expression was a floating constant (type 3, written [1.5) */
+    int *lst_line;           /* every message for the listing: the line counter when it came, and its text after the place */
+    char (*lst_text)[128];
+    int *lst_raw;            /* 1: a line of its own in the listing (%****UNDEF: NAME), not a message */
+    int nlst, caplst;
     int quote_kept;          /* the quote reader stopped at = in a quote that is not closed: ILL. ELEM, and the rest of the line is not lost (Y622) */
     int quiet_next;          /* the error of the next report() has been written already (the unclosed quote) */
     int swallow_next;        /* an error was found on the line end: that end is passed and the next statement is lost with it */
@@ -1210,6 +1214,22 @@ static void console_end(C *c)
 
 /* The one place where an error of a statement is written, for every code of the table. `at` is the token the compiler
  * blames; `line` is the number the console text of the real compiler shows. */
+/* one entry of the listing beyond the source lines: a message (raw 0) or a line of its own (raw 1), with the line counter
+ * of the compiler when it was written */
+static void listing_add(C *c, int line, const char *text, int raw)
+{
+    if (c->nlst == c->caplst) {
+        c->caplst = c->caplst ? c->caplst * 2 : 32;
+        c->lst_line = (int *)realloc(c->lst_line, (size_t)c->caplst * sizeof *c->lst_line);
+        c->lst_text = (char (*)[128])realloc(c->lst_text, (size_t)c->caplst * sizeof *c->lst_text);
+        c->lst_raw = (int *)realloc(c->lst_raw, (size_t)c->caplst * sizeof *c->lst_raw);
+    }
+    c->lst_line[c->nlst] = line;
+    snprintf(c->lst_text[c->nlst], sizeof c->lst_text[0], "%s", text);
+    c->lst_raw[c->nlst] = raw;
+    c->nlst++;
+}
+
 static void report(C *c, int code, const char *elem, const Tok *at, int line, int statement_level)
 {
     char hdr[96], msg[256], ctext[96];
@@ -1240,6 +1260,12 @@ static void report(C *c, int code, const char *elem, const Tok *at, int line, in
     }
     if (elem) snprintf(msg, sizeof msg, "%s%s%s%s-%s-", hdr, mid, text, code == E_DATA_EXPR ? "   " : "  ", elem);   /* DATA EXPR has three blanks (measured: U44) */
     else snprintf(msg, sizeof msg, "%s%s%s", hdr, mid, text);
+    {
+        /* the listing has the message without its place: ***** ERROR IN DECL  -R- (measured: Y676, Y693, U44) */
+        char lt[128];
+        snprintf(lt, sizeof lt, "*****%s", msg + strlen(hdr));
+        listing_add(c, line, lt, 0);
+    }
     memset(&d, 0, sizeof d);
     d.severity = NPL_DIAG_ERROR;
     snprintf(d.code, sizeof d.code, "%s", ERR[code].code);

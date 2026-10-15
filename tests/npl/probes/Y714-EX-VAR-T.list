@@ -1,0 +1,8 @@
+
+INTEGER VV
+SUBR S
+A:=VV T
+***** ERROR IN EXPR.  -T-
+
+RBUS
+@EOF
