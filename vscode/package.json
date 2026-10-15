@@ -6,7 +6,7 @@
   "publisher": "retrocorelabs",
   "repository": {
     "type": "git",
-    "url": "https://github.com/RetroCoreLabs/new-planc"
+    "url": "https://github.com/RetroCoreLabs/nd-lang"
   },
   "engines": {
     "vscode": "^1.82.0"

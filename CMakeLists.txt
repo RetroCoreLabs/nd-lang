@@ -3,7 +3,7 @@
 #   cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on-failure
 #
 cmake_minimum_required(VERSION 3.16)
-project(new_planc C)
+project(nd_lang C)
 
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)

@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================================
-REM build.bat - build new-planc on 64-bit Windows with MinGW GCC (w64devkit),
+REM build.bat - build nd-lang on 64-bit Windows with MinGW GCC (w64devkit),
 REM CMake and Ninja. The same tool chain as the sibling repository nd500x.
 REM No other Windows compiler is supported.
 REM

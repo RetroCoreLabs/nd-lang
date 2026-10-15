@@ -1072,6 +1072,24 @@ p('Y590-S7-CALL-GO', 'SUBR S\nIF A=1 THEN\n  CALL S; GO L1\nELSE\n  A:=2\nFI\nL1
 p('Y591-S8-GO-SEMI', 'SUBR S\nIF A=1 THEN\n  GO L1;\nELSE\n  A:=2\nFI\nL1: EXIT\nRBUS\n')
 p('Y592-S9-BLANK', 'SUBR S\nIF A=1 THEN\n  GO L1\n\nELSE\n  A:=2\nFI\nL1: EXIT\nRBUS\n')
 
+# 2026-10-14: a quote ends at a semicolon or a comment, a name read in a statement, a condition with no relation, FOR/IF with
+# nothing after them (U01); goldens from the real compiler
+p('Y594-D1-DISPERR', 'SUBR S\nDISP SUWA=NOTDEF\n  INTEGER A1\nPSID\nINTEGER B1\nB1:=1\nA1:=2\nRBUS\n')
+p('Y595-D3-NOFIELD', 'SUBR S\nDISP SUWA=NOTDEF\nPSID\nINTEGER B1\nB1:=1\nRBUS\n')
+p('Y596-D4-PTR', 'SUBR S\nDISP SUWA=NOTDEF\nPSID\nINTEGER B1,B2\nINTEGER POINTER P1\nA:=L=:"P1"\nB2:=3\nRBUS\n')
+p('Y597-E1-NEXTSUBR', 'SUBR S\nDISP SUWA=NOTDEF\nPSID\nINTEGER B1\nRBUS\nSUBR T\nINTEGER B2\nB2:=1\nRBUS\n')
+p('Y598-E3-SYMBOL', 'SUBR S\nDISP SUWA=NOTDEF\nPSID\nSYMBOL K1=5\nA:=K1\nINTEGER ARRAY B1(3)\nDATA(5)\nRBUS\n')
+p('Y599-E4-TWOFIELD', 'SUBR S\nDISP SUWA=NOTDEF\nINTEGER A1\nINTEGER A2\nPSID\nINTEGER B1\nA1:=1\nA2:=2\nB1:=3\nRBUS\n')
+p('Y600-E6-GLOBAL', 'DISP SUWA=NOTDEF\nPSID\nINTEGER B1\nSUBR S\nB1:=1\nRBUS\n')
+p('Y601-D2-ARRAY', 'SUBR S\nDISP SUWA=NOTDEF\n  INTEGER ARRAY A1(0)\nPSID\nINTEGER B1\nB1:=1\nA1:=2\nRBUS\n')
+p('Y602-E2-TWODISP', 'SUBR S\nDISP SUWA=NOTDEF\nPSID\nINTEGER B1\nB1:=1\nDISP SUWB=SUWA\nPSID\nINTEGER B2\nB2:=1\nRBUS\n')
+p('Y603-E5-USE-BEFO', 'SUBR S\nDISP SUWA=NOTDEF\nINTEGER A1\nINTEGER A2\nA1:=1\nA2:=2\nPSID\nB1:=3\nRBUS\n')
+p('Y604-Z1-FI-CMT', 'SUBR S\n@ICR;\nFI % COMMENT\nA:=1;\nA:=2;\nRBUS\n@CR;\n')
+p('Y605-Z4-UNDEF-OD', 'SUBR S\n@ICR;\nX+1=:U % WRITE\nOD\nMIN 5; 0/ \nA:=2;\nRBUS\n@CR;\n')
+p('Y606-W1-FULL-THE', 'SUBR S\n@ICR;\nA:=1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1;\nB:=2;\nX+1=:U\nOD\nA:=2;\nA:=3;\nRBUS\n@CR;\n')
+p('Y607-W2-ERR-THEN', 'SUBR S\n@ICR;\nA:=NOTDEF;\nB:=2;\nX+1=:U\nOD\nA:=2;\nA:=3;\nRBUS\n@CR;\n')
+p('Y608-W5-PLAIN', 'SUBR S\n@ICR;\nB:=2;\nX+1=:U\nOD\nA:=2;\nA:=3;\nRBUS\n@CR;\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):

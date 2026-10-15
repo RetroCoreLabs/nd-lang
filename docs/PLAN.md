@@ -1,4 +1,4 @@
-# new-planc - plan
+# nd-lang - plan
 
 **Next:** B5 - the probes that trap under SINTRAN III (H18); then phase C in order (C1, C2, C6 ...).
 

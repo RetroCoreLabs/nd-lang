@@ -1,4 +1,4 @@
-# new-planc
+# nd-lang
 
 A new compiler for Norsk Data's PLANC language, written in C, that runs on Linux, macOS and
 Windows and produces
