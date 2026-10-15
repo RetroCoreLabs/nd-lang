@@ -106,11 +106,10 @@ server is not inside the package and is not on the PATH, so an installed extensi
 
 ## Phase 5: the MAC assembler comes into this repository (go-ahead given 2026-10-15)
 
-Steps 1 to 3 of `docs/mac-c-move-plan.md`. TSS is not touched.
+Steps 1 to 3 of `docs/mac-c-move-plan.md` are done (pin `074744d`). TSS is not touched.
 
 - [ ] `build.bat test` on Windows runs `mac_unit` as part of the whole (blocked by phase 0; the target alone passes on Windows today).
-- [ ] Commit and push (`git remote -v` first); the commit id is the TSS pin, written into `docs/mac-c-move-plan.md`.
-- [ ] `docs/npl/plan.md` phase 8 and `docs/PLAN.md` line for the owner: "BRF output in `src/mac`, this repository".
+- [ ] `docs/PLAN.md` (the owner edits it) gets the line: "MAC assembler: `src/mac`, test `mac_unit` 732; BRF output is phase 7 of `docs/plan-npl-mac-editor.md`".
 - Gate: `mac_unit` 732 passed in WSL and on Windows; the rest of `ctest` unchanged.
 
 ## Phase 6: TSS switches to the submodule (waits until nd-lang is public, owner 2026-10-15)

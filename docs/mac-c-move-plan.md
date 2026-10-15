@@ -113,4 +113,4 @@ there, because TSS's whole workflow is `make` in WSL with nothing else installed
 4. Steps 1 to 3 (the nd-lang side) go ahead now; TSS is switched (steps 4 to 8) only when nd-lang is public, so a public clone of TSS always builds. Two copies in the meantime; no assembler change in either place in that window.
 5. No push to TSS yet (owner 2026-10-15). How the TSS branch is pushed is decided when step 4 starts.
 
-Steps 1 to 3 started 2026-10-15; the todos are in `docs/plan-npl-mac-editor.md` phase 5 and 6.
+Steps 1 to 3 done 2026-10-15: the assembler is in `src/mac` with its 27 commits of history; `mac_unit` 732 passed in WSL (Debug) and on Windows (MinGW, Release). **The pin for TSS is commit `074744d` of nd-lang.** Steps 4 to 8 wait for nd-lang to be public (decision 4); their todos are in `docs/plan-npl-mac-editor.md` phase 6.
