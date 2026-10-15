@@ -1,0 +1,16 @@
+
+
+SAT           1
+SKP   ST  DA  EQL
+JMP           ,0001
+SAA           2
+
+              LBL=*
+SAA           1
+)FILL
+)KILL ,0001
+
+%
+)LINE
+%
+

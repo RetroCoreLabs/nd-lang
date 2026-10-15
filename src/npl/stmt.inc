@@ -428,7 +428,8 @@ static void do_if_body(C *c)
                         gi = add_sym(c, gn, SK_LABEL);
                         c->sym[gi].local = 1;
                         c->sym[gi].quote_only = 1;
-                        if (c->nkill < MAXKILL) c->userkill[c->nkill++] = gi;
+                        /* in the declaration mode 0 the target is not listed in )KILL (measured: Y657) */
+                        if (!c->decl_dead && c->nkill < MAXKILL) c->userkill[c->nkill++] = gi;
                     }
                     break;
                 }
@@ -491,8 +492,9 @@ static void do_if_body(C *c)
             if (g->type != TK_ID) { error_at(c, E_STATEMENT, NULL, g); skip_stmt(c); return; }
             {
                 int gv = find_sym(c, g->text);
-                if (gv >= 0 && c->sym[gv].kind == SK_VAR && !c->sym[gv].isptr) {
-                    /* IF cond GO VARIABLE: nothing is written, ILL. OPERATION -GO- (measured: R15); GO FAR VARIABLE the same (Y200, Y202) */
+                if (c->decl_dead || (gv >= 0 && c->sym[gv].kind == SK_VAR && !c->sym[gv].isptr)) {
+                    /* IF cond GO VARIABLE: nothing is written, ILL. OPERATION -GO- (measured: R15); GO FAR VARIABLE the same (Y200, Y202).
+                     * In the declaration mode 0 (after the PSID of a DISP that failed) every target is taken so (measured: Y657) */
                     int sv = c->pos;
                     int vg0 = c->ngen, vl0 = c->nlab;
                     if (!n.fl) n.fl = newgen(c);        /* the label is made (measured: R15) */
@@ -503,7 +505,7 @@ static void do_if_body(C *c)
                         c->pre_jmp_label = n.tl;
                         /* GO FAR, or a global variable (reached as a far target): the zero compare is a SKP, not a
                          * jump (Y200, Y277); a local variable: no compare for A=0 (R15) */
-                        crc = cond_one_c(c, &prim, 1, (gofar || c->sym[gv].attr == AT_GLOBAL) ? "!*" : "!");
+                        crc = cond_one_c(c, &prim, 1, (gofar || (gv >= 0 && c->sym[gv].attr == AT_GLOBAL)) ? "!*" : "!");
                         if (crc < 0) { c->pre_jmp_label = 0; c->ngen = vg0; c->nlab = vl0; }          /* a failed test makes no label (U42) */
                         else {
                         /* in front of an OR the label of the first test stands where the jump would be (measured: Y192, U41) */
@@ -940,6 +942,13 @@ static void do_go_call(C *c, int is_call)
     }
     if (cur(c)->type != TK_ID) { error_at(c, E_JUMP, NULL, t0); skip_stmt(c); return; }   /* GO 5 (measured: Y219) */
     if (word_of(cur(c)->text)) { error_at(c, E_JUMP, NULL, t0); skip_stmt(c); return; }   /* GO FAR OD (measured: Y36) */
+    if (!is_call && c->decl_dead) {
+        /* in the declaration mode 0 (after the PSID of a DISP that failed) a GO is ILL. OPERATION and writes nothing, to a
+         * label before or after it; the rest of the statement is lost, a FI in it too (measured: Y654 Y655 Y656 Y658; U38) */
+        error_at(c, E_OPERATION, NULL, t0);
+        skip_stmt(c);
+        return;
+    }
     {
         Tok *nt = cur(c);
         int si = find_sym(c, nt->text);
@@ -1642,7 +1651,8 @@ static void do_label(C *c)
     if (si < 0 || c->sym[si].kind == SK_CONST) {
         si = add_sym(c, nm, SK_LABEL);
         c->sym[si].local = 1;
-        if (c->nkill < MAXKILL) c->userkill[c->nkill++] = si;
+        /* a label defined in the declaration mode 0 is written but not listed in )KILL (measured: Y654 Y656) */
+        if (!c->decl_dead && c->nkill < MAXKILL) c->userkill[c->nkill++] = si;
     }
     snprintf(ln, sizeof ln, "              %s=*", nm);
     out_line(c, ln);
