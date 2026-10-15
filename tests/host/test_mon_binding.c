@@ -296,10 +296,9 @@ static void test_refused(void)
 
 /* Standard input that has ended (a pipe whose writer closed it, a file read to its end):
  * InByte gives the bytes that came, then the error return with Standard Error Code 3, end
- * of file - what SINTRAN III does at the end of a file (PLAN.md Q22, owner 2026-10-14;
- * probe EOF01, docs/measurements/end-of-input-2026-10-14.md). The program goes on: until
- * 2026-10-14 the host ended it here by name (BUGS.md H16). Asked again, it is the end of
- * the file again; input that comes later is read. */
+ * of file - what SINTRAN III does at the end of a file (probe EOF01,
+ * docs/measurements/end-of-input-2026-10-14.md; BUGS.md H16). The program goes on. Asked
+ * again, it is the end of the file again; input that comes later is read. */
 static void test_end_of_input(void)
 {
     uint32_t op[2];

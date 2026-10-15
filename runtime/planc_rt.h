@@ -32,12 +32,9 @@
 /* All storage a PLANC program can address. A PLANC address is an offset into it; it is
  * never a host pointer. Addresses from PLANC_FIRST_DATA up to planc_mem_top are valid.
  * The first 256 bytes hold nothing, so that NIL (0) is the address of nothing a program
- * declared, and a read or write there stops the program as a protect violation: on the
- * machine NIL and the addresses near it lie in segment 0, which is no part of a PLANC
- * domain, and SINTRAN III stops the program with PROTECT VIOLATION (lane 2, 2026-10-14:
- * BE19, BE41, BE42, ND01 - docs/measurements/lane2-2026-10-14.md; owner, PLAN.md B5).
- * Until 2026-10-15 they could be read and written, as under nd500x, which aliased
- * segment 0 onto segment 1 (BUGS.md H18). */
+ * declared. A read or write there stops the program as a protect violation: on the
+ * machine NIL and the addresses near it lie in segment 0, outside the domain
+ * (docs/measurements/lane2-2026-10-14.md section 2; BUGS.md H18). */
 #define PLANC_FIRST_DATA 0x100u
 extern uint8_t *planc_mem;
 extern uint32_t planc_mem_top;

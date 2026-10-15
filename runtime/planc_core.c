@@ -23,10 +23,8 @@ static uint32_t mem_room;               /* bytes allocated for planc_mem */
  * no data-element, and a read or write there stops the program (planc_at, planc_rt.h):
  * the real library's #REMV does not test for a NIL record; it "finds" it at the end of
  * the list and then reads and clears the word at address 0 + the offset of the link
- * (docs/host/measurements.md 4; real-compiler-faults.md 3.8a). Under nd500x that word
- * read 0, through its alias of segment 0 onto segment 1; under SINTRAN III on nd100x with
- * its ND-5000 it is a PROTECT VIOLATION (lane 2, 2026-10-14), and the owner chose that
- * for the host (PLAN.md B5, 2026-10-15).
+ * (docs/host/measurements.md 4; real-compiler-faults.md 3.8a). Under SINTRAN III that
+ * read is a PROTECT VIOLATION (lane 2), and the host stops there the same way.
  * LIMIT: 256 is this runtime's own number (docs/host/design.md 1); on the machine every
  * address of segment 0 is outside the domain, and a link offset of 256 or more in a record
  * would reach into the data of the first module here. */

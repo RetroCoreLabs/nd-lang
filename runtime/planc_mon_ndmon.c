@@ -327,15 +327,11 @@ static int fetch(void)
  * read. Seen from the program the two are the same: the monitor call comes back when
  * there is a byte, and not before.
  *
- * When standard input has ENDED (a pipe whose writer closed it, a file read to its end)
- * no byte can ever come, and the answer is "yes, the read will not wait" - the meaning
- * the question has at the end of a Unix input - so that con_read gives EOF and InByte
- * makes it the error return with Standard Error Code 3, end of file. That is what
- * SINTRAN III does at the end of a file (manual, InByte; appendix A), measured
- * 2026-10-14 under SINTRAN III on nd100x with its ND-5000: probe EOF01 in
- * docs/measurements/end-of-input-2026-10-14.md (PLAN.md Q22: a terminal waits, an
- * input that has ended is the end of a file). Until then the answer was "no", the
- * handler asked to wait, and the program was ended by name (BUGS.md H16).
+ * When standard input has ended (a pipe whose writer closed it, a file read to its end)
+ * the answer is "yes, the read will not wait", so con_read gives EOF and InByte makes it
+ * the error return with Standard Error Code 3, end of file - what SINTRAN III does at the
+ * end of a file (Monitor Calls, InByte, appendix A; probe EOF01,
+ * docs/measurements/end-of-input-2026-10-14.md; BUGS.md H16).
  */
 static int eof_ahead;                   /* con_available met the end of input: the next
                                            con_read gives it, once. Not kept beyond that:
