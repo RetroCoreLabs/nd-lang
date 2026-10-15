@@ -450,8 +450,8 @@ BASE..RBUS, 1D..23 declarations, 3A `;`). The tables and the computed jumps carr
 | tab | a blank | a blank | equal (Y660) |
 | names with digits first | as described | equal | equal (Y667 Y669) |
 | the quote | one element, its inside lexed as elements | one token with raw text, lexed again in `parse_quoted` | open: being rebuilt the real way |
-| a control character in a quote | ERROR IN ELEMENT | raw text | open (Y665, the quote rebuild) |
-| `-,` | one element 4E | `-` then `,` | open (Y664) |
+| a control character in a quote | ERROR IN ELEMENT | the same now | fixed (Y665) |
+| `-,` | one element 4E, the complement | one element now | fixed (Y664, R22) |
 | `1.5` | one element 3D | `1` `.` `5` | open (Y666) |
 | `'text'` over a line break | one element, the CR kept | ended at the line | open (Y668) |
 

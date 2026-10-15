@@ -11,7 +11,7 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 
 | What | Result | How measured |
 |---|---|---|
-| NPL probes (`tests/npl/probes`) | 973 equal, 29 in `OPEN`, 0 different (2026-10-15, after K10, Z04, M08 and the failed-DISP probes Y601..Y603) | `tools/npl/compare.sh` |
+| NPL probes (`tests/npl/probes`) | 991 equal, 29 in `OPEN`, 0 different (2026-10-15, after the lexer fixes)  | `tools/npl/compare.sh` |
 | SINTRAN units (`tests/npl/sintran/MATCH`) | 42 of 44 equal; U38 differs; U44 and U45 are one-boot-batch artefacts (U44 equal alone, U45 gives no real text in the batch) | `tools/npl/compare-units.py` in WSL |
 | Object check (phase 5 of the NPL plan) | 622 of 622 BRF equal | `tools/npl/object-check.sh`, 2026-10-14 |
 | `cmake` in WSL, Debug with `-fsanitize=address,undefined` | 27 of 27 pass (2026-10-15, tree `d9f7db2`) | `/tmp/cmks`, gcc 11.4 |
