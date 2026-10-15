@@ -1,0 +1,13 @@
+
+DFOPP=500
+XRSA=10
+XRSB=11
+              S1=*
+LDX          (500
+LDT ,X        XRSA
+EXIT
+)FILL
+%
+)LINE
+%
+

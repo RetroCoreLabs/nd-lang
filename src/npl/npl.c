@@ -1267,6 +1267,8 @@ static int parse_quoted(C *c, Tok *q, Opnd *o)
 
 /* a chain that fails at a name: the names read so far are loaded first (U14); defined in expr.inc */
 static void chain_fail(C *c, Opnd *o);
+/* a value into a register (the constant-load rules); defined in expr.inc */
+static int do_load(C *c, int R, Opnd *o);
 
 /* returns 0 ok, -1 error (error already reported when the name is undefined) */
 static int parse_operand(C *c, Opnd *o)
@@ -1376,6 +1378,39 @@ static int parse_operand(C *c, Opnd *o)
         int si = find_sym(c, t->text);
         if (si < 0) return -2;                 /* undefined */
         Sym *s = &c->sym[si];
+        if (s->kind == SK_CONST && is_op_at(c, 1, ".") && peek_at(c, 2)->type == TK_ID) {
+            /* SYMBOL.NAME : the constant is the head of the chain, so it goes into X first, the way a constant goes into X
+             * (measured: K10, T:=DFOPP.PORTN with DFOPP=12 writes SAX 12), then the names after the periods, which must
+             * be DISP names like any chain (PORTN is a SYMBOL there: ERROR IN EXPR naming -PORTN-, K10). */
+            Opnd head;
+            memset(&head, 0, sizeof head);
+            head.kind = O_CONST;
+            head.val = s->val;
+            head.sym = -1;
+            head.ix_sym = -1;
+            adv(c);
+            do_load(c, R_X, &head);
+            memset(o, 0, sizeof *o);
+            o->sym = -1;
+            o->ix_sym = -1;
+            o->kind = O_CHAIN;
+            o->reg = R_NONE;
+            o->prelude_done = 1;
+            while (is_op(c, ".")) {
+                int si2;
+                adv(c);
+                if (cur(c)->type == TK_QUOTE) { canon5(cur(c)->text, o->name); adv(c); return -3; }
+                if (cur(c)->type != TK_ID) return -1;
+                si2 = find_sym(c, cur(c)->text);
+                canon5(cur(c)->text, o->name);
+                if (si2 < 0) { chain_fail(c, o); return -3; }
+                if (!((c->sym[si2].kind == SK_VAR && c->sym[si2].attr == AT_DISP))) { chain_fail(c, o); return -3; }
+                o->sym = si2;
+                if (o->nchain < 8) o->chain[o->nchain++] = si2;
+                adv(c);
+            }
+            return 0;
+        }
         if (s->kind == SK_CONST) { o->kind = o->val == 0 ? O_CONST : O_CONST; o->val = s->val; adv(c); return 0; }
         if (s->kind == SK_DISP) { o->kind = O_CONST; o->val = s->val; adv(c); return 0; }
         if (s->kind != SK_VAR) return -2;

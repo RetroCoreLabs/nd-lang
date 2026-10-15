@@ -1,0 +1,14 @@
+
+DFOPP=12
+XRSA=10
+XRSB=11
+              S1=*
+SAX           12
+LDX ,X        XRSA
+LDA ,X        XRSB
+EXIT
+)FILL
+%
+)LINE
+%
+
