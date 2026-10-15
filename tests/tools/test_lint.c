@@ -388,7 +388,9 @@ static void include_directories(void)
 /* A diagnostic inside an included file names that file and its own line, and knows
  * the $INCLUDE line of the source it came in through. BADSYM.SYMB line 2 is
  * "INTEGER : bad__" (a name must not end with "_"); INCBAD.PLNC line 3 is
- * "  $INCLUDE badsym". */
+ * "  $INCLUDE badsym". After it the real compiler leaves the file, its declaration catcher
+ * skips the main file's next line (PROGRAM : main), and INISTACK, the store and ENDROUTINE
+ * are MISPLACED STATEMENT - three more findings, as in probe tests/oracle/pre/PRE04. */
 static void diagnostic_in_an_included_file(void)
 {
     char          path[1024], dir[1024], want[1200];
@@ -407,9 +409,10 @@ static void diagnostic_in_an_included_file(void)
     tool_files_add_dir(&files, dir);
     lint_findings_init(&found);
     CHECK(lint_analyse(path, text, len, &files, 0, &found));
-    CHECK_INT(found.n, 1);
-    if (found.n == 1) {
+    CHECK_INT(found.n, 4);
+    if (found.n == 4) {
         const lint_finding *f = &found.v[0];
+        CHECK_STR(found.v[1].text, "MISPLACED STATEMENT \"INISTACK\"");
         snprintf(want, sizeof want, "%s/BADSYM.SYMB", dir);
         CHECK_STR(f->file, want);
         CHECK_STR(f->id, "C001");

@@ -1,4 +1,3 @@
-pre/PRE04 a malformed token in an included file: the real compiler leaves the file and its declaration catcher skips the next main-file line (PROGRAM); our parser sees none of the main file that follows (BUGS.md B1, open)
 dcl/DCL16 follow-on messages after an undeclared label: the real compiler goes on inside the IF and reports GO and ENDIF (BUGS.md B2)
 dcl/DCL24 follow-on messages after an unknown name in the declaration part (BUGS.md B2)
 lex/LEX40 "3 : =: b": the real compiler takes "3 :" without a message and reports "=:" (BUGS.md B2)

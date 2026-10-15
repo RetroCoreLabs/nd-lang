@@ -558,7 +558,9 @@ static void include_files_are_found(void)
     free(text);
 
     /* An error inside an included file (BADSYM.SYMB line 2, column 11) is shown on the
-     * $INCLUDE line of the open document: line 2 (0-based), characters 2 to 17. */
+     * $INCLUDE line of the open document: line 2 (0-based), characters 2 to 17. Three
+     * MISPLACED STATEMENT follow in the document itself (the real compiler's recovery,
+     * probe tests/oracle/pre/PRE04; test_lint.c, diagnostic_in_an_included_file). */
     snprintf(uri, sizeof uri, "%s%s/tools/data/INCBAD.PLNC", data_uri_prefix(), TOOLS_TEST_DATA_DIR);
     snprintf(inc_message, sizeof inc_message, "%s/tools/data/INCBAD.PLNC", TOOLS_TEST_DATA_DIR);
     text = tool_read_file(inc_message, &len);
@@ -572,8 +574,8 @@ static void include_files_are_found(void)
         open_or_change(s, 1, uri, 1, text, &out);
         v = answer(&out, 0);
         list = diagnostics_of(v, uri);
-        CHECK(list != NULL && list->count == 1);
-        if (list != NULL && list->count == 1)
+        CHECK(list != NULL && list->count == 4);
+        if (list != NULL && list->count == 4)
             check_diagnostic(list->items[0], 2, 2, 2, 17, 1, "C001", inc_message);
         json_free(v);
         lsp_server_free(s);

@@ -4,7 +4,7 @@ Each entry names a real difference between this compiler and the specification o
 PLANC-500 G compiler. An entry stays here until its cause is found and fixed. Tests that are
 affected name the entry.
 
-## B1 - What the real compiler drops after a malformed token (built 2026-10-15; PRE04 open)
+## B1 - What the real compiler drops after a malformed token (built 2026-10-15)
 
 **Read and built 2026-10-15.** The mechanism was read in the real compiler's code
 (`nd500/planc-500-g00.asm`) and is written with its addresses in
@@ -20,13 +20,13 @@ EXPECTS "ENDIF" ... "END OF STATEMENT", the lone ENDIF refused). Built in `src/f
 (`catcher_skip`, `list_catches`, `module_catches`, `condition_catches`, `leave_compile`,
 `put_back_eos`); the count of four is gone (`planc_options.max_chained_illegal_characters` is
 now a switch). LEX04, LEX05, LEX16, LEX25, LEX26, LEX31, LEX39, LEX47, LEX60, LEX61, LEX67,
-LEX71, LEX72, PRE01 and PRE02 match the real compiler's messages word for word.
+LEX71, LEX72, PRE01 and PRE02 match the real compiler's messages word for word. PRE04 too
+since the included tokens are put behind the line end of the `$INCLUDE` line, which the real
+compiler has read before the file (`directives.inc`, include_file): the declaration catcher
+then reads on into the main file's next line and `PROGRAM : main` is lost, as there. No
+probe of B1 is left in `tests/oracle/TEXT-OPEN`.
 
-**Open:**
-- PRE04 (`tests/oracle/TEXT-OPEN`): after a bad token in an included file our parser sees none
-  of the main file's lines that follow (no MISPLACED STATEMENT for INISTACK, OUTPUT,
-  ENDROUTINE); that was so before this work too. The cause is in how the lexer ends a stopped
-  include (`lexer.c`, `lx->stop`), not in the catchers - not found yet.
+**Limits (not measured or not built):**
 - Only the error of a malformed token goes to the catchers. Every other message of the real
   compiler raises the same error (`080035A8`, `0800500A`), so the same catchers decide what
   follows those too - that is B2 below, and the frame to build it in now exists.
