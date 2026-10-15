@@ -4310,7 +4310,8 @@ static fe_node *parse_statements(parser *p)
                 break;
             continue;
         }
-        if (is_kw(p, PLANC_KW_MODULE) || is_kw(p, PLANC_KW_PROGRAM)) {
+        if ((is_kw(p, PLANC_KW_MODULE) || is_kw(p, PLANC_KW_PROGRAM)) &&
+            (!is_body || p->shadow_refused)) {      /* the order check runs for a body only */
             error_named(p, t, PLANC_D_MISPLACED, "MISPLACED STATEMENT");
             skip_statement(p);
             continue;
