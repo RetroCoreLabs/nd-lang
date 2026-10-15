@@ -4043,13 +4043,19 @@ static void check_inistack(parser *p, const fe_node *st)
 }
 
 /*
- * THE REAL ORDER CHECK BESIDE THE PARSER (plan K3, step a)
+ * THE REAL ORDER CHECK (plan K3)
+ *
+ * The check runs at every module-level and routine-body statement and keeps the parse state of
+ * the real compiler (p->shadow, read as "the order state"; the name is from step a). A decision
+ * of the parser that the real check makes is taken from its verdict (p->shadow_refused) - so
+ * far the stray closing word of a body. With opt.order_shadow the verdict is also compared with
+ * the parser's own MISPLACED STATEMENT and a difference is reported (planc --order-shadow).
  *
  * shadow_kind says what symbol kind of the real compiler the first word of a statement is
  * (docs/measurements/frontend-map-2026-10-15.md part 1 section 0), shadow_begin runs
  * fe_order_check on it and notes what it said, shadow_end - when the statement is over -
  * compares that with whether the parser reported MISPLACED STATEMENT at the same word, and
- * says so where they differ. Only for opt.order_shadow; the parser itself is not changed.
+ * says so where they differ (only with opt.order_shadow).
  * LIMIT: the shadow state is moved on by its own check only; a recovery after an error
  * (the real catchers skip statements the parser handles otherwise) makes the later
  * statements of that source disagree for that reason alone.
@@ -4172,7 +4178,7 @@ static void shadow_end(parser *p)
         else if (p->shadow_kind == FE_KIND_ENDROUTINE && p->shadow.depth > 0)
             p->shadow.depth--;
     }
-    if (parser_refused == p->shadow_refused)
+    if (!p->res->opt.order_shadow || parser_refused == p->shadow_refused)
         return;
     snprintf(text, sizeof text,
              "order check: the real compiler %s it, the parser %s it (state %d, symbol kind %02X)",
@@ -4186,8 +4192,6 @@ static void shadow_begin(parser *p, const planc_token *t, int kind, int klass)
 {
     fe_order_out out;
 
-    if (!p->res->opt.order_shadow)
-        return;
     shadow_end(p);
     if (kind < 0)
         kind = shadow_kind(p, t, &klass);
@@ -4248,9 +4252,6 @@ static fe_node *parse_statements(parser *p)
      */
     int decl_paren = p->body_pending || p->res->opt.target_machine == 100;
     int is_body = p->body_pending;      /* the statement list of a routine body */
-    int body_state = 3;                 /* the real compiler's parse state 08008E24 in a body:
-                                           3 until a statement other than INISTACK is taken,
-                                           then 4 (recovery-2026-10-15.md section 4) */
 
     p->body_pending = 0;
     p->main_pending = 0;                              /* blocks inside are not the body */
@@ -4277,7 +4278,8 @@ static fe_node *parse_statements(parser *p)
              * end of statement. The real table sends all of them the same way (08009680:
              * ELSE, ELSIF, ENDIF, INCASE, ENDCASE, EXITFOR, EXITWHILE, ENDFOR, ENDON);
              * measured for ENDIF, EXITFOR and ENDDO (ENDDO is above). */
-            if (body_state == 3)
+            shadow_begin(p, tk(p), -1, 0);      /* this branch is above the check of the loop */
+            if (p->shadow_refused)
                 error_named(p, tk(p), PLANC_D_MISPLACED, "MISPLACED STATEMENT");
             else
                 error_syntax(p);
@@ -4341,11 +4343,10 @@ static fe_node *parse_statements(parser *p)
             skip_statement(p);
             continue;
         } else {
-            int is_stack = 0;
             if (main_body && !has_stack) {
                 const fe_sym *first = t->kind == PLANC_TOK_IDENT ? lookup(p, t->text) : NULL;
                 if (first && first->std && strcmp(first->key, "INISTACK") == 0)
-                    has_stack = is_stack = 1;
+                    has_stack = 1;
                 else {
                     /* The statement order check gives it before the statement is read
                      * (080076A9 from 08004EB6) and leaves the parse state at 3; the body's
@@ -4364,8 +4365,6 @@ static fe_node *parse_statements(parser *p)
             }
             add(p, block, parse_statement(p));
             check_inistack(p, block->nkids ? block->kids[block->nkids - 1] : NULL);
-            if (!is_stack)
-                body_state = 4;     /* INISTACK does not change it (08004F5B) */
         }
         p->resume = 0;
         sym_close_statement(p, first_sym);
