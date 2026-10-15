@@ -7,7 +7,6 @@ ch04/T0408 OUTPUT with a wrong parameter list: the real INVALID PARAMETER LIST "
 ch05/T0503 follow-on messages after INVALID CONDITIONAL EXPRESSION: the real compiler also expects ENDIF at the THEN (BUGS.md B2)
 ch05/T0504 follow-on messages after INCASE CONTAINS INVALID VALUE inside a FOR (BUGS.md B2)
 ch06/T0607 a label written in front of a statement ("again : n + 1 =: n") and GO to it: the real compiler then reports ILLEGAL DATA TYPE "GO" and expects ENDIF (BUGS.md B2)
-ch06/T0610 a WHILE written without DO: the real MISPLACED STATEMENT "WHILE" and ILLEGAL SYNTAX at EXITFOR and ENDDO; ours names EXITFOR, ENDDO and ENDROUTINE as misplaced (BUGS.md B8)
 ch07/T0709 OUTPUT of a value of an enumeration type (OUTPUT(1,'I4',light)): the real ILLEGAL DATA TYPE "OUTPUT"; ours gives none (BUGS.md B8)
 ch10/T1013 "2 + 3 twice show": the real ILLEGAL DATA TYPE "+"; ours only warns that it stores nothing (BUGS.md B8)
 ch12/T1205 ADDR of an array element ("ADDR ia(i) =: ip"): the real ILLEGAL SYNTAX ")", ours ILLEGAL DATA TYPE "IP" (BUGS.md B8)

@@ -263,6 +263,8 @@ int main(int argc, char **argv)
                 return 1;
             }
             opt.max_chained_illegal_characters = (int)n;
+        } else if (strcmp(argv[a], "--order-shadow") == 0) {
+            opt.order_shadow = 1;      /* internal: plan K3, the real order check beside the parser */
         } else if (strcmp(argv[a], "--emit") == 0) {
             /* --emit c: C text for the host (src/be-c); --emit nd500: the default */
             if (++a >= argc || (strcmp(argv[a], "c") != 0 && strcmp(argv[a], "nd500") != 0)) {

@@ -52,6 +52,7 @@
  * (docs/measurements/types-2026-10-12.md; its section 8 lists what is passed unchecked).
  */
 #include "fe_internal.h"
+#include "order.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -137,6 +138,17 @@ typedef struct {
                                         back when it ended on a malformed token (read
                                         next by tk), or NULL */
     planc_token        eos_back_tok;
+    /* the real order check beside the parser (opt.order_shadow, plan K3) */
+    fe_order           shadow;
+    const planc_token *shadow_tok;   /* the first word of the statement being compared, or NULL */
+    size_t             shadow_ndiags;/* messages there were when it started */
+    int                shadow_refused; /* what the real check said about it */
+    int                shadow_state;   /* the state it was checked in */
+    int                shadow_kind;    /* the symbol kind it was classified as */
+    int                shadow_inistack;/* the check asked for the INISTACK test */
+    int                shadow_class;   /* the class nibble it was classified with */
+    unsigned           shadow_entered; /* routines whose body parse_routine has entered so far */
+    unsigned           shadow_entered_at; /* the count when the statement started */
     /* symbols for the tools (planc.h, planc_symbol_*) */
     long               sym_parent;   /* index of the module, routine or TYPE whose
                                         declarations are being read, or -1 */
@@ -968,6 +980,8 @@ static void predeclare(parser *p)
 static fe_node *parse_expr(parser *p, int min);
 static fe_type *parse_type(parser *p);
 static fe_node *parse_statements(parser *p);
+static void     shadow_begin(parser *p, const planc_token *t, int kind, int klass);
+static void     shadow_end(parser *p);
 static void     parse_declaration(parser *p, fe_node *parent, fe_type *type, int importing);
 static int      starts_declaration(parser *p);
 static void     separators(parser *p);
@@ -2639,6 +2653,8 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
     }
     p->main_pending = (rt->mods & MOD_MAIN) != 0;      /* parse_statements: INISTACK */
     p->body_pending = 1;                               /* parse_statements: "type (" */
+    p->shadow.depth++;
+    p->shadow_entered++;
     add(p, r, parse_statements(p));
     if (p->escape) {
         /* the body was left by the error of a malformed token: the catcher of the
@@ -2659,6 +2675,8 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
             diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_RETURN_REQUIRED,
                     "ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN");
     }
+    if (is_kw(p, PLANC_KW_ENDROUTINE) && !p->escape)
+        shadow_begin(p, tk(p), FE_KIND_ENDROUTINE, 0);
     if (is_kw(p, PLANC_KW_ENDROUTINE) && !p->escape)
         forward_types_left(p);                        /* probe FWD05: on this line */
     if (!p->escape && !accept_kw(p, PLANC_KW_ENDROUTINE)) {  /* p->escape: no ENDROUTINE */
@@ -4024,6 +4042,187 @@ static void check_inistack(parser *p, const fe_node *st)
         }
 }
 
+/*
+ * THE REAL ORDER CHECK BESIDE THE PARSER (plan K3, step a)
+ *
+ * shadow_kind says what symbol kind of the real compiler the first word of a statement is
+ * (docs/measurements/frontend-map-2026-10-15.md part 1 section 0), shadow_begin runs
+ * fe_order_check on it and notes what it said, shadow_end - when the statement is over -
+ * compares that with whether the parser reported MISPLACED STATEMENT at the same word, and
+ * says so where they differ. Only for opt.order_shadow; the parser itself is not changed.
+ * LIMIT: the shadow state is moved on by its own check only; a recovery after an error
+ * (the real catchers skip statements the parser handles otherwise) makes the later
+ * statements of that source disagree for that reason alone.
+ */
+static int shadow_kind(parser *p, const planc_token *t, int *klass)
+{
+    *klass = 0;
+    switch (t->kind) {
+    case PLANC_TOK_INT: case PLANC_TOK_REAL: case PLANC_TOK_CHAR:
+        return 0x02;
+    case PLANC_TOK_STRING:
+        return 0x3C;
+    case PLANC_TOK_PUNCT:
+        return t->sub == '(' ? 0x30 : 0x31;
+    case PLANC_TOK_OP:
+        if (t->sub == PLANC_OP_PLUS || t->sub == PLANC_OP_MINUS)
+            return FE_KIND_VALUE;
+        if (t->sub == PLANC_OP_PLUSPLUS || t->sub == PLANC_OP_MINUSMINUS)
+            return 0x54;
+        return 0x3B;
+    case PLANC_TOK_KEYWORD:
+        switch ((planc_keyword)t->sub) {
+        case PLANC_KW_IF: return 0x17;
+        case PLANC_KW_ELSIF: return 0x19;
+        case PLANC_KW_ELSE: return 0x1A;
+        case PLANC_KW_ENDIF: return 0x1B;
+        case PLANC_KW_CASE: return 0x1C;
+        case PLANC_KW_INCASE: return 0x1D;
+        case PLANC_KW_ENDCASE: return 0x1E;
+        case PLANC_KW_FOR: return 0x1F;
+        case PLANC_KW_DO: return 0x20;
+        case PLANC_KW_EXITFOR: return 0x21;
+        case PLANC_KW_EXITWHILE: return 0x22;
+        case PLANC_KW_ENDFOR: return 0x23;
+        case PLANC_KW_ENDDO: return 0x24;
+        case PLANC_KW_WHILE: return 0x25;
+        case PLANC_KW_GO: return 0x26;
+        case PLANC_KW_ASSERT: return 0x27;
+        case PLANC_KW_ON: return 0x28;
+        case PLANC_KW_ENDON: return 0x29;
+        case PLANC_KW_THEN: return 0x18;
+        case PLANC_KW_MODULE: return FE_KIND_MODULE;
+        case PLANC_KW_ENDMODULE: return FE_KIND_ENDMODULE;
+        case PLANC_KW_ENDROUTINE: return FE_KIND_ENDROUTINE;
+        case PLANC_KW_IMPORT: return FE_KIND_IMPORT;
+        case PLANC_KW_EXPORT: return FE_KIND_EXPORT;
+        case PLANC_KW_TYPE: return FE_KIND_TYPE;
+        case PLANC_KW_CONSTANT: return FE_KIND_CONSTANT;
+        case PLANC_KW_PROGRAM: case PLANC_KW_ROUTINE:   /* a routine heading: type kind, class B */
+            *klass = FE_CLASS_ROUTINE;
+            return FE_KIND_TYPE_NAME;
+        case PLANC_KW_LABEL:
+            *klass = FE_CLASS_LABEL;
+            return FE_KIND_TYPE_NAME;
+        case PLANC_KW_BITS: case PLANC_KW_BOOLEAN: case PLANC_KW_BYTE: case PLANC_KW_BYTES:
+        case PLANC_KW_INTEGER: case PLANC_KW_INTEGER1: case PLANC_KW_INTEGER2:
+        case PLANC_KW_INTEGER4: case PLANC_KW_REAL: case PLANC_KW_REAL8: case PLANC_KW_VOID:
+        case PLANC_KW_ENUMERATION:
+            return FE_KIND_TYPE_NAME;
+        case PLANC_KW_TRUE: case PLANC_KW_FALSE: case PLANC_KW_NIL:
+            return 0x02;
+        case PLANC_KW_RETURN: case PLANC_KW_ERRETURN: case PLANC_KW_ASSERTFALSE:
+        case PLANC_KW_ERRCODE:
+            return FE_KIND_VALUE;
+        default:
+            return 0x05;                    /* POINTER, ARRAY, RECORD ...: no check */
+        }
+    case PLANC_TOK_IDENT: {
+        const fe_sym *s = lookup(p, t->text);
+        if (s == NULL)
+            return 0x01;                    /* an unknown name: no check */
+        if (s->std && strcmp(s->key, "INISTACK") == 0)
+            return FE_KIND_INISTACK;
+        if (s->kind == SY_TYPE) {
+            if (s->type && s->type->kind == TY_ROUTINE)
+                *klass = FE_CLASS_ROUTINE;
+            return FE_KIND_TYPE_NAME;
+        }
+        if (s->kind == SY_CONST)
+            return 0x02;
+        return FE_KIND_VALUE;
+    }
+    default:
+        return 0x2F;                        /* end of statement, commands: no check */
+    }
+}
+
+static void shadow_end(parser *p)
+{
+    const planc_token *t = p->shadow_tok;
+    size_t i;
+    int parser_refused = 0;
+    char text[160];
+
+    if (t == NULL)
+        return;
+    int inistack_failed = 0, heading_failed = 0;
+
+    p->shadow_tok = NULL;
+    /* the INISTACK message at an ENDROUTINE comes out before the statement is begun here:
+     * look at every message for that one */
+    for (i = p->shadow_kind == FE_KIND_ENDROUTINE ? 0 : p->shadow_ndiags; i < p->res->ndiags; i++) {
+        if (p->res->diags[i].id == PLANC_D_MISPLACED && p->res->diag_file[i] == t->file &&
+            p->res->diags[i].offset == t->offset)
+            parser_refused = 1;
+        if (p->res->diags[i].id == PLANC_D_INISTACK_MISSING && p->res->diag_file[i] == t->file &&
+            p->res->diags[i].offset == t->offset)
+            inistack_failed = 1;
+    }
+    /* a routine heading that failed (a taken name, a missing ":") did not enter the routine: the
+     * real compiler stays in its state and reads the body as module statements (DCL47, MPG02) */
+    if (p->shadow_kind == FE_KIND_TYPE_NAME && p->shadow_class == FE_CLASS_ROUTINE &&
+        p->shadow_entered == p->shadow_entered_at)
+        heading_failed = 1;
+    if (!p->shadow_refused) {
+        /* the INISTACK test raised an error before the statement was read (04EB6, 04E0A): the
+         * state stays; a heading with a name that is taken is not entered (probes DCL47, MS04) */
+        if ((p->shadow_inistack && inistack_failed) || heading_failed)
+            p->shadow.state = p->shadow_state;
+        else if (p->shadow_kind == FE_KIND_ENDROUTINE && p->shadow.depth > 0)
+            p->shadow.depth--;
+    }
+    if (parser_refused == p->shadow_refused)
+        return;
+    snprintf(text, sizeof text,
+             "order check: the real compiler %s it, the parser %s it (state %d, symbol kind %02X)",
+             p->shadow_refused ? "refuses" : "allows", parser_refused ? "refuses" : "allows",
+             p->shadow_state, p->shadow_kind);
+    fe_diag(p->res, PLANC_SEV_WARNING, PLANC_D_ORDER_SHADOW, 0, t, text);
+}
+
+/* kind < 0: classify the word; otherwise it is the kind (ENDROUTINE is given by parse_routine) */
+static void shadow_begin(parser *p, const planc_token *t, int kind, int klass)
+{
+    fe_order_out out;
+
+    if (!p->res->opt.order_shadow)
+        return;
+    shadow_end(p);
+    if (kind < 0)
+        kind = shadow_kind(p, t, &klass);
+    /* The statement list does not run the check for a type name (08004620: "not for kind 3"):
+     * at state 4 the statement is an expression (0800469A), otherwise the declaration parser
+     * runs it itself, 080063D4. */
+    if (kind == FE_KIND_TYPE_NAME && p->shadow.state == FE_STATE_STATEMENTS)
+        return;
+    p->shadow_class = klass;
+    p->shadow_entered_at = p->shadow_entered;
+    p->shadow_tok = t;
+    p->shadow_ndiags = p->res->ndiags;
+    p->shadow_state = p->shadow.state;
+    p->shadow_kind = kind;
+    out = fe_order_check(&p->shadow, kind, klass);
+    p->shadow_refused = !out.allowed;
+    p->shadow_inistack = out.inistack_check;
+}
+
+/* The closing words of a statement construct that are no statement of their own: for the real
+ * order check they are the "closers" (08004F42), allowed at state 4 only. */
+static int stray_closer(parser *p)
+{
+    if (tk(p)->kind != PLANC_TOK_KEYWORD)
+        return 0;
+    switch ((planc_keyword)tk(p)->sub) {
+    case PLANC_KW_ELSE: case PLANC_KW_ELSIF: case PLANC_KW_ENDIF: case PLANC_KW_INCASE:
+    case PLANC_KW_ENDCASE: case PLANC_KW_EXITFOR: case PLANC_KW_EXITWHILE: case PLANC_KW_ENDFOR:
+    case PLANC_KW_ENDON:
+        return 1;
+    default:
+        return 0;
+    }
+}
+
 static fe_node *parse_statements(parser *p)
 {
     fe_node *block = node(p, N_BLOCK);
@@ -4069,14 +4268,15 @@ static fe_node *parse_statements(parser *p)
             next(p);
             continue;
         }
-        if (is_body && is_kw(p, PLANC_KW_ENDIF)) {
-            /* an ENDIF that ends no IF, in the body of a routine. Parse state 3 (no
+        if (is_body && stray_closer(p)) {
+            /* A closing word that ends nothing, in the body of a routine. Parse state 3 (no
              * statement taken yet): the statement order check refuses it, MISPLACED
-             * STATEMENT "ENDIF" (08004F42; probe INI07 line 7). State 4: it gets through
-             * and is ILLEGAL SYNTAX "ENDIF" (08004848; probe LEX72 line 13). The body's
-             * catcher then skips to the end of statement. The other closing words go the
-             * same way in the real compiler's code (ELSIF, ELSE, ENDCASE, ENDFOR, ENDON);
-             * not measured, so not built; ENDDO is above. */
+             * STATEMENT "<word>" (08004F42; probe INI07 line 7, ENDIF). State 4: it gets
+             * through and is ILLEGAL SYNTAX "<word>" (08004848; probes LEX72 line 13, ENDIF;
+             * T0610 lines 8 and 9, EXITFOR and ENDDO). The body's catcher then skips to the
+             * end of statement. The real table sends all of them the same way (08009680:
+             * ELSE, ELSIF, ENDIF, INCASE, ENDCASE, EXITFOR, EXITWHILE, ENDFOR, ENDON);
+             * measured for ENDIF, EXITFOR and ENDDO (ENDDO is above). */
             if (body_state == 3)
                 error_named(p, tk(p), PLANC_D_MISPLACED, "MISPLACED STATEMENT");
             else
@@ -4099,6 +4299,8 @@ static fe_node *parse_statements(parser *p)
         t = tk(p);
         p->stmt = t;                                  /* for the tools: sym_record */
         first_sym = p->res->nsymrecs;
+        if (is_body && t->kind != PLANC_TOK_ERROR)
+            shadow_begin(p, t, -1, 0);
         if (t->kind == PLANC_TOK_ERROR) {
             /* a malformed token: its catcher (docs/measurements/recovery-2026-10-15.md;
              * list_catches) */
@@ -4255,8 +4457,12 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
         t = tk(p);
         p->stmt = t;                                  /* for the tools: sym_record */
         first_sym = p->res->nsymrecs;
-        if (t->kind == PLANC_TOK_EOF)
+        if (t->kind == PLANC_TOK_EOF) {
+            shadow_end(p);
             return;
+        }
+        if (t->kind != PLANC_TOK_ERROR)
+            shadow_begin(p, t, -1, 0);
         if (t->kind == PLANC_TOK_ERROR) {
             /* a malformed token where a statement starts: the module's catcher
              * (recovery-2026-10-15.md) */
@@ -4517,6 +4723,8 @@ static void parse_module(parser *p, fe_node *parent)
             diag_at(p, name, PLANC_SEV_ERROR, PLANC_D_ALREADY_DECLARED, buf);
             p->module_broken = 1;
         }
+        if (!p->module_broken)
+            p->shadow.level++;      /* the real MODULE statement stops at the error (MOD01) */
         /* for the tools: a module has no symbol in the compiler; it has an entry */
         sym_index = sym_record(p, tk(p), PLANC_SYM_MODULE, NULL);
         next(p);
@@ -4561,6 +4769,9 @@ static void parse_module(parser *p, fe_node *parent)
         p->failed = 0;
     }
     p->module_broken = saved_broken;
+    shadow_end(p);
+    if (p->shadow.level > 0 && !p->module_broken)
+        p->shadow.level--;
     if (p->given_up && tk(p)->kind == PLANC_TOK_EOF) {
         /* the source ends while a routine left by an error is still open (parse state
          * 4): PLANC-500 G gives no message and no summary line there (probe LEX67) */
@@ -4591,6 +4802,7 @@ void fe_parse(planc_result *res)
 
     memset(p, 0, sizeof *p);
     p->res = res;
+    fe_order_init(&p->shadow);
     p->lay = fe_layout(res->opt.data_layout);    /* the sizes of the machine compiled for */
     p->t = res->tokens;
     p->n = res->ntokens;

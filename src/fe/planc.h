@@ -276,8 +276,9 @@ typedef enum {
     PLANC_D_CHAR_LITERAL_AT_LINE_END,   /* '#' as the very last character of the file: not measured
                                            (at the end of a line its value is 13, probe LEX85) */
     PLANC_D_INCLUDE_NOT_FOUND,          /* PLANC-500 stops with a SINTRAN error (probe PRE05) */
-    PLANC_D_NOT_SUPPORTED_YET           /* a part of the language this front end does not
+    PLANC_D_NOT_SUPPORTED_YET,          /* a part of the language this front end does not
                                            handle yet; never silently accepted            */
+    PLANC_D_ORDER_SHADOW                /* the order check and the parser disagree (opt.order_shadow) */
 } planc_diag_id;
 
 typedef struct {
@@ -322,6 +323,11 @@ typedef struct {
      * count: the name is older than the reading of the real compiler. The compiler driver
      * sets it; a linter or an editor leaves it 0. With lexer_only it does nothing. */
     int max_chained_illegal_characters;
+    /* Internal, for plan K3: run the real compiler's statement order check (src/fe/order.c)
+     * beside the parser at every module-level and routine-body statement and report each place
+     * where it and the parser disagree about "MISPLACED STATEMENT" as a message of ours
+     * (PLANC_D_ORDER_SHADOW). It changes nothing else. planc --order-shadow sets it. */
+    int order_shadow;
 } planc_options;
 
 /* Runs every phase that exists so far on the source. Today: reader, lexer, parser + binder.

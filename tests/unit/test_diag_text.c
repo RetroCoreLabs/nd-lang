@@ -240,6 +240,100 @@ static void t_chain_limit_is_a_switch(void)
     CHECK(compare_probe_with("lex/LEX71", 1, 4, 1) == 1);
 }
 
+/* The real order check (src/fe/order.c, plan K3) run beside the parser: how many places a source
+ * has where it and the parser disagree about MISPLACED STATEMENT (opt.order_shadow; messages of
+ * ours, PLANC_D_ORDER_SHADOW). -1: the files are not there. */
+static int order_disagreements(const char *root, const char *name)
+{
+    char path[1024], dir[1024];
+    char *text, *slash;
+    size_t text_len, ndiag, i;
+    planc_source *src;
+    planc_result *res;
+    const planc_diag *d;
+    planc_options opt;
+    int n = 0;
+
+    snprintf(path, sizeof path, "%s/%s/%s.PLNC", PLANC_TEST_DATA_DIR, root, name);
+    text = test_read_file(path, &text_len);
+    if (!text)
+        return -1;
+    memset(&opt, 0, sizeof opt);
+    snprintf(dir, sizeof dir, "%s/%s/%s", PLANC_TEST_DATA_DIR, root, name);
+    slash = strrchr(dir, '/');
+    if (slash)
+        *slash = 0;
+    opt.include = test_include;
+    opt.include_user = dir;
+    opt.max_chained_illegal_characters = 4;
+    opt.order_shadow = 1;
+    src = planc_source_from_buffer(name, text, text_len);
+    res = planc_analyse(src, &opt);
+    d = planc_diagnostics(res, &ndiag);
+    for (i = 0; i < ndiag; i++)
+        n += d[i].id == PLANC_D_ORDER_SHADOW;
+    planc_free(res);
+    planc_source_free(src);
+    free(text);
+    return n;
+}
+
+/* Every probe of tests/oracle/MANIFEST and every program of tests/tutorial/MANIFEST: the real
+ * order check and the parser agree about which statements are MISPLACED, or the program is named
+ * with its cause in tests/oracle/ORDER-OPEN (a named one that starts to agree fails the test, as
+ * with TEXT-OPEN). Nothing here counts failures that are put up with. */
+static void t_order_check_agrees(void)
+{
+    static const char *const manifests[] = { "oracle", "tutorial" };
+    char path[1024], line[512];
+    char *open_list;
+    size_t open_len, k;
+    int checked = 0, open = 0;
+
+    snprintf(path, sizeof path, "%s/oracle/ORDER-OPEN", PLANC_TEST_DATA_DIR);
+    open_list = test_read_file(path, &open_len);
+    CHECK(open_list != NULL);
+    if (!open_list)
+        return;
+    for (k = 0; k < sizeof manifests / sizeof manifests[0]; k++) {
+        FILE *m;
+        snprintf(path, sizeof path, "%s/%s/MANIFEST", PLANC_TEST_DATA_DIR, manifests[k]);
+        m = fopen(path, "r");
+        CHECK(m != NULL);
+        if (!m)
+            continue;
+        while (fgets(line, sizeof line, m)) {
+            int listed, n;
+            line[strcspn(line, " \t\r\n")] = 0;     /* the path; the fields behind it are not read */
+            if (!line[0] || line[0] == '#')
+                continue;
+            n = order_disagreements(manifests[k], line);
+            if (n < 0)
+                continue;
+            listed = is_open(open_list, line);
+            if (listed) {
+                open++;
+                if (n == 0) {
+                    printf("    %s agrees now: take it out of tests/oracle/ORDER-OPEN\n", line);
+                    ptest_failed_checks++;
+                }
+            } else {
+                checked++;
+                if (n > 0) {
+                    printf("    %s: the real order check and the parser disagree in %d place(s)\n",
+                           line, n);
+                    ptest_failed_checks++;
+                }
+            }
+        }
+        fclose(m);
+    }
+    free(open_list);
+    printf("    order check beside the parser: %d programs agree, %d named in ORDER-OPEN\n",
+           checked, open);
+    CHECK(checked >= 500);      /* only catches a run that found next to nothing to compare */
+}
+
 static void t_texts_match_with(int limit)
 {
     char path[1024], name[256];
@@ -796,5 +890,6 @@ const ptest_case diag_text_cases[] = {
     { "diag_text.chain_limit_4_is_the_real_compilers_list", t_chain_limit_as_the_real_compiler },
     { "diag_text.chain_no_limit_reports_every_illegal_character", t_chain_no_limit_reports_all },
     { "diag_text.chain_limit_is_a_switch", t_chain_limit_is_a_switch },
+    { "diag_text.order_check_agrees_with_the_parser", t_order_check_agrees },
     { NULL, NULL }
 };

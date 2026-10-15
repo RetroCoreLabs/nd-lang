@@ -1,0 +1,7 @@
+# The programs where the real statement order check (src/fe/order.c, run beside the parser: opt.order_shadow,
+# planc --order-shadow) and the parser disagree about MISPLACED STATEMENT. One line each: its path as in
+# MANIFEST, then the cause. A program on this list that starts to agree fails the test
+# (diag_text.order_check_agrees_with_the_parser) until its line is taken out; one that disagrees and is
+# not on this list fails it too. Plan phase K, step K3.
+pre/MAC01 a macro call in front of a declaration (kind 3B after the type): the follow-on messages of a declaration with an unknown type belong to the declaration parser (K4; tests/oracle/TEXT-OPEN)
+ch15/T1505 as MAC01, with the macro call written as the type of a declaration (tests/tutorial/TEXT-OPEN)
