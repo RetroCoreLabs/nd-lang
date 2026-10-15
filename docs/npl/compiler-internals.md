@@ -417,7 +417,7 @@ the element buffer (55EC): a code byte with bit 7 set, then the characters of th
   - kind 0, a code of its own at 5D84 + value: `%` comment to the end of the line; `*` (5D89) is a MAC line (element 0B,
     the rest of the line copied) when the element before it is `;` (3A), `:` (3E) or nothing, else the multiply (49);
     `'` (5E6A) a text, element 40, every character copied up to the next `'`, a CR inside kept; `#` (5E46) character
-    constants (elements 38, 39, 3C; the forms are not fully read).
+    constants, elements 38, 39 and 3C (below, "The # character constants").
   - FFFF: `!` and `$`.
 - Every other character (lowercase, `[ ] ^ _`, and above) goes to 5DE0 -> 5E83: ERROR IN ELEMENT. A tab is read as a
   blank (measured, Y660; the conversion is not in this routine).
@@ -455,6 +455,34 @@ BASE..RBUS, 1D..23 declarations, 3A `;`). The tables and the computed jumps carr
 | `1.5` | one element 3D | one element now (`lex_number_tail`, the states below) | fixed (Y666, Y676..Y699) |
 | `'text'` over a line break | one element, the CR kept | the same now | fixed (Y668, Y683) |
 | `TAD:=-1.5` | ILL. OPERATION -TAD- | the same | equal (Y696); the sign path at 6200 is not decoded |
+| `#A` at the end of a line | the line end is the second character (CR), the statement goes on | the same now | fixed (Y703, Y717..Y719) |
+| `###...#` | element 3C, a text up to the next `#` | not built | open (Y701); no real source uses it |
+| a register after an operand | ERROR IN EXPR. naming it | the same now | fixed (Y712..Y716) |
+
+**The # character constants** (5E46, then `SCAN_ELEMENT` 669B). `count` is B+0x3A, and the jump is on
+T = 2*count + (character is not `#`); the `AAT 1` at 5E4D runs for a character that is not `#`. The characters come
+from `READ_SOURCE_CHAR` (5EE8) as they are, the line end as CR (015), and nothing is pushed back at the end (5E78):
+every character read belongs to the constant, and the lexer goes on with the next one at 5D51.
+
+| T | Source | What happens | Element and value (669B) |
+|---|---|---|---|
+| 1 | `#AB` | put A, read B, put B, end (5E55) | 39: first byte << 8 plus the second (6708) |
+| 0 then 3 | `##A` | the second `#` counts, put A, end (5E61, 5E63) | 38: one byte (670F) |
+| 0 then 2 | `###` | put `###`, then every character up to the next `#` (5E5B, 5E68, 5E66) | 3C: kind 2, no value (6715) |
+
+What that gives, all measured: `#AB` 40502, `##A` 101, `#A#` 40443, `#AB+1` is `LDA (40502` and `AAA 1`.
+`#A` at the end of a line is 40415, and as the CR is used up the statement goes on at the next line (`X:=1` there is
+ERROR IN EXPR. -X-, Y717). `##` at the end of a line is 15, and `#` alone takes CR and the first character of the next
+line (`LDA (6530`, Y719).
+
+`#AB#` and `#AB#C` are `#AB` and then a second `#` constant: `#` CR R (the R of the next line) or `#C` CR. Both use up the
+line end, so the statement runs into the next line and ERROR IN EXPR. -A- names line 4 (Y702, Y711; ours names 3).
+`###` with no `#` after it reads to the end of the source: END OF FILE (Y701).
+
+The manual (M 2.1.2.2) describes only `##A` and `#AB`. None of the 142 NPL sources on this machine (the SINTRAN sources
+and the units) uses `###`, `#AB#` or a `#` at the end of a line outside a comment: those probes come from reading the
+branches of 5E46, not from a program. So the 3C text and the line number after `#AB#` are not built, and Y701, Y702 and
+Y711 stay open with this as their cause.
 
 **Floating constants** (`NAME_SCANNER_STATE_TABLE` 5EA3, rows of 7: A-Z, 0-9, `&`, `.`, `#`, `-`, other). After the
 digits (state 2) a `.` goes to the fraction (state 3) and a `#` to the exponent (state 4, written as `E`); `&` there is
