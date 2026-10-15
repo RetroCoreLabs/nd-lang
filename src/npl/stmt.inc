@@ -1732,6 +1732,23 @@ static void do_base(C *c, int arg)
 }
 
 /* DISP value: the names declared up to PSID are relative to B */
+/* Enters the NAME of DISP NAME=value: a constant (SK_DISP) with the value, local to the SUBR and killed at its RBUS; or,
+ * when the value failed, a name without a value that is not killed (measured: Y644..Y647, Y641) */
+static void disp_name(C *c, Tok *nt, long v, int failed)
+{
+    char key[8];
+    int si;
+    symkey(nt->text, key);
+    if (find_sym(c, key) >= 0) return;
+    si = add_sym(c, key, SK_DISP);
+    c->sym[si].val = v;
+    c->sym[si].novalue = failed;
+    if (!failed && c->in_subr) {
+        c->sym[si].local = 1;
+        if (c->nkill < MAXKILL) c->userkill[c->nkill++] = si;
+    }
+}
+
 static void do_disp(C *c, int arg)
 {
     Tok *t = cur(c);
@@ -1741,8 +1758,19 @@ static void do_disp(C *c, int arg)
         pi = c->pos;
         /* DISP NAME=value (manual: DISP DV=10): the value after the = is the displacement. The name makes no MAC line
          * (measured: probe D01-DISP-NAME, ATLEN=0). Whether NAME can be used afterwards was not probed. */
-        if (cur(c)->type == TK_ID && peek_at(c, 1)->type == TK_OP && !strcmp(peek_at(c, 1)->text, "=")) pi = c->pos + 2;
+        Tok *dname = NULL;
+        if (cur(c)->type == TK_ID && peek_at(c, 1)->type == TK_OP && !strcmp(peek_at(c, 1)->text, "=")) { dname = cur(c); pi = c->pos + 2; }
+        c->dexpr_name[0] = 0;
         if (dexpr(c, &c->ts, &pi, &v, tx, sizeof tx, &isc) < 0 || !isc) {
+            /* the name of a DISP that failed is known but has no value (measured: Y645, Y641) */
+            if (dname) disp_name(c, dname, 0, 1);
+            if (c->dexpr_name[0] && find_sym(c, c->dexpr_name) >= 0 && c->sym[find_sym(c, c->dexpr_name)].novalue) {
+                /* its value is the name of a DISP that failed: ERROR IN DATA EXPR -NAME- (measured: Y641, Y602) */
+                error_at(c, E_DATA_EXPR, c->dexpr_name, t);
+                skip_stmt(c);
+                c->disp_err = 1;
+                return;
+            }
             /* DISP of a variable, or of a name not seen: ILL. DISP. A name not seen has been looked past, so the
              * statement after the separator is lost too (Y71, Y214, Y225); a variable is not (Y72, Y213, Y224) */
             int unknown = cur(c)->type == TK_ID && find_sym(c, cur(c)->text) < 0 && !reg_of(cur(c)->text) &&
@@ -1754,6 +1782,9 @@ static void do_disp(C *c, int arg)
             return;
         }
         c->pos = pi;
+        /* the name of a DISP that worked is a constant with the value, and in a SUBR it is killed at RBUS (measured:
+         * Y644 Y646 Y647, )KILL C1 SUWB) */
+        if (dname) disp_name(c, dname, v, 0);
         c->indisp = 1;
         c->saved_mode = c->in_subr ? 1 : 2;       /* the mode before the DISP, for PSID */
         c->dispval = v;
@@ -1899,6 +1930,27 @@ static void stmt(C *c)
     c->prev_go = c->cur_go;
     c->cur_go = t->type == TK_ID && word_of(t->text) == W_GO;
     if (t->type != TK_EOL && t->type != TK_SEMI && t->type != TK_EOF && buffer_full(c)) return;
+    if (c->indisp && !c->disp_err && t->type != TK_SEMI && t->type != TK_EOL && t->type != TK_EOF && t->type != TK_CMD &&
+        t->type != TK_STAR && t->type != TK_MACBLK && t->type != TK_LONG) {
+        /* inside a DISP that worked the same: a declaration is read, PSID ends it, any other statement (A1:=1) is an
+         * ILL. STATEMENT and ends the DISP, so the PSID after it is an ILL. STATEMENT too (measured: Y635) */
+        int w = t->type == TK_ID ? word_of(t->text) : 0;
+        if (w != W_PSID && w != W_INTEG && w != W_DOUBL && w != W_TRIPL && w != W_REAL && w != W_SYMBO && w != W_DATA &&
+            w != W_ARRAY && w != W_POINT) {
+            c->indisp = 0;
+            c->psid_refused = 1;
+            error_at(c, E_STATEMENT, NULL, t);
+            skip_stmt(c);
+            return;
+        }
+    }
+    if (c->psid_refused && t->type == TK_ID && word_of(t->text) == W_PSID) {
+        /* the DISP was ended by a statement it does not take: this PSID belongs to no DISP (measured: Y634, Y635) */
+        c->psid_refused = 0;
+        error_at(c, E_STATEMENT, NULL, t);
+        skip_stmt(c);
+        return;
+    }
     if (c->disp_err && t->type != TK_SEMI && t->type != TK_EOL && t->type != TK_EOF && t->type != TK_CMD) {
         /* after an ILL. DISP the compiler is inside the DISP: a declaration is read as usual (U16 INTEGER ARRAY after
          * DISP SUWA=SYUWA) and PSID ends it; any other statement (EXIT, GO, RBUS, A:=B) is an ILL. STATEMENT and is
@@ -1907,6 +1959,7 @@ static void stmt(C *c)
         if (w == W_PSID) c->disp_err = 0;
         else if (w != W_INTEG && w != W_DOUBL && w != W_TRIPL && w != W_REAL && w != W_SYMBO && w != W_DATA) {
             c->disp_err = 0;
+            c->psid_refused = 1;        /* the PSID after it belongs to no DISP (Y634) */
             error_at(c, E_STATEMENT, NULL, t);
             skip_stmt(c);
             return;

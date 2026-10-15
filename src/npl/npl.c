@@ -476,6 +476,7 @@ typedef struct {
     int defined;      /* a label that has been printed */
     int quote_only;   /* entered by a quoted name only: not listed in )KILL while it is never defined (Y174) */
     int pending;      /* declared with =? : the room comes with a later declaration */
+    int novalue;      /* SK_DISP: the name of a DISP whose value failed: known, but it has no value (Y641 Y645) */
     int dead;         /* declared while the declaration mode was 0 (after PSID of a DISP that failed): printed as usual, but no name for an expression (D1..D4, E1..E6, U38) */
 } Sym;
 
@@ -609,6 +610,7 @@ typedef struct {
     int curbase;         /* index of the open BASE header or -1 */
     int indisp;
     int disp_err;            /* an ILL. DISP was reported: the statement after it is an ILL. STATEMENT (Y72, Y213, Y224..Y227) */
+    int psid_refused;        /* a DISP was ended by a statement it does not take: the next PSID is an ILL. STATEMENT (Y634, Y635) */
     long dispval;
     int lib_skip;        /* > 0 while @LIB is false */
     int lib_depth;
@@ -1185,6 +1187,11 @@ static int dexpr(C *c, Toks *ts, int *pi, long *val, char *text, size_t tsz, int
             if (reg_of(t->text)) { symkey(t->text, c->dexpr_name); return -1; }
             si = find_sym(c, t->text);
             if (si >= 0 && c->sym[si].kind == SK_CONST) { v = c->sym[si].val; isnum = 1; }
+            else if (si >= 0 && c->sym[si].kind == SK_DISP && c->sym[si].novalue) {
+                /* the name of a DISP that failed has no value: ERROR IN DATA EXPR names it (measured: Y641, Y602) */
+                symkey(t->text, c->dexpr_name);
+                return -1;
+            }
             else if (si >= 0 && c->sym[si].kind == SK_DISP) { v = c->sym[si].val; isnum = 1; }
             else { symkey(t->text, nm); }      /* a name not seen yet is an address to MAC (measured: U05) */
             (*pi)++;
@@ -1499,6 +1506,14 @@ static int parse_operand(C *c, Opnd *o)
             return 0;
         }
         if (s->kind == SK_CONST) { o->kind = o->val == 0 ? O_CONST : O_CONST; o->val = s->val; adv(c); return 0; }
+        if (s->kind == SK_DISP && s->novalue) {
+            /* the name of a DISP that failed, in an expression: ILL. ELEM -NAME- (measured: Y645) */
+            char en[8];
+            canon5(t->text, en);
+            error_at(c, E_ELEM, en, t);
+            c->quiet_next = 1;
+            return -1;
+        }
         if (s->kind == SK_DISP) { o->kind = O_CONST; o->val = s->val; adv(c); return 0; }
         if (s->kind != SK_VAR) return -2;
         o->sym = si;
@@ -1529,6 +1544,18 @@ static int parse_operand(C *c, Opnd *o)
                 adv(c);
             }
             return 0;
+        }
+        if (s->isarr && !s->isptr && !is_op(c, "(")) {
+            /* an ARRAY named on its own, with no index: not an element (manual 3.2.3, an element is ARRAYNAME(expression)):
+             * ILL. ELEM -A1-, no code, for a local, a global and a DISP array (measured: Y648 Y649 Y640 Y638). When the name
+             * ends the statement the compiler has looked past it for the ( and the next statement is lost with it (measured:
+             * Y650, A:=A1 loses the RBUS after it) */
+            char en[8];
+            canon5(t->text, en);
+            error_at(c, E_ELEM, en, t);
+            c->quiet_next = 1;
+            if (cur(c)->type == TK_EOL || cur(c)->type == TK_SEMI || cur(c)->type == TK_EOF) c->swallow_next = 1;
+            return -1;
         }
         if (s->isarr && is_op(c, "(")) {
             adv(c);

@@ -1,0 +1,9 @@
+
+A1=10
+
+)FILL
+)KILL A1
+%
+)LINE
+%
+
