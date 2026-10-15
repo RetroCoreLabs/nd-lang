@@ -452,8 +452,25 @@ BASE..RBUS, 1D..23 declarations, 3A `;`). The tables and the computed jumps carr
 | the quote | one element, its inside lexed as elements | one token with raw text, lexed again in `parse_quoted` with the same element rules | open: the quote is still one token |
 | a control character in a quote | ERROR IN ELEMENT | the same now | fixed (Y665) |
 | `-,` | one element 4E, the complement | one element now | fixed (Y664, R22) |
-| `1.5` | one element 3D | `1` `.` `5` | open (Y666) |
-| `'text'` over a line break | one element, the CR kept | ended at the line | open (Y668) |
+| `1.5` | one element 3D | one element now (`lex_number_tail`, the states below) | fixed (Y666, Y676..Y699) |
+| `'text'` over a line break | one element, the CR kept | the same now | fixed (Y668, Y683) |
+| `TAD:=-1.5` | ILL. OPERATION -TAD- | the same | equal (Y696); the sign path at 6200 is not decoded |
+
+**Floating constants** (`NAME_SCANNER_STATE_TABLE` 5EA3, rows of 7: A-Z, 0-9, `&`, `.`, `#`, `-`, other). After the
+digits (state 2) a `.` goes to the fraction (state 3) and a `#` to the exponent (state 4, written as `E`); `&` there is
+ERROR IN ELEMENT. In the fraction a digit is kept, `#` goes to the exponent, a letter, `&` or `.` is ERROR IN ELEMENT, and
+`-` or anything else ends the element 3D. After the `#` only a digit or `-` may come. In the exponent a digit is kept,
+`-` or anything else ends it, the rest is an error. So `1.5E3` is ERROR IN ELEMENT (Y681) and `15#3` is `[15E3` (Y690);
+`&1.5` is `[1.5` (Y698).
+
+- In a data expression a floating constant as the first element (or `-` and one) is the whole expression, written
+  `[1.5` or `[-1.5` (6518..6532): `REAL R:=1.5`, `REAL ARRAY RA:=(1.5,2.0)`, also `INTEGER IX:=1.5`. `1.5+2` writes
+  `[1.5` and then ERROR IN DECL -R-, because after a declaration item only `,` or `;` may come (645B..6464).
+  `2+1.5` is ERROR IN DATA EXPR (the float is class "other" in state 1). `SYMBOL S1=1.5` is ERROR IN DECL -S1-.
+- In a statement the line writer (6B06) writes `([` (6C08) and the constant, and looks the mnemonic up with type 3. Only
+  TAD has a group for type 3 in the emitter table: `LDF`, `FAD`, `FSB`, `FMU`, `FDV` (`TAD:=1.5` is `LDF ([1.5`,
+  Y685; `TAD+1.5` is `FAD ([1.5`, Y688). A, AD and X: ILL. OPERATION naming the register (Y666, Y686, Y687). In a quote
+  the text already has its `[`: `TAD:="1.5"` is `LDF ([[1.5` (Y697).
 | a `*` inside a quote | the multiply (element 49), read by the data expression | the same now | fixed (quote lexed with `in_quote`) |
 
 ### The data expression (`EVAL_DATA_EXPR` 6510, state table `DATA_EXPR_STATE_TABLE` 65BE)

@@ -1352,6 +1352,14 @@ static void do_decl(C *c, int words)
         if (is_op(c, ",")) { adv(c); continue; }
         break;
     }
+    if (!tok_is_stmt_end(cur(c))) {
+        /* after an item the element must be , (the next item) or ; (the end, a CR is a ;); anything else is ERROR IN DECL
+         * with the last name looked up (0x645B..0x6464): REAL R:=1.5+2 writes [1.5 and names R (measured: Y693, Y699) */
+        char en[8];
+        last_name_read(c, en);
+        error_at(c, E_DECL, en[0] ? en : NULL, cur(c));
+        skip_stmt(c);
+    }
     (void)t0;
 }
 

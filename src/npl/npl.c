@@ -62,7 +62,8 @@ static int reg_is16(int r) { return r >= R_A && r <= R_P; }
 static int reg_is1bit(int r) { return r >= R_K && r <= R_M; }
 
 /* ---------------------------------------------------------------- tokens */
-enum { TK_LONG, TK_EOF, TK_EOL, TK_SEMI, TK_ID, TK_NUM, TK_OP, TK_QUOTE, TK_STR, TK_STAR, TK_CMD, TK_MACBLK, TK_ELEMERR };
+/* TK_FLOAT: the element 3D, a floating constant; text as the scanner writes it into the element buffer (a # is E) */
+enum { TK_LONG, TK_EOF, TK_EOL, TK_SEMI, TK_ID, TK_NUM, TK_OP, TK_QUOTE, TK_STR, TK_STAR, TK_CMD, TK_MACBLK, TK_ELEMERR, TK_FLOAT };
 
 typedef struct {
     int type;
@@ -130,6 +131,7 @@ static int tok_cost(const Tok *t)
     switch (t->type) {
     case TK_ID: { size_t n = strlen(t->text); return (int)(n > 5 ? 5 : n) + 1; }
     case TK_NUM: return t->cost ? t->cost : 2;
+    case TK_FLOAT: return (int)strlen(t->text) + 1;      /* the code byte and the characters written (5E2D, 5E30) */
     case TK_OP: return 1;
     case TK_STR: { size_t n = strlen(t->text); return (int)(n >= 2 ? n - 2 : 0) + 1; }
     case TK_QUOTE: {
@@ -173,6 +175,54 @@ static void lex_element_error(Toks *ts, const char *src, size_t len, size_t i, i
     if (!(q < len && src[q] == '@')) *skip_next_line = 1;
 }
 
+/* The rest of a number after its digits, as NAME_SCANNER_STATE_TABLE (0x5EA3, entry 7*state + class) reads it. Classes:
+ * 0 A-Z, 1 0-9, 2 &, 3 ., 4 #, 5 -, 6 other. Actions: write the character (5E2D), write E for the # (5E30), end the
+ * element 3D (5E3E, the character is read again), ERROR IN ELEMENT (5E83).
+ *   state 2, the digits:   . -> 3 write   # -> 4 write E   & -> error   (a letter, - and other are handled by the caller)
+ *   state 3, the fraction: 0-9 -> 3 write   # -> 4 write E   A-Z & . -> error   - other -> end
+ *   state 4, after the #:  0-9 - -> 5 write   any other -> error
+ *   state 5, the exponent: 0-9 -> 5 write   - other -> end   A-Z & . # -> error
+ * ln[*p] is the character after the digits. Returns 0 when it is no part of the number (the number ends there), 1 for a
+ * floating constant (text in out, *p past it), -1 for ERROR IN ELEMENT. Measured: Y666 Y676..Y699. */
+static int lex_number_tail(const char *ln, size_t *p, char *out, size_t cap)
+{
+    size_t q = *p, w = strlen(out);
+    int state = 2;
+    for (;;) {
+        unsigned char ch = (unsigned char)ln[q];
+        int cls = ch >= 'A' && ch <= 'Z' ? 0 : ch >= '0' && ch <= '9' ? 1 : ch == '&' ? 2 : ch == '.' ? 3 : ch == '#' ? 4 :
+                  ch == '-' ? 5 : 6;
+        int put = 0;
+        switch (state) {
+        case 2:
+            if (cls == 2) return -1;
+            if (cls == 3) { put = '.'; state = 3; }
+            else if (cls == 4) { put = 'E'; state = 4; }
+            else return 0;
+            break;
+        case 3:
+            if (cls == 1) put = ch;
+            else if (cls == 4) { put = 'E'; state = 4; }
+            else if (cls == 0 || cls == 2 || cls == 3) return -1;
+            break;
+        case 4:
+            if (cls == 1 || cls == 5) { put = ch; state = 5; }
+            else return -1;
+            break;
+        case 5:
+            if (cls == 1) put = ch;
+            else if (cls == 0 || cls == 2 || cls == 3 || cls == 4) return -1;
+            break;
+        }
+        if (!put) break;
+        if (w < cap - 1) out[w++] = (char)put;
+        q++;
+    }
+    out[w] = 0;
+    *p = q;
+    return 1;
+}
+
 static void lex_source(const char *src, size_t len, Toks *ts)
 {
     int dec = 0, icr = 0, line = 0, icr_cost = 0;
@@ -184,6 +234,7 @@ static void lex_source(const char *src, size_t len, Toks *ts)
     int cmd_tok = -1;      /* the TK_CMD token whose text goes on to a ; on a later line (its val: the line where it ends) */
     int cmd_open = 0;      /* under @ICR a command line with no ; goes on over the next lines up to a ; (Y624..Y628, M08) */
     int *mac_ev = NULL, mac_nev = 0, mac_drop = 0;      /* the events of the block being read */
+    int str_open = -1;     /* the TK_STR token of a 'text' that did not end on its line: it goes on over the next lines */
     while (i < len) {
         size_t e = i;
         while (e < len && src[e] != '\n') e++;
@@ -211,6 +262,22 @@ static void lex_source(const char *src, size_t len, Toks *ts)
             skip_next_line = 0;
             free(ln);
             continue;
+        }
+        if (str_open >= 0) {
+            /* a 'text' copies every character up to the next ', the line end too (5E6A): the CR is part of the text and
+             * the MAC file gets the text over two lines, 'AB / CD' (measured: Y683, Y668) */
+            Tok *k = &ts->t[str_open];
+            size_t w = strlen(k->text);
+            const char *q = strchr(ln, '\'');
+            size_t n = q ? (size_t)(q - ln) : ll;
+            if (w < sizeof k->text - 2) k->text[w++] = '\n';
+            for (size_t j = 0; j < n && w < sizeof k->text - 2; j++) k->text[w++] = ln[j];
+            if (!q) { k->text[w] = 0; free(ln); continue; }
+            k->text[w++] = '\'';
+            k->text[w] = 0;
+            str_open = -1;
+            memmove(ln, q + 1, strlen(q + 1) + 1);
+            ll = strlen(ln);
         }
         if (ll >= 128 && !in_mac) {
             rem_chars = (int)ll - 127;
@@ -391,8 +458,10 @@ static void lex_source(const char *src, size_t len, Toks *ts)
                 k->text[w++] = '\'';
                 p++;
                 while (ln[p] && ln[p] != '\'') { if (w < sizeof k->text - 2) k->text[w++] = ln[p]; p++; }
-                if (ln[p] == '\'') p++;
-                k->text[w++] = '\'';
+                if (ln[p] == '\'') {
+                    p++;
+                    k->text[w++] = '\'';
+                } else str_open = (int)(k - ts->t);      /* goes on at the next line */
                 k->text[w] = 0;
                 continue;
             }
@@ -404,6 +473,21 @@ static void lex_source(const char *src, size_t len, Toks *ts)
                 continue;
             }
             if (c == '&') {
+                size_t q = p + 1;
+                char fl[96] = "";
+                size_t fw = 0;
+                int tail;
+                while (ln[q] >= '0' && ln[q] <= '9') { if (fw < sizeof fl - 1) fl[fw++] = ln[q]; q++; }
+                fl[fw] = 0;
+                tail = lex_number_tail(ln, &q, fl, sizeof fl);
+                if (tail < 0) { lex_element_error(ts, src, len, i, line, &skip_next_line); break; }
+                if (tail > 0) {
+                    /* &1.5 : the & only sets the octal mode (5E20), the element is the floating constant (Y698) */
+                    Tok *k = tok_new(ts, TK_FLOAT, line);
+                    snprintf(k->text, sizeof k->text, "%s", fl);
+                    p = q;
+                    continue;
+                }
                 Tok *k = tok_new(ts, TK_NUM, line);
                 p++;
                 long v = 0;
@@ -422,6 +506,18 @@ static void lex_source(const char *src, size_t len, Toks *ts)
                     for (; p < q && w < sizeof k->text - 1; p++) k->text[w++] = (char)toupper((unsigned char)ln[p]);
                     k->text[w] = 0;
                 } else {
+                    char fl[96];
+                    size_t fq = q;
+                    int tail;
+                    snprintf(fl, sizeof fl, "%.*s", (int)(q - p), ln + p);
+                    tail = lex_number_tail(ln, &fq, fl, sizeof fl);
+                    if (tail < 0) { lex_element_error(ts, src, len, i, line, &skip_next_line); break; }
+                    if (tail > 0) {
+                        Tok *f = tok_new(ts, TK_FLOAT, line);
+                        snprintf(f->text, sizeof f->text, "%s", fl);
+                        p = fq;
+                        continue;
+                    }
                     Tok *k = tok_new(ts, TK_NUM, line);
                     long v = 0;
                     k->cost = (int)(q - p) + 1;       /* every digit and one more (measured: T1..T7) */
@@ -476,7 +572,7 @@ static void lex_source(const char *src, size_t len, Toks *ts)
                 if (icr_cost > 128) { icr = 0; icr_cost = 0; break; }
             }
         }
-        if (!icr) tok_new(ts, TK_EOL, line);
+        if (!icr && str_open < 0) tok_new(ts, TK_EOL, line);     /* inside a 'text' the line end is a character of it */
         if (long_line && rem_chars >= 2) {
             /* the leftover (from character 128 on) is read together with the next line: ERROR IN ELEMENT, the next line
              * is lost (measured: Y167, Y168; a leftover of one character is harmless, Y166) */
@@ -491,6 +587,13 @@ static void lex_source(const char *src, size_t len, Toks *ts)
         }
         if (long_line) line++;
         free(ln);
+    }
+    if (str_open >= 0) {
+        /* the source ended inside a 'text': it is closed here (what the real compiler does at the end is not measured) */
+        Tok *k = &ts->t[str_open];
+        size_t w = strlen(k->text);
+        if (w < sizeof k->text - 1) { k->text[w++] = '\''; k->text[w] = 0; }
+        tok_new(ts, TK_EOL, line);
     }
     if (in_mac) {
         Tok *k = tok_new(ts, TK_MACBLK, mac_line);
@@ -672,6 +775,7 @@ typedef struct {
     int force_prim;      /* the primary register of the next expression statement (a limit goes to T) */
     char dexpr_name[8];      /* the name ERROR IN DATA EXPR shows: the last name looked up (B-0x30 of NPL-1896D) */
     char dexpr_outer[8];     /* for a quote: the last name of the statement before the quote */
+    int dexpr_float;         /* the data expression was a floating constant (type 3, written [1.5) */
     int quote_kept;          /* the quote reader stopped at = in a quote that is not closed: ILL. ELEM, and the rest of the line is not lost (Y622) */
     int quiet_next;          /* the error of the next report() has been written already (the unclosed quote) */
     int swallow_next;        /* an error was found on the line end: that end is passed and the next statement is lost with it */
@@ -1184,14 +1288,14 @@ static void eat_next_stmt(C *c)
 }
 
 /* ---------------------------------------------------------------- operands */
-enum { O_NONE, O_REG, O_CONST, O_ZERO, O_VAR, O_ARRAY, O_ADDR, O_PTRSELF, O_CHAIN };
+enum { O_NONE, O_REG, O_CONST, O_ZERO, O_VAR, O_ARRAY, O_ADDR, O_PTRSELF, O_CHAIN, O_FLOAT };
 
 typedef struct {
     int kind;
     long val;
     int sym;              /* O_VAR, O_ARRAY, O_PTRSELF, O_CHAIN (the last name) */
     int reg;              /* O_REG; O_CHAIN: the register before the first period */
-    char text[96];        /* O_ADDR: data expression text */
+    char text[96];        /* O_ADDR: data expression text; O_FLOAT: the constant as written after ([ */
     int ix_kind;          /* O_ARRAY: O_REG, O_CONST, O_VAR */
     long ix_val;
     int ix_reg;
@@ -1233,8 +1337,22 @@ static int tok_is_stmt_end(Tok *t)
  * ERROR IN DATA EXPR (0x65B3).
  * ERROR IN DATA EXPR names B-0x30, the last name the compiler looked up. That belongs to the statement, so when the
  * expression itself read no name it is the name read before the expression (c->dexpr_outer for a quote).
- * Not done: the first-element test for a float constant (codes 3C 3D at 0x6518) and the cross-reference record
- * (0x6679, only when B-0x23 is set). */
+ * Before the state machine the first element is tested (0x6518): a floating constant 3D, or - and then one, is written
+ * with a [ before it ([1.5, [-1.5) and is the whole expression, a constant of type 3; what follows it is left to the
+ * caller (measured: Y677 Y679 Y680 Y693 Y699). Not done: the element 3C there (type 2, from the # forms) and the
+ * cross-reference record (0x6679, only when B-0x23 is set). */
+static void dexpr_last_name(C *c, Toks *ts, int start)
+{
+    if (c->dexpr_name[0]) return;
+    /* no name read in the expression: the last one read before it in the statement */
+    for (int k = start - 1; k >= 0; k--) {
+        int ty = ts->t[k].type;
+        if (ty == TK_EOL || ty == TK_SEMI || ty == TK_EOF || ty == TK_CMD) break;
+        if (ty == TK_ID) { symkey(ts->t[k].text, c->dexpr_name); break; }
+    }
+    if (!c->dexpr_name[0] && ts->in_quote) strcpy(c->dexpr_name, c->dexpr_outer);
+}
+
 static int dexpr(C *c, Toks *ts, int *pi, long *val, char *text, size_t tsz, int *isconst)
 {
     static const unsigned char next_state[5][4] = {
@@ -1251,6 +1369,20 @@ static int dexpr(C *c, Toks *ts, int *pi, long *val, char *text, size_t tsz, int
     char tx[200] = "";
     int start = *pi;
     c->dexpr_name[0] = 0;
+    c->dexpr_float = 0;
+    {
+        int neg = ts->t[*pi].type == TK_OP && !strcmp(ts->t[*pi].text, "-") && ts->t[*pi + 1].type == TK_FLOAT;
+        Tok *f = &ts->t[*pi + neg];
+        if (f->type == TK_FLOAT) {
+            c->dexpr_float = 1;
+            *isconst = 0;
+            *val = 0;
+            if (text && tsz > 0) snprintf(text, tsz, "[%s%.80s", neg ? "-" : "", f->text);
+            *pi += neg + 1;
+            dexpr_last_name(c, ts, start);
+            return 0;
+        }
+    }
     for (;;) {
         Tok *t = &ts->t[*pi];
         int cls = 3;
@@ -1320,15 +1452,7 @@ static int dexpr(C *c, Toks *ts, int *pi, long *val, char *text, size_t tsz, int
         (*pi)++;
     }
 fail:
-    if (!c->dexpr_name[0]) {
-        /* no name read in the expression: the last one read before it in the statement */
-        for (int k = start - 1; k >= 0; k--) {
-            int ty = ts->t[k].type;
-            if (ty == TK_EOL || ty == TK_SEMI || ty == TK_EOF || ty == TK_CMD) break;
-            if (ty == TK_ID) { symkey(ts->t[k].text, c->dexpr_name); break; }
-        }
-        if (!c->dexpr_name[0] && ts->in_quote) strcpy(c->dexpr_name, c->dexpr_outer);
-    }
+    dexpr_last_name(c, ts, start);
     return -1;
 }
 
@@ -1412,7 +1536,12 @@ static int parse_quoted(C *c, Tok *q, Opnd *o)
         c->dexpr_name[0] = 0;
         return -1;
     }
-    if (isconst) { o->kind = O_CONST; o->val = v; }
+    if (c->dexpr_float) {
+        /* "1.5" : the quote's text [1.5 is the operand, a floating constant, so the line writer puts ([ before it:
+         * TAD:="1.5" is LDF ([[1.5 (measured: Y697) */
+        o->kind = O_FLOAT;
+        snprintf(o->text, sizeof o->text, "%s", tx);
+    } else if (isconst) { o->kind = O_CONST; o->val = v; }
     else {
         /* "PT" for a pointer is the pointer's own word */
         if (sub.t[0].type == TK_ID && sub.t[1].type == TK_EOL) {
@@ -1440,6 +1569,13 @@ static int parse_operand(C *c, Opnd *o)
     o->sym = -1;
     o->ix_sym = -1;
     Tok *t = cur(c);
+    if (t->type == TK_FLOAT) {
+        /* a floating constant: element class 0 like a number (0x61B4), type 3 for the line writer (Y685) */
+        o->kind = O_FLOAT;
+        snprintf(o->text, sizeof o->text, "%s", t->text);
+        adv(c);
+        return 0;
+    }
     if (t->type == TK_NUM) {
         o->kind = t->val == 0 ? O_ZERO : O_CONST;
         o->val = t->val;
@@ -1756,6 +1892,32 @@ static const char *mem_mn(int reg, int op)
     for (size_t i = 0; i < sizeof MEM_MN / sizeof MEM_MN[0]; i++)
         if (MEM_MN[i].reg == reg && MEM_MN[i].op == op) return MEM_MN[i].mn;
     return NULL;
+}
+
+/* The instruction for a floating constant operand. The line writer (6B06) looks the mnemonic up with the key
+ * ((register - 0x0D) * 4 + type - 1) * 128 + operator (6BE1); a floating constant is type 3, so the key's high byte is 13
+ * for TAD and no other register has a group there: the TAD group of the emitter table (6A28) is LDF STF FAD FSB FMU FDV.
+ * =: is refused before the lookup (6B94). Any other register: no entry, ILL. OPERATION (measured: Y685 LDF, Y688 FAD,
+ * Y686 AD, Y687 X, Y666 A). */
+static const struct { int reg; char op; const char *mn; } FLOAT_MN[] = {
+    { R_TAD, 'L', "LDF" }, { R_TAD, '+', "FAD" }, { R_TAD, '-', "FSB" }, { R_TAD, '*', "FMU" }, { R_TAD, '/', "FDV" },
+};
+
+/* writes MN ([1.5 : the piece ([ (6C08, for the element 3D) at character 12, then the constant; -1 when the register has
+ * no instruction for it */
+static int emit_float(C *c, int reg, int op, const char *text)
+{
+    Img im;
+    const char *mn = NULL;
+    for (size_t i = 0; i < sizeof FLOAT_MN / sizeof FLOAT_MN[0]; i++)
+        if (FLOAT_MN[i].reg == reg && FLOAT_MN[i].op == op) mn = FLOAT_MN[i].mn;
+    if (!mn) return -1;
+    img_clear(&im);
+    img_put(&im, COL_MN, mn);
+    img_put(&im, COL_PAREN - 1, "([");
+    img_put(&im, COL_ARG, text);
+    img_out(c, &im);
+    return 0;
 }
 
 

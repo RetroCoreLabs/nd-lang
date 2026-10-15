@@ -170,6 +170,8 @@ static int do_load(C *c, int R, Opnd *o)
         emit_self(c, m, o->sym);
         return 0;
     }
+    case O_FLOAT:
+        return emit_float(c, R, 'L', o->text);
     }
     return -1;
 }
@@ -690,6 +692,10 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                     img_put(&im, COL_PAREN, "(");
                     img_put(&im, COL_ARG, o.text);
                     img_out(c, &im);
+                    continue;
+                }
+                if (o.kind == O_FLOAT) {
+                    if (emit_float(c, R, ch, o.text) < 0) { err_op(c, REGNAME[R], at); return; }
                     continue;
                 }
                 if (o.kind == O_VAR || o.kind == O_ARRAY || o.kind == O_CHAIN) {
