@@ -1,0 +1,11 @@
+
+TRTEX=*
+'
+***** FATAL ERROR: DISC TRANSFER ERROR IN SEGMENT HANDLING. *****
+'
+LDA          (TRTEX
+)FILL
+%
+)LINE
+%
+

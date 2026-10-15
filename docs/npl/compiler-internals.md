@@ -484,6 +484,21 @@ and the units) uses `###`, `#AB#` or a `#` at the end of a line outside a commen
 branches of 5E46, not from a program. So the 3C text and the line number after `#AB#` are not built, and Y701, Y702 and
 Y711 stay open with this as their cause.
 
+**Which lexer forms real code uses** (counted 2026-10-15 over the 142 NPL sources on this machine: the SINTRAN sources
+NPL-SOURCE and NPL-SOURCE-2 in the NDInsight repository and the units; comments, MAC lines, `@MAC` blocks and `)` command
+lines left out, `#` constants taken out before quotes are counted):
+
+| Form | Lines | State |
+|---|---|---|
+| names that start with digits (`7D1U0`, `8ZSCS`) | 7594 | equal (Y667, Y669, the units) |
+| `#AB` and `##A` character constants | 149 and 48 (`@MAC` blocks counted in) | equal (M12, M13, R07, Y700..Y710) |
+| `-,` the complement (`CFORM-,`, `R01-,=:R01`) | 17 | equal (Y664, R22) |
+| a `'text'` over line ends (`14-MRES-SEGADM.NPL` 668) | 1 | equal (Y720, made of those lines) |
+| `)MCDEF` macro blocks | in U06, U28, U36 | equal (the units) |
+| floating constants, lowercase, tabs, `&` with 8 or 9, `!` `$` `[` `]` `^` `_` outside MAC text | 0 | equal where probed; not used by real code |
+
+The one "float" the count found is a page header inside a printed listing, not code.
+
 **Floating constants** (`NAME_SCANNER_STATE_TABLE` 5EA3, rows of 7: A-Z, 0-9, `&`, `.`, `#`, `-`, other). After the
 digits (state 2) a `.` goes to the fraction (state 3) and a `#` to the exponent (state 4, written as `E`); `&` there is
 ERROR IN ELEMENT. In the fraction a digit is kept, `#` goes to the exponent, a letter, `&` or `.` is ERROR IN ELEMENT, and

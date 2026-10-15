@@ -1224,6 +1224,9 @@ p('Y717-HS-A-EOL2', 'SUBR S\nA:=#A\nX:=1\nRBUS\n')
 p('Y718-HS-2H-EOL', 'SUBR S\nA:=##\nRBUS\n')
 p('Y719-HS-1-EOL', 'SUBR S\nA:=#\nX:=1\nRBUS\n')
 
+# a text over three lines, taken from real code (14-MRES-SEGADM.NPL line 668, measured 2026-10-15)
+p('Y720-TX-REAL3L', 'INTEGER TRTEXT:=\x27\n***** FATAL ERROR: DISC TRANSFER ERROR IN SEGMENT HANDLING. *****\n\x27\nSUBR S\nA:="TRTEXT"\nRBUS\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):
