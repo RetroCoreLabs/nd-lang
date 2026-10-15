@@ -168,8 +168,9 @@ Still open from that run: the frame name is `<unknown>` (the map has no label na
 instruction, and the program sits at address 0 (no location set in the NPL text).
 
 - [ ] Label names in the map (a `FUNC:` or symbol line per `SUBR` and label, in a form `libsymbols` reads), so frames are named.
-- [ ] Source line per instruction in `disassemble` (nd100x `cmd_disassemble` fills `line`/`source` from the map); measure VS Code's
-      Disassembly view with it.
+- [ ] Source line per instruction in `disassemble`: done on branches for review, libdap `disasm-source-line` (`aa33549`, the response
+      carries location and line) and nd100x `dap-disasm-source-line` (`b9bc216`, on top of `dap-map-only-source`; measured: every
+      instruction of the NPL test program carries its NPL line, 90 of 90 nd100x tests pass). Left: VS Code's Disassembly view with it.
 - [ ] A load address for a bare NPL program (`mac` location before the NPL text, without breaking the `-n` keying by the first file).
 - [ ] NPL globals by symbol in a variables scope; NPL has no frames, so no locals.
 - [ ] PLANC on `nd500x`: a line table from `plancc` (it knows the source line of every instruction it writes) through `ndlink` into the
