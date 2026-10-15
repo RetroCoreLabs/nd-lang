@@ -83,3 +83,14 @@ add_executable(npl_unit_tests tests/npl/test_npl.c)
 target_link_libraries(npl_unit_tests PRIVATE nplcore)
 target_compile_definitions(npl_unit_tests PRIVATE NPL_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests")
 add_test(NAME npl_unit COMMAND npl_unit_tests)
+
+# The NPL colouring grammar (vscode-npl/syntaxes/npl.tmLanguage.json) must call a word what the compiler calls a word:
+# its word rules are generated from `npl --grammar` (owner decision D6, docs/plan-npl-mac-editor.md). This test fails
+# when the file is not what the compiler says. It needs node; without node it is not run, and says so.
+find_program(NODE_EXECUTABLE node)
+if(NODE_EXECUTABLE)
+    add_test(NAME npl_grammar
+             COMMAND ${NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/vscode-npl/scripts/gen-grammar.js --npl $<TARGET_FILE:npl> --check)
+else()
+    message(STATUS "node not found: the test npl_grammar is NOT RUN")
+endif()

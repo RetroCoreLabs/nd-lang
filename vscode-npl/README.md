@@ -72,3 +72,16 @@ DISP PSID SUBR RBUS), `keyword.operator.word`, `variable.language.register`, and
 - Floating-point numbers (`#` as exponent) are not handled as one token.
 - A `*` that is the multiply operator at the start of a line under `@ICR` is coloured as a MAC line.
 - Nothing in the extension was tried inside a running VS Code at the time of writing.
+
+## The word rules are made by the compiler
+
+The part `repository.words` of `syntaxes/npl.tmLanguage.json` (reserved words by class, registers) is written by
+`scripts/gen-grammar.js` from the output of `npl --grammar`, the compiler's own tables. Do not edit it by hand:
+
+```
+node scripts/gen-grammar.js --npl path/to/npl            write it
+node scripts/gen-grammar.js --npl path/to/npl --check    the ctest npl_grammar: fails when the file is not what npl says
+```
+
+The rest of the grammar (comments, `@` commands, `*` MAC lines, `@MAC` blocks, labels, numbers, strings) is the shape of a
+line and is kept by hand.

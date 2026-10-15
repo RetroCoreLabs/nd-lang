@@ -35,6 +35,11 @@ typedef struct {
 size_t npl_error_count(void);
 void npl_error_info_at(size_t i, npl_error_info *out);
 
+/* Everything the compiler knows about the words of NPL (reserved words by class, registers, operators, @ commands, the
+ * words of MAC, the messages) as one JSON text, from the compiler's own tables; npl --grammar prints it and the editor
+ * colouring is made from it. The caller frees the text. */
+char *npl_grammar_json(void);
+
 typedef struct {
     char *mac;       /* the MAC text, as the real compiler writes it to the object file */
     size_t mac_len;

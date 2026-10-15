@@ -28,7 +28,7 @@ the physical line; the record keeps the physical line.
 
 ## The codes
 
-`npl --list-errors` prints this table (code, tab, real text, tab, plain text); `npl_error_info_at()` gives it to a program.
+`npl --list-errors` prints this table (code, tab, real text, tab, plain text); `npl_error_info_at()` gives it to a program. `npl --grammar` prints the same table with the words of NPL as JSON (`npl_grammar_json()`), for the editor colouring.
 
 | Code | NPL-1896D text | Plain text |
 |---|---|---|

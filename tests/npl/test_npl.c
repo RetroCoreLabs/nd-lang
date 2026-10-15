@@ -166,6 +166,27 @@ static void test_error_table(void)
 
 /* The options change the console text and nothing else: the MAC text is equal, the records are equal, and the default
  * (no options) is the classic text of the real compiler. */
+/* npl --grammar: the editor metadata comes from the compiler's own tables. Every reserved word must have a class (a word
+ * added to WORDS without one would be coloured as a plain name), and the samples below are words the probes measured. */
+static void test_grammar(void)
+{
+    char *g = npl_grammar_json();
+    CHECK(g != NULL, "npl_grammar_json gave nothing");
+    if (!g) return;
+    CHECK(strstr(g, "\"class\": \"\"") == NULL, "a reserved word has no class in WORD_CLASS");
+    CHECK(strstr(g, "{\"text\": \"INTEG\", \"class\": \"type\"}") != NULL, "INTEG is not a type word");
+    CHECK(strstr(g, "{\"text\": \"SUBR\", \"class\": \"declaration\"}") != NULL, "SUBR is not a declaration word");
+    CHECK(strstr(g, "{\"text\": \"GOSW\", \"class\": \"control\"}") != NULL, "GOSW is not a control word");
+    CHECK(strstr(g, "{\"text\": \"BZERO\", \"class\": \"operator\"}") != NULL, "BZERO is not an operator word");
+    CHECK(strstr(g, "\"registers\": [\"A\", \"X\", \"T\", \"B\", \"L\", \"D\", \"P\", \"AD\", \"TAD\", \"K\", \"Z\", \"Q\", \"O\", \"C\", \"M\"]") != NULL,
+          "the register list is not the compiler's");
+    CHECK(strstr(g, "\"/\\\\\", \"\\\\/\"") != NULL, "the two logical operators are missing or not escaped");
+    CHECK(strstr(g, "{\"text\": \"EOF\", \"letters\": 3}") != NULL, "@EOF is not compared by three letters");
+    CHECK(strstr(g, "\"IOF\"") != NULL, "IOF (measured: a declared IOF gets a comma) is not in the MAC words");
+    CHECK(strstr(g, "\"code\": \"NPL024\"") != NULL, "the messages are missing");
+    free(g);
+}
+
 static void test_options_and_records(void)
 {
     static const char src[] = "SUBR S\nIF A=1 THEN\nDO\nFI\nOD\nFI\nRBUS\n";   /* the probe Y237 shape: three nesting errors */
@@ -199,6 +220,7 @@ int main(void)
     test_deterministic();
     test_error_table();
     test_options_and_records();
+    test_grammar();
     test_probes();
     printf("%d checks, %d failed\n", g_checks, g_fail);
     return g_fail ? 1 : 0;

@@ -75,8 +75,8 @@ probe. Nothing is implemented from the manual alone (`copy-the-real-compiler` ru
 Today `npl --lsp` publishes diagnostics and nothing else. Each feature gets its unit tests in `tests/npl/test_lsp.c` (strings in,
 JSON out, no process), and each uses the compiler's own tables, never a second parser.
 
-- [ ] `npl --grammar`: the compiler writes its word lists and message codes (JSON); a generator makes the TextMate file from it; a test
-      colours every probe and unit with the generated grammar and compares with the compiler's own token classes (D6).
+- [ ] Colour every probe and unit with the grammar and compare with the compiler's own token classes (`npl --grammar` and the
+      generated word rules are done: test `npl_grammar`, `vscode-npl/scripts/gen-grammar.js`).
 - [ ] `mac --grammar`: the same from `mac_permsym.c` and the `)` command table; the `ndasm`-style data for MAC text comes from here,
       not from a hand-kept list.
 - [ ] For the PLANC session (written item): `planc --grammar`, and `planc` as the one program (`--lsp`, `--lint`) (D5, D6).

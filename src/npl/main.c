@@ -1,6 +1,7 @@
 /* main.c - the npl program, the NPL compiler on the command line and in the editor:
  *   npl [--messages=classic|modern|json] IN.npl [OUT.mac [OUT.diag [OUT.map]]]
  *   npl --list-errors
+ *   npl --grammar        the words of NPL as JSON, from the compiler's own tables (for the editor colouring)
  *   npl --lsp            the editor mode: the language server on standard input and output (src/npl_lsp)
  * Writes the MAC text to OUT.mac (or standard output) and the console text to OUT.diag (or
  * standard error). Files are written in binary mode, so the text is the same on every host.
@@ -72,6 +73,7 @@ int main(int argc, char **argv)
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--list-errors")) { list_errors(); return 0; }
         else if (!strcmp(argv[i], "--lsp")) return npl_lsp_serve();
+        else if (!strcmp(argv[i], "--grammar")) { char *g = npl_grammar_json(); fputs(g, stdout); free(g); return 0; }
         else if (!strcmp(argv[i], "--messages=classic")) form = FORM_CLASSIC;
         else if (!strcmp(argv[i], "--messages=modern")) form = FORM_MODERN;
         else if (!strcmp(argv[i], "--messages=json")) form = FORM_JSON;
@@ -79,7 +81,7 @@ int main(int argc, char **argv)
         else if (ac < 8) av[ac++] = argv[i];
     }
     if (ac < 1) {
-        fprintf(stderr, "usage: npl [--messages=classic|modern|json] IN.npl [OUT.mac [OUT.diag [OUT.map]]]\n       npl --list-errors\n       npl --lsp\n");
+        fprintf(stderr, "usage: npl [--messages=classic|modern|json] IN.npl [OUT.mac [OUT.diag [OUT.map]]]\n       npl --list-errors\n       npl --grammar\n       npl --lsp\n");
         return 2;
     }
     f = fopen(av[0], "rb");

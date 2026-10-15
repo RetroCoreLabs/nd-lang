@@ -53,6 +53,11 @@ static char *empty_string(void)
 enum { R_NONE = 0, R_A, R_X, R_T, R_B, R_L, R_D, R_P, R_AD, R_TAD, R_K, R_Z, R_Q, R_O, R_C, R_M };
 static const char *const REGNAME[] = { "", "A", "X", "T", "B", "L", "D", "P", "AD", "TAD", "K", "Z", "Q", "O", "C", "M" };
 
+/* The operators of the lexer, longest first (the lexer takes the first that matches). Shared by the lexer and by
+ * npl --grammar, so the editor colours exactly what the compiler reads as an operator. */
+static const char *const OPS[] = { ":=:", ">>=", "<<=", ":=", "=:", "/\\", "\\/", ">>", "<<", ">=", "<=", "><",
+                                   "+", "-", "*", "/", "=", ">", "<", "(", ")", ",", ".", ":", NULL };
+
 static int reg_is16(int r) { return r >= R_A && r <= R_P; }
 static int reg_is1bit(int r) { return r >= R_K && r <= R_M; }
 
@@ -349,15 +354,13 @@ static void lex_source(const char *src, size_t len, Toks *ts)
                 k->text[w] = 0;
                 continue;
             }
-            /* operators */
-            static const char *const ops[] = { ":=:", ">>=", "<<=", ":=", "=:", "/\\", "\\/", ">>", "<<", ">=", "<=", "><",
-                                               "+", "-", "*", "/", "=", ">", "<", "(", ")", ",", ".", ":", NULL };
+            /* operators (the table OPS, shared with npl --grammar) */
             int found = 0;
-            for (int o = 0; ops[o]; o++) {
-                size_t ol = strlen(ops[o]);
-                if (!strncmp(ln + p, ops[o], ol)) {
+            for (int o = 0; OPS[o]; o++) {
+                size_t ol = strlen(OPS[o]);
+                if (!strncmp(ln + p, OPS[o], ol)) {
                     Tok *k = tok_new(ts, TK_OP, line);
-                    strcpy(k->text, ops[o]);
+                    strcpy(k->text, OPS[o]);
                     p += ol;
                     found = 1;
                     break;
@@ -451,6 +454,31 @@ static const struct { const char *n; int w; } WORDS[] = {
     { "EXIT", W_EXIT }, { "EXITA", W_EXITA }, { "FAR", W_FAR }, { "XOR", W_XOR }, { "MIN", W_MIN }, { "BONE", W_BONE },
     { "BZERO", W_BZERO }, { "SHZ", W_SHZ }, { "SH", W_SH }, { "SHR", W_SHR }, { "SHL", W_SHL }, { "GOSW", W_GOSW },
     { "BIT", W_BIT }, { "NBIT", W_NBIT }, { NULL, 0 }
+};
+
+/* What kind of word each reserved word is, for the editor (npl --grammar): the compiler itself does not need the class,
+ * it only tells an editor how to colour the word. Indexed by the W_ number. */
+enum { WC_TYPE = 1, WC_DECL, WC_CONTROL, WC_OPWORD };
+static const unsigned char WORD_CLASS[] = {
+    [W_INTEG] = WC_TYPE, [W_DOUBL] = WC_TYPE, [W_TRIPL] = WC_TYPE, [W_REAL] = WC_TYPE, [W_ARRAY] = WC_TYPE,
+    [W_POINT] = WC_TYPE, [W_SYMBO] = WC_TYPE,
+    [W_DATA] = WC_DECL, [W_BASE] = WC_DECL, [W_ESAB] = WC_DECL, [W_DISP] = WC_DECL, [W_PSID] = WC_DECL,
+    [W_SUBR] = WC_DECL, [W_RBUS] = WC_DECL,
+    [W_GO] = WC_CONTROL, [W_CALL] = WC_CONTROL, [W_IF] = WC_CONTROL, [W_THEN] = WC_CONTROL, [W_ELSE] = WC_CONTROL,
+    [W_FI] = WC_CONTROL, [W_WHILE] = WC_CONTROL, [W_AND] = WC_CONTROL, [W_OR] = WC_CONTROL, [W_FOR] = WC_CONTROL,
+    [W_STEP] = WC_CONTROL, [W_TO] = WC_CONTROL, [W_DO] = WC_CONTROL, [W_OD] = WC_CONTROL, [W_EXIT] = WC_CONTROL,
+    [W_EXITA] = WC_CONTROL, [W_FAR] = WC_CONTROL, [W_GOSW] = WC_CONTROL,
+    [W_XOR] = WC_OPWORD, [W_MIN] = WC_OPWORD, [W_BONE] = WC_OPWORD, [W_BZERO] = WC_OPWORD, [W_SHZ] = WC_OPWORD,
+    [W_SH] = WC_OPWORD, [W_SHR] = WC_OPWORD, [W_SHL] = WC_OPWORD, [W_BIT] = WC_OPWORD, [W_NBIT] = WC_OPWORD,
+};
+
+/* The @ commands the compiler acts on, and how many letters of the name it compares (0: the whole name). Any other
+ * @ line is still a command line to the lexer; it is read and has no effect. */
+static const struct { const char *n; int letters; } COMMANDS[] = {
+    { "DEC", 0 }, { "OCT", 0 }, { "ICR", 0 }, { "CR", 0 }, { "MAC", 0 },     /* the lexer (lex) */
+    { "EOF", 3 }, { "STLIB", 3 }, { "NSL", 3 },                              /* do_command (stmt.inc) */
+    { "LIB", 3 }, { "ELIB", 3 },                                             /* the @LIB skip (stmt.inc) */
+    { NULL, 0 }
 };
 
 static void canon5(const char *in, char out[6])
@@ -751,6 +779,82 @@ void npl_error_info_at(size_t i, npl_error_info *out)
         classic_text(E_BUFFER_FULL, out->classic, sizeof out->classic);
         out->plain = ERR[E_BUFFER_FULL].plain;
     }
+}
+
+/* ---------------------------------------------------------------- editor metadata (npl --grammar) */
+/* A JSON string with the quotes, for the grammar text below (the words are plain 7-bit ASCII, but a backslash is in
+ * the operators). */
+static void grammar_string(Buf *b, const char *s)
+{
+    buf_str(b, "\"");
+    for (; *s; s++) {
+        if (*s == '"' || *s == '\\') buf_add(b, "\\", 1);
+        buf_add(b, s, 1);
+    }
+    buf_str(b, "\"");
+}
+
+/* Everything the compiler knows about the words of NPL, as one JSON text, from the compiler's own tables: the reserved
+ * words with their class, the registers, the operators, the @ commands, the words of MAC (a name that is one of them
+ * gets a comma in the text), the messages. The editor colouring is made from this (D6 of docs/plan-npl-mac-editor.md),
+ * so it cannot drift from what the compiler reads. The caller frees the text. */
+char *npl_grammar_json(void)
+{
+    static const char *const class_name[] = { "", "type", "declaration", "control", "operator" };
+    Buf b = { NULL, 0, 0 };
+    char num[32];
+
+    buf_str(&b, "{\n  \"language\": \"npl\",\n");
+    /* canon5: a name is its first five characters; a reserved word of five letters therefore also matches every
+     * longer name that starts with it (INTEGER is INTEG), a shorter one only the whole name. */
+    buf_str(&b, "  \"nameLetters\": 5,\n  \"comment\": \"%\",\n  \"commandChar\": \"@\",\n  \"macLineChar\": \"*\",\n");
+    buf_str(&b, "  \"words\": [");
+    for (int i = 0; WORDS[i].n; i++) {
+        buf_str(&b, i ? ",\n    " : "\n    ");
+        buf_str(&b, "{\"text\": ");
+        grammar_string(&b, WORDS[i].n);
+        buf_str(&b, ", \"class\": ");
+        grammar_string(&b, class_name[WORD_CLASS[WORDS[i].w]]);
+        buf_str(&b, "}");
+    }
+    buf_str(&b, "\n  ],\n  \"registers\": [");
+    for (int r = R_A; r <= R_M; r++) {
+        buf_str(&b, r > R_A ? ", " : "");
+        grammar_string(&b, REGNAME[r]);
+    }
+    buf_str(&b, "],\n  \"operators\": [");
+    for (int o = 0; OPS[o]; o++) {
+        buf_str(&b, o ? ", " : "");
+        grammar_string(&b, OPS[o]);
+    }
+    buf_str(&b, "],\n  \"commands\": [");
+    for (int i = 0; COMMANDS[i].n; i++) {
+        buf_str(&b, i ? ", " : "");
+        buf_str(&b, "{\"text\": ");
+        grammar_string(&b, COMMANDS[i].n);
+        snprintf(num, sizeof num, ", \"letters\": %d}", COMMANDS[i].letters);
+        buf_str(&b, num);
+    }
+    buf_str(&b, "],\n  \"macWords\": [");
+    for (int i = 0; MACWORDS[i]; i++) {
+        buf_str(&b, i ? ", " : "");
+        grammar_string(&b, MACWORDS[i]);
+    }
+    buf_str(&b, "],\n  \"messages\": [");
+    for (size_t i = 0; i < npl_error_count(); i++) {
+        npl_error_info e;
+        npl_error_info_at(i, &e);
+        buf_str(&b, i ? ",\n    " : "\n    ");
+        buf_str(&b, "{\"code\": ");
+        grammar_string(&b, e.code);
+        buf_str(&b, ", \"classic\": ");
+        grammar_string(&b, e.classic);
+        buf_str(&b, ", \"plain\": ");
+        grammar_string(&b, e.plain);
+        buf_str(&b, "}");
+    }
+    buf_str(&b, "\n  ]\n}\n");
+    return b.p;
 }
 
 static void report(C *c, int code, const char *elem, const Tok *at, int line, int statement_level);
