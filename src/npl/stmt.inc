@@ -1410,27 +1410,21 @@ static void do_symbol(C *c)
             adv(c);
             pi = c->pos;
             pi0 = pi;
-            if (dexpr(c, &c->ts, &pi, &ev, tx, sizeof tx, &isc) < 0 || !isc) {
+            int dfail = dexpr(c, &c->ts, &pi, &ev, tx, sizeof tx, &isc) < 0;
+            if (dfail || !isc) {
                 if (c->nbad_sym < 32) { strcpy(c->bad_sym[c->nbad_sym], nm); c->nbad_sym++; }
                 /* SYMBOL W10=WND10*2+174000 : the name that has no value is the element (measured: U43, U44) */
                 char en[8];
                 size_t k = 0;
-                if (c->dexpr_name[0]) { strcpy(en, c->dexpr_name); k = strlen(en); }
+                if (dfail) { strcpy(en, c->dexpr_name); k = strlen(en); }
                 else if (symbol_uses_bad(c, pi0, en)) { k = strlen(en); }
                 else {
-                    /* SYMBOL X=A+B+C with no value: ERROR IN DECL names the LAST name (U03) */
-                    const char *ls = tx, *q = tx;
-                    while (*q) {
-                        const char *e = q;
-                        int has_letter = 0;
-                        while (*e && *e != '+' && *e != '-' && *e != '*') { if (*e >= 'A' && *e <= 'Z') has_letter = 1; e++; }
-                        if (has_letter) ls = q;       /* a number is no name */
-                        q = *e ? e + 1 : e;
-                    }
-                    while (ls[k] && ls[k] != '+' && ls[k] != '-' && ls[k] != '*' && k < 5) { en[k] = ls[k]; k++; }
+                    /* SYMBOL X=A+B+C with no value: ERROR IN DECL names the last name looked up (U03, Y101, Y173) */
+                    strcpy(en, c->dexpr_name);
+                    k = strlen(en);
                 }
                 en[k] = 0;
-                report(c, c->dexpr_name[0] ? E_DATA_EXPR : E_DECL, en[0] ? en : NULL, cur(c), cur(c)->line + 1, 1);
+                report(c, dfail ? E_DATA_EXPR : E_DECL, en[0] ? en : NULL, cur(c), cur(c)->line + 1, 1);
                 skip_stmt(c);
                 return;
             }

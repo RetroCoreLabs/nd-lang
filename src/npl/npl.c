@@ -83,6 +83,8 @@ typedef struct {
     int n, cap;
     int open_mac;      /* the source ended inside an @MAC block */
     int open_cmd;      /* the source ended inside a command under @ICR that was waiting for its ; (Y624) */
+    int in_quote;      /* set by the caller: the text is the inside of a quote, so it follows the quote element 3F and a
+                        * '*' in it is the multiply, never a MAC line (LEXER_FILL_ELEMENT_BUFFER 0x5D89) */
     int pcol;          /* column where the token that is being read starts (set by the lexer) */
 } Toks;
 
@@ -262,7 +264,7 @@ static void lex_source(const char *src, size_t len, Toks *ts)
         ts->pcol = 0;
         while (ln[p] == ' ' || ln[p] == '	') p++;
         ts->pcol = (int)p;
-        if (ln[p] == '*' && !(icr && ts->n > 0 && ts->t[ts->n - 1].type != TK_SEMI && ts->t[ts->n - 1].type != TK_STAR &&
+        if (ln[p] == '*' && !ts->in_quote && !(icr && ts->n > 0 && ts->t[ts->n - 1].type != TK_SEMI && ts->t[ts->n - 1].type != TK_STAR &&
                               ts->t[ts->n - 1].type != TK_STR && ts->t[ts->n - 1].type != TK_CMD && ts->t[ts->n - 1].type != TK_EOL &&
                               !(ts->t[ts->n - 1].type == TK_OP && !strcmp(ts->t[ts->n - 1].text, ":")))) {
             /* inline MAC line: the rest of the line, as it stands. Under @ICR a line break does not end the statement,
@@ -349,7 +351,7 @@ static void lex_source(const char *src, size_t len, Toks *ts)
                 else if (!strcmp(k->text, "CR")) icr = 0;
                 break;
             }
-            if (c == '*' && (ts->n == 0 || ts->t[ts->n - 1].type == TK_SEMI || ts->t[ts->n - 1].type == TK_EOL ||
+            if (c == '*' && !ts->in_quote && (ts->n == 0 || ts->t[ts->n - 1].type == TK_SEMI || ts->t[ts->n - 1].type == TK_EOL ||
                              (ts->t[ts->n - 1].type == TK_OP && !strcmp(ts->t[ts->n - 1].text, ":")))) {
                 /* an inline MAC statement after a semicolon or a label: the rest of the line (manual 2.4) */
                 Tok *k = tok_new(ts, TK_STAR, line);
@@ -668,7 +670,8 @@ typedef struct {
     int prim_reg;        /* the primary register of the statement just compiled */
     int loop_depth;
     int force_prim;      /* the primary register of the next expression statement (a limit goes to T) */
-    char dexpr_name[8];      /* the name that has no value in a data expression with * (ERROR IN DATA EXPR -NAME-) */
+    char dexpr_name[8];      /* the name ERROR IN DATA EXPR shows: the last name looked up (B-0x30 of NPL-1896D) */
+    char dexpr_outer[8];     /* for a quote: the last name of the statement before the quote */
     int quote_kept;          /* the quote reader stopped at = in a quote that is not closed: ILL. ELEM, and the rest of the line is not lost (Y622) */
     int quiet_next;          /* the error of the next report() has been written already (the unclosed quote) */
     int swallow_next;        /* an error was found on the line end: that end is passed and the next statement is lost with it */
@@ -1210,83 +1213,123 @@ static int tok_is_stmt_end(Tok *t)
     return t->type == TK_EOL || t->type == TK_SEMI || t->type == TK_EOF;
 }
 
-/* Data expression: constants, symbols, names, + - * and \ , left to right. */
+/* Data expression, as EVAL_DATA_EXPR (0x6510) of NPL-1896D reads it.
+ *
+ * Each element is put in one of four classes (equal list 0x64F9, class words 0x6502):
+ *   0 operator  + - * \            (element codes 47 48 49 6C)
+ *   1 constant  a number, or the name of a constant or a DISP field with a value (code 3B)
+ *   2 name      any other name: an address for MAC (codes 03 05 04)
+ *   3 other     everything else, also a register and the name of a DISP that failed (no value)
+ * The state table at 0x65BE (entry 4*state+class) drives it. It starts in state 0 with the operator preset to + and the
+ * value 0 (B+0x4F, B+0x50):
+ *   s0: operator -> s1 keep it   constant -> s2 apply   name -> s3 write it   other -> error
+ *   s1: operator -> error        constant -> s2 apply   name -> s3 write it   other -> error
+ *   s2: operator -> s1 keep it   constant -> error      name -> error         other -> end, a constant
+ *   s3: operator -> s4 keep it   constant -> error      name -> error         other -> end, an address
+ *   s4: operator -> error        constant -> s3 write sign and number   name -> s3 write sign and name   other -> error
+ * "apply" (0x656B) does value + v, value - v, value * v (MPY, 16 bits) or value shifted left 8 plus v (SHA 8, ADD).
+ * "write it" (0x6585): a value that is not 0 is written first; then the name goes out with its sign, or bare when the
+ * value is 0 and the operator is +. The sign (WRITE_DATA_SIGN 0x65A2) is + or -; any other operator is
+ * ERROR IN DATA EXPR (0x65B3).
+ * ERROR IN DATA EXPR names B-0x30, the last name the compiler looked up. That belongs to the statement, so when the
+ * expression itself read no name it is the name read before the expression (c->dexpr_outer for a quote).
+ * Not done: the first-element test for a float constant (codes 3C 3D at 0x6518) and the cross-reference record
+ * (0x6679, only when B-0x23 is set). */
 static int dexpr(C *c, Toks *ts, int *pi, long *val, char *text, size_t tsz, int *isconst)
 {
+    static const unsigned char next_state[5][4] = {
+        { 1, 2, 3, 0 }, { 0, 2, 3, 0 }, { 1, 0, 0, 0 }, { 4, 0, 0, 0 }, { 0, 3, 3, 0 }
+    };
+    /* what each table entry does: 0 error, 1 keep the operator, 2 apply the constant, 3 write the name, 4 end constant,
+     * 5 end address, 6 write sign and number, 7 write sign and name */
+    static const unsigned char action[5][4] = {
+        { 1, 2, 3, 0 }, { 0, 2, 3, 0 }, { 1, 0, 0, 4 }, { 1, 0, 0, 5 }, { 0, 6, 7, 0 }
+    };
     long acc = 0;
-    int have_names = 0;
-    char tx[200] = "";
-    int first = 1;
     int op = '+';
-    char firstname[8] = "";
+    int state = 0;
+    char tx[200] = "";
+    int start = *pi;
     c->dexpr_name[0] = 0;
     for (;;) {
         Tok *t = &ts->t[*pi];
+        int cls = 3;
         long v = 0;
         char nm[8] = "";
-        int isnum = 0;
-        if (t->type == TK_OP && !strcmp(t->text, "-") && first) { op = '-'; (*pi)++; t = &ts->t[*pi]; }
-        if (t->type == TK_NUM) { v = t->val; isnum = 1; (*pi)++; }
+        if (t->type == TK_OP && (!strcmp(t->text, "+") || !strcmp(t->text, "-") || !strcmp(t->text, "*") || !strcmp(t->text, "\\")))
+            cls = 0;
+        else if (t->type == TK_NUM) { cls = 1; v = t->val; }
         else if (t->type == TK_ID) {
             int si;
-            /* a register has no value in a data expression: ERROR IN DATA EXPR names it (measured: X4) */
-            if (reg_of(t->text)) { symkey(t->text, c->dexpr_name); return -1; }
-            si = find_sym(c, t->text);
-            if (si >= 0 && c->sym[si].kind == SK_CONST) { v = c->sym[si].val; isnum = 1; }
-            else if (si >= 0 && c->sym[si].kind == SK_DISP && c->sym[si].novalue) {
-                /* the name of a DISP that failed has no value: ERROR IN DATA EXPR names it (measured: Y641, Y602) */
-                symkey(t->text, c->dexpr_name);
-                return -1;
+            symkey(t->text, nm);
+            strcpy(c->dexpr_name, nm);           /* B-0x30: the name has been looked up */
+            if (reg_of(t->text)) cls = 3;        /* a register has no value here (measured: X4) */
+            else if (word_of(t->text)) cls = 3;  /* a key word is a statement code, it ends the expression (Y234) */
+            else {
+                si = find_sym(c, t->text);
+                if (si >= 0 && c->sym[si].kind == SK_CONST) { cls = 1; v = c->sym[si].val; }
+                else if (si >= 0 && c->sym[si].kind == SK_DISP && c->sym[si].novalue) cls = 3;   /* Y641, Y602 */
+                else if (si >= 0 && c->sym[si].kind == SK_DISP) { cls = 1; v = c->sym[si].val; }
+                else cls = 2;                    /* a name not seen yet is an address to MAC (measured: U05) */
             }
-            else if (si >= 0 && c->sym[si].kind == SK_DISP) { v = c->sym[si].val; isnum = 1; }
-            else { symkey(t->text, nm); }      /* a name not seen yet is an address to MAC (measured: U05) */
-            (*pi)++;
-        } else return -1;
-        if (isnum) {
-            if (op == '+') acc += v; else if (op == '-') acc -= v; else if (op == '*') acc *= v;
-            else if (op == '\\') acc = (acc << 8) | (v & 0xFF);
-            if (have_names) {
-                char b[24];
-                octal(b, v);
-                size_t l = strlen(tx);
-                snprintf(tx + l, sizeof tx - l, "%c%s", op == '-' ? '-' : op == '*' ? '*' : '+', b);
-            }
-        } else {
-            size_t l = strlen(tx);
-            if (!firstname[0]) strcpy(firstname, nm);
-            if (op == '*') { strcpy(c->dexpr_name, nm); return -1; }     /* 2*NAME: a name with no value cannot be multiplied (U16) */
-            snprintf(tx + l, sizeof tx - l, "%s%s", (!have_names && acc == 0 && op != '-') ? "" : (op == '-' ? "-" : "+"), nm);
-            if (!have_names && acc != 0) {
-                char b[24];
+        }
+        int a = action[state][cls];
+        size_t l = strlen(tx);
+        char b[24];
+        switch (a) {
+        case 0:
+            goto fail;
+        case 1:
+            op = t->text[0];
+            break;
+        case 2:
+            if (op == '+') acc += v;
+            else if (op == '-') acc -= v;
+            else if (op == '*') acc = (acc * v) & 0xFFFF;
+            else acc = ((acc << 8) + v) & 0xFFFF;
+            break;
+        case 3:
+            if (acc != 0) {
                 octal(b, acc);
-                char t2[300];
-                snprintf(t2, sizeof t2, "%s%s", b, tx);
-                strcpy(tx, t2);
+                snprintf(tx + l, sizeof tx - l, "%s", b);
+                l = strlen(tx);
             }
-            have_names = 1;
-        }
-        first = 0;
-        Tok *n = &ts->t[*pi];
-        if (n->type == TK_OP && (!strcmp(n->text, "+") || !strcmp(n->text, "-") || !strcmp(n->text, "*") || !strcmp(n->text, "\\"))) {
-            op = n->text[0];
-            if ((op == '*' || op == '\\') && firstname[0]) {
-                /* a name with no value cannot be multiplied: ERROR IN DATA EXPR -NAME- (measured: U13, U30, U44).
-                 * The element is the right side of the * when that is a name (V*W gives -W-, NOTDEF*V gives -V-:
-                 * Y249..Y251, Y255, U20), else the name on the left (NOTDEF*2 gives -NOTDE-, Y74) */
-                Tok *rt = &ts->t[*pi + 1];
-                if (rt->type == TK_ID && !reg_of(rt->text)) symkey(rt->text, c->dexpr_name);
-                else strcpy(c->dexpr_name, firstname);
-                return -1;
+            if (acc == 0 && op == '+') snprintf(tx + l, sizeof tx - l, "%s", nm);
+            else if (op == '+' || op == '-') snprintf(tx + l, sizeof tx - l, "%c%s", op, nm);
+            else goto fail;
+            break;
+        case 4:
+        case 5:
+            *isconst = a == 4;
+            *val = acc;
+            if (text && tsz > 0) {
+                size_t n = a == 4 ? 0 : strlen(tx);
+                if (n >= tsz) n = tsz - 1;     /* cut to the caller's buffer */
+                memcpy(text, tx, n);
+                text[n] = 0;
             }
-            (*pi)++;
-            continue;
+            return 0;
+        case 6:
+        case 7:
+            if (op != '+' && op != '-') goto fail;
+            if (a == 6) { octal(b, v); snprintf(tx + l, sizeof tx - l, "%c%s", op, b); }
+            else snprintf(tx + l, sizeof tx - l, "%c%s", op, nm);
+            break;
         }
-        break;
+        state = next_state[state][cls];
+        (*pi)++;
     }
-    *isconst = !have_names;
-    *val = acc;
-    if (text) snprintf(text, tsz, "%s", tx);
-    return 0;
+fail:
+    if (!c->dexpr_name[0]) {
+        /* no name read in the expression: the last one read before it in the statement */
+        for (int k = start - 1; k >= 0; k--) {
+            int ty = ts->t[k].type;
+            if (ty == TK_EOL || ty == TK_SEMI || ty == TK_EOF || ty == TK_CMD) break;
+            if (ty == TK_ID) { symkey(ts->t[k].text, c->dexpr_name); break; }
+        }
+        if (!c->dexpr_name[0] && ts->in_quote) strcpy(c->dexpr_name, c->dexpr_outer);
+    }
+    return -1;
 }
 
 static int parse_quoted(C *c, Tok *q, Opnd *o)
@@ -1307,35 +1350,15 @@ static int parse_quoted(C *c, Tok *q, Opnd *o)
         return -4;
     }
     c->quote_kept = 0;
-    {
-        /* a quote whose text starts with * : ERROR IN DATA EXPR with the last name read, a name in the quote before an =
-         * first ("* B" names B, " * CH5CP=TEXIT" names CH5CP), else the last name of the statement before the quote ("*"
-         * and "*+1" after A:= name A); nothing after it is lost (measured: Y616 Y617 Y618 Y619 Y620; Z04) */
-        const char *s = q->text;
-        while (*s == ' ' || *s == '\t') s++;
-        if (*s == '*') {
-            char last[8] = "";
-            for (const char *p = s + 1; *p && *p != '='; ) {
-                if (isalpha((unsigned char)*p)) {
-                    char nm[24];
-                    size_t w = 0;
-                    while (is_idch((unsigned char)*p)) { if (w < sizeof nm - 1) nm[w++] = (char)toupper((unsigned char)*p); p++; }
-                    nm[w] = 0;
-                    symkey(nm, last);
-                } else p++;
-            }
-            if (last[0]) strcpy(c->dexpr_name, last);
-            else {
-                c->dexpr_name[0] = 0;
-                for (long k = (q - c->ts.t) - 1; k >= 0; k--) {
-                    int ty = c->ts.t[k].type;
-                    if (ty == TK_EOL || ty == TK_SEMI || ty == TK_EOF || ty == TK_CMD) break;
-                    if (ty == TK_ID) { symkey(c->ts.t[k].text, c->dexpr_name); break; }
-                }
-            }
-            return -4;
-        }
+    /* the last name the statement read before the quote: what ERROR IN DATA EXPR shows when the quote itself reads none
+     * ("*" and "*+1" after A:= name A: Y618 Y619; Z04) */
+    c->dexpr_outer[0] = 0;
+    for (long k = (q - c->ts.t) - 1; k >= 0; k--) {
+        int ty = c->ts.t[k].type;
+        if (ty == TK_EOL || ty == TK_SEMI || ty == TK_EOF || ty == TK_CMD) break;
+        if (ty == TK_ID) { symkey(c->ts.t[k].text, c->dexpr_outer); break; }
     }
+    sub.in_quote = 1;
     lex_source(q->text, strlen(q->text), &sub);
     int pi = 0, isconst = 0;
     long v = 0;
