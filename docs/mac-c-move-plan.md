@@ -65,7 +65,9 @@ whole workflow is `make` in WSL with nothing else installed.
   scripts stay POSIX and stay in TSS, so nothing about Windows is promised.
 - **Naming:** `docs/NAMING.md` (RetroCore.*) is for C# packages; the C folder name `mac-c` stays.
 
-. Name inside nd-lang: `src/mac` (the folder is named after the language, like `src/npl`); the binary stays `mac`. TSS keeps its folder `mac-c/` as the thin wrapper, so no TSS path changes.
+## Decisions (owner, 2026-10-15)
+
+0. Name inside nd-lang: `src/mac` (the folder is named after the language, like `src/npl`); the binary stays `mac`. TSS keeps its folder `mac-c/` as the thin wrapper, so no TSS path changes.
 1. The split is right: assembler to nd-lang, TSS scripts and artifact builds stay in TSS.
 2. nd-lang is made public when PLANC, NPL and MAC are done. Until then it is private, so the TSS release workflow needs a read token for the submodule (interim); step 5 uses it. When nd-lang goes public the token is removed.
 3. The history of the moved paths moves with the code (step 1 as written).
