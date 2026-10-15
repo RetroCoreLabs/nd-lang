@@ -326,6 +326,16 @@ Code and conditions:
   else it belongs to that statement: `GO OUT1` + line break + `*"8DIMI` is `JMP OUT1`, `ERROR IN EXPR.`, and the
   rest up to the `;` is lost (Y272, Y273, Y276, U38). A `*` MAC line ends at the line break even under `@ICR`.
 - A command right after a `;` is a command: `;@CR;` and `A2=2; @CR;` end `@ICR` (Y269, Y270, U35).
+- Under `@ICR` a command line with no `;` goes on over the next lines up to a `;`; those lines are its text and are not
+  read as source: `@CR` + `RBUS` + the `@EOF` the oracle appends (it has no `;`) is END OF FILE with no error, and
+  `@CR` + `A:=1;` writes no code (Y624, Y625, Y626, Y628, M08). So a source that ends with `@ICR` still on ends with
+  END OF FILE: the appended `@EOF` waits for its `;` (Y623).
+- Under `@ICR` a command where a declaration list (`INTEGER`, `DOUBLE`, `TRIPLE`, `REAL`) has not ended is lost: it has
+  no effect, the name before it is entered (it is in `)KILL`) but not written, and ERROR IN DECL names that name. The
+  message line is the line after the one where the command's text ends; when that text runs to the end of the source
+  there is no message (Y623, Y628, Y631; M08, Y624).
+- Two names with no comma in a declaration list (`INTEGER V,W X`): the first is entered but not written, ERROR IN DECL
+  names the second, and the next statement is read (Y627, Y629, Y630, Y632, Y633).
 - Under `@ICR` a comment and a line break inside a `SYMBOL` or `INTEGER` list are no problem (Y228..Y233, Y241..Y244,
   Y248); `SYMBOL A1=1 % C` + line break + `SYMBOL A2=2;` is `ERROR IN DECL -SYMBO-` (Y234).
 
@@ -362,4 +372,9 @@ What the compiler does after an error (owner decision 2026-10-14: no more work o
 - A SYMBOL after the period in a chain (`X.XRSA`, `X.XRSA.D1`) is `ERROR IN EXPR. -NAME-`; only a DISP name is a field (K01, K11, K12, K14; DISP name K13). The earlier claim that a SYMBOL is accepted (unit U21) is wrong as measured here; the unit data was not at hand to re-check U21.
 - `T:=L+1=:"LRSA"` with LRSA a SYMBOL: `ILL. OPERATION -LRSA-` (K08).
 - **The source file name matters.** A global SYMBOL whose name is also a part of the source file name (the oracle names the file after the probe, for example `K24-SYM-XRSA-20` with `SYMBOL XRSA`) gives `ERROR IN DECL -NAME-` and no MAC line for the SYMBOL. The same text under a file name without that part compiles clean (K26-K31 against N5-ABCD, same source). Probe names must not contain a SYMBOL name. Cause not found; it is probably the file name entered into the symbol table.
-- Open: a SYMBOL as the head of a chain (K10), and `*"` text lines with no closing quote (Z01, Z02, Z04, Z05). See tests/npl/probes/OPEN.
+- A SYMBOL as the head of a chain (`DFOPP.XRSA`) goes into X first, as a constant goes into X (`SAX` for -128..127,
+  else `LDX` of a literal), then the names after the periods, which must be DISP names (K10, Y609..Y615).
+- A quote whose text starts with `*` is ERROR IN DATA EXPR with the last name read: a name in the quote before an `=`
+  first, else the last name of the statement; nothing after it is lost. A quote that is not closed stops at `=`:
+  ILL. ELEM with the name before it, and the rest of the line is read (Z04, Y616..Y622).
+- Open: see tests/npl/probes/OPEN.
