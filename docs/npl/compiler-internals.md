@@ -499,6 +499,10 @@ lines left out, `#` constants taken out before quotes are counted):
 
 The one "float" the count found is a page header inside a printed listing, not code.
 
+The same count for the constructs that had no probe: `FOR X DO WHILE ...` (a `FOR` without `TO`) is in 19 units, `@LIB` with
+`-,` (`@LIB CXCPU-,`) in U36 and `DISP name=0` in U37, and those units are equal with the real compiler. `@XREF`, `@MODE`,
+`@FLO32` and `@FLO48` are in none of the 142 sources.
+
 **Floating constants** (`NAME_SCANNER_STATE_TABLE` 5EA3, rows of 7: A-Z, 0-9, `&`, `.`, `#`, `-`, other). After the
 digits (state 2) a `.` goes to the fraction (state 3) and a `#` to the exponent (state 4, written as `E`); `&` there is
 ERROR IN ELEMENT. In the fraction a digit is kept, `#` goes to the exponent, a letter, `&` or `.` is ERROR IN ELEMENT, and

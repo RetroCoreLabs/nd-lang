@@ -1,6 +1,6 @@
 # Plan: NPL compiler complete, a working VS Code extension, the MAC assembler in this repository
 
-**Next:** phase 1 (U38 and the 34 open probes) and phase 4 (the extension carries no server) side by side.
+**Next:** phase 1 (the listing file, the `GO FAR` fault) and phase 4 (the extension carries no server).
 
 This file holds outstanding work only. A finished todo is deleted; its facts go into `docs/npl/*.md` or `docs/mac-c-move-plan.md`.
 Each phase has a gate that is measured, never assumed. Reference material (the language, the oracle, the measured rules) stays in
@@ -11,8 +11,8 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 
 | What | Result | How measured |
 |---|---|---|
-| NPL probes (`tests/npl/probes`) | 991 equal, 29 in `OPEN`, 0 different (2026-10-15, after the lexer fixes)  | `tools/npl/compare.sh` |
-| SINTRAN units (`tests/npl/sintran/MATCH`) | 42 of 44 equal; U38 differs; U44 and U45 are one-boot-batch artefacts (U44 equal alone, U45 gives no real text in the batch) | `tools/npl/compare-units.py` in WSL |
+| NPL probes (`tests/npl/probes`) | 1039 equal, 32 in `OPEN`, 0 different (2026-10-15, after the data expression, float, text and `#` work) | `tools/npl/compare.sh` |
+| SINTRAN units (`tests/npl/sintran/MATCH`) | 44 of 45 equal; U38 differs (after an error). U44 and U45 have their real texts from a boot of their own each: in the one-boot batch U44 ran out of pages and U45 gave no text | `tools/npl/compare-units.py` in WSL |
 | Object check (phase 5 of the NPL plan) | 622 of 622 BRF equal | `tools/npl/object-check.sh`, 2026-10-14 |
 | `cmake` in WSL, Debug with `-fsanitize=address,undefined` | 27 of 27 pass (2026-10-15, tree `d9f7db2`) | `/tmp/cmks`, gcc 11.4 |
 | `build.bat test` on Windows | 17 pass, 10 skipped (they need the WSL tools), 0 failed, of 27 (2026-10-15, tree `d9f7db2`) | MinGW gcc 16.2, `-O3` |
@@ -25,19 +25,15 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 "Complete" means: every probe equal, every SINTRAN unit with a real text equal, and every construct the corpus uses understood from a
 probe. Nothing is implemented from the manual alone (`copy-the-real-compiler` rule).
 
-- [ ] **U38.** The cascade after `BUFFER FULL` and a failed `DISP` with `@ICR` never closed. First 26 console lines are equal; the
-      divergence is at `WRDMT+3 ILL. OPERATION`. The 28 `OPEN` probes `Y494`, `Y495`, `Y507` to `Y513`, `Y526` to `Y529`, `Y534` to
-      `Y541`, `Y543`, `Y545`, `Y550` to `Y552`, `Y554`, `Y558` are the junk statements over 128 bytes that this unit makes; the 4
-      probes `Y601`, `Y602`, `Y603`, `Y605` are the failed-`DISP` state (array declared in the failed `DISP`, a second `DISP`, use
-      before, undefined `OD`). Method: one probe per element of the cascade, read `.real.log`, change the lexer state, never a
-      special case on the unit.
+- [ ] **A line for the owner's `docs/BUGS.md` (not entered yet):** "U38 differs only after `WRDMT+0 ILL. DISP` (the prelude's
+      `DISP SUWA=SYUWA` fails): from there real and ours both print ILL. OPERATION lines, but ours says ERROR IN IF -WIMFL- at
+      `WRDMT+30` and writes `MIN (HOME` at source line 300. Not matched by the 2026-10-14 decision (no matching after an error).
+      The 32 `OPEN` probes are the same kind (28 junk statements over 128 bytes, Y605 after a failed `DISP`) or forms no real
+      source uses (Y701, Y702, Y711, the `#` constants)."
 - [ ] **`IF V=NOTDEF GO FAR SW`** with `SW` defined later: NPL-1896D gives no answer at all. Record it in `docs/real-compiler-faults.md`
       with the probe name and the oracle log; decide with a second probe whether the compiler loops or waits.
-- [ ] **U44 and U45.** Run them alone in the unit comparison (not in the one-boot batch), so the gate measures 44 real texts.
 - [ ] **The listing file.** The real compiler writes `NAME.LIST` (manual 8.5.1, asterisks under the line). Probe it in file mode;
       implement from the probe; the test compares the file byte for byte.
-- [ ] **Constructs with no probe yet** from `docs/npl/plan.md` phase 2: `@XREF`, `@MODE`, `@FLO32`/`@FLO48`, floating numbers,
-      `@LIB` with a comma, `DISP DV=n`, `FOR` without `TO`. One probe each; a construct the real compiler refuses is recorded as such.
 - [ ] **The second corpus** (the 25 units of `NPL-SOURCE-2/NPL-CLEAN`, version J, 1985): strip the `@DEV` lines the way `clean-unit.py`
       strips the s3vs-4 units, compile them on the oracle, compare. Earlier text equal only for N07, N13, N18 because the `@DEV` lines
       were left in; that run is not meaningful and is not counted.
