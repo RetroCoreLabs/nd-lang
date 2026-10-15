@@ -1867,12 +1867,29 @@ measured again. The oracle harness and `e2e_nd500` keep nd500x's own messages (`
 `[STOP]`) out of the program's output; the summary says `run: trapped`. The host stops on a
 read or write below `PLANC_FIRST_DATA` with PROTECT VIOLATION, exit status 4
 (`runtime/planc_rt.h`); `e2e_host` takes that status as the program's end. Left open: why
-PKA01's pointer has no segment number, the compiler's trap on DCL06, and DCL31.
+PKA01's pointer has no segment number, and the compiler's trap on DCL06.
 
-DCL31: under SINTRAN III the compiler printed the warnings of lines 3 to 10 and then nothing
-for 600 s; ESCAPE gave `N500 USER BREAK WHEN EXECUTING MONITOR CALL AT: 1 411545B`. Under
-nd500x it goes on. Not known which call it waits in, or whether the emulated console's output
-stopped (it is the longest message list of all probes). Open.
+PKA01 (2026-10-15): the 12 bytes the call copies into the frame (`BY BMOVE $08000674,R.24B,14B`,
+source first as in `docs/be-nd500/code-patterns.md`) hold 08000670H in the domain file (data
+offset 674H, file 602674H), but the word read from `B.24B` is 00000670H - so the data at 674H
+changes at run time before the copy, or the copy does not take what the file holds. Not found
+yet; nd500x has no memory dump at a step, so it needs its debugger.
+
+DCL06 under the fixed nd500x (2026-10-15): the compiler makes the same read as under SINTRAN III,
+data address 24H = 44B of segment 0, and nd500x reports it (`[MMU] TRAP: No data capability`),
+but then goes on: four more traps in segment 2 (10811A08H, 10811A03H) and the 8 messages after
+the first. SINTRAN III stops the compiler at the first. So the difference is now what nd500x does
+AFTER a protect violation - it looks like it hands the trap to the compiler's own handling and
+goes on, where SINTRAN III ends the program. Open, for nd500x's trap handling (ND-500 reference
+manual: own trap enable, trap handler).
+
+DCL31: in the first lane-2 pass the compiler printed the warnings of lines 3 to 10 and then
+nothing for 600 s; ESCAPE gave `N500 USER BREAK WHEN EXECUTING MONITOR CALL AT: 1 411545B`,
+the return address of monitor call 120B WriteToFile (`nd500/planc-500-g00.asm` 08021359).
+Run on its own on 2026-10-15 it did not wait: the compiler ended without a summary after the
+same 8 warnings, and the fixed nd500x (below) now ends it there too - the old nd500x went on to
+line 39 (`real-compiler-faults.md` 4.3; `DCL31.diag` measured again). Why that one run waited
+in WriteToFile is not known; it did not come back.
 
 ### H19 - Output to a logical device other than the terminal: nd500x and the host print it on the console
 
@@ -1882,6 +1899,27 @@ every logical device from 0 to 77B the one console (`docs/host/ndmonlib-review.m
 nd500x and in the host runtime alike. What SINTRAN III does with the bytes (another device,
 an error the library ignores) was not read. Open: measure it with a probe that looks at the
 error code, then make ndmonlib follow it.
+
+**Measured 2026-10-15** (lane 2; probes DEV501, DEV502, kept in
+`docs/measurements/lane2-2026-10-14.md` section 3). Logical device 5 is line printer 1
+(Monitor Calls appendix B). OutByte of one byte from a background program on the console,
+with a handler printing ERRCODE:
+
+| device | appendix B | SINTRAN III |
+|---|---|---|
+| 1 | own terminal | printed |
+| 2 | error device | printed on the console |
+| 3 | paper tape punch 1 | error 5, "Device not reserved" |
+| 5 | line printer 1 | error 83 (123B), "Not open for sequential write" |
+| 7B | terminal 17 | error 5 |
+| 11B | terminal 2 | error 83 |
+| 15B | line printer 2 | error 83 |
+| 42B | terminal 3 | error 83 |
+
+`OUTPUT(5,...)` gives ERRCODE 83 to a handler too; with no handler (GEN24) nothing is printed
+and the program ends normally. Which of 5 and 83 a device gives depends on the device
+configuration of the SINTRAN III on the pack, which no manual gives; how ndmonlib should
+follow it is the owner's (PLAN.md B6).
 
 ### H16 - Reading past the end of the input: the host gives the end of a file; IN01 and IN02 rest on an nd500x fault
 
