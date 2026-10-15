@@ -131,9 +131,6 @@ typedef struct {
      * (docs/measurements/recovery-2026-10-15.md; catcher_skip) */
     int                escape;       /* 1: the error of a malformed token is going out of
                                         the catcher that met it while it skipped */
-    int                given_up;     /* 1: a routine was left by such an error before its
-                                        ENDROUTINE: the module is in parse state 4 (the
-                                        statements of a routine) until an ENDROUTINE */
     const planc_token *eos_back;     /* the end of statement an inner statement list put
                                         back when it ended on a malformed token (read
                                         next by tk), or NULL */
@@ -362,14 +359,19 @@ static void expression_catcher_skip(parser *p)
     }
 }
 
+static int routine_left(const parser *p)
+{
+    return p->shadow_state == FE_STATE_ROUTINE || p->shadow_state == FE_STATE_STATEMENTS;
+}
+
 /* The catcher of the module's statement list (08004628): in parse state 1 or 2 (the module
  * head and its declarations) it goes on at once, nothing skipped (probe LEX71); after a
- * routine was left by an error (state 3 or 4, p->given_up) it skips as the body's catcher
+ * routine was left by an error (state 3 or 4 of the order check) it skips as the body's catcher
  * does, and a malformed token met then takes the error past it: the compile is left. */
 static void module_catches(parser *p)
 {
     const planc_token *bad;
-    if (!p->given_up)
+    if (!routine_left(p))
         return;
     bad = catcher_skip(p, 1);
     if (bad)
@@ -4470,27 +4472,26 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
             module_catches(p);
             continue;
         }
-        if (p->given_up && is_kw(p, PLANC_KW_ENDROUTINE)) {
+        if (routine_left(p) && is_kw(p, PLANC_KW_ENDROUTINE)) {
             /* the ENDROUTINE of the routine an error left: it closes it (parse state 4
              * to 2, 08004E40) */
             next(p);
-            p->given_up = 0;
             continue;
         }
         if (is_kw(p, PLANC_KW_ENDMODULE)) {
-            if (in_module && !p->given_up)
+            if (in_module && !routine_left(p))
                 return;
             /* in parse state 4 (a routine left by an error is still open) ENDMODULE is
              * misplaced, and the catcher skips (probe LEX67) */
             error_named(p, t, PLANC_D_MISPLACED, "MISPLACED STATEMENT");
-            if (p->given_up) {
+            if (routine_left(p)) {
                 next(p);
                 module_catches(p);
             } else
                 skip_statement(p);
             continue;
         }
-        if (p->given_up && !starts_declaration(p)) {
+        if (routine_left(p) && !starts_declaration(p)) {
             /* parse state 4: the statements of the routine an error left are still read
              * as statements, with their messages (probes LEX60, LEX61: "2 =: a" after the
              * chain gets no message). Not measured: whether they see the routine's own
@@ -4656,7 +4657,6 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
              * catcher passed it on: the module is in parse state 3 or 4 until an
              * ENDROUTINE, and its catcher skips */
             p->escape = 0;
-            p->given_up = 1;
             module_catches(p);
             continue;
         }
@@ -4772,11 +4772,7 @@ static void parse_module(parser *p, fe_node *parent)
     shadow_end(p);
     if (p->shadow.level > 0 && !p->module_broken)
         p->shadow.level--;
-    if (p->given_up && tk(p)->kind == PLANC_TOK_EOF) {
-        /* the source ends while a routine left by an error is still open (parse state
-         * 4): PLANC-500 G gives no message and no summary line there (probe LEX67) */
-        p->given_up = 0;
-    } else if (tk(p)->kind == PLANC_TOK_EOF && !tk(p)->sub) {
+    if (tk(p)->kind == PLANC_TOK_EOF && !tk(p)->sub) {
         /* The source ends with no ENDMODULE and no $EXIT: PLANC-500 G gives no message and no
          * summary line (probes EOF01 after the last routine, EOF02 inside one). The message
          * ILLEGAL MODULE TERMINATION belongs to the $EXIT (below). Summary line: not built. */
