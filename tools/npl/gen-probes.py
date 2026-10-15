@@ -1168,6 +1168,13 @@ p('Y670-LX-UNDERSC', 'SUBR S\nA:=B_C\nRBUS\n')
 p('Y664-LX-MINCOM', 'SUBR S\nA:=X-,1\nRBUS\n')
 p('Y665-LX-BSLASH', 'SUBR S\nA:="1\x02"\nRBUS\n')
 
+# data expression state machine EVAL_DATA_EXPR 0x6510: \ in a quote, \ is shift 8 then add, leading + and *, signed names in a quote (measured 2026-10-15)
+p('Y671-LX-BSL', 'SUBR S\nA:="1\\2"\nRBUS\n')
+p('Y672-DX-BSL400', 'SYMBOL S1=1\\400\nSUBR S\nRBUS\n')
+p('Y673-DX-PLUS5', 'SYMBOL S1=+5\nSUBR S\nRBUS\n')
+p('Y674-DX-STAR5', 'SYMBOL S1=*5\nSUBR S\nRBUS\n')
+p('Y675-DX-SIGNNAME', 'INTEGER VB,VC\nSUBR S\nA:="+VB"\nA:="-VB"\nA:="3-3+VB"\nA:="5+VB+2"\nA:="VB-VC"\nRBUS\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):

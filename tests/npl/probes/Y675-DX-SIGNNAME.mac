@@ -1,0 +1,13 @@
+
+VB=*;0
+VC=*;0
+LDA          (VB
+LDA          (-VB
+LDA          (VB
+LDA          (5+VB+2
+LDA          (VB-VC
+)FILL
+%
+)LINE
+%
+

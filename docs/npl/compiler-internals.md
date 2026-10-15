@@ -449,11 +449,49 @@ BASE..RBUS, 1D..23 declarations, 3A `;`). The tables and the computed jumps carr
 | lowercase, `! $ [ ] ^ _` | ERROR IN ELEMENT, the statement and the next line lost | upper-cased, or an operator | fixed (Y659 Y661 Y662 Y663 Y670) |
 | tab | a blank | a blank | equal (Y660) |
 | names with digits first | as described | equal | equal (Y667 Y669) |
-| the quote | one element, its inside lexed as elements | one token with raw text, lexed again in `parse_quoted` | open: being rebuilt the real way |
+| the quote | one element, its inside lexed as elements | one token with raw text, lexed again in `parse_quoted` with the same element rules | open: the quote is still one token |
 | a control character in a quote | ERROR IN ELEMENT | the same now | fixed (Y665) |
 | `-,` | one element 4E, the complement | one element now | fixed (Y664, R22) |
 | `1.5` | one element 3D | `1` `.` `5` | open (Y666) |
 | `'text'` over a line break | one element, the CR kept | ended at the line | open (Y668) |
+| a `*` inside a quote | the multiply (element 49), read by the data expression | the same now | fixed (quote lexed with `in_quote`) |
+
+### The data expression (`EVAL_DATA_EXPR` 6510, state table `DATA_EXPR_STATE_TABLE` 65BE)
+
+A data expression (a SYMBOL value, a list item, the inside of a quote) is read by a state machine. Each element gets a class
+from the equal list 64F9 and the class words at 6502:
+
+| Class | Elements |
+|---|---|
+| 0 operator | `+` `-` `*` `\` (codes 47 48 49 6C) |
+| 1 constant | a number, a constant name, a DISP field with a value (code 3B) |
+| 2 name | any other name (codes 03 05 04), an address for MAC |
+| 3 other | everything else: a register, a key word, the name of a DISP that failed |
+
+The entry for state and class is the word at 65BE + 4*state + class: bits 15-12 the new state, bits 11-0 an offset from 6563
+to the handler. The start is state 0, operator `+`, value 0.
+
+| State | operator | constant | name | other |
+|---|---|---|---|---|
+| 0 | keep, 1 | apply, 2 | write, 3 | error |
+| 1 | error | apply, 2 | write, 3 | error |
+| 2 | keep, 1 | error | error | end: a constant |
+| 3 | keep, 4 | error | error | end: an address |
+| 4 | error | sign and number, 3 | sign and name, 3 | error |
+
+- **apply** (656B): value + v, value - v, value * v (MPY), or value shifted left 8 and v added (`SHA 8`, `ADD`), so
+  `1\400` is 1000 (Y672).
+- **write** (6585): a value that is not 0 is written first, then the name with its sign; the name is bare when the value is
+  0 and the operator is `+` (`3-3+VB` gives `VB`, Y675).
+- **sign** (`WRITE_DATA_SIGN` 65A2): `+` or `-`; any other operator is ERROR IN DATA EXPR. So `V*W`, `NOTDEF*2` and `2*NAME`
+  are errors.
+- **error** (65B3): ERROR IN DATA EXPR names B-0x30, the last name looked up in the statement. When the expression read no
+  name, that is the last name before it (`A:="*"` names A).
+- A leading `+` or `*` is an operator in state 0: `+5` is 5, `*5` is 0 (Y673, Y674).
+- Not copied: the first-element test for a float constant (codes 3C 3D at 6518) and the call to 6679, which runs only when
+  B-0x23 is set and records the name (not verified what reads that list).
+
+Our copy is `dexpr` in src/npl/npl.c.
 
 ## 6. What is NOT found yet
 

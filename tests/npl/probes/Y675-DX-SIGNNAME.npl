@@ -1,0 +1,8 @@
+INTEGER VB,VC
+SUBR S
+A:="+VB"
+A:="-VB"
+A:="3-3+VB"
+A:="5+VB+2"
+A:="VB-VC"
+RBUS
