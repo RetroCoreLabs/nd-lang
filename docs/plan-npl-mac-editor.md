@@ -11,7 +11,7 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 
 | What | Result | How measured |
 |---|---|---|
-| NPL probes (`tests/npl/probes`) | 933 equal, 34 in `OPEN`, 0 different (2026-10-15, after K10) | `tools/npl/compare.sh` |
+| NPL probes (`tests/npl/probes`) | 941 equal, 33 in `OPEN`, 0 different (2026-10-15, after K10 and Z04) | `tools/npl/compare.sh` |
 | SINTRAN units (`tests/npl/sintran/MATCH`) | 42 of 44 equal; U38 differs; U44 and U45 are one-boot-batch artefacts (U44 equal alone, U45 gives no real text in the batch) | `tools/npl/compare-units.py` in WSL |
 | Object check (phase 5 of the NPL plan) | 622 of 622 BRF equal | `tools/npl/object-check.sh`, 2026-10-14 |
 | `cmake` in WSL, Debug with `-fsanitize=address,undefined` | 27 of 27 pass (2026-10-15, tree `d9f7db2`) | `/tmp/cmks`, gcc 11.4 |
@@ -31,7 +31,6 @@ probe. Nothing is implemented from the manual alone (`copy-the-real-compiler` ru
       probes `Y601`, `Y602`, `Y603`, `Y605` are the failed-`DISP` state (array declared in the failed `DISP`, a second `DISP`, use
       before, undefined `OD`). Method: one probe per element of the cascade, read `.real.log`, change the lexer state, never a
       special case on the unit.
-- [ ] **Z04-STARQ-TWO.** Two `*"` lines, the second starting with a quote: the real compiler names `-CH5CP-`. Probe which name it holds.
 - [ ] **M08-ICR.** Under `@ICR` the real compiler takes `@CR` and `@EOF` as text and ends with `END OF FILE`. Probe when `@ICR`
       stops reading commands.
 - [ ] **`IF V=NOTDEF GO FAR SW`** with `SW` defined later: NPL-1896D gives no answer at all. Record it in `docs/real-compiler-faults.md`
