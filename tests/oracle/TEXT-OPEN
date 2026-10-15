@@ -9,8 +9,6 @@ dcl/DCL64 an enumeration literal whose name is taken: the first message is the s
 dcl/DCL65 as DCL64, with the name of a standard routine (BUGS.md B2)
 pre/CMD08 "$KILL nosuch": the first message is the same; the real compiler then reads the name as an expression and gives four more (BUGS.md B2)
 pre/CMD21 "$CONSTANT ka=2" with ka already set: the first message is the same; the two that follow (MISPLACED STATEMENT "KA", ILLEGAL SYNTAX "MODULE") are not built (BUGS.md B2)
-pre/CMD35 "$EXIT" in the middle of a routine: the real compiler gives ILLEGAL MODULE TERMINATION alone; ours first reports the end of the source as a misplaced statement (BUGS.md B2)
 dcl/TYN11 "5 CONVERT xraddr": NOT PREVIOUSLY DECLARED "XRADDR" is the same; the warning and the ILLEGAL DATA TYPE "CONVERT" after it are not built (BUGS.md B2)
 dcl/TYN12 "xraddr ARRAY : arr(1:3)": the first two messages are the same; the eight that follow are not built (BUGS.md B2)
-dcl/INI07 INISTACK inside an IF of the main program: the message on the IF is the same; the real compiler then drops the IF and reports its ENDIF, ours reports the statements after it (BUGS.md B2)
 dcl/STO05 "5 =: -a": the real compiler takes it with the warning EXPRESSION DOES NOT STORE A VALUE; ours reads a store into "-a" and says nothing in the front end (BUGS.md B2)

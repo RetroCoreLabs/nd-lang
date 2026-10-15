@@ -77,6 +77,7 @@ Exit gate: `TEXT-OPEN` and `tests/tutorial/TEXT-OPEN` empty, or each line a name
 | C13 | The 197 "doubtful point" rows in `docs/spec/`, one probe each | no `D-` row left |
 | C14 | `$DATE` on the ND-100 | probe matches on `e2e_nd100` |
 | C15 | Include-name mapping: look in the named user's directory, then SYSTEM | the 12 chat sources compile with it |
+| C16 | One message table for the PLANC front end (owner 2026-10-15, relayed by the NPL session; the shape of `ERR[]` in `src/npl/npl.c`): each entry a fixed code (PLANC001 ...), the real compiler's text and a plain text; every message raised by its entry, none by a text written where it is made; `planc --grammar` lists the codes; the language server and the docs read the same table | no message text left outside the table; `planc_grammar` covers the codes |
 
 ### Phase D - ND-500 back end leftovers (in progress)
 

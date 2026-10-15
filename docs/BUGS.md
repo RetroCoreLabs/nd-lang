@@ -44,6 +44,13 @@ probe of B1 is left in `tests/oracle/TEXT-OPEN`.
 
 ## B2 - Follow-on messages in a statement that already has an error
 
+**2026-10-15, closed from the list below** (in the frame of
+`docs/measurements/recovery-2026-10-15.md`): INI07 (INISTACK INVOCATION MISSING is given by the
+statement order check before the statement is read, and the body's catcher drops that whole
+statement; a lone ENDIF in parse state 3 is MISPLACED STATEMENT, in state 4 ILLEGAL SYNTAX) and
+CMD35 (at the end of the source inside a routine the only message is ILLEGAL MODULE
+TERMINATION).
+
 **2026-10-14, closed from the list below:** IMP08 (the name behind a misplaced EXPORT is ILLEGAL
 SYNTAX, with probe MS13); DCL20, DCL26, DCL27 (a type word at the start of a statement behind the
 first one gets no EXPRESSION DOES NOT STORE A VALUE); and LR03 (a name followed by a keyword at the

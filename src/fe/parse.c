@@ -2624,8 +2624,13 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
     if (is_kw(p, PLANC_KW_ENDROUTINE) && !p->escape)
         forward_types_left(p);                        /* probe FWD05: on this line */
     if (!p->escape && !accept_kw(p, PLANC_KW_ENDROUTINE)) {  /* p->escape: no ENDROUTINE */
-        p->failed = 0;
-        error_named(p, tk(p), PLANC_D_MISPLACED, "MISPLACED STATEMENT");
+        /* At the end of the source there is no message here: the module's end gives
+         * ILLEGAL MODULE TERMINATION, and that is the real compiler's only message
+         * (probe CMD35: $EXIT in the main program ends the source) */
+        if (tk(p)->kind != PLANC_TOK_EOF) {
+            p->failed = 0;
+            error_named(p, tk(p), PLANC_D_MISPLACED, "MISPLACED STATEMENT");
+        }
     } else if (!p->escape && sym_index >= 0) {
         /* for the tools: the declaration runs to the end of the ENDROUTINE */
         fe_symrec *sr = &p->res->symrecs[sym_index];
@@ -4006,6 +4011,9 @@ static fe_node *parse_statements(parser *p)
      */
     int decl_paren = p->body_pending || p->res->opt.target_machine == 100;
     int is_body = p->body_pending;      /* the statement list of a routine body */
+    int body_state = 3;                 /* the real compiler's parse state 08008E24 in a body:
+                                           3 until a statement other than INISTACK is taken,
+                                           then 4 (recovery-2026-10-15.md section 4) */
 
     p->body_pending = 0;
     p->main_pending = 0;                              /* blocks inside are not the body */
@@ -4024,11 +4032,17 @@ static fe_node *parse_statements(parser *p)
             continue;
         }
         if (is_body && is_kw(p, PLANC_KW_ENDIF)) {
-            /* an ENDIF that ends no IF, in the body of a routine: ILLEGAL SYNTAX "ENDIF"
-             * (08004848), and the body's catcher skips to the end of statement (probe
-             * LEX72 line 13). The other closing words at this place are not measured
-             * here; ENDDO is above. */
-            error_syntax(p);
+            /* an ENDIF that ends no IF, in the body of a routine. Parse state 3 (no
+             * statement taken yet): the statement order check refuses it, MISPLACED
+             * STATEMENT "ENDIF" (08004F42; probe INI07 line 7). State 4: it gets through
+             * and is ILLEGAL SYNTAX "ENDIF" (08004848; probe LEX72 line 13). The body's
+             * catcher then skips to the end of statement. The other closing words go the
+             * same way in the real compiler's code (ELSIF, ELSE, ENDCASE, ENDFOR, ENDON);
+             * not measured, so not built; ENDDO is above. */
+            if (body_state == 3)
+                error_named(p, tk(p), PLANC_D_MISPLACED, "MISPLACED STATEMENT");
+            else
+                error_syntax(p);
             next(p);
             if (catcher_skip(p, 1)) {
                 p->escape = 1;
@@ -4087,16 +4101,31 @@ static fe_node *parse_statements(parser *p)
             skip_statement(p);
             continue;
         } else {
+            int is_stack = 0;
             if (main_body && !has_stack) {
                 const fe_sym *first = t->kind == PLANC_TOK_IDENT ? lookup(p, t->text) : NULL;
                 if (first && first->std && strcmp(first->key, "INISTACK") == 0)
-                    has_stack = 1;
-                else
+                    has_stack = is_stack = 1;
+                else {
+                    /* The statement order check gives it before the statement is read
+                     * (080076A9 from 08004EB6) and leaves the parse state at 3; the body's
+                     * catcher skips the statement to its end (probe INI07: the IF of line 5
+                     * is gone, so its ENDIF is alone) */
                     diag_at(p, t, PLANC_SEV_ERROR, PLANC_D_INISTACK_MISSING,
                             "INISTACK INVOCATION MISSING");
+                    if (is_body) {
+                        if (catcher_skip(p, 1)) {
+                            p->escape = 1;
+                            break;
+                        }
+                        continue;
+                    }
+                }
             }
             add(p, block, parse_statement(p));
             check_inistack(p, block->nkids ? block->kids[block->nkids - 1] : NULL);
+            if (!is_stack)
+                body_state = 4;     /* INISTACK does not change it (08004F5B) */
         }
         p->resume = 0;
         sym_close_statement(p, first_sym);
