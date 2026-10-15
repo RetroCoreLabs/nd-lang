@@ -1,6 +1,6 @@
 # nd-lang - plan
 
-**Next:** C2 in the frame of `docs/measurements/recovery-2026-10-15.md`; B5 (DCL06) and B2 (B3) wait on a run of the real compiler on a CPU that is not nd500x's.
+**Next:** phase K step 1, the map of the real PLANC-500 G front end against `src/fe`. Phase C's message work waits for it (owner 2026-10-15). B5 (DCL06) and B2 (B3) wait on a run of the real compiler on a CPU that is not nd500x's.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
@@ -59,6 +59,23 @@ Exit gate: `ch16/T1601` passes on the ND-500 and the host; REAL refused nowhere.
 | B5 | H18 rest: the compiler's trap on DCL06 (not the nd500x CONV fault: DCL06.diag is the same under the fixed nd500x) | explained |
 | B3 | Build REAL constants and arithmetic in the front end and the ND-500 back end | REAL probes in `bytes_nd500` and `e2e_nd500` |
 | B4 | Build REAL on the host, with the `F`, `E`, `D` output formats | T1601 passes on the host |
+
+### Phase K - The front end on the real compiler's mechanism (owner 2026-10-15: map, then port)
+
+Why: the ND-500 back end was read from the real compiler's code (`src/be-nd500/regs.inc`, 160
+addresses); the front end was, until 2026-10-15, fitted to probe output. Decided: first a map,
+then `src/fe` rebuilt part by part on the real mechanism.
+
+Exit gate: every part of `src/fe` stands for a named routine of the real compiler, read at its
+address; the 681 message probes and the byte tests still pass.
+
+| # | Todo | Done when |
+|---|---|---|
+| K1 | The map: every routine of the PLANC-500 G front end (scanner, statement table and order check `08004C5A`, error catchers, declarations `080063D4`, expressions `0800D33C`/`0800F143`/`0800F451`, symbol table and its kinds, messages `080035A8`/`0800500A`/`080050C9`) with its address and what it does, and beside it the `src/fe` code that stands for it, marked "read from the binary" or "fitted to probes" | `docs/measurements/frontend-map-2026-10-15.md` covers the whole front end; its size is known |
+| K2 | Port the scanner to the real mechanism (`docs/measurements/lexer-real-2026-10-15.md` section 3, 22 differences) | each difference built, or named in `BUGS.md` |
+| K3 | Port the statement level: statement table, order check and parse states, the catchers as the real compiler has them | the probes and byte tests pass; no catcher emulated by a flag |
+| K4 | Port declarations and expressions (symbol kinds, operator priorities and codes from the real symbol table) | the same |
+| K5 | PLANC-100 F (Ghidra, `/PLANC-100-F00.PROG`): where F differs from G, for the ND-100 target | differences written; each built or named |
 
 ### Phase C - Messages the same as the real compiler's (in progress)
 
