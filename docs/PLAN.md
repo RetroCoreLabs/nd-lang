@@ -55,10 +55,10 @@ Exit gate: `ch16/T1601` passes on the ND-500 and the host; REAL refused nowhere.
 | # | Todo | Done when |
 |---|---|---|
 | B2 | Settle B3 (REAL literals): lane 2 runs nd500x's CPU too (`docs/measurements/lane2-2026-10-14.md`), so run the conversion of one literal on another CPU or work the compiler's conversion routine through by hand | cause of B3 written: compiler or nd500x |
+| B2a | Probe EOF01 (`docs/measurements/end-of-input-2026-10-14.md`) into the gates: `e2e_nd500` and `e2e_host` need a data file in the SINTRAN root of the run | EOF01 in both gates |
 | B5 | H18: for BE19, BE41, BE42, CS09, ND01, PKA01 and the compiler on DCL06, read which instruction reads segment 0 and through what; then ask the owner what their expected output is and whether the host stops there too | each probe explained, decision asked |
 | B6 | H19: what SINTRAN III does with `OUTPUT` to logical device 5 (a probe that reads the error code); make ndmonlib follow it | measured, ndmonlib changed with a test |
 | B7 | H18: why PLANC-500 G stops in a monitor call on DCL31 under SINTRAN III | cause written |
-| B2a | nd500x runs the old ndmonlib, which gives the byte 0 at the end of input (BUGS.md H16; fixed in ndmonlib `e99c7f9`). When nd500x has the fixed ndmonlib: measure `IN01`, `IN02` and probe EOF01 (`docs/measurements/end-of-input-2026-10-14.md`) again on lane 1, take EOF01 into the probes, and decide on IN01/IN02 on the host | lane 1 and lane 2 print the same for EOF01 |
 | B3 | Build REAL constants and arithmetic in the front end and the ND-500 back end | REAL probes in `bytes_nd500` and `e2e_nd500` |
 | B4 | Build REAL on the host, with the `F`, `E`, `D` output formats | T1601 passes on the host |
 

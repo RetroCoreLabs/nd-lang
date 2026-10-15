@@ -128,9 +128,9 @@ MAIN END
 Every read past the end gives the byte 0 and no error. That is ndmonlib's
 `src/handlers/mon_1B_InByte.c` as built into nd500x: both the console branch and the file
 branch had `byte_read = 0;  /* Return 0 on EOF */`. Not what the manual says (section 1).
-Fixed in the ndmonlib repository on 2026-10-14 (commit `e99c7f9`, with a test); nd500x
-itself still has the old copy, so lane-1 results that read past their input - `IN01`, `IN02`
-and this probe - rest on that fault.
+Fixed in the ndmonlib repository on 2026-10-14 (commit `e99c7f9`, with a test). nd500x was
+rebuilt with it on 2026-10-15; EOF01 under nd500x then printed exactly the lane-2 output of
+section 3, and the lane-1 outputs of `IN01` and `IN02` were measured again (BUGS.md H16).
 
 ## 5. The host
 

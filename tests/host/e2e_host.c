@@ -147,11 +147,11 @@ static const program programs[] = {
     P("be/SU01"),
     /* the value of OUTPUT and INPUT (BUGS.md T1): the number of characters the host
      * runtime's #UTI4 and #UTBY give back; INPUT through #INI4 and #INBY, read from the
-     * real library (runtime/planc_io.c). be/IN01 and be/IN02 are NOT here: they read past
-     * the last line the oracle's harness typed, and their real output shows nd500x giving
-     * the byte 0 there - an nd500x fault; the host gives the end of a file, as SINTRAN III
-     * does at the end of a file (BUGS.md H16) */
-    P("be/SU02"),
+     * real library (runtime/planc_io.c). be/IN01 and be/IN02 read past the last line the
+     * oracle's harness typed: input that has ended is the end of a file, error 3, on the
+     * host and - since nd500x has the fixed ndmonlib (2026-10-15) - in their real output
+     * (BUGS.md H16, PLAN.md Q22) */
+    P("be/SU02"), P("be/IN01"), P("be/IN02"),
     /* one row of an array of BYTES as a text (BUGS.md T15) */
     P("be/BR01"), P("be/BR02"),
     /* a text into a part of a BYTES and into a BYTES component of a record (BUGS.md T6,

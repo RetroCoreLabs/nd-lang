@@ -1876,14 +1876,11 @@ its ND-5000; the host now prints the same (`docs/measurements/end-of-input-2026-
 `runtime/planc_mon_ndmon.c` `con_available`/`con_read`; test `host_unit_mon`,
 `test_end_of_input`). Until then the host ended the program by name.
 
-**Left: IN01 and IN02.** They read more than the oracle's harness typed (`NAME`, then `EXIT`).
-Their lane-1 outputs (`0` and `41`) come from nd500x giving the byte 0, without an error, when the
-input has ended: ndmonlib's `mon_1B_InByte` had "Return 0 on EOF" in its console and its file
-branch, which the manual does not have (InByte, appendix A). Fixed in the ndmonlib repository
-(`e99c7f9`, 2026-10-14, with a test) and in this repository's copy of it; nd500x still runs the
-old copy. Under SINTRAN III the two programs would wait at the terminal for ever. So their outputs
-are emulator-only and they stay out of `e2e_host` until their expected output is measured again on
-an nd500x with the fixed ndmonlib.
+**IN01 and IN02 settled 2026-10-15.** Their first lane-1 outputs (`0` and `41`) came from
+nd500x giving the byte 0, without an error, when the input had ended (ndmonlib's
+`mon_1B_InByte`, "Return 0 on EOF"). ndmonlib is fixed (`e99c7f9`) and nd500x is rebuilt with
+it: IN01 still prints `0`, IN02 now prints nothing (its routine ends at the INPUT that meets
+the end), EOF01 under nd500x prints exactly its lane-2 output. Both are in `e2e_host` now.
 
 ### H14 - On Windows, a host test program that never ends hangs `e2e_host` and `tutorial_host`
 
