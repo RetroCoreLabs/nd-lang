@@ -1064,6 +1064,16 @@ static int date_text(char *buf, size_t cap)
     return 1;
 }
 
+/* The characters of class 3 of the real compiler's table (after folding): the ones of a run of
+ * operator characters. A $ command word is read from letters, digits and these (08002094; probe
+ * LEX94: "$EJECT+" is the word EJECT+, INVALID COMMAND). */
+static int is_class3(int c)
+{
+    return c == '!' || c == '"' || c == '*' || c == '+' || c == '-' || c == '/' || c == ':' ||
+           c == '<' || c == '=' || c == '>' || c == '?' || c == '[' || c == '\\' || c == ']' ||
+           c == '^';
+}
+
 static void lex_directive(lexer *lx, const cchar *first)
 {
     planc_token t;
@@ -1078,7 +1088,7 @@ static void lex_directive(lexer *lx, const cchar *first)
         t.sub = PLANC_CMD_ASM;
     } else {
         while ((c = fold(raw_at(lx, lx->st.pos))) >= 0 &&
-               (is_letter(c) || is_digit(c) || c == '-')) {
+               (is_letter(c) || is_digit(c) || is_class3(c))) {
             if (n < sizeof name - 1)
                 name[n++] = (char)c;
             advance(lx, 1);

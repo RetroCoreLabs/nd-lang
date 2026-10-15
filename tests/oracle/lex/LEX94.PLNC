@@ -1,0 +1,11 @@
+MODULE lex94
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+% K2: a $ command word is read from letters, digits and class-3 characters; $EJECT+ is one word.
+$EJECT+
+1 =: a
+1 =: b
+ENDROUTINE
+ENDMODULE

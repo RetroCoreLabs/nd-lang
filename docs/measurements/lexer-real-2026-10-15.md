@@ -126,7 +126,7 @@ it back (`08003486`).
 
 | Real mechanism | lexer.c | Same or different |
 |---|---|---|
-| Only CR ends a line; LF, NUL, DEL bytes dropped (`080017DE`) | `take_eol`, `is_eol_char` | different: LF alone ends a line here, NUL and DEL are not dropped |
+| Only CR ends a line; LF, NUL, DEL bytes dropped (`080017DE`) | `take_eol`, `is_eol_char`, `rd` | NUL and DEL are dropped (built, probes LEX74, LEX75). LF alone ending a line is KEPT ON PURPOSE: SINTRAN files end lines with CR, host sources with LF, and the real rule would make every LF-only source one long line (a CR LF file reads the same either way) |
 | Tab to blanks at the stops 8, 14, 30, ..., 80 (`080017EF`) | `rd`, `tab_stop_after` | BUILT 2026-10-15 (probes LEX86, LEX90: stops 8, 14 and 30 measured); `#` followed by a tab is the first blank; the later stops are read, not measured |
 | A line of 256 characters or more: LINE IS TOO LONG | `lex_source` | BUILT 2026-10-15 (probe LEX87: 255 is read, 256 is not); the length is the source's, a tab counts one, a line joined with `&` is not measured |
 | Control characters below 20H except CR dropped silently (`080014F3`) | `rd` | BUILT 2026-10-15 (probes LEX74, LEX75; DEL too) |
@@ -148,7 +148,7 @@ it back (`08003486`).
 | A string of more than 140 characters: INSUFFICIENT BUFFER SPACE | `lex_string` | BUILT 2026-10-15 (probe LEX88: 140 is read, 141 is not) |
 | `#`: raw byte; at a line end 0DH | `lex_char` | BUILT 2026-10-15 (probe LEX85: the value is 13 and the statement goes on on the next line); at the very end of the file an error of ours |
 | `@`: kind 0DH (entry `08011474`) | `lex_simple`, PUNCT | same token, another form |
-| `$` command word from classes 1, 3, 4 | `lex_directive` (letters, digits, `-`) | different for the other class-3 characters |
+| `$` command word from classes 1, 3, 4 | `lex_directive`, `is_class3` | BUILT 2026-10-15 (probe LEX94: `$EJECT+` is INVALID COMMAND); the limit of 20 characters is not built |
 | One-character put-back, read again after the `%`/`&` tests | `peek` | same effect |
 
 ## 4. Reading the listing
