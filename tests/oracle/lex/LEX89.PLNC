@@ -1,0 +1,10 @@
+MODULE lex89
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+% K2: names whose first ten characters are those of a keyword (ENUMERATION, ASSERTFALSE).
+INTEGER : enumeratio, assertfals
+PROGRAM : main
+INISTACK stack
+1 =: b
+ENDROUTINE
+ENDMODULE

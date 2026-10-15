@@ -260,12 +260,21 @@ typedef enum {
     PLANC_D_RECORD_SPEC,             /* warning "- IN RECORD SPECIFICATION": behind ILLEGAL
                                         SYNTAX for a component on the line of RECORD (probes
                                         RC01, RC03; BUGS.md B9) */
+    /* The scanner's own messages (nd500/planc-500-g00.asm; probes LEX81-LEX84). They are given
+     * in the case the text says and then the rest of the line is dropped, as for ILLEGAL
+     * CHARACTER. */
+    PLANC_D_ILLEGAL_NUMBER_BASE,     /* "Illegal number base": base#digits# with a base outside 2-36 */
+    PLANC_D_EXPONENT_TOO_LARGE,      /* "Exponent is too large": an exponent above 76 */
+    PLANC_D_LINE_TOO_LONG,           /* "LINE IS TOO LONG": a line of 256 characters or more */
+    PLANC_D_BUFFER_SPACE,            /* "INSUFFICIENT BUFFER SPACE FOR COMPILER": a string of more
+                                        than 140 characters */
     /* Ours: situations where the real compiler prints nothing useful. */
     PLANC_D_UNTERMINATED_STRING = 1000, /* the real compiler silently eats the rest of the file */
     PLANC_D_CONTROL_CHARACTER,          /* not given any more: control characters are dropped
                                            silently since 2026-10-15, as the real compiler does
                                            (lexer.c, rd; probes LEX74, LEX75) */
-    PLANC_D_CHAR_LITERAL_AT_LINE_END,   /* '#' as last character of a line: not measured */
+    PLANC_D_CHAR_LITERAL_AT_LINE_END,   /* '#' as the very last character of the file: not measured
+                                           (at the end of a line its value is 13, probe LEX85) */
     PLANC_D_INCLUDE_NOT_FOUND,          /* PLANC-500 stops with a SINTRAN error (probe PRE05) */
     PLANC_D_NOT_SUPPORTED_YET           /* a part of the language this front end does not
                                            handle yet; never silently accepted            */

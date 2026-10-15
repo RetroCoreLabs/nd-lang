@@ -1,0 +1,11 @@
+MODULE lex84
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+REAL : r
+PROGRAM : main
+INISTACK stack
+% K2: a string of more than 141 characters.
+OUTPUT(1,'A','yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy')
+1 =: b
+ENDROUTINE
+ENDMODULE

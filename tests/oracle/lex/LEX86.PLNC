@@ -1,0 +1,11 @@
+MODULE lex86
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+REAL : r
+PROGRAM : main
+INISTACK stack
+% K2: a tab inside a string becomes blanks up to the next tab stop.
+OUTPUT(1,'A','x	y')
+1 =: b
+ENDROUTINE
+ENDMODULE

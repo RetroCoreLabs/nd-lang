@@ -1,0 +1,12 @@
+MODULE lex85
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+REAL : r
+PROGRAM : main
+INISTACK stack
+% K2: # as the last character of a line.
+OUTPUT(1,'I4',#
+)
+1 =: b
+ENDROUTINE
+ENDMODULE

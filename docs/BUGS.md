@@ -296,6 +296,16 @@ follows is the expression parser's: the real one reads `.` as the record dot (ki
 else; ours gives the warning EXPRESSION DOES NOT STORE A VALUE and ILLEGAL SYNTAX ".". Named in
 `tests/oracle/TEXT-OPEN`; belongs to the port of the expression parser (K4).
 
+## K2-3 - The warning OUT OF RANGE after a keyword that is declared (probe LEX89)
+
+`INTEGER : enumeratio, assertfals` (the first ten characters of ENUMERATION and ASSERTFALSE, so
+keywords since 2026-10-15) gives in the real compiler IDENTIFIER ALREADY SPECIFIED/DECLARED
+"ENUMERATIO", then a warning OUT OF RANGE, then IDENTIFIER ALREADY SPECIFIED/DECLARED
+"ASSERTFALS", all on line 5. Ours gives the two redeclaration warnings and no OUT OF RANGE. The
+mechanism behind it (a declaration of a name that is a type word) is in the declaration parser
+(`080063D4`) and not read; named in `tests/oracle/TEXT-OPEN`; belongs to the port of declarations
+(K4).
+
 ## Found by the comment audit of 2026-10-12 (A numbers)
 
 The audit read every source file and listed code that no entry, measurement or manual line
@@ -2067,6 +2077,17 @@ cause sits in the timing of the XMSG messages (owner hold: no XMSG development) 
 client's poll. To close: trace the messages the server sends for one join (`xmsg_net` level),
 confirm the two messages, then decide where the order is made fixed. Until then run
 `e2e_chat_host` on a machine with no other builds running.
+
+### H20 - e2e_chat_host fails now and then on a busy machine
+
+Seen 2026-10-15: it failed once in a full run of mine and once in a run of the NPL session (both
+while two sessions were building with the sanitizers at the same time) and passed every time it
+was run alone, 6 times alone, 3 times in the same list of tests, and under the load of other tests.
+The failure output was not kept, so the cause is not known. The test sequences its daemon,
+server and client with fixed pauses (`START_PAUSE_US`, `SCRIPT_PAUSE_US`, `CLIENT_LIMIT_S` in
+`tests/host/e2e_chat_host.c`), which a loaded machine can break. To do: keep the output of a
+failing run (`ctest --output-on-failure`), and replace the pauses by waiting for what the
+programs print (plan J7).
 
 ## nd100 - the ND-100 back end, the BRF converter and the layout for the ND-100
 

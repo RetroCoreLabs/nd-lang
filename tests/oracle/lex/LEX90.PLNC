@@ -1,0 +1,13 @@
+MODULE lex90
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+% K2: tab stops at other columns. A tab at column 3 gives blanks up to column 8, at column 10 up to 14.
+OUTPUT(1,'A',&
+'a	b')
+OUTPUT(1,'A',&
+'abcdefgh	b')
+1 =: b
+ENDROUTINE
+ENDMODULE

@@ -58,6 +58,9 @@ typedef struct {
 
 typedef struct {
     uint32_t pos, line, column, line_start;
+    uint32_t vcol;   /* column of the next character in the real compiler's line buffer, where a tab
+                        has become blanks (1 = first); `column` stays the byte column of the tools */
+    uint32_t pad;    /* blanks of the tab at `pos` still to be handed out */
 } rd_state;
 
 typedef struct {
@@ -69,6 +72,7 @@ typedef struct {
     uint32_t            gbase;       /* lines the compiler read before this source */
     int                 stop;        /* 1: no more of this source is read */
     int                 expansion;   /* 1: the source is the text a macro call stands for */
+    uint32_t            checked_line; /* the last line whose length was checked */
 } lexer;
 
 /* Marks a token with the file it is in and the line number the real compiler would print. */
@@ -106,6 +110,8 @@ static void take_eol(lexer *lx)
         lx->st.pos++;
     lx->st.line++;
     lx->st.column = 1;
+    lx->st.vcol = 1;
+    lx->st.pad = 0;
     lx->st.line_start = lx->st.pos;
 }
 
@@ -113,6 +119,20 @@ static void advance(lexer *lx, uint32_t n)
 {
     lx->st.pos += n;
     lx->st.column += n;
+    lx->st.vcol += n;
+}
+
+/* The tab stops of the real compiler's line reader (the table at 08007B14, read 080017EF-
+ * 08001848): a tab at column c becomes blanks up to the first stop above c, and the next
+ * character lands in the column of the stop. Past the last stop a tab gives no blank. 0: none. */
+static uint32_t tab_stop_after(uint32_t vcol)
+{
+    static const uint32_t stops[] = { 8, 14, 30, 40, 50, 60, 70, 80 };
+    size_t i;
+    for (i = 0; i < sizeof stops / sizeof stops[0]; i++)
+        if (stops[i] > vcol)
+            return stops[i];
+    return 0;
 }
 
 /* Skips from the current '%' to (not including) the end of the line and records the
@@ -166,6 +186,29 @@ static cchar rd(lexer *lx)
              * gave an error of its own for these. This also holds inside a string. */
             advance(lx, 1);
             continue;
+        }
+        if (c == '\t') {
+            /* A tab becomes blanks up to the next tab stop (see tab_stop_after; probe LEX86:
+             * 'x<tab>y' printed as x, 14 blanks, y). The blanks are handed out one at a time
+             * with `pad`; the tab itself is left when the last one has gone. */
+            uint32_t stop = tab_stop_after(lx->st.vcol);
+            if (lx->st.pad == 0) {
+                if (stop == 0) {                 /* past the last stop: no blank at all */
+                    advance(lx, 1);
+                    lx->st.vcol--;
+                    continue;
+                }
+                lx->st.pad = stop - lx->st.vcol;
+            }
+            lx->st.pad--;
+            lx->st.vcol++;
+            if (lx->st.pad == 0) {
+                lx->st.pos++;
+                lx->st.column++;
+            }
+            r.kind = C_CHAR;
+            r.c = ' ';
+            return r;
         }
         if (c == '%') {
             /* '%%' is one literal percent (RM 3516, 3782). A single '%' is a comment to
@@ -346,16 +389,23 @@ const char *planc_op_name(planc_op op)
  * (This comment once broke off in the middle of its first sentence - "no reserved word is
  * longer than..." - which is the opposite of the fact; rewritten 2026-10-12.)
  *
- * Limit: for ordinary names only ten characters count (probe LEX06), and that cut is made
- * by the parser's symbol table, not here: a token keeps its full text. So a user's name
- * that is a keyword in its first ten characters and longer (ROUTINEERRX) is an identifier
- * here. What PLANC-500 G does with it is the same open question. */
+ * Only the first ten characters of a name are looked up: the real compiler copies ten
+ * characters of a name and finds its symbol-table entry by them (nd500/planc-500-g00.asm
+ * 0800BF6E, 0800BD99; docs/measurements/lexer-real-2026-10-15.md section 2). So ENUMERATIO,
+ * ENUMERATIONX, ROUTINEERR and ENDROUTINEX are the keywords ENUMERATION, ROUTINEERROR and
+ * ENDROUTINE (probe LEX89: ENUMERATIO and ASSERTFALS give IDENTIFIER ALREADY SPECIFIED/DECLARED
+ * when declared). A token keeps its full text. */
 static planc_keyword find_keyword(const char *s, uint32_t n)
 {
     int i;
-    for (i = 1; i < PLANC_KW_COUNT; i++)
-        if (strlen(kw_names[i]) == n && memcmp(kw_names[i], s, n) == 0)
+    size_t nn = n < 10 ? n : 10;
+    for (i = 1; i < PLANC_KW_COUNT; i++) {
+        size_t kn = strlen(kw_names[i]);
+        if (kn > 10)
+            kn = 10;
+        if (kn == nn && memcmp(kw_names[i], s, nn) == 0)
             return (planc_keyword)i;
+    }
     return PLANC_KW_NONE;
 }
 
@@ -408,18 +458,18 @@ static void finish_token(lexer *lx, planc_token *t)
  * bad_call() in macros.inc turns a macro call that cannot be carried out into the same
  * thing: one error token that takes the rest of its line and the line end. The parser
  * finds a token's message by the token's file and offset, as set here. */
-static void illegal_character(lexer *lx, planc_token *t)
+static void scanner_error(lexer *lx, planc_token *t, planc_diag_id id, const char *text)
 {
     int c;
     while ((c = raw_at(lx, lx->st.pos)) >= 0 && !is_eol_char(c))
         advance(lx, 1);
     t->kind = PLANC_TOK_ERROR;
-    t->sub = PLANC_D_ILLEGAL_CHARACTER;
+    t->sub = id;
     t->length = lx->st.pos - t->offset;
     t->text = fe_strndup(lx->res, lx->src->text + t->offset, t->length);
     t->text_len = t->length;
     stamp(lx, t);
-    fe_diag(lx->res, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_CHARACTER, 1, t, "ILLEGAL CHARACTER");
+    fe_diag(lx->res, PLANC_SEV_ERROR, id, 1, t, text);
     if (c >= 0)
         take_eol(lx);
     /* In an included file the real compiler reads no more of that file after this error:
@@ -429,6 +479,11 @@ static void illegal_character(lexer *lx, planc_token *t)
     if (lx->file != 0 && !lx->expansion)
         lx->stop = 1;
     fe_push_token(lx->res, t);
+}
+
+static void illegal_character(lexer *lx, planc_token *t)
+{
+    scanner_error(lx, t, PLANC_D_ILLEGAL_CHARACTER, "ILLEGAL CHARACTER");
 }
 
 /* A diagnostic of our own (from_compiler = 0), for a case where neither the manual nor a
@@ -500,6 +555,13 @@ static int is_E(int c)     { return c == 'E'; }
 static int is_point(int c) { return c == '.'; }
 static int is_minus(int c) { return c == '-'; }
 static int is_glue(int c)  { return is_letter(c) || is_digit(c) || c == '.' || c == '_'; }
+static int is_hash(int c)  { return c == '#'; }
+
+/* Only the first 17 digits of a number count; later digits are ignored (nd500/planc-500-g00.asm
+ * 08000FED; probe LEX79: 123456789012345678 is 12345678901234567). An exponent above 76 is an
+ * error (08001200; probe LEX82: 1.0E77, not 1.0E76). */
+#define NUMBER_DIGITS 17
+#define EXPONENT_MAX  76
 /* After the B of an octal number only a letter or a digit is glued to it; "7B." and "7B_" end
  * the number at the B (08001063-080010A4; probe LEX78). */
 static int is_glue_B(int c) { return is_letter(c) || is_digit(c); }
@@ -540,22 +602,62 @@ static void lex_number(lexer *lx, const cchar *first)
     planc_token t;
     fe_buf b;
     uint32_t dec = 0, oct = 0;
-    int has89 = 0, is_real = 0, c;
+    int has89 = 0, is_real = 0, c, counted = 0;
 
     start_token(&t, PLANC_TOK_INT, first);
     fe_buf_init(&b);
     c = first->c;
     for (;;) {
         fe_buf_put(&b, c);
-        dec = dec * 10u + (uint32_t)(c - '0');
-        oct = oct * 8u + (uint32_t)(c - '0');
-        if (c > '7')
-            has89 = 1;
+        if (counted < NUMBER_DIGITS) {
+            counted++;
+            dec = dec * 10u + (uint32_t)(c - '0');
+            oct = oct * 8u + (uint32_t)(c - '0');
+            if (c > '7')
+                has89 = 1;
+        }
         if (!peek_is(lx, is_digit))
             break;
         c = rd(lx).c;
     }
-    if (peek_is(lx, is_B)) {
+    if (peek_is(lx, is_hash)) {
+        /* A based number base#digits# (08001 15D-080011F9; probe LEX80: 2#101# is 5, 16#FF# is
+         * 255, 36#Z# is 35). The base is the decimal number before the #, 2 to 36 (LEX81: 37#1#
+         * and 1#0# are "Illegal number base"). A digit is c-'0' for a digit and c-'A'+10 for
+         * anything else; a value below 0 or not below the base is ILLEGAL CHARACTER (LEX81:
+         * 8#9#). LIMIT: what the real scanner does after the closing # (its number loop goes
+         * on) is not read to the end; here the number ends there. */
+        uint32_t base = dec, value = 0;
+        rd(lx);
+        fe_buf_put(&b, '#');
+        if (base < 2 || base > 36) {
+            fe_buf_free(&b);
+            scanner_error(lx, &t, PLANC_D_ILLEGAL_NUMBER_BASE, "Illegal number base");
+            return;
+        }
+        for (;;) {
+            cchar n = peek(lx);
+            int ch = fold(n.c), d;
+            if (n.kind == C_CHAR && ch == '#') {
+                rd(lx);
+                fe_buf_put(&b, '#');
+                break;
+            }
+            d = is_digit(ch) ? ch - '0' : ch - 'A' + 10;
+            if (n.kind != C_CHAR || d < 0 || (uint32_t)d >= base) {
+                fe_buf_free(&b);
+                illegal_character(lx, &t);
+                return;
+            }
+            rd(lx);
+            fe_buf_put(&b, ch);
+            value = value * base + (uint32_t)d;
+        }
+        t.sub = 10;
+        t.ivalue = value;
+        if (peek_is(lx, is_glue_B))
+            goto bad;
+    } else if (peek_is(lx, is_B)) {
         rd(lx);
         t.sub = 8;
         t.ivalue = oct;
@@ -573,6 +675,7 @@ static void lex_number(lexer *lx, const cchar *first)
         }
         if (peek_is(lx, is_E)) {
             int digits = 0;
+            uint32_t exponent = 0;
             is_real = 1;
             rd(lx);
             fe_buf_put(&b, 'E');
@@ -581,11 +684,19 @@ static void lex_number(lexer *lx, const cchar *first)
                 fe_buf_put(&b, '-');
             }
             while (peek_is(lx, is_digit)) {
-                fe_buf_put(&b, rd(lx).c);
+                int d = rd(lx).c;
+                fe_buf_put(&b, d);
                 digits++;
+                if (exponent <= 1000u)
+                    exponent = exponent * 10u + (uint32_t)(d - '0');
             }
             if (digits == 0)
                 goto bad;
+            if (exponent > EXPONENT_MAX) {
+                fe_buf_free(&b);
+                scanner_error(lx, &t, PLANC_D_EXPONENT_TOO_LARGE, "Exponent is too large");
+                return;
+            }
         }
         if (peek_is(lx, is_glue))
             goto bad;
@@ -617,11 +728,21 @@ static void lex_char(lexer *lx, const cchar *first)
     int c = raw_at(lx, lx->st.pos);
 
     start_token(&t, PLANC_TOK_CHAR, first);
-    if (c < 0 || is_eol_char(c)) {
+    if (c < 0) {
         own_error(lx, &t, PLANC_D_CHAR_LITERAL_AT_LINE_END,
-                  "'#' at the end of a line: no character follows it");
+                  "'#' at the end of the file: no character follows it");
         return;
     }
+    if (is_eol_char(c)) {
+        /* At a line end the value is 13 (CR) and the line end is used up: the statement goes
+         * on with the next line (08001290; probe LEX85: OUTPUT(1,'I4',# <line end> ) prints 13). */
+        t.ivalue = 13;
+        take_eol(lx);
+        finish_token(lx, &t);
+        return;
+    }
+    if (c == '\t')
+        c = ' ';        /* the real line buffer holds the first blank of the tab (08001290) */
     advance(lx, 1);
     t.ivalue = (uint32_t)c;
     finish_token(lx, &t);
@@ -648,6 +769,8 @@ static void lex_char(lexer *lx, const cchar *first)
  * A string that is not closed: the real compiler prints nothing, swallows the rest of the
  * file and goes on reading its command input as source (probe LEX12). There is nothing to
  * copy there, so it is an error of our own. */
+#define STRING_MAX 140   /* a 141st character: INSUFFICIENT BUFFER SPACE FOR COMPILER (0800764C; LEX88) */
+
 static void lex_string(lexer *lx, const cchar *first)
 {
     planc_token t;
@@ -680,6 +803,8 @@ static void lex_string(lexer *lx, const cchar *first)
              *
              * Not measured: a line end inside a string in PLANC-100 (nothing learnt on the
              * ND-500 may be assumed for the ND-100). */
+            if (b.n >= STRING_MAX)
+                goto full;
             fe_buf_put(&b, '\r');
             continue;
         }
@@ -691,18 +816,26 @@ static void lex_string(lexer *lx, const cchar *first)
         if (ch.kind == C_CHAR && ch.c == '\'') {
             cchar n = peek(lx);
             if (n.kind == C_CHAR && n.c == '\'') {
+                if (b.n >= STRING_MAX)
+                    goto full;
                 rd(lx);
                 fe_buf_put(&b, '\'');
                 continue;
             }
             break;
         }
+        if (b.n >= STRING_MAX)
+            goto full;
         fe_buf_put(&b, ch.c);
     }
     t.text = fe_strndup(lx->res, b.p, b.n);
     t.text_len = b.n;
     fe_buf_free(&b);
     finish_token(lx, &t);
+    return;
+full:
+    fe_buf_free(&b);
+    scanner_error(lx, &t, PLANC_D_BUFFER_SPACE, "INSUFFICIENT BUFFER SPACE FOR COMPILER");
 }
 
 /* The longest run of operator characters is one token; an unknown run is reported by the
@@ -1015,6 +1148,29 @@ static void lex_source(lexer *lx)
             fe_push_token(res, &t);
             break;
         }
+        if (lx->st.column == 1 && lx->st.line != lx->checked_line && !lx->expansion) {
+            /* A line of 256 characters or more is LINE IS TOO LONG (08001633, 08007B40; probe
+             * LEX87: 255 is read, 256 is not) and the line is dropped as after ILLEGAL
+             * CHARACTER. LIMIT: the length is the source's, with a tab as one character (the
+             * real compiler counts the blanks it makes), and a line joined with '&' is not
+             * measured. */
+            uint32_t len = 0;
+            lx->checked_line = lx->st.line;
+            while (raw_at(lx, lx->st.pos + len) >= 0 && !is_eol_char(raw_at(lx, lx->st.pos + len)))
+                len++;
+            if (len >= 256) {
+                cchar at;
+                planc_token t;
+                at.kind = C_CHAR;
+                at.c = raw_at(lx, lx->st.pos);
+                at.offset = lx->st.pos;
+                at.line = lx->st.line;
+                at.column = lx->st.column;
+                start_token(&t, PLANC_TOK_ERROR, &at);
+                scanner_error(lx, &t, PLANC_D_LINE_TOO_LONG, "LINE IS TOO LONG");
+                continue;
+            }
+        }
         ch = rd(lx);
 
         if (ch.kind == C_EOF) {
@@ -1093,6 +1249,7 @@ static void lexer_init(lexer *lx, planc_result *res, const planc_source *src, in
     lx->file = file;
     lx->st.line = 1;
     lx->st.column = 1;
+    lx->st.vcol = 1;
 }
 
 uint32_t fe_lex(planc_result *res, const planc_source *src, int file, uint32_t global_base)

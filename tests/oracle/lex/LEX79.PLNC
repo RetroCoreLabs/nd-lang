@@ -1,0 +1,12 @@
+MODULE lex79
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+REAL : r
+PROGRAM : main
+INISTACK stack
+% K2: only the first 17 digits of a number count. 123456789012345678 is read as 12345678901234567.
+123456789012345678 =: a
+OUTPUT(1,'I11',a)
+1 =: b
+ENDROUTINE
+ENDMODULE

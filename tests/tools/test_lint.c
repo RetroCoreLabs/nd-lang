@@ -563,9 +563,11 @@ static void rule_l002_l003_field_width(void)
     free(text);
 }
 
-/* A field text has no upper length: 'AL' and 250 zeros and a 3 is still a field of 3.
+/* A field text has no upper length of its own: 'AL' and 135 zeros and a 3 is still a field of 3.
  * The message holds the whole field text and its end (src/lint/lint.c, report_format;
- * a fixed 200-byte message buffer cut it). */
+ * a fixed 200-byte message buffer cut it; 'AL', 135 zeros and 3 make a message of over 230
+ * characters). The text of a string is at most 140 characters and a line at most 255, as in
+ * the real compiler's scanner (probes LEX87, LEX88). */
 static void rule_l002_long_field_text(void)
 {
     char                stmt[400], want_end[] = "' is 3 wide and the string after it is 5 "
@@ -576,7 +578,7 @@ static void rule_l002_long_field_text(void)
     size_t              n = 0, i;
 
     n += (size_t)snprintf(stmt + n, sizeof stmt - n, "OUTPUT(1,'AL");
-    for (i = 0; i < 250; i++)
+    for (i = 0; i < 135; i++)
         stmt[n++] = '0';
     snprintf(stmt + n, sizeof stmt - n, "3','HELLO')\n");
     text = program(stmt);
@@ -590,7 +592,7 @@ static void rule_l002_long_field_text(void)
         size_t len = strlen(f->text), wl = strlen(want_end);
         CHECK(strncmp(f->text, "the field 'AL000", 16) == 0);
         CHECK(len > wl && strcmp(f->text + len - wl, want_end) == 0);
-        CHECK_INT(len, 11 + 253 + wl);
+        CHECK_INT(len, 11 + 138 + wl);
     }
     lint_findings_free(&found);
     free(text);

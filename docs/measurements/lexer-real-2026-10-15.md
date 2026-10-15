@@ -127,8 +127,8 @@ it back (`08003486`).
 | Real mechanism | lexer.c | Same or different |
 |---|---|---|
 | Only CR ends a line; LF, NUL, DEL bytes dropped (`080017DE`) | `take_eol`, `is_eol_char` | different: LF alone ends a line here, NUL and DEL are not dropped |
-| Tab to blanks at the stops 8, 14, 30, ..., 80 (`080017EF`) | `is_blank` | different: a tab is one blank here (matters in strings, after `#`, past column 79) |
-| A line of 256 characters or more: LINE IS TOO LONG | - | different: not there |
+| Tab to blanks at the stops 8, 14, 30, ..., 80 (`080017EF`) | `rd`, `tab_stop_after` | BUILT 2026-10-15 (probes LEX86, LEX90: stops 8, 14 and 30 measured); `#` followed by a tab is the first blank; the later stops are read, not measured |
+| A line of 256 characters or more: LINE IS TOO LONG | `lex_source` | BUILT 2026-10-15 (probe LEX87: 255 is read, 256 is not); the length is the source's, a tab counts one, a line joined with `&` is not measured |
 | Control characters below 20H except CR dropped silently (`080014F3`) | `rd` | BUILT 2026-10-15 (probes LEX74, LEX75; DEL too) |
 | `%` comment, `%%` | `rd` | same |
 | `&`: after the CR the next line's first character is read raw (`08001571`) | `rd` | different: a `%`, `&` or control character there is ILLEGAL in the real compiler and taken here |
@@ -136,17 +136,17 @@ it back (`08003486`).
 | `%%` and `&&` outside a string: class 0, ILLEGAL CHARACTER | `lex_source` | BUILT 2026-10-15 (probe LEX73) |
 | Folding 60H-7EH before the class | `fold` | same |
 | Names; the `_` errors | `lex_word` | same message; ours tests at the end of the name, not at the second `_` |
-| Lookup on 10 characters through the symbol table | `find_keyword` (whole word), `find_run` | different: `ROUTINEERR` and `ROUTINEERRX` are ROUTINEERROR in the real compiler |
+| Lookup on 10 characters through the symbol table | `find_keyword` | BUILT 2026-10-15 (probe LEX89: ENUMERATIO and ASSERTFALS are the keywords); `find_run` unchanged |
 | `.` starts a run (`.+` is one token) | `lex_source` | BUILT 2026-10-15 (probe LEX76) |
 | `$` goes on with a run (`+$` is one token) | `is_run_char` | NOT BUILT: needs the macro port, `BUGS.md` K2-1 (probe LEX77) |
-| Only 17 digits count | `lex_number` | different for more than 17 digits |
+| Only 17 digits count | `lex_number` | BUILT 2026-10-15 (probe LEX79: 123456789012345678 prints 1567312775) |
 | `7B.`, `7B_`: `.` and `_` are not part of the number | `is_glue_B` | BUILT 2026-10-15 for the octal number; what follows the dot is the expression parser's (probe LEX78, `BUGS.md` K2-2) |
-| `base#digits#` and its messages | `lex_number`, `lex_char` | different: not there |
-| Exponent above 76: a message | - | different: not there |
+| `base#digits#` and its messages | `lex_number` | BUILT 2026-10-15 (probes LEX80, LEX81: 2#101# is 5, 16#FF# 255, 36#Z# 35; "Illegal number base"; 8#9# is ILLEGAL CHARACTER); what the real scanner does after the closing # is not read to the end |
+| Exponent above 76: a message | `lex_number` | BUILT 2026-10-15 (probe LEX82: "Exponent is too large" for 1.0E77, not for 1.0E76) |
 | Real value: ND-500 double arithmetic as in section 2 | text only | the mechanism is now readable (`BUGS.md` B3) |
 | String: unfolded, CR kept, `''`, pad byte | `lex_string` | same, but for tab and control characters (above) |
-| A string of more than 141 characters: INSUFFICIENT BUFFER SPACE | - | different: not there |
-| `#`: raw byte; at a line end 0DH | `lex_char` | different: an error of ours here |
+| A string of more than 140 characters: INSUFFICIENT BUFFER SPACE | `lex_string` | BUILT 2026-10-15 (probe LEX88: 140 is read, 141 is not) |
+| `#`: raw byte; at a line end 0DH | `lex_char` | BUILT 2026-10-15 (probe LEX85: the value is 13 and the statement goes on on the next line); at the very end of the file an error of ours |
 | `@`: kind 0DH (entry `08011474`) | `lex_simple`, PUNCT | same token, another form |
 | `$` command word from classes 1, 3, 4 | `lex_directive` (letters, digits, `-`) | different for the other class-3 characters |
 | One-character put-back, read again after the `%`/`&` tests | `peek` | same effect |

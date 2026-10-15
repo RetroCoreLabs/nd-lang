@@ -201,6 +201,7 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 | J3 | Move the chat measurement scripts into `tools/` | in the repo |
 | J4 | One set-up page for a new machine, linked from `README.md` | written |
 | J5 | The image questions Q9, Q10, Q11; the file question Q16 - **owner** | - |
+| J7 | `e2e_chat_host` (`tests/host/e2e_chat_host.c`) waits for what its programs print instead of fixed pauses; `BUGS.md` H20 | it passes 20 times in a row on a busy machine |
 | J6 | Sweep the repository by the two rules at the end of this plan: Markdown outside `docs/` (2026-10-14: `tests/corpus/README.md`, `tools/image/README.md`, `tools/oracle/README.md`, `tools/oracle/README-ND100.md`, `vscode/README.md` - each kept beside its tool or moved to `docs/`), dated work notes in `docs/` that a later reader does not need (handoffs, round reports, `plan-archive-*`), and scratch folders in the WSL home (`docs/repo-hygiene.md`) | every Markdown file has a reader; nothing left over |
 
 ## Decisions waiting for the owner
