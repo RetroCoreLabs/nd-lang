@@ -1930,6 +1930,14 @@ character devices, an index into SINTRAN's logical number table (Monitor Calls a
 System Documentation 3924). Which devices are reserved by another program depends on the
 running system (spooling started, terminals logged in), not on the number.
 
+**Built (ndmonlib `c8052ad`, in nd500x and the host runtime):** OutByte to a character device
+3-77B that the program has not reserved is error 5 "Device not reserved"; one the program
+reserved stops the program with a message naming the device, as no such device exists in
+nd500x or on the host. 0, 1 and 2 stay on the console (0 not measured). Nothing else holds
+devices there, so error 83 does not occur. GEN24 measured again on lane 1: its last OUTPUT
+prints nothing, as on lane 2. Other output calls with a logical device (22B, 24B, 504B) were
+not measured and are unchanged.
+
 ### H16 - Reading past the end of the input: the host gives the end of a file; IN01 and IN02 rest on an nd500x fault
 
 **Host settled (owner, 2026-10-14, PLAN.md Q22).** A terminal waits; standard input that has

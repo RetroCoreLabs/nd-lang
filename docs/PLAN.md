@@ -1,6 +1,6 @@
 # nd-lang - plan
 
-**Next:** B5 rest (PKA01, DCL06), B6 (logical devices: owner's choice asked); then phase C in order (C1, C2, C6 ...).
+**Next:** B5 rest (PKA01, DCL06); then phase C in order (C1, C2, C6 ...).
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
@@ -57,7 +57,6 @@ Exit gate: `ch16/T1601` passes on the ND-500 and the host; REAL refused nowhere.
 | B2 | Settle B3 (REAL literals): lane 2 runs nd500x's CPU too (`docs/measurements/lane2-2026-10-14.md`), so run the conversion of one literal on another CPU or work the compiler's conversion routine through by hand | cause of B3 written: compiler or nd500x |
 | B2a | Probe EOF01 (`docs/measurements/end-of-input-2026-10-14.md`) into the gates: `e2e_nd500` and `e2e_host` need a data file in the SINTRAN root of the run | EOF01 in both gates |
 | B5 | H18 rest: why PKA01's pointer has no segment number (read the `BY BMOVE` operand order), and the compiler's trap on DCL06 | both explained |
-| B6 | H19: what SINTRAN III does with `OUTPUT` to logical device 5 (a probe that reads the error code); make ndmonlib follow it | measured, ndmonlib changed with a test |
 | B3 | Build REAL constants and arithmetic in the front end and the ND-500 back end | REAL probes in `bytes_nd500` and `e2e_nd500` |
 | B4 | Build REAL on the host, with the `F`, `E`, `D` output formats | T1601 passes on the host |
 
