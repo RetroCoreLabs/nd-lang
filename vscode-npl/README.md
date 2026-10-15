@@ -4,19 +4,19 @@ Language support for NPL (NORD PL), the system language of SINTRAN III on the ND
 NPL is its own language. It is not PLANC, and this extension is not the PLANC extension.
 
 - Colouring comes from a TextMate grammar (scope `source.npl`) inside the extension.
-- Diagnostics come only from the language server `npl-lsp`. The extension computes none itself.
+- Diagnostics come only from the compiler in its editor mode, `npl --lsp`. The extension computes none itself.
   If the server cannot be started the extension shows one error message and the colouring stays.
 
 ## The server it needs
 
-`npl-lsp` is built from `src/npl_lsp` of this repository. It speaks the protocol on standard
+`npl` is built from `src/npl` of this repository; `npl --lsp` speaks the protocol on standard
 input and output and takes no arguments. Put it on the PATH, or set `npl.serverPath`.
 
 ## Settings
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `npl.serverPath` | `npl-lsp` | The server program. A bare name is looked for on the PATH. The server is restarted when this changes. |
+| `npl.serverPath` | `npl` | The npl program, started with `--lsp`. A bare name is looked for on the PATH. The server is restarted when this changes. |
 
 ## File types
 

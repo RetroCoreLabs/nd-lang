@@ -1,4 +1,4 @@
-// The NPL extension: starts the npl-lsp language server for NPL files and restarts it
+// The NPL extension: starts the npl compiler in its editor mode (npl --lsp) for NPL files and restarts it
 // when the setting npl.serverPath changes.
 //
 // The server publishes the diagnostics (textDocument/publishDiagnostics). This
@@ -16,13 +16,13 @@ import {
 let client: LanguageClient | undefined;
 
 async function startServer(): Promise<void> {
-    const command = vscode.workspace.getConfiguration('npl').get<string>('serverPath', 'npl-lsp');
+    const command = vscode.workspace.getConfiguration('npl').get<string>('serverPath', 'npl');
 
-    // The server speaks the protocol on its standard input and output and takes no
+    // The server is npl --lsp: the compiler speaks the protocol on its standard input and output.
     // arguments.
     const serverOptions: ServerOptions = {
         command: command,
-        args: [],
+        args: ['--lsp'],
         transport: TransportKind.stdio
     };
     const clientOptions: LanguageClientOptions = {
@@ -42,7 +42,7 @@ async function startServer(): Promise<void> {
         const reason = error instanceof Error ? error.message : String(error);
         void vscode.window.showErrorMessage(
             `NPL: the language server "${command}" could not be started (${reason}). ` +
-            'Set npl.serverPath to the npl-lsp program. Basic colouring still works.');
+            'Set npl.serverPath to the npl program. Basic colouring still works.');
     }
 }
 

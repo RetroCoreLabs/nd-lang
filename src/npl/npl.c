@@ -727,7 +727,7 @@ static void classic_text(int code, char *out, size_t n)
     snprintf(out, n, "%s%s", ERR[code].kind == 1 ? "ERROR IN " : ERR[code].kind == 2 ? "ERROR, ILL. " : "ERROR, ", ERR[code].text);
 }
 
-/* The table for a tool (nplc --list-errors, the editor extension, the documentation): entry i, 0 <= i < npl_error_count(). */
+/* The table for a tool (npl --list-errors, the editor extension, the documentation): entry i, 0 <= i < npl_error_count(). */
 size_t npl_error_count(void) { return (size_t)E_COUNT + 2; }   /* the table, TOO LONG INPUT LINE and END OF FILE */
 void npl_error_info_at(size_t i, npl_error_info *out)
 {

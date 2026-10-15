@@ -74,11 +74,12 @@ add_subdirectory(src/mac)
 # The NPL (NORD PL) compiler: MAC text out, compared byte for byte with the real compiler's
 # output (tests/npl/probes, golden files from tools/oracle/run-probes-npl.sh). Shares no code
 # with the PLANC front end. See docs/npl/plan.md.
-add_library(npl STATIC src/npl/npl.c)
-target_include_directories(npl PUBLIC src/npl)
-add_executable(nplc src/npl/nplc.c)
-target_link_libraries(nplc PRIVATE npl)
+add_library(nplcore STATIC src/npl/npl.c)
+target_include_directories(nplcore PUBLIC src/npl)
+# The one NPL program: compiler on the command line, and with --lsp the language server (npllsp, src/npl_lsp).
+add_executable(npl src/npl/main.c)
+target_link_libraries(npl PRIVATE nplcore npllsp)
 add_executable(npl_unit_tests tests/npl/test_npl.c)
-target_link_libraries(npl_unit_tests PRIVATE npl)
+target_link_libraries(npl_unit_tests PRIVATE nplcore)
 target_compile_definitions(npl_unit_tests PRIVATE NPL_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests")
 add_test(NAME npl_unit COMMAND npl_unit_tests)

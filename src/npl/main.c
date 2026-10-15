@@ -1,6 +1,7 @@
-/* nplc.c - command line driver:
- *   nplc [--messages=classic|modern|json] IN.npl [OUT.mac [OUT.diag [OUT.map]]]
- *   nplc --list-errors
+/* main.c - the npl program, the NPL compiler on the command line and in the editor:
+ *   npl [--messages=classic|modern|json] IN.npl [OUT.mac [OUT.diag [OUT.map]]]
+ *   npl --list-errors
+ *   npl --lsp            the editor mode: the language server on standard input and output (src/npl_lsp)
  * Writes the MAC text to OUT.mac (or standard output) and the console text to OUT.diag (or
  * standard error). Files are written in binary mode, so the text is the same on every host.
  *
@@ -12,6 +13,7 @@
  *            extension and for other tools.
  * --list-errors prints the table of messages: code, text of the real compiler, plain text. */
 #include "npl.h"
+#include "npl_lsp.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -69,14 +71,15 @@ int main(int argc, char **argv)
     memset(&opt, 0, sizeof opt);
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--list-errors")) { list_errors(); return 0; }
+        else if (!strcmp(argv[i], "--lsp")) return npl_lsp_serve();
         else if (!strcmp(argv[i], "--messages=classic")) form = FORM_CLASSIC;
         else if (!strcmp(argv[i], "--messages=modern")) form = FORM_MODERN;
         else if (!strcmp(argv[i], "--messages=json")) form = FORM_JSON;
-        else if (!strncmp(argv[i], "--", 2) && argv[i][2]) { fprintf(stderr, "nplc: unknown option %s\n", argv[i]); return 2; }
+        else if (!strncmp(argv[i], "--", 2) && argv[i][2]) { fprintf(stderr, "npl: unknown option %s\n", argv[i]); return 2; }
         else if (ac < 8) av[ac++] = argv[i];
     }
     if (ac < 1) {
-        fprintf(stderr, "usage: nplc [--messages=classic|modern|json] IN.npl [OUT.mac [OUT.diag [OUT.map]]]\n       nplc --list-errors\n");
+        fprintf(stderr, "usage: npl [--messages=classic|modern|json] IN.npl [OUT.mac [OUT.diag [OUT.map]]]\n       npl --list-errors\n       npl --lsp\n");
         return 2;
     }
     f = fopen(av[0], "rb");

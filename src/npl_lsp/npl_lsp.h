@@ -2,8 +2,8 @@
  * npl_lsp.h - the NPL language server, as a library.
  *
  * The server is a function from one message to zero or more messages: npl_lsp_handle takes the JSON text of one
- * message from the editor and gives back the JSON texts the server sends because of it. The program (main.c) is a
- * thin shell: it reads frames from standard input and writes frames to standard output. The unit tests
+ * message from the editor and gives back the JSON texts the server sends because of it. The program is `npl --lsp`
+ * (src/npl/main.c calls npl_lsp_serve): it reads frames from standard input and writes frames to standard output. The unit tests
  * (tests/npl/test_lsp.c) call npl_lsp_handle with strings and start no process.
  *
  * NPL is its own language: this server shares nothing with the PLANC server (src/lsp). It uses the same two small
@@ -48,5 +48,9 @@ void npl_lsp_bad_frame(npl_lsp *s, const char *error, npl_lsp_out *out);
 /* 1 once the "exit" notification has come. *status is then the exit status the protocol asks for: 0 if "shutdown"
  * came first, 1 if not. */
 int npl_lsp_wants_exit(const npl_lsp *s, int *status);
+
+/* The editor mode of the npl program (npl --lsp): serves standard input and output until "exit" or the end of the
+ * input. Returns the exit status the protocol asks for. */
+int npl_lsp_serve(void);
 
 #endif /* NPL_LSP_H */

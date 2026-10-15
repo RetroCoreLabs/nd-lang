@@ -28,7 +28,7 @@ the physical line; the record keeps the physical line.
 
 ## The codes
 
-`nplc --list-errors` prints this table (code, tab, real text, tab, plain text); `npl_error_info_at()` gives it to a program.
+`npl --list-errors` prints this table (code, tab, real text, tab, plain text); `npl_error_info_at()` gives it to a program.
 
 | Code | NPL-1896D text | Plain text |
 |---|---|---|
@@ -70,19 +70,19 @@ protocol, moved out of `lsp.h` for this).
 | Part | Where | What |
 |---|---|---|
 | compiler library | `src/npl` | makes the records (`npl_diag`); the only source of diagnostics |
-| language server `npl-lsp` | `src/npl_lsp` | one message in, messages out (`npl_lsp_handle`); on every open and change it compiles the whole text and sends `textDocument/publishDiagnostics` from the records. Whole-document sync. Tests: `tests/npl/test_lsp.c` |
-| extension | `vscode-npl` | language `npl` (`.npl`, `.NPL`, `.SYMB`), a TextMate grammar, and the start of `npl-lsp`; setting `npl.serverPath` |
+| language server (`npl --lsp`) | `src/npl_lsp` | one message in, messages out (`npl_lsp_handle`); on every open and change it compiles the whole text and sends `textDocument/publishDiagnostics` from the records. Whole-document sync. Tests: `tests/npl/test_lsp.c` |
+| extension | `vscode-npl` | language `npl` (`.npl`, `.NPL`, `.SYMB`), a TextMate grammar, and the start of `npl --lsp`; setting `npl.serverPath` |
 
 A record becomes a diagnostic like this: the range is `line`/`col` to `end_line`/`end_col` (1-based in the record, 0-based in
 the protocol; an `end_col` of 0 is the end of that line); `severity` 1 error, 2 warning, 3 information; `code` is the code
-string; `source` is `npl-lsp`; `message` is the plain text, the element in quotes, and the real compiler's text in
+string; `source` is `npl`; `message` is the plain text, the element in quotes, and the real compiler's text in
 brackets; `data` carries `classic`, `routine` and `element`. Positions are byte counts, which is right for 7-bit text (NPL
 source is 7-bit).
 
 Not done: hover, outline, go to definition, completion, incremental sync. The server has not been run inside VS Code yet,
 only through its protocol (`tests/npl/test_lsp.c` and a framed session on a pipe).
 
-A task that needs no server also works: `nplc --messages=modern FILE.npl` with a problem matcher pattern
+A task that needs no server also works: `npl --messages=modern FILE.npl` with a problem matcher pattern
 `^(.+):(\d+):(\d+): (error|warning|note): (.*)$`.
 
 ## Adding a message

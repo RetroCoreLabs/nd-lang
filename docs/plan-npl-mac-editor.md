@@ -17,13 +17,13 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 | `ctest` in WSL, Debug | 22 of 24 pass; `e2e_host` fails 4 of 209 (BE19, BE41, BE42, ND01); `tutorial_host` fails T0906, T0907, T0909 (the C text does not link); 6 skipped (no emulator). Measured on a working tree where another session had uncommitted PLANC edits in exactly those files (`tests/oracle/be/BE19.out`, `BE41.out`, `BE42.out`, `ND01.out`, `tests/host/e2e_host.c`, `runtime/planc_core.c`, `tests/tutorial/ch12/T1208.out`), so these two results say nothing until that work is committed | `/tmp/cmkd`, gcc 11.4 |
 | `cmake` in WSL, Release | does not build: `src/lint/lint.c:421` `-Werror=format-truncation` | gcc 11.4, `-O2` |
 | `build.bat test` on Windows | does not build: `src/be-nd500/emit.c:607` and `:609` `-Werror=format-truncation` | MinGW gcc 16.2, `-O3`; no NPL binary has been built on Windows since 2026-10-12 |
-| `npl-lsp` | diagnostics only: `initialize`, `shutdown`, `exit`, `didOpen`, `didChange`, `didClose`, `didSave`, `publishDiagnostics`; `npl_lsp_unit` passes | `src/npl_lsp/npl_lsp.c`, `tests/npl/test_lsp.c` |
+| `npl --lsp` (was `npl-lsp` until 2026-10-15) | diagnostics only: `initialize`, `shutdown`, `exit`, `didOpen`, `didChange`, `didClose`, `didSave`, `publishDiagnostics`; `npl_lsp_unit` passes | `src/npl_lsp/npl_lsp.c`, `tests/npl/test_lsp.c` |
 | VS Code extension `vscode-npl` | compiles (`tsc`), packaged as `npl-0.1.0.vsix` (7 files, no server inside), installed on this machine as `retrocorelabs.npl`; `npl-lsp` is NOT on the PATH here, so the installed extension shows its "could not be started" message and gives colouring only | `npm run compile`, `unzip -l`, `code --list-extensions`, `which npl-lsp` |
 | `mac` assembler (TSS `mac-c`) | 732 passed, 0 failed with WSL gcc and with MinGW gcc 16.2; portable C99 | built from a copy in the scratch folder |
 
 ## Phase 0: the build is not red (gate for everything that ships)
 
-A Release build must compile on both platforms, because the extension ships a Release `npl-lsp`. These are PLANC-side files, not
+A Release build must compile on both platforms, because the extension ships a Release `npl`. These are PLANC-side files, not
 NPL, so the fixes are small and the owner enters the defects.
 
 - [ ] `src/lint/lint.c:421`: the `snprintf` target can be smaller than the text; size the buffer from the text, do not drop `-Werror`.
@@ -72,9 +72,14 @@ probe. Nothing is implemented from the manual alone (`copy-the-real-compiler` ru
 
 ## Phase 3: the language server does what an editor needs
 
-Today `npl-lsp` publishes diagnostics and nothing else. Each feature gets its unit tests in `tests/npl/test_lsp.c` (strings in,
+Today `npl --lsp` publishes diagnostics and nothing else. Each feature gets its unit tests in `tests/npl/test_lsp.c` (strings in,
 JSON out, no process), and each uses the compiler's own tables, never a second parser.
 
+- [ ] `npl --grammar`: the compiler writes its word lists and message codes (JSON); a generator makes the TextMate file from it; a test
+      colours every probe and unit with the generated grammar and compares with the compiler's own token classes (D6).
+- [ ] `mac --grammar`: the same from `mac_permsym.c` and the `)` command table; the `ndasm`-style data for MAC text comes from here,
+      not from a hand-kept list.
+- [ ] For the PLANC session (written item): `planc --grammar`, and `planc` as the one program (`--lsp`, `--lint`) (D5, D6).
 - [ ] `textDocument/documentSymbol`: `SUBR` names, labels, `DISP`/`BASE` names, globals; gives the outline and breadcrumbs.
 - [ ] `textDocument/definition`: a label, a `SUBR` name or a variable goes to its declaration; names cut to five characters the way
       the compiler cuts them, so `INTEGER` and `INTEG` are one name.
@@ -90,7 +95,7 @@ JSON out, no process), and each uses the compiler's own tables, never a second p
 "Works" means: install the `.vsix`, open an `.npl` file, see colouring and the compiler's diagnostics, with no PATH work. Today the
 server is not inside the package and is not on the PATH, so an installed extension gives colouring only.
 
-- [ ] Ship the server inside the extension: `bin/<platform>/npl-lsp[.exe]`, one `.vsix` per platform (`vsce package --target
+- [ ] Ship the server inside the extension: `bin/<platform>/npl[.exe]`, one `.vsix` per platform (`vsce package --target
       win32-x64`, `linux-x64`), `npl.serverPath` default empty meaning "the bundled one", a set value wins. Needs phase 0 for the
       Windows binary.
 - [ ] A build script in `vscode-npl/` that builds the server (CMake Release) and packages; the README says exactly that.
@@ -110,7 +115,7 @@ What exists today, read from the tools (nothing here is assumed):
 
 | Tool | Writes | Debug information it can give |
 |---|---|---|
-| `nplc IN.npl OUT.mac OUT.diag OUT.map` | MAC text, messages (classic, modern, json) | `OUT.map`: one NPL line number per MAC line |
+| `npl IN.npl OUT.mac OUT.diag OUT.map` | MAC text, messages (classic, modern, json) | `OUT.map`: one NPL line number per MAC line |
 | `mac -b FILE -e ENTRY -L LIST -o IMG` (`src/mac`) | bootable BPUN, memory image, symbol list | `-L`: one row per source line, `file:line address words statement` |
 | `plancc --target 500` + `ndlink` | `:DOM` (the real linker's link information, `src/ndlink/linkinfo.c`) | the symbol table of the domain; no line table |
 | `plancc --target 100` + `nd100-as` + `aout2brf` | a.out, then BRF for the real BRF-LINKER under SINTRAN | the a.out symbol table; no line table |
@@ -118,9 +123,9 @@ What exists today, read from the tools (nothing here is assumed):
 | `nd500x --monitor ... --dap 4711` | runs a `:DOM` under the SINTRAN shell | DAP (`src/debugger/dap_adapter.c`): the same set plus data breakpoints, set variable, symbol list, console; symbols from an a.out only (`ndlib_symbols_load`), nothing from a `:DOM` or a map file |
 | `vscode-npl`, `vscode` (PLANC) | colouring and diagnostics | no `debuggers`, `tasks` or `commands` contribution yet |
 
-- [ ] Commands and tasks in the NPL extension: "NPL: compile" (`nplc`, messages into Problems), "NPL: assemble" (`mac -b`, BPUN next to
-      the source), "NPL: run" (`nd100x --boot=bpun`, console in a VS Code terminal). The paths of `nplc`, `mac` and `nd100x` are settings;
-      `nplc` and `mac` ship inside the extension (phase 4), `nd100x` does not.
+- [ ] Commands and tasks in the NPL extension: "NPL: compile" (`npl`, messages into Problems), "NPL: assemble" (`mac -b`, BPUN next to
+      the source), "NPL: run" (`nd100x --boot=bpun`, console in a VS Code terminal). The paths of `npl`, `mac` and `nd100x` are settings;
+      `npl` and `mac` ship inside the extension (phase 4), `nd100x` does not.
 - [ ] The same three for a `.mac` file (assemble, run).
 - [ ] PLANC: "compile" for the three targets through `plancc`, "link" through `ndlink`, "run on nd500x". Another session is building PLANC
       (owner 2026-10-15); the extension only calls the programs, and asks nothing of their code.
@@ -138,7 +143,7 @@ copy or to extend:
   `ndasm` and `c`.
 - **The line table is the `.srcmap` file written by `nd100-ld -m`** (`nd100-tools/nd100-ld/docs/nd100-ld.md`, "Source map"): lines
   `filename:line -> 000034` (octal), then from STABS `FUNC`/`PARAM`/`LOCAL` lines for C. `nd100x` reads the lines with `libsymbols`
-  and the C part with `symbols_load_srcmap_debug`. So `mac` has to write exactly this form with NPL lines (from the `nplc` map) and the
+  and the C part with `symbols_load_srcmap_debug`. So `mac` has to write exactly this form with NPL lines (from the `npl` map) and the
   MAC lines; no new format.
 - **Build integration:** a `TaskProvider` (`nd100: compile | assemble | link | build | make | clean`) with `ShellExecution` of
   `nd100-nd-bsd-pcc -S -g`, `nd100-as`, `nd100-ld -m`; problem matchers `$nd100-pcc`, `$nd100-as`, `$nd100-ld`; commands that run the
@@ -159,7 +164,7 @@ words come from the compiler's own tables through the language server), and the 
 The emulators already speak DAP; what is missing is the line table from our tools to the emulator, and the `debuggers` contribution
 in the extensions. Three ways to carry the line table; the owner picks (D1):
 
-- **(a) One map file, read by the emulators.** `nd100x` already reads `file:line -> address`. `mac` writes it from `-L` and the `nplc`
+- **(a) One map file, read by the emulators.** `nd100x` already reads `file:line -> address`. `mac` writes it from `-L` and the `npl`
   map (so the lines are NPL lines, with the MAC lines as a second map for the assembly view); `ndlink`/`plancc` write the same form for
   a `:DOM`. `nd500x` needs a map loader (its repository, a small change). The extension then only starts the emulator and hands VS Code
   the port (`DebugAdapterServer`); no adapter code of our own. Cost: a change in `nd500x`; a check that `nd100x` loads the map when the
@@ -233,7 +238,7 @@ Facts this rests on (read 2026-10-15):
 - `nd100x` has a WebAssembly front end (`src/frontend/nd100wasm`, Emscripten 4.0.8 in `~/repos/emsdk`) that links the debugger and
   `libdap`; `nd500x` has `BUILD_WASM`. `libdap` is in `nd100x` as a submodule. On Windows `nd100x` is built WITHOUT the debugger
   (`CMakeLists.txt`: "libdap/libsymbols not ported yet"), so native debugging today means the emulator runs in WSL or Linux.
-- Our compilers and servers (`nplc`, `npl-lsp`, `planc-lsp`, `plancc`, `ndlink`, `mac`) include only `stdio`, `stdlib`, `string`,
+- Our compilers and servers (`npl`, `planc-lsp`, `plancc`, `ndlink`, `mac`) include only `stdio`, `stdlib`, `string`,
   `ctype`, `fcntl`/`io.h` (binary mode); no threads, sockets or directory reading. `nd100-ld` and `nd100-as` likewise; the `pcc` driver
   (`cc/cc/cc.c`) forks its passes, the passes themselves do not.
 - VS Code can run WASI programs inside an extension: `@vscode/wasm-wasi-core` 1.0.1 and `@vscode/wasm-wasi-lsp` 0.1.0-pre.1 are on
@@ -264,7 +269,7 @@ repository with the same extension; it stays or is archived, the owner's call.
 
 ### Tools inside the extension, in three steps (the last is WebAssembly)
 
-- **Step 1, PATH and settings (phases 3 to 4c).** Every tool is a setting with a PATH default (`nd-dev.tools.nplc`, `.mac`, `.plancc`,
+- **Step 1, PATH and settings (phases 3 to 4c).** Every tool is a setting with a PATH default (`nd-dev.tools.npl`, `.mac`, `.plancc`,
   `.ndlink`, `.nd100as`, `.nd100ld`, `.pcc`, `.nd100x`, `.nd500x`); the settings panel of `vscode-nd100-dev` shows them. This stays for
   good as the override and the upgrade path, whatever the later steps bring.
 - **Step 2, native binaries in the package.** One `.vsix` per platform (`vsce package --target win32-x64 | linux-x64 | darwin-arm64`)
@@ -275,7 +280,7 @@ repository with the same extension; it stays or is archived, the owner's call.
   inside the extension, the workspace mounted as its file system; the language servers through `wasm-wasi-lsp`. What the facts say:
   - the compilers, assemblers, linkers and language servers: plain C with files and stdio, no reason found that blocks a WASI build;
     `pcc` needs the extension to run its passes one by one instead of the forking driver. Not tried yet; the first todo is to build
-    `nplc` and `npl-lsp` as WASI and run a probe through them in the extension.
+    `npl` (compiler and `--lsp`) as WASI and run a probe through them in the extension.
   - the emulators: `nd100x` already builds for the browser with the debugger inside; for the extension the DAP must flow over a
     message channel instead of TCP (an in-extension debug adapter that passes DAP messages into the WebAssembly instance), and the
     console over a pseudo-terminal. Biggest piece; it also gives Windows users a debugger without WSL. `nd500x` the same, after.
@@ -283,11 +288,11 @@ repository with the same extension; it stays or is archived, the owner's call.
     still override any tool.
 
 - [ ] Rename the repository and the extension (name, id, display name, publisher, URLs); fix the stale `hackercorplabs` publisher.
-- [ ] Move the NPL and PLANC clients in (`vscode-npl/src/extension.ts`, `vscode/src/extension.ts` are ~70 lines each); keep their
-      grammars and tests; nd-lang keeps the servers and their unit tests and drops the two client folders once the move is proved.
-- [ ] Step 1 settings and the task provider for `nplc`, `mac`, `plancc`, `ndlink` with problem matchers for the modern message form.
+- [ ] Move the 70-line start code and the manifest entries of `vscode-npl` and `vscode` into the one extension; the grammars are
+      generated by the compilers (D6) and come through `external/nd-lang`; the two folders in nd-lang stop being extensions.
+- [ ] Step 1 settings and the task provider for `npl`, `mac`, `plancc`, `ndlink` with problem matchers for the modern message form.
 - [ ] Step 2 per-platform packages (after phase 0 gives a Windows build of the servers).
-- [ ] Step 3, in order: `nplc` and `npl-lsp` as WASI (the proof), then `mac`, `plancc`, `ndlink`, the `nd100-tools`, the `pcc` passes,
+- [ ] Step 3, in order: `npl` (compiler and `--lsp`) as WASI (the proof), then `mac`, `plancc`, `ndlink`, the `nd100-tools`, the `pcc` passes,
       then `nd100x` with an in-extension DAP channel, then `nd500x`.
 - Gate for step 3: a fresh VS Code with only the `.vsix`, no tool on the PATH, compiles a probe `.npl`, assembles it, boots it in
   `nd100x` and stops at the first NPL line.

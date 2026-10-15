@@ -86,7 +86,7 @@ static void test_handshake(void)
         long change = 0;
         CHECK(caps != NULL, "initialize has no capabilities");
         CHECK(json_integer(json_get(json_get(caps, "textDocumentSync"), "change"), &change) && change == 1, "sync must be whole-document (1)");
-        CHECK(!strcmp(json_str(json_get(json_get(json_get(a, "result"), "serverInfo"), "name")) ? json_str(json_get(json_get(json_get(a, "result"), "serverInfo"), "name")) : "", "npl-lsp"), "server name");
+        CHECK(!strcmp(json_str(json_get(json_get(json_get(a, "result"), "serverInfo"), "name")) ? json_str(json_get(json_get(json_get(a, "result"), "serverInfo"), "name")) : "", "npl"), "server name");
     }
     json_free(a);
     npl_lsp_out_free(&o);
@@ -145,7 +145,7 @@ static void test_diagnostics(void)
             CHECK(!strcmp(json_str(json_get(d0, "code")) ? json_str(json_get(d0, "code")) : "", "NPL011"), "first code");
             CHECK(json_integer(json_get(d0, "severity"), &sev) && sev == 1, "severity error");
             CHECK(json_integer(json_get(st, "line"), &line) && line == 3 && json_integer(json_get(st, "character"), &ch) && ch == 0, "first range starts at %ld:%ld, expected 3:0", line, ch);
-            CHECK(!strcmp(json_str(json_get(d0, "source")) ? json_str(json_get(d0, "source")) : "", "npl-lsp"), "source");
+            CHECK(!strcmp(json_str(json_get(d0, "source")) ? json_str(json_get(d0, "source")) : "", "npl"), "source");
             CHECK(strstr(json_str(json_get(d0, "message")) ? json_str(json_get(d0, "message")) : "", "NPL-1896D: ERROR IN ELSE/FI") != NULL, "the message must carry the real compiler's text");
             CHECK(!strcmp(json_str(json_get(list->items[1], "code")) ? json_str(json_get(list->items[1], "code")) : "", "NPL018"), "second code");
             CHECK(!strcmp(json_str(json_get(list->items[2], "code")) ? json_str(json_get(list->items[2], "code")) : "", "NPL010"), "third code");

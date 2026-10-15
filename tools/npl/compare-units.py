@@ -23,7 +23,7 @@ def real_diag(path):
 
 
 def main():
-    d, nplc = sys.argv[1], sys.argv[2]
+    d, npl = sys.argv[1], sys.argv[2]
     only = sys.argv[3:]
     same = 0
     total = 0
@@ -40,7 +40,7 @@ def main():
         om = os.path.join(d, n + ".ours.mac")
         od = os.path.join(d, n + ".ours.diag")
         mp = os.path.join(d, n + ".ours.map")
-        subprocess.run([nplc, src, om, od, mp], stdin=subprocess.DEVNULL)
+        subprocess.run([npl, src, om, od, mp], stdin=subprocess.DEVNULL)
         a = open(om, "rb").read().decode("latin-1")
         b = open(rm, "rb").read().decode("latin-1").replace("\r", "")
         da = open(od, "rb").read().decode("latin-1")

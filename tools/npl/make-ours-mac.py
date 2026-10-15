@@ -3,7 +3,7 @@
 
     python tools/npl/make-ours-mac.py NPLC OURS_DIR REAL_DIR PROBE.npl...
 
-Runs NPLC (the nplc program) on every probe, puts our text in OURS_DIR/NAME.mac and the real
+Runs NPL (the npl program) on every probe, puts our text in OURS_DIR/NAME.mac and the real
 compiler's golden (PROBE.mac next to the probe) in REAL_DIR/NAME.mac. Probes without a golden,
 and the probes named in tests/npl/probes/OPEN, are left out. Then tools/npl/object-check.sh
 OURS_DIR REAL_DIR OUT_DIR assembles both sets on the oracle and compares the BRF files.
@@ -17,7 +17,7 @@ def main():
     if len(sys.argv) < 5:
         print(__doc__)
         return 2
-    nplc, ours, real = sys.argv[1:4]
+    npl, ours, real = sys.argv[1:4]
     probes = sys.argv[4:]
     os.makedirs(ours, exist_ok=True)
     os.makedirs(real, exist_ok=True)
@@ -36,7 +36,7 @@ def main():
             continue
         om = os.path.join(ours, name + '.mac')
         od = os.path.join(ours, name + '.diag')
-        subprocess.run([nplc, p, om, od], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run([npl, p, om, od], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os.remove(od)
         with open(gold, 'rb') as f, open(os.path.join(real, name + '.mac'), 'wb') as g:
             g.write(f.read())

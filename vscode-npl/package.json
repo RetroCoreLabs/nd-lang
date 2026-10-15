@@ -1,7 +1,7 @@
 {
   "name": "npl",
   "displayName": "NPL",
-  "description": "NPL (NORD PL) language support: colouring and diagnostics from the npl-lsp language server.",
+  "description": "NPL (NORD PL) language support: colouring and diagnostics from the npl compiler in its editor mode (npl --lsp).",
   "version": "0.1.0",
   "publisher": "retrocorelabs",
   "repository": {
@@ -44,8 +44,8 @@
       "properties": {
         "npl.serverPath": {
           "type": "string",
-          "default": "npl-lsp",
-          "description": "The npl-lsp program. A bare name is looked for on the PATH."
+          "default": "npl",
+          "description": "The npl program (started with --lsp). A bare name is looked for on the PATH."
         }
       }
     },
