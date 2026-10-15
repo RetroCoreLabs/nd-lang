@@ -1227,6 +1227,11 @@ p('Y719-HS-1-EOL', 'SUBR S\nA:=#\nX:=1\nRBUS\n')
 # a text over three lines, taken from real code (14-MRES-SEGADM.NPL line 668, measured 2026-10-15)
 p('Y720-TX-REAL3L', 'INTEGER TRTEXT:=\x27\n***** FATAL ERROR: DISC TRANSFER ERROR IN SEGMENT HANDLING. *****\n\x27\nSUBR S\nA:="TRTEXT"\nRBUS\n')
 
+# three probes that once timed out on the oracle; run again with a 300 s limit they finish and are equal (measured 2026-10-15)
+p('Y264-REL-GOFAR-K', 'INTEGER V\nSUBR S\nIF V=NOTDEF GO FAR SW\nL1: A:=1\nSW: A:=2\nRBUS\n')
+p('Y278-CALL-EQ0-GO', 'SUBR S\nINTEGER V\nCALL S; IF A=0 GO V\nRBUS\n')
+p('Y279-CALL-EQ0-GL', 'INTEGER V\nSUBR S\nCALL S; IF A=0 GO V\nRBUS\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):

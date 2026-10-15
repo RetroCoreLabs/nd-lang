@@ -1,6 +1,6 @@
 # Plan: NPL compiler complete, a working VS Code extension, the MAC assembler in this repository
 
-**Next:** phase 1 (the listing file, the `GO FAR` fault) and phase 4 (the extension carries no server).
+**Next:** phase 1 (the listing file) and phase 4 (the extension carries no server).
 
 This file holds outstanding work only. A finished todo is deleted; its facts go into `docs/npl/*.md` or `docs/mac-c-move-plan.md`.
 Each phase has a gate that is measured, never assumed. Reference material (the language, the oracle, the measured rules) stays in
@@ -11,7 +11,7 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 
 | What | Result | How measured |
 |---|---|---|
-| NPL probes (`tests/npl/probes`) | 1039 equal, 32 in `OPEN`, 0 different (2026-10-15, after the data expression, float, text and `#` work) | `tools/npl/compare.sh` |
+| NPL probes (`tests/npl/probes`) | 1042 equal, 32 in `OPEN`, 0 different (2026-10-15, after the data expression, float, text and `#` work) | `tools/npl/compare.sh` |
 | SINTRAN units (`tests/npl/sintran/MATCH`) | 44 of 45 equal; U38 differs (after an error). U44 and U45 have their real texts from a boot of their own each: in the one-boot batch U44 ran out of pages and U45 gave no text | `tools/npl/compare-units.py` in WSL |
 | Object check (phase 5 of the NPL plan) | 622 of 622 BRF equal | `tools/npl/object-check.sh`, 2026-10-14 |
 | `cmake` in WSL, Debug with `-fsanitize=address,undefined` | 27 of 27 pass (2026-10-15, tree `d9f7db2`) | `/tmp/cmks`, gcc 11.4 |
@@ -30,8 +30,6 @@ probe. Nothing is implemented from the manual alone (`copy-the-real-compiler` ru
       `WRDMT+30` and writes `MIN (HOME` at source line 300. Not matched by the 2026-10-14 decision (no matching after an error).
       The 32 `OPEN` probes are the same kind (28 junk statements over 128 bytes, Y605 after a failed `DISP`) or forms no real
       source uses (Y701, Y702, Y711, the `#` constants)."
-- [ ] **`IF V=NOTDEF GO FAR SW`** with `SW` defined later: NPL-1896D gives no answer at all. Record it in `docs/real-compiler-faults.md`
-      with the probe name and the oracle log; decide with a second probe whether the compiler loops or waits.
 - [ ] **The listing file.** The real compiler writes `NAME.LIST` (manual 8.5.1, asterisks under the line). Probe it in file mode;
       implement from the probe; the test compares the file byte for byte.
 - [ ] **The second corpus** (the 25 units of `NPL-SOURCE-2/NPL-CLEAN`, version J, 1985): strip the `@DEV` lines the way `clean-unit.py`

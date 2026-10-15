@@ -362,9 +362,10 @@ What the compiler does after an error (owner decision 2026-10-14: no more work o
 - A `FI` or `ELSE` on an open `DO` pops only the `DO` (Y237..Y240).
 - Not understood, left open: the line numbers of messages under `@ICR` after MAC lines (Y276), `***** TOO LONG
   INPUT LINE` and `BUFFER FULL` in U06, the `*"..."` data lines of U31, the nesting after a failed `WHILE` in U23.
-- The real compiler wrote nothing at all (no text, no messages, the oracle timed out) for `IF V=NOTDEF GO FAR SW`
-  with `SW:` defined later (Y264, twice), for `CALL S; IF A=0 GO V` inside `SUBR S` (Y278, Y279), and once each
-  for Y223, Y235, Y261, Y275, Y283 (fine on a second run). Those four are not in the probe set.
+- The oracle once timed out with no text for `IF V=NOTDEF GO FAR SW` with `SW:` defined later (Y264, twice), for
+  `CALL S; IF A=0 GO V` inside `SUBR S` (Y278, Y279), and once each for Y223, Y235, Y261, Y275, Y283. Run again on
+  2026-10-15 with a 300 s limit, Y264, Y278 and Y279 finish (ILL. ELEM -NOTDE-, ILL. OPERATION -GO-) and are equal
+  with ours: the compiler does not hang, the earlier runs failed in the oracle. They are in the probe set now.
 
 ## Measured 2026-10-14 (probes K01-K14, K25-K31, D01, Z01-Z05)
 
