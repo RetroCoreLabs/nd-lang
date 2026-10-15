@@ -235,6 +235,8 @@ static void lex_source(const char *src, size_t len, Toks *ts)
     int cmd_open = 0;      /* under @ICR a command line with no ; goes on over the next lines up to a ; (Y624..Y628, M08) */
     int *mac_ev = NULL, mac_nev = 0, mac_drop = 0;      /* the events of the block being read */
     int str_open = -1;     /* the TK_STR token of a 'text' that did not end on its line: it goes on over the next lines */
+    int hash_tok = -1, hash_need = 0;     /* a # constant that still needs a character from the next line */
+    int eol_used = 0;      /* a # constant took this line's end as its CR: the line gives no end of statement */
     while (i < len) {
         size_t e = i;
         while (e < len && src[e] != '\n') e++;
@@ -262,6 +264,16 @@ static void lex_source(const char *src, size_t len, Toks *ts)
             skip_next_line = 0;
             free(ln);
             continue;
+        }
+        eol_used = 0;
+        if (hash_tok >= 0 && ll > 0) {
+            /* # at the end of the line before: its second character is the first one of this line (Y719) */
+            Tok *k = &ts->t[hash_tok];
+            k->val = (k->val << 8) | (unsigned char)ln[0];
+            hash_need = 0;
+            hash_tok = -1;
+            memmove(ln, ln + 1, ll);
+            ll--;
         }
         if (str_open >= 0) {
             /* a 'text' copies every character up to the next ', the line end too (5E6A): the CR is part of the text and
@@ -466,10 +478,25 @@ static void lex_source(const char *src, size_t len, Toks *ts)
                 continue;
             }
             if (c == '#') {
+                /* #AB two characters, ##A one (5E46): they are taken from the source as they come, the line end too, as
+                 * CR (015). Then the line end has been used and the statement goes on at the next line: #A at the end
+                 * of a line is 40415, ## is 15, and # alone takes CR and the first character of the next line
+                 * (measured: Y703, Y717, Y718, Y719; #A# is 40443, Y700) */
                 Tok *k = tok_new(ts, TK_NUM, line);
+                int one = p + 1 < ll && ln[p + 1] == '#';
+                size_t q = p + 1 + (size_t)one;
                 k->cost = 3;
-                if (ln[p + 1] == '#') { k->val = (unsigned char)ln[p + 2]; p += 3; }
-                else { k->val = ((unsigned char)ln[p + 1] << 8) | (unsigned char)ln[p + 2]; p += 3; }
+                k->val = 0;
+                hash_need = one ? 1 : 2;
+                while (hash_need > 0) {
+                    int ch = q < ll ? (unsigned char)ln[q] : '\r';
+                    k->val = (k->val << 8) | ch;
+                    hash_need--;
+                    if (q >= ll) { eol_used = 1; break; }
+                    q++;
+                }
+                if (hash_need > 0) hash_tok = (int)(k - ts->t);     /* the rest comes from the next line */
+                p = q;
                 continue;
             }
             if (c == '&') {
@@ -572,7 +599,8 @@ static void lex_source(const char *src, size_t len, Toks *ts)
                 if (icr_cost > 128) { icr = 0; icr_cost = 0; break; }
             }
         }
-        if (!icr && str_open < 0) tok_new(ts, TK_EOL, line);     /* inside a 'text' the line end is a character of it */
+        /* inside a 'text', or taken by a # constant, the line end is a character, not the end of the statement */
+        if (!icr && str_open < 0 && !eol_used) tok_new(ts, TK_EOL, line);
         if (long_line && rem_chars >= 2) {
             /* the leftover (from character 128 on) is read together with the next line: ERROR IN ELEMENT, the next line
              * is lost (measured: Y167, Y168; a leftover of one character is harmless, Y166) */

@@ -2087,9 +2087,11 @@ static void stmt(C *c)
              * (up to the ;) is lost (measured: Y276, U38) */
             error_at(c, E_EXPR, NULL, e);
             skip_stmt(c);
-        } else if (e->type == TK_ID && !word_of(e->text) && !reg_of(e->text) && c->mac.n > mac0 && c->errors == errs0 && !is_op_at(c, 1, ":")) {
+        } else if (e->type == TK_ID && !word_of(e->text) && c->mac.n > mac0 && c->errors == errs0 && !is_op_at(c, 1, ":")) {
             /* D:=0 V=:W on one line (or joined under @ICR): a name right after a finished expression statement that
              * wrote text is ERROR IN EXPR. -V- and the rest of the statement is lost (measured: Y281, Y282; U38).
+             * A register there is the same: the expression table (629F) has no entry for a register after an operand,
+             * A:=1 X:=2 writes SAA 1 only (measured: Y712..Y716).
              * After a statement that wrote nothing the name starts a statement of its own (Y20: ILL. ELEM -L2-) */
             char en[8];
             canon5(e->text, en);
