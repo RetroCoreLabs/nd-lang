@@ -10,6 +10,32 @@
 /* public API                                                              */
 /* ---------------------------------------------------------------------- */
 
+/* Frees the module lists of forward-reference chains (g_pending) and
+ * literal references (g_litrefs) and empties them.                     */
+static void free_module_lists(void)
+{
+    for (pending *p = g_pending; p != NULL; )
+    {
+        pending *next = p->next;
+        for (mac_fixup *f = p->chain; f != NULL; )
+        {
+            mac_fixup *fnext = f->next;
+            free(f);
+            f = fnext;
+        }
+        free(p);
+        p = next;
+    }
+    g_pending = NULL;
+    for (litref *r = g_litrefs; r != NULL; )
+    {
+        litref *next = r->next;
+        free(r);
+        r = next;
+    }
+    g_litrefs = NULL;
+}
+
 void mac_init(mac_state *st)
 {
     memset(st, 0, sizeof(*st));
@@ -19,8 +45,8 @@ void mac_init(mac_state *st)
     st->parity_check = true;   /* "parity checking is initially on"        */
     st->write_mode = false;    /* "MAC is initially in non-write mode"     */
     st->dup_literals = false;  /* literals are shared unless )9LITR is set */
-    g_pending = NULL;
-    g_litrefs = NULL;
+    /* the lists of the previous assembly (one assembly at a time) */
+    free_module_lists();
 
     /* install the byte-verified permanent symbol table */
     for (size_t i = 0; i < MAC_PERMSYM_COUNT; i++)
@@ -34,6 +60,34 @@ void mac_init(mac_state *st)
         s->next = st->symtab;
         st->symtab = s;
     }
+}
+
+/* Frees what an assembly allocated: the symbol table, the macro bodies, and
+ * the module lists of forward-reference chains (g_pending) and literal
+ * references (g_litrefs). The two lists are module state shared by every
+ * mac_state, the same as mac_init resets them, so one assembly at a time:
+ * mac_free of one state also drops the pending lists of any other.
+ * Streams are not closed here; mac_close_streams does that (call it first).
+ * The state may be passed to mac_init again afterwards.                  */
+void mac_free(mac_state *st)
+{
+    for (mac_sym *s = st->symtab; s != NULL; )
+    {
+        mac_sym *next = s->next;
+        free(s);
+        s = next;
+    }
+    st->symtab = NULL;
+    for (int i = 0; i < st->nmacros; i++)
+    {
+        free(st->macros[i].body);
+        st->macros[i].body = NULL;
+    }
+    st->nmacros = 0;
+    free_module_lists();
+    free(st->sm_lines);
+    st->sm_lines = NULL;
+    st->sm_nlines = 0;
 }
 
 void mac_define(mac_state *st, const char *name, uint16_t value)

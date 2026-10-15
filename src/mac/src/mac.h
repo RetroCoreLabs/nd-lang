@@ -336,6 +336,11 @@ typedef struct
  *  byte-verified against MAC.BPUN's table at 0xE9B3). */
 void mac_init(mac_state *st);
 
+/* Frees what an assembly allocated (symbols, macro bodies, the pending and
+ * literal lists); call mac_close_streams first. One assembly at a time: the
+ * pending and literal lists are module state shared by every mac_state.  */
+void mac_free(mac_state *st);
+
 /** Assemble one source file (a TSSn:SYMB style stream). Returns false on
  *  hard I/O failure; assembly errors are counted in st->errors. Processing
  *  stops at )LINE or end of file, like the real MAC returning to console. */

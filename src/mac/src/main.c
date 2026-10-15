@@ -314,5 +314,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "cannot write %s\n", bpunfile);
         return 1;
     }
-    return st.errors == 0 ? 0 : 1;
+    int rc = st.errors == 0 ? 0 : 1;
+    mac_free(&st);
+    return rc;
 }

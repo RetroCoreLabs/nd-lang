@@ -77,10 +77,58 @@ static uint16_t asm1_at(mac_state *st, uint16_t at, const char *text)
 }
 
 /* Fresh state helper */
+/* The states fresh() initialised in the running test. fresh() on one of
+ * them frees it first (a test that starts over with the same variable);
+ * release_states() frees them all and must run before every return of a
+ * test, while the variables still exist.                                 */
+#define MAX_LIVE_STATES 16
+static mac_state *g_live[MAX_LIVE_STATES];
+static int        g_nlive;
+
+static void release_states(void)
+{
+    for (int i = 0; i < g_nlive; i++)
+    {
+        mac_close_streams(g_live[i]);
+        mac_free(g_live[i]);
+    }
+    g_nlive = 0;
+}
+
+/* Frees one state fresh() made, for a state declared in an inner block,
+ * before that block ends.                                                */
+static void drop_state(mac_state *st)
+{
+    for (int i = 0; i < g_nlive; i++)
+    {
+        if (g_live[i] == st)
+        {
+            mac_close_streams(st);
+            mac_free(st);
+            g_live[i] = g_live[--g_nlive];
+            return;
+        }
+    }
+}
+
 static void fresh(mac_state *st)
 {
+    bool known = false;
+    for (int i = 0; i < g_nlive; i++)
+    {
+        if (g_live[i] == st)
+        {
+            mac_close_streams(st);
+            mac_free(st);
+            known = true;
+        }
+    }
     mac_init(st);
     st->loc = 01000;
+    if (!known && g_nlive < MAX_LIVE_STATES)
+    {
+        g_live[g_nlive++] = st;
+    }
 }
 
 /* ---------------------------------------------------------------------- */
@@ -120,7 +168,9 @@ static void test_all_permanent_symbols(void)
         char label[160];
         snprintf(label, sizeof(label), "%s (\"%s\")", name, text);
         check_word(label, got, want);
+        drop_state(&st);
     }
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -162,9 +212,11 @@ static void test_every_mri_every_mode(void)
                      MAC_PERMSYM[i].name, MODES[m].operand);
             check_word(label, got, want);
             checked++;
+            drop_state(&st);
         }
     }
     check_true("at least 100 MRI/mode combos    ", checked >= 100);
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -191,6 +243,7 @@ static void test_every_jump_and_arg(void)
             snprintf(label, sizeof(label), "%-4s *-3", MAC_PERMSYM[i].name);
             check_word(label, asm1_at(&st, 01000, text),
                        (uint16_t)(MAC_PERMSYM[i].value + 0375));
+            drop_state(&st);
         }
         else if (MAC_PERMSYM[i].cls == MAC_CLS_ARG8)
         {
@@ -206,8 +259,10 @@ static void test_every_jump_and_arg(void)
             snprintf(label, sizeof(label), "%-4s -1", MAC_PERMSYM[i].name);
             check_word(label, asm1_at(&st, 01000, text),
                        (uint16_t)(MAC_PERMSYM[i].value + 0377));
+            drop_state(&st);
         }
     }
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -307,6 +362,7 @@ static void test_register_class_forms(void)
     check_word("DNZ -20 (masked)            ",
                asm1_at(&st, 01000, "DNZ -20"),
                (uint16_t)(0152000 + ((-020) & 0377)));
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -340,6 +396,7 @@ static void test_addressing_modes(void)
      * added, else the sign extension eats the B bit (manual sec 2.6).      */
     check_word("negative disp 'LDA -4,B'   ",
                asm1_at(&st, 01000, "LDA -4,B"), 044774);
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -377,6 +434,7 @@ static void test_p_relative(void)
     mac_line(&st, "JMP BACK");
     /* instruction at 01001, target 01000 -> disp = -1 = 0377 */
     check_word("backward label JMP BACK     ", st.mem[01001], 0124377);
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -446,6 +504,7 @@ static void test_statement_forms(void)
     mac_line(&st, "8LP");
     check_word("digit-leading symbol 9TTI   ", st.mem[07000], 040);
     check_word("digit-leading symbol 8LP    ", st.mem[07001], 0200);
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -465,6 +524,7 @@ static void test_strings(void)
     check_word("word 402 = 'EF'             ", st.mem[0402], 0x4546);
     check_word("word 403 = closing quote    ", st.mem[0403], 0x2700);
     check_int("location counter -> 404     ", st.loc, 0404);
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -504,6 +564,7 @@ static void test_literals_and_fill(void)
     check_word("literal holds symbol value  ", st.mem[03001], 012345);
     /* JPL=0134000 + I(01000) + disp 1 */
     check_word("JPL I (TGT encoding         ", st.mem[03000], 0135001);
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -570,6 +631,7 @@ static void test_forward_references(void)
     st.loc = 01000;
     mac_line(&st, "95.");           /* bare data word = decimal 95 = 0137    */
     check_word("decimal 95. still numeric   ", st.mem[01000], 0000137);
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -616,6 +678,7 @@ static void test_library_marks(void)
     mac_line(&st, "SAA 1");
     mac_line(&st, "\"");
     check_word("defined symbol is not a mark", st.mem[04000], 0);
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -681,6 +744,7 @@ static void test_commands(void)
         }
         fclose(tmp);
     }
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -747,6 +811,7 @@ static void test_macros(void)
     check_true("cmd in body runs on call    ", sym_is_defined(&st, "MARK1"));
     check_word("macro-defined symbol value  ",
                sym_lookup_value(&st, "MARK1"), 04000);
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -942,6 +1007,7 @@ static void test_corpus_constructs(void)
     st.loc = 01000;
     mac_line(&st, "PROGM&M");
     check_int("PROGM&M is an expression    ", st.loc, 01001);
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -1198,6 +1264,7 @@ static void test_remaining_commands(void)
     mac_line(&st, ")SOVER");
     check_int(")SOVER emits nothing        ", st.loc, 01000);
     check_int("...and raises no error      ", st.errors, 0);
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -1212,6 +1279,7 @@ static void test_9assm_streams(void)
     check_true("include file created        ", inc != NULL);
     if (inc == NULL)
     {
+        release_states();
         return;
     }
     fprintf(inc, "INCSYM=123\n");
@@ -1257,6 +1325,7 @@ static void test_9assm_streams(void)
 
     remove("mac_test_inc.symb");
     remove("mac_test_obj.txt");
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -1297,6 +1366,7 @@ static void test_bpun_commands(void)
         fresh(&bad);
         check_true("corrupt tape fails checksum ",
                    !mac_read_bpun(&bad, "mac_test_bp.bpun"));
+        drop_state(&bad);
     }
     check_true("missing tape rejected       ",
                !mac_read_bpun(&st, "no_such_tape.bpun"));
@@ -1330,6 +1400,7 @@ static void test_bpun_commands(void)
         check_word("range tape word 0           ", rl.mem[02000], 0170401);
         check_word("range tape word 1           ", rl.mem[02001], 0170402);
         remove("mac_test_range.bpun");
+        drop_state(&rl);
     }
     /* the dummy device must be reported, not crash */
     check_true("bpun_range to NULL is false ",
@@ -1368,6 +1439,7 @@ static void test_bpun_commands(void)
         check_true("mac_report_undefined empty  ",
                    strstr(buf, "no undefined") != NULL);
     }
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -1415,6 +1487,7 @@ static void test_save_load(void)
         check_true("bad magic rejected          ",
                    !mac_read_image(&b, "mac_test_bad.bin"));
         remove("mac_test_bad.bin");
+        drop_state(&b);
     }
     check_true("missing file rejected       ",
                !mac_read_image(&ld, "no_such_file_here.bin"));
@@ -1466,6 +1539,7 @@ static void test_save_load(void)
         remove(tape);
     }
     remove(img);
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -1479,6 +1553,7 @@ static void test_file_assembly(void)
     if (f == NULL)
     {
         check_true("could not create test source", false);
+        release_states();
         return;
     }
     fprintf(f, "%% a small program\n");
@@ -1505,6 +1580,7 @@ static void test_file_assembly(void)
     check_int("file: stopped at )LINE      ", st.errors, 0);
     check_true("file: nothing after )LINE   ", st.mem[01005] == 0);
     remove(src);
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -1740,6 +1816,7 @@ static void test_overlay_pipeline(void)
     mac_line(&st, "GBL2=1234");         /* now define -> patches ROVER src   */
     check_word("post-9MOVE def patches src  ", st.mem[02000], 01234);
     check_word("post-9MOVE def leaves VOR   ", st.mem[040000], 0);
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -1795,6 +1872,7 @@ static void test_undefined_opcode_guard(void)
     check_word("RGDIV ST assembles RDIV|ST  ", st.mem[at], 0141660);
     check_int("RGDIV defined: no opcode err ", mac_check_undefined_opcodes(&st), 0);
     check_int("RGDIV defined: errors==0     ", st.errors, 0);
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -1846,6 +1924,7 @@ static void test_undefined_operand_guard(void)
     mac_line(&st, "SWAP DT SA");
     check_word("SWAP DT SA = 144056          ", st.mem[at], 0144056);
     check_int("CLD defined: no undef error   ", mac_check_undefined_opcodes(&st), 0);
+    release_states();
 }
 
 /* [15] Forward-reference expressions keep their constant addend.
@@ -1921,6 +2000,7 @@ static void test_forward_ref_addend(void)
     mac_line(&st, "0");
     mac_line(&st, "FW0, 0");                       /* FW0 = at+2 -> disp 2  */
     check_word("JMP FW0 fwd: disp = 2        ", st.mem[at], 0124002);
+    release_states();
 }
 
 
@@ -1955,6 +2035,7 @@ static void test_asm_listing(void)
     if (f == NULL)
     {
         check_true("listing file was created  ", false);
+        release_states();
         return;
     }
     char buf[8192];
@@ -1985,6 +2066,7 @@ static void test_asm_listing(void)
     st.asm_list = NULL;
     mac_line(&st, "SAA 20");
     check_word("listing off: still assembles ", st.mem[st.loc - 1], 0170420);
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -2059,6 +2141,7 @@ static void test_mode6_is_p_relative(void)
     mac_line(&st, "LDA I BX,B,X");
     check_word("LDA I BX,B,X mode 7: B-rel   ",
                st.mem[at], (uint16_t)(0047400 + ((at - 1) & 0377)));
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -2119,6 +2202,7 @@ static void test_nlz_dnz_scaling_field(void)
     mac_line(&st, "K1, 0; 0");
     mac_line(&st, "FDV K1; DNZ -20; SAA 0; NLZ 20; FMU K1");
     check_word("TBANG line: DNZ word correct", st.mem[at + 3], 0152360);
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -2170,7 +2254,7 @@ static void test_grammar(void)
     const char *path = "mac_test_grammar.json";
     FILE *f = fopen(path, "wb");
     check_true("grammar file opened            ", f != NULL);
-    if (f == NULL) return;
+    if (f == NULL) { release_states(); return; }
     mac_write_grammar(f);
     fclose(f);
     f = fopen(path, "rb");
@@ -2186,6 +2270,7 @@ static void test_grammar(void)
     check_true(")FILL and )LINE are listed     ",
                strstr(text, "\")FILL\"") != NULL && strstr(text, "\")LINE\"") != NULL);
     check_true("the text ends the JSON object  ", n > 2 && text[n - 2] == '}');
+    release_states();
 }
 
 /* read a whole small file into buf (NUL terminated); false if it is missing */
@@ -2215,7 +2300,7 @@ static void test_src_map(void)
     const char *lines = "mac_test_sm.map";
     FILE *f = fopen(src, "wb");
     check_true("source written                 ", f != NULL);
-    if (f == NULL) return;
+    if (f == NULL) { release_states(); return; }
     fputs("2000/\n"                        /* line 1: no words        */
           "L1,    SAA 20; IOX 505\n"       /* line 2: two words, 2000 */
           "% a comment\n"                  /* line 3: no words        */
@@ -2254,6 +2339,7 @@ static void test_src_map(void)
     remove(src);
     remove(map);
     remove(lines);
+    release_states();
 }
 
 static void test_8dump_tape(void)
@@ -2348,6 +2434,7 @@ static void test_8dump_tape(void)
     check_int(")8DUMP: no punch = error     ", st2.errors, 1);
 
     remove("mac_test_8dump.tape");
+    release_states();
 }
 
 /* ---------------------------------------------------------------------- */
