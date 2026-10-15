@@ -1917,9 +1917,18 @@ with a handler printing ERRCODE:
 | 42B | terminal 3 | error 83 |
 
 `OUTPUT(5,...)` gives ERRCODE 83 to a handler too; with no handler (GEN24) nothing is printed
-and the program ends normally. Which of 5 and 83 a device gives depends on the device
-configuration of the SINTRAN III on the pack, which no manual gives; how ndmonlib should
-follow it is the owner's (PLAN.md B6).
+and the program ends normally.
+
+What decides 5 or 83 (probe DEV503, lane 2): ReserveResource (122B) of the output part, wait
+flag 1, then OutByte. Devices 3 and 7B: status 0 (now reserved by the program), OutByte without
+error. Devices 5 and 11B: status -1, "already reserved", OutByte error 83. So: a device not
+reserved by anybody gives 5 "Device not reserved" (Monitor Calls error table; System
+Supervisor 14271: "a device that has to be reserved before use"); a device reserved by another
+program (the line printer by the spooling program, a terminal by its own process) gives 83
+(123B); a device the program reserved takes the byte. Logical device numbers 0-77B are
+character devices, an index into SINTRAN's logical number table (Monitor Calls appendix B;
+System Documentation 3924). Which devices are reserved by another program depends on the
+running system (spooling started, terminals logged in), not on the number.
 
 ### H16 - Reading past the end of the input: the host gives the end of a file; IN01 and IN02 rest on an nd500x fault
 
