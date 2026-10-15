@@ -245,7 +245,9 @@ bool mac_open_asm_listing(mac_state *st, const char *path)
 
 bool mac_open_src_map(mac_state *st, const char *path)
 {
-    FILE *f = fopen(path, "w");
+    /* binary mode: the same bytes on every host (text mode on Windows wrote
+     * CR LF, and test [21] failed there, found by build.bat test 2026-10-15) */
+    FILE *f = fopen(path, "wb");
     if (f == NULL)
     {
         return false;
