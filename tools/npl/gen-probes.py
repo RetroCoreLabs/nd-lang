@@ -1147,6 +1147,13 @@ p('Y651-QUOTE-GO', 'SUBR S\nMIN "LBL"\nGO LBL\nRBUS\n')
 p('Y652-GO-QUOTE', 'SUBR S\nGO LBL\nMIN "LBL"\nRBUS\n')
 p('Y653-QUOTE-IF-GO', 'SUBR S\nMIN "LBL"; A:=1\nIF A=1 GO LBL\nRBUS\n')
 
+# 2026-10-15: GO, IF ... GO and labels in the declaration mode 0 after a DISP that failed (U38)
+p('Y654-FD-GO-FWD', 'SUBR S\nDISP SUWA=NOTDEF\nPSID\nGO LBL\nLBL: A:=1\nRBUS\n')
+p('Y655-FD-IF-GO', 'SUBR S\nDISP SUWA=NOTDEF\nPSID\nIF A=1 THEN A:=2; GO LBL FI\nLBL: A:=1\nRBUS\n')
+p('Y656-FD-GO-BACK', 'SUBR S\nDISP SUWA=NOTDEF\nPSID\nLBL: A:=1\nGO LBL\nRBUS\n')
+p('Y657-FD-IFGO-FWD', 'SUBR S\nDISP SUWA=NOTDEF\nPSID\nIF A=1 GO LBL\nLBL: A:=1\nRBUS\n')
+p('Y658-FD-GO-MID', 'SUBR S\nDISP SUWA=NOTDEF\nPSID\nA:=1; GO LBL; A:=2\nLBL: A:=3\nRBUS\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):
