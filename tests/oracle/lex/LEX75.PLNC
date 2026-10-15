@@ -1,0 +1,10 @@
+MODULE lex75
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+% K2: a DEL (7FH) inside a statement. Read: dropped when the line is read.
+1 =: a
+1 =: b
+ENDROUTINE
+ENDMODULE

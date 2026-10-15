@@ -277,6 +277,25 @@ component on the line of RECORD is the fault; the components are then read on as
 (named RC01 to RC03 until 2026-10-14, which `be/RC01` to `RC03` already were: one `oracle-out/RC01`
 held both).
 
+## K2-1 - `$` goes on with a run of operator characters in the real compiler; not built
+
+The real scanner takes `$` (class 9) as a character that goes on with a run, so `+$` is ONE
+token (`08000F3B`-`08000F87`; probe `tests/oracle/lex/LEX77`: ILLEGAL SYNTAX "+$..." - the text is
+cut at the `$`, whether by the compiler or by the capture is not settled). Ours ends the run at
+the `$`. It is not built because a macro body is recorded here from tokens: `"p1""p2"&` and a next
+line that starts with `$ENDMACRO` would join into one run, and the command would be lost (unit
+test `macro.text_is_joined`, probe MAC20). The real compiler records a macro body in a mode of its
+own (flag `08008F6C`; there a `"` is a token of its own, `08000E4D`). Open until the macro
+mechanism is ported (plan phase K); `LEX77` is named in `tests/oracle/TEXT-OPEN`.
+
+## K2-2 - What follows a dot after a number (`7B. =: a`)
+
+The scanner part is built (the number ends at the B, `.` is its own token, probe `LEX78`). What
+follows is the expression parser's: the real one reads `.` as the record dot (kind 35, priority 13,
+`0800F8C4`) and the next symbol as the component, so `=:` there is ILLEGAL SYNTAX "=:" and nothing
+else; ours gives the warning EXPRESSION DOES NOT STORE A VALUE and ILLEGAL SYNTAX ".". Named in
+`tests/oracle/TEXT-OPEN`; belongs to the port of the expression parser (K4).
+
 ## Found by the comment audit of 2026-10-12 (A numbers)
 
 The audit read every source file and listed code that no entry, measurement or manual line

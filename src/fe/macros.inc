@@ -110,7 +110,7 @@ static int is_operator_char(int c)
 {
     if (c <= ' ' || c >= 0x7F || is_name_char(c))
         return 0;
-    return !(c == '(' || c == ')' || c == ',' || c == '.' || c == ';' || c == '\'' ||
+    return !(c == '(' || c == ')' || c == ',' || c == ';' || c == '\'' ||
              c == '#' || c == '$' || c == '@');
 }
 

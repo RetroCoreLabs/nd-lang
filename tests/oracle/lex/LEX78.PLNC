@@ -1,0 +1,10 @@
+MODULE lex78
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+% K2: '.' after the B of an octal number. Read: the number ends at B, '.' is a token of its own.
+7B. =: a
+1 =: b
+ENDROUTINE
+ENDMODULE

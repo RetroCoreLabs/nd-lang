@@ -1,0 +1,10 @@
+MODULE lex73
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+% K2: %% outside a string. Read: the scanner takes it as the literal % (class 0) = ILLEGAL CHARACTER.
+1 =: a %% 2
+1 =: b
+ENDROUTINE
+ENDMODULE

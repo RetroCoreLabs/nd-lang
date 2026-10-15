@@ -157,6 +157,16 @@ static cchar rd(lexer *lx)
             r.c = '\n';
             return r;
         }
+        if ((c < ' ' && c != '\t') || c == 0x7F) {
+            /* A control character below 20H (except CR, handled above, and the tab) and DEL
+             * are dropped without a message: the real compiler's line reader drops NUL, LF
+             * and DEL and its character reader every other control character
+             * (nd500/planc-500-g00.asm 080017DE, 080014F3; docs/measurements/
+             * lexer-real-2026-10-15.md 1.1, 1.2; probes LEX74, LEX75). Until 2026-10-15 ours
+             * gave an error of its own for these. This also holds inside a string. */
+            advance(lx, 1);
+            continue;
+        }
         if (c == '%') {
             /* '%%' is one literal percent (RM 3516, 3782). A single '%' is a comment to
              * the end of the line (RM 3502) - also inside a string (probe LEX20). */
@@ -255,16 +265,19 @@ static int is_solo(int c)
            c == '#' || c == '$' || c == '@' || c == '_';
 }
 
+/* A character that goes on with a run of operator characters: class 3 of the real compiler's
+ * table (nd500/planc-500-g00.asm 08000F3B-08000F87). '.' starts a run (lex_source) but never
+ * goes on with one. The literal % or & (C_LIT, class 0) ends a run: it is ILLEGAL CHARACTER on
+ * its own (probe LEX73).
+ *
+ * NOT BUILT, BUGS.md K2-1: in the real compiler '$' (class 9) goes on with a run too, so "+$" is
+ * ONE token (probe LEX77). It is left out because a macro body is recorded here from tokens:
+ * "...&" and a line that starts with $ENDMACRO would join into one run and the command would be
+ * lost (unit test macro.text_is_joined, probe MAC20). The real compiler records a body in a
+ * mode of its own (flag 08008F6C); that is the macro port. */
 static int is_run_char(const cchar *ch)
 {
     int c;
-    /* NOT MEASURED: what PLANC-500 G makes of '%%' or '&&' outside a string. RM 3521 says
-     * only that '%%' is not a comment (measurement file, "Not measured here"; PLAN.md 0b).
-     * Here the literal joins a run of operator characters; no run with '%' or '&' in it is
-     * a known operator, so the parser reports the run as ILLEGAL SYNTAX. That is a choice
-     * of ours, not a fact of the real compiler. */
-    if (ch->kind == C_LIT)
-        return 1;                    /* a literal '%' or '&' outside a string */
     if (ch->kind != C_CHAR)
         return 0;
     c = fold(ch->c);
@@ -487,6 +500,9 @@ static int is_E(int c)     { return c == 'E'; }
 static int is_point(int c) { return c == '.'; }
 static int is_minus(int c) { return c == '-'; }
 static int is_glue(int c)  { return is_letter(c) || is_digit(c) || c == '.' || c == '_'; }
+/* After the B of an octal number only a letter or a digit is glued to it; "7B." and "7B_" end
+ * the number at the B (08001063-080010A4; probe LEX78). */
+static int is_glue_B(int c) { return is_letter(c) || is_digit(c); }
 
 /* Numbers (RM 3537-3621 and the "Numbers" table of the measurement file):
  *   decimal   digits
@@ -543,7 +559,7 @@ static void lex_number(lexer *lx, const cchar *first)
         rd(lx);
         t.sub = 8;
         t.ivalue = oct;
-        if (has89 || peek_is(lx, is_glue))
+        if (has89 || peek_is(lx, is_glue_B))
             goto bad;
     } else {
         t.sub = 10;
@@ -1022,24 +1038,17 @@ static void lex_source(lexer *lx)
             continue;
         }
         if (ch.kind == C_LIT) {              /* '%%' or '&&' outside a string */
-            lex_run(lx, &ch);
+            /* The literal % or & is class 0 of the real compiler's character table: ILLEGAL
+             * CHARACTER (nd500/planc-500-g00.asm 0800140E; probe LEX73). It ends a run of
+             * operator characters (is_run_char) and is no part of a name or a number. */
+            planc_token t;
+            start_token(&t, PLANC_TOK_ERROR, &ch);
+            illegal_character(lx, &t);
             continue;
         }
         c = fold(ch.c);
         if (is_blank(c))
             continue;
-        /* Control characters other than tab, CR and LF (form feed, NUL padding at the end
-         * of a SINTRAN file ...): what PLANC-500 G does with them is not measured
-         * (measurement file, "Not measured here"; PLAN.md 0b). An error of our own for
-         * each one; it is not skipped as a blank and not taken as the end of the file. */
-        if (c < ' ' || c == 0x7F) {
-            planc_token t;
-            start_token(&t, PLANC_TOK_ERROR, &ch);
-            own_error(lx, &t, PLANC_D_CONTROL_CHARACTER,
-                      "control character in the source (what PLANC-500 does with it "
-                      "is not measured)");
-            continue;
-        }
         if (is_letter(c))
             lex_word(lx, &ch);
         else if (is_digit(c))
@@ -1059,6 +1068,15 @@ static void lex_source(lexer *lx)
             planc_token t;
             start_token(&t, PLANC_TOK_ERROR, &ch);
             illegal_character(lx, &t);
+        } else if (c == '.') {
+            /* '.' starts a run of operator characters but never continues one (class 5 of
+             * the real compiler's table, 08000F3B): ".+" is ONE token (probe LEX76). Alone
+             * it is the dot of a component. */
+            cchar n = peek(lx);
+            if (is_run_char(&n))
+                lex_run(lx, &ch);
+            else
+                lex_simple(lx, &ch, PLANC_TOK_PUNCT, c);
         } else if (is_solo(c))
             lex_simple(lx, &ch, PLANC_TOK_PUNCT, c);
         else

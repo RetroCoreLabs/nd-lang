@@ -262,7 +262,9 @@ typedef enum {
                                         RC01, RC03; BUGS.md B9) */
     /* Ours: situations where the real compiler prints nothing useful. */
     PLANC_D_UNTERMINATED_STRING = 1000, /* the real compiler silently eats the rest of the file */
-    PLANC_D_CONTROL_CHARACTER,          /* a control character we have no measurement for */
+    PLANC_D_CONTROL_CHARACTER,          /* not given any more: control characters are dropped
+                                           silently since 2026-10-15, as the real compiler does
+                                           (lexer.c, rd; probes LEX74, LEX75) */
     PLANC_D_CHAR_LITERAL_AT_LINE_END,   /* '#' as last character of a line: not measured */
     PLANC_D_INCLUDE_NOT_FOUND,          /* PLANC-500 stops with a SINTRAN error (probe PRE05) */
     PLANC_D_NOT_SUPPORTED_YET           /* a part of the language this front end does not

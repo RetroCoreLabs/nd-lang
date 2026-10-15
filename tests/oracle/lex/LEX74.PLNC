@@ -1,0 +1,10 @@
+MODULE lex74
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+% K2: a form feed (0CH) inside a statement. Read: control characters below 20H except CR are dropped silently.
+1 =: a
+1 =: b
+ENDROUTINE
+ENDMODULE

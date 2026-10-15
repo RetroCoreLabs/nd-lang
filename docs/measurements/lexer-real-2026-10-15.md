@@ -129,18 +129,18 @@ it back (`08003486`).
 | Only CR ends a line; LF, NUL, DEL bytes dropped (`080017DE`) | `take_eol`, `is_eol_char` | different: LF alone ends a line here, NUL and DEL are not dropped |
 | Tab to blanks at the stops 8, 14, 30, ..., 80 (`080017EF`) | `is_blank` | different: a tab is one blank here (matters in strings, after `#`, past column 79) |
 | A line of 256 characters or more: LINE IS TOO LONG | - | different: not there |
-| Control characters below 20H except CR dropped silently (`080014F3`) | `lex_source`: `own_error` | different |
+| Control characters below 20H except CR dropped silently (`080014F3`) | `rd` | BUILT 2026-10-15 (probes LEX74, LEX75; DEL too) |
 | `%` comment, `%%` | `rd` | same |
 | `&`: after the CR the next line's first character is read raw (`08001571`) | `rd` | different: a `%`, `&` or control character there is ILLEGAL in the real compiler and taken here |
 | `& %%`: the `%` starts a comment (`08001550`) | `rd` | different: an error here |
-| `%%` and `&&` outside a string: class 0, ILLEGAL CHARACTER | `is_run_char` | different: here they join a run (ILLEGAL SYNTAX) |
+| `%%` and `&&` outside a string: class 0, ILLEGAL CHARACTER | `lex_source` | BUILT 2026-10-15 (probe LEX73) |
 | Folding 60H-7EH before the class | `fold` | same |
 | Names; the `_` errors | `lex_word` | same message; ours tests at the end of the name, not at the second `_` |
 | Lookup on 10 characters through the symbol table | `find_keyword` (whole word), `find_run` | different: `ROUTINEERR` and `ROUTINEERRX` are ROUTINEERROR in the real compiler |
-| `.` starts a run (`.+` is one token) | `is_solo('.')` | different |
-| `$` goes on with a run (`+$` is one token) | `is_solo('$')` | different |
+| `.` starts a run (`.+` is one token) | `lex_source` | BUILT 2026-10-15 (probe LEX76) |
+| `$` goes on with a run (`+$` is one token) | `is_run_char` | NOT BUILT: needs the macro port, `BUGS.md` K2-1 (probe LEX77) |
 | Only 17 digits count | `lex_number` | different for more than 17 digits |
-| `7B.`, `7B_`: `.` and `_` are not part of the number | `is_glue` | different: `7B.` is ILLEGAL here; `7B_` gives the same message one token later in the real compiler |
+| `7B.`, `7B_`: `.` and `_` are not part of the number | `is_glue_B` | BUILT 2026-10-15 for the octal number; what follows the dot is the expression parser's (probe LEX78, `BUGS.md` K2-2) |
 | `base#digits#` and its messages | `lex_number`, `lex_char` | different: not there |
 | Exponent above 76: a message | - | different: not there |
 | Real value: ND-500 double arithmetic as in section 2 | text only | the mechanism is now readable (`BUGS.md` B3) |
