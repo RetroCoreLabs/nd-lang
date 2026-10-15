@@ -316,6 +316,10 @@ static void out(emitter *em, const char *fmt, ...)
     va_start(ap, fmt);
     n = vsnprintf(line, sizeof line, fmt, ap);
     va_end(ap);
+    /* n is the length of the whole line; one longer than the buffer was cut, and
+     * copying n bytes would read past it */
+    if (n < 0 || (size_t)n >= sizeof line)
+        limit_hit("an assembler line is longer than its buffer");
     grow(&em->text, &em->len, &em->cap, line, (size_t)n);
     /* an instruction (eight blanks, then no directive) moves the position on */
     if (n > 8 && line[0] == ' ' && line[7] == ' ' && line[8] != '.' && line[8] != ' ')
@@ -331,6 +335,8 @@ static void pool_desc(emitter *em, const char *fmt, ...)
     va_start(ap, fmt);
     n = vsnprintf(line, sizeof line, fmt, ap);
     va_end(ap);
+    if (n < 0 || (size_t)n >= sizeof line)     /* as in out() */
+        limit_hit("an assembler line is longer than its buffer");
     grow(&em->pend_desc, &em->pend_desc_len, &em->pend_desc_cap, line, (size_t)n);
 }
 
@@ -548,12 +554,15 @@ static const char *var_name(emitter *em, const ir_var *v, char *buf, size_t cap)
 {
     if (v->external || v->exported) {   /* N18: used by its link name, as a DRF */
         char ln[64];
-        snprintf(buf, cap, "nddrf_%s", link_name(v->name, v->alias, ln, sizeof ln));
+        operand_fits(snprintf(buf, cap, "nddrf_%s", link_name(v->name, v->alias, ln, sizeof ln)),
+                     cap);
         return buf;
     }
     if (v->nameless)                    /* its bytes go where the code first names it */
         pool_const(em, v);
-    snprintf(buf, cap, "%s%s", em->dp, v->name);
+    /* the module's own names keep every character (above), so a name longer than the
+     * buffer ends the compile instead of being cut */
+    operand_fits(snprintf(buf, cap, "%s%s", em->dp, v->name), cap);
     return buf;
 }
 
@@ -582,6 +591,8 @@ static const char *own_routine_name(emitter *em, const char *name, char *buf, si
         else
             n += (size_t)snprintf(buf + n, cap - n, "_x%02X", (unsigned)*p);
     }
+    if (*p)                             /* the loop stopped at the end of the buffer */
+        limit_hit("an operand text is longer than its buffer");
     buf[n] = '\0';
     return buf;
 }
@@ -591,7 +602,8 @@ static const char *routine_name(emitter *em, const ir_routine *r, char *buf, siz
     if (r->external || r->exported) {   /* N18: used by its link name, as a REF (the
                                            rule stands at var_name above) */
         char ln[64];
-        snprintf(buf, cap, "ndref_%s", link_name(r->name, r->alias, ln, sizeof ln));
+        operand_fits(snprintf(buf, cap, "ndref_%s", link_name(r->name, r->alias, ln, sizeof ln)),
+                     cap);
         return buf;
     }
     return own_routine_name(em, r->name, buf, cap);
@@ -603,12 +615,14 @@ static void sym_text(const ir_expr *e, char *buf, size_t cap)
 {
     char name[96];
     var_name(sym_em, e->var, name, sizeof name);
+    /* name plus the offset can be longer than buf: that ends the compile, as in
+     * operand_fits (GCC -Wformat-truncation, -O2/-O3 builds) */
     if (e->value > 0)
-        snprintf(buf, cap, "%s+%ld", name, (long)e->value);
+        operand_fits(snprintf(buf, cap, "%s+%ld", name, (long)e->value), cap);
     else if (e->value < 0)
-        snprintf(buf, cap, "%s-%ld", name, -(long)e->value);
+        operand_fits(snprintf(buf, cap, "%s-%ld", name, -(long)e->value), cap);
     else
-        snprintf(buf, cap, "%s", name);
+        operand_fits(snprintf(buf, cap, "%s", name), cap);
 }
 
 /* The text of a constant or of directly addressed storage as an operand. A BY instruction

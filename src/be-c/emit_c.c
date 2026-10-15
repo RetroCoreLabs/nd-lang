@@ -66,13 +66,13 @@
 #include <string.h>
 
 /* A short piece of C text: an expression.
- * LIMIT, with no check behind it: mk() below writes into these 128 bytes with vsnprintf
- * and does not look at the result, so a text of 128 characters or more is cut without a
- * message and the C that comes out is wrong or does not compile. The texts made today
- * are an address, a load, a compare of two of those or a temporary, and none comes near
- * that length - but a C name is built from a PLANC name of up to 95 characters (cname,
- * fn_name), and nothing ties the two sizes together. out() does check its own 1024
- * bytes and refuses. No document says where 128 came from. */
+ * LIMIT: mk() below writes into these 128 bytes; a text of 128 characters or more is cut,
+ * mk() notes it (mk_cut) and the unit is refused ("an expression longer than 127
+ * characters of C"), so cut C never leaves this file. The texts made today are an
+ * address, a load, a compare of two of those or a temporary, and none comes near that
+ * length - but a C name is built from a PLANC name of up to 95 characters (cname,
+ * fn_name), and nothing ties the two sizes together. out() checks its own 1024 bytes and
+ * refuses too. No document says where 128 came from. */
 typedef struct {
     char s[128];
 } txt;
@@ -122,6 +122,9 @@ static void refuse(cg *g, const char *what);
 
 static char refusal[256];
 
+/* 1 when mk() had to cut a text; out() and c_emit_facts turn it into a refusal */
+static int mk_cut;
+
 /* Notes that the unit holds something this file cannot do properly. Only the FIRST
  * reason is kept; the caller that refused goes on and writes some C text (often "0u") so
  * that the walk can finish, and c_emit throws the whole text away at the end when `why`
@@ -163,6 +166,8 @@ static void out(cg *g, const char *fmt, ...)
         refuse(g, "a statement this long");
         return;
     }
+    if (mk_cut)     /* a piece of this line (or an earlier one) was cut by mk() */
+        refuse(g, "an expression longer than 127 characters of C");
     grow(g, line, (size_t)n);
 }
 
@@ -170,9 +175,12 @@ static txt mk(const char *fmt, ...)
 {
     txt t;
     va_list ap;
+    int n;
     va_start(ap, fmt);
-    vsnprintf(t.s, sizeof t.s, fmt, ap);
+    n = vsnprintf(t.s, sizeof t.s, fmt, ap);
     va_end(ap);
+    if (n < 0 || (size_t)n >= sizeof t.s)
+        mk_cut = 1;
     return t;
 }
 
@@ -1952,6 +1960,7 @@ char *c_emit_facts(const ir_unit *unit, size_t *len, const char **why, ir_facts 
     size_t i;
 
     memset(g, 0, sizeof *g);
+    mk_cut = 0;
     g->facts = facts && facts->reads ? facts : NULL;
     out(g, "/* C code for PLANC module %s - made by the new PLANC compiler.\n"
            " * Link with the runtime library libplanc. */\n#include \"planc_rt.h\"\n\n"
@@ -2004,6 +2013,8 @@ char *c_emit_facts(const ir_unit *unit, size_t *len, const char **why, ir_facts 
             fn_name(g, main_routine, name, sizeof name));
     }
     free(g->label_used);
+    if (mk_cut)
+        refuse(g, "an expression longer than 127 characters of C");
     if (g->why) {
         free(g->text);
         if (why)

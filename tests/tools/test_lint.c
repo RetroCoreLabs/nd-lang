@@ -560,6 +560,39 @@ static void rule_l002_l003_field_width(void)
     free(text);
 }
 
+/* A field text has no upper length: 'AL' and 250 zeros and a 3 is still a field of 3.
+ * The message holds the whole field text and its end (src/lint/lint.c, report_format;
+ * a fixed 200-byte message buffer cut it). */
+static void rule_l002_long_field_text(void)
+{
+    char                stmt[400], want_end[] = "' is 3 wide and the string after it is 5 "
+                                                "characters - only the first 3 are printed";
+    char               *text;
+    lint_findings       found;
+    const lint_finding *f;
+    size_t              n = 0, i;
+
+    n += (size_t)snprintf(stmt + n, sizeof stmt - n, "OUTPUT(1,'AL");
+    for (i = 0; i < 250; i++)
+        stmt[n++] = '0';
+    snprintf(stmt + n, sizeof stmt - n, "3','HELLO')\n");
+    text = program(stmt);
+    CHECK(text != NULL);
+    if (text == NULL)
+        return;
+    analyse(text, &found);
+    CHECK_INT(count_id(&found, "L002"), 1);
+    f = nth_id(&found, "L002", 0);
+    if (f != NULL) {
+        size_t len = strlen(f->text), wl = strlen(want_end);
+        CHECK(strncmp(f->text, "the field 'AL000", 16) == 0);
+        CHECK(len > wl && strcmp(f->text + len - wl, want_end) == 0);
+        CHECK_INT(len, 11 + 253 + wl);
+    }
+    lint_findings_free(&found);
+    free(text);
+}
+
 /* A program with an OUTPUT of its own gets neither rule: its strings are not formats.
  * OUTPUT is a name a program may declare; the rule behind the silence is
  * output_is_standard in src/lint/lint.c.
@@ -699,6 +732,7 @@ const ttest_case lint_cases[] = {
     { "lint.end_positions", end_positions },
     { "lint.rule_l001_comment_words", rule_l001_comment_words },
     { "lint.rule_l002_l003_field_width", rule_l002_l003_field_width },
+    { "lint.rule_l002_long_field_text", rule_l002_long_field_text },
     { "lint.field_width_rules_keep_off_a_program_s_own_output",
       field_width_rules_keep_off_a_program_s_own_output },
     { "lint.findings_are_in_line_order", findings_are_in_line_order },

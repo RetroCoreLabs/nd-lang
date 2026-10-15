@@ -1428,6 +1428,32 @@ static void t_limits(void)
     limit_case("limit_memory", src, 0, 0, 0, 4, 0, "out of memory", "nd500 back end");
 }
 
+/* The module's own names keep every character (src/be-nd500/emit.c, link_name), so a name
+ * longer than an operand buffer ends the compile with a message - it is never cut into a
+ * different name (var_name, sym_text, operand_fits). */
+static void t_long_name_is_a_limit(void)
+{
+    char  name[151], src[700];
+    char *as;
+    memset(name, 'n', 150);
+    name[150] = '\0';
+    snprintf(src, sizeof src,
+             "MODULE m\n"
+             "INTEGER ARRAY : stack(0:300)\n"
+             "INTEGER : %s\n"
+             "PROGRAM : main\n"
+             "INISTACK stack\n"
+             "1 =: %s\n"
+             "ENDROUTINE\nENDMODULE\n", name, name);
+    as = compile("long_name", src, strlen(src), 1);
+    CHECK(as == NULL);
+    if (!strstr(nd500_emit_last_limit(), "longer than its buffer")) {
+        printf("    long_name: the message is \"%s\"\n", nd500_emit_last_limit());
+        ptest_failed_checks++;
+    }
+    free(as);
+}
+
 /* A part of an array as a parameter, CONVERT, FORCE, SIZE, RETURN in the main program
  * (probe BE23) and STANDARD routines (code-patterns 3.5, probe BE24). */
 static void t_sub_arrays_convert_and_standard(void)
@@ -3299,6 +3325,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.pointer_stored_through_pointer", t_pointer_stored_through_pointer },
     { "be_nd500.declared_twice", t_declared_twice },
     { "be_nd500.limits", t_limits },
+    { "be_nd500.long_name_is_a_limit", t_long_name_is_a_limit },
     { "be_nd500.sub_arrays_convert_and_standard", t_sub_arrays_convert_and_standard },
     { "be_nd500.local_subroutine_has_its_own_temporaries",
       t_local_subroutine_has_its_own_temporaries },

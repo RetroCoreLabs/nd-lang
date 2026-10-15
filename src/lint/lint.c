@@ -28,6 +28,7 @@
  */
 #include "lint.h"
 
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -128,6 +129,34 @@ static void report(const rule_input *in, const char *id, uint32_t offset, uint32
     tool_end_position(in->text, in->len, offset, length, line, column, &el, &ec);
     add_finding(in->out, PLANC_SEV_WARNING, id, 0, in->name, line, column, el, ec,
                 global_line, text);
+}
+
+/* report() with a printf message, built in a buffer of the size the message needs: the
+ * texts it holds come from the source and have no upper length. */
+static void report_format(const rule_input *in, const char *id, const planc_token *at,
+                          const char *format, ...)
+{
+    va_list ap;
+    int     n;
+    char   *msg;
+
+    va_start(ap, format);
+    n = vsnprintf(NULL, 0, format, ap);
+    va_end(ap);
+    if (n < 0) {
+        in->out->failed = 1;
+        return;
+    }
+    msg = (char *)malloc((size_t)n + 1);
+    if (msg == NULL) {
+        in->out->failed = 1;
+        return;
+    }
+    va_start(ap, format);
+    vsnprintf(msg, (size_t)n + 1, format, ap);
+    va_end(ap);
+    report(in, id, at->offset, at->length, at->line, at->column, at->global_line, msg);
+    free(msg);
 }
 
 static int is_word_char(char c)
@@ -366,7 +395,7 @@ static void rule_output_width(const rule_input *in)
         const planc_token *k = &in->tok[t], *fmt, *lit;
         size_t             u;
         int                depth = 1;
-        char               side = 0, msg[200];
+        char               side = 0;
         unsigned long      width = 0;
 
         if (k->kind != PLANC_TOK_IDENT || k->file != 0 || k->text == NULL ||
@@ -409,22 +438,18 @@ static void rule_output_width(const rule_input *in)
             continue;
 
         if (width < lit->text_len) {
-            snprintf(msg, sizeof msg,
-                     "the field '%s' is %lu wide and the string after it is %lu "
-                     "characters - only the first %lu are printed",
-                     fmt->text, width, (unsigned long)lit->text_len, width);
-            report(in, "L002", fmt->offset, fmt->length, fmt->line, fmt->column,
-                   fmt->global_line, msg);
+            report_format(in, "L002", fmt,
+                          "the field '%s' is %lu wide and the string after it is %lu "
+                          "characters - only the first %lu are printed",
+                          fmt->text, width, (unsigned long)lit->text_len, width);
         } else if (width > lit->text_len && side == 'L' && lit->text_len > 0 &&
                    lit->text[lit->text_len - 1] == '$') {
-            snprintf(msg, sizeof msg,
-                     "the field '%s' is %lu wide and the string after it is %lu "
-                     "characters and ends with $ - the %lu blanks that fill the field "
-                     "are printed after the new line, at the start of the next line",
-                     fmt->text, width, (unsigned long)lit->text_len,
-                     width - (unsigned long)lit->text_len);
-            report(in, "L003", fmt->offset, fmt->length, fmt->line, fmt->column,
-                   fmt->global_line, msg);
+            report_format(in, "L003", fmt,
+                          "the field '%s' is %lu wide and the string after it is %lu "
+                          "characters and ends with $ - the %lu blanks that fill the field "
+                          "are printed after the new line, at the start of the next line",
+                          fmt->text, width, (unsigned long)lit->text_len,
+                          width - (unsigned long)lit->text_len);
         }
     }
 }

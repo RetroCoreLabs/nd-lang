@@ -391,8 +391,14 @@ static void out(emitter *em, const char *fmt, ...)
     va_start(ap, fmt);
     n = vsnprintf(em->out + em->len, 256, fmt, ap);
     va_end(ap);
+    if (n >= 256) {         /* a longer line: make room for all of it and write it again */
+        em->out = (char *)grow(em->out, &em->cap, em->len + (size_t)n + 1, 1);
+        va_start(ap, fmt);
+        n = vsnprintf(em->out + em->len, (size_t)n + 1, fmt, ap);
+        va_end(ap);
+    }
     if (n > 0)
-        em->len += (size_t)(n < 256 ? n : 255);
+        em->len += (size_t)n;
 }
 
 /* ---- modules: the names of EXPORT and IMPORT ------------------------------------------- */
@@ -439,11 +445,14 @@ static void insn(emitter *em, const char *fmt, ...)
 {
     const ir_var *a, *t;
     item   *it;
-    char    text[36];
+    char    text[36];           /* the size of item.op */
     va_list ap;
+    int     n;
     va_start(ap, fmt);
-    vsnprintf(text, sizeof text, fmt, ap);
+    n = vsnprintf(text, sizeof text, fmt, ap);
     va_end(ap);
+    if (n < 0 || (size_t)n >= sizeof text)     /* a cut instruction would be wrong code */
+        refuse(em, "an instruction text longer than 35 characters");
     /* a described operand that waits in A or X is saved in front of a line that may
      * change that register (emit100_pair.inc); with nothing waiting this does nothing */
     if (em->pend_a != NULL || em->pend_x != NULL)

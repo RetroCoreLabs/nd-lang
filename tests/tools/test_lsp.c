@@ -488,6 +488,14 @@ static void document_messages_that_cannot_be_used(void)
     lsp_server_free(s);
 }
 
+/* What a "file:" URI of TOOLS_TEST_DATA_DIR starts with (RFC 8089): "file://" and the
+ * path when the path starts with a slash; "file:///" when it starts with a drive letter
+ * ("file:///E:/..."), as on Windows - "file://E:/..." would make "E:" the host name. */
+static const char *data_uri_prefix(void)
+{
+    return TOOLS_TEST_DATA_DIR[0] == '/' ? "file://" : "file:///";
+}
+
 /* $INCLUDE: the directory of the open file, then initializationOptions.includePaths. */
 static void include_files_are_found(void)
 {
@@ -502,7 +510,7 @@ static void include_files_are_found(void)
 
     /* Without includePaths: "(lib)tdefs" of INCMAIN.PLNC is not beside the file. The
      * directory is written with %61 for "a", as an editor may write any character. */
-    snprintf(uri, sizeof uri, "file://%s/tools/d%%61ta/INCMAIN.PLNC", TOOLS_TEST_DATA_DIR);
+    snprintf(uri, sizeof uri, "%s%s/tools/d%%61ta/INCMAIN.PLNC", data_uri_prefix(), TOOLS_TEST_DATA_DIR);
     snprintf(inc_message, sizeof inc_message, "%s/tools/data/INCMAIN.PLNC", TOOLS_TEST_DATA_DIR);
     text = tool_read_file(inc_message, &len);
     CHECK(text != NULL);
@@ -550,7 +558,7 @@ static void include_files_are_found(void)
 
     /* An error inside an included file (BADSYM.SYMB line 2, column 11) is shown on the
      * $INCLUDE line of the open document: line 2 (0-based), characters 2 to 17. */
-    snprintf(uri, sizeof uri, "file://%s/tools/data/INCBAD.PLNC", TOOLS_TEST_DATA_DIR);
+    snprintf(uri, sizeof uri, "%s%s/tools/data/INCBAD.PLNC", data_uri_prefix(), TOOLS_TEST_DATA_DIR);
     snprintf(inc_message, sizeof inc_message, "%s/tools/data/INCBAD.PLNC", TOOLS_TEST_DATA_DIR);
     text = tool_read_file(inc_message, &len);
     CHECK(text != NULL);
@@ -1011,7 +1019,7 @@ static void definition_in_an_included_file(void)
     send(s, b.data, &out);
     sbuf_free(&b);
     snprintf(path, sizeof path, "%s/tools/data/INCMAIN.PLNC", TOOLS_TEST_DATA_DIR);
-    snprintf(uri, sizeof uri, "file://%s/tools/data/INCMAIN.PLNC", TOOLS_TEST_DATA_DIR);
+    snprintf(uri, sizeof uri, "%s%s/tools/data/INCMAIN.PLNC", data_uri_prefix(), TOOLS_TEST_DATA_DIR);
     text = tool_read_file(path, &len);
     CHECK(text != NULL);
     if (text != NULL) {
