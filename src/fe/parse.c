@@ -4510,7 +4510,7 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
             parse_typedef(p, parent);
         else if (is_kw(p, PLANC_KW_CONSTANT))
             parse_constant(p, parent);
-        else if (!in_module) {
+        else if (!in_module && p->shadow_refused) {
             error_named(p, t, PLANC_D_MISPLACED, "MISPLACED STATEMENT");
             skip_statement(p);
             continue;
