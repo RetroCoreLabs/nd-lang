@@ -1,6 +1,7 @@
 # Plan: NPL compiler complete, a working VS Code extension, the MAC assembler in this repository
 
-**Next:** phase 1 (the second corpus, NPL-CLEAN version J) and phase 4 (the extension carries no server).
+**Next:** phase 1, the version J units (18 differ; the causes are listed below, start with A and B), then phase 2.
+The handoff of 2026-10-15 is `docs/npl/handoff-2026-10-15.md`.
 
 This file holds outstanding work only. A finished todo is deleted; its facts go into `docs/npl/*.md` or `docs/mac-c-move-plan.md`.
 Each phase has a gate that is measured, never assumed. Reference material (the language, the oracle, the measured rules) stays in
@@ -12,10 +13,13 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 | What | Result | How measured |
 |---|---|---|
 | NPL probes (`tests/npl/probes`) | 1042 equal, 32 in `OPEN`, 0 different (2026-10-15, after the data expression, float, text and `#` work) | `tools/npl/compare.sh` |
-| SINTRAN units (`tests/npl/sintran/MATCH`) | 44 of 45 equal; U38 differs (after an error). U44 and U45 have their real texts from a boot of their own each: in the one-boot batch U44 ran out of pages and U45 gave no text | `tools/npl/compare-units.py` in WSL |
+| NPL listings (`NAME.list` beside 113 probes) | 110 checked, all equal; 3 belong to open probes | `tools/npl/compare.sh` with `npl --list=FILE` |
+| SINTRAN units s3vs-4 (`tests/npl/sintran/MATCH`) | 44 of 45 equal; U38 differs (after an error). U44 and U45 have their real texts from a boot of their own each: in the one-boot batch U44 ran out of pages and U45 gave no text | `tools/npl/compare-units.py` in WSL |
+| SINTRAN units version J (`NPL-SOURCE-2/NPL-CLEAN`, J01..J25) | 5 of 23 with a real text equal (J10 J11 J12 J16 J18); J15 and J19 gave no real text; 18 differ | each in a boot of its own, 2026-10-15; see phase 1 |
 | Object check (phase 5 of the NPL plan) | 622 of 622 BRF equal | `tools/npl/object-check.sh`, 2026-10-14 |
-| `cmake` in WSL, Debug with `-fsanitize=address,undefined` | 27 of 27 pass (2026-10-15, tree `d9f7db2`) | `/tmp/cmks`, gcc 11.4 |
-| `build.bat test` on Windows | 17 pass, 10 skipped (they need the WSL tools), 0 failed, of 27 (2026-10-15, tree `d9f7db2`) | MinGW gcc 16.2, `-O3` |
+| `cmake` in WSL, Debug with `-fsanitize=address,undefined` | 27 of 27 pass (2026-10-15, tree `3f60441`) | `/tmp/cmks`, gcc 11.4 |
+| `build.bat test` on Windows | 27 tests, none failed (2026-10-15, same tree) | MinGW gcc 16.2, `-O3` |
+| NPL unit tests | 2222 checks, 0 failed | `npl_unit_tests` |
 | `npl --lsp` (was `npl-lsp` until 2026-10-15) | diagnostics only: `initialize`, `shutdown`, `exit`, `didOpen`, `didChange`, `didClose`, `didSave`, `publishDiagnostics`; `npl_lsp_unit` passes | `src/npl_lsp/npl_lsp.c`, `tests/npl/test_lsp.c` |
 | VS Code extension `vscode-npl` | compiles (`tsc`), packaged as `npl-0.1.0.vsix` (7 files, no server inside), installed on this machine as `retrocorelabs.npl`; `npl-lsp` is NOT on the PATH here, so the installed extension shows its "could not be started" message and gives colouring only | `npm run compile`, `unzip -l`, `code --list-extensions`, `which npl-lsp` |
 | `mac` assembler (`src/mac`) | `mac_unit` 756 passed, 0 failed in WSL (also under the sanitizers) and with MinGW gcc 16.2 | ctest `mac_unit` |
@@ -30,11 +34,29 @@ probe. Nothing is implemented from the manual alone (`copy-the-real-compiler` ru
       `WRDMT+30` and writes `MIN (HOME` at source line 300. Not matched by the 2026-10-14 decision (no matching after an error).
       The 32 `OPEN` probes are the same kind (28 junk statements over 128 bytes, Y605 after a failed `DISP`) or forms no real
       source uses (Y701, Y702, Y711, the `#` constants)."
-- [ ] **The second corpus** (the 25 units of `NPL-SOURCE-2/NPL-CLEAN`, version J, 1985): strip the `@DEV` lines the way `clean-unit.py`
-      strips the s3vs-4 units, compile them on the oracle, compare. Earlier text equal only for N07, N13, N18 because the `@DEV` lines
-      were left in; that run is not meaningful and is not counted.
-- Gate: `tests/npl/probes/OPEN` is empty or every line in it is a `BUGS.md` entry; `MATCH` names 44 units that are equal; the
-  listing test passes.
+- [ ] **Version J units (J01..J25 from `NPL-SOURCE-2/NPL-CLEAN`), 18 differ.** Made with `clean-unit.py` then `add-prelude.py`,
+      each run in a boot of its own (`runj.sh` in the handoff). The first difference of each, grouped by cause; each cause is one
+      task: find it in Ghidra or with a probe, fix, rerun all units and probes.
+  - [ ] **A. A declared name that is a MAC word is written with a comma:** `INTEGER MCDEF` gives `,MCDE=*;0`, ours `MCDEF=*;0`
+        (J01 J02 J03 J04 J22; `INTEGER INTEN` gives `,INTE=*;0` in J21). Our messages already do this (`is_macword`); the
+        declaration line does not. The names come from the prelude, but the rule is the compiler's own.
+  - [ ] **B. ERROR IN DATA EXPR where ours says ILL. STATEMENT** at the same place (J05 console 30, J07, J08, J09, J20, J22,
+        J23, J25). In J07, J08, J23 and J25 the real text goes on with a `SUBR` label line (`ERRMO=*`, `APIOC=*`) or a
+        `NAME=value` line that ours does not write. Read the source line before each first message.
+  - [ ] **C. ERROR IN ELEMENT where ours says ILL. STATEMENT** (J01, J03, J04 first messages, numbers one or two lines apart).
+  - [ ] **D. MAC commands inside NPL lines:** `SGNUM; )KILL TEMP;TEMP=SGNUM+1;...` (J24) and `" *)KILL YENDC; YENDC=*` (J20):
+        the real compiler writes nothing for them, ours writes `LDA I (TEMP`.
+  - [ ] **E. Single cases:** J06 a lone `0` in the operand column (`*POF` after `CALL SETSTACK(0)`); J13 END OF FILE where ours
+        says ILL. STATEMENT; J14 ILL. ELEM -OUT- where ours says ILL. STATEMENT; J17 our text is cut at `CO` (the 512-byte END OF
+        FILE cut) where the real one goes on with `COPY ST DA`; J21 `BFDIS+0 ILL. OPERATION -TADRG-`.
+  - [ ] **F. J15 and J19 gave no real text** (10 and 9 lines; the oracle reports that the compiler did not come back). Run them
+        again with a long limit, as Y264 was, before calling it a hang.
+  - Gate: add every J unit that becomes equal to `tests/npl/sintran/MATCH` (next to the U units).
+- [ ] **Small known gaps, unused by real code** (kept so nothing is forgotten; do them only if a real source needs them): the tab in
+      the listing (Y660, four blanks, rule unknown); the `###...#` text constant, element 3C (Y701); the sign path at 6200 for
+      `TAD:=-1.5` (equal by a general error path, not decoded); the element 3C as the first element of a data expression.
+- Gate: `tests/npl/probes/OPEN` is empty or every line in it is a `BUGS.md` entry; `MATCH` names every equal unit (44 U units
+  today, the J units as they become equal); the listing test passes.
 
 ## Phase 2: table refactor of `src/npl` (owner, 2026-10-14)
 
