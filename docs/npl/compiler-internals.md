@@ -268,22 +268,8 @@ in NPL and assembled by MAC; a packed-name table written in its source could not
 words bare without MAC reading them as its own symbols, so they were written `,IF` and so on.
 How the runtime lookup still matches the bare word is in the lexer below (not finished).
 
-**The lexer is a table-driven state machine** (5D44 reads a line and sorts characters;
-5DE1..5E21 is the automaton). For each character the class is 0 letter, 1 digit, 2 `&`,
-3 `.`, 4 `#`, 5 `-`, 6 other; the state is at B+0x3A; the table at 5E34 holds one word per
-(state times 7 + class) with the next state in the top four bits and the action address in
-the low twelve (5E14..5E1F: `SAA 7; MPY 0x3A,B; ADD 0x3D,B`, then `SHT ZIN SHR 0xC` for the
-state and `ADD *5E35; COPY SA DP` for the action). The other characters (0x20..0x2F,
-0x3A..0x40, `\`) go through a second table at 5DDC with the same word format; a carriage
-return becomes `;` (5DA9) unless `@ICR` is on (B-0x55); `%` starts a comment that is skipped
-to the line end (5D96..5DA0). The element buffer is at 55EC (6DC9), the character index at
-B-0x5D, the end at B-0x5C.
-
-Table places, read from the pointers: the automaton table starts at 5E8A (words such as
-`103F`, `00C2`, `2048`: state in the top four bits, action offset in the low twelve, added to
-5EA3), the punctuation table is reached through 5DDC (= 5E8A as well) and 5DDD (= 5D84), so the
-two share one table. A full decode of the automaton is left for the day the Linux lexer is
-written; it is small (about 40 words).
+**The lexer** is decoded in section 5h (the earlier reading here had the tables mixed up: 5E8A is the
+character table, 5EA3 the name and number automaton).
 
 The legality table of the nesting check is at 5A5F..5A85: pairs of (kind, state) values
 0..0xD, read by 5AEC..5AF2.
@@ -400,6 +386,74 @@ the line number is written first as five octal digits (5F1A..5F26: `SHA ROT 3`, 
 0x0A (5EFE..5F01), and a control character 0x17 or 0x0C ends the input (5F34..5F45:
 end of file on paper tape and form feed). This is the listing format our `-l` option must
 reproduce: `%` plus the line for a shared device, and five octal digits for `@XREF`.
+
+## 5h. The lexer and the dispatch tables, decoded (**bytes**, 2026-10-15; names and comments are in the Ghidra project)
+
+**Register B is a fixed base.** `NPL_START` (58F8) loads B = 5856 (the word at 5910) and B never changes. The words
+B-0x20 .. B+0x13 (5836..5869, `B_ROUTINE_TABLE`) hold routine addresses, and every `JPL I k,B` calls through them:
+B-0x1A `READ_SOURCE_CHAR`, B-0x12 `READ_ELEMENT`, B-0x0E `SCAN_ELEMENT`, B-0x02 `ENTER_SAVE_LINK`, B-0x01
+`LEAVE_RETURN`, B+0x09 `BUFFER_PUT_BYTE_HIGHBIT` (an element code), B+0x0A `BUFFER_PUT_BYTE` (a character),
+B+0x0E `TABLE_SEARCH_RANGE`, B+0x0F `TABLE_SEARCH_EQUAL`, and the rest as the plate comment at 5836 lists. The other
+B-relative words are the compiler's state.
+
+**Table lookups.** `TABLE_SEARCH_RANGE` and `TABLE_SEARCH_EQUAL` take the word after their `JPL` as a pointer to a list
+(a range list: one word a range, high byte the low bound, low byte the high bound; an equal list: one word a value),
+ended by FFFF. They return A = the 0-based position of the first match, or the number of entries when nothing matches,
+and return past the inline word (`cd 62` is `COPY SL DP AD1`; Ghidra shows it as `RADD SL DP`). The caller then jumps
+with `RADD SA DP` (`cc 2a`, P := P + A) into a list of `JMP`s. All 17 such dispatches have comments in Ghidra.
+
+**First stage: characters to elements** (`LEXER_FILL_ELEMENT_BUFFER`, 5D44). The elements of a statement are written into
+the element buffer (55EC): a code byte with bit 7 set, then the characters of the element.
+
+- A-Z (only capitals: 5D53..5D58), 0-9 and `&` go to the name and number scanner at 5DE1.
+- CR: under `@ICR` (B-0x55) it is skipped; else it is taken as a `;` (5DA7..5DAB).
+- The characters `space` to `/`, `:` to `@` and `\` are looked up in `LEXER_CHAR_TABLE` (5E8A, index char-0x20,
+  char-0x2A, char-0x44). A word there: top 4 bits the kind, low 12 bits the value; FFFF is illegal.
+  - kind 1, one element: `"` 3F, `(` 6A, `)` 6B, `+` 47, `,` 42, `.` 57, `;` 3A, `?` 41, `@` 0A.
+  - kind 2, maybe two characters: `-` 48, `/` 4A, `:` 3E, `<` 5E, `=` 5B, `>` 59, `\` 6C. The next character is read and
+    the pair looked up in `LEXER_TWO_CHAR_OPERATORS` (5D27): `-,` 4E, `/\` 4B, `:=` 44, `<=` 5D, `=:` 45, `>=` 5A,
+    `<<` 62, `>>` 5F, `\/` 4C, `><` 5C (codes in 5D32). Then `>>=` 60, `<<=` 61 and `:=:` 46 by one more character.
+    A pair that is not there: the first character alone, and the second is read again.
+  - kind 0, a code of its own at 5D84 + value: `%` comment to the end of the line; `*` (5D89) is a MAC line (element 0B,
+    the rest of the line copied) when the element before it is `;` (3A), `:` (3E) or nothing, else the multiply (49);
+    `'` (5E6A) a text, element 40, every character copied up to the next `'`, a CR inside kept; `#` (5E46) character
+    constants (elements 38, 39, 3C; the forms are not fully read).
+  - FFFF: `!` and `$`.
+- Every other character (lowercase, `[ ] ^ _`, and above) goes to 5DE0 -> 5E83: ERROR IN ELEMENT. A tab is read as a
+  blank (measured, Y660; the conversion is not in this routine).
+
+**The quote is not a string.** `"` is the element 3F, and what follows it is lexed as ordinary elements: names cut to five,
+numbers, operators. The closing `"` is 3F again. So a quote "ends at `;`" because `;` ends the statement, and "ends at
+`%`" because `%` is a comment. `" * CH5CP"` is a quote, then `*` after an element that is not `;`/`:` (the multiply),
+then a name.
+
+**The name and number scanner** (5DE1, `NAME_SCANNER_STATE_TABLE` 5EA3): class 0 letter, 1 digit, 2 `&`, 3 `.`, 4 `#`,
+5 `-`, 6 other; entry = word[7*state + class], next state in the top 4 bits, action = 5D84 + low 12 bits. A name keeps its
+first five characters (the rest are read and dropped, 5E22); digits then a letter make a name (5ESCO), and more than five
+characters there are ERROR IN ELEMENT (5E28); `&` starts an octal number; digits `.` digits `#` [`-`] digits is one element
+3D. Ends: element 35 (a name), 36 (a number, base 8) or 37 (base 10, the `@DEC` mode), 3D.
+
+**Second stage: elements to kinds** (`SCAN_ELEMENT`, 669B). It reads the buffer one element at a time: 0A and 0B (command,
+MAC line) as they are; 35 a name, packed six bits a character and looked up (the statement words come out of the lookup,
+codes 1D..39); 36/37 and 38/39 become a constant (code 3B, kind 1, value in B-0x39); 3C and 3D kind 2 or 3; 3A and the
+operators 3E..6C as they are; anything else is ERROR IN COMPILER.
+
+**Dispatch in the main loop** (`MAIN_LOOP` 5AB7): `MAIN_ELEMENT_KIND_RANGES` (5A32) on the kind, then for a statement word
+`STMT_DISPATCH_TABLE` (5A39, the handler of each code 1D..3A) and `STMT_CODE_RANGES` (5A57: 2A..39 executable, 24..29
+BASE..RBUS, 1D..23 declarations, 3A `;`). The tables and the computed jumps carry plate and end-of-line comments in Ghidra.
+
+**Where our lexer (src/npl/npl.c `lex_source`) differs from this**, measured with the probes Y659..Y670:
+
+| What | Real | Ours | State |
+|---|---|---|---|
+| lowercase, `! $ [ ] ^ _` | ERROR IN ELEMENT, the statement and the next line lost | upper-cased, or an operator | fixed (Y659 Y661 Y662 Y663 Y670) |
+| tab | a blank | a blank | equal (Y660) |
+| names with digits first | as described | equal | equal (Y667 Y669) |
+| the quote | one element, its inside lexed as elements | one token with raw text, lexed again in `parse_quoted` | open: being rebuilt the real way |
+| a control character in a quote | ERROR IN ELEMENT | raw text | open (Y665, the quote rebuild) |
+| `-,` | one element 4E | `-` then `,` | open (Y664) |
+| `1.5` | one element 3D | `1` `.` `5` | open (Y666) |
+| `'text'` over a line break | one element, the CR kept | ended at the line | open (Y668) |
 
 ## 6. What is NOT found yet
 
