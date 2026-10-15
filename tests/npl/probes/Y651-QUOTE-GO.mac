@@ -1,0 +1,10 @@
+
+MIN          (LBL
+JMP           LBL
+)FILL
+
+)KILL LBL
+%
+)LINE
+%
+

@@ -1142,6 +1142,11 @@ p('Y648-LOC-ARRASG', 'SUBR S\nINTEGER ARRAY A1(3)\nA1:=2\nRBUS\n')
 p('Y649-GLB-ARRASG', 'INTEGER ARRAY G1(3)\nSUBR S\nG1:=2\nRBUS\n')
 p('Y650-LOC-ARRUSE', 'SUBR S\nINTEGER ARRAY A1(3)\nA:=A1\nRBUS\n')
 
+# 2026-10-15: a GO to a name seen only in a quote lists the name in )KILL (U38 HOME)
+p('Y651-QUOTE-GO', 'SUBR S\nMIN "LBL"\nGO LBL\nRBUS\n')
+p('Y652-GO-QUOTE', 'SUBR S\nGO LBL\nMIN "LBL"\nRBUS\n')
+p('Y653-QUOTE-IF-GO', 'SUBR S\nMIN "LBL"; A:=1\nIF A=1 GO LBL\nRBUS\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):

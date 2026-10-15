@@ -966,6 +966,9 @@ static void do_go_call(C *c, int is_call)
             c->sym[si].local = 1;
             if (c->nkill < MAXKILL) c->userkill[c->nkill++] = si;
         }
+        /* a jump to a name seen only in a quote so far: the jump is written, so the name is listed in )KILL like any jump
+         * target, as IF ... GO does (measured: Y651, MIN "LBL" then GO LBL lists LBL; U38 HOME) */
+        if (!is_call && si >= 0 && c->sym[si].kind == SK_LABEL) c->sym[si].quote_only = 0;
         img_clear(&im);
         img_put(&im, COL_MN, is_call ? "JPL" : "JMP");
         if (si >= 0 && c->sym[si].kind == SK_VAR && c->sym[si].isptr) {

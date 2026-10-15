@@ -1,0 +1,15 @@
+
+MIN          (LBL
+SAA           1
+SAT           1
+SKP   ST  DA  UEQ
+JMP           LBL
+              ,0001=*
+)FILL
+
+)KILL LBL
+)KILL ,0001
+%
+)LINE
+%
+
