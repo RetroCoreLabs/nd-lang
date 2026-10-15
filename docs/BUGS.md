@@ -1844,9 +1844,10 @@ registers at the trap were also read in the ND-500 monitor under SINTRAN III
 | BE19, BE41, BE42 | `#REMV` (0959H, 0622H, 04DDH) | `NIL REMOVE list`: the library reads and clears address 4 | `real-compiler-faults.md` 3.8a |
 | ND01 | 07ADH, behind `#DISPOSE` | `NEW node` without a heap: the library reads address 4 | `real-compiler-faults.md` 3.8b |
 | CS09 | 00B9H, its own code | the CASE fault: `JUMPG table(R2)` with R2 = 257 | `real-compiler-faults.md` 1.4 |
-| PKA01 | 04C5H, PLANC-LIB | `BY2 := IND(B.24B)(R1)` with the pointer 00000670H - segment 0 on both lanes: the nd500x trace marks the read `0x670` (its other three reads of that instruction carry the segment, `0x800068C`), SINTRAN III traps at 3160B of segment 0; nd500x reads there what segment 1 holds at 670H (41H, the first byte of `pi`). Where the pointer loses its segment is not read (the operand order of the `BY BMOVE` before the call is not checked) | open |
+| PKA01 | 04C5H, PLANC-LIB | `BY2 := IND(B.24B)(R1)` with the pointer 00000670H: an nd500x CPU fault cleared its segment byte (below) | fixed in nd500x |
 
-So in all six the program (or the library for it) reads outside the domain, and
+So in five of the six the program (or the library for it) reads outside the domain (in PKA01
+an nd500x fault made the pointer, see below), and
 **nd500x lets reads and writes to segment 0 go through** (PKA01 shows it reads there what
 segment 1 holds) where SINTRAN III stops the program:
 an nd500x fault, for its own list. BE19 run with `PLACE-DOMAIN` and `RUN` prints everything
@@ -1866,14 +1867,24 @@ probes stop where SINTRAN III stops them and print the same; their `.out` files 
 measured again. The oracle harness and `e2e_nd500` keep nd500x's own messages (`[MMU] TRAP`,
 `[STOP]`) out of the program's output; the summary says `run: trapped`. The host stops on a
 read or write below `PLANC_FIRST_DATA` with PROTECT VIOLATION, exit status 4
-(`runtime/planc_rt.h`); `e2e_host` takes that status as the program's end. Left open: why
-PKA01's pointer has no segment number, and the compiler's trap on DCL06.
+(`runtime/planc_rt.h`); `e2e_host` takes that status as the program's end. Left open then:
+why PKA01's pointer has no segment number (explained below), and the compiler's trap on DCL06.
 
-PKA01 (2026-10-15): the 12 bytes the call copies into the frame (`BY BMOVE $08000674,R.24B,14B`,
-source first as in `docs/be-nd500/code-patterns.md`) hold 08000670H in the domain file (data
-offset 674H, file 602674H), but the word read from `B.24B` is 00000670H - so the data at 674H
-changes at run time before the copy, or the copy does not take what the file holds. Not found
-yet; nd500x has no memory dump at a step, so it needs its debugger.
+PKA01 (2026-10-15), **explained and fixed: an nd500x CPU fault, so it was on both lanes.** The
+word at data 08000674H (the address 08000670H in the descriptor the call copies with
+`BY BMOVE $08000674,R.24B,14B`) became 00000670H at step 931 (nd500x debugger, `step N` + `m`):
+the program's own `W BICONV B.14H,$08000658H(I3)` at 08000175H (bytes `FD 53 45 E2 08 00 06 58`),
+I3 = 7. ND-05.009.4 15.2 gives `t1 t2CONV <source/r/t1>,<dest/w/t2>`, so the destination is a BI
+and the index counts bits: bit 0 of byte 08000658H. nd500x addressed every operand at the
+prefix type (W), so it wrote a whole byte at 08000658H + 7 * 4 = 08000674H. nd100x builds its
+ND-5000 from the nd500x sources, so SINTRAN III on lane 2 met the same fault. Fixed in nd500x
+(commit `fef4925`, not pushed: each operand of the 30 CONV opcodes at its own type, BICONV writes
+one bit, F post-index steps 4 bytes; commit `b9eaf72`: the shift counts, bit numbers and counts of
+SHL, SHR, GETBI, PUTBI, CLEBI, SETBI, GETBF, PUTBF, AXI, SMOVN, SFILLN and POLY likewise; nd500x
+test `conv_operand_types`). PKA01 now runs to its end on lane 1 and on lane 2 (nd100x built with
+the fixed nd500x) and prints the same on both; `PKA01.out` is that output. Not a fault of
+PLANC-500 G. The REAL objects of LEX46 and GEN01 are byte for byte the same under the fixed
+nd500x, so this is not the cause of B3.
 
 DCL06 under the fixed nd500x (2026-10-15): the compiler makes the same read as under SINTRAN III,
 data address 24H = 44B of segment 0, and nd500x reports it (`[MMU] TRAP: No data capability`),
