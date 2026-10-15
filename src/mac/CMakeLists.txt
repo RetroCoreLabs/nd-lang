@@ -21,7 +21,7 @@ target_include_directories(maccore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 add_executable(mac src/main.c)
 target_link_libraries(mac PRIVATE maccore)
 
-# The unit tests (732 checks on 2026-10-15). They write scratch files mac_test_* into the
+# The unit tests (741 checks on 2026-10-15). They write scratch files mac_test_* into the
 # current directory and remove them again, so they run in their own binary directory.
 add_executable(mac_unit_tests tests/test_mac.c)
 target_link_libraries(mac_unit_tests PRIVATE maccore)

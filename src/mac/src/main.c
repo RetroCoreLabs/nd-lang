@@ -32,7 +32,9 @@ static void usage(const char *argv0)
         "               exact to TSS's own 8DUMP routine (TSS3.SYMB:191).\n"
         "  -e ENTRY     BPUN autostart address: an octal number or a symbol\n"
         "               name (e.g. -e ISTRT). Sets the tape's start address.\n"
-        "  -u           report symbols still undefined at the end\n",
+        "  -u           report symbols still undefined at the end\n"
+        "  --grammar    print the permanent symbols and the ) commands as JSON\n"
+        "               (for the editor colouring) and assemble nothing\n",
         argv0);
 }
 
@@ -52,6 +54,17 @@ int main(int argc, char **argv)
     int nfiles = 0;
 
     /* first pass over argv: options (marks/defines must precede assembly) */
+    /* --grammar: the words of MAC as JSON for the editor colouring; nothing
+     * is assembled. */
+    for (int i = 1; i < argc; i++)
+    {
+        if (strcmp(argv[i], "--grammar") == 0)
+        {
+            mac_write_grammar(stdout);
+            return 0;
+        }
+    }
+
     for (int i = 1; i < argc; i++)
     {
         if (strcmp(argv[i], "-m") == 0 && i + 1 < argc)

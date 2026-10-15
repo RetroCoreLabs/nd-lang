@@ -77,8 +77,8 @@ JSON out, no process), and each uses the compiler's own tables, never a second p
 
 - [ ] Colour every probe and unit with the grammar and compare with the compiler's own token classes (`npl --grammar` and the
       generated word rules are done: test `npl_grammar`, `vscode-npl/scripts/gen-grammar.js`).
-- [ ] `mac --grammar`: the same from `mac_permsym.c` and the `)` command table; the `ndasm`-style data for MAC text comes from here,
-      not from a hand-kept list.
+- [ ] A colouring grammar for MAC text generated from `mac --grammar` (done: `mac --grammar`, the `)` commands as one dispatch
+      table, test [20] in `mac_unit`; the whole TSS build with the table: 53 of 53 files equal to the old if-chain).
 - [ ] For the PLANC session (written item): `planc --grammar`, and `planc` as the one program (`--lsp`, `--lint`) (D5, D6).
 - [ ] `textDocument/documentSymbol`: `SUBR` names, labels, `DISP`/`BASE` names, globals; gives the outline and breadcrumbs.
 - [ ] `textDocument/definition`: a label, a `SUBR` name or a variable goes to its declaration; names cut to five characters the way
@@ -193,7 +193,7 @@ in the extensions. Three ways to carry the line table; the owner picks (D1):
 Steps 1 to 3 of `docs/mac-c-move-plan.md` are done (pin `074744d`). TSS is not touched.
 
 - [ ] `build.bat test` on Windows runs `mac_unit` as part of the whole (blocked by phase 0; the target alone passes on Windows today).
-- [ ] `docs/PLAN.md` (the owner edits it) gets the line: "MAC assembler: `src/mac`, test `mac_unit` 732; BRF output is phase 7 of `docs/plan-npl-mac-editor.md`".
+- [ ] `docs/PLAN.md` (the owner edits it) gets the line: "MAC assembler: `src/mac`, test `mac_unit` 741; BRF output is phase 7 of `docs/plan-npl-mac-editor.md`".
 - Gate: `mac_unit` 732 passed in WSL and on Windows; the rest of `ctest` unchanged.
 
 ## Phase 6: TSS switches to the submodule (waits until nd-lang is public, owner 2026-10-15)

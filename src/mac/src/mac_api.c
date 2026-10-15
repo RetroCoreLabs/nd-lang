@@ -272,3 +272,36 @@ void mac_close_streams(mac_state *st)
     st->own_object = false;
     st->own_punch = false;
 }
+
+/* ---------------------------------------------------------------------- */
+/* editor metadata (mac --grammar)                                         */
+/* ---------------------------------------------------------------------- */
+
+/* Writes what the assembler knows about the words of MAC as one JSON text:
+ * the permanent symbols (MAC_PERMSYM, decoded from the real MAC.BPUN) with
+ * their octal value and statement class, and the ) commands it acts on (the
+ * dispatch table RCMD in mac_stmt.c). The editor colouring is made from this
+ * (owner decision D6 of nd-lang docs/plan-npl-mac-editor.md), so it cannot
+ * drift from what the assembler reads. Names are plain 7-bit ASCII with no
+ * quote or backslash, so they are written as they are.                    */
+void mac_write_grammar(FILE *out)
+{
+    static const char *const cls_name[] = { "plain", "mri", "jump8", "arg8" };
+    fprintf(out, "{\n  \"language\": \"mac\",\n");
+    fprintf(out, "  \"comment\": \"%%\",\n  \"commandChar\": \")\",\n");
+    fprintf(out, "  \"libraryMarkChar\": \"\\\"\",\n  \"statementSeparator\": \";\",\n");
+    fprintf(out, "  \"permanentSymbols\": [");
+    for (size_t i = 0; i < MAC_PERMSYM_COUNT; i++)
+    {
+        fprintf(out, "%s{\"text\": \"%s\", \"value\": \"%06o\", \"class\": \"%s\"}",
+                i ? ",\n    " : "\n    ", MAC_PERMSYM[i].name,
+                (unsigned)MAC_PERMSYM[i].value, cls_name[MAC_PERMSYM[i].cls]);
+    }
+    fprintf(out, "\n  ],\n  \"commands\": [");
+    for (size_t i = 0; i < mac_command_count(); i++)
+    {
+        fprintf(out, "%s\"%s\"", i ? ", " : "", mac_command_name(i));
+    }
+    /* )LINE ends the stream before the table is consulted (mac_line_inner) */
+    fprintf(out, ", \")LINE\"]\n}\n");
+}

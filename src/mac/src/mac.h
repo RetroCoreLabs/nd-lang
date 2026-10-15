@@ -67,6 +67,15 @@ typedef struct
 extern const mac_permsym_entry MAC_PERMSYM[];
 extern const size_t            MAC_PERMSYM_COUNT;
 
+/* The ) commands mac acts on (the dispatch table in mac_stmt.c), for
+ * mac --grammar: the count, and the name of command i (NULL past the end). */
+size_t      mac_command_count(void);
+const char *mac_command_name(size_t i);
+
+/* Writes the permanent symbols and the ) commands as JSON (mac --grammar),
+ * for the editor colouring. */
+void        mac_write_grammar(FILE *out);
+
 /* -------- symbol table entry ------------------------------------------ */
 typedef struct mac_sym
 {

@@ -2149,6 +2149,45 @@ static void expect_bytes(const char *what, const unsigned char *got,
     check_true(what, ok != 0);
 }
 
+/* [20] mac --grammar: the editor metadata comes from the assembler's own
+ * tables - the permanent symbols and the ) command dispatch table. The
+ * samples are values the permanent table was decoded with (LDA 044000,
+ * JAF 0131400) and commands the TSS corpus uses.                         */
+static void test_grammar(void)
+{
+    printf("\n[20] mac --grammar\n");
+    check_true("the command table is not empty ", mac_command_count() > 20);
+    bool assm = false, line_in_table = false;
+    for (size_t i = 0; i < mac_command_count(); i++)
+    {
+        if (strcmp(mac_command_name(i), ")9ASSM") == 0) assm = true;
+        if (strcmp(mac_command_name(i), ")LINE") == 0) line_in_table = true;
+    }
+    check_true(")9ASSM is in the command table ", assm);
+    check_true(")LINE is not in the table      ", !line_in_table);
+    check_true("past the end gives NULL        ", mac_command_name(mac_command_count()) == NULL);
+
+    const char *path = "mac_test_grammar.json";
+    FILE *f = fopen(path, "wb");
+    check_true("grammar file opened            ", f != NULL);
+    if (f == NULL) return;
+    mac_write_grammar(f);
+    fclose(f);
+    f = fopen(path, "rb");
+    static char text[65536];
+    size_t n = f ? fread(text, 1, sizeof(text) - 1, f) : 0;
+    if (f) fclose(f);
+    text[n] = '\0';
+    remove(path);
+    check_true("LDA is mri 044000              ",
+               strstr(text, "{\"text\": \"LDA\", \"value\": \"044000\", \"class\": \"mri\"}") != NULL);
+    check_true("JAF is jump8 131400            ",
+               strstr(text, "{\"text\": \"JAF\", \"value\": \"131400\", \"class\": \"jump8\"}") != NULL);
+    check_true(")FILL and )LINE are listed     ",
+               strstr(text, "\")FILL\"") != NULL && strstr(text, "\")LINE\"") != NULL);
+    check_true("the text ends the JSON object  ", n > 2 && text[n - 2] == '}');
+}
+
 static void test_8dump_tape(void)
 {
     printf("[19] )8DUMP punches the TSS binary format tape\n");
@@ -2275,6 +2314,7 @@ int main(void)
     test_mode6_is_p_relative();
     test_nlz_dnz_scaling_field();
     test_8dump_tape();
+    test_grammar();
 
     printf("\n=== %d passed, %d failed ===\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;

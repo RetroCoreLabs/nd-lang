@@ -790,6 +790,435 @@ bool eval_mark(mac_state *st, const char *expr)
 /* line processing                                                         */
 /* ---------------------------------------------------------------------- */
 
+/* ---------------------------------------------------------------------
+ * The ')' commands, as one table (table-driven since 2026-10-15; until then
+ * an if-chain in mac_line_inner with the same names in the same order).
+ *
+ * The table is the only list of the commands mac acts on: mac_line_inner
+ * dispatches through it, and mac --grammar prints it for the editor
+ * colouring, so the two cannot drift apart. A line is matched by the first
+ * entry whose name is a prefix of it (strncmp over the name's length), in
+ * table order, exactly as the if-chain matched.
+ *
+ * Every handler gets the state, the text after the command name, and the
+ * LIST stream (the listing file, or stdout when none is open).
+ * --------------------------------------------------------------------- */
+typedef void (*rcmd_fn)(mac_state *st, const char *arg, FILE *lst);
+
+static void rcmd_fill(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)arg;
+    (void)lst;
+    cmd_fill(st);
+}
+
+static void rcmd_kill(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)lst;
+    cmd_kill(st, arg);
+}
+
+static void rcmd_pcl(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)lst;
+    cmd_pcl(st, arg);
+}
+
+static void rcmd_list(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)arg;
+    (void)lst;
+    /* )LIST goes to the OBJECT stream (ND-60.096.01 sec 4.2.3.3:
+     * "outputs the symbols ... to the object stream device"), which
+     * is why ASSYSA writes ASYMB:SYMB with ")9ASSM TSS5,LIST5,
+     * ASYMB:SYMB" followed by ")LIST".                            */
+    if (st->object != NULL)
+    {
+        mac_list_symbols(st, st->object);
+    }
+}
+
+static void rcmd_bpun(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)lst;
+    /* )BPUN SYM [SYM2]: absolute binary dump of the '<' interval to
+     * the object stream, with leader + bootstrap + checksum. The
+     * first symbol is the start address.                          */
+    char nm[64];
+    const char *ap = arg;
+    uint16_t entry = 0;
+    if (next_word(&ap, nm, sizeof(nm)))
+    {
+        mac_sym *sy = sym_find(st, nm);
+        if (sy != NULL && sy->defined)
+        {
+            entry = sy->value;
+        }
+        else
+        {
+            mac_err(st, ")BPUN symbol is not defined:", nm);
+            return;
+        }
+    }
+    mac_write_bpun_range(st, st->object, st->ilow, st->ihigh, entry);
+}
+
+static void rcmd_9read(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)lst;
+    char nm[256];
+    const char *ap = arg;
+    if (next_word(&ap, nm, sizeof(nm)) && !mac_read_bpun(st, nm))
+    {
+        mac_err(st, ")9READ failed for:", nm);
+    }
+}
+
+/* write-mode switches and the )WRITE symbol dump */
+static void rcmd_wrtm(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)arg;
+    (void)lst;
+    st->write_mode = true;
+}
+
+static void rcmd_nwrt(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)arg;
+    (void)lst;
+    st->write_mode = false;
+}
+
+static void rcmd_write(mac_state *st, const char *arg, FILE *lst)
+{
+    cmd_write(st, arg, lst);
+}
+
+static void rcmd_wrus(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)arg;
+    cmd_wrus(st, lst);
+}
+
+static void rcmd_wloc(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)arg;
+    cmd_wloc(st, lst);
+}
+
+static void rcmd_wmne(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)arg;
+    cmd_wmne(st, lst);
+}
+
+static void rcmd_9set(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)lst;
+    cmd_9set(st, arg);
+}
+
+static void rcmd_zero(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)lst;
+    cmd_zero(st, arg);
+}
+
+static void rcmd_change(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)arg;
+    (void)lst;
+    cmd_change(st);
+}
+
+static void rcmd_9move(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)lst;
+    /* FMAC/MACF block-copy of assembled words - drives the "MACF
+     * OVERX overlay staging (see cmd_9move + TSS-ARCHITECTURE.md (overlay chapter)). */
+    cmd_9move(st, arg);
+}
+
+static void rcmd_core(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)arg;
+    cmd_core(st, lst);
+}
+
+static void rcmd_print(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)arg;
+    cmd_print(st, lst);
+}
+
+static void rcmd_punch(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)arg;
+    (void)lst;
+    /* [VERIFIED manual line 2394] )PUNCH "produces output similar to
+     * that of )PRINT, but the output goes to the file associated
+     * with the OBJECT stream. The format ... often called octal dump
+     * is suitable for loading using the NORD-10's automatic read
+     * mode." So it is the same octal-text dump as )PRINT, only the
+     * destination differs: object stream, not list stream. (The
+     * MAC-C-STUB-INVENTORY note calling for a *binary* punch is
+     * incorrect - the manual specifies an octal dump.) A dummy
+     * object stream (NULL) discards the output.                     */
+    if (st->object != NULL)
+    {
+        cmd_print(st, st->object);
+    }
+}
+
+static void rcmd_9asci(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)arg;
+    /* [VERIFIED manual line 2554] )9ASCI dumps memory "on the file
+     * connected to the LIST stream" as ASCII (two chars per word)
+     * over the '<' interval. So the list stream is correct here; the
+     * older mac.h stream-table comment that grouped )9ASCI with the
+     * object stream was wrong and has been corrected.               */
+    cmd_9asci(st, lst);
+}
+
+static void rcmd_9msg(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)st;
+    const char *m = arg;
+    while (*m == ' ')
+    {
+        m++;
+    }
+    fprintf(lst, "%s\n", m);
+}
+
+static void rcmd_clear(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)arg;
+    (void)lst;
+    /* )CLEAR also zeroes the B and X location counters */
+    st->bcounter = 0;
+    st->xcounter = 0;
+}
+
+static void rcmd_9pari(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)arg;
+    (void)lst;
+    /* [VERIFIED manual line 2550] )9PARI toggles odd-parity checking
+     * of ASCII characters in the SOURCE INPUT stream. This is an
+     * explicit, JUSTIFIED no-op here: mac-c reads source from host
+     * text files that carry no 8th parity bit, so there is no parity
+     * to check and nothing to reject. We still model the switch state
+     * in st->parity_check (initial ON, matching the manual) and echo
+     * it via MACTRACE so the flag is observable rather than a silent
+     * set-but-never-read - but no host input is ever rejected on
+     * parity, because host text has none.                          */
+    st->parity_check = !st->parity_check;
+}
+
+static void rcmd_9litr(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)arg;
+    (void)lst;
+    st->dup_literals = !st->dup_literals;
+}
+
+static void rcmd_setsm(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)arg;
+    (void)lst;
+    /* [VERIFIED manual sec at line 3334-3347] )SETSM/)RESSM select
+     * SYMBOLIC vs octal printout for the disassembler option: they
+     * only change how )PRINT / the ':' examine command FORMAT memory
+     * words (as disassembled instructions vs raw octal). They have
+     * NO effect on the assembled image or the symbol table. mac-c is
+     * a batch assembler that does not implement the interactive
+     * symbolic-disassembly printout, so this is a JUSTIFIED no-op; we
+     * record the mode in st->symbolic_out so the state is observable
+     * (and a future symbolic )PRINT could honour it) rather than
+     * silently dropping the command.                               */
+    st->symbolic_out = true;
+}
+
+static void rcmd_ressm(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)arg;
+    (void)lst;
+    /* [VERIFIED manual line 3334] restore octal printout mode - the
+     * counterpart of )SETSM; same JUSTIFIED no-op reasoning.        */
+    st->symbolic_out = false;
+}
+
+static void rcmd_9exit(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)arg;
+    (void)lst;
+    /* )9TSS is a TSS-restoration alias of )9EXIT: in the real
+     * MAC.BPUN both dispatch to the same handler (MON 0 LEAVE).   */
+    st->end_of_file_seen = true;
+}
+
+static void rcmd_9assm(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)lst;
+    /* ")9ASSM source,list,object" - up to three comma separated
+     * stream arguments. An omitted argument keeps the current
+     * stream, "0" selects the dummy device, and a name in double
+     * quotes is created (ND-60.096.01 )9ASSM).                    */
+    char a[3][256];
+    a[0][0] = a[1][0] = a[2][0] = '\0';
+    const char *p = arg;
+    for (int k = 0; k < 3; k++)
+    {
+        while (*p == ' ' || *p == '\t')
+        {
+            p++;
+        }
+        size_t j = 0;
+        while (*p != '\0' && *p != ',' && j + 1 < sizeof(a[0]))
+        {
+            if (*p != '"')
+            {
+                a[k][j++] = *p;
+            }
+            p++;
+        }
+        while (j > 0 && isspace((unsigned char)a[k][j - 1]))
+        {
+            j--;
+        }
+        a[k][j] = '\0';
+        if (*p == ',')
+        {
+            p++;
+        }
+        else
+        {
+            break;
+        }
+    }
+
+    /* list and object streams first, so they are in place while the
+     * new source stream is assembled                              */
+    if (a[1][0] != '\0')
+    {
+        bool owned;
+        st->listing = open_stream_arg(st, a[1], &owned,
+                                      st->listing, st->own_listing,
+                                      "SYMB");
+        st->own_listing = owned;
+    }
+    if (a[2][0] != '\0')
+    {
+        bool owned;
+        st->object = open_stream_arg(st, a[2], &owned,
+                                     st->object, st->own_object,
+                                     "BRF");
+        st->own_object = owned;
+    }
+
+    const char *fname = a[0];
+    if (fname[0] == '\0')
+    {
+        return; /* ")9ASSM" or ")9ASSM ,0" - no new source stream */
+    }
+    if (st->include_depth > 8)
+    {
+        mac_err(st, ")9ASSM nested too deeply:", fname);
+        return;
+    }
+    /* save the caller's stream position markers */
+    const char *save_file = st->cur_file;
+    int save_line = st->cur_line;
+    bool save_eof = st->end_of_file_seen;
+    st->include_depth++;
+    if (!mac_assemble_file(st, fname))
+    {
+        mac_err(st, ")9ASSM cannot open:", fname);
+    }
+    st->include_depth--;
+    st->cur_file = save_file;
+    st->cur_line = save_line;
+    st->end_of_file_seen = save_eof;
+}
+
+static void rcmd_mcdef(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)lst;
+    macro_begin(st, arg);
+}
+
+static void rcmd_8dump(mac_state *st, const char *arg, FILE *lst)
+{
+    (void)arg;
+    (void)lst;
+    /* )8DUMP: IMPLEMENTED (cmd_8dump). MAC's )SYMBOL form executing
+     * TSS's assembled 8DUMP routine, which PUNCHES the TSS-binary-
+     * format distribution tape (src/TSS3.SYMB:191-231). mac reproduces
+     * that routine's punch output byte for byte on the -p file and
+     * touches no disc - exactly like the original, where the disc was
+     * written only when the punched tape was BOOTED (TBOOT -> HDKOP,
+     * src/TSS3.SYMB:126). See docs/TSS-BRINGUP.md sec 6.7.            */
+    cmd_8dump(st);
+}
+
+/* NOTE: there was once a second, unreachable ")9ASSM" handler in the old
+ * if-chain with a "TODO nested include" log. It was dead code - the real
+ * )9ASSM handler (which fully implements nested includes) matched first
+ * and returned, so control never reached it. Removed.                    */
+
+/* )SOVER: INTENTIONAL, documented no-op, so it has no table entry.
+ * [VERIFIED docs/TSS-ARCHITECTURE.md (overlay chapter) HEADLINE + sec 1.3 + sec 6]
+ * )SOVER exists only inside the "NMACF variant of the OVERX macro
+ * (TSS3.SYMB:78); every golden build (ASSYSA/ASSYSB/DRUM) sets the
+ * MACF mark, so "NMACF is FALSE and )SOVER is never assembled at
+ * all. It would run SOVER machine code to write the overlay image
+ * to disc; the run-time disc contract is reproduced directly by
+ * )9MOVE (image staging) + the CDC-disc image writer
+ * (mac_write_cdc_disc), per TSS-ARCHITECTURE.md (overlay chapter)
+ * sec 7, so on the builds mac-c targets it correctly does nothing.
+ * We do NOT fake ND-100 execution.                                  */
+
+/* The commands, in the order the old if-chain tested them (a line takes the
+ * first entry whose name is a prefix of it). )LINE is not here: it is
+ * handled with '@' before this table (it ends the stream).               */
+static const struct
+{
+    const char *name;
+    rcmd_fn     fn;
+} RCMD[] = {
+    { ")FILL", rcmd_fill },   { ")KILL", rcmd_kill },     { ")PCL", rcmd_pcl },
+    { ")LIST", rcmd_list },   { ")BPUN", rcmd_bpun },     { ")9READ", rcmd_9read },
+    { ")WRTM", rcmd_wrtm },   { ")NWRT", rcmd_nwrt },     { ")WRITE", rcmd_write },
+    { ")WRUS", rcmd_wrus },   { ")WLOC", rcmd_wloc },     { ")WMNE", rcmd_wmne },
+    { ")9SET", rcmd_9set },   { ")ZERO", rcmd_zero },     { ")CHANGE", rcmd_change },
+    { ")9MOVE", rcmd_9move }, { ")CORE", rcmd_core },     { ")PRINT", rcmd_print },
+    { ")PUNCH", rcmd_punch }, { ")9ASCI", rcmd_9asci },   { ")9MSG", rcmd_9msg },
+    { ")CLEAR", rcmd_clear }, { ")9PARI", rcmd_9pari },   { ")9LITR", rcmd_9litr },
+    { ")SETSM", rcmd_setsm }, { ")RESSM", rcmd_ressm },   { ")9EXIT", rcmd_9exit },
+    { ")9TSS", rcmd_9exit },  { ")9ASSM", rcmd_9assm },   { ")MCDEF", rcmd_mcdef },
+    { ")8DUMP", rcmd_8dump },
+    { NULL, NULL }
+};
+
+/* The table above, for mac --grammar (mac_grammar_json in mac_api.c):
+ * the number of commands and the name of command i, NULL past the end. */
+size_t mac_command_count(void)
+{
+    size_t n = 0;
+    while (RCMD[n].name != NULL)
+    {
+        n++;
+    }
+    return n;
+}
+
+const char *mac_command_name(size_t i)
+{
+    return i < mac_command_count() ? RCMD[i].name : NULL;
+}
+
 /* The real per-line worker. mac_line() below wraps it so the -L address
  * listing can bracket every return path without disturbing this control
  * flow (which has many early returns).                                    */
@@ -922,348 +1351,24 @@ static void mac_line_inner(mac_state *st, const char *line)
         return;
     }
 
-    /* commands starting with ')' that we handle at the line level */
+    /* commands starting with ')' that we handle at the line level: the
+     * table RCMD above, first prefix match in table order               */
     if (s[0] == ')')
     {
-        if (strncmp(s, ")FILL", 5) == 0)
-        {
-            cmd_fill(st);
-            return;
-        }
-        if (strncmp(s, ")KILL", 5) == 0)
-        {
-            cmd_kill(st, s + 5);
-            return;
-        }
-        if (strncmp(s, ")PCL", 4) == 0)
-        {
-            cmd_pcl(st, s + 4);
-            return;
-        }
-        if (strncmp(s, ")LIST", 5) == 0)
-        {
-            /* )LIST goes to the OBJECT stream (ND-60.096.01 sec 4.2.3.3:
-             * "outputs the symbols ... to the object stream device"), which
-             * is why ASSYSA writes ASYMB:SYMB with ")9ASSM TSS5,LIST5,
-             * ASYMB:SYMB" followed by ")LIST".                            */
-            if (st->object != NULL)
-            {
-                mac_list_symbols(st, st->object);
-            }
-            return;
-        }
-        if (strncmp(s, ")BPUN", 5) == 0)
-        {
-            /* )BPUN SYM [SYM2]: absolute binary dump of the '<' interval to
-             * the object stream, with leader + bootstrap + checksum. The
-             * first symbol is the start address.                          */
-            char nm[64];
-            const char *ap = s + 5;
-            uint16_t entry = 0;
-            if (next_word(&ap, nm, sizeof(nm)))
-            {
-                mac_sym *sy = sym_find(st, nm);
-                if (sy != NULL && sy->defined)
-                {
-                    entry = sy->value;
-                }
-                else
-                {
-                    mac_err(st, ")BPUN symbol is not defined:", nm);
-                    return;
-                }
-            }
-            mac_write_bpun_range(st, st->object, st->ilow, st->ihigh, entry);
-            return;
-        }
-        if (strncmp(s, ")9READ", 6) == 0)
-        {
-            char nm[256];
-            const char *ap = s + 6;
-            if (next_word(&ap, nm, sizeof(nm)) && !mac_read_bpun(st, nm))
-            {
-                mac_err(st, ")9READ failed for:", nm);
-            }
-            return;
-        }
         FILE *lst = st->listing ? st->listing : stdout;
-
-        /* write-mode switches and the )WRITE symbol dump */
-        if (strncmp(s, ")WRTM", 5) == 0)
+        for (size_t i = 0; RCMD[i].name != NULL; i++)
         {
-            st->write_mode = true;
-            return;
-        }
-        if (strncmp(s, ")NWRT", 5) == 0)
-        {
-            st->write_mode = false;
-            return;
-        }
-        if (strncmp(s, ")WRITE", 6) == 0)
-        {
-            cmd_write(st, s + 6, lst);
-            return;
-        }
-        if (strncmp(s, ")WRUS", 5) == 0)
-        {
-            cmd_wrus(st, lst);
-            return;
-        }
-        if (strncmp(s, ")WLOC", 5) == 0)
-        {
-            cmd_wloc(st, lst);
-            return;
-        }
-        if (strncmp(s, ")WMNE", 5) == 0)
-        {
-            cmd_wmne(st, lst);
-            return;
-        }
-        if (strncmp(s, ")9SET", 5) == 0)
-        {
-            cmd_9set(st, s + 5);
-            return;
-        }
-        if (strncmp(s, ")ZERO", 5) == 0)
-        {
-            cmd_zero(st, s + 5);
-            return;
-        }
-        if (strncmp(s, ")CHANGE", 7) == 0)
-        {
-            cmd_change(st);
-            return;
-        }
-        if (strncmp(s, ")9MOVE", 6) == 0)
-        {
-            /* FMAC/MACF block-copy of assembled words - drives the "MACF
-             * OVERX overlay staging (see cmd_9move + TSS-ARCHITECTURE.md (overlay chapter)). */
-            cmd_9move(st, s + 6);
-            return;
-        }
-        if (strncmp(s, ")CORE", 5) == 0)
-        {
-            cmd_core(st, lst);
-            return;
-        }
-        if (strncmp(s, ")PRINT", 6) == 0)
-        {
-            cmd_print(st, lst);
-            return;
-        }
-        if (strncmp(s, ")PUNCH", 6) == 0)
-        {
-            /* [VERIFIED manual line 2394] )PUNCH "produces output similar to
-             * that of )PRINT, but the output goes to the file associated
-             * with the OBJECT stream. The format ... often called octal dump
-             * is suitable for loading using the NORD-10's automatic read
-             * mode." So it is the same octal-text dump as )PRINT, only the
-             * destination differs: object stream, not list stream. (The
-             * MAC-C-STUB-INVENTORY note calling for a *binary* punch is
-             * incorrect - the manual specifies an octal dump.) A dummy
-             * object stream (NULL) discards the output.                     */
-            if (st->object != NULL)
+            size_t n = strlen(RCMD[i].name);
+            if (strncmp(s, RCMD[i].name, n) == 0)
             {
-                cmd_print(st, st->object);
-            }
-            return;
-        }
-        if (strncmp(s, ")9ASCI", 6) == 0)
-        {
-            /* [VERIFIED manual line 2554] )9ASCI dumps memory "on the file
-             * connected to the LIST stream" as ASCII (two chars per word)
-             * over the '<' interval. So the list stream is correct here; the
-             * older mac.h stream-table comment that grouped )9ASCI with the
-             * object stream was wrong and has been corrected.               */
-            cmd_9asci(st, lst);
-            return;
-        }
-        if (strncmp(s, ")9MSG", 5) == 0)
-        {
-            const char *m = s + 5;
-            while (*m == ' ')
-            {
-                m++;
-            }
-            fprintf(lst, "%s\n", m);
-            return;
-        }
-        if (strncmp(s, ")CLEAR", 6) == 0)
-        {
-            /* )CLEAR also zeroes the B and X location counters */
-            st->bcounter = 0;
-            st->xcounter = 0;
-            return;
-        }
-        if (strncmp(s, ")9PARI", 6) == 0)
-        {
-            /* [VERIFIED manual line 2550] )9PARI toggles odd-parity checking
-             * of ASCII characters in the SOURCE INPUT stream. This is an
-             * explicit, JUSTIFIED no-op here: mac-c reads source from host
-             * text files that carry no 8th parity bit, so there is no parity
-             * to check and nothing to reject. We still model the switch state
-             * in st->parity_check (initial ON, matching the manual) and echo
-             * it via MACTRACE so the flag is observable rather than a silent
-             * set-but-never-read - but no host input is ever rejected on
-             * parity, because host text has none.                          */
-            st->parity_check = !st->parity_check;
-            return;
-        }
-        if (strncmp(s, ")9LITR", 6) == 0)
-        {
-            st->dup_literals = !st->dup_literals;
-            return;
-        }
-        if (strncmp(s, ")SETSM", 6) == 0)
-        {
-            /* [VERIFIED manual sec at line 3334-3347] )SETSM/)RESSM select
-             * SYMBOLIC vs octal printout for the disassembler option: they
-             * only change how )PRINT / the ':' examine command FORMAT memory
-             * words (as disassembled instructions vs raw octal). They have
-             * NO effect on the assembled image or the symbol table. mac-c is
-             * a batch assembler that does not implement the interactive
-             * symbolic-disassembly printout, so this is a JUSTIFIED no-op; we
-             * record the mode in st->symbolic_out so the state is observable
-             * (and a future symbolic )PRINT could honour it) rather than
-             * silently dropping the command.                               */
-            st->symbolic_out = true;
-            return;
-        }
-        if (strncmp(s, ")RESSM", 6) == 0)
-        {
-            /* [VERIFIED manual line 3334] restore octal printout mode - the
-             * counterpart of )SETSM; same JUSTIFIED no-op reasoning.        */
-            st->symbolic_out = false;
-            return;
-        }
-        if (strncmp(s, ")9EXIT", 6) == 0 || strncmp(s, ")9TSS", 5) == 0)
-        {
-            /* )9TSS is a TSS-restoration alias of )9EXIT: in the real
-             * MAC.BPUN both dispatch to the same handler (MON 0 LEAVE).   */
-            st->end_of_file_seen = true;
-            return;
-        }
-        if (strncmp(s, ")9ASSM", 6) == 0)
-        {
-            /* ")9ASSM source,list,object" - up to three comma separated
-             * stream arguments. An omitted argument keeps the current
-             * stream, "0" selects the dummy device, and a name in double
-             * quotes is created (ND-60.096.01 )9ASSM).                    */
-            char arg[3][256];
-            arg[0][0] = arg[1][0] = arg[2][0] = '\0';
-            const char *p = s + 6;
-            for (int k = 0; k < 3; k++)
-            {
-                while (*p == ' ' || *p == '\t')
-                {
-                    p++;
-                }
-                size_t j = 0;
-                while (*p != '\0' && *p != ',' && j + 1 < sizeof(arg[0]))
-                {
-                    if (*p != '"')
-                    {
-                        arg[k][j++] = *p;
-                    }
-                    p++;
-                }
-                while (j > 0 && isspace((unsigned char)arg[k][j - 1]))
-                {
-                    j--;
-                }
-                arg[k][j] = '\0';
-                if (*p == ',')
-                {
-                    p++;
-                }
-                else
-                {
-                    break;
-                }
-            }
-
-            /* list and object streams first, so they are in place while the
-             * new source stream is assembled                              */
-            if (arg[1][0] != '\0')
-            {
-                bool owned;
-                st->listing = open_stream_arg(st, arg[1], &owned,
-                                              st->listing, st->own_listing,
-                                              "SYMB");
-                st->own_listing = owned;
-            }
-            if (arg[2][0] != '\0')
-            {
-                bool owned;
-                st->object = open_stream_arg(st, arg[2], &owned,
-                                             st->object, st->own_object,
-                                             "BRF");
-                st->own_object = owned;
-            }
-
-            const char *fname = arg[0];
-            if (fname[0] == '\0')
-            {
-                return; /* ")9ASSM" or ")9ASSM ,0" - no new source stream */
-            }
-            if (st->include_depth > 8)
-            {
-                mac_err(st, ")9ASSM nested too deeply:", fname);
+                RCMD[i].fn(st, s + n, lst);
                 return;
             }
-            /* save the caller's stream position markers */
-            const char *save_file = st->cur_file;
-            int save_line = st->cur_line;
-            bool save_eof = st->end_of_file_seen;
-            st->include_depth++;
-            if (!mac_assemble_file(st, fname))
-            {
-                mac_err(st, ")9ASSM cannot open:", fname);
-            }
-            st->include_depth--;
-            st->cur_file = save_file;
-            st->cur_line = save_line;
-            st->end_of_file_seen = save_eof;
-            return;
         }
-        if (strncmp(s, ")MCDEF", 6) == 0)
-        {
-            macro_begin(st, s + 6);
-            return;
-        }
-        /* NOTE: there was once a second, unreachable ")9ASSM" handler here
-         * with a "TODO nested include" log. It was dead code - the real
-         * )9ASSM handler above (which fully implements nested includes)
-         * matches first and returns, so control never reached it. Removed.  */
-
-        /* )8DUMP: IMPLEMENTED (cmd_8dump). MAC's )SYMBOL form executing
-         * TSS's assembled 8DUMP routine, which PUNCHES the TSS-binary-
-         * format distribution tape (src/TSS3.SYMB:191-231). mac reproduces
-         * that routine's punch output byte for byte on the -p file and
-         * touches no disc - exactly like the original, where the disc was
-         * written only when the punched tape was BOOTED (TBOOT -> HDKOP,
-         * src/TSS3.SYMB:126). See docs/TSS-BRINGUP.md sec 6.7.            */
-        if (strncmp(s, ")8DUMP", 6) == 0)
-        {
-            cmd_8dump(st);
-            return;
-        }
-
-        /* )SOVER: INTENTIONAL, documented no-op.
-         * [VERIFIED docs/TSS-ARCHITECTURE.md (overlay chapter) HEADLINE + sec 1.3 + sec 6]
-         * )SOVER exists only inside the "NMACF variant of the OVERX macro
-         * (TSS3.SYMB:78); every golden build (ASSYSA/ASSYSB/DRUM) sets the
-         * MACF mark, so "NMACF is FALSE and )SOVER is never assembled at
-         * all. It would run SOVER machine code to write the overlay image
-         * to disc; the run-time disc contract is reproduced directly by
-         * )9MOVE (image staging) + the CDC-disc image writer
-         * (mac_write_cdc_disc), per TSS-ARCHITECTURE.md (overlay chapter)
-         * sec 7, so on the builds mac-c targets it correctly does nothing.
-         * We do NOT fake ND-100 execution.                                  */
 
         /* Any other unhandled ')' command: accepted and ignored. The TSS
-         * corpus uses none besides the documented no-ops above; there is no
-         * image or symbol-table effect.                                     */
+         * corpus uses none besides the documented no-ops in the table
+         * notes above; there is no image or symbol-table effect.            */
         return;
     }
 
