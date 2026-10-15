@@ -1,8 +1,6 @@
 # NPL compiler - plan
 
-**Next:** the one open unit (U38: ICR cascades after BUFFER FULL, see compiler-internals.md 5f); messages and codes for the editor are in `docs/npl/diagnostics.md` (central handler done, VS Code extension not started);  phase 8 (BRF output in `mac-c`, TSS repository) is the owner's choice; phase 5 (object check) is
-done: 622 of 622 BRF files equal; the unit comparison stopped by the owner decision of 2026-10-14
-(no more work on what the real compiler does after an error) and the six table stages of phase 7b are in.
+**Next:** the todos are in `docs/plan-npl-mac-editor.md` (phase 1 is this compiler: U38, the 35 `OPEN` probes, the listing file, the constructs with no probe yet). This file keeps the reference material: language, oracle, output, test material, architecture, errors, the phase descriptions, risks and the owner questions. State: 925 probes equal, 35 in `OPEN`, 42 of 44 units equal (U38 differs, U44 and U45 are batch artefacts), phase 5 (object check) done with 622 of 622 BRF equal, the six table stages of phase 7b in. The messages and codes for the editor are in `docs/npl/diagnostics.md`; the server `src/npl_lsp` gives diagnostics only and the extension `vscode-npl` exists but does not carry the server yet (plan phases 3 and 4). Phase 8 (BRF output) is now planned in `src/mac` of this repository (plan phases 5 and 7).
 The compiler is in `src/npl` (built by `CMakeLists.txt`, test `npl_unit_tests`); it was started on
 the recommended answers to Q-NPL1 (this repository) and Q-NPL2 (text equality first). The owner
 may reverse either; nothing else depends on them yet.

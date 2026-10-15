@@ -110,7 +110,7 @@ there, because TSS's whole workflow is `make` in WSL with nothing else installed
 1. The split is right: assembler to nd-lang, TSS scripts and artifact builds stay in TSS.
 2. nd-lang is made public when PLANC, NPL and MAC are done. Until then it is private, so the TSS release workflow needs a read token for the submodule (interim); step 5 uses it. When nd-lang goes public the token is removed.
 3. The history of the moved paths moves with the code (step 1 as written).
-4. Open: how to handle the public TSS depending on a private nd-lang (see risks).
-5. Open: set the TSS remote to https on this machine, or the owner pushes the TSS branch.
+4. Steps 1 to 3 (the nd-lang side) go ahead now; TSS is switched (steps 4 to 8) only when nd-lang is public, so a public clone of TSS always builds. Two copies in the meantime; no assembler change in either place in that window.
+5. No push to TSS yet (owner 2026-10-15). How the TSS branch is pushed is decided when step 4 starts.
 
-Not started. The move itself is a separate go-ahead.
+Steps 1 to 3 started 2026-10-15; the todos are in `docs/plan-npl-mac-editor.md` phase 5 and 6.
