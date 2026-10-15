@@ -1154,6 +1154,16 @@ p('Y656-FD-GO-BACK', 'SUBR S\nDISP SUWA=NOTDEF\nPSID\nLBL: A:=1\nGO LBL\nRBUS\n'
 p('Y657-FD-IFGO-FWD', 'SUBR S\nDISP SUWA=NOTDEF\nPSID\nIF A=1 GO LBL\nLBL: A:=1\nRBUS\n')
 p('Y658-FD-GO-MID', 'SUBR S\nDISP SUWA=NOTDEF\nPSID\nA:=1; GO LBL; A:=2\nLBL: A:=3\nRBUS\n')
 
+# 2026-10-15: characters the real lexer has no element for (LEXER_CHAR_TABLE 0x5E8A): ERROR IN ELEMENT
+p('Y659-LX-LOWER', 'SUBR S\na:=1\nRBUS\n')
+p('Y660-LX-TAB', 'SUBR S\nA:=	1\nRBUS\n')
+p('Y661-LX-BANG', 'SUBR S\nA:=1!\nRBUS\n')
+p('Y662-LX-DOLLAR', 'SUBR S\nA:=$1\nRBUS\n')
+p('Y663-LX-BRACKET', 'SUBR S\nA:=B[1\nRBUS\n')
+p('Y667-LX-DIGNAME', 'SUBR S\nA:=123456X\nRBUS\n')
+p('Y669-LX-DIG2NAME', 'SUBR S\nA:=12X\nRBUS\n')
+p('Y670-LX-UNDERSC', 'SUBR S\nA:=B_C\nRBUS\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):

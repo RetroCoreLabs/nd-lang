@@ -143,6 +143,17 @@ static int tok_cost(const Tok *t)
 }
 
 /* The lexer works on one source line at a time. dec = the @DEC number mode. */
+/* A character of a statement that the real lexer has no element for: not A-Z, not 0-9, not a blank or a tab, and not one
+ * of the characters of LEXER_CHAR_TABLE (0x5E8A) that has an entry ('!' and '$' have FFFF there). Lowercase letters are
+ * illegal too: the lexer compares with 'A'..'Z' only (0x5D53..0x5D58). Measured: Y659..Y663, Y670. */
+static int lex_illegal_char(unsigned char c)
+{
+    if (c >= 'A' && c <= 'Z') return 0;
+    if (c >= '0' && c <= '9') return 0;
+    if (c == ' ' || c == '\t') return 0;
+    return strchr("\"#%&'()*+,-./:;<=>?@\\", c) == NULL || c == 0;
+}
+
 static void lex_source(const char *src, size_t len, Toks *ts)
 {
     int dec = 0, icr = 0, line = 0, icr_cost = 0;
@@ -290,6 +301,26 @@ static void lex_source(const char *src, size_t len, Toks *ts)
             ts->pcol = (int)p;
             if (c == ' ' || c == '\t') { p++; continue; }
             if (c == '%') break;                       /* comment to end of line */
+            if (lex_illegal_char(c)) {
+                /* A character the real lexer has no element for (LEXER_CHAR_TABLE 0x5E8A gives FFFF for ! and $, and
+                 * lowercase letters, [ ] ^ _ and the rest go to 0x5DE0): ERROR IN ELEMENT. The statement it is in is dropped
+                 * (A:=1! writes no SAA 1) and the next line is lost with it, as after a line that is too long (measured:
+                 * Y659 a:=1, Y661 !, Y662 $, Y663 [, Y670 _; the RBUS after them is gone). Tab is a blank (Y660). */
+                while (ts->n > 0) {
+                    int ty = ts->t[ts->n - 1].type;
+                    if (ty == TK_SEMI || ty == TK_EOL || ty == TK_STR || ty == TK_STAR || ty == TK_MACBLK || ty == TK_LONG || ty == TK_ELEMERR)
+                        break;
+                    ts->n--;
+                }
+                tok_new(ts, TK_ELEMERR, line);
+                {
+                    /* a command line (@ELIB, @EOF ...) is still taken: the lost line is a statement line (as F05) */
+                    size_t q = i;
+                    while (q < len && (src[q] == ' ' || src[q] == '\t')) q++;
+                    if (!(q < len && src[q] == '@')) skip_next_line = 1;
+                }
+                break;
+            }
             if (c == ';') { tok_new(ts, TK_SEMI, line); p++; continue; }
             if (c == '@' && ts->n > 0 && ts->t[ts->n - 1].type == TK_SEMI && ts->t[ts->n - 1].line == line) {
                 /* a command right after a ; is a command too, and the line ends with it: ;@CR; (measured: Y269, Y270, U35) */
