@@ -4253,6 +4253,26 @@ static void shadow_begin(parser *p, const planc_token *t, int kind, int klass)
     p->shadow_inistack = out.inistack_check;
 }
 
+/* A name that is not declared where a statement starts is read by the real compiler as the type of a
+ * declaration that is not known: NOT PREVIOUSLY DECLARED "name", then EXPECTS ":" ILLEGAL SYNTAX
+ * "<next word>" and the warning IDENTIFIER ALREADY SPECIFIED/DECLARED "<next word>", all on the
+ * line of the name; the next word is dropped and reading goes on after it (nothing skipped).
+ * Probes: tests/oracle/dcl RB02, RB01, NPD01 (in a routine body: "i + j =: k" gives it for i, j
+ * and k in turn), tests/oracle/be LR03 ("x RETURN"), tests/oracle/pre MAC01 line 12. */
+static void unknown_type_statement(parser *p)
+{
+    const planc_token *name = tk(p), *eos;
+    char buf[200];
+    error_named(p, name, PLANC_D_NOT_DECLARED, "NOT PREVIOUSLY DECLARED");
+    p->failed = 0;
+    next(p);
+    eos = tk(p);
+    error_expects(p, ":");
+    snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"", tok_name(eos));
+    diag_at(p, eos, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, buf);
+    next(p);
+}
+
 /* A keyword the real statement table sends to ILLEGAL SYNTAX (stmt.c): the closing words of a
  * construct (ELSE, ELSIF, ENDIF, INCASE, ENDCASE, EXITFOR, EXITWHILE, ENDFOR, ENDON, THEN),
  * the type words POINTER, ARRAY, RANGE, and the error names. For the real order check the
@@ -4660,18 +4680,7 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
              *   line 11, "x RETURN" - EXPECTS ":" ILLEGAL SYNTAX "RETURN". Not measured:
              *   such a name inside a routine, and other tokens behind it.
              */
-            const planc_token *eos;
-            char buf[200];
-            error_named(p, t, PLANC_D_NOT_DECLARED, "NOT PREVIOUSLY DECLARED");
-            p->failed = 0;
-            next(p);
-            eos = tk(p);
-            error_expects(p, ":");
-            snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"",
-                     tok_name(eos));
-            diag_at(p, eos, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, buf);
-            next(p);        /* only that word goes: the module's catcher skips nothing (MAC01
-                               line 12: ", j" - the name behind the comma is read next) */
+            unknown_type_statement(p);
             continue;
         } else if (!p->shadow_refused && fe_statement_route(p->shadow_kind).route == FE_ROUTE_ILLEGAL_SYNTAX) {
             /* the order check lets the word through and the statement table sends its kind to

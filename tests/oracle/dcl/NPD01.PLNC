@@ -1,0 +1,9 @@
+MODULE m
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+  i + j =: k
+  7 =: i
+  i =: 3
+ENDROUTINE
+ENDMODULE
