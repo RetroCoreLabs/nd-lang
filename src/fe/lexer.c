@@ -244,12 +244,29 @@ static cchar rd(lexer *lx)
             p = lx->st.pos + 1;
             while ((d = raw_at(lx, p)) == ' ' || d == '\t')
                 p++;
-            if (d < 0 || is_eol_char(d) || (d == '%' && raw_at(lx, p + 1) != '%')) {
+            if (d < 0 || is_eol_char(d) || d == '%') {
+                /* A '%' after the blanks starts a comment whatever follows it, "%%" too
+                 * (08001550; probe LEX92). */
                 advance(lx, p - lx->st.pos);
                 if (d == '%')
                     take_comment(lx);
                 if (raw_at(lx, lx->st.pos) >= 0)
                     take_eol(lx);   /* the line end is swallowed: the lines are joined */
+                /* The first character of the line that is joined on is read raw: a '%', an
+                 * '&' or a control character there is not a comment, a continuation or
+                 * dropped, it is the literal character, which is ILLEGAL CHARACTER outside a
+                 * string (08001571; probes LEX91 and LEX93). NUL and DEL are dropped when the
+                 * line is read; a tab is blanks. */
+                d = raw_at(lx, lx->st.pos);
+                if (d == '%' || d == '&' || (d > 0 && d < ' ' && d != '\t' && !is_eol_char(d))) {
+                    r.offset = lx->st.pos;
+                    r.line = lx->st.line;
+                    r.column = lx->st.column;
+                    r.c = d;
+                    advance(lx, 1);
+                    r.kind = C_LIT;
+                    return r;
+                }
                 continue;
             }
             advance(lx, 1);

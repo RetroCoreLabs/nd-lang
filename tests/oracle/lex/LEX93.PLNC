@@ -1,0 +1,11 @@
+MODULE lex93
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+% K2: the first character of a line after '&' is a form feed (read: read raw, not dropped).
+1 =: a &
+ + 2
+1 =: b
+ENDROUTINE
+ENDMODULE

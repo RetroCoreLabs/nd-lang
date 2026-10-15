@@ -131,8 +131,8 @@ it back (`08003486`).
 | A line of 256 characters or more: LINE IS TOO LONG | `lex_source` | BUILT 2026-10-15 (probe LEX87: 255 is read, 256 is not); the length is the source's, a tab counts one, a line joined with `&` is not measured |
 | Control characters below 20H except CR dropped silently (`080014F3`) | `rd` | BUILT 2026-10-15 (probes LEX74, LEX75; DEL too) |
 | `%` comment, `%%` | `rd` | same |
-| `&`: after the CR the next line's first character is read raw (`08001571`) | `rd` | different: a `%`, `&` or control character there is ILLEGAL in the real compiler and taken here |
-| `& %%`: the `%` starts a comment (`08001550`) | `rd` | different: an error here |
+| `&`: after the CR the next line's first character is read raw (`08001571`) | `rd` | BUILT 2026-10-15 (probes LEX91 `%`, LEX93 form feed: ILLEGAL CHARACTER; inside a string it is the literal character) |
+| `& %%`: the `%` starts a comment (`08001550`) | `rd` | BUILT 2026-10-15 (probe LEX92) |
 | `%%` and `&&` outside a string: class 0, ILLEGAL CHARACTER | `lex_source` | BUILT 2026-10-15 (probe LEX73) |
 | Folding 60H-7EH before the class | `fold` | same |
 | Names; the `_` errors | `lex_word` | same message; ours tests at the end of the name, not at the second `_` |
