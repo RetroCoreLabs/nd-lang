@@ -2345,6 +2345,27 @@ static fe_node *parse_expr(parser *p, int min)
             fe_node *st;
             if (1 < min)
                 break;
+            if (t->sub == PLANC_OP_STORE && peek1(p)->kind == PLANC_TOK_OP &&
+                (peek1(p)->sub == PLANC_OP_MINUS || peek1(p)->sub == PLANC_OP_PLUS)) {
+                /* "5 =: -a": the real compiler's store reads an operator word as its
+                 * target, and the store becomes a call of that operator with the stored
+                 * value as its first operand (0800F49F, 0800F52A); its second is read above
+                 * the operator's own strength (0800FE10). So "5 =: -a" is "5 - a", which
+                 * stores nothing: the warning EXPRESSION DOES NOT STORE A VALUE (probe
+                 * STO05). Measured for "-" only; "+" is an operator word of the same class
+                 * in the real compiler's table. */
+                const planc_token *opt;
+                fe_node *bin = node(p, N_BINARY);
+                next(p);
+                opt = tk(p);
+                bin->op = opt->sub;
+                next(p);
+                add(p, bin, left);
+                add(p, bin, parse_expr(p, binary_strength(opt->sub) + 1));
+                bin->type = check_binary(p, bin, opt);
+                left = bin;
+                continue;
+            }
             st = node(p, t->sub == PLANC_OP_STORE ? N_STORE : N_CHANGE);
             next(p);
             add(p, st, left);
@@ -2377,8 +2398,8 @@ static fe_node *parse_expr(parser *p, int min)
                  * there with a text of ours.
                  * Not built: a predeclared name that the program declared again
                  * ("INTEGER : size" then "1 =: size" is this message in the real
-                 * compiler, ch15/T1508; ours takes the new data-element), and "5 =: -a",
-                 * which the real compiler takes with a warning (STO05, BUGS.md B2). */
+                 * compiler, ch15/T1508; ours takes the new data-element). "5 =: -a" is
+                 * above (STO05). */
                 const planc_token *tt = tk(p);
                 fe_sym *tsym = tt->kind == PLANC_TOK_IDENT ? lookup(p, tt->text) : NULL;
                 int literal = tt->kind == PLANC_TOK_INT || tt->kind == PLANC_TOK_CHAR ||
@@ -2415,7 +2436,15 @@ static fe_node *parse_expr(parser *p, int min)
             continue;
         }
         {
-            int s = (t->sub == PLANC_OP_COLON && !p->ranges) ? 0 : binary_strength(t->sub);
+            /* ":" is a binary operator wherever an expression is read (in the real
+             * compiler kind 33H, priority 7, taken by the operator loop 0800F18A): "3 :"
+             * in a statement is read without a message and its operand follows (probe
+             * LEX40: "3 : =: b" gives only ILLEGAL SYNTAX "=:"). Until 2026-10-15 ours took
+             * it only inside a range. Not after a type: "INTEGER : late" or "mychar : x"
+             * behind a statement is ILLEGAL SYNTAX ":" (probes DCL20, DCL26, DCL27) - a
+             * type is no operand there. */
+            int s = (t->sub == PLANC_OP_COLON && !p->ranges && left->kind == N_TYPE)
+                        ? 0 : binary_strength(t->sub);
             fe_node *bin;
             if (s == 0 || s < min)
                 break;

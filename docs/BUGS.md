@@ -49,7 +49,9 @@ probe of B1 is left in `tests/oracle/TEXT-OPEN`.
 statement order check before the statement is read, and the body's catcher drops that whole
 statement; a lone ENDIF in parse state 3 is MISPLACED STATEMENT, in state 4 ILLEGAL SYNTAX) and
 CMD35 (at the end of the source inside a routine the only message is ILLEGAL MODULE
-TERMINATION).
+TERMINATION); STO05 (the store reads an operator word as its target and becomes that
+operator: "5 =: -a" is "5 - a", hence only the warning); LEX40 (":" is a binary operator
+wherever an expression is read, not after a type).
 
 **2026-10-14, closed from the list below:** IMP08 (the name behind a misplaced EXPORT is ILLEGAL
 SYNTAX, with probe MS13); DCL20, DCL26, DCL27 (a type word at the start of a statement behind the
