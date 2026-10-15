@@ -1,6 +1,6 @@
 # nd-lang - plan
 
-**Next:** phase K step 1, the map of the real PLANC-500 G front end against `src/fe`. Phase C's message work waits for it (owner 2026-10-15). B5 (DCL06) and B2 (B3) wait on a run of the real compiler on a CPU that is not nd500x's.
+**Next:** phase K, step K3 (the statement level on the real compiler's parse states and catchers); phase C's message work waits for it (owner 2026-10-15). B5 (DCL06) and B2 (B3) wait on a run of the real compiler on a CPU that is not nd500x's.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
@@ -72,7 +72,7 @@ address; the 681 message probes and the byte tests still pass.
 | # | Todo | Done when |
 |---|---|---|
 | K1 | (done 2026-10-15 in `docs/measurements/frontend-map-2026-10-15.md`: 4 routines read, 64 fitted to probes, 15 missing, 7 not settled; what is left is what the map names "not covered") The map: every routine of the PLANC-500 G front end (scanner, statement table and order check `08004C5A`, error catchers, declarations `080063D4`, expressions `0800D33C`/`0800F143`/`0800F451`, symbol table and its kinds, messages `080035A8`/`0800500A`/`080050C9`) with its address and what it does, and beside it the `src/fe` code that stands for it, marked "read from the binary" or "fitted to probes" | `docs/measurements/frontend-map-2026-10-15.md` covers the whole front end; its size is known |
-| K2 | Port the scanner to the real mechanism (`docs/measurements/lexer-real-2026-10-15.md` section 3, 22 differences) | each difference built, or named in `BUGS.md` |
+| K2 | The scanner leftovers (the rest is built, 2026-10-15, `docs/measurements/lexer-real-2026-10-15.md`): `$` going on with a run of operator characters needs the macro port (K2-1); the 20-character limit of a `$` command word; the length of a line joined with `&`; PLANC-100 F's scanner (K5) | each built or in `BUGS.md` |
 | K3 | Port the statement level: statement table, order check and parse states, the catchers as the real compiler has them | the probes and byte tests pass; no catcher emulated by a flag |
 | K4 | Port declarations and expressions (symbol kinds, operator priorities and codes from the real symbol table) | the same |
 | K5 | PLANC-100 F (Ghidra, `/PLANC-100-F00.PROG`): where F differs from G, for the ND-100 target | differences written; each built or named |
