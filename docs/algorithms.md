@@ -50,7 +50,7 @@ Contents: [1 overview](#1-overview) - [2 the chain](#2-the-chain-with-the-method
 | BRF converter `src/brf/` | one pass over the words of an a.out object, word by word into BRF groups | byte buffer | one | `src/brf/aout2brf.h`, `docs/be-nd100/design.md` 5 |
 | linter `src/lint/` | the front end, then rules that scan the token array | `lint_finding` array | front end once, each rule once | `docs/tools/lint-rules.md` |
 | language server `src/lsp/` | whole-document sync; the whole front end runs again for every change and for every hover, definition and outline request | open documents in an array; a JSON value tree per message | - | `docs/tools/lsp-notes.md` |
-| driver `src/driver/plancc.c` | runs front end, lowering and one emitter in a row; stops at the text file | - | - | file header |
+| driver `src/driver/planc.c` | runs front end, lowering and one emitter in a row; stops at the text file | - | - | file header |
 | test method | every rule is measured on the real compilers first, then compared: messages, output, bytes | probe files with golden files beside them | - | the skill file, `docs/how-it-builds.md` 6 |
 
 ## 2. The chain, with the method in each box
@@ -88,7 +88,7 @@ flowchart TB
     classDef todo fill:#f8fafc,stroke:#94a3b8,color:#475569,stroke-dasharray:5 4
 ```
 
-The picture shows the order of the work inside `plancc` and which method each step uses; what
+The picture shows the order of the work inside `planc` and which method each step uses; what
 happens after the emitters (assembler, linker, running) is in `docs/how-it-builds.md` and in
 section 8 below.
 
@@ -202,7 +202,7 @@ fails and always ends with an end-of-file token.
 
 **The limit on chained errors** is not in the scanner. The parser counts
 (`parse.c:bad_token_passed`), and `support.c:order_diagnostics` takes the later messages out.
-`plancc` sets the limit to 4, the linter and the language server leave it at 0.
+`planc` sets the limit to 4, the linter and the language server leave it at 0.
 
 ### 3.2 Data structures and cost
 
@@ -782,7 +782,7 @@ and flags, and **no textual form**: the `--emit-ir` switch and the round-trip te
 
 ### 7.3 A real example through all three emitters
 
-The program below was compiled on 2026-10-12 with the built `plancc`, once per target. The
+The program below was compiled on 2026-10-12 with the built `planc`, once per target. The
 emitter texts are what came out, with the data and start-up lines left off.
 
 ```
@@ -816,7 +816,7 @@ routine MAIN  is_main  stack = STACK
   LABEL 0
 ```
 
-**ND-500** (`plancc ALGO.PLNC`):
+**ND-500** (`planc ALGO.PLNC`):
 
 ```
         init d_STACK,$20:w,$1204:h
@@ -839,7 +839,7 @@ L0:
         call 0xf8000000,$0
 ```
 
-**ND-100** (`plancc --target 100 ALGO.PLNC`; `INTEGER` is 16 bits here, so the form after
+**ND-100** (`planc --target 100 ALGO.PLNC`; `INTEGER` is 16 bits here, so the form after
 lowering has size 2 where the one above has 4):
 
 ```
@@ -878,7 +878,7 @@ Lp5:    .word _5ERET
 Lp6:    .word _5QUIT
 ```
 
-**C** (`plancc --emit c ALGO.PLNC`):
+**C** (`planc --emit c ALGO.PLNC`):
 
 ```c
     B = planc_init((D0 + 0x0u), 20u, 1204u);
@@ -1105,7 +1105,7 @@ The switches, all of them:
 - `planc_options.data_layout` - which row of `layout.inc` is used (`fe_layout`);
 - `planc_options.max_chained_illegal_characters` - not a target switch: compiler against
   tools;
-- in `src/driver/plancc.c`: `--target 100|500` sets both of the first two and picks the
+- in `src/driver/planc.c`: `--target 100|500` sets both of the first two and picks the
   emitter; `--emit c` picks the C emitter and is refused together with `--target 100`.
 
 ### 8.1 Stage by stage
@@ -1246,7 +1246,7 @@ emitter runs.
 
 **(e) WebAssembly build of the front end for the editor: planned, not built.** It is in the
 goal (`PLAN.md`, "Goal"; `docs/frontend-design.md` 7), and nothing in `CMakeLists.txt` or in
-`vscode/` builds or loads it. The extension starts the native `planc-lsp` program
+`vscode/` builds or loads it. The extension starts the native `planc --lsp` program
 (`vscode/src/extension.ts`, setting `planc.serverPath`). No picture, because there is nothing
 to point at.
 
@@ -1500,7 +1500,7 @@ Files: `src/lsp/`. What it answers: `docs/tools/lsp-notes.md`.
 ```mermaid
 sequenceDiagram
     participant E as editor
-    participant S as planc-lsp
+    participant S as planc --lsp
     participant F as front end + lint rules
     E->>S: didChange, the whole text
     S->>S: set_document keeps the text
@@ -1536,7 +1536,7 @@ both times.
 
 ## 14. Driver, build and the test method
 
-**Driver** (`src/driver/plancc.c`): reads one source, runs `planc_analyse` with the include
+**Driver** (`src/driver/planc.c`): reads one source, runs `planc_analyse` with the include
 look-up `find_include`, prints the messages, runs `planc_lower`, then one of `nd500_emit`,
 `nd100_emit`, `c_emit`, and writes one text file. It does **not** run the assembler or the
 linker; the tests and the user do that. If anything is refused no output file is left.
@@ -1545,7 +1545,7 @@ linker; the tests and the user do that. If anything is refused no output file is
   sooner or later for users; today the end-to-end tests hold that sequence.
 
 **Build** (`CMakeLists.txt` and one per folder): plain C99, no dependencies, `-Wall -Wextra
--Wpedantic -Werror`; the front end is one static library (`plancfe`) that `plancc`, the
+-Wpedantic -Werror`; the front end is one static library (`plancfe`) that `planc`, the
 linter, the language server and the unit tests link. `parse.c` includes its four `.inc` files
 so that they share its `static` functions; they are one translation unit.
 

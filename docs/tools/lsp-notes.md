@@ -1,6 +1,6 @@
-# planc-lsp: what it does and what the protocol names were checked against
+# planc --lsp: what it does and what the protocol names were checked against
 
-`planc-lsp` is a Language Server Protocol server for PLANC in C99 with no dependencies. It
+`planc --lsp` is a Language Server Protocol server for PLANC in C99 with no dependencies. It
 speaks JSON-RPC 2.0 on standard input and output with `Content-Length` frames and takes no
 arguments.
 
@@ -54,7 +54,7 @@ name, `detail` the hover line.
 All three run the whole front end on the document for every request (no result is kept
 between requests), with no limit on chained `ILLEGAL CHARACTER` errors.
 
-**Diagnostics.** One entry for each finding `planc-lint` would print: `range`, `severity`
+**Diagnostics.** One entry for each finding `planc --lint` would print: `range`, `severity`
 (1 error, 2 warning), `code` (the id, such as `C011` or `L002`), `source` = `planc`,
 `message`. The range starts at the diagnostic's line and column and runs for its length.
 A finding inside an included file is shown on the `$INCLUDE` line of the open document

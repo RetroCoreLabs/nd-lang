@@ -56,8 +56,13 @@ target_compile_definitions(planc_unit_tests PRIVATE
   PLANC_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests"
   PLANC_TEST_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}")
 add_test(NAME unit COMMAND planc_unit_tests)
-add_executable(plancc src/driver/plancc.c)
-target_link_libraries(plancc PRIVATE plancfe plancbe500)
+# The one PLANC program: planc compiles, planc --lsp is the editor mode (the language
+# server, src/lsp), planc --lint the linter (src/lint). The target is planc_driver
+# because "planc" is the target of the runtime library (runtime/, libplanc); the file
+# is planc.
+add_executable(planc_driver src/driver/planc.c)
+set_target_properties(planc_driver PROPERTIES OUTPUT_NAME planc)
+target_link_libraries(planc_driver PRIVATE plancfe plancbe500 planclsp)
 add_subdirectory(src/ndlink)
 add_subdirectory(src/lint)
 add_subdirectory(src/lsp)

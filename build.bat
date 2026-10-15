@@ -99,6 +99,6 @@ if "%TARGET%"=="test" (
 
 echo.
 echo Build complete: %OUTDIR%\
-echo   The compiler:        %OUTDIR%\src\driver\plancc.exe  (look under %OUTDIR% if it moved)
+echo   The compiler:        %OUTDIR%\planc.exe  (planc --lsp: editor mode; planc --lint: linter)
 echo   The host runtime:    %OUTDIR%\runtime\libplanc.a
 endlocal

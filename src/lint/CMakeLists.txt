@@ -1,4 +1,4 @@
-# planc-lint - the command-line linter. Plain C99, nothing but the C library and the
+# The linter (planc --lint). Plain C99, nothing but the C library and the
 # front end library (through planc.h only). What it does: docs/tools/lint-rules.md.
 # Rule: no file here may include a header of src/fe other than planc.h. The linter and
 # the language server see the front end as any other user of the library does; what
@@ -13,6 +13,4 @@ add_library(planclint STATIC
 )
 target_include_directories(planclint PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(planclint PUBLIC plancfe plancjson)
-
-add_executable(planc-lint main.c)
-target_link_libraries(planc-lint PRIVATE planclint)
+# The command is "planc --lint" (src/driver/planc.c calls planc_lint_run).

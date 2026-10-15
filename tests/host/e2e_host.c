@@ -3,7 +3,7 @@
  *
  * For every program in the list below:
  *
- *   1. plancc --emit c   PLANC source      -> C text            (this repository)
+ *   1. planc --emit c   PLANC source      -> C text            (this repository)
  *   2. the C compiler    C text + libplanc -> a program         (the compiler CMake found)
  *   3. the program is run on this machine
  *   4. what it printed is compared, byte for byte, with NAME.out beside the source:
@@ -36,11 +36,11 @@
  * HOW LONG IT TAKES: about 8 minutes on a build tree on a Windows disk seen from WSL,
  *   since libplanc.a holds ndmonlib; it took about 70 seconds before (BUGS.md H5, open).
  *
- * Needs nothing from outside: the paths of plancc, the C compiler, the runtime library
+ * Needs nothing from outside: the paths of planc, the C compiler, the runtime library
  * and the probes are compile definitions (tests/host/CMakeLists.txt).
  *
  * Exit status: 0 every program printed the right text; 1 at least one did not, or was
- * refused by the host back end (it is named, with the reason plancc gave). A program
+ * refused by the host back end (it is named, with the reason planc gave). A program
  * that is refused is a failure: nothing is skipped and no number of failures is let
  * through.
  */
@@ -58,7 +58,7 @@
 
 typedef struct {
     const char *path;       /* under the probe directory, without the file type */
-    int         own_include; /* plancc gets "-I <directory of the probe>" (BE29: the
+    int         own_include; /* planc gets "-I <directory of the probe>" (BE29: the
                                 names file of MONITOR_CALL lies beside it) */
     int         host_probe; /* it lies in tests/host/probes */
     const char *date;       /* the tutorial mode: SOURCE_DATE_EPOCH for $DATE (MANIFEST,
@@ -341,10 +341,10 @@ static int one_program(const program *prog)
         snprintf(date_env, sizeof date_env, "SOURCE_DATE_EPOCH=%s ", prog->date);
 #endif
     /* 1. compile to C */
-    snprintf(log, sizeof log, "%s.plancc.log", work);
+    snprintf(log, sizeof log, "%s.planc.log", work);
     if (run("%s\"%s\" --emit c %s\"%s\" -o \"%s.c\" > \"%s\" 2>&1", date_env, E2E_PLANCC,
             include_opt, src, work, log) != 0) {
-        printf("%s %s: plancc --emit c did not compile it\n", prog->open ? fail_word : "REFUSED",
+        printf("%s %s: planc --emit c did not compile it\n", prog->open ? fail_word : "REFUSED",
                name);
         show_log(log);
         free(want);
@@ -357,7 +357,7 @@ static int one_program(const program *prog)
              "-o \"%s.exe\" " SYSLIBS " > \"%s\" 2>&1",
              E2E_CC, E2E_CFLAGS, E2E_RUNTIME_INCLUDE, work, E2E_RUNTIME_LIB, work, log);
     if (ok != 0) {
-        printf("%s %s: the C compiler did not take the text plancc wrote (%s.c)\n", fail_word,
+        printf("%s %s: the C compiler did not take the text planc wrote (%s.c)\n", fail_word,
                name, work);
         show_log(log);
         free(want);

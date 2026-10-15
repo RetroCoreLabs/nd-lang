@@ -198,7 +198,7 @@ static char *read_and_keep(void *ctx, const char *path, size_t *len)
     return text;
 }
 
-/* The order of the directories is the caller's: planc-lint puts the directory of the
+/* The order of the directories is the caller's: planc --lint puts the directory of the
  * source first and then each -I in the order given (planc_lint_run), the language
  * server the directory of the open file and then includePaths (publish_diagnostics
  * and analyse_document in src/lsp/server.c). Inside each directory the places are

@@ -2506,7 +2506,7 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
     if (!em.why)
         mod_check_names(&em);
 
-    out(&em, "# module %s: ND-100 code for nd100-as, written by plancc\n", unit->module);
+    out(&em, "# module %s: ND-100 code for nd100-as, written by planc\n", unit->module);
     out(&em, "\t.text\n");
     data_words = em.why ? 0 : emit_data(&em, 0, &placed);
     /* the routines in the order of the source, straight after the data (BE01 460). A

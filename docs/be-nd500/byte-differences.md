@@ -12,7 +12,7 @@ numbers it, an address like `0801BFD5` is a place in the real compiler
 ## 1. The comparison
 
 For every probe: the real compiler's object (`tests/bytes/golden/NAME.NRF`, written by the oracle,
-never edited) and our object (`plancc`, then `nd500-as -L`) are each loaded alone by the loader of
+never edited) and our object (`planc`, then `nd500-as -L`) are each loaded alone by the loader of
 `ndlink`. That gives the program bytes and the data bytes of the file as they lie in a domain. The
 two sides are compared byte for byte; an address field is compared by what it points at (an offset
 in the file's own program or data area, or a symbol outside the file by name and added number),

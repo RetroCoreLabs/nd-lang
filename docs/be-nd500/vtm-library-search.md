@@ -11,9 +11,9 @@ Date: 2026-10-12.
 - **Proof:** the objects made by the real PLANC-500 compiler link with no undefined
   reference when those two are added (section 5).
 - **One thing is still open, and it is in our compiler, not in a library:** objects made by
-  `plancc` leave 3 references undefined, to `BLANKSCREEN` (2) and `RESETSCREEN` (1). The
+  `planc` leave 3 references undefined, to `BLANKSCREEN` (2) and `RESETSCREEN` (1). The
   library and the real compiler's object both spell these with 10 letters, `BLANKSCREE` and
-  `RESETSCREE`; `plancc` writes 11.
+  `RESETSCREE`; `planc` writes 11.
 - **"36 undefined names" is 36 references to 11 names**, not 36 names (section 1).
 
 Trees named in this document:
@@ -33,7 +33,7 @@ named where they are used.
 ### 1.1 How the list was made
 
 `CHAT.PLNC`, `CHATARR.PLNC` and `CHATLIB.PLNC` (copies from `SINTRAN/XMSG/SINTRAN-CHAT` in
-the NDInsight repository) were compiled with `build/plancc -I tests/corpus/include`,
+the NDInsight repository) were compiled with `build/planc -I tests/corpus/include`,
 assembled with `nd500-as`, and linked with `build/src/ndlink/ndlink -v` against
 `XMP-500-B02.NRF`, `MON-CALL-LIB-A00.NRF` and `PLANC-LIB.NRF`. The linker answered:
 
@@ -289,9 +289,9 @@ All with `build/src/ndlink/ndlink`. "Step-1 libraries" are `XMP-500-B02.NRF`,
 
 | Objects | Libraries | Linker's answer |
 |---|---|---|
-| `plancc` objects | step-1 libraries | `36 undefined references; the first is 'VTDSCR'` (the message of that day; since 2026-10-12 `ndlink` writes such a domain marked "insufficiently loaded", prints `36 undefined entries on current domain.` and the list as the real linker does, and ends with status 2) |
-| `plancc` objects | + `INTERF.NRF` + `COBOL-85-LIB.NRF` | `3 undefined references; the first is 'BLANKSCREEN' at 47261B P01` |
-| `plancc` objects | + `INTERF.NRF` + `UNIQ-DIV-A00.NRF` | `3 undefined references; the first is 'BLANKSCREEN' at 47261B P01` |
+| `planc` objects | step-1 libraries | `36 undefined references; the first is 'VTDSCR'` (the message of that day; since 2026-10-12 `ndlink` writes such a domain marked "insufficiently loaded", prints `36 undefined entries on current domain.` and the list as the real linker does, and ends with status 2) |
+| `planc` objects | + `INTERF.NRF` + `COBOL-85-LIB.NRF` | `3 undefined references; the first is 'BLANKSCREEN' at 47261B P01` |
+| `planc` objects | + `INTERF.NRF` + `UNIQ-DIV-A00.NRF` | `3 undefined references; the first is 'BLANKSCREEN' at 47261B P01` |
 | real PLANC-500 objects | step-1 libraries | `36 undefined references` |
 | real PLANC-500 objects | + `INTERF.NRF` + `COBOL-85-LIB.NRF` | exit 0, `B.DOM written, link information ...H bytes` (on the day of this run, before the area was written, the message ended "without link information") |
 | real PLANC-500 objects | + `INTERF.NRF` + `UNIQ-DIV-A00.NRF` | exit 0, `C.DOM written, link information ...H bytes` (as above) |
@@ -301,7 +301,7 @@ The real PLANC-500 objects are `CHAT.NRF`, `CHATARR.NRF`, `CHATLIB.NRF` from
 
 Why 3 are left with our objects: the relocation count gives `BLANKSCREEN` 2 and
 `RESETSCREEN` 1. `INTERF.NRF` defines `BLANKSCREE` and `RESETSCREE`. The real compiler's
-`CHAT.NRF` refers to `BLANKSCREE` and `RESETSCREE` (decoded). `plancc`'s object refers to
+`CHAT.NRF` refers to `BLANKSCREE` and `RESETSCREE` (decoded). `planc`'s object refers to
 `BLANKSCREEN` and `RESETSCREEN`. This repository already has the measurement "Only 10
 characters count" for the real compiler (`docs/measurements/lexer-2026-10-11.md` line 53).
 
@@ -416,7 +416,7 @@ differently (section 4).
 - The `LINKER-AUTO-*.JOB` files and any LED installation description: not read for which
   library LED was linked from.
 - The parameter meanings of the VT routines beyond what `CHAT.PLNC` says in its comments.
-- Whether `plancc` cuts other external names at 10 letters; only `BLANKSCREEN` and
+- Whether `planc` cuts other external names at 10 letters; only `BLANKSCREEN` and
   `RESETSCREEN` were seen.
 - The one-byte difference between the two `DDBTABLES-G06.VTM` files.
 

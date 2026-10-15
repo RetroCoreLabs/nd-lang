@@ -257,7 +257,7 @@ say the same at the line of the first NAME, and a call with a number compiles. M
      15 LINES COMPILED.       1 DIAGNOSTICS.
 ```
 
-and `plancc --target 100 tests/oracle100/MC1.PLNC` without `-I` says `MC1.PLNC:9: THE
+and `planc --target 100 tests/oracle100/MC1.PLNC` without `-I` says `MC1.PLNC:9: THE
 MON-CALL-NAMES FILE WAS NOT FOUND`.
 
 ## 3. AND, OR, XOR between 16-bit values (WO1, WO2)

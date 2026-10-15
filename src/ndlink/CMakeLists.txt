@@ -46,7 +46,7 @@ add_test(NAME ndlink_unit COMMAND ndlink_unit_tests)
 add_test(NAME ndlink_oracle COMMAND ndlink_unit_tests --oracle)
 set_tests_properties(ndlink_oracle PROPERTIES SKIP_RETURN_CODE 77)
 
-# The whole way: plancc, nd500-as, ndlink, a run under the nd500x emulator, and the text
+# The whole way: planc, nd500-as, ndlink, a run under the nd500x emulator, and the text
 # the program prints compared with what the real compiler's program printed.
 # It needs the assembler, the emulator and the real PLANC library, none of which are in
 # this repository: set NDLINK_PLANC_LIB, ND500X and SINTRAN_ROOT (and ND500_AS if nd500-as
@@ -55,10 +55,10 @@ set_tests_properties(ndlink_oracle PROPERTIES SKIP_RETURN_CODE 77)
 # The paths below are those of this build; they are passed in so that none is written
 # into a source file.
 add_executable(e2e_nd500 tests/e2e_nd500.c)
-add_dependencies(e2e_nd500 plancc ndlink)
+add_dependencies(e2e_nd500 planc_driver ndlink)
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/e2e")
 target_compile_definitions(e2e_nd500 PRIVATE
-  E2E_PLANCC="$<TARGET_FILE:plancc>"
+  E2E_PLANCC="$<TARGET_FILE:planc_driver>"
   E2E_NDLINK="$<TARGET_FILE:ndlink>"
   E2E_PROBE_DIR="${CMAKE_SOURCE_DIR}/tests/oracle"
   E2E_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}/e2e")
@@ -72,11 +72,11 @@ set_tests_properties(e2e_nd500 PROPERTIES SKIP_RETURN_CODE 77)
 # line that passes fails it too. It needs what e2e_nd500 needs, and NDLINK_MON_LIB for the
 # programs that use MONITOR_CALL.
 add_executable(tutorial_nd500 tests/e2e_nd500.c)
-add_dependencies(tutorial_nd500 plancc ndlink)
+add_dependencies(tutorial_nd500 planc_driver ndlink)
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/e2e_tutorial")
 target_compile_definitions(tutorial_nd500 PRIVATE
   E2E_TUTORIAL=1
-  E2E_PLANCC="$<TARGET_FILE:plancc>"
+  E2E_PLANCC="$<TARGET_FILE:planc_driver>"
   E2E_NDLINK="$<TARGET_FILE:ndlink>"
   E2E_PROBE_DIR="${CMAKE_SOURCE_DIR}/tests/tutorial"
   E2E_NAMES_DIR="${CMAKE_SOURCE_DIR}/tests/oracle/be"
@@ -85,7 +85,7 @@ add_test(NAME tutorial_nd500 COMMAND tutorial_nd500)
 set_tests_properties(tutorial_nd500 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
 
 # The chat client and the chat server of the corpus (tests/corpus/ndinsight): compiled by
-# plancc, assembled by nd500-as, linked by ndlink against the real libraries with no
+# planc, assembled by nd500-as, linked by ndlink against the real libraries with no
 # undefined name, and the header of each domain compared with the header the real ND Linker
 # wrote for the same program (tests/ndlink/chat; docs/chat/status.md).
 # The libraries are real Norsk Data files and are not in this repository: set
@@ -94,10 +94,10 @@ set_tests_properties(tutorial_nd500 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
 # each one names. A program whose libraries are not all given is reported NOT RUN and the
 # program exits with 77, which ctest shows as "Skipped" - not as passed.
 add_executable(ndlink_chat tests/e2e_chat.c)
-add_dependencies(ndlink_chat plancc ndlink)
+add_dependencies(ndlink_chat planc_driver ndlink)
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/chat")
 target_compile_definitions(ndlink_chat PRIVATE
-  CHAT_PLANCC="$<TARGET_FILE:plancc>"
+  CHAT_PLANCC="$<TARGET_FILE:planc_driver>"
   CHAT_NDLINK="$<TARGET_FILE:ndlink>"
   CHAT_SOURCE_DIR="${CMAKE_SOURCE_DIR}/tests/corpus/ndinsight"
   CHAT_INCLUDE_DIR="${CMAKE_SOURCE_DIR}/tests/corpus/include"

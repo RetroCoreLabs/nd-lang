@@ -7,7 +7,7 @@
  *   rel_o      assembled for this test from the twelve lines below; it has one
  *              relocation of every kind nd500-as wrote in any object looked at
  *              (docs/ndlink/measurements.md section 12).
- *   LEX22.o    tests/ndlink/LEX22.o: tests/oracle/lex/LEX22.PLNC through plancc and
+ *   LEX22.o    tests/ndlink/LEX22.o: tests/oracle/lex/LEX22.PLNC through planc and
  *              nd500-as, as they were on 2026-10-11.
  */
 #include <stdlib.h>

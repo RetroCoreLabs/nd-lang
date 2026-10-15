@@ -29,8 +29,8 @@ which side moved. Rejected.
 
 ## 3. Chosen: the ND-500 back end leaves facts, the C back end reads them
 
-`plancc --emit c` runs the ND-500 back end over the same `ir_unit` first (the driver hands both back ends
-the same unit: `src/driver/plancc.c`). Its assembly text is thrown away. While it writes, it notes in a
+`planc --emit c` runs the ND-500 back end over the same `ir_unit` first (the driver hands both back ends
+the same unit: `src/driver/planc.c`). Its assembly text is thrown away. While it writes, it notes in a
 side table, keyed by the address of the IR node (`const ir_expr *` or `const ir_stmt *`; the IR is not
 changed), every place where the code it writes gives another value than the plain meaning of the IR:
 
@@ -67,7 +67,7 @@ than given a guessed tail call.
 
 ## 5. Order of the work (PLAN.md A4 to A9)
 
-1. DONE 2026-10-14: the side table (`src/ir/ir_facts.h`), the driver step (`src/driver/plancc.c`),
+1. DONE 2026-10-14: the side table (`src/ir/ir_facts.h`), the driver step (`src/driver/planc.c`),
    `KEEP` and `FROM` for the mark of section 26 (`regs.inc`: `fact_keep`, `fact_read`, the flags
    `diff` and `kept` of every register, merged at labels like `zext`; `emit_c.c`: `fact_read_c`,
    `fact_keep_c`, the copies `rg[4..7]`), and a third fact `STOP` that refuses a host compile

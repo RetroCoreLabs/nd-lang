@@ -1,10 +1,10 @@
-# planc-lint: what it reports, and what became of the rules of planc-lint.py
+# planc --lint: what it reports, and what became of the rules of planc-lint.py
 
-`planc-lint` runs the front end library on each file and prints every diagnostic, then runs
+`planc --lint` runs the front end library on each file and prints every diagnostic, then runs
 a small number of lint rules of its own on the token list.
 
 ```
-planc-lint [-I DIR]... [--target 100|500] [--format text|json] FILE...
+planc --lint [-I DIR]... [--target 100|500] [--format text|json] FILE...
 ```
 
 Output, one line per finding:
@@ -74,13 +74,13 @@ rules; they are numbered here in the order they stand in that file.
 
 Groups:
 
-- **a** - the front end already reports it. The message in the table is what `planc-lint`
+- **a** - the front end already reports it. The message in the table is what `planc --lint`
   printed for a small sample of the mistake on 2026-10-12.
 - **b** - a lint rule here (section 1).
 - **c** - not carried over. The reason is one of:
   - **compiler** - the old linter names a message of the real compiler for it. That is the
     front end's work, not a token check. For each of these a small sample was run through
-    `planc-lint` on 2026-10-12 and the front end said nothing. The old linter's notes were
+    `planc --lint` on 2026-10-12 and the front end said nothing. The old linter's notes were
     made on an ND-100; what PLANC-500 says for these samples was not measured here.
   - **symbols** - it needs to know what a name is bound to, its type, or its uses in other
     files. The token list cannot say. See `needed-from-front-end.md`.

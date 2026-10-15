@@ -2,7 +2,7 @@
 
 Written 2026-10-12. Everything here was measured: real objects of PLANC-500 G decoded group
 by group in order, real domains of ND Linker B01 compared byte by byte with the domain our
-whole chain made (`plancc`, `nd500-as -L`, `ndlink`). The real files are in
+whole chain made (`planc`, `nd500-as -L`, `ndlink`). The real files are in
 `tests/ndlink/order` (`LIST` there says what each link is).
 
 ## 1. In short

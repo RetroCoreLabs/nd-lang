@@ -13,7 +13,7 @@
  * NOT TESTED HERE: that the linter reports every malformed token where the compiler
  * driver gives up after four (the decision of 2026-10-12, at lint_analyse in
  * src/lint/lint.c). The front end's side of it is diag_text.chain_* in
- * tests/unit/test_diag_text.c; no case below runs planc-lint over LEX48, LEX65 or
+ * tests/unit/test_diag_text.c; no case below runs planc --lint over LEX48, LEX65 or
  * LEX66 and counts more messages than their .diag holds. Those three probes must
  * NOT be added to probes_print_what_the_real_compiler_says: there the linter is
  * meant to differ from the real compiler.
@@ -33,7 +33,7 @@ static int run(sbuf *out, sbuf *err, const char *a1, const char *a2, const char 
     char *argv[7];
     int   argc = 0;
 
-    argv[argc++] = (char *)"planc-lint";
+    argv[argc++] = (char *)"planc --lint";
     if (a1) argv[argc++] = (char *)a1;
     if (a2) argv[argc++] = (char *)a2;
     if (a3) argv[argc++] = (char *)a3;
@@ -276,7 +276,7 @@ static void exit_status_and_arguments(void)
 
     /* A file that cannot be read: status 2, said on the error stream. */
     CHECK_INT(run(&out, &err, bad, NULL, NULL, NULL, NULL), 2);
-    snprintf(want, sizeof want, "planc-lint: cannot read %s\n", bad);
+    snprintf(want, sizeof want, "planc --lint: cannot read %s\n", bad);
     CHECK_STR(err.data, want);
     CHECK_STR(out.data, "");
     sbuf_free(&out);
@@ -296,11 +296,11 @@ static void exit_status_and_arguments(void)
 
     /* Wrong arguments: status 2 and the usage line. */
     CHECK_INT(run(&out, &err, NULL, NULL, NULL, NULL, NULL), 2);
-    CHECK(strncmp(err.data, "usage: planc-lint", 17) == 0);
+    CHECK(strncmp(err.data, "usage: planc --lint", 17) == 0);
     sbuf_free(&out);
     sbuf_free(&err);
     CHECK_INT(run(&out, &err, "--format", "xml", good, NULL, NULL), 2);
-    CHECK(strncmp(err.data, "usage: planc-lint", 17) == 0);
+    CHECK(strncmp(err.data, "usage: planc --lint", 17) == 0);
     sbuf_free(&out);
     sbuf_free(&err);
     CHECK_INT(run(&out, &err, "--target", "68000", good, NULL, NULL), 2);
@@ -683,7 +683,7 @@ static void findings_are_in_line_order(void)
  * statements: probe tests/oracle/lex/LEX65. PLANC-500 G prints four ILLEGAL CHARACTER
  * messages and then nothing more to the end of the file. The owner decided 2026-10-12
  * that the COMPILER gives up the same way (planc_options.max_chained_illegal_characters;
- * plancc sets 4) and that the linter and the language server do not: they report every
+ * planc sets 4) and that the linter and the language server do not: they report every
  * one (PLAN.md "Decided by Ronny" item 2; docs/measurements/lexer-2026-10-11.md). */
 #define CHAIN_SOURCE                                                               \
     "MODULE lex65\nINTEGER ARRAY : stack(0:200)\nINTEGER : a, b\n"                 \

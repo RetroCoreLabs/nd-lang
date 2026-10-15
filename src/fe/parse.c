@@ -198,7 +198,7 @@ static const planc_token *peek1(parser *p)
  * of the language. The owner decided on 2026-10-12 that the COMPILER gives up the same
  * way and the tools do not (PLAN.md "Decided by Ronny" item 2;
  * docs/measurements/lexer-2026-10-11.md, "What the compiler does after ILLEGAL
- * CHARACTER"). So the limit is an option: plancc sets 4 (src/driver/plancc.c), the linter
+ * CHARACTER"). So the limit is an option: planc sets 4 (src/driver/planc.c), the linter
  * and the language server leave it 0 and report every malformed token. Do not write the
  * 4 in here.
  *
@@ -1636,7 +1636,7 @@ static fe_node *parse_postfix(parser *p, fe_node *n)
  * Changes the string node into a number node and returns 1, or gives the real
  * compiler's message and returns 0.
  *
- * Must stay in step with find_include in src/driver/plancc.c, which turns the name asked
+ * Must stay in step with find_include in src/driver/planc.c, which turns the name asked
  * for here into the file MON-CALL-NAMES.DATA in a directory given with -I; a copy of ND's
  * file lies in tests/corpus/include and beside the probes. Without the file every name
  * form is THE MON-CALL-NAMES FILE WAS NOT FOUND, as in the real compiler (probe BE29 as

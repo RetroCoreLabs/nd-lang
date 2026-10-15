@@ -12,7 +12,7 @@
 char *nd500_emit(const ir_unit *unit, size_t *len);
 
 /* The same, and the facts of the register memory are added to `facts` while the text is
- * written (src/ir/ir_facts.h): for `plancc --emit c`, which throws the text away. */
+ * written (src/ir/ir_facts.h): for `planc --emit c`, which throws the text away. */
 char *nd500_emit_facts(const ir_unit *unit, size_t *len, ir_facts *facts);
 
 /* FOR THE UNIT TESTS ONLY: sets the limits of the back end's own tables lower, so that a

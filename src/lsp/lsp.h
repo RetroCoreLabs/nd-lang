@@ -3,9 +3,9 @@
  *
  * The server is a function from one message to zero or more messages: lsp_handle takes
  * the JSON text of one message from the editor and gives back the JSON texts the server
- * sends because of it. The program (main.c) is a thin shell around that: it reads
- * frames from standard input and writes frames to standard output. The unit tests call
- * lsp_handle with strings and never start a process.
+ * sends because of it. The program is `planc --lsp` (src/driver/planc.c calls
+ * planc_lsp_serve, serve.c): it reads frames from standard input and writes frames to
+ * standard output. The unit tests call lsp_handle with strings and never start a process.
  *
  * Which parts of the Language Server Protocol are in, the field names used and where
  * they were checked: docs/tools/lsp-notes.md.
@@ -52,5 +52,10 @@ void lsp_bad_frame(lsp_server *s, const char *error, lsp_out *out);
 /* 1 once the "exit" notification has come. *status is then the exit status the
  * protocol asks for: 0 if "shutdown" came first, 1 if not. */
 int lsp_wants_exit(const lsp_server *s, int *status);
+
+/* The editor mode of the planc program (planc --lsp, src/driver/planc.c): serves
+ * standard input and output until "exit" or the end of the input (serve.c). Returns the
+ * exit status the protocol asks for. */
+int planc_lsp_serve(void);
 
 #endif /* PLANC_LSP_H */

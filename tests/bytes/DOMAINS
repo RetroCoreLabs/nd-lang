@@ -18,7 +18,7 @@
 #        else (tests/bytes/domains_nd500.c, "the exact places of an open domain"). To
 #        write such a list: state the places and run the test - it names every other
 #        difference.
-#   refused NAME SOURCE BUGS.md Xn: why   plancc does not compile SOURCE yet.
+#   refused NAME SOURCE BUGS.md Xn: why   planc does not compile SOURCE yet.
 #   notours NAME why                 a real domain our chain does not make (an object
 #        written by hand; an object of the real compiler that is broken).
 #
@@ -46,8 +46,8 @@ link CHAT xmp+screen+vtm+mon+planc corpus/ndinsight/CHAT corpus/ndinsight/CHATAR
 # tests/ndlink/order/LIST. Without it this test fails for that probe by name.
 #
 #
-# plancc does not compile the source yet, so our chain makes no domain (the test tries
-# it, and the line fails when plancc compiles the source):
+# planc does not compile the source yet, so our chain makes no domain (the test tries
+# it, and the line fails when planc compiles the source):
 refused PKA01 oracle/be/PKA01 BUGS.md A2: a row of bits declared "= other" has no bounds in the lowering ("an array whose bounds are not known here"); the real domain is tests/ndlink/whole/PKA01.packed and ndlink_oracle holds it for the real object
 #
 # Real domains our chain does not make. ndlink_oracle links their objects

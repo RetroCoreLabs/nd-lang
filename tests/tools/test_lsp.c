@@ -229,7 +229,7 @@ static void initialize_says_what_the_server_can_do(void)
           json_get(caps, "documentSymbolProvider")->type == JSON_BOOL &&
           json_get(caps, "documentSymbolProvider")->boolean == 1);
     CHECK_STR(json_str(json_get(json_get(json_get(v, "result"), "serverInfo"), "name")),
-              "planc-lsp");
+              "planc");
     json_free(v);
 
     /* A second initialize is an Invalid Request (-32600). */
@@ -490,7 +490,8 @@ static void document_messages_that_cannot_be_used(void)
 
 /* What a "file:" URI of TOOLS_TEST_DATA_DIR starts with (RFC 8089): "file://" and the
  * path when the path starts with a slash; "file:///" when it starts with a drive letter
- * ("file:///E:/..."), as on Windows - "file://E:/..." would make "E:" the host name. */
+ * ("file:///c:/Source/A.PLNC"), as on Windows - "file://c:/Source/A.PLNC" would make
+ * "c:" the host name. */
 static const char *data_uri_prefix(void)
 {
     return TOOLS_TEST_DATA_DIR[0] == '/' ? "file://" : "file:///";
@@ -1267,7 +1268,7 @@ static void bad_frame_answer(void)
  * statements: probe tests/oracle/lex/LEX65. PLANC-500 G prints four ILLEGAL CHARACTER
  * messages and then nothing more to the end of the file. The owner decided 2026-10-12
  * that the COMPILER gives up the same way (planc_options.max_chained_illegal_characters;
- * plancc sets 4) and that the linter and the language server do not: they report every
+ * planc sets 4) and that the linter and the language server do not: they report every
  * one (PLAN.md "Decided by Ronny" item 2; docs/measurements/lexer-2026-10-11.md). */
 #define CHAIN_SOURCE                                                               \
     "MODULE lex65\nINTEGER ARRAY : stack(0:200)\nINTEGER : a, b\n"                 \

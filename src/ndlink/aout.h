@@ -2,7 +2,7 @@
  * aout.h - reading the object files the nd500-as assembler writes ("a.out" files).
  *
  * This is the object format of the pcc-nd500 tool chain, which our own compiler goes
- * through: plancc writes assembly text, nd500-as turns it into such a file.
+ * through: planc writes assembly text, nd500-as turns it into such a file.
  *
  * Sources, and how they are cited:
  *   a.out.h   src/include/nd500/a.out.h in the pcc-nd500 repository: the layout and the

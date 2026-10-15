@@ -319,7 +319,7 @@ static void order_diagnostics(planc_result *res)
          * that compiler, not a rule of the language. The owner decided on 2026-10-12
          * (PLAN.md, "Decided by Ronny", item 2): the COMPILER gives up the same way by
          * default, the tools do not. So the limit is an option and 0 means none:
-         * plancc sets 4 (src/driver/plancc.c, --max-illegal-characters changes it); the
+         * planc sets 4 (src/driver/planc.c, --max-illegal-characters changes it); the
          * linter and the language server leave it 0 and report every malformed token.
          * Do not hard-wire 4 here and do not set it in the tools.
          *

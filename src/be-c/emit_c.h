@@ -18,7 +18,7 @@
  * likely value. What is refused today is listed in docs/host/design.md 8.
  * The unit must have been lowered with the ND-500's sizes and offsets: the runtime has
  * the ND-500's frame layout built in. The driver refuses "--emit c" with "--target 100"
- * for that reason (src/driver/plancc.c); this function does not test it itself.
+ * for that reason (src/driver/planc.c); this function does not test it itself.
  */
 char *c_emit(const ir_unit *unit, size_t *len, const char **why);
 

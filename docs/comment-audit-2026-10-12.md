@@ -9,7 +9,7 @@ What was done: comments only. No line of code was changed.
 - **Proof.** Every file that was edited was compared with a copy taken before the first edit,
   with the comments taken out of both (`gcc -fpreprocessed -dD -E -P`, white space squeezed):
   50 files, 50 times "same code". The build prints no warning and no error.
-  `plancc --emit c tests/oracle/be/BE01.PLNC` gives the same text before and after, byte for
+  `planc --emit c tests/oracle/be/BE01.PLNC` gives the same text before and after, byte for
   byte. `ctest -R 'host_unit|tools_unit'`: 3 of 3 passed.
 - **The unit suite is NOT 132 of 132, and was not before this audit either.**
   `planc_unit_tests` gave 119 passed and 13 failed before the first edit, and 117 passed and
@@ -93,7 +93,7 @@ Files: `src/fe/lexer.c`, `macros.inc`, `directives.inc`, `support.c`; tests
 | `$DATE` not built, fails loudly | PLAN "Not done"; new-findings B.12 (T1509) | `directives.inc`: `command` | added |
 | Commands read and ignored | PLAN phase 2, 3 | `directives.inc`: `command`, default | added |
 | Order of messages | MAC11 | `support.c`: `order_diagnostics` | there |
-| Chained ILLEGAL CHARACTER: 4 in plancc, 0 in the tools | PLAN "Decided by Ronny" 2; LEX48, 65, 66, 69 | `support.c`: `order_diagnostics`; `test_diag_text.c`; `test_lexer_oracle.c` | added |
+| Chained ILLEGAL CHARACTER: 4 in planc, 0 in the tools | PLAN "Decided by Ronny" 2; LEX48, 65, 66, 69 | `support.c`: `order_diagnostics`; `test_diag_text.c`; `test_lexer_oracle.c` | added |
 | Order of steps in an analysis | code | `support.c`: `planc_analyse`, `fe_sort_tokens` | added |
 | Test: a string over lines | LEX19 | `test_lexer.c`: `t_string_over_lines` | corrected (the case is still labelled "prints abcdef"; a block above says why that reading was wrong) |
 | Tests: the B1 shape, open string, reals | BUGS B1, B3; LEX12 | `test_lexer.c` | added |
@@ -177,7 +177,7 @@ line).
 
 ## 3. Host back end, runtime, driver
 
-Files: `src/be-c/emit_c.c`, `emit_c.h`, `runtime/*.c`, `runtime/*.h`, `src/driver/plancc.c`;
+Files: `src/be-c/emit_c.c`, `emit_c.h`, `runtime/*.c`, `runtime/*.h`, `src/driver/planc.c`;
 tests `tests/host/e2e_host.c`, `test_mon_binding.c`, `test_runtime.c`.
 
 | Item | Source of truth | File: function | State |
@@ -229,10 +229,10 @@ tests `tests/host/e2e_host.c`, `test_mon_binding.c`, `test_runtime.c`.
 | Terminal input | design 5a; review 3 | `planc_mon_ndmon.c` | there; break key and "never tried with a real terminal" added |
 | Call 0: files closed, scratch files deleted | review 5.3 | `planc_mon_ndmon.c`: `monitor` | added |
 | Registry counts | review 1 | `test_mon_binding.c`: `test_registry` | there |
-| `plancc` sets the chain limit 4 | PLAN "Decided" 2 | `plancc.c`: `main` | there (short); the decision and what is not measured added |
-| `plancc` refuses with "not compiled yet" | SKILL "What exists" | `plancc.c`: `main` | there |
-| `--emit c` with `--target 100` refused | SKILL | `plancc.c`: `main`; `emit_c.h` | added |
-| `-I` look-up also serves the names file; three copies of the name mapping | backend 1.19; PRE02, PRE05 | `plancc.c`: `find_include` | added |
+| `planc` sets the chain limit 4 | PLAN "Decided" 2 | `planc.c`: `main` | there (short); the decision and what is not measured added |
+| `planc` refuses with "not compiled yet" | SKILL "What exists" | `planc.c`: `main` | there |
+| `--emit c` with `--target 100` refused | SKILL | `planc.c`: `main`; `emit_c.h` | added |
+| `-I` look-up also serves the names file; three copies of the name mapping | backend 1.19; PRE02, PRE05 | `planc.c`: `find_include` | added |
 | The gate adds one line feed; what a pass does not prove; 8 minutes | HM 6; BUGS H5 | `e2e_host.c` head | there; H5 added |
 | Probe list must match `src/ndlink/tests/e2e_nd500.c` | code | `e2e_host.c` | added |
 | A refusal keeps the first reason only | design 8 | `emit_c.c`: `refuse`, `c_emit`; `emit_c.h` | added |
@@ -263,7 +263,7 @@ Files: `src/lint/*`, `src/lsp/*`, `tests/tools/*`. Not touched: `src/lint/main.c
 | Include search order; a missing file does not stop the tool | lsp-notes; PRE05 | `tool_files.c`: `tool_include` | added |
 | Line ends and the parity bit must match the front end | lint-rules rows 50, 52 | `tool_files.c`: `tool_end_position` | added |
 | Bytes handed on as they are | `lexer.c` `raw_at` | `tool_files.c`: `tool_read_file` | added |
-| Where planc-lint differs from the compiler on purpose | lint-rules | `planc_lint.c`: head | added |
+| Where planc --lint differs from the compiler on purpose | lint-rules | `planc_lint.c`: head | added |
 | Positions: bytes sent as UTF-16 units | lsp-notes "Positions" | `server.c`: head, `write_position` | there; pointers added |
 | What the server does not do | lsp-notes 2 | `server.c`: head, `lsp_handle` | added |
 | Protocol parts written from memory, never run in an editor | lsp-notes 3, 4 | `server.c`; `frame.c`; `main.c` | added |
@@ -272,7 +272,7 @@ Files: `src/lint/*`, `src/lsp/*`, `tests/tools/*`. Not touched: `src/lint/main.c
 | Semantic tokens come from the lexer alone | lsp-notes | `server.c`: `semantic_tokens` | added |
 | One piece per line for a token over a line end | LEX19 | `server.c`: `semantic_tokens` | there; evidence added |
 | Legend order must match in three places | lsp-notes | `server.c`: `ST_*`, `legend_json`; `test_lsp.c` | added |
-| Diagnostics are planc-lint's list | lsp-notes | `server.c`: `publish_diagnostics` | added |
+| Diagnostics are the list planc --lint prints | lsp-notes | `server.c`: `publish_diagnostics` | added |
 | Whole-document sync only | lsp-notes 1 | `server.c`: `do_initialize`, `do_did_change` | there; added at `do_initialize` |
 | What `planc_symbol_at` answers | needed-from-front-end 2a | `server.c`: `symbol_at_position` | added |
 | Hover text | needed-from-front-end 2a | `server.c`: `do_hover` | added |
@@ -1012,7 +1012,7 @@ manual line stands behind - or things that were measured, are not built, and hav
 - `src/ndlink/link.c`, `ndl_close`, line 1615: undefined references stop the link and no
   domain is written; the comment itself says the real linker writes one marked
   "insufficiently loaded".
-- The include name mapping exists three times (`find_include` in `src/driver/plancc.c`,
+- The include name mapping exists three times (`find_include` in `src/driver/planc.c`,
   `tool_include_file_name` in `src/lint/tool_files.c`, `test_include` in
   `tests/unit/test_files.c`) and the copies differ: two cut a name that is too long, one
   refuses it; two hand the front end the bare file name, one the host path. All three drop

@@ -18,11 +18,11 @@ target_compile_definitions(host_mon_tests PRIVATE
 add_test(NAME host_unit_mon COMMAND host_mon_tests)
 
 add_executable(e2e_host e2e_host.c)
-add_dependencies(e2e_host plancc planc)
+add_dependencies(e2e_host planc_driver planc)
 # Everything the test needs is passed in by the build: no environment variable, and no
 # path written into a source file.
 target_compile_definitions(e2e_host PRIVATE
-  E2E_PLANCC="$<TARGET_FILE:plancc>"
+  E2E_PLANCC="$<TARGET_FILE:planc_driver>"
   E2E_CC="${CMAKE_C_COMPILER}"
   E2E_CFLAGS="${CMAKE_C_FLAGS}"
   E2E_RUNTIME_INCLUDE="${CMAKE_SOURCE_DIR}/runtime"
@@ -37,11 +37,11 @@ add_test(NAME e2e_host COMMAND e2e_host)
 # natively yet in tests/tutorial/HOST-OPEN, each with its BUGS.md entry (PLAN.md phase 8
 # todo 1 (b)).
 add_executable(tutorial_host e2e_host.c)
-add_dependencies(tutorial_host plancc planc)
+add_dependencies(tutorial_host planc_driver planc)
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/tutorial")
 target_compile_definitions(tutorial_host PRIVATE
   E2E_TUTORIAL=1
-  E2E_PLANCC="$<TARGET_FILE:plancc>"
+  E2E_PLANCC="$<TARGET_FILE:planc_driver>"
   E2E_CC="${CMAKE_C_COMPILER}"
   E2E_CFLAGS="${CMAKE_C_FLAGS}"
   E2E_RUNTIME_INCLUDE="${CMAKE_SOURCE_DIR}/runtime"
@@ -84,7 +84,7 @@ add_test(NAME host_unit_screen COMMAND host_screen_tests)
 
 # ---- the chat on the host ---------------------------------------------------------------
 # The chat server and client of the NDInsight repository (tests/corpus/ndinsight, the same
-# bytes), compiled to C by plancc and linked with libplanc, ndlibxmsg and, for the client,
+# bytes), compiled to C by planc and linked with libplanc, ndlibxmsg and, for the client,
 # ndlibscreen. planc_monx (host handlers for five monitor calls ndmonlib has only a stub
 # for) is linked as an object: owner question Q19, runtime/planc_monx.c.
 set(CHAT_SOURCES ${CMAKE_SOURCE_DIR}/tests/corpus/ndinsight)
@@ -95,9 +95,9 @@ set(CHAT_INCLUDES ${CMAKE_SOURCE_DIR}/tests/corpus/include)
 function(chat_c program source out_var)
   set(out ${CMAKE_CURRENT_BINARY_DIR}/${program}_${source}.c)
   add_custom_command(OUTPUT ${out}
-    COMMAND plancc --emit c -I ${CHAT_INCLUDES} ${CHAT_SOURCES}/${source}.PLNC -o ${out}
-    DEPENDS plancc ${CHAT_SOURCES}/${source}.PLNC
-    COMMENT "plancc --emit c ${source} (${program})")
+    COMMAND planc_driver --emit c -I ${CHAT_INCLUDES} ${CHAT_SOURCES}/${source}.PLNC -o ${out}
+    DEPENDS planc_driver ${CHAT_SOURCES}/${source}.PLNC
+    COMMENT "planc --emit c ${source} (${program})")
   set(${out_var} ${out} PARENT_SCOPE)
 endfunction()
 

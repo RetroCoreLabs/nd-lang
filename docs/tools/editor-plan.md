@@ -69,7 +69,7 @@ The aim is one tree that the compiler, the linter and the language server all re
 Recommended: A, with the work split so the compiler's behaviour cannot change. Step one adds trivia, ranges and error
 nodes to the tokens and nodes and proves with the existing unit suite and the byte tests that no output of the compiler
 changes. Step two adds the recovery that the editor wants, behind an option the compiler does not set (the same way
-`max_chained_illegal_characters` already differs between `plancc` and the linter). Step three adds the use lists and
+`max_chained_illegal_characters` already differs between `planc` and the linter). Step three adds the use lists and
 the public API. C stays a later option for colours and folding only. This is Q17.
 
 ### Tests for the tree
@@ -91,7 +91,7 @@ guide (section 6).
    document links for include files, a status bar item with the target (ND-500, ND-100, host).
 3. Features that need the tree (section 3): find references, rename, completion, signature help, selection range,
    formatting, quick fixes (for example "add the missing ENDROUTINE"), inlay hints.
-4. Settings: the target machine, the include folders, the paths of `plancc`, `nd500-as`, `nd100-as`, `ndlink`, the
+4. Settings: the target machine, the include folders, the paths of `planc`, `nd500-as`, `nd100-as`, `ndlink`, the
    option for the number of chained errors, which lint rules are on.
 5. WebAssembly build of the front end so the extension also works in VS Code for the Web without a native server
    (plan phase 1 todo 14). The native server stays the main path.
@@ -102,7 +102,7 @@ guide (section 6).
 
 ### 5.1 Compile
 
-A VS Code task per target. The task runs the driver (`plancc`), then `nd500-as` or `nd100-as`, then `ndlink`, and the
+A VS Code task per target. The task runs the driver (`planc`), then `nd500-as` or `nd100-as`, then `ndlink`, and the
 problem matcher turns the compiler's message lines into entries in the Problems view. This works today at the command
 line; the task file and the matcher are new. The commands run in WSL on Windows (the assemblers live there), so the
 task uses `wsl` and path conversion; this has to be tried, not assumed.

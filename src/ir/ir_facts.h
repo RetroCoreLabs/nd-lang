@@ -5,7 +5,7 @@
  *   A host program must print what the real ND-500 program prints, also where that comes
  *   from the register memory of PLANC-500 G and not from the manual (owner, 2026-10-14,
  *   PLAN.md Q21). The rules of that memory live in ONE place, src/be-nd500/regs.inc. For
- *   `plancc --emit c` the ND-500 back end runs first over the same ir_unit (its text is
+ *   `planc --emit c` the ND-500 back end runs first over the same ir_unit (its text is
  *   thrown away) and notes here, keyed by the address of an IR node, each place where
  *   the code it writes gives another value than the plain meaning of the node. The C
  *   back end (src/be-c/emit_c.c) reads the notes. The IR itself is not changed.

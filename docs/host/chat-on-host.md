@@ -5,7 +5,7 @@ for section 6, MinGW GCC 16.2.0 from w64devkit on Windows). The compiler is the 
 
 ## 0. Result
 
-- **Both programs, compiled by `plancc --emit c`, link and run on the host.** The server prints
+- **Both programs, compiled by `planc --emit c`, link and run on the host.** The server prints
   the line the real one printed, `CHATSV: room open, port      4 command      5 trunk      6`.
   The client, driven with the script of the real runs, writes a console stream that equals the
   stream the REAL client wrote on real SINTRAN, token for token, except for two named places
@@ -20,7 +20,7 @@ for section 6, MinGW GCC 16.2.0 from w64devkit on Windows). The compiler is the 
 
 ## 1. What stopped them (the first link, before any of this existed)
 
-`plancc --emit c` went through for all four main sources. Linked with `libplanc.a` alone, every
+`planc --emit c` went through for all four main sources. Linked with `libplanc.a` alone, every
 name that was missing, from the linker's own list (`undefined reference to planc_p_NAME`):
 
 | Program | Missing names | Kinds |
@@ -131,7 +131,7 @@ sanitizers. `docs/host/windows-macos.md` has the commands.
 | Part | Result |
 |---|---|
 | Configure | works, 234 handlers found |
-| `plancc`, `libplanc`, `ndlibxmsg`, `ndxmsgd`, `ndlibscreen`, the six host test programs, `chat_host_server`, `chat_host_client` | build; no `-Werror` stop on GCC 16 for these targets |
+| `planc`, `libplanc`, `ndlibxmsg`, `ndxmsgd`, `ndlibscreen`, the six host test programs, `chat_host_server`, `chat_host_client` | build; no `-Werror` stop on GCC 16 for these targets |
 | `host_unit`, `host_unit_mon`, `host_unit_monlib`, `host_unit_monx`, `host_unit_xmsg`, `host_unit_screen` run natively | 160, 72, 37, 32, 191, 76 checks, 0 failed |
 | The pair, started by hand, the client's keys paced from a command script | joins `LOBBY` as `SYSTEM@D100`, `hello world`, `/who` panel, topic, `bye`; exit 0. Not compared with the real stream: the script was not the same |
 | `e2e_chat_host` | not run: it forks. It says NOT RUN and ends with 77 on Windows |

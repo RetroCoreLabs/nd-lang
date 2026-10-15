@@ -54,7 +54,7 @@ void tool_dir_of(const char *path, char *out, size_t cap);
  *     screen              ->  SCREEN.SYMB    the default type is SYMB (RM 10695)
  * Letters are made upper case, as SINTRAN does. This is the same rule the unit tests of
  * the front end use (tests/unit/test_files.c). Returns 0 if the name does not fit.
- * The compiler driver has a third copy (find_include in src/driver/plancc.c); the
+ * The compiler driver has a third copy (find_include in src/driver/planc.c); the
  * three must give the same name. What this mapping does NOT do that SINTRAN does
  * (the user's directory, then SYSTEM) is said at the function in tool_files.c. */
 int tool_include_file_name(const char *written, char *out, size_t cap);
@@ -122,7 +122,7 @@ void tool_end_position(const char *text, size_t len, uint32_t offset, uint32_t l
 
 /* ---- the command ------------------------------------------------------------------- */
 
-/* The whole of planc-lint except printing: reads the arguments (argv[0] is skipped),
+/* The whole of planc --lint except printing: reads the arguments (argv[0] is skipped),
  * does the work, puts what belongs on standard output into `out` and what belongs on
  * standard error into `err`, and returns the exit status:
  *     0  no errors (there may be warnings)

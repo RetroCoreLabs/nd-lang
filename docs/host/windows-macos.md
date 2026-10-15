@@ -11,7 +11,7 @@ Commands, by hand, from a shell where w64devkit's `bin` is first on `PATH`:
 
 ```
 cmake -S . -B build\win -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=gcc
-ninja -C build\win plancc planc ndlibxmsg ndlibscreen ndxmsgd chat_host_server chat_host_client
+ninja -C build\win planc planc ndlibxmsg ndlibscreen ndxmsgd chat_host_server chat_host_client
 ninja -C build\win host_unit_tests host_mon_tests host_monlib_tests host_monx_tests ^
                    host_xmsg_tests host_screen_tests
 ```
@@ -27,7 +27,7 @@ What was run (Debug build, no sanitizers, in a build folder of its own):
 | configure | works |
 | the targets above | build; no `-Werror` stop in the debug build (the stop of the release build is below) |
 | the six host unit programs, started with standard input from `NUL` | all pass: `host_unit` 160 checks, `host_unit_mon` 72, `host_unit_monlib` 37, `host_unit_monx` 32, `host_unit_xmsg` 195, `host_unit_screen` 76 |
-| the chat server and client, built by `plancc` and linked | build and link |
+| the chat server and client, built by `planc` and linked | build and link |
 | the pair by hand | joins `LOBBY` as `SYSTEM@D100`, `hello world`, `/who`, topic, `bye`, exit 0 (not the real script, not compared with the real stream) |
 | `build.bat`, `build.bat debug` | both stop, in code that is not the host track's: see the section below |
 | `e2e_chat_host`, `e2e_host` | `e2e_chat_host` says NOT RUN (77): it forks. `e2e_host` was not run on Windows |

@@ -1,7 +1,7 @@
 /*
- * planc_lint.c - the planc-lint command.
+ * planc_lint.c - the planc --lint command.
  *
- *     planc-lint [-I DIR]... [--target 100|500] [--format text|json] FILE...
+ *     planc --lint [-I DIR]... [--target 100|500] [--format text|json] FILE...
  *
  * Runs the front end on every FILE and prints each diagnostic as
  *
@@ -25,17 +25,18 @@
  * Exit status: 0 no errors, 1 at least one error, 2 a file could not be read or the
  * arguments were wrong. A file that cannot be read does not stop the others.
  *
- * main() is in main.c; everything else is here so that the unit tests can call it.
+ * main() is in src/driver/planc.c (planc --lint); everything else is here so that the unit
+ * tests can call it.
  *
  * WHERE THIS IS NOT THE COMPILER, on purpose:
  *   - no limit on chained ILLEGAL CHARACTER errors: every malformed token is printed,
- *     where plancc and the real PLANC-500 G go quiet after the fourth (lint_analyse in
+ *     where planc and the real PLANC-500 G go quiet after the fourth (lint_analyse in
  *     lint.c has the decision and its evidence);
  *   - a missing $INCLUDE file is one error (F1003) and the rest of the source is still
  *     checked; the real compiler stops there (probe PRE05);
  *   - --target only says what $TARGET-MACHINE gives and which messages depend on it.
  *     The sizes stay the ND-500's (planc_options.data_layout is not set).
- * There is no option to get the compiler's behaviour back: for that, run plancc.
+ * There is no option to get the compiler's behaviour back: for that, run planc.
  *
  * The text line format "file:line:column: severity: text [id]" and the JSON field
  * names are written down in docs/tools/lint-rules.md and checked by the unit tests
@@ -48,7 +49,7 @@
 #include <string.h>
 
 static const char usage[] =
-    "usage: planc-lint [-I DIR]... [--target 100|500] [--format text|json] FILE...\n";
+    "usage: planc --lint [-I DIR]... [--target 100|500] [--format text|json] FILE...\n";
 
 int planc_lint_run(int argc, char **argv, sbuf *out, sbuf *err)
 {
@@ -62,7 +63,7 @@ int planc_lint_run(int argc, char **argv, sbuf *out, sbuf *err)
     lint_findings_init(&all);
     paths = (const char **)malloc((size_t)(argc > 0 ? argc : 1) * sizeof *paths);
     if (paths == NULL) {
-        sbuf_adds(err, "planc-lint: out of memory\n");
+        sbuf_adds(err, "planc --lint: out of memory\n");
         return 2;
     }
 
@@ -103,7 +104,7 @@ int planc_lint_run(int argc, char **argv, sbuf *out, sbuf *err)
 
         text = tool_read_file(paths[p], &len);
         if (text == NULL) {
-            sbuf_addf(err, "planc-lint: cannot read %s\n", paths[p]);
+            sbuf_addf(err, "planc --lint: cannot read %s\n", paths[p]);
             status = 2;
             continue;
         }
@@ -118,7 +119,7 @@ int planc_lint_run(int argc, char **argv, sbuf *out, sbuf *err)
         for (d = 0; d < dirs.ndirs; d++)
             tool_files_add_dir(&files, dirs.dirs[d]);
         if (!lint_analyse(paths[p], text, len, &files, target, &all)) {
-            sbuf_adds(err, "planc-lint: out of memory\n");
+            sbuf_adds(err, "planc --lint: out of memory\n");
             status = 2;
         }
         tool_files_free(&files);
@@ -153,7 +154,7 @@ int planc_lint_run(int argc, char **argv, sbuf *out, sbuf *err)
     if (json)
         sbuf_adds(out, all.n ? "\n]\n" : "]\n");
     if (out->failed) {
-        sbuf_adds(err, "planc-lint: out of memory\n");
+        sbuf_adds(err, "planc --lint: out of memory\n");
         status = 2;
     }
 

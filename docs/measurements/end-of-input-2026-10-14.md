@@ -136,7 +136,7 @@ section 3, and the lane-1 outputs of `IN01` and `IN02` were measured again (BUGS
 
 `runtime/planc_mon_ndmon.c` with the fixed ndmonlib: standard input that has ended gives
 InByte's error return with code 3, as SINTRAN III does at the end of a file; a terminal
-still waits inside the read. EOF01 run natively (plancc `--emit c`, the runtime library,
+still waits inside the read. EOF01 run natively (planc `--emit c`, the runtime library,
 `PLANC_SINTRAN_ROOT` a folder with `GUEST/EOFDATA.DATA`) printed exactly the lane-2 output
 of section 3. Held by `tests/host/test_mon_binding.c`, `test_end_of_input` (fails on the
 runtime before the change).

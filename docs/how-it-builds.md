@@ -39,8 +39,8 @@ flowchart LR
     BC --> RH["runs natively<br/>Linux, Windows, macOS"]:::run
     B100 -.-> R100["runs on the ND-100"]:::run
 
-    CHK --> LINT["planc-lint"]:::ours
-    CHK --> LSP["planc-lsp + VS Code"]:::ours
+    CHK --> LINT["planc --lint"]:::ours
+    CHK --> LSP["planc --lsp + VS Code"]:::ours
 
     classDef file fill:#dbeafe,stroke:#2563eb,color:#0f172a
     classDef ours fill:#dcfce7,stroke:#16a34a,color:#0f172a
@@ -52,7 +52,7 @@ flowchart LR
 
 One front end serves the compiler, the linter and the language server. The linter and the
 language server stop after the checks; only the compiler lowers to the intermediate form.
-The driver is `plancc [-I DIR] [--target 100|500] [--emit c] FILE.PLNC -o OUT`.
+The driver is `planc [-I DIR] [--target 100|500] [--emit c] FILE.PLNC -o OUT`.
 
 Read more: `docs/frontend-design.md`, `docs/ir.md`. Which method each box uses, what the
 other methods were and why they were not taken: `docs/algorithms.md`.
@@ -61,7 +61,7 @@ other methods were and why they were not taken: `docs/algorithms.md`.
 
 ```mermaid
 flowchart LR
-    SRC["PROG.PLNC"]:::file --> CC["plancc<br/>front end + ND-500 emitter"]:::ours
+    SRC["PROG.PLNC"]:::file --> CC["planc<br/>front end + ND-500 emitter"]:::ours
     CC --> ASM["PROG.s<br/>assembly text"]:::file
     ASM --> AS["nd500-as"]:::tool
     AS --> OBJ["PROG.o<br/>a.out object"]:::file
@@ -106,7 +106,7 @@ Read more: `docs/be-nd500/code-patterns.md`, `docs/ndlink/measurements.md`.
 
 ```mermaid
 flowchart LR
-    SRC["PROG.PLNC"]:::file --> CC["plancc --emit c<br/>front end + C emitter"]:::ours
+    SRC["PROG.PLNC"]:::file --> CC["planc --emit c<br/>front end + C emitter"]:::ours
     CC --> C["PROG.c"]:::file
     C --> HCC["host C compiler<br/>GCC, MinGW GCC on Windows"]:::tool
     RT["libplanc<br/>runtime library"]:::ours --> HCC
@@ -135,7 +135,7 @@ Read more: `docs/host/design.md`, `docs/host/ndmonlib-review.md`.
 
 ```mermaid
 flowchart LR
-    SRC["PROG.PLNC"]:::file --> CC["plancc --target 100<br/>front end + ND-100 emitter"]:::todo
+    SRC["PROG.PLNC"]:::file --> CC["planc --target 100<br/>front end + ND-100 emitter"]:::todo
     CC -.-> ASM["PROG.s<br/>assembly text"]:::file
     ASM -.-> AS["nd100-as"]:::tool
     AS -.-> OBJ["object file"]:::file
@@ -238,7 +238,7 @@ A probe that does not pass a check is named in a list with its cause (`tests/ora
 
 | Part | Where it comes from |
 |---|---|
-| front end, intermediate form, back ends, `plancc`, `ndlink`, `libplanc`, linter, language server, VS Code extension | this repository |
+| front end, intermediate form, back ends, `planc`, `ndlink`, `libplanc`, linter, language server, VS Code extension | this repository |
 | `nd500-as`, `nd500-dis` | the pcc-nd500 repository |
 | `nd100-as` | the nd100-as / nd100-tools repositories |
 | `nd500x`, `nd100x` | the emulator repositories |

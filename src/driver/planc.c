@@ -1,8 +1,18 @@
 /*
- * plancc.c - the compiler driver, as far as the compiler goes today.
+ * planc.c - the planc program: the one program of the PLANC language.
  *
- *     plancc [-I DIR]... [--target 100|500] [--emit c] [--max-illegal-characters N]
- *            SOURCE.PLNC -o OUT.s
+ *     planc [-I DIR]... [--target 100|500] [--emit c] [--max-illegal-characters N]
+ *           SOURCE.PLNC -o OUT.s                  the compiler (this file)
+ *     planc --lsp                                 the editor mode: the language server
+ *                                                 on standard input and output
+ *                                                 (planc_lsp_serve, src/lsp/serve.c)
+ *     planc --lint [-I DIR]... [--target 100|500] [--format text|json] FILE...
+ *                                                 the linter (planc_lint_run,
+ *                                                 src/lint/planc_lint.c)
+ *
+ * --lsp and --lint must be the first argument; what follows --lint is the linter's.
+ *
+ * The compiler:
  *
  * Reads one PLANC source, runs the front end on it, turns the result into the
  * intermediate form and that into ND-500 assembly text for nd500-as.
@@ -50,6 +60,8 @@
 #include "emit.h"
 #include "emit100.h"
 #include "emit_c.h"
+#include "lint.h"
+#include "lsp.h"
 #include "planc.h"
 #include "planc_lower.h"
 
@@ -139,8 +151,29 @@ static planc_source *find_include(void *user, const char *name)
 
 static void usage(void)
 {
-    fputs("usage: plancc [-I DIR]... [--target 100|500] [--emit c]\n"
-          "              [--max-illegal-characters N] SOURCE.PLNC -o OUT\n", stderr);
+    fputs("usage: planc [-I DIR]... [--target 100|500] [--emit c]\n"
+          "             [--max-illegal-characters N] SOURCE.PLNC -o OUT\n"
+          "       planc --lsp\n"
+          "       planc --lint [-I DIR]... [--target 100|500] [--format text|json] FILE...\n",
+          stderr);
+}
+
+/* planc --lint ...: the linter. argv[0] is "--lint", the rest are its arguments. */
+static int run_lint(int argc, char **argv)
+{
+    sbuf out, err;
+    int  status;
+
+    sbuf_init(&out);
+    sbuf_init(&err);
+    status = planc_lint_run(argc, argv, &out, &err);
+    fwrite(out.data, 1, out.len, stdout);
+    fwrite(err.data, 1, err.len, stderr);
+    if (fflush(stdout) != 0 && status == 0)
+        status = 2;                 /* the output could not be written */
+    sbuf_free(&out);
+    sbuf_free(&err);
+    return status;
 }
 
 int main(int argc, char **argv)
@@ -157,6 +190,16 @@ int main(int argc, char **argv)
     const char       *why = NULL;
     include_dirs      dirs;
     planc_options     opt;
+
+    if (argc >= 2 && strcmp(argv[1], "--lsp") == 0) {
+        if (argc != 2) {
+            usage();
+            return 1;
+        }
+        return planc_lsp_serve();
+    }
+    if (argc >= 2 && strcmp(argv[1], "--lint") == 0)
+        return run_lint(argc - 1, argv + 1);
 
     memset(&dirs, 0, sizeof dirs);
     memset(&opt, 0, sizeof opt);
@@ -222,7 +265,7 @@ int main(int argc, char **argv)
 
     text = read_file(in_path, &len);
     if (text == NULL) {
-        fprintf(stderr, "plancc: cannot read %s\n", in_path);
+        fprintf(stderr, "planc: cannot read %s\n", in_path);
         return 1;
     }
     src = planc_source_from_buffer(in_path, text, len);   /* copies the text */
@@ -231,7 +274,7 @@ int main(int argc, char **argv)
     opt.include_user = &dirs;
     res = src ? planc_analyse(src, &opt) : NULL;
     if (res == NULL) {
-        fputs("plancc: out of memory\n", stderr);
+        fputs("planc: out of memory\n", stderr);
         planc_source_free(src);
         return 1;
     }
@@ -259,7 +302,7 @@ int main(int argc, char **argv)
      * mix is refused here. A native build with ND-100 sizes does not exist (PLAN.md,
      * "Monitor calls"). */
     if (emit_c && opt.data_layout == 100) {
-        fputs("plancc: --emit c with --target 100: the host back end has the ND-500 sizes\n",
+        fputs("planc: --emit c with --target 100: the host back end has the ND-500 sizes\n",
               stderr);
         planc_free(res);
         planc_source_free(src);
@@ -280,7 +323,7 @@ int main(int argc, char **argv)
         memset(&facts, 0, sizeof facts);
         nd500_text = nd500_emit_facts(unit, NULL, &facts);
         if (nd500_text == NULL) {
-            fputs("plancc: the ND-500 back end does not compile this, so the host back end "
+            fputs("planc: the ND-500 back end does not compile this, so the host back end "
                   "cannot know what the real program prints\n", stderr);
             ir_facts_free(&facts);
             planc_free(res);
@@ -295,12 +338,12 @@ int main(int argc, char **argv)
                  : nd500_emit(unit, &assembly_len);
     if (assembly == NULL) {
         if (opt.data_layout == 100)
-            fprintf(stderr, "plancc: the ND-100 back end does not compile this yet: %s\n",
+            fprintf(stderr, "planc: the ND-100 back end does not compile this yet: %s\n",
                     why ? why : "no reason given");
         else if (emit_c)
-            fprintf(stderr, "plancc: %s\n", why ? why : "the host back end gave no text");
+            fprintf(stderr, "planc: %s\n", why ? why : "the host back end gave no text");
         else
-            fputs("plancc: the ND-500 back end gave no text\n", stderr);
+            fputs("planc: the ND-500 back end gave no text\n", stderr);
         planc_free(res);
         planc_source_free(src);
         return 1;
@@ -308,7 +351,7 @@ int main(int argc, char **argv)
     out = fopen(out_path, "wb");
     if (out == NULL || fwrite(assembly, 1, assembly_len, out) != assembly_len ||
         fclose(out) != 0) {
-        fprintf(stderr, "plancc: cannot write %s\n", out_path);
+        fprintf(stderr, "planc: cannot write %s\n", out_path);
         if (out != NULL)
             remove(out_path);
         free(assembly);

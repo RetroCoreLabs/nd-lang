@@ -199,7 +199,7 @@ lines (`src/fe/parse.c`); the three probes are in `tests/oracle/MANIFEST`. The e
 
 PLANC-500 G answers `ILLEGAL SYNTAX "ROUTINE"` to a routine declared behind a statement
 (`docs/be-nd500/byte-differences.md` 16.1, a throw-away probe of round ten; the skill file says the
-same). That round noted that our front end takes the source. Re-checked 2026-10-12 with `planc-lint` on
+same). That round noted that our front end takes the source. Re-checked 2026-10-12 with `planc --lint` on
 a routine with an inner routine after `1 =: x`: it gives three messages (`EXPRESSION DOES NOT STORE A
 VALUE`, `ILLEGAL SYNTAX ":"`, `MISPLACED STATEMENT "ENDROUTINE"`), so today ours does refuse it, with
 other text than the real one. The throw-away probe was not kept and the exact form it had is not
@@ -244,9 +244,9 @@ VOID, VOID`), 40 (a parameter named like a module name with an initial value), 4
 twice: `ILLEGAL PREDECLARATION`), 45 (a local with an initial value: `INITIAL VALUE ILLEGAL HERE`), 46
 (more parameter names than types), 47 (wrong number or type of arguments), 49 (a line over 108
 characters: `LINE IS TOO LONG`, limit not measured). Some of these were built in the front-end rounds of
-2026-10-12 since the document was written; checked today with `planc-lint` on small sources: 42 gives
+2026-10-12 since the document was written; checked today with `planc --lint` on small sources: 42 gives
 `MISPLACED STATEMENT "IMPORT"`; 43 gives the warning `IDENTIFIER ALREADY SPECIFIED/DECLARED` (the row
-says the real text is `ILLEGAL PREDECLARATION`); 45 gives nothing in the front end and `plancc` stops
+says the real text is `ILLEGAL PREDECLARATION`); 45 gives nothing in the front end and `planc` stops
 later with `not compiled yet: a start value or an equivalence inside a routine`. The other rows were
 not re-checked. **To do:** one probe per row on PLANC-500 G (and PLANC-100 F where the rule differs),
 the real message, built in the front end, the row struck from the document.
@@ -800,7 +800,7 @@ rounded.
 Without the option `-L` such a symbol is not in the object (`symtab.c`). An exported PLANC name
 that starts with L was not defined for other objects, and nothing said so (probe BE43,
 `LONGDATANA`). **Done here:** the tests call `nd500-as -L`. **Open:** anyone who assembles the
-compiler's text by hand must do the same; `plancc` does not call the assembler itself. C3 is
+compiler's text by hand must do the same; `planc` does not call the assembler itself. C3 is
 about the same letter.
 
 ### C7 - Jumps: the forms are the real compiler's now; two things are left
@@ -1282,12 +1282,12 @@ of records as a component of a record or as a local.
 
 ### C14 - A data-element of the module declared twice: the compiler ended with a signal (fixed), two types are refused
 
-**Seen in:** `plancc --target 500 tests/oracle/dcl/DCL11.PLNC` (`INTEGER : x, y, x := 4`)
+**Seen in:** `planc --target 500 tests/oracle/dcl/DCL11.PLNC` (`INTEGER : x, y, x := 4`)
 ended with `abort()`, exit 134: the lowering named the second data-element `X.2`, and the
 pass that sizes the jumps could not read `w move d_X.2,r.36`. **Two causes, both fixed
 2026-10-12:**
 - a line the size pass cannot read ended the PROCESS (`abort()` in `nd500_emit`). It ends
-  the compile now: the message, no text, a non-zero exit of `plancc`;
+  the compile now: the message, no text, a non-zero exit of `planc`;
 - what a twice-declared name means was built by likeness and was wrong. Measured (probes
   `dcl/DCL11`, `dcl/RD01`): PLANC-500 G warns, gives the second declaration room and its
   start value, and the NAME GOES ON MEANING THE FIRST data-element. Built so in
@@ -1309,7 +1309,7 @@ one routine, no free register, more than 64 indexed operands in one statement, m
 turning them into a refused compile needs a way out of the middle of the emitter.
 **Done in round five:** all five end the COMPILE now - one message that names the limit
 and the source line (`nd500 back end: more than 64 CASE statements inside each other
-(source line 13)`), no text, a non-zero exit of `plancc`. `nd500_emit` sets a way back
+(source line 13)`), no text, a non-zero exit of `planc`. `nd500_emit` sets a way back
 with `setjmp` and `limit_hit` (`src/be-nd500/emit.c`) goes there; the unit case
 `be_nd500.limits` reaches each of the five with the limits set low
 (`nd500_emit_test_limits`). **Left:** `src/be-nd500/packed.inc` has one `abort()` of its
@@ -2571,7 +2571,7 @@ load: CHAT, CHATARR, CHATLIB and the libraries of `CHATCC:MODE`). The two causes
 What the entry said while it was open:
 
 `CHATARR.PLNC` of the chat system (1069 lines with its includes counted; a module
-without a main program) compiles with `plancc --target 100` since 32-bit values are
+without a main program) compiles with `planc --target 100` since 32-bit values are
 built, and the real PLANC-100 F compiles it with 0 diagnostics (measured 2026-10-13; the
 real object is not in the repository: the source imports from four other modules and
 was run through the oracle alone, which gives the object and a failed load). Compared
@@ -3133,7 +3133,7 @@ The gate `tutorial_nd500` (card T46; `src/ndlink/tests/e2e_nd500.c` in its tutor
 of `tests/tutorial/MANIFEST` that has a real output through ours for the ND-500 and compares what it prints
 with what the real PLANC-500 G's program printed. First run: 174 programs, 131 with a real output, 106
 print the same, 25 not. `T1207` was fixed the same day (NEW and DISPOSE do not call the handler in force,
-probe `tests/oracle/be/ND01`). The 24 that are left are refused by `plancc` by name; each is a line of
+probe `tests/oracle/be/ND01`). The 24 that are left are refused by `planc` by name; each is a line of
 `tests/tutorial/OPEN` under one of the entries below, and the gate fails when one of them starts to pass
 until its line is taken out. Every one is a construct the real compiler takes: one card each, probe first.
 

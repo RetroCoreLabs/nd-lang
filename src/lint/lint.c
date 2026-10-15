@@ -12,7 +12,7 @@
  * it really needs to know what a name is bound to or its type (old rules 6, 16, 19, 53,
  * 54, 55: docs/tools/needed-from-front-end.md section 3), and not when the real
  * compiler has a message for the mistake - then the message belongs in the front end
- * (the 17 "compiler" rows of that table), so that plancc, the linter and the editor
+ * (the 17 "compiler" rows of that table), so that planc, the linter and the editor
  * all give it.
  *
  * A rule may only report what was MEASURED on the real tools. L002 and L003 rest on
@@ -504,9 +504,9 @@ int lint_analyse(const char *name, const char *text, size_t len, tool_files *fil
      * in a row with no good statement between them (probes LEX48, LEX65, LEX66:
      * docs/measurements/lexer-2026-10-11.md, "What the compiler does after ILLEGAL
      * CHARACTER"). That looks like a fault of the real compiler. The compiler driver
-     * copies it (src/driver/plancc.c sets 4) so that its messages are the real ones; a
+     * copies it (src/driver/planc.c sets 4) so that its messages are the real ones; a
      * tool that helps somebody fix a file must not go quiet.
-     * LIMIT: so for a source with such a chain planc-lint prints more than plancc and
+     * LIMIT: so for a source with such a chain planc --lint prints more than planc and
      * more than the real compiler; the C ids are the same, the list is longer. No case
      * in tests/tools/test_lint.c checks this; the front end's own cases are
      * diag_text.chain_no_limit_reports_every_illegal_character and its two

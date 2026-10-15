@@ -305,7 +305,7 @@ static void forget(struct regmem *rm, int i)
 /*
  * THE FACTS FOR A HOST PROGRAM (src/ir/ir_facts.h; docs/host/register-memory-on-host.md)
  *
- * When `plancc --emit c` runs this back end first (nd500_emit_facts), fact_sink is set and
+ * When `planc --emit c` runs this back end first (nd500_emit_facts), fact_sink is set and
  * the register memory says where its code gives another value than the plain meaning of
  * the intermediate form: KEEP - the value of a node went into a register; FROM - a read
  * was served from a register that may hold another value than its data-element. Nothing

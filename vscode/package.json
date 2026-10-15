@@ -1,7 +1,7 @@
 {
   "name": "planc",
   "displayName": "PLANC",
-  "description": "PLANC (Norsk Data) language support: colouring and diagnostics from the planc-lsp language server.",
+  "description": "PLANC (Norsk Data) language support: colouring and diagnostics from the planc compiler in its editor mode (planc --lsp).",
   "version": "0.1.0",
   "publisher": "retrocorelabs",
   "repository": {
@@ -44,8 +44,8 @@
       "properties": {
         "planc.serverPath": {
           "type": "string",
-          "default": "planc-lsp",
-          "description": "The planc-lsp program. A bare name is looked for on the PATH."
+          "default": "planc",
+          "description": "The planc program (started with --lsp). A bare name is looked for on the PATH."
         },
         "planc.includePaths": {
           "type": "array",

@@ -6,7 +6,7 @@ day; section 8 has the second run).
 
 ## Result in six lines
 
-- **Our chain builds both programs.** `plancc`, `nd500-as -L` and `ndlink` compile, assemble
+- **Our chain builds both programs.** `planc`, `nd500-as -L` and `ndlink` compile, assemble
   and link the client (3 sources, 5 libraries) and the server (2 sources, 3 libraries) with no
   undefined name.
 - **The linker is right for both.** `ndlink` fed the REAL compiler's objects writes the real
@@ -80,7 +80,7 @@ when they are loaded (section 3). `#MON_P`, `MON1` and the rest of the client co
 
 ## 2. Compile
 
-| | Real: PLANC-500 G under nd500x | Ours: `plancc` |
+| | Real: PLANC-500 G under nd500x | Ours: `planc` |
 |---|---|---|
 | `CHATLIB` | 777 lines, 0 diagnostics, object 2 078 bytes | exit 0, no message |
 | `CHATARR` | 1 069 lines, 0 diagnostics, 12 997 bytes | exit 0, no message |
@@ -445,7 +445,7 @@ For the client and for the server:
   must write the real linker's WHOLE domain file, byte for byte and to the same length
   (`tests/ndlink/chat/NAME.real-domain`, the real file packed). `tests/ndlink/chat/OPEN`
   names no header field any more.
-- **B, our whole chain:** `plancc` compiles every source, `nd500-as -L` assembles, `ndlink`
+- **B, our whole chain:** `planc` compiles every source, `nd500-as -L` assembles, `ndlink`
   links with no undefined name, and the header must agree in the same way. Two fields are
   printed and not judged in B: program segment size and start address follow the length of
   our code, which `bytes_nd500` judges.
@@ -489,7 +489,7 @@ went from 09:34 to 09:35. The test `ndlink_chat` passes with it.
 - **No real ND-5000.** Everything "on real SINTRAN" is real system software on emulated
   machines.
 - **The native host** was not tried when this section was written (it ran from 2026-10-12:
-  section 13). All four sources went through `plancc --emit c` with exit 0.
+  section 13). All four sources went through `planc --emit c` with exit 0.
 - **Most of the client.** Typed and seen: a line, `/help`, `/who`, `/list`, `/nick`,
   `/topic <text>`, `/exit`. Not typed: `/join`, `/leave`, `/tell`, `/map`, `/w`, `/close`,
   `/topic` alone, ctrl-W, function keys, paging back, a line longer than the input field,
@@ -605,7 +605,7 @@ pack, each program loaded as its build file says (`ORACLE_LIBS`; the `$INCLUDE` 
 `XMP-B02:DEFS`, `XMP-B02:IMPT` and `SCREEN:SYMB` lie on that pack under SYSTEM), and are
 kept in `tests/nd100-golden`.
 
-| source | the real PLANC-100 F | ours (`plancc --target 100`) |
+| source | the real PLANC-100 F | ours (`planc --target 100`) |
 |---|---|---|
 | `CHATLIB` | 777 lines, 0 diagnostics | the real object word for word (1232 words) |
 | `CHATARR` | 1069 lines, 0 diagnostics | the real object word for word (5724 words) |
@@ -632,7 +632,7 @@ the real one; the gate can load a program with libraries of its own (`"NAME%LIB1
 
 ## 11b. The ND-100, round ten (2026-10-12)
 
-Measured with `plancc --target 100`, nd100-as, `aout2brf`, compared as loaded images
+Measured with `planc --target 100`, nd100-as, `aout2brf`, compared as loaded images
 (`brf_same_image` of the gate, and a work-folder sweep of every golden object).
 
 | source | ours |
@@ -650,7 +650,7 @@ both were done in round eleven (section 11c).
 
 ## 11c. The ND-100, round eleven (2026-10-12): `CHAT` is the real object, loaded, and run
 
-All numbers are measured in this round: the object from `plancc --target 100`, `nd100-as` and
+All numbers are measured in this round: the object from `planc --target 100`, `nd100-as` and
 `aout2brf`; the loads from the gate `e2e_nd100` (the real BRF-LINKER on a copy of the oracle's
 pack); the runs from `nd100x` booting a COPY of `ND-PLANC.IMG` (`tools/oracle/chat100-run`).
 
@@ -738,7 +738,7 @@ console on `--pipe`, a telnet port of my own. After the boot, as SYSTEM: `ND`, `
 | name on the pack | what it is | md5 |
 |---|---|---|
 | `RCHAT:DOM` | ND-500 client from the real PLANC-500 G and the real ND Linker | de176f3c2ee74d988a88c22775a2d869 |
-| `OCHAT:DOM` | ND-500 client from ours (`plancc`, `nd500-as -L`, `ndlink`, the shared tree while the ND-500 worker had edits in it, own Debug build with sanitizers) | 39e81e33a24f854dd8c8c6501ae835de |
+| `OCHAT:DOM` | ND-500 client from ours (`planc`, `nd500-as -L`, `ndlink`, the shared tree while the ND-500 worker had edits in it, own Debug build with sanitizers) | 39e81e33a24f854dd8c8c6501ae835de |
 | `RCHATSV:PROG` | ND-100 server, `tests/nd100-golden/CHATSV.PROG` (the real BRF-LINKER) | 041d50be7f2e72b3fa5520e674c35abb |
 | `OCHATSV:PROG` | ND-100 server loaded by the real BRF-LINKER from OUR objects (section 11c) | 041d50be7f2e72b3fa5520e674c35abb |
 
@@ -816,7 +816,7 @@ the repository; the pack copies were deleted.
 ## 13. The host: both programs run (2026-10-12)
 
 Measured, Debug build with `-fsanitize=address,undefined`; `docs/host/chat-on-host.md` has the
-whole account. The server and the client, compiled by `plancc --emit c` and linked with
+whole account. The server and the client, compiled by `planc --emit c` and linked with
 `libplanc`, `ndlibxmsg` and (client) `ndlibscreen`, run together on the host with `ndxmsgd` as
 the message system. The test `e2e_chat_host` runs the script of 5.5 and compares the client's
 console stream with the stream of the real ND-500 client against the real ND-100 server (the

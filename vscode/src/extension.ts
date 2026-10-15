@@ -1,4 +1,4 @@
-// The PLANC extension: starts the planc-lsp language server for PLANC files and
+// The PLANC extension: starts the planc compiler in its editor mode (planc --lsp) for PLANC files and
 // restarts it when its settings change.
 //
 // Everything the editor shows beyond the basic TextMate colouring - the diagnostics and
@@ -34,13 +34,13 @@ function includePaths(): string[] {
 }
 
 async function startServer(): Promise<void> {
-    const command = vscode.workspace.getConfiguration('planc').get<string>('serverPath', 'planc-lsp');
+    const command = vscode.workspace.getConfiguration('planc').get<string>('serverPath', 'planc');
 
-    // The server speaks the protocol on its standard input and output and takes no
-    // arguments.
+    // The server is planc --lsp: the compiler speaks the protocol on its standard input
+    // and output.
     const serverOptions: ServerOptions = {
         command: command,
-        args: [],
+        args: ['--lsp'],
         transport: TransportKind.stdio
     };
     const clientOptions: LanguageClientOptions = {
@@ -64,7 +64,7 @@ async function startServer(): Promise<void> {
         const reason = error instanceof Error ? error.message : String(error);
         void vscode.window.showErrorMessage(
             `PLANC: the language server "${command}" could not be started (${reason}). ` +
-            'Set planc.serverPath to the planc-lsp program. Basic colouring still works.');
+            'Set planc.serverPath to the planc program. Basic colouring still works.');
     }
 }
 

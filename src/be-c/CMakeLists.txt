@@ -2,4 +2,4 @@
 add_library(plancbec STATIC emit_c.c)
 target_include_directories(plancbec PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../ir)
 # The compiler driver writes C with "--emit c".
-target_link_libraries(plancc PRIVATE plancbec)
+target_link_libraries(planc_driver PRIVATE plancbec)

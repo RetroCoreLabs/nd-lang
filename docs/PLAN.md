@@ -157,11 +157,11 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 
 | # | Todo | Done when |
 |---|---|---|
-| H1 | Run `planc-lsp` in VS Code with the extension; `.vsix`; install steps | works in an editor |
+| H1 | Run `planc --lsp` in VS Code with the extension; `.vsix`; install steps | works in an editor |
 | H2 | AST step one: trivia, ranges, error nodes, round trip test | round trip passes on every source |
 | H3 | Parser recovery, use lists, `planc_root` API | broken files give a tree, no crash |
 | H4 | Editor features: references, rename, completion, signature help, formatting | one unit test each |
-| H5 | The `planc-lint` rules not yet built | each rule with a test |
+| H5 | The `planc --lint` rules not yet built | each rule with a test |
 | H6 | User documentation in `docs/plugin/` | written |
 | H7 | Host debugging with `#line` and gdb | a test stops on a PLANC line |
 | H8 | ND-500 / ND-100 debugging - **blocked on Q18** | - |

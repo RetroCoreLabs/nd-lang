@@ -8,7 +8,7 @@
  * assembler itself:
  *
  *   for every probe named in tests/bytes/MATCH and tests/bytes/OPEN
- *     plancc NAME.PLNC -> assembly text -> nd500-as -L -> an object
+ *     planc NAME.PLNC -> assembly text -> nd500-as -L -> an object
  *     nd500_text_labels() (jumps.h) gives the offset of every label of the text part as
  *       the pass counts it;
  *     "nd500-dump -s" gives the value the assembler gave the same label;
@@ -175,13 +175,13 @@ static int one_probe(const char *probe)
     snprintf(src, sizeof src, "%s/%s.PLNC", BYTES_PROBE_DIR, probe);
     snprintf(dir, sizeof dir, "%s/%.*s", BYTES_PROBE_DIR, (int)(name - probe), probe);
     snprintf(work, sizeof work, "%s/%s", BYTES_WORK_DIR, name);
-    if (run(PROBE_DATE "\"%s\" -I \"%s\" -I \"%s/../corpus/include\" \"%s\" -o \"%s.s\" > \"%s.plancc.log\" 2>&1",
+    if (run(PROBE_DATE "\"%s\" -I \"%s\" -I \"%s/../corpus/include\" \"%s\" -o \"%s.s\" > \"%s.planc.log\" 2>&1",
             BYTES_PLANCC, dir, BYTES_PROBE_DIR, src, work, work) != 0) {
-        printf("FAILED  %s: plancc did not compile it (%s.plancc.log)\n", name, work);
+        printf("FAILED  %s: planc did not compile it (%s.planc.log)\n", name, work);
         return 1;
     }
     if (run("\"%s\" -L -o \"%s.o\" \"%s.s\" > \"%s.as.log\" 2>&1", assembler, work, work, work) != 0) {
-        printf("FAILED  %s: nd500-as failed on the text plancc wrote (%s.s)\n", name, work);
+        printf("FAILED  %s: nd500-as failed on the text planc wrote (%s.s)\n", name, work);
         return 1;
     }
     if (run("\"%s\" -s \"%s.o\" > \"%s.sym\" 2>&1", dumper, work, work) != 0) {

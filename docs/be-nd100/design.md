@@ -14,7 +14,7 @@ The real chain: PLANC-100 writes BRF; the BRF-LINKER loads it with `PLANC-1BANK-
 `:PROG` file; SINTRAN runs it. Ours:
 
 ```
-NAME.PLNC --plancc --target 100--> NAME.s          src/be-nd100, ND-100 layout in src/fe
+NAME.PLNC --planc --target 100--> NAME.s          src/be-nd100, ND-100 layout in src/fe
 NAME.s    --nd100-as -u----------> NAME.o          the existing assembler, as it is
 NAME.o    --aout2brf-------------> NAME.BRF        src/brf, new, in this repository
 NAME.BRF  --the REAL BRF-LINKER C01 with the REAL PLANC-1BANK-F00, under SINTRAN III in
@@ -170,11 +170,11 @@ text; and, since the second round (`src/be-nd100/emit100_routines.inc`, catalogu
 `routine-patterns.md`): routines with one-word parameters (value, WRITE, READ WRITE),
 in-value, out-value, RETURN, ERRETURN, one-word locals, calls anywhere in an expression,
 FOR over a range, and relations and divisions without sign. Everything else is refused
-with a message that says what (`plancc: the ND-100 back end does not compile this yet:
+with a message that says what (`planc: the ND-100 back end does not compile this yet:
 ...`).
 
 The layout switch: `planc_options.data_layout` picks a row of the table in
-`src/fe/layout.inc`; `plancc --target 100` sets it. The ND-500 row gives what the code gave
+`src/fe/layout.inc`; `planc --target 100` sets it. The ND-500 row gives what the code gave
 before (unit suite 132 of 132 before and after).
 
 ## 7a. How the emitter lays a routine out (2026-10-12)

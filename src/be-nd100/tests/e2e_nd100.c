@@ -2,7 +2,7 @@
  * e2e_nd100.c - the whole way for the ND-100, and the comparison with the real tool chain.
  *
  * For every probe NAME of the two lists below:
- *   1. plancc --target 100, nd100-as, aout2brf: our object, O<NAME>.BRF
+ *   1. planc --target 100, nd100-as, aout2brf: our object, O<NAME>.BRF
  *   2. BRF LEVEL: our object against the object the real PLANC-100 F wrote for the same
  *      source (tests/nd100-golden/NAME.BRF). The two are compared by what they stand for
  *      (brf_load_image, src/brf/brf.h): every word of the unit with its kind - loaded as
@@ -613,8 +613,8 @@ static void build_module(const char *name, const char *as, result *r)
     if (run("src=\"" E2E100_PROBE_DIR "/%s.PLNC\"; test -f \"$src\" || src=\"" E2E100_CHAT_DIR
             "/%s.PLNC\"; \"" E2E100_PLANCC "\" --target 100 -I \"" E2E100_INCLUDE_DIR
             "\" \"$src\" -o \"" E2E100_WORK_DIR "/%s.s\" 2> \"" E2E100_WORK_DIR
-            "/%s.plancc.log\"", name, name, name, name) != 0) {
-        snprintf(r->note, sizeof r->note, "plancc refused it (see %s.plancc.log)", name);
+            "/%s.planc.log\"", name, name, name, name) != 0) {
+        snprintf(r->note, sizeof r->note, "planc refused it (see %s.planc.log)", name);
         return;
     }
     if (run("\"%s\" -u -o \"" E2E100_WORK_DIR "/%s.o\" \"" E2E100_WORK_DIR "/%s.s\" > \""

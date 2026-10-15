@@ -39,7 +39,7 @@
  *     owner 2026-10-12; evidence in docs/measurements/lexer-2026-10-11.md.
  *   - The front end is reached through planc.h only, and the diagnostics through
  *     lint_analyse (src/lint/lint.c), so that the editor shows exactly the lines
- *     planc-lint prints.
+ *     planc --lint prints.
  *   - Nothing is kept between requests: every hover, definition and outline request
  *     runs the whole front end on the document again (analyse_document). Simple, and
  *     never out of date; the cost for the two big chat sources (7 000 and 8 400
@@ -64,7 +64,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define SERVER_NAME    "planc-lsp"
+#define SERVER_NAME    "planc"
 #define SERVER_VERSION "0.1.0"
 
 /* JSON-RPC and LSP error codes (LSP 3.17, ErrorCodes). The six numbers were looked up
@@ -340,7 +340,7 @@ static void write_position(sbuf *b, uint32_t line, uint32_t column)
 
 /* Analyses the document and sends textDocument/publishDiagnostics for it.
  *
- * RULE: the list is what planc-lint would print for the file, finding for finding -
+ * RULE: the list is what planc --lint would print for the file, finding for finding -
  * the same function makes it (lint_analyse), with the target 0 (the ND-500) and with
  * no limit on chained ILLEGAL CHARACTER errors (the decision is at lint_analyse in
  * src/lint/lint.c). Do not build a second analysis here.

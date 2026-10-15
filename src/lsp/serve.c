@@ -1,18 +1,19 @@
 /*
- * main.c - the planc-lsp program: the language server on standard input and output.
+ * serve.c - planc_lsp_serve, the editor mode of the planc program (planc --lsp): the
+ * language server on standard input and output.
  *
  * All the work is in server.c (one message in, messages out) and frame.c (cutting the
- * input into messages). This file only joins them to the two streams. It takes no
- * arguments. Nothing but protocol frames is ever written to standard output.
+ * input into messages). This file only joins them to the two streams. Nothing but
+ * protocol frames is ever written to standard output.
  *
  * RULE: no printf to standard output anywhere in the server or in what it calls (the
  * linter library, the front end). One stray line there breaks the frame count and the
  * editor loses the connection. Messages for a person go to standard error, or to the
  * editor as window/logMessage (log_error in server.c).
  *
- * NOT VERIFIED (docs/tools/lsp-notes.md section 4): built with GCC on Linux only. The
- * _WIN32 branch below has never been compiled. The Windows tool chain of this project
- * is MinGW GCC (w64devkit), which has _setmode; MSVC is not a target.
+ * NOT VERIFIED (docs/tools/lsp-notes.md section 4): the _WIN32 branch below compiles
+ * with MinGW GCC 16.2 (w64devkit, build.bat, 2026-10-15) but has not been run by an
+ * editor on Windows. MSVC is not a target.
  */
 #include "lsp.h"
 
@@ -50,14 +51,14 @@ static int send_all(lsp_out *out)
     return ok;
 }
 
-int main(void)
+int planc_lsp_serve(void)
 {
     lsp_server *server = lsp_server_new();
     lsp_out     out;
     int         status = 1;     /* the input ending without "exit" is not a clean end */
 
     if (server == NULL) {
-        fputs("planc-lsp: out of memory\n", stderr);
+        fputs("planc --lsp: out of memory\n", stderr);
         return 1;
     }
 #ifdef _WIN32

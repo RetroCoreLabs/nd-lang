@@ -55,7 +55,7 @@
  *   - REAL never gets here: the front end refuses it (BUGS.md B3). INPUT is refused here
  *     by name (gen_output; BUGS.md T1).
  *   - --target 100: the driver refuses "--emit c" with it, because the offsets and sizes
- *     this file gets would be the ND-100's (src/driver/plancc.c).
+ *     this file gets would be the ND-100's (src/driver/planc.c).
  *   - Not built or run on Windows, macOS, ARM or a big-endian host (design.md 9).
  */
 #include "emit_c.h"
@@ -130,7 +130,7 @@ static int mk_cut;
  * that the walk can finish, and c_emit throws the whole text away at the end when `why`
  * is set. So no text made after a refusal is ever handed out - do not add a way out of
  * c_emit that returns the text without looking at `why`. The driver prints the reason
- * (plancc.c) and the gate counts a refused program as a failure (tests/host/e2e_host.c). */
+ * (planc.c) and the gate counts a refused program as a failure (tests/host/e2e_host.c). */
 static void refuse(cg *g, const char *what)
 {
     if (!g->why) {

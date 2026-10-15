@@ -1,7 +1,7 @@
 #!/bin/bash
 # sweep.sh - every real object of tests/nd100-golden compiled with ours and compared as a loaded
 # image (cmp.sh). Prints DIFF NAME for an object that differs, REFUSED NAME and why for a source
-# plancc does not take, and the totals. About four seconds for a sweep of 300 objects in the
+# planc does not take, and the totals. About four seconds for a sweep of 300 objects in the
 # round-ten build: run it after EVERY change of the ND-100 back end, the gate (e2e_nd100) once at
 # the end. The environment is the one of cmp.sh (ND100_BUILD, ND100_WORK).
 here="$(cd "$(dirname "$0")" && pwd)"

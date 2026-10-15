@@ -16,7 +16,7 @@
  *      is named (and but for the fields named in tests/ndlink/chat/OPEN).
  *
  *   B. OUR WHOLE CHAIN.
- *        1. plancc    every source of the program -> assembly text  (this repository)
+ *        1. planc    every source of the program -> assembly text  (this repository)
  *        2. nd500-as  -L                          -> a.out objects  (pcc-nd500 tool chain)
  *        3. ndlink    the objects, then the libraries in the same order -> domain file
  *      A name that no object and no library defines stops the link: that is the check
@@ -449,11 +449,11 @@ static int one_program(const chat_program *prog)
     for (i = 0; prog->sources[i] != NULL; i++) {
         const char *src = prog->sources[i];
 
-        snprintf(log, sizeof log, "%s/%s.%s.plancc.log", CHAT_WORK_DIR, prog->name, src);
+        snprintf(log, sizeof log, "%s/%s.%s.planc.log", CHAT_WORK_DIR, prog->name, src);
         if (run("\"%s\" -I \"%s\" \"%s/%s.PLNC\" -o \"%s/%s.%s.s\" > \"%s\" 2>&1",
                 CHAT_PLANCC, CHAT_INCLUDE_DIR, CHAT_SOURCE_DIR, src, CHAT_WORK_DIR,
                 prog->name, src, log) != 0) {
-            printf("FAILED  %s: plancc did not compile %s.PLNC\n", prog->name, src);
+            printf("FAILED  %s: planc did not compile %s.PLNC\n", prog->name, src);
             show_log(log);
             return PROGRAM_FAILED;
         }
@@ -462,7 +462,7 @@ static int one_program(const chat_program *prog)
         snprintf(log, sizeof log, "%s/%s.%s.as.log", CHAT_WORK_DIR, prog->name, src);
         if (run("\"%s\" -L -o \"%s/%s.%s.o\" \"%s/%s.%s.s\" > \"%s\" 2>&1", assembler,
                 CHAT_WORK_DIR, prog->name, src, CHAT_WORK_DIR, prog->name, src, log) != 0) {
-            printf("FAILED  %s: nd500-as failed on the text plancc wrote for %s.PLNC\n",
+            printf("FAILED  %s: nd500-as failed on the text planc wrote for %s.PLNC\n",
                    prog->name, src);
             show_log(log);
             return PROGRAM_FAILED;

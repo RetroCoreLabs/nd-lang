@@ -1,4 +1,4 @@
-# planc-lsp - the language server. Plain C99, nothing but the C library, the front end
+# The language server (planc --lsp). Plain C99, nothing but the C library, the front end
 # library (through planc.h only) and the linter library. What it does: docs/tools/lsp-notes.md.
 
 # The JSON reader and writer and the growing text buffer. Used by the linter too.
@@ -10,15 +10,14 @@ target_include_directories(plancjson PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 add_library(lspframe STATIC frame.c)
 target_include_directories(lspframe PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
-# Everything but main() is a library, so that the unit tests can call it.
+# The server as a library: the unit tests call it, and the planc program
+# (src/driver/planc.c) runs it as "planc --lsp" through planc_lsp_serve (serve.c).
 add_library(planclsp STATIC
   server.c
+  serve.c
 )
 target_include_directories(planclsp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(planclsp PUBLIC planclint plancjson lspframe)
-
-add_executable(planc-lsp main.c)
-target_link_libraries(planc-lsp PRIVATE planclsp)
 
 # Unit tests of the linter and the language server: one program, run by ctest.
 # They call the functions with strings and start no process; the server has not been

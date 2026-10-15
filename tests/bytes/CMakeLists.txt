@@ -8,10 +8,10 @@
 # into a source file.
 add_executable(bytes_nd500 bytes_nd500.c)
 target_link_libraries(bytes_nd500 PRIVATE ndlinklib)
-add_dependencies(bytes_nd500 plancc)
+add_dependencies(bytes_nd500 planc_driver)
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/work")
 target_compile_definitions(bytes_nd500 PRIVATE
-  BYTES_PLANCC="$<TARGET_FILE:plancc>"
+  BYTES_PLANCC="$<TARGET_FILE:planc_driver>"
   BYTES_PROBE_DIR="${CMAKE_SOURCE_DIR}/tests/oracle"
   BYTES_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
   BYTES_BUGS_FILE="${CMAKE_SOURCE_DIR}/docs/BUGS.md"
@@ -25,17 +25,17 @@ set_tests_properties(bytes_nd500 PROPERTIES SKIP_RETURN_CODE 77)
 # ND500_DUMP); without them it prints NOT RUN and exits with 77.
 add_executable(lengths_nd500 lengths_nd500.c)
 target_link_libraries(lengths_nd500 PRIVATE plancbe500)
-add_dependencies(lengths_nd500 plancc)
+add_dependencies(lengths_nd500 planc_driver)
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/work-lengths")
 target_compile_definitions(lengths_nd500 PRIVATE
-  BYTES_PLANCC="$<TARGET_FILE:plancc>"
+  BYTES_PLANCC="$<TARGET_FILE:planc_driver>"
   BYTES_PROBE_DIR="${CMAKE_SOURCE_DIR}/tests/oracle"
   BYTES_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
   BYTES_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}/work-lengths")
 add_test(NAME bytes_nd500_lengths COMMAND lengths_nd500)
 set_tests_properties(bytes_nd500_lengths PROPERTIES SKIP_RETURN_CODE 77)
 
-# domains_nd500 - the WHOLE domain file our whole chain makes (plancc, nd500-as, the loader
+# domains_nd500 - the WHOLE domain file our whole chain makes (planc, nd500-as, the loader
 # of ndlink, the real libraries) against the file the real chain made (PLANC-500 G and ND
 # Linker B01), for every probe of MATCH and the links of tests/bytes/DOMAINS. It needs
 # nd500-as and NDLINK_PLANC_LIB (and NDLINK_MON_LIB, NDLINK_XMP_LIB, NDLINK_SCREEN_LIB,
@@ -44,10 +44,10 @@ set_tests_properties(bytes_nd500_lengths PROPERTIES SKIP_RETURN_CODE 77)
 add_executable(domains_nd500 domains_nd500.c)
 target_link_libraries(domains_nd500 PRIVATE ndlinklib)
 target_include_directories(domains_nd500 PRIVATE ${CMAKE_SOURCE_DIR}/src/ndlink/tests)
-add_dependencies(domains_nd500 plancc)
+add_dependencies(domains_nd500 planc_driver)
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/work-domains")
 target_compile_definitions(domains_nd500 PRIVATE
-  DOMAINS_PLANCC="$<TARGET_FILE:plancc>"
+  DOMAINS_PLANCC="$<TARGET_FILE:planc_driver>"
   DOMAINS_TESTS_DIR="${CMAKE_SOURCE_DIR}/tests"
   DOMAINS_INCLUDE_DIR="${CMAKE_SOURCE_DIR}/tests/corpus/include"
   DOMAINS_BUGS_FILE="${CMAKE_SOURCE_DIR}/docs/BUGS.md"

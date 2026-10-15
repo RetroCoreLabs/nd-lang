@@ -1,6 +1,6 @@
 # The host back end and its runtime library
 
-`plancc --emit c` turns the intermediate form (`src/ir/ir.h`) into one C99 file
+`planc --emit c` turns the intermediate form (`src/ir/ir.h`) into one C99 file
 (`src/be-c/emit_c.c`). That file is linked with `libplanc` (`runtime/`). The program must print
 what the same source prints when the real PLANC-500 G compiler and the ND Linker build it for
 the ND-500. The gate is the ctest target `e2e_host` (`tests/host/e2e_host.c`).

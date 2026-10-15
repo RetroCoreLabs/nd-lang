@@ -1,7 +1,7 @@
 # Front end design - one library for the compiler, the linter and the LSP
 
 The front end is a C library (`libplancfe`) with a small C API. Three programs use it: the
-compiler driver, `planc-lint`, and `planc-lsp`. It is also built to WebAssembly so the VS Code
+compiler driver, `planc --lint`, and `planc --lsp`. It is also built to WebAssembly so the VS Code
 extension can run it without a native binary. It produces the IR described in `docs/ir.md`.
 
 Citations: RM = `ND-60.117.5 EN PLANC Reference Manual.md`, UG = `ND-860117-6-EN PLANC - User
@@ -178,9 +178,9 @@ No global state; all memory is owned by the result and freed in one call, so the
 on every keystroke. The same API is exported from the WebAssembly build (emsdk is already in
 WSL for nd500x's `build-wasm`).
 
-`planc-lint` is `planc_analyse` plus printing, with extra rule checks ported from
+`planc --lint` is `planc_analyse` plus printing, with extra rule checks ported from
 `planc-lint.py` (NDInsight `SINTRAN/XMSG/tools/`) - its 2 900 lines of regex rules are the test
-list, not the implementation. `planc-lsp` implements textDocument/publishDiagnostics,
+list, not the implementation. `planc --lsp` implements textDocument/publishDiagnostics,
 semanticTokens, hover, definition, documentSymbol over the same calls.
 
 ## 8. Tests
@@ -207,5 +207,5 @@ semanticTokens, hover, definition, documentSymbol over the same calls.
 4. Checker and layout with ND-500 target facts; `SIZE`/`BIT_POSITION` checked against `$OBLIST`
    listings.
 5. Lowering to IR; IR printer and round-trip test.
-6. `planc-lint` CLI; port the `planc-lint.py` rule list as tests.
-7. WebAssembly build; `planc-lsp`.
+6. `planc --lint` CLI; port the `planc-lint.py` rule list as tests.
+7. WebAssembly build; `planc --lsp`.

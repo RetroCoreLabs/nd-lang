@@ -6,7 +6,7 @@ RetroCore Labs.
 - Registers the language `planc` for `*.PLNC`, `*.plnc` and `*.SYMB` files.
 - Comment character `%`, brackets `( )`, automatic closing of `'`.
 - Basic colouring from a TextMate grammar, which works without the server.
-- Starts the `planc-lsp` language server, which gives the compiler's diagnostics as you
+- Starts the `planc --lsp` language server, which gives the compiler's diagnostics as you
   type and exact colouring (semantic tokens).
 
 What the server can and cannot do yet is in `docs/tools/lsp-notes.md` of the repository.
@@ -15,7 +15,7 @@ What the server can and cannot do yet is in `docs/tools/lsp-notes.md` of the rep
 
 | setting | default | meaning |
 |---|---|---|
-| `planc.serverPath` | `planc-lsp` | the server program. A bare name is looked for on the `PATH` |
+| `planc.serverPath` | `planc` | the planc program; the extension starts it with `--lsp`. A bare name is looked for on the `PATH` |
 | `planc.includePaths` | `[]` | directories to look for `$INCLUDE` files in, after the directory of the file itself. A path that is not absolute is taken from the first workspace folder |
 
 Changing either setting restarts the server.
@@ -30,11 +30,11 @@ The server first, from the top of the repository (CMake and a C compiler):
 
 ```
 cmake -S . -B build
-cmake --build build --target planc-lsp
+cmake --build build --target planc_driver
 ```
 
-The program is `build/src/lsp/planc-lsp`. Put it on the `PATH` or set `planc.serverPath`
-to it.
+The program is `build/planc` (`planc_driver` is its CMake target, because `planc` is the
+target of the runtime library). Put it on the `PATH` or set `planc.serverPath` to it.
 
 Then the extension, in this folder (Node.js 20 and npm):
 

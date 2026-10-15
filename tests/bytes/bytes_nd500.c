@@ -8,7 +8,7 @@
  *          left it (tools/oracle/planc500-oracle.sh); never edited by hand. NAME.LIST
  *          beside it is the real compiler's code listing; it is only used to name the
  *          source line in a message.
- *   ours   plancc NAME.PLNC -> assembly text -> nd500-as -> an a.out object
+ *   ours   planc NAME.PLNC -> assembly text -> nd500-as -> an a.out object
  *
  * Both objects are loaded, each alone, by the loader of ndlink (src/ndlink/link.c): the
  * same code that links them into a domain. That gives for each side the program bytes and
@@ -1161,10 +1161,10 @@ static int one_probe(const char *probe, int detail, char *first, size_t cap, con
     /* a file the source asks for is looked for beside the probe (the MON-CALL-NAMES file
      * of a MONITOR_CALL with a name) and among the include files of the corpus programs
      * (tests/corpus/include) */
-    snprintf(log, sizeof log, "%s.plancc.log", work);
+    snprintf(log, sizeof log, "%s.planc.log", work);
     if (run(PROBE_DATE "\"%s\" -I \"%s\" -I \"%s/../corpus/include\" \"%s\" -o \"%s.s\" > \"%s\" 2>&1",
             BYTES_PLANCC, dir, BYTES_PROBE_DIR, src, work, log) != 0) {
-        snprintf(first, cap, "plancc did not compile it (%s)", log);
+        snprintf(first, cap, "planc did not compile it (%s)", log);
         return BROKEN;
     }
     /*
@@ -1184,7 +1184,7 @@ static int one_probe(const char *probe, int detail, char *first, size_t cap, con
      */
     snprintf(log, sizeof log, "%s.as.log", work);
     if (run("\"%s\" -L -o \"%s\" \"%s.s\" > \"%s\" 2>&1", assembler, obj, work, log) != 0) {
-        snprintf(first, cap, "nd500-as failed on the text plancc wrote (%s.s)", work);
+        snprintf(first, cap, "nd500-as failed on the text planc wrote (%s.s)", work);
         return BROKEN;
     }
     if (load_side(&real, golden, "real") != 0) {

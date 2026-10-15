@@ -4,7 +4,7 @@
 # ND-100). A COPY of ND-PLANC.IMG becomes RUNDIR/pack.IMG with its own configuration mine.ini,
 # and four files are put on user SYSTEM of the copy with ndtool:
 #   RCHAT:DOM   the ND-500 client made by the real PLANC-500 G and the real ND Linker
-#   OCHAT:DOM   the ND-500 client made by ours (plancc, nd500-as -L, ndlink)
+#   OCHAT:DOM   the ND-500 client made by ours (planc, nd500-as -L, ndlink)
 #   RCHATSV:PROG  the ND-100 server loaded by the real BRF-LINKER from the real compiler's objects
 #   OCHATSV:PROG  the ND-100 server loaded by the real BRF-LINKER from OUR objects
 # Nothing outside RUNDIR is written; the image itself is only read. Written for the mixed run

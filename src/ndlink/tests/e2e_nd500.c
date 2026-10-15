@@ -3,7 +3,7 @@
  *
  * For every program in the list below:
  *
- *   1. plancc    PLANC source          -> assembly text      (this repository)
+ *   1. planc    PLANC source          -> assembly text      (this repository)
  *   2. nd500-as  assembly text         -> a.out object       (pcc-nd500 tool chain)
  *   3. ndlink    object + PLANC-LIB    -> domain file        (this repository)
  *   4. nd500x    runs the domain                             (ND-500 emulator)
@@ -73,9 +73,9 @@ static void make_domain_name(void)
 
 /*
  * The programs: paths under tests/oracle, without the file type. Every one of them is
- * compiled by plancc today and has a NAME.out from the real tool chain.
+ * compiled by planc today and has a NAME.out from the real tool chain.
  *
- * A program belongs here as soon as plancc compiles it. One that fails stays in the list
+ * A program belongs here as soon as planc compiles it. One that fails stays in the list
  * and keeps the test red until the cause is fixed - that is what the test is for.
  *
  * Most programs need nothing but PLANC-LIB. One that needs more says so in its entry:
@@ -85,7 +85,7 @@ static void make_domain_name(void)
  *                 linker was given them: docs/measurements/backend-2026-10-11.md 1.19).
  *                 If that variable is not set, or its file cannot be read, the program is
  *                 reported NOT RUN. It was not tested then; it never counts as passed.
- *   own_include   1: plancc gets "-I <the directory the probe lies in>", so that a file
+ *   own_include   1: planc gets "-I <the directory the probe lies in>", so that a file
  *                 the source asks for is found beside it (the MON-CALL-NAMES file that
  *                 MONITOR_CALL with a name reads).
  */
@@ -98,7 +98,7 @@ typedef struct {
     const char *open;       /* the tutorial mode: the program is on tests/tutorial/OPEN -
                                the cause written there, or NULL */
     const char *date;       /* the tutorial mode: the day the real program was compiled,
-                               seconds since 1970 (MANIFEST, date=N), given to plancc as
+                               seconds since 1970 (MANIFEST, date=N), given to planc as
                                SOURCE_DATE_EPOCH for $DATE (BUGS.md B6), or NULL */
 } program;
 
@@ -620,11 +620,11 @@ static int one_program(const program *prog)
     }
 
     /* 1. compile */
-    snprintf(log, sizeof log, "%s.plancc.log", work);
+    snprintf(log, sizeof log, "%s.planc.log", work);
     if (run("%s%s%s\"%s\" %s\"%s\" -o \"%s.s\" > \"%s\" 2>&1",
             prog->date ? "SOURCE_DATE_EPOCH=" : "", prog->date ? prog->date : "",
             prog->date ? " " : "", E2E_PLANCC, include_opt, src, work, log) != 0) {
-        printf("%s %s: plancc did not compile it\n", fail_word, name);
+        printf("%s %s: planc did not compile it\n", fail_word, name);
         show_log(log);
         free(want);
         return 0;
@@ -635,7 +635,7 @@ static int one_program(const program *prog)
      *    tests/bytes/bytes_nd500.c at the same call). */
     snprintf(log, sizeof log, "%s.as.log", work);
     if (run("\"%s\" -L -o \"%s.o\" \"%s.s\" > \"%s\" 2>&1", assembler, work, work, log) != 0) {
-        printf("%s %s: nd500-as failed on the text plancc wrote (%s.s)\n", fail_word, name, work);
+        printf("%s %s: nd500-as failed on the text planc wrote (%s.s)\n", fail_word, name, work);
         show_log(log);
         free(want);
         return 0;

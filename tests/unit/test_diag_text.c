@@ -196,7 +196,7 @@ static int count_messages(const char *name, int limit)
  * Going quiet after four looks like a fault of PLANC-500 G, not a rule of the language.
  * The owner decided on 2026-10-12 that the compiler copies it by default and the tools do
  * not (PLAN.md, "Decided by Ronny", item 2; docs/measurements/lexer-2026-10-11.md, last
- * section). 4 here is what src/driver/plancc.c sets
+ * section). 4 here is what src/driver/planc.c sets
  * (PLANCC_DEFAULT_MAX_ILLEGAL_CHARACTERS); the two must stay the same number. The three
  * cut probes have no summary line, so they are compared with need_summary = 0. */
 static void t_chain_limit_as_the_real_compiler(void)

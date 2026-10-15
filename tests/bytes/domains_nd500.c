@@ -1,7 +1,7 @@
 /*
  * domains_nd500.c - is the DOMAIN FILE our whole chain makes the file the real chain makes?
  *
- *   ours   plancc NAME.PLNC -> assembly text -> nd500-as -L -> a.out object(s)
+ *   ours   planc NAME.PLNC -> assembly text -> nd500-as -L -> a.out object(s)
  *          -> the loader of ndlink (src/ndlink) with the real libraries -> the domain file
  *   real   the domain file ND Linker B01 wrote from the object(s) PLANC-500 G made of the
  *          same source(s), with the same libraries in the same order; kept packed
@@ -46,8 +46,8 @@
  *   and tests/ndlink/order (NAME.packed), tests/ndlink/chat (NAME.real-domain) - and every
  *   file there must be one of
  *     - a domain this run judged (a probe of MATCH or a live "link" line);
- *     - named by a live "refused" line of DOMAINS: plancc does not compile its source
- *       yet (the test tries it, and the line fails when plancc does);
+ *     - named by a live "refused" line of DOMAINS: planc does not compile its source
+ *       yet (the test tries it, and the line fails when planc does);
  *     - a probe of tests/bytes/OPEN: its OBJECT is not the real one yet, with the cause
  *       there, so its domain cannot be the real file; bytes_nd500 holds it;
  *     - named by a live "notours" line of DOMAINS, which says why our chain cannot make
@@ -382,7 +382,7 @@ static void finish_fields(linked *k)
 /*
  * Link one domain and keep it: the objects of the sources in their order, then the
  * libraries. With `real_objects` set the objects are the REAL compiler's
- * (tests/bytes/golden/NAME.NRF for every source), else they are made here: plancc,
+ * (tests/bytes/golden/NAME.NRF for every source), else they are made here: planc,
  * nd500-as. With `watch` set every address field is kept too.
  *
  * Returns 0 and fills `k` (to be given back with free_linked), -1 the chain did not get to
@@ -431,10 +431,10 @@ static int link_chain(const char *name, const char *libs, char sources[][512], i
                  base_name(sources[i]));
         snprintf(obj, sizeof obj, "%s.o", work);
         remove(obj);
-        if (run(PROBE_DATE "\"%s\" -I \"%s\" \"%s/%s.PLNC\" -o \"%s.s\" > \"%s.plancc.log\" 2>&1",
+        if (run(PROBE_DATE "\"%s\" -I \"%s\" \"%s/%s.PLNC\" -o \"%s.s\" > \"%s.planc.log\" 2>&1",
                 DOMAINS_PLANCC, DOMAINS_INCLUDE_DIR, DOMAINS_TESTS_DIR, sources[i], work,
                 work) != 0) {
-            printf("FAILED  %s: plancc did not compile %s (%s.plancc.log)\n", name,
+            printf("FAILED  %s: planc did not compile %s (%s.planc.log)\n", name,
                    sources[i], work);
             goto done;
         }
@@ -1411,9 +1411,9 @@ int main(void)
     }
 
     /*
-     * The "refused" lines: "refused NAME SOURCE BUGS.md Xn: why" - plancc does not compile
+     * The "refused" lines: "refused NAME SOURCE BUGS.md Xn: why" - planc does not compile
      * the source yet, so there is no object of ours and no domain. The line is held to
-     * what it says: the BUGS.md entry must exist, and plancc must really refuse the
+     * what it says: the BUGS.md entry must exist, and planc must really refuse the
      * source; when it compiles, the line fails the test until the probe is put into
      * tests/bytes/MATCH or tests/bytes/OPEN.
      */
@@ -1440,10 +1440,10 @@ int main(void)
             continue;
         }
         snprintf(work, sizeof work, "%s/%s.refused", DOMAINS_WORK_DIR, name);
-        if (run(PROBE_DATE "\"%s\" -I \"%s\" \"%s/%s.PLNC\" -o \"%s.s\" > \"%s.plancc.log\" 2>&1",
+        if (run(PROBE_DATE "\"%s\" -I \"%s\" \"%s/%s.PLNC\" -o \"%s.s\" > \"%s.planc.log\" 2>&1",
                 DOMAINS_PLANCC, DOMAINS_INCLUDE_DIR, DOMAINS_TESTS_DIR, source, work,
                 work) == 0) {
-            printf("FAILED  %s: plancc compiles %s now - take its refused line out of "
+            printf("FAILED  %s: planc compiles %s now - take its refused line out of "
                    "tests/bytes/DOMAINS and put the probe into tests/bytes/MATCH or "
                    "tests/bytes/OPEN\n", name, source);
             failed++;
@@ -1483,7 +1483,7 @@ int main(void)
     }
 
     printf("%d domains from our whole chain are the real file, %d open (%d of them held "
-           "to their stated places), %d refused by plancc, %d failed, %d not run\n",
+           "to their stated places), %d refused by planc, %d failed, %d not run\n",
            passed, open_count, written_count, refused_count, failed, not_run);
     free(match);
     free(domains_text);
