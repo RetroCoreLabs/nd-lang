@@ -177,10 +177,21 @@ in the extensions. Three ways to carry the line table; the owner picks (D1):
 
 - [ ] `debuggers` contribution: type `nd100x` (program = BPUN, map, entry) and type `nd500x` (domain, map); the extension starts the
       emulator with `--debugger`/`--dap` and connects; stop on entry; the console in a terminal.
-- [ ] Assembly stepping: both adapters claim stepping granularity and `disassemble`; VS Code's Disassembly view also needs
-      `instructionPointerReference` in each stack frame. Not verified in either emulator; the first todo is a measurement with the
-      `mcp__dap-debugger` tools on a BPUN built by `mac`.
-- [ ] NPL: registers scope (the DAP `Registers` scope exists), globals by symbol; NPL has no frames, so no locals.
+Measured 2026-10-15 on `nd100x` (the `mcp__dap-debugger` tools, a 6-line NPL loop: `npl` then `mac -b ex.bpun -e S -S ex.srcmap
+-n ex.npl ex.map`, then `nd100x --boot=bpun --image=ex.bpun --debugger`): the launch takes the `.srcmap` with a BPUN boot (no
+emulator change needed for that); the entry maps to `ex.npl:2`; step by line goes `ex.npl:2` to `:3`; a breakpoint on NPL line 6
+stops there with A = 5 (the loop ran to its end); step by instruction works; `disassemble` gives the ND-100 words; the registers
+scope shows A, T, X, B, L, D, P, STS and the internal registers. One defect found and fixed: the stack frame carried line 0 and no
+source, because `nd100x` kept an empty C debug info table when the map had no `FUNC` lines; fixed on the `nd100x` branch
+`dap-map-only-source` (commit `76cb227`, 90 of 90 nd100x tests pass, frame now `ex.npl` line 2 then 3). Waiting for the owner's review.
+Still open from that run: the frame name is `<unknown>` (the map has no label names), `disassemble` gives no source line per
+instruction, and the program sits at address 0 (no location set in the NPL text).
+
+- [ ] Label names in the map (a `FUNC:` or symbol line per `SUBR` and label, in a form `libsymbols` reads), so frames are named.
+- [ ] Source line per instruction in `disassemble` (nd100x `cmd_disassemble` fills `line`/`source` from the map); measure VS Code's
+      Disassembly view with it.
+- [ ] A load address for a bare NPL program (`mac` location before the NPL text, without breaking the `-n` keying by the first file).
+- [ ] NPL globals by symbol in a variables scope; NPL has no frames, so no locals.
 - [ ] PLANC on `nd500x`: a line table from `plancc` (it knows the source line of every instruction it writes) through `ndlink` into the
       map; locals need debug information no tool writes today, so they are a later item.
 - [ ] PLANC on `nd100x` under SINTRAN: the `:PROG` is loaded by the real BRF-LINKER at an address our tools do not choose; the map must
