@@ -1,0 +1,8 @@
+SUBR S
+@ICR
+INTEGER V,
+W
+@CR
+A:=1;
+RBUS
+@CR;

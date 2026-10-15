@@ -1109,6 +1109,20 @@ p('Y620-QSTAR-OPEN', ' *"X\n" * CH5CP\nA:=1\n')
 p('Y621-QSTAR-NAMEP', 'SUBR S\nA:="* B"+1\nRBUS\n')
 p('Y622-Q-NAME-EQ', 'SUBR S\n" CH5CP=TEXIT\nRBUS\n')
 
+# 2026-10-15: under @ICR a command with no ; goes on to a ; on a later line; a command inside a declaration list is
+# lost with ERROR IN DECL; two names with no comma in a declaration (M08)
+p('Y623-ICR-CR-SEMI', 'SUBR S\n@ICR\nINTEGER V,\nW\n@CR;\nRBUS\n')
+p('Y624-ICR-NOCOMMA', 'SUBR S\n@ICR\nINTEGER V,W\n@CR\nRBUS\n')
+p('Y625-ICR-CR-EXPR', 'SUBR S\n@ICR\nA:=1\n@CR\nRBUS\n')
+p('Y626-ICR-CR-END', 'SUBR S\n@ICR\nINTEGER V,\nW;\n@CR\nRBUS\n')
+p('Y627-ICR-NAMENAM', 'SUBR S\n@ICR\nINTEGER V,\nW\nX;\n@CR\nRBUS\n')
+p('Y628-ICR-LATER', 'SUBR S\n@ICR\nINTEGER V,\nW\n@CR\nA:=1;\nRBUS\n@CR;\n')
+p('Y629-DECL-2NAME', 'SUBR S\nINTEGER V,W X;\nRBUS\n')
+p('Y630-DECL-TWONL', 'SUBR S\nINTEGER V,W X\nRBUS\n')
+p('Y631-DECL-CMD', 'SUBR S\n@ICR\nINTEGER V,\nW\n@DEC;\nRBUS;\n@CR;\n')
+p('Y632-ICR-DECLERR', 'SUBR S\n@ICR\nINTEGER V,\nW\nX;\nA:=1;\nRBUS;\n@CR;\n')
+p('Y633-ICR-DECL1', 'SUBR S\n@ICR\nINTEGER V,W X;\nA:=1;\nRBUS;\n@CR;\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):

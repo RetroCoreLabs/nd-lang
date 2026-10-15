@@ -1309,6 +1309,28 @@ static void do_decl(C *c, int words)
                 snprintf(ln, sizeof ln, "*%lo/", (unsigned long)((v * words) & 0xFFFF));
                 out_line(c, ln);
             }
+        } else if (cur(c)->type == TK_ID) {
+            /* two names with no comma between: the first is entered (it is in )KILL) but not written, and ERROR IN DECL names
+             * the second; the rest up to the end of the statement is skipped and the next statement is read (measured: Y629
+             * Y630 Y632 Y633 Y627, INTEGER V,W X) */
+            char en[8];
+            define_var(c, nm, words, isarr, isptr, &si);
+            canon5(cur(c)->text, en);
+            error_at(c, E_DECL, en, cur(c));
+            skip_stmt(c);
+            return;
+        } else if (cur(c)->type == TK_CMD && cur(c)->lost) {
+            /* under @ICR a command where the list goes on: the name before it is entered but not written, ERROR IN DECL
+             * names that name, and the command is lost (measured: Y623 Y628 Y631) */
+            Tok *ct = cur(c);
+            define_var(c, nm, words, isarr, isptr, &si);
+            /* the error is found when the command's text has ended (at its ;): the line after that one is in the message
+             * (Y628 7, Y623 6); a command whose text runs to the end of the source ends the compile before the list is
+             * judged: no message (M08, Y624) */
+            if (ct->val > 0) report(c, E_DECL, nm, nt, (int)ct->val + 1, 1);
+            adv(c);
+            if (cur(c)->type == TK_STR) adv(c);
+            return;
         } else {
             define_var(c, nm, words, isarr, isptr, &si);
             snprintf(ln, sizeof ln, "%s=*", nm);
@@ -2077,7 +2099,7 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
         if (t->type == TK_CMD && !strncmp(t->text, "ELI", 3)) { adv(&c); adv(&c); continue; }
         stmt(&c);
     }
-    if (c.lib_skip || c.ts.open_mac || c.eof_lost) {
+    if (c.lib_skip || c.ts.open_mac || c.eof_lost || c.ts.open_cmd) {
         /* The file ended inside something open: text skipped by a false @LIB with no @ELIB, or an @MAC block with
          * no closing @. The appended @EOF line is lost in it, so the real compiler prints END OF FILE and waits
          * for a command; the oracle script types @EOF; and the compile ends. The text file holds only the whole

@@ -75,12 +75,14 @@ typedef struct {
     int nev;         /* the number of ints in ev */
     int cost;        /* TK_NUM: the bytes the number takes in the statement buffer (digits and one more) */
     int closed;      /* TK_QUOTE: the closing quote was found on the line */
+    int lost;        /* TK_CMD: read inside a declaration that had not ended (@ICR): it has no effect (Y623 Y628 Y631) */
 } Tok;
 
 typedef struct {
     Tok *t;
     int n, cap;
     int open_mac;      /* the source ended inside an @MAC block */
+    int open_cmd;      /* the source ended inside a command under @ICR that was waiting for its ; (Y624) */
     int pcol;          /* column where the token that is being read starts (set by the lexer) */
 } Toks;
 
@@ -113,6 +115,8 @@ static void star_clean(char *t)
 static int is_idch(int c) { return isalnum(c) != 0; }
 
 static void lex_source(const char *src, size_t len, Toks *ts);
+static int word_of(const char *id);
+static int is_decl_word(const char *id);
 
 /* The bytes an element takes in the compiler's statement buffer (128 bytes for a statement up to its ; or its end of line).
  * Measured with probes that overflow it on purpose (Y428.., and the T, B, E, F, G series of 2026-10-14): a name or word takes
@@ -147,6 +151,8 @@ static void lex_source(const char *src, size_t len, Toks *ts)
     Buf macbuf = { 0, 0, 0 };
     int mac_line = 0;
     int skip_next_line = 0;
+    int cmd_tok = -1;      /* the TK_CMD token whose text goes on to a ; on a later line (its val: the line where it ends) */
+    int cmd_open = 0;      /* under @ICR a command line with no ; goes on over the next lines up to a ; (Y624..Y628, M08) */
     int *mac_ev = NULL, mac_nev = 0, mac_drop = 0;      /* the events of the block being read */
     while (i < len) {
         size_t e = i;
@@ -160,6 +166,16 @@ static void lex_source(const char *src, size_t len, Toks *ts)
         i = e < len ? e + 1 : e;
         line++;
         int long_line = 0, rem_chars = 0;
+        if (cmd_open) {
+            /* the lines up to the ; belong to the command before them and are not read as source (measured: Y624 Y625
+             * Y626, @CR then RBUS and the appended @EOF; are its text, END OF FILE; Y628, @CR then A:=1; writes no code) */
+            char *semi = strchr(ln, ';');
+            if (!semi) { free(ln); continue; }
+            cmd_open = 0;
+            if (cmd_tok >= 0) ts->t[cmd_tok].val = line;
+            memmove(ln, semi + 1, strlen(semi + 1) + 1);
+            ll = strlen(ln);
+        }
         if (skip_next_line) {
             /* the line after a long line with a leftover of 2 or more characters is lost with it (Y167, Y168) */
             skip_next_line = 0;
@@ -235,18 +251,35 @@ static void lex_source(const char *src, size_t len, Toks *ts)
             size_t q = p + 1, w = 0;
             while (ln[q] && ln[q] != ' ' && ln[q] != ';' && w < 20) k->text[w++] = (char)toupper((unsigned char)ln[q++]);
             k->text[w] = 0;
-            /* rest of the line in a second token of type TK_STR */
+            /* rest of the line in a second token of type TK_STR; tok_new may move the token array, so k is taken again
+             * by its index afterwards */
             while (ln[q] == ' ') q++;
+            int ki = (int)(k - ts->t);
             Tok *r = tok_new(ts, TK_STR, line);
+            k = &ts->t[ki];
             size_t rw = 0;
             while (ln[q] && rw < sizeof r->text - 1) r->text[rw++] = ln[q++];
             while (rw && (r->text[rw - 1] == ' ' || r->text[rw - 1] == ';')) rw--;
             r->text[rw] = 0;
-            if (!strcmp(k->text, "DEC")) dec = 1;
+            int was_icr = icr, has_semi = strchr(ln + p, ';') != NULL;
+            if (icr) {
+                /* under @ICR a command inside a declaration list that has not ended is lost with the error it makes: it does
+                 * nothing (measured: Y623 and Y628 @CR, Y631 @DEC, after INTEGER V, + line break + W) */
+                int s = ts->n - 3;            /* the token before the command (k and r are the last two) */
+                while (s >= 0 && ts->t[s].type != TK_SEMI && ts->t[s].type != TK_STR && ts->t[s].type != TK_STAR &&
+                       ts->t[s].type != TK_EOL && ts->t[s].type != TK_MACBLK) s--;
+                if (s + 1 < ts->n - 2 && ts->t[s + 1].type == TK_ID) {
+                    if (is_decl_word(ts->t[s + 1].text)) k->lost = 1;
+                }
+            }
+            if (k->lost) { /* no effect */ }
+            else if (!strcmp(k->text, "DEC")) dec = 1;
             else if (!strcmp(k->text, "OCT")) dec = 0;
             else if (!strcmp(k->text, "ICR")) icr = 1;
             else if (!strcmp(k->text, "CR")) icr = 0;
             else if (!strcmp(k->text, "MAC")) { in_mac = 1; mac_line = line; }
+            k->val = line;
+            if (was_icr && !has_semi && !in_mac) { cmd_open = 1; cmd_tok = (int)(k - ts->t); }
             free(ln);
             continue;
         }
@@ -266,7 +299,9 @@ static void lex_source(const char *src, size_t len, Toks *ts)
                 k->text[w] = 0;
                 while (ln[q] == ' ') q++;
                 {
+                    int ki = (int)(k - ts->t);             /* tok_new may move the token array: k is taken again by index */
                     Tok *r = tok_new(ts, TK_STR, line);
+                    k = &ts->t[ki];
                     size_t rw = 0;
                     while (ln[q] && rw < sizeof r->text - 1) r->text[rw++] = ln[q++];
                     while (rw && (r->text[rw - 1] == ' ' || r->text[rw - 1] == ';')) rw--;
@@ -418,6 +453,9 @@ static void lex_source(const char *src, size_t len, Toks *ts)
         ts->open_mac = 1;
     }
     free(mac_ev);
+    /* the oracle appends the line @EOF with no ; : under @ICR it is a command that waits for its ; (measured: Y623, M08) */
+    if (cmd_open && cmd_tok >= 0) ts->t[cmd_tok].val = -1;   /* its text ran to the end of the source */
+    if (cmd_open || icr) ts->open_cmd = 1;
     tok_new(ts, TK_EOF, line + 1);
     free(macbuf.p);
 }
@@ -514,6 +552,13 @@ static int word_of(const char *id)
     for (int i = 0; WORDS[i].n; i++)
         if (!strcmp(WORDS[i].n, c)) return WORDS[i].w;
     return W_NONE;
+}
+
+/* a word that starts a declaration list of variables (INTEGER, DOUBLE, TRIPLE, REAL) */
+static int is_decl_word(const char *id)
+{
+    int w = word_of(id);
+    return w == W_INTEG || w == W_DOUBL || w == W_TRIPL || w == W_REAL;
 }
 
 static int reg_of(const char *id)
