@@ -1100,6 +1100,15 @@ p('Y614-SYMH-NEG', ' SYMBOL DFOPP=-1\n DISP 10\n  INTEGER XRSA\n  INTEGER XRSB\n
 p('Y615-SYMH-SYM', ' SYMBOL DFOPP=12\n SYMBOL PORTN=3\n SUBR S1\nS1: A:=DFOPP.PORTN; EXIT\n RBUS\n')
 
 
+# 2026-10-15: a * at the start of a quote's text, and a quote not closed that stops at = (Z04)
+p('Y616-QSTAR-ONE', 'SUBR S\nA:="*"\nRBUS\n')
+p('Y617-QSTAR-NAME', 'SUBR S\nA:="* B"\nRBUS\n')
+p('Y618-QSTAR-PLUS', 'SUBR S\nA:="*+1"\nRBUS\n')
+p('Y619-QSTAR-LINE', 'SUBR S\n" * CH5CP=TEXIT\nRBUS\n')
+p('Y620-QSTAR-OPEN', ' *"X\n" * CH5CP\nA:=1\n')
+p('Y621-QSTAR-NAMEP', 'SUBR S\nA:="* B"+1\nRBUS\n')
+p('Y622-Q-NAME-EQ', 'SUBR S\n" CH5CP=TEXIT\nRBUS\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):

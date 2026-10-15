@@ -1961,7 +1961,7 @@ static void stmt(C *c)
             if (qrc == -4 || qrc == -5) {
                 error_at(c, qrc == -4 ? E_DATA_EXPR : E_ELEM, c->dexpr_name, t);
                 adv(c);
-                if (qrc == -5) c->swallow_next = 1;
+                if (qrc == -5 && !c->quote_kept) c->swallow_next = 1;
                 skip_stmt(c);
                 return;
             }
@@ -1970,6 +1970,19 @@ static void stmt(C *c)
         skip_stmt(c);
         c->ghost = 1;
         return;
+    }
+    if (t->type == TK_QUOTE && t->text[0]) {
+        /* inside a SUBR too, a statement that starts with a quote: the quote's own error first, as outside (measured:
+         * Y619 " * CH5CP=TEXIT is ERROR IN DATA EXPR -CH5CP-, Y622 " CH5CP=TEXIT is ILL. ELEM -CH5CP-) */
+        Opnd qo;
+        int qrc = parse_quoted(c, t, &qo);
+        if (qrc == -4 || qrc == -5) {
+            error_at(c, qrc == -4 ? E_DATA_EXPR : E_ELEM, c->dexpr_name, t);
+            adv(c);
+            if (qrc == -5 && !c->quote_kept) c->swallow_next = 1;
+            skip_stmt(c);
+            return;
+        }
     }
     {
         size_t mac0 = c->mac.n;

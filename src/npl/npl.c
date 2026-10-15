@@ -576,6 +576,7 @@ typedef struct {
     int loop_depth;
     int force_prim;      /* the primary register of the next expression statement (a limit goes to T) */
     char dexpr_name[8];      /* the name that has no value in a data expression with * (ERROR IN DATA EXPR -NAME-) */
+    int quote_kept;          /* the quote reader stopped at = in a quote that is not closed: ILL. ELEM, and the rest of the line is not lost (Y622) */
     int quiet_next;          /* the error of the next report() has been written already (the unclosed quote) */
     int swallow_next;        /* an error was found on the line end: that end is passed and the next statement is lost with it */
     int eof_lost;            /* the swallowed statement was the last one: the @EOF line the oracle appends is lost in it (END OF FILE, Z01) */
@@ -1207,6 +1208,36 @@ static int parse_quoted(C *c, Tok *q, Opnd *o)
         if (!q->closed) c->swallow_next = 1;          /* a closed one ("") ends at its own quote: nothing is lost (M2 M3) */
         return -4;
     }
+    c->quote_kept = 0;
+    {
+        /* a quote whose text starts with * : ERROR IN DATA EXPR with the last name read, a name in the quote before an =
+         * first ("* B" names B, " * CH5CP=TEXIT" names CH5CP), else the last name of the statement before the quote ("*"
+         * and "*+1" after A:= name A); nothing after it is lost (measured: Y616 Y617 Y618 Y619 Y620; Z04) */
+        const char *s = q->text;
+        while (*s == ' ' || *s == '\t') s++;
+        if (*s == '*') {
+            char last[8] = "";
+            for (const char *p = s + 1; *p && *p != '='; ) {
+                if (isalpha((unsigned char)*p)) {
+                    char nm[24];
+                    size_t w = 0;
+                    while (is_idch((unsigned char)*p)) { if (w < sizeof nm - 1) nm[w++] = (char)toupper((unsigned char)*p); p++; }
+                    nm[w] = 0;
+                    symkey(nm, last);
+                } else p++;
+            }
+            if (last[0]) strcpy(c->dexpr_name, last);
+            else {
+                c->dexpr_name[0] = 0;
+                for (long k = (q - c->ts.t) - 1; k >= 0; k--) {
+                    int ty = c->ts.t[k].type;
+                    if (ty == TK_EOL || ty == TK_SEMI || ty == TK_EOF || ty == TK_CMD) break;
+                    if (ty == TK_ID) { symkey(c->ts.t[k].text, c->dexpr_name); break; }
+                }
+            }
+            return -4;
+        }
+    }
     lex_source(q->text, strlen(q->text), &sub);
     int pi = 0, isconst = 0;
     long v = 0;
@@ -1236,6 +1267,17 @@ static int parse_quoted(C *c, Tok *q, Opnd *o)
             if (sub.t[k].type == TK_ID) { symkey(sub.t[k].text, c->dexpr_name); break; }
         free(sub.t);
         return c->dexpr_name[0] ? -4 : -1;
+    }
+    if (!q->closed && sub.t[pi].type == TK_OP && !strcmp(sub.t[pi].text, "=")) {
+        /* a quote that is not closed stops at an = : ILL. ELEM names the last name before it, and the rest of the line
+         * is not lost (measured: Y622, " CH5CP=TEXIT names CH5CP and the RBUS after it is read) */
+        int have = 0;
+        for (int k = pi; k >= 0; k--)
+            if (sub.t[k].type == TK_ID) { symkey(sub.t[k].text, c->dexpr_name); have = 1; break; }
+        free(sub.t);
+        if (!have) { c->dexpr_name[0] = 0; return -1; }
+        c->quote_kept = 1;
+        return -5;
     }
     if (sub.t[pi].type != TK_EOL) { free(sub.t); return -1; }
     if (!q->closed) {
@@ -1297,7 +1339,7 @@ static int parse_operand(C *c, Opnd *o)
                 /* the quote reader itself finds the missing closing quote: ILL. ELEM, whatever the statement was doing */
                 error_at(c, E_ELEM, c->dexpr_name, t);
                 c->quiet_next = 1;
-                c->swallow_next = 1;
+                if (!c->quote_kept) c->swallow_next = 1;     /* a quote stopped at = keeps the rest of the line (Y622) */
                 adv(c);
                 return -1;
             }
