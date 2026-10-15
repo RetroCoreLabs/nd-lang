@@ -3,7 +3,6 @@
 # todo 1 (a)). One line a program: its path as in MANIFEST, then the cause and the BUGS.md
 # entry. A program on this list that starts to match fails the test until its line is taken
 # out; one that differs and is not on this list fails the test.
-ch02/T0209 after an ILLEGAL CHARACTER outside a routine the real compiler also reports the ENDROUTINE as MISPLACED STATEMENT (BUGS.md B1)
 ch04/T0408 OUTPUT with a wrong parameter list: the real INVALID PARAMETER LIST "OUTPUT"; ours refuses by name with no message (BUGS.md B8)
 ch05/T0503 follow-on messages after INVALID CONDITIONAL EXPRESSION: the real compiler also expects ENDIF at the THEN (BUGS.md B2)
 ch05/T0504 follow-on messages after INCASE CONTAINS INVALID VALUE inside a FOR (BUGS.md B2)

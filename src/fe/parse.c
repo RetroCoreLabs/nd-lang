@@ -320,10 +320,21 @@ static int list_catches(parser *p, int is_body)
  * expects THEN (probe LEX31: EXPECTS "THEN" ILLEGAL SYNTAX "END OF STATEMENT" on the line
  * after the bad one). LIMIT: kinds 19H-1AH, 1CH, 1FH-22H, 25H-28H, 2AH-2CH, 2EH are not
  * known (ELSE, ELSIF and DO may be among them); the skip does not stop at those words. */
+static void expression_catcher_skip(parser *p);
+
 static void condition_catches(parser *p)
 {
     if (tk(p)->kind != PLANC_TOK_ERROR)
         return;
+    expression_catcher_skip(p);
+    p->failed = 0;
+}
+
+/* The skip of the expression's catcher (0800E41E) from the malformed token at tk(p): the
+ * token is gone past, then symbols to one of kind 18H to 2FH (the known ones in
+ * condition_catches' comment), which is left for the caller. */
+static void expression_catcher_skip(parser *p)
+{
     next(p);
     for (;;) {
         const planc_token *t = tk(p);
@@ -335,10 +346,8 @@ static void condition_catches(parser *p)
              t->sub == (int)PLANC_KW_ENDFOR || t->sub == (int)PLANC_KW_ENDDO ||
              t->sub == (int)PLANC_KW_ENDON || t->sub == (int)PLANC_KW_ENDROUTINE))
             break;
-        next(p);        /* a malformed token met here ends this catcher: the condition's
-                           catcher ends that error quietly too */
+        next(p);        /* a malformed token met here ends this catcher too */
     }
-    p->failed = 0;
 }
 
 /* The catcher of the module's statement list (08004628): in parse state 1 or 2 (the module
@@ -4387,6 +4396,18 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
         } else {
             error_named(p, t, PLANC_D_MISPLACED, "MISPLACED STATEMENT");
             misplaced_value(p);
+            /* The real compiler parses the refused statement as an expression statement
+             * all the same (0800D33C). A malformed token in it raises the error there: the
+             * expression's catcher skips from it to an end word or the end of statement and
+             * leaves that, and the statement's catcher (0800D344) ends the statement
+             * (tutorial T0209: "1 =: count_" - the ENDROUTINE on the next line is then
+             * MISPLACED STATEMENT "ENDROUTINE"). */
+            while (!is_eos(p) && tk(p)->kind != PLANC_TOK_ERROR)
+                next(p);
+            if (tk(p)->kind == PLANC_TOK_ERROR) {
+                expression_catcher_skip(p);
+                continue;
+            }
             skip_statement(p);
             continue;
         }
