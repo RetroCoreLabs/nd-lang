@@ -469,18 +469,27 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
             return;      /* a statement word, or a name or number that starts the next statement */
         }
         if (t->type != TK_OP) return;
-        if ((!strcmp(t->text, "-") && neg_follow(c, 1)) ||
-            (!strcmp(t->text, "-") && is_op_at(c, 1, ",") && neg_follow(c, 2))) {
-            /* X- : the register negated in place, X-, : one's complement (measured: U02 COPY DA SA CM2) */
-            int ones = is_op_at(c, 1, ",");
+        if ((!strcmp(t->text, "-") || !strcmp(t->text, "-,")) && neg_follow(c, 1)) {
+            /* X- : the register negated in place, X-, : one's complement (measured: U02 COPY DA SA CM2). -, is one element of
+             * the real lexer (4E, LEXER_TWO_CHAR_OPERATORS 0x5D27) */
+            int ones = !strcmp(t->text, "-,");
             char g6[8], g10[8];
             if (!reg_is16(R)) { err_op(c, REGNAME[R], t); return; }
             adv(c);
-            if (ones) adv(c);
             rfield(g6, 'D', R);
             rfield(g10, 'S', R);
             emit_zero_cmd(c, "COPY", g6, g10, ones ? "CM1" : "CM2");
             continue;
+        }
+        if (!strcmp(t->text, "-,")) {
+            /* -, with an operand after it: the complement takes none, ILL. OPERATION names the last name read, the operand
+             * when it is a name (measured: R22 A:=A-,T names T, Y664 A:=X-,1 names X) */
+            char en[8];
+            Tok *nt = peek_at(c, 1);
+            if (nt->type == TK_ID) canon5(nt->text, en);
+            else last_name_read(c, en);
+            err_op(c, en, t);
+            return;
         }
         {
             const char *op = t->text;

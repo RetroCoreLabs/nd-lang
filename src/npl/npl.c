@@ -55,7 +55,7 @@ static const char *const REGNAME[] = { "", "A", "X", "T", "B", "L", "D", "P", "A
 
 /* The operators of the lexer, longest first (the lexer takes the first that matches). Shared by the lexer and by
  * npl --grammar, so the editor colours exactly what the compiler reads as an operator. */
-static const char *const OPS[] = { ":=:", ">>=", "<<=", ":=", "=:", "/\\", "\\/", ">>", "<<", ">=", "<=", "><",
+static const char *const OPS[] = { ":=:", ">>=", "<<=", ":=", "=:", "-,", "/\\", "\\/", ">>", "<<", ">=", "<=", "><",
                                    "+", "-", "*", "/", "=", ">", "<", "(", ")", ",", ".", ":", NULL };
 
 static int reg_is16(int r) { return r >= R_A && r <= R_P; }
@@ -152,6 +152,23 @@ static int lex_illegal_char(unsigned char c)
     if (c >= '0' && c <= '9') return 0;
     if (c == ' ' || c == '\t') return 0;
     return strchr("\"#%&'()*+,-./:;<=>?@\\", c) == NULL || c == 0;
+}
+
+/* ERROR IN ELEMENT for an illegal character: the tokens of the statement it is in are dropped, the error token is written,
+ * and the next source line (from i on) is lost unless it is a command line (as after a line that is too long, F05).
+ * Measured: Y659..Y663, Y670; Y665 in a quote. */
+static void lex_element_error(Toks *ts, const char *src, size_t len, size_t i, int line, int *skip_next_line)
+{
+    size_t q = i;
+    while (ts->n > 0) {
+        int ty = ts->t[ts->n - 1].type;
+        if (ty == TK_SEMI || ty == TK_EOL || ty == TK_STR || ty == TK_STAR || ty == TK_MACBLK || ty == TK_LONG || ty == TK_ELEMERR)
+            break;
+        ts->n--;
+    }
+    tok_new(ts, TK_ELEMERR, line);
+    while (q < len && (src[q] == ' ' || src[q] == '	')) q++;
+    if (!(q < len && src[q] == '@')) *skip_next_line = 1;
 }
 
 static void lex_source(const char *src, size_t len, Toks *ts)
@@ -306,19 +323,7 @@ static void lex_source(const char *src, size_t len, Toks *ts)
                  * lowercase letters, [ ] ^ _ and the rest go to 0x5DE0): ERROR IN ELEMENT. The statement it is in is dropped
                  * (A:=1! writes no SAA 1) and the next line is lost with it, as after a line that is too long (measured:
                  * Y659 a:=1, Y661 !, Y662 $, Y663 [, Y670 _; the RBUS after them is gone). Tab is a blank (Y660). */
-                while (ts->n > 0) {
-                    int ty = ts->t[ts->n - 1].type;
-                    if (ty == TK_SEMI || ty == TK_EOL || ty == TK_STR || ty == TK_STAR || ty == TK_MACBLK || ty == TK_LONG || ty == TK_ELEMERR)
-                        break;
-                    ts->n--;
-                }
-                tok_new(ts, TK_ELEMERR, line);
-                {
-                    /* a command line (@ELIB, @EOF ...) is still taken: the lost line is a statement line (as F05) */
-                    size_t q = i;
-                    while (q < len && (src[q] == ' ' || src[q] == '\t')) q++;
-                    if (!(q < len && src[q] == '@')) skip_next_line = 1;
-                }
+                lex_element_error(ts, src, len, i, line, &skip_next_line);
                 break;
             }
             if (c == ';') { tok_new(ts, TK_SEMI, line); p++; continue; }
@@ -358,7 +363,17 @@ static void lex_source(const char *src, size_t len, Toks *ts)
                 p++;
                 /* the text of a quote runs to the closing quote, or to the semicolon that ends the statement, or to the end of
                  * the line (measured: Q08, Z1, Z7) */
-                while (ln[p] && ln[p] != '"' && ln[p] != ';' && ln[p] != '%') { if (w < sizeof k->text - 1) k->text[w++] = ln[p]; p++; }
+                while (ln[p] && ln[p] != '"' && ln[p] != ';' && ln[p] != '%') {
+                    /* the inside of a quote is read with the same character rules as any element: a character with no
+                     * element is ERROR IN ELEMENT here too (measured: Y665, a control character in a quote) */
+                    if (lex_illegal_char((unsigned char)ln[p])) break;
+                    if (w < sizeof k->text - 1) k->text[w++] = ln[p];
+                    p++;
+                }
+                if (ln[p] && lex_illegal_char((unsigned char)ln[p])) {
+                    lex_element_error(ts, src, len, i, line, &skip_next_line);
+                    break;
+                }
                 if (ln[p] == '"') { p++; k->closed = 1; }
                 k->text[w] = 0;
                 if (!k->closed) {

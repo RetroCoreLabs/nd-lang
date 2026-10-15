@@ -1164,6 +1164,10 @@ p('Y667-LX-DIGNAME', 'SUBR S\nA:=123456X\nRBUS\n')
 p('Y669-LX-DIG2NAME', 'SUBR S\nA:=12X\nRBUS\n')
 p('Y670-LX-UNDERSC', 'SUBR S\nA:=B_C\nRBUS\n')
 
+# 2026-10-15: -, is one element (the complement), and a character with no element inside a quote
+p('Y664-LX-MINCOM', 'SUBR S\nA:=X-,1\nRBUS\n')
+p('Y665-LX-BSLASH', 'SUBR S\nA:="1\x02"\nRBUS\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):
