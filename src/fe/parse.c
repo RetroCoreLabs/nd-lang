@@ -4643,7 +4643,8 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
             parse_decl_statement(p, parent);
         } else if (t->kind == PLANC_TOK_IDENT && !lookup(p, t->text) &&
                    strcmp(t->text, "TYPEOF") != 0 &&
-                   (peek1(p)->kind == PLANC_TOK_EOS || peek1(p)->kind == PLANC_TOK_KEYWORD)) {
+                   (peek1(p)->kind == PLANC_TOK_EOS || peek1(p)->kind == PLANC_TOK_KEYWORD ||
+                    (peek1(p)->kind == PLANC_TOK_PUNCT && peek1(p)->sub == ','))) {
             /*
              * A NAME THAT IS NOT DECLARED, ALONE ON A LINE AT THE OUTER LEVEL OF A MODULE
              *
@@ -4669,14 +4670,17 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
             snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"",
                      tok_name(eos));
             diag_at(p, eos, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, buf);
-            skip_statement(p);
+            next(p);        /* only that word goes: the module's catcher skips nothing (MAC01
+                               line 12: ", j" - the name behind the comma is read next) */
             continue;
         } else if (!p->shadow_refused && fe_statement_route(p->shadow_kind).route == FE_ROUTE_ILLEGAL_SYNTAX) {
             /* the order check lets the word through and the statement table sends its kind to
              * ILLEGAL SYNTAX (08004848): a ":" that starts a statement (probe MAC01 line 12,
              * ": i,j" left alone by the macro) */
             error_syntax(p);
-            skip_statement(p);
+            next(p);                    /* only the word goes; the module's catcher (state 1 or 2)
+                                           skips nothing (MAC01: "i,j" is read after the colon) */
+            module_catches(p);
             continue;
         } else {
             error_named(p, t, PLANC_D_MISPLACED, "MISPLACED STATEMENT");
