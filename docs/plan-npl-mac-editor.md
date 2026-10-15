@@ -1,6 +1,6 @@
 # Plan: NPL compiler complete, a working VS Code extension, the MAC assembler in this repository
 
-**Next:** phase 0 (the build is red in Release on both platforms), then phase 1 (U38) and phase 4 (the extension finds no server) side by side.
+**Next:** phase 1 (U38 and the 34 open probes) and phase 4 (the extension carries no server) side by side.
 
 This file holds outstanding work only. A finished todo is deleted; its facts go into `docs/npl/*.md` or `docs/mac-c-move-plan.md`.
 Each phase has a gate that is measured, never assumed. Reference material (the language, the oracle, the measured rules) stays in
@@ -14,26 +14,11 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 | NPL probes (`tests/npl/probes`) | 933 equal, 34 in `OPEN`, 0 different (2026-10-15, after K10) | `tools/npl/compare.sh` |
 | SINTRAN units (`tests/npl/sintran/MATCH`) | 42 of 44 equal; U38 differs; U44 and U45 are one-boot-batch artefacts (U44 equal alone, U45 gives no real text in the batch) | `tools/npl/compare-units.py` in WSL |
 | Object check (phase 5 of the NPL plan) | 622 of 622 BRF equal | `tools/npl/object-check.sh`, 2026-10-14 |
-| `ctest` in WSL, Debug | 22 of 24 pass; `e2e_host` fails 4 of 209 (BE19, BE41, BE42, ND01); `tutorial_host` fails T0906, T0907, T0909 (the C text does not link); 6 skipped (no emulator). Measured on a working tree where another session had uncommitted PLANC edits in exactly those files (`tests/oracle/be/BE19.out`, `BE41.out`, `BE42.out`, `ND01.out`, `tests/host/e2e_host.c`, `runtime/planc_core.c`, `tests/tutorial/ch12/T1208.out`), so these two results say nothing until that work is committed | `/tmp/cmkd`, gcc 11.4 |
-| `cmake` in WSL, Release | does not build: `src/lint/lint.c:421` `-Werror=format-truncation` | gcc 11.4, `-O2` |
-| `build.bat test` on Windows | does not build: `src/be-nd500/emit.c:607` and `:609` `-Werror=format-truncation` | MinGW gcc 16.2, `-O3`; no NPL binary has been built on Windows since 2026-10-12 |
+| `cmake` in WSL, Debug with `-fsanitize=address,undefined` | 27 of 27 pass (2026-10-15, tree `d9f7db2`) | `/tmp/cmks`, gcc 11.4 |
+| `build.bat test` on Windows | 17 pass, 10 skipped (they need the WSL tools), 0 failed, of 27 (2026-10-15, tree `d9f7db2`) | MinGW gcc 16.2, `-O3` |
 | `npl --lsp` (was `npl-lsp` until 2026-10-15) | diagnostics only: `initialize`, `shutdown`, `exit`, `didOpen`, `didChange`, `didClose`, `didSave`, `publishDiagnostics`; `npl_lsp_unit` passes | `src/npl_lsp/npl_lsp.c`, `tests/npl/test_lsp.c` |
 | VS Code extension `vscode-npl` | compiles (`tsc`), packaged as `npl-0.1.0.vsix` (7 files, no server inside), installed on this machine as `retrocorelabs.npl`; `npl-lsp` is NOT on the PATH here, so the installed extension shows its "could not be started" message and gives colouring only | `npm run compile`, `unzip -l`, `code --list-extensions`, `which npl-lsp` |
-| `mac` assembler (TSS `mac-c`) | 732 passed, 0 failed with WSL gcc and with MinGW gcc 16.2; portable C99 | built from a copy in the scratch folder |
-
-## Phase 0: the build is not red (gate for everything that ships)
-
-A Release build must compile on both platforms, because the extension ships a Release `npl`. These are PLANC-side files, not
-NPL, so the fixes are small and the owner enters the defects.
-
-The two `-Werror` errors are fixed by the PLANC session (commit `2afe1b4`, on origin). Its measurement on the committed tree:
-WSL Debug gates, `host_unit`, `e2e_host` 209 of 209 and `tutorial_host` pass, WSL Release builds; `build.bat test` builds and 25 of
-26 pass or are skipped, the one failure was `mac_unit` (the source map was written in text mode; fixed in `86ed6c4`, 756 of 756 on
-Windows).
-
-- [ ] `build.bat test` whole on Windows, measured by this track, after the PLANC session has pushed D5 (the `planc` rename; until then
-      origin/master names files that are renamed and does not configure).
-- Gate: `ctest` in WSL Debug and Release and `build.bat test` on Windows all pass, or every failing test is a named `BUGS.md` entry.
+| `mac` assembler (`src/mac`) | `mac_unit` 756 passed, 0 failed in WSL (also under the sanitizers) and with MinGW gcc 16.2 | ctest `mac_unit` |
 
 ## Phase 1: the NPL compiler is complete against the real compiler
 
@@ -78,7 +63,6 @@ JSON out, no process), and each uses the compiler's own tables, never a second p
       generated word rules are done: test `npl_grammar`, `vscode-npl/scripts/gen-grammar.js`).
 - [ ] A colouring grammar for MAC text generated from `mac --grammar` (done: `mac --grammar`, the `)` commands as one dispatch
       table, test [20] in `mac_unit`; the whole TSS build with the table: 53 of 53 files equal to the old if-chain).
-- [ ] For the PLANC session (written item): `planc --grammar`, and `planc` as the one program (`--lsp`, `--lint`) (D5, D6).
 - [ ] `textDocument/documentSymbol`: `SUBR` names, labels, `DISP`/`BASE` names, globals; gives the outline and breadcrumbs.
 - [ ] `textDocument/definition`: a label, a `SUBR` name or a variable goes to its declaration; names cut to five characters the way
       the compiler cuts them, so `INTEGER` and `INTEG` are one name.
