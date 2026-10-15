@@ -53,6 +53,7 @@
  */
 #include "fe_internal.h"
 #include "order.h"
+#include "stmt.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -4071,7 +4072,15 @@ static int shadow_kind(parser *p, const planc_token *t, int *klass)
     case PLANC_TOK_STRING:
         return 0x3C;
     case PLANC_TOK_PUNCT:
-        return t->sub == '(' ? 0x30 : 0x31;
+        switch (t->sub) {                   /* frontend-map part 1 section 0: 2F-35 */
+        case '@': return FE_KIND_VALUE;      /* kind 04, class 2 */
+        case '(': return 0x30;
+        case ')': return 0x31;
+        case '?': return 0x32;
+        case ',': return 0x34;
+        case '.': return 0x35;
+        default: return 0x31;
+        }
     case PLANC_TOK_OP:
         if (t->sub == PLANC_OP_PLUS || t->sub == PLANC_OP_MINUS)
             return FE_KIND_VALUE;
@@ -4122,8 +4131,20 @@ static int shadow_kind(parser *p, const planc_token *t, int *klass)
         case PLANC_KW_RETURN: case PLANC_KW_ERRETURN: case PLANC_KW_ASSERTFALSE:
         case PLANC_KW_ERRCODE:
             return FE_KIND_VALUE;
+        case PLANC_KW_POINTER: return 0x05;
+        case PLANC_KW_ARRAY: return 0x06;
+        case PLANC_KW_SET: return 0x07;
+        case PLANC_KW_RANGE: return 0x08;
+        case PLANC_KW_PRECISION: return 0x09;
+        case PLANC_KW_READ: return 0x0B;
+        case PLANC_KW_RECORD: return 0x0F;
+        case PLANC_KW_ALIAS: return 0x52;
+        case PLANC_KW_REVERSE: return 0x53;
+        case PLANC_KW_ROUTINEERROR: case PLANC_KW_OVERFLOW:
+        case PLANC_KW_RANGEERROR: case PLANC_KW_POINTERERROR: case PLANC_KW_STACKERROR:
+            return 0x2E;
         default:
-            return 0x05;                    /* POINTER, ARRAY, RECORD ...: no check */
+            return 0x05;                    /* the other words: no check */
         }
     case PLANC_TOK_IDENT: {
         const fe_sym *s = lookup(p, t->text);
@@ -4179,6 +4200,23 @@ static void shadow_end(parser *p)
             p->shadow.state = p->shadow_state;
         else if (p->shadow_kind == FE_KIND_ENDROUTINE && p->shadow.depth > 0)
             p->shadow.depth--;
+    }
+    if (p->res->opt.order_shadow && !p->shadow_refused) {
+        /* the statement table (stmt.c): a kind it sends to ILLEGAL SYNTAX must get that message at
+         * the first word */
+        int want = fe_statement_route(p->shadow_kind).route == FE_ROUTE_ILLEGAL_SYNTAX;
+        int got = 0;
+        for (i = p->shadow_ndiags; i < p->res->ndiags; i++)
+            if (p->res->diags[i].id == PLANC_D_ILLEGAL_SYNTAX && p->res->diag_file[i] == t->file &&
+                p->res->diags[i].offset == t->offset)
+                got = 1;
+        if (want && !got) {     /* the other way round cannot be told: an expression statement
+                                   gives ILLEGAL SYNTAX at its first word from the expression */
+            snprintf(text, sizeof text,
+                     "statement table: the real compiler gives ILLEGAL SYNTAX, the parser does not (symbol kind %02X)",
+                     p->shadow_kind);
+            fe_diag(p->res, PLANC_SEV_WARNING, PLANC_D_ORDER_SHADOW, 0, t, text);
+        }
     }
     if (!p->res->opt.order_shadow || parser_refused == p->shadow_refused)
         return;
