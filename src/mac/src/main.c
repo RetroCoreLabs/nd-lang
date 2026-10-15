@@ -19,6 +19,12 @@ static void usage(const char *argv0)
         "  -m MARK      set a library mark (repeatable), e.g. -m CDC -m N10\n"
         "  -d NAME=VAL  define a symbol, VAL is octal, e.g. -d 9TTI=40\n"
         "  -l FILE      write the symbol list ()LIST format) to FILE\n"
+        "  -S FILE      write a SOURCE MAP to FILE for the nd100x debugger:\n"
+        "               'file:line -> address' (octal), one line per source\n"
+        "               line that emits words (the .srcmap form).\n"
+        "  -n NPL MAP   in the source map, give the lines of the MAC text (the\n"
+        "               first input file) as lines of the NPL source NPL, by\n"
+        "               the line map MAP that npl wrote (OUT.map).\n"
         "  -L FILE      write an ADDRESS LISTING to FILE: one row per source\n"
         "               line, 'file:line  address  words  statement'. Not a\n"
         "               MAC feature - a mac-c aid for mapping source to core.\n"
@@ -45,6 +51,10 @@ int main(int argc, char **argv)
 
     const char *listfile = NULL;
     const char *asmlistfile = NULL;   /* -L: source-to-address listing */
+    const char *srcmapfile = NULL;    /* -S: source map for the nd100x debugger */
+    const char *nplsource = NULL;     /* -n: the NPL source behind the MAC text */
+    const char *nplmap = NULL;        /* -n: its line map (npl's OUT.map) */
+    const char *firstfile = NULL;     /* the first input file: the MAC text for -n */
     const char *imgfile = NULL;
     const char *cdcfile = NULL;   /* -c: CDC-disc overlay image */
     const char *punchfile = NULL; /* -p: fast-punch device file ()8DUMP) */
@@ -88,6 +98,15 @@ int main(int argc, char **argv)
         else if (strcmp(argv[i], "-L") == 0 && i + 1 < argc)
         {
             asmlistfile = argv[++i];
+        }
+        else if (strcmp(argv[i], "-S") == 0 && i + 1 < argc)
+        {
+            srcmapfile = argv[++i];
+        }
+        else if (strcmp(argv[i], "-n") == 0 && i + 2 < argc)
+        {
+            nplsource = argv[++i];
+            nplmap = argv[++i];
         }
         else if (strcmp(argv[i], "-F48") == 0)
         {
@@ -138,6 +157,10 @@ int main(int argc, char **argv)
             usage(argv[0]);
             return 2;
         }
+        else if (firstfile == NULL)
+        {
+            firstfile = argv[i];
+        }
     }
 
     /* -L must be open before any line is processed, since the listing is
@@ -146,6 +169,33 @@ int main(int argc, char **argv)
     {
         fprintf(stderr, "cannot create %s\n", asmlistfile);
         return 1;
+    }
+
+    /* -S, like -L, records while the lines are assembled; the rows are
+     * written after the last fixup (mac_close_streams).                   */
+    if (srcmapfile != NULL && !mac_open_src_map(&st, srcmapfile))
+    {
+        fprintf(stderr, "cannot create %s\n", srcmapfile);
+        return 1;
+    }
+
+    /* -n: the rows name a file by its basename, so the MAC text (the first
+     * input file) is keyed by its basename too.                           */
+    if (nplsource != NULL)
+    {
+        const char *text = firstfile;
+        for (const char *p = firstfile ? firstfile : ""; *p != '\0'; p++)
+        {
+            if (*p == '/' || *p == '\\')
+            {
+                text = p + 1;
+            }
+        }
+        if (text == NULL || !mac_src_map_lines(&st, text, nplsource, nplmap))
+        {
+            fprintf(stderr, "cannot read the line map %s\n", nplmap);
+            return 1;
+        }
     }
 
     /* The punch device must be attached before assembly starts: )8DUMP
@@ -169,9 +219,15 @@ int main(int argc, char **argv)
             strcmp(argv[i], "-o") == 0 ||
             strcmp(argv[i], "-b") == 0 || strcmp(argv[i], "-e") == 0 ||
             strcmp(argv[i], "-p") == 0 || strcmp(argv[i], "--punch") == 0 ||
-            strcmp(argv[i], "-c") == 0 || strcmp(argv[i], "--cdc") == 0)
+            strcmp(argv[i], "-c") == 0 || strcmp(argv[i], "--cdc") == 0 ||
+            strcmp(argv[i], "-S") == 0)
         {
             i++; /* skip the option argument */
+            continue;
+        }
+        if (strcmp(argv[i], "-n") == 0)
+        {
+            i += 2; /* skip the NPL source and the line map */
             continue;
         }
         if (argv[i][0] == '-')

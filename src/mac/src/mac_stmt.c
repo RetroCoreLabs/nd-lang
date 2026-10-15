@@ -1468,6 +1468,8 @@ static const char *al_basename(const char *path)
 typedef struct al_row
 {
     char            pos[64];
+    char            file[64]; /**< basename of the source file (-S)       */
+    int             line;     /**< its line number (-S)                     */
     char            src[256];
     uint16_t        addr[MAC_ASM_LIST_MAX];
     int             n;      /**< word count, or -1 if the line overflowed  */
@@ -1484,6 +1486,26 @@ void asm_list_flush(mac_state *st)
     for (al_row *r = g_al_head; r != NULL; )
     {
         al_row *next = r->next;
+        /* -S: one line per source line that emitted words, at its first
+         * word. A line of the MAC text the NPL compiler wrote is given as
+         * the NPL line behind it (-n), when the line map names one.       */
+        if (st->src_map != NULL && r->n > 0)
+        {
+            if (st->sm_text != NULL && strcmp(r->file, st->sm_text) == 0)
+            {
+                if (r->line >= 1 && (size_t)r->line <= st->sm_nlines
+                    && st->sm_lines[r->line - 1] > 0)
+                {
+                    fprintf(st->src_map, "%s:%d -> %06o\n", st->sm_source,
+                            st->sm_lines[r->line - 1], r->addr[0]);
+                }
+            }
+            else
+            {
+                fprintf(st->src_map, "%s:%d -> %06o\n", r->file, r->line,
+                        r->addr[0]);
+            }
+        }
         if (st->asm_list != NULL)
         {
             const char *ind = (r->depth > 0) ? "+ " : "";
@@ -1534,7 +1556,7 @@ void asm_list_flush(mac_state *st)
 
 void mac_line(mac_state *st, const char *line)
 {
-    if (st->asm_list == NULL)
+    if (st->asm_list == NULL && st->src_map == NULL)
     {
         mac_line_inner(st, line);
         return;
@@ -1576,6 +1598,8 @@ void mac_line(mac_state *st, const char *line)
         if (r != NULL)
         {
             snprintf(r->pos, sizeof(r->pos), "%s:%d", file, lno);
+            snprintf(r->file, sizeof(r->file), "%s", file);
+            r->line = lno;
             snprintf(r->src, sizeof(r->src), "%s", src);
             r->n = n;
             r->loc = loc_before;

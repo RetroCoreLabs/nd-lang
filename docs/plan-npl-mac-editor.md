@@ -193,7 +193,7 @@ in the extensions. Three ways to carry the line table; the owner picks (D1):
 Steps 1 to 3 of `docs/mac-c-move-plan.md` are done (pin `074744d`). TSS is not touched.
 
 - [ ] `build.bat test` on Windows runs `mac_unit` as part of the whole (blocked by phase 0; the target alone passes on Windows today).
-- [ ] `docs/PLAN.md` (the owner edits it) gets the line: "MAC assembler: `src/mac`, test `mac_unit` 741; BRF output is phase 7 of `docs/plan-npl-mac-editor.md`".
+- [ ] `docs/PLAN.md` (the owner edits it) gets the line: "MAC assembler: `src/mac`, test `mac_unit` 756; BRF output is phase 7 of `docs/plan-npl-mac-editor.md`".
 - Gate: `mac_unit` 732 passed in WSL and on Windows; the rest of `ctest` unchanged.
 
 ## Phase 6: TSS switches to the submodule (waits until nd-lang is public, owner 2026-10-15)

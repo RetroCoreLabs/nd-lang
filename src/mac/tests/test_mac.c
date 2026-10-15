@@ -2188,6 +2188,74 @@ static void test_grammar(void)
     check_true("the text ends the JSON object  ", n > 2 && text[n - 2] == '}');
 }
 
+/* read a whole small file into buf (NUL terminated); false if it is missing */
+static bool slurp(const char *path, char *buf, size_t cap)
+{
+    FILE *f = fopen(path, "rb");
+    if (f == NULL)
+    {
+        return false;
+    }
+    size_t n = fread(buf, 1, cap - 1, f);
+    buf[n] = '\0';
+    fclose(f);
+    return true;
+}
+
+/* [21] -S source map: the line table of the nd100x debugger, in the form
+ * libsymbols reads ("file:line -> 002000", octal). One line per source line
+ * that emits words, at its first word; a comment line and a location set
+ * give none. With -n the lines of the MAC text are written as the NPL lines
+ * the line map names.                                                     */
+static void test_src_map(void)
+{
+    printf("\n[21] -S source map\n");
+    const char *src = "mac_test_sm.mac";
+    const char *map = "mac_test_sm.srcmap";
+    const char *lines = "mac_test_sm.map";
+    FILE *f = fopen(src, "wb");
+    check_true("source written                 ", f != NULL);
+    if (f == NULL) return;
+    fputs("2000/\n"                        /* line 1: no words        */
+          "L1,    SAA 20; IOX 505\n"       /* line 2: two words, 2000 */
+          "% a comment\n"                  /* line 3: no words        */
+          "L3,    5\n", f);                /* line 4: one word, 2002  */
+    fclose(f);
+
+    char buf[4096];
+    mac_state st;
+    fresh(&st);
+    check_true("mac_open_src_map opens         ", mac_open_src_map(&st, map));
+    check_true("the text assembles             ", mac_assemble_file(&st, src));
+    mac_close_streams(&st);
+    check_true("source map was written         ", slurp(map, buf, sizeof(buf)));
+    check_true("line 2 is at 002000            ", strstr(buf, "mac_test_sm.mac:2 -> 002000\n") != NULL);
+    check_true("line 4 is at 002002            ", strstr(buf, "mac_test_sm.mac:4 -> 002002\n") != NULL);
+    check_true("lines 1 and 3 give no entry    ",
+               strstr(buf, "mac_test_sm.mac:1 ") == NULL && strstr(buf, "mac_test_sm.mac:3 ") == NULL);
+
+    /* -n: MAC text line k is NPL line map[k-1] of prog.npl */
+    f = fopen(lines, "wb");
+    if (f != NULL)
+    {
+        fputs("10\n11\n12\n14\n", f);
+        fclose(f);
+    }
+    fresh(&st);
+    check_true("mac_open_src_map opens again   ", mac_open_src_map(&st, map));
+    check_true("the line map is read           ", mac_src_map_lines(&st, src, "prog.npl", lines));
+    check_true("the text assembles again       ", mac_assemble_file(&st, src));
+    mac_close_streams(&st);
+    check_true("source map was written again   ", slurp(map, buf, sizeof(buf)));
+    check_true("MAC line 2 is NPL line 11      ", strstr(buf, "prog.npl:11 -> 002000\n") != NULL);
+    check_true("MAC line 4 is NPL line 14      ", strstr(buf, "prog.npl:14 -> 002002\n") != NULL);
+    check_true("no MAC line is left            ", strstr(buf, "mac_test_sm.mac:") == NULL);
+    check_true("a missing line map is refused  ", !mac_src_map_lines(&st, src, "prog.npl", "mac_test_no.map"));
+    remove(src);
+    remove(map);
+    remove(lines);
+}
+
 static void test_8dump_tape(void)
 {
     printf("[19] )8DUMP punches the TSS binary format tape\n");
@@ -2315,6 +2383,7 @@ int main(void)
     test_nlz_dnz_scaling_field();
     test_8dump_tape();
     test_grammar();
+    test_src_map();
 
     printf("\n=== %d passed, %d failed ===\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;

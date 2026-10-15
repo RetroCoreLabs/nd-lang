@@ -171,8 +171,9 @@ void emit(mac_state *st, uint16_t word)
      * mac_line() can print the row. Recording here rather than diffing the
      * location counter is exact - it survives a line that both moves '*'
      * and emits (e.g. ')FILL' after a location set), which a before/after
-     * comparison of st->loc would misreport.                              */
-    if (st->asm_list != NULL)
+     * comparison of st->loc would misreport. The -S source map is made from
+     * the same record.                                                    */
+    if (st->asm_list != NULL || st->src_map != NULL)
     {
         if (st->al_n >= 0 && st->al_n < MAC_ASM_LIST_MAX)
         {

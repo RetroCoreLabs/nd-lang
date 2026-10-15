@@ -243,9 +243,64 @@ bool mac_open_asm_listing(mac_state *st, const char *path)
     return true;
 }
 
+bool mac_open_src_map(mac_state *st, const char *path)
+{
+    FILE *f = fopen(path, "w");
+    if (f == NULL)
+    {
+        return false;
+    }
+    st->src_map = f;
+    st->own_src_map = true;
+    st->al_n = 0;
+    st->al_depth = 0;
+    /* '#' lines are skipped by the reader (libsymbols mapfile.c) */
+    fprintf(f, "# Source map for the nd100x DAP debugger, written by mac -S\n");
+    fprintf(f, "# Format: filename:line -> address (octal)\n\n");
+    return true;
+}
+
+bool mac_src_map_lines(mac_state *st, const char *text, const char *source,
+                       const char *mapfile)
+{
+    FILE *f = fopen(mapfile, "r");
+    if (f == NULL)
+    {
+        return false;
+    }
+    size_t cap = 1024, n = 0;
+    int *lines = (int *)malloc(cap * sizeof(int));
+    int v;
+    while (lines != NULL && fscanf(f, "%d", &v) == 1)
+    {
+        if (n == cap)
+        {
+            int *grown = (int *)realloc(lines, cap * 2 * sizeof(int));
+            if (grown == NULL)
+            {
+                break;
+            }
+            lines = grown;
+            cap *= 2;
+        }
+        lines[n++] = v;
+    }
+    fclose(f);
+    if (lines == NULL)
+    {
+        return false;
+    }
+    free(st->sm_lines);
+    st->sm_lines = lines;
+    st->sm_nlines = n;
+    st->sm_text = text;
+    st->sm_source = source;
+    return true;
+}
+
 void mac_close_streams(mac_state *st)
 {
-    /* write the buffered -L rows now that every fixup has been applied */
+    /* write the buffered -L and -S rows now that every fixup has been applied */
     asm_list_flush(st);
     if (st->own_asm_list && st->asm_list != NULL)
     {
@@ -253,6 +308,15 @@ void mac_close_streams(mac_state *st)
     }
     st->asm_list = NULL;
     st->own_asm_list = false;
+    if (st->own_src_map && st->src_map != NULL)
+    {
+        fclose(st->src_map);
+    }
+    st->src_map = NULL;
+    st->own_src_map = false;
+    free(st->sm_lines);
+    st->sm_lines = NULL;
+    st->sm_nlines = 0;
     if (st->own_listing && st->listing != NULL)
     {
         fclose(st->listing);

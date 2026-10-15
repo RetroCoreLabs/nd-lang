@@ -313,6 +313,21 @@ typedef struct
     uint16_t    al_word[MAC_ASM_LIST_MAX]; /**< words written this line       */
     int         al_n;                 /**< how many, -1 once overflowed       */
     int         al_depth;             /**< mac_line recursion (macro/)9ASSM)  */
+
+    /* -------- source map (-S) --------------------------------------
+     * NOT a MAC feature either: the line table the nd100x debugger reads
+     * (libsymbols map form "file:line -> 000034", octal; the same form
+     * nd100-ld -m writes as .srcmap). One line per source line that
+     * emitted words: its first word's address. Made from the same rows
+     * as the -L listing, after every fixup. With a line map (-n) the
+     * lines of the MAC text the NPL compiler wrote are given as lines of
+     * the NPL source instead.                                           */
+    FILE       *src_map;              /**< source map (NULL = off)           */
+    bool        own_src_map;          /**< close on mac_close_streams         */
+    const char *sm_text;              /**< basename of the MAC text, or NULL  */
+    const char *sm_source;            /**< name of its NPL source             */
+    int        *sm_lines;             /**< NPL line of each MAC text line     */
+    size_t      sm_nlines;
 } mac_state;
 
 /* -------- public API --------------------------------------------------- */
@@ -334,6 +349,15 @@ void mac_line(mac_state *st, const char *line);
  *  `file:line  address  words...  source`. Returns false if the file cannot
  *  be created. Closed by mac_close_streams(). */
 bool mac_open_asm_listing(mac_state *st, const char *path);
+
+/* -S: open the source map (the nd100x debugger line table). */
+bool mac_open_src_map(mac_state *st, const char *path);
+
+/* -n: lines of the MAC text TEXT (a basename, as the rows name it) are
+ * written to the source map as lines of SOURCE, through MAPFILE (the
+ * line map of the NPL compiler: one NPL line number per MAC text line). */
+bool mac_src_map_lines(mac_state *st, const char *text, const char *source,
+                       const char *mapfile);
 
 /** Define a symbol programmatically (driver preamble, -D options). */
 void mac_define(mac_state *st, const char *name, uint16_t value);
