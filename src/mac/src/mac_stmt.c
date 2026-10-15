@@ -791,8 +791,7 @@ bool eval_mark(mac_state *st, const char *expr)
 /* ---------------------------------------------------------------------- */
 
 /* ---------------------------------------------------------------------
- * The ')' commands, as one table (table-driven since 2026-10-15; until then
- * an if-chain in mac_line_inner with the same names in the same order).
+ * The ')' commands, as one table.
  *
  * The table is the only list of the commands mac acts on: mac_line_inner
  * dispatches through it, and mac --grammar prints it for the editor

@@ -68,7 +68,7 @@ add_subdirectory(tests/host)
 add_subdirectory(src/brf)
 add_subdirectory(tests/bytes)
 add_subdirectory(src/be-nd100)
-# The MAC assembler (from the TSS repository, 2026-10-15): targets mac, mac_unit_tests, test mac_unit.
+# The MAC assembler (source from the TSS repository, docs/mac-c-move-plan.md): targets mac, mac_unit_tests, test mac_unit.
 add_subdirectory(src/mac)
 
 # The NPL (NORD PL) compiler: MAC text out, compared byte for byte with the real compiler's
@@ -85,7 +85,7 @@ target_compile_definitions(npl_unit_tests PRIVATE NPL_TEST_DATA_DIR="${CMAKE_CUR
 add_test(NAME npl_unit COMMAND npl_unit_tests)
 
 # The NPL colouring grammar (vscode-npl/syntaxes/npl.tmLanguage.json) must call a word what the compiler calls a word:
-# its word rules are generated from `npl --grammar` (owner decision D6, docs/plan-npl-mac-editor.md). This test fails
+# its word rules are generated from `npl --grammar` (docs/plan-npl-mac-editor.md, D6). This test fails
 # when the file is not what the compiler says. It needs node; without node it is not run, and says so.
 find_program(NODE_EXECUTABLE node)
 if(NODE_EXECUTABLE)

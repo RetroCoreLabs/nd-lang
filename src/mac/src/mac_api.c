@@ -245,8 +245,8 @@ bool mac_open_asm_listing(mac_state *st, const char *path)
 
 bool mac_open_src_map(mac_state *st, const char *path)
 {
-    /* binary mode: the same bytes on every host (text mode on Windows wrote
-     * CR LF, and test [21] failed there, found by build.bat test 2026-10-15) */
+    /* binary mode: the same bytes on every host (text mode on Windows
+     * writes CR LF; test [21] compares the bytes)                         */
     FILE *f = fopen(path, "wb");
     if (f == NULL)
     {
@@ -347,8 +347,8 @@ void mac_close_streams(mac_state *st)
  * the permanent symbols (MAC_PERMSYM, decoded from the real MAC.BPUN) with
  * their octal value and statement class, and the ) commands it acts on (the
  * dispatch table RCMD in mac_stmt.c). The editor colouring is made from this
- * (owner decision D6 of nd-lang docs/plan-npl-mac-editor.md), so it cannot
- * drift from what the assembler reads. Names are plain 7-bit ASCII with no
+ * (docs/plan-npl-mac-editor.md, D6), so it cannot drift from what the
+ * assembler reads. Names are plain 7-bit ASCII with no
  * quote or backslash, so they are written as they are.                    */
 void mac_write_grammar(FILE *out)
 {

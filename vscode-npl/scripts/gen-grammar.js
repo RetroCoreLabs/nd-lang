@@ -3,8 +3,7 @@
 // The rest of the grammar (comments, @ commands, * MAC lines, @MAC blocks, labels, numbers, strings) is the shape of a
 // line and stays written by hand in the same file.
 //
-// Why: the colouring must call a word what the compiler calls a word (owner decision D6, docs/plan-npl-mac-editor.md of
-// nd-lang). A hand-kept list drifts; this one cannot, because `--check` fails when the file is not what the compiler says.
+// Why: the colouring must call a word what the compiler calls a word (docs/plan-npl-mac-editor.md of nd-lang, D6). A hand-kept list drifts; this one cannot, because `--check` fails when the file is not what the compiler says.
 //
 // Use:   node scripts/gen-grammar.js GRAMMAR.json            write the word rules into syntaxes/npl.tmLanguage.json
 //        node scripts/gen-grammar.js GRAMMAR.json --check    exit 1 if the file differs from what would be written
