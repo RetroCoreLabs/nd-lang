@@ -4290,6 +4290,7 @@ static fe_node *parse_statements(parser *p)
      */
     int decl_paren = p->body_pending || p->res->opt.target_machine == 100;
     int is_body = p->body_pending;      /* the statement list of a routine body */
+    int in_statements;
 
     p->body_pending = 0;
     p->main_pending = 0;                              /* blocks inside are not the body */
@@ -4354,7 +4355,10 @@ static fe_node *parse_statements(parser *p)
             skip_statement(p);
             continue;
         }
-        if (block->nkids != block->ivalue && is_kw(p, PLANC_KW_ROUTINE)) {
+        /* parse state 4 of the real compiler: a statement has been taken (08004EEF) */
+        in_statements = is_body ? p->shadow.state == FE_STATE_STATEMENTS
+                                : block->nkids != block->ivalue;
+        if (in_statements && is_kw(p, PLANC_KW_ROUTINE)) {
             /* A routine declared behind a statement of the routine around it: ILLEGAL
              * SYNTAX "ROUTINE", and only the rest of that line is dropped - the body of the
              * would-be routine is read as statements of this one, and its ENDROUTINE ends
@@ -4364,7 +4368,7 @@ static fe_node *parse_statements(parser *p)
             skip_statement(p);
             continue;
         }
-        if (block->nkids == block->ivalue &&
+        if (!in_statements &&
             (decl_paren ? starts_local_declaration(p) : starts_declaration(p))) {
             if (is_kw(p, PLANC_KW_TYPE))
                 parse_typedef(p, block);
