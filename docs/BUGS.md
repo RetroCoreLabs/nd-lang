@@ -1878,10 +1878,19 @@ yet; nd500x has no memory dump at a step, so it needs its debugger.
 DCL06 under the fixed nd500x (2026-10-15): the compiler makes the same read as under SINTRAN III,
 data address 24H = 44B of segment 0, and nd500x reports it (`[MMU] TRAP: No data capability`),
 but then goes on: four more traps in segment 2 (10811A08H, 10811A03H) and the 8 messages after
-the first. SINTRAN III stops the compiler at the first. So the difference is now what nd500x does
-AFTER a protect violation - it looks like it hands the trap to the compiler's own handling and
-goes on, where SINTRAN III ends the program. Open, for nd500x's trap handling (ND-500 reference
-manual: own trap enable, trap handler).
+the first. SINTRAN III stops the compiler at the first.
+
+Read further (2026-10-15): the compiler enables its own traps - `OTE1:= B.72B`, `OTE2:= B.76B`
+at 08021870H (nd500x trace), OTE = 0000001F:D8000000 at the first PV; the domain header holds
+OTE = MTE = CTE = 0, TEMM2 = 1FH, TEMM1 = FFFFFA00H, and SINTRAN III loads these (LOOK-AT-REGISTER
+on lane 2: TEMM1 37777775000B, TEMM2 37B). TEMM2 1FH lets the compiler enable trap 36 (PV).
+On lane 2, compiling DCL06 as SYSTEM gives the same 9 messages as lane 1, both with
+`PLACE-DOMAIN PLANC-500-G00` + `RUN` in the ND-500 monitor and with `@ND PLANC-500-G00`; with
+`@ND` SINTRAN III then reports a PROTECT VIOLATION at logical address 2 40215003B (10811A03H,
+segment 2), an address where nd500x hands the trap to the compiler's handler and goes on. The
+first-pass result (1 message, PV at 44B) came from the work user LANE2. Open: why the work user
+differs, and whether the second trap is one inside the trap handler (OTE is cleared there,
+ND-05.009.4 6.4) that nd500x delivers where the machine propagates it. The messages are the same.
 
 DCL31: in the first lane-2 pass the compiler printed the warnings of lines 3 to 10 and then
 nothing for 600 s; ESCAPE gave `N500 USER BREAK WHEN EXECUTING MONITOR CALL AT: 1 411545B`,
