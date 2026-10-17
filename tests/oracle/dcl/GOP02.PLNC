@@ -1,0 +1,10 @@
+MODULE gop02
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+0 =: n
+IF n < 5 THEN GO nosuch ENDIF
+3 =: n
+ENDROUTINE
+ENDMODULE

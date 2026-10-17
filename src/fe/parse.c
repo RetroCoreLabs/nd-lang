@@ -133,6 +133,13 @@ typedef struct {
                                         2: an enumeration literal that is taken: the word
                                         also gets ILLEGAL SYNTAX and is not consumed
                                         (probes DCL64, ENM01) */
+    const planc_token *go_lost;      /* the GO of "GO name" with a name that is not declared:
+                                        every statement list around it ends, and each one
+                                        reads the GO again (go_lost_end; probes GOP01-GOP10) */
+    const planc_token *errtype_stmt; /* the statement that has had ILLEGAL DATA TYPE for a data-element
+                                        of the error type */
+    const planc_token *call_name;    /* the standard routine whose argument list is being read */
+    const planc_token *go_label;     /* the name behind that GO */
     int                no_postfix;   /* 1: the operand read next takes no index list and
                                         no component after it (the operand of ADDR) */
     /* The error catchers of PLANC-500 G after a malformed token
@@ -1581,7 +1588,12 @@ static fe_type *parse_type(parser *p)
 static fe_node *parse_list(parser *p, fe_node *call, int ranges)
 {
     int saved = p->ranges;
+    const planc_token *saved_call = p->call_name;
     p->ranges = ranges;
+    /* the arguments of a standard routine: a data-element of the error type among them is
+     * ILLEGAL DATA TYPE with the name of the routine (probe UPL02, OUTPUT) */
+    if (call->sym && call->sym->std)
+        p->call_name = &p->t[call->tok];
     expect_punct(p, '(');
     if (!is_punct(p, ')'))
         do
@@ -1589,6 +1601,7 @@ static fe_node *parse_list(parser *p, fe_node *call, int ranges)
         while (accept_punct(p, ','));
     expect_punct(p, ')');
     p->ranges = saved;
+    p->call_name = saved_call;
     return call;
 }
 
@@ -2038,6 +2051,15 @@ static fe_node *parse_operand(parser *p)
         }
         break;
     case PLANC_TOK_OP:
+        if (t->sub == PLANC_OP_PLUS) {
+            /* a "+" in front of an operand is ILLEGAL DATA TYPE "+" and ends the statement
+             * (probes UPL01, UPL03; there is no unary plus) */
+            n = node(p, N_ERROR);
+            next(p);
+            error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+            n->type = &p->ty_err;
+            return n;
+        }
         if (t->sub == PLANC_OP_MINUS || t->sub == PLANC_OP_PLUSPLUS ||
             t->sub == PLANC_OP_MINUSMINUS) {         /* prefix only: probes EXP05-EXP07 */
             n = node(p, N_UNARY);
@@ -2179,6 +2201,19 @@ static fe_node *parse_operand(parser *p)
             n->sym = y;
             n->type = y->type;
             next(p);
+            if (y->kind == SY_VAR && y->type == &p->ty_err && !p->failed &&
+                p->errtype_stmt != p->stmt) {
+                /* a data-element whose type is the error marker (it was declared with a name
+                 * that is not declared as its type, or taken over by one): the first use in
+                 * a statement is ILLEGAL DATA TYPE "<name>", and the statement is read on
+                 * (probes UPL02-UPL04; the condition of an IF and its THEN list are two
+                 * statements) */
+                char buf[160];
+                const planc_token *at = p->call_name ? p->call_name : t;
+                snprintf(buf, sizeof buf, "ILLEGAL DATA TYPE \"%.100s\"", tok_name(at));
+                diag_at(p, at, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_DATA_TYPE, buf);
+                p->errtype_stmt = p->stmt;
+            }
             if (y->kind == SY_VAR && is_punct(p, '(') && !p->no_postfix &&
                 (class_of(y->type) == C_INT || class_of(y->type) == C_BOOL ||
                  class_of(y->type) == C_ENUM || class_of(y->type) == C_REC ||
@@ -3372,6 +3407,32 @@ static int ends_block(parser *p)
     }
 }
 
+/* The GO of "GO name", name not declared, is read again by the statement list around it
+ * (probes GOP01-GOP10, DCL16, DCL24, T0607): the GO gives ILLEGAL SYNTAX "name" and ILLEGAL
+ * DATA TYPE "GO"; the list it stood in ends (EXPECTS "<end word>" ILLEGAL SYNTAX "GO" at the
+ * construct that wanted the end word), and the list around it reads the GO again with the
+ * same two messages. A body of a routine reads it last and drops the rest of the statement.
+ * Not measured: a name that is declared but is no label. */
+static void go_pair(parser *p)
+{
+    char buf[160];
+    snprintf(buf, sizeof buf, "ILLEGAL SYNTAX \"%.100s\"", tok_name(p->go_label));
+    diag_at(p, p->go_label, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_SYNTAX, buf);
+    diag_at(p, p->go_lost, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE \"GO\"");
+}
+
+static int go_lost_end(parser *p, const char *word)
+{
+    char buf[200];
+    if (!p->go_lost)
+        return 0;
+    snprintf(buf, sizeof buf, "EXPECTS \"%s\" ILLEGAL SYNTAX \"GO\"", word);
+    diag_at(p, p->go_lost, PLANC_SEV_ERROR, PLANC_D_EXPECTS, buf);
+    go_pair(p);
+    p->failed = 1;
+    return 1;
+}
+
 static void missing_end(parser *p)
 {
     p->failed = 0;
@@ -3688,6 +3749,8 @@ static fe_node *parse_statement(parser *p)
              * a THEN list that ended on a malformed token leaves the end of statement).
              * MISSING KEYWORD is the statement list's message when it meets ENDROUTINE
              * inside a construct (080049B5; probes LEX31, TYP13-TYP15); missing_end. */
+            if (go_lost_end(p, "ENDIF"))
+                return n;
             if (!accept_kw(p, PLANC_KW_ENDIF)) {
                 if (is_kw(p, PLANC_KW_ENDROUTINE) || tk(p)->kind == PLANC_TOK_EOF)
                     missing_end(p);
@@ -3800,6 +3863,8 @@ static fe_node *parse_statement(parser *p)
                 error_syntax(p);
                 p->failed = 0;
                 next(p);
+            } else if (go_lost_end(p, "ENDCASE")) {
+                return n;
             } else if (!accept_kw(p, PLANC_KW_ENDCASE))
                 missing_end(p);
             return n;
@@ -3847,6 +3912,8 @@ static fe_node *parse_statement(parser *p)
                 add(p, n, group);
             }
             p->loops--;
+            if (go_lost_end(p, "ENDFOR"))
+                return n;
             if (!accept_kw(p, PLANC_KW_ENDFOR))
                 missing_end(p);
             return n;
@@ -3858,6 +3925,8 @@ static fe_node *parse_statement(parser *p)
             if (accept_kw(p, PLANC_KW_EXITWHILE))
                 add(p, n, parse_statements(p));
             p->loops--;
+            if (go_lost_end(p, "ENDDO"))
+                return n;
             if (!accept_kw(p, PLANC_KW_ENDDO))
                 missing_end(p);
             return n;
@@ -3907,21 +3976,26 @@ static fe_node *parse_statement(parser *p)
             }
             expect_kw(p, PLANC_KW_DO);
             add(p, n, parse_statements(p));
+            if (go_lost_end(p, "ENDON"))
+                return n;
             if (!accept_kw(p, PLANC_KW_ENDON))
                 missing_end(p);
             return n;
         case PLANC_KW_GO:                             /* S-007 */
             /* The label must have been declared with LABEL before: "GO lab" without it
-             * is ILLEGAL SYNTAX "LAB" (probe DCL16). After that message the real
-             * compiler goes on inside the IF around it and reports the GO and the ENDIF
-             * as well; ours stops at the first (DCL16 is in tests/oracle/TEXT-OPEN,
-             * BUGS.md B2). */
+             * is ILLEGAL SYNTAX "LAB" and ILLEGAL DATA TYPE "GO", and every statement
+             * list around the GO reads it again (go_pair; probes GOP01-GOP10, DCL16). */
             n = node(p, N_GO);
             next(p);
             if (tk(p)->kind == PLANC_TOK_IDENT && lookup(p, tk(p)->text) &&
                 lookup(p, tk(p)->text)->kind == SY_LABEL) {
                 n->sym = lookup(p, tk(p)->text);
                 next(p);
+            } else if (tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text)) {
+                p->go_lost = t;
+                p->go_label = tk(p);
+                go_pair(p);
+                p->failed = 1;
             } else
                 error_syntax(p);
             return n;
@@ -4497,6 +4571,13 @@ static fe_node *parse_statements(parser *p)
             }
             add(p, block, parse_statement(p));
             check_inistack(p, block->nkids ? block->kids[block->nkids - 1] : NULL);
+            if (p->go_lost) {
+                if (!is_body)
+                    break;              /* the construct around says EXPECTS (go_lost_end) */
+                p->go_lost = NULL;
+                skip_statement(p);
+                continue;
+            }
         }
         p->resume = 0;
         sym_close_statement(p, first_sym);

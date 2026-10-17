@@ -1,0 +1,10 @@
+MODULE gop06
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+0 =: n
+FOR n IN 1:3 DO GO nosuch ENDFOR
+3 =: n
+ENDROUTINE
+ENDMODULE

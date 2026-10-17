@@ -62,7 +62,7 @@ the heading line; a type or "(" before the colon is taken as the name - PROGRAM 
 error IDENTIFIER ALREADY SPECIFIED/DECLARED, the body then standing at the outer level). Then CMD36, CMD38, CMD40 ($IF with a test that is no
 BOOLEAN: MISPLACED STATEMENT and EXPRESSION DOES NOT STORE A VALUE after the ILLEGAL DATA TYPE). 27 open.
 
-**Seen in:** message comparison for probes DCL16, DCL20, DCL24, DCL26, DCL27, DCL50,
+**Seen in:** message comparison for probes DCL20, DCL26, DCL27, DCL50,
 LEX40, LEX54, MAC01, MAC19, CMD08, CMD21, CMD35, CMD36, CMD38, CMD40, IMP08, INI07, STO05, MPG01 to MPG05
 (`tests/oracle/TEXT-OPEN`).
 
@@ -75,8 +75,6 @@ fewer messages than we do (no `EXPRESSION DOES NOT STORE A VALUE` for a type wor
 alone). Single cases that are understood but not built:
 
 - `name (` is always read as an index list, also when the name is not an array (LEX54);
-- in the declaration part of a routine, `unknown : ...` is read as a declaration with an unknown
-  type (`NOT PREVIOUSLY DECLARED`, DCL24), after the first statement it is a syntax error (DCL16);
 - `ADDR ia(2) =: ip` is one message, `ILLEGAL SYNTAX ")"`: how the real compiler reads the
   `(` after the operand of `ADDR` is not known (an earlier form of the probe, with a
   data-element as the index, gave `MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION`). Ours

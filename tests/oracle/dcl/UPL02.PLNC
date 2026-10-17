@@ -1,0 +1,10 @@
+MODULE upl02
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+lab : n
+IF n < 3 THEN 1 =: n ENDIF
+OUTPUT(1,'I8',n)
+ENDROUTINE
+ENDMODULE

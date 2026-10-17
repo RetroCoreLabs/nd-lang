@@ -1,0 +1,10 @@
+MODULE upl04
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+lab : n
+n + 1 =: n
+2 =: n
+ENDROUTINE
+ENDMODULE

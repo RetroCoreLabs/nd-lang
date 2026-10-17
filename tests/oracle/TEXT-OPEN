@@ -1,5 +1,3 @@
-dcl/DCL16 follow-on messages after an undeclared label: the real compiler goes on inside the IF and reports GO and ENDIF (BUGS.md B2)
-dcl/DCL24 follow-on messages after an unknown name in the declaration part (BUGS.md B2)
 lex/LEX54 "a (( 2": the real compiler treats "name (" as an index list even when the name is no array (BUGS.md B2)
 pre/MAC19 "$MACRO m" with m already a macro: the name on the command line is itself expanded, and after MISPLACED STATEMENT the real compiler drops the rest of that text and warns about a "1" standing alone (BUGS.md B2)
 dcl/DCL50 "ADDR ia(2) =: ip": the real compiler reads "(" after the operand of ADDR in a way that ends in ILLEGAL SYNTAX ")"; ours reads "(2) =: ip" as the next statement and reports the store (BUGS.md B2)
