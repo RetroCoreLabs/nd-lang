@@ -3139,19 +3139,19 @@ static int starts_declaration(parser *p)
     const planc_token *t = tk(p), *n;
     if (t->kind == PLANC_TOK_KEYWORD)
         return starts_type(p) || t->sub == PLANC_KW_TYPE || t->sub == PLANC_KW_CONSTANT;
-    /* A name that is not declared, followed by ":" , POINTER or ARRAY, where a
-     * declaration may stand: the real compiler reads a declaration whose type is not
-     * known - NOT PREVIOUSLY DECLARED "XRADDR" for "xraddr : v1" and for "xraddr ARRAY :
-     * arr(1:3)" at the outer level of a module (probes TYN01, TYN12), no message for
+    /* A name that is not declared, followed by ":" or POINTER, where a declaration may
+     * stand: the real compiler reads a declaration whose type is not known - NOT
+     * PREVIOUSLY DECLARED "XRADDR" for "xraddr : v1" (probe TYN01), no message for
      * "xraddr POINTER : pp" (TYN08), and the same in the declaration part of a routine
-     * (TYN13, FWD05, DCL24). parse_type gives the message. Other words after such a
-     * name (SET, READ, WRITE, PACKED, RECORD) are not measured and start no declaration
-     * here. */
+     * (TYN13, FWD05, DCL24). parse_type gives the message. Any other unknown name at the
+     * start of a statement in parse state 1-3 is read as the type of an unknown
+     * declaration too (unknown_type_statement; docs/measurements/unknown-name-2026-10-15.md
+     * section 3), "xraddr ARRAY : arr(1:3)" included (TYN12): ARRAY is then the name that
+     * is consumed. */
     if (t->kind == PLANC_TOK_IDENT && !lookup(p, t->text) && strcmp(t->text, "TYPEOF") != 0) {
         n = peek1(p);
         return (n->kind == PLANC_TOK_OP && n->sub == PLANC_OP_COLON) ||
-               (n->kind == PLANC_TOK_KEYWORD &&
-                (n->sub == PLANC_KW_POINTER || n->sub == PLANC_KW_ARRAY));
+               (n->kind == PLANC_TOK_KEYWORD && n->sub == PLANC_KW_POINTER);
     }
     if (t->kind != PLANC_TOK_IDENT || !starts_type(p))
         return 0;
@@ -4532,16 +4532,16 @@ static void parse_module(parser *p, fe_node *parent);
  * data-element) and "5" each get the warning after the error (probe MAC04), "2 =: a" and
  * "INISTACK stack" get none (probes MAC19 line 8, LEX02). Called with the error already
  * given, so nothing else is said about the statement. */
-static void misplaced_value(parser *p)
+static int misplaced_value(parser *p)
 {
     const planc_token *first = tk(p);
     fe_node *e;
 
     if (first->kind != PLANC_TOK_IDENT && first->kind != PLANC_TOK_INT &&
         !(first->kind == PLANC_TOK_PUNCT && first->sub == '('))
-        return;
+        return 0;
     /* "(1:3)" left over from "INTEGER : n(1:3)" is read as a value too (probe DCL66) */
-    if (first->kind == PLANC_TOK_PUNCT) {
+    if (first->kind == PLANC_TOK_PUNCT || first->kind == PLANC_TOK_INT) {
         p->ranges++;
         p->failed = 0;
         e = parse_expr(p, 1);
@@ -4549,12 +4549,17 @@ static void misplaced_value(parser *p)
         p->ranges--;
     } else
         e = parse_expr(p, 1);
-    if (!e || !is_eos(p))
-        return;
+    if (!e)
+        return 0;
+    /* a ")" that closes nothing ends the expression; the statement list reads it as the next
+     * statement (probe TYN12: "1:3)" gives the warning, then ILLEGAL SYNTAX ")") */
+    if (!is_eos(p) && !is_punct(p, ')'))
+        return 0;
     if (e->kind == N_STORE || e->kind == N_CHANGE || e->kind == N_CALL || e->kind == N_ERROR ||
         (e->kind == N_UNARY && e->op != PLANC_OP_MINUS))
-        return;
+        return 0;
     diag_at(p, first, PLANC_SEV_WARNING, PLANC_D_NO_STORE, "EXPRESSION DOES NOT STORE A VALUE");
+    return is_punct(p, ')');
 }
 
 /* What may stand at the outer level of a module, and at file level before any module
@@ -4710,9 +4715,7 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
             p->sc->data_seen = 1;                      /* IMPORT is misplaced from here on */
             parse_decl_statement(p, parent);
         } else if (t->kind == PLANC_TOK_IDENT && !lookup(p, t->text) &&
-                   strcmp(t->text, "TYPEOF") != 0 &&
-                   (peek1(p)->kind == PLANC_TOK_EOS || peek1(p)->kind == PLANC_TOK_KEYWORD ||
-                    (peek1(p)->kind == PLANC_TOK_PUNCT && peek1(p)->sub == ','))) {
+                   strcmp(t->text, "TYPEOF") != 0) {
             /*
              * A NAME THAT IS NOT DECLARED, ALONE ON A LINE AT THE OUTER LEVEL OF A MODULE
              *
@@ -4741,7 +4744,8 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
             continue;
         } else {
             error_named(p, t, PLANC_D_MISPLACED, "MISPLACED STATEMENT");
-            misplaced_value(p);
+            if (misplaced_value(p))
+                continue;               /* the ")" starts the next statement */
             /* The real compiler parses the refused statement as an expression statement
              * all the same (0800D33C). A malformed token in it raises the error there: the
              * expression's catcher skips from it to an end word or the end of statement and

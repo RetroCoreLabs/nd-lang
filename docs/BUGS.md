@@ -63,7 +63,7 @@ error IDENTIFIER ALREADY SPECIFIED/DECLARED, the body then standing at the outer
 BOOLEAN: MISPLACED STATEMENT and EXPRESSION DOES NOT STORE A VALUE after the ILLEGAL DATA TYPE). 27 open.
 
 **Seen in:** message comparison for probes DCL16, DCL20, DCL24, DCL26, DCL27, DCL50, DCL64,
-DCL65, LEX40, LEX54, MAC01, MAC19, CMD08, CMD21, CMD35, CMD36, CMD38, CMD40, TYN11, TYN12, IMP08, INI07, STO05, MPG01 to MPG05
+DCL65, LEX40, LEX54, MAC01, MAC19, CMD08, CMD21, CMD35, CMD36, CMD38, CMD40, TYN11, IMP08, INI07, STO05, MPG01 to MPG05
 (`tests/oracle/TEXT-OPEN`).
 
 **What is right today:** whether the program is in error, and the line of the first error, for
@@ -97,8 +97,7 @@ alone). Single cases that are understood but not built:
   `$KILL nosuch` gives five messages (CMD08); a second `$CONSTANT` for a name gives three
   (CMD21). Ours gives the first message of each;
 - after `NOT PREVIOUSLY DECLARED` for a type name: `5 CONVERT xraddr` gets a warning and
-  `ILLEGAL DATA TYPE "CONVERT"` more (TYN11), `xraddr ARRAY : arr(1:3)` gets nine more
-  (TYN12), an `IMPORT` of a routine with such a type five more and no summary line (TYN09);
+  `ILLEGAL DATA TYPE "CONVERT"` more (TYN11), an `IMPORT` of a routine with such a type five more and no summary line (TYN09);
 - `EXPORT` after the first data declaration: `ILLEGAL SYNTAX "N"` for the name after the
   `MISPLACED STATEMENT "EXPORT"` (IMP08);
 - a main program whose `INISTACK` stands inside an `IF`: after the message on the `IF` the
