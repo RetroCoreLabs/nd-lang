@@ -345,6 +345,7 @@ static int list_catches(parser *p, int is_body)
  * after the bad one). LIMIT: kinds 19H-1AH, 1CH, 1FH-22H, 25H-28H, 2AH-2CH, 2EH are not
  * known (ELSE, ELSIF and DO may be among them); the skip does not stop at those words. */
 static void expression_catcher_skip(parser *p);
+static int stops_catcher(const planc_token *t);
 
 static void condition_catches(parser *p)
 {
@@ -357,6 +358,15 @@ static void condition_catches(parser *p)
 /* The skip of the expression's catcher (0800E41E) from the malformed token at tk(p): the
  * token is gone past, then symbols to one of kind 18H to 2FH (the known ones in
  * condition_catches' comment), which is left for the caller. */
+static int stops_catcher(const planc_token *t)
+{
+    return t->kind == PLANC_TOK_KEYWORD &&
+           (t->sub == (int)PLANC_KW_THEN || t->sub == (int)PLANC_KW_ENDIF ||
+            t->sub == (int)PLANC_KW_INCASE || t->sub == (int)PLANC_KW_ENDCASE ||
+            t->sub == (int)PLANC_KW_ENDFOR || t->sub == (int)PLANC_KW_ENDDO ||
+            t->sub == (int)PLANC_KW_ENDON || t->sub == (int)PLANC_KW_ENDROUTINE);
+}
+
 static void expression_catcher_skip(parser *p)
 {
     next(p);
@@ -364,11 +374,7 @@ static void expression_catcher_skip(parser *p)
         const planc_token *t = tk(p);
         if (t->kind == PLANC_TOK_EOF || t->kind == PLANC_TOK_EOS)
             break;
-        if (t->kind == PLANC_TOK_KEYWORD &&
-            (t->sub == (int)PLANC_KW_THEN || t->sub == (int)PLANC_KW_ENDIF ||
-             t->sub == (int)PLANC_KW_INCASE || t->sub == (int)PLANC_KW_ENDCASE ||
-             t->sub == (int)PLANC_KW_ENDFOR || t->sub == (int)PLANC_KW_ENDDO ||
-             t->sub == (int)PLANC_KW_ENDON || t->sub == (int)PLANC_KW_ENDROUTINE))
+        if (stops_catcher(t))
             break;
         next(p);        /* a malformed token met here ends this catcher too */
     }
@@ -2439,8 +2445,17 @@ static fe_node *parse_expr(parser *p, int min)
          * names the routine (probe DCL28: OUTPUT(...) OUTPUT(...) on one line). */
         if (t->kind == PLANC_TOK_IDENT) {
             fe_sym *r = lookup(p, t->text);
-            if (r && r->kind == SY_ROUTINE)
+            if (r && r->kind == SY_ROUTINE) {
                 error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+                /* the call is read all the same, its parameters with it: the IF of tutorial
+                 * T0503 line 9 ("IF n = 5 OUTPUT(1,'A','d$') ENDIF") expects THEN at the
+                 * ENDIF behind them */
+                next(p);
+                if (is_punct(p, '(')) {
+                    fe_node *scratch = node(p, N_BLOCK);
+                    parse_list(p, scratch, 0);
+                }
+            }
             break;
         }
         if (t->kind != PLANC_TOK_OP)
@@ -3754,6 +3769,7 @@ static fe_node *parse_statement(parser *p)
             add(p, n, parse_expr(p, 1));
             check_condition(p, n->kids[n->nkids - 1]);
             condition_catches(p);
+            p->failed = 0;      /* the IF wants THEN after a condition in error too (T0503 line 9) */
             expect_kw(p, PLANC_KW_THEN);
             add(p, n, parse_statements(p));
             while (is_kw(p, PLANC_KW_ELSIF)) {
@@ -4625,6 +4641,19 @@ static fe_node *parse_statements(parser *p)
             continue;
         }
         if (p->failed) {
+            if (!is_body) {
+                /* a list inside a construct: the error unwinds to the list's catcher, which
+                 * skips to a symbol of kind 18H to 2FH and leaves it (tutorial T0503:
+                 * "IF n <> 5 THEN ..." gives EXPECTS "ENDIF" ILLEGAL SYNTAX "THEN" after
+                 * the ILLEGAL SYNTAX "<>") */
+                while (!is_eos(p) && !stops_catcher(tk(p)))
+                    next(p);
+                if (is_kw(p, PLANC_KW_THEN))
+                    break;              /* THEN ends the list; the construct says EXPECTS */
+                if (tk(p)->kind == PLANC_TOK_EOS)
+                    next(p);
+                continue;
+            }
             skip_statement(p);
             continue;
         }
