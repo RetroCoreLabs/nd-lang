@@ -176,7 +176,7 @@ static void lex_element_error(Toks *ts, const char *src, size_t len, size_t i, i
     }
     tok_new(ts, TK_ELEMERR, line);
     while (q < len && (src[q] == ' ' || src[q] == '	')) q++;
-    if (!(q < len && src[q] == '@')) *skip_next_line = 1;
+    if (!(q < len && src[q] == '@')) *skip_next_line = 2;      /* 2: the lost line is still read for a bad character */
 }
 
 /* The rest of a number after its digits, as NAME_SCANNER_STATE_TABLE (0x5EA3, entry 7*state + class) reads it. Classes:
@@ -270,7 +270,25 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
         }
         if (skip_next_line) {
             /* the line after a long line with a leftover of 2 or more characters is lost with it (Y167, Y168) */
+            int scan = skip_next_line == 2;
             skip_next_line = 0;
+            if (scan) {
+                /* the line after an ERROR IN ELEMENT is lost, but its first element is read: when that is a bad character it
+                 * is an ERROR IN ELEMENT of its own, and then the line after it is lost the same way (measured: EE01 EE03
+                 * EE07). A bad character later in the lost line gives nothing (J05 line 38, J24 line 2817), nor does a lost
+                 * line with none (EE02 EE04 EE05 EE06 EE08). */
+                size_t q = 0;
+                while (ln[q] == ' ' || ln[q] == '	') q++;
+                if (ln[q] && lex_illegal_char((unsigned char)ln[q])) {
+                    tok_new(ts, TK_ELEMERR, line);
+                    tok_new(ts, TK_EOL, line);
+                    {
+                        size_t r = i;
+                        while (r < len && (src[r] == ' ' || src[r] == '	')) r++;
+                        if (!(r < len && src[r] == '@')) skip_next_line = 2;
+                    }
+                }
+            }
             free(ln);
             continue;
         }

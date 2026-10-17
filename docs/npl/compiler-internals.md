@@ -471,6 +471,11 @@ operators 3E..6C as they are; anything else is ERROR IN COMPILER.
 - A FOR whose start value is in error (`FOR X:=D0 TO D0+3 DO`, D0 not declared: ILL. OPERATION -D0-) skips the rest of the
   statement and is not opened, so its OD is ILL. ELSE/FI/OD and the body is compiled as plain statements (FR01..FR07).
 
+**The line lost after an ERROR IN ELEMENT** (measured 2026-10-17, probes EE01..EE08, units J05 J24): the line after an
+ERROR IN ELEMENT is lost, but its first element is read: when that is a character with no element (`$NAM , 0;1100`), it is an
+ERROR IN ELEMENT of its own and the line after it is lost in turn. A bad character later in the lost line gives nothing
+(`)KILL A; A=$PAR +1; ]` in J05). A command line there is still taken (F05).
+
 **Text skipped by a false @LIB** (measured 2026-10-17, probes LB01..LB08, LD01..LD07, unit J24):
 - Only `@LIB` (one level deeper) and `@ELIB` (one level up, or the end of the skip) act there. Every other command does
   nothing: an `@MAC` starts no block, so the lines after it are read as source (in skip mode), and an open block at the end

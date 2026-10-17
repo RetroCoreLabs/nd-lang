@@ -1,0 +1,4 @@
+SUBR S
+$X;A:=1;T:=2
+X:=3
+RBUS

@@ -12,14 +12,14 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 
 | What | Result | How measured |
 |---|---|---|
-| NPL probes (`tests/npl/probes`) | 1205 equal, 32 in `OPEN`, 0 different (2026-10-17, after MW, QB, GH, QC, GL, PS, GF, GP, VO, LS, EF, FR, LB, LD, GK, ZR probes) | `tools/npl/compare.sh` |
-| NPL listings (`NAME.list` beside 276 probes) | 273 checked, all equal; 3 belong to open probes | `tools/npl/compare.sh` with `npl --list=FILE` |
+| NPL probes (`tests/npl/probes`) | 1213 equal, 32 in `OPEN`, 0 different (2026-10-17, after MW, QB, GH, QC, GL, PS, GF, GP, VO, LS, EF, FR, LB, LD, GK, ZR, EE probes) | `tools/npl/compare.sh` |
+| NPL listings (`NAME.list` beside 284 probes) | 281 checked, all equal; 3 belong to open probes | `tools/npl/compare.sh` with `npl --list=FILE` |
 | SINTRAN units s3vs-4 (`tests/npl/sintran/MATCH`) | 44 of 45 equal; U38 differs (after an error). U44 and U45 have their real texts from a boot of their own each: in the one-boot batch U44 ran out of pages and U45 gave no text | `tools/npl/compare-units.py` in WSL |
 | SINTRAN units version J (`NPL-SOURCE-2/NPL-CLEAN`, J01..J25) | 13 of 23 with a real text equal (J05 J09 J10 J11 J12 J13 J16 J18 J20 J21 J22 J23 J24); J15 and J19 gave no real text; 10 differ | real texts from boots of their own, 2026-10-15; compared 2026-10-17; see phase 1 |
 | Object check (phase 5 of the NPL plan) | 622 of 622 BRF equal | `tools/npl/object-check.sh`, 2026-10-14 |
 | `cmake` in WSL, Debug with `-fsanitize=address,undefined` | 27 of 27 pass (2026-10-15, tree `3f60441`) | `/tmp/cmks`, gcc 11.4 |
 | `build.bat test` on Windows | 27 tests, none failed (2026-10-15, same tree) | MinGW gcc 16.2, `-O3` |
-| NPL unit tests | 2550 checks, 0 failed (2026-10-17; also with the sanitizers, with `npl_lsp_tests` 30 and `npl_grammar`) | `npl_unit_tests` |
+| NPL unit tests | 2566 checks, 0 failed (2026-10-17; also with the sanitizers, with `npl_lsp_tests` 30 and `npl_grammar`) | `npl_unit_tests` |
 | `npl --lsp` (was `npl-lsp` until 2026-10-15) | diagnostics only: `initialize`, `shutdown`, `exit`, `didOpen`, `didChange`, `didClose`, `didSave`, `publishDiagnostics`; `npl_lsp_unit` passes | `src/npl_lsp/npl_lsp.c`, `tests/npl/test_lsp.c` |
 | VS Code extension `vscode-npl` | compiles (`tsc`), packaged as `npl-0.1.0.vsix` (7 files, no server inside), installed on this machine as `retrocorelabs.npl`; `npl-lsp` is NOT on the PATH here, so the installed extension shows its "could not be started" message and gives colouring only | `npm run compile`, `unzip -l`, `code --list-extensions`, `which npl-lsp` |
 | `mac` assembler (`src/mac`) | `mac_unit` 756 passed, 0 failed in WSL (also under the sanitizers) and with MinGW gcc 16.2 | ctest `mac_unit` |
@@ -51,6 +51,8 @@ probe. Nothing is implemented from the manual alone (`copy-the-real-compiler` ru
         state, a bare 0 writes nothing (GK01..GK05, ZR01..ZR07) - J20 equal. Every unit of B is equal now; J07, J08 and J25
         still differ for other causes (to be read again from the compare output).
   - [ ] **C. ERROR IN ELEMENT where ours says ILL. STATEMENT** (J01, J03, J04 first messages, numbers one or two lines apart).
+        Part done 2026-10-17: the line lost after an ERROR IN ELEMENT reads its first element (EE01..EE08); J01 now differs at
+        572, J02 at 312, J03 at 246, J04 at 602. Read the next first difference of each.
   - [ ] **D. MAC commands inside NPL lines:** `SGNUM; )KILL TEMP;TEMP=SGNUM+1;...` (J24) and `" *)KILL YENDC; YENDC=*` (J20):
         the real compiler writes nothing for them, ours writes `LDA I (TEMP`.
   - [ ] **E. Single cases:** J06 a lone `0` in the operand column (`*POF` after `CALL SETSTACK(0)`); J13 END OF FILE where ours

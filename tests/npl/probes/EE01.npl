@@ -1,0 +1,5 @@
+SUBR S
+)MCDEF BBP $NAM
+$NAM , 0;1100;0
+A:=1
+RBUS

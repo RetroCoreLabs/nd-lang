@@ -1,0 +1,9 @@
+
+SUBR S
+X $Y
+***** ERROR IN ELEMENT
+
+A:=1;T:=2
+X:=3
+RBUS
+@EOF

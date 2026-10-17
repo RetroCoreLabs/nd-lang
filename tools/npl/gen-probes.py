@@ -1419,6 +1419,16 @@ p('ZR05', 'SUBR S\n0\nRBUS\n')
 p('ZR06', 'SUBR S\nINTEGER DV\nDV, 100\nA:=1\nRBUS\n')
 p('ZR07', 'SUBR S\n5\nA:=1\nRBUS\n')
 
+# the line lost after an ERROR IN ELEMENT: a bad first character there is an ERROR IN ELEMENT of its own
+p('EE01', 'SUBR S\n)MCDEF BBP $NAM\n$NAM , 0;1100;0\nA:=1\nRBUS\n')
+p('EE02', 'SUBR S\nX $Y\nA:=1\nT:=2\nRBUS\n')
+p('EE03', 'SUBR S\nX $Y\n$Z, 0;1\nA:=1\nRBUS\n')
+p('EE04', 'SUBR S\n$\nA:=1\nT:=2\nRBUS\n')
+p('EE05', 'SUBR S\nA:=1 $\nX:=2\nT:=3\nRBUS\n')
+p('EE06', 'SUBR S\n$X;A:=1;T:=2\nX:=3\nRBUS\n')
+p('EE07', 'SUBR S\nX $Y\n$Z\nA:=1\nT:=2\nRBUS\n')
+p('EE08', 'SUBR S\nX $Y\nA:=1;T:=2\nX:=3\nRBUS\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):
