@@ -62,8 +62,8 @@ the heading line; a type or "(" before the colon is taken as the name - PROGRAM 
 error IDENTIFIER ALREADY SPECIFIED/DECLARED, the body then standing at the outer level). Then CMD36, CMD38, CMD40 ($IF with a test that is no
 BOOLEAN: MISPLACED STATEMENT and EXPRESSION DOES NOT STORE A VALUE after the ILLEGAL DATA TYPE). 27 open.
 
-**Seen in:** message comparison for probes DCL20, DCL26, DCL27, DCL50,
-LEX40, LEX54, MAC01, MAC19, CMD08, CMD21, CMD35, CMD36, CMD38, CMD40, IMP08, INI07, STO05, MPG01 to MPG05
+**Seen in:** message comparison for probes DCL20, DCL26, DCL27,
+LEX40, MAC01, MAC19, CMD08, CMD21, CMD35, CMD36, CMD38, CMD40, IMP08, INI07, STO05, MPG01 to MPG05
 (`tests/oracle/TEXT-OPEN`).
 
 **What is right today:** whether the program is in error, and the line of the first error, for
@@ -74,11 +74,9 @@ reports more (`ILLEGAL DATA TYPE "GO"`, a second `EXPECTS ")"`), and in some pla
 fewer messages than we do (no `EXPRESSION DOES NOT STORE A VALUE` for a type word standing
 alone). Single cases that are understood but not built:
 
-- `name (` is always read as an index list, also when the name is not an array (LEX54);
-- `ADDR ia(2) =: ip` is one message, `ILLEGAL SYNTAX ")"`: how the real compiler reads the
-  `(` after the operand of `ADDR` is not known (an earlier form of the probe, with a
-  data-element as the index, gave `MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION`). Ours
-  ends the statement after `ADDR ia` and reports the store `(2) =: ip` (DCL50);
+- `ADDR ia(2,3,4)`: the real compiler gives ILLEGAL DATA TYPE ","; ours reads the bracket behind
+  `ADDR name` as one value and a pair (probes ADP01 to ADP13: the "(" and its expression are
+  taken without the ")" and the ")" left over is ILLEGAL SYNTAX; ADP10 is the one that differs);
 - a standard routine called with a wrong parameter list inside a refused statement:
   `ENUMERATION (bit(1), zz)` gives `INVALID PARAMETER LIST "BIT"` after the four messages we
   give; ours has no check of the parameter list of a standard routine (ENM04);

@@ -1,0 +1,10 @@
+MODULE adp06
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : ia(1:5)
+INTEGER POINTER : ip
+PROGRAM : main
+INISTACK stack
+(1 + 2) =: ia(1)
+3 =: ia(1)
+ENDROUTINE
+ENDMODULE

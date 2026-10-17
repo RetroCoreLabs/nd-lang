@@ -8,7 +8,6 @@ ch05/T0503 follow-on messages after INVALID CONDITIONAL EXPRESSION: the real com
 ch05/T0504 follow-on messages after INCASE CONTAINS INVALID VALUE inside a FOR (BUGS.md B2)
 ch07/T0709 OUTPUT of a value of an enumeration type (OUTPUT(1,'I4',light)): the real ILLEGAL DATA TYPE "OUTPUT"; ours gives none (BUGS.md B8)
 ch10/T1013 "2 + 3 twice show": the real ILLEGAL DATA TYPE "+"; ours only warns that it stores nothing (BUGS.md B8)
-ch12/T1205 ADDR of an array element ("ADDR ia(i) =: ip"): the real ILLEGAL SYNTAX ")", ours ILLEGAL DATA TYPE "IP" (BUGS.md B8)
 ch12/T1212 the real compiler stops with an ND 500 TRAP after its messages (docs/real-compiler-faults.md section 4); no message of ours stands for that
 ch13/T1304 a set constant without its type name ("(1, 3) =: picked") after an error in the line before: the real ILLEGAL SYNTAX "," (BUGS.md B2)
 ch14/T1403 an EXPORT name with no declaration, and a name of another module used ("steps =: n"): the real warning IDENTIFIER IN EXPORT, BUT NO DECLARATION "MISSING" and NOT PREVIOUSLY DECLARED "STEPS"; ours gives neither and says ILLEGAL SYNTAX "STEPS" (BUGS.md B8)

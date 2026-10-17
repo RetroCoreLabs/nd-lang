@@ -1942,6 +1942,17 @@ static fe_node *parse_prefix_call(parser *p, fe_sym *y)
             arg = parse_expr(p, y->prio + 1);
         p->no_postfix = 0;
         add(p, call, arg);
+        if (is_addr && is_punct(p, '(') && !p->failed) {
+            /* "ADDR ia(2)": the "(" and the expression behind it are taken without a
+             * message and without the ")" they would need - "ADDR ia(2" alone is no error -
+             * so a ")" is left over, and the statement list says ILLEGAL SYNTAX ")" (probes
+             * DCL50, ADP01, ADP04, ADP09, ADP11-ADP13). How the real compiler reads them is
+             * not known; a comma inside is not built (ADP02, ADP10). */
+            next(p);
+            if (!is_punct(p, ')') && !is_eos(p))
+                parse_expr(p, 1);
+            return call;
+        }
         if (is_addr) {
             if (arg && arg->type && arg->type->kind != TY_ERROR) {
                 fe_type *pt = new_type(p, TY_POINTER);
@@ -2219,11 +2230,12 @@ static fe_node *parse_operand(parser *p)
                  class_of(y->type) == C_ENUM || class_of(y->type) == C_REC ||
                  class_of(y->type) == C_SET || class_of(y->type) == C_REAL)) {
                 /* "name (" is an index list whatever the name is: with a data-element
-                 * that is no array, ILLEGAL DATA TYPE without a name (probe TYP10,
-                 * "i(1) =: j"). Only this one message is built. What the real compiler
-                 * says after it is not: for "1 =: a (( 2" it goes on inside the index
-                 * list and ours does not (probe LEX54, in tests/oracle/TEXT-OPEN;
-                 * BUGS.md B2). */
+                 * that is no array, the list is read like any other and then the name
+                 * gets ILLEGAL DATA TYPE without a name (probe TYP10, "i(1) =: j"; probe
+                 * LEX54: "1 =: a (( 2" gives EXPECTS ")" twice, once for each bracket,
+                 * and then the message). */
+                fe_node *scratch = node(p, N_BLOCK);
+                parse_list(p, scratch, 0);
                 error_text(p, t, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
                 return n;
             }
