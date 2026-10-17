@@ -242,7 +242,7 @@ static void err_op_r(C *c, int R, Tok *at)
 {
     char nm[8];
     last_name_read(c, nm);
-    err_op(c, nm[0] ? nm : REGNAME[R], at);
+    err_op(c, nm[0] ? nm : c->num_start ? "" : REGNAME[R], at);
 }
 
 /* a name after a period that is not a displacement: ERROR IN EXPR. (measured: U02 L.S0) */
@@ -277,7 +277,7 @@ static void err_op_bad(C *c, const char *regname, Tok *at)
     {
         char ln[8];
         last_name_read(c, ln);
-        err_op(c, ln[0] ? ln : regname, at);
+        err_op(c, ln[0] ? ln : c->num_start ? "" : regname, at);
     }
 }
 
@@ -342,6 +342,7 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
     Tok *start = cur(c);
     int rc;
     int forceR = c->force_prim;
+    c->num_start = cur(c)->type == TK_NUM;
     c->force_prim = 0;
     if (sym_out) *sym_out = -1;
     if (start->type == TK_ID && reg_of(start->text) && !is_op_at(c, 1, ".")) {
@@ -352,6 +353,7 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
         if (rc == -2) {
             /* a name not seen, at the start of a statement: ILL. ELEM (measured: Q23); as an operand it is OPERATION */
             int bare;    /* the element after the name is the separator */
+            int defdef = 0;
             {
                 /* an unknown name followed by a word of the language (BONE, SHZ ...): the word is the element (Y47, Y51, U08) */
                 Tok *nx = peek_at(c, 1);
@@ -367,10 +369,14 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                         int gp = find_sym(c, start->text);
                         if (gp >= 0 && c->sym[gp].kind == SK_VAR && c->sym[gp].isptr && c->sym[gp].attr == AT_GLOBAL) dead = 1;
                     }
-                    error_at(c, dead ? E_OPERATION : E_ELEM, o.name, start);
+                    /* a label that is defined already, at the start of a statement: DOUBLE DEF, and the compiler has not read on
+                     * past the end (measured: AE01, AE02, AE05, AE07, AE11, AE12, J04) */
+                    int gl = find_sym(c, start->text);
+                    if (gl >= 0 && (c->sym[gl].kind == SK_LABEL || c->sym[gl].kind == SK_ENTRY) && c->sym[gl].defined) defdef = 1;
+                    error_at(c, defdef ? E_DOUBLE_DEF : dead ? E_OPERATION : E_ELEM, o.name, start);
                 }
             }
-            bare = peek_at(c, 1)->type == TK_SEMI || peek_at(c, 1)->type == TK_EOL;
+            bare = !defdef && (peek_at(c, 1)->type == TK_SEMI || peek_at(c, 1)->type == TK_EOL);
             skip_stmt(c);
             if (bare) {
                 /* a name alone before a ; or the end of the line: the compiler has looked one element past the separator
@@ -415,6 +421,21 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
             else if (!forceR && tok_is_stmt_end(cur(c))) {
                 /* a statement that is the constant 0 and nothing else writes nothing: 5 is SAA 5, but 0 is not COPY DA, in a
                  * SUBR and outside one (measured: ZR01..ZR05, ZR07; A:=0 names the register and is COPY DA, N09) */
+            }
+            else if (!forceR && (is_op(c, "+") || is_op(c, "-") || is_op(c, "*") || is_op(c, "/"))) {
+                /* a bare 0 is not loaded, and an operation on it is ILL. OPERATION with no name (measured: AH01..AH03, AH06, AH10) */
+                err_op(c, "", cur(c));
+                return;
+            }
+            else if (!forceR && cur(c)->type == TK_ID && (word_of(cur(c)->text) == W_SHZ || word_of(cur(c)->text) == W_SH ||
+                                                           word_of(cur(c)->text) == W_SHR || word_of(cur(c)->text) == W_SHL)) {
+                char wn[8];
+                canon5(cur(c)->text, wn);          /* the shift word is named (measured: AH09) */
+                err_op(c, wn, cur(c));
+                return;
+            }
+            else if (!forceR && is_op(c, "<<")) {
+                /* not loaded either; the operator is refused below as ILL. STATEMENT (measured: AH07) */
             }
             else if (do_load(c, R, &o) < 0) { err_op(c, "A", start); return; }
         } else {

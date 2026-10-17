@@ -1,0 +1,8 @@
+
+SUBR S
+L1:
+L1
+***** ERROR, DOUBLE DEF  -L1-
+
+RBUS
+@EOF

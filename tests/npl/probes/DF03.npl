@@ -1,0 +1,4 @@
+SGMAD=0
+       SGMAD:000000
+       SGMAD=XY+1
+       SGMAD:000077

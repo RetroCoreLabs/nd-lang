@@ -1,0 +1,11 @@
+
+Q=0
+***** ERROR, ILL. STATEMENT
+
+SGMAD:1
+T:=SGMAD+1
+
+***** ERROR, ILL. OPERATION  -SGMAD-
+
+T:=1
+@EOF

@@ -1,0 +1,8 @@
+
+SUBR S
+0 SHZ 1
+***** ERROR, ILL. OPERATION  -SHZ-
+
+T:=1
+RBUS
+@EOF

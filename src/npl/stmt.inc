@@ -2048,6 +2048,7 @@ static void stmt(C *c)
             return;
         }
     }
+    if (t->type != TK_EOL && t->type != TK_SEMI && t->type != TK_LONG && t->type != TK_ELEMERR) c->last_simple = 0;
     switch (t->type) {
     case TK_LONG:
         console_toolong(c, t);
@@ -2099,6 +2100,7 @@ static void stmt(C *c)
                 if (k != sizeof STMT_TABLE / sizeof STMT_TABLE[0]) c->ghost = 1;     /* GO and DO outside a SUBR (V5, V6) */
                 return;
             }
+            c->last_simple = w == W_GO;
             STMT_TABLE[k].fn(c, STMT_TABLE[k].arg);
             return;
         }
@@ -2147,6 +2149,7 @@ static void stmt(C *c)
         if (!keep) c->ghost = 1;
         return;
     }
+    c->last_simple = 1;
     if (t->type == TK_QUOTE && t->text[0]) {
         /* inside a SUBR too, a statement that starts with a quote: the quote's own error first, as outside (measured:
          * Y619 " * CH5CP=TEXIT is ERROR IN DATA EXPR -CH5CP-, Y622 " CH5CP=TEXIT is ILL. ELEM -CH5CP-) */

@@ -139,6 +139,7 @@ static int tok_cost(const Tok *t)
     case TK_OP: return 1;
     case TK_STR: { size_t n = strlen(t->text); return (int)(n >= 2 ? n - 2 : 0) + 1; }
     case TK_QUOTE: {
+        if (t->cost) return t->cost;      /* worked out in the lexer from the whole text: text[] keeps 95 characters only */
         Toks sub = { 0 };
         int sum = 1 + (t->closed ? 1 : 0);
         lex_source(t->text, strlen(t->text), &sub);
@@ -476,6 +477,7 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                 Tok *k = tok_new(ts, TK_QUOTE, line);
                 size_t w = 0;
                 p++;
+                size_t qstart = p;
                 /* the text of a quote runs to the closing quote, or to the semicolon that ends the statement, or to the end of
                  * the line (measured: Q08, Z1, Z7) */
                 while (ln[p] && ln[p] != '"' && ln[p] != ';' && ln[p] != '%') {
@@ -491,6 +493,23 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                 }
                 if (ln[p] == '"') { p++; k->closed = 1; }
                 k->text[w] = 0;
+                {
+                    /* the bytes the quote takes in the 128 byte statement buffer follow the WHOLE text, not the 95 characters
+                     * text[] keeps (J03 line 454: 127 characters of names give BUFFER FULL) */
+                    size_t tl = p - qstart - (k->closed ? 1 : 0);
+                    if (tl > w) {
+                        char *full = (char *)malloc(tl + 1);
+                        Toks sub = { 0 };
+                        int sum = 1 + (k->closed ? 1 : 0);
+                        memcpy(full, ln + qstart, tl);
+                        full[tl] = 0;
+                        lex_source(full, tl, &sub);
+                        for (int si = 0; si < sub.n; si++) sum += tok_cost(&sub.t[si]);
+                        free(sub.t);
+                        free(full);
+                        k->cost = sum;
+                    }
+                }
                 if (!k->closed) {
                     /* not closed: a comment after it is a comment (U01 FLDNO; "FLDNO;FLDNO=277;"  % ... "FTX" ...), and the blanks
                      * before the end are nothing (Z6) */
@@ -615,6 +634,7 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
         }
         if (ts->n > 0 && ts->t[ts->n - 1].line == line && ts->t[ts->n - 1].ecol < 0 && ts->t[ts->n - 1].type != TK_STAR && ts->t[ts->n - 1].type != TK_CMD && ts->t[ts->n - 1].type != TK_STR) ts->t[ts->n - 1].ecol = (int)p;      /* a MAC line or a command runs to the end of the line: ecol stays -1 */
         ts->pcol = (int)ll;
+        int carry0 = icr ? icr_cost : 0;       /* the bytes of a statement begun on an earlier line, before this line adds its own */
         if (icr) {
             /* Under @ICR a statement may run over many lines. When one does not fit the 128 bytes of the statement buffer
              * the compiler resets its reader, and a reset puts the line ends back: the lines after it are read in the @CR way
@@ -635,6 +655,21 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
         }
         /* inside a 'text', or taken by a # constant, the line end is a character, not the end of the statement */
         if (!icr && str_open < 0 && !eol_used) tok_new(ts, TK_EOL, line);
+        if (long_line && rem_chars >= 2) {
+            /* When the 127 characters that were read already overflow the 128 byte statement buffer, the leftover is what
+             * the BUFFER FULL throws away (buffer_full in stmt.inc): no ERROR IN ELEMENT for it and no line lost after it
+             * (measured: probes AC series, J03 line 454: the next line is read and written) */
+            int bytes = carry0, over = 0;
+            for (int ti = first_tok; ti < ts->n && !over; ti++) {
+                const Tok *t = &ts->t[ti];
+                int comma = t->type == TK_OP && t->text[0] == ',' && !t->text[1];
+                if (t->type == TK_SEMI || t->type == TK_EOL || comma) { if (bytes + 1 > 128) over = 1; bytes = 0; continue; }
+                if (t->type == TK_CMD || t->type == TK_STAR || t->type == TK_MACBLK || t->type == TK_LONG || t->type == TK_ELEMERR) { bytes = 0; continue; }
+                bytes += tok_cost(t);
+                if (bytes > 128) over = 1;
+            }
+            if (over) rem_chars = 0;
+        }
         if (long_line && rem_chars >= 2) {
             /* the leftover (from character 128 on) is read together with the next line: ERROR IN ELEMENT, the next line
              * is lost (measured: Y167, Y168; a leftover of one character is harmless, Y166) */
@@ -803,6 +838,7 @@ typedef struct {
     Buf mac, diag;
     int errors;
     int console_dirty;   /* an error message has been printed already */
+    int last_simple;     /* the statement before was an expression statement or a GO: the TOO LONG message then stands after 14 blanks (LB, LC probes) */
     int seen_rbus;       /* a SUBR has ended: the first message then has no empty line in front of it (U02, U09, U21, U23, U26, U27, U34) */
     int eof_report;      /* the message for the end of the file is being written (it keeps the empty line, U24) */
     int modern;          /* option: write the console text in plain modern form (file:line: error: ...) and not as NPL-1896D does */
@@ -861,6 +897,7 @@ typedef struct {
     int prev_go, cur_go;     /* the statement before this one was a GO (the handler the compiler keeps in B-0x63): ELSE then writes no jump over the else part */
     int term_eaten;          /* skip_stmt stopped on the end of the statement: the compiler read that end while it skipped, so it is no statement of its own */
     int in_mac_event;        /* console_toolong is told about a line of an @MAC block: no blanks in front of it (L128) */
+    int num_start;           /* the expression statement being read starts with a number: no name is read for an ILL. OPERATION (AF01) */
     int last_err_expr;       /* the last message was ERROR IN EXPR. (the name after GO was still entered, U39) */
     int no_compare;          /* the test of a WHILE with no DO: the loads are written, the compare is not (U37, Y78) */
     char bad_sym[32][8];     /* SYMBOL names whose definition failed; a later SYMBOL that uses one names it in the error (U03) */
@@ -1232,7 +1269,7 @@ static void console_toolong(C *c, const Tok *at)
     else {
         /* no empty line in front of this one (measured: F05); as the first message inside a SUBR it stands after 14
          * blanks (Y163..Y168); no empty line goes into the text (Y165) */
-        if (!c->console_dirty && c->in_subr && !c->in_mac_event) buf_str(&c->diag, "              ");
+        if (!c->console_dirty && c->in_subr && c->last_simple && !c->in_mac_event) buf_str(&c->diag, "              ");
         buf_str(&c->diag, CLASSIC_TOO_LONG "\n\n");
     }
     c->console_dirty = 1;
@@ -1463,6 +1500,9 @@ static void eat_next_stmt(C *c)
     Tok *t = cur(c);
     if (t->type != TK_SEMI && t->type != TK_EOL) return;
     adv(c);
+    /* nothing but the end of the file stands after the name: the statement it reads ahead is the @EOF line the oracle puts
+     * at the end, and it is lost (END OF FILE; measured: EO02, EO04, BF04) */
+    if (cur(c)->type == TK_EOF) c->eof_lost = 1;
     skip_stmt(c);
 }
 

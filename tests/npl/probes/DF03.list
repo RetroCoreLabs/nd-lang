@@ -1,0 +1,14 @@
+
+SGMAD=0
+***** ERROR, ILL. STATEMENT
+
+       SGMAD:000000
+       SGMAD=XY+1
+
+***** ERROR, DOUBLE DEF  -SGMAD-
+
+       SGMAD:000077
+
+***** ERROR, DOUBLE DEF  -SGMAD-
+
+@EOF
