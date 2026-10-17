@@ -1989,6 +1989,18 @@ static fe_node *parse_prefix_call(parser *p, fe_sym *y)
         return parse_postfix(p, call);
     }
     parse_args(p, call);
+    if (y->std && !p->failed &&
+        (((strcmp(y->key, "OUTPUT") == 0 || strcmp(y->key, "INPUT") == 0) && call->nkids != 3) ||
+         (strcmp(y->key, "BIT") == 0 && call->nkids != 2)))
+        /* three parameters for OUTPUT and INPUT (the formatted and the random forms both
+         * have three), two for BIT; 0, 1, 2, 4 and 5 for OUTPUT, 2 and 4 for INPUT, 1 and 3
+         * for BIT are INVALID PARAMETER LIST (probes PRM01-PRM08, ENM04, T0408) */
+        error_named(p, name, PLANC_D_INVALID_PARAMETER_LIST, "INVALID PARAMETER LIST");
+    else if (y->std && !p->failed && strcmp(y->key, "OUTPUT") == 0 && call->nkids == 3 &&
+             call->kids[2] && class_of(call->kids[2]->type) == C_ENUM)
+        /* the value of an enumeration type is not written, with 'I4' or 'A' (probes OUT01,
+         * OUT07, T0709); an INTEGER, a REAL and a BOOLEAN are, with the formats tried */
+        error_named(p, name, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
     if (!y->std)
         check_user_call(p, call, name, 0);
     if (y->std && strcmp(y->key, "INPUT") == 0 && call->nkids >= 3 && call->kids[2] &&

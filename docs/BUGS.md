@@ -77,9 +77,6 @@ alone). Single cases that are understood but not built:
 - `ADDR ia(2,3,4)`: the real compiler gives ILLEGAL DATA TYPE ","; ours reads the bracket behind
   `ADDR name` as one value and a pair (probes ADP01 to ADP13: the "(" and its expression are
   taken without the ")" and the ")" left over is ILLEGAL SYNTAX; ADP10 is the one that differs);
-- a standard routine called with a wrong parameter list inside a refused statement:
-  `ENUMERATION (bit(1), zz)` gives `INVALID PARAMETER LIST "BIT"` after the four messages we
-  give; ours has no check of the parameter list of a standard routine (ENM04);
 - a declaration whose type word is followed by the end of the statement, and `: i,j` standing
   alone: nine messages for the one line the manual's own macro example gives (MAC01);
 - `$MACRO m` when `m` is already a macro: the name on the command line is itself expanded
