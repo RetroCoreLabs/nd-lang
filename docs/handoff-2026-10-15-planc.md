@@ -18,17 +18,15 @@ plan with the outstanding items is `docs/PLAN.md` (phase K, rows K3 and K4, and 
 
 ## Open, in the order I would take them
 
-1. `dcl/UNK05`: a FOUND word behind an unknown type (here `+`) gets its symbol entry overwritten, so a later
-   `1 + 2` is ILLEGAL DATA TYPE "+". Not built.
-2. The other names in `tests/oracle/TEXT-OPEN`: DCL16, DCL24, LEX54, MAC19, DCL50, DCL64, DCL65, CMD08,
+1. The other names in `tests/oracle/TEXT-OPEN`: DCL16, DCL24, LEX54, MAC19, DCL50, DCL64, DCL65, CMD08,
    CMD21, TYN11, LEX77, LEX78, LEX89 and LEX95 (only ENUMERATION gets OUT OF RANGE as a name, mechanism not read).
    The unknown-name spec explains DCL24 line 8, CMD08 and TYN13 (TYN12 is closed); DCL64 and TYN11 are not explained.
-3. J7: `e2e_chat_host` flakes now and then. Waiting on output instead of fixed pauses made it worse (8 and 11
+2. J7: `e2e_chat_host` flakes now and then. Waiting on output instead of fixed pauses made it worse (8 and 11
    of 20 runs failed; the unchanged test failed 0 of 20): the screen stream depends on when each line is sent.
    See the J7 row in the plan.
-4. Not yet built: the table of the lists inside IF, CASE, FOR, DO and ON (`080094E4`); WHILE outside a loop
+3. Not yet built: the table of the lists inside IF, CASE, FOR, DO and ON (`080094E4`); WHILE outside a loop
    (not decided by the order check; read where the real compiler refuses it).
-5. K5 (PLANC-100 F in Ghidra), C16 (one message table), the other phase K rows.
+4. K5 (PLANC-100 F in Ghidra), C16 (one message table), the other phase K rows.
 
 ## Questions for the owner that are still open
 

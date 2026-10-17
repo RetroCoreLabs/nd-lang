@@ -81,6 +81,10 @@ typedef struct {
     fe_type           *in_type;      /* in-value type of the routine being parsed, or NULL */
     int                failed;       /* the statement being parsed already has an error */
     int32_t            next_const;   /* value of the next CONSTANT written without one */
+    unsigned char      op_overwritten[PLANC_OP_COUNT]; /* an operator word that was read as the declared
+                                   name of an unknown declaration: its symbol entry now holds the
+                                   error-marker type, so its next use is ILLEGAL DATA TYPE
+                                   (probe UNK05; unknown-name-2026-10-15.md section 3.4) */
     int                ranges;       /* > 0: "a : b" is an implied range here (index lists,
                                         FOR and INCASE lists, IN, bounds, start values).
                                         Elsewhere ':' cannot go on an expression: a
@@ -2498,7 +2502,10 @@ static fe_node *parse_expr(parser *p, int min)
                 add(p, bin, link);
             } else
                 add(p, bin, parse_expr(p, s + 1));   /* same strength: left to right */
-            if (bin->kind == N_BINARY)
+            if (bin->kind == N_BINARY && t->sub < PLANC_OP_COUNT && p->op_overwritten[t->sub]) {
+                error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+                bin->type = &p->ty_err;
+            } else if (bin->kind == N_BINARY)
                 bin->type = check_binary(p, bin, t);
             else
                 bin->type = left->type;
@@ -4300,6 +4307,8 @@ static void unknown_type_statement(parser *p)
     } else {
         snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"", tok_name(eos));
         diag_at(p, eos, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, buf);
+        if (eos->kind == PLANC_TOK_OP && eos->sub < PLANC_OP_COUNT)
+            p->op_overwritten[eos->sub] = 1;
     }
     next(p);
 }
