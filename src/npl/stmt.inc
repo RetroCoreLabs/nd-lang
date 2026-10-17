@@ -969,8 +969,9 @@ static void do_go_call(C *c, int is_call)
             skip_stmt(c);
             return;
         }
-        if (si >= 0 && c->sym[si].kind == SK_VAR && !c->sym[si].isptr) {
-            /* GO / CALL of a plain variable: not a place to jump to (measured: U02 CALL 9FLER) */
+        if (si >= 0 && c->sym[si].kind == SK_VAR && (!c->sym[si].isptr || c->sym[si].attr == AT_GLOBAL)) {
+            /* GO / CALL of a plain variable: not a place to jump to (measured: U02 CALL 9FLER); of a global pointer neither
+             * (GP06 GO RP) */
             error_at(c, E_OPERATION, NULL, t0);
             skip_stmt(c);
             return;

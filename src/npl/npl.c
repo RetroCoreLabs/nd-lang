@@ -1918,6 +1918,9 @@ static int parse_operand(C *c, Opnd *o)
             o->ix_sym = ix.sym;
             return 0;
         }
+        /* a global POINTER followed: ILL. OPERATION -RP-, as for a global ARRAY POINTER (measured: GP05 GP06 A:=RP and RP:=A;
+         * the pointer's own word is reached as "RP", GP01..GP04) */
+        if (s->isptr && s->attr == AT_GLOBAL) return -2;
         o->kind = O_VAR;
         return 0;
     }

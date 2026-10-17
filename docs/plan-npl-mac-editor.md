@@ -1,6 +1,6 @@
 # Plan: NPL compiler complete, a working VS Code extension, the MAC assembler in this repository
 
-**Next:** phase 1, the version J units (15 differ; the causes are listed below, go on with B), then phase 2.
+**Next:** phase 1, the version J units (14 differ; the causes are listed below, go on with B), then phase 2.
 The handoff of 2026-10-15 is `docs/npl/handoff-2026-10-15.md`.
 
 This file holds outstanding work only. A finished todo is deleted; its facts go into `docs/npl/*.md` or `docs/mac-c-move-plan.md`.
@@ -12,14 +12,14 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 
 | What | Result | How measured |
 |---|---|---|
-| NPL probes (`tests/npl/probes`) | 1141 equal, 32 in `OPEN`, 0 different (2026-10-17, after MW, QB, GH, QC, GL, PS, GF probes) | `tools/npl/compare.sh` |
-| NPL listings (`NAME.list` beside 212 probes) | 209 checked, all equal; 3 belong to open probes | `tools/npl/compare.sh` with `npl --list=FILE` |
+| NPL probes (`tests/npl/probes`) | 1147 equal, 32 in `OPEN`, 0 different (2026-10-17, after MW, QB, GH, QC, GL, PS, GF, GP probes) | `tools/npl/compare.sh` |
+| NPL listings (`NAME.list` beside 218 probes) | 215 checked, all equal; 3 belong to open probes | `tools/npl/compare.sh` with `npl --list=FILE` |
 | SINTRAN units s3vs-4 (`tests/npl/sintran/MATCH`) | 44 of 45 equal; U38 differs (after an error). U44 and U45 have their real texts from a boot of their own each: in the one-boot batch U44 ran out of pages and U45 gave no text | `tools/npl/compare-units.py` in WSL |
-| SINTRAN units version J (`NPL-SOURCE-2/NPL-CLEAN`, J01..J25) | 8 of 23 with a real text equal (J05 J10 J11 J12 J16 J18 J21 J23); J15 and J19 gave no real text; 15 differ | real texts from boots of their own, 2026-10-15; compared 2026-10-17; see phase 1 |
+| SINTRAN units version J (`NPL-SOURCE-2/NPL-CLEAN`, J01..J25) | 9 of 23 with a real text equal (J05 J09 J10 J11 J12 J16 J18 J21 J23); J15 and J19 gave no real text; 14 differ | real texts from boots of their own, 2026-10-15; compared 2026-10-17; see phase 1 |
 | Object check (phase 5 of the NPL plan) | 622 of 622 BRF equal | `tools/npl/object-check.sh`, 2026-10-14 |
 | `cmake` in WSL, Debug with `-fsanitize=address,undefined` | 27 of 27 pass (2026-10-15, tree `3f60441`) | `/tmp/cmks`, gcc 11.4 |
 | `build.bat test` on Windows | 27 tests, none failed (2026-10-15, same tree) | MinGW gcc 16.2, `-O3` |
-| NPL unit tests | 2422 checks, 0 failed (2026-10-17; also with the sanitizers, with `npl_lsp_tests` 30 and `npl_grammar`) | `npl_unit_tests` |
+| NPL unit tests | 2434 checks, 0 failed (2026-10-17; also with the sanitizers, with `npl_lsp_tests` 30 and `npl_grammar`) | `npl_unit_tests` |
 | `npl --lsp` (was `npl-lsp` until 2026-10-15) | diagnostics only: `initialize`, `shutdown`, `exit`, `didOpen`, `didChange`, `didClose`, `didSave`, `publishDiagnostics`; `npl_lsp_unit` passes | `src/npl_lsp/npl_lsp.c`, `tests/npl/test_lsp.c` |
 | VS Code extension `vscode-npl` | compiles (`tsc`), packaged as `npl-0.1.0.vsix` (7 files, no server inside), installed on this machine as `retrocorelabs.npl`; `npl-lsp` is NOT on the PATH here, so the installed extension shows its "could not be started" message and gives colouring only | `npm run compile`, `unzip -l`, `code --list-extensions`, `which npl-lsp` |
 | `mac` assembler (`src/mac`) | `mac_unit` 756 passed, 0 failed in WSL (also under the sanitizers) and with MinGW gcc 16.2 | ctest `mac_unit` |
@@ -34,7 +34,7 @@ probe. Nothing is implemented from the manual alone (`copy-the-real-compiler` ru
       `WRDMT+30` and writes `MIN (HOME` at source line 300. Not matched by the 2026-10-14 decision (no matching after an error).
       The 32 `OPEN` probes are the same kind (28 junk statements over 128 bytes, Y605 after a failed `DISP`) or forms no real
       source uses (Y701, Y702, Y711, the `#` constants)."
-- [ ] **Version J units (J01..J25 from `NPL-SOURCE-2/NPL-CLEAN`), 15 differ.** Made with `clean-unit.py` then `add-prelude.py`,
+- [ ] **Version J units (J01..J25 from `NPL-SOURCE-2/NPL-CLEAN`), 14 differ.** Made with `clean-unit.py` then `add-prelude.py`,
       each run in a boot of its own (`runj.sh` in the handoff). The first difference of each, grouped by cause; each cause is one
       task: find it in Ghidra or with a probe, fix, rerun all units and probes.
   - [ ] **B. ERROR IN DATA EXPR where ours says ILL. STATEMENT** at the same place (J05 console 30, J07, J08, J09, J20, J22,
@@ -45,7 +45,7 @@ probe. Nothing is implemented from the manual alone (`copy-the-real-compiler` ru
         (GH01..GH24) - J23 equal, J22 text equal; a command line lost with an error (QC01..QC09) - J09 writes its text now
         (differs at line 59, wrote none before); labels after a refused statement, a variable before a colon, PSID with no
         DISP (GL01..GL18, PS01..PS05); jump targets first named there are global (GF01..GF10) - J21 equal, J24 differs at 882.
-        Still open: J09 from line 139 (`STT I (REGL` from a quote), J20 from 3470, J22's console, J24 from 882.
+        A pointer declared outside a SUBR (GP01..GP06) - J09 equal. Still open: J20 from 3470, J22's console, J24 from 882.
   - [ ] **C. ERROR IN ELEMENT where ours says ILL. STATEMENT** (J01, J03, J04 first messages, numbers one or two lines apart).
   - [ ] **D. MAC commands inside NPL lines:** `SGNUM; )KILL TEMP;TEMP=SGNUM+1;...` (J24) and `" *)KILL YENDC; YENDC=*` (J20):
         the real compiler writes nothing for them, ours writes `LDA I (TEMP`.

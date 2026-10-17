@@ -1,0 +1,10 @@
+
+RP=*;0
+COPY  SL  DT
+STT           RP
+)FILL
+)KILL RP
+%
+)LINE
+%
+

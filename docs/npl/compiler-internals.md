@@ -476,6 +476,9 @@ line there is still taken (F05).
 - A jump target first named in that state (`GO`, `IF ... GO`, `GOSW`) is a global name too: `JMP I (HB`, and a test against
   zero is `SKP` and `JMP I (HB` instead of `JAZ HB` (GF02 GF03 GF06 GF09). A name in a quote is not changed by it (GF01 GF04
   GF10).
+- A POINTER declared outside a SUBR (at module level or in that state): its own word, `"RP"`, is reached through a literal,
+  `STT I (RP`, `LDA I (RP` (GP01 GP02 GP04 GP05; a pointer of the SUBR is `STT RP`, GP03). Followed (`A:=RP`, `RP:=A`) it is
+  ILL. OPERATION -RP-, and `GO RP` is ILL. OPERATION, as for a global ARRAY POINTER (GP05 GP06, Y10 Y12).
 
 **A refused statement outside a SUBR** (read 2026-10-17 at 5AC9..5ACC, measured with probes GH01..GH24): for an operator
 element the main loop compares the element with 0x56; a larger one (`.` `=` `<` `>=` `><` `>>` `(` `)` `\`) goes straight to

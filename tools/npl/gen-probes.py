@@ -1343,6 +1343,14 @@ p('GF08', 'A:=1\nCALL XX\nRBUS\n')
 p('GF09', 'A:=1\nA GOSW L1,FAR L2\nRBUS\n')
 p('GF10', 'A:=1\nT:=L=:"REGL"\nRBUS\nSUBR S\nA:="REGL"\nRBUS\n')
 
+# a pointer declared outside a SUBR: its word as "RP" through a literal, followed is ILL. OPERATION
+p('GP01', 'A:=1\nINTEGER POINTER RP\nT:=L=:"RP"\nRBUS\n')
+p('GP02', 'INTEGER POINTER RP\nSUBR S\nT:=L=:"RP"\nRBUS\n')
+p('GP03', 'SUBR S\nINTEGER POINTER RP\nT:=L=:"RP"\nRBUS\n')
+p('GP04', 'INTEGER POINTER RP\nSUBR S\nA:="RP"\nRBUS\n')
+p('GP05', 'A:=1\nINTEGER POINTER RP\nA:="RP"\nA:=RP\nRBUS\n')
+p('GP06', 'INTEGER POINTER RP\nSUBR S\nA:=RP\nRP:=A\nGO RP\nRBUS\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):

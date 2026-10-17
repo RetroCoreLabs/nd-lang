@@ -21,6 +21,12 @@ static void emit_self(C *c, const char *mn, int si)
     img_clear(&m);
     img_put(&m, COL_MN, mn);
     if (c->sym[si].attr == AT_DISP) img_put(&m, COL_B, ",B");
+    if (c->sym[si].attr == AT_GLOBAL) {
+        /* the word of a pointer declared outside a SUBR is reached through a literal: STT I (RP, LDA I (RP (measured: GP01
+         * GP02 GP04 GP05; a pointer of the SUBR stays STT RP, GP03 and U02 LREG) */
+        img_put(&m, COL_I, " I");
+        img_put(&m, COL_PAREN, "(");
+    }
     img_put(&m, COL_ARG, c->sym[si].name);
     img_out(c, &m);
 }
@@ -342,6 +348,11 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                     /* a name declared in the dead mode (after PSID of a failed DISP) is known, and cannot be operated on */
                     int dead = 0;
                     for (int k = 0; k < c->nsym; k++) if (c->sym[k].dead && !strcmp(c->sym[k].name, o.name)) dead = 1;
+                    /* a global POINTER is known too and cannot be followed: RP:=A is ILL. OPERATION -RP- (measured: GP06) */
+                    {
+                        int gp = find_sym(c, start->text);
+                        if (gp >= 0 && c->sym[gp].kind == SK_VAR && c->sym[gp].isptr && c->sym[gp].attr == AT_GLOBAL) dead = 1;
+                    }
                     error_at(c, dead ? E_OPERATION : E_ELEM, o.name, start);
                 }
             }
