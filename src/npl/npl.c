@@ -1252,6 +1252,8 @@ static void diag_text_modern(C *c, const npl_diag *d)
     buf_str(&c->diag, msg);
 }
 
+static void listing_add(C *c, int line, const char *text, int raw);
+
 static void console_toolong(C *c, const Tok *at)
 {
     npl_diag d;
@@ -1265,6 +1267,7 @@ static void console_toolong(C *c, const Tok *at)
     d.col = 128;                         /* the real compiler reads 127 characters of a line */
     d.end_col = 0;
     diag_add(c, &d);
+    if (!c->in_mac_event) listing_add(c, at->line + 1, CLASSIC_TOO_LONG, 4);       /* the listing has it under the cut line (BF probes) */
     if (c->modern) diag_text_modern(c, &d);
     else {
         /* no empty line in front of this one (measured: F05); as the first message inside a SUBR it stands after 14

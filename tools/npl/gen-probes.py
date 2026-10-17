@@ -1483,6 +1483,22 @@ p('OP12', 'SUBR S\n0 SHZ 1\nT:=1\nRBUS\n')
 p('OP13', 'SUBR S\n0/3\nT:=1\nRBUS\n')
 p('OP14', 'SUBR S\nA:=0/3\nT:=1\nRBUS\n')
 
+# the first argument line of a CALL stands after 14 blanks, the others do not (CL)
+p('CL01', 'SUBR SETST\nSETST: A:=1\nRBUS\nSUBR S\nCALL SETST(0)\nRBUS\n')
+p('CL02', 'SUBR SETST\nSETST: A:=1\nRBUS\nSUBR S\nCALL SETST(5)\nRBUS\n')
+p('CL03', 'SUBR SETST\nSETST: A:=1\nRBUS\nSUBR S\nCALL SETST(5,0,7)\nRBUS\n')
+p('CL04', 'SUBR SETST\nSETST: A:=1\nRBUS\nSUBR S\nCALL SETST(100000)\nRBUS\n')
+p('CL05', 'SUBR SETST\nSETST: A:=1\nRBUS\nINTEGER V\nSUBR S\nCALL SETST(V,3)\nRBUS\n')
+p('CL06', 'SUBR SETST\nSETST: A:=1\nRBUS\nSUBR S\nCALL SETST("ABC")\nRBUS\n')
+p('CL07', 'SUBR SETST\nSETST: A:=1\nRBUS\nSUBR S\nCALL SETST(-1)\nRBUS\n')
+p('CL08', 'SUBR SETST\nSETST: A:=1\nRBUS\nSUBR S\nCALL SETST(0); *POF\nRBUS\n')
+p('CL09', 'INTEGER V\nSUBR SETST\nSETST: A:=1\nRBUS\nSUBR S\nCALL SETST(1,V)\nRBUS\n')
+p('CL10', 'INTEGER V\nSUBR SETST\nSETST: A:=1\nRBUS\nSUBR S\nCALL SETST(1,"ABC")\nRBUS\n')
+p('CL11', 'INTEGER V\nSUBR SETST\nSETST: A:=1\nRBUS\nSUBR S\nCALL SETST("ABC",V,2)\nRBUS\n')
+p('CL12', 'INTEGER V\nSUBR SETST\nSETST: A:=1\nRBUS\nSUBR S\nCALL SETST(V,V,V)\nRBUS\n')
+p('CL13', 'INTEGER V\nSUBR SETST\nSETST: A:=1\nRBUS\nSUBR S\nCALL SETST(2,2,V)\nRBUS\n')
+p('CL14', 'INTEGER V\nSUBR SETST\nSETST: A:=1\nRBUS\nSUBR S\nCALL SETST(0,V); CALL SETST(7,8)\nRBUS\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):

@@ -1022,23 +1022,20 @@ static void do_go_call(C *c, int is_call)
     /* parameter list: CALL name (p1, p2) */
     if (is_call && is_op(c, "(")) {
         adv(c);
+        int first_arg = 1;       /* only the first argument line stands after 14 blanks (measured: CA, CB probes) */
         for (;;) {
             Opnd p;
             Tok *pt = cur(c);
             int rc = parse_operand(c, &p);
             if (rc < 0) { error_at(c, E_STATEMENT, NULL, pt); skip_stmt(c); return; }
-            if (p.kind == O_VAR) {
-                img_clear(&im);
-                img_put(&im, COL_ARG, c->sym[p.sym].name);
-                img_out(c, &im);
-            } else if (p.kind == O_CONST || p.kind == O_ZERO) {
-                char b[24];
-                octal(b, p.kind == O_ZERO ? 0 : p.val);
-                out_line(c, b);
-            } else if (p.kind == O_ADDR) {
-                char ab[110];
-                snprintf(ab, sizeof ab, "(%s", p.text);
+            if (p.kind == O_VAR || p.kind == O_CONST || p.kind == O_ZERO || p.kind == O_ADDR) {
+                char ab[130], body[110];
+                if (p.kind == O_VAR) snprintf(body, sizeof body, "%s", c->sym[p.sym].name);
+                else if (p.kind == O_ADDR) snprintf(body, sizeof body, "(%s", p.text);
+                else octal(body, p.kind == O_ZERO ? 0 : p.val);
+                snprintf(ab, sizeof ab, "%s%s", first_arg ? "              " : "", body);
                 out_line(c, ab);
+                first_arg = 0;
             } else {
                 error_at(c, E_STATEMENT, NULL, pt);
                 skip_stmt(c);
@@ -2235,6 +2232,15 @@ static void listing_entry(C *c, int m, int *nmsg, Buf *out)
         (*nmsg)++;
         return;
     }
+    if (c->lst_raw[m] == 4) {
+        /* TOO LONG INPUT LINE stands right under the cut line with one line end in front, whatever came before, and counts as a
+         * message for the next (measured: the BF listings, unit J03 line 454) */
+        buf_str(out, "\n");
+        buf_str(out, c->lst_text[m]);
+        buf_str(out, "\n");
+        (*nmsg)++;
+        return;
+    }
     if (c->lst_raw[m] == 2) {
         /* the entry warning has one line end in front even after another message, and counts as a message for the next
          * (measured: MW16 two warnings, MW20 an error after them, MW19 a warning after an error) */
@@ -2260,19 +2266,44 @@ static void build_listing(C *c, const char *src, size_t len, Buf *out)
 {
     size_t i = 0;
     int line = 0, m = 0, nmsg = 0;
+    /* A line of 128 characters or more is read as 127 and the rest as a line of its own: the listing shows the line cut, the
+     * TOO LONG message under it, and the rest as the next line (measured: the real listings of BF01..BF06). `line` counts
+     * the lines the way the compiler does, the rest included, as the tokens and the messages do. */
+    unsigned char *lng = NULL;
+    int lngcap = 0;
+    for (int ti = 0; ti < c->ts.n; ti++) {
+        if (c->ts.t[ti].type != TK_LONG || c->ts.t[ti].line < 0) continue;
+        if (c->ts.t[ti].line >= lngcap) {
+            int nc = c->ts.t[ti].line * 2 + 64;
+            lng = (unsigned char *)realloc(lng, (size_t)nc);
+            memset(lng + lngcap, 0, (size_t)(nc - lngcap));
+            lngcap = nc;
+        }
+        lng[c->ts.t[ti].line] = 1;
+    }
     while (i < len) {
         size_t e = i;
         while (e < len && src[e] != '\n') e++;
         size_t ll = e - i;
         while (ll && src[i + ll - 1] == '\r') ll--;
         line++;
+        int split = line < lngcap && lng[line] && ll >= 128;
         if (!(line < c->nolist_cap && c->nolist[line])) {
             buf_str(out, "\n");
-            buf_add(out, src + i, ll);
+            buf_add(out, src + i, split ? 128 : ll);
         }
         for (; m < c->nlst && c->lst_line[m] <= line + 1; m++) listing_entry(c, m, &nmsg, out);
+        if (split) {
+            line++;
+            if (!(line < c->nolist_cap && c->nolist[line])) {
+                buf_str(out, "\n");
+                buf_add(out, src + i + 128, ll - 128);
+            }
+            for (; m < c->nlst && c->lst_line[m] <= line + 1; m++) listing_entry(c, m, &nmsg, out);
+        }
         i = e < len ? e + 1 : e;
     }
+    free(lng);
     {
         /* the source is read up to the @EOF line that ends the input (the oracle types it after the file); a source
          * without one is compiled as if it were there, so the listing has it as its last line too */
