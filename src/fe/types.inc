@@ -290,6 +290,16 @@ static fe_type *check_binary(parser *p, fe_node *bin, const planc_token *op)
     } else
         bad = lc == C_BOOL || lc == C_ENUM || lc == C_PTR || lc == C_REC || lc == C_ARR ||
               rc == C_BOOL || rc == C_ENUM || rc == C_PTR || rc == C_REC || rc == C_ARR;
+    /* a REAL beside an INTEGER, in either order, in arithmetic and in a relation: ILLEGAL
+     * DATA TYPE "<operator>" (probes MIX01-MIX04, MIX07; REAL beside REAL is taken, MIX05,
+     * MIX08; "r ** 2" is taken: probe GEN25) */
+    if (bin->op != PLANC_OP_POWER &&
+        ((lc == C_REAL && rc == C_INT) || (lc == C_INT && rc == C_REAL)))
+        bad = 1;
+    /* the "value" of a routine without an out-value is no operand: "2 + 3 twice show" is
+     * 2 + (3 twice show), and show has no value (tutorial T1013) */
+    if (lc == C_VOID || rc == C_VOID)
+        bad = 1;
     if (bad)
         error_named(p, op, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
     return relation ? &p->ty_bool : l->type;
