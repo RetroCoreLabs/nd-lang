@@ -1,0 +1,13 @@
+
+SUBR S
+X $Y
+***** ERROR IN ELEMENT
+
+*<*+$N -1
+)ZERO
+
+***** ERROR, ILL. STATEMENT
+
+T:=1
+RBUS
+@EOF

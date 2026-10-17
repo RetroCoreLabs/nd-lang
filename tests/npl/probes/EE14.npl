@@ -1,0 +1,6 @@
+SUBR S
+X $Y
+  *LDA $
+A:=1
+T:=1
+RBUS

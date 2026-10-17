@@ -1,6 +1,6 @@
 # Plan: NPL compiler complete, a working VS Code extension, the MAC assembler in this repository
 
-**Next:** phase 1, the version J units (9 differ; cause B is done, go on with C, D, E, F), then phase 2.
+**Next:** phase 1, the version J units (8 differ; cause B is done, go on with C, D, E, F), then phase 2.
 The handoff of 2026-10-15 is `docs/npl/handoff-2026-10-15.md`.
 
 This file holds outstanding work only. A finished todo is deleted; its facts go into `docs/npl/*.md` or `docs/mac-c-move-plan.md`.
@@ -12,10 +12,10 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 
 | What | Result | How measured |
 |---|---|---|
-| NPL probes (`tests/npl/probes`) | 1221 equal, 32 in `OPEN`, 0 different (2026-10-17, after MW, QB, GH, QC, GL, PS, GF, GP, VO, LS, EF, FR, LB, LD, GK, ZR, EE, QD probes) | `tools/npl/compare.sh` |
-| NPL listings (`NAME.list` beside 292 probes) | 289 checked, all equal; 3 belong to open probes | `tools/npl/compare.sh` with `npl --list=FILE` |
+| NPL probes (`tests/npl/probes`) | 1223 equal, 32 in `OPEN`, 0 different (2026-10-17, after MW, QB, GH, QC, GL, PS, GF, GP, VO, LS, EF, FR, LB, LD, GK, ZR, EE, QD probes) | `tools/npl/compare.sh` |
+| NPL listings (`NAME.list` beside 294 probes) | 291 checked, all equal; 3 belong to open probes | `tools/npl/compare.sh` with `npl --list=FILE` |
 | SINTRAN units s3vs-4 (`tests/npl/sintran/MATCH`) | 44 of 45 equal; U38 differs (after an error). U44 and U45 have their real texts from a boot of their own each: in the one-boot batch U44 ran out of pages and U45 gave no text | `tools/npl/compare-units.py` in WSL |
-| SINTRAN units version J (`NPL-SOURCE-2/NPL-CLEAN`, J01..J25) | 14 of 23 with a real text equal (J01 J05 J09 J10 J11 J12 J13 J16 J18 J20 J21 J22 J23 J24); J15 and J19 gave no real text; 9 differ | real texts from boots of their own, 2026-10-15; compared 2026-10-17; see phase 1 |
+| SINTRAN units version J (`NPL-SOURCE-2/NPL-CLEAN`, J01..J25) | 15 of 23 with a real text equal (J01 J02 J05 J09 J10 J11 J12 J13 J16 J18 J20 J21 J22 J23 J24); J15 and J19 gave no real text; 8 differ | real texts from boots of their own, 2026-10-15; compared 2026-10-17; see phase 1 |
 | Object check (phase 5 of the NPL plan) | 622 of 622 BRF equal | `tools/npl/object-check.sh`, 2026-10-14 |
 | `cmake` in WSL, Debug with `-fsanitize=address,undefined` | 27 of 27 pass (2026-10-15, tree `3f60441`) | `/tmp/cmks`, gcc 11.4 |
 | `build.bat test` on Windows | 27 tests, none failed (2026-10-15, same tree) | MinGW gcc 16.2, `-O3` |
@@ -34,7 +34,7 @@ probe. Nothing is implemented from the manual alone (`copy-the-real-compiler` ru
       `WRDMT+30` and writes `MIN (HOME` at source line 300. Not matched by the 2026-10-14 decision (no matching after an error).
       The 32 `OPEN` probes are the same kind (28 junk statements over 128 bytes, Y605 after a failed `DISP`) or forms no real
       source uses (Y701, Y702, Y711, the `#` constants)."
-- [ ] **Version J units (J01..J25 from `NPL-SOURCE-2/NPL-CLEAN`), 9 differ.** Made with `clean-unit.py` then `add-prelude.py`,
+- [ ] **Version J units (J01..J25 from `NPL-SOURCE-2/NPL-CLEAN`), 8 differ.** Made with `clean-unit.py` then `add-prelude.py`,
       each run in a boot of its own (`runj.sh` in the handoff). The first difference of each, grouped by cause; each cause is one
       task: find it in Ghidra or with a probe, fix, rerun all units and probes.
   - [ ] **B. ERROR IN DATA EXPR where ours says ILL. STATEMENT** at the same place (J05 console 30, J07, J08, J09, J20, J22,
@@ -53,7 +53,8 @@ probe. Nothing is implemented from the manual alone (`copy-the-real-compiler` ru
   - [ ] **C. ERROR IN ELEMENT where ours says ILL. STATEMENT** (J01, J03, J04 first messages, numbers one or two lines apart).
         Part done 2026-10-17: the line lost after an ERROR IN ELEMENT reads its first statement (EE01..EE12); J01 now differs
         at 657, J02 at 312, J03 at 469, J04 at 746; a statement lost after a lone quote still gives its ERROR IN ELEMENT
-        (QD01..QD04) - J01 equal, J02 text equal. Next: J02 console, J03 at 468 (BUFFER FULL), J04 at 746 (DOUBLE DEF).
+        (QD01..QD04) - J01 equal; a lost MAC line is not read (EE13 EE14) - J02 equal. Next: J03 at 468 (BUFFER FULL), J04
+        at 746 (DOUBLE DEF).
   - [ ] **D. MAC commands inside NPL lines:** `SGNUM; )KILL TEMP;TEMP=SGNUM+1;...` (J24) and `" *)KILL YENDC; YENDC=*` (J20):
         the real compiler writes nothing for them, ours writes `LDA I (TEMP`.
   - [ ] **E. Single cases:** J06 a lone `0` in the operand column (`*POF` after `CALL SETSTACK(0)`); J13 END OF FILE where ours

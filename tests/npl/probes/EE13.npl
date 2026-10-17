@@ -1,0 +1,6 @@
+SUBR S
+X $Y
+*<*+$N -1
+)ZERO
+T:=1
+RBUS

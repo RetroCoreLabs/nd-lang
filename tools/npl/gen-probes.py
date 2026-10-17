@@ -1441,6 +1441,10 @@ p('QD02', 'SUBR S\nA:=1"\n]\nX:=1\nT:=2\nRBUS\n')
 p('QD03', 'SUBR S\n"\nX:=1 $\nA:=1\nT:=2\nRBUS\n')
 p('QD04', 'SUBR S\n"\nX:=1;$\nA:=1\nT:=2\nRBUS\n')
 
+# the line lost after an ERROR IN ELEMENT: a lost MAC line is not read as elements
+p('EE13', 'SUBR S\nX $Y\n*<*+$N -1\n)ZERO\nT:=1\nRBUS\n')
+p('EE14', 'SUBR S\nX $Y\n  *LDA $\nA:=1\nT:=1\nRBUS\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):

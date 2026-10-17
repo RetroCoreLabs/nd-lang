@@ -1,0 +1,10 @@
+
+SUBR S
+X $Y
+***** ERROR IN ELEMENT
+
+  *LDA $
+A:=1
+T:=1
+RBUS
+@EOF

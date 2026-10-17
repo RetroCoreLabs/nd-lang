@@ -475,7 +475,8 @@ operators 3E..6C as they are; anything else is ERROR IN COMPILER.
 an ERROR IN ELEMENT is lost, but its first statement (up to its first `;`) is read through the element scanner, as the error
 recovery reads one statement into its buffer: a character with no element there (`$NAM , 0`, `DF$NUM , 0`, `AB $`, `12$`) is
 an ERROR IN ELEMENT of its own and the line after it is lost in turn. A bad character after the first `;` gives nothing
-(`AB;$`, `)KILL A; A=$PAR +1; ]` in J05). A `%` comment is not read. A command line there is still taken (F05).
+(`AB;$`, `)KILL A; A=$PAR +1; ]` in J05). A `%` comment is not read, nor a lost MAC line (`*<*+$N -1`, EE13 EE14, J02).
+A command line there is still taken (F05).
 The same holds for a statement lost after an error that has read the line end (a lone `"`, `A:=1"`): a character with no element
 in it is still ERROR IN ELEMENT, and the message names the last name read, which is still that of the statement before
 (`A:=1"` then `]` is ERROR IN ELEMENT -A-; QD01..QD04, units J01 J02).

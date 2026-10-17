@@ -279,6 +279,8 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                  * EE10 EE11; DF$NUM in J01, RU$NR in J03). A bad character after the first ; gives nothing (EE12; J05 line 38,
                  * J24 line 2817), nor does a lost line with none (EE02 EE04 EE05 EE06 EE08). A % comment is not read. */
                 size_t q = 0;
+                while (ln[q] == ' ' || ln[q] == '	') q++;
+                if (ln[q] == '*') q = strlen(ln);    /* a MAC line is copied, not read as elements (unit J02 line 360) */
                 while (ln[q] && ln[q] != ';' && ln[q] != '%' && !lex_illegal_char((unsigned char)ln[q])) q++;
                 if (ln[q] && lex_illegal_char((unsigned char)ln[q])) {
                     tok_new(ts, TK_ELEMERR, line);
