@@ -62,8 +62,8 @@ the heading line; a type or "(" before the colon is taken as the name - PROGRAM 
 error IDENTIFIER ALREADY SPECIFIED/DECLARED, the body then standing at the outer level). Then CMD36, CMD38, CMD40 ($IF with a test that is no
 BOOLEAN: MISPLACED STATEMENT and EXPRESSION DOES NOT STORE A VALUE after the ILLEGAL DATA TYPE). 27 open.
 
-**Seen in:** message comparison for probes DCL16, DCL20, DCL24, DCL26, DCL27, DCL50, DCL64,
-DCL65, LEX40, LEX54, MAC01, MAC19, CMD08, CMD21, CMD35, CMD36, CMD38, CMD40, IMP08, INI07, STO05, MPG01 to MPG05
+**Seen in:** message comparison for probes DCL16, DCL20, DCL24, DCL26, DCL27, DCL50,
+LEX40, LEX54, MAC01, MAC19, CMD08, CMD21, CMD35, CMD36, CMD38, CMD40, IMP08, INI07, STO05, MPG01 to MPG05
 (`tests/oracle/TEXT-OPEN`).
 
 **What is right today:** whether the program is in error, and the line of the first error, for
@@ -81,11 +81,9 @@ alone). Single cases that are understood but not built:
   `(` after the operand of `ADDR` is not known (an earlier form of the probe, with a
   data-element as the index, gave `MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION`). Ours
   ends the statement after `ADDR ia` and reports the store `(2) =: ip` (DCL50);
-- an enumeration literal whose name is taken: `TYPE en = ENUMERATION (x3, zz)` gives
-  `ILLEGAL SYNTAX "X3"`, `EXPECTS ")" ILLEGAL SYNTAX "X3"`, `ILLEGAL SYNTAX "X3"`,
-  `MISPLACED STATEMENT "X3"`, `ILLEGAL SYNTAX "ZZ"`; with the name of a standard routine
-  (`bit`) the last one is `EXPECTS "(" ILLEGAL SYNTAX ","` and `ILLEGAL SYNTAX ","`. Ours
-  gives the first message and skips the statement (DCL64, DCL65);
+- a standard routine called with a wrong parameter list inside a refused statement:
+  `ENUMERATION (bit(1), zz)` gives `INVALID PARAMETER LIST "BIT"` after the four messages we
+  give; ours has no check of the parameter list of a standard routine (ENM04);
 - a declaration whose type word is followed by the end of the statement, and `: i,j` standing
   alone: nine messages for the one line the manual's own macro example gives (MAC01);
 - `$MACRO m` when `m` is already a macro: the name on the command line is itself expanded

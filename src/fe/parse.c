@@ -129,7 +129,10 @@ typedef struct {
                                         At the outer level of a module the real compiler
                                         reads on from the token after the name (probes
                                         DCL42, DCL62); inside a routine that is not
-                                        measured and the statement is skipped */
+                                        measured and the statement is skipped.
+                                        2: an enumeration literal that is taken: the word
+                                        also gets ILLEGAL SYNTAX and is not consumed
+                                        (probes DCL64, ENM01) */
     int                no_postfix;   /* 1: the operand read next takes no index list and
                                         no component after it (the operand of ADDR) */
     /* The error catchers of PLANC-500 G after a malformed token
@@ -1411,14 +1414,11 @@ static fe_type *parse_type(parser *p)
             do {
                 while (tk(p)->kind == PLANC_TOK_EOS)       /* lists run over lines: RM 5657 */
                     next(p);
-                /* a literal whose name is taken is a syntax error (probes DCL42, DCL62:
-                 * ILLEGAL SYNTAX "X3"; what the real compiler says after it is open,
-                 * BUGS.md B2). Measured and not built: the real compiler gives four more
-                 * messages on the same line - EXPECTS ")" ILLEGAL SYNTAX "X3", ILLEGAL
-                 * SYNTAX "X3", MISPLACED STATEMENT "X3", ILLEGAL SYNTAX "ZZ" for
-                 * "ENUMERATION (x3, zz)", and another tail when the name is a standard
-                 * routine (probes DCL64, DCL65, both in tests/oracle/TEXT-OPEN). Ours
-                 * gives the first message and skips the statement. */
+                /* a literal whose name is taken is ILLEGAL SYNTAX and is not consumed (probes
+                 * DCL42, DCL62, DCL64, DCL65, ENM01-ENM05): the list then wants ")" and says
+                 * EXPECTS ")" at the same word, the statement end check says ILLEGAL SYNTAX
+                 * once more, and the word starts the next statement (resume = 2), which is
+                 * MISPLACED STATEMENT and is read as an expression (misplaced_value). */
                 if (tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text)) {
                     fe_sym *lit = declare(p, tk(p), SY_ENUMLIT, ty);
                     fe_sym *f = new_sym(p, lit->name, SY_ENUMLIT, ty);
@@ -1430,6 +1430,8 @@ static fe_type *parse_type(parser *p)
                     next(p);
                 } else {
                     error_syntax(p);
+                    p->failed = 0;
+                    p->resume = 2;
                     break;
                 }
                 while (tk(p)->kind == PLANC_TOK_EOS)
@@ -4564,19 +4566,41 @@ static int misplaced_value(parser *p)
         e = parse_expr(p, 1);
         p->failed = 1;
         p->ranges--;
-    } else
+    } else {
+        p->failed = 0;
         e = parse_expr(p, 1);
+        if (p->failed)
+            return 0;               /* the expression gave its own error (probes DCL65, ENM04) */
+        p->failed = 1;
+    }
     if (!e)
         return 0;
+    /* a comma goes on with another expression of the same statement; a name that is not
+     * declared there is ILLEGAL SYNTAX and ends the statement without the warning (probes
+     * ENM01, ENM03, ENM05: "x3, x3)" gives the warning and ILLEGAL SYNTAX ")", "x3, zz)"
+     * gives ILLEGAL SYNTAX "ZZ" only) */
+    while (is_punct(p, ',')) {
+        next(p);
+        p->failed = 0;
+        if (tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text)) {
+            error_syntax(p);
+            return 0;
+        }
+        e = parse_expr(p, 1);
+        if (!e || p->failed)
+            return 0;
+        p->failed = 1;
+    }
     /* a ")" that closes nothing ends the expression; the statement list reads it as the next
-     * statement (probe TYN12: "1:3)" gives the warning, then ILLEGAL SYNTAX ")") */
-    if (!is_eos(p) && !is_punct(p, ')'))
+     * statement (probe TYN12: "1:3)" gives the warning, then ILLEGAL SYNTAX ")"). A name
+     * behind the expression starts the next statement (probe ENM02: "x3 zz)") */
+    if (!is_eos(p) && !is_punct(p, ')') && tk(p)->kind != PLANC_TOK_IDENT)
         return 0;
     if (e->kind == N_STORE || e->kind == N_CHANGE || e->kind == N_CALL || e->kind == N_ERROR ||
         (e->kind == N_UNARY && e->op != PLANC_OP_MINUS))
         return 0;
     diag_at(p, first, PLANC_SEV_WARNING, PLANC_D_NO_STORE, "EXPRESSION DOES NOT STORE A VALUE");
-    return is_punct(p, ')');
+    return is_punct(p, ')') || tk(p)->kind == PLANC_TOK_IDENT;
 }
 
 /* What may stand at the outer level of a module, and at file level before any module
@@ -4780,6 +4804,10 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
         }
         sym_close_statement(p, first_sym);
         if (p->resume) {
+            if (p->resume == 2 && !is_eos(p)) {
+                error_syntax(p);
+                p->failed = 0;
+            }
             p->resume = 0;
             continue;
         }
