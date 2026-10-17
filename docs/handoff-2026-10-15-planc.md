@@ -18,9 +18,12 @@ plan with the outstanding items is `docs/PLAN.md` (phase K, rows K3 and K4, and 
 
 ## Open, in the order I would take them
 
-1. The other names in `tests/oracle/TEXT-OPEN`: MAC19, ADP10, CMD08,
-   CMD21, LEX77, LEX78, LEX89 and LEX95 (only ENUMERATION gets OUT OF RANGE as a name, mechanism not read).
-   DCL16, DCL24 and tutorial T0607 are closed (GO to a name that is not declared: probes GOP01-GOP10; a unary plus: UPL01; a data-element of the error type: UPL02-UPL04). TYN12 and UNK05 are closed. DCL64, DCL65 are closed (enumeration literal whose name is taken); INVALID PARAMETER LIST for OUTPUT, INPUT and BIT is built (PRM01-PRM08, ENM04, T0408); T0709 (OUTPUT of an enumeration value: OUT01, OUT07), T1602 (REAL beside INTEGER: MIX01-MIX08) and T1013 (an operand without a value) are closed too; ADDR name( is T1205/DCL50 (ADP01-ADP13).
+1. The other names in `tests/oracle/TEXT-OPEN`: MAC19, ADP10, CMD08, CMD21, CST01-CST03, LEX77, LEX78, LEX89 and
+   LEX95 (only ENUMERATION gets OUT OF RANGE as a name, mechanism not read); in `tests/tutorial/TEXT-OPEN`: T0504
+   (INCASE 2:4 inside a FOR: the list ends at the 4), T1212 (the real compiler traps), T1508 (a data-element named like a
+   standard routine: BUGS.md B2, probes STD01-STD12). Closed on 2026-10-18: DCL16, DCL24, DCL50, DCL64, DCL65, LEX54,
+   ENM04, T0408, T0503, T0607, T0709, T1013, T1205, T1304, T1403, T1602 (probes ENM, GOP, UPL, ADP, PRM, OUT, MIX, SET,
+   EXQ). The unknown-name spec explains TYN13 (TYN12 and UNK05 are closed).
    CMD08: four of five messages match; the fifth (MISPLACED STATEMENT "MODULE") needs the parse state 2 after the
    unknown-name declaration and a refused MODULE, and then the real compiler is silent for the rest of the module
    (no ENDMODULE message), which the order check and catcher notes do not explain. I tried it and took it out:
