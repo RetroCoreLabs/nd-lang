@@ -1,0 +1,11 @@
+
+GV=*;0
+PP=177772
+              S=*
+LDA     ,B    PP
+)FILL
+)KILL PP
+%
+)LINE
+%
+

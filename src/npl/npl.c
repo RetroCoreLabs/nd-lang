@@ -904,6 +904,7 @@ typedef struct {
     int nbad_sym;
     const char *cond_word;   /* "IF" or "WHILE" while its condition is read */
     const char *force_ctx;   /* the text for the next ERROR IN message made by err_expr */
+    int force_op;            /* parse_operand refused a known name (a pointer after a period): ILL. OPERATION, not ILL. ELEM (ZO07, ZP02) */
     const char *cond_ctx;    /* "IF" or "WHILE" while the condition of that statement is read */
     int reuse_sym;       /* NAME=? seen before: the later declaration keeps the first place (U19) */
     int pre_jmp_label;   /* IF a OR b GO X : the OR label is written in front of the last JMP (U07) */
@@ -1786,10 +1787,45 @@ static void chain_fail(C *c, Opnd *o);
 /* a value into a register (the constant-load rules); defined in expr.inc */
 static int do_load(C *c, int R, Opnd *o);
 
+/* A quote after a period, REG."NAME": the name of a DISP is read as the quote reads it, and the base register only decides the
+ * index register. A pointer is a field of the base like a name after the period (LDA ,X NAME); an INTEGER or an array is its
+ * address as a literal (LDA (NAME). Any other quote is ERROR IN EXPR as before (measured: ZO01..ZO10, ZP01..ZP12, ZQ04..ZQ09).
+ * Returns 1 when the quote was taken: the operand is O_ADDR (finished) or still the chain (a pointer was added); 2 when the name is refused (ILL. OPERATION, o->name set). */
+static int chain_quote(C *c, Opnd *o)
+{
+    Tok *q = cur(c);
+    const char *p = q->text;
+    int si;
+    if (!q->closed || !*p) return 0;
+    for (const char *s = p; *s; s++) if (!isalnum((unsigned char)*s)) return 0;
+    si = find_sym(c, p);
+    if (si < 0 || c->sym[si].kind != SK_VAR || c->sym[si].attr != AT_DISP) return 0;
+    if (c->sym[si].isptr) {
+        o->sym = si;
+        if (o->nchain < 8) o->chain[o->nchain++] = si;
+        canon5(p, o->name);
+        adv(c);
+        return 1;
+    }
+    if (!c->sym[si].isarr && c->sym[si].words != 1) {
+        /* a DOUBLE or TRIPLE has no address of one word: ILL. OPERATION naming it with its comma (measured: ZP06) */
+        snprintf(o->name, sizeof o->name, "%s", c->sym[si].name);
+        c->force_op = 1;
+        adv(c);
+        return 2;
+    }
+    canon5(p, o->name);
+    o->kind = O_ADDR;
+    snprintf(o->text, sizeof o->text, "%s", o->name);
+    adv(c);
+    return 1;
+}
+
 /* returns 0 ok, -1 error (error already reported when the name is undefined) */
 static int parse_operand(C *c, Opnd *o)
 {
     memset(o, 0, sizeof *o);
+    c->force_op = 0;
     o->sym = -1;
     o->ix_sym = -1;
     Tok *t = cur(c);
@@ -1844,12 +1880,16 @@ static int parse_operand(C *c, Opnd *o)
             while (is_op(c, ".")) {
                 int si2;
                 adv(c);
-                if (cur(c)->type == TK_QUOTE) { canon5(cur(c)->text, o->name); adv(c); return -3; }
+                if (cur(c)->type == TK_QUOTE) {
+                    { int cq = chain_quote(c, o); if (cq == 2) return -2; if (cq) { if (o->kind == O_ADDR) return 0; continue; } }
+                    canon5(cur(c)->text, o->name); adv(c); return -3;
+                }
                     if (cur(c)->type != TK_ID) return -1;
                 si2 = find_sym(c, cur(c)->text);
                 canon5(cur(c)->text, o->name);
                 if (si2 < 0) { chain_fail(c, o); return -3; }
                 if (!((c->sym[si2].kind == SK_VAR && c->sym[si2].attr == AT_DISP))) { chain_fail(c, o); return -3; }
+                if (c->sym[si2].isptr) { c->force_op = 1; return -2; }       /* a pointer is no field after a period: ILL. OPERATION -NAME- (measured: ZO07, ZP02, ZP03, ZP09, ZQ10) */
                 o->sym = si2;
                 if (o->nchain < 8) o->chain[o->nchain++] = si2;
                 adv(c);
@@ -1878,7 +1918,10 @@ static int parse_operand(C *c, Opnd *o)
                 }
                 while (is_op(c, ".")) {
                     adv(c);
-                    if (cur(c)->type == TK_QUOTE) { canon5(cur(c)->text, o->name); adv(c); return -3; }
+                    if (cur(c)->type == TK_QUOTE) {
+                    { int cq = chain_quote(c, o); if (cq == 2) return -2; if (cq) { if (o->kind == O_ADDR) return 0; continue; } }
+                    canon5(cur(c)->text, o->name); adv(c); return -3;
+                }
                     if (cur(c)->type != TK_ID) return -1;
                     int si = find_sym(c, cur(c)->text);
                     if (si < 0) {
@@ -1886,7 +1929,8 @@ static int parse_operand(C *c, Opnd *o)
                         { chain_fail(c, o); return -3; }       /* a name after the period that is not known: ERROR IN EXPR. (Y59) */
                     }
                     canon5(cur(c)->text, o->name);
-                    if (!((c->sym[si].kind == SK_VAR && c->sym[si].attr == AT_DISP))) { chain_fail(c, o); return -3; }   /* a DISP name only: a SYMBOL after the period is ERROR IN EXPR (measured: probes K01, K11, K12, K14; DISP name K13) */
+                    if (!((c->sym[si].kind == SK_VAR && c->sym[si].attr == AT_DISP))) { chain_fail(c, o); return -3; }
+                if (c->sym[si].isptr) { c->force_op = 1; return -2; }       /* a pointer is no field after a period: ILL. OPERATION -NAME- (measured: ZO07, ZP02, ZP03, ZP09, ZQ10) */   /* a DISP name only: a SYMBOL after the period is ERROR IN EXPR (measured: probes K01, K11, K12, K14; DISP name K13) */
                     o->sym = si;
                     if (o->nchain < 8) o->chain[o->nchain++] = si;
                     adv(c);
@@ -1922,12 +1966,16 @@ static int parse_operand(C *c, Opnd *o)
             while (is_op(c, ".")) {
                 int si2;
                 adv(c);
-                if (cur(c)->type == TK_QUOTE) { canon5(cur(c)->text, o->name); adv(c); return -3; }
+                if (cur(c)->type == TK_QUOTE) {
+                    { int cq = chain_quote(c, o); if (cq == 2) return -2; if (cq) { if (o->kind == O_ADDR) return 0; continue; } }
+                    canon5(cur(c)->text, o->name); adv(c); return -3;
+                }
                 if (cur(c)->type != TK_ID) return -1;
                 si2 = find_sym(c, cur(c)->text);
                 canon5(cur(c)->text, o->name);
                 if (si2 < 0) { chain_fail(c, o); return -3; }
                 if (!((c->sym[si2].kind == SK_VAR && c->sym[si2].attr == AT_DISP))) { chain_fail(c, o); return -3; }
+                if (c->sym[si2].isptr) { c->force_op = 1; return -2; }       /* a pointer is no field after a period: ILL. OPERATION -NAME- (measured: ZO07, ZP02, ZP03, ZP09, ZQ10) */
                 o->sym = si2;
                 if (o->nchain < 8) o->chain[o->nchain++] = si2;
                 adv(c);
@@ -1962,12 +2010,16 @@ static int parse_operand(C *c, Opnd *o)
             while (is_op(c, ".")) {
                 int si2;
                 adv(c);
-                if (cur(c)->type == TK_QUOTE) { canon5(cur(c)->text, o->name); adv(c); return -3; }
+                if (cur(c)->type == TK_QUOTE) {
+                    { int cq = chain_quote(c, o); if (cq == 2) return -2; if (cq) { if (o->kind == O_ADDR) return 0; continue; } }
+                    canon5(cur(c)->text, o->name); adv(c); return -3;
+                }
                     if (cur(c)->type != TK_ID) return -1;
                 si2 = find_sym(c, cur(c)->text);
                 canon5(cur(c)->text, o->name);
                 if (si2 < 0) { chain_fail(c, o); return -3; }
                 if (!((c->sym[si2].kind == SK_VAR && c->sym[si2].attr == AT_DISP))) { chain_fail(c, o); return -3; }
+                if (c->sym[si2].isptr) { c->force_op = 1; return -2; }       /* a pointer is no field after a period: ILL. OPERATION -NAME- (measured: ZO07, ZP02, ZP03, ZP09, ZQ10) */
                 o->sym = si2;
                 if (o->nchain < 8) o->chain[o->nchain++] = si2;
                 adv(c);

@@ -1,0 +1,11 @@
+
+HDEV=*;0
+BWRTC=*;0
+BRRDR=0
+BRRSR=1
+ADD          (BWRTC-0
+)FILL
+%
+)LINE
+%
+

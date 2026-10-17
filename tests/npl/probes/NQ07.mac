@@ -1,0 +1,12 @@
+
+HDEV=*;0
+BWRTC=*;0
+BRRDR=0
+BRRSR=1
+LDT    I     (HDEV
+
+)FILL
+%
+)LINE
+%
+

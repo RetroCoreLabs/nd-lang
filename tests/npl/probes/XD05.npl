@@ -1,0 +1,4 @@
+INTEGER GV
+SUBR S
+S: X."GV"=:P
+RBUS

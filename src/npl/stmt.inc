@@ -1126,6 +1126,9 @@ static void do_gosw(C *c, int reg)
  * CXKXM in an array list come before FUSPE in the real )KILL line and not at the places where they are defined). */
 static void enter_forward_names(C *c, int from, int to)
 {
+    /* outside a SUBR there is no )KILL line for the name to take a place in (measured: unit J08, INTEGER PX9CL:=(X9CL1) before the
+     * declaration of X9CL1: the next RBUS does not kill them) */
+    if (!c->in_subr) return;
     for (int i = from; i < to && i < c->ts.n; i++) {
         Tok *t = &c->ts.t[i];
         char nm[8];
@@ -2404,7 +2407,9 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
         }
         for (i = 0; i < c.mac.n; i++) {
             size_t w = c.mac.p[i] == '\n' ? 2 : 1;
-            if ((crlf + w) / 512 > crlf / 512 && (crlf + w) % 512 != 0 && w == 2 && (crlf + 1) % 512 == 0) { /* cut between CR and LF */ }
+            /* the CR of a line end is the last byte of a block and the LF the first of the next: the block holds the line
+             * without its end (measured: unit J07, whose text ends with ")FILL" and no line end) */
+            if (w == 2 && (crlf + 1) % 512 == 0) keep = i;
             crlf += w;
             if (crlf % 512 == 0) keep = i + 1;
         }

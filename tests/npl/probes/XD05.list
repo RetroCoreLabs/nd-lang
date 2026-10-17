@@ -1,0 +1,8 @@
+
+INTEGER GV
+SUBR S
+S: X."GV"=:P
+***** ERROR IN EXPR.  -GV-
+
+RBUS
+@EOF

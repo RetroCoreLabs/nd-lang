@@ -1,0 +1,11 @@
+
+GV=*;0
+PP=177772
+              S=*
+LDX     ,B    PP
+)FILL
+)KILL PP
+%
+)LINE
+%
+

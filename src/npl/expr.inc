@@ -373,7 +373,7 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                      * past the end (measured: AE01, AE02, AE05, AE07, AE11, AE12, J04) */
                     int gl = find_sym(c, start->text);
                     if (gl >= 0 && (c->sym[gl].kind == SK_LABEL || c->sym[gl].kind == SK_ENTRY) && c->sym[gl].defined) defdef = 1;
-                    error_at(c, defdef ? E_DOUBLE_DEF : dead ? E_OPERATION : E_ELEM, o.name, start);
+                    error_at(c, defdef ? E_DOUBLE_DEF : (dead || c->force_op) ? E_OPERATION : E_ELEM, o.name, start);
                 }
             }
             bare = !defdef && (peek_at(c, 1)->type == TK_SEMI || peek_at(c, 1)->type == TK_EOL);
@@ -734,7 +734,9 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                         size_t k = 0;
                         while (lastn[k] && lastn[k] != '+' && lastn[k] != '-' && k < 5) { en[k] = lastn[k]; k++; }
                         en[k] = 0;
-                        err_op(c, en, at);
+                        /* the text of the address has the SYMBOL constants as numbers, but the error names the last name the
+                         * quote looked up: T+"BWRTC-BRRDR" is -BRRDR-, not -0- (measured: ZN01..ZN07, J08) */
+                        err_op(c, c->dexpr_name[0] ? c->dexpr_name : en, at);
                         return;
                     }
                     img_clear(&im);

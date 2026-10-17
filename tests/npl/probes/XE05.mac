@@ -1,0 +1,12 @@
+
+GV=*;0
+DV=177772
+AR=177773
+              S=*
+LDA          (AR
+)FILL
+)KILL AR DV
+%
+)LINE
+%
+

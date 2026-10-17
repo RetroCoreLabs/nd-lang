@@ -1,0 +1,12 @@
+
+GV=*;0
+PP=177772
+              S=*
+COPY  SB  DX
+LDT ,X        PP
+)FILL
+)KILL PP
+%
+)LINE
+%
+

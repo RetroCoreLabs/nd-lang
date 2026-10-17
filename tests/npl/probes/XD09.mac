@@ -1,0 +1,11 @@
+
+GV=*;0
+PLDRI=177772
+              S=*
+LDA ,X        PLDRI
+)FILL
+)KILL PLDRI
+%
+)LINE
+%
+

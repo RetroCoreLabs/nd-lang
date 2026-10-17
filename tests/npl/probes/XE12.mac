@@ -1,0 +1,13 @@
+
+GV=*;0
+DV=177772
+              S=*
+COPY  SP  DX
+LDA          (DV
+COPY  DX  SA
+)FILL
+)KILL DV
+%
+)LINE
+%
+
