@@ -1,0 +1,6 @@
+SUBR S
+INTEGER V
+A:=1
+V:
+A:=2
+RBUS

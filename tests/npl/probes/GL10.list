@@ -1,0 +1,16 @@
+
+A:=1
+***** ERROR, ILL. STATEMENT
+
+L1: A:=2
+RBUS
+SUBR T
+
+***** ERROR, ILL. ELEM  -T-
+
+L1: A:=3
+
+***** ERROR, DOUBLE DEF  -L1-
+
+RBUS
+@EOF

@@ -1,0 +1,5 @@
+A:=1
+SUBR S
+INTEGER V
+L1: A:=V
+RBUS

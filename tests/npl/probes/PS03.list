@@ -1,0 +1,11 @@
+
+A:=1
+***** ERROR, ILL. STATEMENT
+
+PSID
+
+***** ERROR, ILL. STATEMENT
+
+L1: A:=1
+RBUS
+@EOF

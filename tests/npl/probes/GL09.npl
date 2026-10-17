@@ -1,0 +1,6 @@
+A:=1
+L1: A:=2
+RBUS
+SUBR T
+GO L1
+RBUS

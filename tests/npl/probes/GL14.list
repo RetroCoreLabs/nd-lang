@@ -1,0 +1,8 @@
+
+SUBR S
+INTEGER V
+V: A:=1
+***** ERROR, ILL. STATEMENT
+
+RBUS
+@EOF

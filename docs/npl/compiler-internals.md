@@ -464,6 +464,16 @@ reading, so after a lost command it reads the rest again from the next line with
 Under `@ICR` (where a line end is no statement end) this is not measured. A line after a too-long line is different: a command
 line there is still taken (F05).
 
+**Labels, names and PSID around a refused statement** (measured 2026-10-17, probes GL01..GL18, PS01..PS05):
+- After a refused statement outside a SUBR (the state where the next SUBR is refused) a label is taken. It is a global name,
+  like an entry: it is not in `)KILL`, every jump to it is `JMP I (L1` (also a jump before it, GL12), it stays after RBUS and a
+  later SUBR that defines it again gets DOUBLE DEF -L1-. A message then shows the label without a SUBR name: `L1+2 ERROR`.
+- A name that is a variable or a SYMBOL constant is no label, in a SUBR and outside one: `V: A:=1` is read as the expression
+  `V` (`LDA V`, `LDA I (V` for a global, `SAA 5` for a constant), the colon is ILL. STATEMENT and the rest of the statement is
+  lost (GL13..GL16, GL18). A pointer before a colon is DOUBLE DEF (GL17).
+- A PSID that belongs to no DISP is ILL. STATEMENT in a SUBR, outside one and after a refused statement; outside a SUBR it does
+  not make the next SUBR refused (PS01..PS05). A DISP that failed still has its PSID (Y654).
+
 **A refused statement outside a SUBR** (read 2026-10-17 at 5AC9..5ACC, measured with probes GH01..GH24): for an operator
 element the main loop compares the element with 0x56; a larger one (`.` `=` `<` `>=` `><` `>>` `(` `)` `\`) goes straight to
 ILL. STATEMENT at 5B19 and never reaches the expression handler 5F9B (pointer at 5B20). So such a statement does not put the

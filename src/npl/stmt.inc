@@ -970,6 +970,10 @@ static void do_go_call(C *c, int is_call)
             /* CALL of a name not seen: an entry; a label of that name later is not killed (measured: T07) */
             si = add_sym(c, nm, SK_ENTRY);
         }
+        if (si < 0 && !is_call && !reg_of(nm) && !c->in_subr) {
+            /* GO outside a SUBR (after a refused statement) to a name not seen: a global name, JMP I (L1 (measured: GL12) */
+            si = add_sym(c, nm, SK_ENTRY);
+        }
         if (si < 0 && !is_call && !reg_of(nm)) {
             si = add_sym(c, nm, SK_LABEL);
             c->sym[si].local = 1;
@@ -1658,14 +1662,19 @@ static void do_label(C *c)
     symkey(t->text, nm);
     adv(c);
     adv(c);       /* the colon */
-    if (!c->in_subr) { error_at(c, E_STATEMENT, NULL, t); skip_stmt(c); return; }
+    if (!c->in_subr && !c->ghost) { error_at(c, E_STATEMENT, NULL, t); skip_stmt(c); return; }
     si = find_sym(c, nm);
-    if (si >= 0 && c->sym[si].kind == SK_LABEL && c->sym[si].defined) {
+    if (si >= 0 && (c->sym[si].kind == SK_LABEL || c->sym[si].kind == SK_ENTRY) && c->sym[si].defined) {
         error_at(c, E_DOUBLE_DEF, nm, t);       /* measured: R16 */
         skip_stmt(c);
         return;
     }
-    if (si < 0 || c->sym[si].kind == SK_CONST) {
+    if (si < 0 && !c->in_subr) {
+        /* after a refused statement outside a SUBR a label is taken, as a global name like an entry: it is not in )KILL,
+         * a jump to it is JMP I (L1, it stays after RBUS and is DOUBLE DEF when a later SUBR defines it again (measured:
+         * GL01..GL12) */
+        si = add_sym(c, nm, SK_ENTRY);
+    } else if (si < 0 || c->sym[si].kind == SK_CONST) {
         si = add_sym(c, nm, SK_LABEL);
         c->sym[si].local = 1;
         /* a label defined in the declaration mode 0 is written but not listed in )KILL (measured: Y654 Y656) */
@@ -1785,6 +1794,7 @@ static void do_disp(C *c, int arg)
     (void)arg;
         long v; char tx[96]; int isc, pi;
         adv(c);
+        c->disp_open = 1;                 /* also when it fails: its PSID is taken (Y654) */
         pi = c->pos;
         /* DISP NAME=value (manual: DISP DV=10): the value after the = is the displacement. The name makes no MAC line
          * (measured: probe D01-DISP-NAME, ATLEN=0). Whether NAME can be used afterwards was not probed. */
@@ -1854,7 +1864,22 @@ static void do_esab(C *c, int arg) { (void)arg; adv(c); c->curbase = -1; }
 /* PSID takes the mode back from the cell the last successful DISP saved it in (STMT_PSID 6321: B-0x44 to B-0x42). After a DISP that
  * failed, nothing was saved by it: the mode is the one saved by an earlier DISP, or 0, and what is declared in mode 0 is printed
  * as usual but cannot be used in an expression (measured: D1..D4, E1..E6). SUBR and RBUS set the mode again. */
-static void do_psid(C *c, int arg) { (void)arg; adv(c); c->indisp = 0; c->decl_dead = c->saved_mode == 0; }
+static void do_psid(C *c, int arg)
+{
+    Tok *t = cur(c);
+    (void)arg;
+    adv(c);
+    if (!c->disp_open) {
+        /* a PSID that belongs to no DISP: ILL. STATEMENT in a SUBR, outside one and after a refused statement, and outside a
+         * SUBR it does not refuse the next SUBR (measured: PS01..PS05; Y634 Y635 a DISP ended by another statement) */
+        error_at(c, E_STATEMENT, NULL, t);
+        skip_stmt(c);
+        return;
+    }
+    c->disp_open = 0;
+    c->indisp = 0;
+    c->decl_dead = c->saved_mode == 0;
+}
 static void do_exit(C *c, int arg) { adv(c); out_line(c, arg ? "EXIT AD1" : "EXIT"); }
 static void h_decl(C *c, int arg) { do_decl(c, arg); }
 static void h_symbol(C *c, int arg) { (void)arg; do_symbol(c); }
@@ -1968,6 +1993,7 @@ static void stmt(C *c)
         if (w != W_PSID && w != W_INTEG && w != W_DOUBL && w != W_TRIPL && w != W_REAL && w != W_SYMBO && w != W_DATA &&
             w != W_ARRAY && w != W_POINT) {
             c->indisp = 0;
+            c->disp_open = 0;
             c->psid_refused = 1;
             error_at(c, E_STATEMENT, NULL, t);
             skip_stmt(c);
@@ -1989,6 +2015,7 @@ static void stmt(C *c)
         if (w == W_PSID) c->disp_err = 0;
         else if (w != W_INTEG && w != W_DOUBL && w != W_TRIPL && w != W_REAL && w != W_SYMBO && w != W_DATA) {
             c->disp_err = 0;
+            c->disp_open = 0;
             c->psid_refused = 1;        /* the PSID after it belongs to no DISP (Y634) */
             error_at(c, E_STATEMENT, NULL, t);
             skip_stmt(c);
@@ -2028,7 +2055,13 @@ static void stmt(C *c)
     case TK_CMD: do_command(c); return;
     case TK_ID: {
         int w = word_of(t->text);
-        if (!w && !reg_of(t->text) && is_op_at(c, 1, ":") ) { do_label(c); return; }
+        if (!w && !reg_of(t->text) && is_op_at(c, 1, ":") ) {
+            /* a name that is a variable or a SYMBOL constant is no label: it is read as an expression (LDA V, SAA 5) and the
+             * colon is ILL. STATEMENT, with the rest of the statement (measured: GL13 GL14 GL15 GL16 GL18) */
+            int ls = find_sym(c, t->text);
+            int is_value = ls >= 0 && ((c->sym[ls].kind == SK_VAR && !c->sym[ls].isptr) || c->sym[ls].kind == SK_CONST);
+            if (!is_value) { do_label(c); return; }
+        }
         if (w) {
             size_t k;
             for (k = 0; k < sizeof STMT_TABLE / sizeof STMT_TABLE[0]; k++)

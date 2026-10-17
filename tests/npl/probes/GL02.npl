@@ -1,0 +1,4 @@
+A:=1
+INTEGER V
+L1: A:=V
+RBUS

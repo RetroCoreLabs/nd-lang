@@ -1,0 +1,4 @@
+INTEGER L1
+A:=1
+L1: A:=2
+RBUS

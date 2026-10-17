@@ -806,6 +806,7 @@ typedef struct {
     int nnest;
     int curbase;         /* index of the open BASE header or -1 */
     int indisp;
+    int disp_open;           /* a DISP was read (it worked or failed) and its PSID has not come: a PSID without one is ILL. STATEMENT (PS01..PS05) */
     int disp_err;            /* an ILL. DISP was reported: the statement after it is an ILL. STATEMENT (Y72, Y213, Y224..Y227) */
     int psid_refused;        /* a DISP was ended by a statement it does not take: the next PSID is an ILL. STATEMENT (Y634, Y635) */
     long dispval;
@@ -1306,7 +1307,10 @@ static void report(C *c, int code, const char *elem, const Tok *at, int line, in
     const char *text = ERR[code].text;
     c->errors++;
     c->last_err_expr = code == E_EXPR;
-    if (c->subr[0]) {            /* the SUBR name and the last label stay after RBUS (measured: Q11, Q12) */
+    if (!c->subr[0] && c->lastlabel >= 0) {
+        /* no SUBR yet, but a label made outside one (after a refused statement): L1+2 ERROR (measured: GL09) */
+        snprintf(hdr, sizeof hdr, "%s+%o", c->lastlabel_name, (unsigned)(line - 1 - c->lastlabel_line));
+    } else if (c->subr[0]) {            /* the SUBR name and the last label stay after RBUS (measured: Q11, Q12) */
         if (c->lastlabel >= 0) {
             /* lines since the label (measured: N26 L1+1, N27 L1+3) */
             snprintf(hdr, sizeof hdr, "%s+%o IN %s", c->lastlabel_name, (unsigned)(line - 1 - c->lastlabel_line), c->subr);   /* octal, like every number the compiler prints (measured: U03) */

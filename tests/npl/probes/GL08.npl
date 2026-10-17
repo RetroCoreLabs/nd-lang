@@ -1,0 +1,5 @@
+A:=1
+SUBR S
+DISP -1; INTEGER W; PSID
+L1: A:=1
+RBUS
