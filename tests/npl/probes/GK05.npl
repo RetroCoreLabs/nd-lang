@@ -1,0 +1,6 @@
+" SUBR P
+L1:
+RBUS
+SUBR S
+A:=1
+RBUS

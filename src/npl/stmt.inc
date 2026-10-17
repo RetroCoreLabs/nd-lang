@@ -1680,7 +1680,15 @@ static void do_label(C *c)
     symkey(t->text, nm);
     adv(c);
     adv(c);       /* the colon */
-    if (!c->in_subr && !c->ghost) { error_at(c, E_STATEMENT, NULL, t); skip_stmt(c); return; }
+    if (!c->in_subr && !c->ghost) {
+        /* a label outside a SUBR is refused like an executable statement: the rest of the statement is lost and the compiler
+         * reads on as after any refused statement (the next SUBR refused, RBUS taken, later labels global; measured: GK01..GK05,
+         * unit J20 PDRIV) */
+        error_at(c, E_STATEMENT, NULL, t);
+        skip_stmt(c);
+        c->ghost = 1;
+        return;
+    }
     si = find_sym(c, nm);
     if (si >= 0 && (c->sym[si].kind == SK_LABEL || c->sym[si].kind == SK_ENTRY) && c->sym[si].defined) {
         error_at(c, E_DOUBLE_DEF, nm, t);       /* measured: R16 */

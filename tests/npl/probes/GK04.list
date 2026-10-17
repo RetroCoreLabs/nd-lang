@@ -1,0 +1,8 @@
+
+L1:
+***** ERROR, ILL. STATEMENT
+
+L2: A:=1
+GO L2
+RBUS
+@EOF

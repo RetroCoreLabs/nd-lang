@@ -1405,6 +1405,20 @@ p('LD05', '@STLIB XX\nSUBR S\n@LIB XX\nA:=1\n@ELIB\nX:=1\nRBUS\n')
 p('LD06', 'SUBR S\n@LIB XX\nA:=1\nB:=2 $\nX:=1\n@ELIB\nT:=1\nRBUS\n')
 p('LD07', 'SUBR S\n@LIB XX\n@LIB YY\nA:=1\n@ELIB\nB:=1\n$\nX:=1\n@ELIB\nT:=1\nRBUS\n')
 
+# a label refused outside a SUBR sets the refused state; a statement that is only 0 writes nothing
+p('GK01', 'SUBR S\nRBUS\nL1: A:=1\nRBUS\n')
+p('GK02', 'L1: A:=1\nSUBR S\nA:=2\nRBUS\n')
+p('GK03', 'SUBR S\nRBUS\nL1:\nA:=2\nRBUS\n')
+p('GK04', 'L1:\nL2: A:=1\nGO L2\nRBUS\n')
+p('GK05', '" SUBR P\nL1:\nRBUS\nSUBR S\nA:=1\nRBUS\n')
+p('ZR01', 'SUBR S\n0;0\nRBUS\n')
+p('ZR02', 'A:=1\n0;0\nRBUS\n')
+p('ZR03', 'A:=1\nINTEGER DV\nDV, 100\n0;0\nRBUS\n')
+p('ZR04', 'SUBR S\nINTEGER DV\nDV, 100\n0;0\nRBUS\n')
+p('ZR05', 'SUBR S\n0\nRBUS\n')
+p('ZR06', 'SUBR S\nINTEGER DV\nDV, 100\nA:=1\nRBUS\n')
+p('ZR07', 'SUBR S\n5\nA:=1\nRBUS\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):

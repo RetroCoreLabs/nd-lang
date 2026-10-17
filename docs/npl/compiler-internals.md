@@ -463,6 +463,11 @@ operators 3E..6C as they are; anything else is ERROR IN COMPILER.
 - When the source ends inside a SUBR, or after a refused statement outside one, with no RBUS, and the last line written was
   an instruction, the closing `%` stands after 14 blanks; after an error's empty line, a MAC line or nothing it is plain
   (EF01..EF04, LS01..LS07, Y78, Y399, J05). Read from these results; where the binary does it is not read.
+- A label outside a SUBR (not after a refused statement) is refused like an executable statement: ILL. STATEMENT, the rest
+  of the statement is lost, and the compiler is then in the state after a refused statement (the next SUBR refused, RBUS
+  taken, later labels global; GK01..GK05).
+- A statement that is the constant `0` and nothing else writes nothing; `5` is `SAA 5`, and `A:=0` is `COPY DA` (ZR01..ZR07,
+  N09).
 - A FOR whose start value is in error (`FOR X:=D0 TO D0+3 DO`, D0 not declared: ILL. OPERATION -D0-) skips the rest of the
   statement and is not opened, so its OD is ILL. ELSE/FI/OD and the body is compiled as plain statements (FR01..FR07).
 

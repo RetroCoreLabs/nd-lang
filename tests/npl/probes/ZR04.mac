@@ -1,0 +1,10 @@
+
+DV=*;0
+LDA           DV
+
+)FILL
+)KILL DV
+%
+)LINE
+%
+

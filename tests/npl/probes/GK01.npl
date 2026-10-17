@@ -1,0 +1,4 @@
+SUBR S
+RBUS
+L1: A:=1
+RBUS

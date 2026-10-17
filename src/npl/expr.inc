@@ -412,6 +412,10 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
             R = forceR ? forceR : R_A;
             if (is_op(c, "=:") || is_op(c, "/\\") || is_op(c, "\\/") ||
                 (cur(c)->type == TK_ID && (word_of(cur(c)->text) == W_BONE || word_of(cur(c)->text) == W_BZERO))) zero_primary = 1;
+            else if (!forceR && tok_is_stmt_end(cur(c))) {
+                /* a statement that is the constant 0 and nothing else writes nothing: 5 is SAA 5, but 0 is not COPY DA, in a
+                 * SUBR and outside one (measured: ZR01..ZR05, ZR07; A:=0 names the register and is COPY DA, N09) */
+            }
             else if (do_load(c, R, &o) < 0) { err_op(c, "A", start); return; }
         } else {
             if (forceR) {
