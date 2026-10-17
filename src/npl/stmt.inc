@@ -2254,8 +2254,10 @@ static void build_listing(C *c, const char *src, size_t len, Buf *out)
         size_t ll = e - i;
         while (ll && src[i + ll - 1] == '\r') ll--;
         line++;
-        buf_str(out, "\n");
-        buf_add(out, src + i, ll);
+        if (!(line < c->nolist_cap && c->nolist[line])) {
+            buf_str(out, "\n");
+            buf_add(out, src + i, ll);
+        }
         for (; m < c->nlst && c->lst_line[m] <= line + 1; m++) listing_entry(c, m, &nmsg, out);
         i = e < len ? e + 1 : e;
     }
@@ -2292,12 +2294,40 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
     out_line(&c, "");                       /* the real compiler starts its object text with an empty line */
     while (cur(&c)->type != TK_EOF) {
         Tok *t = cur(&c);
-        if (c.lib_skip && (t->type == TK_LONG || t->type == TK_ELEMERR)) { stmt(&c); continue; }       /* the line is read, so it is counted */
+        if (c.lib_skip && t->line >= 0) {
+            /* a line read inside text skipped by a false @LIB is not in the listing, the @ELIB that ends the skip and the line
+             * of an ERROR IN ELEMENT that ends it neither; the @LIB line itself is (measured: LB06 LD01 LD04 LD07). The lines
+             * of an @MAC block there have no tokens of their own: every line up to the next token is marked (LB06). */
+            int last = t->line;
+            if (c.pos + 1 < c.ts.n && c.ts.t[c.pos + 1].line - 1 > last && t->type != TK_EOL) last = c.ts.t[c.pos + 1].line - 1;
+            if (last >= c.nolist_cap) {
+                int nc = last * 2 + 64;
+                c.nolist = (unsigned char *)realloc(c.nolist, (size_t)nc);
+                memset(c.nolist + c.nolist_cap, 0, (size_t)(nc - c.nolist_cap));
+                c.nolist_cap = nc;
+            }
+            for (int q = t->line; q <= last; q++) c.nolist[q] = 1;
+        }
+        if (c.lib_skip && (t->type == TK_LONG || t->type == TK_ELEMERR)) {      /* the line is read, so it is counted */
+            /* a character with no element inside text skipped by a false @LIB is ERROR IN ELEMENT and ends the skip, at any
+             * depth: the line after it is lost as usual and the source after that is compiled (measured: LD01 LD02 LD03
+             * LD06 LD07, unit J24 at its line 2816). A line that is too long there is not measured. */
+            if (t->type == TK_ELEMERR) { c.lib_skip = 0; c.lib_depth = 0; }
+            stmt(&c);
+            continue;
+        }
         if (c.lib_skip) {
             /* inside @LIB with a false expression: only @LIB and @ELIB are looked at */
             if (t->type == TK_CMD) {
                 if (!strncmp(t->text, "LIB", 3)) c.lib_depth++;
                 else if (!strncmp(t->text, "ELI", 3)) { if (c.lib_depth) c.lib_depth--; else c.lib_skip = 0; }
+                else if (!t->lost && !t->lexicr) {
+                    /* any other command does nothing here: an @MAC starts no block, so the lines after it are read as
+                     * source and a bad character there ends the skip (measured: unit J24 line 2813, probe LC02); the
+                     * lexer acted on it already, so the rest is read again (lose_command) */
+                    lose_command(&c);
+                    continue;
+                }
                 adv(&c);
                 adv(&c);
             } else adv(&c);
@@ -2321,7 +2351,9 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
          * for a command; the oracle script types @EOF; and the compile ends. The text file holds only the whole
          * 512 byte blocks written out, no frame (measured: probes Q25, E08, units U15 U24 U28 U33 ...). */
         size_t crlf = 0, keep = 0, i;
-        if (c.ts.open_mac) {
+        if (c.ts.open_mac && !c.lib_skip) {
+            /* inside text skipped by a false @LIB an @MAC does nothing, so the end of the file is only END OF FILE (measured:
+             * LB01 LB03) */
             Tok *eoft = &c.ts.t[c.ts.n - 1];
             c.curline = eoft->line;
             if (c.in_subr) { c.eof_report = 1; report(&c, E_ELEM, "EOF", eoft, eoft->line + 1, 1); c.eof_report = 0; }
@@ -2371,6 +2403,7 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
     free(c.lst_line);
     free(c.lst_text);
     free(c.lst_raw);
+    free(c.nolist);
     out->errors = c.errors;
     out->linemap = c.lmap;
     out->diags = c.dg;

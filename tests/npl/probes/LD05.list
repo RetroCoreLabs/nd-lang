@@ -1,0 +1,9 @@
+
+@STLIB XX
+SUBR S
+@LIB XX
+A:=1
+@ELIB
+X:=1
+RBUS
+@EOF

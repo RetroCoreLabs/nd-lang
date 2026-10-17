@@ -807,6 +807,8 @@ typedef struct {
     int curbase;         /* index of the open BASE header or -1 */
     int indisp;
     int disp_open;
+    unsigned char *nolist;   /* per source line: 1 when the line was read inside text skipped by a false @LIB (not listed) */
+    int nolist_cap;
     int last_instr;          /* the last line of text written was an instruction (from the line image), not a label, a MAC line,
                               * a declaration or the empty line of an error */           /* a DISP was read (it worked or failed) and its PSID has not come: a PSID without one is ILL. STATEMENT (PS01..PS05) */
     int disp_err;            /* an ILL. DISP was reported: the statement after it is an ILL. STATEMENT (Y72, Y213, Y224..Y227) */

@@ -466,6 +466,16 @@ operators 3E..6C as they are; anything else is ERROR IN COMPILER.
 - A FOR whose start value is in error (`FOR X:=D0 TO D0+3 DO`, D0 not declared: ILL. OPERATION -D0-) skips the rest of the
   statement and is not opened, so its OD is ILL. ELSE/FI/OD and the body is compiled as plain statements (FR01..FR07).
 
+**Text skipped by a false @LIB** (measured 2026-10-17, probes LB01..LB08, LD01..LD07, unit J24):
+- Only `@LIB` (one level deeper) and `@ELIB` (one level up, or the end of the skip) act there. Every other command does
+  nothing: an `@MAC` starts no block, so the lines after it are read as source (in skip mode), and an open block at the end
+  of the file gives no message of its own, only END OF FILE (LB01 LB03).
+- A character with no element there (`$`, `]`, a lowercase letter) is ERROR IN ELEMENT as anywhere, the line after it is
+  lost, and the skip ends at every depth: the source after it is compiled, and a later `@ELIB` does nothing (LD01..LD03,
+  LD06, LD07; J24, where a false `@LIB` at line 1078 is ended by the `$` of `)MCDEF MPRVT $FLG` at line 2816).
+- The listing leaves out the lines read in the skip, the `@ELIB` that ends it and the line of an ERROR IN ELEMENT that ends
+  it; the `@LIB` line and the message are listed (LB06, LD01, LD04, LD07).
+
 **A command line lost with an error** (measured 2026-10-17, probes QC01..QC09): an error that has already read the line end
 (a lone `"`, `A:=1"`) throws the whole next line away, and a command line goes the same way: `@MAC` and `@EOF` there have no
 effect and the line after them is read as source. A command is element 0A, carried out by the main loop when it reaches it as

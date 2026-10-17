@@ -1,0 +1,6 @@
+
+SUBR S
+@LIB XX
+X:=1
+RBUS
+@EOF

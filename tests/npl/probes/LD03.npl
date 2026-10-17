@@ -1,0 +1,7 @@
+SUBR S
+@LIB XX
+A:=1
+x:=1
+B:=2
+X:=1
+RBUS

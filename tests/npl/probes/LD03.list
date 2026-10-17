@@ -1,0 +1,9 @@
+
+SUBR S
+@LIB XX
+***** ERROR IN ELEMENT
+
+B:=2
+X:=1
+RBUS
+@EOF

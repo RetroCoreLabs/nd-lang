@@ -1388,6 +1388,23 @@ p('FR05', 'SUBR S\nFOR X:=D0 TO D0+3 DO\n  RTREF=:D; A:=X\nOD\nRBUS\n')
 p('FR06', 'SUBR S\nINTEGER RTREF\nFOR X:=D0 TO D0+3 DO\n  RTREF=:D; A:=X\nOD\nRBUS\n')
 p('FR07', 'SUBR S\nFOR X:=D0\nA:=1\nRBUS\n')
 
+# inside a false @LIB only @LIB and @ELIB act; a character with no element ends the skip; skipped lines are not listed
+p('LB01', '@LIB XX\nA:=1\n@MAC\nX:=1\nSUBR S\nA:=2\nRBUS\n')
+p('LB02', '@LIB XX\nA:=1\n@ICR\nX:=1\n@CR;\nSUBR S\nA:=2\nRBUS\n')
+p('LB03', '@LIB XX\n@LIB XX-,\nA:=1\n@ELIB\nX:=5\n@MAC\nSUBR S\nA:=2\nRBUS\n')
+p('LB04', '@LIB XX\nA:=1\n@EOF\nSUBR S\nA:=2\nRBUS\n')
+p('LB05', '@LIB XX\nA:=1\n@DEC\nSUBR S\nA:=12\nRBUS\n')
+p('LB06', '@LIB XX\n@MAC\nX:=1\n@\n@ELIB\nSUBR S\nA:=2\nRBUS\n')
+p('LB07', '@LIB XX\nA:=1\n@MAC\nX:=1\n@\nSUBR S\nA:=2\nRBUS\n')
+p('LB08', '@LIB XX\nA:=1\n@OCT\nSUBR S\nA:=12\nRBUS\n')
+p('LD01', 'SUBR S\n@LIB XX\nA:=1\n$\nB:=2\nX:=1\n@ELIB\nA:=3\nRBUS\n')
+p('LD02', 'SUBR S\n@LIB XX\nA:=1\n]\nB:=2\nX:=1\nRBUS\n')
+p('LD03', 'SUBR S\n@LIB XX\nA:=1\nx:=1\nB:=2\nX:=1\nRBUS\n')
+p('LD04', 'SUBR S\n@LIB XX\nA:=1\nB:=2\n@ELIB\nX:=1\nRBUS\n')
+p('LD05', '@STLIB XX\nSUBR S\n@LIB XX\nA:=1\n@ELIB\nX:=1\nRBUS\n')
+p('LD06', 'SUBR S\n@LIB XX\nA:=1\nB:=2 $\nX:=1\n@ELIB\nT:=1\nRBUS\n')
+p('LD07', 'SUBR S\n@LIB XX\n@LIB YY\nA:=1\n@ELIB\nB:=1\n$\nX:=1\n@ELIB\nT:=1\nRBUS\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):

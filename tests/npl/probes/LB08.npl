@@ -1,0 +1,6 @@
+@LIB XX
+A:=1
+@OCT
+SUBR S
+A:=12
+RBUS
