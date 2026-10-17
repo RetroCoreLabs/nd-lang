@@ -1429,6 +1429,12 @@ p('EE06', 'SUBR S\n$X;A:=1;T:=2\nX:=3\nRBUS\n')
 p('EE07', 'SUBR S\nX $Y\n$Z\nA:=1\nT:=2\nRBUS\n')
 p('EE08', 'SUBR S\nX $Y\nA:=1;T:=2\nX:=3\nRBUS\n')
 
+# the line lost after an ERROR IN ELEMENT: its first statement is read, a bad character there is an ERROR IN ELEMENT of its own
+p('EE09', 'SUBR S\nX $Y\nDF$NUM , 0;1\nA:=1\nT:=2\nRBUS\n')
+p('EE10', 'SUBR S\nX $Y\nAB $\nA:=1\nT:=2\nRBUS\n')
+p('EE11', 'SUBR S\nX $Y\n12$\nA:=1\nT:=2\nRBUS\n')
+p('EE12', 'SUBR S\nX $Y\nAB;$\nA:=1\nT:=2\nRBUS\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):

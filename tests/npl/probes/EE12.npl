@@ -1,0 +1,6 @@
+SUBR S
+X $Y
+AB;$
+A:=1
+T:=2
+RBUS

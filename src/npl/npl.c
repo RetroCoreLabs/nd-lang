@@ -273,12 +273,13 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
             int scan = skip_next_line == 2;
             skip_next_line = 0;
             if (scan) {
-                /* the line after an ERROR IN ELEMENT is lost, but its first element is read: when that is a bad character it
-                 * is an ERROR IN ELEMENT of its own, and then the line after it is lost the same way (measured: EE01 EE03
-                 * EE07). A bad character later in the lost line gives nothing (J05 line 38, J24 line 2817), nor does a lost
-                 * line with none (EE02 EE04 EE05 EE06 EE08). */
+                /* the line after an ERROR IN ELEMENT is lost, but its first statement (up to the first ;) is read through the
+                 * element scanner, as the error recovery reads one statement into its buffer: a bad character there is an
+                 * ERROR IN ELEMENT of its own, and then the line after it is lost the same way (measured: EE01 EE03 EE07 EE09
+                 * EE10 EE11; DF$NUM in J01, RU$NR in J03). A bad character after the first ; gives nothing (EE12; J05 line 38,
+                 * J24 line 2817), nor does a lost line with none (EE02 EE04 EE05 EE06 EE08). A % comment is not read. */
                 size_t q = 0;
-                while (ln[q] == ' ' || ln[q] == '	') q++;
+                while (ln[q] && ln[q] != ';' && ln[q] != '%' && !lex_illegal_char((unsigned char)ln[q])) q++;
                 if (ln[q] && lex_illegal_char((unsigned char)ln[q])) {
                     tok_new(ts, TK_ELEMERR, line);
                     tok_new(ts, TK_EOL, line);

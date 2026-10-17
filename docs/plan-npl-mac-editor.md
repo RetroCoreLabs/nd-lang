@@ -12,8 +12,8 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 
 | What | Result | How measured |
 |---|---|---|
-| NPL probes (`tests/npl/probes`) | 1213 equal, 32 in `OPEN`, 0 different (2026-10-17, after MW, QB, GH, QC, GL, PS, GF, GP, VO, LS, EF, FR, LB, LD, GK, ZR, EE probes) | `tools/npl/compare.sh` |
-| NPL listings (`NAME.list` beside 284 probes) | 281 checked, all equal; 3 belong to open probes | `tools/npl/compare.sh` with `npl --list=FILE` |
+| NPL probes (`tests/npl/probes`) | 1217 equal, 32 in `OPEN`, 0 different (2026-10-17, after MW, QB, GH, QC, GL, PS, GF, GP, VO, LS, EF, FR, LB, LD, GK, ZR, EE probes) | `tools/npl/compare.sh` |
+| NPL listings (`NAME.list` beside 288 probes) | 285 checked, all equal; 3 belong to open probes | `tools/npl/compare.sh` with `npl --list=FILE` |
 | SINTRAN units s3vs-4 (`tests/npl/sintran/MATCH`) | 44 of 45 equal; U38 differs (after an error). U44 and U45 have their real texts from a boot of their own each: in the one-boot batch U44 ran out of pages and U45 gave no text | `tools/npl/compare-units.py` in WSL |
 | SINTRAN units version J (`NPL-SOURCE-2/NPL-CLEAN`, J01..J25) | 13 of 23 with a real text equal (J05 J09 J10 J11 J12 J13 J16 J18 J20 J21 J22 J23 J24); J15 and J19 gave no real text; 10 differ | real texts from boots of their own, 2026-10-15; compared 2026-10-17; see phase 1 |
 | Object check (phase 5 of the NPL plan) | 622 of 622 BRF equal | `tools/npl/object-check.sh`, 2026-10-14 |
@@ -51,8 +51,8 @@ probe. Nothing is implemented from the manual alone (`copy-the-real-compiler` ru
         state, a bare 0 writes nothing (GK01..GK05, ZR01..ZR07) - J20 equal. Every unit of B is equal now; J07, J08 and J25
         still differ for other causes (to be read again from the compare output).
   - [ ] **C. ERROR IN ELEMENT where ours says ILL. STATEMENT** (J01, J03, J04 first messages, numbers one or two lines apart).
-        Part done 2026-10-17: the line lost after an ERROR IN ELEMENT reads its first element (EE01..EE08); J01 now differs at
-        572, J02 at 312, J03 at 246, J04 at 602. Read the next first difference of each.
+        Part done 2026-10-17: the line lost after an ERROR IN ELEMENT reads its first statement (EE01..EE12); J01 now differs
+        at 657, J02 at 312, J03 at 469, J04 at 746. Read the next first difference of each.
   - [ ] **D. MAC commands inside NPL lines:** `SGNUM; )KILL TEMP;TEMP=SGNUM+1;...` (J24) and `" *)KILL YENDC; YENDC=*` (J20):
         the real compiler writes nothing for them, ours writes `LDA I (TEMP`.
   - [ ] **E. Single cases:** J06 a lone `0` in the operand column (`*POF` after `CALL SETSTACK(0)`); J13 END OF FILE where ours
