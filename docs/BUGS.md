@@ -63,7 +63,7 @@ error IDENTIFIER ALREADY SPECIFIED/DECLARED, the body then standing at the outer
 BOOLEAN: MISPLACED STATEMENT and EXPRESSION DOES NOT STORE A VALUE after the ILLEGAL DATA TYPE). 27 open.
 
 **Seen in:** message comparison for probes DCL20, DCL26, DCL27,
-LEX40, MAC01, MAC19, CMD08, CMD21, CMD35, CMD36, CMD38, CMD40, IMP08, INI07, STO05, MPG01 to MPG05
+LEX40, MAC01, CMD08, CMD21, CMD35, CMD36, CMD38, CMD40, IMP08, INI07, STO05, MPG01 to MPG05
 (`tests/oracle/TEXT-OPEN`).
 
 **What is right today:** whether the program is in error, and the line of the first error, for
@@ -88,9 +88,6 @@ alone). Single cases that are understood but not built:
   open list), tutorial T1508 (`tests/tutorial/TEXT-OPEN`);
 - a declaration whose type word is followed by the end of the statement, and `: i,j` standing
   alone: nine messages for the one line the manual's own macro example gives (MAC01);
-- `$MACRO m` when `m` is already a macro: the name on the command line is itself expanded
-  to `1 =: a`, and the real compiler then reports `MISPLACED STATEMENT ""` and warns that
-  the expression stores nothing - as if the text of the call had ended after the `1` (MAC19).
 - a compiler command whose parameter is in error is read on as PLANC text: `$IF 5 $THEN`,
   `$IF n $THEN` and `$IF n = 1 $THEN` (n a data-element) give `ILLEGAL DATA TYPE`, then
   `MISPLACED STATEMENT` and the "stores nothing" warning (CMD36, CMD38, CMD40);
@@ -286,23 +283,20 @@ test `macro.text_is_joined`, probe MAC20). The real compiler records a macro bod
 own (flag `08008F6C`; there a `"` is a token of its own, `08000E4D`). Open until the macro
 mechanism is ported (plan phase K); `LEX77` is named in `tests/oracle/TEXT-OPEN`.
 
-## K2-2 - What follows a dot after a number (`7B. =: a`)
+## K2-2 - What follows a dot after a number (`7B. =: a`) - closed 2026-10-18
 
-The scanner part is built (the number ends at the B, `.` is its own token, probe `LEX78`). What
-follows is the expression parser's: the real one reads `.` as the record dot (kind 35, priority 13,
-`0800F8C4`) and the next symbol as the component, so `=:` there is ILLEGAL SYNTAX "=:" and nothing
-else; ours gives the warning EXPRESSION DOES NOT STORE A VALUE and ILLEGAL SYNTAX ".". Named in
-`tests/oracle/TEXT-OPEN`; belongs to the port of the expression parser (K4).
+The number ends at the B, `.` is its own token (probe `LEX78`), and a `.` behind a number
+that is followed by something that is no name is the record dot with nothing to select:
+ILLEGAL SYNTAX at that token, nothing else (parse.c, primary).
 
-## K2-3 - The warning OUT OF RANGE after a keyword that is declared (probe LEX89)
+## K2-3 - The warning OUT OF RANGE after a keyword that is declared (probes LEX89, LEX95, ENX01-ENX06) - closed 2026-10-18
 
-`INTEGER : enumeratio, assertfals` (the first ten characters of ENUMERATION and ASSERTFALSE, so
-keywords since 2026-10-15) gives in the real compiler IDENTIFIER ALREADY SPECIFIED/DECLARED
-"ENUMERATIO", then a warning OUT OF RANGE, then IDENTIFIER ALREADY SPECIFIED/DECLARED
-"ASSERTFALS", all on line 5. Ours gives the two redeclaration warnings and no OUT OF RANGE. The
-mechanism behind it (a declaration of a name that is a type word) is in the declaration parser
-(`080063D4`) and not read; named in `tests/oracle/TEXT-OPEN`; belongs to the port of declarations
-(K4).
+A data-element named ENUMERATION (or its first ten characters) gets, after the warning for the
+taken name, the check the base type of an enumeration gets: INTEGER and a range that is not
+small give OUT OF RANGE, BOOLEAN and REAL give ILLEGAL DATA TYPE "<type>", a small range
+gives nothing. Built in parse_declaration. Why the check runs for this word is read as: the
+declaration overwrites the type field of the ENUMERATION entry (BUGS.md B2); not read in
+the asm.
 
 ## Found by the comment audit of 2026-10-12 (A numbers)
 

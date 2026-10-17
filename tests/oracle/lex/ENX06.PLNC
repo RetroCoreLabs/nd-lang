@@ -1,0 +1,7 @@
+MODULE enx06
+INTEGER ARRAY : stack(0:300)
+INTEGER RANGE (1:255) : enumeration, integer1
+PROGRAM : main
+INISTACK stack
+ENDROUTINE
+ENDMODULE

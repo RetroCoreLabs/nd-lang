@@ -58,9 +58,8 @@
  *
  *   - What the real compiler reads after a call that cannot be carried out is BUGS.md B1
  *     (see bad_call).
- *   - The follow-on messages for the manual's example (MAC01) and for "$MACRO m" with m
- *     already a macro (MAC19) differ from the real compiler's: BUGS.md B2; both probes
- *     are named in tests/oracle/TEXT-OPEN.
+ *   - The follow-on messages for the manual's example (MAC01) differ from the real
+ *     compiler's: BUGS.md B2; the probe is named in tests/oracle/TEXT-OPEN.
  */
 
 /* The real compiler carries out 15 calls inside each other and refuses the 16th (probe
@@ -761,21 +760,50 @@ static void define_macro(parser *p)
      *
      * This is an ERROR, where a data-element with a taken name is only a warning.
      *
-     * Open, BUGS.md B2 (probe MAC19, named in tests/oracle/TEXT-OPEN): when the name is
-     * already a MACRO, the name on the command line is itself expanded (the listing shows
-     * "1" under the "$MACRO m" line). The real compiler then reports MISPLACED STATEMENT
-     * "" and warns that the expression stores nothing - as if the text of the call had
-     * ended after the "1". Ours expands the name too (the tokens of the line go through
-     * tk() like any others) but the messages after it differ. */
+     * When the name is already a MACRO, the name on the command line is read as the symbol
+     * it expands to (the listing shows "1" under the "$MACRO m" line): see below, probes
+     * MAC19 and MAD01-MAD04. */
     old = lookup(p, name);                        /* in every scope around: see declare */
     if (old) {
         char buf[120];
         planc_token *made;
         size_t nmade = 0;
-        snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"", old->key);
+        const char *shown = old->key;
+        size_t keep = (size_t)-1;
+        planc_token *body_toks = NULL;
+        size_t nbody = 0;
+        if (old->kind == SY_MACRO && old->macro && old->macro->nformals == 0 &&
+            old->macro->body_len) {
+            /* The name on the command line is a macro: the real compiler reads it as the
+             * symbol it expands to, the FIRST word of the body, and drops the rest of the
+             * body. A word that is taken is the name of the message; a number is not a name
+             * and the message names the macro (probes MAC19, MAD01-MAD04). */
+            size_t k;
+            body_toks = lex_text(p, old->macro->body, old->macro->body_len, &cmd, 0, &nbody);
+            for (k = 0; k < nbody; k++)
+                if (body_toks[k].kind != PLANC_TOK_EOS && body_toks[k].kind != PLANC_TOK_COMMENT)
+                    break;
+            if (k < nbody && (body_toks[k].kind == PLANC_TOK_IDENT ||
+                              body_toks[k].kind == PLANC_TOK_KEYWORD) &&
+                lookup(p, body_toks[k].text) == NULL && body_toks[k].kind == PLANC_TOK_IDENT)
+                k = nbody;              /* a new word: not measured, the old way */
+            if (k < nbody) {
+                keep = k;
+                if (body_toks[k].kind == PLANC_TOK_IDENT || body_toks[k].kind == PLANC_TOK_KEYWORD)
+                    shown = body_toks[k].text;
+            }
+        }
+        snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"", shown);
         macro_diag(p, &cmd, PLANC_SEV_ERROR, PLANC_D_ALREADY_DECLARED, buf);
         /* The command token stays in the list, in front of the tokens of its line: the
          * messages are put in the order of the token list, and this one comes first. */
+        if (keep != (size_t)-1) {
+            replace_tokens(p, at + 1, at + 1, body_toks + keep, 1);
+            free(body_toks);
+            p->i = at + 1;
+            return;
+        }
+        free(body_toks);
         made = lex_text(p, cmd.text, strlen(cmd.text), &cmd, 0, &nmade);
         replace_tokens(p, at + 1, at + 1, made, nmade);
         free(made);

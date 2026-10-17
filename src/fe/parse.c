@@ -2035,6 +2035,12 @@ static fe_node *parse_operand(parser *p)
         n->ivalue = t->ivalue;
         n->type = &p->ty_int;
         next(p);
+        if (is_punct(p, '.') && peek1(p)->kind != PLANC_TOK_IDENT) {
+            /* "7B." : the number ends at the B and the dot is the record dot; what is not
+             * a component name behind it is ILLEGAL SYNTAX (probe LEX78) */
+            next(p);
+            error_syntax(p);
+        }
         return n;
     case PLANC_TOK_REAL:
         /* the literal stays text: no value is worked out (BUGS.md B3, see parse_type) */
@@ -2919,6 +2925,21 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
         if (name->kind == PLANC_TOK_ERROR) {
             error_syntax(p);
             return;
+        }
+        if (name->kind == PLANC_TOK_KEYWORD && name->sub == (int)PLANC_KW_ENUMERATION) {
+            /* A data-element named ENUMERATION (the first ten characters count): after the
+             * warning for the taken name the type is checked as the base of an enumeration
+             * would be - INTEGER and the ranges that are not "small" give the warning OUT OF
+             * RANGE, BOOLEAN and REAL give ILLEGAL DATA TYPE "<type>", a small range gives
+             * nothing (probes LEX89, LEX95, ENX01-ENX06). Other types are not measured. */
+            if (type->kind == TY_INTEGER && small_range_fails(type))
+                diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE, "OUT OF RANGE");
+            else if (type->kind == TY_BOOLEAN || type->kind == TY_REAL) {
+                char buf[80];
+                snprintf(buf, sizeof buf, "ILLEGAL DATA TYPE \"%s\"",
+                         type->kind == TY_BOOLEAN ? "BOOLEAN" : "REAL");
+                diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_DATA_TYPE, buf);
+            }
         }
         next(p);
         y = declare(p, name, type->kind == TY_LABEL ? SY_LABEL : SY_VAR, type);

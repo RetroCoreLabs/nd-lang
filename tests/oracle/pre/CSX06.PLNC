@@ -1,0 +1,4 @@
+$CONSTANT ka=1
+ka INTEGER : zz
+MODULE m
+ENDMODULE
