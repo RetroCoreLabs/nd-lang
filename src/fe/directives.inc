@@ -711,11 +711,11 @@ static int command(parser *p)
      *
      * What is built: every CONSTANT with one of the names is taken out of every scope
      * around.
-     * NOT as the real compiler: a name that is no constant. PLANC-500 G gives UNABLE TO
-     * EVALUATE EXPRESSION AT COMPILE-TIME, NOT PREVIOUSLY DECLARED "<name>" and three
-     * more messages that end in MISPLACED STATEMENT "MODULE" (probe CMD08) - it reads
-     * the name as an expression. Ours gives the first of them and drops the line; the
-     * follow-on messages are the open matter of BUGS.md B2. */
+     * A name that is no constant: PLANC-500 G gives UNABLE TO EVALUATE EXPRESSION AT
+     * COMPILE-TIME and then reads the name as the start of the next statement (probe
+     * CMD08: at the outer level of the module, before MODULE, that is the unknown-name
+     * declaration of unknown_type_statement, and the MODULE after it is MISPLACED
+     * STATEMENT). */
     case PLANC_CMD_KILL:
         next(p);
         while (tk(p)->kind == PLANC_TOK_IDENT) {
@@ -735,7 +735,8 @@ static int command(parser *p)
             if (!found) {
                 command_error(p, tk(p), PLANC_D_ILLEGAL_SYNTAX,
                               "UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME");
-                skip_statement(p);
+                p->failed = 0;          /* the name stays: the statement list reads it as the
+                                           start of the next statement (probe CMD08) */
                 return 1;
             }
             next(p);
