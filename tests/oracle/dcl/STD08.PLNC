@@ -1,0 +1,8 @@
+MODULE std08
+INTEGER ARRAY : stack(0:300)
+INTEGER : size, output, mod, n
+PROGRAM : main
+INISTACK stack
+size + 1 =: n
+ENDROUTINE
+ENDMODULE

@@ -77,6 +77,15 @@ alone). Single cases that are understood but not built:
 - `ADDR ia(2,3,4)`: the real compiler gives ILLEGAL DATA TYPE ","; ours reads the bracket behind
   `ADDR name` as one value and a pair (probes ADP01 to ADP13: the "(" and its expression are
   taken without the ")" and the ")" left over is ILLEGAL SYNTAX; ADP10 is the one that differs);
+- a data-element declared with the name of a standard routine (`INTEGER : size, output, mod`):
+  the real compiler warns IDENTIFIER ALREADY SPECIFIED/DECLARED (built) and the standard
+  routine's own entry takes the new type - the name stays the routine: `1 =: size` is ILLEGAL
+  OPERAND FOR STORE OPERATOR "SIZE", `size =: n` is ILLEGAL SYNTAX "=:", `size + 1 =: n` is
+  ILLEGAL DATA TYPE "+", and after `INTEGER : output` a call of OUTPUT is the warning ILLEGAL
+  DATA TYPE "*ELSTR" and an ILLEGAL DATA TYPE without a name; `1 =: output` and `1 =: mod` give
+  nothing. Ours makes a new data-element that hides the routine. Probes STD01 to STD12 in
+  `tests/oracle/dcl` (real results kept, not in the MANIFEST: the accept/reject test has no
+  open list), tutorial T1508 (`tests/tutorial/TEXT-OPEN`);
 - a declaration whose type word is followed by the end of the statement, and `: i,j` standing
   alone: nine messages for the one line the manual's own macro example gives (MAC01);
 - `$MACRO m` when `m` is already a macro: the name on the command line is itself expanded
