@@ -1,0 +1,19 @@
+
+V=*;0
+LDX           V
+              ,0001=*
+LDT           V
+AAT           3
+SKP   SX  DT  GRE
+JMP           ,0002
+SAA           1
+AAX           1
+JMP           ,0001
+              ,0002=*
+)FILL
+)KILL V
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

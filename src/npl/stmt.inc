@@ -813,7 +813,16 @@ static void do_for(C *c)
             return;
         }
     }
-    do_expr_stmt(c, &R, &sym);
+    {
+        int e0 = c->errors;
+        do_expr_stmt(c, &R, &sym);
+        if (c->errors != e0) {
+            /* the start value gave an error (FOR X:=D0 with D0 not declared: ILL. OPERATION -D0-): the rest of the statement
+             * is skipped and the FOR is not opened, so its OD is ILL. ELSE/FI/OD (measured: FR01 FR02 FR05 FR06 FR07) */
+            if (!tok_is_stmt_end(cur(c))) skip_stmt(c);
+            return;
+        }
+    }
     if (R == R_NONE) return;
     if (is_word(c, W_STEP)) {
         Opnd st;

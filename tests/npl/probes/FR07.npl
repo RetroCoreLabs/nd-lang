@@ -1,0 +1,4 @@
+SUBR S
+FOR X:=D0
+A:=1
+RBUS

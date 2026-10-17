@@ -1,0 +1,12 @@
+
+SUBR S
+FOR X:=1 TO D0 DO
+***** ERROR, ILL. ELEM  -D0-
+
+A:=1
+OD
+
+***** ERROR, ILL. ELSE/FI/OD
+
+RBUS
+@EOF

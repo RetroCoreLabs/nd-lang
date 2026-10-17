@@ -1,0 +1,12 @@
+
+SUBR S
+FOR X:=D0 TO D0+3 DO
+***** ERROR, ILL. OPERATION  -D0-
+
+A:=1
+OD
+
+***** ERROR, ILL. ELSE/FI/OD
+
+RBUS
+@EOF

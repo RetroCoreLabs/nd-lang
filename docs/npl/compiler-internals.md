@@ -463,6 +463,8 @@ operators 3E..6C as they are; anything else is ERROR IN COMPILER.
 - When the source ends inside a SUBR, or after a refused statement outside one, with no RBUS, and the last line written was
   an instruction, the closing `%` stands after 14 blanks; after an error's empty line, a MAC line or nothing it is plain
   (EF01..EF04, LS01..LS07, Y78, Y399, J05). Read from these results; where the binary does it is not read.
+- A FOR whose start value is in error (`FOR X:=D0 TO D0+3 DO`, D0 not declared: ILL. OPERATION -D0-) skips the rest of the
+  statement and is not opened, so its OD is ILL. ELSE/FI/OD and the body is compiled as plain statements (FR01..FR07).
 
 **A command line lost with an error** (measured 2026-10-17, probes QC01..QC09): an error that has already read the line end
 (a lone `"`, `A:=1"`) throws the whole next line away, and a command line goes the same way: `@MAC` and `@EOF` there have no

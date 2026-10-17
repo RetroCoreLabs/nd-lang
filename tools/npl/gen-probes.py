@@ -1379,6 +1379,15 @@ p('EF03', 'SUBR S\nA:=1\nRBUS\nA:=2\nA:=3\n')
 p('EF04', 'A:=1\nL1: A:=2\n')
 p('EF05', 'SUBR S\nRBUS\n5\nA:=2\nRBUS\n')
 
+# a FOR whose start value is in error: the rest is skipped and the FOR is not opened
+p('FR01', 'SUBR S\nFOR X:=D0 TO D0+3 DO\nA:=1\nOD\nRBUS\n')
+p('FR02', 'SUBR S\nFOR X:=D0 TO 5 DO\nA:=1\nOD\nRBUS\n')
+p('FR03', 'SUBR S\nINTEGER V\nFOR X:=V TO V+3 DO\nA:=1\nOD\nRBUS\n')
+p('FR04', 'SUBR S\nFOR X:=1 TO D0 DO\nA:=1\nOD\nRBUS\n')
+p('FR05', 'SUBR S\nFOR X:=D0 TO D0+3 DO\n  RTREF=:D; A:=X\nOD\nRBUS\n')
+p('FR06', 'SUBR S\nINTEGER RTREF\nFOR X:=D0 TO D0+3 DO\n  RTREF=:D; A:=X\nOD\nRBUS\n')
+p('FR07', 'SUBR S\nFOR X:=D0\nA:=1\nRBUS\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):

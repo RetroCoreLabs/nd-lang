@@ -1,0 +1,13 @@
+
+RTREF=*;0
+
+LDA           RTREF
+COPY  DD  SA
+COPY  SX  DA
+
+)FILL
+)KILL RTREF
+%
+)LINE
+%
+

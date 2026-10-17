@@ -1,0 +1,15 @@
+
+SUBR S
+FOR X:=D0 TO D0+3 DO
+***** ERROR, ILL. OPERATION  -D0-
+
+  RTREF=:D; A:=X
+
+***** ERROR, ILL. ELEM  -RTREF-
+
+OD
+
+***** ERROR, ILL. ELSE/FI/OD
+
+RBUS
+@EOF

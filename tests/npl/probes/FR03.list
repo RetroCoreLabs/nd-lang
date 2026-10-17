@@ -1,0 +1,8 @@
+
+SUBR S
+INTEGER V
+FOR X:=V TO V+3 DO
+A:=1
+OD
+RBUS
+@EOF

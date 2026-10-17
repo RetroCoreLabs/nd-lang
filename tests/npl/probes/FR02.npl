@@ -1,0 +1,5 @@
+SUBR S
+FOR X:=D0 TO 5 DO
+A:=1
+OD
+RBUS

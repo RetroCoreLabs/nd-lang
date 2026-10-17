@@ -1,0 +1,5 @@
+SUBR S
+FOR X:=D0 TO D0+3 DO
+  RTREF=:D; A:=X
+OD
+RBUS
