@@ -1,0 +1,13 @@
+
+SUBR S
+"
+***** ERROR IN DATA EXPR
+
+X:=1;$
+
+***** ERROR IN ELEMENT
+
+A:=1
+T:=2
+RBUS
+@EOF

@@ -828,7 +828,8 @@ typedef struct {
     int disp_open;
     unsigned char *nolist;   /* per source line: 1 when the line was read inside text skipped by a false @LIB (not listed) */
     int nolist_cap;
-    int last_instr;          /* the last line of text written was an instruction (from the line image), not a label, a MAC line,
+    int last_instr;
+    char elemerr_name[8];    /* the name an ERROR IN ELEMENT in a lost statement shows (set by skip_stmt, used once) */          /* the last line of text written was an instruction (from the line image), not a label, a MAC line,
                               * a declaration or the empty line of an error */           /* a DISP was read (it worked or failed) and its PSID has not come: a PSID without one is ILL. STATEMENT (PS01..PS05) */
     int disp_err;            /* an ILL. DISP was reported: the statement after it is an ILL. STATEMENT (Y72, Y213, Y224..Y227) */
     int psid_refused;        /* a DISP was ended by a statement it does not take: the next PSID is an ILL. STATEMENT (Y634, Y635) */
@@ -1413,6 +1414,17 @@ static void skip_stmt(C *c)
         if (cur(c)->type == TK_EOF) c->eof_lost = 1;
         /* a MAC line (*...) is one whole statement: it is lost and nothing else with it (N6) */
         if (cur(c)->type == TK_STAR) { adv(c); c->quiet_next = 0; c->stmt_over = 1; return; }
+        /* a statement with a character that has no element is still read through the element scanner when it is lost: its
+         * ERROR IN ELEMENT is reported, and the line after it is lost as after any ERROR IN ELEMENT (measured: units J01
+         * line 655 and J02 line 326, a ] after a lone ") */
+        if (cur(c)->type == TK_ELEMERR) {
+            /* the message names the last name read, which is still the one of the statement whose error lost the line:
+             * A:=1" then ] is ERROR IN ELEMENT -A- (measured: QD02; a lone " names none, QD01) */
+            snprintf(c->elemerr_name, sizeof c->elemerr_name, "%s", c->dexpr_name);
+            c->quiet_next = 0;
+            c->stmt_over = 1;
+            return;
+        }
         /* a command line is lost the same way (QC01..QC09); under @ICR a line end is no statement end, not measured there */
         if (cur(c)->type == TK_CMD && !cur(c)->lost && !cur(c)->lexicr) { lose_command(c); c->quiet_next = 0; c->stmt_over = 1; return; }
     }

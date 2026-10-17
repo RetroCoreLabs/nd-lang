@@ -476,6 +476,9 @@ an ERROR IN ELEMENT is lost, but its first statement (up to its first `;`) is re
 recovery reads one statement into its buffer: a character with no element there (`$NAM , 0`, `DF$NUM , 0`, `AB $`, `12$`) is
 an ERROR IN ELEMENT of its own and the line after it is lost in turn. A bad character after the first `;` gives nothing
 (`AB;$`, `)KILL A; A=$PAR +1; ]` in J05). A `%` comment is not read. A command line there is still taken (F05).
+The same holds for a statement lost after an error that has read the line end (a lone `"`, `A:=1"`): a character with no element
+in it is still ERROR IN ELEMENT, and the message names the last name read, which is still that of the statement before
+(`A:=1"` then `]` is ERROR IN ELEMENT -A-; QD01..QD04, units J01 J02).
 
 **Text skipped by a false @LIB** (measured 2026-10-17, probes LB01..LB08, LD01..LD07, unit J24):
 - Only `@LIB` (one level deeper) and `@ELIB` (one level up, or the end of the skip) act there. Every other command does

@@ -2054,7 +2054,8 @@ static void stmt(C *c)
         adv(c);
         return;
     case TK_ELEMERR:
-        error_at(c, E_ELEMENT, NULL, t);
+        error_at(c, E_ELEMENT, c->elemerr_name[0] ? c->elemerr_name : NULL, t);
+        c->elemerr_name[0] = 0;
         adv(c);
         return;
     case TK_EOL: case TK_SEMI: adv(c); return;
