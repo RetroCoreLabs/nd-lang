@@ -1,0 +1,5 @@
+SUBR S
+"
+ @EOF
+A:=1
+RBUS

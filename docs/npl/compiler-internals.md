@@ -455,6 +455,15 @@ MAC line) as they are; 35 a name, packed six bits a character and looked up (the
 codes 1D..39); 36/37 and 38/39 become a constant (code 3B, kind 1, value in B-0x39); 3C and 3D kind 2 or 3; 3A and the
 operators 3E..6C as they are; anything else is ERROR IN COMPILER.
 
+**A command line lost with an error** (measured 2026-10-17, probes QC01..QC09): an error that has already read the line end
+(a lone `"`, `A:=1"`) throws the whole next line away, and a command line goes the same way: `@MAC` and `@EOF` there have no
+effect and the line after them is read as source. A command is element 0A, carried out by the main loop when it reaches it as
+a statement (case 4 at 5AFD), so a thrown-away command does nothing. An error that has not read the line end (`" *A`, QC08)
+leaves the command line alone. Ours reads the whole source first and acts on `@MAC`, `@DEC`, `@OCT`, `@ICR` and `@CR` while
+reading, so after a lost command it reads the rest again from the next line with the modes from before it (`lose_command`).
+Under `@ICR` (where a line end is no statement end) this is not measured. A line after a too-long line is different: a command
+line there is still taken (F05).
+
 **A refused statement outside a SUBR** (read 2026-10-17 at 5AC9..5ACC, measured with probes GH01..GH24): for an operator
 element the main loop compares the element with 0x56; a larger one (`.` `=` `<` `>=` `><` `>>` `(` `)` `\`) goes straight to
 ILL. STATEMENT at 5B19 and never reaches the expression handler 5F9B (pointer at 5B20). So such a statement does not put the

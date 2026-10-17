@@ -2228,6 +2228,8 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
     if (opt) { c.modern = opt->modern_messages; c.fname = opt->file_name; }
     c.curbase = -1;
     c.lastlabel = -1;
+    c.src = src;
+    c.srclen = len;
     lex_source(src, len, &c.ts);
     out_line(&c, "");                       /* the real compiler starts its object text with an empty line */
     while (cur(&c)->type != TK_EOF) {

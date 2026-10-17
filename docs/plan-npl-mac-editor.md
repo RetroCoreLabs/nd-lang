@@ -12,14 +12,14 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 
 | What | Result | How measured |
 |---|---|---|
-| NPL probes (`tests/npl/probes`) | 1099 equal, 32 in `OPEN`, 0 different (2026-10-17, after MW01..MW21, QB01..QB12, GH01..GH24) | `tools/npl/compare.sh` |
-| NPL listings (`NAME.list` beside 170 probes) | 167 checked, all equal; 3 belong to open probes | `tools/npl/compare.sh` with `npl --list=FILE` |
+| NPL probes (`tests/npl/probes`) | 1108 equal, 32 in `OPEN`, 0 different (2026-10-17, after MW01..MW21, QB01..QB12, GH01..GH24, QC01..QC09) | `tools/npl/compare.sh` |
+| NPL listings (`NAME.list` beside 179 probes) | 176 checked, all equal; 3 belong to open probes | `tools/npl/compare.sh` with `npl --list=FILE` |
 | SINTRAN units s3vs-4 (`tests/npl/sintran/MATCH`) | 44 of 45 equal; U38 differs (after an error). U44 and U45 have their real texts from a boot of their own each: in the one-boot batch U44 ran out of pages and U45 gave no text | `tools/npl/compare-units.py` in WSL |
 | SINTRAN units version J (`NPL-SOURCE-2/NPL-CLEAN`, J01..J25) | 7 of 23 with a real text equal (J05 J10 J11 J12 J16 J18 J23); J15 and J19 gave no real text; 16 differ | real texts from boots of their own, 2026-10-15; compared 2026-10-17; see phase 1 |
 | Object check (phase 5 of the NPL plan) | 622 of 622 BRF equal | `tools/npl/object-check.sh`, 2026-10-14 |
 | `cmake` in WSL, Debug with `-fsanitize=address,undefined` | 27 of 27 pass (2026-10-15, tree `3f60441`) | `/tmp/cmks`, gcc 11.4 |
 | `build.bat test` on Windows | 27 tests, none failed (2026-10-15, same tree) | MinGW gcc 16.2, `-O3` |
-| NPL unit tests | 2290 checks, 0 failed (2026-10-17; also with the sanitizers, with `npl_lsp_tests` 30 and `npl_grammar`) | `npl_unit_tests` |
+| NPL unit tests | 2356 checks, 0 failed (2026-10-17; also with the sanitizers, with `npl_lsp_tests` 30 and `npl_grammar`) | `npl_unit_tests` |
 | `npl --lsp` (was `npl-lsp` until 2026-10-15) | diagnostics only: `initialize`, `shutdown`, `exit`, `didOpen`, `didChange`, `didClose`, `didSave`, `publishDiagnostics`; `npl_lsp_unit` passes | `src/npl_lsp/npl_lsp.c`, `tests/npl/test_lsp.c` |
 | VS Code extension `vscode-npl` | compiles (`tsc`), packaged as `npl-0.1.0.vsix` (7 files, no server inside), installed on this machine as `retrocorelabs.npl`; `npl-lsp` is NOT on the PATH here, so the installed extension shows its "could not be started" message and gives colouring only | `npm run compile`, `unzip -l`, `code --list-extensions`, `which npl-lsp` |
 | `mac` assembler (`src/mac`) | `mac_unit` 756 passed, 0 failed in WSL (also under the sanitizers) and with MinGW gcc 16.2 | ctest `mac_unit` |
@@ -42,11 +42,8 @@ probe. Nothing is implemented from the manual alone (`copy-the-real-compiler` ru
         `NAME=value` line that ours does not write. Read the source line before each first message. Done 2026-10-17: a quote
         whose data expression fails before any name (QB01..QB12) - J05 equal, J25 and J07 consoles equal (J25 text differs at
         1324, J07 at 181), J08 first difference at 459 (was 53). Done 2026-10-17: a refused operator statement outside a SUBR
-        (GH01..GH24) - J23 equal, J22 text equal. Still open: J09 and J20: after an error that has read the line end (a lone
-        `"`), the real compiler loses the whole next line also when it is an `@` command (`@MAC`, `@EOF`: probes QC01..QC09 in
-        the scratch folder, not yet in `tests/npl/probes`); ours obeys the command, and an `@MAC` then runs to the end of the
-        file. Our lexer acts on `@MAC`/`@DEC`/`@ICR` before the parser knows the line is lost: fix by reading the source again
-        from the line after a lost command, with the lexer modes from before it.
+        (GH01..GH24) - J23 equal, J22 text equal; a command line lost with an error (QC01..QC09) - J09 writes its text now
+        (differs at line 59, wrote none before). Still open: J09 from line 59, J20 (label `PIOCM:` at source 2146), J22's console.
   - [ ] **C. ERROR IN ELEMENT where ours says ILL. STATEMENT** (J01, J03, J04 first messages, numbers one or two lines apart).
   - [ ] **D. MAC commands inside NPL lines:** `SGNUM; )KILL TEMP;TEMP=SGNUM+1;...` (J24) and `" *)KILL YENDC; YENDC=*` (J20):
         the real compiler writes nothing for them, ours writes `LDA I (TEMP`.

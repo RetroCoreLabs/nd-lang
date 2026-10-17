@@ -1,0 +1,14 @@
+
+SUBR S
+"
+***** ERROR IN DATA EXPR
+
+ @MAC
+)FILL
+
+***** ERROR, ILL. STATEMENT
+
+@ELIB
+X:=2
+RBUS
+@EOF

@@ -1,0 +1,7 @@
+SUBR S
+"
+ @MAC
+)FILL
+@ELIB
+X:=2
+RBUS

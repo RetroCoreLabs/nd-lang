@@ -1,0 +1,14 @@
+
+SUBR S
+"
+***** ERROR IN DATA EXPR
+
+ @MAC
+""065352
+
+***** ERROR IN DATA EXPR
+
+
+A:=1
+RBUS
+@EOF

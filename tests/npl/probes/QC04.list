@@ -1,0 +1,9 @@
+
+SUBR S
+"
+***** ERROR IN DATA EXPR
+
+A:=1
+X:=2
+RBUS
+@EOF

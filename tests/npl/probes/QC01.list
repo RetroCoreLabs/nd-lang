@@ -1,0 +1,9 @@
+
+SUBR S
+"
+***** ERROR IN DATA EXPR
+
+ @MAC
+A:=1
+RBUS
+@EOF

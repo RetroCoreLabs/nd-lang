@@ -1295,6 +1295,17 @@ p('GH22', '/1\nSUBR S\nA:=1\nRBUS\n')
 p('GH23', '>>1\nSUBR S\nA:=1\nRBUS\n')
 p('GH24', ',A\nSUBR S\nA:=1\nRBUS\n')
 
+# a command line swallowed by an error that read the line end has no effect: @MAC and @EOF after a lone quote
+p('QC01', 'SUBR S\n"\n @MAC\nA:=1\nRBUS\n')
+p('QC02', 'SUBR S\n"\n@MAC\nA:=1\nRBUS\n')
+p('QC03', '"\n @MAC\nA:=1\nSUBR S\nRBUS\n')
+p('QC04', 'SUBR S\n"\nA:=1\nX:=2\nRBUS\n')
+p('QC05', 'SUBR S\n"\n @MAC\n""065352\n\nA:=1\nRBUS\n')
+p('QC06', 'SUBR S\n"\n @EOF\nA:=1\nRBUS\n')
+p('QC07', 'SUBR S\nA:=1"\n @MAC\nX:=2\nRBUS\n')
+p('QC08', 'SUBR S\n" *A\n @MAC\nX:=2\nRBUS\n')
+p('QC09', 'SUBR S\n"\n @MAC\n)FILL\n@ELIB\nX:=2\nRBUS\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):

@@ -77,6 +77,9 @@ typedef struct {
     int cost;        /* TK_NUM: the bytes the number takes in the statement buffer (digits and one more) */
     int closed;      /* TK_QUOTE: the closing quote was found on the line */
     int lost;        /* TK_CMD: read inside a declaration that had not ended (@ICR): it has no effect (Y623 Y628 Y631) */
+    size_t next_off; /* TK_CMD: where the line after the command starts in the source, and the lexer's line counter and */
+    int next_line;   /* modes before the command, so the rest can be read again when the command line is lost */
+    int lexdec, lexicr;
 } Tok;
 
 typedef struct {
@@ -118,6 +121,7 @@ static void star_clean(char *t)
 static int is_idch(int c) { return isalnum(c) != 0; }
 
 static void lex_source(const char *src, size_t len, Toks *ts);
+static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start, int line0, int dec0, int icr0);
 static int word_of(const char *id);
 static int is_decl_word(const char *id);
 
@@ -223,10 +227,15 @@ static int lex_number_tail(const char *ln, size_t *p, char *out, size_t cap)
     return 1;
 }
 
-static void lex_source(const char *src, size_t len, Toks *ts)
+static void lex_source(const char *src, size_t len, Toks *ts) { lex_source_from(src, len, ts, 0, 0, 0, 0); }
+
+/* Reads the source from the byte start on, with the line counter and the @DEC and @ICR modes given. The real compiler reads a
+ * line when the statement before it is done; ours reads the whole source first, so a line that is lost after it was read
+ * (a command line swallowed by an error) is undone by reading the rest again from the line after it (see lose_command). */
+static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start, int line0, int dec0, int icr0)
 {
-    int dec = 0, icr = 0, line = 0, icr_cost = 0;
-    size_t i = 0;
+    int dec = dec0, icr = icr0, line = line0, icr_cost = 0;
+    size_t i = start;
     int in_mac = 0;
     Buf macbuf = { 0, 0, 0 };
     int mac_line = 0;
@@ -371,6 +380,10 @@ static void lex_source(const char *src, size_t len, Toks *ts)
             while (rw && (r->text[rw - 1] == ' ' || r->text[rw - 1] == ';')) rw--;
             r->text[rw] = 0;
             int was_icr = icr, has_semi = strchr(ln + p, ';') != NULL;
+            k->next_off = i;
+            k->next_line = line;
+            k->lexdec = dec;
+            k->lexicr = icr;
             if (icr) {
                 /* under @ICR a command inside a declaration list that has not ended is lost with the error it makes: it does
                  * nothing (measured: Y623 and Y628 @CR, Y631 @DEC, after INTEGER V, + line break + W) */
@@ -773,6 +786,8 @@ typedef struct {
     int eof_report;      /* the message for the end of the file is being written (it keeps the empty line, U24) */
     int modern;          /* option: write the console text in plain modern form (file:line: error: ...) and not as NPL-1896D does */
     const char *fname;   /* the file name shown in the modern messages */
+    const char *src;     /* the source and its length, for reading the rest again after a lost command line */
+    size_t srclen;
     npl_diag *dg;        /* the records of the messages (see report) */
     int ndg, capdg;
     Sym *sym;
@@ -1332,6 +1347,28 @@ static void report(C *c, int code, const char *elem, const Tok *at, int line, in
     blank_mac(c);
 }
 
+/* A command line that an error swallows has no effect: a command is element 0A, carried out by the main loop when it reaches
+ * it as a statement (5AFD), and the error reporter throws the statement away first (measured: QC01 QC02 QC05 QC06 QC07 QC09,
+ * @MAC and @EOF after a lone " are lost and the line after them is read). Our lexer acts on @MAC, @DEC, @OCT, @ICR and @CR
+ * while it reads, so the tokens after the command are read again from the line after it with the modes from before it. */
+static void lose_command(C *c)
+{
+    Tok *k = cur(c);
+    size_t off = k->next_off;
+    int line0 = k->next_line, dec0 = k->lexdec, icr0 = k->lexicr;
+    Toks sub = { 0 };
+    for (int q = c->pos; q < c->ts.n; q++) { free(c->ts.t[q].big); free(c->ts.t[q].ev); }
+    c->ts.n = c->pos;
+    lex_source_from(c->src, c->srclen, &sub, off, line0, dec0, icr0);
+    for (int q = 0; q < sub.n; q++) {
+        Tok *d = tok_new(&c->ts, sub.t[q].type, sub.t[q].line);
+        *d = sub.t[q];
+    }
+    c->ts.open_mac = sub.open_mac;
+    c->ts.open_cmd = sub.open_cmd;
+    free(sub.t);
+}
+
 /* After an error the rest of the statement is skipped: the error reporter of the binary (5990) reads elements until
  * the ; that ends the statement in its buffer (a line break is a ; unless @ICR is on). Measured: U03 a FI after the
  * error is gone with it; Y276 a label after the error on the same statement is gone too. */
@@ -1347,6 +1384,8 @@ static void skip_stmt(C *c)
         if (cur(c)->type == TK_EOF) c->eof_lost = 1;
         /* a MAC line (*...) is one whole statement: it is lost and nothing else with it (N6) */
         if (cur(c)->type == TK_STAR) { adv(c); c->quiet_next = 0; c->stmt_over = 1; return; }
+        /* a command line is lost the same way (QC01..QC09); under @ICR a line end is no statement end, not measured there */
+        if (cur(c)->type == TK_CMD && !cur(c)->lost && !cur(c)->lexicr) { lose_command(c); c->quiet_next = 0; c->stmt_over = 1; return; }
     }
     c->quiet_next = 0;
     for (;;) {
