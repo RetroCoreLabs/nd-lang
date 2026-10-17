@@ -14,6 +14,19 @@ static int is_rel(const char *s)
 /* a target that is a far jump (JMP I (NAME), also when the jump itself is left out: IF cond GO FAR VARIABLE, Y200) */
 static int tgt_far(const char *target) { return target[0] == '*' || (target[0] == '!' && target[1] == '*'); }
 
+/* A jump target named before it is defined. Outside a SUBR (after a refused statement) it is a global name like an entry: not
+ * in )KILL, reached as JMP I (NAME, and a test against zero is SKP and JMP I (measured: GF02 GF03 GF06 GF09, GL12). In a SUBR it
+ * is a local label listed in )KILL, unless the declaration mode is 0 and kill is 0 (Y657). */
+static int new_jump_target(C *c, const char *nm, int kill)
+{
+    int gi;
+    if (!c->in_subr) return add_sym(c, nm, SK_ENTRY);
+    gi = add_sym(c, nm, SK_LABEL);
+    c->sym[gi].local = 1;
+    if (kill && c->nkill < MAXKILL) c->userkill[c->nkill++] = gi;
+    return gi;
+}
+
 /* The relations: the condition of the SKP that skips the jump when the test is TRUE (cc_true) or FALSE (cc_false),
  * and whether the two sides are written exchanged (swap). Measured in the N* and T* probes; the real compiler
  * always skips over a JMP, so a jump on a true test uses the opposite condition. */
@@ -425,11 +438,9 @@ static void do_if_body(C *c)
                         char gn[8];
                         int gi;
                         symkey(g->text, gn);
-                        gi = add_sym(c, gn, SK_LABEL);
-                        c->sym[gi].local = 1;
-                        c->sym[gi].quote_only = 1;
                         /* in the declaration mode 0 the target is not listed in )KILL (measured: Y657) */
-                        if (!c->decl_dead && c->nkill < MAXKILL) c->userkill[c->nkill++] = gi;
+                        gi = new_jump_target(c, gn, !c->decl_dead);
+                        if (c->sym[gi].kind == SK_LABEL) c->sym[gi].quote_only = 1;
                     }
                     break;
                 }
@@ -534,9 +545,7 @@ static void do_if_body(C *c)
                 if (gi < 0 && !reg_of(nm)) {
                     new_label = 1;
                     /* the name is entered at its first use, so it is in )KILL in the order of the real compiler (U07) */
-                    gi = add_sym(c, nm, SK_LABEL);
-                    c->sym[gi].local = 1;
-                    if (c->nkill < MAXKILL) c->userkill[c->nkill++] = gi;
+                    gi = new_jump_target(c, nm, 1);
                 }
                 c->go_defined = (gi >= 0 && c->sym[gi].kind == SK_LABEL && c->sym[gi].defined);
                 if (gofar || (gi >= 0 && c->sym[gi].kind == SK_ENTRY)) {
@@ -1085,15 +1094,13 @@ static void do_gosw(C *c, int reg)
             }
         }
         symkey(cur(c)->text, nm);
+        if (find_sym(c, cur(c)->text) < 0 && !reg_of(nm)) {
+            /* a label named in GOSW is entered when it is named (measured: U07, the order of )KILL) */
+            new_jump_target(c, nm, 1);
+        }
         {
             int ei = find_sym(c, cur(c)->text);
             if (ei >= 0 && c->sym[ei].kind == SK_ENTRY) far = 1;     /* an entry is reached as JMP I (X (measured: U27, U40) */
-        }
-        if (find_sym(c, cur(c)->text) < 0 && !reg_of(nm)) {
-            /* a label named in GOSW is entered when it is named (measured: U07, the order of )KILL) */
-            int gi = add_sym(c, nm, SK_LABEL);
-            c->sym[gi].local = 1;
-            if (c->nkill < MAXKILL) c->userkill[c->nkill++] = gi;
         }
         adv(c);
         img_clear(&im);

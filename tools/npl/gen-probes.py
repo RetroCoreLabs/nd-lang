@@ -1331,6 +1331,18 @@ p('PS03', 'A:=1\nPSID\nL1: A:=1\nRBUS\n')
 p('PS04', 'SUBR S\nDISP 0; INTEGER W; PSID\nPSID\nA:=1\nRBUS\n')
 p('PS05', 'A:=1\nDISP 0; INTEGER W; PSID\nPSID\nRBUS\n')
 
+# a jump target first named outside a SUBR (after a refused statement) is a global name: JMP I (
+p('GF01', 'A:=1\nT:=L=:"REGL"\nRBUS\n')
+p('GF02', 'A:=1\nIF A BIT 3 GO HB\nHB: A:=2\nRBUS\n')
+p('GF03', 'A:=1\nA GOSW L1,L2\nL1: A:=1\nL2: A:=2\nRBUS\n')
+p('GF04', 'A:=1\nA:="REGL"\nRBUS\n')
+p('GF05', 'SUBR S\nT:=L=:"REGL"\nRBUS\n')
+p('GF06', 'A:=1\nIF A=0 GO HB\nHB: A:=2\nRBUS\n')
+p('GF07', 'A:=1\nHB: A:=2\nIF A=0 GO HB\nRBUS\n')
+p('GF08', 'A:=1\nCALL XX\nRBUS\n')
+p('GF09', 'A:=1\nA GOSW L1,FAR L2\nRBUS\n')
+p('GF10', 'A:=1\nT:=L=:"REGL"\nRBUS\nSUBR S\nA:="REGL"\nRBUS\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):

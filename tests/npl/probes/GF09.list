@@ -1,0 +1,7 @@
+
+A:=1
+***** ERROR, ILL. STATEMENT
+
+A GOSW L1,FAR L2
+RBUS
+@EOF

@@ -1,0 +1,4 @@
+A:=1
+IF A BIT 3 GO HB
+HB: A:=2
+RBUS

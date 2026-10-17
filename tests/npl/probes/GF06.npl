@@ -1,0 +1,4 @@
+A:=1
+IF A=0 GO HB
+HB: A:=2
+RBUS

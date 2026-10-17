@@ -1,0 +1,5 @@
+A:=1
+A GOSW L1,L2
+L1: A:=1
+L2: A:=2
+RBUS

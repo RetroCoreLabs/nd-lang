@@ -1,0 +1,10 @@
+
+A:=1
+***** ERROR, ILL. STATEMENT
+
+T:=L=:"REGL"
+
+***** ERROR, ILL. OPERATION  -REGL-
+
+RBUS
+@EOF

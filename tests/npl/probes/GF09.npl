@@ -1,0 +1,3 @@
+A:=1
+A GOSW L1,FAR L2
+RBUS

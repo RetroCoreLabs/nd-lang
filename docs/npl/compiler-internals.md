@@ -473,6 +473,9 @@ line there is still taken (F05).
   lost (GL13..GL16, GL18). A pointer before a colon is DOUBLE DEF (GL17).
 - A PSID that belongs to no DISP is ILL. STATEMENT in a SUBR, outside one and after a refused statement; outside a SUBR it does
   not make the next SUBR refused (PS01..PS05). A DISP that failed still has its PSID (Y654).
+- A jump target first named in that state (`GO`, `IF ... GO`, `GOSW`) is a global name too: `JMP I (HB`, and a test against
+  zero is `SKP` and `JMP I (HB` instead of `JAZ HB` (GF02 GF03 GF06 GF09). A name in a quote is not changed by it (GF01 GF04
+  GF10).
 
 **A refused statement outside a SUBR** (read 2026-10-17 at 5AC9..5ACC, measured with probes GH01..GH24): for an operator
 element the main loop compares the element with 0x56; a larger one (`.` `=` `<` `>=` `><` `>>` `(` `)` `\`) goes straight to
