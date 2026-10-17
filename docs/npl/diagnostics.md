@@ -56,6 +56,7 @@ the physical line; the record keeps the physical line.
 | NPL022 | ***** TOO LONG INPUT LINE | input line longer than 127 characters: the rest of the line is not read |
 | NPL023 | END OF FILE | the file ended inside text skipped by a false @LIB or inside an @MAC block |
 | NPL024 | ERROR, BUFFER FULL | the statement is longer than the 128 bytes the compiler keeps for it; the rest of the line and the whole next line are lost |
+| NPL025 | WARNING: SUBROUTINE ENTRYPOINT CHANGED TO | the SUBR name is also a MAC word: the entry point gets a comma in front and is cut to five characters (a warning, not counted as an error) |
 
 The plain texts are short and general. Where the real compiler's rule is only partly known, the plain text says no more
 than is known. Improving them does not touch the classic form or the tests.

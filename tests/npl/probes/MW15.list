@@ -1,0 +1,6 @@
+
+SUBR S
+MCDEF: A:=1
+GO MCDEF
+RBUS
+@EOF

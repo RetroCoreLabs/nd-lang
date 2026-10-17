@@ -709,7 +709,10 @@ static void canon5(const char *in, char out[6])
 #include "macwords.inc"
 
 /* A name that is also a word of MAC is entered with a comma in front, so MAC sees another symbol
- * (measured: a unit that declares IOF gets ",IOF=*;0"; the 207 words are the compiler's own table). */
+ * (measured: a unit that declares IOF gets ",IOF=*;0"; the 207 words are the compiler's own table).
+ * The name stays five characters, so a five-letter word loses its last letter: MCDEF is ",MCDE",
+ * also as MCDEFX, in a declaration, an operand, a label, a SUBR name, GO FAR and a message
+ * (measured: probes MW01-MW10, units J01 J21 J22). */
 static int is_macword(const char *name)
 {
     for (int i = 0; MACWORDS[i]; i++)
@@ -721,7 +724,7 @@ static void symkey(const char *in, char out[8])
 {
     char k[6];
     canon5(in, k);
-    if (strlen(k) <= 4 && is_macword(k)) { out[0] = ','; strcpy(out + 1, k); }
+    if (is_macword(k)) snprintf(out, 8, ",%.4s", k);
     else strcpy(out, k);
 }
 
@@ -806,7 +809,7 @@ typedef struct {
     int dexpr_float;         /* the data expression was a floating constant (type 3, written [1.5) */
     int *lst_line;           /* every message for the listing: the line counter when it came, and its text after the place */
     char (*lst_text)[128];
-    int *lst_raw;            /* 1: a line of its own in the listing (%****UNDEF: NAME), not a message */
+    int *lst_raw;            /* 1: a line of its own in the listing (%****UNDEF: NAME), not a message; 2: the entry warning */
     int nlst, caplst;
     int quote_kept;          /* the quote reader stopped at = in a quote that is not closed: ILL. ELEM, and the rest of the line is not lost (Y622) */
     int quiet_next;          /* the error of the next report() has been written already (the unclosed quote) */
@@ -981,6 +984,11 @@ static const struct { int kind; const char *text; const char *code; const char *
 #define CLASSIC_EOF "END OF FILE"
 #define PLAIN_TOO_LONG "input line longer than 127 characters: the rest of the line is not read"
 #define PLAIN_EOF "the file ended inside text skipped by a false @LIB or inside an @MAC block"
+/* A SUBR name that is a word of MAC is entered with a comma in front and cut to five characters, and the compiler says so
+ * (measured: probes MW08, MW11-MW20); a warning, not counted in ERRORS DETECTED. */
+#define CODE_ENTRY "NPL025"
+#define CLASSIC_ENTRY "WARNING: SUBROUTINE ENTRYPOINT CHANGED TO"
+#define PLAIN_ENTRY "the SUBR name is also a MAC word: the entry point gets a comma in front and is cut to five characters"
 
 /* The text of the real compiler for an error code, without the line number and the element: "ERROR, ILL. STATEMENT". */
 static void classic_text(int code, char *out, size_t n)
@@ -989,12 +997,12 @@ static void classic_text(int code, char *out, size_t n)
 }
 
 /* The table for a tool (npl --list-errors, the editor extension, the documentation): entry i, 0 <= i < npl_error_count(). */
-size_t npl_error_count(void) { return (size_t)E_COUNT + 2; }   /* the table, TOO LONG INPUT LINE and END OF FILE */
+size_t npl_error_count(void) { return (size_t)E_COUNT + 3; }   /* the table, TOO LONG INPUT LINE, END OF FILE, the entry warning */
 void npl_error_info_at(size_t i, npl_error_info *out)
 {
     memset(out, 0, sizeof *out);
     /* NPL001..NPL021 are the table, NPL022 and NPL023 the two console messages, NPL024 the last statement error (BUFFER FULL,
-     * the last entry of the enum), so the codes run in order */
+     * the last entry of the enum), NPL025 the entry point warning, so the codes run in order */
     if (i < (size_t)E_BUFFER_FULL) {
         out->code = ERR[i].code;
         classic_text((int)i, out->classic, sizeof out->classic);
@@ -1011,6 +1019,10 @@ void npl_error_info_at(size_t i, npl_error_info *out)
         out->code = ERR[E_BUFFER_FULL].code;
         classic_text(E_BUFFER_FULL, out->classic, sizeof out->classic);
         out->plain = ERR[E_BUFFER_FULL].plain;
+    } else if (i == (size_t)E_BUFFER_FULL + 3) {
+        out->code = CODE_ENTRY;
+        snprintf(out->classic, sizeof out->classic, "%s", CLASSIC_ENTRY);
+        out->plain = PLAIN_ENTRY;
     }
 }
 
@@ -1197,6 +1209,36 @@ static void console_eof(C *c)
     else buf_str(&c->diag, c->errors ? CLASSIC_EOF "\n\n@EOF;\n" : CLASSIC_EOF "\n\n\n@EOF;\n");
 }
 
+static void listing_add(C *c, int line, const char *text, int raw);
+
+/* WARNING: SUBROUTINE ENTRYPOINT CHANGED TO ,MCDE for a SUBR name that is a MAC word (name: the comma form). On the console a
+ * blank, the text and an empty line, with no empty line in front even as the first message (MW11, MW17); in the listing
+ * after the SUBR line (MW16, MW17, MW20). */
+static void console_entry(C *c, const char *name, const Tok *at)
+{
+    npl_diag d;
+    char ln[96];
+    memset(&d, 0, sizeof d);
+    d.severity = NPL_DIAG_WARNING;
+    snprintf(d.code, sizeof d.code, "%s", CODE_ENTRY);
+    snprintf(d.message, sizeof d.message, "%s", PLAIN_ENTRY);
+    snprintf(d.classic, sizeof d.classic, "%s %s", CLASSIC_ENTRY, name);
+    snprintf(d.element, sizeof d.element, "%s", name);
+    snprintf(d.routine, sizeof d.routine, "%s", name);
+    d.line = d.end_line = at->line;
+    d.col = at->col + 1;
+    d.end_col = at->ecol < 0 ? 0 : at->ecol + 1;
+    diag_add(c, &d);
+    snprintf(ln, sizeof ln, "***** %s %s", CLASSIC_ENTRY, name);
+    listing_add(c, at->line + 1, ln, 2);
+    if (c->modern) diag_text_modern(c, &d);
+    else {
+        snprintf(ln, sizeof ln, " %s %s\n\n", CLASSIC_ENTRY, name);
+        buf_str(&c->diag, ln);
+    }
+    c->console_dirty = 1;
+}
+
 static void console_end(C *c)
 {
     char ln[64];
@@ -1239,9 +1281,10 @@ static void report(C *c, int code, const char *elem, const Tok *at, int line, in
     if (c->quiet_next) { c->quiet_next = 0; return; }
     if (elem && !elem[0]) elem = NULL;       /* no name read in this statement: the message has none */
     char spelled[8];
-    if (elem && elem[0] != ',' && strlen(elem) <= 4 && is_macword(elem)) {
-        /* a name the assembler also knows is held with a comma in front, and the message shows it so (-,IF-: measured P1 P5 P12) */
-        snprintf(spelled, sizeof spelled, ",%s", elem);
+    if (elem && elem[0] != ',' && is_macword(elem)) {
+        /* a name the assembler also knows is held with a comma in front, and the message shows it so (-,IF-: measured P1 P5 P12;
+         * -,MCDE- for MCDEF: measured MW05 MW10, the name kept to five characters as in symkey) */
+        snprintf(spelled, sizeof spelled, ",%.4s", elem);
         elem = spelled;
     }
     const char *mid = ERR[code].kind == 1 ? " ERROR IN " : ERR[code].kind == 2 ? " ERROR, ILL. " : " ERROR, ";
@@ -1556,8 +1599,10 @@ static int parse_quoted(C *c, Tok *q, Opnd *o)
         }
     }
     if (dexpr(c, &sub, &pi, &v, tx, sizeof tx, &isconst) < 0) {
+        /* the data expression of the quote failed: ERROR IN DATA EXPR, with no name when none was read (measured: QB01..QB09,
+         * QB12, " *)KILL A B and " *" are ERROR IN DATA EXPR with no element, in a SUBR and outside one) */
         free(sub.t);
-        return c->dexpr_name[0] ? -4 : -1;
+        return -4;
     }
     if (sub.t[pi].type == TK_ID || sub.t[pi].type == TK_NUM) {
         /* two terms with no operator between: ERROR IN DATA EXPR names the last name read, the one that came with the

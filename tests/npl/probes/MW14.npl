@@ -1,0 +1,4 @@
+SUBR S,MCDEF
+S: A:=1
+MCDEF: A:=2
+RBUS

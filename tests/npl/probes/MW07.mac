@@ -1,0 +1,11 @@
+
+,CLEA=*;0
+,HANG=*;0
+LDA           ,CLEA
+ADD           ,HANG
+)FILL
+)KILL ,CLEA ,HANG
+%
+)LINE
+%
+

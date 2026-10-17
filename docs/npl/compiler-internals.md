@@ -153,6 +153,19 @@ Things this settles or opens:
   (66A3..66BC: the first character is kept in B-0x3A and dispatched for the range 0x35..0x3D)
   before copying the table: the plain word may get the comma added there. Our compiler does not
   need the comma: it needs the words and the codes.
+- **A program's name that is a MAC word** (measured 2026-10-17, probes MW01..MW21, units J01 J21
+  J22): a name whose five-character form is one of the 207 entries of the MAC word table
+  (5005..5410, `src/npl/macwords.inc`) is held as a comma and its first four characters, so it stays
+  five characters: `IOF` is `,IOF`, `MCDEF` and `MCDEFX` are `,MCDE`, `PRINT` is `,PRIN`. This holds
+  in declarations, operands, labels, `GO FAR`, `)KILL`, the SUBR name of an error line
+  (`4 IN ,MCDE`) and the element of a message (`-,MCDE-`). A name of four characters that is not in
+  the table (`MCDE`) is left as it is. A SUBR name that is such a word also gives a warning, once per
+  name of the SUBR list, when the SUBR line is read (NPL025): on the console
+  ` WARNING: SUBROUTINE ENTRYPOINT CHANGED TO ,MCDE`, with a blank in front and an empty line after
+  it and never an empty line before it; in the listing `***** WARNING: ...` after the SUBR line with
+  one line end in front, also after another message; not counted in ERRORS DETECTED. A SUBR refused
+  with ILL. STATEMENT gives no warning (MW21). Where in the binary the comma is added is not read yet
+  (section 6).
 
 ## 5b. How the real compiler parses (**bytes**, read 2026-10-12, second session)
 
@@ -426,6 +439,10 @@ the element buffer (55EC): a code byte with bit 7 set, then the characters of th
 numbers, operators. The closing `"` is 3F again. So a quote "ends at `;`" because `;` ends the statement, and "ends at
 `%`" because `%` is a comment. `" * CH5CP"` is a quote, then `*` after an element that is not `;`/`:` (the multiply),
 then a name.
+
+**A quote whose data expression fails before any name is read** is ERROR IN DATA EXPR with no element, at the start of a
+statement and inside a SUBR alike (measured 2026-10-17, probes QB01..QB12, from unit J25): `" *)KILL A B`, `" *"`, `" *"A`,
+`"*"`, `" *)`. A quote that reads correctly and is then no statement (`"8SCSI"`, Y323) stays ILL. STATEMENT.
 
 **The name and number scanner** (5DE1, `NAME_SCANNER_STATE_TABLE` 5EA3): class 0 letter, 1 digit, 2 `&`, 3 `.`, 4 `#`,
 5 `-`, 6 other; entry = word[7*state + class], next state in the top 4 bits, action = 5D84 + low 12 bits. A name keeps its

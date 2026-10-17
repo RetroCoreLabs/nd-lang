@@ -1,0 +1,12 @@
+
+,INTE=*;0
+,PRIN=*;0
+,WRIT=*;0
+LDA    I     (,INTE
+ADD    I     (,PRIN
+LDA    I     (,WRIT
+)FILL
+%
+)LINE
+%
+

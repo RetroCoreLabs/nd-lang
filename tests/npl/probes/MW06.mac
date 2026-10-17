@@ -1,0 +1,10 @@
+
+,IOF=*;0
+LDA           ,IOF
+LDA           ,IOF
+)FILL
+)KILL ,IOF
+%
+)LINE
+%
+

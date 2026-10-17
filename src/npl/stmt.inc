@@ -1523,7 +1523,15 @@ static void do_subr(C *c)
             skip_stmt(c);
             return;
         }
-        canon5(nt->text, c->subr);          /* the name in error lines is the LAST entry name (measured: U02 5RELW) */
+        {
+            /* the name in error lines is the LAST entry name (measured: U02 5RELW), in its comma form when it is a MAC
+             * word: 4 IN ,MCDE (MW17) */
+            char key[8];
+            symkey(nt->text, key);
+            memcpy(c->subr, key, sizeof c->subr - 1);
+            c->subr[sizeof c->subr - 1] = 0;
+            if (key[0] == ',') console_entry(c, key, nt);
+        }
         si = find_sym(c, nt->text);
         if (si < 0) si = add_sym(c, nt->text, SK_ENTRY);
         adv(c);
@@ -2146,6 +2154,15 @@ static void result_text(Buf *b, npl_result *r_text, char **dst, size_t *len)
  * after the first has one more empty line before it (measured: Y676, Y693, Y712, Y717, U44, U45). */
 static void listing_entry(C *c, int m, int *nmsg, Buf *out)
 {
+    if (c->lst_raw[m] == 2) {
+        /* the entry warning has one line end in front even after another message, and counts as a message for the next
+         * (measured: MW16 two warnings, MW20 an error after them, MW19 a warning after an error) */
+        buf_str(out, "\n");
+        buf_str(out, c->lst_text[m]);
+        buf_str(out, "\n");
+        (*nmsg)++;
+        return;
+    }
     if (c->lst_raw[m]) {
         /* a line of its own, written like a source line (%****UNDEF: NAME) */
         buf_str(out, "\n");

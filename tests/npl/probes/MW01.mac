@@ -1,0 +1,10 @@
+
+,MCDE=*;0
+LDA           ,MCDE
+LDA           ,MCDE
+)FILL
+)KILL ,MCDE
+%
+)LINE
+%
+

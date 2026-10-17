@@ -1232,6 +1232,43 @@ p('Y264-REL-GOFAR-K', 'INTEGER V\nSUBR S\nIF V=NOTDEF GO FAR SW\nL1: A:=1\nSW: A
 p('Y278-CALL-EQ0-GO', 'SUBR S\nINTEGER V\nCALL S; IF A=0 GO V\nRBUS\n')
 p('Y279-CALL-EQ0-GL', 'INTEGER V\nSUBR S\nCALL S; IF A=0 GO V\nRBUS\n')
 
+# a name that is a MAC word: a comma and its first four characters; the SUBR entry point warning
+p('MW01', 'SUBR S\nINTEGER MCDEF\nA:=MCDEF\nMCDEF:=A\nRBUS\n')
+p('MW02', 'INTEGER INTEN,PRINT,WRITE\nSUBR S\nA:=INTEN+PRINT\nWRITE:=A\nRBUS\n')
+p('MW03', 'SUBR S\nINTEGER MCDEFX\nA:=MCDEFX\nRBUS\n')
+p('MW04', 'SUBR S\nINTEGER MCDE\nA:=MCDE\nRBUS\n')
+p('MW05', 'SUBR S\nINTEGER MCDEF,W\nX.MCDEF BZERO W\nRBUS\n')
+p('MW06', 'SUBR S\nINTEGER IOF\nA:=IOF\nIOF:=A\nRBUS\n')
+p('MW07', 'SUBR S\nINTEGER CLEAR,HANGE\nA:=CLEAR+HANGE\nRBUS\n')
+p('MW08', 'SUBR MCDEF\nMCDEF: A:=1\nGO MCDEF\nRBUS\n')
+p('MW09', 'SUBR S\nGO FAR PRINT\nRBUS\n')
+p('MW10', 'SUBR S\nINTEGER MCDEF\nX.MCDEF BZERO MCDEF\nRBUS\n')
+p('MW11', 'SUBR IOF\nIOF: A:=1\nRBUS\n')
+p('MW12', 'SUBR MCDEF\nMCDEF: A:=1\nRBUS\nSUBR S\nS: A:=2\nRBUS\n')
+p('MW13', 'SUBR MCDEF\nMCDEF: A:=1\nRBUS\nSUBR S\nINTEGER V,W\nX.V BZERO W\nRBUS\n')
+p('MW14', 'SUBR S,MCDEF\nS: A:=1\nMCDEF: A:=2\nRBUS\n')
+p('MW15', 'SUBR S\nMCDEF: A:=1\nGO MCDEF\nRBUS\n')
+p('MW16', 'SUBR MCDEF,PRINT\nMCDEF: A:=1\nPRINT: A:=2\nRBUS\n')
+p('MW17', 'SUBR MCDEF\nINTEGER V,W\nX.V BZERO W\nMCDEF: A:=1\nRBUS\n')
+p('MW18', 'SUBR MCDEF\nA:=1\nRBUS\n')
+p('MW19', 'SUBR S\nINTEGER V,W\nX.V BZERO W\nRBUS\nSUBR MCDEF\nA:=1\nRBUS\n')
+p('MW20', 'SUBR S\nINTEGER V,W\nX.V BZERO W\nX.V BZERO W\nRBUS\nSUBR MCDEF,PRINT\nA:=1\nX.V BZERO W\nRBUS\n')
+p('MW21', 'INTEGER V,W\nX.V BZERO W\nSUBR MCDEF\nA:=1\nRBUS\n')
+
+# a quote whose data expression fails before any name: ERROR IN DATA EXPR with no element
+p('QB01', '" *)KILL 3PITU 3POFU\n')
+p('QB02', '" *"3PITU+3POFU\n')
+p('QB03', '" *"8PPIO -3PIT\n')
+p('QB04', 'SUBR S\n" *)KILL 3PITU 3POFU\nRBUS\n')
+p('QB05', 'SUBR S\n" *"3PITU+3POFU\nRBUS\n')
+p('QB06', '" %\n" *)KILL 3PITU 3POFU\n" *"3PITU+3POFU\n')
+p('QB07', '" *)\n')
+p('QB08', '" *"\n')
+p('QB09', '" *"A\n')
+p('QB10', '" A"B\n')
+p('QB11', '" *A\n')
+p('QB12', '"*"\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):
