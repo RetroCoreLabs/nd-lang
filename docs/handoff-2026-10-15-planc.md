@@ -20,7 +20,13 @@ plan with the outstanding items is `docs/PLAN.md` (phase K, rows K3 and K4, and 
 
 1. The other names in `tests/oracle/TEXT-OPEN`: DCL16, DCL24, LEX54, MAC19, DCL50, DCL64, DCL65, CMD08,
    CMD21, TYN11, LEX77, LEX78, LEX89 and LEX95 (only ENUMERATION gets OUT OF RANGE as a name, mechanism not read).
-   The unknown-name spec explains DCL24 line 8, CMD08 and TYN13 (TYN12 is closed); DCL64 and TYN11 are not explained.
+   The unknown-name spec explains DCL24 line 8 and TYN13 (TYN12 and UNK05 are closed); DCL64 and TYN11 are not explained.
+   CMD08: four of five messages match; the fifth (MISPLACED STATEMENT "MODULE") needs the parse state 2 after the
+   unknown-name declaration and a refused MODULE, and then the real compiler is silent for the rest of the module
+   (no ENDMODULE message), which the order check and catcher notes do not explain. I tried it and took it out:
+   ours then gave INVALID ARRAY FOR INISTACK and MISPLACED ENDMODULE that the real compiler does not. CMD21: needs
+   the $CONSTANT command code read (the name is MISPLACED "KA" at state 1, the rest of the line is dropped, and
+   MODULE is ILLEGAL SYNTAX, not MISPLACED).
 2. J7: `e2e_chat_host` flakes now and then. Waiting on output instead of fixed pauses made it worse (8 and 11
    of 20 runs failed; the unchanged test failed 0 of 20): the screen stream depends on when each line is sent.
    See the J7 row in the plan.
