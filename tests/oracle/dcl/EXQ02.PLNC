@@ -1,0 +1,4 @@
+MODULE exq02
+EXPORT zz1, a, zz2
+INTEGER : a
+ENDMODULE

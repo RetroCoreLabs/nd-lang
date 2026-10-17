@@ -1,0 +1,9 @@
+MODULE exq03
+EXPORT missing
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+PROGRAM : main
+INISTACK stack
+1 =: a
+ENDROUTINE
+ENDMODULE

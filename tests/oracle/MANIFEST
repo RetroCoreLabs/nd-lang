@@ -267,7 +267,6 @@ be/RM13
 be/RM14
 be/RM15
 be/CS09
-dcl/SET02
 dcl/AL01
 dcl/DL01
 dcl/FB01
@@ -807,3 +806,12 @@ exp/MIX05
 exp/MIX06
 exp/MIX07
 exp/MIX08
+dcl/SET01
+dcl/SET03
+dcl/SET04
+dcl/EXQ01
+dcl/EXQ02
+dcl/EXQ03
+dcl/EXQ04
+dcl/EXQ05
+dcl/SET07

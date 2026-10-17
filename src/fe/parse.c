@@ -2057,6 +2057,12 @@ static fe_node *parse_operand(parser *p)
         if (t->sub == '(') {
             next(p);
             n = parse_expr(p, 1);
+            if (n && !p->failed && is_punct(p, ',') && t == p->stmt) {
+                /* a statement that starts with "(1, 3)": a set constant needs its type name,
+                 * the comma is ILLEGAL SYNTAX (probes SET01-SET04, tutorial T1304) */
+                error_syntax(p);
+                return n;
+            }
             if (n && !p->failed && is_punct(p, ',')) {
                 /* "(a, b)" as an operand is a list of values: "pi(1,2)" with a routine
                  * of one parameter is no syntax error but ILLEGAL DATA TYPE "PI" (probe
@@ -5053,6 +5059,22 @@ static void parse_module(parser *p, fe_node *parent)
         }
     }
     forward_types_left(p);                            /* probe TYN08: on the ENDMODULE */
+    {
+        /* An EXPORT name with no declaration in this module (an inner module's does not
+         * count) is the warning IDENTIFIER IN EXPORT, BUT NO DECLARATION on the line of the
+         * ENDMODULE, one for each name in the order they were exported (probes EXQ01-EXQ05,
+         * tutorial T1403). Not measured: the order against the other messages given here. */
+        const planc_result *res = p->res;
+        size_t k;
+        for (k = 0; k < res->nexports; k++) {
+            char buf[160];
+            if (res->exports[k].module != sym_index || find_in(p->sc->syms, res->exports[k].key))
+                continue;
+            snprintf(buf, sizeof buf, "IDENTIFIER IN EXPORT, BUT NO DECLARATION \"%s\"",
+                     res->exports[k].key);
+            diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_EXPORT_NOT_DECLARED, buf);
+        }
+    }
     pop_scope(p);
     if (p->module_broken && is_kw(p, PLANC_KW_ENDMODULE)) {
         /* the module's name was taken, or its main program has no INISTACK: see the

@@ -1,0 +1,6 @@
+MODULE exq05
+EXPORT missing
+MODULE inner
+INTEGER : missing
+ENDMODULE
+ENDMODULE

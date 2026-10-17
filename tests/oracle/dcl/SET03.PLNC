@@ -1,0 +1,12 @@
+MODULE set03
+TYPE smalls = INTEGER RANGE (0:31) SET
+INTEGER ARRAY : stack(0:300)
+smalls : picked
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+smalls (2, 4) =: picked
+(1, 3) =: picked
+2 =: n
+ENDROUTINE
+ENDMODULE

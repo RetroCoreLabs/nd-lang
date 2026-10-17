@@ -5,6 +5,4 @@
 # out; one that differs and is not on this list fails the test.
 ch05/T0504 follow-on messages after INCASE CONTAINS INVALID VALUE inside a FOR (BUGS.md B2)
 ch12/T1212 the real compiler stops with an ND 500 TRAP after its messages (docs/real-compiler-faults.md section 4); no message of ours stands for that
-ch13/T1304 a set constant without its type name ("(1, 3) =: picked") after an error in the line before: the real ILLEGAL SYNTAX "," (BUGS.md B2)
-ch14/T1403 an EXPORT name with no declaration, and a name of another module used ("steps =: n"): the real warning IDENTIFIER IN EXPORT, BUT NO DECLARATION "MISSING" and NOT PREVIOUSLY DECLARED "STEPS"; ours gives neither and says ILLEGAL SYNTAX "STEPS" (BUGS.md B8)
 ch15/T1508 a store into a data-element named SIZE: the real ILLEGAL OPERAND FOR STORE OPERATOR "SIZE" (BUGS.md B8)
