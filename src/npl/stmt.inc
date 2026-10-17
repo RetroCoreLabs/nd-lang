@@ -2073,7 +2073,18 @@ static void stmt(C *c)
         }
         error_at(c, E_STATEMENT, NULL, t);
         skip_stmt(c);
-        c->ghost = 1;
+        /* An operator above element 0x56 at the start of a statement is refused by the main loop itself (5AC9..5ACC: the
+         * element is compared with 0x56 and the larger ones go to ILL. STATEMENT at 5B19 without the expression handler
+         * 5F9B), so the compiler stays outside a SUBR: the next SUBR is taken and the next executable statement is refused
+         * again (measured: GH01 GH02 GH07 GH08 GH10 GH12 for ), GH13 . GH14 = GH15 < GH16 ( GH17 \ GH18 >= GH21 ><
+         * GH23 >>). : and , are the same (GH20 GH24; the lower bound of the expression range is not read in the binary).
+         * =: + - / , a number, A:=1 and a closed quote do set it (GH03..GH05 GH09 GH11 GH19 GH22). */
+        static const char *const NO_GHOST[] = { ".", ">", ">=", "=", "><", "<=", "<", ">>", ">>=", "<<=", "<<", "(", ")", "\\", ":", ",", NULL };
+        int keep = 0;
+        if (t->type == TK_OP)
+            for (int k = 0; NO_GHOST[k]; k++)
+                if (!strcmp(t->text, NO_GHOST[k])) { keep = 1; break; }
+        if (!keep) c->ghost = 1;
         return;
     }
     if (t->type == TK_QUOTE && t->text[0]) {

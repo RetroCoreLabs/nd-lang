@@ -455,6 +455,13 @@ MAC line) as they are; 35 a name, packed six bits a character and looked up (the
 codes 1D..39); 36/37 and 38/39 become a constant (code 3B, kind 1, value in B-0x39); 3C and 3D kind 2 or 3; 3A and the
 operators 3E..6C as they are; anything else is ERROR IN COMPILER.
 
+**A refused statement outside a SUBR** (read 2026-10-17 at 5AC9..5ACC, measured with probes GH01..GH24): for an operator
+element the main loop compares the element with 0x56; a larger one (`.` `=` `<` `>=` `><` `>>` `(` `)` `\`) goes straight to
+ILL. STATEMENT at 5B19 and never reaches the expression handler 5F9B (pointer at 5B20). So such a statement does not put the
+compiler in the state where the next SUBR is refused (ours: `ghost`); `:` and `,` behave the same (measured, the lower bound
+of the range is not read). `=:`, `+`, `-`, `/`, a number, `A:=1` and a closed quote are refused by the expression handler and
+do put it in that state. The lookup that turns the element into the kinds of the range table 5A32 (01..0B) is not read.
+
 **Dispatch in the main loop** (`MAIN_LOOP` 5AB7): `MAIN_ELEMENT_KIND_RANGES` (5A32) on the kind, then for a statement word
 `STMT_DISPATCH_TABLE` (5A39, the handler of each code 1D..3A) and `STMT_CODE_RANGES` (5A57: 2A..39 executable, 24..29
 BASE..RBUS, 1D..23 declarations, 3A `;`). The tables and the computed jumps carry plate and end-of-line comments in Ghidra.

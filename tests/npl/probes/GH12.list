@@ -1,0 +1,15 @@
+
+)9SLPL
+***** ERROR, ILL. STATEMENT
+
+A:=1
+
+***** ERROR, ILL. STATEMENT
+
+SUBR S
+
+***** ERROR, ILL. STATEMENT
+
+A:=2
+RBUS
+@EOF

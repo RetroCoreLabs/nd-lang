@@ -1,0 +1,5 @@
+"8SCSI"
+INTEGER V
+SUBR S
+A:=V
+RBUS
