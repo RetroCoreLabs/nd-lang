@@ -1646,6 +1646,7 @@ static void do_rbus(C *c)
     adv(c);
     if (!c->in_subr && !c->ghost) { error_at(c, E_STATEMENT, NULL, t); skip_stmt(c); return; }
     out_line(c, ")FILL");
+    listing_add(c, t->line + 1, "", 3);
     flush_kill(c, t->line + 1);
     if (c->nnest) {
         report(c, E_NO_FI_OD, NULL, t, t->line + 1, 0);
@@ -2206,6 +2207,13 @@ static void result_text(Buf *b, npl_result *r_text, char **dst, size_t *len)
  * after the first has one more empty line before it (measured: Y676, Y693, Y712, Y717, U44, U45). */
 static void listing_entry(C *c, int m, int *nmsg, Buf *out)
 {
+    if (c->lst_raw[m] == 3) {
+        /* RBUS writes nothing, but the first message after it has the empty line in front like a later one, outside a
+         * SUBR and in the next SUBR alike (measured: LS01 LS05 LS07 LS09 LS10 LS11 EF05 VO02; before any RBUS it has not,
+         * LS04) */
+        (*nmsg)++;
+        return;
+    }
     if (c->lst_raw[m] == 2) {
         /* the entry warning has one line end in front even after another message, and counts as a message for the next
          * (measured: MW16 two warnings, MW20 an error after them, MW19 a warning after an error) */
@@ -2322,7 +2330,11 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
         console_eof(&c);
     }
     else {
-    out_line(&c, "%");
+    /* the source ended inside a SUBR, or after a refused statement outside one, with no RBUS, and the last line written was
+     * an instruction: the % that ends the text stands after 14 blanks (measured: EF01 EF02 EF04 LS02 LS04 LS05); after an
+     * error, a MAC line or nothing it is plain (LS01 LS03 LS06 LS07, Y78 Y399, J05). The rule is read from these results; the
+     * binary path is not read. */
+    out_line(&c, ((c.in_subr || c.ghost) && c.last_instr) ? "              %" : "%");
     out_line(&c, ")LINE");
     out_line(&c, "%");
     buf_str(&c.mac, "\f");

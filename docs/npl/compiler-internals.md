@@ -455,6 +455,15 @@ MAC line) as they are; 35 a name, packed six bits a character and looked up (the
 codes 1D..39); 36/37 and 38/39 become a constant (code 3B, kind 1, value in B-0x39); 3C and 3D kind 2 or 3; 3A and the
 operators 3E..6C as they are; anything else is ERROR IN COMPILER.
 
+**Message names, the listing after RBUS, the end of the text** (measured 2026-10-17):
+- ILL. OPERATION for an operation the register cannot do names the last name the statement read: `V/`, `V+`, `A:=V/` name
+  `-V-`; `A:=` names `-A-` because A is that name (VO01..VO08, X01).
+- In the listing the first message after an RBUS has an empty line in front, as a second message has, outside a SUBR and in
+  the next SUBR alike; before any RBUS it has not (LS01..LS11, EF05, VO02).
+- When the source ends inside a SUBR, or after a refused statement outside one, with no RBUS, and the last line written was
+  an instruction, the closing `%` stands after 14 blanks; after an error's empty line, a MAC line or nothing it is plain
+  (EF01..EF04, LS01..LS07, Y78, Y399, J05). Read from these results; where the binary does it is not read.
+
 **A command line lost with an error** (measured 2026-10-17, probes QC01..QC09): an error that has already read the line end
 (a lone `"`, `A:=1"`) throws the whole next line away, and a command line goes the same way: `@MAC` and `@EOF` there have no
 effect and the line after them is read as source. A command is element 0A, carried out by the main loop when it reaches it as

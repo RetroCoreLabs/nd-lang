@@ -1,0 +1,5 @@
+SUBR S
+RBUS
+5
+A:=2
+RBUS

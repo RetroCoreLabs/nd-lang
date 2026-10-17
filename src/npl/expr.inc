@@ -236,6 +236,15 @@ static void err_op(C *c, const char *elem, Tok *at)
     skip_stmt(c);
 }
 
+/* ILL. OPERATION for an operation the register R cannot do: the element is the last name the statement read, the register
+ * itself when it is the only one (A:= is -A-; V/ and A:=V/ are -V-, measured: VO01 VO03 VO04 VO05 VO07) */
+static void err_op_r(C *c, int R, Tok *at)
+{
+    char nm[8];
+    last_name_read(c, nm);
+    err_op(c, nm[0] ? nm : REGNAME[R], at);
+}
+
 /* a name after a period that is not a displacement: ERROR IN EXPR. (measured: U02 L.S0) */
 static void err_expr(C *c, const char *elem, Tok *at)
 {
@@ -244,7 +253,8 @@ static void err_expr(C *c, const char *elem, Tok *at)
 }
 
 /* the operand could not be read: when a word stands there it is the element named, and it is read over
- * (measured: X12 "THEN A:= FI" names -FI- and the FI is gone); at the end of the line the register is named */
+ * (measured: X12 "THEN A:= FI" names -FI- and the FI is gone); at the end of the line the last name read is named, which is
+ * the register for A:= (X01) and the variable for V/ and A:=V/ (VO01 VO03 VO05 VO07) */
 static void err_op_bad(C *c, const char *regname, Tok *at)
 {
     if (is_op(c, ",") && peek_at(c, 1)->type == TK_ID) {
@@ -264,7 +274,11 @@ static void err_op_bad(C *c, const char *regname, Tok *at)
         skip_stmt(c);
         return;
     }
-    err_op(c, regname, at);
+    {
+        char ln[8];
+        last_name_read(c, ln);
+        err_op(c, ln[0] ? ln : regname, at);
+    }
 }
 
 /* One expression statement: the chain of operations on one primary register. */
@@ -441,11 +455,11 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                         err_op(c, sw, t);
                         return;
                     }
-                    err_op(c, REGNAME[R], t);
+                    err_op_r(c, R, t);
                     return;
                 }
                 if (w == W_XOR) {
-                    if (!reg_is16(R) || v.kind != O_REG || !reg_is16(v.reg)) { err_op(c, REGNAME[R], t); return; }
+                    if (!reg_is16(R) || v.kind != O_REG || !reg_is16(v.reg)) { err_op_r(c, R, t); return; }
                     rfield(f6, 'S', v.reg);
                     rfield(f10, 'D', R);
                     emit_zero_cmd(c, "REXO", f6, f10, NULL);
@@ -453,7 +467,7 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                 }
                 if (w == W_BONE || w == W_BZERO) {
                     char bit[24];
-                    if (!reg_is16(R)) { err_op(c, REGNAME[R], t); return; }
+                    if (!reg_is16(R)) { err_op_r(c, R, t); return; }
                     octal(bit, v.val * 8);          /* BSET takes the bit number times 8 (measured: 3 -> 30, 7 -> 70) */
                     if (zero_primary) f10[0] = 0;       /* 0 BZERO 0: the zero register, no destination (U17) */
                     else rfield(f10, 'D', R);
@@ -466,7 +480,7 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                     char b[24];
                     long n = v.val;
                     const char *ty = w == W_SHZ ? "ZIN" : w == W_SH ? "" : w == W_SHR ? "ROT" : "LIN";
-                    if (shift_mn(R, &smn) < 0) { err_op(c, REGNAME[R], t); return; }
+                    if (shift_mn(R, &smn) < 0) { err_op_r(c, R, t); return; }
                     if (n < 0) { neg = 1; n = -n; }
                     img_clear(&im);
                     img_put(&im, COL_MN, smn);
@@ -487,7 +501,7 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
              * the real lexer (4E, LEXER_TWO_CHAR_OPERATORS 0x5D27) */
             int ones = !strcmp(t->text, "-,");
             char g6[8], g10[8];
-            if (!reg_is16(R)) { err_op(c, REGNAME[R], t); return; }
+            if (!reg_is16(R)) { err_op_r(c, R, t); return; }
             adv(c);
             rfield(g6, 'D', R);
             rfield(g10, 'S', R);
@@ -571,7 +585,7 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                 adv(c);
                 at = cur(c);
                 rc = parse_operand(c, &o);
-                if (rc < 0 || o.kind != O_REG || !reg_is16(R) || !reg_is16(o.reg)) { err_op(c, REGNAME[R], at); return; }
+                if (rc < 0 || o.kind != O_REG || !reg_is16(R) || !reg_is16(o.reg)) { err_op_r(c, R, at); return; }
                 rfield(f6, 'S', o.reg);
                 rfield(f10, 'D', R);
                 emit_zero_cmd(c, "SWAP", f6, f10, NULL);
@@ -618,7 +632,7 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                 }
                 if (o.kind == O_REG) {
                     const char *rm = ch == '+' ? "RADD" : ch == '-' ? "RSUB" : ch == '&' ? "RAND" : ch == '|' ? "RORA" : NULL;
-                    if (!rm || !reg_is16(R) || !reg_is16(o.reg)) { err_op(c, REGNAME[R], at); return; }
+                    if (!rm || !reg_is16(R) || !reg_is16(o.reg)) { err_op_r(c, R, at); return; }
                     rfield(f6, 'S', o.reg);
                     rfield(f10, 'D', R);
                     if (ch == '+' && is_op(c, "+") && peek_at(c, 1)->type == TK_NUM && peek_at(c, 1)->val == 1) {
@@ -662,12 +676,12 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                     }
                     if (L && small(v)) { snprintf(mn, sizeof mn, "AA%s", L); emit_num_arg(c, mn, v); continue; }
                         if (R == R_A) { emit_literal(c, ch == '+' ? "ADD" : "SUB", o.val); continue; }
-                        err_op(c, REGNAME[R], at);
+                        err_op_r(c, R, at);
                         return;
                     }
                     if (ch == '*' && R == R_A) { emit_literal(c, "MPY", o.kind == O_ZERO ? 0 : o.val); continue; }   /* NSECT*76 (U29) */
                     if ((ch == '&' || ch == '|') && R == R_A) { emit_literal(c, ch == '&' ? "AND" : "ORA", o.val); continue; }
-                    err_op(c, REGNAME[R], at);
+                    err_op_r(c, R, at);
                     return;
                 }
                 if (o.kind == O_ADDR) {
@@ -706,7 +720,7 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                     continue;
                 }
                 if (o.kind == O_FLOAT) {
-                    if (emit_float(c, R, ch, o.text) < 0) { err_op(c, REGNAME[R], at); return; }
+                    if (emit_float(c, R, ch, o.text) < 0) { err_op_r(c, R, at); return; }
                     continue;
                 }
                 if (o.kind == O_VAR || o.kind == O_ARRAY || o.kind == O_CHAIN) {
@@ -717,7 +731,7 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                     emit_var(c, m, o.sym, o.kind == O_CHAIN, 0);
                     continue;
                 }
-                err_op(c, REGNAME[R], at);
+                err_op_r(c, R, at);
                 return;
             }
         }

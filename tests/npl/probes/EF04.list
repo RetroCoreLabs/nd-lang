@@ -1,0 +1,6 @@
+
+A:=1
+***** ERROR, ILL. STATEMENT
+
+L1: A:=2
+@EOF

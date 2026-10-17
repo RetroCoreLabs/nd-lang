@@ -806,7 +806,9 @@ typedef struct {
     int nnest;
     int curbase;         /* index of the open BASE header or -1 */
     int indisp;
-    int disp_open;           /* a DISP was read (it worked or failed) and its PSID has not come: a PSID without one is ILL. STATEMENT (PS01..PS05) */
+    int disp_open;
+    int last_instr;          /* the last line of text written was an instruction (from the line image), not a label, a MAC line,
+                              * a declaration or the empty line of an error */           /* a DISP was read (it worked or failed) and its PSID has not come: a PSID without one is ILL. STATEMENT (PS01..PS05) */
     int disp_err;            /* an ILL. DISP was reported: the statement after it is an ILL. STATEMENT (Y72, Y213, Y224..Y227) */
     int psid_refused;        /* a DISP was ended by a statement it does not take: the next PSID is an ILL. STATEMENT (Y634, Y635) */
     long dispval;
@@ -825,7 +827,7 @@ typedef struct {
     int dexpr_float;         /* the data expression was a floating constant (type 3, written [1.5) */
     int *lst_line;           /* every message for the listing: the line counter when it came, and its text after the place */
     char (*lst_text)[128];
-    int *lst_raw;            /* 1: a line of its own in the listing (%****UNDEF: NAME), not a message; 2: the entry warning */
+    int *lst_raw;            /* 1: a line of its own in the listing (%****UNDEF: NAME), not a message; 2: the entry warning; 3: an RBUS */
     int nlst, caplst;
     int quote_kept;          /* the quote reader stopped at = in a quote that is not closed: ILL. ELEM, and the rest of the line is not lost (Y622) */
     int quiet_next;          /* the error of the next report() has been written already (the unclosed quote) */
@@ -901,6 +903,7 @@ static void note_lines(C *c, size_t count)
 
 static void out_line(C *c, const char *s)
 {
+    c->last_instr = 0;
     note_lines(c, 1);
     buf_str(&c->mac, s);
     buf_str(&c->mac, "\n");
@@ -922,6 +925,7 @@ static void img_out(C *c, Img *m)
     while (e > 0 && m->b[e - 1] == ' ') e--;
     m->b[e] = 0;
     out_line(c, m->b);
+    c->last_instr = 1;
 }
 
 static void octal(char *dst, long v)

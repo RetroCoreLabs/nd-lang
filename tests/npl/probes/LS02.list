@@ -1,0 +1,9 @@
+
+SUBR S
+RBUS
+A:=1
+
+***** ERROR, ILL. STATEMENT
+
+A:=2
+@EOF

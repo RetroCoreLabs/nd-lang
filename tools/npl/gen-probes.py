@@ -1351,6 +1351,34 @@ p('GP04', 'INTEGER POINTER RP\nSUBR S\nA:="RP"\nRBUS\n')
 p('GP05', 'A:=1\nINTEGER POINTER RP\nA:="RP"\nA:=RP\nRBUS\n')
 p('GP06', 'INTEGER POINTER RP\nSUBR S\nA:=RP\nRP:=A\nGO RP\nRBUS\n')
 
+# ILL. OPERATION names the last name the statement read: V/ is -V-, A:= is -A-
+p('VO01', 'SUBR S\nINTEGER V\nV/\nRBUS\n')
+p('VO02', 'INTEGER V\nSUBR S\nRBUS\nV/\n')
+p('VO03', 'SUBR S\nINTEGER V\nV+\nRBUS\n')
+p('VO04', 'SUBR S\nINTEGER V\nV/2\nRBUS\n')
+p('VO05', 'SUBR S\nINTEGER V\nA:=V/\nRBUS\n')
+p('VO06', 'INTEGER V\nSUBR S\nV-\nRBUS\n')
+p('VO07', 'SUBR S\nINTEGER V\nV/;A:=1\nRBUS\n')
+p('VO08', 'SUBR S\nINTEGER V\nX/\nRBUS\n')
+
+# the first message after an RBUS has an empty line in front in the listing; the closing % after 14 blanks when the source ends in a SUBR after an instruction
+p('LS01', 'SUBR S\nRBUS\nA:=1\n')
+p('LS02', 'SUBR S\nRBUS\nA:=1\nA:=2\n')
+p('LS03', 'INTEGER V\nV/\n')
+p('LS04', 'INTEGER V\nV/\nA:=1\n')
+p('LS05', 'SUBR S\nRBUS\nINTEGER V\nV/\nA:=1\n')
+p('LS06', 'A:=1\n')
+p('LS07', 'SUBR S\nRBUS\n5\n')
+p('LS08', 'SUBR S\nINTEGER V\nRBUS\nV/\n')
+p('LS09', 'SUBR S\nRBUS\nSUBR S2\nA:=\nRBUS\n')
+p('LS10', 'SUBR S\nA:=1\nRBUS\nINTEGER V\nSUBR S2\nA:=\nRBUS\n')
+p('LS11', 'SUBR S\nRBUS\nINTEGER V\nV:=\n')
+p('EF01', 'SUBR S\nA:=1\n')
+p('EF02', 'A:=1\nA:=2\n')
+p('EF03', 'SUBR S\nA:=1\nRBUS\nA:=2\nA:=3\n')
+p('EF04', 'A:=1\nL1: A:=2\n')
+p('EF05', 'SUBR S\nRBUS\n5\nA:=2\nRBUS\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):

@@ -1,0 +1,9 @@
+
+V=*;0
+LDA    I     (V
+COPY  DA  SA  CM2
+)FILL
+%
+)LINE
+%
+
