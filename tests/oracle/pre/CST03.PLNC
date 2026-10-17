@@ -1,0 +1,4 @@
+$CONSTANT ka=1
+$CONSTANT ka=2 =: q
+MODULE m
+ENDMODULE

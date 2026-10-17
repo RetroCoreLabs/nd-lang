@@ -25,8 +25,13 @@ plan with the outstanding items is `docs/PLAN.md` (phase K, rows K3 and K4, and 
    unknown-name declaration and a refused MODULE, and then the real compiler is silent for the rest of the module
    (no ENDMODULE message), which the order check and catcher notes do not explain. I tried it and took it out:
    ours then gave INVALID ARRAY FOR INISTACK and MISPLACED ENDMODULE that the real compiler does not. CMD21: needs
-   the $CONSTANT command code read (the name is MISPLACED "KA" at state 1, the rest of the line is dropped, and
-   MODULE is ILLEGAL SYNTAX, not MISPLACED).
+   the $CONSTANT command code read. Probes pre/CST01-CST03 (real results kept) show that after MISPLACED "KA" the
+   FIRST WORD OF THE NEXT LINE is taken into the failed statement: INTEGER (CST01) is swallowed and its colon is
+   ILLEGAL SYNTAX, a lone 7 (CST02) gives EXPRESSION DOES NOT STORE A VALUE, MODULE (CMD21, CST03) is ILLEGAL SYNTAX.
+   So the failed command line seems not to end its statement. The statement kind 14 goes to 0800614B, which reads
+   the name with 0800C652 and raises the error at 0800514A; the symbol reader 0800BF1A has a put-back queue at
+   08008FA4/08008FA8. Not read: why the line end is lost. Ghidra has no PLANC-500 G loaded; the text
+   nd500/planc-500-g00.asm was used.
 2. J7: `e2e_chat_host` flakes now and then. Waiting on output instead of fixed pauses made it worse (8 and 11
    of 20 runs failed; the unchanged test failed 0 of 20): the screen stream depends on when each line is sent.
    See the J7 row in the plan.
