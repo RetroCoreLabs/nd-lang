@@ -1502,8 +1502,7 @@ static fe_type *parse_type(parser *p)
          *
          * Believed before: ILLEGAL SYNTAX "<name>", kept "because one message for every
          * place would be a guess". Fourteen places were probed since.
-         * Still open: what follows the first message in an IMPORT of a routine, after
-         * CONVERT and before ARRAY (probes TYN09, TYN11, TYN12: BUGS.md B2). */
+         * Still open: what follows the first message in an IMPORT of a routine (probe TYN09: BUGS.md B2). */
         const planc_token *after = peek1(p);
         if (after->kind == PLANC_TOK_KEYWORD && after->sub == PLANC_KW_POINTER) {
             fe_sym *y = forward_type(p, t);
@@ -2333,6 +2332,15 @@ static fe_node *parse_expr(parser *p, int min)
                 call->type = tn->type;
                 if (strcmp(y->key, "FORCE") == 0 && !p->failed)
                     check_force(p, t, left->type, tn->type);
+                if (strcmp(y->key, "CONVERT") == 0 && !p->failed && tn->type == &p->ty_err) {
+                    /* the type was a name that is not declared (its message is out already) and
+                     * the type parser returned the error marker: CONVERT goes on, warns, and the
+                     * call is ILLEGAL DATA TYPE (probe TYN11) */
+                    diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_CONVERT,
+                            "ILLEGAL DATA-ELEMENT TO BE CONVERTED");
+                    error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+                    p->failed = 0;
+                }
             } else if (y->type->nparams == 1) {
                 /* the right side of IN is a set, a list or an implied range (RM 5645) */
                 int saved = p->ranges;
