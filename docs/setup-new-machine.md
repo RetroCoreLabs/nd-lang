@@ -34,11 +34,30 @@ say NOT RUN, never passed, when a file is missing. The list, the sizes and how e
 | `NDLINK_XMP_LIB`, `NDLINK_INTERF_LIB`, `NDLINK_SCREEN_LIB`, `NDLINK_VTM_LIB` | chat and screen libraries | `~/npc-chat/root/SYSTEM/` |
 | `ND100X`, `ND100_IMAGE` | the `nd100x` emulator and a pack image with SINTRAN, `BRF-LINKER-C01` and `PLANC-1BANK-F00` (only `e2e_nd100`, 14 minutes) | `~/repos/nd100x/build/bin/nd100x`, `~/repos/nd100x/BIGDISK0-K-100.IMG` |
 
-Not solved yet: a script that makes the private SINTRAN root from named sources (plan item J2). The script that
-makes it today, `populate-system.sh`, lives in the owner's `~/ND500USERS`, not in this repository, and the
-Norsk Data files in it are not in the repository either (question Q16). On a new machine you need them from
-the owner.
+`tools/make-sintran-root.sh ROOT SOURCE_DIR [SOURCE_DIR ...]` makes the private SINTRAN root (the folder
+`SINTRAN_ROOT` names). It copies every plain file of each source folder into `ROOT/SYSTEM` with the name in
+upper case (the first folder that holds a name wins), makes `GUEST`, `SCRATCH` and `CHAT`, takes
+`PLANC-500-G00.DOM` from `nd500/` of this repository when no source holds it, and lists what is missing.
+Needed: `PLANC-500-G00.DOM`, `LINKER-B01.DOM`, `.INIT`, `.HELP`, `LINKER-AUTO-PLNC.JOB`, `PLANC-LIB.NRF`,
+`MON-CALL-LIB-A00.NRF` (exit status 1 without them). Chat gates only: `XMP-500-B02.NRF`, `INTERF.NRF`,
+`COBOL-85-LIB.NRF` (a warning). Tested 2026-10-19 in a copy in the WSL home: with the owner's sources it made a
+root of 88 files whose six library and domain files have the same MD5 sums as the ones in `~/npc-oracle-root`
+and `~/npc-chat/root`. Source folders that held those files on the main machine (the Norsk Data files are not in
+this repository, question Q16):
 
+| file | folder on the main machine |
+|---|---|
+| `LINKER-B01.*`, `LINKER-AUTO-PLNC.JOB`, `PLANC-LIB.NRF` | the vendor tree's `500/ND500USERS/SYSTEM` (also `500/nd-linker` for the linker files) |
+| `MON-CALL-LIB-A00.NRF` | `SYSTEM/` of several images unpacked in `~/npc-vtm-search/img-nrf/` (images 1, 12, 13 give the same MD5 sum) |
+| `XMP-500-B02.NRF` | the vendor tree's `tingo/extracted/coslib` |
+| `INTERF.NRF` | the vendor tree's `tingo/extracted/planc-screen-h` |
+| `COBOL-85-LIB.NRF` | the vendor tree's `500/ND500USERS/SYSTEM` |
+
+Not verified: which image number is the right source of `MON-CALL-LIB-A00.NRF` (only that the MD5 sums are the
+same); whether the gates need more files in `SYSTEM/` than the list above (the old root held 58 files, the
+script's test root 88; the gates were not run against the new root); whether `e2e_chat_host` needs the `SYSTEM`
+user folder (the script does not make one; it sets `PLANC_SINTRAN_USER=SYSTEM`); the `nd500x.ini` file of the
+old root (not made). The old `populate-system.sh` is not in this repository.
 ## 4. Run everything
 
     tools/run-gates.sh [--nd100] [BUILD_DIR]

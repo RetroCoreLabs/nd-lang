@@ -3498,3 +3498,11 @@ have a real output.
 
 Also on `tests/tutorial/OPEN`, under entries that exist: `ch15/T1509` (`BYTES : built := $DATE`, B6),
 `ch16/T1601` (REAL, B3), `ch16/T1605` (an inline assembly line, A1).
+
+## J3 - The chat measurement scripts are not in the repository (opened 2026-10-19)
+
+Plan item J3 (move the chat measurement scripts into `tools/`) was stopped. Of the scripts named in
+`docs/repo-hygiene.md`, only `tools/oracle/chat100-run/decode.py` and `tn.py` are tracked. The 18 others
+(`chat-*.sh`, `chat-*.py`, `chat-tn.py`) live in the scratch folder `~/npc-chat/scripts` of an earlier
+session, with `sin/*.sh`; at least `chat-setup.sh` holds drive paths of that machine. They
+stay outside until the owner says which are kept.
