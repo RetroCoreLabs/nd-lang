@@ -140,6 +140,7 @@ typedef struct {
                                         of the error type */
     int                in_addr;      /* the operand of ADDR is being read */
     const planc_token *call_name;    /* the standard routine whose argument list is being read */
+    int                go_extra;     /* REQUIRE ELSE errors of a CASE left by a lost GO (FGOP08) */
     const planc_token *go_label;     /* the name behind that GO */
     int                no_postfix;   /* 1: the operand read next takes no index list and
                                         no component after it (the operand of ADDR) */
@@ -537,6 +538,12 @@ static void error_text(parser *p, const planc_token *t, planc_diag_id id, const 
     if (p->failed)
         return;
     p->failed = 1;
+    diag_at(p, t, PLANC_SEV_ERROR, id, text);
+}
+
+/* An error that is given however often it is asked for, without ending the statement. */
+static void error_text_at_force(parser *p, const planc_token *t, planc_diag_id id, const char *text)
+{
     diag_at(p, t, PLANC_SEV_ERROR, id, text);
 }
 
@@ -3517,6 +3524,10 @@ static int go_lost_end(parser *p, const char *word)
         return 0;
     snprintf(buf, sizeof buf, "EXPECTS \"%s\" ILLEGAL SYNTAX \"GO\"", word);
     diag_at(p, p->go_lost, PLANC_SEV_ERROR, PLANC_D_EXPECTS, buf);
+    while (p->go_extra-- > 0)
+        diag_at(p, p->go_lost, PLANC_SEV_ERROR, PLANC_D_TYPE_CHECK,
+                "REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS");
+    p->go_extra = 0;
     go_pair(p);
     p->failed = 1;
     return 1;
@@ -3942,7 +3953,42 @@ static fe_node *parse_statement(parser *p)
                 has_else = 1;
                 add(p, n, parse_statements(p));
             }
-            if (!broken && !has_else && is_kw(p, PLANC_KW_ENDCASE) &&
+            if (!broken && !has_else && (is_kw(p, PLANC_KW_ENDCASE) || p->go_lost) && sel &&
+                (!p->failed || p->go_lost) && p->res->opt.target_machine == 100) {
+                /* PLANC-100 F: an ERROR for every value of the selector without an INCASE, at
+                 * the ENDCASE (probes FDCL51 and the others of the CASE group in
+                 * tests/oracle100-fe; BE09 gives it twice). The values counted are 0 to 255
+                 * at most. */
+                int lo = 0, hi = 255, v, missing = 0;
+                int ignore_incase = 0;
+                if (sc == C_ENUM) {
+                    const fe_sym *f;
+                    hi = -1;
+                    for (f = sel->type->fields; f; f = f->next)
+                        hi++;
+                } else if (sc == C_BOOL || sc == C_PTR) {
+                    ignore_incase = 1;      /* all 256 are missing (probe FTYP11) */
+                } else if (!small_range_fails(sel->type) && sel->type &&
+                           sel->type->kind == TY_INTEGER && sel->type->has_range &&
+                           sel->type->range_known) {
+                    /* a small range (the one that gets no OUT OF RANGE): the values the bits of
+                     * its highest value can hold - (1:5) gives 0 to 7 (probe FDCL48); any other
+                     * integer selector (the one that gets OUT OF RANGE) counts 0 to 255 */
+                    int bits = 1;
+                    while (bits < 8 && (1 << bits) <= sel->type->hi)
+                        bits++;
+                    hi = (1 << bits) - 1;
+                }
+                for (v = lo; v <= hi; v++)
+                    if (ignore_incase || !(all[v >> 3] & (1u << (v & 7))))
+                        missing++;
+                if (p->go_lost)
+                    p->go_extra = missing;  /* given between the EXPECTS and the GO again */
+                else
+                    while (missing-- > 0)
+                        error_text_at_force(p, tk(p), PLANC_D_TYPE_CHECK,
+                                            "REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS");
+            } else if (!broken && !has_else && is_kw(p, PLANC_KW_ENDCASE) &&
                 (sc == C_BOOL || sc == C_PTR || (sc == C_ENUM && !covers(sel->type, all))))
                 /* no ELSE, and not every value of the selector has its INCASE (probes
                  * TYP11, TYP16, TYP18; an integer selector gets no such warning) */
