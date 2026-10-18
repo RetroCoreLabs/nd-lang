@@ -120,24 +120,108 @@ typedef struct
     uint32_t n, cap;
 } fe_buf;
 
+/**
+ * @brief Sets a buffer to empty, with no storage.
+ *
+ * @param b The buffer.
+ */
 void fe_buf_init(fe_buf *b);
+
+/**
+ * @brief Appends one byte to a buffer; the buffer grows as needed.
+ *
+ * Out of memory ends the program (support.c).
+ *
+ * @param b The buffer.
+ * @param c The byte, taken as a char.
+ */
 void fe_buf_put(fe_buf *b, int c);
+
+/**
+ * @brief Frees the storage of a buffer and sets it to empty.
+ *
+ * @param b The buffer.
+ */
 void fe_buf_free(fe_buf *b);
 
+/**
+ * @brief Takes memory that lives as long as the result.
+ *
+ * The block is aligned to 8 bytes and is not cleared. It is freed with the result.
+ * Out of memory ends the program (support.c).
+ *
+ * @param res The result that owns the block.
+ * @param n   Size in bytes.
+ * @return The block; never NULL.
+ */
 void *fe_alloc(planc_result *res, size_t n);
-/* Copies n bytes and adds a NUL. The bytes may themselves contain NULs. */
+
+/**
+ * @brief Copies n bytes and adds a NUL. The bytes may themselves contain NULs.
+ *
+ * @param res The result that owns the copy.
+ * @param s   The bytes.
+ * @param n   Number of bytes.
+ * @return The copy, owned by the result; never NULL.
+ */
 char *fe_strndup(planc_result *res, const char *s, size_t n);
 
+/**
+ * @brief Appends a token to the token list of the result.
+ *
+ * @param res The result.
+ * @param t   The token, copied.
+ */
 void fe_push_token(planc_result *res, const planc_token *t);
-/* Puts the tokens in source order. Comment tokens found while a longer token (a string
- * with a comment inside it) was being read are pushed before that token. */
+
+/**
+ * @brief Puts the tokens in source order.
+ *
+ * Comment tokens found while a longer token (a string with a comment inside it) was being
+ * read are pushed before that token.
+ *
+ * @param res  The result.
+ * @param from Index of the first token of the source to sort.
+ */
 void fe_sort_tokens(planc_result *res, size_t from);
 
+/**
+ * @brief Adds a message to the result.
+ *
+ * @param res           The result.
+ * @param sev           Severity.
+ * @param id            Message id.
+ * @param from_compiler 1 when the text is one of the real compiler, 0 when it is ours.
+ * @param at            The token the message is about; its place is the place of the message.
+ * @param text          The text, copied.
+ */
 void fe_diag(planc_result *res, planc_severity sev, planc_diag_id id, int from_compiler,
              const planc_token *at, const char *text);
+
+/**
+ * @brief Adds a source to the list of files of the result.
+ *
+ * @param res The result.
+ * @param src The source; the result frees it when it is not file 0.
+ * @return The index of the file in the list.
+ */
 int fe_add_file(planc_result *res, const planc_source *src);
-/* Notes that the compile must fail because of the command at `at` (fe_refusal above). */
+
+/**
+ * @brief Notes that the compile must fail because of the command at `at` (fe_refusal above).
+ *
+ * @param res  The result.
+ * @param at   The token of the command.
+ * @param what Why, copied.
+ */
 void fe_refuse(planc_result *res, const planc_token *at, const char *what);
+
+/**
+ * @brief Hands a malloc block to the result, which frees it with planc_free().
+ *
+ * @param res   The result.
+ * @param block The block; its pointer stays valid until planc_free().
+ */
 void fe_keep(planc_result *res, void *block);
 
 /* ---- types ---------------------------------------------------------------------------- */
@@ -422,18 +506,46 @@ struct fe_node
 };
 
 /* Phases */
-/* Lexes one source and appends its tokens (ending with an end-of-file token) to
- * res->tokens. `file` is its index in res->files, `global_base` the number of lines the
- * compiler has read before this file's first line. Returns the number of lines read. */
+
+/**
+ * @brief Lexes one source and appends its tokens (ending with an end-of-file token) to
+ *        res->tokens.
+ *
+ * @param res         The result.
+ * @param src         The source.
+ * @param file        Its index in res->files.
+ * @param global_base The number of lines the compiler has read before this file's first line.
+ * @return The number of lines read.
+ */
 uint32_t fe_lex(planc_result *res, const planc_source *src, int file, uint32_t global_base);
-/* Lexes the text a macro call stands for and appends its tokens (ending with an
- * end-of-file token). `file` is the index of `src` in res->files. Every token and every
- * message gets the line of `call` (probe MAC03). */
+
+/**
+ * @brief Lexes the text a macro call stands for and appends its tokens (ending with an
+ *        end-of-file token).
+ *
+ * Every token and every message gets the line of `call` (probe MAC03).
+ *
+ * @param res  The result.
+ * @param src  The text of the expansion.
+ * @param file The index of `src` in res->files.
+ * @param call The token of the macro call.
+ */
 void fe_lex_expansion(planc_result *res, const planc_source *src, int file,
                       const planc_token *call);
+
+/**
+ * @brief Parses and binds the token list of the result; messages are added to the result.
+ *
+ * @param res The result, after fe_lex().
+ */
 void fe_parse(planc_result *res);
-/* Fills in the texts of the symbols (name, type_text, alias, exported) once the parser is
- * done: support.c. */
+
+/**
+ * @brief Fills in the texts of the symbols (name, type_text, alias, exported) once the
+ *        parser is done: support.c.
+ *
+ * @param res The result, after fe_parse().
+ */
 void fe_symbols_finish(planc_result *res);
 /*
  * The sizes of data on one target machine: one row of the table in layout.inc. Sizes are
@@ -491,16 +603,46 @@ typedef struct target_layout
                                        limit is worked out first (PLANC-500 G) */
 } target_layout;
 
-/* The row for planc_options.data_layout (0 and 500: the ND-500; 100: the ND-100). */
+/**
+ * @brief Gives the row of sizes for a target machine.
+ *
+ * @param data_layout The value of planc_options.data_layout: 0 and 500 are the ND-500, 100
+ *                    the ND-100.
+ * @return The row; static, never freed.
+ */
 const target_layout *fe_layout(int data_layout);
-/* layout.inc: the unused byte in front of BYTES with an odd lowest index (ND-100): 0 or 1 */
+
+/**
+ * @brief Gives the unused byte in front of BYTES with an odd lowest index (ND-100), layout.inc.
+ *
+ * @param L The row of the target machine.
+ * @param y The data-element.
+ * @return 0 or 1.
+ */
 uint32_t fe_bytes_pad(const target_layout *L, const fe_sym *y);
-/* Which row entry a simple type is. Returns 0 for a type that is none of them (an array, a
- * record, a set) or an INTEGER RANGE whose bounds are not known. */
+
+/**
+ * @brief Tells which row entry a simple type is.
+ *
+ * @param t The type.
+ * @param k Out: the entry.
+ * @return 1 on success; 0 for a type that is none of them (an array, a record, a set) or
+ *         an INTEGER RANGE whose bounds are not known.
+ */
 int fe_layout_kind(const fe_type *t, layout_kind *k);
-/* Where element `index` of a BOOLEAN ARRAY PACKED (BITS) lies: the byte counted from the
- * start of the array and the bit counted from the top of that byte. 0: no such array, or
- * the index is outside its bounds. The rule and its probes: layout.inc. */
+
+/**
+ * @brief Tells where element `index` of a BOOLEAN ARRAY PACKED (BITS) lies.
+ *
+ * The rule and its probes: layout.inc.
+ *
+ * @param L     The row of the target machine.
+ * @param y     The data-element.
+ * @param index The index of the element.
+ * @param byte  Out: the byte counted from the start of the array.
+ * @param bit   Out: the bit counted from the top of that byte.
+ * @return 1 on success; 0 when there is no such array or the index is outside its bounds.
+ */
 int fe_bit_element(const target_layout *L, const fe_sym *y, int32_t index, uint32_t *byte,
                    uint32_t *bit);
 

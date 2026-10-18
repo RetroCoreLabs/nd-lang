@@ -67,11 +67,22 @@ typedef struct
     int head_end;       /* 1: the head-end work of the module (4FCD) is due */
 } fe_order_out;
 
-/* The state a program starts in: 1 (08008E24 is set to 1 at 0800CE06). */
+/**
+ * @brief Sets the state a program starts in: 1 (08008E24 is set to 1 at 0800CE06).
+ *
+ * @param o The order state to set.
+ */
 void fe_order_init(fe_order *o);
 
-/* The check. `kind` is the symbol kind of the first word of the statement (0-0x57), `klass` the
- * class nibble of its symbol entry. Updates o->state. */
+/**
+ * @brief Runs the statement order check of the real compiler.
+ *
+ * @param o     The order state; o->state is updated when the statement is allowed.
+ * @param kind  Symbol kind of the first word of the statement, 0 to 0x57.
+ * @param klass Class nibble of its symbol entry.
+ * @return What the caller must do besides setting the state; out.allowed is 0 for MISPLACED
+ *         STATEMENT. There is no other error return.
+ */
 fe_order_out fe_order_check(fe_order *o, int kind, int klass);
 
 #endif /* FE_ORDER_H */

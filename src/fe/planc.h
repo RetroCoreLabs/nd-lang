@@ -25,10 +25,34 @@ extern "C"
 
     typedef struct planc_source planc_source;
 
-    /* Copies the text. The parity bit (bit 7) of every byte is ignored when reading, because
- * SINTRAN text files carry it. Line ends may be CR LF, LF or CR. */
+    /**
+     * @brief Makes a source from a text in memory.
+     *
+     * Copies the text. The parity bit (bit 7) of every byte is ignored when reading, because
+     * SINTRAN text files carry it. Line ends may be CR LF, LF or CR.
+     *
+     * @param name Name of the source, copied; used in messages.
+     * @param text The bytes of the text, copied; they need not end in a NUL.
+     * @param len  Number of bytes in text.
+     * @return The source, to be freed with planc_source_free() or handed to the library
+     *         (the include callback of planc_options). Never NULL: when memory runs out the
+     *         library ends the program.
+     */
     planc_source *planc_source_from_buffer(const char *name, const char *text, size_t len);
+
+    /**
+     * @brief Frees a source made by planc_source_from_buffer().
+     *
+     * @param src The source, or NULL (then nothing happens).
+     */
     void planc_source_free(planc_source *src);
+
+    /**
+     * @brief Gives the name a source was made with.
+     *
+     * @param src The source.
+     * @return The name; owned by the source.
+     */
     const char *planc_source_name(const planc_source *src);
 
     /* ---- $INCLUDE: from a SINTRAN file name to a file on the host ------------------------ */
@@ -47,6 +71,17 @@ extern "C"
  * part does not fit its buffer: a name is never cut short.
  * Not handled, though SINTRAN takes both: a version after the type (";1") and a name cut
  * short. */
+    /**
+     * @brief Splits a name as written after $INCLUDE into user and file, in upper case.
+     *
+     * @param written  The name as written, for example "(TCP-IP)SLIB:IMPT".
+     * @param user     Out: the user part without brackets, "" when there is none.
+     * @param user_cap Size of the buffer user.
+     * @param file     Out: the file name, ":TYPE" turned into ".TYPE" and ".SYMB" added when
+     *                 no type was written.
+     * @param file_cap Size of the buffer file (at least 6).
+     * @return 1 on success; 0 when a part does not fit its buffer (nothing is cut short).
+     */
     int planc_include_split(const char *written, char *user, size_t user_cap, char *file,
                             size_t file_cap);
 
@@ -66,6 +101,19 @@ extern "C"
  * "(B)X" are two files. In a plain directory there is no user to tell them apart and
  * the one file X is taken for both - that fall-back is what tests/corpus/include and the
  * chat sources are built with. */
+    /**
+     * @brief Looks for an $INCLUDE file in a list of directories (rules in the text above).
+     *
+     * @param written    The name as written after $INCLUDE.
+     * @param dirs       The directories to look in, in order.
+     * @param ndirs      Number of directories.
+     * @param read       Reads a host file; must not be NULL.
+     * @param ctx        Handed to read unchanged.
+     * @param found_path Out, may be NULL: the host path the file was found under.
+     * @param found_cap  Size of the buffer found_path.
+     * @return The source, named by its host path and owned by the caller; NULL when the
+     *         name is not valid, read is NULL or no directory has the file.
+     */
     planc_source *planc_include_find(const char *written, const char *const *dirs, size_t ndirs,
                                      planc_read_file_fn read, void *ctx, char *found_path,
                                      size_t found_cap);
@@ -405,20 +453,61 @@ extern "C"
         const char *plain; /* a plain sentence */
     } planc_message;
 
-    /* All entries; *count is their number. */
+    /**
+     * @brief Gives the whole table of messages.
+     *
+     * @param count Out, may be NULL: the number of entries.
+     * @return The first entry; the table is static and is never freed.
+     */
     const planc_message *planc_messages(size_t *count);
-    /* The entry of an id, or NULL when the table lacks it. */
+
+    /**
+     * @brief Finds the entry of a message id.
+     *
+     * @param id The message id.
+     * @return The entry, or NULL when the table lacks it.
+     */
     const planc_message *planc_message_of(planc_diag_id id);
-    /* The words of the real text in front of the name it puts in: the form up to its first quote
- * with a <...> in it (ILLEGAL DATA TYPE "<text>" gives ILLEGAL DATA TYPE). Empty when the entry
- * is missing or its form is a remark in brackets. */
+
+    /**
+     * @brief Gives the words of the real text in front of the name it puts in.
+     *
+     * The form up to its first quote with a <...> in it (ILLEGAL DATA TYPE "<text>" gives
+     * ILLEGAL DATA TYPE). Empty when the entry is missing or its form is a remark in
+     * brackets.
+     *
+     * @param id  The message id.
+     * @param buf Out: the text, always ended with a NUL when n is not 0.
+     * @param n   Size of buf; a longer text is cut.
+     */
     void planc_message_head(planc_diag_id id, char *buf, size_t n);
-    /* The whole real text of an id whose form has no <...> in it (ILLEGAL CHARACTER); the form
- * itself for the others. "" when the entry is missing. */
+
+    /**
+     * @brief Gives the whole real text of an id whose form has no <...> in it.
+     *
+     * For example ILLEGAL CHARACTER; the form itself for the others.
+     *
+     * @param id The message id.
+     * @return The text, "" when the entry is missing; static, never freed.
+     */
     const char *planc_message_text(planc_diag_id id);
-    /* The text of an id for the target machine: the F form on 100 when the entry has one. */
+
+    /**
+     * @brief Gives the text of an id for the target machine.
+     *
+     * @param id      The message id.
+     * @param machine 100 for the ND-100: the F form is returned when the entry has one.
+     * @return The text, as planc_message_text() when there is no form for the machine.
+     */
     const char *planc_message_text_for(planc_diag_id id, int machine);
-    /* planc_message_head as a string, for printf: one of eight buffers used in turn. */
+
+    /**
+     * @brief Gives planc_message_head() as a string, for printf.
+     *
+     * @param id The message id.
+     * @return The text in one of eight buffers used in turn: valid until eight more calls
+     *         have been made. Not safe for use from several threads.
+     */
     const char *planc_message_head_str(planc_diag_id id);
 
     /* ---- analysis ---------------------------------------------------------------------- */
@@ -458,11 +547,41 @@ extern "C"
         int order_shadow;
     } planc_options;
 
-    /* Runs every phase that exists so far on the source. Today: reader, lexer, parser + binder.
- * Never returns NULL except when out of memory. Never stops early on errors. */
+    /**
+     * @brief Runs every phase that exists so far on the source.
+     *
+     * Today: reader, lexer, parser and binder. Never stops early on errors.
+     *
+     * @param src The source; it must stay alive until planc_free() of the result.
+     * @param opt The options, or NULL for all defaults.
+     * @return The result, to be freed with planc_free(). Never NULL: when memory runs out
+     *         the library ends the program.
+     */
     planc_result *planc_analyse(const planc_source *src, const planc_options *opt);
+
+    /**
+     * @brief Gives the tokens of the source, with those of $INCLUDE files and macro calls.
+     *
+     * @param res   The result of planc_analyse().
+     * @param count Out, may be NULL: the number of tokens.
+     * @return The first token; owned by the result.
+     */
     const planc_token *planc_tokens(const planc_result *res, size_t *count);
+
+    /**
+     * @brief Gives the messages of the analysis, in the order the real compiler prints them.
+     *
+     * @param res   The result of planc_analyse().
+     * @param count Out, may be NULL: the number of messages.
+     * @return The first message; owned by the result.
+     */
     const planc_diag *planc_diagnostics(const planc_result *res, size_t *count);
+
+    /**
+     * @brief Frees a result and everything it handed out.
+     *
+     * @param res The result, or NULL (then nothing happens).
+     */
     void planc_free(planc_result *res);
 
     /* Where the data-elements declared at the outer level of the modules lie, for the ND-500
@@ -475,7 +594,22 @@ extern "C"
         uint32_t size;    /* bytes */
     } planc_data_info;
 
+    /**
+     * @brief Counts the data-elements declared at the outer level of the modules.
+     *
+     * @param res The result of planc_analyse().
+     * @return The number of data-elements.
+     */
     size_t planc_data_count(const planc_result *res);
+
+    /**
+     * @brief Gives one data-element of the outer level.
+     *
+     * @param res   The result of planc_analyse().
+     * @param index Position in declaration order, below planc_data_count().
+     * @param out   Out: name, offset and size.
+     * @return 1 on success; 0 when index is out of range.
+     */
     int planc_data_get(const planc_result *res, size_t index, planc_data_info *out);
 
     /* FOR TESTS OF THE LAYOUT (tests/unit/test_layout.c): where ONE COMPONENT of a record
@@ -508,8 +642,28 @@ extern "C"
         unsigned bit_first;
     } planc_component_info;
 
+    /**
+     * @brief Gives where one component of a record lies (for tests of the layout).
+     *
+     * @param res       The result of planc_analyse().
+     * @param data      Name of an outer-level data-element of record type, upper case.
+     * @param component Name of a component of that record, upper case.
+     * @param out       Out: the place, see the text above.
+     * @return 1 on success; 0 when there is no such data-element or component.
+     */
     int planc_component_get(const planc_result *res, const char *data, const char *component,
                             planc_component_info *out);
+
+    /**
+     * @brief Gives where one element of a BOOLEAN ARRAY PACKED lies (for tests of the layout).
+     *
+     * @param res   The result of planc_analyse().
+     * @param data  Name of an outer-level BOOLEAN ARRAY PACKED (BITS), upper case.
+     * @param index Index of the element.
+     * @param byte  Out: the byte the element lies in, counted from the start of the array.
+     * @param bit   Out: the bit counted from the top of that byte, 0 to 7.
+     * @return 1 on success; 0 when there is no such array or the index is outside its bounds.
+     */
     int planc_bit_element_get(const planc_result *res, const char *data, int32_t index,
                               uint32_t *byte, unsigned *bit);
 
@@ -572,7 +726,22 @@ extern "C"
 
     /* Every declaration that was compiled (not the ones in text skipped by $IF), in the
  * order the compiler read them. */
+    /**
+     * @brief Counts the declarations that were compiled.
+     *
+     * @param res The result of planc_analyse().
+     * @return The number of declarations.
+     */
     size_t planc_symbol_count(const planc_result *res);
+
+    /**
+     * @brief Gives one declaration.
+     *
+     * @param res   The result of planc_analyse().
+     * @param index Position in reading order, below planc_symbol_count().
+     * @param out   Out: a copy of the declaration; the strings in it are owned by the result.
+     * @return 1 on success; 0 when index is out of range.
+     */
     int planc_symbol_get(const planc_result *res, size_t index, planc_symbol_info *out);
 
     /* The declaration the name at this place is bound to: the index for planc_symbol_get,
@@ -580,20 +749,54 @@ extern "C"
  * the source (a standard routine, a name that is not declared). `file` and `offset` are
  * as in planc_token. At the name inside a declaration the answer is that declaration; a
  * name that was predeclared with "?" gives its real declaration once that has come. */
+    /**
+     * @brief Finds the declaration the name at a place is bound to (rules in the text above).
+     *
+     * @param res    The result of planc_analyse().
+     * @param file   File number, as in planc_token.
+     * @param offset Byte offset in that file, as in planc_token.
+     * @return The index for planc_symbol_get(); -1 when there is no name at the place or it
+     *         is bound to nothing that has a declaration in the source.
+     */
     long planc_symbol_at(const planc_result *res, uint16_t file, uint32_t offset);
 
+    /**
+     * @brief Gives the spelling of a reserved word.
+     *
+     * @param kw The keyword.
+     * @return The word in upper case; "" for an unknown value. Static, never freed.
+     */
     const char *planc_keyword_name(planc_keyword kw);
+
+    /**
+     * @brief Gives the spelling of an operator.
+     *
+     * @param op The operator.
+     * @return The spelling; "" for an unknown value. Static, never freed.
+     */
     const char *planc_op_name(planc_op op);
 
-    /* Compiler command `index` of the lexer's table ($IF, $INCLUDE, ...), in full and without
- * the "$", or NULL past the end. *not_on, if not NULL, is the target machine the command
- * is not known on (100 or 500), or 0. */
+    /**
+     * @brief Gives a compiler command of the lexer's table ($IF, $INCLUDE, ...).
+     *
+     * @param index   Position in the table, from 0.
+     * @param not_on  Out, may be NULL: the target machine the command is not known on (100 or
+     *                500), or 0.
+     * @return The command in full and without the "$"; NULL past the end of the table.
+     *         Static, never freed.
+     */
     const char *planc_command_name(size_t index, int *not_on);
 
-    /* The words of the language as JSON, from the tables the front end itself uses: the
- * reserved words, the operators (punctuation and words) and the compiler commands
- * (src/fe/grammar.c). The output of "planc --grammar"; the colouring grammar of the editor
- * is generated from it (vscode/scripts/gen-grammar.js). The caller frees the text. */
+    /**
+     * @brief Gives the words of the language as JSON.
+     *
+     * Made from the tables the front end itself uses: the reserved words, the operators
+     * (punctuation and words) and the compiler commands (src/fe/grammar.c). The output of
+     * "planc --grammar"; the colouring grammar of the editor is generated from it
+     * (vscode/scripts/gen-grammar.js).
+     *
+     * @return The text, to be freed with free() by the caller; NULL when memory runs out.
+     */
     char *planc_grammar_json(void);
 
 #ifdef __cplusplus

@@ -32,8 +32,13 @@ typedef struct
                                   FE_ROUTE_TARGET_RETURN; otherwise 0 */
 } fe_route;
 
-/* Where the statement table sends a statement that starts with a symbol of this kind
- * (0 to FE_KIND_COUNT - 1; anything else is ILLEGAL SYNTAX). */
+/**
+ * @brief Tells where the statement table sends a statement that starts with a symbol of
+ *        this kind.
+ *
+ * @param kind Kind of the symbol, 0 to FE_KIND_COUNT - 1; anything else is ILLEGAL SYNTAX.
+ * @return The route; there is no error return, ILLEGAL SYNTAX is a route of its own.
+ */
 fe_route fe_statement_route(int kind);
 
 #endif /* FE_STMT_H */
