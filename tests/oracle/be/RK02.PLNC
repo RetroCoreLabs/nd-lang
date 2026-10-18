@@ -1,0 +1,27 @@
+MODULE rk02
+% PLAN.md D5: records compared as a whole when one side or both lie behind a POINTER of the
+% module: IND(pointer) = record (line 16), IND(pointer) >< IND(pointer) (line 17), record =
+% IND(pointer) (line 19), the same in an IF (line 20).
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD
+  INTEGER : f, g
+ENDRECORD
+pair : a, b
+pair POINTER : pa, pb
+PROGRAM : main
+  INISTACK stack
+  1 =: a.f ; 2 =: a.g
+  1 =: b.f ; 2 =: b.g
+  ADDR a =: pa
+  ADDR b =: pb
+  OUTPUT(1,'L',IND(pa) = b)
+  OUTPUT(1,'L',IND(pa) >< IND(pb))
+  3 =: b.g
+  OUTPUT(1,'L',a = IND(pb))
+  IF IND(pa) = IND(pb) THEN
+    OUTPUT(1,'A',' same$')
+  ELSE
+    OUTPUT(1,'A',' differ$')
+  ENDIF
+ENDROUTINE
+ENDMODULE

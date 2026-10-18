@@ -3052,7 +3052,8 @@ static int addr_known(const ir_expr *e)
      * W1 LADDR R.4B; W1 =: ip. A component of another size was not measured.) */
     if (p->kind == IRX_VAR)
     {
-        return p->shape != 1 || e->rec_addr || p->size == 4;
+        /* (a two-byte component: H3 LADDR R.10B behind R := the record - probe AE20) */
+        return p->shape != 1 || e->rec_addr || p->size == 4 || p->size == 2;
     }
     if (p->kind == IRX_LOCAL)
     {
@@ -3079,7 +3080,12 @@ static void addr_lazy(emitter *em, const ir_expr *e, value *res)
     if (e->a->kind == IRX_ELEM)
     {
         const ir_expr *x = e->a->b;
-        if (x->kind != IRX_CONST && !is_place(x))
+        /* (an index that is an element or a component is loaded into the register the
+         * address goes to, as a data-element is: probes AE14, AE15 - W3 := ib(W4);
+         * W3 LADDR ia(W3); an index that is an operation stays a part result in its own
+         * register, AE16) */
+        if (x->kind != IRX_CONST && !is_place(x) && x->kind != IRX_ELEM && x->kind != IRX_AT &&
+            !(x->kind == IRX_VAR && x->shape == 1))
         {
             if (rm->npool >= limit_indexed)
             {
@@ -3167,8 +3173,8 @@ static int addr_load(emitter *em, value *v, int wanted)
         r = addr_register(em, wanted);
         base_record(em, p->var);
         /* BY for a record inside the record, W for a component of one word (addr_known) */
-        out(em, "        %s%d laddr r.%" PRId64 "\n", e->rec_addr ? "by" : "w", r - E_W1 + 1,
-            (int64_t)p->value);
+        out(em, "        %s%d laddr r.%" PRId64 "\n",
+            e->rec_addr ? "by" : p->size == 2 ? "h" : "w", r - E_W1 + 1, (int64_t)p->value);
     }
     else
     {
@@ -3526,9 +3532,56 @@ static void val_jump(emitter *em, const ir_expr *e, const char *target, label_st
  *   real compiler does there was not seen. The three registers are forgotten behind the
  *   code, their stamps come in the order W2, W1, W3; W4 and R are left alone.
  */
+/*
+ * A RECORD BEHIND AN ADDRESS AS A SIDE OF THE COMPARE LOOP (probes tests/oracle/be RK02, RK03)
+ *
+ * Rule: the side is IRX_AT over a word that holds an address. A record PARAMETER: the loop
+ *   reads through that word as it is, BYn := IND(B.slot)(W2). A POINTER data-element of the
+ *   module: the pointer is moved into a word of the frame (`tmp`) inside the loop, right in
+ *   front of the load that needs it, and the load reads through that word:
+ *       top: W MOVE pa,B.tmp ; W2 := B.idx ; BY1 := IND(B.tmp)(W2) ;
+ *            W MOVE pb,B.tmp ; BY3 := IND(B.tmp)(W2)
+ *   The move for the LEFT side comes before `W2 := idx`, the one for the RIGHT side before
+ *   the load of BY3, and one word of the frame serves both.
+ * Evidence: RK02 lines 16, 17, 19 and 20 (the last in an IF), RK03 lines 13 to 15.
+ */
+static int set_side_is_ptr(const ir_expr *p)
+{
+    return p->kind == IRX_AT && p->a->kind == IRX_VAR;
+}
+
+static void set_side_load(emitter *em, const ir_expr *p, int tmp)
+{
+    char pt[96];
+    if (set_side_is_ptr(p))
+    {
+        sym_text(p->a, pt, sizeof pt);
+        out(em, "        w move %s,b.%d\n", pt, tmp);
+    }
+}
+
+static void set_text_at(const ir_expr *p, int tmp, int reg, char *buf, size_t cap);
+
 static void set_text(const ir_expr *p, char *buf, size_t cap)
 {
+    set_text_at(p, 0, 2, buf, cap);
+}
+
+/* The operand of a side with the index in register `reg` (2 or 4). */
+static void set_text_at(const ir_expr *p, int tmp, int reg, char *buf, size_t cap)
+{
     char base[96];
+    if (p->kind == IRX_AT)
+    {
+        operand_fits(snprintf(buf, cap, "ind(b.%" PRId64 ")(r%d)",
+                              set_side_is_ptr(p) ? (int64_t)tmp : (int64_t)p->a->value, reg),
+                     cap);
+        return;
+    }
+    if (p->kind == IRX_ELEM)
+    {
+        p = p->a; /* an element of an array of records: the array, the offset is in the register */
+    }
     if (p->kind == IRX_VAR)
     {
         sym_text(p, base, sizeof base);
@@ -3537,7 +3590,7 @@ static void set_text(const ir_expr *p, char *buf, size_t cap)
     {
         snprintf(base, sizeof base, "b.%" PRId64, (int64_t)p->value);
     }
-    operand_fits(snprintf(buf, cap, "%s(r2)", base), cap);
+    operand_fits(snprintf(buf, cap, "%s(r%d)", base, reg), cap);
 }
 
 /* W1..W3 are used by the loop: what they hold is saved or forgotten. */
@@ -3620,6 +3673,11 @@ static void setrel_code(emitter *em, const ir_expr *e, int flag, const char *tar
     int kform = op == 1 || op == 3 || op == 5;
     int sub = op >= 2;
     int idx;
+    int tmp = 0;
+    int count_in_w2 = 1; /* W2 holds the count when the right side is read */
+    int var_idx = 0;     /* a side is an element with a data-element index */
+    value sv[2];
+    int sv_tmp[2] = {0, 0};
     char ta[96];
     char tb[96];
     char top[24];
@@ -3628,11 +3686,53 @@ static void setrel_code(emitter *em, const ir_expr *e, int flag, const char *tar
     char skip[24];
     const char *fail; /* where a byte that differs jumps to */
 
-    set_regs_free(em);
     snprintf(top, sizeof top, "M%d", own_label(em));
     snprintf(mid, sizeof mid, "M%d", own_label(em));
     snprintf(end, sizeof end, "M%d", own_label(em));
     snprintf(skip, sizeof skip, "M%d", own_label(em));
+    /*
+     * AN ELEMENT OF AN ARRAY OF RECORDS AS A SIDE (probes tests/oracle/be RK04 to RK06)
+     *
+     * Rule: the offset of the element is part of the address of its first byte. A NUMBER
+     *   index is the constant offset: the loop adds the count to it, `Wn := off; Wn + B.idx`.
+     *   A data-element index is worked out BEFORE the flag is cleared (`W3 := k; W3 * 10B`),
+     *   saved into a word of the frame once the flag is cleared and before the count is
+     *   cleared, and the loop adds the count to that word, `Wn := B.save; Wn + B.idx`. The
+     *   word of the count is taken before the saved offsets. The LEFT side uses W2 for it
+     *   and so W2 no longer holds the count: a right side that is a plain record then loads
+     *   the count into W4 and reads through W4; an element on the right uses `W4 := off;
+     *   W4 + W2` when the count is still in W2 and `W4 + B.idx` when it is not.
+     * Evidence: RK04 lines 17 to 19, RK05 lines 16, 17, 18 and 23, RK06 lines 15 to 17.
+     * Limit: a data-element index in the jump form of the LEFT side and a side that is an
+     *   element beside a pointer or parameter side were measured only where those probes
+     *   show them; the other mixes stop here (limit_hit). The < <= > >= forms with an
+     *   element were not measured.
+     */
+    {
+        int ea = e->a->kind == IRX_ELEM;
+        int eb = e->b->kind == IRX_ELEM;
+        int va = ea && e->a->b->kind != IRX_CONST;
+        int vb = eb && e->b->b->kind != IRX_CONST;
+        if ((ea || eb) && (sub || ((va || vb) && kform)))
+        {
+            limit_hit("two records compared with an element of an array of records beside a "
+                      "record parameter or a pointer, or with a data-element index and ><, "
+                      "(BUGS.md T8: not measured)");
+        }
+        var_idx = va || vb;
+        if (!var_idx)
+        {
+            set_regs_free(em);
+        }
+        if (va)
+        {
+            eval(em, e->a->b, &sv[0]);
+        }
+        if (vb)
+        {
+            eval(em, e->b->b, &sv[1]);
+        }
+    }
     if (flag >= 0)
     {
         out(em, "        w stz b.%d\n", flag);
@@ -3647,9 +3747,36 @@ static void setrel_code(emitter *em, const ir_expr *e, int flag, const char *tar
         out(em, "        clrk\n");
     }
     idx = temp_take(em, 4);
+    if (e->a->kind == IRX_ELEM && e->a->b->kind != IRX_CONST)
+    {
+        if (sv[0].kind != V_REG)
+        {
+            limit_hit("a record element index that is not worked out into a register");
+        }
+        savrg(em, sv[0].reg);
+        sv_tmp[0] = sv[0].temp;
+    }
+    if (e->b->kind == IRX_ELEM && e->b->b->kind != IRX_CONST)
+    {
+        if (sv[1].kind != V_REG)
+        {
+            limit_hit("a record element index that is not worked out into a register");
+        }
+        savrg(em, sv[1].reg);
+        sv_tmp[1] = sv[1].temp;
+    }
+    if (var_idx)
+    {
+        set_regs_free(em); /* (the loop's registers are given up where the loop starts) */
+    }
     out(em, "        w stz b.%d\n", idx);
     set_stamp(em, E_W1 + 1);
+    if (set_side_is_ptr(e->a) || set_side_is_ptr(e->b))
+    {
+        tmp = temp_take(em, 4); /* the word the pointer is copied into, in the loop */
+    }
     out(em, "%s:\n", top); /* the loop starts at the load of the count */
+    set_side_load(em, e->a, tmp);
     /* The head of the loop is a label only the LOOPI from further down reaches: the real
      * compiler clears the register memory there (GENLDEF, label_define), R too - after
      * "a >< b" as the value of an OUTPUT parameter it loads R := B.10B again (probe
@@ -3657,12 +3784,53 @@ static void setrel_code(emitter *em, const ir_expr *e, int flag, const char *tar
      * the loop below; whether W4 and the entries "last stored with 0 / 1" go too is not
      * measured. */
     forget(rm, E_R);
-    out(em, "        w2 := b.%d\n", idx);
-    set_stamp(em, E_W1);
-    set_text(e->a, ta, sizeof ta);
+    if (e->a->kind == IRX_ELEM)
+    {
+        if (e->a->b->kind == IRX_CONST)
+        {
+            out(em, "        w2 := $%" PRId64 "\n", (int64_t)e->a->b->value);
+        }
+        else
+        {
+            out(em, "        w2 := b.%d\n", sv_tmp[0]);
+        }
+        set_stamp(em, E_W1);
+        out(em, "        w2 + b.%d\n", idx);
+        count_in_w2 = 0;
+    }
+    else
+    {
+        out(em, "        w2 := b.%d\n", idx);
+        set_stamp(em, E_W1);
+    }
+    set_text_at(e->a, tmp, 2, ta, sizeof ta);
     out(em, "        by1 := %s\n", ta);
     set_stamp(em, E_W1 + 2);
-    set_text(e->b, tb, sizeof tb);
+    set_side_load(em, e->b, tmp);
+    if (e->b->kind == IRX_ELEM)
+    {
+        if (e->b->b->kind == IRX_CONST)
+        {
+            out(em, "        w4 := $%" PRId64 "\n", (int64_t)e->b->b->value);
+        }
+        else
+        {
+            out(em, "        w4 := b.%d\n", sv_tmp[1]);
+        }
+        set_stamp(em, E_W1 + 3);
+        out(em, count_in_w2 ? "        w4 + r2\n" : "        w4 + b.%d\n", idx);
+        set_text_at(e->b, tmp, 4, tb, sizeof tb);
+    }
+    else if (!count_in_w2)
+    {
+        out(em, "        w4 := b.%d\n", idx);
+        set_stamp(em, E_W1 + 3);
+        set_text_at(e->b, tmp, 4, tb, sizeof tb);
+    }
+    else
+    {
+        set_text_at(e->b, tmp, 2, tb, sizeof tb);
+    }
     out(em, "        by3 := %s\n", tb);
     if (sub && !kform)
     {
@@ -3697,7 +3865,19 @@ static void setrel_code(emitter *em, const ir_expr *e, int flag, const char *tar
     forget(rm, E_W1);
     forget(rm, E_W1 + 1);
     forget(rm, E_W1 + 2);
-    set_stamps_put_back(em, E_W1, E_W1 + 2);
+    if (e->a->kind == IRX_ELEM || e->b->kind == IRX_ELEM)
+    {
+        /* With an element on either side the next value goes to W1, never W4 (probes RK04
+         * to RK06: every value form continues with "W1 := B.flag"): W4 was loaded in the
+         * loop and W1 has the oldest stamp. */
+        forget(rm, E_W1 + 3);
+        set_stamps[E_W1] = 0;
+        set_stamps_put_back(em, E_W1, E_W1 + 3);
+    }
+    else
+    {
+        set_stamps_put_back(em, E_W1, E_W1 + 2);
+    }
     if (flag >= 0)
     {
         if (kform)
@@ -4957,15 +5137,17 @@ static int addr_elem_is_plain(const ir_expr *e)
      * with la(1:3) a local INTEGER ARRAY: W4 := 1B; W4 LADDR B.20B(W4) and W1 := 3B;
      * W1 LADDR B.20B(W1). An index that is no constant and an element of two bytes were
      * not measured there. */
-    if (el->kind == IRX_ELEM && el->size == 4 && el->a->kind == IRX_LOCAL && el->a->shape == 0 &&
-        el->b->kind == IRX_CONST)
+    /* An element of a local array of words or halfwords with a data-element index:
+     * W2 := k; W2 LADDR B.20B(W2) and H2 LADDR B.22B(W2) (probes AE11 to AE13, equal) */
+    if (el->kind == IRX_ELEM && (el->size == 4 || el->size == 2) && el->a->kind == IRX_LOCAL &&
+        el->a->shape == 0 &&
+        (el->b->kind == IRX_CONST || (is_place(el->b) && el->b->shape == 0)))
     {
         return 1;
     }
     return el->kind == IRX_ELEM && (el->size == 1 || el->size == 2 || el->size == 4) &&
            el->a->kind == IRX_VAR && el->a->shape == 0 && el->a->var &&
-           el->a->var->elem_size == el->size && el->b->kind != IRX_ELEM && el->b->kind != IRX_AT &&
-           !(el->b->kind == IRX_VAR && el->b->shape == 1) && plain_expr(el->b);
+           el->a->var->elem_size == el->size && plain_expr(el->b);
 }
 
 /* One bound of a part of an array goes into its word of the descriptor temporary
@@ -5618,9 +5800,11 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
 static void copy_back_slot(emitter *em, const ir_expr *p, uint32_t offset, int size, int in_frame)
 {
     char dst[96];
-    if (!is_place(p))
+    if (!is_place(p) || p->shape == 1)
     {
-        /* an element or a component: the slot is stored into it like any other
+        /* (a component of a record in the frame is IRX_LOCAL with shape 1: also stored
+         * through a register - probe IN08 line 10, W2 := R.44B; W2 =: B.30B)
+         * an element or a component: the slot is stored into it like any other
          * value that stands in memory behind R (probe TX02: W2 := 2B; R := B.10B;
          * W MOVE R.30B,ia(W2); and for a component W2 := R.30B; R := r1;
          * W2 =: R.4B). The slot is a place through the pointer word B.10B. */

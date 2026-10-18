@@ -103,16 +103,15 @@ Exit gate: nothing refused by name that a real program can reach.
 
 | # | Todo | Done when |
 |---|---|---|
-| D1 | INPUT into a BYTES parameter, a READ WRITE parameter, a component of a record in the frame or behind a pointer: measure, then build (INTEGER value parameter IN03, WRITE parameter and module record component IN05 are done) | probe built and matching |
-| D2 | A row of BYTES as a parameter | the same |
+| D2 | A row of BYTES taken from an array that is itself a parameter, and the heading `BYTES ARRAY` (probe `be/RW03`, BUGS.md PD1): measure the callee frame, then build | probe matching |
+| D5 | Records compared as a whole (built: module, frame, pointer of the module, parameters, elements; `docs/measurements/nd500-d-items-2026-10-18.md`): a pointer that lies in the frame, a record inside a record, an element with a data-element index beside `><` | probes matching or refused by name |
+| D10 | An array passed to a STANDARD routine (probe `be/SA01` measured; BUGS.md PD2): build the one-word parameter and the call, probe BYTES arrays and arrays passed on first | probe matching |
+| D11 | ADDR of a component behind a pointer (AE17) and of a component of an element of an array of records (AE19), BUGS.md PD3 | each built or refused by name |
 | D4 | The other inline assembly forms on the ND-500 and the ND-100 (the list in `BUGS.md` A1: conditional jumps, SKP, shifts, IOX, MON, expressions, `,B` and JPL behind a name, a bare `$*`); the message `OPERATION NOT RECOGNIZED` (`ASM4`) | the same |
-| D5 | Records compared as a whole behind a pointer, as parameters or elements, and with < >: measure, then build (= and >< of the module and the frame are done: RQ01, RQ02) | the same |
 | D6 | Packed: `++` `--` `:=:` WRITE parameter, FOR variable in a local record, behind a pointer, in an array element | each built and matching |
 | D7 | Packed: signed / enumeration / REVERSE FOR variable; `++` on one bit | the same |
 | D8 | Rows of bits in a record (`PKU10`, `PKU11`) and `= other` over a row of bits (`PKA01`): measure | measurement written; build after Q3 |
 | D9 | A bit component in `MONITOR_CALL`: measure, build | probe matching |
-| D10 | An array passed to a STANDARD routine: measure | built or refused by name |
-| D11 | Addresses `addr_known` does not name: probe them | built or refused by name |
 | D12 | The 4 "not verified" items of `docs/be-nd500/byte-differences.md` 16.6 | each measured |
 | D13 | C7: a jump over 32767 bytes | probe matching |
 | D14 | C11: index of a 2-D array with one constant index | probe matching |

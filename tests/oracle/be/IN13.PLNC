@@ -1,0 +1,22 @@
+MODULE in13
+% PLAN.md D1: INPUT into an INTEGER component through a POINTER of the frame that points at
+% a record of the frame (line 11), the same as IN12 frameptr alone. Input line: 42.
+INTEGER ARRAY : stack(0:300)
+TYPE rec = RECORD
+  INTEGER : n
+  BYTES : b(1:4)
+ENDRECORD
+ROUTINE VOID,VOID : frameptr
+  rec : lr
+  rec POINTER : lp
+  ADDR lr =: lp
+  INPUT(1,'I4',lp.n)
+  OUTPUT(1,'I6',lr.n)
+  lr.n =: lp.n
+  OUTPUT(1,'I6',lp.n)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  frameptr
+ENDROUTINE
+ENDMODULE

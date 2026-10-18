@@ -1,0 +1,27 @@
+MODULE rk08
+% PLAN.md D5: an element of an array of records on the left and a record parameter (lines 14
+% and 15) or a record behind a pointer (lines 23 and 24) on the right, and a record
+% parameter on the left with an element on the right (line 16).
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD
+  INTEGER : f, g
+ENDRECORD
+pair ARRAY : ra(1:3)
+pair : a
+pair POINTER : pp
+INTEGER : k := 2
+ROUTINE VOID,VOID (pair) : cmp(x)
+  OUTPUT(1,'L',ra(1) = x)
+  OUTPUT(1,'L',ra(k) = x)
+  OUTPUT(1,'L',x = ra(2))
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  1 =: a.f ; 3 =: a.g
+  1 =: ra(1).f ; 3 =: ra(1).g
+  ADDR a =: pp
+  OUTPUT(1,'L',ra(1) = IND(pp))
+  OUTPUT(1,'L',ra(k) = IND(pp))
+  cmp(a)
+ENDROUTINE
+ENDMODULE

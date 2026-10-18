@@ -1,0 +1,13 @@
+MODULE in06
+% PLAN.md D1: INPUT into a BYTES parameter (line 7). Run with ORACLE_INPUT=abcd.
+INTEGER ARRAY : stack(0:300)
+BYTES : t(1:4)
+ROUTINE VOID,VOID (BYTES) : p(s)
+  INPUT(1,'A4',s)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p(t)
+  OUTPUT(1,'A',t)
+ENDROUTINE
+ENDMODULE

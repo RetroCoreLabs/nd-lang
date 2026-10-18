@@ -1,0 +1,18 @@
+MODULE rk01
+% PLAN.md D5: records of the module compared with < > <= >= (line 13 and on). The real
+% compiler's answer is the measurement.
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD
+  INTEGER : f, g
+ENDRECORD
+pair : a, b
+PROGRAM : main
+  INISTACK stack
+  1 =: a.f ; 2 =: a.g
+  1 =: b.f ; 3 =: b.g
+  OUTPUT(1,'L',a < b)
+  OUTPUT(1,'L',a > b)
+  OUTPUT(1,'L',a <= b)
+  OUTPUT(1,'L',a >= b)
+ENDROUTINE
+ENDMODULE

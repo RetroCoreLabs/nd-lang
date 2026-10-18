@@ -958,8 +958,16 @@ static txt gen_node(cg *g, const ir_expr *e)
     case IRX_SETREL:
         /* a relation between two sets: a loop over the bytes (runtime/planc_rt.h) */
         r = new_temp(g);
-        out(g, "    %s = planc_setrel(%s, %s, %" PRId64 "u, %" PRId64 ");\n", r.s,
-            direct_addr(g, e->a).s, direct_addr(g, e->b).s, (int64_t)e->lo, (int64_t)e->value);
+        {
+            /* a record behind an address (a record parameter, a pointer) is IRX_AT: the
+             * address is the content of its word, not the place of the side itself */
+            int pa = e->a->kind == IRX_AT || e->a->kind == IRX_ELEM;
+            int pb = e->b->kind == IRX_AT || e->b->kind == IRX_ELEM;
+            txt sa = pa ? place_addr(g, e->a, place_prepare(g, e->a)) : direct_addr(g, e->a);
+            txt sb = pb ? place_addr(g, e->b, place_prepare(g, e->b)) : direct_addr(g, e->b);
+            out(g, "    %s = planc_setrel(%s, %s, %" PRId64 "u, %" PRId64 ");\n", r.s, sa.s, sb.s,
+                (int64_t)e->lo, (int64_t)e->value);
+        }
         return r;
     case IRX_SETOP:
         /* AND, OR, XOR, NOT of sets of more than one word, into the place c */

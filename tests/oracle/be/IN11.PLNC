@@ -1,0 +1,25 @@
+MODULE in11
+% PLAN.md D1: INPUT into an INTEGER component of a record that is an element of an array of
+% the module (line 12) and of a record that is a WRITE parameter (line 16). Run with
+% two input lines, 42 and 77.
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD
+  INTEGER : f, g
+ENDRECORD
+pair ARRAY : ra(1:3)
+pair : r
+INTEGER : k := 2
+ROUTINE VOID,VOID : elem
+  INPUT(1,'I4',ra(k).g)
+  OUTPUT(1,'I6',ra(2).g)
+ENDROUTINE
+ROUTINE VOID,VOID (pair WRITE) : parm(q)
+  INPUT(1,'I4',q.g)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  elem
+  parm(r)
+  OUTPUT(1,'I6',r.g)
+ENDROUTINE
+ENDMODULE

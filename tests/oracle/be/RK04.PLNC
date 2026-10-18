@@ -1,0 +1,21 @@
+MODULE rk04
+% PLAN.md D5: records compared as a whole when they are elements of an array: an element
+% with a number and a record of the module (line 17), an element with a data-element
+% index and a record of the module (line 18), two elements with numbers (line 19).
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD
+  INTEGER : f, g
+ENDRECORD
+pair ARRAY : ra(1:3)
+pair : a
+INTEGER : k := 2
+PROGRAM : main
+  INISTACK stack
+  1 =: a.f ; 2 =: a.g
+  1 =: ra(1).f ; 2 =: ra(1).g
+  1 =: ra(2).f ; 3 =: ra(2).g
+  OUTPUT(1,'L',ra(1) = a)
+  OUTPUT(1,'L',ra(k) = a)
+  OUTPUT(1,'L',ra(1) >< ra(2))
+ENDROUTINE
+ENDMODULE
