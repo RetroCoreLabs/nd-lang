@@ -1191,7 +1191,9 @@ static void lex_source(lexer *lx)
             lx->checked_line = lx->st.line;
             while (raw_at(lx, lx->st.pos + len) >= 0 && !is_eol_char(raw_at(lx, lx->st.pos + len)))
                 len++;
-            if (len >= 256) {
+            /* PLANC-100 F cuts at 150 (probes FLN15 and FLM09: 149 is read, 150 is not; 25 lengths
+             * from 80 to 150 tried) */
+            if (len >= (res->opt.target_machine == 100 ? 150u : 256u)) {
                 cchar at;
                 planc_token t;
                 at.kind = C_CHAR;
