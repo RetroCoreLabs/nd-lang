@@ -18,6 +18,13 @@ static void *must(void *p)
     return p;
 }
 
+/* realloc through a temporary: the result is checked before it replaces the old pointer. */
+static void *must_realloc(void *old, size_t n)
+{
+    void *tmp = realloc(old, n);
+    return must(tmp);
+}
+
 /* ---- source ----------------------------------------------------------------------- */
 
 planc_source *planc_source_from_buffer(const char *name, const char *text, size_t len)
@@ -95,7 +102,7 @@ void fe_buf_put(fe_buf *b, int c)
     if (b->n == b->cap)
     {
         b->cap = b->cap ? b->cap * 2 : 32;
-        b->p = must(realloc(b->p, b->cap));
+        b->p = must_realloc(b->p, b->cap);
     }
     b->p[b->n++] = (char)c;
 }
@@ -113,7 +120,7 @@ void fe_push_token(planc_result *res, const planc_token *t)
     if (res->ntokens == res->captokens)
     {
         res->captokens = res->captokens ? res->captokens * 2 : 256;
-        res->tokens = must(realloc(res->tokens, res->captokens * sizeof *res->tokens));
+        res->tokens = must_realloc(res->tokens, res->captokens * sizeof *res->tokens);
     }
     res->tokens[res->ntokens++] = *t;
 }
@@ -148,7 +155,7 @@ void fe_diag(planc_result *res, planc_severity sev, planc_diag_id id, int from_c
     if (res->ndiags == res->capdiags)
     {
         res->capdiags = res->capdiags ? res->capdiags * 2 : 32;
-        res->diags = must(realloc(res->diags, res->capdiags * sizeof *res->diags));
+        res->diags = must_realloc(res->diags, res->capdiags * sizeof *res->diags);
     }
     d = &res->diags[res->ndiags++];
     d->severity = sev;
@@ -163,15 +170,15 @@ void fe_diag(planc_result *res, planc_severity sev, planc_diag_id id, int from_c
     d->text = fe_strndup(res, text, strlen(text));
     d->routine = NULL;
     /* where it belongs in the order of the messages: filled in by planc_analyse */
-    res->diag_file = must(realloc(res->diag_file, res->ndiags * sizeof *res->diag_file));
+    res->diag_file = must_realloc(res->diag_file, res->ndiags * sizeof *res->diag_file);
     res->diag_file[res->ndiags - 1] = at->file;
-    res->diag_lex = must(realloc(res->diag_lex, res->ndiags * sizeof *res->diag_lex));
+    res->diag_lex = must_realloc(res->diag_lex, res->ndiags * sizeof *res->diag_lex);
     res->diag_lex[res->ndiags - 1] = res->lexing > 0;
 }
 
 int fe_add_file(planc_result *res, const planc_source *src)
 {
-    res->files = must(realloc(res->files, (res->nfiles + 1) * sizeof *res->files));
+    res->files = must_realloc(res->files, (res->nfiles + 1) * sizeof *res->files);
     res->files[res->nfiles] = src;
     return (int)res->nfiles++;
 }
@@ -195,7 +202,7 @@ void fe_refuse(planc_result *res, const planc_token *at, const char *what)
 
 void fe_keep(planc_result *res, void *block)
 {
-    res->kept = must(realloc(res->kept, (res->nkept + 1) * sizeof *res->kept));
+    res->kept = must_realloc(res->kept, (res->nkept + 1) * sizeof *res->kept);
     res->kept[res->nkept++] = block;
 }
 

@@ -882,6 +882,7 @@ static void place(parser *p, fe_sym *y, int no_storage)
 {
     uint32_t size, align;
     planc_result *res = p->res;
+    fe_sym **grown;
 
     if (y->kind != SY_VAR || p->sc->kind != SC_MODULE || no_storage || !y->type)
     {
@@ -931,11 +932,12 @@ static void place(parser *p, fe_sym *y, int no_storage)
     y->placed = 1;
     y->data_align = (uint8_t)align;
     p->sc->data_size += y->size;
-    res->data = realloc(res->data, (res->ndata + 1) * sizeof *res->data);
-    if (!res->data)
+    grown = realloc(res->data, (res->ndata + 1) * sizeof *res->data);
+    if (!grown)
     {
         fputs("libplancfe: out of memory\n", stderr);
         abort();
     }
+    res->data = grown;
     res->data[res->ndata++] = y;
 }
