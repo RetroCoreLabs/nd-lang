@@ -130,7 +130,6 @@ Exit gate: `e2e_nd100` green with every measured construct built.
 | E1 | D15: arrays of records (`src/be-nd100/emit100_rec.inc`) | probes the real object |
 | E2 | D15: arrays and BYTES inside a record (`DR4`) | the same |
 | E4 | D20: a 32-bit FOR variable; a WRITE parameter that is an element (`LS`) | the same |
-| E5 | D33: AND, OR, XOR rest (`WO3`) | the same |
 | E6 | D34, D35: whole BYTES store, words behind a pair | the same |
 | E7 | D13: arrays of 32-bit elements and records in a routine | the same |
 | E8 | D31: ON OVERFLOW per operator (`handler-patterns.md` 1.8) | the same |

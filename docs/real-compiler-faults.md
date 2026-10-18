@@ -272,6 +272,17 @@ is also in T goes into a word of the stack element, and nothing reads it. It hap
 `XK3`, `XK5`, `XUC`, `XT4`; a plain count has no such store: `XE1`, `XK1`). The word costs a place in the frame while
 the shift lasts. `docs/measurements/shift-abs-pow-2026-10-18.md` 3. **Ours:** copies it.
 
+### 2.16 `STT ,B t` behind an array element that an XOR or a division left in T (ND-100)
+`OUTPUT(1,'I7',x XOR ia(2))` is `LDA I x ; SAX 2 ; LDT ,X I ia ; REXO ST DA ; SAD SHR 20 ; LDX ,B -176 ; STD ,X 12 ;
+STT ,B -172 ; JPL I (5UTI4`: after the number is stored T is saved into a word of the stack element, and nothing reads
+it. The same for a BYTES element (`XO56`), for an argument (`XO61`), for a condition (`IF (x XOR ia(2)) > 5`: the STT
+stands right behind the REXO, in front of `SAT 5`, `XO66`) and for a division by a word element (`OUTPUT(1,'I7',x /
+ia(2))`, `XO62`). There is none when the value is stored into a data-element or an element (`XO10`, `XO65`), when T
+holds a data-element (`p XOR y`, `XO55`), when the element is the left operand (`XO64`), or behind `-`, `*`, `+`,
+`AND` (`XO63`, `XO68` to `XO70`). So the real compiler counts T as holding the element's value until the end of the
+statement and saves it in front of the first line that may change T. `docs/measurements/and-or-xor-2026-10-18.md` 5.
+**Ours:** copies it (`pair_t_wait` in `emit100_pair.inc`).
+
 ---
 
 ## 3. The real library and compiler against the manual

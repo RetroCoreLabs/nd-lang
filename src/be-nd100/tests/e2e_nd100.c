@@ -263,6 +263,13 @@ static const char *const must[] = {
     "XA1", "XA2", "XA3", "XA4", "XB1", "XB2", "XB3", "XB4", "XB5", "XB6", "XE1", "XE2", "XG1",
     "XG2", "XK1", "XK5", "XK6", "XM1", "XM2", "XM7", "XS1", "XS3", "XT1", "XT2", "XX1", "XX2",
     "XX5", "XZ1",
+    /* AND, OR, XOR with an array element, a BYTES element or a call (emit100_bits.inc and the
+     * pair functions of emit100_pair.inc; BUGS.md nd100 D33; WO3 and XO01 to XO72): the
+     * element on the right described first, XOR through T, and the STT ,B that follows an
+     * element in T used as an argument (pair_t_wait). The others of the family are in
+     * object_only */
+    "XO01", "XO02", "XO06", "XO09", "XO10", "XO14", "XO17", "XO22", "XO25", "XO46", "XO51",
+    "XO55", "XO61", "XO62", "XO66",
     /* the chat monitor program (CHATMON:MODE: the same two libraries) and the codec test
      * program (CHATTST:MODE: CHATLIB, no library; "%%norun" is no library and not started).
      * Their first differences were D37: a call as the left operand against an element of a
@@ -464,6 +471,12 @@ static const char *const object_only[] = {
     "XX77", "XX78", "XXA1", "XXA2", "XXA4", "XXA5", "XXB1", "XXB2", "XXB3", "XXB4", "XXB5",
     "XXB6", "XXC1", "XXC2", "XXC3", "XXC4", "XXC5", "XXC6", "XXC7", "XXC8", "XY1", "XY2", "XZ2",
     "XZ3",
+    /* the rest of the AND, OR, XOR probes (see `must`) and WO3, the first of them */
+    "WO3", "XO03", "XO04", "XO05", "XO07", "XO08", "XO11", "XO12", "XO13", "XO15", "XO16", "XO18",
+    "XO19", "XO20", "XO21", "XO23", "XO24", "XO26", "XO27", "XO28", "XO29", "XO30", "XO31",
+    "XO32", "XO33", "XO34", "XO35", "XO36", "XO37", "XO39", "XO40", "XO42", "XO43", "XO44",
+    "XO45", "XO47", "XO48", "XO49", "XO50", "XO52", "XO53", "XO54", "XO56", "XO57", "XO58",
+    "XO59", "XO60", "XO63", "XO64", "XO65", "XO67", "XO68", "XO69", "XO70", "XO71", "XO72",
     /* the inline assembler, programs that are not started (they change B, L, P, interrupts):
      * every memory reference instruction against 26 operand forms (JA), the constant and
      * register instructions (IZ24 to IZ31, IV: COPY, SWAP, RADD, RSUB, RAND, REXO, RORA with

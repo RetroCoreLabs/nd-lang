@@ -2855,19 +2855,20 @@ written difference like D12, with the exact places stated.
 
 **Built 2026-10-13** in `src/be-nd100/emit100_bits.inc` (`handler-patterns.md` section
 3; probes WO1 and WO2 on the `must` list): the operand of AND and ORA in memory, a
-constant always through a word of a list, XOR through T and `REXO ST DA`. **Refused:**
-- **a BYTES element as the RIGHT operand - measured, not built** (probe
-  `tests/oracle100/WO3`, on no list): `x OR bs(i)` is `LDA I x ; LDX I i ; LDT * ; LBYT ;
-  ORA I x` (listing 507-513) - the left operand is loaded, lost in the `LBYT`, and taken
-  from memory behind it. It is the "described first" order of `emit100_pair.inc`, which
-  does not know these operators yet;
-- an element whose index has to be worked out as the right operand, an element beside a
-  value that is worked out, XOR with an element or a worked-out value on the right
-  beside a constant or data-element on the left, a store or a call inside an operand,
-  NOT of a 16-bit value: not measured;
-- every word operator on 32-bit values (D20; the chat source KEYPROB stops there).
-Not measured: whether the real compiler takes the left operand from memory when the
-RIGHT one is known to be in A (`m AND z` with z in A), as it does for `+`.
+constant always through a word of a list, XOR through T and `REXO ST DA`.
+**Built 2026-10-18** (`docs/measurements/and-or-xor-2026-10-18.md`; WO3 and XO01 to XO72,
+all the real object word for word): an array element or a BYTES element as an operand (the
+"described first" order of `emit100_pair.inc` with AND / ORA, and XOR through T), XOR with a
+worked-out right side beside a constant or a data-element, the right operand known to be
+in A (`AND I a`, `LDT I a`), a call as a whole operand, and NOT of a 16-bit value (D20).
+The `STT ,B t` that the real compiler writes behind an element in T used as an argument
+or in a condition is built (`pair_t_wait`; `real-compiler-faults.md` 2.16). **Still refused:**
+- a store inside an operand, and a call inside a bigger operand or beside an element
+  (the order is not measured);
+- a relation with an element on the right and a BYTES element as divisor probably wait in
+  T the way an element XOR and a division by a word element do; not measured, ours
+  writes no `STT` there;
+- every word operator on 32-bit values is built (D20, `long_bitop`).
 
 ### D34 - A value stored into a whole BYTES on the ND-100: built for one shape
 

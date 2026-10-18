@@ -33,13 +33,34 @@
  *     (x + 1) XOR (m - 1)  LDA I x ; AAA 1 ; STA ,B t ; LDA I m ; AAA -1 ; LDT ,B t ; REXO
  *                          ST DA                                            (WO1 1053-1061)
  *
- * WHAT IS NOT BUILT, refused with a message (BUGS.md nd100 D33): a BYTES element as the
- * RIGHT operand ("x OR bs(i)" is LDA I x ; LDX I i ; LDT * ; LBYT ; ORA I x, WO2 657-663:
- * the left operand is loaded, lost in the LBYT and taken from memory after it - measured,
- * not built); XOR with a right operand that is an element or has to be worked out while
- * the left one is a constant or a data-element (not measured); a store or a call inside
- * an operand (the order is not measured); NOT of a 16-bit value (not measured); every
- * word operator on 32-bit values (D20).
+ * AN ELEMENT AS AN OPERAND (round 2026-10-18, tests/oracle100 WO3 and XO01 to XO72; the
+ * listing numbers are those of the XO probes; docs/measurements/and-or-xor-2026-10-18.md):
+ * both operands are described first, by the rule of emit100_pair.inc, with AND / ORA in
+ * place of ADD and REXO ST DA through T for XOR:
+ *     x OR bs(i)           LDA I x ; LDX I i ; LDT * ; LBYT ; ORA I x : the left operand
+ *                          is loaded, lost in the LBYT and taken from memory after it
+ *                                                                           (XO01 560-564)
+ *     (x + 1) OR bs(i)     ... AAA 1 ; LDX I i ; LDT * ; STA ,B t ; LBYT ; ORA ,B t (XO04)
+ *     x AND bs(i + 1)      COPY SA DX ; AAX 1 ; LDA I x ; LDT * ; LBYT ; AND I x    (XO02)
+ *     ia(j) OR bs(i)       the element first, then STA ,B t ; LBYT ; ORA ,B t       (XO07)
+ *     bs(i) OR ia(j)       LBYT, then ORA ,X I ia                                   (XO08)
+ *     x AND ia(i + 1)      LDX I i ; AAX 1 ; LDA I x ; AND ,X I ia                  (XO17)
+ *     x XOR ia(i)          LDA I x ; LDX I i ; LDT ,X I ia ; REXO ST DA             (XO10)
+ *     x XOR bs(i)          ... LBYT ; COPY SA DT ; LDA I x ; REXO ST DA             (XO09)
+ *     ia(i) XOR (x + 1)    the value and the element change places: the value into A,
+ *                          the element into T                              (XO33, XO34)
+ *     x XOR (y + 1)        the right side into A, x into T: LDA I y ; AAA 1 ; LDT I x ;
+ *                          REXO ST DA                                      (XO14, XO15)
+ *     a AND b, a XOR b with b in A (STA just before) and a another data-element: a from
+ *     memory (AND I a) or LDT I a ; no load of A                           (XC5, XO25)
+ *     A CALL as the whole operand is worked out like a value: x AND f(1) is the call and
+ *     AND I x; f(7) OR f(1) the call, STA ,B t, the call, ORA ,B t       (XO19 to XO21)
+ * The value of an element XOR that is used as an ARGUMENT or in a condition leaves a
+ * STT ,B t behind it (pair_t_wait in emit100_pair.inc, XO51, XO56, XO61, XO66).
+ *
+ * WHAT IS NOT BUILT, refused with a message (BUGS.md nd100 D33): a store inside an
+ * operand, and a call inside a bigger operand or beside an element (the order is not
+ * measured); every word operator on 32-bit values is in emit100_long.inc.
  */
 
 /* a AND b, a OR b, a XOR b into A. */
@@ -54,15 +75,62 @@ static void word_op(emitter *em, const ir_expr *e)
         refuse(em, "AND, OR or XOR between values that are not 16 bits (BUGS.md nd100 D33)");
         return;
     }
-    if (has_store(a) || has_store(b) || mon_has_call(a) || mon_has_call(b))
+    /* A call is the whole of an operand that is worked out like any other value: "x AND
+     * f(1)" is the call, AND I x; "f(1) AND x" the call, AND I x; "f(7) OR f(1)" the call, STA
+     * ,B t, the call, ORA ,B t (XO19 to XO21). A call inside a bigger operand, or beside
+     * an array element, is not measured. */
+    if (has_store(a) || has_store(b) || (mon_has_call(a) && a->kind != IRX_CALL) ||
+        (mon_has_call(b) && b->kind != IRX_CALL) ||
+        ((mon_has_call(a) || mon_has_call(b)) &&
+         (a->kind == IRX_ELEM || b->kind == IRX_ELEM || byte_elem(a) != NULL ||
+          byte_elem(b) != NULL)))
     {
-        refuse(em, "a store or a call inside AND, OR or XOR (the order the real compiler "
-                   "works the operands out in is not measured: BUGS.md nd100 D33)");
+        refuse(em, "a store inside AND, OR or XOR, or a call inside a bigger operand or "
+                   "beside an array element (not measured: BUGS.md nd100 D33)");
         return;
+    }
+    /* RULE: an element on the right (or an element on the left and a value that is worked
+     * out on the right, for AND and OR) goes by the rule of emit100_pair.inc, as for + and
+     * *: both operands are described first (XO01 to XO10, XO17).
+     * WHY and LIMIT: pair_wanted, pair_arith, pair_xor. */
+    {
+        pair_op po = e->kind == IRX_AND ? PO_AND : e->kind == IRX_OR ? PO_OR : PO_XOR;
+        /* RULE: "element XOR value" is worked out as "value XOR element" (XOR commutes): the
+         * value into A, the element into T.
+         * WHY: "ia(i) XOR (x + 1)" is LDA I x ; AAA 1 ; LDX I i ; LDT ,X I ia ; REXO ST DA
+         * (XO33) and "bs(i) XOR (x + 1)" the same with LBYT in the shape of "(x + 1) XOR
+         * bs(i)" (XO34, XO32). AND and OR are not turned round (XO30, XO31). */
+        if (po == PO_XOR && pair_kind_of(em, a) == PK_ELEM && pair_kind_of(em, b) == PK_VALUE)
+        {
+            const ir_expr *t = a;
+            a = b;
+            b = t;
+        }
+        if (pair_wanted(em, po, a, b))
+        {
+            if (po == PO_XOR)
+            {
+                pair_xor(em, a, b);
+            }
+            else
+            {
+                pair_arith(em, po, a, b, NULL);
+            }
+            return;
+        }
     }
     if (e->kind == IRX_XOR)
     {
-        if (is_const(b, &v) && (int16_t)v >= -128 && (int16_t)v <= 127)
+        /* RULE: "a XOR b" with b known to be in A and a another data-element: a goes into T,
+         * A is not loaded - XOR commutes, and this is the rule of AND / OR below.
+         * WHY: "2 =: y ; x XOR y XOR 5 =: i" is SAA 2 ; STA I y ; LDT I x ; REXO ST DA ; SAT
+         * 5 ; REXO ST DA ; STA I i (XO25, listing 553-556). */
+        if (place_var(em, a) != NULL && place_var(em, b) != NULL &&
+            em->a_var == place_var(em, b) && place_var(em, a) != place_var(em, b))
+        {
+            op_simple(em, "ldt", a);
+        }
+        else if (is_const(b, &v) && (int16_t)v >= -128 && (int16_t)v <= 127)
         {
             eval(em, a);
             insn(em, "sat %d", (int16_t)v);
@@ -71,6 +139,24 @@ static void word_op(emitter *em, const ir_expr *e)
         {
             eval(em, a);
             op_simple(em, "ldt", b);
+        }
+        else if (is_simple(em, a) && !is_elem_operand(em, b) && !bytes_operand(em, b) &&
+                 byte_elem(b) == NULL && b->kind != IRX_ELEM)
+        {
+            /* RULE: "a XOR b" with a constant or data-element a and b worked out: b is worked
+             * out into A and a goes into T (SAT a, or LDT through its word).
+             * WHY: "x XOR (y + 1)" is LDA I y ; AAA 1 ; LDT I x ; REXO ST DA and "5 XOR (y +
+             * 1)" the same with SAT 5 (XO14, XO15). */
+            int32_t k;
+            eval(em, b);
+            if (is_const(a, &k) && (int16_t)k >= -128 && (int16_t)k <= 127)
+            {
+                insn(em, "sat %d", (int16_t)k);
+            }
+            else
+            {
+                op_simple(em, "ldt", a);
+            }
         }
         else if (!is_simple(em, a) && !is_elem_operand(em, b) && !bytes_operand(em, b) &&
                  byte_elem(b) == NULL && b->kind != IRX_ELEM)

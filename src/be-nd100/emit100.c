@@ -331,6 +331,12 @@ typedef struct
      * or in X: it goes into a word of the stack element when a line is about to change
      * that register (emit100_pair.inc, pair_hook). NULL: nothing waits there. */
     struct part100 *pend_a, *pend_x;
+    /* T holds the value of an array element that an XOR or a division used, and has not been
+     * saved: it goes into a word of the stack element when a line is about to change T, and
+     * is given up at the end of the statement (emit100_pair.inc, pair_hook). pend_t_slot is
+     * that word, 0 until it is saved. */
+    int pend_t;
+    int pend_t_slot;
 
     /* ON ROUTINEERROR handlers and the words of the stack element the front end made
      * (emit100_on.inc) */
@@ -576,7 +582,7 @@ static void insn(emitter *em, const char *fmt, ...)
     }
     /* a described operand that waits in A or X is saved in front of a line that may
      * change that register (emit100_pair.inc); with nothing waiting this does nothing */
-    if (em->pend_a != NULL || em->pend_x != NULL)
+    if (em->pend_a != NULL || em->pend_x != NULL || em->pend_t)
     {
         pair_hook(em, text);
     }
@@ -638,7 +644,7 @@ static void ref(emitter *em, const char *op, int content_index)
     const ir_var *a;
     const ir_var *t;
     item *it;
-    if (em->pend_a != NULL || em->pend_x != NULL)
+    if (em->pend_a != NULL || em->pend_x != NULL || em->pend_t)
     {
         pair_hook(em, op); /* emit100_pair.inc: see insn() */
     }
@@ -655,7 +661,7 @@ static void jump(emitter *em, int label)
 {
     const ir_var *a;
     const ir_var *t;
-    if (em->pend_a != NULL || em->pend_x != NULL)
+    if (em->pend_a != NULL || em->pend_x != NULL || em->pend_t)
     {
         pair_hook(em, NULL); /* emit100_pair.inc: nothing waits over a jump */
     }
@@ -670,7 +676,7 @@ static void jump(emitter *em, int label)
 static void label(emitter *em, int l)
 {
     const ir_var *a;
-    if (em->pend_a != NULL || em->pend_x != NULL)
+    if (em->pend_a != NULL || em->pend_x != NULL || em->pend_t)
     {
         pair_hook(em, NULL); /* emit100_pair.inc: nothing waits over a label */
     }
@@ -763,14 +769,20 @@ typedef enum
     PO_ADD,
     PO_SUB,
     PO_MUL,
-    PO_DIV
+    PO_DIV,
+    PO_AND,
+    PO_OR,
+    PO_XOR
 } pair_op;
 static int pair_wanted(const emitter *em, pair_op op, const ir_expr *a, const ir_expr *b);
 static void pair_rel(emitter *em, const ir_expr *a, const ir_expr *b);
+static void pair_xor(emitter *em, const ir_expr *a, const ir_expr *b);
 static void pair_arith(emitter *em, pair_op op, const ir_expr *a, const ir_expr *b,
                        const char *widen);
 static void pair_flush_a(emitter *em);
 static void pair_hold_x(emitter *em);
+static void pair_t_wait(emitter *em);
+static void pair_t_drop(emitter *em);
 static int pair_held_x(emitter *em, int *t);
 /* emit100_on.inc, included further down: ON ROUTINEERROR handlers, the word behind a call */
 static void on_wait_check(emitter *em);
@@ -1430,6 +1442,10 @@ static void binary(emitter *em, const ir_expr *e)
                 {
                     insn(em, "copy sd da"); /* the remainder */
                 }
+                if (b->kind == IRX_ELEM && byte_elem(b) == NULL)
+                {
+                    pair_t_wait(em); /* the divisor, a word element, waits in T */
+                }
             }
             return;
         }
@@ -1758,6 +1774,10 @@ static void binary(emitter *em, const ir_expr *e)
         if (e->kind == IRX_MOD)
         {
             insn(em, "copy sd da"); /* the remainder: see IRX_MOD above */
+        }
+        if (b->kind == IRX_ELEM && is_elem_operand(em, b))
+        {
+            pair_t_wait(em); /* the divisor, a word element, waits in T (pair_t_wait) */
         }
         break;
     default:
@@ -2429,6 +2449,7 @@ static void statement(emitter *em, const ir_stmt *s)
         em->line = s->line; /* for refuse() */
     }
     on_statement_start(em, s); /* emit100_on.inc: the words of the stack element */
+    pair_t_drop(em);           /* emit100_pair.inc: no T that waits goes over a statement */
     switch (s->kind)
     {
     case IRS_EVAL:
@@ -3112,6 +3133,7 @@ static int64_t emit_main(emitter *em, const ir_routine *rt, int64_t start)
         statement(em, s);
     }
     new_item(em, IT_BREAK);
+    pair_t_drop(em); /* no T that waits goes over the end of the body */
     ref(em, "jpl i", library(em, "5QUIT")); /* PT 3: the end of the program */
     on_routine_end(em); /* emit100_on.inc: every word the front end made has come */
     if (em->why)

@@ -1562,6 +1562,7 @@ static int64_t emit_routine(emitter *em, const ir_routine *rt, int64_t start)
         new_item(em, IT_BREAK);
         statement(em, s);
     }
+    pair_t_drop(em); /* no T that waits goes over the end of the body */
     if (!em->why && end_reached(em, rt))
     {
         new_item(em, IT_BREAK);

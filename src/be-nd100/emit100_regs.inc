@@ -298,10 +298,11 @@ static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char 
         ".word " WORD_SAD_SHR_16, "skp ", "copy sa dt", "copy st da", "copy cm1 ad1 sa da",
         "swap cld sa dd", "copy sx da", "copy ad1 sx da", "radd sa da", "rsub sa da", "radd st da",
         "rsub st da", "copy ad1 st da",
-        /* NOT of a 16-bit value and EXR ST (the variable SHIFT) change no X: "r2(1, NOT i)"
-         * and "r2(1, i SHIFT j)" have no second LDX before STA ,X (tests/oracle100 XX75,
-         * XX76, listing 616-617 and 625-626) */
-        "copy cm1 sa da", "exr st",
+        /* NOT of a 16-bit value, EXR ST (the variable SHIFT) and REXO ST DA (XOR) change no
+         * X: "r2(1, NOT i)", "r2(1, i SHIFT j)" and "OUTPUT(1,'I7',p XOR y)" have no second
+         * LDX before STA ,X / STD ,X (tests/oracle100 XX75, XX76, XO55, listing 616-617,
+         * 625-626, 543-546) */
+        "copy cm1 sa da", "exr st", "rexo st da",
         /* COPY SA DD (the highest index of a part into D)
                                             * changes D alone: "SAA 3 ; STA ,X 7 ; ... ; COPY SA
                                             * DD ; LDA ,B ; LDT * ; STF ,B t ; LDF ,B t ; STF ,X

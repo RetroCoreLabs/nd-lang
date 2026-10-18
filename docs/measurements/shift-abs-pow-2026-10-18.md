@@ -131,8 +131,7 @@ Four rules the new code needed, each with its probe (a rule block in the code):
    (XX2, XX61, XX75, XX76).
 3. X is what it was behind the label of an ABS (XX4, XX73).
 4. `a AND b` and `a OR b` with `b` in A and `a` another data-element take `a` from memory (`AND I a`):
-   the rule `a + b` has (XC5). Measured here for AND with two data-elements; `OR` and the other forms are in
-   the E5 probes.
+   the rule `a + b` has (XC5). `OR`, XOR and the other forms: `and-or-xor-2026-10-18.md`.
 
 ## 7. The three that differ
 

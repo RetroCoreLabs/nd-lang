@@ -1,0 +1,18 @@
+MODULE xo07
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, j, k
+INTEGER RANGE (0:65535) : u
+INTEGER4 : a4, b4, c4
+INTEGER ARRAY : ia(0:9)
+INTEGER4 ARRAY : la(0:9)
+INTEGER : x, y
+BYTES : bs(0:9) := 'abcdefghij'
+PROGRAM : main
+INISTACK stack
+2 =: i
+3 =: j
+5 =: ia(3)
+ia(j) OR bs(i) =: y
+OUTPUT(1,'I7',y)
+ENDROUTINE
+ENDMODULE
