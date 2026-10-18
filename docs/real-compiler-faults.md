@@ -434,6 +434,16 @@ the constant 2 is a 16-bit base and the result is widened after. The exponent is
 product that does not fit the size of the left side gives was not measured. **Ours:** copies the code
 (`src/fe/lower.c`, `binary`).
 
+### 3.18 A declaration inside an inner block is not one: the line is a statement (both compilers)
+PLANC-100 F and PLANC-500 G read `INTEGER : t`, `INTEGER ARRAY : t(0:3)` and `INTEGER : t := 5` as the first
+line of a `THEN`, `ELSE`, `DO`, `FOR`, `INCASE` or handler list exactly as after a statement: `ILLEGAL SYNTAX ":"`
+and then the messages of a name that was never declared (probes `FIB02` to `FIB12`, `FIB14`; `FB02` to `FB14` on G).
+With `ARRAY` or `POINTER` behind the type word more messages follow on the same line (`ILLEGAL SYNTAX "T"`,
+`INCOMPATIBLE DATA TYPES ":"`, `ILLEGAL DATA TYPE ""`; `FIB13`, `FIB15` to `FIB31`) which our parser does not
+produce. Only a set constant (`dset (tue) =: gs`) may stand first in such a list; at the start of a routine body
+the same line is `EXPECTS ":"`. **Recorded:** `BUGS.md` B4; `docs/measurements/inner-block-2026-10-18.md`.
+**Ours:** copies the first message and the cascade of a plain type word; the ARRAY and POINTER messages are open.
+
 ## 4. The real compiler stops, traps or never finishes
 
 ### 4.1 `ABS` of a set after a text value: the compiler stops (ND-500)
