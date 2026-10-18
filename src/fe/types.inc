@@ -744,7 +744,7 @@ static void check_incase(parser *p, const fe_node *arm, ty_class sc, const planc
 }
 
 /* Has every literal of the enumeration `t` its bit in `all`? */
-static int covers(const fe_type *t, const unsigned char *all)
+static int covers(const fe_type *t, const uint8_t *all)
 {
     const fe_sym *f;
     int at = 0;

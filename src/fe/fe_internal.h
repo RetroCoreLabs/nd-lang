@@ -90,7 +90,7 @@ struct planc_result
     const planc_source **files; /* [0] the source given, [1..] included files (owned) */
     size_t nfiles;
     uint16_t *diag_file;     /* per diagnostic: the file it is in */
-    unsigned char *diag_lex; /* per diagnostic: 1 = made by the lexer, which runs over
+    uint8_t *diag_lex;       /* per diagnostic: 1 = made by the lexer, which runs over
                                        a whole file before the parser reads it */
     int lexing;              /* > 0 while the lexer runs */
     int include_ran_out;     /* set by the lexer: the included file it has just

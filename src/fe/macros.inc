@@ -133,7 +133,7 @@ static void set_file_depth(parser *p, int file, int depth)
     if ((size_t)file >= p->nfile_depth)
     {
         size_t n = p->nfile_depth ? p->nfile_depth * 2 : 64;
-        unsigned char *d;
+        uint8_t *d;
         while (n <= (size_t)file)
         {
             n *= 2;
@@ -147,7 +147,7 @@ static void set_file_depth(parser *p, int file, int depth)
         p->file_depth = d;
         p->nfile_depth = n;
     }
-    p->file_depth[file] = (unsigned char)depth;
+    p->file_depth[file] = (uint8_t)depth;
 }
 
 /* Puts the `nins` tokens of `ins` in the place of the tokens [from, to) of the list.

@@ -89,7 +89,7 @@ typedef struct
     fe_type *in_type;   /* in-value type of the routine being parsed, or NULL */
     int failed;         /* the statement being parsed already has an error */
     int32_t next_const; /* value of the next CONSTANT written without one */
-    unsigned char op_overwritten[PLANC_OP_COUNT]; /* an operator word that was read as the declared
+    uint8_t op_overwritten[PLANC_OP_COUNT]; /* an operator word that was read as the declared
                                    name of an unknown declaration: its symbol entry now holds the
                                    error-marker type, so its next use is ILLEGAL DATA TYPE
                                    (probe UNK05; unknown-name-2026-10-15.md section 3.4) */
@@ -110,7 +110,7 @@ typedef struct
                                         name in it is not a macro call */
     size_t not_macro;          /* index + 1 of the name token last looked up and found
                                         to be no macro, so that it is looked up once */
-    unsigned char *file_depth; /* for every file of res->files: 0 = a file; n = the
+    uint8_t *file_depth;       /* for every file of res->files: 0 = a file; n = the
                                         text of a macro call, n calls deep */
     size_t nfile_depth;
     int using_depth;            /* USING blocks open around the statement being parsed */
@@ -1316,9 +1316,9 @@ static int member_value(const target_layout *L, fe_node *n, int32_t *v)
  * range that lies partly outside 0 to 255; here it gets the warning once for every member
  * outside, as a list of single values does. */
 static int check_members(parser *p, fe_node *list, uint32_t from, const planc_token *at,
-                         unsigned char *all, int32_t limit)
+                         uint8_t *all, int32_t limit)
 {
-    unsigned char seen[32];
+    uint8_t seen[32];
     uint32_t i;
     int invalid = 0;
 
@@ -1355,7 +1355,7 @@ static int check_members(parser *p, fe_node *list, uint32_t from, const planc_to
             }
             else
             {
-                seen[v >> 3] |= (unsigned char)(1u << (v & 7));
+                seen[v >> 3] |= (uint8_t)(1u << (v & 7));
                 if (all && ((all[v >> 3] & (1u << (v & 7))) || (limit >= 0 && v > limit)))
                 {
                     invalid = 1;
@@ -4886,7 +4886,7 @@ static fe_node *parse_statement(parser *p)
              * real PLANC-100 makes it one (docs/be-nd100/nd100-vs-nd500.md) and that is
              * not built in this file.
              * Not measured: a CASE whose selector is a number. */
-            unsigned char all[32];
+            uint8_t all[32];
             int broken = 0, has_else = 0;
             int32_t limit = -1;
             ty_class sc;
