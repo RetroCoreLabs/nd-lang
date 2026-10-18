@@ -878,9 +878,17 @@ test `bytes_nd500_lengths` holds the instruction lengths the pass counts against
 `nd500-as` gives every label of every probe.
 
 **Open:**
-- A jump over more than 32767 bytes cannot be written in the two-byte form. What PLANC-500 G
-  does then is not measured (its jump code only ever makes a two-byte distance, `08019B52`);
-  the pass stops the compiler with a message.
+- A jump over more than 32767 bytes (D13, measured 2026-10-18, probes `be/MJ01` to `MJ06`,
+  `real-compiler-faults.md` 2.17): PLANC-500 G writes the two-byte form with the distance modulo 65536 and no
+  message, so the program jumps to a wrong place. **Forward** (an `IF` over a long body, `IF .. ELSE`):
+  built, the object is the real one (`MJ01`, `MJ02`, `MJ04`; `MJ01` runs, the other two stop in the real run
+  too). **Backward** (a `FOR` loop with a long body `MJ03`, `IF .. THEN GO` back `MJ05`, `GO` back `MJ06`):
+  refused by name in `jumps.c` ("not compiled yet: a jump back over more than 32768 bytes"), lines `refused` in
+  `tests/bytes/DOMAINS`. Cause: `nd500-as` writes opcode `BF` for a `loopi` back over more than 32768 bytes where
+  the real compiler writes `E1`, and ends with a fault of its own (segmentation fault, no message) for `go L:h`
+  back over more than 32768 bytes. Closing it needs a change in `nd500-as` (not in this repository) or a raw
+  byte form in the assembler text; neither was done. Exactly 32768 back is written right by `nd500-as`
+  (`go L1:h`, measured); where the real compiler's behaviour changes at 32767/32768 is not measured.
 - (`HST02` and `HST05` stood here unsorted. `HST02` matches now; `HST05` is a shift count,
   C10.)
 - `nd500-as` ends with a fault of its own (no message, no object) when a `:b` distance does not

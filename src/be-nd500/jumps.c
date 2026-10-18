@@ -89,8 +89,10 @@
  *   - tests/bytes/lengths_nd500.c holds this length function against the addresses
  *     nd500-as gives every label of every probe. A wrong length is found there, not by
  *     a byte that differs from the real compiler.
- *   - A jump longer than 32767 bytes cannot be written in the two-byte form. What the
- *     real compiler does then is not measured; this pass stops with a message.
+ *   - A jump longer than 32767 bytes cannot be written in the two-byte form. The real
+ *     compiler writes the distance modulo 65536 (probes MJ01 to MJ06). Forward, this
+ *     pass leaves the jump to nd500-as, which does the same; backward it stops with a
+ *     message, see place().
  *   - Only the size of a jump is chosen here. Nothing in this file changes what an
  *     instruction does; a wrong choice could only make the assembler fail (nd500-as
  *     ends with a fault of its own when a ":b" distance does not fit - measured with
@@ -1178,14 +1180,34 @@ static int place(items *list, report *r)
             return -1;
         }
         d = v[y].at - v[i].at;
-        if (v[i].is_short ? (d < -128 || d > 127) : (d < -32768 || d > 32767))
+        if (v[i].is_short && (d < -128 || d > 127))
         {
-            /* the short case cannot happen with the windows above; the long one is a
-             * jump over more than 32767 bytes, which the two-byte form cannot hold and
-             * which was never measured on the real compiler (BUGS.md C7) */
+            /* cannot happen with the windows above */
             fail(r, v[i].line, v[i].line_len,
-                 "nd500 back end, jump sizes: the distance %" PRId64 " does not fit the %s form", d,
-                 v[i].is_short ? "one-byte" : "two-byte");
+                 "nd500 back end, jump sizes: the distance %" PRId64 " does not fit the one-byte form",
+                 d);
+            return -1;
+        }
+        /*
+         * A TWO-BYTE JUMP OVER MORE THAN 32767 BYTES KEEPS THE LOW 16 BITS
+         *
+         * Rule: a FORWARD long-form jump whose distance is above 32767 is written with
+         *   the distance modulo 65536, no message. The program then jumps to a wrong
+         *   place (a real-compiler fault, docs/real-compiler-faults.md 2.17).
+         * Evidence: probes be/MJ01, MJ02, MJ04: the real object has "ADI,2 DATA (#DCLC)+
+         *   146644B" (52644) for the IF over a body of that length, and the program run
+         *   traps at 0x07FFCDCA; nd500-as writes the same low 16 bits for ":h".
+         * Limit: a BACKWARD jump below -32768 is refused below. The real compiler writes
+         *   the same low 16 bits with the right opcode (probes MJ03 LOOPI E1, MJ05 and
+         *   MJ06 a GO with a two-byte distance), but nd500-as does not: it writes the
+         *   opcode of another form for LOOPI (BF) and ends with a fault of its own for
+         *   GO (measured 2026-10-18 with "go L1:h" over 32770 bytes back). BUGS.md C7.
+         */
+        if (d < -32768)
+        {
+            fail(r, v[i].line, v[i].line_len,
+                 "not compiled yet: a jump back over more than 32768 bytes (the real compiler "
+                 "writes a distance that wraps; nd500-as cannot write that form, BUGS.md C7)");
             return -1;
         }
     }

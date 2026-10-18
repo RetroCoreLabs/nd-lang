@@ -442,6 +442,8 @@ static const program programs[] = {
     P("be/MX01"),
     P("be/MX02"),
     P("be/MX03"),
+    /* D13: an IF over a body of more than 32767 bytes, not taken (probe MJ01) */
+    P("be/MJ01"),
     /* an inline assembly line (BUGS.md A1); not on the host, which refuses it */
     P("pre/ASM1"),
     P("pre/ASM3"),

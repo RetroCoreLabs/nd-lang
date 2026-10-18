@@ -113,7 +113,7 @@ Exit gate: nothing refused by name that a real program can reach.
 | D8 | Rows of bits in a record (`PKU10`, `PKU11`) and `= other` over a row of bits (`PKA01`): measure | measurement written; build after Q3 |
 | D9 | A bit component in `MONITOR_CALL`: measure, build | probe matching |
 | D12 | The 4 "not verified" items of `docs/be-nd500/byte-differences.md` 16.6 | each measured |
-| D13 | C7: a jump over 32767 bytes | probe matching |
+| D13b | C7: a jump back over more than 32768 bytes (probes MJ03, MJ05, MJ06 kept, refused by name; nd500-as writes another opcode or faults) | a raw form in the text or a fixed nd500-as; then probes matching |
 | D16 | Read the real routine for a local subroutine entry; fix the comment in `regs.inc` (`val_sub`) | comment cites the read addresses |
 | D17 | Re-check every open A, B, C entry of `BUGS.md` against today's tree | each closed or still proven open |
 | D18 | Re-measure `CHAT`, `CHATMON`, `CHATUI`, `TESTUI` | all four the real object, or the places named |
