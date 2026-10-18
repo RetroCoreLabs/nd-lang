@@ -6355,21 +6355,21 @@ static void lower_desc_store(lowerer *lw, const fe_node *st)
              * (ir.h, IRH_NEW_DESC): PLANC-500 G takes them from its pool of temporaries
              * there (probe BE20 line 42: B.30B to B.40B, behind the word B.24B that the
              * statements before used) */
-            ir_stmt **from = lw->tail;
+            ir_stmt **mark = lw->tail;
             emit_store(lw, lo, desc_word(lw, tmp, 1), st);
-            if (*from)
+            if (*mark)
             {
-                note_hidden(lw, IRH_NEW_DESC, (uint32_t)tmp->value, 12, *from);
-                (*from)->e->new_range = 1; /* ir.h: the ND-500 back end writes both */
+                note_hidden(lw, IRH_NEW_DESC, (uint32_t)tmp->value, 12, *mark);
+                (*mark)->e->new_range = 1; /* ir.h: the ND-500 back end writes both */
             }
         }
         {
-            ir_stmt **from = lw->tail;
+            ir_stmt **mark = lw->tail;
             lw->keep_next = 1; /* the same source statement: the pool is kept */
             emit_store(lw, hi, desc_word(lw, tmp, 2), st);
-            if (*from)
+            if (*mark)
             {
-                (*from)->e->new_range = 2;
+                (*mark)->e->new_range = 2;
             }
         }
         /* the number of bytes: (hi - lo + 1) * element size, from the bounds put aside */
@@ -7938,15 +7938,15 @@ static void lower_data(lowerer *lw, const fe_node *module)
                 int32_t val;
                 for (c = 0; c < init->nkids; c++, f = f->next)
                 {
-                    const fe_node *k = init->kids[c];
-                    int known = k && k->kind == N_BOOL;
+                    const fe_node *kid = init->kids[c];
+                    int known = kid && kid->kind == N_BOOL;
                     if (known)
                     {
-                        val = k->ivalue ? 1 : 0; /* TRUE is the word 1 (CP 1.1) */
+                        val = kid->ivalue ? 1 : 0; /* TRUE is the word 1 (CP 1.1) */
                     }
                     else
                     {
-                        known = const_int(k, &val);
+                        known = const_int(kid, &val);
                     }
                     /* f->bit_width: a component of some bits of a packed record has no
                      * bytes of its own: its bits are set in the bytes of its pack word
