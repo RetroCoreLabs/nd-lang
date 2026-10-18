@@ -119,19 +119,47 @@ floating point. **How to find the cause now:** run the compiler's conversion of 
 a CPU that is not nd500x's (for example the RetroCore ND-5000 that runs the real microcode - not tried), or read the
 conversion routine of PLANC-500 G and work it through by hand for `1.5` and `2.5`.
 
-## B4 - A set constant as the first statement of an inner block was refused (fixed for the ND-500)
+## B4 - A set constant as the first statement of an inner block was refused (FIXED for both machines 2026-10-18; the cascade of a type word with ARRAY or POINTER stays open)
 
 **Seen in:** probe `tests/oracle/be/CS03.PLNC`, line 13: `INCASE 1` and then
 `dset (tue) =: gs`. PLANC-500 G compiles the program with no message. Our front end gave
 `EXPECTS ":" ILLEGAL SYNTAX "("`: it took "type name, then `(`" at the start of EVERY
 statement list for a declaration (`starts_local_declaration` in `src/fe/parse.c`). The real
 compiler does that only for the first statement of a routine and of the main program (probes
-DCL33, DCL57). **Measured and fixed 2026-10-12** (probe `tests/oracle/dcl/FB01`: a set
-constant first in a handler, behind `THEN`, `ELSE`, `DO`, `WHILE`, `FOR .. DO`, `INCASE` and
-the `ELSE` of a CASE compiles and runs; the comment block in `parse_statements`). **Open:**
-PLANC-100 is not measured, so with the ND-100 as target machine the old rule stands; and
-whether the real compiler takes a declaration (`INTEGER : t`) at the start of an inner block
-was not measured - ours still reads one there.
+DCL33, DCL57). **Fixed for the ND-500 2026-10-12** (probe `tests/oracle/dcl/FB01`).
+
+**Fixed for the ND-100 and finished 2026-10-18** (`docs/measurements/inner-block-2026-10-18.md`):
+- PLANC-100 F takes a set constant first in a handler, behind `THEN`, `ELSE`, `DO`, `WHILE`,
+  `FOR .. DO`, `INCASE` and the `ELSE` of a CASE like PLANC-500 G (probe `tests/oracle100-fe/FIB01`,
+  the same source as `FB01`; prints 2). Ours no longer keeps the old rule for target 100.
+- A declaration at the start of an inner block is no declaration for either real compiler: the
+  line is read as a statement, exactly as the same line after a statement (probes FIB02 to FIB12,
+  FIB14 on PLANC-100 F; `tests/oracle/dcl/FB02` to `FB14` on PLANC-500 G, the same messages).
+  Ours read a declaration there and compiled it. All these probes match word for word and are in
+  the MANIFEST of both folders.
+
+**Open (not derivable from the probes, so refused by the message difference, not guessed):** the
+messages after the first `ILLEGAL SYNTAX ":"` when the type word is followed by `ARRAY`,
+`POINTER` or is `REAL`, in an inner block or after a statement:
+
+| Source line | Real compiler (both machines for the ones run on both) | Ours |
+|---|---|---|
+| `INTEGER : t` | `ILLEGAL SYNTAX ":"` | the same |
+| `INTEGER t` | `ILLEGAL SYNTAX "T"` | not compared |
+| `INTEGER ARRAY : t(0:3)` (FIB13, FIB15, FIB17; also `: t`, `: t : u`, `t(0:3), u(0:2)`) | `":"` and then `ILLEGAL SYNTAX "T"` on the same line | `":"` only |
+| `INTEGER ARRAY t` (FIB20) | `"T"`, warning `EXPRESSION DOES NOT STORE A VALUE`, `"T"` | not compared |
+| `INTEGER ARRAY : 5`, `: n` (FIB28, FIB29) | `":"` and `ILLEGAL DATA TYPE ""` | not compared |
+| `INTEGER POINTER : t` (FIB18, FIB30, FIB31) | `":"` and `INCOMPATIBLE DATA TYPES ":"` | `":"` only |
+| `INTEGER POINTER t` (FIB23) | `"T"` and `ILLEGAL DATA TYPE` | not compared |
+| `INTEGER POINTER` (FIB22) | `"END OF STATEMENT"` and `INCOMPATIBLE DATA TYPES "END OF STATEMENT"` | not compared |
+| `REAL ARRAY : t(0:3)` (FIB26) | `":"` and `ILLEGAL DATA TYPE "REAL"` | not compared |
+
+The real compiler reads the type word, ARRAY or POINTER as the start of an expression and goes
+on after the colon; what it reads there is a parse of the real compiler that these probes do not
+show. To find it: read the expression routine of PLANC-100 F or G in Ghidra for a type word
+followed by ARRAY or POINTER. The probes FIB13, FIB15 to FIB31 are kept with the real `.diag`
+and are NOT in a MANIFEST. Not measured: `TYPE` and `CONSTANT` at the start of an inner block
+(ours keeps them as declarations).
 
 ## B5 - Two places where the real compiler says OUT OF RANGE and ours says nothing (FIXED 2026-10-14)
 

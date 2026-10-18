@@ -1,0 +1,39 @@
+MODULE fib01
+INTEGER ARRAY : stack(0:300)
+TYPE day = ENUMERATION (mon, tue, wed)
+TYPE dset = day SET
+dset : gs
+INTEGER : i, n
+INTEGER RANGE (0:2) : k
+ROUTINE VOID,VOID : hd
+  ON ROUTINEERROR DO
+    dset (mon) =: gs
+  ENDON
+  1 =: n
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+1 =: n
+IF n = 1 THEN
+  dset (tue) =: gs
+ELSE
+  dset (wed) =: gs
+ENDIF
+DO
+  dset (mon, tue) =: gs
+  WHILE n < 1
+  dset (mon) =: gs
+ENDDO
+FOR i IN 1:2 DO
+  dset (wed) =: gs
+ENDFOR
+CASE k
+  INCASE 0
+    dset (tue) =: gs
+  ELSE
+    dset (mon) =: gs
+ENDCASE
+IF tue IN gs THEN 2 =: n ENDIF
+OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

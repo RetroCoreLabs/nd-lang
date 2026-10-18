@@ -6026,12 +6026,18 @@ static fe_node *parse_statements(parser *p)
      * Evidence: tests/oracle/dcl FB01 - a set constant first in a handler, behind THEN,
      *   ELSE, DO, WHILE, FOR .. DO, INCASE and the ELSE of a CASE: 0 diagnostics, the
      *   program prints 2. The body of a routine: probes DCL33, DCL57.
-     * Limit: for the ND-500 only. PLANC-100 was not measured, so with the ND-100 as
-     *   target machine every statement list keeps the old rule. A declaration that
-     *   starts with a type and ":" in an inner block is read as before; whether the real
-     *   compiler takes one there was not measured.
+     *   The same on PLANC-100 F (tests/oracle100-fe FIB01, FIB11).
+     * A DECLARATION AT THE START OF AN INNER BLOCK IS NOT ONE
+     *
+     * Rule: "INTEGER : t", "INTEGER ARRAY : t(0:3)" and "INTEGER : t := 5" as the first
+     *   line of such a list are read as a statement, like the same line after a statement:
+     *   ILLEGAL SYNTAX ":" and the cascade of the name that was never declared. Both real
+     *   compilers (probes FIB02 to FIB10, FIB12 to FIB14, run on PLANC-100 F and on
+     *   PLANC-500 G with the same messages); a later line in the block is the same
+     *   (FIB08, FIB09). Not measured: TYPE and CONSTANT there, so those keep the
+     *   declaration path.
      */
-    int decl_paren = p->body_pending || p->res->opt.target_machine == 100;
+    int decl_paren = p->body_pending;
     int is_body = p->body_pending; /* the statement list of a routine body */
     int in_statements;
 
@@ -6132,7 +6138,8 @@ static fe_node *parse_statements(parser *p)
             skip_statement(p);
             continue;
         }
-        if (!in_statements && (decl_paren ? starts_local_declaration(p) : starts_declaration(p)))
+        if (!in_statements && (is_body || is_kw(p, PLANC_KW_TYPE) || is_kw(p, PLANC_KW_CONSTANT)) &&
+            (decl_paren ? starts_local_declaration(p) : starts_declaration(p)))
         {
             if (is_kw(p, PLANC_KW_TYPE))
             {

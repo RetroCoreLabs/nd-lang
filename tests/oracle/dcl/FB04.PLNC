@@ -1,0 +1,19 @@
+MODULE fb04
+INTEGER ARRAY : stack(0:300)
+TYPE day = ENUMERATION (mon, tue, wed)
+TYPE dset = day SET
+dset : gs
+INTEGER : i, n
+INTEGER RANGE (0:2) : k
+PROGRAM : main
+INISTACK stack
+1 =: n
+DO
+  INTEGER : t
+  5 =: t
+  t =: n
+  WHILE n < 1
+ENDDO
+OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

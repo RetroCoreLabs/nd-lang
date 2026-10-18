@@ -85,7 +85,7 @@ Exit gate: `TEXT-OPEN` and `tests/tutorial/TEXT-OPEN` empty, or each line a name
 |---|---|---|
 | C2 | B2: follow-on messages after an error. Every message of the real compiler raises the error the catchers of `docs/measurements/recovery-2026-10-15.md` take (built for malformed tokens in `src/fe/parse.c`); give the other messages the same path, one probe per case | the 28 B2 probes match |
 | C6 | The 13 tutorial message differences | `tests/tutorial/TEXT-OPEN` empty |
-| C7 | B4 rest: set constant first in an inner block on PLANC-100; declaration at the start of an inner block | probes on both compilers, built |
+| C7 | B4 rest: the messages after `ILLEGAL SYNTAX ":"` for `INTEGER ARRAY : t` and `INTEGER POINTER : t` in an inner block (probes FIB13, FIB15 to FIB31 hold the real ones) | the parse of the real compiler read in Ghidra; probes in a MANIFEST |
 | C8 | A3: a set whose range starts at 1 (NOT, ABS, set operators, constants) | measured, built or refused by name |
 | C9 | A6: other predeclared names declared again | measured, built |
 | C10 | A14: the 8 special cases built by likeness, one probe each | each proven or refused |
