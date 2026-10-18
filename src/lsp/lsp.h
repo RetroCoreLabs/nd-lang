@@ -23,7 +23,8 @@
 
 #include <stddef.h>
 
-/* The frame reader (lsp_read_frame, LSP_FRAME_*) is in frame.h; the same one is used by the NPL server. */
+/* The frame reader (lsp_read_frame, LSP_FRAME_*) is in frame.h; the same one is used by the
+ * NPL server. */
 #include "frame.h"
 
 /* ---- server ------------------------------------------------------------------------ */

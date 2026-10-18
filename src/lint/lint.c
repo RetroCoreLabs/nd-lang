@@ -674,7 +674,8 @@ int lint_analyse(const char *name, const char *text, size_t len, tool_files *fil
      * LIMIT: what decides is the file NAME of the finding (strcmp below). A message
      * about the text of a macro call carries the line of the call (probe MAC03,
      * docs/measurements/macros-using-2026-10-12.md 1.3); which file name the front
-     * end gives such a message was not checked from here. An $INCLUDE that itself stands in an included file is not a token of file 0, so
+     * end gives such a message was not checked from here. An $INCLUDE that itself stands
+     * in an included file is not a token of file 0, so
      * a finding below it is shown at the outer $INCLUDE - which is the place in the
      * open file. */
     for (i = first; i < out->n; i++)

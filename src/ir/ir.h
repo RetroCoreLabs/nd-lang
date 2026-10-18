@@ -251,7 +251,8 @@ typedef enum
                        place that holds the entry address: the call goes through that
                        routine pointer, "IND(rp)(args)" (CP 3.5: CALLG), and `callee`
                        only says how the heading of the pointer's routine type is laid
-                       out (in_size, out_size; it has no name and no body). The call has two exits (docs/ir.md section 6): after
+                       out (in_size, out_size; it has no name and no body). The call has two
+                       exits (docs/ir.md section 6): after
                        an error exit the caller leaves through its own error exit, or
                        runs its handler if one is in force                           */
     IRX_ADDR,     /* a = a place: its address, a 4-byte value (ADDR, CP 7.2). With a =

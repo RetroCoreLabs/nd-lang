@@ -1312,7 +1312,8 @@ static long outline_parent(const planc_result *res, size_t i)
  * `depth` stops at 32 levels: below that an entry is written with no children, and
  * nothing says so. 32 is a number chosen here; why 32 is written in no document (this
  * function calls itself once per level, and the reader in json.h takes 100 levels).
- * PLANC has no such limit that was measured. Each level walks every symbol and asks outline_parent for each, so the
+ * PLANC has no such limit that was measured. Each level walks every symbol and asks
+ * outline_parent for each, so the
  * work grows with the square of the number of declarations - not measured on the
  * big chat sources.
  * A name the front end gives as empty is shown as "?": the protocol does not take

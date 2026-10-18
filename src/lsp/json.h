@@ -7,7 +7,7 @@
  * The grammar is RFC 8259. What this reader does with the corners:
  *   - the text must be ONE value with nothing but blanks after it;
  *   - strings are handed out as UTF-8. A \uXXXX escape is turned into UTF-8; a pair of
- *     surrogate escapes (😀) becomes one four-byte character; a surrogate that
+ *     surrogate escapes (U+D83D U+DE00) becomes one four-byte character; a surrogate that
  *     stands alone becomes U+FFFD, the replacement character;
  *   - \u0000 is kept: a string has a length beside its text, and the text has a NUL after
  *     it as well, so strings without a NUL inside can be used as C strings;
