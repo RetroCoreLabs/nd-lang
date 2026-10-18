@@ -34,6 +34,8 @@
 #define _POSIX_C_SOURCE 200809L
 #endif
 
+#include <inttypes.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -93,7 +95,7 @@ static char *read_file(const char *path, size_t *len)
 typedef struct
 {
     char name[80];
-    long value;
+    int64_t value;
 } symbol;
 
 typedef struct
@@ -120,9 +122,9 @@ static int read_symbols(symbols *t, const char *path)
     {
         char name[80];
         char kind[40];
-        unsigned long value;
+        uint64_t value;
         int index;
-        if (sscanf(line, "%d %79s %39s 0x%lx", &index, name, kind, &value) != 4)
+        if (sscanf(line, "%d %79s %39s 0x%" SCNx64, &index, name, kind, &value) != 4)
         {
             continue;
         }
@@ -143,7 +145,7 @@ static int read_symbols(symbols *t, const char *path)
             t->v = grown;
         }
         snprintf(t->v[t->n].name, sizeof t->v[t->n].name, "%s", name);
-        t->v[t->n].value = (long)value;
+        t->v[t->n].value = (int64_t)value;
         t->n++;
     }
     fclose(f);
@@ -184,8 +186,9 @@ static void one_label(void *ctx, const char *name, size_t name_len, int64_t offs
     if (c->table->v[i].value != offset && !c->wrong++)
     {
         snprintf(c->first, sizeof c->first,
-                 "the label %.*s: the assembler put it at %ld, the pass counts %ld", (int)name_len,
-                 name, c->table->v[i].value, offset);
+                 "the label %.*s: the assembler put it at %" PRId64
+                 ", the pass counts %" PRId64,
+                 (int)name_len, name, c->table->v[i].value, offset);
     }
 }
 

@@ -134,7 +134,7 @@ static uint8_t *read_file(const char *path, size_t *len)
 {
     FILE *f = fopen(path, "rb");
     uint8_t *buf;
-    long size;
+    int64_t size;
 
     if (f == NULL)
     {
@@ -145,7 +145,7 @@ static uint8_t *read_file(const char *path, size_t *len)
         fclose(f);
         return NULL;
     }
-    size = ftell(f);
+    size = (int64_t)ftell(f);
     if (size < 0 || fseek(f, 0, SEEK_SET) != 0)
     {
         fclose(f);
@@ -511,7 +511,7 @@ static void read_listing(listing *L, const char *path)
         char *eol = strchr(p, '\n');
         char *q = p;
         char *digits;
-        long first;
+        int64_t first;
         if (eol)
         {
             *eol = 0;
@@ -525,18 +525,18 @@ static void read_listing(listing *L, const char *path)
             q++;
         }
         digits = q;
-        first = strtol(q, &q, 10);
+        first = (int64_t)strtol(q, &q, 10);
         if (q != digits && (*q == ' ' || *q == 0))
         {
             char *r = q;
             char *addr;
-            unsigned long a;
+            uint64_t a;
             while (*r == ' ')
             {
                 r++;
             }
             addr = r;
-            a = strtoul(r, &r, 8);
+            a = (uint64_t)strtoul(r, &r, 8);
             if (r != addr && r[0] == 'B' && r[1] == ':' && r[2] == ' ')
             {
                 /* a group line */
@@ -877,12 +877,12 @@ static void show_instructions(const char *who, const char *work, const char *tag
     {
         char *eol = strchr(p, '\n');
         char *end;
-        unsigned long a;
+        uint64_t a;
         if (eol)
         {
             *eol = 0;
         }
-        a = strtoul(p, &end, 16);
+        a = (uint64_t)strtoul(p, &end, 16);
         if (end == p + 8 && *end == ':')
         {
             if (a <= at)

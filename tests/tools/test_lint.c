@@ -158,7 +158,7 @@ static void compare_probe(const char *name)
         const char *got_eol;
         int is_error;
         size_t n;
-        long line_no;
+        int64_t line_no;
         char *line_end;
 
         if (eol == NULL)
@@ -184,9 +184,9 @@ static void compare_probe(const char *name)
             text_end--;
         }
 
-        line_no = strtol(want, &line_end, 10);
+        line_no = (int64_t)strtol(want, &line_end, 10);
         CHECK(line_end != want);
-        snprintf(expect_head, sizeof expect_head, "%s:%ld:", path, line_no);
+        snprintf(expect_head, sizeof expect_head, "%s:%" PRId64 ":", path, line_no);
         snprintf(expect_tail, sizeof expect_tail, ": %s: %.*s [C", is_error ? "error" : "warning",
                  (int)(text_end - (dash + 3)), dash + 3);
 

@@ -11,7 +11,13 @@
  * Running the programs and comparing what they print with the real compiler's output
  * (tests/oracle/ ... .out) is the end-to-end test, src/ndlink/tests/e2e_nd500.c.
  */
+#ifndef _WIN32
+/* strict C99 hides fork and setenv, which runcmd.h needs */
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 #include "ptest.h"
+#include "runcmd.h"
 #include "planc.h"
 #include "planc_lower.h"
 #include "emit.h"
@@ -3263,11 +3269,11 @@ static void t_probes_assemble(void)
         "be/BE24",   "be/BE26",   "be/BE27",   "be/BE28",   "be/BE33",   "be/BE35",   "gen/GEN22",
         "exp/USE01", "exp/USE02", "exp/USE06", "pre/MAC13", "pre/MAC16"};
     char path[1024];
-    char cmd[2400];
+    char obj[1024];
+    char logpath[1024];
     size_t i;
 
-    if (system("nd500-as --version > /dev/null 2>&1") != 0 &&
-        system("command -v nd500-as > /dev/null 2>&1") != 0)
+    if (!have_program("nd500-as"))
     {
         printf("    NOT RUN: nd500-as is not on the PATH - the emitted text was not "
                "assembled\n");
@@ -3298,12 +3304,12 @@ static void t_probes_assemble(void)
         CHECK(f != NULL);
         if (f)
         {
+            const char *const as_argv[] = {"nd500-as", "-o", obj, path, NULL};
             fputs(as, f);
             fclose(f);
-            snprintf(cmd, sizeof cmd,
-                     "nd500-as -o '%s/be_nd500_test.o' '%s' > '%s/be_nd500_test.log' 2>&1",
-                     PLANC_TEST_WORK_DIR, path, PLANC_TEST_WORK_DIR);
-            if (system(cmd) != 0)
+            snprintf(obj, sizeof obj, "%s/be_nd500_test.o", PLANC_TEST_WORK_DIR);
+            snprintf(logpath, sizeof logpath, "%s/be_nd500_test.log", PLANC_TEST_WORK_DIR);
+            if (runcmd_to_log(as_argv, logpath, NULL) != 0)
             {
                 char *log;
                 size_t loglen;
