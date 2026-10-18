@@ -3,6 +3,7 @@
 Collected 2026-10-14 from what this repository has already measured. Nothing here was measured
 again for this page: every item names the entry it comes from, and that entry has the listing,
 the probe and the full story. Where an entry does not say something, this page says so.
+Exception: 1.26 (NPL) was measured on the oracle on 2026-10-18 and names its own probes.
 
 The compilers: **PLANC-500 G** (ND-500), **PLANC-100 F** (ND-100). The library: **PLANC-LIB-F00**
 (ND-500) and the ND-100 library routines (`5IDV`). "The manual" is the PLANC Reference Manual
@@ -185,6 +186,12 @@ Sections:
 - **Why wrong:** RM 7157: IN REVERSE goes downwards. The compiler says it does not do it, and then does the other thing instead of refusing the program.
 - **Probes:** `be/FS02` (linked in spite of the warning). **Recorded:** `BUGS.md` T9.
 - **Ours:** copies it on the ND-500 and the host - the same warning, the forward loop, the real object (2026-10-14).
+
+### 1.26 `V := A` with a variable on the left loads V and stores nothing, with 0 errors (NPL, ND-100)
+- **Real:** NPL-1896D accepts a variable or an array element at the left of `:=` and writes a LOAD of it, then goes on with the right side as if A were the left. `WRITE:=A` gives `LDA WRITE` and no store (`MW02`, `MW01`); `AR(I):=A` gives `LDX ,I` and `LDA ,X I (AR`, the same two lines as `A:=AR(I)` (`VL01`); `AR(3):=A` gives `SAX 3` and `LDA ,X I (AR` (`VL05`); `V:=5` gives `LDA V` then `SAA 5` (`N36-VAR-ASSIGN`); `I1:=T` gives `LDA I1` then `COPY ST DA`, so A ends up holding T (`VL07`); `V2+1:=V1` gives `LDA V2`, `AAA 1`, `LDA V1` (`VL09`). The compiler counts no error for any of them. Only `=:` stores: `A=:AR(I)` gives `STA ,X I (AR` (`VL02`).
+- **Why wrong:** the notation says the colon is on the side that receives the value: `A:=B` gives B to A, `A=:B` gives A to B, and the manual's own table calls `:=` "Load" and `=:` "Store" (ND-60.047.03, the table of arithmetical symbols) and says of `:=` in a declaration that it "is giving the value on the right side to the left side variable". A reader of `V:=A` expects a store into V. The manual does contain the rule that makes the compiler do what it does ("An expression may also start with a constant, a symbolic constant or a variable. Then the A, AD or TAD register will be the primary operand ... The first operation is then assumed to be a load", and `:=` takes a register as its primary operand), and its exercises 1 and 2 list `I1 := T`, `I2 := 5 * I1` and `V2 + 1 := V1` without an answer. So the compiler follows the manual to the letter; the fault is that a statement which reads as a store loads instead, and the compiler gives no warning for it. `AR := A` with the bare array name is the only form refused (`ILL. ELEM -AR-`, `VL03`).
+- **Probes:** `MW01`, `MW02`, `N36-VAR-ASSIGN`, `VL01` to `VL13` (all run on the oracle 2026-10-18; `VL12` `V:=A+1` and `VL13` `V=:A` are the neighbours). **Recorded:** `docs/npl/text-format.md` section 5.
+- **Ours:** copies it - the same text and the same console for all of them (`npl_unit`, 1378 probes equal).
 
 ---
 

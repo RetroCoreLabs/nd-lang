@@ -1,0 +1,10 @@
+
+V2=*;0
+LDA           V2
+SWAP  SL  DA
+)FILL
+)KILL V2
+%
+)LINE
+%
+

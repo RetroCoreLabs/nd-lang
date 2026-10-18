@@ -1,0 +1,6 @@
+
+SUBR S
+INTEGER V2
+V2:=:L
+RBUS
+@EOF

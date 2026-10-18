@@ -1,0 +1,10 @@
+
+I1=*;0
+LDA           I1
+COPY  ST  DA
+)FILL
+)KILL I1
+%
+)LINE
+%
+

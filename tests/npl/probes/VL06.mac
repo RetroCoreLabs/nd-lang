@@ -1,0 +1,13 @@
+
+AR=*
+*10/
+,I=*;0
+SAA           1
+LDX           ,I
+STA ,X I     (AR
+)FILL
+)KILL AR ,I
+%
+)LINE
+%
+

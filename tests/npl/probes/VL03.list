@@ -1,0 +1,8 @@
+
+SUBR S
+INTEGER ARRAY AR(10)
+AR:=A
+***** ERROR, ILL. ELEM  -AR-
+
+RBUS
+@EOF

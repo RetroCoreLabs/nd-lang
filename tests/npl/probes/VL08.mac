@@ -1,0 +1,12 @@
+
+I1=*;0
+I2=*;0
+LDA           I2
+SAA           5
+MPY           I1
+)FILL
+)KILL I1 I2
+%
+)LINE
+%
+

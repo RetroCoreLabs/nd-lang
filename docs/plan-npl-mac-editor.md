@@ -12,7 +12,7 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 
 | What | Result | How measured |
 |---|---|---|
-| NPL probes (`tests/npl/probes`) | 1365 equal, 26 in `OPEN`, 0 different (2026-10-18; 427 listings checked) | `tools/npl/compare.sh` |
+| NPL probes (`tests/npl/probes`) | 1378 equal, 26 in `OPEN`, 0 different (2026-10-18; 427 listings checked) | `tools/npl/compare.sh` |
 | NPL listings (`NAME.list` beside the probes) | 427 checked, all equal | `tools/npl/compare.sh` with `npl --list=FILE` |
 | SINTRAN units s3vs-4 (`tests/npl/sintran/MATCH`) | 44 of 45 equal; U38 differs (after an error). U44 and U45 have their real texts from a boot of their own each: in the one-boot batch U44 ran out of pages and U45 gave no text | `tools/npl/compare-units.py` in WSL |
 | SINTRAN units version J (`NPL-SOURCE-2/NPL-CLEAN`, J01..J25) | all 25 equal in text and console (J15 and J19 have an empty text on both sides), 2026-10-18 | `compj.sh` of the handoff (real texts from boots of their own) |

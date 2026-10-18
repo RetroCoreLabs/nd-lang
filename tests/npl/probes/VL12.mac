@@ -1,0 +1,10 @@
+
+V=*;0
+LDA           V
+COPY  SA  DA  AD1
+)FILL
+)KILL V
+%
+)LINE
+%
+
