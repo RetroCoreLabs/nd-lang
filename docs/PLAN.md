@@ -1,6 +1,6 @@
 # nd-lang - plan
 
-**Next:** phase K. K3 is closed. K4: the open message differences are in `tests/oracle/TEXT-OPEN` and `tests/tutorial/TEXT-OPEN` (handoff `docs/handoff-2026-10-15-planc.md`, item 1). K5: the PLANC-100 F groups that are not built (`docs/measurements/planc100-f-vs-g-2026-10-18.md`): what follows a scanner error, the inline assembler lines, STD07/STD11, the line limits. Phase C's message work waits for K (owner 2026-10-15). B5 (DCL06) and B2 (B3) wait on a run of the real compiler on a CPU that is not nd500x's.
+**Next:** phase K. K3 and K4 are closed except LEX77 (needs the macro port, BUGS.md K2-1), T1212 (the real compiler traps) and T1508 (a data-element named like a standard routine, BUGS.md A6, probes STD01-STD12). K5: the PLANC-100 F groups that are not built (`docs/measurements/planc100-f-vs-g-2026-10-18.md`): what follows a scanner error (FSZ01-08, FLN15, FLEX82), the inline assembler lines, STD07/STD11, where F's order check is. The C16 message table is done. Round two of the C standard cleanup (one declaration per line, fixed-width types, no system()) is with four agents. Phase C's other message work waits for K (owner 2026-10-15). B5 (DCL06) and B2 (B3) wait on a run of the real compiler on a CPU that is not nd500x's.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
@@ -15,20 +15,20 @@ and the host (C with `libplanc` on ndmonlib); the linker `ndlink`. The real comp
 are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End goal: the chat client and server
 (NDInsight, `SINTRAN/XMSG/SINTRAN-CHAT`) compiled by ours run on the host, the emulated ND-5000 and a real ND-5000.
 
-## Where it stands (measured 2026-10-14, Debug build with sanitizers, tree `c0c18c4`)
+## Where it stands (measured 2026-10-18, Debug build, tree `afab47b5`)
 
 | Gate | Result |
 |---|---|
-| `planc_unit_tests` | 192 of 192 |
+| `planc_unit_tests` | 202 of 202 |
 | `bytes_nd500` (ND-500 object = the real one) | 348 of 348 probes |
-| `domains_nd500` (whole `:DOM` = the real one) | 357; 1 refused by name |
-| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 331 of 331 |
-| `tutorial_nd500` | 130 of 131; open: `ch16/T1601` (REAL, B3) |
-| `e2e_host` (runs natively) | 207 of 207 |
-| `tutorial_host` (the tutorial, natively) | 127 of 131; 4 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
-| `ndlink_oracle` | 171 links, the real file every byte |
-| `e2e_nd100` (tree `a31d1f0`) | 186 of 186 probes, 222 of 222 designed probes; 3 written differences (D12, D25, D26) |
-| Message texts word for word | 662 match, 27 open (B1, B2); tutorial: 28 match, 15 open (`tests/tutorial/TEXT-OPEN`) |
+| `domains_nd500` (whole `:DOM` = the real one) | 357; 1 refused by name (PKA01, BUGS.md A2) |
+| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 336 of 336 |
+| `tutorial_nd500` | 130 of 174; 1 open (`ch16/T1601`, REAL, B3), 43 have no output to compare |
+| `e2e_host` (runs natively) | passes (count not read this time) |
+| `tutorial_host` (the tutorial, natively) | 127 of 174; 4 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
+| `ndlink_oracle` | 204 + 1 + 175 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |
+| `e2e_nd100` | not run on 2026-10-18 (needs ND100X and a pack image); last measured on tree `a31d1f0`: 186 of 186 probes, 222 of 222 designed probes, 3 written differences (D12, D25, D26) |
+| Message texts word for word (G) | 797 match, 1 open (LEX77); tutorial: 41 match, 2 open (T1212, T1508); PLANC-100 F: 79 match |
 
 ## Phases and todos
 
