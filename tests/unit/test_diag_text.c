@@ -577,7 +577,7 @@ static void t_texts_match_tutorial(void)
  * commands-2026-10-12.md). Ours is asked to be the ND-100 compiler (target_machine and
  * data_layout 100) and every listed probe must match word for word: there is no open list
  * for this folder. A probe that cannot match is not put into its MANIFEST and is named in
- * BUGS.md instead (CH17: a mistake inside a "$*" line, which needs the inline assembler). */
+ * BUGS.md instead (IW14, JB04 and JB06: BUGS.md A1). */
 static void t_texts_match_planc100(void)
 {
     char path[1024];
@@ -652,7 +652,8 @@ static int compile_says(const char *text, int machine, const char *needle, size_
  * something else. The front end takes the line as the real compilers do (tutorial program
  * ch16/T1605, probes ASM1, ASM3; PLANC-100 F: CH11) - no message, so the linter and the
  * language server stay quiet. Since 2026-10-14 the measured ND-500 forms compile (parse_asm
- * in parse.c); any other form, and every line for the ND-100, fails the COMPILE by name.
+ * in parse.c), since 2026-10-18 the measured ND-100 forms (asm100.inc); any other form
+ * fails the COMPILE by name.
  * Outside a routine the line is the real compilers' MISPLACED STATEMENT "" (probes ASM2,
  * ASM5, CH16), which the word-for-word cases above hold. */
 static void t_inline_assembly_fails_the_compile(void)
@@ -670,11 +671,49 @@ static void t_inline_assembly_fails_the_compile(void)
                        &front, &compiled));
     CHECK(front == 0);
     CHECK(compiled == 0);
-    CHECK(compile_says(PROG_HEAD "$* LDA n; AAA 1; STA m\n" PROG_TAIL, 100,
-                       "not compiled yet: an inline assembly line on the ND-100", &front,
-                       &compiled));
+    /* PLANC-100 F (src/fe/asm100.inc; tests/oracle100 IA.. to JB..): the measured forms
+     * compile, a form that was not measured fails the compile by name, a mistake is the
+     * real message on the line */
+    CHECK(!compile_says(PROG_HEAD "$* LDA n; AAA 1; STA m\n" PROG_TAIL, 100, "not compiled yet",
+                        &front, &compiled));
+    CHECK(front == 0);
+    CHECK(compiled == 1);
+    CHECK(compile_says(PROG_HEAD "$* SKP IF DA EQL ST\n" PROG_TAIL, 100,
+                       "not compiled yet: an inline assembly instruction of a form that was "
+                       "not measured",
+                       &front, &compiled));
     CHECK(front == 0);
     CHECK(compiled == 0);
+    CHECK(compile_says(PROG_HEAD "$* LDA n+2\n" PROG_TAIL, 100,
+                       "not compiled yet: an inline assembly instruction of a form that was "
+                       "not measured",
+                       &front, &compiled));
+    CHECK(compile_says(PROG_HEAD "$* NOSUCH n\n" PROG_TAIL, 100, "ILL. REFERENCE(S)", &front,
+                       &compiled));
+    CHECK(front == 1);
+    CHECK(compile_says(PROG_HEAD "$* SAA 200\n" PROG_TAIL, 100, "ILL. INSTRUCTION/EXPRESSION",
+                       &front, &compiled));
+    CHECK(front == 1);
+    CHECK(compile_says(PROG_HEAD "$* SAA 8\n" PROG_TAIL, 100, "ILL. CHARACTER", &front, &compiled));
+    CHECK(front == 1);
+    /* the first mistake of a line is the only message of the line (IW01 to IW05) */
+    CHECK(compile_says(PROG_HEAD "$* LDA zz; SAA 8\n" PROG_TAIL, 100, "ILL. REFERENCE(S)", &front,
+                       &compiled));
+    CHECK(front == 1);
+    CHECK(!compile_says(PROG_HEAD "$* LDA zz; SAA 8\n" PROG_TAIL, 100, "ILL. CHARACTER", &front,
+                        &compiled));
+    /* a comment ends the line, also over a ";" (IO22); empty instructions are nothing (IO15) */
+    CHECK(!compile_says(PROG_HEAD "$* lda n % c; nosuch\n" PROG_TAIL, 100, "ILL. REFERENCE(S)",
+                        &front, &compiled));
+    CHECK(front == 0);
+    CHECK(compiled == 1);
+    CHECK(!compile_says(PROG_HEAD "$* ;; lda n ;;\n" PROG_TAIL, 100, "ILL.", &front, &compiled));
+    CHECK(compiled == 1);
+    /* the same words on the ND-500 are not ND-100 instructions */
+    CHECK(compile_says(PROG_HEAD "$* LDA n; AAA 1; STA m\n" PROG_TAIL, 0,
+                       "not compiled yet: an inline assembly instruction of a form that was "
+                       "not measured",
+                       &front, &compiled));
     /* the same program without the line compiles */
     CHECK(!compile_says(PROG_HEAD "  n + 1 =: m\n" PROG_TAIL, 0, "not compiled yet", &front,
                         &compiled));

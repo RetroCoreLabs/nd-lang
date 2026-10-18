@@ -425,7 +425,15 @@ typedef enum
     PLANC_D_INCLUDE_NOT_FOUND,          /* PLANC-500 stops with a SINTRAN error (probe PRE05) */
     PLANC_D_NOT_SUPPORTED_YET,          /* a part of the language this front end does not
                                            handle yet; never silently accepted            */
-    PLANC_D_ORDER_SHADOW /* the order check and the parser disagree (opt.order_shadow) */
+    PLANC_D_ORDER_SHADOW, /* the order check and the parser disagree (opt.order_shadow) */
+    /* The inline assembler of PLANC-100 F (a "$*" line; tests/oracle100 I.. probes,
+     * docs/measurements/inline-asm100-2026-10-18.md). One of them per line, the first
+     * error of the line. */
+    PLANC_D_ILL_REFERENCE,  /* "ILL. REFERENCE(S)": a word that is no instruction and no
+                                declared name, a number with a letter behind it ("5B") */
+    PLANC_D_ILL_CHARACTER,  /* "ILL. CHARACTER": 8 or 9 in a number, "." "(" "^" and quotes */
+    PLANC_D_ILL_INSTRUCTION /* "ILL. INSTRUCTION/EXPRESSION": a number that does not fit
+                                -200B to 177B, a name that stands twice, a blank after "," */
 } planc_diag_id;
 
 typedef struct
