@@ -2014,6 +2014,12 @@ ones.
   list inside such a routine; a control variable with sign and a limit that is a
   narrower data-element WITHOUT sign when the variable is not four bytes, and a wider
   limit without sign (both keep the loop instruction with a converted copy, as before).
+- **Measured 2026-10-18 (PLAN D12, `docs/measurements/nd500-for-and-nested-2026-10-18.md`):** the register memory behind
+  the FOR store: ours equals the real object (`FX01`). The limit without sign: the real compiler writes no loop
+  instruction and compares without sign when the limit is as big or bigger (built, `FX02`; section 2 there has the table).
+  The routine with a word not in `ir_hidden` and the FOR over a list in it: the only such words are those of a set
+  relation with a worked-out side, whose order differs from the real one in a plain routine too (`BUGS.md` PD6, open);
+  a FOR over a list in a routine inside a routine without such a word is the real object (`NH03`).
 
 ## 17. Round eleven: lists, NEW and DISPOSE, STANDARD calls, MONITOR_CALL, USING
 

@@ -20,8 +20,8 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | Gate | Result |
 |---|---|
 | `planc_unit_tests` | 202 of 202 |
-| `bytes_nd500` (ND-500 object = the real one) | 430 of 431 probes; 1 open (PKV33, BUGS.md PD4) |
-| `domains_nd500` (whole `:DOM` = the real one) | 439 equal; 7 refused by name (PKA01, AE17, AE19, MJ03, MJ05, MJ06, PKM09; BUGS.md A2, PD3, C7, PD5) |
+| `bytes_nd500` (ND-500 object = the real one) | 433 of 438 probes; 5 open (PKV33, BUGS.md PD4; NH01, NH02, NH04, NH06, BUGS.md PD6) |
+| `domains_nd500` (whole `:DOM` = the real one) | 442 equal; 7 refused by name (PKA01, AE17, AE19, MJ03, MJ05, MJ06, PKM09; BUGS.md A2, PD3, C7, PD5) |
 | `e2e_nd500` (runs on nd500x, prints what the real build prints) | 397 of 397 |
 | `tutorial_nd500` | 130 of 174; 1 open (`ch16/T1601`, REAL, B3), 43 have no output to compare |
 | `e2e_host` (runs natively) | 256 of 256 |
@@ -109,7 +109,6 @@ Exit gate: nothing refused by name that a real program can reach.
 | D6b | Packed in an element of an array of records: two reads in one expression and an index that is a data-element beside a constant one (probe `PKV33`, BUGS.md PD4); `++` / `WRITE` / FOR with an element whose index is worked out: measure | probes matching |
 | D9b | A component of some bits as the NUMBER of a MONITOR_CALL (PKM09, refused), an element of a BOOLEAN ARRAY PACKED there (PKM03: the real compiler traps), an element with a worked-out index (BUGS.md PD5) | measure the first; the second has no object to copy |
 | D8 | Rows of bits in a record (`PKU10`, `PKU11`) and `= other` over a row of bits (`PKA01`): measure | measurement written; build after Q3 |
-| D12 | The 4 "not verified" items of `docs/be-nd500/byte-differences.md` 16.6 | each measured |
 | D13b | C7: a jump back over more than 32768 bytes (probes MJ03, MJ05, MJ06 kept, refused by name; nd500-as writes another opcode or faults) | a raw form in the text or a fixed nd500-as; then probes matching |
 | D17 | Re-check every open A, B, C entry of `BUGS.md` against today's tree | each closed or still proven open |
 | D19 | `nd500-as` C3, C5, C6, C7 in pcc-nd500 (owner may fix himself) | fixed there, our work-rounds removed |
