@@ -1,0 +1,31 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "PLANC",
+  "scopeName": "source.planc",
+  "comment": "Written by scripts/gen-planc-grammar.js from the keyword table of src/fe/lexer.c; do not edit the word list by hand.",
+  "patterns": [
+    {
+      "include": "#comment"
+    },
+    {
+      "include": "#words"
+    },
+    {
+      "include": "#number"
+    }
+  ],
+  "repository": {
+    "comment": {
+      "name": "comment.line.percentage.planc",
+      "match": "%.*$"
+    },
+    "words": {
+      "name": "keyword.control.planc",
+      "match": "(?i)(?<![A-Za-z0-9_])(POINTERERROR|ROUTINEERROR|ASSERTFALSE|ENUMERATION|ENDROUTINE|RANGEERROR|STACKERROR|ENDMODULE|ENDRECORD|EXITWHILE|PRECISION|CONSTANT|ERRETURN|INTEGER1|INTEGER2|INTEGER4|OVERFLOW|BOOLEAN|ENDCASE|ERRCODE|EXITFOR|INTEGER|POINTER|PROGRAM|REVERSE|ROUTINE|ASSERT|ENDFOR|EXPORT|IMPORT|INCASE|MODULE|PACKED|RECORD|RETURN|ALIAS|ARRAY|BYTES|ELSIF|ENDDO|ENDIF|ENDON|FALSE|LABEL|RANGE|REAL8|SHIFT|WHILE|WRITE|BITS|BYTE|CASE|ELSE|READ|REAL|THEN|TRUE|TYPE|VOID|ABS|AND|FOR|MOD|NIL|NOT|SET|XOR|DO|GO|IF|IN|ON|OR)(?![A-Za-z0-9_])"
+    },
+    "number": {
+      "name": "constant.numeric.planc",
+      "match": "(?<![A-Za-z0-9_])[0-9]+(?![A-Za-z0-9_])"
+    }
+  }
+}

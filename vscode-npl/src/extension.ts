@@ -19,6 +19,7 @@ import {
 import * as net from 'net';
 import * as childProcess from 'child_process';
 import { Kind, buildCommand, debugCommand, previewCommand, previewText, steps } from './tasks';
+import { Hit, hoverFor, hoverNpl, hoverPlanc, loadHelp } from './hover';
 
 let client: LanguageClient | undefined;
 let extensionPath = '';
@@ -330,8 +331,38 @@ async function showBeside(preview: MacPreview, language: string): Promise<void> 
     if (home !== undefined) await vscode.window.showTextDocument(editor.document, { viewColumn: home.viewColumn, preserveFocus: false });
 }
 
+// ---- hover text ----------------------------------------------------------------------------------------------------------------------
+//
+// The text of the hover is in data/*.json (written from the manuals, with the section); src/hover.ts looks the word under the cursor up.
+// NPL: keywords, registers, operators and @ commands (the names of the program are answered by the language server as before);
+// MAC text and the address listing: the ) commands, the built-in symbols, the symbols of the program, the signs, the columns; PLANC: the keywords.
+
+function registerHovers(context: vscode.ExtensionContext): void {
+    const help = loadHelp((name) => {
+        try {
+            return fs.readFileSync(path.join(context.extensionPath, 'data', name), 'utf8');
+        } catch {
+            return undefined;
+        }
+    });
+    const provide = (find: (line: string, ch: number, whole: string) => Hit | undefined): vscode.HoverProvider => ({
+        provideHover(document, position) {
+            const hit = find(document.lineAt(position.line).text, position.character, document.getText());
+            if (hit === undefined) return undefined;
+            return new vscode.Hover(new vscode.MarkdownString(hit.markdown), new vscode.Range(position.line, hit.start, position.line, hit.end));
+        }
+    });
+    context.subscriptions.push(
+        vscode.languages.registerHoverProvider('npl', provide((line, ch) => hoverNpl(line, ch, help))),
+        vscode.languages.registerHoverProvider('planc', provide((line, ch) => hoverPlanc(line, ch, help))),
+        vscode.languages.registerHoverProvider('mac', provide((line, ch, whole) => hoverFor(line, ch, whole, 'mac', help))),
+        vscode.languages.registerHoverProvider('maclist', provide((line, ch, whole) => hoverFor(line, ch, whole, 'listing', help)))
+    );
+}
+
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
     extensionPath = context.extensionPath;
+    registerHovers(context);
     context.subscriptions.push(
         vscode.workspace.onDidChangeConfiguration(async (event) => {
             if (event.affectsConfiguration('npl.serverPath')) {

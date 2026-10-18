@@ -276,6 +276,19 @@ GOSW claims were measured in `nd100x` under the debugger (not part of the automa
 - [ ] Chapters for what is still left out: `@LIB` and `@ELIB`, the real-time and BRF commands.
 - [ ] Read by someone who has never seen NPL; fix what confuses them.
 
+## Phase 11: editor polish, from using the live views (owner, 2026-10-18)
+
+- [ ] Hover text on the statements of the MAC text and of the address listing: the `)` commands (`)FILL`, `)KILL` ...), the built-in
+  symbols (LDA, SAA, EXIT ...), the signs (`=`, `*`, `;`), the symbols of the program, the column names and the octal words of the
+  listing. Texts only from the manuals, with the section. In progress: `vscode-npl/src/hover.ts`, data in `vscode-npl/data`.
+- [ ] The "Fix" button on an NPL error (seen on `E:=2213`, whose error is right: `E` is not a register or a name) answers "language model
+  unavailable". The button is the one of VS Code that asks a chat model; this VS Code has no access to a model (the log of the
+  window says: no access to GitHub Copilot). The extension itself offers no quick fix. To do: offer quick fixes of our own (a
+  `CodeActionProvider` for the messages where the fix is certain, for example declare an unknown name `INTEGER E`), and find out which
+  button shows the text "Fix" so the behaviour is known, not guessed.
+- [ ] Decide the name of the listing column: "label" or "symbol" (it holds any name a line defines, not only jump targets).
+- [ ] Octal bytes next to the words in the listing, and a command that shows the listing of a MAC file (not only of NPL).
+
 ## Decisions still open (asked through the question tool, recorded here when answered)
 
 - D1 (answered 2026-10-18): way (a), one map file read by the emulators (phase 4c).

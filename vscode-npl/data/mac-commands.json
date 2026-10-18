@@ -1,0 +1,203 @@
+{
+  "commands": {
+    ")FILL": {
+      "summary": "Writes all collected literals into memory at the location counter.",
+      "detail": "A literal is a constant written after a left parenthesis, like (5. MAC does not place it at once. It saves the value and the place that uses it. At )FILL it writes all saved values to the location counter and the words after it, and the instructions point to them. The order of the values is not defined. Each literal must be within 128 words of the instruction that uses it. The NPL compiler puts literals in its MAC output, so it must end with )FILL or they get no memory. $ is a short form of )FILL.",
+      "source": "3.2.3.9 )FILL (and literals)"
+    },
+    ")KILL": {
+      "summary": "Deletes the named symbols from the symbol table.",
+      "detail": "After )KILL come symbols separated by spaces. For each one MAC deletes its last definition, or if it has none, the last entry in the undefined symbol table. Together with = it lets a symbol have a local value for a while. Example: A=3, then B=A, then )KILL A, then A=B+1 adds one to A. This also frees table space when the table gets full, so a program can end by killing its local symbols. The manual says the NPL compiler writes MAC source, but does not say why it writes )KILL.",
+      "source": "3.2.3.9 )KILL"
+    },
+    ")PCL": {
+      "summary": "Partial clear: removes all symbols defined after the named symbol.",
+      "detail": ")PCL followed by a symbol deletes from the local symbol table every symbol that was defined later than that symbol. The deleted symbols can be used again as if they had never existed. Example: after )PCL S2 the symbols S1 and S2 stay, and the later S3, SAVE and B are gone.",
+      "source": "4.2.3.4 )PCL"
+    },
+    ")LIST": {
+      "summary": "Writes the local symbols and their values to the object stream.",
+      "detail": "Symbols built into MAC are not written. On a terminal each line looks like PER = 000050. If the object stream is a file, the symbols can be loaded again later. It is often written to the same file as the )BPUN dump.",
+      "source": "4.2.3.3 )LIST"
+    },
+    ")BPUN": {
+      "summary": "Writes the memory area set by the < command as an absolute binary file.",
+      "detail": "The file goes to the object stream and has a leader and a loader at the front. It can be read back by the hardware loader, the operating system or )9READ. One or two symbols must follow, not expressions. The first is the start location, as in )BPUN PER BOOTE, and the second sets the end location of the loader.",
+      "source": "3.2.3.9 )BPUN"
+    },
+    ")9READ": {
+      "summary": "Reads a binary file made by )BPUN back into memory.",
+      "detail": "The information goes to memory according to the limits given at )BPUN. It reads from the file last connected to the object stream, unless you give a file name or number. Examples: )9READ BINFIL1 and )9READ 104.",
+      "source": "4.2.10 The 9READ, 9TABL, FIX, 9SCLC, 9RCLC, 9SLPL, 9RLPL Commands"
+    },
+    ")WRTM": {
+      "summary": "Puts MAC in write mode, so )WRITE commands work.",
+      "detail": "In write mode the )WRITE command is not ignored. )NWRT puts MAC back in non-write mode. MAC starts in non-write mode.",
+      "source": "3.2.3.9 )WRTM"
+    },
+    ")NWRT": {
+      "summary": "Puts MAC in non-write mode, so )WRITE commands are ignored.",
+      "detail": ")WRTM puts MAC back in write mode. MAC starts in non-write mode.",
+      "source": "3.2.3.9 )NWRT"
+    },
+    ")WRITE": {
+      "summary": "Prints the named symbols and their values on the list stream.",
+      "detail": "The symbols follow the command, separated by spaces, to the end of the line. Only user defined symbols get a value. Symbols used but not yet defined print /NF instead of a value. Four symbols are printed on each line. It is ignored in non-write mode.",
+      "source": "3.2.3.9 )WRITE"
+    },
+    ")WRUS": {
+      "summary": "Prints all symbols used but not yet given a value.",
+      "detail": "WRUS means write undefined symbols. They are printed to the list stream in the order of their first use. A question mark (?) is a short form.",
+      "source": "3.2.3.9 )WRUS"
+    },
+    ")WLOC": {
+      "summary": "Prints all user defined symbols on the list stream.",
+      "detail": "Six symbols are printed on each line.",
+      "source": "3.2.3.9 )WLOC"
+    },
+    ")WMNE": {
+      "summary": "Prints the operation codes and address mode symbols built into MAC.",
+      "detail": "They go to the list stream, six symbols on each line.",
+      "source": "3.2.3.9 )WMNE"
+    },
+    ")9SET": {
+      "summary": "Sets the B or X location counter used when assembling ,B and ,X addresses.",
+      "detail": "Two arguments separated by a space: first ,B or ,X, then one defined symbol (not an expression). Example: A=400 then )9SET ,B A sets the B location counter to 400. It only acts at assembly time. Your program must set the B or X register to match at run time. )CLEAR zeroes both counters.",
+      "source": "3.2.3.9 )9SET"
+    },
+    ")ZERO": {
+      "summary": "Sets all memory words in the < interval to zero.",
+      "detail": "Example: 300 < 400 then )ZERO clears locations 300 through 400. If a space and one symbol follow, its value is put in the words instead of zero. In BRF mode assembly it does nothing.",
+      "source": "4.2.3.1 )ZERO"
+    },
+    ")CHANGE": {
+      "summary": "Searches an interval for words matching a pattern and changes the matching bits.",
+      "detail": "Set the words OLD, NEW and MASK first. OLD holds the value to find, NEW the replacement, MASK has a one in each bit to check and change. Set the interval with <, then give )CHANGE. Example: OLD/000177, NEW/000000, MASK/000777, then 2000 < 3000 and )CHANGE.",
+      "source": "4.2.3.5 )CHANGE"
+    },
+    ")9MOVE": {
+      "summary": "Moves a block of the memory image from one place to another (MACF).",
+      "detail": "It is described as an added command of the MACF special version. It needs three MAC symbols separated by spaces: source address, destination address and word count. Example: )9MOVE A B C.",
+      "source": "Appendix C.1.1.1 The )9MOVE Command"
+    },
+    ")CORE": {
+      "summary": "Prints the memory areas used by MAC.",
+      "detail": "It prints the lower and upper limits to the list stream. The manual example shows two lines: SOFTWARE PROTECTED AREA (basic MAC) and TABLE AREA (the symbol tables).",
+      "source": "4.2.3.2 )CORE"
+    },
+    ")PRINT": {
+      "summary": "Prints the memory in the < interval on the list stream.",
+      "detail": "The interval is the one last set with the < command. In octal mode it shows octal words. After )SETSM it shows the words as instructions.",
+      "source": "3.2.3.9 )PRINT"
+    },
+    ")PUNCH": {
+      "summary": "Writes the memory in the < interval to the object stream as an octal dump.",
+      "detail": "The output is like )PRINT but goes to the file on the object stream. This octal dump format can be loaded by the NORD-10 automatic read mode.",
+      "source": "3.2.3.9 )PUNCH"
+    },
+    ")9ASCI": {
+      "summary": "Dumps the memory in the < interval as ASCII text to the list stream.",
+      "detail": "Each word becomes two ASCII characters. The area is the interval last set with the < command.",
+      "source": "3.2.3.9 )9ASCI"
+    },
+    ")9MSG": {
+      "summary": "Prints the rest of the line as a message on the list stream.",
+      "detail": "The text after )9MSG, up to and including the carriage return, is printed. Example: )9MSG THIS MESSAGE IS PRINTED. If the list file is 0 (dummy device), the message appears on the terminal.",
+      "source": "3.2.3.9 )9MSG"
+    },
+    ")CLEAR": {
+      "summary": "Clears MAC's tables so another program can be assembled.",
+      "detail": "This avoids errors from symbols defined twice. It also sets the B and X location counters to zero.",
+      "source": "3.2.3.9 )CLEAR"
+    },
+    ")9PARI": {
+      "summary": "Switches parity checking of the input on or off.",
+      "detail": "It works as a switch. Parity checking is on at the start, so MAC gives an error message if a source character has odd parity.",
+      "source": "3.2.3.9 )9PARI"
+    },
+    ")9LITR": {
+      "summary": "Switches duplicate literals on or off in the )FILL area.",
+      "detail": "At the start literals are not duplicated, so the same literal used twice takes one memory location. Duplicating can help when debugging. It does not apply in two-pass assembly or to literals with several words.",
+      "source": "3.2.3.9 )9LITR"
+    },
+    ")SETSM": {
+      "summary": "Switches MAC to print memory as instructions, not octal numbers.",
+      "detail": "Example: after )SETSM, 400/ shows LDA *003. )RESSM switches back to octal print. Displacements are three digit octal numbers. MIS instructions and unknown values print as six digit octal numbers.",
+      "source": "4.2.7 Disassembler"
+    },
+    ")RESSM": {
+      "summary": "Switches MAC back to octal printout after )SETSM.",
+      "detail": "It is the partner of )SETSM, which prints memory as instructions.",
+      "source": "4.2.7 Disassembler"
+    },
+    ")9EXIT": {
+      "summary": "Returns control to the operating system and closes all files.",
+      "detail": "The stream settings stay unchanged if MAC is restarted with the @CONTINUE command.",
+      "source": "3.2.3.9 )9EXIT"
+    },
+    ")9ASSM": {
+      "summary": "Sets the files used for source, list and object streams.",
+      "detail": "Up to 3 arguments, file names or numbers, separated by commas, ended by carriage return. Example: )9ASSM INFIL,0,UTFIL. An omitted name keeps the earlier file. A name in double quotes is created before it is opened. MAC opens and closes the files itself. Default file types are :SYMB for source and list, :BRF for object.",
+      "source": "3.2.3.9 )9ASSM"
+    },
+    ")MCDEF": {
+      "summary": "Starts the definition of a macro.",
+      "detail": "The line is )MCDEF, the macro name and an optional list of dummy parameters, each a symbol after a $ sign, separated by commas (at most 20). The body follows on the next lines and ends with the character ]. Example: )MCDEF SUM $A, $B, $C. A macro must be defined before it is called. A call is one line with the name and comma separated actual parameters.",
+      "source": "4.2.9.2 Defining and Calling a Macro"
+    },
+    ")LINE": {
+      "summary": "Stops reading the source file and gives control to the terminal.",
+      "detail": "It switches the source stream to the terminal and the list stream to the dummy device 0, without closing the files. A later )9ASSM or $ with no arguments uses the saved settings. Each time it runs, MAC prints the number of errors and warnings since the last )LINE, like **** 000007 DIAGNOSTICS ****, even if the count is zero. @ is a short form. The manual advises that a program to be assembled should end with )LINE. NPL output is MAC source, so it ends the same way.",
+      "source": "3.2.3.9 )LINE; 5.3 Assembly of a Program"
+    }
+  },
+  "syntax": {
+    "=": {
+      "summary": "Gives a symbol a value: write the symbol, then = with no space, then an expression.",
+      "detail": "Example: A = 3 gives A the value 3. The expression may not contain undefined symbols. S=* gives S the value of the location counter. A symbol that already has a value should not normally be defined again, and MAC only warns. Use )KILL to take away a value.",
+      "source": "3.2.3.3"
+    },
+    "*": {
+      "summary": "The location counter: the address where MAC puts the next word.",
+      "detail": "Its value is the current value of the location counter. In instructions, *+3 means three words ahead, and MAC works out the relative address. Example: JMP *+4 or JMP *.",
+      "source": "3.2.1.3; 3.2.2.4"
+    },
+    ";": {
+      "summary": "Separates several instructions or constants on one line.",
+      "detail": "Normally there is one instruction or constant per line. Example: LDA FOO; STA PER.",
+      "source": "3.2.2.3"
+    },
+    ",": {
+      "summary": "A name followed by a comma at the start of a line defines a label.",
+      "detail": "The label gets the current value of the location counter. Example: 400/ then A, gives A the value 400. The comma is not the same as the comma in the symbols ,X and ,B.",
+      "source": "3.2.3.2"
+    },
+    "(": {
+      "summary": "Starts a literal: a constant that MAC stores for you.",
+      "detail": "Example: LDA (5 loads the value 5. MAC saves the value in a table and writes it out at the next )FILL. Nested literals like ((3 are not allowed. Literals with several words are not allowed, except floating point numbers.",
+      "source": "3.2.3.9 )FILL (and literals)"
+    },
+    "'": {
+      "summary": "Stores a text string in memory, two characters per word.",
+      "detail": "A single quote, the text, and a closing single quote. The characters go to successive words from the location counter. Example: 'ABCDEF' at 400 fills 400 to 402 with AB, CD, EF. The closing quote counts as part of the string, so the manual says the example uses locations 400 through 403 and the counter ends at 404. A quote inside a string is not possible.",
+      "source": "3.2.3.7"
+    },
+    "%": {
+      "summary": "Starts a comment that runs to the end of the line.",
+      "detail": "MAC ignores it. It can be alone on a line or after instructions, constants and commands. A command that does not stand alone must come last on the line, before any comment.",
+      "source": "3.2.2.1"
+    },
+    "''": {
+      "summary": "Two single quotes start or end a conditional assembly block.",
+      "detail": "A logical expression follows, ended by carriage return. A symbol is true if it was used but not defined (a library mark). Space means AND, + means OR, - means NOT. If the result is true, the text up to the next '' is assembled, else it is skipped. '' alone ends the mode.",
+      "source": "3.2.3.10 Conditional Assembly"
+    }
+  },
+  "notes": {
+    "octal-default": {
+      "summary": "Numbers are octal unless MAC is switched to decimal mode.",
+      "detail": "Octal numbers use the digits 0 to 7. MAC prints them with six digits. When reading, it uses the last six digits. The )DEC command switches to decimal and )OCT back to octal. MAC starts in octal mode. In octal mode the digits 8 and 9 count as letters in symbols, so 932 is a symbol, not a number.",
+      "source": "3.2.1.2; 3.2.1.3; 4.2.5"
+    }
+  }
+}

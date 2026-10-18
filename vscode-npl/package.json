@@ -1,7 +1,7 @@
 {
   "name": "nd-lang",
   "displayName": "ND Languages",
-  "description": "ND languages (NPL, MAC): NPL (NORD PL) language support: colouring, diagnostics, outline, go to definition, hover and completion from the npl compiler in its editor mode (npl --lsp).",
+  "description": "ND languages (NPL, MAC, PLANC): NPL (NORD PL) language support with errors in the Problems panel, outline, go to definition, hover and completion from the npl compiler (npl --lsp); live MAC text and address listing beside your code; hover help written from the manuals; debugging in nd100x.",
   "version": "0.4.0",
   "publisher": "retrocorelabs",
   "repository": {
@@ -52,6 +52,18 @@
         "extensions": [
           ".lst"
         ]
+      },
+      {
+        "id": "planc",
+        "aliases": [
+          "PLANC",
+          "planc"
+        ],
+        "extensions": [
+          ".plnc",
+          ".PLNC"
+        ],
+        "configuration": "./language-configuration.json"
       }
     ],
     "grammars": [
@@ -69,6 +81,11 @@
         "language": "maclist",
         "scopeName": "source.maclist",
         "path": "./syntaxes/maclist.tmLanguage.json"
+      },
+      {
+        "language": "planc",
+        "scopeName": "source.planc",
+        "path": "./syntaxes/planc.tmLanguage.json"
       }
     ],
     "configuration": {

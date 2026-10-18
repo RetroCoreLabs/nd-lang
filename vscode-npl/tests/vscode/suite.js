@@ -190,6 +190,47 @@ exports.run = async function run() {
         }
     }
 
+    // 12. hover text: NPL source, the MAC text tab, the listing tab and PLANC
+    {
+        const hoverText = async (uri, line, character) => {
+            const hovers = await vscode.commands.executeCommand('vscode.executeHoverProvider', uri, new vscode.Position(line, character));
+            return (hovers || []).map((h) => h.contents.map((c) => (typeof c === 'string' ? c : c.value)).join('\n')).join('\n');
+        };
+        await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+        const nplFile = path.join(dir, 'hover.npl');
+        fs.writeFileSync(nplFile, 'SUBR S\nINTEGER V\nS: A:=V\nEXIT\nRBUS\n');
+        const nplDoc = await vscode.workspace.openTextDocument(nplFile);
+        await vscode.window.showTextDocument(nplDoc, vscode.ViewColumn.One);
+        await vscode.commands.executeCommand('npl.showListing');
+        await vscode.commands.executeCommand('npl.showMac');
+        await until(() => (vscode.workspace.textDocuments.find((d) => d.uri.scheme === 'npl-lst' && d.getText().includes('LDA')) ? true : undefined), 8000);
+        await until(() => (vscode.workspace.textDocuments.find((d) => d.uri.scheme === 'npl-mac' && d.getText().includes(')FILL')) ? true : undefined), 8000);
+
+        const t1 = await until(async () => { const t = await hoverText(nplDoc.uri, 1, 3); return /INTEGER/.test(t) ? t : undefined; }, 8000);
+        check(t1 !== undefined, 'hover on INTEGER in NPL source gives text: ' + JSON.stringify((t1 || '').slice(0, 120)));
+        const macDoc = vscode.workspace.textDocuments.find((d) => d.uri.scheme === 'npl-mac');
+        const fillLine = macDoc.getText().split('\n').findIndex((l) => l.startsWith(')FILL'));
+        const t2 = await hoverText(macDoc.uri, fillLine, 2);
+        check(/FILL/.test(t2) && t2.length > 100, 'hover on )FILL in the MAC text tab gives the command text: ' + JSON.stringify(t2.slice(0, 120)));
+        const lstDoc = vscode.workspace.textDocuments.find((d) => d.uri.scheme === 'npl-lst');
+        const lines = lstDoc.getText().split('\n');
+        const killLine = lines.findIndex((l) => l.includes(')KILL'));
+        const t3 = await hoverText(lstDoc.uri, killLine, lines[killLine].indexOf(')KILL') + 2);
+        check(/KILL/.test(t3) && t3.length > 100, 'hover on )KILL in the listing gives the command text: ' + JSON.stringify(t3.slice(0, 120)));
+        const ldaLine = lines.findIndex((l) => /\sLDA\s/.test(l));
+        const t4 = await hoverText(lstDoc.uri, ldaLine, lines[ldaLine].indexOf('LDA') + 1);
+        check(/LDA/.test(t4) && /Load/.test(t4), 'hover on LDA in the listing says what LDA does: ' + JSON.stringify(t4.slice(0, 120)));
+        const t5 = await hoverText(lstDoc.uri, 0, 3);
+        check(/source/.test(t5), 'hover on a column name in the listing explains the column');
+
+        const plancFile = path.join(dir, 'hover.plnc');
+        fs.writeFileSync(plancFile, 'MODULE m\nROUTINE r\nENDROUTINE\nENDMODULE\n');
+        const plancDoc = await vscode.workspace.openTextDocument(plancFile);
+        check(plancDoc.languageId === 'planc', 'a .plnc file has the language planc, is ' + plancDoc.languageId);
+        const t6 = await until(async () => { const t = await hoverText(plancDoc.uri, 1, 3); return /ROUTINE/.test(t) ? t : undefined; }, 8000);
+        check(t6 !== undefined, 'hover on ROUTINE in PLANC source gives text: ' + JSON.stringify((t6 || '').slice(0, 120)));
+    }
+
     console.log(checks + ' checks, ' + failed + ' failed');
     if (failed > 0) throw new Error(failed + ' checks failed');
 };

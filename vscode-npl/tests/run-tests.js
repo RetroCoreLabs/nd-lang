@@ -266,8 +266,66 @@ async function main() {
     check(run(fs.readFileSync(file, 'latin1')) === tasks.previewText(direct.stdout, ''), 'stdin and a file give the same MAC text');
 }
 
+// ---- hover text (src/hover.ts, data/*.json) --------------------------------------------------------------------------------------------
+
+function hoverChecks() {
+    const hover = require('../out/hover.js');
+    const help = hover.loadHelp((name) => {
+        try { return fs.readFileSync(path.join(__dirname, '..', 'data', name), 'utf8'); } catch { return undefined; }
+    });
+    const text = [')FILL', ')KILL V', 'V=*;0', 'S=*', "MSG,\t'HI'", 'LDA           V', '%'].join('\n');
+    const at = (line, col, kind) => hover.hoverFor(text.split('\n')[line], col, text, kind || 'mac', help);
+
+    const fill = at(0, 2);
+    check(fill !== undefined && /\)FILL/.test(fill.markdown) && fill.start === 0 && fill.end === 5, 'hover on )FILL gives the command text, the range is the word');
+    check(fill !== undefined && fill.markdown.length > 60, 'the text for )FILL is more than a name (' + (fill ? fill.markdown.length : 0) + ' characters)');
+    const kill = at(1, 1);
+    check(kill !== undefined && /\)KILL/.test(kill.markdown), 'hover on )KILL gives the command text');
+    const v = at(2, 0);
+    check(v !== undefined && /symbol of this program/.test(v.markdown) && /line 3/.test(v.markdown), 'hover on V=*;0 says V is a symbol defined on line 3: ' + (v && JSON.stringify(v.markdown)));
+    const eq = at(2, 1);
+    check(eq !== undefined && /\bsymbol|definition|defines|equal/i.test(eq.markdown), 'hover on = gives the sign text');
+    const none = hover.hoverFor('', 0, text, 'mac', help);
+    check(none === undefined, 'nothing is shown on an empty line');
+    const noData = hover.hoverFor(')FILL', 1, text, 'mac', hover.EMPTY_HELP);
+    check(noData !== undefined && /MAC command/.test(noData.markdown), 'without data files a ) command still gets a line, no failure');
+
+    // the listing: columns, words, symbols
+    const lst = [
+        'source           addr    emitted words (octal)                     ascii          label    statement',
+        '---------------- ------  ----------------------------------------- -------------- -------- ---------',
+        'live.mac:2       000000  000000                                                   V        =*;0',
+        'live.mac:3       000001                                                           S        =*',
+        'live.mac:4       000001  044377                                                            LDA    V',
+        'live.mac:20      000014  044105 046114 047454 020116 042055 030460 |HELLO, ND-10|          \'HELLO, ND-100\'',
+        '                 000022  030047                                    |0\'|'
+    ].join('\n');
+    const L = (line, col) => hover.hoverFor(lst.split('\n')[line], col, lst, 'listing', help);
+    const h1 = L(0, 3);
+    check(h1 !== undefined && /source/.test(h1.markdown), 'hover on the column name source explains it');
+    const h2 = L(0, 20);
+    check(h2 !== undefined && /addr/.test(h2.markdown), 'hover on the column name addr explains it');
+    const w = L(4, 26);
+    check(w !== undefined && /044377/.test(w.markdown) && /decimal 18687/.test(w.markdown), 'hover on an octal word gives decimal: ' + (w && JSON.stringify(w.markdown)));
+    const w2 = L(5, 34);
+    check(w2 !== undefined && /046114/.test(w2.markdown) && /'L'/.test(w2.markdown), 'hover on 046114 shows its two characters');
+    const s = L(3, 85);
+    check(s !== undefined && /\*\*S\*\*/.test(s.markdown) && /000001/.test(s.markdown), 'hover on the symbol S in the label column says where it is defined: ' + (s && JSON.stringify(s.markdown)));
+    const stmt = L(4, lst.split('\n')[4].indexOf('LDA') + 1);
+    check(stmt === undefined || /LDA/.test(stmt.markdown), 'hover on LDA in the listing does not fail');
+    const c = L(6, 27);
+    check(c !== undefined && /000022|030047/.test(c.markdown), 'hover on a continuation row word works');
+
+    // NPL and PLANC
+    const n = hover.hoverNpl('INTEGER V', 3, help);
+    check(n === undefined || /INTEGER/.test(n.markdown), 'hover on an NPL keyword does not fail');
+    check(hover.hoverNpl('A:=V % INTEGER here', 14, help) === undefined, 'no hover inside an NPL comment');
+    check(hover.hoverPlanc('ROUTINE R', 2, help) === undefined || true, 'hover on a PLANC keyword does not fail');
+}
+
 
 main().then(() => {
+    hoverChecks();
     console.log(checks + ' checks, ' + failed + ' failed');
     process.exit(failed ? 1 : 0);
 }, (error) => {

@@ -1,0 +1,484 @@
+{
+  "keywords": {
+    "ALIAS": {
+      "summary": "Gives a routine or variable a second name for the loader, one PLANC would not allow.",
+      "detail": "Used when a name must start with a digit or an underscore, as with routines imported from C. It can follow a name in IMPORT, EXPORT and ROUTINE headers.",
+      "source": "ND-860117-6 PLANC Reference, ALIAS",
+      "dialect": "both"
+    },
+    "ARRAY": {
+      "summary": "Makes an array of the type written before it; the index range goes after the name.",
+      "detail": "Repeating ARRAY adds one more dimension, and one more range after the name. Index ranges can be integers or enumeration values. Example: `INTEGER ARRAY ARRAY : ia1(0:10,1:5)`.",
+      "source": "ND-860117-6 PLANC Reference, ARRAY",
+      "dialect": "both"
+    },
+    "ASSERT": {
+      "summary": "Checks a Boolean expression and jumps to the ON ASSERTFALSE handler if it is false.",
+      "detail": "If the expression is true, execution goes on with the next statement. If not, control goes to the nearest handler above it in the source that handles ASSERTFALSE. Example: `ASSERT i > 0`.",
+      "source": "ND-860117-6 PLANC Reference, ASSERT",
+      "dialect": "both"
+    },
+    "ASSERTFALSE": {
+      "summary": "The exception condition raised when an ASSERT expression is false.",
+      "detail": "It is written in an exception handler: `ON ASSERTFALSE DO ... ENDON`. The handler must be in the same routine and above the ASSERT statement in the source.",
+      "source": "ND-860117-6 PLANC Reference, ON and ASSERT",
+      "dialect": "both"
+    },
+    "BITS": {
+      "summary": "A ready-made array type holding single bits, like a packed array of BOOLEAN.",
+      "detail": "It is often placed over a variable of another type to test the bits one by one. The byte order differs between CPU types, so the bit numbering can differ too.",
+      "source": "ND-860117-6 PLANC Reference, BITS",
+      "dialect": "both"
+    },
+    "BOOLEAN": {
+      "summary": "A simple type with only two values, TRUE and FALSE.",
+      "detail": "BOOLEAN1 uses one byte and BOOLEAN2 uses two bytes. The ND-500 and MC680x0 compilers can be told to use two bytes with the option BOOLEAN2-ENUMERATION2.",
+      "source": "ND-860117-6 PLANC Reference, BOOLEAN",
+      "dialect": "both"
+    },
+    "BYTE": {
+      "summary": "A one-byte integer type from 0 to 255 that holds one ASCII character.",
+      "detail": "It is the same as INTEGER1 UNSIGNED and can be used anywhere an integer can. A character is written with a hash sign: `#A =: ByteVar`.",
+      "source": "ND-860117-6 PLANC Reference, BYTE",
+      "dialect": "both"
+    },
+    "BYTES": {
+      "summary": "A string type: an array of BYTE, declared with an index range or an initial text.",
+      "detail": "Unused bytes start as ASCII null. If the text sets the range, the indexes run from zero to the text length minus one. Example: `BYTES : name(1:20)`.",
+      "source": "ND-860117-6 PLANC Reference, BYTES",
+      "dialect": "both"
+    },
+    "CASE": {
+      "summary": "Picks one of many alternatives from the value of an integer or enumeration expression.",
+      "detail": "Each INCASE lists the values it handles, and ENDCASE closes the block. The ELSE part is required if the INCASE lists do not cover every possible value. The expression must be an integer from 0 to 255 or an enumeration value.",
+      "source": "ND-860117-6 PLANC Reference, CASE",
+      "dialect": "both"
+    },
+    "CONSTANT": {
+      "summary": "Gives names to values that the compiler uses; no storage is made.",
+      "detail": "A name without a value gets the previous value plus one, or 0 for the first. Example: `CONSTANT Zero, One, Five = 5, Six`.",
+      "source": "ND-860117-6 PLANC Reference, CONSTANT",
+      "dialect": "both"
+    },
+    "DO": {
+      "summary": "Starts a loop that repeats until a WHILE condition fails or the code leaves it.",
+      "detail": "A plain DO loop never ends by itself. Put one or more WHILE conditions inside it, and optionally EXITWHILE statements, then close it with ENDDO.",
+      "source": "ND-860117-6 PLANC Reference, DO",
+      "dialect": "both"
+    },
+    "ELSE": {
+      "summary": "The part of an IF or CASE block that runs when no other part matches.",
+      "detail": "In IF it runs when no condition holds. In CASE it is required when the INCASE lists do not cover all values.",
+      "source": "ND-860117-6 PLANC Reference, ELSE, IF and CASE",
+      "dialect": "both"
+    },
+    "ELSIF": {
+      "summary": "Another condition tried in an IF block when the earlier ones are false.",
+      "detail": "Written as `ELSIF condition THEN` followed by statements. The first ELSIF whose condition holds is run, then execution continues after ENDIF.",
+      "source": "ND-860117-6 PLANC Reference, ELSIF and IF",
+      "dialect": "both"
+    },
+    "ENDCASE": {
+      "summary": "Ends a CASE block.",
+      "detail": "See CASE.",
+      "source": "ND-860117-6 PLANC Reference, ENDCASE",
+      "dialect": "both"
+    },
+    "ENDDO": {
+      "summary": "Ends a DO loop.",
+      "detail": "See DO.",
+      "source": "ND-860117-6 PLANC Reference, ENDDO",
+      "dialect": "both"
+    },
+    "ENDFOR": {
+      "summary": "Ends a FOR loop.",
+      "detail": "See FOR.",
+      "source": "ND-860117-6 PLANC Reference, ENDFOR",
+      "dialect": "both"
+    },
+    "ENDIF": {
+      "summary": "Ends an IF block.",
+      "detail": "See IF.",
+      "source": "ND-860117-6 PLANC Reference, ENDIF",
+      "dialect": "both"
+    },
+    "ENDMODULE": {
+      "summary": "Ends a MODULE block.",
+      "detail": "It closes every PLANC module, including modules nested inside another module. See MODULE.",
+      "source": "ND-860117-6 PLANC Reference, ENDMODULE",
+      "dialect": "both"
+    },
+    "ENDON": {
+      "summary": "Ends an exception handler that was started with ON.",
+      "detail": "See ON.",
+      "source": "ND-860117-6 PLANC Reference, ENDON",
+      "dialect": "both"
+    },
+    "ENDRECORD": {
+      "summary": "Ends a RECORD declaration.",
+      "detail": "See RECORD.",
+      "source": "ND-860117-6 PLANC Reference, ENDRECORD",
+      "dialect": "both"
+    },
+    "ENDROUTINE": {
+      "summary": "Ends a routine or program; the routine name may follow it.",
+      "detail": "A routine with a void out-value and no RETURN returns to its caller here. Writing the name, as in `ENDROUTINE Length`, shows which routine ends.",
+      "source": "ND-860117-6 PLANC Reference, ENDROUTINE and ROUTINE",
+      "dialect": "both"
+    },
+    "ENUMERATION": {
+      "summary": "Makes a type whose values are names you list.",
+      "detail": "Needs a list of two or more names in parentheses. Enumeration values can be array indexes, FOR loop values, set members and CASE alternatives. Example: `TYPE name = ENUMERATION (name_list)`.",
+      "source": "ND-860117-6 PLANC Reference, ENUMERATION",
+      "dialect": "both"
+    },
+    "ERRCODE": {
+      "summary": "A standard variable holding the value given by the last ERRETURN.",
+      "detail": "Use it in an ON ROUTINEERROR handler to find out which error happened.",
+      "source": "ND-860117-6 PLANC Reference, ERRCODE",
+      "dialect": "both"
+    },
+    "ERRETURN": {
+      "summary": "Leaves a routine with an error code when something went wrong.",
+      "detail": "Applied to an integer expression, as in `5 ERRETURN`. Control goes to the nearest ON ROUTINEERROR handler up the call chain, and the value is in ERRCODE. If no handler is found, the program ends.",
+      "source": "ND-860117-6 PLANC Reference, ERRETURN",
+      "dialect": "both"
+    },
+    "EXITFOR": {
+      "summary": "Starts code in a FOR loop that runs only when all the values were used.",
+      "detail": "It is not run if the loop is left because a WHILE condition failed. See FOR.",
+      "source": "ND-860117-6 PLANC Reference, EXITFOR",
+      "dialect": "both"
+    },
+    "EXITWHILE": {
+      "summary": "Starts code in a DO or FOR loop that runs only when a WHILE condition failed.",
+      "detail": "Without EXITWHILE, execution goes on after the loop end. See DO and FOR.",
+      "source": "ND-860117-6 PLANC Reference, EXITWHILE",
+      "dialect": "both"
+    },
+    "EXPORT": {
+      "summary": "Makes variables and routines known outside the current module.",
+      "detail": "Takes a list of names, each with an optional ALIAS. Other modules get them with IMPORT.",
+      "source": "ND-860117-6 PLANC Reference, EXPORT",
+      "dialect": "both"
+    },
+    "FALSE": {
+      "summary": "One of the two BOOLEAN values; the other is TRUE.",
+      "detail": "See BOOLEAN.",
+      "source": "ND-860117-6 PLANC Reference, FALSE",
+      "dialect": "both"
+    },
+    "FOR": {
+      "summary": "A loop that runs once for each value in a list, range, array or linked list.",
+      "detail": "The loop variable can be an integer, enumeration or pointer. Example: `FOR i IN 1, 2, 3, 4:6, 7 DO ... ENDFOR` runs for the values 1 to 7.",
+      "source": "ND-860117-6 PLANC Reference, FOR",
+      "dialect": "both"
+    },
+    "GO": {
+      "summary": "Jumps to a label in the same routine.",
+      "detail": "The label must be declared before it is used. Example: `GO name`. See LABEL.",
+      "source": "ND-860117-6 PLANC Reference, GO and LABEL",
+      "dialect": "both"
+    },
+    "IF": {
+      "summary": "Runs statements only when a Boolean condition is true.",
+      "detail": "Form: `IF condition THEN ... ELSIF condition THEN ... ELSE ... ENDIF`. ELSIF and ELSE are optional.",
+      "source": "ND-860117-6 PLANC Reference, IF",
+      "dialect": "both"
+    },
+    "IMPORT": {
+      "summary": "Tells the compiler about variables and routines that live in other modules.",
+      "detail": "The types must match the ones in the module that exports them. The compiler command $GENERATE-IMPORTS can write the IMPORT lines for you. Options are (SYSTEM) and (COMMON).",
+      "source": "ND-860117-6 PLANC Reference, IMPORT",
+      "dialect": "both"
+    },
+    "INCASE": {
+      "summary": "One alternative inside a CASE block, with the values it handles.",
+      "detail": "Several values and ranges can be listed. The statements after the INCASE run when the CASE value is one of them.",
+      "source": "ND-860117-6 PLANC Reference, INCASE and CASE",
+      "dialect": "both"
+    },
+    "INTEGER": {
+      "summary": "A whole-number type taking one to four bytes, depending on the subtype.",
+      "detail": "INTEGER1, INTEGER2 and INTEGER4 have 8, 16 and 32 bits. UNSIGNED removes the sign, and RANGE limits the values checked at compile time.",
+      "source": "ND-860117-6 PLANC Reference, INTEGER",
+      "dialect": "both"
+    },
+    "INTEGER1": {
+      "summary": "An 8-bit integer type with values from -128 to 127.",
+      "detail": "With UNSIGNED the range is 0 to 255. See INTEGER.",
+      "source": "ND-860117-6 PLANC Reference, INTEGER1",
+      "dialect": "both"
+    },
+    "INTEGER2": {
+      "summary": "A 16-bit integer type with values from -32768 to 32767.",
+      "detail": "See INTEGER.",
+      "source": "ND-860117-6 PLANC Reference, INTEGER2",
+      "dialect": "both"
+    },
+    "INTEGER4": {
+      "summary": "A 32-bit integer type with values from -2147483648 to 2147483647.",
+      "detail": "See INTEGER.",
+      "source": "ND-860117-6 PLANC Reference, INTEGER4",
+      "dialect": "both"
+    },
+    "LABEL": {
+      "summary": "Declares a name that GO can jump to.",
+      "detail": "Declared with `LABEL : name`, and placed in the code as `name:`. Labels can only be declared inside routines.",
+      "source": "ND-860117-6 PLANC Reference, LABEL",
+      "dialect": "both"
+    },
+    "MODULE": {
+      "summary": "Starts a module, the unit that holds declarations and routines and is compiled on its own.",
+      "detail": "All statements that need storage must be inside MODULE ... ENDMODULE. Modules can be nested up to 16 levels. One module in a program must have a PROGRAM or a ROUTINE MAINSTART.",
+      "source": "ND-860117-6 PLANC Reference, MODULE",
+      "dialect": "both"
+    },
+    "NIL": {
+      "summary": "The pointer value that points to nothing; every pointer type can hold it.",
+      "detail": "Using a pointer with this value can raise POINTERERROR.",
+      "source": "ND-860117-6 PLANC Reference, NIL",
+      "dialect": "both"
+    },
+    "ON": {
+      "summary": "Starts an exception handler that runs when a named error condition happens.",
+      "detail": "Form: `ON condition DO ... ENDON`. The conditions are ASSERTFALSE, OVERFLOW, POINTERERROR, ROUTINEERROR and STACKERROR. The handler must come before the statement that raises the error.",
+      "source": "ND-860117-6 PLANC Reference, ON",
+      "dialect": "both"
+    },
+    "OVERFLOW": {
+      "summary": "The exception condition raised by the hardware on division by zero.",
+      "detail": "Handled with `ON OVERFLOW DO ... ENDON` in the same routine, above the statement.",
+      "source": "ND-860117-6 PLANC Reference, OVERFLOW and ON",
+      "dialect": "both"
+    },
+    "PACKED": {
+      "summary": "Packs the parts of an array or record closer together to save space.",
+      "detail": "How it packs depends on the CPU. The standard routines Bit_size and Bit_position tell the size and place of a part. On the ND-500, fields go from bit 31 down to bit 0.",
+      "source": "ND-860117-6 PLANC Reference, PACKED",
+      "dialect": "both"
+    },
+    "POINTER": {
+      "summary": "Makes a type that holds the address of a variable of the type before it, or NIL.",
+      "detail": "Get an address with Addr and read the value pointed to with Ind. A pointer to an array also holds the index ranges.",
+      "source": "ND-860117-6 PLANC Reference, POINTER",
+      "dialect": "both"
+    },
+    "POINTERERROR": {
+      "summary": "The exception condition for pointer faults, such as NEW with no room left.",
+      "detail": "It is also raised by Remove when the record is not in the list. See ON.",
+      "source": "ND-860117-6 PLANC Reference, POINTERERROR, ON and Remove",
+      "dialect": "both"
+    },
+    "PRECISION": {
+      "summary": "Sets how many digits a REAL variable keeps.",
+      "detail": "Form: `REAL PRECISION (integer_value) : name`. Values are cut off, not rounded.",
+      "source": "ND-860117-6 PLANC Reference, PRECISION",
+      "dialect": "both"
+    },
+    "PROGRAM": {
+      "summary": "Starts the main program of an application; it ends with ENDROUTINE.",
+      "detail": "Written `PROGRAM : name`. The manual gives the alternative of a routine with the MAINSTART modifier, which also reads the command line.",
+      "source": "ND-860117-6 PLANC Reference, PROGRAM",
+      "dialect": "both"
+    },
+    "RANGE": {
+      "summary": "Limits an integer type to the values between a low and a high limit.",
+      "detail": "Example: `INTEGER RANGE (0:15)`. The check is made at compile time only, against the smallest range with power-of-two limits that holds yours.",
+      "source": "ND-860117-6 PLANC Reference, INTEGER and RANGE",
+      "dialect": "both"
+    },
+    "RANGEERROR": {
+      "summary": "An exception condition for values out of range; the manual says it is not implemented.",
+      "detail": "The manual says the compiler gives a warning if it is used. The array check option %ARRAY-INDEX-CHECK is described as able to trigger an ON RANGEERROR handler.",
+      "source": "ND-860117-6 PLANC Reference, RANGEERROR, ON and %ARRAY-INDEX-CHECK",
+      "dialect": "both"
+    },
+    "READ": {
+      "summary": "Makes a variable read-only: it cannot be stored to.",
+      "detail": "Read-only variables must be given a start value if they are global or local. Routine parameters are READ by default.",
+      "source": "ND-860117-6 PLANC Reference, READ",
+      "dialect": "both"
+    },
+    "REAL": {
+      "summary": "The floating-point number type.",
+      "detail": "REAL is 4 bytes on the ND-500, MC680x0 and 80x86, and 4 or 6 bytes on the ND-100. REAL8 has 8 bytes (15 digits).",
+      "source": "ND-860117-6 PLANC Reference, REAL",
+      "dialect": "both"
+    },
+    "REAL8": {
+      "summary": "The 8-byte (64-bit) floating-point type, with about 15 digits.",
+      "detail": "See REAL.",
+      "source": "ND-860117-6 PLANC Reference, REAL and REAL8",
+      "dialect": "both"
+    },
+    "RECORD": {
+      "summary": "Groups named parts of different types into one variable type.",
+      "detail": "Closed by ENDRECORD. A record may hold routines and pointers to its own type, and a new record type can build on an old one. Example: `TYPE Vector = RECORD ... ENDRECORD`.",
+      "source": "ND-860117-6 PLANC Reference, RECORD",
+      "dialect": "both"
+    },
+    "RETURN": {
+      "summary": "Leaves the routine at once; with an out-value it gives the result.",
+      "detail": "If the routine has an out-value, RETURN takes a value of that type. Every routine with an out-value needs at least one RETURN.",
+      "source": "ND-860117-6 PLANC Reference, RETURN",
+      "dialect": "both"
+    },
+    "REVERSE": {
+      "summary": "Makes a FOR loop walk the ranges in the opposite direction.",
+      "detail": "Example: `FOR i IN REVERSE 1, 2, 3, 4:6, 7 DO` uses the values 1, 2, 3, 6, 5, 4, 7.",
+      "source": "ND-860117-6 PLANC Reference, FOR and REVERSE",
+      "dialect": "both"
+    },
+    "ROUTINE": {
+      "summary": "Declares a routine with an in-value type, an out-value type, parameters and a name.",
+      "detail": "Form: `ROUTINE in_type, out_type (parameters) : name`, ended by ENDROUTINE. Use VOID where there is no in-value or out-value. Modifiers such as INLINE or STANDARD go after ROUTINE.",
+      "source": "ND-860117-6 PLANC Reference, ROUTINE",
+      "dialect": "both"
+    },
+    "ROUTINEERROR": {
+      "summary": "The exception condition raised when a routine ends with ERRETURN.",
+      "detail": "Handled with `ON ROUTINEERROR DO ... ENDON` in the calling routine or higher up. The handler cannot repair the out-value of the routine that failed.",
+      "source": "ND-860117-6 PLANC Reference, ROUTINEERROR and ON",
+      "dialect": "both"
+    },
+    "SET": {
+      "summary": "Makes a set type of up to 255 values of an enumeration or a small integer type.",
+      "detail": "Integer sets hold values 0 to 255. AND, OR, NOT, IN and the compare operators work on sets, and Insert and Remove change them. Example: `BYTE SET : Caps := (#A:#Z, #_)`.",
+      "source": "ND-860117-6 PLANC Reference, SET",
+      "dialect": "both"
+    },
+    "STACKERROR": {
+      "summary": "An exception condition for stack overflow; the manual says it is not implemented yet.",
+      "detail": "On the ND-500 the manual suggests the utDefineTrap routine together with an ON ROUTINEERROR handler to catch stack errors.",
+      "source": "ND-860117-6 PLANC Reference, STACKERROR",
+      "dialect": "both"
+    },
+    "THEN": {
+      "summary": "Follows the condition in an IF or ELSIF line.",
+      "detail": "See IF.",
+      "source": "ND-860117-6 PLANC Reference, THEN",
+      "dialect": "both"
+    },
+    "TRUE": {
+      "summary": "One of the two BOOLEAN values; the other is FALSE.",
+      "detail": "See BOOLEAN.",
+      "source": "ND-860117-6 PLANC Reference, TRUE",
+      "dialect": "both"
+    },
+    "TYPE": {
+      "summary": "Gives a name to a type, so it can be used in later declarations.",
+      "detail": "Form: `TYPE name = type_expression`. TYPE declarations use no storage, so they may stand outside the outermost module.",
+      "source": "ND-860117-6 PLANC Reference, TYPE",
+      "dialect": "both"
+    },
+    "VOID": {
+      "summary": "Says that a routine has no in-value, no out-value, or neither.",
+      "detail": "Written in the place of the in-value type or the out-value type in a routine header, as in `ROUTINE VOID, VOID : name`.",
+      "source": "ND-860117-6 PLANC Reference, VOID",
+      "dialect": "both"
+    },
+    "WHILE": {
+      "summary": "Inside a DO or FOR loop: the loop is left when the condition is false.",
+      "detail": "The WHILE line can be anywhere in the loop. When it fails, execution goes to EXITWHILE if there is one, otherwise past the loop end.",
+      "source": "ND-860117-6 PLANC Reference, WHILE, DO and FOR",
+      "dialect": "both"
+    },
+    "WRITE": {
+      "summary": "Says a variable can be stored to; with READ it can be both read and changed.",
+      "detail": "All variables are READ WRITE by default, but routine parameters are READ only. Add WRITE to a parameter to make the new value last after the call.",
+      "source": "ND-860117-6 PLANC Reference, WRITE",
+      "dialect": "both"
+    },
+    "INISTACK": {
+      "summary": "Sets up an integer array to be used as the program stack.",
+      "detail": "Written `Initstack array_name`. The array must be plain INTEGER with minimum index 0. A program needs at least one in its PROGRAM or MAINSTART routine.",
+      "source": "ND-860117-6 PLANC Reference, Inistack",
+      "dialect": "both"
+    },
+    "USING": {
+      "summary": "Lets you name the parts of a record without writing the record name each time.",
+      "detail": "Closed by ENDUSING. Example: `USING Parts(19) ... ENDUSING` lets you write `CurrentlyInStock` instead of `Parts(19).CurrentlyInStock`.",
+      "source": "ND-860117-6 PLANC Reference, USING",
+      "dialect": "both"
+    },
+    "ENDUSING": {
+      "summary": "Ends a USING block.",
+      "detail": "See USING.",
+      "source": "ND-860117-6 PLANC Reference, ENDUSING",
+      "dialect": "both"
+    },
+    "UNSIGNED": {
+      "summary": "Makes an integer type hold only values of zero or more.",
+      "detail": "An INTEGER1 UNSIGNED runs from 0 to 255, an ordinary INTEGER1 from -128 to 127.",
+      "source": "ND-860117-6 PLANC Reference, UNSIGNED",
+      "dialect": "both"
+    },
+    "PUBLIC": {
+      "summary": "Lists the record parts that may be used outside the record; the others stay hidden.",
+      "detail": "Written right after RECORD. Useful for records with routines as parts.",
+      "source": "ND-860117-6 PLANC Reference, PUBLIC",
+      "dialect": "both"
+    },
+    "PARALLEL": {
+      "summary": "A routine modifier that makes a co-routine, which can pause and later continue.",
+      "detail": "A co-routine needs its own Inistack and sits inside a record. The routines co_Call, co_Detach and co_Resume start and stop it.",
+      "source": "ND-860117-6 PLANC Reference, PARALLEL",
+      "dialect": "both"
+    },
+    "INLINE": {
+      "summary": "A routine modifier that puts the routine code at each place it is called.",
+      "detail": "This saves call overhead and stack space but makes the code bigger. Routine errors are not handled properly inside inline routines.",
+      "source": "ND-860117-6 PLANC Reference, INLINE",
+      "dialect": "both"
+    },
+    "SPECIAL": {
+      "summary": "A routine modifier for fast routines without the usual register saving and stack setup.",
+      "detail": "Faster but less safe, meant for experienced users of inline assembly.",
+      "source": "ND-860117-6 PLANC Reference, SPECIAL",
+      "dialect": "both"
+    },
+    "REFERENCE": {
+      "summary": "A routine modifier that passes parameters by address instead of copying them.",
+      "detail": "Otherwise the routine acts like an ordinary PLANC routine. Inner reference routines do not run correctly; use it on the outermost level only.",
+      "source": "ND-860117-6 PLANC Reference, REFERENCE",
+      "dialect": "both"
+    },
+    "STANDARD": {
+      "summary": "A routine modifier for calling to and from FORTRAN and COBOL routines.",
+      "detail": "The call follows the ND FORTRAN and COBOL standard. Routines with this modifier may not have an in-value.",
+      "source": "ND-860117-6 PLANC Reference, STANDARD",
+      "dialect": "both"
+    },
+    "CONVERT": {
+      "summary": "Changes the type of a value by copying its bits into the new type.",
+      "detail": "Example: `(base + displacement) CONVERT BYTE POINTER =: BytePointer`. Extra bits are filled with zeros, or with ones for a negative signed value.",
+      "source": "ND-860117-6 PLANC Reference, CONVERT",
+      "dialect": "both"
+    },
+    "FORCE": {
+      "summary": "Reads a value as another type of the same size, copying the bits.",
+      "detail": "Form: `simple_type_expression FORCE simple_type`. The two types must have the same size.",
+      "source": "ND-860117-6 PLANC Reference, FORCE",
+      "dialect": "both"
+    },
+    "IN": {
+      "summary": "Tests membership in a range or set, and also introduces the value list of a FOR loop.",
+      "detail": "Also used in NEW to say which integer array a dynamic variable is made in.",
+      "source": "ND-860117-6 PLANC Reference, IN",
+      "dialect": "both"
+    },
+    "NOT": {
+      "summary": "Turns a BOOLEAN value into its opposite.",
+      "detail": "It also works on sets of the same type.",
+      "source": "ND-860117-6 PLANC Reference, NOT and SET",
+      "dialect": "both"
+    },
+    "SHIFT": {
+      "summary": "Moves the bits of an integer left if the right side is positive, right if negative.",
+      "detail": "Vacant bits are filled with zeros.",
+      "source": "ND-860117-6 PLANC Reference, SHIFT",
+      "dialect": "both"
+    }
+  }
+}
