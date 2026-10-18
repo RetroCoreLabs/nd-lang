@@ -72,6 +72,12 @@ static int eval(const target_layout *L, fe_node *n, int32_t *v)
         case PLANC_OP_MINUS: *v = (int32_t)((uint32_t)a - (uint32_t)b); return 1;
         case PLANC_OP_STAR:  *v = (int32_t)((uint32_t)a * (uint32_t)b); return 1;
         case PLANC_OP_SLASH:
+            if (b == 0 && L->machine == 100) {
+                /* PLANC-100 F: x/0 is 1 for x from 0 up and -1 below 0 (probes FDZ01-FDZ05,
+                 * FDY02, FDY11, FDY17, FDY19 in tests/oracle100-fe; 20 values tried) */
+                *v = a < 0 ? -1 : 1;
+                return 1;
+            }
             if (b == 0 || (a == INT32_MIN && b == -1))
                 return 0;   /* what the target machine gives here is not a compile-time fact */
             *v = a / b;
@@ -128,6 +134,10 @@ static int eval(const target_layout *L, fe_node *n, int32_t *v)
         if (ka != 1)
             return 0;
         if (strcmp(k, "MOD") == 0) {           /* sign of the first operand: probe EXP02 */
+            if (b == 0 && L->machine == 100) {
+                *v = a;     /* PLANC-100 F: x MOD 0 is x (probes DZ06, DZ07) */
+                return 1;
+            }
             if (b == 0 || (a == INT32_MIN && b == -1))
                 return 0;
             *v = a % b;

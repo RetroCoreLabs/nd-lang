@@ -1,0 +1,15 @@
+MODULE assembly
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+ROUTINE VOID, INTEGER (INTEGER) : addone(k)
+  INTEGER : loc
+$* W1 := k; W1 + 1; W1 =: loc
+  loc RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  20 =: n
+  addone(n) =: m
+  OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
