@@ -71,7 +71,8 @@ static int stdin_ready(void)
     if (GetFileType(h) == FILE_TYPE_DISK)
     {
         /* a file: bytes are there while the position is before the end */
-        LARGE_INTEGER size, pos;
+        LARGE_INTEGER size;
+        LARGE_INTEGER pos;
         if (!GetFileSizeEx(h, &size))
         {
             return -1;
@@ -309,7 +310,10 @@ int planc_term_get(void)
 int planc_term_sleep(uint32_t ms, int stop_on_key)
 {
     struct pollfd p[2];
-    int count = 0, key_at = -1, bell_at = -1, r;
+    int count = 0;
+    int key_at = -1;
+    int bell_at = -1;
+    int r;
     if (stop_on_key)
     {
         if (planc_term_pending() > 0 || hook_next || hook_pending)

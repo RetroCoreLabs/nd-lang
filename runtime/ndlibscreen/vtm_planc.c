@@ -52,7 +52,10 @@ void planc_p_VTPCUR(uint32_t pb)
 void planc_p_VTDSCR(uint32_t pb)
 {
     uint32_t r = frame_of(pb);
-    int r1 = arg(r, 0), c1 = arg(r, 1), r2 = arg(r, 2), c2 = arg(r, 3);
+    int r1 = arg(r, 0);
+    int c1 = arg(r, 1);
+    int r2 = arg(r, 2);
+    int c2 = arg(r, 3);
     vt_begin();
     if (r2 < 0 || c2 < 0)
     {
@@ -71,7 +74,13 @@ void planc_p_VTDSCR(uint32_t pb)
 void planc_p_VTCREC(uint32_t pb)
 {
     uint32_t r = frame_of(pb);
-    int row1 = arg(r, 0), col1 = arg(r, 1), row2 = arg(r, 2), col2 = arg(r, 3), row, i, width;
+    int row1 = arg(r, 0);
+    int col1 = arg(r, 1);
+    int row2 = arg(r, 2);
+    int col2 = arg(r, 3);
+    int row;
+    int i;
+    int width;
     vt_begin();
     for (row = row1; row <= row2; row++)
     {

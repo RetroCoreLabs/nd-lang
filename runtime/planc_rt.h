@@ -184,7 +184,9 @@ static inline uint32_t planc_bit(uint32_t base, uint32_t n)
 
 static inline void planc_bit_put(uint32_t base, uint32_t n, int one)
 {
-    uint32_t a = planc_bit_byte(base, n), mask = 0x80u >> (n & 7u), v = planc_ld1(a);
+    uint32_t a = planc_bit_byte(base, n);
+    uint32_t mask = 0x80u >> (n & 7u);
+    uint32_t v = planc_ld1(a);
     planc_st1(a, one ? (v | mask) : (v & ~mask));
 }
 
@@ -193,10 +195,14 @@ static inline void planc_bit_put(uint32_t base, uint32_t n, int one)
  * of a set is the member numbers 8i to 8i+7 counted from the top bit. */
 static inline uint32_t planc_setrel(uint32_t a, uint32_t b, uint32_t bytes, int op)
 {
-    uint32_t i, differs = 0, subset_ab = 1, subset_ba = 1;
+    uint32_t i;
+    uint32_t differs = 0;
+    uint32_t subset_ab = 1;
+    uint32_t subset_ba = 1;
     for (i = 0; i < bytes; i++)
     {
-        uint32_t x = planc_ld1(a + i), y = planc_ld1(b + i);
+        uint32_t x = planc_ld1(a + i);
+        uint32_t y = planc_ld1(b + i);
         if (x != y)
         {
             differs = 1;
@@ -230,7 +236,8 @@ static inline uint32_t planc_setrel(uint32_t a, uint32_t b, uint32_t bytes, int 
 /* dst := a AND / OR / XOR b (op 0, 1, 2), or NOT a (op 3), byte by byte. */
 static inline void planc_setop(uint32_t a, uint32_t b, uint32_t dst, uint32_t bytes, int op)
 {
-    uint32_t i, v;
+    uint32_t i;
+    uint32_t v;
     for (i = 0; i < bytes; i++)
     {
         v = planc_ld1(a + i);

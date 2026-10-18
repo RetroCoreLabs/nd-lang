@@ -72,7 +72,8 @@ static uint32_t reg(int size, int32_t v)
  */
 uint32_t planc_div(int size, uint32_t a, uint32_t b)
 {
-    int32_t x = with_sign(size, a), y = with_sign(size, b);
+    int32_t x = with_sign(size, a);
+    int32_t y = with_sign(size, b);
     if (y == 0)
     {
         return reg(size, x < 0 ? lowest(size) : x > 0 ? highest(size) : 0);
@@ -93,7 +94,8 @@ uint32_t planc_div(int size, uint32_t a, uint32_t b)
  */
 uint32_t planc_mod(int size, uint32_t a, uint32_t b)
 {
-    int32_t x = with_sign(size, a), y = with_sign(size, b);
+    int32_t x = with_sign(size, a);
+    int32_t y = with_sign(size, b);
     if (y == 0 || y == -1)
     {
         return 0; /* x MOD -1 is 0 for every x */
@@ -116,7 +118,8 @@ uint32_t planc_mod(int size, uint32_t a, uint32_t b)
  */
 uint32_t planc_udiv(int size, uint32_t a, uint32_t b)
 {
-    uint32_t x = low(size, a), y = low(size, b);
+    uint32_t x = low(size, a);
+    uint32_t y = low(size, b);
     if (y == 0)
     {
         return x ? 0xFFFFFFFFu : 0u;
@@ -127,7 +130,8 @@ uint32_t planc_udiv(int size, uint32_t a, uint32_t b)
 /* The remainder of the same instruction. Divisor 0: measured 0 (HM 1; emulator only). */
 uint32_t planc_umod(int size, uint32_t a, uint32_t b)
 {
-    uint32_t x = low(size, a), y = low(size, b);
+    uint32_t x = low(size, a);
+    uint32_t y = low(size, b);
     return y ? x % y : 0u;
 }
 
@@ -146,8 +150,11 @@ uint32_t planc_umod(int size, uint32_t a, uint32_t b)
  */
 uint32_t planc_ixi(int size, uint32_t i, uint32_t j)
 {
-    int32_t base = with_sign(size, i), n = with_sign(size, j);
-    uint32_t factor, result = 1u, left;
+    int32_t base = with_sign(size, i);
+    int32_t n = with_sign(size, j);
+    uint32_t factor;
+    uint32_t result = 1u;
+    uint32_t left;
     if (n < 0)
     {
         if (base == 1)

@@ -102,7 +102,8 @@ void planc_start(void)
  * library - planc_demand, take_room - and routine addresses start at E0000000H.) */
 uint32_t planc_place(uint32_t bytes)
 {
-    uint32_t at, end;
+    uint32_t at;
+    uint32_t end;
     planc_start();
     at = (planc_mem_top + 3u) & ~3u;
     end = at + bytes;
@@ -192,7 +193,8 @@ void planc_sfill(uint32_t target, uint32_t target_len, uint32_t value)
  * tutorial ch08/T0809; src/be-nd500/regs.inc val_textrel). */
 int planc_scopa(uint32_t a, uint32_t alen, uint32_t b, uint32_t blen, uint32_t pad)
 {
-    uint32_t i, n = alen > blen ? alen : blen;
+    uint32_t i;
+    uint32_t n = alen > blen ? alen : blen;
     for (i = 0; i < n; i++)
     {
         uint32_t x = i < alen ? planc_ld1(a + i) : (pad & 0xFFu);
@@ -282,7 +284,9 @@ uint32_t planc_ents(uint32_t pb, uint32_t demand, int has_operands)
  * addresses of arguments -> B.N, B.ARG. */
 uint32_t planc_entm(uint32_t pb, uint32_t bottom, uint32_t demand, uint32_t total, int has_operands)
 {
-    uint32_t old_sp = planc_ld4(pb + 8u), n = 0, i;
+    uint32_t old_sp = planc_ld4(pb + 8u);
+    uint32_t n = 0;
+    uint32_t i;
     if (has_operands) /* where the caller's code left them */
     {
         n = planc_ld4(old_sp + 16u);

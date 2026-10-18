@@ -20,15 +20,20 @@ int main(int argc, char **argv)
 {
     FILE *f;
     uint8_t *data;
-    size_t len, i;
+    size_t len;
+    size_t i;
     brf_reader r;
     brf_record rec;
-    int rc, units = 0, count[BRF_CONTROL_COUNT], c;
+    int rc;
+    int units = 0;
+    int count[BRF_CONTROL_COUNT];
+    int c;
     /* The text of the unit being read. It GROWS: the chat server is one unit with more than
      * 64 KB of text, and a fixed buffer made the dump stop printing in the middle of it
      * (BUGS.md D36: nothing behind listing address 17170). */
     char *unit = NULL;
-    size_t ulen = 0, ucap = 0;
+    size_t ulen = 0;
+    size_t ucap = 0;
     char *line = NULL; /* the text of the group being read */
     size_t lcap = 0;
     int wanted = 0;
@@ -51,7 +56,8 @@ int main(int argc, char **argv)
     brf_reader_init(&r, data, len);
     for (rc = brf_next(&r, &rec); rc == 1; rc = brf_next(&r, &rec))
     {
-        size_t n, need = 256 + (8 * rec.nwords);
+        size_t n;
+        size_t need = 256 + (8 * rec.nwords);
         count[rec.control]++;
         /* a line holds every word of its group: a group of 12968 words (an array of the chat
          * user interface, one LNF group) is 90 KB of text, and a fixed line cut it off

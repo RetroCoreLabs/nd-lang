@@ -82,7 +82,8 @@ typedef struct
 typedef struct
 {
     char *text; /* the text being written */
-    size_t len, cap;
+    size_t len;
+    size_t cap;
     const ir_unit *unit;
     int module;                /* number of the module in the file, from 0 */
     const ir_routine *rt;      /* the routine being written */
@@ -95,7 +96,9 @@ typedef struct
     /* words in the frame after what the front end laid out: storage for values whose
      * ADDRESS is passed (a STANDARD routine, a monitor call) - as in emit.c */
     uint32_t ftemp_base;
-    int ftemps, max_ftemps, ftemp_floor;
+    int ftemps;
+    int max_ftemps;
+    int ftemp_floor;
     const char *why; /* the first construct that was refused, or NULL */
     /* The facts of the ND-500 back end's register memory (src/ir/ir_facts.h,
      * docs/host/register-memory-on-host.md), or NULL when the program needs none: no
@@ -538,7 +541,8 @@ static txt compare(ir_cmp c, int no_sign, int size, const char *a, const char *b
 /* Jumps to the label if the BOOLEAN e is `when` (emit.c gen_jump; CP 5). */
 static void gen_jump(cg *g, const ir_expr *e, int target, int when)
 {
-    txt a, b;
+    txt a;
+    txt b;
 
     if (!e)
     {
@@ -645,7 +649,9 @@ static void gen_jump(cg *g, const ir_expr *e, int target, int when)
 static txt gen_binary(cg *g, const ir_expr *e, const char *op, int is_fn)
 {
     int size = e->size;
-    txt a, b, r;
+    txt a;
+    txt b;
+    txt r;
 
     if (is_operand(e->b, size))
     {
@@ -740,7 +746,9 @@ static txt gen(cg *g, const ir_expr *e)
 
 static txt gen_node(cg *g, const ir_expr *e)
 {
-    txt a, b, r;
+    txt a;
+    txt b;
+    txt r;
     prep pr;
 
     if (!e)
@@ -928,7 +936,10 @@ static txt gen_node(cg *g, const ir_expr *e)
          * sides as for a text move, then BY SCOPA left,right,0B (planc_scopa) and the
          * relation from its flags - = for =, >< for ><, the smaller byte for < - as
          * src/be-nd500/regs.inc val_textrel writes it (tutorial ch08/T0809, probe TR01) */
-        txt sa, sl, da, dl;
+        txt sa;
+        txt sl;
+        txt da;
+        txt dl;
         const char *rel;
         if (e->value != IRC_EQ && e->value != IRC_NE && e->value != IRC_LT)
         {
@@ -1068,7 +1079,8 @@ static txt gen_node(cg *g, const ir_expr *e)
         /* BY BMOVE source,target,count. The address of a target that is reached through
          * an address is worked out first if it needs code, because the source may be a
          * call (emit.c). */
-        txt target = mk("0u"), source;
+        txt target = mk("0u");
+        txt source;
         int target_first = e->b->kind == IRX_AT && !is_operand(e->b->a, 4);
         if (e->a->kind == IRX_CONST || e->a->kind == IRX_ADDR_ARR)
         {
@@ -1225,7 +1237,8 @@ static void text_span(cg *g, const ir_expr *e, txt *addr, txt *len)
         /* one row of an array of BYTES (BUGS.md T15): the byte element `a` is the place of
          * index 0 of the row, its bounds are constants */
         prep pr = place_prepare(g, e->a);
-        txt base = place_addr(g, e->a, pr), t = new_temp(g);
+        txt base = place_addr(g, e->a, pr);
+        txt t = new_temp(g);
         out(g, "    %s = %s + 0x%lxu;\n", t.s, base.s, (unsigned long)(uint32_t)e->b->value);
         *addr = t;
         *len = mk("0x%lxu", (unsigned long)(uint32_t)(e->c->value - e->b->value + 1));
@@ -1235,7 +1248,9 @@ static void text_span(cg *g, const ir_expr *e, txt *addr, txt *len)
         /* a part of a BYTES, s(lowest:highest) (BUGS.md H15; the ND-500 back end's
          * text_side_build: the address of the lowest byte, the length highest - lowest + 1,
          * worked out by the program; tutorial ch08/T0805) */
-        txt d[3], a = new_temp(g), l = new_temp(g);
+        txt d[3];
+        txt a = new_temp(g);
+        txt l = new_temp(g);
         build_sub_array(g, e, d);
         out(g, "    %s = %s + %s;\n", a.s, d[0].s, d[1].s);
         out(g, "    %s = %s - %s + 1u;\n", l.s, d[2].s, d[1].s);
@@ -1249,7 +1264,8 @@ static void text_span(cg *g, const ir_expr *e, txt *addr, txt *len)
          * Wn LADDR place of index 0, plus the lowest index; probe TM02, tutorial ch09/T0904
          * and T0907) */
         prep pr = place_prepare(g, e->a);
-        txt base = place_addr(g, e->a, pr), t = new_temp(g);
+        txt base = place_addr(g, e->a, pr);
+        txt t = new_temp(g);
         out(g, "    %s = %s + 0x%lxu;\n", t.s, base.s, (unsigned long)(uint32_t)e->lo);
         *addr = t;
         *len = mk("0x%lxu", (unsigned long)(uint32_t)(e->hi - e->lo + 1));
@@ -1264,7 +1280,11 @@ static void text_span(cg *g, const ir_expr *e, txt *addr, txt *len)
 /* An expression that is worked out only for what it does (a statement). */
 static void gen_effect(cg *g, const ir_expr *e)
 {
-    txt sa, sl, da, dl, v;
+    txt sa;
+    txt sl;
+    txt da;
+    txt dl;
+    txt v;
     prep pr;
 
     if (e->kind == IRX_TEXT_MOVE)
@@ -1369,7 +1389,8 @@ static void store_descriptor(cg *g, const char *slot, const char *addr, const ch
  * highest index (CP 1.5) - into the storage at `slot` (CP 3.4; emit.c gen_descriptor). */
 static void gen_descriptor(cg *g, const ir_expr *e, const char *slot)
 {
-    txt a, l;
+    txt a;
+    txt l;
     if (e->kind == IRX_ADDR_STR)
     {
         text_span(g, e, &a, &l);
@@ -1498,7 +1519,8 @@ static void call_sub(cg *g, int label)
  * ref_operand; CP 3.5, probe BE29). Gives a C temporary that holds the address. */
 static txt ref_operand(cg *g, const ir_arg *a, int *taken)
 {
-    txt r = new_temp(g), v;
+    txt r = new_temp(g);
+    txt v;
     if (is_operand(a->e, a->size) && a->e->kind != IRX_CONST)
     {
         out(g, "    %s = %s;\n", r.s, direct_addr(g, a->e).s);
@@ -1562,7 +1584,10 @@ static void store_call_operands(cg *g, const txt *ops, int count)
 static void gen_mon_call(cg *g, const ir_expr *e)
 {
     txt ops[(3 * MAX_ARGS) + 1];
-    int taken = 0, count = 0, i, t;
+    int taken = 0;
+    int count = 0;
+    int i;
+    int t;
 
     if (e->nargs > MAX_ARGS)
     {
@@ -1622,9 +1647,17 @@ static txt gen_call(cg *g, const ir_expr *e)
 {
     const ir_routine *callee = e->callee;
     const char *base = callee->outer ? "B" : "R";
-    char name[128], slot[64];
-    txt value[MAX_ARGS], desc[MAX_ARGS][3], in_value, pointer, r;
-    int have[MAX_ARGS], i, taken = 0, copy_back = 0;
+    char name[128];
+    char slot[64];
+    txt value[MAX_ARGS];
+    txt desc[MAX_ARGS][3];
+    txt in_value;
+    txt pointer;
+    txt r;
+    int have[MAX_ARGS];
+    int i;
+    int taken = 0;
+    int copy_back = 0;
 
     if (e->nargs > MAX_ARGS)
     {
@@ -1796,8 +1829,11 @@ static void gen_output(cg *g, const ir_stmt *s)
      * text the same way, a number with no value - #INI4 leaves the number read in the
      * third word, R.44B, and the code behind the call moves it into its place. */
     int is_text = s->kind == IRS_OUTPUT_TEXT || s->kind == IRS_INPUT_TEXT;
-    int in_int = s->kind == IRS_INPUT_INT, sub = 0;
-    txt dev, val, d[3];
+    int in_int = s->kind == IRS_INPUT_INT;
+    int sub = 0;
+    txt dev;
+    txt val;
+    txt d[3];
     ir_expr fmt;
 
     dev = val = mk("0u");
@@ -2061,8 +2097,11 @@ static void put_body(cg *g, const char *body)
 static void emit_routine(cg *g, const ir_routine *rt)
 {
     const ir_stmt *s;
-    char *head = g->text, *body, name[128];
-    size_t head_len = g->len, head_cap = g->cap;
+    char *head = g->text;
+    char *body;
+    char name[128];
+    size_t head_len = g->len;
+    size_t head_cap = g->cap;
     uint32_t demand;
     int i;
 
@@ -2256,10 +2295,11 @@ static void emit_bytes(cg *g, const uint8_t *p, uint32_t n)
 static uint32_t string_layout(cg *g, const ir_unit *u, uint32_t *off)
 {
     uint32_t at = (u->data_size + 3u) / 4u * 4u;
-    size_t n = u->nstrings, i;
+    size_t n = u->nstrings;
+    size_t i;
     long *next = n ? (long *)malloc(n * sizeof *next) : NULL;
-    unsigned char *is_next = n ? (unsigned char *)calloc(n, 1) : NULL,
-                  *placed = n ? (unsigned char *)calloc(n, 1) : NULL;
+    unsigned char *is_next = n ? (unsigned char *)calloc(n, 1) : NULL;
+    unsigned char *placed = n ? (unsigned char *)calloc(n, 1) : NULL;
     int pass;
 
     if (n && (!next || !is_next || !placed))
@@ -2395,7 +2435,8 @@ char *c_emit(const ir_unit *unit, size_t *len, const char **why)
 
 char *c_emit_facts(const ir_unit *unit, size_t *len, const char **why, ir_facts *facts)
 {
-    cg gs, *g = &gs;
+    cg gs;
+    cg *g = &gs;
     const ir_unit *u;
     const ir_routine *main_routine = NULL;
     int main_module = 0;

@@ -16,9 +16,12 @@
 
 int main(int argc, char **argv)
 {
-    const char *in = NULL, *out = NULL;
-    uint8_t *obj, *brf;
-    size_t len, brf_len = 0;
+    const char *in = NULL;
+    const char *out = NULL;
+    uint8_t *obj;
+    uint8_t *brf;
+    size_t len;
+    size_t brf_len = 0;
     char why[400];
     FILE *f;
     int a;

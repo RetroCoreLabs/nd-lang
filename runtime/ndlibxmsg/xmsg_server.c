@@ -21,7 +21,8 @@ typedef struct
     xn_sock sock;  /* XN_INVALID: the slot is free                      */
     uint32_t task; /* the task number the kernel knows it by            */
     uint8_t *in;   /* the bytes read and not yet made into frames       */
-    size_t in_length, in_room;
+    size_t in_length;
+    size_t in_room;
     int waiting; /* a receive with XFWTF waits for a message          */
     uint32_t waiting_port;
 } connection;
@@ -143,7 +144,9 @@ static void on_arrival(void *context, uint32_t task, uint32_t port)
 static void handle(xsrv *s, connection *c, int op, const uint8_t *p, size_t n)
 {
     uint8_t out[16];
-    uint32_t port = 0, magic = 0, system = 0;
+    uint32_t port = 0;
+    uint32_t magic = 0;
+    uint32_t system = 0;
     int st;
 
     switch (op)
@@ -385,8 +388,12 @@ uint32_t xsrv_connections(const xsrv *s)
 int xsrv_step(xsrv *s, int timeout_ms)
 {
     xn_sock socks[MAX_CONNECTIONS + 1];
-    int ready[MAX_CONNECTIONS + 1], slot[MAX_CONNECTIONS + 1];
-    int count = 0, i, handled = 0, r;
+    int ready[MAX_CONNECTIONS + 1];
+    int slot[MAX_CONNECTIONS + 1];
+    int count = 0;
+    int i;
+    int handled = 0;
+    int r;
 
     socks[count] = s->listener;
     slot[count++] = -1;

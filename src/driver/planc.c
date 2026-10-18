@@ -87,7 +87,8 @@ static char *read_file(const char *path, size_t *len)
 {
     FILE *f = fopen(path, "rb");
     char *buf = NULL;
-    size_t cap = 0, n = 0;
+    size_t cap = 0;
+    size_t n = 0;
 
     if (f == NULL)
     {
@@ -174,7 +175,8 @@ static void usage(void)
 /* planc --lint ...: the linter. argv[0] is "--lint", the rest are its arguments. */
 static int run_lint(int argc, char **argv)
 {
-    sbuf out, err;
+    sbuf out;
+    sbuf err;
     int status;
 
     sbuf_init(&out);
@@ -193,15 +195,21 @@ static int run_lint(int argc, char **argv)
 
 int main(int argc, char **argv)
 {
-    const char *in_path = NULL, *out_path = NULL;
-    char *text, *assembly;
-    size_t len = 0, assembly_len = 0, ndiags = 0, i;
+    const char *in_path = NULL;
+    const char *out_path = NULL;
+    char *text;
+    char *assembly;
+    size_t len = 0;
+    size_t assembly_len = 0;
+    size_t ndiags = 0;
+    size_t i;
     planc_source *src;
     planc_result *res;
     const planc_diag *diags;
     const ir_unit *unit;
     FILE *out;
-    int a, emit_c = 0;
+    int a;
+    int emit_c = 0;
     const char *why = NULL;
     include_dirs dirs;
     planc_options opt;

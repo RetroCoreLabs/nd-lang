@@ -45,7 +45,8 @@ static void finish(void)
 /* A BYTES parameter at word `i`: address of element 0, lowest index, highest index. */
 static void bytes_of(uint32_t r, unsigned i, uint32_t *at, int *length)
 {
-    uint32_t low = arg(r, i + 1u), high = arg(r, i + 2u);
+    uint32_t low = arg(r, i + 1u);
+    uint32_t high = arg(r, i + 2u);
     *at = arg(r, i) + low;
     *length = planc_s4(high) >= planc_s4(low) ? (int)(high - low) + 1 : 0;
 }
@@ -54,7 +55,8 @@ static void bytes_of(uint32_t r, unsigned i, uint32_t *at, int *length)
 static int fetch(uint32_t r, unsigned i, uint8_t *out)
 {
     uint32_t at;
-    int n, k;
+    int n;
+    int k;
     bytes_of(r, i, &at, &n);
     if (n > MAX_TEXT)
     {
@@ -72,7 +74,8 @@ static int is_space_fill(uint32_t r, unsigned i)
 {
     static const char want[] = "SPACE-FILL";
     uint8_t text[MAX_TEXT];
-    int n = fetch(r, i, text), k;
+    int n = fetch(r, i, text);
+    int k;
     if (n != (int)sizeof want - 1)
     {
         return 0;
@@ -96,7 +99,11 @@ void planc_p_BYTDIS(uint32_t pb)
 {
     uint32_t r = frame_of(pb);
     uint8_t text[MAX_TEXT + 1];
-    int row = iarg(r, 0), column = iarg(r, 1), width = iarg(r, 2), n = fetch(r, 3, text), i;
+    int row = iarg(r, 0);
+    int column = iarg(r, 1);
+    int width = iarg(r, 2);
+    int n = fetch(r, 3, text);
+    int i;
     vt_begin();
     if (width == 0)
     {
@@ -123,11 +130,15 @@ void planc_p_BYTDIS(uint32_t pb)
 void planc_p_INTDIS(uint32_t pb)
 {
     uint32_t r = frame_of(pb);
-    int row = iarg(r, 0), column = iarg(r, 1), width = iarg(r, 2);
+    int row = iarg(r, 0);
+    int column = iarg(r, 1);
+    int width = iarg(r, 2);
     int32_t value = planc_s4(arg(r, 3));
     uint8_t text[24];
     char digits[12];
-    int count = 0, n = 0, i;
+    int count = 0;
+    int n = 0;
+    int i;
     uint32_t magnitude = value < 0 ? 0u - (uint32_t)value : (uint32_t)value;
     vt_begin();
     do
@@ -178,8 +189,13 @@ static void run(uint8_t letter, int count)
 void planc_p_FRAME(uint32_t pb)
 {
     uint32_t r = frame_of(pb);
-    int row = iarg(r, 0), column = iarg(r, 1), height = iarg(r, 2), width = iarg(r, 3);
-    int fill = is_space_fill(r, 4), y, i;
+    int row = iarg(r, 0);
+    int column = iarg(r, 1);
+    int height = iarg(r, 2);
+    int width = iarg(r, 3);
+    int fill = is_space_fill(r, 4);
+    int y;
+    int i;
     vt_begin();
     if (height >= 2 && width >= 2)
     {
@@ -225,7 +241,12 @@ void planc_p_FRAME(uint32_t pb)
 void planc_p_FULLBAR(uint32_t pb)
 {
     uint32_t r = frame_of(pb);
-    int row = iarg(r, 0), column = iarg(r, 1), height = iarg(r, 2), width = iarg(r, 3), y, i;
+    int row = iarg(r, 0);
+    int column = iarg(r, 1);
+    int height = iarg(r, 2);
+    int width = iarg(r, 3);
+    int y;
+    int i;
     vt_begin();
     for (y = row; y < row + height; y++)
     {
@@ -264,7 +285,8 @@ void planc_p_BLANKSCREEN(uint32_t pb)
     }
     else
     {
-        int y, i;
+        int y;
+        int i;
         for (y = 1; y <= vt_viewport_rows(); y++)
         {
             vt_move(y, 1);

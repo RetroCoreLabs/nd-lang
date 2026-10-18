@@ -62,7 +62,8 @@ static uint8_t *read_file(const char *path, size_t *len)
 {
     FILE *f = fopen(path, "rb");
     uint8_t *buf = NULL;
-    size_t cap = 0, n = 0;
+    size_t cap = 0;
+    size_t n = 0;
 
     if (f == NULL)
     {
@@ -144,9 +145,12 @@ static uint8_t *read_file(const char *path, size_t *len)
  */
 static void list_undefined(const ndl_linker *l, unsigned long count)
 {
-    size_t i, column = 0;
+    size_t i;
+    size_t column = 0;
     const uint8_t *name;
-    unsigned len, kind, before = 0;
+    unsigned len;
+    unsigned kind;
+    unsigned before = 0;
     char area;
     uint32_t offset;
 
@@ -154,7 +158,8 @@ static void list_undefined(const ndl_linker *l, unsigned long count)
     for (i = 0; ndl_listed_at(l, i, &name, &len, &kind, &area, &offset); i++)
     {
         char number[16];
-        unsigned k, dots;
+        unsigned k;
+        unsigned dots;
         if (i > 0 && kind != before && column != 0)
         {
             putchar('\n');
@@ -212,7 +217,8 @@ int main(int argc, char **argv)
 {
     const char *out_path = NULL;
     int verbose = 0;
-    int i, nfiles = 0;
+    int i;
+    int nfiles = 0;
     unsigned language = NRF_LANG_PLANC; /* for nd500-as objects, see the top */
     unsigned table_segment = LIT_DEFAULT_TABLE_SEGMENT;
     unsigned file_segment = NDL_DEFAULT_FILE_SEGMENT;

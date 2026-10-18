@@ -107,7 +107,10 @@ static txt packed_index(cg *g, const ir_expr *p)
  */
 static txt packed_read(cg *g, const ir_expr *e)
 {
-    txt r, w, base, ix;
+    txt r;
+    txt w;
+    txt base;
+    txt ix;
     int width;
 
     if (e->kind == IRX_BITELEM)
@@ -160,7 +163,10 @@ static txt packed_read(cg *g, const ir_expr *e)
  */
 static int packed_jump(cg *g, const ir_expr *e, int target, int when)
 {
-    txt w, r, base, ix;
+    txt w;
+    txt r;
+    txt base;
+    txt ix;
     int from_top;
 
     if (e->kind == IRX_BITELEM)
@@ -228,9 +234,15 @@ static int packed_jump(cg *g, const ir_expr *e, int target, int when)
  */
 static txt packed_store(cg *g, const ir_expr *e, int used)
 {
-    const ir_expr *dst = e->b, *src = e->a;
-    txt v, w, r, base, ix;
-    int width, lazy;
+    const ir_expr *dst = e->b;
+    const ir_expr *src = e->a;
+    txt v;
+    txt w;
+    txt r;
+    txt base;
+    txt ix;
+    int width;
+    int lazy;
 
     if (dst->kind == IRX_BITFIELD)
     {

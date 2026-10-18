@@ -171,7 +171,8 @@ int xn_recv_all(xn_sock s, void *data, size_t n)
 
 long xn_recv_some(xn_sock s, void *data, size_t n)
 {
-    int got, would_block;
+    int got;
+    int would_block;
     set_nonblocking(s, 1);
     got = (int)recv((int)s, (char *)data, (int)n, 0);
     /* the error is asked for BEFORE the mode is set back: on Windows the next call changes
@@ -193,7 +194,9 @@ int xn_wait_readable(const xn_sock *socks, int count, int *ready, int ms)
 {
     fd_set set;
     struct timeval tv;
-    int i, n, top = 0;
+    int i;
+    int n;
+    int top = 0;
     FD_ZERO(&set);
     for (i = 0; i < count; i++)
     {

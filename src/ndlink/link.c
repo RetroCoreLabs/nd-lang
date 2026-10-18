@@ -83,14 +83,18 @@ struct ndl_linker
     struct area program;
     struct area data;
 
-    uint32_t pp, dp, xp; /* LM 8093-8095; full ND-500 addresses                     */
+    uint32_t pp; /* LM 8093-8095; full ND-500 addresses                     */
+    uint32_t dp;
+    uint32_t xp;
     enum mode mode;
     struct area *free_area; /* the area XP points into while in free mode              */
 
     struct symbol *syms;
-    size_t nsyms, capsyms;
+    size_t nsyms;
+    size_t capsyms;
     struct fixup *fixups;
-    size_t nfixups, capfixups;
+    size_t nfixups;
+    size_t capfixups;
 
     /*
      * THE SYMBOL TABLE AS THE REAL LINKER KEEPS IT
@@ -118,7 +122,8 @@ struct ndl_linker
         unsigned kind;  /* 07B of the entry: 01H, 03H, 05H or 07H (linkinfo.h)     */
         uint32_t place; /* the full address of the waiting place                   */
     } *listed;
-    size_t nlisted, caplisted;
+    size_t nlisted;
+    size_t caplisted;
 
     int have_msa; /* a main start address has been seen                      */
     uint32_t msa;
@@ -137,7 +142,8 @@ struct ndl_linker
     int lib_zone;       /* 1 from BEG until the first group that is not LIB/PMO/DMO */
     int compound_depth; /* MIS CGR0 seen and not yet closed by MIS CGR1            */
     size_t *mod_libs;   /* symbols named in this module's LIB groups               */
-    size_t nmod_libs, capmod_libs;
+    size_t nmod_libs;
+    size_t capmod_libs;
 
     /* Who is told about every address field that is loaded (ndl_watch_fields). */
     ndl_field_note *note;
@@ -183,7 +189,8 @@ const char *ndl_error(const ndl_linker *l)
 static const char *show_name(const uint8_t *name, unsigned len)
 {
     static char text[80];
-    unsigned i, n = 0;
+    unsigned i;
+    unsigned n = 0;
     for (i = 0; i < len && n + 5 < sizeof text; i++)
     {
         if (name[i] >= 0x20 && name[i] < 0x7F)
@@ -272,7 +279,8 @@ static int locate(ndl_linker *l, size_t at, uint32_t addr, uint32_t n, struct ar
     if ((size_t)off + n > a->cap)
     {
         size_t want = a->cap ? a->cap : 4096;
-        uint8_t *nb, *np;
+        uint8_t *nb;
+        uint8_t *np;
         while (want < (size_t)off + n)
         {
             want *= 2;
@@ -1244,7 +1252,8 @@ static int skip_module(ndl_linker *l, size_t pos, size_t *next)
  */
 static int check_checksum(ndl_linker *l, size_t beg, const nrf_group *end)
 {
-    uint64_t sum = 0, mask;
+    uint64_t sum = 0;
+    uint64_t mask;
     size_t p;
     if (end->nl == 0)
     {
@@ -1287,8 +1296,11 @@ static void local_name_gone(void *ctx, const uint8_t *name, unsigned len, int da
 static int do_module(ndl_linker *l, size_t pos, int forced, enum ndl_load_type type, int *loaded,
                      size_t *next)
 {
-    nrf_group beg, g, last;
-    int have_last = 0, ended_by_file = 0;
+    nrf_group beg;
+    nrf_group g;
+    nrf_group last;
+    int have_last = 0;
+    int ended_by_file = 0;
     size_t p;
     unsigned nlibs = 0;
     const uint8_t *why = NULL;
@@ -1632,9 +1644,12 @@ static int is_vector_mark(const nrf_group *g)
 static int load_by_vector(ndl_linker *l, size_t pos, enum ndl_load_type type)
 {
     nrf_group g;
-    size_t first, p, k;
+    size_t first;
+    size_t p;
+    size_t k;
     int pass = 0;
-    int loaded_in_pass, undefined_left;
+    int loaded_in_pass;
+    int undefined_left;
 
     if (nrf_read_group(l->buf, l->len, pos, &g) != 0 || !is_vector_mark(&g) || g.value != 0)
     {
@@ -2178,13 +2193,19 @@ int ndl_load_aout(ndl_linker *l, const char *name, const uint8_t *buf, size_t le
 {
     aout_file f;
     const char *why = "";
-    uint32_t text_base, data_base, text_off, data_off, text_len, data_len;
+    uint32_t text_base;
+    uint32_t data_base;
+    uint32_t text_off;
+    uint32_t data_off;
+    uint32_t text_len;
+    uint32_t data_len;
     struct area *area;
     size_t i;
     int k;
     struct aout_order *orders = NULL; /* given back at `done`                       */
     uint32_t *marks = NULL;           /* given back at `done`                       */
-    size_t norders = 0, nmarks = 0;
+    size_t norders = 0;
+    size_t nmarks = 0;
     int result = -1;
 
     if (l->closed)

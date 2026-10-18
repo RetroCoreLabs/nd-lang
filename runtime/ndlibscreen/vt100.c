@@ -183,7 +183,8 @@ int vt_physical(int row, int column, int *physical_row, int *physical_column)
 
 int vt_move(int row, int column)
 {
-    int pr, pc;
+    int pr;
+    int pc;
     if (!vt_physical(row, column, &pr, &pc))
     {
         return 0;
@@ -194,7 +195,8 @@ int vt_move(int row, int column)
 
 void vt_write(const uint8_t *text, int length, int start_column)
 {
-    int room = vt_viewport_columns() - start_column + 1, i;
+    int room = vt_viewport_columns() - start_column + 1;
+    int i;
     if (length > room)
     {
         length = room; /* cut at the right edge: VTM CLIPS            */
@@ -214,7 +216,12 @@ static int pushed;
 
 int vt_read_key(int (*get)(void), int (*waiting)(void))
 {
-    int b, seq[MAX_SEQUENCE], n = 0, i, number = 0, have_number = 0;
+    int b;
+    int seq[MAX_SEQUENCE];
+    int n = 0;
+    int i;
+    int number = 0;
+    int have_number = 0;
 
     if (pushed > 0)
     {

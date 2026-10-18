@@ -976,7 +976,8 @@ static void take_single(monp *m)
 /* MP 0463. */
 static void take_array(monp *m)
 {
-    uint32_t addr0 = planc_ld4(m->src), low = planc_ld4(m->src + 4u);
+    uint32_t addr0 = planc_ld4(m->src);
+    uint32_t low = planc_ld4(m->src + 4u);
     uint32_t high = planc_ld4(m->src + 8u);
     m->src += 12u;
     planc_st4(m->dst, m->dst + 4u);          /* W3 LADDR R.4; W3 =: R.0          */
@@ -1006,10 +1007,13 @@ static int take_room(monp *m, uint32_t bytes, uint32_t *at)
 /* MP 03C1. Returns 0 when there was no room for the copy (K is set then). */
 static int take_text(monp *m)
 {
-    uint32_t addr0 = planc_ld4(m->src), low = planc_ld4(m->src + 4u);
+    uint32_t addr0 = planc_ld4(m->src);
+    uint32_t low = planc_ld4(m->src + 4u);
     uint32_t high = planc_ld4(m->src + 8u);
-    uint32_t copy, n = 0;
-    int32_t i, last;
+    uint32_t copy;
+    uint32_t n = 0;
+    int32_t i;
+    int32_t last;
 
     m->src += 12u;
     planc_st4(m->dst, m->dst + 4u); /* MP 03D9-03DC                     */
@@ -1064,7 +1068,11 @@ static uint32_t monp_inner(const monp *m, uint32_t number, uint32_t number_addr,
                            const uint32_t a[6])
 {
     uint32_t ib = planc_ld4(m->b + 8u); /* its frame: behind the copies     */
-    uint32_t way = monp_way[number], args[6], out = 0, result, i;
+    uint32_t way = monp_way[number];
+    uint32_t args[6];
+    uint32_t out = 0;
+    uint32_t result;
+    uint32_t i;
     uint32_t changed = ib + 0x3Cu; /* B.3CH: a value it changed        */
 
     /* the CALL with seven operands and ENTS 54H (ND5 "ENTS") */
@@ -1221,7 +1229,13 @@ static uint32_t monp_inner(const monp *m, uint32_t number, uint32_t number_addr,
 void planc_mon_call(uint32_t pb)
 {
     monp m;
-    uint32_t number_addr, number, shape, a[6], raw[14], code, i;
+    uint32_t number_addr;
+    uint32_t number;
+    uint32_t shape;
+    uint32_t a[6];
+    uint32_t raw[14];
+    uint32_t code;
+    uint32_t i;
     const char *row;
 
     /* MP 04BD: ENTS 10CH. The caller's code has put the count and the operand addresses
