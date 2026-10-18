@@ -7977,6 +7977,11 @@ static void val_new_range(emitter *em, const ir_expr *lo_st, const ir_expr *hi_s
  *   and 0800B720 itself, sets the flag 0800B6BC and writes the records for ENTD and
  *   L =: (bytes 9C FD C0 at 0800BEE0). Its return is 08014035 (CLRK; JUMPG) and its end
  *   08014139. Handler and FOR over a list never run these three (0 hits in BE16, FL01).
+ *   The addresses read in the disassembly of the compiler (nd500/planc-500-g00.asm): 08013F40
+ *   ents #36; 08013F4A and 08013F50 w stz 0800B6F0 and 0800B720 (loop of 11, 08013F56);
+ *   08013F5A w set1 0800B6BC; 08014035 ents #32; 08014139 ents #20. The bytes 9C FD C0 lie
+ *   at 0800BEE0 and 0800BF08 of the data part of nd500/planc-500-g00.dom (file offset
+ *   0x27000 + the address).
  *   Round fifteen MOVED the behaviour of the old statement code into the register memory
  *   unchanged - the 258 probes and the corpus give the same bytes - and the rules above are
  *   what the listings below show.
