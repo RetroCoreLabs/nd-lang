@@ -88,13 +88,15 @@ What exists today, read from the tools (nothing here is assumed):
 | `nd500x --monitor ... --dap 4711` | runs a `:DOM` under the SINTRAN shell | DAP (`src/debugger/dap_adapter.c`): the same set plus data breakpoints, set variable, symbol list, console; symbols from an a.out only (`ndlib_symbols_load`), nothing from a `:DOM` or a map file |
 | `vscode-npl`, `vscode` (PLANC) | colouring and diagnostics | no `debuggers`, `tasks` or `commands` contribution yet |
 
-- [ ] Commands and tasks in the NPL extension: "NPL: compile" (`npl`, messages into Problems), "NPL: assemble" (`mac -b`, BPUN next to
-      the source), "NPL: run" (`nd100x --boot=bpun`, console in a VS Code terminal). The paths of `npl`, `mac` and `nd100x` are settings;
-      `npl` and `mac` ship inside the extension (phase 4), `nd100x` does not.
-- [ ] The same three for a `.mac` file (assemble, run).
+Done 2026-10-18 (`vscode-npl` 0.2.0, `src/tasks.ts`, tested headless): the commands NPL: compile, NPL: assemble and NPL: run on a `.npl` or a
+`.mac` file, the task type `npl`, the problem matcher `$npl`, the settings `npl.entry`, `npl.tools.mac`, `npl.tools.nd100x`; `mac` ships inside the
+package, `nd100x` does not. The chain compile, assemble was run with the real programs on Windows and in WSL; `nd100x --boot=bpun --image=ex.bpun`
+(WSL) loads and runs the tape until it is stopped.
+
 - [ ] PLANC: "compile" for the three targets through `plancc`, "link" through `ndlink`, "run on nd500x". Another session is building PLANC
       (owner 2026-10-15); the extension only calls the programs, and asks nothing of their code.
-- Gate: a probe `.npl` goes from source to a running `nd100x` with the three commands; the output is the one the oracle lane shows.
+- Gate: a probe `.npl` goes from source to a running `nd100x` with the three commands from the editor (the owner looks; nothing drives his
+  editor). The commands were not run inside a VS Code here. On Windows `nd100x` has no debugger yet (phase 4c, phase 9 facts).
 
 ### What `vscode-nd100-dev` already has (read 2026-10-15, `RetroCoreLabs/vscode-nd100-dev`, 7 commits, last 2026-09-08)
 
