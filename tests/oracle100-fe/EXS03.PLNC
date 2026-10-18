@@ -1,0 +1,6 @@
+MODULE exs03
+EXPORT abcdefghijk
+EXPORT abcdefghijl
+INTEGER : abcdefghijk
+INTEGER : abcdefghijl
+ENDMODULE

@@ -1,0 +1,12 @@
+MODULE exs02
+EXPORT abcdefg1
+EXPORT abcdefg2
+INTEGER ARRAY : stack(0:300)
+INTEGER : abcdefg1 := 1
+INTEGER : abcdefg2 := 2
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',abcdefg1)
+OUTPUT(1,'I4',abcdefg2)
+ENDROUTINE
+ENDMODULE
