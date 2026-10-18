@@ -289,12 +289,12 @@ bool mac_open_asm_listing(mac_state *st, const char *path)
     st->own_asm_list = true;
     st->al_n = 0;
     st->al_depth = 0;
-    fprintf(f, "%-26s %-7s %-*s %-14s %s\n", "source", "addr",
-            6 * 7 - 1, "emitted words (octal)", "ascii", "statement");
-    fprintf(f, "%-26s %-7s %-*s %-14s %s\n", "--------------------------",
+    fprintf(f, "%-16s %-7s %-*s %-14s %-8s %s\n", "source", "addr",
+            6 * 7 - 1, "emitted words (octal)", "ascii", "label", "statement");
+    fprintf(f, "%-16s %-7s %-*s %-14s %-8s %s\n", "----------------",
             "------", 6 * 7 - 1,
             "-----------------------------------------",
-            "--------------", "---------");
+            "--------------", "--------", "---------");
     return true;
 }
 

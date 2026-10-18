@@ -115,8 +115,8 @@ exports.run = async function run() {
     check(lst !== undefined, 'a listing tab opens');
     if (lst !== undefined) {
         check(lst.document.languageId === 'maclist', 'the listing has the language maclist (colouring), is ' + lst.document.languageId);
-        const rows = await until(() => (/000001\s+044377\s+\|H\.\|/.test(lst.document.getText()) ? lst.document.getText() : undefined), 8000);
-        check(rows !== undefined, 'the listing has address, octal word and ascii of LDA V: ' + JSON.stringify(lst.document.getText().slice(0, 400)));
+        const rows = await until(() => (/000001\s+044377\s+LDA\s+V/.test(lst.document.getText()) ? lst.document.getText() : undefined), 8000);
+        check(rows !== undefined, 'the listing has address, octal word and statement of LDA V: ' + JSON.stringify(lst.document.getText().slice(0, 400)));
         const edit4 = new vscode.WorkspaceEdit();
         edit4.replace(doc3.uri, new vscode.Range(2, 3, 2, 7), 'A:=5');
         await vscode.workspace.applyEdit(edit4);
@@ -139,7 +139,7 @@ exports.run = async function run() {
         e.replace(doc3.uri, new vscode.Range(2, 0, 2, line.length), 'S: A:=' + v);
         await vscode.workspace.applyEdit(e);
         const okMac = mac2 && await until(() => (mac2.document.getText().includes('SAA           ' + v) ? true : undefined), 6000);
-        const okLst = lst2 && await until(() => (lst2.document.getText().includes('SAA           ' + v) ? true : undefined), 6000);
+        const okLst = lst2 && await until(() => (lst2.document.getText().replace(/ +/g, ' ').includes('SAA ' + v) ? true : undefined), 6000);
         check(okMac === true && okLst === true, 'with both open, A:=' + v + ' reaches the MAC tab (' + okMac + ') and the listing (' + okLst + ')');
     }
 
@@ -152,7 +152,7 @@ exports.run = async function run() {
             await sleep(120);
         }
         const typed = doc3.getText();
-        const okL = await until(() => (docOf('npl-lst').getText().includes('LDA          (777') ? true : undefined), 8000);
+        const okL = await until(() => (docOf('npl-lst').getText().replace(/ +/g, ' ').includes('LDA (777') ? true : undefined), 8000);
         const okM = await until(() => (docOf('npl-mac').getText().includes('LDA          (777') ? true : undefined), 8000);
         check(typed.includes('A:=777') && okL === true && okM === true, 'typed key by key: MAC tab ' + okM + ', listing ' + okL + ': ' + JSON.stringify(docOf('npl-lst').getText().slice(0, 300)));
     }
@@ -169,8 +169,25 @@ exports.run = async function run() {
         const e = new vscode.WorkspaceEdit();
         e.insert(src.uri, new vscode.Position(3, 0), 'A:=5\n');
         await vscode.workspace.applyEdit(e);
-        const ok = await until(() => (restored.getText().includes('SAA           5') ? true : undefined), 8000);
+        const ok = await until(() => (restored.getText().replace(/ +/g, ' ').includes('SAA 5') ? true : undefined), 8000);
         check(ok === true, 'a restored listing tab (opened by its address, not by the command) follows the text: ' + JSON.stringify(restored.getText().slice(0, 200)));
+    }
+
+    // 11. the longer example with strings: text gets the ascii column, instructions do not
+    {
+        await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+        const sample = await vscode.workspace.openTextDocument(path.join(ext.extensionPath, 'examples', 'strings.npl'));
+        await vscode.window.showTextDocument(sample, vscode.ViewColumn.One);
+        await vscode.commands.executeCommand('npl.showListing');
+        const view = await until(() => vscode.window.visibleTextEditors.find((e) => e.document.uri.scheme === 'npl-lst'), 8000);
+        const text = view && await until(() => (view.document.getText().includes('|HELLO, ND-10|') ? view.document.getText() : undefined), 8000);
+        check(text !== undefined, 'the example with strings: the text has an ascii column');
+        if (text !== undefined) {
+            const rows = text.split('\n');
+            const code = rows.filter((r) => /\s(LDA|SAA|STA|JMP|EXIT)\s/.test(r) && r.includes('|'));
+            check(code.length === 0, 'instruction rows have no ascii column (' + code.length + ' rows have one)');
+            check(/^\s*strings\.mac:\d+\s+000014\s+.*\bGREET\s+=\*/.test(rows.find((r) => /GREET\s+=\*/.test(r)) || ''), 'a symbol stands in the label column: GREET at 000014');
+        }
     }
 
     console.log(checks + ' checks, ' + failed + ' failed');

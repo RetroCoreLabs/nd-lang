@@ -2066,6 +2066,12 @@ static void test_asm_listing(void)
                strstr(buf, "|AB'.|") != NULL);
     check_true("ascii column: header         ",
                strstr(buf, "ascii") != NULL);
+    /* the symbol of a line has its own column, the comma is not part of the statement */
+    check_true("label column: L1 then SAA    ",
+               strstr(buf, "L1       SAA    20; IOX 505") != NULL);
+    /* an instruction gets no ascii column: its row has no '|' before the label */
+    check_true("ascii column: none for code  ",
+               strstr(buf, "|                    L1") == NULL && strstr(buf, "170420 164505 |") == NULL);
 
     /* with -L off, nothing is recorded and nothing crashes                */
     fresh(&st);

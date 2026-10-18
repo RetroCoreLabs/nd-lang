@@ -2,6 +2,10 @@
 
 ## 0.4.0
 
+- The listing has a column for the symbol a line defines (`S=*` is the label `S`), the mnemonic and its operand stand in fixed columns, and
+  the ascii column is only for text (a statement that starts with a quote); instructions and numbers have none. The example
+  `examples/strings.npl` in the package is a longer program with strings.
+
 - NPL: show address listing beside (second icon in the title bar of an NPL file, and the command palette): a read-only tab with the address
   listing of the NPL file, made again 250 ms after the last key you press. One row for each MAC line: the address, the words in octal, the two
   characters of each word, and the MAC statement (`mac -L`). Both previews can be open at once; `npl.preview.position` applies to both.

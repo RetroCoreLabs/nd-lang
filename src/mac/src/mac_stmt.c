@@ -1484,6 +1484,55 @@ static char al_printable(unsigned b)
     return (b >= 32u && b < 127u) ? (char)b : '.';
 }
 
+#define AL_LABEL_WIDTH 8
+#define AL_MNEMONIC_WIDTH 6
+
+/* Splits the text of a source line for the listing into the symbol it defines and the statement, so the listing shows the symbol in its
+ * own column. A symbol is a name followed by a comma (LOOP, LDA V) or by an equals sign (S=*, V=*;0); the comma is dropped, the equals sign
+ * stays at the start of the statement. The mnemonic and its operand are set apart by one fixed-width column instead of the blanks of the
+ * source, so that the mnemonics stand under each other. A comment, a ) command and a string are kept as written. */
+static void al_split_statement(const char *src, char *label, size_t label_cap, char *text, size_t text_cap)
+{
+    const char *p = src;
+    size_t n = 0;
+    label[0] = '\0';
+    while (*p == ' ' || *p == '\t')
+    {
+        p++;
+    }
+    while (isalnum((unsigned char)p[n]))
+    {
+        n++;
+    }
+    if (n > 0 && (p[n] == ',' || p[n] == '='))
+    {
+        snprintf(label, label_cap, "%.*s", (int)n, p);
+        p += n + (p[n] == ',' ? 1 : 0);
+        while (*p == ' ' || *p == '\t')
+        {
+            p++;
+        }
+    }
+    size_t m = 0;
+    while (isalnum((unsigned char)p[m]))
+    {
+        m++;
+    }
+    if (m > 0 && (p[m] == ' ' || p[m] == '\t'))
+    {
+        const char *operand = p + m;
+        while (*operand == ' ' || *operand == '\t')
+        {
+            operand++;
+        }
+        snprintf(text, text_cap, "%-*.*s %s", AL_MNEMONIC_WIDTH, (int)m, p, operand);
+    }
+    else
+    {
+        snprintf(text, text_cap, "%s", p);
+    }
+}
+
 /* A buffered listing row. Rows are accumulated during assembly and written
  * by asm_list_flush() once every fixup has been applied, so the words
  * column shows what the image ACTUALLY contains. Printing during assembly
@@ -1562,17 +1611,38 @@ void asm_list_flush(mac_state *st)
         if (st->asm_list != NULL)
         {
             const char *ind = (r->depth > 0) ? "+ " : "";
+            char label[MAC_SYM_LEN + 16];
+            char text[256 + AL_MNEMONIC_WIDTH + 2];
+            al_split_statement(r->src, label, sizeof label, text, sizeof text);
+            /* Code or data: a statement that starts with a built-in symbol (LDA, SAA, COPY, EXIT, JMP ...) is an instruction; a number, a
+             * string ('HELLO'), a literal cell or a symbol of the program is data. Only data gets the ASCII column. */
+            bool is_code = false;
+            {
+                char first[MAC_SYM_LEN + 16];
+                size_t k = 0;
+                while (isalnum((unsigned char)text[k]) && k < sizeof first - 1)
+                {
+                    first[k] = text[k];
+                    k++;
+                }
+                first[k] = '\0';
+                if (k > 0)
+                {
+                    mac_sym *fs = sym_find(st, first);
+                    is_code = (fs != NULL && fs->permanent);
+                }
+            }
             if (r->n < 0)
             {
-                fprintf(st->asm_list, "%-26s %06o  %-*s %-*s %s%s\n", r->pos,
+                fprintf(st->asm_list, "%-16s %06o  %-*s %-*s %-*s %s%s\n", r->pos,
                         r->loc, AL_WORDS_PER_ROW * 7 - 1, "... (>64 words)",
-                        AL_ASCII_WIDTH, "", ind, r->src);
+                        AL_ASCII_WIDTH, "", AL_LABEL_WIDTH, label, ind, text);
             }
             else if (r->n == 0)
             {
-                fprintf(st->asm_list, "%-26s %06o  %-*s %-*s %s%s\n", r->pos,
+                fprintf(st->asm_list, "%-16s %06o  %-*s %-*s %-*s %s%s\n", r->pos,
                         r->loc, AL_WORDS_PER_ROW * 7 - 1, "",
-                        AL_ASCII_WIDTH, "", ind, r->src);
+                        AL_ASCII_WIDTH, "", AL_LABEL_WIDTH, label, ind, text);
             }
             else
             {
@@ -1592,17 +1662,27 @@ void asm_list_flush(mac_state *st)
                     }
                     ascii[a++] = '|';
                     ascii[a] = '\0';
+                    /* the column is for text: a string (statement starts with a quote); not for instructions, and not for numbers */
+                    bool printable = false;
+                    for (size_t q = 1; q + 1 < a; q++)
+                    {
+                        printable = printable || ascii[q] != '.';
+                    }
+                    if (is_code || !printable || text[0] != '\'')
+                    {
+                        ascii[0] = '\0';
+                    }
                     if (w > 0) { words[w - 1] = '\0'; } else { words[0] = '\0'; }
 
                     if (i == 0)
                     {
-                        fprintf(st->asm_list, "%-26s %06o  %-*s %-*s %s%s\n",
+                        fprintf(st->asm_list, "%-16s %06o  %-*s %-*s %-*s %s%s\n",
                                 r->pos, r->addr[0], AL_WORDS_PER_ROW * 7 - 1,
-                                words, AL_ASCII_WIDTH, ascii, ind, r->src);
+                                words, AL_ASCII_WIDTH, ascii, AL_LABEL_WIDTH, label, ind, text);
                     }
                     else
                     {
-                        fprintf(st->asm_list, "%-26s %06o  %-*s %s\n", "",
+                        fprintf(st->asm_list, "%-16s %06o  %-*s %s\n", "",
                                 r->addr[i], AL_WORDS_PER_ROW * 7 - 1, words, ascii);
                     }
                 }
