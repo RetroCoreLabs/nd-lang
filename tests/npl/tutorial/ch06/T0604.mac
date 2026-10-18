@@ -1,0 +1,19 @@
+
+SAT           4
+SKP   ST  DA  UEQ
+JMP           ,0001
+SAT           6
+SKP   ST  DA  UEQ
+JMP           ,0001
+SAT           7
+SKP   ST  DA  EQL
+JMP           ,0002
+              ,0001=*
+SAA           1
+              ,0002=*
+)FILL
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

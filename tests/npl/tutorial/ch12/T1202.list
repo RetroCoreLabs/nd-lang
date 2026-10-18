@@ -1,0 +1,9 @@
+
+SUBR S
+A:=1
+@MAC
+  LDT 5
+@
+A:=2
+RBUS
+@EOF

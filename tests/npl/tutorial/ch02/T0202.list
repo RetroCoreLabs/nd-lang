@@ -1,0 +1,10 @@
+
+SUBR S
+A:=10
+@DEC
+A:=10
+@OCT
+A:=10
+A:=&10
+RBUS
+@EOF

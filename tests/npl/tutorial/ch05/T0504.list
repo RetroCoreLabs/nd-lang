@@ -1,0 +1,7 @@
+
+SUBR S
+INTEGER V
+A:=V /\ 377
+A \/ 1
+RBUS
+@EOF

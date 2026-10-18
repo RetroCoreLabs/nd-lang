@@ -1,0 +1,7 @@
+
+SUBR S
+A:=UNDEF
+***** ERROR, ILL. OPERATION  -UNDEF-
+
+RBUS
+@EOF

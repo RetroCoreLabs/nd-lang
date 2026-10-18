@@ -1,0 +1,10 @@
+
+SUBR S
+INTEGER V
+IF A=V THEN
+  A:=1
+ELSE
+  A:=2
+FI
+RBUS
+@EOF

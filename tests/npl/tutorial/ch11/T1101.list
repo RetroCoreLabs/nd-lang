@@ -1,0 +1,7 @@
+
+SUBR S
+INTEGER V
+A:=V
+A:="V"
+RBUS
+@EOF

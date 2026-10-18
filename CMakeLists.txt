@@ -118,6 +118,10 @@ if(NODE_EXECUTABLE)
              COMMAND ${NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/vscode-npl/scripts/gen-grammar.js --npl $<TARGET_FILE:npl> --check)
     add_test(NAME mac_grammar
              COMMAND ${NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/vscode-npl/scripts/gen-mac-grammar.js --mac $<TARGET_FILE:mac> --check)
+    # The NPL tutorial (docs/tutorial-npl): every block equals the file it names, and our compiler writes the same MAC text,
+    # messages and listing as the real compiler for every example (tests/npl/tutorial/check.js).
+    add_test(NAME npl_tutorial
+             COMMAND ${NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/npl/tutorial/check.js --npl $<TARGET_FILE:npl>)
 else()
-    message(STATUS "node not found: the test npl_grammar is NOT RUN")
+    message(STATUS "node not found: the tests npl_grammar and npl_tutorial are NOT RUN")
 endif()

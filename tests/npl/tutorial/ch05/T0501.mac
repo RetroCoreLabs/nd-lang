@@ -1,0 +1,12 @@
+
+V=*;0
+W=*;0
+LDA           V
+ADD           W
+AAA           177773
+)FILL
+)KILL V W
+%
+)LINE
+%
+

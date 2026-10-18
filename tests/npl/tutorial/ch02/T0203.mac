@@ -1,0 +1,10 @@
+
+DBL=*;0;0
+TRP=*;0;0;0
+LDD           DBL
+)FILL
+)KILL TRP DBL
+%
+)LINE
+%
+

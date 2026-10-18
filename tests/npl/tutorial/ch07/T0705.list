@@ -1,0 +1,6 @@
+
+SUBR S
+L1: A:=A+1
+IF A<10 GO L1
+RBUS
+@EOF

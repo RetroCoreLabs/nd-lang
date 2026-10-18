@@ -1,0 +1,8 @@
+
+SUBR S
+T:=A
+X:=5
+L:=A
+A:=D
+RBUS
+@EOF

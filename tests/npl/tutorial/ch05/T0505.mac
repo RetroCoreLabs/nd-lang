@@ -1,0 +1,8 @@
+
+BSET  ONE DA  30
+BSET  ZRO DA  50
+)FILL
+%
+)LINE
+%
+

@@ -1,0 +1,7 @@
+
+SUBR S
+INTEGER V,W
+A:=V
+A=:W
+RBUS
+@EOF

@@ -1,0 +1,8 @@
+SUBR S
+INTEGER V
+DO
+  A:=V
+  WHILE A<10
+  MIN V
+OD
+RBUS

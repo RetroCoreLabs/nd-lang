@@ -1,0 +1,6 @@
+
+SUBR S
+A:="100"
+T:="V1-V0+5"
+RBUS
+@EOF

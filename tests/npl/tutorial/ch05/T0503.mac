@@ -1,0 +1,11 @@
+
+V=*;0
+LDA           V
+SHA   ZIN     3
+SHA   ROT     1
+)FILL
+)KILL V
+%
+)LINE
+%
+

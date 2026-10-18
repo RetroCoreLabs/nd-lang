@@ -1,0 +1,11 @@
+
+V=*;0
+LDA           V
+AND          (377
+ORA          (1
+)FILL
+)KILL V
+%
+)LINE
+%
+

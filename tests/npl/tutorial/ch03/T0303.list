@@ -1,0 +1,7 @@
+
+SUBR S
+K:=5
+***** ERROR, ILL. OPERATION  -K-
+
+RBUS
+@EOF

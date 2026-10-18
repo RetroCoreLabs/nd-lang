@@ -1,0 +1,17 @@
+
+V=*;0
+LDT           V
+SKP   ST  DA  EQL
+JMP           ,0001
+SAA           1
+JMP           ,0002
+              ,0001=*
+SAA           2
+              ,0002=*
+)FILL
+)KILL V
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

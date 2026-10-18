@@ -1,0 +1,11 @@
+
+V=*
+177773
+W=V
+LDA           W
+)FILL
+)KILL V W
+%
+)LINE
+%
+

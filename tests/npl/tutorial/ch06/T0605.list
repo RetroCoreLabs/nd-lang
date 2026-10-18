@@ -1,0 +1,5 @@
+
+SUBR S
+IF T BIT 7 THEN A:=1 FI
+RBUS
+@EOF

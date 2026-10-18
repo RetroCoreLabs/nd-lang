@@ -1,0 +1,14 @@
+
+              L1=*
+COPY  SA  DA  AD1
+SAT           10
+SKP   ST  DA  GRE
+JMP           L1
+              ,0001=*
+)FILL
+)KILL L1
+)KILL ,0001
+%
+)LINE
+%
+

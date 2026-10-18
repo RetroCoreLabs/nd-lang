@@ -1,0 +1,7 @@
+
+SUBR S
+FOR X:=0 TO 5 DO
+  A:=A+1
+OD
+RBUS
+@EOF

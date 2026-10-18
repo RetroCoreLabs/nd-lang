@@ -269,17 +269,14 @@ repository with the same extension; it stays or is archived, the owner's call.
 
 ## Phase 10: NPL training documentation for new developers (owner, 2026-10-18)
 
-Today `docs/npl` is written for people building the compiler (language by evidence, internals, text format); nothing teaches NPL step by step.
-Form chosen by the owner: a tutorial in `docs/tutorial-npl`, in the format of `docs/tutorial` (PLANC).
+Done 2026-10-18: `docs/tutorial-npl` has an index and 14 chapters (hello to the editor), 58 examples in `tests/npl/tutorial` run on the real compiler, and the
+test `npl_tutorial` (`tests/npl/tutorial/check.js`) checks every block against its file and our `npl` against the real compiler on all examples.
 
-- [ ] About 15 short steps, in order: hello (SUBR/RBUS, compile and look at the MAC text), names and numbers, registers, `:=` load and `=:` store, the
-      variable-first rule (a statement that starts with a variable loads it into A first: `V:=A` loads, it does not store; `real-compiler-faults.md` 1.26),
-      IF/ELSE, loops (DO, WHILE, FOR), SUBR and CALL, arrays and POINTER, DISP and BASE, quotes, mixing MAC (`*` lines, `@MAC`), reading the listing
-      and the diagnostics, compile and run from the editor (phase 4b), debug (phase 4c).
-- [ ] Every example is a probe or a unit the real compiler ran; the text shows its real MAC output, never a rewrite.
-- [ ] A ctest compiles every code block of the tutorial with `npl` and compares the text and the console with the stored real-compiler result, so the
-      documents cannot drift (owner, 2026-10-18).
-- [ ] An index page and a link from `vscode-npl/README.md`; plain words, one idea per step, a "what went wrong" box for each trap.
+- [ ] Chapters for what the first version leaves out: `GOSW`, `@LIB` and `@ELIB`, `REAL`, a `FOR` over a variable, `XOR`, the real-time and BRF commands.
+- [ ] A chapter that collects the traps (variable-first, `EXIT` is not leave-the-loop, names cut at five characters, octal numbers, `0` is a register).
+- [ ] Run the loops of chapter 7 on `nd100x` and say what values `X` takes (the chapter now says only what the compiler wrote).
+- [ ] A link from `vscode-npl/README.md` and from the repository README to `docs/tutorial-npl/index.md`.
+- [ ] Read by someone who has never seen NPL; fix what confuses them.
 
 ## Decisions still open (asked through the question tool, recorded here when answered)
 

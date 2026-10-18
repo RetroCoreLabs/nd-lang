@@ -1,0 +1,10 @@
+
+SUBR S
+INTEGER V
+DO
+  A:=V
+  IF A=0 THEN EXIT FI
+  MIN V
+OD
+RBUS
+@EOF

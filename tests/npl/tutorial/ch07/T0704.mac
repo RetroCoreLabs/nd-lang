@@ -1,0 +1,16 @@
+
+COPY      DX
+              ,0001=*
+SAT           10
+SKP   SX  DT  GRE
+JMP           ,0002
+COPY  SA  DA  AD1
+AAX           2
+JMP           ,0001
+              ,0002=*
+)FILL
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

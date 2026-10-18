@@ -1,0 +1,10 @@
+
+DV=177772
+DW=177773
+LDA ,X        DW
+)FILL
+)KILL DV DW
+%
+)LINE
+%
+

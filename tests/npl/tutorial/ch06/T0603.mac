@@ -1,0 +1,26 @@
+
+V=*;0
+SAT           5
+SKP   SA  DT  LST
+JMP           ,0001
+LDA           V
+JAF           ,0001
+SAA           1
+              ,0001=*
+SAT           3
+SKP   ST  DA  UEQ
+JMP           ,0002
+LDA           V
+SAT           3
+SKP   ST  DA  EQL
+JMP           ,0003
+              ,0002=*
+SAA           2
+              ,0003=*
+)FILL
+)KILL V
+)KILL ,0001 ,0002 ,0003
+%
+)LINE
+%
+
