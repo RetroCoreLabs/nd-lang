@@ -265,10 +265,48 @@ that is not an assembler character is `ILL. CHARACTER` - at the NEXT line's numb
 8; `JB06`: a `$* lda n; sta m` after it, line 8). `$* ` with one blank is an empty line (`IO17`, `JB07`). **Ours:**
 refuses the bare `$*` by name (`BUGS.md` A1).
 
-### 2.15 MININDEX of an array parameter of a STANDARD routine reads a word that is not the parameter (ND-500)
+### 2.15 The instruction word of a SHIFT whose count is worked out is stored and never read (ND-100)
+`i SHIFT (j + 1)` is `... AND ; ADD ; COPY SA DT ; STA ,B t ; LDA I i ; EXR ST`: behind `COPY SA DT` the word that
+is also in T goes into a word of the stack element, and nothing reads it. It happens when the count is not a plain
+16-bit data-element, local or constant: a worked-out count, an element, a call, a 32-bit value (probes `XE3`, `XE4`,
+`XK3`, `XK5`, `XUC`, `XT4`; a plain count has no such store: `XE1`, `XK1`). The word costs a place in the frame while
+the shift lasts. `docs/measurements/shift-abs-pow-2026-10-18.md` 3. **Ours:** copies it.
+
+### 2.16 `STT ,B t` behind an array element that an XOR or a division left in T (ND-100)
+`OUTPUT(1,'I7',x XOR ia(2))` is `LDA I x ; SAX 2 ; LDT ,X I ia ; REXO ST DA ; SAD SHR 20 ; LDX ,B -176 ; STD ,X 12 ;
+STT ,B -172 ; JPL I (5UTI4`: after the number is stored T is saved into a word of the stack element, and nothing reads
+it. The same for a BYTES element (`XO56`), for an argument (`XO61`), for a condition (`IF (x XOR ia(2)) > 5`: the STT
+stands right behind the REXO, in front of `SAT 5`, `XO66`) and for a division by a word element (`OUTPUT(1,'I7',x /
+ia(2))`, `XO62`). There is none when the value is stored into a data-element or an element (`XO10`, `XO65`), when T
+holds a data-element (`p XOR y`, `XO55`), when the element is the left operand (`XO64`), or behind `-`, `*`, `+`,
+`AND` (`XO63`, `XO68` to `XO70`). So the real compiler counts T as holding the element's value until the end of the
+statement and saves it in front of the first line that may change T. `docs/measurements/and-or-xor-2026-10-18.md` 5.
+**Ours:** copies it (`pair_t_wait` in `emit100_pair.inc`).
+
+### 2.17 A WRITE parameter copied back into an element is stored a second time into the stack element (ND-100)
+`wr(ia(1), ia(2))` with two WRITE parameters is `... LDA ,X 6 ; SAX 1 ; STA ,X I ia ; STA ,B -172 ; LDX ,B -176 ; LDA ,X 7 ;
+SAX 2 ; STA ,X I ia`: behind the copy-back of the FIRST parameter the value also goes into a word of the stack element, and
+nothing reads it. The last parameter has none, and a plain data-element target never has. For 32 bits it is `STD ,B t` (`LS`:
+`STD ,B -166`). The word is the first free single word (a pair for 32 bits) and stays in use to the end of the copy-back
+(`XW01` to `XW18`; `docs/measurements/for32-write-bytes-2026-10-18.md` 2). **Ours:** copies it (`emit100_back.inc`).
+
+### 2.18 `0 =: bytes` loads the base before the value (ND-100)
+For a whole BYTES the loop is `SAA c ; LDT * (base) ; SBYT` for every constant from -128 to 127 except 0, which is `LDT * (base)
+; SAA 0 ; SBYT`; a constant of 128 or more is `LDA * ; LDT * ; SBYT` (`XB08`, `XB10`, `XB14`, `XB09`). No reason is known; the
+result is the same. **Ours:** copies it.
+
+### 2.19 A 32-bit FOR variable ends its round by a compare in front of the add (ND-100)
+The 16-bit loop adds 1 and compares the old value with the limit (`COPY AD1 SX DA ... SKP DX EQL ST`); the 32-bit loop compares
+FIRST with `SKP DD EQL ST ; JMP ; SKP DA UEQ SL ; JMP` and adds behind it (`XF01`). A loop counting down compares the same way
+and adds with `SAT -1 ; RADD ST DD ; RADD ADC DA ; AAA -1`, but `-- k4` as a statement is `SAT -1 ; COPY CM1 DL ; ... RADD ADC SL
+DA` (`XF05`, `XF26`). The compare for equality means the loop does not end when it is entered with the start above the limit and
+the bounds are not both constants only by the test in front of it; with two constants (`FOR k4 IN 5:3`) the compiler gives
+`FOR-ENDFOR LOOP WITH MAXIMUM 1 ITERATION` and a jump past the loop (`XF13`). **Ours:** copies it.
+
+### 2.20 MININDEX of an array parameter of a STANDARD routine reads a word that is not the parameter (ND-500)
 The parameter of a STANDARD routine is one word, the address for index 0; the compiler still writes `MININDEX(a,1)` as `W1 := B.30B`, the word of the frame behind it (where the descriptor would keep the lowest index). In probe `be/SA01` that word is the value slot of the routine and the program printed 2 for an array declared `(1:3)`. No bound travels with the array. `BUGS.md` PD2. **Ours:** does not compile an array parameter of a STANDARD routine yet.
 
-### 2.16 INPUT of a number after an INPUT of a text gave 0 in probe IN12 (ND-500, not explained)
+### 2.21 INPUT of a number after an INPUT of a text gave 0 in probe IN12 (ND-500, not explained)
 `IN12` reads two texts (`INPUT(1,'A4',..)` twice) and then a number (`INPUT(1,'I4',lp.n)`) from the lines `abcd`, `efgh`, `42`: the number is 0. `IN13` with the number alone reads 42 into the same kind of place, and `IN10` reads three texts in a row correctly. Not measured why (the rest of the second line, a blank line, or the library). A blank line between the lines did not change it. The compiled code is the same as ours (the object is equal); only the run is odd. **Ours:** same bytes, so the same run on nd500x.
 
 ---
@@ -356,6 +394,25 @@ program T1509. `BUGS.md` B6; `docs/tutorial/new-findings.md` B.12. **Ours:** the
 `$* SAA 1000000` is `SAA 0`, `SAA 17777777` is `SAA -1`, `SAA 20000177` is `SAA 127`, `SAA 177777777777` is `SAA -1`
 (`IY01` to `IY07`, `IN17`). Only the low 16 bits count, and they must then lie in -200B to 177B; 100005B, 65536B (an
 octal number) and 7777B are `ILL. INSTRUCTION/EXPRESSION`. The same family as 3.10. **Ours:** copies it.
+
+### 3.15 `NOT a4` as an argument is `INVALID PARAMETER LIST` (ND-100)
+`r4(NOT a4, i)` with `r4` taking (INTEGER4, INTEGER) and `a4` an INTEGER4 gets `*** ERROR - INVALID PARAMETER LIST
+"R4"`; `NOT a4 =: b4` is fine, and `r4(ABS a4, ...)`, `r4(a4 SHIFT 2, ...)`, `r4(a4 ** 2, NOT i)` are fine (probes
+`XX6`, `XX61`; `XX62` to `XX65`). Why only NOT of a 32-bit value is not taken as an INTEGER4 argument is not
+known; the manual was not read for it. **Ours:** says nothing and writes the call (`BUGS.md` D20).
+
+### 3.16 A SHIFT count counts only its low six bits (ND-100)
+The shift instruction has a 6-bit count field and the compiler writes `count AND 63` into it for a constant, and
+`AND 77B` for any other count, with no test and no message: `i SHIFT 32` is the field 40B (the listing says `SHA SHR 40`; the program prints 5 for
+i = 5), `i SHIFT 33` the field 41B (prints 0), `i SHIFT 64` is `SHA 0` (5), `i SHIFT 300` is the field 54B (0); the same for 32 bits
+(probes `XD1` to `XDF`, `XJ0` to `XJJ`, `XE1`). The ND-500 manual line is not compared. **Ours:** copies it.
+
+### 3.17 `**` is done in the size of its left side (ND-100)
+`i ** 2` is the library routine `5IXI` in 16 bits, `a4 ** 2` is `5DIXDI` in 32 bits, and `2 ** a4` is `5IXI` too:
+the constant 2 is a 16-bit base and the result is widened after. The exponent is one word whatever its size
+(`COPY SD DA` for a 32-bit exponent: probes `XM2`, `XMD`). PLANC-500 G widens both operands first (`BE05`). What a
+product that does not fit the size of the left side gives was not measured. **Ours:** copies the code
+(`src/fe/lower.c`, `binary`).
 
 ## 4. The real compiler stops, traps or never finishes
 

@@ -1,0 +1,22 @@
+MODULE xo48
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, j, k
+INTEGER RANGE (0:65535) : u
+INTEGER4 : a4, b4, c4
+INTEGER ARRAY : ia(0:9)
+INTEGER4 ARRAY : la(0:9)
+INTEGER : x, y
+ROUTINE VOID,VOID (INTEGER, INTEGER) : r(p, q)
+  INTEGER : l
+  p AND q =: l
+  OUTPUT(1,'I7',l)
+  p OR q =: l
+  OUTPUT(1,'I7',l)
+  p XOR q =: l
+  OUTPUT(1,'I7',l)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+r(1234, 255)
+ENDROUTINE
+ENDMODULE

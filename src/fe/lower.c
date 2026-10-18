@@ -1449,6 +1449,29 @@ static ir_expr *binary(lowerer *lw, const fe_node *at, ir_expr_kind kind, ir_exp
 {
     ir_expr *e;
     int size;
+    if (kind == IRX_POW && lw->res->opt.data_layout == 100)
+    {
+        /* ND-100 (probes EG1 to EG7, EM1 to EMH, tests/oracle100): ** is worked out in
+         * the size of the LEFT operand, with the library routine 5IXI for a 16-bit one
+         * and 5DIXDI for a 32-bit one; the right operand (the exponent) is ONE word
+         * whatever its size - a 32-bit exponent gives its low word. A constant on the
+         * left takes 16 bits when it fits ("2 ** a4" is 5IXI, widened after), else 32.
+         * Nothing is widened here. */
+        int sz = a->kind == IRX_CONST ? (const_size(a->value) <= 2 ? 2 : 4) : a->size;
+        if (sz < 2 || (b->kind != IRX_CONST && b->size < 2))
+        {
+            refuse(lw, at, "** on a value of one byte (ND-100: not measured)");
+            return NULL;
+        }
+        e = new_expr(lw, IRX_POW, sz);
+        e->a = fit(lw, a, sz);
+        if (b->kind == IRX_CONST)
+        {
+            b->size = (uint8_t)(const_size(b->value) <= 2 ? 2 : 4);
+        }
+        e->b = b;
+        return e;
+    }
     if (kind == IRX_POW)
     {
         /* ** is always worked out in a word: both operands are widened first (probe
@@ -1649,6 +1672,14 @@ static ir_expr *shift(lowerer *lw, ir_expr *a, ir_expr *b)
     sa = a_const ? const_size(a->value) : a->size;
     sb = b_const ? 0 : b->size;
     size = a_const && b_const ? 4 : sa > sb ? sa : sb;
+    if (lw->res->opt.data_layout == 100)
+    {
+        /* ND-100 (probes EK6 to EK8, ES1 to ES8, EZ1, EZ2): the shift is done in the size
+         * of the LEFT operand only; the count - of any size - is read as its low word
+         * ("i SHIFT a4" is a 16-bit shift, widened after). A constant on the left takes
+         * 16 bits when it fits (a byte value is shifted as a word). */
+        size = a_const ? (sa <= 2 ? 2 : 4) : (a->size < 2 ? 2 : a->size);
+    }
     e = new_expr(lw, IRX_SHIFT, size);
     if (a_const)
     {
@@ -5072,6 +5103,18 @@ static void emit_store(lowerer *lw, ir_expr *value, const ir_expr *place, const 
 static void emit_for_value(lowerer *lw, ir_expr *value, const ir_expr *place, const fe_node *at)
 {
     ir_expr *st = new_expr(lw, IRX_STORE, place->size);
+    if (lw->res->opt.data_layout == 100 && place->size == 4 && value != NULL &&
+        value->kind == IRX_CONST && value->value >= -32768 && value->value <= 32767)
+    {
+        /* ND-100 (probes XF01 to XF13): the start value of a 32-bit control variable that
+         * fits 16 bits is a 16-bit constant made 32 bits: SAA 1 ; SAD SHR 20 ; STD, not a
+         * pair from the list. A bigger one is a pair (XF06). */
+        ir_expr *w = new_expr(lw, IRX_WIDEN, 4);
+        value->size = 2;
+        value->nonneg = 0; /* widened by its sign: SAD SHR 20 (XF01 553) */
+        w->a = value;
+        value = w;
+    }
     st->a = fit(lw, value, place->size);
     st->b = copy_expr(lw, place);
     if (lw->res->opt.data_layout != 100)
@@ -5283,6 +5326,50 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
      * variable gives another loop in the two orders. A limit that is a constant or a
      * plain data-element makes no code here in either order: it is read at every round
      * (N100I 577 and 610: LDT I n both times). */
+    if (lw->res->opt.data_layout == 100 && var->size == 4 && var->kind != IRX_BITFIELD)
+    {
+        /* ND-100, a 32-bit control variable (probes XF01 to XF13): a constant or a plain
+         * 32-bit data-element as limit gives the loop instruction of the back end (the
+         * compare with the limit, then the add: long_loop_step); a plain 16-bit data-element
+         * counting UP gives the add-and-compare of the ND-500 (INCR in place, then the
+         * compare with the limit widened: XF03, XF07, XF08). Any other limit - worked out
+         * into a word, an element, a component, a REVERSE with a 16-bit limit - was not
+         * measured. */
+        const ir_expr *l = reverse ? lo : hi;
+        const fe_node *ln = reverse ? lo_n : hi_n;
+        int plain = (l->kind == IRX_VAR || l->kind == IRX_LOCAL) && l->shape == 0 &&
+                    (!ln || for_limit_is_plain_variable(ln));
+        if (l->kind == IRX_CONST || (plain && l->size == 4))
+        {
+            mode = FOR_LOOPI;
+        }
+        else if (plain && l->size == 2 && !reverse)
+        {
+            mode = FOR_OTHER_SIZE;
+        }
+        else
+        {
+            refuse(lw, n->kids[0],
+                   "a FOR with a 32-bit control variable and a limit that is worked out, an "
+                   "element or a component, or counts down to a 16-bit data-element (not "
+                   "measured on PLANC-100 F)");
+            return;
+        }
+    }
+    if (lw->res->opt.data_layout == 100 && var->size == 2 && !var->nonneg &&
+        var->kind != IRX_BITFIELD && mode == FOR_LOOPI)
+    {
+        /* ND-100: a 16-bit control variable with a sign and a plain 32-bit data-element as
+         * limit (probe XF19): the variable is widened, added to, stored back and compared with
+         * the limit in 32 bits - the add-and-compare of the ND-500 for a narrow variable. */
+        const ir_expr *l = reverse ? lo : hi;
+        const fe_node *ln = reverse ? lo_n : hi_n;
+        if ((l->kind == IRX_VAR || l->kind == IRX_LOCAL) && l->shape == 0 && l->size == 4 &&
+            (!ln || for_limit_is_plain_variable(ln)))
+        {
+            mode = FOR_OTHER_SIZE;
+        }
+    }
     start = reverse ? hi : lo;
     /* (a value of an enumeration is a constant of the variable's own size: W MOVE 2B,c
      * for "FOR c IN REVERSE red:blue", tests/oracle/be FR04 line 13 - no BY WCONV, so
@@ -5378,7 +5465,17 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
      * line 180, program 2760B to 2772B). The variable has just been given the start
      * value, so the compare this replaces was always true. For the ND-100 nothing is
      * changed: PLANC-100 F warns about such a loop and its code was not measured. */
-    if (both_const && lo_c > hi_c && lw->res->opt.data_layout != 100)
+    if (lw->res->opt.data_layout == 100 && var->size == 4 && both_const)
+    {
+        /* ND-100, a 32-bit control variable, two constants: no compare in front of the first
+         * round; "FOR k4 IN 5:3" is a plain jump past the loop, as on the ND-500 (probe XF13,
+         * with the warning FOR-ENDFOR LOOP WITH MAXIMUM 1 ITERATION). */
+        if (lo_c > hi_c)
+        {
+            emit_jump(lw, after, n);
+        }
+    }
+    else if (both_const && lo_c > hi_c && lw->res->opt.data_layout != 100)
     {
         emit_jump(lw, after, n);
     }
@@ -5472,11 +5569,18 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
     {
         /* a narrow variable with a sign: widened, added to, stored back, and the
          * variable is compared (the register holds it) */
-        ir_expr *sum = new_expr(lw, reverse ? IRX_SUB : IRX_ADD, 4);
+        int nd100 = lw->res->opt.data_layout == 100;
+        ir_expr *sum = new_expr(lw, reverse ? IRX_SUB : IRX_ADD, nd100 ? var->size : 4);
         ir_expr *a = copy_expr(lw, var);
         ir_expr *b = copy_expr(lw, limit);
-        sum->a = fit(lw, copy_expr(lw, var), 4);
+        /* ND-100 (probe XF19): the add is made in the size of the variable, LDA I i ; AAA 1 ;
+         * STA I i, and the variable is widened for the compare */
+        sum->a = nd100 ? copy_expr(lw, var) : fit(lw, copy_expr(lw, var), 4);
         sum->b = new_const(lw, 1);
+        if (nd100)
+        {
+            sum->b->size = (uint8_t)var->size;
+        }
         emit_store(lw, sum, var, n);
         unify(lw, &a, &b);
         emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_GE : IRC_LE, b, 0, top, n);
@@ -7070,13 +7174,40 @@ static void lower_statement(lowerer *lw, const fe_node *n)
             if (lw->res->opt.data_layout == 100 && v->kind != IRX_CONST)
             {
                 ir_stmt **from = lw->tail;
+                if (v->size == 4)
+                {
+                    /* a 32-bit value gives its low word (probes XB06, XB17: LDD ; COPY SD
+                     * DA ; STA ,B -172, then the loop with LDA ,B -172 in it). One that is
+                     * worked out is first stored into a pair of the frame of its own, and
+                     * the word of the low half is the next one (probe XB21: STD ,B -172 ;
+                     * COPY SD DA ; STA ,B -170) */
+                    ir_expr *low;
+                    if (v->kind != IRX_VAR && v->kind != IRX_LOCAL)
+                    {
+                        ir_stmt **from4 = lw->tail;
+                        v = once(lw, v, 4, e);
+                        if (v && *from4 && (*from4)->kind == IRS_EVAL && (*from4)->e &&
+                            (*from4)->e->kind == IRX_STORE && (*from4)->e->b == v)
+                        {
+                            note_hidden(lw, IRH_FILL_VALUE, (uint32_t)v->value, 4, *from4);
+                        }
+                        if (!v)
+                        {
+                            return;
+                        }
+                    }
+                    low = new_expr(lw, IRX_NARROW, 2);
+                    low->a = v;
+                    v = low;
+                }
                 if (v->size != 2)
                 {
                     refuse(lw, e,
-                           "a value that is not 16 bits stored into a whole BYTES "
+                           "a value that is not 16 or 32 bits stored into a whole BYTES "
                            "for the ND-100");
                     return;
                 }
+                from = lw->tail; /* the statement of the 16-bit word, not that of the pair */
                 v = once(lw, v, 2, e);
                 if (v && *from && (*from)->kind == IRS_EVAL && (*from)->e &&
                     (*from)->e->kind == IRX_STORE && (*from)->e->b == v)

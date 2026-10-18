@@ -35,11 +35,18 @@
  * it is 7 with the last counter at -165, the sixth word. What the real compiler keeps
  * the second word for was not found out (the limit of the loop, which is a constant
  * here, is a guess); it is taken and given back so that the count word is the real one.
- * LIMIT, each refused with its own message (BUGS.md nd100 D34): BYTES of the module with
- * the lowest index 0 and a highest index up to 127 (the only shape measured; what the
- * real compiler writes for another lowest index, where the counter cannot start with
- * STZ, is not measured), a constant from -128 to 127, a BYTES parameter or one declared
- * in a routine.
+ * BUILT SINCE 2026-10-18 (probes XB01 to XB24, all the real object):
+ *   - a lowest index other than 0: the counter starts with SAA lo ; STA ,B k (XB01, XB07);
+ *   - a highest index above 127: LDT * (a word with it) in place of SAT (XB02, XB12);
+ *   - a constant outside -128 to 127: LDA * (a word with it), in front of the base (XB05,
+ *     XB09, XB13); the constant 0 is written AFTER the base, LDT * ; SAA 0 (XB08);
+ *   - a 32-bit value: its low word is made first, COPY SD DA ; STA ,B v (lower.c; XB06,
+ *     XB17), one that is worked out first into a pair of its own, STD ,B p ; COPY SD DA
+ *     ; STA ,B v (XB21).
+ * LIMIT, each refused with its own message (BUGS.md nd100 D34): BYTES of the module with a
+ * lowest index from -128 to 127, a constant of 16 bits, a BYTES declared in a routine
+ * (D13); a BYTES parameter is a message of the real compiler (XB03: ILLEGAL DATA TYPE
+ * "S"), the front end refuses it.
  */
 static void fill_bytes(emitter *em, const ir_expr *e)
 {
@@ -56,18 +63,19 @@ static void fill_bytes(emitter *em, const ir_expr *e)
     }
     if (v == NULL || dst == NULL || dst->kind != IRX_ADDR_ARR || dst->a == NULL ||
         dst->a->kind != IRX_VAR || dst->a->var == NULL || dst->a->var->external ||
-        dst->a->size != 1 || dst->a->value != 0 || dst->lo != 0 || dst->hi < 0 || dst->hi > 127)
+        dst->a->size != 1 || dst->lo < -128 || dst->lo > 127 ||
+        dst->hi < dst->lo)
     {
         refuse(em, "a value stored into a whole BYTES that is not a BYTES of the module "
-                   "from index 0 to at most 127 (BUGS.md nd100 D34)");
+                   "with a lowest index from -128 to 127 (BUGS.md nd100 D34)");
         return;
     }
     if (is_const(v, &c))
     {
-        if ((int16_t)c < -128 || (int16_t)c > 127)
+        if ((int32_t)c < -32768 || (int32_t)c > 65535)
         {
-            refuse(em, "a constant that does not fit SAA stored into a whole BYTES "
-                       "(BUGS.md nd100 D34)");
+            refuse(em, "a constant beyond 16 bits stored into a whole BYTES (not measured, "
+                       "BUGS.md nd100 D34)");
             return;
         }
     }
@@ -79,23 +87,58 @@ static void fill_bytes(emitter *em, const ir_expr *e)
     }
     k = temp_get(em);
     (void)temp_get(em); /* the word behind the counter: see the head */
-    insn(em, "stz ,b %d", k);
+    /* RULE: the counter starts at the LOWEST index: STZ for 0, else SAA lo ; STA.
+     * WHY: "65 =: b1" with b1(1:5) is SAA 1 ; STA ,B k and "69 =: five" with five(3:8) SAA 3
+     * ; STA ,B k (tests/oracle100 XB01, XB07). */
+    if (dst->lo == 0)
+    {
+        insn(em, "stz ,b %d", k);
+    }
+    else
+    {
+        insn(em, "saa %d", (int)dst->lo);
+        insn(em, "sta ,b %d", k);
+    }
     top = own_label(em);
     out_l = own_label(em);
     label(em, top); /* a label of a loop: nothing is known behind it */
     insn(em, "ldx ,b %d", k);
-    insn(em, "sat %d", (int)dst->hi);
-    insn(em, "skp dt gre sx");
-    jump(em, out_l);
-    if (is_const(v, &c))
+    /* RULE: the highest index is SAT up to 127 and a word of the list above it ("LDT *").
+     * WHY: five(0:127) is SAT 177 (XB11), five(0:128) and big(0:199) LDT * (XB12, XB02). */
+    if (dst->hi <= 127)
     {
-        insn(em, "saa %d", (int)(int16_t)c);
+        insn(em, "sat %d", (int)dst->hi);
     }
     else
     {
-        eval(em, v); /* LDA I x, LDA ,B v: nothing is known here */
+        ref(em, "ldt", constant_word(em, dst->hi));
     }
-    ref(em, "ldt", address_of(em, dst->a->var));
+    insn(em, "skp dt gre sx");
+    jump(em, out_l);
+    /* RULE: a constant from -128 to 127 is SAA c, but 0 is written AFTER the base: LDT * ;
+     * SAA 0 ; SBYT (XB08). Any other constant is a word of the list, LDA * (XB09: 255, XB13:
+     * 128), loaded in front of the base like SAA. */
+    if (is_const(v, &c) && (int16_t)c == 0)
+    {
+        ref(em, "ldt", base_word(em, dst->a->var, bytes_index0(dst->a->value)));
+        insn(em, "saa 0");
+    }
+    else
+    {
+        if (is_const(v, &c) && (int16_t)c >= -128 && (int16_t)c <= 127)
+        {
+            insn(em, "saa %d", (int)(int16_t)c);
+        }
+        else if (is_const(v, &c))
+        {
+            ref(em, "lda", constant_word(em, c));
+        }
+        else
+        {
+            eval(em, v); /* LDA I x, LDA ,B v: nothing is known here */
+        }
+        ref(em, "ldt", base_word(em, dst->a->var, bytes_index0(dst->a->value)));
+    }
     insn(em, "sbyt");
     insn(em, "copy ad1 sx da");
     insn(em, "sta ,b %d", k);

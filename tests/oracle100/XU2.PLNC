@@ -1,0 +1,15 @@
+MODULE xu2
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, j, k
+INTEGER RANGE (0:65535) : u
+INTEGER4 : a4, b4, c4
+INTEGER ARRAY : ia(0:9)
+INTEGER4 ARRAY : la(0:9)
+PROGRAM : main
+INISTACK stack
+1 =: ia(3)
+3 =: i
+NOT ia(i) =: j
+OUTPUT(1,'I7',j)
+ENDROUTINE
+ENDMODULE

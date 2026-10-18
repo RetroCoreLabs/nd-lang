@@ -193,11 +193,68 @@ static void pair_flush_x(emitter *em)
     insn(em, "stx ,b %d", p->t);
 }
 
+/* 1 if the instruction cannot change T. Anything not named counts as changing T. */
+static int pair_keeps_t(const char *op)
+{
+    static const char *const keep[] = {"sta",  "stz",  "stx",  "stt", "std",  "stf",  "lda", "ldx",
+                                       "ldd",  "saa",  "aaa",  "aax", "sax",  "add",  "sub", "mpy",
+                                       "and",  "ora",  "sha",  "skp", "lbyt", "sbyt", "rdiv"};
+    size_t n = strlen(op);
+    if (pair_first_is(op, keep, sizeof keep / sizeof keep[0]) ||
+        strcmp(op, ".word " WORD_SAD_SHR_16) == 0)
+    {
+        return 1;
+    }
+    /* an instruction between registers whose target, the last word, is not T */
+    if (starts(op, "copy ") || starts(op, "radd ") || starts(op, "rsub ") ||
+        starts(op, "rexo ") || starts(op, "rand ") || starts(op, "rora "))
+    {
+        return !(n >= 3 && strcmp(op + n - 3, " dt") == 0);
+    }
+    return 0;
+}
+
+/*
+ * T that waits. RULE: the value of an array element that an XOR or a division took into T
+ * (LDT ,X I, or COPY SA DT behind the LBYT of a BYTES element) is kept as "waiting in T"
+ * until the end of the statement: the first line behind it that may change T (a call, SAT,
+ * LDT) is preceded by STT ,B t. Nothing is written when no such line comes in the
+ * statement.
+ * WHY: "OUTPUT(1,'I7',x XOR ia(2))" is ... LDA I x ; SAX 2 ; LDT ,X I ia ; REXO ST DA ; SAD
+ * SHR 20 ; LDX ,B -176 ; STD ,X 12 ; STT ,B -172 ; JPL I (5UTI4 (XO51 563-573); the same
+ * with a BYTES element (XO56), as an argument (XO61), inside a condition ("IF (x XOR ia(2))
+ * > 5" is REXO ST DA ; STT ,B -172 ; SAT 5, XO66) and for "x / ia(2)" (XO62). Stored into a
+ * data-element or an element there is no STT (XO10, XO65), and none when T was loaded from a
+ * data-element ("p XOR y": XO55) or when the element was the left operand (XO64).
+ * LIMIT: the division only with a word element as divisor; a relation with an element on the
+ * right does not wait this way here (not measured).
+ */
+static void pair_t_wait(emitter *em)
+{
+    em->pend_t = 1;
+}
+
+static void pair_t_drop(emitter *em)
+{
+    if (em->pend_t_slot != 0)
+    {
+        slot_free(em, em->pend_t_slot);
+        em->pend_t_slot = 0;
+    }
+    em->pend_t = 0;
+}
+
 /* Called for every line in front of its making (insn, ref, jump and label in emit100.c):
  * the part that waits in A or in X is saved if the line may change that register. `op`
  * is the instruction, NULL for a jump, a label and anything unknown. */
 static void pair_hook(emitter *em, const char *op)
 {
+    if (em->pend_t && op != NULL && !pair_keeps_t(op))
+    {
+        em->pend_t = 0;
+        em->pend_t_slot = slot_get(em, 1);
+        insn(em, "stt ,b %d", em->pend_t_slot);
+    }
     if (em->pend_a != NULL && (op == NULL || !pair_keeps_a(op)))
     {
         pair_flush_a(em);
@@ -324,6 +381,13 @@ static int pair_wanted(const emitter *em, pair_op op, const ir_expr *a, const ir
     {
         return 0;
     }
+    /* RULE: XOR has no operand in memory; the right operand goes into T (pair_xor). Only an
+     * element on the right was measured; "element XOR value" is not built (the word
+     * operators keep their old refusal for it, emit100_bits.inc). */
+    if (op == PO_XOR)
+    {
+        return kb == PK_ELEM;
+    }
     return kb == PK_ELEM || (ka == PK_ELEM && kb == PK_VALUE);
 }
 
@@ -444,6 +508,23 @@ static void pair_left(emitter *em, pair_op op, part100 *l, part100 *r)
     }
 }
 
+/* The instruction of an operator that has the operand in memory: "-" after the minus of the
+ * element is an ADD (pair_bytes_arith), a division and a relation have none. */
+static const char *pair_op_name(pair_op op)
+{
+    switch (op)
+    {
+    case PO_MUL:
+        return "mpy";
+    case PO_AND:
+        return "and";
+    case PO_OR:
+        return "ora";
+    default:
+        return "add";
+    }
+}
+
 /* A := A <op> the BYTES element p, whose index is described: X, the base into T, A into
  * a word unless `again` or `copy` says how to have it back, LBYT, the operation. `acc`
  * is the operand that stands in A. */
@@ -467,11 +548,17 @@ static void pair_bytes_arith(emitter *em, pair_op op, part100 *p, part100 *acc)
     }
     if (acc->kind == PK_PLAIN)
     {
-        /* only "-" comes here with a constant or data-element in A (pair_wanted): minus
+        /* only "-", AND and OR come here with a constant or data-element in A (pair_wanted): minus
          * the element, plus the left operand - "5 - sb(i)" ends LBYT ; COPY CM2 SA DA ; AAA
          * 5, "x - sb(i)" ... ADD I x (tests/oracle100 EL8, EL6) */
         int32_t v;
-        if (is_const(acc->e, &v) && (int16_t)v >= -128 && (int16_t)v <= 127)
+        if (op == PO_AND || op == PO_OR)
+        {
+            /* the left operand is had again from memory: "x OR bs(i)" is LDA I x ; LDX I i
+             * ; LDT * ; LBYT ; ORA I x (WO3, XO01; a constant is a word of the list) */
+            op_simple(em, pair_op_name(op), acc->e);
+        }
+        else if (is_const(acc->e, &v) && (int16_t)v >= -128 && (int16_t)v <= 127)
         {
             insn(em, "aaa %d", (int16_t)v);
         }
@@ -482,7 +569,7 @@ static void pair_bytes_arith(emitter *em, pair_op op, part100 *p, part100 *acc)
     }
     else
     {
-        insn(em, "%s ,b %d", op == PO_MUL ? "mpy" : "add", saved ? t : acc->t);
+        insn(em, "%s ,b %d", pair_op_name(op), saved ? t : acc->t);
     }
     if (saved)
     {
@@ -602,10 +689,11 @@ static void pair_arith(emitter *em, pair_op op, const ir_expr *a, const ir_expr 
         pair_end(em, &l, &r);
         return;
     }
-    if ((op == PO_ADD || op == PO_MUL) && r.kind == PK_VALUE && l.kind == PK_ELEM)
+    if ((op == PO_ADD || op == PO_MUL || op == PO_AND || op == PO_OR) && r.kind == PK_VALUE &&
+        l.kind == PK_ELEM)
     {
         /* the value stays in A, the element is the operand (step 3 of the rule) */
-        const char *name = op == PO_ADD ? "add" : "mpy";
+        const char *name = pair_op_name(op);
         em->pend_a = NULL;
         r.where = PW_NONE;
         if (l.el.bytes)
@@ -643,8 +731,38 @@ static void pair_arith(emitter *em, pair_op op, const ir_expr *a, const ir_expr 
     else
     {
         pair_index_x(em, &r);
-        elem_op(em, op == PO_ADD ? "add" : op == PO_SUB ? "sub" : "mpy", &r.el);
+        elem_op(em, op == PO_SUB ? "sub" : pair_op_name(op), &r.el);
         pair_index_done(em, &r);
+    }
+    pair_end(em, &l, &r);
+}
+
+/* A := a XOR b with an element on the right: the machine has no XOR with an operand in
+ * memory, so the right operand goes into T and REXO ST DA follows. The left operand is
+ * loaded again behind the LBYT of a BYTES element (pair_right_to_t).
+ *     x XOR ia(i)     LDA I x ; LDX I i ; LDT ,X I ia ; REXO ST DA              (XO10 556-561)
+ *     x XOR bs(i)     LDA I x ; LDX I i ; LDT * ; LBYT ; COPY SA DT ; LDA I x ; REXO ST DA
+ *                                                                               (XO09 560-566)
+ * Only for pair_wanted(PO_XOR). */
+static void pair_xor(emitter *em, const ir_expr *a, const ir_expr *b)
+{
+    part100 l;
+    part100 r;
+    pair_describe(em, &l, a);
+    if (!em->why)
+    {
+        pair_describe(em, &r, b);
+    }
+    else
+    {
+        memset(&r, 0, sizeof r);
+    }
+    if (!em->why)
+    {
+        pair_left(em, PO_XOR, &l, &r);
+        pair_right_to_t(em, &l, &r, 1);
+        insn(em, "rexo st da");
+        pair_t_wait(em); /* the element waits in T, see pair_t_wait */
     }
     pair_end(em, &l, &r);
 }

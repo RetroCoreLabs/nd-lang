@@ -58,8 +58,13 @@
  *            * / MOD through 5IMU, 5IDV, 5IMOD, to and from 16 bits, parameters, values,
  *            locals, array elements, record components, OUTPUT; the pair remembered
  *
- * REFUSED, each with its own message: on 32-bit values AND, OR, XOR, NOT, shifts, ABS and
- * ** (BUGS.md nd100 D20); STANDARD; routines
+ *   NOT, ABS, SHIFT, **  (emit100_shift.inc; docs/measurements/shift-abs-pow-2026-10-18.md)
+ *            on 16 and on 32 bits: COPY CM1, a jump over the minus, the shift word with the
+ *            count in the instruction or made into one in T and executed (EXR ST), the
+ *            library routines 5IXI and 5DIXDI
+ *
+ * REFUSED, each with its own message: ++ and -- on 32-bit values (BUGS.md nd100 D20);
+ * STANDARD; routines
  * inside routines; INISTACK outside the main program; arrays of
  * records, arrays and BYTES inside a record (BUGS.md nd100 D15), arrays declared inside
  * a routine, BYTES with a negative odd
@@ -326,6 +331,12 @@ typedef struct
      * or in X: it goes into a word of the stack element when a line is about to change
      * that register (emit100_pair.inc, pair_hook). NULL: nothing waits there. */
     struct part100 *pend_a, *pend_x;
+    /* T holds the value of an array element that an XOR or a division used, and has not been
+     * saved: it goes into a word of the stack element when a line is about to change T, and
+     * is given up at the end of the statement (emit100_pair.inc, pair_hook). pend_t_slot is
+     * that word, 0 until it is saved. */
+    int pend_t;
+    int pend_t_slot;
 
     /* ON ROUTINEERROR handlers and the words of the stack element the front end made
      * (emit100_on.inc) */
@@ -571,7 +582,7 @@ static void insn(emitter *em, const char *fmt, ...)
     }
     /* a described operand that waits in A or X is saved in front of a line that may
      * change that register (emit100_pair.inc); with nothing waiting this does nothing */
-    if (em->pend_a != NULL || em->pend_x != NULL)
+    if (em->pend_a != NULL || em->pend_x != NULL || em->pend_t)
     {
         pair_hook(em, text);
     }
@@ -633,7 +644,7 @@ static void ref(emitter *em, const char *op, int content_index)
     const ir_var *a;
     const ir_var *t;
     item *it;
-    if (em->pend_a != NULL || em->pend_x != NULL)
+    if (em->pend_a != NULL || em->pend_x != NULL || em->pend_t)
     {
         pair_hook(em, op); /* emit100_pair.inc: see insn() */
     }
@@ -650,7 +661,7 @@ static void jump(emitter *em, int label)
 {
     const ir_var *a;
     const ir_var *t;
-    if (em->pend_a != NULL || em->pend_x != NULL)
+    if (em->pend_a != NULL || em->pend_x != NULL || em->pend_t)
     {
         pair_hook(em, NULL); /* emit100_pair.inc: nothing waits over a jump */
     }
@@ -665,7 +676,7 @@ static void jump(emitter *em, int label)
 static void label(emitter *em, int l)
 {
     const ir_var *a;
-    if (em->pend_a != NULL || em->pend_x != NULL)
+    if (em->pend_a != NULL || em->pend_x != NULL || em->pend_t)
     {
         pair_hook(em, NULL); /* emit100_pair.inc: nothing waits over a label */
     }
@@ -739,6 +750,20 @@ static int long_has_store(const ir_expr *e);
 static int long_keeps_x(const char *op);
 static int long_is_place(const ir_expr *e);
 static int long_const(const ir_expr *e, int32_t *v);
+static void long_loop_step(emitter *em, const ir_stmt *s, int down);
+static void long_incr(emitter *em, const ir_expr *e);
+/* emit100_back.inc, included further down: a WRITE parameter copied back into an element */
+static int back_ok(const emitter *em, const ir_arg *a);
+static void back_store(emitter *em, const ir_arg *a, int more, int *spill_t, int *nspill);
+/* emit100_shift.inc, included further down: NOT, ABS, SHIFT and ** */
+static void word_inv(emitter *em, const ir_expr *e);
+static void word_abs(emitter *em, const ir_expr *e);
+static void word_shift(emitter *em, const ir_expr *e);
+static void word_pow(emitter *em, const ir_expr *e);
+static void long_inv(emitter *em, const ir_expr *e);
+static void long_abs(emitter *em, const ir_expr *e);
+static void long_shift(emitter *em, const ir_expr *e);
+static void long_pow(emitter *em, const ir_expr *e);
 static void long_place_op(emitter *em, const char *op, const ir_expr *e);
 static int slot_get(emitter *em, int words);
 static void slot_free(emitter *em, int d);
@@ -749,14 +774,20 @@ typedef enum
     PO_ADD,
     PO_SUB,
     PO_MUL,
-    PO_DIV
+    PO_DIV,
+    PO_AND,
+    PO_OR,
+    PO_XOR
 } pair_op;
 static int pair_wanted(const emitter *em, pair_op op, const ir_expr *a, const ir_expr *b);
 static void pair_rel(emitter *em, const ir_expr *a, const ir_expr *b);
+static void pair_xor(emitter *em, const ir_expr *a, const ir_expr *b);
 static void pair_arith(emitter *em, pair_op op, const ir_expr *a, const ir_expr *b,
                        const char *widen);
 static void pair_flush_a(emitter *em);
 static void pair_hold_x(emitter *em);
+static void pair_t_wait(emitter *em);
+static void pair_t_drop(emitter *em);
 static int pair_held_x(emitter *em, int *t);
 /* emit100_on.inc, included further down: ON ROUTINEERROR handlers, the word behind a call */
 static void on_wait_check(emitter *em);
@@ -1108,7 +1139,8 @@ static int has_store(const ir_expr *e)
     }
     if (e->kind != IRX_CONST && e->kind != IRX_VAR && e->kind != IRX_ADD && e->kind != IRX_SUB &&
         e->kind != IRX_MUL && e->kind != IRX_DIV && e->kind != IRX_NEG && e->kind != IRX_MOD &&
-        e->kind != IRX_LOCAL && e->kind != IRX_CALL)
+        e->kind != IRX_INV && e->kind != IRX_ABS && e->kind != IRX_SHIFT &&
+        e->kind != IRX_POW && e->kind != IRX_LOCAL && e->kind != IRX_CALL)
     {
         return 1; /* a store, anything not plain arithmetic */
     }
@@ -1414,6 +1446,10 @@ static void binary(emitter *em, const ir_expr *e)
                 if (e->kind == IRX_MOD)
                 {
                     insn(em, "copy sd da"); /* the remainder */
+                }
+                if (b->kind == IRX_ELEM && byte_elem(b) == NULL)
+                {
+                    pair_t_wait(em); /* the divisor, a word element, waits in T */
                 }
             }
             return;
@@ -1744,6 +1780,10 @@ static void binary(emitter *em, const ir_expr *e)
         {
             insn(em, "copy sd da"); /* the remainder: see IRX_MOD above */
         }
+        if (b->kind == IRX_ELEM && is_elem_operand(em, b))
+        {
+            pair_t_wait(em); /* the divisor, a word element, waits in T (pair_t_wait) */
+        }
         break;
     default:
         refuse(em, "an operator the ND-100 back end does not make code for yet");
@@ -1902,6 +1942,18 @@ static void eval(emitter *em, const ir_expr *e)
     case IRX_OR:
     case IRX_XOR:
         word_op(em, e); /* emit100_bits.inc */
+        break;
+    case IRX_INV: /* emit100_shift.inc */
+        word_inv(em, e);
+        break;
+    case IRX_ABS:
+        word_abs(em, e);
+        break;
+    case IRX_SHIFT:
+        word_shift(em, e);
+        break;
+    case IRX_POW:
+        word_pow(em, e);
         break;
     case IRX_STORE:
         eval(em, e->a);
@@ -2402,6 +2454,7 @@ static void statement(emitter *em, const ir_stmt *s)
         em->line = s->line; /* for refuse() */
     }
     on_statement_start(em, s); /* emit100_on.inc: the words of the stack element */
+    pair_t_drop(em);           /* emit100_pair.inc: no T that waits goes over a statement */
     switch (s->kind)
     {
     case IRS_EVAL:
@@ -2440,6 +2493,14 @@ static void statement(emitter *em, const ir_stmt *s)
         if (s->e->kind == IRX_STORE && long_is_value(s->e))
         {
             long_eval(em, s->e);
+            break;
+        }
+        /* ++ and -- of a 32-bit data-element as a statement (the add of a FOR whose limit
+         * is a 16-bit data-element): emit100_long.inc */
+        if ((s->e->kind == IRX_INCR || s->e->kind == IRX_DECR) && s->e->size == 4 &&
+            s->e->b != NULL && long_is_place(s->e->b))
+        {
+            long_incr(em, s->e);
             break;
         }
         if (s->e->kind != IRX_STORE)
@@ -2891,6 +2952,14 @@ static void print_routine(emitter *em)
 
 #include "emit100_asm.inc"
 
+/* ---- NOT, ABS, SHIFT and ** ------------------------------------------------------------ */
+
+#include "emit100_shift.inc"
+
+/* ---- a WRITE parameter copied back into an element or a component ------------------------ */
+
+#include "emit100_back.inc"
+
 /* ---- the module ----------------------------------------------------------------------- */
 
 /* A name as BRF can hold it: 1 to 7 capital letters and digits. */
@@ -3081,6 +3150,7 @@ static int64_t emit_main(emitter *em, const ir_routine *rt, int64_t start)
         statement(em, s);
     }
     new_item(em, IT_BREAK);
+    pair_t_drop(em); /* no T that waits goes over the end of the body */
     ref(em, "jpl i", library(em, "5QUIT")); /* PT 3: the end of the program */
     on_routine_end(em); /* emit100_on.inc: every word the front end made has come */
     if (em->why)

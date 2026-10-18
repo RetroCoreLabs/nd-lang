@@ -81,10 +81,10 @@
 static void on_take(emitter *em, const ir_hidden *h)
 {
     int d;
-    if (h->size != 2 || h->offset % 2u != 0)
+    if ((h->size != 2 && h->size != 4) || h->offset % 2u != 0)
     {
         refuse(em, "a word of the stack element the front end made that is not one word "
-                   "(BUGS.md nd100 D35)");
+                   "or two (BUGS.md nd100 D35)");
         return;
     }
     if (em->nhmap >= (int)(sizeof em->hmap / sizeof em->hmap[0]))
@@ -93,7 +93,12 @@ static void on_take(emitter *em, const ir_hidden *h)
                    "routine");
         return;
     }
-    d = slot_get(em, 1); /* the first free single word; never given back */
+    /* the first free single word, for a pair the first free pair; never given back. A
+     * pair is a value of two words that waits, so the rule of slot_get is the one for
+     * values (a pair never goes into single words). WHERE a pair goes when a free single
+     * word lies in front of the first free pair was not measured: XB21 has the first
+     * statement of the routine (the pair at -172, the single at -170). */
+    d = slot_get(em, h->size == 4 ? 2 : 1);
     if (em->why)
     {
         return;
