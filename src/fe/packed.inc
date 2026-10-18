@@ -311,11 +311,11 @@ static int packed_bits_init(const fe_node *init, uint8_t *image, uint32_t size, 
         }
         if (unit == 2u)
         {
-            bit = (uint32_t)(lo - 16 * (lo >= 0 ? lo / 16 : -((-lo + 15) / 16))) + c;
+            bit = (uint32_t)(lo - (16 * (lo >= 0 ? lo / 16 : -((-lo + 15) / 16)))) + c;
         }
         else
         {
-            bit = (uint32_t)(lo - 8 * packed_byte_of(lo)) + c;
+            bit = (uint32_t)(lo - (8 * packed_byte_of(lo))) + c;
         }
         if (bit / 8u >= size)
         {
@@ -362,7 +362,7 @@ static int packed_field_init(lowerer *lw, uint8_t *image, uint32_t size, const f
     }
     for (b = 0; b < f->bit_width; b++)
     {
-        uint32_t n = f->bit_first + b, at = f->offset + (top - n) / 8u;
+        uint32_t n = f->bit_first + b, at = f->offset + ((top - n) / 8u);
         if (!(((uint32_t)val >> b) & 1u))
         {
             continue;

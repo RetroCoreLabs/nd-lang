@@ -1941,11 +1941,11 @@ static ir_expr *desc_word(lowerer *lw, const ir_expr *desc, int k)
     {
         e = new_expr(lw, IRX_VAR, 4);
         e->var = desc->var;
-        e->value = desc->value + 4 * k;
+        e->value = desc->value + (4 * k);
     }
     else
     {
-        e = new_local(lw, (uint32_t)(desc->value + 4 * k), 4);
+        e = new_local(lw, (uint32_t)(desc->value + (4 * k)), 4);
     }
     return e;
 }
@@ -2095,14 +2095,14 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
                  *   and stays an operation in the program.
                  */
                 index = new_const(
-                    lw, (int32_t)((uint32_t)index->value * (uint32_t)len + (uint32_t)ix->value));
-                origin = origin * len + dims->lo[k];
+                    lw, (int32_t)(((uint32_t)index->value * (uint32_t)len) + (uint32_t)ix->value));
+                origin = (origin * len) + dims->lo[k];
             }
             else
             {
                 index = binary(lw, n, IRX_MUL, index, new_const(lw, len));
                 index = binary(lw, n, IRX_ADD, index, ix);
-                origin = origin * len + dims->lo[k];
+                origin = (origin * len) + dims->lo[k];
             }
         }
         if (f && f->kind == F_PTR)
@@ -2410,7 +2410,7 @@ static ir_expr *field_elem_place(lowerer *lw, const fe_node *n)
     {
         record_through(lw, &loc); /* the record is itself a component of a record */
     }
-    at = (int32_t)(loc.off + fld->offset) - fld->bound_lo[0] * (int32_t)s.size;
+    at = (int32_t)(loc.off + fld->offset) - (fld->bound_lo[0] * (int32_t)s.size);
     if (loc.addr)
     {
         /* address of the record + where the array starts + index * element size, worked
@@ -3032,7 +3032,7 @@ static ir_expr *bytes_row_argument(lowerer *lw, const fe_node *n)
         base->var = var_of(lw, y);
     }
     /* the address for the element (0, 0) of the whole array */
-    base->value -= dims->lo[0] * len + dims->lo[1];
+    base->value -= (dims->lo[0] * len) + dims->lo[1];
     el = new_expr(lw, IRX_ELEM, 1);
     el->a = base;
     el->b = ix;
@@ -5651,9 +5651,10 @@ static void lower_for(lowerer *lw, const fe_node *n)
                     break;
                 }
                 lw->for_set = item;
-                lower_for_range(lw, n, var, NULL, NULL, new_const(lw, 0),
-                                new_const(lw, (int32_t)(is_enum ? members - 1u : bytes * 8u - 1u)),
-                                0, sub, NULL);
+                lower_for_range(
+                    lw, n, var, NULL, NULL, new_const(lw, 0),
+                    new_const(lw, (int32_t)(is_enum ? members - 1u : (bytes * 8u) - 1u)), 0, sub,
+                    NULL);
                 lw->for_set = NULL;
             }
             else
@@ -6156,8 +6157,9 @@ static void lower_local_array_100(lowerer *lw, const fe_node *d, uint32_t es, co
         }
         count *= len;
     }
-    flat = dims->ndims == 1 ? dims->lo[0]
-                            : (int64_t)dims->lo[0] * (dims->hi[1] - dims->lo[1] + 1) + dims->lo[1];
+    flat = dims->ndims == 1
+               ? dims->lo[0]
+               : ((int64_t)dims->lo[0] * (dims->hi[1] - dims->lo[1] + 1)) + dims->lo[1];
     if (count > 32767 || flat > 32767 || flat < -32767)
     {
         refuse(lw, d, "an array declared inside a routine with more than 32767 elements");
@@ -7624,7 +7626,7 @@ static void lower_data(lowerer *lw, const fe_node *module)
     }
     /* ... and constants without a name (set constants in statements): each takes at
      * least three tokens of the source, "type ( )" */
-    room += res->ntokens / 3 + 1;
+    room += (res->ntokens / 3) + 1;
     lw->room = room;
     u->vars = fe_alloc(res, room * sizeof *u->vars);
     lw->syms = fe_alloc(res, room * sizeof *lw->syms);
@@ -7908,7 +7910,7 @@ static void lower_data(lowerer *lw, const fe_node *module)
             int kd;
             for (kd = 0; kd < g->ndims; kd++)
             {
-                origin = kd == 0 ? g->lo[0] : origin * (g->hi[kd] - g->lo[kd] + 1) + g->lo[kd];
+                origin = kd == 0 ? g->lo[0] : (origin * (g->hi[kd] - g->lo[kd] + 1)) + g->lo[kd];
             }
             v->index0 = -origin * (int32_t)v->elem_size;
         }

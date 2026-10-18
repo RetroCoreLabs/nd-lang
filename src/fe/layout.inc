@@ -617,7 +617,7 @@ uint32_t fe_bytes_pad(const target_layout *L, const fe_sym *y)
     lowest = y->bound_lo[0];
     if (y->nbounds == 2)
     {
-        lowest = lowest * (y->bound_hi[1] - y->bound_lo[1] + 1) + y->bound_lo[1];
+        lowest = (lowest * (y->bound_hi[1] - y->bound_lo[1] + 1)) + y->bound_lo[1];
     }
     return lowest > 0 && lowest % 2 != 0 ? 1u : 0u;
 }

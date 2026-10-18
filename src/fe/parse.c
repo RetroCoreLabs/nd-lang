@@ -2297,7 +2297,7 @@ static int monitor_call_name(parser *p, fe_node *name)
         }
         while (k < len && line[k] >= '0' && line[k] <= '7')
         {
-            v = v * 8 + (uint32_t)(line[k++] - '0');
+            v = (v * 8) + (uint32_t)(line[k++] - '0');
         }
         if (k == 0 || k >= len || line[k] != ' ')
         {
@@ -4737,7 +4737,7 @@ static fe_node *parse_asm(parser *p)
                 }
                 else
                 {
-                    v = v * (digits == n - 1 ? 8u : 10u) + (uint32_t)(word[k] - '0');
+                    v = (v * (digits == n - 1 ? 8u : 10u)) + (uint32_t)(word[k] - '0');
                 }
             }
             if (!ok)

@@ -727,8 +727,8 @@ static void lex_number(lexer *lx, const cchar *first)
         if (counted < NUMBER_DIGITS)
         {
             counted++;
-            dec = dec * 10u + (uint32_t)(c - '0');
-            oct = oct * 8u + (uint32_t)(c - '0');
+            dec = (dec * 10u) + (uint32_t)(c - '0');
+            oct = (oct * 8u) + (uint32_t)(c - '0');
             if (c > '7')
             {
                 has89 = 1;
@@ -779,7 +779,7 @@ static void lex_number(lexer *lx, const cchar *first)
             }
             rd(lx);
             fe_buf_put(&b, ch);
-            value = value * base + (uint32_t)d;
+            value = (value * base) + (uint32_t)d;
         }
         t.sub = 10;
         t.ivalue = value;
@@ -831,7 +831,7 @@ static void lex_number(lexer *lx, const cchar *first)
                 digits++;
                 if (exponent <= 1000u)
                 {
-                    exponent = exponent * 10u + (uint32_t)(d - '0');
+                    exponent = (exponent * 10u) + (uint32_t)(d - '0');
                 }
             }
             if (digits == 0)

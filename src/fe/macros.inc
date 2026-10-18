@@ -163,7 +163,7 @@ static void replace_tokens(parser *p, size_t from, size_t to, const planc_token 
 
     if (nnew > res->captokens)
     {
-        size_t cap = nnew + nnew / 2 + 64;
+        size_t cap = nnew + (nnew / 2) + 64;
         planc_token *all = malloc(cap * sizeof *all);
         if (!all)
         {
