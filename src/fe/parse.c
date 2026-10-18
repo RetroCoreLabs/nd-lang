@@ -4946,8 +4946,14 @@ static void after_put_back(parser *p)
             diag_at(p, o, PLANC_SEV_WARNING, PLANC_D_NO_STORE, planc_message_text(PLANC_D_NO_STORE));
         else
             error_syntax(p);
-    } else if (!is_eos(p))
-        error_syntax(p);
+    } else {
+        /* The word that is not an operand is put back after its ILLEGAL SYNTAX (0800C618 at
+         * 08004878 in the trace of CMD21) and the statement list reads it again: a MODULE
+         * starts the module (08005169) and nothing more is said about the rest of the file. */
+        if (!is_eos(p))
+            error_syntax(p);
+        return;
+    }
     skip_statement(p);
 }
 

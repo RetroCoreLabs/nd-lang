@@ -63,7 +63,7 @@ error IDENTIFIER ALREADY SPECIFIED/DECLARED, the body then standing at the outer
 BOOLEAN: MISPLACED STATEMENT and EXPRESSION DOES NOT STORE A VALUE after the ILLEGAL DATA TYPE). 27 open.
 
 **Seen in:** message comparison for probes DCL20, DCL26, DCL27,
-LEX40, MAC01, CMD08, CMD21, CMD35, CMD36, CMD38, CMD40, IMP08, INI07, STO05, MPG01 to MPG05
+LEX40, MAC01, CMD35, CMD36, CMD38, CMD40, IMP08, INI07, STO05, MPG01 to MPG05
 (`tests/oracle/TEXT-OPEN`).
 
 **What is right today:** whether the program is in error, and the line of the first error, for
@@ -79,8 +79,7 @@ alone). Single cases that are understood but not built:
 - a compiler command whose parameter is in error is read on as PLANC text: `$IF 5 $THEN`,
   `$IF n $THEN` and `$IF n = 1 $THEN` (n a data-element) give `ILLEGAL DATA TYPE`, then
   `MISPLACED STATEMENT` and the "stores nothing" warning (CMD36, CMD38, CMD40);
-  `$KILL nosuch` gives five messages (CMD08); a second `$CONSTANT` for a name gives three
-  (CMD21). Ours gives the first message of each;
+  `$KILL nosuch` (CMD08) and a second `$CONSTANT` for a name (CMD21) match since 2026-10-18;
 - after `NOT PREVIOUSLY DECLARED` for a type name: an `IMPORT` of a routine with such a type five more and no summary line (TYN09);
 - `EXPORT` after the first data declaration: `ILLEGAL SYNTAX "N"` for the name after the
   `MISPLACED STATEMENT "EXPORT"` (IMP08);

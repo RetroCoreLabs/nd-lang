@@ -18,21 +18,13 @@ plan with the outstanding items is `docs/PLAN.md` (phase K, rows K3 and K4, and 
 
 ## Open, in the order I would take them
 
-1. The other names in `tests/oracle/TEXT-OPEN`: CMD08, CMD21, CST01-CST03, LEX77; in `tests/tutorial/TEXT-OPEN`: T1212 (the real compiler traps), T1508 (a data-element named like a
+1. The other names in `tests/oracle/TEXT-OPEN`: LEX77; in `tests/tutorial/TEXT-OPEN`: T1212 (the real compiler traps), T1508 (a data-element named like a
    standard routine: BUGS.md B2, probes STD01-STD12). Closed on 2026-10-18: ADP10, T0504 (a CASE given up inside a list: probes NIC01-NIC05), DCL16, DCL24, DCL50, DCL64, DCL65, MAC19, LEX54,
    ENM04, LEX78, LEX89, LEX95, T0408, T0503, T0607, T0709, T1013, T1205, T1304, T1403, T1602 (probes ENM, GOP, UPL, ADP, PRM, OUT, MIX, SET,
    EXQ). The unknown-name spec explains TYN13 (TYN12 and UNK05 are closed).
-   CMD08: four of five messages match; the fifth (MISPLACED STATEMENT "MODULE") needs the parse state 2 after the
-   unknown-name declaration and a refused MODULE, and then the real compiler is silent for the rest of the module
-   (no ENDMODULE message), which the order check and catcher notes do not explain. I tried it and took it out:
-   ours then gave INVALID ARRAY FOR INISTACK and MISPLACED ENDMODULE that the real compiler does not. CMD21: needs
-   the $CONSTANT command code read. Probes pre/CST01-CST03 (real results kept) show that after MISPLACED "KA" the
-   FIRST WORD OF THE NEXT LINE is taken into the failed statement: INTEGER (CST01) is swallowed and its colon is
-   ILLEGAL SYNTAX, a lone 7 (CST02) gives EXPRESSION DOES NOT STORE A VALUE, MODULE (CMD21, CST03) is ILLEGAL SYNTAX.
-   So the failed command line seems not to end its statement. The statement kind 14 goes to 0800614B, which reads
-   the name with 0800C652 and raises the error at 0800514A; the symbol reader 0800BF1A has a put-back queue at
-   08008FA4/08008FA8. Not read: why the line end is lost. Ghidra has no PLANC-500 G loaded; the text
-   nd500/planc-500-g00.asm was used.
+   CMD08, CMD21, CST01-CST03 closed on 2026-10-18 (instruction trace of the real compiler: docs/measurements/recovery-2026-10-15.md, "A failed `$` command"): a failed
+   command drops the rest of its line and the word it read last is put back; an unknown-name statement moves parse state 1 to 2, so a MODULE behind it is
+   MISPLACED STATEMENT but is read as a module all the same. The rule for the word after the put-back name (after_put_back in src/fe/parse.c) is fitted to the four probes.
 2. J7: `e2e_chat_host` flakes now and then. Waiting on output instead of fixed pauses made it worse (8 and 11
    of 20 runs failed; the unchanged test failed 0 of 20): the screen stream depends on when each line is sent.
    See the J7 row in the plan.
