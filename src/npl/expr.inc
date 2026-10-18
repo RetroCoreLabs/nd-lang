@@ -20,7 +20,10 @@ static void emit_self(C *c, const char *mn, int si)
     Img m;
     img_clear(&m);
     img_put(&m, COL_MN, mn);
-    if (c->sym[si].attr == AT_DISP) img_put(&m, COL_B, ",B");
+    if (c->sym[si].attr == AT_DISP)
+    {
+        img_put(&m, COL_B, ",B");
+    }
     if (c->sym[si].attr == AT_GLOBAL) {
         /* the word of a pointer declared outside a SUBR is reached through a literal: STT I (RP, LDA I (RP (measured: GP01
          * GP02 GP04 GP05; a pointer of the SUBR stays STT RP, GP03 and U02 LREG) */
@@ -36,12 +39,21 @@ static void load_index(C *c, Opnd *o)
 {
     char f6[8];
     if (o->ix_kind == O_REG) {
-        if (o->ix_reg == R_X) return;
+        if (o->ix_reg == R_X)
+        {
+            return;
+        }
         rfield(f6, 'S', o->ix_reg);
         emit_zero_cmd(c, "COPY", f6, "DX", NULL);
     } else if (o->ix_kind == O_CONST) {
-        if (small(o->ix_val)) emit_num_arg(c, "SAX", o->ix_val);
-        else emit_literal(c, "LDX", o->ix_val);
+        if (small(o->ix_val))
+        {
+            emit_num_arg(c, "SAX", o->ix_val);
+        }
+        else
+        {
+            emit_literal(c, "LDX", o->ix_val);
+        }
     } else if (o->ix_kind == O_ZERO) {
         emit_num_arg(c, "SAX", 0);              /* V(0) is SAX 0, not the zero register (measured: U29) */
     } else if (o->ix_kind == O_VAR) {
@@ -66,12 +78,18 @@ static const char *onebit_text(int r)
 static void chain_prelude(C *c, Opnd *o)
 {
     char f6[8];
-    if (o->kind != O_CHAIN) return;
+    if (o->kind != O_CHAIN)
+    {
+        return;
+    }
     if (o->reg != R_X && o->reg != R_NONE && !o->prelude_done) {
         rfield(f6, 'S', o->reg);
         emit_zero_cmd(c, "COPY", f6, "DX", NULL);
     }
-    for (int i = 0; i + 1 < o->nchain; i++) emit_var(c, "LDX", o->chain[i], 1, 0);
+    for (int i = 0; i + 1 < o->nchain; i++)
+    {
+        emit_var(c, "LDX", o->chain[i], 1, 0);
+    }
 }
 
 static int is_rel(const char *s);
@@ -83,7 +101,10 @@ static void chain_fail(C *c, Opnd *o)
         rfield(f6, 'S', o->reg);
         emit_zero_cmd(c, "COPY", f6, "DX", NULL);
     }
-    for (int i = 0; i < o->nchain; i++) emit_var(c, "LDX", o->chain[i], 1, 0);
+    for (int i = 0; i < o->nchain; i++)
+    {
+        emit_var(c, "LDX", o->chain[i], 1, 0);
+    }
 }
 
 /* 0 = done, -1 = this register cannot take this operand (ILL. OPERATION) */
@@ -110,7 +131,12 @@ static const struct { int reg; int words; } REG_WIDTH[] = { { R_A, 1 }, { R_T, 1
 static int width_fits(int R, int words)
 {
     for (size_t i = 0; i < sizeof REG_WIDTH / sizeof REG_WIDTH[0]; i++)
-        if (REG_WIDTH[i].reg == R) return REG_WIDTH[i].words == words;
+    {
+        if (REG_WIDTH[i].reg == R)
+        {
+            return REG_WIDTH[i].words == words;
+        }
+    }
     return 1;
 }
 
@@ -128,8 +154,14 @@ static int do_load(C *c, int R, Opnd *o)
             if (!(cl->rc == RC_DLP ? (R == R_D || R == R_L || R == R_P) :
                   cl->rc == RC_LETTER ? (L != NULL) :
                   cl->rc == RC_LETTER_NOT_B ? (L != NULL && R != R_B) :
-                  cl->rc == RC_16 ? reg_is16(R) : reg_is1bit(R))) continue;
-            if (!(cl->vc & (1 << vc))) continue;
+                  cl->rc == RC_16 ? reg_is16(R) : reg_is1bit(R)))
+            {
+                continue;
+            }
+            if (!(cl->vc & (1 << vc)))
+            {
+                continue;
+            }
             switch (cl->how) {
             case H_COPY: rfield(f10, 'D', R); emit_zero_cmd(c, "COPY", NULL, f10, cl->arg); return 0;
             case H_LITERAL: snprintf(mn, sizeof mn, "LD%s", L); emit_literal(c, mn, v); return 0;
@@ -140,7 +172,10 @@ static int do_load(C *c, int R, Opnd *o)
         return -1;
     }
     case O_REG:
-        if (R == o->reg) return 0;       /* A:=A+1 : no code for the load (measured: A01) */
+        if (R == o->reg)
+        {
+            return 0;       /* A:=A+1 : no code for the load (measured: A01) */
+        }
         if (reg_is16(R) && reg_is16(o->reg)) {
             rfield(f6, 'S', o->reg);
             rfield(f10, 'D', R);
@@ -150,11 +185,20 @@ static int do_load(C *c, int R, Opnd *o)
         return -1;
     case O_VAR: case O_ARRAY: case O_CHAIN: {
         const char *m = mem_mn(R, 'L');
-        if (!m) return -1;
-        if (o->kind != O_CHAIN) {
-            if (!width_fits(R, c->sym[o->sym].words)) return -1;
+        if (!m)
+        {
+            return -1;
         }
-        if (o->kind == O_ARRAY) load_index(c, o);
+        if (o->kind != O_CHAIN) {
+            if (!width_fits(R, c->sym[o->sym].words))
+            {
+                return -1;
+            }
+        }
+        if (o->kind == O_ARRAY)
+        {
+            load_index(c, o);
+        }
         chain_prelude(c, o);
         emit_var(c, m, o->sym, o->kind == O_CHAIN, 0);
         return 0;
@@ -162,7 +206,10 @@ static int do_load(C *c, int R, Opnd *o)
     case O_ADDR: {
         const char *m = mem_mn(R, 'L');
         Img im;
-        if (!m || R == R_AD || R == R_TAD) return -1;
+        if (!m || R == R_AD || R == R_TAD)
+        {
+            return -1;
+        }
         img_clear(&im);
         img_put(&im, COL_MN, m);
         img_put(&im, COL_PAREN, "(");
@@ -172,7 +219,10 @@ static int do_load(C *c, int R, Opnd *o)
     }
     case O_PTRSELF: {
         const char *m = mem_mn(R, 'L');
-        if (!m) return -1;
+        if (!m)
+        {
+            return -1;
+        }
         emit_self(c, m, o->sym);
         return 0;
     }
@@ -202,17 +252,29 @@ static int do_store(C *c, int R, int zero_primary, Opnd *t)
     case O_PTRSELF: {
         /* "PT" is the pointer's own word: stored into directly (measured: U02 "=:\"LREG\"" gives STA LREG) */
         const char *m = zero_primary ? "STZ" : mem_mn(R, 'S');
-        if (!m) return -1;
+        if (!m)
+        {
+            return -1;
+        }
         emit_self(c, m, t->sym);
         return 0;
     }
     case O_VAR: case O_ARRAY: case O_CHAIN: {
         const char *m = zero_primary ? "STZ" : mem_mn(R, 'S');
-        if (!m) return -1;
-        if (t->kind != O_CHAIN && !zero_primary) {
-            if (!width_fits(R, c->sym[t->sym].words)) return -1;
+        if (!m)
+        {
+            return -1;
         }
-        if (t->kind == O_ARRAY) load_index(c, t);
+        if (t->kind != O_CHAIN && !zero_primary) {
+            if (!width_fits(R, c->sym[t->sym].words))
+            {
+                return -1;
+            }
+        }
+        if (t->kind == O_ARRAY)
+        {
+            load_index(c, t);
+        }
         chain_prelude(c, t);
         emit_var(c, m, t->sym, t->kind == O_CHAIN, 0);
         return 0;
@@ -226,7 +288,9 @@ static const struct { int reg; const char *mn; } SHIFT_MN[] = { { R_A, "SHA" }, 
 static int shift_mn(int R, const char **mn)
 {
     for (size_t i = 0; i < sizeof SHIFT_MN / sizeof SHIFT_MN[0]; i++)
+    {
         if (SHIFT_MN[i].reg == R) { *mn = SHIFT_MN[i].mn; return 0; }
+    }
     return -1;
 }
 
@@ -290,11 +354,20 @@ static int word_on_t(C *c)
     int w;
     Opnd v;
     char f10[8], bit[24], b[24];
-    if (t->type != TK_ID) return 0;
+    if (t->type != TK_ID)
+    {
+        return 0;
+    }
     w = word_of(t->text);
-    if (w != W_SHZ && w != W_SH && w != W_SHR && w != W_SHL && w != W_BONE && w != W_BZERO) return 0;
+    if (w != W_SHZ && w != W_SH && w != W_SHR && w != W_SHL && w != W_BONE && w != W_BZERO)
+    {
+        return 0;
+    }
     adv(c);
-    if (parse_operand(c, &v) < 0 || (v.kind != O_CONST && v.kind != O_ZERO)) return 0;
+    if (parse_operand(c, &v) < 0 || (v.kind != O_CONST && v.kind != O_ZERO))
+    {
+        return 0;
+    }
     if (w == W_BONE || w == W_BZERO) {
         octal(bit, v.val * 8);
         rfield(f10, 'D', R_T);
@@ -305,12 +378,18 @@ static int word_on_t(C *c)
         long n = v.val;
         int neg = 0;
         const char *ty = w == W_SHZ ? "ZIN" : w == W_SH ? "" : w == W_SHR ? "ROT" : "LIN";
-        if (shift_mn(R_T, &smn) < 0) return 0;
+        if (shift_mn(R_T, &smn) < 0)
+        {
+            return 0;
+        }
         if (n < 0) { neg = 1; n = -n; }
         img_clear(&im);
         img_put(&im, COL_MN, smn);
         img_put(&im, COL_I, ty);
-        if (neg) img_put(&im, COL_CC, "SHR");
+        if (neg)
+        {
+            img_put(&im, COL_CC, "SHR");
+        }
         octal(b, n);
         img_put(&im, COL_ARG, b);
         img_out(c, &im);
@@ -325,12 +404,18 @@ static int neg_follow(C *c, int k)
 {
     Tok *n = peek_at(c, k);
     int w;
-    if (tok_is_stmt_end(n)) return 1;
+    if (tok_is_stmt_end(n))
+    {
+        return 1;
+    }
     if (n->type == TK_OP) {
         return !strcmp(n->text, "=:") || !strcmp(n->text, "*") || is_rel(n->text) || !strcmp(n->text, "+") ||
                !strcmp(n->text, "\\/") || !strcmp(n->text, "/\\");
     }
-    if (n->type != TK_ID) return 0;
+    if (n->type != TK_ID)
+    {
+        return 0;
+    }
     w = word_of(n->text);
     return w == W_SHZ || w == W_SH || w == W_SHR || w == W_SHL || w == W_DO || w == W_FI || w == W_THEN || w == W_GO || w == W_OD;
 }
@@ -344,7 +429,10 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
     int forceR = c->force_prim;
     c->num_start = cur(c)->type == TK_NUM;
     c->force_prim = 0;
-    if (sym_out) *sym_out = -1;
+    if (sym_out)
+    {
+        *sym_out = -1;
+    }
     if (start->type == TK_ID && reg_of(start->text) && !is_op_at(c, 1, ".")) {
         R = reg_of(start->text);
         adv(c);
@@ -358,21 +446,36 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                 /* an unknown name followed by a word of the language (BONE, SHZ ...): the word is the element (Y47, Y51, U08) */
                 Tok *nx = peek_at(c, 1);
                 char wn[8];
-                if (c->cond_word) report(c, ctx_error(c->cond_word), o.name, start, start->line + 1, 1);     /* an unknown name that starts a condition: ERROR IN IF -NAME- (U08, U41) */
+                if (c->cond_word)
+                {
+                    report(c, ctx_error(c->cond_word), o.name, start, start->line + 1, 1);     /* an unknown name that starts a condition: ERROR IN IF -NAME- (U08, U41) */
+                }
                 else if (nx->type == TK_ID && word_of(nx->text) && !reg_of(nx->text)) { canon5(nx->text, wn); error_at(c, E_ELEM, wn, start); }
                 else {
                     /* a name declared in the dead mode (after PSID of a failed DISP) is known, and cannot be operated on */
                     int dead = 0;
-                    for (int k = 0; k < c->nsym; k++) if (c->sym[k].dead && !strcmp(c->sym[k].name, o.name)) dead = 1;
+                    for (int k = 0; k < c->nsym; k++)
+                    {
+                        if (c->sym[k].dead && !strcmp(c->sym[k].name, o.name))
+                        {
+                            dead = 1;
+                        }
+                    }
                     /* a global POINTER is known too and cannot be followed: RP:=A is ILL. OPERATION -RP- (measured: GP06) */
                     {
                         int gp = find_sym(c, start->text);
-                        if (gp >= 0 && c->sym[gp].kind == SK_VAR && c->sym[gp].isptr && c->sym[gp].attr == AT_GLOBAL) dead = 1;
+                        if (gp >= 0 && c->sym[gp].kind == SK_VAR && c->sym[gp].isptr && c->sym[gp].attr == AT_GLOBAL)
+                        {
+                            dead = 1;
+                        }
                     }
                     /* a label that is defined already, at the start of a statement: DOUBLE DEF, and the compiler has not read on
                      * past the end (measured: AE01, AE02, AE05, AE07, AE11, AE12, J04) */
                     int gl = find_sym(c, start->text);
-                    if (gl >= 0 && (c->sym[gl].kind == SK_LABEL || c->sym[gl].kind == SK_ENTRY) && c->sym[gl].defined) defdef = 1;
+                    if (gl >= 0 && (c->sym[gl].kind == SK_LABEL || c->sym[gl].kind == SK_ENTRY) && c->sym[gl].defined)
+                    {
+                        defdef = 1;
+                    }
                     error_at(c, defdef ? E_DOUBLE_DEF : (dead || c->force_op) ? E_OPERATION : E_ELEM, o.name, start);
                 }
             }
@@ -417,7 +520,10 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
         if (o.kind == O_ZERO) {
             R = forceR ? forceR : R_A;
             if (is_op(c, "=:") || is_op(c, "/\\") || is_op(c, "\\/") ||
-                (cur(c)->type == TK_ID && (word_of(cur(c)->text) == W_BONE || word_of(cur(c)->text) == W_BZERO))) zero_primary = 1;
+                (cur(c)->type == TK_ID && (word_of(cur(c)->text) == W_BONE || word_of(cur(c)->text) == W_BZERO)))
+            {
+                zero_primary = 1;
+            }
             else if (!forceR && tok_is_stmt_end(cur(c))) {
                 /* a statement that is the constant 0 and nothing else writes nothing: 5 is SAA 5, but 0 is not COPY DA, in a
                  * SUBR and outside one (measured: ZR01..ZR05, ZR07; A:=0 names the register and is COPY DA, N09) */
@@ -441,23 +547,35 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
         } else {
             if (forceR) {
                 R = forceR;
-                if (o.sym >= 0 && o.kind != O_CHAIN && sym_out) *sym_out = o.sym;
+                if (o.sym >= 0 && o.kind != O_CHAIN && sym_out)
+                {
+                    *sym_out = o.sym;
+                }
             } else if (o.sym >= 0 && (o.kind != O_CHAIN || c->sym[o.sym].words >= 2)) {
                 /* the size of the last name of a chain decides the register too: X.P1 with P1 triple is LDF (Y65..Y67) */
                 int w = c->sym[o.sym].words;
                 R = w == 1 ? R_A : (w == 2 ? R_AD : R_TAD);
-                if (sym_out && o.kind != O_CHAIN) *sym_out = o.sym;
+                if (sym_out && o.kind != O_CHAIN)
+                {
+                    *sym_out = o.sym;
+                }
             } else {
                 R = R_A;
             }
             if (do_load(c, R, &o) < 0) { err_op(c, o.sym >= 0 ? o.name : REGNAME[R], start); return; }
         }
     }
-    if (prim_out) *prim_out = R;
+    if (prim_out)
+    {
+        *prim_out = R;
+    }
     for (;;) {
         Tok *t = cur(c);
         char f6[8], f10[8], mn[8];
-        if (tok_is_stmt_end(t)) return;
+        if (tok_is_stmt_end(t))
+        {
+            return;
+        }
         if (t->type == TK_ID) {
             int w = word_of(t->text);
             if (w == W_XOR || w == W_SHZ || w == W_SH || w == W_SHR || w == W_SHL || w == W_BONE || w == W_BZERO) {
@@ -494,8 +612,14 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                     char bit[24];
                     if (!reg_is16(R)) { err_op_r(c, R, t); return; }
                     octal(bit, v.val * 8);          /* BSET takes the bit number times 8 (measured: 3 -> 30, 7 -> 70) */
-                    if (zero_primary) f10[0] = 0;       /* 0 BZERO 0: the zero register, no destination (U17) */
-                    else rfield(f10, 'D', R);
+                    if (zero_primary)
+                    {
+                        f10[0] = 0;       /* 0 BZERO 0: the zero register, no destination (U17) */
+                    }
+                    else
+                    {
+                        rfield(f10, 'D', R);
+                    }
                     emit_zero_cmd(c, "BSET", w == W_BONE ? "ONE" : "ZRO", f10, bit);
                     continue;
                 }
@@ -510,7 +634,10 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                     img_clear(&im);
                     img_put(&im, COL_MN, smn);
                     img_put(&im, COL_I, ty);
-                    if (neg) img_put(&im, COL_CC, "SHR");
+                    if (neg)
+                    {
+                        img_put(&im, COL_CC, "SHR");
+                    }
                     octal(b, n);
                     img_put(&im, COL_ARG, b);
                     img_out(c, &im);
@@ -520,7 +647,10 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
             if (w == W_GOSW) { do_gosw(c, R); return; }
             return;      /* a statement word, or a name or number that starts the next statement */
         }
-        if (t->type != TK_OP) return;
+        if (t->type != TK_OP)
+        {
+            return;
+        }
         if ((!strcmp(t->text, "-") || !strcmp(t->text, "-,")) && neg_follow(c, 1)) {
             /* X- : the register negated in place, X-, : one's complement (measured: U02 COPY DA SA CM2). -, is one element of
              * the real lexer (4E, LEXER_TWO_CHAR_OPERATORS 0x5D27) */
@@ -538,8 +668,14 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
              * when it is a name (measured: R22 A:=A-,T names T, Y664 A:=X-,1 names X) */
             char en[8];
             Tok *nt = peek_at(c, 1);
-            if (nt->type == TK_ID) canon5(nt->text, en);
-            else last_name_read(c, en);
+            if (nt->type == TK_ID)
+            {
+                canon5(nt->text, en);
+            }
+            else
+            {
+                last_name_read(c, en);
+            }
             err_op(c, en, t);
             return;
         }
@@ -551,7 +687,10 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                 at = cur(c);
                 rc = parse_operand(c, &o);
                 if (rc == -2) { err_op(c, o.name, at); return; }
-                if (rc == -3) { if (c->force_ctx && o.kind == O_VAR && o.sym >= 0) do_load(c, R, &o);   /* X:=NAME( : the name is loaded, then the error (U21) */
+                if (rc == -3) { if (c->force_ctx && o.kind == O_VAR && o.sym >= 0)
+                {
+                    do_load(c, R, &o);   /* X:=NAME( : the name is loaded, then the error (U21) */
+                }
                     err_expr(c, o.name, at); return; }
                 if (rc < 0) { err_op_bad(c, REGNAME[R], t); return; }
                 if (o.kind == O_REG && reg_is16(o.reg) && reg_is16(R) && is_op(c, "+") &&
@@ -637,7 +776,10 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                 if (rc == -3) {
                     if (c->force_ctx && o.kind == O_VAR && o.sym >= 0 && (ch == '+' || ch == '-')) {
                         const char *am = mem_mn(R, ch);
-                        if (am) emit_var(c, am, o.sym, 0, 0);
+                        if (am)
+                        {
+                            emit_var(c, am, o.sym, 0, 0);
+                        }
                     }
                     err_expr(c, o.name, at);
                     return;
@@ -680,7 +822,10 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                     if (ch == '+' || ch == '-') {
                         long v = o.kind == O_ZERO ? 0 : o.val;
                         const char *L = regletter(R);
-                        if (ch == '-') v = -v;
+                        if (ch == '-')
+                        {
+                            v = -v;
+                        }
                         if (ch == '+' && v == 1 && (R == R_D || R == R_L || R == R_P)) {
                             /* L+1 : the zero register added with the increment (measured: R12) */
                             rfield(f10, 'D', R);
@@ -725,7 +870,10 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                                 size_t kk = 0;
                                 while (q[1 + kk] && q[1 + kk] != '+' && q[1 + kk] != '-' && kk < 5) { nm5[kk] = q[1 + kk]; kk++; }
                                 nm5[kk] = 0;
-                                if (find_sym(c, nm5) >= 0 && c->sym[find_sym(c, nm5)].kind == SK_VAR && c->sym[find_sym(c, nm5)].attr != AT_DISP) has_minus = 1;   /* a DISP name may be subtracted (U36) */   /* "NAME-5" is allowed (U30) */
+                                if (find_sym(c, nm5) >= 0 && c->sym[find_sym(c, nm5)].kind == SK_VAR && c->sym[find_sym(c, nm5)].attr != AT_DISP)
+                                {
+                                    has_minus = 1;   /* a DISP name may be subtracted (U36) */   /* "NAME-5" is allowed (U30) */
+                                }
                             }
                         }
                     }
@@ -753,7 +901,10 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                 if (o.kind == O_VAR || o.kind == O_ARRAY || o.kind == O_CHAIN) {
                     const char *m = mem_mn(R, ch);
                     if (!m) { err_op(c, o.name, at); return; }
-                    if (o.kind == O_ARRAY) load_index(c, &o);
+                    if (o.kind == O_ARRAY)
+                    {
+                        load_index(c, &o);
+                    }
                     chain_prelude(c, &o);
                     emit_var(c, m, o.sym, o.kind == O_CHAIN, 0);
                     continue;

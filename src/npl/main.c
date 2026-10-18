@@ -30,8 +30,14 @@ static void json_string(FILE *f, const char *s)
     for (; *s; s++) {
         unsigned char ch = (unsigned char)*s;
         if (ch == '"' || ch == '\\') { fputc('\\', f); fputc(ch, f); }
-        else if (ch < 0x20) fprintf(f, "\\u%04x", ch);
-        else fputc(ch, f);
+        else if (ch < 0x20)
+        {
+            fprintf(f, "\\u%04x", ch);
+        }
+        else
+        {
+            fputc(ch, f);
+        }
     }
     fputc('"', f);
 }
@@ -78,16 +84,40 @@ int main(int argc, char **argv)
     memset(&opt, 0, sizeof opt);
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--list-errors")) { list_errors(); return 0; }
-        else if (!strcmp(argv[i], "--lsp")) return npl_lsp_serve();
+        else if (!strcmp(argv[i], "--lsp"))
+        {
+            return npl_lsp_serve();
+        }
         else if (!strcmp(argv[i], "--grammar")) { char *g = npl_grammar_json(); fputs(g, stdout); free(g); return 0; }
-        else if (!strcmp(argv[i], "--tokens")) tokens = 1;
-        else if (!strcmp(argv[i], "--messages=classic")) form = FORM_CLASSIC;
-        else if (!strcmp(argv[i], "--messages=modern")) form = FORM_MODERN;
-        else if (!strcmp(argv[i], "--messages=json")) form = FORM_JSON;
-        else if (!strncmp(argv[i], "--list=", 7) && argv[i][7]) list_file = argv[i] + 7;
-        else if (!strncmp(argv[i], "--map=", 6) && argv[i][6]) map_file = argv[i] + 6;
+        else if (!strcmp(argv[i], "--tokens"))
+        {
+            tokens = 1;
+        }
+        else if (!strcmp(argv[i], "--messages=classic"))
+        {
+            form = FORM_CLASSIC;
+        }
+        else if (!strcmp(argv[i], "--messages=modern"))
+        {
+            form = FORM_MODERN;
+        }
+        else if (!strcmp(argv[i], "--messages=json"))
+        {
+            form = FORM_JSON;
+        }
+        else if (!strncmp(argv[i], "--list=", 7) && argv[i][7])
+        {
+            list_file = argv[i] + 7;
+        }
+        else if (!strncmp(argv[i], "--map=", 6) && argv[i][6])
+        {
+            map_file = argv[i] + 6;
+        }
         else if (!strncmp(argv[i], "--", 2) && argv[i][2]) { fprintf(stderr, "npl: unknown option %s\n", argv[i]); return 2; }
-        else if (ac < 8) av[ac++] = argv[i];
+        else if (ac < 8)
+        {
+            av[ac++] = argv[i];
+        }
     }
     if (ac < 1) {
         fprintf(stderr, "usage: npl [--messages=classic|modern|json] [--list=OUT.list] IN.npl [OUT.mac [OUT.diag [OUT.map]]]\n       npl --list-errors\n       npl --grammar\n       npl --lsp\n");
@@ -100,10 +130,16 @@ int main(int argc, char **argv)
     for (;;) {
         if (n + 4096 > cap) { cap = cap ? cap * 2 : 65536; buf = (char *)realloc(buf, cap); }
         r = fread(buf + n, 1, cap - n, f);
-        if (r == 0) break;
+        if (r == 0)
+        {
+            break;
+        }
         n += r;
     }
-    if (f != stdin) fclose(f);
+    if (f != stdin)
+    {
+        fclose(f);
+    }
     if (tokens) { char *t = npl_tokens_json(buf ? buf : "", n); fputs(t, stdout); free(t); free(buf); return 0; }
     opt.modern_messages = form == FORM_MODERN;
     opt.file_name = av[0];
@@ -113,17 +149,37 @@ int main(int argc, char **argv)
         if (!f) { perror(av[1]); return 2; }
         fwrite(res.mac, 1, res.mac_len, f);
         fclose(f);
-    } else fwrite(res.mac, 1, res.mac_len, stdout);
-    if (ac > 2) f = fopen(av[2], "wb");
-    else f = stderr;
+    } else {
+        fwrite(res.mac, 1, res.mac_len, stdout);
+    }
+    if (ac > 2)
+    {
+        f = fopen(av[2], "wb");
+    }
+    else
+    {
+        f = stderr;
+    }
     if (!f) { perror(av[2]); return 2; }
-    if (form == FORM_JSON) write_json(f, av[0], &res);
-    else fwrite(res.diag, 1, res.diag_len, f);
-    if (ac > 2) fclose(f);
+    if (form == FORM_JSON)
+    {
+        write_json(f, av[0], &res);
+    }
+    else
+    {
+        fwrite(res.diag, 1, res.diag_len, f);
+    }
+    if (ac > 2)
+    {
+        fclose(f);
+    }
     if (ac > 3 || map_file) {
         f = fopen(ac > 3 ? av[3] : map_file, "wb");
         if (f) {
-            for (size_t i = 0; i < res.nlinemap; i++) fprintf(f, "%d\n", res.linemap[i]);
+            for (size_t i = 0; i < res.nlinemap; i++)
+            {
+                fprintf(f, "%d\n", res.linemap[i]);
+            }
             fclose(f);
         }
     }

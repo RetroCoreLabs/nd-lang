@@ -7,7 +7,12 @@ static int is_rel(const char *s)
 {
     static const char *const rels[] = { "=", "><", "<", ">=", ">", "<=", ">>", "<<", ">>=", "<<=", NULL };
     for (int i = 0; rels[i]; i++)
-        if (!strcmp(rels[i], s)) return 1;
+    {
+        if (!strcmp(rels[i], s))
+        {
+            return 1;
+        }
+    }
     return 0;
 }
 
@@ -20,10 +25,16 @@ static int tgt_far(const char *target) { return target[0] == '*' || (target[0] =
 static int new_jump_target(C *c, const char *nm, int kill)
 {
     int gi;
-    if (!c->in_subr) return add_sym(c, nm, SK_ENTRY);
+    if (!c->in_subr)
+    {
+        return add_sym(c, nm, SK_ENTRY);
+    }
     gi = add_sym(c, nm, SK_LABEL);
     c->sym[gi].local = 1;
-    if (kill && c->nkill < MAXKILL) c->userkill[c->nkill++] = gi;
+    if (kill && c->nkill < MAXKILL)
+    {
+        c->userkill[c->nkill++] = gi;
+    }
     return gi;
 }
 
@@ -46,7 +57,12 @@ static const struct rel_form REL_FORM[] = {
 static const struct rel_form *rel_form(const char *rel)
 {
     for (size_t i = 0; i < sizeof REL_FORM / sizeof REL_FORM[0]; i++)
-        if (!strcmp(REL_FORM[i].rel, rel)) return &REL_FORM[i];
+    {
+        if (!strcmp(REL_FORM[i].rel, rel))
+        {
+            return &REL_FORM[i];
+        }
+    }
     return NULL;
 }
 
@@ -72,14 +88,20 @@ static const struct jump_form JUMP_FORM[] = {
 
 static int target_class(C *c, const char *target)
 {
-    if (c->pre_jmp_label || tgt_far(target) || target[0] == '^') return TC_OTHER;
+    if (c->pre_jmp_label || tgt_far(target) || target[0] == '^')
+    {
+        return TC_OTHER;
+    }
     return target[0] == '!' ? TC_VAR : TC_NEAR;
 }
 
 
 static void emit_jmp(C *c, const char *mn, const char *target)
 {
-    if (target[0] == '!') return;     /* the jump is left out (IF cond GO VARIABLE) */
+    if (target[0] == '!')
+    {
+        return;     /* the jump is left out (IF cond GO VARIABLE) */
+    }
     if (c->pre_jmp_label && !strcmp(mn, "JMP")) { print_gen_label(c, c->pre_jmp_label); c->pre_jmp_label = 0; }
     if (target[0] == '^') {          /* JMP I NAME: through a pointer */
         Img im;
@@ -145,7 +167,10 @@ static int cond_one(C *c, int *prim, int on_true, const char *target)
         if (zrc == -2) { error_at(c, E_ELEM, z.name, t0); skip_stmt(c); return -1; }
         if (zrc == -3) { err_expr(c, z.name, t0); return -1; }
         if (zrc < 0) { error_at(c, E_RELATION, NULL, t0); skip_stmt(c); return -1; }
-        if (z.kind == O_REG) rr = z.reg;
+        if (z.kind == O_REG)
+        {
+            rr = z.reg;
+        }
         else if (do_load(c, R_T, &z) < 0) { err_op(c, z.sym >= 0 ? z.name : "T", t0); return -1; }
         rfield(f6, 'S', rr);
         emit_zero_cmd(c, "SKP", f6, NULL, eq ? (on_true ? "UEQ" : "EQL") : (on_true ? "EQL" : "UEQ"));
@@ -171,10 +196,16 @@ static int cond_one(C *c, int *prim, int on_true, const char *target)
         int before = c->errors, pr = R_NONE;
         (void)l; (void)rc;
         do_expr_stmt(c, &pr, NULL);
-        if (c->errors != before || pr == R_NONE) return -1;
+        if (c->errors != before || pr == R_NONE)
+        {
+            return -1;
+        }
         R = pr;
     }
-    if (t0->type == TK_OP && is_rel(t0->text)) R = R_A;     /* a relation with no left side is about A, after AND and after OR (Y61..Y64, U12) */
+    if (t0->type == TK_OP && is_rel(t0->text))
+    {
+        R = R_A;     /* a relation with no left side is about A, after AND and after OR (Y61..Y64, U12) */
+    }
     *prim = R;
 
     /* bit tests */
@@ -220,7 +251,10 @@ static int cond_one(C *c, int *prim, int on_true, const char *target)
                 int at_end = x->type == TK_EOL || x->type == TK_SEMI || x->type == TK_EOF;
                 last_name_read(c, wn);
                 code = at_end ? ctx_error(c->cond_word) : E_EXPR;
-                if (at_end) c->swallow_next = 1;         /* the end of the line was read to find out: it is lost with the next statement */
+                if (at_end)
+                {
+                    c->swallow_next = 1;         /* the end of the line was read to find out: it is lost with the next statement */
+                }
             }
             report(c, code, wn, t0, t0->line + 1, 1);
             skip_stmt(c);
@@ -239,7 +273,16 @@ static int cond_one(C *c, int *prim, int on_true, const char *target)
         adv(c);
         rc = parse_operand(c, &r);
         if (rc == -2) { error_at(c, E_ELEM, r.name, rt); skip_stmt(c); return -1; }
-        if (rc == -3 && c->force_ctx && strcmp(c->force_ctx, "DATA EXPR")) { c->force_ctx = NULL; if (r.kind == O_VAR && r.sym >= 0) do_load(c, R_T, &r);   /* the name is loaded, then the error (U39, U42) */ error_at(c, E_ELEM, r.name, rt); skip_stmt(c); return -1; }   /* A<=NAME( : ILL. ELEM (U39) */
+        if (rc == -3 && c->force_ctx && strcmp(c->force_ctx, "DATA EXPR")) {
+            c->force_ctx = NULL;
+            if (r.kind == O_VAR && r.sym >= 0)
+            {
+                do_load(c, R_T, &r);   /* the name is loaded, then the error (U39, U42) */
+            }
+            error_at(c, E_ELEM, r.name, rt);
+            skip_stmt(c);
+            return -1;
+        }   /* A<=NAME( : ILL. ELEM (U39) */
         if (rc == -3) { err_expr(c, r.name, rt); return -1; }       /* IF A=X.DIPO1: ERROR IN EXPR. -DIPO1- (measured: U17) */   /* IF V>=NOTDEF: ILL. ELEM -NOTDE- (measured: U13, Y01, Y02) */
         if (rc < 0) { error_at(c, E_RELATION, NULL, rt); skip_stmt(c); return -1; }
         (void)first_S; (void)second_D;
@@ -250,16 +293,28 @@ static int cond_one(C *c, int *prim, int on_true, const char *target)
             swap = rf->swap;
         }
 
-        if (r.kind == O_ZERO && c->no_compare) return 0;
+        if (r.kind == O_ZERO && c->no_compare)
+        {
+            return 0;
+        }
         if (r.kind == O_ZERO) {
             /* a jump instruction instead of SKP and JMP, where the real compiler uses one (table JUMP_FORM) */
             {
                 int tc = target_class(c, target);
                 for (size_t k = 0; k < sizeof JUMP_FORM / sizeof JUMP_FORM[0]; k++) {
                     const struct jump_form *jf = &JUMP_FORM[k];
-                    if (jf->reg != R || jf->on_true != on_true || strcmp(jf->rel, rel)) continue;
-                    if (jf->tgt == T_NEAR && tc != TC_NEAR) continue;
-                    if (jf->tgt == T_NEAR_OR_VAR && tc != TC_NEAR && tc != TC_VAR) continue;
+                    if (jf->reg != R || jf->on_true != on_true || strcmp(jf->rel, rel))
+                    {
+                        continue;
+                    }
+                    if (jf->tgt == T_NEAR && tc != TC_NEAR)
+                    {
+                        continue;
+                    }
+                    if (jf->tgt == T_NEAR_OR_VAR && tc != TC_NEAR && tc != TC_VAR)
+                    {
+                        continue;
+                    }
                     emit_jmp(c, jf->mn, target);
                     return 0;
                 }
@@ -333,10 +388,16 @@ static int cond_one(C *c, int *prim, int on_true, const char *target)
                 snprintf(mn2, sizeof mn2, "AAT");
                 emit_num_arg(c, mn2, ch == '-' ? -o2.val : o2.val);
             }
-            if (rr == R_T) while (word_on_t(c)) { }
+            if (rr == R_T)
+            {
+                while (word_on_t(c)) { }
+            }
             if (!swap) { rfield(f6, 'S', rr); rfield(f10, 'D', R); }
             else { rfield(f6, 'S', R); rfield(f10, 'D', rr); }
-            if (c->no_compare) return 0;
+            if (c->no_compare)
+            {
+                return 0;
+            }
             emit_zero_cmd(c, "SKP", f6, f10, cc);
             emit_jmp(c, "JMP", target);
         }
@@ -356,14 +417,20 @@ static int cont_word(Tok *t)
 
 static void cont_line(C *c)
 {
-    if (cur(c)->type == TK_EOL && cont_word(peek_at(c, 1))) adv(c);
+    if (cur(c)->type == TK_EOL && cont_word(peek_at(c, 1)))
+    {
+        adv(c);
+    }
 }
 
 static int cond_one(C *c, int *prim, int on_true, const char *target);
 static int cond_one_c(C *c, int *prim, int on_true, const char *target)
 {
     int r = cond_one(c, prim, on_true, target);
-    if (r >= 0) cont_line(c);
+    if (r >= 0)
+    {
+        cont_line(c);
+    }
     return r;
 }
 
@@ -373,16 +440,31 @@ static int next_connector(C *c)
     int depth = 0;
     for (int i = c->pos; i < c->ts.n; i++) {
         Tok *t = &c->ts.t[i];
-        if (t->type == TK_EOF) return W_NONE;
-        if (t->type == TK_OP && !strcmp(t->text, "(")) depth++;
-        else if (t->type == TK_OP && !strcmp(t->text, ")")) depth--;
+        if (t->type == TK_EOF)
+        {
+            return W_NONE;
+        }
+        if (t->type == TK_OP && !strcmp(t->text, "("))
+        {
+            depth++;
+        }
+        else if (t->type == TK_OP && !strcmp(t->text, ")"))
+        {
+            depth--;
+        }
         else if (t->type == TK_ID && depth == 0) {
             int w = word_of(t->text);
-            if (w == W_AND || w == W_OR || w == W_THEN || w == W_GO || w == W_DO) return w;
+            if (w == W_AND || w == W_OR || w == W_THEN || w == W_GO || w == W_DO)
+            {
+                return w;
+            }
         }
         else if (t->type == TK_EOL && depth == 0 && i > c->pos) {
             /* a condition ends at the end of the line (WHILE) unless the next line starts with a connector */
-            if (i + 1 < c->ts.n && cont_word(&c->ts.t[i + 1])) continue;
+            if (i + 1 < c->ts.n && cont_word(&c->ts.t[i + 1]))
+            {
+                continue;
+            }
             return W_NONE;
         }
     }
@@ -397,7 +479,10 @@ static Nest *nest_top(C *c) { return c->nnest ? &c->nest[c->nnest - 1] : NULL; }
 static Nest *nest_push(C *c, int type)
 {
     Nest *n;
-    if (c->nnest >= 32) return NULL;
+    if (c->nnest >= 32)
+    {
+        return NULL;
+    }
     n = &c->nest[c->nnest++];
     memset(n, 0, sizeof *n);
     n->type = type;
@@ -424,23 +509,44 @@ static void do_if_body(C *c)
         int depth = 0;
         for (int i = c->pos; i < c->ts.n; i++) {
             Tok *t = &c->ts.t[i];
-            if (t->type == TK_EOF || t->type == TK_SEMI) break;
-            if (t->type == TK_EOL && !(i + 1 < c->ts.n && cont_word(&c->ts.t[i + 1]))) break;
-            if (t->type == TK_OP && !strcmp(t->text, "(")) depth++;
-            else if (t->type == TK_OP && !strcmp(t->text, ")")) depth--;
+            if (t->type == TK_EOF || t->type == TK_SEMI)
+            {
+                break;
+            }
+            if (t->type == TK_EOL && !(i + 1 < c->ts.n && cont_word(&c->ts.t[i + 1])))
+            {
+                break;
+            }
+            if (t->type == TK_OP && !strcmp(t->text, "("))
+            {
+                depth++;
+            }
+            else if (t->type == TK_OP && !strcmp(t->text, ")"))
+            {
+                depth--;
+            }
             else if (t->type == TK_ID && depth == 0) {
                 int w = word_of(t->text);
-                if (w == W_THEN || w == W_DO) break;
+                if (w == W_THEN || w == W_DO)
+                {
+                    break;
+                }
                 if (w == W_GO) {
                     Tok *g = &c->ts.t[i + 1];
-                    if (g->type == TK_ID && word_of(g->text) == W_FAR) g = &c->ts.t[i + 2];
+                    if (g->type == TK_ID && word_of(g->text) == W_FAR)
+                    {
+                        g = &c->ts.t[i + 2];
+                    }
                     if (g->type == TK_ID && !word_of(g->text) && !reg_of(g->text) && find_sym(c, g->text) < 0) {
                         char gn[8];
                         int gi;
                         symkey(g->text, gn);
                         /* in the declaration mode 0 the target is not listed in )KILL (measured: Y657) */
                         gi = new_jump_target(c, gn, !c->decl_dead);
-                        if (c->sym[gi].kind == SK_LABEL) c->sym[gi].quote_only = 1;
+                        if (c->sym[gi].kind == SK_LABEL)
+                        {
+                            c->sym[gi].quote_only = 1;
+                        }
                     }
                     break;
                 }
@@ -460,14 +566,20 @@ static void do_if_body(C *c)
             rc = cond_one_c(c, &prim, 0, "!");
             c->no_compare = 0;
             if (rc < 0) { if (!done_one) { c->ngen = gen_save; c->nlab = lab_save; } return; }
-            if (cur(c)->type == TK_ID) canon5(cur(c)->text, en);
+            if (cur(c)->type == TK_ID)
+            {
+                canon5(cur(c)->text, en);
+            }
             error_at(c, E_EXPR, en[0] ? en : NULL, t0);
             skip_stmt(c);
             return;
         }
         if (conn == W_OR) {
             int fresh_tl = !n.tl, g0 = c->ngen, l0 = c->nlab;
-            if (!n.tl) n.tl = newgen(c);
+            if (!n.tl)
+            {
+                n.tl = newgen(c);
+            }
             gen_target(c, n.tl, tg);
             if (cond_one_c(c, &prim, 1, tg) < 0) {
                 if (!done_one) { c->ngen = gen_save; c->nlab = lab_save; }
@@ -479,7 +591,10 @@ static void do_if_body(C *c)
             continue;
         }
         if (conn == W_AND) {
-            if (!n.fl) n.fl = newgen(c);
+            if (!n.fl)
+            {
+                n.fl = newgen(c);
+            }
             gen_target(c, n.fl, tg);
             if (cond_one_c(c, &prim, 0, tg) < 0) { if (!done_one) { c->ngen = gen_save; c->nlab = lab_save; } return; }
             done_one = 1;     /* a label that a jump already uses stays, also after an error (measured: Y45) */
@@ -496,7 +611,10 @@ static void do_if_body(C *c)
             int new_label = 0;
             /* parse the target first to know its text, then emit the condition */
             int save = c->pos;
-            while (!is_word(c, W_GO)) adv(c);
+            while (!is_word(c, W_GO))
+            {
+                adv(c);
+            }
             adv(c);
             if (is_word(c, W_FAR)) { gofar = 1; adv(c); }
             g = cur(c);
@@ -508,7 +626,10 @@ static void do_if_body(C *c)
                      * In the declaration mode 0 (after the PSID of a DISP that failed) every target is taken so (measured: Y657) */
                     int sv = c->pos;
                     int vg0 = c->ngen, vl0 = c->nlab;
-                    if (!n.fl) n.fl = newgen(c);        /* the label is made (measured: R15) */
+                    if (!n.fl)
+                    {
+                        n.fl = newgen(c);        /* the label is made (measured: R15) */
+                    }
                     /* the compare is written without its jump: A=5 gives SAT and SKP, A=0 nothing (G01, G06, R15) */
                     c->pos = save;
                     {
@@ -527,7 +648,10 @@ static void do_if_body(C *c)
                         {
                             int jj;
                             for (jj = save; jj < c->ts.n && c->ts.t[jj].type != TK_EOL; jj++) {
-                                if (c->ts.t[jj].type == TK_ID && word_of(c->ts.t[jj].text) == W_GO) break;
+                                if (c->ts.t[jj].type == TK_ID && word_of(c->ts.t[jj].text) == W_GO)
+                                {
+                                    break;
+                                }
                                 if (c->ts.t[jj].type == TK_ID && word_of(c->ts.t[jj].text) == W_BIT) { el = "BIT"; break; }
                                 if (c->ts.t[jj].type == TK_ID && word_of(c->ts.t[jj].text) == W_NBIT) { el = "NBIT"; break; }
                             }
@@ -570,11 +694,20 @@ static void do_if_body(C *c)
             if (c->pre_jmp_label) { print_gen_label(c, c->pre_jmp_label); c->pre_jmp_label = 0; }
             {
                 int gi3 = find_sym(c, g->text);
-                if (gi3 >= 0 && c->sym[gi3].kind == SK_LABEL && !c->sym[gi3].carried) c->sym[gi3].quote_only = 0;   /* the jump is written: the name is listed */
+                if (gi3 >= 0 && c->sym[gi3].kind == SK_LABEL && !c->sym[gi3].carried)
+                {
+                    c->sym[gi3].quote_only = 0;   /* the jump is written: the name is listed */
+                }
             }
-            while (!is_word(c, W_GO)) adv(c);
+            while (!is_word(c, W_GO))
+            {
+                adv(c);
+            }
             adv(c);
-            if (is_word(c, W_FAR)) adv(c);
+            if (is_word(c, W_FAR))
+            {
+                adv(c);
+            }
             adv(c);
             c->go_defined = 0;
             (void)far_go;
@@ -585,7 +718,10 @@ static void do_if_body(C *c)
         /* THEN (or the end of the line) */
         {
             int fresh_fl = !n.fl, g0 = c->ngen, l0 = c->nlab;
-            if (!n.fl) n.fl = newgen(c);
+            if (!n.fl)
+            {
+                n.fl = newgen(c);
+            }
             gen_target(c, n.fl, tg);
             if (cond_one_c(c, &prim, 0, tg) < 0) {
                 if (!done_one) { c->ngen = gen_save; c->nlab = lab_save; }
@@ -593,18 +729,30 @@ static void do_if_body(C *c)
                 return;
             }
         }
-        if (is_word(c, W_THEN)) adv(c);
+        if (is_word(c, W_THEN))
+        {
+            adv(c);
+        }
         else {
             char en[8] = "";
-            if (cur(c)->type == TK_ID) canon5(cur(c)->text, en);
+            if (cur(c)->type == TK_ID)
+            {
+                canon5(cur(c)->text, en);
+            }
             error_at(c, E_EXPR, en[0] ? en : NULL, t0);       /* measured: T20 */
             skip_stmt(c);
             return;
         }
-        if (n.tl) print_gen_label(c, n.tl);
+        if (n.tl)
+        {
+            print_gen_label(c, n.tl);
+        }
         {
             Nest *p = nest_push(c, N_IF);
-            if (!p) return;
+            if (!p)
+            {
+                return;
+            }
             *p = n;
         }
         return;
@@ -622,7 +770,10 @@ static void do_else(C *c)
     adv(c);
     if (!n || n->type != N_IF || n->el) {
         if (n) { error_at(c, E_ELSE_FI, NULL, t); c->nnest--; }     /* something else is open (U10, U21, G03, G04) */
-        else error_at(c, E_ELSE_FI_OD, NULL, t);
+        else
+        {
+            error_at(c, E_ELSE_FI_OD, NULL, t);
+        }
         skip_stmt(c);
         return;
     }
@@ -633,9 +784,15 @@ static void do_else(C *c)
          * stays (measured: Y103..Y107). With ELSE on a line of its own it is written (U17, U27). */
         int after_jump = c->prev_go;
         labname(tg, n->el);
-        if (!after_jump) emit_jmp(c, "JMP", tg);
+        if (!after_jump)
+        {
+            emit_jmp(c, "JMP", tg);
+        }
     }
-    if (!n->fl) n->fl = newgen(c);
+    if (!n->fl)
+    {
+        n->fl = newgen(c);
+    }
     print_gen_label(c, n->fl);
 }
 
@@ -646,13 +803,22 @@ static void do_fi(C *c)
     adv(c);
     if (!n || n->type != N_IF) {
         if (n) { error_at(c, E_ELSE_FI, NULL, t); c->nnest--; }
-        else error_at(c, E_ELSE_FI_OD, NULL, t);
+        else
+        {
+            error_at(c, E_ELSE_FI_OD, NULL, t);
+        }
         skip_stmt(c);
         return;
     }
-    if (n->el) print_gen_label(c, n->el);
+    if (n->el)
+    {
+        print_gen_label(c, n->el);
+    }
     else {
-        if (!n->fl) n->fl = newgen(c);
+        if (!n->fl)
+        {
+            n->fl = newgen(c);
+        }
         print_gen_label(c, n->fl);
     }
     c->nnest--;
@@ -662,7 +828,10 @@ static void do_do(C *c)
 {
     Nest *n = nest_push(c, N_DO);
     adv(c);
-    if (!n) return;
+    if (!n)
+    {
+        return;
+    }
     n->sl = newgen(c);
     n->el = newgen(c);
     print_gen_label(c, n->sl);
@@ -678,14 +847,25 @@ static void do_while_body(C *c)
     adv(c);
 
     for (k = c->nnest - 1; k >= 0; k--)
-        if (c->nest[k].type == N_DO || c->nest[k].type == N_FOR) break;
+    {
+        if (c->nest[k].type == N_DO || c->nest[k].type == N_FOR)
+        {
+            break;
+        }
+    }
     if (k < 0) {
         /* WHILE with no DO open: the last name of the line is the element (measured: U03, U21, U30, U37) */
         char en[8] = "";
         int j = c->pos, has_and = 0;
         while (j < c->ts.n && c->ts.t[j].type != TK_EOL && c->ts.t[j].type != TK_SEMI && c->ts.t[j].type != TK_EOF) {
-            if (c->ts.t[j].type == TK_ID || c->ts.t[j].type == TK_QUOTE) canon5(c->ts.t[j].text, en);
-            if (c->ts.t[j].type == TK_ID && word_of(c->ts.t[j].text) == W_AND) has_and = 1;
+            if (c->ts.t[j].type == TK_ID || c->ts.t[j].type == TK_QUOTE)
+            {
+                canon5(c->ts.t[j].text, en);
+            }
+            if (c->ts.t[j].type == TK_ID && word_of(c->ts.t[j].text) == W_AND)
+            {
+                has_and = 1;
+            }
             j++;
         }
         {
@@ -696,9 +876,15 @@ static void do_while_body(C *c)
                 int conn = next_connector(c);
                 if (conn == W_OR) {
                     /* an OR in front: that test is written in full, jumping to a label of its own (U09) */
-                    if (!tlab) tlab = newgen(c);
+                    if (!tlab)
+                    {
+                        tlab = newgen(c);
+                    }
                     gen_target(c, tlab, tgx);
-                    if (cond_one_c(c, &pr, 1, tgx) < 0) break;
+                    if (cond_one_c(c, &pr, 1, tgx) < 0)
+                    {
+                        break;
+                    }
                     adv(c);
                     continue;
                 }
@@ -720,15 +906,24 @@ static void do_while_body(C *c)
         if (conn == W_OR) {
             /* WHILE a OR b : a true first test jumps to the body, which is the label after the tests (Y79) */
             int fresh = !tl, g0 = c->ngen, l0 = c->nlab;
-            if (!tl) tl = newgen(c);
+            if (!tl)
+            {
+                tl = newgen(c);
+            }
             gen_target(c, tl, tg2);
             if (cond_one_c(c, &prim, 1, tg2) < 0) { if (fresh) { c->ngen = g0; c->nlab = l0; } return; }     /* a failed test keeps no label (U04) */
             adv(c);
             continue;
         }
-        if (cond_one_c(c, &prim, 0, tg) < 0) return;
+        if (cond_one_c(c, &prim, 0, tg) < 0)
+        {
+            return;
+        }
         if (conn == W_AND) { adv(c); continue; }
-        if (tl) print_gen_label(c, tl);
+        if (tl)
+        {
+            print_gen_label(c, tl);
+        }
         return;
     }
 }
@@ -743,7 +938,10 @@ static void do_od(C *c)
     adv(c);
     if (!n || (n->type != N_DO && n->type != N_FOR)) {
         if (n) { error_at(c, E_OD_NESTING, NULL, t); c->nnest--; }
-        else error_at(c, E_ELSE_FI_OD, NULL, t);
+        else
+        {
+            error_at(c, E_ELSE_FI_OD, NULL, t);
+        }
         skip_stmt(c);
         return;
     }
@@ -801,7 +999,10 @@ static void do_for(C *c)
         int vi = find_sym(c, cur(c)->text);
         if (vi >= 0 && c->sym[vi].kind == SK_VAR) {
             Nest *nn = nest_push(c, N_FOR);
-            if (!nn) return;
+            if (!nn)
+            {
+                return;
+            }
             nn->sl = newgen(c);
             nn->el = newgen(c);
             nn->ctrlsym = vi;
@@ -819,11 +1020,17 @@ static void do_for(C *c)
         if (c->errors != e0) {
             /* the start value gave an error (FOR X:=D0 with D0 not declared: ILL. OPERATION -D0-): the rest of the statement
              * is skipped and the FOR is not opened, so its OD is ILL. ELSE/FI/OD (measured: FR01 FR02 FR05 FR06 FR07) */
-            if (!tok_is_stmt_end(cur(c))) skip_stmt(c);
+            if (!tok_is_stmt_end(cur(c)))
+            {
+                skip_stmt(c);
+            }
             return;
         }
     }
-    if (R == R_NONE) return;
+    if (R == R_NONE)
+    {
+        return;
+    }
     if (is_word(c, W_STEP)) {
         Opnd st;
         adv(c);
@@ -835,7 +1042,10 @@ static void do_for(C *c)
         /* FOR X:=-20 DO: only X may count up to zero (JNC); another register is ERROR IN FOR -DO- (Y121..Y125) */
         if (R == R_X) {
             n = nest_push(c, N_FOR);
-            if (!n) return;
+            if (!n)
+            {
+                return;
+            }
             n->sl = newgen(c);
             n->el = newgen(c);
             n->ctrlreg = R_X;
@@ -852,7 +1062,10 @@ static void do_for(C *c)
     if (!is_word(c, W_TO)) { error_at(c, E_STATEMENT, NULL, t0); skip_stmt(c); return; }
     adv(c);
     n = nest_push(c, N_FOR);
-    if (!n) return;
+    if (!n)
+    {
+        return;
+    }
     n->sl = newgen(c);
     n->el = newgen(c);
     n->ctrlreg = R;
@@ -877,7 +1090,10 @@ static void do_for(C *c)
         err_expr(c, lim.name, t0);
         c->nnest--;
         c->nlab--;                  /* the end label is not given out yet: the next label is the one after the start label */
-        if (c->ngen) c->ngen--;
+        if (c->ngen)
+        {
+            c->ngen--;
+        }
         return;
     }
     if (rc < 0) { err_op(c, REGNAME[R], t0); return; }
@@ -885,7 +1101,10 @@ static void do_for(C *c)
         /* counting down to zero: leave when the register is negative (measured: P14 JXN) */
         labname(tg, n->el);
         emit_jmp(c, R == R_X ? "JXN" : "JAN", tg);
-        if (is_word(c, W_DO)) adv(c);
+        if (is_word(c, W_DO))
+        {
+            adv(c);
+        }
         return;
     }
     if (lim.kind == O_ZERO) {
@@ -894,7 +1113,10 @@ static void do_for(C *c)
         emit_zero_cmd(c, "SKP", f6, NULL, "GRE");
         labname(tg, n->el);
         emit_jmp(c, "JMP", tg);
-        if (is_word(c, W_DO)) adv(c);
+        if (is_word(c, W_DO))
+        {
+            adv(c);
+        }
         return;
     }
     if (lim.kind == O_REG && lim.reg != R_T && reg_is16(lim.reg) && reg_is16(R)) {
@@ -913,7 +1135,10 @@ static void do_for(C *c)
         emit_zero_cmd(c, "SKP", f6, f10, "GRE");
         labname(tg, n->el);
         emit_jmp(c, "JMP", tg);
-        if (is_word(c, W_DO)) adv(c);
+        if (is_word(c, W_DO))
+        {
+            adv(c);
+        }
         return;
     }
     if (lim.kind == O_REG) {
@@ -928,7 +1153,10 @@ static void do_for(C *c)
             int ch = cur(c)->text[0];
             Tok *at;
             char mn[8];
-            if (!(is_op(c, "+") || is_op(c, "-"))) break;
+            if (!(is_op(c, "+") || is_op(c, "-")))
+            {
+                break;
+            }
             adv(c);
             at = cur(c);
             if (parse_operand(c, &o2) < 0 || (o2.kind != O_CONST && o2.kind != O_ZERO)) { err_op(c, o2.name[0] ? o2.name : "T", at); return; }
@@ -940,7 +1168,10 @@ static void do_for(C *c)
     emit_zero_cmd(c, "SKP", f6, "DT", "GRE");
     labname(tg, n->el);
     emit_jmp(c, "JMP", tg);
-    if (is_word(c, W_DO)) adv(c);
+    if (is_word(c, W_DO))
+    {
+        adv(c);
+    }
 }
 
 /* ---------------------------------------------------------------- GO, CALL, EXIT, GOSW */
@@ -996,16 +1227,25 @@ static void do_go_call(C *c, int is_call)
         if (si < 0 && !is_call && !reg_of(nm)) {
             si = add_sym(c, nm, SK_LABEL);
             c->sym[si].local = 1;
-            if (c->nkill < MAXKILL) c->userkill[c->nkill++] = si;
+            if (c->nkill < MAXKILL)
+            {
+                c->userkill[c->nkill++] = si;
+            }
         }
         /* a jump to a name seen only in a quote so far: the jump is written, so the name is listed in )KILL like any jump
          * target, as IF ... GO does (measured: Y651, MIN "LBL" then GO LBL lists LBL; U38 HOME) */
-        if (!is_call && si >= 0 && c->sym[si].kind == SK_LABEL && !c->sym[si].carried) c->sym[si].quote_only = 0;
+        if (!is_call && si >= 0 && c->sym[si].kind == SK_LABEL && !c->sym[si].carried)
+        {
+            c->sym[si].quote_only = 0;
+        }
         img_clear(&im);
         img_put(&im, COL_MN, is_call ? "JPL" : "JMP");
         if (si >= 0 && c->sym[si].kind == SK_VAR && c->sym[si].isptr) {
             img_put(&im, COL_I, " I");
-            if (c->sym[si].attr == AT_DISP) img_put(&im, COL_B, ",B");      /* JMP I,B LREG (measured: U36) */
+            if (c->sym[si].attr == AT_DISP)
+            {
+                img_put(&im, COL_B, ",B");      /* JMP I,B LREG (measured: U36) */
+            }
             img_put(&im, COL_ARG, nm);
         } else if ((is_call && si >= 0 && c->sym[si].kind == SK_LABEL && c->sym[si].defined && !far)) {
             img_put(&im, COL_ARG, nm);         /* a label seen already: JPL LABEL (measured: T06) */
@@ -1030,9 +1270,18 @@ static void do_go_call(C *c, int is_call)
             if (rc < 0) { error_at(c, E_STATEMENT, NULL, pt); skip_stmt(c); return; }
             if (p.kind == O_VAR || p.kind == O_CONST || p.kind == O_ZERO || p.kind == O_ADDR) {
                 char ab[130], body[110];
-                if (p.kind == O_VAR) snprintf(body, sizeof body, "%s", c->sym[p.sym].name);
-                else if (p.kind == O_ADDR) snprintf(body, sizeof body, "(%s", p.text);
-                else octal(body, p.kind == O_ZERO ? 0 : p.val);
+                if (p.kind == O_VAR)
+                {
+                    snprintf(body, sizeof body, "%s", c->sym[p.sym].name);
+                }
+                else if (p.kind == O_ADDR)
+                {
+                    snprintf(body, sizeof body, "(%s", p.text);
+                }
+                else
+                {
+                    octal(body, p.kind == O_ZERO ? 0 : p.val);
+                }
                 snprintf(ab, sizeof ab, "%s%s", first_arg ? "              " : "", body);
                 out_line(c, ab);
                 first_arg = 0;
@@ -1044,7 +1293,10 @@ static void do_go_call(C *c, int is_call)
             if (is_op(c, ",")) { adv(c); continue; }
             break;
         }
-        if (is_op(c, ")")) adv(c);
+        if (is_op(c, ")"))
+        {
+            adv(c);
+        }
     }
 }
 
@@ -1064,7 +1316,10 @@ static void do_gosw(C *c, int reg)
         for (;;) {
             Tok *nt = cur(c);
             if (nt->type == TK_SEMI) { adv(c); break; }
-            if (nt->type == TK_EOF) break;
+            if (nt->type == TK_EOF)
+            {
+                break;
+            }
             if (nt->type == TK_EOL) { adv(c); break; }
             adv(c);
         }
@@ -1092,7 +1347,10 @@ static void do_gosw(C *c, int reg)
                         if (!reg_of(ln)) {
                             int gi = add_sym(c, ln, SK_LABEL);
                             c->sym[gi].local = 1;
-                            if (c->nkill < MAXKILL) c->userkill[c->nkill++] = gi;
+                            if (c->nkill < MAXKILL)
+                            {
+                                c->userkill[c->nkill++] = gi;
+                            }
                         }
                     }
                     adv(c);
@@ -1107,7 +1365,10 @@ static void do_gosw(C *c, int reg)
         }
         {
             int ei = find_sym(c, cur(c)->text);
-            if (ei >= 0 && c->sym[ei].kind == SK_ENTRY) far = 1;     /* an entry is reached as JMP I (X (measured: U27, U40) */
+            if (ei >= 0 && c->sym[ei].kind == SK_ENTRY)
+            {
+                far = 1;     /* an entry is reached as JMP I (X (measured: U27, U40) */
+            }
         }
         adv(c);
         img_clear(&im);
@@ -1128,18 +1389,30 @@ static void enter_forward_names(C *c, int from, int to)
 {
     /* outside a SUBR there is no )KILL line for the name to take a place in (measured: unit J08, INTEGER PX9CL:=(X9CL1) before the
      * declaration of X9CL1: the next RBUS does not kill them) */
-    if (!c->in_subr) return;
+    if (!c->in_subr)
+    {
+        return;
+    }
     for (int i = from; i < to && i < c->ts.n; i++) {
         Tok *t = &c->ts.t[i];
         char nm[8];
         int gi;
-        if (t->type != TK_ID) continue;
-        if (find_sym(c, t->text) >= 0 || reg_of(t->text) || word_of(t->text)) continue;
+        if (t->type != TK_ID)
+        {
+            continue;
+        }
+        if (find_sym(c, t->text) >= 0 || reg_of(t->text) || word_of(t->text))
+        {
+            continue;
+        }
         symkey(t->text, nm);
         gi = add_sym(c, nm, SK_LABEL);
         c->sym[gi].local = 1;
         c->sym[gi].quote_only = 1;     /* not listed in )KILL while it is never defined here (a name taken from outside) */
-        if (c->nkill < MAXKILL) c->userkill[c->nkill++] = gi;
+        if (c->nkill < MAXKILL)
+        {
+            c->userkill[c->nkill++] = gi;
+        }
     }
 }
 
@@ -1155,7 +1428,9 @@ static void define_var(C *c, const char *name, int words, int isarr, int isptr, 
         if (fi >= 0 && c->sym[fi].kind == SK_LABEL && c->sym[fi].quote_only && !c->sym[fi].defined) {
             /* the name was met in a DATA list before: it keeps the place it got in )KILL then (measured: U35 SPDES, LPDES) */
             si = fi; c->sym[si].kind = SK_VAR; c->sym[si].quote_only = 0; slot = 1;
-        } else si = add_sym(c, name, SK_VAR);
+        } else {
+            si = add_sym(c, name, SK_VAR);
+        }
     }
     s = &c->sym[si];
     s->words = words;
@@ -1164,9 +1439,15 @@ static void define_var(C *c, const char *name, int words, int isarr, int isptr, 
     if (c->indisp) { s->attr = AT_DISP; s->local = c->in_subr ? 1 : 0; }      /* inside a SUBR it dies at RBUS (U09, U18) */
     else if (c->in_subr) { s->attr = AT_LOCAL; s->local = 1; }
     else if (c->curbase >= 0) { s->attr = AT_BASE; s->base = c->curbase; }
-    else s->attr = AT_GLOBAL;
+    else
+    {
+        s->attr = AT_GLOBAL;
+    }
     s->dead = c->decl_dead;
-    if (s->local && !again && !slot && c->nkill < MAXKILL) c->userkill[c->nkill++] = si;
+    if (s->local && !again && !slot && c->nkill < MAXKILL)
+    {
+        c->userkill[c->nkill++] = si;
+    }
     *si_out = si;
 }
 
@@ -1197,8 +1478,14 @@ static void do_decl(C *c, int words)
                 c->reuse_sym = ex + 1;
             } else if (ex >= 0 && c->sym[ex].kind != SK_ENTRY && c->sym[ex].kind != SK_LABEL) {
                 /* a name declared again: ERROR IN DECL -NAME-; for an ARRAY it is DOUBLE DEF (measured: U34 BLOC1, BRTPR) */
-                if (isarr) error_at(c, E_DOUBLE_DEF, NULL, nt);
-                else error_at(c, E_DECL, nm, nt);
+                if (isarr)
+                {
+                    error_at(c, E_DOUBLE_DEF, NULL, nt);
+                }
+                else
+                {
+                    error_at(c, E_DECL, nm, nt);
+                }
                 skip_stmt(c);
                 return;
             }
@@ -1229,11 +1516,24 @@ static void do_decl(C *c, int words)
                 skip_stmt(c);
                 return;
             }
-            if (oi >= 0) define_var(c, nm, words, isarr, isptr, &si);
-            else define_var(c, nm, words, isarr, isptr, &si);
+            if (oi >= 0)
+            {
+                define_var(c, nm, words, isarr, isptr, &si);
+            }
+            else
+            {
+                define_var(c, nm, words, isarr, isptr, &si);
+            }
             {
                 char an[8];
-                if (oi >= 0) strcpy(an, c->sym[oi].name); else symkey(at->text, an);
+                if (oi >= 0)
+                {
+                    strcpy(an, c->sym[oi].name);
+                }
+                else
+                {
+                    symkey(at->text, an);
+                }
                 snprintf(ln, sizeof ln, "%s=%s", nm, an);
             }
             out_line(c, ln);
@@ -1247,7 +1547,10 @@ static void do_decl(C *c, int words)
                 pi = c->pos;
                 if (dexpr(c, &c->ts, &pi, &v, tx, sizeof tx, &isc) < 0 || !isc) { error_at(c, E_DATA_EXPR, c->dexpr_name[0] ? c->dexpr_name : NULL, cur(c)); skip_stmt(c); return; }
                 c->pos = pi;
-                if (is_op(c, ")")) adv(c);
+                if (is_op(c, ")"))
+                {
+                    adv(c);
+                }
                 span = v;                 /* INTEGER XTERM(3) in a DISP takes 3 (measured: U18) */
             }
             c->sym[si].val = c->dispval;
@@ -1287,7 +1590,10 @@ static void do_decl(C *c, int words)
                         Opnd qo;
                         if (parse_quoted(c, cur(c), &qo) < 0) { error_at(c, E_DATA_EXPR, c->dexpr_name[0] ? c->dexpr_name : NULL, cur(c)); skip_stmt(c); return; }
                         if (qo.kind == O_CONST) { char nb[24]; octal(nb, qo.val); snprintf(ln, sizeof ln, "(%s", nb); }
-                        else snprintf(ln, sizeof ln, "(%s", qo.text);
+                        else
+                        {
+                            snprintf(ln, sizeof ln, "(%s", qo.text);
+                        }
                         adv(c);
                         out_line(c, ln);
                         if (is_op(c, ",")) { adv(c); continue; }
@@ -1295,12 +1601,22 @@ static void do_decl(C *c, int words)
                     }
                     if (dexpr(c, &c->ts, &pi, &v, tx, sizeof tx, &isc) < 0) { error_at(c, E_DATA_EXPR, c->dexpr_name[0] ? c->dexpr_name : NULL, cur(c)); skip_stmt(c); return; }
                     enter_forward_names(c, c->pos, pi); c->pos = pi;
-                    if (isc) octal(ln, v); else snprintf(ln, sizeof ln, "%s", tx);
+                    if (isc)
+                    {
+                        octal(ln, v);
+                    }
+                    else
+                    {
+                        snprintf(ln, sizeof ln, "%s", tx);
+                    }
                     out_line(c, ln);
                     if (is_op(c, ",")) { adv(c); continue; }
                     break;
                 }
-                if (is_op(c, ")")) adv(c);
+                if (is_op(c, ")"))
+                {
+                    adv(c);
+                }
             } else if (cur(c)->type == TK_STR) {
                 out_line(c, cur(c)->text);
                 adv(c);
@@ -1308,7 +1624,14 @@ static void do_decl(C *c, int words)
                 long v; char tx[96]; int isc, pi = c->pos;
                 if (dexpr(c, &c->ts, &pi, &v, tx, sizeof tx, &isc) < 0) { error_at(c, E_DATA_EXPR, c->dexpr_name[0] ? c->dexpr_name : NULL, cur(c)); skip_stmt(c); return; }
                 enter_forward_names(c, c->pos, pi); c->pos = pi;
-                if (isc) octal(ln, v); else snprintf(ln, sizeof ln, "%s", tx);
+                if (isc)
+                {
+                    octal(ln, v);
+                }
+                else
+                {
+                    snprintf(ln, sizeof ln, "%s", tx);
+                }
                 out_line(c, ln);
             }
         } else if (is_op(c, "(")) {
@@ -1328,7 +1651,10 @@ static void do_decl(C *c, int words)
                 return;
             }
             c->pos = pi;
-            if (is_op(c, ")")) adv(c);
+            if (is_op(c, ")"))
+            {
+                adv(c);
+            }
             define_var(c, nm, words, isarr, isptr, &si);
             snprintf(ln, sizeof ln, "%s=*", nm);
             out_line(c, ln);
@@ -1360,14 +1686,23 @@ static void do_decl(C *c, int words)
             /* the error is found when the command's text has ended (at its ;): the line after that one is in the message
              * (Y628 7, Y623 6); a command whose text runs to the end of the source ends the compile before the list is
              * judged: no message (M08, Y624) */
-            if (ct->val > 0) report(c, E_DECL, nm, nt, (int)ct->val + 1, 1);
+            if (ct->val > 0)
+            {
+                report(c, E_DECL, nm, nt, (int)ct->val + 1, 1);
+            }
             adv(c);
-            if (cur(c)->type == TK_STR) adv(c);
+            if (cur(c)->type == TK_STR)
+            {
+                adv(c);
+            }
             return;
         } else {
             define_var(c, nm, words, isarr, isptr, &si);
             snprintf(ln, sizeof ln, "%s=*", nm);
-            for (i = 0; i < (isptr ? 1 : words); i++) strcat(ln, ";0");        /* a pointer is one word, whatever it points to (U39) */
+            for (i = 0; i < (isptr ? 1 : words); i++)
+            {
+                strcat(ln, ";0");        /* a pointer is one word, whatever it points to (U39) */
+            }
             out_line(c, ln);
         }
         if (is_op(c, ",")) { adv(c); continue; }
@@ -1392,7 +1727,9 @@ static int symbol_uses_bad(C *c, int p, char *out)
             char nm[8];
             symkey(c->ts.t[p].text, nm);
             for (int b = 0; b < c->nbad_sym; b++)
+            {
                 if (!strcmp(c->bad_sym[b], nm)) { strcpy(out, nm); return 1; }
+            }
         }
     }
     return 0;
@@ -1462,7 +1799,11 @@ static void do_symbol(C *c)
         }
         si = add_sym(c, nm, SK_CONST);
         c->sym[si].val = v;
-        if (c->in_subr) { c->sym[si].local = 1; if (c->nkill < MAXKILL) c->userkill[c->nkill++] = si; }
+        if (c->in_subr) { c->sym[si].local = 1; if (c->nkill < MAXKILL)
+        {
+            c->userkill[c->nkill++] = si;
+        }
+        }
         snprintf(ln, sizeof ln, "%s=%lo", nm, (unsigned long)(v & 0xFFFF));
         out_line(c, ln);
         prev = v;
@@ -1501,20 +1842,33 @@ static void do_data(C *c)
             Opnd qo;
             if (parse_quoted(c, cur(c), &qo) < 0) { error_at(c, E_DATA_EXPR, c->dexpr_name[0] ? c->dexpr_name : NULL, cur(c)); skip_stmt(c); return; }
             if (qo.kind == O_CONST) { char nb[24]; octal(nb, qo.val); snprintf(ln, sizeof ln, "(%s", nb); }
-            else snprintf(ln, sizeof ln, "(%s", qo.text);
+            else
+            {
+                snprintf(ln, sizeof ln, "(%s", qo.text);
+            }
             adv(c);
             out_line(c, ln);
         } else {
             long v; char tx[96]; int isc, pi = c->pos;
             if (dexpr(c, &c->ts, &pi, &v, tx, sizeof tx, &isc) < 0) { error_at(c, E_DATA_EXPR, c->dexpr_name[0] ? c->dexpr_name : NULL, cur(c)); skip_stmt(c); return; }
             enter_forward_names(c, c->pos, pi); c->pos = pi;
-            if (isc) octal(ln, v); else snprintf(ln, sizeof ln, "%s", tx);
+            if (isc)
+            {
+                octal(ln, v);
+            }
+            else
+            {
+                snprintf(ln, sizeof ln, "%s", tx);
+            }
             out_line(c, ln);
         }
         if (is_op(c, ",")) { adv(c); continue; }
         break;
     }
-    if (is_op(c, ")")) adv(c);
+    if (is_op(c, ")"))
+    {
+        adv(c);
+    }
 }
 
 /* ---------------------------------------------------------------- SUBR, RBUS, labels */
@@ -1534,9 +1888,15 @@ static void do_subr(C *c)
     for (;;) {
         Tok *nt = cur(c);
         int si;
-        if (nt->type != TK_ID) break;
+        if (nt->type != TK_ID)
+        {
+            break;
+        }
         if (reg_of(nt->text) || word_of(nt->text)) {
-            if (!c->subr[0]) memcpy(c->subr, prev_subr, sizeof prev_subr);     /* the name of the last SUBR stays in the error line (W6) */
+            if (!c->subr[0])
+            {
+                memcpy(c->subr, prev_subr, sizeof prev_subr);     /* the name of the last SUBR stays in the error line (W6) */
+            }
             /* a register or a word of the language cannot be the name of a SUBR: ILL. ELEM, and the SUBR is entered all the same
              * (its RBUS is taken, the body is compiled) (measured: W1..W7) */
             char bn[8];
@@ -1553,21 +1913,32 @@ static void do_subr(C *c)
             symkey(nt->text, key);
             memcpy(c->subr, key, sizeof c->subr - 1);
             c->subr[sizeof c->subr - 1] = 0;
-            if (!c->subr_first[0]) snprintf(c->subr_first, sizeof c->subr_first, "%s", key);
-            if (key[0] == ',') console_entry(c, key, nt);
+            if (!c->subr_first[0])
+            {
+                snprintf(c->subr_first, sizeof c->subr_first, "%s", key);
+            }
+            if (key[0] == ',')
+            {
+                console_entry(c, key, nt);
+            }
         }
         si = find_sym(c, nt->text);
         if (si >= 0 && c->sym[si].carried) {
             /* a name quoted in an earlier SUBR and named here as an entry is a new name: the entry is no label, and it is not
              * killed (measured: U19 XSSND, U14, U16, U25, U26, U40) */
             for (int k = 0; k < c->nkill; k++)
+            {
                 if (c->userkill[k] == si) { memmove(&c->userkill[k], &c->userkill[k + 1], (size_t)(c->nkill - k - 1) * sizeof c->userkill[0]); c->nkill--; break; }
+            }
             srec_push(c, &c->sym[si]);
             c->sym[si].kind = 0;
             c->sym[si].name[0] = 0;
             si = -1;
         }
-        if (si < 0) si = add_sym(c, nt->text, SK_ENTRY);
+        if (si < 0)
+        {
+            si = add_sym(c, nt->text, SK_ENTRY);
+        }
         adv(c);
         if (is_op(c, ",")) { adv(c); continue; }
         break;
@@ -1604,7 +1975,10 @@ static void flush_kill(C *c, int line)
     int hs[MAXKILL], order[MAXKILL], ks[MAXKILL], n = 0;
     for (int i = 0; i < c->nkill; i++) {
         Sym *s = &c->sym[c->userkill[i]];
-        if (s->kind == SK_LABEL && !s->defined && s->quote_only) continue;     /* a quoted name never defined is not listed (Y76) */
+        if (s->kind == SK_LABEL && !s->defined && s->quote_only)
+        {
+            continue;     /* a quoted name never defined is not listed (Y76) */
+        }
         ks[n] = c->userkill[i];
         names[n] = s->name;
         hs[n] = kill_hash(s->name);
@@ -1638,7 +2012,10 @@ static void flush_kill(C *c, int line)
                 b.p = NULL; b.n = 0; b.cap = 0;
                 cnt = 0;
             }
-            if (cnt == 0) buf_str(&b, ")KILL");
+            if (cnt == 0)
+            {
+                buf_str(&b, ")KILL");
+            }
             buf_str(&b, " ");
             buf_str(&b, names[order[i]]);
             cnt++;
@@ -1688,7 +2065,10 @@ static void do_rbus(C *c)
             if (q->local && !(q->kind == SK_LABEL && !q->defined && q->quote_only)) { srec_push(c, q); q->kind = 0; q->name[0] = 0; }
         }
         c->nkill = 0;
-        for (int i = 0; i < nc; i++) c->userkill[c->nkill++] = carry[i];
+        for (int i = 0; i < nc; i++)
+        {
+            c->userkill[c->nkill++] = carry[i];
+        }
     }
     c->ngen = 0;
     {
@@ -1746,7 +2126,10 @@ static void do_label(C *c)
         si = add_sym(c, nm, SK_LABEL);
         c->sym[si].local = 1;
         /* a label defined in the declaration mode 0 is written but not listed in )KILL (measured: Y654 Y656) */
-        if (!c->decl_dead && c->nkill < MAXKILL) c->userkill[c->nkill++] = si;
+        if (!c->decl_dead && c->nkill < MAXKILL)
+        {
+            c->userkill[c->nkill++] = si;
+        }
     }
     snprintf(ln, sizeof ln, "              %s=*", nm);
     out_line(c, ln);
@@ -1762,7 +2145,12 @@ static int flag_get(C *c, const char *name)
     char k[6];
     canon5(name, k);
     for (int i = 0; i < c->nflags; i++)
-        if (!strcmp(c->flags[i].n, k)) return c->flags[i].v;
+    {
+        if (!strcmp(c->flags[i].n, k))
+        {
+            return c->flags[i].v;
+        }
+    }
     return 0;
 }
 
@@ -1771,7 +2159,9 @@ static void flag_set(C *c, const char *name, int v)
     char k[6];
     canon5(name, k);
     for (int i = 0; i < c->nflags; i++)
+    {
         if (!strcmp(c->flags[i].n, k)) { c->flags[i].v = v; return; }
+    }
     if (c->nflags < 64) { strcpy(c->flags[c->nflags].n, k); c->flags[c->nflags].v = v; c->nflags++; }
 }
 
@@ -1782,8 +2172,14 @@ static int lib_eval(C *c, const char *text)
     int val = 0, op = 0, neg = 0;
     const char *p = text;
     int have = 0;
-    while (*p == ' ') p++;
-    if (*p == '-') return -1;
+    while (*p == ' ')
+    {
+        p++;
+    }
+    if (*p == '-')
+    {
+        return -1;
+    }
     while (*p) {
         if (*p == ' ' || *p == ',') { p++; continue; }
         if (*p == '-') { val = !val; p++; continue; }
@@ -1792,13 +2188,25 @@ static int lib_eval(C *c, const char *text)
         if (isalnum((unsigned char)*p)) {
             char nm[16];
             int w = 0, v;
-            while (isalnum((unsigned char)*p) && w < 15) nm[w++] = *p++;
+            while (isalnum((unsigned char)*p) && w < 15)
+            {
+                nm[w++] = *p++;
+            }
             nm[w] = 0;
             v = flag_get(c, nm);
             (void)neg;
-            if (!have) val = v;
-            else if (op == '&') val = val && v;
-            else val = val || v;
+            if (!have)
+            {
+                val = v;
+            }
+            else if (op == '&')
+            {
+                val = val && v;
+            }
+            else
+            {
+                val = val || v;
+            }
             have = 1;
             continue;
         }
@@ -1846,13 +2254,19 @@ static void disp_name(C *c, Tok *nt, long v, int failed)
     char key[8];
     int si;
     symkey(nt->text, key);
-    if (find_sym(c, key) >= 0) return;
+    if (find_sym(c, key) >= 0)
+    {
+        return;
+    }
     si = add_sym(c, key, SK_DISP);
     c->sym[si].val = v;
     c->sym[si].novalue = failed;
     if (!failed && c->in_subr) {
         c->sym[si].local = 1;
-        if (c->nkill < MAXKILL) c->userkill[c->nkill++] = si;
+        if (c->nkill < MAXKILL)
+        {
+            c->userkill[c->nkill++] = si;
+        }
     }
 }
 
@@ -1871,7 +2285,10 @@ static void do_disp(C *c, int arg)
         c->dexpr_name[0] = 0;
         if (dexpr(c, &c->ts, &pi, &v, tx, sizeof tx, &isc) < 0 || !isc) {
             /* the name of a DISP that failed is known but has no value (measured: Y645, Y641) */
-            if (dname) disp_name(c, dname, 0, 1);
+            if (dname)
+            {
+                disp_name(c, dname, 0, 1);
+            }
             if (c->dexpr_name[0] && find_sym(c, c->dexpr_name) >= 0 && c->sym[find_sym(c, c->dexpr_name)].novalue) {
                 /* its value is the name of a DISP that failed: ERROR IN DATA EXPR -NAME- (measured: Y641, Y602) */
                 error_at(c, E_DATA_EXPR, c->dexpr_name, t);
@@ -1885,14 +2302,20 @@ static void do_disp(C *c, int arg)
                           (peek_at(c, 1)->type == TK_SEMI || peek_at(c, 1)->type == TK_EOL);   /* DISP SUWA=SYUWA eats nothing (U16) */
             error_at(c, E_DISP, NULL, t);
             skip_stmt(c);
-            if (unknown) eat_next_stmt(c);
+            if (unknown)
+            {
+                eat_next_stmt(c);
+            }
             c->disp_err = 1;
             return;
         }
         c->pos = pi;
         /* the name of a DISP that worked is a constant with the value, and in a SUBR it is killed at RBUS (measured:
          * Y644 Y646 Y647, )KILL C1 SUWB) */
-        if (dname) disp_name(c, dname, v, 0);
+        if (dname)
+        {
+            disp_name(c, dname, v, 0);
+        }
         c->indisp = 1;
         c->saved_mode = c->in_subr ? 1 : 2;       /* the mode before the DISP, for PSID */
         c->dispval = v;
@@ -1923,8 +2346,14 @@ static void do_min(C *c, int arg)
             if (o.kind == O_ARRAY) { load_index(c, &o); emit_var(c, "MIN", o.sym, 0, 0); return; }     /* MIN 9CLOC(X): MIN ,X I (9CLOC (measured: U44) */
         }
         if (o.kind == O_ADDR) { emit_lit_addr(c, "MIN", o.text); return; }          /* MIN "MTLRG": MIN (MTLRG */
-        if (o.kind == O_PTRSELF) emit_arg(c, "MIN", c->sym[o.sym].name);      /* MIN "PT": the word itself (measured: Q10) */
-        else emit_var(c, "MIN", o.sym, 0, 0);
+        if (o.kind == O_PTRSELF)
+        {
+            emit_arg(c, "MIN", c->sym[o.sym].name);      /* MIN "PT": the word itself (measured: Q10) */
+        }
+        else
+        {
+            emit_var(c, "MIN", o.sym, 0, 0);
+        }
         return;
 }
 
@@ -2006,25 +2435,43 @@ static int buffer_full(C *c)
     for (i = c->pos; i < c->ts.n; i++) {
         Tok *t = &c->ts.t[i];
         if (t->type == TK_SEMI || t->type == TK_EOL || t->type == TK_EOF) {
-            if (!ov && bytes + 1 > 128) ov = t;
+            if (!ov && bytes + 1 > 128)
+            {
+                ov = t;
+            }
             break;
         }
         if (t->type == TK_OP && !strcmp(t->text, ",")) {
             /* a comma ends a fill of the buffer as a ; does: the names of a list, the entries of a GOSW table or the items of
              * a DATA list are read a chunk at a time (measured: S2C, the 64 entry GOSW table of Y32) */
-            if (!ov && bytes + 1 > 128) ov = t;
-            if (ov) break;
+            if (!ov && bytes + 1 > 128)
+            {
+                ov = t;
+            }
+            if (ov)
+            {
+                break;
+            }
             bytes = 0;
             continue;
         }
         if (t->type == TK_CMD || t->type == TK_STAR || t->type == TK_MACBLK || t->type == TK_LONG || t->type == TK_ELEMERR) {
-            if (i == c->pos) return 0;
+            if (i == c->pos)
+            {
+                return 0;
+            }
             break;
         }
         bytes += tok_cost(t);
-        if (!ov && bytes > 128) ov = t;
+        if (!ov && bytes > 128)
+        {
+            ov = t;
+        }
     }
-    if (!ov) return 0;
+    if (!ov)
+    {
+        return 0;
+    }
     report(c, E_BUFFER_FULL, NULL, ov, ov->line + 1, 1);
     /* The compiler throws the line it was reading away from the byte that did not fit, and the whole line after it (its line
      * image is flushed, as after a line that is too long): the rest of the statement, and whatever stands on those two lines,
@@ -2032,7 +2479,10 @@ static int buffer_full(C *c)
     {
         int last = ov->line + 1;
         i = (int)(ov - c->ts.t);
-        while (i < c->ts.n && c->ts.t[i].type != TK_EOF && c->ts.t[i].line <= last) i++;
+        while (i < c->ts.n && c->ts.t[i].type != TK_EOF && c->ts.t[i].line <= last)
+        {
+            i++;
+        }
         c->pos = i;
     }
     return 1;
@@ -2052,7 +2502,10 @@ static void stmt(C *c)
     c->term_eaten = 0;
     c->prev_go = c->cur_go;
     c->cur_go = t->type == TK_ID && word_of(t->text) == W_GO;
-    if (t->type != TK_EOL && t->type != TK_SEMI && t->type != TK_EOF && buffer_full(c)) return;
+    if (t->type != TK_EOL && t->type != TK_SEMI && t->type != TK_EOF && buffer_full(c))
+    {
+        return;
+    }
     if (c->indisp && !c->disp_err && t->type != TK_SEMI && t->type != TK_EOL && t->type != TK_EOF && t->type != TK_CMD &&
         t->type != TK_STAR && t->type != TK_MACBLK && t->type != TK_LONG) {
         /* inside a DISP that worked the same: a declaration is read, PSID ends it, any other statement (A1:=1) is an
@@ -2080,7 +2533,10 @@ static void stmt(C *c)
          * DISP SUWA=SYUWA) and PSID ends it; any other statement (EXIT, GO, RBUS, A:=B) is an ILL. STATEMENT and is
          * skipped, and that ends the DISP too (measured: Y72, Y213, Y224, Y225, Y226, Y227) */
         int w = t->type == TK_ID ? word_of(t->text) : 0;
-        if (w == W_PSID) c->disp_err = 0;
+        if (w == W_PSID)
+        {
+            c->disp_err = 0;
+        }
         else if (w != W_INTEG && w != W_DOUBL && w != W_TRIPL && w != W_REAL && w != W_SYMBO && w != W_DATA) {
             c->disp_err = 0;
             c->disp_open = 0;
@@ -2090,7 +2546,10 @@ static void stmt(C *c)
             return;
         }
     }
-    if (t->type != TK_EOL && t->type != TK_SEMI && t->type != TK_LONG && t->type != TK_ELEMERR) c->last_simple = 0;
+    if (t->type != TK_EOL && t->type != TK_SEMI && t->type != TK_LONG && t->type != TK_ELEMERR)
+    {
+        c->last_simple = 0;
+    }
     switch (t->type) {
     case TK_LONG:
         console_toolong(c, t);
@@ -2107,7 +2566,13 @@ static void stmt(C *c)
         const char *q;
         size_t nlines = 0;
         size_t done = 0, total = strlen(t->big);
-        for (q = t->big; *q; q++) if (*q == '\n') nlines++;
+        for (q = t->big; *q; q++)
+        {
+            if (*q == '\n')
+            {
+                nlines++;
+            }
+        }
         note_lines(c, nlines);
         /* the text up to each event, then the event: the empty line that an error writes lands where the line was */
         for (int e = 0; e + 2 < t->nev; e += 3) {
@@ -2116,9 +2581,15 @@ static void stmt(C *c)
             at.line = t->ev[e + 1];
             if (off > done) { buf_add(&c->mac, t->big + done, off - done); done = off; }
             if (t->ev[e] == 1) { c->in_mac_event = 1; console_toolong(c, &at); c->in_mac_event = 0; }
-            else report(c, E_BUFFER_FULL, NULL, &at, at.line + 1, 1);
+            else
+            {
+                report(c, E_BUFFER_FULL, NULL, &at, at.line + 1, 1);
+            }
         }
-        if (total > done) buf_add(&c->mac, t->big + done, total - done);
+        if (total > done)
+        {
+            buf_add(&c->mac, t->big + done, total - done);
+        }
         adv(c);
         return;
     }
@@ -2135,11 +2606,19 @@ static void stmt(C *c)
         if (w) {
             size_t k;
             for (k = 0; k < sizeof STMT_TABLE / sizeof STMT_TABLE[0]; k++)
-                if (STMT_TABLE[k].word == w) break;
+            {
+                if (STMT_TABLE[k].word == w)
+                {
+                    break;
+                }
+            }
             if (k == sizeof STMT_TABLE / sizeof STMT_TABLE[0] || (STMT_TABLE[k].subr_only && !c->in_subr && !c->ghost)) {
                 error_at(c, E_STATEMENT, NULL, t);
                 skip_stmt(c);
-                if (k != sizeof STMT_TABLE / sizeof STMT_TABLE[0]) c->ghost = 1;     /* GO and DO outside a SUBR (V5, V6) */
+                if (k != sizeof STMT_TABLE / sizeof STMT_TABLE[0])
+                {
+                    c->ghost = 1;     /* GO and DO outside a SUBR (V5, V6) */
+                }
                 return;
             }
             c->last_simple = w == W_GO;
@@ -2170,7 +2649,10 @@ static void stmt(C *c)
             if (qrc == -4 || qrc == -5) {
                 error_at(c, qrc == -4 ? E_DATA_EXPR : E_ELEM, c->dexpr_name, t);
                 adv(c);
-                if (qrc == -5 && !c->quote_kept) c->swallow_next = 1;
+                if (qrc == -5 && !c->quote_kept)
+                {
+                    c->swallow_next = 1;
+                }
                 skip_stmt(c);
                 return;
             }
@@ -2186,9 +2668,16 @@ static void stmt(C *c)
         static const char *const NO_GHOST[] = { ".", ">", ">=", "=", "><", "<=", "<", ">>", ">>=", "<<=", "<<", "(", ")", "\\", ":", ",", NULL };
         int keep = 0;
         if (t->type == TK_OP)
+        {
             for (int k = 0; NO_GHOST[k]; k++)
+            {
                 if (!strcmp(t->text, NO_GHOST[k])) { keep = 1; break; }
-        if (!keep) c->ghost = 1;
+            }
+        }
+        if (!keep)
+        {
+            c->ghost = 1;
+        }
         return;
     }
     c->last_simple = 1;
@@ -2200,7 +2689,10 @@ static void stmt(C *c)
         if (qrc == -4 || qrc == -5) {
             error_at(c, qrc == -4 ? E_DATA_EXPR : E_ELEM, c->dexpr_name, t);
             adv(c);
-            if (qrc == -5 && !c->quote_kept) c->swallow_next = 1;
+            if (qrc == -5 && !c->quote_kept)
+            {
+                c->swallow_next = 1;
+            }
             skip_stmt(c);
             return;
         }
@@ -2210,7 +2702,10 @@ static void stmt(C *c)
         int errs0 = c->errors;
     do_expr_stmt(c, NULL, NULL);
     /* anything left that is not the end of the statement is not understood */
-    if (c->stmt_over) c->stmt_over = 0;
+    if (c->stmt_over)
+    {
+        c->stmt_over = 0;
+    }
     else {
         Tok *e = cur(c);
         if (e->type == TK_OP && !strcmp(e->text, "*") && peek_at(c, 1)->type == TK_QUOTE) {
@@ -2259,7 +2754,10 @@ static void stmt(C *c)
 static void result_text(Buf *b, npl_result *r_text, char **dst, size_t *len)
 {
     (void)r_text;
-    if (!b->p) buf_add(b, "", 0);
+    if (!b->p)
+    {
+        buf_add(b, "", 0);
+    }
     *dst = b->p;
     *len = b->n;
 }
@@ -2317,7 +2815,10 @@ static void build_listing(C *c, const char *src, size_t len, Buf *out)
     unsigned char *lng = NULL;
     int lngcap = 0;
     for (int ti = 0; ti < c->ts.n; ti++) {
-        if (c->ts.t[ti].type != TK_LONG || c->ts.t[ti].line < 0) continue;
+        if (c->ts.t[ti].type != TK_LONG || c->ts.t[ti].line < 0)
+        {
+            continue;
+        }
         if (c->ts.t[ti].line >= lngcap) {
             int nc = c->ts.t[ti].line * 2 + 64;
             lng = (unsigned char *)realloc(lng, (size_t)nc);
@@ -2328,23 +2829,35 @@ static void build_listing(C *c, const char *src, size_t len, Buf *out)
     }
     while (i < len) {
         size_t e = i;
-        while (e < len && src[e] != '\n') e++;
+        while (e < len && src[e] != '\n')
+        {
+            e++;
+        }
         size_t ll = e - i;
-        while (ll && src[i + ll - 1] == '\r') ll--;
+        while (ll && src[i + ll - 1] == '\r')
+        {
+            ll--;
+        }
         line++;
         int split = line < lngcap && lng[line] && ll >= 128;
         if (!(line < c->nolist_cap && c->nolist[line])) {
             buf_str(out, "\n");
             buf_add(out, src + i, split ? 128 : ll);
         }
-        for (; m < c->nlst && c->lst_line[m] <= line + 1; m++) listing_entry(c, m, &nmsg, out);
+        for (; m < c->nlst && c->lst_line[m] <= line + 1; m++)
+        {
+            listing_entry(c, m, &nmsg, out);
+        }
         if (split) {
             line++;
             if (!(line < c->nolist_cap && c->nolist[line])) {
                 buf_str(out, "\n");
                 buf_add(out, src + i + 128, ll - 128);
             }
-            for (; m < c->nlst && c->lst_line[m] <= line + 1; m++) listing_entry(c, m, &nmsg, out);
+            for (; m < c->nlst && c->lst_line[m] <= line + 1; m++)
+            {
+                listing_entry(c, m, &nmsg, out);
+            }
         }
         i = e < len ? e + 1 : e;
     }
@@ -2353,18 +2866,36 @@ static void build_listing(C *c, const char *src, size_t len, Buf *out)
         /* the source is read up to the @EOF line that ends the input (the oracle types it after the file); a source
          * without one is compiled as if it were there, so the listing has it as its last line too */
         size_t e = len;
-        while (e > 0 && (src[e - 1] == '\n' || src[e - 1] == '\r' || src[e - 1] == ' ')) e--;
+        while (e > 0 && (src[e - 1] == '\n' || src[e - 1] == '\r' || src[e - 1] == ' '))
+        {
+            e--;
+        }
         size_t s = e;
-        while (s > 0 && src[s - 1] != '\n') s--;
-        while (s < e && src[s] == ' ') s++;
+        while (s > 0 && src[s - 1] != '\n')
+        {
+            s--;
+        }
+        while (s < e && src[s] == ' ')
+        {
+            s++;
+        }
         if (!(e - s >= 4 && !strncmp(src + s, "@EOF", 4))) {
             line++;
-            for (; m < c->nlst && c->lst_line[m] <= line; m++) listing_entry(c, m, &nmsg, out);
+            for (; m < c->nlst && c->lst_line[m] <= line; m++)
+            {
+                listing_entry(c, m, &nmsg, out);
+            }
             buf_str(out, "\n@EOF");
         }
     }
-    for (; m < c->nlst; m++) listing_entry(c, m, &nmsg, out);
-    if (!out->p) buf_add(out, "", 0);
+    for (; m < c->nlst; m++)
+    {
+        listing_entry(c, m, &nmsg, out);
+    }
+    if (!out->p)
+    {
+        buf_add(out, "", 0);
+    }
 }
 
 int npl_compile(const char *src, size_t len, npl_result *out) { return npl_compile_ex(src, len, NULL, out); }
@@ -2387,14 +2918,20 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
              * of an ERROR IN ELEMENT that ends it neither; the @LIB line itself is (measured: LB06 LD01 LD04 LD07). The lines
              * of an @MAC block there have no tokens of their own: every line up to the next token is marked (LB06). */
             int last = t->line;
-            if (c.pos + 1 < c.ts.n && c.ts.t[c.pos + 1].line - 1 > last && t->type != TK_EOL) last = c.ts.t[c.pos + 1].line - 1;
+            if (c.pos + 1 < c.ts.n && c.ts.t[c.pos + 1].line - 1 > last && t->type != TK_EOL)
+            {
+                last = c.ts.t[c.pos + 1].line - 1;
+            }
             if (last >= c.nolist_cap) {
                 int nc = last * 2 + 64;
                 c.nolist = (unsigned char *)realloc(c.nolist, (size_t)nc);
                 memset(c.nolist + c.nolist_cap, 0, (size_t)(nc - c.nolist_cap));
                 c.nolist_cap = nc;
             }
-            for (int q = t->line; q <= last; q++) c.nolist[q] = 1;
+            for (int q = t->line; q <= last; q++)
+            {
+                c.nolist[q] = 1;
+            }
         }
         if (c.lib_skip && (t->type == TK_LONG || t->type == TK_ELEMERR)) {      /* the line is read, so it is counted */
             /* a character with no element inside text skipped by a false @LIB is ERROR IN ELEMENT and ends the skip, at any
@@ -2407,8 +2944,19 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
         if (c.lib_skip) {
             /* inside @LIB with a false expression: only @LIB and @ELIB are looked at */
             if (t->type == TK_CMD) {
-                if (!strncmp(t->text, "LIB", 3)) c.lib_depth++;
-                else if (!strncmp(t->text, "ELI", 3)) { if (c.lib_depth) c.lib_depth--; else c.lib_skip = 0; }
+                if (!strncmp(t->text, "LIB", 3))
+                {
+                    c.lib_depth++;
+                }
+                else if (!strncmp(t->text, "ELI", 3)) { if (c.lib_depth)
+                {
+                    c.lib_depth--;
+                }
+                else
+                {
+                    c.lib_skip = 0;
+                }
+                }
                 else if (!t->lost && !t->lexicr) {
                     /* any other command does nothing here: an @MAC starts no block, so the lines after it are read as
                      * source and a bad character there ends the skip (measured: unit J24 line 2813, probe LC02); the
@@ -2418,13 +2966,18 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
                 }
                 adv(&c);
                 adv(&c);
-            } else adv(&c);
+            } else {
+                adv(&c);
+            }
             continue;
         }
         if (t->type == TK_CMD && !strncmp(t->text, "LIB", 3)) {
             Tok *a = peek_at(&c, 1);
             int lv = lib_eval(&c, a->text);
-            if (lv < 0) report(&c, E_LIB_COND, NULL, t, t->line + 1, 1);
+            if (lv < 0)
+            {
+                report(&c, E_LIB_COND, NULL, t, t->line + 1, 1);
+            }
             else if (!lv) { c.lib_skip = 1; c.lib_depth = 0; }
             adv(&c);
             adv(&c);
@@ -2445,18 +2998,30 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
             Tok *eoft = &c.ts.t[c.ts.n - 1];
             c.curline = eoft->line;
             if (c.in_subr) { c.eof_report = 1; report(&c, E_ELEM, "EOF", eoft, eoft->line + 1, 1); c.eof_report = 0; }
-            else report(&c, E_STATEMENT, NULL, eoft, eoft->line + 1, 1);
+            else
+            {
+                report(&c, E_STATEMENT, NULL, eoft, eoft->line + 1, 1);
+            }
         }
         for (i = 0; i < c.mac.n; i++) {
             size_t w = c.mac.p[i] == '\n' ? 2 : 1;
             /* the CR of a line end is the last byte of a block and the LF the first of the next: the block holds the line
              * without its end (measured: unit J07, whose text ends with ")FILL" and no line end) */
-            if (w == 2 && (crlf + 1) % 512 == 0) keep = i;
+            if (w == 2 && (crlf + 1) % 512 == 0)
+            {
+                keep = i;
+            }
             crlf += w;
-            if (crlf % 512 == 0) keep = i + 1;
+            if (crlf % 512 == 0)
+            {
+                keep = i + 1;
+            }
         }
         c.mac.n = keep;
-        if (c.mac.p) c.mac.p[keep] = 0;
+        if (c.mac.p)
+        {
+            c.mac.p[keep] = 0;
+        }
         /* one more empty line when there was no error (measured: E08, M08) */
         console_eof(&c);
     }
@@ -2482,7 +3047,10 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
             size_t crlf = 0, keep = 0;
             for (size_t k = 0; k < lst.n; k++) {
                 crlf += lst.p[k] == '\n' ? 2 : 1;
-                if (crlf % 512 == 0) keep = k + 1;
+                if (crlf % 512 == 0)
+                {
+                    keep = k + 1;
+                }
             }
             lst.n = keep;
             lst.p[keep] = 0;
@@ -2496,7 +3064,10 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
     free(c.nolist);
     out->errors = c.errors;
     out->linemap = c.lmap;
-    for (int i = 0; i < c.nsym; i++) srec_push(&c, &c.sym[i]);
+    for (int i = 0; i < c.nsym; i++)
+    {
+        srec_push(&c, &c.sym[i]);
+    }
     if (c.in_subr) {
         npl_sym *r;
         if (c.nsrec == c.capsrec) {
