@@ -267,6 +267,20 @@ repository with the same extension; it stays or is archived, the owner's call.
 - Gate for step 3: a fresh VS Code with only the `.vsix`, no tool on the PATH, compiles a probe `.npl`, assembles it, boots it in
   `nd100x` and stops at the first NPL line.
 
+## Phase 10: NPL training documentation for new developers (owner, 2026-10-18)
+
+Today `docs/npl` is written for people building the compiler (language by evidence, internals, text format); nothing teaches NPL step by step.
+Form chosen by the owner: a tutorial in `docs/tutorial-npl`, in the format of `docs/tutorial` (PLANC).
+
+- [ ] About 15 short steps, in order: hello (SUBR/RBUS, compile and look at the MAC text), names and numbers, registers, `:=` load and `=:` store, the
+      variable-first rule (a statement that starts with a variable loads it into A first: `V:=A` loads, it does not store; `real-compiler-faults.md` 1.26),
+      IF/ELSE, loops (DO, WHILE, FOR), SUBR and CALL, arrays and POINTER, DISP and BASE, quotes, mixing MAC (`*` lines, `@MAC`), reading the listing
+      and the diagnostics, compile and run from the editor (phase 4b), debug (phase 4c).
+- [ ] Every example is a probe or a unit the real compiler ran; the text shows its real MAC output, never a rewrite.
+- [ ] A ctest compiles every code block of the tutorial with `npl` and compares the text and the console with the stored real-compiler result, so the
+      documents cannot drift (owner, 2026-10-18).
+- [ ] An index page and a link from `vscode-npl/README.md`; plain words, one idea per step, a "what went wrong" box for each trap.
+
 ## Decisions still open (asked through the question tool, recorded here when answered)
 
 - D1 (answered 2026-10-18): way (a), one map file read by the emulators (phase 4c).
