@@ -335,6 +335,8 @@ static int lex_number_tail(const char *ln, size_t *p, char *out, size_t cap)
                 return -1;
             }
             break;
+        default:
+            break;
         }
         if (!put)
         {
@@ -2462,6 +2464,8 @@ static int dexpr(C *c, Toks *ts, int *pi, long *val, char *text, size_t tsz, int
             {
                 snprintf(tx + l, sizeof tx - l, "%c%s", op, nm);
             }
+            break;
+        default:
             break;
         }
         state = next_state[state][cls];

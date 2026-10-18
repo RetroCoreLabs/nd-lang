@@ -70,6 +70,8 @@ static const char *onebit_text(int r)
     case R_O: return "SSO";
     case R_C: return "SSC";
     case R_M: return "SSM";
+    default:
+        break;
     }
     return "";
 }
@@ -167,6 +169,8 @@ static int do_load(C *c, int R, Opnd *o)
             case H_LITERAL: snprintf(mn, sizeof mn, "LD%s", L); emit_literal(c, mn, v); return 0;
             case H_SET: snprintf(mn, sizeof mn, "SA%s", L); emit_num_arg(c, mn, v); return 0;
             case H_BSET: emit_zero_cmd(c, "BSET", cl->arg, onebit_text(R), NULL); return 0;
+            default:
+                break;
             }
         }
         return -1;
@@ -228,6 +232,8 @@ static int do_load(C *c, int R, Opnd *o)
     }
     case O_FLOAT:
         return emit_float(c, R, 'L', o->text);
+    default:
+        break;
     }
     return -1;
 }
@@ -279,6 +285,8 @@ static int do_store(C *c, int R, int zero_primary, Opnd *t)
         emit_var(c, m, t->sym, t->kind == O_CHAIN, 0);
         return 0;
     }
+    default:
+        break;
     }
     return -1;
 }
