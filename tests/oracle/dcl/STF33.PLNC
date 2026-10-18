@@ -1,0 +1,8 @@
+MODULE stf33
+INTEGER ARRAY : stack(0:300)
+INTEGER : or, n
+PROGRAM : main
+INISTACK stack
+1 =: or
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,8 @@
+MODULE stf21
+INTEGER ARRAY : stack(0:300)
+INTEGER : input, n
+PROGRAM : main
+INISTACK stack
+1 =: input
+ENDROUTINE
+ENDMODULE

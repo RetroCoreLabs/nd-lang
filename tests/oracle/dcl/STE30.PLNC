@@ -1,0 +1,8 @@
+MODULE ste30
+INTEGER ARRAY : stack(0:300)
+INTEGER : open, n
+PROGRAM : main
+INISTACK stack
+open =: n
+ENDROUTINE
+ENDMODULE

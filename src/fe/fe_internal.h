@@ -346,6 +346,10 @@ struct fe_sym
     fe_type *type;
     int prio;         /* SY_ROUTINE: strength of a call (11 unless it is an operator) */
     int std;          /* SY_ROUTINE: 1 = a standard routine or word operator */
+    int store_operand; /* SY_ROUTINE, std: as the target of a store the word is ILLEGAL OPERAND FOR
+                          STORE OPERATOR (STG01-STG11, STH01-STH21) */
+    int keeps_meaning; /* SY_ROUTINE, std: a data-element declared with this name does not take
+                          the name over (A6, probes STD01-STD12, STE01-STE48, STF01-STF36) */
     int unknown_type; /* SY_TYPE: made from a name that was not declared, read as the type of
                                 a declaration (unknown-name-2026-10-15.md): an operand is NOT
                                 PREVIOUSLY DECLARED */

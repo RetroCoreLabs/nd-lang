@@ -1,0 +1,8 @@
+MODULE stf28
+INTEGER ARRAY : stack(0:300)
+INTEGER : append, n
+PROGRAM : main
+INISTACK stack
+append + 1 =: n
+ENDROUTINE
+ENDMODULE

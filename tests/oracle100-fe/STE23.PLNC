@@ -1,0 +1,8 @@
+MODULE ste23
+INTEGER ARRAY : stack(0:300)
+INTEGER : succ, n
+PROGRAM : main
+INISTACK stack
+succ(n) =: n
+ENDROUTINE
+ENDMODULE

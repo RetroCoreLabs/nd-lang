@@ -1,0 +1,8 @@
+MODULE ste25
+INTEGER ARRAY : stack(0:300)
+INTEGER : dispose, n
+PROGRAM : main
+INISTACK stack
+1 =: dispose
+ENDROUTINE
+ENDMODULE

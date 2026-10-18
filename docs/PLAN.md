@@ -1,6 +1,6 @@
 # nd-lang - plan
 
-**Next:** phase K. K3 and K4 are closed except LEX77 (needs the macro port, BUGS.md K2-1), T1212 (the real compiler traps) and T1508 (a data-element named like a standard routine, BUGS.md A6, probes STD01-STD12). K5: the PLANC-100 F groups that are not built (`docs/measurements/planc100-f-vs-g-2026-10-18.md`): what follows a scanner error when the next line starts with IF or FOR (FSZ04, FSX05, FSX06, FSY06; the other cases are built, BUGS.md K5-1), STD07/STD11, where F's order check is. The C16 message table is done. Round two of the C standard cleanup (one declaration per line, fixed-width types, no system()) is with four agents. Phase C's other message work waits for K (owner 2026-10-15). B5 (DCL06) and B2 (B3) wait on a run of the real compiler on a CPU that is not nd500x's.
+**Next:** phase K. K3 and K4 are closed except LEX77 (needs the macro port, BUGS.md K2-1), T1212 (the real compiler traps). K5: the PLANC-100 F groups that are not built (`docs/measurements/planc100-f-vs-g-2026-10-18.md`): what follows a scanner error when the next line starts with IF or FOR (FSZ04, FSX05, FSX06, FSY06; the other cases are built, BUGS.md K5-1), where F's order check is. The C16 message table is done. Round two of the C standard cleanup (one declaration per line, fixed-width types, no system()) is with four agents. Phase C's other message work waits for K (owner 2026-10-15). B5 (DCL06) and B2 (B3) wait on a run of the real compiler on a CPU that is not nd500x's.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
@@ -28,7 +28,7 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `tutorial_host` (the tutorial, natively) | 127 of 174; 4 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
 | `ndlink_oracle` | 204 + 1 + 254 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |
 | `e2e_nd100` | 365 of 365 probes match the real object (measured 2026-10-18 after the NOT, SHIFT, ABS, `**`, AND/OR/XOR, WRITE-element, BYTES-store and 32-bit FOR work; 293 before), 222 of 222 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 25 minutes more than the rest (it was 14 before that work added 72 probes that are loaded and run, and about 250 that are compared as objects only) |
-| Message texts word for word (G) | 797 match, 1 open (LEX77); tutorial: 41 match, 2 open (T1212, T1508); PLANC-100 F: 164 match |
+| Message texts word for word (G) | 994 match, 1 open (LEX77); tutorial: 42 match, 1 open (T1212); PLANC-100 F: 270 match |
 
 ## Phases and todos
 

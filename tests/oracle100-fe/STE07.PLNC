@@ -1,0 +1,8 @@
+MODULE ste07
+INTEGER ARRAY : stack(0:300)
+INTEGER : not, n
+PROGRAM : main
+INISTACK stack
+not(n) =: n
+ENDROUTINE
+ENDMODULE

@@ -636,13 +636,16 @@ lets the type through.
 
 ### A6 - A predeclared name that was declared again keeps its old meaning in the real compiler
 
-What is left of A6 (its four checks are built, 2026-10-12:
-`docs/measurements/frontend-2026-10-12.md` sections 2 to 5). `INTEGER : size` gives the
-warning `IDENTIFIER ALREADY SPECIFIED/DECLARED "SIZE"`, and `1 =: size` after it is
-`ILLEGAL OPERAND FOR STORE OPERATOR "SIZE"` in PLANC-500 G (tutorial program `ch15/T1508`):
-the word still means the standard routine. Ours makes the new data-element and compiles the
-store. One word was measured; what the other predeclared names do after such a declaration
-is not known (`name_token` in `src/fe/parse.c` says the same).
+Built 2026-10-18 for what was measured (`docs/measurements/predeclared-names-redeclared-2026-10-18.md`,
+probes STD, STE, STF, STG, STH; PLANC-500 G and PLANC-100 F agree): 13 standard words keep their
+meaning after `INTEGER : w` (the name is not entered), 19 others become the program's variable;
+the store-target check names 13 words. In `declare_how` and the store check of `src/fe/parse.c`;
+T1508 matches. Open, probes kept: why these words (the flag of the real entry is not read);
+INISTACK declared (not measured); the other uses of those words, which ours answers differently
+also when the word is NOT declared (`new =: n` adds a warning, `convert + 1` and `insert + 1`
+are ILLEGAL SYNTAX "<word>": STG05, STG09, STG10); `2 mod 3` with MOD declared (STD06); the
+G-only warning ILLEGAL DATA TYPE "*ELSTR" for `OUTPUT(...)` after `INTEGER : output` (STD07,
+STD11); `1 =: monitor_call` is silent in both real compilers and not in ours (STH12).
 
 ### A9 - Host: the string literal layout fits neither the design nor the ND-500 emitter (FIXED 2026-10-14)
 
