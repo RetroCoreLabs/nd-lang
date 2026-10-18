@@ -6,19 +6,41 @@
 
 #include <stddef.h>
 
-/* Takes the finished assembly text of a file (all its modules) and gives it back with a
- * size written on every jump: ":b" for the one-byte distance, ":h" for the two-byte one,
- * picked the way PLANC-500 G picks them. A size that already stands on a jump is
- * replaced. The caller frees the result with free().
- * Returns NULL when a line of the text part cannot be sized or a jump cannot be written;
- * `err` then holds the reason with the line. Nothing is ever guessed. */
+/**
+ * @brief Gives the finished assembly text of a file (all its modules) back with a size
+ *        written on every jump: ":b" for the one-byte distance, ":h" for the two-byte
+ *        one, picked the way PLANC-500 G picks them.
+ *
+ * A size that already stands on a jump is replaced. Nothing is ever guessed.
+ *
+ * @param text     the assembly text; not changed.
+ * @param len      its length in bytes.
+ * @param out_len  if not NULL, gets the length of the result.
+ * @param err      gets the reason, with the line, when the result is NULL (NULL or errcap 0:
+ *                 no reason).
+ * @param errcap   the size of `err` in bytes.
+ * @return the new text, which the caller frees with free(); NULL when a line of the text
+ *         part cannot be sized, a jump cannot be written or memory ran out.
+ */
 char *nd500_size_jumps(const char *text, size_t len, size_t *out_len, char *err, size_t errcap);
 
-/* Walks assembly text whose jumps carry their sizes and reports every label of the text
- * part with its offset from the start of the text part, then the length of the text part
- * in *text_size. This is the length function of the pass on its own, so that a test can
- * hold it against what the assembler really wrote (tests/bytes/lengths_nd500.c).
- * Returns 0, or -1 with the reason in `err`. */
+/**
+ * @brief Walks assembly text whose jumps carry their sizes and reports every label of the
+ *        text part with its offset from the start of the text part.
+ *
+ * This is the length function of the pass on its own, so that a test can hold it against
+ * what the assembler really wrote (tests/bytes/lengths_nd500.c).
+ *
+ * @param text       the assembly text; not changed.
+ * @param len        its length in bytes.
+ * @param label      called once per label (NULL for none): its name (not NUL-ended), the
+ *                   length of the name and its offset.
+ * @param ctx        passed to `label` as it is.
+ * @param text_size  if not NULL, gets the length of the text part.
+ * @param err        gets the reason when the result is -1 (NULL or errcap 0: no reason).
+ * @param errcap     the size of `err` in bytes.
+ * @return 0, or -1 with the reason in `err`.
+ */
 int nd500_text_labels(const char *text, size_t len,
                       void (*label)(void *ctx, const char *name, size_t name_len, long offset),
                       void *ctx, long *text_size, char *err, size_t errcap);
