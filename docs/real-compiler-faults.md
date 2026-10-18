@@ -309,7 +309,7 @@ The parameter of a STANDARD routine is one word, the address for index 0; the co
 ### 2.21 INPUT of a number after an INPUT of a text gave 0 in probe IN12 (ND-500, not explained)
 `IN12` reads two texts (`INPUT(1,'A4',..)` twice) and then a number (`INPUT(1,'I4',lp.n)`) from the lines `abcd`, `efgh`, `42`: the number is 0. `IN13` with the number alone reads 42 into the same kind of place, and `IN10` reads three texts in a row correctly. Not measured why (the rest of the second line, a blank line, or the library). A blank line between the lines did not change it. The compiled code is the same as ours (the object is equal); only the run is odd. **Ours:** same bytes, so the same run on nd500x.
 
-### 2.17 A jump over more than 32767 bytes is written with the distance modulo 65536, no message (ND-500)
+### 2.22 A jump over more than 32767 bytes is written with the distance modulo 65536, no message (ND-500)
 A jump has only a one-byte and a two-byte form (`docs/be-nd500/byte-differences.md` 8). When the body is longer
 than 32767 bytes PLANC-500 G still writes the two-byte form, with the low 16 bits of the distance, and prints no
 message: 0 diagnostics, the object links. The program then jumps to a wrong place. Probes `be/MJ01` (an `IF` over
@@ -320,7 +320,7 @@ violation (no program capability) at `0x07FFCDCA`), `MJ04` (the `GO` over an `EL
 (`MJ01`, `MJ02`, `MJ04` are the real object); backward is refused by name, because `nd500-as` writes another opcode for
 `LOOPI` (`BF`) and ends with a fault of its own for `GO` backward over 32768 bytes (checked with `go L1:h`).
 
-### 2.18 A component of some bits as a MONITOR_CALL parameter is passed by the address of another byte (ND-500)
+### 2.23 A component of some bits as a MONITOR_CALL parameter is passed by the address of another byte (ND-500)
 `MONITOR_CALL(2B, dev, v.pc)` with `pc` a component of some bits of a RECORD PACKED compiles with 0 diagnostics and
 passes `X LADDR R.K` with K the offset of the pack word plus the first byte that starts at or behind the first bit of
 the component (ceil of the bit number counted from the top, divided by 8): for a component that starts at bit 1 the

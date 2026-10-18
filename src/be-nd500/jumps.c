@@ -1194,7 +1194,7 @@ static int place(items *list, report *r)
          *
          * Rule: a FORWARD long-form jump whose distance is above 32767 is written with
          *   the distance modulo 65536, no message. The program then jumps to a wrong
-         *   place (a real-compiler fault, docs/real-compiler-faults.md 2.17).
+         *   place (a real-compiler fault, docs/real-compiler-faults.md 2.22).
          * Evidence: probes be/MJ01, MJ02, MJ04: the real object has "ADI,2 DATA (#DCLC)+
          *   146644B" (52644) for the IF over a body of that length, and the program run
          *   traps at 0x07FFCDCA; nd500-as writes the same low 16 bits for ":h".

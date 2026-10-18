@@ -889,7 +889,7 @@ test `bytes_nd500_lengths` holds the instruction lengths the pass counts against
 
 **Open:**
 - A jump over more than 32767 bytes (D13, measured 2026-10-18, probes `be/MJ01` to `MJ06`,
-  `real-compiler-faults.md` 2.17): PLANC-500 G writes the two-byte form with the distance modulo 65536 and no
+  `real-compiler-faults.md` 2.22): PLANC-500 G writes the two-byte form with the distance modulo 65536 and no
   message, so the program jumps to a wrong place. **Forward** (an `IF` over a long body, `IF .. ELSE`):
   built, the object is the real one (`MJ01`, `MJ02`, `MJ04`; `MJ01` runs, the other two stop in the real run
   too). **Backward** (a `FOR` loop with a long body `MJ03`, `IF .. THEN GO` back `MJ05`, `GO` back `MJ06`):
@@ -3607,7 +3607,7 @@ in the frame, behind a pointer and in an element of an array of records with a c
 (`PKM01`, `PKM02`, `PKM04` to `PKM08`, `PKM10`, `PKM11`). PLANC-500 G passes the address of a byte that is NOT the
 component's, the first byte that starts at or behind the component's first bit: `X LADDR R.K` with
 K = offset of the pack word + ceil(s / 8), s the first bit counted from the top of the pack word
-(`real-compiler-faults.md` 2.18). 31 one-bit positions (`PKM10`) and six widths (`PKM11`) fit. Not in `e2e_host`: the
+(`real-compiler-faults.md` 2.23). 31 one-bit positions (`PKM10`) and six widths (`PKM11`) fit. Not in `e2e_host`: the
 host program cannot pass such an address.
 **Refused by name, found by the same probes:** a component as the NUMBER of the call (`PKM09`: the real compiler
 passes `IND(B.24B)` as the number, the front end stops at "MONITOR_CALL with a number that is neither a constant nor an

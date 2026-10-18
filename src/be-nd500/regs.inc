@@ -6091,7 +6091,7 @@ static void std_arg(emitter *em, const ir_arg *a, char *src, size_t cap, value *
              *   R.2B R.2B R.4B; PKM01 to PKM08 for a record of the module, in the frame,
              *   behind a pointer (BY3 LADDR W1.1B) and in an element (W4 := 4B; BY RLADDR
              *   va(W4); BY3 LADDR R.1B).
-             * A REAL-COMPILER FAULT, copied (docs/real-compiler-faults.md 2.18): the
+             * A REAL-COMPILER FAULT, copied (docs/real-compiler-faults.md 2.23): the
              *   monitor reads the byte at that address, which is not where the bits are.
              * Limit: an element whose index is worked out was not measured and stops the
              *   compile by name. A row of bits (BITELEM) is refused in the front end.
