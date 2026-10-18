@@ -22,14 +22,24 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { FORM_CLASSIC, FORM_MODERN, FORM_JSON };
+enum
+{
+    FORM_CLASSIC,
+    FORM_MODERN,
+    FORM_JSON
+};
 
 static void json_string(FILE *f, const char *s)
 {
     fputc('"', f);
-    for (; *s; s++) {
+    for (; *s; s++)
+    {
         unsigned char ch = (unsigned char)*s;
-        if (ch == '"' || ch == '\\') { fputc('\\', f); fputc(ch, f); }
+        if (ch == '"' || ch == '\\')
+        {
+            fputc('\\', f);
+            fputc(ch, f);
+        }
         else if (ch < 0x20)
         {
             fprintf(f, "\\u%04x", ch);
@@ -45,16 +55,27 @@ static void json_string(FILE *f, const char *s)
 static void write_json(FILE *f, const char *file, const npl_result *res)
 {
     fputs("[\n", f);
-    for (size_t i = 0; i < res->ndiags; i++) {
+    for (size_t i = 0; i < res->ndiags; i++)
+    {
         const npl_diag *d = &res->diags[i];
-        fputs("  {\"file\": ", f); json_string(f, file);
-        fprintf(f, ", \"severity\": \"%s\"", d->severity == NPL_DIAG_ERROR ? "error" : d->severity == NPL_DIAG_WARNING ? "warning" : "note");
-        fputs(", \"code\": ", f); json_string(f, d->code);
-        fprintf(f, ", \"line\": %d, \"column\": %d, \"endLine\": %d, \"endColumn\": %d", d->line, d->col, d->end_line, d->end_col);
-        fputs(", \"message\": ", f); json_string(f, d->message);
-        fputs(", \"classic\": ", f); json_string(f, d->classic);
-        fputs(", \"routine\": ", f); json_string(f, d->routine);
-        fputs(", \"element\": ", f); json_string(f, d->element);
+        fputs("  {\"file\": ", f);
+        json_string(f, file);
+        fprintf(f, ", \"severity\": \"%s\"",
+                d->severity == NPL_DIAG_ERROR     ? "error"
+                : d->severity == NPL_DIAG_WARNING ? "warning"
+                                                  : "note");
+        fputs(", \"code\": ", f);
+        json_string(f, d->code);
+        fprintf(f, ", \"line\": %d, \"column\": %d, \"endLine\": %d, \"endColumn\": %d", d->line,
+                d->col, d->end_line, d->end_col);
+        fputs(", \"message\": ", f);
+        json_string(f, d->message);
+        fputs(", \"classic\": ", f);
+        json_string(f, d->classic);
+        fputs(", \"routine\": ", f);
+        json_string(f, d->routine);
+        fputs(", \"element\": ", f);
+        json_string(f, d->element);
         fputs(i + 1 < res->ndiags ? "},\n" : "}\n", f);
     }
     fputs("]\n", f);
@@ -62,7 +83,8 @@ static void write_json(FILE *f, const char *file, const npl_result *res)
 
 static void list_errors(void)
 {
-    for (size_t i = 0; i < npl_error_count(); i++) {
+    for (size_t i = 0; i < npl_error_count(); i++)
+    {
         npl_error_info e;
         npl_error_info_at(i, &e);
         printf("%s\t%s\t%s\n", e.code, e.classic, e.plain);
@@ -78,17 +100,29 @@ int main(int argc, char **argv)
     npl_options opt;
     const char *av[8];
     int ac = 0, form = FORM_CLASSIC;
-    const char *list_file = NULL;     /* --list=FILE: the listing, as the real compiler's NAME.LIST */
-    const char *map_file = NULL;      /* --map=FILE: the line map, the fourth file name of the old form, with the messages left on standard error */
-    int tokens = 0;                   /* --tokens: print the tokens of the lexer as JSON and compile nothing */
+    const char *list_file = NULL; /* --list=FILE: the listing, as the real compiler's NAME.LIST */
+    const char *map_file =
+        NULL; /* --map=FILE: the line map, the fourth file name of the old form, with the messages left on standard error */
+    int tokens = 0; /* --tokens: print the tokens of the lexer as JSON and compile nothing */
     memset(&opt, 0, sizeof opt);
-    for (int i = 1; i < argc; i++) {
-        if (!strcmp(argv[i], "--list-errors")) { list_errors(); return 0; }
+    for (int i = 1; i < argc; i++)
+    {
+        if (!strcmp(argv[i], "--list-errors"))
+        {
+            list_errors();
+            return 0;
+        }
         else if (!strcmp(argv[i], "--lsp"))
         {
             return npl_lsp_serve();
         }
-        else if (!strcmp(argv[i], "--grammar")) { char *g = npl_grammar_json(); fputs(g, stdout); free(g); return 0; }
+        else if (!strcmp(argv[i], "--grammar"))
+        {
+            char *g = npl_grammar_json();
+            fputs(g, stdout);
+            free(g);
+            return 0;
+        }
         else if (!strcmp(argv[i], "--tokens"))
         {
             tokens = 1;
@@ -113,21 +147,33 @@ int main(int argc, char **argv)
         {
             map_file = argv[i] + 6;
         }
-        else if (!strncmp(argv[i], "--", 2) && argv[i][2]) { fprintf(stderr, "npl: unknown option %s\n", argv[i]); return 2; }
+        else if (!strncmp(argv[i], "--", 2) && argv[i][2])
+        {
+            fprintf(stderr, "npl: unknown option %s\n", argv[i]);
+            return 2;
+        }
         else if (ac < 8)
         {
             av[ac++] = argv[i];
         }
     }
-    if (ac < 1) {
-        fprintf(stderr, "usage: npl [--messages=classic|modern|json] [--list=OUT.list] IN.npl [OUT.mac [OUT.diag [OUT.map]]]\n       npl --list-errors\n       npl --grammar\n       npl --lsp\n");
+    if (ac < 1)
+    {
+        fprintf(stderr, "usage: npl [--messages=classic|modern|json] [--list=OUT.list] IN.npl "
+                        "[OUT.mac [OUT.diag [OUT.map]]]\n       npl --list-errors\n       npl "
+                        "--grammar\n       npl --lsp\n");
         return 2;
     }
     /* the name - is standard input: the program then needs no file system (the WebAssembly build reads, writes and reports through
      * standard input, output and error alone) */
     f = strcmp(av[0], "-") == 0 ? stdin : fopen(av[0], "rb");
-    if (!f) { perror(av[0]); return 2; }
-    for (;;) {
+    if (!f)
+    {
+        perror(av[0]);
+        return 2;
+    }
+    for (;;)
+    {
         if (n + 4096 > cap)
         {
             size_t ncap = cap ? cap * 2 : 65536;
@@ -152,7 +198,14 @@ int main(int argc, char **argv)
     {
         fclose(f);
     }
-    if (tokens) { char *t = npl_tokens_json(buf ? buf : "", n); fputs(t, stdout); free(t); free(buf); return 0; }
+    if (tokens)
+    {
+        char *t = npl_tokens_json(buf ? buf : "", n);
+        fputs(t, stdout);
+        free(t);
+        free(buf);
+        return 0;
+    }
     opt.modern_messages = form == FORM_MODERN;
     opt.file_name = av[0];
     if (npl_compile_ex(buf ? buf : "", n, &opt, &res) < 0)
@@ -161,12 +214,19 @@ int main(int argc, char **argv)
         free(buf);
         return 2;
     }
-    if (ac > 1) {
+    if (ac > 1)
+    {
         f = fopen(av[1], "wb");
-        if (!f) { perror(av[1]); return 2; }
+        if (!f)
+        {
+            perror(av[1]);
+            return 2;
+        }
         fwrite(res.mac, 1, res.mac_len, f);
         fclose(f);
-    } else {
+    }
+    else
+    {
         fwrite(res.mac, 1, res.mac_len, stdout);
     }
     if (ac > 2)
@@ -177,7 +237,11 @@ int main(int argc, char **argv)
     {
         f = stderr;
     }
-    if (!f) { perror(av[2]); return 2; }
+    if (!f)
+    {
+        perror(av[2]);
+        return 2;
+    }
     if (form == FORM_JSON)
     {
         write_json(f, av[0], &res);
@@ -190,9 +254,11 @@ int main(int argc, char **argv)
     {
         fclose(f);
     }
-    if (ac > 3 || map_file) {
+    if (ac > 3 || map_file)
+    {
         f = fopen(ac > 3 ? av[3] : map_file, "wb");
-        if (f) {
+        if (f)
+        {
             for (size_t i = 0; i < res.nlinemap; i++)
             {
                 fprintf(f, "%d\n", res.linemap[i]);
@@ -200,9 +266,14 @@ int main(int argc, char **argv)
             fclose(f);
         }
     }
-    if (list_file) {
+    if (list_file)
+    {
         f = fopen(list_file, "wb");
-        if (!f) { perror(list_file); return 2; }
+        if (!f)
+        {
+            perror(list_file);
+            return 2;
+        }
         fwrite(res.list, 1, res.list_len, f);
         fclose(f);
     }

@@ -70,14 +70,16 @@ static void *grow_block(void *p, size_t bytes)
     return q;
 }
 
-typedef struct {
+typedef struct
+{
     char *p;
     size_t n, cap;
 } Buf;
 
 static void buf_add(Buf *b, const char *s, size_t n)
 {
-    if (b->n + n + 1 > b->cap) {
+    if (b->n + n + 1 > b->cap)
+    {
         size_t c = b->cap ? b->cap * 2 : 1024;
         while (c < b->n + n + 1)
         {
@@ -86,7 +88,7 @@ static void buf_add(Buf *b, const char *s, size_t n)
         char *np = (char *)grow_block(b->p, c);
         if (!np)
         {
-            return;      /* out of memory: the old text stays and this piece is not added */
+            return; /* out of memory: the old text stays and this piece is not added */
         }
         b->p = np;
         b->cap = c;
@@ -95,7 +97,10 @@ static void buf_add(Buf *b, const char *s, size_t n)
     b->n += n;
     b->p[b->n] = 0;
 }
-static void buf_str(Buf *b, const char *s) { buf_add(b, s, strlen(s)); }
+static void buf_str(Buf *b, const char *s)
+{
+    buf_add(b, s, strlen(s));
+}
 
 /* A new empty string that the caller owns (the text of a token is freed with free). Plain C99 has no strdup. */
 static char *empty_string(void)
@@ -109,51 +114,100 @@ static char *empty_string(void)
 }
 
 /* ---------------------------------------------------------------- registers */
-enum { R_NONE = 0, R_A, R_X, R_T, R_B, R_L, R_D, R_P, R_AD, R_TAD, R_K, R_Z, R_Q, R_O, R_C, R_M };
-static const char *const REGNAME[] = { "", "A", "X", "T", "B", "L", "D", "P", "AD", "TAD", "K", "Z", "Q", "O", "C", "M" };
+enum
+{
+    R_NONE = 0,
+    R_A,
+    R_X,
+    R_T,
+    R_B,
+    R_L,
+    R_D,
+    R_P,
+    R_AD,
+    R_TAD,
+    R_K,
+    R_Z,
+    R_Q,
+    R_O,
+    R_C,
+    R_M
+};
+static const char *const REGNAME[] = {"",   "A",   "X", "T", "B", "L", "D", "P",
+                                      "AD", "TAD", "K", "Z", "Q", "O", "C", "M"};
 
 /* The operators of the lexer, longest first (the lexer takes the first that matches). Shared by the lexer and by
  * npl --grammar, so the editor colours exactly what the compiler reads as an operator. */
-static const char *const OPS[] = { ":=:", ">>=", "<<=", ":=", "=:", "-,", "/\\", "\\/", ">>", "<<", ">=", "<=", "><",
-                                   "+", "-", "*", "/", "=", ">", "<", "(", ")", ",", ".", ":", NULL };
+static const char *const OPS[] = {":=:", ">>=", "<<=", ":=", "=:", "-,", "/\\", "\\/", ">>",
+                                  "<<",  ">=",  "<=",  "><", "+",  "-",  "*",   "/",   "=",
+                                  ">",   "<",   "(",   ")",  ",",  ".",  ":",   NULL};
 
-static int reg_is16(int r) { return r >= R_A && r <= R_P; }
-static int reg_is1bit(int r) { return r >= R_K && r <= R_M; }
+static int reg_is16(int r)
+{
+    return r >= R_A && r <= R_P;
+}
+static int reg_is1bit(int r)
+{
+    return r >= R_K && r <= R_M;
+}
 
 /* ---------------------------------------------------------------- tokens */
 /* TK_FLOAT: the element 3D, a floating constant; text as the scanner writes it into the element buffer (a # is E) */
-enum { TK_LONG, TK_EOF, TK_EOL, TK_SEMI, TK_ID, TK_NUM, TK_OP, TK_QUOTE, TK_STR, TK_STAR, TK_CMD, TK_MACBLK, TK_ELEMERR, TK_FLOAT };
+enum
+{
+    TK_LONG,
+    TK_EOF,
+    TK_EOL,
+    TK_SEMI,
+    TK_ID,
+    TK_NUM,
+    TK_OP,
+    TK_QUOTE,
+    TK_STR,
+    TK_STAR,
+    TK_CMD,
+    TK_MACBLK,
+    TK_ELEMERR,
+    TK_FLOAT
+};
 
-typedef struct {
+typedef struct
+{
     int type;
-    int line;        /* 1-based source line */
-    int col, ecol;   /* start and end column in the line (0-based, end exclusive); the text of a MAC line or command runs to the end of the line */
-    long val;        /* TK_NUM */
-    char text[96];   /* TK_ID: upper case, as written; TK_OP: the operator; TK_QUOTE/STR/STAR/MACBLK: payload */
-    char *big;       /* TK_MACBLK: the lines, owned */
-    int *ev;         /* TK_MACBLK: what the compiler said about its lines, pairs (kind, source line): 1 TOO LONG INPUT LINE, 2 BUFFER FULL */
-    int nev;         /* the number of ints in ev */
-    int cost;        /* TK_NUM: the bytes the number takes in the statement buffer (digits and one more) */
-    int closed;      /* TK_QUOTE: the closing quote was found on the line */
-    int lost;        /* TK_CMD: read inside a declaration that had not ended (@ICR): it has no effect (Y623 Y628 Y631) */
-    size_t next_off; /* TK_CMD: where the line after the command starts in the source, and the lexer's line counter and */
-    int next_line;   /* modes before the command, so the rest can be read again when the command line is lost */
+    int line; /* 1-based source line */
+    int col,
+        ecol; /* start and end column in the line (0-based, end exclusive); the text of a MAC line or command runs to the end of the line */
+    long val; /* TK_NUM */
+    char text
+        [96]; /* TK_ID: upper case, as written; TK_OP: the operator; TK_QUOTE/STR/STAR/MACBLK: payload */
+    char *big; /* TK_MACBLK: the lines, owned */
+    int *
+        ev; /* TK_MACBLK: what the compiler said about its lines, pairs (kind, source line): 1 TOO LONG INPUT LINE, 2 BUFFER FULL */
+    int nev;  /* the number of ints in ev */
+    int cost; /* TK_NUM: the bytes the number takes in the statement buffer (digits and one more) */
+    int closed; /* TK_QUOTE: the closing quote was found on the line */
+    int lost; /* TK_CMD: read inside a declaration that had not ended (@ICR): it has no effect (Y623 Y628 Y631) */
+    size_t
+        next_off; /* TK_CMD: where the line after the command starts in the source, and the lexer's line counter and */
+    int next_line; /* modes before the command, so the rest can be read again when the command line is lost */
     int lexdec, lexicr;
 } Tok;
 
-typedef struct {
+typedef struct
+{
     Tok *t;
     int n, cap;
-    int open_mac;      /* the source ended inside an @MAC block */
-    int open_cmd;      /* the source ended inside a command under @ICR that was waiting for its ; (Y624) */
-    int in_quote;      /* set by the caller: the text is the inside of a quote, so it follows the quote element 3F and a
+    int open_mac; /* the source ended inside an @MAC block */
+    int open_cmd; /* the source ended inside a command under @ICR that was waiting for its ; (Y624) */
+    int in_quote; /* set by the caller: the text is the inside of a quote, so it follows the quote element 3F and a
                         * '*' in it is the multiply, never a MAC line (LEXER_FILL_ELEMENT_BUFFER 0x5D89) */
-    int pcol;          /* column where the token that is being read starts (set by the lexer) */
+    int pcol; /* column where the token that is being read starts (set by the lexer) */
 } Toks;
 
 static Tok *tok_new(Toks *ts, int type, int line)
 {
-    if (ts->n == ts->cap) {
+    if (ts->n == ts->cap)
+    {
         int nc = ts->cap ? ts->cap * 2 : 256;
         Tok *g = (Tok *)grow_block(ts->t, (size_t)nc * sizeof(Tok));
         if (!g)
@@ -191,10 +245,14 @@ static void star_clean(char *t)
     }
 }
 
-static int is_idch(int c) { return isalnum(c) != 0; }
+static int is_idch(int c)
+{
+    return isalnum(c) != 0;
+}
 
 static void lex_source(const char *src, size_t len, Toks *ts);
-static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start, int line0, int dec0, int icr0);
+static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start, int line0,
+                            int dec0, int icr0);
 static int word_of(const char *id);
 static int is_decl_word(const char *id);
 
@@ -205,18 +263,32 @@ static int is_decl_word(const char *id);
  * byte for each quote and its inner elements between; blanks and comments nothing. */
 static int tok_cost(const Tok *t)
 {
-    switch (t->type) {
-    case TK_ID: { size_t n = strlen(t->text); return (int)(n > 5 ? 5 : n) + 1; }
-    case TK_NUM: return t->cost ? t->cost : 2;
-    case TK_FLOAT: return (int)strlen(t->text) + 1;      /* the code byte and the characters written (5E2D, 5E30) */
-    case TK_OP: return 1;
-    case TK_STR: { size_t n = strlen(t->text); return (int)(n >= 2 ? n - 2 : 0) + 1; }
-    case TK_QUOTE: {
+    switch (t->type)
+    {
+    case TK_ID:
+    {
+        size_t n = strlen(t->text);
+        return (int)(n > 5 ? 5 : n) + 1;
+    }
+    case TK_NUM:
+        return t->cost ? t->cost : 2;
+    case TK_FLOAT:
+        return (int)strlen(t->text) + 1; /* the code byte and the characters written (5E2D, 5E30) */
+    case TK_OP:
+        return 1;
+    case TK_STR:
+    {
+        size_t n = strlen(t->text);
+        return (int)(n >= 2 ? n - 2 : 0) + 1;
+    }
+    case TK_QUOTE:
+    {
         if (t->cost)
         {
-            return t->cost;      /* worked out in the lexer from the whole text: text[] keeps 95 characters only */
+            return t
+                ->cost; /* worked out in the lexer from the whole text: text[] keeps 95 characters only */
         }
-        Toks sub = { 0 };
+        Toks sub = {0};
         int sum = 1 + (t->closed ? 1 : 0);
         lex_source(t->text, strlen(t->text), &sub);
         for (int i = 0; i < sub.n; i++)
@@ -226,7 +298,8 @@ static int tok_cost(const Tok *t)
         free(sub.t);
         return sum;
     }
-    default: return 0;
+    default:
+        return 0;
     }
 }
 
@@ -254,12 +327,15 @@ static int lex_illegal_char(unsigned char c)
 /* ERROR IN ELEMENT for an illegal character: the tokens of the statement it is in are dropped, the error token is written,
  * and the next source line (from i on) is lost unless it is a command line (as after a line that is too long, F05).
  * Measured: Y659..Y663, Y670; Y665 in a quote. */
-static void lex_element_error(Toks *ts, const char *src, size_t len, size_t i, int line, int *skip_next_line)
+static void lex_element_error(Toks *ts, const char *src, size_t len, size_t i, int line,
+                              int *skip_next_line)
 {
     size_t q = i;
-    while (ts->n > 0) {
+    while (ts->n > 0)
+    {
         int ty = ts->t[ts->n - 1].type;
-        if (ty == TK_SEMI || ty == TK_EOL || ty == TK_STR || ty == TK_STAR || ty == TK_MACBLK || ty == TK_LONG || ty == TK_ELEMERR)
+        if (ty == TK_SEMI || ty == TK_EOL || ty == TK_STR || ty == TK_STAR || ty == TK_MACBLK ||
+            ty == TK_LONG || ty == TK_ELEMERR)
         {
             break;
         }
@@ -272,7 +348,7 @@ static void lex_element_error(Toks *ts, const char *src, size_t len, size_t i, i
     }
     if (!(q < len && src[q] == '@'))
     {
-        *skip_next_line = 2;      /* 2: the lost line is still read for a bad character */
+        *skip_next_line = 2; /* 2: the lost line is still read for a bad character */
     }
 }
 
@@ -289,19 +365,34 @@ static int lex_number_tail(const char *ln, size_t *p, char *out, size_t cap)
 {
     size_t q = *p, w = strlen(out);
     int state = 2;
-    for (;;) {
+    for (;;)
+    {
         unsigned char ch = (unsigned char)ln[q];
-        int cls = ch >= 'A' && ch <= 'Z' ? 0 : ch >= '0' && ch <= '9' ? 1 : ch == '&' ? 2 : ch == '.' ? 3 : ch == '#' ? 4 :
-                  ch == '-' ? 5 : 6;
+        int cls = ch >= 'A' && ch <= 'Z'   ? 0
+                  : ch >= '0' && ch <= '9' ? 1
+                  : ch == '&'              ? 2
+                  : ch == '.'              ? 3
+                  : ch == '#'              ? 4
+                  : ch == '-'              ? 5
+                                           : 6;
         int put = 0;
-        switch (state) {
+        switch (state)
+        {
         case 2:
             if (cls == 2)
             {
                 return -1;
             }
-            if (cls == 3) { put = '.'; state = 3; }
-            else if (cls == 4) { put = 'E'; state = 4; }
+            if (cls == 3)
+            {
+                put = '.';
+                state = 3;
+            }
+            else if (cls == 4)
+            {
+                put = 'E';
+                state = 4;
+            }
             else
             {
                 return 0;
@@ -312,14 +403,22 @@ static int lex_number_tail(const char *ln, size_t *p, char *out, size_t cap)
             {
                 put = ch;
             }
-            else if (cls == 4) { put = 'E'; state = 4; }
+            else if (cls == 4)
+            {
+                put = 'E';
+                state = 4;
+            }
             else if (cls == 0 || cls == 2 || cls == 3)
             {
                 return -1;
             }
             break;
         case 4:
-            if (cls == 1 || cls == 5) { put = ch; state = 5; }
+            if (cls == 1 || cls == 5)
+            {
+                put = ch;
+                state = 5;
+            }
             else
             {
                 return -1;
@@ -353,25 +452,34 @@ static int lex_number_tail(const char *ln, size_t *p, char *out, size_t cap)
     return 1;
 }
 
-static void lex_source(const char *src, size_t len, Toks *ts) { lex_source_from(src, len, ts, 0, 0, 0, 0); }
+static void lex_source(const char *src, size_t len, Toks *ts)
+{
+    lex_source_from(src, len, ts, 0, 0, 0, 0);
+}
 
 /* Reads the source from the byte start on, with the line counter and the @DEC and @ICR modes given. The real compiler reads a
  * line when the statement before it is done; ours reads the whole source first, so a line that is lost after it was read
  * (a command line swallowed by an error) is undone by reading the rest again from the line after it (see lose_command). */
-static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start, int line0, int dec0, int icr0)
+static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start, int line0,
+                            int dec0, int icr0)
 {
     int dec = dec0, icr = icr0, line = line0, icr_cost = 0;
     size_t i = start;
     int in_mac = 0;
-    Buf macbuf = { 0, 0, 0 };
+    Buf macbuf = {0, 0, 0};
     int mac_line = 0;
     int skip_next_line = 0;
-    int cmd_tok = -1;      /* the TK_CMD token whose text goes on to a ; on a later line (its val: the line where it ends) */
-    int cmd_open = 0;      /* under @ICR a command line with no ; goes on over the next lines up to a ; (Y624..Y628, M08) */
-    int *mac_ev = NULL, mac_nev = 0, mac_drop = 0;      /* the events of the block being read */
-    int str_open = -1;     /* the TK_STR token of a 'text' that did not end on its line: it goes on over the next lines */
-    int hash_tok = -1, hash_need = 0;     /* a # constant that still needs a character from the next line */
-    int eol_used = 0;      /* a # constant took this line's end as its CR: the line gives no end of statement */
+    int cmd_tok =
+        -1; /* the TK_CMD token whose text goes on to a ; on a later line (its val: the line where it ends) */
+    int cmd_open =
+        0; /* under @ICR a command line with no ; goes on over the next lines up to a ; (Y624..Y628, M08) */
+    int *mac_ev = NULL, mac_nev = 0, mac_drop = 0; /* the events of the block being read */
+    int str_open =
+        -1; /* the TK_STR token of a 'text' that did not end on its line: it goes on over the next lines */
+    int hash_tok = -1,
+        hash_need = 0; /* a # constant that still needs a character from the next line */
+    int eol_used =
+        0; /* a # constant took this line's end as its CR: the line gives no end of statement */
     if (ts->cap == 0)
     {
         /* room for the first 256 tokens now, so that tok_new always has a token to fall back on */
@@ -382,7 +490,8 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
         }
         ts->cap = 256;
     }
-    while (i < len) {
+    while (i < len)
+    {
         size_t e = i;
         while (e < len && src[e] != '\n')
         {
@@ -408,11 +517,16 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
         i = e < len ? e + 1 : e;
         line++;
         int long_line = 0, rem_chars = 0;
-        if (cmd_open) {
+        if (cmd_open)
+        {
             /* the lines up to the ; belong to the command before them and are not read as source (measured: Y624 Y625
              * Y626, @CR then RBUS and the appended @EOF; are its text, END OF FILE; Y628, @CR then A:=1; writes no code) */
             char *semi = strchr(ln, ';');
-            if (!semi) { free(ln); continue; }
+            if (!semi)
+            {
+                free(ln);
+                continue;
+            }
             cmd_open = 0;
             if (cmd_tok >= 0)
             {
@@ -421,11 +535,13 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
             memmove(ln, semi + 1, strlen(semi + 1) + 1);
             ll = strlen(ln);
         }
-        if (skip_next_line) {
+        if (skip_next_line)
+        {
             /* the line after a long line with a leftover of 2 or more characters is lost with it (Y167, Y168) */
             int scan = skip_next_line == 2;
             skip_next_line = 0;
-            if (scan) {
+            if (scan)
+            {
                 /* the line after an ERROR IN ELEMENT is lost, but its first statement (up to the first ;) is read through the
                  * element scanner, as the error recovery reads one statement into its buffer: a bad character there is an
                  * ERROR IN ELEMENT of its own, and then the line after it is lost the same way (measured: EE01 EE03 EE07 EE09
@@ -438,13 +554,16 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                 }
                 if (ln[q] == '*')
                 {
-                    q = strlen(ln);    /* a MAC line is copied, not read as elements (unit J02 line 360) */
+                    q = strlen(
+                        ln); /* a MAC line is copied, not read as elements (unit J02 line 360) */
                 }
-                while (ln[q] && ln[q] != ';' && ln[q] != '%' && !lex_illegal_char((unsigned char)ln[q]))
+                while (ln[q] && ln[q] != ';' && ln[q] != '%' &&
+                       !lex_illegal_char((unsigned char)ln[q]))
                 {
                     q++;
                 }
-                if (ln[q] && lex_illegal_char((unsigned char)ln[q])) {
+                if (ln[q] && lex_illegal_char((unsigned char)ln[q]))
+                {
                     tok_new(ts, TK_ELEMERR, line);
                     tok_new(ts, TK_EOL, line);
                     {
@@ -464,7 +583,8 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
             continue;
         }
         eol_used = 0;
-        if (hash_tok >= 0 && ll > 0) {
+        if (hash_tok >= 0 && ll > 0)
+        {
             /* # at the end of the line before: its second character is the first one of this line (Y719) */
             Tok *k = &ts->t[hash_tok];
             k->val = (k->val << 8) | (unsigned char)ln[0];
@@ -473,7 +593,8 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
             memmove(ln, ln + 1, ll);
             ll--;
         }
-        if (str_open >= 0) {
+        if (str_open >= 0)
+        {
             /* a 'text' copies every character up to the next ', the line end too (5E6A): the CR is part of the text and
              * the MAC file gets the text over two lines, 'AB / CD' (measured: Y683, Y668) */
             Tok *k = &ts->t[str_open];
@@ -488,67 +609,94 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
             {
                 k->text[w++] = ln[j];
             }
-            if (!q) { k->text[w] = 0; free(ln); continue; }
+            if (!q)
+            {
+                k->text[w] = 0;
+                free(ln);
+                continue;
+            }
             k->text[w++] = '\'';
             k->text[w] = 0;
             str_open = -1;
             memmove(ln, q + 1, strlen(q + 1) + 1);
             ll = strlen(ln);
         }
-        if (ll >= 128 && !in_mac) {
+        if (ll >= 128 && !in_mac)
+        {
             rem_chars = (int)ll - 127;
             /* the real compiler reads a line of at most 127 characters (measured: U02, U06): "***** TOO LONG INPUT LINE" */
-            long_line = 1;       /* the rest of the line counts as a line of its own for the numbers in the messages (U21) */
+            long_line =
+                1; /* the rest of the line counts as a line of its own for the numbers in the messages (U21) */
             tok_new(ts, TK_LONG, line);
             ln[127] = 0;
             ll = 127;
         }
 
-        if (in_mac) {
+        if (in_mac)
+        {
             /* @MAC ... : raw lines up to a line that holds only @ */
             size_t s = 0;
             while (ln[s] == ' ')
             {
                 s++;
             }
-            if (ln[s] == '@' && ln[s + 1] == 0) {
+            if (ln[s] == '@' && ln[s + 1] == 0)
+            {
                 Tok *k = tok_new(ts, TK_MACBLK, mac_line);
                 k->big = macbuf.p ? macbuf.p : empty_string();
-                k->ev = mac_ev; k->nev = mac_nev;
-                mac_ev = NULL; mac_nev = 0; mac_drop = 0;
-                macbuf.p = NULL; macbuf.n = macbuf.cap = 0;
+                k->ev = mac_ev;
+                k->nev = mac_nev;
+                mac_ev = NULL;
+                mac_nev = 0;
+                mac_drop = 0;
+                macbuf.p = NULL;
+                macbuf.n = macbuf.cap = 0;
                 in_mac = 0;
-            } else if (mac_drop) {
-                mac_drop = 0;                    /* the line after a line that overflowed the buffer is lost with it */
-            } else {
+            }
+            else if (mac_drop)
+            {
+                mac_drop = 0; /* the line after a line that overflowed the buffer is lost with it */
+            }
+            else
+            {
                 /* The lines of a block go through the same reading as every other line (measured: unit U06): a line of 128
                  * or more characters gives TOO LONG INPUT LINE and is cut to 127; a line of 127 gives ERROR, BUFFER FULL
                  * (the line and its end do not fit in the 128 bytes); such a line is written as an empty one, and after a
                  * line of exactly 127 the next line is lost too. */
                 size_t rl = strlen(ln);
-                if (rl >= 127) {
+                if (rl >= 127)
+                {
                     /* the line is not copied: its place in the text is the empty line that the error itself writes, so the
                      * events carry the place in the text where they happened (kind, line, offset) */
                     int *grown = (int *)grow_block(mac_ev, (size_t)(mac_nev + 6) * sizeof(int));
                     int line0 = line;
                     if (grown)
                     {
-                        mac_ev = grown;      /* out of memory: the events are not kept */
+                        mac_ev = grown; /* out of memory: the events are not kept */
                     }
-                    if (rl >= 128) {
+                    if (rl >= 128)
+                    {
                         if (grown)
                         {
-                            mac_ev[mac_nev++] = 1; mac_ev[mac_nev++] = line; mac_ev[mac_nev++] = (int)macbuf.n;
+                            mac_ev[mac_nev++] = 1;
+                            mac_ev[mac_nev++] = line;
+                            mac_ev[mac_nev++] = (int)macbuf.n;
                         }
-                        line++;                       /* the rest counts as a line of its own, as elsewhere */
-                    } else {
+                        line++; /* the rest counts as a line of its own, as elsewhere */
+                    }
+                    else
+                    {
                         mac_drop = 1;
                     }
                     if (grown)
                     {
-                        mac_ev[mac_nev++] = 2; mac_ev[mac_nev++] = line0; mac_ev[mac_nev++] = (int)macbuf.n;
+                        mac_ev[mac_nev++] = 2;
+                        mac_ev[mac_nev++] = line0;
+                        mac_ev[mac_nev++] = (int)macbuf.n;
                     }
-                } else {
+                }
+                else
+                {
                     buf_str(&macbuf, ln);
                     buf_str(&macbuf, "\n");
                 }
@@ -558,16 +706,19 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
         }
 
         size_t p = 0;
-        int first_tok = ts->n;           /* the tokens of this line start here */
+        int first_tok = ts->n; /* the tokens of this line start here */
         ts->pcol = 0;
         while (ln[p] == ' ' || ln[p] == '\t')
         {
             p++;
         }
         ts->pcol = (int)p;
-        if (ln[p] == '*' && !ts->in_quote && !(icr && ts->n > 0 && ts->t[ts->n - 1].type != TK_SEMI && ts->t[ts->n - 1].type != TK_STAR &&
-                              ts->t[ts->n - 1].type != TK_STR && ts->t[ts->n - 1].type != TK_CMD && ts->t[ts->n - 1].type != TK_EOL &&
-                              !(ts->t[ts->n - 1].type == TK_OP && !strcmp(ts->t[ts->n - 1].text, ":")))) {
+        if (ln[p] == '*' && !ts->in_quote &&
+            !(icr && ts->n > 0 && ts->t[ts->n - 1].type != TK_SEMI &&
+              ts->t[ts->n - 1].type != TK_STAR && ts->t[ts->n - 1].type != TK_STR &&
+              ts->t[ts->n - 1].type != TK_CMD && ts->t[ts->n - 1].type != TK_EOL &&
+              !(ts->t[ts->n - 1].type == TK_OP && !strcmp(ts->t[ts->n - 1].text, ":"))))
+        {
             /* inline MAC line: the rest of the line, as it stands. Under @ICR a line break does not end the statement,
              * so a * at the start of a line is only a MAC line when the statement before it has ended with a ; (or a
              * MAC line or a command); else the * belongs to that statement (measured: Y272, Y273, Y276; U38) */
@@ -577,7 +728,8 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
             free(ln);
             continue;
         }
-        if (ln[p] == '@') {
+        if (ln[p] == '@')
+        {
             Tok *k = tok_new(ts, TK_CMD, line);
             size_t q = p + 1, w = 0;
             while (ln[q] && ln[q] != ' ' && ln[q] != ';' && w < 20)
@@ -609,23 +761,28 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
             k->next_line = line;
             k->lexdec = dec;
             k->lexicr = icr;
-            if (icr) {
+            if (icr)
+            {
                 /* under @ICR a command inside a declaration list that has not ended is lost with the error it makes: it does
                  * nothing (measured: Y623 and Y628 @CR, Y631 @DEC, after INTEGER V, + line break + W) */
-                int s = ts->n - 3;            /* the token before the command (k and r are the last two) */
-                while (s >= 0 && ts->t[s].type != TK_SEMI && ts->t[s].type != TK_STR && ts->t[s].type != TK_STAR &&
-                       ts->t[s].type != TK_EOL && ts->t[s].type != TK_MACBLK)
+                int s = ts->n - 3; /* the token before the command (k and r are the last two) */
+                while (s >= 0 && ts->t[s].type != TK_SEMI && ts->t[s].type != TK_STR &&
+                       ts->t[s].type != TK_STAR && ts->t[s].type != TK_EOL &&
+                       ts->t[s].type != TK_MACBLK)
                 {
                     s--;
                 }
-                if (s + 1 < ts->n - 2 && ts->t[s + 1].type == TK_ID) {
+                if (s + 1 < ts->n - 2 && ts->t[s + 1].type == TK_ID)
+                {
                     if (is_decl_word(ts->t[s + 1].text))
                     {
                         k->lost = 1;
                     }
                 }
             }
-            if (k->lost) { /* no effect */ }
+            if (k->lost)
+            { /* no effect */
+            }
             else if (!strcmp(k->text, "DEC"))
             {
                 dec = 1;
@@ -642,26 +799,41 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
             {
                 icr = 0;
             }
-            else if (!strcmp(k->text, "MAC")) { in_mac = 1; mac_line = line; }
+            else if (!strcmp(k->text, "MAC"))
+            {
+                in_mac = 1;
+                mac_line = line;
+            }
             k->val = line;
-            if (was_icr && !has_semi && !in_mac) { cmd_open = 1; cmd_tok = (int)(k - ts->t); }
+            if (was_icr && !has_semi && !in_mac)
+            {
+                cmd_open = 1;
+                cmd_tok = (int)(k - ts->t);
+            }
             free(ln);
             continue;
         }
 
-        while (ln[p]) {
+        while (ln[p])
+        {
             unsigned char c = (unsigned char)ln[p];
             if (ts->n > 0 && ts->t[ts->n - 1].line == line && ts->t[ts->n - 1].ecol < 0)
             {
-                ts->t[ts->n - 1].ecol = (int)p;      /* the token before ends where this one is looked for */
+                ts->t[ts->n - 1].ecol =
+                    (int)p; /* the token before ends where this one is looked for */
             }
             ts->pcol = (int)p;
-            if (c == ' ' || c == '\t') { p++; continue; }
+            if (c == ' ' || c == '\t')
+            {
+                p++;
+                continue;
+            }
             if (c == '%')
             {
-                break;                       /* comment to end of line */
+                break; /* comment to end of line */
             }
-            if (lex_illegal_char(c)) {
+            if (lex_illegal_char(c))
+            {
                 /* A character the real lexer has no element for (LEXER_CHAR_TABLE 0x5E8A gives FFFF for ! and $, and
                  * lowercase letters, [ ] ^ _ and the rest go to 0x5DE0): ERROR IN ELEMENT. The statement it is in is dropped
                  * (A:=1! writes no SAA 1) and the next line is lost with it, as after a line that is too long (measured:
@@ -669,8 +841,15 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                 lex_element_error(ts, src, len, i, line, &skip_next_line);
                 break;
             }
-            if (c == ';') { tok_new(ts, TK_SEMI, line); p++; continue; }
-            if (c == '@' && ts->n > 0 && ts->t[ts->n - 1].type == TK_SEMI && ts->t[ts->n - 1].line == line) {
+            if (c == ';')
+            {
+                tok_new(ts, TK_SEMI, line);
+                p++;
+                continue;
+            }
+            if (c == '@' && ts->n > 0 && ts->t[ts->n - 1].type == TK_SEMI &&
+                ts->t[ts->n - 1].line == line)
+            {
                 /* a command right after a ; is a command too, and the line ends with it: ;@CR; (measured: Y269, Y270, U35) */
                 Tok *k = tok_new(ts, TK_CMD, line);
                 size_t q = p + 1, w = 0;
@@ -684,7 +863,9 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                     q++;
                 }
                 {
-                    int ki = (int)(k - ts->t);             /* tok_new may move the token array: k is taken again by index */
+                    int ki =
+                        (int)(k -
+                              ts->t); /* tok_new may move the token array: k is taken again by index */
                     Tok *r = tok_new(ts, TK_STR, line);
                     k = &ts->t[ki];
                     size_t rw = 0;
@@ -716,22 +897,27 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                 }
                 break;
             }
-            if (c == '*' && !ts->in_quote && (ts->n == 0 || ts->t[ts->n - 1].type == TK_SEMI || ts->t[ts->n - 1].type == TK_EOL ||
-                             (ts->t[ts->n - 1].type == TK_OP && !strcmp(ts->t[ts->n - 1].text, ":")))) {
+            if (c == '*' && !ts->in_quote &&
+                (ts->n == 0 || ts->t[ts->n - 1].type == TK_SEMI ||
+                 ts->t[ts->n - 1].type == TK_EOL ||
+                 (ts->t[ts->n - 1].type == TK_OP && !strcmp(ts->t[ts->n - 1].text, ":"))))
+            {
                 /* an inline MAC statement after a semicolon or a label: the rest of the line (manual 2.4) */
                 Tok *k = tok_new(ts, TK_STAR, line);
                 str_set(k->text, sizeof k->text, ln + p + 1);
                 star_clean(k->text);
                 break;
             }
-            if (c == '"') {
+            if (c == '"')
+            {
                 Tok *k = tok_new(ts, TK_QUOTE, line);
                 size_t w = 0;
                 p++;
                 size_t qstart = p;
                 /* the text of a quote runs to the closing quote, or to the semicolon that ends the statement, or to the end of
                  * the line (measured: Q08, Z1, Z7) */
-                while (ln[p] && ln[p] != '"' && ln[p] != ';' && ln[p] != '%') {
+                while (ln[p] && ln[p] != '"' && ln[p] != ';' && ln[p] != '%')
+                {
                     /* the inside of a quote is read with the same character rules as any element: a character with no
                      * element is ERROR IN ELEMENT here too (measured: Y665, a control character in a quote) */
                     if (lex_illegal_char((unsigned char)ln[p]))
@@ -744,23 +930,29 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                     }
                     p++;
                 }
-                if (ln[p] && lex_illegal_char((unsigned char)ln[p])) {
+                if (ln[p] && lex_illegal_char((unsigned char)ln[p]))
+                {
                     lex_element_error(ts, src, len, i, line, &skip_next_line);
                     break;
                 }
-                if (ln[p] == '"') { p++; k->closed = 1; }
+                if (ln[p] == '"')
+                {
+                    p++;
+                    k->closed = 1;
+                }
                 k->text[w] = 0;
                 {
                     /* the bytes the quote takes in the 128 byte statement buffer follow the WHOLE text, not the 95 characters
                      * text[] keeps (J03 line 454: 127 characters of names give BUFFER FULL) */
                     size_t tl = p - qstart - (k->closed ? 1 : 0);
-                    if (tl > w) {
+                    if (tl > w)
+                    {
                         char *full = (char *)malloc(tl + 1);
-                        Toks sub = { 0 };
+                        Toks sub = {0};
                         int sum = 1 + (k->closed ? 1 : 0);
                         if (!full)
                         {
-                            s_oom = 1;      /* the cost of the long quote is not counted */
+                            s_oom = 1; /* the cost of the long quote is not counted */
                         }
                         else
                         {
@@ -777,7 +969,8 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                         }
                     }
                 }
-                if (!k->closed) {
+                if (!k->closed)
+                {
                     /* not closed: a comment after it is a comment (U01 FLDNO; "FLDNO;FLDNO=277;"  % ... "FTX" ...), and the blanks
                      * before the end are nothing (Z6) */
                     while (w && k->text[w - 1] == ' ')
@@ -787,26 +980,34 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                 }
                 continue;
             }
-            if (c == '\'') {
+            if (c == '\'')
+            {
                 Tok *k = tok_new(ts, TK_STR, line);
                 size_t w = 0;
                 k->text[w++] = '\'';
                 p++;
-                while (ln[p] && ln[p] != '\'') { if (w < sizeof k->text - 2)
+                while (ln[p] && ln[p] != '\'')
                 {
-                    k->text[w++] = ln[p];
+                    if (w < sizeof k->text - 2)
+                    {
+                        k->text[w++] = ln[p];
+                    }
+                    p++;
                 }
-                p++; }
-                if (ln[p] == '\'') {
+                if (ln[p] == '\'')
+                {
                     p++;
                     k->text[w++] = '\'';
-                } else {
-                    str_open = (int)(k - ts->t);      /* goes on at the next line */
+                }
+                else
+                {
+                    str_open = (int)(k - ts->t); /* goes on at the next line */
                 }
                 k->text[w] = 0;
                 continue;
             }
-            if (c == '#') {
+            if (c == '#')
+            {
                 /* #AB two characters, ##A one (5E46): they are taken from the source as they come, the line end too, as
                  * CR (015). Then the line end has been used and the statement goes on at the next line: #A at the end
                  * of a line is 40415, ## is 15, and # alone takes CR and the first character of the next line
@@ -817,34 +1018,48 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                 k->cost = 3;
                 k->val = 0;
                 hash_need = one ? 1 : 2;
-                while (hash_need > 0) {
+                while (hash_need > 0)
+                {
                     int ch = q < ll ? (unsigned char)ln[q] : '\r';
                     k->val = (k->val << 8) | ch;
                     hash_need--;
-                    if (q >= ll) { eol_used = 1; break; }
+                    if (q >= ll)
+                    {
+                        eol_used = 1;
+                        break;
+                    }
                     q++;
                 }
                 if (hash_need > 0)
                 {
-                    hash_tok = (int)(k - ts->t);     /* the rest comes from the next line */
+                    hash_tok = (int)(k - ts->t); /* the rest comes from the next line */
                 }
                 p = q;
                 continue;
             }
-            if (c == '&') {
+            if (c == '&')
+            {
                 size_t q = p + 1;
                 char fl[96] = "";
                 size_t fw = 0;
                 int tail;
-                while (ln[q] >= '0' && ln[q] <= '9') { if (fw < sizeof fl - 1)
+                while (ln[q] >= '0' && ln[q] <= '9')
                 {
-                    fl[fw++] = ln[q];
+                    if (fw < sizeof fl - 1)
+                    {
+                        fl[fw++] = ln[q];
+                    }
+                    q++;
                 }
-                q++; }
                 fl[fw] = 0;
                 tail = lex_number_tail(ln, &q, fl, sizeof fl);
-                if (tail < 0) { lex_element_error(ts, src, len, i, line, &skip_next_line); break; }
-                if (tail > 0) {
+                if (tail < 0)
+                {
+                    lex_element_error(ts, src, len, i, line, &skip_next_line);
+                    break;
+                }
+                if (tail > 0)
+                {
                     /* &1.5 : the & only sets the octal mode (5E20), the element is the floating constant (Y698) */
                     Tok *k = tok_new(ts, TK_FLOAT, line);
                     snprintf(k->text, sizeof k->text, "%s", fl);
@@ -854,20 +1069,29 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                 Tok *k = tok_new(ts, TK_NUM, line);
                 p++;
                 long v = 0;
-                k->cost = 1;                          /* the & itself */
-                while (ln[p] >= '0' && ln[p] <= '7') { v = v * 8 + (ln[p++] - '0'); k->cost++; }
+                k->cost = 1; /* the & itself */
+                while (ln[p] >= '0' && ln[p] <= '7')
+                {
+                    v = v * 8 + (ln[p++] - '0');
+                    k->cost++;
+                }
                 k->val = v;
                 continue;
             }
-            if (isdigit(c)) {
+            if (isdigit(c))
+            {
                 size_t q = p;
                 int hasalpha = 0;
-                while (is_idch((unsigned char)ln[q])) { if (isalpha((unsigned char)ln[q]))
+                while (is_idch((unsigned char)ln[q]))
                 {
-                    hasalpha = 1;
+                    if (isalpha((unsigned char)ln[q]))
+                    {
+                        hasalpha = 1;
+                    }
+                    q++;
                 }
-                q++; }
-                if (hasalpha) {
+                if (hasalpha)
+                {
                     Tok *k = tok_new(ts, TK_ID, line);
                     size_t w = 0;
                     for (; p < q && w < sizeof k->text - 1; p++)
@@ -875,22 +1099,30 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                         k->text[w++] = (char)toupper((unsigned char)ln[p]);
                     }
                     k->text[w] = 0;
-                } else {
+                }
+                else
+                {
                     char fl[96];
                     size_t fq = q;
                     int tail;
                     snprintf(fl, sizeof fl, "%.*s", (int)(q - p), ln + p);
                     tail = lex_number_tail(ln, &fq, fl, sizeof fl);
-                    if (tail < 0) { lex_element_error(ts, src, len, i, line, &skip_next_line); break; }
-                    if (tail > 0) {
+                    if (tail < 0)
+                    {
+                        lex_element_error(ts, src, len, i, line, &skip_next_line);
+                        break;
+                    }
+                    if (tail > 0)
+                    {
                         Tok *f = tok_new(ts, TK_FLOAT, line);
                         snprintf(f->text, sizeof f->text, "%s", fl);
                         p = fq;
                         continue;
                     }
                     Tok *k = tok_new(ts, TK_NUM, line);
-                    unsigned long v = 0;           /* unsigned: a number of a hundred digits wraps, it does not overflow */
-                    k->cost = (int)(q - p) + 1;       /* every digit and one more (measured: T1..T7) */
+                    unsigned long v =
+                        0; /* unsigned: a number of a hundred digits wraps, it does not overflow */
+                    k->cost = (int)(q - p) + 1; /* every digit and one more (measured: T1..T7) */
                     for (; p < q; p++)
                     {
                         v = v * (dec ? 10u : 8u) + (unsigned long)(ln[p] - '0');
@@ -899,22 +1131,28 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                 }
                 continue;
             }
-            if (isalpha(c)) {
+            if (isalpha(c))
+            {
                 Tok *k = tok_new(ts, TK_ID, line);
                 size_t w = 0;
-                while (is_idch((unsigned char)ln[p])) { if (w < sizeof k->text - 1)
+                while (is_idch((unsigned char)ln[p]))
                 {
-                    k->text[w++] = (char)toupper((unsigned char)ln[p]);
+                    if (w < sizeof k->text - 1)
+                    {
+                        k->text[w++] = (char)toupper((unsigned char)ln[p]);
+                    }
+                    p++;
                 }
-                p++; }
                 k->text[w] = 0;
                 continue;
             }
             /* operators (the table OPS, shared with npl --grammar) */
             int found = 0;
-            for (int o = 0; OPS[o]; o++) {
+            for (int o = 0; OPS[o]; o++)
+            {
                 size_t ol = strlen(OPS[o]);
-                if (!strncmp(ln + p, OPS[o], ol)) {
+                if (!strncmp(ln + p, OPS[o], ol))
+                {
                     Tok *k = tok_new(ts, TK_OP, line);
                     str_set(k->text, sizeof k->text, OPS[o]);
                     p += ol;
@@ -922,35 +1160,58 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                     break;
                 }
             }
-            if (!found) {
+            if (!found)
+            {
                 Tok *k = tok_new(ts, TK_OP, line);
                 k->text[0] = (char)c;
                 k->text[1] = 0;
                 p++;
             }
         }
-        if (ts->n > 0 && ts->t[ts->n - 1].line == line && ts->t[ts->n - 1].ecol < 0 && ts->t[ts->n - 1].type != TK_STAR && ts->t[ts->n - 1].type != TK_CMD && ts->t[ts->n - 1].type != TK_STR)
+        if (ts->n > 0 && ts->t[ts->n - 1].line == line && ts->t[ts->n - 1].ecol < 0 &&
+            ts->t[ts->n - 1].type != TK_STAR && ts->t[ts->n - 1].type != TK_CMD &&
+            ts->t[ts->n - 1].type != TK_STR)
         {
-            ts->t[ts->n - 1].ecol = (int)p;      /* a MAC line or a command runs to the end of the line: ecol stays -1 */
+            ts->t[ts->n - 1].ecol =
+                (int)p; /* a MAC line or a command runs to the end of the line: ecol stays -1 */
         }
         ts->pcol = (int)ll;
-        int carry0 = icr ? icr_cost : 0;       /* the bytes of a statement begun on an earlier line, before this line adds its own */
-        if (icr) {
+        int carry0 =
+            icr ? icr_cost
+                : 0; /* the bytes of a statement begun on an earlier line, before this line adds its own */
+        if (icr)
+        {
             /* Under @ICR a statement may run over many lines. When one does not fit the 128 bytes of the statement buffer
              * the compiler resets its reader, and a reset puts the line ends back: the lines after it are read in the @CR way
              * (measured: probe W1, unit U38). The parser reports the overflow itself (buffer_full in stmt.inc) from the same
              * costs; here only the mode is changed. */
-            for (int ti = first_tok; ti < ts->n; ti++) {
+            for (int ti = first_tok; ti < ts->n; ti++)
+            {
                 const Tok *t = &ts->t[ti];
                 int comma = t->type == TK_OP && t->text[0] == ',' && !t->text[1];
-                if (t->type == TK_SEMI || comma) {
-                    if (icr_cost + 1 > 128) { icr = 0; icr_cost = 0; break; }
+                if (t->type == TK_SEMI || comma)
+                {
+                    if (icr_cost + 1 > 128)
+                    {
+                        icr = 0;
+                        icr_cost = 0;
+                        break;
+                    }
                     icr_cost = 0;
                     continue;
                 }
-                if (t->type == TK_CMD || t->type == TK_STAR || t->type == TK_EOL) { icr_cost = 0; continue; }
+                if (t->type == TK_CMD || t->type == TK_STAR || t->type == TK_EOL)
+                {
+                    icr_cost = 0;
+                    continue;
+                }
                 icr_cost += tok_cost(t);
-                if (icr_cost > 128) { icr = 0; icr_cost = 0; break; }
+                if (icr_cost > 128)
+                {
+                    icr = 0;
+                    icr_cost = 0;
+                    break;
+                }
             }
         }
         /* inside a 'text', or taken by a # constant, the line end is a character, not the end of the statement */
@@ -958,20 +1219,31 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
         {
             tok_new(ts, TK_EOL, line);
         }
-        if (long_line && rem_chars >= 2) {
+        if (long_line && rem_chars >= 2)
+        {
             /* When the 127 characters that were read already overflow the 128 byte statement buffer, the leftover is what
              * the BUFFER FULL throws away (buffer_full in stmt.inc): no ERROR IN ELEMENT for it and no line lost after it
              * (measured: probes AC series, J03 line 454: the next line is read and written) */
             int bytes = carry0, over = 0;
-            for (int ti = first_tok; ti < ts->n && !over; ti++) {
+            for (int ti = first_tok; ti < ts->n && !over; ti++)
+            {
                 const Tok *t = &ts->t[ti];
                 int comma = t->type == TK_OP && t->text[0] == ',' && !t->text[1];
-                if (t->type == TK_SEMI || t->type == TK_EOL || comma) { if (bytes + 1 > 128)
+                if (t->type == TK_SEMI || t->type == TK_EOL || comma)
                 {
-                    over = 1;
+                    if (bytes + 1 > 128)
+                    {
+                        over = 1;
+                    }
+                    bytes = 0;
+                    continue;
                 }
-                bytes = 0; continue; }
-                if (t->type == TK_CMD || t->type == TK_STAR || t->type == TK_MACBLK || t->type == TK_LONG || t->type == TK_ELEMERR) { bytes = 0; continue; }
+                if (t->type == TK_CMD || t->type == TK_STAR || t->type == TK_MACBLK ||
+                    t->type == TK_LONG || t->type == TK_ELEMERR)
+                {
+                    bytes = 0;
+                    continue;
+                }
                 bytes += tok_cost(t);
                 if (bytes > 128)
                 {
@@ -983,7 +1255,8 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                 rem_chars = 0;
             }
         }
-        if (long_line && rem_chars >= 2) {
+        if (long_line && rem_chars >= 2)
+        {
             /* the leftover (from character 128 on) is read together with the next line: ERROR IN ELEMENT, the next line
              * is lost (measured: Y167, Y168; a leftover of one character is harmless, Y166) */
             tok_new(ts, TK_ELEMERR, line + 1);
@@ -1007,17 +1280,24 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
         }
         free(ln);
     }
-    if (str_open >= 0) {
+    if (str_open >= 0)
+    {
         /* the source ended inside a 'text': it is closed here (what the real compiler does at the end is not measured) */
         Tok *k = &ts->t[str_open];
         size_t w = strlen(k->text);
-        if (w < sizeof k->text - 1) { k->text[w++] = '\''; k->text[w] = 0; }
+        if (w < sizeof k->text - 1)
+        {
+            k->text[w++] = '\'';
+            k->text[w] = 0;
+        }
         tok_new(ts, TK_EOL, line);
     }
-    if (in_mac) {
+    if (in_mac)
+    {
         Tok *k = tok_new(ts, TK_MACBLK, mac_line);
         k->big = macbuf.p ? macbuf.p : empty_string();
-        k->ev = mac_ev; k->nev = mac_nev;
+        k->ev = mac_ev;
+        k->nev = mac_nev;
         mac_ev = NULL;
         macbuf.p = NULL;
         ts->open_mac = 1;
@@ -1026,7 +1306,7 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
     /* the oracle appends the line @EOF with no ; : under @ICR it is a command that waits for its ; (measured: Y623, M08) */
     if (cmd_open && cmd_tok >= 0)
     {
-        ts->t[cmd_tok].val = -1;   /* its text ran to the end of the source */
+        ts->t[cmd_tok].val = -1; /* its text ran to the end of the source */
     }
     if (cmd_open || icr)
     {
@@ -1037,72 +1317,149 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
 }
 
 /* ---------------------------------------------------------------- symbols */
-enum { SK_VAR = 1, SK_CONST, SK_LABEL, SK_ENTRY, SK_DISP, SK_BASEHDR };
-enum { AT_GLOBAL = 1, AT_LOCAL, AT_BASE, AT_DISP };
+enum
+{
+    SK_VAR = 1,
+    SK_CONST,
+    SK_LABEL,
+    SK_ENTRY,
+    SK_DISP,
+    SK_BASEHDR
+};
+enum
+{
+    AT_GLOBAL = 1,
+    AT_LOCAL,
+    AT_BASE,
+    AT_DISP
+};
 
-typedef struct {
-    char name[8];     /* first five characters, upper case; a comma in front for a MAC word */
+typedef struct
+{
+    char name[8]; /* first five characters, upper case; a comma in front for a MAC word */
     int kind;
-    int words;        /* 1 INTEGER, 2 DOUBLE, 3 TRIPLE/REAL */
+    int words; /* 1 INTEGER, 2 DOUBLE, 3 TRIPLE/REAL */
     int attr;
     int isarr, isptr;
     long val;
-    int base;         /* index of the base header symbol */
-    int local;        /* dies at RBUS (and is listed in )KILL) */
-    int defined;      /* a label that has been printed */
-    int quote_only;   /* entered by a quoted name only: not listed in )KILL while it is never defined (Y174) */
-    int carried;      /* a quote_only name that outlived the RBUS of its SUBR: a jump to it is no new local name (KP, J25) */
-    int pending;      /* declared with =? : the room comes with a later declaration */
-    int novalue;      /* SK_DISP: the name of a DISP whose value failed: known, but it has no value (Y641 Y645) */
-    int dline, dcol, dend;   /* where the name stood when it was entered (1-based; 0: unknown), for the editor */
+    int base;    /* index of the base header symbol */
+    int local;   /* dies at RBUS (and is listed in )KILL) */
+    int defined; /* a label that has been printed */
+    int quote_only; /* entered by a quoted name only: not listed in )KILL while it is never defined (Y174) */
+    int carried; /* a quote_only name that outlived the RBUS of its SUBR: a jump to it is no new local name (KP, J25) */
+    int pending; /* declared with =? : the room comes with a later declaration */
+    int novalue; /* SK_DISP: the name of a DISP whose value failed: known, but it has no value (Y641 Y645) */
+    int dline, dcol,
+        dend; /* where the name stood when it was entered (1-based; 0: unknown), for the editor */
     char routine[24]; /* the SUBR it was entered in */
-    int dead;         /* declared while the declaration mode was 0 (after PSID of a DISP that failed): printed as usual, but no name for an expression (D1..D4, E1..E6, U38) */
+    int dead; /* declared while the declaration mode was 0 (after PSID of a DISP that failed): printed as usual, but no name for an expression (D1..D4, E1..E6, U38) */
 } Sym;
 
 /* Reserved words, by the first five characters. */
-enum { W_NONE = 0, W_INTEG, W_DOUBL, W_TRIPL, W_REAL, W_ARRAY, W_POINT, W_SYMBO, W_DATA, W_BASE, W_ESAB, W_DISP, W_PSID,
-       W_SUBR, W_RBUS, W_GO, W_CALL, W_IF, W_THEN, W_ELSE, W_FI, W_WHILE, W_AND, W_OR, W_FOR, W_STEP, W_TO, W_DO, W_OD,
-       W_EXIT, W_EXITA, W_FAR, W_XOR, W_MIN, W_BONE, W_BZERO, W_SHZ, W_SH, W_SHR, W_SHL, W_GOSW, W_BIT, W_NBIT };
-static const struct { const char *n; int w; } WORDS[] = {
-    { "INTEG", W_INTEG }, { "DOUBL", W_DOUBL }, { "TRIPL", W_TRIPL }, { "REAL", W_REAL }, { "ARRAY", W_ARRAY },
-    { "POINT", W_POINT }, { "SYMBO", W_SYMBO }, { "DATA", W_DATA }, { "BASE", W_BASE }, { "ESAB", W_ESAB },
-    { "DISP", W_DISP }, { "PSID", W_PSID }, { "SUBR", W_SUBR }, { "RBUS", W_RBUS }, { "GO", W_GO }, { "CALL", W_CALL },
-    { "IF", W_IF }, { "THEN", W_THEN }, { "ELSE", W_ELSE }, { "FI", W_FI }, { "WHILE", W_WHILE }, { "AND", W_AND },
-    { "OR", W_OR }, { "FOR", W_FOR }, { "STEP", W_STEP }, { "TO", W_TO }, { "DO", W_DO }, { "OD", W_OD },
-    { "EXIT", W_EXIT }, { "EXITA", W_EXITA }, { "FAR", W_FAR }, { "XOR", W_XOR }, { "MIN", W_MIN }, { "BONE", W_BONE },
-    { "BZERO", W_BZERO }, { "SHZ", W_SHZ }, { "SH", W_SH }, { "SHR", W_SHR }, { "SHL", W_SHL }, { "GOSW", W_GOSW },
-    { "BIT", W_BIT }, { "NBIT", W_NBIT }, { NULL, 0 }
+enum
+{
+    W_NONE = 0,
+    W_INTEG,
+    W_DOUBL,
+    W_TRIPL,
+    W_REAL,
+    W_ARRAY,
+    W_POINT,
+    W_SYMBO,
+    W_DATA,
+    W_BASE,
+    W_ESAB,
+    W_DISP,
+    W_PSID,
+    W_SUBR,
+    W_RBUS,
+    W_GO,
+    W_CALL,
+    W_IF,
+    W_THEN,
+    W_ELSE,
+    W_FI,
+    W_WHILE,
+    W_AND,
+    W_OR,
+    W_FOR,
+    W_STEP,
+    W_TO,
+    W_DO,
+    W_OD,
+    W_EXIT,
+    W_EXITA,
+    W_FAR,
+    W_XOR,
+    W_MIN,
+    W_BONE,
+    W_BZERO,
+    W_SHZ,
+    W_SH,
+    W_SHR,
+    W_SHL,
+    W_GOSW,
+    W_BIT,
+    W_NBIT
 };
+static const struct
+{
+    const char *n;
+    int w;
+} WORDS[] = {{"INTEG", W_INTEG}, {"DOUBL", W_DOUBL}, {"TRIPL", W_TRIPL}, {"REAL", W_REAL},
+             {"ARRAY", W_ARRAY}, {"POINT", W_POINT}, {"SYMBO", W_SYMBO}, {"DATA", W_DATA},
+             {"BASE", W_BASE},   {"ESAB", W_ESAB},   {"DISP", W_DISP},   {"PSID", W_PSID},
+             {"SUBR", W_SUBR},   {"RBUS", W_RBUS},   {"GO", W_GO},       {"CALL", W_CALL},
+             {"IF", W_IF},       {"THEN", W_THEN},   {"ELSE", W_ELSE},   {"FI", W_FI},
+             {"WHILE", W_WHILE}, {"AND", W_AND},     {"OR", W_OR},       {"FOR", W_FOR},
+             {"STEP", W_STEP},   {"TO", W_TO},       {"DO", W_DO},       {"OD", W_OD},
+             {"EXIT", W_EXIT},   {"EXITA", W_EXITA}, {"FAR", W_FAR},     {"XOR", W_XOR},
+             {"MIN", W_MIN},     {"BONE", W_BONE},   {"BZERO", W_BZERO}, {"SHZ", W_SHZ},
+             {"SH", W_SH},       {"SHR", W_SHR},     {"SHL", W_SHL},     {"GOSW", W_GOSW},
+             {"BIT", W_BIT},     {"NBIT", W_NBIT},   {NULL, 0}};
 
 /* What kind of word each reserved word is, for the editor (npl --grammar): the compiler itself does not need the class,
  * it only tells an editor how to colour the word. Indexed by the W_ number. */
-enum { WC_TYPE = 1, WC_DECL, WC_CONTROL, WC_OPWORD };
+enum
+{
+    WC_TYPE = 1,
+    WC_DECL,
+    WC_CONTROL,
+    WC_OPWORD
+};
 static const unsigned char WORD_CLASS[] = {
-    [W_INTEG] = WC_TYPE, [W_DOUBL] = WC_TYPE, [W_TRIPL] = WC_TYPE, [W_REAL] = WC_TYPE, [W_ARRAY] = WC_TYPE,
-    [W_POINT] = WC_TYPE, [W_SYMBO] = WC_TYPE,
-    [W_DATA] = WC_DECL, [W_BASE] = WC_DECL, [W_ESAB] = WC_DECL, [W_DISP] = WC_DECL, [W_PSID] = WC_DECL,
-    [W_SUBR] = WC_DECL, [W_RBUS] = WC_DECL,
-    [W_GO] = WC_CONTROL, [W_CALL] = WC_CONTROL, [W_IF] = WC_CONTROL, [W_THEN] = WC_CONTROL, [W_ELSE] = WC_CONTROL,
-    [W_FI] = WC_CONTROL, [W_WHILE] = WC_CONTROL, [W_AND] = WC_CONTROL, [W_OR] = WC_CONTROL, [W_FOR] = WC_CONTROL,
-    [W_STEP] = WC_CONTROL, [W_TO] = WC_CONTROL, [W_DO] = WC_CONTROL, [W_OD] = WC_CONTROL, [W_EXIT] = WC_CONTROL,
-    [W_EXITA] = WC_CONTROL, [W_FAR] = WC_CONTROL, [W_GOSW] = WC_CONTROL,
-    [W_XOR] = WC_OPWORD, [W_MIN] = WC_OPWORD, [W_BONE] = WC_OPWORD, [W_BZERO] = WC_OPWORD, [W_SHZ] = WC_OPWORD,
-    [W_SH] = WC_OPWORD, [W_SHR] = WC_OPWORD, [W_SHL] = WC_OPWORD, [W_BIT] = WC_OPWORD, [W_NBIT] = WC_OPWORD,
+    [W_INTEG] = WC_TYPE,    [W_DOUBL] = WC_TYPE,    [W_TRIPL] = WC_TYPE,   [W_REAL] = WC_TYPE,
+    [W_ARRAY] = WC_TYPE,    [W_POINT] = WC_TYPE,    [W_SYMBO] = WC_TYPE,   [W_DATA] = WC_DECL,
+    [W_BASE] = WC_DECL,     [W_ESAB] = WC_DECL,     [W_DISP] = WC_DECL,    [W_PSID] = WC_DECL,
+    [W_SUBR] = WC_DECL,     [W_RBUS] = WC_DECL,     [W_GO] = WC_CONTROL,   [W_CALL] = WC_CONTROL,
+    [W_IF] = WC_CONTROL,    [W_THEN] = WC_CONTROL,  [W_ELSE] = WC_CONTROL, [W_FI] = WC_CONTROL,
+    [W_WHILE] = WC_CONTROL, [W_AND] = WC_CONTROL,   [W_OR] = WC_CONTROL,   [W_FOR] = WC_CONTROL,
+    [W_STEP] = WC_CONTROL,  [W_TO] = WC_CONTROL,    [W_DO] = WC_CONTROL,   [W_OD] = WC_CONTROL,
+    [W_EXIT] = WC_CONTROL,  [W_EXITA] = WC_CONTROL, [W_FAR] = WC_CONTROL,  [W_GOSW] = WC_CONTROL,
+    [W_XOR] = WC_OPWORD,    [W_MIN] = WC_OPWORD,    [W_BONE] = WC_OPWORD,  [W_BZERO] = WC_OPWORD,
+    [W_SHZ] = WC_OPWORD,    [W_SH] = WC_OPWORD,     [W_SHR] = WC_OPWORD,   [W_SHL] = WC_OPWORD,
+    [W_BIT] = WC_OPWORD,    [W_NBIT] = WC_OPWORD,
 };
 
 /* The @ commands the compiler acts on, and how many letters of the name it compares (0: the whole name). Any other
  * @ line is still a command line to the lexer; it is read and has no effect. */
-static const struct { const char *n; int letters; } COMMANDS[] = {
-    { "DEC", 0 }, { "OCT", 0 }, { "ICR", 0 }, { "CR", 0 }, { "MAC", 0 },     /* the lexer (lex) */
-    { "EOF", 3 }, { "STLIB", 3 }, { "NSL", 3 },                              /* do_command (stmt.inc) */
-    { "LIB", 3 }, { "ELIB", 3 },                                             /* the @LIB skip (stmt.inc) */
-    { NULL, 0 }
-};
+static const struct
+{
+    const char *n;
+    int letters;
+} COMMANDS[] = {{"DEC", 0}, {"OCT", 0},   {"ICR", 0}, {"CR", 0}, {"MAC", 0}, /* the lexer (lex) */
+                {"EOF", 3}, {"STLIB", 3}, {"NSL", 3}, /* do_command (stmt.inc) */
+                {"LIB", 3}, {"ELIB", 3},              /* the @LIB skip (stmt.inc) */
+                {NULL, 0}};
 
 static void canon5(const char *in, char out[6])
 {
     int i = 0;
-    while (in[i] && i < 5) { out[i] = (char)toupper((unsigned char)in[i]); i++; }
+    while (in[i] && i < 5)
+    {
+        out[i] = (char)toupper((unsigned char)in[i]);
+        i++;
+    }
     out[i] = 0;
 }
 
@@ -1173,104 +1530,126 @@ static int reg_of(const char *id)
 }
 
 /* ---------------------------------------------------------------- compiler state */
-enum { N_IF = 1, N_DO, N_FOR };
+enum
+{
+    N_IF = 1,
+    N_DO,
+    N_FOR
+};
 
-typedef struct {
+typedef struct
+{
     int type;
-    int fl, tl, el;     /* IF: false label, true label (OR), end label (ELSE); DO/FOR: el = end label */
-    int sl;             /* DO/FOR: start label */
-    int ctrlreg;        /* FOR */
-    int ctrlsym;        /* FOR: symbol index of a variable control, or -1 */
+    int fl, tl, el; /* IF: false label, true label (OR), end label (ELSE); DO/FOR: el = end label */
+    int sl;         /* DO/FOR: start label */
+    int ctrlreg;    /* FOR */
+    int ctrlsym;    /* FOR: symbol index of a variable control, or -1 */
     long step;
 } Nest;
 
-typedef struct {
+typedef struct
+{
     Toks ts;
     int pos;
     Buf mac, diag;
     int errors;
-    int console_dirty;   /* an error message has been printed already */
-    int last_simple;     /* the statement before was an expression statement or a GO: the TOO LONG message then stands after 14 blanks (LB, LC probes) */
-    int seen_rbus;       /* a SUBR has ended: the first message then has no empty line in front of it (U02, U09, U21, U23, U26, U27, U34) */
-    int eof_report;      /* the message for the end of the file is being written (it keeps the empty line, U24) */
-    int modern;          /* option: write the console text in plain modern form (file:line: error: ...) and not as NPL-1896D does */
-    const char *fname;   /* the file name shown in the modern messages */
-    const char *src;     /* the source and its length, for reading the rest again after a lost command line */
+    int console_dirty; /* an error message has been printed already */
+    int last_simple; /* the statement before was an expression statement or a GO: the TOO LONG message then stands after 14 blanks (LB, LC probes) */
+    int seen_rbus; /* a SUBR has ended: the first message then has no empty line in front of it (U02, U09, U21, U23, U26, U27, U34) */
+    int eof_report; /* the message for the end of the file is being written (it keeps the empty line, U24) */
+    int modern; /* option: write the console text in plain modern form (file:line: error: ...) and not as NPL-1896D does */
+    const char *fname; /* the file name shown in the modern messages */
+    const char
+        *src; /* the source and its length, for reading the rest again after a lost command line */
     size_t srclen;
-    npl_diag *dg;        /* the records of the messages (see report) */
-    npl_sym *srec;           /* the names for the editor (npl_result.syms) */
+    npl_diag *dg;  /* the records of the messages (see report) */
+    npl_sym *srec; /* the names for the editor (npl_result.syms) */
     int nsrec, capsrec;
-    int subr_line;           /* the line of the SUBR statement being compiled, and its first name (npl_sym SUBR) */
+    int subr_line; /* the line of the SUBR statement being compiled, and its first name (npl_sym SUBR) */
     char subr_first[8];
     int ndg, capdg;
     Sym *sym;
     int nsym, capsym;
     int in_subr;
-    int ghost;               /* after an executable statement outside a SUBR was refused, the compiler reads on as if inside one: statements are taken, SUBR is refused, RBUS ends it (measured: V1..V6, U01) */
-    int saved_mode;          /* B-0x44: the mode (1 in a SUBR, 2 outside) that the last successful DISP saved; 0 until there is one */
-    int decl_dead;           /* the declaration mode is 0: PSID after a DISP that failed restores the saved mode, which is 0 when none was saved */
+    int ghost; /* after an executable statement outside a SUBR was refused, the compiler reads on as if inside one: statements are taken, SUBR is refused, RBUS ends it (measured: V1..V6, U01) */
+    int saved_mode; /* B-0x44: the mode (1 in a SUBR, 2 outside) that the last successful DISP saved; 0 until there is one */
+    int decl_dead; /* the declaration mode is 0: PSID after a DISP that failed restores the saved mode, which is 0 when none was saved */
     char subr[6];
-    int nlab;            /* generated label counter */
+    int nlab; /* generated label counter */
     int genlabs[MAXKILL];
     int ngen;
-    int userkill[MAXKILL];   /* symbol indexes listed in )KILL */
+    int userkill[MAXKILL]; /* symbol indexes listed in )KILL */
     int nkill;
     Nest nest[32];
     int nnest;
-    int curbase;         /* index of the open BASE header or -1 */
+    int curbase; /* index of the open BASE header or -1 */
     int indisp;
     int disp_open;
-    unsigned char *nolist;   /* per source line: 1 when the line was read inside text skipped by a false @LIB (not listed) */
+    unsigned char *
+        nolist; /* per source line: 1 when the line was read inside text skipped by a false @LIB (not listed) */
     int nolist_cap;
     int last_instr;
     char elemerr_name[8];    /* the name an ERROR IN ELEMENT in a lost statement shows (set by skip_stmt, used once) */          /* the last line of text written was an instruction (from the line image), not a label, a MAC line,
                               * a declaration or the empty line of an error */           /* a DISP was read (it worked or failed) and its PSID has not come: a PSID without one is ILL. STATEMENT (PS01..PS05) */
-    int disp_err;            /* an ILL. DISP was reported: the statement after it is an ILL. STATEMENT (Y72, Y213, Y224..Y227) */
-    int psid_refused;        /* a DISP was ended by a statement it does not take: the next PSID is an ILL. STATEMENT (Y634, Y635) */
+    int disp_err; /* an ILL. DISP was reported: the statement after it is an ILL. STATEMENT (Y72, Y213, Y224..Y227) */
+    int psid_refused; /* a DISP was ended by a statement it does not take: the next PSID is an ILL. STATEMENT (Y634, Y635) */
     long dispval;
-    int lib_skip;        /* > 0 while @LIB is false */
+    int lib_skip; /* > 0 while @LIB is false */
     int lib_depth;
-    struct { char n[6]; int v; } flags[64];
+    struct
+    {
+        char n[6];
+        int v;
+    } flags[64];
     int nflags;
-    int lastlabel;       /* symbol index of the latest label in the open SUBR */
+    int lastlabel; /* symbol index of the latest label in the open SUBR */
     int lastlabel_line;
-    char lastlabel_name[8];   /* stays after RBUS, when the symbol is gone */
-    int prim_reg;        /* the primary register of the statement just compiled */
+    char lastlabel_name[8]; /* stays after RBUS, when the symbol is gone */
+    int prim_reg;           /* the primary register of the statement just compiled */
     int loop_depth;
-    int force_prim;      /* the primary register of the next expression statement (a limit goes to T) */
-    char dexpr_name[8];      /* the name ERROR IN DATA EXPR shows: the last name looked up (B-0x30 of NPL-1896D) */
-    char dexpr_outer[8];     /* for a quote: the last name of the statement before the quote */
-    int dexpr_float;         /* the data expression was a floating constant (type 3, written [1.5) */
-    int *lst_line;           /* every message for the listing: the line counter when it came, and its text after the place */
+    int force_prim; /* the primary register of the next expression statement (a limit goes to T) */
+    char dexpr_name
+        [8]; /* the name ERROR IN DATA EXPR shows: the last name looked up (B-0x30 of NPL-1896D) */
+    char dexpr_outer[8]; /* for a quote: the last name of the statement before the quote */
+    int dexpr_float;     /* the data expression was a floating constant (type 3, written [1.5) */
+    int *
+        lst_line; /* every message for the listing: the line counter when it came, and its text after the place */
     char (*lst_text)[128];
-    int *lst_raw;            /* 1: a line of its own in the listing (%****UNDEF: NAME), not a message; 2: the entry warning; 3: an RBUS */
+    int *
+        lst_raw; /* 1: a line of its own in the listing (%****UNDEF: NAME), not a message; 2: the entry warning; 3: an RBUS */
     int nlst, caplst;
-    int quote_kept;          /* the quote reader stopped at = in a quote that is not closed: ILL. ELEM, and the rest of the line is not lost (Y622) */
-    int quiet_next;          /* the error of the next report() has been written already (the unclosed quote) */
-    int swallow_next;        /* an error was found on the line end: that end is passed and the next statement is lost with it */
-    int eof_lost;            /* the swallowed statement was the last one: the @EOF line the oracle appends is lost in it (END OF FILE, Z01) */
-    int stmt_over;           /* a swallow ended the statement on a whole MAC line: no leftover check for it */
-    int prev_go, cur_go;     /* the statement before this one was a GO (the handler the compiler keeps in B-0x63): ELSE then writes no jump over the else part */
-    int term_eaten;          /* skip_stmt stopped on the end of the statement: the compiler read that end while it skipped, so it is no statement of its own */
-    int in_mac_event;        /* console_toolong is told about a line of an @MAC block: no blanks in front of it (L128) */
-    int num_start;           /* the expression statement being read starts with a number: no name is read for an ILL. OPERATION (AF01) */
-    int last_err_expr;       /* the last message was ERROR IN EXPR. (the name after GO was still entered, U39) */
-    int no_compare;          /* the test of a WHILE with no DO: the loads are written, the compare is not (U37, Y78) */
-    char bad_sym[32][8];     /* SYMBOL names whose definition failed; a later SYMBOL that uses one names it in the error (U03) */
+    int quote_kept; /* the quote reader stopped at = in a quote that is not closed: ILL. ELEM, and the rest of the line is not lost (Y622) */
+    int quiet_next; /* the error of the next report() has been written already (the unclosed quote) */
+    int swallow_next; /* an error was found on the line end: that end is passed and the next statement is lost with it */
+    int eof_lost; /* the swallowed statement was the last one: the @EOF line the oracle appends is lost in it (END OF FILE, Z01) */
+    int stmt_over; /* a swallow ended the statement on a whole MAC line: no leftover check for it */
+    int prev_go,
+        cur_go; /* the statement before this one was a GO (the handler the compiler keeps in B-0x63): ELSE then writes no jump over the else part */
+    int term_eaten; /* skip_stmt stopped on the end of the statement: the compiler read that end while it skipped, so it is no statement of its own */
+    int in_mac_event; /* console_toolong is told about a line of an @MAC block: no blanks in front of it (L128) */
+    int num_start; /* the expression statement being read starts with a number: no name is read for an ILL. OPERATION (AF01) */
+    int last_err_expr; /* the last message was ERROR IN EXPR. (the name after GO was still entered, U39) */
+    int no_compare; /* the test of a WHILE with no DO: the loads are written, the compare is not (U37, Y78) */
+    char bad_sym
+        [32]
+        [8]; /* SYMBOL names whose definition failed; a later SYMBOL that uses one names it in the error (U03) */
     int nbad_sym;
-    const char *cond_word;   /* "IF" or "WHILE" while its condition is read */
-    const char *force_ctx;   /* the text for the next ERROR IN message made by err_expr */
-    int force_op;            /* parse_operand refused a known name (a pointer after a period): ILL. OPERATION, not ILL. ELEM (ZO07, ZP02) */
-    const char *cond_ctx;    /* "IF" or "WHILE" while the condition of that statement is read */
-    int reuse_sym;       /* NAME=? seen before: the later declaration keeps the first place (U19) */
-    int pre_jmp_label;   /* IF a OR b GO X : the OR label is written in front of the last JMP (U07) */
-    int go_defined;      /* IF cond GO NAME: NAME is a label already seen */
-    int curline;         /* source line of the statement being compiled */
-    int *lmap;           /* source line of each output line */
+    const char *cond_word; /* "IF" or "WHILE" while its condition is read */
+    const char *force_ctx; /* the text for the next ERROR IN message made by err_expr */
+    int force_op; /* parse_operand refused a known name (a pointer after a period): ILL. OPERATION, not ILL. ELEM (ZO07, ZP02) */
+    const char *cond_ctx; /* "IF" or "WHILE" while the condition of that statement is read */
+    int reuse_sym;     /* NAME=? seen before: the later declaration keeps the first place (U19) */
+    int pre_jmp_label; /* IF a OR b GO X : the OR label is written in front of the last JMP (U07) */
+    int go_defined;    /* IF cond GO NAME: NAME is a label already seen */
+    int curline;       /* source line of the statement being compiled */
+    int *lmap;         /* source line of each output line */
     size_t nl, capl;
 } C;
 
-static Tok *cur(C *c) { return &c->ts.t[c->pos]; }
+static Tok *cur(C *c)
+{
+    return &c->ts.t[c->pos];
+}
 static Tok *peek_at(C *c, int k)
 {
     int i = c->pos + k;
@@ -1280,15 +1659,27 @@ static Tok *peek_at(C *c, int k)
     }
     return &c->ts.t[i];
 }
-static void adv(C *c) { if (c->pos < c->ts.n - 1)
+static void adv(C *c)
 {
-    c->pos++;
-}
+    if (c->pos < c->ts.n - 1)
+    {
+        c->pos++;
+    }
 }
 
-static int is_op(C *c, const char *s) { return cur(c)->type == TK_OP && !strcmp(cur(c)->text, s); }
-static int is_op_at(C *c, int k, const char *s) { Tok *t = peek_at(c, k); return t->type == TK_OP && !strcmp(t->text, s); }
-static int is_word(C *c, int w) { return cur(c)->type == TK_ID && word_of(cur(c)->text) == w; }
+static int is_op(C *c, const char *s)
+{
+    return cur(c)->type == TK_OP && !strcmp(cur(c)->text, s);
+}
+static int is_op_at(C *c, int k, const char *s)
+{
+    Tok *t = peek_at(c, k);
+    return t->type == TK_OP && !strcmp(t->text, s);
+}
+static int is_word(C *c, int w)
+{
+    return cur(c)->type == TK_ID && word_of(cur(c)->text) == w;
+}
 
 static int find_sym(C *c, const char *name)
 {
@@ -1314,7 +1705,8 @@ static void sym_place(C *c, Sym *s)
     {
         snprintf(s->routine, sizeof s->routine, "%s", c->subr);
     }
-    for (int k = c->pos; k >= 0 && k > c->pos - 12; k--) {
+    for (int k = c->pos; k >= 0 && k > c->pos - 12; k--)
+    {
         const Tok *t;
         char key[8];
         if (k >= c->ts.n)
@@ -1322,14 +1714,16 @@ static void sym_place(C *c, Sym *s)
             continue;
         }
         t = &c->ts.t[k];
-        if (t->type == TK_EOL || t->type == TK_SEMI) { if (k < c->pos)
+        if (t->type == TK_EOL || t->type == TK_SEMI)
         {
-            break;
-        }
-        else
-        {
-            continue;
-        }
+            if (k < c->pos)
+            {
+                break;
+            }
+            else
+            {
+                continue;
+            }
         }
         if (t->type != TK_ID)
         {
@@ -1349,7 +1743,8 @@ static void sym_place(C *c, Sym *s)
 
 static int add_sym(C *c, const char *name, int kind)
 {
-    if (c->nsym == c->capsym) {
+    if (c->nsym == c->capsym)
+    {
         int nc = c->capsym ? c->capsym * 2 : 64;
         Sym *g = (Sym *)grow_block(c->sym, (size_t)nc * sizeof(Sym));
         if (!g)
@@ -1441,13 +1836,15 @@ static void srec_push(C *c, const Sym *s)
 /* ---------------------------------------------------------------- output */
 static void note_lines(C *c, size_t count)
 {
-    while (count--) {
-        if (c->nl == c->capl) {
+    while (count--)
+    {
+        if (c->nl == c->capl)
+        {
             size_t ncap = c->capl ? c->capl * 2 : 1024;
             int *g = (int *)grow_block(c->lmap, ncap * sizeof(int));
             if (!g)
             {
-                return;      /* out of memory: the rest of the line map is not kept */
+                return; /* out of memory: the rest of the line map is not kept */
             }
             c->lmap = g;
             c->capl = ncap;
@@ -1467,9 +1864,25 @@ static void out_line(C *c, const char *s)
 /* A fixed-column line image: the columns of a MAC line as the real compiler writes it (text-format.md).
  *   0 mnemonic, 4 the X field (",X"), 6 the indirect field (" I") or a source register ("SA"), 8 the B field (",B"),
  *   10 a destination register ("DA") or a condition, 13 the literal mark "(", 14 the operand */
-enum { COL_MN = 0, COL_X = 4, COL_I = 6, COL_B = 8, COL_CC = 10, COL_PAREN = 13, COL_ARG = 14 };
-typedef struct { char b[80]; } Img;
-static void img_clear(Img *m) { memset(m->b, ' ', sizeof m->b); m->b[79] = 0; }
+enum
+{
+    COL_MN = 0,
+    COL_X = 4,
+    COL_I = 6,
+    COL_B = 8,
+    COL_CC = 10,
+    COL_PAREN = 13,
+    COL_ARG = 14
+};
+typedef struct
+{
+    char b[80];
+} Img;
+static void img_clear(Img *m)
+{
+    memset(m->b, ' ', sizeof m->b);
+    m->b[79] = 0;
+}
 static void img_put(Img *m, int col, const char *s)
 {
     for (int i = 0; s[i] && col + i < 78; i++)
@@ -1505,7 +1918,10 @@ static int small(long v)
 }
 
 /* the compiler's own labels are numbered in octal: ,0007 then ,0010 (measured: P13) */
-static void labname(char *dst, int n) { snprintf(dst, FIELD_CAP, ",%04o", (unsigned)n & 0xFFFFu); }  /* a label number is 16 bits, so at most 6 digits */
+static void labname(char *dst, int n)
+{
+    snprintf(dst, FIELD_CAP, ",%04o", (unsigned)n & 0xFFFFu);
+} /* a label number is 16 bits, so at most 6 digits */
 
 static int newgen(C *c)
 {
@@ -1527,7 +1943,10 @@ static void print_gen_label(C *c, int n)
 
 /* ---------------------------------------------------------------- errors */
 /* kind: 0 "ERROR, <text>", 1 "ERROR IN <text>", 2 "ERROR, ILL. <text>" ; elem: name shown as "  -ELEM-" or NULL */
-static void blank_mac(C *c) { out_line(c, ""); }
+static void blank_mac(C *c)
+{
+    out_line(c, "");
+}
 
 /* ---------------------------------------------------------------- the error table and the central console handler */
 /* ONE table holds every message the compiler can give: its fixed code, the text of the real compiler (NPL-1896D) and the
@@ -1537,76 +1956,127 @@ static void blank_mac(C *c) { out_line(c, ""); }
  * kind: 0 "ERROR, <text>", 1 "ERROR IN <text>", 2 "ERROR, ILL. <text>" (the texts are in the binary at 5915..592D and the
  * subjects after each call of the reporter; measured in the probes named at each use).
  * The plain texts are written from what the real compiler does (probes and the code of NPL-1896D). */
-enum { E_STATEMENT, E_ELEM, E_DECL, E_DATA_EXPR, E_DOUBLE_DEF, E_JUMP, E_EXPR, E_RELATION, E_OPERATION, E_ELSE_FI_OD,
-       E_ELSE_FI, E_WHILE, E_DISP, E_FOR, E_ELEMENT, E_NO_FI_OD, E_NO_PAREN, E_OD_NESTING,
-       E_IF_COND, E_WHILE_COND, E_LIB_COND, E_BUFFER_FULL, E_COUNT };
-static const struct { int kind; const char *text; const char *code; const char *plain; } ERR[E_COUNT] = {
-    [E_STATEMENT]  = { 2, "STATEMENT", "NPL001", "this is not a statement NPL understands here" },
-    [E_ELEM]       = { 2, "ELEM", "NPL002", "unknown name or element used here" },
-    [E_DECL]       = { 1, "DECL", "NPL003", "invalid declaration" },
-    [E_DATA_EXPR]  = { 1, "DATA EXPR", "NPL004", "invalid expression in a data or initial value" },
-    [E_DOUBLE_DEF] = { 0, "DOUBLE DEF", "NPL005", "the name is defined twice" },
-    [E_JUMP]       = { 1, "JUMP", "NPL006", "invalid jump target" },
-    [E_EXPR]       = { 1, "EXPR.", "NPL007", "invalid expression" },
-    [E_RELATION]   = { 2, "RELATION", "NPL008", "invalid comparison in a condition" },
-    [E_OPERATION]  = { 2, "OPERATION", "NPL009", "this operation cannot be done with this operand" },
-    [E_ELSE_FI_OD] = { 2, "ELSE/FI/OD", "NPL010", "ELSE, FI or OD with no IF or DO open" },
-    [E_ELSE_FI]    = { 1, "ELSE/FI", "NPL011", "ELSE or FI does not match the construct that is open" },
-    [E_WHILE]      = { 2, "WHILE", "NPL012", "WHILE with no DO or FOR open" },
-    [E_DISP]       = { 2, "DISP", "NPL013", "DISP needs a constant value" },
-    [E_FOR]        = { 1, "FOR", "NPL014", "invalid FOR statement" },
-    [E_ELEMENT]    = { 1, "ELEMENT", "NPL015", "invalid element" },
-    [E_NO_FI_OD]   = { 0, "NO FI/OD", "NPL016", "an IF or DO is still open at the end of the routine (FI or OD is missing)" },
-    [E_NO_PAREN]   = { 0, "NO )", "NPL017", "a right parenthesis is missing" },
-    [E_OD_NESTING] = { 2, "OD (IMPROPER IF-FI/DO-OD NESTING)", "NPL018", "OD does not close a DO or FOR: an IF or ELSE is still open" },
-    [E_IF_COND]    = { 1, "IF", "NPL019", "invalid condition in the IF statement" },
-    [E_WHILE_COND] = { 1, "WHILE", "NPL020", "invalid condition in the WHILE statement" },
-    [E_LIB_COND]   = { 2, "CONDITION", "NPL021", "invalid condition in the @LIB command" },
-    [E_BUFFER_FULL] = { 0, "BUFFER FULL", "NPL024", "the statement is longer than the 128 bytes the compiler keeps for it (see docs/npl/diagnostics.md)" },
+enum
+{
+    E_STATEMENT,
+    E_ELEM,
+    E_DECL,
+    E_DATA_EXPR,
+    E_DOUBLE_DEF,
+    E_JUMP,
+    E_EXPR,
+    E_RELATION,
+    E_OPERATION,
+    E_ELSE_FI_OD,
+    E_ELSE_FI,
+    E_WHILE,
+    E_DISP,
+    E_FOR,
+    E_ELEMENT,
+    E_NO_FI_OD,
+    E_NO_PAREN,
+    E_OD_NESTING,
+    E_IF_COND,
+    E_WHILE_COND,
+    E_LIB_COND,
+    E_BUFFER_FULL,
+    E_COUNT
+};
+static const struct
+{
+    int kind;
+    const char *text;
+    const char *code;
+    const char *plain;
+} ERR[E_COUNT] = {
+    [E_STATEMENT] = {2, "STATEMENT", "NPL001", "this is not a statement NPL understands here"},
+    [E_ELEM] = {2, "ELEM", "NPL002", "unknown name or element used here"},
+    [E_DECL] = {1, "DECL", "NPL003", "invalid declaration"},
+    [E_DATA_EXPR] = {1, "DATA EXPR", "NPL004", "invalid expression in a data or initial value"},
+    [E_DOUBLE_DEF] = {0, "DOUBLE DEF", "NPL005", "the name is defined twice"},
+    [E_JUMP] = {1, "JUMP", "NPL006", "invalid jump target"},
+    [E_EXPR] = {1, "EXPR.", "NPL007", "invalid expression"},
+    [E_RELATION] = {2, "RELATION", "NPL008", "invalid comparison in a condition"},
+    [E_OPERATION] = {2, "OPERATION", "NPL009", "this operation cannot be done with this operand"},
+    [E_ELSE_FI_OD] = {2, "ELSE/FI/OD", "NPL010", "ELSE, FI or OD with no IF or DO open"},
+    [E_ELSE_FI] = {1, "ELSE/FI", "NPL011", "ELSE or FI does not match the construct that is open"},
+    [E_WHILE] = {2, "WHILE", "NPL012", "WHILE with no DO or FOR open"},
+    [E_DISP] = {2, "DISP", "NPL013", "DISP needs a constant value"},
+    [E_FOR] = {1, "FOR", "NPL014", "invalid FOR statement"},
+    [E_ELEMENT] = {1, "ELEMENT", "NPL015", "invalid element"},
+    [E_NO_FI_OD] = {0, "NO FI/OD", "NPL016",
+                    "an IF or DO is still open at the end of the routine (FI or OD is missing)"},
+    [E_NO_PAREN] = {0, "NO )", "NPL017", "a right parenthesis is missing"},
+    [E_OD_NESTING] = {2, "OD (IMPROPER IF-FI/DO-OD NESTING)", "NPL018",
+                      "OD does not close a DO or FOR: an IF or ELSE is still open"},
+    [E_IF_COND] = {1, "IF", "NPL019", "invalid condition in the IF statement"},
+    [E_WHILE_COND] = {1, "WHILE", "NPL020", "invalid condition in the WHILE statement"},
+    [E_LIB_COND] = {2, "CONDITION", "NPL021", "invalid condition in the @LIB command"},
+    [E_BUFFER_FULL] = {0, "BUFFER FULL", "NPL024",
+                       "the statement is longer than the 128 bytes the compiler keeps for it (see "
+                       "docs/npl/diagnostics.md)"},
 };
 /* The two messages that are not errors of a statement have codes of their own, written by console_toolong and console_eof. */
-#define CODE_TOO_LONG "NPL022"
-#define CODE_EOF "NPL023"
+#define CODE_TOO_LONG    "NPL022"
+#define CODE_EOF         "NPL023"
 #define CLASSIC_TOO_LONG "***** TOO LONG INPUT LINE"
-#define CLASSIC_EOF "END OF FILE"
-#define PLAIN_TOO_LONG "input line longer than 127 characters: the rest of the line is not read"
+#define CLASSIC_EOF      "END OF FILE"
+#define PLAIN_TOO_LONG   "input line longer than 127 characters: the rest of the line is not read"
 #define PLAIN_EOF "the file ended inside text skipped by a false @LIB or inside an @MAC block"
 /* A SUBR name that is a word of MAC is entered with a comma in front and cut to five characters, and the compiler says so
  * (measured: probes MW08, MW11-MW20); a warning, not counted in ERRORS DETECTED. */
-#define CODE_ENTRY "NPL025"
+#define CODE_ENTRY    "NPL025"
 #define CLASSIC_ENTRY "WARNING: SUBROUTINE ENTRYPOINT CHANGED TO"
-#define PLAIN_ENTRY "the SUBR name is also a MAC word: the entry point gets a comma in front and is cut to five characters"
+#define PLAIN_ENTRY                                                                                \
+    "the SUBR name is also a MAC word: the entry point gets a comma in front and is cut to five "  \
+    "characters"
 
 /* The text of the real compiler for an error code, without the line number and the element: "ERROR, ILL. STATEMENT". */
 static void classic_text(int code, char *out, size_t n)
 {
-    snprintf(out, n, "%s%s", ERR[code].kind == 1 ? "ERROR IN " : ERR[code].kind == 2 ? "ERROR, ILL. " : "ERROR, ", ERR[code].text);
+    snprintf(out, n, "%s%s",
+             ERR[code].kind == 1   ? "ERROR IN "
+             : ERR[code].kind == 2 ? "ERROR, ILL. "
+                                   : "ERROR, ",
+             ERR[code].text);
 }
 
 /* The table for a tool (npl --list-errors, the editor extension, the documentation): entry i, 0 <= i < npl_error_count(). */
-size_t npl_error_count(void) { return (size_t)E_COUNT + 3; }   /* the table, TOO LONG INPUT LINE, END OF FILE, the entry warning */
+size_t npl_error_count(void)
+{
+    return (size_t)E_COUNT + 3;
+} /* the table, TOO LONG INPUT LINE, END OF FILE, the entry warning */
 void npl_error_info_at(size_t i, npl_error_info *out)
 {
     memset(out, 0, sizeof *out);
     /* NPL001..NPL021 are the table, NPL022 and NPL023 the two console messages, NPL024 the last statement error (BUFFER FULL,
      * the last entry of the enum), NPL025 the entry point warning, so the codes run in order */
-    if (i < (size_t)E_BUFFER_FULL) {
+    if (i < (size_t)E_BUFFER_FULL)
+    {
         out->code = ERR[i].code;
         classic_text((int)i, out->classic, sizeof out->classic);
         out->plain = ERR[i].plain;
-    } else if (i == (size_t)E_BUFFER_FULL) {
+    }
+    else if (i == (size_t)E_BUFFER_FULL)
+    {
         out->code = CODE_TOO_LONG;
         snprintf(out->classic, sizeof out->classic, "%s", CLASSIC_TOO_LONG);
         out->plain = PLAIN_TOO_LONG;
-    } else if (i == (size_t)E_BUFFER_FULL + 1) {
+    }
+    else if (i == (size_t)E_BUFFER_FULL + 1)
+    {
         out->code = CODE_EOF;
         snprintf(out->classic, sizeof out->classic, "%s", CLASSIC_EOF);
         out->plain = PLAIN_EOF;
-    } else if (i == (size_t)E_BUFFER_FULL + 2) {
+    }
+    else if (i == (size_t)E_BUFFER_FULL + 2)
+    {
         out->code = ERR[E_BUFFER_FULL].code;
         classic_text(E_BUFFER_FULL, out->classic, sizeof out->classic);
         out->plain = ERR[E_BUFFER_FULL].plain;
-    } else if (i == (size_t)E_BUFFER_FULL + 3) {
+    }
+    else if (i == (size_t)E_BUFFER_FULL + 3)
+    {
         out->code = CODE_ENTRY;
         snprintf(out->classic, sizeof out->classic, "%s", CLASSIC_ENTRY);
         out->plain = PLAIN_ENTRY;
@@ -1619,7 +2089,8 @@ void npl_error_info_at(size_t i, npl_error_info *out)
 static void grammar_string(Buf *b, const char *s)
 {
     buf_str(b, "\"");
-    for (; *s; s++) {
+    for (; *s; s++)
+    {
         if (*s == '"' || *s == '\\')
         {
             buf_add(b, "\\", 1);
@@ -1635,16 +2106,18 @@ static void grammar_string(Buf *b, const char *s)
  * so it cannot drift from what the compiler reads. The caller frees the text. */
 char *npl_grammar_json(void)
 {
-    static const char *const class_name[] = { "", "type", "declaration", "control", "operator" };
-    Buf b = { NULL, 0, 0 };
+    static const char *const class_name[] = {"", "type", "declaration", "control", "operator"};
+    Buf b = {NULL, 0, 0};
     char num[32];
 
     buf_str(&b, "{\n  \"language\": \"npl\",\n");
     /* canon5: a name is its first five characters; a reserved word of five letters therefore also matches every
      * longer name that starts with it (INTEGER is INTEG), a shorter one only the whole name. */
-    buf_str(&b, "  \"nameLetters\": 5,\n  \"comment\": \"%\",\n  \"commandChar\": \"@\",\n  \"macLineChar\": \"*\",\n");
+    buf_str(&b, "  \"nameLetters\": 5,\n  \"comment\": \"%\",\n  \"commandChar\": \"@\",\n  "
+                "\"macLineChar\": \"*\",\n");
     buf_str(&b, "  \"words\": [");
-    for (int i = 0; WORDS[i].n; i++) {
+    for (int i = 0; WORDS[i].n; i++)
+    {
         buf_str(&b, i ? ",\n    " : "\n    ");
         buf_str(&b, "{\"text\": ");
         grammar_string(&b, WORDS[i].n);
@@ -1653,17 +2126,20 @@ char *npl_grammar_json(void)
         buf_str(&b, "}");
     }
     buf_str(&b, "\n  ],\n  \"registers\": [");
-    for (int r = R_A; r <= R_M; r++) {
+    for (int r = R_A; r <= R_M; r++)
+    {
         buf_str(&b, r > R_A ? ", " : "");
         grammar_string(&b, REGNAME[r]);
     }
     buf_str(&b, "],\n  \"operators\": [");
-    for (int o = 0; OPS[o]; o++) {
+    for (int o = 0; OPS[o]; o++)
+    {
         buf_str(&b, o ? ", " : "");
         grammar_string(&b, OPS[o]);
     }
     buf_str(&b, "],\n  \"commands\": [");
-    for (int i = 0; COMMANDS[i].n; i++) {
+    for (int i = 0; COMMANDS[i].n; i++)
+    {
         buf_str(&b, i ? ", " : "");
         buf_str(&b, "{\"text\": ");
         grammar_string(&b, COMMANDS[i].n);
@@ -1671,12 +2147,14 @@ char *npl_grammar_json(void)
         buf_str(&b, num);
     }
     buf_str(&b, "],\n  \"macWords\": [");
-    for (int i = 0; MACWORDS[i]; i++) {
+    for (int i = 0; MACWORDS[i]; i++)
+    {
         buf_str(&b, i ? ", " : "");
         grammar_string(&b, MACWORDS[i]);
     }
     buf_str(&b, "],\n  \"messages\": [");
-    for (size_t i = 0; i < npl_error_count(); i++) {
+    for (size_t i = 0; i < npl_error_count(); i++)
+    {
         npl_error_info e;
         npl_error_info_at(i, &e);
         buf_str(&b, i ? ",\n    " : "\n    ");
@@ -1692,29 +2170,36 @@ char *npl_grammar_json(void)
     return b.p;
 }
 
-static const char *const GRAMMAR_CLASS[] = { "", "type", "declaration", "control", "operator" };
+static const char *const GRAMMAR_CLASS[] = {"", "type", "declaration", "control", "operator"};
 
 char *npl_tokens_json(const char *src, size_t len)
 {
-    Toks ts = { 0 };
-    Buf b = { NULL, 0, 0 };
+    Toks ts = {0};
+    Buf b = {NULL, 0, 0};
     char num[96];
     int first = 1;
     lex_source(src, len, &ts);
     buf_str(&b, "[");
-    for (int i = 0; i < ts.n; i++) {
+    for (int i = 0; i < ts.n; i++)
+    {
         const Tok *t = &ts.t[i];
         const char *cls = NULL;
         char cbuf[32];
         int end = t->ecol;
-        switch (t->type) {
-        case TK_ID: {
+        switch (t->type)
+        {
+        case TK_ID:
+        {
             int w = word_of(t->text);
             if (reg_of(t->text))
             {
                 cls = "register";
             }
-            else if (w != W_NONE) { snprintf(cbuf, sizeof cbuf, "word:%s", GRAMMAR_CLASS[WORD_CLASS[w]]); cls = cbuf; }
+            else if (w != W_NONE)
+            {
+                snprintf(cbuf, sizeof cbuf, "word:%s", GRAMMAR_CLASS[WORD_CLASS[w]]);
+                cls = cbuf;
+            }
             else
             {
                 cls = "name";
@@ -1725,48 +2210,76 @@ char *npl_tokens_json(const char *src, size_t len)
             }
             break;
         }
-        case TK_NUM: cls = "number"; if (end <= t->col)
-        {
-            end = t->col + (t->cost > 0 ? t->cost - 1 : 1);
-        }
-        break;
-        case TK_FLOAT: cls = "float"; break;
-        case TK_OP: cls = "operator"; if (end <= t->col)
-        {
-            end = t->col + (int)strlen(t->text);
-        }
-        break;
-        case TK_QUOTE: cls = "quote"; break;
-        case TK_STR: cls = t->line >= 0 && i > 0 && ts.t[i - 1].type == TK_CMD ? "commandArg" : "string"; break;
-        case TK_CMD: cls = "command"; break;
-        case TK_STAR: cls = "mac"; break;
-        default: break;
+        case TK_NUM:
+            cls = "number";
+            if (end <= t->col)
+            {
+                end = t->col + (t->cost > 0 ? t->cost - 1 : 1);
+            }
+            break;
+        case TK_FLOAT:
+            cls = "float";
+            break;
+        case TK_OP:
+            cls = "operator";
+            if (end <= t->col)
+            {
+                end = t->col + (int)strlen(t->text);
+            }
+            break;
+        case TK_QUOTE:
+            cls = "quote";
+            break;
+        case TK_STR:
+            cls = t->line >= 0 && i > 0 && ts.t[i - 1].type == TK_CMD ? "commandArg" : "string";
+            break;
+        case TK_CMD:
+            cls = "command";
+            break;
+        case TK_STAR:
+            cls = "mac";
+            break;
+        default:
+            break;
         }
         if (cls == NULL)
         {
             continue;
         }
-        snprintf(num, sizeof num, "%s{\"line\":%d,\"col\":%d,\"end\":%d,\"class\":", first ? "\n" : ",\n", t->line, t->col, end);
+        snprintf(num, sizeof num,
+                 "%s{\"line\":%d,\"col\":%d,\"end\":%d,\"class\":", first ? "\n" : ",\n", t->line,
+                 t->col, end);
         buf_str(&b, num);
         grammar_string(&b, cls);
         buf_str(&b, "}");
         first = 0;
     }
     buf_str(&b, "\n]\n");
-    for (int i = 0; i < ts.n; i++) { free(ts.t[i].big); free(ts.t[i].ev); }
+    for (int i = 0; i < ts.n; i++)
+    {
+        free(ts.t[i].big);
+        free(ts.t[i].ev);
+    }
     free(ts.t);
     return b.p;
 }
-size_t npl_word_count(void) { size_t n = 0; while (WORDS[n].n)
+size_t npl_word_count(void)
 {
-    n++;
+    size_t n = 0;
+    while (WORDS[n].n)
+    {
+        n++;
+    }
+    return n;
 }
-return n; }
 void npl_word_at(size_t i, npl_word *out)
 {
     /* the table keeps the first five letters; the editor offers the word as it is written */
-    static const struct { const char *cut, *full; } FULL[] = { { "INTEG", "INTEGER" }, { "DOUBL", "DOUBLE" }, { "TRIPL", "TRIPLE" },
-                                                                { "POINT", "POINTER" }, { "SYMBO", "SYMBOL" }, { NULL, NULL } };
+    static const struct
+    {
+        const char *cut, *full;
+    } FULL[] = {{"INTEG", "INTEGER"}, {"DOUBL", "DOUBLE"}, {"TRIPL", "TRIPLE"},
+                {"POINT", "POINTER"}, {"SYMBO", "SYMBOL"}, {NULL, NULL}};
     out->text = WORDS[i].n;
     for (int k = 0; FULL[k].cut; k++)
     {
@@ -1777,9 +2290,18 @@ void npl_word_at(size_t i, npl_word *out)
     }
     out->cls = GRAMMAR_CLASS[WORD_CLASS[WORDS[i].w]];
 }
-size_t npl_register_count(void) { return (size_t)(R_M - R_A + 1); }
-const char *npl_register_at(size_t i) { return REGNAME[R_A + (int)i]; }
-int npl_is_mac_word(const char *name) { return is_macword(name); }
+size_t npl_register_count(void)
+{
+    return (size_t)(R_M - R_A + 1);
+}
+const char *npl_register_at(size_t i)
+{
+    return REGNAME[R_A + (int)i];
+}
+int npl_is_mac_word(const char *name)
+{
+    return is_macword(name);
+}
 
 static void report(C *c, int code, const char *elem, const Tok *at, int line, int statement_level);
 /* An error found at token `at`: the line of the console text is the line of that token plus one (the compiler has read
@@ -1795,8 +2317,8 @@ static int stmt_end_line(const C *c, const Tok *at)
         return at->line;
     }
     /* the compiler fills its buffer up to a ; the end of a line or a comma (see buffer_full), so the line is that of the first */
-    while (e < end && e->type != TK_SEMI && e->type != TK_EOL && e->type != TK_EOF && e->type != TK_CMD &&
-           !(e->type == TK_OP && e->text[0] == ',' && !e->text[1]))
+    while (e < end && e->type != TK_SEMI && e->type != TK_EOL && e->type != TK_EOF &&
+           e->type != TK_CMD && !(e->type == TK_OP && e->text[0] == ',' && !e->text[1]))
     {
         e++;
     }
@@ -1808,7 +2330,10 @@ static int stmt_end_line(const C *c, const Tok *at)
     }
     return e < end ? e->line : at->line;
 }
-static void error_at(C *c, int code, const char *elem, const Tok *at) { report(c, code, elem, at, stmt_end_line(c, at) + 1, 1); }
+static void error_at(C *c, int code, const char *elem, const Tok *at)
+{
+    report(c, code, elem, at, stmt_end_line(c, at) + 1, 1);
+}
 
 /* The error of an expression, in the context that was open when it was found: the condition of an IF or a WHILE, a data
  * expression, or a plain expression. */
@@ -1831,12 +2356,13 @@ static int ctx_error(const char *word)
 
 static void diag_add(C *c, const npl_diag *d)
 {
-    if (c->ndg == c->capdg) {
+    if (c->ndg == c->capdg)
+    {
         int nc = c->capdg ? c->capdg * 2 : 16;
         npl_diag *g = (npl_diag *)grow_block(c->dg, (size_t)nc * sizeof(npl_diag));
         if (!g)
         {
-            return;      /* out of memory: this message is not kept */
+            return; /* out of memory: this message is not kept */
         }
         c->dg = g;
         c->capdg = nc;
@@ -1851,7 +2377,8 @@ static void diag_range(const C *c, const Tok *at, npl_diag *d)
     const Tok *e = at, *end = c->ts.t + c->ts.n;
     d->line = at->line;
     d->col = at->col + 1;
-    if (at < c->ts.t || at >= end) {          /* a token made up for a line inside a @MAC block */
+    if (at < c->ts.t || at >= end)
+    { /* a token made up for a line inside a @MAC block */
         d->end_line = at->line;
         d->end_col = 0;
         return;
@@ -1868,18 +2395,24 @@ static void diag_range(const C *c, const Tok *at, npl_diag *d)
 static void diag_text_modern(C *c, const npl_diag *d)
 {
     char msg[640], who[96] = "";
-    const char *sev = d->severity == NPL_DIAG_ERROR ? "error" : d->severity == NPL_DIAG_WARNING ? "warning" : "note";
+    const char *sev = d->severity == NPL_DIAG_ERROR     ? "error"
+                      : d->severity == NPL_DIAG_WARNING ? "warning"
+                                                        : "note";
     if (d->routine[0])
     {
         snprintf(who, sizeof who, " (in routine %s)", d->routine);
     }
     if (d->element[0])
     {
-        snprintf(msg, sizeof msg, "%s:%d:%d: %s: %s: '%s'%s [%s; NPL-1896D: %s]\n", c->fname ? c->fname : "<input>", d->line, d->col, sev, d->message, d->element, who, d->code, d->classic);
+        snprintf(msg, sizeof msg, "%s:%d:%d: %s: %s: '%s'%s [%s; NPL-1896D: %s]\n",
+                 c->fname ? c->fname : "<input>", d->line, d->col, sev, d->message, d->element, who,
+                 d->code, d->classic);
     }
     else
     {
-        snprintf(msg, sizeof msg, "%s:%d:%d: %s: %s%s [%s; NPL-1896D: %s]\n", c->fname ? c->fname : "<input>", d->line, d->col, sev, d->message, who, d->code, d->classic);
+        snprintf(msg, sizeof msg, "%s:%d:%d: %s: %s%s [%s; NPL-1896D: %s]\n",
+                 c->fname ? c->fname : "<input>", d->line, d->col, sev, d->message, who, d->code,
+                 d->classic);
     }
     buf_str(&c->diag, msg);
 }
@@ -1896,18 +2429,20 @@ static void console_toolong(C *c, const Tok *at)
     snprintf(d.classic, sizeof d.classic, "%s", CLASSIC_TOO_LONG);
     snprintf(d.routine, sizeof d.routine, "%s", c->subr);
     d.line = d.end_line = at->line;
-    d.col = 128;                         /* the real compiler reads 127 characters of a line */
+    d.col = 128; /* the real compiler reads 127 characters of a line */
     d.end_col = 0;
     diag_add(c, &d);
     if (!c->in_mac_event)
     {
-        listing_add(c, at->line + 1, CLASSIC_TOO_LONG, 4);       /* the listing has it under the cut line (BF probes) */
+        listing_add(c, at->line + 1, CLASSIC_TOO_LONG,
+                    4); /* the listing has it under the cut line (BF probes) */
     }
     if (c->modern)
     {
         diag_text_modern(c, &d);
     }
-    else {
+    else
+    {
         /* no empty line in front of this one (measured: F05); as the first message inside a SUBR it stands after 14
          * blanks (Y163..Y168); no empty line goes into the text (Y165) */
         if (!c->console_dirty && c->in_subr && c->last_simple && !c->in_mac_event)
@@ -1966,7 +2501,8 @@ static void console_entry(C *c, const char *name, const Tok *at)
     {
         diag_text_modern(c, &d);
     }
-    else {
+    else
+    {
         snprintf(ln, sizeof ln, " %s %s\n\n", CLASSIC_ENTRY, name);
         buf_str(&c->diag, ln);
     }
@@ -1976,7 +2512,8 @@ static void console_entry(C *c, const char *name, const Tok *at)
 static void console_end(C *c)
 {
     char ln[64];
-    if (c->modern) {
+    if (c->modern)
+    {
         snprintf(ln, sizeof ln, "%d error%s\n", c->errors, c->errors == 1 ? "" : "s");
         buf_str(&c->diag, ln);
         return;
@@ -1994,14 +2531,17 @@ static void console_end(C *c)
  * of the compiler when it was written */
 static void listing_add(C *c, int line, const char *text, int raw)
 {
-    if (c->nlst == c->caplst) {
+    if (c->nlst == c->caplst)
+    {
         int nc = c->caplst ? c->caplst * 2 : 32;
         int *g_line = (int *)grow_block(c->lst_line, (size_t)nc * sizeof *c->lst_line);
         if (g_line)
         {
-            c->lst_line = g_line;      /* a block that grew has moved: keep it, it is big enough for the old count too */
+            c->lst_line =
+                g_line; /* a block that grew has moved: keep it, it is big enough for the old count too */
         }
-        char (*g_text)[128] = (char (*)[128])grow_block(c->lst_text, (size_t)nc * sizeof *c->lst_text);
+        char (*g_text)[128] =
+            (char (*)[128])grow_block(c->lst_text, (size_t)nc * sizeof *c->lst_text);
         if (g_text)
         {
             c->lst_text = g_text;
@@ -2013,7 +2553,7 @@ static void listing_add(C *c, int line, const char *text, int raw)
         }
         if (!g_line || !g_text || !g_raw)
         {
-            return;      /* out of memory: this entry is not kept */
+            return; /* out of memory: this entry is not kept */
         }
         c->caplst = nc;
     }
@@ -2029,38 +2569,58 @@ static void report(C *c, int code, const char *elem, const Tok *at, int line, in
     npl_diag d;
     /* the quote reader has written its own error for this statement: the one the statement code would write is the same fault seen
      * twice, and the real compiler writes one */
-    if (c->quiet_next) { c->quiet_next = 0; return; }
+    if (c->quiet_next)
+    {
+        c->quiet_next = 0;
+        return;
+    }
     if (elem && !elem[0])
     {
-        elem = NULL;       /* no name read in this statement: the message has none */
+        elem = NULL; /* no name read in this statement: the message has none */
     }
     char spelled[8];
-    if (elem && elem[0] != ',' && is_macword(elem)) {
+    if (elem && elem[0] != ',' && is_macword(elem))
+    {
         /* a name the assembler also knows is held with a comma in front, and the message shows it so (-,IF-: measured P1 P5 P12;
          * -,MCDE- for MCDEF: measured MW05 MW10, the name kept to five characters as in symkey) */
         snprintf(spelled, sizeof spelled, ",%.4s", elem);
         elem = spelled;
     }
-    const char *mid = ERR[code].kind == 1 ? " ERROR IN " : ERR[code].kind == 2 ? " ERROR, ILL. " : " ERROR, ";
+    const char *mid = ERR[code].kind == 1   ? " ERROR IN "
+                      : ERR[code].kind == 2 ? " ERROR, ILL. "
+                                            : " ERROR, ";
     const char *text = ERR[code].text;
     c->errors++;
     c->last_err_expr = code == E_EXPR;
-    if (!c->subr[0] && c->lastlabel >= 0) {
+    if (!c->subr[0] && c->lastlabel >= 0)
+    {
         /* no SUBR yet, but a label made outside one (after a refused statement): L1+2 ERROR (measured: GL09) */
-        snprintf(hdr, sizeof hdr, "%s+%o", c->lastlabel_name, (unsigned)(line - 1 - c->lastlabel_line));
-    } else if (c->subr[0]) {            /* the SUBR name and the last label stay after RBUS (measured: Q11, Q12) */
-        if (c->lastlabel >= 0) {
+        snprintf(hdr, sizeof hdr, "%s+%o", c->lastlabel_name,
+                 (unsigned)(line - 1 - c->lastlabel_line));
+    }
+    else if (c->subr[0])
+    { /* the SUBR name and the last label stay after RBUS (measured: Q11, Q12) */
+        if (c->lastlabel >= 0)
+        {
             /* lines since the label (measured: N26 L1+1, N27 L1+3) */
-            snprintf(hdr, sizeof hdr, "%s+%o IN %s", c->lastlabel_name, (unsigned)(line - 1 - c->lastlabel_line), c->subr);   /* octal, like every number the compiler prints (measured: U03) */
-        } else {
+            snprintf(hdr, sizeof hdr, "%s+%o IN %s", c->lastlabel_name,
+                     (unsigned)(line - 1 - c->lastlabel_line),
+                     c->subr); /* octal, like every number the compiler prints (measured: U03) */
+        }
+        else
+        {
             snprintf(hdr, sizeof hdr, "%o IN %s", (unsigned)line, c->subr);
         }
-    } else {
+    }
+    else
+    {
         snprintf(hdr, sizeof hdr, "%o", (unsigned)line);
     }
     if (elem)
     {
-        snprintf(msg, sizeof msg, "%s%s%s%s-%s-", hdr, mid, text, code == E_DATA_EXPR ? "   " : "  ", elem);   /* DATA EXPR has three blanks (measured: U44) */
+        snprintf(msg, sizeof msg, "%s%s%s%s-%s-", hdr, mid, text,
+                 code == E_DATA_EXPR ? "   " : "  ",
+                 elem); /* DATA EXPR has three blanks (measured: U44) */
     }
     else
     {
@@ -2094,15 +2654,21 @@ static void report(C *c, int code, const char *elem, const Tok *at, int line, in
     {
         diag_range(c, at, &d);
     }
-    else { d.line = d.end_line = line > 1 ? line - 1 : 1; d.col = 1; }
+    else
+    {
+        d.line = d.end_line = line > 1 ? line - 1 : 1;
+        d.col = 1;
+    }
     diag_add(c, &d);
     if (c->modern)
     {
         diag_text_modern(c, &d);
     }
-    else {
+    else
+    {
         /* the empty line before the first message: not after an RBUS (measured: X03, X08, Q11, Q12) */
-        if (statement_level && !c->console_dirty && (c->in_subr || !c->subr[0]) && (!c->seen_rbus || c->eof_report || !c->in_subr))
+        if (statement_level && !c->console_dirty && (c->in_subr || !c->subr[0]) &&
+            (!c->seen_rbus || c->eof_report || !c->in_subr))
         {
             buf_str(&c->diag, "\n");
         }
@@ -2124,8 +2690,10 @@ static void flag_set(C *c, const char *name, int v);
 static void lost_lib_flags(C *c, const char *text)
 {
     const char *p = text;
-    while (*p) {
-        if (isalnum((unsigned char)*p)) {
+    while (*p)
+    {
+        if (isalnum((unsigned char)*p))
+        {
             char nm[16];
             int w = 0;
             while (isalnum((unsigned char)*p) && w < 15)
@@ -2134,7 +2702,9 @@ static void lost_lib_flags(C *c, const char *text)
             }
             nm[w] = 0;
             flag_set(c, nm, 1);
-        } else {
+        }
+        else
+        {
             p++;
         }
     }
@@ -2149,11 +2719,16 @@ static void lose_command(C *c)
     }
     size_t off = k->next_off;
     int line0 = k->next_line, dec0 = k->lexdec, icr0 = k->lexicr;
-    Toks sub = { 0 };
-    for (int q = c->pos; q < c->ts.n; q++) { free(c->ts.t[q].big); free(c->ts.t[q].ev); }
+    Toks sub = {0};
+    for (int q = c->pos; q < c->ts.n; q++)
+    {
+        free(c->ts.t[q].big);
+        free(c->ts.t[q].ev);
+    }
     c->ts.n = c->pos;
     lex_source_from(c->src, c->srclen, &sub, off, line0, dec0, icr0);
-    for (int q = 0; q < sub.n; q++) {
+    for (int q = 0; q < sub.n; q++)
+    {
         Tok *d = tok_new(&c->ts, sub.t[q].type, sub.t[q].line);
         *d = sub.t[q];
     }
@@ -2167,7 +2742,8 @@ static void lose_command(C *c)
  * error is gone with it; Y276 a label after the error on the same statement is gone too. */
 static void skip_stmt(C *c)
 {
-    if (c->swallow_next) {
+    if (c->swallow_next)
+    {
         /* the error was found on the end of the line, which the compiler had already read: the end is passed here, so the
          * whole next statement is lost (measured: unclosed quote, Q02 R05 R09) */
         Tok *e = cur(c);
@@ -2182,11 +2758,18 @@ static void skip_stmt(C *c)
             c->eof_lost = 1;
         }
         /* a MAC line (*...) is one whole statement: it is lost and nothing else with it (N6) */
-        if (cur(c)->type == TK_STAR) { adv(c); c->quiet_next = 0; c->stmt_over = 1; return; }
+        if (cur(c)->type == TK_STAR)
+        {
+            adv(c);
+            c->quiet_next = 0;
+            c->stmt_over = 1;
+            return;
+        }
         /* a statement with a character that has no element is still read through the element scanner when it is lost: its
          * ERROR IN ELEMENT is reported, and the line after it is lost as after any ERROR IN ELEMENT (measured: units J01
          * line 655 and J02 line 326, a ] after a lone ") */
-        if (cur(c)->type == TK_ELEMERR) {
+        if (cur(c)->type == TK_ELEMERR)
+        {
             /* the message names the last name read, which is still the one of the statement whose error lost the line:
              * A:=1" then ] is ERROR IN ELEMENT -A- (measured: QD02; a lone " names none, QD01) */
             snprintf(c->elemerr_name, sizeof c->elemerr_name, "%s", c->dexpr_name);
@@ -2195,17 +2778,31 @@ static void skip_stmt(C *c)
             return;
         }
         /* a command line is lost the same way (QC01..QC09); under @ICR a line end is no statement end, not measured there */
-        if (cur(c)->type == TK_CMD && !cur(c)->lost && !cur(c)->lexicr) { lose_command(c); c->quiet_next = 0; c->stmt_over = 1; return; }
+        if (cur(c)->type == TK_CMD && !cur(c)->lost && !cur(c)->lexicr)
+        {
+            lose_command(c);
+            c->quiet_next = 0;
+            c->stmt_over = 1;
+            return;
+        }
     }
     c->quiet_next = 0;
-    for (;;) {
+    for (;;)
+    {
         Tok *t = cur(c);
-        if (t->type == TK_EOL || t->type == TK_EOF) { if (t->type == TK_EOL)
+        if (t->type == TK_EOL || t->type == TK_EOF)
+        {
+            if (t->type == TK_EOL)
+            {
+                c->term_eaten = 1;
+            }
+            return;
+        }
+        if (t->type == TK_SEMI)
         {
             c->term_eaten = 1;
-        }
-        return; }
-        if (t->type == TK_SEMI) { c->term_eaten = 1; return; }     /* the next statement is read (measured: U02) */
+            return;
+        } /* the next statement is read (measured: U02) */
         adv(c);
     }
 }
@@ -2219,13 +2816,15 @@ static void skip_stmt(C *c)
 static void last_name_read(C *c, char out[8])
 {
     out[0] = 0;
-    for (int k = c->pos - 1; k >= 0; k--) {
+    for (int k = c->pos - 1; k >= 0; k--)
+    {
         Tok *t = &c->ts.t[k];
         if (t->type == TK_EOL || t->type == TK_SEMI || t->type == TK_EOF || t->type == TK_CMD)
         {
             break;
         }
-        if (t->type == TK_ID) {
+        if (t->type == TK_ID)
+        {
             canon5(t->text, out);
             return;
         }
@@ -2250,22 +2849,35 @@ static void eat_next_stmt(C *c)
 }
 
 /* ---------------------------------------------------------------- operands */
-enum { O_NONE, O_REG, O_CONST, O_ZERO, O_VAR, O_ARRAY, O_ADDR, O_PTRSELF, O_CHAIN, O_FLOAT };
+enum
+{
+    O_NONE,
+    O_REG,
+    O_CONST,
+    O_ZERO,
+    O_VAR,
+    O_ARRAY,
+    O_ADDR,
+    O_PTRSELF,
+    O_CHAIN,
+    O_FLOAT
+};
 
-typedef struct {
+typedef struct
+{
     int kind;
     long val;
-    int sym;              /* O_VAR, O_ARRAY, O_PTRSELF, O_CHAIN (the last name) */
-    int reg;              /* O_REG; O_CHAIN: the register before the first period */
-    char text[96];        /* O_ADDR: data expression text; O_FLOAT: the constant as written after ([ */
-    int ix_kind;          /* O_ARRAY: O_REG, O_CONST, O_VAR */
+    int sym;       /* O_VAR, O_ARRAY, O_PTRSELF, O_CHAIN (the last name) */
+    int reg;       /* O_REG; O_CHAIN: the register before the first period */
+    char text[96]; /* O_ADDR: data expression text; O_FLOAT: the constant as written after ([ */
+    int ix_kind;   /* O_ARRAY: O_REG, O_CONST, O_VAR */
     long ix_val;
     int ix_reg;
     int ix_sym;
-    char name[8];         /* the element as written, for error messages */
-    int chain[8];         /* O_CHAIN: the symbols after the periods, in order */
+    char name[8]; /* the element as written, for error messages */
+    int chain[8]; /* O_CHAIN: the symbols after the periods, in order */
     int nchain;
-    int prelude_done;     /* O_CHAIN from a variable: the load of X has been written */
+    int prelude_done; /* O_CHAIN from a variable: the load of X has been written */
 } Opnd;
 
 static void emit_var(C *c, const char *mn, int si, int indexed_chain, int force_literal_addr);
@@ -2310,13 +2922,18 @@ static void dexpr_last_name(C *c, Toks *ts, int start)
         return;
     }
     /* no name read in the expression: the last one read before it in the statement */
-    for (int k = start - 1; k >= 0; k--) {
+    for (int k = start - 1; k >= 0; k--)
+    {
         int ty = ts->t[k].type;
         if (ty == TK_EOL || ty == TK_SEMI || ty == TK_EOF || ty == TK_CMD)
         {
             break;
         }
-        if (ty == TK_ID) { symkey(ts->t[k].text, c->dexpr_name); break; }
+        if (ty == TK_ID)
+        {
+            symkey(ts->t[k].text, c->dexpr_name);
+            break;
+        }
     }
     if (!c->dexpr_name[0] && ts->in_quote)
     {
@@ -2327,13 +2944,11 @@ static void dexpr_last_name(C *c, Toks *ts, int start)
 static int dexpr(C *c, Toks *ts, int *pi, long *val, char *text, size_t tsz, int *isconst)
 {
     static const unsigned char next_state[5][4] = {
-        { 1, 2, 3, 0 }, { 0, 2, 3, 0 }, { 1, 0, 0, 0 }, { 4, 0, 0, 0 }, { 0, 3, 3, 0 }
-    };
+        {1, 2, 3, 0}, {0, 2, 3, 0}, {1, 0, 0, 0}, {4, 0, 0, 0}, {0, 3, 3, 0}};
     /* what each table entry does: 0 error, 1 keep the operator, 2 apply the constant, 3 write the name, 4 end constant,
      * 5 end address, 6 write sign and number, 7 write sign and name */
     static const unsigned char action[5][4] = {
-        { 1, 2, 3, 0 }, { 0, 2, 3, 0 }, { 1, 0, 0, 4 }, { 1, 0, 0, 5 }, { 0, 6, 7, 0 }
-    };
+        {1, 2, 3, 0}, {0, 2, 3, 0}, {1, 0, 0, 4}, {1, 0, 0, 5}, {0, 6, 7, 0}};
     long acc = 0;
     int op = '+';
     int state = 0;
@@ -2342,9 +2957,11 @@ static int dexpr(C *c, Toks *ts, int *pi, long *val, char *text, size_t tsz, int
     c->dexpr_name[0] = 0;
     c->dexpr_float = 0;
     {
-        int neg = ts->t[*pi].type == TK_OP && !strcmp(ts->t[*pi].text, "-") && ts->t[*pi + 1].type == TK_FLOAT;
+        int neg = ts->t[*pi].type == TK_OP && !strcmp(ts->t[*pi].text, "-") &&
+                  ts->t[*pi + 1].type == TK_FLOAT;
         Tok *f = &ts->t[*pi + neg];
-        if (f->type == TK_FLOAT) {
+        if (f->type == TK_FLOAT)
+        {
             c->dexpr_float = 1;
             *isconst = 0;
             *val = 0;
@@ -2357,46 +2974,64 @@ static int dexpr(C *c, Toks *ts, int *pi, long *val, char *text, size_t tsz, int
             return 0;
         }
     }
-    for (;;) {
+    for (;;)
+    {
         Tok *t = &ts->t[*pi];
         int cls = 3;
         long v = 0;
         char nm[8] = "";
-        if (t->type == TK_OP && (!strcmp(t->text, "+") || !strcmp(t->text, "-") || !strcmp(t->text, "*") || !strcmp(t->text, "\\")))
+        if (t->type == TK_OP && (!strcmp(t->text, "+") || !strcmp(t->text, "-") ||
+                                 !strcmp(t->text, "*") || !strcmp(t->text, "\\")))
         {
             cls = 0;
         }
-        else if (t->type == TK_NUM) { cls = 1; v = t->val; }
-        else if (t->type == TK_ID) {
+        else if (t->type == TK_NUM)
+        {
+            cls = 1;
+            v = t->val;
+        }
+        else if (t->type == TK_ID)
+        {
             int si;
             symkey(t->text, nm);
-            str_set(c->dexpr_name, sizeof c->dexpr_name, nm);           /* B-0x30: the name has been looked up */
+            str_set(c->dexpr_name, sizeof c->dexpr_name,
+                    nm); /* B-0x30: the name has been looked up */
             if (reg_of(t->text))
             {
-                cls = 3;        /* a register has no value here (measured: X4) */
+                cls = 3; /* a register has no value here (measured: X4) */
             }
             else if (word_of(t->text))
             {
-                cls = 3;  /* a key word is a statement code, it ends the expression (Y234) */
+                cls = 3; /* a key word is a statement code, it ends the expression (Y234) */
             }
-            else {
+            else
+            {
                 si = find_sym(c, t->text);
-                if (si >= 0 && c->sym[si].kind == SK_CONST) { cls = 1; v = c->sym[si].val; }
+                if (si >= 0 && c->sym[si].kind == SK_CONST)
+                {
+                    cls = 1;
+                    v = c->sym[si].val;
+                }
                 else if (si >= 0 && c->sym[si].kind == SK_DISP && c->sym[si].novalue)
                 {
-                    cls = 3;   /* Y641, Y602 */
+                    cls = 3; /* Y641, Y602 */
                 }
-                else if (si >= 0 && c->sym[si].kind == SK_DISP) { cls = 1; v = c->sym[si].val; }
+                else if (si >= 0 && c->sym[si].kind == SK_DISP)
+                {
+                    cls = 1;
+                    v = c->sym[si].val;
+                }
                 else
                 {
-                    cls = 2;                    /* a name not seen yet is an address to MAC (measured: U05) */
+                    cls = 2; /* a name not seen yet is an address to MAC (measured: U05) */
                 }
             }
         }
         int a = action[state][cls];
         size_t l = strlen(tx);
         char b[24];
-        switch (a) {
+        switch (a)
+        {
         case 0:
             goto fail;
         case 1:
@@ -2421,7 +3056,8 @@ static int dexpr(C *c, Toks *ts, int *pi, long *val, char *text, size_t tsz, int
             }
             break;
         case 3:
-            if (acc != 0) {
+            if (acc != 0)
+            {
                 octal(b, acc);
                 snprintf(tx + l, sizeof tx - l, "%s", b);
                 l = strlen(tx);
@@ -2443,11 +3079,12 @@ static int dexpr(C *c, Toks *ts, int *pi, long *val, char *text, size_t tsz, int
         case 5:
             *isconst = a == 4;
             *val = acc;
-            if (text && tsz > 0) {
+            if (text && tsz > 0)
+            {
                 size_t n = a == 4 ? 0 : strlen(tx);
                 if (n >= tsz)
                 {
-                    n = tsz - 1;     /* cut to the caller's buffer */
+                    n = tsz - 1; /* cut to the caller's buffer */
                 }
                 memcpy(text, tx, n);
                 text[n] = 0;
@@ -2459,7 +3096,11 @@ static int dexpr(C *c, Toks *ts, int *pi, long *val, char *text, size_t tsz, int
             {
                 goto fail;
             }
-            if (a == 6) { octal(b, v); snprintf(tx + l, sizeof tx - l, "%c%s", op, b); }
+            if (a == 6)
+            {
+                octal(b, v);
+                snprintf(tx + l, sizeof tx - l, "%c%s", op, b);
+            }
             else
             {
                 snprintf(tx + l, sizeof tx - l, "%c%s", op, nm);
@@ -2478,24 +3119,31 @@ fail:
 
 static int parse_quoted(C *c, Tok *q, Opnd *o)
 {
-    Toks sub = { 0 };
-    if (!q->text[0]) {
+    Toks sub = {0};
+    if (!q->text[0])
+    {
         /* a quote opened and not closed, with nothing in it: ERROR IN DATA EXPR names the last name the compiler read
          * (measured: R08, A:=1" after a name) */
         /* "the last name read" belongs to the statement: it is forgotten at the start of every statement (the compiler
          * clears it in its main loop), so a quote that opens a statement names nothing (measured: Z3 Z4) */
         c->dexpr_name[0] = 0;
-        for (long k = (q - c->ts.t) - 1; k >= 0; k--) {
+        for (long k = (q - c->ts.t) - 1; k >= 0; k--)
+        {
             int ty = c->ts.t[k].type;
             if (ty == TK_EOL || ty == TK_SEMI || ty == TK_EOF || ty == TK_CMD)
             {
                 break;
             }
-            if (ty == TK_ID) { symkey(c->ts.t[k].text, c->dexpr_name); break; }
+            if (ty == TK_ID)
+            {
+                symkey(c->ts.t[k].text, c->dexpr_name);
+                break;
+            }
         }
         if (!q->closed)
         {
-            c->swallow_next = 1;          /* a closed one ("") ends at its own quote: nothing is lost (M2 M3) */
+            c->swallow_next =
+                1; /* a closed one ("") ends at its own quote: nothing is lost (M2 M3) */
         }
         return -4;
     }
@@ -2503,23 +3151,32 @@ static int parse_quoted(C *c, Tok *q, Opnd *o)
     /* the last name the statement read before the quote: what ERROR IN DATA EXPR shows when the quote itself reads none
      * ("*" and "*+1" after A:= name A: Y618 Y619; Z04) */
     c->dexpr_outer[0] = 0;
-    for (long k = (q - c->ts.t) - 1; k >= 0; k--) {
+    for (long k = (q - c->ts.t) - 1; k >= 0; k--)
+    {
         int ty = c->ts.t[k].type;
         if (ty == TK_EOL || ty == TK_SEMI || ty == TK_EOF || ty == TK_CMD)
         {
             break;
         }
-        if (ty == TK_ID) { symkey(c->ts.t[k].text, c->dexpr_outer); break; }
+        if (ty == TK_ID)
+        {
+            symkey(c->ts.t[k].text, c->dexpr_outer);
+            break;
+        }
     }
     sub.in_quote = 1;
     lex_source(q->text, strlen(q->text), &sub);
     int pi = 0, isconst = 0;
     long v = 0;
     char tx[96];
-    if (c->in_subr) {
+    if (c->in_subr)
+    {
         /* a name met in a quote is entered at its first mention, which fixes its place in )KILL (Y174, U03) */
-        for (int q = 0; q < sub.n; q++) {
-            if (sub.t[q].type == TK_ID && !reg_of(sub.t[q].text) && !word_of(sub.t[q].text) && find_sym(c, sub.t[q].text) < 0) {
+        for (int q = 0; q < sub.n; q++)
+        {
+            if (sub.t[q].type == TK_ID && !reg_of(sub.t[q].text) && !word_of(sub.t[q].text) &&
+                find_sym(c, sub.t[q].text) < 0)
+            {
                 char qn[8];
                 int gi;
                 symkey(sub.t[q].text, qn);
@@ -2533,44 +3190,70 @@ static int parse_quoted(C *c, Tok *q, Opnd *o)
             }
         }
     }
-    if (dexpr(c, &sub, &pi, &v, tx, sizeof tx, &isconst) < 0) {
+    if (dexpr(c, &sub, &pi, &v, tx, sizeof tx, &isconst) < 0)
+    {
         /* the data expression of the quote failed: ERROR IN DATA EXPR, with no name when none was read (measured: QB01..QB09,
          * QB12, " *)KILL A B and " *" are ERROR IN DATA EXPR with no element, in a SUBR and outside one) */
         free(sub.t);
         return -4;
     }
-    if (sub.t[pi].type == TK_ID || sub.t[pi].type == TK_NUM) {
+    if (sub.t[pi].type == TK_ID || sub.t[pi].type == TK_NUM)
+    {
         /* two terms with no operator between: ERROR IN DATA EXPR names the last name read, the one that came with the
          * second term, or the first when the second is a number (measured: Q01 Q03 Q04 Q05 R01 R02 R10) */
         for (int k = pi; k >= 0; k--)
         {
-            if (sub.t[k].type == TK_ID) { symkey(sub.t[k].text, c->dexpr_name); break; }
+            if (sub.t[k].type == TK_ID)
+            {
+                symkey(sub.t[k].text, c->dexpr_name);
+                break;
+            }
         }
         free(sub.t);
         return c->dexpr_name[0] ? -4 : -1;
     }
-    if (!q->closed && sub.t[pi].type == TK_OP) {
+    if (!q->closed && sub.t[pi].type == TK_OP)
+    {
         /* a quote that is not closed stops at an operator the data expression cannot take (= : , ( . / > < ...): ILL. ELEM
          * names the last name before it, and the rest of the line is not lost (measured: Y622, " CH5CP=TEXIT names CH5CP and
          * the RBUS after it is read; QU01..QU13, J14 " OUT: BREG=:B) */
         int have = 0;
         for (int k = pi; k >= 0; k--)
         {
-            if (sub.t[k].type == TK_ID) { symkey(sub.t[k].text, c->dexpr_name); have = 1; break; }
+            if (sub.t[k].type == TK_ID)
+            {
+                symkey(sub.t[k].text, c->dexpr_name);
+                have = 1;
+                break;
+            }
         }
         free(sub.t);
-        if (!have) { c->dexpr_name[0] = 0; return -1; }
+        if (!have)
+        {
+            c->dexpr_name[0] = 0;
+            return -1;
+        }
         c->quote_kept = 1;
         return -5;
     }
-    if (sub.t[pi].type != TK_EOL) { free(sub.t); return -1; }
-    if (!q->closed) {
+    if (sub.t[pi].type != TK_EOL)
+    {
+        free(sub.t);
+        return -1;
+    }
+    if (!q->closed)
+    {
         /* the quote ends with the line: ILL. ELEM names the last name in it, and the end of the line is lost (measured:
          * Q02 Q06 Q08 R05 R09 R11 R12) */
         int have = 0;
         for (int k = pi; k >= 0; k--)
         {
-            if (sub.t[k].type == TK_ID) { symkey(sub.t[k].text, c->dexpr_name); have = 1; break; }
+            if (sub.t[k].type == TK_ID)
+            {
+                symkey(sub.t[k].text, c->dexpr_name);
+                have = 1;
+                break;
+            }
         }
         free(sub.t);
         if (have)
@@ -2580,18 +3263,30 @@ static int parse_quoted(C *c, Tok *q, Opnd *o)
         c->dexpr_name[0] = 0;
         return -1;
     }
-    if (c->dexpr_float) {
+    if (c->dexpr_float)
+    {
         /* "1.5" : the quote's text [1.5 is the operand, a floating constant, so the line writer puts ([ before it:
          * TAD:="1.5" is LDF ([[1.5 (measured: Y697) */
         o->kind = O_FLOAT;
         snprintf(o->text, sizeof o->text, "%s", tx);
-    } else if (isconst) { o->kind = O_CONST; o->val = v; }
-    else {
+    }
+    else if (isconst)
+    {
+        o->kind = O_CONST;
+        o->val = v;
+    }
+    else
+    {
         /* "PT" for a pointer is the pointer's own word */
-        if (sub.t[0].type == TK_ID && sub.t[1].type == TK_EOL) {
+        if (sub.t[0].type == TK_ID && sub.t[1].type == TK_EOL)
+        {
             int si = find_sym(c, sub.t[0].text);
-            if (si >= 0 && c->sym[si].kind == SK_VAR && c->sym[si].isptr) {
-                o->kind = O_PTRSELF; o->sym = si; free(sub.t); return 0;
+            if (si >= 0 && c->sym[si].kind == SK_VAR && c->sym[si].isptr)
+            {
+                o->kind = O_PTRSELF;
+                o->sym = si;
+                free(sub.t);
+                return 0;
             }
         }
         o->kind = O_ADDR;
@@ -2631,7 +3326,8 @@ static int chain_quote(C *c, Opnd *o)
     {
         return 0;
     }
-    if (c->sym[si].isptr) {
+    if (c->sym[si].isptr)
+    {
         o->sym = si;
         if (o->nchain < 8)
         {
@@ -2641,7 +3337,8 @@ static int chain_quote(C *c, Opnd *o)
         adv(c);
         return 1;
     }
-    if (!c->sym[si].isarr && c->sym[si].words != 1) {
+    if (!c->sym[si].isarr && c->sym[si].words != 1)
+    {
         /* a DOUBLE or TRIPLE has no address of one word: ILL. OPERATION naming it with its comma (measured: ZP06) */
         snprintf(o->name, sizeof o->name, "%s", c->sym[si].name);
         c->force_op = 1;
@@ -2663,36 +3360,49 @@ static int parse_operand(C *c, Opnd *o)
     o->sym = -1;
     o->ix_sym = -1;
     Tok *t = cur(c);
-    if (t->type == TK_FLOAT) {
+    if (t->type == TK_FLOAT)
+    {
         /* a floating constant: element class 0 like a number (0x61B4), type 3 for the line writer (Y685) */
         o->kind = O_FLOAT;
         snprintf(o->text, sizeof o->text, "%s", t->text);
         adv(c);
         return 0;
     }
-    if (t->type == TK_NUM) {
+    if (t->type == TK_NUM)
+    {
         o->kind = t->val == 0 ? O_ZERO : O_CONST;
         o->val = t->val;
         adv(c);
         return 0;
     }
-    if (t->type == TK_OP && !strcmp(t->text, "-") && peek_at(c, 1)->type == TK_NUM) {
+    if (t->type == TK_OP && !strcmp(t->text, "-") && peek_at(c, 1)->type == TK_NUM)
+    {
         o->kind = O_CONST;
         o->val = -peek_at(c, 1)->val;
-        adv(c); adv(c);
+        adv(c);
+        adv(c);
         return 0;
     }
-    if (t->type == TK_QUOTE) {
+    if (t->type == TK_QUOTE)
+    {
         {
             int qrc = parse_quoted(c, t, o);
-            if (qrc == -4) { str_set(o->name, sizeof o->name, c->dexpr_name); c->force_ctx = "DATA EXPR"; adv(c); return -3; }
-            if (qrc == -5) {
+            if (qrc == -4)
+            {
+                str_set(o->name, sizeof o->name, c->dexpr_name);
+                c->force_ctx = "DATA EXPR";
+                adv(c);
+                return -3;
+            }
+            if (qrc == -5)
+            {
                 /* the quote reader itself finds the missing closing quote: ILL. ELEM, whatever the statement was doing */
                 error_at(c, E_ELEM, c->dexpr_name, t);
                 c->quiet_next = 1;
                 if (!c->quote_kept)
                 {
-                    c->swallow_next = 1;     /* a quote stopped at = keeps the rest of the line (Y622) */
+                    c->swallow_next =
+                        1; /* a quote stopped at = keeps the rest of the line (Y622) */
                 }
                 adv(c);
                 return -1;
@@ -2703,12 +3413,17 @@ static int parse_operand(C *c, Opnd *o)
             }
         }
         adv(c);
-        if ((o->kind == O_ADDR || o->kind == O_CONST) && is_op(c, ".") && peek_at(c, 1)->type == TK_ID) {
+        if ((o->kind == O_ADDR || o->kind == O_CONST) && is_op(c, ".") &&
+            peek_at(c, 1)->type == TK_ID)
+        {
             /* "NAME".D1 : the address into X, then the names (measured: U07 LDX (DFDIL) */
             Opnd base = *o;
-            if (base.kind == O_ADDR) {
+            if (base.kind == O_ADDR)
+            {
                 emit_lit_addr(c, "LDX", base.text);
-            } else {
+            }
+            else
+            {
                 emit_literal(c, "LDX", base.val);
             }
             memset(o, 0, sizeof *o);
@@ -2717,30 +3432,52 @@ static int parse_operand(C *c, Opnd *o)
             o->kind = O_CHAIN;
             o->reg = R_NONE;
             o->prelude_done = 1;
-            while (is_op(c, ".")) {
+            while (is_op(c, "."))
+            {
                 int si2;
                 adv(c);
-                if (cur(c)->type == TK_QUOTE) {
-                    { int cq = chain_quote(c, o); if (cq == 2)
+                if (cur(c)->type == TK_QUOTE)
+                {
                     {
-                        return -2;
+                        int cq = chain_quote(c, o);
+                        if (cq == 2)
+                        {
+                            return -2;
+                        }
+                        if (cq)
+                        {
+                            if (o->kind == O_ADDR)
+                            {
+                                return 0;
+                            }
+                            continue;
+                        }
                     }
-                    if (cq) { if (o->kind == O_ADDR)
-                    {
-                        return 0;
-                    }
-                    continue; } }
-                    canon5(cur(c)->text, o->name); adv(c); return -3;
+                    canon5(cur(c)->text, o->name);
+                    adv(c);
+                    return -3;
                 }
-                    if (cur(c)->type != TK_ID)
-                    {
-                        return -1;
-                    }
+                if (cur(c)->type != TK_ID)
+                {
+                    return -1;
+                }
                 si2 = find_sym(c, cur(c)->text);
                 canon5(cur(c)->text, o->name);
-                if (si2 < 0) { chain_fail(c, o); return -3; }
-                if (!((c->sym[si2].kind == SK_VAR && c->sym[si2].attr == AT_DISP))) { chain_fail(c, o); return -3; }
-                if (c->sym[si2].isptr) { c->force_op = 1; return -2; }       /* a pointer is no field after a period: ILL. OPERATION -NAME- (measured: ZO07, ZP02, ZP03, ZP09, ZQ10) */
+                if (si2 < 0)
+                {
+                    chain_fail(c, o);
+                    return -3;
+                }
+                if (!((c->sym[si2].kind == SK_VAR && c->sym[si2].attr == AT_DISP)))
+                {
+                    chain_fail(c, o);
+                    return -3;
+                }
+                if (c->sym[si2].isptr)
+                {
+                    c->force_op = 1;
+                    return -2;
+                } /* a pointer is no field after a period: ILL. OPERATION -NAME- (measured: ZO07, ZP02, ZP03, ZP09, ZQ10) */
                 o->sym = si2;
                 if (o->nchain < 8)
                 {
@@ -2752,7 +3489,8 @@ static int parse_operand(C *c, Opnd *o)
         }
         return 0;
     }
-    if (t->type == TK_ID) {
+    if (t->type == TK_ID)
+    {
         int w = word_of(t->text);
         if (w != W_NONE)
         {
@@ -2760,45 +3498,70 @@ static int parse_operand(C *c, Opnd *o)
         }
         canon5(t->text, o->name);
         int r = reg_of(t->text);
-        if (r) {
-            if (is_op_at(c, 1, ".")) {
+        if (r)
+        {
+            if (is_op_at(c, 1, "."))
+            {
                 /* X.D1 : a register, then names after periods */
                 o->kind = O_CHAIN;
                 o->reg = r;
                 adv(c);
-                if (r != R_X) {
+                if (r != R_X)
+                {
                     /* T.NAME : the register is copied to X before the names are looked at (measured: R01) */
                     char f6[8];
                     snprintf(f6, sizeof f6, "S%s", REGNAME[r]);
                     emit_zero_cmd(c, "COPY", f6, "DX", NULL);
                     o->prelude_done = 1;
                 }
-                while (is_op(c, ".")) {
+                while (is_op(c, "."))
+                {
                     adv(c);
-                    if (cur(c)->type == TK_QUOTE) {
-                    { int cq = chain_quote(c, o); if (cq == 2)
+                    if (cur(c)->type == TK_QUOTE)
                     {
-                        return -2;
+                        {
+                            int cq = chain_quote(c, o);
+                            if (cq == 2)
+                            {
+                                return -2;
+                            }
+                            if (cq)
+                            {
+                                if (o->kind == O_ADDR)
+                                {
+                                    return 0;
+                                }
+                                continue;
+                            }
+                        }
+                        canon5(cur(c)->text, o->name);
+                        adv(c);
+                        return -3;
                     }
-                    if (cq) { if (o->kind == O_ADDR)
-                    {
-                        return 0;
-                    }
-                    continue; } }
-                    canon5(cur(c)->text, o->name); adv(c); return -3;
-                }
                     if (cur(c)->type != TK_ID)
                     {
                         return -1;
                     }
                     int si = find_sym(c, cur(c)->text);
-                    if (si < 0) {
+                    if (si < 0)
+                    {
                         canon5(cur(c)->text, o->name);
-                        { chain_fail(c, o); return -3; }       /* a name after the period that is not known: ERROR IN EXPR. (Y59) */
+                        {
+                            chain_fail(c, o);
+                            return -3;
+                        } /* a name after the period that is not known: ERROR IN EXPR. (Y59) */
                     }
                     canon5(cur(c)->text, o->name);
-                    if (!((c->sym[si].kind == SK_VAR && c->sym[si].attr == AT_DISP))) { chain_fail(c, o); return -3; }
-                if (c->sym[si].isptr) { c->force_op = 1; return -2; }       /* a pointer is no field after a period: ILL. OPERATION -NAME- (measured: ZO07, ZP02, ZP03, ZP09, ZQ10) */   /* a DISP name only: a SYMBOL after the period is ERROR IN EXPR (measured: probes K01, K11, K12, K14; DISP name K13) */
+                    if (!((c->sym[si].kind == SK_VAR && c->sym[si].attr == AT_DISP)))
+                    {
+                        chain_fail(c, o);
+                        return -3;
+                    }
+                    if (c->sym[si].isptr)
+                    {
+                        c->force_op = 1;
+                        return -2;
+                    } /* a pointer is no field after a period: ILL. OPERATION -NAME- (measured: ZO07, ZP02, ZP03, ZP09, ZQ10) */ /* a DISP name only: a SYMBOL after the period is ERROR IN EXPR (measured: probes K01, K11, K12, K14; DISP name K13) */
                     o->sym = si;
                     if (o->nchain < 8)
                     {
@@ -2816,10 +3579,11 @@ static int parse_operand(C *c, Opnd *o)
         int si = find_sym(c, t->text);
         if (si < 0)
         {
-            return -2;                 /* undefined */
+            return -2; /* undefined */
         }
         Sym *s = &c->sym[si];
-        if (s->kind == SK_CONST && is_op_at(c, 1, ".") && peek_at(c, 2)->type == TK_ID) {
+        if (s->kind == SK_CONST && is_op_at(c, 1, ".") && peek_at(c, 2)->type == TK_ID)
+        {
             /* SYMBOL.NAME : the constant is the head of the chain, so it goes into X first, the way a constant goes into X
              * (measured: K10, T:=DFOPP.PORTN with DFOPP=12 writes SAX 12), then the names after the periods, which must
              * be DISP names like any chain (PORTN is a SYMBOL there: ERROR IN EXPR naming -PORTN-, K10). */
@@ -2837,20 +3601,30 @@ static int parse_operand(C *c, Opnd *o)
             o->kind = O_CHAIN;
             o->reg = R_NONE;
             o->prelude_done = 1;
-            while (is_op(c, ".")) {
+            while (is_op(c, "."))
+            {
                 int si2;
                 adv(c);
-                if (cur(c)->type == TK_QUOTE) {
-                    { int cq = chain_quote(c, o); if (cq == 2)
+                if (cur(c)->type == TK_QUOTE)
+                {
                     {
-                        return -2;
+                        int cq = chain_quote(c, o);
+                        if (cq == 2)
+                        {
+                            return -2;
+                        }
+                        if (cq)
+                        {
+                            if (o->kind == O_ADDR)
+                            {
+                                return 0;
+                            }
+                            continue;
+                        }
                     }
-                    if (cq) { if (o->kind == O_ADDR)
-                    {
-                        return 0;
-                    }
-                    continue; } }
-                    canon5(cur(c)->text, o->name); adv(c); return -3;
+                    canon5(cur(c)->text, o->name);
+                    adv(c);
+                    return -3;
                 }
                 if (cur(c)->type != TK_ID)
                 {
@@ -2858,9 +3632,21 @@ static int parse_operand(C *c, Opnd *o)
                 }
                 si2 = find_sym(c, cur(c)->text);
                 canon5(cur(c)->text, o->name);
-                if (si2 < 0) { chain_fail(c, o); return -3; }
-                if (!((c->sym[si2].kind == SK_VAR && c->sym[si2].attr == AT_DISP))) { chain_fail(c, o); return -3; }
-                if (c->sym[si2].isptr) { c->force_op = 1; return -2; }       /* a pointer is no field after a period: ILL. OPERATION -NAME- (measured: ZO07, ZP02, ZP03, ZP09, ZQ10) */
+                if (si2 < 0)
+                {
+                    chain_fail(c, o);
+                    return -3;
+                }
+                if (!((c->sym[si2].kind == SK_VAR && c->sym[si2].attr == AT_DISP)))
+                {
+                    chain_fail(c, o);
+                    return -3;
+                }
+                if (c->sym[si2].isptr)
+                {
+                    c->force_op = 1;
+                    return -2;
+                } /* a pointer is no field after a period: ILL. OPERATION -NAME- (measured: ZO07, ZP02, ZP03, ZP09, ZQ10) */
                 o->sym = si2;
                 if (o->nchain < 8)
                 {
@@ -2870,8 +3656,15 @@ static int parse_operand(C *c, Opnd *o)
             }
             return 0;
         }
-        if (s->kind == SK_CONST) { o->kind = o->val == 0 ? O_CONST : O_CONST; o->val = s->val; adv(c); return 0; }
-        if (s->kind == SK_DISP && s->novalue) {
+        if (s->kind == SK_CONST)
+        {
+            o->kind = o->val == 0 ? O_CONST : O_CONST;
+            o->val = s->val;
+            adv(c);
+            return 0;
+        }
+        if (s->kind == SK_DISP && s->novalue)
+        {
             /* the name of a DISP that failed, in an expression: ILL. ELEM -NAME- (measured: Y645) */
             char en[8];
             canon5(t->text, en);
@@ -2879,49 +3672,80 @@ static int parse_operand(C *c, Opnd *o)
             c->quiet_next = 1;
             return -1;
         }
-        if (s->kind == SK_DISP) { o->kind = O_CONST; o->val = s->val; adv(c); return 0; }
+        if (s->kind == SK_DISP)
+        {
+            o->kind = O_CONST;
+            o->val = s->val;
+            adv(c);
+            return 0;
+        }
         if (s->kind != SK_VAR)
         {
             return -2;
         }
         o->sym = si;
         adv(c);
-        if (!s->isarr && c->cond_word && is_op(c, "(")) {
+        if (!s->isarr && c->cond_word && is_op(c, "("))
+        {
             canon5(t->text, o->name);
             o->kind = O_VAR;
             c->force_ctx = c->cond_word;
             return -3;
         }
-        if (!s->isarr && is_op(c, ".") && (peek_at(c, 1)->type == TK_ID || peek_at(c, 1)->type == TK_QUOTE)) {
+        if (!s->isarr && is_op(c, ".") &&
+            (peek_at(c, 1)->type == TK_ID || peek_at(c, 1)->type == TK_QUOTE))
+        {
             /* VAR.D1 : the variable goes to X first, then the names after the periods (measured: U02) */
             emit_var(c, "LDX", si, 0, 0);
             o->kind = O_CHAIN;
             o->reg = R_NONE;
             o->prelude_done = 1;
-            while (is_op(c, ".")) {
+            while (is_op(c, "."))
+            {
                 int si2;
                 adv(c);
-                if (cur(c)->type == TK_QUOTE) {
-                    { int cq = chain_quote(c, o); if (cq == 2)
+                if (cur(c)->type == TK_QUOTE)
+                {
                     {
-                        return -2;
+                        int cq = chain_quote(c, o);
+                        if (cq == 2)
+                        {
+                            return -2;
+                        }
+                        if (cq)
+                        {
+                            if (o->kind == O_ADDR)
+                            {
+                                return 0;
+                            }
+                            continue;
+                        }
                     }
-                    if (cq) { if (o->kind == O_ADDR)
-                    {
-                        return 0;
-                    }
-                    continue; } }
-                    canon5(cur(c)->text, o->name); adv(c); return -3;
+                    canon5(cur(c)->text, o->name);
+                    adv(c);
+                    return -3;
                 }
-                    if (cur(c)->type != TK_ID)
-                    {
-                        return -1;
-                    }
+                if (cur(c)->type != TK_ID)
+                {
+                    return -1;
+                }
                 si2 = find_sym(c, cur(c)->text);
                 canon5(cur(c)->text, o->name);
-                if (si2 < 0) { chain_fail(c, o); return -3; }
-                if (!((c->sym[si2].kind == SK_VAR && c->sym[si2].attr == AT_DISP))) { chain_fail(c, o); return -3; }
-                if (c->sym[si2].isptr) { c->force_op = 1; return -2; }       /* a pointer is no field after a period: ILL. OPERATION -NAME- (measured: ZO07, ZP02, ZP03, ZP09, ZQ10) */
+                if (si2 < 0)
+                {
+                    chain_fail(c, o);
+                    return -3;
+                }
+                if (!((c->sym[si2].kind == SK_VAR && c->sym[si2].attr == AT_DISP)))
+                {
+                    chain_fail(c, o);
+                    return -3;
+                }
+                if (c->sym[si2].isptr)
+                {
+                    c->force_op = 1;
+                    return -2;
+                } /* a pointer is no field after a period: ILL. OPERATION -NAME- (measured: ZO07, ZP02, ZP03, ZP09, ZQ10) */
                 o->sym = si2;
                 if (o->nchain < 8)
                 {
@@ -2931,7 +3755,8 @@ static int parse_operand(C *c, Opnd *o)
             }
             return 0;
         }
-        if (s->isarr && !s->isptr && !is_op(c, "(")) {
+        if (s->isarr && !s->isptr && !is_op(c, "("))
+        {
             /* an ARRAY named on its own, with no index: not an element (manual 3.2.3, an element is ARRAYNAME(expression)):
              * ILL. ELEM -A1-, no code, for a local, a global and a DISP array (measured: Y648 Y649 Y640 Y638). When the name
              * ends the statement the compiler has looked past it for the ( and the next statement is lost with it (measured:
@@ -2946,7 +3771,8 @@ static int parse_operand(C *c, Opnd *o)
             }
             return -1;
         }
-        if (s->isarr && is_op(c, "(")) {
+        if (s->isarr && is_op(c, "("))
+        {
             adv(c);
             Opnd ix;
             if (parse_operand(c, &ix) < 0)
@@ -2960,7 +3786,7 @@ static int parse_operand(C *c, Opnd *o)
             adv(c);
             if (s->isptr && s->attr == AT_GLOBAL)
             {
-                return -2;       /* a global ARRAY POINTER cannot be indexed: ILL. OPERATION -PTR1- (measured: Y10, Y12) */
+                return -2; /* a global ARRAY POINTER cannot be indexed: ILL. OPERATION -PTR1- (measured: Y10, Y12) */
             }
             o->kind = O_ARRAY;
             o->ix_kind = ix.kind;
@@ -3022,12 +3848,18 @@ static void emit_literal(C *c, const char *mn, long v)
 
 static const char *regletter(int r)
 {
-    switch (r) {
-    case R_A: return "A";
-    case R_X: return "X";
-    case R_T: return "T";
-    case R_B: return "B";
-    default: return NULL;
+    switch (r)
+    {
+    case R_A:
+        return "A";
+    case R_X:
+        return "X";
+    case R_T:
+        return "T";
+    case R_B:
+        return "B";
+    default:
+        return NULL;
     }
 }
 
@@ -3035,30 +3867,37 @@ static const char *regletter(int r)
  * real compiler writes; the first row whose conditions hold is used (ANY = not looked at). Measured: R11 (a DISP name
  * is relative to B), U40 (a DISP pointer is followed), U34 (an element of a DISP array), U19 (an ARRAY POINTER holds
  * the address), U36. */
-enum { ANY = -1 };
-static const struct {
-    int forced_literal;   /* the caller asks for (NAME */
-    int indexed_chain;    /* the caller asks for ,X NAME */
-    int attr;             /* AT_* or ANY */
-    int isarr, isptr;     /* 0, 1 or ANY */
-    const char *fx, *fi, *fb, *fparen;   /* the X, I, B and literal fields, NULL = empty */
-    int base_suffix;      /* the operand is NAME-BASE */
+enum
+{
+    ANY = -1
+};
+static const struct
+{
+    int forced_literal;                /* the caller asks for (NAME */
+    int indexed_chain;                 /* the caller asks for ,X NAME */
+    int attr;                          /* AT_* or ANY */
+    int isarr, isptr;                  /* 0, 1 or ANY */
+    const char *fx, *fi, *fb, *fparen; /* the X, I, B and literal fields, NULL = empty */
+    int base_suffix;                   /* the operand is NAME-BASE */
 } OPND_FORM[] = {
-    { 1,   ANY, ANY,       ANY, ANY, NULL, NULL, NULL, "(",  0 },   /* LDX          (NAME */
-    { ANY, 1,   ANY,       ANY, ANY, ",X", NULL, NULL, NULL, 0 },   /* LDA ,X       NAME  (a chain) */
-    { ANY, ANY, AT_DISP,   1,   1,   ",X", " I", ",B", NULL, 0 },   /* a DISP array pointer element */
-    { ANY, ANY, AT_DISP,   1,   0,   ",X", NULL, ",B", NULL, 0 },   /* LDA ,X  ,B   BACCO */
-    { ANY, ANY, AT_DISP,   0,   1,   NULL, " I", ",B", NULL, 0 },   /* LDD   I,B    DP0 */
-    { ANY, ANY, AT_DISP,   0,   0,   NULL, NULL, ",B", NULL, 0 },   /* LDA     ,B   D0 */
-    { ANY, ANY, ANY,       1,   1,   ",X", " I", NULL, NULL, 0 },   /* STA ,X I     P0BUF */
-    { ANY, ANY, ANY,       1,   0,   ",X", " I", NULL, "(",  0 },   /* LDA ,X I    (AR */
-    { ANY, ANY, AT_GLOBAL, ANY, ANY, NULL, " I", NULL, "(",  0 },   /* LDA    I    (V */
-    { ANY, ANY, AT_BASE,   ANY, ANY, NULL, NULL, ",B", NULL, 1 },   /* LDA     ,B   NAME-BASE */
-    { ANY, ANY, ANY,       ANY, 1,   NULL, " I", NULL, NULL, 0 },   /* LDA    I     PT */
-    { ANY, ANY, ANY,       ANY, ANY, NULL, NULL, NULL, NULL, 0 },   /* LDA          V */
+    {1, ANY, ANY, ANY, ANY, NULL, NULL, NULL, "(", 0},         /* LDX          (NAME */
+    {ANY, 1, ANY, ANY, ANY, ",X", NULL, NULL, NULL, 0},        /* LDA ,X       NAME  (a chain) */
+    {ANY, ANY, AT_DISP, 1, 1, ",X", " I", ",B", NULL, 0},      /* a DISP array pointer element */
+    {ANY, ANY, AT_DISP, 1, 0, ",X", NULL, ",B", NULL, 0},      /* LDA ,X  ,B   BACCO */
+    {ANY, ANY, AT_DISP, 0, 1, NULL, " I", ",B", NULL, 0},      /* LDD   I,B    DP0 */
+    {ANY, ANY, AT_DISP, 0, 0, NULL, NULL, ",B", NULL, 0},      /* LDA     ,B   D0 */
+    {ANY, ANY, ANY, 1, 1, ",X", " I", NULL, NULL, 0},          /* STA ,X I     P0BUF */
+    {ANY, ANY, ANY, 1, 0, ",X", " I", NULL, "(", 0},           /* LDA ,X I    (AR */
+    {ANY, ANY, AT_GLOBAL, ANY, ANY, NULL, " I", NULL, "(", 0}, /* LDA    I    (V */
+    {ANY, ANY, AT_BASE, ANY, ANY, NULL, NULL, ",B", NULL, 1},  /* LDA     ,B   NAME-BASE */
+    {ANY, ANY, ANY, ANY, 1, NULL, " I", NULL, NULL, 0},        /* LDA    I     PT */
+    {ANY, ANY, ANY, ANY, ANY, NULL, NULL, NULL, NULL, 0},      /* LDA          V */
 };
 
-static int form_ok(int want, int have) { return want == ANY || want == have; }
+static int form_ok(int want, int have)
+{
+    return want == ANY || want == have;
+}
 
 static void emit_var(C *c, const char *mn, int si, int indexed_chain, int force_literal_addr)
 {
@@ -3066,9 +3905,12 @@ static void emit_var(C *c, const char *mn, int si, int indexed_chain, int force_
     Sym *s = &c->sym[si];
     img_clear(&m);
     img_put(&m, COL_MN, mn);
-    for (size_t i = 0; i < sizeof OPND_FORM / sizeof OPND_FORM[0]; i++) {
-        if (!form_ok(OPND_FORM[i].forced_literal, force_literal_addr) || !form_ok(OPND_FORM[i].indexed_chain, indexed_chain) ||
-            !form_ok(OPND_FORM[i].attr, s->attr) || !form_ok(OPND_FORM[i].isarr, s->isarr) || !form_ok(OPND_FORM[i].isptr, s->isptr))
+    for (size_t i = 0; i < sizeof OPND_FORM / sizeof OPND_FORM[0]; i++)
+    {
+        if (!form_ok(OPND_FORM[i].forced_literal, force_literal_addr) ||
+            !form_ok(OPND_FORM[i].indexed_chain, indexed_chain) ||
+            !form_ok(OPND_FORM[i].attr, s->attr) || !form_ok(OPND_FORM[i].isarr, s->isarr) ||
+            !form_ok(OPND_FORM[i].isptr, s->isptr))
         {
             continue;
         }
@@ -3088,11 +3930,14 @@ static void emit_var(C *c, const char *mn, int si, int indexed_chain, int force_
         {
             img_put(&m, COL_PAREN, OPND_FORM[i].fparen);
         }
-        if (OPND_FORM[i].base_suffix) {
+        if (OPND_FORM[i].base_suffix)
+        {
             char nm[32];
             snprintf(nm, sizeof nm, "%s-%s", s->name, c->sym[s->base].name);
             img_put(&m, COL_ARG, nm);
-        } else {
+        }
+        else
+        {
             img_put(&m, COL_ARG, s->name);
         }
         break;
@@ -3102,13 +3947,18 @@ static void emit_var(C *c, const char *mn, int si, int indexed_chain, int force_
 
 /* The memory instruction of a register and an operation: 'L' load, 'S' store, '+', '-', '*', '/', '&' and, '|' or.
  * One row per (register, operation) the real compiler writes (measured in the L*, A*, H* probes). */
-static const struct { int reg; char op; const char *mn; } MEM_MN[] = {
-    { R_A, 'L', "LDA" }, { R_A, 'S', "STA" }, { R_A, '+', "ADD" }, { R_A, '-', "SUB" },
-    { R_A, '*', "MPY" }, { R_A, '&', "AND" }, { R_A, '|', "ORA" },
-    { R_T, 'L', "LDT" }, { R_T, 'S', "STT" },
-    { R_X, 'L', "LDX" }, { R_X, 'S', "STX" },
-    { R_AD, 'L', "LDD" }, { R_AD, 'S', "STD" }, { R_AD, '+', "FAD" }, { R_AD, '-', "FSB" }, { R_AD, '*', "FMU" }, { R_AD, '/', "FDV" },
-    { R_TAD, 'L', "LDF" }, { R_TAD, 'S', "STF" }, { R_TAD, '+', "FAD" }, { R_TAD, '-', "FSB" }, { R_TAD, '*', "FMU" }, { R_TAD, '/', "FDV" },
+static const struct
+{
+    int reg;
+    char op;
+    const char *mn;
+} MEM_MN[] = {
+    {R_A, 'L', "LDA"},   {R_A, 'S', "STA"},   {R_A, '+', "ADD"},   {R_A, '-', "SUB"},
+    {R_A, '*', "MPY"},   {R_A, '&', "AND"},   {R_A, '|', "ORA"},   {R_T, 'L', "LDT"},
+    {R_T, 'S', "STT"},   {R_X, 'L', "LDX"},   {R_X, 'S', "STX"},   {R_AD, 'L', "LDD"},
+    {R_AD, 'S', "STD"},  {R_AD, '+', "FAD"},  {R_AD, '-', "FSB"},  {R_AD, '*', "FMU"},
+    {R_AD, '/', "FDV"},  {R_TAD, 'L', "LDF"}, {R_TAD, 'S', "STF"}, {R_TAD, '+', "FAD"},
+    {R_TAD, '-', "FSB"}, {R_TAD, '*', "FMU"}, {R_TAD, '/', "FDV"},
 };
 
 static const char *mem_mn(int reg, int op)
@@ -3128,8 +3978,14 @@ static const char *mem_mn(int reg, int op)
  * for TAD and no other register has a group there: the TAD group of the emitter table (6A28) is LDF STF FAD FSB FMU FDV.
  * =: is refused before the lookup (6B94). Any other register: no entry, ILL. OPERATION (measured: Y685 LDF, Y688 FAD,
  * Y686 AD, Y687 X, Y666 A). */
-static const struct { int reg; char op; const char *mn; } FLOAT_MN[] = {
-    { R_TAD, 'L', "LDF" }, { R_TAD, '+', "FAD" }, { R_TAD, '-', "FSB" }, { R_TAD, '*', "FMU" }, { R_TAD, '/', "FDV" },
+static const struct
+{
+    int reg;
+    char op;
+    const char *mn;
+} FLOAT_MN[] = {
+    {R_TAD, 'L', "LDF"}, {R_TAD, '+', "FAD"}, {R_TAD, '-', "FSB"},
+    {R_TAD, '*', "FMU"}, {R_TAD, '/', "FDV"},
 };
 
 /* writes MN ([1.5 : the piece ([ (6C08, for the element 3D) at character 12, then the constant; -1 when the register has

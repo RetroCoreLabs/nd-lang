@@ -79,7 +79,7 @@ int main(int argc, char **argv)
         want = read_file(brf_path, &nw);
         if (want == NULL)
         {
-            continue;                      /* a probe with no object: most of them */
+            continue; /* a probe with no object: most of them */
         }
         snprintf(mac_path, sizeof mac_path, "%s/%s.mac", dir, line);
         mac_init(st);
@@ -96,7 +96,8 @@ int main(int argc, char **argv)
         pairs++;
         if (got == NULL || ng != nw || memcmp(got, want, nw) != 0)
         {
-            printf("FAIL: %s: the BRF differs (%lu bytes, the real MAC wrote %lu)\n", line, (unsigned long)ng, (unsigned long)nw);
+            printf("FAIL: %s: the BRF differs (%lu bytes, the real MAC wrote %lu)\n", line,
+                   (unsigned long)ng, (unsigned long)nw);
             bad++;
         }
         free(got);

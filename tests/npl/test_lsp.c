@@ -10,15 +10,17 @@
 
 static int g_fail, g_checks;
 
-#define CHECK(cond, ...)                                                   \
-    do {                                                                   \
-        g_checks++;                                                        \
-        if (!(cond)) {                                                     \
-            g_fail++;                                                      \
-            printf("FAIL %s:%d: ", __FILE__, __LINE__);                    \
-            printf(__VA_ARGS__);                                           \
-            printf("\n");                                                  \
-        }                                                                  \
+#define CHECK(cond, ...)                                                                           \
+    do                                                                                             \
+    {                                                                                              \
+        g_checks++;                                                                                \
+        if (!(cond))                                                                               \
+        {                                                                                          \
+            g_fail++;                                                                              \
+            printf("FAIL %s:%d: ", __FILE__, __LINE__);                                            \
+            printf(__VA_ARGS__);                                                                   \
+            printf("\n");                                                                          \
+        }                                                                                          \
     } while (0)
 
 /* Sends one message and returns the list of answers. */
@@ -50,11 +52,14 @@ static char *open_message(const char *uri, const char *text, long version, const
     sbuf_adds(&b, "\",\"params\":{\"textDocument\":{\"uri\":");
     json_write_cstring(&b, uri);
     sbuf_addf(&b, ",\"version\":%ld", version);
-    if (!strcmp(method, "textDocument/didOpen")) {
+    if (!strcmp(method, "textDocument/didOpen"))
+    {
         sbuf_adds(&b, ",\"languageId\":\"npl\",\"text\":");
         json_write_cstring(&b, text);
         sbuf_adds(&b, "}}}");
-    } else {
+    }
+    else
+    {
         sbuf_adds(&b, "},\"contentChanges\":[{\"text\":");
         json_write_cstring(&b, text);
         sbuf_adds(&b, "}]}}");
@@ -62,7 +67,8 @@ static char *open_message(const char *uri, const char *text, long version, const
     return sbuf_take(&b, NULL);
 }
 
-static const char BAD[] = "SUBR S\nIF A=1 THEN\nDO\nFI\nOD\nFI\nRBUS\n";    /* the probe Y237: three nesting errors */
+static const char BAD[] =
+    "SUBR S\nIF A=1 THEN\nDO\nFI\nOD\nFI\nRBUS\n"; /* the probe Y237: three nesting errors */
 static const char GOOD[] = "SUBR S\nIF A=1 THEN\nA:=B\nFI\nRBUS\n";
 
 static void test_handshake(void)
@@ -74,19 +80,29 @@ static void test_handshake(void)
 
     send(s, "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"textDocument/hover\",\"params\":{}}", &o);
     a = answer(&o, 0);
-    CHECK(a && json_get(a, "error") && json_integer(json_get(json_get(a, "error"), "code"), &(long){0}), "a request before initialize must be an error");
+    CHECK(a && json_get(a, "error") &&
+              json_integer(json_get(json_get(a, "error"), "code"), &(long){0}),
+          "a request before initialize must be an error");
     json_free(a);
     npl_lsp_out_free(&o);
 
     send(s, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{}}", &o);
     a = answer(&o, 0);
     CHECK(o.n == 1 && a != NULL, "initialize gives one answer");
-    if (a) {
+    if (a)
+    {
         const json_value *caps = json_get(json_get(a, "result"), "capabilities");
         long change = 0;
         CHECK(caps != NULL, "initialize has no capabilities");
-        CHECK(json_integer(json_get(json_get(caps, "textDocumentSync"), "change"), &change) && change == 1, "sync must be whole-document (1)");
-        CHECK(!strcmp(json_str(json_get(json_get(json_get(a, "result"), "serverInfo"), "name")) ? json_str(json_get(json_get(json_get(a, "result"), "serverInfo"), "name")) : "", "npl"), "server name");
+        CHECK(json_integer(json_get(json_get(caps, "textDocumentSync"), "change"), &change) &&
+                  change == 1,
+              "sync must be whole-document (1)");
+        CHECK(
+            !strcmp(json_str(json_get(json_get(json_get(a, "result"), "serverInfo"), "name"))
+                        ? json_str(json_get(json_get(json_get(a, "result"), "serverInfo"), "name"))
+                        : "",
+                    "npl"),
+            "server name");
     }
     json_free(a);
     npl_lsp_out_free(&o);
@@ -95,7 +111,8 @@ static void test_handshake(void)
     a = answer(&o, 0);
     {
         long code = 0;
-        CHECK(a && json_integer(json_get(json_get(a, "error"), "code"), &code) && code == -32601, "an unknown request must be MethodNotFound, got %ld", code);
+        CHECK(a && json_integer(json_get(json_get(a, "error"), "code"), &code) && code == -32601,
+              "an unknown request must be MethodNotFound, got %ld", code);
     }
     json_free(a);
     npl_lsp_out_free(&o);
@@ -104,7 +121,8 @@ static void test_handshake(void)
     a = answer(&o, 0);
     {
         long code = 0;
-        CHECK(a && json_integer(json_get(json_get(a, "error"), "code"), &code) && code == -32700, "bad JSON must be a parse error, got %ld", code);
+        CHECK(a && json_integer(json_get(json_get(a, "error"), "code"), &code) && code == -32700,
+              "bad JSON must be a parse error, got %ld", code);
     }
     json_free(a);
     npl_lsp_out_free(&o);
@@ -114,7 +132,8 @@ static void test_handshake(void)
     npl_lsp_out_free(&o);
     send(s, "{\"jsonrpc\":\"2.0\",\"method\":\"exit\"}", &o);
     npl_lsp_out_free(&o);
-    CHECK(npl_lsp_wants_exit(s, &status) && status == 0, "exit after shutdown must be status 0, got %d", status);
+    CHECK(npl_lsp_wants_exit(s, &status) && status == 0,
+          "exit after shutdown must be status 0, got %d", status);
     npl_lsp_free(s);
 }
 
@@ -133,22 +152,45 @@ static void test_diagnostics(void)
     free(msg);
     CHECK(o.n == 1, "didOpen must give one message, got %zu", o.n);
     a = answer(&o, 0);
-    if (a) {
+    if (a)
+    {
         const json_value *p = json_get(a, "params"), *list = json_get(p, "diagnostics");
         long ver = 0, sev = 0, line = -1, ch = -1;
-        CHECK(!strcmp(json_str(json_get(a, "method")) ? json_str(json_get(a, "method")) : "", "textDocument/publishDiagnostics"), "method");
-        CHECK(!strcmp(json_str(json_get(p, "uri")) ? json_str(json_get(p, "uri")) : "", "file:///t/a.npl"), "uri");
+        CHECK(!strcmp(json_str(json_get(a, "method")) ? json_str(json_get(a, "method")) : "",
+                      "textDocument/publishDiagnostics"),
+              "method");
+        CHECK(!strcmp(json_str(json_get(p, "uri")) ? json_str(json_get(p, "uri")) : "",
+                      "file:///t/a.npl"),
+              "uri");
         CHECK(json_integer(json_get(p, "version"), &ver) && ver == 1, "version");
-        CHECK(list && list->type == JSON_ARRAY && list->count == 3, "three diagnostics expected, got %zu", list ? list->count : 0);
-        if (list && list->count == 3) {
+        CHECK(list && list->type == JSON_ARRAY && list->count == 3,
+              "three diagnostics expected, got %zu", list ? list->count : 0);
+        if (list && list->count == 3)
+        {
             const json_value *d0 = list->items[0], *st = json_get(json_get(d0, "range"), "start");
-            CHECK(!strcmp(json_str(json_get(d0, "code")) ? json_str(json_get(d0, "code")) : "", "NPL011"), "first code");
+            CHECK(!strcmp(json_str(json_get(d0, "code")) ? json_str(json_get(d0, "code")) : "",
+                          "NPL011"),
+                  "first code");
             CHECK(json_integer(json_get(d0, "severity"), &sev) && sev == 1, "severity error");
-            CHECK(json_integer(json_get(st, "line"), &line) && line == 3 && json_integer(json_get(st, "character"), &ch) && ch == 0, "first range starts at %ld:%ld, expected 3:0", line, ch);
-            CHECK(!strcmp(json_str(json_get(d0, "source")) ? json_str(json_get(d0, "source")) : "", "npl"), "source");
-            CHECK(strstr(json_str(json_get(d0, "message")) ? json_str(json_get(d0, "message")) : "", "NPL-1896D: ERROR IN ELSE/FI") != NULL, "the message must carry the real compiler's text");
-            CHECK(!strcmp(json_str(json_get(list->items[1], "code")) ? json_str(json_get(list->items[1], "code")) : "", "NPL018"), "second code");
-            CHECK(!strcmp(json_str(json_get(list->items[2], "code")) ? json_str(json_get(list->items[2], "code")) : "", "NPL010"), "third code");
+            CHECK(json_integer(json_get(st, "line"), &line) && line == 3 &&
+                      json_integer(json_get(st, "character"), &ch) && ch == 0,
+                  "first range starts at %ld:%ld, expected 3:0", line, ch);
+            CHECK(!strcmp(json_str(json_get(d0, "source")) ? json_str(json_get(d0, "source")) : "",
+                          "npl"),
+                  "source");
+            CHECK(strstr(json_str(json_get(d0, "message")) ? json_str(json_get(d0, "message")) : "",
+                         "NPL-1896D: ERROR IN ELSE/FI") != NULL,
+                  "the message must carry the real compiler's text");
+            CHECK(!strcmp(json_str(json_get(list->items[1], "code"))
+                              ? json_str(json_get(list->items[1], "code"))
+                              : "",
+                          "NPL018"),
+                  "second code");
+            CHECK(!strcmp(json_str(json_get(list->items[2], "code"))
+                              ? json_str(json_get(list->items[2], "code"))
+                              : "",
+                          "NPL010"),
+                  "third code");
         }
     }
     json_free(a);
@@ -159,22 +201,34 @@ static void test_diagnostics(void)
     send(s, msg, &o);
     free(msg);
     a = answer(&o, 0);
-    if (a) {
+    if (a)
+    {
         const json_value *list = json_get(json_get(a, "params"), "diagnostics");
         long ver = 0;
-        CHECK(list && list->type == JSON_ARRAY && list->count == 0, "a good text must have no diagnostics, got %zu", list ? list->count : 0);
-        CHECK(json_integer(json_get(json_get(a, "params"), "version"), &ver) && ver == 2, "new version");
-    } else {
+        CHECK(list && list->type == JSON_ARRAY && list->count == 0,
+              "a good text must have no diagnostics, got %zu", list ? list->count : 0);
+        CHECK(json_integer(json_get(json_get(a, "params"), "version"), &ver) && ver == 2,
+              "new version");
+    }
+    else
+    {
         CHECK(0, "didChange gave no message");
     }
     json_free(a);
     npl_lsp_out_free(&o);
 
     /* a change with a range is refused and says so; nothing is published */
-    send(s, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didChange\",\"params\":{\"textDocument\":{\"uri\":\"file:///t/a.npl\",\"version\":3},"
-            "\"contentChanges\":[{\"range\":{\"start\":{\"line\":0,\"character\":0},\"end\":{\"line\":0,\"character\":1}},\"text\":\"x\"}]}}", &o);
+    send(s,
+         "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/"
+         "didChange\",\"params\":{\"textDocument\":{\"uri\":\"file:///t/a.npl\",\"version\":3},"
+         "\"contentChanges\":[{\"range\":{\"start\":{\"line\":0,\"character\":0},\"end\":{\"line\":"
+         "0,\"character\":1}},\"text\":\"x\"}]}}",
+         &o);
     a = answer(&o, 0);
-    CHECK(o.n == 1 && a && !strcmp(json_str(json_get(a, "method")) ? json_str(json_get(a, "method")) : "", "window/logMessage"), "a change with a range must give a log message");
+    CHECK(o.n == 1 && a &&
+              !strcmp(json_str(json_get(a, "method")) ? json_str(json_get(a, "method")) : "",
+                      "window/logMessage"),
+          "a change with a range must give a log message");
     json_free(a);
     npl_lsp_out_free(&o);
 
@@ -183,14 +237,22 @@ static void test_diagnostics(void)
     send(s, msg, &o);
     free(msg);
     a = answer(&o, 0);
-    CHECK(o.n == 1 && a && !strcmp(json_str(json_get(a, "method")) ? json_str(json_get(a, "method")) : "", "window/logMessage"), "a change of a closed document must give a log message");
+    CHECK(o.n == 1 && a &&
+              !strcmp(json_str(json_get(a, "method")) ? json_str(json_get(a, "method")) : "",
+                      "window/logMessage"),
+          "a change of a closed document must give a log message");
     json_free(a);
     npl_lsp_out_free(&o);
 
     /* close: the list is taken off the editor */
-    send(s, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didClose\",\"params\":{\"textDocument\":{\"uri\":\"file:///t/a.npl\"}}}", &o);
+    send(s,
+         "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/"
+         "didClose\",\"params\":{\"textDocument\":{\"uri\":\"file:///t/a.npl\"}}}",
+         &o);
     a = answer(&o, 0);
-    CHECK(o.n == 1 && a && json_get(json_get(a, "params"), "diagnostics") && json_get(json_get(a, "params"), "diagnostics")->count == 0, "didClose must clear the list");
+    CHECK(o.n == 1 && a && json_get(json_get(a, "params"), "diagnostics") &&
+              json_get(json_get(a, "params"), "diagnostics")->count == 0,
+          "didClose must clear the list");
     json_free(a);
     npl_lsp_out_free(&o);
 
@@ -212,10 +274,12 @@ static void test_range_to_end_of_line(void)
     initialize(s);
     n += (size_t)snprintf(text + n, sizeof text - n, "SUBR S\n");
     n += (size_t)snprintf(text + n, sizeof text - n, "A:=");
-    while (n < 150) {
+    while (n < 150)
+    {
         text[n++] = '1';
     }
-    linelen = (long)n - 7;                       /* the line "A:=111...": 7 is the length of the first line with its break */
+    linelen =
+        (long)n - 7; /* the line "A:=111...": 7 is the length of the first line with its break */
     text[n++] = '\n';
     n += (size_t)snprintf(text + n, sizeof text - n, "RBUS\n");
     text[n] = 0;
@@ -223,22 +287,29 @@ static void test_range_to_end_of_line(void)
     send(s, msg, &o);
     free(msg);
     a = answer(&o, 0);
-    if (a) {
+    if (a)
+    {
         const json_value *list = json_get(json_get(a, "params"), "diagnostics");
         int found = 0;
-        for (size_t i = 0; list && i < list->count; i++) {
+        for (size_t i = 0; list && i < list->count; i++)
+        {
             const char *code = json_str(json_get(list->items[i], "code"));
-            if (code && !strcmp(code, "NPL022")) {
+            if (code && !strcmp(code, "NPL022"))
+            {
                 long sev = 0, el = -1, ec = -1;
                 const json_value *end = json_get(json_get(list->items[i], "range"), "end");
                 found = 1;
-                CHECK(json_integer(json_get(list->items[i], "severity"), &sev) && sev == 2, "the long line is a warning");
+                CHECK(json_integer(json_get(list->items[i], "severity"), &sev) && sev == 2,
+                      "the long line is a warning");
                 CHECK(json_integer(json_get(end, "line"), &el) && el == 1, "end line %ld", el);
-                CHECK(json_integer(json_get(end, "character"), &ec) && ec == linelen, "the range must end at the end of the line (%ld), got %ld", linelen, ec);
+                CHECK(json_integer(json_get(end, "character"), &ec) && ec == linelen,
+                      "the range must end at the end of the line (%ld), got %ld", linelen, ec);
             }
         }
         CHECK(found, "no NPL022 for a line of more than 127 characters");
-    } else {
+    }
+    else
+    {
         CHECK(0, "no answer for the long line");
     }
     json_free(a);
@@ -248,22 +319,25 @@ static void test_range_to_end_of_line(void)
 
 /* ---- outline, definition, hover, completion --------------------------------------------------------------------- */
 
-static const char FEATURES[] =
-    "SYMBOL FIVE=5\n"
-    "INTEGER GVARIABLE\n"
-    "SUBR SQ\n"
-    "INTEGER LOCV\n"
-    "SQ: A:=LOCV\n"
-    "L1: A:=FIVE\n"
-    " GO L1\n"
-    "RBUS\n";
+static const char FEATURES[] = "SYMBOL FIVE=5\n"
+                               "INTEGER GVARIABLE\n"
+                               "SUBR SQ\n"
+                               "INTEGER LOCV\n"
+                               "SQ: A:=LOCV\n"
+                               "L1: A:=FIVE\n"
+                               " GO L1\n"
+                               "RBUS\n";
 
 /* A request with a position in the document `uri`. */
-static void position_request(npl_lsp *s, const char *method, const char *uri, long line, long character, npl_lsp_out *o)
+static void position_request(npl_lsp *s, const char *method, const char *uri, long line,
+                             long character, npl_lsp_out *o)
 {
     sbuf b;
     sbuf_init(&b);
-    sbuf_addf(&b, "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"%s\",\"params\":{\"textDocument\":{\"uri\":", method);
+    sbuf_addf(
+        &b,
+        "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"%s\",\"params\":{\"textDocument\":{\"uri\":",
+        method);
     json_write_cstring(&b, uri);
     sbuf_addf(&b, "},\"position\":{\"line\":%ld,\"character\":%ld}}}", line, character);
     send(s, b.data, o);
@@ -272,9 +346,11 @@ static void position_request(npl_lsp *s, const char *method, const char *uri, lo
 
 static const json_value *find_named(const json_value *list, const char *name)
 {
-    for (size_t i = 0; list && i < list->count; i++) {
+    for (size_t i = 0; list && i < list->count; i++)
+    {
         const char *n = json_str(json_get(list->items[i], "name"));
-        if (n && !strcmp(n, name)) {
+        if (n && !strcmp(n, name))
+        {
             return list->items[i];
         }
     }
@@ -284,9 +360,11 @@ static const json_value *find_named(const json_value *list, const char *name)
 /* Is there an item with this label in the list of a completion answer? */
 static int has_label(const json_value *items, const char *label)
 {
-    for (size_t i = 0; items && i < items->count; i++) {
+    for (size_t i = 0; items && i < items->count; i++)
+    {
         const char *l = json_str(json_get(items->items[i], "label"));
-        if (l && !strcmp(l, label)) {
+        if (l && !strcmp(l, label))
+        {
             return 1;
         }
     }
@@ -307,8 +385,9 @@ static void test_features(void)
     a = answer(&o, 0);
     {
         const json_value *caps = json_get(json_get(a, "result"), "capabilities");
-        CHECK(json_get(caps, "documentSymbolProvider") && json_get(caps, "definitionProvider") && json_get(caps, "hoverProvider") &&
-              json_get(caps, "completionProvider"), "the four capabilities must be offered");
+        CHECK(json_get(caps, "documentSymbolProvider") && json_get(caps, "definitionProvider") &&
+                  json_get(caps, "hoverProvider") && json_get(caps, "completionProvider"),
+              "the four capabilities must be offered");
     }
     json_free(a);
     npl_lsp_out_free(&o);
@@ -321,17 +400,21 @@ static void test_features(void)
     position_request(s, "textDocument/documentSymbol", uri, 0, 0, &o);
     a = answer(&o, 0);
     {
-        const json_value *list = json_get(a, "result"), *sq = find_named(list, "SQ"), *kids = json_get(sq, "children");
+        const json_value *list = json_get(a, "result"), *sq = find_named(list, "SQ"),
+                         *kids = json_get(sq, "children");
         CHECK(list && list->type == JSON_ARRAY, "documentSymbol must give a list");
         CHECK(sq != NULL && json_integer(json_get(sq, "kind"), &n) && n == 12, "SQ is a function");
         CHECK(find_named(kids, "LOCV") != NULL, "LOCV must be inside SQ");
         CHECK(find_named(kids, "L1") != NULL, "L1 must be inside SQ");
-        CHECK(find_named(list, "FIVE") != NULL && find_named(list, "GVARI") != NULL, "the global names (FIVE, and GVARI for GVARIABLE) must follow");
+        CHECK(find_named(list, "FIVE") != NULL && find_named(list, "GVARI") != NULL,
+              "the global names (FIVE, and GVARI for GVARIABLE) must follow");
         CHECK(find_named(list, "LOCV") == NULL, "LOCV is not a global name");
-        if (sq) {
+        if (sq)
+        {
             const json_value *r = json_get(sq, "range");
             long l0 = -1, l1 = -1;
-            CHECK(json_integer(json_get(json_get(r, "start"), "line"), &l0) && l0 == 2 && json_integer(json_get(json_get(r, "end"), "line"), &l1) && l1 == 7,
+            CHECK(json_integer(json_get(json_get(r, "start"), "line"), &l0) && l0 == 2 &&
+                      json_integer(json_get(json_get(r, "end"), "line"), &l1) && l1 == 7,
                   "SQ runs from line 2 to line 7, got %ld..%ld", l0, l1);
         }
     }
@@ -344,7 +427,8 @@ static void test_features(void)
     {
         const json_value *r = json_get(json_get(a, "result"), "range");
         long l = -1, c = -1;
-        CHECK(json_integer(json_get(json_get(r, "start"), "line"), &l) && l == 3 && json_integer(json_get(json_get(r, "start"), "character"), &c) && c == 8,
+        CHECK(json_integer(json_get(json_get(r, "start"), "line"), &l) && l == 3 &&
+                  json_integer(json_get(json_get(r, "start"), "character"), &c) && c == 8,
               "LOCV is defined at 3:8, got %ld:%ld", l, c);
     }
     json_free(a);
@@ -354,19 +438,24 @@ static void test_features(void)
     {
         const json_value *r = json_get(json_get(a, "result"), "range");
         long l = -1, c = -1;
-        CHECK(json_integer(json_get(json_get(r, "start"), "line"), &l) && l == 5 && json_integer(json_get(json_get(r, "start"), "character"), &c) && c == 0,
+        CHECK(json_integer(json_get(json_get(r, "start"), "line"), &l) && l == 5 &&
+                  json_integer(json_get(json_get(r, "start"), "character"), &c) && c == 0,
               "L1 is defined at 5:0, got %ld:%ld", l, c);
     }
     json_free(a);
     npl_lsp_out_free(&o);
-    position_request(s, "textDocument/definition", uri, 1, 12, &o);       /* GVARIABLE: the name the compiler keeps is GVARI */
+    position_request(s, "textDocument/definition", uri, 1, 12,
+                     &o); /* GVARIABLE: the name the compiler keeps is GVARI */
     a = answer(&o, 0);
-    CHECK(a && json_get(a, "result") && json_get(a, "result")->type == JSON_OBJECT, "a long name must find its definition by its first five characters");
+    CHECK(a && json_get(a, "result") && json_get(a, "result")->type == JSON_OBJECT,
+          "a long name must find its definition by its first five characters");
     json_free(a);
     npl_lsp_out_free(&o);
-    position_request(s, "textDocument/definition", uri, 3, 0, &o);        /* the word INTEGER is no name of the program */
+    position_request(s, "textDocument/definition", uri, 3, 0,
+                     &o); /* the word INTEGER is no name of the program */
     a = answer(&o, 0);
-    CHECK(a && json_get(a, "result") && json_get(a, "result")->type == JSON_NULL, "a word of NPL has no definition");
+    CHECK(a && json_get(a, "result") && json_get(a, "result")->type == JSON_NULL,
+          "a word of NPL has no definition");
     json_free(a);
     npl_lsp_out_free(&o);
 
@@ -375,7 +464,8 @@ static void test_features(void)
     a = answer(&o, 0);
     {
         const char *v = json_str(json_get(json_get(json_get(a, "result"), "contents"), "value"));
-        CHECK(v && strstr(v, "INTEGER LOCV"), "hover over LOCV must show the kind and its line, got %s", v ? v : "(none)");
+        CHECK(v && strstr(v, "INTEGER LOCV"),
+              "hover over LOCV must show the kind and its line, got %s", v ? v : "(none)");
     }
     json_free(a);
     npl_lsp_out_free(&o);
@@ -383,7 +473,8 @@ static void test_features(void)
     a = answer(&o, 0);
     {
         const char *v = json_str(json_get(json_get(json_get(a, "result"), "contents"), "value"));
-        CHECK(v && strstr(v, "SYMBOL") && strstr(v, "= 5"), "hover over FIVE must show the constant, got %s", v ? v : "(none)");
+        CHECK(v && strstr(v, "SYMBOL") && strstr(v, "= 5"),
+              "hover over FIVE must show the constant, got %s", v ? v : "(none)");
     }
     json_free(a);
     npl_lsp_out_free(&o);
@@ -391,7 +482,8 @@ static void test_features(void)
     a = answer(&o, 0);
     {
         const char *v = json_str(json_get(json_get(json_get(a, "result"), "contents"), "value"));
-        CHECK(v && strstr(v, "NPL word"), "hover over INTEGER must name it a word of NPL, got %s", v ? v : "(none)");
+        CHECK(v && strstr(v, "NPL word"), "hover over INTEGER must name it a word of NPL, got %s",
+              v ? v : "(none)");
     }
     json_free(a);
     npl_lsp_out_free(&o);
@@ -401,7 +493,8 @@ static void test_features(void)
     a = answer(&o, 0);
     {
         const json_value *items = json_get(json_get(a, "result"), "items");
-        CHECK(has_label(items, "INTEGER") && has_label(items, "A") && has_label(items, "LOCV") && has_label(items, "FIVE") && has_label(items, "L1"),
+        CHECK(has_label(items, "INTEGER") && has_label(items, "A") && has_label(items, "LOCV") &&
+                  has_label(items, "FIVE") && has_label(items, "L1"),
               "completion inside SQ must hold INTEGER, A, LOCV, FIVE and L1");
     }
     json_free(a);
@@ -410,7 +503,8 @@ static void test_features(void)
     a = answer(&o, 0);
     {
         const json_value *items = json_get(json_get(a, "result"), "items");
-        CHECK(!has_label(items, "LOCV") && has_label(items, "FIVE"), "outside the SUBR LOCV is not offered and FIVE is");
+        CHECK(!has_label(items, "LOCV") && has_label(items, "FIVE"),
+              "outside the SUBR LOCV is not offered and FIVE is");
     }
     json_free(a);
     npl_lsp_out_free(&o);
@@ -418,7 +512,8 @@ static void test_features(void)
     /* a document that is not open: null, not a crash */
     position_request(s, "textDocument/hover", "file:///t/none.npl", 0, 0, &o);
     a = answer(&o, 0);
-    CHECK(a && json_get(a, "result") && json_get(a, "result")->type == JSON_NULL, "hover of an unknown document is null");
+    CHECK(a && json_get(a, "result") && json_get(a, "result")->type == JSON_NULL,
+          "hover of an unknown document is null");
     json_free(a);
     npl_lsp_out_free(&o);
     npl_lsp_free(s);

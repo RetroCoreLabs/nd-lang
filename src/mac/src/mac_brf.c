@@ -11,11 +11,18 @@
 
 enum
 {
-    BRF_C_FEED = 000, BRF_C_LF = 001, BRF_C_LR = 002, BRF_C_AFR = 006, BRF_C_SRL = 012, BRF_C_BEG = 017, BRF_C_END = 021,
-    BRF_C_INHB = 022, BRF_C_EOF = 023
+    BRF_C_FEED = 000,
+    BRF_C_LF = 001,
+    BRF_C_LR = 002,
+    BRF_C_AFR = 006,
+    BRF_C_SRL = 012,
+    BRF_C_BEG = 017,
+    BRF_C_END = 021,
+    BRF_C_INHB = 022,
+    BRF_C_EOF = 023
 };
 
-#define BRF_LEADER 127            /* blank tape before the unit (measured: 127 bytes of 000 in every file) */
+#define BRF_LEADER 127 /* blank tape before the unit (measured: 127 bytes of 000 in every file) */
 
 /* The next event of the object, zeroed; NULL (after an error is reported) when the memory has run out. */
 static mac_brf_ev *ev_new(mac_state *st)
@@ -74,14 +81,16 @@ void brf_word(mac_state *st, uint16_t addr, uint16_t word, int rel)
     }
     if (addr != st->brf_pos)
     {
-        brf_setloc(st, addr);     /* a word that does not follow the last one (the cell of an unresolved literal after a jump) */
+        brf_setloc(
+            st,
+            addr); /* a word that does not follow the last one (the cell of an unresolved literal after a jump) */
     }
     e = ev_new(st);
     if (e == NULL)
     {
         return;
     }
-    st->bev_at[addr] = st->nbev - 1;      /* the index of the event just made */
+    st->bev_at[addr] = st->nbev - 1; /* the index of the event just made */
     e->kind = MAC_BEV_WORD;
     e->rel = (uint8_t)rel;
     e->addr = addr;
@@ -153,8 +162,8 @@ void brf_placeholder(mac_state *st, uint16_t addr, uint16_t pc)
 typedef struct
 {
     uint8_t *p;
-    size_t   n, cap;
-    bool     failed;     /* the memory ran out: put() writes nothing more */
+    size_t n, cap;
+    bool failed; /* the memory ran out: put() writes nothing more */
 } bytes;
 
 static void put(bytes *b, unsigned v)
@@ -186,7 +195,7 @@ static void put_word(bytes *b, unsigned w)
 
 void brf_write(mac_state *st)
 {
-    bytes b = { NULL, 0, 0, false };
+    bytes b = {NULL, 0, 0, false};
     int have_words = 0;
     if (st->brf == NULL)
     {
