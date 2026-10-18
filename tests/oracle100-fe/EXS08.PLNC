@@ -1,0 +1,12 @@
+MODULE cmd
+IMPORT (INTEGER : sharee)
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',sharee)
+ENDROUTINE
+ENDMODULE
+MODULE lib
+EXPORT shared
+INTEGER : shared := 5
+ENDMODULE

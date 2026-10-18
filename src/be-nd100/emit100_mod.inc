@@ -99,8 +99,10 @@ static int mod_same_name(const char *a, const char *b)
  * second reason: the register memory names a data-element by its declaration, so it
  * would hold two imported names for two places while they are one - a store into the
  * one would leave an old value "known" for the other.
- * LIMIT: what PLANC-100 F itself says to such a module was not measured (it may well
- * compile it); ours stops with a message that names the cause.
+ * LIMIT: measured 2026-10-19 (docs/measurements/export-names-2026-10-19.md): PLANC-100 F
+ * compiles such a module with no message and the BRF loader says "Redefinition. First
+ * applies"; its object was not compared. Ours stops with a message that names the cause
+ * (BUGS.md PE1).
  */
 static void mod_check_names(emitter *em)
 {

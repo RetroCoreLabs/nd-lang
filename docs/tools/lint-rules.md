@@ -95,7 +95,7 @@ Groups:
 | 3 | `('literal', n` where `n` is not the length of the literal | c project | a guess about what a routine's second parameter means |
 | 4 | a call whose last argument is a number larger than the `BYTES` array given first | c project | a guess about what a routine's last parameter means |
 | 5 | a comparison passed where the parameter is `INTEGER` | c compiler | front end silent on the sample |
-| 6 | two `EXPORT` names equal in their first 7 characters (the BRF limit on the ND-100) | c symbols | the name that is linked is the `ALIAS` when there is one, which `EXPORT` does not show |
+| 6 | two `EXPORT` names equal in their first 7 characters (the BRF limit on the ND-100) | c symbols | MEASURED 2026-10-19 (`docs/measurements/export-names-2026-10-19.md`): true on PLANC-100 F only; the compiler is silent, the BRF loader says `Redefinition. First applies` and binds an import to the first name. PLANC-500 G has no such limit. Stays a lint rule for the ND-100 target; the name that is linked is the `ALIAS` when there is one (cut to 7), which `EXPORT` does not show |
 | 7 | banned slang word in a comment | b | `L001` |
 | 8 | `IMPORT (BYTES : name)` without bounds (real compiler: `ARRAY BOUNDS MISSING`) | c compiler | front end silent on the sample |
 | 9 | `name := value` as a statement | a | `EXPRESSION DOES NOT STORE A VALUE` (warning) and `ILLEGAL SYNTAX ":="` |
@@ -142,9 +142,9 @@ Groups:
 | 50 | a carriage return that is not part of a line end | c other | bytes, not tokens: the reader of the front end takes CR, LF and CR LF as line ends |
 | 51 | `bytdis` given a subarray and a width of 0 | c project | the PLANC-SCREEN library |
 | 52 | CR LF and bare LF mixed in one file | c other | bytes, not tokens; as 50 |
-| 53 | across files: two modules export names equal in 7 characters | c symbols | as 6, over several files |
-| 54 | across files: an `EXPORT` of a name nothing in the file defines | c symbols | needs the declarations of the file |
-| 55 | across files: an `IMPORT` that differs from the exporting module's declaration | c symbols | needs the declarations and types of both files |
+| 53 | across files: two modules export names equal in 7 characters | c symbols | as 6, over several files; MEASURED: the loader of PLANC-100 F gives the same `Redefinition` message and binds the import to the first module's variable (probes `EXS11`, `EXS12`) |
+| 54 | across files: an `EXPORT` of a name nothing in the file defines | a (dropped as a lint rule) | MEASURED: both real compilers give `WARNING - IDENTIFIER IN EXPORT, BUT NO DECLARATION "X"`, per module, also when another module declares the name (`EXQ01` to `EXQ05`, `EXS13`); the front end gives the same text word for word |
+| 55 | across files: an `IMPORT` that differs from the exporting module's declaration | c symbols | MEASURED: neither compiler nor loader says anything about a different type, bound or parameter list; the program runs and gives a wrong value (`EXS06`, `EXS07`, `EXS14`, `EXS15`). A true rule, kept as a lint rule; it needs the declarations of both modules |
 | 56 | a `.MODE` build file with two `COMPILE` commands in one compiler session | c other | not PLANC source |
 
 Count: 13 in group a (9, 10, 11, 12, 13, 17, 18, 20, 21, 26, 27, 37, 44), 4 in group b
