@@ -22,29 +22,54 @@
 
 #include <stdint.h>
 
-void planc_p_XMPFOPN(uint32_t pb); /* open a port                                         */
-void planc_p_XMPFCLS(uint32_t pb); /* close a port                                        */
-void planc_p_XMPOPNM(uint32_t pb); /* open a port with a name                             */
-void planc_p_XMPOPCN(uint32_t pb); /* open a connection port: a name and a number of seats */
-void planc_p_XMPINFC(uint32_t pb); /* give a seat back                                    */
-void planc_p_XMPFGET(uint32_t pb); /* get a message buffer                                */
-void planc_p_XMPFREL(uint32_t pb); /* release a message buffer                            */
-void planc_p_XMPFWRI(uint32_t pb); /* write into the current message                      */
-void planc_p_XMPFREA(uint32_t pb); /* read from the current message                       */
-void planc_p_XMPFRCV(uint32_t pb); /* receive a message                                   */
-void planc_p_XMPFMST(uint32_t pb); /* status of a message                                 */
-void planc_p_XMPFSND(uint32_t pb); /* send the current message                            */
-void planc_p_XMPSEND(uint32_t pb); /* send a named message                                */
-void planc_p_XMPROUT(uint32_t pb); /* send a message to XROUT                             */
-void planc_p_XMPFP2M(uint32_t pb); /* port number to magic number                         */
-void planc_p_XMPFM2P(uint32_t pb); /* magic number to port number and system              */
-void planc_p_XMPBLET(uint32_t pb); /* format a letter header for XROUT                    */
+/** @brief XMPFOPN: open a port. @param pb the frame of the caller. */
+void planc_p_XMPFOPN(uint32_t pb);
+/** @brief XMPFCLS: close a port. @param pb the frame of the caller. */
+void planc_p_XMPFCLS(uint32_t pb);
+/** @brief XMPOPNM: open a port with a name. @param pb the frame of the caller. */
+void planc_p_XMPOPNM(uint32_t pb);
+/** @brief XMPOPCN: open a connection port, a name and a number of seats. @param pb the
+ * frame of the caller. */
+void planc_p_XMPOPCN(uint32_t pb);
+/** @brief XMPINFC: give a seat back. @param pb the frame of the caller. */
+void planc_p_XMPINFC(uint32_t pb);
+/** @brief XMPFGET: get a message buffer. @param pb the frame of the caller. */
+void planc_p_XMPFGET(uint32_t pb);
+/** @brief XMPFREL: release a message buffer. @param pb the frame of the caller. */
+void planc_p_XMPFREL(uint32_t pb);
+/** @brief XMPFWRI: write into the current message. @param pb the frame of the caller. */
+void planc_p_XMPFWRI(uint32_t pb);
+/** @brief XMPFREA: read from the current message. @param pb the frame of the caller. */
+void planc_p_XMPFREA(uint32_t pb);
+/** @brief XMPFRCV: receive a message. @param pb the frame of the caller. */
+void planc_p_XMPFRCV(uint32_t pb);
+/** @brief XMPFMST: status of a message. @param pb the frame of the caller. */
+void planc_p_XMPFMST(uint32_t pb);
+/** @brief XMPFSND: send the current message. @param pb the frame of the caller. */
+void planc_p_XMPFSND(uint32_t pb);
+/** @brief XMPSEND: send a named message. @param pb the frame of the caller. */
+void planc_p_XMPSEND(uint32_t pb);
+/** @brief XMPROUT: send a message to XROUT. @param pb the frame of the caller. */
+void planc_p_XMPROUT(uint32_t pb);
+/** @brief XMPFP2M: port number to magic number. @param pb the frame of the caller. */
+void planc_p_XMPFP2M(uint32_t pb);
+/** @brief XMPFM2P: magic number to port number and system. @param pb the frame of the
+ * caller. */
+void planc_p_XMPFM2P(uint32_t pb);
+/** @brief XMPBLET: format a letter header for XROUT. @param pb the frame of the caller. */
+void planc_p_XMPBLET(uint32_t pb);
 
-/* For the tests: use this connection in place of the one made from the environment
- * (PLANC_XMSG_PORT). NULL forgets it; the message buffers are cleared either way. */
+/**
+ * @brief For the tests: use this connection in place of the one made from the
+ * environment (PLANC_XMSG_PORT). The message buffers are cleared either way.
+ * @param client the connection; NULL forgets it.
+ */
 void xmp_use_client(xcl *client);
 
-/* How many message buffers a program holds now. */
+/**
+ * @brief How many message buffers a program holds now.
+ * @return the number of buffers in use.
+ */
 uint32_t xmp_buffers_in_use(void);
 
 #endif

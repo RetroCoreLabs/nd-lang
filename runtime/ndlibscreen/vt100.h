@@ -59,49 +59,103 @@ enum vt_terminal
     VT_COLUMNS = 80
 };
 
-/* Starts the terminal the first time any routine of VTM or PLANC-SCREEN-H is called:
- * checks the terminal type, completes the word CTYTP (VTM does that "on the first VTM call"),
- * and sends the start-up sequence
+/**
+ * @brief Starts the terminal the first time any routine of VTM or PLANC-SCREEN-H is
+ * called: checks the terminal type, completes the word CTYTP (VTM does that "on the first
+ * VTM call"), and sends the start-up sequence
  *      ESC <   ESC [ ? 3 l   ESC =   ESC ( B   ESC ) 0   ESC [ 1 ; 1 H
  * (measured: the stream of the real client at its first screen call). Later calls do
- * nothing. */
+ * nothing.
+ */
 void vt_begin(void);
 
-/* The end: ESC >  ESC [ q  (measured, RESETSCREEN). Forgets the start, so that the next
- * routine starts the terminal again. */
+/**
+ * @brief The end: ESC >  ESC [ q  (measured, RESETSCREEN). Forgets the start, so that
+ * the next routine starts the terminal again.
+ */
 void vt_end(void);
 
-/* One byte to the terminal. */
+/**
+ * @brief One byte to the terminal.
+ * @param byte the byte.
+ */
 void vt_put(uint8_t byte);
 
-/* ESC [ row ; column H, in PHYSICAL numbers. */
+/**
+ * @brief ESC [ row ; column H, in PHYSICAL numbers.
+ * @param row the physical row.
+ * @param column the physical column.
+ */
 void vt_move_physical(int row, int column);
 
-/* One line drawing character: SO, the letter, SI. Each one is wrapped on its own
- * (measured: "SO l SI SO q SI SO q SI ..."). */
+/**
+ * @brief One line drawing character: SO, the letter, SI. Each one is wrapped on its own
+ * (measured: "SO l SI SO q SI SO q SI ...").
+ * @param letter the letter of the G1 set (an enum vt_graphic value).
+ */
 void vt_graphic(uint8_t letter);
 
-/* The viewport (VTDSCR): a rectangle of the physical screen; every position a program
- * gives is counted from its top left corner, and what falls outside is cut off. Whole
- * screen is the start and what VTDSCR(1,1,-1,-1) gives back. */
+/**
+ * @brief Sets the viewport (VTDSCR): a rectangle of the physical screen; every position
+ * a program gives is counted from its top left corner, and what falls outside is cut
+ * off.
+ * @param row1 the physical row of the top edge.
+ * @param column1 the physical column of the left edge.
+ * @param row2 the physical row of the bottom edge.
+ * @param column2 the physical column of the right edge.
+ */
 void vt_viewport_set(int row1, int column1, int row2, int column2);
+
+/** @brief The whole screen as the viewport: the start, and what VTDSCR(1,1,-1,-1) gives
+ * back. */
 void vt_viewport_full(void);
+
+/**
+ * @brief The rows of the viewport.
+ * @return the number of rows.
+ */
 int vt_viewport_rows(void);
+
+/**
+ * @brief The columns of the viewport.
+ * @return the number of columns.
+ */
 int vt_viewport_columns(void);
 
-/* A position of the viewport (1,1 is its top left) as a physical position. Returns 0 when
- * it lies outside the viewport (nothing is drawn there). */
+/**
+ * @brief A position of the viewport (1,1 is its top left) as a physical position.
+ * @param row the row in the viewport.
+ * @param column the column in the viewport.
+ * @param physical_row receives the physical row.
+ * @param physical_column receives the physical column.
+ * @return 1; or 0 when the position lies outside the viewport (nothing is drawn there)
+ *         and the outputs are not set.
+ */
 int vt_physical(int row, int column, int *physical_row, int *physical_column);
 
-/* Puts the cursor at a viewport position. Returns 0 (and moves nothing) when it lies
- * outside. */
+/**
+ * @brief Puts the cursor at a viewport position.
+ * @param row the row in the viewport.
+ * @param column the column in the viewport.
+ * @return 1; or 0 (and moves nothing) when the position lies outside the viewport.
+ */
 int vt_move(int row, int column);
 
-/* `text` of `length` bytes at the cursor, cut at the right edge of the viewport. */
-void vt_write(const uint8_t *text, int length, int column);
+/**
+ * @brief Writes `length` bytes of `text` at the cursor, cut at the right edge of the
+ * viewport.
+ * @param text the bytes.
+ * @param length the number of bytes.
+ * @param start_column the viewport column the cursor is in.
+ */
+void vt_write(const uint8_t *text, int length, int start_column);
 
-/* Reads one key as VTM's VTINBT gives it (type 6, VTM-KEY-CODES.md). `get` returns the next
- * byte of the terminal (-1 at the end), `waiting` how many bytes are there now. */
+/**
+ * @brief Reads one key as VTM's VTINBT gives it (type 6, VTM-KEY-CODES.md).
+ * @param get returns the next byte of the terminal (-1 at the end).
+ * @param waiting returns how many bytes are there now.
+ * @return the key code; 0 when `get` has no byte.
+ */
 int vt_read_key(int (*get)(void), int (*waiting)(void));
 
 #endif

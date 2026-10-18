@@ -37,33 +37,53 @@ enum planc_wake
     PLANC_WAKE_BELL = -1    /* a watched descriptor became readable (a message)    */
 };
 
-/* One byte of standard input, waiting for it. -1 at the end of the input. */
+/**
+ * @brief One byte of standard input, waiting for it.
+ * @return the byte (0 to 255), or -1 at the end of the input.
+ */
 int planc_term_get(void);
 
-/* How many bytes can be read now without waiting (0 when none, and at the end of the
- * input). The bytes are not taken. */
+/**
+ * @brief How many bytes can be read now without waiting. The bytes are not taken.
+ * @return the number of bytes; 0 when there are none, and at the end of the input.
+ */
 int planc_term_pending(void);
 
-/* Sleep up to `ms` milliseconds. Ends early with PLANC_WAKE_KEY when a byte of
+/**
+ * @brief Sleeps up to `ms` milliseconds. Ends early with PLANC_WAKE_KEY when a byte of
  * standard input is there and `stop_on_key` is not 0, and with PLANC_WAKE_BELL when a
  * descriptor given to planc_term_watch is readable. Standard input at its end does not
- * wake a sleep (it would spin). */
+ * wake a sleep (it would spin).
+ * @param ms the longest time to sleep, in milliseconds.
+ * @param stop_on_key not 0: a byte of standard input ends the sleep.
+ * @return the cause: PLANC_WAKE_ELAPSED, PLANC_WAKE_KEY or PLANC_WAKE_BELL.
+ */
 int planc_term_sleep(uint32_t ms, int stop_on_key);
 
-/* Watch a descriptor (a socket) for planc_term_sleep. The caller keeps it open and
- * reads it itself; `drain`, when not NULL, is called each time the descriptor was readable
- * (before the sleep returns), to read what is there so that the next sleep does not end at
- * once for the same bytes. `fd` < 0 stops watching. One descriptor is enough: the program has
- * one connection to the message system. */
+/**
+ * @brief Watches a descriptor (a socket) for planc_term_sleep. The caller keeps it open
+ * and reads it itself. One descriptor is enough: the program has one connection to the
+ * message system.
+ * @param fd the descriptor; a value below 0 stops watching.
+ * @param drain when not NULL, called each time the descriptor was readable (before the
+ *        sleep returns), to read what is there so that the next sleep does not end at
+ *        once for the same bytes.
+ */
 void planc_term_watch(int fd, void (*drain)(void));
 
-/* Raw mode on a tty (POSIX): called at the start of the monitor library, undone at its
- * stop. Does nothing when standard input is not a terminal. */
+/**
+ * @brief Raw mode on a tty (POSIX): called at the start of the monitor library, undone
+ * at its stop. Does nothing when standard input is not a terminal.
+ * @param on not 0: raw mode on; 0: the saved mode back.
+ */
 void planc_term_raw(int on);
 
-/* For the tests: bytes come from `next` (one byte for each call, -1 at the end) in place
- * of standard input. `pending` tells how many there are now. NULL puts standard input
- * back. */
+/**
+ * @brief For the tests: bytes come from `next` in place of standard input.
+ * @param next gives one byte for each call, -1 at the end; NULL puts standard input
+ *        back.
+ * @param pending tells how many bytes there are now.
+ */
 void planc_term_hook(int (*next)(void), int (*pending)(void));
 
 #endif
