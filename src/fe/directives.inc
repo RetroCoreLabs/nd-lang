@@ -299,7 +299,7 @@ static void conditional(parser *p)
                            (e && e->kind == N_INT) ||
                            (var_side && e->op == PLANC_OP_EQ)) {
                     char buf[160];
-                    snprintf(buf, sizeof buf, "ILLEGAL DATA TYPE \"%.100s\"",
+                    snprintf(buf, sizeof buf, "%s \"%.100s\"", planc_message_head_str(PLANC_D_ILLEGAL_DATA_TYPE),
                              tok_name(&p->t[e->tok]));
                     command_error(p, at, PLANC_D_ILLEGAL_DATA_TYPE, buf);
                     /* ... and the test is then read as a statement where it stands: two
@@ -307,7 +307,7 @@ static void conditional(parser *p)
                      * data-element when the test is one, "" for a number and for "n = 1" -
                      * and the warning EXPRESSION DOES NOT STORE A VALUE (probes CMD36,
                      * CMD38, CMD40; BUGS.md B2) */
-                    snprintf(buf, sizeof buf, "MISPLACED STATEMENT \"%.100s\"",
+                    snprintf(buf, sizeof buf, "%s \"%.100s\"", planc_message_head_str(PLANC_D_MISPLACED),
                              is_var ? tok_name(&p->t[e->tok]) : "");
                     command_error(p, at, PLANC_D_MISPLACED, buf);
                     diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_NO_STORE,

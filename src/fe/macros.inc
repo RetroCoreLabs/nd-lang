@@ -793,7 +793,7 @@ static void define_macro(parser *p)
                     shown = body_toks[k].text;
             }
         }
-        snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"", shown);
+        snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ALREADY_DECLARED), shown);
         macro_diag(p, &cmd, PLANC_SEV_ERROR, PLANC_D_ALREADY_DECLARED, buf);
         /* The command token stays in the list, in front of the tokens of its line: the
          * messages are put in the order of the token list, and this one comes first. */

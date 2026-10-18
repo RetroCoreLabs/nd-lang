@@ -321,6 +321,8 @@ void planc_message_head(planc_diag_id id, char *buf, size_t n);
 /* The whole real text of an id whose form has no <...> in it (ILLEGAL CHARACTER); the form
  * itself for the others. "" when the entry is missing. */
 const char *planc_message_text(planc_diag_id id);
+/* planc_message_head as a string, for printf: one of eight buffers used in turn. */
+const char *planc_message_head_str(planc_diag_id id);
 
 /* ---- analysis ---------------------------------------------------------------------- */
 

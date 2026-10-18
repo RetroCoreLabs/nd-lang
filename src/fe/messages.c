@@ -175,3 +175,12 @@ const char *planc_message_text(planc_diag_id id)
     const planc_message *e = planc_message_of(id);
     return e ? e->real : "";
 }
+
+const char *planc_message_head_str(planc_diag_id id)
+{
+    static char ring[8][160];
+    static unsigned next;
+    char *b = ring[next++ & 7u];
+    planc_message_head(id, b, sizeof ring[0]);
+    return b;
+}

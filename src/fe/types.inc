@@ -158,7 +158,7 @@ static void type_named_message(parser *p, const planc_token *at, planc_severity 
         p->failed = 1;
     }
     if (name) {
-        snprintf(buf, sizeof buf, "ILLEGAL DATA TYPE \"%s\"", name);
+        snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ILLEGAL_DATA_TYPE), name);
         diag_at(p, at, sev, PLANC_D_ILLEGAL_DATA_TYPE, buf);
     } else {
         fe_diag(p->res, sev, PLANC_D_ILLEGAL_DATA_TYPE, 0, at,

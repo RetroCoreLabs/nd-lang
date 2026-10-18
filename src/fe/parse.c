@@ -470,7 +470,7 @@ static int name_token(parser *p, const planc_token *t)
             n = PLANC_IDENT_SIGNIFICANT;
         memcpy(key, t->text, n);
         key[n] = 0;
-        snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"", key);
+        snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ALREADY_DECLARED), key);
         fe_diag(p->res, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, 1, t, buf);
         p->res->diags[p->res->ndiags - 1].routine = p->res->routine;
         return 1;
@@ -559,7 +559,7 @@ static void error_syntax(parser *p)
         p->failed = 1;
         return;
     }
-    snprintf(buf, sizeof buf, "ILLEGAL SYNTAX \"%.100s\"", tok_name(tk(p)));
+    snprintf(buf, sizeof buf, "%s \"%.100s\"", planc_message_head_str(PLANC_D_ILLEGAL_SYNTAX), tok_name(tk(p)));
     error_text(p, tk(p), PLANC_D_ILLEGAL_SYNTAX, buf);
 }
 
@@ -916,14 +916,14 @@ static fe_sym *declare_how(parser *p, const planc_token *t, sy_kind kind, fe_typ
          * tests/oracle/dcl MS04 on PLANC-500 G, two "ROUTINE VOID,VOID : p"; BUGS.md B8
          * row 25). Until 2026-10-14 ours took both. */
         char buf[120];
-        snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"", old->key);
+        snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ALREADY_DECLARED), old->key);
         p->failed = 0;
         error_text(p, t, PLANC_D_ALREADY_DECLARED, buf);
         return NULL;
     }
     if (old && !(kind == SY_ROUTINE && old->kind == SY_ROUTINE)) {
         char buf[120];
-        snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"", old->key);
+        snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ALREADY_DECLARED), old->key);
         if (formal || kind == SY_CONST || kind == SY_TYPE || kind == SY_ROUTINE) {
             p->failed = 0;
             error_text(p, t, PLANC_D_ALREADY_DECLARED, buf);
@@ -1364,7 +1364,7 @@ static void forward_types_left(parser *p)
             left[n++] = y;
     while (n-- > 0) {                                 /* the scope lists the newest first */
         char buf[120];
-        snprintf(buf, sizeof buf, "DATA TYPE NOT PREVIOUSLY SPECIFIED \"%s\"", left[n]->key);
+        snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_TYPE_NOT_SPECIFIED), left[n]->key);
         for (k = 0; k < left[n]->forward_uses; k++)
             diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_TYPE_NOT_SPECIFIED, buf);
     }
@@ -1541,7 +1541,7 @@ static fe_type *parse_type(parser *p)
         } else {
             if (!p->failed) {
                 char buf[160];
-                snprintf(buf, sizeof buf, "NOT PREVIOUSLY DECLARED \"%.100s\"", tok_name(t));
+                snprintf(buf, sizeof buf, "%s \"%.100s\"", planc_message_head_str(PLANC_D_NOT_DECLARED), tok_name(t));
                 diag_at(p, t, PLANC_SEV_ERROR, PLANC_D_NOT_DECLARED, buf);
                 if (p->sc->kind == SC_RECORD)
                     diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_RECORD_SPEC,
@@ -2289,7 +2289,7 @@ static fe_node *parse_operand(parser *p)
                  * statements) */
                 char buf[160];
                 const planc_token *at = p->call_name && !is_punct(p, '.') ? p->call_name : t;
-                snprintf(buf, sizeof buf, "ILLEGAL DATA TYPE \"%.100s\"", tok_name(at));
+                snprintf(buf, sizeof buf, "%s \"%.100s\"", planc_message_head_str(PLANC_D_ILLEGAL_DATA_TYPE), tok_name(at));
                 diag_at(p, at, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_DATA_TYPE, buf);
                 p->errtype_stmt = p->stmt;
             }
@@ -2719,7 +2719,7 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
          * the program was compiled with it. */
         if (!p->failed) {
             char buf[40];
-            snprintf(buf, sizeof buf, "ILLEGAL SYNTAX \"%s\"", tok_name(tk(p)));
+            snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ILLEGAL_SYNTAX), tok_name(tk(p)));
             diag_at(p, tk(p), PLANC_SEV_ERROR, PLANC_D_ILLEGAL_SYNTAX, buf);
             diag_at(p, tk(p), PLANC_SEV_ERROR, PLANC_D_INISTACK_MISSING,
                     planc_message_text(PLANC_D_INISTACK_MISSING));
@@ -2948,7 +2948,7 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
              * statement (probe DCL42 line 5, ... "END OF STATEMENT"), "dset (" (probe
              * DCL33, ... "("). Nothing is declared. */
             char buf[160];
-            snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%.100s\"",
+            snprintf(buf, sizeof buf, "%s \"%.100s\"", planc_message_head_str(PLANC_D_ALREADY_DECLARED),
                      tok_name(name));
             diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, buf);
             if (!is_eos(p))
@@ -2973,7 +2973,7 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
                 diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE, planc_message_text(PLANC_D_OUT_OF_RANGE));
             else if (type->kind == TY_BOOLEAN || type->kind == TY_REAL) {
                 char buf[80];
-                snprintf(buf, sizeof buf, "ILLEGAL DATA TYPE \"%s\"",
+                snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ILLEGAL_DATA_TYPE),
                          type->kind == TY_BOOLEAN ? "BOOLEAN" : "REAL");
                 diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_DATA_TYPE, buf);
             }
@@ -3037,7 +3037,7 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
                                    (type->base->kind == TY_INTEGER && type->base->has_range)))) &&
                 y->count && y->bound_lo[0] < 0) {
                 char wbuf[160];
-                snprintf(wbuf, sizeof wbuf, "NEGATIVE BOUND ILLEGAL \"%.100s\"", tok_name(name));
+                snprintf(wbuf, sizeof wbuf, "%s \"%.100s\"", planc_message_head_str(PLANC_D_NEGATIVE_BOUND), tok_name(name));
                 diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_NEGATIVE_BOUND, wbuf);
             }
             if (strict && dim < depth && !p->failed) {
@@ -3530,7 +3530,7 @@ static int ends_block(parser *p)
 static void go_pair(parser *p)
 {
     char buf[160];
-    snprintf(buf, sizeof buf, "ILLEGAL SYNTAX \"%.100s\"", tok_name(p->go_label));
+    snprintf(buf, sizeof buf, "%s \"%.100s\"", planc_message_head_str(PLANC_D_ILLEGAL_SYNTAX), tok_name(p->go_label));
     diag_at(p, p->go_label, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_SYNTAX, buf);
     diag_at(p, p->go_lost, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE \"GO\"");
 }
@@ -4571,7 +4571,7 @@ static void unknown_type_statement(parser *p)
         if (v)
             v->unknown_type = 1;
     } else {
-        snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"", tok_name(eos));
+        snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ALREADY_DECLARED), tok_name(eos));
         diag_at(p, eos, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, buf);
         if (eos->kind == PLANC_TOK_OP && eos->sub < PLANC_OP_COUNT)
             p->op_overwritten[eos->sub] = 1;
@@ -5030,7 +5030,7 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
                 const planc_token *w = tk(p);
                 char buf[200];
                 error_expects(p, ":");
-                snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"",
+                snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ALREADY_DECLARED),
                          is_punct(p, '(') ? "PROGRAM" : tok_name(w));
                 p->failed = 0;
                 error_text(p, w, PLANC_D_ALREADY_DECLARED, buf);
@@ -5179,7 +5179,7 @@ static void parse_module(parser *p, fe_node *parent)
         if (name->kind == PLANC_TOK_KEYWORD || lookup(p, name->text)) {
             char buf[120], key[PLANC_IDENT_SIGNIFICANT + 1];
             make_key(key, name->text);
-            snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"", key);
+            snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ALREADY_DECLARED), key);
             diag_at(p, name, PLANC_SEV_ERROR, PLANC_D_ALREADY_DECLARED, buf);
             p->module_broken = 1;
         }
@@ -5215,7 +5215,7 @@ static void parse_module(parser *p, fe_node *parent)
                 late[n++] = y;
         while (n-- > 0) {                             /* the scope lists the newest first */
             char buf[120];
-            snprintf(buf, sizeof buf, "NOT PREVIOUSLY DECLARED \"%s\"", late[n]->key);
+            snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_NOT_DECLARED), late[n]->key);
             diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_NOT_DECLARED, buf);
         }
     }
@@ -5231,7 +5231,7 @@ static void parse_module(parser *p, fe_node *parent)
             char buf[160];
             if (res->exports[k].module != sym_index || find_in(p->sc->syms, res->exports[k].key))
                 continue;
-            snprintf(buf, sizeof buf, "IDENTIFIER IN EXPORT, BUT NO DECLARATION \"%s\"",
+            snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_EXPORT_NOT_DECLARED),
                      res->exports[k].key);
             diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_EXPORT_NOT_DECLARED, buf);
         }
