@@ -225,8 +225,8 @@ enum dom_trap
  *      10  FIXED_ABSOLUTE               -                  fixed segment: FLA/FUA/AFA stay 0
  *      11  FIXED_CONTIGUOUS             -                  (same)
  *      12  FIXED_SCATTERED              -                  (same)
- *      13  SEGMENT_USED                both               "Segment used": test it before reading a slot
- *      14  LINKED_SEGMENT              -                  LB/SZ hold a name pool index and a link key
+ *      13  SEGMENT_USED                both               "Segment used": test before a read
+ *      14  LINKED_SEGMENT              -                  LB/SZ: name pool index and link key
  *      15  ROUTINE_VECTOR              -                  set in 4 of 13 vendor domains (1000A000H)
  *      16  INSUFF_LOADED              when names wait    "Insuff loaded segment" (dom_build_header)
  *      17  FORTRAN_COMMON              -
@@ -323,25 +323,44 @@ enum dom_att_bit
 /* "Restart address: None" is all ones (measured: FFFFFFFFH; LM 9780 shows the text). */
 #define DOM_NO_ADDRESS 0xFFFFFFFFu
 
-/*
- * Fill in a domain header for `d`. `header` is DOM_HEADER_BYTES long.
+/**
+ * @brief Fill in a domain header.
+ *
  * The size of the link information is d->link_info_size. The debug information area is
  * empty (size 0): BUGS.md "ndlink N9".
+ *
+ * @param d       the closed domain
+ * @param header  receives the header; DOM_HEADER_BYTES long
  */
 void dom_build_header(const ndl_domain *d, uint8_t *header);
 
-/*
- * The trap enable modification mask: one bit for every trap a program may switch on or
- * off, numbered as in the trap list of SET-TRAP-CONDITION (LM 7212-7260).
+/**
+ * @brief Give the trap enable modification mask.
+ *
+ * One bit for every trap a program may switch on or off, numbered as in the trap list of
+ * SET-TRAP-CONDITION (LM 7212-7260).
+ *
+ * @return the mask
  */
 uint64_t dom_trap_modification_mask(void);
 
-/*
- * Write the whole domain file to `f` (opened "wb"). Returns 0, or -1 if a write failed.
+/**
+ * @brief Write the whole domain file.
+ *
+ * @param f  the output, opened "wb"
+ * @param d  the closed domain
+ * @return 0, or -1 if a write failed
  */
 int dom_write(FILE *f, const ndl_domain *d);
 
-/* How long the file dom_write() makes is: the data area start plus the data size. */
+/**
+ * @brief Give the length of the file dom_write() makes.
+ *
+ * That is the data area start plus the data size.
+ *
+ * @param d  the closed domain
+ * @return the length in bytes
+ */
 uint32_t dom_file_size(const ndl_domain *d);
 
 #endif /* NDLINK_DOM_H */

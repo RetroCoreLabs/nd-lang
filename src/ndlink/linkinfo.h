@@ -178,88 +178,153 @@ enum lit_flag_bit
 
 typedef struct lit_table lit_table;
 
-/* A new, empty table in segment `table_segment` of the linker. NULL if no memory. */
+/**
+ * @brief Make a new, empty table in segment @p table_segment of the linker.
+ *
+ * @param table_segment  the segment the table lies in (LIT_..._TABLE_SEGMENT)
+ * @return the table, or NULL if there is no memory
+ */
 lit_table *lit_create(unsigned table_segment);
+
+/**
+ * @brief Free a table and all its blocks.
+ *
+ * @param t  the table from lit_create()
+ */
 void lit_destroy(lit_table *t);
 
-/* Change the segment the table lies in. Only before the first entry is made: returns 0,
- * or -1 if the table is in use. */
+/**
+ * @brief Change the segment the table lies in. Only before the first entry is made.
+ *
+ * @param t              the table
+ * @param table_segment  the new segment
+ * @return 0, or -1 if the table is in use
+ */
 int lit_set_segment(lit_table *t, unsigned table_segment);
 
-/*
- * A REF or DRF group that named a symbol which is not defined (B01 23863).
+/**
+ * @brief Enter a REF or DRF group that named a symbol which is not defined (B01 23863).
  *
- *   data_symbol    0 for REF, 1 for DRF
- *   place          the full address of the bytes that refer
- *   place_in_data  1 if those bytes lie in the data area
- *   language       language code of the module
- *
- * Returns 0, or -1 if there is no memory.
+ * @param t              the table
+ * @param name           the symbol name, not a C string
+ * @param len            length of @p name
+ * @param data_symbol    0 for REF, 1 for DRF
+ * @param place          the full address of the bytes that refer
+ * @param place_in_data  1 if those bytes lie in the data area
+ * @param language       language code of the module
+ * @return 0, or -1 if there is no memory
  */
 int lit_reference(lit_table *t, const uint8_t *name, unsigned len, int data_symbol, uint32_t place,
                   int place_in_data, unsigned language);
 
-/*
- * A DEF (data_symbol 0) or DDF (1) group (B01 22F5F): the entries of the references that
- * waited for the symbol are taken out and their blocks freed, then the definition is
- * entered.
+/**
+ * @brief Enter a DEF (data_symbol 0) or DDF (1) group (B01 22F5F).
  *
- *   any_kind   1 only for an nd500-as object, whose outside references do not say which
- *              kind of symbol they want: waiting references of the other kind are taken
- *              out as well (BUGS.md, N18). 0 for NRF.
+ * The entries of the references that waited for the symbol are taken out and their blocks
+ * freed, then the definition is entered.
  *
- * Returns 0, or -1 if there is no memory.
+ * @param t            the table
+ * @param name         the symbol name, not a C string
+ * @param len          length of @p name
+ * @param data_symbol  0 for DEF, 1 for DDF
+ * @param value        the value of the symbol
+ * @param language     language code of the module
+ * @param any_kind     1 only for an nd500-as object, whose outside references do not say
+ *                     which kind of symbol they want: waiting references of the other kind
+ *                     are taken out as well (BUGS.md, N18). 0 for NRF.
+ * @return 0, or -1 if there is no memory
  */
 int lit_define(lit_table *t, const uint8_t *name, unsigned len, int data_symbol, uint32_t value,
                unsigned language, int any_kind);
 
-/*
- * An RMV group (B01 23BE7): every entry with this name whose kind is the area in use -
- * program symbols while the program area is in use, data symbols otherwise - is taken out.
- * Returns the number of entries taken out.
+/**
+ * @brief Take out the entries of an RMV group (B01 23BE7).
+ *
+ * Every entry with this name whose kind is the area in use - program symbols while the
+ * program area is in use, data symbols otherwise - is taken out.
+ *
+ * @param t            the table
+ * @param name         the symbol name, not a C string
+ * @param len          length of @p name
+ * @param data_symbol  the area in use: 0 program, 1 data
+ * @return the number of entries taken out
  */
 unsigned lit_remove(lit_table *t, const uint8_t *name, unsigned len, int data_symbol);
 
-/*
- * The END of a module (B01 22CE7): every defined entry whose name starts with the byte
- * 1EH is taken out. `gone` is called for each with its name, before the block is freed;
- * it may be NULL.
- */
+/** Called for each entry lit_end_module() takes out, before its block is freed. */
 typedef void lit_gone(void *ctx, const uint8_t *name, unsigned len, int data_symbol);
+
+/**
+ * @brief Handle the END of a module (B01 22CE7).
+ *
+ * Every defined entry whose name starts with the byte 1EH is taken out.
+ *
+ * @param t     the table
+ * @param gone  called for each entry taken out, with its name; may be NULL
+ * @param ctx   passed to @p gone
+ */
 void lit_end_module(lit_table *t, lit_gone *gone, void *ctx);
 
-/*
- * One pass of the routine that prints a list of entries (B01 1EB5F), for the entries
- * whose byte 07B is `kind` (01H, 03H, 05H, 07H: the four sorts of undefined entry; 00H,
- * 06H, 0EH: the defined ones). `each` is called for every such entry, in the order B01
- * prints them: by name, or by value if `by_value` is set. The pass LEAVES A MARK in the
- * table - the bit DMPF of every entry it printed, and no DMPF anywhere else - and the mark
- * is written into the link information with the entry. `each` may be NULL.
- */
+/** Called by lit_list() for every entry of the kind asked for. */
 typedef void lit_listed(void *ctx, const uint8_t *name, unsigned len, unsigned kind,
                         uint32_t value);
+
+/**
+ * @brief Make one pass of the routine that prints a list of entries (B01 1EB5F).
+ *
+ * It takes the entries whose byte 07B is @p kind (01H, 03H, 05H, 07H: the four sorts of
+ * undefined entry; 00H, 06H, 0EH: the defined ones). @p each is called for every such
+ * entry, in the order B01 prints them: by name, or by value if @p by_value is set. The
+ * pass LEAVES A MARK in the table - the bit DMPF of every entry it printed, and no DMPF
+ * anywhere else - and the mark is written into the link information with the entry.
+ *
+ * @param t         the table
+ * @param kind      the value of byte 07B to list
+ * @param by_value  non-zero to list by value instead of by name
+ * @param each      called for every entry; may be NULL
+ * @param ctx       passed to @p each
+ */
 void lit_list(lit_table *t, unsigned kind, int by_value, lit_listed *each, void *ctx);
 
-/* Is there an entry with this name and kind, defined (1), only referred to (2), or none
- * (0)? The search B01 makes (B01 1F018): the first entry of the chain that fits. */
+/**
+ * @brief Look for an entry with this name and kind (B01 1F018).
+ *
+ * The first entry of the chain that fits is the answer.
+ *
+ * @param t            the table
+ * @param name         the symbol name, not a C string
+ * @param len          length of @p name
+ * @param data_symbol  0 for a program symbol, 1 for a data symbol
+ * @return 1 if the entry is defined, 2 if it is only referred to, 0 if there is none
+ */
 int lit_lookup(const lit_table *t, const uint8_t *name, unsigned len, int data_symbol);
 
-/*
- * The link information area as B01 writes it when the domain is closed (B01 08A8A).
+/**
+ * @brief Build the link information area as B01 writes it when the domain is closed
+ *        (B01 08A8A).
  *
- *   area_address  the address the first byte of the area has in the linker's address
- *                 space (the domain file is one of its segments)
- *   area_space    the bytes the area may take in the file
- *
- * On return *bytes (to be freed by the caller, NULL if there is nothing to write) holds
+ * On success *bytes (to be freed by the caller, NULL if there is nothing to write) holds
  * *nbytes bytes to be written from the start of the area, and *size is the size that goes
  * into the domain header - smaller than *nbytes, see the top of this file.
- * Returns 0; -1 if there is no memory; -2 if the list does not fit in the area.
+ *
+ * @param t             the table
+ * @param area_address  the address the first byte of the area has in the linker's address
+ *                      space (the domain file is one of its segments)
+ * @param area_space    the bytes the area may take in the file
+ * @param bytes         receives the area
+ * @param nbytes        receives the number of bytes in *bytes
+ * @param size          receives the size for the domain header
+ * @return 0; -1 if there is no memory; -2 if the list does not fit in the area
  */
 int lit_build(const lit_table *t, uint32_t area_address, uint32_t area_space, uint8_t **bytes,
               uint32_t *nbytes, uint32_t *size);
 
-/* The address the next new block would get. For tests and for messages. */
+/**
+ * @brief Give the address the next new block would get. For tests and for messages.
+ *
+ * @param t  the table
+ * @return the address
+ */
 uint32_t lit_next_address(const lit_table *t);
 
 #endif /* NDLINK_LINKINFO_H */
