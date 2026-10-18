@@ -19,3 +19,4 @@ IndentPPDirectives: None
 MaxEmptyLinesToKeep: 2
 InsertNewlineAtEOF: true
 LineEnding: LF
+IndentExternBlock: NoIndent
