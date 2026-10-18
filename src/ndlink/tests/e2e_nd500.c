@@ -33,16 +33,22 @@
  * Exit status: 0 every program printed the right text, 1 at least one did not, 77 not run
  * or - with none failed - at least one program was not run for want of its library.
  *
- * The commands are given to the shell with system(); the test runs where the emulator
- * and the assembler are, which is a Unix shell (the oracle harness is a shell script for
- * the same reason).
+ * The programs are started one by one with their arguments and no shell between (runcmd.h);
+ * the test runs where the emulator and the assembler are, which is Unix (the oracle harness
+ * is a shell script for the same reason).
  */
+#ifndef _WIN32
+/* strict C99 hides fork and setenv, which runcmd.h needs */
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 #include <inttypes.h>
-#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+
+#include "runcmd.h"
 
 #define NOT_RUN 77
 
@@ -612,22 +618,6 @@ static const char *sintran_root;
 static const char *sintran_user;
 static const char *assembler;
 
-/* Run a command line built like printf. Returns what system() returned. */
-static int run(const char *fmt, ...)
-{
-    char cmd[4096];
-    va_list ap;
-    int n;
-    va_start(ap, fmt);
-    n = vsnprintf(cmd, sizeof cmd, fmt, ap);
-    va_end(ap);
-    if (n < 0 || (size_t)n >= sizeof cmd)
-    {
-        return -1;
-    }
-    return system(cmd);
-}
-
 /* Read a whole file as text. Returns the bytes with a closing zero (to be freed) and
  * sets *len, or NULL. */
 static char *read_file(const char *path, size_t *len)
@@ -875,8 +865,21 @@ static int one_program(const program *prog)
     char work[1024];
     char log[1100];
     char dom_in_sintran[1024];
-    char include_opt[1100];
-    char extra_lib[1100];
+    char include_dir[1100];
+    char names_dir[1100];
+    char date_env[96];
+    char s_path[1100];
+    char o_path[1100];
+    char dom_path[1100];
+    char err_path[1110];
+    char stdin_file[1100];
+    const char *extra_lib;
+    const char *planc_argv[12];
+    const char *as_argv[6];
+    const char *link_argv[10];
+    const char *emu_argv[10];
+    runcmd_io io;
+    int na;
     char *want;
     char *run_log;
     char *got;
@@ -885,8 +888,9 @@ static int one_program(const program *prog)
     int ok;
 
     name = name ? name + 1 : prog_path;
-    include_opt[0] = '\0';
-    extra_lib[0] = '\0';
+    include_dir[0] = '\0';
+    names_dir[0] = '\0';
+    extra_lib = NULL;
     if (prog->lib_env != NULL)
     {
         const char *lib = getenv(prog->lib_env);
@@ -903,18 +907,17 @@ static int one_program(const program *prog)
                    prog->lib_env);
             return PROGRAM_NOT_RUN;
         }
-        snprintf(extra_lib, sizeof extra_lib, "-l \"%s\" ", lib);
+        extra_lib = lib;
     }
     if (prog->own_include)
     {
         /* the directory part of the probe's path under the probe directory */
         int dir_len = (int)(name - prog_path);
-        snprintf(include_opt, sizeof include_opt, "-I \"%s/%.*s\" ", E2E_PROBE_DIR,
+        snprintf(include_dir, sizeof include_dir, "%s/%.*s", E2E_PROBE_DIR,
                  dir_len > 0 ? dir_len - 1 : 0, prog_path);
 #ifdef E2E_TUTORIAL
         /* ... and the directory that holds the MON-CALL-NAMES file of the probes */
-        snprintf(include_opt + strlen(include_opt), sizeof include_opt - strlen(include_opt),
-                 "-I \"%s\" ", E2E_NAMES_DIR);
+        snprintf(names_dir, sizeof names_dir, "%s", E2E_NAMES_DIR);
 #endif
     }
     snprintf(src, sizeof src, "%s/%s.PLNC", E2E_PROBE_DIR, prog_path);
@@ -932,9 +935,29 @@ static int one_program(const program *prog)
 
     /* 1. compile */
     snprintf(log, sizeof log, "%s.planc.log", work);
-    if (run("%s%s%s\"%s\" %s\"%s\" -o \"%s.s\" > \"%s\" 2>&1",
-            prog->date ? "SOURCE_DATE_EPOCH=" : "", prog->date ? prog->date : "",
-            prog->date ? " " : "", E2E_PLANCC, include_opt, src, work, log) != 0)
+    snprintf(s_path, sizeof s_path, "%s.s", work);
+    date_env[0] = '\0';
+    if (prog->date != NULL)
+    {
+        snprintf(date_env, sizeof date_env, "SOURCE_DATE_EPOCH=%s", prog->date);
+    }
+    na = 0;
+    planc_argv[na++] = E2E_PLANCC;
+    if (include_dir[0] != '\0')
+    {
+        planc_argv[na++] = "-I";
+        planc_argv[na++] = include_dir;
+    }
+    if (names_dir[0] != '\0')
+    {
+        planc_argv[na++] = "-I";
+        planc_argv[na++] = names_dir;
+    }
+    planc_argv[na++] = src;
+    planc_argv[na++] = "-o";
+    planc_argv[na++] = s_path;
+    planc_argv[na] = NULL;
+    if (runcmd_to_log(planc_argv, log, date_env[0] != '\0' ? date_env : NULL) != 0)
     {
         printf("%s %s: planc did not compile it\n", fail_word, name);
         show_log(log);
@@ -946,7 +969,14 @@ static int one_program(const program *prog)
      *    defined for other objects (probe be/BE43; BUGS.md C6; the full note is in
      *    tests/bytes/bytes_nd500.c at the same call). */
     snprintf(log, sizeof log, "%s.as.log", work);
-    if (run("\"%s\" -L -o \"%s.o\" \"%s.s\" > \"%s\" 2>&1", assembler, work, work, log) != 0)
+    snprintf(o_path, sizeof o_path, "%s.o", work);
+    as_argv[0] = assembler;
+    as_argv[1] = "-L";
+    as_argv[2] = "-o";
+    as_argv[3] = o_path;
+    as_argv[4] = s_path;
+    as_argv[5] = NULL;
+    if (runcmd_to_log(as_argv, log, NULL) != 0)
     {
         printf("%s %s: nd500-as failed on the text planc wrote (%s.s)\n", fail_word, name, work);
         show_log(log);
@@ -955,8 +985,21 @@ static int one_program(const program *prog)
     }
     /* 3. link */
     snprintf(log, sizeof log, "%s.ndlink.log", work);
-    if (run("\"%s\" -o \"%s.DOM\" \"%s.o\" %s-l \"%s\" > \"%s\" 2>&1", E2E_NDLINK, work, work,
-            extra_lib, planc_lib, log) != 0)
+    snprintf(dom_path, sizeof dom_path, "%s.DOM", work);
+    na = 0;
+    link_argv[na++] = E2E_NDLINK;
+    link_argv[na++] = "-o";
+    link_argv[na++] = dom_path;
+    link_argv[na++] = o_path;
+    if (extra_lib != NULL)
+    {
+        link_argv[na++] = "-l";
+        link_argv[na++] = extra_lib;
+    }
+    link_argv[na++] = "-l";
+    link_argv[na++] = planc_lib;
+    link_argv[na] = NULL;
+    if (runcmd_to_log(link_argv, log, NULL) != 0)
     {
         printf("%s %s: ndlink did not link it\n", fail_word, name);
         show_log(log);
@@ -989,16 +1032,27 @@ static int one_program(const program *prog)
         }
         fprintf(in, "%s\n%s\nEXIT\n", domain_name, prog->input);
         fclose(in);
-        run("timeout " RUN_TIMEOUT " \"%s\" --monitor --user \"%s\" --sintran-root \"%s\" "
-            "< \"%s\" > \"%s\" 2> \"%s.err\"",
-            nd500x, sintran_user, sintran_root, in_path, log, log);
+        snprintf(stdin_file, sizeof stdin_file, "%s", in_path);
     }
     else
     {
-        run("timeout " RUN_TIMEOUT " \"%s\" --monitor --user \"%s\" --sintran-root \"%s\" "
-            "< \"%s/stdin.txt\" > \"%s\" 2> \"%s.err\"",
-            nd500x, sintran_user, sintran_root, E2E_WORK_DIR, log, log);
+        snprintf(stdin_file, sizeof stdin_file, "%s/stdin.txt", E2E_WORK_DIR);
     }
+    snprintf(err_path, sizeof err_path, "%s.err", log);
+    emu_argv[0] = "timeout";
+    emu_argv[1] = RUN_TIMEOUT;
+    emu_argv[2] = nd500x;
+    emu_argv[3] = "--monitor";
+    emu_argv[4] = "--user";
+    emu_argv[5] = sintran_user;
+    emu_argv[6] = "--sintran-root";
+    emu_argv[7] = sintran_root;
+    emu_argv[8] = NULL;
+    memset(&io, 0, sizeof io);
+    io.in_path = stdin_file;
+    io.out_path = log;
+    io.err_path = err_path;
+    (void)runcmd(emu_argv, &io);
     remove(dom_in_sintran);
     run_log = read_file(log, &log_len);
     got = run_log ? program_output(run_log) : NULL;
@@ -1295,11 +1349,11 @@ int main(void)
     {
         return not_run("the file ND500X names cannot be read.");
     }
-    if (run("command -v \"%s\" > /dev/null 2>&1", assembler) != 0)
+    if (!have_program(assembler))
     {
         return not_run("the nd500-as assembler was not found.");
     }
-    if (run("command -v timeout > /dev/null 2>&1") != 0)
+    if (!have_program("timeout"))
     {
         return not_run("the 'timeout' command was not found.");
     }

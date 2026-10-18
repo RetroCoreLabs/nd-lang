@@ -64,6 +64,11 @@
  *
  * Exit status: 0 nothing failed and everything ran, 1 something failed, 77 not run.
  */
+#ifndef _WIN32
+/* strict C99 hides fork and setenv, which runcmd.h needs */
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 #include <inttypes.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -76,26 +81,34 @@
 #include "nrf.h"
 #include "covered.h"
 #include "packed.h"
+#include "runcmd.h"
 
 #define NOT_RUN 77
 
 /* The day $DATE gives: as bytes_nd500.c, PROBE_DATE (BUGS.md B6) */
-#define PROBE_DATE "SOURCE_DATE_EPOCH=1767355200 "
+#define PROBE_DATE "SOURCE_DATE_EPOCH=1767355200"
 #define MAX_PARTS  8
 
-static int run(const char *fmt, ...)
+/* planc on DOMAINS_TESTS_DIR/<source>.PLNC: the text goes to <work>.s, the messages to
+ * <work>.planc.log. Returns the exit status of planc (0 is a compile that went through). */
+static int planc_compile(const char *source, const char *work)
 {
-    char cmd[4096];
-    va_list ap;
-    int n;
-    va_start(ap, fmt);
-    n = vsnprintf(cmd, sizeof cmd, fmt, ap);
-    va_end(ap);
-    if (n < 0 || (size_t)n >= sizeof cmd)
-    {
-        return -1;
-    }
-    return system(cmd);
+    char src[1100];
+    char out[1100];
+    char log[1100];
+    const char *argv[7];
+
+    snprintf(src, sizeof src, "%s/%s.PLNC", DOMAINS_TESTS_DIR, source);
+    snprintf(out, sizeof out, "%s.s", work);
+    snprintf(log, sizeof log, "%s.planc.log", work);
+    argv[0] = DOMAINS_PLANCC;
+    argv[1] = "-I";
+    argv[2] = DOMAINS_INCLUDE_DIR;
+    argv[3] = src;
+    argv[4] = "-o";
+    argv[5] = out;
+    argv[6] = NULL;
+    return runcmd_to_log(argv, log, PROBE_DATE);
 }
 
 /* A whole file with a closing zero (to be freed), or NULL. */
@@ -493,6 +506,9 @@ static int link_chain(const char *name, const char *libs, char sources[][512], i
     {
         char work[1024];
         char obj[1100];
+        char as_input[1100];
+        char as_log[1100];
+        const char *as_argv[6];
         size_t obj_len = 0;
         uint8_t *bytes;
 
@@ -514,17 +530,22 @@ static int link_chain(const char *name, const char *libs, char sources[][512], i
         snprintf(work, sizeof work, "%s/%s.%s", DOMAINS_WORK_DIR, name, base_name(sources[i]));
         snprintf(obj, sizeof obj, "%s.o", work);
         remove(obj);
-        if (run(PROBE_DATE "\"%s\" -I \"%s\" \"%s/%s.PLNC\" -o \"%s.s\" > \"%s.planc.log\" 2>&1",
-                DOMAINS_PLANCC, DOMAINS_INCLUDE_DIR, DOMAINS_TESTS_DIR, sources[i], work,
-                work) != 0)
+        if (planc_compile(sources[i], work) != 0)
         {
             printf("FAILED  %s: planc did not compile %s (%s.planc.log)\n", name, sources[i], work);
             goto done;
         }
         /* -L: see bytes_nd500.c, "nd500-as IS CALLED WITH -L" (BUGS.md C6). */
         bytes = NULL;
-        if (run("\"%s\" -L -o \"%s\" \"%s.s\" > \"%s.as.log\" 2>&1", assembler, obj, work, work) ==
-            0)
+        snprintf(as_input, sizeof as_input, "%s.s", work);
+        snprintf(as_log, sizeof as_log, "%s.as.log", work);
+        as_argv[0] = assembler;
+        as_argv[1] = "-L";
+        as_argv[2] = "-o";
+        as_argv[3] = obj;
+        as_argv[4] = as_input;
+        as_argv[5] = NULL;
+        if (runcmd_to_log(as_argv, as_log, NULL) == 0)
         {
             bytes = read_file(obj, &obj_len);
         }
@@ -1632,8 +1653,7 @@ int main(void)
     {
         assembler = "nd500-as";
     }
-    if (run("\"%s\" --help > /dev/null 2>&1", assembler) != 0 &&
-        run("command -v \"%s\" > /dev/null 2>&1", assembler) != 0)
+    if (!have_program(assembler))
     {
         printf("NOT RUN: the nd500-as assembler was not found (on the PATH, or named by "
                "ND500_AS)\n");
@@ -1804,8 +1824,7 @@ int main(void)
             continue;
         }
         snprintf(work, sizeof work, "%s/%s.refused", DOMAINS_WORK_DIR, name);
-        if (run(PROBE_DATE "\"%s\" -I \"%s\" \"%s/%s.PLNC\" -o \"%s.s\" > \"%s.planc.log\" 2>&1",
-                DOMAINS_PLANCC, DOMAINS_INCLUDE_DIR, DOMAINS_TESTS_DIR, source, work, work) == 0)
+        if (planc_compile(source, work) == 0)
         {
             printf("FAILED  %s: planc compiles %s now - take its refused line out of "
                    "tests/bytes/DOMAINS and put the probe into tests/bytes/MATCH or "

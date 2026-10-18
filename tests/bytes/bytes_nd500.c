@@ -103,14 +103,19 @@
  *
  * Exit status: 0 nothing failed, 1 something failed, 77 not run.
  */
+#ifndef _WIN32
+/* strict C99 hides fork and setenv, which runcmd.h needs */
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 #include <inttypes.h>
-#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "link.h"
 #include "nrf.h"
+#include "runcmd.h"
 
 #define NOT_RUN 77
 
@@ -118,26 +123,11 @@
  * the day the real objects of probes with $DATE were made on (the emulator's clock fixed
  * with ND500X_PIN_CLOCK=1767355200; tests/oracle/pre/DT01). The same in domains_nd500.c
  * and lengths_nd500.c. */
-#define PROBE_DATE "SOURCE_DATE_EPOCH=1767355200 "
+#define PROBE_DATE "SOURCE_DATE_EPOCH=1767355200"
 
 /* ------------------------------------------------------------------------------------ */
 /* Small helpers                                                                         */
 /* ------------------------------------------------------------------------------------ */
-
-static int run(const char *fmt, ...)
-{
-    char cmd[4096];
-    va_list ap;
-    int n;
-    va_start(ap, fmt);
-    n = vsnprintf(cmd, sizeof cmd, fmt, ap);
-    va_end(ap);
-    if (n < 0 || (size_t)n >= sizeof cmd)
-    {
-        return -1;
-    }
-    return system(cmd);
-}
 
 /* A whole file. Returns the bytes with a closing zero (to be freed), or NULL. */
 static uint8_t *read_file(const char *path, size_t *len)
@@ -853,6 +843,7 @@ static void show_instructions(const char *who, const char *work, const char *tag
     char *text;
     char *p;
     char *lines[6];
+    const char *dis_argv[6];
     size_t tlen = 0;
     int n = 0;
     int after = 0;
@@ -866,8 +857,13 @@ static void show_instructions(const char *who, const char *work, const char *tag
     snprintf(path, sizeof path, "%s.%s.pseg", work, tag);
     snprintf(dis, sizeof dis, "%s.%s.dis", work, tag);
     text = NULL;
-    if (write_file(path, prog, len) == 0 &&
-        run("\"%s\" -a -x -noansi \"%s\" > \"%s\" 2>&1", disassembler, path, dis) == 0)
+    dis_argv[0] = disassembler;
+    dis_argv[1] = "-a";
+    dis_argv[2] = "-x";
+    dis_argv[3] = "-noansi";
+    dis_argv[4] = path;
+    dis_argv[5] = NULL;
+    if (write_file(path, prog, len) == 0 && runcmd_to_log(dis_argv, dis, NULL) == 0)
     {
         text = (char *)read_file(dis, &tlen);
     }
@@ -1484,6 +1480,10 @@ static int one_probe(const char *probe, int detail, char *first, size_t cap, con
     char list[1024];
     char obj[1100];
     char log[1100];
+    char corpus_include[1100];
+    char as_input[1100];
+    const char *planc_argv[9];
+    const char *as_argv[7];
     side real;
     side ours;
     listing L;
@@ -1505,9 +1505,18 @@ static int one_probe(const char *probe, int detail, char *first, size_t cap, con
      * of a MONITOR_CALL with a name) and among the include files of the corpus programs
      * (tests/corpus/include) */
     snprintf(log, sizeof log, "%s.planc.log", work);
-    if (run(PROBE_DATE
-            "\"%s\" -I \"%s\" -I \"%s/../corpus/include\" \"%s\" -o \"%s.s\" > \"%s\" 2>&1",
-            BYTES_PLANCC, dir, BYTES_PROBE_DIR, src, work, log) != 0)
+    snprintf(corpus_include, sizeof corpus_include, "%s/../corpus/include", BYTES_PROBE_DIR);
+    snprintf(as_input, sizeof as_input, "%s.s", work);
+    planc_argv[0] = BYTES_PLANCC;
+    planc_argv[1] = "-I";
+    planc_argv[2] = dir;
+    planc_argv[3] = "-I";
+    planc_argv[4] = corpus_include;
+    planc_argv[5] = src;
+    planc_argv[6] = "-o";
+    planc_argv[7] = as_input;
+    planc_argv[8] = NULL;
+    if (runcmd_to_log(planc_argv, log, PROBE_DATE) != 0)
     {
         snprintf(first, cap, "planc did not compile it (%s)", log);
         return BROKEN;
@@ -1528,7 +1537,13 @@ static int one_probe(const char *probe, int detail, char *first, size_t cap, con
      *   compiler's text by hand must give -L as well (BUGS.md C6).
      */
     snprintf(log, sizeof log, "%s.as.log", work);
-    if (run("\"%s\" -L -o \"%s\" \"%s.s\" > \"%s\" 2>&1", assembler, obj, work, log) != 0)
+    as_argv[0] = assembler;
+    as_argv[1] = "-L";
+    as_argv[2] = "-o";
+    as_argv[3] = obj;
+    as_argv[4] = as_input;
+    as_argv[5] = NULL;
+    if (runcmd_to_log(as_argv, log, NULL) != 0)
     {
         snprintf(first, cap, "nd500-as failed on the text planc wrote (%s.s)", work);
         return BROKEN;
@@ -1910,14 +1925,14 @@ int main(void)
     {
         disassembler = "nd500-dis";
     }
-    if (run("command -v \"%s\" > /dev/null 2>&1", assembler) != 0)
+    if (!have_program(assembler))
     {
         printf("NOT RUN: the nd500-as assembler was not found (on the PATH, or named by\n"
                "ND500_AS). No probe was compared with the real compiler's bytes. NOTHING WAS\n"
                "TESTED and nothing counts as passed.\n");
         return NOT_RUN;
     }
-    have_dis = run("command -v \"%s\" > /dev/null 2>&1", disassembler) == 0;
+    have_dis = have_program(disassembler);
 
     if (cited_entry_self_check() != 0)
     {
