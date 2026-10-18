@@ -170,8 +170,8 @@ void nd_path(const char *name, char *out, size_t cap,
 {
     size_t i = 0;
     const char *p = name;
-    /* A Windows path on the command line, C:\dir\file.symb or C:/dir/file.symb: the colon after the drive letter belongs to the host
-     * path and is not the ND NAME:TYPE colon (the editor extension passes full paths). */
+    /* A Windows path on the command line (a drive letter, a colon, then a backslash or a slash): the colon after the drive letter belongs
+     * to the host path and is not the ND NAME:TYPE colon (the editor extension passes full paths). */
     if (cap > 2 && ((name[0] >= 'A' && name[0] <= 'Z') || (name[0] >= 'a' && name[0] <= 'z')) && name[1] == ':' &&
         (name[2] == '\\' || name[2] == '/'))
     {
