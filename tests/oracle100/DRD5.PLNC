@@ -1,0 +1,13 @@
+MODULE drd5
+INTEGER ARRAY : stack(0:300)
+TYPE brec = RECORD
+  INTEGER : ba
+  BYTES : bs(0:4)
+ENDRECORD
+brec : b1
+PROGRAM : main
+INISTACK stack
+'abcde' =: b1.bs
+OUTPUT(1,'A5',b1.bs)
+ENDROUTINE
+ENDMODULE

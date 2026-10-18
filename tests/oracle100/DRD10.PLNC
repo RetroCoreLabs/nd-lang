@@ -1,0 +1,22 @@
+MODULE drd10
+INTEGER ARRAY : stack(0:300)
+TYPE orec = RECORD
+  INTEGER : oa
+  BYTES : ob(1:4)
+  INTEGER : oc
+ENDRECORD
+orec : o1
+INTEGER : x, i
+PROGRAM : main
+INISTACK stack
+2 =: i
+66 =: o1.ob(2)
+o1.ob(2) =: x
+OUTPUT(1,'I6',x)
+x =: o1.ob(i)
+o1.ob(i) =: x
+OUTPUT(1,'I6',x)
+5 =: o1.oc
+OUTPUT(1,'I6',o1.oc)
+ENDROUTINE
+ENDMODULE

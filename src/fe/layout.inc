@@ -601,9 +601,9 @@ static int is_bit_array(const fe_type *t)
  *   one or two dimensions with bounds known at compile time; a lowest index above 0. A
  *   negative bound of BYTES is a warning of PLANC-100 F (NEGATIVE BOUND ILLEGAL) and gets
  *   no byte here: the ND-100 back end refuses such a data-element when it is odd.
- *   Data-elements of the MODULE only (place() and the start value in lower.c): BYTES
- *   with an odd lowest index as a component of a record or declared in a routine was
- *   not measured, and both are refused for the ND-100 anyway (BUGS.md nd100 D13, D15).
+ *   Data-elements of the MODULE (place() and the start value in lower.c) and, since the
+ *   probe DRD10, components of a record (layout_record). BYTES declared in a routine was
+ *   not measured and is refused for the ND-100 (BUGS.md nd100 D13).
  */
 uint32_t fe_bytes_pad(const target_layout *L, const fe_sym *y)
 {
@@ -822,6 +822,12 @@ static void layout_record(const target_layout *L, fe_type *rec)
         if (!rec->packed)
         {
             pos = (pos + align - 1u) / align * align;
+            /* ND-100: BYTES with an odd lowest index have one unused byte in front, as a
+             * data-element of the module has (fe_bytes_pad): "BYTES : ob(1:4)" after one
+             * word takes the words 1 to 3 and the next component lies at word 4 (probe
+             * tests/oracle100 DRD10, the real PLANC-100 F object). The offset is where the
+             * first used byte lies, so the address for index 0 is the even byte before. */
+            pos += fe_bytes_pad(L, f);
             f->offset = pos;
             f->size = size;
             f->placed = 1;

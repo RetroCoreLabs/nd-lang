@@ -2506,7 +2506,7 @@ static ir_expr *field_elem_place(lowerer *lw, const fe_node *n)
 
     if (n->nkids != 2 || !n->kids[1] || n->kids[1]->kind == N_RANGE || !fld || !fld->placed ||
         !fld->type || fld->type->kind != TY_ARRAY || array_dims(fld->type) != 1 ||
-        fld->nbounds != 1 || !scalar_of(lw, fld->type->base, &s) || !fn->nkids)
+        fld->nbounds != 1 || !elem_scalar_of(lw, fld->type->base, &s) || !fn->nkids)
     {
         refuse(lw, n, "this kind of array inside a record, or this number of indexes");
         return NULL;

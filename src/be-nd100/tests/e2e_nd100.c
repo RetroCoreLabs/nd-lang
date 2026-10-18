@@ -114,6 +114,12 @@ static const char *const must[] = {
      * records of 1, 2, 3, 4, 5, 6 and 8 words, ADDR of an element, a whole element stored
      * into an element or a record (DRA1 to DRA5, DRB1, DRB2, DRC1 to DRC3) */
     "DRA1", "DRA2", "DRA3", "DRA4", "DRA5", "DRB1", "DRB2", "DRC1", "DRC2", "DRC3",
+    /* arrays and BYTES inside a record of the module (E2; record-patterns.md 3.2, 3.3):
+     * a constant index (AAX), a data-element (LDT, RADD ST DX), a data-element plus or
+     * minus a constant (STX, LDT), the constant 0, a value that is worked out, the
+     * element as an operand, BYTES (LDT, AAT), BYTES with an odd lowest index, and the
+     * same relation on plain BYTES (DRD1, DRD2, DRD6 to DRD10) */
+    "DRD1", "DRD2", "DRD6", "DRD7", "DRD8", "DRD9", "DRD10",
     /* modules (emit100_mod.inc; docs/be-nd100/module-patterns.md), each a program of a
      * main module and a module without a main program, loaded together: EXPORT and
      * IMPORT of INTEGERs, an array, BYTES and routines with every kind of parameter

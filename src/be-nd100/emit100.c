@@ -728,6 +728,7 @@ static int rel_left_elem(emitter *em, const ir_expr *a, const ir_expr *b);
 static int base_word(emitter *em, const ir_var *var, int64_t off);
 static int64_t bytes_index0(int64_t off);
 static void add_bytes_elem(emitter *em, const ir_expr *e);
+static int bytes_rel_right(emitter *em, const ir_expr *e);
 static int frame_at(emitter *em, int64_t offset); /* emit100_routines.inc */
 /* emit100_rec.inc, included further down */
 static int rec_eval(emitter *em, const ir_expr *e);
@@ -2227,6 +2228,21 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
         eval(em, b);
         insn(em, "copy sa dt");
         eval(em, a);
+    }
+    else if (bytes_operand(em, b))
+    {
+        /* a worked-out left side and a BYTES element on the right whose index does not
+         * need A: the left side waits in its word between the base and the LBYT (DRD8,
+         * DRD7); emit100_data.inc, bytes_rel_right */
+        int t;
+        eval(em, a);
+        t = bytes_rel_right(em, b);
+        if (t != 0)
+        {
+            insn(em, "copy sa dt");
+            insn(em, "lda ,b %d", t);
+            temp_put(em);
+        }
     }
     else
     {

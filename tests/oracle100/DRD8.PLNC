@@ -1,0 +1,22 @@
+MODULE drd8
+INTEGER ARRAY : stack(0:300)
+BYTES : sa(0:4)
+BYTES : sb(0:6)
+INTEGER : x, i
+PROGRAM : main
+INISTACK stack
+2 =: i
+66 =: sb(2)
+66 =: sa(2)
+IF sb(i) >< sa(2) THEN
+  2 =: x
+ENDIF
+IF sb(i) = sa(2) THEN
+  3 =: x
+ENDIF
+IF sb(i) < sa(2) THEN
+  4 =: x
+ENDIF
+OUTPUT(1,'I6',x)
+ENDROUTINE
+ENDMODULE

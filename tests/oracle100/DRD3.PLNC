@@ -1,0 +1,52 @@
+MODULE drd3
+INTEGER ARRAY : stack(0:300)
+TYPE brec = RECORD
+  INTEGER : ba
+  BYTES : bs(0:4)
+  INTEGER ARRAY : bi(1:3)
+ENDRECORD
+brec : b1
+brec POINTER : bp
+INTEGER : x, i
+ROUTINE VOID,INTEGER (brec) : getb(r)
+  r.bi(2) + r.bs(1) RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (brec WRITE, INTEGER) : setb(r, v)
+  v =: r.bi(2)
+  v + 1 =: r.bs(1)
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : loc(v)
+  brec : lr
+  INTEGER : k
+  v =: lr.bi(3)
+  v + 2 =: lr.bs(2)
+  lr.bi(3) + lr.bs(2) =: k
+  k RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+4 =: b1.bi(2)
+5 =: b1.bs(1)
+getb(b1) =: x
+OUTPUT(1,'I6',x)
+setb(b1, 20)
+b1.bi(2) =: x
+OUTPUT(1,'I6',x)
+b1.bs(1) =: x
+OUTPUT(1,'I6',x)
+loc(3) =: x
+OUTPUT(1,'I6',x)
+ADDR(b1) =: bp
+6 =: bp.bi(3)
+bp.bi(3) =: x
+OUTPUT(1,'I6',x)
+2 =: i
+x =: bp.bi(i)
+bp.bi(i) + 1 =: x
+OUTPUT(1,'I6',x)
+8 =: bp.bs(2)
+bp.bs(i) =: x
+OUTPUT(1,'I6',x)
+x =: bp.bs(i)
+ENDROUTINE
+ENDMODULE
