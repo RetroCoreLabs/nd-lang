@@ -2550,7 +2550,16 @@ lists of address words stand and are on `must_object`.
   (`long-patterns.md` 13) - ours calls the same routine and prints the same.
 
 **Still refused, each with its own message, because PLANC-100 F was not measured for it:**
-- NOT on 32-bit values, shifts, ABS, `**`, `++` and `--`. **AND, OR and XOR on 32-bit
+- **NOT, SHIFT, ABS and `**` (16 and 32 bits) are built since 2026-10-18**
+  (`emit100_shift.inc`; 184 probes `XA` to `XZ`, 181 the real object word for word;
+  `docs/measurements/shift-abs-pow-2026-10-18.md`). What is left of them: `**` of an
+  array element whose index is worked out (probe XXA3: the index goes into X first and
+  waits there; refused), SHIFT of a BYTES element or a record component by a count that is
+  worked out (not measured), and the message `INVALID PARAMETER LIST "R4"` that the real
+  compiler gives for `r4(NOT a4, i)` - NOT of an INTEGER4 as an argument (probes XX6,
+  XX61, on no list; ours writes the call and says nothing: front end, not measured for
+  other types). `++` and `--` on 32-bit values are still refused.
+- `++` and `--`. **AND, OR and XOR on 32-bit
   values are built since round nine** (`long_bitop` in `emit100_long.inc`; probes LW1 and
   LW2 are the real object and program file; `IF (termType AND bitVdu) = 0` and
   `termType AND 255 =: termKind` of KEYPROB and CHATUI): the left side into L,T, the right

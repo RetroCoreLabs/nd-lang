@@ -252,8 +252,12 @@ static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char 
      * goes on using A behind them - "70 =: x ; 0 =: r ; IF x < ia(k + 1)" is SAA 106 ; STA
      * I x ; STZ I r ; LDX I k ; AAX 1 ; LDT ,X I ; SKP DA LST ST with no load of x
      * (tests/oracle100 EL8, the first IF; regs_ref has the LDX I). */
-    static const char *const keeps_a[] = {"sta ,b", "stz ,b",     "ldt ",       "ldx ,b", "sat ",
-                                          "skp ",   "copy sa dt", "copy sa dx", "aax ",   "sax "};
+    /* "stz ,x": STZ through X does not use A, and the real compiler goes on using A behind it:
+     * "5 =: i ; i ** 0" is SAA 5 ; STA I i ; LDX ,B -176 ; STZ ,X 6 ; JPL I (5IXI with no load
+     * of i (tests/oracle100 XG5, listing 546-550). A store of A through X ("sta ,x") is not
+     * on the list: the real compiler loads again behind that one. */
+    static const char *const keeps_a[] = {"sta ,b", "stz ,b", "ldt ", "ldx ,b", "sat ", "skp ",
+                                          "copy sa dt", "copy sa dx", "aax ", "sax ", "stz ,x"};
     static const char *const keeps_t[] = {"sta ,b",
                                           "stz ,b",
                                           "lda ",
@@ -294,6 +298,10 @@ static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char 
         ".word " WORD_SAD_SHR_16, "skp ", "copy sa dt", "copy st da", "copy cm1 ad1 sa da",
         "swap cld sa dd", "copy sx da", "copy ad1 sx da", "radd sa da", "rsub sa da", "radd st da",
         "rsub st da", "copy ad1 st da",
+        /* NOT of a 16-bit value and EXR ST (the variable SHIFT) change no X: "r2(1, NOT i)"
+         * and "r2(1, i SHIFT j)" have no second LDX before STA ,X (tests/oracle100 XX75,
+         * XX76, listing 616-617 and 625-626) */
+        "copy cm1 sa da", "exr st",
         /* COPY SA DD (the highest index of a part into D)
                                             * changes D alone: "SAA 3 ; STA ,X 7 ; ... ; COPY SA
                                             * DD ; LDA ,B ; LDT * ; STF ,B t ; LDF ,B t ; STF ,X

@@ -95,6 +95,17 @@ static void word_op(emitter *em, const ir_expr *e)
     }
     {
         const char *op = e->kind == IRX_AND ? "and" : "ora";
+        /* RULE: "a AND b" and "a OR b" with b known to be in A and a another data-element
+         * (or word of the frame) take a from memory: AND I a, ORA I a - no load. The rule
+         * of "a + b" in binary().
+         * WHY: "5 =: i ; 7 =: j ; NOT (i AND j) =: k" is SAA 5 ; STA I i ; SAA 7 ; STA I j
+         * ; AND I i ; COPY CM1 SA DA ; STA I k (tests/oracle100 XC5, listing 550). */
+        if (place_var(em, a) != NULL && place_var(em, b) != NULL &&
+            em->a_var == place_var(em, b) && place_var(em, a) != place_var(em, b))
+        {
+            op_simple(em, op, a);
+            return;
+        }
         if (is_simple(em, b))
         {
             eval(em, a);

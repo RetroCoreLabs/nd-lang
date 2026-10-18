@@ -58,8 +58,13 @@
  *            * / MOD through 5IMU, 5IDV, 5IMOD, to and from 16 bits, parameters, values,
  *            locals, array elements, record components, OUTPUT; the pair remembered
  *
- * REFUSED, each with its own message: on 32-bit values AND, OR, XOR, NOT, shifts, ABS and
- * ** (BUGS.md nd100 D20); STANDARD; routines
+ *   NOT, ABS, SHIFT, **  (emit100_shift.inc; docs/measurements/shift-abs-pow-2026-10-18.md)
+ *            on 16 and on 32 bits: COPY CM1, a jump over the minus, the shift word with the
+ *            count in the instruction or made into one in T and executed (EXR ST), the
+ *            library routines 5IXI and 5DIXDI
+ *
+ * REFUSED, each with its own message: ++ and -- on 32-bit values (BUGS.md nd100 D20);
+ * STANDARD; routines
  * inside routines; INISTACK outside the main program; arrays of
  * records, arrays and BYTES inside a record (BUGS.md nd100 D15), arrays declared inside
  * a routine, BYTES with a negative odd
@@ -739,6 +744,15 @@ static int long_has_store(const ir_expr *e);
 static int long_keeps_x(const char *op);
 static int long_is_place(const ir_expr *e);
 static int long_const(const ir_expr *e, int32_t *v);
+/* emit100_shift.inc, included further down: NOT, ABS, SHIFT and ** */
+static void word_inv(emitter *em, const ir_expr *e);
+static void word_abs(emitter *em, const ir_expr *e);
+static void word_shift(emitter *em, const ir_expr *e);
+static void word_pow(emitter *em, const ir_expr *e);
+static void long_inv(emitter *em, const ir_expr *e);
+static void long_abs(emitter *em, const ir_expr *e);
+static void long_shift(emitter *em, const ir_expr *e);
+static void long_pow(emitter *em, const ir_expr *e);
 static void long_place_op(emitter *em, const char *op, const ir_expr *e);
 static int slot_get(emitter *em, int words);
 static void slot_free(emitter *em, int d);
@@ -1108,7 +1122,8 @@ static int has_store(const ir_expr *e)
     }
     if (e->kind != IRX_CONST && e->kind != IRX_VAR && e->kind != IRX_ADD && e->kind != IRX_SUB &&
         e->kind != IRX_MUL && e->kind != IRX_DIV && e->kind != IRX_NEG && e->kind != IRX_MOD &&
-        e->kind != IRX_LOCAL && e->kind != IRX_CALL)
+        e->kind != IRX_INV && e->kind != IRX_ABS && e->kind != IRX_SHIFT &&
+        e->kind != IRX_POW && e->kind != IRX_LOCAL && e->kind != IRX_CALL)
     {
         return 1; /* a store, anything not plain arithmetic */
     }
@@ -1902,6 +1917,18 @@ static void eval(emitter *em, const ir_expr *e)
     case IRX_OR:
     case IRX_XOR:
         word_op(em, e); /* emit100_bits.inc */
+        break;
+    case IRX_INV: /* emit100_shift.inc */
+        word_inv(em, e);
+        break;
+    case IRX_ABS:
+        word_abs(em, e);
+        break;
+    case IRX_SHIFT:
+        word_shift(em, e);
+        break;
+    case IRX_POW:
+        word_pow(em, e);
         break;
     case IRX_STORE:
         eval(em, e->a);
@@ -2890,6 +2917,10 @@ static void print_routine(emitter *em)
 /* ---- an inline assembly line ($*) ----------------------------------------------------- */
 
 #include "emit100_asm.inc"
+
+/* ---- NOT, ABS, SHIFT and ** ------------------------------------------------------------ */
+
+#include "emit100_shift.inc"
 
 /* ---- the module ----------------------------------------------------------------------- */
 

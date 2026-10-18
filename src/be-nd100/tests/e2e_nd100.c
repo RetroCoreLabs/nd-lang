@@ -254,6 +254,15 @@ static const char *const must[] = {
      * long_bitop in emit100_long.inc: the left side into L,T, the right side into A,D, RAND
      * / RORA / REXO); an empty text as an argument has the bounds 0 and -1 (ET1) */
     "LW1", "LW2", "ET1", "CHATSV+CHATLIB%XMP-100-1-B02,MON-CALL-1B-A00%norun",
+    /* NOT, ABS, SHIFT and ** on 16 and 32 bits (emit100_shift.inc; BUGS.md nd100 D20;
+     * docs/measurements/shift-abs-pow-2026-10-18.md): NOT, a constant count, ABS and **
+     * (XA, XB), a count that is worked out (XE, XK), ** with the exponent as word 6 (XG,
+     * XM), a never-negative range (XS), calls and routines (XT, XX), elements (XZ). The other
+     * 153 probes of the families are in object_only: an image that is equal is the same
+     * program */
+    "XA1", "XA2", "XA3", "XA4", "XB1", "XB2", "XB3", "XB4", "XB5", "XB6", "XE1", "XE2", "XG1",
+    "XG2", "XK1", "XK5", "XK6", "XM1", "XM2", "XM7", "XS1", "XS3", "XT1", "XT2", "XX1", "XX2",
+    "XX5", "XZ1",
     /* the chat monitor program (CHATMON:MODE: the same two libraries) and the codec test
      * program (CHATTST:MODE: CHATLIB, no library; "%%norun" is no library and not started).
      * Their first differences were D37: a call as the left operand against an element of a
@@ -439,6 +448,22 @@ static const char *const open_object[] = {"RC03", "KGJ", "ELA"};
 // clang-format off
 static const char *const object_only[] = {
     "CHATLIB", "CHATARR", "CHATKT", "CHATVT",
+    /* the rest of the NOT, ABS, SHIFT and ** probes (see `must`): every constant count of a
+     * 16-bit and of a 32-bit shift (XD, XJ), counts that are worked out, NOT, ABS and **
+     * with every kind of operand, as arguments, in conditions and as out-values */
+    "XC2", "XC3", "XC4", "XC5", "XC6", "XD1", "XD2", "XD3", "XD4", "XD5", "XD6", "XD7", "XD8",
+    "XD9", "XDA", "XDB", "XDC", "XDD", "XDE", "XDF", "XE3", "XE4", "XE5", "XE6", "XF1", "XF2",
+    "XF3", "XG3", "XG4", "XG5", "XG6", "XG7", "XH1", "XH2", "XH3", "XH4", "XH5", "XH6", "XH7",
+    "XH8", "XJ0", "XJ1", "XJ2", "XJ3", "XJ4", "XJ5", "XJ6", "XJ7", "XJ8", "XJ9", "XJA", "XJB",
+    "XJC", "XJD", "XJE", "XJF", "XJG", "XJH", "XJI", "XJJ", "XK2", "XK3", "XK4", "XK7", "XK8",
+    "XK9", "XKA", "XKB", "XKC", "XKD", "XL2", "XL3", "XL4", "XL5", "XL6", "XM3", "XM4", "XM5",
+    "XM6", "XM8", "XM9", "XMA", "XMB", "XMC", "XMD", "XMF", "XMG", "XMH", "XS2", "XS4", "XS5",
+    "XS6", "XS7", "XS8", "XT3", "XT4", "XU1", "XU2", "XU3", "XU4", "XU5", "XU6", "XU7", "XU8",
+    "XU9", "XUA", "XUB", "XUC", "XUD", "XV1", "XV2", "XV3", "XV4", "XW1", "XW2", "XW3", "XW4",
+    "XX3", "XX4", "XX62", "XX63", "XX64", "XX65", "XX71", "XX72", "XX73", "XX74", "XX75", "XX76",
+    "XX77", "XX78", "XXA1", "XXA2", "XXA4", "XXA5", "XXB1", "XXB2", "XXB3", "XXB4", "XXB5",
+    "XXB6", "XXC1", "XXC2", "XXC3", "XXC4", "XXC5", "XXC6", "XXC7", "XXC8", "XY1", "XY2", "XZ2",
+    "XZ3",
     /* the inline assembler, programs that are not started (they change B, L, P, interrupts):
      * every memory reference instruction against 26 operand forms (JA), the constant and
      * register instructions (IZ24 to IZ31, IV: COPY, SWAP, RADD, RSUB, RAND, REXO, RORA with

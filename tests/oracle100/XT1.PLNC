@@ -1,0 +1,21 @@
+MODULE xt1
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, j, k
+INTEGER RANGE (0:65535) : u
+INTEGER4 : a4, b4, c4
+INTEGER ARRAY : ia(0:9)
+INTEGER4 ARRAY : la(0:9)
+ROUTINE VOID,VOID (INTEGER) : r(p)
+  INTEGER : l
+  p SHIFT 2 =: l
+  NOT l =: l
+  ABS p + l =: l
+  p ** 2 =: l
+  OUTPUT(1,'I7',l)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+5 =: i
+r(i)
+ENDROUTINE
+ENDMODULE

@@ -1448,6 +1448,29 @@ static ir_expr *binary(lowerer *lw, const fe_node *at, ir_expr_kind kind, ir_exp
 {
     ir_expr *e;
     int size;
+    if (kind == IRX_POW && lw->res->opt.data_layout == 100)
+    {
+        /* ND-100 (probes EG1 to EG7, EM1 to EMH, tests/oracle100): ** is worked out in
+         * the size of the LEFT operand, with the library routine 5IXI for a 16-bit one
+         * and 5DIXDI for a 32-bit one; the right operand (the exponent) is ONE word
+         * whatever its size - a 32-bit exponent gives its low word. A constant on the
+         * left takes 16 bits when it fits ("2 ** a4" is 5IXI, widened after), else 32.
+         * Nothing is widened here. */
+        int sz = a->kind == IRX_CONST ? (const_size(a->value) <= 2 ? 2 : 4) : a->size;
+        if (sz < 2 || (b->kind != IRX_CONST && b->size < 2))
+        {
+            refuse(lw, at, "** on a value of one byte (ND-100: not measured)");
+            return NULL;
+        }
+        e = new_expr(lw, IRX_POW, sz);
+        e->a = fit(lw, a, sz);
+        if (b->kind == IRX_CONST)
+        {
+            b->size = (uint8_t)(const_size(b->value) <= 2 ? 2 : 4);
+        }
+        e->b = b;
+        return e;
+    }
     if (kind == IRX_POW)
     {
         /* ** is always worked out in a word: both operands are widened first (probe
@@ -1648,6 +1671,14 @@ static ir_expr *shift(lowerer *lw, ir_expr *a, ir_expr *b)
     sa = a_const ? const_size(a->value) : a->size;
     sb = b_const ? 0 : b->size;
     size = a_const && b_const ? 4 : sa > sb ? sa : sb;
+    if (lw->res->opt.data_layout == 100)
+    {
+        /* ND-100 (probes EK6 to EK8, ES1 to ES8, EZ1, EZ2): the shift is done in the size
+         * of the LEFT operand only; the count - of any size - is read as its low word
+         * ("i SHIFT a4" is a 16-bit shift, widened after). A constant on the left takes
+         * 16 bits when it fits (a byte value is shifted as a word). */
+        size = a_const ? (sa <= 2 ? 2 : 4) : (a->size < 2 ? 2 : a->size);
+    }
     e = new_expr(lw, IRX_SHIFT, size);
     if (a_const)
     {

@@ -265,6 +265,13 @@ that is not an assembler character is `ILL. CHARACTER` - at the NEXT line's numb
 8; `JB06`: a `$* lda n; sta m` after it, line 8). `$* ` with one blank is an empty line (`IO17`, `JB07`). **Ours:**
 refuses the bare `$*` by name (`BUGS.md` A1).
 
+### 2.15 The instruction word of a SHIFT whose count is worked out is stored and never read (ND-100)
+`i SHIFT (j + 1)` is `... AND ; ADD ; COPY SA DT ; STA ,B t ; LDA I i ; EXR ST`: behind `COPY SA DT` the word that
+is also in T goes into a word of the stack element, and nothing reads it. It happens when the count is not a plain
+16-bit data-element, local or constant: a worked-out count, an element, a call, a 32-bit value (probes `XE3`, `XE4`,
+`XK3`, `XK5`, `XUC`, `XT4`; a plain count has no such store: `XE1`, `XK1`). The word costs a place in the frame while
+the shift lasts. `docs/measurements/shift-abs-pow-2026-10-18.md` 3. **Ours:** copies it.
+
 ---
 
 ## 3. The real library and compiler against the manual
@@ -350,6 +357,25 @@ program T1509. `BUGS.md` B6; `docs/tutorial/new-findings.md` B.12. **Ours:** the
 `$* SAA 1000000` is `SAA 0`, `SAA 17777777` is `SAA -1`, `SAA 20000177` is `SAA 127`, `SAA 177777777777` is `SAA -1`
 (`IY01` to `IY07`, `IN17`). Only the low 16 bits count, and they must then lie in -200B to 177B; 100005B, 65536B (an
 octal number) and 7777B are `ILL. INSTRUCTION/EXPRESSION`. The same family as 3.10. **Ours:** copies it.
+
+### 3.15 `NOT a4` as an argument is `INVALID PARAMETER LIST` (ND-100)
+`r4(NOT a4, i)` with `r4` taking (INTEGER4, INTEGER) and `a4` an INTEGER4 gets `*** ERROR - INVALID PARAMETER LIST
+"R4"`; `NOT a4 =: b4` is fine, and `r4(ABS a4, ...)`, `r4(a4 SHIFT 2, ...)`, `r4(a4 ** 2, NOT i)` are fine (probes
+`XX6`, `XX61`; `XX62` to `XX65`). Why only NOT of a 32-bit value is not taken as an INTEGER4 argument is not
+known; the manual was not read for it. **Ours:** says nothing and writes the call (`BUGS.md` D20).
+
+### 3.16 A SHIFT count counts only its low six bits (ND-100)
+The shift instruction has a 6-bit count field and the compiler writes `count AND 63` into it for a constant, and
+`AND 77B` for any other count, with no test and no message: `i SHIFT 32` is the field 40B (the listing says `SHA SHR 40`; the program prints 5 for
+i = 5), `i SHIFT 33` the field 41B (prints 0), `i SHIFT 64` is `SHA 0` (5), `i SHIFT 300` is the field 54B (0); the same for 32 bits
+(probes `XD1` to `XDF`, `XJ0` to `XJJ`, `XE1`). The ND-500 manual line is not compared. **Ours:** copies it.
+
+### 3.17 `**` is done in the size of its left side (ND-100)
+`i ** 2` is the library routine `5IXI` in 16 bits, `a4 ** 2` is `5DIXDI` in 32 bits, and `2 ** a4` is `5IXI` too:
+the constant 2 is a 16-bit base and the result is widened after. The exponent is one word whatever its size
+(`COPY SD DA` for a 32-bit exponent: probes `XM2`, `XMD`). PLANC-500 G widens both operands first (`BE05`). What a
+product that does not fit the size of the left side gives was not measured. **Ours:** copies the code
+(`src/fe/lower.c`, `binary`).
 
 ## 4. The real compiler stops, traps or never finishes
 

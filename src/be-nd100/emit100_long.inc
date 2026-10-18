@@ -36,9 +36,9 @@
  * NOT BUILT, each refused with its own message (BUGS.md nd100 D20 has the list): a
  * component behind an address that is worked out; an element of a 32-bit array with two
  * dimensions, of an array declared in a routine, or with a constant index outside what
- * SAX holds; division and MOD without sign; relations without sign; shifts, ABS, **, ++
- * and -- on 32-bit values; a 32-bit FOR variable; a WRITE parameter that is an element
- * or a component.
+ * SAX holds; division and MOD without sign; relations without sign; ++ and -- on 32-bit
+ * values; a 32-bit FOR variable; a WRITE parameter that is an element or a component.
+ * NOT, shifts, ABS and ** on 32-bit values are in emit100_shift.inc.
  */
 
 /* ---- what is a 32-bit value ----------------------------------------------------------- */
@@ -134,6 +134,10 @@ static int long_is_value(const ir_expr *e)
     case IRX_AND:
     case IRX_OR:
     case IRX_XOR:
+    case IRX_INV:
+    case IRX_ABS:
+    case IRX_SHIFT:
+    case IRX_POW:
         return 1;
     case IRX_VAR:
         return e->var != NULL;
@@ -204,6 +208,8 @@ static int long_has_store(const ir_expr *e)
     case IRX_WIDEN:
     case IRX_NEG:
     case IRX_NARROW:
+    case IRX_INV:
+    case IRX_ABS:
         return long_has_store(e->a);
     case IRX_ADD:
     case IRX_SUB:
@@ -213,6 +219,8 @@ static int long_has_store(const ir_expr *e)
     case IRX_AND:
     case IRX_OR:
     case IRX_XOR:
+    case IRX_SHIFT:
+    case IRX_POW:
         return long_has_store(e->a) || long_has_store(e->b);
     default:
         return 1;
@@ -254,7 +262,11 @@ static int long_keeps_x(const char *op)
                                         "copy sd da",
                                         "ldd ,b ",
                                         "ldd ,x ",
-                                        "std ,b "};
+                                        "std ,b ",
+                                        /* NOT of a 32-bit value: no X is loaded behind it
+                                         * (tests/oracle100 XX2, XX61) */
+                                        "copy cm1 sa da",
+                                        "copy cm1 sd dd"};
     size_t i;
     for (i = 0; i < sizeof keeps / sizeof keeps[0]; i++)
     {
@@ -269,7 +281,7 @@ static int long_keeps_x(const char *op)
 /*
  * RULE: behind "LDD ,B d" and "STD ,B d" the pair A,D is known to hold the two words at
  * B + d, when those are a parameter, the value words or a local; it stays known over a
- * skip, SAT, COPY DL, COPY CM1 DL and LDX ,B, and over nothing else.
+ * skip, SAT, COPY DL, COPY CM1 DL, LDX ,B and STZ ,X, and over nothing else.
  * WHY (LP 9): "a4 =: m4 ; m4 =: n4 ; m4 + 1 =: x4" is LDD I a4 ; STD ,B m4 ; STD ,B n4 ;
  * LDD ,B m4 ; RINC DD (LQ 3054-3060): after the second store the pair is n4, one
  * data-element. Kept over the skips of a relation and over SAT / COPY DL: "DO ... b4 - 1
@@ -279,13 +291,16 @@ static int long_keeps_x(const char *op)
  * I c4 ; LDX ,B -176 ; STD ,X 6 (LN 1156-1161). NOT kept over a store through X: "a4 *
  * a4" is LDD I a4 ; LDX ,B -176 ; STD ,X 6 ; LDD I a4 (LH 1145-1150). Not kept over the
  * move into L,T: "@ + @" is STD ,B @ ; COPY SD DT ; COPY SA DL ; LDD ,B @ (LK 547-553).
- * LIMIT: the five kept instructions cannot change A or D (ND-06.014.2A); a word for a
+ * Kept over STZ ,X: "3 =: a4 ; a4 ** 0" is LDD * ; STD I a4 ; LDX ,B -176 ; STZ ,X 6 ; JPL I
+ * (5DIXDI with no load of a4 (tests/oracle100 XM5, listing 546-550).
+ * LIMIT: the six kept instructions cannot change A or D (ND-06.014.2A); a word for a
  * value that waits has no name (frame_var), so the pair is never known to hold one. Do
  * not add an instruction to the list because a probe would match with it.
  */
 static void long_regs_insn(emitter *em, const char *op)
 {
-    static const char *const keeps_d[] = {"skp ", "sat ", "copy dl", "copy cm1 dl", "ldx ,b "};
+    static const char *const keeps_d[] = {"skp ",        "sat ",     "copy dl",
+                                          "copy cm1 dl", "ldx ,b ", "stz ,x "};
     size_t i;
     int d;
     for (i = 0; i < sizeof keeps_d / sizeof keeps_d[0]; i++)
@@ -1094,6 +1109,18 @@ static void long_work(emitter *em, const ir_expr *e)
     case IRX_MOD:
         long_muldiv(em, e);
         break;
+    case IRX_INV: /* emit100_shift.inc */
+        long_inv(em, e);
+        break;
+    case IRX_ABS:
+        long_abs(em, e);
+        break;
+    case IRX_SHIFT:
+        long_shift(em, e);
+        break;
+    case IRX_POW:
+        long_pow(em, e);
+        break;
     case IRX_NEG:
         long_gen(em, e->a, &d);
         long_load(em, &d);
@@ -1126,7 +1153,7 @@ static void long_work(emitter *em, const ir_expr *e)
         break;
     default:
         refuse(em, "an operator on 32-bit values the ND-100 back end does not make code "
-                   "for (shifts, ABS, **, ++, --, NOT: not measured)");
+                   "for (++ and --: not measured)");
     }
 }
 
