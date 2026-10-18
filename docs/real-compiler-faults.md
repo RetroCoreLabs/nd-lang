@@ -283,6 +283,26 @@ holds a data-element (`p XOR y`, `XO55`), when the element is the left operand (
 statement and saves it in front of the first line that may change T. `docs/measurements/and-or-xor-2026-10-18.md` 5.
 **Ours:** copies it (`pair_t_wait` in `emit100_pair.inc`).
 
+### 2.17 A WRITE parameter copied back into an element is stored a second time into the stack element (ND-100)
+`wr(ia(1), ia(2))` with two WRITE parameters is `... LDA ,X 6 ; SAX 1 ; STA ,X I ia ; STA ,B -172 ; LDX ,B -176 ; LDA ,X 7 ;
+SAX 2 ; STA ,X I ia`: behind the copy-back of the FIRST parameter the value also goes into a word of the stack element, and
+nothing reads it. The last parameter has none, and a plain data-element target never has. For 32 bits it is `STD ,B t` (`LS`:
+`STD ,B -166`). The word is the first free single word (a pair for 32 bits) and stays in use to the end of the copy-back
+(`XW01` to `XW18`; `docs/measurements/for32-write-bytes-2026-10-18.md` 2). **Ours:** copies it (`emit100_back.inc`).
+
+### 2.18 `0 =: bytes` loads the base before the value (ND-100)
+For a whole BYTES the loop is `SAA c ; LDT * (base) ; SBYT` for every constant from -128 to 127 except 0, which is `LDT * (base)
+; SAA 0 ; SBYT`; a constant of 128 or more is `LDA * ; LDT * ; SBYT` (`XB08`, `XB10`, `XB14`, `XB09`). No reason is known; the
+result is the same. **Ours:** copies it.
+
+### 2.19 A 32-bit FOR variable ends its round by a compare in front of the add (ND-100)
+The 16-bit loop adds 1 and compares the old value with the limit (`COPY AD1 SX DA ... SKP DX EQL ST`); the 32-bit loop compares
+FIRST with `SKP DD EQL ST ; JMP ; SKP DA UEQ SL ; JMP` and adds behind it (`XF01`). A loop counting down compares the same way
+and adds with `SAT -1 ; RADD ST DD ; RADD ADC DA ; AAA -1`, but `-- k4` as a statement is `SAT -1 ; COPY CM1 DL ; ... RADD ADC SL
+DA` (`XF05`, `XF26`). The compare for equality means the loop does not end when it is entered with the start above the limit and
+the bounds are not both constants only by the test in front of it; with two constants (`FOR k4 IN 5:3`) the compiler gives
+`FOR-ENDFOR LOOP WITH MAXIMUM 1 ITERATION` and a jump past the loop (`XF13`). **Ours:** copies it.
+
 ---
 
 ## 3. The real library and compiler against the manual

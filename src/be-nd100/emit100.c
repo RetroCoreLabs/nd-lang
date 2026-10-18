@@ -750,6 +750,11 @@ static int long_has_store(const ir_expr *e);
 static int long_keeps_x(const char *op);
 static int long_is_place(const ir_expr *e);
 static int long_const(const ir_expr *e, int32_t *v);
+static void long_loop_step(emitter *em, const ir_stmt *s, int down);
+static void long_incr(emitter *em, const ir_expr *e);
+/* emit100_back.inc, included further down: a WRITE parameter copied back into an element */
+static int back_ok(const emitter *em, const ir_arg *a);
+static void back_store(emitter *em, const ir_arg *a, int more, int *spill_t, int *nspill);
 /* emit100_shift.inc, included further down: NOT, ABS, SHIFT and ** */
 static void word_inv(emitter *em, const ir_expr *e);
 static void word_abs(emitter *em, const ir_expr *e);
@@ -2490,6 +2495,14 @@ static void statement(emitter *em, const ir_stmt *s)
             long_eval(em, s->e);
             break;
         }
+        /* ++ and -- of a 32-bit data-element as a statement (the add of a FOR whose limit
+         * is a 16-bit data-element): emit100_long.inc */
+        if ((s->e->kind == IRX_INCR || s->e->kind == IRX_DECR) && s->e->size == 4 &&
+            s->e->b != NULL && long_is_place(s->e->b))
+        {
+            long_incr(em, s->e);
+            break;
+        }
         if (s->e->kind != IRX_STORE)
         {
             refuse(em, "a statement that is not a store or a call");
@@ -2942,6 +2955,10 @@ static void print_routine(emitter *em)
 /* ---- NOT, ABS, SHIFT and ** ------------------------------------------------------------ */
 
 #include "emit100_shift.inc"
+
+/* ---- a WRITE parameter copied back into an element or a component ------------------------ */
+
+#include "emit100_back.inc"
 
 /* ---- the module ----------------------------------------------------------------------- */
 

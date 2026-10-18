@@ -36,9 +36,11 @@
  * NOT BUILT, each refused with its own message (BUGS.md nd100 D20 has the list): a
  * component behind an address that is worked out; an element of a 32-bit array with two
  * dimensions, of an array declared in a routine, or with a constant index outside what
- * SAX holds; division and MOD without sign; relations without sign; ++ and -- on 32-bit
- * values; a 32-bit FOR variable; a WRITE parameter that is an element or a component.
- * NOT, shifts, ABS and ** on 32-bit values are in emit100_shift.inc.
+ * SAX holds; division and MOD without sign; relations without sign; ++ and -- as an
+ * expression of 32 bits (as a statement: long_incr); a FOR with a 32-bit variable and a
+ * limit that is worked out, an element or a component.
+ * NOT, shifts, ABS and ** on 32-bit values are in emit100_shift.inc; the copy-back of a
+ * WRITE parameter into an element or a component in emit100_back.inc.
  */
 
 /* ---- what is a 32-bit value ----------------------------------------------------------- */
@@ -1422,4 +1424,114 @@ static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when)
     {
         em->items[first_line].ahead = 5;
     }
+}
+
+/*
+ * The end of a round of a FOR whose control variable has 32 bits (IRS_LOOP_UP, IRS_LOOP_DOWN;
+ * tests/oracle100 XF01 to XF12). The variable is compared with the limit BEFORE it goes one
+ * on - the loop ends when they are equal - the other way round from the 16-bit loop:
+ *     limit into L,T       SAT c ; COPY DL (c from 0 to 127), SAT -c ; COPY CM1 DL (below 0),
+ *                          a bigger constant LDD * (a pair) ; COPY SD DT ; COPY SA DL, a
+ *                          32-bit data-element LDD I b4 ; COPY SD DT ; COPY SA DL
+ *     the variable         LDD I k4
+ *     SKP DD EQL ST ; JMP inc ; SKP DA UEQ SL ; JMP out
+ *     inc:  RINC DD ; RADD ADC DA            (REVERSE: SAT -1 ; RADD ST DD ; RADD ADC DA ;
+ *                                             AAA -1)
+ *           STD I k4 ; JMP top
+ *     out:
+ * (XF01 565-577, XF05 565-601, XF06 561-574, XF10 601-614, XF11 575-611.) The two inner
+ * jumps are a few words long and keep no word of a list (near, as in long_cond_jump).
+ * LIMIT: a limit that is a constant or a 32-bit data-element; a 16-bit data-element as limit
+ * makes the real compiler write the add-and-compare form (XF03): lower.c then asks for ++
+ * (long_incr) and a relation, and this function is not used.
+ */
+static void long_loop_step(emitter *em, const ir_stmt *s, int down)
+{
+    lop v;
+    lop lim;
+    int32_t c;
+    int l_inc;
+    int l_out;
+
+    if (is_const(s->e2, &c))
+    {
+        if (c >= -127 && c <= 127)
+        {
+            long_small_lt(em, (int)c);
+        }
+        else
+        {
+            ref(em, "ldd", long_pair(em, c));
+            long_to_lt(em, 0);
+        }
+    }
+    else if (long_is_place(s->e2))
+    {
+        long_gen(em, s->e2, &lim);
+        long_load(em, &lim);
+        long_to_lt(em, 0);
+    }
+    else
+    {
+        refuse(em, "FOR with a 32-bit control variable and a limit that is not a constant or a "
+                   "32-bit data-element (not measured)");
+        return;
+    }
+    long_gen(em, s->e, &v);
+    long_load(em, &v);
+    l_inc = own_label(em);
+    l_out = own_label(em);
+    insn(em, "skp dd eql st");
+    jump(em, l_inc);
+    em->items[em->nitems - 1].near = 1;
+    insn(em, "skp da ueq sl");
+    jump(em, l_out);
+    em->items[em->nitems - 1].near = 1;
+    label(em, l_inc);
+    if (down)
+    {
+        insn(em, "sat -1");
+        insn(em, "radd st dd");
+        insn(em, "radd adc da");
+        insn(em, "aaa -1");
+    }
+    else
+    {
+        insn(em, "rinc dd");
+        insn(em, "radd adc da");
+    }
+    long_place_op(em, "std", s->e);
+    jump(em, s->label);
+    label(em, l_out);
+    em->a_var = NULL;
+}
+
+/*
+ * "++ k4" and "-- k4" as a statement, for a 32-bit data-element of the module or of the
+ * frame: the add of a FOR whose limit is a 16-bit data-element (lower.c).
+ *     LDD I k4 ; RINC DD ; RADD ADC DA ; STD I k4         (XF03 601-604, XF25)
+ * and down  SAT -1 ; COPY CM1 DL ; LDD I k4 ; RADD ST DD ; RADD ADC SL DA ; STD I k4  (XF26,
+ * XF27; the pair known in A,D has no LDD).
+ * LIMIT: only as a statement; the value of the expression is not used.
+ */
+static void long_incr(emitter *em, const ir_expr *e)
+{
+    lop v;
+    long_gen(em, e->b, &v);
+    if (e->kind == IRX_INCR)
+    {
+        long_load(em, &v);
+        insn(em, "rinc dd");
+        insn(em, "radd adc da");
+    }
+    else
+    {
+        /* the minus one of "a4 - 1": SAT -1 ; COPY CM1 DL, then the variable, then the add
+         * (XF26: SAT -1 ; COPY CM1 DL ; RADD ST DD ; RADD ADC SL DA ; STD I) - not the
+         * "SAT -1 ; RADD ST DD ; RADD ADC DA ; AAA -1" of the loop that counts down */
+        long_small_lt(em, -1);
+        long_load(em, &v);
+        long_add_lt(em);
+    }
+    long_place_op(em, "std", e->b);
 }

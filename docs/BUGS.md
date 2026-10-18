@@ -2558,25 +2558,37 @@ lists of address words stand and are on `must_object`.
   worked out (not measured), and the message `INVALID PARAMETER LIST "R4"` that the real
   compiler gives for `r4(NOT a4, i)` - NOT of an INTEGER4 as an argument (probes XX6,
   XX61, on no list; ours writes the call and says nothing: front end, not measured for
-  other types). `++` and `--` on 32-bit values are still refused.
-- `++` and `--`. **AND, OR and XOR on 32-bit
+  other types). `++` and `--` of a 32-bit data-element as a statement are built (XF25 to XF29);
+  as an expression they are still refused.
+- `++` and `--` as an expression of 32 bits. **AND, OR and XOR on 32-bit
   values are built since round nine** (`long_bitop` in `emit100_long.inc`; probes LW1 and
   LW2 are the real object and program file; `IF (termType AND bitVdu) = 0` and
   `termType AND 255 =: termKind` of KEYPROB and CHATUI): the left side into L,T, the right
   side into A,D (a constant as a PAIR, small or not), `RAND` / `RORA` / `REXO` with `ST DD`
   and `SL DA`. Not measured, so not written: a constant on the LEFT of something that
   is worked out, and a small constant through `SAT` / `COPY DL` the way `+` has it;
-- a 32-bit FOR variable; a component behind an address that is worked out; an element
+- a component behind an address that is worked out; an element
   of a 32-bit array with two dimensions, of an array declared in a routine (D13), or
   with a constant index beyond 63;
 - division and MOD the front end marks "without sign" in 32 bits;
-- **a 32-bit WRITE parameter that is an element or a record component.** Measured, not
-  built: probe LS (`tests/oracle100`, real object in `tests/nd100-golden`, on no list).
-  `wr(la(1), r1.c4)` is ... `LDX ,B -176 ; LDD ,X 6 ; SAX 2 ; STD ,X I ; STD ,B -166 ; LDX
-  ,B -176 ; LDD ,X 10 ; LDX * ; STD ,X 1` (LS 2720-2727): behind the first copy back the
-  real compiler stores A,D into two words of the stack element that nothing reads. Our
-  front end refuses the statement for every target (`a WRITE parameter that is not a
-  plain data-element of the parameter's size`).
+- **A 32-bit FOR variable is built since 2026-10-18** (`docs/measurements/for32-write-bytes-2026-10-18.md`;
+  probes XF01 to XF23 the real object; `long_loop_step`, `long_incr` in `emit100_long.inc`,
+  `lower_for_range` in `src/fe/lower.c`): a constant or a 32-bit data-element as limit,
+  REVERSE, a local, the start value widened; a plain 16-bit data-element as limit counting
+  up (add in place, then compare); a 16-bit variable with a 32-bit data-element as limit.
+  **Still refused** (the front end, by name): a limit that is worked out into a word, an
+  element or a component (`FOR k4 IN 1:i + 1`, XF20: the real object is in
+  `tests/oracle100/XF20`, on no list) and REVERSE down to a 16-bit data-element.
+- **A WRITE parameter that is an array element or a record component is built since
+  2026-10-18** (`emit100_back.inc`; XW01 to XW18 and LS, all the real object), also of 32
+  bits: constant index, data-element index, "data-element + constant", a doubled index of
+  a 32-bit array that needs A, a BYTES element at the end, an element of an array
+  parameter, a component of a record of the module; the strange word that the real
+  compiler stores behind an element or a component when another parameter is copied back
+  after it is built (`real-compiler-faults.md` 2.17). **Still refused:** an index of a
+  16-bit element that needs A, a BYTES element before another parameter, a component behind
+  an address that is worked out; a BYTES element as an INTEGER WRITE parameter is refused
+  by the front end (XW16: the real compiler takes it).
 
 ### D21 - The first real program compared: the chat library module (closed)
 
@@ -2875,10 +2887,14 @@ or in a condition is built (`pair_t_wait`; `real-compiler-faults.md` 2.16). **St
 **Built 2026-10-13** (`src/be-nd100/emit100_fill.inc`; the front end works a value that
 is more than a constant or a data-element out into a word of its own for the ND-100
 layout, `IRH_FILL_VALUE` in `src/ir/ir.h`; `handler-patterns.md` section 4; probes FI1 to
-FI4 on the `must` list). PLANC-100 F writes a loop in line over the indexes. **Refused,
-not measured:** BYTES whose lowest index is not 0 (the counter starts with `STZ` in every
-probe), BYTES longer than 128, a BYTES parameter or one declared in a routine, a
-constant that does not fit `SAA`, a 32-bit value. **Not understood:** the loop takes two
+FI4 on the `must` list). PLANC-100 F writes a loop in line over the indexes.
+**Built 2026-10-18** (`docs/measurements/for32-write-bytes-2026-10-18.md`; XB01 to XB24, all
+the real object): a lowest index other than 0 (the counter starts with `SAA lo`), a
+highest index above 127 (`LDT *`), a constant outside -128 to 127 (`LDA *`; 0 is written
+after the base), a 32-bit value (its low word first; a worked-out one first into a pair of
+its own). **Refused:** a BYTES parameter (the real compiler says `ILLEGAL DATA TYPE "S"`,
+XB03: ours refuses by name in the front end) and a BYTES declared in a routine (D13,
+XB04), a constant beyond 16 bits. **Not understood:** the loop takes two
 words while it lasts, the counter and one behind it that no instruction names (the count
 word is 2 for a program whose only such statement is `72 =: one`, probe FI2); ours takes
 and gives back the same two so that the count word is the real one.
@@ -2887,13 +2903,17 @@ and gives back the same two so that the count word is the real one.
 
 PLANC-100 F takes the word of a handler, the limit of a FOR and the value of a store into
 BYTES from the same list as the words for waiting values: the first free SINGLE word, or
-a new one behind all (probes HN4, HN7, HN8; `on_take` in `emit100_on.inc`). **Not
-measured, refused or guessed:** such a word of more than 16 bits (a 32-bit FOR limit:
-refused); whether "the first free single word" also holds when a free PAIR lies in
-front of the first free single word (ours takes the single word behind the pair, by
-the rule; HN8 has it for three free words and a new word behind them); a word of the
-frame the front end makes and puts on no list (`frame_alloc` without `note_hidden` in
-`src/fe/lower.c`) behind a listed one has no place: its first use is refused.
+a new one behind all (probes HN4, HN7, HN8; `on_take` in `emit100_on.inc`). **Measured
+2026-10-18:** a free PAIR in front of the first free single word does not change that: the
+single word is a new one behind the pair, `(a4 + b4) - c4 =: c4` followed by a FOR whose
+limit is worked out (XB30 to XB33, the real object word for word); a hidden word of TWO
+words (the pair the front end makes for a 32-bit value stored into a whole BYTES, XB21)
+takes the first free pair or a new pair behind all (`on_take`, built; the case with a free
+single word in front of a free pair was not measured). **Not measured, refused or
+guessed:** a hidden pair for anything but that store (a 32-bit FOR limit that is worked
+out is refused by the front end); a word of the frame the front end makes and puts on no
+list (`frame_alloc` without `note_hidden` in `src/fe/lower.c`) behind a listed one has no
+place: its first use is refused.
 
 ### D36 - Which word of 5LEAV an early RETURN takes when two are in reach (closed, round nine)
 

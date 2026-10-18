@@ -27,7 +27,7 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `e2e_host` (runs natively) | passes (count not read this time) |
 | `tutorial_host` (the tutorial, natively) | 127 of 174; 4 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
 | `ndlink_oracle` | 204 + 1 + 175 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |
-| `e2e_nd100` | 293 of 293 probes match the real object and program file (107 started, 77 objects not started), 222 of 222 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 14 minutes more than the rest |
+| `e2e_nd100` | 365 of 365 probes match the real object (measured 2026-10-18 after the NOT, SHIFT, ABS, `**`, AND/OR/XOR, WRITE-element, BYTES-store and 32-bit FOR work; 293 before), 222 of 222 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 25 minutes more than the rest (it was 14 before that work added 72 probes that are loaded and run, and about 250 that are compared as objects only) |
 | Message texts word for word (G) | 797 match, 1 open (LEX77); tutorial: 41 match, 2 open (T1212, T1508); PLANC-100 F: 164 match |
 
 ## Phases and todos
@@ -129,8 +129,6 @@ Exit gate: `e2e_nd100` green with every measured construct built.
 |---|---|---|
 | E1 | D15: arrays of records (`src/be-nd100/emit100_rec.inc`) | probes the real object |
 | E2 | D15: arrays and BYTES inside a record (`DR4`) | the same |
-| E4 | D20: a 32-bit FOR variable; a WRITE parameter that is an element (`LS`) | the same |
-| E6 | D34, D35: whole BYTES store, words behind a pair | the same |
 | E7 | D13: arrays of 32-bit elements and records in a routine | the same |
 | E8 | D31: ON OVERFLOW per operator (`handler-patterns.md` 1.8) | the same |
 | E9 | D2: STANDARD routines (`NS1` to `NS3`) | the same |
@@ -141,6 +139,7 @@ Exit gate: `e2e_nd100` green with every measured construct built.
 | E15 | Two-bank code | probe matching |
 | E16 | Chat on the ND-100 with two clients (needs a second terminal on nd100x) | session run, logged |
 | E17 | A20, A21 packing - **blocked on Q3, Q4**; D5, D6 assembler - **blocked on Q7** | - |
+| E18 | D20 rest of the measured shapes: `**` of an element whose index is worked out (`XXA3`), a FOR with a 32-bit variable and a worked-out limit (`XF20`), a BYTES in a routine stored whole (`XB04`), `INVALID PARAMETER LIST` for `NOT` of an INTEGER4 argument (`XX6`), `++` as an expression | each the real object or message |
 
 ### Phase F - ndlink (in progress)
 

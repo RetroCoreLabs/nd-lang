@@ -242,6 +242,7 @@ static int routine_word(emitter *em, const ir_routine *rt)
  * Limits: one-word values only. ON ROUTINEERROR handlers are refused (the word after the
  * call would be a jump to the handler, RM 12268 - not measured).
  */
+
 static void call_routine(emitter *em, const ir_expr *e, int used)
 {
     const ir_routine *callee = e->callee;
@@ -251,6 +252,9 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
     int stored = 0;
     int nback = 0;
     int i;
+    int last_back = -1;
+    int back_t[16];
+    int nback_t = 0;
     int in_temp = 0;
     int in_waits = 0;
     int in_last = 0;
@@ -376,20 +380,19 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
             stored++;
             continue;
         }
-        /* a 32-bit parameter: two words (emit100_long.inc). A WRITE one must be a plain
-         * data-element: copied back into an element or a record component PLANC-100 F
-         * writes a store of A,D into the stack element that nothing reads (LS 2720-2727),
-         * which is not built. */
+        /* a 32-bit parameter: two words (emit100_long.inc). A WRITE one is a data-element,
+         * or an element or a component (emit100_back.inc: the store of A,D into the
+         * stack element that nothing reads, LS 2720-2727, is built there). */
         if (a->mode != IRA_REF && a->size == 4 && a->offset % 2u == 0 &&
             a->offset / 2u >= (uint32_t)X_PARAM && a->offset / 2u <= 126u && a->e != NULL &&
             a->e->size == 4 && long_is_value(a->e))
         {
             if (a->mode == IRA_WRITE || a->mode == IRA_READWRITE)
             {
-                if (!long_is_place(a->e))
+                if (!long_is_place(a->e) && !back_ok(em, a))
                 {
-                    refuse(em, "a 32-bit WRITE parameter that is not a data-element of the "
-                               "module or of the routine");
+                    refuse(em, "a 32-bit WRITE parameter that is not a data-element, an "
+                               "element or a component of the kinds measured");
                     return;
                 }
                 nback++;
@@ -424,10 +427,10 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         }
         if (a->mode == IRA_WRITE || a->mode == IRA_READWRITE)
         {
-            if (!is_place(em, a->e))
+            if (!is_place(em, a->e) && !back_ok(em, a))
             {
-                refuse(em, "a WRITE parameter that is not a 16-bit data-element of the "
-                           "module or of the routine");
+                refuse(em, "a WRITE parameter that is not a 16-bit data-element, an element "
+                           "or a component of the kinds measured");
                 return;
             }
             nback++;
@@ -630,6 +633,13 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         out_temp = temp_get(em);
         insn(em, "sta ,b %d", out_temp);
     }
+    for (i = 0; i < e->nargs; i++)
+    {
+        if (e->args[i].mode == IRA_WRITE || e->args[i].mode == IRA_READWRITE)
+        {
+            last_back = i;
+        }
+    }
     for (i = 0; i < e->nargs && !em->why; i++)
     {
         const ir_arg *a = &e->args[i];
@@ -641,6 +651,13 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         { /* NA3: LDA ,B p ; STA I loc */
             insn(em, "lda ,b %d", frame_at(em, (int64_t)a->offset));
             place_op(em, "sta", a->e);
+            continue;
+        }
+        if (!(a->size == 4 ? long_is_place(a->e) : is_place(em, a->e)) &&
+            !(a->size == 2 && a->e->size == 4 && long_is_place(a->e)))
+        {
+            /* an element or a component: emit100_back.inc */
+            back_store(em, a, i != last_back, back_t, &nback_t);
             continue;
         }
         need_x(em);
@@ -659,6 +676,10 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         }
         insn(em, "lda ,x %d", (int)(a->offset / 2u));
         place_op(em, "sta", a->e);
+    }
+    while (nback_t > 0)
+    {
+        slot_free(em, back_t[--nback_t]); /* the words behind the stores into elements */
     }
     if (bump)
     {
@@ -820,9 +841,14 @@ static void eval_16_of_4(emitter *em, const ir_expr *e, const char *what)
 static void loop_step(emitter *em, const ir_stmt *s, int down)
 {
     int32_t v;
+    if (s->e != NULL && s->e2 != NULL && s->e->size == 4 && long_is_place(s->e))
+    {
+        long_loop_step(em, s, down); /* emit100_long.inc */
+        return;
+    }
     if (s->e == NULL || s->e2 == NULL || !is_place(em, s->e))
     {
-        refuse(em, "FOR with a control variable that is not a 16-bit data-element");
+        refuse(em, "FOR with a control variable that is not a 16-bit or 32-bit data-element");
         return;
     }
     /* no load when X is known to hold the control variable: the last statement of the

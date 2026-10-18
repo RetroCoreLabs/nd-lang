@@ -270,6 +270,18 @@ static const char *const must[] = {
      * object_only */
     "XO01", "XO02", "XO06", "XO09", "XO10", "XO14", "XO17", "XO22", "XO25", "XO46", "XO51",
     "XO55", "XO61", "XO62", "XO66",
+    /* a value stored into a whole BYTES with a lowest index other than 0, a highest index
+     * above 127, a constant that does not fit SAA, 0, a 32-bit value (emit100_fill.inc,
+     * lower.c; BUGS.md nd100 D34; XB01 to XB24), the words the front end makes behind a
+     * pair (XB21, XB30, XB33; D35), and a WRITE parameter that is an element or a record
+     * component, also of 32 bits, with the word that is stored behind it when another
+     * parameter follows (emit100_back.inc; D20; XW01 to XW18 and LS) */
+    "XB01", "XB02", "XB05", "XB07", "XB08", "XB12", "XB21", "XB30", "XB33", "XW01", "XW02",
+    "XW03", "XW04", "XW07", "XW14", "XW15", "XW18",
+    /* a FOR with a 32-bit control variable (emit100_long.inc, long_loop_step and long_incr;
+     * lower.c; BUGS.md nd100 D20; XF01 to XF29): constant bounds, a 32-bit or a 16-bit
+     * data-element as limit, REVERSE, a local, the start value widened */
+    "XF01", "XF02", "XF03", "XF04", "XF05", "XF07", "XF11", "XF14", "XF16", "XF19", "XF25", "XF26",
     /* the chat monitor program (CHATMON:MODE: the same two libraries) and the codec test
      * program (CHATTST:MODE: CHATLIB, no library; "%%norun" is no library and not started).
      * Their first differences were D37: a call as the left operand against an element of a
@@ -471,6 +483,13 @@ static const char *const object_only[] = {
     "XX77", "XX78", "XXA1", "XXA2", "XXA4", "XXA5", "XXB1", "XXB2", "XXB3", "XXB4", "XXB5",
     "XXB6", "XXC1", "XXC2", "XXC3", "XXC4", "XXC5", "XXC6", "XXC7", "XXC8", "XY1", "XY2", "XZ2",
     "XZ3",
+    /* the rest of the 32-bit FOR probes (see `must`; XF13 never ends on the machine) */
+    "XF06", "XF08", "XF09", "XF10", "XF12", "XF13", "XF15", "XF17", "XF18", "XF21", "XF22",
+    "XF23", "XF27", "XF28", "XF29",
+    /* the rest of the BYTES store and WRITE element probes (see `must`) */
+    "XB06", "XB09", "XB10", "XB11", "XB13", "XB14", "XB15", "XB16", "XB17", "XB18", "XB19",
+    "XB20", "XB22", "XB23", "XB24", "XB31", "XB32", "XW05", "XW06", "XW08", "XW09", "XW10",
+    "XW11", "XW12", "XW13", "XW17", "LS",
     /* the rest of the AND, OR, XOR probes (see `must`) and WO3, the first of them */
     "WO3", "XO03", "XO04", "XO05", "XO07", "XO08", "XO11", "XO12", "XO13", "XO15", "XO16", "XO18",
     "XO19", "XO20", "XO21", "XO23", "XO24", "XO26", "XO27", "XO28", "XO29", "XO30", "XO31",
