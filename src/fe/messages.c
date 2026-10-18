@@ -184,3 +184,18 @@ const char *planc_message_head_str(planc_diag_id id)
     planc_message_head(id, b, sizeof ring[0]);
     return b;
 }
+
+/* Texts PLANC-100 F prints differently from PLANC-500 G (probes FLEX*, tests/oracle100-fe). */
+static const struct { planc_diag_id id; const char *real; } f_forms[] = {
+    { PLANC_D_EXPONENT_TOO_LARGE, "EXPONENT IS TOO LARGE" },
+};
+
+const char *planc_message_text_for(planc_diag_id id, int machine)
+{
+    size_t i;
+    if (machine == 100)
+        for (i = 0; i < sizeof f_forms / sizeof f_forms[0]; i++)
+            if (f_forms[i].id == id)
+                return f_forms[i].real;
+    return planc_message_text(id);
+}

@@ -715,8 +715,8 @@ static void lex_number(lexer *lx, const cchar *first)
             if (exponent > EXPONENT_MAX) {
                 fe_buf_free(&b);
                 scanner_error(lx, &t, PLANC_D_EXPONENT_TOO_LARGE,
-                              lx->res->opt.target_machine == 100 ? "EXPONENT IS TOO LARGE"
-                                                                 : "Exponent is too large");
+                              planc_message_text_for(PLANC_D_EXPONENT_TOO_LARGE,
+                                                     lx->res->opt.target_machine));
                 return;
             }
         }
