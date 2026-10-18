@@ -340,7 +340,7 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 
 ---
 
-### 2.24 Two names equal in 7 characters: the loader says "Redefinition" and binds an import to the first (ND-100)
+### 2.25 Two names equal in 7 characters: the loader says "Redefinition" and binds an import to the first (ND-100)
 - **Real:** PLANC-100 F compiles two exports (also two ALIAS texts) that are the same in their first 7 characters with no message. The BRF
   loader then prints `Brl message: Redefinition. First applies  ABCDEFG....455` and loads on. A module that imports the second name gets the
   FIRST name's variable: `IMPORT (INTEGER : abcdefg2)` prints 5, the value of `abcdefg1` (probe `EXS11`; `EXS12` the other way). PLANC-500 G has

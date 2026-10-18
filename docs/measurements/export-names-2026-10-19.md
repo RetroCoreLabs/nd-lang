@@ -37,7 +37,7 @@ first, no `$LIBRARY-MODE` (with it, G does not load the library module and the l
   stays a lint rule for the ND-100 target, with this meaning: the name that counts is the ALIAS when there is
   one, cut to 7; the real loader reports a clash inside one program as `Redefinition. First applies` but
   keeps going, and an import of the second name is silently bound to the first (a fault of the loader,
-  `real-compiler-faults.md` 2.24). Our ND-100 back end refuses such a module (`mod_check_names`); the
+  `real-compiler-faults.md` 2.25). Our ND-100 back end refuses such a module (`mod_check_names`); the
   measurement shows the compiler writes it, and the refusal is recorded in `BUGS.md` PE1.
 - **Rule 54 (EXPORT with no declaration).** The real compilers report it, both with the same text, and our
   front end already gives that text word for word (message-text test over EXQ01 to EXQ05, EXS13). The rule is
