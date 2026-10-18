@@ -155,7 +155,8 @@ static int long_is_value(const ir_expr *e)
  * the widening off when both sides have a sign. */
 static int long_is_rel(const ir_expr *e)
 {
-    const ir_expr *a, *b;
+    const ir_expr *a;
+    const ir_expr *b;
     int32_t v;
     if (e == NULL || e->kind != IRX_REL || e->a == NULL || e->b == NULL)
     {
@@ -363,7 +364,8 @@ static void long_store(emitter *em, const ir_expr *e);
  * 5 is 0 5). A pair is a word of its own every time it is used (ref_kind: K_ONE). */
 static int long_pair(emitter *em, int32_t v)
 {
-    char hi[28], lo[28];
+    char hi[28];
+    char lo[28];
     check_fit(em, snprintf(hi, sizeof hi, "%u", (unsigned)((uint32_t)v >> 16)), sizeof hi);
     check_fit(em, snprintf(lo, sizeof lo, "%u", (unsigned)((uint32_t)v & 0xffffu)), sizeof lo);
     return content_of(em, hi, lo);
@@ -749,8 +751,10 @@ static void long_const_add(emitter *em, int32_t v)
  */
 static void long_add(emitter *em, const ir_expr *e)
 {
-    const ir_expr *x = e->a, *y = e->b;
-    lop a, b;
+    const ir_expr *x = e->a;
+    const ir_expr *y = e->b;
+    lop a;
+    lop b;
     int32_t v;
 
     if ((long_is_place(x) || long_const(x, &v)) && !long_is_place(y) && !long_const(y, &v))
@@ -816,7 +820,8 @@ static void long_add(emitter *em, const ir_expr *e)
  */
 static void long_bitop(emitter *em, const ir_expr *e)
 {
-    lop a, b;
+    lop a;
+    lop b;
     const char *op = e->kind == IRX_AND ? "rand" : e->kind == IRX_OR ? "rora" : "rexo";
 
     long_gen(em, e->a, &a);
@@ -869,7 +874,8 @@ static void long_bitop(emitter *em, const ir_expr *e)
  */
 static void long_sub(emitter *em, const ir_expr *e)
 {
-    lop a, b;
+    lop a;
+    lop b;
 
     long_gen(em, e->a, &a);
     long_hold(em, &a);
@@ -925,8 +931,11 @@ static void long_sub(emitter *em, const ir_expr *e)
  */
 static void long_muldiv(emitter *em, const ir_expr *e)
 {
-    lop a, b;
-    int outer_at = em->block_at, bump = 0, t;
+    lop a;
+    lop b;
+    int outer_at = em->block_at;
+    int bump = 0;
+    int t;
 
     if ((e->kind == IRX_DIV || e->kind == IRX_MOD) && e->no_sign)
     {
@@ -997,7 +1006,8 @@ static void long_muldiv(emitter *em, const ir_expr *e)
 static void long_store(emitter *em, const ir_expr *e)
 {
     const ir_expr *place = e->b;
-    lop v, p;
+    lop v;
+    lop p;
 
     long_gen(em, e->a, &v);
     if (em->why)
@@ -1194,12 +1204,18 @@ static void long_eval(emitter *em, const ir_expr *e)
  */
 static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when)
 {
-    lop a, b;
+    lop a;
+    lop b;
     ir_cmp stay = e->cmp;
-    int zero, t_label = -1, usign;
-    const ir_var *d_known, *z_known;
+    int zero;
+    int t_label = -1;
+    int usign;
+    const ir_var *d_known;
+    const ir_var *z_known;
     int x_known;
-    const char *first, *second, *third;
+    const char *first;
+    const char *second;
+    const char *third;
     const char *jax = "";
     size_t first_line;
 

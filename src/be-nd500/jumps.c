@@ -99,6 +99,7 @@
 #include "jumps.h"
 
 #include <ctype.h>
+#include <inttypes.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -227,11 +228,11 @@ static int next_operand(span *rest, span *op)
 
 /* A whole number at the start of s: sign and decimal digits. Returns how many characters
  * it took, 0 when there is none. */
-static size_t number(span s, long *value)
+static size_t number(span s, int64_t *value)
 {
     size_t i = 0;
     int neg = 0;
-    long v = 0;
+    int64_t v = 0;
 
     if (i < s.n && s.p[i] == '-')
     {
@@ -246,7 +247,7 @@ static size_t number(span s, long *value)
     {
         /* a value of ten digits or more is counted as "big" and no further (a long may
          * be 32 bits): every size limit below is far smaller */
-        if (v < 100000000L)
+        if (v < 100000000)
         {
             v = (v * 10) + (s.p[i] - '0');
         }
@@ -315,7 +316,7 @@ static int cut_index(span *s)
  *   the operand: 'B', 'H', 'W'; 'D' a place that is written to or an address (no
  *   constant); 'X' a constant that must carry its size (INIT, ENTM).
  */
-static int displacement(long n)
+static int displacement(int64_t n)
 {
     if (n < 0 || n > 65535)
     {
@@ -326,7 +327,7 @@ static int displacement(long n)
 
 static int operand_length(span op, char cls)
 {
-    long v;
+    int64_t v;
     size_t k;
     int indexed;
 
@@ -642,7 +643,8 @@ static int operands_length(span rest, const char *ops, int t, char more)
 {
     static const char type_class[] = {'B', 'B', 'H', 'W'};
     span op;
-    int total = 0, n;
+    int total = 0;
+    int n;
 
     while (next_operand(&rest, &op))
     {
@@ -680,13 +682,13 @@ typedef struct
     const char *line; /* the line as it stands, without its line end */
     size_t line_len;
     int kind;
-    long size;        /* bytes; for a jump the LONG form */
+    int64_t size;     /* bytes; for a jump the LONG form */
     span label;       /* K_LABEL: its name; K_JUMP: the label it goes to */
     size_t label_end; /* K_JUMP: where the label ends in the line */
     char suffix;      /* K_JUMP: the size that stands in the text: b, h, w or 0 */
     int is_go;        /* K_JUMP: a plain GO (the only jump with a four-byte form) */
     int is_short;     /* K_JUMP: what decide() chose */
-    long at;          /* offset in the text part */
+    int64_t at;       /* offset in the text part */
 } item;
 
 /* The label of a jump: the last operand, with ":b", ":h" or ":w" behind it or not. */
@@ -739,9 +741,14 @@ static int jump_label(item *it, span target)
  */
 static int instruction_length(item *it, span s)
 {
-    span rest = s, w0, w1, op;
+    span rest = s;
+    span w0;
+    span w1;
+    span op;
     const form *f;
-    int t, reg, n;
+    int t;
+    int reg;
+    int n;
     size_t i;
 
     w0 = word(&rest);
@@ -756,7 +763,8 @@ static int instruction_length(item *it, span s)
     }
     if (is(w0, "if"))
     {
-        span cond = word(&rest), what = word(&rest);
+        span cond = word(&rest);
+        span what = word(&rest);
         for (i = 0; i < COUNT(conditions); i++)
         {
             if (is(cond, conditions[i]))
@@ -797,7 +805,8 @@ static int instruction_length(item *it, span s)
         if (f != NULL)
         {
             /* the label is the last operand; the ones before it are sized as usual */
-            span list = rest, last;
+            span list = rest;
+            span last;
             size_t cut = 0;
             if (!f->len[t])
             {
@@ -977,7 +986,8 @@ static int scan(const char *text, size_t len, items *out, report *r)
         }
         if (s.p[0] == '.')
         {
-            span rest = s, d = word(&rest);
+            span rest = s;
+            span d = word(&rest);
             if (is(d, ".text"))
             {
                 in_text = 1;
@@ -1051,9 +1061,9 @@ typedef struct
 {
     item *v;
     size_t n;
-    size_t mid; /* the first line of the ahead window (0800B6C8) */
-    long end;   /* the position behind the last line made (0800B6D8) */
-    long pmid;  /* the position of `mid` (0800B6D4) */
+    size_t mid;   /* the first line of the ahead window (0800B6C8) */
+    int64_t end;  /* the position behind the last line made (0800B6D8) */
+    int64_t pmid; /* the position of `mid` (0800B6D4) */
 } windows;
 
 /* Moves the line at the middle into the behind window (0801CED3). `last` is the number
@@ -1062,7 +1072,8 @@ typedef struct
  * windows are emptied. */
 static void move_one(windows *w, size_t last)
 {
-    item *v = w->v, *x = &v[w->mid];
+    item *v = w->v;
+    item *x = &v[w->mid];
     size_t y;
     int found = 0;
 
@@ -1134,8 +1145,9 @@ static void decide(items *list)
 static int place(items *list, report *r)
 {
     item *v = list->v;
-    size_t i, y;
-    long at = 0;
+    size_t i;
+    size_t y;
+    int64_t at = 0;
 
     for (i = 0; i < list->n; i++)
     {
@@ -1147,7 +1159,7 @@ static int place(items *list, report *r)
     }
     for (i = 0; i < list->n; i++)
     {
-        long d;
+        int64_t d;
         if (v[i].kind != K_JUMP)
         {
             continue;
@@ -1172,7 +1184,7 @@ static int place(items *list, report *r)
              * jump over more than 32767 bytes, which the two-byte form cannot hold and
              * which was never measured on the real compiler (BUGS.md C7) */
             fail(r, v[i].line, v[i].line_len,
-                 "nd500 back end, jump sizes: the distance %ld does not fit the %s form", d,
+                 "nd500 back end, jump sizes: the distance %" PRId64 " does not fit the %s form", d,
                  v[i].is_short ? "one-byte" : "two-byte");
             return -1;
         }
@@ -1185,7 +1197,8 @@ char *nd500_size_jumps(const char *text, size_t len, size_t *out_len, char *err,
     report r;
     items list;
     char *out = NULL;
-    size_t used = 0, i;
+    size_t used = 0;
+    size_t i;
 
     r.err = err;
     r.cap = errcap;
@@ -1233,6 +1246,8 @@ char *nd500_size_jumps(const char *text, size_t len, size_t *out_len, char *err,
     return out;
 }
 
+/* The type long in the signature of nd500_text_labels is kept: tests/bytes and tests/unit read
+ * it (jumps.h). The offsets are int64_t inside. */
 int nd500_text_labels(const char *text, size_t len,
                       void (*label)(void *ctx, const char *name, size_t name_len, long offset),
                       void *ctx, long *text_size, char *err, size_t errcap)
@@ -1240,7 +1255,7 @@ int nd500_text_labels(const char *text, size_t len,
     report r;
     items list;
     size_t i;
-    long at = 0;
+    int64_t at = 0;
 
     r.err = err;
     r.cap = errcap;
@@ -1255,7 +1270,7 @@ int nd500_text_labels(const char *text, size_t len,
         item *it = &list.v[i];
         if (it->kind == K_LABEL && label)
         {
-            label(ctx, it->label.p, it->label.n, at);
+            label(ctx, it->label.p, it->label.n, (long)at);
         }
         else if (it->kind == K_CODE)
         {
@@ -1289,7 +1304,7 @@ int nd500_text_labels(const char *text, size_t len,
     free(list.v);
     if (text_size)
     {
-        *text_size = at;
+        *text_size = (long)at;
     }
     return 0;
 }

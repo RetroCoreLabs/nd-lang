@@ -105,7 +105,8 @@ static int mod_same_name(const char *a, const char *b)
 static void mod_check_names(emitter *em)
 {
     const ir_unit *u = em->unit;
-    size_t i, j;
+    size_t i;
+    size_t j;
     for (i = 0; i < u->nvars + u->nroutines && !em->why; i++)
     {
         const char *a;
@@ -170,7 +171,8 @@ static int mod_address_of(emitter *em, const ir_var *v)
 static const ir_var *mod_content_var(const emitter *em, const char *text)
 {
     const ir_unit *u = em->unit;
-    size_t i, n;
+    size_t i;
+    size_t n;
     if (text[0] != '_')
     {
         return NULL;
@@ -219,9 +221,9 @@ static const ir_var *mod_content_var(const emitter *em, const char *text)
  * measured. BYTES with a negative odd lowest index never comes here (emit_data refuses
  * it, BUGS.md nd100 D13).
  */
-static long bytes_index0(long off); /* emit100_data.inc */
+static int64_t bytes_index0(int64_t off); /* emit100_data.inc */
 
-static long mod_entry_shift(emitter *em, const ir_var *v)
+static int64_t mod_entry_shift(emitter *em, const ir_var *v)
 {
     if (!v->is_array || v->index0 == 0)
     {
@@ -229,11 +231,11 @@ static long mod_entry_shift(emitter *em, const ir_var *v)
     }
     if (v->elem_size == 1 && v->index0 < 0)
     {
-        return bytes_index0((long)v->index0) / 2;
+        return bytes_index0((int64_t)v->index0) / 2;
     }
     if ((v->elem_size == 2 || v->elem_size == 1 || v->elem_size == 4) && v->index0 % 2 == 0)
     {
-        return (long)v->index0 / 2;
+        return (int64_t)v->index0 / 2;
     }
     refuse(em, "EXPORT of an array whose index 0 is not its first element and whose "
                "elements are not one byte, one word or two words (where PLANC-100 puts "
@@ -244,7 +246,7 @@ static long mod_entry_shift(emitter *em, const ir_var *v)
 /* The lines in front of an exported data-element or routine: the name is made global,
  * and a stab says how far its entry lies from here when that is not 0 (aout2brf.h,
  * AOUT16_N_ENTRY: the converter writes SRL ; ENTR ; SRL for it). */
-static void mod_export(emitter *em, const char *name, const char *alias, long shift)
+static void mod_export(emitter *em, const char *name, const char *alias, int64_t shift)
 {
     char w[MOD_NAME_MAX + 2];
     if (mod_name(em, name, alias, w) == NULL)
@@ -254,7 +256,7 @@ static void mod_export(emitter *em, const char *name, const char *alias, long sh
     out(em, "\t.globl %s\n", w);
     if (shift != 0)
     {
-        out(em, "\t.stabs \"%s\",0xa4,0,0,%ld\n", w, shift);
+        out(em, "\t.stabs \"%s\",0xa4,0,0,%" PRId64 "\n", w, shift);
     }
     out(em, "%s:\n", w);
 }

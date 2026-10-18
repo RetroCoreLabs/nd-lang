@@ -115,7 +115,8 @@ typedef struct part100
 
 static int pair_first_is(const char *op, const char *const *names, size_t n)
 {
-    size_t i, len = 0;
+    size_t i;
+    size_t len = 0;
     while (op[len] != 0 && op[len] != ' ')
     {
         len++;
@@ -267,7 +268,8 @@ static int pair_kind_of(const emitter *em, const ir_expr *e)
 /* 1 if "a op b" goes by the rule of this file (see LIMIT in the head comment). */
 static int pair_wanted(const emitter *em, pair_op op, const ir_expr *a, const ir_expr *b)
 {
-    int ka, kb;
+    int ka;
+    int kb;
     if (a == NULL || b == NULL || a->size != 2 || b->size != 2)
     {
         return 0;
@@ -447,7 +449,8 @@ static void pair_left(emitter *em, pair_op op, part100 *l, part100 *r)
  * is the operand that stands in A. */
 static void pair_bytes_arith(emitter *em, pair_op op, part100 *p, part100 *acc)
 {
-    int t = 0, saved = 0;
+    int t = 0;
+    int saved = 0;
     pair_index_x(em, p);
     bytes_base(em, &p->el);
     pair_index_done(em, p);
@@ -558,7 +561,8 @@ static void pair_end(emitter *em, part100 *l, part100 *r)
 /* A relation "a ? b": afterwards a is in A and b in T. Only for pair_wanted(PO_REL). */
 static void pair_rel(emitter *em, const ir_expr *a, const ir_expr *b)
 {
-    part100 l, r;
+    part100 l;
+    part100 r;
     pair_describe(em, &l, a);
     if (!em->why)
     {
@@ -582,7 +586,8 @@ static void pair_rel(emitter *em, const ir_expr *a, const ir_expr *b)
 static void pair_arith(emitter *em, pair_op op, const ir_expr *a, const ir_expr *b,
                        const char *widen)
 {
-    part100 l, r;
+    part100 l;
+    part100 r;
     pair_describe(em, &l, a);
     if (!em->why)
     {

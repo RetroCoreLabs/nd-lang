@@ -39,7 +39,8 @@ static void case_code(emitter *em, const ir_stmt *s)
     const ir_expr *sel = s->e;
     char name[28];
     case_table *bigger;
-    int i, last = -1;
+    int i;
+    int last = -1;
 
     if (em->why)
     {

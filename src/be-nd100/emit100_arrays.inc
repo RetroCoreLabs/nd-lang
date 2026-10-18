@@ -45,7 +45,8 @@
 /* The place of a name in the table of the real compiler. */
 static int arr_place(const char *name)
 {
-    int c0 = 0, c2 = 0;
+    int c0 = 0;
+    int c2 = 0;
     if (name != NULL && name[0] != 0)
     {
         c0 = toupper((unsigned char)name[0]);
@@ -63,8 +64,10 @@ static int arr_place(const char *name)
 static void arrays_reset(emitter *em)
 {
     const ir_local_array *a;
-    int n = 0, i, j;
-    long at = 0;
+    int n = 0;
+    int i;
+    int j;
+    int64_t at = 0;
 
     em->narr = 0;
     em->arr_words = 0;
@@ -120,7 +123,7 @@ static int arr_start_disp(const emitter *em)
 static void array_entry(emitter *em)
 {
     int i;
-    long prev = 0;
+    int64_t prev = 0;
 
     if (em->why || em->narr == 0)
     {
@@ -132,8 +135,8 @@ static void array_entry(emitter *em)
     for (i = 0; i < em->narr; i++)
     {
         const ir_local_array *a = em->arr[i];
-        long idx0 = em->arr_off[i] + (long)a->origin;
-        long delta = idx0 - prev;
+        int64_t idx0 = em->arr_off[i] + (int64_t)a->origin;
+        int64_t delta = idx0 - prev;
         if (delta >= -128 && delta <= 127)
         {
             if (delta != 0)
@@ -145,7 +148,7 @@ static void array_entry(emitter *em)
         {
             ref(em, "add", constant_word(em, (int32_t)delta));
         }
-        insn(em, "sta ,b %d", frame_at(em, (long)a->offset));
+        insn(em, "sta ,b %d", frame_at(em, (int64_t)a->offset));
         prev = idx0;
     }
     /* what A, T and X hold behind it is nothing the statements may use */

@@ -435,7 +435,8 @@ static void pk_field_load(emitter *em, const ir_expr *e)
  */
 static void pk_field_store(emitter *em, const ir_expr *st)
 {
-    const ir_expr *e = st->b, *val = st->a;
+    const ir_expr *e = st->b;
+    const ir_expr *val = st->a;
     pk_field p;
     int32_t v = 0;
     int is_c = is_const(val, &v);
@@ -877,7 +878,9 @@ static void pk_elem_store(emitter *em, const ir_expr *st)
     const ir_expr *val = st->a;
     pk_elem el;
     int32_t v = 0;
-    int is_c = is_const(val, &v), kind, t;
+    int is_c = is_const(val, &v);
+    int kind;
+    int t;
     unsigned run = PK_BSTA + (8u * 15u) + PK_REG_A; /* "BSTA 170 DA" */
 
     if (!pk_elem_of(em, st->b, &el))

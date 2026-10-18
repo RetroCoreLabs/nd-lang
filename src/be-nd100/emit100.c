@@ -111,6 +111,7 @@
 #include "emit100.h"
 
 #include <ctype.h>
+#include <inttypes.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -158,15 +159,15 @@ typedef struct
     int call;    /* IT_JUMP: 1 = "jpl", a routine that calls itself; the label
                                is the routine's entry (emit100_routines.inc, call_routine) */
     int entry;   /* IT_REF and long IT_JUMP: the placed word it uses */
-    long addr;
+    int64_t addr;
     /* emit100_regs.inc, section 2 */
-    long addr1;  /* the address in the first pass */
-    int placed;  /* the first pass has come to this line */
-    int forward; /* IT_REF: it uses a word that is written after it */
-    int gone;    /* the skip of a comparison with 0 that became a jump on A */
-    int lone;    /* 1 + the Lk number of a list with no word in it that is
+    int64_t addr1; /* the address in the first pass */
+    int placed;    /* the first pass has come to this line */
+    int forward;   /* IT_REF: it uses a word that is written after it */
+    int gone;      /* the skip of a comparison with 0 that became a jump on A */
+    int lone;      /* 1 + the Lk number of a list with no word in it that is
                                written in front of this line: only its jump */
-    char jax[4]; /* IT_JUMP after such a skip: "jap", "jan", "jaz" or "jaf" */
+    char jax[4];   /* IT_JUMP after such a skip: "jap", "jan", "jaz" or "jaf" */
     /* emit100_long.inc, long_const_add: the two words of ONE constant pair used by two
      * instructions */
     int half;  /* IT_REF: 1 = the instruction takes the SECOND word of a pair */
@@ -195,8 +196,8 @@ typedef struct
 {
     char text[2][28];
     int words;
-    long placed1;           /* emit100_regs.inc: first-pass address of the last word */
-    long ghosts1;           /* the words left out of lists that stood in front of that
+    int64_t placed1;        /* emit100_regs.inc: first-pass address of the last word */
+    int64_t ghosts1;        /* the words left out of lists that stood in front of that
                                word in the first pass (pool_write, pass1.ghosts) */
     const ir_var *bound_of; /* not NULL: the word is the highest index of this array, for
                                its descriptor as an argument (bound_word) */
@@ -212,19 +213,19 @@ typedef struct
 {
     int content; /* index into contents, or -1 - label: a jump target */
     int label;
-    long first_ref; /* address of the first instruction that uses it */
-    long addr;      /* where it is written */
-    int after_item; /* written in front of this item (a break), or -1: at the end */
-    int skip_label; /* the Lk label of the list it is in, -1 at the end */
+    int64_t first_ref; /* address of the first instruction that uses it */
+    int64_t addr;      /* where it is written */
+    int after_item;    /* written in front of this item (a break), or -1: at the end */
+    int skip_label;    /* the Lk label of the list it is in, -1 at the end */
     /* emit100_regs.inc, section 2 */
-    int kind;     /* K_ONE, K_VAR, K_CALL, K_JUMP, K_BACK */
-    long created; /* first-pass address of the instruction that put it on the list */
-    int user;     /* K_JUMP: the line of the jump */
-    long addr1;   /* where the first pass wrote it */
-    int written;  /* the first pass wrote it */
-    int dropped;  /* K_JUMP: written, then not needed: the jump is short */
-    int resolved; /* K_JUMP: the target has come */
-    int ghost;    /* K_JUMP: the jump uses an older, written word of its label (P4b);
+    int kind;        /* K_ONE, K_VAR, K_CALL, K_JUMP, K_BACK */
+    int64_t created; /* first-pass address of the instruction that put it on the list */
+    int user;        /* K_JUMP: the line of the jump */
+    int64_t addr1;   /* where the first pass wrote it */
+    int written;     /* the first pass wrote it */
+    int dropped;     /* K_JUMP: written, then not needed: the jump is short */
+    int resolved;    /* K_JUMP: the target has come */
+    int ghost;       /* K_JUMP: the jump uses an older, written word of its label (P4b);
                                this word is on the list, counts for where the list stands,
                                and is not written unless a later jump needs it */
 } entry;
@@ -245,7 +246,7 @@ typedef struct
     size_t ncontents, capcontents;
     entry *entries;
     size_t nentries, capentries;
-    long *label_addr;
+    int64_t *label_addr;
     int nlabels;
 
     int temps, max_temps; /* frame words in use above B-172B, and the most ever */
@@ -347,7 +348,7 @@ typedef struct
      * their sum */
     struct
     {
-        long from;
+        int64_t from;
         int words;
     } shift[16];
     int nshift, sub_cum;
@@ -401,8 +402,8 @@ static void refuse(emitter *em, const char *why)
     if (em->line != 0)
     {
         /* a message cut at 399 characters is still readable: the result is not needed */
-        (void)snprintf(with_line, sizeof with_line, "%s (source line %lu)", why,
-                       (unsigned long)em->line);
+        (void)snprintf(with_line, sizeof with_line, "%s (source line %" PRIu64 ")", why,
+                       (uint64_t)em->line);
         em->why = with_line;
     }
     else
@@ -492,7 +493,7 @@ static void out(emitter *em, const char *fmt, ...)
 static int text_int(const char *s)
 {
     char *end = NULL;
-    long v = strtol(s, &end, 10);
+    int64_t v = strtol(s, &end, 10);
     if (end == s)
     {
         return 0;
@@ -555,7 +556,8 @@ static void pair_hook(emitter *em, const char *op); /* emit100_pair.inc */
 
 static void insn(emitter *em, const char *fmt, ...)
 {
-    const ir_var *a, *t;
+    const ir_var *a;
+    const ir_var *t;
     item *it;
     char text[36]; /* the size of item.op */
     va_list ap;
@@ -628,7 +630,8 @@ static int content_of(emitter *em, const char *w0, const char *w1)
 /* An instruction whose operand is a word of a list: op + that word's label. */
 static void ref(emitter *em, const char *op, int content_index)
 {
-    const ir_var *a, *t;
+    const ir_var *a;
+    const ir_var *t;
     item *it;
     if (em->pend_a != NULL || em->pend_x != NULL)
     {
@@ -645,7 +648,8 @@ static void ref(emitter *em, const char *op, int content_index)
 
 static void jump(emitter *em, int label)
 {
-    const ir_var *a, *t;
+    const ir_var *a;
+    const ir_var *t;
     if (em->pend_a != NULL || em->pend_x != NULL)
     {
         pair_hook(em, NULL); /* emit100_pair.inc: nothing waits over a jump */
@@ -697,10 +701,10 @@ static void op_elem(emitter *em, const char *op, const ir_expr *e);
 static void desc_arg(emitter *em, const ir_expr *e, int k);
 static int bytes_operand(const emitter *em, const ir_expr *e);
 static int rel_left_elem(emitter *em, const ir_expr *a, const ir_expr *b);
-static int base_word(emitter *em, const ir_var *var, long off);
-static long bytes_index0(long off);
+static int base_word(emitter *em, const ir_var *var, int64_t off);
+static int64_t bytes_index0(int64_t off);
 static void add_bytes_elem(emitter *em, const ir_expr *e);
-static int frame_at(emitter *em, long offset); /* emit100_routines.inc */
+static int frame_at(emitter *em, int64_t offset); /* emit100_routines.inc */
 /* emit100_rec.inc, included further down */
 static int rec_eval(emitter *em, const ir_expr *e);
 static int rec_statement(emitter *em, const ir_expr *e);
@@ -786,9 +790,9 @@ static void part_arg(emitter *em, const ir_expr *e, int k);
  * is NOT always the front end's own number for it. ERRCODE is word 5 of the head.
  */
 #define FRAME_NONE 9999
-static int frame_peek(const emitter *em, long offset)
+static int frame_peek(const emitter *em, int64_t offset)
 {
-    long word = offset / 2;
+    int64_t word = offset / 2;
     int i;
     if (offset < 0 || offset % 2 != 0)
     {
@@ -816,7 +820,7 @@ static int frame_peek(const emitter *em, long offset)
     }
     for (i = 0; i < em->nhmap; i++)
     {
-        if ((long)em->hmap[i].offset == offset)
+        if ((int64_t)em->hmap[i].offset == offset)
         {
             return em->hmap[i].d;
         }
@@ -1128,7 +1132,8 @@ static int has_store(const ir_expr *e)
  */
 static int slot_get(emitter *em, int words)
 {
-    int i, at = 0;
+    int i;
+    int at = 0;
     on_wait_check(em); /* emit100_on.inc: no value waits in the body of a handler */
     for (i = 0; i < em->ntslots; i++)
     {
@@ -1161,7 +1166,8 @@ static int slot_get(emitter *em, int words)
 /* Gives the words at B displacement d back (what slot_get returned). */
 static void slot_free(emitter *em, int d)
 {
-    int i, at = B_FIRST + em->pool_base;
+    int i;
+    int at = B_FIRST + em->pool_base;
     for (i = 0; i < em->ntslots; i++)
     {
         if (at == d)
@@ -1304,7 +1310,8 @@ static void through_temp(emitter *em, const char *op, const ir_expr *first, cons
 
 static void binary(emitter *em, const ir_expr *e)
 {
-    const ir_expr *a = e->a, *b = e->b;
+    const ir_expr *a = e->a;
+    const ir_expr *b = e->b;
     int32_t v;
 
     if (has_store(a) || has_store(b))
@@ -1994,7 +2001,8 @@ static const ir_expr *as_16(const ir_expr *e)
  *     LDA ... ; SAT n / LDT ... ; SKP <the condition under which NO jump is made> ; JMP l */
 static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
 {
-    const ir_expr *a, *b;
+    const ir_expr *a;
+    const ir_expr *b;
     int32_t v;
     ir_cmp stay;       /* the relation under which the jump is skipped */
     int with_zero = 0; /* the right side is the constant 0 */
@@ -2159,7 +2167,8 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
          * "fact(3) - fact(4)" (BE01 1354) with the call's own word as the waiting word.
          * LIMIT: 16-bit out-values; a left call without a saved value, or any other left
          * operand, waits as before. Measured with two calls, not with one. */
-        int t, t2 = 0;
+        int t;
+        int t2 = 0;
         if (a->kind == IRX_CALL && a->callee != NULL && a->callee->out_size == 2)
         {
             call_routine(em, a, 2);
@@ -2490,7 +2499,9 @@ static void statement(emitter *em, const ir_stmt *s)
         }
         if (is_const(s->e2, &v))
         {
-            char hi[28], lo[28]; /* LDD * n: a constant pair */
+            /* LDD * n: a constant pair */
+            char hi[28];
+            char lo[28];
             check_fit(em, snprintf(hi, sizeof hi, "%u", (unsigned)((uint32_t)v >> 16)), sizeof hi);
             check_fit(em, snprintf(lo, sizeof lo, "%u", (unsigned)((uint32_t)v & 0xffffu)),
                       sizeof lo);
@@ -2670,7 +2681,9 @@ static void statement(emitter *em, const ir_stmt *s)
          * ; g + 1 =: h" is LDA I g ; JAF ; JPL I (5QUIT ; AAA 1 (RL05 720-723; the rule
          * and its limit are at routine_return in emit100_routines.inc). */
         {
-            const ir_var *ra = em->a_var, *rt = em->t_var, *rz = em->z_var;
+            const ir_var *ra = em->a_var;
+            const ir_var *rt = em->t_var;
+            const ir_var *rz = em->z_var;
             int rx = em->x_frees;
             ref(em, "jpl i", library(em, "5QUIT")); /* PT 3: the program ends */
             em->a_var = ra;
@@ -2743,7 +2756,7 @@ static int entry_words(const emitter *em, const entry *en)
  * pass that puts every address word on a list and writes the lists where PLANC-100 F
  * writes them, the two shortenings, the addresses that are written, and a check of every
  * reach. `start`: the address of the first line. */
-static void settle(emitter *em, long start)
+static void settle(emitter *em, int64_t start)
 {
     pool_first(em, start);
     pool_shorten(em);
@@ -2875,7 +2888,8 @@ static void print_routine(emitter *em)
 /* A name as BRF can hold it: 1 to 7 capital letters and digits. */
 static int brf_name_ok(const char *name)
 {
-    size_t n = strlen(name), i;
+    size_t n = strlen(name);
+    size_t i;
     if (n == 0 || n > 7)
     {
         return 0;
@@ -2913,17 +2927,18 @@ static int brf_name_ok(const char *name)
  * refused. Not measured: a data-element behind a routine that has texts of its own -
  * it is written behind those texts, where the routine ends.
  */
-static long emit_data(emitter *em, uint32_t after, long *placed)
+static int64_t emit_data(emitter *em, uint32_t after, int64_t *placed)
 {
     const ir_unit *u = em->unit;
     size_t i;
-    long at = *placed; /* words of the data area written so far */
-    long wrote = 0;    /* words written by this call */
+    int64_t at = *placed; /* words of the data area written so far */
+    int64_t wrote = 0;    /* words written by this call */
 
     for (i = 0; i < u->nvars; i++)
     {
         const ir_var *v = &u->vars[i];
-        long words = ((long)v->size + 1) / 2, k;
+        int64_t words = ((int64_t)v->size + 1) / 2;
+        int64_t k;
         /* IMPORT: no room here, the data-element lies in another module (MA1 has no
          * word for gv; emit100_mod.inc) */
         if (v->external)
@@ -2934,7 +2949,7 @@ static long emit_data(emitter *em, uint32_t after, long *placed)
         {
             continue; /* declared at another place: see the rule above */
         }
-        if (v->offset % 2u != 0 || (long)(v->offset / 2u) < at)
+        if (v->offset % 2u != 0 || (int64_t)(v->offset / 2u) < at)
         {
             refuse(em, "a data-element that does not start on a word of its own");
             return wrote;
@@ -2948,18 +2963,18 @@ static long emit_data(emitter *em, uint32_t after, long *placed)
          * index 0 is bytes_index0 in emit100_data.inc. A NEGATIVE odd lowest index (a
          * warning of PLANC-100 F: NEGATIVE BOUND ILLEGAL) has no such byte there and is
          * refused here, never written with the wrong size (BUGS.md nd100 D13). */
-        if ((long)(v->offset / 2u) > at)
+        if ((int64_t)(v->offset / 2u) > at)
         {
-            out(em, "\t.space %ld\n", (long)(v->offset / 2u) - at);
-            wrote += (long)(v->offset / 2u) - at;
-            at = (long)(v->offset / 2u);
+            out(em, "\t.space %" PRId64 "\n", (int64_t)(v->offset / 2u) - at);
+            wrote += (int64_t)(v->offset / 2u) - at;
+            at = (int64_t)(v->offset / 2u);
         }
         /* EXPORT: an ENTR group with the name in front of the data-element, moved to
          * where index 0 would lie for an array (tests/oracle100 MA2, listing lines 1-10;
          * MD2 1-27; emit100_mod.inc, mod_entry_shift) */
         if (v->exported)
         {
-            long shift = mod_entry_shift(em, v);
+            int64_t shift = mod_entry_shift(em, v);
             if (em->why)
             {
                 return wrote;
@@ -2973,7 +2988,7 @@ static long emit_data(emitter *em, uint32_t after, long *placed)
         out(em, "Lv%d:\t\t\t# %s\n", (int)i, v->name ? v->name : "");
         if (v->init == NULL)
         {
-            out(em, "\t.space %ld\n", words);
+            out(em, "\t.space %" PRId64 "\n", words);
         }
         else
         {
@@ -2991,7 +3006,7 @@ static long emit_data(emitter *em, uint32_t after, long *placed)
     return wrote;
 }
 
-static long emit_main(emitter *em, const ir_routine *rt, long start)
+static int64_t emit_main(emitter *em, const ir_routine *rt, int64_t start)
 {
     const ir_stmt *s;
     char main_name[MOD_NAME_MAX + 2]; /* "_NAME": emit100_mod.inc */
@@ -3023,7 +3038,7 @@ static long emit_main(emitter *em, const ir_routine *rt, long start)
         return start;
     }
     em->nlabels = rt->nlabels;
-    em->label_addr = (long *)calloc((size_t)rt->nlabels + 1u, sizeof *em->label_addr);
+    em->label_addr = (int64_t *)calloc((size_t)rt->nlabels + 1u, sizeof *em->label_addr);
     if (em->label_addr == NULL)
     {
         refuse(em, "out of memory");
@@ -3037,7 +3052,7 @@ static long emit_main(emitter *em, const ir_routine *rt, long start)
     ref(em, "jpl i", library(em, "5INIT"));
     new_item(em, IT_FRAME);
     insn(em, ".word Lv%d", (int)(rt->stack - em->unit->vars));
-    insn(em, ".word %lu", (unsigned long)(rt->stack->size / 2u));
+    insn(em, ".word %" PRIu64, (uint64_t)(rt->stack->size / 2u));
     insn(em, ".word 0");
     insn(em, ".word 0");
     array_entry(em); /* the arrays of the main program (emit100_arrays.inc) */
@@ -3091,8 +3106,8 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
     emitter em;
     const ir_routine *main_rt = NULL;
     size_t i;
-    long data_words;
-    long placed = 0;     /* words of data-elements written (emit_data) */
+    int64_t data_words;
+    int64_t placed = 0;  /* words of data-elements written (emit_data) */
     uint32_t bodies = 0; /* routines with a body written so far */
 
     if (unit == NULL)

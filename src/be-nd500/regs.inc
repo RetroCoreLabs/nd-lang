@@ -135,7 +135,7 @@ typedef struct
 {
     int kind;
     const ir_var *var;
-    long at;
+    int64_t at;
     int size;
     int rec;         /* WH_ELEM, a place in the frame: it is a component of a
                                    record that is a local (store_note) */
@@ -150,7 +150,7 @@ struct value
     int kind;             /* V_CONST; V_MEM: storage, used through `text`; V_REG: a part
                                    result in register `reg` */
     int size;             /* 1, 2, 4 */
-    long k;               /* V_CONST */
+    int64_t k;            /* V_CONST */
     char text[96];        /* V_MEM */
     int reg;              /* V_REG: entry 4..7 */
     int temp;             /* V_MEM: the frame temporary a part result was saved in, or -1 */
@@ -197,7 +197,7 @@ struct regmem
                                    writes it (eval, "A RELATION AS A VALUE") */
     int stz_temp; /* the word val_jump took for that */
     what ent[E_COUNT];
-    long stamp[E_COUNT];
+    int64_t stamp[E_COUNT];
     int busy[E_COUNT]; /* 0800B750: may not be given out just now */
     int zext[E_COUNT]; /* W1..W4: the register is zero above this many bytes
                                        (4: nothing known). Ours alone, see the head: BE08 */
@@ -210,7 +210,7 @@ struct regmem
                                        (a KEEP fact): fact_keep */
     int native_w1;     /* W1 still holds what the last call left in it, which
                                        the C program has in planc_w1 itself (call_done) */
-    long go_pos;       /* emitter.pos right behind the last GO (0800B6DC), or -1 */
+    int64_t go_pos;    /* emitter.pos right behind the last GO (0800B6DC), or -1 */
     label_state *lab;  /* per label of the routine being written */
     int nlab;
     int r_part;     /* R holds a PART RESULT of the statement being written:
@@ -258,7 +258,7 @@ struct regmem
                                        words of this frame, B.x, and R is not needed
                                        (val_call, "a call of a routine declared inside
                                        this one") */
-    long frees_up; /* not 0: a parameter block is part-built up to this
+    int64_t frees_up; /* not 0: a parameter block is part-built up to this
                                        offset, and the next call written moves FREES up
                                        over it (val_call, "a call inside the value of a
                                        parameter") */
@@ -451,7 +451,7 @@ static int is_rladdr(const ir_expr *x)
 static int holds_elem(const what *w, const ir_expr *p)
 {
     return w->kind == WH_ELEM && w->var == (p->kind == IRX_VAR ? p->var : NULL) &&
-           w->at == (long)p->value && w->size == (int)p->size;
+           w->at == (int64_t)p->value && w->size == (int)p->size;
 }
 
 /*
@@ -475,7 +475,8 @@ static int holds_elem(const what *w, const ir_expr *p)
  */
 static int may_alias(const ir_var *a, const ir_var *b)
 {
-    char na[64], nb[64];
+    char na[64];
+    char nb[64];
     if (a == b)
     {
         return 1;
@@ -506,7 +507,7 @@ static int touches(const what *w, const ir_expr *p)
     {
         return may_alias(w->var, pv);
     }
-    return w->at < (long)p->value + (long)p->size && (long)p->value < w->at + w->size;
+    return w->at < (int64_t)p->value + (int64_t)p->size && (int64_t)p->value < w->at + w->size;
 }
 
 /*
@@ -591,7 +592,7 @@ static void remember(struct regmem *rm, int i, const ir_expr *p)
 {
     rm->ent[i].kind = WH_ELEM;
     rm->ent[i].var = p->kind == IRX_VAR ? p->var : NULL;
-    rm->ent[i].at = (long)p->value;
+    rm->ent[i].at = (int64_t)p->value;
     rm->ent[i].size = (int)p->size;
     rm->ent[i].rec = p->kind == IRX_LOCAL && p->shape == 1;
     rm->ent[i].val = NULL;
@@ -676,7 +677,8 @@ static void temp_free(emitter *em, int at)
 static int desc_take(emitter *em)
 {
     struct regmem *rm = rm_of(em);
-    int i, k;
+    int i;
+    int k;
     for (i = 0; i < rm->ndesc; i++)
     {
         if (!rm->desc_busy[i] && temp_index(em, rm->desc_at[i]) >= em->temp_floor)
@@ -777,8 +779,9 @@ static void savrg(emitter *em, int i)
 static int giveout(emitter *em)
 {
     struct regmem *rm = rm_of(em);
-    long best = em->pos;
-    int i, pick = 0;
+    int64_t best = em->pos;
+    int i;
+    int pick = 0;
     for (i = E_W1; i < E_W1 + limit_registers; i++)
     {
         if (!rm->busy[i])
@@ -806,7 +809,7 @@ static int giveout(emitter *em)
 
 /* ---- values --------------------------------------------------------------------------- */
 
-static void val_const(value *v, long k)
+static void val_const(value *v, int64_t k)
 {
     memset(v, 0, sizeof *v);
     v->kind = V_CONST;
@@ -907,7 +910,7 @@ static const char *src_text(emitter *em, const value *v, char *buf, size_t cap)
     }
     else if (v->kind == V_CONST)
     {
-        snprintf(buf, cap, "$%ld", v->k);
+        snprintf(buf, cap, "$%" PRId64, v->k);
     }
     else if (v->kind == V_REG)
     {
@@ -975,7 +978,8 @@ static void consume(emitter *em, value *v)
  * 0801A64F-0801A685). */
 static int place_in_reg(struct regmem *rm, const value *v, int reg)
 {
-    const ir_expr *p = v->place, *x;
+    const ir_expr *p = v->place;
+    const ir_expr *x;
     if (v->inner && v->inner->kind == V_REG && v->inner->reg == reg)
     {
         return 1;
@@ -989,8 +993,12 @@ static int place_in_reg(struct regmem *rm, const value *v, int reg)
 static int load_value(emitter *em, value *v, int wanted)
 {
     struct regmem *rm = rm_of(em);
-    char src[96], rn[16];
-    int r = 0, dst, zext = 4, copied_diff = 0;
+    char src[96];
+    char rn[16];
+    int r = 0;
+    int dst;
+    int zext = 4;
+    int copied_diff = 0;
 
     if (v->kind == V_MEM && v->place && v->place->kind == IRX_ADDR)
     {
@@ -1544,7 +1552,7 @@ static const char *asm_place(emitter *em, const ir_expr *p, value *inner, char *
             return operand(p, buf, cap);
         }
         base_record(em, p->var);
-        snprintf(buf, cap, "r.%ld", (long)p->value);
+        snprintf(buf, cap, "r.%" PRId64, (int64_t)p->value);
         return buf;
     case IRX_AT:
         if (is_rladdr(p->a))
@@ -1605,7 +1613,7 @@ static const char *asm_place(emitter *em, const ir_expr *p, value *inner, char *
                 }
                 else
                 {
-                    snprintf(tmp, sizeof tmp, "b.%ld", (long)q->a->value);
+                    snprintf(tmp, sizeof tmp, "b.%" PRId64, (int64_t)q->a->value);
                 }
                 out(em, "        by rladdr %s(r%d)\n", tmp, r - E_W1 + 1);
             }
@@ -1615,7 +1623,7 @@ static const char *asm_place(emitter *em, const ir_expr *p, value *inner, char *
                 out(em, "        by rladdr %s\n", tmp);
             }
             forget(rm, E_R);
-            snprintf(buf, cap, "r.%ld", (long)p->value);
+            snprintf(buf, cap, "r.%" PRId64, (int64_t)p->value);
             return buf;
         }
         if (ptr_is_leaf(p))
@@ -1630,7 +1638,7 @@ static const char *asm_place(emitter *em, const ir_expr *p, value *inner, char *
             { /* IND(pointer) */
                 if (a->kind == IRX_LOCAL && p->value == 0)
                 {
-                    snprintf(buf, cap, "ind(b.%ld)", (long)a->value);
+                    snprintf(buf, cap, "ind(b.%" PRId64 ")", (int64_t)a->value);
                     return buf;
                 }
                 if (r)
@@ -1642,7 +1650,7 @@ static const char *asm_place(emitter *em, const ir_expr *p, value *inner, char *
                     out(em, "        r := %s\n", operand(a, tmp, sizeof tmp));
                 }
                 forget(rm, E_R);
-                snprintf(buf, cap, "r.%ld", (long)p->value);
+                snprintf(buf, cap, "r.%" PRId64, (int64_t)p->value);
                 return buf;
             }
             if (r)
@@ -1650,11 +1658,11 @@ static const char *asm_place(emitter *em, const ir_expr *p, value *inner, char *
                 rm->stamp[r] = em->pos;
                 if (a->kind == IRX_LOCAL && p->value == 0)
                 {
-                    snprintf(buf, cap, "ind(b.%ld)", (long)a->value);
+                    snprintf(buf, cap, "ind(b.%" PRId64 ")", (int64_t)a->value);
                 }
                 else
                 {
-                    snprintf(buf, cap, "r%d.%ld", r - E_W1 + 1, (long)p->value);
+                    snprintf(buf, cap, "r%d.%" PRId64, r - E_W1 + 1, (int64_t)p->value);
                 }
                 return buf;
             }
@@ -1664,7 +1672,7 @@ static const char *asm_place(emitter *em, const ir_expr *p, value *inner, char *
                 forget(rm, E_R);
                 remember(rm, E_R, a);
             }
-            snprintf(buf, cap, "r.%ld", (long)p->value);
+            snprintf(buf, cap, "r.%" PRId64, (int64_t)p->value);
             return buf;
         }
         /* the pointer is the address of a module data-element ("ADDR(x).c"): R := address
@@ -1675,7 +1683,7 @@ static const char *asm_place(emitter *em, const ir_expr *p, value *inner, char *
             sym_text(p->a->a, tmp, sizeof tmp);
             out(em, "        r := $%s\n", tmp);
             forget(rm, E_R);
-            snprintf(buf, cap, "r.%ld", (long)p->value);
+            snprintf(buf, cap, "r.%" PRId64, (int64_t)p->value);
             return buf;
         }
         /* the pointer is worked out: R := value, nothing is remembered */
@@ -1699,7 +1707,7 @@ static const char *asm_place(emitter *em, const ir_expr *p, value *inner, char *
         {
             rm->r_part = 1;
         }
-        snprintf(buf, cap, "r.%ld", (long)p->value);
+        snprintf(buf, cap, "r.%" PRId64, (int64_t)p->value);
         return buf;
     case IRX_ELEM:
     {
@@ -1730,7 +1738,8 @@ static const char *asm_place(emitter *em, const ir_expr *p, value *inner, char *
              * Limit: an array of two dimensions inside a record is refused by the
              *   front end.
              */
-            int ra, k;
+            int ra;
+            int k;
             char comp[96];
             value *binner = NULL;
             for (k = 0; k < rm->nbinner; k++)
@@ -1759,11 +1768,11 @@ static const char *asm_place(emitter *em, const ir_expr *p, value *inner, char *
         }
         else if (b->kind == IRX_LOCAL)
         {
-            snprintf(base, sizeof base, "b.%ld", (long)b->value);
+            snprintf(base, sizeof base, "b.%" PRId64, (int64_t)b->value);
         }
         else if (!b->var)
         {
-            snprintf(base, sizeof base, "ind(b.%ld)", (long)b->value);
+            snprintf(base, sizeof base, "ind(b.%" PRId64 ")", (int64_t)b->value);
         }
         else
         {
@@ -1845,7 +1854,8 @@ static int simple_elem(const ir_expr *p, int as_dst)
  */
 static int can_move(emitter *em, const value *v, const ir_expr *dst, int size)
 {
-    int sbased, dbased;
+    int sbased;
+    int dbased;
     if (in_register(em, v) || v->noplain)
     {
         return 0;
@@ -2105,7 +2115,7 @@ static const char *bit_operand(emitter *em, const ir_expr *e, char *buf, size_t 
     }
     else
     {
-        snprintf(base, sizeof base, "b.%ld", (long)e->a->value);
+        snprintf(base, sizeof base, "b.%" PRId64, (int64_t)e->a->value);
     }
     operand_fits(snprintf(buf, cap, "%s(r%d)", base, r - E_W1 + 1), cap);
     return buf;
@@ -2141,7 +2151,8 @@ static void bit_store_note(emitter *em, const ir_expr *set)
                 forget(rm, i);
             }
         }
-        else if (!w->var && w->at < (long)set->value + 4 && (long)set->value < w->at + w->size)
+        else if (!w->var && w->at < (int64_t)set->value + 4 &&
+                 (int64_t)set->value < w->at + w->size)
         {
             forget(rm, i);
         }
@@ -2170,7 +2181,7 @@ static void narrow_const(value *v, int size)
 }
 
 /* Can the constant be written as a constant of an instruction of this size? */
-static int fits(long k, int size)
+static int fits(int64_t k, int size)
 {
     return size == 4 || (size == 2 && k >= -32768 && k <= 65535) ||
            (size == 1 && k >= -128 && k <= 255);
@@ -2230,9 +2241,14 @@ static void val_operand(emitter *em, const ir_expr *e, int size, value *v)
 static void val_binary(emitter *em, const ir_expr *e, const char *op, int commutes, value *res)
 {
     struct regmem *rm = rm_of(em);
-    value a, b, *pa = &a, *pb = &b;
-    char src[96], rn[16];
-    int r, size = (int)e->size;
+    value a;
+    value b;
+    value *pa = &a;
+    value *pb = &b;
+    char src[96];
+    char rn[16];
+    int r;
+    int size = (int)e->size;
 
     val_operand(em, e->a, size, pa);
     val_operand(em, e->b, size, pb);
@@ -2269,7 +2285,7 @@ static void val_binary(emitter *em, const ir_expr *e, const char *op, int commut
      * mask (val_call, "a narrow in-value is cut by the caller"). */
     if (size == 4 && strcmp(op, "and") == 0 && pb->kind == V_CONST && pb->k >= 0)
     {
-        int z = pb->k <= 0xFFL ? 1 : pb->k <= 0xFFFFL ? 2 : 4;
+        int z = pb->k <= 0xFF ? 1 : pb->k <= 0xFFFF ? 2 : 4;
         if (z < rm->zext[r])
         {
             rm->zext[r] = z;
@@ -2283,7 +2299,8 @@ static void val_unary(emitter *em, const ir_expr *e, const char *op, int bit, va
     struct regmem *rm = rm_of(em);
     value a;
     char rn[16];
-    int r, size = (int)e->size;
+    int r;
+    int size = (int)e->size;
 
     val_operand(em, e->a, size, &a);
     a.bi = bit; /* packed.inc */
@@ -2327,9 +2344,17 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
 {
     struct regmem *rm = rm_of(em);
     const ir_expr *dst = elem_form(e->b); /* ir.h, shape 3 on IRX_AT */
-    char dtext[96], src[96], rn[16];
-    int size = (int)dst->size, r, i, leaf = is_place(dst), by_register = 0, dst_in_reg;
-    value v, *din;
+    char dtext[96];
+    char src[96];
+    char rn[16];
+    int size = (int)dst->size;
+    int r;
+    int i;
+    int leaf = is_place(dst);
+    int by_register = 0;
+    int dst_in_reg;
+    value v;
+    value *din;
 
     if (packed_is(dst))
     { /* packed.inc: PUTBF, BI SET1, BICONV */
@@ -2507,7 +2532,7 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
                 {
                     asm_place(em, dst, din, dtext, sizeof dtext);
                 }
-                out(em, "        %s %sconv $%ld,%s\n", ty(csize), ty(size), v.k, dtext);
+                out(em, "        %s %sconv $%" PRId64 ",%s\n", ty(csize), ty(size), v.k, dtext);
                 store_note(em, dst);
                 return;
             }
@@ -2542,7 +2567,7 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
             snprintf(rn, sizeof rn, "%s move", ty(size));
             if (v.kind == V_CONST && !fits(v.k, size))
             {
-                snprintf(src, sizeof src, "$%ld", v.k & (size == 1 ? 0xFFL : 0xFFFFL));
+                snprintf(src, sizeof src, "$%" PRId64, v.k & (size == 1 ? 0xFF : 0xFFFF));
             }
             else /* packed.inc: BI WCONV for an element of a row of bits */
             {
@@ -2941,8 +2966,11 @@ static int wrap_expr(const ir_expr *e)
 static void val_udiv(emitter *em, const ir_expr *e, value *res)
 {
     struct regmem *rm = rm_of(em);
-    value a, b;
-    int size = (int)e->size, ra, rb;
+    value a;
+    value b;
+    int size = (int)e->size;
+    int ra;
+    int rb;
 
     val_operand(em, e->a, size, &a);
     val_operand(em, e->b, size, &b);
@@ -3079,13 +3107,17 @@ static int addr_register(emitter *em, int wanted)
 static int addr_load(emitter *em, value *v, int wanted)
 {
     struct regmem *rm = rm_of(em);
-    const ir_expr *e = v->place, *p = e->a;
-    char sa[96], rn[16];
-    int r, q;
+    const ir_expr *e = v->place;
+    const ir_expr *p = e->a;
+    char sa[96];
+    char rn[16];
+    int r;
+    int q;
 
     if (p->kind == IRX_ELEM)
     {
-        value iv, *in = v->inner;
+        value iv;
+        value *in = v->inner;
         if (in)
         {
             q = load_value(em, in, 0);
@@ -3102,11 +3134,11 @@ static int addr_load(emitter *em, value *v, int wanted)
         }
         if (p->a->kind == IRX_DESC) /* an array parameter: addr_elem_is_plain */
         {
-            snprintf(sa, sizeof sa, "ind(b.%ld)", (long)p->a->value);
+            snprintf(sa, sizeof sa, "ind(b.%" PRId64 ")", (int64_t)p->a->value);
         }
         else if (p->a->kind == IRX_LOCAL)
         {
-            snprintf(sa, sizeof sa, "b.%ld", (long)p->a->value);
+            snprintf(sa, sizeof sa, "b.%" PRId64, (int64_t)p->a->value);
         }
         else
         {
@@ -3127,16 +3159,16 @@ static int addr_load(emitter *em, value *v, int wanted)
     else if (p->kind == IRX_LOCAL)
     {
         r = addr_register(em, wanted);
-        out(em, "        %s%d laddr b.%ld\n", e->rec_addr ? "by" : "w", r - E_W1 + 1,
-            (long)p->value);
+        out(em, "        %s%d laddr b.%" PRId64 "\n", e->rec_addr ? "by" : "w", r - E_W1 + 1,
+            (int64_t)p->value);
     }
     else if (p->shape == 1)
     {
         r = addr_register(em, wanted);
         base_record(em, p->var);
         /* BY for a record inside the record, W for a component of one word (addr_known) */
-        out(em, "        %s%d laddr r.%ld\n", e->rec_addr ? "by" : "w", r - E_W1 + 1,
-            (long)p->value);
+        out(em, "        %s%d laddr r.%" PRId64 "\n", e->rec_addr ? "by" : "w", r - E_W1 + 1,
+            (int64_t)p->value);
     }
     else
     {
@@ -3219,7 +3251,7 @@ static const ir_expr *block_form(const ir_expr *p)
 /* The copy wrote `n` bytes at `dst`: every register that names storage it may have
  * written forgets it. PLANC-500 G forgets nothing here (its block move routine
  * 08015478 touches the tables only for "in use") - the owner's limit says ours must. */
-static void block_note(emitter *em, const ir_expr *dst, long n)
+static void block_note(emitter *em, const ir_expr *dst, int64_t n)
 {
     struct regmem *rm = rm_of(em);
     int i;
@@ -3244,7 +3276,7 @@ static void block_note(emitter *em, const ir_expr *dst, long n)
         }
         else if (dst->kind == IRX_LOCAL)
         {
-            if (!w->var && w->at < (long)dst->value + n && (long)dst->value < w->at + w->size)
+            if (!w->var && w->at < (int64_t)dst->value + n && (int64_t)dst->value < w->at + w->size)
             {
                 forget(rm, i);
             }
@@ -3307,10 +3339,16 @@ static void block_note(emitter *em, const ir_expr *dst, long n)
 static int val_copy(emitter *em, const ir_expr *e)
 {
     struct regmem *rm = rm_of(em);
-    const ir_expr *src = block_form(e->a), *dst = block_form(e->b);
-    value v, *din = NULL;
-    char stext[96], dtext[96], tmp[96];
-    int direct, r = 0, dleaf;
+    const ir_expr *src = block_form(e->a);
+    const ir_expr *dst = block_form(e->b);
+    value v;
+    value *din = NULL;
+    char stext[96];
+    char dtext[96];
+    char tmp[96];
+    int direct;
+    int r = 0;
+    int dleaf;
 
     if (src->kind == IRX_ADDR_ARR && src->a->kind == IRX_VAR && src->lo == 0 &&
         dst->kind == IRX_DESC && dst->var)
@@ -3322,7 +3360,8 @@ static int val_copy(emitter *em, const ir_expr *e)
          * the index, as after the three stores of another lowest index). */
         int n = em->descriptors++;
         sym_text(src->a, stext, sizeof stext);
-        pool_desc(em, "vd_%d:   .long %s, %ld, %ld\n", n, stext, (long)src->lo, (long)src->hi);
+        pool_desc(em, "vd_%d:   .long %s, %" PRId64 ", %" PRId64 "\n", n, stext, (int64_t)src->lo,
+                  (int64_t)src->hi);
         sym_text(dst, dtext, sizeof dtext);
         out(em, "        r := $%s\n", dtext);
         out(em, "        by bmove vd_%d,r.0,$12\n", n);
@@ -3349,7 +3388,7 @@ static int val_copy(emitter *em, const ir_expr *e)
          * register given out (probe BE20 line 52). Until round fourteen the old code wrote
          * it between the two fences. */
         sym_text(dst, dtext, sizeof dtext);
-        out(em, "        by bmove $%ld,%s,$12\n", (long)src->value, dtext);
+        out(em, "        by bmove $%" PRId64 ",%s,$12\n", (int64_t)src->value, dtext);
         block_note(em, dst, 12);
         return 1;
     }
@@ -3359,7 +3398,7 @@ static int val_copy(emitter *em, const ir_expr *e)
          * both named, no register given out and none stamped (probes OC02, OD01 to OD06:
          * the next read of the pointer takes the registers it would have taken without the
          * statement). Until round fourteen the old code wrote it between the two fences. */
-        snprintf(stext, sizeof stext, "b.%ld", (long)src->value);
+        snprintf(stext, sizeof stext, "b.%" PRId64, (int64_t)src->value);
         sym_text(dst, dtext, sizeof dtext);
         out(em, "        by bmove %s,%s,$12\n", stext, dtext);
         block_note(em, dst, 12);
@@ -3402,7 +3441,8 @@ static int val_copy(emitter *em, const ir_expr *e)
         else if (dst->kind == IRX_AT && dst->value == 0 && !is_rladdr(dst->a))
         {
             /* through a pointer: the pointer is the address */
-            value pv, *pp = din;
+            value pv;
+            value *pp = din;
             if (!pp)
             {
                 eval(em, dst->a, &pv);
@@ -3437,7 +3477,7 @@ static int val_copy(emitter *em, const ir_expr *e)
             asm_place(em, dst, din, dtext, sizeof dtext);
         }
     }
-    out(em, "        by bmove %s,%s,$%ld\n", stext, dtext, (long)e->value);
+    out(em, "        by bmove %s,%s,$%" PRId64 "\n", stext, dtext, (int64_t)e->value);
     consume(em, &v);
     if (r)
     {
@@ -3445,7 +3485,7 @@ static int val_copy(emitter *em, const ir_expr *e)
         rm->ent[r].kind = WH_NONE; /* the address was used once; the stamp stays */
         rm->ent[r].val = NULL;
     }
-    block_note(em, dst, (long)e->value);
+    block_note(em, dst, (int64_t)e->value);
     return 1;
 }
 
@@ -3495,7 +3535,7 @@ static void set_text(const ir_expr *p, char *buf, size_t cap)
     }
     else
     {
-        snprintf(base, sizeof base, "b.%ld", (long)p->value);
+        snprintf(base, sizeof base, "b.%" PRId64, (int64_t)p->value);
     }
     operand_fits(snprintf(buf, cap, "%s(r2)", base), cap);
 }
@@ -3517,7 +3557,7 @@ static void set_regs_free(emitter *em)
  * giveout does). `forget` clears a stamp, so the three are kept here and put back behind
  * the code: the registers hold nothing, but they were used after W4 was, and the value
  * that comes next goes to W4 (BE22: "w4 := b.14" behind every relation). */
-static long set_stamps[E_COUNT];
+static int64_t set_stamps[E_COUNT];
 
 static void set_stamp(emitter *em, int reg)
 {
@@ -3537,15 +3577,18 @@ static void set_stamps_put_back(emitter *em, int first, int last)
 /* IRX_SETOP as a statement. */
 static void val_setop(emitter *em, const ir_expr *e)
 {
-    char ta[96], tb[96], td[96], top[24];
+    char ta[96];
+    char tb[96];
+    char td[96];
+    char top[24];
     const char *op = e->value == 0 ? "and" : e->value == 1 ? "or" : "xor";
 
     set_regs_free(em);
     snprintf(top, sizeof top, "M%d", own_label(em));
-    out(em, "        w stz b.%ld\n", (long)e->hi);
+    out(em, "        w stz b.%" PRId64 "\n", (int64_t)e->hi);
     set_stamp(em, E_W1 + 1);
     out(em, "%s:\n", top); /* the loop starts at the load of the count */
-    out(em, "        w2 := b.%ld\n", (long)e->hi);
+    out(em, "        w2 := b.%" PRId64 "\n", (int64_t)e->hi);
     set_stamp(em, E_W1);
     set_text(e->a, ta, sizeof ta);
     set_text(e->c, td, sizeof td);
@@ -3560,7 +3603,8 @@ static void val_setop(emitter *em, const ir_expr *e)
         out(em, "        by1 %s %s\n", op, tb);
     }
     out(em, "        by1 =: %s\n", td);
-    out(em, "        w loopi b.%ld,$%ld,%s:h\n", (long)e->hi, (long)e->lo - 1, top);
+    out(em, "        w loopi b.%" PRId64 ",$%" PRId64 ",%s:h\n", (int64_t)e->hi, (int64_t)e->lo - 1,
+        top);
     forget(rm_of(em), E_W1);
     forget(rm_of(em), E_W1 + 1);
     set_stamps_put_back(em, E_W1, E_W1 + 1);
@@ -3572,9 +3616,16 @@ static void setrel_code(emitter *em, const ir_expr *e, int flag, const char *tar
                         label_state *ls, int when)
 {
     struct regmem *rm = rm_of(em);
-    int op = (int)e->value, kform = op == 1 || op == 3 || op == 5, sub = op >= 2;
+    int op = (int)e->value;
+    int kform = op == 1 || op == 3 || op == 5;
+    int sub = op >= 2;
     int idx;
-    char ta[96], tb[96], top[24], mid[24], end[24], skip[24];
+    char ta[96];
+    char tb[96];
+    char top[24];
+    char mid[24];
+    char end[24];
+    char skip[24];
     const char *fail; /* where a byte that differs jumps to */
 
     set_regs_free(em);
@@ -3642,7 +3693,7 @@ static void setrel_code(emitter *em, const ir_expr *e, int flag, const char *tar
             }
         }
     }
-    out(em, "        w loopi b.%d,$%ld,%s:h\n", idx, (long)e->lo - 1, top);
+    out(em, "        w loopi b.%d,$%" PRId64 ",%s:h\n", idx, (int64_t)e->lo - 1, top);
     forget(rm, E_W1);
     forget(rm, E_W1 + 1);
     forget(rm, E_W1 + 2);
@@ -3709,7 +3760,12 @@ static void val_packed_incr(emitter *em, const ir_expr *e, value *res)
     const ir_expr *pl = e->b;
     ir_expr w;
     char text[96];
-    int width = (int)pl->size * 8, rec, b, k, off, r;
+    int width = (int)pl->size * 8;
+    int rec;
+    int b;
+    int k;
+    int off;
+    int r;
     const char *op = e->kind == IRX_INCR ? "+" : "-";
 
     if (!(pl->kind == IRX_VAR && pl->shape == 1 && pl->var && (pl->size == 1 || pl->size == 2)) ||
@@ -3787,8 +3843,11 @@ static void val_incr_plain(emitter *em, const ir_expr *e, value *res)
     struct regmem *rm = rm_of(em);
     const ir_expr *pl = e->b;
     const char *op = e->kind == IRX_INCR ? "+" : "-";
-    char sym[96], rn[16];
-    int size = (int)pl->size, held = find_elem(rm, pl), r;
+    char sym[96];
+    char rn[16];
+    int size = (int)pl->size;
+    int held = find_elem(rm, pl);
+    int r;
 
     if (pl->kind == IRX_LOCAL)
     {
@@ -3799,10 +3858,12 @@ static void val_incr_plain(emitter *em, const ir_expr *e, value *res)
         else
         {
             r = giveout(em);
-            out(em, "        %s := b.%ld\n", regname(size, r, rn, sizeof rn), (long)pl->value);
+            out(em, "        %s := b.%" PRId64 "\n", regname(size, r, rn, sizeof rn),
+                (int64_t)pl->value);
         }
         out(em, "        %s %s $1\n", regname(size, r, rn, sizeof rn), op);
-        out(em, "        %s =: b.%ld\n", regname(size, r, rn, sizeof rn), (long)pl->value);
+        out(em, "        %s =: b.%" PRId64 "\n", regname(size, r, rn, sizeof rn),
+            (int64_t)pl->value);
     }
     else
     {
@@ -3847,9 +3908,14 @@ static void eval(emitter *em, const ir_expr *e, value *res)
 static void eval_node(emitter *em, const ir_expr *e, value *res)
 {
     struct regmem *rm = rm_of(em);
-    value a, b;
-    char sa[96], sb[96], rn[16];
-    int r, q, size;
+    value a;
+    value b;
+    char sa[96];
+    char sb[96];
+    char rn[16];
+    int r;
+    int q;
+    int size;
 
     e = elem_form(e); /* ir.h, shape 3 on IRX_AT */
     size = (int)e->size;
@@ -3874,17 +3940,19 @@ static void eval_node(emitter *em, const ir_expr *e, value *res)
              * signed byte) and were not run on the real compiler. */
             if (e->value > 127 && e->value <= 255)
             {
-                out(em, "        %s := $%ld:h\n", regname(1, r, rn1, sizeof rn1), (long)e->value);
+                out(em, "        %s := $%" PRId64 ":h\n", regname(1, r, rn1, sizeof rn1),
+                    (int64_t)e->value);
             }
             else
             {
-                out(em, "        %s := $%ld\n", regname(1, r, rn1, sizeof rn1), (long)e->value);
+                out(em, "        %s := $%" PRId64 "\n", regname(1, r, rn1, sizeof rn1),
+                    (int64_t)e->value);
             }
             rm->zext[r] = 1;
             take(em, res, r, 1);
             return;
         }
-        val_const(res, (long)e->value);
+        val_const(res, (int64_t)e->value);
         res->lit = e->literal;
         return;
     case IRX_COPY:
@@ -3925,7 +3993,8 @@ static void eval_node(emitter *em, const ir_expr *e, value *res)
              * on (GINDEX 08019362: Wn := word, entry := the node; probe GEN35 line 7:
              * W1 := B.30B:S; W1 =: B.44B:S for the start value MININDEX(v,1)) */
             r = giveout(em);
-            out(em, "        %s := b.%ld\n", regname(size, r, rn, sizeof rn), (long)e->value);
+            out(em, "        %s := b.%" PRId64 "\n", regname(size, r, rn, sizeof rn),
+                (int64_t)e->value);
             rm->zext[r] = size;
             take(em, res, r, size);
             return;
@@ -3992,10 +4061,10 @@ static void eval_node(emitter *em, const ir_expr *e, value *res)
              * size of one is NOT multiplied at compile time - W1 := count; W1 * size - and
              * it is written in W1 itself, whatever the stamps are (probe BE20 line 42:
              * W1 := 3B; W1 * 4B, where the stamps say W2). */
-            val_const(&a, (long)e->b->a->value);
+            val_const(&a, (int64_t)e->b->a->value);
             load_value(em, &a, E_W1);
             consume(em, &a);
-            out(em, "        w1 * $%ld\n", (long)e->b->b->value);
+            out(em, "        w1 * $%" PRId64 "\n", (int64_t)e->b->b->value);
             forget(rm, E_W1);
             rm->stamp[E_W1] = em->pos;
         }
@@ -4013,7 +4082,7 @@ static void eval_node(emitter *em, const ir_expr *e, value *res)
                 forget(rm, E_R);
                 gen_descriptor(em, e->a, "r", 20);
             }
-            val_const(&a, (long)e->value);
+            val_const(&a, (int64_t)e->value);
             load_value(em, &a, E_W1);
             consume(em, &a);
         }
@@ -4228,7 +4297,8 @@ static void eval_node(emitter *em, const ir_expr *e, value *res)
         {
             val_operand(em, e->a, size, &a);
             r = load_value(em, &a, 0);
-            out(em, "        %s %s r%d,$%ld\n", ty(size), op, r - E_W1 + 1, (long)e->b->value);
+            out(em, "        %s %s r%d,$%" PRId64 "\n", ty(size), op, r - E_W1 + 1,
+                (int64_t)e->b->value);
         }
         else
         {
@@ -4640,10 +4710,11 @@ static void load_frees(emitter *em)
  * destination that is no data-element, so nothing new is remembered (0801645D: "the entry
  * keeps the source"). Probes: GEN05 line 44 (W STZ R.24B:S), LEX38 line 10 (STZ for a
  * data-element known to be 0), LEX22 line 8 (W1 =: R.44B:S), BE01 line 26 (W2 =: R.24B:S). */
-static void param_store(emitter *em, value *v, int size, unsigned long offset)
+static void param_store(emitter *em, value *v, int size, uint64_t offset)
 {
     struct regmem *rm = rm_of(em);
-    char src[96], rn[16];
+    char src[96];
+    char rn[16];
     int r;
     const char *pb = rm->in_frame ? "b" : "r"; /* val_call: a routine inside this one */
     int zero = (v->kind == V_CONST && v->k == 0) ||
@@ -4658,7 +4729,7 @@ static void param_store(emitter *em, value *v, int size, unsigned long offset)
         {
             fact_const(em, v->leaf, zero ? E_ZERO : E_ONE);
         }
-        out(em, "        %s %s %s.%lu\n", ty(size), zero ? "stz" : "set1", pb, offset);
+        out(em, "        %s %s %s.%" PRIu64 "\n", ty(size), zero ? "stz" : "set1", pb, offset);
         /* The entry "keeps the source" (0801645D): after a CONSTANT 0 or 1 was stored
          * this way the entry names that constant and no data-element any more. Probes
          * LEX13 and DCL67: "1 =: a; OUTPUT(1,'I8',a)" - the device 1 is W SET1 R.24B:S,
@@ -4675,7 +4746,7 @@ static void param_store(emitter *em, value *v, int size, unsigned long offset)
          * DCL15 line 8: R := B.10B; ..; W1 := 3B; W MOVE ia(W1),R.44B:S) */
         load_frees(em); /* packed.inc: BI WCONV for an element of a row of bits */
         packed_move(em, v, size, src, sizeof src, rn, sizeof rn);
-        out(em, "        %s %s,%s.%lu\n", rn, src, pb, offset);
+        out(em, "        %s %s,%s.%" PRIu64 "\n", rn, src, pb, offset);
         forget(rm, E_ZERO); /* a MOVE into a place no register holds: val_store, d */
     }
     else
@@ -4690,7 +4761,7 @@ static void param_store(emitter *em, value *v, int size, unsigned long offset)
             make_clean(em, r, v->size);
         }
         load_frees(em);
-        out(em, "        %s =: %s.%lu\n", regname(size, r, rn, sizeof rn), pb, offset);
+        out(em, "        %s =: %s.%" PRIu64 "\n", regname(size, r, rn, sizeof rn), pb, offset);
         /*
          * A REGISTER STORED INTO A PARAMETER SLOT NAMES THAT SLOT AFTERWARDS
          *
@@ -4996,10 +5067,11 @@ static int comp_array_laddr(emitter *em, const ir_expr *x, int place_first)
     struct regmem *rm = rm_of(em);
     value *in = place_inner(em, x->a);
     char pl[96];
-    int r, i;
+    int r;
+    int i;
     if (place_first)
     {
-        long stamp[E_COUNT];
+        int64_t stamp[E_COUNT];
         for (i = E_W1; i <= E_W4; i++)
         {
             stamp[i] = rm->stamp[i];
@@ -5051,7 +5123,9 @@ static int row_array(const ir_expr *x)
 static void row_desc_build(emitter *em, const ir_expr *x, int t)
 {
     struct regmem *rm = rm_of(em);
-    value *in, lo, hi;
+    value *in;
+    value lo;
+    value hi;
     char pl[96];
     int r;
 
@@ -5061,8 +5135,8 @@ static void row_desc_build(emitter *em, const ir_expr *x, int t)
                   "measured)");
     }
     in = place_inner(em, x->a);
-    val_const(&hi, (long)x->c->value);
-    val_const(&lo, (long)x->b->value);
+    val_const(&hi, (int64_t)x->c->value);
+    val_const(&lo, (int64_t)x->b->value);
     bound_store(em, &hi, t + 8);
     bound_store(em, &lo, t + 4);
     r = giveout(em);
@@ -5079,11 +5153,12 @@ static void row_desc_build(emitter *em, const ir_expr *x, int t)
     rm->stamp[r] = em->pos;
 }
 
-static void array_param(emitter *em, const ir_expr *e, unsigned long offset)
+static void array_param(emitter *em, const ir_expr *e, uint64_t offset)
 {
     struct regmem *rm = rm_of(em);
     char name[96];
-    int r, t;
+    int r;
+    int t;
 
     if (row_array(e))
     {
@@ -5092,13 +5167,14 @@ static void array_param(emitter *em, const ir_expr *e, unsigned long offset)
         t = desc_take(em);
         row_desc_build(em, e, t);
         load_frees(em);
-        out(em, "        by bmove b.%d,%s.%lu,$12\n", t, rm->in_frame ? "b" : "r", offset);
+        out(em, "        by bmove b.%d,%s.%" PRIu64 ",$12\n", t, rm->in_frame ? "b" : "r", offset);
         desc_free(em, t);
         return;
     }
     if (e->kind == IRX_SUB_ARR)
     {
-        value lo, hi;
+        value lo;
+        value hi;
         /* The bounds are worked out BEFORE the three words of the descriptor are taken: a
          * result that waits over a second call has the first free word, the descriptor
          * comes behind it (probe OC04 line 23: lo(1) waits in B.24B, the descriptor is
@@ -5116,7 +5192,7 @@ static void array_param(emitter *em, const ir_expr *e, unsigned long offset)
         }
         else if (e->a->kind == IRX_DESC)
         {
-            out(em, "        w%d := b.%ld\n", r - E_W1 + 1, (long)e->a->value);
+            out(em, "        w%d := b.%" PRId64 "\n", r - E_W1 + 1, (int64_t)e->a->value);
         }
         else if (e->a->kind == IRX_VAR)
         {
@@ -5125,7 +5201,7 @@ static void array_param(emitter *em, const ir_expr *e, unsigned long offset)
         }
         else
         {
-            out(em, "        w%d laddr b.%ld\n", r - E_W1 + 1, (long)e->a->value);
+            out(em, "        w%d laddr b.%" PRId64 "\n", r - E_W1 + 1, (int64_t)e->a->value);
         }
         out(em, "        w%d =: b.%d\n", r - E_W1 + 1, t);
         rm->ent[r].kind = WH_CONST; /* not empty, and never taken for a value */
@@ -5135,7 +5211,7 @@ static void array_param(emitter *em, const ir_expr *e, unsigned long offset)
         rm->zext[r] = 4;
         rm->stamp[r] = em->pos;
         load_frees(em);
-        out(em, "        by bmove b.%d,%s.%lu,$12\n", t, rm->in_frame ? "b" : "r", offset);
+        out(em, "        by bmove b.%d,%s.%" PRIu64 ",$12\n", t, rm->in_frame ? "b" : "r", offset);
         desc_free(em, t);
         return;
     }
@@ -5159,7 +5235,7 @@ static void array_param(emitter *em, const ir_expr *e, unsigned long offset)
             }
             else
             {
-                out(em, "        w%d laddr b.%ld\n", r - E_W1 + 1, (long)e->a->value);
+                out(em, "        w%d laddr b.%" PRId64 "\n", r - E_W1 + 1, (int64_t)e->a->value);
             }
         }
         rm->ent[r].kind = WH_CONST;
@@ -5169,10 +5245,10 @@ static void array_param(emitter *em, const ir_expr *e, unsigned long offset)
         rm->zext[r] = 4;
         rm->stamp[r] = em->pos;
         load_frees(em);
-        out(em, "        w%d =: %s.%lu\n", r - E_W1 + 1, rm->in_frame ? "b" : "r", offset);
-        val_const(&k, (long)e->lo);
+        out(em, "        w%d =: %s.%" PRIu64 "\n", r - E_W1 + 1, rm->in_frame ? "b" : "r", offset);
+        val_const(&k, (int64_t)e->lo);
         param_store(em, &k, 4, offset + 4);
-        val_const(&k, (long)e->hi);
+        val_const(&k, (int64_t)e->hi);
         param_store(em, &k, 4, offset + 8);
         return;
     }
@@ -5201,10 +5277,17 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
 {
     const ir_routine *callee = e->callee;
     struct regmem *rm = rm_of(em);
-    value arg[64], in;
+    value arg[64];
+    value in;
     char name[96];
-    int have[64], have_in = 0, i, copy_back = 0, in_turn = 1, filled = 0, in_frame;
-    long up = rm->frees_up;
+    int have[64];
+    int have_in = 0;
+    int i;
+    int copy_back = 0;
+    int in_turn = 1;
+    int filled = 0;
+    int in_frame;
+    int64_t up = rm->frees_up;
 
     /* An in-value that is the address of a module data-element is loaded straight into
      * W1 where its turn comes, like a constant (probe GEN08 line 36, "r1 pin":
@@ -5248,7 +5331,7 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
     rm->frees_up = 0;
     if (up)
     {
-        out(em, "        w add2 b.8,$%ld\n", up);
+        out(em, "        w add2 b.8,$%" PRId64 "\n", up);
         forget(rm, E_R);
     }
     /*
@@ -5344,7 +5427,7 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
         if (a->mode == IRA_DESC)
         {
             rm->in_frame = in_frame;
-            array_param(em, a->e, (unsigned long)a->offset);
+            array_param(em, a->e, (uint64_t)a->offset);
             rm->in_frame = 0;
         }
         else if (a->mode == IRA_WRITE)
@@ -5356,12 +5439,12 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
             if (!have[i])
             {
                 /* a call in this value steps over the slots stored so far */
-                rm->frees_up = filled && !in_frame ? (long)a->offset : 0;
+                rm->frees_up = filled && !in_frame ? (int64_t)a->offset : 0;
                 eval_src(em, a->e, &arg[i]); /* an address waits: addr_load */
                 rm->frees_up = 0;
             }
             rm->in_frame = in_frame;
-            param_store(em, &arg[i], (int)a->size, (unsigned long)a->offset);
+            param_store(em, &arg[i], (int)a->size, (uint64_t)a->offset);
             rm->in_frame = 0;
         }
         filled = 1;
@@ -5418,7 +5501,7 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
          */
         if (s < 4 && in.kind == V_CONST)
         {
-            in.k &= s == 1 ? 0xFFL : 0xFFFFL;
+            in.k &= s == 1 ? 0xFF : 0xFFFF;
             in.size = s; /* BY1 := 54B */
             load_value(em, &in, E_W1);
         }
@@ -5463,7 +5546,7 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
             int q;
             for (q = E_W1; q <= E_W4; q++)
             {
-                long st = rm->stamp[q];
+                int64_t st = rm->stamp[q];
                 forget(rm, q);
                 rm->stamp[q] = st;
             }
@@ -5511,7 +5594,7 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
     }
     if (up)
     { /* FREES back: see the head of this routine */
-        out(em, "        w add2 b.8,$-%ld\n", up);
+        out(em, "        w add2 b.8,$-%" PRId64 "\n", up);
         forget(rm, E_R);
         rm->frees_up = up; /* for the next call of the same value */
     }
@@ -5541,7 +5624,9 @@ static void copy_back_slot(emitter *em, const ir_expr *p, uint32_t offset, int s
          * value that stands in memory behind R (probe TX02: W2 := 2B; R := B.10B;
          * W MOVE R.30B,ia(W2); and for a component W2 := R.30B; R := r1;
          * W2 =: R.4B). The slot is a place through the pointer word B.10B. */
-        ir_expr loc, slot, st;
+        ir_expr loc;
+        ir_expr slot;
+        ir_expr st;
         memset(&loc, 0, sizeof loc);
         loc.kind = IRX_LOCAL;
         loc.size = 4;
@@ -5572,7 +5657,7 @@ static void copy_back_slot(emitter *em, const ir_expr *p, uint32_t offset, int s
     {
         load_frees(em); /* (an element is stored after its index: above) */
     }
-    out(em, "        %s move %s.%lu,%s\n", ty(size), in_frame ? "b" : "r", (unsigned long)offset,
+    out(em, "        %s move %s.%" PRIu64 ",%s\n", ty(size), in_frame ? "b" : "r", (uint64_t)offset,
         operand(p, dst, sizeof dst));
     write_note(em, p);
 }
@@ -5723,8 +5808,10 @@ static int std_call_plain(const ir_expr *e)
  * CALL instruction: gives the operand text. */
 static void std_arg(emitter *em, const ir_arg *a, char *src, size_t cap, value *defer)
 {
-    char dst[96], rn[16];
-    int t, r;
+    char dst[96];
+    char rn[16];
+    int t;
+    int r;
     value v;
     {
         const ir_expr *x = a->e;
@@ -5774,7 +5861,7 @@ static void std_arg(emitter *em, const ir_arg *a, char *src, size_t cap, value *
             if (x->kind == IRX_VAR)
             {
                 base_record(em, x->var);
-                snprintf(sa, sizeof sa, "r.%ld", (long)x->value);
+                snprintf(sa, sizeof sa, "r.%" PRId64, (int64_t)x->value);
             }
             else
             {
@@ -5828,11 +5915,11 @@ static void std_arg(emitter *em, const ir_arg *a, char *src, size_t cap, value *
                 rm_of(em)->busy[r] = 0;
                 if (x->a->kind == IRX_DESC)
                 {
-                    snprintf(sa, sizeof sa, "ind(b.%ld)", (long)x->a->value);
+                    snprintf(sa, sizeof sa, "ind(b.%" PRId64 ")", (int64_t)x->a->value);
                 }
                 else if (x->a->kind == IRX_LOCAL)
                 {
-                    snprintf(sa, sizeof sa, "b.%ld", (long)x->a->value);
+                    snprintf(sa, sizeof sa, "b.%" PRId64, (int64_t)x->a->value);
                 }
                 else
                 {
@@ -5899,7 +5986,9 @@ static void std_arg(emitter *em, const ir_arg *a, char *src, size_t cap, value *
 static void val_std_call(emitter *em, const ir_expr *e, value *res)
 {
     const ir_routine *callee = e->callee;
-    char ops[64 * 40], src[96], arg[64][96];
+    char ops[64 * 40];
+    char src[96];
+    char arg[64][96];
     value dv[64];
     int wait[64];
     size_t used = 0;
@@ -5976,15 +6065,19 @@ static int mon_call_plain(const ir_expr *e)
  */
 static void val_mon_call(emitter *em, const ir_expr *e)
 {
-    char ops[64 * 60], src[96], piece[64][200];
+    char ops[64 * 60];
+    char src[96];
+    char piece[64][200];
     value dv[64];
     int wait[64];
     size_t used = 0;
-    int i, t, count = 1;
+    int i;
+    int t;
+    int count = 1;
     if (e->a->kind == IRX_CONST)
     {
         t = temp_take(em, 4);
-        out(em, "        w move $%ld,b.%d\n", (long)e->a->value, t);
+        out(em, "        w move $%" PRId64 ",b.%d\n", (int64_t)e->a->value, t);
         snprintf(src, sizeof src, "b.%d", t);
     }
     else
@@ -6010,7 +6103,7 @@ static void val_mon_call(emitter *em, const ir_expr *e)
                 t = (int)em->temp_base + (int)em->slot_at[k];
             }
             rm->in_frame = 1;
-            array_param(em, a->e, (unsigned long)t);
+            array_param(em, a->e, (uint64_t)t);
             rm->in_frame = 0;
             snprintf(piece[i], sizeof piece[i], ",ind(b.%d),ind(b.%d),ind(b.%d)", t, t + 4, t + 8);
             count += 3;
@@ -6053,7 +6146,7 @@ static void val_mon_call(emitter *em, const ir_expr *e)
             rm->frees_up = 0;
             if (a->e->kind != IRX_CONST && !is_place(a->e) && !plain_expr(a->e) && wrap_expr(a->e))
             {
-                rm->frees_up = 20L + (4L * (long)(i + 1));
+                rm->frees_up = 20 + (4 * (int64_t)(i + 1));
             }
             /*
              * A VALUE THAT IS WORKED OUT STAYS IN ITS REGISTER UNTIL THE CALL
@@ -6117,7 +6210,8 @@ static int val_output(emitter *em, const ir_stmt *s)
      * in its turn, behind the format (val_call, "a call inside the value of a
      * parameter"; tests/oracle/be TS04 line 54, BE01 line 46: W ADD2 B.10B,44B) */
     int val_early = !is_input && !is_text && !plain_expr(s->e2) && !wrap_expr(s->e2);
-    value dev, val;
+    value dev;
+    value val;
 
     if (is_input && !is_text && !plain_expr(s->e2))
     {
@@ -6229,8 +6323,12 @@ static void compared(emitter *em, value *v)
 static void val_jump(emitter *em, const ir_expr *e, const char *target, label_state *ls, int when)
 {
     struct regmem *rm = rm_of(em);
-    value a, b;
-    char sa[96], sb[96], rn[16], skip[24];
+    value a;
+    value b;
+    char sa[96];
+    char sb[96];
+    char rn[16];
+    char skip[24];
     int r;
 
     if (!e)
@@ -6682,13 +6780,21 @@ static void text_side_build(emitter *em, const ir_expr *x, int d);
 static int val_fill_wide(emitter *em, const ir_expr *e)
 {
     struct regmem *rm = rm_of(em);
-    const ir_expr *val = e->a, *x = e->b, *arr = x->a;
-    int esz = (int)arr->size, in_frame = arr->kind != IRX_VAR;
-    long first = (long)arr->value + ((long)x->lo * esz);
-    long len = ((long)x->hi - (long)x->lo + 1) * esz;
-    char dsc[96], rn[16], skip[24];
+    const ir_expr *val = e->a;
+    const ir_expr *x = e->b;
+    const ir_expr *arr = x->a;
+    int esz = (int)arr->size;
+    int in_frame = arr->kind != IRX_VAR;
+    int64_t first = (int64_t)arr->value + ((int64_t)x->lo * esz);
+    int64_t len = ((int64_t)x->hi - (int64_t)x->lo + 1) * esz;
+    char dsc[96];
+    char rn[16];
+    char skip[24];
     value bv;
-    int r, d, i, taken = 0;
+    int r;
+    int d;
+    int i;
+    int taken = 0;
 
     if (val->kind != IRX_CONST)
     {
@@ -6711,7 +6817,7 @@ static int val_fill_wide(emitter *em, const ir_expr *e)
     savrg(em, E_W1 + 1);
     out(em, "        w2 clr\n");
     rm->busy[E_W1 + 1] = 1;
-    val_const(&bv, (long)val->value);
+    val_const(&bv, (int64_t)val->value);
     bv.size = esz;
     r = load_value(em, &bv, 0);
     rm->busy[E_W1 + 1] = 0;
@@ -6742,13 +6848,20 @@ static int val_fill_wide(emitter *em, const ir_expr *e)
 static int val_fill(emitter *em, const ir_expr *e)
 {
     struct regmem *rm = rm_of(em);
-    const ir_expr *val = e->a, *arr = e->b->a;
-    long len = (long)e->b->hi - (long)e->b->lo + 1;
+    const ir_expr *val = e->a;
+    const ir_expr *arr = e->b->a;
+    int64_t len = (int64_t)e->b->hi - (int64_t)e->b->lo + 1;
     int in_frame = arr->kind != IRX_VAR;
     ir_expr own; /* the value's own temporary, as a data-element */
-    value v, bv;
-    char dsc[96], rn[16], skip[24];
-    int r, d, i, taken = 0;
+    value v;
+    value bv;
+    char dsc[96];
+    char rn[16];
+    char skip[24];
+    int r;
+    int d;
+    int i;
+    int taken = 0;
 
     if (arr->kind != IRX_VAR && arr->kind != IRX_LOCAL)
     {
@@ -6764,7 +6877,7 @@ static int val_fill(emitter *em, const ir_expr *e)
          * TX03: 300 is BY3 := 54B, 65535 is 377B, 70000 is 160B, -200 is 70B, -129 is
          * 177B); a value from -128 to 255 is kept as it is (-1B and -5B, 250, 200, 128).
          * -128 itself was not measured and is kept. */
-        long k = (long)val->value;
+        int64_t k = (int64_t)val->value;
         if (k < -128 || k > 255)
         {
             k &= 255;
@@ -6813,9 +6926,10 @@ static int val_fill(emitter *em, const ir_expr *e)
     {
         int ra = giveout(em);
         snprintf(skip, sizeof skip, "M%d", own_label(em));
-        out(em, "        w%d laddr b.%ld\n", ra - E_W1 + 1, (long)arr->value + (long)e->b->lo);
+        out(em, "        w%d laddr b.%" PRId64 "\n", ra - E_W1 + 1,
+            (int64_t)arr->value + (int64_t)e->b->lo);
         out(em, "        w%d =: b.%d\n", ra - E_W1 + 1, d + 4);
-        out(em, "        w move $%ld,b.%d\n", len, d);
+        out(em, "        w move $%" PRId64 ",b.%d\n", len, d);
         out(em, "        if < go %s\n", skip);
         snprintf(dsc, sizeof dsc, "b.%d", d);
     }
@@ -6837,7 +6951,7 @@ static int val_fill(emitter *em, const ir_expr *e)
     for (i = 0; i < E_COUNT; i++)
     { /* 5 */
         const what *w = &rm->ent[i];
-        long first = (long)arr->value + (long)e->b->lo;
+        int64_t first = (int64_t)arr->value + (int64_t)e->b->lo;
         int hit = i >= E_W1 && i <= E_W4;
         if (!hit && w->kind == WH_ELEM && (w->var == NULL) == in_frame)
         {
@@ -6987,10 +7101,13 @@ static void text_side_build(emitter *em, const ir_expr *x, int d)
          *   else stops the compile by name in text_side_known.
          */
         struct regmem *rm = rm_of(em);
-        long lo = (long)x->b->value, hi = (long)x->c->value;
-        int ri, rj, rk;
+        int64_t lo = (int64_t)x->b->value;
+        int64_t hi = (int64_t)x->c->value;
+        int ri;
+        int rj;
+        int rk;
         ri = giveout(em);
-        out(em, "        w%d := $%ld\n", ri - E_W1 + 1, lo);
+        out(em, "        w%d := $%" PRId64 "\n", ri - E_W1 + 1, lo);
         rm->busy[ri] = 1;
         rj = giveout(em);
         sym_text(x->a, sym, sizeof sym);
@@ -6999,8 +7116,8 @@ static void text_side_build(emitter *em, const ir_expr *x, int d)
         rm->busy[rj] = 1;
         rk = giveout(em);
         rm->busy[ri] = rm->busy[rj] = 0;
-        out(em, "        w%d := $%ld\n", rk - E_W1 + 1, hi);
-        out(em, "        w%d + $%ld\n", rk - E_W1 + 1, 1 - lo);
+        out(em, "        w%d := $%" PRId64 "\n", rk - E_W1 + 1, hi);
+        out(em, "        w%d + $%" PRId64 "\n", rk - E_W1 + 1, 1 - lo);
         out(em, "        w%d =: b.%d\n", rk - E_W1 + 1, d);
         return;
     }
@@ -7027,9 +7144,9 @@ static void text_side_build(emitter *em, const ir_expr *x, int d)
         }
         else
         {
-            out(em, "        w add3 r%d,$%ld,b.%d\n", r - E_W1 + 1, (long)x->lo, d + 4);
+            out(em, "        w add3 r%d,$%" PRId64 ",b.%d\n", r - E_W1 + 1, (int64_t)x->lo, d + 4);
         }
-        out(em, "        w move $%ld,b.%d\n", (long)x->hi - (long)x->lo + 1, d);
+        out(em, "        w move $%" PRId64 ",b.%d\n", (int64_t)x->hi - (int64_t)x->lo + 1, d);
         return;
     }
     /*
@@ -7046,22 +7163,23 @@ static void text_side_build(emitter *em, const ir_expr *x, int d)
         int r = giveout(em);
         if (x->lo == 0)
         {
-            out(em, "        w%d laddr b.%ld\n", r - E_W1 + 1, (long)x->a->value);
+            out(em, "        w%d laddr b.%" PRId64 "\n", r - E_W1 + 1, (int64_t)x->a->value);
             out(em, "        w%d =: b.%d\n", r - E_W1 + 1, d + 4);
         }
         else
         {
-            out(em, "        w%d laddr b.%ld\n", r - E_W1 + 1, (long)x->a->value);
-            out(em, "        w add3 r%d,$%ld,b.%d\n", r - E_W1 + 1, (long)x->lo * (long)x->a->size,
-                d + 4);
+            out(em, "        w%d laddr b.%" PRId64 "\n", r - E_W1 + 1, (int64_t)x->a->value);
+            out(em, "        w add3 r%d,$%" PRId64 ",b.%d\n", r - E_W1 + 1,
+                (int64_t)x->lo * (int64_t)x->a->size, d + 4);
         }
     }
     else
     {
         sym_text(x->a, sym, sizeof sym);
-        out(em, "        w add3 $%s,$%ld,b.%d\n", sym, (long)x->lo * (long)x->a->size, d + 4);
+        out(em, "        w add3 $%s,$%" PRId64 ",b.%d\n", sym, (int64_t)x->lo * (int64_t)x->a->size,
+            d + 4);
     }
-    out(em, "        w move $%ld,b.%d\n", (long)x->hi - (long)x->lo + 1, d);
+    out(em, "        w move $%" PRId64 ",b.%d\n", (int64_t)x->hi - (int64_t)x->lo + 1, d);
 }
 
 /*
@@ -7090,8 +7208,12 @@ static void val_textrel(emitter *em, const ir_expr *e, int t)
 {
     struct regmem *rm = rm_of(em);
     const ir_expr *side[2];
-    char txt[2][96], skip[24];
-    int k, i, d, taken = 0;
+    char txt[2][96];
+    char skip[24];
+    int k;
+    int i;
+    int d;
+    int taken = 0;
 
     side[0] = e->a;
     side[1] = e->b;
@@ -7136,10 +7258,17 @@ static void val_textrel(emitter *em, const ir_expr *e, int t)
 static int val_text_move(emitter *em, const ir_expr *e)
 {
     struct regmem *rm = rm_of(em);
-    const ir_expr *src = e->a, *dst = e->b;
-    char sa[96], sb[96], skip[24];
-    int d, i, taken = 0, dst_row = 0;
-    long first, len;
+    const ir_expr *src = e->a;
+    const ir_expr *dst = e->b;
+    char sa[96];
+    char sb[96];
+    char skip[24];
+    int d;
+    int i;
+    int taken = 0;
+    int dst_row = 0;
+    int64_t first;
+    int64_t len;
 
     if (!text_side_known(src, 0) || !text_side_known(dst, 1))
     {
@@ -7225,12 +7354,12 @@ static int val_text_move(emitter *em, const ir_expr *e)
     {
         out(em, "%s:\n", skip);
     }
-    first = (long)dst->a->value + ((long)dst->lo * (long)dst->a->size); /* 4 */
-    len = ((long)dst->hi - (long)dst->lo + 1) * (long)dst->a->size;
+    first = (int64_t)dst->a->value + ((int64_t)dst->lo * (int64_t)dst->a->size); /* 4 */
+    len = ((int64_t)dst->hi - (int64_t)dst->lo + 1) * (int64_t)dst->a->size;
     if (dst->kind == IRX_SUB_ARR)
     { /* a part: its bounds are the two constants */
-        first = (long)dst->a->value + (long)dst->b->value;
-        len = (long)dst->c->value - (long)dst->b->value + 1;
+        first = (int64_t)dst->a->value + (int64_t)dst->b->value;
+        len = (int64_t)dst->c->value - (int64_t)dst->b->value + 1;
     }
     /* a side that is a component of a record went through R: R is loaded again by the
      * next statement (TM02 "modrec" line 21: R := address of r1 once more) */
@@ -7305,7 +7434,9 @@ static int val_text_move(emitter *em, const ir_expr *e)
  */
 static int val_list(emitter *em, const ir_expr *e)
 {
-    value vb, va, vo;
+    value vb;
+    value va;
+    value vo;
     int i;
     if (!plain_expr(e->a) || !plain_expr(e->b))
     {
@@ -7330,7 +7461,7 @@ static int val_list(emitter *em, const ir_expr *e)
             out(em, "        w test r1\n");
         }
         out(em, "        if = go M%d\n", n);
-        out(em, "        w move r2.0,r1.%ld\n", (long)e->value);
+        out(em, "        w move r2.0,r1.%" PRId64 "\n", (int64_t)e->value);
         out(em, "        w1 =: r2.0\n");
         out(em, "M%d:\n", n);
         forget_everything(em);
@@ -7385,7 +7516,8 @@ static void val_new_range(emitter *em, const ir_expr *lo_st, const ir_expr *hi_s
 {
     value v[2];
     const ir_expr *st[2];
-    char src[96], dst[96];
+    char src[96];
+    char dst[96];
     int i;
 
     st[0] = lo_st;
@@ -7475,7 +7607,8 @@ static int val_sub(emitter *em, const ir_stmt *s)
 {
     struct regmem *rm = rm_of(em);
     char a[96];
-    int i, kind;
+    int i;
+    int kind;
 
     switch (s->kind)
     {
@@ -7502,7 +7635,7 @@ static int val_sub(emitter *em, const ir_stmt *s)
         }
         out(em, "L%d:\n", em->label_base + s->label);
         out(em, "        entd\n");
-        out(em, "        l =: b.%lu\n", (unsigned long)s->slot);
+        out(em, "        l =: b.%" PRIu64 "\n", (uint64_t)s->slot);
         if (s->e)
         { /* W1 =: B.14B, the error value (CP 6.7) */
             out(em, "        w1 =: %s\n", operand(s->e, a, sizeof a));
@@ -7556,7 +7689,7 @@ static int val_sub(emitter *em, const ir_stmt *s)
         {
             out(em, "        clrk\n"); /* CP 2.4 */
         }
-        out(em, "        jumpg b.%lu\n", (unsigned long)s->slot);
+        out(em, "        jumpg b.%" PRIu64 "\n", (uint64_t)s->slot);
         return 1;
     case IRS_SUB_END:
         if (em->sub_depth <= 0)
@@ -7590,7 +7723,8 @@ static int val_sub(emitter *em, const ir_stmt *s)
 static int val_statement(emitter *em, const ir_stmt *s)
 {
     struct regmem *rm = rm_of(em);
-    char a[96], b[96];
+    char a[96];
+    char b[96];
     value v;
     int form;
 
@@ -7852,7 +7986,7 @@ static int val_statement(emitter *em, const ir_stmt *s)
         }
         if (s->e->kind == IRX_CONST)
         {
-            snprintf(a, sizeof a, "$%ld", (long)s->e->value);
+            snprintf(a, sizeof a, "$%" PRId64, (int64_t)s->e->value);
         }
         else
         {
@@ -7919,8 +8053,16 @@ static int val_statement(emitter *em, const ir_stmt *s)
          */
         struct regmem *m = rm;
         value sel;
-        char lim[24], tab[24], line[64], rn[16];
-        int size = (int)s->e->size, r, i, n_lim = -1, n_tab, other_used = 0;
+        char lim[24];
+        char tab[24];
+        char line[64];
+        char rn[16];
+        int size = (int)s->e->size;
+        int r;
+        int i;
+        int n_lim = -1;
+        int n_tab;
+        int other_used = 0;
         label_state *other = label_of(em, s->label);
 
         val_leaf(&sel, s->e);
@@ -7976,7 +8118,8 @@ static int val_statement(emitter *em, const ir_stmt *s)
         m->cases[m->ncases].limit_len = 0;
         if (n_lim >= 0)
         {
-            snprintf(line, sizeof line, "vd_%d:   .byte %ld\n", n_lim, (long)s->e2->value);
+            snprintf(line, sizeof line, "vd_%d:   .byte %" PRId64 "\n", n_lim,
+                     (int64_t)s->e2->value);
             grow(&m->cases[m->ncases].text, &m->cases[m->ncases].len, &m->cases[m->ncases].cap,
                  line, strlen(line));
             m->cases[m->ncases].limit_len = strlen(line);

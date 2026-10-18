@@ -123,11 +123,11 @@ static const char *packed_elem_operand(emitter *em, const ir_expr *p, value *inn
     }
     else if (p->a->kind == IRX_LOCAL)
     {
-        snprintf(base, sizeof base, "b.%ld", (long)p->a->value);
+        snprintf(base, sizeof base, "b.%" PRId64, (int64_t)p->a->value);
     }
     else
     {
-        snprintf(base, sizeof base, "ind(b.%ld)", (long)p->a->value);
+        snprintf(base, sizeof base, "ind(b.%" PRId64 ")", (int64_t)p->a->value);
     }
     if (!inner)
     {
@@ -167,15 +167,16 @@ static const char *packed_elem_operand(emitter *em, const ir_expr *p, value *inn
 static void packed_field_emit(emitter *em, const ir_expr *p, const char *word, int r)
 {
     struct regmem *rm = rm_of(em);
-    int n = r - E_W1 + 1, width = (int)p->lo;
+    int n = r - E_W1 + 1;
+    int width = (int)p->lo;
 
     if (width == 1)
     {
-        out(em, "        w%d getbi %s,$%ld\n", n, word, (long)p->value);
+        out(em, "        w%d getbi %s,$%" PRId64 "\n", n, word, (int64_t)p->value);
     }
     else
     {
-        out(em, "        w%d getbf %s,$%ld,$%d\n", n, word, (long)p->value, width);
+        out(em, "        w%d getbf %s,$%" PRId64 ",$%d\n", n, word, (int64_t)p->value, width);
     }
     if (p->hi)
     {
@@ -456,7 +457,9 @@ static int packed_jump(emitter *em, const ir_expr *e, const char *target, int wh
     value *inner;
     char op[96];
     ir_expr byte;
-    int r, n, from_top;
+    int r;
+    int n;
+    int from_top;
 
     if (e->kind == IRX_BITELEM)
     {
@@ -543,10 +546,14 @@ static void packed_forget_elements(emitter *em)
 static void packed_store(emitter *em, const ir_expr *e, value *res)
 {
     struct regmem *rm = rm_of(em);
-    const ir_expr *dst = e->b, *src = e->a;
-    char op[96], st[96];
-    value v, *din;
-    int r, size = (int)dst->size;
+    const ir_expr *dst = e->b;
+    const ir_expr *src = e->a;
+    char op[96];
+    char st[96];
+    value v;
+    value *din;
+    int r;
+    int size = (int)dst->size;
 
     if (dst->kind == IRX_BITFIELD)
     {
@@ -570,12 +577,12 @@ static void packed_store(emitter *em, const ir_expr *e, value *res)
         rm->busy[r] = 0;
         if (dst->lo == 1)
         {
-            out(em, "        w%d putbi %s,$%ld\n", r - E_W1 + 1, op, (long)dst->value);
+            out(em, "        w%d putbi %s,$%" PRId64 "\n", r - E_W1 + 1, op, (int64_t)dst->value);
         }
         else
         {
-            out(em, "        w%d putbf %s,$%ld,$%ld\n", r - E_W1 + 1, op, (long)dst->value,
-                (long)dst->lo);
+            out(em, "        w%d putbf %s,$%" PRId64 ",$%" PRId64 "\n", r - E_W1 + 1, op,
+                (int64_t)dst->value, (int64_t)dst->lo);
         }
         store_note(em, dst->a);
         /* A register whose value was CUT to the component's type no longer counts as
@@ -727,7 +734,9 @@ static void packed_incr(emitter *em, const ir_expr *e, int used, value *res)
     const char *op = e->kind == IRX_INCR ? "+" : "-";
     value *din;
     char word[96];
-    int r, n, width = (int)pl->lo;
+    int r;
+    int n;
+    int width = (int)pl->lo;
 
     if (pl->kind != IRX_BITFIELD || !(pl->a->kind == IRX_VAR && pl->a->shape == 1) || width < 2)
     {
@@ -738,9 +747,9 @@ static void packed_incr(emitter *em, const ir_expr *e, int used, value *res)
     asm_place(em, pl->a, din, word, sizeof word); /* R := address; R.K */
     r = giveout(em);
     n = r - E_W1 + 1;
-    out(em, "        w%d getbf %s,$%ld,$%d\n", n, word, (long)pl->value, width);
+    out(em, "        w%d getbf %s,$%" PRId64 ",$%d\n", n, word, (int64_t)pl->value, width);
     out(em, "        w%d %s $1\n", n, op);
-    out(em, "        w%d putbf %s,$%ld,$%d\n", n, word, (long)pl->value, width);
+    out(em, "        w%d putbf %s,$%" PRId64 ",$%d\n", n, word, (int64_t)pl->value, width);
     if (pl->hi)
     {
         out(em, "        w sha r%d,$%d\n", n, 32 - width);
@@ -794,10 +803,16 @@ static void packed_incr(emitter *em, const ir_expr *e, int used, value *res)
 static int packed_change(emitter *em, const ir_expr *e, value *res)
 {
     struct regmem *rm = rm_of(em);
-    const ir_expr *pl = e->b, *src = e->a;
-    value v, *din;
+    const ir_expr *pl = e->b;
+    const ir_expr *src = e->a;
+    value v;
+    value *din;
     char word[96];
-    int rv = 0, ro, size = (int)pl->size, width = (int)pl->lo, was;
+    int rv = 0;
+    int ro;
+    int size = (int)pl->size;
+    int width = (int)pl->lo;
+    int was;
 
     if (pl->kind != IRX_BITFIELD)
     {
@@ -889,11 +904,12 @@ static int packed_change(emitter *em, const ir_expr *e, value *res)
     rm->busy[ro] = 0;
     if (width == 1) /* one bit: PUTBI (PKU23 107B), as in packed_store */
     {
-        out(em, "        w%d putbi %s,$%ld\n", rv - E_W1 + 1, word, (long)pl->value);
+        out(em, "        w%d putbi %s,$%" PRId64 "\n", rv - E_W1 + 1, word, (int64_t)pl->value);
     }
     else
     {
-        out(em, "        w%d putbf %s,$%ld,$%d\n", rv - E_W1 + 1, word, (long)pl->value, width);
+        out(em, "        w%d putbf %s,$%" PRId64 ",$%d\n", rv - E_W1 + 1, word, (int64_t)pl->value,
+            width);
     }
     if (was == 0 && rv)
     {

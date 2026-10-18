@@ -37,7 +37,7 @@
  */
 static int own_label(emitter *em)
 {
-    long *la = (long *)realloc(em->label_addr, ((size_t)em->nlabels + 2u) * sizeof *la);
+    int64_t *la = (int64_t *)realloc(em->label_addr, ((size_t)em->nlabels + 2u) * sizeof *la);
     if (la == NULL)
     {
         /* out of memory: the unit is refused; the label number is still handed out and
@@ -114,10 +114,12 @@ static void label_fwd(emitter *em, int l); /* below, in front of cond_bool */
 
 static int bool_value(emitter *em, const ir_expr *e)
 {
-    const ir_expr *a = e->a, *b = e->b;
+    const ir_expr *a = e->a;
+    const ir_expr *b = e->b;
     const char *op;
     const ir_var *t;
-    int lf, lend;
+    int lf;
+    int lend;
 
     switch (e->kind)
     {
@@ -459,7 +461,7 @@ static const ir_expr *byte_elem(const ir_expr *e)
 
 /* The word that holds the address index 0 of a module array would have: `off` bytes
  * from the start of the data-element, an even number. */
-static int base_word(emitter *em, const ir_var *var, long off)
+static int base_word(emitter *em, const ir_var *var, int64_t off)
 {
     char w[28];
     /* RULE: the address for index 0 of an IMPORTED array is its name, with nothing
@@ -506,7 +508,7 @@ static int base_word(emitter *em, const ir_var *var, long off)
  * LIMIT: BYTES of the module with a lowest index above 0; the callers refuse a positive
  * odd distance (a negative odd lowest index, which is a warning of PLANC-100 F).
  */
-static long bytes_index0(long off)
+static int64_t bytes_index0(int64_t off)
 {
     return off % 2 != 0 ? off + 1 : off;
 }
@@ -877,7 +879,8 @@ static int is_elem_operand(const emitter *em, const ir_expr *e)
  * where the rule and its evidence stand. */
 static int bytes_operand(const emitter *em, const ir_expr *e)
 {
-    const ir_expr *b = byte_elem(e), *idx;
+    const ir_expr *b = byte_elem(e);
+    const ir_expr *idx;
     if (b == NULL || b->a == NULL)
     {
         return 0;
@@ -1080,14 +1083,25 @@ static const ir_expr *elem_value(const ir_expr *value)
 
 static void elem_store(emitter *em, const ir_expr *st)
 {
-    const ir_expr *value = st->a, *src = NULL;
-    elem el, sel;
+    const ir_expr *value = st->a;
+    const ir_expr *src = NULL;
+    elem el;
+    elem sel;
     int32_t v = 0;
-    int constant, plain, form, taken = 0;
-    int vi = W_NONE, vi_t = 0; /* the index of the value, when it is an element */
-    int vi_slot = 0;           /* vi_t was taken by the hook of emit100_pair.inc */
-    int va = W_NONE, va_t = 0; /* a value that is worked out */
-    int pi = W_NONE, pi_t = 0; /* the index of the place */
+    int constant;
+    int plain;
+    int form;
+    int taken = 0;
+    /* the index of the value, when it is an element */
+    int vi = W_NONE;
+    int vi_t = 0;
+    int vi_slot = 0; /* vi_t was taken by the hook of emit100_pair.inc */
+    /* a value that is worked out */
+    int va = W_NONE;
+    int va_t = 0;
+    /* the index of the place */
+    int pi = W_NONE;
+    int pi_t = 0;
 
     if (!elem_of(em, st->b, &el))
     {
@@ -1309,10 +1323,13 @@ static void elem_store(emitter *em, const ir_expr *st)
  */
 static void desc_arg(emitter *em, const ir_expr *e, int k)
 {
-    int32_t lo, hi;
+    int32_t lo;
+    int32_t hi;
     int word = -1;
-    int local_d = 0, local = 0; /* an array declared in the routine: its word */
-    const ir_var *arr = NULL;   /* the array, for the word with its highest index */
+    /* an array declared in the routine: its word */
+    int local_d = 0;
+    int local = 0;
+    const ir_var *arr = NULL; /* the array, for the word with its highest index */
 
     if (em->why)
     {
