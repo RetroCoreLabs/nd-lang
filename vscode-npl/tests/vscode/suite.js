@@ -114,6 +114,7 @@ exports.run = async function run() {
     const lst = await until(() => vscode.window.visibleTextEditors.find((e) => e.document.uri.scheme === 'npl-lst'), 8000);
     check(lst !== undefined, 'a listing tab opens');
     if (lst !== undefined) {
+        check(lst.document.languageId === 'maclist', 'the listing has the language maclist (colouring), is ' + lst.document.languageId);
         const rows = await until(() => (/000001\s+044377\s+\|H\.\|/.test(lst.document.getText()) ? lst.document.getText() : undefined), 8000);
         check(rows !== undefined, 'the listing has address, octal word and ascii of LDA V: ' + JSON.stringify(lst.document.getText().slice(0, 400)));
         const edit4 = new vscode.WorkspaceEdit();
@@ -121,6 +122,39 @@ exports.run = async function run() {
         await vscode.workspace.applyEdit(edit4);
         const after = await until(() => (/170405/.test(lst.document.getText()) ? lst.document.getText() : undefined), 6000);
         check(after !== undefined, 'the listing follows the edit (SAA 5 is 170405)');
+    }
+
+    // 8. both previews open at once, several edits in a row
+    await vscode.window.showTextDocument(doc3, vscode.ViewColumn.One);
+    await vscode.commands.executeCommand('npl.showMac');
+    const docOf = (scheme) => vscode.workspace.textDocuments.find((d) => d.uri.scheme === scheme);
+    await until(() => (docOf('npl-mac') && docOf('npl-lst') ? true : undefined), 8000);
+    check(docOf('npl-mac') !== undefined && docOf('npl-lst') !== undefined, 'the MAC tab and the listing tab are open together');
+    const lst2 = { document: docOf('npl-lst') };
+    const mac2 = { document: docOf('npl-mac') };
+    for (const v of ['7', '12', '33']) {
+        await vscode.window.showTextDocument(doc3, vscode.ViewColumn.One);
+        const e = new vscode.WorkspaceEdit();
+        const line = doc3.lineAt(2).text;
+        e.replace(doc3.uri, new vscode.Range(2, 0, 2, line.length), 'S: A:=' + v);
+        await vscode.workspace.applyEdit(e);
+        const okMac = mac2 && await until(() => (mac2.document.getText().includes('SAA           ' + v) ? true : undefined), 6000);
+        const okLst = lst2 && await until(() => (lst2.document.getText().includes('SAA           ' + v) ? true : undefined), 6000);
+        check(okMac === true && okLst === true, 'with both open, A:=' + v + ' reaches the MAC tab (' + okMac + ') and the listing (' + okLst + ')');
+    }
+
+    // 9. key by key, the way a person types, with both tabs open
+    {
+        const ed = await vscode.window.showTextDocument(doc3, vscode.ViewColumn.One);
+        ed.selection = new vscode.Selection(3, 0, 3, 0);
+        for (const ch of 'A:=777\n'.split('')) {
+            await vscode.commands.executeCommand('type', { text: ch });
+            await sleep(120);
+        }
+        const typed = doc3.getText();
+        const okL = await until(() => (docOf('npl-lst').getText().includes('LDA          (777') ? true : undefined), 8000);
+        const okM = await until(() => (docOf('npl-mac').getText().includes('LDA          (777') ? true : undefined), 8000);
+        check(typed.includes('A:=777') && okL === true && okM === true, 'typed key by key: MAC tab ' + okM + ', listing ' + okL + ': ' + JSON.stringify(docOf('npl-lst').getText().slice(0, 300)));
     }
 
     console.log(checks + ' checks, ' + failed + ' failed');

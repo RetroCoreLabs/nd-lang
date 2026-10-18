@@ -1,0 +1,43 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "MAC listing",
+  "scopeName": "source.maclist",
+  "patterns": [
+    { "include": "#header" },
+    { "include": "#row" },
+    { "include": "#continuation" },
+    { "include": "#message" }
+  ],
+  "repository": {
+    "header": {
+      "comment": "The two lines at the top of a listing (mac -L): the column names and the dashes under them.",
+      "match": "^(source\\s+addr\\s+emitted words \\(octal\\)\\s+ascii\\s+statement|-{10,}[- ]*)$",
+      "name": "comment.line.header.maclist"
+    },
+    "row": {
+      "comment": "file:line, address, up to six words in octal, |the two characters of each word|, then the MAC statement.",
+      "match": "^(\\S+:\\d+)\\s+([0-7]{6})((?:\\s+[0-7]{6}){0,6})(\\s+\\|.{1,12}\\|)?(\\s.*)?$",
+      "captures": {
+        "1": { "name": "entity.name.filename.maclist" },
+        "2": { "name": "constant.numeric.address.maclist" },
+        "3": { "name": "constant.numeric.octal.word.maclist" },
+        "4": { "name": "string.quoted.ascii.maclist" },
+        "5": { "patterns": [ { "include": "source.mac" } ] }
+      }
+    },
+    "continuation": {
+      "comment": "The next row of a statement that emitted more than six words: no file:line, the address of its first word.",
+      "match": "^\\s+([0-7]{6})((?:\\s+[0-7]{6}){1,6})(\\s+\\|.{1,12}\\|)\\s*$",
+      "captures": {
+        "1": { "name": "constant.numeric.address.maclist" },
+        "2": { "name": "constant.numeric.octal.word.maclist" },
+        "3": { "name": "string.quoted.ascii.maclist" }
+      }
+    },
+    "message": {
+      "comment": "A line of the compiler or the assembler that starts with %.",
+      "match": "^%.*$",
+      "name": "comment.line.percentage.maclist"
+    }
+  }
+}

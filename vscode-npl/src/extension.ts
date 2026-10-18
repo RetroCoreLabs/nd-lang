@@ -312,7 +312,8 @@ async function showBeside(preview: MacPreview, language: string): Promise<void> 
     const source = editor.document.uri;
     preview.open.add(source.toString());
     const doc = await vscode.workspace.openTextDocument(preview.uriFor(source));
-    await vscode.languages.setTextDocumentLanguage(doc, language);
+    // The ending of the name gives the language (.mac, .lst); setting it again would close and open the document inside VS Code.
+    if (doc.languageId !== language) await vscode.languages.setTextDocumentLanguage(doc, language);
     const left = vscode.workspace.getConfiguration('npl').get<string>('preview.position', 'right') === 'left';
     if (!left) {
         await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true, preview: false });
@@ -342,7 +343,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         vscode.commands.registerCommand('npl.assemble', () => runCommand('assemble')),
         vscode.commands.registerCommand('npl.run', () => runCommand('run')),
         vscode.commands.registerCommand('npl.showMac', () => showBeside(macPreview, 'mac')),
-        vscode.commands.registerCommand('npl.showListing', () => showBeside(listingPreview, 'plaintext')),
+        vscode.commands.registerCommand('npl.showListing', () => showBeside(listingPreview, 'maclist')),
         vscode.workspace.registerTextDocumentContentProvider(PREVIEW_SCHEME, macPreview),
         vscode.workspace.registerTextDocumentContentProvider(LISTING_SCHEME, listingPreview),
         vscode.workspace.onDidChangeTextDocument((e) => {
@@ -351,9 +352,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
                 listingPreview.refresh(e.document.uri);
             }
         }),
+        // Setting the language of a preview closes and opens its document again inside VS Code: only a preview that no tab shows any more is
+        // forgotten, otherwise it would stop following the text.
         vscode.workspace.onDidCloseTextDocument((d) => {
-            if (d.uri.scheme === PREVIEW_SCHEME) macPreview.open.delete(d.uri.query);
-            if (d.uri.scheme === LISTING_SCHEME) listingPreview.open.delete(d.uri.query);
+            const preview = d.uri.scheme === PREVIEW_SCHEME ? macPreview : d.uri.scheme === LISTING_SCHEME ? listingPreview : undefined;
+            if (preview === undefined) return;
+            const shown = vscode.window.tabGroups.all.some((g) => g.tabs.some((t) => t.input instanceof vscode.TabInputText && t.input.uri.toString() === d.uri.toString()));
+            if (!shown) preview.open.delete(d.uri.query);
         }),
         vscode.debug.registerDebugConfigurationProvider('npl', new NplDebugConfigurationProvider()),
         vscode.debug.registerDebugAdapterDescriptorFactory('npl', new NplDebugAdapterDescriptorFactory()),
