@@ -1,0 +1,8 @@
+
+SUBR S
+GOSW L1,L2,L3
+L1: A:=1
+L2: A:=2
+L3: A:=3
+RBUS
+@EOF

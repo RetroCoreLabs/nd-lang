@@ -228,3 +228,31 @@ Every `IF` needs its `FI`, and every `DO` and `FOR` its `OD`.
 ## Try it
 
 Write an `IF` inside an `IF` and look at the labels: `,0001`, `,0002`, and so on. Where is each one placed?
+
+**Answer.**
+
+<!-- file: ch06/T0607.npl -->
+```text
+SUBR S
+IF A=0 THEN
+  IF T=0 THEN A:=1 FI
+FI
+RBUS
+```
+
+<!-- file: ch06/T0607.mac -->
+```text
+JAF           ,0001
+SKP       DT  EQL
+JMP           ,0002
+SAA           1
+              ,0002=*
+              ,0001=*
+)FILL
+)KILL ,0001 ,0002
+```
+
+The outer `IF` makes `,0001` (the first label the compiler makes) and the inner one `,0002`, but they are placed in the
+opposite order: `,0002=*` comes first, at the inner `FI`, and `,0001=*` after it, at the outer `FI`. The numbers follow the
+order the compiler makes the labels, not the order they stand in the code. The inner test is against `T` and zero, so it
+is `SKP DT EQL` with no `SAT` before it.

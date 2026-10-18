@@ -175,3 +175,31 @@ start with any operator except for the MIN and GOSW operators").
 ## Try it
 
 Write `A:=V+5*W` and then `A:=W*5+V`. Which one gives `(V+5)*W`, and what does the other give?
+
+**Answer.**
+
+<!-- file: ch05/T0507.npl -->
+```text
+SUBR S
+INTEGER V,W
+A:=V+5*W
+A:=W*5+V
+RBUS
+```
+
+<!-- file: ch05/T0507.mac -->
+```text
+V=*;0
+W=*;0
+LDA           V
+AAA           5
+MPY           W
+LDA           W
+MPY          (5
+ADD           V
+)FILL
+)KILL V W
+```
+
+The first is `(V+5)*W`: `LDA V`, `AAA 5`, `MPY W`. The second is `(W*5)+V`: `LDA W`, `MPY (5`, `ADD V`. The multiply has no form with
+the number inside the instruction, so the `5` is a literal `(5`.

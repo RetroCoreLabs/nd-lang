@@ -1,0 +1,17 @@
+
+RADD  SA  DP
+JMP           L1
+JMP           L2
+JMP           L3
+              L1=*
+SAA           1
+              L2=*
+SAA           2
+              L3=*
+SAA           3
+)FILL
+)KILL L1 L2 L3
+%
+)LINE
+%
+

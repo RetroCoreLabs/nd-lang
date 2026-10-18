@@ -1,0 +1,8 @@
+
+INTEGER G
+SUBR S
+INTEGER V
+A:=G
+A:=V
+RBUS
+@EOF

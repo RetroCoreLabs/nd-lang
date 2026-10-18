@@ -107,3 +107,26 @@ TAB=*
 ## Try it
 
 Declare an array of 20 and read element 7 into `A` with `A:=AR(7)`. What do you see in the MAC text?
+
+**Answer.**
+
+<!-- file: ch09/T0904.npl -->
+```text
+SUBR S
+INTEGER ARRAY AR(20)
+A:=AR(7)
+RBUS
+```
+
+<!-- file: ch09/T0904.mac -->
+```text
+AR=*
+*20/
+SAX           7
+LDA ,X I     (AR
+)FILL
+)KILL AR
+```
+
+`SAX 7` puts the index in `X`, and `LDA ,X I (AR` reads the element. The array takes `*20/` words: 20 in octal, which is
+sixteen, because the size is a number like any other.

@@ -253,3 +253,26 @@ STZ           V
 ## Try it
 
 Write the statement `V:=A+1` and, next to it, `A=:V`. Compile both and compare. Which one changes `V`?
+
+**Answer.**
+
+<!-- file: ch04/T0411.npl -->
+```text
+SUBR S
+INTEGER V
+V:=A+1
+A=:V
+RBUS
+```
+
+<!-- file: ch04/T0411.mac -->
+```text
+V=*;0
+LDA           V
+COPY  SA  DA  AD1
+STA           V
+)FILL
+)KILL V
+```
+
+Only `A=:V` changes `V` (`STA V`). `V:=A+1` loads `V` (`LDA V`) and then adds 1 to `A` (`COPY SA DA AD1`); `V` stays as it was.

@@ -134,5 +134,25 @@ share a line. `T:=A` copies register `A` into register `T`: `COPY SA DT` (copy f
 
 ## Try it
 
-Change `A:=5` to `A:=7` and compile. Which line of the MAC text changes? Then write `T:=5` instead. What
-does the compiler write now? (Chapter 3 shows `X:=5`.)
+Change `A:=5` to `A:=7` and compile. Which line of the MAC text changes? Then write `T:=5` too. What
+does the compiler write? (Chapter 3 shows `X:=5`.)
+
+**Answer.**
+
+<!-- file: ch01/T0104.npl -->
+```text
+SUBR S
+A:=7
+T:=5
+RBUS
+```
+
+<!-- file: ch01/T0104.mac -->
+```text
+SAA           7
+SAT           5
+)FILL
+```
+
+Only the number in the `SAA` line changes. `T:=5` is `SAT 5`: the same "set" instruction with the register in the
+last letter (`SAA` for `A`, `SAT` for `T`, `SAX` for `X`).

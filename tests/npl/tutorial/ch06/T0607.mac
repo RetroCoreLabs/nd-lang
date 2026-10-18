@@ -1,0 +1,13 @@
+
+JAF           ,0001
+SKP       DT  EQL
+JMP           ,0002
+SAA           1
+              ,0002=*
+              ,0001=*
+)FILL
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

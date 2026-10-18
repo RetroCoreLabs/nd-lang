@@ -46,3 +46,7 @@ This needs an `nd100x` built with the debugger. The Windows build of `nd100x` th
 
 Open `tests/npl/tutorial/ch04/T0404.npl`, run **NPL: compile**, and open the `.mac` file that appears
 beside it. Is it the same as the block in chapter 4?
+
+**Answer.** It should be. The block in chapter 4 is the file the real compiler wrote, and the test `npl_tutorial` checks
+that `npl` writes the same bytes. The extension runs `npl --messages=modern`, which changes only the messages, not the
+MAC text.

@@ -1,0 +1,7 @@
+
+SUBR S
+A:=17
+@DEC
+A:=17
+RBUS
+@EOF

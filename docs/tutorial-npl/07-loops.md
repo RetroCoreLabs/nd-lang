@@ -194,3 +194,36 @@ label only exists inside a routine and is removed at its end (manual 3.1.1).
 
 Rewrite the `FOR` loop of the first example as a `DO ... WHILE ... OD` loop and compare the MAC text of the
 two. Are they the same?
+
+**Answer.**
+
+<!-- file: ch07/T0706.npl -->
+```text
+SUBR S
+X:=0
+DO
+  WHILE X<=5
+  A:=A+1
+  X:=X+1
+OD
+RBUS
+```
+
+<!-- file: ch07/T0706.mac -->
+```text
+COPY      DX
+              ,0001=*
+SAT           5
+SKP   SX  DT  GRE
+JMP           ,0002
+COPY  SA  DA  AD1
+COPY  SX  DX  AD1
+JMP           ,0001
+              ,0002=*
+)FILL
+)KILL ,0001 ,0002
+```
+
+The loop has the same shape as the `FOR` (the same labels, the same `SKP SX DT GRE` test), but not the same text: the
+`FOR` steps with `AAX 1`, and `X:=X+1` is `COPY SX DX AD1`. The start is the same, `COPY DX`. (The `FOR` example used
+`X:=0`; this one repeats the `X:=0` before the `DO`.)

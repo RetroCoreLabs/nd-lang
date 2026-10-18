@@ -1,0 +1,11 @@
+
+G=*;0
+V=*;0
+LDA    I     (G
+LDA           V
+)FILL
+)KILL V
+%
+)LINE
+%
+

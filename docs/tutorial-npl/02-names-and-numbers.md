@@ -183,4 +183,49 @@ first SINTRAN source set mention `SYMBOL` (`docs/npl/language.md`, section 2).
 
 ## Try it
 
-Declare `INTEGER ONE:=1, TWO:=2` and load both into `A` in turn. Write `A:=17` with `@DEC` and without, and compare the two MAC lines.
+Declare `INTEGER ONE:=1, TWO:=2` and load both. Write `A:=17` with `@DEC` and without, and compare the two MAC lines.
+
+**Answer.**
+
+<!-- file: ch02/T0208.npl -->
+```text
+SUBR S
+INTEGER ONE:=1,TWO:=2
+A:=ONE
+T:=TWO
+RBUS
+```
+
+<!-- file: ch02/T0208.mac -->
+```text
+,ONE=*
+1
+TWO=*
+2
+LDA           ,ONE
+LDT           TWO
+)FILL
+)KILL ,ONE TWO
+```
+
+`TWO` is an ordinary name, but `ONE` is a word of MAC (it is used in the bit instruction `BSET ONE`), so the compiler
+writes it as `,ONE`, with a comma in front (chapter 9 explains the comma). You write `ONE` in NPL as usual.
+
+<!-- file: ch02/T0209.npl -->
+```text
+SUBR S
+A:=17
+@DEC
+A:=17
+RBUS
+```
+
+<!-- file: ch02/T0209.mac -->
+```text
+SAA           17
+SAA           21
+)FILL
+```
+
+Without `@DEC`, `17` is octal seventeen and the MAC text says `17`. With `@DEC` it is decimal seventeen, and the MAC text
+says `21`, which is seventeen in octal.

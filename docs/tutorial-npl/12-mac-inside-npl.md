@@ -73,3 +73,23 @@ The lines between are copied as they stand, with their leading blanks. The block
 
 Write `*LDA 5` and `A:=5` in a row and compare the MAC text. Both load something into `A`; are the
 instructions the same?
+
+**Answer.**
+
+<!-- file: ch12/T1203.npl -->
+```text
+SUBR S
+*LDA 5
+A:=5
+RBUS
+```
+
+<!-- file: ch12/T1203.mac -->
+```text
+LDA 5
+SAA           5
+)FILL
+```
+
+No. `*LDA 5` is the MAC instruction `LDA 5`: load `A` from the memory word at address 5. `A:=5` is `SAA 5`: put the number 5
+in `A`.

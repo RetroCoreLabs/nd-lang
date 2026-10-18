@@ -112,3 +112,29 @@ in `TAD`, a double in `AD`, a single word in `A`.
 ## Try it
 
 Declare `REAL PI:=3.1415` and a second real, and write `TAD:=PI*TWO` in a routine. What is the MAC text?
+
+**Answer.**
+
+<!-- file: ch17/T1705.npl -->
+```text
+SUBR S
+REAL PI:=3.1415
+REAL TWO:=2.0
+TAD:=PI*TWO
+RBUS
+```
+
+<!-- file: ch17/T1705.mac -->
+```text
+PI=*
+[3.1415
+TWO=*
+[2.0
+LDF           PI
+FMU           TWO
+)FILL
+)KILL PI TWO
+```
+
+`LDF PI` loads the first real into `TAD` and `FMU TWO` multiplies it by the second. Each real is written as
+`name=*` and then the floating constant (`[3.1415`).

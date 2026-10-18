@@ -1,0 +1,10 @@
+
+SUBR S
+X:=0
+DO
+  WHILE X<=5
+  A:=A+1
+  X:=X+1
+OD
+RBUS
+@EOF

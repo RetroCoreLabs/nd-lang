@@ -1,0 +1,15 @@
+
+V=*;0
+W=*;0
+LDA           V
+AAA           5
+MPY           W
+LDA           W
+MPY          (5
+ADD           V
+)FILL
+)KILL V W
+%
+)LINE
+%
+

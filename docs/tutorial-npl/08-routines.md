@@ -128,3 +128,32 @@ JMP    I     (OTHER
 
 Put two routines in a file where the first calls the second with two variables, then add a third routine
 that the first calls too. Compare how each `JPL` is written.
+
+**Answer.**
+
+<!-- file: ch08/T0805.npl -->
+```text
+SUBR S
+INTEGER V,W
+S: CALL OTHER (V,W)
+CALL THIRD
+EXIT
+RBUS
+```
+
+<!-- file: ch08/T0805.mac -->
+```text
+V=*;0
+W=*;0
+              S=*
+JPL    I     (OTHER
+              V
+W
+JPL    I     (THIRD
+EXIT
+)FILL
+)KILL V W
+```
+
+Both calls are `JPL I (name`. The call with parameters is followed by the two parameter words (`V`, `W`); the call
+without parameters has nothing after it. (`OTHER` and `THIRD` are not defined in this file, so only the calls show.)

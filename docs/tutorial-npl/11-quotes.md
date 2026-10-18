@@ -88,3 +88,27 @@ COPY  DT  SA
 ## Try it
 
 Declare `INTEGER V,W` and write `A:="V"` and `T:="W-V"`. Read the MAC lines. What is the second one?
+
+**Answer.**
+
+<!-- file: ch11/T1103.npl -->
+```text
+SUBR S
+INTEGER V,W
+A:="V"
+T:="W-V"
+RBUS
+```
+
+<!-- file: ch11/T1103.mac -->
+```text
+V=*;0
+W=*;0
+LDA          (V
+LDT          (W-V
+)FILL
+)KILL V W
+```
+
+The second is `LDT (W-V`: `T` gets the value of the expression `W-V`, the distance between the two variables, worked
+out by the assembler.

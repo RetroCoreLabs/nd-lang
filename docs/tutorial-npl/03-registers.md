@@ -138,3 +138,31 @@ The message gives a line number (one more than the source line, in all the examp
 
 Write `B:=100` and `B:=300` (octal) in a routine. One is inside the range of `B` and one is not. Compile and
 read the messages.
+
+**Answer.**
+
+<!-- file: ch03/T0305.npl -->
+```text
+SUBR S
+B:=100
+B:=300
+RBUS
+```
+
+<!-- file: ch03/T0305.mac -->
+```text
+SAB           100
+
+)FILL
+```
+
+<!-- file: ch03/T0305.diag -->
+```text
+4 IN S ERROR, ILL. OPERATION  -B-
+
+- END OF COMPILATION
+1 ERRORS DETECTED
+```
+
+`B:=100` is `SAB 100`. `B:=300` is refused with `ILL. OPERATION -B-`, and no line is written for it: 300 octal is
+outside -200 to 177.

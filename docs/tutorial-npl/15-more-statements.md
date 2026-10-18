@@ -115,3 +115,33 @@ REXO  ST  DA
 ## Try it
 
 Write a `GOSW` with three labels and check that the table has three `JMP` words.
+
+**Answer.**
+
+<!-- file: ch15/T1504.npl -->
+```text
+SUBR S
+GOSW L1,L2,L3
+L1: A:=1
+L2: A:=2
+L3: A:=3
+RBUS
+```
+
+<!-- file: ch15/T1504.mac -->
+```text
+RADD  SA  DP
+JMP           L1
+JMP           L2
+JMP           L3
+              L1=*
+SAA           1
+              L2=*
+SAA           2
+              L3=*
+SAA           3
+)FILL
+)KILL L1 L2 L3
+```
+
+`RADD SA DP` is followed by three `JMP` lines, one per label.

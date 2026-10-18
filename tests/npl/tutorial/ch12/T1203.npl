@@ -1,0 +1,4 @@
+SUBR S
+*LDA 5
+A:=5
+RBUS

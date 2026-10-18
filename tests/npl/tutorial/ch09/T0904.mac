@@ -1,0 +1,11 @@
+
+AR=*
+*20/
+SAX           7
+LDA ,X I     (AR
+)FILL
+)KILL AR
+%
+)LINE
+%
+

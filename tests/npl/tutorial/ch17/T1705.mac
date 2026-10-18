@@ -1,0 +1,13 @@
+
+PI=*
+[3.1415
+TWO=*
+[2.0
+LDF           PI
+FMU           TWO
+)FILL
+)KILL PI TWO
+%
+)LINE
+%
+

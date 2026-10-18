@@ -1,0 +1,13 @@
+
+,ONE=*
+1
+TWO=*
+2
+LDA           ,ONE
+LDT           TWO
+)FILL
+)KILL ,ONE TWO
+%
+)LINE
+%
+

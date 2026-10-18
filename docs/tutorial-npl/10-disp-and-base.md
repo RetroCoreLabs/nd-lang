@@ -78,3 +78,28 @@ from the address in `B` plus the distance of `K1` from the start.
 
 Declare `INTEGER G` before the `SUBR` and read it with `A:=G`. Compare the MAC line with `A:=V` for a
 variable inside the routine.
+
+**Answer.**
+
+<!-- file: ch10/T1003.npl -->
+```text
+INTEGER G
+SUBR S
+INTEGER V
+A:=G
+A:=V
+RBUS
+```
+
+<!-- file: ch10/T1003.mac -->
+```text
+G=*;0
+V=*;0
+LDA    I     (G
+LDA           V
+)FILL
+)KILL V
+```
+
+The global `G` is read through a literal, `LDA I (G`; the variable `V` inside the routine is read directly, `LDA V`.
+Also, `)KILL` removes only `V` at the end of the routine; `G` stays.
