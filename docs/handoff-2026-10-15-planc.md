@@ -39,7 +39,7 @@ plan with the outstanding items is `docs/PLAN.md` (phase K, rows K3 and K4, and 
    See the J7 row in the plan.
 3. Not yet built: the table of the lists inside IF, CASE, FOR, DO and ON (`080094E4`); WHILE outside a loop
    (not decided by the order check; read where the real compiler refuses it).
-4. K5 (PLANC-100 F: 80 of 563 programs differ from G, grouped in `docs/measurements/planc100-f-vs-g-2026-10-18.md`; the batch is `tools/oracle/run-probes100.sh` on copies, parts of 200), C16 (one message table), the other phase K rows.
+4. K5 (PLANC-100 F: 80 of 563 programs differ from G, grouped in `docs/measurements/planc100-f-vs-g-2026-10-18.md`; the batch is `tools/oracle/run-probes100.sh` on copies, parts of 200, at most 256 files per boot. Built 2026-10-18 for the ND-100 target: USING, packed negative bound, CASE REQUIRE ELSE, x/0 in $IF, type rules, no based numbers. Open: what follows a scanner error (FSZ01-FSZ08, ram:14ef and the token reader at ram:04c9), the inline assembler lines, STD07/STD11, the line limits LEX83-88), C16 (one message table), the other phase K rows.
 
 ## Questions for the owner that are still open
 
