@@ -297,7 +297,8 @@ static const program programs[] = {
     P("be/BE43"),
     /* card Q1B: no W AND 377B for a narrow out-value, a CASE selector or a narrow in-value in W1
      * (owner rule 2026-10-13: copy the real compiler). The .out files are what the REAL programs
-     * printed - also where the value does not fit (MK02, MK04, MK06). MK07 reads input and is not here. */
+     * printed - also where the value does not fit (MK02, MK04, MK06). MK07 reads input and is
+     * not here. */
     P("be/MK01"),
     P("be/MK02"),
     P("be/MK03"),
@@ -857,15 +858,15 @@ enum
  * PROGRAM_NOT_RUN if a library it needs was not given to the test. */
 static int one_program(const program *prog)
 {
-    const char *program = prog->path;
-    const char *name = strrchr(program, '/');
+    const char *prog_path = prog->path;
+    const char *name = strrchr(prog_path, '/');
     char src[1024], want_path[1024], work[1024], log[1100], dom_in_sintran[1024];
     char include_opt[1100], extra_lib[1100];
     char *want, *run_log, *got;
     size_t want_len = 0, log_len = 0;
     int ok;
 
-    name = name ? name + 1 : program;
+    name = name ? name + 1 : prog_path;
     include_opt[0] = '\0';
     extra_lib[0] = '\0';
     if (prog->lib_env != NULL)
@@ -889,17 +890,17 @@ static int one_program(const program *prog)
     if (prog->own_include)
     {
         /* the directory part of the probe's path under the probe directory */
-        int dir_len = (int)(name - program);
+        int dir_len = (int)(name - prog_path);
         snprintf(include_opt, sizeof include_opt, "-I \"%s/%.*s\" ", E2E_PROBE_DIR,
-                 dir_len > 0 ? dir_len - 1 : 0, program);
+                 dir_len > 0 ? dir_len - 1 : 0, prog_path);
 #ifdef E2E_TUTORIAL
         /* ... and the directory that holds the MON-CALL-NAMES file of the probes */
         snprintf(include_opt + strlen(include_opt), sizeof include_opt - strlen(include_opt),
                  "-I \"%s\" ", E2E_NAMES_DIR);
 #endif
     }
-    snprintf(src, sizeof src, "%s/%s.PLNC", E2E_PROBE_DIR, program);
-    snprintf(want_path, sizeof want_path, "%s/%s.out", E2E_PROBE_DIR, program);
+    snprintf(src, sizeof src, "%s/%s.PLNC", E2E_PROBE_DIR, prog_path);
+    snprintf(want_path, sizeof want_path, "%s/%s.out", E2E_PROBE_DIR, prog_path);
     snprintf(work, sizeof work, "%s/%s", E2E_WORK_DIR, name);
     snprintf(dom_in_sintran, sizeof dom_in_sintran, "%s/%s/%s.DOM", sintran_root, sintran_user,
              domain_name);
@@ -946,7 +947,8 @@ static int one_program(const program *prog)
     }
     /* 4. run: the domain goes into the SINTRAN user directory, the emulator's shell gets
      *    its name and then EXIT, as in the oracle harness. */
-    if (copy_file(strcat(strcpy(log, work), ".DOM"), dom_in_sintran) != 0)
+    snprintf(log, sizeof log, "%s.DOM", work);
+    if (copy_file(log, dom_in_sintran) != 0)
     {
         printf("%s %s: cannot copy the domain to %s\n", fail_word, name, dom_in_sintran);
         free(want);

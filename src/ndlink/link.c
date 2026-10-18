@@ -18,6 +18,7 @@
 #include "nrf.h"
 
 #include <stdarg.h>
+#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -398,7 +399,7 @@ static int load_address(ndl_linker *l, size_t at, uint32_t value, int kind)
 /* ------------------------------------------------------------------------------------ */
 
 /* Two symbols are the same only if the length and every byte agree (NRF.md 64-65). */
-static long find_symbol(const ndl_linker *l, const uint8_t *name, unsigned len)
+static ptrdiff_t find_symbol(const ndl_linker *l, const uint8_t *name, unsigned len)
 {
     size_t i;
     for (i = 0; i < l->nsyms; i++)
@@ -406,13 +407,13 @@ static long find_symbol(const ndl_linker *l, const uint8_t *name, unsigned len)
         const struct symbol *s = &l->syms[i];
         if (s->live && s->len == len && (len == 0 || memcmp(s->name, name, len) == 0))
         {
-            return (long)i;
+            return (ptrdiff_t)i;
         }
     }
     return -1;
 }
 
-static long add_symbol(ndl_linker *l, const uint8_t *name, unsigned len)
+static ptrdiff_t add_symbol(ndl_linker *l, const uint8_t *name, unsigned len)
 {
     struct symbol *s;
     if (l->nsyms == l->capsyms)
@@ -441,13 +442,13 @@ static long add_symbol(ndl_linker *l, const uint8_t *name, unsigned len)
     }
     s->len = len;
     s->live = 1;
-    return (long)l->nsyms++;
+    return (ptrdiff_t)l->nsyms++;
 }
 
 /* "Referenced but not defined in the symbol table" (LM 8245) - the test for LIB and LBB. */
 static int wanted(const ndl_linker *l, const uint8_t *name, unsigned len)
 {
-    long i = find_symbol(l, name, len);
+    ptrdiff_t i = find_symbol(l, name, len);
     return i >= 0 && !l->syms[i].defined && l->syms[i].waiting > 0;
 }
 
@@ -489,7 +490,7 @@ static int refer_to(ndl_linker *l, size_t at, const uint8_t *name, unsigned len,
 /* DEF and DDF: enter the symbol with its value and fill in the references that waited. */
 static int define_symbol(ndl_linker *l, size_t at, const nrf_group *g, int is_data, uint32_t value)
 {
-    long i = find_symbol(l, g->sym, g->sl);
+    ptrdiff_t i = find_symbol(l, g->sym, g->sl);
     struct symbol *s;
     size_t k;
 
@@ -579,7 +580,7 @@ static int refer_to(ndl_linker *l, size_t at, const uint8_t *name, unsigned len,
                     uint32_t off, unsigned nbytes, uint32_t addend, int data_ref)
 {
     struct symbol *s;
-    long i;
+    ptrdiff_t i;
 
     i = find_symbol(l, name, len);
     if (i < 0)
@@ -662,7 +663,7 @@ static int refer_to(ndl_linker *l, size_t at, const uint8_t *name, unsigned len,
 
 int ndl_symbol_value(const ndl_linker *l, const char *name, uint32_t *value)
 {
-    long i = find_symbol(l, (const uint8_t *)name, (unsigned)strlen(name));
+    ptrdiff_t i = find_symbol(l, (const uint8_t *)name, (unsigned)strlen(name));
     if (i < 0 || !l->syms[i].defined)
     {
         return 0;
@@ -888,7 +889,7 @@ static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting)
 
     case NRF_LIB:
     {
-        long i;
+        ptrdiff_t i;
         if (!l->lib_zone)
         {
             return fail_at(l, pos,
@@ -984,7 +985,7 @@ static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting)
          * area in use - a data symbol is NOT removed by an RMV given while the program
          * area is in use, and the other way round. */
         int kind = current_area(l) == &l->data;
-        long i = find_symbol(l, g.sym, g.sl);
+        ptrdiff_t i = find_symbol(l, g.sym, g.sl);
         if (i >= 0)
         {
             if (l->syms[i].waiting > 0)
@@ -1010,7 +1011,7 @@ static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting)
         uint32_t v = (uint32_t)g.value;
         if (g.sl != 0)
         {
-            long i = find_symbol(l, g.sym, g.sl);
+            ptrdiff_t i = find_symbol(l, g.sym, g.sl);
             if (i < 0 || !l->syms[i].defined)
             {
                 return fail_at(l, pos, "SLA to the undefined symbol '%s'", show_name(g.sym, g.sl));
@@ -1050,7 +1051,7 @@ static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting)
         uint32_t v;
         if (g.sl != 0)
         {
-            long i = find_symbol(l, g.sym, g.sl);
+            ptrdiff_t i = find_symbol(l, g.sym, g.sl);
             if (i < 0 || !l->syms[i].defined)
             {
                 return fail_at(l, pos, "FMO to the undefined symbol '%s'", show_name(g.sym, g.sl));
@@ -1268,7 +1269,7 @@ static int check_checksum(ndl_linker *l, size_t beg, const nrf_group *end)
 static void local_name_gone(void *ctx, const uint8_t *name, unsigned len, int data_symbol)
 {
     ndl_linker *l = (ndl_linker *)ctx;
-    long i = find_symbol(l, name, len);
+    ptrdiff_t i = find_symbol(l, name, len);
     if (i >= 0 && l->syms[i].defined && l->syms[i].is_data == data_symbol)
     {
         l->syms[i].live = 0;
@@ -1664,7 +1665,7 @@ static int load_by_vector(ndl_linker *l, size_t pos, enum ndl_load_type type)
         {
             int loaded;
             size_t next;
-            long known;
+            ptrdiff_t known;
             int nameless;
             if (nrf_read_group(l->buf, l->len, p, &g) != 0 || g.control != NRF_LBB)
             {

@@ -158,26 +158,42 @@ typedef struct ndl_domain
 #define NDL_NO_START_ADDRESS 0xFFFFFFFFu
 #define NDL_NO_MSA_LANGUAGE  0xFFu
 
-/*
- * Make a linker. `messages` gets the text of MSG groups and warnings (the real linker
- * prints them on the terminal); NULL means do not print. `verbose` gets one line for every
- * module taken from or left in a file, with the reason; NULL means do not print.
- * Returns NULL if there is no memory.
+/**
+ * @brief Make a linker.
+ *
+ * @param messages  gets the text of MSG groups and warnings (the real linker prints them
+ *                  on the terminal); NULL means do not print
+ * @param verbose   gets one line for every module taken from or left in a file, with the
+ *                  reason; NULL means do not print
+ * @return the linker, or NULL if there is no memory
  */
 ndl_linker *ndl_create(FILE *messages, FILE *verbose);
+
+/**
+ * @brief Free a linker and everything it owns, including the pointers in a closed domain.
+ *
+ * @param l  the linker from ndl_create(); NULL does nothing
+ */
 void ndl_destroy(ndl_linker *l);
 
-/*
- * Load one NRF file that is already in memory. `name` is only used in messages.
- * Returns 0, or -1 with the reason in ndl_error().
+/**
+ * @brief Load one NRF file that is already in memory.
+ *
+ * @param l     the linker
+ * @param name  only used in messages
+ * @param buf   the file contents
+ * @param len   number of bytes in @p buf
+ * @param type  how the file is loaded (enum ndl_load_type)
+ * @return 0, or -1 with the reason in ndl_error()
  */
 int ndl_load(ndl_linker *l, const char *name, const uint8_t *buf, size_t len,
              enum ndl_load_type type);
 
-/*
- * Load one object file from the nd500-as assembler (an "a.out" object, see aout.h) that
- * is already in memory. Its text goes to the program segment and its data to the data
- * segment, at the current load addresses, like one NRF module.
+/**
+ * @brief Load one object file from the nd500-as assembler that is already in memory.
+ *
+ * It is an "a.out" object, see aout.h. Its text goes to the program segment and its data
+ * to the data segment, at the current load addresses, like one NRF module.
  *
  * Three things an NRF module says and such an object does not are settled like this:
  *
@@ -188,57 +204,100 @@ int ndl_load(ndl_linker *l, const char *name, const uint8_t *buf, size_t len,
  *   "#" names    an undefined or defined global symbol "ndlib_X" is the symbol "#X" of
  *                the link, because nd500-as cannot write '#' in a name.
  *
- * Returns 0, or -1 with the reason in ndl_error().
+ * @param l         the linker
+ * @param name      only used in messages
+ * @param buf       the file contents
+ * @param len       number of bytes in @p buf
+ * @param language  the NRF language code to count the object as
+ * @return 0, or -1 with the reason in ndl_error()
  */
 int ndl_load_aout(ndl_linker *l, const char *name, const uint8_t *buf, size_t len,
                   unsigned language);
 
-/*
- * Close the domain: allocate the trap area and write the link information.
- * Returns 0 and fills `out`, or -1 with the reason in ndl_error(). The pointers in `out`
- * are valid until ndl_destroy().
+/**
+ * @brief Close the domain: allocate the trap area and write the link information.
+ *
+ * The pointers in @p out are valid until ndl_destroy().
  *
  * A domain with references to names nobody defined is closed all the same, as the real
  * linker closes it: `out->undefined` says how many places wait, the bytes of those places
  * stay as they were loaded, and the domain is marked "insufficiently loaded" (dom.c). The
  * caller has to look at `out->undefined`: 0 from this routine does not say the program is
  * complete. ndl_undefined_at() names the places.
+ *
+ * @param l    the linker
+ * @param out  filled on success
+ * @return 0 and @p out filled, or -1 with the reason in ndl_error()
  */
 int ndl_close(ndl_linker *l, ndl_domain *out);
 
-/*
- * Waiting place number `i`, in the order the references were loaded. Returns 0 when `i`
- * is past the end. *data_symbol is 1 for a reference to a data symbol (DRF), *area is 'P'
- * or 'D' and *offset the byte offset of the place in that segment.
+/**
+ * @brief Give waiting place number @p i, in the order the references were loaded.
+ *
+ * @param l            the linker
+ * @param i            place number
+ * @param name         receives the name of the symbol, not a C string
+ * @param len          receives the length of the name
+ * @param data_symbol  receives 1 for a reference to a data symbol (DRF), else 0
+ * @param area         receives 'P' or 'D'
+ * @param offset       receives the byte offset of the place in that segment
+ * @return 1 and the outputs set, or 0 when @p i is past the end
  */
 int ndl_undefined_at(const ndl_linker *l, size_t i, const uint8_t **name, unsigned *len,
                      int *data_symbol, char *area, uint32_t *offset);
 
-/*
- * After ndl_close(): undefined entry number `i` in the order ND Linker B01 lists them when
- * it closes such a domain - four groups, by the byte 07B of the entry (`*kind`: 01H a
- * reference to a program symbol from the program area, 03H to a program symbol from the
- * data area, 05H to a data symbol from the program area, 07H to a data symbol from the
- * data area), each group by name and one name's places by rising address. *area is 'P'
- * or 'D' and *offset the byte offset of the place in that segment. Returns 0 when `i` is
- * past the end.
+/**
+ * @brief After ndl_close(): give undefined entry number @p i in the order ND Linker B01
+ *        lists them when it closes such a domain.
+ *
+ * The order is four groups, by the byte 07B of the entry (@p kind: 01H a reference to a
+ * program symbol from the program area, 03H to a program symbol from the data area, 05H to
+ * a data symbol from the program area, 07H to a data symbol from the data area), each
+ * group by name and one name's places by rising address.
+ *
+ * @param l       the linker
+ * @param i       entry number
+ * @param name    receives the name of the symbol, not a C string
+ * @param len     receives the length of the name
+ * @param kind    receives 01H, 03H, 05H or 07H
+ * @param area    receives 'P' or 'D'
+ * @param offset  receives the byte offset of the place in that segment
+ * @return 1 and the outputs set, or 0 when @p i is past the end
  */
 int ndl_listed_at(const ndl_linker *l, size_t i, const uint8_t **name, unsigned *len,
                   unsigned *kind, char *area, uint32_t *offset);
 
-/*
- * The two segments of the real linker's own address space that show in the link
- * information: the one its symbol table lies in (linkinfo.h, LIT_DEFAULT_TABLE_SEGMENT)
- * and the one the domain file is (NDL_DEFAULT_FILE_SEGMENT). Both are given to the real
- * linker by the monitor. To be called before anything is loaded.
- * Returns 0, or -1 with the reason in ndl_error().
+/**
+ * @brief Set the two segments of the real linker's own address space that show in the link
+ *        information.
+ *
+ * These are the one its symbol table lies in (linkinfo.h, LIT_DEFAULT_TABLE_SEGMENT) and
+ * the one the domain file is (NDL_DEFAULT_FILE_SEGMENT). Both are given to the real linker
+ * by the monitor. To be called before anything is loaded.
+ *
+ * @param l              the linker
+ * @param table_segment  the segment of the symbol table
+ * @param file_segment   the segment of the domain file
+ * @return 0, or -1 with the reason in ndl_error()
  */
 int ndl_set_linker_segments(ndl_linker *l, unsigned table_segment, unsigned file_segment);
 
-/* The reason for the last -1. Never NULL. */
+/**
+ * @brief Give the reason for the last -1.
+ *
+ * @param l  the linker
+ * @return the text; never NULL
+ */
 const char *ndl_error(const ndl_linker *l);
 
-/* Value of a defined symbol. Returns 1 and sets *value, or 0 if it is not defined. */
+/**
+ * @brief Give the value of a defined symbol.
+ *
+ * @param l      the linker
+ * @param name   the symbol name as a C string
+ * @param value  receives the value
+ * @return 1 and *value set, or 0 if the symbol is not defined
+ */
 int ndl_symbol_value(const ndl_linker *l, const char *name, uint32_t *value);
 
 /*
@@ -283,30 +342,67 @@ typedef struct ndl_field
 
 typedef void ndl_field_note(void *ctx, const ndl_field *field);
 
-/* From now on `note` is called for every address field loaded. NULL stops it. */
+/**
+ * @brief Watch the address fields: from now on @p note is called for every address field
+ *        loaded.
+ *
+ * @param l     the linker
+ * @param note  the watcher; NULL stops it
+ * @param ctx   passed to @p note
+ */
 void ndl_watch_fields(ndl_linker *l, ndl_field_note *note, void *ctx);
 
-/*
- * The two segments as they are now, without closing the domain: `program`,
- * `program_size`, `data`, `data_size` and `segment` of `out` are set, the rest is zero.
- * Unlike ndl_close() this does not ask that every symbol is defined, so one object can be
- * looked at alone. The pointers are valid until the next load.
+/**
+ * @brief Give the two segments as they are now, without closing the domain.
+ *
+ * `program`, `program_size`, `data`, `data_size` and `segment` of @p out are set, the rest
+ * is zero. Unlike ndl_close() this does not ask that every symbol is defined, so one
+ * object can be looked at alone. The pointers are valid until the next load.
+ *
+ * @param l    the linker
+ * @param out  filled
  */
 void ndl_segments(const ndl_linker *l, ndl_domain *out);
 
-/* The main start address, if a module has given one. Returns 1 and sets *address, or 0. */
+/**
+ * @brief Give the main start address, if a module has given one.
+ *
+ * @param l        the linker
+ * @param address  receives the address
+ * @return 1 and *address set, or 0 if no module has given one
+ */
 int ndl_start_address(const ndl_linker *l, uint32_t *address);
 
-/*
- * Symbol number `i` of the table, in the order the names were first seen. Returns 0 when
- * `i` is past the end. *defined is 0 for a name that is only referred to (and for one that
- * RMV took out).
+/**
+ * @brief Give symbol number @p i of the table, in the order the names were first seen.
+ *
+ * @param l        the linker
+ * @param i        symbol number
+ * @param name     receives the name, not a C string
+ * @param len      receives the length of the name
+ * @param defined  receives 0 for a name that is only referred to (and for one that RMV
+ *                 took out), else a non-zero value
+ * @param is_data  receives non-zero for a data symbol
+ * @param value    receives the value
+ * @return 1 and the outputs set, or 0 when @p i is past the end
  */
 int ndl_symbol_at(const ndl_linker *l, size_t i, const uint8_t **name, unsigned *len, int *defined,
                   int *is_data, uint32_t *value);
 
-/* The current load addresses, #PCLC and #DCLC (LM 4006). */
+/**
+ * @brief Give the current program load address, #PCLC (LM 4006).
+ *
+ * @param l  the linker
+ * @return the address
+ */
 uint32_t ndl_program_address(const ndl_linker *l);
+
+/**
+ * @brief Give the current data load address, #DCLC (LM 4006).
+ *
+ * @param l  the linker
+ * @return the address
+ */
 uint32_t ndl_data_address(const ndl_linker *l);
 
 #endif /* NDLINK_LINK_H */

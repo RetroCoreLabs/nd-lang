@@ -208,21 +208,47 @@ typedef struct aout_file
     size_t strings_size;
 } aout_file;
 
-/* 1 if the bytes start with the magic number of an nd500-as object. No NRF file can:
- * read as NRF the third byte, 01, would be a NUL group with a numeric field, which is
- * illegal. */
+/**
+ * @brief Tell whether the bytes start with the magic number of an nd500-as object.
+ *
+ * No NRF file can: read as NRF the third byte, 01, would be a NUL group with a numeric
+ * field, which is illegal.
+ *
+ * @param buf  the file contents
+ * @param len  number of bytes in @p buf
+ * @return 1 if the magic number is there, 0 if not
+ */
 int aout_is_object(const uint8_t *buf, size_t len);
 
-/*
- * Take the object in `buf` apart. Returns 0 and fills `f`, or -1 and sets *why to a text
- * that says what is wrong with the file.
+/**
+ * @brief Take the object in @p buf apart.
+ *
+ * @param buf  the file contents; @p f points into it, so it must outlive @p f
+ * @param len  number of bytes in @p buf
+ * @param f    filled on success
+ * @param why  set on failure to a text that says what is wrong with the file
+ * @return 0 and @p f filled, or -1 and *why set
  */
 int aout_open(const uint8_t *buf, size_t len, aout_file *f, const char **why);
 
-/* Symbol number `i`. Returns 0, or -1 if its name lies outside the string table. */
+/**
+ * @brief Read symbol number @p i.
+ *
+ * @param f  the object, from aout_open()
+ * @param i  symbol number, below f->nsymbols
+ * @param s  filled on success
+ * @return 0, or -1 if the name of the symbol lies outside the string table
+ */
 int aout_symbol_at(const aout_file *f, size_t i, aout_symbol *s);
 
-/* Relocation number `i` of the text (in_data 0) or of the data (in_data 1). */
+/**
+ * @brief Read relocation number @p i of the text or of the data.
+ *
+ * @param f        the object, from aout_open()
+ * @param in_data  0 for a text relocation, 1 for a data relocation
+ * @param i        relocation number, below the count for that segment
+ * @param r        filled
+ */
 void aout_reloc_at(const aout_file *f, int in_data, size_t i, aout_reloc *r);
 
 #endif /* NDLINK_AOUT_H */

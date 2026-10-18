@@ -211,20 +211,42 @@ typedef struct nrf_group
     const uint8_t *raw; /* LDN only: those bytes                                      */
 } nrf_group;
 
-/*
- * Cut the group that starts at `pos` out of `buf` (which is `len` bytes long).
- * Returns 0 and fills `g`, or -1 if the group runs past the end of the buffer, in which
- * case `g->offset` and `g->control` are still set so the caller can say where it was.
+/**
+ * @brief Cut the group that starts at @p pos out of @p buf.
+ *
+ * @param buf  the file contents; the pointers in @p g point into it
+ * @param len  number of bytes in @p buf
+ * @param pos  offset of the control byte of the group
+ * @param g    filled on success
+ * @return 0 and @p g filled, or -1 if the group runs past the end of the buffer; then
+ *         g->offset and g->control are still set so the caller can say where it was
  */
 int nrf_read_group(const uint8_t *buf, size_t len, size_t pos, nrf_group *g);
 
-/* 1 if the control number has a symbolic field - the ones marked (S) in LM 8145-8419. */
+/**
+ * @brief Tell whether a control number has a symbolic field.
+ *
+ * These are the ones marked (S) in LM 8145-8419.
+ *
+ * @param control  the control number (enum nrf_control)
+ * @return 1 if it has a symbolic field, 0 if not
+ */
 int nrf_has_symbol(unsigned control);
 
-/* The three-letter name the manual uses, e.g. "LDN". Never NULL. */
+/**
+ * @brief Give the three-letter name the manual uses for a control number.
+ *
+ * @param control  the control number (enum nrf_control)
+ * @return the name, e.g. "LDN"; never NULL
+ */
 const char *nrf_control_name(unsigned control);
 
-/* The name of a BEG language code, e.g. "PLANC"; "?" if the manual does not list it. */
+/**
+ * @brief Give the name of a BEG language code.
+ *
+ * @param language  the language code (enum nrf_language)
+ * @return the name, e.g. "PLANC"; "?" if the manual does not list it; never NULL
+ */
 const char *nrf_language_name(unsigned language);
 
 #endif /* NDLINK_NRF_H */
