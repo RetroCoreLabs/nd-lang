@@ -475,6 +475,13 @@ static const program programs[] = {
     P("be/PKV30"),
     P("be/PKV31"),
     P("be/PKV32"),
+    P("be/PKV33"),
+    P("be/PKV34"),
+    P("be/PKV35"),
+    P("be/PKV36"),
+    P("be/PKV37"),
+    P("be/PKV38"),
+    P("be/PKV39"),
     /* D9: a component of some bits as a MONITOR_CALL parameter (the real compiler passes the
      * address of a byte that is not the component's: real-compiler-faults.md 2.23) */
     {"be/PKM01", "NDLINK_MON_LIB", 1, NULL, NULL, NULL},

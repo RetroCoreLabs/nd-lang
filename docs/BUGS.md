@@ -488,9 +488,9 @@ printed 5 and 4. Now ours writes no cut, on the ND-500 and natively, and prints 
   same four places (`GETBF` / `PUTBF` with width 1). Only for the ND-500. The FOR in an element
   needed the index register shared by the step and the compare (`pin_index` in `ir.h`). In
   the native program these are refused by name: `PKV01` to `PKV06`, `PKV25` to `PKV28` are
-  not in `e2e_host`. Open: `PKV33`, the registers when one expression reads a component of an
-  element twice (BUGS.md PD4). Not measured: an element whose index is worked out, as the
-  record of a `++`, a `WRITE` parameter or a FOR variable.)
+  not in `e2e_host`. `PKV33` to `PKV38` (two reads of a component of an element in one
+  expression; an element whose index is worked out, as the record of a `++`, a `WRITE`
+  parameter or a FOR variable): equal, see BUGS.md PD4.)
 - `ADDR` of a component of some bits: PLANC-500 G takes it without a message and gives the
   address of a byte that is not the component's - `IND` of it reads 0 where the component
   holds 3 (`PKU03`). It stays refused: there is nothing right to copy;
@@ -3642,9 +3642,11 @@ held `rp` from the line before; what it writes when no register holds `rp` is no
 result is not derived). Both probes have the real object and domain beside them and are named in
 `tests/bytes/DOMAINS` as `refused`.
 
-### PD4 - Two reads of one component of an element of an array of records in one expression: the register of the second index (OPEN, found 2026-10-18 by PLAN.md D6)
+### PD4 - Two reads of one component of an element of an array of records in one expression: the register of the second index (CLOSED 2026-10-19, PLAN.md D6b)
 
-Probe `be/PKV33`, the line `IF va(2).py + va(2).py > 5` (and the last line, `IF va(2).py = va(i).py`, where the real compiler works out the index `i` times the record size BEFORE it loads the constant index; ours loads the constant first): PLANC-500 G loads `W3 := 4B; BY RLADDR va(W3); W2 GETBF`, then `W4 := 4B; BY RLADDR va(W4); W1 GETBF` and adds `BY2 + W1`. Ours writes `W1 := 4B` and `W4 GETBF` for the second read: the index and the value of the second read take other registers (the real compiler gives the next index the register after the one the first read used, and the value the lowest free one). The rule for the choice is not derived; one probe is not enough to copy it. Everything else in the probe (line 22, `va(2).py + va(i).py =: n`) was not looked at because the first difference stops the comparison. The probe is on `tests/bytes/OPEN`, not in `MATCH`.
+Closed. PLANC-500 G reads the RIGHT operand of an instruction with the index first and the register of the value behind it (`W1 := 4B; BY RLADDR va(W1); W2 GETBF`), the left operand with the register of the value first (`W4 := 4B; BY RLADDR va(W4); W3 GETBF`); in a compare the worked-out index of the right side comes before the left read. Built in `packed.inc` (`packed_operand`) and `regs.inc` (`val_jump`); `PKV33` to `PKV38` equal, rule and table in `docs/measurements/nd500-packed-element-index-2026-10-19.md`. `++` / `--`, a `WRITE` / `READ WRITE` parameter and a FOR variable on an element with a worked-out index (`PKV35` to `PKV37`) were equal without a change.
+
+What was open (before the fix): probe `be/PKV33`, the line `IF va(2).py + va(2).py > 5` (and the last line, `IF va(2).py = va(i).py`, where the real compiler works out the index `i` times the record size BEFORE it loads the constant index; ours loads the constant first): PLANC-500 G loads `W3 := 4B; BY RLADDR va(W3); W2 GETBF`, then `W4 := 4B; BY RLADDR va(W4); W1 GETBF` and adds `BY2 + W1`. Ours writes `W1 := 4B` and `W4 GETBF` for the second read: the index and the value of the second read take other registers (the real compiler gives the next index the register after the one the first read used, and the value the lowest free one). The rule for the choice is not derived; one probe is not enough to copy it. Everything else in the probe (line 22, `va(2).py + va(i).py =: n`) was not looked at because the first difference stops the comparison. The probe is on `tests/bytes/OPEN`, not in `MATCH`.
 
 ### PD5 - A component of some bits in MONITOR_CALL (PLAN.md D9, ND-500)
 

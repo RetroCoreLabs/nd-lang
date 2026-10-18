@@ -20,9 +20,9 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | Gate | Result |
 |---|---|
 | `planc_unit_tests` | 202 of 202 |
-| `bytes_nd500` (ND-500 object = the real one) | 433 of 438 probes; 5 open (PKV33, BUGS.md PD4; NH01, NH02, NH04, NH06, BUGS.md PD6) |
-| `domains_nd500` (whole `:DOM` = the real one) | 442 equal; 7 refused by name (PKA01, AE17, AE19, MJ03, MJ05, MJ06, PKM09; BUGS.md A2, PD3, C7, PD5) |
-| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 397 of 397 |
+| `bytes_nd500` (ND-500 object = the real one) | 440 of 444 probes; 4 open (NH01, NH02, NH04, NH06, BUGS.md PD6) |
+| `domains_nd500` (whole `:DOM` = the real one) | 449 equal; 7 refused by name (PKA01, AE17, AE19, MJ03, MJ05, MJ06, PKM09; BUGS.md A2, PD3, C7, PD5) |
+| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 404 of 404 |
 | `tutorial_nd500` | 130 of 174; 1 open (`ch16/T1601`, REAL, B3), 43 have no output to compare |
 | `e2e_host` (runs natively) | 256 of 256 |
 | `tutorial_host` (the tutorial, natively) | 127 of 174; 4 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
@@ -106,7 +106,6 @@ Exit gate: nothing refused by name that a real program can reach.
 | D5 | Records compared as a whole (built: module, frame, pointer of the module, parameters, elements; `docs/measurements/nd500-d-items-2026-10-18.md`): a pointer that lies in the frame, a record inside a record, an element with a data-element index beside `><` | probes matching or refused by name |
 | D11 | ADDR of a component behind a pointer (AE17) and of a component of an element of an array of records (AE19), BUGS.md PD3 | each built or refused by name |
 | D4 | The other inline assembly forms on the ND-500 and the ND-100 (the list in `BUGS.md` A1: conditional jumps, SKP, shifts, IOX, MON, expressions, `,B` and JPL behind a name, a bare `$*`); the message `OPERATION NOT RECOGNIZED` (`ASM4`) | the same |
-| D6b | Packed in an element of an array of records: two reads in one expression and an index that is a data-element beside a constant one (probe `PKV33`, BUGS.md PD4); `++` / `WRITE` / FOR with an element whose index is worked out: measure | probes matching |
 | D9b | A component of some bits as the NUMBER of a MONITOR_CALL (PKM09, refused), an element of a BOOLEAN ARRAY PACKED there (PKM03: the real compiler traps), an element with a worked-out index (BUGS.md PD5) | measure the first; the second has no object to copy |
 | D8 | Rows of bits in a record (`PKU10`, `PKU11`) and `= other` over a row of bits (`PKA01`): measure | measurement written; build after Q3 |
 | D13b | C7: a jump back over more than 32768 bytes (probes MJ03, MJ05, MJ06 kept, refused by name; nd500-as writes another opcode or faults) | a raw form in the text or a fixed nd500-as; then probes matching |

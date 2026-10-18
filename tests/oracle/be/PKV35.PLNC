@@ -1,0 +1,35 @@
+MODULE pkv35
+% PLAN.md D6b: ++ and -- on a component of an element whose index is worked out
+TYPE col = ENUMERATION (red, green, blue, black, white)
+TYPE pr = RECORD PACKED
+  BOOLEAN : pz
+  INTEGER RANGE (0:7) : py
+  INTEGER RANGE (-8:7) : ps
+  BOOLEAN : pq
+  col : pe
+  INTEGER RANGE (0:1) : pb
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : n, m, i
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+pr ARRAY : va(0:3)
+PROGRAM : main
+  INISTACK stack
+  1 =: i
+  3 =: va(2).py
+  ++ va(i + 1).py
+  p(va(2).py)
+  -- va(i + 1).py
+  -- va(i + 1).py
+  p(va(2).py)
+  -5 =: va(2).ps
+  ++ va(i + 1).ps
+  p(va(2).ps)
+  ++ va(i + 1).py =: n
+  p(n)
+  -- va(i + 1).ps =: n
+  p(n)
+ENDROUTINE
+ENDMODULE
