@@ -3,6 +3,5 @@
 # todo 1 (a)). One line a program: its path as in MANIFEST, then the cause and the BUGS.md
 # entry. A program on this list that starts to match fails the test until its line is taken
 # out; one that differs and is not on this list fails the test.
-ch05/T0504 follow-on messages after INCASE CONTAINS INVALID VALUE inside a FOR (BUGS.md B2)
 ch12/T1212 the real compiler stops with an ND 500 TRAP after its messages (docs/real-compiler-faults.md section 4); no message of ours stands for that
 ch15/T1508 a store into a data-element named SIZE: the real ILLEGAL OPERAND FOR STORE OPERATOR "SIZE" (BUGS.md B8)

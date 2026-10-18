@@ -140,6 +140,8 @@ typedef struct {
                                         of the error type */
     int                in_addr;      /* the operand of ADDR is being read */
     const planc_token *call_name;    /* the standard routine whose argument list is being read */
+    int                list_nest;    /* statement lists open that are not a routine body */
+    int                leave_list;   /* the CASE was given up inside such a list: it ends there (NIC01) */
     int                go_extra;     /* REQUIRE ELSE errors of a CASE left by a lost GO (FGOP08) */
     const planc_token *go_label;     /* the name behind that GO */
     int                no_postfix;   /* 1: the operand read next takes no index list and
@@ -3545,6 +3547,21 @@ static void missing_end(parser *p)
     p->failed = 0;
 }
 
+/* The closing word of a construct: another symbol is EXPECTS "<word>" ILLEGAL SYNTAX "<it>" and stays;
+ * only the end of the routine or of the source is MISSING KEYWORD (as the IF, probes LEX72, LEX31,
+ * TYP13-TYP15; the FOR and DO of probes NIC05 and T0504). */
+static void expect_end(parser *p, planc_keyword kw, const char *word)
+{
+    if (accept_kw(p, kw))
+        return;
+    if (is_kw(p, PLANC_KW_ENDROUTINE) || tk(p)->kind == PLANC_TOK_EOF) {
+        missing_end(p);
+        return;
+    }
+    p->failed = 0;
+    error_expects(p, word);
+}
+
 /* USING item {, item} / statements / ENDUSING (RM 6723-6819; S-062..S-065).
  *
  * Measured on PLANC-500 G (docs/measurements/macros-using-2026-10-12.md section 2):
@@ -3913,7 +3930,14 @@ static fe_node *parse_statement(parser *p)
                 diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE, "OUT OF RANGE");
             else if (sel && sel->type && sel->type->kind == TY_INTEGER &&
                      sel->type->has_range && sel->type->range_known)
-                limit = sel->type->hi;
+            {
+                /* the highest INCASE value is the largest one the bits of the range's top
+                 * can hold: (0:9) takes 12 (probe NIC03), (0:7) does not take 9 (DCL49) */
+                int bits = 1;
+                while (bits < 8 && (1 << bits) <= sel->type->hi)
+                    bits++;
+                limit = (1 << bits) - 1;
+            }
             while (tk(p)->kind == PLANC_TOK_EOS)
                 next(p);
             while (is_kw(p, PLANC_KW_INCASE)) {
@@ -3938,6 +3962,16 @@ static fe_node *parse_statement(parser *p)
                     check_incase(p, arm, sc, in);
                 if (!p->failed && check_members(p, arm, 0, in, all, limit)) {
                     error_text(p, in, PLANC_D_INCASE_INVALID, "INCASE CONTAINS INVALID VALUE");
+                    if (p->list_nest > 0) {
+                        /* In a list inside IF, FOR, DO and the like the CASE is given up at
+                         * once and the first value of the INCASE is left: the list ends there,
+                         * the construct says EXPECTS ... ILLEGAL SYNTAX "" and the body reads the
+                         * value as a statement (probes NIC01, NIC02, NIC05, T0504). */
+                        p->i = (size_t)(in - p->t) + 1;
+                        p->failed = 0;
+                        p->leave_list = 1;
+                        return n;
+                    }
                     skip_statement(p);
                     p->failed = 0;
                     broken = 1;
@@ -4003,8 +4037,8 @@ static fe_node *parse_statement(parser *p)
                 next(p);
             } else if (go_lost_end(p, "ENDCASE")) {
                 return n;
-            } else if (!accept_kw(p, PLANC_KW_ENDCASE))
-                missing_end(p);
+            } else
+                expect_end(p, PLANC_KW_ENDCASE, "ENDCASE");
             return n;
         }
         case PLANC_KW_FOR:                            /* S-023..S-035: FOR x IN [REVERSE] list DO */
@@ -4052,8 +4086,7 @@ static fe_node *parse_statement(parser *p)
             p->loops--;
             if (go_lost_end(p, "ENDFOR"))
                 return n;
-            if (!accept_kw(p, PLANC_KW_ENDFOR))
-                missing_end(p);
+            expect_end(p, PLANC_KW_ENDFOR, "ENDFOR");
             return n;
         case PLANC_KW_DO:                             /* S-021 */
             n = node(p, N_DO);
@@ -4065,8 +4098,7 @@ static fe_node *parse_statement(parser *p)
             p->loops--;
             if (go_lost_end(p, "ENDDO"))
                 return n;
-            if (!accept_kw(p, PLANC_KW_ENDDO))
-                missing_end(p);
+            expect_end(p, PLANC_KW_ENDDO, "ENDDO");
             return n;
         case PLANC_KW_WHILE:                          /* S-036 */
             if (!p->loops) {
@@ -4116,8 +4148,7 @@ static fe_node *parse_statement(parser *p)
             add(p, n, parse_statements(p));
             if (go_lost_end(p, "ENDON"))
                 return n;
-            if (!accept_kw(p, PLANC_KW_ENDON))
-                missing_end(p);
+            expect_end(p, PLANC_KW_ENDON, "ENDON");
             return n;
         case PLANC_KW_GO:                             /* S-007 */
             /* The label must have been declared with LABEL before: "GO lab" without it
@@ -4585,6 +4616,8 @@ static fe_node *parse_statements(parser *p)
 
     p->body_pending = 0;
     p->main_pending = 0;                              /* blocks inside are not the body */
+    if (!is_body)
+        p->list_nest++;
     for (;;) {
         const planc_token *t;
         size_t first_sym;
@@ -4717,6 +4750,11 @@ static fe_node *parse_statements(parser *p)
             }
             add(p, block, parse_statement(p));
             check_inistack(p, block->nkids ? block->kids[block->nkids - 1] : NULL);
+            if (p->leave_list) {
+                p->leave_list = 0;
+                if (!is_body)
+                    break;              /* the CASE inside was given up: this list ends (NIC01) */
+            }
             if (p->go_lost) {
                 if (!is_body)
                     break;              /* the construct around says EXPECTS (go_lost_end) */
@@ -4779,6 +4817,8 @@ static fe_node *parse_statements(parser *p)
             block->ivalue == block->nkids - 1)
             block->ivalue = block->nkids;
     }
+    if (!is_body)
+        p->list_nest--;
     return block;
 }
 
