@@ -5,7 +5,9 @@
  * the real compiler's text (PLANC-500 G; <...> stands for a name or a word the message puts in),
  * and a plain sentence for a person who does not know the real compiler's wording. The codes are
  * handed out in the order the entries stood in planc.h on 2026-10-18 and are kept for good:
- * a new message gets the next number, an old one is never renumbered.
+ * a new message gets the next number, an old one is never renumbered. PLANC031 was the catch-all
+ * id "another text about types"; it is retired (2026-10-18: every text has an id of its own) and
+ * is not handed out again.
  *
  * LIMIT (plan C16 is not done): the texts of the messages are still written where each message
  * is made (parse.c, lexer.c, directives.inc, types.inc, macros.inc, lower.c); this table lists
@@ -78,8 +80,6 @@ static const planc_message table[] = {
       "A reserved word is used as a name." },
     { PLANC_D_RETURN_REQUIRED, "PLANC030", "ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN",
       "A routine that gives a value has no RETURN." },
-    { PLANC_D_TYPE_CHECK, "PLANC031", "(another text about types, for example REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS)",
-      "A type check that has its own text; the message text says which." },
     { PLANC_D_TYPE_NOT_SPECIFIED, "PLANC032", "DATA TYPE NOT PREVIOUSLY SPECIFIED \"<name>\"",
       "A type is named only as the target of a pointer and never declared." },
     { PLANC_D_INISTACK_MISSING, "PLANC033", "INISTACK INVOCATION MISSING",
@@ -122,6 +122,16 @@ static const planc_message table[] = {
       "The statement order check and the parser disagree (planc --order-shadow)." },
     { PLANC_D_UNABLE_TO_EVALUATE, "PLANC052", "UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME",
       "A compiler command needs a constant and the name given is none." },
+    { PLANC_D_MORE_SUBSCRIPTS, "PLANC053", "MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION",
+      "An array is indexed with more indexes than it has dimensions." },
+    { PLANC_D_DOT_NOT_RECORD, "PLANC054", "IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD \"<name>\"",
+      "A name with a dot behind it is not a record." },
+    { PLANC_D_REQUIRE_ELSE, "PLANC055", "REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS",
+      "A CASE has no ELSE and not every value has its INCASE." },
+    { PLANC_D_INVALID_CONDITION, "PLANC056", "INVALID CONDITIONAL EXPRESSION \"<name>\"",
+      "The test of an IF or a loop is not a BOOLEAN." },
+    { PLANC_D_ACTUAL_NOT_WRITE, "PLANC057", "INVALID ACTUAL PARAMETER, FORMAL PARAMETER DECLARED AS WRITE",
+      "A value that cannot be written to is given for a parameter that is written." },
 };
 
 const planc_message *planc_messages(size_t *count)

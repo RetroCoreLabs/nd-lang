@@ -257,7 +257,7 @@ static void check_condition(parser *p, const fe_node *e)
         return;
     c = class_of(e->type);
     if (c != C_UNKNOWN && c != C_BOOL) {
-        error_named(p, expr_token(p, e), PLANC_D_TYPE_CHECK, "INVALID CONDITIONAL EXPRESSION");
+        error_named(p, expr_token(p, e), PLANC_D_INVALID_CONDITION, "INVALID CONDITIONAL EXPRESSION");
         /* nothing is skipped after it: "... WHILE c ENDFOR" still has its ENDFOR */
         p->failed = 0;
     }
@@ -441,7 +441,7 @@ static void check_user_call(parser *p, const fe_node *call, const planc_token *n
             return;
         }
         if ((ft->access & ACC_WRITE) && (a->kind == N_INT || a->kind == N_BINARY)) {
-            error_text(p, &p->t[a->tok], PLANC_D_TYPE_CHECK,
+            error_text(p, &p->t[a->tok], PLANC_D_ACTUAL_NOT_WRITE,
                        "INVALID ACTUAL PARAMETER, FORMAL PARAMETER DECLARED AS WRITE");
             return;
         }

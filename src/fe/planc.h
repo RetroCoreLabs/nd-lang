@@ -217,6 +217,13 @@ typedef enum {
     PLANC_D_INVALID_PARAMETER_LIST,  /* warning "INVALID PARAMETER LIST" */
     PLANC_D_EXPORT_NOT_DECLARED,     /* warning "IDENTIFIER IN EXPORT, BUT NO DECLARATION" */
     PLANC_D_UNABLE_TO_EVALUATE,      /* "UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME": a $KILL or $CONSTANT name that is no constant */
+    PLANC_D_MORE_SUBSCRIPTS,         /* "MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION" */
+    PLANC_D_DOT_NOT_RECORD,          /* "IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD" */
+    PLANC_D_REQUIRE_ELSE,            /* "REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS"
+                                        (an error on PLANC-100 F, a warning on PLANC-500 G) */
+    PLANC_D_INVALID_CONDITION,       /* "INVALID CONDITIONAL EXPRESSION \"<name>\"": the test of an IF
+                                        is no BOOLEAN */
+    PLANC_D_ACTUAL_NOT_WRITE,        /* "INVALID ACTUAL PARAMETER, FORMAL PARAMETER DECLARED AS WRITE" */
     PLANC_D_MISPLACED_ENDMACRO,      /* "MISPLACED ENDMACRO COMMAND" */
     PLANC_D_TOO_MANY_NESTED,         /* "TOO MANY NESTED INCLUDES, MACRO/INLINE EXPANSIONS" */
     /* USING: docs/measurements/macros-using-2026-10-12.md section 2 */
@@ -233,8 +240,6 @@ typedef enum {
                                         between types of different sizes */
     PLANC_D_INVALID_KEYWORD_USE,     /* "INVALID USE OF KEYWORD \"<word>\"" */
     PLANC_D_RETURN_REQUIRED,         /* warning "ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN" */
-    PLANC_D_TYPE_CHECK,              /* another text of the real compiler about types; the
-                                        text itself says which */
     /* docs/measurements/frontend-2026-10-12.md */
     PLANC_D_TYPE_NOT_SPECIFIED,      /* warning "DATA TYPE NOT PREVIOUSLY SPECIFIED \"<name>\"":
                                         a type named only as the target of a pointer and

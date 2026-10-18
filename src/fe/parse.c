@@ -1541,7 +1541,7 @@ static fe_type *parse_type(parser *p)
                 snprintf(buf, sizeof buf, "NOT PREVIOUSLY DECLARED \"%.100s\"", tok_name(t));
                 diag_at(p, t, PLANC_SEV_ERROR, PLANC_D_NOT_DECLARED, buf);
                 if (p->sc->kind == SC_RECORD)
-                    diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_TYPE_CHECK,
+                    diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_RECORD_SPEC,
                             "- IN RECORD SPECIFICATION");
             }
             next(p);
@@ -1679,7 +1679,7 @@ static fe_node *parse_postfix(parser *p, fe_node *n)
                 add(p, ix, e);
                 if (e && !p->failed && !(ty && ty->kind == TY_ARRAY)) {
                     /* probe TYP10: "ia(1,2)", "m2(1,2,3)" */
-                    error_text(p, at, PLANC_D_TYPE_CHECK,
+                    error_text(p, at, PLANC_D_MORE_SUBSCRIPTS,
                                "MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION");
                     break;
                 }
@@ -1747,7 +1747,7 @@ static fe_node *parse_postfix(parser *p, fe_node *n)
             } else if (rec && rec->kind != TY_ERROR && rec->kind != TY_RECORD)
                 /* probe LEX44, "a . b" with two INTEGERs: the message names what stands
                  * after the dot */
-                error_named(p, tk(p), PLANC_D_TYPE_CHECK,
+                error_named(p, tk(p), PLANC_D_DOT_NOT_RECORD,
                             "IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD");
             next(p);
             n = f;
@@ -3544,7 +3544,7 @@ static int go_lost_end(parser *p, const char *word)
     snprintf(buf, sizeof buf, "EXPECTS \"%s\" ILLEGAL SYNTAX \"GO\"", word);
     diag_at(p, p->go_lost, PLANC_SEV_ERROR, PLANC_D_EXPECTS, buf);
     while (p->go_extra-- > 0)
-        diag_at(p, p->go_lost, PLANC_SEV_ERROR, PLANC_D_TYPE_CHECK,
+        diag_at(p, p->go_lost, PLANC_SEV_ERROR, PLANC_D_REQUIRE_ELSE,
                 "REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS");
     p->go_extra = 0;
     go_pair(p);
@@ -4037,13 +4037,13 @@ static fe_node *parse_statement(parser *p)
                     p->go_extra = missing;  /* given between the EXPECTS and the GO again */
                 else
                     while (missing-- > 0)
-                        error_text_at_force(p, tk(p), PLANC_D_TYPE_CHECK,
+                        error_text_at_force(p, tk(p), PLANC_D_REQUIRE_ELSE,
                                             "REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS");
             } else if (!broken && !has_else && is_kw(p, PLANC_KW_ENDCASE) &&
                 (sc == C_BOOL || sc == C_PTR || (sc == C_ENUM && !covers(sel->type, all))))
                 /* no ELSE, and not every value of the selector has its INCASE (probes
                  * TYP11, TYP16, TYP18; an integer selector gets no such warning) */
-                diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_TYPE_CHECK,
+                diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_REQUIRE_ELSE,
                         "REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS");
             if (broken && is_kw(p, PLANC_KW_ENDCASE)) {
                 p->failed = 0;

@@ -930,7 +930,7 @@ static void t_message_table(void)
             if (e == NULL) {
                 printf("    %s: message id %d has no entry in the table\n", line, (int)d[k].id);
                 ptest_failed_checks++;
-            } else if (d[k].from_compiler && e->real[0] != '(' && e->id != PLANC_D_TYPE_CHECK) {
+            } else if (d[k].from_compiler && e->real[0] != '(') {
                 /* the text written where the message is made starts as the table's form does:
                  * the form up to its first quote with a <...> in it */
                 char head[160];
