@@ -26,8 +26,16 @@ static unsigned char *read_file(const char *path, size_t *n)
     {
         if (len + 4096 > cap)
         {
+            unsigned char *grown;
             cap = cap ? cap * 2 : 8192;
-            p = (unsigned char *)realloc(p, cap);
+            grown = (unsigned char *)realloc(p, cap);
+            if (grown == NULL)
+            {
+                free(p);
+                fclose(f);
+                return NULL;
+            }
+            p = grown;
         }
         got = fread(p + len, 1, cap - len, f);
         if (got == 0)

@@ -37,10 +37,16 @@ static char *read_file(const char *path, size_t *len)
     if (!f) {
         return NULL;
     }
-    fseek(f, 0, SEEK_END);
-    n = ftell(f);
-    fseek(f, 0, SEEK_SET);
+    n = fseek(f, 0, SEEK_END) == 0 ? ftell(f) : -1;
+    if (n < 0 || fseek(f, 0, SEEK_SET) != 0) {
+        fclose(f);
+        return NULL;
+    }
     b = (char *)malloc((size_t)n + 1);
+    if (b == NULL) {
+        fclose(f);
+        return NULL;
+    }
     if (fread(b, 1, (size_t)n, f) != (size_t)n) { fclose(f); free(b); return NULL; }
     b[n] = 0;
     fclose(f);
@@ -96,6 +102,12 @@ static void test_probes(void)
     open_list = read_file(path, &olen);
     if (!open_list) {
         open_list = (char *)calloc(1, 1);      /* an empty list (plain C99 has no strdup) */
+        if (!open_list) {
+            g_fail++;
+            printf("FAIL %s:%d: out of memory\n", __FILE__, __LINE__);
+            free(manifest);
+            return;
+        }
     }
 
     for (p = manifest; *p;) {

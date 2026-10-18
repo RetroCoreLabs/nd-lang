@@ -17,12 +17,20 @@ enum
 
 #define BRF_LEADER 127            /* blank tape before the unit (measured: 127 bytes of 000 in every file) */
 
+/* The next event of the object, zeroed; NULL (after an error is reported) when the memory has run out. */
 static mac_brf_ev *ev_new(mac_state *st)
 {
     if (st->nbev == st->capbev)
     {
-        st->capbev = st->capbev ? st->capbev * 2 : 256;
-        st->bev = (mac_brf_ev *)realloc(st->bev, (size_t)st->capbev * sizeof(mac_brf_ev));
+        int newcap = st->capbev ? st->capbev * 2 : 256;
+        mac_brf_ev *grown = (mac_brf_ev *)realloc(st->bev, (size_t)newcap * sizeof(mac_brf_ev));
+        if (grown == NULL)
+        {
+            mac_err(st, "out of memory for the object code", NULL);
+            return NULL;
+        }
+        st->bev = grown;
+        st->capbev = newcap;
     }
     memset(&st->bev[st->nbev], 0, sizeof(mac_brf_ev));
     return &st->bev[st->nbev++];
@@ -54,6 +62,11 @@ void brf_word(mac_state *st, uint16_t addr, uint16_t word, int rel)
     if (st->bev_at == NULL)
     {
         st->bev_at = (int *)malloc(sizeof(int) * MAC_MEM_WORDS);
+        if (st->bev_at == NULL)
+        {
+            mac_err(st, "out of memory for the object code", NULL);
+            return;
+        }
         for (int i = 0; i < MAC_MEM_WORDS; i++)
         {
             st->bev_at[i] = -1;
@@ -63,8 +76,12 @@ void brf_word(mac_state *st, uint16_t addr, uint16_t word, int rel)
     {
         brf_setloc(st, addr);     /* a word that does not follow the last one (the cell of an unresolved literal after a jump) */
     }
-    st->bev_at[addr] = st->nbev;
     e = ev_new(st);
+    if (e == NULL)
+    {
+        return;
+    }
+    st->bev_at[addr] = st->nbev - 1;      /* the index of the event just made */
     e->kind = MAC_BEV_WORD;
     e->rel = (uint8_t)rel;
     e->addr = addr;
@@ -82,6 +99,10 @@ void brf_setloc(mac_state *st, uint16_t loc)
         return;
     }
     e = ev_new(st);
+    if (e == NULL)
+    {
+        return;
+    }
     e->kind = MAC_BEV_SRL;
     e->a = (uint16_t)(loc + 1);
     st->brf_pos = loc;
@@ -95,6 +116,10 @@ void brf_afr(mac_state *st, uint16_t w1, uint16_t w2)
         return;
     }
     e = ev_new(st);
+    if (e == NULL)
+    {
+        return;
+    }
     e->kind = MAC_BEV_AFR;
     e->a = w1;
     e->b = w2;
@@ -129,14 +154,26 @@ typedef struct
 {
     uint8_t *p;
     size_t   n, cap;
+    bool     failed;     /* the memory ran out: put() writes nothing more */
 } bytes;
 
 static void put(bytes *b, unsigned v)
 {
+    if (b->failed)
+    {
+        return;
+    }
     if (b->n == b->cap)
     {
-        b->cap = b->cap ? b->cap * 2 : 1024;
-        b->p = (uint8_t *)realloc(b->p, b->cap);
+        size_t newcap = b->cap ? b->cap * 2 : 1024;
+        uint8_t *grown = (uint8_t *)realloc(b->p, newcap);
+        if (grown == NULL)
+        {
+            b->failed = true;
+            return;
+        }
+        b->p = grown;
+        b->cap = newcap;
     }
     b->p[b->n++] = (uint8_t)v;
 }
@@ -149,7 +186,7 @@ static void put_word(bytes *b, unsigned w)
 
 void brf_write(mac_state *st)
 {
-    bytes b = { NULL, 0, 0 };
+    bytes b = { NULL, 0, 0, false };
     int have_words = 0;
     if (st->brf == NULL)
     {
@@ -214,7 +251,14 @@ void brf_write(mac_state *st)
             put(&b, BRF_C_FEED);
         }
     }
-    fwrite(b.p, 1, b.n, st->brf);
+    if (b.failed)
+    {
+        mac_err(st, "out of memory for the object code", NULL);
+    }
+    else if (fwrite(b.p, 1, b.n, st->brf) != b.n)
+    {
+        mac_err(st, "cannot write the object file", NULL);
+    }
     free(b.p);
 }
 
