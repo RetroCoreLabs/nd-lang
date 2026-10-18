@@ -295,6 +295,20 @@ typedef struct {
                                       prints "<line>/<ROUTINE>" in front of its messages  */
 } planc_diag;
 
+/* ---- the table of messages (plan C16, src/fe/messages.c) --------------------------- */
+
+typedef struct {
+    planc_diag_id id;
+    const char   *code;      /* PLANC001 ...: fixed for good */
+    const char   *real;      /* the form of the real compiler's text, <...> for a word put in */
+    const char   *plain;     /* a plain sentence */
+} planc_message;
+
+/* All entries; *count is their number. */
+const planc_message *planc_messages(size_t *count);
+/* The entry of an id, or NULL when the table lacks it. */
+const planc_message *planc_message_of(planc_diag_id id);
+
 /* ---- analysis ---------------------------------------------------------------------- */
 
 typedef struct planc_result planc_result;

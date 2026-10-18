@@ -875,6 +875,73 @@ static void t_packed_by_bits_is_refused(void)
     }
 }
 
+/* The table of messages (src/fe/messages.c, plan C16): one entry for each id, unique codes
+ * PLANC001 ..., and every message the front end gives on the probes has an entry. */
+static void t_message_table(void)
+{
+    size_t n, i, j, checked = 0;
+    const planc_message *tab = planc_messages(&n);
+    char path[1024], line[512];
+    FILE *m;
+
+    CHECK(n >= 50);
+    for (i = 0; i < n; i++) {
+        CHECK(strlen(tab[i].code) == 8 && strncmp(tab[i].code, "PLANC", 5) == 0);
+        CHECK(tab[i].real[0] != 0 && tab[i].plain[0] != 0);
+        for (j = i + 1; j < n; j++) {
+            CHECK(tab[i].id != tab[j].id);
+            CHECK(strcmp(tab[i].code, tab[j].code) != 0);
+        }
+    }
+    snprintf(path, sizeof path, "%s/oracle/MANIFEST", PLANC_TEST_DATA_DIR);
+    m = fopen(path, "r");
+    CHECK(m != NULL);
+    if (!m)
+        return;
+    while (fgets(line, sizeof line, m)) {
+        char *text;
+        size_t text_len, k, ndiag;
+        planc_options opt;
+        planc_source *src;
+        planc_result *res;
+        const planc_diag *d;
+        line[strcspn(line, " \t\r\n")] = 0;
+        if (!line[0] || line[0] == '#')
+            continue;
+        snprintf(path, sizeof path, "%s/oracle/%s.PLNC", PLANC_TEST_DATA_DIR, line);
+        text = test_read_file(path, &text_len);
+        if (!text)
+            continue;
+        memset(&opt, 0, sizeof opt);
+        {
+            char dir[1024], *slash;
+            snprintf(dir, sizeof dir, "%s/oracle/%s", PLANC_TEST_DATA_DIR, line);
+            slash = strrchr(dir, '/');
+            if (slash)
+                *slash = 0;
+            opt.include = test_include;
+            opt.include_user = dir;
+            src = planc_source_from_buffer(line, text, text_len);
+            res = planc_analyse(src, &opt);
+        }
+        d = planc_diagnostics(res, &ndiag);
+        for (k = 0; k < ndiag; k++) {
+            if (planc_message_of(d[k].id) == NULL) {
+                printf("    %s: message id %d has no entry in the table\n", line, (int)d[k].id);
+                ptest_failed_checks++;
+            }
+            checked++;
+        }
+        planc_free(res);
+        planc_source_free(src);
+        free(text);
+    }
+    fclose(m);
+    printf("    message table: %u entries, %u messages of the probes found in it\n", (unsigned)n,
+           (unsigned)checked);
+    CHECK(checked >= 500);
+}
+
 const ptest_case diag_text_cases[] = {
     { "layout.packed_by_bits_is_refused", t_packed_by_bits_is_refused },
     { "include.one_name_mapping_keeps_the_user", t_include_names },
@@ -891,5 +958,6 @@ const ptest_case diag_text_cases[] = {
     { "diag_text.chain_no_limit_reports_every_illegal_character", t_chain_no_limit_reports_all },
     { "diag_text.chain_limit_is_a_switch", t_chain_limit_is_a_switch },
     { "diag_text.order_check_agrees_with_the_parser", t_order_check_agrees },
+    { "messages.every_id_has_one_entry", t_message_table },
     { NULL, NULL }
 };

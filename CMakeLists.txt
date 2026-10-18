@@ -21,6 +21,7 @@ add_library(plancfe STATIC
   src/fe/lower.c
   src/fe/support.c
   src/fe/grammar.c
+  src/fe/messages.c
   src/fe/order.c
   src/fe/stmt.c
 )

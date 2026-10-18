@@ -14,9 +14,11 @@
  *                   machine a command is not known on.
  * Case does not count in PLANC words ("caseSensitive": false).
  *
- * LIMIT: no message list. The messages of the front end have no table: each text is
- * written where the message is made (planc_diag_id in planc.h names them), so a list here
- * would be a second copy kept by hand.
+ *   messages        the table of messages (messages.c, plan C16): the fixed code, the form of
+ *                   the real compiler's text and a plain sentence.
+ *
+ * LIMIT: the texts of the messages are still written where each message is made; the table
+ * lists them (plan C16 is not done).
  */
 #include "planc.h"
 
@@ -106,6 +108,21 @@ char *planc_grammar_json(void)
         add(&b, "{\"text\": ");
         add_string(&b, name);
         add(&b, not_on == 100 ? ", \"notOn\": 100}" : not_on == 500 ? ", \"notOn\": 500}" : "}");
+    }
+    add(&b, "\n  ],\n  \"messages\": [");
+    {
+        size_t n, m;
+        const planc_message *tab = planc_messages(&n);
+        for (m = 0; m < n; m++) {
+            add(&b, m ? ",\n    " : "\n    ");
+            add(&b, "{\"code\": ");
+            add_string(&b, tab[m].code);
+            add(&b, ", \"real\": ");
+            add_string(&b, tab[m].real);
+            add(&b, ", \"plain\": ");
+            add_string(&b, tab[m].plain);
+            add(&b, "}");
+        }
     }
     add(&b, "\n  ]\n}\n");
     if (b.failed) {
