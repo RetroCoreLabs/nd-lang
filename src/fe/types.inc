@@ -216,6 +216,8 @@ static int value_fits(const target_layout *L, const fe_node *v, const fe_type *t
     case C_BOOL: return vc != C_BOOL;
     case C_REAL: return vc != C_REAL;
     case C_ENUM: case C_PTR: case C_REC: case C_SET:
+        if (tc == C_PTR && vc == C_PTR && v->type->of_error)
+            return 1;
         return vc != tc || !same_type(L, v->type, t);
     case C_ARR:
         if (vc == C_INT)

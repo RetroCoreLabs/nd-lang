@@ -1,0 +1,39 @@
+MODULE use06
+INTEGER ARRAY : stack(0:300)
+TYPE prec = RECORD
+  INTEGER : num
+  INTEGER2 : cnt
+ENDRECORD
+prec : r1, r2
+prec POINTER : gp
+INTEGER : total
+ROUTINE VOID,INTEGER (prec, INTEGER) : fill(r, v)
+  INTEGER : loc
+  v + 1 =: loc
+  USING r
+    v =: num
+    loc =: cnt
+    IF v > 5 THEN
+      USING gp
+        num + 100 =: num
+      ENDUSING
+    ENDIF
+  ENDUSING
+  loc + 1 =: loc
+  USING gp
+    num + loc RETURN
+  ENDUSING
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+ADDR(r2) =: gp
+1000 =: r2.num
+fill(r1, 3) =: total
+OUTPUT(1,'I8',total)
+fill(r1, 7) =: total
+OUTPUT(1,'I8',total)
+OUTPUT(1,'I8',r1.num)
+OUTPUT(1,'I8',r1.cnt)
+OUTPUT(1,'I8',r2.num)
+ENDROUTINE
+ENDMODULE

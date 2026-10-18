@@ -138,6 +138,7 @@ typedef struct {
                                         reads the GO again (go_lost_end; probes GOP01-GOP10) */
     const planc_token *errtype_stmt; /* the statement that has had ILLEGAL DATA TYPE for a data-element
                                         of the error type */
+    int                in_addr;      /* the operand of ADDR is being read */
     const planc_token *call_name;    /* the standard routine whose argument list is being read */
     const planc_token *go_label;     /* the name behind that GO */
     int                no_postfix;   /* 1: the operand read next takes no index list and
@@ -455,7 +456,8 @@ static int accept_word(parser *p, const char *word)
 static int name_token(parser *p, const planc_token *t)
 {
     if (t->kind == PLANC_TOK_IDENT && strcmp(t->text, "PACK") != 0 &&
-        strcmp(t->text, "USING") != 0 && strcmp(t->text, "ENDUSING") != 0)
+        (p->res->opt.target_machine == 100 ||
+         (strcmp(t->text, "USING") != 0 && strcmp(t->text, "ENDUSING") != 0)))
         return 1;
     /* PACK, USING and ENDUSING are predeclared in version G too (probes KW37-KW39) */
     if (t->kind == PLANC_TOK_KEYWORD || t->kind == PLANC_TOK_IDENT) {
@@ -1944,8 +1946,11 @@ static fe_node *parse_prefix_call(parser *p, fe_sym *y)
             next(p);
             arg = parse_expr(p, 2);
             expect_punct(p, ')');
-        } else
+        } else {
+            p->in_addr = is_addr;       /* the address of a data-element of the error type is no error */
             arg = parse_expr(p, y->prio + 1);
+            p->in_addr = 0;
+        }
         p->no_postfix = 0;
         add(p, call, arg);
         if (is_addr && is_punct(p, '(') && !p->failed) {
@@ -1960,7 +1965,14 @@ static fe_node *parse_prefix_call(parser *p, fe_sym *y)
             return call;
         }
         if (is_addr) {
-            if (arg && arg->type && arg->type->kind != TY_ERROR) {
+            if (arg && arg->type == &p->ty_err && arg->kind == N_NAME) {
+                /* the address of a data-element of the error type fits no pointer: a store of
+                 * it is ILLEGAL DATA TYPE "<target>" (tutorial-like probe FUSE01 line 27) */
+                fe_type *pt = new_type(p, TY_POINTER);
+                pt->base = &p->ty_err;
+                pt->of_error = 1;
+                call->type = pt;
+            } else if (arg && arg->type && arg->type->kind != TY_ERROR) {
                 fe_type *pt = new_type(p, TY_POINTER);
                 pt->base = arg->type;
                 call->type = pt;
@@ -2242,7 +2254,7 @@ static fe_node *parse_operand(parser *p)
             n->sym = y;
             n->type = y->type;
             next(p);
-            if (y->kind == SY_VAR && y->type == &p->ty_err && !p->failed &&
+            if (y->kind == SY_VAR && y->type == &p->ty_err && !p->failed && !p->in_addr &&
                 p->errtype_stmt != p->stmt) {
                 /* a data-element whose type is the error marker (it was declared with a name
                  * that is not declared as its type, or taken over by one): the first use in
@@ -2250,7 +2262,7 @@ static fe_node *parse_operand(parser *p)
                  * (probes UPL02-UPL04; the condition of an IF and its THEN list are two
                  * statements) */
                 char buf[160];
-                const planc_token *at = p->call_name ? p->call_name : t;
+                const planc_token *at = p->call_name && !is_punct(p, '.') ? p->call_name : t;
                 snprintf(buf, sizeof buf, "ILLEGAL DATA TYPE \"%.100s\"", tok_name(at));
                 diag_at(p, at, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_DATA_TYPE, buf);
                 p->errtype_stmt = p->stmt;
@@ -3450,6 +3462,11 @@ static void parse_export(parser *p, fe_node *parent)
 static int is_word(parser *p, const char *word)
 {
     const planc_token *t = tk(p);
+    /* PLANC-100 F has no USING statement: the words are plain names there (probes FUSE01-FUSE06,
+     * FKW38, FKW39 in tests/oracle100-fe) */
+    if (p->res->opt.target_machine == 100 &&
+        (strcmp(word, "USING") == 0 || strcmp(word, "ENDUSING") == 0))
+        return 0;
     return t->kind == PLANC_TOK_IDENT && strcmp(t->text, word) == 0 && !lookup(p, word);
 }
 
@@ -4460,6 +4477,13 @@ static void unknown_type_statement(parser *p)
         diag_at(p, eos, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, buf);
         if (eos->kind == PLANC_TOK_OP && eos->sub < PLANC_OP_COUNT)
             p->op_overwritten[eos->sub] = 1;
+        if (eos->kind == PLANC_TOK_IDENT) {
+            /* a name that is declared is taken as the declared name and its entry gets the type
+             * that is not known (probe FUSE01, PLANC-100 F: "USING r1" with USING not declared) */
+            fe_sym *o = lookup(p, eos->text);
+            if (o && o->kind == SY_VAR)
+                o->type = &p->ty_err;
+        }
     }
     next(p);
 }
@@ -4592,7 +4616,8 @@ static fe_node *parse_statements(parser *p)
             block->ivalue = block->nkids;             /* ivalue counts the declarations */
         } else if (is_body && !in_statements && !p->shadow_refused && t->kind == PLANC_TOK_IDENT &&
                    !lookup(p, t->text) && strcmp(t->text, "TYPEOF") != 0 &&
-                   strcmp(t->text, "USING") != 0 && strcmp(t->text, "ENDUSING") != 0) {
+                   (p->res->opt.target_machine == 100 ||
+                    (strcmp(t->text, "USING") != 0 && strcmp(t->text, "ENDUSING") != 0))) {
             /* A name that is not declared where the first statement of a body starts: parse
              * state 3, so the statement table sends the kind to the declaration (0800469A) and the
              * name is read as the type of an unknown declaration (probes NPD01, UNK02, UNK04,

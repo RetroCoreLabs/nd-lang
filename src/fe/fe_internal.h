@@ -171,6 +171,7 @@ struct fe_type {
     int       has_range;   /* INTEGER RANGE (lo:hi) */
     int       access;      /* ACC_ bits; 0 = not stated */
     int       packed;
+    int       of_error;      /* TY_POINTER: the address of a data-element of the error type (probe FUSE01) */
     fe_type  *base;
     fe_sym   *fields;      /* chain through fe_sym.next */
     fe_type  *in, *out;

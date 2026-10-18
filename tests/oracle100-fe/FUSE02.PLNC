@@ -1,0 +1,39 @@
+MODULE use02
+INTEGER ARRAY : stack(0:300)
+TYPE arec = RECORD
+  INTEGER : f
+  INTEGER : g
+ENDRECORD
+TYPE brec = RECORD
+  INTEGER : f
+  INTEGER : h
+ENDRECORD
+arec : v1
+brec : v2
+INTEGER : hh
+PROGRAM : main
+INISTACK stack
+1 =: hh
+USING v1, v2
+  5 =: f
+  6 =: g
+  7 =: h
+  8 =: v1.f
+ENDUSING
+OUTPUT(1,'I8',v1.f)
+OUTPUT(1,'I8',v1.g)
+OUTPUT(1,'I8',v2.f)
+OUTPUT(1,'I8',v2.h)
+OUTPUT(1,'I8',hh)
+USING v2
+  USING v1
+    9 =: f
+  ENDUSING
+  10 =: f
+ENDUSING
+2 =: hh
+OUTPUT(1,'I8',v1.f)
+OUTPUT(1,'I8',v2.f)
+OUTPUT(1,'I8',hh)
+ENDROUTINE
+ENDMODULE
