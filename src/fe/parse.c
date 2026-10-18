@@ -1683,8 +1683,9 @@ static fe_node *parse_postfix(parser *p, fe_node *n)
                 }
                 /* an index that is a BOOLEAN or a pointer is warned about, with the name
                  * of its type; an enumeration is taken (probe TYP10) */
-                if (e && !p->failed && e->kind != N_RANGE &&
+                if (e && !p->failed && e->kind != N_RANGE && p->lay->machine != 100 &&
                     (class_of(e->type) == C_BOOL || class_of(e->type) == C_PTR))
+                    /* PLANC-100 F gives no message for either (probe FTYP10) */
                     type_named_message(p, at, PLANC_SEV_WARNING, e, e->type);
                 /* one dimension is used up per index; an implied range keeps it (RM 5003) */
                 if (ty && ty->kind == TY_ARRAY && !(e && e->kind == N_RANGE))
@@ -2358,7 +2359,8 @@ static void check_store(parser *p, fe_node *st)
     if (!target->type)
         return;
     if (target->type->access == ACC_READ ||
-        (value->type && value->type->kind == TY_REAL && target->type->kind == TY_INTEGER))
+        (p->lay->machine != 100 && value->type && value->type->kind == TY_REAL &&
+         target->type->kind == TY_INTEGER))      /* PLANC-100 F takes a REAL into an INTEGER */
         error_named(p, tt, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
     else if (value->kind == N_CALL && value->sym && !value->sym->std && value->type &&
              value->type->kind == TY_VOID)

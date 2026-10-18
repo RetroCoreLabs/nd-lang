@@ -211,6 +211,13 @@ static int value_fits(const target_layout *L, const fe_node *v, const fe_type *t
     vc = class_of(v->type);
     if (vc == C_UNKNOWN || vc == C_VOID)
         return 0;
+    /* PLANC-100 F: a REAL goes into an INTEGER (probes FMIX06, FTYP03 line 51), and a pointer to
+     * one record type into a pointer to another (probe FTYP02 line 43). */
+    if (L->machine == 100 && tc == C_INT && vc == C_REAL)
+        return 0;
+    if (L->machine == 100 && tc == C_PTR && vc == C_PTR && t->base && v->type->base &&
+        t->base->kind == TY_RECORD && v->type->base->kind == TY_RECORD)
+        return 0;
     switch (tc) {
     case C_INT:  return vc != C_INT;
     case C_BOOL: return vc != C_BOOL;
@@ -286,8 +293,9 @@ static fe_type *check_binary(parser *p, fe_node *bin, const planc_token *op)
                   (rc == C_INT || rc == C_BOOL || rc == C_ENUM || rc == C_PTR);
         else if ((lc == C_ENUM || lc == C_REC) && !same_type(p->lay, l->type, r->type))
             bad = 1;
-        else if (bin->op != PLANC_OP_EQ && bin->op != PLANC_OP_NE &&
-                 (lc == C_REC || lc == C_BOOL))
+        else if ((bin->op != PLANC_OP_EQ && bin->op != PLANC_OP_NE &&
+                  (lc == C_REC || lc == C_BOOL)) ||
+                 (p->lay->machine == 100 && lc == C_REC))   /* F: no relation on records (FTYP05) */
             bad = 1;
     } else
         bad = lc == C_BOOL || lc == C_ENUM || lc == C_PTR || lc == C_REC || lc == C_ARR ||
