@@ -1157,6 +1157,7 @@ static void long_work(emitter *em, const ir_expr *e)
         refuse(em, "an operator on 32-bit values the ND-100 back end does not make code "
                    "for (++ and --: not measured)");
     }
+    ovf_after(em, e, 1); /* ON OVERFLOW: emit100_on.inc */
 }
 
 /* A 32-bit value into A,D, or the low word of one into A ("a4 CONVERT INTEGER": the

@@ -7732,20 +7732,18 @@ static void lower_statement(lowerer *lw, const fe_node *n)
          * (the address column of the table in layout.inc). Measured on PLANC-100 F:
          * "STX ,B -167" beside the locals at -172 .. -170 and a count word of 4, ERRCODE
          * is "LDA ,B -173" (tests/oracle100 HN1, listing 505-512; HN4 "waits": two
-         * handlers at -171 and -170). Only the ROUTINEERROR handler is built for the
-         * ND-100: how PLANC-100 F gets into an ON OVERFLOW handler (it does run: probe
-         * HN6 prints 1001) is not measured, nor ON ASSERTFALSE (BUGS.md nd100 D31). */
-        if (lw->res->opt.data_layout == 100 && cond == NF_ON_OVERFLOW)
-        {
-            refuse(lw, n, "ON OVERFLOW for the ND-100 (BUGS.md nd100 D31)");
-            return;
-        }
+         * handlers at -171 and -170). The ON ASSERTFALSE and ON OVERFLOW handlers of
+         * the ND-100 have the same entry (probes AS1, OV1: COPY SL DX ; STX ; STA ,B -173). */
         slot = frame_alloc(lw, on_word, on_word);
         emit_jump(lw, past, n);
         s = emit(lw, IRS_SUB_ENTRY, n);
         s->label = sub;
         s->slot = slot;
-        s->handler = cond == NF_ON_ASSERTFALSE; /* ir.h: ir_stmt.handler */
+        /* ir.h: ir_stmt.handler. 2 for ON OVERFLOW on the ND-100 only: the ND-500 back end
+         * reads no handler kind from the entry. */
+        s->handler = cond == NF_ON_ASSERTFALSE
+                         ? 1
+                         : (cond == NF_ON_OVERFLOW && lw->res->opt.data_layout == 100 ? 2 : 0);
         note_hidden(lw, IRH_HANDLER, slot, on_word, s);
         s->e = new_local(lw, frame_errcode(lw), (int)on_word);
         /* Inside a handler the handler in force is the one that was in force in front of

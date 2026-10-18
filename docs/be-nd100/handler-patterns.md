@@ -651,7 +651,7 @@ the ENDON is still written behind:
 544    135005 JPL I * 5
 ```
 
-**ON OVERFLOW** (`BUGS.md` nd100 D31; the front end refuses it for the ND-100). The
+**ON OVERFLOW** (`BUGS.md` nd100 D31; built, see section 1.8 below). The
 handler has the same entry; behind an arithmetic instruction that can overflow stand `BSKP
 ZRO SSQ` and `JPL` to the handler (567-570), and a call under it keeps `JPL I (5ERET`
 (575-576). The probe prints 1001: the handler ran.
@@ -684,7 +684,7 @@ ZRO SSQ` and `JPL` to the handler (567-570), and a call under it keeps `JPL I (5
 600    135011 JPL I * 11
 ```
 
-### 1.8 ON ASSERTFALSE (built) and ON OVERFLOW (measured per operator, NOT built)
+### 1.8 ON ASSERTFALSE and ON OVERFLOW (both built)
 
 **ASSERT** (probes AS1, AS2; the real object): the condition's jump over a call. With an
 `ON ASSERTFALSE` handler in force the call is `JPL handler`, without one it is the library's
@@ -720,12 +720,27 @@ called (1000 in `cnt`) or not (0):
 | `- u`, `ABS(u)`, `u SHIFT 3`, `u ** 2` | none or a call | none |
 
 A store into an array element (`u * v =: ia(2)`, OVD) has the test behind the `MPY` only.
-Not measured: INTEGER4 and the 32-bit operators, `++` and the step of a FOR, an index that is
-worked out, a handler more than 128 words in front of the test (the word of the jump), an
-OVERFLOW and a ROUTINEERROR handler in one routine, and the instructions the back end writes
-for addresses. To build it the front end must tell the back end that a handler is an OVERFLOW
-one (`ir_stmt.handler` has room for the value 2) and `binary` in `emit100.c` writes the two
-words behind the four instructions above while one is in force.
+**Built 2026-10-19** (`ovf_after` and `ovf_test` in `emit100_on.inc`; `ir_stmt.handler` is 2
+for the handler; `measurements/on-overflow-nd100-2026-10-19.md`). Second round of probes, all
+the real object word for word (OVH to OVQ):
+
+| form | real code | probe |
+|---|---|---|
+| an array element as an operand (`u + ia(2)`, `ia(1) - u`, `u * ia(3)`) | `ADD ,B` / `SUB ,B` / `MPY ,B` behind `LDA ,X I`, then the test | OVI |
+| `u + v =: g ; g + 1 =: h` | `STA I g ; AAA 1`: A is not loaded again, the test does not make the register memory forget | OVJ |
+| INTEGER4 `+`, `-` | `RADD ST DD ; RADD ADC SL DA ; BSKP ZRO SSQ ; JPL`; `*` and `/` the library call, no test | OVK |
+| `g * 2` | `SHA 1` and the test (`u SHIFT 3` has none) | OVL, OVN |
+| the step of a FOR | `COPY AD1 SX DA`, no test; the body is tested | OVL |
+| `(u + v) * (u - v)`, `u - v - 5` | one test behind each instruction | OVN |
+| `IF u + v > 3`, `IF u * 2 > 100`, `u - 40000` | the test behind the operator, then the compare | OVO |
+| handler out of reach of JPL (70 statements on) | `BSKP ZRO SSQ ; JPL I * 3`, the handler's address in the list | OVH |
+| ROUTINEERROR handler first, OVERFLOW second | independent: calls go to the first, operators to the second | OVM |
+| OVERFLOW first, ROUTINEERROR second | the body of the second is tested (`AAA 1` and `ADD` both) | OVQ |
+
+Not measured, refused by name (`an operator of this form under ON OVERFLOW`): any operator
+whose last instruction is not ADD, SUB, MPY, AAA, SHA (a product), `RDIV ST`, or `RADD ADC SL
+DA` (INTEGER4) - `u + u` (RADD SA DA), `v + 1` from T (COPY AD1), a division by a power of
+two, an INTEGER4 operator with a constant, an index that is worked out.
 
 ## 2. MONITOR_CALL (MC1, MC2)
 

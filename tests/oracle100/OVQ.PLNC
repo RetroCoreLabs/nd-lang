@@ -1,0 +1,27 @@
+MODULE ovq
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h, cnt, ce
+ROUTINE VOID, INTEGER (INTEGER) : mayfail(p)
+  IF p > 5 THEN p ERRETURN ENDIF
+  p + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, INTEGER) : ovf(u, v)
+  ON OVERFLOW DO
+    cnt + 1000 =: cnt
+  ENDON
+  ON ROUTINEERROR DO
+    ce + 1 =: ce
+    u + v =: h
+  ENDON
+  mayfail(u) =: g
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: cnt
+0 =: ce
+ovf(30000, 30000)
+OUTPUT(1,'I7',cnt)
+OUTPUT(1,'I7',h)
+OUTPUT(1,'I7',ce)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,27 @@
+MODULE ovk
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h, cnt
+INTEGER ARRAY : ia(0:9)
+INTEGER4 : a4, b4, c4
+ROUTINE VOID,VOID (INTEGER, INTEGER) : ovf(u, v)
+  ON OVERFLOW DO
+    cnt + 1000 =: cnt
+  ENDON
+  a4 + b4 =: c4
+  a4 - b4 =: c4
+  a4 * b4 =: c4
+  a4 / b4 =: c4
+  c4 CONVERT INTEGER =: g
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: cnt
+5 =: ia(1)
+6 =: ia(2)
+7 =: ia(3)
+ovf(1, 1)
+OUTPUT(1,'I7',cnt)
+OUTPUT(1,'I7',g)
+OUTPUT(1,'I7',h)
+ENDROUTINE
+ENDMODULE

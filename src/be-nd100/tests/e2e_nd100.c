@@ -436,7 +436,13 @@ static const char *const must_object[] = {
      * with a negative lowest index - odd and even, with an even bound and two of them in one
      * program; the compiler's warning NEGATIVE BOUND ILLEGAL is in tests/oracle100-fe (NB1 to
      * NB3, NB6; BUGS.md nd100 D13, D31) */
-    "AS1", "AS2", "HR1", "HR2", "HR3", "NB1", "NB2", "NB6", "NB4", "NB5"
+    "AS1", "AS2", "HR1", "HR2", "HR3", "NB1", "NB2", "NB6", "NB4", "NB5",
+    /* ON OVERFLOW: the test behind each operator (OV0 to OVG, OVD; D31) and the forms round
+     * it - an array element as an operand, a register memory across the test, INTEGER4, a
+     * FOR, a handler out of reach of JPL, both kinds of handler in one routine, longer
+     * expressions, conditions, a later handler with the test in its body (OVH to OVQ) */
+    "OV0", "OV1", "OV2", "OV3", "OV4", "OV5", "OV6", "OV7", "OV8", "OV9", "OVA", "OVB", "OVC",
+    "OVD", "OVE", "OVF", "OVG", "OVH", "OVI", "OVJ", "OVK", "OVL", "OVM", "OVN", "OVO", "OVQ"
     /* NB3 is not on the list: its object and program file are the real ones (the sweep of
      * tests/nd100-golden says SAME), but the byte it prints is one OUTSIDE its data - "nd(-1)"
      * of a BYTES (-4:3) with a start value, the real program printed 12 and the same program

@@ -524,6 +524,7 @@ range. Probe `be/FX02`. **Ours:** the same code since 2026-10-18.
 ## Looked at and left out
 
 These come up in the same entries but the entries do not call them faults:
+- `ON OVERFLOW` on the ND-100 (tests/oracle100 OV1 to OVQ): the handler is called with `JPL` behind the instruction, and the statement goes on with the A the handler left: `u + v =: g` stores 1000 when the handler is `cnt + 1000 =: cnt`. A product by 2 (`SHA 1`) is tested, `SHIFT` is not. The register memory of the real compiler holds across the test (`STA I g ; AAA 1`, OVJ). Ours copies all of it; no fault, but a program that reads the stored value gets what the handler left.
 - `BE06`: a narrow in-value - the real code is right (every caller cuts it). `BUGS.md` C8 round four.
 - `BE36`: after a narrow `DIV4` the rest of the register is zero - settled, not a fault. `BUGS.md` C8 round five.
 - `PKU02`: `n :=: v.py` leaves `n` as it was - real, manual and ours agree (`:=:` is not an exchange). `BUGS.md` A2.

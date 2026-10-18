@@ -2913,21 +2913,23 @@ is a word (INTEGER2 is 16 bits like INTEGER), so there is nothing to widen; the 
 zero routine, the named constants) is the real object (`e2e_nd100`, `must`). Not measured on either
 compiler: AND, XOR, `/` and MOD with 0.
 
-### D31 - ON OVERFLOW on the ND-100: measured per operator, refused; ON ASSERTFALSE and RETURN in a handler are built
+### D31 - ON OVERFLOW on the ND-100: built for the measured forms; the rest is refused by name
 
 **Built in round thirteen:** `ON ASSERTFALSE` and ASSERT with and without a handler (AS1,
 AS2: `JPL handler`, `JPL I (5FATA`), RETURN and ERRETURN inside a ROUTINEERROR handler (HR1
-to HR3). All five are the real object. `ir_stmt.handler` of a handler's `IRS_SUB_ENTRY` tells
-the back end an ASSERTFALSE handler (`handler-patterns.md` section 1.8).
+to HR3). `ir_stmt.handler` of a handler's `IRS_SUB_ENTRY` tells the back end the kind: 1 an
+ASSERTFALSE handler, 2 an OVERFLOW handler (`handler-patterns.md` section 1.8).
 
-**ON OVERFLOW stays refused for the ND-100** (`ON OVERFLOW for the ND-100`). Measured with 17
-probes (OV0 to OVG, OVD): the test `BSKP ZRO SSQ ; JPL handler` stands behind `ADD`, `SUB`,
-`MPY` and `AAA` of an operator of the source, and `BSKP ONE SSZ ; BSKP ZRO SSQ ; JPL
-handler` behind the `RDIV` of a division; not behind MOD, a minus sign, ABS, SHIFT or `**`.
-The table is in `handler-patterns.md` section 1.8. Not measured: INTEGER4 operators, `++`, the
-step of a FOR, indexes, a handler more than 128 words back, an OVERFLOW and a ROUTINEERROR
-handler together. To build it: `ir_stmt.handler` 2 for the handler, and the two or three
-words behind the four instructions in `binary` of `emit100.c` while the handler is in force.
+**Built 2026-10-19:** ON OVERFLOW. `ovf_after` / `ovf_test` (`emit100_on.inc`) write `BSKP ZRO
+SSQ ; JPL handler` behind the instruction of an operator (`BSKP ONE SSZ` first behind a
+division). 26 probes OV0 to OVQ, all the real object word for word, on the `must` list of
+`e2e_nd100` (`docs/measurements/on-overflow-nd100-2026-10-19.md`).
+
+**Still refused** (`an operator of this form under ON OVERFLOW (not measured)`): an operator whose
+last instruction is not ADD, SUB, MPY, AAA, SHA of a product, `RDIV ST` (INTEGER) or `RADD ADC SL
+DA` (INTEGER4 + and -): `u + u` (RADD SA DA), `v + 1` with v in T (COPY AD1), an operand in T or
+X by another form, a division by a power of two, an INTEGER4 operator with a constant operand,
+`++`, and an index that is worked out. Each needs a probe of the real compiler first.
 
 ### D32 - A value that waits inside a handler: PLANC-100 F writes over the statement it cut into; ours refuses
 
