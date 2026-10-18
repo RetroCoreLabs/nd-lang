@@ -3103,7 +3103,21 @@ static int addr_known(const ir_expr *e)
      * R := tp; BY2 LADDR R.4B) */
     if (p->kind == IRX_AT)
     {
-        return e->rec_addr && p->shape == 1 && ptr_is_leaf(p);
+        /* a component behind a pointer (AE17) or of an element of an array of records
+         * (AE19): Xn LADDR Wm.offset / Xn LADDR R.offset behind BY RLADDR */
+        if (e->rec_addr)
+        {
+            return p->shape == 1 && ptr_is_leaf(p);
+        }
+        if (p->size != 4 && p->size != 2)
+        {
+            return 0;
+        }
+        if (is_rladdr(p->a))
+        {
+            return p->a->a->kind == IRX_ELEM;
+        }
+        return ptr_is_leaf(p);
     }
     return addr_elem_is_plain(e);
 }
@@ -3116,7 +3130,13 @@ static void addr_lazy(emitter *em, const ir_expr *e, value *res)
     res->size = 4;
     res->temp = -1;
     res->place = e;
-    if (e->a->kind == IRX_ELEM)
+    if (e->a->kind == IRX_AT && !e->rec_addr && is_rladdr(e->a->a))
+    {
+        /* a component of an element of an array of records: an index that is an operation is
+         * worked out where the address stands (place_inner), as for every place */
+        res->inner = place_inner(em, e->a);
+    }
+    else if (e->a->kind == IRX_ELEM)
     {
         const ir_expr *x = e->a->b;
         /* (an index that is an element or a component is loaded into the register the
@@ -3193,13 +3213,37 @@ static int addr_load(emitter *em, value *v, int wanted)
             q - E_W1 + 1);
         consume(em, in);
     }
+    else if (p->kind == IRX_AT && !e->rec_addr && is_rladdr(p->a))
+    {
+        /* a component of an element of an array of records: the register of the address is
+         * given out first, and the index that BY RLADDR needs is loaded into the SAME
+         * register (it loses its stamp and is not kept out of the way - the rule of a record
+         * inside a record, asm_place "THE REGISTER THAT IS BEING LOADED LOSES ITS STAMP").
+         * Evidence: tests/oracle/be AE19: W3 := 24B; BY RLADDR ra(W3); W3 LADDR R.4B */
+        if (v->inner)
+        {
+            /* an index that was worked out waits in its register: BY RLADDR uses it up, then
+             * the register of the address is given out (tests/oracle/be AE22) */
+            asm_place(em, p, v->inner, sa, sizeof sa);
+            r = addr_register(em, wanted);
+        }
+        else
+        {
+            r = addr_register(em, wanted);
+            rm->stamp[r] = 0;
+            asm_place(em, p, NULL, sa, sizeof sa);
+        }
+        out(em, "        %s%d laddr %s\n", p->size == 2 ? "h" : "w", r - E_W1 + 1, sa);
+    }
     else if (p->kind == IRX_AT)
     {
         r = addr_register(em, wanted);
         rm->busy[r] = 1;
         asm_place(em, p, NULL, sa, sizeof sa);
         rm->busy[r] = 0;
-        out(em, "        by%d laddr %s\n", r - E_W1 + 1, sa);
+        /* BY for a record, W / H for a component of four / two bytes (addr_known) */
+        out(em, "        %s%d laddr %s\n", e->rec_addr ? "by" : p->size == 2 ? "h" : "w",
+            r - E_W1 + 1, sa);
     }
     else if (p->kind == IRX_LOCAL)
     {

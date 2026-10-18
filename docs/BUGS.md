@@ -3629,7 +3629,9 @@ the words behind it, as the real compiler does (`docs/real-compiler-faults.md` 2
 Still refused by name ("a routine with this kind of heading", or the message of `array_argument`): an array of
 INTEGER2, REAL or a record, a two-dimensional array, a WRITE array, a part of an array (`ia(2:3)`), an element
 row of a BYTES ARRAY, as the parameter of a STANDARD routine. Not measured.
-### PD3 - ADDR of a component behind a pointer, and of a component of an element of an array of records (OPEN, PLAN.md D11)
+### PD3 - ADDR of a component behind a pointer, and of a component of an element of an array of records (CLOSED 2026-10-19, PLAN.md D11)
+
+Closed: `AE17`, `AE19`, `AE21` (pointer in a register and not; components f, g, h) and `AE22` (constant, data-element and worked-out index; f, g, h) are byte for byte the real object and domain, and run natively. Rules and the table: `docs/measurements/nd500-addr-component-2026-10-19.md`. What was written here before:
 
 Measured 2026-10-18, probes `be/AE10` to `be/AE20`. Built and equal to PLANC-500 G: an element of a local
 array of 4 or 2 bytes with a number or a data-element index (AE10 to AE13), an element of a module array

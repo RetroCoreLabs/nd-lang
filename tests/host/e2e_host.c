@@ -342,6 +342,10 @@ static const program programs[] = {
     P("be/AE16"),
     P("be/AE18"),
     P("be/AE20"),
+    P("be/AE17"),
+    P("be/AE19"),
+    P("be/AE21"),
+    P("be/AE22"),
     /* D14: one constant index of a two-dimensional array */
     P("be/MX01"),
     P("be/MX02"),
