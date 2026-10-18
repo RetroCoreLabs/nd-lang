@@ -157,6 +157,22 @@ exports.run = async function run() {
         check(typed.includes('A:=777') && okL === true && okM === true, 'typed key by key: MAC tab ' + okM + ', listing ' + okL + ': ' + JSON.stringify(docOf('npl-lst').getText().slice(0, 300)));
     }
 
+    // 10. a preview tab that VS Code restored from the last session: opened by its address, never by the command
+    {
+        await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+        await sleep(300);
+        const src = await vscode.workspace.openTextDocument(file);
+        await vscode.window.showTextDocument(src, vscode.ViewColumn.One);
+        const addr = vscode.Uri.from({ scheme: 'npl-lst', path: '/try.lst', query: src.uri.toString() });
+        const restored = await vscode.workspace.openTextDocument(addr);
+        await vscode.window.showTextDocument(restored, { viewColumn: vscode.ViewColumn.Two, preview: false });
+        const e = new vscode.WorkspaceEdit();
+        e.insert(src.uri, new vscode.Position(3, 0), 'A:=5\n');
+        await vscode.workspace.applyEdit(e);
+        const ok = await until(() => (restored.getText().includes('SAA           5') ? true : undefined), 8000);
+        check(ok === true, 'a restored listing tab (opened by its address, not by the command) follows the text: ' + JSON.stringify(restored.getText().slice(0, 200)));
+    }
+
     console.log(checks + ' checks, ' + failed + ' failed');
     if (failed > 0) throw new Error(failed + ' checks failed');
 };

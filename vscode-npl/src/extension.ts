@@ -272,7 +272,6 @@ class MacPreview implements vscode.TextDocumentContentProvider {
     private readonly changed = new vscode.EventEmitter<vscode.Uri>();
     readonly onDidChange = this.changed.event;
     private readonly timers = new Map<string, NodeJS.Timeout>();
-    readonly open = new Set<string>();     // the sources that have a preview
 
     uriFor(source: vscode.Uri): vscode.Uri {
         const name = path.basename(source.path).replace(/\.[^.]*$/, '') + this.extension;
@@ -281,7 +280,9 @@ class MacPreview implements vscode.TextDocumentContentProvider {
 
     refresh(source: vscode.Uri): void {
         const key = source.toString();
-        if (!this.open.has(key)) return;
+        // A preview is any open document of this scheme for this source: one VS Code restored from the last session was never opened by the
+        // command, so a list kept by the command would not know it.
+        if (!vscode.workspace.textDocuments.some((d) => d.uri.scheme === this.scheme && d.uri.query === key)) return;
         const old = this.timers.get(key);
         if (old !== undefined) clearTimeout(old);
         this.timers.set(key, setTimeout(() => {
@@ -310,7 +311,6 @@ async function showBeside(preview: MacPreview, language: string): Promise<void> 
         return;
     }
     const source = editor.document.uri;
-    preview.open.add(source.toString());
     const doc = await vscode.workspace.openTextDocument(preview.uriFor(source));
     // The ending of the name gives the language (.mac, .lst); setting it again would close and open the document inside VS Code.
     if (doc.languageId !== language) await vscode.languages.setTextDocumentLanguage(doc, language);
@@ -352,13 +352,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
                 listingPreview.refresh(e.document.uri);
             }
         }),
-        // Setting the language of a preview closes and opens its document again inside VS Code: only a preview that no tab shows any more is
-        // forgotten, otherwise it would stop following the text.
-        vscode.workspace.onDidCloseTextDocument((d) => {
-            const preview = d.uri.scheme === PREVIEW_SCHEME ? macPreview : d.uri.scheme === LISTING_SCHEME ? listingPreview : undefined;
-            if (preview === undefined) return;
-            const shown = vscode.window.tabGroups.all.some((g) => g.tabs.some((t) => t.input instanceof vscode.TabInputText && t.input.uri.toString() === d.uri.toString()));
-            if (!shown) preview.open.delete(d.uri.query);
+        // a restored preview tab shows its text as soon as the NPL file it belongs to is open
+        vscode.workspace.onDidOpenTextDocument((d) => {
+            if (d.languageId === 'npl') {
+                macPreview.refresh(d.uri);
+                listingPreview.refresh(d.uri);
+            }
         }),
         vscode.debug.registerDebugConfigurationProvider('npl', new NplDebugConfigurationProvider()),
         vscode.debug.registerDebugAdapterDescriptorFactory('npl', new NplDebugAdapterDescriptorFactory()),

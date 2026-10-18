@@ -1129,7 +1129,7 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                     {
                         v = v * (dec ? 10u : 8u) + (unsigned long)(ln[p] - '0');
                     }
-                    k->val = (long)v;
+                    k->val = (long)(v & 0xFFFFu); /* the real compiler keeps 16 bits of a number: 200000 is 0, A:=200000 is COPY DA (measured: BG03, BG04) */
                 }
                 continue;
             }

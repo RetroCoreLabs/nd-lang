@@ -1,0 +1,13 @@
+
+              S=*
+COPY      DA
+COPY      DT
+COPY      DX
+RADD      DA
+AAA           3
+EXIT
+)FILL
+%
+)LINE
+%
+

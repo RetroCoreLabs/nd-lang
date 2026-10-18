@@ -1,0 +1,22 @@
+
+V=*;0
+              S=*
+SAA           1
+SAA           177
+LDA          (200
+COPY      DA
+SAA           177777
+LDA           V
+COPY      DA
+LDA           V
+COPY      DA
+COPY      DT
+COPY      DD
+SAA           0
+EXIT
+)FILL
+)KILL V
+%
+)LINE
+%
+

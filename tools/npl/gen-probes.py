@@ -1604,6 +1604,10 @@ p('VL10', "SUBR S\nINTEGER V1,V2\nV1:=V2+1\nRBUS\n")
 p('VL11', "SUBR S\nINTEGER V2\nV2:=:L\nRBUS\n")
 p('VL12', "SUBR S\nINTEGER V\nV:=A+1\nRBUS\n")
 p('VL13', "SUBR S\nINTEGER V\nV=:A\nRBUS\n")
+p('NW01', "SUBR S\nS: A:=177777\nA:=200000\nA:=12343432432\nEXIT\nRBUS\n")
+p('NW02', "SUBR S\nINTEGER V\nS: V:=12343432432\nEXIT\nRBUS\n")
+p('NW03', "SUBR S\nINTEGER V\nS: A:=200001\nA:=200177\nA:=200200\nA:=1000000\nA:=177777777\nV:=200000\nV:=0\nT:=200000\nD:=200000\nA:=-200000\nEXIT\nRBUS\n")
+p('NW04', "SUBR S\nS: A:=0\nT:=0\nX:=200000\nA:=A+200000\nA:=A+200003\nEXIT\nRBUS\n")
 
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)

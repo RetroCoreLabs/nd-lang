@@ -1,0 +1,12 @@
+
+V=*;0
+              S=*
+LDA           V
+LDA          (32432
+EXIT
+)FILL
+)KILL V
+%
+)LINE
+%
+
