@@ -1,0 +1,34 @@
+MODULE asm
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+INISTACK stack
+20 =: n
+$* JMP n
+$* JMP n,X
+$* JMP I n
+$* JMP n,B
+$* JMP 5
+$* JMP 5,X
+$* JMP 5,B
+$* JMP I 5
+$* JMP 5 I
+$* JMP * 5
+$* JMP ,X 5
+$* JMP ,B 5
+$* JMP -3
+$* JMP -3,B
+$* JMP 177
+$* JMP -200
+$* JMP *
+$* JMP I
+$* JMP ,X
+$* JMP ,B
+$* JMP 5,B,X
+$* JMP I n,B,X
+$* JMP n,X,B
+$* JMP * n
+$* JMP I *
+$* JMP ,X I n
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,18 @@
+MODULE asm
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+INISTACK stack
+20 =: n
+$* AAT 
+$* AAT 0
+$* AAT 5
+$* AAT -5
+$* AAT +5
+$* AAT 177
+$* AAT -200
+$* AAT 007
+$* AAT 177600
+$* AAT 177777
+ENDROUTINE
+ENDMODULE

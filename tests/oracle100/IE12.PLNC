@@ -1,0 +1,11 @@
+MODULE asm
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+LABEL : top
+PROGRAM : main
+INISTACK stack
+$* LDA top
+$* JMP top
+OUTPUT(1,'I4',m)
+ENDROUTINE
+ENDMODULE

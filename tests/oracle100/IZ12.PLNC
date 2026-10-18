@@ -1,0 +1,34 @@
+MODULE asm
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+INISTACK stack
+20 =: n
+$* LDX n
+$* LDX n,X
+$* LDX I n
+$* LDX n,B
+$* LDX 5
+$* LDX 5,X
+$* LDX 5,B
+$* LDX I 5
+$* LDX 5 I
+$* LDX * 5
+$* LDX ,X 5
+$* LDX ,B 5
+$* LDX -3
+$* LDX -3,B
+$* LDX 177
+$* LDX -200
+$* LDX *
+$* LDX I
+$* LDX ,X
+$* LDX ,B
+$* LDX 5,B,X
+$* LDX I n,B,X
+$* LDX n,X,B
+$* LDX * n
+$* LDX I *
+$* LDX ,X I n
+ENDROUTINE
+ENDMODULE

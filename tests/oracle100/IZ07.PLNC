@@ -1,0 +1,34 @@
+MODULE asm
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+INISTACK stack
+20 =: n
+$* STF n
+$* STF n,X
+$* STF I n
+$* STF n,B
+$* STF 5
+$* STF 5,X
+$* STF 5,B
+$* STF I 5
+$* STF 5 I
+$* STF * 5
+$* STF ,X 5
+$* STF ,B 5
+$* STF -3
+$* STF -3,B
+$* STF 177
+$* STF -200
+$* STF *
+$* STF I
+$* STF ,X
+$* STF ,B
+$* STF 5,B,X
+$* STF I n,B,X
+$* STF n,X,B
+$* STF * n
+$* STF I *
+$* STF ,X I n
+ENDROUTINE
+ENDMODULE

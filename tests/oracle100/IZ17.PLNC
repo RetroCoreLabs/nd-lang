@@ -1,0 +1,34 @@
+MODULE asm
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+INISTACK stack
+20 =: n
+$* FAD n
+$* FAD n,X
+$* FAD I n
+$* FAD n,B
+$* FAD 5
+$* FAD 5,X
+$* FAD 5,B
+$* FAD I 5
+$* FAD 5 I
+$* FAD * 5
+$* FAD ,X 5
+$* FAD ,B 5
+$* FAD -3
+$* FAD -3,B
+$* FAD 177
+$* FAD -200
+$* FAD *
+$* FAD I
+$* FAD ,X
+$* FAD ,B
+$* FAD 5,B,X
+$* FAD I n,B,X
+$* FAD n,X,B
+$* FAD * n
+$* FAD I *
+$* FAD ,X I n
+ENDROUTINE
+ENDMODULE

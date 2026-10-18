@@ -1,0 +1,35 @@
+MODULE asm
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+INISTACK stack
+20 =: n
+$* FSB n
+$* FSB n,X
+$* FSB I n
+$* FSB 5
+$* FSB 5,X
+$* FSB 5,B
+$* FSB I 5
+$* FSB 5 I
+$* FSB * 5
+$* FSB ,X 5
+$* FSB ,B 5
+$* FSB -3
+$* FSB -3,B
+$* FSB 177
+$* FSB -200
+$* FSB *
+$* FSB I
+$* FSB ,X
+$* FSB ,B
+$* FSB 5,B,X
+$* FSB * n
+$* FSB I *
+$* FSB ,X I n
+$* FSB n ,X
+$* FSB ,X n
+$* FSB I n,X
+$* FSB * n,X
+ENDROUTINE
+ENDMODULE

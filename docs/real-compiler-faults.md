@@ -194,6 +194,12 @@ Sections:
 - **The same rule in a FOR:** `FOR V:=0 TO 2 DO` with `V` an integer variable writes `LDA V` and `COPY DA` (A:=0) and no store of 0 into `V` (tutorial `ch15/T1502`). Run in `nd100x` 2026-10-18: with `V` holding 0 before the loop the body runs with A = 0, 1, 2; with `V` holding 7 it runs once, with A = 0. The manual says only that the integer variable "will be used as control variable" (3.2.5.5).
 - **Ours:** copies it - the same text and the same console for all of them (`npl_unit`, 1378 probes equal).
 
+### 1.27 In a `$*` line the parts of an operand are ORed or dropped, with no message (ND-100)
+- **Real:** the inline assembler of PLANC-100 F adds the parts of an operand into the instruction word without asking whether the instruction has that field. `$* JAP n` gives 131012B, which is `JAZ`: the indirect flag 01000B of a PLANC name changes the condition bits of the jump (`IR01`, listing 530-537: JAP, JAN, JPC, JNC come out as JAZ, JAF, JXZ, JXN). `$* IOF 5` gives 150406B and `$* EXIT 5` is `COPY SL DX` (`IQ073`, `IQ049`): the number is added to an instruction that has no operand. Two numbers are added: `$* SAA 5 6` is `SAA 13B` and `$* LDA 5 5` is `LDA * 12B` (`IW11`, `IW12`). A name followed by a number or a sign is the name alone: `LDA n+2`, `LDA n-1`, `LDA n*2` and `LDA 5 + n` all give the word of `LDA n` (`IO01`, `IO02`, `IO04`, `IO49`), only `n+n` is an error (`IO03`). A routine name behind `LDA` turns the instruction into `JMP I *` (`IO24`: `LDA main`), a CONSTANT name is replaced by its value (`IE10`: `LDA k` gives `SAA 3`), and `SAA 5,` gives `JMP I *` (`IN30`).
+- **Why wrong:** the line says one thing and the object does another; the ND-100 Reference Manual gives these bits another meaning for the jump instructions and gives IOF and EXIT no operand.
+- **Probes:** as named. **Recorded:** `BUGS.md` A1; `docs/measurements/inline-asm100-2026-10-18.md`.
+- **Ours:** copies the memory reference and constant forms (the flags are ORed as the real compiler does them) and refuses every form of this list by name.
+
 ---
 
 ## 2. Strange but harmless
@@ -252,6 +258,12 @@ wrong work. Over an enumeration the loop stops at the last value (`W COMP2 d,6B`
 ### 2.12 CONVERT of an enumeration value goes through a register (ND-500)
 `d CONVERT INTEGER =: n` is `W1 := d; W1 =: n`, where the same CONVERT of an INTEGER is one `W MOVE i,n`. Same
 value, one more instruction. Probe `be/CV01`. `BUGS.md` T9; `byte-differences.md` 44. **Ours:** copies it.
+
+### 2.14 A `$*` with nothing behind it, not even a blank, takes the next line as its text (ND-100)
+`$*` and a line end gives no empty line: the next line is read as the text of the `$*`, and its first character
+that is not an assembler character is `ILL. CHARACTER` - at the NEXT line's number (`JB04`: `7 =: m` after it, line
+8; `JB06`: a `$* lda n; sta m` after it, line 8). `$* ` with one blank is an empty line (`IO17`, `JB07`). **Ours:**
+refuses the bare `$*` by name (`BUGS.md` A1).
 
 ---
 
@@ -333,6 +345,11 @@ The routine that reads the width (`getno`) reads one byte past the end of the fo
 The manual prints `month dd, 19yy`; PLANC-500 G gives `JANUARY 2, 2026`, `DECEMBER 31, 1999`. `$DATE` is also
 not in the compiler's HELP list, but it works. Probe `pre/DT01` (the emulator's clock fixed), the tutorial
 program T1509. `BUGS.md` B6; `docs/tutorial/new-findings.md` B.12. **Ours:** the same text.
+
+### 3.14 An octal number in a `$*` line wraps at 16 bits without a message (ND-100)
+`$* SAA 1000000` is `SAA 0`, `SAA 17777777` is `SAA -1`, `SAA 20000177` is `SAA 127`, `SAA 177777777777` is `SAA -1`
+(`IY01` to `IY07`, `IN17`). Only the low 16 bits count, and they must then lie in -200B to 177B; 100005B, 65536B (an
+octal number) and 7777B are `ILL. INSTRUCTION/EXPRESSION`. The same family as 3.10. **Ours:** copies it.
 
 ## 4. The real compiler stops, traps or never finishes
 

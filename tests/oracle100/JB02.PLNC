@@ -1,0 +1,21 @@
+MODULE asm
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+INISTACK stack
+20 =: n
+$* EXIT
+$* IOF
+$* ION
+$* POF
+$* PON
+$* LBYT
+$* SBYT
+$* RDIV ST
+$* RDIV SD
+$* RMPY ST
+$* RMPY SD
+$* exit
+$* rdiv  st
+ENDROUTINE
+ENDMODULE
