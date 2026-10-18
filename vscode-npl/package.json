@@ -1,7 +1,7 @@
 {
-  "name": "npl",
-  "displayName": "NPL",
-  "description": "NPL (NORD PL) language support: colouring, diagnostics, outline, go to definition, hover and completion from the npl compiler in its editor mode (npl --lsp).",
+  "name": "nd-lang",
+  "displayName": "ND Languages",
+  "description": "ND languages (NPL, MAC): NPL (NORD PL) language support: colouring, diagnostics, outline, go to definition, hover and completion from the npl compiler in its editor mode (npl --lsp).",
   "version": "0.2.0",
   "publisher": "retrocorelabs",
   "repository": {

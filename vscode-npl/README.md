@@ -77,10 +77,10 @@ or fix it for good in your settings, for example:
 ```
 cd vscode-npl
 npm install
-node scripts/package.js                       builds npl with CMake (Release), copies it into bin/, makes npl-<platform>-<version>.vsix
+node scripts/package.js                       builds npl with CMake (Release), copies it into bin/, makes nd-lang-<platform>-<version>.vsix
 node scripts/package.js --npl PATH            the same with an npl program that is already built
 node scripts/package.js --target linux-x64 --npl PATH    a package for another platform (the program must come from that platform)
-code --install-extension npl-win32-x64-0.2.0.vsix
+code --install-extension nd-lang-win32-x64-0.2.0.vsix
 ```
 
 `npm run compile` alone gives the extension code without a program inside; `npx vsce package --no-dependencies` then makes a
