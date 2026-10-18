@@ -570,8 +570,8 @@ static int link_chain(const char *name, const char *libs, char sources[][512], i
     k->len = dom_file_size(&d);
     k->file = (uint8_t *)malloc(k->len);
     f = tmpfile();
-    if (k->file == NULL || f == NULL || dom_write(f, &d) != 0 ||
-        fseek(f, 0, SEEK_SET) != 0 || fread(k->file, 1, k->len, f) != k->len)
+    if (k->file == NULL || f == NULL || dom_write(f, &d) != 0 || fseek(f, 0, SEEK_SET) != 0 ||
+        fread(k->file, 1, k->len, f) != k->len)
     {
         printf("FAILED  %s: the domain file could not be written and read back\n", name);
         goto done;
@@ -743,7 +743,7 @@ static int dplace_hex(const char **pp, uint8_t *out, unsigned cap, unsigned *n)
         {
             return 0;
         }
-        out[(*n)++] = (uint8_t)(hi * 16 + lo);
+        out[(*n)++] = (uint8_t)((hi * 16) + lo);
         p += 2;
     }
     *pp = p;
@@ -1219,7 +1219,7 @@ static int exact_domain(const char *name, const char *libs, char sources[][512],
     }
 
     dbad = 0;
-    at = DOM_OFF_SEGMENT_TABLE + NDL_DEFAULT_SEGMENT * DOM_SEGMENT_ENTRY;
+    at = DOM_OFF_SEGMENT_TABLE + (NDL_DEFAULT_SEGMENT * DOM_SEGMENT_ENTRY);
     rps = dbe32(real.file + at + DOM_SEG_SZ);
     ops = dbe32(ours.file + at + DOM_SEG_SZ);
     rds = dbe32(real.file + at + DOM_SEGMENT_PART + DOM_SEG_SZ);
@@ -1235,8 +1235,9 @@ static int exact_domain(const char *name, const char *libs, char sources[][512],
         } moved[4] = {
             {DOM_OFF_STADDR, 'P', 0},
             {DOM_OFF_THA, 'D', 0},
-            {DOM_OFF_SEGMENT_TABLE + NDL_DEFAULT_SEGMENT * DOM_SEGMENT_ENTRY + DOM_SEG_SZ, 'P', 1},
-            {DOM_OFF_SEGMENT_TABLE + NDL_DEFAULT_SEGMENT * DOM_SEGMENT_ENTRY + DOM_SEGMENT_PART +
+            {DOM_OFF_SEGMENT_TABLE + (NDL_DEFAULT_SEGMENT * DOM_SEGMENT_ENTRY) + DOM_SEG_SZ, 'P',
+             1},
+            {DOM_OFF_SEGMENT_TABLE + (NDL_DEFAULT_SEGMENT * DOM_SEGMENT_ENTRY) + DOM_SEGMENT_PART +
                  DOM_SEG_SZ,
              'D', 1}};
         uint32_t i;

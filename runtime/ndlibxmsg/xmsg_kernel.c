@@ -103,7 +103,7 @@ static uint32_t make_magic(xmk *k, uint32_t port)
      * take the low seven bits, and step again while the draw is 0 or 127 */
     do
     {
-        k->seed = (uint16_t)(k->seed * XMK_RANDOM_MULTIPLIER + XMK_RANDOM_INCREMENT);
+        k->seed = (uint16_t)((k->seed * XMK_RANDOM_MULTIPLIER) + XMK_RANDOM_INCREMENT);
         draw = (uint32_t)k->seed & RANDOM_MASK;
     } while (draw == RANDOM_NEVER_LOW || draw == RANDOM_NEVER_HIGH);
     return (k->system << XMK_MAGIC_SYSTEM_SHIFT) | (port << XMK_MAGIC_PORT_SHIFT) |
@@ -443,7 +443,7 @@ int xmk_route(xmk *k, uint32_t task, uint32_t from_port, const uint8_t *data, ui
         char rev[12];
         do
         {
-            rev[n++] = (char)('0' + digits % 10u);
+            rev[n++] = (char)('0' + (digits % 10u));
             digits /= 10u;
         } while (digits);
         want[0] = 'D';

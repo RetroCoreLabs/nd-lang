@@ -29,7 +29,7 @@ static uint32_t frame_of(uint32_t pb)
 }
 static uint32_t arg(uint32_t r, unsigned i)
 {
-    return planc_ld4(r + ARG_BASE + 4u * i);
+    return planc_ld4(r + ARG_BASE + (4u * i));
 }
 static int iarg(uint32_t r, unsigned i)
 {
@@ -132,7 +132,7 @@ void planc_p_INTDIS(uint32_t pb)
     vt_begin();
     do
     {
-        digits[count++] = (char)('0' + magnitude % 10u);
+        digits[count++] = (char)('0' + (magnitude % 10u));
         magnitude /= 10u;
     } while (magnitude);
     if (value < 0)

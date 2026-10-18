@@ -93,7 +93,7 @@ static uint32_t area;
 #define CALLER   (area)
 #define FRAME    (area + 256u)
 #define DATA     (area + 2048u)
-#define PARAM(i) (FRAME + 20u + 4u * (uint32_t)(i))
+#define PARAM(i) (FRAME + 20u + (4u * (uint32_t)(i)))
 
 static void call(void (*routine)(uint32_t))
 {

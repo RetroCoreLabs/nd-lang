@@ -1054,7 +1054,7 @@ static int take_text(monp *m)
 /* The value of the word a slot's operand address points at (R := B.slot; W2 := R.0). */
 static uint32_t value_of_slot(const monp *m, unsigned slot)
 {
-    return planc_ld4(planc_ld4(m->b + 0x60u + 12u * slot));
+    return planc_ld4(planc_ld4(m->b + 0x60u + (12u * slot)));
 }
 
 /* MP 0963: the inner routine. `a` holds the six addresses of the slots' words 0. It
@@ -1074,7 +1074,7 @@ static uint32_t monp_inner(const monp *m, uint32_t number, uint32_t number_addr,
     planc_st4(ib + 20u, number_addr);
     for (i = 0; i < 6u; i++)
     {
-        planc_st4(ib + 24u + 4u * i, a[i]);
+        planc_st4(ib + 24u + (4u * i), a[i]);
     }
 
     planc_w1 = 0xF8000000u + number; /* MP 097B: the address called      */
@@ -1259,7 +1259,7 @@ void planc_mon_call(uint32_t pb)
         uint32_t count = shape == 20u ? 7u : 14u;
         for (i = 0; i < count; i++)
         {
-            raw[i] = planc_ld4(m.b + 0x18u + 4u * i);
+            raw[i] = planc_ld4(m.b + 0x18u + (4u * i));
         }
         monitor(shape == 20u ? 169u : 323u, count, raw);
         if (planc_k)
@@ -1332,7 +1332,7 @@ void planc_mon_call(uint32_t pb)
      * slot no S, T or A filled holds what lay in the frame before. */
     for (i = 0; i < 6u; i++)
     {
-        a[i] = planc_ld4(m.b + 0x60u + 12u * i);
+        a[i] = planc_ld4(m.b + 0x60u + (12u * i));
     }
     code = monp_inner(&m, number, number_addr, a);
     planc_st4(m.b + 12u, code); /* MP 0BBE-0BC2: W1 =: R.0CH        */

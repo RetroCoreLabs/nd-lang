@@ -697,7 +697,7 @@ static void check_tokens(lsp_server *s, const char *uri, const want_token *want)
 
         for (k = 0; k < 5; k++)
         {
-            CHECK(json_integer(data->items[i * 5 + (size_t)k], &f[k]) && f[k] >= 0);
+            CHECK(json_integer(data->items[(i * 5) + (size_t)k], &f[k]) && f[k] >= 0);
         }
         /* Field 0: lines down from the token before. Field 1: the start character,
          * counted from the start of the token before if it is on the same line. */
@@ -1342,11 +1342,11 @@ static void survives_random_messages(void)
         size_t k;
 
         sbuf_init(&b);
-        seed = seed * 1103515245UL + 12345UL;
+        seed = (seed * 1103515245UL) + 12345UL;
         n = (int)((seed >> 16) % 24);
         for (i = 0; i < n; i++)
         {
-            seed = seed * 1103515245UL + 12345UL;
+            seed = (seed * 1103515245UL) + 12345UL;
             sbuf_adds(&b, pieces[(seed >> 16) % NPIECES]);
         }
         /* Every third round is a well-formed open or semantic-token request, so that

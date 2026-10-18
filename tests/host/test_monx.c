@@ -53,7 +53,7 @@ static int term_pending(void)
 static uint32_t area;
 #define CALLER  (area)
 #define FRAME   (area + 256u)
-#define CELL(i) (area + 4096u + 4u * (uint32_t)(i))
+#define CELL(i) (area + 4096u + (4u * (uint32_t)(i)))
 #define TEXT    (area + 6000u)
 
 static void monitor_call(uint32_t number, uint32_t n, const uint32_t *operands)
@@ -65,7 +65,7 @@ static void monitor_call(uint32_t number, uint32_t n, const uint32_t *operands)
     planc_st4(FRAME + 20u, CELL(60));
     for (i = 0; i < n; i++)
     {
-        planc_st4(FRAME + 24u + 4u * i, operands[i]);
+        planc_st4(FRAME + 24u + (4u * i), operands[i]);
     }
     planc_mon_call(CALLER);
 }

@@ -292,7 +292,7 @@ uint32_t planc_entm(uint32_t pb, uint32_t bottom, uint32_t demand, uint32_t tota
     planc_st4(bottom + 16u, n);
     for (i = 0; i < n; i++)
     {
-        planc_st4(bottom + 20u + 4u * i, planc_ld4(old_sp + 20u + 4u * i));
+        planc_st4(bottom + 20u + (4u * i), planc_ld4(old_sp + 20u + (4u * i)));
     }
     planc_st4(old_sp, planc_tos);
     planc_tos = bottom + total;
@@ -324,7 +324,7 @@ uint32_t planc_routine_address(planc_routine *routine)
     {
         if (routines[i] == routine)
         {
-            return ROUTINE_BASE + 4u * i;
+            return ROUTINE_BASE + (4u * i);
         }
     }
     if (nroutines == routine_room)
@@ -340,7 +340,7 @@ uint32_t planc_routine_address(planc_routine *routine)
         routine_room = room;
     }
     routines[nroutines] = routine;
-    return ROUTINE_BASE + 4u * nroutines++;
+    return ROUTINE_BASE + (4u * nroutines++);
 }
 
 /* CALLG pointer,0B (CP 3.5). */

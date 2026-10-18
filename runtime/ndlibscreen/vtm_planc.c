@@ -24,7 +24,7 @@ static uint32_t frame_of(uint32_t pb)
 }
 static int arg(uint32_t r, unsigned i)
 {
-    return (int)planc_s4(planc_ld4(r + ARG_BASE + 4u * i));
+    return (int)planc_s4(planc_ld4(r + ARG_BASE + (4u * i)));
 }
 
 static void finish(uint32_t status)

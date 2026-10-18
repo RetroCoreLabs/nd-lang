@@ -111,7 +111,7 @@ static void monn(uint32_t pb, const monn_def *def)
     planc_st4(r + 20u, b + MF_NUMBER);
     for (i = 0; i < MONN_MAX_OPERANDS && def->operands[i].kind != MO_END; i++)
     {
-        uint32_t at = r + 24u + 4u * n;
+        uint32_t at = r + 24u + (4u * n);
         uint32_t param = b + MF_PARAMS + def->operands[i].at;
         switch (def->operands[i].kind)
         {

@@ -1010,7 +1010,7 @@ static int hex_bytes(const char **pp, uint8_t *out, unsigned cap, unsigned *n)
         {
             return 0;
         }
-        out[(*n)++] = (uint8_t)(hi * 16 + lo);
+        out[(*n)++] = (uint8_t)((hi * 16) + lo);
         p += 2;
     }
     *pp = p;

@@ -95,7 +95,7 @@ static void on_stop(const char *why)
 static uint32_t area;
 #define CALLER  (area)        /* the frame of the caller                      */
 #define RFRAME  (area + 256u) /* R: where the parameters are put              */
-#define CELL(i) (area + 4096u + 4u * (uint32_t)(i))
+#define CELL(i) (area + 4096u + (4u * (uint32_t)(i)))
 #define TEXT    (area + 6000u)
 
 /* The caller's side of a call: B.10B of its frame points at R, the parameters are
@@ -110,7 +110,7 @@ static void call(void (*routine)(uint32_t), uint32_t in_value)
 
 /* Parameter number `i` (counted in words from 0) of the routine, where the routine
  * will read it. */
-#define PARAM(i) (RFRAME + 20u + 4u * (uint32_t)(i))
+#define PARAM(i) (RFRAME + 20u + (4u * (uint32_t)(i)))
 
 static void put_text(uint32_t at, const char *s)
 {

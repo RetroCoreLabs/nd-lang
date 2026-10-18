@@ -64,7 +64,7 @@ static void put_number(int n)
     }
     do
     {
-        digits[count++] = (char)('0' + n % 10);
+        digits[count++] = (char)('0' + (n % 10));
         n /= 10;
     } while (n);
     while (count > 0)
@@ -274,7 +274,7 @@ int vt_read_key(int (*get)(void), int (*waiting)(void))
             seq[n++] = i;
             if (i >= '0' && i <= '9')
             {
-                number = number * 10 + (i - '0');
+                number = (number * 10) + (i - '0');
                 have_number = 1;
                 continue;
             }
