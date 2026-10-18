@@ -56,11 +56,18 @@
  * Exit status: 0 every `must` probe matched and every `open` probe ran right and still
  * differs; 1 otherwise; 77 not run.
  */
+#ifndef _WIN32
+/* strict C99 hides fork and setenv, which runcmd.h needs */
+#define _POSIX_C_SOURCE 200809L
+#endif
+
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "brf.h"
+#include "runcmd.h"
 
 #define NOT_RUN 77
 
@@ -446,18 +453,78 @@ static const char *open_cause(const char *name)
 /* room for this many probes in the tables of main() */
 #define MAX_PROBES 512
 
-static int run(const char *fmt, const char *a, const char *b, const char *c, const char *d)
+/* A list of program arguments: the strings one behind the other, each ended by its zero.
+ * Room for the objects of a run with E2E100_LOAD_ALL (see `list` in main): the list of
+ * a run with more than about 200 probes does not fit a shell command line. */
+typedef struct
 {
-    /* room for the list of every object of a run with E2E100_LOAD_ALL (see `list` in
-     * main): a command that was cut off ended in "Unterminated quoted string" when the
-     * probes became more than about 200 */
-    static char cmd[140000];
-    if (snprintf(cmd, sizeof cmd, fmt, a, b, c, d) >= (int)sizeof cmd)
+    char text[120000];
+    size_t used;
+} arglist;
+
+/* Add one argument to a list. 0 if it fitted. */
+static int append(arglist *list, const char *arg)
+{
+    size_t n = strlen(arg) + 1;
+    if (n > sizeof list->text - list->used)
     {
-        puts("e2e_nd100: FAILED - a command longer than its buffer (run() in e2e_nd100.c)");
-        return 1;
+        return -1;
     }
-    return system(cmd);
+    memcpy(list->text + list->used, arg, n);
+    list->used += n;
+    return 0;
+}
+
+/* 1 if some argument of the list holds `key`. */
+static int list_has(const arglist *list, const char *key)
+{
+    size_t at = 0;
+    while (at < list->used)
+    {
+        if (strstr(list->text + at, key) != NULL)
+        {
+            return 1;
+        }
+        at += strlen(list->text + at) + 1;
+    }
+    return 0;
+}
+
+/* A status of runcmd that is the program's own exit code `code`. */
+#ifdef _WIN32
+#define EXITED_WITH(status, code) ((status) == (code))
+#else
+#define EXITED_WITH(status, code) (WIFEXITED(status) && WEXITSTATUS(status) == (code))
+#endif
+
+/* Run a program; its standard output and error go to `log` (cut to zero), or only the
+ * error does when `err_only` is set. Returns the status of runcmd. */
+static int run_logged(const char *const argv[], const char *log, int err_only)
+{
+    runcmd_io rio;
+    memset(&rio, 0, sizeof rio);
+    if (err_only)
+    {
+        rio.err_path = log;
+    }
+    else
+    {
+        rio.out_path = log;
+        rio.err_to_out = 1;
+    }
+    return runcmd(argv, &rio);
+}
+
+/* 1 if `path` can be opened for reading. */
+static int is_readable(const char *path)
+{
+    FILE *f = fopen(path, "rb");
+    if (f == NULL)
+    {
+        return 0;
+    }
+    fclose(f);
+    return 1;
 }
 
 static unsigned char *slurp(const char *dir, const char *name, const char *ext, size_t *len)
@@ -551,7 +618,9 @@ enum prog_layout
 static int same_prog(const unsigned char *a, size_t na, const unsigned char *b, size_t nb,
                      char *why, size_t why_size)
 {
-    size_t upper, end, i;
+    size_t upper;
+    size_t end;
+    size_t i;
     if (na < PROG_HEADER_BYTES || nb < PROG_HEADER_BYTES)
     {
         snprintf(why, why_size, "a program file shorter than its header");
@@ -561,7 +630,7 @@ static int same_prog(const unsigned char *a, size_t na, const unsigned char *b, 
     {
         if (a[i] != b[i])
         {
-            snprintf(why, why_size, "header byte %lu: %02X, the real one %02X", (unsigned long)i,
+            snprintf(why, why_size, "header byte %" PRIu64 ": %02X, the real one %02X", (uint64_t)i,
                      a[i], b[i]);
             return 0;
         }
@@ -577,8 +646,8 @@ static int same_prog(const unsigned char *a, size_t na, const unsigned char *b, 
     {
         if (a[i] != b[i])
         {
-            snprintf(why, why_size, "word %lo differs",
-                     (unsigned long)((i - PROG_HEADER_BYTES) / PROG_WORD_BYTES));
+            snprintf(why, why_size, "word %" PRIo64 " differs",
+                     (uint64_t)((i - PROG_HEADER_BYTES) / PROG_WORD_BYTES));
             return 0;
         }
     }
@@ -587,7 +656,11 @@ static int same_prog(const unsigned char *a, size_t na, const unsigned char *b, 
 
 typedef struct
 {
-    int built, brf_same, ran, output_same, prog_same;
+    int built;
+    int brf_same;
+    int ran;
+    int output_same;
+    int prog_same;
     char note[400];
 } result;
 
@@ -599,7 +672,8 @@ typedef struct
  * them from the pack (libs_of). */
 static int module_of(const char *probe, int k, char *out)
 {
-    const char *p = probe, *lib = strchr(probe, '%');
+    const char *p = probe;
+    const char *lib = strchr(probe, '%');
     while (k-- > 0)
     {
         p = strchr(p, '+');
@@ -624,38 +698,81 @@ static const char *libs_of(const char *probe)
 static void build_module(const char *name, const char *as, result *r)
 {
     char why[300] = "";
-    unsigned char *ours, *real;
-    size_t no = 0, nr = 0;
-    brf_image io, ir;
+    unsigned char *ours;
+    unsigned char *real;
+    size_t no = 0;
+    size_t nr = 0;
+    brf_image io;
+    brf_image ir;
+    char src[1100];
+    char s_path[1100];
+    char o_path[1100];
+    char log[1100];
+    char brf_path[1100];
+    char golden_path[1100];
+    char real_path[1100];
+    const char *planc_argv[9];
+    const char *as_argv[7];
+    const char *brf_argv[6];
+    const char *cp_argv[4];
 
     r->built = 0;
     r->brf_same = 0;
     /* the source: a probe of tests/oracle100, or else one of the chat sources in
      * tests/corpus/ndinsight; $INCLUDE files come from tests/corpus/include */
-    if (run("src=\"" E2E100_PROBE_DIR "/%s.PLNC\"; test -f \"$src\" || src=\"" E2E100_CHAT_DIR
-            "/%s.PLNC\"; \"" E2E100_PLANCC "\" --target 100 -I \"" E2E100_INCLUDE_DIR
-            "\" \"$src\" -o \"" E2E100_WORK_DIR "/%s.s\" 2> \"" E2E100_WORK_DIR "/%s.planc.log\"",
-            name, name, name, name) != 0)
+    snprintf(src, sizeof src, E2E100_PROBE_DIR "/%s.PLNC", name);
+    if (!is_readable(src))
+    {
+        snprintf(src, sizeof src, E2E100_CHAT_DIR "/%s.PLNC", name);
+    }
+    snprintf(s_path, sizeof s_path, E2E100_WORK_DIR "/%s.s", name);
+    snprintf(log, sizeof log, E2E100_WORK_DIR "/%s.planc.log", name);
+    planc_argv[0] = E2E100_PLANCC;
+    planc_argv[1] = "--target";
+    planc_argv[2] = "100";
+    planc_argv[3] = "-I";
+    planc_argv[4] = E2E100_INCLUDE_DIR;
+    planc_argv[5] = src;
+    planc_argv[6] = "-o";
+    planc_argv[7] = s_path;
+    planc_argv[8] = NULL;
+    if (run_logged(planc_argv, log, 1) != 0)
     {
         snprintf(r->note, sizeof r->note, "planc refused it (see %s.planc.log)", name);
         return;
     }
-    if (run("\"%s\" -u -o \"" E2E100_WORK_DIR "/%s.o\" \"" E2E100_WORK_DIR
-            "/%s.s\" > \"" E2E100_WORK_DIR "/%s.as.log\" 2>&1",
-            as, name, name, name) != 0)
+    snprintf(o_path, sizeof o_path, E2E100_WORK_DIR "/%s.o", name);
+    snprintf(log, sizeof log, E2E100_WORK_DIR "/%s.as.log", name);
+    as_argv[0] = as;
+    as_argv[1] = "-u";
+    as_argv[2] = "-o";
+    as_argv[3] = o_path;
+    as_argv[4] = s_path;
+    as_argv[5] = NULL;
+    if (run_logged(as_argv, log, 0) != 0)
     {
         snprintf(r->note, sizeof r->note, "nd100-as failed (see %s.as.log)", name);
         return;
     }
-    if (run("\"" E2E100_AOUT2BRF "\" \"" E2E100_WORK_DIR "/%s.o\" -o \"" E2E100_WORK_DIR
-            "/O%s.BRF\" 2> \"" E2E100_WORK_DIR "/%s.brf.log\"",
-            name, name, name, NULL) != 0)
+    snprintf(brf_path, sizeof brf_path, E2E100_WORK_DIR "/O%s.BRF", name);
+    snprintf(log, sizeof log, E2E100_WORK_DIR "/%s.brf.log", name);
+    brf_argv[0] = E2E100_AOUT2BRF;
+    brf_argv[1] = o_path;
+    brf_argv[2] = "-o";
+    brf_argv[3] = brf_path;
+    brf_argv[4] = NULL;
+    if (run_logged(brf_argv, log, 1) != 0)
     {
         snprintf(r->note, sizeof r->note, "aout2brf failed (see %s.brf.log)", name);
         return;
     }
-    if (run("cp \"" E2E100_GOLDEN_DIR "/%s.BRF\" \"" E2E100_WORK_DIR "/R%s.BRF\"", name, name, NULL,
-            NULL) != 0)
+    snprintf(golden_path, sizeof golden_path, E2E100_GOLDEN_DIR "/%s.BRF", name);
+    snprintf(real_path, sizeof real_path, E2E100_WORK_DIR "/R%s.BRF", name);
+    cp_argv[0] = "cp";
+    cp_argv[1] = golden_path;
+    cp_argv[2] = real_path;
+    cp_argv[3] = NULL;
+    if (runcmd(cp_argv, NULL) != 0)
     {
         snprintf(r->note, sizeof r->note, "no golden object tests/nd100-golden/%s.BRF", name);
         return;
@@ -689,7 +806,9 @@ static void build_module(const char *name, const char *as, result *r)
 static void build(const char *probe, const char *as, result *r)
 {
     char mod[64];
-    int k, built = 1, same = 1;
+    int k;
+    int built = 1;
+    int same = 1;
     for (k = 0; module_of(probe, k, mod); k++)
     {
         result one;
@@ -711,9 +830,21 @@ static void build(const char *probe, const char *as, result *r)
 
 static void check_run(const char *probe, result *r)
 {
-    char dir[1024], oname[80], rname[80], why[300] = "", name[64];
-    unsigned char *out, *want, *po, *pr, *pg;
-    size_t nout = 0, nwant = 0, npo = 0, npr = 0, npg = 0;
+    char dir[1024];
+    char oname[80];
+    char rname[80];
+    char why[300] = "";
+    char name[64];
+    unsigned char *out;
+    unsigned char *want;
+    unsigned char *po;
+    unsigned char *pr;
+    unsigned char *pg;
+    size_t nout = 0;
+    size_t nwant = 0;
+    size_t npo = 0;
+    size_t npr = 0;
+    size_t npg = 0;
 
     (void)module_of(probe, 0, name); /* the program has the name of its first module */
     snprintf(oname, sizeof oname, "O%s", name);
@@ -790,25 +921,59 @@ static int load_all; /* E2E100_LOAD_ALL is set: the designed probes are loaded t
  */
 #define SESSION_MAX 240
 
-/* One boot for the objects named in `list` (each ` "path"`, the modules of a program
+/* One boot for the objects named in `list` (one argument each, the modules of a program
  * joined with "+"). The script's own exit status says whether every load and run went
  * well, which the files tell us probe by probe; 2 is a boot or log in that failed. */
-static int run_session(const char *list)
+static int run_session(const arglist *list)
 {
-    if (list[0] == 0)
+    const char **argv;
+    runcmd_io rio;
+    size_t at = 0;
+    size_t n = 4;
+    int status;
+
+    if (list->used == 0)
     {
         return 0;
     }
-    return run("ORACLE_NO_LISTS=1 bash \"" E2E100_SCRIPT "\" --batch \"" E2E100_WORK_DIR
-               "/run\"%s >> \"" E2E100_WORK_DIR "/session.log\" 2>&1; test $? -ne 2",
-               list, NULL, NULL, NULL);
+    while (at < list->used)
+    {
+        n++;
+        at += strlen(list->text + at) + 1;
+    }
+    argv = (const char **)malloc((n + 1) * sizeof *argv);
+    if (argv == NULL)
+    {
+        return 1;
+    }
+    n = 0;
+    argv[n++] = "bash";
+    argv[n++] = E2E100_SCRIPT;
+    argv[n++] = "--batch";
+    argv[n++] = E2E100_WORK_DIR "/run";
+    for (at = 0; at < list->used; at += strlen(list->text + at) + 1)
+    {
+        argv[n++] = list->text + at;
+    }
+    argv[n] = NULL;
+    memset(&rio, 0, sizeof rio);
+    rio.out_path = E2E100_WORK_DIR "/session.log";
+    rio.append_out = 1;
+    rio.err_to_out = 1;
+    rio.env_assign = "ORACLE_NO_LISTS=1";
+    status = runcmd(argv, &rio);
+    free(argv);
+    /* 2 is a boot or log in that failed; any other status of the script is judged by the
+     * files, probe by probe */
+    return (status == -1 || EXITED_WITH(status, 2)) ? 1 : 0;
 }
 
 /* Probe i of those that are loaded and run: the must lists, then the open lists.
  * Returns NULL behind the last one. */
 static const char *loaded_probe(size_t i, int *is_open)
 {
-    size_t nmust = sizeof must / sizeof must[0], nopen = sizeof open_d1 / sizeof open_d1[0];
+    size_t nmust = sizeof must / sizeof must[0];
+    size_t nopen = sizeof open_d1 / sizeof open_d1[0];
     size_t nobj = load_all ? sizeof must_object / sizeof must_object[0] : 0;
     size_t nopn = load_all ? sizeof open_object / sizeof open_object[0] : 0;
     while (nopen > 0 && open_d1[nopen - 1] == NULL)
@@ -838,12 +1003,19 @@ static const char *loaded_probe(size_t i, int *is_open)
 int main(void)
 {
     const char *as = getenv("ND100_AS");
-    size_t i, total = 0;
+    size_t i;
+    size_t total = 0;
     int is_open = 0;
     result res[MAX_PROBES];
-    static char list[120000] = "";       /* two paths for every module of every probe */
-    int in_list = 0, session_failed = 0; /* objects in `list`; SESSION_MAX */
-    int failed = 0, matched = 0, still_open = 0;
+    static arglist list; /* two paths for every module of every probe */
+    int in_list = 0;     /* objects in `list`; SESSION_MAX */
+    const char *ndtool = getenv("NDTOOL");
+    const char *rm_argv[5];
+    const char *mkdir_argv[4];
+    int session_failed = 0;
+    int failed = 0;
+    int matched = 0;
+    int still_open = 0;
 
     if (as == NULL || as[0] == 0)
     {
@@ -856,9 +1028,11 @@ int main(void)
              "tools/oracle/README-ND100.md)");
         return NOT_RUN;
     }
-    if (run("command -v \"%s\" > /dev/null 2>&1 && command -v bash > /dev/null 2>&1 && "
-            "command -v \"${NDTOOL:-ndtool}\" > /dev/null 2>&1",
-            as, NULL, NULL, NULL) != 0)
+    if (ndtool == NULL || ndtool[0] == '\0')
+    {
+        ndtool = "ndtool";
+    }
+    if (!have_program(as) || !have_program("bash") || !have_program(ndtool))
     {
         puts("e2e_nd100: NOT RUN - nd100-as (ND100_AS), ndtool (NDTOOL) or bash was not found");
         return NOT_RUN;
@@ -874,9 +1048,19 @@ int main(void)
         return 1;
     }
     memset(res, 0, sizeof res);
-    (void)run("rm -rf \"" E2E100_WORK_DIR "/run\" \"" E2E100_WORK_DIR "/session.log\" && "
-              "mkdir -p \"" E2E100_WORK_DIR "/run\"",
-              NULL, NULL, NULL, NULL);
+    rm_argv[0] = "rm";
+    rm_argv[1] = "-rf";
+    rm_argv[2] = E2E100_WORK_DIR "/run";
+    rm_argv[3] = E2E100_WORK_DIR "/session.log";
+    rm_argv[4] = NULL;
+    mkdir_argv[0] = "mkdir";
+    mkdir_argv[1] = "-p";
+    mkdir_argv[2] = E2E100_WORK_DIR "/run";
+    mkdir_argv[3] = NULL;
+    if (runcmd(rm_argv, NULL) == 0)
+    {
+        (void)runcmd(mkdir_argv, NULL);
+    }
     for (i = 0; i < total; i++)
     {
         const char *name = loaded_probe(i, &is_open);
@@ -884,8 +1068,11 @@ int main(void)
         if (res[i].built)
         {
             /* ours, then the real one; the modules of a program joined with "+" */
-            char mod[64], nxt[64];
-            int k, side, modules = 0;
+            char mod[64];
+            char nxt[64];
+            int k;
+            int side;
+            int modules = 0;
             while (module_of(name, modules, mod))
             {
                 modules++;
@@ -899,39 +1086,49 @@ int main(void)
             {
                 char key[80];
                 snprintf(key, sizeof key, "/O%s.BRF", mod);
-                if (strstr(list, key) != NULL)
+                if (list_has(&list, key))
                 {
                     clash = 1;
                 }
             }
             if (in_list + 2 * modules > SESSION_MAX || clash)
             {
-                session_failed |= run_session(list) != 0;
-                list[0] = 0;
+                session_failed |= run_session(&list) != 0;
+                list.used = 0;
                 in_list = 0;
             }
             in_list += 2 * modules;
             for (side = 0; side < 2; side++)
             {
+                /* one argument: the objects of the modules joined with "+", then the
+                 * libraries of the program */
+                char arg[1024];
+                size_t arg_len = 0;
+                arg[0] = '\0';
                 for (k = 0; module_of(name, k, mod); k++)
                 {
-                    size_t n = strlen(list);
-                    if (n + 400 > sizeof list)
+                    int n = snprintf(arg + arg_len, sizeof arg - arg_len,
+                                     "%s" E2E100_WORK_DIR "/%c%s.BRF%s", k == 0 ? "" : "+",
+                                     side == 0 ? 'O' : 'R', mod,
+                                     module_of(name, k + 1, nxt) ? "" : libs_of(name));
+                    if (n < 0 || (size_t)n >= sizeof arg - arg_len)
                     {
-                        puts("e2e_nd100: FAILED - more objects than the list of the "
-                             "session has room for (`list` in e2e_nd100.c)");
+                        puts("e2e_nd100: FAILED - an object argument longer than its buffer");
                         return 1;
                     }
-                    snprintf(list + n, sizeof list - n, "%s" E2E100_WORK_DIR "/%c%s.BRF%s%s",
-                             k == 0 ? " \"" : "+", side == 0 ? 'O' : 'R', mod,
-                             module_of(name, k + 1, nxt) ? "" : libs_of(name),
-                             module_of(name, k + 1, nxt) ? "" : "\"");
+                    arg_len += (size_t)n;
+                }
+                if (append(&list, arg) != 0)
+                {
+                    puts("e2e_nd100: FAILED - more objects than the list of the "
+                         "session has room for (`list` in e2e_nd100.c)");
+                    return 1;
                 }
             }
         }
     }
     /* the last boot (the only one of a run without E2E100_LOAD_ALL: SESSION_MAX) */
-    session_failed |= run_session(list) != 0;
+    session_failed |= run_session(&list) != 0;
     if (session_failed)
     {
         puts("e2e_nd100: FAILED - the session with the real BRF-LINKER could not be run "
@@ -986,7 +1183,8 @@ int main(void)
     {
         size_t nobj = sizeof must_object / sizeof must_object[0];
         size_t nopn = sizeof open_object / sizeof open_object[0];
-        int same_objects = 0, open_objects = 0;
+        int same_objects = 0;
+        int open_objects = 0;
         for (i = 0; i < nobj + nopn; i++)
         {
             const char *name = i < nobj ? must_object[i] : open_object[i - nobj];
@@ -1015,9 +1213,9 @@ int main(void)
                 same_objects++;
             }
         }
-        printf("e2e_nd100: %d of %lu designed probes have the real compiler's object (not "
+        printf("e2e_nd100: %d of %" PRIu64 " designed probes have the real compiler's object (not "
                "loaded: set E2E100_LOAD_ALL for that); %d open\n",
-               same_objects, (unsigned long)nobj, open_objects);
+               same_objects, (uint64_t)nobj, open_objects);
     }
     /* the real programs that are only compared as objects (object_only) */
     for (i = 0; i < sizeof object_only / sizeof object_only[0]; i++)
@@ -1066,8 +1264,8 @@ int main(void)
             still_open++;
         }
     }
-    printf("e2e_nd100: %d of %lu probes match the real object and program file; %d open "
+    printf("e2e_nd100: %d of %" PRIu64 " probes match the real object and program file; %d open "
            "(not counted as passed); %d failed\n",
-           matched, (unsigned long)total, still_open, failed);
+           matched, (uint64_t)total, still_open, failed);
     return failed ? 1 : 0;
 }

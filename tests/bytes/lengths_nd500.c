@@ -29,35 +29,33 @@
  *
  * Exit status: 0 nothing failed, 1 something failed, 77 not run.
  */
-#include <stdarg.h>
+#ifndef _WIN32
+/* strict C99 hides fork and setenv, which runcmd.h needs */
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "jumps.h"
+#include "runcmd.h"
 
 #define NOT_RUN 77
 
 /* The day $DATE gives: as bytes_nd500.c, PROBE_DATE (BUGS.md B6) */
-#define PROBE_DATE "SOURCE_DATE_EPOCH=1767355200 "
+#define PROBE_DATE "SOURCE_DATE_EPOCH=1767355200"
 
-static const char *assembler, *dumper;
-
-static int run(const char *fmt, ...)
-{
-    char cmd[4096];
-    va_list ap;
-    va_start(ap, fmt);
-    vsnprintf(cmd, sizeof cmd, fmt, ap);
-    va_end(ap);
-    return system(cmd);
-}
+static const char *assembler;
+static const char *dumper;
 
 static char *read_file(const char *path, size_t *len)
 {
     FILE *f = fopen(path, "rb");
     char *buf = NULL;
-    size_t used = 0, cap = 0, n;
+    size_t used = 0;
+    size_t cap = 0;
+    size_t n;
 
     if (!f)
     {
@@ -101,7 +99,8 @@ typedef struct
 typedef struct
 {
     symbol *v;
-    size_t n, cap;
+    size_t n;
+    size_t cap;
 } symbols;
 
 /* Reads the table "nd500-dump -s" prints: lines of the kind
@@ -119,7 +118,8 @@ static int read_symbols(symbols *t, const char *path)
     }
     while (fgets(line, sizeof line, f))
     {
-        char name[80], kind[40];
+        char name[80];
+        char kind[40];
         unsigned long value;
         int index;
         if (sscanf(line, "%d %79s %39s 0x%lx", &index, name, kind, &value) != 4)
@@ -153,7 +153,8 @@ static int read_symbols(symbols *t, const char *path)
 typedef struct
 {
     const symbols *table;
-    int labels, wrong;
+    int labels;
+    int wrong;
     char first[200];
 } check;
 
@@ -192,7 +193,17 @@ static void one_label(void *ctx, const char *name, size_t name_len, long offset)
 static int one_probe(const char *probe)
 {
     const char *name = strrchr(probe, '/');
-    char src[1024], dir[1024], work[1024], path[1100], why[700];
+    char src[1024];
+    char dir[1024];
+    char work[1024];
+    char path[1100];
+    char why[700];
+    char corpus_include[1100];
+    char planc_out[1100];
+    char log[1100];
+    const char *planc_argv[9];
+    const char *as_argv[6];
+    const char *dump_argv[4];
     char *text;
     size_t len = 0;
     symbols table;
@@ -203,20 +214,42 @@ static int one_probe(const char *probe)
     snprintf(src, sizeof src, "%s/%s.PLNC", BYTES_PROBE_DIR, probe);
     snprintf(dir, sizeof dir, "%s/%.*s", BYTES_PROBE_DIR, (int)(name - probe), probe);
     snprintf(work, sizeof work, "%s/%s", BYTES_WORK_DIR, name);
-    if (run(PROBE_DATE "\"%s\" -I \"%s\" -I \"%s/../corpus/include\" \"%s\" -o \"%s.s\" > "
-                       "\"%s.planc.log\" 2>&1",
-            BYTES_PLANCC, dir, BYTES_PROBE_DIR, src, work, work) != 0)
+    snprintf(corpus_include, sizeof corpus_include, "%s/../corpus/include", BYTES_PROBE_DIR);
+    snprintf(planc_out, sizeof planc_out, "%s.s", work);
+    snprintf(log, sizeof log, "%s.planc.log", work);
+    planc_argv[0] = BYTES_PLANCC;
+    planc_argv[1] = "-I";
+    planc_argv[2] = dir;
+    planc_argv[3] = "-I";
+    planc_argv[4] = corpus_include;
+    planc_argv[5] = src;
+    planc_argv[6] = "-o";
+    planc_argv[7] = planc_out;
+    planc_argv[8] = NULL;
+    if (runcmd_to_log(planc_argv, log, PROBE_DATE) != 0)
     {
         printf("FAILED  %s: planc did not compile it (%s.planc.log)\n", name, work);
         return 1;
     }
-    if (run("\"%s\" -L -o \"%s.o\" \"%s.s\" > \"%s.as.log\" 2>&1", assembler, work, work, work) !=
-        0)
+    snprintf(path, sizeof path, "%s.o", work);
+    snprintf(log, sizeof log, "%s.as.log", work);
+    as_argv[0] = assembler;
+    as_argv[1] = "-L";
+    as_argv[2] = "-o";
+    as_argv[3] = path;
+    as_argv[4] = planc_out;
+    as_argv[5] = NULL;
+    if (runcmd_to_log(as_argv, log, NULL) != 0)
     {
         printf("FAILED  %s: nd500-as failed on the text planc wrote (%s.s)\n", name, work);
         return 1;
     }
-    if (run("\"%s\" -s \"%s.o\" > \"%s.sym\" 2>&1", dumper, work, work) != 0)
+    snprintf(log, sizeof log, "%s.sym", work);
+    dump_argv[0] = dumper;
+    dump_argv[1] = "-s";
+    dump_argv[2] = path;
+    dump_argv[3] = NULL;
+    if (runcmd_to_log(dump_argv, log, NULL) != 0)
     {
         printf("FAILED  %s: nd500-dump failed on the object (%s.o)\n", name, work);
         return 1;
@@ -262,9 +295,10 @@ static int one_probe(const char *probe)
 
 static void run_list(const char *file, int *right, int *failed)
 {
-    char path[1024], line[16384]; /* as long as bytes_nd500.c reads: a line of OPEN
-                                           with a list of places is long, and the rest of
-                                           a line cut short would be read as a probe */
+    char path[1024];
+    char line[16384]; /* as long as bytes_nd500.c reads: a line of OPEN
+                         with a list of places is long, and the rest of
+                         a line cut short would be read as a probe */
     FILE *f;
 
     snprintf(path, sizeof path, "%s/%s", BYTES_DATA_DIR, file);
@@ -296,7 +330,8 @@ static void run_list(const char *file, int *right, int *failed)
 
 int main(void)
 {
-    int right = 0, failed = 0;
+    int right = 0;
+    int failed = 0;
 
     assembler = getenv("ND500_AS");
     dumper = getenv("ND500_DUMP");
@@ -308,8 +343,7 @@ int main(void)
     {
         dumper = "nd500-dump";
     }
-    if (run("command -v \"%s\" > /dev/null 2>&1", assembler) != 0 ||
-        run("command -v \"%s\" > /dev/null 2>&1", dumper) != 0)
+    if (!have_program(assembler) || !have_program(dumper))
     {
         printf("NOT RUN: nd500-as or nd500-dump was not found (on the PATH, or named by ND500_AS\n"
                "and ND500_DUMP). No instruction length was checked. NOTHING WAS TESTED and\n"

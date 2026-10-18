@@ -125,7 +125,8 @@ static void open_or_change(lsp_server *s, int open, const char *uri, long versio
  * its list of diagnostics (owned by `msg`), or NULL. */
 static const json_value *diagnostics_of(const json_value *msg, const char *uri)
 {
-    const json_value *params = json_get(msg, "params"), *list;
+    const json_value *params = json_get(msg, "params");
+    const json_value *list;
 
     CHECK_STR(json_str(json_get(msg, "jsonrpc")), "2.0");
     CHECK_STR(json_str(json_get(msg, "method")), "textDocument/publishDiagnostics");
@@ -179,7 +180,10 @@ static void initialize_says_what_the_server_can_do(void)
     lsp_server *s = lsp_server_new();
     lsp_out out;
     json_value *v;
-    const json_value *caps, *sync, *sem, *types;
+    const json_value *caps;
+    const json_value *sync;
+    const json_value *sem;
+    const json_value *types;
     int status = -1;
 
     lsp_out_init(&out);
@@ -536,7 +540,9 @@ static const char *data_uri_prefix(void)
 /* $INCLUDE: the directory of the open file, then initializationOptions.includePaths. */
 static void include_files_are_found(void)
 {
-    char init[2400], uri[1200], inc_message[1400];
+    char init[2400];
+    char uri[1200];
+    char inc_message[1400];
     lsp_out out;
     lsp_server *s;
     json_value *v;
@@ -636,7 +642,10 @@ static void include_files_are_found(void)
 
 typedef struct
 {
-    long line, start, length, type;
+    long line;
+    long start;
+    long length;
+    long type;
 } want_token;
 
 /* Token types, in the order of the legend.
@@ -666,8 +675,10 @@ static void check_tokens(lsp_server *s, const char *uri, const want_token *want)
     sbuf b;
     json_value *v;
     const json_value *data;
-    size_t i, n;
-    long line = 0, start = 0;
+    size_t i;
+    size_t n;
+    long line = 0;
+    long start = 0;
 
     lsp_out_init(&out);
     sbuf_init(&b);
@@ -1075,8 +1086,11 @@ static void definition_in_an_included_file(void)
     static const char want[] = "/tools/data/inc/TDEFS.SYMB";
     lsp_out out;
     lsp_server *s = lsp_server_new();
-    char uri[1100], path[1100], dir[1100];
-    char *text, *m;
+    char uri[1100];
+    char path[1100];
+    char dir[1100];
+    char *text;
+    char *m;
     size_t len = 0;
     json_value *v;
     const char *got;
@@ -1152,7 +1166,12 @@ static void outline_is_a_tree(void)
     lsp_out out;
     lsp_server *s = started_with_symbols(&out);
     json_value *v;
-    const json_value *top, *module, *kids, *bump, *node, *e;
+    const json_value *top;
+    const json_value *module;
+    const json_value *kids;
+    const json_value *bump;
+    const json_value *node;
+    const json_value *e;
     char message[300];
 
     if (s == NULL)
@@ -1214,7 +1233,8 @@ static void outline_of_a_broken_source(void)
     lsp_out out;
     lsp_server *s = started(&out);
     json_value *v;
-    const json_value *module, *r1;
+    const json_value *module;
+    const json_value *r1;
     char *m;
 
     if (s == NULL)
@@ -1324,7 +1344,7 @@ static void survives_random_messages(void)
     {
         NPIECES = sizeof pieces / sizeof pieces[0]
     };
-    unsigned long seed = 4711;
+    uint64_t seed = 4711;
     lsp_server *s = lsp_server_new();
     lsp_out out;
     int round;
@@ -1338,15 +1358,16 @@ static void survives_random_messages(void)
     for (round = 0; round < 6000; round++)
     {
         sbuf b;
-        int n, i;
+        int n;
+        int i;
         size_t k;
 
         sbuf_init(&b);
-        seed = (seed * 1103515245UL) + 12345UL;
+        seed = (seed * UINT64_C(1103515245)) + UINT64_C(12345);
         n = (int)((seed >> 16) % 24);
         for (i = 0; i < n; i++)
         {
-            seed = (seed * 1103515245UL) + 12345UL;
+            seed = (seed * UINT64_C(1103515245)) + UINT64_C(12345);
             sbuf_adds(&b, pieces[(seed >> 16) % NPIECES]);
         }
         /* Every third round is a well-formed open or semantic-token request, so that
@@ -1422,7 +1443,8 @@ static void reports_past_four_chained_illegal_characters(void)
     lsp_server *s = started(&out);
     json_value *v;
     const json_value *list;
-    size_t i, bad = 0;
+    size_t i;
+    size_t bad = 0;
 
     if (s == NULL)
     {

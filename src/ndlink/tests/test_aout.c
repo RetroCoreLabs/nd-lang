@@ -15,7 +15,7 @@
 #include "aout.h"
 #include "ntest.h"
 
-#define A(offset) (0x08000000ul + (unsigned long)(offset))
+#define A(offset) ((uint32_t)0x08000000u + (uint32_t)(offset))
 
 /*
  *         .data
@@ -190,7 +190,7 @@ static void relocations(void)
     /* planc_start is the main start address, and is not a symbol of the link. */
     CHECK_HEX(d.start_address, A(4));
     CHECK_HEX(d.msa_language, NRF_LANG_PLANC);
-    CHECK_HEX(d.language_mask, 0x20000000ul);
+    CHECK_HEX(d.language_mask, 0x20000000u);
     CHECK(ndl_symbol_value(l, "planc_start", &v) == 0);
     /* A global the object defines is a symbol of the link; a local one is not. */
     CHECK(ndl_symbol_value(l, "gdat", &v) == 1);
@@ -346,7 +346,8 @@ static void true_length(void)
     ndl_linker *l;
     aout_file f;
     const char *why = "";
-    uint32_t pp, dp;
+    uint32_t pp;
+    uint32_t dp;
 
     CHECK(obj != NULL);
     if (obj == NULL)

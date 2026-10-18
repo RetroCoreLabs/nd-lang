@@ -27,7 +27,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-static int failures, checks;
+static int failures;
+static int checks;
 
 #define CHECK(cond)                                                                                \
     do                                                                                             \
@@ -42,7 +43,9 @@ static int failures, checks;
 
 /* ---- the kernel alone ------------------------------------------------------------------ */
 
-static uint32_t arrivals_task, arrivals_port, arrivals;
+static uint32_t arrivals_task;
+static uint32_t arrivals_port;
+static uint32_t arrivals;
 
 static void on_arrival(void *context, uint32_t task, uint32_t port)
 {
@@ -56,7 +59,9 @@ static void on_arrival(void *context, uint32_t task, uint32_t port)
  * the system name) and the bytes of the program behind it. */
 static uint32_t make_letter(uint8_t *out, const char *name, const char *system, const char *tail)
 {
-    uint32_t at = 4, i, nl = (uint32_t)strlen(name);
+    uint32_t at = 4;
+    uint32_t i;
+    uint32_t nl = (uint32_t)strlen(name);
     out[0] = 123;
     out[1] = XS_LETTER;
     out[at++] = XRP_STRING_CODE(XRP_PORT_NAME);
@@ -94,7 +99,15 @@ static uint32_t make_letter(uint8_t *out, const char *name, const char *system, 
 static void test_kernel(void)
 {
     xmk *k = xmk_new(100u, on_arrival, NULL);
-    uint32_t p1, m1, p2, m2, p3, m3, sys, port, n;
+    uint32_t p1;
+    uint32_t m1;
+    uint32_t p2;
+    uint32_t m2;
+    uint32_t p3;
+    uint32_t m3;
+    uint32_t sys;
+    uint32_t port;
+    uint32_t n;
     xmk_msg *m = NULL;
     uint8_t letter[128];
     uint8_t data[4] = {1, 2, 3, 4};
@@ -208,10 +221,17 @@ static void pump(void *context)
 
 static void test_wire(void)
 {
-    xcl *a, *b;
-    uint32_t pa, ma, pb, mb, p, s;
+    xcl *a;
+    xcl *b;
+    uint32_t pa;
+    uint32_t ma;
+    uint32_t pb;
+    uint32_t mb;
+    uint32_t p;
+    uint32_t s;
     xcl_message msg;
-    uint8_t letter[128], hello[3] = {'h', 'e', 'y'};
+    uint8_t letter[128];
+    uint8_t hello[3] = {'h', 'e', 'y'};
     uint32_t n;
 
     server = xsrv_new(100u, 0u);
@@ -284,7 +304,8 @@ static void test_wire(void)
 /* A receive that waits: the request is sent, nothing is there, and the message that comes
  * LATER ends the wait. The pump of the waiting client sends it from a third client. */
 static xcl *late_sender;
-static uint32_t late_port, late_magic;
+static uint32_t late_port;
+static uint32_t late_magic;
 static int late_sent;
 
 static void late_pump(void *context)
@@ -306,7 +327,10 @@ static void late_pump(void *context)
 static void test_wait(void)
 {
     xcl *w;
-    uint32_t pw, mw, ps, ms;
+    uint32_t pw;
+    uint32_t mw;
+    uint32_t ps;
+    uint32_t ms;
     xcl_message msg;
     server = xsrv_new(100u, 0u);
     w = xcl_connect(xsrv_tcp_port(server));
@@ -368,7 +392,16 @@ static void bytes_param(unsigned i, uint32_t at, uint32_t low, uint32_t high)
 static void test_xmp(void)
 {
     xcl *c;
-    uint32_t port_chat, port_me, ident, magic_me, got, hash, ty, len, written, i;
+    uint32_t port_chat;
+    uint32_t port_me;
+    uint32_t ident;
+    uint32_t magic_me;
+    uint32_t got;
+    uint32_t hash;
+    uint32_t ty;
+    uint32_t len;
+    uint32_t written;
+    uint32_t i;
     static const uint8_t join[] = {123, 65, 0, 8, 255, 5, '*', 'C', 'H', 'A', 'T', 0};
 
     server = xsrv_new(100u, 0u);

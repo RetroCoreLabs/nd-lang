@@ -64,6 +64,12 @@
  *
  * Exit status: 0 nothing failed and everything ran, 1 something failed, 77 not run.
  */
+#ifndef _WIN32
+/* strict C99 hides fork and setenv, which runcmd.h needs */
+#define _POSIX_C_SOURCE 200809L
+#endif
+
+#include <inttypes.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -75,26 +81,34 @@
 #include "nrf.h"
 #include "covered.h"
 #include "packed.h"
+#include "runcmd.h"
 
 #define NOT_RUN 77
 
 /* The day $DATE gives: as bytes_nd500.c, PROBE_DATE (BUGS.md B6) */
-#define PROBE_DATE "SOURCE_DATE_EPOCH=1767355200 "
+#define PROBE_DATE "SOURCE_DATE_EPOCH=1767355200"
 #define MAX_PARTS  8
 
-static int run(const char *fmt, ...)
+/* planc on DOMAINS_TESTS_DIR/<source>.PLNC: the text goes to <work>.s, the messages to
+ * <work>.planc.log. Returns the exit status of planc (0 is a compile that went through). */
+static int planc_compile(const char *source, const char *work)
 {
-    char cmd[4096];
-    va_list ap;
-    int n;
-    va_start(ap, fmt);
-    n = vsnprintf(cmd, sizeof cmd, fmt, ap);
-    va_end(ap);
-    if (n < 0 || (size_t)n >= sizeof cmd)
-    {
-        return -1;
-    }
-    return system(cmd);
+    char src[1100];
+    char out[1100];
+    char log[1100];
+    const char *argv[7];
+
+    snprintf(src, sizeof src, "%s/%s.PLNC", DOMAINS_TESTS_DIR, source);
+    snprintf(out, sizeof out, "%s.s", work);
+    snprintf(log, sizeof log, "%s.planc.log", work);
+    argv[0] = DOMAINS_PLANCC;
+    argv[1] = "-I";
+    argv[2] = DOMAINS_INCLUDE_DIR;
+    argv[3] = src;
+    argv[4] = "-o";
+    argv[5] = out;
+    argv[6] = NULL;
+    return runcmd_to_log(argv, log, PROBE_DATE);
 }
 
 /* A whole file with a closing zero (to be freed), or NULL. */
@@ -152,7 +166,8 @@ static char *order_list;   /* tests/ndlink/order/LIST */
 static const char *domains_line(const char *kind, const char *name, char *line, size_t cap)
 {
     const char *p = domains_text;
-    size_t kl = strlen(kind), nl = strlen(name);
+    size_t kl = strlen(kind);
+    size_t nl = strlen(name);
     while (*p)
     {
         const char *end = strchr(p, '\n');
@@ -189,7 +204,8 @@ static const char *domains_line(const char *kind, const char *name, char *line, 
 static int cause_is_written_up(const char *name, const char *line)
 {
     const char *p = strstr(line, "BUGS.md ");
-    char id[16], heading[32];
+    char id[16];
+    char heading[32];
     size_t n = 0;
 
     if (p == NULL)
@@ -256,7 +272,11 @@ static const char *libraries_of(const char *name)
 /* ------------------------------------------------------------------------------------ */
 
 static const char *assembler;
-static int passed, failed, open_count, not_run, refused_count;
+static int passed;
+static int failed;
+static int open_count;
+static int not_run;
+static int refused_count;
 static int written_count; /* of the open ones: held to their stated places */
 
 /* The names of the domains this run judged, for the check that no real domain file
@@ -322,7 +342,8 @@ typedef struct
     uint8_t *file; /* the whole domain file                                       */
     size_t len;
     dfield *fields; /* after the link: sorted by area and offset, one per place    */
-    size_t nfields, capfields;
+    size_t nfields;
+    size_t capfields;
     int broken; /* no memory, or a name that does not fit dfield.name          */
 } linked;
 
@@ -373,7 +394,8 @@ static void keep_field(void *ctx, const ndl_field *f)
 
 static int dfield_order(const void *pa, const void *pb)
 {
-    const dfield *a = (const dfield *)pa, *b = (const dfield *)pb;
+    const dfield *a = (const dfield *)pa;
+    const dfield *b = (const dfield *)pb;
     if (a->area != b->area)
     {
         return a->area == 'P' ? -1 : 1;
@@ -393,7 +415,8 @@ static int dfield_order(const void *pa, const void *pb)
  * value is an address in. */
 static void finish_fields(linked *k)
 {
-    size_t i, n = 0;
+    size_t i;
+    size_t n = 0;
 
     if (k->nfields == 0)
     {
@@ -426,7 +449,8 @@ static void finish_fields(linked *k)
         {
             const uint8_t *nm;
             unsigned nl;
-            int defined, is_data;
+            int defined;
+            int is_data;
             uint32_t value;
             d->target = 'U';
             for (s = 0; ndl_symbol_at(k->l, s, &nm, &nl, &defined, &is_data, &value); s++)
@@ -456,7 +480,8 @@ static int link_chain(const char *name, const char *libs, char sources[][512], i
     ndl_domain d;
     char liblist[64];
     char *word;
-    int i, result = -1;
+    int i;
+    int result = -1;
     FILE *f = NULL;
     ndl_linker *l;
 
@@ -479,7 +504,11 @@ static int link_chain(const char *name, const char *libs, char sources[][512], i
     }
     for (i = 0; i < nsources; i++)
     {
-        char work[1024], obj[1100];
+        char work[1024];
+        char obj[1100];
+        char as_input[1100];
+        char as_log[1100];
+        const char *as_argv[6];
         size_t obj_len = 0;
         uint8_t *bytes;
 
@@ -501,17 +530,22 @@ static int link_chain(const char *name, const char *libs, char sources[][512], i
         snprintf(work, sizeof work, "%s/%s.%s", DOMAINS_WORK_DIR, name, base_name(sources[i]));
         snprintf(obj, sizeof obj, "%s.o", work);
         remove(obj);
-        if (run(PROBE_DATE "\"%s\" -I \"%s\" \"%s/%s.PLNC\" -o \"%s.s\" > \"%s.planc.log\" 2>&1",
-                DOMAINS_PLANCC, DOMAINS_INCLUDE_DIR, DOMAINS_TESTS_DIR, sources[i], work,
-                work) != 0)
+        if (planc_compile(sources[i], work) != 0)
         {
             printf("FAILED  %s: planc did not compile %s (%s.planc.log)\n", name, sources[i], work);
             goto done;
         }
         /* -L: see bytes_nd500.c, "nd500-as IS CALLED WITH -L" (BUGS.md C6). */
         bytes = NULL;
-        if (run("\"%s\" -L -o \"%s\" \"%s.s\" > \"%s.as.log\" 2>&1", assembler, obj, work, work) ==
-            0)
+        snprintf(as_input, sizeof as_input, "%s.s", work);
+        snprintf(as_log, sizeof as_log, "%s.as.log", work);
+        as_argv[0] = assembler;
+        as_argv[1] = "-L";
+        as_argv[2] = "-o";
+        as_argv[3] = obj;
+        as_argv[4] = as_input;
+        as_argv[5] = NULL;
+        if (runcmd_to_log(as_argv, as_log, NULL) == 0)
         {
             bytes = read_file(obj, &obj_len);
         }
@@ -622,7 +656,7 @@ static int one_domain(const char *name, const char *libs, char sources[][512], i
     linked k;
     uint8_t *real;
     size_t real_len = 0;
-    unsigned long diff;
+    uint64_t diff;
     int result = link_chain(name, libs, sources, nsources, 0, 0, &k);
 
     if (result != 0)
@@ -634,7 +668,7 @@ static int one_domain(const char *name, const char *libs, char sources[][512], i
     if (real != NULL)
     {
         diff = packed_differences(k.file, k.len, real, real_len, show ? 8 : 0);
-        if (diff == (unsigned long)-1)
+        if (diff == UINT64_MAX)
         {
             printf("FAILED  %s: %s is not a packed domain\n", name, real_path);
         }
@@ -642,10 +676,10 @@ static int one_domain(const char *name, const char *libs, char sources[][512], i
         {
             if (diff != 0 && show)
             {
-                printf("        %s: %lu bytes are not the real file's (link information "
-                       "from %lXH, program from %lXH, data from %lXH)\n",
-                       name, diff, (unsigned long)DOM_LINK_AT, (unsigned long)DOM_PROGRAM_AT,
-                       (unsigned long)DOM_DATA_AT);
+                printf("        %s: %" PRIu64 " bytes are not the real file's (link information "
+                       "from %" PRIX64 "H, program from %" PRIX64 "H, data from %" PRIX64 "H)\n",
+                       name, diff, (uint64_t)DOM_LINK_AT, (uint64_t)DOM_PROGRAM_AT,
+                       (uint64_t)DOM_DATA_AT);
             }
             result = diff == 0 ? 0 : 1;
         }
@@ -714,8 +748,10 @@ typedef struct
 {
     char area;       /* 'P' or 'D' */
     uint32_t offset; /* in the real segment */
-    uint8_t real[16], ours[16];
-    unsigned nreal, nours;
+    uint8_t real[16];
+    uint8_t ours[16];
+    unsigned nreal;
+    unsigned nours;
     char bugs[16];
 } dplace;
 
@@ -732,7 +768,8 @@ static int dplace_hex(const char **pp, uint8_t *out, unsigned cap, unsigned *n)
     }
     for (;;)
     {
-        int c = (unsigned char)p[0], e = (unsigned char)p[1];
+        int c = (unsigned char)p[0];
+        int e = (unsigned char)p[1];
         int hi = c >= '0' && c <= '9' ? c - '0' : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
         int lo = e >= '0' && e <= '9' ? e - '0' : e >= 'A' && e <= 'F' ? e - 'A' + 10 : -1;
         if (hi < 0)
@@ -803,9 +840,9 @@ static int parse_dplaces(const char *line, dplace *pl, int cap, char *why, size_
             (x->nreal == 0 && x->nours == 0))
         {
             snprintf(why, wcap,
-                     "place %d (%c%loB): the bytes must be REAL/OURS in "
+                     "place %d (%c%" PRIo64 "B): the bytes must be REAL/OURS in "
                      "hexadecimal capitals, '-' for none",
-                     n + 1, x->area, (unsigned long)x->offset);
+                     n + 1, x->area, (uint64_t)x->offset);
             return -1;
         }
         p++;
@@ -816,8 +853,8 @@ static int parse_dplaces(const char *line, dplace *pl, int cap, char *why, size_
         }
         if (k < 2 || (*p != ';' && *p != ']' && *p != ' '))
         {
-            snprintf(why, wcap, "place %d (%c%loB) names no BUGS.md entry", n + 1, x->area,
-                     (unsigned long)x->offset);
+            snprintf(why, wcap, "place %d (%c%" PRIo64 "B) names no BUGS.md entry", n + 1, x->area,
+                     (uint64_t)x->offset);
             return -1;
         }
         /* the places of one area must come in rising order and not overlap */
@@ -831,8 +868,8 @@ static int parse_dplaces(const char *line, dplace *pl, int cap, char *why, size_
         if (j >= 0 && (pl[j].offset + pl[j].nreal > x->offset ||
                        (pl[j].offset == x->offset && pl[j].nreal == 0)))
         {
-            snprintf(why, wcap, "place %d (%c%loB) is not behind the place in front of it", n + 1,
-                     x->area, (unsigned long)x->offset);
+            snprintf(why, wcap, "place %d (%c%" PRIo64 "B) is not behind the place in front of it",
+                     n + 1, x->area, (uint64_t)x->offset);
             return -1;
         }
         n++;
@@ -862,7 +899,7 @@ static int parse_dplaces(const char *line, dplace *pl, int cap, char *why, size_
  * when t lies inside the real bytes of a place (not at their start). */
 static int through_dplaces(const dplace *pl, int n, char area, uint32_t t, uint32_t *ours)
 {
-    long delta = 0;
+    int64_t delta = 0;
     int i;
     for (i = 0; i < n; i++)
     {
@@ -873,14 +910,14 @@ static int through_dplaces(const dplace *pl, int n, char area, uint32_t t, uint3
         }
         if (x->nreal == 0 ? x->offset <= t : x->offset + x->nreal <= t)
         {
-            delta += (long)x->nours - (long)x->nreal;
+            delta += (int64_t)x->nours - (int64_t)x->nreal;
         }
         else if (x->offset < t)
         {
             return 0;
         }
     }
-    *ours = (uint32_t)((long)t + delta);
+    *ours = (uint32_t)((int64_t)t + delta);
     return 1;
 }
 
@@ -952,8 +989,10 @@ static void compare_segment(const char *name, const linked *real, const linked *
                             const dplace *pl, int n, int *held)
 {
     const char *what = area == 'P' ? "program" : "data";
-    uint32_t ri = 0, oi = 0;
-    size_t fr = 0, fo = 0;
+    uint32_t ri = 0;
+    uint32_t oi = 0;
+    size_t fr = 0;
+    size_t fo = 0;
     int k = 0;
 
     while (k < n && pl[k].area != area)
@@ -962,7 +1001,8 @@ static void compare_segment(const char *name, const linked *real, const linked *
     }
     for (;;)
     {
-        const dfield *rf, *of;
+        const dfield *rf;
+        const dfield *of;
 
         if (k < n && pl[k].offset == ri)
         {
@@ -970,16 +1010,16 @@ static void compare_segment(const char *name, const linked *real, const linked *
             if (ri + x->nreal > rl || memcmp(rb + ri, x->real, x->nreal) != 0)
             {
                 unstated(name,
-                         "the place %c%loB is stated with real bytes the real domain "
+                         "the place %c%" PRIo64 "B is stated with real bytes the real domain "
                          "does not have there",
-                         area, (unsigned long)x->offset);
+                         area, (uint64_t)x->offset);
             }
             else if (oi + x->nours > ol || memcmp(ob + oi, x->ours, x->nours) != 0)
             {
                 unstated(name,
-                         "the place %c%loB is stated with bytes of ours that ours "
-                         "does not have there (our offset %loB)",
-                         area, (unsigned long)x->offset, (unsigned long)oi);
+                         "the place %c%" PRIo64 "B is stated with bytes of ours that ours "
+                         "does not have there (our offset %" PRIo64 "B)",
+                         area, (uint64_t)x->offset, (uint64_t)oi);
             }
             else
             {
@@ -997,8 +1037,8 @@ static void compare_segment(const char *name, const linked *real, const linked *
         }
         if (k < n && pl[k].offset < ri)
         {
-            unstated(name, "the place %c%loB lies inside an address field", area,
-                     (unsigned long)pl[k].offset);
+            unstated(name, "the place %c%" PRIo64 "B lies inside an address field", area,
+                     (uint64_t)pl[k].offset);
             for (k++; k < n && pl[k].area != area; k++)
                 ;
             continue;
@@ -1007,15 +1047,18 @@ static void compare_segment(const char *name, const linked *real, const linked *
         of = dfield_at(ours, area, oi, &fo);
         if (rf != NULL || of != NULL)
         {
-            uint32_t rv, ov, want = 0;
+            uint32_t rv;
+            uint32_t ov;
+            uint32_t want = 0;
             unsigned nb = rf != NULL ? rf->nbytes : of->nbytes;
             if (rf == NULL || of == NULL || rf->nbytes != 4 || of->nbytes != 4 ||
                 rf->target != of->target || ri + 4 > rl || oi + 4 > ol)
             {
                 unstated(name,
-                         "%s %loB (ours %loB): an address field on one side only, or "
+                         "%s %" PRIo64 "B (ours %" PRIo64
+                         "B): an address field on one side only, or "
                          "of another size, or to another kind of thing",
-                         what, (unsigned long)ri, (unsigned long)oi);
+                         what, (uint64_t)ri, (uint64_t)oi);
             }
             else
             {
@@ -1029,10 +1072,10 @@ static void compare_segment(const char *name, const linked *real, const linked *
                     want != ov)
                 {
                     unstated(name,
-                             "%s %loB (ours %loB): the address %08lXH against our "
-                             "%08lXH is not what the stated places give",
-                             what, (unsigned long)ri, (unsigned long)oi, (unsigned long)rv,
-                             (unsigned long)ov);
+                             "%s %" PRIo64 "B (ours %" PRIo64 "B): the address %08" PRIX64
+                             "H against our "
+                             "%08" PRIX64 "H is not what the stated places give",
+                             what, (uint64_t)ri, (uint64_t)oi, (uint64_t)rv, (uint64_t)ov);
                 }
             }
             ri += nb;
@@ -1041,8 +1084,8 @@ static void compare_segment(const char *name, const linked *real, const linked *
         }
         if (rb[ri] != ob[oi])
         {
-            unstated(name, "%s %loB %02X/%02X (ours at %loB) is not a stated place", what,
-                     (unsigned long)ri, rb[ri], ob[oi], (unsigned long)oi);
+            unstated(name, "%s %" PRIo64 "B %02X/%02X (ours at %" PRIo64 "B) is not a stated place",
+                     what, (uint64_t)ri, rb[ri], ob[oi], (uint64_t)oi);
         }
         ri++;
         oi++;
@@ -1052,17 +1095,17 @@ static void compare_segment(const char *name, const linked *real, const linked *
         if (pl[k].area == area)
         {
             unstated(name,
-                     "the place %c%loB was not reached: it lies behind the end of "
+                     "the place %c%" PRIo64 "B was not reached: it lies behind the end of "
                      "the %s segment",
-                     area, (unsigned long)pl[k].offset, what);
+                     area, (uint64_t)pl[k].offset, what);
         }
     }
     if (ri != rl || oi != ol)
     {
         unstated(name,
                  "the sizes of the %s segment do not follow from the stated places: "
-                 "real %lu bytes, ours %lu",
-                 what, (unsigned long)rl, (unsigned long)ol);
+                 "real %" PRIu64 " bytes, ours %" PRIu64,
+                 what, (uint64_t)rl, (uint64_t)ol);
     }
 }
 
@@ -1077,14 +1120,19 @@ static void compare_segment(const char *name, const linked *real, const linked *
 static void compare_link_information(const char *name, const uint8_t *rf, const uint8_t *of,
                                      const dplace *pl, int n)
 {
-    const uint8_t *r = rf + DOM_LINK_AT, *o = of + DOM_LINK_AT;
+    const uint8_t *r = rf + DOM_LINK_AT;
+    const uint8_t *o = of + DOM_LINK_AT;
     uint32_t size = dbe32(rf + DOM_OFF_LINK_SZ);
-    uint32_t p = 0, last = 0, end, i;
+    uint32_t p = 0;
+    uint32_t last = 0;
+    uint32_t end;
+    uint32_t i;
 
     if (dbe32(of + DOM_OFF_LINK_SZ) != size)
     {
-        unstated(name, "the size of the link information is %lXH, the real one %lXH",
-                 (unsigned long)dbe32(of + DOM_OFF_LINK_SZ), (unsigned long)size);
+        unstated(name,
+                 "the size of the link information is %" PRIX64 "H, the real one %" PRIX64 "H",
+                 (uint64_t)dbe32(of + DOM_OFF_LINK_SZ), (uint64_t)size);
         return;
     }
     if (size == 0)
@@ -1119,10 +1167,9 @@ static void compare_link_information(const char *name, const uint8_t *rf, const 
             if (r[p + i] != o[p + i])
             {
                 unstated(name,
-                         "link information %lXH: %02X, the real linker wrote %02X "
-                         "(byte %lu of the entry at %lXH)",
-                         (unsigned long)(p + i), o[p + i], r[p + i], (unsigned long)i,
-                         (unsigned long)p);
+                         "link information %" PRIX64 "H: %02X, the real linker wrote %02X "
+                         "(byte %" PRIu64 " of the entry at %" PRIX64 "H)",
+                         (uint64_t)(p + i), o[p + i], r[p + i], (uint64_t)i, (uint64_t)p);
             }
         }
         if (p + LIT_OFF_SIZ <= end)
@@ -1137,11 +1184,10 @@ static void compare_link_information(const char *name, const uint8_t *rf, const 
                 want != dbe32(o + p + LIT_OFF_VAL))
             {
                 unstated(name,
-                         "link information %lXH: the value %08lXH against the real "
-                         "%08lXH is not what the stated places give",
-                         (unsigned long)(p + LIT_OFF_VAL),
-                         (unsigned long)dbe32(o + p + LIT_OFF_VAL),
-                         (unsigned long)dbe32(r + p + LIT_OFF_VAL));
+                         "link information %" PRIX64 "H: the value %08" PRIX64 "H against the real "
+                         "%08" PRIX64 "H is not what the stated places give",
+                         (uint64_t)(p + LIT_OFF_VAL), (uint64_t)dbe32(o + p + LIT_OFF_VAL),
+                         (uint64_t)dbe32(r + p + LIT_OFF_VAL));
             }
         }
         else
@@ -1151,8 +1197,9 @@ static void compare_link_information(const char *name, const uint8_t *rf, const 
             {
                 if (r[p + i] != o[p + i])
                 {
-                    unstated(name, "link information %lXH: %02X, the real linker wrote %02X",
-                             (unsigned long)(p + i), o[p + i], r[p + i]);
+                    unstated(name,
+                             "link information %" PRIX64 "H: %02X, the real linker wrote %02X",
+                             (uint64_t)(p + i), o[p + i], r[p + i]);
                 }
             }
         }
@@ -1163,8 +1210,8 @@ static void compare_link_information(const char *name, const uint8_t *rf, const 
     {
         if (r[i] != o[i])
         {
-            unstated(name, "link information %lXH: %02X, the real linker wrote %02X",
-                     (unsigned long)i, o[i], r[i]);
+            unstated(name, "link information %" PRIX64 "H: %02X, the real linker wrote %02X",
+                     (uint64_t)i, o[i], r[i]);
             break;
         }
     }
@@ -1178,11 +1225,19 @@ static void compare_link_information(const char *name, const uint8_t *rf, const 
 static int exact_domain(const char *name, const char *libs, char sources[][512], int nsources,
                         const char *real_path, const dplace *pl, int n)
 {
-    linked ours, real;
+    linked ours;
+    linked real;
     uint8_t *packed;
     size_t packed_len = 0;
-    uint32_t rps, ops, rds, ods, want, at;
-    int held = 0, result, r;
+    uint32_t rps;
+    uint32_t ops;
+    uint32_t rds;
+    uint32_t ods;
+    uint32_t want;
+    uint32_t at;
+    int held = 0;
+    int result;
+    int r;
 
     r = link_chain(name, libs, sources, nsources, 0, 1, &ours);
     if (r != 0)
@@ -1253,13 +1308,14 @@ static int exact_domain(const char *name, const char *libs, char sources[][512],
             }
             if (m == 4 && ours.file[i] != real.file[i])
             {
-                unstated(name, "header byte %lXH is %02X, the real linker wrote %02X",
-                         (unsigned long)i, ours.file[i], real.file[i]);
+                unstated(name, "header byte %" PRIX64 "H is %02X, the real linker wrote %02X",
+                         (uint64_t)i, ours.file[i], real.file[i]);
             }
         }
         for (m = 0; m < 4; m++)
         {
-            uint32_t rv = dbe32(real.file + moved[m].at), ov = dbe32(ours.file + moved[m].at);
+            uint32_t rv = dbe32(real.file + moved[m].at);
+            uint32_t ov = dbe32(ours.file + moved[m].at);
             int ok = moved[m].is_size ? through_dplaces(pl, n, moved[m].area, rv, &want)
                                       : (rv == NDL_NO_START_ADDRESS
                                              ? (want = rv, 1)
@@ -1267,9 +1323,10 @@ static int exact_domain(const char *name, const char *libs, char sources[][512],
             if (!ok || want != ov)
             {
                 unstated(name,
-                         "header %lXH: %08lXH against the real %08lXH is not what the "
+                         "header %" PRIX64 "H: %08" PRIX64 "H against the real %08" PRIX64
+                         "H is not what the "
                          "stated places give",
-                         (unsigned long)moved[m].at, (unsigned long)ov, (unsigned long)rv);
+                         (uint64_t)moved[m].at, (uint64_t)ov, (uint64_t)rv);
             }
         }
     }
@@ -1345,11 +1402,16 @@ static int exact_selftest(void)
                                       0,    0x0A, 0,    0,    0, 0,    0, 0,    'A',  'B'};
     dplace pl[8];
     char why[100];
-    dfield rfield, ofield;
-    linked real, ours;
+    dfield rfield;
+    dfield ofield;
+    linked real;
+    linked ours;
     uint8_t seg[16];
-    uint8_t *rfile, *ofile;
-    int n, held, wrong = 0;
+    uint8_t *rfile;
+    uint8_t *ofile;
+    int n;
+    int held;
+    int wrong = 0;
 
     n = parse_dplaces(list, pl, 8, why, sizeof why);
     if (n != 2 || pl[0].nours != 4 || pl[1].real[0] != 0x05 ||
@@ -1476,9 +1538,9 @@ static void judge(const char *name, const char *libs, char sources[][512], int n
             snprintf(heading, sizeof heading, "### %s ", places[i].bugs);
             if (strstr(bugs_text, heading) == NULL)
             {
-                printf("FAILED  %s: the place %c%loB cites BUGS.md %s, which has no entry "
+                printf("FAILED  %s: the place %c%" PRIo64 "B cites BUGS.md %s, which has no entry "
                        "there\n",
-                       name, places[i].area, (unsigned long)places[i].offset, places[i].bugs);
+                       name, places[i].area, (uint64_t)places[i].offset, places[i].bugs);
                 failed++;
                 return;
             }
@@ -1582,7 +1644,8 @@ int main(void)
 {
     char path[1200];
     size_t len = 0;
-    char *match, *p;
+    char *match;
+    char *p;
 
     setvbuf(stdout, NULL, _IOLBF, 0);
     assembler = getenv("ND500_AS");
@@ -1590,8 +1653,7 @@ int main(void)
     {
         assembler = "nd500-as";
     }
-    if (run("\"%s\" --help > /dev/null 2>&1", assembler) != 0 &&
-        run("command -v \"%s\" > /dev/null 2>&1", assembler) != 0)
+    if (!have_program(assembler))
     {
         printf("NOT RUN: the nd500-as assembler was not found (on the PATH, or named by "
                "ND500_AS)\n");
@@ -1641,7 +1703,8 @@ int main(void)
     for (p = match; p != NULL && *p;)
     {
         char sources[MAX_PARTS][512];
-        char line[1024], real[1200];
+        char line[1024];
+        char real[1200];
         const char *name;
         char *next = strchr(p, '\n');
         size_t n;
@@ -1674,11 +1737,15 @@ int main(void)
     /* The link lines: "link NAME LIBRARIES SOURCE ...". */
     for (p = domains_text; *p;)
     {
-        char line[1024], name[64], libs[64], real[1200];
+        char line[1024];
+        char name[64];
+        char libs[64];
+        char real[1200];
         char sources[MAX_PARTS][512];
         char *end = strchr(p, '\n');
         size_t n = end ? (size_t)(end - p) : strlen(p);
-        int nsources = 0, used = 0;
+        int nsources = 0;
+        int used = 0;
         char *q;
 
         if (n >= sizeof line)
@@ -1726,7 +1793,10 @@ int main(void)
      */
     for (p = domains_text; *p;)
     {
-        char line[1024], name[64], source[512], work[1024];
+        char line[1024];
+        char name[64];
+        char source[512];
+        char work[1024];
         char *end = strchr(p, '\n');
         size_t n = end ? (size_t)(end - p) : strlen(p);
 
@@ -1754,8 +1824,7 @@ int main(void)
             continue;
         }
         snprintf(work, sizeof work, "%s/%s.refused", DOMAINS_WORK_DIR, name);
-        if (run(PROBE_DATE "\"%s\" -I \"%s\" \"%s/%s.PLNC\" -o \"%s.s\" > \"%s.planc.log\" 2>&1",
-                DOMAINS_PLANCC, DOMAINS_INCLUDE_DIR, DOMAINS_TESTS_DIR, source, work, work) == 0)
+        if (planc_compile(source, work) == 0)
         {
             printf("FAILED  %s: planc compiles %s now - take its refused line out of "
                    "tests/bytes/DOMAINS and put the probe into tests/bytes/MATCH or "
@@ -1774,7 +1843,8 @@ int main(void)
     {
         static const struct
         {
-            const char *folder, *suffix;
+            const char *folder;
+            const char *suffix;
         } folders[] = {{"ndlink/whole", ".packed"},
                        {"ndlink/order", ".packed"},
                        {"ndlink/chat", ".real-domain"}};

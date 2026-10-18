@@ -64,12 +64,17 @@
  * Exit status: 0 both programs passed both checks; 1 at least one failed; 77 (ctest:
  * "Skipped") none failed and at least one was not run.
  */
-#include <stdarg.h>
+#ifndef _WIN32
+/* strict C99 hides fork and setenv, which runcmd.h needs */
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "packed.h"
+#include "runcmd.h"
 
 #define NOT_RUN      77
 #define HEADER_BYTES 4096
@@ -126,22 +131,6 @@ static const header_field fields[] = {{"link-information-size", 0x0D4, 0},
                                       {NULL, 0, 0}};
 
 static const char *assembler;
-
-static int run(const char *format, ...)
-{
-    char command[8192];
-    va_list ap;
-    int n;
-
-    va_start(ap, format);
-    n = vsnprintf(command, sizeof command, format, ap);
-    va_end(ap);
-    if (n < 0 || (size_t)n >= sizeof command)
-    {
-        return -1;
-    }
-    return system(command);
-}
 
 static int readable(const char *path)
 {
@@ -200,7 +189,9 @@ static int read_header(const char *path, unsigned char *header)
 static int is_open(const char *program, const char *field)
 {
     FILE *f = fopen(CHAT_GOLDEN_DIR "/OPEN", "rb");
-    char line[512], p[64], fld[64];
+    char line[512];
+    char p[64];
+    char fld[64];
     int found = 0;
 
     if (f == NULL)
@@ -240,10 +231,10 @@ static const header_field *field_at(unsigned offset)
     return NULL;
 }
 
-static unsigned long word_at(const unsigned char *header, unsigned offset)
+static uint32_t word_at(const unsigned char *header, unsigned offset)
 {
-    return ((unsigned long)header[offset] << 24) | ((unsigned long)header[offset + 1] << 16) |
-           ((unsigned long)header[offset + 2] << 8) | (unsigned long)header[offset + 3];
+    return ((uint32_t)header[offset] << 24) | ((uint32_t)header[offset + 1] << 16) |
+           ((uint32_t)header[offset + 2] << 8) | (uint32_t)header[offset + 3];
 }
 
 /*
@@ -255,7 +246,8 @@ static unsigned long word_at(const unsigned char *header, unsigned offset)
 static int compare_headers(const char *program, const char *who, int our_code,
                            const unsigned char *ours, const unsigned char *real)
 {
-    int faults = 0, i;
+    int faults = 0;
+    int i;
     unsigned offset;
 
     /* bytes outside every named field */
@@ -275,13 +267,14 @@ static int compare_headers(const char *program, const char *who, int our_code,
     /* the named fields */
     for (i = 0; fields[i].name != NULL; i++)
     {
-        unsigned long mine = word_at(ours, fields[i].offset);
-        unsigned long theirs = word_at(real, fields[i].offset);
+        uint32_t mine = word_at(ours, fields[i].offset);
+        uint32_t theirs = word_at(real, fields[i].offset);
         int open;
 
         if (our_code && fields[i].follows_code)
         {
-            printf("  code  %s, %s: %s is %08lXH, the real linker wrote %08lXH - %s "
+            printf("  code  %s, %s: %s is %08" PRIX32 "H, the real linker wrote %08" PRIX32
+                   "H - %s "
                    "(judged by bytes_nd500, not here)\n",
                    program, who, fields[i].name, mine, theirs,
                    mine == theirs ? "the same" : "our code has another length");
@@ -295,20 +288,20 @@ static int compare_headers(const char *program, const char *who, int our_code,
         }
         if (mine != theirs && !open)
         {
-            printf("FAILED  %s, %s: %s is %08lXH, the real linker wrote %08lXH\n", program, who,
-                   fields[i].name, mine, theirs);
+            printf("FAILED  %s, %s: %s is %08" PRIX32 "H, the real linker wrote %08" PRIX32 "H\n",
+                   program, who, fields[i].name, mine, theirs);
             faults++;
         }
         else if (mine == theirs && open)
         {
-            printf("FAILED  %s, %s: %s agrees with the real linker now (%08lXH). Take the "
+            printf("FAILED  %s, %s: %s agrees with the real linker now (%08" PRIX32 "H). Take the "
                    "line \"%s %s\" out of tests/ndlink/chat/OPEN.\n",
                    program, who, fields[i].name, mine, program, fields[i].name);
             faults++;
         }
         else if (open)
         {
-            printf("  open  %s, %s: %s is %08lXH, the real linker wrote %08lXH "
+            printf("  open  %s, %s: %s is %08" PRIX32 "H, the real linker wrote %08" PRIX32 "H "
                    "(tests/ndlink/chat/OPEN)\n",
                    program, who, fields[i].name, mine, theirs);
         }
@@ -346,16 +339,35 @@ static unsigned char *read_whole(const char *path, size_t *len)
     return buf;
 }
 
-/* Add " <prefix>"<text>"" to a command part. 0 if it fitted. */
-static int append(char *buffer, size_t size, size_t *used, const char *prefix, const char *text)
+/* A list of program arguments: the strings one behind the other, each ended by its zero. */
+typedef struct
 {
-    int n = snprintf(buffer + *used, size - *used, " %s\"%s\"", prefix, text);
-    if (n < 0 || (size_t)n >= size - *used)
+    char text[4096];
+    size_t used;
+} arglist;
+
+/* Add one argument to a list. 0 if it fitted. */
+static int append(arglist *list, const char *arg)
+{
+    size_t n = strlen(arg) + 1;
+    if (n > sizeof list->text - list->used)
     {
         return -1;
     }
-    *used += (size_t)n;
+    memcpy(list->text + list->used, arg, n);
+    list->used += n;
     return 0;
+}
+
+/* Put a pointer to each argument of `list` into argv[*n ...]. */
+static void list_to_argv(const arglist *list, const char **argv, int *n)
+{
+    size_t at = 0;
+    while (at < list->used)
+    {
+        argv[(*n)++] = list->text + at;
+        at += strlen(list->text + at) + 1;
+    }
 }
 
 /* Link "objects" with "libs" into NAME.TAG.DOM, read its header, delete the domain.
@@ -363,10 +375,13 @@ static int append(char *buffer, size_t size, size_t *used, const char *prefix, c
  * compared with it first. 0 if the header was read and the whole file, where asked for,
  * is the real one; 1 if the header was read and the whole file is not the real one; -1
  * if there is no header to look at. */
-static int link_and_read(const chat_program *prog, const char *tag, const char *objects,
-                         const char *libs, unsigned char *header, const char *real_domain)
+static int link_and_read(const chat_program *prog, const char *tag, const arglist *objects,
+                         const arglist *libs, unsigned char *header, const char *real_domain)
 {
-    char path[1024], log[1100];
+    char path[1024];
+    char log[1100];
+    const char *argv[64];
+    int n = 0;
     int result = 0;
 
     snprintf(path, sizeof path, "%s/%s.%s.DOM", CHAT_WORK_DIR, prog->name, tag);
@@ -376,8 +391,17 @@ static int link_and_read(const chat_program *prog, const char *tag, const char *
      * and which name is the first. */
     /* The real domains were made by ND Linker B01 under nd500x: table segment 2, domain
      * file segment 3 (ndlink's default is SINTRAN III's 0 and 1, PLAN.md Q5). */
-    if (run("\"%s\" --table-segment 2 --file-segment 3 -o \"%s\"%s%s > \"%s\" 2>&1", CHAT_NDLINK,
-            path, objects, libs, log) != 0)
+    argv[n++] = CHAT_NDLINK;
+    argv[n++] = "--table-segment";
+    argv[n++] = "2";
+    argv[n++] = "--file-segment";
+    argv[n++] = "3";
+    argv[n++] = "-o";
+    argv[n++] = path;
+    list_to_argv(objects, argv, &n);
+    list_to_argv(libs, argv, &n);
+    argv[n] = NULL;
+    if (runcmd_to_log(argv, log, NULL) != 0)
     {
         printf("FAILED  %s, %s objects: ndlink did not link it\n", prog->name, tag);
         show_log(log);
@@ -391,7 +415,8 @@ static int link_and_read(const chat_program *prog, const char *tag, const char *
     }
     if (real_domain != NULL)
     {
-        size_t len = 0, packed_len = 0;
+        size_t len = 0;
+        size_t packed_len = 0;
         unsigned char *file = read_whole(path, &len);
         unsigned char *packed = read_whole(real_domain, &packed_len);
 
@@ -403,21 +428,21 @@ static int link_and_read(const chat_program *prog, const char *tag, const char *
         }
         else
         {
-            unsigned long d = packed_differences(file, len, packed, packed_len, 8);
+            uint64_t d = packed_differences(file, len, packed, packed_len, 8);
             if (d != 0)
             {
-                printf("FAILED  %s, %s objects: %lu bytes of the domain file are not the "
+                printf("FAILED  %s, %s objects: %" PRIu64 " bytes of the domain file are not the "
                        "real linker's (%s)\n",
                        prog->name, tag, d,
-                       d == (unsigned long)-1 ? "the packed real domain cannot be read"
-                                              : "the first are printed above");
+                       d == UINT64_MAX ? "the packed real domain cannot be read"
+                                       : "the first are printed above");
                 result = 1;
             }
             else
             {
-                printf("  whole %s, %s objects: all %lu bytes of the domain file are the "
+                printf("  whole %s, %s objects: all %" PRIu64 " bytes of the domain file are the "
                        "real linker's\n",
-                       prog->name, tag, (unsigned long)len);
+                       prog->name, tag, (uint64_t)len);
             }
         }
         free(file);
@@ -437,14 +462,22 @@ enum
 
 static int one_program(const chat_program *prog)
 {
-    char objects[2048], real_objects[2048], libs[4096], path[1024], log[1100];
-    unsigned char ours[HEADER_BYTES], real[HEADER_BYTES];
-    size_t used;
-    int i, faults = 0;
+    arglist objects;
+    arglist real_objects;
+    arglist libs;
+    char path[1024];
+    char log[1100];
+    char planc_out[1100];
+    char as_out[1100];
+    const char *planc_argv[9];
+    const char *as_argv[6];
+    unsigned char ours[HEADER_BYTES];
+    unsigned char real[HEADER_BYTES];
+    int i;
+    int faults = 0;
 
     /* the libraries first: without them nothing of this program is tested */
-    libs[0] = '\0';
-    used = 0;
+    libs.used = 0;
     for (i = 0; prog->libraries[i] != NULL; i++)
     {
         const library *lib = prog->libraries[i];
@@ -462,7 +495,7 @@ static int one_program(const chat_program *prog)
                    lib->env);
             return PROGRAM_NOT_RUN;
         }
-        if (append(libs, sizeof libs, &used, "-l ", file) != 0)
+        if (append(&libs, "-l") != 0 || append(&libs, file) != 0)
         {
             printf("FAILED  %s: the library names are too long\n", prog->name);
             return PROGRAM_FAILED;
@@ -478,8 +511,7 @@ static int one_program(const chat_program *prog)
 
     /* A. the linker alone: the real compiler's objects. CHAT.NRF and CHATSV.NRF are the
      *    golden files of the byte test; the two smaller modules lie beside the headers. */
-    real_objects[0] = '\0';
-    used = 0;
+    real_objects.used = 0;
     for (i = 0; prog->sources[i] != NULL; i++)
     {
         snprintf(path, sizeof path, "%s/%s.NRF", CHAT_GOLDEN_DIR, prog->sources[i]);
@@ -494,7 +526,7 @@ static int one_program(const chat_program *prog)
                    prog->name, prog->sources[i]);
             return PROGRAM_FAILED;
         }
-        if (append(real_objects, sizeof real_objects, &used, "", path) != 0)
+        if (append(&real_objects, path) != 0)
         {
             printf("FAILED  %s: the object names are too long\n", prog->name);
             return PROGRAM_FAILED;
@@ -502,7 +534,7 @@ static int one_program(const chat_program *prog)
     }
     snprintf(path, sizeof path, "%s/%s.real-domain", CHAT_GOLDEN_DIR, prog->name);
     {
-        int r = link_and_read(prog, "real", real_objects, libs, ours, path);
+        int r = link_and_read(prog, "real", &real_objects, &libs, ours, path);
         if (r != 0)
         {
             faults++;
@@ -514,15 +546,22 @@ static int one_program(const chat_program *prog)
     }
 
     /* B. our whole chain: compile and assemble every source */
-    objects[0] = '\0';
-    used = 0;
+    objects.used = 0;
     for (i = 0; prog->sources[i] != NULL; i++)
     {
         const char *src = prog->sources[i];
 
         snprintf(log, sizeof log, "%s/%s.%s.planc.log", CHAT_WORK_DIR, prog->name, src);
-        if (run("\"%s\" -I \"%s\" \"%s/%s.PLNC\" -o \"%s/%s.%s.s\" > \"%s\" 2>&1", CHAT_PLANCC,
-                CHAT_INCLUDE_DIR, CHAT_SOURCE_DIR, src, CHAT_WORK_DIR, prog->name, src, log) != 0)
+        snprintf(path, sizeof path, "%s/%s.PLNC", CHAT_SOURCE_DIR, src);
+        snprintf(planc_out, sizeof planc_out, "%s/%s.%s.s", CHAT_WORK_DIR, prog->name, src);
+        planc_argv[0] = CHAT_PLANCC;
+        planc_argv[1] = "-I";
+        planc_argv[2] = CHAT_INCLUDE_DIR;
+        planc_argv[3] = path;
+        planc_argv[4] = "-o";
+        planc_argv[5] = planc_out;
+        planc_argv[6] = NULL;
+        if (runcmd_to_log(planc_argv, log, NULL) != 0)
         {
             printf("FAILED  %s: planc did not compile %s.PLNC\n", prog->name, src);
             show_log(log);
@@ -531,22 +570,27 @@ static int one_program(const chat_program *prog)
         /* -L: without it nd500-as leaves every name that starts with a capital L out of
          * the object, an exported one too (BUGS.md C6). */
         snprintf(log, sizeof log, "%s/%s.%s.as.log", CHAT_WORK_DIR, prog->name, src);
-        if (run("\"%s\" -L -o \"%s/%s.%s.o\" \"%s/%s.%s.s\" > \"%s\" 2>&1", assembler,
-                CHAT_WORK_DIR, prog->name, src, CHAT_WORK_DIR, prog->name, src, log) != 0)
+        snprintf(as_out, sizeof as_out, "%s/%s.%s.o", CHAT_WORK_DIR, prog->name, src);
+        as_argv[0] = assembler;
+        as_argv[1] = "-L";
+        as_argv[2] = "-o";
+        as_argv[3] = as_out;
+        as_argv[4] = planc_out;
+        as_argv[5] = NULL;
+        if (runcmd_to_log(as_argv, log, NULL) != 0)
         {
             printf("FAILED  %s: nd500-as failed on the text planc wrote for %s.PLNC\n", prog->name,
                    src);
             show_log(log);
             return PROGRAM_FAILED;
         }
-        snprintf(path, sizeof path, "%s/%s.%s.o", CHAT_WORK_DIR, prog->name, src);
-        if (append(objects, sizeof objects, &used, "", path) != 0)
+        if (append(&objects, as_out) != 0)
         {
             printf("FAILED  %s: the object names are too long\n", prog->name);
             return PROGRAM_FAILED;
         }
     }
-    if (link_and_read(prog, "ours", objects, libs, ours, NULL) != 0)
+    if (link_and_read(prog, "ours", &objects, &libs, ours, NULL) != 0)
     {
         faults++;
     }
@@ -568,14 +612,17 @@ static int one_program(const chat_program *prog)
 
 int main(void)
 {
-    int i, passed = 0, failed = 0, skipped = 0;
+    int i;
+    int passed = 0;
+    int failed = 0;
+    int skipped = 0;
 
     assembler = getenv("ND500_AS");
     if (assembler == NULL || assembler[0] == '\0')
     {
         assembler = "nd500-as";
     }
-    if (run("command -v \"%s\" > /dev/null 2>&1", assembler) != 0)
+    if (!have_program(assembler))
     {
         printf("NOT RUN: the nd500-as assembler was not found (on the PATH, or named by "
                "ND500_AS). Nothing was tested.\n");

@@ -44,7 +44,8 @@ static const uint8_t *N(const char *s)
 static void check_area(const lit_table *t, const uint8_t *want, size_t want_len, uint32_t want_size)
 {
     uint8_t *bytes = NULL;
-    uint32_t nbytes = 0, size = 0;
+    uint32_t nbytes = 0;
+    uint32_t size = 0;
     size_t i;
 
     CHECK(lit_build(t, AREA_ADDRESS, NDL_LINK_AREA_SPACE, &bytes, &nbytes, &size) == 0);
@@ -76,7 +77,8 @@ static void chains_in_order(void)
 {
     lit_table *t = lit_create(LIT_ND500X_TABLE_SEGMENT);
     uint8_t *bytes = NULL;
-    uint32_t nbytes = 0, size = 0;
+    uint32_t nbytes = 0;
+    uint32_t size = 0;
 
     CHECK(t != NULL);
     if (t == NULL)
@@ -109,7 +111,7 @@ static void chains_in_order(void)
         /* each ELINK is the address of the next entry in the linker's address space */
         CHECK_HEX(((uint32_t)bytes[0] << 24) | ((uint32_t)bytes[1] << 16) |
                       ((uint32_t)bytes[2] << 8) | bytes[3],
-                  0x18202014ul);
+                  0x18202014u);
         CHECK_HEX(bytes[100] | bytes[101] | bytes[102] | bytes[103], 0);
     }
     free(bytes);
@@ -122,7 +124,8 @@ static void empty_table(void)
 {
     lit_table *t = lit_create(LIT_ND500X_TABLE_SEGMENT);
     uint8_t *bytes = (uint8_t *)1;
-    uint32_t nbytes = 1, size = 1;
+    uint32_t nbytes = 1;
+    uint32_t size = 1;
 
     CHECK(t != NULL);
     if (t == NULL)
@@ -164,7 +167,7 @@ static void table_s2(void)
     CHECK(lit_reference(t, N("EE"), 2, 0, A(0x16), 0, PLANC) == 0);
     /* Five blocks of 20 bytes were taken from the end of the table; three were used a
      * second time. */
-    CHECK_HEX(lit_next_address(t), 0x10000004ul + 5 * 20);
+    CHECK_HEX(lit_next_address(t), 0x10000004u + 5 * 20);
     check_area(t, real_s2_area, sizeof real_s2_area, REAL_S2_SIZE);
     lit_destroy(t);
 }
@@ -270,7 +273,8 @@ static void table_s4(void)
 
 /* What lit_list() printed, in order: the second letter of every name, and the kinds. */
 static char listed_names[16];
-static unsigned listed_kinds[16], listed_count;
+static unsigned listed_kinds[16];
+static unsigned listed_count;
 static uint32_t listed_values[16];
 
 static void listed(void *ctx, const uint8_t *name, unsigned len, unsigned kind, uint32_t value)
@@ -308,8 +312,10 @@ static void list_marks(void)
     static const unsigned defined_kinds[3] = {0x00, 0x06, 0x0E};
     lit_table *t = lit_create(LIT_ND500X_TABLE_SEGMENT);
     uint8_t *bytes = NULL;
-    uint32_t nbytes = 0, size = 0;
-    unsigned k, marks = 0;
+    uint32_t nbytes = 0;
+    uint32_t size = 0;
+    unsigned k;
+    unsigned marks = 0;
     size_t i;
 
     CHECK(t != NULL);
@@ -443,7 +449,8 @@ static void area_full(void)
 {
     lit_table *t = lit_create(LIT_ND500X_TABLE_SEGMENT);
     uint8_t *bytes = NULL;
-    uint32_t nbytes = 0, size = 0;
+    uint32_t nbytes = 0;
+    uint32_t size = 0;
     CHECK(t != NULL);
     if (t == NULL)
     {
@@ -469,7 +476,7 @@ static void other_segments(void)
         return;
     }
     CHECK(lit_set_segment(t, 5) == 0);
-    CHECK_HEX(lit_next_address(t), 0x28000004ul);
+    CHECK_HEX(lit_next_address(t), 0x28000004u);
     CHECK(lit_define(t, N("AA"), 2, 0, A(4), PLANC, 0) == 0);
     CHECK(lit_set_segment(t, 2) == -1);
     lit_destroy(t);
@@ -481,7 +488,8 @@ static uint32_t s2_list_in_segment(unsigned segment, uint8_t *list, size_t cap)
 {
     lit_table *t = lit_create(segment);
     uint8_t *bytes = NULL;
-    uint32_t nbytes = 0, size = 0;
+    uint32_t nbytes = 0;
+    uint32_t size = 0;
 
     CHECK(t != NULL);
     if (t == NULL)
@@ -519,7 +527,8 @@ static uint32_t s2_list_in_segment(unsigned segment, uint8_t *list, size_t cap)
  */
 static void table_in_segment_zero(void)
 {
-    uint8_t in2[256], in0[256];
+    uint8_t in2[256];
+    uint8_t in0[256];
     uint32_t size2 = s2_list_in_segment(LIT_ND500X_TABLE_SEGMENT, in2, sizeof in2);
     uint32_t size0 = s2_list_in_segment(0, in0, sizeof in0);
 
@@ -666,7 +675,8 @@ static void link_other_segments(void)
     CHECK_HEX(d.link_info_size, REAL_S5_SIZE);
     if (d.link_info != NULL && d.link_info_bytes >= sizeof real_s5_area)
     {
-        size_t k, different = 0;
+        size_t k;
+        size_t different = 0;
         /* the first ELINK: segment 7 in place of 3 */
         CHECK_HEX(d.link_info[0], 0x38);
         CHECK_BYTES(d.link_info + 1, real_s5_area + 1, 3);

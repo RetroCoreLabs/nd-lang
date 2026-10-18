@@ -158,7 +158,8 @@ static void names(void)
  */
 static void real_trap2_nrf_group_counts(void)
 {
-    size_t len = 0, pos = 0;
+    size_t len = 0;
+    size_t pos = 0;
     uint8_t *buf = ntest_read_data("TRAP2.NRF", &len);
     unsigned count[32];
     unsigned total = 0;

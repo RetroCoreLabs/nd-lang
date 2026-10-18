@@ -10,6 +10,7 @@
 #define NDLINK_NTEST_H
 
 #include <stddef.h>
+#include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -42,10 +43,12 @@ extern int ntest_not_run;       /* cases that said NOT RUN: a file they need was
 #define CHECK_HEX(got, want)                                                                       \
     do                                                                                             \
     {                                                                                              \
-        unsigned long g_ = (unsigned long)(got), w_ = (unsigned long)(want);                       \
+        uint64_t g_ = (uint64_t)(got);                                                             \
+        uint64_t w_ = (uint64_t)(want);                                                            \
         if (g_ != w_)                                                                              \
         {                                                                                          \
-            printf("    %s:%d: %s = %lXH, want %lXH\n", __FILE__, __LINE__, #got, g_, w_);         \
+            printf("    %s:%d: %s = %" PRIX64 "H, want %" PRIX64 "H\n", __FILE__, __LINE__, #got,  \
+                   g_, w_);                                                                        \
             ntest_failed_checks++;                                                                 \
         }                                                                                          \
     } while (0)
@@ -87,11 +90,11 @@ typedef struct nrf_writer
 void nw_reset(nrf_writer *w);
 /* A group with a numeric field of `nl` bytes holding `value`. `sym` is the symbolic field
  * (NULL for a group that has none; "" for an empty one). */
-void nw_group(nrf_writer *w, unsigned control, unsigned nl, long value, const char *sym);
+void nw_group(nrf_writer *w, unsigned control, unsigned nl, uint32_t value, const char *sym);
 /* LDN: a one-byte count and the raw bytes. */
 void nw_ldn(nrf_writer *w, const uint8_t *bytes, unsigned count);
 /* LDI of 1 to 4 bytes given as one number, most significant byte first. */
-void nw_ldi(nrf_writer *w, unsigned nl, unsigned long bytes);
+void nw_ldi(nrf_writer *w, unsigned nl, uint32_t bytes);
 /* BEG with priority 0 and the given language, the form PLANC-500 writes. */
 void nw_beg(nrf_writer *w, unsigned language);
 /* END without a checksum. */

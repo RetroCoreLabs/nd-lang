@@ -68,11 +68,15 @@ static int covered_each_file(const char *dir, const char *suffix,
 static int covered_live_line(const char *text, size_t len, const char *keyword, unsigned first_word,
                              const char *name)
 {
-    size_t pos = 0, nl = strlen(name);
+    size_t pos = 0;
+    size_t nl = strlen(name);
 
     while (pos < len)
     {
-        size_t start = pos, end, p, w0;
+        size_t start = pos;
+        size_t end;
+        size_t p;
+        size_t w0;
         unsigned word = 0;
 
         while (pos < len && text[pos] != '\n')

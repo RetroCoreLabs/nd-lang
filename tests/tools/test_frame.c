@@ -15,7 +15,8 @@
 typedef struct
 {
     const char *text;
-    size_t len, pos;
+    size_t len;
+    size_t pos;
 } memory_input;
 
 static int read_memory(void *user)

@@ -28,8 +28,8 @@ void ntest_check_bytes(const char *file, int line, const char *what, const uint8
     {
         if (got[i] != want[i])
         {
-            printf("    %s:%d: %s: byte %lXH is %02X, want %02X\n", file, line, what,
-                   (unsigned long)i, got[i], want[i]);
+            printf("    %s:%d: %s: byte %" PRIX64 "H is %02X, want %02X\n", file, line, what,
+                   (uint64_t)i, got[i], want[i]);
             ntest_failed_checks++;
             return;
         }
@@ -86,14 +86,14 @@ static void nw_byte(nrf_writer *w, unsigned b)
     }
 }
 
-void nw_group(nrf_writer *w, unsigned control, unsigned nl, long value, const char *sym)
+void nw_group(nrf_writer *w, unsigned control, unsigned nl, uint32_t value, const char *sym)
 {
     unsigned i;
     /* Control byte: 5 bits control number, 3 bits NL. */
     nw_byte(w, (control << 3) | nl);
     for (i = 0; i < nl; i++)
     {
-        nw_byte(w, (unsigned)(((unsigned long)value >> (8u * (nl - 1u - i))) & 0xFFu));
+        nw_byte(w, (unsigned)((value >> (8u * (nl - 1u - i))) & 0xFFu));
     }
     if (sym != NULL)
     {
@@ -109,21 +109,21 @@ void nw_group(nrf_writer *w, unsigned control, unsigned nl, long value, const ch
 void nw_ldn(nrf_writer *w, const uint8_t *bytes, unsigned count)
 {
     unsigned i;
-    nw_group(w, NRF_LDN, 1, (long)count, NULL);
+    nw_group(w, NRF_LDN, 1, count, NULL);
     for (i = 0; i < count; i++)
     {
         nw_byte(w, bytes[i]);
     }
 }
 
-void nw_ldi(nrf_writer *w, unsigned nl, unsigned long bytes)
+void nw_ldi(nrf_writer *w, unsigned nl, uint32_t bytes)
 {
-    nw_group(w, NRF_LDI, nl, (long)bytes, NULL);
+    nw_group(w, NRF_LDI, nl, bytes, NULL);
 }
 
 void nw_beg(nrf_writer *w, unsigned language)
 {
-    nw_group(w, NRF_BEG, 2, (long)language, NULL);
+    nw_group(w, NRF_BEG, 2, language, NULL);
 }
 
 void nw_end(nrf_writer *w)
@@ -153,7 +153,8 @@ static int run_table(const char *title, const ntest_case *cases, int *run)
 
 int main(int argc, char **argv)
 {
-    int failed = 0, run = 0;
+    int failed = 0;
+    int run = 0;
 
     if (argc > 1 && strcmp(argv[1], "--oracle") == 0)
     {

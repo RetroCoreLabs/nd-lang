@@ -7,6 +7,8 @@
 #ifndef TTEST_H
 #define TTEST_H
 
+#include <inttypes.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -32,10 +34,12 @@ extern int ttest_failed_checks; /* in the case that is running */
 #define CHECK_INT(got, want)                                                                       \
     do                                                                                             \
     {                                                                                              \
-        long long g_ = (long long)(got), w_ = (long long)(want);                                   \
+        int64_t g_ = (int64_t)(got);                                                               \
+        int64_t w_ = (int64_t)(want);                                                              \
         if (g_ != w_)                                                                              \
         {                                                                                          \
-            printf("    %s:%d: %s = %lld, want %lld\n", __FILE__, __LINE__, #got, g_, w_);         \
+            printf("    %s:%d: %s = %" PRId64 ", want %" PRId64 "\n", __FILE__, __LINE__, #got,    \
+                   g_, w_);                                                                        \
             ttest_failed_checks++;                                                                 \
         }                                                                                          \
     } while (0)

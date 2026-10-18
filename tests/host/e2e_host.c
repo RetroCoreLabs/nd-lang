@@ -44,13 +44,19 @@
  * that is refused is a failure: nothing is skipped and no number of failures is let
  * through.
  */
-#include <stdarg.h>
+#ifndef _WIN32
+/* strict C99 hides fork and setenv, which runcmd.h needs */
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #ifndef _WIN32
 #include <sys/wait.h>
 #endif
+
+#include "runcmd.h"
 
 /* The exit status of a program the runtime stopped with PROTECT VIOLATION
  * (PLANC_EXIT_PROTECT in runtime/planc_rt.h; this test does not include the runtime). */
@@ -357,35 +363,35 @@ static const program programs[] = {
 #define SYSLIBS ""
 #endif
 
-static int run(const char *fmt, ...)
+/* The words of a flag string such as CMAKE_C_FLAGS, split at blanks, written into `words`
+ * (at most `max`; the text is cut in place). Quotes are not handled: the flags of the
+ * build hold none. Returns the number of words. */
+static int split_words(char *text, const char **words, int max)
 {
-    char cmd[4096];
-    va_list ap;
-    int n;
-    va_start(ap, fmt);
-    n = vsnprintf(cmd, sizeof cmd, fmt, ap);
-    va_end(ap);
-    if (n < 0 || (size_t)n >= sizeof cmd)
+    int n = 0;
+    char *p = text;
+
+    while (*p != '\0' && n < max)
     {
-        return -1;
-    }
-#ifdef _WIN32
-    /* system() runs "cmd /c <text>". When the text starts with a quote and holds more
-     * quotes, cmd strips the first and the last one and the line is broken ("The
-     * filename, directory name, or volume label syntax is incorrect"). One more pair of
-     * quotes round the whole line is the documented cure (cmd /?). */
-    {
-        char wrapped[4096 + 4];
-        n = snprintf(wrapped, sizeof wrapped, "\"%s\"", cmd);
-        if (n < 0 || (size_t)n >= sizeof wrapped)
+        while (*p == ' ' || *p == '\t')
         {
-            return -1;
+            p++;
         }
-        return system(wrapped);
+        if (*p == '\0')
+        {
+            break;
+        }
+        words[n++] = p;
+        while (*p != '\0' && *p != ' ' && *p != '\t')
+        {
+            p++;
+        }
+        if (*p != '\0')
+        {
+            *p++ = '\0';
+        }
     }
-#else
-    return system(cmd);
-#endif
+    return n;
 }
 
 /* Read a whole file. Returns the bytes with a closing zero (to be freed), sets *len. */
@@ -393,7 +399,8 @@ static char *read_file(const char *path, size_t *len)
 {
     FILE *f = fopen(path, "rb");
     char *buf = NULL;
-    size_t cap = 0, n = 0;
+    size_t cap = 0;
+    size_t n = 0;
 
     if (f == NULL)
     {
@@ -432,7 +439,8 @@ static char *read_file(const char *path, size_t *len)
 static void show_log(const char *path)
 {
     size_t len = 0;
-    char *text = read_file(path, &len), *p;
+    char *text = read_file(path, &len);
+    char *p;
     int lines = 0;
     if (text == NULL)
     {
@@ -450,11 +458,13 @@ static void show_log(const char *path)
 /* Print the first line where two texts differ. */
 static void show_difference(const char *got, size_t got_len, const char *want, size_t want_len)
 {
-    const char *ge = got + got_len, *we = want + want_len;
+    const char *ge = got + got_len;
+    const char *we = want + want_len;
     int line = 1;
     while (got < ge || want < we)
     {
-        size_t gl = 0, wl = 0;
+        size_t gl = 0;
+        size_t wl = 0;
         while (got + gl < ge && got[gl] != '\n')
         {
             gl++;
@@ -480,24 +490,44 @@ static int one_program(const program *prog)
 {
     const char *dir = prog->host_probe ? E2E_HOST_PROBE_DIR : E2E_PROBE_DIR;
     const char *name = strrchr(prog->path, '/');
-    char src[1024], want_path[1024], work[1024], log[1100], include_opt[1100];
-    char printed[1100], date_env[96], stdin_path[1100];
-    char *want, *got;
-    size_t want_len = 0, got_len = 0, r, w;
+    char src[1024];
+    char want_path[1024];
+    char work[1024];
+    char log[1100];
+    char include_dir[1100];
+    char names_dir[1100];
+    char printed[1100];
+    char date_env[96];
+    char stdin_path[1100];
+    char c_out[1100];
+    char exe_path[1100];
+    char runtime_include[1100];
+    char cflags[512];
+    const char *planc_argv[16];
+    const char *cc_argv[48];
+    const char *run_argv[8];
+    runcmd_io io;
+    int na;
+    char *want;
+    char *got;
+    size_t want_len = 0;
+    size_t got_len = 0;
+    size_t r;
+    size_t w;
     int ok;
 
     name = name ? name + 1 : prog->path;
-    include_opt[0] = '\0';
+    include_dir[0] = '\0';
+    names_dir[0] = '\0';
     if (prog->own_include)
     {
         int dir_len = (int)(name - prog->path);
-        snprintf(include_opt, sizeof include_opt, "-I \"%s/%.*s\" ", dir,
-                 dir_len > 0 ? dir_len - 1 : 0, prog->path);
+        snprintf(include_dir, sizeof include_dir, "%s/%.*s", dir, dir_len > 0 ? dir_len - 1 : 0,
+                 prog->path);
 #ifdef E2E_TUTORIAL
         /* ... and the directory that holds the MON-CALL-NAMES file of the probes, as the
          * tutorial mode of e2e_nd500.c gives it (ch16/T1603 names monitor calls) */
-        snprintf(include_opt + strlen(include_opt), sizeof include_opt - strlen(include_opt),
-                 "-I \"%s\" ", E2E_NAMES_DIR);
+        snprintf(names_dir, sizeof names_dir, "%s", E2E_NAMES_DIR);
 #endif
     }
     snprintf(src, sizeof src, "%s/%s.PLNC", dir, prog->path);
@@ -513,15 +543,31 @@ static int one_program(const program *prog)
     /* the day $DATE gives, for a program whose real output holds one (date=, BUGS.md B6) */
     date_env[0] = '\0';
     if (prog->date != NULL)
-#ifdef _WIN32
-        snprintf(date_env, sizeof date_env, "set \"SOURCE_DATE_EPOCH=%s\" && ", prog->date);
-#else
-        snprintf(date_env, sizeof date_env, "SOURCE_DATE_EPOCH=%s ", prog->date);
-#endif
+    {
+        snprintf(date_env, sizeof date_env, "SOURCE_DATE_EPOCH=%s", prog->date);
+    }
     /* 1. compile to C */
     snprintf(log, sizeof log, "%s.planc.log", work);
-    if (run("%s\"%s\" --emit c %s\"%s\" -o \"%s.c\" > \"%s\" 2>&1", date_env, E2E_PLANCC,
-            include_opt, src, work, log) != 0)
+    snprintf(c_out, sizeof c_out, "%s.c", work);
+    na = 0;
+    planc_argv[na++] = E2E_PLANCC;
+    planc_argv[na++] = "--emit";
+    planc_argv[na++] = "c";
+    if (include_dir[0] != '\0')
+    {
+        planc_argv[na++] = "-I";
+        planc_argv[na++] = include_dir;
+    }
+    if (names_dir[0] != '\0')
+    {
+        planc_argv[na++] = "-I";
+        planc_argv[na++] = names_dir;
+    }
+    planc_argv[na++] = src;
+    planc_argv[na++] = "-o";
+    planc_argv[na++] = c_out;
+    planc_argv[na] = NULL;
+    if (runcmd_to_log(planc_argv, log, date_env[0] != '\0' ? date_env : NULL) != 0)
     {
         printf("%s %s: planc --emit c did not compile it\n", prog->open ? fail_word : "REFUSED",
                name);
@@ -532,9 +578,28 @@ static int one_program(const program *prog)
     /* 2. compile the C text and link it with the runtime library. The warnings the
      *    repository's own C is held to are errors here too. */
     snprintf(log, sizeof log, "%s.cc.log", work);
-    ok = run("\"%s\" %s -std=c99 -Wall -Wextra -Wpedantic -Werror -I\"%s\" \"%s.c\" \"%s\" "
-             "-o \"%s.exe\" " SYSLIBS " > \"%s\" 2>&1",
-             E2E_CC, E2E_CFLAGS, E2E_RUNTIME_INCLUDE, work, E2E_RUNTIME_LIB, work, log);
+    snprintf(exe_path, sizeof exe_path, "%s.exe", work);
+    snprintf(runtime_include, sizeof runtime_include, "-I%s", E2E_RUNTIME_INCLUDE);
+    snprintf(cflags, sizeof cflags, "%s", E2E_CFLAGS);
+    na = 0;
+    cc_argv[na++] = E2E_CC;
+    na += split_words(cflags, &cc_argv[na], 24);
+    cc_argv[na++] = "-std=c99";
+    cc_argv[na++] = "-Wall";
+    cc_argv[na++] = "-Wextra";
+    cc_argv[na++] = "-Wpedantic";
+    cc_argv[na++] = "-Werror";
+    cc_argv[na++] = runtime_include;
+    cc_argv[na++] = c_out;
+    cc_argv[na++] = E2E_RUNTIME_LIB;
+    cc_argv[na++] = "-o";
+    cc_argv[na++] = exe_path;
+    if (SYSLIBS[0] != '\0')
+    {
+        cc_argv[na++] = SYSLIBS;
+    }
+    cc_argv[na] = NULL;
+    ok = runcmd_to_log(cc_argv, log, NULL);
     if (ok != 0)
     {
         printf("%s %s: the C compiler did not take the text planc wrote (%s.c)\n", fail_word, name,
@@ -573,12 +638,19 @@ static int one_program(const program *prog)
      * (ulimit -f counts blocks of 512 bytes); the real outputs are a few KB. The Windows
      * shell has no such limit: there a program that never ends hangs the test (BUGS.md
      * H14). */
-#ifdef _WIN32
-    ok = run("\"%s.exe\" < \"%s\" > \"%s\" 2> \"%s\"", work, stdin_path, printed, log);
-#else
-    ok = run("ulimit -f 20480; timeout 60 \"%s.exe\" < \"%s\" > \"%s\" 2> \"%s\"", work, stdin_path,
-             printed, log);
+    memset(&io, 0, sizeof io);
+    io.in_path = stdin_path;
+    io.out_path = printed;
+    io.err_path = log;
+    na = 0;
+#ifndef _WIN32
+    run_argv[na++] = "timeout";
+    run_argv[na++] = "60";
+    io.fsize_limit = (uint64_t)20480 * 512; /* the old ulimit -f 20480: blocks of 512 bytes */
 #endif
+    run_argv[na++] = exe_path;
+    run_argv[na] = NULL;
+    ok = runcmd(run_argv, &io);
     got = read_file(printed, &got_len);
     /* A program that stops with PROTECT VIOLATION (a read or write below its storage,
      * runtime/planc_rt.h) has run to its end as the machine runs it: what it printed up
@@ -669,13 +741,21 @@ static int split_lines(char *text, char **lines, int max)
 
 int main(void)
 {
-    static char *man[TUT_MAX], *opn[TUT_MAX];
+    static char *man[TUT_MAX];
+    static char *opn[TUT_MAX];
     static char used[TUT_MAX];
     char path[1024];
-    char *man_text, *open_text;
+    char *man_text;
+    char *open_text;
     size_t len = 0;
-    int nman, nopn = 0, i, k;
-    int passed = 0, failed = 0, open = 0, no_out = 0;
+    int nman;
+    int nopn = 0;
+    int i;
+    int k;
+    int passed = 0;
+    int failed = 0;
+    int open = 0;
+    int no_out = 0;
 
     (void)programs; /* the list of the other mode */
     snprintf(path, sizeof path, "%s/MANIFEST", E2E_PROBE_DIR);
@@ -696,7 +776,8 @@ int main(void)
     for (i = 0; i < nman; i++)
     {
         program prog;
-        char *sp = strchr(man[i], ' '), *f;
+        char *sp = strchr(man[i], ' ');
+        char *f;
         FILE *o;
         int r;
 
@@ -806,7 +887,9 @@ int main(void)
 #else
 int main(void)
 {
-    int i, passed = 0, failed = 0;
+    int i;
+    int passed = 0;
+    int failed = 0;
     for (i = 0; programs[i].path != NULL; i++)
     {
         if (one_program(&programs[i]))

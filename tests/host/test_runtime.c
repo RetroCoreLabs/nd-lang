@@ -21,7 +21,8 @@
 #include <stdio.h>
 #include <string.h>
 
-static int failures, checks;
+static int failures;
+static int checks;
 
 #define CHECK(cond)                                                                                \
     do                                                                                             \
@@ -48,7 +49,7 @@ static void catch_byte(uint8_t byte)
 }
 
 /* A value with a sign as the register that holds it. */
-static uint32_t r(long v)
+static uint32_t r(int32_t v)
 {
     return (uint32_t)v;
 }
@@ -73,7 +74,9 @@ static uint32_t put_text(uint32_t at, const char *text)
 static const char *output(void (*which)(uint32_t), const char *format, uint32_t value,
                           const char *text)
 {
-    uint32_t b = caller_frame(), rr = area + 256u, f = put_text(area + 600u, format);
+    uint32_t b = caller_frame();
+    uint32_t rr = area + 256u;
+    uint32_t f = put_text(area + 600u, format);
     nseen = 0;
     seen[0] = 0;
     /* The real #GETNO reads one byte PAST the format text and takes it if it is a digit
@@ -310,7 +313,14 @@ static void test_terminal(void)
 
 static void test_storage(void)
 {
-    uint32_t b = caller_frame(), heap = area + 1024u, rr = area + 256u, p1, p2, p3, head, i;
+    uint32_t b = caller_frame();
+    uint32_t heap = area + 1024u;
+    uint32_t rr = area + 256u;
+    uint32_t p1;
+    uint32_t p2;
+    uint32_t p3;
+    uint32_t head;
+    uint32_t i;
 
     /* #DEMAND: the storage is the room after the frame; no room is the error exit */
     planc_tos = area + 400u;

@@ -19,7 +19,8 @@
 #include <stdio.h>
 #include <string.h>
 
-static int failures, checks;
+static int failures;
+static int checks;
 
 #define CHECK(cond)                                                                                \
     do                                                                                             \

@@ -27,7 +27,8 @@ int main(void)
 #include <string.h>
 #include <unistd.h>
 
-static int failures, checks;
+static int failures;
+static int checks;
 
 #define CHECK(cond)                                                                                \
     do                                                                                             \
@@ -57,7 +58,8 @@ static void drain(void)
 
 int main(void)
 {
-    int in[2], bell[2];
+    int in[2];
+    int bell[2];
     char one;
 
     CHECK(pipe(in) == 0);

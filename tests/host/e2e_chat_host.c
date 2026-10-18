@@ -61,7 +61,8 @@ int main(void)
 // clang-format on
 #endif
 
-static int failures, checks;
+static int failures;
+static int checks;
 
 #define CHECK(cond)                                                                                \
     do                                                                                             \
@@ -139,7 +140,8 @@ static pid_t spawn(const char *program, char *const argv[], int in_fd, const cha
  * (by its number: it is one this test started). */
 static int wait_for(pid_t pid, int seconds)
 {
-    int status, waited = 0;
+    int status;
+    int waited = 0;
     for (;;)
     {
         pid_t r = waitpid(pid, &status, WNOHANG);
@@ -176,7 +178,8 @@ typedef struct
 typedef struct
 {
     token *list;
-    int count, room;
+    int count;
+    int room;
 } tokens;
 
 static void add(tokens *t, const char *bytes, int length)
@@ -210,7 +213,8 @@ static void add(tokens *t, const char *bytes, int length)
  * into LF), or a run of the bytes between. Starts at the first ESC <. */
 static void tokenize(const char *data, size_t n, tokens *out)
 {
-    size_t i = 0, j;
+    size_t i = 0;
+    size_t j;
     while (i + 1 < n && !(data[i] == 0x1B && data[i + 1] == '<'))
     {
         i++;
@@ -369,10 +373,19 @@ static const char *const script[] = {
 
 static void test_pair(void)
 {
-    char path[512], err[512], line[256], port_text[16];
-    char *argv_d[6], *argv_s[2], *argv_c[2];
-    int pipe_fd[2], i, port = 0;
-    pid_t daemon, server, client;
+    char path[512];
+    char err[512];
+    char line[256];
+    char port_text[16];
+    char *argv_d[6];
+    char *argv_s[2];
+    char *argv_c[2];
+    int pipe_fd[2];
+    int i;
+    int port = 0;
+    pid_t daemon;
+    pid_t server;
+    pid_t client;
     size_t n;
     char *text;
     int status;
@@ -475,11 +488,17 @@ static void test_pair(void)
 static void test_screen(void)
 {
     char path[512];
-    size_t n_real = 0, n_host = 0;
+    size_t n_real = 0;
+    size_t n_host = 0;
     char *real_data = read_file(E2E_REAL_STREAM, &n_real);
     char *host_data;
-    tokens real = {0, 0, 0}, host = {0, 0, 0};
-    int i, j, strays = 0, differences = 0, real_all;
+    tokens real = {0, 0, 0};
+    tokens host = {0, 0, 0};
+    int i;
+    int j;
+    int strays = 0;
+    int differences = 0;
+    int real_all;
 
     snprintf(path, sizeof path, "%s/chat-client.out", E2E_WORK_DIR);
     host_data = read_file(path, &n_host);

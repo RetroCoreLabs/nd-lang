@@ -24,7 +24,8 @@
 #include <stdio.h>
 #include <string.h>
 
-static int failures, checks;
+static int failures;
+static int checks;
 
 #define CHECK(cond)                                                                                \
     do                                                                                             \
@@ -397,9 +398,11 @@ static void test_start_and_stop(void)
 {
     static const char name[] = "\"MONTEST\""; /* in quotes: create the file   */
     char path[600];
-    uint32_t op[8], file_number;
+    uint32_t op[8];
+    uint32_t file_number;
     FILE *f;
-    int c, n;
+    int c;
+    int n;
 
     CHECK(planc_mon_state() == 1);
 
