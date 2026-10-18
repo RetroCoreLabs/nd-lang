@@ -1,0 +1,26 @@
+MODULE rw02
+% PLAN.md D2: one row of an array of BYTES of the FRAME as a BYTES parameter, with an index
+% that is a local and one that is a number; and the row as the target of a parameter that
+% is read into (INPUT) - input lines abcd, efgh.
+INTEGER ARRAY : stack(0:300)
+ROUTINE VOID,VOID (BYTES) : show(b)
+  OUTPUT(1,'A',b)
+ENDROUTINE
+ROUTINE VOID,VOID (BYTES) : get(b)
+  INPUT(1,'A4',b)
+ENDROUTINE
+ROUTINE VOID,VOID : p
+  BYTES ARRAY : w(0:1,0:3)
+  INTEGER : k
+  get(w(0))
+  get(w(1))
+  FOR k IN 0:1 DO
+    show(w(k))
+  ENDFOR
+  show(w(1))
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p
+ENDROUTINE
+ENDMODULE

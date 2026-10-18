@@ -3025,8 +3025,11 @@ static int is_sub_array(const fe_node *n)
  *   town-7(W1); W2 =: B.24B; BY BMOVE B.24B,R.44B,14B; town(2) is W2 := 14B; BY1 LADDR
  *   town-7(W2) after the bounds; BR02 (an array of the frame, (0:1,0:3)): W2 := 0B;
  *   BY1 LADDR B.24B(W2). The tutorial program T0810.
- * Limit: OUTPUT and the two sides of a text move, an array of the module or of the frame
- *   (no parameter); as a parameter of a routine it is refused (not measured).
+ *   As the argument for a BYTES parameter the same descriptor is built and copied to the
+ *   callee's block: BY BMOVE B.24B,R.24B,14B (probes RW01, RW02, equal).
+ * Limit: OUTPUT, the two sides of a text move and a BYTES parameter, an array of the
+ *   module or of the frame; a row of an array that is a parameter is refused, the heading
+ *   "BYTES ARRAY" is not compiled yet (probe RW03, BUGS.md D2-1).
  */
 static ir_expr *bytes_row_argument(lowerer *lw, const fe_node *n)
 {
@@ -3276,13 +3279,6 @@ static ir_expr *lower_call_to(lowerer *lw, const fe_node *n, const fe_type *rt,
         else if (sig->is_desc[i])
         {
             a->mode = IRA_DESC;
-            if (is_bytes_row(arg))
-            {
-                refuse(lw, arg,
-                       "a row of an array of BYTES as a parameter (BUGS.md T15: "
-                       "not measured)");
-                return NULL;
-            }
             a->e = is_sub_array(arg) ? sub_array_argument(lw, arg) : array_argument(lw, arg);
         }
         else if (sig->is_rec[i])
