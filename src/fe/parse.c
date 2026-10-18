@@ -3003,8 +3003,14 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
              * (probes NB1 to NB3: odd and even bound, with and without a start value). Only
              * BYTES; INTEGER ARRAYs with a negative bound have no message there. The ND-500
              * compiler was not asked, so the warning is the ND-100's. */
+            /* The same for a PACKED array of BOOLEAN or of a range, and BITS (probes PKD02,
+             * PKX3, PKX5 on PLANC-100 F; BOOLEAN ARRAY, INTEGER ARRAY and INTEGER ARRAY PACKED
+             * with a negative bound give none, probe PKX4). */
             if (p->res->opt.data_layout == 100 && type->kind == TY_ARRAY && type->base &&
-                type->base->kind == TY_BYTE && y->count && y->bound_lo[0] < 0) {
+                (type->base->kind == TY_BYTE ||
+                 (type->packed && (type->base->kind == TY_BOOLEAN ||
+                                   (type->base->kind == TY_INTEGER && type->base->has_range)))) &&
+                y->count && y->bound_lo[0] < 0) {
                 char wbuf[160];
                 snprintf(wbuf, sizeof wbuf, "NEGATIVE BOUND ILLEGAL \"%.100s\"", tok_name(name));
                 diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_NEGATIVE_BOUND, wbuf);
