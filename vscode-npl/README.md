@@ -18,10 +18,30 @@ input and output and takes no arguments. A package made by `scripts/package.js` 
 (`bin/<platform>/npl`, `npl.exe` on Windows) and starts it with no setting. A package without it looks for `npl` on the
 PATH; set `npl.serverPath` to use another program.
 
+## Compile, assemble, run
+
+Three commands in the command palette, on the file in the active editor (it is saved first):
+
+| Command | What runs | Writes next to the source |
+|---|---|---|
+| NPL: compile | `npl --messages=modern --map=NAME.map NAME.npl NAME.mac` | `NAME.mac`, `NAME.map` |
+| NPL: assemble | for a `.npl` file compile, then `mac -b NAME.bpun [-e ENTRY] -S NAME.srcmap -n NAME.npl NAME.map NAME.mac`; for a `.mac` file `mac -b NAME.bpun [-e ENTRY] -S NAME.srcmap NAME.mac` | `NAME.bpun`, `NAME.srcmap` |
+| NPL: run | compile and assemble, then `nd100x --boot=bpun --image=NAME.bpun` in the terminal | |
+
+The messages of the compiler go to the Problems view (the problem matcher `$npl` reads the gcc shape of `--messages=modern`). A step
+that fails stops the chain, so a compile with errors does not go on to the assembler. The same three steps are tasks of the type
+`npl` (`{"type": "npl", "command": "compile", "file": "${file}"}` in tasks.json). `NAME.srcmap` is the line table of the emulator's
+debugger (plan phase 4c).
+
+`mac` comes inside the package like `npl`. `nd100x` does not: it is taken from the PATH or from `npl.tools.nd100x`.
+
 ## Settings
 
 | Setting | Default | Meaning |
 |---|---|---|
+| `npl.entry` | empty | The start address for NPL: assemble (`mac -e`): an octal number or a name, for example `S` for `SUBR S`. |
+| `npl.tools.mac` | empty | The mac assembler. Empty: the one inside the package, and when the package has none `mac` on the PATH. |
+| `npl.tools.nd100x` | empty | The nd100x emulator for NPL: run. Empty: `nd100x` on the PATH. |
 | `npl.serverPath` | empty | The npl program, started with `--lsp`. Empty: the program inside the package, and when the package has none `npl` on the PATH. A bare name is looked for on the PATH. The server is restarted when this changes. |
 
 ## File types

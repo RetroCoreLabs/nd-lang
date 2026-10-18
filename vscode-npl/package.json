@@ -46,6 +46,21 @@
           "type": "string",
           "default": "",
           "description": "The npl program (started with --lsp). Empty: the program that came inside the package, and when the package has none the name npl on the PATH. A bare name is looked for on the PATH."
+        },
+        "npl.entry": {
+          "type": "string",
+          "default": "",
+          "description": "The start address of the program for NPL: assemble (mac -e): an octal number or a name, for example S for SUBR S. Empty: none."
+        },
+        "npl.tools.mac": {
+          "type": "string",
+          "default": "",
+          "description": "The mac assembler for NPL: assemble. Empty: the program inside the package, and when the package has none mac on the PATH."
+        },
+        "npl.tools.nd100x": {
+          "type": "string",
+          "default": "",
+          "description": "The nd100x emulator for NPL: run. Empty: nd100x on the PATH (the emulator is not part of the package)."
         }
       }
     },
@@ -78,7 +93,62 @@
           ]
         }
       }
-    }
+    },
+    "commands": [
+      {
+        "command": "npl.compile",
+        "title": "NPL: compile"
+      },
+      {
+        "command": "npl.assemble",
+        "title": "NPL: assemble (compile first for an NPL file)"
+      },
+      {
+        "command": "npl.run",
+        "title": "NPL: run in nd100x (compile and assemble first)"
+      }
+    ],
+    "taskDefinitions": [
+      {
+        "type": "npl",
+        "required": [
+          "command",
+          "file"
+        ],
+        "properties": {
+          "command": {
+            "type": "string",
+            "enum": [
+              "compile",
+              "assemble",
+              "run"
+            ],
+            "description": "compile: npl; assemble: mac -b; run: nd100x --boot=bpun"
+          },
+          "file": {
+            "type": "string",
+            "description": "The NPL (.npl) or MAC (.mac) source. The files it makes stand next to it."
+          }
+        }
+      }
+    ],
+    "problemMatchers": [
+      {
+        "name": "npl",
+        "owner": "npl",
+        "fileLocation": [
+          "absolute"
+        ],
+        "pattern": {
+          "regexp": "^(.+):(\\d+):(\\d+):\\s+(error|warning|note):\\s+(.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "message": 5
+        }
+      }
+    ]
   },
   "scripts": {
     "compile": "tsc -p ./",
@@ -86,7 +156,7 @@
     "vscode:prepublish": "npm run compile",
     "package": "vsce package --no-dependencies",
     "package:platform": "node scripts/package.js",
-    "test": "node tests/run-tests.js"
+    "test": "tsc -p ./ && node tests/run-tests.js"
   },
   "dependencies": {
     "vscode-languageclient": "^9.0.1"

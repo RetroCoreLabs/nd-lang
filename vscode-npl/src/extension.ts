@@ -1,5 +1,6 @@
 // The NPL extension: starts the npl compiler in its editor mode (npl --lsp) for NPL files and restarts it
-// when the setting npl.serverPath changes.
+// when the setting npl.serverPath changes, and gives three commands to compile, assemble and run what is open
+// (the command lines are in tasks.ts).
 //
 // The server publishes the diagnostics (textDocument/publishDiagnostics). This
 // extension computes no diagnostics of its own. If the server cannot be started the
@@ -14,22 +15,27 @@ import {
     ServerOptions,
     TransportKind
 } from 'vscode-languageclient/node';
+import { Kind, buildCommand, steps } from './tasks';
 
 let client: LanguageClient | undefined;
 let extensionPath = '';
 
-// The server that came inside the package: bin/<platform>-<arch>/npl (npl.exe on Windows), made by scripts/package.js. A
-// package for one platform holds that platform's program only.
-function bundledServer(): string | undefined {
-    const exe = process.platform === 'win32' ? 'npl.exe' : 'npl';
+// A program that came inside the package: bin/<platform>-<arch>/<name> (<name>.exe on Windows), put there by scripts/package.js. A
+// package for one platform holds that platform's programs only.
+function bundledTool(name: string): string | undefined {
+    const exe = process.platform === 'win32' ? name + '.exe' : name;
     const candidate = path.join(extensionPath, 'bin', `${process.platform}-${process.arch}`, exe);
     return fs.existsSync(candidate) ? candidate : undefined;
 }
 
-// npl.serverPath wins when it is set; empty means the bundled program, and when the package has none the name npl on the PATH.
+// The setting wins when it is set; empty means the program inside the package, and when the package has none the bare name (the PATH).
+function toolCommand(setting: string, name: string): string {
+    const configured = vscode.workspace.getConfiguration('npl').get<string>(setting, '').trim();
+    return configured !== '' ? configured : (bundledTool(name) ?? name);
+}
+
 function serverCommand(): string {
-    const configured = vscode.workspace.getConfiguration('npl').get<string>('serverPath', '').trim();
-    return configured !== '' ? configured : (bundledServer() ?? 'npl');
+    return toolCommand('serverPath', 'npl');
 }
 
 async function startServer(): Promise<void> {
@@ -75,6 +81,59 @@ async function stopServer(): Promise<void> {
     }
 }
 
+// ---- compile, assemble, run -------------------------------------------------------------------------------------------------
+
+interface NplTaskDefinition extends vscode.TaskDefinition {
+    command: Kind;
+    file?: string;
+}
+
+const TITLES: Record<Kind, string> = { compile: 'NPL: compile', assemble: 'NPL: assemble', run: 'NPL: run' };
+
+function makeTask(kind: Kind, file: string): vscode.Task {
+    const line = buildCommand(kind, file, {
+        npl: toolCommand('serverPath', 'npl'),
+        mac: toolCommand('tools.mac', 'mac'),
+        nd100x: toolCommand('tools.nd100x', 'nd100x')
+    }, { entry: vscode.workspace.getConfiguration('npl').get<string>('entry', '').trim() });
+    const definition: NplTaskDefinition = { type: 'npl', command: kind, file };
+    const execution = new vscode.ShellExecution(
+        { value: line.command, quoting: vscode.ShellQuoting.Strong },
+        line.args.map((a) => ({ value: a, quoting: vscode.ShellQuoting.Strong })));
+    const task = new vscode.Task(definition, vscode.TaskScope.Workspace, TITLES[kind], 'npl', execution, kind === 'run' ? [] : ['$npl']);
+    task.presentationOptions = { reveal: vscode.TaskRevealKind.Always, clear: kind === 'compile' };
+    return task;
+}
+
+// Runs one step as a task and answers its exit code.
+async function runStep(kind: Kind, file: string): Promise<number | undefined> {
+    const execution = await vscode.tasks.executeTask(makeTask(kind, file));
+    return new Promise((resolve) => {
+        const done = vscode.tasks.onDidEndTaskProcess((e) => {
+            if (e.execution === execution) {
+                done.dispose();
+                resolve(e.exitCode);
+            }
+        });
+    });
+}
+
+// A command on the file in the active editor: it is saved, then every step the command needs runs in turn, and the chain stops at the
+// first step that fails (a compile with errors does not go on to the assembler).
+async function runCommand(kind: Kind): Promise<void> {
+    const editor = vscode.window.activeTextEditor;
+    if (editor === undefined || editor.document.uri.scheme !== 'file') {
+        void vscode.window.showWarningMessage('NPL: open a file on disk first.');
+        return;
+    }
+    await editor.document.save();
+    const file = editor.document.uri.fsPath;
+    for (const step of steps(kind, file)) {
+        const code = await runStep(step, file);
+        if (step !== 'run' && code !== 0) return;
+    }
+}
+
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
     extensionPath = context.extensionPath;
     context.subscriptions.push(
@@ -82,6 +141,22 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
             if (event.affectsConfiguration('npl.serverPath')) {
                 await stopServer();
                 await startServer();
+            }
+        }),
+        vscode.commands.registerCommand('npl.compile', () => runCommand('compile')),
+        vscode.commands.registerCommand('npl.assemble', () => runCommand('assemble')),
+        vscode.commands.registerCommand('npl.run', () => runCommand('run')),
+        vscode.tasks.registerTaskProvider('npl', {
+            // The three tasks for the file that is open; a task of tasks.json ({"type": "npl", "command": "compile", "file": "..."}) is
+            // resolved below.
+            provideTasks: () => {
+                const doc = vscode.window.activeTextEditor?.document;
+                if (doc === undefined || doc.uri.scheme !== 'file') return [];
+                return (['compile', 'assemble', 'run'] as Kind[]).map((k) => makeTask(k, doc.uri.fsPath));
+            },
+            resolveTask: (task) => {
+                const d = task.definition as NplTaskDefinition;
+                return d.command && d.file ? makeTask(d.command, d.file) : undefined;
             }
         }));
     await startServer();

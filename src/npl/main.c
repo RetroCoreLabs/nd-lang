@@ -1,5 +1,5 @@
 /* main.c - the npl program, the NPL compiler on the command line and in the editor:
- *   npl [--messages=classic|modern|json] [--list=OUT.list] IN.npl [OUT.mac [OUT.diag [OUT.map]]]
+ *   npl [--messages=classic|modern|json] [--list=OUT.list] [--map=OUT.map] IN.npl [OUT.mac [OUT.diag [OUT.map]]]
  *   npl --list-errors
  *   npl --grammar        the words of NPL as JSON, from the compiler's own tables (for the editor colouring)
  *   npl --lsp            the editor mode: the language server on standard input and output (src/npl_lsp)
@@ -72,6 +72,7 @@ int main(int argc, char **argv)
     const char *av[8];
     int ac = 0, form = FORM_CLASSIC;
     const char *list_file = NULL;     /* --list=FILE: the listing, as the real compiler's NAME.LIST */
+    const char *map_file = NULL;      /* --map=FILE: the line map, the fourth file name of the old form, with the messages left on standard error */
     int tokens = 0;                   /* --tokens: print the tokens of the lexer as JSON and compile nothing */
     memset(&opt, 0, sizeof opt);
     for (int i = 1; i < argc; i++) {
@@ -83,6 +84,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--messages=modern")) form = FORM_MODERN;
         else if (!strcmp(argv[i], "--messages=json")) form = FORM_JSON;
         else if (!strncmp(argv[i], "--list=", 7) && argv[i][7]) list_file = argv[i] + 7;
+        else if (!strncmp(argv[i], "--map=", 6) && argv[i][6]) map_file = argv[i] + 6;
         else if (!strncmp(argv[i], "--", 2) && argv[i][2]) { fprintf(stderr, "npl: unknown option %s\n", argv[i]); return 2; }
         else if (ac < 8) av[ac++] = argv[i];
     }
@@ -115,8 +117,8 @@ int main(int argc, char **argv)
     if (form == FORM_JSON) write_json(f, av[0], &res);
     else fwrite(res.diag, 1, res.diag_len, f);
     if (ac > 2) fclose(f);
-    if (ac > 3) {
-        f = fopen(av[3], "wb");
+    if (ac > 3 || map_file) {
+        f = fopen(ac > 3 ? av[3] : map_file, "wb");
         if (f) {
             for (size_t i = 0; i < res.nlinemap; i++) fprintf(f, "%d\n", res.linemap[i]);
             fclose(f);

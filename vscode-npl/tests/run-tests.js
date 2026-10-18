@@ -8,6 +8,8 @@
 //    messages, the document is opened and the published diagnostics must be the records of the compiler (npl
 //    --messages=json): the same codes, the same ranges.
 // 3. The outline, definition, hover and completion answer on a probe, as the extension asks for them.
+// 5. The commands of the extension (src/tasks.ts, compiled to out/tasks.js): the command lines, the problem matcher pattern against
+//    the real messages, and the chain compile -> assemble with the real npl and mac programs.
 // 4. Every probe is coloured by the grammar (vscode-textmate) and compared with the classes of npl --tokens (grammar-test.js).
 'use strict';
 const fs = require('fs');
@@ -28,6 +30,18 @@ function findNpl() {
     return 'npl';
 }
 const npl = findNpl();
+
+function findMac() {
+    const i = process.argv.indexOf('--mac');
+    if (i >= 0) return process.argv[i + 1];
+    if (process.env.MAC) return process.env.MAC;
+    const exe = process.platform === 'win32' ? 'mac.exe' : 'mac';
+    for (const c of [path.join(root, 'build', 'win', 'src', 'mac', exe), path.join(root, 'build', 'src', 'mac', exe), path.join(root, 'build', 'npl-release', 'src', 'mac', exe)]) {
+        if (fs.existsSync(c)) return c;
+    }
+    return 'mac';
+}
+const mac = findMac();
 
 let checks = 0;
 let failed = 0;
@@ -119,7 +133,50 @@ class Server {
     }
 }
 
+// ---- 5. the commands of the extension ------------------------------------------------------------------------------------------------
+function testTasks() {
+    const tasks = require('../out/tasks.js');
+    const tools = { npl, mac, nd100x: 'nd100x' };
+    const c = tasks.buildCommand('compile', '/w/ex.npl', tools, { entry: '' });
+    check(c.command === npl && c.args.join(' ') === '--messages=modern --map=/w/ex.map /w/ex.npl /w/ex.mac', 'compile command line: ' + c.args.join(' '));
+    const a = tasks.buildCommand('assemble', '/w/ex.npl', tools, { entry: 'S' });
+    check(a.args.join(' ') === '-b /w/ex.bpun -e S -S /w/ex.srcmap -n /w/ex.npl /w/ex.map /w/ex.mac', 'assemble command line: ' + a.args.join(' '));
+    const am = tasks.buildCommand('assemble', '/w/prog.mac', tools, { entry: '' });
+    check(am.args.join(' ') === '-b /w/prog.bpun -S /w/prog.srcmap /w/prog.mac', 'assemble of a MAC file: ' + am.args.join(' '));
+    const r = tasks.buildCommand('run', '/w/ex.npl', tools, { entry: '' });
+    check(r.command === 'nd100x' && r.args.join(' ') === '--boot=bpun --image=/w/ex.bpun', 'run command line: ' + r.args.join(' '));
+    check(tasks.steps('run', 'x.npl').join() === 'compile,assemble,run' && tasks.steps('run', 'x.mac').join() === 'assemble,run' && tasks.steps('compile', 'x.mac').join() === 'compile', 'the steps of the commands');
+    check(tasks.outputs('C:\\w\\ex.NPL').bpun === 'C:\\w\\ex.bpun', 'the outputs stand next to the source, with a Windows path');
+
+    // the real programs: the messages of a probe with errors are read by the pattern, one for each record of the compiler
+    const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'npl-task-'));
+    const bad = fs.readdirSync(probes).find((n) => n.startsWith('Y237') && n.endsWith('.npl'));
+    fs.copyFileSync(path.join(probes, bad), path.join(tmp, 'bad.npl'));
+    const bc = tasks.buildCommand('compile', path.join(tmp, 'bad.npl'), tools, { entry: '' });
+    const br = spawnSync(bc.command, bc.args, { encoding: 'utf8', input: '' });
+    const lines = (br.stderr || '').split(/\r?\n/).filter((l) => l !== '');
+    const matched = lines.filter((l) => tasks.MESSAGE_PATTERN.test(l));
+    const records = compilerMessages(path.join(tmp, 'bad.npl'));
+    check(records.length > 0 && matched.length === records.length, 'the problem pattern reads ' + matched.length + ' of ' + records.length + ' messages');
+    check(matched.length > 0 && tasks.MESSAGE_PATTERN.exec(matched[0])[2] === String(records[0].line), 'the first message is on line ' + records[0].line);
+    check(br.status !== 0, 'a compile with errors fails, so the chain stops');
+
+    // the chain: a small program is compiled, assembled and the source map names the NPL lines
+    const src = path.join(tmp, 'ex.npl');
+    fs.writeFileSync(src, 'SUBR S\nS: A:=0\nL1: A:=A+1\nIF A<5 GO L1\n*MON 0\nRBUS\n');
+    for (const step of ['compile', 'assemble']) {
+        const cmd = tasks.buildCommand(step, src, tools, { entry: 'S' });
+        const res = spawnSync(cmd.command, cmd.args, { encoding: 'utf8', input: '' });
+        check(res.status === 0, step + ' failed: ' + (res.stdout || '') + (res.stderr || '') + (res.error ? res.error.message : ''));
+    }
+    const out = tasks.outputs(src);
+    check(fs.existsSync(out.bpun) && fs.statSync(out.bpun).size > 0, 'no BPUN tape was written');
+    check(fs.existsSync(out.srcmap) && fs.readFileSync(out.srcmap, 'utf8').includes('ex.npl:2 -> 000000'), 'the source map does not name line 2 of ex.npl at address 0');
+    fs.rmSync(tmp, { recursive: true, force: true });
+}
+
 async function main() {
+    testTasks();
     const server = new Server();
     const init = await server.request('initialize', { processId: null, rootUri: null, capabilities: {} });
     const caps = init.capabilities;

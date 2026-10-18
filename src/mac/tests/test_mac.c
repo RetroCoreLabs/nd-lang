@@ -18,6 +18,7 @@
 ** Ronny Hansen                                                          **
 ***************************************************************************/
 #include "mac.h"
+#include "mac_internal.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -2438,6 +2439,21 @@ static void test_8dump_tape(void)
 }
 
 /* ---------------------------------------------------------------------- */
+/* The ND name NAME:TYPE becomes NAME.TYPE on the host; the colon after a drive letter of a Windows path is not that colon. */
+static void test_nd_path(void)
+{
+    char out[128];
+    printf("[nd_path] ND names and host paths\n");
+    nd_path("TSS1:SYMB", out, sizeof out, "SYMB", false);
+    check_true("TSS1:SYMB -> TSS1.SYMB", strcmp(out, "TSS1.SYMB") == 0);
+    nd_path("C:\\work\\ex.symb", out, sizeof out, "SYMB", false);
+    check_true("C:\\work\\ex.symb is kept", strcmp(out, "C:\\work\\ex.symb") == 0);
+    nd_path("d:/work/ex.mac", out, sizeof out, "SYMB", false);
+    check_true("d:/work/ex.mac is kept", strcmp(out, "d:/work/ex.mac") == 0);
+    nd_path("C:\\work\\a:b", out, sizeof out, "SYMB", false);
+    check_true("a later colon is still the ND colon", strcmp(out, "C:\\work\\a.b") == 0);
+}
+
 int main(void)
 {
     printf("=== MAC-C assembler unit tests ===\n\n");
@@ -2471,6 +2487,7 @@ int main(void)
     test_8dump_tape();
     test_grammar();
     test_src_map();
+    test_nd_path();
 
     printf("\n=== %d passed, %d failed ===\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;
