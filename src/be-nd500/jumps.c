@@ -1269,8 +1269,7 @@ char *nd500_size_jumps(const char *text, size_t len, size_t *out_len, char *err,
     return out;
 }
 
-/* The type long in the signature of nd500_text_labels is kept: tests/bytes and tests/unit read
- * it (jumps.h). The offsets are int64_t inside. */
+/* nd500_text_labels (jumps.h): the label offsets and the text size are int64_t. */
 int nd500_text_labels(const char *text, size_t len,
                       void (*label)(void *ctx, const char *name, size_t name_len, int64_t offset),
                       void *ctx, int64_t *text_size, char *err, size_t errcap)
