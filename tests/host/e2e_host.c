@@ -342,6 +342,10 @@ static const program programs[] = {
     P("be/AE16"),
     P("be/AE18"),
     P("be/AE20"),
+    /* D14: one constant index of a two-dimensional array */
+    P("be/MX01"),
+    P("be/MX02"),
+    P("be/MX03"),
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */
     P("dcl/RS04"),
     /* an expression that stores nothing is worked out and dropped (probe NS01, T0309) */

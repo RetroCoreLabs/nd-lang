@@ -1245,6 +1245,12 @@ stays an operation; nothing is done for the ND-100 (A16).
 constant (`src/fe/lower.c`, "two constant indexes are one constant"; BE10 and BE15 match).
 One constant index beside one that is none is not measured and stays an operation.
 
+**Round D14** (2026-10-18): closed. Measured with `be/MX01` to `be/MX03` (module array, frame array, 2-byte and
+1-byte elements, an index that is an operation): a constant FIRST index is `first * length` at compile time and
+is loaded before the second index is added (`W1 := 4; W1 + j`); a constant SECOND index stays `W1 := i; W1 * 4;
+W1 + 2`; `h(2,j+1)` is `W1 := j; W1 + 1; W1 + 8`. All three match byte for byte, as whole domains and in the
+run. The ND-100 layout is not measured and unchanged.
+
 ### C12 - FOR, USING, CASE and handlers have another shape (CLOSED 2026-10-12, round fifteen)
 
 **Closed, proved with `bytes_nd500` on 2026-10-12 (round fifteen, 258 probes, 0 failed) and `e2e_nd500` (226 of 226):** every

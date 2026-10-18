@@ -438,6 +438,10 @@ static const program programs[] = {
     P("be/AE16"),
     P("be/AE18"),
     P("be/AE20"),
+    /* D14: one constant index of a two-dimensional array */
+    P("be/MX01"),
+    P("be/MX02"),
+    P("be/MX03"),
     /* an inline assembly line (BUGS.md A1); not on the host, which refuses it */
     P("pre/ASM1"),
     P("pre/ASM3"),

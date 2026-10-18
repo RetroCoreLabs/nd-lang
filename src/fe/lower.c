@@ -2117,6 +2117,20 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
                     lw, (int32_t)(((uint32_t)index->value * (uint32_t)len) + (uint32_t)ix->value));
                 origin = (origin * len) + dims->lo[k];
             }
+            else if (lw->res->opt.data_layout != 100 && index->kind == IRX_CONST)
+            {
+                /*
+                 * A CONSTANT FIRST INDEX IS MULTIPLIED WHEN THE PROGRAM IS COMPILED
+                 *
+                 * Rule: for m(1,j) the part "first * length" is one constant, loaded
+                 *   before the second index is added: W1 := 4; W1 + j.
+                 * Evidence: tests/oracle/be MX01 line 18 (m(1,j), m(0:2,0:3)) and MX02
+                 *   line 16 (the same in a routine); BUGS.md C11.
+                 */
+                index = new_const(lw, (int32_t)((uint32_t)index->value * (uint32_t)len));
+                index = binary(lw, n, IRX_ADD, index, ix);
+                origin = (origin * len) + dims->lo[k];
+            }
             else
             {
                 index = binary(lw, n, IRX_MUL, index, new_const(lw, len));
