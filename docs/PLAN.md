@@ -163,7 +163,6 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 
 | # | Todo | Done when |
 |---|---|---|
-| G1 | Compare our messages with the `.diag` of the 43 tutorial programs with no real output | a gate does it; differences named |
 | G2 | Write the thin tutorial chapters: REAL, files, monitor calls, inline assembly, ND-100 differences | chapters with real-compiled programs |
 | G3 | Redraw `docs/how-it-builds.md` as the paths are today | diagrams match the code |
 | G4 | Refresh `docs/algorithms.md` numbers | done |
