@@ -638,7 +638,9 @@ static void lex_number(lexer *lx, const cchar *first)
             break;
         c = rd(lx).c;
     }
-    if (peek_is(lx, is_hash)) {
+    if (lx->res->opt.target_machine != 100 && peek_is(lx, is_hash)) {
+        /* PLANC-100 F has no based numbers: a # behind a number starts a character constant
+         * (probe FLEX80, FLEX81). */
         /* A based number base#digits# (08001 15D-080011F9; probe LEX80: 2#101# is 5, 16#FF# is
          * 255, 36#Z# is 35). The base is the decimal number before the #, 2 to 36 (LEX81: 37#1#
          * and 1#0# are "Illegal number base"). A digit is c-'0' for a digit and c-'A'+10 for
@@ -712,7 +714,9 @@ static void lex_number(lexer *lx, const cchar *first)
                 goto bad;
             if (exponent > EXPONENT_MAX) {
                 fe_buf_free(&b);
-                scanner_error(lx, &t, PLANC_D_EXPONENT_TOO_LARGE, "Exponent is too large");
+                scanner_error(lx, &t, PLANC_D_EXPONENT_TOO_LARGE,
+                              lx->res->opt.target_machine == 100 ? "EXPONENT IS TOO LARGE"
+                                                                 : "Exponent is too large");
                 return;
             }
         }

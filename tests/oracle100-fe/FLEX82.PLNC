@@ -1,0 +1,12 @@
+MODULE lex82
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+REAL : r
+PROGRAM : main
+INISTACK stack
+% K2: an exponent above 76.
+1.0E76 =: r
+1.0E77 =: r
+1 =: b
+ENDROUTINE
+ENDMODULE

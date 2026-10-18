@@ -1,0 +1,13 @@
+MODULE lex81
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+REAL : r
+PROGRAM : main
+INISTACK stack
+% K2: based numbers, wrong base and a digit not below the base.
+37#1# =: a
+1#0# =: a
+8#9# =: a
+1 =: b
+ENDROUTINE
+ENDMODULE

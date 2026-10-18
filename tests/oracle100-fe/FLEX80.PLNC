@@ -1,0 +1,16 @@
+MODULE lex80
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+REAL : r
+PROGRAM : main
+INISTACK stack
+% K2: based numbers base#digits#.
+2#101# =: a
+OUTPUT(1,'I6',a)
+16#FF# =: a
+OUTPUT(1,'I6',a)
+36#Z# =: a
+OUTPUT(1,'I6',a)
+1 =: b
+ENDROUTINE
+ENDMODULE
