@@ -79,7 +79,7 @@ int xcl_broken(const xcl *c)
 static int pull(xcl *c, int block)
 {
     uint8_t chunk[4096];
-    long got;
+    ptrdiff_t got;
     if (block && c->pump)
     {
         c->pump(c->pump_context);

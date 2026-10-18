@@ -40,9 +40,9 @@ static int packed_is(const ir_expr *e)
 }
 
 /* The mask of the low `width` bits (width 1 to 31). */
-static unsigned long packed_mask(int width)
+static uint64_t packed_mask(int width)
 {
-    return (unsigned long)((1ul << width) - 1ul);
+    return (UINT64_C(1) << width) - UINT64_C(1);
 }
 
 /*
@@ -129,8 +129,8 @@ static txt packed_read(cg *g, const ir_expr *e)
     }
     w = packed_word(g, e);
     r = new_temp(g);
-    out(g, "    %s = (planc_ld4(%s) >> %ldu) & 0x%lxu;\n", r.s, w.s, (long)e->value,
-        packed_mask(width));
+    out(g, "    %s = (planc_ld4(%s) >> %" PRId64 "u) & 0x%" PRIx64 "u;\n", r.s, w.s,
+        (int64_t)e->value, packed_mask(width));
     if (e->hi)
     {
         /* W SHA Wn,32-width ; W SHA Wn,-(32-width): the count is a byte with sign */
@@ -261,8 +261,11 @@ static txt packed_store(cg *g, const ir_expr *e, int used)
         w = packed_word(g, dst);
         r = new_temp(g);
         out(g, "    %s = %s;\n", r.s, lazy ? operand(g, src, src->size).s : v.s);
-        out(g, "    planc_st4(%s, (planc_ld4(%s) & ~0x%lxu) | ((%s & 0x%lxu) << %ldu));\n", w.s,
-            w.s, packed_mask(width) << dst->value, r.s, packed_mask(width), (long)dst->value);
+        out(g,
+            "    planc_st4(%s, (planc_ld4(%s) & ~0x%" PRIx64 "u) | ((%s & 0x%" PRIx64
+            "u) << %" PRId64 "u));\n",
+            w.s, w.s, packed_mask(width) << dst->value, r.s, packed_mask(width),
+            (int64_t)dst->value);
         /* the value of the store is the register UNCUT (card R2, see the head comment) */
         (void)used;
         return r;
@@ -274,7 +277,7 @@ static txt packed_store(cg *g, const ir_expr *e, int used)
     if (src->kind == IRX_CONST)
     {
         out(g, "    planc_bit_put(%s, %s, %d);\n", base.s, ix.s, src->value ? 1 : 0);
-        return mk("0x%lxu", (unsigned long)(uint32_t)src->value);
+        return mk("0x%" PRIx64 "u", (uint64_t)(uint32_t)src->value);
     }
     r = new_temp(g);
     out(g, "    %s = planc_z%d(%s);\n", r.s, src->size, lazy ? operand(g, src, src->size).s : v.s);

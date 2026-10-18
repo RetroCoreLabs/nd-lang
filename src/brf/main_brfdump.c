@@ -10,6 +10,7 @@
  * this program.
  * Exit status: 0 the whole file was read; 1 it was not (stderr says where it stopped).
  */
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -79,7 +80,7 @@ int main(int argc, char **argv)
             ulen = 0;
             wanted = argc == 2;
         }
-        n = (size_t)snprintf(line, lcap, "%06lX %6o  %2o %-5s", (unsigned long)rec.at,
+        n = (size_t)snprintf(line, lcap, "%06" PRIX64 " %6o  %2o %-5s", (uint64_t)rec.at,
                              rec.load_address, rec.control, brf_group_name(rec.control));
         if (rec.name[0])
         {
@@ -87,7 +88,7 @@ int main(int argc, char **argv)
         }
         if (rec.control == BRF_LNF || rec.control == BRF_STAMP)
         {
-            n += (size_t)snprintf(line + n, lcap - n, " %lo:", (unsigned long)rec.nwords);
+            n += (size_t)snprintf(line + n, lcap - n, " %" PRIo64 ":", (uint64_t)rec.nwords);
         }
         for (i = 0; i < rec.nwords && n + 16 < lcap; i++)
         {
@@ -142,13 +143,13 @@ int main(int argc, char **argv)
     }
     if (rc < 0)
     {
-        fprintf(stderr, "brfdump: %s: cannot be read past byte %lXH\n", argv[1],
-                (unsigned long)r.pos);
+        fprintf(stderr, "brfdump: %s: cannot be read past byte %" PRIX64 "H\n", argv[1],
+                (uint64_t)r.pos);
         free(unit);
         free(data);
         return 1;
     }
-    printf("%lu bytes, %d units; groups:", (unsigned long)len, units);
+    printf("%" PRIu64 " bytes, %d units; groups:", (uint64_t)len, units);
     for (c = 0; c < BRF_CONTROL_COUNT; c++)
     {
         if (count[c])

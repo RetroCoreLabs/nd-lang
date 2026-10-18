@@ -5,6 +5,7 @@
  */
 #include "brf.h"
 
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -501,9 +502,9 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
             if (w1 == 0 || w1 > img->nwords)
             {
                 snprintf(why, why_size,
-                         "AFR at byte %lXH changes word %o, which is not "
+                         "AFR at byte %" PRIX64 "H changes word %o, which is not "
                          "loaded yet",
-                         (unsigned long)rec.at, w1);
+                         (uint64_t)rec.at, w1);
                 return -1;
             }
             img->words[w1 - 1].value = (uint16_t)(img->words[w1 - 1].value + w0);
@@ -534,9 +535,9 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
             return 0;
         default:
             snprintf(why, why_size,
-                     "group %s (%oB) at byte %lXH: not built into the image "
+                     "group %s (%oB) at byte %" PRIX64 "H: not built into the image "
                      "loader",
-                     brf_group_name(rec.control), (unsigned)rec.control, (unsigned long)rec.at);
+                     brf_group_name(rec.control), (unsigned)rec.control, (uint64_t)rec.at);
             return -1;
         }
         if (n == 0)
@@ -547,9 +548,9 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
         {
             snprintf(why, why_size,
                      "words are loaded behind an SRL that moved the load "
-                     "address away from the end of the unit (byte %lXH): not built into "
+                     "address away from the end of the unit (byte %" PRIX64 "H): not built into "
                      "the image loader",
-                     (unsigned long)rec.at);
+                     (uint64_t)rec.at);
             return -1;
         }
         if (at + n > BRF_IMAGE_MAX_WORDS || image_room(img, at + n) == NULL)
@@ -583,7 +584,7 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
     }
     if (rc < 0)
     {
-        snprintf(why, why_size, "the data is not BRF past byte %lXH", (unsigned long)r.pos);
+        snprintf(why, why_size, "the data is not BRF past byte %" PRIX64 "H", (uint64_t)r.pos);
     }
     else
     {
@@ -609,22 +610,22 @@ int brf_same_image(const brf_image *a, const brf_image *b, char *why, size_t why
         const brf_word *y = &b->words[i];
         if (x->kind != y->kind || x->value != y->value || strcmp(x->name, y->name) != 0)
         {
-            snprintf(why, why_size, "word %lo: %s %06o %s, the other has %s %06o %s",
-                     (unsigned long)i, kinds[x->kind], (unsigned)x->value, x->name, kinds[y->kind],
+            snprintf(why, why_size, "word %" PRIo64 ": %s %06o %s, the other has %s %06o %s",
+                     (uint64_t)i, kinds[x->kind], (unsigned)x->value, x->name, kinds[y->kind],
                      (unsigned)y->value, y->name);
             return 0;
         }
     }
     if (a->nwords != b->nwords)
     {
-        snprintf(why, why_size, "%lo words, the other has %lo", (unsigned long)a->nwords,
-                 (unsigned long)b->nwords);
+        snprintf(why, why_size, "%" PRIo64 " words, the other has %" PRIo64, (uint64_t)a->nwords,
+                 (uint64_t)b->nwords);
         return 0;
     }
     if (a->nentries != b->nentries)
     {
-        snprintf(why, why_size, "%lu entries, the other has %lu", (unsigned long)a->nentries,
-                 (unsigned long)b->nentries);
+        snprintf(why, why_size, "%" PRIu64 " entries, the other has %" PRIu64,
+                 (uint64_t)a->nentries, (uint64_t)b->nentries);
         return 0;
     }
     for (i = 0; i < a->nentries; i++)

@@ -13,9 +13,9 @@ static unsigned rd16(const uint8_t *p)
 {
     return (unsigned)p[0] | ((unsigned)p[1] << 8);
 }
-static unsigned long rd32(const uint8_t *p)
+static uint32_t rd32(const uint8_t *p)
 {
-    return (unsigned long)rd16(p) | ((unsigned long)rd16(p + 2) << 16);
+    return (uint32_t)rd16(p) | ((uint32_t)rd16(p + 2) << 16);
 }
 
 typedef struct
@@ -115,7 +115,7 @@ uint8_t *aout2brf(const uint8_t *obj, size_t len, size_t *out_len, char *why, si
     for (i = 0; i < nsyms; i++)
     {
         const uint8_t *e = obj + sym_at + ((size_t)AOUT16_SYMBOL_BYTES * i);
-        unsigned long strx = rd32(e + AOUT16_SYM_STRX);
+        uint32_t strx = rd32(e + AOUT16_SYM_STRX);
         if (strx < AOUT16_STRING_FIRST_NAME || strx >= str_len)
         {
             FAIL("symbol %u of the object file has no name", i);

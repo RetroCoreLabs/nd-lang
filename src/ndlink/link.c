@@ -17,6 +17,7 @@
 #include "linkinfo.h"
 #include "nrf.h"
 
+#include <inttypes.h>
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdlib.h>
@@ -168,8 +169,8 @@ static int fail_at(ndl_linker *l, size_t offset, const char *fmt, ...)
 {
     va_list ap;
     int n;
-    n = snprintf(l->err, sizeof l->err, "%s: offset %lXH: ", l->fname ? l->fname : "?",
-                 (unsigned long)offset);
+    n = snprintf(l->err, sizeof l->err, "%s: offset %" PRIX64 "H: ", l->fname ? l->fname : "?",
+                 (uint64_t)offset);
     if (n < 0 || (size_t)n >= sizeof l->err)
     {
         return -1;
@@ -266,15 +267,15 @@ static int locate(ndl_linker *l, size_t at, uint32_t addr, uint32_t n, struct ar
      * other segment bits. */
     if (NDL_SEGMENT_OF(addr) != NDL_DEFAULT_SEGMENT)
     {
-        return fail_at(l, at, "load address %lXH is in segment %u; only segment %u is open",
-                       (unsigned long)addr, NDL_SEGMENT_OF(addr), NDL_DEFAULT_SEGMENT);
+        return fail_at(l, at, "load address %" PRIX64 "H is in segment %u; only segment %u is open",
+                       (uint64_t)addr, NDL_SEGMENT_OF(addr), NDL_DEFAULT_SEGMENT);
     }
     if (n > a->space || off > a->space - n)
     {
         return fail_at(l, at,
-                       "the %s segment grows past the %lu bytes it has in the domain "
+                       "the %s segment grows past the %" PRIu64 " bytes it has in the domain "
                        "file (SET-SEGMENT-SIZE is not in ndlink)",
-                       a->name, (unsigned long)a->space);
+                       a->name, (uint64_t)a->space);
     }
     if ((size_t)off + n > a->cap)
     {
@@ -323,10 +324,10 @@ static int check_not_pending(ndl_linker *l, size_t at, const struct area *a, uin
         if (a->pending[off + i])
         {
             return fail_at(l, at,
-                           "this group touches byte %lXH of the %s segment, which "
+                           "this group touches byte %" PRIX64 "H of the %s segment, which "
                            "waits for an undefined symbol; not measured on the real linker "
                            "(BUGS.md, ndlink N5)",
-                           (unsigned long)(off + i), a->name);
+                           (uint64_t)(off + i), a->name);
         }
     }
     return 0;
@@ -1183,7 +1184,7 @@ static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting)
              * these has been found. */
             return fail_at(l, pos, "MIS ADD/SUB/MUL/DIV is not done (BUGS.md, ndlink N1)");
         default:
-            return fail_at(l, pos, "MIS with unknown subcontrol %ld", (long)g.value);
+            return fail_at(l, pos, "MIS with unknown subcontrol %" PRId64, (int64_t)g.value);
         }
 
     default:
@@ -1267,9 +1268,9 @@ static int check_checksum(ndl_linker *l, size_t beg, const nrf_group *end)
     if ((sum & mask) != end->uvalue)
     {
         return fail_at(l, end->offset,
-                       "checksum of the module that starts at %lXH is "
-                       "%lXH, the END group says %lXH",
-                       (unsigned long)beg, (unsigned long)(sum & mask), (unsigned long)end->uvalue);
+                       "checksum of the module that starts at %" PRIX64 "H is "
+                       "%" PRIX64 "H, the END group says %" PRIX64 "H",
+                       (uint64_t)beg, (uint64_t)(sum & mask), (uint64_t)end->uvalue);
     }
     return 0;
 }
@@ -1380,9 +1381,9 @@ static int do_module(ndl_linker *l, size_t pos, int forced, enum ndl_load_type t
             if (l->verbose)
             {
                 fprintf(l->verbose,
-                        "%s: module at %lXH left out: none of its %u LIB "
+                        "%s: module at %" PRIX64 "H left out: none of its %u LIB "
                         "symbols is referenced and undefined\n",
-                        l->fname, (unsigned long)pos, nlibs);
+                        l->fname, (uint64_t)pos, nlibs);
             }
             return skip_module(l, pos + beg.length, next);
         }
@@ -1398,9 +1399,10 @@ static int do_module(ndl_linker *l, size_t pos, int forced, enum ndl_load_type t
     }
     if (l->verbose)
     {
-        fprintf(l->verbose, "%s: module at %lXH loaded at program %loB, data %loB: ", l->fname,
-                (unsigned long)pos, (unsigned long)NDL_OFFSET_OF(l->pp),
-                (unsigned long)NDL_OFFSET_OF(round_up_data(l->dp)));
+        fprintf(l->verbose,
+                "%s: module at %" PRIX64 "H loaded at program %" PRIo64 "B, data %" PRIo64 "B: ",
+                l->fname, (uint64_t)pos, (uint64_t)NDL_OFFSET_OF(l->pp),
+                (uint64_t)NDL_OFFSET_OF(round_up_data(l->dp)));
         if (why != NULL)
         {
             fprintf(l->verbose, "%s is referenced and undefined\n", show_name(why, why_len));
@@ -1541,9 +1543,9 @@ static int do_module(ndl_linker *l, size_t pos, int forced, enum ndl_load_type t
         if (l->verbose)
         {
             fprintf(l->verbose,
-                    "%s: the module at %lXH ends with the file, without END; "
-                    "the load address in use moved %lu more\n",
-                    l->fname, (unsigned long)pos, (unsigned long)again);
+                    "%s: the module at %" PRIX64 "H ends with the file, without END; "
+                    "the load address in use moved %" PRIu64 " more\n",
+                    l->fname, (uint64_t)pos, (uint64_t)again);
         }
         l->language_mask |= NRF_LANGUAGE_MASK_BIT(language);
         l->loaded_modules++;
@@ -1710,9 +1712,9 @@ static int load_by_vector(ndl_linker *l, size_t pos, enum ndl_load_type type)
             if (!nameless && wanted(l, g.sym, g.sl))
             {
                 return fail_at(l, p,
-                               "the module at %lXH does not define '%s' as the fast "
+                               "the module at %" PRIX64 "H does not define '%s' as the fast "
                                "load vector says",
-                               (unsigned long)g.value, show_name(g.sym, g.sl));
+                               (uint64_t)g.value, show_name(g.sym, g.sl));
             }
             loaded_in_pass++;
         }
@@ -1899,9 +1901,10 @@ static int aout_true_length(ndl_linker *l, const aout_file *f, const char *name,
             return 0;
         }
         return fail(l,
-                    "%s: '%s' is %lu, the part is %lu bytes long in the header; only "
+                    "%s: '%s' is %" PRIu64 ", the part is %" PRIu64
+                    " bytes long in the header; only "
                     "the one zero byte the assembler adds may lie after the end",
-                    l->fname, name, (unsigned long)s.value, (unsigned long)size);
+                    l->fname, name, (uint64_t)s.value, (uint64_t)size);
     }
     return 0;
 }
@@ -2007,11 +2010,11 @@ static int aout_is_reference_name(const char *name)
 #define AOUT_SYNC_PREFIX "planc_sync"
 
 /* If `name` is a mark, returns 't' or 'd' and sets *number; else 0. */
-static int aout_sync_mark(const char *name, unsigned long *number)
+static int aout_sync_mark(const char *name, uint32_t *number)
 {
     size_t n = strlen(AOUT_SYNC_PREFIX);
     const char *p;
-    unsigned long v = 0;
+    uint32_t v = 0;
 
     if (strncmp(name, AOUT_SYNC_PREFIX, n) != 0)
     {
@@ -2024,11 +2027,11 @@ static int aout_sync_mark(const char *name, unsigned long *number)
     }
     while (*p >= '0' && *p <= '9')
     {
-        if (v > 100000000ul)
+        if (v > 100000000u)
         {
             return 0;
         }
-        v = v * 10 + (unsigned long)(*p - '0');
+        v = v * 10 + (uint32_t)(*p - '0');
         p++;
     }
     if (p[0] != '_' || (p[1] != 't' && p[1] != 'd') || p[2] != '\0')
@@ -2118,17 +2121,17 @@ static int aout_relocate(ndl_linker *l, const aout_file *f, int in_data, size_t 
         if (r.length != AOUT_RLEN_LONG || r.pcrel != 0 || r.pad != 0)
         {
             return fail(l,
-                        "%s: %s relocation %lu is %s; only plain four-byte ones are "
+                        "%s: %s relocation %" PRIu64 " is %s; only plain four-byte ones are "
                         "done (BUGS.md, ndlink N17)",
-                        l->fname, in_data ? "data" : "text", (unsigned long)i,
+                        l->fname, in_data ? "data" : "text", (uint64_t)i,
                         r.pcrel ? "relative to its own place"
                         : r.pad ? "not in the known layout"
                                 : "not four bytes long");
         }
         if (r.address > size || size - r.address < 4)
         {
-            return fail(l, "%s: %s relocation %lu is at %lXH, outside the segment", l->fname,
-                        in_data ? "data" : "text", (unsigned long)i, (unsigned long)r.address);
+            return fail(l, "%s: %s relocation %" PRIu64 " is at %" PRIX64 "H, outside the segment",
+                        l->fname, in_data ? "data" : "text", (uint64_t)i, (uint64_t)r.address);
         }
         field = a->bytes + seg_off + r.address;
         value = ((uint32_t)field[0] << 24) | ((uint32_t)field[1] << 16) |
@@ -2142,11 +2145,11 @@ static int aout_relocate(ndl_linker *l, const aout_file *f, int in_data, size_t 
             int data_ref;
             if (r.symbolnum >= f->nsymbols || aout_symbol_at(f, r.symbolnum, &s) != 0)
             {
-                return fail(l,
-                            "%s: %s relocation %lu names symbol %lu, which is not in "
-                            "the symbol table",
-                            l->fname, in_data ? "data" : "text", (unsigned long)i,
-                            (unsigned long)r.symbolnum);
+                return fail(
+                    l,
+                    "%s: %s relocation %" PRIu64 " names symbol %" PRIu64 ", which is not in "
+                    "the symbol table",
+                    l->fname, in_data ? "data" : "text", (uint64_t)i, (uint64_t)r.symbolnum);
             }
             /* nd500-as writes an external relocation only for a symbol the object does
              * not define (pass2.c proc_rel_file: "if symbol is defined in this module"
@@ -2180,8 +2183,8 @@ static int aout_relocate(ndl_linker *l, const aout_file *f, int in_data, size_t 
             break;
         default:
             /* AOUT_N_BSS would be here; an object with bss is refused before. */
-            return fail(l, "%s: %s relocation %lu has segment type %lXH", l->fname,
-                        in_data ? "data" : "text", (unsigned long)i, (unsigned long)r.symbolnum);
+            return fail(l, "%s: %s relocation %" PRIu64 " has segment type %" PRIX64 "H", l->fname,
+                        in_data ? "data" : "text", (uint64_t)i, (uint64_t)r.symbolnum);
         }
         put_be(field, 4, value);
     }
@@ -2228,8 +2231,8 @@ int ndl_load_aout(ndl_linker *l, const char *name, const uint8_t *buf, size_t le
      * and no object with bss has been taken apart, so it is not done. */
     if (f.header.bss != 0)
     {
-        return fail(l, "%s: the object has %lu bytes of bss (BUGS.md, ndlink N16)", name,
-                    (unsigned long)f.header.bss);
+        return fail(l, "%s: the object has %" PRIu64 " bytes of bss (BUGS.md, ndlink N16)", name,
+                    (uint64_t)f.header.bss);
     }
 
     /* One object is loaded like one NRF module: the data address is moved up to a
@@ -2295,12 +2298,13 @@ int ndl_load_aout(ndl_linker *l, const char *name, const uint8_t *buf, size_t le
     for (i = 0; i < f.nsymbols; i++)
     {
         aout_symbol s;
-        unsigned long number = 0;
+        uint32_t number = 0;
         int half;
 
         if (aout_symbol_at(&f, i, &s) != 0)
         {
-            fail(l, "%s: symbol %lu has its name outside the string table", name, (unsigned long)i);
+            fail(l, "%s: symbol %" PRIu64 " has its name outside the string table", name,
+                 (uint64_t)i);
             goto done;
         }
         if ((s.type & AOUT_N_STAB) != 0)
@@ -2334,9 +2338,10 @@ int ndl_load_aout(ndl_linker *l, const char *name, const uint8_t *buf, size_t le
             (i > 0 && (marks[2 * i] < marks[2 * i - 2] || marks[2 * i + 1] < marks[2 * i - 1])))
         {
             fail(l,
-                 "%s: the marks planc_sync%lu_t and planc_sync%lu_d are not a pair, or "
+                 "%s: the marks planc_sync%" PRIu64 "_t and planc_sync%" PRIu64
+                 "_d are not a pair, or "
                  "lie in front of the pair before them",
-                 name, (unsigned long)i, (unsigned long)i);
+                 name, (uint64_t)i, (uint64_t)i);
             goto done;
         }
     }
@@ -2524,8 +2529,8 @@ done:
 
     if (l->verbose)
     {
-        fprintf(l->verbose, "%s: a.out object loaded at program %loB, data %loB\n", name,
-                (unsigned long)NDL_OFFSET_OF(text_base), (unsigned long)NDL_OFFSET_OF(data_base));
+        fprintf(l->verbose, "%s: a.out object loaded at program %" PRIo64 "B, data %" PRIo64 "B\n",
+                name, (uint64_t)NDL_OFFSET_OF(text_base), (uint64_t)NDL_OFFSET_OF(data_base));
     }
     /* An object is one module: what the real linker does at END (do_module). */
     lit_end_module(l->table, local_name_gone, l);
@@ -2721,8 +2726,8 @@ static int segment_size(ndl_linker *l, struct area *a, uint32_t counter, uint32_
 
     if (NDL_SEGMENT_OF(counter) != NDL_DEFAULT_SEGMENT)
     {
-        return fail(l, "the %s load address ended at %lXH, outside segment %u", a->name,
-                    (unsigned long)counter, NDL_DEFAULT_SEGMENT);
+        return fail(l, "the %s load address ended at %" PRIX64 "H, outside segment %u", a->name,
+                    (uint64_t)counter, NDL_DEFAULT_SEGMENT);
     }
     /* The size of a segment in the domain header is where its load address stands at
      * close - the number the real linker prints as "Program:...3527B P01" (measured:
@@ -2731,14 +2736,14 @@ static int segment_size(ndl_linker *l, struct area *a, uint32_t counter, uint32_
     if (a->top > off)
     {
         return fail(l,
-                    "the %s segment has bytes loaded up to %lXH but its load address "
-                    "ended at %lXH; not measured on the real linker (BUGS.md, ndlink N12)",
-                    a->name, (unsigned long)a->top, (unsigned long)off);
+                    "the %s segment has bytes loaded up to %" PRIX64 "H but its load address "
+                    "ended at %" PRIX64 "H; not measured on the real linker (BUGS.md, ndlink N12)",
+                    a->name, (uint64_t)a->top, (uint64_t)off);
     }
     if (extra > a->space || off > a->space - extra)
     {
-        return fail(l, "the %s segment grows past the %lu bytes it has in the domain file", a->name,
-                    (unsigned long)a->space);
+        return fail(l, "the %s segment grows past the %" PRIu64 " bytes it has in the domain file",
+                    a->name, (uint64_t)a->space);
     }
     /* Make the buffer cover the whole segment, so the writer can take it in one piece. */
     {
@@ -2907,10 +2912,10 @@ int ndl_close(ndl_linker *l, ndl_domain *out)
         if (r == -2)
         {
             return fail(l,
-                        "the symbols do not fit in the %lu bytes the link information "
+                        "the symbols do not fit in the %" PRIu64 " bytes the link information "
                         "has in the domain file (the real linker stops with error 457H; "
                         "SET-AREA-SIZE is not in ndlink)",
-                        (unsigned long)NDL_LINK_AREA_SPACE);
+                        (uint64_t)NDL_LINK_AREA_SPACE);
         }
         if (r != 0)
         {

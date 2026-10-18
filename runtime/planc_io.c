@@ -43,6 +43,7 @@
 #include "planc_rt.h"
 #include "planc_mon_ndmon.h" /* planc_mon_inbyte: #INBYT reads with monitor call 1B */
 
+#include <inttypes.h>
 #include <stdio.h>
 
 static void (*sink)(uint8_t byte);
@@ -114,8 +115,8 @@ void planc_outbt(uint32_t device, uint32_t byte)
         {
             char text[120];
             snprintf(text, sizeof text,
-                     "output to device %lu: monitor call 2B came back with an error",
-                     (unsigned long)device);
+                     "output to device %" PRIu64 ": monitor call 2B came back with an error",
+                     (uint64_t)device);
             planc_stop(text);
         }
         return;

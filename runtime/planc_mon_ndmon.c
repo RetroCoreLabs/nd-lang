@@ -64,6 +64,7 @@
 #include <ndmon/mon_file_table.h>
 #include <ndmon/mon_terminal_state.h>
 
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -125,7 +126,7 @@ static void refuse(const char *why)
     {
         const char *longn = state == 1 ? mon_get_long_name(cur_number) : NULL;
         const char *shortn = state == 1 ? mon_get_name(cur_number) : NULL;
-        snprintf(text, sizeof text, "monitor call %loB (%s, %s): %s", (unsigned long)cur_number,
+        snprintf(text, sizeof text, "monitor call %" PRIo64 "B (%s, %s): %s", (uint64_t)cur_number,
                  longn ? longn : "no name", shortn ? shortn : "-", why);
     }
     else
@@ -153,9 +154,10 @@ static void need(uint32_t addr, uint32_t bytes)
     {
         char why[160];
         snprintf(why, sizeof why,
-                 "the monitor was handed %lu byte(s) at address %lXH, which is outside "
-                 "the storage of the program (%lXH bytes)",
-                 (unsigned long)bytes, (unsigned long)addr, (unsigned long)planc_mem_top);
+                 "the monitor was handed %" PRIu64 " byte(s) at address %" PRIX64
+                 "H, which is outside "
+                 "the storage of the program (%" PRIX64 "H bytes)",
+                 (uint64_t)bytes, (uint64_t)addr, (uint64_t)planc_mem_top);
         refuse(why);
     }
 }
@@ -746,9 +748,9 @@ static void monitor(uint32_t number, uint32_t count, const uint32_t *addr)
          * native program says so and ends. */
         char why[160];
         snprintf(why, sizeof why,
-                 "the program waits for input on logical device %lu and there is no "
+                 "the program waits for input on logical device %" PRIu64 " and there is no "
                  "more input",
-                 (unsigned long)ctx.wait_device);
+                 (uint64_t)ctx.wait_device);
         refuse(why);
     }
     if (ctx.halt_requested)

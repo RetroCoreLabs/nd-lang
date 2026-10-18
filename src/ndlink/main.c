@@ -47,6 +47,7 @@
  * marks it, and the list of undefined entries is printed (list_undefined below); 1 no
  * domain was written (the reason is printed).
  */
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -143,7 +144,7 @@ static uint8_t *read_file(const char *path, size_t *len)
  * the hand-made S4 (docs/ndlink/link-information-format.md, section 8), where the kinds
  * 01H, 03H, 05H and 07H stand on four lines in that order.
  */
-static void list_undefined(const ndl_linker *l, unsigned long count)
+static void list_undefined(const ndl_linker *l, uint64_t count)
 {
     size_t i;
     size_t column = 0;
@@ -154,7 +155,8 @@ static void list_undefined(const ndl_linker *l, unsigned long count)
     char area;
     uint32_t offset;
 
-    printf("%lu undefined entries on current domain.\nUndefined entries: %lu\n", count, count);
+    printf("%" PRIu64 " undefined entries on current domain.\nUndefined entries: %" PRIu64 "\n",
+           count, count);
     for (i = 0; ndl_listed_at(l, i, &name, &len, &kind, &area, &offset); i++)
     {
         char number[16];
@@ -178,7 +180,7 @@ static void list_undefined(const ndl_linker *l, unsigned long count)
         {
             putchar('.');
         }
-        snprintf(number, sizeof number, "%lo", (unsigned long)offset);
+        snprintf(number, sizeof number, "%" PRIo64, (uint64_t)offset);
         fputs("/pppp", stdout);
         for (dots = strlen(number) < 9 ? 9 - (unsigned)strlen(number) : 1; dots > 0; dots--)
         {
@@ -267,7 +269,7 @@ int main(int argc, char **argv)
         else if (strcmp(argv[i], "--table-segment") == 0 || strcmp(argv[i], "--file-segment") == 0)
         {
             char *end = NULL;
-            unsigned long n;
+            uint64_t n;
             int is_table = strcmp(argv[i], "--table-segment") == 0;
             if (++i >= argc)
             {
@@ -383,10 +385,9 @@ int main(int argc, char **argv)
         }
         /* The line the real linker prints after each load: the two load addresses in
          * octal, e.g. "Program:........676B P01   Data:..........2154B D01". */
-        printf("Program: %loB P%02u   Data: %loB D%02u\n",
-               (unsigned long)NDL_OFFSET_OF(ndl_program_address(l)),
-               NDL_SEGMENT_OF(ndl_program_address(l)),
-               (unsigned long)NDL_OFFSET_OF(ndl_data_address(l)),
+        printf("Program: %" PRIo64 "B P%02u   Data: %" PRIo64 "B D%02u\n",
+               (uint64_t)NDL_OFFSET_OF(ndl_program_address(l)),
+               NDL_SEGMENT_OF(ndl_program_address(l)), (uint64_t)NDL_OFFSET_OF(ndl_data_address(l)),
                NDL_SEGMENT_OF(ndl_data_address(l)));
     }
 
@@ -422,14 +423,14 @@ int main(int argc, char **argv)
     if (d.undefined != 0)
     {
         list_undefined(l, d.undefined);
-        printf("ndlink: %s written, insufficiently loaded: %lu undefined entries, link "
-               "information %lXH bytes\n",
-               out_path, d.undefined, (unsigned long)d.link_info_size);
+        printf("ndlink: %s written, insufficiently loaded: %" PRIu64 " undefined entries, link "
+               "information %" PRIX64 "H bytes\n",
+               out_path, (uint64_t)d.undefined, (uint64_t)d.link_info_size);
         ndl_destroy(l);
         return 2;
     }
-    printf("ndlink: %s written, link information %lXH bytes\n", out_path,
-           (unsigned long)d.link_info_size);
+    printf("ndlink: %s written, link information %" PRIX64 "H bytes\n", out_path,
+           (uint64_t)d.link_info_size);
     ndl_destroy(l);
     return 0;
 }

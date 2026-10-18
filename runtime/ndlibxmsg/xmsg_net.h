@@ -75,7 +75,7 @@ int xn_recv_all(xn_sock s, void *data, size_t n);
  * @param n the room in `data`.
  * @return the number of bytes, 0 when there is nothing, -1 when the other end is gone.
  */
-long xn_recv_some(xn_sock s, void *data, size_t n);
+ptrdiff_t xn_recv_some(xn_sock s, void *data, size_t n);
 
 /**
  * @brief Waits until one of the sockets is readable (a listener counts when a

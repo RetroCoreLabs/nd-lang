@@ -60,6 +60,7 @@
  */
 #include "emit_c.h"
 
+#include <inttypes.h>
 #include <limits.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -385,10 +386,10 @@ static txt var_addr(cg *g, const ir_var *v, int32_t add)
 {
     if (v->external)
     {
-        return mk("(X%d_%lu + 0x%lxu)", g->module, (unsigned long)(v - g->unit->vars),
-                  (unsigned long)(uint32_t)add);
+        return mk("(X%d_%" PRIu64 " + 0x%" PRIx64 "u)", g->module, (uint64_t)(v - g->unit->vars),
+                  (uint64_t)(uint32_t)add);
     }
-    return mk("(D%d + 0x%lxu)", g->module, (unsigned long)(uint32_t)(v->offset + (uint32_t)add));
+    return mk("(D%d + 0x%" PRIx64 "u)", g->module, (uint64_t)(uint32_t)(v->offset + (uint32_t)add));
 }
 
 /* The address of IRX_VAR or IRX_LOCAL storage. */
@@ -398,7 +399,7 @@ static txt direct_addr(cg *g, const ir_expr *e)
     {
         return var_addr(g, e->var, e->value);
     }
-    return mk("(B + 0x%lxu)", (unsigned long)(uint32_t)e->value);
+    return mk("(B + 0x%" PRIx64 "u)", (uint64_t)(uint32_t)e->value);
 }
 
 /* A constant or directly addressed storage as an operand of an instruction of `size`
@@ -409,7 +410,7 @@ static txt operand(cg *g, const ir_expr *e, int size)
     txt r;
     if (e->kind == IRX_CONST)
     {
-        return mk("0x%lxu", (unsigned long)(uint32_t)e->value);
+        return mk("0x%" PRIx64 "u", (uint64_t)(uint32_t)e->value);
     }
     if (fact_read_c(g, e, &r)) /* served from a register: the copy */
     {
@@ -465,7 +466,7 @@ static txt array_base(cg *g, const ir_expr *a)
     }
     if (a->kind == IRX_DESC && !a->var) /* the first word of a descriptor in the frame */
     {
-        return mk("planc_ld4(B + 0x%lxu)", (unsigned long)(uint32_t)a->value);
+        return mk("planc_ld4(B + 0x%" PRIx64 "u)", (uint64_t)(uint32_t)a->value);
     }
     if (a->kind == IRX_DESC) /* ... of an array pointer of the module */
     {
@@ -483,7 +484,7 @@ static txt place_addr(cg *g, const ir_expr *p, prep pr)
     }
     if (p->kind == IRX_AT)
     {
-        return mk("(%s + 0x%lxu)", pr.inner.s, (unsigned long)(uint32_t)p->value);
+        return mk("(%s + 0x%" PRIx64 "u)", pr.inner.s, (uint64_t)(uint32_t)p->value);
     }
     if (p->kind == IRX_VAR || p->kind == IRX_LOCAL)
     {
@@ -728,18 +729,18 @@ static txt gen(cg *g, const ir_expr *e)
         uint32_t idx = (uint32_t)w->reg / 4u;
         if (w->size == 4)
         {
-            out(g, "    fw[%lu] = %s;\n", (unsigned long)idx, r.s);
+            out(g, "    fw[%" PRIu64 "] = %s;\n", (uint64_t)idx, r.s);
         }
         else
         {
-            out(g, "    fw[%lu] = (%s) & 0x%xu;\n", (unsigned long)idx, r.s,
+            out(g, "    fw[%" PRIu64 "] = (%s) & 0x%xu;\n", (uint64_t)idx, r.s,
                 w->size == 1 ? 0xFFu : 0xFFFFu);
         }
         if (idx + 1u > g->word_end)
         {
             g->word_end = idx + 1u;
         }
-        r = mk("fw[%lu]", (unsigned long)idx);
+        r = mk("fw[%" PRIu64 "]", (uint64_t)idx);
     }
     return r;
 }
@@ -758,7 +759,7 @@ static txt gen_node(cg *g, const ir_expr *e)
     switch (e->kind)
     {
     case IRX_CONST: /* W1 := constant: the whole word */
-        return mk("0x%lxu", (unsigned long)(uint32_t)e->value);
+        return mk("0x%" PRIx64 "u", (uint64_t)(uint32_t)e->value);
     case IRX_VAR:
     case IRX_LOCAL:
         r = new_temp(g);
@@ -957,14 +958,14 @@ static txt gen_node(cg *g, const ir_expr *e)
     case IRX_SETREL:
         /* a relation between two sets: a loop over the bytes (runtime/planc_rt.h) */
         r = new_temp(g);
-        out(g, "    %s = planc_setrel(%s, %s, %ldu, %ld);\n", r.s, direct_addr(g, e->a).s,
-            direct_addr(g, e->b).s, (long)e->lo, (long)e->value);
+        out(g, "    %s = planc_setrel(%s, %s, %" PRId64 "u, %" PRId64 ");\n", r.s,
+            direct_addr(g, e->a).s, direct_addr(g, e->b).s, (int64_t)e->lo, (int64_t)e->value);
         return r;
     case IRX_SETOP:
         /* AND, OR, XOR, NOT of sets of more than one word, into the place c */
-        out(g, "    planc_setop(%s, %s, %s, %ldu, %ld);\n", direct_addr(g, e->a).s,
-            e->b ? direct_addr(g, e->b).s : "0u", direct_addr(g, e->c).s, (long)e->lo,
-            (long)e->value);
+        out(g, "    planc_setop(%s, %s, %s, %" PRId64 "u, %" PRId64 ");\n", direct_addr(g, e->a).s,
+            e->b ? direct_addr(g, e->b).s : "0u", direct_addr(g, e->c).s, (int64_t)e->lo,
+            (int64_t)e->value);
         return mk("planc_w1");
     case IRX_STORE:
         if (packed_is(e->b)) /* packed.inc: Wn PUTBF, BI SET1, W BICONV */
@@ -977,7 +978,7 @@ static txt gen_node(cg *g, const ir_expr *e)
             pr = place_prepare(g, e->b);
             out(g, "    planc_bit_put(%s, %s, %d);\n", array_base(g, e->b->a).s, pr.inner.s,
                 e->a->value ? 1 : 0);
-            return mk("0x%lxu", (unsigned long)(uint32_t)e->a->value);
+            return mk("0x%" PRIx64 "u", (uint64_t)(uint32_t)e->a->value);
         }
         pr = place_prepare(g, e->b);
         a = gen(g, e->a);
@@ -1053,8 +1054,8 @@ static txt gen_node(cg *g, const ir_expr *e)
         {
             /* IF = GO over; W MOVE W2.0B,W1.link; W1 =: W2.0B - nothing for NIL */
             out(g, "    if (%s != 0u) {\n", a.s);
-            out(g, "        planc_st4(%s + 0x%lxu, planc_ld4(%s));\n", a.s,
-                (unsigned long)(uint32_t)e->value, b.s);
+            out(g, "        planc_st4(%s + 0x%" PRIx64 "u, planc_ld4(%s));\n", a.s,
+                (uint64_t)(uint32_t)e->value, b.s);
             out(g, "        planc_st4(%s, %s);\n    }\n", b.s, a.s);
         }
         else
@@ -1069,7 +1070,8 @@ static txt gen_node(cg *g, const ir_expr *e)
              * otherwise (docs/measurements/backend-2026-10-11.md 1.13, corrected
              * 2026-10-12; runtime/planc_lib.c planc_remv). It differs from RM 6073. */
             out(g, "    planc_w2 = %s;\n    planc_w1 = %s;\n", b.s, a.s);
-            out(g, "    planc_w3 = 0x%lxu;\n    planc_k = 0;\n", (unsigned long)(uint32_t)e->value);
+            out(g, "    planc_w3 = 0x%" PRIx64 "u;\n    planc_k = 0;\n",
+                (uint64_t)(uint32_t)e->value);
             out(g, "    planc_%s(B);\n", e->kind == IRX_LIST_APPEND ? "appd" : "remv");
             after_call(g, e->handler, e->leave_slot);
         }
@@ -1094,19 +1096,19 @@ static txt gen_node(cg *g, const ir_expr *e)
             else if (e->b->kind == IRX_AT)
             {
                 target = operand(g, e->b->a, 4);
-                target = mk("(%s + 0x%lxu)", target.s, (unsigned long)(uint32_t)e->b->value);
+                target = mk("(%s + 0x%" PRIx64 "u)", target.s, (uint64_t)(uint32_t)e->b->value);
             }
             else
             {
-                target = mk("(B + 0x%lxu)", (unsigned long)(uint32_t)e->b->value);
+                target = mk("(B + 0x%" PRIx64 "u)", (uint64_t)(uint32_t)e->b->value);
             }
             if (e->a->kind == IRX_CONST)
             {
                 int w;
                 for (w = 0; w < 3; w++)
                 {
-                    out(g, "    planc_st4(%s + %du, 0x%lxu);\n", target.s, 4 * w,
-                        (unsigned long)(uint32_t)e->a->value);
+                    out(g, "    planc_st4(%s + %du, 0x%" PRIx64 "u);\n", target.s, 4 * w,
+                        (uint64_t)(uint32_t)e->a->value);
                 }
             }
             else
@@ -1122,7 +1124,7 @@ static txt gen_node(cg *g, const ir_expr *e)
         if (e->a->kind == IRX_AT)
         {
             source = is_operand(e->a->a, 4) ? operand(g, e->a->a, 4) : gen(g, e->a->a);
-            source = mk("(%s + 0x%lxu)", source.s, (unsigned long)(uint32_t)e->a->value);
+            source = mk("(%s + 0x%" PRIx64 "u)", source.s, (uint64_t)(uint32_t)e->a->value);
         }
         else if (e->a->kind == IRX_VAR || (e->a->kind == IRX_DESC && e->a->var))
         {
@@ -1130,7 +1132,7 @@ static txt gen_node(cg *g, const ir_expr *e)
         }
         else
         {
-            source = mk("(B + 0x%lxu)", (unsigned long)(uint32_t)e->a->value);
+            source = mk("(B + 0x%" PRIx64 "u)", (uint64_t)(uint32_t)e->a->value);
         }
         if (e->b->kind == IRX_AT)
         {
@@ -1138,7 +1140,7 @@ static txt gen_node(cg *g, const ir_expr *e)
             {
                 target = operand(g, e->b->a, 4);
             }
-            target = mk("(%s + 0x%lxu)", target.s, (unsigned long)(uint32_t)e->b->value);
+            target = mk("(%s + 0x%" PRIx64 "u)", target.s, (uint64_t)(uint32_t)e->b->value);
         }
         else if (e->b->kind == IRX_VAR || (e->b->kind == IRX_DESC && e->b->var))
         {
@@ -1146,10 +1148,10 @@ static txt gen_node(cg *g, const ir_expr *e)
         }
         else
         {
-            target = mk("(B + 0x%lxu)", (unsigned long)(uint32_t)e->b->value);
+            target = mk("(B + 0x%" PRIx64 "u)", (uint64_t)(uint32_t)e->b->value);
         }
-        out(g, "    planc_bmove(%s, %s, 0x%lxu);\n", source.s, target.s,
-            (unsigned long)(uint32_t)e->value);
+        out(g, "    planc_bmove(%s, %s, 0x%" PRIx64 "u);\n", source.s, target.s,
+            (uint64_t)(uint32_t)e->value);
         return mk("planc_w1");
     }
     case IRX_NEW:
@@ -1176,8 +1178,8 @@ static txt gen_node(cg *g, const ir_expr *e)
                 out(g, "    R = planc_ld4(B + 8u);\n");
                 gen_descriptor(g, e->a, "R + 20u");
             }
-            out(g, "    planc_w1 = 0x%lxu;\n    planc_%s(B);\n", (unsigned long)(uint32_t)e->value,
-                e->a ? "new" : "demand");
+            out(g, "    planc_w1 = 0x%" PRIx64 "u;\n    planc_%s(B);\n",
+                (uint64_t)(uint32_t)e->value, e->a ? "new" : "demand");
         }
         after_call(g, 0, e->leave_slot);
         r = new_temp(g);
@@ -1214,8 +1216,8 @@ static void text_span(cg *g, const ir_expr *e, txt *addr, txt *len)
         {
             refuse(g, "out of memory");
         }
-        *addr = mk("(D%d + 0x%lxu)", g->module, (unsigned long)at);
-        *len = mk("0x%lxu", (unsigned long)g->unit->strings[e->value].len);
+        *addr = mk("(D%d + 0x%" PRIx64 "u)", g->module, (uint64_t)at);
+        *len = mk("0x%" PRIx64 "u", (uint64_t)g->unit->strings[e->value].len);
     }
     else if (e->kind == IRX_ADDR_ARR && (e->a->kind == IRX_VAR || e->a->kind == IRX_LOCAL))
     {
@@ -1229,7 +1231,7 @@ static void text_span(cg *g, const ir_expr *e, txt *addr, txt *len)
         uint32_t size = e->a->size > 1 ? (uint32_t)e->a->size : 1u;
         first.value += e->lo * (int32_t)size;
         *addr = direct_addr(g, &first);
-        *len = mk("0x%lxu", (unsigned long)((uint32_t)(e->hi - e->lo + 1) * size));
+        *len = mk("0x%" PRIx64 "u", (uint64_t)((uint32_t)(e->hi - e->lo + 1) * size));
     }
     else if (e->kind == IRX_SUB_ARR && e->a->kind == IRX_ELEM && e->b->kind == IRX_CONST &&
              e->c->kind == IRX_CONST)
@@ -1239,9 +1241,9 @@ static void text_span(cg *g, const ir_expr *e, txt *addr, txt *len)
         prep pr = place_prepare(g, e->a);
         txt base = place_addr(g, e->a, pr);
         txt t = new_temp(g);
-        out(g, "    %s = %s + 0x%lxu;\n", t.s, base.s, (unsigned long)(uint32_t)e->b->value);
+        out(g, "    %s = %s + 0x%" PRIx64 "u;\n", t.s, base.s, (uint64_t)(uint32_t)e->b->value);
         *addr = t;
-        *len = mk("0x%lxu", (unsigned long)(uint32_t)(e->c->value - e->b->value + 1));
+        *len = mk("0x%" PRIx64 "u", (uint64_t)(uint32_t)(e->c->value - e->b->value + 1));
     }
     else if (e->kind == IRX_SUB_ARR && e->a->kind != IRX_ELEM)
     {
@@ -1266,9 +1268,9 @@ static void text_span(cg *g, const ir_expr *e, txt *addr, txt *len)
         prep pr = place_prepare(g, e->a);
         txt base = place_addr(g, e->a, pr);
         txt t = new_temp(g);
-        out(g, "    %s = %s + 0x%lxu;\n", t.s, base.s, (unsigned long)(uint32_t)e->lo);
+        out(g, "    %s = %s + 0x%" PRIx64 "u;\n", t.s, base.s, (uint64_t)(uint32_t)e->lo);
         *addr = t;
-        *len = mk("0x%lxu", (unsigned long)(uint32_t)(e->hi - e->lo + 1));
+        *len = mk("0x%" PRIx64 "u", (uint64_t)(uint32_t)(e->hi - e->lo + 1));
     }
     else
     {
@@ -1395,7 +1397,7 @@ static void gen_descriptor(cg *g, const ir_expr *e, const char *slot)
     {
         text_span(g, e, &a, &l);
         store_descriptor(g, slot, a.s, "0u",
-                         mk("0x%lxu", (unsigned long)(g->unit->strings[e->value].len - 1u)).s);
+                         mk("0x%" PRIx64 "u", (uint64_t)(g->unit->strings[e->value].len - 1u)).s);
     }
     else if (e->kind == IRX_DESC && e->var)
     {
@@ -1403,13 +1405,14 @@ static void gen_descriptor(cg *g, const ir_expr *e, const char *slot)
     }
     else if (e->kind == IRX_DESC)
     {
-        out(g, "    planc_bmove(B + 0x%lxu, %s, 12u);\n", (unsigned long)(uint32_t)e->value, slot);
+        out(g, "    planc_bmove(B + 0x%" PRIx64 "u, %s, 12u);\n", (uint64_t)(uint32_t)e->value,
+            slot);
     }
     else if (e->kind == IRX_ADDR_ARR && (e->a->kind == IRX_VAR || e->a->kind == IRX_LOCAL))
     {
         store_descriptor(g, slot, direct_addr(g, e->a).s,
-                         mk("0x%lxu", (unsigned long)(uint32_t)e->lo).s,
-                         mk("0x%lxu", (unsigned long)(uint32_t)e->hi).s);
+                         mk("0x%" PRIx64 "u", (uint64_t)(uint32_t)e->lo).s,
+                         mk("0x%" PRIx64 "u", (uint64_t)(uint32_t)e->hi).s);
     }
     else
     {
@@ -1475,9 +1478,9 @@ static void after_call(cg *g, int handler, uint32_t leave_slot)
          * inside a routine, the flag still set (probe BE15) */
         g->uses_dispatch = 1;
         out(g,
-            "    if (planc_k) {\n        ret = planc_ld4(B + 0x%lxu);\n"
+            "    if (planc_k) {\n        ret = planc_ld4(B + 0x%" PRIx64 "u);\n"
             "        goto planc_dispatch;\n    }\n",
-            (unsigned long)leave_slot);
+            (uint64_t)leave_slot);
     }
     else if (handler)
     {
@@ -1599,7 +1602,7 @@ static void gen_mon_call(cg *g, const ir_expr *e)
     {
         t = push_ftemp(g);
         taken++;
-        out(g, "    planc_st4(B + %du, 0x%lxu);\n", t, (unsigned long)(uint32_t)e->a->value);
+        out(g, "    planc_st4(B + %du, 0x%" PRIx64 "u);\n", t, (uint64_t)(uint32_t)e->a->value);
         out(g, "    %s = B + %du;\n", ops[count].s, t);
     }
     else if (e->a->kind == IRX_VAR || e->a->kind == IRX_LOCAL)
@@ -1741,7 +1744,7 @@ static txt gen_call(cg *g, const ir_expr *e)
     for (i = 0; i < e->nargs; i++)
     {
         const ir_arg *a = &e->args[i];
-        snprintf(slot, sizeof slot, "%s + %luu", base, (unsigned long)a->offset);
+        snprintf(slot, sizeof slot, "%s + %" PRIu64 "u", base, (uint64_t)a->offset);
         if (a->mode == IRA_DESC && have[i])
         {
             store_descriptor(g, slot, desc[i][0].s, desc[i][1].s, desc[i][2].s);
@@ -1811,8 +1814,8 @@ static txt gen_call(cg *g, const ir_expr *e)
                 refuse(g, "a WRITE parameter that is not a plain data-element");
                 continue;
             }
-            out(g, "    planc_st%d(%s, planc_ld%d(%s + %luu));\n", a->size, direct_addr(g, a->e).s,
-                a->size, base, (unsigned long)a->offset);
+            out(g, "    planc_st%d(%s, planc_ld%d(%s + %" PRIu64 "u));\n", a->size,
+                direct_addr(g, a->e).s, a->size, base, (uint64_t)a->offset);
         }
     }
     return r;
@@ -1858,8 +1861,8 @@ static void gen_output(cg *g, const ir_stmt *s)
         prep pr = place_prepare(g, s->e2->a);
         d[0] = new_temp(g);
         out(g, "    %s = %s;\n", d[0].s, place_addr(g, s->e2->a, pr).s);
-        d[1] = mk("0x%lxu", (unsigned long)(uint32_t)s->e2->lo);
-        d[2] = mk("0x%lxu", (unsigned long)(uint32_t)s->e2->hi);
+        d[1] = mk("0x%" PRIx64 "u", (uint64_t)(uint32_t)s->e2->lo);
+        d[2] = mk("0x%" PRIx64 "u", (uint64_t)(uint32_t)s->e2->hi);
         sub = 1;
     }
     out(g, "    R = planc_ld4(B + 8u);\n");
@@ -1980,7 +1983,7 @@ static void gen_statement(cg *g, const ir_stmt *s)
         /* ENTD and L =: B.x: the return address into a slot of the frame (CP 2.4) */
         g->ftemp_floor = g->max_ftemps;
         define_label(g, s->label);
-        out(g, "    planc_st4(B + 0x%lxu, ret);\n", (unsigned long)s->slot);
+        out(g, "    planc_st4(B + 0x%" PRIx64 "u, ret);\n", (uint64_t)s->slot);
         if (s->e)
         { /* a handler: W1 =: B.14B, the error value (CP 6.7) */
             if (s->e->kind != IRX_VAR && s->e->kind != IRX_LOCAL)
@@ -2052,8 +2055,8 @@ static void gen_statement(cg *g, const ir_stmt *s)
             out(g, "    planc_k = 0;\n"); /* CLRK (CP 2.4) */
         }
         g->uses_dispatch = 1;
-        out(g, "    ret = planc_ld4(B + 0x%lxu);\n    goto planc_dispatch;\n",
-            (unsigned long)s->slot); /* JUMPG B.x */
+        out(g, "    ret = planc_ld4(B + 0x%" PRIx64 "u);\n    goto planc_dispatch;\n",
+            (uint64_t)s->slot); /* JUMPG B.x */
         return;
     default:
         /* every kind of ir.h is handled above; a new kind must get a case, and until it
@@ -2079,7 +2082,7 @@ static void put_body(cg *g, const char *body)
             /* the line is the byte 1, a label number and a newline (written at the
              * out(g, "\001%d\n") call); a line without digits names no label */
             char *num_end = NULL;
-            long num = strtol(p + 1, &num_end, 10);
+            int64_t num = strtol(p + 1, &num_end, 10);
             int id = (num_end != p + 1 && num >= 0 && num <= INT_MAX) ? (int)num : -1;
             if (id >= 0 && (size_t)id < g->label_cap && g->label_used[id])
             {
@@ -2134,8 +2137,8 @@ static void emit_routine(cg *g, const ir_routine *rt)
     demand = g->ftemp_base + (4u * (uint32_t)g->max_ftemps);
 
     fn_name(g, rt, name, sizeof name);
-    out(g, "\n/* %s %s (line %lu) */\n", rt->is_main ? "PROGRAM" : "ROUTINE", rt->name,
-        (unsigned long)(rt->body ? rt->body->line : 0));
+    out(g, "\n/* %s %s (line %" PRIu64 ") */\n", rt->is_main ? "PROGRAM" : "ROUTINE", rt->name,
+        (uint64_t)(rt->body ? rt->body->line : 0));
     out(g, "%svoid %s(uint32_t pb)\n{\n", rt->exported ? "" : "static ", name);
     out(g, "    uint32_t B = 0, R = 0, ret = 0;\n");
     if (g->temps)
@@ -2148,7 +2151,7 @@ static void emit_routine(cg *g, const ir_routine *rt)
     }
     if (g->word_end) /* the real compiler's frame words of part results */
     {
-        out(g, "    uint32_t fw[%lu] = { 0 };\n", (unsigned long)g->word_end);
+        out(g, "    uint32_t fw[%" PRIu64 "] = { 0 };\n", (uint64_t)g->word_end);
     }
     out(g, "    (void)B;\n    (void)R;\n    (void)ret;\n");
     if (rt->exported || rt->is_main)
@@ -2169,8 +2172,8 @@ static void emit_routine(cg *g, const ir_routine *rt)
             return;
         }
         out(g, "    (void)pb;\n");
-        out(g, "    B = planc_init(%s, %luu, %luu);\n", var_addr(g, rt->stack, 0).s,
-            (unsigned long)demand, (unsigned long)rt->stack->size);
+        out(g, "    B = planc_init(%s, %" PRIu64 "u, %" PRIu64 "u);\n", var_addr(g, rt->stack, 0).s,
+            (uint64_t)demand, (uint64_t)rt->stack->size);
     }
     else if (rt->stack)
     {
@@ -2181,21 +2184,23 @@ static void emit_routine(cg *g, const ir_routine *rt)
          * value slot (rt->param_bytes). A STANDARD routine copies nothing - there the
          * CALL itself fills the slots, which planc_entm does (has_operands)
          * (docs/measurements/backend-2026-10-11.md 1.18). */
-        out(g, "    B = planc_entm(pb, %s, %luu, %luu, %d);\n", var_addr(g, rt->stack, 0).s,
-            (unsigned long)demand, (unsigned long)rt->stack->size, rt->standard ? 1 : 0);
+        out(g, "    B = planc_entm(pb, %s, %" PRIu64 "u, %" PRIu64 "u, %d);\n",
+            var_addr(g, rt->stack, 0).s, (uint64_t)demand, (uint64_t)rt->stack->size,
+            rt->standard ? 1 : 0);
         if (rt->param_bytes) /* R := B.0B; R := R.10B; BY BMOVE R.24B,B.24B,n */
         {
-            out(g, "    planc_bmove(planc_ld4(planc_ld4(B) + 8u) + 20u, B + 20u, %luu);\n",
-                (unsigned long)rt->param_bytes);
+            out(g, "    planc_bmove(planc_ld4(planc_ld4(B) + 8u) + 20u, B + 20u, %" PRIu64 "u);\n",
+                (uint64_t)rt->param_bytes);
         }
     }
     else
     {
-        out(g, "    B = planc_ents(pb, %luu, %d);\n", (unsigned long)demand, rt->standard ? 1 : 0);
+        out(g, "    B = planc_ents(pb, %" PRIu64 "u, %d);\n", (uint64_t)demand,
+            rt->standard ? 1 : 0);
     }
     if (!rt->is_main && rt->in_slot >= 0) /* W1 =: B.x - the in-value (CP 2.2) */
     {
-        out(g, "    planc_st%d(B + %ldu, planc_w1);\n", rt->in_size, (long)rt->in_slot);
+        out(g, "    planc_st%d(B + %" PRId64 "u, planc_w1);\n", rt->in_size, (int64_t)rt->in_slot);
     }
     put_body(g, body);
     free(body);
@@ -2297,7 +2302,7 @@ static uint32_t string_layout(cg *g, const ir_unit *u, uint32_t *off)
     uint32_t at = (u->data_size + 3u) / 4u * 4u;
     size_t n = u->nstrings;
     size_t i;
-    long *next = n ? (long *)malloc(n * sizeof *next) : NULL;
+    ptrdiff_t *next = n ? (ptrdiff_t *)malloc(n * sizeof *next) : NULL;
     unsigned char *is_next = n ? (unsigned char *)calloc(n, 1) : NULL;
     unsigned char *placed = n ? (unsigned char *)calloc(n, 1) : NULL;
     int pass;
@@ -2325,7 +2330,7 @@ static uint32_t string_layout(cg *g, const ir_unit *u, uint32_t *off)
     {
         for (i = 0; i < n; i++)
         {
-            long j = (long)i;
+            ptrdiff_t j = (ptrdiff_t)i;
             if (placed[i] || (pass == 0 && is_next[i]))
             {
                 continue;
@@ -2360,14 +2365,14 @@ static void emit_declarations(cg *g, const ir_unit *u)
         cname(v->name, name, sizeof name);
         if (v->external)
         {
-            out(g, "static uint32_t X%d_%lu;        /* imported: %s */\n", g->module,
-                (unsigned long)i, v->name);
+            out(g, "static uint32_t X%d_%" PRIu64 ";        /* imported: %s */\n", g->module,
+                (uint64_t)i, v->name);
             out(g, "uint32_t planc_x_%s(void);\n", name);
         }
         else if (v->init && v->size)
         {
-            out(g, "static const uint8_t I%d_%lu[%lu] = { /* %s */", g->module, (unsigned long)i,
-                (unsigned long)v->size, v->name);
+            out(g, "static const uint8_t I%d_%" PRIu64 "[%" PRIu64 "] = { /* %s */", g->module,
+                (uint64_t)i, (uint64_t)v->size, v->name);
             emit_bytes(g, v->init, v->size);
             out(g, "};\n");
         }
@@ -2378,8 +2383,8 @@ static void emit_declarations(cg *g, const ir_unit *u)
         {
             continue;
         }
-        out(g, "static const uint8_t S%d_%lu[%lu] = {", g->module, (unsigned long)i,
-            (unsigned long)u->strings[i].len);
+        out(g, "static const uint8_t S%d_%" PRIu64 "[%" PRIu64 "] = {", g->module, (uint64_t)i,
+            (uint64_t)u->strings[i].len);
         emit_bytes(g, (const uint8_t *)u->strings[i].text, u->strings[i].len);
         out(g, "};\n");
     }
@@ -2407,22 +2412,22 @@ static void emit_placing(cg *g, const ir_unit *u)
     uint32_t end = string_layout(g, u, off);
     size_t i;
 
-    out(g, "    D%d = planc_place(%luu);\n", g->module, (unsigned long)end);
+    out(g, "    D%d = planc_place(%" PRIu64 "u);\n", g->module, (uint64_t)end);
     for (i = 0; i < u->nvars; i++)
     {
         const ir_var *v = &u->vars[i];
         if (!v->external && v->init && v->size)
         {
-            out(g, "    planc_load(D%d + %luu, I%d_%lu, %luu);\n", g->module,
-                (unsigned long)v->offset, g->module, (unsigned long)i, (unsigned long)v->size);
+            out(g, "    planc_load(D%d + %" PRIu64 "u, I%d_%" PRIu64 ", %" PRIu64 "u);\n",
+                g->module, (uint64_t)v->offset, g->module, (uint64_t)i, (uint64_t)v->size);
         }
     }
     for (i = 0; i < u->nstrings; i++)
     {
         if (u->strings[i].len)
         {
-            out(g, "    planc_load(D%d + %luu, S%d_%lu, %luu);\n", g->module, (unsigned long)off[i],
-                g->module, (unsigned long)i, (unsigned long)u->strings[i].len);
+            out(g, "    planc_load(D%d + %" PRIu64 "u, S%d_%" PRIu64 ", %" PRIu64 "u);\n",
+                g->module, (uint64_t)off[i], g->module, (uint64_t)i, (uint64_t)u->strings[i].len);
         }
     }
     free(off);
@@ -2475,7 +2480,7 @@ char *c_emit_facts(const ir_unit *unit, size_t *len, const char **why, ir_facts 
         {
             if (u->vars[i].external)
             {
-                out(g, "    X%d_%lu = planc_x_%s();\n", g->module, (unsigned long)i,
+                out(g, "    X%d_%" PRIu64 " = planc_x_%s();\n", g->module, (uint64_t)i,
                     cname(u->vars[i].name, name, sizeof name));
             }
         }

@@ -413,7 +413,7 @@ int xsrv_step(xsrv *s, int timeout_ms)
     {
         connection *c;
         uint8_t chunk[4096];
-        long got;
+        ptrdiff_t got;
         if (!ready[i])
         {
             continue;

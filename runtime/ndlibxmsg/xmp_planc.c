@@ -95,7 +95,7 @@ static xcl *connection(void)
     if (!client)
     {
         const char *text = getenv("PLANC_XMSG_PORT");
-        unsigned long port = text && text[0] ? strtoul(text, NULL, 10) : DEFAULT_TCP_PORT;
+        uint32_t port = text && text[0] ? strtoul(text, NULL, 10) : DEFAULT_TCP_PORT;
         client = xcl_connect((uint16_t)port);
         if (client)
         {

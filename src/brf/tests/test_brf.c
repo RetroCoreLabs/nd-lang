@@ -11,6 +11,7 @@
  *
  * Exit status: 0 if every check held, 1 otherwise.
  */
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -36,15 +37,15 @@ static void check_bytes(int line, const uint8_t *got, size_t ngot, const uint8_t
     size_t i;
     if (ngot != nwant)
     {
-        printf("    %s:%d: %lu bytes, want %lu\n", __FILE__, line, (unsigned long)ngot,
-               (unsigned long)nwant);
+        printf("    %s:%d: %" PRIu64 " bytes, want %" PRIu64 "\n", __FILE__, line, (uint64_t)ngot,
+               (uint64_t)nwant);
         failed++;
     }
     for (i = 0; i < ngot && i < nwant; i++)
     {
         if (got[i] != want[i])
         {
-            printf("    %s:%d: byte %lXH is %02X, want %02X\n", __FILE__, line, (unsigned long)i,
+            printf("    %s:%d: byte %" PRIX64 "H is %02X, want %02X\n", __FILE__, line, (uint64_t)i,
                    got[i], want[i]);
             failed++;
             return;

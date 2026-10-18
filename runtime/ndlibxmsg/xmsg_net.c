@@ -169,7 +169,7 @@ int xn_recv_all(xn_sock s, void *data, size_t n)
     return 0;
 }
 
-long xn_recv_some(xn_sock s, void *data, size_t n)
+ptrdiff_t xn_recv_some(xn_sock s, void *data, size_t n)
 {
     int got;
     int would_block;

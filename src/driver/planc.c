@@ -59,6 +59,7 @@
  * in that case.
  */
 #include <ctype.h>
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -290,7 +291,7 @@ int main(int argc, char **argv)
         else if (strcmp(argv[a], "--max-illegal-characters") == 0)
         {
             char *end = NULL;
-            long n;
+            int64_t n;
             if (++a >= argc)
             {
                 usage();
@@ -362,8 +363,8 @@ int main(int argc, char **argv)
     diags = planc_diagnostics(res, &ndiags);
     for (i = 0; i < ndiags; i++)
     {
-        fprintf(stderr, "%s:%lu: %s\n", diags[i].file ? diags[i].file : in_path,
-                (unsigned long)diags[i].line, diags[i].text);
+        fprintf(stderr, "%s:%" PRIu64 ": %s\n", diags[i].file ? diags[i].file : in_path,
+                (uint64_t)diags[i].line, diags[i].text);
     }
     if (unit == NULL)
     {
