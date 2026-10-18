@@ -4279,11 +4279,12 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
         {
             a->size = 4;
         }
-        if ((e = fold_constants(lw, n,
-                                key[0] == 'A' ? IRX_ABS
-                                : a->is_bool  ? IRX_BNOT
-                                              : IRX_INV,
-                                IRC_EQ, a, NULL)) != NULL)
+        e = fold_constants(lw, n,
+                           key[0] == 'A' ? IRX_ABS
+                           : a->is_bool  ? IRX_BNOT
+                                         : IRX_INV,
+                           IRC_EQ, a, NULL);
+        if (e != NULL)
         {
             return e; /* of a constant: see fold_constants */
         }
@@ -4342,7 +4343,8 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
             refuse(lw, n, "an operator between a BOOLEAN and a number");
             return NULL;
         }
-        if ((e = fold_constants(lw, n, k, IRC_EQ, a, b)) != NULL)
+        e = fold_constants(lw, n, k, IRC_EQ, a, b);
+        if (e != NULL)
         {
             return e; /* between constants: see fold_constants */
         }
@@ -4561,7 +4563,8 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
             {
                 return NULL;
             }
-            if ((e = fold_constants(lw, n, k, IRC_EQ, a, b)) != NULL)
+            e = fold_constants(lw, n, k, IRC_EQ, a, b);
+            if (e != NULL)
             {
                 return e; /* between constants: see fold_constants */
             }
