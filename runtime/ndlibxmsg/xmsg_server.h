@@ -20,19 +20,51 @@ enum
 
 typedef struct xsrv xsrv;
 
-/* Starts listening on the loopback address. `tcp_port` 0 lets the system choose;
- * the port in use is xsrv_tcp_port(). NULL if the port is taken. */
+/**
+ * @brief Starts listening on the loopback address.
+ * @param system_number the number of the system the kernel stands for.
+ * @param tcp_port the port; 0 lets the system choose (the port in use is
+ *        xsrv_tcp_port()).
+ * @return the server, or NULL if the port is taken.
+ */
 xsrv *xsrv_new(uint32_t system_number, uint16_t tcp_port);
+
+/**
+ * @brief Drops every connection, closes the listener and frees the kernel and the server.
+ * @param s the server.
+ */
 void xsrv_free(xsrv *s);
 
+/**
+ * @brief The port the server listens on.
+ * @param s the server.
+ * @return the TCP port.
+ */
 uint16_t xsrv_tcp_port(const xsrv *s);
 
-/* One round: waits up to `timeout_ms` for a connection or a request, and handles
- * everything that is there. Returns the number of requests handled, or -1 on a fault. */
+/**
+ * @brief One round: waits for a connection or a request, and handles everything that is
+ * there.
+ * @param s the server.
+ * @param timeout_ms the longest time to wait, in milliseconds.
+ * @return the number of requests handled, or -1 on a fault.
+ */
 int xsrv_step(xsrv *s, int timeout_ms);
 
 /* For the log and the tests. */
+
+/**
+ * @brief How many connections are open.
+ * @param s the server.
+ * @return the number of connections.
+ */
 uint32_t xsrv_connections(const xsrv *s);
+
+/**
+ * @brief The kernel behind the server.
+ * @param s the server.
+ * @return the kernel.
+ */
 struct xmk *xsrv_kernel(xsrv *s);
 
 #endif

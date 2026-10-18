@@ -88,9 +88,9 @@ void planc_demand(uint32_t b)
 void planc_new(uint32_t pb)
 {
     uint32_t r = planc_ld4(pb + 8u), size = planc_w1;
-    uint32_t base = planc_ld4(r + 20u) + 4u * planc_ld4(r + 24u);
-    uint32_t limit = planc_ld4(r + 20u) + 4u * planc_ld4(r + 28u);
-    uint32_t words = (size + 3u) / 4u, head = base + 8u + 4u * (size & 15u);
+    uint32_t base = planc_ld4(r + 20u) + (4u * planc_ld4(r + 24u));
+    uint32_t limit = planc_ld4(r + 20u) + (4u * planc_ld4(r + 28u));
+    uint32_t words = (size + 3u) / 4u, head = base + 8u + (4u * (size & 15u));
     uint32_t top, cell, p, i;
 
     if (planc_ld4(base) == 0u)
@@ -99,7 +99,7 @@ void planc_new(uint32_t pb)
         planc_st4(base + 4u, limit);
         for (i = 0; i < 16u; i++)
         {
-            planc_st4(base + 8u + 4u * i, 0u);
+            planc_st4(base + 8u + (4u * i), 0u);
         }
     }
     top = planc_ld4(base);
@@ -126,7 +126,7 @@ void planc_new(uint32_t pb)
     {
         uint32_t next;
         p = top;
-        next = p + 8u + 4u * words;
+        next = p + 8u + (4u * words);
         if (next < top || next > limit)
         {
             planc_w1 = 0u;
@@ -139,7 +139,7 @@ void planc_new(uint32_t pb)
     planc_st4(p, base);
     for (i = 0; i < words; i++)
     {
-        planc_st4(p + 8u + 4u * i, 0u);
+        planc_st4(p + 8u + (4u * i), 0u);
     }
     planc_w1 = p + 8u;
     planc_k = 0; /* RET */
@@ -159,7 +159,7 @@ void planc_dispose(uint32_t pb)
     {
         return;
     }
-    head = base + 8u + 4u * (planc_ld4(p + 4u) & 15u);
+    head = base + 8u + (4u * (planc_ld4(p + 4u) & 15u));
     planc_st4(p, planc_ld4(head));
     planc_st4(head, p);
 }

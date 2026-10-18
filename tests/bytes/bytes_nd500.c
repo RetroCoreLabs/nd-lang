@@ -149,7 +149,13 @@ static uint8_t *read_file(const char *path, size_t *len)
     {
         return NULL;
     }
-    if (fseek(f, 0, SEEK_END) != 0 || (size = ftell(f)) < 0 || fseek(f, 0, SEEK_SET) != 0)
+    if (fseek(f, 0, SEEK_END) != 0)
+    {
+        fclose(f);
+        return NULL;
+    }
+    size = ftell(f);
+    if (size < 0 || fseek(f, 0, SEEK_SET) != 0)
     {
         fclose(f);
         return NULL;
@@ -558,13 +564,18 @@ static void read_listing(listing *L, const char *path)
                     {
                         if (L->nplaces == cap)
                         {
+                            list_place *grown;
+
                             cap = cap ? cap * 2 : 256;
-                            L->places = (list_place *)realloc(L->places, cap * sizeof *L->places);
-                            if (L->places == NULL)
+                            grown = (list_place *)realloc(L->places, cap * sizeof *L->places);
+                            if (grown == NULL)
                             {
+                                free(L->places);
+                                L->places = NULL;
                                 L->nplaces = 0;
                                 return;
                             }
+                            L->places = grown;
                         }
                         L->places[L->nplaces].area = mode;
                         L->places[L->nplaces].offset =
@@ -821,9 +832,13 @@ static void show_instructions(const char *who, const char *work, const char *tag
     }
     snprintf(path, sizeof path, "%s.%s.pseg", work, tag);
     snprintf(dis, sizeof dis, "%s.%s.dis", work, tag);
-    if (write_file(path, prog, len) != 0 ||
-        run("\"%s\" -a -x -noansi \"%s\" > \"%s\" 2>&1", disassembler, path, dis) != 0 ||
-        (text = (char *)read_file(dis, &tlen)) == NULL)
+    text = NULL;
+    if (write_file(path, prog, len) == 0 &&
+        run("\"%s\" -a -x -noansi \"%s\" > \"%s\" 2>&1", disassembler, path, dis) == 0)
+    {
+        text = (char *)read_file(dis, &tlen);
+    }
+    if (text == NULL)
     {
         printf("      %s: nd500-dis gave nothing for %s\n", who, path);
         return;
@@ -995,7 +1010,7 @@ static int hex_bytes(const char **pp, uint8_t *out, unsigned cap, unsigned *n)
         {
             return 0;
         }
-        out[(*n)++] = (uint8_t)(hi * 16 + lo);
+        out[(*n)++] = (uint8_t)((hi * 16) + lo);
         p += 2;
     }
     *pp = p;
@@ -1688,9 +1703,10 @@ static char *read_bugs_file(void)
 static int run_list(const char *file, int is_open, const char *bugs, int *matched, int *open,
                     int *failed)
 {
-    char path[1024], line[16384],
-        first
-            [1300]; /* a line with places is long; room for a 1100 byte path and the words round it */
+    char path[1024];
+    char line[16384];
+    /* a line with places is long; room for a 1100 byte path and the words round it */
+    char first[1300];
     static place places[MAX_PLACES];
     const char *detail_env = getenv("BYTES_DETAIL");
     FILE *f;

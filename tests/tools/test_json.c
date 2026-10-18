@@ -39,11 +39,11 @@ static void buffer_grows(void)
     sbuf_adds(&b, "end");
     sbuf_addc(&b, '!');
     CHECK_INT(b.failed, 0);
-    CHECK_INT(b.len, 10 * 2 + 90 * 3 + 900 * 4 + 4);
+    CHECK_INT(b.len, (10 * 2) + (90 * 3) + (900 * 4) + 4);
     CHECK(strncmp(b.data, "0,1,2,3,", 8) == 0);
     CHECK_STR(b.data + b.len - 8, "999,end!");
     taken = sbuf_take(&b, &len);
-    CHECK_INT(len, 10 * 2 + 90 * 3 + 900 * 4 + 4);
+    CHECK_INT(len, (10 * 2) + (90 * 3) + (900 * 4) + 4);
     CHECK_INT(b.len, 0); /* empty again, and usable */
     CHECK_STR(b.data, "");
     free(taken);
@@ -250,7 +250,7 @@ static void refuses_deep_nesting_without_crashing(void)
     };
     char *text = (char *)malloc(DEEP + 1);
     json_value *v;
-    char ok[2 * 50 + 1];
+    char ok[(2 * 50) + 1];
     int i;
 
     CHECK(text != NULL);
@@ -315,11 +315,11 @@ static void survives_random_bytes(void)
         size_t n, i;
         json_value *v;
 
-        seed = seed * 1103515245UL + 12345UL;
+        seed = (seed * 1103515245UL) + 12345UL;
         n = (size_t)((seed >> 16) % sizeof text);
         for (i = 0; i < n; i++)
         {
-            seed = seed * 1103515245UL + 12345UL;
+            seed = (seed * 1103515245UL) + 12345UL;
             text[i] = alphabet[(seed >> 16) % (sizeof alphabet - 1)];
         }
         v = json_parse(text, n, NULL, NULL);

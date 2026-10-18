@@ -12,18 +12,31 @@
 #include <stdint.h>
 
 /* VTM */
-void planc_p_VTPCUR(uint32_t pb); /* cursor position                                */
-void planc_p_VTDSCR(uint32_t pb); /* viewport                                       */
-void planc_p_VTCREC(uint32_t pb); /* clear a rectangle                              */
-void planc_p_VTWBUF(uint32_t pb); /* flush                                          */
-void planc_p_VTINBT(uint32_t pb); /* read one key                                   */
+
+/** @brief VTPCUR: cursor position. @param pb the frame of the caller. */
+void planc_p_VTPCUR(uint32_t pb);
+/** @brief VTDSCR: viewport. @param pb the frame of the caller. */
+void planc_p_VTDSCR(uint32_t pb);
+/** @brief VTCREC: clear a rectangle. @param pb the frame of the caller. */
+void planc_p_VTCREC(uint32_t pb);
+/** @brief VTWBUF: flush. @param pb the frame of the caller. */
+void planc_p_VTWBUF(uint32_t pb);
+/** @brief VTINBT: read one key. @param pb the frame of the caller. */
+void planc_p_VTINBT(uint32_t pb);
 
 /* PLANC-SCREEN-H (SCREEN:SYMB) */
-void planc_p_BYTDIS(uint32_t pb);      /* display bytes at a position                    */
-void planc_p_INTDIS(uint32_t pb);      /* display an integer                             */
-void planc_p_FRAME(uint32_t pb);       /* a frame of line drawing characters             */
-void planc_p_FULLBAR(uint32_t pb);     /* a bar of dashes                                */
-void planc_p_BLANKSCREEN(uint32_t pb); /* clear the screen                               */
-void planc_p_RESETSCREEN(uint32_t pb); /* give the terminal back                         */
+
+/** @brief BYTDIS: display bytes at a position. @param pb the frame of the caller. */
+void planc_p_BYTDIS(uint32_t pb);
+/** @brief INTDIS: display an integer. @param pb the frame of the caller. */
+void planc_p_INTDIS(uint32_t pb);
+/** @brief FRAME: a frame of line drawing characters. @param pb the frame of the caller. */
+void planc_p_FRAME(uint32_t pb);
+/** @brief FULLBAR: a bar of dashes. @param pb the frame of the caller. */
+void planc_p_FULLBAR(uint32_t pb);
+/** @brief BLANKSCREEN: clear the screen. @param pb the frame of the caller. */
+void planc_p_BLANKSCREEN(uint32_t pb);
+/** @brief RESETSCREEN: give the terminal back. @param pb the frame of the caller. */
+void planc_p_RESETSCREEN(uint32_t pb);
 
 #endif

@@ -137,11 +137,11 @@ static uint32_t frame_of(uint32_t pb)
 }
 static uint32_t arg(uint32_t r, unsigned i)
 {
-    return planc_ld4(r + ARG_BASE + 4u * i);
+    return planc_ld4(r + ARG_BASE + (4u * i));
 }
 static void set_arg(uint32_t r, unsigned i, uint32_t v)
 {
-    planc_st4(r + ARG_BASE + 4u * i, v);
+    planc_st4(r + ARG_BASE + (4u * i), v);
 }
 
 /* A library routine ends with the status as its out-value and K clear (ND5 8154). */
@@ -165,7 +165,7 @@ static void bytes_arg(uint32_t r, unsigned i, uint32_t *at, uint32_t *length)
 
 static uint32_t ident_of(int slot)
 {
-    return IDENT_BASE + IDENT_STEP * (uint32_t)slot;
+    return IDENT_BASE + (IDENT_STEP * (uint32_t)slot);
 }
 
 static int slot_of(uint32_t ident)
@@ -630,7 +630,7 @@ void planc_p_XMPBLET(uint32_t pb)
 {
     uint32_t r = frame_of(pb), buf, buf_length, name, name_length, system, system_length;
     uint32_t room, at, params;
-    uint8_t letter[XW_NAME_MAX * 2 + 16];
+    uint8_t letter[(XW_NAME_MAX * 2) + 16];
     bytes_arg(r, 0, &buf, &buf_length);
     room = arg(r, 3);
     bytes_arg(r, 6, &system, &system_length);

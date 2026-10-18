@@ -350,7 +350,7 @@ void planc_uti4(uint32_t pb)
                 break;
             }
         }
-        digits = (uint32_t)top / 3u + 1u;
+        digits = ((uint32_t)top / 3u) + 1u;
         if (width == 0u)
         {
             width = digits;
@@ -659,7 +659,7 @@ void planc_ini4(uint32_t pb)
             goto done;
         }
         started = 1; /* IN 0408, 0499    */
-        acc = octal ? (acc << 3) + ((uint32_t)c & 7u) : acc * 10u + ((uint32_t)c & 0xFu);
+        acc = octal ? (acc << 3) + ((uint32_t)c & 7u) : (acc * 10u) + ((uint32_t)c & 0xFu);
     next:
         if (++i > last) /* IN 0418, 04AB    */
         {

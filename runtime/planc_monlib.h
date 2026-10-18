@@ -11,21 +11,37 @@
 
 #include <stdint.h>
 
-void planc_p_MON1(uint32_t pb);  /* INBIT:  one byte from a device                  */
-void planc_p_MON2(uint32_t pb);  /* OUTBIT: one byte to a device                    */
-void planc_p_MON3(uint32_t pb);  /* ECHOM:  echo strategy                           */
-void planc_p_MON4(uint32_t pb);  /* BRKM:   break strategy                          */
-void planc_p_MON11(uint32_t pb); /* TIME:   basic time units                        */
-void planc_p_MON16(uint32_t pb); /* MGTIY:  terminal type                           */
-void planc_p_MON17(uint32_t pb); /* MSTIY:  set terminal type                       */
-void planc_p_MON43(uint32_t pb); /* CLOSE                                           */
-void planc_p_MON50(uint32_t pb); /* OPEN                                            */
-void planc_p_MON66(uint32_t pb); /* ISIZE:  bytes waiting in the input buffer       */
-void planc_p_MON71(uint32_t pb); /* DESCF:  take the escape key away from SINTRAN   */
-void planc_p_MON72(uint32_t pb); /* EESCF:  give it back                            */
-void planc_p_MN104(uint32_t pb); /* HOLD:   suspend the program                     */
-void planc_p_MN113(uint32_t pb); /* CLOCK:  the date and time                       */
-void planc_p_MN117(uint32_t pb); /* RFILE:  read from a file                        */
-void planc_p_MN120(uint32_t pb); /* WFILE:  write to a file                         */
+/** @brief INBIT: one byte from a device. @param pb the frame of the caller. */
+void planc_p_MON1(uint32_t pb);
+/** @brief OUTBIT: one byte to a device. @param pb the frame of the caller. */
+void planc_p_MON2(uint32_t pb);
+/** @brief ECHOM: echo strategy. @param pb the frame of the caller. */
+void planc_p_MON3(uint32_t pb);
+/** @brief BRKM: break strategy. @param pb the frame of the caller. */
+void planc_p_MON4(uint32_t pb);
+/** @brief TIME: basic time units. @param pb the frame of the caller. */
+void planc_p_MON11(uint32_t pb);
+/** @brief MGTIY: terminal type. @param pb the frame of the caller. */
+void planc_p_MON16(uint32_t pb);
+/** @brief MSTIY: set terminal type. @param pb the frame of the caller. */
+void planc_p_MON17(uint32_t pb);
+/** @brief CLOSE. @param pb the frame of the caller. */
+void planc_p_MON43(uint32_t pb);
+/** @brief OPEN. @param pb the frame of the caller. */
+void planc_p_MON50(uint32_t pb);
+/** @brief ISIZE: bytes waiting in the input buffer. @param pb the frame of the caller. */
+void planc_p_MON66(uint32_t pb);
+/** @brief DESCF: take the escape key away from SINTRAN. @param pb the frame of the caller. */
+void planc_p_MON71(uint32_t pb);
+/** @brief EESCF: give the escape key back. @param pb the frame of the caller. */
+void planc_p_MON72(uint32_t pb);
+/** @brief HOLD: suspend the program. @param pb the frame of the caller. */
+void planc_p_MN104(uint32_t pb);
+/** @brief CLOCK: the date and time. @param pb the frame of the caller. */
+void planc_p_MN113(uint32_t pb);
+/** @brief RFILE: read from a file. @param pb the frame of the caller. */
+void planc_p_MN117(uint32_t pb);
+/** @brief WFILE: write to a file. @param pb the frame of the caller. */
+void planc_p_MN120(uint32_t pb);
 
 #endif
