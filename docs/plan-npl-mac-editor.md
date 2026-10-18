@@ -269,13 +269,11 @@ repository with the same extension; it stays or is archived, the owner's call.
 
 ## Phase 10: NPL training documentation for new developers (owner, 2026-10-18)
 
-Done 2026-10-18: `docs/tutorial-npl` has an index and 14 chapters (hello to the editor), 58 examples in `tests/npl/tutorial` run on the real compiler, and the
-test `npl_tutorial` (`tests/npl/tutorial/check.js`) checks every block against its file and our `npl` against the real compiler on all examples.
+Done 2026-10-18: `docs/tutorial-npl` has an index and 16 chapters (hello to the traps), 61 examples in `tests/npl/tutorial` run on the real compiler, and the
+test `npl_tutorial` (`tests/npl/tutorial/check.js`) checks every block against its file and our `npl` against the real compiler on all examples. The FOR and
+GOSW claims were measured in `nd100x` under the debugger (not part of the automatic check).
 
-- [ ] Chapters for what the first version leaves out: `GOSW`, `@LIB` and `@ELIB`, `REAL`, a `FOR` over a variable, `XOR`, the real-time and BRF commands.
-- [ ] A chapter that collects the traps (variable-first, `EXIT` is not leave-the-loop, names cut at five characters, octal numbers, `0` is a register).
-- [ ] Run the loops of chapter 7 on `nd100x` and say what values `X` takes (the chapter now says only what the compiler wrote).
-- [ ] A link from `vscode-npl/README.md` and from the repository README to `docs/tutorial-npl/index.md`.
+- [ ] Chapters for what is still left out: `@LIB` and `@ELIB`, `REAL`, the real-time and BRF commands.
 - [ ] Read by someone who has never seen NPL; fix what confuses them.
 
 ## Decisions still open (asked through the question tool, recorded here when answered)

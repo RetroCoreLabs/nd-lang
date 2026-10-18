@@ -145,8 +145,20 @@ JMP           ,0001
 )KILL ,0001 ,0002
 ```
 
-The only difference is `AAX 2`. I have not run these loops to see exactly which values `X` takes; the
-tutorial only claims what the compiler wrote.
+The only difference is `AAX 2`.
+
+## What values does X take?
+
+I ran both loops in the emulator `nd100x` under its debugger and read `X` at every pass through the body (this
+measurement is not part of the automatic check, which needs no emulator):
+
+| Loop | `X` in the body | Rounds |
+|---|---|---|
+| `FOR X:=0 TO 5` | 0, 1, 2, 3, 4, 5 | 6 |
+| `FOR X:=0 STEP 2 TO 10` | 0, 2, 4, 6, 10 (octal) | 5 |
+
+The limit is **included**: with `TO 5` the body also runs with `X=5`. In the second loop `TO 10` is octal ten, which
+is eight, so `X` goes 0, 2, 4, 6 and 8, and the last value is written `10` in octal.
 
 ## Labels and GO
 

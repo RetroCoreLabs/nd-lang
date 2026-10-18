@@ -39,7 +39,7 @@ src/driver/    the planc command
 runtime/       libplanc for the host
 tools/         oracle harness, scripts
 tests/         unit tests and the corpus
-docs/          design documents, measurements, the tutorial
+docs/          design documents, measurements, the tutorials (docs/tutorial for PLANC, docs/tutorial-npl for NPL)
 vscode/        the VS Code extension
 ```
 

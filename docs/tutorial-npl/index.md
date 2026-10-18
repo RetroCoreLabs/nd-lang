@@ -51,10 +51,12 @@ Three things to know when you read the outputs:
 | 12 | [MAC inside NPL](12-mac-inside-npl.md) | the star line, `@MAC` |
 | 13 | [Messages and the listing](13-messages-and-listing.md) | reading what the compiler says |
 | 14 | [Working in VS Code](14-the-editor.md) | colouring, problems, compile, run, debug |
+| 15 | [A jump table, a counting variable, exclusive or](15-more-statements.md) | `GOSW`, `FOR` with a variable, `XOR` |
+| 16 | [The traps in one place](16-traps.md) | the nine things that catch everyone |
 
 ## Where the tutorial stops
 
-This is the first version. Not yet covered: `GOSW`, the real-time and `BRF` commands, `@LIB` and `@ELIB`,
-`REAL`, `FOR` over a variable, `XOR` and the less common operators. The reference for all of NPL is
+Not covered: the real-time and `BRF` commands, `@LIB` and `@ELIB` (their rules are subtle and are written
+down in `docs/npl/compiler-internals.md`), `REAL` numbers and the less common operators. The reference for all of NPL is
 `docs/npl/language.md`; how the compiler itself works is in `docs/npl/architecture.md` and
 `docs/npl/compiler-internals.md`.

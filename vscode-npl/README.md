@@ -11,6 +11,8 @@ NPL is its own language. It is not PLANC, and this extension is not the PLANC ex
   and `INTEG` are one name; a SUBR, a label, a variable, a SYMBOL constant and a DISP name each have their own kind). The
   server has no parser of its own. A 5000 line unit answers each request in about 25 ms.
 
+To learn NPL from the first line, see the tutorial: `docs/tutorial-npl/index.md` in this repository (16 chapters; every example is checked against the real compiler).
+
 ## The server it needs
 
 `npl` is built from `src/npl` of this repository; `npl --lsp` speaks the protocol on standard
