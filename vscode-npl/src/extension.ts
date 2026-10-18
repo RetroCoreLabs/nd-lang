@@ -15,7 +15,9 @@ import {
     ServerOptions,
     TransportKind
 } from 'vscode-languageclient/node';
-import { Kind, buildCommand, steps } from './tasks';
+import * as net from 'net';
+import * as childProcess from 'child_process';
+import { Kind, buildCommand, debugCommand, steps } from './tasks';
 
 let client: LanguageClient | undefined;
 let extensionPath = '';
@@ -134,6 +136,86 @@ async function runCommand(kind: Kind): Promise<void> {
     }
 }
 
+// ---- debugging in nd100x ----------------------------------------------------------------------------------------------------------
+//
+// The emulator is started with the tape on its command line and its debugger listening (nd100x --boot=bpun --image=NAME.bpun -d -p PORT); VS
+// Code then speaks the debug protocol to that port (DebugAdapterServer), and the launch request names the map file and the source. The line table
+// is the .srcmap that mac -S writes; the extension has no adapter code of its own (plan phase 4c, way a). The emulator must be built with the
+// debugger: the Windows build of nd100x is not, so this works where nd100x does, on Linux or in WSL.
+
+const emulators = new Map<string, childProcess.ChildProcess>();
+
+// Waits until something accepts connections on the port, up to ten seconds.
+async function waitForPort(port: number): Promise<boolean> {
+    for (let tries = 0; tries < 100; tries++) {
+        const ok = await new Promise<boolean>((resolve) => {
+            const s = net.connect(port, '127.0.0.1');
+            s.on('connect', () => { s.destroy(); resolve(true); });
+            s.on('error', () => resolve(false));
+        });
+        if (ok) return true;
+        await new Promise((r) => setTimeout(r, 100));
+    }
+    return false;
+}
+
+class NplDebugConfigurationProvider implements vscode.DebugConfigurationProvider {
+    resolveDebugConfiguration(folder: vscode.WorkspaceFolder | undefined, config: vscode.DebugConfiguration): vscode.ProviderResult<vscode.DebugConfiguration> {
+        const editor = vscode.window.activeTextEditor;
+        // launch.json missing or empty: debug the file that is open
+        if (!config.type && !config.request && !config.name) {
+            if (editor === undefined) {
+                void vscode.window.showInformationMessage('NPL: open the file to debug first.');
+                return undefined;
+            }
+            config.type = 'npl';
+            config.request = 'launch';
+            config.name = 'Debug NPL in nd100x';
+            config.sourceFile = '${file}';
+            config.stopOnEntry = true;
+        }
+        config.program = config.program ?? '${fileDirname}/${fileBasenameNoExtension}.bpun';
+        config.mapFile = config.mapFile ?? '${fileDirname}/${fileBasenameNoExtension}.srcmap';
+        config.port = config.port ?? vscode.workspace.getConfiguration('npl').get<number>('debug.port', 4711);
+        return config;
+    }
+}
+
+class NplDebugAdapterDescriptorFactory implements vscode.DebugAdapterDescriptorFactory {
+    async createDebugAdapterDescriptor(session: vscode.DebugSession): Promise<vscode.DebugAdapterDescriptor | undefined> {
+        const cfg = session.configuration;
+        const port: number = cfg.port ?? 4711;
+        const source: string | undefined = cfg.sourceFile;
+        if (cfg.build !== false && source !== undefined) {
+            for (const step of steps('assemble', source)) {
+                const code = await runStep(step, source);
+                if (code !== 0) {
+                    void vscode.window.showErrorMessage('NPL: ' + step + ' failed, the debug session was not started.');
+                    return undefined;
+                }
+            }
+        }
+        const line = debugCommand(cfg.program, port, toolCommand('tools.nd100x', 'nd100x'));
+        const proc = childProcess.spawn(line.command, line.args, { stdio: ['ignore', 'pipe', 'pipe'] });
+        emulators.set(session.id, proc);
+        let said = '';
+        proc.stdout?.on('data', (d: Buffer) => { said += d.toString(); });
+        proc.stderr?.on('data', (d: Buffer) => { said += d.toString(); });
+        let gone = false;
+        proc.on('error', (error: Error) => {
+            gone = true;
+            void vscode.window.showErrorMessage(`NPL: nd100x could not be started (${error.message}). Set npl.tools.nd100x to an nd100x built with the debugger.`);
+        });
+        proc.on('exit', () => { gone = true; emulators.delete(session.id); });
+        if (!(await waitForPort(port)) || gone) {
+            void vscode.window.showErrorMessage('NPL: the debugger of nd100x did not come up on port ' + port + '. ' + said.trim().slice(0, 300));
+            proc.kill();
+            return undefined;
+        }
+        return new vscode.DebugAdapterServer(port);
+    }
+}
+
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
     extensionPath = context.extensionPath;
     context.subscriptions.push(
@@ -146,6 +228,15 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         vscode.commands.registerCommand('npl.compile', () => runCommand('compile')),
         vscode.commands.registerCommand('npl.assemble', () => runCommand('assemble')),
         vscode.commands.registerCommand('npl.run', () => runCommand('run')),
+        vscode.debug.registerDebugConfigurationProvider('npl', new NplDebugConfigurationProvider()),
+        vscode.debug.registerDebugAdapterDescriptorFactory('npl', new NplDebugAdapterDescriptorFactory()),
+        vscode.debug.onDidTerminateDebugSession((s) => {
+            const proc = emulators.get(s.id);
+            if (proc !== undefined) {
+                proc.kill();
+                emulators.delete(s.id);
+            }
+        }),
         vscode.tasks.registerTaskProvider('npl', {
             // The three tasks for the file that is open; a task of tasks.json ({"type": "npl", "command": "compile", "file": "..."}) is
             // resolved below.

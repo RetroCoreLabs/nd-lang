@@ -81,6 +81,18 @@ function check(cond, text) {
     }
 }
 
+// ---- a debug session in nd100x (tests/dap-test.js), when an nd100x with the debugger is given: ND100X=PATH or --nd100x PATH
+{
+    const di = process.argv.indexOf('--nd100x');
+    const nd = di >= 0 ? process.argv[di + 1] : process.env.ND100X;
+    if (nd) {
+        const r = spawnSync(process.execPath, [path.join(__dirname, 'dap-test.js'), '--npl', npl, '--mac', mac, '--nd100x', nd], { encoding: 'utf8', maxBuffer: 1 << 26 });
+        check(r.status === 0, 'the debug session in nd100x failed: ' + (r.stdout || '') + (r.stderr || ''));
+    } else {
+        console.log('(no nd100x with the debugger given: ND100X or --nd100x; the debug test was not run)');
+    }
+}
+
 // ---- the compiler's own records of a file ----------------------------------------------------------------------------
 function compilerMessages(file) {
     const out = path.join(require('os').tmpdir(), 'npl-ext-test.diag');
@@ -162,6 +174,8 @@ function testTasks() {
     check(am.args.join(' ') === '-b /w/prog.bpun -S /w/prog.srcmap /w/prog.mac', 'assemble of a MAC file: ' + am.args.join(' '));
     const r = tasks.buildCommand('run', '/w/ex.npl', tools, { entry: '' });
     check(r.command === 'nd100x' && r.args.join(' ') === '--boot=bpun --image=/w/ex.bpun', 'run command line: ' + r.args.join(' '));
+    const d = tasks.debugCommand('/w/ex.bpun', 4711, 'nd100x');
+    check(d.command === 'nd100x' && d.args.join(' ') === '--boot=bpun --image=/w/ex.bpun -d -p 4711', 'debug command line: ' + d.args.join(' '));
     check(tasks.steps('run', 'x.npl').join() === 'compile,assemble,run' && tasks.steps('run', 'x.mac').join() === 'assemble,run' && tasks.steps('compile', 'x.mac').join() === 'compile', 'the steps of the commands');
     check(tasks.outputs('C:\\w\\ex.NPL').bpun === 'C:\\w\\ex.bpun', 'the outputs stand next to the source, with a Windows path');
 

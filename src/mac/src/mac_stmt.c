@@ -1492,6 +1492,17 @@ typedef struct al_row
 static al_row *g_al_head = NULL;
 static al_row *g_al_tail = NULL;
 
+/* One row of the source map. The debugger (libsymbols) finds the file of a row by the part after the last slash, so a Windows path
+ * is written with slashes. */
+static void srcmap_row(FILE *out, const char *file, int line, unsigned addr)
+{
+    for (const char *p = file; *p != '\0'; p++)
+    {
+        fputc(*p == '\\' ? '/' : *p, out);
+    }
+    fprintf(out, ":%d -> %06o\n", line, addr);
+}
+
 void asm_list_flush(mac_state *st)
 {
     for (al_row *r = g_al_head; r != NULL; )
@@ -1507,14 +1518,12 @@ void asm_list_flush(mac_state *st)
                 if (r->line >= 1 && (size_t)r->line <= st->sm_nlines
                     && st->sm_lines[r->line - 1] > 0)
                 {
-                    fprintf(st->src_map, "%s:%d -> %06o\n", st->sm_source,
-                            st->sm_lines[r->line - 1], r->addr[0]);
+                    srcmap_row(st->src_map, st->sm_source, st->sm_lines[r->line - 1], r->addr[0]);
                 }
             }
             else
             {
-                fprintf(st->src_map, "%s:%d -> %06o\n", r->file, r->line,
-                        r->addr[0]);
+                srcmap_row(st->src_map, r->file, r->line, r->addr[0]);
             }
         }
         if (st->asm_list != NULL)

@@ -65,6 +65,12 @@ export function buildCommand(kind: Kind, file: string, tools: Tools, options: Op
     return { command: tools.nd100x, args: ['--boot=bpun', '--image=' + o.bpun] };
 }
 
+// The emulator for a debug session: the tape is booted from the command line and the debugger (DAP) listens on the port; the launch request
+// of the debug client (program, mapFile, sourceFile) then only names the files (libdap, src/debugger/debugger.c of nd100x).
+export function debugCommand(bpun: string, port: number, nd100x: string): Command {
+    return { command: nd100x, args: ['--boot=bpun', '--image=' + bpun, '-d', '-p', String(port)] };
+}
+
 // The steps a command needs, in order: running a .npl file compiles it, assembles it and runs it.
 export function steps(kind: Kind, file: string): Kind[] {
     const npl = isNpl(file);

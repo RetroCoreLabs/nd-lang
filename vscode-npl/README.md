@@ -35,12 +35,28 @@ debugger (plan phase 4c).
 
 `mac` comes inside the package like `npl`. `nd100x` does not: it is taken from the PATH or from `npl.tools.nd100x`.
 
+## Debugging in nd100x
+
+F5 on an NPL file (debug type `npl`) compiles and assembles it, starts `nd100x --boot=bpun --image=NAME.bpun -d -p PORT` and connects
+VS Code to the port; the launch request carries `NAME.srcmap`, the line table `mac -S` wrote (NPL lines, through the line map of
+`npl`), so breakpoints and stepping are on NPL lines and the stack shows the NPL file. The extension has no adapter of its own: the debugger is
+the one inside nd100x (libdap). Attributes of the launch configuration: `program`, `mapFile`, `sourceFile`, `stopOnEntry`, `build`
+(false: do not compile and assemble first), `port`.
+
+Needs an nd100x built **with the debugger** and with the map fixes of the nd100x branches `dap-map-only-source` and
+`dap-disasm-source-line` (frames named by file and line for a program that has no C debug information; waiting for review there). The
+Windows build of nd100x has no debugger, so this works on Linux and in WSL (VS Code Remote - WSL): a source map names the file with the path
+`npl` was given, and the debugger reads it back, so one system must see all the paths. Set `npl.tools.nd100x` to that program.
+`tests/dap-test.js` runs a whole session without VS Code (initialize, launch, stop at the entry on NPL line 2, a breakpoint on line 4,
+the registers).
+
 ## Settings
 
 | Setting | Default | Meaning |
 |---|---|---|
 | `npl.entry` | empty | The start address for NPL: assemble (`mac -e`): an octal number or a name, for example `S` for `SUBR S`. |
 | `npl.tools.mac` | empty | The mac assembler. Empty: the one inside the package, and when the package has none `mac` on the PATH. |
+| `npl.debug.port` | 4711 | The port of the debugger of nd100x when the launch configuration names none. |
 | `npl.tools.nd100x` | empty | The nd100x emulator for NPL: run. Empty: `nd100x` on the PATH. |
 | `npl.serverPath` | empty | The npl program, started with `--lsp`. Empty: the program inside the package, and when the package has none `npl` on the PATH. A bare name is looked for on the PATH. The server is restarted when this changes. |
 

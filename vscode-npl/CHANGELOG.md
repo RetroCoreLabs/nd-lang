@@ -9,6 +9,8 @@
   all from the names the compiler entered. About 25 ms for a 5000 line unit.
 - Commands NPL: compile, NPL: assemble and NPL: run (compile, `mac -b`, `nd100x --boot=bpun`), the task type `npl`, the problem matcher `$npl`, the
   settings `npl.entry`, `npl.tools.mac` and `npl.tools.nd100x`. `mac` comes inside the package.
+- Debugging: the debug type `npl` starts nd100x with the tape and its debugger and connects to it; the line table is the `.srcmap` that `mac -S`
+  writes (a Windows path in it is written with slashes). Needs an nd100x with the debugger (Linux or WSL).
 - MAC files (`.mac`) get their own language: colouring from `syntaxes/mac.tmLanguage.json`, whose mnemonics, permanent symbols and `)` commands are written by
   `scripts/gen-mac-grammar.js` from `mac --grammar` (ctest `mac_grammar`).
 - `scripts/package.js` builds the program with CMake (Release), copies it in and runs `vsce package --target`.

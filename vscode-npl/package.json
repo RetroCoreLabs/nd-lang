@@ -78,6 +78,11 @@
           "type": "string",
           "default": "",
           "description": "The nd100x emulator for NPL: run. Empty: nd100x on the PATH (the emulator is not part of the package)."
+        },
+        "npl.debug.port": {
+          "type": "number",
+          "default": 4711,
+          "description": "The port of the debugger of nd100x for NPL debug sessions when the launch configuration names none."
         }
       }
     },
@@ -164,6 +169,83 @@
           "severity": 4,
           "message": 5
         }
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "npl",
+        "label": "NPL / MAC in nd100x",
+        "languages": [
+          "npl",
+          "mac"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "required": [
+              "program"
+            ],
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "The bootable BPUN tape (NAME.bpun) that NPL: assemble writes.",
+                "default": "${fileDirname}/${fileBasenameNoExtension}.bpun"
+              },
+              "mapFile": {
+                "type": "string",
+                "description": "The source map (NAME.srcmap) that mac -S writes: NPL or MAC lines to addresses.",
+                "default": "${fileDirname}/${fileBasenameNoExtension}.srcmap"
+              },
+              "sourceFile": {
+                "type": "string",
+                "description": "The NPL or MAC source.",
+                "default": "${file}"
+              },
+              "stopOnEntry": {
+                "type": "boolean",
+                "description": "Stop at the first instruction.",
+                "default": true
+              },
+              "build": {
+                "type": "boolean",
+                "description": "Compile and assemble the source before the session starts (NPL: compile and NPL: assemble).",
+                "default": true
+              },
+              "port": {
+                "type": "number",
+                "description": "The port the debugger of nd100x listens on.",
+                "default": 4711
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "npl",
+            "request": "launch",
+            "name": "Debug NPL in nd100x",
+            "program": "${fileDirname}/${fileBasenameNoExtension}.bpun",
+            "mapFile": "${fileDirname}/${fileBasenameNoExtension}.srcmap",
+            "sourceFile": "${file}",
+            "stopOnEntry": true,
+            "build": true
+          }
+        ],
+        "configurationSnippets": [
+          {
+            "label": "NPL: debug in nd100x",
+            "description": "Compile, assemble and debug the open NPL file in nd100x",
+            "body": {
+              "type": "npl",
+              "request": "launch",
+              "name": "Debug NPL in nd100x",
+              "program": "^\"\\${fileDirname}/\\${fileBasenameNoExtension}.bpun\"",
+              "mapFile": "^\"\\${fileDirname}/\\${fileBasenameNoExtension}.srcmap\"",
+              "sourceFile": "^\"\\${file}\"",
+              "stopOnEntry": true,
+              "build": true
+            }
+          }
+        ]
       }
     ]
   },

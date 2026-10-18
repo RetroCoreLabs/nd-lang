@@ -2337,6 +2337,16 @@ static void test_src_map(void)
     check_true("MAC line 4 is NPL line 14      ", strstr(buf, "prog.npl:14 -> 002002\n") != NULL);
     check_true("no MAC line is left            ", strstr(buf, "mac_test_sm.mac:") == NULL);
     check_true("a missing line map is refused  ", !mac_src_map_lines(&st, src, "prog.npl", "mac_test_no.map"));
+
+    /* the NPL source named with backslashes (a Windows path): the row is written with slashes, the debugger finds the file by the part
+     * after the last slash */
+    fresh(&st);
+    check_true("mac_open_src_map opens a third time", mac_open_src_map(&st, map));
+    check_true("the line map is read once more ", mac_src_map_lines(&st, src, "dir\\sub\\prog.npl", lines));
+    check_true("the text assembles a third time", mac_assemble_file(&st, src));
+    mac_close_streams(&st);
+    check_true("source map written a third time", slurp(map, buf, sizeof(buf)));
+    check_true("a backslash becomes a slash    ", strstr(buf, "dir/sub/prog.npl:11 -> 002000\n") != NULL);
     remove(src);
     remove(map);
     remove(lines);
