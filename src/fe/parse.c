@@ -4571,6 +4571,10 @@ static void unknown_type_statement(parser *p)
     error_named(p, name, PLANC_D_NOT_DECLARED);
     p->failed = 0;
     next(p);
+    /* The declaration reader the word went to moves parse state 1 to 2 (08006454, read in the
+     * instruction trace of CMD08), so a MODULE after it is refused by the order check. */
+    if (p->shadow.state == FE_STATE_HEAD)
+        p->shadow.state = FE_STATE_DECLS;
     /* the name is now a type entry (kind 03, class 1): a later use finds it (unknown-name-2026-10-15.md,
      * section 3) */
     {
@@ -5006,9 +5010,18 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
                 skip_statement(p);
             continue;
         }
-        if (is_kw(p, PLANC_KW_MODULE))
+        if (is_kw(p, PLANC_KW_MODULE)) {
+            /* The order check refuses the word (parse state 2 after an unknown-name
+             * declaration, CMD08) and says MISPLACED STATEMENT, and the module handler
+             * (08005169) runs all the same: the instruction trace of CMD08 goes from the
+             * message (08004FAF) through 0800468C and 080047CE to 08005169 and reads the
+             * module's name and body with no further message. */
+            if (p->shadow_refused) {
+                error_named(p, t, PLANC_D_MISPLACED);
+                p->failed = 0;
+            }
             parse_module(p, parent);
-        else if (is_kw(p, PLANC_KW_TYPE))
+        } else if (is_kw(p, PLANC_KW_TYPE))
             parse_typedef(p, parent);
         else if (is_kw(p, PLANC_KW_CONSTANT))
             parse_constant(p, parent);
