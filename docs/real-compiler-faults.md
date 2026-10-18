@@ -265,6 +265,12 @@ that is not an assembler character is `ILL. CHARACTER` - at the NEXT line's numb
 8; `JB06`: a `$* lda n; sta m` after it, line 8). `$* ` with one blank is an empty line (`IO17`, `JB07`). **Ours:**
 refuses the bare `$*` by name (`BUGS.md` A1).
 
+### 2.15 MININDEX of an array parameter of a STANDARD routine reads a word that is not the parameter (ND-500)
+The parameter of a STANDARD routine is one word, the address for index 0; the compiler still writes `MININDEX(a,1)` as `W1 := B.30B`, the word of the frame behind it (where the descriptor would keep the lowest index). In probe `be/SA01` that word is the value slot of the routine and the program printed 2 for an array declared `(1:3)`. No bound travels with the array. `BUGS.md` PD2. **Ours:** does not compile an array parameter of a STANDARD routine yet.
+
+### 2.16 INPUT of a number after an INPUT of a text gave 0 in probe IN12 (ND-500, not explained)
+`IN12` reads two texts (`INPUT(1,'A4',..)` twice) and then a number (`INPUT(1,'I4',lp.n)`) from the lines `abcd`, `efgh`, `42`: the number is 0. `IN13` with the number alone reads 42 into the same kind of place, and `IN10` reads three texts in a row correctly. Not measured why (the rest of the second line, a blank line, or the library). A blank line between the lines did not change it. The compiled code is the same as ours (the object is equal); only the run is odd. **Ours:** same bytes, so the same run on nd500x.
+
 ---
 
 ## 3. The real library and compiler against the manual

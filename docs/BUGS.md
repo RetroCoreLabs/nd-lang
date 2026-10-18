@@ -3244,10 +3244,11 @@ the harness types a line: the bytes of the line and a carriage return, no line f
 SU02, IN01 and IN02 with the oracle's standard input (the `input=` line, then `EXIT`); the tutorial
 programs `ch04/T0407` and `ch08/T0811` pass in `tutorial_host`. Refused by name, not measured: INPUT into a parameter
 (PLANC-500 G refuses an INTEGER value parameter with `ILLEGAL DATA TYPE "INPUT"`, probe `IN03`, and
-so does ours since 2026-10-14 - IN03 is in `tests/oracle/MANIFEST`; a WRITE or BYTES parameter is not
-measured), into an element of an array of the frame, a component, a
-place that is not an INTEGER of four bytes, a BYTES parameter; the value anywhere but first in its
-statement; the ND-100.
+so does ours since 2026-10-14 - IN03 is in `tests/oracle/MANIFEST`), into an element of an array of
+the frame, a place that is not an INTEGER of four bytes; the value anywhere but first in its
+statement; the ND-100. **Built 2026-10-18** (PLAN.md D1, probes `be/IN06` to `IN13`, equal to PLANC-500 G):
+INPUT into a BYTES parameter, an INTEGER READ WRITE parameter, and an INTEGER or BYTES component of a
+record of the frame, behind a pointer, in an element of an array and in a record WRITE parameter.
 
 The entry as it was opened:
 
@@ -3291,8 +3292,9 @@ of an array whose address for index 0 is the byte element (i, 0): PLANC-500 G bu
 bytes of the frame - the index times the row length first, then highest, lowest, `BYn LADDR array(Wi)` - and
 uses it for OUTPUT (`BY BMOVE` into the block) and for a text move (`W SUB3; W ADD3; W INCR` into the eight
 bytes of the move; a target row's twelve bytes come before the source). The tutorial program `ch08/T0810`
-passes. `docs/be-nd500/byte-differences.md` 43; unit case `be_nd500.bytes_row`. Refused by name, not measured:
-a row as a parameter of a routine, a row on both sides of one move, a row of an array parameter, the ND-100.
+passes. `docs/be-nd500/byte-differences.md` 43; unit case `be_nd500.bytes_row`. **2026-10-18:** a row as a BYTES
+parameter of a routine is built too (probes `be/RW01`, `RW02`). Refused by name, not measured: a row on both
+sides of one move, a row of an array parameter (PD1), the ND-100.
 
 The entry as it was opened:
 
@@ -3353,8 +3355,12 @@ into such an array; an array parameter on either side; the ND-100. The entry bel
 `a = b` with the result read from K the other way round (the set relation 1), as a value (`CLRK; ..;
 IF = GO; SETK; W LOOPI; IF -K GO; W SET1`) and in an IF. The real compiler clears R at the head of
 that loop (a label only the LOOPI reaches), so behind it R := B.10B comes again: built in
-`setrel_code`. RQ02 is the real object and domain and passes `e2e_nd500` and `e2e_host`. Still refused
-by name: records behind pointers, parameters and elements, and `<`, `>` between records.
+`setrel_code`. RQ02 is the real object and domain and passes `e2e_nd500` and `e2e_host`. **Built 2026-10-18** (PLAN.md D5): records behind a pointer of
+the module, record parameters and elements of arrays of records, as either side (probes `be/RK02` to `RK08`,
+equal to PLANC-500 G; `src/fe/lower.c` `record_operand`, `src/be-nd500/regs.inc` `setrel_code`). `<` `>` `<=`
+`>=` between records are `ILLEGAL DATA TYPE "<"` in the real compiler (probe `RK01`) and in ours. Still
+refused by name: a pointer that lies in the frame, a record inside a record, and an element with a
+data-element index beside `><` (the order of the saves was not measured).
 
 **Built 2026-10-14: two BYTES as a value** (`=`, `><`, `<`; BYTES of the module or of a routine, or a text):
 the new node `IRX_TEXTREL` (`src/ir/ir.h`), made by `relation` in `src/fe/lower.c`, written by `val_textrel`
@@ -3498,3 +3504,39 @@ have a real output.
 
 Also on `tests/tutorial/OPEN`, under entries that exist: `ch15/T1509` (`BYTES : built := $DATE`, B6),
 `ch16/T1601` (REAL, B3), `ch16/T1605` (an inline assembly line, A1).
+
+### PD1 - A row of an array of BYTES that is a parameter: the heading `BYTES ARRAY` is not compiled (OPEN, found 2026-10-18 by PLAN.md D2)
+
+A row of an array of BYTES as a BYTES parameter is built for an array of the module and of the frame
+(probes `be/RW01`, `be/RW02`, equal to PLANC-500 G). The same row taken from an array that is itself a
+PARAMETER (`ROUTINE VOID,VOID (BYTES ARRAY, INTEGER) : row(t, k)`, probe `be/RW03`, which the real compiler
+takes and runs: it prints `BergenBergen`) stops at the heading: "not compiled yet: a routine with this kind
+of heading". Not measured: the descriptor a two-dimensional array parameter has. Needs a probe of the
+heading alone first (what the callee frame holds, what the call copies).
+
+### PD2 - An array passed to a STANDARD routine (OPEN, measured 2026-10-18, PLAN.md D10)
+
+Probe `be/SA01` (real output `24     6     2`) on PLANC-500 G. What it shows, and what is not built:
+the parameter of `ROUTINE STANDARD VOID,INTEGER (INTEGER ARRAY)` is ONE word of the frame, the address for
+index 0 (not the three-word descriptor); the callee reads an element as `IND(B.24B)(Wn)`; the caller of a
+module array writes `W MOVE address,B.24B` and passes `IND(B.24B)` in the CALL list, of a frame array
+`W4 LADDR B.20B; W4 =: B.40B`. No bounds travel: `MININDEX(a,1)` in the callee is `W1 := B.30B`, a read of
+the word behind the parameter (the real program printed 2; see `docs/real-compiler-faults.md`). Ours: "not
+compiled yet: a routine with this kind of heading" (`lay_out_signature` takes only scalars for STANDARD).
+Not built because the call side (`std_arg`, a word of the frame holding an address that is also the CALL
+operand) and the callee side (a descriptor parameter with one word) both change and only one call form was
+measured. Next probes: a BYTES array, an array parameter passed on, two array parameters, an array and a
+scalar.
+
+### PD3 - ADDR of a component behind a pointer, and of a component of an element of an array of records (OPEN, PLAN.md D11)
+
+Measured 2026-10-18, probes `be/AE10` to `be/AE20`. Built and equal to PLANC-500 G: an element of a local
+array of 4 or 2 bytes with a number or a data-element index (AE10 to AE13), an element of a module array
+whose index is an element or a component (AE14, AE15; the register of the index is the register of the
+address, `W3 := ib(W4); W3 LADDR ia(W3)`), an operation as the index (AE16), a component of a record of
+the frame (AE18), a two-byte component of a record of the module (AE20; `H3 LADDR R.10B`). Still refused by
+name: `ADDR(rp.g)` with `rp` a pointer (AE17: the real compiler wrote `W4 LADDR W3.4B` because W3 still
+held `rp` from the line before; what it writes when no register holds `rp` is not measured) and
+`ADDR(ra(2).g)` (AE19: `W3 := 24B; BY RLADDR ra(W3); W3 LADDR R.4B`; the register rule for the index and the
+result is not derived). Both probes have the real object and domain beside them and are named in
+`tests/bytes/DOMAINS` as `refused`.
