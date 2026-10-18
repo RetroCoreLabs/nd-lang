@@ -104,6 +104,25 @@ exports.run = async function run() {
     }
     void src2;
 
+    // 7. the live address listing
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    await vscode.workspace.getConfiguration('npl').update('preview.position', 'right', vscode.ConfigurationTarget.Global);
+    const doc3 = await vscode.workspace.openTextDocument(file);
+    await vscode.window.showTextDocument(doc3, vscode.ViewColumn.One);
+    check(commands.includes('npl.showListing'), 'the command npl.showListing is registered');
+    await vscode.commands.executeCommand('npl.showListing');
+    const lst = await until(() => vscode.window.visibleTextEditors.find((e) => e.document.uri.scheme === 'npl-lst'), 8000);
+    check(lst !== undefined, 'a listing tab opens');
+    if (lst !== undefined) {
+        const rows = await until(() => (/000001\s+044377\s+\|H\.\|/.test(lst.document.getText()) ? lst.document.getText() : undefined), 8000);
+        check(rows !== undefined, 'the listing has address, octal word and ascii of LDA V: ' + JSON.stringify(lst.document.getText().slice(0, 400)));
+        const edit4 = new vscode.WorkspaceEdit();
+        edit4.replace(doc3.uri, new vscode.Range(2, 3, 2, 7), 'A:=5');
+        await vscode.workspace.applyEdit(edit4);
+        const after = await until(() => (/170405/.test(lst.document.getText()) ? lst.document.getText() : undefined), 6000);
+        check(after !== undefined, 'the listing follows the edit (SAA 5 is 170405)');
+    }
+
     console.log(checks + ' checks, ' + failed + ' failed');
     if (failed > 0) throw new Error(failed + ' checks failed');
 };

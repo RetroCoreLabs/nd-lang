@@ -2,7 +2,7 @@
   "name": "nd-lang",
   "displayName": "ND Languages",
   "description": "ND languages (NPL, MAC): NPL (NORD PL) language support: colouring, diagnostics, outline, go to definition, hover and completion from the npl compiler in its editor mode (npl --lsp).",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "retrocorelabs",
   "repository": {
     "type": "git",
@@ -131,6 +131,11 @@
           "command": "npl.showMac",
           "when": "resourceLangId == npl",
           "group": "navigation"
+        },
+        {
+          "command": "npl.showListing",
+          "when": "resourceLangId == npl",
+          "group": "navigation"
         }
       ]
     },
@@ -139,6 +144,11 @@
         "command": "npl.showMac",
         "title": "NPL: show MAC text beside",
         "icon": "$(open-preview)"
+      },
+      {
+        "command": "npl.showListing",
+        "title": "NPL: show address listing beside",
+        "icon": "$(list-ordered)"
       },
       {
         "command": "npl.compile",

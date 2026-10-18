@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- NPL: show address listing beside (second icon in the title bar of an NPL file, and the command palette): a read-only tab with the address
+  listing of the NPL file, made again 250 ms after the last key you press. One row for each MAC line: the address, the words in octal, the two
+  characters of each word, and the MAC statement (`mac -L`). Both previews can be open at once; `npl.preview.position` applies to both.
+
 ## 0.3.0
 
 - NPL: show MAC text beside (an icon in the title bar of an NPL file, and the command palette): a read-only tab with the MAC text of the NPL

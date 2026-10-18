@@ -7,6 +7,7 @@
 // extension says so once and the TextMate colouring stays.
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import {
@@ -223,16 +224,59 @@ class NplDebugAdapterDescriptorFactory implements vscode.DebugAdapterDescriptorF
 // editor, saved or not, and it is made again 250 ms after the last key you press. The messages of the compiler stand on top as % comment lines.
 
 const PREVIEW_SCHEME = 'npl-mac';
+const LISTING_SCHEME = 'npl-lst';
+
+// The MAC text of an NPL text (what `npl -` writes); a text starting with % when the compiler could not be run.
+function compileText(text: string): Promise<{ mac: string; failed: boolean }> {
+    const line = previewCommand(toolCommand('serverPath', 'npl'));
+    return new Promise((resolve) => {
+        const child = childProcess.execFile(line.command, line.args, { timeout: 5000, maxBuffer: 16 * 1024 * 1024, encoding: 'latin1' },
+            (error, stdout, stderr) => {
+                // the compiler answers 1 when the program has errors; that is not a failure of the preview
+                const code = (error as (NodeJS.ErrnoException & { code?: string | number }) | null)?.code;
+                if (error !== null && typeof code === 'string') {
+                    resolve({ mac: '% NPL: the compiler "' + line.command + '" could not be run (' + error.message + ')\n', failed: true });
+                    return;
+                }
+                resolve({ mac: previewText(stdout, stderr), failed: false });
+            });
+        child.stdin?.end(text, 'latin1');
+    });
+}
+
+// The address listing of a MAC text: the text goes to a file in a temporary folder and `mac -L` writes the listing next to it (address,
+// words in octal, the two characters of each word, the statement).
+async function listingText(mac: string, name: string): Promise<string> {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'npl-lst-'));
+    const src = path.join(dir, name + '.mac');
+    const lst = path.join(dir, name + '.lst');
+    try {
+        fs.writeFileSync(src, mac, 'latin1');
+        const tool = toolCommand('tools.mac', 'mac');
+        const failure = await new Promise<string | undefined>((resolve) => {
+            childProcess.execFile(tool, ['-L', lst, src], { timeout: 5000, maxBuffer: 16 * 1024 * 1024, encoding: 'latin1' }, (error) => {
+                const code = (error as (NodeJS.ErrnoException & { code?: string | number }) | null)?.code;
+                resolve(error !== null && typeof code === 'string' ? '% MAC: "' + tool + '" could not be run (' + error.message + ')\n' : undefined);
+            });
+        });
+        if (failure !== undefined) return failure;
+        return fs.existsSync(lst) ? fs.readFileSync(lst, 'latin1').replace(/\r/g, '') : '% MAC: no listing was written\n';
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+}
 
 class MacPreview implements vscode.TextDocumentContentProvider {
+    constructor(private readonly scheme: string, private readonly extension: string, private readonly listing: boolean) {}
+
     private readonly changed = new vscode.EventEmitter<vscode.Uri>();
     readonly onDidChange = this.changed.event;
     private readonly timers = new Map<string, NodeJS.Timeout>();
     readonly open = new Set<string>();     // the sources that have a preview
 
     uriFor(source: vscode.Uri): vscode.Uri {
-        const name = path.basename(source.path).replace(/\.[^.]*$/, '') + '.mac';
-        return vscode.Uri.from({ scheme: PREVIEW_SCHEME, path: '/' + name, query: source.toString() });
+        const name = path.basename(source.path).replace(/\.[^.]*$/, '') + this.extension;
+        return vscode.Uri.from({ scheme: this.scheme, path: '/' + name, query: source.toString() });
     }
 
     refresh(source: vscode.Uri): void {
@@ -250,35 +294,25 @@ class MacPreview implements vscode.TextDocumentContentProvider {
         const wanted = uri.query;
         const doc = vscode.workspace.textDocuments.find((d) => d.uri.toString() === wanted);
         if (doc === undefined) return '% the NPL file is not open any more\n';
-        const line = previewCommand(toolCommand('serverPath', 'npl'));
-        return new Promise<string>((resolve) => {
-            const child = childProcess.execFile(line.command, line.args, { timeout: 5000, maxBuffer: 16 * 1024 * 1024, encoding: 'latin1' },
-                (error, stdout, stderr) => {
-                    // the compiler answers 1 when the program has errors; that is not a failure of the preview
-                    const code = (error as (NodeJS.ErrnoException & { code?: string | number }) | null)?.code;
-                    if (error !== null && typeof code === 'string') {
-                        resolve('% NPL: the compiler "' + line.command + '" could not be run (' + error.message + ')\n');
-                        return;
-                    }
-                    resolve(previewText(stdout, stderr));
-                });
-            child.stdin?.end(doc.getText(), 'latin1');
-        });
+        const compiled = await compileText(doc.getText());
+        if (!this.listing || compiled.failed) return compiled.mac;
+        return listingText(compiled.mac, path.basename(doc.uri.path).replace(/\.[^.]*$/, ''));
     }
 }
 
-const macPreview = new MacPreview();
+const macPreview = new MacPreview(PREVIEW_SCHEME, '.mac', false);
+const listingPreview = new MacPreview(LISTING_SCHEME, '.lst', true);
 
-async function showMacBeside(): Promise<void> {
+async function showBeside(preview: MacPreview, language: string): Promise<void> {
     const editor = vscode.window.activeTextEditor;
     if (editor === undefined || editor.document.languageId !== 'npl') {
         void vscode.window.showWarningMessage('NPL: open an NPL file first.');
         return;
     }
     const source = editor.document.uri;
-    macPreview.open.add(source.toString());
-    const doc = await vscode.workspace.openTextDocument(macPreview.uriFor(source));
-    await vscode.languages.setTextDocumentLanguage(doc, 'mac');
+    preview.open.add(source.toString());
+    const doc = await vscode.workspace.openTextDocument(preview.uriFor(source));
+    await vscode.languages.setTextDocumentLanguage(doc, language);
     const left = vscode.workspace.getConfiguration('npl').get<string>('preview.position', 'right') === 'left';
     if (!left) {
         await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true, preview: false });
@@ -307,10 +341,20 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         vscode.commands.registerCommand('npl.compile', () => runCommand('compile')),
         vscode.commands.registerCommand('npl.assemble', () => runCommand('assemble')),
         vscode.commands.registerCommand('npl.run', () => runCommand('run')),
-        vscode.commands.registerCommand('npl.showMac', () => showMacBeside()),
+        vscode.commands.registerCommand('npl.showMac', () => showBeside(macPreview, 'mac')),
+        vscode.commands.registerCommand('npl.showListing', () => showBeside(listingPreview, 'plaintext')),
         vscode.workspace.registerTextDocumentContentProvider(PREVIEW_SCHEME, macPreview),
-        vscode.workspace.onDidChangeTextDocument((e) => { if (e.document.languageId === 'npl') macPreview.refresh(e.document.uri); }),
-        vscode.workspace.onDidCloseTextDocument((d) => { if (d.uri.scheme === PREVIEW_SCHEME) macPreview.open.delete(d.uri.query); }),
+        vscode.workspace.registerTextDocumentContentProvider(LISTING_SCHEME, listingPreview),
+        vscode.workspace.onDidChangeTextDocument((e) => {
+            if (e.document.languageId === 'npl') {
+                macPreview.refresh(e.document.uri);
+                listingPreview.refresh(e.document.uri);
+            }
+        }),
+        vscode.workspace.onDidCloseTextDocument((d) => {
+            if (d.uri.scheme === PREVIEW_SCHEME) macPreview.open.delete(d.uri.query);
+            if (d.uri.scheme === LISTING_SCHEME) listingPreview.open.delete(d.uri.query);
+        }),
         vscode.debug.registerDebugConfigurationProvider('npl', new NplDebugConfigurationProvider()),
         vscode.debug.registerDebugAdapterDescriptorFactory('npl', new NplDebugAdapterDescriptorFactory()),
         vscode.debug.onDidTerminateDebugSession((s) => {
