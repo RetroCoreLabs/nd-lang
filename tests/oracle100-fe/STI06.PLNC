@@ -1,0 +1,9 @@
+MODULE sti06
+INTEGER ARRAY : stack(0:300)
+INTEGER : inistack, n
+PROGRAM : main
+INISTACK stack
+INISTACK stack
+1 =: n
+ENDROUTINE
+ENDMODULE

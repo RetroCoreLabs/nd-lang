@@ -1,0 +1,8 @@
+MODULE stl09
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+shift(n) =: n
+ENDROUTINE
+ENDMODULE

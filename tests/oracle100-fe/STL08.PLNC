@@ -1,0 +1,8 @@
+MODULE stl08
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+remove(n) =: n
+ENDROUTINE
+ENDMODULE

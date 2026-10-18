@@ -1,0 +1,8 @@
+MODULE stl33
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+new(n) =: n
+ENDROUTINE
+ENDMODULE

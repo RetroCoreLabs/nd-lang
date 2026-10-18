@@ -86,8 +86,8 @@ Exit gate: `TEXT-OPEN` and `tests/tutorial/TEXT-OPEN` empty, or each line a name
 | C2 | B2: follow-on messages after an error. Every message of the real compiler raises the error the catchers of `docs/measurements/recovery-2026-10-15.md` take (built for malformed tokens in `src/fe/parse.c`); give the other messages the same path, one probe per case | the 28 B2 probes match |
 | C6 | The 13 tutorial message differences | `tests/tutorial/TEXT-OPEN` empty |
 | C7 | B4 rest: the messages after `ILLEGAL SYNTAX ":"` for `INTEGER ARRAY : t` and `INTEGER POINTER : t` in an inner block (probes FIB13, FIB15 to FIB31 hold the real ones) | the parse of the real compiler read in Ghidra; probes in a MANIFEST |
-| C8 | A3: a set whose range starts at 1 (NOT, ABS, set operators, constants) | measured, built or refused by name |
-| C9 | A6: other predeclared names declared again | measured, built |
+| C8 | A3 rest: `NOT d =: f` for a set of 8 bytes (probes SL08, SM08): the real frame has 8 bytes more before the temporaries (`b.0x1C`, ours `b.0x14`); the range from 0 does the same | SL08 and SM08 move from `tests/bytes/OPEN` to `MATCH` |
+| C9 | A6 rest (probes kept, not in the MANIFEST): the four-message cascade of `INISTACK` with no array (STI03, STI07, STJ16, STM02, STM04-STM07, STM09), `inistack` as a value (STI11, STI13), the argument checks of `or(n)` ... `blocksize(n)` (STL01-STL03, STL05, STL09, STL11, STL19, STL24, STL27, STL28, STL32), `2 mod 3` with MOD declared (STD06) | the probes are in the MANIFEST and match |
 | C10 | A14: the 8 special cases built by likeness, one probe each | each proven or refused |
 | C11 | Lexer leftovers (`%%` outside a string, `$` and blank, unknown `$` word, control characters, `#` at line end, reserved words over 10 characters) | one probe each, matching |
 | C12 | `docs/ir.md` section 10 checks (2-D array parameter descriptor, `REFERENCE`, order of `FOR x IN set`) | measured, written down |

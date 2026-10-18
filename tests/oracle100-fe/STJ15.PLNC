@@ -1,0 +1,8 @@
+MODULE stj15
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+ind =: n
+ENDROUTINE
+ENDMODULE

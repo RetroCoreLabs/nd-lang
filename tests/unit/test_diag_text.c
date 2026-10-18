@@ -1062,8 +1062,9 @@ static void t_packed_by_bits_is_refused(void)
          "  green =: v.a4\n", 1},
         {"BOOLEAN ARRAY PACKED : v(1:16)\n", "  TRUE =: v(3)\n", 1},
         {"BITS : v(0:15)\n", "  TRUE =: v(3)\n  IF v(m) THEN 1 =: m ENDIF\n", 1},
-        /* a set from 1 on */
-        {"TYPE s5 = INTEGER RANGE (1:20) SET\ns5 : v\n", "  IF 3 IN v THEN 1 =: m ENDIF\n", 0}};
+        /* a set from 1 on is laid out and worked as one from 0 on (BUGS.md A3; probes SL01
+         * to SL12) */
+        {"TYPE s5 = INTEGER RANGE (1:20) SET\ns5 : v\n", "  IF 3 IN v THEN 1 =: m ENDIF\n", 1}};
     size_t i;
 
     for (i = 0; i < sizeof rows / sizeof rows[0]; i++)

@@ -1274,11 +1274,13 @@ static void predeclare(parser *p)
      * (the warning IDENTIFIER ALREADY SPECIFIED/DECLARED is given and the data-element is not
      * entered): measured on PLANC-500 G and PLANC-100 F, which agree, with `1 =: w` and
      * `w + 1 =: n` for each word (STD01-STD12, STE01-STE48, STF01-STF36). The other words
-     * measured become the program's variable. INISTACK was not measured. Why these 13 and
-     * not the rest is not known (the real flag of the entry is not read). */
-    static const char *const kept[] = {"SIZE",         "NEW",      "ADDR",   "IND",    "BIT_SIZE",
+     * measured become the program's variable. INISTACK keeps its meaning too: every use
+     * after `INTEGER : inistack` gives what it gives when the word is not declared (probes
+     * STI01-STI15, G and F alike). Why these 14 and not the rest is not known (the real
+     * flag of the entry is not read). */
+    static const char *const kept[] = {"SIZE",         "NEW",      "ADDR",     "IND",    "BIT_SIZE",
                                        "BIT_POSITION", "MININDEX", "MAXINDEX", "CONVERT", "FORCE",
-                                       "INSERT",       "APPEND",   "REMOVE"};
+                                       "INSERT",       "APPEND",   "REMOVE",   "INISTACK"};
     /* The standard words that give ILLEGAL OPERAND FOR STORE OPERATOR as the target of a store
      * (probes STG01-STG11, STH01-STH21, G and F alike). The other standard words give ILLEGAL
      * SYNTAX "END OF STATEMENT" (IND, ABS, ...) or EXPECTS "(" (OPEN, BIT, INPUT, OUTPUT),
@@ -2510,6 +2512,29 @@ static fe_node *parse_prefix_call(parser *p, fe_sym *y)
         }
         tn->type = parse_type(p);
         add(p, call, tn);
+        if (p->failed && !paren && is_op(p, PLANC_OP_STORE))
+        {
+            /* "new =: n": the bad word is the store operator itself, so nothing is stored
+             * and the statement also gets the warning (probes STN04, STJ33, STE38, STG05;
+             * "new + 1 =: n" gets the error alone, STK33) */
+            diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_NO_STORE,
+                    planc_message_text(PLANC_D_NO_STORE));
+        }
+        if (p->failed && paren && (tk(p)->kind == PLANC_TOK_IDENT || tk(p)->kind == PLANC_TOK_INT))
+        {
+            /* "new(m) =: n", "new(5) =: n": the word that is no type is given up after its
+             * ILLEGAL SYNTAX, the bracket is closed, and the result - a pointer to nothing -
+             * is stored: ILLEGAL DATA TYPE with the target (probes STN01-STN03, STL33,
+             * STE39) */
+            fe_type *pt = new_type(p, TY_POINTER);
+            p->failed = 0;
+            next(p);
+            expect_punct(p, ')');
+            pt->base = &p->ty_err;
+            pt->of_error = 1;
+            call->type = pt;
+            return call;
+        }
         if (is_punct(p, '('))
         {
             parse_list(p, call, 1); /* index sets */
@@ -2575,6 +2600,19 @@ static fe_node *parse_prefix_call(parser *p, fe_sym *y)
              * reports the store "(2) =: ip". How the real compiler reads the "(" there
              * is not known (DCL50 is in tests/oracle/TEXT-OPEN). */
             p->no_postfix = 1;
+        }
+        if (y->std && strcmp(y->key, "INISTACK") == 0 &&
+            (is_op(p, PLANC_OP_PLUS) || is_op(p, PLANC_OP_MINUS)))
+        {
+            /* INISTACK followed by a sign: the sign is taken as the array and is not one,
+             * and the rest of the statement is dropped (probes STK16, STM08; the same
+             * with the word not declared and declared again, STI05, STI08) */
+            error_named(p, tk(p), PLANC_D_INISTACK_ARRAY);
+            while (!is_eos(p))
+            {
+                next(p);
+            }
+            return call;
         }
         if (y->std && strcmp(y->key, "IND") == 0 && is_punct(p, '('))
         {
@@ -2670,6 +2708,12 @@ static fe_node *parse_prefix_call(parser *p, fe_sym *y)
         {
             check_user_call(p, call, name, 0);
         }
+        return call;
+    }
+    if (y->std && strcmp(y->key, "MONITOR_CA") == 0 && !is_punct(p, '('))
+    {
+        /* MONITOR_CALL with no "(" after it gives no message at all, alone, in a sum, as
+         * the source of a store and as the target of one (probes STH12, STJ29, STK29) */
         return call;
     }
     if (y->std && (strcmp(y->key, "MININDEX") == 0 || strcmp(y->key, "MAXINDEX") == 0))
@@ -2951,6 +2995,22 @@ static fe_node *parse_operand(parser *p)
             next(p);
             return n;
         case SY_ROUTINE:
+            if (y->std && t == p->stmt &&
+                (strcmp(y->key, "INSERT") == 0 || strcmp(y->key, "APPEND") == 0 ||
+                 strcmp(y->key, "REMOVE") == 0 || strcmp(y->key, "CONVERT") == 0 ||
+                 strcmp(y->key, "FORCE") == 0))
+            {
+                /* these five infix words as the first word of a statement: ILLEGAL SYNTAX
+                 * with the word itself, whatever follows - "w =: n", "w + 1 =: n" and
+                 * "w(n) =: n" give one message (probes STJ06-STJ08, STJ12, STJ13, STK06-
+                 * STK08, STK12, STK13, STL06-STL08, STL12, STL13; PLANC-500 G and PLANC-100
+                 * F alike). The other infix words (OR, AND, XOR, IN, SHIFT, MOD) are read as
+                 * an operand there. Not measured further into an expression. */
+                error_syntax(p);
+                n = node(p, N_ERROR);
+                next(p);
+                return n;
+            }
             if (y->type->in && y->type->in->kind != TY_VOID && !y->std)
             {
                 /* needs an in-value and none stands before it (probe TYP08, "ri"
@@ -2993,6 +3053,25 @@ static fe_node *parse_operand(parser *p)
                  * and then the message). */
                 fe_node *scratch = node(p, N_BLOCK);
                 parse_list(p, scratch, 0);
+                if (p->res->opt.target_machine != 100 && !p->failed)
+                {
+                    /* PLANC-500 G only: a text among the values of that list adds the
+                     * warning ILLEGAL DATA TYPE "*ELSTR" (an internal name of the real
+                     * compiler) before the error; PLANC-100 F gives the error alone. Any
+                     * name that is no array does it, not only OUTPUT (probes STP01-STP10,
+                     * STD07, STD11). */
+                    size_t k;
+                    for (k = 0; k < scratch->nkids; k++)
+                    {
+                        if (scratch->kids[k] && (scratch->kids[k]->kind == N_STRING ||
+                                                 scratch->kids[k]->kind == N_CHAR))
+                        {
+                            diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_DATA_TYPE,
+                                    "ILLEGAL DATA TYPE \"*ELSTR\"");
+                            break;
+                        }
+                    }
+                }
                 error_text(p, t, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
                 return n;
             }
@@ -3353,6 +3432,18 @@ static fe_node *parse_expr(parser *p, int min)
                                                          text (STO03) */
                     error_text(p, tt, PLANC_D_ILLEGAL_STORE_OPERAND,
                                "ILLEGAL OPERAND FOR STORE OPERATOR \"\"");
+                    next(p);
+                    return st;
+                }
+                if (bad && tsym && tsym->store_operand)
+                {
+                    /* a standard word is named as the real compiler's table has it, cut to
+                     * ten characters: "BIT_POSITI" (probe STF05) */
+                    char head[160];
+                    char buf[300];
+                    planc_message_head(PLANC_D_ILLEGAL_STORE_OPERAND, head, sizeof head);
+                    snprintf(buf, sizeof buf, "%s \"%.100s\"", head, tsym->key);
+                    error_text(p, tt, PLANC_D_ILLEGAL_STORE_OPERAND, buf);
                     next(p);
                     return st;
                 }
@@ -5590,6 +5681,11 @@ static void check_inistack(parser *p, const fe_node *st)
     const fe_node *arg;
     scope *s;
 
+    if (call && call->kind == N_STORE && call->nkids)
+    {
+        call = call->kids[0]; /* "inistack(n) =: n": the call is the value that is stored */
+    }
+
     if (!call || call->kind != N_CALL || !call->sym || !call->sym->std ||
         strcmp(call->sym->key, "INISTACK") != 0 || call->nkids != 1)
     {
@@ -5598,6 +5694,15 @@ static void check_inistack(parser *p, const fe_node *st)
     arg = call->kids[0];
     if (!arg || arg->kind != N_NAME || !arg->sym)
     {
+        return;
+    }
+    if (arg->sym->kind == SY_VAR && arg->sym->type &&
+        (class_of(arg->sym->type) == C_INT || class_of(arg->sym->type) == C_BOOL ||
+         class_of(arg->sym->type) == C_ENUM || class_of(arg->sym->type) == C_REAL))
+    {
+        /* a single data-element, global or not, with or without brackets round it: the
+         * same message (probes STM01, STM11, STM12, STL16, STI04, STI09) */
+        error_named(p, &p->t[arg->tok], PLANC_D_INISTACK_ARRAY);
         return;
     }
     for (s = p->sc; s && s->kind != SC_MODULE; s = s->up)
@@ -6120,6 +6225,18 @@ static fe_node *parse_statements(parser *p)
         if ((is_kw(p, PLANC_KW_MODULE) || is_kw(p, PLANC_KW_PROGRAM)) &&
             (!is_body || p->shadow_refused))
         { /* the order check runs for a body only */
+            error_named(p, t, PLANC_D_MISPLACED);
+            skip_statement(p);
+            continue;
+        }
+        if (is_body && p->shadow_refused && t->kind == PLANC_TOK_IDENT && lookup(p, t->text) &&
+            lookup(p, t->text)->std && strcmp(lookup(p, t->text)->key, "INISTACK") == 0)
+        {
+            /* INISTACK after a statement of the body: the order check refuses it, MISPLACED
+             * STATEMENT "INISTACK", and the rest of the line is dropped (probes STI12,
+             * STI15; the word declared again or not). A second INISTACK straight after the
+             * first is taken (INI08): the check only refuses it in the state of the
+             * statements. */
             error_named(p, t, PLANC_D_MISPLACED);
             skip_statement(p);
             continue;

@@ -1,0 +1,8 @@
+MODULE stp10
+INTEGER ARRAY : stack(0:300)
+INTEGER : output, n
+PROGRAM : main
+INISTACK stack
+n + output(1,'I4',n) =: n
+ENDROUTINE
+ENDMODULE

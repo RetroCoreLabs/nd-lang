@@ -1,0 +1,8 @@
+MODULE stl07
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+append(n) =: n
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,8 @@
+MODULE stl12
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+convert(n) =: n
+ENDROUTINE
+ENDMODULE

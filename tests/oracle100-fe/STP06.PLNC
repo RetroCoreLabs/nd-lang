@@ -1,0 +1,8 @@
+MODULE stp06
+INTEGER ARRAY : stack(0:300)
+INTEGER : output, n
+PROGRAM : main
+INISTACK stack
+output(1,'I4')
+ENDROUTINE
+ENDMODULE

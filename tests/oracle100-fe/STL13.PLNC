@@ -1,0 +1,8 @@
+MODULE stl13
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+force(n) =: n
+ENDROUTINE
+ENDMODULE

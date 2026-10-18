@@ -650,17 +650,21 @@ Not measured: TRUE stored into an element of a row of bits straight behind a TRU
 into a component (does PLANC-100 F leave out the `SAA 1`?) - ours always writes it; a
 negative index (PLANC-100 F warns `NEGATIVE BOUND ILLEGAL` at the declaration).
 
-### A3 - A set whose member range starts at 1 is refused at every use
+### A3 - A set whose member range starts at 1 (FIXED 2026-10-19, one case open)
 
-`INTEGER RANGE (1:20) SET` is taken by the real compiler without a message. Measured
-2026-10-12 (probe `tests/oracle/dcl/SET02`): it is laid out as if the range began at 0 - 4
-bytes, the value v is bit v from the top - and `IN` and a store of the whole set work. Ours
-gives the data-element the same 4 bytes and refuses every statement that uses it
-(`not compiled yet: this kind of set`, `set_shape` in `src/fe/lower.c`), so nothing is wrong
-in silence; the old entry said "gets a size and no code". Not built because `NOT`, `ABS`, the
-set operators and a set constant of such a type could not be measured: the probe that had
-them made PLANC-500 G stop with a trap. Each needs a probe of its own before `set_shape`
-lets the type through.
+`INTEGER RANGE (1:20) SET` is taken by the real compiler without a message and is laid out and
+worked exactly as a range from 0: 4 bytes, the value v is bit v from the top, `NOT` turns all 32
+bits, `ABS` is the number of bits the set has room for. Measured with one probe for each of NOT,
+ABS, the set operators, set constants, INSERT, REMOVE, the relations and IN (`SL01` to `SL12`;
+no trap came back when each was alone), and the same programs with the range from 0 (`SM01`,
+`SM07`, `SM08`) give the same object but for the start value
+(`docs/measurements/set-from-one-2026-10-19.md`). Built: `set_shape` lets a range from 1 through,
+and `NOT` of a one-word set of numbers is `W INV` alone (before: refused). SL01-SL07, SL09-SL12,
+SM01 and SM07 are the real object and domain byte for byte.
+**Open:** `NOT d =: f` for an 8-byte set (SL08, and SM08 with the range from 0): the real
+frame has 8 bytes more before the temporaries (`b.0x1C`, ours `b.0x14`), so the later offsets differ;
+the cause is not looked into (`tests/bytes/OPEN`). The same on PLANC-100 F is not built: sets
+are still refused there by the lowering (the front end takes them; `set_word` is 0 for that machine).
 
 ### A6 - A predeclared name that was declared again keeps its old meaning in the real compiler
 
@@ -668,12 +672,23 @@ Built 2026-10-18 for what was measured (`docs/measurements/predeclared-names-red
 probes STD, STE, STF, STG, STH; PLANC-500 G and PLANC-100 F agree): 13 standard words keep their
 meaning after `INTEGER : w` (the name is not entered), 19 others become the program's variable;
 the store-target check names 13 words. In `declare_how` and the store check of `src/fe/parse.c`;
-T1508 matches. Open, probes kept: why these words (the flag of the real entry is not read);
-INISTACK declared (not measured); the other uses of those words, which ours answers differently
-also when the word is NOT declared (`new =: n` adds a warning, `convert + 1` and `insert + 1`
-are ILLEGAL SYNTAX "<word>": STG05, STG09, STG10); `2 mod 3` with MOD declared (STD06); the
-G-only warning ILLEGAL DATA TYPE "*ELSTR" for `OUTPUT(...)` after `INTEGER : output` (STD07,
-STD11); `1 =: monitor_call` is silent in both real compilers and not in ours (STH12).
+T1508 matches.
+**2026-10-19** (`docs/measurements/set-from-one-2026-10-19.md`, probes STI, STJ, STK, STL, STM, STN,
+STP; G and F agree except the `*ELSTR` warning): INISTACK declared keeps its meaning too (14 words);
+built and equal: the five infix words `insert append remove convert force` first in a statement
+(ILLEGAL SYNTAX with the word), `monitor_call` with no bracket (silent), `new =: n` (extra warning),
+`new(m) =: n` (ILLEGAL DATA TYPE with the target), INISTACK with a data-element, a sign or brackets
+round a data-element (INVALID ARRAY ...), INISTACK after a statement (MISPLACED STATEMENT), the name
+`BIT_POSITI` cut to ten letters in the store message, the G-only warning ILLEGAL DATA TYPE "*ELSTR"
+(STD07, STD11, STP01-STP10).
+**Open, probes kept with the real results, not in the MANIFEST:** why these words (the flag of the
+real entry is not read); the four-message cascade of `INISTACK` followed by `=:`, a number or the end
+of the line (STI03, STI07, STJ16, STM02, STM06) and of `INISTACK (n + 1)`, `INISTACK (stack, n)`,
+`INISTACK stack, stack`, `INISTACK stack(0)` (STM04, STM05, STM07, STM09); `inistack` as a value in
+brackets (STI11, STI13); the argument checks of `or(n)`, `xor(n)`, `and(n)`, `in(n)`, `shift(n)`,
+`mod(n)` (ILLEGAL DATA TYPE with the word: STL01-STL03, STL05, STL09, STL11), `dispose(n)`,
+`close(n)`, `blocksize(n)` (STL24, STL28, STL32) and `bit_position(n)`, `open(n)` (INVALID PARAMETER
+LIST: STL19, STL27); `2 mod 3` with MOD declared (STD06). Ours gives fewer messages for all of these.
 
 ### A9 - Host: the string literal layout fits neither the design nor the ND-500 emitter (FIXED 2026-10-14)
 

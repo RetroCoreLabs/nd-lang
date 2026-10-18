@@ -1,0 +1,8 @@
+MODULE stj32
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+blocksize =: n
+ENDROUTINE
+ENDMODULE

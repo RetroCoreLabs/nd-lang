@@ -1,0 +1,8 @@
+MODULE stj20
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+minindex =: n
+ENDROUTINE
+ENDMODULE

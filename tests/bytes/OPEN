@@ -9,6 +9,8 @@
 # bytes in hexadecimal, - for none (or >target/>target for an address field); the BUGS.md
 # entry. Such a probe is held to exactly these places: any other byte fails the test
 # (tests/bytes/bytes_nd500.c, "the exact places of a written difference").
+dcl/SL08 NOT of a set longer than a word, stored into another: the real frame has 8 bytes more before the temporaries (b.0x1C against ours b.0x14); the same with the range from 0 (SM08), so not a matter of the range (BUGS.md A3)
+dcl/SM08 NOT of a set longer than a word, stored into another: the real frame has 8 bytes more before the temporaries (b.0x1C against ours b.0x14); the same with the range from 1 (SL08) (BUGS.md A3)
 be/NH01 a relation between sets with a side that is worked out first: the order of the words of the operands, the flag and the count (BUGS.md C8, entry PD6)
 be/NH02 a relation between sets with a side that is worked out first: the order of the words of the operands, the flag and the count (BUGS.md C8, entry PD6)
 be/NH04 a relation between sets with a side that is worked out first: the order of the words of the operands, the flag and the count (BUGS.md C8, entry PD6)

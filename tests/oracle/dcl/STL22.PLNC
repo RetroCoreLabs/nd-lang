@@ -1,0 +1,8 @@
+MODULE stl22
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+pred(n) =: n
+ENDROUTINE
+ENDMODULE
