@@ -1,0 +1,26 @@
+MODULE ae15
+% PLAN.md D11: ADDR of an element whose index is a component of a record.
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD
+  INTEGER : f, g
+  INTEGER2 : h
+ENDRECORD
+INTEGER ARRAY : ia(1:3) := (7,8,9)
+INTEGER ARRAY : ib(1:3) := (3,1,2)
+pair : r
+pair ARRAY : ra(1:3)
+pair POINTER : rp
+INTEGER POINTER : ip
+INTEGER2 POINTER : hp
+INTEGER : k
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  2 =: k
+  2 =: r.g ; 3 =: r.h ; 4 =: ra(2).g
+  ADDR(ia(r.g)) =: ip
+  p(IND(ip))
+ENDROUTINE
+ENDMODULE

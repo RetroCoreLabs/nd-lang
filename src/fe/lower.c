@@ -3070,7 +3070,7 @@ static int is_sub_array(const fe_node *n)
  *   callee's block: BY BMOVE B.24B,R.24B,14B (probes RW01, RW02, equal).
  * Limit: OUTPUT, the two sides of a text move and a BYTES parameter, an array of the
  *   module or of the frame; a row of an array that is a parameter is refused, the heading
- *   "BYTES ARRAY" is not compiled yet (probe RW03, BUGS.md D2-1).
+ *   "BYTES ARRAY" is not compiled yet (probe RW03, BUGS.md PD1).
  */
 static ir_expr *bytes_row_argument(lowerer *lw, const fe_node *n)
 {

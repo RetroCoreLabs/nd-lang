@@ -428,6 +428,16 @@ static const program programs[] = {
     P("be/RK07"),
     P("be/RK08"),
     P("be/RW01"),
+    /* ADDR of an element or a component in the forms PLAN.md D11 measured */
+    P("be/AE10"),
+    P("be/AE11"),
+    P("be/AE12"),
+    P("be/AE13"),
+    P("be/AE14"),
+    P("be/AE15"),
+    P("be/AE16"),
+    P("be/AE18"),
+    P("be/AE20"),
     /* an inline assembly line (BUGS.md A1); not on the host, which refuses it */
     P("pre/ASM1"),
     P("pre/ASM3"),

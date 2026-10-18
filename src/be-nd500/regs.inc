@@ -3052,7 +3052,8 @@ static int addr_known(const ir_expr *e)
      * W1 LADDR R.4B; W1 =: ip. A component of another size was not measured.) */
     if (p->kind == IRX_VAR)
     {
-        return p->shape != 1 || e->rec_addr || p->size == 4;
+        /* (a two-byte component: H3 LADDR R.10B behind R := the record - probe AE20) */
+        return p->shape != 1 || e->rec_addr || p->size == 4 || p->size == 2;
     }
     if (p->kind == IRX_LOCAL)
     {
@@ -3079,7 +3080,12 @@ static void addr_lazy(emitter *em, const ir_expr *e, value *res)
     if (e->a->kind == IRX_ELEM)
     {
         const ir_expr *x = e->a->b;
-        if (x->kind != IRX_CONST && !is_place(x))
+        /* (an index that is an element or a component is loaded into the register the
+         * address goes to, as a data-element is: probes AE14, AE15 - W3 := ib(W4);
+         * W3 LADDR ia(W3); an index that is an operation stays a part result in its own
+         * register, AE16) */
+        if (x->kind != IRX_CONST && !is_place(x) && x->kind != IRX_ELEM && x->kind != IRX_AT &&
+            !(x->kind == IRX_VAR && x->shape == 1))
         {
             if (rm->npool >= limit_indexed)
             {
@@ -3167,8 +3173,8 @@ static int addr_load(emitter *em, value *v, int wanted)
         r = addr_register(em, wanted);
         base_record(em, p->var);
         /* BY for a record inside the record, W for a component of one word (addr_known) */
-        out(em, "        %s%d laddr r.%" PRId64 "\n", e->rec_addr ? "by" : "w", r - E_W1 + 1,
-            (int64_t)p->value);
+        out(em, "        %s%d laddr r.%" PRId64 "\n",
+            e->rec_addr ? "by" : p->size == 2 ? "h" : "w", r - E_W1 + 1, (int64_t)p->value);
     }
     else
     {
@@ -5131,15 +5137,17 @@ static int addr_elem_is_plain(const ir_expr *e)
      * with la(1:3) a local INTEGER ARRAY: W4 := 1B; W4 LADDR B.20B(W4) and W1 := 3B;
      * W1 LADDR B.20B(W1). An index that is no constant and an element of two bytes were
      * not measured there. */
-    if (el->kind == IRX_ELEM && el->size == 4 && el->a->kind == IRX_LOCAL && el->a->shape == 0 &&
-        el->b->kind == IRX_CONST)
+    /* An element of a local array of words or halfwords with a data-element index:
+     * W2 := k; W2 LADDR B.20B(W2) and H2 LADDR B.22B(W2) (probes AE11 to AE13, equal) */
+    if (el->kind == IRX_ELEM && (el->size == 4 || el->size == 2) && el->a->kind == IRX_LOCAL &&
+        el->a->shape == 0 &&
+        (el->b->kind == IRX_CONST || (is_place(el->b) && el->b->shape == 0)))
     {
         return 1;
     }
     return el->kind == IRX_ELEM && (el->size == 1 || el->size == 2 || el->size == 4) &&
            el->a->kind == IRX_VAR && el->a->shape == 0 && el->a->var &&
-           el->a->var->elem_size == el->size && el->b->kind != IRX_ELEM && el->b->kind != IRX_AT &&
-           !(el->b->kind == IRX_VAR && el->b->shape == 1) && plain_expr(el->b);
+           el->a->var->elem_size == el->size && plain_expr(el->b);
 }
 
 /* One bound of a part of an array goes into its word of the descriptor temporary
