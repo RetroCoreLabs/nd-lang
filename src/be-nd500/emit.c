@@ -76,6 +76,7 @@
 
 #include <setjmp.h>
 #include <stdarg.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -105,27 +106,27 @@ typedef struct
     long pos; /* instructions written so far: the "stamp" of the
                                        register memory is taken from it (regs.inc) */
     struct regmem *rm;
-    unsigned char slot[TEMP_SLOTS];      /* per temporary of the frame, in the order they
+    uint8_t slot[TEMP_SLOTS];      /* per temporary of the frame, in the order they
                                        were made: 1 while in use (2: a descriptor
                                        temporary, regs.inc desc_take; 3: one that is never
                                        given back - hidden_take below, and the value of a
                                        fill, regs.inc val_fill) */
-    unsigned char slot_size[TEMP_SLOTS]; /* its bytes: 1, 2, 4 for a value, 8 for the
+    uint8_t slot_size[TEMP_SLOTS]; /* its bytes: 1, 2, 4 for a value, 8 for the
                                        string descriptor of a fill, 12 for an array
                                        descriptor (temp_new) */
-    uint32_t slot_at[TEMP_SLOTS];        /* where it lies: bytes from real_base (temp_new) */
-    uint32_t temp_top;                   /* the frame counter: bytes from real_base to the
+    uint32_t slot_at[TEMP_SLOTS];  /* where it lies: bytes from real_base (temp_new) */
+    uint32_t temp_top;             /* the frame counter: bytes from real_base to the
                                        first byte behind every temporary made so far */
-    uint32_t real_base;                  /* where the temporaries of this frame really start:
+    uint32_t real_base;            /* where the temporaries of this frame really start:
                                        temp_base is TEMP_VIRTUAL while a body is written */
-    int *hid_slot;                       /* per entry of rt->hidden, in list order: the
+    int *hid_slot;                 /* per entry of rt->hidden, in list order: the
                                        temporary word it was given; -1: it will get one
                                        at its statement; -2: it stays where the front end
                                        put it (frame_plan) */
-    int *hid_region;                     /* per entry: -1 a word of the body, else the number
+    int *hid_region;               /* per entry: -1 a word of the body, else the number
                                        of the routine declared inside the routine whose
                                        statements use it (frame_plan) */
-    uint32_t *hid_real;                  /* per entry that was given a temporary: its true
+    uint32_t *hid_real;            /* per entry that was given a temporary: its true
                                        offset in the frame (hidden_take) */
     /* The routines declared inside the routine being written, in the order declared
      * (frame_plan): the slot of the return address, where the front end's frame of each
@@ -136,15 +137,15 @@ typedef struct
     uint32_t reg_slot[NEST_MAX], reg_fe_base[NEST_MAX], reg_fe_end[NEST_MAX];
     uint32_t reg_real[NEST_MAX];
     long reg_delta[NEST_MAX];
-    long shift_so_far;          /* the sum of reg_delta of the routines written */
-    uint32_t body_top;          /* where the front end's frame ends below the words
+    long shift_so_far;    /* the sum of reg_delta of the routines written */
+    uint32_t body_top;    /* where the front end's frame ends below the words
                                        of the list that belong to the body */
-    int sub_depth;              /* local subroutines open at this point of the body */
-    unsigned char sub_kind[64]; /* per open local subroutine: 0 a routine inside a
+    int sub_depth;        /* local subroutines open at this point of the body */
+    uint8_t sub_kind[64]; /* per open local subroutine: 0 a routine inside a
                                        routine (or one this file is not told about), 1 a
                                        handler, 2 the body of a FOR over a list */
-    int handler_depth;          /* sub_depth inside the handler being written, or 0 */
-    char *raw;                  /* the body of the routine as it was written, while
+    int handler_depth;    /* sub_depth inside the handler being written, or 0 */
+    char *raw;            /* the body of the routine as it was written, while
                                        frame_rewrite makes the final text of it; kept here
                                        so that the way out after a limit gives it back */
     const ir_unit *unit;
@@ -182,9 +183,9 @@ typedef struct
     long pend_last;  /* the literal pooled last into pend_text (pool_text) */
     char *pend_desc; /* its descriptors */
     size_t pend_desc_len, pend_desc_cap;
-    unsigned char *text_done;  /* per string literal of the module: 1 when its
+    uint8_t *text_done;  /* per string literal of the module: 1 when its
                                        characters have been written */
-    unsigned char *const_done; /* per data-element of the module: 1 when the bytes of
+    uint8_t *const_done; /* per data-element of the module: 1 when the bytes of
                                        a constant without a name have been written
                                        (pool_const) */
     /* The routines declared inside the routine being written (emit_unit, "A ROUTINE
@@ -232,7 +233,7 @@ typedef struct
  *   indexed operands of one statement, CASE statements inside each other - or the memory
  *   is used up, the compile of the file ends there: one message that names the limit and
  *   the source line, no text is given back, and the driver ends with a non-zero status.
- * Why: these five places printed a message and called abort(), which ends the PROCESS
+ * Why: these six places printed a message and called abort(), which ends the PROCESS
  *   with a signal (exit 134). A compiler that is linked into another program (the unit
  *   tests, the language server) must never do that (BUGS.md C14).
  * How: nd500_emit sets the way back (setjmp) before it starts; limit_hit goes there.
@@ -759,9 +760,9 @@ static int temp_new(emitter *em, int size, int state)
         limit_hit("more words of temporaries in one routine than the back end has "
                   "room for");
     }
-    at = (em->real_base + em->temp_top + align - 1u) / align * align - em->real_base;
-    em->slot[i] = (unsigned char)state;
-    em->slot_size[i] = (unsigned char)size;
+    at = ((em->real_base + em->temp_top + align - 1u) / align * align) - em->real_base;
+    em->slot[i] = (uint8_t)state;
+    em->slot_size[i] = (uint8_t)size;
     em->slot_at[i] = at;
     em->temp_top = at + (uint32_t)size;
     em->max_temps = i + 1;
@@ -801,7 +802,7 @@ static int push_temps(emitter *em, int n)
         {
             if (top + k >= em->max_temps)
             {
-                if (k > 0 && (em->real_base + em->temp_top + 3u) / 4u * 4u - em->real_base !=
+                if (k > 0 && ((em->real_base + em->temp_top + 3u) / 4u * 4u) - em->real_base !=
                                  em->slot_at[top + k - 1] + 4u)
                 {
                     k = -1; /* new words would not follow the free ones */
@@ -1399,7 +1400,7 @@ static void frame_rewrite_text(emitter *em, const ir_routine *rt, const char *te
         }
         for (q = p + 2; q < end && *q >= '0' && *q <= '9'; q++)
         {
-            n = n * 10 + (unsigned long)(*q - '0');
+            n = (n * 10) + (unsigned long)(*q - '0');
         }
         to = n;
         if (n >= TEMP_VIRTUAL)
@@ -1407,7 +1408,7 @@ static void frame_rewrite_text(emitter *em, const ir_routine *rt, const char *te
             /* a temporary: of the body, or of a routine declared inside the routine */
             unsigned long region = (n - TEMP_VIRTUAL) / TEMP_REGION;
             to = (region ? em->reg_real[region - 1] : em->real_base) +
-                 (n - TEMP_VIRTUAL) % TEMP_REGION;
+                 ((n - TEMP_VIRTUAL) % TEMP_REGION);
             known = 1;
         }
         else
@@ -1484,7 +1485,7 @@ static void frame_rewrite(emitter *em, const ir_routine *rt, size_t len)
             {
                 unsigned long region = (n - TEMP_VIRTUAL) / TEMP_REGION;
                 f->reg = (int)((region ? em->reg_real[region - 1] : em->real_base) +
-                               (n - TEMP_VIRTUAL) % TEMP_REGION);
+                               ((n - TEMP_VIRTUAL) % TEMP_REGION));
             }
         }
     }
@@ -1661,7 +1662,7 @@ static int nested_statement(emitter *em, const ir_stmt *s)
         }
         {
             int id = em->open_id[em->nopen - 1];
-            em->temp_base = TEMP_VIRTUAL + (uint32_t)(id + 1) * TEMP_REGION;
+            em->temp_base = TEMP_VIRTUAL + ((uint32_t)(id + 1) * TEMP_REGION);
             em->reg_real[id] = (uint32_t)((long)em->open_base[em->nopen - 1] + em->shift_so_far);
             em->real_base = em->reg_real[id];
         }
@@ -1731,7 +1732,7 @@ static int nested_statement(emitter *em, const ir_stmt *s)
              * routine just ended has taken (a routine stands before any statement, so
              * nothing of that pool is alive) */
             int id = em->open_id[em->nopen - 2];
-            em->temp_base = TEMP_VIRTUAL + (uint32_t)(id + 1) * TEMP_REGION;
+            em->temp_base = TEMP_VIRTUAL + ((uint32_t)(id + 1) * TEMP_REGION);
             em->reg_real[id] = (uint32_t)((long)em->open_base[em->nopen - 2] + em->shift_so_far);
             em->real_base = em->reg_real[id];
         }
@@ -1787,12 +1788,12 @@ static void gen_statement_1(emitter *em, const ir_stmt *s)
      *   reached the old code any more. A construct that is not built is named here.
      */
     {
-        static char what[160];
-        snprintf(what, sizeof what,
+        static char limit_msg[160];
+        snprintf(limit_msg, sizeof limit_msg,
                  "a statement the register memory does not write "
                  "(kind %d of the intermediate form, ir.h ir_stmt_kind)",
                  (int)s->kind);
-        limit_hit(what);
+        limit_hit(limit_msg);
     }
 }
 
@@ -1981,8 +1982,8 @@ static void emit_unit(emitter *em, const ir_unit *unit)
     }
     else
     {
-        strcpy(em->dp, "d_");
-        strcpy(em->pp, "p_");
+        snprintf(em->dp, sizeof em->dp, "d_");
+        snprintf(em->pp, sizeof em->pp, "p_");
     }
     out(em, "# ND-500 code for PLANC module %s - made by the new PLANC compiler\n", unit->module);
     /* Every name that lies in another module is declared before it is used. nd500-as

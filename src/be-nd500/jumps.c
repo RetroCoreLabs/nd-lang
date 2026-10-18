@@ -100,6 +100,7 @@
 
 #include <ctype.h>
 #include <stdarg.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -247,7 +248,7 @@ static size_t number(span s, long *value)
          * be 32 bits): every size limit below is far smaller */
         if (v < 100000000L)
         {
-            v = v * 10 + (s.p[i] - '0');
+            v = (v * 10) + (s.p[i] - '0');
         }
     }
     *value = neg ? -v : v;
@@ -500,61 +501,80 @@ static int operand_length(span op, char cls)
 typedef struct
 {
     const char *name;
-    unsigned char len[4]; /* BI, BY, H, W */
+    uint8_t len[4]; /* BI, BY, H, W */
     const char *ops;
 } form;
 
 /* "TY mnemonic operands": by, h, w, bi */
-static const form typed_forms[] =
-    {
-        {"stz", {2, 1, 1, 1}, "D"},
-        {"set1", {2, 2, 2, 1}, "D"},
-        {"move", {2, 1, 2, 1}, "TD"},
-        {"comp2", {2, 1, 2, 1}, "TT"},
-        {"test", {1, 1, 1, 1}, "T"},
-        {"incr", {0, 2, 1, 1}, "D"},
-        {"decr", {0, 2, 2, 1}, "D"},
-        {"add2", {0, 2, 2, 1}, "DT"},
-        {"sub2", {0, 2, 2, 1}, "DT"},
-        {"mul2", {0, 2, 2, 2}, "DT"},
-        {"div2", {0, 2, 2, 2}, "DT"},
-        {"add3", {0, 2, 2, 2}, "TTD"},
-        {"sub3", {0, 2, 2, 2}, "TTD"},
-        {"mul3", {0, 2, 2, 2}, "TTD"},
-        {"div3", {0, 2, 2, 2}, "TTD"},
-        {"swap", {2, 2, 2, 1}, "DD"},
-        {"sha", {0, 2, 2, 2}, "DB"},
-        {"shl", {0, 2, 2, 2}, "DB"},
-        {"wconv", {2, 2, 2, 0}, "TD"},
-        {"biconv", {0, 0, 0, 2}, "TD"}, /* W BICONV word,bit(Wn): FD 53 (ND5 9301);
+// clang-format off
+static const form typed_forms[] = {
+    { "stz",   { 2, 1, 1, 1 }, "D" },
+    { "set1",  { 2, 2, 2, 1 }, "D" },
+    { "move",  { 2, 1, 2, 1 }, "TD" },
+    { "comp2", { 2, 1, 2, 1 }, "TT" },
+    { "test",  { 1, 1, 1, 1 }, "T" },
+    { "incr",  { 0, 2, 1, 1 }, "D" },
+    { "decr",  { 0, 2, 2, 1 }, "D" },
+    { "add2",  { 0, 2, 2, 1 }, "DT" },
+    { "sub2",  { 0, 2, 2, 1 }, "DT" },
+    { "mul2",  { 0, 2, 2, 2 }, "DT" },
+    { "div2",  { 0, 2, 2, 2 }, "DT" },
+    { "add3",  { 0, 2, 2, 2 }, "TTD" },
+    { "sub3",  { 0, 2, 2, 2 }, "TTD" },
+    { "mul3",  { 0, 2, 2, 2 }, "TTD" },
+    { "div3",  { 0, 2, 2, 2 }, "TTD" },
+    { "swap",  { 2, 2, 2, 1 }, "DD" },
+    { "sha",   { 0, 2, 2, 2 }, "DB" },
+    { "shl",   { 0, 2, 2, 2 }, "DB" },
+    { "wconv", { 2, 2, 2, 0 }, "TD" },
+    { "biconv", { 0, 0, 0, 2 }, "TD" },     /* W BICONV word,bit(Wn): FD 53 (ND5 9301);
                                                assembled for W only, 2026-10-13 */
-        {"hconv", {2, 2, 0, 2}, "TD"},
-        {"bmove", {0, 2, 2, 2}, "TDW"},
-        {"smove", {2, 2, 2, 2}, "TT"},
-        {"scopa", {2, 2, 2, 2}, "TTT"}, /* BY SCOPA d1,d2,fill: the listing of the
+    { "hconv", { 2, 2, 0, 2 }, "TD" },
+    { "bmove", { 0, 2, 2, 2 }, "TDW" },
+    { "smove", { 2, 2, 2, 2 }, "TT" },
+    { "scopa", { 2, 2, 2, 2 }, "TTT" },     /* BY SCOPA d1,d2,fill: the listing of the
                                                tutorial program T0809 has the instruction
                                                and its first operand as three bytes, like
                                                SMOVE; assembled 2026-10-14 (BUGS.md T8) */
-        {"rladdr", {0, 2, 0, 1}, "D"},  /* BY RLADDR place: FC 5A (assembled for BY,
+    { "rladdr", { 0, 2, 0, 1 }, "D" },      /* BY RLADDR place: FC 5A (assembled for BY,
                                                2026-10-12; tests/oracle/be RC01). W RLADDR
                                                place: one byte (the real listing of
                                                tests/oracle/be RM07F line 20 has the
                                                instruction and the first byte of its
                                                operand as two bytes; assembled 2026-10-13) */
 };
+// clang-format on
 
 /* "TYn mnemonic operands": by1..by4, h1..h4, w1..w4, bi1..bi4 */
+// clang-format off
 static const form register_forms[] = {
-    {":=", {2, 1, 1, 1}, "T"},      {"=:", {2, 1, 2, 1}, "D"},     {"+", {0, 2, 2, 1}, "T"},
-    {"-", {0, 2, 2, 1}, "T"},       {"*", {0, 2, 2, 1}, "T"},      {"/", {0, 2, 2, 1}, "T"},
-    {"and", {2, 2, 2, 1}, "T"},     {"or", {2, 2, 2, 1}, "T"},     {"xor", {2, 2, 2, 1}, "T"},
-    {"comp", {2, 1, 2, 1}, "T"},    {"neg", {0, 2, 2, 1}, ""},     {"abs", {0, 2, 2, 2}, ""},
-    {"inv", {2, 2, 2, 1}, ""},      {"clr", {1, 1, 1, 1}, ""},     {"laddr", {2, 2, 2, 2}, "D"},
-    {"udiv", {0, 0, 0, 2}, "WWD"},  {"umul", {0, 0, 0, 2}, "WWD"}, {"div4", {0, 2, 2, 2}, "TTD"},
-    {"mul4", {0, 2, 2, 2}, "TTD"},  {"ixi", {0, 2, 2, 2}, "TT"},   {"sfill", {2, 2, 2, 2}, "T"},
-    {"getbi", {0, 2, 2, 2}, "TB"},  {"putbi", {0, 2, 2, 2}, "DB"}, {"getbf", {0, 2, 2, 2}, "TBB"},
-    {"putbf", {0, 2, 2, 2}, "DBB"},
+    { ":=",    { 2, 1, 1, 1 }, "T" },
+    { "=:",    { 2, 1, 2, 1 }, "D" },
+    { "+",     { 0, 2, 2, 1 }, "T" },
+    { "-",     { 0, 2, 2, 1 }, "T" },
+    { "*",     { 0, 2, 2, 1 }, "T" },
+    { "/",     { 0, 2, 2, 1 }, "T" },
+    { "and",   { 2, 2, 2, 1 }, "T" },
+    { "or",    { 2, 2, 2, 1 }, "T" },
+    { "xor",   { 2, 2, 2, 1 }, "T" },
+    { "comp",  { 2, 1, 2, 1 }, "T" },
+    { "neg",   { 0, 2, 2, 1 }, "" },
+    { "abs",   { 0, 2, 2, 2 }, "" },
+    { "inv",   { 2, 2, 2, 1 }, "" },
+    { "clr",   { 1, 1, 1, 1 }, "" },
+    { "laddr", { 2, 2, 2, 2 }, "D" },
+    { "udiv",  { 0, 0, 0, 2 }, "WWD" },
+    { "umul",  { 0, 0, 0, 2 }, "WWD" },
+    { "div4",  { 0, 2, 2, 2 }, "TTD" },
+    { "mul4",  { 0, 2, 2, 2 }, "TTD" },
+    { "ixi",   { 0, 2, 2, 2 }, "TT" },
+    { "sfill", { 2, 2, 2, 2 }, "T" },
+    { "getbi", { 0, 2, 2, 2 }, "TB" },
+    { "putbi", { 0, 2, 2, 2 }, "DB" },
+    { "getbf", { 0, 2, 2, 2 }, "TBB" },
+    { "putbf", { 0, 2, 2, 2 }, "DBB" },
 };
+// clang-format on
 
 /* The loops: the opcode has the same length in the short and in the long form
  * (W LOOPI is BF / E1, W LOOPD is FD 25 / FD 2A, H LOOPI is FC DF / FD 1F ...). */
@@ -769,7 +789,12 @@ static int instruction_length(item *it, span s)
     if (t >= 0)
     {
         w1 = word(&rest);
-        if (!reg && (f = find_form(loop_forms, COUNT(loop_forms), w1)) != NULL)
+        f = NULL;
+        if (!reg)
+        {
+            f = find_form(loop_forms, COUNT(loop_forms), w1);
+        }
+        if (f != NULL)
         {
             /* the label is the last operand; the ones before it are sized as usual */
             span list = rest, last;
@@ -1171,7 +1196,7 @@ char *nd500_size_jumps(const char *text, size_t len, size_t *out_len, char *err,
         return NULL;
     }
     /* every line as it stood; a jump up to the end of its label, then the size */
-    out = malloc(len + 3 * list.n + 1);
+    out = malloc(len + (3 * list.n) + 1);
     if (!out)
     {
         fail(&r, NULL, 0, "out of memory");

@@ -251,7 +251,7 @@ struct regmem
     int desc_at[16]; /* the three-word temporaries of this routine in which
                                        the descriptor of a part of an array is built
                                        (desc_take): the frame offset of each */
-    unsigned char desc_busy[16];
+    uint8_t desc_busy[16];
     int ndesc;
     int in_frame;  /* the parameter block being filled is that of a
                                        routine declared inside this one: its slots are
@@ -883,8 +883,12 @@ static void eval_src(emitter *em, const ir_expr *e, value *res);
 
 static const char *src_text(emitter *em, const value *v, char *buf, size_t cap)
 {
-    int r;
-    if (v->kind == V_CONST && v->lit && (r = find_lit(rm_of(em), v->lit, v->size)) != 0)
+    int r = 0;
+    if (v->kind == V_CONST && v->lit)
+    {
+        r = find_lit(rm_of(em), v->lit, v->size);
+    }
+    if (r != 0)
     {
         /*
          * AN ENUMERATION LITERAL THAT A REGISTER HOLDS IS THAT REGISTER
@@ -918,14 +922,18 @@ static const char *src_text(emitter *em, const value *v, char *buf, size_t cap)
     {
         asm_place(em, v->place, v->inner, buf, cap); /* loads its index or base now */
     }
-    else if (v->leaf && (r = find_elem(rm_of(em), v->leaf)) != 0)
-    {
-        snprintf(buf, cap, "r%d", r - E_W1 + 1);
-        fact_read(em, v->leaf, r);
-    }
     else
     {
-        snprintf(buf, cap, "%s", v->text);
+        r = v->leaf ? find_elem(rm_of(em), v->leaf) : 0;
+        if (r != 0)
+        {
+            snprintf(buf, cap, "r%d", r - E_W1 + 1);
+            fact_read(em, v->leaf, r);
+        }
+        else
+        {
+            snprintf(buf, cap, "%s", v->text);
+        }
     }
     return buf;
 }
@@ -1333,7 +1341,7 @@ static void label_scan(emitter *em, const ir_routine *rt)
 {
     struct regmem *rm = rm_of(em);
     const ir_stmt *s;
-    unsigned char *seen;
+    uint8_t *seen;
     int n = rt->nlabels > 0 ? rt->nlabels : 1;
 
     free(rm->lab);
@@ -1473,7 +1481,12 @@ static value *place_inner(emitter *em, const ir_expr *p)
      * worked out first, then the index (tests/oracle/be RC02 line 68,
      * "ra(i).cv(j + 1) =: x": W2 := i; W2 * 21B; W3 := j; W3 + 1B; BY RLADDR ra(W2);
      * W4 LADDR R.4B; W4 =: B.50B; W MOVE IND(B.50B)(W3),x). */
-    if (p->kind == IRX_ELEM && p->a->kind == IRX_AT && (v = place_inner(em, p->a)) != NULL)
+    v = NULL;
+    if (p->kind == IRX_ELEM && p->a->kind == IRX_AT)
+    {
+        v = place_inner(em, p->a);
+    }
+    if (v != NULL)
     {
         if (rm->nbinner >= (int)(sizeof rm->binner / sizeof rm->binner[0]))
         {
@@ -2439,8 +2452,8 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
         int one = (v.kind == V_CONST && v.k == 1) ||
                   (v.kind == V_MEM && v.leaf && holds_elem(&rm->ent[E_ONE], v.leaf));
         if ((zero || one) && !dst->in_packed_rec)
-        { /* c; a narrow component of a
-                                                                 * RECORD PACKED takes a register (PKR05 line 45) */
+        {
+            /* c; a narrow component of a RECORD PACKED takes a register (PKR05 line 45) */
             /* STZ and SET1 are written into ANY kind of place: GSTOR tests no operand
              * shape for them (080161A2-080161EA, 08016210-08016259). Into a place that
              * is no data-element the entry "keeps the source" (0801645D): after a
@@ -4534,8 +4547,9 @@ static void eval_node(emitter *em, const ir_expr *e, value *res)
         {
             res->kind = V_MEM;
             res->size = 4;
-            res->temp =
-                -1; /* the word of a relation is NOT given back inside its statement (BE22 line 69: the third relation of "i IN (1, 5, 9)" takes a new word, B.24B) */
+            /* the word of a relation is NOT given back inside its statement (BE22 line 69:
+             * the third relation of "i IN (1, 5, 9)" takes a new word, B.24B) */
+            res->temp = -1;
             res->leaf = NULL;
             /* In the real compiler's tree this word keeps the left operand of the
              * relation at offset E (GENRLOP 08018E16-08018E2B writes only kind, symbol
@@ -6039,7 +6053,7 @@ static void val_mon_call(emitter *em, const ir_expr *e)
             rm->frees_up = 0;
             if (a->e->kind != IRX_CONST && !is_place(a->e) && !plain_expr(a->e) && wrap_expr(a->e))
             {
-                rm->frees_up = 20L + 4L * (long)(i + 1);
+                rm->frees_up = 20L + (4L * (long)(i + 1));
             }
             /*
              * A VALUE THAT IS WORKED OUT STAYS IN ITS REGISTER UNTIL THE CALL
@@ -6670,7 +6684,7 @@ static int val_fill_wide(emitter *em, const ir_expr *e)
     struct regmem *rm = rm_of(em);
     const ir_expr *val = e->a, *x = e->b, *arr = x->a;
     int esz = (int)arr->size, in_frame = arr->kind != IRX_VAR;
-    long first = (long)arr->value + (long)x->lo * esz;
+    long first = (long)arr->value + ((long)x->lo * esz);
     long len = ((long)x->hi - (long)x->lo + 1) * esz;
     char dsc[96], rn[16], skip[24];
     value bv;
@@ -7211,7 +7225,7 @@ static int val_text_move(emitter *em, const ir_expr *e)
     {
         out(em, "%s:\n", skip);
     }
-    first = (long)dst->a->value + (long)dst->lo * (long)dst->a->size; /* 4 */
+    first = (long)dst->a->value + ((long)dst->lo * (long)dst->a->size); /* 4 */
     len = ((long)dst->hi - (long)dst->lo + 1) * (long)dst->a->size;
     if (dst->kind == IRX_SUB_ARR)
     { /* a part: its bounds are the two constants */
@@ -7477,7 +7491,7 @@ static int val_sub(emitter *em, const ir_stmt *s)
         }
         forget_everything(em);
         kind = s->e ? 1 : for_list_slot(em, s->slot) ? 2 : 0;
-        em->sub_kind[em->sub_depth++] = (unsigned char)kind;
+        em->sub_kind[em->sub_depth++] = (uint8_t)kind;
         if (s->e && !em->handler_depth)
         {
             em->handler_depth = em->sub_depth;
