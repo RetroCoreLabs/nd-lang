@@ -142,9 +142,9 @@ typedef struct ndl_domain
                                      when there is none                                  */
     uint32_t link_info_size;       /* its size as the domain header gives it            */
     uint32_t link_info_bytes;      /* bytes to write: more than the size, linkinfo.h    */
-    unsigned long undefined;       /* places that still wait for a symbol. Not 0: the
+    uint32_t undefined;            /* places that still wait for a symbol. Not 0: the
                                      domain is "insufficiently loaded" (ndl_close)        */
-    unsigned long undefined_data;  /* how many of them wait for a DATA symbol (DRF); the
+    uint32_t undefined_data;       /* how many of them wait for a DATA symbol (DRF); the
                                       others wait for a program symbol (REF)             */
 } ndl_domain;
 
