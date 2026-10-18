@@ -9,10 +9,17 @@
 
 #include "ir.h"
 
-/* Returns the assembly text for a unit (to be freed with free()); `len`, if not NULL,
- * gets its length without the closing NUL. Returns NULL for a unit that holds something
- * this back end does not make code for yet; `*why` then says what (a text that lives as
- * long as the program). */
+/**
+ * @brief Writes the assembly text for nd100-as for one unit of the intermediate form.
+ *
+ * @param unit The unit (from the front end, src/ir/ir.h); must not be NULL.
+ * @param len  If not NULL, receives the length of the text without the closing NUL.
+ * @param why  If not NULL and the unit is refused, receives the reason (a text that lives
+ *             as long as the program).
+ * @return The text, to be freed with free(). NULL when the unit holds something this back
+ *         end does not make code for yet, or when memory ran short ("out of memory");
+ *         `*why` then says what.
+ */
 char *nd100_emit(const ir_unit *unit, size_t *len, const char **why);
 
 #endif /* PLANC_BE_ND100_EMIT_H */

@@ -153,11 +153,11 @@ static int pk_may_change(const emitter *em, const char *op, const ir_var *v, int
     }
     if (starts(op, "stt i ,b "))
     {
-        return index ? 1 : frame_var(em, atoi(op + 9)) != v;
+        return index ? 1 : frame_var(em, text_int(op + 9)) != v;
     }
     if (starts(op, "stt ,b "))
     {
-        return frame_var(em, atoi(op + 7)) == v;
+        return frame_var(em, text_int(op + 7)) == v;
     }
     return 1;
 }
@@ -462,12 +462,12 @@ static void pk_field_store(emitter *em, const ir_expr *st)
             }
             pk_x(em, &p);
             pk_op(em, "ldt", &p);
-            pk_word(em, PK_BSET_ONE + 8u * (unsigned)p.low + PK_REG_T);
+            pk_word(em, PK_BSET_ONE + (8u * (unsigned)p.low) + PK_REG_T);
         }
         else if (is_c && (int16_t)v == 0)
         {
             pk_op(em, "ldt", &p);
-            pk_word(em, PK_BSET_ZRO + 8u * (unsigned)p.low + PK_REG_T);
+            pk_word(em, PK_BSET_ZRO + (8u * (unsigned)p.low) + PK_REG_T);
         }
         else
         {
@@ -479,7 +479,7 @@ static void pk_field_store(emitter *em, const ir_expr *st)
             pk_x(em, &p);
             insn(em, "blda 0 da");
             pk_op(em, "ldt", &p);
-            pk_word(em, PK_BSTA + 8u * (unsigned)p.low + PK_REG_T);
+            pk_word(em, PK_BSTA + (8u * (unsigned)p.low) + PK_REG_T);
         }
         pk_op(em, "stt", &p);
         return;
@@ -514,7 +514,7 @@ static void pk_field_store(emitter *em, const ir_expr *st)
                        "(BUGS.md A2)");
             return;
         }
-        byte = 2 * p.c.k + (p.low == 0);
+        byte = (2 * p.c.k) + (p.low == 0);
         if (byte > 127)
         {
             refuse(em, "a component of 8 bits more than 127 bytes into a RECORD PACKED");
@@ -587,8 +587,7 @@ static int pk_cond(emitter *em, const ir_expr *e, int l, int when)
          * is short: the lines of cond_bool (emit100_data.inc) for a BOOLEAN place */
         insn(em, "%s", when ? "skp da eql" : "skp da ueq");
         jump(em, l);
-        snprintf(em->items[em->nitems - 1].jax, sizeof em->items[0].jax, "%s",
-                 when ? "jaf" : "jaz");
+        set_last_jax(em, when ? "jaf" : "jaz");
         return 1;
     }
     if (e->kind != IRX_BITFIELD)
@@ -605,7 +604,7 @@ static int pk_cond(emitter *em, const ir_expr *e, int l, int when)
         return 1;
     }
     pk_op(em, "lda", &p);
-    pk_word(em, (when ? PK_BSKP_ZRO : PK_BSKP_ONE) + 8u * (unsigned)p.low + PK_REG_A);
+    pk_word(em, (when ? PK_BSKP_ZRO : PK_BSKP_ONE) + (8u * (unsigned)p.low) + PK_REG_A);
     jump(em, l);
     return 1;
 }
@@ -879,7 +878,7 @@ static void pk_elem_store(emitter *em, const ir_expr *st)
     pk_elem el;
     int32_t v = 0;
     int is_c = is_const(val, &v), kind, t;
-    unsigned run = PK_BSTA + 8u * 15u + PK_REG_A; /* "BSTA 170 DA" */
+    unsigned run = PK_BSTA + (8u * 15u) + PK_REG_A; /* "BSTA 170 DA" */
 
     if (!pk_elem_of(em, st->b, &el))
     {
@@ -889,7 +888,7 @@ static void pk_elem_store(emitter *em, const ir_expr *st)
     if (is_c && (int16_t)v == 0)
     {
         pk_index(em, &el, 0);
-        run = PK_BSET_ZRO + 8u * 15u + PK_REG_A; /* "BSET ZRO 170 DA" */
+        run = PK_BSET_ZRO + (8u * 15u) + PK_REG_A; /* "BSET ZRO 170 DA" */
     }
     else if ((is_c && (int16_t)v == 1) || is_place(em, val))
     {

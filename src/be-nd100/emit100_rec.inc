@@ -256,7 +256,7 @@ static int rec_may_change(const emitter *em, const item *it, const ir_var *v)
     }
     if (starts(it->op, "sta i ,b ") || starts(it->op, "stz i ,b "))
     {
-        return frame_var(em, atoi(it->op + 9)) != v;
+        return frame_var(em, text_int(it->op + 9)) != v;
     }
     if (starts(it->op, "sta ,x i") || starts(it->op, "stz ,x i"))
     {
@@ -270,7 +270,7 @@ static int rec_may_change(const emitter *em, const item *it, const ir_var *v)
     {
         return 0;
     }
-    for (d = atoi(it->op + 7); n > 0; n--, d++)
+    for (d = text_int(it->op + 7); n > 0; n--, d++)
     {
         if (frame_var(em, d) == v)
         {
@@ -539,13 +539,15 @@ static void rec_x_is(emitter *em, int kind, const ir_var *v)
      * (rec_state_at; emptied behind each routine, finish_routine) */
     if (em->nxl == em->capxl)
     {
-        em->capxl = em->capxl ? 2 * em->capxl : 64;
-        em->xl = (struct xload *)realloc(em->xl, em->capxl * sizeof *em->xl);
-        if (em->xl == NULL)
+        size_t newcap = em->capxl ? 2 * em->capxl : 64;
+        struct xload *bigger = (struct xload *)realloc(em->xl, newcap * sizeof *em->xl);
+        if (bigger == NULL)
         {
-            fputs("plancbe100: out of memory\n", stderr);
-            abort();
+            refuse(em, "out of memory");
+            return;
         }
+        em->xl = bigger;
+        em->capxl = newcap;
     }
     em->xl[em->nxl].item = em->xk_item;
     em->xl[em->nxl].kind = kind;
@@ -915,13 +917,13 @@ static void rec_addr_eval(emitter *em, const ir_expr *e)
          * Limit - refused, not measured: an index that is no constant from -128 to 127;
          * index 0 of a word array (whether AAA 0 is written); an array of records. */
         elem el;
-        int32_t v;
+        int32_t ci;
         if (!elem_of(em, a, &el))
         {
             return;
         }
-        if (!is_const(el.idx, &v) || (int16_t)v < -128 || (int16_t)v > 127 ||
-            (!el.bytes && (int16_t)v == 0))
+        if (!is_const(el.idx, &ci) || (int16_t)ci < -128 || (int16_t)ci > 127 ||
+            (!el.bytes && (int16_t)ci == 0))
         {
             refuse(em, "the address of an array element whose index is not a constant, "
                        "or index 0 of a word array (BUGS.md nd100 D15)");
@@ -929,7 +931,7 @@ static void rec_addr_eval(emitter *em, const ir_expr *e)
         }
         if (el.bytes)
         {
-            insn(em, "sat %d", (int16_t)v);
+            insn(em, "sat %d", (int16_t)ci);
             insn(em, "sht shr 1");
         }
         if (el.through_frame)
@@ -946,7 +948,7 @@ static void rec_addr_eval(emitter *em, const ir_expr *e)
         }
         else
         {
-            insn(em, "aaa %d", (int16_t)v);
+            insn(em, "aaa %d", (int16_t)ci);
         }
         return;
     }
@@ -1024,7 +1026,7 @@ static void rec_move(emitter *em, const char *op, const side *s, int k)
     char opi[36];
     if (s->kind == 'M')
     {
-        snprintf(opi, sizeof opi, "%s i", op);
+        check_fit(em, snprintf(opi, sizeof opi, "%s i", op), sizeof opi);
         ref(em, opi, s->word);
     }
     else
@@ -1219,7 +1221,7 @@ static void rec_copy(emitter *em, const ir_expr *e)
     jump(em, l);
     /* print_routine writes this jump as "jpc" (emit100.c); rec_check sees to it that it
      * is short */
-    snprintf(em->items[em->nitems - 1].jax, sizeof em->items[0].jax, "jpc");
+    set_last_jax(em, "jpc");
     if (src_t || dst_t)
     {
         temp_put(em);

@@ -364,8 +364,8 @@ static void long_store(emitter *em, const ir_expr *e);
 static int long_pair(emitter *em, int32_t v)
 {
     char hi[28], lo[28];
-    snprintf(hi, sizeof hi, "%u", (unsigned)((uint32_t)v >> 16));
-    snprintf(lo, sizeof lo, "%u", (unsigned)((uint32_t)v & 0xffffu));
+    check_fit(em, snprintf(hi, sizeof hi, "%u", (unsigned)((uint32_t)v >> 16)), sizeof hi);
+    check_fit(em, snprintf(lo, sizeof lo, "%u", (unsigned)((uint32_t)v & 0xffffu)), sizeof lo);
     return content_of(em, hi, lo);
 }
 
@@ -379,7 +379,7 @@ static void long_place_op(emitter *em, const char *op, const ir_expr *e)
         insn(em, "%s ,b %d", op, frame_at(em, e->value));
         return;
     }
-    snprintf(opi, sizeof opi, "%s i", op);
+    check_fit(em, snprintf(opi, sizeof opi, "%s i", op), sizeof opi);
     ref(em, opi, address_of(em, e->var));
 }
 
@@ -617,6 +617,8 @@ static void long_load(emitter *em, lop *d)
         long_free_a(em);
         insn(em, "ldd ,b %d", d->t);
         slot_free(em, d->t);
+        break;
+    default: /* every kind of operand is handled above */
         break;
     }
     d->kind = LK_REG;
@@ -1262,7 +1264,9 @@ static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when)
     }
     zero = b.kind == LK_CONST && b.value == 0;
     if (zero)
-        ; /* nothing into L,T */
+    {
+        /* nothing into L,T */
+    }
     else if (b.kind == LK_CONST && b.value >= -127 && b.value <= 127)
     {
         long_small_lt(em, (int)b.value);
@@ -1335,7 +1339,7 @@ static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when)
         if (zero && jax[0])
         {
             jump(em, t_label);
-            snprintf(em->items[em->nitems - 1].jax, sizeof em->items[0].jax, "%s", jax);
+            set_last_jax(em, jax);
             em->items[em->nitems - 1].on_a = 1;
         }
         else

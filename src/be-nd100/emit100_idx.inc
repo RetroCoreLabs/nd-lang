@@ -92,7 +92,7 @@ static int idx_may_change(const emitter *em, const item *it, const ir_var *v)
     {
         return 0;
     }
-    for (d = atoi(it->op + 7); n > 0; n--, d++)
+    for (d = text_int(it->op + 7); n > 0; n--, d++)
     {
         if (frame_var(em, d) == v)
         {

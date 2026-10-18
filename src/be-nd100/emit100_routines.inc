@@ -92,7 +92,7 @@ static void place_op(emitter *em, const char *op, const ir_expr *x)
         refuse(em, "this kind of data-element (imported, or a part of one)");
         return;
     }
-    snprintf(opi, sizeof opi, "%s i", op);
+    check_fit(em, snprintf(opi, sizeof opi, "%s i", op), sizeof opi);
     ref(em, opi, address_of(em, x->var));
 }
 
@@ -165,7 +165,9 @@ static void frees_add(emitter *em, int n)
      * LIMIT: a_var names the word of FREES only straight behind a store into it
      * (regs_insn). */
     if (em->a_var != NULL && em->a_var == frame_var(em, B_FREES))
-        ;
+    {
+        /* A holds FREES: nothing to load */
+    }
     else if (em->x_frees)
     {
         insn(em, "copy sx da");
@@ -195,7 +197,7 @@ static int routine_word(emitter *em, const ir_routine *rt)
         }
         return content_of(em, nm, NULL);
     }
-    snprintf(w, sizeof w, "Lr%d", (int)(rt - em->unit->routines));
+    check_fit(em, snprintf(w, sizeof w, "Lr%d", (int)(rt - em->unit->routines)), sizeof w);
     return content_of(em, w, NULL);
 }
 
@@ -981,8 +983,7 @@ static const ir_stmt *sub_skip(const emitter *em, const ir_routine *rt, const ir
 /* The walk over the statements from `first` up to (not including) `stop`; NULL: to the end.
  * The code of a routine inside a routine is left out (sub_skip): it stands in front of
  * this routine and is run by a call. */
-static int end_walk(const emitter *em, const ir_routine *rt, const ir_stmt *first,
-                    const ir_stmt *stop)
+static int end_walk(emitter *em, const ir_routine *rt, const ir_stmt *first, const ir_stmt *stop)
 {
     char *reached = (char *)calloc((size_t)rt->nlabels + 1u, 1);
     const ir_stmt *s;
@@ -990,6 +991,7 @@ static int end_walk(const emitter *em, const ir_routine *rt, const ir_stmt *firs
 
     if (reached == NULL)
     {
+        refuse(em, "out of memory");
         return 1;
     }
     do
@@ -1059,7 +1061,7 @@ static int end_walk(const emitter *em, const ir_routine *rt, const ir_stmt *firs
     return live;
 }
 
-static int end_reached(const emitter *em, const ir_routine *rt)
+static int end_reached(emitter *em, const ir_routine *rt)
 {
     return end_walk(em, rt, rt->body, NULL);
 }
@@ -1092,19 +1094,20 @@ static int end_reached(const emitter *em, const ir_routine *rt)
  * measured).
  */
 
-/* The nested routine record of the SUB_ENTRY `entry`, or NULL when it is not one (a
+/* The nested routine record of the SUB_ENTRY `sub_entry`, or NULL when it is not one (a
  * handler has a place for ERRCODE in `e`; a FOR over a list has `e` NULL and no record) */
 static const ir_routine *sub_routine_of(const emitter *em, const ir_routine *rt,
-                                        const ir_stmt *entry)
+                                        const ir_stmt *sub_entry)
 {
     size_t i;
-    if (entry == NULL || entry->kind != IRS_SUB_ENTRY || entry->e != NULL)
+    if (sub_entry == NULL || sub_entry->kind != IRS_SUB_ENTRY || sub_entry->e != NULL)
     {
         return NULL;
     }
     for (i = 0; i < em->unit->nroutines; i++)
     {
-        if (em->unit->routines[i].outer == rt && em->unit->routines[i].sub_label == entry->label)
+        if (em->unit->routines[i].outer == rt &&
+            em->unit->routines[i].sub_label == sub_entry->label)
         {
             return &em->unit->routines[i];
         }
@@ -1285,8 +1288,8 @@ static int begin_routine(emitter *em, const ir_routine *rt)
  * the return, then its own list of words and its texts. Returns the address after it. The
  * entry label is the "Lr" name of the routine's record: the call of the routine round it
  * goes through a word with that name (routine_word), as for any routine. */
-static long emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub, const ir_stmt *entry,
-                     const ir_stmt *end, long start)
+static long emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub,
+                     const ir_stmt *sub_entry, const ir_stmt *end, long start)
 {
     const ir_stmt *s, *last = NULL;
 
@@ -1330,25 +1333,25 @@ static long emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub, c
     em->max_frame = em->pool_base;
     em->sub = sub;
     insn(em, "copy sl dx");
-    insn(em, "stx ,b %d", frame_at(em, (long)entry->slot));
+    insn(em, "stx ,b %d", frame_at(em, (long)sub_entry->slot));
     if (sub->in_slot >= 0) /* NA9: the in-value into its word, STA ,B -167 */
     {
         insn(em, "sta ,b %d", frame_at(em, sub->in_slot));
     }
-    for (s = entry->next; s != end; s = s->next)
+    for (s = sub_entry->next; s != end; s = s->next)
     {
         if (s->kind == IRS_SUB_RETURN && s->next == end)
         {
             last = s;
         }
     }
-    for (s = entry->next; s != end && !em->why; s = s->next)
+    for (s = sub_entry->next; s != end && !em->why; s = s->next)
     {
         if (s == last)
         {
             /* the return the front end puts at the end: written only when control can
              * reach it (NAA) */
-            if (!end_walk(em, rt, entry->next, last))
+            if (!end_walk(em, rt, sub_entry->next, last))
             {
                 break;
             }

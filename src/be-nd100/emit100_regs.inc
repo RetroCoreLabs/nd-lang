@@ -52,7 +52,7 @@ static const ir_var *content_var(const emitter *em, int content_index)
     {
         return NULL;
     }
-    return &em->unit->vars[atoi(t + 2)];
+    return &em->unit->vars[text_int(t + 2)];
 }
 
 /*
@@ -122,7 +122,7 @@ static int frame_op(const char *op, const char *name, int *d)
     {
         return 0;
     }
-    *d = atoi(op + n + 4);
+    *d = text_int(op + n + 4);
     return 1;
 }
 
@@ -196,8 +196,8 @@ static int ctl_var(emitter *em, const ir_var *v)
         em->ctl_mod = (char *)calloc(em->unit->nvars + 1u, 1);
         if (em->ctl_mod == NULL)
         {
-            fputs("plancbe100: out of memory\n", stderr);
-            abort();
+            refuse(em, "out of memory");
+            return 0;
         }
         for (i = 0; i < em->unit->nroutines; i++)
         {
@@ -563,25 +563,47 @@ static void regs_ref(emitter *em, const ir_var *a, const ir_var *t, const char *
     }
 }
 
-static void regs_labels(emitter *em, int l)
+/* Makes room for label l in the three lists. Returns 1; 0 when memory is short (the unit is
+ * refused and the caller must not index the lists). */
+static int regs_labels(emitter *em, int l)
 {
     size_t need = (size_t)l + 1u, old = em->caplabs;
+    size_t newcap;
+    const ir_var **new_a;
+    int *new_n;
+    char *new_x;
     if (need <= old)
     {
-        return;
+        return 1;
     }
-    em->caplabs = need * 2u + 16u;
-    em->lab_a = (const ir_var **)realloc((void *)em->lab_a, em->caplabs * sizeof *em->lab_a);
-    em->lab_n = (int *)realloc(em->lab_n, em->caplabs * sizeof *em->lab_n);
-    em->lab_x = (char *)realloc(em->lab_x, em->caplabs * sizeof *em->lab_x);
-    if (em->lab_a == NULL || em->lab_n == NULL || em->lab_x == NULL)
+    newcap = (need * 2u) + 16u;
+    /* each list is kept as soon as it is moved, so a failure part-way loses nothing */
+    new_a = (const ir_var **)realloc((void *)em->lab_a, newcap * sizeof *em->lab_a);
+    if (new_a == NULL)
     {
-        fputs("plancbe100: out of memory\n", stderr);
-        abort();
+        refuse(em, "out of memory");
+        return 0;
     }
+    em->lab_a = new_a;
+    new_n = (int *)realloc(em->lab_n, newcap * sizeof *em->lab_n);
+    if (new_n == NULL)
+    {
+        refuse(em, "out of memory");
+        return 0;
+    }
+    em->lab_n = new_n;
+    new_x = (char *)realloc(em->lab_x, newcap * sizeof *em->lab_x);
+    if (new_x == NULL)
+    {
+        refuse(em, "out of memory");
+        return 0;
+    }
+    em->lab_x = new_x;
+    em->caplabs = newcap;
     memset((void *)(em->lab_a + old), 0, (em->caplabs - old) * sizeof *em->lab_a);
     memset(em->lab_n + old, 0, (em->caplabs - old) * sizeof *em->lab_n);
     memset(em->lab_x + old, 0, (em->caplabs - old) * sizeof *em->lab_x);
+    return 1;
 }
 
 /* A jump to label l was written with A known to hold `a`: the label will be reached with
@@ -596,7 +618,10 @@ static void regs_jump(emitter *em, int l, const ir_var *a, const ir_var *t)
     {
         return;
     }
-    regs_labels(em, l);
+    if (!regs_labels(em, l))
+    {
+        return;
+    }
     /* a jump in code that is never reached is counted and brings nothing known */
     if (em->lab_n[l] == 0 && !em->dead)
     {
@@ -686,7 +711,10 @@ static void regs_label(emitter *em, int l)
 {
     const ir_var *a = NULL;
     int seen, reached = 1, x = 0;
-    regs_labels(em, l);
+    if (!regs_labels(em, l))
+    {
+        return;
+    }
     seen = em->lab_n[l];
     if (label_only_from_before(em, l))
     {
@@ -845,8 +873,13 @@ static int ref_kind(const emitter *em, const item *it)
 static int new_entry(emitter *em, int kind, int content_index, int lab, long at, int user)
 {
     entry *en;
-    em->entries =
-        (entry *)grow(em->entries, &em->capentries, em->nentries + 1, sizeof *em->entries);
+    entry *bigger =
+        (entry *)grow(em, em->entries, &em->capentries, em->nentries + 1, sizeof *em->entries);
+    if (bigger == NULL)
+    {
+        return 0; /* out of memory: the unit is refused; entry 0 is reserved memory */
+    }
+    em->entries = bigger;
     en = &em->entries[em->nentries];
     memset(en, 0, sizeof *en);
     en->kind = kind;
@@ -919,6 +952,7 @@ typedef struct
      * word of a jump that turned out short. */
     long *removed;
     size_t nremoved, capremoved;
+    int oom; /* 1: memory ran short while this pass ran; pool_first refuses the unit */
 } pass1;
 
 /* P8: a word at first-pass address `at` is taken away. */
@@ -926,13 +960,15 @@ static void pool_note_removed(pass1 *p, long at)
 {
     if (p->nremoved == p->capremoved)
     {
-        p->capremoved = p->capremoved ? 2 * p->capremoved : 64;
-        p->removed = (long *)realloc(p->removed, p->capremoved * sizeof *p->removed);
-        if (p->removed == NULL)
+        size_t newcap = p->capremoved ? 2 * p->capremoved : 64;
+        long *bigger = (long *)realloc(p->removed, newcap * sizeof *p->removed);
+        if (bigger == NULL)
         {
-            fputs("plancbe100: out of memory\n", stderr);
-            abort();
+            p->oom = 1;
+            return;
         }
+        p->removed = bigger;
+        p->capremoved = newcap;
     }
     p->removed[p->nremoved++] = at;
 }
@@ -1061,13 +1097,13 @@ static void pool_write(emitter *em, pass1 *p, int before)
         }
         else if (en->kind == K_JUMP)
         {
-            size_t j;
-            for (j = 0; j < em->nitems; j++) /* every jump that shares the word */
+            size_t jx;
+            for (jx = 0; jx < em->nitems; jx++) /* every jump that shares the word */
             {
-                if (em->items[j].kind == IT_JUMP && em->items[j].entry == (int)k)
+                if (em->items[jx].kind == IT_JUMP && em->items[jx].entry == (int)k)
                 {
-                    em->items[j].is_long = 1; /* until the target says otherwise */
-                    em->items[j].entry = (int)k;
+                    em->items[jx].is_long = 1; /* until the target says otherwise */
+                    em->items[jx].entry = (int)k;
                 }
             }
             em->items[en->user].is_long = 1;
@@ -1204,14 +1240,19 @@ static void pool_first(emitter *em, long start)
     p.ghosts = 0;
     p.removed = NULL;
     p.nremoved = p.capremoved = 0;
+    p.oom = 0;
     p.label1 = (long *)calloc((size_t)em->nlabels + 2u, sizeof *p.label1);
     p.defined = (char *)calloc((size_t)em->nlabels + 2u, 1);
     p.here = (char *)calloc((size_t)em->nlabels + 2u, 1);
     wait = (size_t *)calloc(em->nitems + 1u, sizeof *wait);
     if (p.label1 == NULL || p.defined == NULL || p.here == NULL || wait == NULL)
     {
-        fputs("plancbe100: out of memory\n", stderr);
-        abort();
+        refuse(em, "out of memory");
+        free(p.label1);
+        free(p.defined);
+        free(p.here);
+        free(wait);
+        return;
     }
     for (i = 0; i < em->nitems; i++)
     {
@@ -1493,6 +1534,10 @@ static void pool_first(emitter *em, long start)
     free(p.defined);
     free(p.here);
     free(wait);
+    if (p.oom)
+    {
+        refuse(em, "out of memory");
+    }
 }
 
 /*
