@@ -1521,6 +1521,8 @@ static void do_data(C *c)
 static void do_subr(C *c)
 {
     if (c->in_subr || c->ghost) { Tok *t = cur(c); adv(c); error_at(c, E_STATEMENT, NULL, t); skip_stmt(c); return; }
+    c->subr_line = cur(c)->line;
+    c->subr_first[0] = 0;
     adv(c);
     c->in_subr = 1;
     c->decl_dead = 0;                     /* SUBR sets the declaration mode again */
@@ -1551,6 +1553,7 @@ static void do_subr(C *c)
             symkey(nt->text, key);
             memcpy(c->subr, key, sizeof c->subr - 1);
             c->subr[sizeof c->subr - 1] = 0;
+            if (!c->subr_first[0]) snprintf(c->subr_first, sizeof c->subr_first, "%s", key);
             if (key[0] == ',') console_entry(c, key, nt);
         }
         si = find_sym(c, nt->text);
@@ -1559,6 +1562,7 @@ static void do_subr(C *c)
              * killed (measured: U19 XSSND, U14, U16, U25, U26, U40) */
             for (int k = 0; k < c->nkill; k++)
                 if (c->userkill[k] == si) { memmove(&c->userkill[k], &c->userkill[k + 1], (size_t)(c->nkill - k - 1) * sizeof c->userkill[0]); c->nkill--; break; }
+            srec_push(c, &c->sym[si]);
             c->sym[si].kind = 0;
             c->sym[si].name[0] = 0;
             si = -1;
@@ -1681,12 +1685,27 @@ static void do_rbus(C *c)
         }
         for (int i = 0; i < c->nsym; i++) {
             Sym *q = &c->sym[i];
-            if (q->local && !(q->kind == SK_LABEL && !q->defined && q->quote_only)) { q->kind = 0; q->name[0] = 0; }
+            if (q->local && !(q->kind == SK_LABEL && !q->defined && q->quote_only)) { srec_push(c, q); q->kind = 0; q->name[0] = 0; }
         }
         c->nkill = 0;
         for (int i = 0; i < nc; i++) c->userkill[c->nkill++] = carry[i];
     }
     c->ngen = 0;
+    {
+        /* the body of the SUBR for the editor: from its SUBR line to this RBUS */
+        npl_sym *r;
+        if (c->nsrec == c->capsrec) {
+            c->capsrec = c->capsrec ? c->capsrec * 2 : 64;
+            c->srec = (npl_sym *)realloc(c->srec, (size_t)c->capsrec * sizeof *c->srec);
+        }
+        r = &c->srec[c->nsrec++];
+        memset(r, 0, sizeof *r);
+        r->kind = NPL_SYM_SUBR;
+        snprintf(r->name, sizeof r->name, "%s", c->subr_first);
+        snprintf(r->routine, sizeof r->routine, "%s", c->subr);       /* the name the symbols of the body carry */
+        r->line = c->subr_line;
+        r->end_line = t->line;
+    }
     c->in_subr = 0;
     c->ghost = 0;
     c->nlab = 0;                          /* the generated labels start again at RBUS: text compiled after it with no SUBR in between
@@ -2477,6 +2496,22 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
     free(c.nolist);
     out->errors = c.errors;
     out->linemap = c.lmap;
+    for (int i = 0; i < c.nsym; i++) srec_push(&c, &c.sym[i]);
+    if (c.in_subr) {
+        npl_sym *r;
+        if (c.nsrec == c.capsrec) {
+            c.capsrec = c.capsrec ? c.capsrec * 2 : 64;
+            c.srec = (npl_sym *)realloc(c.srec, (size_t)c.capsrec * sizeof *c.srec);
+        }
+        r = &c.srec[c.nsrec++];
+        memset(r, 0, sizeof *r);
+        r->kind = NPL_SYM_SUBR;
+        snprintf(r->name, sizeof r->name, "%s", c.subr_first);
+        snprintf(r->routine, sizeof r->routine, "%s", c.subr);
+        r->line = c.subr_line;
+    }
+    out->syms = c.srec;
+    out->nsyms = (size_t)c.nsrec;
     out->diags = c.dg;
     out->ndiags = (size_t)c.ndg;
     out->nlinemap = c.nl;
@@ -2492,6 +2527,9 @@ void npl_result_free(npl_result *r)
     free(r->diag);
     free(r->linemap);
     free(r->diags);
+    free(r->syms);
+    r->syms = NULL;
+    r->nsyms = 0;
     free(r->list);
     r->list = NULL;
     r->list_len = 0;

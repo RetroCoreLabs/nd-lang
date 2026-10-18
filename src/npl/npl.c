@@ -599,10 +599,10 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                         continue;
                     }
                     Tok *k = tok_new(ts, TK_NUM, line);
-                    long v = 0;
+                    unsigned long v = 0;           /* unsigned: a number of a hundred digits wraps, it does not overflow */
                     k->cost = (int)(q - p) + 1;       /* every digit and one more (measured: T1..T7) */
-                    for (; p < q; p++) v = v * (dec ? 10 : 8) + (ln[p] - '0');
-                    k->val = v;
+                    for (; p < q; p++) v = v * (dec ? 10u : 8u) + (unsigned long)(ln[p] - '0');
+                    k->val = (long)v;
                 }
                 continue;
             }
@@ -726,6 +726,8 @@ typedef struct {
     int carried;      /* a quote_only name that outlived the RBUS of its SUBR: a jump to it is no new local name (KP, J25) */
     int pending;      /* declared with =? : the room comes with a later declaration */
     int novalue;      /* SK_DISP: the name of a DISP whose value failed: known, but it has no value (Y641 Y645) */
+    int dline, dcol, dend;   /* where the name stood when it was entered (1-based; 0: unknown), for the editor */
+    char routine[24]; /* the SUBR it was entered in */
     int dead;         /* declared while the declaration mode was 0 (after PSID of a DISP that failed): printed as usual, but no name for an expression (D1..D4, E1..E6, U38) */
 } Sym;
 
@@ -847,6 +849,10 @@ typedef struct {
     const char *src;     /* the source and its length, for reading the rest again after a lost command line */
     size_t srclen;
     npl_diag *dg;        /* the records of the messages (see report) */
+    npl_sym *srec;           /* the names for the editor (npl_result.syms) */
+    int nsrec, capsrec;
+    int subr_line;           /* the line of the SUBR statement being compiled, and its first name (npl_sym SUBR) */
+    char subr_first[8];
     int ndg, capdg;
     Sym *sym;
     int nsym, capsym;
@@ -937,6 +943,29 @@ static int find_sym(C *c, const char *name)
     return -1;
 }
 
+/* Where a name stands: the nearest token before the parse position (the compiler has read the name and perhaps more) that
+ * has this name, for the editor. */
+static void sym_place(C *c, Sym *s)
+{
+    s->dline = s->dcol = s->dend = 0;
+    s->routine[0] = 0;
+    if (c->in_subr) snprintf(s->routine, sizeof s->routine, "%s", c->subr);
+    for (int k = c->pos; k >= 0 && k > c->pos - 12; k--) {
+        const Tok *t;
+        char key[8];
+        if (k >= c->ts.n) continue;
+        t = &c->ts.t[k];
+        if (t->type == TK_EOL || t->type == TK_SEMI) { if (k < c->pos) break; else continue; }
+        if (t->type != TK_ID) continue;
+        symkey(t->text, key);
+        if (strcmp(key, s->name)) continue;
+        s->dline = t->line;
+        s->dcol = t->col + 1;
+        s->dend = (t->ecol > t->col ? t->ecol : t->col + (int)strlen(t->text)) + 1;
+        return;
+    }
+}
+
 static int add_sym(C *c, const char *name, int kind)
 {
     if (c->nsym == c->capsym) {
@@ -949,7 +978,38 @@ static int add_sym(C *c, const char *name, int kind)
     s->kind = kind;
     s->words = 1;
     s->base = -1;
+    sym_place(c, s);
     return c->nsym++;
+}
+
+/* The record for the editor of a name that dies (RBUS) or is left at the end of the text. */
+static void srec_push(C *c, const Sym *s)
+{
+    npl_sym *r;
+    int kind;
+    if (!s->name[0]) return;
+    if (s->kind == SK_VAR) kind = s->attr == AT_DISP ? NPL_SYM_FIELD : NPL_SYM_VAR;
+    else if (s->kind == SK_CONST) kind = NPL_SYM_SYMBOL;
+    else if (s->kind == SK_LABEL) kind = NPL_SYM_LABEL;
+    else if (s->kind == SK_ENTRY) kind = NPL_SYM_ENTRY;
+    else return;
+    if (c->nsrec == c->capsrec) {
+        c->capsrec = c->capsrec ? c->capsrec * 2 : 64;
+        c->srec = (npl_sym *)realloc(c->srec, (size_t)c->capsrec * sizeof *c->srec);
+    }
+    r = &c->srec[c->nsrec++];
+    memset(r, 0, sizeof *r);
+    r->kind = kind;
+    snprintf(r->name, sizeof r->name, "%s", s->name);
+    r->line = s->dline;
+    r->col = s->dcol;
+    r->end_col = s->dend;
+    r->words = s->words;
+    r->is_array = s->isarr;
+    r->is_pointer = s->isptr;
+    r->defined = s->defined;
+    r->value = s->val;
+    snprintf(r->routine, sizeof r->routine, "%s", s->routine);
 }
 
 /* ---------------------------------------------------------------- output */
@@ -1184,6 +1244,22 @@ char *npl_grammar_json(void)
     buf_str(&b, "\n  ]\n}\n");
     return b.p;
 }
+
+static const char *const GRAMMAR_CLASS[] = { "", "type", "declaration", "control", "operator" };
+size_t npl_word_count(void) { size_t n = 0; while (WORDS[n].n) n++; return n; }
+void npl_word_at(size_t i, npl_word *out)
+{
+    /* the table keeps the first five letters; the editor offers the word as it is written */
+    static const struct { const char *cut, *full; } FULL[] = { { "INTEG", "INTEGER" }, { "DOUBL", "DOUBLE" }, { "TRIPL", "TRIPLE" },
+                                                                { "POINT", "POINTER" }, { "SYMBO", "SYMBOL" }, { NULL, NULL } };
+    out->text = WORDS[i].n;
+    for (int k = 0; FULL[k].cut; k++)
+        if (!strcmp(WORDS[i].n, FULL[k].cut)) out->text = FULL[k].full;
+    out->cls = GRAMMAR_CLASS[WORD_CLASS[WORDS[i].w]];
+}
+size_t npl_register_count(void) { return (size_t)(R_M - R_A + 1); }
+const char *npl_register_at(size_t i) { return REGNAME[R_A + (int)i]; }
+int npl_is_mac_word(const char *name) { return is_macword(name); }
 
 static void report(C *c, int code, const char *elem, const Tok *at, int line, int statement_level);
 /* An error found at token `at`: the line of the console text is the line of that token plus one (the compiler has read

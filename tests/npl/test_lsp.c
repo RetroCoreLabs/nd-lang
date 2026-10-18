@@ -240,11 +240,186 @@ static void test_range_to_end_of_line(void)
     npl_lsp_free(s);
 }
 
+/* ---- outline, definition, hover, completion --------------------------------------------------------------------- */
+
+static const char FEATURES[] =
+    "SYMBOL FIVE=5\n"
+    "INTEGER GVARIABLE\n"
+    "SUBR SQ\n"
+    "INTEGER LOCV\n"
+    "SQ: A:=LOCV\n"
+    "L1: A:=FIVE\n"
+    " GO L1\n"
+    "RBUS\n";
+
+/* A request with a position in the document `uri`. */
+static void position_request(npl_lsp *s, const char *method, const char *uri, long line, long character, npl_lsp_out *o)
+{
+    sbuf b;
+    sbuf_init(&b);
+    sbuf_addf(&b, "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"%s\",\"params\":{\"textDocument\":{\"uri\":", method);
+    json_write_cstring(&b, uri);
+    sbuf_addf(&b, "},\"position\":{\"line\":%ld,\"character\":%ld}}}", line, character);
+    send(s, b.data, o);
+    sbuf_free(&b);
+}
+
+static const json_value *find_named(const json_value *list, const char *name)
+{
+    for (size_t i = 0; list && i < list->count; i++) {
+        const char *n = json_str(json_get(list->items[i], "name"));
+        if (n && !strcmp(n, name)) return list->items[i];
+    }
+    return NULL;
+}
+
+/* Is there an item with this label in the list of a completion answer? */
+static int has_label(const json_value *items, const char *label)
+{
+    for (size_t i = 0; items && i < items->count; i++) {
+        const char *l = json_str(json_get(items->items[i], "label"));
+        if (l && !strcmp(l, label)) return 1;
+    }
+    return 0;
+}
+
+static void test_features(void)
+{
+    npl_lsp *s = npl_lsp_new();
+    npl_lsp_out o;
+    json_value *a;
+    char *msg;
+    long n = 0;
+    const char *uri = "file:///t/f.npl";
+
+    /* the server offers what it answers */
+    send(s, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{}}", &o);
+    a = answer(&o, 0);
+    {
+        const json_value *caps = json_get(json_get(a, "result"), "capabilities");
+        CHECK(json_get(caps, "documentSymbolProvider") && json_get(caps, "definitionProvider") && json_get(caps, "hoverProvider") &&
+              json_get(caps, "completionProvider"), "the four capabilities must be offered");
+    }
+    json_free(a);
+    npl_lsp_out_free(&o);
+    msg = open_message(uri, FEATURES, 1, "textDocument/didOpen");
+    send(s, msg, &o);
+    free(msg);
+    npl_lsp_out_free(&o);
+
+    /* outline: the SUBR with its names inside, the global names after it */
+    position_request(s, "textDocument/documentSymbol", uri, 0, 0, &o);
+    a = answer(&o, 0);
+    {
+        const json_value *list = json_get(a, "result"), *sq = find_named(list, "SQ"), *kids = json_get(sq, "children");
+        CHECK(list && list->type == JSON_ARRAY, "documentSymbol must give a list");
+        CHECK(sq != NULL && json_integer(json_get(sq, "kind"), &n) && n == 12, "SQ is a function");
+        CHECK(find_named(kids, "LOCV") != NULL, "LOCV must be inside SQ");
+        CHECK(find_named(kids, "L1") != NULL, "L1 must be inside SQ");
+        CHECK(find_named(list, "FIVE") != NULL && find_named(list, "GVARI") != NULL, "the global names (FIVE, and GVARI for GVARIABLE) must follow");
+        CHECK(find_named(list, "LOCV") == NULL, "LOCV is not a global name");
+        if (sq) {
+            const json_value *r = json_get(sq, "range");
+            long l0 = -1, l1 = -1;
+            CHECK(json_integer(json_get(json_get(r, "start"), "line"), &l0) && l0 == 2 && json_integer(json_get(json_get(r, "end"), "line"), &l1) && l1 == 7,
+                  "SQ runs from line 2 to line 7, got %ld..%ld", l0, l1);
+        }
+    }
+    json_free(a);
+    npl_lsp_out_free(&o);
+
+    /* definition: LOCV in the line SQ: A:=LOCV goes to its INTEGER line; L1 in GO L1 goes to the label; a long name is cut to five */
+    position_request(s, "textDocument/definition", uri, 4, 8, &o);
+    a = answer(&o, 0);
+    {
+        const json_value *r = json_get(json_get(a, "result"), "range");
+        long l = -1, c = -1;
+        CHECK(json_integer(json_get(json_get(r, "start"), "line"), &l) && l == 3 && json_integer(json_get(json_get(r, "start"), "character"), &c) && c == 8,
+              "LOCV is defined at 3:8, got %ld:%ld", l, c);
+    }
+    json_free(a);
+    npl_lsp_out_free(&o);
+    position_request(s, "textDocument/definition", uri, 6, 5, &o);
+    a = answer(&o, 0);
+    {
+        const json_value *r = json_get(json_get(a, "result"), "range");
+        long l = -1, c = -1;
+        CHECK(json_integer(json_get(json_get(r, "start"), "line"), &l) && l == 5 && json_integer(json_get(json_get(r, "start"), "character"), &c) && c == 0,
+              "L1 is defined at 5:0, got %ld:%ld", l, c);
+    }
+    json_free(a);
+    npl_lsp_out_free(&o);
+    position_request(s, "textDocument/definition", uri, 1, 12, &o);       /* GVARIABLE: the name the compiler keeps is GVARI */
+    a = answer(&o, 0);
+    CHECK(a && json_get(a, "result") && json_get(a, "result")->type == JSON_OBJECT, "a long name must find its definition by its first five characters");
+    json_free(a);
+    npl_lsp_out_free(&o);
+    position_request(s, "textDocument/definition", uri, 3, 0, &o);        /* the word INTEGER is no name of the program */
+    a = answer(&o, 0);
+    CHECK(a && json_get(a, "result") && json_get(a, "result")->type == JSON_NULL, "a word of NPL has no definition");
+    json_free(a);
+    npl_lsp_out_free(&o);
+
+    /* hover: the kind and the declaration line */
+    position_request(s, "textDocument/hover", uri, 4, 9, &o);
+    a = answer(&o, 0);
+    {
+        const char *v = json_str(json_get(json_get(json_get(a, "result"), "contents"), "value"));
+        CHECK(v && strstr(v, "INTEGER LOCV"), "hover over LOCV must show the kind and its line, got %s", v ? v : "(none)");
+    }
+    json_free(a);
+    npl_lsp_out_free(&o);
+    position_request(s, "textDocument/hover", uri, 5, 10, &o);
+    a = answer(&o, 0);
+    {
+        const char *v = json_str(json_get(json_get(json_get(a, "result"), "contents"), "value"));
+        CHECK(v && strstr(v, "SYMBOL") && strstr(v, "= 5"), "hover over FIVE must show the constant, got %s", v ? v : "(none)");
+    }
+    json_free(a);
+    npl_lsp_out_free(&o);
+    position_request(s, "textDocument/hover", uri, 3, 2, &o);
+    a = answer(&o, 0);
+    {
+        const char *v = json_str(json_get(json_get(json_get(a, "result"), "contents"), "value"));
+        CHECK(v && strstr(v, "NPL word"), "hover over INTEGER must name it a word of NPL, got %s", v ? v : "(none)");
+    }
+    json_free(a);
+    npl_lsp_out_free(&o);
+
+    /* completion: words, registers and the names visible in the SUBR (LOCV is not visible outside it) */
+    position_request(s, "textDocument/completion", uri, 5, 0, &o);
+    a = answer(&o, 0);
+    {
+        const json_value *items = json_get(json_get(a, "result"), "items");
+        CHECK(has_label(items, "INTEGER") && has_label(items, "A") && has_label(items, "LOCV") && has_label(items, "FIVE") && has_label(items, "L1"),
+              "completion inside SQ must hold INTEGER, A, LOCV, FIVE and L1");
+    }
+    json_free(a);
+    npl_lsp_out_free(&o);
+    position_request(s, "textDocument/completion", uri, 0, 0, &o);
+    a = answer(&o, 0);
+    {
+        const json_value *items = json_get(json_get(a, "result"), "items");
+        CHECK(!has_label(items, "LOCV") && has_label(items, "FIVE"), "outside the SUBR LOCV is not offered and FIVE is");
+    }
+    json_free(a);
+    npl_lsp_out_free(&o);
+
+    /* a document that is not open: null, not a crash */
+    position_request(s, "textDocument/hover", "file:///t/none.npl", 0, 0, &o);
+    a = answer(&o, 0);
+    CHECK(a && json_get(a, "result") && json_get(a, "result")->type == JSON_NULL, "hover of an unknown document is null");
+    json_free(a);
+    npl_lsp_out_free(&o);
+    npl_lsp_free(s);
+}
+
 int main(void)
 {
     test_handshake();
     test_diagnostics();
     test_range_to_end_of_line();
+    test_features();
     printf("%d checks, %d failed\n", g_checks, g_fail);
     return g_fail ? 1 : 0;
 }

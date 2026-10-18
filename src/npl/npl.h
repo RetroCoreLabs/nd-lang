@@ -40,6 +40,35 @@ void npl_error_info_at(size_t i, npl_error_info *out);
  * colouring is made from it. The caller frees the text. */
 char *npl_grammar_json(void);
 
+/* The same words as lists, for completion and hover: the reserved words with their class ("type", "declaration", "control",
+ * "operator"), the registers, and a test for the words of MAC (a SUBR, label or variable with such a name gets a comma in the
+ * MAC text). `name` is the first five letters, upper case. */
+typedef struct {
+    const char *text;
+    const char *cls;
+} npl_word;
+size_t npl_word_count(void);
+void npl_word_at(size_t i, npl_word *out);
+size_t npl_register_count(void);
+const char *npl_register_at(size_t i);
+int npl_is_mac_word(const char *name);
+
+/* One name the compiler entered, for the editor (outline, go to definition, hover, completion). The records come from the
+ * compiler's own symbol table, read when a name dies at RBUS or at the end of the text. Lines and columns are 1-based. */
+enum { NPL_SYM_SUBR = 1, NPL_SYM_ENTRY, NPL_SYM_LABEL, NPL_SYM_VAR, NPL_SYM_SYMBOL, NPL_SYM_FIELD };
+typedef struct {
+    int kind;               /* NPL_SYM_SUBR: the body of a SUBR (line to end_line); NPL_SYM_ENTRY: an entry name of a SUBR; LABEL; VAR; SYMBOL: a
+                               constant (value); FIELD: a name declared in a DISP */
+    char name[8];           /* the name as the compiler keeps it: the first five characters, upper case */
+    int line, col, end_col; /* where the name stands where it was entered (end_col is one past it) */
+    int end_line;           /* NPL_SYM_SUBR: the line of its RBUS (0 when there is none) */
+    int words;              /* VAR and FIELD: 1 INTEGER, 2 DOUBLE, 3 TRIPLE or REAL */
+    int is_array, is_pointer;
+    int defined;            /* LABEL: the label was written */
+    long value;             /* SYMBOL */
+    char routine[24];       /* the SUBR the name belongs to, or empty for a global name */
+} npl_sym;
+
 typedef struct {
     char *mac;       /* the MAC text, as the real compiler writes it to the object file */
     size_t mac_len;
@@ -52,6 +81,8 @@ typedef struct {
     size_t ndiags;
     char *list;      /* the listing file (NAME.LIST of the real compiler): the source lines with the messages after them */
     size_t list_len;
+    npl_sym *syms;   /* every name entered, SUBR bodies included, in the order they died or the text ended (owned) */
+    size_t nsyms;
 } npl_result;
 
 /* Compile one NPL source (the lines of one @DEV unit; no @DEV line is needed). The result

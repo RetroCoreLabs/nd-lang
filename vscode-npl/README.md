@@ -6,6 +6,10 @@ NPL is its own language. It is not PLANC, and this extension is not the PLANC ex
 - Colouring comes from a TextMate grammar (scope `source.npl`) inside the extension.
 - Diagnostics come only from the compiler in its editor mode, `npl --lsp`. The extension computes none itself.
   If the server cannot be started the extension shows one error message and the colouring stays.
+- The outline, go to definition, hover and completion also come from the compiler: `npl --lsp` answers `textDocument/documentSymbol`,
+  `definition`, `hover` and `completion` from the names the compiler entered (a name is its first five characters, so `INTEGER`
+  and `INTEG` are one name; a SUBR, a label, a variable, a SYMBOL constant and a DISP name each have their own kind). The
+  server has no parser of its own. A 5000 line unit answers each request in about 25 ms.
 
 ## The server it needs
 
@@ -85,3 +89,15 @@ node scripts/gen-grammar.js --npl path/to/npl --check    the ctest npl_grammar: 
 
 The rest of the grammar (comments, `@` commands, `*` MAC lines, `@MAC` blocks, labels, numbers, strings) is the shape of a
 line and is kept by hand.
+
+## Compiler messages outside the editor (make, a terminal)
+
+The editor gets the messages as diagnostics. The same compiler prints them in the shape of gcc for a build tool:
+
+```
+npl --messages=modern UNIT.npl UNIT.mac UNIT.diag
+UNIT.npl:464:12: error: invalid expression: 'S0' (in routine M8OIN) [NPL007; NPL-1896D: ERROR IN EXPR.  -S0-]
+```
+
+The text in square brackets carries the fixed code of the message and the words of the real compiler. `--messages=json` gives
+the records the editor works from. The default form is the console text of the real compiler, byte for byte.
