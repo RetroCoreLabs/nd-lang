@@ -258,12 +258,9 @@ static int type_size_of(const target_layout *L, const fe_type *t, int element, u
     {
         /* Must stay in step with set_shape() in src/fe/lower.c: the same rule, whole
          * words of 32 members (CP 1.2: 4 bytes for 4 or 7 members, 8 for 41; probe BE22:
-         * 16 for 100). The two differ on purpose in ONE case, a range that starts at 1:
-         * this function gives it its size and set_shape() refuses every operation on
-         * it. The size is the real one - a set of (1:20) is 4 bytes, (1:31) 4, (1:32) 8,
-         * as if the range began at 0 (probe tests/oracle/dcl/SET02, measured 2026-10-12;
-         * BUGS.md A3) - so a data-element of such a set lies where the real compiler
-         * puts it, and using it fails the compile by name. */
+         * 16 for 100). A range that starts at 1 has the size of one that starts at 0: a
+         * set of (1:20) is 4 bytes, (1:31) 4, (1:32) 8 (probes tests/oracle/dcl/SET02 and
+         * SL01-SL12; BUGS.md A3). */
         uint32_t members;
         const fe_type *b = t->base;
         if (!b || (!L->set_word && L->machine != 100))

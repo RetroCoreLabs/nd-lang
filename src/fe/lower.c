@@ -517,22 +517,22 @@ static int elem_scalar_of(const lowerer *lw, const fe_type *t, scalar *s)
  * of bits, one per value of its member type from 0 on, in whole words (CP 1.2: 4 bytes
  * for 4 or 7 members, 8 bytes for 41; probe BE22: 16 bytes for 100) - the same rule as
  * src/fe/layout.inc. Returns 0 for a set this compiler does not handle: a member type
- * that is not an enumeration or an INTEGER RANGE that starts at 0.
+ * that is not an enumeration or an INTEGER RANGE that starts at 0 or 1.
  * This comment first said that a range from 10 on "made the real compiler warn OUT OF
  * RANGE, not followed up". It was followed up (docs/measurements/types-2026-10-12.md
  * section 2; probes DCL37, DCL52, DCL55): a member type must start at 0 or 1 and end at
  * 255 or below, anything else gets the warning OUT OF RANGE twice at the type.
  * A RANGE THAT STARTS AT 1 - (1:20), (1:31) - is taken by the real compiler with no
- * message and is REFUSED here at every use (BUGS.md A3). Measured 2026-10-12, probe
- * tests/oracle/dcl/SET02: the set is laid out as if the range began at 0 - (1:20) is 4
- * bytes, (1:32) is 8, the start value (1, 20) is the word 10000004000B (member v is bit
- * v counted from the top, bit 0 stays 0), and IN and a store of the whole set work. NOT
- * measured: NOT and ABS of such a set (is the bit of the value 0, which is no member,
- * counted or set?), the set operators, and a set constant; a probe with them made the
- * real compiler stop with a trap (docs/tutorial/new-findings.md A.5 is the same
- * fault). So do not let lo = 1 through here for every caller: the callers that are
- * measured need a case of their own. layout.inc gives such a set its size, which is the
- * measured one. */
+ * message and is laid out and worked exactly as one that starts at 0 (BUGS.md A3).
+ * Measured: probe tests/oracle/dcl/SET02 (size: (1:20) is 4 bytes, (1:32) is 8; the start
+ * value (1, 20) is the word 10000004000B, member v is bit v counted from the top, bit 0
+ * stays 0; IN and a store of the whole set) and probes SL01 to SL12 (NOT, ABS - the
+ * number of bits the set has room for, 32 for (1:20) - OR, AND, XOR, INSERT, REMOVE, the
+ * relations, set constants with a member 0 or past the end, ranges in a constant, IN a
+ * constant): the program and the data are the bytes of the same program with the range
+ * from 0, except the start value (SM01, SM07, SM08 against SL01, SL07, SL08).
+ * The trap that an earlier probe with several of these at once made the real compiler
+ * give (docs/tutorial/new-findings.md A.5) did not come back with any of them alone. */
 static int set_shape(const fe_type *t, uint32_t *bytes, uint32_t *members, int *is_enum)
 {
     const fe_type *b = t && t->kind == TY_SET ? t->base : NULL;
@@ -550,9 +550,10 @@ static int set_shape(const fe_type *t, uint32_t *bytes, uint32_t *members, int *
             m++;
         }
     }
-    else if (b->kind == TY_INTEGER && b->has_range && b->range_known && b->lo == 0 && b->hi >= 0)
+    else if (b->kind == TY_INTEGER && b->has_range && b->range_known &&
+             (b->lo == 0 || b->lo == 1) && b->hi >= 0)
     {
-        m = (uint32_t)b->hi + 1u;
+        m = (uint32_t)b->hi + 1u; /* from 1 on the room is that of a range from 0 (SL01-SL12) */
     }
     else
     {
@@ -3897,14 +3898,17 @@ static ir_expr *set_value(lowerer *lw, const fe_node *n, uint32_t bytes)
     { /* NOT */
         if (word)
         {
-            /* W4 INV, then W4 AND mask of the members there are (CP 9.2 line 19:
-             * +37600000000B for 7 members). Only measured for a set of an
-             * enumeration; a longer set is turned in all its bytes (probe BE22). */
+            /* A SET OF ENUMERATION VALUES: W4 INV, then W4 AND mask of the members there
+             * are (CP 9.2 line 19: +37600000000B for 7 members). A SET OF NUMBERS THAT
+             * FITS IN ONE WORD: W4 INV alone, all 32 bits turned and no mask - the
+             * bits past the last member come out set (probes SL01 and SL07, set from 1
+             * on; the same code for a set from 0 on, SM01 and SM07). A longer set is
+             * turned in all its bytes (probe BE22). */
             ir_expr *inv = new_expr(lw, IRX_INV, 4);
             if (!is_enum)
             {
-                refuse(lw, n, "NOT on a set of numbers that fits in one word");
-                return NULL;
+                inv->a = a;
+                return inv;
             }
             inv->a = a;
             e = new_expr(lw, IRX_AND, 4);

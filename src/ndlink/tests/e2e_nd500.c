@@ -523,6 +523,22 @@ static const program programs[] = {
     P("be/SC01"),
     P("be/SC02"),
     P("be/SC04"),
+    /* a set whose range starts at 1: NOT, ABS, the set operators, set constants, INSERT
+     * and REMOVE, the relations, IN (SL01 to SL07, SL09 to SL12; SM01 and SM07 are the same
+     * programs with the range from 0). SL08 and SM08 are open in tests/bytes/OPEN. */
+    P("dcl/SL01"),
+    P("dcl/SL02"),
+    P("dcl/SL03"),
+    P("dcl/SL04"),
+    P("dcl/SL05"),
+    P("dcl/SL06"),
+    P("dcl/SL07"),
+    P("dcl/SL09"),
+    P("dcl/SL10"),
+    P("dcl/SL11"),
+    P("dcl/SL12"),
+    P("dcl/SM01"),
+    P("dcl/SM07"),
     P("be/CS01"),
     P("be/CS02"),
     P("be/CS03"),
