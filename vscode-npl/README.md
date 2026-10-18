@@ -11,6 +11,9 @@ NPL is its own language. It is not PLANC, and this extension is not the PLANC ex
   and `INTEG` are one name; a SUBR, a label, a variable, a SYMBOL constant and a DISP name each have their own kind). The
   server has no parser of its own. A 5000 line unit answers each request in about 25 ms.
 
+- **Errors in a list.** Every compile error is in the Problems panel under the editor (see the FAQ below).
+- **Hover text** on NPL words, MAC text and the address listing, written from the manuals.
+
 To learn NPL from the first line, see the tutorial: `docs/tutorial-npl/index.md` in this repository (16 chapters; every example is checked against the real compiler).
 
 ## The server it needs
@@ -25,6 +28,20 @@ PATH; set `npl.serverPath` to use another program.
 Open an NPL file and press the **Open Preview to the Side** icon in the title bar (or run **NPL: show MAC text beside** from the command palette). A read-only tab
 opens to the right with the MAC text the compiler writes for the text in the editor. It updates 250 ms after you stop typing, also for text that is not saved.
 If the program has errors, the messages stand at the top of the tab as `%` comment lines. `npl.preview.position` set to `left` opens the tab to the left.
+
+## The address listing beside your code
+
+The second icon in the title bar of an NPL file (or **NPL: show address listing beside**) opens a read-only tab with the address listing of the text in the
+editor, made with `mac -L` and updated 250 ms after you stop typing. One row for each MAC line: the address (octal), the words (octal), the two characters of each
+word for a text string, the symbol the line defines, and the statement. Instructions have no character column. `examples/strings.npl` is a longer program with
+strings to try it on.
+
+## Hover text
+
+Hold the mouse over a word in NPL source (keywords, registers, operators, `@` commands), in the MAC text tab and in the listing tab (the `)` commands such as
+`)FILL` and `)KILL`, the built-in symbols such as `LDA` and `EXIT`, the symbols of the program, the signs `=` `*` `;`, the column names, the octal words) and in
+PLANC source (the keywords). The texts are in `data/*.json`, written from the manuals with the section they come from; a word without a text gets a short line
+saying so.
 
 ## Compile, assemble, run
 
@@ -64,6 +81,27 @@ Windows build of nd100x has no debugger, so this works on Linux and in WSL (VS C
 `npl` was given, and the debugger reads it back, so one system must see all the paths. Set `npl.tools.nd100x` to that program.
 `tests/dap-test.js` runs a whole session without VS Code (initialize, launch, stop at the entry on NPL line 2, a breakpoint on line 4,
 the registers).
+
+## FAQ: errors and debugging
+
+**Is there a list of all the errors, so I can find them in a big file?** Yes: the Problems panel of VS Code (View > Problems, or `Ctrl+Shift+M`). It lists every
+error the compiler reports for the open file, with the line; a click goes to it. `F8` goes to the next error in the file and `Shift+F8` to the previous one. The
+errors come from the language server (`npl --lsp`) while you type, and from **NPL: compile** (the problem matcher `$npl`). The compiler goes on after an error, so one
+run can list several.
+
+**There is an error, but I do not understand the message.** Each message has the classic text of the real compiler in brackets (for example `ERROR, ILL. ELEM`) and a
+plain text before it. Hold the mouse over the red line for the same message, and see `docs/tutorial-npl/16-traps.md` in the repository for the common mistakes.
+
+**I pressed Fix on an error and it says "language model unavailable".** The extension adds no quick fixes of its own yet (it is on the to-do list in
+`docs/plan-npl-mac-editor.md`, phase 11). I have not found out which VS Code feature that Fix button belongs to; I only know the text does not come from this extension.
+
+**F5 does nothing, or says it cannot connect.** Debugging needs an nd100x built with the debugger, and that is Linux or WSL (see "Debugging in nd100x" above); the
+Windows build of nd100x has no debugger. Set `npl.tools.nd100x` to that program.
+
+**The breakpoint is grey or never hit.** The line table (`NAME.srcmap`) comes from `mac -S`; only lines that produce words can stop. A line with only a declaration or
+a comment makes no code, so move the breakpoint to a statement.
+
+**The listing tab or the MAC tab does not change when I type.** Both follow the text of the NPL file, saved or not. If one stops, close it and press the icon again.
 
 ## Settings
 
