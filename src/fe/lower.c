@@ -6394,8 +6394,8 @@ static void lower_desc_store(lowerer *lw, const fe_node *st)
         nw->leave_slot = lw->leave_slot;
         /* address for index 0 = lo * -size + block, ONE expression with the call of
          * NEW in its right operand: the block waits in a word of the frame while the
-         * right operand is worked out (the call is the LEFT operand: CP 7.4: CALL #DEMAND; W1 =: B.24B; W1 := lowest;
-         * W1 * -4B; W1 + B.24B; W1 =: B.30B - probe BE20 line 42) */
+         * right operand is worked out (the call is the LEFT operand: CP 7.4: CALL #DEMAND;
+         * W1 =: B.24B; W1 := lowest; W1 * -4B; W1 + B.24B; W1 =: B.30B - probe BE20 line 42) */
         origin = binary(lw, st, IRX_MUL, desc_word(lw, tmp, 1), new_const(lw, -(int32_t)es.size));
         origin = binary(lw, st, IRX_ADD, nw, origin);
         lw->keep_next = 1;
@@ -7536,7 +7536,7 @@ static int init_nested(lowerer *lw, const fe_type *t, const int32_t *lo, const i
         }
         for (i = 0; i < init->nkids; i++)
         {
-            if (!init_nested(lw, t->base, lo + 1, hi + 1, nb - 1, init->kids[i], image + i * el,
+            if (!init_nested(lw, t->base, lo + 1, hi + 1, nb - 1, init->kids[i], image + (i * el),
                              el))
             {
                 return 0;

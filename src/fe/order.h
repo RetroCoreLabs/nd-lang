@@ -62,7 +62,8 @@ typedef struct
 {
     int allowed;        /* 0: MISPLACED STATEMENT; the state is as it was */
     int inistack_check; /* 1: run the INISTACK test (080076A9) before the statement is read;
-                              when it raises an error the state stays and the statement is dropped */
+                              when it raises an error the state stays and the statement is
+                              dropped */
     int head_end;       /* 1: the head-end work of the module (4FCD) is due */
 } fe_order_out;
 

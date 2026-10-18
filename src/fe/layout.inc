@@ -310,7 +310,7 @@ static int type_size_of(const target_layout *L, const fe_type *t, int element, u
             *align = 2;
             return 1;
         }
-        *size = (members + L->set_word * 8u - 1u) / (L->set_word * 8u) * L->set_word;
+        *size = (members + (L->set_word * 8u) - 1u) / (L->set_word * 8u) * L->set_word;
         *align = L->set_word;
         return *size != 0;
     }
@@ -562,8 +562,8 @@ int fe_bit_element(const target_layout *L, const fe_sym *y, int32_t index, uint3
         return 0;
     }
     in_byte = floor_div(index, 8);
-    *byte = (uint32_t)(in_byte - (int32_t)L->unit * floor_div(y->bound_lo[0], per));
-    *bit = (uint32_t)(index - 8 * in_byte);
+    *byte = (uint32_t)(in_byte - ((int32_t)L->unit * floor_div(y->bound_lo[0], per)));
+    *bit = (uint32_t)(index - (8 * in_byte));
     return 1;
 }
 
@@ -853,7 +853,7 @@ static void layout_record(const target_layout *L, fe_type *rec)
         if (used % 8u == 0 && (uint32_t)w == 8u * size &&
             (w == 8 || w == 16 || (uint32_t)w == wbits))
         {
-            f->offset = pos + used / 8u; /* rule 5: plain bytes */
+            f->offset = pos + (used / 8u); /* rule 5: plain bytes */
             f->size = size;
         }
         else

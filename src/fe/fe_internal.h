@@ -252,8 +252,8 @@ struct fe_sym
     int prio;         /* SY_ROUTINE: strength of a call (11 unless it is an operator) */
     int std;          /* SY_ROUTINE: 1 = a standard routine or word operator */
     int unknown_type; /* SY_TYPE: made from a name that was not declared, read as the type of
-                                a declaration (unknown-name-2026-10-15.md): an operand is NOT PREVIOUSLY
-                                DECLARED */
+                                a declaration (unknown-name-2026-10-15.md): an operand is NOT
+                                PREVIOUSLY DECLARED */
     int pending;      /* 1: declared with ?: the real declaration has not come yet.
                                 2: an array of the module whose declaration failed for
                                 want of bounds (parse_declaration in parse.c): it gets no

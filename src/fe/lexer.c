@@ -61,8 +61,9 @@ typedef struct
 typedef struct
 {
     uint32_t pos, line, column, line_start;
-    uint32_t vcol; /* column of the next character in the real compiler's line buffer, where a tab
-                        has become blanks (1 = first); `column` stays the byte column of the tools */
+    uint32_t vcol; /* column of the next character in the real compiler's line buffer, where a
+                      tab has become blanks (1 = first); `column` stays the byte column of the
+                      tools */
     uint32_t pad;  /* blanks of the tab at `pos` still to be handed out */
 } rd_state;
 

@@ -1890,7 +1890,8 @@ static fe_type *parse_type(parser *p)
          *
          * Believed before: ILLEGAL SYNTAX "<name>", kept "because one message for every
          * place would be a guess". Fourteen places were probed since.
-         * Still open: what follows the first message in an IMPORT of a routine (probe TYN09: BUGS.md B2). */
+         * Still open: what follows the first message in an IMPORT of a routine (probe TYN09:
+         * BUGS.md B2). */
         const planc_token *after = peek1(p);
         if (after->kind == PLANC_TOK_KEYWORD && after->sub == PLANC_KW_POINTER)
         {
@@ -2225,8 +2226,8 @@ static fe_node *parse_postfix(parser *p, fe_node *n)
  * first run).
  *
  * Limits: a name longer than 63 characters is "no name" here (the buffer `want`); what
- * the real compiler does with one is not measured. Only a string LITERAL as the first parameter is a
- * name: a BYTES data-element there is taken as a parameter by the real compiler, with no
+ * the real compiler does with one is not measured. Only a string LITERAL as the first parameter
+ * is a name: a BYTES data-element there is taken as a parameter by the real compiler, with no
  * number at all (probe BE30 line 11), and the lowering refuses it. What the call itself
  * becomes - a call of the library routine #MON_P, not a pass-through to the monitor - is
  * in src/fe/lower.c and docs/measurements/backend-2026-10-11.md 1.19. */
@@ -2439,8 +2440,9 @@ static fe_node *parse_prefix_call(parser *p, fe_sym *y)
             /* IND with its operand in brackets: what follows the closing bracket belongs to
              * the result of IND - "IND(rp).cb" is (IND(rp)).cb, and "IND(r).pc" with r a
              * record is ILLEGAL DATA TYPE "ONE", not IND(r.pc). Measured on PLANC-100 F and
-             * PLANC-500 G, probes IP1, DP2 and DP3 of tests/oracle100 (BUGS.md nd100 D16). Without brackets the
-             * operand is the whole thing as before: "IND r.pc" is IND(r.pc). */
+             * PLANC-500 G, probes IP1, DP2 and DP3 of tests/oracle100 (BUGS.md nd100 D16).
+             * Without brackets the operand is the whole thing as before: "IND r.pc" is
+             * IND(r.pc). */
             next(p);
             arg = parse_expr(p, 2);
             expect_punct(p, ')');
@@ -4435,9 +4437,9 @@ static void missing_end(parser *p)
     p->failed = 0;
 }
 
-/* The closing word of a construct: another symbol is EXPECTS "<word>" ILLEGAL SYNTAX "<it>" and stays;
- * only the end of the routine or of the source is MISSING KEYWORD (as the IF, probes LEX72, LEX31,
- * TYP13-TYP15; the FOR and DO of probes NIC05 and T0504). */
+/* The closing word of a construct: another symbol is EXPECTS "<word>" ILLEGAL SYNTAX "<it>"
+ * and stays; only the end of the routine or of the source is MISSING KEYWORD (as the IF,
+ * probes LEX72, LEX31, TYP13-TYP15; the FOR and DO of probes NIC05 and T0504). */
 static void expect_end(parser *p, planc_keyword kw, const char *word)
 {
     if (accept_kw(p, kw))
@@ -5750,12 +5752,13 @@ static void shadow_begin(parser *p, const planc_token *t, int kind, int klass)
     p->shadow_inistack = out.inistack_check;
 }
 
-/* A name that is not declared where a statement starts is read by the real compiler as the type of a
- * declaration that is not known: NOT PREVIOUSLY DECLARED "name", then EXPECTS ":" ILLEGAL SYNTAX
- * "<next word>" and the warning IDENTIFIER ALREADY SPECIFIED/DECLARED "<next word>", all on the
- * line of the name; the next word is dropped and reading goes on after it (nothing skipped).
- * Probes: tests/oracle/dcl RB02, RB01, NPD01 (in a routine body: "i + j =: k" gives it for i, j
- * and k in turn), tests/oracle/be LR03 ("x RETURN"), tests/oracle/pre MAC01 line 12. */
+/* A name that is not declared where a statement starts is read by the real compiler as the
+ * type of a declaration that is not known: NOT PREVIOUSLY DECLARED "name", then EXPECTS ":"
+ * ILLEGAL SYNTAX "<next word>" and the warning IDENTIFIER ALREADY SPECIFIED/DECLARED "<next
+ * word>", all on the line of the name; the next word is dropped and reading goes on after it
+ * (nothing skipped). Probes: tests/oracle/dcl RB02, RB01, NPD01 (in a routine body: "i + j =:
+ * k" gives it for i, j and k in turn), tests/oracle/be LR03 ("x RETURN"), tests/oracle/pre
+ * MAC01 line 12. */
 static void unknown_type_statement(parser *p)
 {
     const planc_token *name = tk(p), *eos;
@@ -5769,8 +5772,8 @@ static void unknown_type_statement(parser *p)
     {
         p->shadow.state = FE_STATE_DECLS;
     }
-    /* the name is now a type entry (kind 03, class 1): a later use finds it (unknown-name-2026-10-15.md,
-     * section 3) */
+    /* the name is now a type entry (kind 03, class 1): a later use finds it
+     * (unknown-name-2026-10-15.md, section 3) */
     {
         fe_sym *y = declare(p, name, SY_TYPE, new_type(p, TY_ERROR));
         if (y)

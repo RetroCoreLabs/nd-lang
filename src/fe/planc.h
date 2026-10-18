@@ -304,14 +304,16 @@ extern "C"
         PLANC_D_MACRO_NESTED_DEFINITION, /* "ILLEGAL NESTED MACRO DEFINITION" */
         PLANC_D_INVALID_PARAMETER_LIST,  /* warning "INVALID PARAMETER LIST" */
         PLANC_D_EXPORT_NOT_DECLARED,     /* warning "IDENTIFIER IN EXPORT, BUT NO DECLARATION" */
-        PLANC_D_UNABLE_TO_EVALUATE, /* "UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME": a $KILL or $CONSTANT name that is no constant */
+        PLANC_D_UNABLE_TO_EVALUATE, /* "UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME": a $KILL or
+                                       $CONSTANT name that is no constant */
         PLANC_D_MORE_SUBSCRIPTS,   /* "MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION" */
         PLANC_D_DOT_NOT_RECORD,    /* "IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD" */
         PLANC_D_REQUIRE_ELSE,      /* "REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS"
                                         (an error on PLANC-100 F, a warning on PLANC-500 G) */
         PLANC_D_INVALID_CONDITION, /* "INVALID CONDITIONAL EXPRESSION \"<name>\"": the test of an IF
                                         is no BOOLEAN */
-        PLANC_D_ACTUAL_NOT_WRITE, /* "INVALID ACTUAL PARAMETER, FORMAL PARAMETER DECLARED AS WRITE" */
+        PLANC_D_ACTUAL_NOT_WRITE, /* "INVALID ACTUAL PARAMETER, FORMAL PARAMETER DECLARED AS
+                                     WRITE" */
         PLANC_D_MISPLACED_ENDMACRO, /* "MISPLACED ENDMACRO COMMAND" */
         PLANC_D_TOO_MANY_NESTED,    /* "TOO MANY NESTED INCLUDES, MACRO/INLINE EXPANSIONS" */
         /* USING: docs/measurements/macros-using-2026-10-12.md section 2 */
@@ -355,10 +357,11 @@ extern "C"
         PLANC_D_RECORD_SPEC,       /* warning "- IN RECORD SPECIFICATION": behind ILLEGAL
                                         SYNTAX for a component on the line of RECORD (probes
                                         RC01, RC03; BUGS.md B9) */
-        /* The scanner's own messages (nd500/planc-500-g00.asm; probes LEX81-LEX84). They are given
-     * in the case the text says and then the rest of the line is dropped, as for ILLEGAL
-     * CHARACTER. */
-        PLANC_D_ILLEGAL_NUMBER_BASE, /* "Illegal number base": base#digits# with a base outside 2-36 */
+        /* The scanner's own messages (nd500/planc-500-g00.asm; probes LEX81-LEX84). They are
+         * given in the case the text says and then the rest of the line is dropped, as for
+         * ILLEGAL CHARACTER. */
+        PLANC_D_ILLEGAL_NUMBER_BASE, /* "Illegal number base": base#digits# with a base outside
+                                        2-36 */
         PLANC_D_EXPONENT_TOO_LARGE, /* "Exponent is too large": an exponent above 76 */
         PLANC_D_LINE_TOO_LONG,      /* "LINE IS TOO LONG": a line of 256 characters or more */
         PLANC_D_BUFFER_SPACE,       /* "INSUFFICIENT BUFFER SPACE FOR COMPILER": a string of more
@@ -369,8 +372,9 @@ extern "C"
         PLANC_D_CONTROL_CHARACTER,        /* not given any more: control characters are dropped
                                            silently since 2026-10-15, as the real compiler does
                                            (lexer.c, rd; probes LEX74, LEX75) */
-        PLANC_D_CHAR_LITERAL_AT_LINE_END, /* '#' as the very last character of the file: not measured
-                                           (at the end of a line its value is 13, probe LEX85) */
+        PLANC_D_CHAR_LITERAL_AT_LINE_END, /* '#' as the very last character of the file: not
+                                           measured (at the end of a line its value is 13,
+                                           probe LEX85) */
         PLANC_D_INCLUDE_NOT_FOUND,        /* PLANC-500 stops with a SINTRAN error (probe PRE05) */
         PLANC_D_NOT_SUPPORTED_YET,        /* a part of the language this front end does not
                                            handle yet; never silently accepted            */
