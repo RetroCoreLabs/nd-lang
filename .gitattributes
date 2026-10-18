@@ -11,6 +11,7 @@ tests/corpus/** -text
 # C sources stay LF on every checkout
 *.c     text eol=lf
 *.h     text eol=lf
+*.inc   text eol=lf
 *.txt   text eol=lf
 # ND object and domain files are binary
 *.NRF   binary
