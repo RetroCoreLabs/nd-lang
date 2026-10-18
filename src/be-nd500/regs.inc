@@ -6052,7 +6052,7 @@ static void val_mon_call(emitter *em, const ir_expr *e)
             rm->frees_up = 0;
             if (a->e->kind != IRX_CONST && !is_place(a->e) && !plain_expr(a->e) && wrap_expr(a->e))
             {
-                rm->frees_up = 20L + 4L * (long)(i + 1);
+                rm->frees_up = 20L + (4L * (long)(i + 1));
             }
             /*
              * A VALUE THAT IS WORKED OUT STAYS IN ITS REGISTER UNTIL THE CALL
@@ -6683,7 +6683,7 @@ static int val_fill_wide(emitter *em, const ir_expr *e)
     struct regmem *rm = rm_of(em);
     const ir_expr *val = e->a, *x = e->b, *arr = x->a;
     int esz = (int)arr->size, in_frame = arr->kind != IRX_VAR;
-    long first = (long)arr->value + (long)x->lo * esz;
+    long first = (long)arr->value + ((long)x->lo * esz);
     long len = ((long)x->hi - (long)x->lo + 1) * esz;
     char dsc[96], rn[16], skip[24];
     value bv;
@@ -7224,7 +7224,7 @@ static int val_text_move(emitter *em, const ir_expr *e)
     {
         out(em, "%s:\n", skip);
     }
-    first = (long)dst->a->value + (long)dst->lo * (long)dst->a->size; /* 4 */
+    first = (long)dst->a->value + ((long)dst->lo * (long)dst->a->size); /* 4 */
     len = ((long)dst->hi - (long)dst->lo + 1) * (long)dst->a->size;
     if (dst->kind == IRX_SUB_ARR)
     { /* a part: its bounds are the two constants */

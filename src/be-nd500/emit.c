@@ -760,7 +760,7 @@ static int temp_new(emitter *em, int size, int state)
         limit_hit("more words of temporaries in one routine than the back end has "
                   "room for");
     }
-    at = (em->real_base + em->temp_top + align - 1u) / align * align - em->real_base;
+    at = ((em->real_base + em->temp_top + align - 1u) / align * align) - em->real_base;
     em->slot[i] = (uint8_t)state;
     em->slot_size[i] = (uint8_t)size;
     em->slot_at[i] = at;
@@ -802,7 +802,7 @@ static int push_temps(emitter *em, int n)
         {
             if (top + k >= em->max_temps)
             {
-                if (k > 0 && (em->real_base + em->temp_top + 3u) / 4u * 4u - em->real_base !=
+                if (k > 0 && ((em->real_base + em->temp_top + 3u) / 4u * 4u) - em->real_base !=
                                  em->slot_at[top + k - 1] + 4u)
                 {
                     k = -1; /* new words would not follow the free ones */
@@ -1400,7 +1400,7 @@ static void frame_rewrite_text(emitter *em, const ir_routine *rt, const char *te
         }
         for (q = p + 2; q < end && *q >= '0' && *q <= '9'; q++)
         {
-            n = n * 10 + (unsigned long)(*q - '0');
+            n = (n * 10) + (unsigned long)(*q - '0');
         }
         to = n;
         if (n >= TEMP_VIRTUAL)
@@ -1408,7 +1408,7 @@ static void frame_rewrite_text(emitter *em, const ir_routine *rt, const char *te
             /* a temporary: of the body, or of a routine declared inside the routine */
             unsigned long region = (n - TEMP_VIRTUAL) / TEMP_REGION;
             to = (region ? em->reg_real[region - 1] : em->real_base) +
-                 (n - TEMP_VIRTUAL) % TEMP_REGION;
+                 ((n - TEMP_VIRTUAL) % TEMP_REGION);
             known = 1;
         }
         else
@@ -1485,7 +1485,7 @@ static void frame_rewrite(emitter *em, const ir_routine *rt, size_t len)
             {
                 unsigned long region = (n - TEMP_VIRTUAL) / TEMP_REGION;
                 f->reg = (int)((region ? em->reg_real[region - 1] : em->real_base) +
-                               (n - TEMP_VIRTUAL) % TEMP_REGION);
+                               ((n - TEMP_VIRTUAL) % TEMP_REGION));
             }
         }
     }
@@ -1662,7 +1662,7 @@ static int nested_statement(emitter *em, const ir_stmt *s)
         }
         {
             int id = em->open_id[em->nopen - 1];
-            em->temp_base = TEMP_VIRTUAL + (uint32_t)(id + 1) * TEMP_REGION;
+            em->temp_base = TEMP_VIRTUAL + ((uint32_t)(id + 1) * TEMP_REGION);
             em->reg_real[id] = (uint32_t)((long)em->open_base[em->nopen - 1] + em->shift_so_far);
             em->real_base = em->reg_real[id];
         }
@@ -1732,7 +1732,7 @@ static int nested_statement(emitter *em, const ir_stmt *s)
              * routine just ended has taken (a routine stands before any statement, so
              * nothing of that pool is alive) */
             int id = em->open_id[em->nopen - 2];
-            em->temp_base = TEMP_VIRTUAL + (uint32_t)(id + 1) * TEMP_REGION;
+            em->temp_base = TEMP_VIRTUAL + ((uint32_t)(id + 1) * TEMP_REGION);
             em->reg_real[id] = (uint32_t)((long)em->open_base[em->nopen - 2] + em->shift_so_far);
             em->real_base = em->reg_real[id];
         }

@@ -248,7 +248,7 @@ static size_t number(span s, long *value)
          * be 32 bits): every size limit below is far smaller */
         if (v < 100000000L)
         {
-            v = v * 10 + (s.p[i] - '0');
+            v = (v * 10) + (s.p[i] - '0');
         }
     }
     *value = neg ? -v : v;
@@ -1177,7 +1177,7 @@ char *nd500_size_jumps(const char *text, size_t len, size_t *out_len, char *err,
         return NULL;
     }
     /* every line as it stood; a jump up to the end of its label, then the size */
-    out = malloc(len + 3 * list.n + 1);
+    out = malloc(len + (3 * list.n) + 1);
     if (!out)
     {
         fail(&r, NULL, 0, "out of memory");
