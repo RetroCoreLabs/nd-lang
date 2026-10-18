@@ -228,7 +228,8 @@ static char *read_and_keep(void *ctx, const char *path, size_t *len)
     char *text = tool_read_file(path, len);
     if (text != NULL && tool_files_find(tf, path) == NULL)
     {
-        tool_files_add_text(tf, path, text, *len);
+        /* a failure sets tf->failed; the text is still handed to the front end */
+        (void)tool_files_add_text(tf, path, text, *len);
     }
     return text;
 }

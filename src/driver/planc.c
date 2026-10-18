@@ -271,7 +271,8 @@ int main(int argc, char **argv)
                 usage();
                 return 1;
             }
-            opt.target_machine = atoi(argv[a]);
+            /* the value is "100" or "500": checked in the test above */
+            opt.target_machine = (strcmp(argv[a], "100") == 0) ? 100 : 500;
             /* Two options on purpose: target_machine is what $TARGET-MACHINE gives in
              * the source, data_layout picks the sizes and offsets (src/fe/layout.inc).
              * The driver always sets both to the same machine; nothing learnt on the

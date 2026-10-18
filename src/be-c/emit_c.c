@@ -60,6 +60,7 @@
  */
 #include "emit_c.h"
 
+#include <limits.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -146,13 +147,16 @@ static void grow(cg *g, const char *s, size_t n)
 {
     if (g->len + n + 1 > g->cap)
     {
-        g->cap = (g->len + n + 1) * 2;
-        g->text = realloc(g->text, g->cap);
-        if (!g->text)
+        size_t want = (g->len + n + 1) * 2;
+        char *bigger = (char *)realloc(g->text, want);
+        if (!bigger)
         {
-            fputs("host back end: out of memory\n", stderr);
-            abort();
+            /* the text so far stays where it is; c_emit throws it away because `why` is set */
+            refuse(g, "out of memory");
+            return;
         }
+        g->text = bigger;
+        g->cap = want;
     }
     memcpy(g->text + g->len, s, n);
     g->len += n;
@@ -245,11 +249,14 @@ static void mark_label(cg *g, int id)
     if ((size_t)id >= g->label_cap)
     {
         size_t want = ((size_t)id + 64) * 2;
-        g->label_used = realloc(g->label_used, want);
-        if (!g->label_used)
+        unsigned char *bigger = (unsigned char *)realloc(g->label_used, want);
+        if (!bigger)
         {
-            abort();
+            /* a label that is not marked is dropped, and c_emit throws the text away */
+            refuse(g, "out of memory");
+            return;
         }
+        g->label_used = bigger;
         memset(g->label_used + g->label_cap, 0, want - g->label_cap);
         g->label_cap = want;
     }
@@ -340,7 +347,7 @@ static void fact_keep_c(cg *g, const ir_expr *e, const char *value)
  * comment on the struct above. */
 static int push_ftemp(cg *g)
 {
-    int at = (int)g->ftemp_base + 4 * (g->ftemp_floor + g->ftemps++);
+    int at = (int)g->ftemp_base + (4 * (g->ftemp_floor + g->ftemps++));
     if (g->ftemp_floor + g->ftemps > g->max_ftemps)
     {
         g->max_ftemps = g->ftemp_floor + g->ftemps;
@@ -1523,7 +1530,7 @@ static void store_call_operands(cg *g, const txt *ops, int count)
     out(g, "    planc_st4(R + 16u, %du);\n", count);
     for (i = 0; i < count; i++)
     {
-        out(g, "    planc_st4(R + %du, %s);\n", 20 + 4 * i, ops[i].s);
+        out(g, "    planc_st4(R + %du, %s);\n", 20 + (4 * i), ops[i].s);
     }
 }
 
@@ -1554,7 +1561,7 @@ static void store_call_operands(cg *g, const txt *ops, int count)
  * worked out in less than a word. */
 static void gen_mon_call(cg *g, const ir_expr *e)
 {
-    txt ops[3 * MAX_ARGS + 1];
+    txt ops[(3 * MAX_ARGS) + 1];
     int taken = 0, count = 0, i, t;
 
     if (e->nargs > MAX_ARGS)
@@ -1595,7 +1602,7 @@ static void gen_mon_call(cg *g, const ir_expr *e)
             for (j = 0; j < 3; j++)
             { /* IND(B.t): the word itself is the address */
                 ops[count] = new_temp(g);
-                out(g, "    %s = planc_ld4(B + %du);\n", ops[count].s, t + 4 * j);
+                out(g, "    %s = planc_ld4(B + %du);\n", ops[count].s, t + (4 * j));
                 count++;
             }
         }
@@ -1995,9 +2002,13 @@ static void gen_statement(cg *g, const ir_stmt *s)
                  * (probe FL02). Never a guessed value. */
                 out(g, "    planc_stop(\"%s\");\n", f->text);
             }
-            else if ((f = fact_of(g, s, IR_FACT_FROM)) != NULL)
+            else
             {
-                out(g, "    planc_w1 = rg[%d];\n", f->reg);
+                f = fact_of(g, s, IR_FACT_FROM);
+                if (f != NULL)
+                {
+                    out(g, "    planc_w1 = rg[%d];\n", f->reg);
+                }
             }
         }
         if (s->label)
@@ -2007,6 +2018,11 @@ static void gen_statement(cg *g, const ir_stmt *s)
         g->uses_dispatch = 1;
         out(g, "    ret = planc_ld4(B + 0x%lxu);\n    goto planc_dispatch;\n",
             (unsigned long)s->slot); /* JUMPG B.x */
+        return;
+    default:
+        /* every kind of ir.h is handled above; a new kind must get a case, and until it
+         * has one the unit is refused and not written without the statement */
+        refuse(g, "a statement of a kind it does not know");
         return;
     }
 }
@@ -2024,8 +2040,12 @@ static void put_body(cg *g, const char *body)
         size_t n = nl ? (size_t)(nl - p) + 1 : strlen(p);
         if (*p == '\001')
         {
-            int id = atoi(p + 1);
-            if ((size_t)id < g->label_cap && g->label_used[id])
+            /* the line is the byte 1, a label number and a newline (written at the
+             * out(g, "\001%d\n") call); a line without digits names no label */
+            char *num_end = NULL;
+            long num = strtol(p + 1, &num_end, 10);
+            int id = (num_end != p + 1 && num >= 0 && num <= INT_MAX) ? (int)num : -1;
+            if (id >= 0 && (size_t)id < g->label_cap && g->label_used[id])
             {
                 out(g, "J%d:;\n", id);
             }
@@ -2067,7 +2087,12 @@ static void emit_routine(cg *g, const ir_routine *rt)
     g->text = head;
     g->len = head_len;
     g->cap = head_cap;
-    demand = g->ftemp_base + 4u * (uint32_t)g->max_ftemps;
+    if (!body)
+    {
+        refuse(g, "out of memory");
+        return;
+    }
+    demand = g->ftemp_base + (4u * (uint32_t)g->max_ftemps);
 
     fn_name(g, rt, name, sizeof name);
     out(g, "\n/* %s %s (line %lu) */\n", rt->is_main ? "PROGRAM" : "ROUTINE", rt->name,

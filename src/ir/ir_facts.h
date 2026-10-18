@@ -144,7 +144,7 @@ static inline const ir_fact *ir_facts_find(ir_facts *f, const void *node, int ki
     hi = f->n;
     while (lo < hi)
     { /* the first fact not below (node, kind) */
-        size_t mid = lo + (hi - lo) / 2;
+        size_t mid = lo + ((hi - lo) / 2);
         const ir_fact *m = &f->v[mid];
         if ((uintptr_t)m->node < (uintptr_t)node || (m->node == node && m->kind < kind))
         {

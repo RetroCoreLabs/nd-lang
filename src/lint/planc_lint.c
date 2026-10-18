@@ -91,7 +91,8 @@ int planc_lint_run(int argc, char **argv, sbuf *out, sbuf *err)
         else if (strcmp(arg, "--target") == 0 && a + 1 < argc &&
                  (strcmp(argv[a + 1], "100") == 0 || strcmp(argv[a + 1], "500") == 0))
         {
-            target = atoi(argv[++a]);
+            /* the value is "100" or "500": checked in the test above */
+            target = (strcmp(argv[++a], "100") == 0) ? 100 : 500;
         }
         else if (strcmp(arg, "--format") == 0 && a + 1 < argc &&
                  (strcmp(argv[a + 1], "text") == 0 || strcmp(argv[a + 1], "json") == 0))

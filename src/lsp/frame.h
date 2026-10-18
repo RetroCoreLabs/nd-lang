@@ -28,8 +28,20 @@ typedef int (*lsp_read_fn)(void *user);
  * server can hold (the largest corpus source, CHATSV.PLNC, is 363 KB). */
 #define LSP_MAX_BODY (64UL * 1024UL * 1024UL)
 
-/* Reads one frame of the base protocol: header lines ended by CR LF, an empty line,
- * and then as many bytes of body as the Content-Length header said. */
+/**
+ * @brief Reads one frame of the base protocol.
+ *
+ * A frame is header lines ended by CR LF, an empty line, and then as many bytes of body
+ * as the Content-Length header said.
+ *
+ * @param read   gives the next byte of the input
+ * @param user   handed to `read`
+ * @param body   out: the message when the result is LSP_FRAME_OK (the caller frees it);
+ *               NULL otherwise
+ * @param len    out: the length of the message in bytes
+ * @param error  out: when the result is LSP_FRAME_BAD, a fixed text that says why
+ * @return LSP_FRAME_OK, LSP_FRAME_END or LSP_FRAME_BAD.
+ */
 int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len, const char **error);
 
 #endif /* LSP_FRAME_H */

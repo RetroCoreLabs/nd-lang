@@ -129,12 +129,12 @@ int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len, const
             }
             for (; *p >= '0' && *p <= '9'; p++)
             {
-                if (v > (unsigned long)-1 / 10 - 1)
+                if (v > (((unsigned long)-1 / 10) - 1))
                 {
                     digits = 0; /* too large to hold: not a usable number */
                     break;
                 }
-                v = v * 10 + (unsigned long)(*p - '0');
+                v = (v * 10) + (unsigned long)(*p - '0');
                 digits++;
             }
             while (*p == ' ' || *p == '\t')

@@ -80,7 +80,7 @@ static void rewrite(const uint8_t *in, size_t n, brf_writer *w, int *units, int 
     brf_reader_init(&r, in, n);
     brf_writer_init(w);
     *units = *bad_sums = 0;
-    while ((rc = brf_next(&r, &rec)) == 1)
+    for (rc = brf_next(&r, &rec); rc == 1; rc = brf_next(&r, &rec))
     {
         uint16_t words[4096];
         size_t i;
@@ -273,7 +273,7 @@ static void test_bad_input(void)
     memcpy(copy, hello_brf, sizeof copy);
     copy[8] ^= 1; /* the 'H' of HELLO */
     brf_reader_init(&r, copy, sizeof copy);
-    while ((rc = brf_next(&r, &rec)) == 1)
+    for (rc = brf_next(&r, &rec); rc == 1; rc = brf_next(&r, &rec))
     {
         if (rec.control == BRF_END)
         {
@@ -283,7 +283,7 @@ static void test_bad_input(void)
     CHECK(rc == 0 && ok == 0);
 
     brf_reader_init(&r, hello_brf, 10); /* stops inside the LNF group */
-    while ((rc = brf_next(&r, &rec)) == 1)
+    for (rc = brf_next(&r, &rec); rc == 1; rc = brf_next(&r, &rec))
         ;
     CHECK(rc == -1);
 
@@ -398,7 +398,7 @@ static void test_convert(void)
     check_bytes(__LINE__, brf, sizeof want, want, sizeof want);
     CHECK(brf[n - 1] == BRF_EOF && brf[n - 4] == BRF_END);
     brf_reader_init(&r, brf, n);
-    while ((rc = brf_next(&r, &rec)) == 1)
+    for (rc = brf_next(&r, &rec); rc == 1; rc = brf_next(&r, &rec))
     {
         if (rec.control == BRF_END)
         {
@@ -448,7 +448,7 @@ static void test_convert_moved_entry(void)
         return;
     }
     brf_reader_init(&r, brf, n);
-    while ((rc = brf_next(&r, &rec)) == 1 && rec.control != BRF_EOF)
+    for (rc = brf_next(&r, &rec); rc == 1 && rec.control != BRF_EOF; rc = brf_next(&r, &rec))
     {
         CHECK(k < sizeof want_control / sizeof want_control[0] && rec.control == want_control[k]);
         if (k < sizeof want_control / sizeof want_control[0] &&
