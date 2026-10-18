@@ -46,9 +46,25 @@ and this on the console:
 |---|---|
 | `SUBR S` | A routine called `S` starts. It writes no line of its own into the MAC text. |
 | `A:=5` | Put the number 5 into register `A`. In MAC text this is `SAA 5` ("set A"). |
-| `RBUS` | The routine ends. The compiler writes `)FILL`, a command to the MAC assembler. |
+| `RBUS` | The routine ends in the source. The compiler writes `)FILL`, a command to the MAC assembler about literals (MAC manual ND-60.096.01, ")FILL (and literals)"). It writes **no return instruction**. |
 
 Every number in the MAC text is octal, as in MAC. `5` is 5 in both.
+
+## How a routine starts and ends
+
+Two things that the first examples leave out, so that they stay short:
+
+- **A routine returns only through `EXIT`.** `RBUS` marks the end of the routine in the source, but it writes no
+  return. `EXIT` is the MAC instruction `COPY SL DP`, "return from subroutine" (ND-100 Reference Manual
+  ND-06.014.2A): it copies the link register `L` into the program counter `P`. Chapter 8 shows a call and a return.
+- **A routine has an entry label.** `SUBR S` writes nothing. The place where `S` starts is made by a **label**, a
+  name and a colon in front of a statement: `S: A:=5` gives the MAC line `S=*`. Without the label `S` is not
+  defined anywhere. The examples of the first chapters have no label, because they are only there to show
+  the MAC text of one statement. A program that is to run needs the label and the `EXIT` (chapters 7 and 8).
+
+The line `V=*;0` is MAC: `V=*` gives `V` the address where the assembler is now (`*`), and `;0` puts a word with
+the value 0 there. Variables and code share one stream. A program must therefore be started at its entry label,
+not at the first word, or the CPU would run the data word. The tools can do that: `mac -e S` sets the start address.
 
 ## How to compile it
 
@@ -119,4 +135,4 @@ share a line. `T:=A` copies register `A` into register `T`: `COPY SA DT` (copy f
 ## Try it
 
 Change `A:=5` to `A:=7` and compile. Which line of the MAC text changes? Then write `T:=5` instead. What
-does the compiler write now? (Chapter 3 explains it.)
+does the compiler write now? (Chapter 3 shows `X:=5`.)

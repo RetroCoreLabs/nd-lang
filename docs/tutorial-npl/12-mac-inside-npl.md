@@ -10,7 +10,8 @@
 
 NPL does not have a word for every ND-100 instruction. Where it has none, or where the programmer wants
 exactly one instruction, MAC is written straight into the program. In the real SINTRAN sources this is
-everywhere: 2813 lines start with `*` in the first source set.
+everywhere: 2813 lines start with `*` in the 45 SINTRAN source files of the first source set
+(`SINTRAN/NPL-SOURCE/NPL/` of the NDInsight repository; `docs/npl/language.md` has the counts).
 
 ## One line: the star
 

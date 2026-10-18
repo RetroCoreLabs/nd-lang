@@ -59,7 +59,8 @@ LDA     ,B    K1-B1
 )FILL
 ```
 
-`B1=*200` names the start of the group. `K1` and `K2` are words after it. `A:=K1` is `LDA ,B K1-B1`: a load
+`B1=*200` is the line that names the group (`docs/npl/language.md` section 2 has the rule for `BASE`). `ESAB` ends
+the group, as `PSID` ends a `DISP` list. `K1` and `K2` are words after it. `A:=K1` is `LDA ,B K1-B1`: a load
 from the address in `B` plus the distance of `K1` from the start.
 
 ## Where a variable is declared decides how it is reached

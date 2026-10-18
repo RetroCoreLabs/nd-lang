@@ -28,7 +28,7 @@ The line `3 IN S ERROR, ILL. OPERATION  -A-` has four parts:
 | Part | Meaning |
 |---|---|
 | `3` | a line number. In these examples it is one more than the source line (the statement is on line 2). |
-| `IN S` | the routine, `S`. Before the first routine there is no `IN`. |
+| `IN S` | the routine, `S`. A message before any routine has no `IN` (`docs/npl/language.md` section 9). |
 | `ERROR, ILL. OPERATION` | what is wrong: an operation that cannot be done. |
 | `-A-` | the word the compiler was looking at when it saw the error. |
 
@@ -55,7 +55,8 @@ five stars. The empty line after the message separates it from the next source l
 ## The same message in plain words
 
 The real compiler's words are short and old. `npl` can also print the message in a form that an editor or a
-`make` run understands, with the file, line and column and a plain sentence, and the real text in brackets
+`make` run understands, with the file, the **source** line and column (here line 2, column 4: this position is the place in your file, not the
+line count of the classic message) and a plain sentence, and the real text in brackets
 at the end:
 
 ```text
@@ -104,8 +105,8 @@ RBUS
 1 ERRORS DETECTED
 ```
 
-`ERROR IN DECL` says the declaration is wrong. The second `INTEGER V` has no effect; the MAC text has one
-`V`.
+`ERROR IN DECL` says the declaration is wrong. The second `INTEGER V` has no effect: the MAC text of this example
+has the single line `V=*;0` (the file `tests/npl/tutorial/ch13/T1302.mac`).
 
 **An `ELSE` or `FI` that does not belong:**
 
@@ -124,8 +125,8 @@ RBUS
 1 ERRORS DETECTED
 ```
 
-`ILL. ELSE/FI/OD` is a second `FI` with no `IF` left to close. The compiler still wrote its MAC text, but the
-program is not what you meant.
+`ILL. ELSE/FI/OD` is a second `FI` with no `IF` left to close. The compiler still wrote MAC text for it (see
+`tests/npl/tutorial/ch13/T1303.mac`), but the program is not what you meant.
 
 **A missing `FI`** is `NO FI/OD` (chapter 6). **A register that cannot take a value** is `ILL. OPERATION`
 (chapter 3). **A store that was a load** gives no message at all (chapter 4).

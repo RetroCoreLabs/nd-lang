@@ -9,7 +9,7 @@
 
 ## Variables
 
-A variable is declared inside a routine with its type. `INTEGER` is one word (16 bits).
+A variable is usually declared inside a routine, with its type (chapter 10 shows the other places). `INTEGER` is one word (16 bits).
 
 <!-- file: ch02/T0201.npl -->
 ```text
@@ -56,7 +56,7 @@ LDA           W
 
 A negative number is written as its 16-bit octal value: -5 is `177773`. `W=V` (a plain `=`, no colon) gives
 `W` **the same address** as `V`: the two names are one word. `:=` in a declaration gives a value, `=` gives
-an address (manual 3.1.1).
+an address (manual 3.1.1). For a `POINTER` the value is an address (chapter 9).
 
 ## Bigger variables
 
@@ -100,8 +100,8 @@ RBUS
 1 ERRORS DETECTED
 ```
 
-`ILL. OPERATION -DBL-` means "an operation that cannot be done, with the name DBL". It is the message you
-will meet most. A `TRIPLE` goes in the register `TAD` (manual 3.2).
+`ILL. OPERATION -DBL-` means "an operation that cannot be done, with the name DBL". It is the message that
+appears most often in this tutorial. A `TRIPLE` goes in the register `TAD` (manual 3.2).
 
 ## Names are cut at five characters
 
@@ -178,8 +178,8 @@ SAA           2
 )KILL S0 S1 S2
 ```
 
-A symbol uses no memory. `A:=S2` is `SAA 2`: the number 2, not a load from memory. Real programs use them for
-names of codes, for example `SYMBOL EC174=174` for an error code in SINTRAN.
+A symbol uses no memory. `A:=S2` is `SAA 2`: the number 2, not a load from memory. Real programs use them a lot: 582 lines of the
+first SINTRAN source set mention `SYMBOL` (`docs/npl/language.md`, section 2).
 
 ## Try it
 

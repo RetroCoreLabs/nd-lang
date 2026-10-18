@@ -35,7 +35,8 @@ STA           W
 )KILL V W
 ```
 
-The manual calls `:=` "Load" and `=:` "Store". One end of an arrow is a register: you load a register from memory and store a register into memory.
+The manual calls `:=` "Load" and `=:` "Store". One end of an arrow is a register: you load a register from memory and store a register into memory. When the
+statement starts with a variable or a number, the register is `A`, taken for you (see "The rule" below).
 
 ## A chain
 
@@ -92,7 +93,8 @@ STA           W
 ```
 
 `V=:W` starts with the variable `V`. The compiler loads `V` into `A` and then stores `A` into `W`. It is the
-same text as `A:=V=:W`. The real SINTRAN sources are full of this form: `RTREF=:NSPREF`, `MX5PROCS+1=:5NPM60BUF`.
+same text as `A:=V=:W`. The real SINTRAN sources are full of this form; `5P-P2-MON60.NPL` has `RTREF=:NSPREF` and `MX5PROCS+1=:5NPM60BUF`
+(names there are cut at five characters, as chapter 2 says: `MX5PROCS` is `MX5PR`).
 
 A variable alone on a line is just the load:
 

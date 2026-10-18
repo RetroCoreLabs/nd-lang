@@ -1,5 +1,6 @@
 SUBR S,E2
-A:=1
+S: A:=1
 EXIT
 E2: A:=2
+EXIT
 RBUS

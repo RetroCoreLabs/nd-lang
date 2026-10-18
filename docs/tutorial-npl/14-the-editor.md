@@ -26,7 +26,7 @@ it is saved first.
 | Command | What it does |
 |---|---|
 | NPL: compile | runs `npl` on the file and writes `NAME.mac` next to it |
-| NPL: assemble | compiles, then runs the MAC assembler (`mac`) and writes `NAME.bpun`, a file the ND-100 emulator can load |
+| NPL: assemble | compiles, then runs the MAC assembler (`mac`, built from `src/mac` in this repository and carried inside the package) and writes `NAME.bpun`, a paper-tape image (BPUN) the ND-100 emulator can load |
 | NPL: run in nd100x | compiles, assembles and starts the program in the emulator `nd100x` |
 
 If the compile step gives errors, the next step does not run. The messages go to the Problems view.
@@ -39,8 +39,8 @@ Press F5 on an NPL file. The extension compiles and assembles it, starts `nd100x
 connects to it. You can stop on a line of NPL, step by NPL line or by instruction, and look at the
 registers.
 
-This needs an `nd100x` built with the debugger. The Windows build of `nd100x` has none, so on Windows use
-VS Code with Remote - WSL. The README says what else the debugger needs.
+This needs an `nd100x` built with the debugger. The Windows build of `nd100x` that we have is made without it
+(`vscode-npl/README.md`), so on Windows use VS Code with Remote - WSL. The README says what else the debugger needs.
 
 ## Try it
 

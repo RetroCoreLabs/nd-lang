@@ -1,0 +1,7 @@
+SUBR S
+INTEGER V:=7
+S: FOR V:=0 TO 2 DO
+  X:=1
+OD
+*MON 0
+RBUS

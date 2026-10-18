@@ -31,7 +31,8 @@ Three things to know when you read the outputs:
 - A `.mac` file starts with an empty line and ends with the three lines `%`, `)LINE`, `%`. The blocks leave
   them out.
 - Numbers in the MAC text are octal.
-- The message line number is one more than the source line, in all the examples.
+- The classic message line number is one more than the source line for an error in one statement. A message that is
+  found at the end of a routine (a missing `FI`, chapter 6) carries the number of the line after the `RBUS`.
 
 ## The chapters
 

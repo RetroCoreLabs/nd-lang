@@ -32,8 +32,8 @@ STA ,X I     (AR
 )KILL AR ,I
 ```
 
-`INTEGER ARRAY AR(10)` reserves room for the array: `AR=*` names the place and `*10/` skips ten words. The
-number in the brackets is a number like any other, so it is octal (`10` is eight words). There is no check
+`INTEGER ARRAY AR(10)` reserves room for the array: `AR=*` names the place and `*10/` skips ten octal words, which is eight. The
+number in the brackets is a number like any other, so it is octal. There is no check
 that an index is inside the array (manual 3.2.3).
 
 To use an element, the index goes into `X`, and the element is read with an index-relative instruction:
@@ -43,7 +43,8 @@ To use an element, the index goes into `X`, and the element is read with an inde
 | `A:=AR(I)` | `LDX ,I` then `LDA ,X I (AR` |
 | `A=:AR(3)` | `SAX 3` then `STA ,X I (AR` |
 
-The index can be a variable (`LDX`) or a number (`SAX`). `,X` means "add `X` to the address", and `(AR` is
+The index can be a variable (`LDX`) or a number (`SAX`). Either way the index goes into `X`, so an array access
+overwrites `X`. `,X` means "add `X` to the address" (a different use of the comma than in `,I`), and `(AR` is
 the address of the array.
 
 The variable `I` is written `,I` in the MAC text. `I` is a word of MAC itself (it is the "indirect" mark),
@@ -101,7 +102,7 @@ TAB=*
 )KILL TAB
 ```
 
-`TAB` names the first of its three words. The two `DATA` words follow directly, with no name.
+`TAB` names the first of its three words. The two `DATA` words follow directly, with no name. The numbers 44 and 5 are octal, like all numbers.
 
 ## Try it
 

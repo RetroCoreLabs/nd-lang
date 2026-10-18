@@ -64,7 +64,8 @@ COPY  SD  DA
 | `A:=D` | `COPY  SD  DA` | copy D to A |
 
 A number goes into a register with a "set" instruction (`SAA`, `SAX`, `SAT`, `SAB`) when it is small, and
-through a literal otherwise. You do not choose; the compiler does.
+through a literal otherwise ("small" is what fits the instruction: -200 to 177 octal, manual 3.2.1). You do not
+choose; the compiler does.
 
 ## Swapping two registers
 
@@ -106,7 +107,8 @@ COPY  DT  SA
 )FILL
 ```
 
-`0=:T` copies the zero register into `T`, so `T` becomes 0 with one instruction. `"0"=:T` has a number on the
+`0=:T` copies the zero register into `T`, so `T` becomes 0 with one instruction. The MAC line `COPY  DT` names no
+source register: the zero register is the source when none is named. `"0"=:T` has a number on the
 left, so it first loads `A` with 0 (`SAA 0`) and then stores `A` into `T`. The first is cheaper and does not
 touch `A`.
 

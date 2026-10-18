@@ -8,8 +8,8 @@
 
 ## One level less indirect
 
-A name in quotes means "one step less indirect". For an ordinary variable, that is its **address** instead of
-the word it holds.
+A name in quotes means "one step less indirect" (manual 3.2.2). For an ordinary variable, that is its **address**
+instead of the word it holds.
 
 <!-- file: ch11/T1101.npl -->
 ```text
@@ -32,7 +32,8 @@ LDA          (V
 `A:=V` is `LDA V`, the word. `A:="V"` is `LDA (V`, the address of `V`, written as a literal. This is how a
 routine hands an address to another routine, or fills a pointer.
 
-For a pointer, the quoted name is the pointer's own word, where `A:=PT` reads through it (chapter 9).
+For a pointer, the quoted name is the pointer's own word, where `A:=PT` reads through it (chapter 9; manual 3.2.2:
+`"P"` is `LDA P` where `P` alone is `LDA I P`).
 
 ## Quoted numbers and expressions
 
@@ -55,10 +56,12 @@ LDT          (V1-V0+5
 ```
 
 `A:="100"` is `SAA 100`: the number, not the address of anything. `"V1-V0+5"` is passed to MAC as
-written (`LDT (V1-V0+5`). `V1` and `V0` are not declared in this file; the compiler gives no error for them and writes them as they stand.
+written (`LDT (V1-V0+5`). `V1` and `V0` are not declared in this file; the compiler gave `0 ERRORS DETECTED` for it and wrote them as they stand.
+The `(` is the same literal mark as in `(377` of chapter 5: the instruction points at a word that holds the value,
+here the value of the expression, which for a name in quotes is its address.
 
 A data expression has no priority either: it is worked out from left to right. It uses `+`, `-` and `*`, and a
-backslash `\` that builds a word from two bytes (`1\1` is 401 octal).
+backslash `\` that builds a word from two bytes (`1\1` is 401 octal; manual 2.3).
 
 ## Zero
 

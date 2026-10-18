@@ -1,0 +1,79 @@
+== for_step2   (body line 4)
+   | SUBR S
+   | S: A:=0
+   | FOR X:=0 STEP 2 TO 10 DO
+   |   A:=A+1
+   | OD
+   | *MON 0
+   | RBUS
+   line 4  X=000000  A=000000  T=000010  B=000000
+   line 4  X=000002  A=000001  T=000010  B=000000
+   line 4  X=000004  A=000002  T=000010  B=000000
+   line 4  X=000006  A=000003  T=000010  B=000000
+   line 4  X=000010  A=000004  T=000010  B=000000
+== for_to5   (body line 4)
+   | SUBR S
+   | S: A:=0
+   | FOR X:=0 TO 5 DO
+   |   A:=A+1
+   | OD
+   | *MON 0
+   | RBUS
+   line 4  X=000000  A=000000  T=000005  B=000000
+   line 4  X=000001  A=000001  T=000005  B=000000
+   line 4  X=000002  A=000002  T=000005  B=000000
+   line 4  X=000003  A=000003  T=000005  B=000000
+   line 4  X=000004  A=000004  T=000005  B=000000
+== for_var0   (body line 4)
+   | SUBR S
+   | INTEGER V:=0
+   | S: FOR V:=0 TO 2 DO
+   |   X:=1
+   | OD
+   | *MON 0
+   | RBUS
+   line 4  X=000000  A=000000  T=000002  B=000000
+   line 4  X=000001  A=000001  T=000002  B=000000
+   line 4  X=000001  A=000002  T=000002  B=000000
+   line 4  X=000001  A=000000  T=000002  B=000000
+== for_var7   (body line 4)
+   | SUBR S
+   | INTEGER V:=7
+   | S: FOR V:=0 TO 2 DO
+   |   X:=1
+   | OD
+   | *MON 0
+   | RBUS
+   line 4  X=000000  A=000000  T=000002  B=000000
+   line 4  X=000001  A=000000  T=000002  B=000000
+   line 4  X=000001  A=000000  T=000002  B=000000
+   line 4  X=000001  A=000000  T=000002  B=000000
+   line 4  X=000001  A=000000  T=000002  B=000000
+== gosw_a0   (body line 4)
+   | SUBR S
+   | S: A:=0
+   | GOSW L1,L2
+   | L1: B:=1
+   | *MON 0
+   | L2: B:=2
+   | *MON 0
+   | RBUS
+   line 4  X=000000  A=000000  T=000000  B=000002
+   line 4  X=000000  A=000000  T=000000  B=000002
+   line 4  X=000000  A=000000  T=000000  B=000002
+   line 4  X=000000  A=000000  T=000000  B=000002
+   line 4  X=000000  A=000000  T=000000  B=000002
+== gosw_a1   (body line 6)
+   | SUBR S
+   | S: A:=1
+   | GOSW L1,L2
+   | L1: B:=1
+   | *MON 0
+   | L2: B:=2
+   | *MON 0
+   | RBUS
+   line 6  X=000000  A=000001  T=000000  B=000002
+   line 6  X=000000  A=000001  T=000000  B=000002
+   line 6  X=000000  A=000001  T=000000  B=000002
+   line 6  X=000000  A=000001  T=000000  B=000002
+   line 6  X=000000  A=000001  T=000000  B=000002

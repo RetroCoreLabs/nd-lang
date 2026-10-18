@@ -111,8 +111,9 @@ JMP           ,0001
 The compiler writes this:
 
 1. `COPY DX` puts the zero register in `X`, which is `X:=0`.
-2. At the top (`,0001`), the limit is put in `T` (`SAT 5`) and compared with `X` (`SKP SX DT GRE`); if the
-   compare says "end", `JMP ,0002` leaves the loop.
+2. At the top (`,0001`), the limit is put in `T` (`SAT 5`) and compared with `X`. `SKP SX DT GRE` skips if `T` is
+   greater than or equal to `X` (chapter 6 explains the line). So while `X` has not passed the limit the skip happens and
+   the body runs; once `X` is past the limit there is no skip and `JMP ,0002` leaves the loop.
 3. The body.
 4. `AAX 1` adds 1 to `X` and `JMP ,0001` goes back to the test.
 
@@ -149,8 +150,9 @@ The only difference is `AAX 2`.
 
 ## What values does X take?
 
-I ran both loops in the emulator `nd100x` under its debugger and read `X` at every pass through the body (this
-measurement is not part of the automatic check, which needs no emulator):
+I ran both loops in the emulator `nd100x` under its debugger and read `X` at every pass through the body. The
+programs and the result are in `tests/npl/tutorial/measured/` (`RESULTS.txt` is the output of `measure.js` there; it needs an
+`nd100x` built with the debugger, so it is not part of the automatic check):
 
 | Loop | `X` in the body | Rounds |
 |---|---|---|

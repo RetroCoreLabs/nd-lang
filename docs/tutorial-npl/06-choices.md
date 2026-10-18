@@ -28,11 +28,32 @@ SAA           1
 
 `IF A=0 THEN A:=1 FI` is a test and a body that ends with `FI`. The MAC text shows how it works. The
 compiler wrote a **jump** that goes past the body when the condition is false (`JAF ,0001`), then the body
-(`SAA 1`), then the place the jump goes to (`,0001=*`). `JAF` is the jump for "A against zero"; the
+(`SAA 1`), then the place the jump goes to (`,0001=*`). `JAF` is the jump for "A against zero" (the table below explains it); the
 compiler picks the instruction that fits the test.
 
-The names that start with a comma, like `,0001`, are labels the compiler makes up for itself. They are
-numbered in the order they are used, and they are removed at the end of the routine (`)KILL ,0001`).
+The names that start with a comma, like `,0001`, are labels the compiler makes up for itself. They are numbered
+in the order the compiler makes them, which is not always the order they stand in the code (chapter 7 has an
+example), and they are removed at the end of the routine (`)KILL ,0001`).
+
+## How to read the compare lines
+
+The MAC text of every `IF`, `WHILE` and `FOR` uses the same few instructions. Here is what they mean (ND-100
+Reference Manual ND-06.014.2A):
+
+| MAC | Meaning |
+|---|---|
+| `JAF label` | jump if `A` is filled, that is **not zero** |
+| `JAZ label` | jump if `A` is zero |
+| `SKP SS DD cond` | skip the next instruction if the register `DD` meets the condition against the register `SS`: (DD) minus (SS) |
+| `EQL`, `UEQ` | equal, unequal |
+| `GRE`, `LST` | greater or equal, less than (signed) |
+| `MGRE`, `MLST` | the same, as unsigned magnitudes |
+
+The order of `S` and `D` in the line does not matter; the letter says which is which. So `SKP ST DA LST` is
+"skip if `A` < `T`", and `SKP SA DT LST` is "skip if `T` < `A`". The instruction that is skipped is the `JMP` right
+after it, so a true test goes on into the body and a false test takes the jump.
+
+That explains `IF A=0 THEN A:=1 FI`: `JAF ,0001` jumps past the body when `A` is not zero.
 
 ## ELSE
 
@@ -65,7 +86,7 @@ SAA           2
 ```
 
 When the test is not against zero, the compiler loads the other value into `T` (`LDT V`) and writes a
-compare-and-skip instruction: `SKP ST DA EQL` skips the next instruction if `T` equals `A`. The next
+compare-and-skip instruction: `SKP ST DA EQL` skips the next instruction if `A` equals `T`. The next
 instruction is the jump to the `ELSE` part. So when the values are equal the jump is skipped and the `THEN`
 part runs. At the end of the `THEN` part comes a jump over the `ELSE` part (`JMP ,0002`).
 
@@ -82,7 +103,7 @@ The left side goes into `A` and the right side into `T`. A real number can only 
 
 ## AND and OR
 
-Conditions are read from left to right and stop as soon as the answer is known (a "short cut"):
+Conditions are read from left to right and stop as soon as the answer is known (a short circuit):
 
 <!-- file: ch06/T0603.npl -->
 ```text
@@ -193,7 +214,15 @@ RBUS
 1 ERRORS DETECTED
 ```
 
-`NO FI/OD` says that a `FI` or an `OD` is missing. The compiler still writes the MAC text it had until then.
+<!-- file: ch06/T0606.mac -->
+```text
+JAF           ,0001
+SAA           1
+)FILL
+)KILL ,0001
+```
+
+`NO FI/OD` says that a `FI` or an `OD` is missing. The MAC text before the error is still written: `JAF ,0001` and `SAA 1` are there, but the label line `,0001=*` is not, because the `FI` that would place it never came.
 Every `IF` needs its `FI`, and every `DO` and `FOR` its `OD`.
 
 ## Try it

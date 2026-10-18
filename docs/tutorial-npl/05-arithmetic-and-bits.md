@@ -30,13 +30,14 @@ AAA           177773
 ```
 
 `A:=V+W` is a load and an add: `LDA V`, `ADD W`. The next statement starts with the register `A`, so `A` goes
-on from where it is. There is no subtract-a-number instruction here: `A-5` is written as an add of -5, the
-16-bit octal `177773`.
+on from where it is. In the MAC text `A-5` is an add of -5, the
+16-bit octal `177773` (`AAA` adds a constant to `A`). `A:=A+1` is shorter, `COPY SA DA AD1`: the compiler has a special
+form for adding exactly 1.
 
 ## No priority: left to right
 
-In a statement every operator has the same rank. The compiler works from left to right, and there are no
-parentheses.
+In a statement every operator has the same rank. The compiler works from left to right, and the
+language has no parentheses in statements (manual 3.2).
 
 <!-- file: ch05/T0502.npl -->
 ```text
@@ -73,6 +74,8 @@ end:
 | `SH` | the sign (an arithmetic shift) |
 | `SHR` | the bits that fell off (a rotate) |
 | `SHL` | the link bit |
+
+(Manual 3.2.1. The examples below show `SHZ` and `SHR` only.)
 
 <!-- file: ch05/T0503.npl -->
 ```text
@@ -121,7 +124,8 @@ ORA          (1
 ```
 
 A number used with `/\` or `\/` is written as `(377`, a **literal**: the assembler puts the value in a word of its
-own and the instruction points at it. That is why `(1` looks the same.
+own and the instruction points at it. `AND` and `ORA` have no form with the number inside the instruction, so
+even `1` is a literal. (The `(` marks a literal; chapter 11 shows the same mark in front of an address.)
 
 ## One bit at a time
 
@@ -142,7 +146,8 @@ BSET  ZRO DA  50
 )FILL
 ```
 
-The bit number is written times 8 in octal in the MAC text: bit 3 is `30`, bit 5 is `50`.
+The bit number is written times 8 in octal in the MAC text: bit 3 is `30`, bit 5 is `50` (the compiler's
+rule, seen in these two lines and in `BSKP ONE DT 70` for bit 7 in chapter 6).
 
 ## Adding one in memory
 
@@ -164,7 +169,8 @@ MIN           V
 )KILL V
 ```
 
-`MIN` is one of the two operators a statement can start with (the other is `GOSW`).
+`MIN` is one of the only two operators an expression may start with; the other is `GOSW` (manual 3.2: "may not
+start with any operator except for the MIN and GOSW operators").
 
 ## Try it
 

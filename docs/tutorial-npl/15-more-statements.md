@@ -35,12 +35,11 @@ SAA           2
 )KILL L1 L2
 ```
 
-`RADD SA DP` adds `A` to `P`, the program counter, so the program steps forward over as many words as `A`
-says. Directly after it come one `JMP` per label. Because every `JMP` is one word, `A=0` lands on the first
-and `A=1` on the second. `GOSW` is the second of the two operators a statement can start with (the other is
-`MIN`, chapter 5).
+`RADD SA DP` adds `A` to `P`, the program counter (the ND-100 Reference Manual calls it a "computed GO TO"), so
+the program steps forward over as many words as `A` says. Directly after it come one `JMP` per label. Because every `JMP` is one word, `A=0` lands on the first
+and `A=1` on the second. `GOSW` is one of the only two operators an expression may start with (the other is `MIN`, chapter 5).
 
-I ran this in `nd100x` under the debugger: with `A:=1` before the `GOSW` the program reaches the `L2` body, with
+I ran this in `nd100x` under the debugger (`tests/npl/tutorial/measured/RESULTS.txt`): with `A:=1` before the `GOSW` the program reaches the `L2` body, with
 `A:=0` it reaches the `L1` body. The compiler writes no check that `A` is inside the list, so a number past the
 end runs on into the code after the table.
 
@@ -84,7 +83,7 @@ Look at the start. `FOR V:=0` starts with a variable, so the rule of chapter 4 a
 in `T` (`SKP SA DT GRE`). At the end of each round the compiler loads `V`, adds one and stores it again (`LDA V`,
 `AAA 1`, `STA V`), so from the second round on the loop counts from whatever `V` held before the loop.
 
-I ran two versions in `nd100x` under the debugger, with `FOR V:=0 TO 2 DO`:
+I ran two versions in `nd100x` under the debugger (`tests/npl/tutorial/measured/RESULTS.txt`), with `FOR V:=0 TO 2 DO`:
 
 | `V` before the loop | `A` in the body |
 |---|---|
@@ -111,7 +110,7 @@ REXO  ST  DA
 )FILL
 ```
 
-`REXO ST DA` is the register exclusive-or. Like `/\` and `\/` it works on 16-bit registers (manual 3.2.1).
+`REXO ST DA` is the register exclusive-or (ND-100 Reference Manual: `REXO`, "register logical exclusive OR"). Like `/\` and `\/` it works on 16-bit registers (manual 3.2.1).
 
 ## Try it
 
