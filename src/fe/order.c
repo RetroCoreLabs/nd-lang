@@ -161,6 +161,8 @@ fe_order_out fe_order_check(fe_order *o, int kind, int klass)
         }
         break;
     case CASE_OTHER: /* 4F97 */
+        /* fall through */
+    default:
         break;
     }
 
