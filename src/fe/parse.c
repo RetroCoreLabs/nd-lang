@@ -1170,6 +1170,13 @@ static fe_sym *declare_how(parser *p, const planc_token *t, sy_kind kind, fe_typ
     {
         y->family = old->family = 1; /* several routines, one name: R-014 */
     }
+    if (old && old->std && old->keeps_meaning && kind == SY_VAR)
+    {
+        /* a standard word that keeps its meaning (A6): the data-element is read through, but
+         * the name is not entered, so later uses see the standard entry */
+        sym_record(p, t, sk, y);
+        return y;
+    }
     y->next = p->sc->syms;
     p->sc->syms = y;
     sym_record(p, t, sk, y);
@@ -1263,6 +1270,23 @@ static void predeclare(parser *p)
                {"FILESIZE", 0, 1, 11, 0},
                {"BLOCKSIZE", 1, 1, 11, 0},
                {"NEW", 0, 1, 11, 1}};
+    /* The words that keep their meaning when the program declares a data-element of that name
+     * (the warning IDENTIFIER ALREADY SPECIFIED/DECLARED is given and the data-element is not
+     * entered): measured on PLANC-500 G and PLANC-100 F, which agree, with `1 =: w` and
+     * `w + 1 =: n` for each word (STD01-STD12, STE01-STE48, STF01-STF36). The other words
+     * measured become the program's variable. INISTACK was not measured. Why these 13 and
+     * not the rest is not known (the real flag of the entry is not read). */
+    static const char *const kept[] = {"SIZE",         "NEW",      "ADDR",   "IND",    "BIT_SIZE",
+                                       "BIT_POSITION", "MININDEX", "MAXINDEX", "CONVERT", "FORCE",
+                                       "INSERT",       "APPEND",   "REMOVE"};
+    /* The standard words that give ILLEGAL OPERAND FOR STORE OPERATOR as the target of a store
+     * (probes STG01-STG11, STH01-STH21, G and F alike). The other standard words give ILLEGAL
+     * SYNTAX "END OF STATEMENT" (IND, ABS, ...) or EXPECTS "(" (OPEN, BIT, INPUT, OUTPUT),
+     * which is what ours already says. */
+    static const char *const nostore[] = {"SIZE",     "NEW",      "ADDR",     "MININDEX", "MAXINDEX",
+                                          "CONVERT",  "FORCE",    "INSERT",   "APPEND",   "REMOVE",
+                                          "BIT_SIZE", "BIT_POSITION", "INISTACK"};
+    size_t k;
     size_t i;
     for (i = 0; i < sizeof std / sizeof std[0]; i++)
     {
@@ -1275,6 +1299,20 @@ static void predeclare(parser *p)
         y->prio = std[i].prio;
         y->std = 1;
         y->infix_type = std[i].type_param;
+        for (k = 0; k < sizeof kept / sizeof kept[0]; k++)
+        {
+            if (strcmp(kept[k], std[i].name) == 0)
+            {
+                y->keeps_meaning = 1;
+            }
+        }
+        for (k = 0; k < sizeof nostore / sizeof nostore[0]; k++)
+        {
+            if (strcmp(nostore[k], std[i].name) == 0)
+            {
+                y->store_operand = 1;
+            }
+        }
         y->next = p->sc->syms;
         p->sc->syms = y;
     }
@@ -3297,10 +3335,9 @@ static fe_node *parse_expr(parser *p, int min)
                  * Believed before: only an unknown name gets the message, "a number or a
                  * constant gets none" - they went on to the lowering and were refused
                  * there with a text of ours.
-                 * Not built: a predeclared name that the program declared again
-                 * ("INTEGER : size" then "1 =: size" is this message in the real
-                 * compiler, ch15/T1508; ours takes the new data-element). "5 =: -a" is
-                 * above (STO05). */
+                 * A standard word of the list `nostore` (SIZE, NEW, ADDR, ...) is this message too,
+                 * declared again or not (STG01, STH01-STH21; ch15/T1508). "5 =: -a" is above
+                 * (STO05). */
                 const planc_token *tt = tk(p);
                 fe_sym *tsym = tt->kind == PLANC_TOK_IDENT ? lookup(p, tt->text) : NULL;
                 int literal = tt->kind == PLANC_TOK_INT || tt->kind == PLANC_TOK_CHAR ||
@@ -3310,7 +3347,7 @@ static fe_node *parse_expr(parser *p, int min)
                            (tt->sub == PLANC_KW_TRUE || tt->sub == PLANC_KW_FALSE ||
                             tt->sub == PLANC_KW_NIL || starts_type(p))) ||
                           (tsym && (tsym->kind == SY_CONST || tsym->kind == SY_ENUMLIT ||
-                                    tsym->kind == SY_TYPE));
+                                    tsym->kind == SY_TYPE || tsym->store_operand));
                 if (literal)
                 { /* no name: two quotes, also for a
                                                          text (STO03) */

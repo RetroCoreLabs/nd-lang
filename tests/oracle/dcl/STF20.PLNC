@@ -1,0 +1,8 @@
+MODULE stf20
+INTEGER ARRAY : stack(0:300)
+INTEGER : monitor_call, n
+PROGRAM : main
+INISTACK stack
+monitor_call + 1 =: n
+ENDROUTINE
+ENDMODULE

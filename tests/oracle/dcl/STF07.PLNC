@@ -1,0 +1,8 @@
+MODULE stf07
+INTEGER ARRAY : stack(0:300)
+INTEGER : minindex, n
+PROGRAM : main
+INISTACK stack
+1 =: minindex
+ENDROUTINE
+ENDMODULE

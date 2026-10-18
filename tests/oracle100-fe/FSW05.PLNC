@@ -1,0 +1,10 @@
+MODULE fw05
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+9B =: b
+IF a = 1 THEN 1 =: a ENDIF 4 =: b
+3 =: a
+ENDROUTINE
+ENDMODULE

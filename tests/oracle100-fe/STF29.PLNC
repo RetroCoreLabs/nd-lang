@@ -1,0 +1,8 @@
+MODULE stf29
+INTEGER ARRAY : stack(0:300)
+INTEGER : remove, n
+PROGRAM : main
+INISTACK stack
+1 =: remove
+ENDROUTINE
+ENDMODULE

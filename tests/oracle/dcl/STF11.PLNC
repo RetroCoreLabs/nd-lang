@@ -1,0 +1,8 @@
+MODULE stf11
+INTEGER ARRAY : stack(0:300)
+INTEGER : filesize, n
+PROGRAM : main
+INISTACK stack
+1 =: filesize
+ENDROUTINE
+ENDMODULE

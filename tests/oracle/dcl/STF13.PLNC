@@ -1,0 +1,8 @@
+MODULE stf13
+INTEGER ARRAY : stack(0:300)
+INTEGER : blocksize, n
+PROGRAM : main
+INISTACK stack
+1 =: blocksize
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,8 @@
+MODULE stf18
+INTEGER ARRAY : stack(0:300)
+INTEGER : force, n
+PROGRAM : main
+INISTACK stack
+force + 1 =: n
+ENDROUTINE
+ENDMODULE

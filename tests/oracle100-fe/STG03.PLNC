@@ -1,0 +1,8 @@
+MODULE stg03
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+size + 1 =: n
+ENDROUTINE
+ENDMODULE
