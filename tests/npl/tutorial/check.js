@@ -136,5 +136,16 @@ for (const ex of examples) {
 }
 fs.rmSync(tmp, { recursive: true, force: true });
 
+// 4. the one block of chapter 13 that is typed in: the plain-words form of a message. It is what `npl --messages=modern` writes
+// for ch13/T1304.npl, with the path as typed in the chapter (run from the repository root).
+{
+    const root = path.join(here, '..', '..', '..');
+    const rel = 'tests/npl/tutorial/ch13/T1304.npl';
+    const r = spawnSync(npl, ['--messages=modern', rel], { encoding: 'latin1', cwd: root });
+    const text = (r.stderr || '').replace(/\r/g, '').trimEnd();
+    const doc = fs.readFileSync(path.join(docs, '13-messages-and-listing.md'), 'utf8').replace(/\r\n/g, '\n');
+    if (text === '' || !doc.includes(text)) fail('13-messages-and-listing.md: the --messages=modern block is not what npl writes for ' + rel);
+}
+
 console.log(chapters.length + ' chapters, ' + quoted.size + ' markers, ' + compared + ' examples compared with the real compiler, ' + failures + ' failures');
 process.exit(failures ? 1 : 0);
