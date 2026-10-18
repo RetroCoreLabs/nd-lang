@@ -710,8 +710,27 @@ static int command(parser *p)
         return 1;
     case PLANC_CMD_CONSTANT:                   /* $CONSTANT name=value,... (RM 10719) */
         p->failed = 0;
+        p->put_back = 0;
         parse_constant(p, p->res->root);
-        if (p->failed)
+        if (p->failed && p->put_back) {
+            /* A name that is taken (CMD21, CST01-CST03): the command's error drops the rest of
+             * its line, line end included, and puts the name it read last back; the statement
+             * list reads on from that name, and the next line's words go on that statement
+             * (instruction trace of CMD21: 08000DF7, 0800C618, 08004670; docs/measurements/
+             * recovery-2026-10-15.md). Comment tokens are skipped by tk(). */
+            size_t k, at = p->put_back - 1;
+            planc_token *w = p->res->tokens;
+            for (k = at + 1; k < p->n && w[k].kind != PLANC_TOK_EOF; k++) {
+                int eos = w[k].kind == PLANC_TOK_EOS;
+                w[k].kind = PLANC_TOK_COMMENT;
+                if (eos)
+                    break;
+            }
+            p->i = at;
+            p->dropped_line = 1;
+            p->failed = 0;
+            p->put_back = 0;
+        } else if (p->failed)
             skip_statement(p);
         return 1;
     /* $KILL name,... (RM 10721-10727): the constants named may be set again. Measured on

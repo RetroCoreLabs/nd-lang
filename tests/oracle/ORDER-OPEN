@@ -3,4 +3,3 @@
 # MANIFEST, then the cause. A program on this list that starts to agree fails the test
 # (diag_text.order_check_agrees_with_the_parser) until its line is taken out; one that disagrees and is
 # not on this list fails it too. Plan phase K, step K3.
-pre/CST01 after the failed $CONSTANT line the real compiler takes the INTEGER on the next line into that statement, so no declaration is made and its state stays 1 (MODULE on line 4 is allowed); our parser declares zz (state 2). Same open matter as CMD21, TEXT-OPEN

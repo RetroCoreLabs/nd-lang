@@ -133,6 +133,11 @@ typedef struct {
                                         2: an enumeration literal that is taken: the word
                                         also gets ILLEGAL SYNTAX and is not consumed
                                         (probes DCL64, ENM01) */
+    int dropped_line;                /* set when a failed command put its name back: the scanner then
+                                      hands the statement a pseudo-token for the dropped line end */
+    size_t put_back;                 /* 1 + the index of the name a failed $CONSTANT read last: the
+                                      real compiler puts it back (0800C618) and reads on from it;
+                                      0 = nothing to put back */
     const planc_token *go_lost;      /* the GO of "GO name" with a name that is not declared:
                                         every statement list around it ends, and each one
                                         reads the GO again (go_lost_end; probes GOP01-GOP10) */
@@ -3280,6 +3285,7 @@ static void parse_constant(parser *p, fe_node *parent)
         next(p);
         if (lookup(p, name->text) && !lookup(p, name->text)->pending) {
             declare(p, name, SY_CONST, ty);           /* the name is taken: probe DCL42 */
+            p->put_back = (size_t)(name - p->t) + 1;
             p->resume = 1;
             return;
         }
@@ -4914,6 +4920,33 @@ static int misplaced_value(parser *p)
     return is_punct(p, ')') || tk(p)->kind == PLANC_TOK_IDENT;
 }
 
+/* The statement of the name a failed $CONSTANT put back (CMD21, CST01-CST03), after its
+ * MISPLACED STATEMENT. Read in the instruction trace of CMD21: the scanner has no line left
+ * and hands the expression reader a token of kind 0x3B, which the reader takes as an
+ * operator after the name; what is read next must be an operand (0800E416, 0800F104-
+ * 0800F119). The rule is fitted to the four probes: a number, a name or a type word is the
+ * operand - then the end of statement gives EXPRESSION DOES NOT STORE A VALUE (CST02: "7"),
+ * any other word is ILLEGAL SYNTAX (CMD21: MODULE; CST01: the ":" after INTEGER) - and the
+ * rest of the line is dropped. Not verified for other tokens. */
+static void after_put_back(parser *p)
+{
+    const planc_token *o;
+    p->dropped_line = 0;
+    p->failed = 0;                             /* the MISPLACED STATEMENT before did not end the line */
+    next(p);                                   /* the name */
+    o = tk(p);
+    if (o->kind == PLANC_TOK_INT || o->kind == PLANC_TOK_IDENT ||
+        (o->kind == PLANC_TOK_KEYWORD && starts_type(p))) {
+        next(p);
+        if (is_eos(p))
+            diag_at(p, o, PLANC_SEV_WARNING, PLANC_D_NO_STORE, planc_message_text(PLANC_D_NO_STORE));
+        else
+            error_syntax(p);
+    } else if (!is_eos(p))
+        error_syntax(p);
+    skip_statement(p);
+}
+
 /* What may stand at the outer level of a module, and at file level before any module
  * (M-004, M-007, M-032). */
 static void parse_module_items(parser *p, fe_node *parent, int in_module)
@@ -4981,7 +5014,10 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
             parse_constant(p, parent);
         else if (!in_module && p->shadow_refused) {
             error_named(p, t, PLANC_D_MISPLACED);
-            skip_statement(p);
+            if (p->dropped_line)
+                after_put_back(p);
+            else
+                skip_statement(p);
             continue;
         } else if ((is_kw(p, PLANC_KW_IMPORT) || is_kw(p, PLANC_KW_EXPORT)) &&
                    p->shadow_refused) {
@@ -5096,6 +5132,10 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
             continue;
         } else {
             error_named(p, t, PLANC_D_MISPLACED);
+            if (p->dropped_line) {
+                after_put_back(p);
+                continue;
+            }
             if (misplaced_value(p))
                 continue;               /* the ")" starts the next statement */
             /* The real compiler parses the refused statement as an expression statement

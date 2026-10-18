@@ -1,0 +1,4 @@
+$CONSTANT ka=1
+ka ;
+MODULE m
+ENDMODULE
