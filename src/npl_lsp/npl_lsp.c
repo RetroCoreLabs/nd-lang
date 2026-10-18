@@ -46,7 +46,9 @@ static char *copy_bytes(const char *text, size_t len)
 {
     char *c = (char *)malloc(len + 1);
     if (c != NULL) {
-        if (len != 0) memcpy(c, text, len);
+        if (len != 0) {
+            memcpy(c, text, len);
+        }
         c[len] = 0;
     }
     return c;
@@ -60,7 +62,9 @@ void npl_lsp_out_init(npl_lsp_out *o)
 
 void npl_lsp_out_free(npl_lsp_out *o)
 {
-    for (size_t i = 0; i < o->n; i++) free(o->v[i]);
+    for (size_t i = 0; i < o->n; i++) {
+        free(o->v[i]);
+    }
     free(o->v);
     npl_lsp_out_init(o);
 }
@@ -71,7 +75,9 @@ static void out_take(npl_lsp_out *o, sbuf *b)
 {
     char *text = sbuf_take(b, NULL);
     char **nv;
-    if (text == NULL) return;
+    if (text == NULL) {
+        return;
+    }
     nv = (char **)realloc(o->v, (o->n + 1) * sizeof *nv);
     if (nv == NULL) { free(text); return; }
     o->v = nv;
@@ -82,9 +88,13 @@ static void out_take(npl_lsp_out *o, sbuf *b)
  * read, as JSON-RPC 2.0 asks). */
 static void write_id(sbuf *b, const json_value *id)
 {
-    if (id != NULL && id->type == JSON_NUMBER) sbuf_add(b, id->string, id->string_len);
-    else if (id != NULL && id->type == JSON_STRING) json_write_string(b, id->string, id->string_len);
-    else sbuf_adds(b, "null");
+    if (id != NULL && id->type == JSON_NUMBER) {
+        sbuf_add(b, id->string, id->string_len);
+    } else if (id != NULL && id->type == JSON_STRING) {
+        json_write_string(b, id->string, id->string_len);
+    } else {
+        sbuf_adds(b, "null");
+    }
 }
 
 static void reply_error(npl_lsp_out *o, const json_value *id, int code, const char *message)
@@ -128,8 +138,11 @@ static void log_error(npl_lsp_out *o, const char *message)
 
 static document *find_document(npl_lsp *s, const char *uri)
 {
-    for (size_t i = 0; i < s->ndocs; i++)
-        if (strcmp(s->docs[i].uri, uri) == 0) return &s->docs[i];
+    for (size_t i = 0; i < s->ndocs; i++) {
+        if (strcmp(s->docs[i].uri, uri) == 0) {
+            return &s->docs[i];
+        }
+    }
     return NULL;
 }
 
@@ -146,16 +159,24 @@ static void index_lines(document *d)
 {
     long n = 1, l = 1;
     size_t *st;
-    for (size_t i = 0; i < d->len; i++)
-        if (d->text[i] == '\n') n++;
+    for (size_t i = 0; i < d->len; i++) {
+        if (d->text[i] == '\n') {
+            n++;
+        }
+    }
     free(d->starts);
     d->starts = NULL;
     d->nlines = 1;
     st = (size_t *)malloc((size_t)n * sizeof *st);
-    if (st == NULL) return;
+    if (st == NULL) {
+        return;
+    }
     st[0] = 0;
-    for (size_t i = 0; i < d->len; i++)
-        if (d->text[i] == '\n') st[l++] = i + 1;
+    for (size_t i = 0; i < d->len; i++) {
+        if (d->text[i] == '\n') {
+            st[l++] = i + 1;
+        }
+    }
     d->starts = st;
     d->nlines = n;
 }
@@ -165,7 +186,9 @@ static document *set_document(npl_lsp *s, const char *uri, const char *text, siz
 {
     document *d = find_document(s, uri);
     char *t = copy_bytes(text, len);
-    if (t == NULL) return NULL;
+    if (t == NULL) {
+        return NULL;
+    }
     if (d == NULL) {
         document *nd = (document *)realloc(s->docs, (s->ndocs + 1) * sizeof *nd);
         if (nd == NULL) { free(t); return NULL; }
@@ -204,7 +227,9 @@ static long line_length(const document *d, long line)
 {
     size_t i;
     long n = 0;
-    if (d->starts == NULL || line < 0 || line >= d->nlines) return 0;
+    if (d->starts == NULL || line < 0 || line >= d->nlines) {
+        return 0;
+    }
     i = d->starts[line];
     while (i < d->len && d->text[i] != '\n' && d->text[i] != '\r') { n++; i++; }
     return n;
@@ -215,9 +240,13 @@ static long line_length(const document *d, long line)
 static void write_position(sbuf *b, const document *d, int line1, int col1)
 {
     long lines = count_lines(d), line = line1 > 0 ? line1 - 1 : 0, col = col1 > 0 ? col1 - 1 : 0, len;
-    if (line > lines - 1) line = lines - 1;
+    if (line > lines - 1) {
+        line = lines - 1;
+    }
     len = line_length(d, line);
-    if (col > len) col = len;
+    if (col > len) {
+        col = len;
+    }
     sbuf_addf(b, "{\"line\":%ld,\"character\":%ld}", line, col);
 }
 
@@ -226,7 +255,9 @@ static void write_end_position(sbuf *b, const document *d, const npl_diag *g)
 {
     if (g->end_col == 0) {
         long lines = count_lines(d), line = g->end_line > 0 ? g->end_line - 1 : 0;
-        if (line > lines - 1) line = lines - 1;
+        if (line > lines - 1) {
+            line = lines - 1;
+        }
         sbuf_addf(b, "{\"line\":%ld,\"character\":%ld}", line, line_length(d, line));
     } else {
         write_position(b, d, g->end_line, g->end_col);
@@ -254,9 +285,13 @@ static void publish_diagnostics(const document *d, npl_lsp_out *o)
         sbuf m;
         sbuf_init(&m);
         sbuf_adds(&m, g->message);
-        if (g->element[0]) sbuf_addf(&m, ": '%s'", g->element);
+        if (g->element[0]) {
+            sbuf_addf(&m, ": '%s'", g->element);
+        }
         sbuf_addf(&m, " (NPL-1896D: %s)", g->classic);
-        if (i) sbuf_addc(&b, ',');
+        if (i) {
+            sbuf_addc(&b, ',');
+        }
         sbuf_adds(&b, "{\"range\":{\"start\":");
         write_position(&b, d, g->line, g->col);
         sbuf_adds(&b, ",\"end\":");
@@ -288,7 +323,9 @@ static void publish_diagnostics(const document *d, npl_lsp_out *o)
 /* The start of line `line` (0-based) in the text, or len when there is no such line. */
 static size_t line_start(const document *d, long line)
 {
-    if (d->starts == NULL || line < 0 || line >= d->nlines) return d->len;
+    if (d->starts == NULL || line < 0 || line >= d->nlines) {
+        return d->len;
+    }
     return d->starts[line];
 }
 
@@ -299,19 +336,35 @@ static int is_name_char(int c) { return isalnum((unsigned char)c) != 0; }
 static size_t name_at(const document *d, long line, long character, char key[8], size_t *from, size_t *to)
 {
     size_t ls = line_start(d, line), le = ls, p, a, b, n;
-    while (le < d->len && d->text[le] != '\n' && d->text[le] != '\r') le++;
+    while (le < d->len && d->text[le] != '\n' && d->text[le] != '\r') {
+        le++;
+    }
     p = ls + (size_t)(character < 0 ? 0 : character);
-    if (p > le) p = le;
+    if (p > le) {
+        p = le;
+    }
     a = p;
     b = p;
-    while (a > ls && is_name_char(d->text[a - 1])) a--;
-    while (b < le && is_name_char(d->text[b])) b++;
+    while (a > ls && is_name_char(d->text[a - 1])) {
+        a--;
+    }
+    while (b < le && is_name_char(d->text[b])) {
+        b++;
+    }
     key[0] = 0;
-    if (b == a) return 0;
-    for (n = 0; n < 5 && a + n < b; n++) key[n] = (char)toupper((unsigned char)d->text[a + n]);
+    if (b == a) {
+        return 0;
+    }
+    for (n = 0; n < 5 && a + n < b; n++) {
+        key[n] = (char)toupper((unsigned char)d->text[a + n]);
+    }
     key[n] = 0;
-    if (from != NULL) *from = a - ls;
-    if (to != NULL) *to = b - ls;
+    if (from != NULL) {
+        *from = a - ls;
+    }
+    if (to != NULL) {
+        *to = b - ls;
+    }
     return b - a;
 }
 
@@ -325,7 +378,9 @@ static const char *sym_kind_name(const npl_sym *s)
         return s->is_pointer ? "pointer in a DISP" : s->is_array ? "array in a DISP" : s->words == 1 ? "INTEGER in a DISP"
                : s->words == 2 ? "DOUBLE in a DISP" : "TRIPLE in a DISP";
     default:
-        if (s->is_array) return s->is_pointer ? "array of pointers" : s->words == 1 ? "INTEGER ARRAY" : s->words == 2 ? "DOUBLE ARRAY" : "TRIPLE ARRAY";
+        if (s->is_array) {
+            return s->is_pointer ? "array of pointers" : s->words == 1 ? "INTEGER ARRAY" : s->words == 2 ? "DOUBLE ARRAY" : "TRIPLE ARRAY";
+        }
         return s->is_pointer ? "POINTER" : s->words == 1 ? "INTEGER" : s->words == 2 ? "DOUBLE" : "TRIPLE";
     }
 }
@@ -335,7 +390,9 @@ static const npl_sym *subr_at(const npl_result *r, int line1)
 {
     for (size_t i = 0; i < r->nsyms; i++) {
         const npl_sym *s = &r->syms[i];
-        if (s->kind == NPL_SYM_SUBR && s->line <= line1 && (s->end_line == 0 || line1 <= s->end_line)) return s;
+        if (s->kind == NPL_SYM_SUBR && s->line <= line1 && (s->end_line == 0 || line1 <= s->end_line)) {
+            return s;
+        }
     }
     return NULL;
 }
@@ -343,8 +400,12 @@ static const npl_sym *subr_at(const npl_result *r, int line1)
 /* Is the name record `s` visible inside the SUBR body `in` (NULL: outside any SUBR): a global name, or a name of that body. */
 static int visible(const npl_sym *s, const npl_sym *in)
 {
-    if (s->kind == NPL_SYM_SUBR) return 0;
-    if (s->routine[0] == 0 || s->kind == NPL_SYM_ENTRY) return 1;
+    if (s->kind == NPL_SYM_SUBR) {
+        return 0;
+    }
+    if (s->routine[0] == 0 || s->kind == NPL_SYM_ENTRY) {
+        return 1;
+    }
     return in != NULL && strcmp(s->routine, in->routine) == 0 && s->line >= in->line && (in->end_line == 0 || s->line <= in->end_line);
 }
 
@@ -357,7 +418,9 @@ static const npl_sym *find_name(const npl_result *r, const char *key, int line1)
     for (size_t i = 0; i < r->nsyms; i++) {
         const npl_sym *s = &r->syms[i];
         int rank;
-        if (s->kind == NPL_SYM_SUBR || strcmp(s->name, key) != 0 || s->line == 0 || !visible(s, in)) continue;
+        if (s->kind == NPL_SYM_SUBR || strcmp(s->name, key) != 0 || s->line == 0 || !visible(s, in)) {
+            continue;
+        }
         rank = (s->routine[0] && s->kind != NPL_SYM_ENTRY ? 2 : 0) + (s->kind == NPL_SYM_LABEL ? (s->defined ? 1 : 0) : 1);
         if (rank > best_rank) { best_rank = rank; best = s; }
     }
@@ -398,7 +461,9 @@ static void compile_document(const document *d, npl_result *r)
 static int sym_order(const void *a, const void *b)
 {
     const npl_sym *x = (const npl_sym *)a, *y = (const npl_sym *)b;
-    if (x->line != y->line) return x->line - y->line;
+    if (x->line != y->line) {
+        return x->line - y->line;
+    }
     return x->col - y->col;
 }
 
@@ -416,7 +481,9 @@ static int symbol_kind_number(const npl_sym *s)
 static void write_line_range(sbuf *b, const document *d, int from_line, int to_line)
 {
     long lines = count_lines(d), l2 = to_line > 0 ? to_line - 1 : lines - 1;
-    if (l2 > lines - 1) l2 = lines - 1;
+    if (l2 > lines - 1) {
+        l2 = lines - 1;
+    }
     sbuf_adds(b, "{\"start\":");
     write_position(b, d, from_line, 1);
     sbuf_addf(b, ",\"end\":{\"line\":%ld,\"character\":%ld}}", l2, line_length(d, l2));
@@ -446,14 +513,20 @@ static void do_document_symbol(npl_lsp *s, const json_value *id, const json_valu
 
     if (d == NULL) { reply_result(o, id, "null"); return; }
     compile_document(d, &r);
-    if (r.nsyms > 1) qsort(r.syms, r.nsyms, sizeof r.syms[0], sym_order);
+    if (r.nsyms > 1) {
+        qsort(r.syms, r.nsyms, sizeof r.syms[0], sym_order);
+    }
     sbuf_init(&b);
     sbuf_addc(&b, '[');
     for (size_t i = 0; i < r.nsyms; i++) {
         const npl_sym *u = &r.syms[i];
         int firstc = 1;
-        if (u->kind != NPL_SYM_SUBR) continue;
-        if (!first) sbuf_addc(&b, ',');
+        if (u->kind != NPL_SYM_SUBR) {
+            continue;
+        }
+        if (!first) {
+            sbuf_addc(&b, ',');
+        }
         first = 0;
         sbuf_adds(&b, "{\"name\":");
         json_write_cstring(&b, u->name);
@@ -466,15 +539,29 @@ static void do_document_symbol(npl_lsp *s, const json_value *id, const json_valu
         size_t lo = 0, hi = r.nsyms;
         while (lo < hi) {
             size_t mid = lo + (hi - lo) / 2;
-            if (r.syms[mid].line < u->line) lo = mid + 1; else hi = mid;
+            if (r.syms[mid].line < u->line) {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
         }
         for (size_t k = lo; k < r.nsyms; k++) {
             const npl_sym *c = &r.syms[k];
-            if (u->end_line && c->line > u->end_line) break;
-            if (c->kind == NPL_SYM_SUBR || c->kind == NPL_SYM_ENTRY || c->routine[0] == 0 || c->line == 0) continue;
-            if (strcmp(c->routine, u->routine) != 0 || c->line < u->line) continue;
-            if (c->kind == NPL_SYM_LABEL && !c->defined) continue;
-            if (!firstc) sbuf_addc(&b, ',');
+            if (u->end_line && c->line > u->end_line) {
+                break;
+            }
+            if (c->kind == NPL_SYM_SUBR || c->kind == NPL_SYM_ENTRY || c->routine[0] == 0 || c->line == 0) {
+                continue;
+            }
+            if (strcmp(c->routine, u->routine) != 0 || c->line < u->line) {
+                continue;
+            }
+            if (c->kind == NPL_SYM_LABEL && !c->defined) {
+                continue;
+            }
+            if (!firstc) {
+                sbuf_addc(&b, ',');
+            }
             firstc = 0;
             write_symbol_node(&b, d, c);
         }
@@ -482,9 +569,15 @@ static void do_document_symbol(npl_lsp *s, const json_value *id, const json_valu
     }
     for (size_t i = 0; i < r.nsyms; i++) {
         const npl_sym *u = &r.syms[i];
-        if (u->kind == NPL_SYM_SUBR || u->kind == NPL_SYM_ENTRY || u->routine[0] != 0 || u->line == 0) continue;
-        if (u->kind == NPL_SYM_LABEL && !u->defined) continue;
-        if (!first) sbuf_addc(&b, ',');
+        if (u->kind == NPL_SYM_SUBR || u->kind == NPL_SYM_ENTRY || u->routine[0] != 0 || u->line == 0) {
+            continue;
+        }
+        if (u->kind == NPL_SYM_LABEL && !u->defined) {
+            continue;
+        }
+        if (!first) {
+            sbuf_addc(&b, ',');
+        }
         first = 0;
         write_symbol_node(&b, d, u);
     }
@@ -531,7 +624,9 @@ static int find_word(const char *key, size_t len, npl_word *out)
         size_t wl;
         npl_word_at(i, out);
         wl = strlen(out->text);
-        if (wl >= 5 ? strncmp(out->text, key, 5) == 0 : (len == wl && strcmp(out->text, key) == 0)) return 1;
+        if (wl >= 5 ? strncmp(out->text, key, 5) == 0 : (len == wl && strcmp(out->text, key) == 0)) {
+            return 1;
+        }
     }
     return 0;
 }
@@ -558,20 +653,31 @@ static void do_hover(npl_lsp *s, const json_value *id, const json_value *params,
     def = find_name(&r, key, (int)line + 1);
     if (def != NULL) {
         size_t ls = line_start(d, def->line - 1), le = ls;
-        while (le < d->len && d->text[le] != '\n' && d->text[le] != '\r') le++;
-        while (ls < le && (d->text[ls] == ' ' || d->text[ls] == '\t')) ls++;
+        while (le < d->len && d->text[le] != '\n' && d->text[le] != '\r') {
+            le++;
+        }
+        while (ls < le && (d->text[ls] == ' ' || d->text[ls] == '\t')) {
+            ls++;
+        }
         sbuf_addf(&md, "**%s** - %s", def->name, sym_kind_name(def));
-        if (def->kind == NPL_SYM_SYMBOL) sbuf_addf(&md, " = %ld", def->value);
+        if (def->kind == NPL_SYM_SYMBOL) {
+            sbuf_addf(&md, " = %ld", def->value);
+        }
         sbuf_adds(&md, "\n\n```npl\n");
         sbuf_add(&md, d->text + ls, le - ls);
         sbuf_adds(&md, "\n```\n");
-        if (len > 5) sbuf_addf(&md, "\nThe compiler reads only the first five characters of a name: this one is `%s`.\n", key);
-        if (npl_is_mac_word(key)) sbuf_addf(&md, "\n`%s` is also a word of MAC: in the MAC text the name is written `,%.4s`.\n", key, key);
+        if (len > 5) {
+            sbuf_addf(&md, "\nThe compiler reads only the first five characters of a name: this one is `%s`.\n", key);
+        }
+        if (npl_is_mac_word(key)) {
+            sbuf_addf(&md, "\n`%s` is also a word of MAC: in the MAC text the name is written `,%.4s`.\n", key, key);
+        }
     } else if (find_word(key, len, &w)) {
         sbuf_addf(&md, "**%s** - NPL word (%s)\n", w.text, w.cls[0] ? w.cls : "word");
     } else {
-        for (size_t i = 0, n = npl_register_count(); i < n; i++)
+        for (size_t i = 0, n = npl_register_count(); i < n; i++) {
             if (strcmp(npl_register_at(i), key) == 0) { sbuf_addf(&md, "**%s** - register\n", key); break; }
+        }
     }
     if (md.failed || md.len == 0) { reply_result(o, id, "null"); sbuf_free(&md); npl_result_free(&r); return; }
     sbuf_init(&b);
@@ -603,7 +709,9 @@ static void do_completion(npl_lsp *s, const json_value *id, const json_value *pa
     for (size_t i = 0, n = npl_word_count(); i < n; i++) {
         npl_word w;
         npl_word_at(i, &w);
-        if (i) sbuf_addc(&b, ',');
+        if (i) {
+            sbuf_addc(&b, ',');
+        }
         sbuf_adds(&b, "{\"label\":");
         json_write_cstring(&b, w.text);
         sbuf_adds(&b, ",\"kind\":14,\"detail\":");
@@ -619,10 +727,17 @@ static void do_completion(npl_lsp *s, const json_value *id, const json_value *pa
     for (size_t i = 0; i < r.nsyms; i++) {
         const npl_sym *u = &r.syms[i];
         int dup = 0, kind;
-        if (u->line == 0 || !visible(u, in) || (u->kind == NPL_SYM_LABEL && !u->defined)) continue;
-        for (size_t k = 0; k < i && !dup; k++)
-            if (!strcmp(r.syms[k].name, u->name) && visible(&r.syms[k], in) && r.syms[k].line != 0) dup = 1;
-        if (dup) continue;
+        if (u->line == 0 || !visible(u, in) || (u->kind == NPL_SYM_LABEL && !u->defined)) {
+            continue;
+        }
+        for (size_t k = 0; k < i && !dup; k++) {
+            if (!strcmp(r.syms[k].name, u->name) && visible(&r.syms[k], in) && r.syms[k].line != 0) {
+                dup = 1;
+            }
+        }
+        if (dup) {
+            continue;
+        }
         kind = u->kind == NPL_SYM_ENTRY ? 3 : u->kind == NPL_SYM_LABEL ? 18 : u->kind == NPL_SYM_SYMBOL ? 21 : u->kind == NPL_SYM_FIELD ? 5 : 6;
         sbuf_addc(&b, ',');
         sbuf_adds(&b, "{\"label\":");
@@ -701,7 +816,9 @@ static void do_did_change(npl_lsp *s, const json_value *params, npl_lsp_out *o)
         }
         whole = t;
     }
-    if (whole == NULL) return;                  /* an empty list: nothing changed */
+    if (whole == NULL) {
+        return;                  /* an empty list: nothing changed */
+    }
     json_integer(json_get(td, "version"), &version);
     d = set_document(s, uri, whole->string, whole->string_len, version);
     if (d == NULL) { log_error(o, SERVER_NAME ": out of memory while changing a document"); return; }
@@ -719,7 +836,9 @@ static void do_did_close(npl_lsp *s, const json_value *params, npl_lsp_out *o)
         return;
     }
     d = find_document(s, uri);
-    if (d == NULL) return;
+    if (d == NULL) {
+        return;
+    }
     /* Take the diagnostics of the closed document off the editor's list. */
     sbuf_init(&b);
     sbuf_adds(&b, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/publishDiagnostics\",\"params\":{\"uri\":");
@@ -735,15 +854,21 @@ npl_lsp *npl_lsp_new(void) { return (npl_lsp *)calloc(1, sizeof(npl_lsp)); }
 
 void npl_lsp_free(npl_lsp *s)
 {
-    if (s == NULL) return;
-    for (size_t i = 0; i < s->ndocs; i++) free_document(&s->docs[i]);
+    if (s == NULL) {
+        return;
+    }
+    for (size_t i = 0; i < s->ndocs; i++) {
+        free_document(&s->docs[i]);
+    }
     free(s->docs);
     free(s);
 }
 
 int npl_lsp_wants_exit(const npl_lsp *s, int *status)
 {
-    if (status != NULL) *status = s->exit_status;
+    if (status != NULL) {
+        *status = s->exit_status;
+    }
     return s->exit;
 }
 
@@ -786,8 +911,9 @@ void npl_lsp_handle(npl_lsp *s, const char *message, size_t len, npl_lsp_out *ou
     if (method == NULL) {
         /* With "result" or "error" it is the answer to a request of ours. This server sends no requests, so there is
          * nothing to match it with: it is dropped. */
-        if (json_get(msg, "result") == NULL && json_get(msg, "error") == NULL)
+        if (json_get(msg, "result") == NULL && json_get(msg, "error") == NULL) {
             reply_error(out, id, ERR_INVALID_REQUEST, "Invalid Request: the message has no method");
+        }
         goto done;
     }
     is_request = id != NULL;
@@ -804,18 +930,25 @@ void npl_lsp_handle(npl_lsp *s, const char *message, size_t len, npl_lsp_out *ou
     if (!s->initialized) {
         /* Before initialize: a request gets ServerNotInitialized, a notification is dropped (LSP 3.17, "Initialize
          * Request"). */
-        if (strcmp(method, "initialize") == 0 && is_request) do_initialize(s, id, out);
-        else if (is_request) reply_error(out, id, ERR_NOT_INITIALIZED, "the server has not been initialized");
+        if (strcmp(method, "initialize") == 0 && is_request) {
+            do_initialize(s, id, out);
+        } else if (is_request) {
+            reply_error(out, id, ERR_NOT_INITIALIZED, "the server has not been initialized");
+        }
         goto done;
     }
     if (s->shutdown) {
         /* After shutdown: a request gets InvalidRequest, a notification is dropped (LSP 3.17, "Shutdown Request"). */
-        if (is_request) reply_error(out, id, ERR_INVALID_REQUEST, "Invalid Request: the server has been shut down");
+        if (is_request) {
+            reply_error(out, id, ERR_INVALID_REQUEST, "Invalid Request: the server has been shut down");
+        }
         goto done;
     }
 
     if (strcmp(method, "initialize") == 0) {
-        if (is_request) reply_error(out, id, ERR_INVALID_REQUEST, "Invalid Request: initialize was sent before");
+        if (is_request) {
+            reply_error(out, id, ERR_INVALID_REQUEST, "Invalid Request: initialize was sent before");
+        }
     } else if (strcmp(method, "shutdown") == 0) {
         if (is_request) { s->shutdown = 1; reply_result(out, id, "null"); }
     } else if (strcmp(method, "textDocument/didOpen") == 0) {
@@ -872,9 +1005,13 @@ static int serve_send_all(npl_lsp_out *out)
     int ok = 1;
     for (size_t i = 0; i < out->n; i++) {
         size_t n = strlen(out->v[i]);
-        if (fprintf(stdout, "Content-Length: %lu\r\n\r\n", (unsigned long)n) < 0 || fwrite(out->v[i], 1, n, stdout) != n) ok = 0;
+        if (fprintf(stdout, "Content-Length: %lu\r\n\r\n", (unsigned long)n) < 0 || fwrite(out->v[i], 1, n, stdout) != n) {
+            ok = 0;
+        }
     }
-    if (fflush(stdout) != 0) ok = 0;
+    if (fflush(stdout) != 0) {
+        ok = 0;
+    }
     npl_lsp_out_free(out);
     return ok;
 }
@@ -902,12 +1039,21 @@ int npl_lsp_serve(void)
         const char *error = NULL;
         int got = lsp_read_frame(serve_read_stdin, stdin, &body, &len, &error);
 
-        if (got == LSP_FRAME_END) break;
-        if (got == LSP_FRAME_BAD) npl_lsp_bad_frame(server, error, &out);
-        else npl_lsp_handle(server, body, len, &out);
+        if (got == LSP_FRAME_END) {
+            break;
+        }
+        if (got == LSP_FRAME_BAD) {
+            npl_lsp_bad_frame(server, error, &out);
+        } else {
+            npl_lsp_handle(server, body, len, &out);
+        }
         free(body);
-        if (!serve_send_all(&out)) break;
-        if (npl_lsp_wants_exit(server, &status)) break;
+        if (!serve_send_all(&out)) {
+            break;
+        }
+        if (npl_lsp_wants_exit(server, &status)) {
+            break;
+        }
     }
     npl_lsp_out_free(&out);
     npl_lsp_free(server);

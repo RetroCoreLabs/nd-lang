@@ -164,7 +164,9 @@ static void test_diagnostics(void)
         long ver = 0;
         CHECK(list && list->type == JSON_ARRAY && list->count == 0, "a good text must have no diagnostics, got %zu", list ? list->count : 0);
         CHECK(json_integer(json_get(json_get(a, "params"), "version"), &ver) && ver == 2, "new version");
-    } else CHECK(0, "didChange gave no message");
+    } else {
+        CHECK(0, "didChange gave no message");
+    }
     json_free(a);
     npl_lsp_out_free(&o);
 
@@ -210,7 +212,9 @@ static void test_range_to_end_of_line(void)
     initialize(s);
     n += (size_t)snprintf(text + n, sizeof text - n, "SUBR S\n");
     n += (size_t)snprintf(text + n, sizeof text - n, "A:=");
-    while (n < 150) text[n++] = '1';
+    while (n < 150) {
+        text[n++] = '1';
+    }
     linelen = (long)n - 7;                       /* the line "A:=111...": 7 is the length of the first line with its break */
     text[n++] = '\n';
     n += (size_t)snprintf(text + n, sizeof text - n, "RBUS\n");
@@ -234,7 +238,9 @@ static void test_range_to_end_of_line(void)
             }
         }
         CHECK(found, "no NPL022 for a line of more than 127 characters");
-    } else CHECK(0, "no answer for the long line");
+    } else {
+        CHECK(0, "no answer for the long line");
+    }
     json_free(a);
     npl_lsp_out_free(&o);
     npl_lsp_free(s);
@@ -268,7 +274,9 @@ static const json_value *find_named(const json_value *list, const char *name)
 {
     for (size_t i = 0; list && i < list->count; i++) {
         const char *n = json_str(json_get(list->items[i], "name"));
-        if (n && !strcmp(n, name)) return list->items[i];
+        if (n && !strcmp(n, name)) {
+            return list->items[i];
+        }
     }
     return NULL;
 }
@@ -278,7 +286,9 @@ static int has_label(const json_value *items, const char *label)
 {
     for (size_t i = 0; items && i < items->count; i++) {
         const char *l = json_str(json_get(items->items[i], "label"));
-        if (l && !strcmp(l, label)) return 1;
+        if (l && !strcmp(l, label)) {
+            return 1;
+        }
     }
     return 0;
 }

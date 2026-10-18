@@ -34,7 +34,9 @@ static char *read_file(const char *path, size_t *len)
     FILE *f = fopen(path, "rb");
     char *b;
     long n;
-    if (!f) return NULL;
+    if (!f) {
+        return NULL;
+    }
     fseek(f, 0, SEEK_END);
     n = ftell(f);
     fseek(f, 0, SEEK_SET);
@@ -52,9 +54,13 @@ static int in_list(const char *list, const char *name)
     const char *p = list;
     while (p && *p) {
         if (!strncmp(p, name, nl) && (p[nl] == ' ' || p[nl] == '\n' || p[nl] == '\r' || p[nl] == 0) &&
-            (p == list || p[-1] == '\n')) return 1;
+            (p == list || p[-1] == '\n')) {
+            return 1;
+        }
         p = strchr(p, '\n');
-        if (p) p++;
+        if (p) {
+            p++;
+        }
     }
     return 0;
 }
@@ -63,7 +69,12 @@ static int in_list(const char *list, const char *name)
 static void first_diff(const char *a, size_t al, const char *b, size_t bl, char *out, size_t osz)
 {
     size_t i = 0, line = 1;
-    while (i < al && i < bl && a[i] == b[i]) { if (a[i] == '\n') line++; i++; }
+    while (i < al && i < bl && a[i] == b[i]) {
+        if (a[i] == '\n') {
+            line++;
+        }
+        i++;
+    }
     snprintf(out, osz, "first difference at line %zu (ours %zu bytes, real %zu bytes)", line, al, bl);
 }
 
@@ -78,10 +89,14 @@ static void test_probes(void)
     snprintf(path, sizeof path, "%s/npl/probes/MANIFEST", NPL_TEST_DATA_DIR);
     manifest = read_file(path, &mlen);
     CHECK(manifest != NULL, "cannot read %s", path);
-    if (!manifest) return;
+    if (!manifest) {
+        return;
+    }
     snprintf(path, sizeof path, "%s/npl/probes/OPEN", NPL_TEST_DATA_DIR);
     open_list = read_file(path, &olen);
-    if (!open_list) open_list = (char *)calloc(1, 1);      /* an empty list (plain C99 has no strdup) */
+    if (!open_list) {
+        open_list = (char *)calloc(1, 1);      /* an empty list (plain C99 has no strdup) */
+    }
 
     for (p = manifest; *p;) {
         char name[64];
@@ -89,10 +104,16 @@ static void test_probes(void)
         char *src, *mac, *diag;
         npl_result r;
         int equal;
-        while (*p && *p != '\n' && *p != '\r' && k < sizeof name - 1) name[k++] = *p++;
+        while (*p && *p != '\n' && *p != '\r' && k < sizeof name - 1) {
+            name[k++] = *p++;
+        }
         name[k] = 0;
-        while (*p == '\n' || *p == '\r') p++;
-        if (!k) continue;
+        while (*p == '\n' || *p == '\r') {
+            p++;
+        }
+        if (!k) {
+            continue;
+        }
         snprintf(path, sizeof path, "%s/npl/probes/%s.npl", NPL_TEST_DATA_DIR, name);
         src = read_file(path, &sl);
         snprintf(path, sizeof path, "%s/npl/probes/%s.mac", NPL_TEST_DATA_DIR, name);
@@ -110,11 +131,16 @@ static void test_probes(void)
         } else {
             char why[160] = "";
             if (!equal) {
-                if (r.mac_len != ml || memcmp(r.mac, mac, ml)) first_diff(r.mac, r.mac_len, mac, ml, why, sizeof why);
-                else first_diff(r.diag, r.diag_len, diag, dl, why, sizeof why);
+                if (r.mac_len != ml || memcmp(r.mac, mac, ml)) {
+                    first_diff(r.mac, r.mac_len, mac, ml, why, sizeof why);
+                } else {
+                    first_diff(r.diag, r.diag_len, diag, dl, why, sizeof why);
+                }
             }
             CHECK(equal, "%s differs from the real compiler: %s", name, why);
-            if (equal) n_equal++;
+            if (equal) {
+                n_equal++;
+            }
         }
         npl_result_free(&r);
         free(src); free(mac); free(diag);
@@ -172,7 +198,9 @@ static void test_grammar(void)
 {
     char *g = npl_grammar_json();
     CHECK(g != NULL, "npl_grammar_json gave nothing");
-    if (!g) return;
+    if (!g) {
+        return;
+    }
     CHECK(strstr(g, "\"class\": \"\"") == NULL, "a reserved word has no class in WORD_CLASS");
     CHECK(strstr(g, "{\"text\": \"INTEG\", \"class\": \"type\"}") != NULL, "INTEG is not a type word");
     CHECK(strstr(g, "{\"text\": \"SUBR\", \"class\": \"declaration\"}") != NULL, "SUBR is not a declaration word");
@@ -235,7 +263,9 @@ static void test_tokens_and_names(void)
         int found = 0;
         for (size_t i = 0; i < npl_word_count(); i++) {
             npl_word_at(i, &w);
-            if (!strcmp(w.text, "INTEGER")) found = 1;
+            if (!strcmp(w.text, "INTEGER")) {
+                found = 1;
+            }
         }
         CHECK(found, "INTEGER is offered as written");
     }
