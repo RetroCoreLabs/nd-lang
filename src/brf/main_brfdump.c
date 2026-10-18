@@ -10,6 +10,7 @@
  * this program.
  * Exit status: 0 the whole file was read; 1 it was not (stderr says where it stopped).
  */
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -20,15 +21,20 @@ int main(int argc, char **argv)
 {
     FILE *f;
     uint8_t *data;
-    size_t len, i;
+    size_t len;
+    size_t i;
     brf_reader r;
     brf_record rec;
-    int rc, units = 0, count[BRF_CONTROL_COUNT], c;
+    int rc;
+    int units = 0;
+    int count[BRF_CONTROL_COUNT];
+    int c;
     /* The text of the unit being read. It GROWS: the chat server is one unit with more than
      * 64 KB of text, and a fixed buffer made the dump stop printing in the middle of it
      * (BUGS.md D36: nothing behind listing address 17170). */
     char *unit = NULL;
-    size_t ulen = 0, ucap = 0;
+    size_t ulen = 0;
+    size_t ucap = 0;
     char *line = NULL; /* the text of the group being read */
     size_t lcap = 0;
     int wanted = 0;
@@ -51,7 +57,8 @@ int main(int argc, char **argv)
     brf_reader_init(&r, data, len);
     for (rc = brf_next(&r, &rec); rc == 1; rc = brf_next(&r, &rec))
     {
-        size_t n, need = 256 + (8 * rec.nwords);
+        size_t n;
+        size_t need = 256 + (8 * rec.nwords);
         count[rec.control]++;
         /* a line holds every word of its group: a group of 12968 words (an array of the chat
          * user interface, one LNF group) is 90 KB of text, and a fixed line cut it off
@@ -73,7 +80,7 @@ int main(int argc, char **argv)
             ulen = 0;
             wanted = argc == 2;
         }
-        n = (size_t)snprintf(line, lcap, "%06lX %6o  %2o %-5s", (unsigned long)rec.at,
+        n = (size_t)snprintf(line, lcap, "%06" PRIX64 " %6o  %2o %-5s", (uint64_t)rec.at,
                              rec.load_address, rec.control, brf_group_name(rec.control));
         if (rec.name[0])
         {
@@ -81,7 +88,7 @@ int main(int argc, char **argv)
         }
         if (rec.control == BRF_LNF || rec.control == BRF_STAMP)
         {
-            n += (size_t)snprintf(line + n, lcap - n, " %lo:", (unsigned long)rec.nwords);
+            n += (size_t)snprintf(line + n, lcap - n, " %" PRIo64 ":", (uint64_t)rec.nwords);
         }
         for (i = 0; i < rec.nwords && n + 16 < lcap; i++)
         {
@@ -136,13 +143,13 @@ int main(int argc, char **argv)
     }
     if (rc < 0)
     {
-        fprintf(stderr, "brfdump: %s: cannot be read past byte %lXH\n", argv[1],
-                (unsigned long)r.pos);
+        fprintf(stderr, "brfdump: %s: cannot be read past byte %" PRIX64 "H\n", argv[1],
+                (uint64_t)r.pos);
         free(unit);
         free(data);
         return 1;
     }
-    printf("%lu bytes, %d units; groups:", (unsigned long)len, units);
+    printf("%" PRIu64 " bytes, %d units; groups:", (uint64_t)len, units);
     for (c = 0; c < BRF_CONTROL_COUNT; c++)
     {
         if (count[c])

@@ -11,6 +11,7 @@
  *
  * Exit status: 0 if every check held, 1 otherwise.
  */
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -36,15 +37,15 @@ static void check_bytes(int line, const uint8_t *got, size_t ngot, const uint8_t
     size_t i;
     if (ngot != nwant)
     {
-        printf("    %s:%d: %lu bytes, want %lu\n", __FILE__, line, (unsigned long)ngot,
-               (unsigned long)nwant);
+        printf("    %s:%d: %" PRIu64 " bytes, want %" PRIu64 "\n", __FILE__, line, (uint64_t)ngot,
+               (uint64_t)nwant);
         failed++;
     }
     for (i = 0; i < ngot && i < nwant; i++)
     {
         if (got[i] != want[i])
         {
-            printf("    %s:%d: byte %lXH is %02X, want %02X\n", __FILE__, line, (unsigned long)i,
+            printf("    %s:%d: byte %" PRIX64 "H is %02X, want %02X\n", __FILE__, line, (uint64_t)i,
                    got[i], want[i]);
             failed++;
             return;
@@ -203,7 +204,8 @@ static void test_read_hello(void)
 static void test_rewrite_embedded(void)
 {
     brf_writer w;
-    int units, bad;
+    int units;
+    int bad;
 
     rewrite(hello_brf, sizeof hello_brf, &w, &units, &bad);
     CHECK(!w.failed && units == 1 && bad == 0);
@@ -249,7 +251,8 @@ static void test_rewrite_files(void)
         size_t n = 0;
         uint8_t *in = read_file(names[i], &n);
         brf_writer w;
-        int units, bad;
+        int units;
+        int bad;
         if (in == NULL)
         {
             continue;
@@ -268,7 +271,8 @@ static void test_bad_input(void)
     uint8_t copy[sizeof hello_brf];
     brf_reader r;
     brf_record rec;
-    int rc, ok = 1;
+    int rc;
+    int ok = 1;
 
     memcpy(copy, hello_brf, sizeof copy);
     copy[8] ^= 1; /* the 'H' of HELLO */
@@ -311,7 +315,8 @@ static void make_obj(obj *o, const uint16_t *text, const uint16_t *rel, unsigned
                      const char *const *names, const unsigned *types, const unsigned *values,
                      unsigned nsyms, unsigned ndata)
 {
-    unsigned i, strx = 4;
+    unsigned i;
+    unsigned strx = 4;
     size_t len_at;
 
     o->n = 0;
@@ -384,7 +389,8 @@ static void test_convert(void)
     uint8_t *brf;
     brf_reader r;
     brf_record rec;
-    int rc, ends = 0;
+    int rc;
+    int ends = 0;
 
     make_obj(&o, text, rel, 7, names, types, values, 4, 0);
     brf = aout2brf(o.b, o.n, &n, why, sizeof why);
@@ -431,7 +437,8 @@ static void test_convert_moved_entry(void)
                                        BRF_SRL, BRF_ENTR,  BRF_SRL, BRF_LNF,  BRF_END};
     static const unsigned want_word[] = {0, 0, 0177767, 0, 1, 1, 3, 0, 4, 5, 0};
     obj o;
-    size_t n = 0, k = 0;
+    size_t n = 0;
+    size_t k = 0;
     char why[300] = "";
     uint8_t *brf;
     brf_reader r;
@@ -495,7 +502,10 @@ static void test_convert_refuses(void)
     static const char *const n1[] = {"TOOLONGNAME"};
     static const char *const n2[] = {"_EXT"};
     static const char *const n3[] = {"NOWHERE"};
-    static const unsigned t_glob[] = {0x22}, t_und[] = {0x20}, t_main[] = {0x2a}, v0[] = {0};
+    static const unsigned t_glob[] = {0x22};
+    static const unsigned t_und[] = {0x20};
+    static const unsigned t_main[] = {0x2a};
+    static const unsigned v0[] = {0};
     static const unsigned t_moved[] = {0xa4};
     uint16_t rel[2] = {0, 0};
     obj o;

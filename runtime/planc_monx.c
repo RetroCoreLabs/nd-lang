@@ -96,7 +96,9 @@ static int no_wait[2];
 
 static MonResult set_no_wait(MonContext *ctx)
 {
-    uint32_t device, io, flag;
+    uint32_t device;
+    uint32_t io;
+    uint32_t flag;
     if (ctx->arg_count < 3)
     {
         mon_set_error(ctx, MON_ERR_MISSING_PARAMETER);
@@ -130,7 +132,8 @@ static MonResult set_no_wait(MonContext *ctx)
 
 static MonResult in_buffer_space(MonContext *ctx)
 {
-    uint32_t device, n;
+    uint32_t device;
+    uint32_t n;
     if (ctx->arg_count < 1)
     {
         mon_set_error(ctx, MON_ERR_MISSING_PARAMETER);
@@ -158,7 +161,11 @@ static MonResult in_buffer_space(MonContext *ctx)
 
 static MonResult get_user_name(MonContext *ctx)
 {
-    uint32_t desc, count, at, i, len;
+    uint32_t desc;
+    uint32_t count;
+    uint32_t at;
+    uint32_t i;
+    uint32_t len;
     const char *user;
     if (ctx->arg_count < 1)
     {
@@ -211,7 +218,9 @@ static MonResult get_user_name(MonContext *ctx)
 static MonResult time_out(MonContext *ctx)
 {
     int32_t units;
-    uint32_t type, ms, per;
+    uint32_t type;
+    uint32_t ms;
+    uint32_t per;
     int cause;
     if (ctx->arg_count < 3)
     {

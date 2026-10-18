@@ -39,7 +39,8 @@ void planc_leave(void)
  */
 void planc_demand(uint32_t b)
 {
-    uint32_t old = planc_ld4(b + 8u), want = planc_w1 + old;
+    uint32_t old = planc_ld4(b + 8u);
+    uint32_t want = planc_w1 + old;
     planc_k = 0;
     if (planc_s4(want) >= planc_s4(planc_tos))
     {
@@ -87,11 +88,16 @@ void planc_demand(uint32_t b)
  */
 void planc_new(uint32_t pb)
 {
-    uint32_t r = planc_ld4(pb + 8u), size = planc_w1;
+    uint32_t r = planc_ld4(pb + 8u);
+    uint32_t size = planc_w1;
     uint32_t base = planc_ld4(r + 20u) + (4u * planc_ld4(r + 24u));
     uint32_t limit = planc_ld4(r + 20u) + (4u * planc_ld4(r + 28u));
-    uint32_t words = (size + 3u) / 4u, head = base + 8u + (4u * (size & 15u));
-    uint32_t top, cell, p, i;
+    uint32_t words = (size + 3u) / 4u;
+    uint32_t head = base + 8u + (4u * (size & 15u));
+    uint32_t top;
+    uint32_t cell;
+    uint32_t p;
+    uint32_t i;
 
     if (planc_ld4(base) == 0u)
     {
@@ -152,7 +158,10 @@ void planc_new(uint32_t pb)
  */
 void planc_dispose(uint32_t pb)
 {
-    uint32_t ptr = planc_w1, p = ptr - 8u, base = planc_ld4(p), head;
+    uint32_t ptr = planc_w1;
+    uint32_t p = ptr - 8u;
+    uint32_t base = planc_ld4(p);
+    uint32_t head;
     (void)pb;
     planc_k = 0; /* every way out is RET */
     if (ptr < base + HEAP_FIRST || ptr > planc_ld4(base + 4u))
@@ -180,7 +189,10 @@ void planc_dispose(uint32_t pb)
  */
 void planc_appd(uint32_t b)
 {
-    uint32_t rec = planc_w1, cell = planc_w2, off = planc_w3, n;
+    uint32_t rec = planc_w1;
+    uint32_t cell = planc_w2;
+    uint32_t off = planc_w3;
+    uint32_t n;
     (void)b;
     if (rec == 0u)
     {
@@ -221,7 +233,11 @@ void planc_appd(uint32_t b)
  */
 void planc_remv(uint32_t b)
 {
-    uint32_t rec = planc_w1, cell = planc_w2, off = planc_w3, n, next;
+    uint32_t rec = planc_w1;
+    uint32_t cell = planc_w2;
+    uint32_t off = planc_w3;
+    uint32_t n;
+    uint32_t next;
     (void)b;
     for (;;)
     {

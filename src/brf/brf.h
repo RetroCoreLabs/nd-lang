@@ -166,7 +166,8 @@ void brf_unpack_name(const uint8_t *in, int longf, char *name);
 typedef struct
 {
     uint8_t *data; /* the file so far; the caller frees it */
-    size_t len, cap;
+    size_t len;
+    size_t cap;
     uint16_t sum; /* of the unit that is open (RL: checksum; BD 3) */
     int longf;    /* the unit that is open has 6-byte symbols */
     int failed;   /* out of memory, or a name that could not be packed */
@@ -253,7 +254,8 @@ typedef struct
 typedef struct
 {
     const uint8_t *data;
-    size_t len, pos;
+    size_t len;
+    size_t pos;
     int longf;
     uint16_t sum;
     uint16_t clc;

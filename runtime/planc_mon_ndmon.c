@@ -64,6 +64,7 @@
 #include <ndmon/mon_file_table.h>
 #include <ndmon/mon_terminal_state.h>
 
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -125,7 +126,7 @@ static void refuse(const char *why)
     {
         const char *longn = state == 1 ? mon_get_long_name(cur_number) : NULL;
         const char *shortn = state == 1 ? mon_get_name(cur_number) : NULL;
-        snprintf(text, sizeof text, "monitor call %loB (%s, %s): %s", (unsigned long)cur_number,
+        snprintf(text, sizeof text, "monitor call %" PRIo64 "B (%s, %s): %s", (uint64_t)cur_number,
                  longn ? longn : "no name", shortn ? shortn : "-", why);
     }
     else
@@ -153,9 +154,10 @@ static void need(uint32_t addr, uint32_t bytes)
     {
         char why[160];
         snprintf(why, sizeof why,
-                 "the monitor was handed %lu byte(s) at address %lXH, which is outside "
-                 "the storage of the program (%lXH bytes)",
-                 (unsigned long)bytes, (unsigned long)addr, (unsigned long)planc_mem_top);
+                 "the monitor was handed %" PRIu64 " byte(s) at address %" PRIX64
+                 "H, which is outside "
+                 "the storage of the program (%" PRIX64 "H bytes)",
+                 (uint64_t)bytes, (uint64_t)addr, (uint64_t)planc_mem_top);
         refuse(why);
     }
 }
@@ -746,9 +748,9 @@ static void monitor(uint32_t number, uint32_t count, const uint32_t *addr)
          * native program says so and ends. */
         char why[160];
         snprintf(why, sizeof why,
-                 "the program waits for input on logical device %lu and there is no "
+                 "the program waits for input on logical device %" PRIu64 " and there is no "
                  "more input",
-                 (unsigned long)ctx.wait_device);
+                 (uint64_t)ctx.wait_device);
         refuse(why);
     }
     if (ctx.halt_requested)
@@ -976,7 +978,8 @@ static void take_single(monp *m)
 /* MP 0463. */
 static void take_array(monp *m)
 {
-    uint32_t addr0 = planc_ld4(m->src), low = planc_ld4(m->src + 4u);
+    uint32_t addr0 = planc_ld4(m->src);
+    uint32_t low = planc_ld4(m->src + 4u);
     uint32_t high = planc_ld4(m->src + 8u);
     m->src += 12u;
     planc_st4(m->dst, m->dst + 4u);          /* W3 LADDR R.4; W3 =: R.0          */
@@ -1006,10 +1009,13 @@ static int take_room(monp *m, uint32_t bytes, uint32_t *at)
 /* MP 03C1. Returns 0 when there was no room for the copy (K is set then). */
 static int take_text(monp *m)
 {
-    uint32_t addr0 = planc_ld4(m->src), low = planc_ld4(m->src + 4u);
+    uint32_t addr0 = planc_ld4(m->src);
+    uint32_t low = planc_ld4(m->src + 4u);
     uint32_t high = planc_ld4(m->src + 8u);
-    uint32_t copy, n = 0;
-    int32_t i, last;
+    uint32_t copy;
+    uint32_t n = 0;
+    int32_t i;
+    int32_t last;
 
     m->src += 12u;
     planc_st4(m->dst, m->dst + 4u); /* MP 03D9-03DC                     */
@@ -1064,7 +1070,11 @@ static uint32_t monp_inner(const monp *m, uint32_t number, uint32_t number_addr,
                            const uint32_t a[6])
 {
     uint32_t ib = planc_ld4(m->b + 8u); /* its frame: behind the copies     */
-    uint32_t way = monp_way[number], args[6], out = 0, result, i;
+    uint32_t way = monp_way[number];
+    uint32_t args[6];
+    uint32_t out = 0;
+    uint32_t result;
+    uint32_t i;
     uint32_t changed = ib + 0x3Cu; /* B.3CH: a value it changed        */
 
     /* the CALL with seven operands and ENTS 54H (ND5 "ENTS") */
@@ -1221,7 +1231,13 @@ static uint32_t monp_inner(const monp *m, uint32_t number, uint32_t number_addr,
 void planc_mon_call(uint32_t pb)
 {
     monp m;
-    uint32_t number_addr, number, shape, a[6], raw[14], code, i;
+    uint32_t number_addr;
+    uint32_t number;
+    uint32_t shape;
+    uint32_t a[6];
+    uint32_t raw[14];
+    uint32_t code;
+    uint32_t i;
     const char *row;
 
     /* MP 04BD: ENTS 10CH. The caller's code has put the count and the operand addresses

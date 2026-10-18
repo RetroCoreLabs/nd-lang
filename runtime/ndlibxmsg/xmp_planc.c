@@ -95,7 +95,7 @@ static xcl *connection(void)
     if (!client)
     {
         const char *text = getenv("PLANC_XMSG_PORT");
-        unsigned long port = text && text[0] ? strtoul(text, NULL, 10) : DEFAULT_TCP_PORT;
+        uint32_t port = text && text[0] ? strtoul(text, NULL, 10) : DEFAULT_TCP_PORT;
         client = xcl_connect((uint16_t)port);
         if (client)
         {
@@ -156,7 +156,9 @@ static void finish(uint32_t status)
  * bytes are the ones from the lowest to the highest index. */
 static void bytes_arg(uint32_t r, unsigned i, uint32_t *at, uint32_t *length)
 {
-    uint32_t addr0 = arg(r, i), low = arg(r, i + 1u), high = arg(r, i + 2u);
+    uint32_t addr0 = arg(r, i);
+    uint32_t low = arg(r, i + 1u);
+    uint32_t high = arg(r, i + 2u);
     *at = addr0 + low;
     *length = planc_s4(high) >= planc_s4(low) ? high - low + 1u : 0u;
 }
@@ -220,7 +222,9 @@ static void free_buffer(int slot)
 
 void planc_p_XMPFOPN(uint32_t pb)
 {
-    uint32_t r = frame_of(pb), port = 0, magic = 0;
+    uint32_t r = frame_of(pb);
+    uint32_t port = 0;
+    uint32_t magic = 0;
     xcl *c = connection();
     int st;
     if (!c)
@@ -245,10 +249,17 @@ void planc_p_XMPFCLS(uint32_t pb)
 
 static void open_named(uint32_t pb, int kind)
 {
-    uint32_t r = frame_of(pb), at, length, port = 0, magic = 0, seats = 0, i;
+    uint32_t r = frame_of(pb);
+    uint32_t at;
+    uint32_t length;
+    uint32_t port = 0;
+    uint32_t magic = 0;
+    uint32_t seats = 0;
+    uint32_t i;
     unsigned port_at = kind == XW_PORT_CONNECTION ? 6u : 4u;
     char name[XW_NAME_MAX];
-    int unique = 0, st;
+    int unique = 0;
+    int st;
     xcl *c = connection();
     if (!c)
     {
@@ -303,7 +314,8 @@ void planc_p_XMPINFC(uint32_t pb)
 
 void planc_p_XMPFP2M(uint32_t pb)
 {
-    uint32_t r = frame_of(pb), magic = 0;
+    uint32_t r = frame_of(pb);
+    uint32_t magic = 0;
     xcl *c = connection();
     int st = c ? xcl_port_to_magic(c, arg(r, 1), &magic) : XM_NOT_RUNNING;
     if (st == XM_OK)
@@ -318,7 +330,9 @@ void planc_p_XMPFP2M(uint32_t pb)
  * returns in the X register, an index; NOT MEASURED, 0 here. */
 void planc_p_XMPFM2P(uint32_t pb)
 {
-    uint32_t r = frame_of(pb), port = 0, system = 0;
+    uint32_t r = frame_of(pb);
+    uint32_t port = 0;
+    uint32_t system = 0;
     xcl *c = connection();
     int st = c ? xcl_magic_to_port(c, arg(r, 1), &port, &system) : XM_NOT_RUNNING;
     if (st == XM_OK)
@@ -336,7 +350,8 @@ void planc_p_XMPFM2P(uint32_t pb)
 /* XMPFGET(flags, size, ident W): a buffer of `size` bytes, made the current message. */
 void planc_p_XMPFGET(uint32_t pb)
 {
-    uint32_t r = frame_of(pb), size = arg(r, 1);
+    uint32_t r = frame_of(pb);
+    uint32_t size = arg(r, 1);
     int slot;
     if (planc_s4(size) <= 0 || size > XW_MAX_MESSAGE)
     {
@@ -374,7 +389,11 @@ void planc_p_XMPFREL(uint32_t pb)
  * (XFWRI: "D=written"); the chat uses it as the displacement of the next write. */
 void planc_p_XMPFWRI(uint32_t pb)
 {
-    uint32_t r = frame_of(pb), disp = arg(r, 1), user = arg(r, 2) + arg(r, 3), n = arg(r, 4), i;
+    uint32_t r = frame_of(pb);
+    uint32_t disp = arg(r, 1);
+    uint32_t user = arg(r, 2) + arg(r, 3);
+    uint32_t n = arg(r, 4);
+    uint32_t i;
     buffer *m;
     if (current < 0 || !buffers[current].used)
     {
@@ -423,8 +442,12 @@ void planc_p_XMPFWRI(uint32_t pb)
  * length of the message). */
 void planc_p_XMPFREA(uint32_t pb)
 {
-    uint32_t r = frame_of(pb), disp = arg(r, 1), user = arg(r, 2) + arg(r, 3), want = arg(r, 4), n,
-             i;
+    uint32_t r = frame_of(pb);
+    uint32_t disp = arg(r, 1);
+    uint32_t user = arg(r, 2) + arg(r, 3);
+    uint32_t want = arg(r, 4);
+    uint32_t n;
+    uint32_t i;
     buffer *m;
     if (current < 0 || !buffers[current].used)
     {
@@ -483,9 +506,11 @@ void planc_p_XMPFMST(uint32_t pb)
  * error status", CHATSV.PLNC 7392). */
 void planc_p_XMPFRCV(uint32_t pb)
 {
-    uint32_t r = frame_of(pb), flags = arg(r, 0) & SEND_FLAG_MASK;
+    uint32_t r = frame_of(pb);
+    uint32_t flags = arg(r, 0) & SEND_FLAG_MASK;
     xcl_message m;
-    int st, slot;
+    int st;
+    int slot;
     xcl *c = connection();
     if (!c)
     {
@@ -571,7 +596,8 @@ void planc_p_XMPFSND(uint32_t pb)
 void planc_p_XMPROUT(uint32_t pb)
 {
     uint32_t r = frame_of(pb);
-    int slot = slot_of(arg(r, 1)), st;
+    int slot = slot_of(arg(r, 1));
+    int st;
     xcl *c;
     if (slot < 0)
     {
@@ -628,8 +654,16 @@ static uint32_t put_string_parameter(uint8_t *letter, uint32_t at, int number, c
  * READ WRITE). Errors are -1: the buffer is too short, or a name is too long. */
 void planc_p_XMPBLET(uint32_t pb)
 {
-    uint32_t r = frame_of(pb), buf, buf_length, name, name_length, system, system_length;
-    uint32_t room, at, params;
+    uint32_t r = frame_of(pb);
+    uint32_t buf;
+    uint32_t buf_length;
+    uint32_t name;
+    uint32_t name_length;
+    uint32_t system;
+    uint32_t system_length;
+    uint32_t room;
+    uint32_t at;
+    uint32_t params;
     uint8_t letter[(XW_NAME_MAX * 2) + 16];
     bytes_arg(r, 0, &buf, &buf_length);
     room = arg(r, 3);

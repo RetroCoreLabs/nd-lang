@@ -640,9 +640,11 @@ struct ir_expr
                                    "pointer.component" is loaded, added to and stored
                                    (probe be/IP02, RC03). */
     int32_t value;
-    int32_t lo, hi; /* IRX_ADDR_ARR: the bounds of the first dimension */
+    int32_t lo; /* IRX_ADDR_ARR: the bounds of the first dimension */
+    int32_t hi;
     ir_var *var;
-    ir_expr *a, *b;
+    ir_expr *a;
+    ir_expr *b;
     ir_expr *c;         /* IRX_SUB_ARR: the highest index */
     ir_cmp cmp;         /* IRX_REL */
     ir_routine *callee; /* IRX_CALL */
@@ -764,7 +766,8 @@ struct ir_stmt
 {
     ir_stmt_kind kind;
     uint32_t line; /* the source line, as the real compiler numbers it */
-    ir_expr *e, *e2;
+    ir_expr *e;
+    ir_expr *e2;
     int format; /* index into ir_unit.strings */
     int label;
     uint32_t slot;

@@ -43,6 +43,7 @@
 #include "planc_rt.h"
 #include "planc_mon_ndmon.h" /* planc_mon_inbyte: #INBYT reads with monitor call 1B */
 
+#include <inttypes.h>
 #include <stdio.h>
 
 static void (*sink)(uint8_t byte);
@@ -114,8 +115,8 @@ void planc_outbt(uint32_t device, uint32_t byte)
         {
             char text[120];
             snprintf(text, sizeof text,
-                     "output to device %lu: monitor call 2B came back with an error",
-                     (unsigned long)device);
+                     "output to device %" PRIu64 ": monitor call 2B came back with an error",
+                     (uint64_t)device);
             planc_stop(text);
         }
         return;
@@ -190,7 +191,8 @@ static parameters fetch(uint32_t pb)
  */
 static uint32_t getno(const parameters *p, uint32_t idx)
 {
-    uint32_t acc = 0, limit = (p->fmt_hi - p->fmt_lo + 1u) + 1u;
+    uint32_t acc = 0;
+    uint32_t limit = (p->fmt_hi - p->fmt_lo + 1u) + 1u;
     for (;;)
     {
         uint32_t c = planc_ld1(p->fmt + idx) & 0x7Fu;
@@ -222,7 +224,8 @@ static uint32_t getno(const parameters *p, uint32_t idx)
  */
 static uint32_t star_field(uint32_t dev, uint32_t width)
 {
-    uint32_t n = width - 1u, count = 0;
+    uint32_t n = width - 1u;
+    uint32_t count = 0;
     if (planc_s4(n) > 0)
     {
         planc_outbt(dev, ' ');
@@ -246,7 +249,9 @@ static uint32_t star_field(uint32_t dev, uint32_t width)
  */
 static uint32_t spasi(uint32_t dev, uint32_t width, uint32_t sign, uint32_t digits)
 {
-    uint32_t need = digits + (sign != ' ' ? 1u : 0u), count = 0, i;
+    uint32_t need = digits + (sign != ' ' ? 1u : 0u);
+    uint32_t count = 0;
+    uint32_t i;
     if (planc_s4(need) > planc_s4(width))
     {
         return 0u - star_field(dev, width);
@@ -314,7 +319,11 @@ void planc_uti4(uint32_t pb)
     uint32_t value = planc_ld4(p.at);
     uint32_t width = getno(&p, p.fmt_lo + 1u);
     uint32_t letter = planc_ld1(p.fmt + p.fmt_lo);
-    uint32_t count = 0, sign = ' ', digits, r, i;
+    uint32_t count = 0;
+    uint32_t sign = ' ';
+    uint32_t digits;
+    uint32_t r;
+    uint32_t i;
     int zero = 0;
 
     if ((letter & 0xDFu) == 'B')
@@ -341,7 +350,8 @@ void planc_uti4(uint32_t pb)
     if ((letter & 0xDFu) == 'O' || letter == 'Z')
     {
         /* digits = (number of the highest bit that is set) / 3 + 1 */
-        int top = 0, b;
+        int top = 0;
+        int b;
         for (b = 31; b > 0; b--)
         {
             if (value & (1u << b))
@@ -470,10 +480,18 @@ void planc_uti4(uint32_t pb)
 void planc_utby(uint32_t pb)
 {
     parameters p = fetch(pb);
-    uint32_t text = planc_ld4(p.at), lo = planc_ld4(p.at + 4u), hi = planc_ld4(p.at + 8u);
-    uint32_t length = hi - lo + 1u, width = length, count = 0, n, i, at;
+    uint32_t text = planc_ld4(p.at);
+    uint32_t lo = planc_ld4(p.at + 4u);
+    uint32_t hi = planc_ld4(p.at + 8u);
+    uint32_t length = hi - lo + 1u;
+    uint32_t width = length;
+    uint32_t count = 0;
+    uint32_t n;
+    uint32_t i;
+    uint32_t at;
     uint32_t fmt_len = p.fmt_hi - p.fmt_lo + 1u;
-    int right = 1, is_free;
+    int right = 1;
+    int is_free;
 
     is_free = p.fmt_hi == 0xFFFFFFFFu || (planc_ld1(p.fmt + p.fmt_lo) & 0xDFu) != 'A' ||
               fmt_len == 1u || (fmt_len == 2u && (planc_ld1(p.fmt + p.fmt_lo + 1u) & 0xDFu) == 'L');
@@ -539,7 +557,8 @@ void planc_utby(uint32_t pb)
 void planc_utbo(uint32_t pb)
 {
     parameters p = fetch(pb);
-    uint32_t width = getno(&p, p.fmt_lo + 1u), count = 0;
+    uint32_t width = getno(&p, p.fmt_lo + 1u);
+    uint32_t count = 0;
     if (p.fmt_hi != 0xFFFFFFFFu && (planc_ld1(p.fmt + p.fmt_lo) & 0xDFu) == 'L')
     {
         count += spasi(p.dev, width, ' ', 0u);
@@ -596,9 +615,17 @@ void planc_ini4(uint32_t pb)
 {
     parameters p = fetch(pb);
     uint32_t fmt_lo = p.fmt_lo;
-    int32_t width, last, i = 0, count = 0;
-    uint32_t acc = 0, letter;
-    int started = 0, minus = 0, lf = 0, octal, c;
+    int32_t width;
+    int32_t last;
+    int32_t i = 0;
+    int32_t count = 0;
+    uint32_t acc = 0;
+    uint32_t letter;
+    int started = 0;
+    int minus = 0;
+    int lf = 0;
+    int octal;
+    int c;
 
     width = planc_s4(getno(&p, fmt_lo + 1u)); /* IN 0348 to 035D  */
     if (width == 0)
@@ -694,10 +721,16 @@ done:
 void planc_inby(uint32_t pb)
 {
     parameters p = fetch(pb);
-    uint32_t t = planc_ld4(p.at), idx = planc_ld4(p.at + 4u);
+    uint32_t t = planc_ld4(p.at);
+    uint32_t idx = planc_ld4(p.at + 4u);
     int32_t len = planc_s4(planc_ld4(p.at + 8u) - idx + 1u);
-    int32_t width, last, i = 0, count = 0;
-    int free_form = 0, lf = 0, c;
+    int32_t width;
+    int32_t last;
+    int32_t i = 0;
+    int32_t count = 0;
+    int free_form = 0;
+    int lf = 0;
+    int c;
 
     width = planc_s4(getno(&p, p.fmt_lo + 1u)); /* IN 0116 to 012B  */
     if ((planc_ld1(p.fmt + p.fmt_lo) & 0xDFu) != 'A')

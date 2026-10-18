@@ -186,7 +186,8 @@ static void cell_set(lit_table *t, lit_cell cell, uint32_t entry)
  */
 static uint32_t chain_of(const uint8_t *name, unsigned len)
 {
-    unsigned h = 0, i;
+    unsigned h = 0;
+    unsigned i;
     for (i = 0; i < len; i++)
     {
         h ^= name[i];
@@ -590,7 +591,8 @@ void lit_end_module(lit_table *t, lit_gone *gone, void *ctx)
  */
 void lit_list(lit_table *t, unsigned kind, int by_value, lit_listed *each, void *ctx)
 {
-    uint32_t c, e;
+    uint32_t c;
+    uint32_t e;
 
     for (c = 0; c < LIT_CHAINS; c++)
     {

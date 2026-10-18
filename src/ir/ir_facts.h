@@ -74,7 +74,8 @@ typedef struct
 typedef struct
 {
     ir_fact *v;
-    size_t n, cap;
+    size_t n;
+    size_t cap;
     int sorted;
     int reads; /* how many FROM, CONST, WORD and STOP facts: 0 means none
                                    is needed */
@@ -130,7 +131,8 @@ static inline int ir_fact_cmp(const void *a, const void *b)
  * code more than once (a body written again); the last writing is the one in the text. */
 static inline const ir_fact *ir_facts_find(ir_facts *f, const void *node, int kind)
 {
-    size_t lo = 0, hi;
+    size_t lo = 0;
+    size_t hi;
     const ir_fact *hit = NULL;
     if (f == NULL || f->n == 0)
     {

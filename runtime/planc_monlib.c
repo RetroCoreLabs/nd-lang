@@ -100,7 +100,8 @@ static void monn(uint32_t pb, const monn_def *def)
     uint32_t in_value = planc_w1; /* the caller put the in-value in W1      */
     uint32_t b = planc_ents(pb, MF_DEMAND, 0);
     uint32_t r; /* the frame the call of #MON_P gets      */
-    uint32_t n = 0, i;
+    uint32_t n = 0;
+    uint32_t i;
 
     planc_st4(b + MF_NUMBER, def->number);
     planc_st4(b + MF_RESULT, 0u);

@@ -17,8 +17,9 @@ typedef struct
     char name[XW_NAME_MAX + 1]; /* upper case; empty for a plain port                */
     uint32_t seats_free;        /* connection ports: free connections                */
     uint32_t magic;
-    int wake;             /* a bell for every message that comes               */
-    xmk_msg *head, *tail; /* the queue                                         */
+    int wake;      /* a bell for every message that comes               */
+    xmk_msg *head; /* the queue                                         */
+    xmk_msg *tail;
     uint32_t queued;
 } xmk_port;
 
@@ -311,7 +312,8 @@ static int enqueue(xmk *k, xmk_port *to, int type, uint32_t sender, int32_t reas
 int xmk_send(xmk *k, uint32_t task, uint32_t from_port, uint32_t magic, const uint8_t *data,
              uint32_t length, int secure)
 {
-    xmk_port *from = port_of(k, from_port), *to;
+    xmk_port *from = port_of(k, from_port);
+    xmk_port *to;
     if (!from || from->task != task)
     {
         return XM_ILLEGAL_PORT;
@@ -350,7 +352,8 @@ int xmk_send(xmk *k, uint32_t task, uint32_t from_port, uint32_t magic, const ui
 static int letter_string(const uint8_t *data, uint32_t length, int number, const uint8_t **bytes,
                          uint32_t *n)
 {
-    uint32_t at = XROUT_HEADER_BYTES, end;
+    uint32_t at = XROUT_HEADER_BYTES;
+    uint32_t end;
     if (length < XROUT_HEADER_BYTES)
     {
         return 0;
@@ -362,7 +365,8 @@ static int letter_string(const uint8_t *data, uint32_t length, int number, const
     }
     while (at + 2u <= end)
     {
-        uint32_t code = data[at], size = data[at + 1];
+        uint32_t code = data[at];
+        uint32_t size = data[at + 1];
         if (code == 0u)
         { /* a fill byte                                  */
             at++;
@@ -409,9 +413,12 @@ static int return_letter(xmk *k, xmk_port *from, const uint8_t *data, uint32_t l
 
 int xmk_route(xmk *k, uint32_t task, uint32_t from_port, const uint8_t *data, uint32_t length)
 {
-    xmk_port *from = port_of(k, from_port), *to;
-    const uint8_t *name, *system;
-    uint32_t name_length, system_length;
+    xmk_port *from = port_of(k, from_port);
+    xmk_port *to;
+    const uint8_t *name;
+    const uint8_t *system;
+    uint32_t name_length;
+    uint32_t system_length;
     char upper[XW_NAME_MAX + 1];
 
     if (!from || from->task != task)
@@ -439,7 +446,9 @@ int xmk_route(xmk *k, uint32_t task, uint32_t from_port, const uint8_t *data, ui
     if (letter_string(data, length, XRP_SYSTEM_NAME, &system, &system_length) && system_length > 0u)
     {
         char want[XW_NAME_MAX + 2];
-        uint32_t digits = k->system, n = 0, i;
+        uint32_t digits = k->system;
+        uint32_t n = 0;
+        uint32_t i;
         char rev[12];
         do
         {

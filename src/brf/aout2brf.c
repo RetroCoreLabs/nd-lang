@@ -13,15 +13,16 @@ static unsigned rd16(const uint8_t *p)
 {
     return (unsigned)p[0] | ((unsigned)p[1] << 8);
 }
-static unsigned long rd32(const uint8_t *p)
+static uint32_t rd32(const uint8_t *p)
 {
-    return (unsigned long)rd16(p) | ((unsigned long)rd16(p + 2) << 16);
+    return (uint32_t)rd16(p) | ((uint32_t)rd16(p + 2) << 16);
 }
 
 typedef struct
 {
     const char *name; /* as in the object */
-    unsigned type, value;
+    unsigned type;
+    unsigned value;
 } sym;
 
 /* The name as BRF has it: without one leading underscore. NULL if it does not fit. */
@@ -37,15 +38,26 @@ static const char *brf_name(const char *name)
 
 uint8_t *aout2brf(const uint8_t *obj, size_t len, size_t *out_len, char *why, size_t why_size)
 {
-    unsigned ntext, ndata, nbss, nsymwords, nzp, nsyms, i;
-    size_t text_at, rel_at, sym_at, str_at, str_len;
+    unsigned ntext;
+    unsigned ndata;
+    unsigned nbss;
+    unsigned nsymwords;
+    unsigned nzp;
+    unsigned nsyms;
+    unsigned i;
+    size_t text_at;
+    size_t rel_at;
+    size_t sym_at;
+    size_t str_at;
+    size_t str_len;
     sym *syms = NULL;
     const char *main_name = NULL;
     uint16_t *run = NULL;
     size_t nrun = 0;
     brf_writer w;
     int main_done = 0;
-    unsigned nmoved = 0, moved_done = 0; /* stabs AOUT16_N_ENTRY: read, used */
+    unsigned nmoved = 0;
+    unsigned moved_done = 0; /* stabs AOUT16_N_ENTRY: read, used */
 
     brf_writer_init(&w);
 #define FAIL(...)                                                                                  \
@@ -103,7 +115,7 @@ uint8_t *aout2brf(const uint8_t *obj, size_t len, size_t *out_len, char *why, si
     for (i = 0; i < nsyms; i++)
     {
         const uint8_t *e = obj + sym_at + ((size_t)AOUT16_SYMBOL_BYTES * i);
-        unsigned long strx = rd32(e + AOUT16_SYM_STRX);
+        uint32_t strx = rd32(e + AOUT16_SYM_STRX);
         if (strx < AOUT16_STRING_FIRST_NAME || strx >= str_len)
         {
             FAIL("symbol %u of the object file has no name", i);
@@ -138,7 +150,10 @@ uint8_t *aout2brf(const uint8_t *obj, size_t len, size_t *out_len, char *why, si
     brf_begin_unit(&w, 1); /* LONGF: 7-character names, as PLANC-100 writes them */
     for (i = 0; i <= ntext; i++)
     {
-        unsigned s, word, rel, kind;
+        unsigned s;
+        unsigned word;
+        unsigned rel;
+        unsigned kind;
 
         /* the entries that stand at this address */
         for (s = 0; s < nsyms; s++)
@@ -180,7 +195,8 @@ uint8_t *aout2brf(const uint8_t *obj, size_t len, size_t *out_len, char *why, si
             {
                 unsigned m;
                 int found = 0;
-                uint16_t there = 0, here = (uint16_t)(i + 1u);
+                uint16_t there = 0;
+                uint16_t here = (uint16_t)(i + 1u);
                 for (m = 0; m < nsyms; m++)
                 {
                     if (syms[m].type == AOUT16_N_ENTRY && strcmp(syms[m].name, syms[s].name) == 0)

@@ -17,7 +17,8 @@ struct xcl
 {
     xn_sock sock;
     uint8_t *in; /* bytes read and not yet made into frames           */
-    size_t in_length, in_room;
+    size_t in_length;
+    size_t in_room;
     uint32_t bells; /* bells read and not yet counted                    */
     int broken;     /* the server went away                              */
     void (*pump)(void *);
@@ -78,7 +79,7 @@ int xcl_broken(const xcl *c)
 static int pull(xcl *c, int block)
 {
     uint8_t chunk[4096];
-    long got;
+    ptrdiff_t got;
     if (block && c->pump)
     {
         c->pump(c->pump_context);
@@ -156,9 +157,11 @@ static void forget(xcl *c, size_t used)
 /* Takes the bells that are already in the buffer or can be read without waiting. */
 void xcl_drain(xcl *c)
 {
-    int op, r;
+    int op;
+    int r;
     const uint8_t *f;
-    size_t n, used;
+    size_t n;
+    size_t used;
     while (pull(c, 0) > 0)
         ;
     while ((r = peek_frame(c, &op, &f, &n, &used)) == 1 && op == XW_BELL)
@@ -221,7 +224,8 @@ static int transact(xcl *c, int op, const uint8_t *request, size_t length, uint8
     {
         int got_op;
         const uint8_t *f;
-        size_t fn, used;
+        size_t fn;
+        size_t used;
         r = peek_frame(c, &got_op, &f, &fn, &used);
         if (r < 0)
         {
@@ -265,7 +269,8 @@ static int transact(xcl *c, int op, const uint8_t *request, size_t length, uint8
 int xcl_open(xcl *c, int kind, const char *name, size_t name_length, uint32_t seats, int unique,
              uint32_t *port, uint32_t *magic)
 {
-    uint8_t req[7 + XW_NAME_MAX], *f = NULL;
+    uint8_t req[7 + XW_NAME_MAX];
+    uint8_t *f = NULL;
     size_t n = 0;
     int st;
     if (name_length > XW_NAME_MAX)
@@ -347,7 +352,8 @@ int xcl_route(xcl *c, uint32_t from_port, uint32_t flags, const uint8_t *data, u
 
 int xcl_port_to_magic(xcl *c, uint32_t port, uint32_t *magic)
 {
-    uint8_t req[4], *f = NULL;
+    uint8_t req[4];
+    uint8_t *f = NULL;
     size_t n = 0;
     int st;
     xw_put32(req, port);
@@ -362,7 +368,8 @@ int xcl_port_to_magic(xcl *c, uint32_t port, uint32_t *magic)
 
 int xcl_magic_to_port(xcl *c, uint32_t magic, uint32_t *port, uint32_t *system)
 {
-    uint8_t req[4], *f = NULL;
+    uint8_t req[4];
+    uint8_t *f = NULL;
     size_t n = 0;
     int st;
     xw_put32(req, magic);
@@ -378,7 +385,8 @@ int xcl_magic_to_port(xcl *c, uint32_t magic, uint32_t *port, uint32_t *system)
 
 int xcl_receive(xcl *c, uint32_t port, uint32_t flags, xcl_message *message)
 {
-    uint8_t req[6], *f = NULL;
+    uint8_t req[6];
+    uint8_t *f = NULL;
     size_t n = 0;
     int st;
     xw_put32(req, port);
