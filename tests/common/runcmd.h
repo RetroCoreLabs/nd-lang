@@ -16,9 +16,8 @@
  * WEXITSTATUS), on Windows its exit code. A program that cannot be started gives status 127
  * (POSIX: exit code 127); -1 means the helper itself failed.
  *
- * This file is the same in tests/host, tests/bytes, src/ndlink/tests and
- * src/be-nd100/tests: one copy in each test directory, none per test program. A change
- * here must be made in all four.
+ * This is the only copy; every test program finds it through the include directory
+ * tests/common set in the top CMakeLists.txt.
  *
  * The POSIX part uses fork and execvp: a test .c file that includes this must define
  * _POSIX_C_SOURCE 200809L before its first include (strict C99 hides them).

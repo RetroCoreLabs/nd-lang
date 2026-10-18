@@ -9,6 +9,9 @@ set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
+# The test programs share one runcmd.h (run a program with no shell).
+include_directories(${CMAKE_SOURCE_DIR}/tests/common)
+
 # One set of warning flags, for GCC and Clang. On Windows the tool chain of this project
 # family is MinGW GCC (w64devkit) with CMake and Ninja, as in the sibling repository
 # nd500x; no other Windows compiler is supported.
