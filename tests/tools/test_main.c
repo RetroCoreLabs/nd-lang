@@ -8,28 +8,27 @@
 
 int ttest_failed_checks;
 
-static const ttest_case *const tables[] = {
-    json_cases,
-    lint_cases,
-    frame_cases,
-    lsp_cases,
-    NULL
-};
+static const ttest_case *const tables[] = {json_cases, lint_cases, frame_cases, lsp_cases, NULL};
 
 int main(int argc, char **argv)
 {
     const char *filter = argc > 1 ? argv[1] : NULL;
     int ran = 0, failed = 0, t;
 
-    for (t = 0; tables[t]; t++) {
+    for (t = 0; tables[t]; t++)
+    {
         const ttest_case *c;
-        for (c = tables[t]; c->name; c++) {
+        for (c = tables[t]; c->name; c++)
+        {
             if (filter && !strstr(c->name, filter))
+            {
                 continue;
+            }
             ttest_failed_checks = 0;
             c->fn();
             ran++;
-            if (ttest_failed_checks) {
+            if (ttest_failed_checks)
+            {
                 failed++;
                 printf("FAIL %s\n", c->name);
             }

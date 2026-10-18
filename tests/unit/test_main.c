@@ -9,38 +9,30 @@
 int ptest_failed_checks;
 
 static const ptest_case *const tables[] = {
-    lexer_cases,
-    lexer_oracle_cases,
-    corpus_cases,
-    corpus_compile_cases,
-    parser_oracle_cases,
-    diag_text_cases,
-    layout_cases,
-    be_nd500_cases,
-    jumps_nd500_cases,
-    macro_cases,
-    using_cases,
-    types_cases,
-    symbols_cases,
-    order_cases,
-    stmt_cases,
-    NULL
-};
+    lexer_cases,         lexer_oracle_cases, corpus_cases, corpus_compile_cases,
+    parser_oracle_cases, diag_text_cases,    layout_cases, be_nd500_cases,
+    jumps_nd500_cases,   macro_cases,        using_cases,  types_cases,
+    symbols_cases,       order_cases,        stmt_cases,   NULL};
 
 int main(int argc, char **argv)
 {
     const char *filter = argc > 1 ? argv[1] : NULL;
     int ran = 0, failed = 0, t;
 
-    for (t = 0; tables[t]; t++) {
+    for (t = 0; tables[t]; t++)
+    {
         const ptest_case *c;
-        for (c = tables[t]; c->name; c++) {
+        for (c = tables[t]; c->name; c++)
+        {
             if (filter && !strstr(c->name, filter))
+            {
                 continue;
+            }
             ptest_failed_checks = 0;
             c->fn();
             ran++;
-            if (ptest_failed_checks) {
+            if (ptest_failed_checks)
+            {
                 failed++;
                 printf("FAIL %s\n", c->name);
             }

@@ -13,9 +13,10 @@
 /* Gives the next byte of the input (0-255), or -1 at its end. */
 typedef int (*lsp_read_fn)(void *user);
 
-#define LSP_FRAME_OK      1     /* *body holds a message, to be freed by the caller      */
-#define LSP_FRAME_END     0     /* the input ended                                       */
-#define LSP_FRAME_BAD   (-1)    /* a header that cannot be used; *error says why. The
+#define LSP_FRAME_OK  1 /* *body holds a message, to be freed by the caller      */
+#define LSP_FRAME_END 0 /* the input ended                                       */
+#define LSP_FRAME_BAD                                                                              \
+    (-1) /* a header that cannot be used; *error says why. The
                                    input is left just after the header (or after the
                                    body that was thrown away) and reading can go on.    */
 
@@ -29,7 +30,6 @@ typedef int (*lsp_read_fn)(void *user);
 
 /* Reads one frame of the base protocol: header lines ended by CR LF, an empty line,
  * and then as many bytes of body as the Content-Length header said. */
-int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len,
-                   const char **error);
+int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len, const char **error);
 
 #endif /* LSP_FRAME_H */

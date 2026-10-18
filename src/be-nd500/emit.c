@@ -80,8 +80,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define TEMP_SLOTS 256              /* words of temporaries one routine may have */
-#define NEST_MAX   64               /* routines declared inside one routine */
+#define TEMP_SLOTS 256 /* words of temporaries one routine may have */
+#define NEST_MAX   64  /* routines declared inside one routine */
 
 /* While the body of a routine is written, a temporary of the frame is written with an
  * offset from this number up; the true offsets are put in when the body is done
@@ -90,136 +90,137 @@
 /* The temporaries of a routine declared inside the routine are a pool of their own
  * (frame_plan, "THE TEMPORARIES OF A ROUTINE DECLARED INSIDE A ROUTINE"): those of the
  * n-th such routine are written from TEMP_VIRTUAL + (n + 1) * TEMP_REGION up. */
-#define TEMP_REGION  0x00400000
+#define TEMP_REGION 0x00400000
 
 /* Where the facts for a host program go (nd500_emit_facts; src/ir/ir_facts.h), or NULL.
  * Defined again in front of regs.inc, which writes most of them. */
 static ir_facts *fact_sink;
 
-struct regmem;                      /* the register memory: regs.inc */
+struct regmem; /* the register memory: regs.inc */
 
-typedef struct {
-    char   *text;
-    size_t  len, cap;
-    long    pos;                    /* instructions written so far: the "stamp" of the
+typedef struct
+{
+    char *text;
+    size_t len, cap;
+    long pos; /* instructions written so far: the "stamp" of the
                                        register memory is taken from it (regs.inc) */
     struct regmem *rm;
-    unsigned char slot[TEMP_SLOTS]; /* per temporary of the frame, in the order they
+    unsigned char slot[TEMP_SLOTS];      /* per temporary of the frame, in the order they
                                        were made: 1 while in use (2: a descriptor
                                        temporary, regs.inc desc_take; 3: one that is never
                                        given back - hidden_take below, and the value of a
                                        fill, regs.inc val_fill) */
-    unsigned char slot_size[TEMP_SLOTS];    /* its bytes: 1, 2, 4 for a value, 8 for the
+    unsigned char slot_size[TEMP_SLOTS]; /* its bytes: 1, 2, 4 for a value, 8 for the
                                        string descriptor of a fill, 12 for an array
                                        descriptor (temp_new) */
-    uint32_t slot_at[TEMP_SLOTS];   /* where it lies: bytes from real_base (temp_new) */
-    uint32_t temp_top;              /* the frame counter: bytes from real_base to the
+    uint32_t slot_at[TEMP_SLOTS];        /* where it lies: bytes from real_base (temp_new) */
+    uint32_t temp_top;                   /* the frame counter: bytes from real_base to the
                                        first byte behind every temporary made so far */
-    uint32_t real_base;             /* where the temporaries of this frame really start:
+    uint32_t real_base;                  /* where the temporaries of this frame really start:
                                        temp_base is TEMP_VIRTUAL while a body is written */
-    int    *hid_slot;               /* per entry of rt->hidden, in list order: the
+    int *hid_slot;                       /* per entry of rt->hidden, in list order: the
                                        temporary word it was given; -1: it will get one
                                        at its statement; -2: it stays where the front end
                                        put it (frame_plan) */
-    int    *hid_region;             /* per entry: -1 a word of the body, else the number
+    int *hid_region;                     /* per entry: -1 a word of the body, else the number
                                        of the routine declared inside the routine whose
                                        statements use it (frame_plan) */
-    uint32_t *hid_real;             /* per entry that was given a temporary: its true
+    uint32_t *hid_real;                  /* per entry that was given a temporary: its true
                                        offset in the frame (hidden_take) */
     /* The routines declared inside the routine being written, in the order declared
      * (frame_plan): the slot of the return address, where the front end's frame of each
      * ends below the words of the list (fe_base) and with them (fe_end), where its
      * temporaries really start, and by how many bytes its temporaries move everything
      * the front end placed behind it. */
-    int      nregions;
+    int nregions;
     uint32_t reg_slot[NEST_MAX], reg_fe_base[NEST_MAX], reg_fe_end[NEST_MAX];
     uint32_t reg_real[NEST_MAX];
-    long     reg_delta[NEST_MAX];
-    long     shift_so_far;          /* the sum of reg_delta of the routines written */
-    uint32_t body_top;              /* where the front end's frame ends below the words
+    long reg_delta[NEST_MAX];
+    long shift_so_far;          /* the sum of reg_delta of the routines written */
+    uint32_t body_top;          /* where the front end's frame ends below the words
                                        of the list that belong to the body */
-    int     sub_depth;              /* local subroutines open at this point of the body */
-    unsigned char sub_kind[64];     /* per open local subroutine: 0 a routine inside a
+    int sub_depth;              /* local subroutines open at this point of the body */
+    unsigned char sub_kind[64]; /* per open local subroutine: 0 a routine inside a
                                        routine (or one this file is not told about), 1 a
                                        handler, 2 the body of a FOR over a list */
-    int     handler_depth;          /* sub_depth inside the handler being written, or 0 */
-    char   *raw;                    /* the body of the routine as it was written, while
+    int handler_depth;          /* sub_depth inside the handler being written, or 0 */
+    char *raw;                  /* the body of the routine as it was written, while
                                        frame_rewrite makes the final text of it; kept here
                                        so that the way out after a limit gives it back */
     const ir_unit *unit;
-    int     module;                 /* number of the module in the file, from 0 */
-    char    dp[16], pp[16];         /* what the names of data-elements and routines of
+    int module;           /* number of the module in the file, from 0 */
+    char dp[16], pp[16];  /* what the names of data-elements and routines of
                                        this module start with: d_ and p_, d2_ and p2_ ...
                                        Room for the longest number an int prints as (11
                                        characters with its sign), the letter, the
                                        underline and the closing zero: with 12 bytes GCC
                                        16 said, rightly, that the text could be cut. */
-    size_t  string_base;            /* number of the first s_n of this module */
-    const ir_routine *rt;           /* the routine being written */
-    int     label_base;             /* number of the first Ln of this routine */
-    int     own_labels;             /* Mn made so far */
-    uint32_t temp_base;             /* where the temporaries of this frame start */
-    int     temps, max_temps;       /* max_temps: temporaries made so far in the frame
+    size_t string_base;   /* number of the first s_n of this module */
+    const ir_routine *rt; /* the routine being written */
+    int label_base;       /* number of the first Ln of this routine */
+    int own_labels;       /* Mn made so far */
+    uint32_t temp_base;   /* where the temporaries of this frame start */
+    int temps, max_temps; /* max_temps: temporaries made so far in the frame
                                        of the routine (entries of slot[]) */
-    int     temp_floor;             /* the first temporary this stretch of code may use:
+    int temp_floor;       /* the first temporary this stretch of code may use:
                                        a local subroutine and the code that calls it run
                                        in the same frame and must not share any */
-    int     descriptors;            /* vd_n made so far */
-    char   *late;                   /* data that is written after the data-elements of the
+    int descriptors;      /* vd_n made so far */
+    char *late;           /* data that is written after the data-elements of the
                                        module: the literals and descriptors of the code */
-    size_t  late_len, late_cap;
-    unsigned sync;                  /* N18: the number of the next pair of order marks
+    size_t late_len, late_cap;
+    unsigned sync;   /* N18: the number of the next pair of order marks
                                        (emit_unit, "THE ORDER MARKS") */
-    char   *head;                   /* the text written before the routine whose body is
+    char *head;      /* the text written before the routine whose body is
                                        being made: emit_unit sets it aside here (not in a
                                        local) so that the way out after a limit of the back
                                        end (limit_hit, nd500_emit) can give it back. NULL
                                        when no body is being made. Found as a leak of the
                                        unit case be_nd500.limits. */
-    char   *pend_text;              /* the characters of the statement being written */
-    size_t  pend_text_len, pend_text_cap;
-    long    pend_last;                  /* the literal pooled last into pend_text (pool_text) */
-    char   *pend_desc;              /* its descriptors */
-    size_t  pend_desc_len, pend_desc_cap;
-    unsigned char *text_done;       /* per string literal of the module: 1 when its
+    char *pend_text; /* the characters of the statement being written */
+    size_t pend_text_len, pend_text_cap;
+    long pend_last;  /* the literal pooled last into pend_text (pool_text) */
+    char *pend_desc; /* its descriptors */
+    size_t pend_desc_len, pend_desc_cap;
+    unsigned char *text_done;  /* per string literal of the module: 1 when its
                                        characters have been written */
-    unsigned char *const_done;      /* per data-element of the module: 1 when the bytes of
+    unsigned char *const_done; /* per data-element of the module: 1 when the bytes of
                                        a constant without a name have been written
                                        (pool_const) */
     /* The routines declared inside the routine being written (emit_unit, "A ROUTINE
      * INSIDE A ROUTINE LIES IN FRONT OF THE ENTRY OF THE ROUTINE AROUND IT"): where the
      * text of each starts and ends in the body, in bytes of em->text. */
-    size_t  nest_from[NEST_MAX], nest_to[NEST_MAX];
-    int     nest_top[NEST_MAX];     /* per piece: 1 when no other piece holds it */
-    int     npieces;                /* entries of the three tables that are in use: ONE
+    size_t nest_from[NEST_MAX], nest_to[NEST_MAX];
+    int nest_top[NEST_MAX];     /* per piece: 1 when no other piece holds it */
+    int npieces;                /* entries of the three tables that are in use: ONE
                                        piece for every routine declared inside the routine
                                        at ANY depth, in the order the routines END (the
                                        innermost first - the order PLANC-500 G writes
                                        them in, probe LR04) */
-    size_t  nest_open[NEST_MAX];    /* where the text of each routine still open started,
+    size_t nest_open[NEST_MAX]; /* where the text of each routine still open started,
                                        the outermost first */
-    int     nopen;                  /* routines declared inside the routine that are open */
+    int nopen;                  /* routines declared inside the routine that are open */
     /* Per routine still open (index nopen-1 is the innermost): the number its temporaries
      * are kept by (reg_real), where the front end's frame of it ends, and where its
      * temporaries start in the front end's frame (before the shift). The routines of the
      * first level have their numbers and places from frame_plan; one that stands inside
      * another (depth 2 and deeper) gets a number behind those and its place from the
      * slot of the routine declared next to it (inner_fe_end). */
-    int      open_id[NEST_MAX];
+    int open_id[NEST_MAX];
     uint32_t open_fe_end[NEST_MAX], open_base[NEST_MAX];
-    int      next_id;               /* the next free number for a routine at depth 2 or more */
+    int next_id; /* the next free number for a routine at depth 2 or more */
     /* the shift of what stands behind a routine at depth 2 or more (as reg_delta) */
-    int      nin;
+    int nin;
     uint32_t in_end[NEST_MAX];
-    long     in_delta[NEST_MAX];
-    int     nests;                  /* routines of the FIRST level that have ended: the
+    long in_delta[NEST_MAX];
+    int nests;                /* routines of the FIRST level that have ended: the
                                        number of the one now open, which the registers
                                        and temporaries of frame_plan are kept by */
-    const ir_stmt *nest_skip;       /* the label the front end's jump around such a routine
+    const ir_stmt *nest_skip; /* the label the front end's jump around such a routine
                                        goes to: neither the jump nor the label is written */
-    const ir_stmt *prev;            /* the statement written before the present one, or
+    const ir_stmt *prev;      /* the statement written before the present one, or
                                        NULL at the start of a routine */
-    char   *pre;                    /* the text of those routines while emit_unit puts it
+    char *pre;                /* the text of those routines while emit_unit puts it
                                        in front of the entry; kept here so that the way
                                        out after a limit gives it back */
 } emitter;
@@ -241,28 +242,34 @@ typedef struct {
  * Limit: no probe and no corpus program reaches any of them. The numbers can be set
  *   lower for the tests (nd500_emit_test_limits); nothing else may call that.
  */
-static jmp_buf  limit_way_back;
-static int      limit_armed;
-static uint32_t limit_line;             /* the source line of the statement being written */
-static int      limit_temp_words = TEMP_SLOTS;
-static int      limit_indexed = 64;
-static int      limit_case_depth = 64;
-static int      limit_registers = 4;
-static long     limit_allocs = -1;      /* tests: this many more buffer growths work */
+static jmp_buf limit_way_back;
+static int limit_armed;
+static uint32_t limit_line; /* the source line of the statement being written */
+static int limit_temp_words = TEMP_SLOTS;
+static int limit_indexed = 64;
+static int limit_case_depth = 64;
+static int limit_registers = 4;
+static long limit_allocs = -1; /* tests: this many more buffer growths work */
 
-static char     limit_text[200];        /* the message of the last limit that was hit */
+static char limit_text[200]; /* the message of the last limit that was hit */
 
 static void limit_hit(const char *what)
 {
     if (limit_line)
+    {
         snprintf(limit_text, sizeof limit_text, "nd500 back end: %s (source line %lu)", what,
                  (unsigned long)limit_line);
+    }
     else
+    {
         snprintf(limit_text, sizeof limit_text, "nd500 back end: %s", what);
+    }
     fprintf(stderr, "%s\n", limit_text);
     if (limit_armed)
+    {
         longjmp(limit_way_back, 1);
-    exit(1);                            /* never reached from nd500_emit */
+    }
+    exit(1); /* never reached from nd500_emit */
 }
 
 /* The result of an snprintf that wrote an operand text: when the text did not fit it
@@ -272,7 +279,9 @@ static void limit_hit(const char *what)
 static void operand_fits(int n, size_t cap)
 {
     if (n < 0 || (size_t)n >= cap)
+    {
         limit_hit("an operand text is longer than its buffer");
+    }
 }
 
 const char *nd500_emit_last_limit(void)
@@ -280,8 +289,7 @@ const char *nd500_emit_last_limit(void)
     return limit_text;
 }
 
-void nd500_emit_test_limits(int temp_words, int indexed, int case_depth, int registers,
-                            long allocs)
+void nd500_emit_test_limits(int temp_words, int indexed, int case_depth, int registers, long allocs)
 {
     limit_temp_words = temp_words > 0 && temp_words <= TEMP_SLOTS ? temp_words : TEMP_SLOTS;
     limit_indexed = indexed > 0 && indexed <= 64 ? indexed : 64;
@@ -292,14 +300,21 @@ void nd500_emit_test_limits(int temp_words, int indexed, int case_depth, int reg
 
 static void grow(char **buf, size_t *len, size_t *cap, const char *s, size_t n)
 {
-    if (*len + n + 1 > *cap) {
+    if (*len + n + 1 > *cap)
+    {
         char *more = NULL;
         if (limit_allocs != 0)
+        {
             more = realloc(*buf, (*len + n + 1) * 2);
+        }
         if (limit_allocs > 0)
+        {
             limit_allocs--;
+        }
         if (!more)
-            limit_hit("out of memory");         /* *buf is still the caller's to free */
+        {
+            limit_hit("out of memory"); /* *buf is still the caller's to free */
+        }
         *buf = more;
         *cap = (*len + n + 1) * 2;
     }
@@ -319,11 +334,15 @@ static void out(emitter *em, const char *fmt, ...)
     /* n is the length of the whole line; one longer than the buffer was cut, and
      * copying n bytes would read past it */
     if (n < 0 || (size_t)n >= sizeof line)
+    {
         limit_hit("an assembler line is longer than its buffer");
+    }
     grow(&em->text, &em->len, &em->cap, line, (size_t)n);
     /* an instruction (eight blanks, then no directive) moves the position on */
     if (n > 8 && line[0] == ' ' && line[7] == ' ' && line[8] != '.' && line[8] != ' ')
+    {
         em->pos++;
+    }
 }
 
 /* A descriptor of the statement being written (see the head of the file). */
@@ -335,8 +354,10 @@ static void pool_desc(emitter *em, const char *fmt, ...)
     va_start(ap, fmt);
     n = vsnprintf(line, sizeof line, fmt, ap);
     va_end(ap);
-    if (n < 0 || (size_t)n >= sizeof line)     /* as in out() */
+    if (n < 0 || (size_t)n >= sizeof line) /* as in out() */
+    {
         limit_hit("an assembler line is longer than its buffer");
+    }
     grow(&em->pend_desc, &em->pend_desc_len, &em->pend_desc_cap, line, (size_t)n);
 }
 
@@ -350,19 +371,24 @@ static void pool_text(emitter *em, long index)
     int n;
 
     if (em->text_done[index])
+    {
         return;
+    }
     em->text_done[index] = 1;
     /* for a host program: this literal follows the one pooled last in the same run, with
      * no gap (ir_facts.h, RUN; BUGS.md A9) */
     if (em->pend_text_len)
+    {
         ir_facts_add(fact_sink, &em->unit->strings[em->pend_last], IR_FACT_RUN, (int)index, 0,
                      NULL);
+    }
     em->pend_last = index;
     n = snprintf(line, sizeof line, "s_%lu:\n", (unsigned long)(em->string_base + (size_t)index));
     grow(&em->pend_text, &em->pend_text_len, &em->pend_text_cap, line, (size_t)n);
-    for (i = 0; i < st->len; i++) {
-        n = snprintf(line, sizeof line, "%s%u%s",
-                     i % 12 == 0 ? "        .byte " : ", ", (unsigned)(unsigned char)st->text[i],
+    for (i = 0; i < st->len; i++)
+    {
+        n = snprintf(line, sizeof line, "%s%u%s", i % 12 == 0 ? "        .byte " : ", ",
+                     (unsigned)(unsigned char)st->text[i],
                      i % 12 == 11 || i + 1 == st->len ? "\n" : "");
         grow(&em->pend_text, &em->pend_text_len, &em->pend_text_cap, line, (size_t)n);
     }
@@ -404,12 +430,18 @@ static void pool_text(emitter *em, long index)
 static void pool_flush(emitter *em)
 {
     if (!em->pend_text_len && !em->pend_desc_len)
+    {
         return;
+    }
     if (em->pend_text_len)
+    {
         grow(&em->late, &em->late_len, &em->late_cap, em->pend_text, em->pend_text_len);
+    }
     grow(&em->late, &em->late_len, &em->late_cap, "        .align 2\n", 17);
     if (em->pend_desc_len)
+    {
         grow(&em->late, &em->late_len, &em->late_cap, em->pend_desc, em->pend_desc_len);
+    }
     em->pend_text_len = em->pend_desc_len = 0;
 }
 
@@ -454,22 +486,32 @@ static void pool_const(emitter *em, const ir_var *v)
     uint32_t i;
 
     if (em->const_done[index])
+    {
         return;
+    }
     em->const_done[index] = 1;
     pool_desc(em, "%s%s:\n", em->dp, v->name);
     for (i = 0; i < v->size; i++)
+    {
         pool_desc(em, "%s%u%s", i % 12 == 0 ? "        .byte " : ", ",
                   (unsigned)(v->init ? v->init[i] : 0),
                   i % 12 == 11 || i + 1 == v->size ? "\n" : "");
+    }
 }
 
 /* ---- sizes -------------------------------------------------------------------------- */
 
 /* The data type letter of an instruction: BY, H, W (CP 4.4). */
-static const char *ty(int size) { return size == 1 ? "by" : size == 2 ? "h" : "w"; }
+static const char *ty(int size)
+{
+    return size == 1 ? "by" : size == 2 ? "h" : "w";
+}
 
 /* Register 1 in a size: BY1, H1, W1 - the low part of the same register (CP 4.4). */
-static const char *r1(int size) { return size == 1 ? "by1" : size == 2 ? "h1" : "w1"; }
+static const char *r1(int size)
+{
+    return size == 1 ? "by1" : size == 2 ? "h1" : "w1";
+}
 
 /* ---- operands ----------------------------------------------------------------------- */
 
@@ -505,17 +547,23 @@ static int is_operand(const ir_expr *e, int size)
  *   leave the object. Do not cut those, two names that differ after the tenth character
  *   are a warning in the real compiler, not one data-element.
  */
-#define LINK_NAME_CHARS  10     /* probe BE43 */
-#define LINK_ALIAS_CHARS 29     /* RM 14721 */
+#define LINK_NAME_CHARS  10 /* probe BE43 */
+#define LINK_ALIAS_CHARS 29 /* RM 14721 */
 
 static const char *link_name(const char *name, const char *alias, char *buf, size_t cap)
 {
     if (alias && alias[0] == '#')
+    {
         snprintf(buf, cap, "ndlib_%.*s", LINK_ALIAS_CHARS - 1, alias + 1);
+    }
     else if (alias && alias[0])
+    {
         snprintf(buf, cap, "%.*s", LINK_ALIAS_CHARS, alias);
+    }
     else
+    {
         snprintf(buf, cap, "%.*s", LINK_NAME_CHARS, name);
+    }
     return buf;
 }
 
@@ -552,14 +600,17 @@ static void pool_const(emitter *em, const ir_var *v);
  */
 static const char *var_name(emitter *em, const ir_var *v, char *buf, size_t cap)
 {
-    if (v->external || v->exported) {   /* N18: used by its link name, as a DRF */
+    if (v->external || v->exported)
+    { /* N18: used by its link name, as a DRF */
         char ln[64];
         operand_fits(snprintf(buf, cap, "nddrf_%s", link_name(v->name, v->alias, ln, sizeof ln)),
                      cap);
         return buf;
     }
-    if (v->nameless)                    /* its bytes go where the code first names it */
+    if (v->nameless) /* its bytes go where the code first names it */
+    {
         pool_const(em, v);
+    }
     /* the module's own names keep every character (above), so a name longer than the
      * buffer ends the compile instead of being cut */
     operand_fits(snprintf(buf, cap, "%s%s", em->dp, v->name), cap);
@@ -584,22 +635,30 @@ static const char *own_routine_name(emitter *em, const char *name, char *buf, si
 {
     size_t n = (size_t)snprintf(buf, cap, "%s", em->pp);
     const unsigned char *p;
-    for (p = (const unsigned char *)name; *p && n + 5 < cap; p++) {
+    for (p = (const unsigned char *)name; *p && n + 5 < cap; p++)
+    {
         if ((*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z') || (*p >= '0' && *p <= '9') ||
             *p == '_')
+        {
             buf[n++] = (char)*p;
+        }
         else
+        {
             n += (size_t)snprintf(buf + n, cap - n, "_x%02X", (unsigned)*p);
+        }
     }
-    if (*p)                             /* the loop stopped at the end of the buffer */
+    if (*p) /* the loop stopped at the end of the buffer */
+    {
         limit_hit("an operand text is longer than its buffer");
+    }
     buf[n] = '\0';
     return buf;
 }
 
 static const char *routine_name(emitter *em, const ir_routine *r, char *buf, size_t cap)
 {
-    if (r->external || r->exported) {   /* N18: used by its link name, as a REF (the
+    if (r->external || r->exported)
+    { /* N18: used by its link name, as a REF (the
                                            rule stands at var_name above) */
         char ln[64];
         operand_fits(snprintf(buf, cap, "ndref_%s", link_name(r->name, r->alias, ln, sizeof ln)),
@@ -609,7 +668,7 @@ static const char *routine_name(emitter *em, const ir_routine *r, char *buf, siz
     return own_routine_name(em, r->name, buf, cap);
 }
 
-static emitter *sym_em;         /* the emitter sym_text writes names for */
+static emitter *sym_em; /* the emitter sym_text writes names for */
 
 static void sym_text(const ir_expr *e, char *buf, size_t cap)
 {
@@ -618,11 +677,17 @@ static void sym_text(const ir_expr *e, char *buf, size_t cap)
     /* name plus the offset can be longer than buf: that ends the compile, as in
      * operand_fits (GCC -Wformat-truncation, -O2/-O3 builds) */
     if (e->value > 0)
+    {
         operand_fits(snprintf(buf, cap, "%s+%ld", name, (long)e->value), cap);
+    }
     else if (e->value < 0)
+    {
         operand_fits(snprintf(buf, cap, "%s-%ld", name, -(long)e->value), cap);
+    }
     else
+    {
         operand_fits(snprintf(buf, cap, "%s", name), cap);
+    }
 }
 
 /* The text of a constant or of directly addressed storage as an operand. A BY instruction
@@ -633,11 +698,17 @@ static void sym_text(const ir_expr *e, char *buf, size_t cap)
 static const char *operand(const ir_expr *e, char *buf, size_t cap)
 {
     if (e->kind == IRX_CONST)
+    {
         snprintf(buf, cap, "$%ld", (long)e->value);
+    }
     else if (e->kind == IRX_VAR)
+    {
         sym_text(e, buf, cap);
+    }
     else
+    {
         snprintf(buf, cap, "b.%ld", (long)e->value);
+    }
     return buf;
 }
 
@@ -684,8 +755,10 @@ static int temp_new(emitter *em, int size, int state)
     uint32_t align = size > 2 ? 4u : (uint32_t)size, at;
     int i = em->max_temps;
     if (i >= limit_temp_words || i >= TEMP_SLOTS)
+    {
         limit_hit("more words of temporaries in one routine than the back end has "
                   "room for");
+    }
     at = (em->real_base + em->temp_top + align - 1u) / align * align - em->real_base;
     em->slot[i] = (unsigned char)state;
     em->slot_size[i] = (unsigned char)size;
@@ -700,8 +773,12 @@ static int temp_index(emitter *em, int at)
 {
     int i;
     for (i = 0; i < em->max_temps; i++)
+    {
         if ((int)em->temp_base + (int)em->slot_at[i] == at)
+        {
             return i;
+        }
+    }
     limit_hit("a temporary of the frame is given back that was never made");
     return 0;
 }
@@ -710,36 +787,54 @@ static int push_temps(emitter *em, int n)
 {
     int i, k, top = em->temp_floor;
     for (i = em->temp_floor; i < em->max_temps; i++)
+    {
         if (em->slot[i] == 1)
+        {
             top = i + 1;
+        }
+    }
     /* n words that are free and lie one behind the other: entries that were made, or
      * new ones behind the last entry when the counter stands right behind it */
-    for (;; top++) {
-        for (k = 0; k < n; k++) {
-            if (top + k >= em->max_temps) {
+    for (;; top++)
+    {
+        for (k = 0; k < n; k++)
+        {
+            if (top + k >= em->max_temps)
+            {
                 if (k > 0 && (em->real_base + em->temp_top + 3u) / 4u * 4u - em->real_base !=
                                  em->slot_at[top + k - 1] + 4u)
-                    k = -1;             /* new words would not follow the free ones */
-                break;                  /* the rest is made new */
+                {
+                    k = -1; /* new words would not follow the free ones */
+                }
+                break; /* the rest is made new */
             }
             if (em->slot[top + k] || em->slot_size[top + k] != 4 ||
-                (k > 0 && em->slot_at[top + k] != em->slot_at[top + k - 1] + 4u)) {
+                (k > 0 && em->slot_at[top + k] != em->slot_at[top + k - 1] + 4u))
+            {
                 k = -1;
                 break;
             }
         }
         if (k >= 0)
+        {
             break;
+        }
     }
-    for (k = 0; k < n; k++) {
+    for (k = 0; k < n; k++)
+    {
         if (top + k >= em->max_temps)
-            temp_new(em, 4, 1);         /* the old code's temporaries are words */
+        {
+            temp_new(em, 4, 1); /* the old code's temporaries are words */
+        }
         em->slot[top + k] = 1;
     }
     return (int)em->temp_base + (int)em->slot_at[top];
 }
 
-static int own_label(emitter *em) { return em->own_labels++; }
+static int own_label(emitter *em)
+{
+    return em->own_labels++;
+}
 
 /*
  * STORING A CONSTANT OR A DATA-ELEMENT WITHOUT A REGISTER
@@ -766,11 +861,17 @@ static void move_to(emitter *em, int size, const ir_expr *value, const char *pla
 {
     char src[96];
     if (value->kind == IRX_CONST && value->value == 0)
+    {
         out(em, "        %s stz %s\n", ty(size), place);
+    }
     else if (value->kind == IRX_CONST && value->value == 1)
+    {
         out(em, "        %s set1 %s\n", ty(size), place);
+    }
     else
+    {
         out(em, "        %s move %s,%s\n", ty(size), operand(value, src, sizeof src), place);
+    }
 }
 
 /* ---- conditions --------------------------------------------------------------------- */
@@ -780,25 +881,39 @@ static void move_to(emitter *em, int size, const ir_expr *value, const char *pla
  * the unsigned ones for enumerations are IF >> and IF <<= (CP 7.5, CP 6.3). */
 static const char *jump_if(ir_cmp c, int no_sign)
 {
-    switch (c) {
-    case IRC_EQ: return "=";
-    case IRC_NE: return "><";
-    case IRC_GT: return no_sign ? ">>" : ">";
-    case IRC_LT: return no_sign ? "<<" : "<";
-    case IRC_GE: return no_sign ? ">>=" : ">=";
-    default:     return no_sign ? "<<=" : "<=";
+    switch (c)
+    {
+    case IRC_EQ:
+        return "=";
+    case IRC_NE:
+        return "><";
+    case IRC_GT:
+        return no_sign ? ">>" : ">";
+    case IRC_LT:
+        return no_sign ? "<<" : "<";
+    case IRC_GE:
+        return no_sign ? ">>=" : ">=";
+    default:
+        return no_sign ? "<<=" : "<=";
     }
 }
 
 static ir_cmp opposite(ir_cmp c)
 {
-    switch (c) {
-    case IRC_EQ: return IRC_NE;
-    case IRC_NE: return IRC_EQ;
-    case IRC_GT: return IRC_LE;
-    case IRC_LT: return IRC_GE;
-    case IRC_GE: return IRC_LT;
-    default:     return IRC_GT;
+    switch (c)
+    {
+    case IRC_EQ:
+        return IRC_NE;
+    case IRC_NE:
+        return IRC_EQ;
+    case IRC_GT:
+        return IRC_LE;
+    case IRC_LT:
+        return IRC_GE;
+    case IRC_GE:
+        return IRC_LT;
+    default:
+        return IRC_GT;
     }
 }
 
@@ -806,7 +921,7 @@ static ir_cmp opposite(ir_cmp c)
 
 static void gen_descriptor(emitter *em, const ir_expr *e, const char *base, uint32_t at);
 static void after_call(emitter *em, int handler, uint32_t leave_slot);
-static int  desc_take(emitter *em);                         /* regs.inc */
+static int desc_take(emitter *em); /* regs.inc */
 static void desc_free(emitter *em, int at);
 
 /* One side of a text move as a string descriptor - two words, the length in bytes and
@@ -816,18 +931,20 @@ static void desc_free(emitter *em, int at);
  *                                            W2 =: B.x+4, W MOVE length,B.x (CP 3.4,
  *                                            probe GEN35 line 20)
  * Gives the operand text; *taken counts the temporaries it took. */
-static const char *text_descriptor(emitter *em, const ir_expr *e, char *buf, size_t cap,
-                                   int *taken)
+static const char *text_descriptor(emitter *em, const ir_expr *e, char *buf, size_t cap, int *taken)
 {
     char sym[80];
     int n = em->descriptors++;
-    if (e->kind == IRX_ADDR_STR) {
+    if (e->kind == IRX_ADDR_STR)
+    {
         pool_text(em, (long)e->value);
         pool_desc(em, "vd_%d:   .long %lu, s_%ld\n", n,
-             (unsigned long)em->unit->strings[e->value].len,
-             (long)(em->string_base + (size_t)e->value));
+                  (unsigned long)em->unit->strings[e->value].len,
+                  (long)(em->string_base + (size_t)e->value));
         snprintf(buf, cap, "vd_%d", n);
-    } else if (e->a->kind == IRX_VAR) {
+    }
+    else if (e->a->kind == IRX_VAR)
+    {
         /* e->a is the address for index 0; the text starts at index lo (CP 1.5) */
         ir_expr first = *e->a;
         /* (in bytes: the lowest index times the size of an element - 1 for BYTES; the
@@ -836,8 +953,10 @@ static const char *text_descriptor(emitter *em, const ir_expr *e, char *buf, siz
         sym_text(&first, sym, sizeof sym);
         pool_desc(em, "vd_%d:   .long %ld, %s\n", n, (long)(e->hi - e->lo + 1), sym);
         snprintf(buf, cap, "vd_%d", n);
-    } else {
-        int t = push_temps(em, 2);      /* two words in a row */
+    }
+    else
+    {
+        int t = push_temps(em, 2); /* two words in a row */
         *taken += 2;
         out(em, "        w2 laddr b.%ld\n", (long)(e->a->value + e->lo));
         out(em, "        w2 =: b.%d\n", t + 4);
@@ -857,19 +976,28 @@ static void gen_descriptor(emitter *em, const ir_expr *e, const char *base, uint
 {
     char buf[80];
     if (e->kind == IRX_ADDR_STR)
-        out(em, "        by bmove vd_%d,%s.%lu,$12\n", string_descriptor(em, (long)e->value),
-            base, (unsigned long)at);
-    else if (e->kind == IRX_DESC && e->var) {       /* an array pointer of the module (BE20) */
+    {
+        out(em, "        by bmove vd_%d,%s.%lu,$12\n", string_descriptor(em, (long)e->value), base,
+            (unsigned long)at);
+    }
+    else if (e->kind == IRX_DESC && e->var)
+    { /* an array pointer of the module (BE20) */
         sym_text(e, buf, sizeof buf);
         out(em, "        by bmove %s,%s.%lu,$12\n", buf, base, (unsigned long)at);
-    } else if (e->kind == IRX_DESC)
+    }
+    else if (e->kind == IRX_DESC)
+    {
         out(em, "        by bmove b.%ld,%s.%lu,$12\n", (long)e->value, base, (unsigned long)at);
-    else if (e->a->kind == IRX_VAR) {
+    }
+    else if (e->a->kind == IRX_VAR)
+    {
         int n = em->descriptors++;
         sym_text(e->a, buf, sizeof buf);
         pool_desc(em, "vd_%d:   .long %s, %ld, %ld\n", n, buf, (long)e->lo, (long)e->hi);
         out(em, "        by bmove vd_%d,%s.%lu,$12\n", n, base, (unsigned long)at);
-    } else {
+    }
+    else
+    {
         ir_expr k;
         char dst[96];
         out(em, "        w1 laddr b.%ld\n", (long)e->a->value);
@@ -899,7 +1027,8 @@ static int own_stack(const emitter *em)
  *     R := B.0B:S; R := R.10B:S; TOS := R.0B:S */
 static void leave(emitter *em, const char *ret)
 {
-    if (own_stack(em)) {
+    if (own_stack(em))
+    {
         out(em, "        r := b.0\n");
         out(em, "        r := r.8\n");
         out(em, "        tos := r.0\n");
@@ -927,25 +1056,33 @@ static void leave(emitter *em, const char *ret)
  * program: the real compiler writes neither. */
 static void after_call(emitter *em, int handler, uint32_t leave_slot)
 {
-    if (leave_slot) {
+    if (leave_slot)
+    {
         /* in a routine that is declared inside a routine: IF -K GO over; JUMPG B.x -
          * back through its own return address, the error flag still set (probe BE15) */
         int over = own_label(em);
         out(em, "        if -k go M%d\n", over);
         out(em, "        jumpg b.%lu\n", (unsigned long)leave_slot);
         out(em, "M%d:\n", over);
-    } else if (handler) {
+    }
+    else if (handler)
+    {
         int over = own_label(em);
         out(em, "        if -k go M%d\n", over);
         out(em, "        call L%d,$0\n", em->label_base + handler - 1);
         out(em, "M%d:\n", over);
-    } else if (own_stack(em)) {
+    }
+    else if (own_stack(em))
+    {
         int over = own_label(em);
         out(em, "        if -k go M%d\n", over);
         leave(em, "retk");
         out(em, "M%d:\n", over);
-    } else
+    }
+    else
+    {
         out(em, "        if k ret\n");
+    }
 }
 
 /* ---- the register memory, and the expression code that works with it ----------------- */
@@ -1018,8 +1155,12 @@ static int for_list_slot(const emitter *em, uint32_t slot)
 {
     const ir_hidden *h;
     for (h = em->rt->hidden; h; h = h->next)
+    {
         if (h->kind == IRH_FOR_LIST && h->offset == slot)
+        {
             return 1;
+        }
+    }
     return 0;
 }
 
@@ -1072,76 +1213,121 @@ static void frame_plan(emitter *em, const ir_routine *rt)
     em->nregions = 0;
     em->shift_so_far = 0;
     for (h = rt->hidden; h; h = h->next)
+    {
         n++;
-    if (n) {
+    }
+    if (n)
+    {
         em->hid_slot = malloc((size_t)n * sizeof *em->hid_slot);
         em->hid_region = malloc((size_t)n * sizeof *em->hid_region);
         em->hid_real = calloc((size_t)n, sizeof *em->hid_real);
         if (!em->hid_slot || !em->hid_region || !em->hid_real)
+        {
             limit_hit("out of memory");
-        for (i = 0; i < n; i++) {
+        }
+        for (i = 0; i < n; i++)
+        {
             em->hid_slot[i] = -2;
             em->hid_region[i] = -1;
         }
     }
     /* the routines declared inside this one, and whose statements each word belongs to */
-    for (s = rt->body; s; s = s->next) {
-        if (cur < 0 && nested_entry(em, s)) {
+    for (s = rt->body; s; s = s->next)
+    {
+        if (cur < 0 && nested_entry(em, s))
+        {
             if (em->nregions >= NEST_MAX)
+            {
                 limit_hit("more routines declared inside one routine than the back end "
                           "has room for");
+            }
             cur = em->nregions++;
             em->reg_slot[cur] = s->slot;
             em->reg_delta[cur] = 0;
             depth = 1;
-        } else if (cur >= 0 && s->kind == IRS_SUB_ENTRY)
+        }
+        else if (cur >= 0 && s->kind == IRS_SUB_ENTRY)
+        {
             depth++;
+        }
         for (h = rt->hidden, i = 0; h; h = h->next, i++)
+        {
             if (h->at == s)
+            {
                 em->hid_region[i] = cur;
+            }
+        }
         if (cur >= 0 && s->kind == IRS_SUB_END && --depth == 0)
+        {
             cur = -1;
+        }
     }
-    if (n) {
-        do {                            /* the word that ends where `top` stands */
+    if (n)
+    {
+        do
+        { /* the word that ends where `top` stands */
             found = 0;
             for (h = rt->hidden, i = 0; h; h = h->next, i++)
-                if (em->hid_slot[i] == -2 && em->hid_region[i] < 0 && (h->size <= 12 || h->kind == IRH_SET_TEMP) &&
-                    h->offset + h->size == top) {
+            {
+                if (em->hid_slot[i] == -2 && em->hid_region[i] < 0 &&
+                    (h->size <= 12 || h->kind == IRH_SET_TEMP) && h->offset + h->size == top)
+                {
                     em->hid_slot[i] = -1;
-                    top = h->before;    /* what lies below the word ends here (ir.h) */
+                    top = h->before; /* what lies below the word ends here (ir.h) */
                     found = 1;
                 }
+            }
         } while (found);
     }
-    if (getenv("PLANC_DEBUG_HID")) {
-        fprintf(stderr, "frame_plan %s: frame_size %lu top %lu n %d\n", rt->name ? rt->name : "?", (unsigned long)rt->frame_size, (unsigned long)top, n);
+    if (getenv("PLANC_DEBUG_HID"))
+    {
+        fprintf(stderr, "frame_plan %s: frame_size %lu top %lu n %d\n", rt->name ? rt->name : "?",
+                (unsigned long)rt->frame_size, (unsigned long)top, n);
         for (h = rt->hidden, i = 0; h; h = h->next, i++)
-            fprintf(stderr, "  hid %d kind %d off %lu size %lu before %lu slot %d\n", i,(int)h->kind, (unsigned long)h->offset, (unsigned long)h->size, (unsigned long)h->before, em->hid_slot ? em->hid_slot[i] : 0);
+        {
+            fprintf(stderr, "  hid %d kind %d off %lu size %lu before %lu slot %d\n", i,
+                    (int)h->kind, (unsigned long)h->offset, (unsigned long)h->size,
+                    (unsigned long)h->before, em->hid_slot ? em->hid_slot[i] : 0);
+        }
     }
     em->body_top = top;
-    for (k = em->nregions - 1; k >= 0; k--) {
+    for (k = em->nregions - 1; k >= 0; k--)
+    {
         uint32_t end = k + 1 < em->nregions ? em->reg_slot[k + 1] : top, t = end;
         int left = 0;
         em->reg_fe_end[k] = end;
-        do {
+        do
+        {
             found = 0;
             for (h = rt->hidden, i = 0; h; h = h->next, i++)
-                if (em->hid_slot[i] == -2 && em->hid_region[i] == k && (h->size <= 12 || h->kind == IRH_SET_TEMP) &&
+            {
+                if (em->hid_slot[i] == -2 && em->hid_region[i] == k &&
+                    (h->size <= 12 || h->kind == IRH_SET_TEMP) &&
                     (h->offset + h->size == t ||
-                     (t == end && (h->offset + h->size + 3u) / 4u * 4u == t))) {
+                     (t == end && (h->offset + h->size + 3u) / 4u * 4u == t)))
+                {
                     em->hid_slot[i] = -1;
                     t = h->before;
                     found = 1;
                 }
+            }
         } while (found);
         for (i = 0; i < n; i++)
+        {
             if (em->hid_region[i] == k && em->hid_slot[i] == -2)
+            {
                 left = 1;
-        if (left) {                     /* see the limit above: all of them stay */
+            }
+        }
+        if (left)
+        { /* see the limit above: all of them stay */
             for (i = 0; i < n; i++)
+            {
                 if (em->hid_region[i] == k)
+                {
                     em->hid_slot[i] = -2;
+                }
+            }
             t = end;
         }
         em->reg_fe_base[k] = t;
@@ -1159,18 +1345,28 @@ static void hidden_take(emitter *em, const ir_stmt *s)
 {
     const ir_hidden *h;
     int i, k;
-    for (h = em->rt->hidden, i = 0; h; h = h->next, i++) {
+    for (h = em->rt->hidden, i = 0; h; h = h->next, i++)
+    {
         if (h->at != s || em->hid_slot[i] != -1)
+        {
             continue;
+        }
         /* (the selector byte of a CASE is always a new temporary: TS02 "twosel" has the
          * two selectors of one routine at B.40B and B.41B; a word takes the lowest free
          * word. Both are the same rule in PLANC-500 G - the first free one of the same
          * size - because its selector byte, taken out of the list, is never free.) */
         for (k = em->temp_floor; k < em->max_temps; k++)
+        {
             if (!em->slot[k] && em->slot_size[k] == h->size && h->kind != IRH_FOR_LIST)
+            {
                 break;
+            }
+        }
         if (k >= em->max_temps)
-            k = temp_new(em, (int)h->size, h->kind == IRH_SET_TEMP || h->kind == IRH_NEW_DESC ? 1 : 3);
+        {
+            k = temp_new(em, (int)h->size,
+                         h->kind == IRH_SET_TEMP || h->kind == IRH_NEW_DESC ? 1 : 3);
+        }
         /* a word of a set operator is an ordinary temporary of the statement: the next
          * statement that does not keep the pool gives it back (ir.h, IRH_SET_TEMP) */
         em->slot[k] = h->kind == IRH_SET_TEMP || h->kind == IRH_NEW_DESC ? 1 : 3;
@@ -1187,54 +1383,76 @@ static void hidden_take(emitter *em, const ir_stmt *s)
 static void frame_rewrite_text(emitter *em, const ir_routine *rt, const char *text, size_t len)
 {
     const char *p = text, *end = p + len, *run = p;
-    while (p && p < end) {
+    while (p && p < end)
+    {
         const char *q;
         unsigned long n = 0, to;
         const ir_hidden *h;
         int i, known = 0;
         char num[32];
         if (!(p[0] == 'b' && p + 2 < end && p[1] == '.' && p[2] >= '0' && p[2] <= '9' &&
-              (p == text || !((p[-1] >= 'a' && p[-1] <= 'z') ||
-                                 (p[-1] >= 'A' && p[-1] <= 'Z') ||
-                                 (p[-1] >= '0' && p[-1] <= '9') || p[-1] == '_')))) {
+              (p == text || !((p[-1] >= 'a' && p[-1] <= 'z') || (p[-1] >= 'A' && p[-1] <= 'Z') ||
+                              (p[-1] >= '0' && p[-1] <= '9') || p[-1] == '_'))))
+        {
             p++;
             continue;
         }
         for (q = p + 2; q < end && *q >= '0' && *q <= '9'; q++)
+        {
             n = n * 10 + (unsigned long)(*q - '0');
+        }
         to = n;
-        if (n >= TEMP_VIRTUAL) {
+        if (n >= TEMP_VIRTUAL)
+        {
             /* a temporary: of the body, or of a routine declared inside the routine */
             unsigned long region = (n - TEMP_VIRTUAL) / TEMP_REGION;
             to = (region ? em->reg_real[region - 1] : em->real_base) +
                  (n - TEMP_VIRTUAL) % TEMP_REGION;
             known = 1;
-        } else {
+        }
+        else
+        {
             for (h = rt->hidden, i = 0; h && !known; h = h->next, i++)
-                if (em->hid_slot[i] != -2 && n >= h->offset && n < h->offset + h->size) {
+            {
+                if (em->hid_slot[i] != -2 && n >= h->offset && n < h->offset + h->size)
+                {
                     if (em->hid_slot[i] < 0)
+                    {
                         limit_hit("a word of the frame the front end made is used in "
                                   "front of the statement that makes it");
+                    }
                     to = em->hid_real[i] + (n - h->offset);
                     known = 1;
                 }
-            if (!known && em->nregions) {
+            }
+            if (!known && em->nregions)
+            {
                 /* a word the front end placed behind the temporaries of a routine
                  * declared inside the routine lies that much higher (frame_plan) */
                 long shift = 0;
                 for (i = 0; i < em->nregions; i++)
+                {
                     if (em->reg_fe_end[i] <= n)
+                    {
                         shift += em->reg_delta[i];
+                    }
+                }
                 for (i = 0; i < em->nin; i++)
+                {
                     if (em->in_end[i] <= n)
+                    {
                         shift += em->in_delta[i];
-                if (shift) {
+                    }
+                }
+                if (shift)
+                {
                     to = (unsigned long)((long)n + shift);
                     known = 1;
                 }
             }
         }
-        if (known) {
+        if (known)
+        {
             grow(&em->text, &em->len, &em->cap, run, (size_t)(p - run));
             snprintf(num, sizeof num, "b.%lu", to);
             grow(&em->text, &em->len, &em->cap, num, strlen(num));
@@ -1243,20 +1461,26 @@ static void frame_rewrite_text(emitter *em, const ir_routine *rt, const char *te
         p = q;
     }
     if (run && run < end)
+    {
         grow(&em->text, &em->len, &em->cap, run, (size_t)(end - run));
+    }
 }
 
 static void frame_rewrite(emitter *em, const ir_routine *rt, size_t len)
 {
     /* the WORD facts of a host program (savrg) name a temporary by its offset while the
      * body was written: the true offset, by the same sum as frame_rewrite_text */
-    if (fact_sink) {
+    if (fact_sink)
+    {
         size_t k;
-        for (k = 0; k < fact_sink->n; k++) {
+        for (k = 0; k < fact_sink->n; k++)
+        {
             ir_fact *f = &fact_sink->v[k];
             unsigned long n = (unsigned long)(uint32_t)f->reg;
             if (f->kind != IR_FACT_WORD || n < TEMP_VIRTUAL)
+            {
                 continue;
+            }
             {
                 unsigned long region = (n - TEMP_VIRTUAL) / TEMP_REGION;
                 f->reg = (int)((region ? em->reg_real[region - 1] : em->real_base) +
@@ -1306,8 +1530,12 @@ static const ir_routine *nested_of(const emitter *em, uint32_t slot)
 {
     size_t i;
     for (i = 0; i < em->unit->nroutines; i++)
+    {
         if (em->unit->routines[i].outer == em->rt && em->unit->routines[i].sub_slot == slot)
+        {
             return &em->unit->routines[i];
+        }
+    }
     return NULL;
 }
 
@@ -1356,17 +1584,27 @@ static uint32_t inner_fe_end(const ir_stmt *s, uint32_t around)
 {
     int depth = 0;
     const ir_stmt *t;
-    for (t = s; t; t = t->next) {
+    for (t = s; t; t = t->next)
+    {
         if (t->kind == IRS_SUB_ENTRY)
+        {
             depth++;
+        }
         else if (t->kind == IRS_SUB_END && --depth == 0)
+        {
             break;
+        }
     }
-    for (t = t ? t->next : NULL; t; t = t->next) {
+    for (t = t ? t->next : NULL; t; t = t->next)
+    {
         if (t->kind == IRS_SUB_END)
-            break;                      /* the routine around it ends first */
+        {
+            break; /* the routine around it ends first */
+        }
         if (t->kind == IRS_SUB_ENTRY && !t->e)
+        {
             return t->slot;
+        }
     }
     return around;
 }
@@ -1377,44 +1615,54 @@ static int nested_statement(emitter *em, const ir_stmt *s)
     int inside = em->sub_depth > 0 && em->sub_kind[em->sub_depth - 1] == 0;
     value v;
 
-    if (s->kind == IRS_JUMP && nested_entry(em, s->next)) {
+    if (s->kind == IRS_JUMP && nested_entry(em, s->next))
+    {
         if (em->npieces + em->nopen >= NEST_MAX)
+        {
             limit_hit("more routines declared inside one routine than the back end has "
                       "room for");
+        }
         em->nest_open[em->nopen++] = em->len;
-        return 1;                       /* the jump around it is not written */
+        return 1; /* the jump around it is not written */
     }
-    if (s == em->nest_skip) {
+    if (s == em->nest_skip)
+    {
         em->nest_skip = NULL;
-        return 1;                       /* nor is the label that jump went to */
+        return 1; /* nor is the label that jump went to */
     }
-    if (nested_entry(em, s)) {
+    if (nested_entry(em, s))
+    {
         if (em->sub_depth >= (int)sizeof em->sub_kind)
+        {
             limit_hit("more local subroutines inside each other than the back end has "
                       "room for");
+        }
         em->sub_kind[em->sub_depth++] = 0;
         /* a pool of temporaries of its own, right behind its locals (frame_plan). A
          * routine declared inside such a routine (nopen > 1) keeps the place of the
          * one around it: frame_plan knows the routines of the first level only. */
         pool_reset(em);
-        if (em->nopen == 1) {
+        if (em->nopen == 1)
+        {
             em->open_id[0] = em->nests;
             em->open_fe_end[0] = em->reg_fe_end[em->nests];
             em->open_base[0] = em->reg_fe_base[em->nests];
-        } else {
+        }
+        else
+        {
             if (em->next_id >= NEST_MAX)
+            {
                 limit_hit("more routines declared inside one routine than the back end "
                           "has room for");
+            }
             em->open_id[em->nopen - 1] = em->next_id++;
-            em->open_fe_end[em->nopen - 1] =
-                inner_fe_end(s, em->open_fe_end[em->nopen - 2]);
+            em->open_fe_end[em->nopen - 1] = inner_fe_end(s, em->open_fe_end[em->nopen - 2]);
             em->open_base[em->nopen - 1] = em->open_fe_end[em->nopen - 1];
         }
         {
             int id = em->open_id[em->nopen - 1];
             em->temp_base = TEMP_VIRTUAL + (uint32_t)(id + 1) * TEMP_REGION;
-            em->reg_real[id] = (uint32_t)((long)em->open_base[em->nopen - 1] +
-                                          em->shift_so_far);
+            em->reg_real[id] = (uint32_t)((long)em->open_base[em->nopen - 1] + em->shift_so_far);
             em->real_base = em->reg_real[id];
         }
         forget_everything(em);
@@ -1425,49 +1673,66 @@ static int nested_statement(emitter *em, const ir_stmt *s)
         return 1;
     }
     if (!inside)
+    {
         return 0;
-    if (s->kind == IRS_SUB_RETURN) {
+    }
+    if (s->kind == IRS_SUB_RETURN)
+    {
         const ir_routine *in = nested_of(em, s->slot);
-        if (s->e) {
+        if (s->e)
+        {
             /* as IRS_RETURN in val_statement: the value is forced into W1 */
             eval_src(em, s->e, &v);
             if (in && in->out_size)
+            {
                 narrow_const(&v, in->out_size);
+            }
             load_value(em, &v, E_W1);
             consume(em, &v);
             rm->ent[E_W1].kind = WH_NONE;
             rm->ent[E_W1].val = NULL;
-        } else if (s->next && s->next->kind == IRS_SUB_END && em->prev &&
-                   em->prev->kind == IRS_SUB_RETURN)
-            return 1;                   /* ENDROUTINE right behind a RETURN */
+        }
+        else if (s->next && s->next->kind == IRS_SUB_END && em->prev &&
+                 em->prev->kind == IRS_SUB_RETURN)
+        {
+            return 1; /* ENDROUTINE right behind a RETURN */
+        }
         if (s->label)
-            out(em, "        clrk\n");                                   /* CP 2.4 */
+        {
+            out(em, "        clrk\n"); /* CP 2.4 */
+        }
         out(em, "        jumpg b.%lu\n", (unsigned long)s->slot);
         return 1;
     }
-    if (s->kind == IRS_SUB_END) {
+    if (s->kind == IRS_SUB_END)
+    {
         int top = em->nopen == 1;
         long delta = (long)((em->real_base + em->temp_top + 3u) / 4u * 4u) -
                      ((long)em->open_fe_end[em->nopen - 1] + em->shift_so_far);
-        if (top) {
+        if (top)
+        {
             em->reg_delta[em->nests] = delta;
-        } else {
+        }
+        else
+        {
             em->in_end[em->nin] = em->open_fe_end[em->nopen - 1];
             em->in_delta[em->nin++] = delta;
         }
         em->shift_so_far += delta;
-        pool_reset(em);                 /* the routine around it, or the next one: empty */
-        if (top) {
+        pool_reset(em); /* the routine around it, or the next one: empty */
+        if (top)
+        {
             em->temp_base = TEMP_VIRTUAL;
             em->real_base = (uint32_t)((long)em->body_top + em->shift_so_far);
-        } else {
+        }
+        else
+        {
             /* back in the routine around it: its temporaries lie behind everything the
              * routine just ended has taken (a routine stands before any statement, so
              * nothing of that pool is alive) */
             int id = em->open_id[em->nopen - 2];
             em->temp_base = TEMP_VIRTUAL + (uint32_t)(id + 1) * TEMP_REGION;
-            em->reg_real[id] = (uint32_t)((long)em->open_base[em->nopen - 2] +
-                                          em->shift_so_far);
+            em->reg_real[id] = (uint32_t)((long)em->open_base[em->nopen - 2] + em->shift_so_far);
             em->real_base = em->reg_real[id];
         }
         em->sub_depth--;
@@ -1478,9 +1743,13 @@ static int nested_statement(emitter *em, const ir_stmt *s)
         em->nest_to[em->npieces] = em->len;
         em->nest_top[em->npieces++] = top;
         if (top)
+        {
             em->nests++;
+        }
         if (s->next && s->next->kind == IRS_LABEL)
+        {
             em->nest_skip = s->next;
+        }
         return 1;
     }
     return 0;
@@ -1495,13 +1764,17 @@ static void gen_statement(emitter *em, const ir_stmt *s)
 
 static void gen_statement_1(emitter *em, const ir_stmt *s)
 {
-    limit_line = s->line;               /* for the message of limit_hit */
+    limit_line = s->line; /* for the message of limit_hit */
     statement_begin(em, s->keep_temps);
-    hidden_take(em, s);                 /* a word the front end made comes to life here */
+    hidden_take(em, s); /* a word the front end made comes to life here */
     if (nested_statement(em, s))
+    {
         return;
+    }
     if (val_statement(em, s))
+    {
         return;
+    }
     /*
      * A STATEMENT THE REGISTER MEMORY DOES NOT WRITE STOPS THE COMPILE
      *
@@ -1515,8 +1788,10 @@ static void gen_statement_1(emitter *em, const ir_stmt *s)
      */
     {
         static char what[160];
-        snprintf(what, sizeof what, "a statement the register memory does not write "
-                 "(kind %d of the intermediate form, ir.h ir_stmt_kind)", (int)s->kind);
+        snprintf(what, sizeof what,
+                 "a statement the register memory does not write "
+                 "(kind %d of the intermediate form, ir.h ir_stmt_kind)",
+                 (int)s->kind);
         limit_hit(what);
     }
 }
@@ -1526,15 +1801,22 @@ static void gen_statement_1(emitter *em, const ir_stmt *s)
 static void emit_bytes(emitter *em, const uint8_t *p, uint32_t n)
 {
     uint32_t i;
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < n; i++)
+    {
         if (i % 12 == 0)
+        {
             out(em, "%s        .byte ", i ? "\n" : "");
+        }
         else
+        {
             out(em, ", ");
+        }
         out(em, "%u", (unsigned)p[i]);
     }
     if (n)
+    {
         out(em, "\n");
+    }
 }
 
 /*
@@ -1588,40 +1870,63 @@ static void emit_data(emitter *em, uint32_t after)
     size_t keep_len = em->len, keep_cap = em->cap;
 
     if (!order)
+    {
         limit_hit("out of memory");
-    for (i = 0; i < u->nvars; i++) {    /* by place; equal places keep their list order */
+    }
+    for (i = 0; i < u->nvars; i++)
+    { /* by place; equal places keep their list order */
         const ir_var *v = &u->vars[i];
         if (v->external || v->nameless || v->after != after)
+        {
             continue;
+        }
         for (k = n; k > 0 && order[k - 1]->offset > v->offset; k--)
+        {
             order[k] = order[k - 1];
+        }
         order[k] = v;
         n++;
     }
-    if (after) {
+    if (after)
+    {
         /* behind the literals written so far: into the same buffer they are kept in */
-        if (!n) {
+        if (!n)
+        {
             free(order);
             return;
         }
         em->text = em->late;
         em->len = em->late_len;
         em->cap = em->late_cap;
-    } else {
-        out(em, "        .data\n");
-        if (em->module)                 /* a further module starts on a whole word */
-            out(em, "        .align 2\n"); /* 2**2 = four, see pool_flush */
     }
-    for (i = 0; i < n; i++) {
+    else
+    {
+        out(em, "        .data\n");
+        if (em->module) /* a further module starts on a whole word */
+        {
+            out(em, "        .align 2\n"); /* 2**2 = four, see pool_flush */
+        }
+    }
+    for (i = 0; i < n; i++)
+    {
         const ir_var *v = order[i];
-        if (after) {
+        if (after)
+        {
             if (v->align >= 4)
+            {
                 out(em, "        .align 2\n");
+            }
             else if (v->align == 2)
+            {
                 out(em, "        .align 1\n");
-        } else if (v->offset > pos)                    /* the gap alignment leaves: zeros */
+            }
+        }
+        else if (v->offset > pos) /* the gap alignment leaves: zeros */
+        {
             out(em, "        .space %lu\n", (unsigned long)(v->offset - pos));
-        if (v->exported) {              /* reached from other modules: link_name() */
+        }
+        if (v->exported)
+        { /* reached from other modules: link_name() */
             char ln[64];
             link_name(v->name, v->alias, ln, sizeof ln);
             out(em, "        .globl %s\n", ln);
@@ -1629,12 +1934,17 @@ static void emit_data(emitter *em, uint32_t after)
         }
         out(em, "%s%s:\n", em->dp, v->name);
         if (v->init)
+        {
             emit_bytes(em, v->init, v->size);
+        }
         else
+        {
             out(em, "        .space %lu\n", (unsigned long)v->size);
+        }
         pos = v->offset + v->size;
     }
-    if (after) {
+    if (after)
+    {
         em->late = em->text;
         em->late_len = em->len;
         em->late_cap = em->cap;
@@ -1653,7 +1963,7 @@ static void emit_data(emitter *em, uint32_t after)
 static void emit_unit(emitter *em, const ir_unit *unit)
 {
     size_t r;
-    uint32_t routines_done = 0;     /* routines of the module written so far */
+    uint32_t routines_done = 0; /* routines of the module written so far */
 
     em->unit = unit;
     free(em->text_done);
@@ -1661,16 +1971,20 @@ static void emit_unit(emitter *em, const ir_unit *unit)
     free(em->const_done);
     em->const_done = calloc(unit->nvars + 1, 1);
     if (!em->text_done || !em->const_done)
+    {
         limit_hit("out of memory");
-    if (em->module) {
+    }
+    if (em->module)
+    {
         snprintf(em->dp, sizeof em->dp, "d%d_", em->module + 1);
         snprintf(em->pp, sizeof em->pp, "p%d_", em->module + 1);
-    } else {
+    }
+    else
+    {
         strcpy(em->dp, "d_");
         strcpy(em->pp, "p_");
     }
-    out(em, "# ND-500 code for PLANC module %s - made by the new PLANC compiler\n",
-        unit->module);
+    out(em, "# ND-500 code for PLANC module %s - made by the new PLANC compiler\n", unit->module);
     /* Every name that lies in another module is declared before it is used. nd500-as
      * takes a name it has not seen for an outside one by itself, but with such a name in
      * an expression it has a fault: "w1 =: LEN-4(r2)" with LEN neither defined nor
@@ -1687,13 +2001,21 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         size_t i;
         char ln[64];
         for (i = 0; i < unit->nvars; i++)
+        {
             if (unit->vars[i].external || unit->vars[i].exported)
-                out(em, "        .globl nddrf_%s\n",       /* N18: see var_name */
+            {
+                out(em, "        .globl nddrf_%s\n", /* N18: see var_name */
                     link_name(unit->vars[i].name, unit->vars[i].alias, ln, sizeof ln));
+            }
+        }
         for (i = 0; i < unit->nroutines; i++)
+        {
             if (unit->routines[i].external || unit->routines[i].exported)
-                out(em, "        .globl ndref_%s\n",       /* N18: see var_name */
+            {
+                out(em, "        .globl ndref_%s\n", /* N18: see var_name */
                     link_name(unit->routines[i].name, unit->routines[i].alias, ln, sizeof ln));
+            }
+        }
     }
     emit_data(em, 0);
     /*
@@ -1711,7 +2033,7 @@ static void emit_unit(emitter *em, const ir_unit *unit)
      * Evidence / limit: as at var_name - docs/ndlink/link-information-format.md, probes
      *   LK01 to LK03; the name planc_sync is a contract with src/ndlink.
      */
-    out(em, "planc_sync%u_d:\n", em->sync);             /* N18: the data up to here ... */
+    out(em, "planc_sync%u_d:\n", em->sync); /* N18: the data up to here ... */
     /* nd500-as pads the code and the data of an object to an even length; the real
      * compiler's module has its true length (the smallest probe, GEN04: 23 bytes of code
      * from the real compiler, 24 from the assembler - one header byte in the :DOM). The
@@ -1721,8 +2043,9 @@ static void emit_unit(emitter *em, const ir_unit *unit)
      * length (aout_true_length in src/ndlink/link.c). The assembler's rounding itself
      * stays, BUGS.md C5. */
     out(em, "        .text\n");
-    out(em, "planc_sync%u_t:\n", em->sync++);           /* N18: ... lies in front of this text */
-    for (r = 0; r < unit->nroutines; r++) {
+    out(em, "planc_sync%u_t:\n", em->sync++); /* N18: ... lies in front of this text */
+    for (r = 0; r < unit->nroutines; r++)
+    {
         const ir_routine *rt = &unit->routines[r];
         const ir_stmt *s;
         int ends_with_return = 0;
@@ -1730,12 +2053,14 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         size_t head_len = em->len, head_cap = em->cap, body_len;
         uint32_t demand;
 
-        if (rt->outer || rt->external)  /* inside the routine around it (CP 2.4), or in
+        if (rt->outer || rt->external) /* inside the routine around it (CP 2.4), or in
                                            another module (CP 1.6) */
+        {
             continue;
+        }
         /* The body is made first, into a buffer of its own: the stack demand that the
          * entry instruction states is only known when the body is done. */
-        em->head = head;                /* kept where the way out after a limit finds it */
+        em->head = head; /* kept where the way out after a limit finds it */
         em->text = NULL;
         em->len = em->cap = 0;
         em->rt = rt;
@@ -1744,28 +2069,31 @@ static void emit_unit(emitter *em, const ir_unit *unit)
          * written with an offset from TEMP_VIRTUAL up until the body is done */
         frame_plan(em, rt);
         em->temp_base = TEMP_VIRTUAL;
-        routine_begin(em, rt);          /* the register memory starts empty (regs.inc) */
+        routine_begin(em, rt); /* the register memory starts empty (regs.inc) */
         em->nests = 0;
         em->npieces = em->nopen = em->nin = 0;
         em->next_id = em->nregions;
         em->nest_skip = NULL;
         em->prev = NULL;
-        for (s = rt->body; s; s = s->next) {
+        for (s = rt->body; s; s = s->next)
+        {
             gen_statement(em, s);
             /* a CASE written as a jump through a table: the compares and jumps that say
              * the same are left out (ir.h, IRS_CASE; regs.inc, val_statement) */
             if (s->kind == IRS_CASE && s->chain_end)
+            {
                 s = s->chain_end;
+            }
             pool_flush(em);
             ends_with_return = s->kind == IRS_RETURN || s->kind == IRS_ERRETURN;
         }
         body = em->text;
         body_len = em->len;
-        em->head = NULL;                /* the head is the text again */
+        em->head = NULL; /* the head is the text again */
         em->text = head;
         em->len = head_len;
         em->cap = head_cap;
-        demand = (em->real_base + em->temp_top + 3u) / 4u * 4u;   /* temp_new */
+        demand = (em->real_base + em->temp_top + 3u) / 4u * 4u; /* temp_new */
 
         /*
          * A ROUTINE INSIDE A ROUTINE LIES IN FRONT OF THE ENTRY OF THE ROUTINE AROUND IT
@@ -1785,80 +2113,100 @@ static void emit_unit(emitter *em, const ir_unit *unit)
          * Limit: only the place of the code moves; no instruction is another one.
          */
         em->pre = NULL;
-        if (em->npieces) {
+        if (em->npieces)
+        {
             size_t pre_len = 0, keep = 0, at = 0;
             int k, j;
             /* the size of the pieces: every one without the pieces inside it */
             for (k = 0; k < em->npieces; k++)
+            {
                 pre_len += em->nest_to[k] - em->nest_from[k];
+            }
             em->pre = malloc(pre_len + 1);
-            if (!em->pre) {
-                em->raw = body;         /* given back by the way out */
+            if (!em->pre)
+            {
+                em->raw = body; /* given back by the way out */
                 limit_hit("out of memory");
             }
             pre_len = 0;
-            for (k = 0; k < em->npieces; k++) {
+            for (k = 0; k < em->npieces; k++)
+            {
                 /* the text of piece k, less each piece that lies inside it (they are
                  * written on their own, and ended before k did: j < k) */
                 size_t from = em->nest_from[k], to = em->nest_to[k], cur = from;
-                for (;;) {
+                for (;;)
+                {
                     size_t nxt = to, nto = to;
                     int found = 0;
                     for (j = 0; j < k; j++)
+                    {
                         if (em->nest_from[j] >= cur && em->nest_to[j] <= to &&
-                            (!found || em->nest_from[j] < nxt)) {
+                            (!found || em->nest_from[j] < nxt))
+                        {
                             nxt = em->nest_from[j];
                             nto = em->nest_to[j];
                             found = 1;
                         }
+                    }
                     memcpy(em->pre + pre_len, body + cur, nxt - cur);
                     pre_len += nxt - cur;
                     if (!found)
+                    {
                         break;
+                    }
                     cur = nto;
                 }
             }
             /* the body: everything but the pieces of the first level, which end in the
              * order they stand in the body */
-            for (k = 0; k < em->npieces; k++) {
+            for (k = 0; k < em->npieces; k++)
+            {
                 if (!em->nest_top[k])
+                {
                     continue;
+                }
                 memmove(body + keep, body + at, em->nest_from[k] - at);
                 keep += em->nest_from[k] - at;
                 at = em->nest_to[k];
             }
             memmove(body + keep, body + at, body_len - at);
             body_len = keep + (body_len - at);
-            em->raw = body;             /* given back by the way out after a limit */
+            em->raw = body; /* given back by the way out after a limit */
             frame_rewrite_text(em, rt, em->pre, pre_len);
             em->raw = NULL;
             free(em->pre);
             em->pre = NULL;
         }
 
-        if (rt->is_main) {
+        if (rt->is_main)
+        {
             out(em, "        .globl planc_start\n");
             out(em, "planc_start:\n");
             out(em, "%s%s:\n", em->pp, rt->name);
             /* PROGRAM + INISTACK are one instruction, INIT: the stack array, the stack
              * demand of the main program as a word, the size of the array as a halfword
              * (CP 2.1). */
-            out(em, "        init %s%s,$%lu:w,$%lu:%s\n", em->dp, rt->stack->name, (unsigned long)demand,
-                (unsigned long)rt->stack->size, rt->stack->size <= 32767 ? "h" : "w");
-        } else {
+            out(em, "        init %s%s,$%lu:w,$%lu:%s\n", em->dp, rt->stack->name,
+                (unsigned long)demand, (unsigned long)rt->stack->size,
+                rt->stack->size <= 32767 ? "h" : "w");
+        }
+        else
+        {
             /* ENTS with the stack demand as a word constant; a routine with an in-value
              * stores it on entry (CP 2.2) */
-            if (rt->exported) {         /* called from other modules: link_name() */
+            if (rt->exported)
+            { /* called from other modules: link_name() */
                 char ln[64];
                 link_name(rt->name, rt->alias, ln, sizeof ln);
                 out(em, "        .globl %s\n", ln);
                 out(em, "%s:\n", ln);
             }
             {
-                char own[160];          /* own_routine_name: an operator name is spelt out */
+                char own[160]; /* own_routine_name: an operator name is spelt out */
                 out(em, "%s:\n", own_routine_name(em, rt->name, own, sizeof own));
             }
-            if (rt->stack) {
+            if (rt->stack)
+            {
                 /* a stack of its own: ENTM with the array, the stack demand and the
                  * size of the array, as INIT has them (CP 2.1, probe GEN34); then the
                  * parameters and the value slot are fetched from where the caller put
@@ -1866,23 +2214,33 @@ static void emit_unit(emitter *em, const ir_unit *unit)
                 out(em, "        entm %s%s,$%lu:w,$%lu:%s\n", em->dp, rt->stack->name,
                     (unsigned long)demand, (unsigned long)rt->stack->size,
                     rt->stack->size <= 32767 ? "h" : "w");
-                if (rt->param_bytes) {
+                if (rt->param_bytes)
+                {
                     out(em, "        r := b.0\n");
                     out(em, "        r := r.8\n");
                     out(em, "        by bmove r.20,b.20,$%lu\n", (unsigned long)rt->param_bytes);
                 }
-            } else
+            }
+            else
+            {
                 out(em, "        ents $%lu:w\n", (unsigned long)demand);
+            }
             if (rt->in_slot >= 0)
+            {
                 out(em, "        %s =: b.%ld\n", r1(rt->in_size), (long)rt->in_slot);
+            }
         }
-        em->raw = body;                 /* given back by frame_rewrite, or by the way
+        em->raw = body; /* given back by frame_rewrite, or by the way
                                            out after a limit */
         frame_rewrite(em, rt, body_len);
         if (rt->is_main)
-            out(em, "        call 0xf8000000,$0\n");     /* the end of the program (CP 2.1) */
+        {
+            out(em, "        call 0xf8000000,$0\n"); /* the end of the program (CP 2.1) */
+        }
         else if (!ends_with_return && !rt->end_unreached)
-            leave(em, "ret");                            /* ENDROUTINE (CP 2.2) */
+        {
+            leave(em, "ret"); /* ENDROUTINE (CP 2.2) */
+        }
         /* (rt->end_unreached: the routine ends with a CASE no way leads out of - ir.h,
          * and case_never_falls_out in src/fe/lower.c; probe BE09 line 32) */
         /*
@@ -1905,7 +2263,7 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         em->label_base += rt->nlabels;
         /* the data-elements declared between this routine and the next: emit_data */
         emit_data(em, ++routines_done);
-        {                               /* N18: text up to here, then data up to here
+        { /* N18: text up to here, then data up to here
                                            (THE ORDER MARKS above) */
             char mark[48];
             out(em, "planc_sync%u_t:\n", em->sync);
@@ -1914,7 +2272,8 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         }
     }
     /* the literals and descriptors of this module's code, behind its data-elements */
-    if (em->late_len) {
+    if (em->late_len)
+    {
         out(em, "        .data\n");
         grow(&em->text, &em->len, &em->cap, em->late, em->late_len);
         em->late_len = 0;
@@ -1934,13 +2293,13 @@ char *nd500_emit_facts(const ir_unit *unit, size_t *len, ir_facts *facts)
 
 char *nd500_emit(const ir_unit *unit, size_t *len)
 {
-    static emitter ems;                 /* static: it must keep its value over the longjmp */
+    static emitter ems; /* static: it must keep its value over the longjmp */
     /* The two arguments are copied to static variables BEFORE setjmp and only these
      * copies are read after it. A local or an argument that lives in a register over
      * a setjmp may have an old value after longjmp; GCC says so with -Wclobbered
      * (BUGS.md H10, GCC 16 -O2). Static storage is not in a register. */
     static const ir_unit *run_unit;
-    static size_t        *run_len;
+    static size_t *run_len;
     emitter *em = &ems;
 
     run_unit = unit;
@@ -1949,14 +2308,15 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
     sym_em = em;
     limit_line = 0;
     limit_armed = 1;
-    if (setjmp(limit_way_back)) {
+    if (setjmp(limit_way_back))
+    {
         /* a limit of the back end was hit (limit_hit): the message is printed; give
          * the buffers back and end the compile of this file */
         limit_armed = 0;
         free(em->text);
-        free(em->head);                 /* set aside while a routine body was made */
-        free(em->raw);                  /* the body frame_rewrite was reading */
-        free(em->pre);                  /* the routines inside the routine being written */
+        free(em->head); /* set aside while a routine body was made */
+        free(em->raw);  /* the body frame_rewrite was reading */
+        free(em->pre);  /* the routines inside the routine being written */
         free(em->hid_slot);
         free(em->hid_region);
         free(em->hid_real);
@@ -1965,19 +2325,26 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
         free(em->pend_desc);
         free(em->text_done);
         free(em->const_done);
-        if (em->rm) {
+        if (em->rm)
+        {
             free(em->rm->lab);
             while (em->rm->ncases > 0)
+            {
                 free(em->rm->cases[--em->rm->ncases].text);
+            }
             free(em->rm);
         }
         memset(em, 0, sizeof *em);
         if (run_len)
+        {
             *run_len = 0;
+        }
         return NULL;
     }
     for (; run_unit; run_unit = run_unit->next)
+    {
         emit_unit(em, run_unit);
+    }
     /*
      * WHERE THE CODE AND THE DATA END
      *
@@ -1991,7 +2358,8 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
      *   them. BUGS.md C5 (the assembler's rounding itself is not ours to change).
      */
     out(em, "        .text\nplanc_text_end:\n        .data\nplanc_data_end:\n");
-    if (em->rm) {
+    if (em->rm)
+    {
         free(em->rm->lab);
     }
     free(em->rm);
@@ -2017,10 +2385,11 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
      *   computes. BUGS.md C7 (a jump over more than 32767 bytes is refused).
      */
     {
-        char   why[700];
+        char why[700];
         size_t sized_len = 0;
-        char  *sized = nd500_size_jumps(em->text, em->len, &sized_len, why, sizeof why);
-        if (!sized) {
+        char *sized = nd500_size_jumps(em->text, em->len, &sized_len, why, sizeof why);
+        if (!sized)
+        {
             /* A line the pass cannot size is a fault of this back end, and it ends the
              * COMPILE, not the process: the message says which line, no text is given
              * back and the driver ends with a non-zero status. Until 2026-10-12 this
@@ -2029,7 +2398,9 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
             fprintf(stderr, "%s\n", why);
             free(em->text);
             if (run_len)
+            {
                 *run_len = 0;
+            }
             return NULL;
         }
         free(em->text);
@@ -2037,6 +2408,8 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
         em->len = sized_len;
     }
     if (run_len)
+    {
         *run_len = em->len;
+    }
     return em->text;
 }

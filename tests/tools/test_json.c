@@ -17,23 +17,25 @@ static int refused(const char *text)
 {
     const char *why = NULL;
     json_value *v = json_parse(text, strlen(text), &why, NULL);
-    int         bad = v == NULL && why != NULL;
+    int bad = v == NULL && why != NULL;
     json_free(v);
     return bad;
 }
 
 static void buffer_grows(void)
 {
-    sbuf   b;
-    int    i;
+    sbuf b;
+    int i;
     size_t len = 0;
-    char  *taken;
+    char *taken;
 
     sbuf_init(&b);
-    CHECK_STR(b.data, "");                  /* a C string from the start */
+    CHECK_STR(b.data, ""); /* a C string from the start */
     CHECK_INT(b.len, 0);
     for (i = 0; i < 1000; i++)
+    {
         sbuf_addf(&b, "%d,", i);
+    }
     sbuf_adds(&b, "end");
     sbuf_addc(&b, '!');
     CHECK_INT(b.failed, 0);
@@ -42,10 +44,10 @@ static void buffer_grows(void)
     CHECK_STR(b.data + b.len - 8, "999,end!");
     taken = sbuf_take(&b, &len);
     CHECK_INT(len, 10 * 2 + 90 * 3 + 900 * 4 + 4);
-    CHECK_INT(b.len, 0);                    /* empty again, and usable */
+    CHECK_INT(b.len, 0); /* empty again, and usable */
     CHECK_STR(b.data, "");
     free(taken);
-    taken = sbuf_take(&b, &len);            /* taking an empty buffer gives "" */
+    taken = sbuf_take(&b, &len); /* taking an empty buffer gives "" */
     CHECK_STR(taken, "");
     free(taken);
     sbuf_free(&b);
@@ -78,7 +80,7 @@ static void writes_escapes(void)
 static void reads_plain_values(void)
 {
     json_value *v;
-    long        n = 0;
+    long n = 0;
 
     v = parse(" null ");
     CHECK(v != NULL && v->type == JSON_NULL);
@@ -92,16 +94,18 @@ static void reads_plain_values(void)
 
     v = parse("-12");
     CHECK(v != NULL && v->type == JSON_NUMBER);
-    if (v != NULL) {
+    if (v != NULL)
+    {
         CHECK(json_integer(v, &n));
         CHECK_INT(n, -12);
-        CHECK_STR(v->string, "-12");        /* kept as written, for sending an id back */
+        CHECK_STR(v->string, "-12"); /* kept as written, for sending an id back */
     }
     json_free(v);
 
     v = parse("1.50e+2");
     CHECK(v != NULL && v->type == JSON_NUMBER);
-    if (v != NULL) {
+    if (v != NULL)
+    {
         CHECK(v->number == 150.0);
         CHECK_STR(v->string, "1.50e+2");
         CHECK(json_integer(v, &n));
@@ -110,10 +114,10 @@ static void reads_plain_values(void)
     json_free(v);
 
     v = parse("0.5");
-    CHECK(v != NULL && !json_integer(v, &n));       /* has a fraction */
+    CHECK(v != NULL && !json_integer(v, &n)); /* has a fraction */
     json_free(v);
     v = parse("1e30");
-    CHECK(v != NULL && !json_integer(v, &n));       /* does not fit */
+    CHECK(v != NULL && !json_integer(v, &n)); /* does not fit */
     json_free(v);
 
     v = parse("\"plain\"");
@@ -146,14 +150,15 @@ static void reads_string_escapes(void)
     v = parse("\"\\uDE00x\"");
     CHECK_STR(json_str(v), "\357\277\275x");
     json_free(v);
-    v = parse("\"\\uD83D\\u0041\"");        /* high surrogate, then an ordinary escape */
+    v = parse("\"\\uD83D\\u0041\""); /* high surrogate, then an ordinary escape */
     CHECK_STR(json_str(v), "\357\277\275A");
     json_free(v);
 
     /* \u0000 is kept: the length says so. */
     v = parse("\"a\\u0000b\"");
     CHECK(v != NULL && v->type == JSON_STRING);
-    if (v != NULL) {
+    if (v != NULL)
+    {
         CHECK_INT(v->string_len, 3);
         CHECK(memcmp(v->string, "a\0b", 4) == 0);
     }
@@ -167,17 +172,19 @@ static void reads_string_escapes(void)
 
 static void reads_arrays_and_objects(void)
 {
-    json_value       *v;
+    json_value *v;
     const json_value *x;
-    long              n = 0;
+    long n = 0;
 
     v = parse("{ \"a\" : [1, 2 , {\"b\":null}], \"c\":{}, \"d\":[], \"a\":\"second\" }");
     CHECK(v != NULL && v->type == JSON_OBJECT);
-    if (v != NULL) {
+    if (v != NULL)
+    {
         CHECK_INT(v->count, 4);
-        x = json_get(v, "a");               /* the first of two keys "a" */
+        x = json_get(v, "a"); /* the first of two keys "a" */
         CHECK(x != NULL && x->type == JSON_ARRAY && x->count == 3);
-        if (x != NULL && x->type == JSON_ARRAY && x->count == 3) {
+        if (x != NULL && x->type == JSON_ARRAY && x->count == 3)
+        {
             CHECK(json_integer(x->items[1], &n) && n == 2);
             CHECK(json_get(x->items[2], "b") != NULL);
             CHECK(json_get(x->items[2], "b")->type == JSON_NULL);
@@ -199,7 +206,7 @@ static void reads_arrays_and_objects(void)
 static void refuses_what_is_not_json(void)
 {
     const char *why = NULL;
-    size_t      at = 0;
+    size_t at = 0;
 
     CHECK(refused(""));
     CHECK(refused("   "));
@@ -216,7 +223,7 @@ static void refuses_what_is_not_json(void)
     CHECK(refused("\"\\u12\""));
     CHECK(refused("\"\\u12G4\""));
     CHECK(refused("\"\\uD83D\\uZZZZ\""));
-    CHECK(refused("\"line\nbreak\""));      /* a raw control character */
+    CHECK(refused("\"line\nbreak\"")); /* a raw control character */
     CHECK(refused("01"));
     CHECK(refused("-"));
     CHECK(refused("1."));
@@ -225,7 +232,7 @@ static void refuses_what_is_not_json(void)
     CHECK(refused(".5"));
     CHECK(refused("tru"));
     CHECK(refused("nulll"));
-    CHECK(refused("1 2"));                  /* text after the value */
+    CHECK(refused("1 2")); /* text after the value */
     CHECK(refused("{} x"));
     CHECK(refused("'single'"));
 
@@ -237,15 +244,20 @@ static void refuses_what_is_not_json(void)
 
 static void refuses_deep_nesting_without_crashing(void)
 {
-    enum { DEEP = 100000 };
-    char       *text = (char *)malloc(DEEP + 1);
+    enum
+    {
+        DEEP = 100000
+    };
+    char *text = (char *)malloc(DEEP + 1);
     json_value *v;
-    char        ok[2 * 50 + 1];
-    int         i;
+    char ok[2 * 50 + 1];
+    int i;
 
     CHECK(text != NULL);
     if (text == NULL)
+    {
         return;
+    }
     memset(text, '[', DEEP);
     text[DEEP] = 0;
     v = json_parse(text, DEEP, NULL, NULL);
@@ -254,8 +266,9 @@ static void refuses_deep_nesting_without_crashing(void)
     free(text);
 
     /* Fifty deep is fine. */
-    for (i = 0; i < 50; i++) {
-        ok[i]      = '[';
+    for (i = 0; i < 50; i++)
+    {
+        ok[i] = '[';
         ok[99 - i] = ']';
     }
     ok[100] = 0;
@@ -267,18 +280,21 @@ static void refuses_deep_nesting_without_crashing(void)
 /* What the writer writes, the reader reads back: every byte value in one string. */
 static void write_then_read(void)
 {
-    char        all[256];
-    sbuf        b;
+    char all[256];
+    sbuf b;
     json_value *v;
-    int         i;
+    int i;
 
     for (i = 0; i < 256; i++)
+    {
         all[i] = (char)i;
+    }
     sbuf_init(&b);
     json_write_string(&b, all, sizeof all);
     v = json_parse(b.data, b.len, NULL, NULL);
     CHECK(v != NULL && v->type == JSON_STRING);
-    if (v != NULL && v->type == JSON_STRING) {
+    if (v != NULL && v->type == JSON_STRING)
+    {
         CHECK_INT(v->string_len, 256);
         CHECK(v->string_len == 256 && memcmp(v->string, all, 256) == 0);
     }
@@ -290,17 +306,19 @@ static void write_then_read(void)
 static void survives_random_bytes(void)
 {
     static const char alphabet[] = "{}[]\",:\\ux0159eE+-. \ntfalsrn\001\377";
-    unsigned long     seed = 12345;
-    int               round;
+    unsigned long seed = 12345;
+    int round;
 
-    for (round = 0; round < 20000; round++) {
-        char        text[64];
-        size_t      n, i;
+    for (round = 0; round < 20000; round++)
+    {
+        char text[64];
+        size_t n, i;
         json_value *v;
 
         seed = seed * 1103515245UL + 12345UL;
         n = (size_t)((seed >> 16) % sizeof text);
-        for (i = 0; i < n; i++) {
+        for (i = 0; i < n; i++)
+        {
             seed = seed * 1103515245UL + 12345UL;
             text[i] = alphabet[(seed >> 16) % (sizeof alphabet - 1)];
         }
@@ -311,14 +329,13 @@ static void survives_random_bytes(void)
 }
 
 const ttest_case json_cases[] = {
-    { "json.buffer_grows", buffer_grows },
-    { "json.writes_escapes", writes_escapes },
-    { "json.reads_plain_values", reads_plain_values },
-    { "json.reads_string_escapes", reads_string_escapes },
-    { "json.reads_arrays_and_objects", reads_arrays_and_objects },
-    { "json.refuses_what_is_not_json", refuses_what_is_not_json },
-    { "json.refuses_deep_nesting_without_crashing", refuses_deep_nesting_without_crashing },
-    { "json.write_then_read", write_then_read },
-    { "json.survives_random_bytes", survives_random_bytes },
-    { NULL, NULL }
-};
+    {"json.buffer_grows", buffer_grows},
+    {"json.writes_escapes", writes_escapes},
+    {"json.reads_plain_values", reads_plain_values},
+    {"json.reads_string_escapes", reads_string_escapes},
+    {"json.reads_arrays_and_objects", reads_arrays_and_objects},
+    {"json.refuses_what_is_not_json", refuses_what_is_not_json},
+    {"json.refuses_deep_nesting_without_crashing", refuses_deep_nesting_without_crashing},
+    {"json.write_then_read", write_then_read},
+    {"json.survives_random_bytes", survives_random_bytes},
+    {NULL, NULL}};

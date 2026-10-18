@@ -30,10 +30,11 @@
 /* How a sleep ended. The numbers are the restart causes of monitor call 267B
  * (SINTRAN III Monitor Calls, TimeOut): 0 the time elapsed, 1 a break restarted the
  * program, -1 the program was scheduled again. */
-enum planc_wake {
-    PLANC_WAKE_ELAPSED = 0,     /* the time ran out                                    */
-    PLANC_WAKE_KEY = 1,         /* a byte arrived on standard input (a break)          */
-    PLANC_WAKE_BELL = -1        /* a watched descriptor became readable (a message)    */
+enum planc_wake
+{
+    PLANC_WAKE_ELAPSED = 0, /* the time ran out                                    */
+    PLANC_WAKE_KEY = 1,     /* a byte arrived on standard input (a break)          */
+    PLANC_WAKE_BELL = -1    /* a watched descriptor became readable (a message)    */
 };
 
 /* One byte of standard input, waiting for it. -1 at the end of the input. */

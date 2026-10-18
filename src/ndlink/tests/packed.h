@@ -29,10 +29,10 @@
 #include <stdio.h>
 #include <string.h>
 
-#define PACKED_MAGIC "NDDOMPK1"
-#define PACKED_MAGIC_BYTES   8u    /* length of PACKED_MAGIC                              */
-#define PACKED_HEADER_BYTES  12u   /* magic (8) + length of the real file (4)             */
-#define PACKED_STRETCH_HEAD  8u    /* offset (4) + count (4) in front of each stretch     */
+#define PACKED_MAGIC        "NDDOMPK1"
+#define PACKED_MAGIC_BYTES  8u  /* length of PACKED_MAGIC                              */
+#define PACKED_HEADER_BYTES 12u /* magic (8) + length of the real file (4)             */
+#define PACKED_STRETCH_HEAD 8u  /* offset (4) + count (4) in front of each stretch     */
 
 static uint32_t packed_be32(const uint8_t *p)
 {
@@ -40,12 +40,13 @@ static uint32_t packed_be32(const uint8_t *p)
 }
 
 /* Report one byte that differs; the first `show` are printed. */
-static void packed_report(unsigned long *n, unsigned show, size_t at, unsigned ours,
-                          unsigned real)
+static void packed_report(unsigned long *n, unsigned show, size_t at, unsigned ours, unsigned real)
 {
     if (*n < show)
-        printf("    byte %lXH is %02X, the real linker wrote %02X\n", (unsigned long)at,
-               ours, real);
+    {
+        printf("    byte %lXH is %02X, the real linker wrote %02X\n", (unsigned long)at, ours,
+               real);
+    }
     (*n)++;
 }
 
@@ -54,47 +55,62 @@ static void packed_report(unsigned long *n, unsigned show, size_t at, unsigned o
  * bytes that differ (a file of another length counts as one more), or (unsigned long)-1
  * if the packed file is not in the format. Prints the first `show` differences.
  */
-static unsigned long packed_differences(const uint8_t *file, size_t len,
-                                        const uint8_t *packed, size_t packed_len,
-                                        unsigned show)
+static unsigned long packed_differences(const uint8_t *file, size_t len, const uint8_t *packed,
+                                        size_t packed_len, unsigned show)
 {
     unsigned long n = 0;
-    size_t        p = PACKED_HEADER_BYTES, pos = 0, i;
-    uint32_t      real_len;
+    size_t p = PACKED_HEADER_BYTES, pos = 0, i;
+    uint32_t real_len;
 
     if (packed_len < PACKED_HEADER_BYTES || memcmp(packed, PACKED_MAGIC, PACKED_MAGIC_BYTES) != 0)
+    {
         return (unsigned long)-1;
+    }
     real_len = packed_be32(packed + PACKED_MAGIC_BYTES);
-    if (len != real_len) {
+    if (len != real_len)
+    {
         printf("    the file is %lu bytes long, the real one %lu\n", (unsigned long)len,
                (unsigned long)real_len);
         n++;
     }
-    while (p < packed_len) {
+    while (p < packed_len)
+    {
         uint32_t off, count;
         if (packed_len - p < PACKED_STRETCH_HEAD)
+        {
             return (unsigned long)-1;
-        off   = packed_be32(packed + p);
-        count = packed_be32(packed + p + 4);   /* the count follows the offset */
+        }
+        off = packed_be32(packed + p);
+        count = packed_be32(packed + p + 4); /* the count follows the offset */
         p += PACKED_STRETCH_HEAD;
-        if (off < pos || count > packed_len - p || off > real_len ||
-            count > real_len - off)
+        if (off < pos || count > packed_len - p || off > real_len || count > real_len - off)
+        {
             return (unsigned long)-1;
+        }
         /* zero in the real file from `pos` to `off` */
-        for (i = pos; i < off && i < len; i++) {
+        for (i = pos; i < off && i < len; i++)
+        {
             if (file[i] != 0)
+            {
                 packed_report(&n, show, i, file[i], 0);
+            }
         }
-        for (i = 0; i < count && off + i < len; i++) {
+        for (i = 0; i < count && off + i < len; i++)
+        {
             if (file[off + i] != packed[p + i])
+            {
                 packed_report(&n, show, off + i, file[off + i], packed[p + i]);
+            }
         }
-        p  += count;
+        p += count;
         pos = (size_t)off + count;
     }
-    for (i = pos; i < len; i++) {
+    for (i = pos; i < len; i++)
+    {
         if (file[i] != 0)
+        {
             packed_report(&n, show, i, file[i], 0);
+        }
     }
     return n;
 }

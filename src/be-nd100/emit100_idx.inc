@@ -44,37 +44,61 @@
  * the second load is not a data-element) - never remembered here.
  */
 
-enum { XK_INDEX = XK_VALUE + 1 };       /* emitter.xk: X holds the data-element xk_var */
+enum
+{
+    XK_INDEX = XK_VALUE + 1
+}; /* emitter.xk: X holds the data-element xk_var */
 
 /* 1 if the line may store into the one-word place v. */
 static int idx_may_change(const emitter *em, const item *it, const ir_var *v)
 {
     int d, n;
-    if (it->kind == IT_REF) {
+    if (it->kind == IT_REF)
+    {
         if (strcmp(it->op, "sta i") == 0 || strcmp(it->op, "stz i") == 0 ||
             strcmp(it->op, "std i") == 0 || strcmp(it->op, "stf i") == 0)
+        {
             return content_var(em, it->n) == NULL || content_var(em, it->n) == v;
-        return 0;               /* "sta ,x i": into an array element - see LIMIT */
+        }
+        return 0; /* "sta ,x i": into an array element - see LIMIT */
     }
     if (it->kind != IT_INSN)
+    {
         return 0;
-    if (pk_may_change(em, it->op, v, 1) >= 0)   /* STT, a bit stored: emit100_packed.inc */
+    }
+    if (pk_may_change(em, it->op, v, 1) >= 0) /* STT, a bit stored: emit100_packed.inc */
+    {
         return pk_may_change(em, it->op, v, 1);
-    if (starts(it->op, "sta i ,b ") || starts(it->op, "stz i ,b ") ||
-        starts(it->op, "std i ,b ") || starts(it->op, "stf i ,b "))
-        return 1;               /* through an address in the stack element */
+    }
+    if (starts(it->op, "sta i ,b ") || starts(it->op, "stz i ,b ") || starts(it->op, "std i ,b ") ||
+        starts(it->op, "stf i ,b "))
+    {
+        return 1; /* through an address in the stack element */
+    }
     if (starts(it->op, "sta ,x i") || starts(it->op, "stz ,x i"))
-        return 0;               /* into an element of an array parameter - see LIMIT */
+    {
+        return 0; /* into an element of an array parameter - see LIMIT */
+    }
     if (starts(it->op, "sta ,x ") || starts(it->op, "stz ,x ") || starts(it->op, "std ,x ") ||
         starts(it->op, "stf ,x "))
-        return 1;               /* through X plus a number: not an element store */
-    n = starts(it->op, "stf ,b ") ? 3 : starts(it->op, "std ,b ") ? 2 :
-        starts(it->op, "sta ,b ") || starts(it->op, "stz ,b ") ? 1 : 0;
+    {
+        return 1; /* through X plus a number: not an element store */
+    }
+    n = starts(it->op, "stf ,b ")                                ? 3
+        : starts(it->op, "std ,b ")                              ? 2
+        : starts(it->op, "sta ,b ") || starts(it->op, "stz ,b ") ? 1
+                                                                 : 0;
     if (n == 0)
+    {
         return 0;
+    }
     for (d = atoi(it->op + 7); n > 0; n--, d++)
+    {
         if (frame_var(em, d) == v)
+        {
             return 1;
+        }
+    }
     return 0;
 }
 
@@ -91,7 +115,9 @@ static int idx_loses(const emitter *em, const item *it, const ir_var *v)
      * LIMIT: only makes this back end know less. COPY AD1 SX DA (v + 1) stands in
      * front of a store into v in every probe, which gives the memory up anyway. */
     if (it->kind == IT_INSN && strcmp(it->op, "copy sx da") == 0)
+    {
         return 1;
+    }
     return idx_may_change(em, it, v);
 }
 
@@ -100,9 +126,13 @@ static int idx_x_holds(const emitter *em, const ir_var *v)
 {
     size_t k;
     if (v == NULL || em->xk_rt != em->rt)
+    {
         return 0;
+    }
     if (em->xk == XK_INDEX && em->xk_var == v && em->xk_item < em->nitems)
-        return rec_scan(em, em->xk_item, em->nitems, XK_INDEX, v, idx_loses);  /* emit100_rec.inc */
+    {
+        return rec_scan(em, em->xk_item, em->nitems, XK_INDEX, v, idx_loses); /* emit100_rec.inc */
+    }
     /* RULE: the load of X that counts is not always the LAST one: a label behind an
      * unconditional jump takes what X held at the jumps that lead to it (rec_scan), and a
      * later load of X that stands in code reached only from there, a loop, does not
@@ -115,11 +145,16 @@ static int idx_x_holds(const emitter *em, const ir_var *v)
      * LIMIT: measured by that one place; only for an index that is a word of the frame
      * or a data-element, like the rule at the top. */
     for (k = em->nxl; k > 0; k--)
-        if (em->xl[k - 1].kind == XK_INDEX && em->xl[k - 1].var == v) {
+    {
+        if (em->xl[k - 1].kind == XK_INDEX && em->xl[k - 1].var == v)
+        {
             if (em->xl[k - 1].item >= em->nitems)
+            {
                 return 0;
+            }
             return rec_scan(em, em->xl[k - 1].item, em->nitems, XK_INDEX, v, idx_loses);
         }
+    }
     return 0;
 }
 

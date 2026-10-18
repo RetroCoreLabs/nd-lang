@@ -79,28 +79,30 @@
 #define AOUT_IMAGIC 0411u
 
 #define AOUT_HEADER_BYTES 32u
-#define AOUT_SYMBOL_BYTES 12u   /* a.out.h NLIST_SIZE */
-#define AOUT_RELOC_BYTES  8u    /* a.out.h AOUT_RELOC_DISK_SIZE */
+#define AOUT_SYMBOL_BYTES 12u /* a.out.h NLIST_SIZE */
+#define AOUT_RELOC_BYTES  8u  /* a.out.h AOUT_RELOC_DISK_SIZE */
 
 /* Offsets inside the 32-byte header (a.out.h aout_unpack_exec). */
-enum aout_header_offset {
-    AOUT_HDR_MAGIC  = 0,
-    AOUT_HDR_TEXT   = 4,
-    AOUT_HDR_DATA   = 8,
-    AOUT_HDR_BSS    = 12,
-    AOUT_HDR_SYMS   = 16,
-    AOUT_HDR_ENTRY  = 20,
+enum aout_header_offset
+{
+    AOUT_HDR_MAGIC = 0,
+    AOUT_HDR_TEXT = 4,
+    AOUT_HDR_DATA = 8,
+    AOUT_HDR_BSS = 12,
+    AOUT_HDR_SYMS = 16,
+    AOUT_HDR_ENTRY = 20,
     AOUT_HDR_TRSIZE = 24,
     AOUT_HDR_DRSIZE = 28
 };
 
 /* Offsets inside one 12-byte symbol (a.out.h aout_unpack_nlist). */
-enum aout_symbol_offset {
-    AOUT_SYM_STRX  = 0,   /* 4 bytes: offset of the name in the string table            */
-    AOUT_SYM_TYPE  = 4,   /* 1 byte:  n_type                                            */
-    AOUT_SYM_OTHER = 5,   /* 1 byte:  n_other, not read                                 */
-    AOUT_SYM_DESC  = 6,   /* 2 bytes: n_desc, not read                                  */
-    AOUT_SYM_VALUE = 8    /* 4 bytes: n_value                                           */
+enum aout_symbol_offset
+{
+    AOUT_SYM_STRX = 0,  /* 4 bytes: offset of the name in the string table            */
+    AOUT_SYM_TYPE = 4,  /* 1 byte:  n_type                                            */
+    AOUT_SYM_OTHER = 5, /* 1 byte:  n_other, not read                                 */
+    AOUT_SYM_DESC = 6,  /* 2 bytes: n_desc, not read                                  */
+    AOUT_SYM_VALUE = 8  /* 4 bytes: n_value                                           */
 };
 
 /* The first name of a string table starts behind its own 4-byte size field. */
@@ -108,59 +110,64 @@ enum aout_symbol_offset {
 
 /* Symbol types (a.out.h): the n_type byte. Bit 0 is the external (global) bit; bits 4..1
  * hold the kind (AOUT_N_TYPE); any of bits 7..5 set means a debugger (stab) symbol. */
-#define AOUT_N_UNDF 0x00u       /* kind 0: undefined, a reference to another file           */
-#define AOUT_N_ABS  0x02u       /* kind 1: absolute                                         */
-#define AOUT_N_TEXT 0x04u       /* kind 2: defined in the text                              */
-#define AOUT_N_DATA 0x06u       /* kind 3: defined in the data                              */
-#define AOUT_N_BSS  0x08u       /* kind 4: defined in the bss; ndlink refuses objects with bss */
-#define AOUT_N_EXT  0x01u       /* bit 0: external, visible to other files                  */
-#define AOUT_N_TYPE 0x1Eu       /* the bits that hold the type */
-#define AOUT_N_STAB 0xE0u       /* any of these set: a debugger symbol */
+#define AOUT_N_UNDF 0x00u /* kind 0: undefined, a reference to another file           */
+#define AOUT_N_ABS  0x02u /* kind 1: absolute                                         */
+#define AOUT_N_TEXT 0x04u /* kind 2: defined in the text                              */
+#define AOUT_N_DATA 0x06u /* kind 3: defined in the data                              */
+#define AOUT_N_BSS  0x08u /* kind 4: defined in the bss; ndlink refuses objects with bss */
+#define AOUT_N_EXT  0x01u /* bit 0: external, visible to other files                  */
+#define AOUT_N_TYPE 0x1Eu /* the bits that hold the type */
+#define AOUT_N_STAB 0xE0u /* any of these set: a debugger symbol */
 
 /* Offsets inside one 8-byte relocation record (a.out.h aout_unpack_reloc). */
-enum aout_reloc_offset {
-    AOUT_REL_ADDRESS = 0,   /* 4 bytes: r_address */
-    AOUT_REL_INFO    = 4    /* 4 bytes: r_info, laid out as enum aout_reloc_info */
+enum aout_reloc_offset
+{
+    AOUT_REL_ADDRESS = 0, /* 4 bytes: r_address */
+    AOUT_REL_INFO = 4     /* 4 bytes: r_info, laid out as enum aout_reloc_info */
 };
 
 /* The relocation info word r_info (the second 32-bit number of a relocation record). */
-enum aout_reloc_info {
-    AOUT_RI_SYMBOLNUM_SHIFT = 8,           /* bits 31..8: r_symbolnum                     */
-    AOUT_RI_SYMBOLNUM_MASK  = 0xFFFFFF,    /* 24 bits, after the shift                    */
-    AOUT_RI_PCREL_SHIFT     = 7,           /* bit 7: r_pcrel, 1 = relative to the place   */
-    AOUT_RI_LENGTH_SHIFT    = 5,           /* bits 6..5: r_length                         */
-    AOUT_RI_LENGTH_MASK     = 3,           /* 2 bits, after the shift                     */
-    AOUT_RI_EXTERN_SHIFT    = 4,           /* bit 4: r_extern, 1 = refers to a symbol     */
-    AOUT_RI_UNUSED_MASK     = 0xF          /* bits 3..0: not used, 0 in every real object */
+enum aout_reloc_info
+{
+    AOUT_RI_SYMBOLNUM_SHIFT = 8,       /* bits 31..8: r_symbolnum                     */
+    AOUT_RI_SYMBOLNUM_MASK = 0xFFFFFF, /* 24 bits, after the shift                    */
+    AOUT_RI_PCREL_SHIFT = 7,           /* bit 7: r_pcrel, 1 = relative to the place   */
+    AOUT_RI_LENGTH_SHIFT = 5,          /* bits 6..5: r_length                         */
+    AOUT_RI_LENGTH_MASK = 3,           /* 2 bits, after the shift                     */
+    AOUT_RI_EXTERN_SHIFT = 4,          /* bit 4: r_extern, 1 = refers to a symbol     */
+    AOUT_RI_UNUSED_MASK = 0xF          /* bits 3..0: not used, 0 in every real object */
 };
 
 /* r_length: the field is 1 << r_length bytes long. nd500-as writes only AOUT_RLEN_LONG
  * for the addresses the linker moves (measured, docs/ndlink/measurements.md section 12). */
-enum aout_reloc_length {
-    AOUT_RLEN_BYTE = 0,   /* one byte   */
-    AOUT_RLEN_WORD = 1,   /* two bytes  */
-    AOUT_RLEN_LONG = 2    /* four bytes */
+enum aout_reloc_length
+{
+    AOUT_RLEN_BYTE = 0, /* one byte   */
+    AOUT_RLEN_WORD = 1, /* two bytes  */
+    AOUT_RLEN_LONG = 2  /* four bytes */
 };
 
 /* The header (a.out.h struct exec). */
-typedef struct aout_header {
+typedef struct aout_header
+{
     uint32_t magic;
-    uint32_t text;     /* bytes of text; nd500-as rounds it up to an even number, adding
+    uint32_t text;   /* bytes of text; nd500-as rounds it up to an even number, adding
                           one zero byte (pass2.c: "(SEG_SIZE(T_SEG) + 1) & ~1")           */
-    uint32_t data;     /* bytes of data, rounded the same way                             */
-    uint32_t bss;      /* bytes of data that are only reserved, not in the file           */
-    uint32_t syms;     /* bytes of symbol table                                           */
-    uint32_t entry;    /* nd500-as always writes 4 here (pass2.c "hdr.a_entry = 4"); it
+    uint32_t data;   /* bytes of data, rounded the same way                             */
+    uint32_t bss;    /* bytes of data that are only reserved, not in the file           */
+    uint32_t syms;   /* bytes of symbol table                                           */
+    uint32_t entry;  /* nd500-as always writes 4 here (pass2.c "hdr.a_entry = 4"); it
                           says nothing about the program                                  */
-    uint32_t trsize;   /* bytes of text relocations                                       */
-    uint32_t drsize;   /* bytes of data relocations                                       */
+    uint32_t trsize; /* bytes of text relocations                                       */
+    uint32_t drsize; /* bytes of data relocations                                       */
 } aout_header;
 
 /* One symbol (a.out.h struct nlist_ondisk). */
-typedef struct aout_symbol {
-    const char *name;   /* in the string table, ended by a zero byte                      */
-    unsigned    type;   /* AOUT_N_...                                                     */
-    uint32_t    value;  /* text symbol: offset in this file's text. Data symbol: offset in
+typedef struct aout_symbol
+{
+    const char *name; /* in the string table, ended by a zero byte                      */
+    unsigned type;    /* AOUT_N_...                                                     */
+    uint32_t value;   /* text symbol: offset in this file's text. Data symbol: offset in
                            this file's DATA, counted from 0 - not from the end of the
                            text as in the classic format (measured).                      */
 } aout_symbol;
@@ -171,32 +178,34 @@ typedef struct aout_symbol {
  * 32-bit word with symbolnum in bits 31..8, pcrel in bit 7, length in bits 6..5, extern
  * in bit 4 and four unused bits.)
  */
-typedef struct aout_reloc {
-    uint32_t address;    /* offset of the field inside its own segment (text or data)     */
-    uint32_t symbolnum;  /* is_extern 1: index into the symbol table.
+typedef struct aout_reloc
+{
+    uint32_t address;   /* offset of the field inside its own segment (text or data)     */
+    uint32_t symbolnum; /* is_extern 1: index into the symbol table.
                             is_extern 0: the TYPE of the segment the field refers to,
                             AOUT_N_TEXT / AOUT_N_DATA / ..., with or without the external
                             bit (pass2.c proc_rel_file: "r_symbolnum is actually a n_type
                             for relocation")                                              */
-    unsigned pcrel;      /* 1: relative to the place of the field                         */
-    unsigned length;     /* 0 one byte, 1 two bytes, 2 four bytes                         */
-    unsigned is_extern;  /* 1: refers to a symbol this file does not define               */
-    unsigned pad;        /* the four unused bits                                          */
+    unsigned pcrel;     /* 1: relative to the place of the field                         */
+    unsigned length;    /* 0 one byte, 1 two bytes, 2 four bytes                         */
+    unsigned is_extern; /* 1: refers to a symbol this file does not define               */
+    unsigned pad;       /* the four unused bits                                          */
 } aout_reloc;
 
 /* An object file taken apart. The pointers point into the file buffer. */
-typedef struct aout_file {
-    aout_header    header;
+typedef struct aout_file
+{
+    aout_header header;
     const uint8_t *text;
     const uint8_t *data;
     const uint8_t *text_relocs;
     const uint8_t *data_relocs;
     const uint8_t *symbols;
-    const uint8_t *strings;       /* the string table, from its size field on */
-    size_t         nsymbols;
-    size_t         ntext_relocs;
-    size_t         ndata_relocs;
-    size_t         strings_size;
+    const uint8_t *strings; /* the string table, from its size field on */
+    size_t nsymbols;
+    size_t ntext_relocs;
+    size_t ndata_relocs;
+    size_t strings_size;
 } aout_file;
 
 /* 1 if the bytes start with the magic number of an nd500-as object. No NRF file can:

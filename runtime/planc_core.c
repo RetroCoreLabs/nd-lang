@@ -16,7 +16,7 @@ uint32_t planc_mem_top;
 uint32_t planc_w1, planc_w2, planc_w3, planc_tos;
 int planc_k;
 
-static uint32_t mem_room;               /* bytes allocated for planc_mem */
+static uint32_t mem_room; /* bytes allocated for planc_mem */
 
 /* Addresses from PLANC_FIRST_DATA on hold the data of modules.
  * The 256 bytes below it hold nothing a program declared, so NIL (0) is the address of
@@ -48,8 +48,8 @@ void planc_bad_address(uint32_t addr, uint32_t bytes)
     char text[160];
     snprintf(text, sizeof text,
              "the program used %lu byte(s) at address %lXH, which is outside its storage "
-             "(%lXH bytes)", (unsigned long)bytes, (unsigned long)addr,
-             (unsigned long)planc_mem_top);
+             "(%lXH bytes)",
+             (unsigned long)bytes, (unsigned long)addr, (unsigned long)planc_mem_top);
     planc_stop(text);
 }
 
@@ -57,7 +57,8 @@ void planc_protect_violation(uint32_t addr, uint32_t bytes)
 {
     planc_terminal_flush();
     fflush(stdout);
-    fprintf(stderr, "\nPROTECT VIOLATION\nplanc runtime: the program used %lu byte(s) at "
+    fprintf(stderr,
+            "\nPROTECT VIOLATION\nplanc runtime: the program used %lu byte(s) at "
             "address %lXH, below its storage (segment 0 on the machine)\n",
             (unsigned long)bytes, (unsigned long)addr);
     exit(PLANC_EXIT_PROTECT);
@@ -79,11 +80,15 @@ void planc_bad_return(uint32_t value)
 void planc_start(void)
 {
     if (planc_mem)
+    {
         return;
+    }
     mem_room = 1u << 16;
     planc_mem = calloc(mem_room, 1);
     if (!planc_mem)
+    {
         planc_stop("no memory for the storage of the program");
+    }
     planc_mem_top = FIRST_DATA;
     planc_clock_start();
 }
@@ -102,15 +107,22 @@ uint32_t planc_place(uint32_t bytes)
     at = (planc_mem_top + 3u) & ~3u;
     end = at + bytes;
     if (end < at || end > 0x7FFFFFFFu)
+    {
         planc_stop("the data of the program does not fit in the address space");
-    if (end > mem_room) {
+    }
+    if (end > mem_room)
+    {
         uint32_t want = mem_room;
         uint8_t *bigger;
         while (want < end)
+        {
             want *= 2u;
+        }
         bigger = realloc(planc_mem, want);
         if (!bigger)
+        {
             planc_stop("no memory for the storage of the program");
+        }
         memset(bigger + mem_room, 0, want - mem_room);
         planc_mem = bigger;
         mem_room = want;
@@ -122,7 +134,9 @@ uint32_t planc_place(uint32_t bytes)
 void planc_load(uint32_t addr, const uint8_t *image, uint32_t bytes)
 {
     if (bytes)
+    {
         memcpy(planc_at(addr, bytes), image, bytes);
+    }
 }
 
 /* BY BMOVE source,target,m (ND5 9249-9262): m bytes are moved, "Overlap is taken care
@@ -130,7 +144,9 @@ void planc_load(uint32_t addr, const uint8_t *image, uint32_t bytes)
 void planc_bmove(uint32_t source, uint32_t target, uint32_t bytes)
 {
     if (bytes)
+    {
         memmove(planc_at(target, bytes), planc_at(source, bytes), bytes);
+    }
 }
 
 /*
@@ -148,7 +164,9 @@ void planc_smove(uint32_t source, uint32_t source_len, uint32_t target, uint32_t
 {
     uint32_t n = source_len < target_len ? source_len : target_len;
     if (n)
+    {
         memmove(planc_at(target, n), planc_at(source, n), n);
+    }
     planc_k = source_len > target_len;
 }
 
@@ -160,7 +178,9 @@ void planc_smove(uint32_t source, uint32_t source_len, uint32_t target, uint32_t
 void planc_sfill(uint32_t target, uint32_t target_len, uint32_t value)
 {
     if (target_len)
+    {
         memset(planc_at(target, target_len), (int)(value & 0xFFu), target_len);
+    }
     planc_k = 1;
 }
 
@@ -173,11 +193,14 @@ void planc_sfill(uint32_t target, uint32_t target_len, uint32_t value)
 int planc_scopa(uint32_t a, uint32_t alen, uint32_t b, uint32_t blen, uint32_t pad)
 {
     uint32_t i, n = alen > blen ? alen : blen;
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < n; i++)
+    {
         uint32_t x = i < alen ? planc_ld1(a + i) : (pad & 0xFFu);
         uint32_t y = i < blen ? planc_ld1(b + i) : (pad & 0xFFu);
         if (x != y)
+        {
             return x < y ? -1 : 1;
+        }
     }
     return 0;
 }
@@ -189,11 +212,16 @@ int planc_scopa(uint32_t a, uint32_t alen, uint32_t b, uint32_t blen, uint32_t p
 void planc_sfill_wide(uint32_t target, uint32_t target_len, uint32_t size, uint32_t value)
 {
     uint32_t i;
-    for (i = 0; i + size <= target_len; i += size) {
+    for (i = 0; i + size <= target_len; i += size)
+    {
         if (size == 2u)
+        {
             planc_st2(target + i, value);
+        }
         else
+        {
             planc_st4(target + i, value);
+        }
     }
     planc_k = 1;
 }
@@ -243,24 +271,29 @@ uint32_t planc_ents(uint32_t pb, uint32_t demand, int has_operands)
     planc_st4(b, pb);
     planc_st4(b + 8u, b + demand);
     if (!has_operands)
+    {
         planc_st4(b + 16u, 0u);
+    }
     return b;
 }
 
 /* ENTM bottom, demand, size (ND5 "ENTM"): a new stack. bottom -> B; oldB -> B.PREVB;
  * TOS -> IND(oldB.SP); bottom + size -> TOS; bottom + demand -> B.SP; number and
  * addresses of arguments -> B.N, B.ARG. */
-uint32_t planc_entm(uint32_t pb, uint32_t bottom, uint32_t demand, uint32_t total,
-                    int has_operands)
+uint32_t planc_entm(uint32_t pb, uint32_t bottom, uint32_t demand, uint32_t total, int has_operands)
 {
     uint32_t old_sp = planc_ld4(pb + 8u), n = 0, i;
-    if (has_operands)                   /* where the caller's code left them */
+    if (has_operands) /* where the caller's code left them */
+    {
         n = planc_ld4(old_sp + 16u);
+    }
     planc_st4(bottom, pb);
     planc_st4(bottom + 8u, bottom + demand);
     planc_st4(bottom + 16u, n);
     for (i = 0; i < n; i++)
+    {
         planc_st4(bottom + 20u + 4u * i, planc_ld4(old_sp + 20u + 4u * i));
+    }
     planc_st4(old_sp, planc_tos);
     planc_tos = bottom + total;
     return bottom;
@@ -288,13 +321,20 @@ uint32_t planc_routine_address(planc_routine *routine)
 {
     uint32_t i;
     for (i = 0; i < nroutines; i++)
+    {
         if (routines[i] == routine)
+        {
             return ROUTINE_BASE + 4u * i;
-    if (nroutines == routine_room) {
+        }
+    }
+    if (nroutines == routine_room)
+    {
         routine_room = routine_room ? routine_room * 2u : 32u;
         routines = realloc(routines, routine_room * sizeof *routines);
         if (!routines)
+        {
             planc_stop("no memory for the table of routine addresses");
+        }
     }
     routines[nroutines] = routine;
     return ROUTINE_BASE + 4u * nroutines++;
@@ -304,7 +344,8 @@ uint32_t planc_routine_address(planc_routine *routine)
 void planc_call_pointer(uint32_t address, uint32_t pb)
 {
     uint32_t i = (address - ROUTINE_BASE) / 4u;
-    if (address < ROUTINE_BASE || (address & 3u) || i >= nroutines) {
+    if (address < ROUTINE_BASE || (address & 3u) || i >= nroutines)
+    {
         char text[120];
         snprintf(text, sizeof text,
                  "a call through a routine pointer that holds %lXH, which is no routine",

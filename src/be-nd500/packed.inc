@@ -50,16 +50,21 @@ static value *packed_inner(emitter *em, const ir_expr *p)
     value *v;
 
     if (p->kind == IRX_BITFIELD)
+    {
         return place_inner(em, p->a);
+    }
     x = p->b;
     /* A word of an array descriptor read by MININDEX / MAXINDEX (ir.h, shape 2) is not
      * loaded late: it is brought into its register where it is met, in front of the
      * register of the read - tests/oracle/be PKA02 165B "pt(a(MININDEX(a,1)))":
      * W3 := B.30B:S; BI WCONV IND(B.24B)(W3),W4. */
-    if (x->kind == IRX_CONST || x->kind == IRX_VAR ||
-        (x->kind == IRX_LOCAL && x->shape != 2) || x->kind == IRX_ELEM || x->kind == IRX_AT)
+    if (x->kind == IRX_CONST || x->kind == IRX_VAR || (x->kind == IRX_LOCAL && x->shape != 2) ||
+        x->kind == IRX_ELEM || x->kind == IRX_AT)
+    {
         return NULL;
-    if (rm->npool >= (int)(sizeof rm->pool / sizeof rm->pool[0])) {
+    }
+    if (rm->npool >= (int)(sizeof rm->pool / sizeof rm->pool[0]))
+    {
         fputs("nd500 back end: too many indexed operands in one statement\n", stderr);
         abort();
     }
@@ -84,7 +89,7 @@ static void packed_value(emitter *em, const ir_expr *e, value *res)
      * element of a row of bits is not: it is converted straight into a parameter slot
      * (PKA01 637B: BI WCONV pa(W2),R.24B:S). See can_move in regs.inc. */
     res->based = e->kind == IRX_BITFIELD;
-    res->bi = 1;                        /* packed_elem_read */
+    res->bi = 1; /* packed_elem_read */
 }
 
 /*
@@ -114,12 +119,19 @@ static const char *packed_elem_operand(emitter *em, const ir_expr *p, value *inn
     int r;
 
     if (p->a->kind == IRX_VAR)
+    {
         sym_text(p->a, base, sizeof base);
+    }
     else if (p->a->kind == IRX_LOCAL)
+    {
         snprintf(base, sizeof base, "b.%ld", (long)p->a->value);
+    }
     else
+    {
         snprintf(base, sizeof base, "ind(b.%ld)", (long)p->a->value);
-    if (!inner) {
+    }
+    if (!inner)
+    {
         eval(em, p->b, &v);
         inner = &v;
     }
@@ -159,15 +171,23 @@ static void packed_field_emit(emitter *em, const ir_expr *p, const char *word, i
     int n = r - E_W1 + 1, width = (int)p->lo;
 
     if (width == 1)
+    {
         out(em, "        w%d getbi %s,$%ld\n", n, word, (long)p->value);
+    }
     else
+    {
         out(em, "        w%d getbf %s,$%ld,$%d\n", n, word, (long)p->value, width);
-    if (p->hi) {
+    }
+    if (p->hi)
+    {
         out(em, "        w sha r%d,$%d\n", n, 32 - width);
         out(em, "        w sha r%d,$%d\n", n, -(32 - width));
         rm->zext[r] = 4;
-    } else
+    }
+    else
+    {
         rm->zext[r] = width <= 8 ? 1 : width <= 16 ? 2 : 4;
+    }
 }
 
 static void packed_field_read(emitter *em, const ir_expr *p, value *inner, int r)
@@ -200,7 +220,9 @@ static int packed_place_base_first(const ir_expr *p)
     const ir_expr *at;
 
     if (!p || p->kind != IRX_BITFIELD || !p->hi)
+    {
         return 0;
+    }
     at = p->a;
     return at && at->kind == IRX_AT && is_rladdr(at->a) && at->a->a->kind == IRX_ELEM;
 }
@@ -238,9 +260,13 @@ static void packed_load_first(emitter *em, value *v, int *dst, int *zext)
 static void packed_elem_read(emitter *em, const char *op, int n, int bi)
 {
     if (bi)
+    {
         out(em, "        bi%d := %s\n", n, op);
+    }
     else
+    {
         out(em, "        bi wconv %s,r%d\n", op, n);
+    }
 }
 
 /* regs.inc, load_value: the value v goes into the register `dst` the caller has picked.
@@ -256,13 +282,18 @@ static int packed_load(emitter *em, value *v, int dst, int *zext)
     int was;
 
     if (v->kind != V_MEM || !packed_is(v->place))
+    {
         return 0;
+    }
     was = rm->busy[dst];
     rm->busy[dst] = 1;
-    if (v->place->kind == IRX_BITFIELD) {
+    if (v->place->kind == IRX_BITFIELD)
+    {
         packed_field_read(em, v->place, v->inner, dst);
         *zext = rm->zext[dst];
-    } else {
+    }
+    else
+    {
         packed_elem_operand(em, v->place, v->inner, op, sizeof op);
         packed_elem_read(em, op, dst - E_W1 + 1, v->bi);
         *zext = 1;
@@ -286,7 +317,8 @@ static const char *packed_operand(emitter *em, const ir_expr *p, value *inner, c
     char op[96];
     int r;
 
-    if (packed_place_base_first(p)) {
+    if (packed_place_base_first(p))
+    {
         /* the index of the element first, the register of the read behind it (PKR06) */
         asm_place(em, p->a, inner, op, sizeof op);
         r = giveout(em);
@@ -298,8 +330,11 @@ static const char *packed_operand(emitter *em, const ir_expr *p, value *inner, c
     r = giveout(em);
     rm->busy[r] = 1;
     if (p->kind == IRX_BITFIELD)
+    {
         packed_field_read(em, p, inner, r);
-    else {
+    }
+    else
+    {
         packed_elem_operand(em, p, inner, op, sizeof op);
         packed_elem_read(em, op, r - E_W1 + 1, 1);
         rm->zext[r] = 1;
@@ -319,14 +354,19 @@ static int packed_bi_src(emitter *em, const value *v, int keep, char *buf, size_
     int was = 0;
 
     if (v->kind != V_MEM || !v->place || v->place->kind != IRX_BITELEM)
+    {
         return 0;
-    if (keep) {
+    }
+    if (keep)
+    {
         was = rm->busy[keep];
         rm->busy[keep] = 1;
     }
     packed_elem_operand(em, v->place, v->inner, buf, cap);
     if (keep)
+    {
         rm->busy[keep] = was;
+    }
     return 1;
 }
 
@@ -348,8 +388,11 @@ static const char *packed_move(emitter *em, const value *v, int size, char *src,
                                char *mn, size_t mcap)
 {
     if (packed_bi_src(em, v, 0, src, cap))
+    {
         snprintf(mn, mcap, "bi wconv");
-    else {
+    }
+    else
+    {
         src_text(em, v, src, cap);
         snprintf(mn, mcap, "%s move", ty(size));
     }
@@ -375,9 +418,13 @@ static int packed_binary(emitter *em, const value *right, int r, const char *op)
     char src[96];
 
     if (strcmp(op, "and") != 0 && strcmp(op, "or") != 0 && strcmp(op, "xor") != 0)
+    {
         return 0;
+    }
     if (!packed_bi_src(em, right, r, src, sizeof src))
+    {
         return 0;
+    }
     out(em, "        bi%d %s %s\n", r - E_W1 + 1, op, src);
     return 1;
 }
@@ -412,7 +459,8 @@ static int packed_jump(emitter *em, const ir_expr *e, const char *target, int wh
     ir_expr byte;
     int r, n, from_top;
 
-    if (e->kind == IRX_BITELEM) {
+    if (e->kind == IRX_BITELEM)
+    {
         inner = packed_inner(em, e);
         packed_elem_operand(em, e, inner, op, sizeof op);
         out(em, "        bi test %s\n", op);
@@ -420,7 +468,9 @@ static int packed_jump(emitter *em, const ir_expr *e, const char *target, int wh
         return 1;
     }
     if (e->kind != IRX_BITFIELD || !e->is_bool || e->lo != 1)
+    {
         return 0;
+    }
     inner = packed_inner(em, e);
     from_top = 31 - (int)e->value;
     byte = *e->a;
@@ -447,8 +497,12 @@ static void packed_forget_elements(emitter *em)
     struct regmem *rm = rm_of(em);
     int i;
     for (i = 0; i < E_COUNT; i++)
+    {
         if (rm->ent[i].kind == WH_ELEM && !(i == E_R && !rm->ent[i].var && rm->ent[i].at == 8))
+        {
             forget(rm, i);
+        }
+    }
 }
 
 /*
@@ -495,26 +549,35 @@ static void packed_store(emitter *em, const ir_expr *e, value *res)
     value v, *din;
     int r, size = (int)dst->size;
 
-    if (dst->kind == IRX_BITFIELD) {
+    if (dst->kind == IRX_BITFIELD)
+    {
         /* "n =: v.py" with n a word: the front end cuts n to the byte of the type
          * (IRX_NARROW); the real compiler loads the word and lets PUTBF take the low
          * bits (PKR06 417B: W1 := n). The same bits are stored. */
         int cut = src->kind == IRX_NARROW || (int)src->size > size;
         if (src->kind == IRX_NARROW)
+        {
             src = src->a;
+        }
         eval(em, src, &v);
         din = packed_inner(em, dst);
         if (v.kind == V_CONST && size < 4 && fits(v.k, size))
+        {
             v.size = size;
+        }
         r = load_value(em, &v, 0);
         rm->busy[r] = 1;
         asm_place(em, dst->a, din, op, sizeof op);
         rm->busy[r] = 0;
         if (dst->lo == 1)
+        {
             out(em, "        w%d putbi %s,$%ld\n", r - E_W1 + 1, op, (long)dst->value);
+        }
         else
+        {
             out(em, "        w%d putbf %s,$%ld,$%ld\n", r - E_W1 + 1, op, (long)dst->value,
                 (long)dst->lo);
+        }
         store_note(em, dst->a);
         /* A register whose value was CUT to the component's type no longer counts as
          * the data-element it was loaded from: PKR06 417B "n =: v.py" (a word into a
@@ -522,11 +585,13 @@ static void packed_store(emitter *em, const ir_expr *e, value *res)
          * is W COMP2 n,3B - from memory. Without a cut it still does: PKR07 1215B
          * "f =: v.pz; NOT f =: v.pz" is W2 := f; W2 PUTBI ..; BI2 INV; W2 PUTBI .. - no
          * second load of f. The stamp stays in both cases. */
-        if (cut) {
+        if (cut)
+        {
             rm->ent[r].kind = WH_NONE;
             rm->ent[r].val = NULL;
         }
-        if (res) {
+        if (res)
+        {
             /*
              * THE VALUE OF A STORE INTO A COMPONENT OF SOME BITS, WHEN IT IS USED
              * ("m =: v.py =: n")
@@ -553,44 +618,62 @@ static void packed_store(emitter *em, const ir_expr *e, value *res)
              */
             int width = (int)dst->lo;
             if (dst->hi)
+            {
                 rm->zext[r] = 4;
+            }
             else
+            {
                 rm->zext[r] = width <= 8 ? 1 : width <= 16 ? 2 : 4;
+            }
             rm->ent[r].kind = WH_NONE;
             rm->ent[r].val = NULL;
             take(em, res, r, size);
-        } else if (!cut)
+        }
+        else if (!cut)
+        {
             consume(em, &v);
+        }
         return;
     }
     eval(em, src, &v);
     din = packed_inner(em, dst);
-    if (!res) {
+    if (!res)
+    {
         int zero = (v.kind == V_CONST && v.k == 0) ||
                    (v.kind == V_MEM && v.leaf && holds_elem(&rm->ent[E_ZERO], v.leaf));
         int one = (v.kind == V_CONST && v.k == 1) ||
                   (v.kind == V_MEM && v.leaf && holds_elem(&rm->ent[E_ONE], v.leaf));
-        if (zero || one) {
+        if (zero || one)
+        {
             packed_elem_operand(em, dst, din, op, sizeof op);
             out(em, "        bi %s %s\n", one ? "set1" : "stz", op);
             goto written;
         }
     }
-    if (res || v.kind == V_CONST || v.size != 4 || (v.kind == V_MEM && packed_is(v.place))) {
+    if (res || v.kind == V_CONST || v.size != 4 || (v.kind == V_MEM && packed_is(v.place)))
+    {
         /* the value is needed afterwards, or cannot stand in a W instruction as it is:
          * through a register */
         r = load_value(em, &v, 0);
         if (v.kind != V_CONST && v.size < 4)
+        {
             make_clean(em, r, v.size);
+        }
         rm->busy[r] = 1;
         packed_elem_operand(em, dst, din, op, sizeof op);
         rm->busy[r] = 0;
         out(em, "        w biconv r%d,%s\n", r - E_W1 + 1, op);
         if (res)
+        {
             take(em, res, r, 4);
+        }
         else
+        {
             consume(em, &v);
-    } else {
+        }
+    }
+    else
+    {
         /* the destination first - its index is loaded - then the source operand, as
          * for a MOVE (regs.inc, val_store rule d) */
         packed_elem_operand(em, dst, din, op, sizeof op);
@@ -600,9 +683,13 @@ static void packed_store(emitter *em, const ir_expr *e, value *res)
     }
 written:
     if (dst->a->kind == IRX_DESC)
+    {
         packed_forget_elements(em);
+    }
     else
+    {
         bit_store_note(em, dst->a);
+    }
 }
 
 /*
@@ -644,25 +731,33 @@ static void packed_incr(emitter *em, const ir_expr *e, int used, value *res)
     int r, n, width = (int)pl->lo;
 
     if (pl->kind != IRX_BITFIELD || !(pl->a->kind == IRX_VAR && pl->a->shape == 1) || width < 2)
+    {
         limit_hit("++ or -- on a component of some bits that is not one of a record of the "
                   "module, or a one-bit component (BUGS.md A2)");
+    }
     din = packed_inner(em, pl);
-    asm_place(em, pl->a, din, word, sizeof word);       /* R := address; R.K */
+    asm_place(em, pl->a, din, word, sizeof word); /* R := address; R.K */
     r = giveout(em);
     n = r - E_W1 + 1;
     out(em, "        w%d getbf %s,$%ld,$%d\n", n, word, (long)pl->value, width);
     out(em, "        w%d %s $1\n", n, op);
     out(em, "        w%d putbf %s,$%ld,$%d\n", n, word, (long)pl->value, width);
-    if (pl->hi) {
+    if (pl->hi)
+    {
         out(em, "        w sha r%d,$%d\n", n, 32 - width);
         out(em, "        w sha r%d,$%d\n", n, -(32 - width));
         rm->zext[r] = 4;
-    } else if (used) {
+    }
+    else if (used)
+    {
         /* no cut: the uncut register is the value (see the head comment, card R2) */
         rm->zext[r] = width <= 8 ? 1 : width <= 16 ? 2 : 4;
-    } else
+    }
+    else
+    {
         rm->zext[r] = 4;
-    store_note(em, pl->a);              /* the pack word changed */
+    }
+    store_note(em, pl->a); /* the pack word changed */
     take(em, res, r, (int)pl->size);
 }
 
@@ -706,24 +801,38 @@ static int packed_change(emitter *em, const ir_expr *e, value *res)
     int rv = 0, ro, size = (int)pl->size, width = (int)pl->lo, was;
 
     if (pl->kind != IRX_BITFIELD)
+    {
         limit_hit(":=: on a place that is not a component of some bits (BUGS.md A2)");
+    }
     int cut = src->kind == IRX_NARROW || (int)src->size > size;
     if (src->kind == IRX_NARROW)
-        src = src->a;                   /* PUTBF takes the low bits of the whole word */
+    {
+        src = src->a; /* PUTBF takes the low bits of the whole word */
+    }
     din = packed_inner(em, pl);
     eval(em, src, &v);
     /* ONE BIT: the old content is read first and the new value is loaded behind it, a
      * data-element as a constant (PKU23 75B "f :=: v.pq": W2 GETBI; W3 := f; W3 PUTBI) */
-    if (v.kind != V_CONST) {
+    if (v.kind != V_CONST)
+    {
         if (width > 1)
+        {
             rv = load_value(em, &v, 0);
-    } else if (size < 4 && fits(v.k, size))
+        }
+    }
+    else if (size < 4 && fits(v.k, size))
+    {
         v.size = size;
-    if (rv) {
+    }
+    if (rv)
+    {
         was = rm->busy[rv];
         rm->busy[rv] = 1;
-    } else
+    }
+    else
+    {
         was = 0;
+    }
     /*
      * A COMPONENT IN AN ELEMENT OF AN ARRAY OF RECORDS (probe PKU22; the other places that
      * are not a record of the module - a local record, a record behind a pointer - are
@@ -744,11 +853,14 @@ static int packed_change(emitter *em, const ir_expr *e, value *res)
     value idx;
     int ir = 0;
     if (again && (din || pl->a->a->a->kind != IRX_ELEM))
+    {
         limit_hit(":=: on a component of a record reached by BY RLADDR other than an element "
                   "with a plain index (BUGS.md A2, not measured)");
+    }
     ro = giveout(em);
     rm->busy[ro] = 1;
-    if (again) {
+    if (again)
+    {
         /* the index is loaded once, into the register it gets here, and used by both
          * BY RLADDR (a constant is never looked up in a register, load_value) */
         value iv;
@@ -757,29 +869,41 @@ static int packed_change(emitter *em, const ir_expr *e, value *res)
         take(em, &idx, ir, 4);
         din = &idx;
     }
-    asm_place(em, pl->a, din, word, sizeof word);       /* R := address; R.K */
+    asm_place(em, pl->a, din, word, sizeof word); /* R := address; R.K */
     rm->busy[ro] = 0;
     if (again)
+    {
         rm->busy[ir] = 1;
+    }
     /* GETBF, and for a component with a sign the two W SHA behind it (PKU12 112B, 116B) */
     packed_field_emit(em, pl, word, ro);
     rm->busy[ro] = 1;
     if (!rv)
-        rv = load_value(em, &v, 0);     /* a constant: loaded behind the read */
-    if (again) {
-        asm_place(em, pl->a, &idx, word, sizeof word);  /* the address again, as the real one */
+    {
+        rv = load_value(em, &v, 0); /* a constant: loaded behind the read */
+    }
+    if (again)
+    {
+        asm_place(em, pl->a, &idx, word, sizeof word); /* the address again, as the real one */
         rm->busy[ir] = 0;
     }
     rm->busy[ro] = 0;
-    if (width == 1)             /* one bit: PUTBI (PKU23 107B), as in packed_store */
+    if (width == 1) /* one bit: PUTBI (PKU23 107B), as in packed_store */
+    {
         out(em, "        w%d putbi %s,$%ld\n", rv - E_W1 + 1, word, (long)pl->value);
+    }
     else
+    {
         out(em, "        w%d putbf %s,$%ld,$%d\n", rv - E_W1 + 1, word, (long)pl->value, width);
+    }
     if (was == 0 && rv)
+    {
         rm->busy[rv] = 0;
-    store_note(em, pl->a);              /* the pack word changed */
+    }
+    store_note(em, pl->a); /* the pack word changed */
     consume(em, &v);
-    if (cut) {
+    if (cut)
+    {
         /* a value cut to the component's type no longer counts as the data-element it was
          * loaded from (as in packed_store, PKR06 417B): the next read of n is a MOVE from
          * memory (PKU02 117B: W MOVE n,R.24B, where the register held n) */

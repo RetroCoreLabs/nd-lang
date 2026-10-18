@@ -46,26 +46,34 @@
 static void word_op(emitter *em, const ir_expr *e)
 {
     const ir_expr *a = e->a, *b = e->b;
-    int32_t        v;
+    int32_t v;
 
-    if (a == NULL || b == NULL || a->size != 2 || b->size != 2) {
+    if (a == NULL || b == NULL || a->size != 2 || b->size != 2)
+    {
         refuse(em, "AND, OR or XOR between values that are not 16 bits (BUGS.md nd100 D33)");
         return;
     }
-    if (has_store(a) || has_store(b) || mon_has_call(a) || mon_has_call(b)) {
+    if (has_store(a) || has_store(b) || mon_has_call(a) || mon_has_call(b))
+    {
         refuse(em, "a store or a call inside AND, OR or XOR (the order the real compiler "
                    "works the operands out in is not measured: BUGS.md nd100 D33)");
         return;
     }
-    if (e->kind == IRX_XOR) {
-        if (is_const(b, &v) && (int16_t)v >= -128 && (int16_t)v <= 127) {
+    if (e->kind == IRX_XOR)
+    {
+        if (is_const(b, &v) && (int16_t)v >= -128 && (int16_t)v <= 127)
+        {
             eval(em, a);
             insn(em, "sat %d", (int16_t)v);
-        } else if (is_simple(em, b)) {
+        }
+        else if (is_simple(em, b))
+        {
             eval(em, a);
             op_simple(em, "ldt", b);
-        } else if (!is_simple(em, a) && !is_elem_operand(em, b) && !bytes_operand(em, b) &&
-                   byte_elem(b) == NULL && b->kind != IRX_ELEM) {
+        }
+        else if (!is_simple(em, a) && !is_elem_operand(em, b) && !bytes_operand(em, b) &&
+                 byte_elem(b) == NULL && b->kind != IRX_ELEM)
+        {
             int t;
             eval(em, a);
             t = temp_get(em);
@@ -73,7 +81,9 @@ static void word_op(emitter *em, const ir_expr *e)
             eval(em, b);
             insn(em, "ldt ,b %d", t);
             temp_put(em);
-        } else {
+        }
+        else
+        {
             refuse(em, "XOR with this kind of right operand (an array element, or a value "
                        "that is worked out beside a constant or a data-element: BUGS.md "
                        "nd100 D33)");
@@ -84,25 +94,39 @@ static void word_op(emitter *em, const ir_expr *e)
     }
     {
         const char *op = e->kind == IRX_AND ? "and" : "ora";
-        if (is_simple(em, b)) {
+        if (is_simple(em, b))
+        {
             eval(em, a);
-            op_simple(em, op, b);       /* a constant: a word of the list, always */
-        } else if (byte_elem(b) != NULL || (b->kind == IRX_ELEM && !is_elem_operand(em, b))) {
+            op_simple(em, op, b); /* a constant: a word of the list, always */
+        }
+        else if (byte_elem(b) != NULL || (b->kind == IRX_ELEM && !is_elem_operand(em, b)))
+        {
             refuse(em, "AND or OR with a BYTES element, or an element whose index has to "
                        "be worked out, as the right operand (BUGS.md nd100 D33)");
-        } else if (is_elem_operand(em, b) && is_simple(em, a)) {
+        }
+        else if (is_elem_operand(em, b) && is_simple(em, a))
+        {
             eval(em, a);
-            op_elem(em, op, b);         /* x AND ia(i) */
-        } else if (is_elem_operand(em, b)) {
+            op_elem(em, op, b); /* x AND ia(i) */
+        }
+        else if (is_elem_operand(em, b))
+        {
             refuse(em, "AND or OR between a value that is worked out and an array element "
                        "(BUGS.md nd100 D33)");
-        } else if (is_simple(em, a)) {
+        }
+        else if (is_simple(em, a))
+        {
             eval(em, b);
-            op_simple(em, op, a);       /* x AND (m + 1): the right side first */
-        } else if (byte_elem(a) != NULL || a->kind == IRX_ELEM) {
+            op_simple(em, op, a); /* x AND (m + 1): the right side first */
+        }
+        else if (byte_elem(a) != NULL || a->kind == IRX_ELEM)
+        {
             refuse(em, "AND or OR between an array element and a value that is worked out "
                        "(BUGS.md nd100 D33)");
-        } else
+        }
+        else
+        {
             through_temp(em, op, a, b, NULL);
+        }
     }
 }

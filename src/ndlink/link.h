@@ -120,29 +120,31 @@
 typedef struct ndl_linker ndl_linker;
 
 /* How a file is to be loaded. */
-enum ndl_load_type {
-    NDL_LOAD,         /* the LOAD command, LM 5667                              */
-    NDL_LOAD_LIBRARY  /* SPECIAL-LOAD ... LIBRARY, LM 7485: only what is wanted */
+enum ndl_load_type
+{
+    NDL_LOAD,        /* the LOAD command, LM 5667                              */
+    NDL_LOAD_LIBRARY /* SPECIAL-LOAD ... LIBRARY, LM 7485: only what is wanted */
 };
 
 /* What the linker has built, valid after ndl_close() returned 0. */
-typedef struct ndl_domain {
-    const uint8_t *program;       /* the program segment, from byte 0                    */
-    uint32_t       program_size;  /* bytes in it                                         */
-    const uint8_t *data;          /* the data segment, from byte 0, trap area included   */
-    uint32_t       data_size;     /* bytes in it                                         */
-    uint32_t       start_address; /* main start address, a full ND-500 address           */
-    uint32_t       trap_handler_address; /* THA: where the trap area starts              */
-    uint32_t       language_mask; /* one bit per language loaded, bit 31 - code, LM 9040 */
-    unsigned       msa_language;  /* language code of the module that gave the MSA       */
-    unsigned       segment;       /* logical segment number of both segments             */
-    const uint8_t *link_info;     /* the link information area from its first byte; NULL
+typedef struct ndl_domain
+{
+    const uint8_t *program;        /* the program segment, from byte 0                    */
+    uint32_t program_size;         /* bytes in it                                         */
+    const uint8_t *data;           /* the data segment, from byte 0, trap area included   */
+    uint32_t data_size;            /* bytes in it                                         */
+    uint32_t start_address;        /* main start address, a full ND-500 address           */
+    uint32_t trap_handler_address; /* THA: where the trap area starts              */
+    uint32_t language_mask;        /* one bit per language loaded, bit 31 - code, LM 9040 */
+    unsigned msa_language;         /* language code of the module that gave the MSA       */
+    unsigned segment;              /* logical segment number of both segments             */
+    const uint8_t *link_info;      /* the link information area from its first byte; NULL
                                      when there is none                                  */
-    uint32_t       link_info_size;  /* its size as the domain header gives it            */
-    uint32_t       link_info_bytes; /* bytes to write: more than the size, linkinfo.h    */
-    unsigned long  undefined;     /* places that still wait for a symbol. Not 0: the
+    uint32_t link_info_size;       /* its size as the domain header gives it            */
+    uint32_t link_info_bytes;      /* bytes to write: more than the size, linkinfo.h    */
+    unsigned long undefined;       /* places that still wait for a symbol. Not 0: the
                                      domain is "insufficiently loaded" (ndl_close)        */
-    unsigned long  undefined_data; /* how many of them wait for a DATA symbol (DRF); the
+    unsigned long undefined_data;  /* how many of them wait for a DATA symbol (DRF); the
                                       others wait for a program symbol (REF)             */
 } ndl_domain;
 
@@ -163,7 +165,7 @@ typedef struct ndl_domain {
  * Returns NULL if there is no memory.
  */
 ndl_linker *ndl_create(FILE *messages, FILE *verbose);
-void        ndl_destroy(ndl_linker *l);
+void ndl_destroy(ndl_linker *l);
 
 /*
  * Load one NRF file that is already in memory. `name` is only used in messages.
@@ -261,16 +263,22 @@ int ndl_symbol_value(const ndl_linker *l, const char *name, uint32_t *value);
  *
  * The pointers in an ndl_field are valid during the call only.
  */
-enum { NDL_FIELD_PROGRAM = 1, NDL_FIELD_DATA = 2, NDL_FIELD_SYMBOL = 3 };
+enum
+{
+    NDL_FIELD_PROGRAM = 1,
+    NDL_FIELD_DATA = 2,
+    NDL_FIELD_SYMBOL = 3
+};
 
-typedef struct ndl_field {
-    char           area;      /* 'P' or 'D': the segment the field lies in               */
-    uint32_t       offset;    /* its byte offset in that segment                         */
-    unsigned       nbytes;    /* 4, or NL of an NRF reference                            */
-    int            kind;      /* NDL_FIELD_...                                           */
-    const uint8_t *name;      /* NDL_FIELD_SYMBOL: the name, not a C string              */
-    unsigned       name_len;
-    uint32_t       addend;    /* NDL_FIELD_SYMBOL: what is added to the symbol's value   */
+typedef struct ndl_field
+{
+    char area;           /* 'P' or 'D': the segment the field lies in               */
+    uint32_t offset;     /* its byte offset in that segment                         */
+    unsigned nbytes;     /* 4, or NL of an NRF reference                            */
+    int kind;            /* NDL_FIELD_...                                           */
+    const uint8_t *name; /* NDL_FIELD_SYMBOL: the name, not a C string              */
+    unsigned name_len;
+    uint32_t addend; /* NDL_FIELD_SYMBOL: what is added to the symbol's value   */
 } ndl_field;
 
 typedef void ndl_field_note(void *ctx, const ndl_field *field);
@@ -294,8 +302,8 @@ int ndl_start_address(const ndl_linker *l, uint32_t *address);
  * `i` is past the end. *defined is 0 for a name that is only referred to (and for one that
  * RMV took out).
  */
-int ndl_symbol_at(const ndl_linker *l, size_t i, const uint8_t **name, unsigned *len,
-                  int *defined, int *is_data, uint32_t *value);
+int ndl_symbol_at(const ndl_linker *l, size_t i, const uint8_t **name, unsigned *len, int *defined,
+                  int *is_data, uint32_t *value);
 
 /* The current load addresses, #PCLC and #DCLC (LM 4006). */
 uint32_t ndl_program_address(const ndl_linker *l);

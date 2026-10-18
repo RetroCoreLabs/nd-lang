@@ -25,21 +25,26 @@
 #include <stdlib.h>
 #include <string.h>
 
-typedef struct {
-    char  *p;
+typedef struct
+{
+    char *p;
     size_t len, cap;
-    int    failed;
+    int failed;
 } gbuf;
 
 static void add(gbuf *b, const char *s)
 {
     size_t n = strlen(s);
     if (b->failed)
+    {
         return;
-    if (b->len + n + 1 > b->cap) {
+    }
+    if (b->len + n + 1 > b->cap)
+    {
         size_t cap = (b->len + n + 1) * 2;
-        char  *np = (char *)realloc(b->p, cap);
-        if (np == NULL) {
+        char *np = (char *)realloc(b->p, cap);
+        if (np == NULL)
+        {
             b->failed = 1;
             return;
         }
@@ -54,11 +59,14 @@ static void add(gbuf *b, const char *s)
  * all the same. */
 static void add_string(gbuf *b, const char *s)
 {
-    char one[2] = { 0, 0 };
+    char one[2] = {0, 0};
     add(b, "\"");
-    for (; *s; s++) {
+    for (; *s; s++)
+    {
         if (*s == '"' || *s == '\\')
+        {
             add(b, "\\");
+        }
         one[0] = *s;
         add(b, one);
     }
@@ -75,10 +83,13 @@ static void add_operators(gbuf *b, int want_words)
 {
     int i, first = 1;
     add(b, "[");
-    for (i = 1; i < PLANC_OP_COUNT; i++) {
+    for (i = 1; i < PLANC_OP_COUNT; i++)
+    {
         const char *name = planc_op_name((planc_op)i);
         if (name[0] == 0 || is_word(name) != want_words)
+        {
             continue;
+        }
         add(b, first ? "" : ", ");
         add_string(b, name);
         first = 0;
@@ -88,13 +99,14 @@ static void add_operators(gbuf *b, int want_words)
 
 char *planc_grammar_json(void)
 {
-    gbuf        b = { NULL, 0, 0, 0 };
+    gbuf b = {NULL, 0, 0, 0};
     const char *name;
-    size_t      i;
-    int         k, not_on;
+    size_t i;
+    int k, not_on;
 
     add(&b, "{\n  \"language\": \"planc\",\n  \"caseSensitive\": false,\n  \"keywords\": [");
-    for (k = 1; k < PLANC_KW_COUNT; k++) {
+    for (k = 1; k < PLANC_KW_COUNT; k++)
+    {
         add(&b, k > 1 ? ", " : "");
         add_string(&b, planc_keyword_name((planc_keyword)k));
     }
@@ -103,7 +115,8 @@ char *planc_grammar_json(void)
     add(&b, ",\n  \"wordOperators\": ");
     add_operators(&b, 1);
     add(&b, ",\n  \"commands\": [");
-    for (i = 0; (name = planc_command_name(i, &not_on)) != NULL; i++) {
+    for (i = 0; (name = planc_command_name(i, &not_on)) != NULL; i++)
+    {
         add(&b, i ? ",\n    " : "\n    ");
         add(&b, "{\"text\": ");
         add_string(&b, name);
@@ -113,7 +126,8 @@ char *planc_grammar_json(void)
     {
         size_t n, m;
         const planc_message *tab = planc_messages(&n);
-        for (m = 0; m < n; m++) {
+        for (m = 0; m < n; m++)
+        {
             add(&b, m ? ",\n    " : "\n    ");
             add(&b, "{\"code\": ");
             add_string(&b, tab[m].code);
@@ -125,7 +139,8 @@ char *planc_grammar_json(void)
         }
     }
     add(&b, "\n  ]\n}\n");
-    if (b.failed) {
+    if (b.failed)
+    {
         free(b.p);
         return NULL;
     }

@@ -125,32 +125,38 @@
 
 static int run(const char *fmt, ...)
 {
-    char    cmd[4096];
+    char cmd[4096];
     va_list ap;
-    int     n;
+    int n;
     va_start(ap, fmt);
     n = vsnprintf(cmd, sizeof cmd, fmt, ap);
     va_end(ap);
     if (n < 0 || (size_t)n >= sizeof cmd)
+    {
         return -1;
+    }
     return system(cmd);
 }
 
 /* A whole file. Returns the bytes with a closing zero (to be freed), or NULL. */
 static uint8_t *read_file(const char *path, size_t *len)
 {
-    FILE    *f = fopen(path, "rb");
+    FILE *f = fopen(path, "rb");
     uint8_t *buf;
-    long     size;
+    long size;
 
     if (f == NULL)
+    {
         return NULL;
-    if (fseek(f, 0, SEEK_END) != 0 || (size = ftell(f)) < 0 || fseek(f, 0, SEEK_SET) != 0) {
+    }
+    if (fseek(f, 0, SEEK_END) != 0 || (size = ftell(f)) < 0 || fseek(f, 0, SEEK_SET) != 0)
+    {
         fclose(f);
         return NULL;
     }
     buf = (uint8_t *)malloc((size_t)size + 1);
-    if (buf == NULL || fread(buf, 1, (size_t)size, f) != (size_t)size) {
+    if (buf == NULL || fread(buf, 1, (size_t)size, f) != (size_t)size)
+    {
         free(buf);
         fclose(f);
         return NULL;
@@ -164,12 +170,16 @@ static uint8_t *read_file(const char *path, size_t *len)
 static int write_file(const char *path, const uint8_t *bytes, size_t len)
 {
     FILE *f = fopen(path, "wb");
-    int   ok;
+    int ok;
     if (f == NULL)
+    {
         return -1;
+    }
     ok = fwrite(bytes, 1, len, f) == len;
     if (fclose(f) != 0)
+    {
         ok = 0;
+    }
     return ok ? 0 : -1;
 }
 
@@ -178,60 +188,66 @@ static int write_file(const char *path, const uint8_t *bytes, size_t len)
 /* ------------------------------------------------------------------------------------ */
 
 /* What an address field points at, in a form that can be compared between the sides. */
-typedef struct {
-    char     area;        /* 'P' or 'D': the area the FIELD lies in                       */
-    uint32_t offset;      /* its offset in that area, counted from the start of the file's
+typedef struct
+{
+    char area;       /* 'P' or 'D': the area the FIELD lies in                       */
+    uint32_t offset; /* its offset in that area, counted from the start of the file's
                              own bytes (the load address taken off)                       */
     unsigned nbytes;
-    char     target;      /* 'P' / 'D': an offset in this file's program / data area;
+    char target;    /* 'P' / 'D': an offset in this file's program / data area;
                              'S': a symbol outside the file                               */
-    uint32_t value;       /* 'P', 'D': the offset. 'S': the number added to the symbol    */
-    char     name[260];   /* 'S': the name                                                */
-    int      raw_kind;    /* NDL_FIELD_... as the loader gave it                          */
+    uint32_t value; /* 'P', 'D': the offset. 'S': the number added to the symbol    */
+    char name[260]; /* 'S': the name                                                */
+    int raw_kind;   /* NDL_FIELD_... as the loader gave it                          */
 } field;
 
-typedef struct {
-    char     name[260];
-    char     area;        /* 'P' or 'D' */
+typedef struct
+{
+    char name[260];
+    char area; /* 'P' or 'D' */
     uint32_t offset;
 } global;
 
-typedef struct {
+typedef struct
+{
     ndl_linker *linker;
-    uint8_t    *prog, *data;      /* copies of the file's own bytes                       */
-    uint32_t    prog_len, data_len;
-    uint32_t    prog_base, data_base;   /* the addresses they were loaded at              */
-    field      *fields;
-    size_t      nfields, capfields;
-    global     *globals;
-    size_t      nglobals;
-    int         has_start;
-    uint32_t    start;            /* offset of the main start address in the program area */
-    int         broken;           /* out of memory while noting fields                    */
+    uint8_t *prog, *data; /* copies of the file's own bytes                       */
+    uint32_t prog_len, data_len;
+    uint32_t prog_base, data_base; /* the addresses they were loaded at              */
+    field *fields;
+    size_t nfields, capfields;
+    global *globals;
+    size_t nglobals;
+    int has_start;
+    uint32_t start; /* offset of the main start address in the program area */
+    int broken;     /* out of memory while noting fields                    */
 } side;
 
 static void note(void *ctx, const ndl_field *f)
 {
-    side  *s = (side *)ctx;
+    side *s = (side *)ctx;
     field *x;
-    if (s->nfields == s->capfields) {
+    if (s->nfields == s->capfields)
+    {
         size_t want = s->capfields ? s->capfields * 2 : 256;
-        field *nf   = (field *)realloc(s->fields, want * sizeof *nf);
-        if (nf == NULL) {
+        field *nf = (field *)realloc(s->fields, want * sizeof *nf);
+        if (nf == NULL)
+        {
             s->broken = 1;
             return;
         }
-        s->fields    = nf;
+        s->fields = nf;
         s->capfields = want;
     }
     x = &s->fields[s->nfields++];
     memset(x, 0, sizeof *x);
-    x->area     = f->area;
-    x->offset   = f->offset;        /* still an offset in the segment; fixed in finish() */
-    x->nbytes   = f->nbytes;
+    x->area = f->area;
+    x->offset = f->offset; /* still an offset in the segment; fixed in finish() */
+    x->nbytes = f->nbytes;
     x->raw_kind = f->kind;
-    x->value    = f->addend;
-    if (f->kind == NDL_FIELD_SYMBOL) {
+    x->value = f->addend;
+    if (f->kind == NDL_FIELD_SYMBOL)
+    {
         unsigned n = f->name_len < sizeof x->name - 1 ? f->name_len : (unsigned)sizeof x->name - 1;
         memcpy(x->name, f->name, n);
         x->name[n] = 0;
@@ -246,18 +262,20 @@ static uint32_t be32(const uint8_t *p)
 /* Load one object file alone. Returns 0, or -1 with a message printed. */
 static int load_side(side *s, const char *path, const char *who)
 {
-    size_t      len = 0, i;
-    uint8_t    *buf = read_file(path, &len);
-    ndl_domain  seg;
-    int         rc;
+    size_t len = 0, i;
+    uint8_t *buf = read_file(path, &len);
+    ndl_domain seg;
+    int rc;
 
     memset(s, 0, sizeof *s);
-    if (buf == NULL) {
+    if (buf == NULL)
+    {
         printf("    cannot read %s\n", path);
         return -1;
     }
     s->linker = ndl_create(NULL, NULL);
-    if (s->linker == NULL) {
+    if (s->linker == NULL)
+    {
         free(buf);
         return -1;
     }
@@ -267,10 +285,15 @@ static int load_side(side *s, const char *path, const char *who)
     /* An nd500-as object starts with its magic number; anything else is NRF. Our objects
      * count as PLANC, as the real compiler's modules say of themselves in BEG. */
     if (len >= 4 && buf[0] == 0 && buf[1] == 0 && buf[2] == 1 && buf[3] == 9)
+    {
         rc = ndl_load_aout(s->linker, who, buf, len, NRF_LANG_PLANC);
+    }
     else
+    {
         rc = ndl_load(s->linker, who, buf, len, NDL_LOAD);
-    if (rc != 0 || s->broken) {
+    }
+    if (rc != 0 || s->broken)
+    {
         printf("    the loader refused the %s object: %s\n", who,
                s->broken ? "out of memory" : ndl_error(s->linker));
         free(buf);
@@ -279,51 +302,67 @@ static int load_side(side *s, const char *path, const char *who)
     ndl_segments(s->linker, &seg);
     s->prog_len = ndl_program_address(s->linker) - s->prog_base;
     s->data_len = ndl_data_address(s->linker) - s->data_base;
-    s->prog     = (uint8_t *)calloc(1, s->prog_len + 8);
-    s->data     = (uint8_t *)calloc(1, s->data_len + 8);
-    if (s->prog == NULL || s->data == NULL) {
+    s->prog = (uint8_t *)calloc(1, s->prog_len + 8);
+    s->data = (uint8_t *)calloc(1, s->data_len + 8);
+    if (s->prog == NULL || s->data == NULL)
+    {
         free(buf);
         return -1;
     }
     /* bytes never loaded are zero in the loader's segments, and stay zero here */
     for (i = 0; i < s->prog_len; i++)
+    {
         if (NDL_OFFSET_OF(s->prog_base) + i < seg.program_size)
+        {
             s->prog[i] = seg.program[NDL_OFFSET_OF(s->prog_base) + i];
+        }
+    }
     for (i = 0; i < s->data_len; i++)
+    {
         if (NDL_OFFSET_OF(s->data_base) + i < seg.data_size)
+        {
             s->data[i] = seg.data[NDL_OFFSET_OF(s->data_base) + i];
+        }
+    }
 
     /* The fields: what each points at. */
-    for (i = 0; i < s->nfields; i++) {
-        field         *x    = &s->fields[i];
+    for (i = 0; i < s->nfields; i++)
+    {
+        field *x = &s->fields[i];
         const uint8_t *area = x->area == 'P' ? s->prog : s->data;
-        uint32_t       base = x->area == 'P' ? s->prog_base : s->data_base;
-        uint32_t       alen = x->area == 'P' ? s->prog_len : s->data_len;
+        uint32_t base = x->area == 'P' ? s->prog_base : s->data_base;
+        uint32_t alen = x->area == 'P' ? s->prog_len : s->data_len;
 
         x->offset -= NDL_OFFSET_OF(base);
-        if (x->raw_kind == NDL_FIELD_PROGRAM || x->raw_kind == NDL_FIELD_DATA) {
-            if (x->nbytes != 4 || x->offset + 4 > alen) {
-                printf("    %s object: an address field at %c %loB lies outside its area\n",
-                       who, x->area, (unsigned long)x->offset);
+        if (x->raw_kind == NDL_FIELD_PROGRAM || x->raw_kind == NDL_FIELD_DATA)
+        {
+            if (x->nbytes != 4 || x->offset + 4 > alen)
+            {
+                printf("    %s object: an address field at %c %loB lies outside its area\n", who,
+                       x->area, (unsigned long)x->offset);
                 free(buf);
                 return -1;
             }
             x->target = x->raw_kind == NDL_FIELD_PROGRAM ? 'P' : 'D';
-            x->value  = be32(area + x->offset) -
-                        (x->target == 'P' ? s->prog_base : s->data_base);
-        } else {
+            x->value = be32(area + x->offset) - (x->target == 'P' ? s->prog_base : s->data_base);
+        }
+        else
+        {
             /* a symbol: one the file defines itself is an address inside the file */
-            size_t         k;
+            size_t k;
             const uint8_t *nm;
-            unsigned       nl;
-            int            defined, is_data;
-            uint32_t       value;
+            unsigned nl;
+            int defined, is_data;
+            uint32_t value;
             x->target = 'S';
-            for (k = 0; ndl_symbol_at(s->linker, k, &nm, &nl, &defined, &is_data, &value); k++) {
+            for (k = 0; ndl_symbol_at(s->linker, k, &nm, &nl, &defined, &is_data, &value); k++)
+            {
                 if (!defined || nl != strlen(x->name) || memcmp(nm, x->name, nl) != 0)
+                {
                     continue;
+                }
                 x->target = is_data ? 'D' : 'P';
-                x->value  = value + x->value - (is_data ? s->data_base : s->prog_base);
+                x->value = value + x->value - (is_data ? s->data_base : s->prog_base);
                 x->name[0] = 0;
                 break;
             }
@@ -332,41 +371,53 @@ static int load_side(side *s, const char *path, const char *who)
 
     /* The names the file defines, and the start address. */
     {
-        size_t         k, n = 0;
+        size_t k, n = 0;
         const uint8_t *nm;
-        unsigned       nl;
-        int            defined, is_data;
-        uint32_t       value;
+        unsigned nl;
+        int defined, is_data;
+        uint32_t value;
         for (k = 0; ndl_symbol_at(s->linker, k, &nm, &nl, &defined, &is_data, &value); k++)
+        {
             n += defined ? 1u : 0u;
+        }
         s->globals = (global *)calloc(n + 1, sizeof *s->globals);
-        if (s->globals == NULL) {
+        if (s->globals == NULL)
+        {
             free(buf);
             return -1;
         }
-        for (k = 0; ndl_symbol_at(s->linker, k, &nm, &nl, &defined, &is_data, &value); k++) {
+        for (k = 0; ndl_symbol_at(s->linker, k, &nm, &nl, &defined, &is_data, &value); k++)
+        {
             global *g;
             if (!defined)
+            {
                 continue;
+            }
             g = &s->globals[s->nglobals++];
             if (nl > sizeof g->name - 1)
+            {
                 nl = (unsigned)sizeof g->name - 1;
+            }
             memcpy(g->name, nm, nl);
-            g->area   = is_data ? 'D' : 'P';
+            g->area = is_data ? 'D' : 'P';
             g->offset = value - (is_data ? s->data_base : s->prog_base);
         }
         s->has_start = ndl_start_address(s->linker, &value);
         if (s->has_start)
+        {
             s->start = value - s->prog_base;
+        }
     }
-    free(buf);      /* the loader keeps no pointer into the file after a load */
+    free(buf); /* the loader keeps no pointer into the file after a load */
     return 0;
 }
 
 static void free_side(side *s)
 {
     if (s->linker)
+    {
         ndl_destroy(s->linker);
+    }
     free(s->prog);
     free(s->data);
     free(s->fields);
@@ -379,8 +430,12 @@ static const field *field_at(const side *s, char area, uint32_t offset)
     size_t i;
     /* the last one noted counts: a place may be loaded twice (NRF goes back with FMO) */
     for (i = s->nfields; i-- > 0;)
+    {
         if (s->fields[i].area == area && s->fields[i].offset == offset)
+        {
             return &s->fields[i];
+        }
+    }
     return NULL;
 }
 
@@ -388,18 +443,20 @@ static const field *field_at(const side *s, char area, uint32_t offset)
 /* The real compiler's listing: which source line a place belongs to                     */
 /* ------------------------------------------------------------------------------------ */
 
-typedef struct {
-    char     area;      /* 'P' or 'D' */
-    uint32_t offset;    /* in the area of the whole file */
-    int      line;
+typedef struct
+{
+    char area;       /* 'P' or 'D' */
+    uint32_t offset; /* in the area of the whole file */
+    int line;
 } list_place;
 
-typedef struct {
-    char       *text;       /* the listing */
+typedef struct
+{
+    char *text; /* the listing */
     list_place *places;
-    size_t      nplaces;
-    char      **source;     /* source[n] = text of source line n, or NULL */
-    int         nsource;
+    size_t nplaces;
+    char **source; /* source[n] = text of source line n, or NULL */
+    int nsource;
 } listing;
 
 /*
@@ -426,97 +483,140 @@ typedef struct {
  */
 static void read_listing(listing *L, const char *path)
 {
-    size_t   len = 0, cap = 0;
-    char    *p, *text = (char *)read_file(path, &len);
-    char     mode = 'D';
+    size_t len = 0, cap = 0;
+    char *p, *text = (char *)read_file(path, &len);
+    char mode = 'D';
     uint32_t base_p = 0, base_d = 0, last_p = 0, last_d = 0;
-    int      modules = 0;
+    int modules = 0;
 
     memset(L, 0, sizeof *L);
     if (text == NULL)
+    {
         return;
-    L->text    = text;
+    }
+    L->text = text;
     L->nsource = 0;
-    for (p = text; *p;) {
+    for (p = text; *p;)
+    {
         char *eol = strchr(p, '\n'), *q = p, *digits;
-        long  first;
-        if (eol) {
+        long first;
+        if (eol)
+        {
             *eol = 0;
-            if (eol > p && eol[-1] == '\r')     /* the listing has CR LF line ends */
+            if (eol > p && eol[-1] == '\r') /* the listing has CR LF line ends */
+            {
                 eol[-1] = 0;
+            }
         }
         while (*q == ' ')
+        {
             q++;
+        }
         digits = q;
-        first  = strtol(q, &q, 10);
-        if (q != digits && (*q == ' ' || *q == 0)) {
+        first = strtol(q, &q, 10);
+        if (q != digits && (*q == ' ' || *q == 0))
+        {
             char *r = q, *addr;
             unsigned long a;
             while (*r == ' ')
+            {
                 r++;
+            }
             addr = r;
-            a    = strtoul(r, &r, 8);
-            if (r != addr && r[0] == 'B' && r[1] == ':' && r[2] == ' ') {
+            a = strtoul(r, &r, 8);
+            if (r != addr && r[0] == 'B' && r[1] == ':' && r[2] == ' ')
+            {
                 /* a group line */
                 const char *g = r + 3;
                 if (strncmp(g, ". ", 2) == 0)
+                {
                     g += 2;
-                if (strncmp(g, "(BEG", 4) == 0) {
-                    if (modules++ > 0) {
+                }
+                if (strncmp(g, "(BEG", 4) == 0)
+                {
+                    if (modules++ > 0)
+                    {
                         base_p += last_p;
-                        base_d  = (base_d + last_d + (NDL_DATA_ALIGNMENT - 1u)) &
-                                  ~(uint32_t)(NDL_DATA_ALIGNMENT - 1u);   /* up to a multiple of 4 */
+                        base_d = (base_d + last_d + (NDL_DATA_ALIGNMENT - 1u)) &
+                                 ~(uint32_t)(NDL_DATA_ALIGNMENT - 1u); /* up to a multiple of 4 */
                     }
                     last_p = last_d = 0;
-                    mode   = 'P';
-                } else {
+                    mode = 'P';
+                }
+                else
+                {
                     if (mode == 'P')
+                    {
                         last_p = (uint32_t)a;
+                    }
                     else if (mode == 'D')
+                    {
                         last_d = (uint32_t)a;
+                    }
                     if (mode != 'F' && strncmp(g, "(PMO", 4) != 0 && strncmp(g, "(DMO", 4) != 0 &&
-                        strncmp(g, "(FMO", 4) != 0 && strncmp(g, "(END", 4) != 0) {
-                        if (L->nplaces == cap) {
-                            cap       = cap ? cap * 2 : 256;
+                        strncmp(g, "(FMO", 4) != 0 && strncmp(g, "(END", 4) != 0)
+                    {
+                        if (L->nplaces == cap)
+                        {
+                            cap = cap ? cap * 2 : 256;
                             L->places = (list_place *)realloc(L->places, cap * sizeof *L->places);
-                            if (L->places == NULL) {
+                            if (L->places == NULL)
+                            {
                                 L->nplaces = 0;
                                 return;
                             }
                         }
-                        L->places[L->nplaces].area   = mode;
-                        L->places[L->nplaces].offset = (mode == 'P' ? base_p : base_d) + (uint32_t)a;
-                        L->places[L->nplaces].line   = (int)first;
+                        L->places[L->nplaces].area = mode;
+                        L->places[L->nplaces].offset =
+                            (mode == 'P' ? base_p : base_d) + (uint32_t)a;
+                        L->places[L->nplaces].line = (int)first;
                         L->nplaces++;
                     }
                     if (strncmp(g, "(PMO", 4) == 0)
+                    {
                         mode = 'P';
+                    }
                     else if (strncmp(g, "(DMO", 4) == 0)
+                    {
                         mode = 'D';
+                    }
                     else if (strncmp(g, "(FMO", 4) == 0)
+                    {
                         mode = 'F';
+                    }
                 }
-            } else if (first > 0 && first < 100000) {
+            }
+            else if (first > 0 && first < 100000)
+            {
                 /* a source line */
-                if (first >= L->nsource) {
-                    int    want = (int)first + 64, i;
-                    char **ns   = (char **)realloc(L->source, (size_t)want * sizeof *ns);
-                    if (ns != NULL) {
+                if (first >= L->nsource)
+                {
+                    int want = (int)first + 64, i;
+                    char **ns = (char **)realloc(L->source, (size_t)want * sizeof *ns);
+                    if (ns != NULL)
+                    {
                         for (i = L->nsource; i < want; i++)
+                        {
                             ns[i] = NULL;
-                        L->source  = ns;
+                        }
+                        L->source = ns;
                         L->nsource = want;
                     }
                 }
-                if (first < L->nsource) {
+                if (first < L->nsource)
+                {
                     while (*q == ' ')
+                    {
                         q++;
+                    }
                     L->source[first] = q;
                 }
             }
         }
         if (!eol)
+        {
             break;
+        }
         p = eol + 1;
     }
 }
@@ -532,15 +632,19 @@ static void free_listing(listing *L)
 /* The source line the byte at `offset` of `area` belongs to, or 0. */
 static int line_of(const listing *L, char area, uint32_t offset)
 {
-    size_t   i;
-    int      line = 0;
+    size_t i;
+    int line = 0;
     uint32_t best = 0;
-    int      have = 0;
-    for (i = 0; i < L->nplaces; i++) {
+    int have = 0;
+    for (i = 0; i < L->nplaces; i++)
+    {
         const list_place *pl = &L->places[i];
         if (pl->area != area || pl->offset > offset)
+        {
             continue;
-        if (!have || pl->offset >= best) {
+        }
+        if (!have || pl->offset >= best)
+        {
             best = pl->offset;
             line = pl->line;
             have = 1;
@@ -554,23 +658,30 @@ static int line_of(const listing *L, char area, uint32_t offset)
 /* ------------------------------------------------------------------------------------ */
 
 static const char *assembler, *disassembler;
-static int         have_dis;
+static int have_dis;
 
-typedef struct {
-    int      differs;
+typedef struct
+{
+    int differs;
     uint32_t offset;
-    char     why[760];
+    char why[760];
 } verdict;
 
 static void describe(const field *f, char *buf, size_t cap)
 {
     if (f == NULL)
+    {
         snprintf(buf, cap, "plain bytes");
+    }
     else if (f->target == 'S')
+    {
         snprintf(buf, cap, "address of %s+%ld", f->name, (long)(int32_t)f->value);
+    }
     else
+    {
         snprintf(buf, cap, "address of %s %loB", f->target == 'P' ? "program" : "data",
                  (unsigned long)f->value);
+    }
 }
 
 /* Compare one area (the rules are at the head of this file). */
@@ -578,39 +689,45 @@ static void compare_area(const side *real, const side *ours, char area, verdict 
 {
     const uint8_t *rb = area == 'P' ? real->prog : real->data;
     const uint8_t *ob = area == 'P' ? ours->prog : ours->data;
-    uint32_t       rl = area == 'P' ? real->prog_len : real->data_len;
-    uint32_t       ol = area == 'P' ? ours->prog_len : ours->data_len;
-    uint32_t       i, n = rl < ol ? rl : ol;
+    uint32_t rl = area == 'P' ? real->prog_len : real->data_len;
+    uint32_t ol = area == 'P' ? ours->prog_len : ours->data_len;
+    uint32_t i, n = rl < ol ? rl : ol;
 
     memset(v, 0, sizeof *v);
-    for (i = 0; i < n;) {
+    for (i = 0; i < n;)
+    {
         const field *rf = field_at(real, area, i), *of = field_at(ours, area, i);
-        if (rf || of) {
+        if (rf || of)
+        {
             char a[300], b[300];
             if (!rf || !of || rf->nbytes != of->nbytes || rf->target != of->target ||
-                rf->value != of->value || strcmp(rf->name, of->name) != 0) {
+                rf->value != of->value || strcmp(rf->name, of->name) != 0)
+            {
                 describe(rf, a, sizeof a);
                 describe(of, b, sizeof b);
                 v->differs = 1;
-                v->offset  = i;
+                v->offset = i;
                 snprintf(v->why, sizeof v->why, "real: %s; ours: %s", a, b);
                 return;
             }
             i += rf->nbytes;
             continue;
         }
-        if (rb[i] != ob[i]) {
+        if (rb[i] != ob[i])
+        {
             v->differs = 1;
-            v->offset  = i;
+            v->offset = i;
             snprintf(v->why, sizeof v->why, "real: byte %02X; ours: byte %02X", rb[i], ob[i]);
             return;
         }
         i++;
     }
     if (rl == ol)
+    {
         return;
+    }
     v->differs = 1;
-    v->offset  = n;
+    v->offset = n;
     snprintf(v->why, sizeof v->why, "real: the area is %lu bytes long; ours: %lu bytes",
              (unsigned long)rl, (unsigned long)ol);
 }
@@ -620,36 +737,55 @@ static void compare_names(const side *real, const side *ours, verdict *v)
 {
     size_t i, k;
     memset(v, 0, sizeof *v);
-    if (real->has_start != ours->has_start || (real->has_start && real->start != ours->start)) {
+    if (real->has_start != ours->has_start || (real->has_start && real->start != ours->start))
+    {
         v->differs = 1;
         snprintf(v->why, sizeof v->why, "main start address - real: %s %loB; ours: %s %loB",
                  real->has_start ? "program" : "none", (unsigned long)real->start,
                  ours->has_start ? "program" : "none", (unsigned long)ours->start);
         return;
     }
-    for (i = 0; i < real->nglobals; i++) {
+    for (i = 0; i < real->nglobals; i++)
+    {
         const global *g = &real->globals[i];
         for (k = 0; k < ours->nglobals; k++)
+        {
             if (strcmp(ours->globals[k].name, g->name) == 0)
+            {
                 break;
+            }
+        }
         if (k == ours->nglobals || ours->globals[k].area != g->area ||
-            ours->globals[k].offset != g->offset) {
+            ours->globals[k].offset != g->offset)
+        {
             v->differs = 1;
             if (k == ours->nglobals)
-                snprintf(v->why, sizeof v->why, "the real object defines %s (%c %loB); ours "
-                         "does not", g->name, g->area, (unsigned long)g->offset);
+            {
+                snprintf(v->why, sizeof v->why,
+                         "the real object defines %s (%c %loB); ours "
+                         "does not",
+                         g->name, g->area, (unsigned long)g->offset);
+            }
             else
+            {
                 snprintf(v->why, sizeof v->why, "%s - real: %c %loB; ours: %c %loB", g->name,
                          g->area, (unsigned long)g->offset, ours->globals[k].area,
                          (unsigned long)ours->globals[k].offset);
+            }
             return;
         }
     }
-    for (k = 0; k < ours->nglobals; k++) {
+    for (k = 0; k < ours->nglobals; k++)
+    {
         for (i = 0; i < real->nglobals; i++)
+        {
             if (strcmp(real->globals[i].name, ours->globals[k].name) == 0)
+            {
                 break;
-        if (i == real->nglobals) {
+            }
+        }
+        if (i == real->nglobals)
+        {
             v->differs = 1;
             snprintf(v->why, sizeof v->why, "our object defines %s; the real one does not",
                      ours->globals[k].name);
@@ -663,7 +799,9 @@ static void show_bytes(const char *who, const uint8_t *b, uint32_t len, uint32_t
     uint32_t from = at >= 8 ? at - 8 : 0, to = at + 16 < len ? at + 16 : len, i;
     printf("      %s %6loB:", who, (unsigned long)from);
     for (i = from; i < to; i++)
+    {
         printf("%s%02X", i == at ? " >" : " ", b[i]);
+    }
     printf("\n");
 }
 
@@ -672,11 +810,12 @@ static void show_bytes(const char *who, const uint8_t *b, uint32_t len, uint32_t
 static void show_instructions(const char *who, const char *work, const char *tag,
                               const uint8_t *prog, uint32_t len, uint32_t at)
 {
-    char   path[1100], dis[1100], *text, *p, *lines[6];
+    char path[1100], dis[1100], *text, *p, *lines[6];
     size_t tlen = 0;
-    int    n = 0, after = 0, i;
+    int n = 0, after = 0, i;
 
-    if (!have_dis) {
+    if (!have_dis)
+    {
         printf("      %s: no instructions shown, nd500-dis was not found\n", who);
         return;
     }
@@ -684,43 +823,66 @@ static void show_instructions(const char *who, const char *work, const char *tag
     snprintf(dis, sizeof dis, "%s.%s.dis", work, tag);
     if (write_file(path, prog, len) != 0 ||
         run("\"%s\" -a -x -noansi \"%s\" > \"%s\" 2>&1", disassembler, path, dis) != 0 ||
-        (text = (char *)read_file(dis, &tlen)) == NULL) {
+        (text = (char *)read_file(dis, &tlen)) == NULL)
+    {
         printf("      %s: nd500-dis gave nothing for %s\n", who, path);
         return;
     }
     /* keep the three lines before the place and print three after it */
-    for (p = text; *p;) {
-        char         *eol = strchr(p, '\n'), *end;
+    for (p = text; *p;)
+    {
+        char *eol = strchr(p, '\n'), *end;
         unsigned long a;
         if (eol)
+        {
             *eol = 0;
+        }
         a = strtoul(p, &end, 16);
-        if (end == p + 8 && *end == ':') {
-            if (a <= at) {
-                if (n == 4) {
+        if (end == p + 8 && *end == ':')
+        {
+            if (a <= at)
+            {
+                if (n == 4)
+                {
                     lines[0] = lines[1];
                     lines[1] = lines[2];
                     lines[2] = lines[3];
-                    n        = 3;
+                    n = 3;
                 }
                 lines[n++] = p;
-            } else {
+            }
+            else
+            {
                 if (after == 0)
+                {
                     for (i = 0; i < n; i++)
+                    {
                         printf("      %s %s%s\n", who, i == n - 1 ? "> " : "  ", lines[i]);
+                    }
+                }
                 if (after++ < 3)
+                {
                     printf("      %s   %s\n", who, p);
+                }
                 else
+                {
                     break;
+                }
             }
         }
         if (!eol)
+        {
             break;
+        }
         p = eol + 1;
     }
     if (after == 0)
+    {
         for (i = 0; i < n; i++)
+        {
             printf("      %s %s%s\n", who, i == n - 1 ? "> " : "  ", lines[i]);
+        }
+    }
     free(text);
 }
 
@@ -731,14 +893,19 @@ static void report(const char *name, const char *work, char area, const verdict 
     printf("    %s, %s area, offset %loB (%lu): %s\n", name, area == 'P' ? "program" : "data",
            (unsigned long)v->offset, (unsigned long)v->offset, v->why);
     if (line > 0 && line < L->nsource && L->source[line])
+    {
         printf("      source line %d: %s\n", line, L->source[line]);
+    }
     else if (line > 0)
+    {
         printf("      source line %d\n", line);
+    }
     show_bytes("real", area == 'P' ? real->prog : real->data,
                area == 'P' ? real->prog_len : real->data_len, v->offset);
     show_bytes("ours", area == 'P' ? ours->prog : ours->data,
                area == 'P' ? ours->prog_len : ours->data_len, v->offset);
-    if (area == 'P') {
+    if (area == 'P')
+    {
         show_instructions("real", work, "real", real->prog, real->prog_len, v->offset);
         show_instructions("ours", work, "ours", ours->prog, ours->prog_len, v->offset);
     }
@@ -790,17 +957,18 @@ static void report(const char *name, const char *work, char area, const verdict 
  *   cannot be counted through and fails. There is no count that is allowed: a line
  *   without a list is open as before, a line with a list holds exactly or fails.
  */
-typedef struct {
-    char     area;                  /* 'P' or 'D' */
-    uint32_t offset;                /* in the real area */
-    uint8_t  real[40], ours[40];
+typedef struct
+{
+    char area;       /* 'P' or 'D' */
+    uint32_t offset; /* in the real area */
+    uint8_t real[40], ours[40];
     unsigned nreal, nours;
-    int      is_field;              /* the place is an address field, stated by what it
+    int is_field;              /* the place is an address field, stated by what it
                                        points at: >P110B/>P110B */
-    char     rarea, oarea;          /* is_field: the area each side points into */
-    uint32_t rtarget, otarget;      /* is_field: the offset there - the real side in the
+    char rarea, oarea;         /* is_field: the area each side points into */
+    uint32_t rtarget, otarget; /* is_field: the offset there - the real side in the
                                        real object, our side IN OURS */
-    char     bugs[16];              /* "C8" */
+    char bugs[16];             /* "C8" */
 } place;
 
 #define MAX_PLACES 400
@@ -809,18 +977,24 @@ static int hex_bytes(const char **pp, uint8_t *out, unsigned cap, unsigned *n)
 {
     const char *p = *pp;
     *n = 0;
-    if (*p == '-') {
+    if (*p == '-')
+    {
         *pp = p + 1;
         return 1;
     }
-    for (;;) {
+    for (;;)
+    {
         int hi, lo, c = (unsigned char)p[0], d = (unsigned char)p[1];
         hi = c >= '0' && c <= '9' ? c - '0' : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
         lo = d >= '0' && d <= '9' ? d - '0' : d >= 'A' && d <= 'F' ? d - 'A' + 10 : -1;
         if (hi < 0)
+        {
             break;
+        }
         if (lo < 0 || *n >= cap)
+        {
             return 0;
+        }
         out[(*n)++] = (uint8_t)(hi * 16 + lo);
         p += 2;
     }
@@ -837,93 +1011,126 @@ static int parse_places(const char *cause, place *pl, int cap, char *why, size_t
     int n = 0;
 
     if (p == NULL)
+    {
         return 0;
+    }
     p += sizeof mark - 1;
-    for (;;) {
+    for (;;)
+    {
         place *x;
-        char  *end;
+        char *end;
         unsigned k = 0;
         while (*p == ' ')
+        {
             p++;
+        }
         if (*p == ']')
+        {
             break;
-        if (n >= cap) {
+        }
+        if (n >= cap)
+        {
             snprintf(why, wcap, "more places than the test has room for (%d)", cap);
             return -1;
         }
         x = &pl[n];
         memset(x, 0, sizeof *x);
-        if (*p != 'P' && *p != 'D') {
+        if (*p != 'P' && *p != 'D')
+        {
             snprintf(why, wcap, "place %d does not start with P or D", n + 1);
             return -1;
         }
-        x->area   = *p++;
+        x->area = *p++;
         x->offset = (uint32_t)strtoul(p, &end, 8);
-        if (end == p || *end != 'B' || end[1] != ' ') {
+        if (end == p || *end != 'B' || end[1] != ' ')
+        {
             snprintf(why, wcap, "place %d: the offset must be octal with a closing B", n + 1);
             return -1;
         }
         p = end + 2;
-        if (*p == '>') {
+        if (*p == '>')
+        {
             /* an address field: >P110B/>P110B - what the real field points at (an offset
              * of the real object) and what ours points at (an offset of OURS) */
             char *e2;
             x->is_field = 1;
-            x->rarea    = p[1];
-            x->rtarget  = (uint32_t)strtoul(p + 2, &end, 8);
+            x->rarea = p[1];
+            x->rtarget = (uint32_t)strtoul(p + 2, &end, 8);
             if ((x->rarea != 'P' && x->rarea != 'D') || end == p + 2 || end[0] != 'B' ||
-                end[1] != '/' || end[2] != '>' || (end[3] != 'P' && end[3] != 'D')) {
-                snprintf(why, wcap, "place %d (%c%loB): an address field is stated as "
-                         ">P110B/>P110B", n + 1, x->area, (unsigned long)x->offset);
+                end[1] != '/' || end[2] != '>' || (end[3] != 'P' && end[3] != 'D'))
+            {
+                snprintf(why, wcap,
+                         "place %d (%c%loB): an address field is stated as "
+                         ">P110B/>P110B",
+                         n + 1, x->area, (unsigned long)x->offset);
                 return -1;
             }
-            x->oarea   = end[3];
+            x->oarea = end[3];
             x->otarget = (uint32_t)strtoul(end + 4, &e2, 8);
-            if (e2 == end + 4 || e2[0] != 'B' || e2[1] != ' ') {
-                snprintf(why, wcap, "place %d (%c%loB): an address field is stated as "
-                         ">P110B/>P110B", n + 1, x->area, (unsigned long)x->offset);
+            if (e2 == end + 4 || e2[0] != 'B' || e2[1] != ' ')
+            {
+                snprintf(why, wcap,
+                         "place %d (%c%loB): an address field is stated as "
+                         ">P110B/>P110B",
+                         n + 1, x->area, (unsigned long)x->offset);
                 return -1;
             }
             x->nreal = x->nours = 4;
             p = e2 + 1;
-        } else
-        if (!hex_bytes(&p, x->real, sizeof x->real, &x->nreal) || *p != '/' ||
-            (p++, !hex_bytes(&p, x->ours, sizeof x->ours, &x->nours)) || *p != ' ' ||
-            (x->nreal == 0 && x->nours == 0)) {
-            snprintf(why, wcap, "place %d (%c%loB): the bytes must be REAL/OURS in "
-                     "hexadecimal capitals, '-' for none", n + 1, x->area,
-                     (unsigned long)x->offset);
+        }
+        else if (!hex_bytes(&p, x->real, sizeof x->real, &x->nreal) || *p != '/' ||
+                 (p++, !hex_bytes(&p, x->ours, sizeof x->ours, &x->nours)) || *p != ' ' ||
+                 (x->nreal == 0 && x->nours == 0))
+        {
+            snprintf(why, wcap,
+                     "place %d (%c%loB): the bytes must be REAL/OURS in "
+                     "hexadecimal capitals, '-' for none",
+                     n + 1, x->area, (unsigned long)x->offset);
             return -1;
         }
         p++;
         while (((*p >= 'A' && *p <= 'Z' && k == 0) || (*p >= '0' && *p <= '9' && k > 0)) &&
                k + 1 < sizeof x->bugs)
+        {
             x->bugs[k++] = *p++;
-        if (k < 2 || (*p != ';' && *p != ']' && *p != ' ')) {
+        }
+        if (k < 2 || (*p != ';' && *p != ']' && *p != ' '))
+        {
             snprintf(why, wcap, "place %d (%c%loB) names no BUGS.md entry", n + 1, x->area,
                      (unsigned long)x->offset);
             return -1;
         }
-        for (k = (unsigned)n; k-- > 0;)     /* the place of the same area in front of it */
+        for (k = (unsigned)n; k-- > 0;) /* the place of the same area in front of it */
+        {
             if (pl[k].area == x->area)
+            {
                 break;
+            }
+        }
         if (k < (unsigned)n && (pl[k].offset + pl[k].nreal > x->offset ||
-                                (pl[k].offset == x->offset && pl[k].nreal == 0))) {
-            snprintf(why, wcap, "place %d (%c%loB) is not behind the place in front of it",
-                     n + 1, x->area, (unsigned long)x->offset);
+                                (pl[k].offset == x->offset && pl[k].nreal == 0)))
+        {
+            snprintf(why, wcap, "place %d (%c%loB) is not behind the place in front of it", n + 1,
+                     x->area, (unsigned long)x->offset);
             return -1;
         }
         n++;
         while (*p == ' ')
+        {
             p++;
+        }
         if (*p == ';')
+        {
             p++;
-        else if (*p != ']') {
+        }
+        else if (*p != ']')
+        {
             snprintf(why, wcap, "the list of places has no closing ]");
             return -1;
         }
     }
-    if (n == 0) {
+    if (n == 0)
+    {
         snprintf(why, wcap, "the list of places is empty");
         return -1;
     }
@@ -935,15 +1142,22 @@ static int parse_places(const char *cause, place *pl, int cap, char *why, size_t
 static int through_places(const place *pl, int n, char area, uint32_t t, uint32_t *ours)
 {
     long delta = 0;
-    int  i;
-    for (i = 0; i < n; i++) {
+    int i;
+    for (i = 0; i < n; i++)
+    {
         const place *x = &pl[i];
         if (x->area != area)
+        {
             continue;
+        }
         if (x->nreal == 0 ? x->offset <= t : x->offset + x->nreal <= t)
+        {
             delta += (long)x->nours - (long)x->nreal;
+        }
         else if (x->offset < t)
+        {
             return 0;
+        }
     }
     *ours = (uint32_t)((long)t + delta);
     return 1;
@@ -957,46 +1171,65 @@ static int compare_area_places(const char *name, const side *real, const side *o
 {
     const uint8_t *rb = area == 'P' ? real->prog : real->data;
     const uint8_t *ob = area == 'P' ? ours->prog : ours->data;
-    uint32_t       rl = area == 'P' ? real->prog_len : real->data_len;
-    uint32_t       ol = area == 'P' ? ours->prog_len : ours->data_len;
-    uint32_t       ri = 0, oi = 0;
-    int            k = 0, bad = 0;
+    uint32_t rl = area == 'P' ? real->prog_len : real->data_len;
+    uint32_t ol = area == 'P' ? ours->prog_len : ours->data_len;
+    uint32_t ri = 0, oi = 0;
+    int k = 0, bad = 0;
 
-#define UNSTATED(...)                                                                    \
-    do {                                                                                 \
-        if (bad++ < 40) {                                                                \
-            printf("    %s, %s area: ", name, area == 'P' ? "program" : "data");         \
-            printf(__VA_ARGS__);                                                         \
-            printf("\n");                                                                \
-        }                                                                                \
+#define UNSTATED(...)                                                                              \
+    do                                                                                             \
+    {                                                                                              \
+        if (bad++ < 40)                                                                            \
+        {                                                                                          \
+            printf("    %s, %s area: ", name, area == 'P' ? "program" : "data");                   \
+            printf(__VA_ARGS__);                                                                   \
+            printf("\n");                                                                          \
+        }                                                                                          \
     } while (0)
 
     while (k < n && pl[k].area != area)
+    {
         k++;
-    for (;;) {
+    }
+    for (;;)
+    {
         const field *rf, *of;
-        if (k < n && pl[k].offset == ri) {
+        if (k < n && pl[k].offset == ri)
+        {
             const place *x = &pl[k];
-            if (x->is_field) {
+            if (x->is_field)
+            {
                 const field *a = field_at(real, area, ri), *b = field_at(ours, area, oi);
                 if (!a || !b || a->nbytes != 4 || b->nbytes != 4 || a->target != x->rarea ||
                     a->value != x->rtarget || b->target != x->oarea || b->value != x->otarget)
+                {
                     UNSTATED("the place %c%loB is stated as an address field of %c%loB "
                              "against %c%loB of ours, and the two objects do not have "
-                             "that there", area, (unsigned long)x->offset, x->rarea,
-                             (unsigned long)x->rtarget, x->oarea, (unsigned long)x->otarget);
+                             "that there",
+                             area, (unsigned long)x->offset, x->rarea, (unsigned long)x->rtarget,
+                             x->oarea, (unsigned long)x->otarget);
+                }
                 else
+                {
                     (*held)++;
-            } else
-            if (ri + x->nreal > rl || memcmp(rb + ri, x->real, x->nreal) != 0)
+                }
+            }
+            else if (ri + x->nreal > rl || memcmp(rb + ri, x->real, x->nreal) != 0)
+            {
                 UNSTATED("the place %c%loB is stated with real bytes the real object does "
-                         "not have there", area, (unsigned long)x->offset);
+                         "not have there",
+                         area, (unsigned long)x->offset);
+            }
             else if (oi + x->nours > ol || memcmp(ob + oi, x->ours, x->nours) != 0)
+            {
                 UNSTATED("the place %c%loB is stated with bytes of ours that ours does not "
-                         "have there (our offset %loB)", area, (unsigned long)x->offset,
-                         (unsigned long)oi);
+                         "have there (our offset %loB)",
+                         area, (unsigned long)x->offset, (unsigned long)oi);
+            }
             else
+            {
                 (*held)++;
+            }
             ri += x->nreal;
             oi += x->nours;
             for (k++; k < n && pl[k].area != area; k++)
@@ -1004,49 +1237,67 @@ static int compare_area_places(const char *name, const side *real, const side *o
             continue;
         }
         if (ri >= rl || oi >= ol)
+        {
             break;
-        if (k < n && pl[k].offset < ri) {
-            UNSTATED("the place %c%loB lies inside an address field or behind the end",
-                     area, (unsigned long)pl[k].offset);
+        }
+        if (k < n && pl[k].offset < ri)
+        {
+            UNSTATED("the place %c%loB lies inside an address field or behind the end", area,
+                     (unsigned long)pl[k].offset);
             for (k++; k < n && pl[k].area != area; k++)
                 ;
             continue;
         }
         rf = field_at(real, area, ri);
         of = field_at(ours, area, oi);
-        if (rf || of) {
-            char     a[300], b[300];
+        if (rf || of)
+        {
+            char a[300], b[300];
             uint32_t want = 0;
-            int      same = rf && of && rf->nbytes == of->nbytes && rf->target == of->target &&
-                            strcmp(rf->name, of->name) == 0;
+            int same = rf && of && rf->nbytes == of->nbytes && rf->target == of->target &&
+                       strcmp(rf->name, of->name) == 0;
             if (same && rf->target == 'S')
+            {
                 same = rf->value == of->value;
+            }
             else if (same)
+            {
                 same = through_places(pl, n, rf->target, rf->value, &want) && want == of->value;
-            if (!same) {
+            }
+            if (!same)
+            {
                 describe(rf, a, sizeof a);
                 describe(of, b, sizeof b);
                 UNSTATED("%c%loB (ours %loB) real: %s; ours: %s - not what the stated places "
-                         "give", area, (unsigned long)ri, (unsigned long)oi, a, b);
+                         "give",
+                         area, (unsigned long)ri, (unsigned long)oi, a, b);
             }
             ri += rf ? rf->nbytes : of->nbytes;
             oi += of ? of->nbytes : rf->nbytes;
             continue;
         }
         if (rb[ri] != ob[oi])
+        {
             UNSTATED("%c%loB %02X/%02X (ours at %loB) is not a stated place", area,
                      (unsigned long)ri, rb[ri], ob[oi], (unsigned long)oi);
+        }
         ri++;
         oi++;
     }
     for (; k < n; k++)
+    {
         if (pl[k].area == area)
-            UNSTATED("the place %c%loB was not reached: it lies behind the end of the area",
-                     area, (unsigned long)pl[k].offset);
+        {
+            UNSTATED("the place %c%loB was not reached: it lies behind the end of the area", area,
+                     (unsigned long)pl[k].offset);
+        }
+    }
     if (ri != rl || oi != ol)
+    {
         UNSTATED("the lengths do not follow from the stated places: real %lu bytes, ours "
                  "%lu, and the places account for %lu of the real and %lu of ours",
                  (unsigned long)rl, (unsigned long)ol, (unsigned long)ri, (unsigned long)oi);
+    }
 #undef UNSTATED
     return bad;
 }
@@ -1056,30 +1307,37 @@ static int compare_area_places(const char *name, const side *real, const side *o
 static int compare_names_places(const char *name, const side *real, const side *ours,
                                 const place *pl, int n)
 {
-    size_t   i, k;
+    size_t i, k;
     uint32_t want;
-    int      bad = 0;
+    int bad = 0;
 
     if (real->has_start != ours->has_start ||
-        (real->has_start && (!through_places(pl, n, 'P', real->start, &want) ||
-                             want != ours->start))) {
+        (real->has_start &&
+         (!through_places(pl, n, 'P', real->start, &want) || want != ours->start)))
+    {
         printf("    %s: the main start address is not what the stated places give\n", name);
         bad++;
     }
-    for (i = 0; i < real->nglobals; i++) {
+    for (i = 0; i < real->nglobals; i++)
+    {
         const global *g = &real->globals[i];
         for (k = 0; k < ours->nglobals; k++)
+        {
             if (strcmp(ours->globals[k].name, g->name) == 0)
+            {
                 break;
+            }
+        }
         if (k == ours->nglobals || ours->globals[k].area != g->area ||
-            !through_places(pl, n, g->area, g->offset, &want) ||
-            want != ours->globals[k].offset) {
+            !through_places(pl, n, g->area, g->offset, &want) || want != ours->globals[k].offset)
+        {
             printf("    %s: the name %s is not defined where the stated places give\n", name,
                    g->name);
             bad++;
         }
     }
-    if (real->nglobals != ours->nglobals) {
+    if (real->nglobals != ours->nglobals)
+    {
         printf("    %s: the two objects do not define the same number of names\n", name);
         bad++;
     }
@@ -1090,31 +1348,35 @@ static int compare_names_places(const char *name, const side *real, const side *
  * everything is seen. Returns 0 when it behaves. */
 static int places_self_check(void)
 {
-    place    pl[8];
-    char     why[200];
+    place pl[8];
+    char why[200];
     uint32_t t = 0;
-    int      n = parse_places("x (BUGS.md C8) [places: P10B -/E5CE00FF C8; P20B 44/48 C8; "
-                              "D4B 0102/- A2]", pl, 8, why, sizeof why);
+    int n = parse_places("x (BUGS.md C8) [places: P10B -/E5CE00FF C8; P20B 44/48 C8; "
+                         "D4B 0102/- A2]",
+                         pl, 8, why, sizeof why);
 
-    if (n != 3 || pl[0].area != 'P' || pl[0].offset != 8 || pl[0].nreal != 0 ||
-        pl[0].nours != 4 || pl[0].ours[3] != 0xFF || strcmp(pl[0].bugs, "C8") != 0 ||
-        pl[1].offset != 16 || pl[1].real[0] != 0x44 || pl[1].ours[0] != 0x48 ||
-        pl[2].area != 'D' || pl[2].nreal != 2 || pl[2].nours != 0 || strcmp(pl[2].bugs, "A2") != 0)
+    if (n != 3 || pl[0].area != 'P' || pl[0].offset != 8 || pl[0].nreal != 0 || pl[0].nours != 4 ||
+        pl[0].ours[3] != 0xFF || strcmp(pl[0].bugs, "C8") != 0 || pl[1].offset != 16 ||
+        pl[1].real[0] != 0x44 || pl[1].ours[0] != 0x48 || pl[2].area != 'D' || pl[2].nreal != 2 ||
+        pl[2].nours != 0 || strcmp(pl[2].bugs, "A2") != 0)
+    {
         return 1;
+    }
     /* in front of the insert, at it, behind it; at and behind a replaced byte; data */
-    if (!through_places(pl, n, 'P', 7, &t) || t != 7 ||
-        !through_places(pl, n, 'P', 8, &t) || t != 12 ||
-        !through_places(pl, n, 'P', 16, &t) || t != 20 ||
-        !through_places(pl, n, 'P', 17, &t) || t != 21 ||
-        !through_places(pl, n, 'D', 4, &t) || t != 4 ||
-        through_places(pl, n, 'D', 5, &t) ||
-        !through_places(pl, n, 'D', 6, &t) || t != 4)
+    if (!through_places(pl, n, 'P', 7, &t) || t != 7 || !through_places(pl, n, 'P', 8, &t) ||
+        t != 12 || !through_places(pl, n, 'P', 16, &t) || t != 20 ||
+        !through_places(pl, n, 'P', 17, &t) || t != 21 || !through_places(pl, n, 'D', 4, &t) ||
+        t != 4 || through_places(pl, n, 'D', 5, &t) || !through_places(pl, n, 'D', 6, &t) || t != 4)
+    {
         return 1;
+    }
     /* an address field stated by what it points at */
     if (parse_places("[places: D2340B >P110B/>P111B C12]", pl, 8, why, sizeof why) != 1 ||
         !pl[0].is_field || pl[0].rarea != 'P' || pl[0].rtarget != 72 || pl[0].otarget != 73 ||
         parse_places("[places: D2340B >P110B/P111B C12]", pl, 8, why, sizeof why) != -1)
+    {
         return 1;
+    }
     if (parse_places("no list", pl, 8, why, sizeof why) != 0 ||
         parse_places("[places: ]", pl, 8, why, sizeof why) != -1 ||
         parse_places("[places: P10B 44/48]", pl, 8, why, sizeof why) != -1 ||
@@ -1122,7 +1384,9 @@ static int places_self_check(void)
         parse_places("[places: P19B 44/48 C8]", pl, 8, why, sizeof why) != -1 ||
         parse_places("[places: P20B 44/48 C8; P10B 44/48 C8]", pl, 8, why, sizeof why) != -1 ||
         parse_places("[places: P10B 44/48 C8", pl, 8, why, sizeof why) != -1)
+    {
         return 1;
+    }
     return 0;
 }
 
@@ -1130,9 +1394,14 @@ static int places_self_check(void)
 /* The lists and the probes                                                              */
 /* ------------------------------------------------------------------------------------ */
 
-enum { MATCHES = 1, DIFFERS = 0, BROKEN = -1,
-       AS_STATED = 2,           /* differs at the stated places and nowhere else */
-       NOT_AS_STATED = -2 };    /* has a list of places and does not hold to it */
+enum
+{
+    MATCHES = 1,
+    DIFFERS = 0,
+    BROKEN = -1,
+    AS_STATED = 2, /* differs at the stated places and nowhere else */
+    NOT_AS_STATED = -2
+}; /* has a list of places and does not hold to it */
 
 
 /* One probe. `detail` 1: print the full report of what differs. *first gets one line that
@@ -1143,11 +1412,11 @@ static int one_probe(const char *probe, int detail, char *first, size_t cap, con
                      int npl)
 {
     const char *name = strrchr(probe, '/');
-    char        src[1024], dir[1024], work[1024], golden[1024], list[1024], obj[1100], log[1100];
-    side        real, ours;
-    listing     L;
-    verdict     vd, vp, vn;
-    int         result;
+    char src[1024], dir[1024], work[1024], golden[1024], list[1024], obj[1100], log[1100];
+    side real, ours;
+    listing L;
+    verdict vd, vp, vn;
+    int result;
 
     name = name ? name + 1 : probe;
     first[0] = 0;
@@ -1162,8 +1431,10 @@ static int one_probe(const char *probe, int detail, char *first, size_t cap, con
      * of a MONITOR_CALL with a name) and among the include files of the corpus programs
      * (tests/corpus/include) */
     snprintf(log, sizeof log, "%s.planc.log", work);
-    if (run(PROBE_DATE "\"%s\" -I \"%s\" -I \"%s/../corpus/include\" \"%s\" -o \"%s.s\" > \"%s\" 2>&1",
-            BYTES_PLANCC, dir, BYTES_PROBE_DIR, src, work, log) != 0) {
+    if (run(PROBE_DATE
+            "\"%s\" -I \"%s\" -I \"%s/../corpus/include\" \"%s\" -o \"%s.s\" > \"%s\" 2>&1",
+            BYTES_PLANCC, dir, BYTES_PROBE_DIR, src, work, log) != 0)
+    {
         snprintf(first, cap, "planc did not compile it (%s)", log);
         return BROKEN;
     }
@@ -1183,16 +1454,19 @@ static int one_probe(const char *probe, int detail, char *first, size_t cap, con
      *   compiler's text by hand must give -L as well (BUGS.md C6).
      */
     snprintf(log, sizeof log, "%s.as.log", work);
-    if (run("\"%s\" -L -o \"%s\" \"%s.s\" > \"%s\" 2>&1", assembler, obj, work, log) != 0) {
+    if (run("\"%s\" -L -o \"%s\" \"%s.s\" > \"%s\" 2>&1", assembler, obj, work, log) != 0)
+    {
         snprintf(first, cap, "nd500-as failed on the text planc wrote (%s.s)", work);
         return BROKEN;
     }
-    if (load_side(&real, golden, "real") != 0) {
+    if (load_side(&real, golden, "real") != 0)
+    {
         snprintf(first, cap, "the real object %s could not be loaded", golden);
         free_side(&real);
         return BROKEN;
     }
-    if (load_side(&ours, obj, "our") != 0) {
+    if (load_side(&ours, obj, "our") != 0)
+    {
         snprintf(first, cap, "our object %s could not be loaded", obj);
         free_side(&real);
         free_side(&ours);
@@ -1200,14 +1474,16 @@ static int one_probe(const char *probe, int detail, char *first, size_t cap, con
     }
     read_listing(&L, list);
 
-    if (npl > 0) {
+    if (npl > 0)
+    {
         int held = 0, bad;
         bad = compare_area_places(name, &real, &ours, 'D', pl, npl, &held);
         bad += compare_area_places(name, &real, &ours, 'P', pl, npl, &held);
         bad += compare_names_places(name, &real, &ours, pl, npl);
-        snprintf(first, cap, "%d of %d stated places are as stated; %d other difference%s",
-                 held, npl, bad, bad == 1 ? "" : "s");
-        if (detail) {       /* the two instruction lists, for whoever reads the places */
+        snprintf(first, cap, "%d of %d stated places are as stated; %d other difference%s", held,
+                 npl, bad, bad == 1 ? "" : "s");
+        if (detail)
+        { /* the two instruction lists, for whoever reads the places */
             show_instructions("real", work, "real", real.prog, real.prog_len, 0);
             show_instructions("ours", work, "ours", ours.prog, ours.prog_len, 0);
         }
@@ -1221,28 +1497,43 @@ static int one_probe(const char *probe, int detail, char *first, size_t cap, con
     compare_area(&real, &ours, 'P', &vp);
     compare_names(&real, &ours, &vn);
     result = vd.differs || vp.differs || vn.differs ? DIFFERS : MATCHES;
-    if (result == DIFFERS) {
+    if (result == DIFFERS)
+    {
         const verdict *v = vd.differs ? &vd : vp.differs ? &vp : &vn;
-        char           area = vd.differs ? 'D' : 'P';
+        char area = vd.differs ? 'D' : 'P';
         if (vd.differs || vp.differs)
+        {
             snprintf(first, cap, "%s %loB, line %d: %s", vd.differs ? "data" : "program",
                      (unsigned long)v->offset, line_of(&L, area, v->offset), v->why);
+        }
         else
+        {
             snprintf(first, cap, "names: %s", v->why);
-        if (detail) {
+        }
+        if (detail)
+        {
             if (vd.differs)
+            {
                 report(name, work, 'D', &vd, &real, &ours, &L);
+            }
             if (vp.differs)
+            {
                 report(name, work, 'P', &vp, &real, &ours, &L);
-            if (vn.differs) {
+            }
+            if (vn.differs)
+            {
                 size_t k;
                 printf("    %s, names: %s\n", name, vn.why);
                 for (k = 0; k < real.nglobals; k++)
+                {
                     printf("      real defines %s = %c %loB\n", real.globals[k].name,
                            real.globals[k].area, (unsigned long)real.globals[k].offset);
+                }
                 for (k = 0; k < ours.nglobals; k++)
+                {
                     printf("      ours defines %s = %c %loB\n", ours.globals[k].name,
                            ours.globals[k].area, (unsigned long)ours.globals[k].offset);
+                }
             }
             printf("      sizes - real: program %lu, data %lu; ours: program %lu, data %lu\n",
                    (unsigned long)real.prog_len, (unsigned long)real.data_len,
@@ -1272,20 +1563,28 @@ static int one_probe(const char *probe, int detail, char *first, size_t cap, con
 /* Is there an entry "Xn" in the text of BUGS.md? `id` is the letter and the digits. */
 static int bugs_has_entry(const char *bugs, const char *id)
 {
-    size_t      n = strlen(id);
+    size_t n = strlen(id);
     const char *p = bugs;
 
-    while (p && *p) {
+    while (p && *p)
+    {
         const char *q = p;
-        if (*q == '#') {
+        if (*q == '#')
+        {
             while (*q == '#')
+            {
                 q++;
+            }
             if (*q == ' ' && strncmp(q + 1, id, n) == 0 && strncmp(q + 1 + n, " - ", 3) == 0)
+            {
                 return 1;
+            }
         }
         p = strchr(p, '\n');
         if (p)
+        {
             p++;
+        }
     }
     return 0;
 }
@@ -1297,28 +1596,39 @@ static int cause_is_written_up(const char *cause, const char *bugs, char *why, s
 {
     static const char mark[] = "BUGS.md ";
     const char *p = cause;
-    int         cited = 0;
+    int cited = 0;
 
-    while (p && (p = strstr(p, mark)) != NULL) {
-        char   id[16];
+    while (p && (p = strstr(p, mark)) != NULL)
+    {
+        char id[16];
         size_t n = 0;
         p += sizeof mark - 1;
         if (*p < 'A' || *p > 'Z')
+        {
             continue;
+        }
         id[n++] = *p++;
         while (*p >= '0' && *p <= '9' && n + 1 < sizeof id)
+        {
             id[n++] = *p++;
+        }
         id[n] = 0;
         if (n < 2)
+        {
             continue;
+        }
         cited++;
-        if (!bugs_has_entry(bugs, id)) {
-            snprintf(why, cap, "it cites BUGS.md %s and BUGS.md has no entry with that "
-                     "heading", id);
+        if (!bugs_has_entry(bugs, id))
+        {
+            snprintf(why, cap,
+                     "it cites BUGS.md %s and BUGS.md has no entry with that "
+                     "heading",
+                     id);
             return 0;
         }
     }
-    if (!cited) {
+    if (!cited)
+    {
         snprintf(why, cap, "it names no cause (BUGS.md Xn)");
         return 0;
     }
@@ -1344,17 +1654,21 @@ static int cited_entry_self_check(void)
 /* The whole text of BUGS.md with a closing zero, or NULL. The caller frees it. */
 static char *read_bugs_file(void)
 {
-    FILE  *f = fopen(BYTES_BUGS_FILE, "rb");
-    char  *text = NULL;
+    FILE *f = fopen(BYTES_BUGS_FILE, "rb");
+    char *text = NULL;
     size_t len = 0, cap = 0, got;
 
     if (f == NULL)
+    {
         return NULL;
-    do {
+    }
+    do
+    {
         char *bigger;
         cap = cap ? cap * 2 : 65536;
         bigger = realloc(text, cap + 1);
-        if (bigger == NULL) {
+        if (bigger == NULL)
+        {
             free(text);
             fclose(f);
             return NULL;
@@ -1374,32 +1688,42 @@ static char *read_bugs_file(void)
 static int run_list(const char *file, int is_open, const char *bugs, int *matched, int *open,
                     int *failed)
 {
-    char        path[1024], line[16384], first[1300];    /* a line with places is long; room for a 1100 byte path and the words round it */
+    char path[1024], line[16384],
+        first
+            [1300]; /* a line with places is long; room for a 1100 byte path and the words round it */
     static place places[MAX_PLACES];
     const char *detail_env = getenv("BYTES_DETAIL");
-    FILE       *f;
+    FILE *f;
 
     snprintf(path, sizeof path, "%s/%s", BYTES_DATA_DIR, file);
     f = fopen(path, "r");
-    if (f == NULL) {
+    if (f == NULL)
+    {
         printf("FAILED  cannot read the list %s\n", path);
         (*failed)++;
         return -1;
     }
-    while (fgets(line, sizeof line, f)) {
-        char       *rest, *name;
-        int         r, detail, npl = 0;
+    while (fgets(line, sizeof line, f))
+    {
+        char *rest, *name;
+        int r, detail, npl = 0;
         line[strcspn(line, "\r\n")] = 0;
         if (line[0] == 0 || line[0] == '#')
+        {
             continue;
+        }
         rest = strchr(line, ' ');
         if (rest)
+        {
             *rest++ = 0;
+        }
         name = strrchr(line, '/');
         name = name ? name + 1 : line;
-        if (is_open) {
+        if (is_open)
+        {
             char why[200];
-            if (!cause_is_written_up(rest ? rest : "", bugs, why, sizeof why)) {
+            if (!cause_is_written_up(rest ? rest : "", bugs, why, sizeof why))
+            {
                 printf("FAILED  %s: its line in tests/bytes/OPEN is not backed by BUGS.md: %s\n",
                        name, why);
                 (*failed)++;
@@ -1407,22 +1731,29 @@ static int run_list(const char *file, int is_open, const char *bugs, int *matche
             }
         }
         detail = detail_env && (strcmp(detail_env, "all") == 0 || strcmp(detail_env, name) == 0);
-        if (is_open) {
+        if (is_open)
+        {
             /* the exact places of a written difference, if the line states them */
             char why[200];
-            int  k;
+            int k;
             npl = parse_places(rest ? rest : "", places, MAX_PLACES, why, sizeof why);
             for (k = 0; k < npl; k++)
-                if (!bugs_has_entry(bugs, places[k].bugs)) {
-                    snprintf(why, sizeof why, "the place %c%loB cites BUGS.md %s and BUGS.md "
-                             "has no entry with that heading", places[k].area,
-                             (unsigned long)places[k].offset, places[k].bugs);
+            {
+                if (!bugs_has_entry(bugs, places[k].bugs))
+                {
+                    snprintf(why, sizeof why,
+                             "the place %c%loB cites BUGS.md %s and BUGS.md "
+                             "has no entry with that heading",
+                             places[k].area, (unsigned long)places[k].offset, places[k].bugs);
                     npl = -1;
                     break;
                 }
-            if (npl < 0) {
+            }
+            if (npl < 0)
+            {
                 printf("FAILED  %s: the list of places in its line of tests/bytes/OPEN "
-                       "cannot be used: %s\n", name, why);
+                       "cannot be used: %s\n",
+                       name, why);
                 (*failed)++;
                 continue;
             }
@@ -1430,31 +1761,48 @@ static int run_list(const char *file, int is_open, const char *bugs, int *matche
         /* a probe that must match and does not: always the full report. Tried without
          * it first, because most probes of that list match. */
         r = one_probe(line, detail, first, sizeof first, places, npl);
-        if (r == AS_STATED) {
-            printf("written %s: differs at its %d stated places and nowhere else\n", name,
-                   npl);
+        if (r == AS_STATED)
+        {
+            printf("written %s: differs at its %d stated places and nowhere else\n", name, npl);
             (*open)++;
-        } else if (r == NOT_AS_STATED) {
+        }
+        else if (r == NOT_AS_STATED)
+        {
             printf("FAILED  %s: its line in tests/bytes/OPEN states the places where it "
-                   "may differ, and it does not hold to them: %s\n", name, first);
+                   "may differ, and it does not hold to them: %s\n",
+                   name, first);
             (*failed)++;
-        } else if (r == BROKEN) {
+        }
+        else if (r == BROKEN)
+        {
             printf("FAILED  %s: %s\n", name, first);
             (*failed)++;
-        } else if (!is_open && r == MATCHES) {
+        }
+        else if (!is_open && r == MATCHES)
+        {
             printf("match   %s\n", name);
             (*matched)++;
-        } else if (!is_open) {
+        }
+        else if (!is_open)
+        {
             printf("FAILED  %s: it is in tests/bytes/MATCH and its bytes are not the real "
-                   "compiler's\n", name);
+                   "compiler's\n",
+                   name);
             if (!detail)
+            {
                 one_probe(line, 1, first, sizeof first, places, 0);
+            }
             (*failed)++;
-        } else if (r == MATCHES) {
+        }
+        else if (r == MATCHES)
+        {
             printf("FAILED  %s: it matches now - move its line from tests/bytes/OPEN to "
-                   "tests/bytes/MATCH\n", name);
+                   "tests/bytes/MATCH\n",
+                   name);
             (*failed)++;
-        } else {
+        }
+        else
+        {
             printf("open    %s: %s\n", name, first);
             (*open)++;
         }
@@ -1465,16 +1813,21 @@ static int run_list(const char *file, int is_open, const char *bugs, int *matche
 
 int main(void)
 {
-    int   matched = 0, open = 0, failed = 0;
+    int matched = 0, open = 0, failed = 0;
     char *bugs;
 
-    assembler    = getenv("ND500_AS");
+    assembler = getenv("ND500_AS");
     disassembler = getenv("ND500_DIS");
     if (assembler == NULL || assembler[0] == 0)
+    {
         assembler = "nd500-as";
+    }
     if (disassembler == NULL || disassembler[0] == 0)
+    {
         disassembler = "nd500-dis";
-    if (run("command -v \"%s\" > /dev/null 2>&1", assembler) != 0) {
+    }
+    if (run("command -v \"%s\" > /dev/null 2>&1", assembler) != 0)
+    {
         printf("NOT RUN: the nd500-as assembler was not found (on the PATH, or named by\n"
                "ND500_AS). No probe was compared with the real compiler's bytes. NOTHING WAS\n"
                "TESTED and nothing counts as passed.\n");
@@ -1482,18 +1835,21 @@ int main(void)
     }
     have_dis = run("command -v \"%s\" > /dev/null 2>&1", disassembler) == 0;
 
-    if (cited_entry_self_check() != 0) {
+    if (cited_entry_self_check() != 0)
+    {
         printf("FAILED  the check that a cited BUGS.md entry exists gives wrong answers on "
                "its own made-up text\n");
         failed++;
     }
-    if (places_self_check() != 0) {
+    if (places_self_check() != 0)
+    {
         printf("FAILED  the check of the stated places of a written difference gives wrong "
                "answers on its own made-up list\n");
         failed++;
     }
     bugs = read_bugs_file();
-    if (bugs == NULL) {
+    if (bugs == NULL)
+    {
         printf("FAILED  cannot read BUGS.md at the top of the source tree: no cause of "
                "tests/bytes/OPEN can be checked\n");
         return 1;

@@ -26,7 +26,7 @@ void xcl_set_pump(xcl *c, void (*pump)(void *context), void *context);
 /* The descriptor to watch for a bell, and the function that reads what the server has
  * sent without a request (bells). */
 int xcl_fd(const xcl *c);
-int xcl_broken(const xcl *c);          /* the server went away                              */
+int xcl_broken(const xcl *c); /* the server went away                              */
 void xcl_drain(xcl *c);
 
 /* How many bells came and were not yet counted by xcl_take_bells. */
@@ -45,7 +45,8 @@ int xcl_port_to_magic(xcl *c, uint32_t port, uint32_t *magic);
 int xcl_magic_to_port(xcl *c, uint32_t magic, uint32_t *port, uint32_t *system);
 
 /* A received message; `data` is malloc'ed, the caller frees it. */
-typedef struct {
+typedef struct
+{
     uint8_t type;
     uint32_t sender_magic;
     int32_t reason;

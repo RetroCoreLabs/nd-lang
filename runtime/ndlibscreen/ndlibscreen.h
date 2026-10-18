@@ -12,18 +12,18 @@
 #include <stdint.h>
 
 /* VTM */
-void planc_p_VTPCUR(uint32_t pb);       /* cursor position                                */
-void planc_p_VTDSCR(uint32_t pb);       /* viewport                                       */
-void planc_p_VTCREC(uint32_t pb);       /* clear a rectangle                              */
-void planc_p_VTWBUF(uint32_t pb);       /* flush                                          */
-void planc_p_VTINBT(uint32_t pb);       /* read one key                                   */
+void planc_p_VTPCUR(uint32_t pb); /* cursor position                                */
+void planc_p_VTDSCR(uint32_t pb); /* viewport                                       */
+void planc_p_VTCREC(uint32_t pb); /* clear a rectangle                              */
+void planc_p_VTWBUF(uint32_t pb); /* flush                                          */
+void planc_p_VTINBT(uint32_t pb); /* read one key                                   */
 
 /* PLANC-SCREEN-H (SCREEN:SYMB) */
-void planc_p_BYTDIS(uint32_t pb);       /* display bytes at a position                    */
-void planc_p_INTDIS(uint32_t pb);       /* display an integer                             */
-void planc_p_FRAME(uint32_t pb);        /* a frame of line drawing characters             */
-void planc_p_FULLBAR(uint32_t pb);      /* a bar of dashes                                */
-void planc_p_BLANKSCREEN(uint32_t pb);  /* clear the screen                               */
-void planc_p_RESETSCREEN(uint32_t pb);  /* give the terminal back                         */
+void planc_p_BYTDIS(uint32_t pb);      /* display bytes at a position                    */
+void planc_p_INTDIS(uint32_t pb);      /* display an integer                             */
+void planc_p_FRAME(uint32_t pb);       /* a frame of line drawing characters             */
+void planc_p_FULLBAR(uint32_t pb);     /* a bar of dashes                                */
+void planc_p_BLANKSCREEN(uint32_t pb); /* clear the screen                               */
+void planc_p_RESETSCREEN(uint32_t pb); /* give the terminal back                         */
 
 #endif

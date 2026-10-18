@@ -31,44 +31,63 @@
  * outside the table are refused there too.
  */
 
-static void index_to_x(emitter *em, const ir_expr *idx);      /* emit100_data.inc */
+static void index_to_x(emitter *em, const ir_expr *idx); /* emit100_data.inc */
 
 /* The code of the jump through the table. `s` is the IRS_CASE statement. */
 static void case_code(emitter *em, const ir_stmt *s)
 {
     const ir_expr *sel = s->e;
-    char           name[28];
-    int            i, last = -1;
+    char name[28];
+    int i, last = -1;
 
     if (em->why)
+    {
         return;
-    if (em->ncase_pend >= (int)(sizeof em->case_pend / sizeof em->case_pend[0])) {
+    }
+    if (em->ncase_pend >= (int)(sizeof em->case_pend / sizeof em->case_pend[0]))
+    {
         refuse(em, "more than 8 CASE statements inside each other");
         return;
     }
-    if (sel == NULL || !is_place(em, sel)) {
+    if (sel == NULL || !is_place(em, sel))
+    {
         refuse(em, "a CASE whose selector is not a one-word data-element, local or parameter");
         return;
     }
-    if (s->e2 == NULL) {
+    if (s->e2 == NULL)
+    {
         /* an enumeration: the selector straight into X (CSC 464) */
-        if (!is_local(em, sel)) {
+        if (!is_local(em, sel))
+        {
             /* ROUND TWELVE (probe ES1): an enumeration data-element of the module goes into
              * X as every index does (index_to_x): COPY SA DX when A holds it, else LDX I. */
             index_to_x(em, sel);
             if (em->why)
+            {
                 return;
-        } else
+            }
+        }
+        else
+        {
             insn(em, "ldx ,b %d", frame_at(em, sel->value));
-    } else {
+        }
+    }
+    else
+    {
         int32_t top = s->e2->value;
         eval(em, sel);
         if (em->why)
+        {
             return;
+        }
         if (top <= 127)
+        {
             insn(em, "sat %d", (int)top);
+        }
         else
+        {
             ref(em, "ldt", constant_word(em, top));
+        }
         insn(em, "skp dt mgre sa");
         jump(em, s->label);
         insn(em, "skp da mgre");
@@ -81,9 +100,12 @@ static void case_code(emitter *em, const ir_stmt *s)
     insn(em, "jmp ,x 0");
     /* every group the table names is reached from here with nothing known; the code
      * behind the jump is reached by no way of its own */
-    for (i = 0; i < s->ntable; i++) {
+    for (i = 0; i < s->ntable; i++)
+    {
         if (s->table[i] == last)
+        {
             continue;
+        }
         regs_jump(em, s->table[i], NULL, NULL);
         last = s->table[i];
     }
@@ -95,14 +117,20 @@ static void case_code(emitter *em, const ir_stmt *s)
     {
         int reached = s->e2 != NULL;
         for (i = 0; i < s->ntable; i++)
+        {
             if (s->table[i] == s->label)
+            {
                 reached = 1;
+            }
+        }
         if (reached)
+        {
             regs_jump(em, s->label, NULL, NULL);
+        }
     }
     regs_dead(em);
     em->case_pend[em->ncase_pend++] = s;
-    em->case_skip = s->chain_end;           /* the compares of the other targets: not written */
+    em->case_skip = s->chain_end; /* the compares of the other targets: not written */
     ctabs[nctabs].nlabels = s->ntable;
     ctabs[nctabs].labels = (int *)s->table;
     em->case_tab[em->ncase_pend - 1] = (int)nctabs;
@@ -114,17 +142,24 @@ static void case_end_label(emitter *em, int l)
 {
     int i;
     for (i = em->ncase_pend - 1; i >= 0; i--)
+    {
         if ((int)em->case_pend[i]->slot == l)
+        {
             break;
+        }
+    }
     if (i < 0)
+    {
         return;
+    }
     texts = (text_ref *)grow(texts, &captexts, ntexts + 1, sizeof *texts);
     texts[ntexts].text = NULL;
     texts[ntexts].len = (uint32_t)ctabs[em->case_tab[i]].nlabels;
     texts[ntexts].table = em->case_tab[i] + 1;
     ntexts++;
     em->ntexts = (int)ntexts;
-    for (; i + 1 < em->ncase_pend; i++) {
+    for (; i + 1 < em->ncase_pend; i++)
+    {
         em->case_pend[i] = em->case_pend[i + 1];
         em->case_tab[i] = em->case_tab[i + 1];
     }

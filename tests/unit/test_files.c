@@ -12,17 +12,21 @@ char *test_read_file(const char *path, size_t *len)
     char *buf;
     long n;
     if (!f)
+    {
         return NULL;
+    }
     fseek(f, 0, SEEK_END);
     n = ftell(f);
     fseek(f, 0, SEEK_SET);
     buf = malloc((size_t)n + 1);
-    if (buf && fread(buf, 1, (size_t)n, f) != (size_t)n) {
+    if (buf && fread(buf, 1, (size_t)n, f) != (size_t)n)
+    {
         free(buf);
         buf = NULL;
     }
     fclose(f);
-    if (buf) {
+    if (buf)
+    {
         buf[n] = 0;
         *len = (size_t)n;
     }
@@ -50,6 +54,5 @@ static char *read_for_include(void *ctx, const char *path, size_t *len)
 planc_source *test_include(void *user, const char *name)
 {
     const char *dir = user;
-    return planc_include_find(name, (const char *const *)&dir, 1, read_for_include, NULL, NULL,
-                              0);
+    return planc_include_find(name, (const char *const *)&dir, 1, read_for_include, NULL, NULL, 0);
 }

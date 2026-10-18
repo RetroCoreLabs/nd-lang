@@ -43,7 +43,9 @@ static void set_nonblocking(xn_sock s, int on)
 #else
     int flags = fcntl((int)s, F_GETFL, 0);
     if (flags >= 0)
+    {
         fcntl((int)s, F_SETFL, on ? (flags | O_NONBLOCK) : (flags & ~O_NONBLOCK));
+    }
 #endif
 }
 
@@ -54,7 +56,9 @@ xn_sock xn_listen_local(uint16_t port, uint16_t *bound_port)
     int yes = 1;
     xn_sock s = (xn_sock)socket(AF_INET, SOCK_STREAM, 0);
     if (s == XN_INVALID)
+    {
         return XN_INVALID;
+    }
 #ifndef _WIN32
     /* a restarted daemon may bind at once; on Windows the same option would let a
      * second program take the port, so it is not set there */
@@ -65,11 +69,13 @@ xn_sock xn_listen_local(uint16_t port, uint16_t *bound_port)
     a.sin_family = AF_INET;
     a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     a.sin_port = htons(port);
-    if (bind((int)s, (struct sockaddr *)&a, sizeof a) != 0 || listen((int)s, 16) != 0) {
+    if (bind((int)s, (struct sockaddr *)&a, sizeof a) != 0 || listen((int)s, 16) != 0)
+    {
         xn_close(s);
         return XN_INVALID;
     }
-    if (bound_port) {
+    if (bound_port)
+    {
         getsockname((int)s, (struct sockaddr *)&a, &len);
         *bound_port = ntohs(a.sin_port);
     }
@@ -80,14 +86,19 @@ xn_sock xn_accept(xn_sock listener, int wait)
 {
     xn_sock c;
     int one = 1;
-    if (!wait) {
+    if (!wait)
+    {
         int ready;
         if (xn_wait_readable(&listener, 1, &ready, 0) <= 0)
+        {
             return XN_INVALID;
+        }
     }
     c = (xn_sock)accept((int)listener, NULL, NULL);
     if (c != XN_INVALID)
+    {
         setsockopt((int)c, IPPROTO_TCP, TCP_NODELAY, (const char *)&one, sizeof one);
+    }
     return c;
 }
 
@@ -97,12 +108,15 @@ xn_sock xn_connect_local(uint16_t port)
     int one = 1;
     xn_sock s = (xn_sock)socket(AF_INET, SOCK_STREAM, 0);
     if (s == XN_INVALID)
+    {
         return XN_INVALID;
+    }
     memset(&a, 0, sizeof a);
     a.sin_family = AF_INET;
     a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     a.sin_port = htons(port);
-    if (connect((int)s, (struct sockaddr *)&a, sizeof a) != 0) {
+    if (connect((int)s, (struct sockaddr *)&a, sizeof a) != 0)
+    {
         xn_close(s);
         return XN_INVALID;
     }
@@ -113,7 +127,9 @@ xn_sock xn_connect_local(uint16_t port)
 void xn_close(xn_sock s)
 {
     if (s == XN_INVALID)
+    {
         return;
+    }
 #ifdef _WIN32
     closesocket((SOCKET)s);
 #else
@@ -124,10 +140,13 @@ void xn_close(xn_sock s)
 int xn_send_all(xn_sock s, const void *data, size_t n)
 {
     const char *p = (const char *)data;
-    while (n > 0) {
+    while (n > 0)
+    {
         int sent = (int)send((int)s, p, (int)n, 0);
         if (sent <= 0)
+        {
             return -1;
+        }
         p += sent;
         n -= (size_t)sent;
     }
@@ -137,10 +156,13 @@ int xn_send_all(xn_sock s, const void *data, size_t n)
 int xn_recv_all(xn_sock s, void *data, size_t n)
 {
     char *p = (char *)data;
-    while (n > 0) {
+    while (n > 0)
+    {
         int got = (int)recv((int)s, p, (int)n, 0);
         if (got <= 0)
+        {
             return -1;
+        }
         p += got;
         n -= (size_t)got;
     }
@@ -157,9 +179,13 @@ long xn_recv_some(xn_sock s, void *data, size_t n)
     would_block = got < 0 && XN_ERRNO_WOULD_BLOCK;
     set_nonblocking(s, 0);
     if (got > 0)
+    {
         return got;
+    }
     if (got == 0)
-        return -1;                      /* the other end closed                        */
+    {
+        return -1; /* the other end closed                        */
+    }
     return would_block ? 0 : -1;
 }
 
@@ -169,17 +195,24 @@ int xn_wait_readable(const xn_sock *socks, int count, int *ready, int ms)
     struct timeval tv;
     int i, n, top = 0;
     FD_ZERO(&set);
-    for (i = 0; i < count; i++) {
+    for (i = 0; i < count; i++)
+    {
         FD_SET((int)socks[i], &set);
         if ((int)socks[i] > top)
+        {
             top = (int)socks[i];
+        }
     }
     tv.tv_sec = ms / 1000;
     tv.tv_usec = (ms % 1000) * 1000;
     n = select(top + 1, &set, NULL, NULL, ms < 0 ? NULL : &tv);
     if (n < 0)
+    {
         return -1;
+    }
     for (i = 0; i < count; i++)
+    {
         ready[i] = FD_ISSET((int)socks[i], &set) ? 1 : 0;
+    }
     return n;
 }

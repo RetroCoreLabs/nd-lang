@@ -35,12 +35,17 @@ static int is_open(const char *open_list, const char *name)
 {
     const char *p = open_list;
     size_t n = strlen(name);
-    while (p && *p) {
+    while (p && *p)
+    {
         if (strncmp(p, name, n) == 0 && (p[n] == ' ' || p[n] == '\n' || p[n] == '\r' || !p[n]))
+        {
             return 1;
+        }
         p = strchr(p, '\n');
         if (p)
+        {
             p++;
+        }
     }
     return 0;
 }
@@ -51,10 +56,14 @@ static int golden_line(const char *line, char *out, size_t cap)
     const char *stars = strstr(line, "*** ");
     const char *dash;
     if (!stars)
+    {
         return 0;
+    }
     dash = strstr(stars, " - ");
     if (!dash)
+    {
         return 0;
+    }
     snprintf(out, cap, "%d %c %s", atoi(line), stars[4] == 'E' ? 'E' : 'W', dash + 3);
     return 1;
 }
@@ -63,8 +72,8 @@ static int golden_line(const char *line, char *out, size_t cap)
  * the real compiler did not finish is not compared (-1 is returned). `root` is the folder
  * of the probes under tests/ ("oracle": PLANC-500 G; "oracle100-fe": PLANC-100 F) and
  * `machine` the compiler ours is asked to be: 0 (the ND-500) or 100. */
-static int compare_probe_in(const char *root, int machine, const char *name, int report,
-                            int limit, int need_summary)
+static int compare_probe_in(const char *root, int machine, const char *name, int report, int limit,
+                            int need_summary)
 {
     char path[1024], dir[1024], want[256], got[256];
     char *text, *diag, *slash;
@@ -80,12 +89,14 @@ static int compare_probe_in(const char *root, int machine, const char *name, int
     text = test_read_file(path, &text_len);
     snprintf(path, sizeof path, "%s/%s/%s.diag", PLANC_TEST_DATA_DIR, root, name);
     diag = test_read_file(path, &diag_len);
-    if (!text || !diag) {
+    if (!text || !diag)
+    {
         free(text);
         free(diag);
         return -1;
     }
-    if (need_summary && !strstr(diag, "LINES COMPILED")) { /* the real compiler never finished */
+    if (need_summary && !strstr(diag, "LINES COMPILED"))
+    { /* the real compiler never finished */
         free(text);
         free(diag);
         return -1;
@@ -94,7 +105,9 @@ static int compare_probe_in(const char *root, int machine, const char *name, int
     snprintf(dir, sizeof dir, "%s/%s/%s", PLANC_TEST_DATA_DIR, root, name);
     slash = strrchr(dir, '/');
     if (slash)
+    {
         *slash = 0;
+    }
     opt.include = test_include;
     opt.include_user = dir;
     opt.max_chained_illegal_characters = limit;
@@ -104,41 +117,63 @@ static int compare_probe_in(const char *root, int machine, const char *name, int
     res = planc_analyse(src, &opt);
     d = planc_diagnostics(res, &ndiag);
 
-    for (p = diag; *p;) {
+    for (p = diag; *p;)
+    {
         const char *eol = strchr(p, '\n');
         size_t len = eol ? (size_t)(eol - p) : strlen(p);
         char line[256];
         if (len >= sizeof line)
+        {
             len = sizeof line - 1;
+        }
         memcpy(line, p, len);
         line[len] = 0;
-        if (golden_line(line, want, sizeof want)) {
+        if (golden_line(line, want, sizeof want))
+        {
             while (i < ndiag && !d[i].from_compiler)
+            {
                 i++;
+            }
             if (i < ndiag)
+            {
                 snprintf(got, sizeof got, "%u %c %s", (unsigned)d[i].global_line,
                          d[i].severity == PLANC_SEV_ERROR ? 'E' : 'W', d[i].text);
+            }
             else
+            {
                 strcpy(got, "(nothing)");
-            if (strcmp(got, want) != 0) {
+            }
+            if (strcmp(got, want) != 0)
+            {
                 if (report && same)
+                {
                     printf("    %s: real \"%s\"\n    %*s  ours \"%s\"\n", name, want,
                            (int)strlen(name), "", got);
+                }
                 same = 0;
             }
             if (i < ndiag)
+            {
                 i++;
+            }
         }
         if (!eol)
+        {
             break;
+        }
         p = eol + 1;
     }
     while (i < ndiag && !d[i].from_compiler)
+    {
         i++;
-    if (i < ndiag) {
+    }
+    if (i < ndiag)
+    {
         if (report && same)
-            printf("    %s: we report one more: \"%u %s\"\n", name,
-                   (unsigned)d[i].global_line, d[i].text);
+        {
+            printf("    %s: we report one more: \"%u %s\"\n", name, (unsigned)d[i].global_line,
+                   d[i].text);
+        }
         same = 0;
     }
     planc_free(res);
@@ -173,14 +208,18 @@ static int count_messages(const char *name, int limit)
     snprintf(path, sizeof path, "%s/oracle/%s.PLNC", PLANC_TEST_DATA_DIR, name);
     text = test_read_file(path, &text_len);
     if (!text)
+    {
         return -1;
+    }
     memset(&opt, 0, sizeof opt);
     opt.max_chained_illegal_characters = limit;
     src = planc_source_from_buffer(name, text, text_len);
     res = planc_analyse(src, &opt);
     d = planc_diagnostics(res, &ndiag);
     for (i = 0; i < ndiag; i++)
+    {
         n += d[i].id == PLANC_D_ILLEGAL_CHARACTER;
+    }
     planc_free(res);
     planc_source_free(src);
     free(text);
@@ -257,12 +296,16 @@ static int order_disagreements(const char *root, const char *name)
     snprintf(path, sizeof path, "%s/%s/%s.PLNC", PLANC_TEST_DATA_DIR, root, name);
     text = test_read_file(path, &text_len);
     if (!text)
+    {
         return -1;
+    }
     memset(&opt, 0, sizeof opt);
     snprintf(dir, sizeof dir, "%s/%s/%s", PLANC_TEST_DATA_DIR, root, name);
     slash = strrchr(dir, '/');
     if (slash)
+    {
         *slash = 0;
+    }
     opt.include = test_include;
     opt.include_user = dir;
     opt.max_chained_illegal_characters = 4;
@@ -271,7 +314,9 @@ static int order_disagreements(const char *root, const char *name)
     res = planc_analyse(src, &opt);
     d = planc_diagnostics(res, &ndiag);
     for (i = 0; i < ndiag; i++)
+    {
         n += d[i].id == PLANC_D_ORDER_SHADOW;
+    }
     planc_free(res);
     planc_source_free(src);
     free(text);
@@ -284,7 +329,7 @@ static int order_disagreements(const char *root, const char *name)
  * with TEXT-OPEN). Nothing here counts failures that are put up with. */
 static void t_order_check_agrees(void)
 {
-    static const char *const manifests[] = { "oracle", "tutorial" };
+    static const char *const manifests[] = {"oracle", "tutorial"};
     char path[1024], line[512];
     char *open_list;
     size_t open_len, k;
@@ -294,32 +339,47 @@ static void t_order_check_agrees(void)
     open_list = test_read_file(path, &open_len);
     CHECK(open_list != NULL);
     if (!open_list)
+    {
         return;
-    for (k = 0; k < sizeof manifests / sizeof manifests[0]; k++) {
+    }
+    for (k = 0; k < sizeof manifests / sizeof manifests[0]; k++)
+    {
         FILE *m;
         snprintf(path, sizeof path, "%s/%s/MANIFEST", PLANC_TEST_DATA_DIR, manifests[k]);
         m = fopen(path, "r");
         CHECK(m != NULL);
         if (!m)
+        {
             continue;
-        while (fgets(line, sizeof line, m)) {
+        }
+        while (fgets(line, sizeof line, m))
+        {
             int listed, n;
-            line[strcspn(line, " \t\r\n")] = 0;     /* the path; the fields behind it are not read */
+            line[strcspn(line, " \t\r\n")] = 0; /* the path; the fields behind it are not read */
             if (!line[0] || line[0] == '#')
+            {
                 continue;
+            }
             n = order_disagreements(manifests[k], line);
             if (n < 0)
+            {
                 continue;
+            }
             listed = is_open(open_list, line);
-            if (listed) {
+            if (listed)
+            {
                 open++;
-                if (n == 0) {
+                if (n == 0)
+                {
                     printf("    %s agrees now: take it out of tests/oracle/ORDER-OPEN\n", line);
                     ptest_failed_checks++;
                 }
-            } else {
+            }
+            else
+            {
                 checked++;
-                if (n > 0) {
+                if (n > 0)
+                {
                     printf("    %s: the real order check and the parser disagree in %d place(s)\n",
                            line, n);
                     ptest_failed_checks++;
@@ -331,7 +391,7 @@ static void t_order_check_agrees(void)
     free(open_list);
     printf("    order check beside the parser: %d programs agree, %d named in ORDER-OPEN\n",
            checked, open);
-    CHECK(checked >= 500);      /* only catches a run that found next to nothing to compare */
+    CHECK(checked >= 500); /* only catches a run that found next to nothing to compare */
 }
 
 static void t_texts_match_with(int limit)
@@ -348,29 +408,41 @@ static void t_texts_match_with(int limit)
     snprintf(path, sizeof path, "%s/oracle/MANIFEST", PLANC_TEST_DATA_DIR);
     m = fopen(path, "r");
     CHECK(m != NULL);
-    if (!m || !open_list) {
+    if (!m || !open_list)
+    {
         free(open_list);
         return;
     }
-    while (fgets(name, sizeof name, m)) {
+    while (fgets(name, sizeof name, m))
+    {
         int listed, same;
         name[strcspn(name, "\r\n")] = 0;
         if (!name[0])
+        {
             continue;
+        }
         listed = is_open(open_list, name);
         same = compare_probe(name, !listed, limit);
         if (same < 0)
+        {
             continue;
-        if (listed) {
+        }
+        if (listed)
+        {
             open++;
-            if (same) {
+            if (same)
+            {
                 printf("    %s matches now: take it out of tests/oracle/TEXT-OPEN\n", name);
                 ptest_failed_checks++;
             }
-        } else {
+        }
+        else
+        {
             compared++;
             if (!same)
+            {
                 ptest_failed_checks++;
+            }
         }
     }
     fclose(m);
@@ -379,16 +451,22 @@ static void t_texts_match_with(int limit)
      * differs has already failed the test above. It only catches a run in which the
      * MANIFEST or the probe files were not found and next to nothing was compared, which
      * would otherwise look like a pass. */
-    printf("    message texts (limit %d): %d probes match word for word, %d still open\n",
-           limit, compared, open);
+    printf("    message texts (limit %d): %d probes match word for word, %d still open\n", limit,
+           compared, open);
     CHECK(compared >= 50);
 }
 
 /* The whole list twice: as the linter and the language server see a source (no limit),
  * and as the compiler driver does (limit 4). Every probe that the real compiler finished
  * must match under both; tests/oracle/TEXT-OPEN is the same list for both. */
-static void t_texts_match(void) { t_texts_match_with(0); }
-static void t_texts_match_limit_4(void) { t_texts_match_with(4); }
+static void t_texts_match(void)
+{
+    t_texts_match_with(0);
+}
+static void t_texts_match_limit_4(void)
+{
+    t_texts_match_with(4);
+}
 
 /* The tutorial programs that have NO real output (tests/tutorial/MANIFEST, PLAN.md phase 8
  * todo 1 (a)): the real compiler gave a message, so the gate tutorial_nd500 does not run
@@ -410,46 +488,62 @@ static void t_texts_match_tutorial(void)
     snprintf(path, sizeof path, "%s/tutorial/MANIFEST", PLANC_TEST_DATA_DIR);
     m = fopen(path, "r");
     CHECK(m != NULL);
-    if (!m || !open_list) {
+    if (!m || !open_list)
+    {
         if (m)
+        {
             fclose(m);
+        }
         free(open_list);
         return;
     }
-    while (fgets(line, sizeof line, m)) {
+    while (fgets(line, sizeof line, m))
+    {
         char out[1024];
         FILE *o;
         int listed, same;
-        line[strcspn(line, " \t\r\n")] = 0;     /* the path; the fields behind it are not read */
+        line[strcspn(line, " \t\r\n")] = 0; /* the path; the fields behind it are not read */
         if (!line[0] || line[0] == '#')
+        {
             continue;
+        }
         snprintf(out, sizeof out, "%s/tutorial/%s.out", PLANC_TEST_DATA_DIR, line);
         o = fopen(out, "r");
-        if (o) {                                /* it has a real output: tutorial_nd500 runs it */
+        if (o)
+        { /* it has a real output: tutorial_nd500 runs it */
             fclose(o);
             continue;
         }
         listed = is_open(open_list, line);
         same = compare_probe_in("tutorial", 0, line, !listed, 0, 0);
         if (same < 0)
+        {
             continue;
-        if (listed) {
+        }
+        if (listed)
+        {
             open++;
-            if (same) {
+            if (same)
+            {
                 printf("    %s matches now: take it out of tests/tutorial/TEXT-OPEN\n", line);
                 ptest_failed_checks++;
             }
-        } else {
+        }
+        else
+        {
             compared++;
             if (!same)
+            {
                 ptest_failed_checks++;
+            }
         }
     }
     fclose(m);
     free(open_list);
     printf("    message texts, tutorial programs without an output: %d match word for word, "
-           "%d still open\n", compared, open);
-    CHECK(compared >= 20);       /* the list was found and read, as the 50 above */
+           "%d still open\n",
+           compared, open);
+    CHECK(compared >= 20); /* the list was found and read, as the 50 above */
 }
 
 /* The front-end probes of PLANC-100 F (tests/oracle100-fe/MANIFEST; made with
@@ -470,19 +564,24 @@ static void t_texts_match_planc100(void)
     m = fopen(path, "r");
     CHECK(m != NULL);
     if (!m)
+    {
         return;
-    while (fgets(name, sizeof name, m)) {
+    }
+    while (fgets(name, sizeof name, m))
+    {
         int same;
         name[strcspn(name, "\r\n")] = 0;
         if (!name[0])
+        {
             continue;
+        }
         same = compare_probe_in("oracle100-fe", 100, name, 1, 0, 1);
         CHECK(same == 1);
         compared += same == 1;
     }
     fclose(m);
     printf("    message texts, PLANC-100 F: %d probes match word for word\n", compared);
-    CHECK(compared >= 18);       /* the list was found and read, as the 50 above */
+    CHECK(compared >= 18); /* the list was found and read, as the 50 above */
 }
 
 /* Analyses `text`, runs the lowering, and says what came of it: the number of messages
@@ -507,15 +606,20 @@ static int compile_says(const char *text, int machine, const char *needle, size_
     *compiled = planc_lower(res) != NULL;
     d = planc_diagnostics(res, &n);
     for (i = 0; i < n; i++)
+    {
         if (needle && strstr(d[i].text, needle))
+        {
             found = 1;
+        }
+    }
     planc_free(res);
     planc_source_free(src);
     return found;
 }
 
-#define PROG_HEAD "MODULE cmd\nINTEGER ARRAY : stack(0:300)\nINTEGER : n, m\n" \
-                  "PROGRAM : main\n  INISTACK stack\n  20 =: n\n"
+#define PROG_HEAD                                                                                  \
+    "MODULE cmd\nINTEGER ARRAY : stack(0:300)\nINTEGER : n, m\n"                                   \
+    "PROGRAM : main\n  INISTACK stack\n  20 =: n\n"
 #define PROG_TAIL "  OUTPUT(1,'I4',m)\nENDROUTINE\nENDMODULE\n"
 
 /* BUGS.md A1. A "$*" line used to be dropped without a word: the program compiled and did
@@ -530,13 +634,14 @@ static void t_inline_assembly_fails_the_compile(void)
     size_t front = 99;
     int compiled = 0;
 
-    CHECK(!compile_says(PROG_HEAD "$* W1 := n; W1 + 1; W1 =: m\n" PROG_TAIL, 0,
-                        "not compiled yet", &front, &compiled));
+    CHECK(!compile_says(PROG_HEAD "$* W1 := n; W1 + 1; W1 =: m\n" PROG_TAIL, 0, "not compiled yet",
+                        &front, &compiled));
     CHECK(front == 0);
     CHECK(compiled == 1);
     CHECK(compile_says(PROG_HEAD "$* W1 * n\n" PROG_TAIL, 0,
                        "not compiled yet: an inline assembly instruction of a form that was "
-                       "not measured", &front, &compiled));
+                       "not measured",
+                       &front, &compiled));
     CHECK(front == 0);
     CHECK(compiled == 0);
     CHECK(compile_says(PROG_HEAD "$* LDA n; AAA 1; STA m\n" PROG_TAIL, 100,
@@ -550,8 +655,8 @@ static void t_inline_assembly_fails_the_compile(void)
     CHECK(front == 0);
     CHECK(compiled == 1);
     /* a "$*" line in text a $IF skips is never compiled, so nothing is refused */
-    CHECK(!compile_says(PROG_HEAD "$IF FALSE $THEN\n$* W1 := n\n$ENDIF\n  n + 1 =: m\n"
-                        PROG_TAIL, 0, "not compiled yet", &front, &compiled));
+    CHECK(!compile_says(PROG_HEAD "$IF FALSE $THEN\n$* W1 := n\n$ENDIF\n  n + 1 =: m\n" PROG_TAIL,
+                        0, "not compiled yet", &front, &compiled));
     CHECK(compiled == 1);
 }
 
@@ -560,41 +665,48 @@ static void t_inline_assembly_fails_the_compile(void)
  * the probe behind each is at its case in src/fe/directives.inc, command. */
 static void t_commands_that_change_code_fail_the_compile(void)
 {
-    static const struct { const char *line; int machine; int compiles; } rows[] = {
-        { "$LIBRARY-MODE ON\n",            0,   0 },   /* CMD11 against CMD12 */
-        { "$LIBRARY-MODE OFF\n",           0,   1 },   /* CMD29 */
-        { "$MODULE-LIBRARY-MODE ON\n",     0,   0 },   /* CMD07 */
-        { "$MODULE-LIBRARY-MODE OFF\n",    0,   1 },
-        { "$REAL-PRECISION 7\n",           0,   0 },   /* RM 11039 */
-        { "$DEBUG-MODE ON\n",              0,   1 },   /* CMD05: DBG groups only */
-        { "$SEPARATE-DATA ON\n",           0,   1 },   /* CMD01: the same object */
-        { "$SEPARATE-DATA ON\n",           100, 0 },   /* CH01: a two-bank object */
-        { "$SEPARATE-DATA OFF\n",          100, 1 },
-        { "$ND100-EXTENDED ON\n",          100, 0 },   /* CH02: PERT, LEAV */
-        { "$ND100-EXTENDED OFF\n",         100, 1 },
-        { "$CPU-EXTENSION 2\n",            0,   1 },   /* CMD03 */
-        { "$CPU-EXTENSION\n",              0,   1 },   /* CMD13 */
-        { "$CPU-EXTENSION 7\n",            0,   0 },   /* not measured */
-        { "$OPTION ARRAY-INDEX-CHECK ON\n", 0,  0 },   /* OPT1 against OPT4 */
-        { "$OPTION ARRAY-INDEX-CHECK OFF\n", 0, 1 },   /* OPT5 */
-        { "$OPTION SQ ON\n",               0,   0 },   /* OPT6: a short name is SQUEEZE */
-        { "$OPTION OBLIST ON\n",           0,   1 },   /* the listing */
-        { "$LIST OFF\n",                   0,   1 },
-        { "$EJECT\n",                      0,   1 }    /* CMD09 */
+    static const struct
+    {
+        const char *line;
+        int machine;
+        int compiles;
+    } rows[] = {
+        {"$LIBRARY-MODE ON\n", 0, 0},        /* CMD11 against CMD12 */
+        {"$LIBRARY-MODE OFF\n", 0, 1},       /* CMD29 */
+        {"$MODULE-LIBRARY-MODE ON\n", 0, 0}, /* CMD07 */
+        {"$MODULE-LIBRARY-MODE OFF\n", 0, 1},
+        {"$REAL-PRECISION 7\n", 0, 0},   /* RM 11039 */
+        {"$DEBUG-MODE ON\n", 0, 1},      /* CMD05: DBG groups only */
+        {"$SEPARATE-DATA ON\n", 0, 1},   /* CMD01: the same object */
+        {"$SEPARATE-DATA ON\n", 100, 0}, /* CH01: a two-bank object */
+        {"$SEPARATE-DATA OFF\n", 100, 1},
+        {"$ND100-EXTENDED ON\n", 100, 0}, /* CH02: PERT, LEAV */
+        {"$ND100-EXTENDED OFF\n", 100, 1},
+        {"$CPU-EXTENSION 2\n", 0, 1},              /* CMD03 */
+        {"$CPU-EXTENSION\n", 0, 1},                /* CMD13 */
+        {"$CPU-EXTENSION 7\n", 0, 0},              /* not measured */
+        {"$OPTION ARRAY-INDEX-CHECK ON\n", 0, 0},  /* OPT1 against OPT4 */
+        {"$OPTION ARRAY-INDEX-CHECK OFF\n", 0, 1}, /* OPT5 */
+        {"$OPTION SQ ON\n", 0, 0},                 /* OPT6: a short name is SQUEEZE */
+        {"$OPTION OBLIST ON\n", 0, 1},             /* the listing */
+        {"$LIST OFF\n", 0, 1},
+        {"$EJECT\n", 0, 1} /* CMD09 */
     };
     size_t i;
 
-    for (i = 0; i < sizeof rows / sizeof rows[0]; i++) {
+    for (i = 0; i < sizeof rows / sizeof rows[0]; i++)
+    {
         char text[600];
         size_t front = 99;
         int compiled = -1, refused;
-        snprintf(text, sizeof text, "%s%s  n + 1 =: m\n%s", rows[i].line, PROG_HEAD,
-                 PROG_TAIL);
+        snprintf(text, sizeof text, "%s%s  n + 1 =: m\n%s", rows[i].line, PROG_HEAD, PROG_TAIL);
         refused = compile_says(text, rows[i].machine, "not compiled yet: $", &front, &compiled);
         if (front != 0 || compiled != rows[i].compiles || refused == rows[i].compiles)
+        {
             printf("    %s    machine %d: %u front-end messages, compiled %d, refused %d\n",
                    rows[i].line, rows[i].machine, (unsigned)front, compiled, refused);
-        CHECK(front == 0);                       /* the front end takes every one of them */
+        }
+        CHECK(front == 0); /* the front end takes every one of them */
         CHECK(compiled == rows[i].compiles);
         CHECK(refused == !rows[i].compiles);
     }
@@ -612,10 +724,11 @@ static void t_commands_that_change_code_fail_the_compile(void)
  * Never finishing is a fault of PLANC-500 G and is not copied: ours ends normally. */
 static void t_probes_the_real_compiler_never_finished(void)
 {
-    static const char *const names[] = { "dcl/MOD01", "dcl/MOD06", "dcl/MOD07",
-                                         "dcl/INI02", "dcl/INI03", "dcl/INI06" };
+    static const char *const names[] = {"dcl/MOD01", "dcl/MOD06", "dcl/MOD07",
+                                        "dcl/INI02", "dcl/INI03", "dcl/INI06"};
     size_t i;
-    for (i = 0; i < sizeof names / sizeof names[0]; i++) {
+    for (i = 0; i < sizeof names / sizeof names[0]; i++)
+    {
         CHECK(compare_probe_with(names[i], 1, 0, 0) == 1);
         CHECK(compare_probe_with(names[i], 1, 4, 0) == 1);
     }
@@ -657,23 +770,30 @@ static const char *probe_messages(const char *name)
     snprintf(path, sizeof path, "%s/oracle/%s.PLNC", PLANC_TEST_DATA_DIR, name);
     text = test_read_file(path, &text_len);
     if (!text)
+    {
         return "(probe not found)";
+    }
     memset(&opt, 0, sizeof opt);
     snprintf(dir, sizeof dir, "%s/oracle/%s", PLANC_TEST_DATA_DIR, name);
     slash = strrchr(dir, '/');
     if (slash)
+    {
         *slash = 0;
+    }
     opt.include = test_include;
     opt.include_user = dir;
     src = planc_source_from_buffer(name, text, text_len);
     res = planc_analyse(src, &opt);
     d = planc_diagnostics(res, &ndiag);
     for (i = 0; i < ndiag && n < sizeof buf - 1; i++)
+    {
         n += (size_t)snprintf(buf + n, sizeof buf - n, "%s%u %c %s", i ? " | " : "",
                               (unsigned)d[i].global_line,
-                              !d[i].from_compiler ? 'O'
-                              : d[i].severity == PLANC_SEV_ERROR ? 'E' : 'W',
+                              !d[i].from_compiler                ? 'O'
+                              : d[i].severity == PLANC_SEV_ERROR ? 'E'
+                                                                 : 'W',
                               d[i].from_compiler ? d[i].text : "(ours)");
+    }
     planc_free(res);
     planc_source_free(src);
     free(text);
@@ -702,20 +822,25 @@ static void t_include_without_eof_ends_the_source(void)
     CHECK(strcmp(probe_messages("pre/PRE10"), "") == 0);
     CHECK(strcmp(probe_messages("pre/PRE07"), "7 E ILLEGAL MODULE TERMINATION") == 0);
     CHECK(strstr(probe_messages("pre/PRE08"), " E ILLEGAL MODULE TERMINATION") != NULL);
-    CHECK(strchr(probe_messages("pre/PRE08"), '|') == NULL);       /* and nothing else */
+    CHECK(strchr(probe_messages("pre/PRE08"), '|') == NULL); /* and nothing else */
     if (strcmp(probe_messages("pre/PRE07"), "7 E ILLEGAL MODULE TERMINATION") != 0)
+    {
         printf("    pre/PRE07: \"%s\"\n", probe_messages("pre/PRE07"));
+    }
     if (probe_messages("pre/PRE11")[0])
+    {
         printf("    pre/PRE11: \"%s\"\n", probe_messages("pre/PRE11"));
+    }
 }
 
 /* ---- the one $INCLUDE name mapping (BUGS.md A12, closed 2026-10-12) ------------------- */
 
 /* A file system for planc_include_find: the paths asked for are written down in order,
  * and a path is "there" when it is one of `have`. The text of a file is its own path. */
-typedef struct {
+typedef struct
+{
     const char *have[4];
-    char        asked[600];
+    char asked[600];
 } fake_files;
 
 static char *fake_read(void *ctx, const char *path, size_t *len)
@@ -724,20 +849,24 @@ static char *fake_read(void *ctx, const char *path, size_t *len)
     size_t i, n = strlen(ff->asked);
     snprintf(ff->asked + n, sizeof ff->asked - n, "%s%s", n ? " " : "", path);
     for (i = 0; i < 4 && ff->have[i]; i++)
-        if (strcmp(ff->have[i], path) == 0) {
+    {
+        if (strcmp(ff->have[i], path) == 0)
+        {
             char *copy = malloc(strlen(path) + 1);
-            if (copy) {
+            if (copy)
+            {
                 strcpy(copy, path);
                 *len = strlen(path);
             }
             return copy;
         }
+    }
     return NULL;
 }
 
 static void t_include_names(void)
 {
-    static const char *const dirs[] = { "own", "lib" };
+    static const char *const dirs[] = {"own", "lib"};
     char user[64], file[300], found[200], tiny[8], long_name[400];
     fake_files ff;
     planc_source *src;
@@ -757,7 +886,7 @@ static void t_include_names(void)
     long_name[sizeof long_name - 1] = 0;
     memset(&ff, 0, sizeof ff);
     CHECK(planc_include_find(long_name, dirs, 2, fake_read, &ff, NULL, 0) == NULL);
-    CHECK(ff.asked[0] == 0);                         /* and no file was even tried */
+    CHECK(ff.asked[0] == 0); /* and no file was even tried */
 
     /* THE USER IS PART OF THE LOOK-UP: two files of one name under two users are two
      * files when the directory has one directory per user */
@@ -804,60 +933,64 @@ static void t_include_names(void)
  * front end takes all of them: they are correct PLANC. */
 static void t_packed_by_bits_is_refused(void)
 {
-    static const struct { const char *decl, *use; int compiles; } rows[] = {
+    static const struct
+    {
+        const char *decl, *use;
+        int compiles;
+    } rows[] = {
         /* whole bytes: laid out without gaps and compiled (GEN02, PKD01) */
-        { "TYPE r1 = RECORD PACKED\n  INTEGER1 : a1\n  INTEGER : b1\nENDRECORD\nr1 : v\n",
-          "  5 =: v.b1\n  v.b1 =: m\n", 1 },
-        { "INTEGER1 ARRAY PACKED : v(1:4)\n", "  5 =: v(2)\n  v(2) =: m\n", 1 },
+        {"TYPE r1 = RECORD PACKED\n  INTEGER1 : a1\n  INTEGER : b1\nENDRECORD\nr1 : v\n",
+         "  5 =: v.b1\n  v.b1 =: m\n", 1},
+        {"INTEGER1 ARRAY PACKED : v(1:4)\n", "  5 =: v(2)\n  v(2) =: m\n", 1},
         /* bits: a read and a plain store are built for the ND-500 since 2026-10-13
          * (src/be-nd500/packed.inc; probes PKR06, PKR07, PKA02, PKA03) */
-        { "TYPE r2 = RECORD PACKED\n  INTEGER1 : a2\n  BOOLEAN : b2\nENDRECORD\nr2 : v\n",
-          "  TRUE =: v.b2\n", 1 },
+        {"TYPE r2 = RECORD PACKED\n  INTEGER1 : a2\n  BOOLEAN : b2\nENDRECORD\nr2 : v\n",
+         "  TRUE =: v.b2\n", 1},
         /* the INTEGER1 in front of the BOOLEAN is a plain byte (probe T0903: BY2 =:
          * R.0B:S), and so are the four 8-bit ranges of ND's SLinaddr (probe PKR05) */
-        { "TYPE r6 = RECORD PACKED\n  INTEGER1 : a6\n  BOOLEAN : b6\nENDRECORD\nr6 : v\n",
-          "  5 =: v.a6\n  v.a6 =: m\n", 1 },
-        { "TYPE u7 = INTEGER RANGE (0:255)\nTYPE r7 = RECORD PACKED\n  u7 : a7, b7\n"
-          "  INTEGER RANGE (0:37777777777B) : l7 = a7\nENDRECORD\nr7 : v\n",
-          "  5 =: v.b7\n  0 =: v.l7\n", 1 },
+        {"TYPE r6 = RECORD PACKED\n  INTEGER1 : a6\n  BOOLEAN : b6\nENDRECORD\nr6 : v\n",
+         "  5 =: v.a6\n  v.a6 =: m\n", 1},
+        {"TYPE u7 = INTEGER RANGE (0:255)\nTYPE r7 = RECORD PACKED\n  u7 : a7, b7\n"
+         "  INTEGER RANGE (0:37777777777B) : l7 = a7\nENDRECORD\nr7 : v\n",
+         "  5 =: v.b7\n  0 =: v.l7\n", 1},
         /* 16 bits that share their place with 8: PLANC-500 G reads them one byte off
          * (probe PKR05); ours reads the two bytes the manual means since 2026-10-13 - a
          * written difference, BUGS.md A18 */
-        { "TYPE u8 = INTEGER RANGE (0:255)\nTYPE r8 = RECORD PACKED\n  u8 : a8, b8\n"
-          "  INTEGER RANGE (0:65535) : w8 = a8\nENDRECORD\nr8 : v\n",
-          "  v.w8 =: m\n", 1 },
+        {"TYPE u8 = INTEGER RANGE (0:255)\nTYPE r8 = RECORD PACKED\n  u8 : a8, b8\n"
+         "  INTEGER RANGE (0:65535) : w8 = a8\nENDRECORD\nr8 : v\n",
+         "  v.w8 =: m\n", 1},
         /* some bits that share their place with another component: not measured, no
          * place, refused (BUGS.md A18) */
-        { "TYPE u8 = INTEGER RANGE (0:255)\nTYPE r8 = RECORD PACKED\n  u8 : a8, b8\n"
-          "  INTEGER RANGE (0:7) : w8 = a8\nENDRECORD\nr8 : v\n",
-          "  v.w8 =: m\n", 0 },
+        {"TYPE u8 = INTEGER RANGE (0:255)\nTYPE r8 = RECORD PACKED\n  u8 : a8, b8\n"
+         "  INTEGER RANGE (0:7) : w8 = a8\nENDRECORD\nr8 : v\n",
+         "  v.w8 =: m\n", 0},
         /* a negative lowest value and a highest value with more binary digits: the real
          * compiler adds a sign bit and holds the range right (probe PKW03); built */
-        { "TYPE r9 = RECORD PACKED\n  INTEGER RANGE (-1:2) : a9\nENDRECORD\nr9 : v\n",
-          "  -1 =: v.a9\n  v.a9 =: m\n", 1 },
-        { "TYPE r9 = RECORD PACKED\n  INTEGER RANGE (-100:128) : a9\nENDRECORD\nr9 : v\n",
-          "  -100 =: v.a9\n  v.a9 =: m\n", 1 },
+        {"TYPE r9 = RECORD PACKED\n  INTEGER RANGE (-1:2) : a9\nENDRECORD\nr9 : v\n",
+         "  -1 =: v.a9\n  v.a9 =: m\n", 1},
+        {"TYPE r9 = RECORD PACKED\n  INTEGER RANGE (-100:128) : a9\nENDRECORD\nr9 : v\n",
+         "  -100 =: v.a9\n  v.a9 =: m\n", 1},
         /* a whole row of bits as an argument compiles (the chat programs: MON3) */
-        { "BOOLEAN ARRAY PACKED : v(0:127)\n"
-          "ROUTINE VOID,VOID (BOOLEAN ARRAY PACKED) : take(a)\nENDROUTINE\n",
-          "  take(v)\n", 1 },
-        { "TYPE r3 = RECORD PACKED\n  INTEGER RANGE (0:7) : a3\nENDRECORD\nr3 : v\n",
-          "  5 =: v.a3\n  v.a3 + 1 =: m\n", 1 },
+        {"BOOLEAN ARRAY PACKED : v(0:127)\n"
+         "ROUTINE VOID,VOID (BOOLEAN ARRAY PACKED) : take(a)\nENDROUTINE\n",
+         "  take(v)\n", 1},
+        {"TYPE r3 = RECORD PACKED\n  INTEGER RANGE (0:7) : a3\nENDRECORD\nr3 : v\n",
+         "  5 =: v.a3\n  v.a3 + 1 =: m\n", 1},
         /* a range the real compiler gives too few bits: no layout, refused (BUGS.md
          * A19; probes PKW01, PKW02) */
-        { "TYPE r9 = RECORD PACKED\n  INTEGER RANGE (-1:1) : a9\nENDRECORD\nr9 : v\n",
-          "  1 =: v.a9\n", 0 },
-        { "TYPE c4 = ENUMERATION (red, green)\n"
-          "TYPE r4 = RECORD PACKED\n  c4 : a4\nENDRECORD\nr4 : v\n",
-          "  green =: v.a4\n", 1 },
-        { "BOOLEAN ARRAY PACKED : v(1:16)\n", "  TRUE =: v(3)\n", 1 },
-        { "BITS : v(0:15)\n", "  TRUE =: v(3)\n  IF v(m) THEN 1 =: m ENDIF\n", 1 },
+        {"TYPE r9 = RECORD PACKED\n  INTEGER RANGE (-1:1) : a9\nENDRECORD\nr9 : v\n",
+         "  1 =: v.a9\n", 0},
+        {"TYPE c4 = ENUMERATION (red, green)\n"
+         "TYPE r4 = RECORD PACKED\n  c4 : a4\nENDRECORD\nr4 : v\n",
+         "  green =: v.a4\n", 1},
+        {"BOOLEAN ARRAY PACKED : v(1:16)\n", "  TRUE =: v(3)\n", 1},
+        {"BITS : v(0:15)\n", "  TRUE =: v(3)\n  IF v(m) THEN 1 =: m ENDIF\n", 1},
         /* a set from 1 on */
-        { "TYPE s5 = INTEGER RANGE (1:20) SET\ns5 : v\n", "  IF 3 IN v THEN 1 =: m ENDIF\n", 0 }
-    };
+        {"TYPE s5 = INTEGER RANGE (1:20) SET\ns5 : v\n", "  IF 3 IN v THEN 1 =: m ENDIF\n", 0}};
     size_t i;
 
-    for (i = 0; i < sizeof rows / sizeof rows[0]; i++) {
+    for (i = 0; i < sizeof rows / sizeof rows[0]; i++)
+    {
         char text[900];
         size_t front = 99;
         int compiled = -1, refused;
@@ -867,8 +1000,10 @@ static void t_packed_by_bits_is_refused(void)
                  rows[i].decl, rows[i].use);
         refused = compile_says(text, 0, "not compiled yet", &front, &compiled);
         if (front != 0 || compiled != rows[i].compiles || refused == rows[i].compiles)
+        {
             printf("    %s    %u front-end messages, compiled %d, refused %d\n", rows[i].decl,
                    (unsigned)front, compiled, refused);
+        }
         CHECK(front == 0);
         CHECK(compiled == rows[i].compiles);
         CHECK(refused == !rows[i].compiles);
@@ -885,10 +1020,12 @@ static void t_message_table(void)
     FILE *m;
 
     CHECK(n >= 50);
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < n; i++)
+    {
         CHECK(strlen(tab[i].code) == 8 && strncmp(tab[i].code, "PLANC", 5) == 0);
         CHECK(tab[i].real[0] != 0 && tab[i].plain[0] != 0);
-        for (j = i + 1; j < n; j++) {
+        for (j = i + 1; j < n; j++)
+        {
             CHECK(tab[i].id != tab[j].id);
             CHECK(strcmp(tab[i].code, tab[j].code) != 0);
         }
@@ -897,8 +1034,11 @@ static void t_message_table(void)
     m = fopen(path, "r");
     CHECK(m != NULL);
     if (!m)
+    {
         return;
-    while (fgets(line, sizeof line, m)) {
+    }
+    while (fgets(line, sizeof line, m))
+    {
         char *text;
         size_t text_len, k, ndiag;
         planc_options opt;
@@ -907,43 +1047,59 @@ static void t_message_table(void)
         const planc_diag *d;
         line[strcspn(line, " \t\r\n")] = 0;
         if (!line[0] || line[0] == '#')
+        {
             continue;
+        }
         snprintf(path, sizeof path, "%s/oracle/%s.PLNC", PLANC_TEST_DATA_DIR, line);
         text = test_read_file(path, &text_len);
         if (!text)
+        {
             continue;
+        }
         memset(&opt, 0, sizeof opt);
         {
             char dir[1024], *slash;
             snprintf(dir, sizeof dir, "%s/oracle/%s", PLANC_TEST_DATA_DIR, line);
             slash = strrchr(dir, '/');
             if (slash)
+            {
                 *slash = 0;
+            }
             opt.include = test_include;
             opt.include_user = dir;
             src = planc_source_from_buffer(line, text, text_len);
             res = planc_analyse(src, &opt);
         }
         d = planc_diagnostics(res, &ndiag);
-        for (k = 0; k < ndiag; k++) {
+        for (k = 0; k < ndiag; k++)
+        {
             const planc_message *e = planc_message_of(d[k].id);
-            if (e == NULL) {
+            if (e == NULL)
+            {
                 printf("    %s: message id %d has no entry in the table\n", line, (int)d[k].id);
                 ptest_failed_checks++;
-            } else if (d[k].from_compiler && e->real[0] != '(') {
+            }
+            else if (d[k].from_compiler && e->real[0] != '(')
+            {
                 /* the text written where the message is made starts as the table's form does:
                  * the form up to its first quote with a <...> in it */
                 char head[160];
                 const char *cut = strstr(e->real, "\"<");
                 size_t hl = cut ? (size_t)(cut - e->real) : strlen(e->real);
                 while (hl && e->real[hl - 1] == ' ')
+                {
                     hl--;
+                }
                 if (hl >= sizeof head)
+                {
                     hl = sizeof head - 1;
+                }
                 memcpy(head, e->real, hl);
                 head[hl] = 0;
-                if (strncmp(d[k].text, head, hl) != 0) {
-                    printf("    %s: message text \"%s\" does not start as the table's form \"%s\" (%s)\n",
+                if (strncmp(d[k].text, head, hl) != 0)
+                {
+                    printf("    %s: message text \"%s\" does not start as the table's form \"%s\" "
+                           "(%s)\n",
                            line, d[k].text, e->real, e->code);
                     ptest_failed_checks++;
                 }
@@ -961,21 +1117,21 @@ static void t_message_table(void)
 }
 
 const ptest_case diag_text_cases[] = {
-    { "layout.packed_by_bits_is_refused", t_packed_by_bits_is_refused },
-    { "include.one_name_mapping_keeps_the_user", t_include_names },
-    { "include.without_eof_ends_the_source", t_include_without_eof_ends_the_source },
-    { "diag_text.probes_the_real_compiler_never_finished", t_probes_the_real_compiler_never_finished },
-    { "types.pointer_to_a_type_declared_later", t_pointer_to_a_type_declared_later },
-    { "diag_text.messages_match_planc100_for_the_commands", t_texts_match_planc100 },
-    { "diag_text.messages_match_tutorial_without_output", t_texts_match_tutorial },
-    { "commands.inline_assembly_fails_the_compile", t_inline_assembly_fails_the_compile },
-    { "commands.what_changes_code_fails_the_compile", t_commands_that_change_code_fail_the_compile },
-    { "diag_text.messages_match_planc500_word_for_word", t_texts_match },
-    { "diag_text.messages_match_with_the_compilers_limit_of_4", t_texts_match_limit_4 },
-    { "diag_text.chain_limit_4_is_the_real_compilers_list", t_chain_limit_as_the_real_compiler },
-    { "diag_text.chain_no_limit_reports_every_illegal_character", t_chain_no_limit_reports_all },
-    { "diag_text.chain_limit_is_a_switch", t_chain_limit_is_a_switch },
-    { "diag_text.order_check_agrees_with_the_parser", t_order_check_agrees },
-    { "messages.every_id_has_one_entry", t_message_table },
-    { NULL, NULL }
-};
+    {"layout.packed_by_bits_is_refused", t_packed_by_bits_is_refused},
+    {"include.one_name_mapping_keeps_the_user", t_include_names},
+    {"include.without_eof_ends_the_source", t_include_without_eof_ends_the_source},
+    {"diag_text.probes_the_real_compiler_never_finished",
+     t_probes_the_real_compiler_never_finished},
+    {"types.pointer_to_a_type_declared_later", t_pointer_to_a_type_declared_later},
+    {"diag_text.messages_match_planc100_for_the_commands", t_texts_match_planc100},
+    {"diag_text.messages_match_tutorial_without_output", t_texts_match_tutorial},
+    {"commands.inline_assembly_fails_the_compile", t_inline_assembly_fails_the_compile},
+    {"commands.what_changes_code_fails_the_compile", t_commands_that_change_code_fail_the_compile},
+    {"diag_text.messages_match_planc500_word_for_word", t_texts_match},
+    {"diag_text.messages_match_with_the_compilers_limit_of_4", t_texts_match_limit_4},
+    {"diag_text.chain_limit_4_is_the_real_compilers_list", t_chain_limit_as_the_real_compiler},
+    {"diag_text.chain_no_limit_reports_every_illegal_character", t_chain_no_limit_reports_all},
+    {"diag_text.chain_limit_is_a_switch", t_chain_limit_is_a_switch},
+    {"diag_text.order_check_agrees_with_the_parser", t_order_check_agrees},
+    {"messages.every_id_has_one_entry", t_message_table},
+    {NULL, NULL}};

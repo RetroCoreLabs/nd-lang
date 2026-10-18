@@ -38,10 +38,12 @@ uint64_t dom_trap_modification_mask(void)
      * The result is 0000001F FFFFFA00H, which is what ND Linker B01 writes into TEMM2 and
      * TEMM1 of every domain measured.
      */
-    uint64_t mask = (uint64_t)1 << (unsigned)DOM_TRAP_OVERFLOW;   /* trap 9, enum dom_trap */
+    uint64_t mask = (uint64_t)1 << (unsigned)DOM_TRAP_OVERFLOW; /* trap 9, enum dom_trap */
     unsigned n;
     for (n = (unsigned)DOM_TRAP_FIRST_IGNORABLE; n <= (unsigned)DOM_TRAP_LAST_NON_IGNORABLE; n++)
+    {
         mask |= (uint64_t)1 << n;
+    }
     return mask;
 }
 
@@ -74,7 +76,7 @@ void dom_build_header(const ndl_domain *d, uint8_t *header)
 
     /* ---- File header ---- */
     put32(header + DOM_OFF_LINKLOCK, DOM_LINKLOCK);
-    header[DOM_OFF_VERSION]  = DOM_VERSION_B01;
+    header[DOM_OFF_VERSION] = DOM_VERSION_B01;
     header[DOM_OFF_REVISION] = DOM_REVISION_B01;
     /* FLAGS: a :DOM file, a root domain, for SINTRAN III, for the ND-500.
      *
@@ -86,10 +88,10 @@ void dom_build_header(const ndl_domain *d, uint8_t *header)
      *
      * MACHINE stays 0, "undefined" (LM 8968): no PLANC module names a target machine in
      * its BEG (the loader refuses modules that do, link.c). */
-    header[DOM_OFF_FLAGS] = (uint8_t)(DOM_FLAG_ND500 | DOM_FLAG_SINTRAN_III |
-                                      DOM_FLAG_ROOT_DOMAIN | DOM_FLAG_IS_DOMAIN);
+    header[DOM_OFF_FLAGS] = (uint8_t)(DOM_FLAG_ND500 | DOM_FLAG_SINTRAN_III | DOM_FLAG_ROOT_DOMAIN |
+                                      DOM_FLAG_IS_DOMAIN);
     header[DOM_OFF_MACHINE] = 0;
-    header[DOM_OFF_OSID]    = 0; /* 0 - 9: "ND-OS (SINTRAN-III)" (LM 9011) */
+    header[DOM_OFF_OSID] = 0; /* 0 - 9: "ND-OS (SINTRAN-III)" (LM 9011) */
     put16(header + DOM_OFF_PRIVILEGES, DOM_PRIVILEGES_WORD0_B01);
 
     /* ---- Common part ---- */
@@ -161,7 +163,7 @@ void dom_build_header(const ndl_domain *d, uint8_t *header)
      */
     {
         uint32_t program_waits = d->undefined > d->undefined_data ? DOM_ATT_INSUFF_LOADED : 0;
-        uint32_t data_waits    = d->undefined_data != 0 ? DOM_ATT_INSUFF_LOADED : 0;
+        uint32_t data_waits = d->undefined_data != 0 ? DOM_ATT_INSUFF_LOADED : 0;
         put_segment_part(seg, DOM_PROGRAM_AT, d->program_size,
                          DOM_ATT_PROGRAM_DEFAULT | program_waits);
         put_segment_part(seg + DOM_SEGMENT_PART, DOM_DATA_AT, d->data_size,
@@ -182,27 +184,44 @@ int dom_write(FILE *f, const ndl_domain *d)
 
     dom_build_header(d, header);
     if (fwrite(header, 1, sizeof header, f) != sizeof header)
+    {
         return -1;
+    }
 
     /* The areas between are holes: seek over them. On a file system without holes the C
      * library fills them with zero bytes, which reads the same. */
-    if (d->link_info != NULL && d->link_info_bytes > 0) {
+    if (d->link_info != NULL && d->link_info_bytes > 0)
+    {
         if (fseek(f, (long)DOM_LINK_AT, SEEK_SET) != 0)
+        {
             return -1;
+        }
         if (fwrite(d->link_info, 1, d->link_info_bytes, f) != d->link_info_bytes)
+        {
             return -1;
+        }
     }
-    if (d->program_size > 0) {
+    if (d->program_size > 0)
+    {
         if (fseek(f, (long)DOM_PROGRAM_AT, SEEK_SET) != 0)
+        {
             return -1;
+        }
         if (fwrite(d->program, 1, d->program_size, f) != d->program_size)
+        {
             return -1;
+        }
     }
-    if (d->data_size > 0) {
+    if (d->data_size > 0)
+    {
         if (fseek(f, (long)DOM_DATA_AT, SEEK_SET) != 0)
+        {
             return -1;
+        }
         if (fwrite(d->data, 1, d->data_size, f) != d->data_size)
+        {
             return -1;
+        }
     }
     return fflush(f) == 0 ? 0 : -1;
 }

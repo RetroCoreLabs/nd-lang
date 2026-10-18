@@ -19,20 +19,20 @@ static uint32_t be32(const uint8_t *p)
  * byte, a PLANC program. */
 static void trap2_domain(ndl_domain *d, const uint8_t *program, const uint8_t *data)
 {
-    d->program              = program;
-    d->program_size         = 0x757;
-    d->data                 = data;
-    d->data_size            = 0x8AC;
-    d->start_address        = 0x08000004ul;
+    d->program = program;
+    d->program_size = 0x757;
+    d->data = data;
+    d->data_size = 0x8AC;
+    d->start_address = 0x08000004ul;
     d->trap_handler_address = 0x080004ACul;
-    d->language_mask        = 0x20000000ul;
-    d->msa_language         = NRF_LANG_PLANC;
-    d->segment              = 1;
-    d->link_info            = NULL;
-    d->link_info_size       = 0;
-    d->link_info_bytes      = 0;
-    d->undefined            = 0;    /* nothing waits: the domain is complete */
-    d->undefined_data       = 0;
+    d->language_mask = 0x20000000ul;
+    d->msa_language = NRF_LANG_PLANC;
+    d->segment = 1;
+    d->link_info = NULL;
+    d->link_info_size = 0;
+    d->link_info_bytes = 0;
+    d->undefined = 0; /* nothing waits: the domain is complete */
+    d->undefined_data = 0;
 }
 
 /* The mask is worked out from the trap list of the manual (LM 7212-7260) and must come
@@ -47,54 +47,56 @@ static void trap_modification_mask(void)
 /* Each field, at the byte the manual gives for it (octal in the manual, LM 8587-8772). */
 static void header_fields(void)
 {
-    uint8_t    h[DOM_HEADER_BYTES];
+    uint8_t h[DOM_HEADER_BYTES];
     ndl_domain d;
     const uint8_t *seg;
 
     trap2_domain(&d, NULL, NULL);
     dom_build_header(&d, h);
 
-    CHECK_HEX(be32(h + 0), 0);                   /* 0000B LINKLOCK                    */
-    CHECK_HEX(h[04], 'B');                       /* 0004B VERSION                     */
-    CHECK_HEX(h[05], 1);                         /* 0005B REVISION                    */
-    CHECK_HEX(h[06], 0xF0);                      /* 0006B FLAGS: ND-500, SINTRAN III,
+    CHECK_HEX(be32(h + 0), 0); /* 0000B LINKLOCK                    */
+    CHECK_HEX(h[04], 'B');     /* 0004B VERSION                     */
+    CHECK_HEX(h[05], 1);       /* 0005B REVISION                    */
+    CHECK_HEX(h[06], 0xF0);    /* 0006B FLAGS: ND-500, SINTRAN III,
                                                     root domain, :DOM; trap block NOT
                                                     valid                             */
-    CHECK_HEX(h[07], 0);                         /* 0007B MACHINE: undefined          */
-    CHECK_HEX(h[010], 0);                        /* 0010B OSId: SINTRAN III           */
-    CHECK_HEX(h[020], 0x40);                     /* 0020B first privilege word 4000H  */
+    CHECK_HEX(h[07], 0);       /* 0007B MACHINE: undefined          */
+    CHECK_HEX(h[010], 0);      /* 0010B OSId: SINTRAN III           */
+    CHECK_HEX(h[020], 0x40);   /* 0020B first privilege word 4000H  */
     CHECK_HEX(h[021], 0x00);
-    CHECK_HEX(be32(h + 0310), 0x2000);           /* 0310B debug information starts    */
-    CHECK_HEX(be32(h + 0314), 0);                /* 0314B ... and is empty            */
-    CHECK_HEX(be32(h + 0320), 0x202000);         /* 0320B link information starts     */
-    CHECK_HEX(be32(h + 0330), 0x08000004ul);     /* 0330B start address               */
-    CHECK_HEX(be32(h + 0334), 0xFFFFFFFFul);     /* 0334B restart address: none       */
-    CHECK_HEX(be32(h + 0340), 0x080004ACul);     /* 0340B THA                         */
-    CHECK_HEX(be32(h + 0344), 0);                /* 0344B MTE2                        */
-    CHECK_HEX(be32(h + 0350), 0);                /* 0350B MTE1                        */
-    CHECK_HEX(be32(h + 0354), 0);                /* 0354B OTE2                        */
-    CHECK_HEX(be32(h + 0360), 0);                /* 0360B OTE1                        */
-    CHECK_HEX(be32(h + 0364), 0);                /* 0364B CTE2                        */
-    CHECK_HEX(be32(h + 0370), 0);                /* 0370B CTE1                        */
-    CHECK_HEX(be32(h + 0374), 0x0000001Ful);     /* 0374B TEMM2                       */
-    CHECK_HEX(be32(h + 0400), 0xFFFFFA00ul);     /* 0400B TEMM1                       */
-    CHECK_HEX(be32(h + 01110), 0x20000002ul);    /* 1110B language mask + MSA language */
+    CHECK_HEX(be32(h + 0310), 0x2000);        /* 0310B debug information starts    */
+    CHECK_HEX(be32(h + 0314), 0);             /* 0314B ... and is empty            */
+    CHECK_HEX(be32(h + 0320), 0x202000);      /* 0320B link information starts     */
+    CHECK_HEX(be32(h + 0330), 0x08000004ul);  /* 0330B start address               */
+    CHECK_HEX(be32(h + 0334), 0xFFFFFFFFul);  /* 0334B restart address: none       */
+    CHECK_HEX(be32(h + 0340), 0x080004ACul);  /* 0340B THA                         */
+    CHECK_HEX(be32(h + 0344), 0);             /* 0344B MTE2                        */
+    CHECK_HEX(be32(h + 0350), 0);             /* 0350B MTE1                        */
+    CHECK_HEX(be32(h + 0354), 0);             /* 0354B OTE2                        */
+    CHECK_HEX(be32(h + 0360), 0);             /* 0360B OTE1                        */
+    CHECK_HEX(be32(h + 0364), 0);             /* 0364B CTE2                        */
+    CHECK_HEX(be32(h + 0370), 0);             /* 0370B CTE1                        */
+    CHECK_HEX(be32(h + 0374), 0x0000001Ful);  /* 0374B TEMM2                       */
+    CHECK_HEX(be32(h + 0400), 0xFFFFFA00ul);  /* 0400B TEMM1                       */
+    CHECK_HEX(be32(h + 01110), 0x20000002ul); /* 1110B language mask + MSA language */
 
     /* Segment 1: program part at 1214B, data part at 1250B (LM 9108). */
     seg = h + 01214;
-    CHECK_HEX(be32(seg + 000), 0x402000);        /* 00B LB: where it is in the file   */
-    CHECK_HEX(be32(seg + 004), 0x757);           /* 04B SZ                            */
-    CHECK_HEX(be32(seg + 010), 0x10002000ul);    /* 10B ATT: program segment, used    */
+    CHECK_HEX(be32(seg + 000), 0x402000);     /* 00B LB: where it is in the file   */
+    CHECK_HEX(be32(seg + 004), 0x757);        /* 04B SZ                            */
+    CHECK_HEX(be32(seg + 010), 0x10002000ul); /* 10B ATT: program segment, used    */
     seg = h + 01250;
     CHECK_HEX(be32(seg + 000), 0x602000);
     CHECK_HEX(be32(seg + 004), 0x8AC);
-    CHECK_HEX(be32(seg + 010), 0xE1002000ul);    /* write permit, parameter access,
+    CHECK_HEX(be32(seg + 010), 0xE1002000ul); /* write permit, parameter access,
                                                     swap on swap file, cache, used    */
     /* Segment 0 is not used: all zero (1124B to 1214B). */
     {
         unsigned i, nonzero = 0;
         for (i = 01124; i < 01214; i++)
+        {
             nonzero += h[i] != 0;
+        }
         CHECK_HEX(nonzero, 0);
     }
 }
@@ -103,25 +105,33 @@ static void header_fields(void)
  * bytes of the link information size, which the next case looks at. */
 static void header_equals_real_trap2(void)
 {
-    uint8_t    h[DOM_HEADER_BYTES];
+    uint8_t h[DOM_HEADER_BYTES];
     ndl_domain d;
-    size_t     len = 0;
-    uint8_t   *real = ntest_read_data("TRAP2.DOM", &len);
-    unsigned   i, different = 0;
+    size_t len = 0;
+    uint8_t *real = ntest_read_data("TRAP2.DOM", &len);
+    unsigned i, different = 0;
 
     CHECK(real != NULL);
     if (real == NULL)
+    {
         return;
+    }
     CHECK(len >= DOM_HEADER_BYTES);
     trap2_domain(&d, NULL, NULL);
     dom_build_header(&d, h);
-    for (i = 0; i < DOM_HEADER_BYTES; i++) {
+    for (i = 0; i < DOM_HEADER_BYTES; i++)
+    {
         if (i >= DOM_OFF_LINK_SZ && i < DOM_OFF_LINK_SZ + 4)
+        {
             continue;
-        if (h[i] != real[i]) {
+        }
+        if (h[i] != real[i])
+        {
             if (different < 8)
-                printf("    header byte %XH is %02X, the real linker wrote %02X\n",
-                       i, h[i], real[i]);
+            {
+                printf("    header byte %XH is %02X, the real linker wrote %02X\n", i, h[i],
+                       real[i]);
+            }
             different++;
         }
     }
@@ -145,25 +155,27 @@ static void header_equals_real_trap2(void)
  */
 static void link_information_size_equals_real_trap2(void)
 {
-    uint8_t    h[DOM_HEADER_BYTES];
-    uint8_t    back[0xD7 + 18 + 4];
+    uint8_t h[DOM_HEADER_BYTES];
+    uint8_t back[0xD7 + 18 + 4];
     ndl_domain d;
-    size_t     len = 0;
-    uint8_t   *real = ntest_read_data("TRAP2.DOM", &len);
-    FILE      *f;
+    size_t len = 0;
+    uint8_t *real = ntest_read_data("TRAP2.DOM", &len);
+    FILE *f;
 
     CHECK(real != NULL);
     if (real == NULL)
+    {
         return;
+    }
     CHECK(len > DOM_LINK_AT + sizeof back);
     trap2_domain(&d, NULL, NULL);
-    d.link_info       = real + DOM_LINK_AT;
-    d.link_info_size  = 0xD7;
+    d.link_info = real + DOM_LINK_AT;
+    d.link_info_size = 0xD7;
     d.link_info_bytes = 0xD7 + 18;
     dom_build_header(&d, h);
     CHECK_HEX(be32(h + DOM_OFF_LINK_SZ), 0xD7);
     CHECK_HEX(be32(h + DOM_OFF_LINK_SZ), be32(real + DOM_OFF_LINK_SZ));
-    CHECK_BYTES(h, real, DOM_HEADER_BYTES);     /* now the whole header, no byte left out */
+    CHECK_BYTES(h, real, DOM_HEADER_BYTES); /* now the whole header, no byte left out */
 
     /* A domain with no symbol has size 0 and nothing in the area. */
     trap2_domain(&d, NULL, NULL);
@@ -172,14 +184,15 @@ static void link_information_size_equals_real_trap2(void)
 
     /* The file: the area lies at 202000H, with the bytes behind the list. */
     trap2_domain(&d, NULL, NULL);
-    d.program_size    = 0;
-    d.data_size       = 0;
-    d.link_info       = real + DOM_LINK_AT;
-    d.link_info_size  = 0xD7;
+    d.program_size = 0;
+    d.data_size = 0;
+    d.link_info = real + DOM_LINK_AT;
+    d.link_info_size = 0xD7;
     d.link_info_bytes = 0xD7 + 18;
     f = tmpfile();
     CHECK(f != NULL);
-    if (f != NULL) {
+    if (f != NULL)
+    {
         CHECK(dom_write(f, &d) == 0);
         CHECK(fseek(f, (long)DOM_LINK_AT, SEEK_SET) == 0);
         memset(back, 0xEE, sizeof back);
@@ -197,13 +210,15 @@ static void file_layout(void)
     static uint8_t program[0x757];
     static uint8_t data[0x8AC];
     ndl_domain d;
-    FILE      *f = tmpfile();
-    uint8_t    b[16];
-    long       size;
+    FILE *f = tmpfile();
+    uint8_t b[16];
+    long size;
 
     CHECK(f != NULL);
     if (f == NULL)
+    {
         return;
+    }
     memset(program, 0xC3, sizeof program);
     memset(data, 0, sizeof data);
     data[4] = 0xD1;
@@ -213,7 +228,7 @@ static void file_layout(void)
     CHECK(fseek(f, 0, SEEK_END) == 0);
     size = ftell(f);
     CHECK_HEX(size, 0x602000 + 0x8AC);
-    CHECK_HEX(size, 6301868);                    /* the size of the real TRAP2.DOM */
+    CHECK_HEX(size, 6301868); /* the size of the real TRAP2.DOM */
 
     /* A hole reads as zero. */
     CHECK(fseek(f, 0x2000, SEEK_SET) == 0);
@@ -234,11 +249,9 @@ static void file_layout(void)
 }
 
 const ntest_case dom_cases[] = {
-    { "trap modification mask", trap_modification_mask },
-    { "header fields", header_fields },
-    { "header equals the real TRAP2.DOM", header_equals_real_trap2 },
-    { "link information size equals the real TRAP2.DOM",
-      link_information_size_equals_real_trap2 },
-    { "file layout", file_layout },
-    { NULL, NULL }
-};
+    {"trap modification mask", trap_modification_mask},
+    {"header fields", header_fields},
+    {"header equals the real TRAP2.DOM", header_equals_real_trap2},
+    {"link information size equals the real TRAP2.DOM", link_information_size_equals_real_trap2},
+    {"file layout", file_layout},
+    {NULL, NULL}};

@@ -45,83 +45,121 @@
 static const ir_expr *part_16(const ir_expr *e)
 {
     if (e == NULL)
+    {
         return NULL;
+    }
     if (e->kind == IRX_CONST || e->size == 2)
+    {
         return e;
+    }
     if (e->kind == IRX_WIDEN && e->a != NULL && e->a->size == 2 && !e->a->is_bool)
+    {
         return e->a;
+    }
     return NULL;
 }
 
 static void part_arg(emitter *em, const ir_expr *e, int k)
 {
     const ir_expr *lo = part_16(e->b), *hi = part_16(e->c);
-    int32_t        lov = 0, hiv = 0;
-    int            lo_const, hi_const, t3, tl = 0, lo_waits = 0, word = -1, through = 0, d = 0;
+    int32_t lov = 0, hiv = 0;
+    int lo_const, hi_const, t3, tl = 0, lo_waits = 0, word = -1, through = 0, d = 0;
 
     if (em->why)
+    {
         return;
-    if (lo == NULL || hi == NULL || e->a == NULL) {
+    }
+    if (lo == NULL || hi == NULL || e->a == NULL)
+    {
         refuse(em, "a part of an array whose bounds are not 16-bit values");
         return;
     }
-    if (has_store(lo) || has_store(hi) || mon_has_call(lo) || mon_has_call(hi)) {
+    if (has_store(lo) || has_store(hi) || mon_has_call(lo) || mon_has_call(hi))
+    {
         refuse(em, "a part of an array with a store or a call in a bound (BUGS.md nd100 "
                    "D13)");
         return;
     }
     if (e->a->kind == IRX_VAR && e->a->var != NULL &&
         (e->a->value % 2 == 0 || (e->a->size == 1 && e->a->value < 0)))
+    {
         /* the word with the address for index 0, as for the whole array (desc_arg) */
         word = base_word(em, e->a->var, bytes_index0(e->a->value));
-    else if (e->a->kind == IRX_DESC && e->a->var == NULL) {
-        through = 1;                    /* a parameter: the first word of its descriptor */
+    }
+    else if (e->a->kind == IRX_DESC && e->a->var == NULL)
+    {
+        through = 1; /* a parameter: the first word of its descriptor */
         d = frame_at(em, e->a->value);
-    } else {
+    }
+    else
+    {
         refuse(em, "a part of this kind of array as an argument (an array declared inside "
                    "a routine: BUGS.md nd100 D13)");
         return;
     }
     lo_const = is_const(lo, &lov);
     hi_const = is_const(hi, &hiv);
-    if (lo_const && ((int16_t)lov < -128 || (int16_t)lov > 127)) {
+    if (lo_const && ((int16_t)lov < -128 || (int16_t)lov > 127))
+    {
         refuse(em, "a part of an array whose lowest index is a constant that is not from "
                    "-128 to 127 (not measured)");
         return;
     }
     if (em->why)
+    {
         return;
+    }
     t3 = slot_get(em, 3);
-    if (!lo_const && !is_simple(em, lo)) {
+    if (!lo_const && !is_simple(em, lo))
+    {
         eval(em, lo);
         tl = temp_get(em);
         insn(em, "sta ,b %d", tl);
         lo_waits = 1;
     }
     if (hi_const)
-        mon_const(em, hiv);             /* SAA, or LDA * through a word of the list */
+    {
+        mon_const(em, hiv); /* SAA, or LDA * through a word of the list */
+    }
     else
+    {
         eval(em, hi);
+    }
     if (lo_const && (int16_t)lov == 0)
-        insn(em, "swap cld sa dd");     /* A into D; A := 0, the lowest index */
-    else {
+    {
+        insn(em, "swap cld sa dd"); /* A into D; A := 0, the lowest index */
+    }
+    else
+    {
         insn(em, "copy sa dd");
         if (lo_const)
+        {
             insn(em, "saa %d", (int)(int16_t)lov);
+        }
         else if (lo_waits)
+        {
             insn(em, "lda ,b %d", tl);
+        }
         else
+        {
             eval(em, lo);
+        }
     }
     if (through)
+    {
         insn(em, "ldt ,b %d", d);
+    }
     else
+    {
         ref(em, "ldt", word);
+    }
     insn(em, "stf ,b %d", t3);
     insn(em, "ldf ,b %d", t3);
     need_x(em);
     insn(em, "stf ,x %d", k);
     if (lo_waits)
+    {
         temp_put(em);
+    }
     slot_free(em, t3);
 }

@@ -38,7 +38,8 @@
 static int own_label(emitter *em)
 {
     long *la = (long *)realloc(em->label_addr, ((size_t)em->nlabels + 2u) * sizeof *la);
-    if (la == NULL) {
+    if (la == NULL)
+    {
         fputs("plancbe100: out of memory\n", stderr);
         abort();
     }
@@ -52,12 +53,25 @@ static int own_label(emitter *em)
 static int bool_has_effect(const ir_expr *e)
 {
     if (e == NULL)
+    {
         return 0;
-    switch (e->kind) {
-    case IRX_CONST: case IRX_VAR: case IRX_LOCAL:
+    }
+    switch (e->kind)
+    {
+    case IRX_CONST:
+    case IRX_VAR:
+    case IRX_LOCAL:
         return 0;
-    case IRX_REL: case IRX_AND: case IRX_OR: case IRX_BNOT: case IRX_WIDEN:
-    case IRX_ADD: case IRX_SUB: case IRX_MUL: case IRX_DIV: case IRX_NEG:
+    case IRX_REL:
+    case IRX_AND:
+    case IRX_OR:
+    case IRX_BNOT:
+    case IRX_WIDEN:
+    case IRX_ADD:
+    case IRX_SUB:
+    case IRX_MUL:
+    case IRX_DIV:
+    case IRX_NEG:
         return bool_has_effect(e->a) || bool_has_effect(e->b);
     default:
         return 1;
@@ -94,16 +108,17 @@ static int bool_has_effect(const ir_expr *e)
  * and a call or a store among the operands are refused: the order PLANC-100 works them
  * out in is not measured.
  */
-static void label_fwd(emitter *em, int l);          /* below, in front of cond_bool */
+static void label_fwd(emitter *em, int l); /* below, in front of cond_bool */
 
 static int bool_value(emitter *em, const ir_expr *e)
 {
     const ir_expr *a = e->a, *b = e->b;
-    const char    *op;
-    const ir_var  *t;
-    int            lf, lend;
+    const char *op;
+    const ir_var *t;
+    int lf, lend;
 
-    switch (e->kind) {
+    switch (e->kind)
+    {
     case IRX_REL:
         lf = own_label(em);
         lend = own_label(em);
@@ -111,7 +126,7 @@ static int bool_value(emitter *em, const ir_expr *e)
         t = em->t_var;
         insn(em, "saa 1");
         jump(em, lend);
-        regs_dead(em);                  /* SAA 0 is reached through its label only */
+        regs_dead(em); /* SAA 0 is reached through its label only */
         /* RULE: the two labels of a relation as a value are joined like the label of an IF
          * (label_fwd below: every jump to them stands in front of them), so what X holds
          * on every way to them is known behind them.
@@ -138,24 +153,33 @@ static int bool_value(emitter *em, const ir_expr *e)
         eval(em, a);
         insn(em, "bset bcm 0 da");
         return 1;
-    case IRX_AND: case IRX_OR:
+    case IRX_AND:
+    case IRX_OR:
         op = e->kind == IRX_AND ? "and" : "ora";
-        if (a->kind == IRX_CONST || b->kind == IRX_CONST) {
+        if (a->kind == IRX_CONST || b->kind == IRX_CONST)
+        {
             refuse(em, "AND or OR between a BOOLEAN and a constant, as a value");
             return 1;
         }
-        if (bool_has_effect(a) || bool_has_effect(b)) {
+        if (bool_has_effect(a) || bool_has_effect(b))
+        {
             refuse(em, "a call or a store among the operands of AND or OR, as a value");
             return 1;
         }
-        if (is_place(em, b)) {
+        if (is_place(em, b))
+        {
             eval(em, a);
             op_simple(em, op, b);
-        } else if (is_place(em, a)) {
+        }
+        else if (is_place(em, a))
+        {
             eval(em, b);
             op_simple(em, op, a);
-        } else
+        }
+        else
+        {
             through_temp(em, op, a, b, NULL);
+        }
         return 1;
     case IRX_XOR:
         refuse(em, "XOR between BOOLEANs");
@@ -163,7 +187,8 @@ static int bool_value(emitter *em, const ir_expr *e)
     case IRX_WIDEN:
         /* the front end widens a BOOLEAN for the ND-500's library (lower_output); on the
          * ND-100 it is the same word */
-        if (a && a->is_bool) {
+        if (a && a->is_bool)
+        {
             eval(em, a);
             return 1;
         }
@@ -230,16 +255,22 @@ static void cond_bool(emitter *em, const ir_expr *e, int l, int when)
     int skip;
 
     if (em->why)
+    {
         return;
-    switch (e->kind) {
+    }
+    switch (e->kind)
+    {
     case IRX_BNOT:
         cond_jump(em, e->a, l, !when);
         return;
     case IRX_AND:
-        if (!when) {                    /* not both: either one that fails goes to l */
+        if (!when)
+        { /* not both: either one that fails goes to l */
             cond_jump(em, e->a, l, 0);
             cond_jump(em, e->b, l, 0);
-        } else {
+        }
+        else
+        {
             skip = own_label(em);
             cond_jump(em, e->a, skip, 0);
             cond_jump(em, e->b, l, 1);
@@ -247,10 +278,13 @@ static void cond_bool(emitter *em, const ir_expr *e, int l, int when)
         }
         return;
     case IRX_OR:
-        if (when) {
+        if (when)
+        {
             cond_jump(em, e->a, l, 1);
             cond_jump(em, e->b, l, 1);
-        } else {
+        }
+        else
+        {
             skip = own_label(em);
             cond_jump(em, e->a, skip, 1);
             cond_jump(em, e->b, l, 0);
@@ -258,12 +292,17 @@ static void cond_bool(emitter *em, const ir_expr *e, int l, int when)
         }
         return;
     case IRX_WIDEN:
-        if (e->a && e->a->is_bool) {
+        if (e->a && e->a->is_bool)
+        {
             cond_bool(em, e->a, l, when);
             return;
         }
         break;
-    case IRX_VAR: case IRX_LOCAL: case IRX_CALL: case IRX_AT: case IRX_ELEM:
+    case IRX_VAR:
+    case IRX_LOCAL:
+    case IRX_CALL:
+    case IRX_AT:
+    case IRX_ELEM:
         /* a BOOLEAN component of a record is a place too: "IF r2.cc" is LDX * ; LDA ,X 2
          * ; JAZ (DR1 661-663; emit100_rec.inc) */
         /* and so is an element of a BOOLEAN ARRAY: "IF fa(j)" is LDX I j ; LDA ,X I ; JAZ
@@ -271,7 +310,9 @@ static void cond_bool(emitter *em, const ir_expr *e, int l, int when)
         if (!e->is_bool || e->size != 2 ||
             (e->kind != IRX_CALL && e->kind != IRX_ELEM && !is_place(em, e) &&
              !rec_is_operand(em, e)))
+        {
             break;
+        }
         eval(em, e);
         /* the skip is taken when no jump is to be made: A is not 0 for "jump if FALSE",
          * A is 0 for "jump if TRUE" */
@@ -302,18 +343,27 @@ static void output_bool(emitter *em, const ir_stmt *s)
     const ir_expr *v = s->e2;
 
     while (v && v->kind == IRX_WIDEN && v->a && v->a->is_bool)
+    {
         v = v->a;
-    if (v == NULL || !v->is_bool || bool_has_effect(v)) {
+    }
+    if (v == NULL || !v->is_bool || bool_has_effect(v))
+    {
         refuse(em, "OUTPUT of this kind of BOOLEAN (with a call or a store in it)");
         return;
     }
     output_head(em, s);
     if (em->why)
+    {
         return;
+    }
     if (v->kind == IRX_CONST)
-        insn(em, "saa %d", v->value != 0);      /* the constant may say 4 bytes: one word */
+    {
+        insn(em, "saa %d", v->value != 0); /* the constant may say 4 bytes: one word */
+    }
     else
+    {
         eval(em, v);
+    }
     insn(em, "sta ,x %d", X_PARAM + 4);
     ref(em, "jpl i", library(em, "5UTBO"));
     /* under a handler: JPL to it (tests/oracle100 HN7, listing 616-617; emit100_on.inc) */
@@ -359,13 +409,14 @@ static void output_bool(emitter *em, const ir_stmt *s)
  */
 
 /* What an IRX_ELEM stands for on the ND-100. */
-typedef struct {
-    int            through_frame;   /* 1: the address word is word `d` of the stack element
+typedef struct
+{
+    int through_frame;  /* 1: the address word is word `d` of the stack element
                                        (an array parameter); 0: a word of a list */
-    int            d;               /* the B displacement of that word */
-    int            word;            /* the content index of the address word */
-    int            bytes;           /* 1: a BYTES element (LBYT / SBYT); 0: a word */
-    const ir_expr *idx;             /* the index as a 16-bit value */
+    int d;              /* the B displacement of that word */
+    int word;           /* the content index of the address word */
+    int bytes;          /* 1: a BYTES element (LBYT / SBYT); 0: a word */
+    const ir_expr *idx; /* the index as a 16-bit value */
 } elem;
 
 /*
@@ -380,11 +431,17 @@ typedef struct {
 static const ir_expr *index_16(const ir_expr *idx)
 {
     if (idx == NULL)
+    {
         return NULL;
+    }
     if (idx->kind == IRX_CONST || idx->size == 2)
+    {
         return idx;
+    }
     if (idx->kind == IRX_WIDEN && idx->a && idx->a->size == 2)
+    {
         return idx->a;
+    }
     return NULL;
 }
 
@@ -392,9 +449,10 @@ static const ir_expr *index_16(const ir_expr *idx)
  * N_INDEX): the element, or NULL. */
 static const ir_expr *byte_elem(const ir_expr *e)
 {
-    if (e->kind == IRX_WIDEN && e->size == 2 && e->a && e->a->kind == IRX_ELEM &&
-        e->a->size == 1)
+    if (e->kind == IRX_WIDEN && e->size == 2 && e->a && e->a->kind == IRX_ELEM && e->a->size == 1)
+    {
         return e->a;
+    }
     return NULL;
 }
 
@@ -411,17 +469,23 @@ static int base_word(emitter *em, const ir_var *var, long off)
      * word (tests/oracle100 MD1, listing 545-546, 701).
      * LIMIT: every caller hands over the bytes to index 0 for an array and 0 for a
      * whole record; anything else has no address word here and is refused. */
-    if (var->external) {
-        if (!var->is_array && off != 0) {
+    if (var->external)
+    {
+        if (!var->is_array && off != 0)
+        {
             refuse(em, "a part of an imported data-element that is no array");
             return content_of(em, "0", NULL);
         }
         return mod_address_of(em, var);
     }
     if (off == 0)
+    {
         snprintf(w, sizeof w, "Lv%d", (int)(var - em->unit->vars));
+    }
     else
+    {
         snprintf(w, sizeof w, "Lv%d%+ld", (int)(var - em->unit->vars), off / 2);
+    }
     return content_of(em, w, NULL);
 }
 
@@ -451,7 +515,8 @@ static int elem_of(emitter *em, const ir_expr *e, elem *el)
     const ir_expr *base = e->a;
 
     memset(el, 0, sizeof *el);
-    if (e->size != 1 && e->size != 2) {
+    if (e->size != 1 && e->size != 2)
+    {
         refuse(em, "an array whose elements are not INTEGER or BYTE");
         return 0;
     }
@@ -460,24 +525,30 @@ static int elem_of(emitter *em, const ir_expr *e, elem *el)
     /* two dimensions: the index is "first * length + second" in four bytes; as a 16-bit
      * value it is what PLANC-100 works out (emit100_rec.inc, rec_16; DM1 604-610) */
     if (el->idx == NULL)
+    {
         el->idx = rec_16(em, e->b);
-    if (el->idx == NULL || base == NULL) {
+    }
+    if (el->idx == NULL || base == NULL)
+    {
         refuse(em, "an index that is not a 16-bit value (an array with two dimensions, or "
                    "an index of two constants)");
         return 0;
     }
-    if (base->kind == IRX_DESC && base->var == NULL) {
+    if (base->kind == IRX_DESC && base->var == NULL)
+    {
         el->through_frame = 1;
         el->d = frame_at(em, base->value);
         return em->why == NULL;
     }
-    if (base->kind == IRX_LOCAL) {
+    if (base->kind == IRX_LOCAL)
+    {
         /* DP 2.6: a word of the stack element holds its address, the elements lie behind
          * the words for waiting values - measured (DA5), not built */
         refuse(em, "an array declared inside a routine (BUGS.md nd100 D13)");
         return 0;
     }
-    if (base->kind != IRX_VAR || base->var == NULL || !base->var->is_array) {
+    if (base->kind != IRX_VAR || base->var == NULL || !base->var->is_array)
+    {
         refuse(em, "an element of this kind of array (inside a record)");
         return 0;
     }
@@ -485,7 +556,8 @@ static int elem_of(emitter *em, const ir_expr *e, elem *el)
      * address word holds a WORD address: for a word array that is value / 2; for BYTES
      * the byte of index k is byte k of the area that starts at that word, so the value
      * must be even (DP 2.7: an odd lowest index puts an unused byte in front). */
-    if (base->value % 2 != 0 && !el->bytes) {
+    if (base->value % 2 != 0 && !el->bytes)
+    {
         refuse(em, "an element of an array of words whose address for index 0 is not a whole word");
         return 0;
     }
@@ -498,15 +570,20 @@ static int index_keeps_a(const emitter *em, const ir_expr *idx)
 {
     int32_t v;
     if (is_const(idx, &v) || is_place(em, idx))
+    {
         return 1;
+    }
     if ((idx->kind == IRX_ADD || idx->kind == IRX_SUB) && is_const(idx->b, &v) &&
-        (is_place(em, idx->a) || (idx->a->kind == IRX_ELEM && index_keeps_a(em, idx->a)))) {
+        (is_place(em, idx->a) || (idx->a->kind == IRX_ELEM && index_keeps_a(em, idx->a))))
+    {
         v = idx->kind == IRX_ADD ? (int16_t)v : -(int16_t)v;
         return v >= -128 && v <= 127;
     }
     if (idx->kind == IRX_ELEM && idx->size == 2 && index_16(idx->b) && idx->a &&
         (idx->a->kind == IRX_VAR || idx->a->kind == IRX_DESC))
+    {
         return index_keeps_a(em, index_16(idx->b));
+    }
     return 0;
 }
 
@@ -527,27 +604,37 @@ static void elem_op(emitter *em, const char *op, const elem *el);
  * Limit: "data-element + data-element" goes by the last form, as measured (DA7
  * 1213-1215: LDA I i ; ADD I j ; COPY SA DX).
  */
-static void pair_hook(emitter *em, const char *op);     /* emit100_pair.inc */
+static void pair_hook(emitter *em, const char *op); /* emit100_pair.inc */
 
 static void index_to_x(emitter *em, const ir_expr *idx)
 {
     int32_t v = 0;
-    elem    inner;
+    elem inner;
 
     if (em->why)
-        return;
-    if (is_const(idx, &v)) {
-        if ((int16_t)v >= -128 && (int16_t)v <= 127)
-            insn(em, "sax %d", (int16_t)v);
-        else
-            ref(em, "ldx", constant_word(em, v));
+    {
         return;
     }
-    if (is_global(em, idx)) {
+    if (is_const(idx, &v))
+    {
+        if ((int16_t)v >= -128 && (int16_t)v <= 127)
+        {
+            insn(em, "sax %d", (int16_t)v);
+        }
+        else
+        {
+            ref(em, "ldx", constant_word(em, v));
+        }
+        return;
+    }
+    if (is_global(em, idx))
+    {
         /* nothing when X is known to hold the data-element: emit100_idx.inc (DA9
          * 525-531: one LDX I i for three uses) */
         if (idx_x_holds(em, idx->var))
+        {
             return;
+        }
         /* RULE: the index of an element that waits in X is saved (STX ,B t) BEFORE the
          * way into X of this index is chosen; the store forgets A, so A is no longer
          * "the data-element" and the load is LDX, not COPY SA DX (below, and for a word
@@ -557,35 +644,52 @@ static void index_to_x(emitter *em, const ir_expr *idx)
          * emit100_pair.inc is the one that leaves an index waiting in X. */
         pair_hook(em, "ldx i");
         if (em->a_var == idx->var)
+        {
             insn(em, "copy sa dx");
+        }
         else
+        {
             ref(em, "ldx i", address_of(em, idx->var));
+        }
         idx_x_is(em, idx->var);
         return;
     }
-    if (is_local(em, idx)) {
+    if (is_local(em, idx))
+    {
         int d = frame_at(em, idx->value);
         const ir_var *fv = idx->in_record ? NULL : frame_var(em, d);
-        if (fv != NULL && idx_x_holds(em, fv))          /* emit100_idx.inc */
+        if (fv != NULL && idx_x_holds(em, fv)) /* emit100_idx.inc */
+        {
             return;
-        pair_hook(em, "ldx ,b");                        /* the save comes first, see above */
+        }
+        pair_hook(em, "ldx ,b"); /* the save comes first, see above */
         if (em->a_var != NULL && em->a_var == frame_var(em, d))
-            insn(em, "copy sa dx");                     /* DA8 1366-1367: b(@) */
+        {
+            insn(em, "copy sa dx"); /* DA8 1366-1367: b(@) */
+        }
         else
+        {
             insn(em, "ldx ,b %d", d);
+        }
         if (fv != NULL)
+        {
             idx_x_is(em, fv);
+        }
         return;
     }
-    if ((idx->kind == IRX_ADD || idx->kind == IRX_SUB) && index_keeps_a(em, idx)) {
+    if ((idx->kind == IRX_ADD || idx->kind == IRX_SUB) && index_keeps_a(em, idx))
+    {
         (void)is_const(idx->b, &v);
         index_to_x(em, idx->a);
         insn(em, "aax %d", idx->kind == IRX_ADD ? (int16_t)v : -(int16_t)v);
         return;
     }
-    if (idx->kind == IRX_ELEM && index_keeps_a(em, idx)) {
+    if (idx->kind == IRX_ELEM && index_keeps_a(em, idx))
+    {
         if (!elem_of(em, idx, &inner))
+        {
             return;
+        }
         index_to_x(em, inner.idx);
         elem_op(em, "ldx", &inner);
         return;
@@ -600,8 +704,11 @@ static void elem_op(emitter *em, const char *op, const elem *el)
 {
     char opi[36];
     if (el->through_frame)
+    {
         insn(em, "%s ,x i ,b %d", op, el->d);
-    else {
+    }
+    else
+    {
         snprintf(opi, sizeof opi, "%s ,x i", op);
         ref(em, opi, el->word);
     }
@@ -612,9 +719,13 @@ static void elem_op(emitter *em, const char *op, const elem *el)
 static void bytes_base(emitter *em, const elem *el)
 {
     if (el->through_frame)
+    {
         insn(em, "ldt ,b %d", el->d);
+    }
     else
+    {
         ref(em, "ldt", el->word);
+    }
 }
 
 /*
@@ -629,8 +740,11 @@ static void elem_load(emitter *em, const ir_expr *e)
 {
     elem el;
     if (!elem_of(em, e, &el))
+    {
         return;
-    if (em->pend_a != NULL) {
+    }
+    if (em->pend_a != NULL)
+    {
         /* RULE: when an operand of an operator outside this element waits in A (its
          * index or its value: emit100_pair.inc), it goes into its word BEFORE the element
          * is loaded - behind the index when that is described into X ("data-element +
@@ -640,20 +754,30 @@ static void elem_load(emitter *em, const ir_expr *e)
          * STA stands in front of the LDT), and "sb(i) < sa(k * 2)" LDA I k ; SHA 1 ; STA
          * ,B t ; LDX I i ; LDT * ; LBYT (EL5 731-736).
          * LIMIT: only while something waits (pend_a); every other load is as before. */
-        if (index_form(em, el.idx) == 1) {
+        if (index_form(em, el.idx) == 1)
+        {
             index_to_x(em, el.idx);
             pair_flush_a(em);
-        } else {
+        }
+        else
+        {
             pair_flush_a(em);
             index_to_x(em, el.idx);
         }
-    } else
+    }
+    else
+    {
         index_to_x(em, el.idx);
-    if (el.bytes) {
+    }
+    if (el.bytes)
+    {
         bytes_base(em, &el);
         insn(em, "lbyt");
-    } else
+    }
+    else
+    {
         elem_op(em, "lda", &el);
+    }
 }
 
 /*
@@ -676,26 +800,39 @@ static void elem_load(emitter *em, const ir_expr *e)
 static int rel_left_elem(emitter *em, const ir_expr *a, const ir_expr *b)
 {
     elem el;
-    int  byt = bytes_operand(em, a);
+    int byt = bytes_operand(em, a);
     if (em->why)
+    {
         return 0;
+    }
     if (!byt && !(a->kind == IRX_ELEM && !rec_is_operand(em, a) && is_elem_operand(em, a)))
+    {
         return 0;
+    }
     if (!elem_of(em, byt ? byte_elem(a) : a, &el))
+    {
         return 1;
-    if (index_form(em, el.idx) == 1) {
+    }
+    if (index_form(em, el.idx) == 1)
+    {
         index_to_x(em, el.idx);
         insn(em, "copy sa dt");
-    } else {
+    }
+    else
+    {
         insn(em, "copy sa dt");
         index_to_x(em, el.idx);
     }
-    if (byt) {
+    if (byt)
+    {
         bytes_base(em, &el);
         insn(em, "lbyt");
-        op_simple(em, "ldt", b);            /* the base has overwritten T: the right side again */
-    } else
+        op_simple(em, "ldt", b); /* the base has overwritten T: the right side again */
+    }
+    else
+    {
         elem_op(em, "lda", &el);
+    }
     return 1;
 }
 
@@ -714,14 +851,19 @@ static int rel_left_elem(emitter *em, const ir_expr *a, const ir_expr *b)
 static int is_elem_operand(const emitter *em, const ir_expr *e)
 {
     const ir_expr *idx;
-    if (rec_is_operand(em, e))          /* a record component: emit100_rec.inc */
+    if (rec_is_operand(em, e)) /* a record component: emit100_rec.inc */
+    {
         return 1;
+    }
     if (e->kind != IRX_ELEM || e->size != 2 || e->a == NULL)
+    {
         return 0;
-    if (!((e->a->kind == IRX_VAR && e->a->var &&
-           e->a->var->is_array && e->a->value % 2 == 0) ||
+    }
+    if (!((e->a->kind == IRX_VAR && e->a->var && e->a->var->is_array && e->a->value % 2 == 0) ||
           (e->a->kind == IRX_DESC && e->a->var == NULL)))
+    {
         return 0;
+    }
     idx = index_16(e->b);
     return idx != NULL && index_keeps_a(em, idx);
 }
@@ -733,11 +875,15 @@ static int bytes_operand(const emitter *em, const ir_expr *e)
 {
     const ir_expr *b = byte_elem(e), *idx;
     if (b == NULL || b->a == NULL)
+    {
         return 0;
+    }
     if (!((b->a->kind == IRX_VAR && b->a->var && b->a->var->is_array &&
-           (b->a->value % 2 == 0 || b->a->value < 0)) ||   /* odd: bytes_index0 */
+           (b->a->value % 2 == 0 || b->a->value < 0)) || /* odd: bytes_index0 */
           (b->a->kind == IRX_DESC && b->a->var == NULL)))
+    {
         return 0;
+    }
     idx = index_16(b->b);
     return idx != NULL && index_keeps_a(em, idx);
 }
@@ -747,9 +893,11 @@ static int bytes_operand(const emitter *em, const ir_expr *e)
 static void add_bytes_elem(emitter *em, const ir_expr *e)
 {
     elem el;
-    int  t;
+    int t;
     if (!elem_of(em, byte_elem(e), &el))
+    {
         return;
+    }
     index_to_x(em, el.idx);
     bytes_base(em, &el);
     t = temp_get(em);
@@ -764,12 +912,15 @@ static void add_bytes_elem(emitter *em, const ir_expr *e)
 static void op_elem(emitter *em, const char *op, const ir_expr *e)
 {
     elem el;
-    if (rec_is_operand(em, e)) {        /* a record component: emit100_rec.inc */
+    if (rec_is_operand(em, e))
+    { /* a record component: emit100_rec.inc */
         rec_operand(em, op, e);
         return;
     }
     if (!elem_of(em, e, &el))
+    {
         return;
+    }
     index_to_x(em, el.idx);
     elem_op(em, op, &el);
 }
@@ -845,7 +996,13 @@ static void op_elem(emitter *em, const char *op, const ir_expr *e)
  *   loaded where it is used, as it did before this rule was written (not measured with
  *   a plain value). The words taken are given back before the function returns.
  */
-enum { W_NONE, W_A, W_X, W_SAVED };     /* where a described part stands */
+enum
+{
+    W_NONE,
+    W_A,
+    W_X,
+    W_SAVED
+}; /* where a described part stands */
 
 /* 0: the index is loaded where it is used (a constant, a data-element, an element);
  * 1: "data-element + or - a constant", worked out into X when it is described;
@@ -853,7 +1010,9 @@ enum { W_NONE, W_A, W_X, W_SAVED };     /* where a described part stands */
 static int index_form(const emitter *em, const ir_expr *idx)
 {
     if (!index_keeps_a(em, idx))
+    {
         return 2;
+    }
     return idx->kind == IRX_ADD || idx->kind == IRX_SUB ? 1 : 0;
 }
 
@@ -866,15 +1025,25 @@ static int index_form(const emitter *em, const ir_expr *idx)
 static int index_two_dims(const ir_expr *e)
 {
     if (e == NULL)
+    {
         return 0;
+    }
     if (e->size == 2 || (e->size == 4 && e->kind == IRX_CONST))
+    {
         return 1;
+    }
     if (e->size != 4)
+    {
         return 0;
+    }
     if (e->kind == IRX_WIDEN)
+    {
         return e->a != NULL && e->a->size == 2;
+    }
     if (e->kind == IRX_ADD || e->kind == IRX_SUB || e->kind == IRX_MUL)
+    {
         return index_two_dims(e->a) && index_two_dims(e->b);
+    }
     return 0;
 }
 
@@ -882,76 +1051,104 @@ static const ir_expr *elem_value(const ir_expr *value)
 {
     const ir_expr *e = byte_elem(value);
     if (e == NULL && value->kind == IRX_ELEM && value->size == 2)
+    {
         e = value;
+    }
     /* an element of two dimensions is an element like any other: its index is a value
      * that is worked out - "c2(1, 1) + c2(3, 4) + c2(i, j)" ends STA ,B t1 ; LDA I i ; SHA
      * 2 ; ADD I j ; STA ,B t2 ; LDA ,B t1 ; LDX ,B t2 ; LDT * ; LBYT ; ADD ,B t1
      * (tests/oracle100 DA10, listing 720-731) */
     if (e == NULL || e->a == NULL || (index_16(e->b) == NULL && !index_two_dims(e->b)))
+    {
         return NULL;
+    }
     if (e->a->kind == IRX_DESC && e->a->var == NULL)
+    {
         return e;
+    }
     if (e->a->kind == IRX_VAR && e->a->var && e->a->var->is_array &&
-        (e->a->value % 2 == 0 || (e->size == 1 && e->a->value < 0)))    /* bytes_index0 */
+        (e->a->value % 2 == 0 || (e->size == 1 && e->a->value < 0))) /* bytes_index0 */
+    {
         return e;
+    }
     return NULL;
 }
 
 static void elem_store(emitter *em, const ir_expr *st)
 {
     const ir_expr *value = st->a, *src = NULL;
-    elem    el, sel;
+    elem el, sel;
     int32_t v = 0;
-    int     constant, plain, form, taken = 0;
-    int     vi = W_NONE, vi_t = 0;      /* the index of the value, when it is an element */
-    int     vi_slot = 0;                /* vi_t was taken by the hook of emit100_pair.inc */
-    int     va = W_NONE, va_t = 0;      /* a value that is worked out */
-    int     pi = W_NONE, pi_t = 0;      /* the index of the place */
+    int constant, plain, form, taken = 0;
+    int vi = W_NONE, vi_t = 0; /* the index of the value, when it is an element */
+    int vi_slot = 0;           /* vi_t was taken by the hook of emit100_pair.inc */
+    int va = W_NONE, va_t = 0; /* a value that is worked out */
+    int pi = W_NONE, pi_t = 0; /* the index of the place */
 
     if (!elem_of(em, st->b, &el))
+    {
         return;
-    if (has_store(value)) {
+    }
+    if (has_store(value))
+    {
         refuse(em, "a call or a store in the value stored into an array element");
         return;
     }
     memset(&sel, 0, sizeof sel);
     constant = is_const(value, &v);
-    if (constant && (int16_t)v == 0) {
+    if (constant && (int16_t)v == 0)
+    {
         /* the constant 0: see the block above */
         index_to_x(em, el.idx);
-        if (el.bytes) {
+        if (el.bytes)
+        {
             bytes_base(em, &el);
             insn(em, "saa 0");
             insn(em, "sbyt");
-        } else
+        }
+        else
+        {
             elem_op(em, "stz", &el);
+        }
         return;
     }
     plain = constant || is_place(em, value);
     if (!plain && !rec_is_operand(em, value))
+    {
         src = elem_value(value);
+    }
 
     /* the value is described */
-    if (src != NULL) {
+    if (src != NULL)
+    {
         if (!elem_of(em, src, &sel))
+        {
             return;
+        }
         form = index_form(em, sel.idx);
-        if (form == 1) {
+        if (form == 1)
+        {
             index_to_x(em, sel.idx);
             vi = W_X;
-        } else if (form == 2) {
+        }
+        else if (form == 2)
+        {
             eval(em, sel.idx);
             vi = W_A;
         }
-    } else if (!plain) {
+    }
+    else if (!plain)
+    {
         eval(em, value);
         va = W_A;
     }
 
     /* the index of the place is described */
     form = index_form(em, el.idx);
-    if (form == 1) {
-        if (vi == W_X) {
+    if (form == 1)
+    {
+        if (vi == W_X)
+        {
             vi_t = temp_get(em);
             taken++;
             insn(em, "stx ,b %d", vi_t);
@@ -959,8 +1156,11 @@ static void elem_store(emitter *em, const ir_expr *st)
         }
         index_to_x(em, el.idx);
         pi = W_X;
-    } else if (form == 2) {
-        if (vi == W_X) {
+    }
+    else if (form == 2)
+    {
+        if (vi == W_X)
+        {
             /* RULE: the index of the value stays in X while the index of the place is
              * worked out, and is saved with STX only if working that out needs X.
              * WHY: "sb(i - 1) =: sa(i * 5)" is LDX I i ; AAX -1 ; LDA I i ; MPY * ; STA ,B t ;
@@ -972,76 +1172,117 @@ static void elem_store(emitter *em, const ir_expr *st)
              * that may change X; the word is given back at the end of this function. */
             pair_hold_x(em);
             eval(em, el.idx);
-            if (pair_held_x(em, &vi_t)) {
+            if (pair_held_x(em, &vi_t))
+            {
                 vi = W_SAVED;
                 vi_slot = 1;
             }
             pi = W_A;
         }
-        if (vi == W_A) {
+        if (vi == W_A)
+        {
             vi_t = temp_get(em);
             taken++;
             insn(em, "sta ,b %d", vi_t);
             vi = W_SAVED;
         }
-        if (va == W_A) {
+        if (va == W_A)
+        {
             va_t = temp_get(em);
             taken++;
             insn(em, "sta ,b %d", va_t);
             va = W_SAVED;
         }
-        if (pi != W_A)                  /* not worked out above, with the value's index in X */
+        if (pi != W_A) /* not worked out above, with the value's index in X */
+        {
             eval(em, el.idx);
+        }
         pi = W_A;
     }
 
     /* the value into A; what stands in its way goes into a word of the stack element */
-    if (plain || src != NULL || va == W_SAVED) {
-        if (pi == W_A || (pi == W_X && src != NULL)) {
+    if (plain || src != NULL || va == W_SAVED)
+    {
+        if (pi == W_A || (pi == W_X && src != NULL))
+        {
             pi_t = temp_get(em);
             taken++;
             insn(em, pi == W_A ? "sta ,b %d" : "stx ,b %d", pi_t);
             pi = W_SAVED;
         }
     }
-    if (constant) {
+    if (constant)
+    {
         /* the constant may say one byte (a BYTES element): it is loaded as a word of
          * the ND-100, and SBYT takes the low byte */
         if ((int16_t)v >= -128 && (int16_t)v <= 127)
+        {
             insn(em, "saa %d", (int16_t)v);
+        }
         else
+        {
             ref(em, "lda", constant_word(em, v));
-    } else if (plain) {
+        }
+    }
+    else if (plain)
+    {
         eval(em, value);
-    } else if (src != NULL) {
+    }
+    else if (src != NULL)
+    {
         if (vi == W_A)
+        {
             insn(em, "copy sa dx");
+        }
         else if (vi == W_SAVED)
+        {
             insn(em, "ldx ,b %d", vi_t);
+        }
         else if (vi == W_NONE)
+        {
             index_to_x(em, sel.idx);
-        if (sel.bytes) {
+        }
+        if (sel.bytes)
+        {
             bytes_base(em, &sel);
             insn(em, "lbyt");
-        } else
+        }
+        else
+        {
             elem_op(em, "lda", &sel);
-    } else if (va == W_SAVED)
+        }
+    }
+    else if (va == W_SAVED)
+    {
         insn(em, "lda ,b %d", va_t);
+    }
 
     /* the index of the place into X, and the store */
     if (pi == W_SAVED)
+    {
         insn(em, "ldx ,b %d", pi_t);
+    }
     else if (pi == W_NONE)
+    {
         index_to_x(em, el.idx);
-    if (el.bytes) {
+    }
+    if (el.bytes)
+    {
         bytes_base(em, &el);
         insn(em, "sbyt");
-    } else
+    }
+    else
+    {
         elem_op(em, "sta", &el);
+    }
     while (taken-- > 0)
+    {
         temp_put(em);
+    }
     if (vi_slot)
+    {
         slot_free(em, vi_t);
+    }
 }
 
 /*
@@ -1065,23 +1306,28 @@ static void elem_store(emitter *em, const ir_expr *st)
 static void desc_arg(emitter *em, const ir_expr *e, int k)
 {
     int32_t lo, hi;
-    int     word = -1;
-    int     local_d = 0, local = 0;  /* an array declared in the routine: its word */
-    const ir_var *arr = NULL;       /* the array, for the word with its highest index */
+    int word = -1;
+    int local_d = 0, local = 0; /* an array declared in the routine: its word */
+    const ir_var *arr = NULL;   /* the array, for the word with its highest index */
 
     if (em->why)
+    {
         return;
-    if (e != NULL && e->kind == IRX_DESC && e->var == NULL) {
+    }
+    if (e != NULL && e->kind == IRX_DESC && e->var == NULL)
+    {
         insn(em, "ldf ,b %d", frame_at(em, e->value));
         need_x(em);
         insn(em, "stf ,x %d", k);
         return;
     }
-    if (e != NULL && e->kind == IRX_SUB_ARR) {  /* a part, "name(lo:hi)": emit100_part.inc */
+    if (e != NULL && e->kind == IRX_SUB_ARR)
+    { /* a part, "name(lo:hi)": emit100_part.inc */
         part_arg(em, e, k);
         return;
     }
-    if (e != NULL && e->kind == IRX_ADDR_STR) {
+    if (e != NULL && e->kind == IRX_ADDR_STR)
+    {
         const ir_string *str = &em->unit->strings[e->value];
         /* an empty text is the bounds 0 and -1 like any other text: "hi('')" is SAA -1 ;
          * SWAP CLD SA DD ; LDT * (the text) ; STF ,X 6 and MAXINDEX is -1 (tests/oracle100
@@ -1089,8 +1335,10 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
         lo = 0;
         hi = (int32_t)str->len - 1;
         word = text_word(em, str->text, str->len);
-    } else if (e != NULL && e->kind == IRX_ADDR_ARR && e->a && e->a->kind == IRX_DESC &&
-               e->a->var == NULL) {
+    }
+    else if (e != NULL && e->kind == IRX_ADDR_ARR && e->a && e->a->kind == IRX_DESC &&
+             e->a->var == NULL)
+    {
         /* an array or BYTES declared in the routine or in the main program: the address
          * for index 0 is in a word of the stack element, loaded with LDT ,B, and the
          * bounds are the declared ones - "at(txta, 1)" with txta(0:2) is SAA 2 ; SWAP CLD
@@ -1100,9 +1348,10 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
         hi = e->hi;
         local = 1;
         local_d = frame_at(em, e->a->value);
-    } else if (e != NULL && e->kind == IRX_ADDR_ARR && e->a && e->a->kind == IRX_VAR &&
-               e->a->var &&
-               (e->a->value % 2 == 0 || e->a->value < 0 || e->a->var->is_array)) {   /* NB4 */
+    }
+    else if (e != NULL && e->kind == IRX_ADDR_ARR && e->a && e->a->kind == IRX_VAR && e->a->var &&
+             (e->a->value % 2 == 0 || e->a->value < 0 || e->a->var->is_array))
+    { /* NB4 */
         /* an imported array the same, with REF at the word: "usearr(tab)" with
          * tab(2:6) imported is SAA 6 ; COPY SA DD ; SAA 2 ; LDT * ; LDX ,B -176 ; STF ,X 6
          * with REF TAB (tests/oracle100 MB1, listing 523-530) */
@@ -1113,20 +1362,30 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
         hi = e->hi;
         word = base_word(em, e->a->var, bytes_index0(e->a->value));
         arr = e->a->var;
-    } else {
+    }
+    else
+    {
         refuse(em, "this kind of array as an argument (a part of an array, an array "
                    "declared inside a routine, BYTES with an odd lowest index)");
         return;
     }
     /* the bounds are 16-bit numbers on the ND-100: worked out here at that width */
     if ((int16_t)hi >= -128 && (int16_t)hi <= 127)
+    {
         insn(em, "saa %d", (int16_t)hi);
+    }
     else
+    {
         ref(em, "lda", arr ? bound_word(em, arr, hi) : constant_word(em, hi));
+    }
     if (lo == 0)
+    {
         insn(em, "swap cld sa dd");
-    else {
-        if ((int16_t)lo < -128 || (int16_t)lo > 127) {
+    }
+    else
+    {
+        if ((int16_t)lo < -128 || (int16_t)lo > 127)
+        {
             refuse(em, "an array argument whose lowest index is not from -128 to 127 (not "
                        "measured)");
             return;
@@ -1135,9 +1394,13 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
         insn(em, "saa %d", (int16_t)lo);
     }
     if (local)
+    {
         insn(em, "ldt ,b %d", local_d);
+    }
     else
+    {
         ref(em, "ldt", word);
+    }
     need_x(em);
     insn(em, "stf ,x %d", k);
 }

@@ -12,32 +12,35 @@
 #include <stdlib.h>
 
 /* An input held in memory. */
-typedef struct {
+typedef struct
+{
     const char *text;
-    size_t      len, pos;
+    size_t len, pos;
 } memory_input;
 
 static int read_memory(void *user)
 {
     memory_input *in = (memory_input *)user;
     if (in->pos >= in->len)
+    {
         return -1;
+    }
     return (unsigned char)in->text[in->pos++];
 }
 
 static void start(memory_input *in, const char *text)
 {
     in->text = text;
-    in->len  = strlen(text);
-    in->pos  = 0;
+    in->len = strlen(text);
+    in->pos = 0;
 }
 
 static void reads_frames_one_after_another(void)
 {
     memory_input in;
-    char        *body = NULL;
-    size_t       len = 0;
-    const char  *error = NULL;
+    char *body = NULL;
+    size_t len = 0;
+    const char *error = NULL;
 
     start(&in, "Content-Length: 2\r\n\r\n{}"
                "Content-Type: application/vscode-jsonrpc; charset=utf-8\r\n"
@@ -62,9 +65,9 @@ static void reads_frames_one_after_another(void)
 static void takes_line_feed_alone(void)
 {
     memory_input in;
-    char        *body = NULL;
-    size_t       len = 0;
-    const char  *error = NULL;
+    char *body = NULL;
+    size_t len = 0;
+    const char *error = NULL;
 
     start(&in, "Content-Length: 4\n\nnull");
     CHECK_INT(lsp_read_frame(read_memory, &in, &body, &len, &error), LSP_FRAME_OK);
@@ -75,14 +78,14 @@ static void takes_line_feed_alone(void)
 static void body_may_hold_any_byte(void)
 {
     static const char text[] = "Content-Length: 5\r\n\r\na\0\r\n\377";
-    memory_input      in;
-    char             *body = NULL;
-    size_t            len = 0;
-    const char       *error = NULL;
+    memory_input in;
+    char *body = NULL;
+    size_t len = 0;
+    const char *error = NULL;
 
     in.text = text;
-    in.len  = sizeof text - 1;
-    in.pos  = 0;
+    in.len = sizeof text - 1;
+    in.pos = 0;
     CHECK_INT(lsp_read_frame(read_memory, &in, &body, &len, &error), LSP_FRAME_OK);
     CHECK_INT(len, 5);
     CHECK(body != NULL && memcmp(body, "a\0\r\n\377", 5) == 0);
@@ -93,9 +96,9 @@ static void body_may_hold_any_byte(void)
 static void bad_header_then_good_frame(void)
 {
     memory_input in;
-    char        *body = NULL;
-    size_t       len = 0;
-    const char  *error = NULL;
+    char *body = NULL;
+    size_t len = 0;
+    const char *error = NULL;
 
     start(&in, "Content-Type: x\r\n\r\n"
                "Content-Length: 2\r\n\r\n{}");
@@ -132,16 +135,21 @@ static void bad_header_then_good_frame(void)
 
 static void long_header_line_is_refused(void)
 {
-    enum { LONG = 5000 };
-    char        *text = (char *)malloc(LONG + 64);
+    enum
+    {
+        LONG = 5000
+    };
+    char *text = (char *)malloc(LONG + 64);
     memory_input in;
-    char        *body = NULL;
-    size_t       len = 0;
-    const char  *error = NULL;
+    char *body = NULL;
+    size_t len = 0;
+    const char *error = NULL;
 
     CHECK(text != NULL);
     if (text == NULL)
+    {
         return;
+    }
     memset(text, 'x', LONG);
     strcpy(text + LONG, "\r\n\r\nContent-Length: 1\r\n\r\n7");
     start(&in, text);
@@ -162,9 +170,9 @@ static void long_header_line_is_refused(void)
 static void large_and_short_bodies(void)
 {
     memory_input in;
-    char        *body = NULL;
-    size_t       len = 0;
-    const char  *error = NULL;
+    char *body = NULL;
+    size_t len = 0;
+    const char *error = NULL;
 
     start(&in, "Content-Length: 10\r\n\r\n{}");
     CHECK_INT(lsp_read_frame(read_memory, &in, &body, &len, &error), LSP_FRAME_END);
@@ -173,7 +181,7 @@ static void large_and_short_bodies(void)
     start(&in, "Content-Length: 999999999\r\n\r\n{}");
     CHECK_INT(lsp_read_frame(read_memory, &in, &body, &len, &error), LSP_FRAME_END);
 
-    start(&in, "Content-Length: 5");            /* the input ends inside the header */
+    start(&in, "Content-Length: 5"); /* the input ends inside the header */
     CHECK_INT(lsp_read_frame(read_memory, &in, &body, &len, &error), LSP_FRAME_END);
 
     start(&in, "");
@@ -181,11 +189,10 @@ static void large_and_short_bodies(void)
 }
 
 const ttest_case frame_cases[] = {
-    { "frame.reads_frames_one_after_another", reads_frames_one_after_another },
-    { "frame.takes_line_feed_alone", takes_line_feed_alone },
-    { "frame.body_may_hold_any_byte", body_may_hold_any_byte },
-    { "frame.bad_header_then_good_frame", bad_header_then_good_frame },
-    { "frame.long_header_line_is_refused", long_header_line_is_refused },
-    { "frame.large_and_short_bodies", large_and_short_bodies },
-    { NULL, NULL }
-};
+    {"frame.reads_frames_one_after_another", reads_frames_one_after_another},
+    {"frame.takes_line_feed_alone", takes_line_feed_alone},
+    {"frame.body_may_hold_any_byte", body_may_hold_any_byte},
+    {"frame.bad_header_then_good_frame", bad_header_then_good_frame},
+    {"frame.long_header_line_is_refused", long_header_line_is_refused},
+    {"frame.large_and_short_bodies", large_and_short_bodies},
+    {NULL, NULL}};

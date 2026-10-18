@@ -20,124 +20,132 @@
 #include <string.h>
 
 static const planc_message table[] = {
-    { PLANC_D_ILLEGAL_CHARACTER, "PLANC001", "ILLEGAL CHARACTER",
-      "A character the language does not have, or a malformed number." },
-    { PLANC_D_ILLEGAL_SYNTAX, "PLANC002", "ILLEGAL SYNTAX \"<text>\"",
-      "The compiler cannot use this word here." },
-    { PLANC_D_EXPECTS, "PLANC003", "EXPECTS \"<x>\" ILLEGAL SYNTAX \"<text>\"",
-      "A word was needed here (<x>) and another stands in its place." },
-    { PLANC_D_NOT_DECLARED, "PLANC004", "NOT PREVIOUSLY DECLARED \"<name>\"",
-      "The name is used before it is declared." },
-    { PLANC_D_ALREADY_DECLARED, "PLANC005", "IDENTIFIER ALREADY SPECIFIED/DECLARED \"<name>\"",
-      "The name already means something in this place." },
-    { PLANC_D_MISPLACED, "PLANC006", "MISPLACED STATEMENT \"<text>\"",
-      "This kind of statement may not stand at this place in the module or the routine." },
-    { PLANC_D_NO_STORE, "PLANC007", "EXPRESSION DOES NOT STORE A VALUE",
-      "The statement computes a value and puts it nowhere." },
-    { PLANC_D_MISSING_END, "PLANC008", "MISSING KEYWORD, ENDIF/ENDCASE/ENDFOR/ENDDO OR ENDON",
-      "A construct is still open where the routine ends." },
-    { PLANC_D_MODULE_END, "PLANC009", "ILLEGAL MODULE TERMINATION",
-      "The module or the included file ends in a wrong way." },
-    { PLANC_D_ILLEGAL_DATA_TYPE, "PLANC010", "ILLEGAL DATA TYPE \"<text>\"",
-      "A value or a name has a type that does not fit where it is used." },
-    { PLANC_D_ILLEGAL_STORE_OPERAND, "PLANC011", "ILLEGAL OPERAND FOR STORE OPERATOR \"<name>\"",
-      "The target of =: is not something a value can be stored into." },
-    { PLANC_D_MON_NAMES_NOT_FOUND, "PLANC012", "THE MON-CALL-NAMES FILE WAS NOT FOUND",
-      "A monitor call is written with its name and the file that gives the names their numbers is missing." },
-    { PLANC_D_INVALID_MON_NAME, "PLANC013", "INVALID MONITOR CALL NAME",
-      "The monitor call name is not in the monitor call names file." },
-    { PLANC_D_ARRAY_BOUNDS_MISSING, "PLANC014", "ARRAY BOUNDS MISSING \"<name>\"",
-      "An array is declared without bounds where bounds are needed." },
-    { PLANC_D_MACRO_FORMAL, "PLANC015", "ILLEGAL FORMAL PARAMETER IN MACRO",
-      "A formal parameter of a macro is not written in a form the compiler takes." },
-    { PLANC_D_MACRO_REFERENCE, "PLANC016", "ILLEGAL PARAMETER REFERENCE IN MACRO BODY",
-      "The body of a macro refers to a parameter in a way the compiler does not take." },
-    { PLANC_D_MACRO_NESTED_DEFINITION, "PLANC017", "ILLEGAL NESTED MACRO DEFINITION",
-      "A macro is defined inside the text of another macro call." },
-    { PLANC_D_INVALID_PARAMETER_LIST, "PLANC018", "INVALID PARAMETER LIST",
-      "The number or the kinds of the parameters do not fit the routine, the macro or the standard routine." },
-    { PLANC_D_EXPORT_NOT_DECLARED, "PLANC019", "IDENTIFIER IN EXPORT, BUT NO DECLARATION",
-      "A name is exported from the module but the module never declares it." },
-    { PLANC_D_MISPLACED_ENDMACRO, "PLANC020", "MISPLACED ENDMACRO COMMAND",
-      "$ENDMACRO with no $MACRO open." },
-    { PLANC_D_TOO_MANY_NESTED, "PLANC021", "TOO MANY NESTED INCLUDES, MACRO/INLINE EXPANSIONS",
-      "Includes and macro calls are nested deeper than the compiler allows." },
-    { PLANC_D_USING_NOT_RECORD, "PLANC022", "MUST BE A RECORD OR RECORD POINTER \"<type>\"",
-      "USING needs a record or a pointer to a record." },
-    { PLANC_D_USING_NESTING, "PLANC023", "ILLEGAL USING-ENDUSING NESTING",
-      "USING and ENDUSING do not close each other in order." },
-    { PLANC_D_OUT_OF_RANGE, "PLANC024", "OUT OF RANGE",
-      "The values of this type or selector do not fit the 0 to 255 range the compiler uses for sets and CASE." },
-    { PLANC_D_SET_MEMBER_OVERLAP, "PLANC025", "SET MEMBER OVERLAP",
-      "A set member is written twice, or lies outside 0 to 255." },
-    { PLANC_D_INCASE_INVALID, "PLANC026", "INCASE CONTAINS INVALID VALUE",
-      "An INCASE value is repeated, or is above what the selector can hold." },
-    { PLANC_D_QUALIFIER_REQUIRED, "PLANC027", "QUALIFIER REQUIRED FOR THIS RECORD COMPONENT \"<name>\"",
-      "A record component is named without the record in front of it." },
-    { PLANC_D_ILLEGAL_CONVERT, "PLANC028", "ILLEGAL DATA-ELEMENT TO BE CONVERTED",
-      "FORCE or CONVERT is used between types it cannot take." },
-    { PLANC_D_INVALID_KEYWORD_USE, "PLANC029", "INVALID USE OF KEYWORD \"<word>\"",
-      "A reserved word is used as a name." },
-    { PLANC_D_RETURN_REQUIRED, "PLANC030", "ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN",
-      "A routine that gives a value has no RETURN." },
-    { PLANC_D_TYPE_NOT_SPECIFIED, "PLANC032", "DATA TYPE NOT PREVIOUSLY SPECIFIED \"<name>\"",
-      "A type is named only as the target of a pointer and never declared." },
-    { PLANC_D_INISTACK_MISSING, "PLANC033", "INISTACK INVOCATION MISSING",
-      "The main program starts without INISTACK." },
-    { PLANC_D_NEGATIVE_BOUND, "PLANC034", "NEGATIVE BOUND ILLEGAL \"<name>\"",
-      "An array of bytes or bits has a negative lowest index (PLANC-100 only)." },
-    { PLANC_D_INISTACK_ARRAY, "PLANC035", "INVALID ARRAY FOR INISTACK INVOCATION \"<name>\"",
-      "The array given to INISTACK is not a stack the compiler can use." },
-    { PLANC_D_INVALID_COMMAND, "PLANC036", "INVALID COMMAND",
-      "A $ word that is no command of this compiler." },
-    { PLANC_D_AMBIGUOUS_COMMAND, "PLANC037", "AMBIGUOUS COMMAND",
-      "A short command name that fits more than one command." },
-    { PLANC_D_IF_CONSTRUCTION, "PLANC038", "ILLEGAL CONSTRUCTION OF IF-ENDIF COMMAND",
-      "$ELSE, $ELSIF, $ENDIF or $THEN with no $IF open." },
-    { PLANC_D_INITIAL_ILLEGAL, "PLANC039", "INITIAL VALUE ILLEGAL HERE \"<name>\"",
-      "A start value is given where the language does not take one." },
-    { PLANC_D_NOT_IMPLEMENTED, "PLANC040", "NOT IMPLEMENTED",
-      "The compiler does not do this (for example FOR over a set in reverse)." },
-    { PLANC_D_RECORD_SPEC, "PLANC041", "- IN RECORD SPECIFICATION",
-      "A mistake inside a record declaration." },
-    { PLANC_D_ILLEGAL_NUMBER_BASE, "PLANC042", "Illegal number base",
-      "A based number with a base outside 2 to 36 (PLANC-500)." },
-    { PLANC_D_EXPONENT_TOO_LARGE, "PLANC043", "Exponent is too large",
-      "A real number with an exponent above 76." },
-    { PLANC_D_LINE_TOO_LONG, "PLANC044", "LINE IS TOO LONG",
-      "A source line is too long (256 characters on PLANC-500, 150 on PLANC-100)." },
-    { PLANC_D_BUFFER_SPACE, "PLANC045", "INSUFFICIENT BUFFER SPACE FOR COMPILER",
-      "A string of more than 140 characters." },
-    { PLANC_D_UNTERMINATED_STRING, "PLANC046", "(none: the real compiler says nothing)",
-      "A string is not closed before the end of the file." },
-    { PLANC_D_CONTROL_CHARACTER, "PLANC047", "(not given any more)",
-      "A control character in the source." },
-    { PLANC_D_CHAR_LITERAL_AT_LINE_END, "PLANC048", "(not measured)",
-      "A # at the very end of the file." },
-    { PLANC_D_INCLUDE_NOT_FOUND, "PLANC049", "(a SINTRAN error on the real compiler)",
-      "A file named in $INCLUDE cannot be found." },
-    { PLANC_D_NOT_SUPPORTED_YET, "PLANC050", "(ours)",
-      "This part of the language is not built in this compiler yet." },
-    { PLANC_D_ORDER_SHADOW, "PLANC051", "(ours)",
-      "The statement order check and the parser disagree (planc --order-shadow)." },
-    { PLANC_D_UNABLE_TO_EVALUATE, "PLANC052", "UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME",
-      "A compiler command needs a constant and the name given is none." },
-    { PLANC_D_MORE_SUBSCRIPTS, "PLANC053", "MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION",
-      "An array is indexed with more indexes than it has dimensions." },
-    { PLANC_D_DOT_NOT_RECORD, "PLANC054", "IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD \"<name>\"",
-      "A name with a dot behind it is not a record." },
-    { PLANC_D_REQUIRE_ELSE, "PLANC055", "REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS",
-      "A CASE has no ELSE and not every value has its INCASE." },
-    { PLANC_D_INVALID_CONDITION, "PLANC056", "INVALID CONDITIONAL EXPRESSION \"<name>\"",
-      "The test of an IF or a loop is not a BOOLEAN." },
-    { PLANC_D_ACTUAL_NOT_WRITE, "PLANC057", "INVALID ACTUAL PARAMETER, FORMAL PARAMETER DECLARED AS WRITE",
-      "A value that cannot be written to is given for a parameter that is written." },
+    {PLANC_D_ILLEGAL_CHARACTER, "PLANC001", "ILLEGAL CHARACTER",
+     "A character the language does not have, or a malformed number."},
+    {PLANC_D_ILLEGAL_SYNTAX, "PLANC002", "ILLEGAL SYNTAX \"<text>\"",
+     "The compiler cannot use this word here."},
+    {PLANC_D_EXPECTS, "PLANC003", "EXPECTS \"<x>\" ILLEGAL SYNTAX \"<text>\"",
+     "A word was needed here (<x>) and another stands in its place."},
+    {PLANC_D_NOT_DECLARED, "PLANC004", "NOT PREVIOUSLY DECLARED \"<name>\"",
+     "The name is used before it is declared."},
+    {PLANC_D_ALREADY_DECLARED, "PLANC005", "IDENTIFIER ALREADY SPECIFIED/DECLARED \"<name>\"",
+     "The name already means something in this place."},
+    {PLANC_D_MISPLACED, "PLANC006", "MISPLACED STATEMENT \"<text>\"",
+     "This kind of statement may not stand at this place in the module or the routine."},
+    {PLANC_D_NO_STORE, "PLANC007", "EXPRESSION DOES NOT STORE A VALUE",
+     "The statement computes a value and puts it nowhere."},
+    {PLANC_D_MISSING_END, "PLANC008", "MISSING KEYWORD, ENDIF/ENDCASE/ENDFOR/ENDDO OR ENDON",
+     "A construct is still open where the routine ends."},
+    {PLANC_D_MODULE_END, "PLANC009", "ILLEGAL MODULE TERMINATION",
+     "The module or the included file ends in a wrong way."},
+    {PLANC_D_ILLEGAL_DATA_TYPE, "PLANC010", "ILLEGAL DATA TYPE \"<text>\"",
+     "A value or a name has a type that does not fit where it is used."},
+    {PLANC_D_ILLEGAL_STORE_OPERAND, "PLANC011", "ILLEGAL OPERAND FOR STORE OPERATOR \"<name>\"",
+     "The target of =: is not something a value can be stored into."},
+    {PLANC_D_MON_NAMES_NOT_FOUND, "PLANC012", "THE MON-CALL-NAMES FILE WAS NOT FOUND",
+     "A monitor call is written with its name and the file that gives the names their numbers is "
+     "missing."},
+    {PLANC_D_INVALID_MON_NAME, "PLANC013", "INVALID MONITOR CALL NAME",
+     "The monitor call name is not in the monitor call names file."},
+    {PLANC_D_ARRAY_BOUNDS_MISSING, "PLANC014", "ARRAY BOUNDS MISSING \"<name>\"",
+     "An array is declared without bounds where bounds are needed."},
+    {PLANC_D_MACRO_FORMAL, "PLANC015", "ILLEGAL FORMAL PARAMETER IN MACRO",
+     "A formal parameter of a macro is not written in a form the compiler takes."},
+    {PLANC_D_MACRO_REFERENCE, "PLANC016", "ILLEGAL PARAMETER REFERENCE IN MACRO BODY",
+     "The body of a macro refers to a parameter in a way the compiler does not take."},
+    {PLANC_D_MACRO_NESTED_DEFINITION, "PLANC017", "ILLEGAL NESTED MACRO DEFINITION",
+     "A macro is defined inside the text of another macro call."},
+    {PLANC_D_INVALID_PARAMETER_LIST, "PLANC018", "INVALID PARAMETER LIST",
+     "The number or the kinds of the parameters do not fit the routine, the macro or the standard "
+     "routine."},
+    {PLANC_D_EXPORT_NOT_DECLARED, "PLANC019", "IDENTIFIER IN EXPORT, BUT NO DECLARATION",
+     "A name is exported from the module but the module never declares it."},
+    {PLANC_D_MISPLACED_ENDMACRO, "PLANC020", "MISPLACED ENDMACRO COMMAND",
+     "$ENDMACRO with no $MACRO open."},
+    {PLANC_D_TOO_MANY_NESTED, "PLANC021", "TOO MANY NESTED INCLUDES, MACRO/INLINE EXPANSIONS",
+     "Includes and macro calls are nested deeper than the compiler allows."},
+    {PLANC_D_USING_NOT_RECORD, "PLANC022", "MUST BE A RECORD OR RECORD POINTER \"<type>\"",
+     "USING needs a record or a pointer to a record."},
+    {PLANC_D_USING_NESTING, "PLANC023", "ILLEGAL USING-ENDUSING NESTING",
+     "USING and ENDUSING do not close each other in order."},
+    {PLANC_D_OUT_OF_RANGE, "PLANC024", "OUT OF RANGE",
+     "The values of this type or selector do not fit the 0 to 255 range the compiler uses for sets "
+     "and CASE."},
+    {PLANC_D_SET_MEMBER_OVERLAP, "PLANC025", "SET MEMBER OVERLAP",
+     "A set member is written twice, or lies outside 0 to 255."},
+    {PLANC_D_INCASE_INVALID, "PLANC026", "INCASE CONTAINS INVALID VALUE",
+     "An INCASE value is repeated, or is above what the selector can hold."},
+    {PLANC_D_QUALIFIER_REQUIRED, "PLANC027",
+     "QUALIFIER REQUIRED FOR THIS RECORD COMPONENT \"<name>\"",
+     "A record component is named without the record in front of it."},
+    {PLANC_D_ILLEGAL_CONVERT, "PLANC028", "ILLEGAL DATA-ELEMENT TO BE CONVERTED",
+     "FORCE or CONVERT is used between types it cannot take."},
+    {PLANC_D_INVALID_KEYWORD_USE, "PLANC029", "INVALID USE OF KEYWORD \"<word>\"",
+     "A reserved word is used as a name."},
+    {PLANC_D_RETURN_REQUIRED, "PLANC030", "ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN",
+     "A routine that gives a value has no RETURN."},
+    {PLANC_D_TYPE_NOT_SPECIFIED, "PLANC032", "DATA TYPE NOT PREVIOUSLY SPECIFIED \"<name>\"",
+     "A type is named only as the target of a pointer and never declared."},
+    {PLANC_D_INISTACK_MISSING, "PLANC033", "INISTACK INVOCATION MISSING",
+     "The main program starts without INISTACK."},
+    {PLANC_D_NEGATIVE_BOUND, "PLANC034", "NEGATIVE BOUND ILLEGAL \"<name>\"",
+     "An array of bytes or bits has a negative lowest index (PLANC-100 only)."},
+    {PLANC_D_INISTACK_ARRAY, "PLANC035", "INVALID ARRAY FOR INISTACK INVOCATION \"<name>\"",
+     "The array given to INISTACK is not a stack the compiler can use."},
+    {PLANC_D_INVALID_COMMAND, "PLANC036", "INVALID COMMAND",
+     "A $ word that is no command of this compiler."},
+    {PLANC_D_AMBIGUOUS_COMMAND, "PLANC037", "AMBIGUOUS COMMAND",
+     "A short command name that fits more than one command."},
+    {PLANC_D_IF_CONSTRUCTION, "PLANC038", "ILLEGAL CONSTRUCTION OF IF-ENDIF COMMAND",
+     "$ELSE, $ELSIF, $ENDIF or $THEN with no $IF open."},
+    {PLANC_D_INITIAL_ILLEGAL, "PLANC039", "INITIAL VALUE ILLEGAL HERE \"<name>\"",
+     "A start value is given where the language does not take one."},
+    {PLANC_D_NOT_IMPLEMENTED, "PLANC040", "NOT IMPLEMENTED",
+     "The compiler does not do this (for example FOR over a set in reverse)."},
+    {PLANC_D_RECORD_SPEC, "PLANC041", "- IN RECORD SPECIFICATION",
+     "A mistake inside a record declaration."},
+    {PLANC_D_ILLEGAL_NUMBER_BASE, "PLANC042", "Illegal number base",
+     "A based number with a base outside 2 to 36 (PLANC-500)."},
+    {PLANC_D_EXPONENT_TOO_LARGE, "PLANC043", "Exponent is too large",
+     "A real number with an exponent above 76."},
+    {PLANC_D_LINE_TOO_LONG, "PLANC044", "LINE IS TOO LONG",
+     "A source line is too long (256 characters on PLANC-500, 150 on PLANC-100)."},
+    {PLANC_D_BUFFER_SPACE, "PLANC045", "INSUFFICIENT BUFFER SPACE FOR COMPILER",
+     "A string of more than 140 characters."},
+    {PLANC_D_UNTERMINATED_STRING, "PLANC046", "(none: the real compiler says nothing)",
+     "A string is not closed before the end of the file."},
+    {PLANC_D_CONTROL_CHARACTER, "PLANC047", "(not given any more)",
+     "A control character in the source."},
+    {PLANC_D_CHAR_LITERAL_AT_LINE_END, "PLANC048", "(not measured)",
+     "A # at the very end of the file."},
+    {PLANC_D_INCLUDE_NOT_FOUND, "PLANC049", "(a SINTRAN error on the real compiler)",
+     "A file named in $INCLUDE cannot be found."},
+    {PLANC_D_NOT_SUPPORTED_YET, "PLANC050", "(ours)",
+     "This part of the language is not built in this compiler yet."},
+    {PLANC_D_ORDER_SHADOW, "PLANC051", "(ours)",
+     "The statement order check and the parser disagree (planc --order-shadow)."},
+    {PLANC_D_UNABLE_TO_EVALUATE, "PLANC052", "UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME",
+     "A compiler command needs a constant and the name given is none."},
+    {PLANC_D_MORE_SUBSCRIPTS, "PLANC053", "MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION",
+     "An array is indexed with more indexes than it has dimensions."},
+    {PLANC_D_DOT_NOT_RECORD, "PLANC054",
+     "IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD \"<name>\"",
+     "A name with a dot behind it is not a record."},
+    {PLANC_D_REQUIRE_ELSE, "PLANC055", "REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS",
+     "A CASE has no ELSE and not every value has its INCASE."},
+    {PLANC_D_INVALID_CONDITION, "PLANC056", "INVALID CONDITIONAL EXPRESSION \"<name>\"",
+     "The test of an IF or a loop is not a BOOLEAN."},
+    {PLANC_D_ACTUAL_NOT_WRITE, "PLANC057",
+     "INVALID ACTUAL PARAMETER, FORMAL PARAMETER DECLARED AS WRITE",
+     "A value that cannot be written to is given for a parameter that is written."},
 };
 
 const planc_message *planc_messages(size_t *count)
 {
     if (count)
+    {
         *count = sizeof table / sizeof table[0];
+    }
     return table;
 }
 
@@ -145,8 +153,12 @@ const planc_message *planc_message_of(planc_diag_id id)
 {
     size_t i;
     for (i = 0; i < sizeof table / sizeof table[0]; i++)
+    {
         if (table[i].id == id)
+        {
             return &table[i];
+        }
+    }
     return NULL;
 }
 
@@ -156,16 +168,24 @@ void planc_message_head(planc_diag_id id, char *buf, size_t n)
     const char *cut;
     size_t len;
     if (n == 0)
+    {
         return;
+    }
     buf[0] = 0;
     if (!e || e->real[0] == '(')
+    {
         return;
+    }
     cut = strstr(e->real, "\"<");
     len = cut ? (size_t)(cut - e->real) : strlen(e->real);
     while (len && e->real[len - 1] == ' ')
+    {
         len--;
+    }
     if (len >= n)
+    {
         len = n - 1;
+    }
     memcpy(buf, e->real, len);
     buf[len] = 0;
 }
@@ -186,16 +206,26 @@ const char *planc_message_head_str(planc_diag_id id)
 }
 
 /* Texts PLANC-100 F prints differently from PLANC-500 G (probes FLEX*, tests/oracle100-fe). */
-static const struct { planc_diag_id id; const char *real; } f_forms[] = {
-    { PLANC_D_EXPONENT_TOO_LARGE, "EXPONENT IS TOO LARGE" },
+static const struct
+{
+    planc_diag_id id;
+    const char *real;
+} f_forms[] = {
+    {PLANC_D_EXPONENT_TOO_LARGE, "EXPONENT IS TOO LARGE"},
 };
 
 const char *planc_message_text_for(planc_diag_id id, int machine)
 {
     size_t i;
     if (machine == 100)
+    {
         for (i = 0; i < sizeof f_forms / sizeof f_forms[0]; i++)
+        {
             if (f_forms[i].id == id)
+            {
                 return f_forms[i].real;
+            }
+        }
+    }
     return planc_message_text(id);
 }

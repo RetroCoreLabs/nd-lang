@@ -23,13 +23,15 @@
 
 static int failures, checks;
 
-#define CHECK(cond)                                                              \
-    do {                                                                         \
-        checks++;                                                                \
-        if (!(cond)) {                                                           \
-            failures++;                                                          \
-            printf("FAILED line %d: %s\n", __LINE__, #cond);                     \
-        }                                                                        \
+#define CHECK(cond)                                                                                \
+    do                                                                                             \
+    {                                                                                              \
+        checks++;                                                                                  \
+        if (!(cond))                                                                               \
+        {                                                                                          \
+            failures++;                                                                            \
+            printf("FAILED line %d: %s\n", __LINE__, #cond);                                       \
+        }                                                                                          \
     } while (0)
 
 /* What the runtime sent to the terminal. */
@@ -39,14 +41,19 @@ static size_t nseen;
 static void catch_byte(uint8_t byte)
 {
     if (nseen + 1 < sizeof seen)
+    {
         seen[nseen++] = (char)byte;
+    }
     seen[nseen] = 0;
 }
 
 /* A value with a sign as the register that holds it. */
-static uint32_t r(long v) { return (uint32_t)v; }
+static uint32_t r(long v)
+{
+    return (uint32_t)v;
+}
 
-static uint32_t area;       /* a piece of the address space for the tests */
+static uint32_t area; /* a piece of the address space for the tests */
 
 /* A frame for a caller at `area` whose next frame lies 256 bytes on. */
 static uint32_t caller_frame(void)
@@ -72,39 +79,45 @@ static const char *output(void (*which)(uint32_t), const char *format, uint32_t 
     /* The real #GETNO reads one byte PAST the format text and takes it if it is a digit
      * (docs/host/measurements.md 5, point 11). So the byte after the text is part of
      * the test's input: a zero here, and a width is what the format says. */
-    planc_st1(f + (uint32_t)strlen(format), 0u);        /* what follows the text: no digit */
+    planc_st1(f + (uint32_t)strlen(format), 0u); /* what follows the text: no digit */
     planc_st4(rr + 20u, 1u);
     planc_st4(rr + 24u, f);
     planc_st4(rr + 28u, 0u);
     planc_st4(rr + 32u, (uint32_t)strlen(format) - 1u);
-    if (text) {
+    if (text)
+    {
         planc_st4(rr + 36u, put_text(area + 700u, text));
         planc_st4(rr + 40u, 0u);
         planc_st4(rr + 44u, (uint32_t)strlen(text) - 1u);
-    } else
+    }
+    else
+    {
         planc_st4(rr + 36u, value);
+    }
     which(b);
     planc_terminal_flush();
     return seen;
 }
 
-static int prints(void (*which)(uint32_t), const char *format, uint32_t value,
-                  const char *text, const char *want)
+static int prints(void (*which)(uint32_t), const char *format, uint32_t value, const char *text,
+                  const char *want)
 {
     const char *got = output(which, format, value, text);
     if (strcmp(got, want) != 0)
+    {
         printf("  format %s: got \"%s\", the real library prints \"%s\"\n", format, got, want);
+    }
     return strcmp(got, want) == 0;
 }
 
 static void test_load_store(void)
 {
     planc_st4(area, 0x11223344u);
-    CHECK(planc_mem[area] == 0x11 && planc_mem[area + 3] == 0x44);  /* high byte first */
+    CHECK(planc_mem[area] == 0x11 && planc_mem[area + 3] == 0x44); /* high byte first */
     CHECK(planc_ld4(area) == 0x11223344u);
     CHECK(planc_ld2(area) == 0x1122u && planc_ld2(area + 2u) == 0x3344u);
     CHECK(planc_ld1(area + 1u) == 0x22u);
-    planc_st2(area + 1u, 0xFFFFABCDu);                  /* a narrow store: the low bytes */
+    planc_st2(area + 1u, 0xFFFFABCDu); /* a narrow store: the low bytes */
     CHECK(planc_ld4(area) == 0x11ABCD44u);
     planc_st1(area, 0x1FFu);
     CHECK(planc_ld1(area) == 0xFFu);
@@ -112,7 +125,7 @@ static void test_load_store(void)
     CHECK(planc_s2(0x8000u) == -32768 && planc_s2(0x7FFFu) == 32767);
     CHECK(planc_s4(0x80000000u) == INT32_MIN && planc_s4(0xFFFFFFFFu) == -1);
     planc_st4(area, 0u);
-    planc_bit_put(area, 0u, 1);                         /* bit 0: the top bit of byte 0 */
+    planc_bit_put(area, 0u, 1); /* bit 0: the top bit of byte 0 */
     planc_bit_put(area, 9u, 1);
     CHECK(planc_ld4(area) == 0x80400000u);
     CHECK(planc_bit(area, 0u) == 1u && planc_bit(area, 1u) == 0u && planc_bit(area, 9u) == 1u);
@@ -127,12 +140,12 @@ static void test_divide(void)
     CHECK(planc_mod(4, r(-10), 0u) == 0u);
     CHECK(planc_mod(4, 10u, 0u) == 0u);
     CHECK(planc_div(4, 0u, 0u) == 0u);
-    CHECK(planc_div(4, 10u, 0u) == 0x7FFFFFFFu);        /* TRAP1 */
+    CHECK(planc_div(4, 10u, 0u) == 0x7FFFFFFFu); /* TRAP1 */
     CHECK(planc_div(4, 0x80000000u, r(-1)) == 0x80000000u);
     CHECK(planc_mod(4, 0x80000000u, r(-1)) == 0u);
     CHECK(planc_div(4, 0x80000000u, 0u) == 0x80000000u);
     CHECK(planc_abs(4, 0x80000000u) == 0x80000000u);
-    CHECK(planc_div(2, r(-5), 0u) == 0x8000u);          /* -32768, the rest of the register 0 */
+    CHECK(planc_div(2, r(-5), 0u) == 0x8000u); /* -32768, the rest of the register 0 */
     CHECK(planc_div(2, 5u, 0u) == 0x7FFFu);
     CHECK(planc_div(2, 0x8000u, 0xFFFFu) == 0x8000u);
     CHECK(planc_abs(2, 0x8000u) == 0x8000u);
@@ -141,14 +154,14 @@ static void test_divide(void)
     CHECK(planc_div(1, 0x80u, 0xFFu) == 0x80u);
     CHECK(planc_mod(1, 0x80u, 0xFFu) == 0u);
     CHECK(planc_abs(1, 0x80u) == 0x80u && planc_abs(1, 0xFBu) == 5u);
-    CHECK(planc_udiv(1, 200u, 0u) == 0xFFFFFFFFu);      /* printed as -1 */
+    CHECK(planc_udiv(1, 200u, 0u) == 0xFFFFFFFFu); /* printed as -1 */
     CHECK(planc_umod(1, 200u, 0u) == 0u);
     CHECK(planc_udiv(1, 0u, 0u) == 0u && planc_umod(1, 0u, 0u) == 0u);
     CHECK(planc_udiv(2, 40000u, 7u) == 5714u && planc_umod(2, 40000u, 7u) == 2u);
-    CHECK(planc_udiv(1, 200u, 2u) == 100u);             /* BE15 */
+    CHECK(planc_udiv(1, 200u, 2u) == 100u); /* BE15 */
     CHECK(planc_div(4, r(-7), 2u) == r(-3) && planc_mod(4, r(-7), 2u) == r(-1));
     CHECK(planc_div(4, 7u, r(-2)) == r(-3) && planc_mod(4, 7u, r(-2)) == 1u);
-    CHECK(planc_div(1, 0xFBu, 2u) == 0xFEu);            /* BE05: -5 / 2 = -2 in a byte */
+    CHECK(planc_div(1, 0xFBu, 2u) == 0xFEu); /* BE05: -5 / 2 = -2 in a byte */
 }
 
 static void test_shift(void)
@@ -168,7 +181,7 @@ static void test_shift(void)
     CHECK(planc_sha(4, 1u, 31u) == 0x80000000u);
     CHECK(planc_sha(4, 1u, 32u) == 1u && planc_sha(4, 1u, 127u) == 1u);
     CHECK(planc_sha(4, 1u, 128u) == 1u && planc_sha(4, 1u, 129u) == 1u);
-    CHECK(planc_sha(4, 1u, 255u) == 0u);                /* the low byte is -1 */
+    CHECK(planc_sha(4, 1u, 255u) == 0u); /* the low byte is -1 */
     CHECK(planc_sha(4, 1u, 256u) == 1u && planc_sha(4, 1u, 257u) == 2u);
     CHECK(planc_sha(4, 0x80000000u, r(-1)) == r(-1073741824));
     CHECK(planc_sha(4, 0x80000000u, r(-31)) == r(-1));
@@ -199,7 +212,8 @@ static void test_power(void)
     CHECK(planc_ixi(4, 1u, r(-2)) == 1u);
     CHECK(planc_ixi(4, r(-1), r(-1)) == r(-1) && planc_ixi(4, r(-1), r(-2)) == 1u);
     CHECK(planc_ixi(4, r(-1), 5u) == r(-1) && planc_ixi(4, r(-1), 6u) == 1u);
-    CHECK(planc_ixi(4, 0u, 0u) == 1u && planc_ixi(4, 0u, 5u) == 0u && planc_ixi(4, 0u, r(-1)) == 0u);
+    CHECK(planc_ixi(4, 0u, 0u) == 1u && planc_ixi(4, 0u, 5u) == 0u &&
+          planc_ixi(4, 0u, r(-1)) == 0u);
     CHECK(planc_ixi(4, 3u, 20u) == r(-808182895) && planc_ixi(4, 3u, 21u) == 1870418611u);
     CHECK(planc_ixi(4, 3u, 40u) == 689956897u);
     CHECK(planc_ixi(4, r(-3), 3u) == r(-27) && planc_ixi(4, r(-3), 41u) == r(-2069870691));
@@ -214,7 +228,7 @@ static void test_output(void)
 {
     /* HSF01: integers */
     CHECK(prints(planc_uti4, "I8", 123456789u, NULL, " *******"));
-    CHECK(planc_w1 == r(-8) && planc_k == 0);           /* a negative count, no error exit */
+    CHECK(planc_w1 == r(-8) && planc_k == 0); /* a negative count, no error exit */
     CHECK(prints(planc_uti4, "I9", 123456789u, NULL, "123456789"));
     CHECK(planc_w1 == 9u);
     CHECK(prints(planc_uti4, "I10", 123456789u, NULL, " 123456789"));
@@ -247,7 +261,7 @@ static void test_output(void)
     CHECK(prints(planc_uti4, "I8", 0x80000000u, NULL, "-2147483648"));
     CHECK(prints(planc_uti4, "I14", 0x80000000u, NULL, "-2147483648"));
     CHECK(prints(planc_uti4, "O12", 0x80000000u, NULL, "-2147483648"));
-    CHECK(prints(planc_uti4, "I12", 0x7FFFFFFFu, NULL, "  2147483647"));       /* TRAP1 */
+    CHECK(prints(planc_uti4, "I12", 0x7FFFFFFFu, NULL, "  2147483647")); /* TRAP1 */
     /* HSF01: BOOLEAN */
     CHECK(prints(planc_utbo, "L5", 1u, NULL, "     T"));
     CHECK(prints(planc_utbo, "L1", 0u, NULL, " F"));
@@ -266,7 +280,7 @@ static void test_output(void)
     CHECK(prints(planc_utby, "al5", 0u, "abc", "abc  "));
     CHECK(prints(planc_utby, "X5", 0u, "abc", "abc"));
     CHECK(prints(planc_utby, "A6", 0u, "a$b", "   a\nb"));
-    CHECK(planc_w1 == 7u);                              /* the line end counts two */
+    CHECK(planc_w1 == 7u); /* the line end counts two */
     CHECK(prints(planc_utby, "AL6", 0u, "a$b", "a\nb   "));
     CHECK(prints(planc_utby, "A", 0u, "p$$q", "p$q"));
     CHECK(prints(planc_utby, "A6", 0u, "p$$q", "  p$q"));
@@ -285,9 +299,9 @@ static void test_terminal(void)
     nseen = 0;
     planc_outbt(1u, 'a');
     planc_outbt(1u, 0x0D);
-    planc_outbt(1u, 0x0A);          /* the pair: one line feed */
+    planc_outbt(1u, 0x0A); /* the pair: one line feed */
     planc_outbt(1u, 0x0D);
-    planc_outbt(1u, 'b');           /* a carriage return alone stays */
+    planc_outbt(1u, 'b'); /* a carriage return alone stays */
     planc_outbt(1u, 0x0A);
     planc_outbt(1u, 0x0D);
     planc_terminal_flush();
@@ -311,7 +325,9 @@ static void test_storage(void)
     /* #NEW in an array of 100 words, index 0 to 99; #DISPOSE; the block comes again
      * (probe BE19: "q = cur" printed 1) */
     for (i = 0; i < 400u; i += 4u)
+    {
         planc_st4(heap + i, 0u);
+    }
     planc_st4(rr + 20u, heap);
     planc_st4(rr + 24u, 0u);
     planc_st4(rr + 28u, 99u);
@@ -332,7 +348,7 @@ static void test_storage(void)
      * It is not a measurement: a real run showed NIL and no handler running for a full
      * heap (tutorial program ch12/T1207, docs/tutorial/new-findings.md A 8). If a trace
      * shows K is not set there, this expected value changes with planc_new. */
-    planc_w1 = 1000u;               /* more than the array has */
+    planc_w1 = 1000u; /* more than the array has */
     planc_new(b);
     CHECK(planc_k == 1 && planc_w1 == 0u);
 
@@ -342,19 +358,31 @@ static void test_storage(void)
     p2 = area + 2032u;
     p3 = area + 2048u;
     for (i = 0; i < 64u; i += 4u)
+    {
         planc_st4(head + i, 0u);
-    planc_w1 = p1; planc_w2 = head; planc_w3 = 4u;
+    }
+    planc_w1 = p1;
+    planc_w2 = head;
+    planc_w3 = 4u;
     planc_appd(b);
-    planc_w1 = p2; planc_w2 = head; planc_w3 = 4u;
+    planc_w1 = p2;
+    planc_w2 = head;
+    planc_w3 = 4u;
     planc_appd(b);
-    planc_w1 = p3; planc_w2 = head; planc_w3 = 4u;
+    planc_w1 = p3;
+    planc_w2 = head;
+    planc_w3 = 4u;
     planc_appd(b);
     CHECK(planc_ld4(head) == p1 && planc_ld4(p1 + 4u) == p2 && planc_ld4(p2 + 4u) == p3);
-    planc_w1 = p2; planc_w2 = head; planc_w3 = 4u;
+    planc_w1 = p2;
+    planc_w2 = head;
+    planc_w3 = 4u;
     planc_remv(b);
     CHECK(planc_ld4(p1 + 4u) == p3 && planc_ld4(p2 + 4u) == 0u);
-    planc_w1 = 0u; planc_w2 = head; planc_w3 = 4u;
-    planc_appd(b);                  /* NIL: nothing */
+    planc_w1 = 0u;
+    planc_w2 = head;
+    planc_w3 = 4u;
+    planc_appd(b); /* NIL: nothing */
     CHECK(planc_ld4(p3 + 4u) == 0u);
 
     /* text move: no filling up, cut at the end of the target (probe BE14); fill */
@@ -367,7 +395,7 @@ static void test_storage(void)
     CHECK(memcmp(planc_mem + area + 3000u, "12345fghij", 10) == 0 && planc_k == 0);
     planc_smove(area + 3000u, 10u, area + 3100u, 4u);
     CHECK(memcmp(planc_mem + area + 3100u, "12345", 5) == 0 && planc_k == 1);
-    planc_sfill(area + 3100u, 2u, 0x168u);              /* the low byte: 'h' (probe BE33) */
+    planc_sfill(area + 3100u, 2u, 0x168u); /* the low byte: 'h' (probe BE33) */
     CHECK(memcmp(planc_mem + area + 3100u, "hh345", 5) == 0 && planc_k == 1);
     /* W3 SFILL: every word gets the value, not every byte (probe WM01 "7 =: a",
      * BUGS.md T7); H3 SFILL the same for halfwords; the word behind is left alone */
@@ -382,10 +410,10 @@ static void test_storage(void)
     CHECK(planc_scopa(area + 3300u, 5u, area + 3310u, 5u, 0u) == -1);
     CHECK(planc_scopa(area + 3310u, 5u, area + 3300u, 5u, 0u) == 1);
     CHECK(planc_scopa(area + 3300u, 5u, area + 3300u, 5u, 0u) == 0);
-    CHECK(planc_scopa(area + 3300u, 4u, area + 3310u, 4u, 0u) == 0);      /* "appl" */
-    CHECK(planc_scopa(area + 3300u, 4u, area + 3300u, 5u, 0u) == -1);     /* pad 0 < 'e' */
+    CHECK(planc_scopa(area + 3300u, 4u, area + 3310u, 4u, 0u) == 0);  /* "appl" */
+    CHECK(planc_scopa(area + 3300u, 4u, area + 3300u, 5u, 0u) == -1); /* pad 0 < 'e' */
     planc_st1(area + 3320u, 0xC1u);
-    CHECK(planc_scopa(area + 3320u, 1u, area + 3300u, 1u, 0u) == 1);      /* no sign */
+    CHECK(planc_scopa(area + 3320u, 1u, area + 3300u, 1u, 0u) == 1); /* no sign */
     planc_sfill_wide(area + 3200u, 4u, 2u, 0x12345u);
     CHECK(planc_ld2(area + 3200u) == 0x2345u && planc_ld2(area + 3202u) == 0x2345u &&
           planc_ld4(area + 3204u) == 7u);

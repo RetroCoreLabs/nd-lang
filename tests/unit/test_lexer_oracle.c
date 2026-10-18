@@ -38,17 +38,21 @@ static char *read_file(const char *path, size_t *len)
     char *buf;
     long n;
     if (!f)
+    {
         return NULL;
+    }
     fseek(f, 0, SEEK_END);
     n = ftell(f);
     fseek(f, 0, SEEK_SET);
     buf = malloc((size_t)n + 1);
-    if (buf && fread(buf, 1, (size_t)n, f) != (size_t)n) {
+    if (buf && fread(buf, 1, (size_t)n, f) != (size_t)n)
+    {
         free(buf);
         buf = NULL;
     }
     fclose(f);
-    if (buf) {
+    if (buf)
+    {
         buf[n] = 0;
         *len = (size_t)n;
     }
@@ -62,18 +66,25 @@ static int golden_lines(const char *diag, int *lines, int *complete)
     int n = 0;
     const char *p = diag;
     *complete = strstr(diag, "LINES COMPILED") != NULL;
-    while (*p) {
+    while (*p)
+    {
         const char *eol = strchr(p, '\n');
         size_t len = eol ? (size_t)(eol - p) : strlen(p);
         char line[256];
         if (len >= sizeof line)
+        {
             len = sizeof line - 1;
+        }
         memcpy(line, p, len);
         line[len] = 0;
         if (strstr(line, "- ILLEGAL CHARACTER") && n < MAX_LINES)
+        {
             lines[n++] = atoi(line);
+        }
         if (!eol)
+        {
             break;
+        }
         p = eol + 1;
     }
     return n;
@@ -93,7 +104,8 @@ static void check_probe(int number)
     text = read_file(path, &text_len);
     sprintf(path, "%s/oracle/lex/LEX%02d.diag", PLANC_TEST_DATA_DIR, number);
     diag = read_file(path, &diag_len);
-    if (!text || !diag) {
+    if (!text || !diag)
+    {
         printf("    probe LEX%02d: cannot read %s\n", number, path);
         ptest_failed_checks++;
         free(text);
@@ -111,20 +123,28 @@ static void check_probe(int number)
     }
     d = planc_diagnostics(res, &ndiag);
     for (i = 0; i < ndiag; i++)
+    {
         if (d[i].id == PLANC_D_ILLEGAL_CHARACTER && ngot < MAX_LINES)
+        {
             got[ngot++] = (int)d[i].line;
+        }
+    }
 
-    if (complete ? ngot != nwant : ngot < nwant) {
-        printf("    probe LEX%02d: %d ILLEGAL CHARACTER, real compiler %d%s\n", number, ngot,
-               nwant, complete ? "" : " before it gave up");
+    if (complete ? ngot != nwant : ngot < nwant)
+    {
+        printf("    probe LEX%02d: %d ILLEGAL CHARACTER, real compiler %d%s\n", number, ngot, nwant,
+               complete ? "" : " before it gave up");
         ptest_failed_checks++;
     }
     for (k = 0; k < nwant && k < ngot; k++)
-        if (got[k] != want[k]) {
+    {
+        if (got[k] != want[k])
+        {
             printf("    probe LEX%02d: ILLEGAL CHARACTER on line %d, real compiler line %d\n",
                    number, got[k], want[k]);
             ptest_failed_checks++;
         }
+    }
 
     planc_free(res);
     planc_source_free(src);
@@ -141,10 +161,10 @@ static void t_all_probes(void)
 {
     int n;
     for (n = 1; n <= PROBE_COUNT; n++)
+    {
         check_probe(n);
+    }
 }
 
 const ptest_case lexer_oracle_cases[] = {
-    { "lexer_oracle.illegal_character_lines_match_planc500", t_all_probes },
-    { NULL, NULL }
-};
+    {"lexer_oracle.illegal_character_lines_match_planc500", t_all_probes}, {NULL, NULL}};

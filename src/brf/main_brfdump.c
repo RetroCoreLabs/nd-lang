@@ -18,28 +18,30 @@
 
 int main(int argc, char **argv)
 {
-    FILE       *f;
-    uint8_t    *data;
-    size_t      len, i;
-    brf_reader  r;
-    brf_record  rec;
-    int         rc, units = 0, count[BRF_CONTROL_COUNT], c;
+    FILE *f;
+    uint8_t *data;
+    size_t len, i;
+    brf_reader r;
+    brf_record rec;
+    int rc, units = 0, count[BRF_CONTROL_COUNT], c;
     /* The text of the unit being read. It GROWS: the chat server is one unit with more than
      * 64 KB of text, and a fixed buffer made the dump stop printing in the middle of it
      * (BUGS.md D36: nothing behind listing address 17170). */
-    char       *unit = NULL;
-    size_t      ulen = 0, ucap = 0;
-    char       *line = NULL;        /* the text of the group being read */
-    size_t      lcap = 0;
-    int         wanted = 0;
+    char *unit = NULL;
+    size_t ulen = 0, ucap = 0;
+    char *line = NULL; /* the text of the group being read */
+    size_t lcap = 0;
+    int wanted = 0;
 
-    if (argc < 2 || argc > 3) {
+    if (argc < 2 || argc > 3)
+    {
         fputs("usage: brfdump FILE.BRF [ENTRY]\n", stderr);
         return 1;
     }
     f = fopen(argv[1], "rb");
     data = (uint8_t *)malloc(1u << 22);
-    if (f == NULL || data == NULL) {
+    if (f == NULL || data == NULL)
+    {
         fprintf(stderr, "brfdump: cannot read %s\n", argv[1]);
         return 1;
     }
@@ -47,22 +49,26 @@ int main(int argc, char **argv)
     fclose(f);
     memset(count, 0, sizeof count);
     brf_reader_init(&r, data, len);
-    while ((rc = brf_next(&r, &rec)) == 1) {
+    while ((rc = brf_next(&r, &rec)) == 1)
+    {
         size_t n, need = 256 + 8 * rec.nwords;
         count[rec.control]++;
         /* a line holds every word of its group: a group of 12968 words (an array of the chat
          * user interface, one LNF group) is 90 KB of text, and a fixed line cut it off
          * (BUGS.md D36: a dump that stops printing is no way to compare whole objects) */
-        if (need > lcap) {
+        if (need > lcap)
+        {
             char *grown = (char *)realloc(line, need);
-            if (grown == NULL) {
+            if (grown == NULL)
+            {
                 fprintf(stderr, "brfdump: out of memory\n");
                 return 1;
             }
             line = grown;
             lcap = need;
         }
-        if (rec.control == BRF_BEG) {
+        if (rec.control == BRF_BEG)
+        {
             units++;
             ulen = 0;
             wanted = argc == 2;
@@ -70,25 +76,39 @@ int main(int argc, char **argv)
         n = (size_t)snprintf(line, lcap, "%06lX %6o  %2o %-5s", (unsigned long)rec.at,
                              rec.load_address, rec.control, brf_group_name(rec.control));
         if (rec.name[0])
+        {
             n += (size_t)snprintf(line + n, lcap - n, " %s", rec.name);
+        }
         if (rec.control == BRF_LNF || rec.control == BRF_STAMP)
+        {
             n += (size_t)snprintf(line + n, lcap - n, " %lo:", (unsigned long)rec.nwords);
+        }
         for (i = 0; i < rec.nwords && n + 16 < lcap; i++)
+        {
             n += (size_t)snprintf(line + n, lcap - n, " %06o",
                                   (rec.words[2 * i] << 8) | rec.words[2 * i + 1]);
+        }
         if (rec.control == BRF_END)
+        {
             n += (size_t)snprintf(line + n, lcap - n, " checksum %s",
                                   rec.checksum_ok ? "ok" : "BAD");
+        }
         if ((rec.control == BRF_MAIN || rec.control == BRF_LIBR || rec.control == BRF_ENTR) &&
             argc == 3 && strcmp(rec.name, argv[2]) == 0)
+        {
             wanted = 1;
-        if (ulen + n + 2 > ucap) {
+        }
+        if (ulen + n + 2 > ucap)
+        {
             size_t ncap = ucap ? ucap : (size_t)1 << 16;
-            char  *grown;
+            char *grown;
             while (ulen + n + 2 > ncap)
+            {
                 ncap *= 2;
+            }
             grown = (char *)realloc(unit, ncap);
-            if (grown == NULL) {
+            if (grown == NULL)
+            {
                 fprintf(stderr, "brfdump: out of memory\n");
                 free(unit);
                 free(data);
@@ -100,17 +120,22 @@ int main(int argc, char **argv)
         memcpy(unit + ulen, line, n);
         ulen += n;
         unit[ulen++] = '\n';
-        if (rec.control == BRF_END || rec.control == BRF_EOF) {
-            if (wanted || (rec.control == BRF_EOF && argc == 2)) {
+        if (rec.control == BRF_END || rec.control == BRF_EOF)
+        {
+            if (wanted || (rec.control == BRF_EOF && argc == 2))
+            {
                 if (rec.control == BRF_END)
+                {
                     printf("--- unit %d\n", units);
+                }
                 fwrite(unit, 1, ulen, stdout);
             }
             ulen = 0;
             wanted = argc == 2;
         }
     }
-    if (rc < 0) {
+    if (rc < 0)
+    {
         fprintf(stderr, "brfdump: %s: cannot be read past byte %lXH\n", argv[1],
                 (unsigned long)r.pos);
         free(unit);
@@ -119,8 +144,12 @@ int main(int argc, char **argv)
     }
     printf("%lu bytes, %d units; groups:", (unsigned long)len, units);
     for (c = 0; c < BRF_CONTROL_COUNT; c++)
+    {
         if (count[c])
+        {
             printf(" %s(%o) x %d", brf_group_name(c), c, count[c]);
+        }
+    }
     printf("\n");
     free(line);
     free(unit);

@@ -52,44 +52,47 @@
  *               value (2)
  *   strings     a 4-byte length (counting itself), then the names, each ended by 0
  */
-enum aout16_header {
-    AOUT16_HDR_MAGIC    = 0,
-    AOUT16_HDR_TEXT     = 2,
-    AOUT16_HDR_DATA     = 4,
-    AOUT16_HDR_BSS      = 6,
-    AOUT16_HDR_SYMS     = 8,
-    AOUT16_HDR_ENTRY    = 10,
+enum aout16_header
+{
+    AOUT16_HDR_MAGIC = 0,
+    AOUT16_HDR_TEXT = 2,
+    AOUT16_HDR_DATA = 4,
+    AOUT16_HDR_BSS = 6,
+    AOUT16_HDR_SYMS = 8,
+    AOUT16_HDR_ENTRY = 10,
     AOUT16_HDR_ZEROPAGE = 12,
-    AOUT16_HDR_FLAG     = 14,
+    AOUT16_HDR_FLAG = 14,
     AOUT16_HEADER_BYTES = 16,
-    AOUT16_WORD_BYTES   = 2     /* every number of the format is 16 bits, low byte first */
+    AOUT16_WORD_BYTES = 2 /* every number of the format is 16 bits, low byte first */
 };
 
 /* One symbol, 8 bytes. */
-enum aout16_symbol {
-    AOUT16_SYM_STRX  = 0,   /* 4 bytes: offset of the name in the string table            */
-    AOUT16_SYM_TYPE  = 4,   /* 2 bytes: type, see AOUT16_N_...                            */
-    AOUT16_SYM_VALUE = 6,   /* 2 bytes: value (a word address in the text, or a stab's
+enum aout16_symbol
+{
+    AOUT16_SYM_STRX = 0,  /* 4 bytes: offset of the name in the string table            */
+    AOUT16_SYM_TYPE = 4,  /* 2 bytes: type, see AOUT16_N_...                            */
+    AOUT16_SYM_VALUE = 6, /* 2 bytes: value (a word address in the text, or a stab's
                                number)                                                    */
     AOUT16_SYMBOL_BYTES = 8,
     AOUT16_SYMBOL_WORDS = 4,
-    AOUT16_STRING_FIRST_NAME = 4  /* the string table starts with its own 4-byte length  */
+    AOUT16_STRING_FIRST_NAME = 4 /* the string table starts with its own 4-byte length  */
 };
 
 /* The symbol types: 0 undefined, 1 absolute, 2 text, 3 data, 4 bss, plus 040B (AOUT16_N_EXT)
  * for a global symbol. A stab line has the stab's own number (AOUT16_N_MAIN, AOUT16_N_ENTRY). */
-enum aout16_type {
+enum aout16_type
+{
     AOUT16_N_UNDF = 0,
-    AOUT16_N_ABS  = 1,
+    AOUT16_N_ABS = 1,
     AOUT16_N_DATA = 3,
-    AOUT16_N_BSS  = 4
+    AOUT16_N_BSS = 4
 };
-#define AOUT16_MAGIC   0407u
-#define AOUT16_N_TEXT  0x02u
-#define AOUT16_N_EXT   0x20u
+#define AOUT16_MAGIC  0407u
+#define AOUT16_N_TEXT 0x02u
+#define AOUT16_N_EXT  0x20u
 /* The stab that names the main routine of a program (N_MAIN of the stabs format, 2AH).
  * In the assembly text: .stabs "NAME",0x2a,0,0,0 */
-#define AOUT16_N_MAIN  0x2au
+#define AOUT16_N_MAIN 0x2au
 /* The stab that moves the address an entry gets (N_ENTRY of the stabs format, A4H: "an
  * alternate entry point"). Its name is the name of a global symbol in the text, its value
  * the number of words, with sign, from the place of that symbol to the address the entry
@@ -114,13 +117,13 @@ enum aout16_type {
  * number has a meaning for AOUT16_REL_UNDEXT only. A word with relocation 0 is loaded as
  * it is.
  */
-#define AOUT16_REL_8      001u    /* bit 0: only the 8-bit displacement of the instruction */
-#define AOUT16_REL_MASK   016u    /* bits 3..1: the kind                                    */
-#define AOUT16_REL_TEXT   004u    /* the word holds a text address                          */
-#define AOUT16_REL_DATA   006u    /* a data address (refused here)                          */
-#define AOUT16_REL_BSS    010u    /* a bss address (refused here)                           */
-#define AOUT16_REL_ABS    012u    /* absolute (refused here)                                */
-#define AOUT16_REL_UNDEXT 014u    /* an undefined external symbol; the symbol number says which */
+#define AOUT16_REL_8      001u     /* bit 0: only the 8-bit displacement of the instruction */
+#define AOUT16_REL_MASK   016u     /* bits 3..1: the kind                                    */
+#define AOUT16_REL_TEXT   004u     /* the word holds a text address                          */
+#define AOUT16_REL_DATA   006u     /* a data address (refused here)                          */
+#define AOUT16_REL_BSS    010u     /* a bss address (refused here)                           */
+#define AOUT16_REL_ABS    012u     /* absolute (refused here)                                */
+#define AOUT16_REL_UNDEXT 014u     /* an undefined external symbol; the symbol number says which */
 #define AOUT16_REL_SYMBOL_SHIFT 4u /* bits 15..4: the number of the symbol                  */
 
 /*

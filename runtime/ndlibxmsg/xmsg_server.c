@@ -10,18 +10,24 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { MAX_CONNECTIONS = 32, FRAME_HEADER = 4 };
+enum
+{
+    MAX_CONNECTIONS = 32,
+    FRAME_HEADER = 4
+};
 
-typedef struct {
-    xn_sock sock;                   /* XN_INVALID: the slot is free                      */
-    uint32_t task;                  /* the task number the kernel knows it by            */
-    uint8_t *in;                    /* the bytes read and not yet made into frames       */
+typedef struct
+{
+    xn_sock sock;  /* XN_INVALID: the slot is free                      */
+    uint32_t task; /* the task number the kernel knows it by            */
+    uint8_t *in;   /* the bytes read and not yet made into frames       */
     size_t in_length, in_room;
-    int waiting;                    /* a receive with XFWTF waits for a message          */
+    int waiting; /* a receive with XFWTF waits for a message          */
     uint32_t waiting_port;
 } connection;
 
-struct xsrv {
+struct xsrv
+{
     xn_sock listener;
     uint16_t tcp_port;
     xmk *kernel;
@@ -37,11 +43,15 @@ static int send_frame(connection *c, int op, const uint8_t *fields, size_t n)
     uint8_t *buf = (uint8_t *)malloc(FRAME_HEADER + 1 + n);
     int r;
     if (!buf)
+    {
         return -1;
+    }
     xw_put32(buf, (uint32_t)(1 + n));
     buf[FRAME_HEADER] = (uint8_t)op;
     if (n)
+    {
         memcpy(buf + FRAME_HEADER + 1, fields, n);
+    }
     r = xn_send_all(c->sock, buf, FRAME_HEADER + 1 + n);
     free(buf);
     return r;
@@ -53,10 +63,14 @@ static int reply(connection *c, int32_t status, const uint8_t *more, size_t n)
     uint8_t *f = (uint8_t *)malloc(4 + n);
     int r;
     if (!f)
+    {
         return -1;
+    }
     xw_put32(f, (uint32_t)status);
     if (n)
+    {
         memcpy(f + 4, more, n);
+    }
     r = send_frame(c, XW_REPLY, f, 4 + n);
     free(f);
     return r;
@@ -69,7 +83,9 @@ static int reply_message(connection *c, xmk_msg *m)
     uint8_t *f = (uint8_t *)malloc(9 + m->length);
     int r;
     if (!f)
+    {
         return -1;
+    }
     f[0] = m->type;
     xw_put32(f + 1, m->sender_magic);
     xw_put32(f + 5, (uint32_t)m->reason);
@@ -83,8 +99,12 @@ static connection *connection_of(xsrv *s, uint32_t task)
 {
     int i;
     for (i = 0; i < MAX_CONNECTIONS; i++)
+    {
         if (s->conn[i].sock != XN_INVALID && s->conn[i].task == task)
+        {
             return &s->conn[i];
+        }
+    }
     return NULL;
 }
 
@@ -95,15 +115,21 @@ static void on_arrival(void *context, uint32_t task, uint32_t port)
     xsrv *s = (xsrv *)context;
     connection *c = connection_of(s, task);
     if (!c)
+    {
         return;
-    if (c->waiting && c->waiting_port == port) {
+    }
+    if (c->waiting && c->waiting_port == port)
+    {
         xmk_msg *m = NULL;
-        if (xmk_receive(s->kernel, task, port, &m) == XM_OK) {
+        if (xmk_receive(s->kernel, task, port, &m) == XM_OK)
+        {
             c->waiting = 0;
             reply_message(c, m);
             xmk_msg_free(m);
         }
-    } else if (xmk_wake_armed(s->kernel, port)) {
+    }
+    else if (xmk_wake_armed(s->kernel, port))
+    {
         uint8_t f[4];
         xw_put32(f, port);
         send_frame(c, XW_BELL, f, sizeof f);
@@ -120,21 +146,25 @@ static void handle(xsrv *s, connection *c, int op, const uint8_t *p, size_t n)
     uint32_t port = 0, magic = 0, system = 0;
     int st;
 
-    switch (op) {
+    switch (op)
+    {
     case XW_HELLO:
         reply(c, XM_OK, NULL, 0);
         break;
-    case XW_OPEN: {
+    case XW_OPEN:
+    {
         /* u8 kind, u32 seats, u8 unique, u8 namelen, name */
         uint32_t seats;
         size_t name_length;
-        if (n < 7u) {
+        if (n < 7u)
+        {
             reply(c, XM_ILLEGAL_FUNCTION, NULL, 0);
             break;
         }
         seats = xw_get32(p + 1);
         name_length = p[6];
-        if (n < 7u + name_length) {
+        if (n < 7u + name_length)
+        {
             reply(c, XM_ILLEGAL_FUNCTION, NULL, 0);
             break;
         }
@@ -146,45 +176,52 @@ static void handle(xsrv *s, connection *c, int op, const uint8_t *p, size_t n)
         break;
     }
     case XW_CLOSE:
-        if (n < 4u) {
+        if (n < 4u)
+        {
             reply(c, XM_ILLEGAL_FUNCTION, NULL, 0);
             break;
         }
         if (c->waiting && c->waiting_port == xw_get32(p))
+        {
             c->waiting = 0;
+        }
         reply(c, xmk_close_port(s->kernel, c->task, xw_get32(p)), NULL, 0);
         break;
     case XW_ADD_SEATS:
-        if (n < 8u) {
+        if (n < 8u)
+        {
             reply(c, XM_ILLEGAL_FUNCTION, NULL, 0);
             break;
         }
-        reply(c, xmk_add_seats(s->kernel, c->task, xw_get32(p), (int32_t)xw_get32(p + 4)),
-              NULL, 0);
+        reply(c, xmk_add_seats(s->kernel, c->task, xw_get32(p), (int32_t)xw_get32(p + 4)), NULL, 0);
         break;
     case XW_SEND:
         /* u32 from port, u32 magic, u16 flags, bytes */
-        if (n < 10u) {
+        if (n < 10u)
+        {
             reply(c, XM_ILLEGAL_FUNCTION, NULL, 0);
             break;
         }
-        reply(c, xmk_send(s->kernel, c->task, xw_get32(p), xw_get32(p + 4), p + 10,
-                          (uint32_t)(n - 10u), (xw_get16(p + 8) & XW_FLAG_SECURE) != 0),
+        reply(c,
+              xmk_send(s->kernel, c->task, xw_get32(p), xw_get32(p + 4), p + 10,
+                       (uint32_t)(n - 10u), (xw_get16(p + 8) & XW_FLAG_SECURE) != 0),
               NULL, 0);
         break;
     case XW_ROUTE:
         /* u32 from port, u16 flags, bytes */
-        if (n < 6u) {
+        if (n < 6u)
+        {
             reply(c, XM_ILLEGAL_FUNCTION, NULL, 0);
             break;
         }
-        reply(c, xmk_route(s->kernel, c->task, xw_get32(p), p + 6, (uint32_t)(n - 6u)),
-              NULL, 0);
+        reply(c, xmk_route(s->kernel, c->task, xw_get32(p), p + 6, (uint32_t)(n - 6u)), NULL, 0);
         break;
-    case XW_RECEIVE: {
+    case XW_RECEIVE:
+    {
         xmk_msg *m = NULL;
         uint32_t flags;
-        if (n < 6u) {
+        if (n < 6u)
+        {
             reply(c, XM_ILLEGAL_FUNCTION, NULL, 0);
             break;
         }
@@ -193,18 +230,25 @@ static void handle(xsrv *s, connection *c, int op, const uint8_t *p, size_t n)
         /* XFWAK: from now on a bell for every message that comes to this port */
         xmk_set_wake(s->kernel, c->task, port, (flags & XW_FLAG_WAKE) != 0);
         st = xmk_receive(s->kernel, c->task, port, &m);
-        if (st == XM_OK) {
+        if (st == XM_OK)
+        {
             reply_message(c, m);
             xmk_msg_free(m);
-        } else if (st == XM_NOT_TERMINATED && (flags & XW_FLAG_WAIT)) {
-            c->waiting = 1;                 /* the reply comes when a message does       */
+        }
+        else if (st == XM_NOT_TERMINATED && (flags & XW_FLAG_WAIT))
+        {
+            c->waiting = 1; /* the reply comes when a message does       */
             c->waiting_port = port;
-        } else
+        }
+        else
+        {
             reply(c, st, NULL, 0);
+        }
         break;
     }
     case XW_PORT_TO_MAGIC:
-        if (n < 4u) {
+        if (n < 4u)
+        {
             reply(c, XM_ILLEGAL_FUNCTION, NULL, 0);
             break;
         }
@@ -213,7 +257,8 @@ static void handle(xsrv *s, connection *c, int op, const uint8_t *p, size_t n)
         reply(c, st, out, st == XM_OK ? 4u : 0u);
         break;
     case XW_MAGIC_TO_PORT:
-        if (n < 4u) {
+        if (n < 4u)
+        {
             reply(c, XM_ILLEGAL_FUNCTION, NULL, 0);
             break;
         }
@@ -245,17 +290,23 @@ static int process_input(xsrv *s, connection *c)
 {
     size_t at = 0;
     int handled = 0;
-    while (c->sock != XN_INVALID && c->in_length - at >= FRAME_HEADER) {
+    while (c->sock != XN_INVALID && c->in_length - at >= FRAME_HEADER)
+    {
         uint32_t length = xw_get32(c->in + at);
         if (length < 1u || length > XW_MAX_FRAME)
+        {
             return -1;
+        }
         if (c->in_length - at < FRAME_HEADER + length)
+        {
             break;
+        }
         handle(s, c, c->in[at + FRAME_HEADER], c->in + at + FRAME_HEADER + 1, length - 1u);
         at += FRAME_HEADER + length;
         handled++;
     }
-    if (c->in) {
+    if (c->in)
+    {
         memmove(c->in, c->in + at, c->in_length - at);
         c->in_length -= at;
     }
@@ -269,15 +320,22 @@ xsrv *xsrv_new(uint32_t system_number, uint16_t tcp_port)
     xsrv *s;
     int i;
     if (xn_startup() != 0)
+    {
         return NULL;
+    }
     s = (xsrv *)calloc(1, sizeof *s);
     if (!s)
+    {
         return NULL;
+    }
     for (i = 0; i < MAX_CONNECTIONS; i++)
+    {
         s->conn[i].sock = XN_INVALID;
+    }
     s->listener = xn_listen_local(tcp_port, &s->tcp_port);
     s->kernel = xmk_new(system_number, on_arrival, s);
-    if (s->listener == XN_INVALID || !s->kernel) {
+    if (s->listener == XN_INVALID || !s->kernel)
+    {
         xsrv_free(s);
         return NULL;
     }
@@ -289,24 +347,38 @@ void xsrv_free(xsrv *s)
 {
     int i;
     if (!s)
+    {
         return;
+    }
     for (i = 0; i < MAX_CONNECTIONS; i++)
+    {
         if (s->conn[i].sock != XN_INVALID)
+        {
             drop(s, &s->conn[i]);
+        }
+    }
     xn_close(s->listener);
     xmk_free(s->kernel);
     free(s);
 }
 
-uint16_t xsrv_tcp_port(const xsrv *s) { return s->tcp_port; }
-struct xmk *xsrv_kernel(xsrv *s) { return s->kernel; }
+uint16_t xsrv_tcp_port(const xsrv *s)
+{
+    return s->tcp_port;
+}
+struct xmk *xsrv_kernel(xsrv *s)
+{
+    return s->kernel;
+}
 
 uint32_t xsrv_connections(const xsrv *s)
 {
     uint32_t n = 0;
     int i;
     for (i = 0; i < MAX_CONNECTIONS; i++)
+    {
         n += s->conn[i].sock != XN_INVALID;
+    }
     return n;
 }
 
@@ -319,28 +391,44 @@ int xsrv_step(xsrv *s, int timeout_ms)
     socks[count] = s->listener;
     slot[count++] = -1;
     for (i = 0; i < MAX_CONNECTIONS; i++)
-        if (s->conn[i].sock != XN_INVALID) {
+    {
+        if (s->conn[i].sock != XN_INVALID)
+        {
             socks[count] = s->conn[i].sock;
             slot[count++] = i;
         }
+    }
     if (xn_wait_readable(socks, count, ready, timeout_ms) < 0)
+    {
         return -1;
-    for (i = 0; i < count; i++) {
+    }
+    for (i = 0; i < count; i++)
+    {
         connection *c;
         uint8_t chunk[4096];
         long got;
         if (!ready[i])
+        {
             continue;
-        if (slot[i] < 0) {
+        }
+        if (slot[i] < 0)
+        {
             xn_sock fresh = xn_accept(s->listener, 0);
             int k;
             if (fresh == XN_INVALID)
+            {
                 continue;
+            }
             for (k = 0; k < MAX_CONNECTIONS; k++)
+            {
                 if (s->conn[k].sock == XN_INVALID)
+                {
                     break;
-            if (k == MAX_CONNECTIONS) {
-                xn_close(fresh);            /* full: the client sees the end at once      */
+                }
+            }
+            if (k == MAX_CONNECTIONS)
+            {
+                xn_close(fresh); /* full: the client sees the end at once      */
                 continue;
             }
             memset(&s->conn[k], 0, sizeof s->conn[k]);
@@ -350,19 +438,26 @@ int xsrv_step(xsrv *s, int timeout_ms)
         }
         c = &s->conn[slot[i]];
         got = xn_recv_some(c->sock, chunk, sizeof chunk);
-        if (got < 0) {
+        if (got < 0)
+        {
             drop(s, c);
             continue;
         }
         if (got == 0)
+        {
             continue;
-        if (c->in_length + (size_t)got > c->in_room) {
+        }
+        if (c->in_length + (size_t)got > c->in_room)
+        {
             size_t room = c->in_room ? c->in_room : 4096u;
             uint8_t *bigger;
             while (room < c->in_length + (size_t)got)
+            {
                 room *= 2u;
+            }
             bigger = (uint8_t *)realloc(c->in, room);
-            if (!bigger) {
+            if (!bigger)
+            {
                 drop(s, c);
                 continue;
             }
@@ -373,9 +468,13 @@ int xsrv_step(xsrv *s, int timeout_ms)
         c->in_length += (size_t)got;
         r = process_input(s, c);
         if (r < 0)
+        {
             drop(s, c);
+        }
         else
+        {
             handled += r;
+        }
     }
     return handled;
 }

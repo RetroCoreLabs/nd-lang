@@ -36,13 +36,17 @@
 static void text_move(emitter *em, const ir_expr *st)
 {
     if (em->why)
+    {
         return;
-    if (st->handler || st->leave_slot) {
+    }
+    if (st->handler || st->leave_slot)
+    {
         refuse(em, "a text moved into BYTES under an ON ROUTINEERROR handler or inside a "
                    "routine in a routine");
         return;
     }
-    if (st->a == NULL || st->b == NULL) {
+    if (st->a == NULL || st->b == NULL)
+    {
         refuse(em, "a text move without a source or a target");
         return;
     }
@@ -52,7 +56,9 @@ static void text_move(emitter *em, const ir_expr *st)
     desc_arg(em, st->a, X_PARAM);
     desc_arg(em, st->b, X_PARAM + 3);
     if (em->why)
+    {
         return;
+    }
     /* the pair (1, 1): bytes. A pair of constants is a word pair of its own every time
      * (TM1 702-703, 711-712, 716-717: three moves, three pairs). */
     ref(em, "ldd", content_of(em, "1", "1"));

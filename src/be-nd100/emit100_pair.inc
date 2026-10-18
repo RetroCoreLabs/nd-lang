@@ -83,30 +83,50 @@
  * Every word taken is given back before the function returns, on the refused ways too.
  */
 
-enum { PK_PLAIN, PK_ELEM, PK_VALUE };
-enum { PW_NONE, PW_A, PW_X, PW_SAVED, PW_T, PW_TSAVED };
+enum
+{
+    PK_PLAIN,
+    PK_ELEM,
+    PK_VALUE
+};
+enum
+{
+    PW_NONE,
+    PW_A,
+    PW_X,
+    PW_SAVED,
+    PW_T,
+    PW_TSAVED
+};
 /* pair_op (PO_REL, PO_ADD, PO_SUB, PO_MUL, PO_DIV: the operator of the pair) is declared in
  * emit100.c, in front of binary and cond_jump, which ask pair_wanted. */
 
 /* One operand of a pair. */
-typedef struct part100 {
-    int            kind;        /* PK_PLAIN, PK_ELEM, PK_VALUE */
-    const ir_expr *e;           /* the operand as a 16-bit value */
-    elem           el;          /* PK_ELEM */
-    int            form;        /* PK_ELEM: the form of its index (index_form) */
-    int            where;       /* where its index (PK_ELEM) or its value (PK_VALUE) stands */
-    int            t;           /* PW_SAVED, PW_TSAVED: the word, a B displacement */
-    int            copy;        /* PK_VALUE in A while the word `t` holds it too */
+typedef struct part100
+{
+    int kind;         /* PK_PLAIN, PK_ELEM, PK_VALUE */
+    const ir_expr *e; /* the operand as a 16-bit value */
+    elem el;          /* PK_ELEM */
+    int form;         /* PK_ELEM: the form of its index (index_form) */
+    int where;        /* where its index (PK_ELEM) or its value (PK_VALUE) stands */
+    int t;            /* PW_SAVED, PW_TSAVED: the word, a B displacement */
+    int copy;         /* PK_VALUE in A while the word `t` holds it too */
 } part100;
 
 static int pair_first_is(const char *op, const char *const *names, size_t n)
 {
     size_t i, len = 0;
     while (op[len] != 0 && op[len] != ' ')
+    {
         len++;
+    }
     for (i = 0; i < n; i++)
+    {
         if (strlen(names[i]) == len && strncmp(op, names[i], len) == 0)
+        {
             return 1;
+        }
+    }
     return 0;
 }
 
@@ -115,29 +135,34 @@ static int pair_first_is(const char *op, const char *const *names, size_t n)
  * changing A: a save too many costs a word, a save too few would lose a value. */
 static int pair_keeps_a(const char *op)
 {
-    static const char *const keep[] = { "sta", "stz", "stx", "stt", "std", "stf", "ldt", "ldx",
-                                        "sat", "sax", "aax", "skp", "sbyt", "sht" };
-    return pair_first_is(op, keep, sizeof keep / sizeof keep[0]) ||
-           starts(op, "copy sa dt") || starts(op, "copy sa dx");
+    static const char *const keep[] = {"sta", "stz", "stx", "stt", "std", "stf",  "ldt",
+                                       "ldx", "sat", "sax", "aax", "skp", "sbyt", "sht"};
+    return pair_first_is(op, keep, sizeof keep / sizeof keep[0]) || starts(op, "copy sa dt") ||
+           starts(op, "copy sa dx");
 }
 
 /* 1 if the instruction cannot change X: the same care the other way round. */
 static int pair_keeps_x(const char *op)
 {
-    static const char *const keep[] = { "sta", "stz", "stx", "stt", "std", "stf", "lda", "ldt",
-                                        "ldd", "ldf", "saa", "sat", "aaa", "aat", "add", "sub",
-                                        "mpy", "and", "ora", "sha", "skp", "lbyt", "sbyt",
-                                        "sht", "rdiv" };
+    static const char *const keep[] = {
+        "sta", "stz", "stx", "stt", "std", "stf", "lda", "ldt", "ldd",  "ldf",  "saa", "sat", "aaa",
+        "aat", "add", "sub", "mpy", "and", "ora", "sha", "skp", "lbyt", "sbyt", "sht", "rdiv"};
     size_t n = strlen(op);
     if (pair_first_is(op, keep, sizeof keep / sizeof keep[0]) ||
         strcmp(op, ".word " WORD_SAD_SHR_16) == 0)
+    {
         return 1;
+    }
     /* an instruction between registers ("copy sa dt", "radd st da", "copy ad1 sx da")
      * whose target, the last word, is not X; a SWAP changes its source too */
     if (starts(op, "copy ") || starts(op, "radd ") || starts(op, "rsub "))
+    {
         return !(n >= 3 && strcmp(op + n - 3, " dx") == 0);
+    }
     if (starts(op, "swap "))
+    {
         return strstr(op, " sx") == NULL && strstr(op, " dx") == NULL;
+    }
     return 0;
 }
 
@@ -145,7 +170,9 @@ static void pair_flush_a(emitter *em)
 {
     part100 *p = em->pend_a;
     if (p == NULL)
+    {
         return;
+    }
     em->pend_a = NULL;
     p->t = slot_get(em, 1);
     p->where = PW_SAVED;
@@ -156,7 +183,9 @@ static void pair_flush_x(emitter *em)
 {
     part100 *p = em->pend_x;
     if (p == NULL)
+    {
         return;
+    }
     em->pend_x = NULL;
     p->t = slot_get(em, 1);
     p->where = PW_SAVED;
@@ -169,9 +198,13 @@ static void pair_flush_x(emitter *em)
 static void pair_hook(emitter *em, const char *op)
 {
     if (em->pend_a != NULL && (op == NULL || !pair_keeps_a(op)))
+    {
         pair_flush_a(em);
+    }
     if (em->pend_x != NULL && (op == NULL || !pair_keeps_x(op)))
+    {
         pair_flush_x(em);
+    }
 }
 
 /* For a store into an element (elem_store in emit100_data.inc): the index of the VALUE
@@ -192,9 +225,13 @@ static void pair_hold_x(emitter *em)
 static int pair_held_x(emitter *em, int *t)
 {
     if (em->pend_x == &pair_held)
+    {
         em->pend_x = NULL;
+    }
     if (pair_held.where != PW_SAVED)
+    {
         return 0;
+    }
     *t = pair_held.t;
     return 1;
 }
@@ -202,9 +239,13 @@ static int pair_held_x(emitter *em, int *t)
 static int pair_has_call(const ir_expr *e)
 {
     if (e == NULL)
+    {
         return 0;
+    }
     if (e->kind == IRX_CALL)
+    {
         return 1;
+    }
     return pair_has_call(e->a) || pair_has_call(e->b);
 }
 
@@ -213,9 +254,13 @@ static int pair_kind_of(const emitter *em, const ir_expr *e)
 {
     int32_t v;
     if ((e->size == 2 && is_const(e, &v)) || is_place(em, e))
+    {
         return PK_PLAIN;
+    }
     if (!rec_is_operand(em, e) && elem_value(e) != NULL)
+    {
         return PK_ELEM;
+    }
     return PK_VALUE;
 }
 
@@ -224,9 +269,13 @@ static int pair_wanted(const emitter *em, pair_op op, const ir_expr *a, const ir
 {
     int ka, kb;
     if (a == NULL || b == NULL || a->size != 2 || b->size != 2)
+    {
         return 0;
+    }
     if (rec_is_operand(em, a) || rec_is_operand(em, b))
+    {
         return 0;
+    }
     /* RULE: a call inside the RIGHT operand goes by the rule for "element OP value" with a
      * word element on the left, OP any of + * - / MOD and the relations: the value is worked
      * out first, with the call, and the element is loaded last (step 3 of the head comment).
@@ -244,9 +293,10 @@ static int pair_wanted(const emitter *em, pair_op op, const ir_expr *a, const ir
      * with * and + : ED6, ED7), a value with the call inside on the right; a plain left
      * operand with a call on the right, every call in the left operand and every call in
      * an element's index go the way they went before. */
-    if (pair_has_call(b) &&
-        !(pair_kind_of(em, a) == PK_ELEM && pair_kind_of(em, b) == PK_VALUE))
+    if (pair_has_call(b) && !(pair_kind_of(em, a) == PK_ELEM && pair_kind_of(em, b) == PK_VALUE))
+    {
         return 0;
+    }
     /* RULE: a CALL as the whole left operand goes by the rule too: its value waits in A
      * while the right operand is described, and is saved in a word only in front of the
      * LBYT of a BYTES element.
@@ -258,7 +308,9 @@ static int pair_wanted(const emitter *em, pair_op op, const ir_expr *a, const ir
      * index or in the right operand goes the old way. Measured with a BYTES element on the
      * right and the relation >< (a word element and the other operators: not measured). */
     if (pair_has_call(a) && a->kind != IRX_CALL)
+    {
         return 0;
+    }
     ka = pair_kind_of(em, a);
     kb = pair_kind_of(em, b);
     /* RULE: "x + element" and "x * element" with a constant or data-element on the left
@@ -267,7 +319,9 @@ static int pair_wanted(const emitter *em, pair_op op, const ir_expr *a, const ir
      * sb(i + j)" ... LBYT ; MPY I x (tests/oracle100 EL8), where "x - ia(k * 2)" keeps
      * its order: LDA I k ; SHA 1 ; STA ,B t ; LDA I x ; LDX ,B t ; SUB ,X I. */
     if ((op == PO_ADD || op == PO_MUL) && ka == PK_PLAIN)
+    {
         return 0;
+    }
     return kb == PK_ELEM || (ka == PK_ELEM && kb == PK_VALUE);
 }
 
@@ -278,20 +332,28 @@ static void pair_describe(emitter *em, part100 *p, const ir_expr *e)
     p->e = e;
     p->kind = pair_kind_of(em, e);
     p->where = PW_NONE;
-    if (p->kind == PK_ELEM) {
+    if (p->kind == PK_ELEM)
+    {
         if (!elem_of(em, elem_value(e), &p->el))
+        {
             return;
+        }
         p->form = index_form(em, p->el.idx);
-        if (p->form == 1) {
+        if (p->form == 1)
+        {
             index_to_x(em, p->el.idx);
             p->where = PW_X;
             em->pend_x = p;
-        } else if (p->form == 2) {
+        }
+        else if (p->form == 2)
+        {
             eval(em, p->el.idx);
             p->where = PW_A;
             em->pend_a = p;
         }
-    } else if (p->kind == PK_VALUE) {
+    }
+    else if (p->kind == PK_VALUE)
+    {
         eval(em, e);
         p->where = PW_A;
         em->pend_a = p;
@@ -302,13 +364,14 @@ static void pair_describe(emitter *em, part100 *p, const ir_expr *e)
  * was saved in is given back by pair_index_done. */
 static void pair_index_x(emitter *em, part100 *p)
 {
-    switch (p->where) {
+    switch (p->where)
+    {
     case PW_X:
-        em->pend_x = NULL;                  /* it stands there */
+        em->pend_x = NULL; /* it stands there */
         break;
     case PW_A:
         em->pend_a = NULL;
-        insn(em, "copy sa dx");             /* the hook saves what waits in X */
+        insn(em, "copy sa dx"); /* the hook saves what waits in X */
         break;
     case PW_SAVED:
         insn(em, "ldx ,b %d", p->t);
@@ -322,7 +385,9 @@ static void pair_index_x(emitter *em, part100 *p)
 static void pair_index_done(emitter *em, part100 *p)
 {
     if (p->where == PW_SAVED)
+    {
         slot_free(em, p->t);
+    }
     p->where = PW_NONE;
 }
 
@@ -331,27 +396,35 @@ static void pair_left(emitter *em, pair_op op, part100 *l, part100 *r)
 {
     /* what stands in A gives way first: the right operand, or a part of an operator
      * outside this one (never the left operand itself) */
-    if (em->pend_a == r && r->kind == PK_VALUE && op == PO_REL) {
+    if (em->pend_a == r && r->kind == PK_VALUE && op == PO_REL)
+    {
         em->pend_a = NULL;
         insn(em, "copy sa dt");
         r->where = PW_T;
-    } else if (em->pend_a != NULL && em->pend_a != l)
+    }
+    else if (em->pend_a != NULL && em->pend_a != l)
+    {
         pair_flush_a(em);
-    switch (l->kind) {
+    }
+    switch (l->kind)
+    {
     case PK_PLAIN:
         eval(em, l->e);
         break;
     case PK_VALUE:
-        if (l->where == PW_SAVED) {
+        if (l->where == PW_SAVED)
+        {
             insn(em, "lda ,b %d", l->t);
             l->copy = 1;
         }
-        em->pend_a = NULL;                  /* it is the value the operator works on now */
+        em->pend_a = NULL; /* it is the value the operator works on now */
         break;
     default:
         pair_index_x(em, l);
-        if (l->el.bytes) {
-            if (r->where == PW_T) {
+        if (l->el.bytes)
+        {
+            if (r->where == PW_T)
+            {
                 r->t = slot_get(em, 1);
                 r->where = PW_TSAVED;
                 insn(em, "stt ,b %d", r->t);
@@ -359,7 +432,9 @@ static void pair_left(emitter *em, pair_op op, part100 *l, part100 *r)
             bytes_base(em, &l->el);
             pair_index_done(em, l);
             insn(em, "lbyt");
-        } else {
+        }
+        else
+        {
             elem_op(em, "lda", &l->el);
             pair_index_done(em, l);
         }
@@ -376,35 +451,50 @@ static void pair_bytes_arith(emitter *em, pair_op op, part100 *p, part100 *acc)
     pair_index_x(em, p);
     bytes_base(em, &p->el);
     pair_index_done(em, p);
-    if (acc->kind != PK_PLAIN && !acc->copy) {
+    if (acc->kind != PK_PLAIN && !acc->copy)
+    {
         t = slot_get(em, 1);
         saved = 1;
         insn(em, "sta ,b %d", t);
     }
     insn(em, "lbyt");
     if (op == PO_SUB)
-        insn(em, "copy cm1 ad1 sa da");     /* COPY CM2 SA DA: emit100.c, IRX_NEG */
-    if (acc->kind == PK_PLAIN) {
+    {
+        insn(em, "copy cm1 ad1 sa da"); /* COPY CM2 SA DA: emit100.c, IRX_NEG */
+    }
+    if (acc->kind == PK_PLAIN)
+    {
         /* only "-" comes here with a constant or data-element in A (pair_wanted): minus
          * the element, plus the left operand - "5 - sb(i)" ends LBYT ; COPY CM2 SA DA ; AAA
          * 5, "x - sb(i)" ... ADD I x (tests/oracle100 EL8, EL6) */
         int32_t v;
         if (is_const(acc->e, &v) && (int16_t)v >= -128 && (int16_t)v <= 127)
+        {
             insn(em, "aaa %d", (int16_t)v);
+        }
         else
+        {
             op_simple(em, "add", acc->e);
-    } else
+        }
+    }
+    else
+    {
         insn(em, "%s ,b %d", op == PO_MUL ? "mpy" : "add", saved ? t : acc->t);
+    }
     if (saved)
+    {
         slot_free(em, t);
+    }
 }
 
 /* The right operand r into T with the left value kept in A (a relation, a division).
  * `again`: the left operand may be loaded again behind the LBYT of a BYTES element. */
 static void pair_right_to_t(emitter *em, part100 *l, part100 *r, int again)
 {
-    if (r->kind == PK_VALUE) {
-        if (r->where == PW_TSAVED || r->where == PW_SAVED) {
+    if (r->kind == PK_VALUE)
+    {
+        if (r->where == PW_TSAVED || r->where == PW_SAVED)
+        {
             insn(em, "ldt ,b %d", r->t);
             slot_free(em, r->t);
         }
@@ -412,22 +502,28 @@ static void pair_right_to_t(emitter *em, part100 *l, part100 *r, int again)
         return;
     }
     pair_index_x(em, r);
-    if (!r->el.bytes) {
+    if (!r->el.bytes)
+    {
         elem_op(em, "ldt", &r->el);
         pair_index_done(em, r);
         return;
     }
     bytes_base(em, &r->el);
     pair_index_done(em, r);
-    if (again && l->kind == PK_PLAIN) {
+    if (again && l->kind == PK_PLAIN)
+    {
         insn(em, "lbyt");
         insn(em, "copy sa dt");
         eval(em, l->e);
-    } else if (again && l->copy) {
+    }
+    else if (again && l->copy)
+    {
         insn(em, "lbyt");
         insn(em, "copy sa dt");
         insn(em, "lda ,b %d", l->t);
-    } else {
+    }
+    else
+    {
         int t = slot_get(em, 1);
         insn(em, "sta ,b %d", t);
         insn(em, "lbyt");
@@ -442,13 +538,21 @@ static void pair_end(emitter *em, part100 *l, part100 *r)
     /* no part of this pair waits behind it (a part of an operator outside it may);
      * the words still held go back (a refused way comes here with some) */
     if (em->pend_a == l || em->pend_a == r)
+    {
         em->pend_a = NULL;
+    }
     if (em->pend_x == l || em->pend_x == r)
+    {
         em->pend_x = NULL;
+    }
     if (l->where == PW_SAVED || l->where == PW_TSAVED || l->copy)
+    {
         slot_free(em, l->t);
+    }
     if (r->where == PW_SAVED || r->where == PW_TSAVED)
+    {
         slot_free(em, r->t);
+    }
 }
 
 /* A relation "a ? b": afterwards a is in A and b in T. Only for pair_wanted(PO_REL). */
@@ -457,10 +561,15 @@ static void pair_rel(emitter *em, const ir_expr *a, const ir_expr *b)
     part100 l, r;
     pair_describe(em, &l, a);
     if (!em->why)
+    {
         pair_describe(em, &r, b);
+    }
     else
+    {
         memset(&r, 0, sizeof r);
-    if (!em->why) {
+    }
+    if (!em->why)
+    {
         pair_left(em, PO_REL, &l, &r);
         pair_right_to_t(em, &l, &r, 1);
     }
@@ -476,21 +585,30 @@ static void pair_arith(emitter *em, pair_op op, const ir_expr *a, const ir_expr 
     part100 l, r;
     pair_describe(em, &l, a);
     if (!em->why)
+    {
         pair_describe(em, &r, b);
+    }
     else
+    {
         memset(&r, 0, sizeof r);
-    if (em->why) {
+    }
+    if (em->why)
+    {
         pair_end(em, &l, &r);
         return;
     }
-    if ((op == PO_ADD || op == PO_MUL) && r.kind == PK_VALUE && l.kind == PK_ELEM) {
+    if ((op == PO_ADD || op == PO_MUL) && r.kind == PK_VALUE && l.kind == PK_ELEM)
+    {
         /* the value stays in A, the element is the operand (step 3 of the rule) */
         const char *name = op == PO_ADD ? "add" : "mpy";
         em->pend_a = NULL;
         r.where = PW_NONE;
         if (l.el.bytes)
+        {
             pair_bytes_arith(em, op, &l, &r);
-        else {
+        }
+        else
+        {
             pair_index_x(em, &l);
             elem_op(em, name, &l.el);
             pair_index_done(em, &l);
@@ -499,19 +617,26 @@ static void pair_arith(emitter *em, pair_op op, const ir_expr *a, const ir_expr 
         return;
     }
     pair_left(em, op, &l, &r);
-    if (op == PO_DIV) {
+    if (op == PO_DIV)
+    {
         insn(em, "%s", widen);
         /* BUGS.md nd100 D26: A is the high word of the dividend now, not the left
          * operand: it is never "had again" (see the head comment) */
         pair_right_to_t(em, &l, &r, 0);
-    } else if (r.kind == PK_VALUE) {
+    }
+    else if (r.kind == PK_VALUE)
+    {
         /* only "-": the value waits in a word (pair_left) */
         insn(em, "sub ,b %d", r.t);
         slot_free(em, r.t);
         r.where = PW_NONE;
-    } else if (r.el.bytes) {
+    }
+    else if (r.el.bytes)
+    {
         pair_bytes_arith(em, op, &r, &l);
-    } else {
+    }
+    else
+    {
         pair_index_x(em, &r);
         elem_op(em, op == PO_ADD ? "add" : op == PO_SUB ? "sub" : "mpy", &r.el);
         pair_index_done(em, &r);

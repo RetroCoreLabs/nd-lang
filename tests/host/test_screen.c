@@ -30,13 +30,15 @@
 
 static int failures, checks;
 
-#define CHECK(cond)                                                              \
-    do {                                                                         \
-        checks++;                                                                \
-        if (!(cond)) {                                                           \
-            failures++;                                                          \
-            printf("FAILED line %d: %s\n", __LINE__, #cond);                     \
-        }                                                                        \
+#define CHECK(cond)                                                                                \
+    do                                                                                             \
+    {                                                                                              \
+        checks++;                                                                                  \
+        if (!(cond))                                                                               \
+        {                                                                                          \
+            failures++;                                                                            \
+            printf("FAILED line %d: %s\n", __LINE__, #cond);                                       \
+        }                                                                                          \
     } while (0)
 
 /* what was sent to the terminal */
@@ -46,7 +48,9 @@ static size_t nseen;
 static void catch_byte(uint8_t byte)
 {
     if (nseen + 1 < sizeof seen)
+    {
         seen[nseen++] = (char)byte;
+    }
     seen[nseen] = 0;
 }
 
@@ -69,13 +73,15 @@ static void repeat(char *to, const char *s, int n)
     int i;
     to[0] = 0;
     for (i = 0; i < n; i++)
+    {
         strcat(to, s);
+    }
 }
 
 static uint32_t area;
-#define CALLER (area)
-#define FRAME (area + 256u)
-#define DATA (area + 2048u)
+#define CALLER   (area)
+#define FRAME    (area + 256u)
+#define DATA     (area + 2048u)
 #define PARAM(i) (FRAME + 20u + 4u * (uint32_t)(i))
 
 static void call(void (*routine)(uint32_t))
@@ -92,7 +98,9 @@ static void bytes_param(unsigned i, const char *text, uint32_t at)
 {
     uint32_t n = (uint32_t)strlen(text), k;
     for (k = 0; k < n; k++)
+    {
         planc_st1(at + k, (uint8_t)text[k]);
+    }
     planc_st4(PARAM(i), at);
     planc_st4(PARAM(i + 1), 0u);
     planc_st4(PARAM(i + 2), n - 1u);
@@ -125,15 +133,15 @@ static void test_start_and_end(void)
      * what the client reads to decide it can draw */
     CHECK(mon_get_terminal_type(1) == -5114);
     forget();
-    call(planc_p_BLANKSCREEN);                  /* a second call: no start-up again     */
+    call(planc_p_BLANKSCREEN); /* a second call: no start-up again     */
     CHECK(same("\033[2J\033[1;1H"));
     forget();
     call(planc_p_RESETSCREEN);
     CHECK(same("\033>\033[q"));
     forget();
-    call(planc_p_RESETSCREEN);                  /* nothing started: nothing to end      */
+    call(planc_p_RESETSCREEN); /* nothing started: nothing to end      */
     CHECK(same(""));
-    call(planc_p_BLANKSCREEN);                  /* started again after the end          */
+    call(planc_p_BLANKSCREEN); /* started again after the end          */
     CHECK(strncmp(seen, "\033<", 2) == 0);
 }
 
@@ -156,7 +164,8 @@ static void test_frame(void)
     strcat(want, "\016k\017\033[24;1H\016m\017");
     strcat(want, part);
     strcat(want, "\016j\017");
-    for (y = 2; y <= 23; y++) {
+    for (y = 2; y <= 23; y++)
+    {
         sprintf(row, "\033[%d;1H\016x\017", y);
         strcat(want, row);
         repeat(part, " ", 78);
@@ -203,7 +212,7 @@ static void test_bar_and_text(void)
     call(planc_p_BYTDIS);
     CHECK(same("\033[1;4Hab      "));
     forget();
-    planc_st4(PARAM(2), 2u);                    /* a width smaller than the text cuts   */
+    planc_st4(PARAM(2), 2u); /* a width smaller than the text cuts   */
     bytes_param(3, "abcdef", DATA + 100u);
     call(planc_p_BYTDIS);
     CHECK(same("\033[1;4Hab"));
@@ -245,7 +254,8 @@ static void test_viewport(void)
     strcat(want, "\016k\017\033[15;25H\016m\017");
     strcat(want, part);
     strcat(want, "\016j\017");
-    for (y = 10; y <= 14; y++) {
+    for (y = 10; y <= 14; y++)
+    {
         sprintf(row, "\033[%d;25H\016x\017", y);
         strcat(want, row);
         repeat(part, " ", 29);
@@ -284,7 +294,7 @@ static void test_flush(void)
     planc_st4(PARAM(1), 5u);
     call(planc_p_VTPCUR);
     call(planc_p_VTWBUF);
-    CHECK(strcmp(seen, "\033[5;5H") == 0);          /* on its way out without a flush      */
+    CHECK(strcmp(seen, "\033[5;5H") == 0); /* on its way out without a flush      */
 }
 
 /* The keys: the bytes the terminal sends and the code VTINBT gives. */
@@ -296,7 +306,10 @@ static int next_key(void)
     return keys_at < keys_end ? *keys_at++ : -1;
 }
 
-static int keys_waiting(void) { return (int)(keys_end - keys_at); }
+static int keys_waiting(void)
+{
+    return (int)(keys_end - keys_at);
+}
 
 static int read_key(const char *bytes, size_t n)
 {
@@ -309,16 +322,16 @@ static void test_keys(void)
 {
     CHECK(read_key("A", 1) == 65);
     CHECK(read_key("\r", 1) == 13);
-    CHECK(read_key("\010", 1) == 127);              /* backspace is translated              */
-    CHECK(read_key("\301", 1) == 65);               /* the parity bit is taken off          */
+    CHECK(read_key("\010", 1) == 127); /* backspace is translated              */
+    CHECK(read_key("\301", 1) == 65);  /* the parity bit is taken off          */
     CHECK(read_key("\033[A", 3) == 28);
     CHECK(read_key("\033[B", 3) == 11);
     CHECK(read_key("\033[C", 3) == 24);
-    CHECK(read_key("\033[D", 3) == 8);              /* left arrow is 8, backspace 127       */
-    CHECK(read_key("\033[5~", 4) == 201);           /* page up                              */
-    CHECK(read_key("\033[6~", 4) == 197);           /* page down                            */
+    CHECK(read_key("\033[D", 3) == 8);    /* left arrow is 8, backspace 127       */
+    CHECK(read_key("\033[5~", 4) == 201); /* page up                              */
+    CHECK(read_key("\033[6~", 4) == 197); /* page down                            */
     CHECK(read_key("\033OP", 3) == 29);
-    CHECK(read_key("\033", 1) == 27);               /* a lone escape                        */
+    CHECK(read_key("\033", 1) == 27); /* a lone escape                        */
     /* ESC and a: two codes, 27 and then 97 */
     keys_at = (const unsigned char *)"\033a";
     keys_end = keys_at + 2;

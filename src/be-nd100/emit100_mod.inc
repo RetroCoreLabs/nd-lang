@@ -36,9 +36,9 @@
  * its first element (mod_entry_shift).
  */
 
-#define MOD_NAME_MAX 7          /* MP 3: the characters of a name the object holds */
+#define MOD_NAME_MAX 7 /* MP 3: the characters of a name the object holds */
 
-static int content_of(emitter *em, const char *w0, const char *w1);     /* emit100.c */
+static int content_of(emitter *em, const char *w0, const char *w1); /* emit100.c */
 
 /*
  * RULE: the name other modules and the loader see is the first seven characters of the
@@ -55,21 +55,27 @@ static int content_of(emitter *em, const char *w0, const char *w1);     /* emit1
 static const char *mod_name(emitter *em, const char *name, const char *alias, char *out)
 {
     size_t i;
-    if (alias != NULL) {
+    if (alias != NULL)
+    {
         refuse(em, "EXPORT or IMPORT of a name with ALIAS (what PLANC-100 writes for it is "
                    "not measured)");
         return NULL;
     }
-    if (name == NULL || name[0] == 0) {
+    if (name == NULL || name[0] == 0)
+    {
         refuse(em, "EXPORT or IMPORT of something without a name");
         return NULL;
     }
     out[0] = '_';
-    for (i = 0; i < MOD_NAME_MAX && name[i] != 0; i++) {
+    for (i = 0; i < MOD_NAME_MAX && name[i] != 0; i++)
+    {
         char c = name[i];
         if (c >= 'a' && c <= 'z')
+        {
             c = (char)(c - 'a' + 'A');
-        if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))) {
+        }
+        if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')))
+        {
             refuse(em, "EXPORT or IMPORT of a name that is not letters and digits (what "
                        "PLANC-100 writes for it is not measured)");
             return NULL;
@@ -100,31 +106,42 @@ static void mod_check_names(emitter *em)
 {
     const ir_unit *u = em->unit;
     size_t i, j;
-    for (i = 0; i < u->nvars + u->nroutines && !em->why; i++) {
+    for (i = 0; i < u->nvars + u->nroutines && !em->why; i++)
+    {
         const char *a;
-        int         seen_a;
-        if (i < u->nvars) {
+        int seen_a;
+        if (i < u->nvars)
+        {
             a = u->vars[i].name;
             seen_a = u->vars[i].external || u->vars[i].exported;
-        } else {
+        }
+        else
+        {
             const ir_routine *r = &u->routines[i - u->nvars];
             a = r->name;
             seen_a = r->external || r->exported || r->is_main;
         }
         if (!seen_a)
+        {
             continue;
-        for (j = i + 1; j < u->nvars + u->nroutines; j++) {
+        }
+        for (j = i + 1; j < u->nvars + u->nroutines; j++)
+        {
             const char *b;
-            int         seen_b;
-            if (j < u->nvars) {
+            int seen_b;
+            if (j < u->nvars)
+            {
                 b = u->vars[j].name;
                 seen_b = u->vars[j].external || u->vars[j].exported;
-            } else {
+            }
+            else
+            {
                 const ir_routine *r = &u->routines[j - u->nvars];
                 b = r->name;
                 seen_b = r->external || r->exported || r->is_main;
             }
-            if (seen_b && mod_same_name(a, b)) {
+            if (seen_b && mod_same_name(a, b))
+            {
                 refuse(em, "two exported or imported names that are the same in their first "
                            "seven characters (the loader knows a name by seven)");
                 return;
@@ -141,7 +158,9 @@ static int mod_address_of(emitter *em, const ir_var *v)
 {
     char w[MOD_NAME_MAX + 2];
     if (mod_name(em, v->name, v->alias, w) == NULL)
-        return content_of(em, "0", NULL);       /* refused: the text is never written */
+    {
+        return content_of(em, "0", NULL); /* refused: the text is never written */
+    }
     return content_of(em, w, NULL);
 }
 
@@ -153,13 +172,18 @@ static const ir_var *mod_content_var(const emitter *em, const char *text)
     const ir_unit *u = em->unit;
     size_t i, n;
     if (text[0] != '_')
+    {
         return NULL;
+    }
     n = strlen(text + 1);
-    for (i = 0; i < u->nvars; i++) {
+    for (i = 0; i < u->nvars; i++)
+    {
         const ir_var *v = &u->vars[i];
         if (v->external && v->name != NULL && strncmp(v->name, text + 1, MOD_NAME_MAX) == 0 &&
             (strlen(v->name) >= MOD_NAME_MAX ? n == MOD_NAME_MAX : strlen(v->name) == n))
+        {
             return v;
+        }
     }
     return NULL;
 }
@@ -195,16 +219,22 @@ static const ir_var *mod_content_var(const emitter *em, const char *text)
  * measured. BYTES with a negative odd lowest index never comes here (emit_data refuses
  * it, BUGS.md nd100 D13).
  */
-static long bytes_index0(long off);         /* emit100_data.inc */
+static long bytes_index0(long off); /* emit100_data.inc */
 
 static long mod_entry_shift(emitter *em, const ir_var *v)
 {
     if (!v->is_array || v->index0 == 0)
+    {
         return 0;
+    }
     if (v->elem_size == 1 && v->index0 < 0)
+    {
         return bytes_index0((long)v->index0) / 2;
+    }
     if ((v->elem_size == 2 || v->elem_size == 1 || v->elem_size == 4) && v->index0 % 2 == 0)
+    {
         return (long)v->index0 / 2;
+    }
     refuse(em, "EXPORT of an array whose index 0 is not its first element and whose "
                "elements are not one byte, one word or two words (where PLANC-100 puts "
                "its entry is not measured)");
@@ -218,9 +248,13 @@ static void mod_export(emitter *em, const char *name, const char *alias, long sh
 {
     char w[MOD_NAME_MAX + 2];
     if (mod_name(em, name, alias, w) == NULL)
+    {
         return;
+    }
     out(em, "\t.globl %s\n", w);
     if (shift != 0)
+    {
         out(em, "\t.stabs \"%s\",0xa4,0,0,%ld\n", w, shift);
+    }
     out(em, "%s:\n", w);
 }

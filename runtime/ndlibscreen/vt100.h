@@ -28,20 +28,22 @@
 #include <stdint.h>
 
 /* Control bytes used by the sequences. */
-enum vt_control {
+enum vt_control
+{
     VT_ESC = 0x1B,
-    VT_SO = 0x0E,               /* shift out: use the G1 set, the line drawing characters */
-    VT_SI = 0x0F                /* shift in: back to G0, ASCII                            */
+    VT_SO = 0x0E, /* shift out: use the G1 set, the line drawing characters */
+    VT_SI = 0x0F  /* shift in: back to G0, ASCII                            */
 };
 
 /* The VT100 line drawing characters, as the letters they are in the G1 set (DEC special
  * graphics). Measured: the frame of the chat is G_CORNER_UL, then G_HORIZONTAL x 78,
  * then G_CORNER_UR; the sides are G_VERTICAL. */
-enum vt_graphic {
-    VTG_CORNER_UL = 'l',        /* upper left corner  */
-    VTG_CORNER_UR = 'k',        /* upper right corner */
-    VTG_CORNER_LL = 'm',        /* lower left corner  */
-    VTG_CORNER_LR = 'j',        /* lower right corner */
+enum vt_graphic
+{
+    VTG_CORNER_UL = 'l', /* upper left corner  */
+    VTG_CORNER_UR = 'k', /* upper right corner */
+    VTG_CORNER_LL = 'm', /* lower left corner  */
+    VTG_CORNER_LR = 'j', /* lower right corner */
     VTG_HORIZONTAL = 'q',
     VTG_VERTICAL = 'x'
 };
@@ -49,7 +51,8 @@ enum vt_graphic {
 /* The model number of the terminal and the word CTYTP VTM stores for it: bits 15 ND, 14 VDU,
  * 13 BS, 11 CPOS, 10 ESC set and 12 FF clear, plus the model (PLANC-VTM-PROGRAMMING-GUIDE.md
  * 4.1, measured -5114 = 0xEC06 on a VT100 line). */
-enum vt_terminal {
+enum vt_terminal
+{
     VT_TYPE_VT100 = 6,
     VT_CTYTP_VT100_ATTRIBUTES = 0xEC00,
     VT_ROWS = 24,

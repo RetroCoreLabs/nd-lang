@@ -81,19 +81,23 @@
 static void on_take(emitter *em, const ir_hidden *h)
 {
     int d;
-    if (h->size != 2 || h->offset % 2u != 0) {
+    if (h->size != 2 || h->offset % 2u != 0)
+    {
         refuse(em, "a word of the stack element the front end made that is not one word "
                    "(BUGS.md nd100 D35)");
         return;
     }
-    if (em->nhmap >= (int)(sizeof em->hmap / sizeof em->hmap[0])) {
+    if (em->nhmap >= (int)(sizeof em->hmap / sizeof em->hmap[0]))
+    {
         refuse(em, "more than 64 handlers, limits and values of stores into BYTES in one "
                    "routine");
         return;
     }
-    d = slot_get(em, 1);                /* the first free single word; never given back */
+    d = slot_get(em, 1); /* the first free single word; never given back */
     if (em->why)
+    {
         return;
+    }
     em->hmap[em->nhmap].offset = h->offset;
     em->hmap[em->nhmap].d = d;
     em->nhmap++;
@@ -112,11 +116,12 @@ static void on_reset(emitter *em)
     em->nhmap = 0;
     em->hid = em->rt->hidden;
     top = em->hid != NULL ? em->hid->before : em->rt->frame_size;
-    if (top % 2u != 0 || top < 2u * (uint32_t)X_PARAM) {
+    if (top % 2u != 0 || top < 2u * (uint32_t)X_PARAM)
+    {
         refuse(em, "a routine whose frame is not whole words");
         return;
     }
-    em->frame_words = (int)(top / 2u) - X_PARAM;    /* parameters, value word, locals */
+    em->frame_words = (int)(top / 2u) - X_PARAM; /* parameters, value word, locals */
     em->pool_base = em->frame_words;
     em->max_frame = em->frame_words;
 }
@@ -126,14 +131,18 @@ static void on_reset(emitter *em)
 static void on_statement_start(emitter *em, const ir_stmt *s)
 {
     if (em->hid == NULL || em->hid->at != s)
+    {
         return;
-    if (em->ntstack != 0) {
+    }
+    if (em->ntstack != 0)
+    {
         /* cannot happen: a statement starts with no value waiting */
         refuse(em, "a word of the stack element made while a value waits (a fault of the "
                    "ND-100 back end)");
         return;
     }
-    while (em->hid != NULL && em->hid->at == s && !em->why) {
+    while (em->hid != NULL && em->hid->at == s && !em->why)
+    {
         on_take(em, em->hid);
         em->hid = em->hid->next;
     }
@@ -143,8 +152,10 @@ static void on_statement_start(emitter *em, const ir_stmt *s)
 static void on_routine_end(emitter *em)
 {
     if (em->hid != NULL && !em->why)
+    {
         refuse(em, "a word of the stack element whose statement never came (a fault of "
                    "the ND-100 back end)");
+    }
 }
 
 /* The count word behind the call of 5ENTR / 5INIT: every word after the head that the
@@ -175,8 +186,10 @@ static int on_words(const emitter *em)
 static void on_wait_check(emitter *em)
 {
     if (em->on_depth)
+    {
         refuse(em, "a value that has to wait in a word of the stack element inside a "
                    "handler (BUGS.md nd100 D32)");
+    }
 }
 
 /* ---- the word behind a call ------------------------------------------------------------ */
@@ -201,13 +214,17 @@ static void error_exit(emitter *em, int handler)
 {
     item *it;
     if (em->why)
+    {
         return;
-    if (handler != em->on_force) {
+    }
+    if (handler != em->on_force)
+    {
         refuse(em, "a call whose handler is not the one in force by the order of the "
                    "statements (a fault of the ND-100 back end)");
         return;
     }
-    if (handler == 0 && em->sub != NULL) {
+    if (handler == 0 && em->sub != NULL)
+    {
         /* inside a routine inside a routine the word behind a call is a jump through the
          * return address of that routine, which is the word "JPL I (5ERET" behind the
          * call of the routine round it: an error leaves both and goes on up (NAD 477,
@@ -215,14 +232,15 @@ static void error_exit(emitter *em, int handler)
         insn(em, "jmp i ,b %d", frame_at(em, (long)em->sub->sub_slot));
         return;
     }
-    if (handler == 0) {
+    if (handler == 0)
+    {
         ref(em, "jpl i", library(em, "5ERET"));
         return;
     }
-    it = new_item(em, IT_JUMP);         /* new_item: every register is forgotten */
+    it = new_item(em, IT_JUMP); /* new_item: every register is forgotten */
     it->n = handler - 1;
     it->call = 1;
-    it->errw = 1;                       /* pool_group: one group with the call in front */
+    it->errw = 1; /* pool_group: one group with the call in front */
 }
 
 /* ---- the handler ------------------------------------------------------------------------ */
@@ -242,7 +260,9 @@ static void error_exit(emitter *em, int handler)
 static int on_jump_round(emitter *em, const ir_stmt *s)
 {
     if (s->next == NULL || s->next->kind != IRS_SUB_ENTRY || s->next->e == NULL)
+    {
         return 0;
+    }
     jump(em, s->label);
     regs_dead(em);
     regs_labels(em, s->label);
@@ -268,36 +288,43 @@ static int on_jump_round(emitter *em, const ir_stmt *s)
 static void on_entry(emitter *em, const ir_stmt *s)
 {
     int d;
-    if (em->on_depth) {
+    if (em->on_depth)
+    {
         refuse(em, "ON ... ENDON inside another ON ... ENDON");
         return;
     }
-    if (s->e->kind != IRX_LOCAL || s->e->size != 2 ||
-        s->e->value != 2 * (128 + (B_FIRST - 1))) {
+    if (s->e->kind != IRX_LOCAL || s->e->size != 2 || s->e->value != 2 * (128 + (B_FIRST - 1)))
+    {
         refuse(em, "a handler whose error value does not go into ERRCODE, word 5 of the "
                    "stack element");
         return;
     }
-    d = frame_at(em, (long)s->slot);    /* where on_take put the handler's word */
+    d = frame_at(em, (long)s->slot); /* where on_take put the handler's word */
     if (em->why)
+    {
         return;
+    }
     if (em->pend_a != NULL || em->pend_x != NULL)
-        pair_hook(em, NULL);            /* emit100_pair.inc: nothing waits over a label */
+    {
+        pair_hook(em, NULL); /* emit100_pair.inc: nothing waits over a label */
+    }
     new_item(em, IT_LABEL)->n = s->label;
-    em->dead = 0;                       /* reached, by the JPL behind a call */
+    em->dead = 0; /* reached, by the JPL behind a call */
     insn(em, "copy sl dx");
     insn(em, "stx ,b %d", d);
-    insn(em, "sta ,b %d", B_FIRST - 1);     /* regs_insn: A is now known to hold ERRCODE */
+    insn(em, "sta ,b %d", B_FIRST - 1); /* regs_insn: A is now known to hold ERRCODE */
     em->on_depth = s->label + 1;
-    em->on_assert = s->handler;         /* ir.h: 1 for an ON ASSERTFALSE handler */
+    em->on_assert = s->handler; /* ir.h: 1 for an ON ASSERTFALSE handler */
 }
 
 /* A statement of a local subroutine. Only the three of a handler are compiled. */
 static void on_statement(emitter *em, const ir_stmt *s)
 {
-    switch (s->kind) {
+    switch (s->kind)
+    {
     case IRS_SUB_ENTRY:
-        if (s->e == NULL) {
+        if (s->e == NULL)
+        {
             refuse(em, "a routine inside a routine or a FOR over a list of values");
             return;
         }
@@ -306,7 +333,8 @@ static void on_statement(emitter *em, const ir_stmt *s)
     case IRS_SUB_RETURN:
         /* ENDON: JMP I ,B d, back to the word behind the call that failed (HN1 514). What
          * follows is reached through a label only. */
-        if (!em->on_depth || s->e != NULL) {
+        if (!em->on_depth || s->e != NULL)
+        {
             refuse(em, "a routine inside a routine or a FOR over a list of values");
             return;
         }
@@ -315,14 +343,19 @@ static void on_statement(emitter *em, const ir_stmt *s)
         return;
     case IRS_SUB_END:
         /* from here on this handler is the one in force (the head of this file) */
-        if (!em->on_depth) {
+        if (!em->on_depth)
+        {
             refuse(em, "a routine inside a routine or a FOR over a list of values");
             return;
         }
         if (em->on_assert)
-            em->assert_force = em->on_depth;    /* an ASSERT calls it; no call does */
+        {
+            em->assert_force = em->on_depth; /* an ASSERT calls it; no call does */
+        }
         else
+        {
             em->on_force = em->on_depth;
+        }
         em->on_depth = 0;
         em->on_assert = 0;
         return;

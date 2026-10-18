@@ -11,35 +11,34 @@
 
 #include <stdlib.h>
 
-static const char demo[] =
-    "MODULE demo\n"
-    "EXPORT counter, bump ALIAS 'BUMPIT'\n"
-    "TYPE colour = ENUMERATION (red, green)\n"
-    "TYPE node = RECORD\n"
-    "  INTEGER : num\n"
-    "  node POINTER : link\n"
-    "ENDRECORD\n"
-    "CONSTANT limit = 10\n"
-    "IMPORT (ROUTINE VOID,VOID : outside)\n"
-    "INTEGER ARRAY : stack(0:200)\n"
-    "INTEGER : counter, A_Very_Long_Name\n"
-    "node : n1\n"
-    "ROUTINE VOID,INTEGER (INTEGER) : later?\n"
-    "ROUTINE VOID,INTEGER (INTEGER) : bump(step)\n"
-    "  INTEGER : loc\n"
-    "  counter + step =: loc\n"
-    "  loc =: n1.num\n"
-    "  loc RETURN\n"
-    "ENDROUTINE\n"
-    "ROUTINE VOID,INTEGER (INTEGER) : later(v)\n"
-    "  v RETURN\n"
-    "ENDROUTINE\n"
-    "PROGRAM : main\n"
-    "INISTACK stack\n"
-    "bump(limit) =: counter\n"
-    "later(1) =: counter\n"
-    "ENDROUTINE\n"
-    "ENDMODULE\n";
+static const char demo[] = "MODULE demo\n"
+                           "EXPORT counter, bump ALIAS 'BUMPIT'\n"
+                           "TYPE colour = ENUMERATION (red, green)\n"
+                           "TYPE node = RECORD\n"
+                           "  INTEGER : num\n"
+                           "  node POINTER : link\n"
+                           "ENDRECORD\n"
+                           "CONSTANT limit = 10\n"
+                           "IMPORT (ROUTINE VOID,VOID : outside)\n"
+                           "INTEGER ARRAY : stack(0:200)\n"
+                           "INTEGER : counter, A_Very_Long_Name\n"
+                           "node : n1\n"
+                           "ROUTINE VOID,INTEGER (INTEGER) : later?\n"
+                           "ROUTINE VOID,INTEGER (INTEGER) : bump(step)\n"
+                           "  INTEGER : loc\n"
+                           "  counter + step =: loc\n"
+                           "  loc =: n1.num\n"
+                           "  loc RETURN\n"
+                           "ENDROUTINE\n"
+                           "ROUTINE VOID,INTEGER (INTEGER) : later(v)\n"
+                           "  v RETURN\n"
+                           "ENDROUTINE\n"
+                           "PROGRAM : main\n"
+                           "INISTACK stack\n"
+                           "bump(limit) =: counter\n"
+                           "later(1) =: counter\n"
+                           "ENDROUTINE\n"
+                           "ENDMODULE\n";
 
 static planc_result *analyse(const char *text, planc_source **src, const planc_options *opt)
 {
@@ -51,12 +50,17 @@ static planc_result *analyse(const char *text, planc_source **src, const planc_o
 static uint32_t place(const char *text, const char *what, int n, int add)
 {
     const char *p = text;
-    for (;;) {
+    for (;;)
+    {
         p = strstr(p, what);
         if (!p)
+        {
             return 0xFFFFFFFFu;
+        }
         if (n-- == 0)
+        {
             return (uint32_t)(p - text) + (uint32_t)add;
+        }
         p++;
     }
 }
@@ -65,29 +69,34 @@ static uint32_t place(const char *text, const char *what, int n, int add)
 static long find(const planc_result *res, planc_symbol_kind kind, const char *name, int nth)
 {
     size_t i, n = planc_symbol_count(res);
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < n; i++)
+    {
         planc_symbol_info s;
         planc_symbol_get(res, i, &s);
         if (s.kind == kind && strcmp(s.name, name) == 0 && nth-- == 0)
+        {
             return (long)i;
+        }
     }
     return -1;
 }
 
 static void t_list(void)
 {
-    static const struct { planc_symbol_kind kind; const char *name; } want[] = {
-        { PLANC_SYM_MODULE, "demo" }, { PLANC_SYM_TYPE, "colour" },
-        { PLANC_SYM_ENUM_VALUE, "red" }, { PLANC_SYM_ENUM_VALUE, "green" },
-        { PLANC_SYM_TYPE, "node" }, { PLANC_SYM_FIELD, "num" }, { PLANC_SYM_FIELD, "link" },
-        { PLANC_SYM_CONSTANT, "limit" }, { PLANC_SYM_ROUTINE, "outside" },
-        { PLANC_SYM_DATA, "stack" }, { PLANC_SYM_DATA, "counter" },
-        { PLANC_SYM_DATA, "A_Very_Long_Name" }, { PLANC_SYM_DATA, "n1" },
-        { PLANC_SYM_ROUTINE, "later" }, { PLANC_SYM_ROUTINE, "bump" },
-        { PLANC_SYM_PARAMETER, "step" }, { PLANC_SYM_DATA, "loc" },
-        { PLANC_SYM_ROUTINE, "later" }, { PLANC_SYM_PARAMETER, "v" },
-        { PLANC_SYM_PROGRAM, "main" }
-    };
+    static const struct
+    {
+        planc_symbol_kind kind;
+        const char *name;
+    } want[] = {{PLANC_SYM_MODULE, "demo"},     {PLANC_SYM_TYPE, "colour"},
+                {PLANC_SYM_ENUM_VALUE, "red"},  {PLANC_SYM_ENUM_VALUE, "green"},
+                {PLANC_SYM_TYPE, "node"},       {PLANC_SYM_FIELD, "num"},
+                {PLANC_SYM_FIELD, "link"},      {PLANC_SYM_CONSTANT, "limit"},
+                {PLANC_SYM_ROUTINE, "outside"}, {PLANC_SYM_DATA, "stack"},
+                {PLANC_SYM_DATA, "counter"},    {PLANC_SYM_DATA, "A_Very_Long_Name"},
+                {PLANC_SYM_DATA, "n1"},         {PLANC_SYM_ROUTINE, "later"},
+                {PLANC_SYM_ROUTINE, "bump"},    {PLANC_SYM_PARAMETER, "step"},
+                {PLANC_SYM_DATA, "loc"},        {PLANC_SYM_ROUTINE, "later"},
+                {PLANC_SYM_PARAMETER, "v"},     {PLANC_SYM_PROGRAM, "main"}};
     planc_source *src;
     planc_result *res = analyse(demo, &src, NULL);
     size_t i, n = planc_symbol_count(res), ndiag = 0;
@@ -96,9 +105,11 @@ static void t_list(void)
     planc_diagnostics(res, &ndiag);
     CHECK(ndiag == 0);
     CHECK(n == sizeof want / sizeof want[0]);
-    for (i = 0; i < n && i < sizeof want / sizeof want[0]; i++) {
+    for (i = 0; i < n && i < sizeof want / sizeof want[0]; i++)
+    {
         CHECK(planc_symbol_get(res, i, &s) == 1);
-        if (s.kind != want[i].kind || strcmp(s.name, want[i].name) != 0) {
+        if (s.kind != want[i].kind || strcmp(s.name, want[i].name) != 0)
+        {
             printf("    symbol %lu: kind %d \"%s\", wanted kind %d \"%s\"\n", (unsigned long)i,
                    (int)s.kind, s.name, (int)want[i].kind, want[i].name);
             ptest_failed_checks++;
@@ -190,7 +201,7 @@ static void t_texts_and_ranges(void)
 
     planc_symbol_get(res, (size_t)find(res, PLANC_SYM_MODULE, "demo", 0), &s);
     CHECK(strcmp(s.type_text, "MODULE demo") == 0);
-    CHECK(s.decl_offset == 0 && s.decl_length == strlen(demo) - 1);   /* less the last LF */
+    CHECK(s.decl_offset == 0 && s.decl_length == strlen(demo) - 1); /* less the last LF */
 
     planc_symbol_get(res, (size_t)find(res, PLANC_SYM_PROGRAM, "main", 0), &s);
     CHECK(strcmp(s.type_text, "PROGRAM : main") == 0);
@@ -241,7 +252,7 @@ static void t_symbol_at(void)
     CHECK(planc_symbol_at(res, 0, place(demo, "EXPORT counter, bump", 0, 16)) == bump);
     /* nothing there, or nothing that is declared in the source */
     CHECK(planc_symbol_at(res, 0, place(demo, "INISTACK", 0, 0)) == -1);
-    CHECK(planc_symbol_at(res, 0, place(demo, "counter + step", 0, 7)) == -1);   /* a blank */
+    CHECK(planc_symbol_at(res, 0, place(demo, "counter + step", 0, 7)) == -1); /* a blank */
     CHECK(planc_symbol_at(res, 0, place(demo, "=: loc", 0, 0)) == -1);
     CHECK(planc_symbol_at(res, 0, 100000u) == -1);
     CHECK(planc_symbol_at(res, 7, 0) == -1);
@@ -258,7 +269,9 @@ static planc_source *give_defs(void *user, const char *name)
     static const char defs[] = "CONSTANT wide = 80\nINTEGER : shared\n$EOF\n";
     (void)user;
     if (strcmp(name, "DEFS") != 0)
+    {
         return NULL;
+    }
     return planc_source_from_buffer("DEFS:SYMB", defs, sizeof defs - 1);
 }
 
@@ -268,7 +281,7 @@ static void t_include(void)
         "MODULE inc ; INTEGER ARRAY : stk(0:9)\n"
         "$INCLUDE DEFS\n"
         "INTEGER : here\n"
-        "PROGRAM : main ; INISTACK stk\n"    /* a main program has its INISTACK: probe INI06 */
+        "PROGRAM : main ; INISTACK stk\n" /* a main program has its INISTACK: probe INI06 */
         "wide =: shared\n"
         "ENDROUTINE\n"
         "ENDMODULE\n";
@@ -284,7 +297,8 @@ static void t_include(void)
     wide = find(res, PLANC_SYM_CONSTANT, "wide", 0);
     shared = find(res, PLANC_SYM_DATA, "shared", 0);
     CHECK(wide > 0 && shared > 0);
-    if (wide > 0 && shared > 0) {
+    if (wide > 0 && shared > 0)
+    {
         planc_symbol_get(res, (size_t)wide, &s);
         CHECK(s.file == 1 && strcmp(s.file_name, "DEFS:SYMB") == 0);
         CHECK(s.name_offset == 9 && s.name_line == 1 && s.name_column == 10);
@@ -305,16 +319,15 @@ static void t_include(void)
 /* A macro is a symbol; a declaration that the text of a macro call makes is marked. */
 static void t_macro(void)
 {
-    static const char text[] =
-        "MODULE mac ; INTEGER ARRAY : stk(0:9)\n"
-        "$MACRO twovars\n"
-        "INTEGER : m1, m2\n"
-        "$ENDMACRO\n"
-        "twovars\n"
-        "PROGRAM : main ; INISTACK stk\n"    /* as in t_include */
-        "1 =: m1\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char text[] = "MODULE mac ; INTEGER ARRAY : stk(0:9)\n"
+                               "$MACRO twovars\n"
+                               "INTEGER : m1, m2\n"
+                               "$ENDMACRO\n"
+                               "twovars\n"
+                               "PROGRAM : main ; INISTACK stk\n" /* as in t_include */
+                               "1 =: m1\n"
+                               "ENDROUTINE\n"
+                               "ENDMODULE\n";
     planc_source *src;
     planc_result *res = analyse(text, &src, NULL);
     planc_symbol_info s;
@@ -322,7 +335,8 @@ static void t_macro(void)
     long m1 = find(res, PLANC_SYM_DATA, "m1", 0);
 
     CHECK(macro > 0 && m1 > 0);
-    if (macro > 0 && m1 > 0) {
+    if (macro > 0 && m1 > 0)
+    {
         planc_symbol_get(res, (size_t)macro, &s);
         CHECK(s.file == 0 && s.name_line == 2 && !s.from_macro);
         CHECK(strcmp(s.type_text, "$MACRO twovars") == 0);
@@ -342,11 +356,10 @@ static void t_macro(void)
  * the declarations that were read; a routine without its ENDROUTINE has length 0. */
 static void t_edges(void)
 {
-    static const char broken[] =
-        "MODULE brk\n"
-        "INTEGER : ok\n"
-        "ROUTINE VOID,VOID : r1\n"
-        "  1 =: ok\n";
+    static const char broken[] = "MODULE brk\n"
+                                 "INTEGER : ok\n"
+                                 "ROUTINE VOID,VOID : r1\n"
+                                 "  1 =: ok\n";
     planc_source *src;
     planc_options opt;
     planc_result *res;
@@ -364,7 +377,8 @@ static void t_edges(void)
     res = analyse(broken, &src, NULL);
     r1 = find(res, PLANC_SYM_ROUTINE, "r1", 0);
     CHECK(find(res, PLANC_SYM_DATA, "ok", 0) == 1 && r1 == 2);
-    if (r1 >= 0) {
+    if (r1 >= 0)
+    {
         planc_symbol_get(res, (size_t)r1, &s);
         CHECK(s.decl_length == 0);
         CHECK(strcmp(s.type_text, "ROUTINE VOID,VOID : r1") == 0);
@@ -377,12 +391,11 @@ static void t_edges(void)
 }
 
 const ptest_case symbols_cases[] = {
-    { "symbols.every_declaration_in_source_order", t_list },
-    { "symbols.parents_exported_imported_predeclared", t_parents_and_flags },
-    { "symbols.type_text_and_ranges", t_texts_and_ranges },
-    { "symbols.symbol_at_uses_and_declarations", t_symbol_at },
-    { "symbols.included_file", t_include },
-    { "symbols.macro_and_what_a_macro_call_declares", t_macro },
-    { "symbols.lexer_only_and_broken_source", t_edges },
-    { NULL, NULL }
-};
+    {"symbols.every_declaration_in_source_order", t_list},
+    {"symbols.parents_exported_imported_predeclared", t_parents_and_flags},
+    {"symbols.type_text_and_ranges", t_texts_and_ranges},
+    {"symbols.symbol_at_uses_and_declarations", t_symbol_at},
+    {"symbols.included_file", t_include},
+    {"symbols.macro_and_what_a_macro_call_declares", t_macro},
+    {"symbols.lexer_only_and_broken_source", t_edges},
+    {NULL, NULL}};

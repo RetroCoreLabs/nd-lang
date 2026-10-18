@@ -32,17 +32,21 @@ static char *read_all(const char *path, size_t *len)
     char *buf;
     long n;
     if (!f)
+    {
         return NULL;
+    }
     fseek(f, 0, SEEK_END);
     n = ftell(f);
     fseek(f, 0, SEEK_SET);
     buf = malloc((size_t)n + 1);
-    if (buf && fread(buf, 1, (size_t)n, f) != (size_t)n) {
+    if (buf && fread(buf, 1, (size_t)n, f) != (size_t)n)
+    {
         free(buf);
         buf = NULL;
     }
     fclose(f);
-    if (buf) {
+    if (buf)
+    {
         buf[n] = 0;
         *len = (size_t)n;
     }
@@ -59,8 +63,11 @@ static void t_corpus_lexes_clean(void)
     m = fopen(path, "r");
     CHECK(m != NULL);
     if (!m)
+    {
         return;
-    while (fgets(name, sizeof name, m)) {
+    }
+    while (fgets(name, sizeof name, m))
+    {
         char *text;
         size_t len, ndiag, i;
         planc_source *src;
@@ -69,10 +76,13 @@ static void t_corpus_lexes_clean(void)
 
         name[strcspn(name, "\r\n")] = 0;
         if (!name[0])
+        {
             continue;
+        }
         sprintf(path, "%s/corpus/%s", PLANC_TEST_DATA_DIR, name);
         text = read_all(path, &len);
-        if (!text) {
+        if (!text)
+        {
             printf("    cannot read %s\n", name);
             ptest_failed_checks++;
             continue;
@@ -80,30 +90,36 @@ static void t_corpus_lexes_clean(void)
         files++;
         src = planc_source_from_buffer(name, text, len);
         {
-        planc_options opt;
-        memset(&opt, 0, sizeof opt);
-        opt.lexer_only = 1;
-        res = planc_analyse(src, &opt);
-    }
+            planc_options opt;
+            memset(&opt, 0, sizeof opt);
+            opt.lexer_only = 1;
+            res = planc_analyse(src, &opt);
+        }
         d = planc_diagnostics(res, &ndiag);
-        for (i = 0; i < ndiag && i < 5; i++) {
+        for (i = 0; i < ndiag && i < 5; i++)
+        {
             printf("    %s:%u:%u: %s\n", name, (unsigned)d[i].line, (unsigned)d[i].column,
                    d[i].text);
             ptest_failed_checks++;
         }
         if (ndiag > 5)
+        {
             printf("    %s: ... %u diagnostics in all\n", name, (unsigned)ndiag);
+        }
         {
             /* A run of punctuation the lexer does not know is not a lexer diagnostic (the
              * parser reports it), so it is counted here: a compiled program has none. */
             size_t ntok, k;
             const planc_token *t = planc_tokens(res, &ntok);
             for (k = 0; k < ntok; k++)
-                if (t[k].kind == PLANC_TOK_OP && t[k].sub == PLANC_OP_UNKNOWN) {
-                    printf("    %s:%u:%u: unknown operator \"%s\"\n", name,
-                           (unsigned)t[k].line, (unsigned)t[k].column, t[k].text);
+            {
+                if (t[k].kind == PLANC_TOK_OP && t[k].sub == PLANC_OP_UNKNOWN)
+                {
+                    printf("    %s:%u:%u: unknown operator \"%s\"\n", name, (unsigned)t[k].line,
+                           (unsigned)t[k].column, t[k].text);
                     ptest_failed_checks++;
                 }
+            }
         }
         planc_free(res);
         planc_source_free(src);
@@ -129,8 +145,11 @@ static void t_corpus_parses_clean(void)
     m = fopen(path, "r");
     CHECK(m != NULL);
     if (!m)
+    {
         return;
-    while (fgets(name, sizeof name, m)) {
+    }
+    while (fgets(name, sizeof name, m))
+    {
         char *text;
         size_t len, ndiag, i, shown = 0, errors = 0;
         planc_source *src;
@@ -140,10 +159,13 @@ static void t_corpus_parses_clean(void)
 
         name[strcspn(name, "\r\n")] = 0;
         if (!name[0])
+        {
             continue;
+        }
         snprintf(path, sizeof path, "%s/corpus/%s", PLANC_TEST_DATA_DIR, name);
         text = test_read_file(path, &len);
-        if (!text) {
+        if (!text)
+        {
             printf("    cannot read %s\n", name);
             ptest_failed_checks++;
             continue;
@@ -152,19 +174,25 @@ static void t_corpus_parses_clean(void)
         memset(&opt, 0, sizeof opt);
         opt.include = test_include;
         opt.include_user = incdir;
-        opt.target_machine = 100;            /* these programs were written for the ND-100 */
+        opt.target_machine = 100; /* these programs were written for the ND-100 */
         src = planc_source_from_buffer(name, text, len);
         res = planc_analyse(src, &opt);
         d = planc_diagnostics(res, &ndiag);
-        for (i = 0; i < ndiag; i++) {
+        for (i = 0; i < ndiag; i++)
+        {
             if (d[i].severity != PLANC_SEV_ERROR)
+            {
                 continue;
+            }
             errors++;
             if (shown++ < 3)
+            {
                 printf("    %s: %s:%u:%u: %s\n", name, d[i].file, (unsigned)d[i].line,
                        (unsigned)d[i].column, d[i].text);
+            }
         }
-        if (errors) {
+        if (errors)
+        {
             printf("    %s: %u errors\n", name, (unsigned)errors);
             ptest_failed_checks++;
         }
@@ -176,8 +204,6 @@ static void t_corpus_parses_clean(void)
     CHECK(files >= 19);
 }
 
-const ptest_case corpus_cases[] = {
-    { "corpus.lexes_clean", t_corpus_lexes_clean },
-    { "corpus.parses_clean", t_corpus_parses_clean },
-    { NULL, NULL }
-};
+const ptest_case corpus_cases[] = {{"corpus.lexes_clean", t_corpus_lexes_clean},
+                                   {"corpus.parses_clean", t_corpus_parses_clean},
+                                   {NULL, NULL}};

@@ -20,12 +20,14 @@ int ntest_not_run = 0;
 
 #define NOT_RUN 77
 
-void ntest_check_bytes(const char *file, int line, const char *what,
-                       const uint8_t *got, const uint8_t *want, size_t n)
+void ntest_check_bytes(const char *file, int line, const char *what, const uint8_t *got,
+                       const uint8_t *want, size_t n)
 {
     size_t i;
-    for (i = 0; i < n; i++) {
-        if (got[i] != want[i]) {
+    for (i = 0; i < n; i++)
+    {
+        if (got[i] != want[i])
+        {
             printf("    %s:%d: %s: byte %lXH is %02X, want %02X\n", file, line, what,
                    (unsigned long)i, got[i], want[i]);
             ntest_failed_checks++;
@@ -36,18 +38,22 @@ void ntest_check_bytes(const char *file, int line, const char *what,
 
 uint8_t *ntest_read_file(const char *path, size_t *len)
 {
-    FILE    *f = fopen(path, "rb");
+    FILE *f = fopen(path, "rb");
     uint8_t *buf;
-    long     size;
+    long size;
 
     if (f == NULL)
+    {
         return NULL;
-    if (fseek(f, 0, SEEK_END) != 0 || (size = ftell(f)) < 0 || fseek(f, 0, SEEK_SET) != 0) {
+    }
+    if (fseek(f, 0, SEEK_END) != 0 || (size = ftell(f)) < 0 || fseek(f, 0, SEEK_SET) != 0)
+    {
         fclose(f);
         return NULL;
     }
     buf = (uint8_t *)malloc(size > 0 ? (size_t)size : 1);
-    if (buf == NULL || fread(buf, 1, (size_t)size, f) != (size_t)size) {
+    if (buf == NULL || fread(buf, 1, (size_t)size, f) != (size_t)size)
+    {
         free(buf);
         fclose(f);
         return NULL;
@@ -75,7 +81,9 @@ void nw_reset(nrf_writer *w)
 static void nw_byte(nrf_writer *w, unsigned b)
 {
     if (w->n < sizeof w->b)
+    {
         w->b[w->n++] = (uint8_t)b;
+    }
 }
 
 void nw_group(nrf_writer *w, unsigned control, unsigned nl, long value, const char *sym)
@@ -84,12 +92,17 @@ void nw_group(nrf_writer *w, unsigned control, unsigned nl, long value, const ch
     /* Control byte: 5 bits control number, 3 bits NL. */
     nw_byte(w, (control << 3) | nl);
     for (i = 0; i < nl; i++)
+    {
         nw_byte(w, (unsigned)(((unsigned long)value >> (8u * (nl - 1u - i))) & 0xFFu));
-    if (sym != NULL) {
+    }
+    if (sym != NULL)
+    {
         size_t len = strlen(sym);
         nw_byte(w, (unsigned)len);
         for (i = 0; i < len; i++)
+        {
             nw_byte(w, (unsigned char)sym[i]);
+        }
     }
 }
 
@@ -98,7 +111,9 @@ void nw_ldn(nrf_writer *w, const uint8_t *bytes, unsigned count)
     unsigned i;
     nw_group(w, NRF_LDN, 1, (long)count, NULL);
     for (i = 0; i < count; i++)
+    {
         nw_byte(w, bytes[i]);
+    }
 }
 
 void nw_ldi(nrf_writer *w, unsigned nl, unsigned long bytes)
@@ -122,11 +137,13 @@ static int run_table(const char *title, const ntest_case *cases, int *run)
 {
     int failed = 0;
     int i;
-    for (i = 0; cases[i].name != NULL; i++) {
+    for (i = 0; cases[i].name != NULL; i++)
+    {
         ntest_failed_checks = 0;
         cases[i].fn();
         (*run)++;
-        if (ntest_failed_checks != 0) {
+        if (ntest_failed_checks != 0)
+        {
             printf("FAILED  %s: %s\n", title, cases[i].name);
             failed++;
         }
@@ -138,15 +155,19 @@ int main(int argc, char **argv)
 {
     int failed = 0, run = 0;
 
-    if (argc > 1 && strcmp(argv[1], "--oracle") == 0) {
-        if (getenv("NDLINK_PLANC_LIB") == NULL) {
+    if (argc > 1 && strcmp(argv[1], "--oracle") == 0)
+    {
+        if (getenv("NDLINK_PLANC_LIB") == NULL)
+        {
             printf("NOT RUN: the oracle cases link against the real PLANC library.\n"
                    "Set the environment variable NDLINK_PLANC_LIB to the path of\n"
                    "PLANC-LIB.NRF and run again. Nothing was tested.\n");
             return NOT_RUN;
         }
         failed += run_table("oracle", oracle_cases, &run);
-    } else {
+    }
+    else
+    {
         failed += run_table("nrf", nrf_cases, &run);
         failed += run_table("link", link_cases, &run);
         failed += run_table("aout", aout_cases, &run);
@@ -156,10 +177,14 @@ int main(int argc, char **argv)
     }
     printf("%d cases run, %d failed", run, failed);
     if (ntest_not_run != 0)
+    {
         printf(", %d NOT RUN", ntest_not_run);
+    }
     printf("\n");
     if (failed != 0)
+    {
         return 1;
+    }
     /* A case that could not run is not a pass: the status ctest shows as "Skipped". */
     return ntest_not_run != 0 ? NOT_RUN : 0;
 }

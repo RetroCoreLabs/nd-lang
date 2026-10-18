@@ -46,10 +46,13 @@
 static int arr_place(const char *name)
 {
     int c0 = 0, c2 = 0;
-    if (name != NULL && name[0] != 0) {
+    if (name != NULL && name[0] != 0)
+    {
         c0 = toupper((unsigned char)name[0]);
         if (name[1] != 0)
-            c2 = toupper((unsigned char)name[2]);   /* name[2] may be the end: 0 */
+        {
+            c2 = toupper((unsigned char)name[2]); /* name[2] may be the end: 0 */
+        }
     }
     return ((c0 << 3) ^ c2) & 63;
 }
@@ -60,30 +63,37 @@ static int arr_place(const char *name)
 static void arrays_reset(emitter *em)
 {
     const ir_local_array *a;
-    int                   n = 0, i, j;
-    long                  at = 0;
+    int n = 0, i, j;
+    long at = 0;
 
     em->narr = 0;
     em->arr_words = 0;
-    for (a = em->rt->arrays; a != NULL; a = a->next) {
-        if (n >= ARR_MAX) {
+    for (a = em->rt->arrays; a != NULL; a = a->next)
+    {
+        if (n >= ARR_MAX)
+        {
             refuse(em, "more than 128 arrays declared inside one routine");
             return;
         }
         em->arr[n++] = a;
     }
     /* a stable insertion sort by the place: equal places keep the order of the declarations */
-    for (i = 1; i < n; i++) {
+    for (i = 1; i < n; i++)
+    {
         const ir_local_array *x = em->arr[i];
-        int                   px = arr_place(x->name);
+        int px = arr_place(x->name);
         for (j = i - 1; j >= 0 && arr_place(em->arr[j]->name) > px; j--)
+        {
             em->arr[j + 1] = em->arr[j];
+        }
         em->arr[j + 1] = x;
     }
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < n; i++)
+    {
         em->arr_off[i] = (int)at;
         at += em->arr[i]->words;
-        if (at > 255) {
+        if (at > 255)
+        {
             refuse(em, "arrays declared inside a routine that take more than 255 words");
             return;
         }
@@ -109,22 +119,30 @@ static int arr_start_disp(const emitter *em)
 /* The entry code of the arrays; the first statement of the routine comes behind it. */
 static void array_entry(emitter *em)
 {
-    int  i;
+    int i;
     long prev = 0;
 
     if (em->why || em->narr == 0)
+    {
         return;
+    }
     insn(em, "copy sb da");
-    insn(em, "aaa 0");                  /* the number is made when the routine is finished */
+    insn(em, "aaa 0"); /* the number is made when the routine is finished */
     em->items[em->nitems - 1].aaa = 1;
-    for (i = 0; i < em->narr; i++) {
+    for (i = 0; i < em->narr; i++)
+    {
         const ir_local_array *a = em->arr[i];
-        long                  idx0 = em->arr_off[i] + (long)a->origin;
-        long                  delta = idx0 - prev;
-        if (delta >= -128 && delta <= 127) {
+        long idx0 = em->arr_off[i] + (long)a->origin;
+        long delta = idx0 - prev;
+        if (delta >= -128 && delta <= 127)
+        {
             if (delta != 0)
+            {
                 insn(em, "aaa %d", (int)delta);
-        } else {
+            }
+        }
+        else
+        {
             ref(em, "add", constant_word(em, (int32_t)delta));
         }
         insn(em, "sta ,b %d", frame_at(em, (long)a->offset));

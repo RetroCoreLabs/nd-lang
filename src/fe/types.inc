@@ -27,32 +27,53 @@
  */
 
 /* What kind of value a type holds, as far as the checks tell kinds apart. */
-typedef enum {
-    C_UNKNOWN,  /* not known (an earlier error, the result of a standard routine): no check */
-    C_INT,      /* INTEGER of every size and range, and BYTE: they mix freely (probe TYP02,
+typedef enum
+{
+    C_UNKNOWN, /* not known (an earlier error, the result of a standard routine): no check */
+    C_INT,     /* INTEGER of every size and range, and BYTE: they mix freely (probe TYP02,
                    "by =: i", "i =: by", "by =: b1" are taken) */
-    C_BOOL, C_ENUM, C_PTR, C_REC, C_SET, C_REAL,
-    C_ARR,      /* an array as a whole, BYTES too */
-    C_STR,      /* a string literal */
-    C_VOID      /* the "value" of a routine without an out-value */
+    C_BOOL,
+    C_ENUM,
+    C_PTR,
+    C_REC,
+    C_SET,
+    C_REAL,
+    C_ARR, /* an array as a whole, BYTES too */
+    C_STR, /* a string literal */
+    C_VOID /* the "value" of a routine without an out-value */
 } ty_class;
 
 static ty_class class_of(const fe_type *t)
 {
     if (!t)
+    {
         return C_UNKNOWN;
-    switch (t->kind) {
-    case TY_INTEGER: case TY_BYTE: return C_INT;
-    case TY_BOOLEAN: return C_BOOL;
-    case TY_ENUM:    return C_ENUM;
-    case TY_POINTER: return C_PTR;
-    case TY_RECORD:  return C_REC;
-    case TY_SET:     return C_SET;
-    case TY_REAL:    return C_REAL;
-    case TY_ARRAY:   return C_ARR;
-    case TY_STRING:  return C_STR;
-    case TY_VOID:    return C_VOID;
-    default:         return C_UNKNOWN;
+    }
+    switch (t->kind)
+    {
+    case TY_INTEGER:
+    case TY_BYTE:
+        return C_INT;
+    case TY_BOOLEAN:
+        return C_BOOL;
+    case TY_ENUM:
+        return C_ENUM;
+    case TY_POINTER:
+        return C_PTR;
+    case TY_RECORD:
+        return C_REC;
+    case TY_SET:
+        return C_SET;
+    case TY_REAL:
+        return C_REAL;
+    case TY_ARRAY:
+        return C_ARR;
+    case TY_STRING:
+        return C_STR;
+    case TY_VOID:
+        return C_VOID;
+    default:
+        return C_UNKNOWN;
     }
 }
 
@@ -71,19 +92,28 @@ static int same_type(const target_layout *L, const fe_type *a, const fe_type *b)
 {
     uint32_t sa, sb, al;
     if (!a || !b || a == b || a->kind == TY_ERROR || b->kind == TY_ERROR)
+    {
         return 1;
+    }
     if (a->kind != b->kind)
+    {
         return 0;
-    switch (a->kind) {
+    }
+    switch (a->kind)
+    {
     case TY_INTEGER:
         if (!type_size(L, a, &sa, &al) || !type_size(L, b, &sb, &al))
+        {
             return 1;
+        }
         return sa == sb;
     case TY_RECORD:
         return a->fields == b->fields || a->base || b->base;
     case TY_ENUM:
         return a->fields == b->fields;
-    case TY_POINTER: case TY_ARRAY: case TY_SET:
+    case TY_POINTER:
+    case TY_ARRAY:
+    case TY_SET:
         return same_type(L, a->base, b->base);
     default:
         return 1;
@@ -98,16 +128,25 @@ static int same_type(const target_layout *L, const fe_type *a, const fe_type *b)
  * "ia(2)", "IND ip", "m2(1,2)" names "RA", "IA", "IP", "M2"). */
 static const planc_token *expr_token(parser *p, const fe_node *n)
 {
-    for (;;) {
+    for (;;)
+    {
         if (n->kind == N_INDEX && n->nkids && n->kids[0])
+        {
             n = n->kids[0];
+        }
         else if (n->kind == N_FIELD && n->ivalue)
-            return &p->t[n->ivalue];                 /* the component's name */
+        {
+            return &p->t[n->ivalue]; /* the component's name */
+        }
         else if (n->kind == N_CALL && n->sym && n->sym->std && n->nkids == 1 && n->kids[0] &&
                  strcmp(n->sym->key, "IND") == 0)
+        {
             n = n->kids[0];
+        }
         else
+        {
             return &p->t[n->tok];
+        }
     }
 }
 
@@ -131,16 +170,27 @@ static const char *type_name(const fe_node *n, const fe_type *t)
      * 127 as the end of it is not measured: no probe has a number between 2 and 255
      * here. A number above 127 gets our own message. */
     if (n && n->kind == N_INT)
+    {
         return n->ivalue <= 127 ? "INTEGER1" : NULL;
+    }
     if (!t)
+    {
         return NULL;
-    switch (t->kind) {
-    case TY_BOOLEAN: return "BOOLEAN";
-    case TY_INTEGER: return (t->bits == 0 && !t->has_range) ? "INTEGER" : NULL;
-    case TY_POINTER: return "";
-    case TY_ENUM:    return t->name;
-    case TY_RECORD:  return t->name;
-    default:         return NULL;
+    }
+    switch (t->kind)
+    {
+    case TY_BOOLEAN:
+        return "BOOLEAN";
+    case TY_INTEGER:
+        return (t->bits == 0 && !t->has_range) ? "INTEGER" : NULL;
+    case TY_POINTER:
+        return "";
+    case TY_ENUM:
+        return t->name;
+    case TY_RECORD:
+        return t->name;
+    default:
+        return NULL;
     }
 }
 
@@ -152,15 +202,22 @@ static void type_named_message(parser *p, const planc_token *at, planc_severity 
 {
     const char *name = type_name(n, t);
     char buf[160];
-    if (sev == PLANC_SEV_ERROR) {
+    if (sev == PLANC_SEV_ERROR)
+    {
         if (p->failed)
+        {
             return;
+        }
         p->failed = 1;
     }
-    if (name) {
-        snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ILLEGAL_DATA_TYPE), name);
+    if (name)
+    {
+        snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ILLEGAL_DATA_TYPE),
+                 name);
         diag_at(p, at, sev, PLANC_D_ILLEGAL_DATA_TYPE, buf);
-    } else {
+    }
+    else
+    {
         fe_diag(p->res, sev, PLANC_D_ILLEGAL_DATA_TYPE, 0, at,
                 "ILLEGAL DATA TYPE (a type that does not fit here; how PLANC-500 names "
                 "this type in the message is not measured)");
@@ -201,38 +258,64 @@ static int value_fits(const target_layout *L, const fe_node *v, const fe_type *t
     ty_class tc = class_of(t), vc;
 
     if (!v || tc == C_UNKNOWN || tc == C_VOID || tc == C_STR)
+    {
         return 0;
+    }
     if (v->kind == N_NIL)
-        return tc == C_INT;                          /* "NIL =: i": probe TYP02 */
+    {
+        return tc == C_INT; /* "NIL =: i": probe TYP02 */
+    }
     if (v->kind == N_LIST && !(v->type && v->type->kind == TY_SET))
-        return tc == C_INT;                          /* "pi(1,2)": probe TYP08 */
+    {
+        return tc == C_INT; /* "pi(1,2)": probe TYP08 */
+    }
     if (v->kind == N_ERROR)
+    {
         return 0;
+    }
     vc = class_of(v->type);
     if (vc == C_UNKNOWN || vc == C_VOID)
+    {
         return 0;
+    }
     /* PLANC-100 F: a REAL goes into an INTEGER (probes FMIX06, FTYP03 line 51), and a pointer to
      * one record type into a pointer to another (probe FTYP02 line 43). */
     if (L->machine == 100 && tc == C_INT && vc == C_REAL)
+    {
         return 0;
+    }
     if (L->machine == 100 && tc == C_PTR && vc == C_PTR && t->base && v->type->base &&
         t->base->kind == TY_RECORD && v->type->base->kind == TY_RECORD)
+    {
         return 0;
-    switch (tc) {
-    case C_INT:  return vc != C_INT;
-    case C_BOOL: return vc != C_BOOL;
-    case C_REAL: return vc != C_REAL;
-    case C_ENUM: case C_PTR: case C_REC: case C_SET:
+    }
+    switch (tc)
+    {
+    case C_INT:
+        return vc != C_INT;
+    case C_BOOL:
+        return vc != C_BOOL;
+    case C_REAL:
+        return vc != C_REAL;
+    case C_ENUM:
+    case C_PTR:
+    case C_REC:
+    case C_SET:
         if (tc == C_PTR && vc == C_PTR && v->type->of_error)
+        {
             return 1;
+        }
         return vc != tc || !same_type(L, v->type, t);
     case C_ARR:
         if (vc == C_INT)
+        {
             return param ? 1 : 0;
+        }
         if (vc != C_ARR || same_type(L, v->type->base, t->base))
+        {
             return 0;
-        return (!param && class_of(v->type->base) == C_INT && class_of(t->base) == C_INT)
-               ? 2 : 1;
+        }
+        return (!param && class_of(v->type->base) == C_INT && class_of(t->base) == C_INT) ? 2 : 1;
     default:
         return 0;
     }
@@ -243,9 +326,13 @@ static int value_fits(const target_layout *L, const fe_node *v, const fe_type *t
 static void misfit(parser *p, int how, const planc_token *named)
 {
     if (!how || p->failed)
+    {
         return;
+    }
     if (how == 2)
+    {
         diag_at(p, named, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+    }
     error_named(p, named, PLANC_D_ILLEGAL_DATA_TYPE);
 }
 
@@ -254,9 +341,12 @@ static void check_condition(parser *p, const fe_node *e)
 {
     ty_class c;
     if (!e || p->failed || e->kind == N_ERROR)
+    {
         return;
+    }
     c = class_of(e->type);
-    if (c != C_UNKNOWN && c != C_BOOL) {
+    if (c != C_UNKNOWN && c != C_BOOL)
+    {
         error_named(p, expr_token(p, e), PLANC_D_INVALID_CONDITION);
         /* nothing is skipped after it: "... WHILE c ENDFOR" still has its ENDFOR */
         p->failed = 0;
@@ -279,39 +369,59 @@ static fe_type *check_binary(parser *p, fe_node *bin, const planc_token *op)
     int bad = 0, relation = binary_strength(bin->op) == 6;
 
     if (!l || !r || p->failed || bin->kind != N_BINARY)
+    {
         return relation ? &p->ty_bool : (l ? l->type : NULL);
+    }
     lc = class_of(l->type);
     rc = class_of(r->type);
-    if (relation) {
+    if (relation)
+    {
         if (l->kind == N_NIL || r->kind == N_NIL || lc == C_UNKNOWN || rc == C_UNKNOWN)
+        {
             bad = 0;
+        }
         else if (lc != rc)
+        {
             /* measured for an integer beside a BOOLEAN, an enumeration and a pointer;
              * a string beside BYTES is taken (probe GEN28), other mixes are not
              * measured */
             bad = (lc == C_INT || lc == C_BOOL || lc == C_ENUM || lc == C_PTR) &&
                   (rc == C_INT || rc == C_BOOL || rc == C_ENUM || rc == C_PTR);
+        }
         else if ((lc == C_ENUM || lc == C_REC) && !same_type(p->lay, l->type, r->type))
+        {
             bad = 1;
+        }
         else if ((bin->op != PLANC_OP_EQ && bin->op != PLANC_OP_NE &&
                   (lc == C_REC || lc == C_BOOL)) ||
-                 (p->lay->machine == 100 && lc == C_REC))   /* F: no relation on records (FTYP05) */
+                 (p->lay->machine == 100 && lc == C_REC)) /* F: no relation on records (FTYP05) */
+        {
             bad = 1;
-    } else
+        }
+    }
+    else
+    {
         bad = lc == C_BOOL || lc == C_ENUM || lc == C_PTR || lc == C_REC || lc == C_ARR ||
               rc == C_BOOL || rc == C_ENUM || rc == C_PTR || rc == C_REC || rc == C_ARR;
+    }
     /* a REAL beside an INTEGER, in either order, in arithmetic and in a relation: ILLEGAL
      * DATA TYPE "<operator>" (probes MIX01-MIX04, MIX07; REAL beside REAL is taken, MIX05,
      * MIX08; "r ** 2" is taken: probe GEN25) */
     if (bin->op != PLANC_OP_POWER &&
         ((lc == C_REAL && rc == C_INT) || (lc == C_INT && rc == C_REAL)))
+    {
         bad = 1;
+    }
     /* the "value" of a routine without an out-value is no operand: "2 + 3 twice show" is
      * 2 + (3 twice show), and show has no value (tutorial T1013) */
     if (lc == C_VOID || rc == C_VOID)
+    {
         bad = 1;
+    }
     if (bad)
+    {
         error_named(p, op, PLANC_D_ILLEGAL_DATA_TYPE);
+    }
     return relation ? &p->ty_bool : l->type;
 }
 
@@ -321,10 +431,14 @@ static void check_unary(parser *p, const fe_node *un, const planc_token *op)
 {
     ty_class c;
     if (!un->nkids || !un->kids[0] || p->failed)
+    {
         return;
+    }
     c = class_of(un->kids[0]->type);
     if (c == C_BOOL || c == C_ENUM)
+    {
         error_named(p, op, PLANC_D_ILLEGAL_DATA_TYPE);
+    }
 }
 
 /* The operands of a standard operator written as a word, and the type of its result.
@@ -356,40 +470,72 @@ static void check_std(parser *p, fe_node *call, const planc_token *op)
     int bad = 0;
 
     if (!a || p->failed)
+    {
         return;
+    }
     ac = class_of(a->type);
     bc = b ? class_of(b->type) : C_UNKNOWN;
-    if (strcmp(k, "AND") == 0 || strcmp(k, "OR") == 0 || strcmp(k, "XOR") == 0) {
+    if (strcmp(k, "AND") == 0 || strcmp(k, "OR") == 0 || strcmp(k, "XOR") == 0)
+    {
         if (!b || ac == C_UNKNOWN || bc == C_UNKNOWN)
+        {
             return;
+        }
         bad = ac != bc;
         call->type = ac == C_SET ? b->type : ac == C_ENUM ? &p->ty_int : a->type;
-    } else if (strcmp(k, "NOT") == 0) {
+    }
+    else if (strcmp(k, "NOT") == 0)
+    {
         bad = ac == C_ENUM || ac == C_PTR;
         if (ac != C_UNKNOWN)
+        {
             call->type = a->type;
-    } else if (strcmp(k, "ABS") == 0) {
+        }
+    }
+    else if (strcmp(k, "ABS") == 0)
+    {
         bad = ac == C_BOOL || ac == C_ENUM;
         if (ac == C_SET)
+        {
             call->type = &p->ty_int;
+        }
         else if (ac == C_INT || ac == C_REAL)
+        {
             call->type = a->type;
-    } else if (strcmp(k, "MOD") == 0 || strcmp(k, "SHIFT") == 0) {
+        }
+    }
+    else if (strcmp(k, "MOD") == 0 || strcmp(k, "SHIFT") == 0)
+    {
         bad = (ac != C_UNKNOWN && ac != C_INT) || (bc != C_UNKNOWN && bc != C_INT);
         if (ac == C_INT)
+        {
             call->type = a->type;
-    } else if (strcmp(k, "SUCC") == 0 || strcmp(k, "PRED") == 0) {
+        }
+    }
+    else if (strcmp(k, "SUCC") == 0 || strcmp(k, "PRED") == 0)
+    {
         bad = ac == C_INT || ac == C_BOOL;
         if (ac == C_ENUM)
+        {
             call->type = a->type;
-    } else if (strcmp(k, "IN") == 0) {
+        }
+    }
+    else if (strcmp(k, "IN") == 0)
+    {
         if (b && bc == C_SET && ac != C_UNKNOWN && b->type->base &&
             class_of(b->type->base) != C_UNKNOWN)
+        {
             bad = ac != class_of(b->type->base);
-    } else
+        }
+    }
+    else
+    {
         return;
+    }
     if (bad)
+    {
         error_named(p, op, PLANC_D_ILLEGAL_DATA_TYPE);
+    }
 }
 
 /* A call of a routine of the program: its in-value and its parameters against what the
@@ -414,33 +560,41 @@ static void check_std(parser *p, fe_node *call, const planc_token *op)
  *     (parse_prefix_call).
  *   - another integer size than the formal parameter's is taken (T-10; "p1(300)" for an
  *     INTEGER1). */
-static void check_user_call(parser *p, const fe_node *call, const planc_token *name,
-                            uint32_t first)
+static void check_user_call(parser *p, const fe_node *call, const planc_token *name, uint32_t first)
 {
     const fe_type *rt = call->sym ? call->sym->type : NULL;
     uint32_t i, nargs;
 
     if (!rt || rt->kind != TY_ROUTINE || call->sym->std || call->sym->family || p->failed)
+    {
         return;
-    if (first == 1 && call->nkids && value_fits(p->lay, call->kids[0], rt->in, 0)) {
+    }
+    if (first == 1 && call->nkids && value_fits(p->lay, call->kids[0], rt->in, 0))
+    {
         error_named(p, name, PLANC_D_ILLEGAL_DATA_TYPE);
         return;
     }
     nargs = call->nkids - first;
-    if (rt->nparams >= 2 && nargs != (uint32_t)rt->nparams) {
+    if (rt->nparams >= 2 && nargs != (uint32_t)rt->nparams)
+    {
         error_named(p, name, PLANC_D_INVALID_PARAMETER_LIST);
         return;
     }
-    for (i = 0; i < nargs && (int)i < rt->nparams; i++) {
+    for (i = 0; i < nargs && (int)i < rt->nparams; i++)
+    {
         const fe_node *a = call->kids[first + i];
         const fe_type *ft = rt->params[i];
         if (!a || !ft)
+        {
             continue;
-        if (value_fits(p->lay, a, ft, 1)) {
+        }
+        if (value_fits(p->lay, a, ft, 1))
+        {
             error_named(p, name, PLANC_D_ILLEGAL_DATA_TYPE);
             return;
         }
-        if ((ft->access & ACC_WRITE) && (a->kind == N_INT || a->kind == N_BINARY)) {
+        if ((ft->access & ACC_WRITE) && (a->kind == N_INT || a->kind == N_BINARY))
+        {
             error_text(p, &p->t[a->tok], PLANC_D_ACTUAL_NOT_WRITE,
                        planc_message_text(PLANC_D_ACTUAL_NOT_WRITE));
             return;
@@ -456,23 +610,34 @@ static int ends_routine(const fe_node *st)
 {
     uint32_t i;
     if (!st)
+    {
         return -1;
-    switch (st->kind) {
-    case N_RETURN: case N_ERRETURN:
+    }
+    switch (st->kind)
+    {
+    case N_RETURN:
+    case N_ERRETURN:
         return 1;
     case N_EXPR:
         return 0;
     case N_IF:
         if (st->nkids % 2 == 0)
-            return 0;                                /* no ELSE */
-        for (i = 1; i < st->nkids; i += (i + 2 < st->nkids) ? 2 : 1) {
+        {
+            return 0; /* no ELSE */
+        }
+        for (i = 1; i < st->nkids; i += (i + 2 < st->nkids) ? 2 : 1)
+        {
             const fe_node *b = st->kids[i];
             int r;
             if (!b || b->kind != N_BLOCK || !b->nkids)
+            {
                 return -1;
+            }
             r = ends_routine(b->kids[b->nkids - 1]);
             if (r != 1)
+            {
                 return r;
+            }
         }
         return 1;
     default:
@@ -502,25 +667,35 @@ static int check_for(parser *p, const fe_node *n, const planc_token *in)
     uint32_t i;
 
     if (n->nkids < 2 || !n->kids[0])
+    {
         return 0;
+    }
     vc = class_of(n->kids[0]->type);
-    for (i = 1; i < n->nkids; i++) {
+    for (i = 1; i < n->nkids; i++)
+    {
         const fe_node *it = n->kids[i], *first = it;
         ty_class ic;
         if (!it)
+        {
             continue;
-        if (it->kind == N_RANGE && it->nkids == 2 && it->kids[0] && it->kids[1]) {
+        }
+        if (it->kind == N_RANGE && it->nkids == 2 && it->kids[0] && it->kids[1])
+        {
             ty_class ec = class_of(it->kids[1]->type);
             first = it->kids[0];
-            if (class_of(first->type) == C_BOOL && ec != C_UNKNOWN && ec != C_BOOL) {
+            if (class_of(first->type) == C_BOOL && ec != C_UNKNOWN && ec != C_BOOL)
+            {
                 type_named_message(p, &p->t[first->tok], PLANC_SEV_ERROR, first, first->type);
                 return 1;
             }
         }
         ic = class_of(first->type);
         if (vc == C_UNKNOWN || ic == C_SET || ic == C_ARR)
+        {
             continue;
-        if (vc == C_BOOL || (ic != C_UNKNOWN && ic != vc)) {
+        }
+        if (vc == C_BOOL || (ic != C_UNKNOWN && ic != vc))
+        {
             error_named(p, in, PLANC_D_ILLEGAL_DATA_TYPE);
             return 1;
         }
@@ -540,21 +715,27 @@ static int check_for(parser *p, const fe_node *n, const planc_token *in)
 static void check_incase(parser *p, const fe_node *arm, ty_class sc, const planc_token *in)
 {
     uint32_t i, k;
-    for (i = 0; i < arm->nkids; i++) {
+    for (i = 0; i < arm->nkids; i++)
+    {
         const fe_node *item = arm->kids[i];
-        for (k = 0; item && k < (item->kind == N_RANGE ? item->nkids : 1u); k++) {
+        for (k = 0; item && k < (item->kind == N_RANGE ? item->nkids : 1u); k++)
+        {
             fe_node *v = item->kind == N_RANGE ? item->kids[k] : arm->kids[i];
             ty_class vc;
             int32_t dummy;
             if (!v || v->kind == N_ERROR)
+            {
                 continue;
+            }
             vc = class_of(v->type);
             if (((sc == C_BOOL || sc == C_PTR || sc == C_ENUM) && vc == C_INT) ||
-                (sc == C_INT && (vc == C_ENUM || vc == C_BOOL))) {
+                (sc == C_INT && (vc == C_ENUM || vc == C_BOOL)))
+            {
                 type_named_message(p, in, PLANC_SEV_ERROR, v, v->type);
                 return;
             }
-            if (v->kind == N_NAME && !member_value(p->lay, v, &dummy)) {
+            if (v->kind == N_NAME && !member_value(p->lay, v, &dummy))
+            {
                 error_named(p, &p->t[v->tok], PLANC_D_ILLEGAL_SYNTAX);
                 return;
             }
@@ -568,9 +749,15 @@ static int covers(const fe_type *t, const unsigned char *all)
     const fe_sym *f;
     int at = 0;
     if (!t || t->kind != TY_ENUM)
+    {
         return 1;
+    }
     for (f = t->fields; f; f = f->next, at++)
+    {
         if (at > 255 || !(all[at >> 3] & (1u << (at & 7))))
+        {
             return 0;
+        }
+    }
     return 1;
 }

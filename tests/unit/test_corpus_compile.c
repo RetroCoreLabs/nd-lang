@@ -30,10 +30,14 @@ static void base_name(const char *name, char *out, size_t cap)
     const char *slash = strrchr(name, '/');
     size_t n;
     if (slash)
+    {
         name = slash + 1;
+    }
     n = strcspn(name, ".");
     if (n >= cap)
+    {
         n = cap - 1;
+    }
     memcpy(out, name, n);
     out[n] = 0;
 }
@@ -50,9 +54,12 @@ static void base_name(const char *name, char *out, size_t cap)
  * So the right result for this program on the ND-500 is this one message on this line, no
  * other message, and no code. The test below holds our compiler to exactly that.
  */
-static const char splitb_name[]  = "ndinsight/SPLITB.PLNC";
+static const char splitb_name[] = "ndinsight/SPLITB.PLNC";
 static const char splitb_error[] = "ARRAY BOUNDS MISSING \"SHRTXT\"";
-enum { splitb_error_line = 26 };
+enum
+{
+    splitb_error_line = 26
+};
 
 static void t_corpus_compiles_and_assembles(void)
 {
@@ -67,8 +74,11 @@ static void t_corpus_compiles_and_assembles(void)
     m = fopen(path, "r");
     CHECK(m != NULL);
     if (!m)
+    {
         return;
-    while (fgets(name, sizeof name, m)) {
+    }
+    while (fgets(name, sizeof name, m))
+    {
         char *text, *as = NULL;
         size_t len, ndiag, i, shown = 0;
         planc_source *src;
@@ -80,10 +90,13 @@ static void t_corpus_compiles_and_assembles(void)
 
         name[strcspn(name, "\r\n")] = 0;
         if (!name[0])
+        {
             continue;
+        }
         snprintf(path, sizeof path, "%s/corpus/%s", PLANC_TEST_DATA_DIR, name);
         text = test_read_file(path, &len);
-        if (!text) {
+        if (!text)
+        {
             printf("    cannot read %s\n", name);
             ptest_failed_checks++;
             continue;
@@ -92,18 +105,20 @@ static void t_corpus_compiles_and_assembles(void)
         memset(&opt, 0, sizeof opt);
         opt.include = test_include;
         opt.include_user = incdir;
-        opt.target_machine = 500;            /* the machine the code below is made for */
+        opt.target_machine = 500; /* the machine the code below is made for */
         src = planc_source_from_buffer(name, text, len);
         res = planc_analyse(src, &opt);
         unit = planc_lower(res);
-        if (strcmp(name, splitb_name) == 0) {
+        if (strcmp(name, splitb_name) == 0)
+        {
             /* the one program that is in error for the ND-500: exactly the real
              * compiler's one message, and no code */
             d = planc_diagnostics(res, &ndiag);
             in_error++;
             CHECK(unit == NULL);
             CHECK_INT((int)ndiag, 1);
-            if (ndiag >= 1) {
+            if (ndiag >= 1)
+            {
                 CHECK(d[0].severity == PLANC_SEV_ERROR);
                 CHECK(d[0].from_compiler == 1);
                 CHECK_INT((int)d[0].line, splitb_error_line);
@@ -115,21 +130,32 @@ static void t_corpus_compiles_and_assembles(void)
             continue;
         }
         if (unit)
+        {
             as = nd500_emit(unit, NULL);
-        if (!as) {
+        }
+        if (!as)
+        {
             /* refused, or in error: say why, with the first messages */
             printf("    %s: not compiled\n", name);
             d = planc_diagnostics(res, &ndiag);
             for (i = 0; i < ndiag; i++)
+            {
                 if (d[i].severity == PLANC_SEV_ERROR && shown++ < 4)
+                {
                     printf("      %s:%u: %s\n", d[i].file, (unsigned)d[i].line, d[i].text);
+                }
+            }
             ptest_failed_checks++;
-        } else
+        }
+        else
+        {
             compiled++;
+        }
         planc_free(res);
         planc_source_free(src);
         free(text);
-        if (!as || !have_as) {
+        if (!as || !have_as)
+        {
             free(as);
             continue;
         }
@@ -137,13 +163,14 @@ static void t_corpus_compiles_and_assembles(void)
         snprintf(path, sizeof path, "%s/corpus_%s.s", PLANC_TEST_WORK_DIR, base);
         f = fopen(path, "wb");
         CHECK(f != NULL);
-        if (f) {
+        if (f)
+        {
             fputs(as, f);
             fclose(f);
-            snprintf(cmd, sizeof cmd,
-                     "nd500-as -o '%s/corpus_%s.o' '%s' > '%s/corpus_%s.log' 2>&1",
+            snprintf(cmd, sizeof cmd, "nd500-as -o '%s/corpus_%s.o' '%s' > '%s/corpus_%s.log' 2>&1",
                      PLANC_TEST_WORK_DIR, base, path, PLANC_TEST_WORK_DIR, base);
-            if (system(cmd) != 0) {
+            if (system(cmd) != 0)
+            {
                 char *log;
                 size_t loglen;
                 snprintf(path, sizeof path, "%s/corpus_%s.log", PLANC_TEST_WORK_DIR, base);
@@ -151,23 +178,29 @@ static void t_corpus_compiles_and_assembles(void)
                 printf("    %s: nd500-as rejects our text:\n%.600s\n", name, log ? log : "");
                 free(log);
                 ptest_failed_checks++;
-            } else
+            }
+            else
+            {
                 assembled++;
+            }
         }
         free(as);
     }
     fclose(m);
     CHECK(files >= 19);
-    CHECK_INT(in_error, 1);                  /* SPLITB was met, once */
+    CHECK_INT(in_error, 1); /* SPLITB was met, once */
     CHECK_INT(compiled, files - in_error);
     if (!have_as)
+    {
         printf("    NOT RUN: nd500-as is not on the PATH - %d of %d corpus programs "
-               "compiled, NONE was assembled\n", compiled, files);
+               "compiled, NONE was assembled\n",
+               compiled, files);
+    }
     else
+    {
         CHECK_INT(assembled, files - in_error);
+    }
 }
 
 const ptest_case corpus_compile_cases[] = {
-    { "corpus.compiles_and_assembles", t_corpus_compiles_and_assembles },
-    { NULL, NULL }
-};
+    {"corpus.compiles_and_assembles", t_corpus_compiles_and_assembles}, {NULL, NULL}};

@@ -71,22 +71,22 @@
  */
 
 static const target_layout layouts[] = {
-    { 500,
-      /*          INTEGER I1 I2 I4  R8 R16 R32  BYTE BOOL ENUM  REAL REAL8  PTR APTR */
-      /* simple  */ { 4,  1, 2, 4,  1, 2,  4,   1,   4,   4,    4,   8,     4,  12 },
-      /* element */ { 4,  1, 2, 4,  1, 2,  4,   1,   4,   4,    4,   8,     4,  12 },
-      /* max_align */ 4, /* unit */ 1, /* set_word */ 4, /* records */ 1,
-      /* frame: head */ 20, /* errcode */ 12, /* descriptor */ 12, /* address */ 4,
-      /* for_start_first: 1. PLANC-500 G stores the start value FIRST too and works the
+    {500,
+     /*          INTEGER I1 I2 I4  R8 R16 R32  BYTE BOOL ENUM  REAL REAL8  PTR APTR */
+     /* simple  */ {4, 1, 2, 4, 1, 2, 4, 1, 4, 4, 4, 8, 4, 12},
+     /* element */ {4, 1, 2, 4, 1, 2, 4, 1, 4, 4, 4, 8, 4, 12},
+     /* max_align */ 4, /* unit */ 1, /* set_word */ 4, /* records */ 1,
+     /* frame: head */ 20, /* errcode */ 12, /* descriptor */ 12, /* address */ 4,
+     /* for_start_first: 1. PLANC-500 G stores the start value FIRST too and works the
        * limit out after it: "FOR i IN n:n+1" is W MOVE n,i; W1 := n; W1 + 1B;
        * W1 =: B.24B:S; W COMP2 i,W1 (tests/oracle/be FR01 line 21, at 331B to 356B of
        * the real object; the same in gen/GEN18 line 13 at 120B). This stood as 0 from a
        * reading of the listing's text order, where the lines of code are not in the
        * order of the object (docs/be-nd500/code-patterns.md 6.5). */
-      /* for_start_first */ 1 },
-    { 100,
-      /* simple  */ { 2,  2, 2, 4,  2, 2,  4,   2,   2,   2,    6,   8,     2,  6 },
-      /* element: every element but a BYTE is as big as the data-element of its type -
+     /* for_start_first */ 1},
+    {100,
+     /* simple  */ {2, 2, 2, 4, 2, 2, 4, 2, 2, 2, 6, 8, 2, 6},
+     /* element: every element but a BYTE is as big as the data-element of its type -
        * INTEGER1, INTEGER2, BOOLEAN and a pointer one word, INTEGER4 two. Measured on
        * PLANC-100 F, tests/oracle100 DM1 (load addresses of its listing): INTEGER1 ARRAY
        * ba(-2:2) is the five words 511-515, INTEGER2 ARRAY ha(0:4) 516-522, BOOLEAN ARRAY
@@ -98,28 +98,27 @@ static const target_layout layouts[] = {
        * of its own and as a component of a record (LY2, LY4: INTEGER ARRAY POINTER, BYTES
        * POINTER, INTEGER4 ARRAY POINTER and INTEGER2 ARRAY POINTER alike); an ARRAY of array
        * pointers is not measured: 0. */
-      /* element */ { 2,  2, 2, 4,  2, 2,  4,   1,   2,   2,    6,   8,     2,  0 },
-      /* records 1: a component is laid out like a data-element of its own - a whole
+     /* element */ {2, 2, 2, 4, 2, 2, 4, 1, 2, 2, 6, 8, 2, 0},
+     /* records 1: a component is laid out like a data-element of its own - a whole
        * word for INTEGER1, BOOLEAN and BYTE too, nothing between the components.
        * Measured, tests/oracle100 DR1: r2 := (5, -3, TRUE, 65, 300) with the components
        * INTEGER, INTEGER1, BOOLEAN, BYTE, INTEGER is the five words 465-471 (5, 177775B,
        * 1, 101B, 454B); DR4: a record with INTEGER, BYTES (0:4), INTEGER ARRAY (1:3),
        * INTEGER is 8 words (1 + 3 + 3 + 1). record-patterns.md 1.1. RECORD PACKED was not
        * measured for the ND-100 (BUGS.md A2). */
-      /* max_align */ 2, /* unit */ 2, /* set_word */ 0, /* records */ 1,
-      /* descriptor 6: an array or BYTES parameter is three WORDS in the stack element -
+     /* max_align */ 2, /* unit */ 2, /* set_word */ 0, /* records */ 1,
+     /* descriptor 6: an array or BYTES parameter is three WORDS in the stack element -
        * the address index 0 would have, the lowest index, the highest index. Measured on
        * PLANC-100 F, tests/oracle100 DA3: "MININDEX(v,1) RETURN" is LDA ,B -171 and
        * MAXINDEX LDA ,B -170 with v the first parameter (listing 474, 503), and a
        * parameter behind v lies at B -167 (512); the caller writes the three words with
        * STF ,X 6 (647-654). docs/be-nd100/data-patterns.md section 2.4. */
-      /* address 2: a record parameter is ONE word, the address of the record - DR3:
+     /* address 2: a record parameter is ONE word, the address of the record - DR3:
        * "suma(r1)" is LDA * (a word with the address of r1) ; LDX ,B -176 ; STA ,X 6
        * (listing 616-620), and in "lrec(v, r)" v is B -172 and r B -171 (526, 530).
        * record-patterns.md 1.5. */
-      /* frame: head */ 12, /* errcode */ 10, /* descriptor */ 6, /* address */ 2,
-      /* for_start_first */ 1 }
-};
+     /* frame: head */ 12, /* errcode */ 10, /* descriptor */ 6, /* address */ 2,
+     /* for_start_first */ 1}};
 
 const target_layout *fe_layout(int data_layout)
 {
@@ -128,11 +127,15 @@ const target_layout *fe_layout(int data_layout)
 
 int fe_layout_kind(const fe_type *t, layout_kind *k)
 {
-    switch (t->kind) {
+    switch (t->kind)
+    {
     case TY_INTEGER:
-        if (t->has_range) {
+        if (t->has_range)
+        {
             if (!t->range_known)
+            {
                 return 0;
+            }
             /* A RANGE FROM 0 UP WHOSE HIGHEST VALUE IS ABOVE 2**31 - 1 IS FOUR BYTES. The
              * front end keeps a bound in 32 bits with sign, so such a highest value reads
              * as negative here; without this test "INTEGER RANGE (0:37777777777B)" (the
@@ -141,24 +144,44 @@ int fe_layout_kind(const fe_type *t, layout_kind *k)
              * W MOVE 5B,R.1B, a whole word; PLANC-100 F, tests/oracle100/PKL1 - two words.
              * Limit: nothing is known of a range whose lowest bound is also above
              * 2**31 - 1; it stays in the rows below. */
-            if (t->lo >= 0 && t->hi < 0) {
+            if (t->lo >= 0 && t->hi < 0)
+            {
                 *k = LK_RANGE32;
                 return 1;
             }
             if ((t->lo >= 0 && t->hi <= 255) || (t->lo >= -128 && t->hi <= 127))
+            {
                 *k = LK_RANGE8;
+            }
             else if ((t->lo >= 0 && t->hi <= 65535) || (t->lo >= -32768 && t->hi <= 32767))
+            {
                 *k = LK_RANGE16;
+            }
             else
+            {
                 *k = LK_RANGE32;
-        } else
-            *k = t->bits == 0 ? LK_INTEGER : t->bits == 8 ? LK_INTEGER1
-               : t->bits == 16 ? LK_INTEGER2 : LK_INTEGER4;
+            }
+        }
+        else
+        {
+            *k = t->bits == 0    ? LK_INTEGER
+                 : t->bits == 8  ? LK_INTEGER1
+                 : t->bits == 16 ? LK_INTEGER2
+                                 : LK_INTEGER4;
+        }
         return 1;
-    case TY_BYTE:    *k = LK_BYTE;    return 1;
-    case TY_BOOLEAN: *k = LK_BOOLEAN; return 1;
-    case TY_ENUM:    *k = LK_ENUM;    return 1;
-    case TY_REAL:    *k = t->bits == 64 ? LK_REAL8 : LK_REAL; return 1;
+    case TY_BYTE:
+        *k = LK_BYTE;
+        return 1;
+    case TY_BOOLEAN:
+        *k = LK_BOOLEAN;
+        return 1;
+    case TY_ENUM:
+        *k = LK_ENUM;
+        return 1;
+    case TY_REAL:
+        *k = t->bits == 64 ? LK_REAL8 : LK_REAL;
+        return 1;
     case TY_POINTER:
         *k = (t->base && t->base->kind == TY_ARRAY) ? LK_ARRAY_POINTER : LK_POINTER;
         return 1;
@@ -170,19 +193,23 @@ int fe_layout_kind(const fe_type *t, layout_kind *k)
 /* Size and alignment of one data-element of a type; `element`: of one element of an array
  * of that type. Returns 0 if the size is not known at compile time or not measured on the
  * machine of `L`. */
-static int type_size_of(const target_layout *L, const fe_type *t, int element,
-                        uint32_t *size, uint32_t *align)
+static int type_size_of(const target_layout *L, const fe_type *t, int element, uint32_t *size,
+                        uint32_t *align)
 {
     layout_kind k;
 
-    if (fe_layout_kind(t, &k)) {
+    if (fe_layout_kind(t, &k))
+    {
         *size = element ? L->element[k] : L->simple[k];
         *align = *size < L->max_align ? *size : L->max_align;
         if (*align < L->unit)
+        {
             *align = L->unit;
+        }
         return *size != 0;
     }
-    switch (t->kind) {
+    switch (t->kind)
+    {
     case TY_ARRAY:
         /* AN ARRAY OF BOOLEAN THAT IS PACKED (also written BITS) HAS NO SIZE PER
          * ELEMENT: it is one BIT per element and its size comes from its bounds -
@@ -208,20 +235,27 @@ static int type_size_of(const target_layout *L, const fe_type *t, int element,
          * 3.8). An enumeration ARRAY PACKED has the same size (PKL1); its code was not
          * measured. */
         if (t->packed && t->base && t->base->kind == TY_BOOLEAN)
+        {
             return 0;
+        }
         /* a record ARRAY PACKED is as big as without PACKED: pr2 ARRAY PACKED (1:3) with
          * three words to a record is nine words (probe LY4 of tests/oracle100) */
         if (t->packed && t->base && L->machine == 100 && t->base->kind != TY_BYTE &&
             t->base->kind != TY_RECORD)
+        {
             return 0;
+        }
         return t->base ? type_size_of(L, t->base, 1, size, align) : 0;
     case TY_RECORD:
         if (!L->records)
+        {
             return 0;
+        }
         *size = t->rec_size;
         *align = 1;
         return t->rec_size != 0;
-    case TY_SET: {
+    case TY_SET:
+    {
         /* Must stay in step with set_shape() in src/fe/lower.c: the same rule, whole
          * words of 32 members (CP 1.2: 4 bytes for 4 or 7 members, 8 for 41; probe BE22:
          * 16 for 100). The two differ on purpose in ONE case, a range that starts at 1:
@@ -233,21 +267,34 @@ static int type_size_of(const target_layout *L, const fe_type *t, int element,
         uint32_t members;
         const fe_type *b = t->base;
         if (!b || (!L->set_word && L->machine != 100))
+        {
             return 0;
-        if (b->kind == TY_ENUM) {
+        }
+        if (b->kind == TY_ENUM)
+        {
             const fe_sym *f;
             members = 0;
             for (f = b->fields; f; f = f->next)
+            {
                 members++;
-        } else if (b->kind == TY_INTEGER && b->has_range && b->range_known && b->hi >= 0)
+            }
+        }
+        else if (b->kind == TY_INTEGER && b->has_range && b->range_known && b->hi >= 0)
+        {
             members = (uint32_t)b->hi + 1u;
+        }
         else
+        {
             return 0;
+        }
         if (members > 256u)
-            members = 256u;             /* at most 256 members, RM 5551; the real compiler
+        {
+            members = 256u; /* at most 256 members, RM 5551; the real compiler
                                            gives a longer set 32 bytes (probe SC03; lower.c,
                                            set_shape) */
-        if (L->machine == 100) {
+        }
+        if (L->machine == 100)
+        {
             /* THE ND-100: the bits of the members are rounded up to a power of two, at
              * least one word (probes LY1 and LY5 of tests/oracle100, PLANC-100 F): 1 to 16
              * members are 1 word, 17 to 32 two words, 33 to 64 four, 65 to 128 eight, 129
@@ -256,7 +303,9 @@ static int type_size_of(const target_layout *L, const fe_type *t, int element,
              * by every operation, set_word stays 0 for this machine. */
             uint32_t bits = 16u;
             while (bits < members)
+            {
                 bits *= 2u;
+            }
             *size = bits / 8u;
             *align = 2;
             return 1;
@@ -295,7 +344,8 @@ static uint32_t pack_word_bytes(const target_layout *L)
 static int bits_to_hold(uint32_t v)
 {
     int n = 0;
-    while (v) {
+    while (v)
+    {
         n++;
         v >>= 1;
     }
@@ -334,38 +384,54 @@ static int pack_width(const target_layout *L, const fe_type *t)
 {
     int word = 8 * (int)pack_word_bytes(L), w;
 
-    switch (t->kind) {
+    switch (t->kind)
+    {
     case TY_BOOLEAN:
         return 1;
     case TY_BYTE:
         return 8;
-    case TY_ENUM: {
+    case TY_ENUM:
+    {
         const fe_sym *f;
         uint32_t n = 0;
         for (f = t->fields; f; f = f->next)
+        {
             n++;
+        }
         if (n < 2)
+        {
             return -1;
+        }
         w = bits_to_hold(n - 1u);
         return w < 8 ? w : -1;
     }
     case TY_INTEGER:
         if (!t->has_range)
+        {
             return t->bits ? t->bits : word;
+        }
         if (!t->range_known)
+        {
             return -1;
+        }
         if (t->lo >= 0 && t->hi < 0)
-            return 32;                         /* highest value above 2**31 - 1: see
+        {
+            return 32; /* highest value above 2**31 - 1: see
                                                   fe_layout_kind */
+        }
         if (t->hi < t->lo)
+        {
             return -1;
+        }
         {
             uint32_t a = t->lo < 0 ? 0u - (uint32_t)t->lo : (uint32_t)t->lo;
             uint32_t b = t->hi < 0 ? 0u - (uint32_t)t->hi : (uint32_t)t->hi;
             w = bits_to_hold(a > b ? a : b);
         }
         if (w == 0)
+        {
             return -1;
+        }
         /*
          * A RANGE WITH A NEGATIVE LOWEST VALUE WHOSE HIGHEST VALUE HAS MORE BINARY
          * DIGITS THAN THE SIZE OF THE LOWEST ONE GETS A SIGN BIT (ND-500)
@@ -390,19 +456,28 @@ static int pack_width(const target_layout *L, const fe_type *t)
          */
         if (L->machine != 100 && t->lo < 0 && t->hi > 0 &&
             bits_to_hold((uint32_t)t->hi) > bits_to_hold(0u - (uint32_t)t->lo))
+        {
             w = bits_to_hold((uint32_t)t->hi) + 1;
-        if (t->lo < 0) {
+        }
+        if (t->lo < 0)
+        {
             /* the bits must hold the range as a number with sign */
             int64_t low = -((int64_t)1 << (w - 1)), high = ((int64_t)1 << (w - 1)) - 1;
             if (t->lo < low || t->hi > high)
+            {
                 return -1;
+            }
         }
         if (w > (L->machine == 100 ? 16 : 20) && w < 32)
+        {
             return -1;
+        }
         return w;
     case TY_POINTER:
         if (L->machine == 100 || (t->base && t->base->kind == TY_ARRAY))
+        {
             return -1;
+        }
         return 32;
     case TY_ARRAY:
     case TY_RECORD:
@@ -441,11 +516,15 @@ static int bit_array_bytes(const target_layout *L, const fe_sym *y, uint32_t *si
     int32_t per = 8 * (int32_t)L->unit;
     const fe_type *t = y->type;
     if (!t || t->kind != TY_ARRAY || !t->packed || !t->base || t->base->kind != TY_BOOLEAN)
+    {
         return 0;
+    }
     if (y->nbounds != 1 || y->count == 0 || y->bound_hi[0] < y->bound_lo[0])
+    {
         return 0;
-    *size = (uint32_t)(floor_div(y->bound_hi[0], per) - floor_div(y->bound_lo[0], per) + 1) *
-            L->unit;
+    }
+    *size =
+        (uint32_t)(floor_div(y->bound_hi[0], per) - floor_div(y->bound_lo[0], per) + 1) * L->unit;
     return 1;
 }
 
@@ -479,7 +558,9 @@ int fe_bit_element(const target_layout *L, const fe_sym *y, int32_t index, uint3
     uint32_t size;
 
     if (!bit_array_bytes(L, y, &size) || index < y->bound_lo[0] || index > y->bound_hi[0])
+    {
         return 0;
+    }
     in_byte = floor_div(index, 8);
     *byte = (uint32_t)(in_byte - (int32_t)L->unit * floor_div(y->bound_lo[0], per));
     *bit = (uint32_t)(index - 8 * in_byte);
@@ -524,25 +605,34 @@ static int is_bit_array(const fe_type *t)
 uint32_t fe_bytes_pad(const target_layout *L, const fe_sym *y)
 {
     uint32_t es = 0, ea = 0;
-    int32_t  lowest;
+    int32_t lowest;
     if (L->machine != 100 || !y->type || y->type->kind != TY_ARRAY || is_bit_array(y->type))
+    {
         return 0;
+    }
     if (y->nbounds < 1 || y->nbounds > 2 || !type_size(L, y->type, &es, &ea) || es != 1)
+    {
         return 0;
+    }
     lowest = y->bound_lo[0];
     if (y->nbounds == 2)
+    {
         lowest = lowest * (y->bound_hi[1] - y->bound_lo[1] + 1) + y->bound_lo[1];
+    }
     return lowest > 0 && lowest % 2 != 0 ? 1u : 0u;
 }
 
 static int sym_size(const target_layout *L, const fe_sym *y, uint32_t *size, uint32_t *align)
 {
-    if (is_bit_array(y->type)) {
+    if (is_bit_array(y->type))
+    {
         *align = L->unit;
         return bit_array_bytes(L, y, size);
     }
     if (!type_size(L, y->type, size, align))
+    {
         return 0;
+    }
     *size *= y->count;
     return 1;
 }
@@ -600,41 +690,54 @@ static int sym_size(const target_layout *L, const fe_sym *y, uint32_t *size, uin
 static void layout_record(const target_layout *L, fe_type *rec)
 {
     fe_sym *f;
-    uint32_t pos = 0;                   /* not packed: next free byte. Packed: where the
+    uint32_t pos = 0;  /* not packed: next free byte. Packed: where the
                                            pack word in use starts */
-    uint32_t used = 0;                  /* packed: bits of that word taken, from the top */
+    uint32_t used = 0; /* packed: bits of that word taken, from the top */
     const uint32_t wbytes = pack_word_bytes(L), wbits = 8u * wbytes;
 
-    for (f = rec->fields; f; f = f->next) {
+    for (f = rec->fields; f; f = f->next)
+    {
         uint32_t size, align;
         int w;
 
         f->bit_width = f->bit_first = f->at_word_top = 0;
         f->word_at = 0;
         if (!L->records || f->kind != SY_FIELD || !f->type || f->count == 0 ||
-            !sym_size(L, f, &size, &align)) {
-            rec->rec_size = 0;                 /* a component of unknown size */
+            !sym_size(L, f, &size, &align))
+        {
+            rec->rec_size = 0; /* a component of unknown size */
             return;
         }
         w = rec->packed && f->count == 1 ? pack_width(L, f->type) : 0;
-        if (f->same_as) {                      /* rule 6 */
+        if (f->same_as)
+        { /* rule 6 */
             const fe_sym *g = f->same_as;
             int on_byte = g->bit_width == 0 || (wbits - g->bit_first - g->bit_width) % 8u == 0;
             f->placed = 0;
             f->size = size;
             if (!g->placed || g->kind != SY_FIELD)
+            {
                 continue;
+            }
             f->offset = g->offset;
             if (g->bit_width)
+            {
                 f->offset += (wbits - g->bit_first - g->bit_width) / 8u;
+            }
             if (!rec->packed)
+            {
                 f->placed = 1;
+            }
             else if (w == 0)
+            {
                 f->placed = on_byte && (L->machine != 100 || f->offset % 2u == 0);
+            }
             else if (w > 0 && g->at_word_top &&
                      ((uint32_t)w == wbits || (L->machine == 100 && w == 32)) &&
                      (uint32_t)w == 8u * size)
+            {
                 f->placed = 1;
+            }
             /*
              * 8, 16 OR 32 BITS "= a component that starts on a byte" (ND-500): THE BYTES
              * FROM THAT BYTE ON
@@ -695,19 +798,23 @@ static void layout_record(const target_layout *L, fe_type *rec)
              *   g starts (the branch for w == 0; PKR05, c12).
              */
             else if (L->machine != 100 && on_byte && (w == 8 || w == 16) &&
-                     (uint32_t)w == 8u * size) {
+                     (uint32_t)w == 8u * size)
+            {
                 uint32_t gbytes = g->bit_width ? g->bit_width / 8u : g->size;
-                f->offset = f->offset + gbytes - size;  /* may wrap below 0: see above */
+                f->offset = f->offset + gbytes - size; /* may wrap below 0: see above */
                 f->placed = 1;
-            } else if (L->machine != 100 && on_byte && w == 32 && size == 4 &&
-                       g->bit_width == 0 && g->size == 1 && !g->same_as) {
+            }
+            else if (L->machine != 100 && on_byte && w == 32 && size == 4 && g->bit_width == 0 &&
+                     g->size == 1 && !g->same_as)
+            {
                 /* g is one byte of a pack word, reached as plain bytes (rule 5) */
-                f->offset = g->word_at;                 /* the pack word that holds g */
+                f->offset = g->word_at; /* the pack word that holds g */
                 f->placed = 1;
             }
             continue;
         }
-        if (!rec->packed) {
+        if (!rec->packed)
+        {
             pos = (pos + align - 1u) / align * align;
             f->offset = pos;
             f->size = size;
@@ -715,12 +822,14 @@ static void layout_record(const target_layout *L, fe_type *rec)
             pos += size;
             continue;
         }
-        if (w < 0 || (w == 0 && L->machine == 100 && f->type->kind == TY_ARRAY &&
-                      f->type->base && f->type->base->kind != TY_BYTE)) {
-            rec->rec_size = 0;                 /* not measured: see the limit above */
+        if (w < 0 || (w == 0 && L->machine == 100 && f->type->kind == TY_ARRAY && f->type->base &&
+                      f->type->base->kind != TY_BYTE))
+        {
+            rec->rec_size = 0; /* not measured: see the limit above */
             return;
         }
-        if (w == 0 || (uint32_t)w > wbits) {
+        if (w == 0 || (uint32_t)w > wbits)
+        {
             /* rule 3, and on the ND-100 the 32 bits that are two whole words */
             pos += (used + 7u) / 8u;
             pos = (pos + L->unit - 1u) / L->unit * L->unit;
@@ -733,18 +842,22 @@ static void layout_record(const target_layout *L, fe_type *rec)
             used = 0;
             continue;
         }
-        if (used + (uint32_t)w > wbits) {      /* rule 2 */
+        if (used + (uint32_t)w > wbits)
+        { /* rule 2 */
             pos += (used + 7u) / 8u;
             pos = (pos + L->unit - 1u) / L->unit * L->unit;
             used = 0;
         }
         f->at_word_top = used == 0;
         f->word_at = pos;
-        if (used % 8u == 0 && (uint32_t)w == 8u * size && (w == 8 || w == 16 ||
-                                                           (uint32_t)w == wbits)) {
-            f->offset = pos + used / 8u;       /* rule 5: plain bytes */
+        if (used % 8u == 0 && (uint32_t)w == 8u * size &&
+            (w == 8 || w == 16 || (uint32_t)w == wbits))
+        {
+            f->offset = pos + used / 8u; /* rule 5: plain bytes */
             f->size = size;
-        } else {
+        }
+        else
+        {
             f->offset = pos;
             f->size = wbytes;
             f->bit_width = (uint8_t)w;
@@ -753,7 +866,8 @@ static void layout_record(const target_layout *L, fe_type *rec)
         f->placed = 1;
         used += (uint32_t)w;
     }
-    if (rec->packed) {
+    if (rec->packed)
+    {
         pos += (used + 7u) / 8u;
         pos = (pos + L->unit - 1u) / L->unit * L->unit;
     }
@@ -770,11 +884,17 @@ static void place(parser *p, fe_sym *y, int no_storage)
     planc_result *res = p->res;
 
     if (y->kind != SY_VAR || p->sc->kind != SC_MODULE || no_storage || !y->type)
+    {
         return;
+    }
     if ((y->count == 0 && !y->empty) || !sym_size(p->lay, y, &size, &align))
+    {
         return;
+    }
     if (y->count)
-        size += fe_bytes_pad(p->lay, y);    /* ND-100: BYTES with an odd lowest index */
+    {
+        size += fe_bytes_pad(p->lay, y); /* ND-100: BYTES with an odd lowest index */
+    }
     /*
      * AN ARRAY OF RECORDS STARTS ON A MULTIPLE OF FOUR (ND-500)
      *
@@ -793,12 +913,17 @@ static void place(parser *p, fe_sym *y, int no_storage)
      *   as before. The ND-100 row is not touched: every data-element starts on a word
      *   there already.
      */
-    if (p->lay->machine == 500) {
+    if (p->lay->machine == 500)
+    {
         const fe_type *et = y->type;
         while (et && et->kind == TY_ARRAY)
+        {
             et = et->base;
+        }
         if (y->type->kind == TY_ARRAY && et && et->kind == TY_RECORD && align < 4u)
+        {
             align = 4u;
+        }
     }
     p->sc->data_size = (p->sc->data_size + align - 1u) / align * align;
     y->offset = p->sc->data_size;
@@ -807,7 +932,8 @@ static void place(parser *p, fe_sym *y, int no_storage)
     y->data_align = (uint8_t)align;
     p->sc->data_size += y->size;
     res->data = realloc(res->data, (res->ndata + 1) * sizeof *res->data);
-    if (!res->data) {
+    if (!res->data)
+    {
         fputs("libplancfe: out of memory\n", stderr);
         abort();
     }

@@ -73,31 +73,34 @@
  *           control   |  NL
  *           number    |
  */
-enum nrf_control_byte {
-    NRF_CTRL_NL_MASK       = 0x07, /* bits 2..0: NL, the length of the numeric field   */
-    NRF_CTRL_NUMBER_SHIFT  = 3,    /* the control number sits above the three NL bits  */
-    NRF_CTRL_NUMBER_MASK   = 0x1F, /* 5 bits, after the shift: 32 control numbers      */
-    NRF_NL_MAX             = 7,    /* NL is 3 bits, so the numeric field has 7 bytes at most */
-    NRF_NUM_SIGN_BIT       = 0x80  /* bit 7 of the FIRST numeric byte is the sign bit  */
+enum nrf_control_byte
+{
+    NRF_CTRL_NL_MASK = 0x07,     /* bits 2..0: NL, the length of the numeric field   */
+    NRF_CTRL_NUMBER_SHIFT = 3,   /* the control number sits above the three NL bits  */
+    NRF_CTRL_NUMBER_MASK = 0x1F, /* 5 bits, after the shift: 32 control numbers      */
+    NRF_NL_MAX = 7,              /* NL is 3 bits, so the numeric field has 7 bytes at most */
+    NRF_NUM_SIGN_BIT = 0x80      /* bit 7 of the FIRST numeric byte is the sign bit  */
 };
 
 /* Build the control byte of a group from its control number and NL. */
-#define NRF_CONTROL_BYTE(control, nl) \
-    ((uint8_t)(((unsigned)(control) << NRF_CTRL_NUMBER_SHIFT) | ((unsigned)(nl) & NRF_CTRL_NL_MASK)))
+#define NRF_CONTROL_BYTE(control, nl)                                                              \
+    ((uint8_t)(((unsigned)(control) << NRF_CTRL_NUMBER_SHIFT) |                                    \
+               ((unsigned)(nl) & NRF_CTRL_NL_MASK)))
 
 /*
  * The numeric bytes of BEG, in order (LM 8155-8214). A byte that is not there counts as
  * zero. Measured: PLANC-500 G writes two bytes (0, 2); NC-LIB writes three
  * (the bytes 00 01 04); no real file has more than three.
  */
-enum nrf_beg_numeric {
-    NRF_BEG_NUM_PRIORITY       = 0, /* 1st byte: real-time priority                       */
-    NRF_BEG_NUM_LANGUAGE       = 1, /* 2nd byte: language code, enum nrf_language          */
+enum nrf_beg_numeric
+{
+    NRF_BEG_NUM_PRIORITY = 0,       /* 1st byte: real-time priority                       */
+    NRF_BEG_NUM_LANGUAGE = 1,       /* 2nd byte: language code, enum nrf_language          */
     NRF_BEG_NUM_ADDRESS_LENGTH = 2, /* 3rd byte: address length, "must be 4, if used"
                                        (LM 8173)                                          */
-    NRF_BEG_NUM_MACHINE        = 3, /* 4th byte: target machine; no real file has it      */
-    NRF_BEG_NUM_OS             = 4, /* 5th byte: operating system; no real file has it    */
-    NRF_BEG_ADDRESS_LENGTH     = 4  /* the only address length there is: 4 bytes          */
+    NRF_BEG_NUM_MACHINE = 3,        /* 4th byte: target machine; no real file has it      */
+    NRF_BEG_NUM_OS = 4,             /* 5th byte: operating system; no real file has it    */
+    NRF_BEG_ADDRESS_LENGTH = 4      /* the only address length there is: 4 bytes          */
 };
 
 /*
@@ -105,16 +108,18 @@ enum nrf_beg_numeric {
  * Measured in the 12 real libraries: 1764 of 1786 END groups have NL 0 (no test), 22 have
  * NL 2. The checksum is the plain 16-bit sum of the bytes from BEG to END (link.c).
  */
-enum nrf_end {
-    NRF_END_NL_NO_TEST  = 0, /* no checksum test is made (what the compilers write)   */
-    NRF_END_NL_CHECKSUM = 2  /* a two-byte checksum, seen in 22 groups of the libraries */
+enum nrf_end
+{
+    NRF_END_NL_NO_TEST = 0, /* no checksum test is made (what the compilers write)   */
+    NRF_END_NL_CHECKSUM = 2 /* a two-byte checksum, seen in 22 groups of the libraries */
 };
 
 /*
  * The control numbers. The manual numbers them in octal (LM 8433-8488), so they are
  * written in octal here too and can be compared with the manual by eye.
  */
-enum nrf_control {
+enum nrf_control
+{
     NRF_NUL = 000, /* group ignored; NL must be 0                      LM 8145-8149 */
     NRF_BEG = 001, /* begin module                                     LM 8151-8216 */
     NRF_END = 002, /* end module, with a checksum of NL bytes          LM 8218-8229 */
@@ -150,27 +155,29 @@ enum nrf_control {
 };
 
 /* Subcontrol numbers of MIS, LM 8408-8415. */
-enum nrf_mis {
+enum nrf_mis
+{
     NRF_MIS_CGR0 = 0, /* start of a compound group */
     NRF_MIS_CGR1 = 1, /* end of a compound group   */
-    NRF_MIS_ADD  = 2,
-    NRF_MIS_SUB  = 3,
-    NRF_MIS_MUL  = 4,
-    NRF_MIS_DIV  = 5
+    NRF_MIS_ADD = 2,
+    NRF_MIS_SUB = 3,
+    NRF_MIS_MUL = 4,
+    NRF_MIS_DIV = 5
 };
 
 /* Language codes in the second numeric byte of BEG, LM 8158-8171. */
-enum nrf_language {
+enum nrf_language
+{
     NRF_LANG_ASSEMBLY = 0,
-    NRF_LANG_FORTRAN  = 1,
-    NRF_LANG_PLANC    = 2,
-    NRF_LANG_COBOL    = 3,
-    NRF_LANG_PASCAL   = 4,
-    NRF_LANG_SIMULA   = 5,
-    NRF_LANG_ADA      = 6,
-    NRF_LANG_CORAL    = 7,
-    NRF_LANG_C        = 8,
-    NRF_LANG_BASIC    = 9
+    NRF_LANG_FORTRAN = 1,
+    NRF_LANG_PLANC = 2,
+    NRF_LANG_COBOL = 3,
+    NRF_LANG_PASCAL = 4,
+    NRF_LANG_SIMULA = 5,
+    NRF_LANG_ADA = 6,
+    NRF_LANG_CORAL = 7,
+    NRF_LANG_C = 8,
+    NRF_LANG_BASIC = 9
 };
 
 /*
@@ -180,24 +187,28 @@ enum nrf_language {
  * program (code 2 -> bit 29), A0000000H for one that also took an assembly module
  * (code 0 -> bit 31). dom.h has the whole word (DOM_LANG_...).
  */
-enum { NRF_LANGUAGE_MASK_TOP_BIT = 31 };
-#define NRF_LANGUAGE_MASK_BIT(language) \
+enum
+{
+    NRF_LANGUAGE_MASK_TOP_BIT = 31
+};
+#define NRF_LANGUAGE_MASK_BIT(language)                                                            \
     ((uint32_t)1 << (NRF_LANGUAGE_MASK_TOP_BIT - (unsigned)(language)))
 
 /* One group, as cut out of the file. The pointers point into the file buffer. */
-typedef struct nrf_group {
-    size_t         offset;   /* where the control byte is in the file                      */
-    size_t         length;   /* bytes the whole group takes, raw LDN bytes included        */
-    unsigned       control;  /* enum nrf_control                                           */
-    unsigned       nl;       /* length of the numeric field, 0 to 7                        */
-    const uint8_t *num;      /* the NL numeric bytes, most significant first               */
-    int64_t        value;    /* the numeric field read as a signed number; 0 when NL is 0  */
-    uint64_t       uvalue;   /* the numeric field read as an unsigned number               */
-    int            has_sym;  /* 1 if this control number has a symbolic field              */
-    unsigned       sl;       /* length of the symbol, 0 to 255                             */
-    const uint8_t *sym;      /* the SL bytes of the symbol                                 */
-    size_t         nraw;     /* LDN only: how many raw bytes follow                        */
-    const uint8_t *raw;      /* LDN only: those bytes                                      */
+typedef struct nrf_group
+{
+    size_t offset;      /* where the control byte is in the file                      */
+    size_t length;      /* bytes the whole group takes, raw LDN bytes included        */
+    unsigned control;   /* enum nrf_control                                           */
+    unsigned nl;        /* length of the numeric field, 0 to 7                        */
+    const uint8_t *num; /* the NL numeric bytes, most significant first               */
+    int64_t value;      /* the numeric field read as a signed number; 0 when NL is 0  */
+    uint64_t uvalue;    /* the numeric field read as an unsigned number               */
+    int has_sym;        /* 1 if this control number has a symbolic field              */
+    unsigned sl;        /* length of the symbol, 0 to 255                             */
+    const uint8_t *sym; /* the SL bytes of the symbol                                 */
+    size_t nraw;        /* LDN only: how many raw bytes follow                        */
+    const uint8_t *raw; /* LDN only: those bytes                                      */
 } nrf_group;
 
 /*

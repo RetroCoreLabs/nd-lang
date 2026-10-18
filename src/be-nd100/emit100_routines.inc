@@ -66,7 +66,8 @@ static int frame_at(emitter *em, long offset)
      * is LDA ,B -173 ; STA I h (tests/oracle100 HN1, listing 512-513; emit100_on.inc). No
      * other word of the head is a place of the intermediate form. A word the front end
      * made lies where this back end put it (frame_peek in emit100.c). */
-    if (d == FRAME_NONE) {
+    if (d == FRAME_NONE)
+    {
         refuse(em, "a place in the frame that the B register does not reach (more than 250 "
                    "words of parameters and locals), or a word the front end made that no "
                    "statement has made yet");
@@ -81,11 +82,13 @@ static int frame_at(emitter *em, long offset)
 static void place_op(emitter *em, const char *op, const ir_expr *x)
 {
     char opi[36];
-    if (is_local(em, x)) {
+    if (is_local(em, x))
+    {
         insn(em, "%s ,b %d", op, frame_at(em, x->value));
         return;
     }
-    if (!is_global(em, x)) {
+    if (!is_global(em, x))
+    {
         refuse(em, "this kind of data-element (imported, or a part of one)");
         return;
     }
@@ -116,7 +119,9 @@ static int is_place(const emitter *em, const ir_expr *e)
 static void need_x(emitter *em)
 {
     if (em->x_frees)
+    {
         return;
+    }
     /* RULE: when A is known to hold FREES, X is loaded from A: COPY SA DX (146157B).
      * WHY: "OUTPUT(1,'I6',r1(0))" is ... COPY SX DA ; AAA 12 ; STA ,B -176 ; COPY SA DX ;
      * STZ ,X 6 (PE2 1115-1121): A was stored into FREES and nothing changed it since.
@@ -124,9 +129,13 @@ static void need_x(emitter *em)
      * LIMIT: a_var names FREES only straight after its store or load (emit100_regs.inc,
      * frame_var and regs_insn), so X gets the value LDX would load. */
     if (em->a_var != NULL && em->a_var == frame_var(em, B_FREES))
+    {
         insn(em, "copy sa dx");
+    }
     else
-        insn(em, "ldx ,b %d", B_FREES);     /* regs_insn: X is now known to hold FREES */
+    {
+        insn(em, "ldx ,b %d", B_FREES); /* regs_insn: X is now known to hold FREES */
+    }
 }
 
 /*
@@ -158,9 +167,13 @@ static void frees_add(emitter *em, int n)
     if (em->a_var != NULL && em->a_var == frame_var(em, B_FREES))
         ;
     else if (em->x_frees)
+    {
         insn(em, "copy sx da");
+    }
     else
+    {
         insn(em, "lda ,b %d", B_FREES);
+    }
     insn(em, "aaa %d", n);
     insn(em, "sta ,b %d", B_FREES);
     em->x_frees = 0;
@@ -173,10 +186,13 @@ static int routine_word(emitter *em, const ir_routine *rt)
     /* an imported routine: its name, a REF group at the word - "addone(gw) =: k" is ...
      * JPL I * with REF ADDONE there (tests/oracle100 MA1, listing 535 and 675;
      * emit100_mod.inc) */
-    if (rt->external) {
+    if (rt->external)
+    {
         char nm[MOD_NAME_MAX + 2];
         if (mod_name(em, rt->name, rt->alias, nm) == NULL)
-            return content_of(em, "0", NULL);   /* refused: the text is never written */
+        {
+            return content_of(em, "0", NULL); /* refused: the text is never written */
+        }
         return content_of(em, nm, NULL);
     }
     snprintf(w, sizeof w, "Lr%d", (int)(rt - em->unit->routines));
@@ -227,17 +243,22 @@ static int routine_word(emitter *em, const ir_routine *rt)
 static void call_routine(emitter *em, const ir_expr *e, int used)
 {
     const ir_routine *callee = e->callee;
-    const ir_expr    *in = e->a;
+    const ir_expr *in = e->a;
     int outer_at = em->block_at;
     int bump = 0, stored = 0, nback = 0, i;
     int in_temp = 0, in_waits = 0, in_last = 0, out_temp = 0, save, nested;
     int32_t v;
 
     if (used == 2)
-        em->call_kept = 0;      /* set at the end if the value waits in a word of its own */
+    {
+        em->call_kept = 0; /* set at the end if the value waits in a word of its own */
+    }
     if (em->why)
+    {
         return;
-    if (callee == NULL) {
+    }
+    if (callee == NULL)
+    {
         refuse(em, "a call through a routine pointer");
         return;
     }
@@ -250,21 +271,25 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
      * with whatever A holds, and the store takes the ARGUMENT (probes NP2, NP4, NP5, NP7
      * print 21, 22, 4 and 4 where the manual gives 42, 43, 8 and 7; BUGS.md nd100 D44). Ours
      * does not copy that and does not write another meaning: it is refused. */
-    if (e->b != NULL && callee->out_size != 0) {
+    if (e->b != NULL && callee->out_size != 0)
+    {
         refuse(em, "the value of a call through a routine pointer (PLANC-100 F writes wrong "
                    "code for it, BUGS.md nd100 D44)");
         return;
     }
-    if (e->b != NULL && (callee->standard || e->a != NULL || em->sub != NULL)) {
+    if (e->b != NULL && (callee->standard || e->a != NULL || em->sub != NULL))
+    {
         refuse(em, "a call through a routine pointer to a STANDARD routine, with an in-value "
                    "or inside a routine inside a routine (not measured, BUGS.md nd100 D2)");
         return;
     }
-    if (callee->standard) {
+    if (callee->standard)
+    {
         refuse(em, "a call of a STANDARD routine");
         return;
     }
-    if (e->leave_slot && (em->sub == NULL || e->leave_slot != em->sub->sub_slot)) {
+    if (e->leave_slot && (em->sub == NULL || e->leave_slot != em->sub->sub_slot))
+    {
         refuse(em, "a call inside a routine that is declared inside another one (BUGS.md "
                    "nd100 D2)");
         return;
@@ -279,12 +304,14 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
      * (NAB: COPY SX DA ; AAA 7 ; STA ,B -176 round the call inside the second argument of
      * an ordinary routine). */
     nested = callee->outer != NULL;
-    if (nested && callee->outer != em->rt) {
+    if (nested && callee->outer != em->rt)
+    {
         refuse(em, "a call of a routine that is declared inside another routine than the "
                    "one that calls it (BUGS.md nd100 D2)");
         return;
     }
-    if (nested && (callee->in_size == 4 || callee->out_size == 4)) {
+    if (nested && (callee->in_size == 4 || callee->out_size == 4))
+    {
         refuse(em, "a 32-bit value of a routine inside a routine (not measured, BUGS.md "
                    "nd100 D2)");
         return;
@@ -309,25 +336,30 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
     if ((callee->out_size != 0 && callee->out_size != 2 && callee->out_size != 4) ||
         (in != NULL && callee->in_size == 4 && !(in->size == 4 && long_is_value(in))) ||
         (in != NULL && callee->in_size != 4 &&
-         (callee->in_size != 2 || (in->size != 2 && !rec_is_address(in, 1))))) {
+         (callee->in_size != 2 || (in->size != 2 && !rec_is_address(in, 1)))))
+    {
         refuse(em, "a call with an in-value or out-value that is not one word or a 32-bit "
                    "value");
         return;
     }
-    for (i = 0; i < e->nargs; i++) {
+    for (i = 0; i < e->nargs; i++)
+    {
         const ir_arg *a = &e->args[i];
         if (nested && (a->mode == IRA_DESC || a->size != 2 || a->e == NULL ||
-                       (a->e->size != 2 && !(a->mode == IRA_VALUE && rec_is_address(a->e, 1))))) {
+                       (a->e->size != 2 && !(a->mode == IRA_VALUE && rec_is_address(a->e, 1)))))
+        {
             refuse(em, "an array, BYTES, text or 32-bit parameter of a routine inside a "
                        "routine (not measured, BUGS.md nd100 D2)");
             return;
         }
-        if (a->mode == IRA_DESC) {
+        if (a->mode == IRA_DESC)
+        {
             /* an array, BYTES or a text: three words, written by desc_arg()
              * (emit100_data.inc; tests/oracle100 DA3 647-654), which refuses the kinds
              * that are not built */
             if (a->size != 6 || a->offset % 2u != 0 || a->offset / 2u < (uint32_t)X_PARAM ||
-                a->offset / 2u > 125u) {
+                a->offset / 2u > 125u)
+            {
                 refuse(em, "an array parameter that is not three words of the stack element");
                 return;
             }
@@ -340,9 +372,12 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
          * which is not built. */
         if (a->mode != IRA_REF && a->size == 4 && a->offset % 2u == 0 &&
             a->offset / 2u >= (uint32_t)X_PARAM && a->offset / 2u <= 126u && a->e != NULL &&
-            a->e->size == 4 && long_is_value(a->e)) {
-            if (a->mode == IRA_WRITE || a->mode == IRA_READWRITE) {
-                if (!long_is_place(a->e)) {
+            a->e->size == 4 && long_is_value(a->e))
+        {
+            if (a->mode == IRA_WRITE || a->mode == IRA_READWRITE)
+            {
+                if (!long_is_place(a->e))
+                {
                     refuse(em, "a 32-bit WRITE parameter that is not a data-element of the "
                                "module or of the routine");
                     return;
@@ -350,7 +385,9 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
                 nback++;
             }
             if (a->mode != IRA_WRITE)
+            {
                 stored++;
+            }
             continue;
         }
         /* RULE: an INTEGER4 data-element as an argument of an INTEGER WRITE parameter is
@@ -361,7 +398,8 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
          * (long_is_place); READ WRITE would load the low word first, which was not measured. */
         if (a->mode == IRA_WRITE && a->size == 2 && a->offset % 2u == 0 &&
             a->offset / 2u >= (uint32_t)X_PARAM && a->offset / 2u <= 127u && a->e != NULL &&
-            a->e->size == 4 && long_is_place(a->e)) {
+            a->e->size == 4 && long_is_place(a->e))
+        {
             nback++;
             continue;
         }
@@ -369,12 +407,15 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
          * the intermediate form hands over in four bytes (emit100_rec.inc) */
         if (a->mode == IRA_REF || a->size != 2 || a->offset % 2u != 0 ||
             a->offset / 2u < (uint32_t)X_PARAM || a->offset / 2u > 127u || a->e == NULL ||
-            (a->e->size != 2 && !(a->mode == IRA_VALUE && rec_is_address(a->e, 1)))) {
+            (a->e->size != 2 && !(a->mode == IRA_VALUE && rec_is_address(a->e, 1))))
+        {
             refuse(em, "a parameter that is not one word");
             return;
         }
-        if (a->mode == IRA_WRITE || a->mode == IRA_READWRITE) {
-            if (!is_place(em, a->e)) {
+        if (a->mode == IRA_WRITE || a->mode == IRA_READWRITE)
+        {
+            if (!is_place(em, a->e))
+            {
                 refuse(em, "a WRITE parameter that is not a 16-bit data-element of the "
                            "module or of the routine");
                 return;
@@ -382,37 +423,51 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
             nback++;
         }
         if (a->mode != IRA_WRITE)
+        {
             stored++;
+        }
     }
 
     /* 1 */
-    if (outer_at > X_PARAM) {
+    if (outer_at > X_PARAM)
+    {
         bump = outer_at;
         frees_add(em, bump);
     }
     em->block_at = 0;
 
     /* 2 */
-    if (in != NULL && callee->in_size == 4) {
+    if (in != NULL && callee->in_size == 4)
+    {
         /* a 32-bit in-value: a constant or a data-element is loaded last, anything else
          * is worked out first and waits in two words if arguments follow */
         int32_t cv;
         if (long_const(in, &cv) || long_is_place(in))
+        {
             in_last = 1;
-        else {
+        }
+        else
+        {
             long_eval(em, in);
-            if (stored) {
+            if (stored)
+            {
                 in_temp = slot_get(em, 2);
                 in_waits = 1;
                 insn(em, "std ,b %d", in_temp);
             }
         }
-    } else if (in != NULL) {
+    }
+    else if (in != NULL)
+    {
         if (is_simple(em, in) || rec_is_address(in, 1))
-            in_last = 1;                /* "r1 inr" is LDA * ; JPL I (DR3 1030-1031) */
-        else {
+        {
+            in_last = 1; /* "r1 inr" is LDA * ; JPL I (DR3 1030-1031) */
+        }
+        else
+        {
             eval(em, in);
-            if (stored) {
+            if (stored)
+            {
                 in_temp = temp_get(em);
                 in_waits = 1;
                 insn(em, "sta ,b %d", in_temp);
@@ -422,17 +477,22 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
 
     /* 3 */
     stored = 0;
-    for (i = 0; i < e->nargs && !em->why; i++) {
+    for (i = 0; i < e->nargs && !em->why; i++)
+    {
         const ir_arg *a = &e->args[i];
         int k = (int)(a->offset / 2u);
         if (a->mode == IRA_WRITE)
+        {
             continue;
-        if (a->mode == IRA_DESC) {          /* three words: emit100_data.inc */
+        }
+        if (a->mode == IRA_DESC)
+        { /* three words: emit100_data.inc */
             desc_arg(em, a->e, k);
             stored++;
             continue;
         }
-        if (a->size == 4) {                 /* two words: emit100_long.inc */
+        if (a->size == 4)
+        { /* two words: emit100_long.inc */
             em->block_at = k;
             long_eval(em, a->e);
             em->block_at = 0;
@@ -443,25 +503,38 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         }
         if ((is_const(a->e, &v) && (int16_t)v == 0) ||
             (is_place(em, a->e) && em->z_var != NULL && em->z_var == place_var(em, a->e) &&
-             em->a_var != em->z_var)) {
+             em->a_var != em->z_var))
+        {
             /* the constant 0, or a data-element that STZ just set to 0: "0 =: a ; v(a)"
              * is STZ I a ; LDX ,B -176 ; STZ ,X 6 (RZ01; regs_z) */
-            if (nested) {
+            if (nested)
+            {
                 insn(em, "stz ,b %d", frame_at(em, (long)a->offset));
-            } else {
+            }
+            else
+            {
                 need_x(em);
                 insn(em, "stz ,x %d", k);
             }
-        } else {
+        }
+        else
+        {
             em->block_at = nested ? 0 : k;
-            if (rec_is_address(a->e, 1))    /* "suma(r1)" is LDA * ; LDX ,B -176 ; STA ,X */
-                rec_addr_eval(em, a->e);    /* 6 (DR3 616-620; emit100_rec.inc)           */
+            if (rec_is_address(a->e, 1)) /* "suma(r1)" is LDA * ; LDX ,B -176 ; STA ,X */
+            {
+                rec_addr_eval(em, a->e); /* 6 (DR3 616-620; emit100_rec.inc)           */
+            }
             else
+            {
                 eval(em, a->e);
+            }
             em->block_at = 0;
-            if (nested) {
+            if (nested)
+            {
                 insn(em, "sta ,b %d", frame_at(em, (long)a->offset));
-            } else {
+            }
+            else
+            {
                 need_x(em);
                 insn(em, "sta ,x %d", k);
             }
@@ -469,43 +542,67 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         stored++;
     }
     if (em->why)
+    {
         return;
+    }
 
     /* 2, the end of it */
-    if (in_waits && callee->in_size == 4) {
+    if (in_waits && callee->in_size == 4)
+    {
         insn(em, "ldd ,b %d", in_temp);
         slot_free(em, in_temp);
-    } else if (in_waits) {
+    }
+    else if (in_waits)
+    {
         insn(em, "lda ,b %d", in_temp);
         temp_put(em);
-    } else if (in_last) {
+    }
+    else if (in_last)
+    {
         if (callee->in_size == 4)
+        {
             long_eval(em, in);
+        }
         else if (rec_is_address(in, 1))
+        {
             rec_addr_eval(em, in);
+        }
         else
+        {
             eval(em, in);
+        }
     }
 
     /* 4, 5 */
-    if (e->b != NULL) {
+    if (e->b != NULL)
+    {
         const ir_expr *ptr = e->b->kind == IRX_WIDEN ? e->b->a : e->b;
         if (ptr->size == 2 && is_place(em, ptr))
-            place_op(em, "ldx", ptr);                   /* LDX I rp */
-        else if (ptr->size == 2 && !has_store(ptr)) {
+        {
+            place_op(em, "ldx", ptr); /* LDX I rp */
+        }
+        else if (ptr->size == 2 && !has_store(ptr))
+        {
             eval(em, ptr);
             insn(em, "copy sa dx");
-        } else {
+        }
+        else
+        {
             refuse(em, "this kind of routine pointer (not measured, BUGS.md nd100 D2)");
             return;
         }
         insn(em, "jpl ,x 0");
-    } else if (callee == em->rt) {
+    }
+    else if (callee == em->rt)
+    {
         item *it = new_item(em, IT_JUMP);
         it->n = em->self_label;
         it->call = 1;
-    } else
+    }
+    else
+    {
         ref(em, "jpl i", routine_word(em, callee));
+    }
     /* the word behind the call: JPL I (5ERET, or JPL to the handler in force
      * (emit100_on.inc, error_exit; tests/oracle100 HN1, listing 520-521) */
     error_exit(em, e->handler);
@@ -513,29 +610,38 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
 
     /* 6, 7 */
     save = callee->out_size != 0 && (nback != 0 || bump != 0);
-    if (save && callee->out_size == 4) {
+    if (save && callee->out_size == 4)
+    {
         out_temp = slot_get(em, 2);
         insn(em, "std ,b %d", out_temp);
-    } else if (save) {
+    }
+    else if (save)
+    {
         out_temp = temp_get(em);
         insn(em, "sta ,b %d", out_temp);
     }
-    for (i = 0; i < e->nargs && !em->why; i++) {
+    for (i = 0; i < e->nargs && !em->why; i++)
+    {
         const ir_arg *a = &e->args[i];
         if (a->mode != IRA_WRITE && a->mode != IRA_READWRITE)
+        {
             continue;
-        if (nested) {                       /* NA3: LDA ,B p ; STA I loc */
+        }
+        if (nested)
+        { /* NA3: LDA ,B p ; STA I loc */
             insn(em, "lda ,b %d", frame_at(em, (long)a->offset));
             place_op(em, "sta", a->e);
             continue;
         }
         need_x(em);
-        if (a->size == 4) {                 /* LE 627-633: LDD ,X 6 ; STD I g4 */
+        if (a->size == 4)
+        { /* LE 627-633: LDD ,X 6 ; STD I g4 */
             insn(em, "ldd ,x %d", (int)(a->offset / 2u));
             long_place_op(em, "std", a->e);
             continue;
         }
-        if (a->size == 2 && a->e->size == 4) {      /* TY09: the word, widened, into both words */
+        if (a->size == 2 && a->e->size == 4)
+        { /* TY09: the word, widened, into both words */
             insn(em, "lda ,x %d", (int)(a->offset / 2u));
             insn(em, ".word " WORD_SAD_SHR_16);
             long_place_op(em, "std", a->e);
@@ -545,19 +651,32 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         place_op(em, "sta", a->e);
     }
     if (bump)
+    {
         frees_add(em, -bump);
-    if (save && callee->out_size == 4) {
+    }
+    if (save && callee->out_size == 4)
+    {
         if (used)
+        {
             insn(em, "ldd ,b %d", out_temp);
+        }
         slot_free(em, out_temp);
-    } else if (save) {
+    }
+    else if (save)
+    {
         if (used == 1)
+        {
             insn(em, "lda ,b %d", out_temp);
+        }
         /* used == 2: the caller takes the word the value waits in and gives it back */
         if (used == 2)
+        {
             em->call_kept = out_temp;
+        }
         else
+        {
             temp_put(em);
+        }
     }
     em->block_at = outer_at;
 }
@@ -587,7 +706,9 @@ static void both_wait(emitter *em, const ir_expr *a, const ir_expr *b, const cha
     insn(em, "sta ,b %d", t2);
     insn(em, "lda ,b %d", t1);
     if (between)
+    {
         insn(em, "%s", between);
+    }
     insn(em, "%s ,b %d", op, t2);
     temp_put(em);
     temp_put(em);
@@ -600,17 +721,22 @@ static int is_zero_store(const emitter *em, const ir_expr *e)
 {
     int32_t v;
     if (e->kind != IRX_STORE || e->size != 2 || !is_place(em, e->b))
+    {
         return 0;
+    }
     if (is_const(e->a, &v))
+    {
         return (int16_t)v == 0;
+    }
     /* RULE: a data-element that was just set to 0 with STZ is stored as STZ.
      * WHY: "0 =: a ; a =: b" is STZ I a ; STZ I b, and "0 =: a ; a =: b ; b =: c" three
      * STZ (RZ01; byte-rules.md 1.11; emit100_regs.inc, regs_z).
      * LIMIT: z_var names a data-element only between its STZ and the next store into
      * it, call or label, so the value stored is 0 either way. */
     if (is_place(em, e->a))
-        return em->z_var != NULL && em->z_var == place_var(em, e->a) &&
-               em->a_var != em->z_var;
+    {
+        return em->z_var != NULL && em->z_var == place_var(em, e->a) && em->a_var != em->z_var;
+    }
     return is_zero_store(em, e->a);
 }
 
@@ -625,9 +751,13 @@ static int is_zero_store(const emitter *em, const ir_expr *e)
 static int store_zero(emitter *em, const ir_expr *e)
 {
     if (!is_zero_store(em, e))
+    {
         return 0;
+    }
     if (e->a->kind == IRX_STORE)
+    {
         store_zero(em, e->a);
+    }
     place_op(em, "stz", e->b);
     return 1;
 }
@@ -637,14 +767,20 @@ static int store_zero(emitter *em, const ir_expr *e)
 static void eval_16_of_4(emitter *em, const ir_expr *e, const char *what)
 {
     int32_t v;
-    if (is_const(e, &v) && v >= -32768 && v <= 32767) {
+    if (is_const(e, &v) && v >= -32768 && v <= 32767)
+    {
         if (v >= -128 && v <= 127)
+        {
             insn(em, "saa %d", (int)v);
+        }
         else
+        {
             ref(em, "lda", constant_word(em, v));
+        }
         return;
     }
-    if (as_16(e) == NULL) {
+    if (as_16(e) == NULL)
+    {
         refuse(em, what);
         return;
     }
@@ -673,14 +809,16 @@ static void eval_16_of_4(emitter *em, const ir_expr *e, const char *what)
 static void loop_step(emitter *em, const ir_stmt *s, int down)
 {
     int32_t v;
-    if (s->e == NULL || s->e2 == NULL || !is_place(em, s->e)) {
+    if (s->e == NULL || s->e2 == NULL || !is_place(em, s->e))
+    {
         refuse(em, "FOR with a control variable that is not a 16-bit data-element");
         return;
     }
     /* no load when X is known to hold the control variable: the last statement of the
      * loop used it as an index (emit100_idx.inc; "i * 3 =: garr(i)" then COPY AD1 SX DA ;
      * STA I i, tests/oracle100 EL1) */
-    if (!(place_var(em, s->e) != NULL && idx_x_holds(em, place_var(em, s->e)))) {
+    if (!(place_var(em, s->e) != NULL && idx_x_holds(em, place_var(em, s->e))))
+    {
         /* RULE: X is made from A when A is known to hold the control variable, as for an
          * index (index_to_x): "FOR i ... DO i =: q(0) ENDFOR" with q an array of the
          * routine ends with STA ,X I ,B q ; COPY SA DX ; COPY AD1 SX DA (tests/oracle100
@@ -690,23 +828,38 @@ static void loop_step(emitter *em, const ir_stmt *s, int down)
          * variable at the step (a load as the last statement) go the same way here and
          * were not measured: "LDA i" is not the last thing a body ends with in any probe. */
         if (place_var(em, s->e) != NULL && em->a_var == place_var(em, s->e))
+        {
             insn(em, "copy sa dx");
+        }
         else
+        {
             place_op(em, "ldx", s->e);
+        }
     }
-    if (down) {
+    if (down)
+    {
         insn(em, "copy sx da");
         insn(em, "aaa -1");
-    } else
+    }
+    else
+    {
         insn(em, "copy ad1 sx da");
+    }
     place_op(em, "sta", s->e);
     if (is_const(s->e2, &v) && (int16_t)v >= -128 && (int16_t)v <= 127)
+    {
         insn(em, "sat %d", (int16_t)v);
+    }
     else if (is_const(s->e2, &v))
+    {
         ref(em, "ldt", constant_word(em, v));
+    }
     else if (is_place(em, s->e2))
+    {
         place_op(em, "ldt", s->e2);
-    else {
+    }
+    else
+    {
         refuse(em, "FOR with a limit that is not a 16-bit value");
         return;
     }
@@ -727,20 +880,29 @@ static void routine_return(emitter *em, const ir_stmt *s)
 {
     /* the size of the out-value: a routine inside a routine has its own (emit_sub) */
     const unsigned out_size = em->sub != NULL ? em->sub->out_size : em->rt->out_size;
-    if (s->e) {
+    if (s->e)
+    {
         /* a record out-value is the address of the record, one word: "lr RETURN" is COPY
          * SB DA ; AAA -170 ; JPL I (5LEAV (DR3 552-554; emit100_rec.inc) */
         /* a 32-bit out-value is in A,D: "t RETURN" is LDD ,B t ; JPL I (5LEAV (LE 502-503),
          * "0 RETURN" LDD * (0 0) ; JPL I (LQ 514-515; emit100_long.inc) */
         if (out_size == 4 && s->e->size == 4 && long_is_value(s->e))
+        {
             long_eval(em, s->e);
-        else if (out_size != 2 || (s->e->size != 2 && !rec_is_address(s->e, 1))) {
+        }
+        else if (out_size != 2 || (s->e->size != 2 && !rec_is_address(s->e, 1)))
+        {
             refuse(em, "RETURN of a value that is not one word or a 32-bit value");
             return;
-        } else if (rec_is_address(s->e, 1))
+        }
+        else if (rec_is_address(s->e, 1))
+        {
             rec_addr_eval(em, s->e);
+        }
         else
+        {
             eval(em, s->e);
+        }
     }
     /* RULE: the call of 5LEAV leaves the register memory as it was.
      * WHY: "IF p = 0 THEN RETURN ENDIF ; p + 1 =: g" is LDA ,B p ; JAF ; JPL I (5LEAV ;
@@ -757,8 +919,9 @@ static void routine_return(emitter *em, const ir_stmt *s)
      * jumps, which can only forget more. */
     {
         const ir_var *ra = em->a_var, *rt = em->t_var, *rz = em->z_var, *rd = em->d_var;
-        int           rx = em->x_frees;
-        if (s->kind == IRS_SUB_RETURN) {
+        int rx = em->x_frees;
+        if (s->kind == IRS_SUB_RETURN)
+        {
             /* the end of a routine inside a routine: X := the return address kept in
              * the frame, back to the word after the call + 1 (NA2 464-465: LDX ,B -170 ;
              * JMP ,X 1). The registers are treated as behind the call of 5LEAV (the rule
@@ -790,7 +953,8 @@ static void routine_return(emitter *em, const ir_stmt *s)
  * 12243, 12268). */
 static void routine_erreturn(emitter *em, const ir_stmt *s)
 {
-    if (em->rt->is_main || s->e == NULL) {
+    if (em->rt->is_main || s->e == NULL)
+    {
         refuse(em, "ERRETURN in the main program or without a value");
         return;
     }
@@ -825,40 +989,56 @@ static int end_walk(const emitter *em, const ir_routine *rt, const ir_stmt *firs
     int live = 1, changed;
 
     if (reached == NULL)
+    {
         return 1;
-    do {
+    }
+    do
+    {
         changed = 0;
         live = 1;
-        for (s = first; s != stop; s = s->next) {
+        for (s = first; s != stop; s = s->next)
+        {
             const ir_stmt *skip = sub_skip(em, rt, s);
-            if (skip != NULL) {
+            if (skip != NULL)
+            {
                 s = skip;
                 continue;
             }
-            switch (s->kind) {
+            switch (s->kind)
+            {
             case IRS_LABEL:
                 if (reached[s->label])
+                {
                     live = 1;
+                }
                 break;
-            case IRS_JUMP: case IRS_JUMP_IF: case IRS_JUMP_UNLESS:
-            case IRS_LOOP_UP: case IRS_LOOP_DOWN:
-                if (live && !reached[s->label]) {
+            case IRS_JUMP:
+            case IRS_JUMP_IF:
+            case IRS_JUMP_UNLESS:
+            case IRS_LOOP_UP:
+            case IRS_LOOP_DOWN:
+                if (live && !reached[s->label])
+                {
                     reached[s->label] = 1;
                     changed = 1;
                 }
                 if (s->kind == IRS_JUMP)
+                {
                     live = 0;
+                }
                 break;
-            case IRS_RETURN: case IRS_ERRETURN:
+            case IRS_RETURN:
+            case IRS_ERRETURN:
                 live = 0;
                 break;
             /* a handler (emit100_on.inc): control never runs into it, it is jumped
              * round (ir.h, IRS_SUB_ENTRY); its body is run after a call that failed, and
              * its end goes back to that call - never on to the code behind the ENDON */
             case IRS_SUB_ENTRY:
-                if (s->e == NULL) {
+                if (s->e == NULL)
+                {
                     free(reached);
-                    return 1;           /* not a handler: not compiled, refused elsewhere */
+                    return 1; /* not a handler: not compiled, refused elsewhere */
                 }
                 live = 1;
                 break;
@@ -869,7 +1049,7 @@ static int end_walk(const emitter *em, const ir_routine *rt, const ir_stmt *firs
                 break;
             case IRS_SUB_CALL:
                 free(reached);
-                return 1;               /* not compiled for the ND-100; refused elsewhere */
+                return 1; /* not compiled for the ND-100; refused elsewhere */
             default:
                 break;
             }
@@ -919,10 +1099,16 @@ static const ir_routine *sub_routine_of(const emitter *em, const ir_routine *rt,
 {
     size_t i;
     if (entry == NULL || entry->kind != IRS_SUB_ENTRY || entry->e != NULL)
+    {
         return NULL;
+    }
     for (i = 0; i < em->unit->nroutines; i++)
+    {
         if (em->unit->routines[i].outer == rt && em->unit->routines[i].sub_label == entry->label)
+        {
             return &em->unit->routines[i];
+        }
+    }
     return NULL;
 }
 
@@ -932,17 +1118,25 @@ static const ir_routine *sub_region(const emitter *em, const ir_routine *rt, con
                                     const ir_stmt **end)
 {
     const ir_routine *sub;
-    const ir_stmt    *t;
-    int               depth = 0;
+    const ir_stmt *t;
+    int depth = 0;
     if (s->kind != IRS_JUMP || s->next == NULL)
+    {
         return NULL;
+    }
     sub = sub_routine_of(em, rt, s->next);
     if (sub == NULL)
+    {
         return NULL;
-    for (t = s->next; t != NULL; t = t->next) {
+    }
+    for (t = s->next; t != NULL; t = t->next)
+    {
         if (t->kind == IRS_SUB_ENTRY)
+        {
             depth++;
-        else if (t->kind == IRS_SUB_END && --depth == 0) {
+        }
+        else if (t->kind == IRS_SUB_END && --depth == 0)
+        {
             *end = t;
             return sub;
         }
@@ -956,9 +1150,13 @@ static const ir_stmt *sub_skip(const emitter *em, const ir_routine *rt, const ir
 {
     const ir_stmt *end;
     if (sub_region(em, rt, s, &end) == NULL)
+    {
         return NULL;
+    }
     if (end->next != NULL && end->next->kind == IRS_LABEL && end->next->label == s->label)
+    {
         return end->next;
+    }
     return end;
 }
 
@@ -967,18 +1165,23 @@ static const ir_stmt *sub_skip(const emitter *em, const ir_routine *rt, const ir
 static void print_texts(emitter *em)
 {
     size_t i;
-    for (i = em->first_text; i < ntexts; i++) {
+    for (i = em->first_text; i < ntexts; i++)
+    {
         uint32_t k;
-        if (texts[i].table) {
+        if (texts[i].table)
+        {
             /* the table of a CASE: the address of the group of each value (emit100_case.inc) */
             const case_table *ct = &ctabs[texts[i].table - 1];
             out(em, "Lb%d:\n", texts[i].table - 1);
             for (k = 0; k < texts[i].len; k++)
+            {
                 out(em, "\t.word Ll%d\n", ct->labels[k] + em->ll_base);
+            }
             continue;
         }
         out(em, "Lt%d:\n", (int)i);
-        for (k = 0; k < texts[i].len; k += 2) {
+        for (k = 0; k < texts[i].len; k += 2)
+        {
             unsigned hi = (unsigned char)texts[i].text[k];
             unsigned lo = k + 1 < texts[i].len ? (unsigned char)texts[i].text[k + 1] : 0u;
             out(em, "\t.word 0x%04x\n", (hi << 8) | lo);
@@ -990,17 +1193,27 @@ static void print_texts(emitter *em)
  * its texts. */
 static long routine_end(const emitter *em, long start)
 {
-    long   end = start;
+    long end = start;
     size_t i;
     for (i = 0; i < em->nitems; i++)
+    {
         if (em->items[i].kind != IT_LABEL && em->items[i].kind != IT_BREAK &&
             em->items[i].addr + 1 > end)
+        {
             end = em->items[i].addr + 1;
+        }
+    }
     for (i = 0; i < em->nentries; i++)
+    {
         if (em->entries[i].addr + entry_words(em, &em->entries[i]) > end)
+        {
             end = em->entries[i].addr + entry_words(em, &em->entries[i]);
+        }
+    }
     for (i = em->first_text; i < ntexts; i++)
+    {
         end += texts[i].table ? (long)texts[i].len : ((long)texts[i].len + 1) / 2;
+    }
     return end;
 }
 
@@ -1009,20 +1222,21 @@ static long routine_end(const emitter *em, long start)
  * that wait. Returns 0 and refuses if the frame is not whole words. */
 static int set_routine(emitter *em, const ir_routine *rt)
 {
-    if (rt->frame_size < 2u * (uint32_t)X_PARAM || rt->frame_size % 2u != 0) {
+    if (rt->frame_size < 2u * (uint32_t)X_PARAM || rt->frame_size % 2u != 0)
+    {
         refuse(em, "a routine whose frame is not whole words");
         return 0;
     }
     em->rt = rt;
     em->frame_words = (int)(rt->frame_size / 2u) - X_PARAM;
     em->temps = em->max_temps = 0;
-    em->ntslots = em->ntstack = 0;      /* the words for values that wait (slot_get) */
-    on_reset(em);                       /* emit100_on.inc: the handlers, and frame_words
+    em->ntslots = em->ntstack = 0; /* the words for values that wait (slot_get) */
+    on_reset(em);                  /* emit100_on.inc: the handlers, and frame_words
                                            as it is in front of the first statement */
-    arrays_reset(em);                   /* emit100_arrays.inc: the arrays of the routine */
-    em->ncase_pend = 0;                 /* emit100_case.inc */
+    arrays_reset(em);              /* emit100_arrays.inc: the arrays of the routine */
+    em->ncase_pend = 0;            /* emit100_case.inc */
     em->case_skip = NULL;
-    em->lpend = NULL;                   /* emit100_long.inc */
+    em->lpend = NULL; /* emit100_long.inc */
     em->d_var = em->d_before = NULL;
     em->x_frees = 0;
     em->block_at = 0;
@@ -1052,12 +1266,15 @@ static void finish_routine(emitter *em)
 static int begin_routine(emitter *em, const ir_routine *rt)
 {
     if (!set_routine(em, rt))
+    {
         return 0;
-    em->self_label = rt->nlabels;       /* one label more than the routine has: its entry */
+    }
+    em->self_label = rt->nlabels; /* one label more than the routine has: its entry */
     em->nlabels = rt->nlabels + 1;
     free(em->label_addr);
     em->label_addr = (long *)calloc((size_t)rt->nlabels + 2u, sizeof *em->label_addr);
-    if (em->label_addr == NULL) {
+    if (em->label_addr == NULL)
+    {
         refuse(em, "out of memory");
         return 0;
     }
@@ -1068,28 +1285,33 @@ static int begin_routine(emitter *em, const ir_routine *rt)
  * the return, then its own list of words and its texts. Returns the address after it. The
  * entry label is the "Lr" name of the routine's record: the call of the routine round it
  * goes through a word with that name (routine_word), as for any routine. */
-static long emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub,
-                     const ir_stmt *entry, const ir_stmt *end, long start)
+static long emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub, const ir_stmt *entry,
+                     const ir_stmt *end, long start)
 {
     const ir_stmt *s, *last = NULL;
 
-    if (rt->hidden != NULL) {
+    if (rt->hidden != NULL)
+    {
         refuse(em, "a routine inside a routine that has a handler, a FOR over a list or a "
                    "value of a store into BYTES (not measured, BUGS.md nd100 D2)");
         return start;
     }
-    if (rt->arrays != NULL) {
+    if (rt->arrays != NULL)
+    {
         refuse(em, "a routine inside a routine that has an array declared in it (not "
                    "measured, BUGS.md nd100 D2)");
         return start;
     }
-    if ((sub->in_size != 0 && sub->in_size != 2) || (sub->out_size != 0 && sub->out_size != 2)) {
+    if ((sub->in_size != 0 && sub->in_size != 2) || (sub->out_size != 0 && sub->out_size != 2))
+    {
         refuse(em, "a routine inside a routine with a value that is not one word (not "
                    "measured, BUGS.md nd100 D2)");
         return start;
     }
     if (!begin_routine(em, rt))
+    {
         return start;
+    }
     /* RULE: the words an inner routine uses for values that wait are not given back, and
      * everything the front end laid out behind that inner routine moves up by them.
      * WHY: NAE: the inner routine's (m + 1) * (m - 1) waits in -165 and the outer
@@ -1109,33 +1331,46 @@ static long emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub,
     em->sub = sub;
     insn(em, "copy sl dx");
     insn(em, "stx ,b %d", frame_at(em, (long)entry->slot));
-    if (sub->in_slot >= 0)              /* NA9: the in-value into its word, STA ,B -167 */
+    if (sub->in_slot >= 0) /* NA9: the in-value into its word, STA ,B -167 */
+    {
         insn(em, "sta ,b %d", frame_at(em, sub->in_slot));
+    }
     for (s = entry->next; s != end; s = s->next)
+    {
         if (s->kind == IRS_SUB_RETURN && s->next == end)
+        {
             last = s;
-    for (s = entry->next; s != end && !em->why; s = s->next) {
-        if (s == last) {
+        }
+    }
+    for (s = entry->next; s != end && !em->why; s = s->next)
+    {
+        if (s == last)
+        {
             /* the return the front end puts at the end: written only when control can
              * reach it (NAA) */
             if (!end_walk(em, rt, entry->next, last))
+            {
                 break;
+            }
         }
         new_item(em, IT_BREAK);
         statement(em, s);
     }
-    if (em->why) {
+    if (em->why)
+    {
         em->sub = NULL;
         return start;
     }
-    if (em->max_frame > em->pool_base && em->nshift < (int)(sizeof em->shift / sizeof em->shift[0])) {
+    if (em->max_frame > em->pool_base && em->nshift < (int)(sizeof em->shift / sizeof em->shift[0]))
+    {
         em->shift[em->nshift].from = (long)sub->frame_size;
         em->shift[em->nshift].words = em->max_frame - em->pool_base;
         em->nshift++;
         em->sub_cum += em->max_frame - em->pool_base;
     }
     settle(em, start);
-    if (em->why) {
+    if (em->why)
+    {
         em->sub = NULL;
         return start;
     }
@@ -1155,10 +1390,13 @@ static long emit_subs(emitter *em, const ir_routine *rt, long start)
     const ir_stmt *s, *end;
     em->nshift = 0;
     em->sub_cum = 0;
-    for (s = rt->body; s && !em->why; s = s->next) {
+    for (s = rt->body; s && !em->why; s = s->next)
+    {
         const ir_routine *sub = sub_region(em, rt, s, &end);
         if (sub == NULL)
+        {
             continue;
+        }
         start = emit_sub(em, rt, sub, s->next, end, start);
         s = end;
     }
@@ -1171,40 +1409,51 @@ static long emit_routine(emitter *em, const ir_routine *rt, long start)
 {
     const ir_stmt *s;
 
-    if (rt->external)           /* IMPORT: no code here (emit100_mod.inc) */
+    if (rt->external) /* IMPORT: no code here (emit100_mod.inc) */
+    {
         return start;
-    if (rt->standard) {
+    }
+    if (rt->standard)
+    {
         refuse(em, "a STANDARD routine");
         return start;
     }
     if (rt->stack != NULL &&
         (rt->stack->external || !rt->stack->is_array || rt->stack->lower != 0 ||
          rt->stack->elem_size != 2 || rt->param_bytes % 2u != 0 || rt->arrays != NULL ||
-         rt->in_size == 4 || em->sub != NULL)) {
+         rt->in_size == 4 || em->sub != NULL))
+    {
         refuse(em, "INISTACK in a routine with an array that is not an INTEGER ARRAY of this "
                    "module starting at index 0, with arrays declared in it, with a 32-bit "
                    "in-value, or with a routine inside it (not measured, BUGS.md nd100 D2)");
         return start;
     }
     if ((rt->in_size != 0 && rt->in_size != 2 && rt->in_size != 4) ||
-        (rt->out_size != 0 && rt->out_size != 2 && rt->out_size != 4)) {
+        (rt->out_size != 0 && rt->out_size != 2 && rt->out_size != 4))
+    {
         refuse(em, "a routine with an in-value or out-value that is not one word or a "
                    "32-bit value");
         return start;
     }
-    start = emit_subs(em, rt, start);       /* in front of this routine */
+    start = emit_subs(em, rt, start); /* in front of this routine */
     if (em->why)
+    {
         return start;
+    }
     if (!begin_routine(em, rt))
+    {
         return start;
-    if (em->sub_cum > 0) {              /* behind the words the inner routines used (NAE) */
+    }
+    if (em->sub_cum > 0)
+    { /* behind the words the inner routines used (NAE) */
         em->pool_base += em->sub_cum;
         em->max_frame = em->pool_base;
     }
 
     label(em, em->self_label);
     insn(em, "copy ad1 sl dx");
-    if (rt->stack != NULL) {
+    if (rt->stack != NULL)
+    {
         /* A ROUTINE WITH A STACK OF ITS OWN (probes NI1 to NI4; routine-patterns.md section
          * 12): 5INIT in place of 5ENTR, and behind it the same five words as the main program
          * has - the count, the address of the array, its length in words, two zeros. The
@@ -1222,33 +1471,44 @@ static long emit_routine(emitter *em, const ir_routine *rt, long start)
         insn(em, ".word 0");
         insn(em, ".word 0");
         if (rt->in_slot >= 0)
+        {
             insn(em, "sta ,b %d", B_FIRST - 2);
-        if (words > 0) {
-            insn(em, "ldx ,b %d", B_FREES - 1);     /* PREVB, -177: the element of the caller */
-            insn(em, "ldx ,x %d", B_FREES);         /* its FREES, -176: where the caller wrote */
-            for (w = 0; w < words; w++) {
+        }
+        if (words > 0)
+        {
+            insn(em, "ldx ,b %d", B_FREES - 1); /* PREVB, -177: the element of the caller */
+            insn(em, "ldx ,x %d", B_FREES);     /* its FREES, -176: where the caller wrote */
+            for (w = 0; w < words; w++)
+            {
                 insn(em, "lda ,x %d", X_PARAM + w);
                 insn(em, "sta ,b %d", B_FIRST + w);
             }
         }
-        if (rt->in_slot >= 0) {
+        if (rt->in_slot >= 0)
+        {
             insn(em, "lda ,b %d", B_FIRST - 2);
             insn(em, "sta ,b %d", frame_at(em, rt->in_slot));
         }
-    } else {
+    }
+    else
+    {
         ref(em, "jpl i", library(em, "5ENTR"));
         new_item(em, IT_FRAME);
     }
-    if (rt->stack != NULL) {
-        ;           /* the head is written above */
-    } else if (em->narr > 0 && rt->in_slot >= 0) {
+    if (rt->stack != NULL)
+    {
+        ; /* the head is written above */
+    }
+    else if (em->narr > 0 && rt->in_slot >= 0)
+    {
         /* RULE: with arrays declared in the routine the in-value waits in word 4 of the
          * head, B - 174B, while the entry code of the arrays uses A, and goes to its own
          * word behind it.
          * WHY: tests/oracle100 LVR 462-471: STA ,B -174 ; COPY SB DA ; AAA ... STA ,B
          * array ; LDA ,B -174 ; STA ,B -171 (the in-value word).
          * LIMIT: a one-word in-value; a 32-bit one is not measured and is refused. */
-        if (rt->in_size != 2) {
+        if (rt->in_size != 2)
+        {
             refuse(em, "a 32-bit in-value in a routine with arrays declared inside it (not "
                        "measured)");
             return start;
@@ -1257,41 +1517,57 @@ static long emit_routine(emitter *em, const ir_routine *rt, long start)
         array_entry(em);
         insn(em, "lda ,b %d", B_FIRST - 2);
         insn(em, "sta ,b %d", frame_at(em, rt->in_slot));
-    } else {
+    }
+    else
+    {
         if (rt->in_slot >= 0 && rt->in_size == 4)
+        {
             /* a 32-bit in-value: A,D into its two words - "twice" starts STD ,B -172 and
              * goes on with the pair known to hold @ (LE 511-512; emit100_long.inc) */
             insn(em, "std ,b %d", frame_at(em, rt->in_slot));
+        }
         else if (rt->in_slot >= 0)
-            insn(em, "sta ,b %d", frame_at(em, rt->in_slot));   /* BE01 537: STA ,B -172 */
-        array_entry(em);        /* the arrays of the routine (emit100_arrays.inc) */
+        {
+            insn(em, "sta ,b %d", frame_at(em, rt->in_slot)); /* BE01 537: STA ,B -172 */
+        }
+        array_entry(em); /* the arrays of the routine (emit100_arrays.inc) */
     }
-    for (s = rt->body; s && !em->why; s = s->next) {
+    for (s = rt->body; s && !em->why; s = s->next)
+    {
         const ir_stmt *skip = sub_skip(em, rt, s);
-        if (skip != NULL) {         /* a routine inside this one: written in front of it */
+        if (skip != NULL)
+        { /* a routine inside this one: written in front of it */
             s = skip;
             continue;
         }
         new_item(em, IT_BREAK);
         statement(em, s);
     }
-    if (!em->why && end_reached(em, rt)) {
+    if (!em->why && end_reached(em, rt))
+    {
         new_item(em, IT_BREAK);
         ref(em, "jpl i", library(em, "5LEAV"));
     }
-    on_routine_end(em);         /* emit100_on.inc: every word the front end made has come */
+    on_routine_end(em); /* emit100_on.inc: every word the front end made has come */
     if (em->why)
+    {
         return start;
+    }
     settle(em, start);
     if (em->why)
+    {
         return start;
+    }
     /* EXPORT: an ENTR group with the name at the first word of the routine
      * (tests/oracle100 MA2, listing 14, 24, 37: ENTR ADDONE in front of COPY AD1 SL DX;
      * emit100_mod.inc) */
-    if (rt->exported) {
+    if (rt->exported)
+    {
         mod_export(em, rt->name, rt->alias, 0);
         if (em->why)
+        {
             return start;
+        }
     }
     out(em, "Lr%d:\t\t\t# %s\n", (int)(rt - em->unit->routines), rt->name ? rt->name : "");
     print_routine(em);

@@ -24,14 +24,18 @@ static const char *messages_of(const char *text)
     const planc_diag *d = planc_diagnostics(res, &ndiag);
 
     buf[0] = 0;
-    for (i = 0; i < ndiag; i++) {
+    for (i = 0; i < ndiag; i++)
+    {
         n += (size_t)snprintf(buf + n, sizeof buf - n, "%s%u %c %s", n ? " | " : "",
                               (unsigned)d[i].global_line,
-                              !d[i].from_compiler ? 'O'
-                              : d[i].severity == PLANC_SEV_ERROR ? 'E' : 'W',
+                              !d[i].from_compiler                ? 'O'
+                              : d[i].severity == PLANC_SEV_ERROR ? 'E'
+                                                                 : 'W',
                               d[i].from_compiler ? d[i].text : "(ours)");
         if (n >= sizeof buf - 1)
+        {
             break;
+        }
     }
     planc_free(res);
     planc_source_free(src);
@@ -43,12 +47,12 @@ static const char *messages_of(const char *text)
  * INI01-INI09). The array and the INISTACK stand on lines that were there already, after
  * a ';', so that the line numbers the cases expect did not move. */
 /* Lines 1 to 12 declare; the statements under test start at line 14. */
-#define HEAD                                                                       \
-    "MODULE m\n"                                                                   \
-    "INTEGER : i, j ; INTEGER ARRAY : stk(0:9)\nINTEGER1 : b1\nBOOLEAN : f\n"       \
-    "TYPE col = ENUMERATION (red, green)\ncol : c\n"                               \
-    "INTEGER POINTER : ip\nINTEGER2 POINTER : hp\n"                                \
-    "TYPE rec = RECORD\n  INTEGER : ra\nENDRECORD\nrec : v1\n"                     \
+#define HEAD                                                                                       \
+    "MODULE m\n"                                                                                   \
+    "INTEGER : i, j ; INTEGER ARRAY : stk(0:9)\nINTEGER1 : b1\nBOOLEAN : f\n"                      \
+    "TYPE col = ENUMERATION (red, green)\ncol : c\n"                                               \
+    "INTEGER POINTER : ip\nINTEGER2 POINTER : hp\n"                                                \
+    "TYPE rec = RECORD\n  INTEGER : ra\nENDRECORD\nrec : v1\n"                                     \
     "PROGRAM : main ; INISTACK stk\n"
 #define TAIL "ENDROUTINE\nENDMODULE\n"
 
@@ -94,16 +98,15 @@ static void t_sets(void)
 /* DCL40, DCL49, DCL54: the selector of a CASE and the values of its INCASE lists. */
 static void t_case(void)
 {
-    CHECK_STR(messages_of(HEAD "CASE i\nINCASE 1\n1 =: j\nENDCASE\n" TAIL),
-              "14 W OUT OF RANGE");
-    CHECK_STR(messages_of(HEAD "CASE b1\nINCASE 1\n1 =: j\nENDCASE\n" TAIL),
-              "14 W OUT OF RANGE");
-    CHECK_STR(messages_of("MODULE m\nINTEGER RANGE (0:7) : r\nINTEGER : j ; INTEGER ARRAY : stk(0:9)\n"
-                          "PROGRAM : main ; INISTACK stk\n"
-                          "CASE r\nINCASE 1\n1 =: j\nINCASE 1\n2 =: j\nINCASE 2\n3 =: j\n"
-                          "ELSE\n4 =: j\nENDCASE\n" TAIL),
-              "8 E INCASE CONTAINS INVALID VALUE | 10 E ILLEGAL SYNTAX \"INCASE\" | "
-              "12 E ILLEGAL SYNTAX \"ELSE\" | 14 E ILLEGAL SYNTAX \"ENDCASE\"");
+    CHECK_STR(messages_of(HEAD "CASE i\nINCASE 1\n1 =: j\nENDCASE\n" TAIL), "14 W OUT OF RANGE");
+    CHECK_STR(messages_of(HEAD "CASE b1\nINCASE 1\n1 =: j\nENDCASE\n" TAIL), "14 W OUT OF RANGE");
+    CHECK_STR(
+        messages_of("MODULE m\nINTEGER RANGE (0:7) : r\nINTEGER : j ; INTEGER ARRAY : stk(0:9)\n"
+                    "PROGRAM : main ; INISTACK stk\n"
+                    "CASE r\nINCASE 1\n1 =: j\nINCASE 1\n2 =: j\nINCASE 2\n3 =: j\n"
+                    "ELSE\n4 =: j\nENDCASE\n" TAIL),
+        "8 E INCASE CONTAINS INVALID VALUE | 10 E ILLEGAL SYNTAX \"INCASE\" | "
+        "12 E ILLEGAL SYNTAX \"ELSE\" | 14 E ILLEGAL SYNTAX \"ENDCASE\"");
     /* TYP16, TYP18: a number for an enumeration; no ELSE and not every literal */
     CHECK_STR(messages_of(HEAD "CASE c\nINCASE 1\n1 =: j\nENDCASE\n" TAIL),
               "15 E ILLEGAL DATA TYPE \"INTEGER1\" | "
@@ -163,13 +166,13 @@ static void t_conditions(void)
 /* TYP07, TYP08, TYP09: parameters, their number, in-values and RETURN. */
 static void t_calls(void)
 {
-#define ROUTINES                                                                   \
-    "MODULE m\nINTEGER : i ; INTEGER ARRAY : stk(0:9)\nBOOLEAN : f\n"               \
-    "ROUTINE VOID,VOID (INTEGER) : p1(a)\nENDROUTINE\n"                            \
-    "ROUTINE VOID,VOID (INTEGER, INTEGER) : p2(a, e)\nENDROUTINE\n"                \
-    "ROUTINE VOID,VOID (INTEGER WRITE) : pw(a)\nENDROUTINE\n"                      \
-    "ROUTINE INTEGER,VOID : ri\nENDROUTINE\n"                                      \
-    "PROGRAM : main ; INISTACK stk\n"          /* the statements start at line 13 */
+#define ROUTINES                                                                                   \
+    "MODULE m\nINTEGER : i ; INTEGER ARRAY : stk(0:9)\nBOOLEAN : f\n"                              \
+    "ROUTINE VOID,VOID (INTEGER) : p1(a)\nENDROUTINE\n"                                            \
+    "ROUTINE VOID,VOID (INTEGER, INTEGER) : p2(a, e)\nENDROUTINE\n"                                \
+    "ROUTINE VOID,VOID (INTEGER WRITE) : pw(a)\nENDROUTINE\n"                                      \
+    "ROUTINE INTEGER,VOID : ri\nENDROUTINE\n"                                                      \
+    "PROGRAM : main ; INISTACK stk\n" /* the statements start at line 13 */
     CHECK_STR(messages_of(ROUTINES "p1(i)\np2(1,2)\npw(i)\ni ri\n" TAIL), "");
     CHECK_STR(messages_of(ROUTINES "p1(f)\n" TAIL), "13 E ILLEGAL DATA TYPE \"P1\"");
     CHECK_STR(messages_of(ROUTINES "p2(1)\n" TAIL), "13 E INVALID PARAMETER LIST \"P2\"");
@@ -192,19 +195,19 @@ static void t_bounds(void)
     CHECK_STR(messages_of("MODULE m\nINTEGER ARRAY : zz\nENDMODULE\n"),
               "2 E ARRAY BOUNDS MISSING \"ZZ\" | 3 W NOT PREVIOUSLY DECLARED \"ZZ\"");
     CHECK_STR(messages_of("MODULE m\nINTEGER ARRAY ARRAY : m2(1:2,1:3)\n"
-                          "BYTES : hs := ''\nENDMODULE\n"), "");
+                          "BYTES : hs := ''\nENDMODULE\n"),
+              "");
 }
 
 const ptest_case types_cases[] = {
-    { "types.no_name_hides_an_outer_one", t_no_hiding },
-    { "types.component_names_are_names_of_the_scope", t_component_names },
-    { "types.set_ranges_and_members", t_sets },
-    { "types.case_selector_and_incase_values", t_case },
-    { "types.stores", t_stores },
-    { "types.addr_takes_the_name_alone", t_addr },
-    { "types.operands", t_operands },
-    { "types.conditions_and_for", t_conditions },
-    { "types.calls_and_return", t_calls },
-    { "types.array_bounds", t_bounds },
-    { NULL, NULL }
-};
+    {"types.no_name_hides_an_outer_one", t_no_hiding},
+    {"types.component_names_are_names_of_the_scope", t_component_names},
+    {"types.set_ranges_and_members", t_sets},
+    {"types.case_selector_and_incase_values", t_case},
+    {"types.stores", t_stores},
+    {"types.addr_takes_the_name_alone", t_addr},
+    {"types.operands", t_operands},
+    {"types.conditions_and_for", t_conditions},
+    {"types.calls_and_return", t_calls},
+    {"types.array_bounds", t_bounds},
+    {NULL, NULL}};

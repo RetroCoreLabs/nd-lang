@@ -42,7 +42,8 @@ void lint_findings_free(lint_findings *f)
 {
     size_t i;
 
-    for (i = 0; i < f->n; i++) {
+    for (i = 0; i < f->n; i++)
+    {
         free(f->v[i].file);
         free(f->v[i].text);
     }
@@ -53,9 +54,11 @@ void lint_findings_free(lint_findings *f)
 static char *copy_string(const char *s)
 {
     size_t n = strlen(s);
-    char  *c = (char *)malloc(n + 1);
+    char *c = (char *)malloc(n + 1);
     if (c != NULL)
+    {
         memcpy(c, s, n + 1);
+    }
     return c;
 }
 
@@ -68,22 +71,27 @@ static void add_finding(lint_findings *f, planc_severity severity, const char *i
     lint_finding *x;
 
     if (f->failed)
+    {
         return;
-    if (f->n == f->cap) {
-        size_t        cap = f->cap ? f->cap * 2 : 32;
-        lint_finding *nv  = (lint_finding *)realloc(f->v, cap * sizeof *nv);
-        if (nv == NULL) {
+    }
+    if (f->n == f->cap)
+    {
+        size_t cap = f->cap ? f->cap * 2 : 32;
+        lint_finding *nv = (lint_finding *)realloc(f->v, cap * sizeof *nv);
+        if (nv == NULL)
+        {
             f->failed = 1;
             return;
         }
-        f->v   = nv;
+        f->v = nv;
         f->cap = cap;
     }
     x = &f->v[f->n];
     memset(x, 0, sizeof *x);
     x->file = copy_string(file);
     x->text = copy_string(text);
-    if (x->file == NULL || x->text == NULL) {
+    if (x->file == NULL || x->text == NULL)
+    {
         free(x->file);
         free(x->text);
         f->failed = 1;
@@ -92,16 +100,16 @@ static void add_finding(lint_findings *f, planc_severity severity, const char *i
     x->severity = severity;
     snprintf(x->id, sizeof x->id, "%s", id);
     x->from_compiler = from_compiler;
-    x->line          = line;
-    x->column        = column;
-    x->end_line      = end_line;
-    x->end_column    = end_column;
-    x->global_line   = global_line;
+    x->line = line;
+    x->column = column;
+    x->end_line = end_line;
+    x->end_column = end_column;
+    x->global_line = global_line;
     /* Until lint_analyse knows better: the finding is in the source itself. */
-    x->in_source      = 1;
-    x->src_line       = line;
-    x->src_column     = column;
-    x->src_end_line   = end_line;
+    x->in_source = 1;
+    x->src_line = line;
+    x->src_column = column;
+    x->src_end_line = end_line;
     x->src_end_column = end_column;
     f->n++;
 }
@@ -110,15 +118,16 @@ static void add_finding(lint_findings *f, planc_severity severity, const char *i
 
 /* What a rule needs to see. Only tokens of the source itself (planc_token.file == 0)
  * are looked at: an included file is checked when it is linted as a file of its own. */
-typedef struct {
-    const char        *name;     /* of the source */
-    const char        *text;     /* of the source: a token says where its characters are */
-    size_t             len;
+typedef struct
+{
+    const char *name; /* of the source */
+    const char *text; /* of the source: a token says where its characters are */
+    size_t len;
     const planc_token *tok;
-    size_t             ntok;
-    const planc_diag  *diag;
-    size_t             ndiag;
-    lint_findings     *out;
+    size_t ntok;
+    const planc_diag *diag;
+    size_t ndiag;
+    lint_findings *out;
 } rule_input;
 
 static void report(const rule_input *in, const char *id, uint32_t offset, uint32_t length,
@@ -127,8 +136,8 @@ static void report(const rule_input *in, const char *id, uint32_t offset, uint32
     uint32_t el, ec;
 
     tool_end_position(in->text, in->len, offset, length, line, column, &el, &ec);
-    add_finding(in->out, PLANC_SEV_WARNING, id, 0, in->name, line, column, el, ec,
-                global_line, text);
+    add_finding(in->out, PLANC_SEV_WARNING, id, 0, in->name, line, column, el, ec, global_line,
+                text);
 }
 
 /* report() with a printf message, built in a buffer of the size the message needs: the
@@ -137,18 +146,20 @@ static void report_format(const rule_input *in, const char *id, const planc_toke
                           const char *format, ...)
 {
     va_list ap;
-    int     n;
-    char   *msg;
+    int n;
+    char *msg;
 
     va_start(ap, format);
     n = vsnprintf(NULL, 0, format, ap);
     va_end(ap);
-    if (n < 0) {
+    if (n < 0)
+    {
         in->out->failed = 1;
         return;
     }
     msg = (char *)malloc((size_t)n + 1);
-    if (msg == NULL) {
+    if (msg == NULL)
+    {
         in->out->failed = 1;
         return;
     }
@@ -161,8 +172,7 @@ static void report_format(const rule_input *in, const char *id, const planc_toke
 
 static int is_word_char(char c)
 {
-    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
-           c == '_';
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
 }
 
 /*
@@ -183,46 +193,66 @@ static int is_word_char(char c)
  */
 static void rule_comment_words(const rule_input *in)
 {
-    static const char *const words[] = {
-        "wedge", "wedged", "wedges", "hosed", "borked", "clobbered", "munged", NULL
-    };
+    static const char *const words[] = {"wedge",  "wedged",    "wedges", "hosed",
+                                        "borked", "clobbered", "munged", NULL};
     size_t t;
 
-    for (t = 0; t < in->ntok; t++) {
+    for (t = 0; t < in->ntok; t++)
+    {
         const planc_token *k = &in->tok[t];
-        size_t             i, end;
+        size_t i, end;
 
         if (k->kind != PLANC_TOK_COMMENT || k->file != 0)
+        {
             continue;
+        }
         end = (size_t)k->offset + k->length;
         if (end > in->len)
-            continue;               /* not inside the text we hold: nothing to read */
-        for (i = k->offset; i < end; i++) {
+        {
+            continue; /* not inside the text we hold: nothing to read */
+        }
+        for (i = k->offset; i < end; i++)
+        {
             int w;
             /* Only at the start of a word. */
             if (i > k->offset && is_word_char((char)(in->text[i - 1] & 0x7F)))
+            {
                 continue;
-            for (w = 0; words[w] != NULL; w++) {
+            }
+            for (w = 0; words[w] != NULL; w++)
+            {
                 size_t n = strlen(words[w]), j;
-                char   msg[160];
+                char msg[160];
 
                 if (i + n > end)
+                {
                     continue;
-                for (j = 0; j < n; j++) {
+                }
+                for (j = 0; j < n; j++)
+                {
                     /* Bit 7 is the parity bit; letters are compared without case. */
                     char c = (char)(in->text[i + j] & 0x7F);
                     if (c >= 'A' && c <= 'Z')
+                    {
                         c = (char)(c - 'A' + 'a');
+                    }
                     if (c != words[w][j])
+                    {
                         break;
+                    }
                 }
                 if (j < n)
+                {
                     continue;
+                }
                 if (i + n < end && is_word_char((char)(in->text[i + n] & 0x7F)))
-                    continue;       /* the word goes on: "wedges" is tried on its own */
+                {
+                    continue; /* the word goes on: "wedges" is tried on its own */
+                }
                 snprintf(msg, sizeof msg,
                          "the comment says \"%s\" - use a plain word: hung, stuck, "
-                         "crashed or overwritten", words[w]);
+                         "crashed or overwritten",
+                         words[w]);
                 /* A comment is on one line, so the column is the token's plus the
                  * distance into it. */
                 report(in, "L001", (uint32_t)i, (uint32_t)n, k->line,
@@ -238,7 +268,9 @@ static void rule_comment_words(const rule_input *in)
 static size_t skip_comments(const rule_input *in, size_t t)
 {
     while (t < in->ntok && in->tok[t].kind == PLANC_TOK_COMMENT)
+    {
         t++;
+    }
     return t;
 }
 
@@ -259,22 +291,30 @@ static int is_punct(const planc_token *k, int c)
  * PLANC. A format with anything after the digits ('AL3$', 'A3,I2') is not taken. */
 static int text_field(const planc_token *k, char *side, unsigned long *width)
 {
-    const char   *s = k->text;
-    size_t        n = k->text_len, i = 1;
+    const char *s = k->text;
+    size_t n = k->text_len, i = 1;
     unsigned long w = 0;
 
     if (s == NULL || n < 2 || s[0] != 'A')
+    {
         return 0;
+    }
     *side = 0;
-    if (s[1] == 'L') {
+    if (s[1] == 'L')
+    {
         *side = 'L';
         i = 2;
     }
     if (i >= n)
+    {
         return 0;
-    for (; i < n; i++) {
+    }
+    for (; i < n; i++)
+    {
         if (s[i] < '0' || s[i] > '9' || w > 100000UL)
+        {
             return 0;
+        }
         w = w * 10 + (unsigned long)(s[i] - '0');
     }
     *width = w;
@@ -284,10 +324,13 @@ static int text_field(const planc_token *k, char *side, unsigned long *width)
 /* The token before `t` that is not a comment, or NULL. */
 static const planc_token *token_before(const rule_input *in, size_t t)
 {
-    while (t > 0) {
+    while (t > 0)
+    {
         t--;
         if (in->tok[t].kind != PLANC_TOK_COMMENT)
+        {
             return &in->tok[t];
+        }
     }
     return NULL;
 }
@@ -322,23 +365,34 @@ static int output_is_standard(const rule_input *in)
     size_t t, i;
 
     for (i = 0; i < in->ndiag; i++)
+    {
         if (in->diag[i].id == PLANC_D_INCLUDE_NOT_FOUND)
+        {
             return 0;
-    for (t = 0; t < in->ntok; t++) {
+        }
+    }
+    for (t = 0; t < in->ntok; t++)
+    {
         const planc_token *k = &in->tok[t], *before;
-        size_t             u;
+        size_t u;
 
         if (k->kind != PLANC_TOK_IDENT || k->text == NULL || strcmp(k->text, "OUTPUT") != 0)
+        {
             continue;
+        }
         u = skip_comments(in, t + 1);
         if (u >= in->ntok || !is_punct(&in->tok[u], '('))
+        {
             return 0;
+        }
         before = token_before(in, t);
         if (before != NULL && before->kind != PLANC_TOK_EOS &&
             !(before->kind == PLANC_TOK_KEYWORD &&
               (before->sub == PLANC_KW_THEN || before->sub == PLANC_KW_ELSE ||
                before->sub == PLANC_KW_DO)))
+        {
             return 0;
+        }
     }
     return 1;
 }
@@ -390,60 +444,93 @@ static void rule_output_width(const rule_input *in)
     size_t t;
 
     if (!output_is_standard(in))
+    {
         return;
-    for (t = 0; t < in->ntok; t++) {
+    }
+    for (t = 0; t < in->ntok; t++)
+    {
         const planc_token *k = &in->tok[t], *fmt, *lit;
-        size_t             u;
-        int                depth = 1;
-        char               side = 0;
-        unsigned long      width = 0;
+        size_t u;
+        int depth = 1;
+        char side = 0;
+        unsigned long width = 0;
 
         if (k->kind != PLANC_TOK_IDENT || k->file != 0 || k->text == NULL ||
             strcmp(k->text, "OUTPUT") != 0)
+        {
             continue;
+        }
         u = skip_comments(in, t + 1);
         if (u >= in->ntok || !is_punct(&in->tok[u], '('))
+        {
             continue;
+        }
         /* The first argument: everything up to the comma that is not inside brackets
          * of its own. A statement end before that comma means this is not the shape. */
-        for (u = u + 1; u < in->ntok; u++) {
+        for (u = u + 1; u < in->ntok; u++)
+        {
             const planc_token *a = &in->tok[u];
             if (a->kind == PLANC_TOK_EOS || a->kind == PLANC_TOK_EOF)
+            {
                 break;
+            }
             if (is_punct(a, '('))
+            {
                 depth++;
-            else if (is_punct(a, ')')) {
+            }
+            else if (is_punct(a, ')'))
+            {
                 if (--depth == 0)
+                {
                     break;
-            } else if (is_punct(a, ',') && depth == 1)
+                }
+            }
+            else if (is_punct(a, ',') && depth == 1)
+            {
                 break;
+            }
         }
         if (u >= in->ntok || !is_punct(&in->tok[u], ',') || depth != 1)
+        {
             continue;
+        }
         u = skip_comments(in, u + 1);
         if (u >= in->ntok || in->tok[u].kind != PLANC_TOK_STRING)
+        {
             continue;
+        }
         fmt = &in->tok[u];
         u = skip_comments(in, u + 1);
         if (u >= in->ntok || !is_punct(&in->tok[u], ','))
+        {
             continue;
+        }
         u = skip_comments(in, u + 1);
         if (u >= in->ntok || in->tok[u].kind != PLANC_TOK_STRING)
+        {
             continue;
+        }
         lit = &in->tok[u];
         u = skip_comments(in, u + 1);
         if (u >= in->ntok || !(is_punct(&in->tok[u], ',') || is_punct(&in->tok[u], ')')))
+        {
             continue;
+        }
         if (!text_field(fmt, &side, &width))
+        {
             continue;
+        }
 
-        if (width < lit->text_len) {
+        if (width < lit->text_len)
+        {
             report_format(in, "L002", fmt,
                           "the field '%s' is %lu wide and the string after it is %lu "
                           "characters - only the first %lu are printed",
                           fmt->text, width, (unsigned long)lit->text_len, width);
-        } else if (width > lit->text_len && side == 'L' && lit->text_len > 0 &&
-                   lit->text[lit->text_len - 1] == '$') {
+        }
+        else if (width > lit->text_len && side == 'L' && lit->text_len > 0 &&
+                 lit->text[lit->text_len - 1] == '$')
+        {
             report_format(in, "L003", fmt,
                           "the field '%s' is %lu wide and the string after it is %lu "
                           "characters and ends with $ - the %lu blanks that fill the field "
@@ -460,7 +547,9 @@ static void rule_output_width(const rule_input *in)
 static int before_or_same(const lint_finding *a, const lint_finding *b)
 {
     if (a->global_line != b->global_line)
+    {
         return a->global_line < b->global_line;
+    }
     return a->column <= b->column;
 }
 
@@ -472,31 +561,41 @@ static void sort_findings(lint_finding *v, lint_finding *tmp, size_t n)
     size_t half = n / 2, i = 0, j = half, k = 0;
 
     if (n < 2)
+    {
         return;
+    }
     sort_findings(v, tmp, half);
     sort_findings(v + half, tmp, n - half);
     while (i < half && j < n)
+    {
         tmp[k++] = before_or_same(&v[i], &v[j]) ? v[i++] : v[j++];
+    }
     while (i < half)
+    {
         tmp[k++] = v[i++];
+    }
     while (j < n)
+    {
         tmp[k++] = v[j++];
+    }
     memcpy(v, tmp, n * sizeof *v);
 }
 
-int lint_analyse(const char *name, const char *text, size_t len, tool_files *files,
-                 int target, lint_findings *out)
+int lint_analyse(const char *name, const char *text, size_t len, tool_files *files, int target,
+                 lint_findings *out)
 {
-    planc_options      opt;
-    planc_source      *src;
-    planc_result      *res;
-    const planc_diag  *diag;
+    planc_options opt;
+    planc_source *src;
+    planc_result *res;
+    const planc_diag *diag;
     const planc_token *tok;
-    size_t             ndiag = 0, ntok = 0, i, first = out->n;
-    rule_input         in;
+    size_t ndiag = 0, ntok = 0, i, first = out->n;
+    rule_input in;
 
     if (!tool_files_add_text(files, name, text, len))
+    {
         return 0;
+    }
     /* RULE (decided by the owner 2026-10-12): the linter and the language server report
      * EVERY malformed token. The memset leaves max_chained_illegal_characters at 0, which
      * means no limit, and it must stay 0 here.
@@ -514,7 +613,7 @@ int lint_analyse(const char *name, const char *text, size_t len, tool_files *fil
      * This function is also what the language server runs for its diagnostics
      * (publish_diagnostics in src/lsp/server.c), so the rule holds there through here. */
     memset(&opt, 0, sizeof opt);
-    opt.keep_comments  = 1;         /* rule L001 reads the comments */
+    opt.keep_comments = 1; /* rule L001 reads the comments */
     /* 0 is "the front end's default", which is 500. The target changes what the front
      * end reports, not only $TARGET-MACHINE: an imported array without bounds is the
      * error ARRAY BOUNDS MISSING for the ND-500 and no error for 100 (probe BE34,
@@ -522,29 +621,33 @@ int lint_analyse(const char *name, const char *text, size_t len, tool_files *fil
      * purpose: the tools keep the ND-500 sizes whatever the target (the note at
      * planc_options.data_layout in src/fe/planc.h). */
     opt.target_machine = target;
-    opt.include        = tool_include;
-    opt.include_user   = files;
+    opt.include = tool_include;
+    opt.include_user = files;
     src = planc_source_from_buffer(name, text, len);
     res = src != NULL ? planc_analyse(src, &opt) : NULL;
-    if (res == NULL) {
+    if (res == NULL)
+    {
         planc_source_free(src);
         return 0;
     }
 
     diag = planc_diagnostics(res, &ndiag);
-    for (i = 0; i < ndiag; i++) {
+    for (i = 0; i < ndiag; i++)
+    {
         const planc_diag *d = &diag[i];
-        const char       *file = d->file != NULL ? d->file : name;
-        const tool_file  *tf = tool_files_find(files, file);
-        uint32_t          el = d->line, ec = d->column + d->length;
-        char              id[12];
+        const char *file = d->file != NULL ? d->file : name;
+        const tool_file *tf = tool_files_find(files, file);
+        uint32_t el = d->line, ec = d->column + d->length;
+        char id[12];
 
         /* The end of the stretch, from the text it lies in. Without the text (which
          * does not happen for a file this code read itself) the stretch is taken to
          * lie on one line. */
         if (tf != NULL)
-            tool_end_position(tf->text, tf->len, d->offset, d->length, d->line, d->column,
-                              &el, &ec);
+        {
+            tool_end_position(tf->text, tf->len, d->offset, d->length, d->line, d->column, &el,
+                              &ec);
+        }
         /* The id (docs/tools/lint-rules.md, the table at the top): C and three digits
          * for a message with the real compiler's text, F and four digits for one the
          * real compiler does not have (planc_diag_id from 1000 up in src/fe/planc.h).
@@ -553,8 +656,8 @@ int lint_analyse(const char *name, const char *text, size_t len, tool_files *fil
          * may be added to it or cut from it here. The "% 10000" only keeps the number
          * inside the 12 bytes of `id`. */
         snprintf(id, sizeof id, d->from_compiler ? "C%03d" : "F%04d", (int)d->id % 10000);
-        add_finding(out, d->severity, id, d->from_compiler, file, d->line, d->column,
-                    el, ec, d->global_line, d->text != NULL ? d->text : "");
+        add_finding(out, d->severity, id, d->from_compiler, file, d->line, d->column, el, ec,
+                    d->global_line, d->text != NULL ? d->text : "");
     }
 
     tok = planc_tokens(res, &ntok);
@@ -574,40 +677,49 @@ int lint_analyse(const char *name, const char *text, size_t len, tool_files *fil
      * end gives such a message was not checked from here. An $INCLUDE that itself stands in an included file is not a token of file 0, so
      * a finding below it is shown at the outer $INCLUDE - which is the place in the
      * open file. */
-    for (i = first; i < out->n; i++) {
-        lint_finding      *x = &out->v[i];
+    for (i = first; i < out->n; i++)
+    {
+        lint_finding *x = &out->v[i];
         const planc_token *inc = NULL;
-        size_t             t;
+        size_t t;
 
         if (strcmp(x->file, name) == 0)
+        {
             continue;
-        x->in_source = 0;
-        for (t = 0; t < ntok; t++) {
-            const planc_token *k = &tok[t];
-            if (k->file == 0 && k->kind == PLANC_TOK_DIRECTIVE &&
-                k->sub == PLANC_CMD_INCLUDE && k->global_line < x->global_line)
-                inc = k;
         }
-        if (inc != NULL) {
-            x->src_line   = inc->line;
+        x->in_source = 0;
+        for (t = 0; t < ntok; t++)
+        {
+            const planc_token *k = &tok[t];
+            if (k->file == 0 && k->kind == PLANC_TOK_DIRECTIVE && k->sub == PLANC_CMD_INCLUDE &&
+                k->global_line < x->global_line)
+            {
+                inc = k;
+            }
+        }
+        if (inc != NULL)
+        {
+            x->src_line = inc->line;
             x->src_column = inc->column;
             tool_end_position(text, len, inc->offset, inc->length, inc->line, inc->column,
                               &x->src_end_line, &x->src_end_column);
-        } else {
+        }
+        else
+        {
             /* No such command in the token list. Then the place is not known, and the
              * finding is shown at the very start of the source so that it is not lost. */
             x->src_line = x->src_end_line = 1;
             x->src_column = x->src_end_column = 1;
         }
     }
-    in.name  = name;
-    in.text  = text;
-    in.len   = len;
-    in.tok   = tok;
-    in.ntok  = ntok;
-    in.diag  = diag;
+    in.name = name;
+    in.text = text;
+    in.len = len;
+    in.tok = tok;
+    in.ntok = ntok;
+    in.diag = diag;
     in.ndiag = ndiag;
-    in.out   = out;
+    in.out = out;
     rule_comment_words(&in);
     rule_output_width(&in);
 
@@ -616,13 +728,17 @@ int lint_analyse(const char *name, const char *text, size_t len, tool_files *fil
 
     /* Sort what this source added: the lint findings were made after the
      * diagnostics and belong between them. */
-    if (!out->failed && out->n - first > 1) {
-        size_t        n = out->n - first;
+    if (!out->failed && out->n - first > 1)
+    {
+        size_t n = out->n - first;
         lint_finding *tmp = (lint_finding *)malloc(n * sizeof *tmp);
 
-        if (tmp == NULL) {
+        if (tmp == NULL)
+        {
             out->failed = 1;
-        } else {
+        }
+        else
+        {
             sort_findings(out->v + first, tmp, n);
             free(tmp);
         }

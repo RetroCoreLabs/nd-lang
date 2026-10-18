@@ -20,75 +20,81 @@
 
 static int failed, cases;
 
-#define CHECK(cond)                                                             \
-    do {                                                                        \
-        if (!(cond)) {                                                          \
-            printf("    %s:%d: CHECK failed: %s\n", __FILE__, __LINE__, #cond); \
-            failed++;                                                           \
-        }                                                                       \
+#define CHECK(cond)                                                                                \
+    do                                                                                             \
+    {                                                                                              \
+        if (!(cond))                                                                               \
+        {                                                                                          \
+            printf("    %s:%d: CHECK failed: %s\n", __FILE__, __LINE__, #cond);                    \
+            failed++;                                                                              \
+        }                                                                                          \
     } while (0)
 
 static void check_bytes(int line, const uint8_t *got, size_t ngot, const uint8_t *want,
                         size_t nwant)
 {
     size_t i;
-    if (ngot != nwant) {
+    if (ngot != nwant)
+    {
         printf("    %s:%d: %lu bytes, want %lu\n", __FILE__, line, (unsigned long)ngot,
                (unsigned long)nwant);
         failed++;
     }
     for (i = 0; i < ngot && i < nwant; i++)
-        if (got[i] != want[i]) {
-            printf("    %s:%d: byte %lXH is %02X, want %02X\n", __FILE__, line,
-                   (unsigned long)i, got[i], want[i]);
+    {
+        if (got[i] != want[i])
+        {
+            printf("    %s:%d: byte %lXH is %02X, want %02X\n", __FILE__, line, (unsigned long)i,
+                   got[i], want[i]);
             failed++;
             return;
         }
+    }
 }
 
 static const uint8_t hello_brf[134] = {
-    0x0f, 0x1a, 0x09, 0x01, 0x2d, 0x14, 0x00, 0x06, 0x48, 0x45, 0x4c, 0x4c,
-    0x4f, 0x2c, 0x20, 0x57, 0x4f, 0x52, 0x4c, 0x44, 0x09, 0x00, 0x08, 0x0c,
-    0x00, 0x00, 0x00, 0x34, 0x12, 0x4e, 0x14, 0x00, 0x03, 0xf3, 0x00, 0xba,
-    0x14, 0x00, 0x00, 0x02, 0x00, 0x01, 0x14, 0x00, 0x11, 0x01, 0x2d, 0x00,
-    0x00, 0x00, 0x00, 0xf1, 0x01, 0x59, 0x82, 0x0c, 0x06, 0xf1, 0x02, 0xc8,
-    0x69, 0x50, 0x0a, 0x34, 0x07, 0xf1, 0x0b, 0xc8, 0x69, 0x50, 0x07, 0x34,
-    0x0a, 0xba, 0x06, 0xba, 0x06, 0xba, 0x06, 0x10, 0x00, 0x00, 0x35, 0x24,
-    0xe2, 0x54, 0x02, 0x00, 0x00, 0x02, 0x01, 0x2e, 0x10, 0x00, 0x00, 0x35,
-    0x55, 0x40, 0x99, 0x10, 0x00, 0x00, 0x35, 0x15, 0x21, 0x54, 0x10, 0x00,
-    0x00, 0x35, 0x45, 0x52, 0x54, 0x06, 0x01, 0x57, 0x01, 0x52, 0x14, 0x00,
-    0x02, 0x41, 0x31, 0x32, 0x00, 0x06, 0x00, 0x00, 0x01, 0x3e, 0x11, 0xb9,
-    0xfd, 0x13
-};
+    0x0f, 0x1a, 0x09, 0x01, 0x2d, 0x14, 0x00, 0x06, 0x48, 0x45, 0x4c, 0x4c, 0x4f, 0x2c, 0x20,
+    0x57, 0x4f, 0x52, 0x4c, 0x44, 0x09, 0x00, 0x08, 0x0c, 0x00, 0x00, 0x00, 0x34, 0x12, 0x4e,
+    0x14, 0x00, 0x03, 0xf3, 0x00, 0xba, 0x14, 0x00, 0x00, 0x02, 0x00, 0x01, 0x14, 0x00, 0x11,
+    0x01, 0x2d, 0x00, 0x00, 0x00, 0x00, 0xf1, 0x01, 0x59, 0x82, 0x0c, 0x06, 0xf1, 0x02, 0xc8,
+    0x69, 0x50, 0x0a, 0x34, 0x07, 0xf1, 0x0b, 0xc8, 0x69, 0x50, 0x07, 0x34, 0x0a, 0xba, 0x06,
+    0xba, 0x06, 0xba, 0x06, 0x10, 0x00, 0x00, 0x35, 0x24, 0xe2, 0x54, 0x02, 0x00, 0x00, 0x02,
+    0x01, 0x2e, 0x10, 0x00, 0x00, 0x35, 0x55, 0x40, 0x99, 0x10, 0x00, 0x00, 0x35, 0x15, 0x21,
+    0x54, 0x10, 0x00, 0x00, 0x35, 0x45, 0x52, 0x54, 0x06, 0x01, 0x57, 0x01, 0x52, 0x14, 0x00,
+    0x02, 0x41, 0x31, 0x32, 0x00, 0x06, 0x00, 0x00, 0x01, 0x3e, 0x11, 0xb9, 0xfd, 0x13};
 
 static const uint8_t quit_unit[65] = {
-    0x0f, 0x0d, 0x35, 0x45, 0x52, 0x54, 0x10, 0x31, 0x08, 0x13, 0x8b, 0x0e,
-    0x35, 0x45, 0x52, 0x54, 0x01, 0xfd, 0x80, 0x01, 0xf8, 0x00, 0x01, 0x4a,
-    0xfd, 0x01, 0xfa, 0x95, 0x01, 0xa7, 0xfa, 0x01, 0xf9, 0x80, 0x01, 0x47,
-    0xf8, 0x01, 0xcc, 0x6c, 0x01, 0xd6, 0x84, 0x01, 0x00, 0x00, 0x06, 0x00,
-    0x0c, 0x00, 0x06, 0x01, 0xd6, 0x00, 0x02, 0x00, 0x0c, 0x06, 0x00, 0x0d,
-    0x00, 0x08, 0x11, 0x0e, 0x30
-};
+    0x0f, 0x0d, 0x35, 0x45, 0x52, 0x54, 0x10, 0x31, 0x08, 0x13, 0x8b, 0x0e, 0x35,
+    0x45, 0x52, 0x54, 0x01, 0xfd, 0x80, 0x01, 0xf8, 0x00, 0x01, 0x4a, 0xfd, 0x01,
+    0xfa, 0x95, 0x01, 0xa7, 0xfa, 0x01, 0xf9, 0x80, 0x01, 0x47, 0xf8, 0x01, 0xcc,
+    0x6c, 0x01, 0xd6, 0x84, 0x01, 0x00, 0x00, 0x06, 0x00, 0x0c, 0x00, 0x06, 0x01,
+    0xd6, 0x00, 0x02, 0x00, 0x0c, 0x06, 0x00, 0x0d, 0x00, 0x08, 0x11, 0x0e, 0x30};
 
 /* Reads every group of `in` and writes it again with the writer. */
 static void rewrite(const uint8_t *in, size_t n, brf_writer *w, int *units, int *bad_sums)
 {
     brf_reader r;
     brf_record rec;
-    int        rc;
+    int rc;
 
     brf_reader_init(&r, in, n);
     brf_writer_init(w);
     *units = *bad_sums = 0;
-    while ((rc = brf_next(&r, &rec)) == 1) {
+    while ((rc = brf_next(&r, &rec)) == 1)
+    {
         uint16_t words[4096];
-        size_t   i;
+        size_t i;
         CHECK(rec.nwords <= 4096);
         if (rec.nwords > 4096)
+        {
             return;
+        }
         for (i = 0; i < rec.nwords; i++)
+        {
             words[i] = (uint16_t)((rec.words[2 * i] << 8) | rec.words[2 * i + 1]);
-        switch (rec.control) {
+        }
+        switch (rec.control)
+        {
         case BRF_BEG:
             brf_begin_unit(w, 0);
             (*units)++;
@@ -99,7 +105,9 @@ static void rewrite(const uint8_t *in, size_t n, brf_writer *w, int *units, int 
             break;
         case BRF_END:
             if (!rec.checksum_ok)
+            {
                 (*bad_sums)++;
+            }
             brf_end_unit(w);
             break;
         case BRF_EOF:
@@ -108,7 +116,10 @@ static void rewrite(const uint8_t *in, size_t n, brf_writer *w, int *units, int 
         case BRF_LNF:
             brf_load_words(w, words, rec.nwords);
             break;
-        case BRF_MAIN: case BRF_LIBR: case BRF_ENTR: case BRF_REF:
+        case BRF_MAIN:
+        case BRF_LIBR:
+        case BRF_ENTR:
+        case BRF_REF:
             brf_group_symbol(w, rec.control, rec.name);
             break;
         default:
@@ -126,7 +137,7 @@ static void test_names(void)
     static const uint8_t init6[6] = {0x00, 0x00, 0x35, 0x24, 0xe2, 0x54};
     static const uint8_t quit4[4] = {0x35, 0x45, 0x52, 0x54};
     uint8_t b[6];
-    char    name[BRF_NAME_MAX + 2];
+    char name[BRF_NAME_MAX + 2];
 
     CHECK(brf_pack_name("MAIN", 1, b) == 0);
     check_bytes(__LINE__, b, 6, main6, 6);
@@ -141,39 +152,49 @@ static void test_names(void)
     CHECK(brf_pack_name("ABCDEFG", 1, b) == 0);
     brf_unpack_name(b, 1, name);
     CHECK(strcmp(name, "ABCDEFG") == 0);
-    CHECK(brf_pack_name("ABCDEFGH", 1, b) == -1);     /* eight characters */
-    CHECK(brf_pack_name("ABCDEF", 0, b) == -1);       /* six in a 4-byte field */
+    CHECK(brf_pack_name("ABCDEFGH", 1, b) == -1); /* eight characters */
+    CHECK(brf_pack_name("ABCDEF", 0, b) == -1);   /* six in a 4-byte field */
     CHECK(brf_pack_name("", 1, b) == -1);
-    CHECK(brf_pack_name("main", 1, b) == -1);         /* small letters are not in the code */
+    CHECK(brf_pack_name("main", 1, b) == -1); /* small letters are not in the code */
     CHECK(brf_pack_name("A@", 1, b) == -1);
 }
 
 /* The groups of the real HELLO object, one after the other. */
 static void test_read_hello(void)
 {
-    static const struct { int control; unsigned clc; const char *name; unsigned w0; } want[] = {
-        {BRF_BEG, 0, "", 0},      {BRF_LONGF, 0, "", 0},    {BRF_AFL, 0, "", 0455},
-        {BRF_LNF, 0455, "", 044105}, {BRF_AFL, 0463, "", 010}, {BRF_MAIN, 0473, "MAIN", 0},
-        {BRF_LNF, 0473, "", 0171400}, {BRF_LR, 0476, "", 1},   {BRF_LNF, 0477, "", 0455},
-        {BRF_REF, 0520, "5INIT", 0}, {BRF_LR, 0521, "", 0},   {BRF_LR, 0522, "", 0456},
-        {BRF_REF, 0523, "5UTBY", 0}, {BRF_REF, 0524, "5ERET", 0}, {BRF_REF, 0525, "5QUIT", 0},
-        {BRF_AFR, 0526, "", 0527}, {BRF_LNF, 0526, "", 040461}, {BRF_AFR, 0530, "", 0},
-        {BRF_END, 0530, "", 0134775}, {BRF_EOF, 0530, "", 0}
-    };
+    static const struct
+    {
+        int control;
+        unsigned clc;
+        const char *name;
+        unsigned w0;
+    } want[] = {
+        {BRF_BEG, 0, "", 0},          {BRF_LONGF, 0, "", 0},       {BRF_AFL, 0, "", 0455},
+        {BRF_LNF, 0455, "", 044105},  {BRF_AFL, 0463, "", 010},    {BRF_MAIN, 0473, "MAIN", 0},
+        {BRF_LNF, 0473, "", 0171400}, {BRF_LR, 0476, "", 1},       {BRF_LNF, 0477, "", 0455},
+        {BRF_REF, 0520, "5INIT", 0},  {BRF_LR, 0521, "", 0},       {BRF_LR, 0522, "", 0456},
+        {BRF_REF, 0523, "5UTBY", 0},  {BRF_REF, 0524, "5ERET", 0}, {BRF_REF, 0525, "5QUIT", 0},
+        {BRF_AFR, 0526, "", 0527},    {BRF_LNF, 0526, "", 040461}, {BRF_AFR, 0530, "", 0},
+        {BRF_END, 0530, "", 0134775}, {BRF_EOF, 0530, "", 0}};
     brf_reader r;
     brf_record rec;
-    size_t     i;
+    size_t i;
 
     brf_reader_init(&r, hello_brf, sizeof hello_brf);
-    for (i = 0; i < sizeof want / sizeof want[0]; i++) {
+    for (i = 0; i < sizeof want / sizeof want[0]; i++)
+    {
         CHECK(brf_next(&r, &rec) == 1);
         CHECK(rec.control == want[i].control);
         CHECK(rec.load_address == want[i].clc);
         CHECK(strcmp(rec.name, want[i].name) == 0);
         if (rec.nwords > 0)
+        {
             CHECK((unsigned)((rec.words[0] << 8) | rec.words[1]) == want[i].w0);
+        }
         if (rec.control == BRF_END)
+        {
             CHECK(rec.checksum_ok);
+        }
     }
     CHECK(brf_next(&r, &rec) == 0);
 }
@@ -182,7 +203,7 @@ static void test_read_hello(void)
 static void test_rewrite_embedded(void)
 {
     brf_writer w;
-    int        units, bad;
+    int units, bad;
 
     rewrite(hello_brf, sizeof hello_brf, &w, &units, &bad);
     CHECK(!w.failed && units == 1 && bad == 0);
@@ -197,18 +218,21 @@ static void test_rewrite_embedded(void)
 
 static uint8_t *read_file(const char *name, size_t *len)
 {
-    char     path[1024];
-    FILE    *f;
+    char path[1024];
+    FILE *f;
     uint8_t *buf = (uint8_t *)malloc(1 << 16);
 
     snprintf(path, sizeof path, "%s/%s", BRF_TEST_DATA_DIR, name);
     f = fopen(path, "rb");
-    if (f == NULL || buf == NULL) {
+    if (f == NULL || buf == NULL)
+    {
         printf("    cannot read %s\n", path);
         failed++;
         free(buf);
         if (f)
+        {
             fclose(f);
+        }
         return NULL;
     }
     *len = fread(buf, 1, 1 << 16, f);
@@ -220,13 +244,16 @@ static void test_rewrite_files(void)
 {
     static const char *const names[] = {"HELLO.BRF", "BE02.BRF", "N100A.BRF"};
     size_t i;
-    for (i = 0; i < sizeof names / sizeof names[0]; i++) {
-        size_t     n = 0;
-        uint8_t   *in = read_file(names[i], &n);
+    for (i = 0; i < sizeof names / sizeof names[0]; i++)
+    {
+        size_t n = 0;
+        uint8_t *in = read_file(names[i], &n);
         brf_writer w;
-        int        units, bad;
+        int units, bad;
         if (in == NULL)
+        {
             continue;
+        }
         rewrite(in, n, &w, &units, &bad);
         CHECK(!w.failed && units == 1 && bad == 0);
         check_bytes(__LINE__, w.data, w.len, in, n);
@@ -238,25 +265,29 @@ static void test_rewrite_files(void)
 /* A damaged checksum is seen; data that stops inside a group is an error. */
 static void test_bad_input(void)
 {
-    uint8_t    copy[sizeof hello_brf];
+    uint8_t copy[sizeof hello_brf];
     brf_reader r;
     brf_record rec;
-    int        rc, ok = 1;
+    int rc, ok = 1;
 
     memcpy(copy, hello_brf, sizeof copy);
-    copy[8] ^= 1;                               /* the 'H' of HELLO */
+    copy[8] ^= 1; /* the 'H' of HELLO */
     brf_reader_init(&r, copy, sizeof copy);
     while ((rc = brf_next(&r, &rec)) == 1)
+    {
         if (rec.control == BRF_END)
+        {
             ok = rec.checksum_ok;
+        }
+    }
     CHECK(rc == 0 && ok == 0);
 
-    brf_reader_init(&r, hello_brf, 10);         /* stops inside the LNF group */
+    brf_reader_init(&r, hello_brf, 10); /* stops inside the LNF group */
     while ((rc = brf_next(&r, &rec)) == 1)
         ;
     CHECK(rc == -1);
 
-    copy[0] = 013;                              /* "not used" in the manual */
+    copy[0] = 013; /* "not used" in the manual */
     brf_reader_init(&r, copy, sizeof copy);
     CHECK(brf_next(&r, &rec) == -1);
 }
@@ -264,32 +295,55 @@ static void test_bad_input(void)
 /* ---- the converter --------------------------------------------------------------------- */
 
 /* Builds an nd100-as object in memory: text words with their relocation words, symbols. */
-typedef struct {
-    uint8_t  b[2048];
-    size_t   n;
+typedef struct
+{
+    uint8_t b[2048];
+    size_t n;
 } obj;
 
-static void o16(obj *o, unsigned v) { o->b[o->n++] = (uint8_t)v; o->b[o->n++] = (uint8_t)(v >> 8); }
+static void o16(obj *o, unsigned v)
+{
+    o->b[o->n++] = (uint8_t)v;
+    o->b[o->n++] = (uint8_t)(v >> 8);
+}
 
 static void make_obj(obj *o, const uint16_t *text, const uint16_t *rel, unsigned ntext,
                      const char *const *names, const unsigned *types, const unsigned *values,
                      unsigned nsyms, unsigned ndata)
 {
     unsigned i, strx = 4;
-    size_t   len_at;
+    size_t len_at;
 
     o->n = 0;
-    o16(o, 0407); o16(o, ntext); o16(o, ndata); o16(o, 0);
-    o16(o, nsyms * 4); o16(o, 0); o16(o, 0); o16(o, 0);
-    for (i = 0; i < ntext; i++) o16(o, text[i]);
-    for (i = 0; i < ntext; i++) o16(o, rel[i]);
-    for (i = 0; i < nsyms; i++) {
-        o16(o, strx); o16(o, 0); o16(o, types[i]); o16(o, values[i]);
+    o16(o, 0407);
+    o16(o, ntext);
+    o16(o, ndata);
+    o16(o, 0);
+    o16(o, nsyms * 4);
+    o16(o, 0);
+    o16(o, 0);
+    o16(o, 0);
+    for (i = 0; i < ntext; i++)
+    {
+        o16(o, text[i]);
+    }
+    for (i = 0; i < ntext; i++)
+    {
+        o16(o, rel[i]);
+    }
+    for (i = 0; i < nsyms; i++)
+    {
+        o16(o, strx);
+        o16(o, 0);
+        o16(o, types[i]);
+        o16(o, values[i]);
         strx += (unsigned)strlen(names[i]) + 1;
     }
     len_at = o->n;
-    o16(o, strx); o16(o, 0);
-    for (i = 0; i < nsyms; i++) {
+    o16(o, strx);
+    o16(o, 0);
+    for (i = 0; i < nsyms; i++)
+    {
         memcpy(o->b + o->n, names[i], strlen(names[i]) + 1);
         o->n += strlen(names[i]) + 1;
     }
@@ -316,36 +370,41 @@ static void test_convert(void)
     static const unsigned values[] = {0, 0, 0, 0};
     /* what the converter must write, group by group */
     static const uint8_t want[] = {
-        017, 032,                                           /* BEG LONGF */
-        014, 0x00, 0x00, 0x00, 0x34, 0x12, 0x4e,            /* MAIN "MAIN" */
-        024, 0, 3, 0xba, 0x03, 0xba, 0x03, 0x50, 0x03,      /* LNF 3 */
-        020, 0x00, 0x00, 0x35, 0x24, 0xe2, 0x54,            /* REF 5INIT */
-        020, 0x00, 0x00, 0x35, 0x45, 0x52, 0x54,            /* REF 5QUIT */
-        002, 0, 6,                                          /* LR 6 */
-        024, 0, 1, 0x41, 0x31                               /* LNF 1 */
+        017, 032,                                            /* BEG LONGF */
+        014, 0x00, 0x00, 0x00, 0x34, 0x12, 0x4e,             /* MAIN "MAIN" */
+        024, 0,    3,    0xba, 0x03, 0xba, 0x03, 0x50, 0x03, /* LNF 3 */
+        020, 0x00, 0x00, 0x35, 0x24, 0xe2, 0x54,             /* REF 5INIT */
+        020, 0x00, 0x00, 0x35, 0x45, 0x52, 0x54,             /* REF 5QUIT */
+        002, 0,    6,                                        /* LR 6 */
+        024, 0,    1,    0x41, 0x31                          /* LNF 1 */
     };
-    obj      o;
-    size_t   n = 0;
-    char     why[300] = "";
+    obj o;
+    size_t n = 0;
+    char why[300] = "";
     uint8_t *brf;
     brf_reader r;
     brf_record rec;
-    int      rc, ends = 0;
+    int rc, ends = 0;
 
     make_obj(&o, text, rel, 7, names, types, values, 4, 0);
     brf = aout2brf(o.b, o.n, &n, why, sizeof why);
     CHECK(brf != NULL);
-    if (brf == NULL) {
+    if (brf == NULL)
+    {
         printf("    %s\n", why);
         return;
     }
-    CHECK(n == sizeof want + 4);                /* + END, checksum word, EOF */
+    CHECK(n == sizeof want + 4); /* + END, checksum word, EOF */
     check_bytes(__LINE__, brf, sizeof want, want, sizeof want);
     CHECK(brf[n - 1] == BRF_EOF && brf[n - 4] == BRF_END);
     brf_reader_init(&r, brf, n);
     while ((rc = brf_next(&r, &rec)) == 1)
+    {
         if (rec.control == BRF_END)
+        {
             ends += rec.checksum_ok;
+        }
+    }
     CHECK(rc == 0 && ends == 1);
     free(brf);
 }
@@ -369,40 +428,46 @@ static void test_convert_moved_entry(void)
     static const unsigned types[] = {0xa4, 0x22, 0xa4, 0x22};
     static const unsigned values[] = {0xfff6, 0, 0xffff, 3};
     static const int want_control[] = {BRF_BEG, BRF_LONGF, BRF_SRL, BRF_ENTR, BRF_SRL, BRF_LNF,
-                                       BRF_SRL, BRF_ENTR, BRF_SRL, BRF_LNF, BRF_END};
+                                       BRF_SRL, BRF_ENTR,  BRF_SRL, BRF_LNF,  BRF_END};
     static const unsigned want_word[] = {0, 0, 0177767, 0, 1, 1, 3, 0, 4, 5, 0};
-    obj        o;
-    size_t     n = 0, k = 0;
-    char       why[300] = "";
-    uint8_t   *brf;
+    obj o;
+    size_t n = 0, k = 0;
+    char why[300] = "";
+    uint8_t *brf;
     brf_reader r;
     brf_record rec;
-    brf_image  img;
-    int        rc;
+    brf_image img;
+    int rc;
 
     make_obj(&o, text, rel, 4, names, types, values, 4, 0);
     brf = aout2brf(o.b, o.n, &n, why, sizeof why);
     CHECK(brf != NULL);
-    if (brf == NULL) {
+    if (brf == NULL)
+    {
         printf("    %s\n", why);
         return;
     }
     brf_reader_init(&r, brf, n);
-    while ((rc = brf_next(&r, &rec)) == 1 && rec.control != BRF_EOF) {
-        CHECK(k < sizeof want_control / sizeof want_control[0] &&
-              rec.control == want_control[k]);
+    while ((rc = brf_next(&r, &rec)) == 1 && rec.control != BRF_EOF)
+    {
+        CHECK(k < sizeof want_control / sizeof want_control[0] && rec.control == want_control[k]);
         if (k < sizeof want_control / sizeof want_control[0] &&
             (rec.control == BRF_SRL || rec.control == BRF_LNF))
+        {
             CHECK(rec.nwords >= 1 &&
                   (unsigned)((rec.words[0] << 8) | rec.words[1]) == want_word[k]);
+        }
         if (rec.control == BRF_ENTR)
+        {
             CHECK(strcmp(rec.name, k == 3 ? "HI10" : "BT2") == 0);
+        }
         k++;
     }
     CHECK(k == sizeof want_control / sizeof want_control[0]);
     CHECK(brf_load_image(brf, n, &img, why, sizeof why) == 0);
     CHECK(img.nwords == 4 && img.nentries == 2);
-    if (img.nentries == 2) {
+    if (img.nentries == 2)
+    {
         CHECK(strcmp(img.entries[0].name, "HI10") == 0 && img.entries[0].address == 0xfff6);
         CHECK(strcmp(img.entries[1].name, "BT2") == 0 && img.entries[1].address == 2);
     }
@@ -412,10 +477,11 @@ static void test_convert_moved_entry(void)
 
 static void expect_refused(int line, obj *o, const char *part)
 {
-    size_t   n = 0;
-    char     why[300] = "";
+    size_t n = 0;
+    char why[300] = "";
     uint8_t *brf = aout2brf(o->b, o->n, &n, why, sizeof why);
-    if (brf != NULL || strstr(why, part) == NULL) {
+    if (brf != NULL || strstr(why, part) == NULL)
+    {
         printf("    %s:%d: not refused with \"%s\" (got \"%s\")\n", __FILE__, line, part, why);
         failed++;
     }
@@ -432,17 +498,17 @@ static void test_convert_refuses(void)
     static const unsigned t_glob[] = {0x22}, t_und[] = {0x20}, t_main[] = {0x2a}, v0[] = {0};
     static const unsigned t_moved[] = {0xa4};
     uint16_t rel[2] = {0, 0};
-    obj      o;
+    obj o;
 
     make_obj(&o, text, rel, 2, n1, t_glob, v0, 1, 0);
     expect_refused(__LINE__, &o, "cannot be written into BRF");
-    rel[1] = 014;                               /* _EXT + 2 */
+    rel[1] = 014; /* _EXT + 2 */
     make_obj(&o, text, rel, 2, n2, t_und, v0, 1, 0);
     expect_refused(__LINE__, &o, "cannot carry a number");
-    rel[1] = 015;                               /* 8-bit displacement to an external */
+    rel[1] = 015; /* 8-bit displacement to an external */
     make_obj(&o, text, rel, 2, n2, t_und, v0, 1, 0);
     expect_refused(__LINE__, &o, "8-bit displacement");
-    rel[1] = 006;                               /* a data address */
+    rel[1] = 006; /* a data address */
     make_obj(&o, text, rel, 2, n2, t_und, v0, 1, 0);
     expect_refused(__LINE__, &o, "not handled");
     rel[1] = 0;
@@ -450,7 +516,7 @@ static void test_convert_refuses(void)
     expect_refused(__LINE__, &o, "data or bss");
     make_obj(&o, text, rel, 2, n3, t_main, v0, 1, 0);
     expect_refused(__LINE__, &o, "no global symbol");
-    make_obj(&o, text, rel, 2, n3, t_moved, v0, 1, 0);  /* a stab that moves no entry */
+    make_obj(&o, text, rel, 2, n3, t_moved, v0, 1, 0); /* a stab that moves no entry */
     expect_refused(__LINE__, &o, "moves an entry that is no global symbol");
     o.b[0] = 0;
     expect_refused(__LINE__, &o, "not an nd100-as object");
@@ -458,7 +524,11 @@ static void test_convert_refuses(void)
 
 int main(void)
 {
-    static const struct { const char *name; void (*fn)(void); } tests[] = {
+    static const struct
+    {
+        const char *name;
+        void (*fn)(void);
+    } tests[] = {
         {"six-bit names equal the real bytes", test_names},
         {"the groups of the real HELLO object", test_read_hello},
         {"reading and writing gives the real bytes (HELLO, unit 5QUIT)", test_rewrite_embedded},
@@ -467,17 +537,19 @@ int main(void)
         {"an object from the assembler becomes the expected groups", test_convert},
         {"a moved entry is SRL, ENTR, SRL and loads at the moved address",
          test_convert_moved_entry},
-        {"the converter refuses what BRF cannot carry", test_convert_refuses}
-    };
+        {"the converter refuses what BRF cannot carry", test_convert_refuses}};
     size_t i;
-    int    bad_cases = 0;
-    for (i = 0; i < sizeof tests / sizeof tests[0]; i++) {
+    int bad_cases = 0;
+    for (i = 0; i < sizeof tests / sizeof tests[0]; i++)
+    {
         int before = failed;
         tests[i].fn();
         cases++;
         printf("%s  %s\n", failed == before ? "ok  " : "FAIL", tests[i].name);
         if (failed != before)
+        {
             bad_cases++;
+        }
     }
     printf("%d cases, %d failed\n", cases, bad_cases);
     return bad_cases ? 1 : 0;

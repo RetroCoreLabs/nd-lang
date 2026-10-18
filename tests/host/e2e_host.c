@@ -56,21 +56,22 @@
  * (PLANC_EXIT_PROTECT in runtime/planc_rt.h; this test does not include the runtime). */
 #define PLANC_EXIT_PROTECT 4
 
-typedef struct {
-    const char *path;       /* under the probe directory, without the file type */
-    int         own_include; /* planc gets "-I <directory of the probe>" (BE29: the
+typedef struct
+{
+    const char *path;  /* under the probe directory, without the file type */
+    int own_include;   /* planc gets "-I <directory of the probe>" (BE29: the
                                 names file of MONITOR_CALL lies beside it) */
-    int         host_probe; /* it lies in tests/host/probes */
-    const char *date;       /* the tutorial mode: SOURCE_DATE_EPOCH for $DATE (MANIFEST,
+    int host_probe;    /* it lies in tests/host/probes */
+    const char *date;  /* the tutorial mode: SOURCE_DATE_EPOCH for $DATE (MANIFEST,
                                date=N; BUGS.md B6), or NULL */
-    const char *open;       /* the tutorial mode: the cause in tests/tutorial/HOST-OPEN, or
+    const char *open;  /* the tutorial mode: the cause in tests/tutorial/HOST-OPEN, or
                                NULL */
-    const char *input;      /* the tutorial mode: the line the program reads from the
+    const char *input; /* the tutorial mode: the line the program reads from the
                                terminal (MANIFEST, input=TEXT), or NULL */
 } program;
 
-#define P(path) { path, 0, 0, NULL, NULL, NULL }
-#define H(path) { path, 0, 1, NULL, NULL, NULL }
+#define P(path) {path, 0, 0, NULL, NULL, NULL}
+#define H(path) {path, 0, 1, NULL, NULL, NULL}
 
 /* How a program that fails is named: "FAILED " - or, in the tutorial mode, "open   " for
  * one tests/tutorial/HOST-OPEN names. */
@@ -89,49 +90,176 @@ static const char *fail_word = "FAILED ";
  * B3). BE29 needs the names file of MONITOR_CALL beside it (own_include); unlike the
  * ND-500 test it needs no library from outside, so here it always runs. */
 static const program programs[] = {
-    P("be/BE01"), P("be/BE02"), P("be/BE03"), P("be/BE04"), P("be/BE05"), P("be/BE06"), P("be/BE07"),
+    P("be/BE01"),
+    P("be/BE02"),
+    P("be/BE03"),
+    P("be/BE04"),
+    P("be/BE05"),
+    P("be/BE06"),
+    P("be/BE07"),
     /* the real compiler's register memory, copied through the facts of the ND-500 back
      * end (docs/host/register-memory-on-host.md; PLAN.md A4): a register stored into a
      * narrow data-element that is never negative is read back whole */
-    P("be/BE08"), P("be/BE08A"), P("be/BE08B"), P("be/BE08C"), P("be/BE08D"), P("be/BE08E"),
-    P("be/BE08F"), P("be/BE08G"), P("be/BE08H"), P("be/BE08I"), P("be/BE08J"), P("be/BE08K"),
-    P("be/BE08L"), P("be/BE08M"), P("be/BE08N"), P("be/BE08O"), P("be/BE08P"), P("be/BE08Q"),
+    P("be/BE08"),
+    P("be/BE08A"),
+    P("be/BE08B"),
+    P("be/BE08C"),
+    P("be/BE08D"),
+    P("be/BE08E"),
+    P("be/BE08F"),
+    P("be/BE08G"),
+    P("be/BE08H"),
+    P("be/BE08I"),
+    P("be/BE08J"),
+    P("be/BE08K"),
+    P("be/BE08L"),
+    P("be/BE08M"),
+    P("be/BE08N"),
+    P("be/BE08O"),
+    P("be/BE08P"),
+    P("be/BE08Q"),
     P("be/BE08R"),
     /* ... and a copy of a data-element written as W STZ / W SET1 from "last stored with 0
      * / 1" after an operation in place changed it (PLAN.md A5; byte-differences 30) */
-    P("be/RM07"), P("be/RM07A"), P("be/RM07B"), P("be/RM07C"), P("be/RM07D"), P("be/RM07E"),
-    P("be/RM07F"), P("be/RM07G"),
+    P("be/RM07"),
+    P("be/RM07A"),
+    P("be/RM07B"),
+    P("be/RM07C"),
+    P("be/RM07D"),
+    P("be/RM07E"),
+    P("be/RM07F"),
+    P("be/RM07G"),
     /* ... and a store through a pointer that forgets nothing: a data-element read from the
      * register that held it before the store (PLAN.md A6, A7; byte-differences 31) */
-    P("be/PT01"), P("be/PT02"), P("be/PT03"), P("be/PL01"), P("be/PL02"), P("be/PL03"),
-    P("be/PL04"), P("be/PL05"),
+    P("be/PT01"),
+    P("be/PT02"),
+    P("be/PT03"),
+    P("be/PL01"),
+    P("be/PL02"),
+    P("be/PL03"),
+    P("be/PL04"),
+    P("be/PL05"),
     /* ... and a part result that waits in a frame word a handler uses for its own part
      * result (PLAN.md A8; byte-differences 32) */
-    P("be/FL01"), P("be/FL02"), P("be/FL03"), P("be/FL04"), P("be/FL05"),
-    P("be/BE09"), P("be/BE10"), P("be/BE11"), P("be/BE12"), P("be/BE13"), P("be/BE14"), P("be/BE15"), P("be/BE16"),
-    P("be/BE17"), P("be/BE18"), P("be/BE19"), P("be/BE20"), P("be/BE21"), P("be/BE22"), P("be/BE23"), P("be/BE24"),
-    P("be/BE26"), P("be/BE27"), P("be/BE28"),
-    { "be/BE29", 1, 0, NULL, NULL, NULL },
-    P("be/BE33"), P("be/BE35"),
-    P("dcl/DCL01"), P("dcl/DCL02"), P("dcl/DCL04"), P("dcl/DCL07"), P("dcl/DCL10"), P("dcl/DCL13"), P("dcl/DCL15"),
-    P("dcl/DCL17"), P("dcl/DCL18"), P("dcl/DCL19"), P("dcl/DCL30"),
-    P("exp/EXP01"), P("exp/EXP02"), P("exp/EXP03"), P("exp/EXP04"), P("exp/EXP06"), P("exp/EXP08"), P("exp/EXP09"),
+    P("be/FL01"),
+    P("be/FL02"),
+    P("be/FL03"),
+    P("be/FL04"),
+    P("be/FL05"),
+    P("be/BE09"),
+    P("be/BE10"),
+    P("be/BE11"),
+    P("be/BE12"),
+    P("be/BE13"),
+    P("be/BE14"),
+    P("be/BE15"),
+    P("be/BE16"),
+    P("be/BE17"),
+    P("be/BE18"),
+    P("be/BE19"),
+    P("be/BE20"),
+    P("be/BE21"),
+    P("be/BE22"),
+    P("be/BE23"),
+    P("be/BE24"),
+    P("be/BE26"),
+    P("be/BE27"),
+    P("be/BE28"),
+    {"be/BE29", 1, 0, NULL, NULL, NULL},
+    P("be/BE33"),
+    P("be/BE35"),
+    P("dcl/DCL01"),
+    P("dcl/DCL02"),
+    P("dcl/DCL04"),
+    P("dcl/DCL07"),
+    P("dcl/DCL10"),
+    P("dcl/DCL13"),
+    P("dcl/DCL15"),
+    P("dcl/DCL17"),
+    P("dcl/DCL18"),
+    P("dcl/DCL19"),
+    P("dcl/DCL30"),
+    P("exp/EXP01"),
+    P("exp/EXP02"),
+    P("exp/EXP03"),
+    P("exp/EXP04"),
+    P("exp/EXP06"),
+    P("exp/EXP08"),
+    P("exp/EXP09"),
     P("exp/EXP10"),
-    P("gen/GEN03"), P("gen/GEN04"), P("gen/GEN05"), P("gen/GEN07"), P("gen/GEN08"), P("gen/GEN09"), P("gen/GEN10"),
+    P("gen/GEN03"),
+    P("gen/GEN04"),
+    P("gen/GEN05"),
+    P("gen/GEN07"),
+    P("gen/GEN08"),
+    P("gen/GEN09"),
+    P("gen/GEN10"),
     P("gen/GEN11"),
-    P("gen/GEN12"), P("gen/GEN13"), P("gen/GEN14"), P("gen/GEN15"), P("gen/GEN16"), P("gen/GEN17"), P("gen/GEN18"),
-    P("gen/GEN19"), P("gen/GEN20"), P("gen/GEN22"), P("gen/GEN27"), P("gen/GEN30"), P("gen/GEN31"), P("gen/GEN32"), P("gen/GEN33"),
-    P("gen/GEN34"), P("gen/GEN35"),
-    P("kw/KW01"), P("kw/KW02"), P("kw/KW21"), P("kw/KW27"), P("kw/KW29"), P("kw/KW30"), P("kw/KW40"), P("kw/KW41"),
-    P("lex/LEX13"), P("lex/LEX14"), P("lex/LEX17"), P("lex/LEX18"), P("lex/LEX19"), P("lex/LEX22"), P("lex/LEX28"),
-    P("lex/LEX29"), P("lex/LEX30"), P("lex/LEX34"), P("lex/LEX35"), P("lex/LEX36"), P("lex/LEX37"), P("lex/LEX38"),
-    P("lex/LEX42"), P("lex/LEX43"), P("lex/LEX45"), P("lex/LEX59"),
-    P("lex/LEX79"), P("lex/LEX80"), P("lex/LEX85"), P("lex/LEX86"), P("lex/LEX90"),
-    P("pre/PRE03"), P("pre/PRE06"),
-    P("pre/MAC06"), P("pre/MAC07"), P("pre/MAC08"), P("pre/MAC13"), P("pre/MAC16"),
-    P("pre/MAC20"), P("pre/MAC22"), P("pre/MAC23"), P("pre/MAC26"),
-    P("exp/USE01"), P("exp/USE02"), P("exp/USE06"),
-    P("traps/TRAP1"), P("traps/TRAP2"), P("traps/TRAP3"),
+    P("gen/GEN12"),
+    P("gen/GEN13"),
+    P("gen/GEN14"),
+    P("gen/GEN15"),
+    P("gen/GEN16"),
+    P("gen/GEN17"),
+    P("gen/GEN18"),
+    P("gen/GEN19"),
+    P("gen/GEN20"),
+    P("gen/GEN22"),
+    P("gen/GEN27"),
+    P("gen/GEN30"),
+    P("gen/GEN31"),
+    P("gen/GEN32"),
+    P("gen/GEN33"),
+    P("gen/GEN34"),
+    P("gen/GEN35"),
+    P("kw/KW01"),
+    P("kw/KW02"),
+    P("kw/KW21"),
+    P("kw/KW27"),
+    P("kw/KW29"),
+    P("kw/KW30"),
+    P("kw/KW40"),
+    P("kw/KW41"),
+    P("lex/LEX13"),
+    P("lex/LEX14"),
+    P("lex/LEX17"),
+    P("lex/LEX18"),
+    P("lex/LEX19"),
+    P("lex/LEX22"),
+    P("lex/LEX28"),
+    P("lex/LEX29"),
+    P("lex/LEX30"),
+    P("lex/LEX34"),
+    P("lex/LEX35"),
+    P("lex/LEX36"),
+    P("lex/LEX37"),
+    P("lex/LEX38"),
+    P("lex/LEX42"),
+    P("lex/LEX43"),
+    P("lex/LEX45"),
+    P("lex/LEX59"),
+    P("lex/LEX79"),
+    P("lex/LEX80"),
+    P("lex/LEX85"),
+    P("lex/LEX86"),
+    P("lex/LEX90"),
+    P("pre/PRE03"),
+    P("pre/PRE06"),
+    P("pre/MAC06"),
+    P("pre/MAC07"),
+    P("pre/MAC08"),
+    P("pre/MAC13"),
+    P("pre/MAC16"),
+    P("pre/MAC20"),
+    P("pre/MAC22"),
+    P("pre/MAC23"),
+    P("pre/MAC26"),
+    P("exp/USE01"),
+    P("exp/USE02"),
+    P("exp/USE06"),
+    P("traps/TRAP1"),
+    P("traps/TRAP2"),
+    P("traps/TRAP3"),
     P("be/BE36"),
     P("be/BE37"),
     P("be/BE38"),
@@ -141,12 +269,21 @@ static const program programs[] = {
     P("be/BE42"),
     /* packing by bits (src/be-c/packed.inc): components of some bits of a RECORD PACKED
      * and elements of a BOOLEAN ARRAY PACKED - the six the ND-500 test runs */
-    P("dcl/PKR01"), P("dcl/PKR03"), P("be/PKR06"), P("be/PKR07"), P("be/PKA02"), P("be/PKA03"),
+    P("dcl/PKR01"),
+    P("dcl/PKR03"),
+    P("be/PKR06"),
+    P("be/PKR07"),
+    P("be/PKA02"),
+    P("be/PKA03"),
     /* ... and the four that came after them. dcl/PKR05 and dcl/PKR08 to PKR11 are in
      * the list since card R8: where a component of a packed record declared "= another"
      * lies is the real compiler's place now, in the front end, so the host program
      * prints what the real ND-500 program prints (BUGS.md A18) */
-    P("dcl/PKR05"), P("dcl/PKR08"), P("dcl/PKR09"), P("dcl/PKR10"), P("dcl/PKR11"),
+    P("dcl/PKR05"),
+    P("dcl/PKR08"),
+    P("dcl/PKR09"),
+    P("dcl/PKR10"),
+    P("dcl/PKR11"),
     /* start values with lists inside lists (BUGS.md T5): made in the front end, so the
      * host program has the same data */
     P("dcl/SV01"),
@@ -159,25 +296,35 @@ static const program programs[] = {
      * oracle's harness typed: input that has ended is the end of a file, error 3, on the
      * host and - since nd500x has the fixed ndmonlib (2026-10-15) - in their real output
      * (BUGS.md H16, PLAN.md Q22) */
-    P("be/SU02"), P("be/IN01"), P("be/IN02"),
+    P("be/SU02"),
+    P("be/IN01"),
+    P("be/IN02"),
     /* one row of an array of BYTES as a text (BUGS.md T15) */
-    P("be/BR01"), P("be/BR02"),
+    P("be/BR01"),
+    P("be/BR02"),
     /* a text into a part of a BYTES and into a BYTES component of a record (BUGS.md T6,
      * H15; PLAN.md A19) */
-    P("be/TM01"), P("be/TM02"), P("be/TM03"),
+    P("be/TM01"),
+    P("be/TM02"),
+    P("be/TM03"),
     /* two BYTES compared as a whole: BY SCOPA (BUGS.md T8; PLAN.md A20) */
     P("be/TR01"),
     /* the byte after a format text: #GETNO takes a digit there (BUGS.md A9; PLAN.md A13) */
     P("be/FM01"),
     /* FOR over the members of a set; CONVERT of an enumeration (BUGS.md T9) */
-    P("be/FS01"), P("be/CV01"), P("be/FS02"), P("be/RQ02"),
+    P("be/FS01"),
+    P("be/CV01"),
+    P("be/FS02"),
+    P("be/RQ02"),
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */
     P("dcl/RS04"),
     /* an expression that stores nothing is worked out and dropped (probe NS01, T0309) */
     P("be/NS01"),
     /* pointers: the address of a record component, "++" and "--" on a pointer, FOR with
      * a pointer over an array (BUGS.md T12, T16) */
-    P("be/AD01"), P("be/AD02"), P("be/AD03"),
+    P("be/AD01"),
+    P("be/AD02"),
+    P("be/AD03"),
     /* NEW, DEMAND and DISPOSE under ON ROUTINEERROR: IF K RET behind the call, the handler
      * is not called (docs/be-nd500/byte-differences.md 36) */
     P("be/ND01"),
@@ -187,12 +334,20 @@ static const program programs[] = {
     /* be/PKU08 is in the list since card R2: ours copies the real compiler there (the
      * uncut register is the value of a store into a component of some bits) and prints
      * 13 and 300 as the real program does. */
-    P("dcl/PKW03"), P("be/PKU06"), P("be/PKU07"), P("be/PKU08"), P("be/PKU09"),
+    P("dcl/PKW03"),
+    P("be/PKU06"),
+    P("be/PKU07"),
+    P("be/PKU08"),
+    P("be/PKU09"),
     /* the host path's own probes: arithmetic at its edges, OUTPUT formats */
-    H("HST01"), H("HST02"), H("HST03"), H("HST04"), H("HSF01"), H("HSF02"),
+    H("HST01"),
+    H("HST02"),
+    H("HST03"),
+    H("HST04"),
+    H("HSF01"),
+    H("HSF02"),
     H("HST05"),
-    { NULL, 0, 0, NULL, NULL, NULL }
-};
+    {NULL, 0, 0, NULL, NULL, NULL}};
 
 /* libplanc asks a socket with select (runtime/planc_term.c); on Windows that is in
  * ws2_32, which the program must link too (runtime/CMakeLists.txt does it for the library). */
@@ -204,14 +359,16 @@ static const program programs[] = {
 
 static int run(const char *fmt, ...)
 {
-    char    cmd[4096];
+    char cmd[4096];
     va_list ap;
-    int     n;
+    int n;
     va_start(ap, fmt);
     n = vsnprintf(cmd, sizeof cmd, fmt, ap);
     va_end(ap);
     if (n < 0 || (size_t)n >= sizeof cmd)
+    {
         return -1;
+    }
 #ifdef _WIN32
     /* system() runs "cmd /c <text>". When the text starts with a quote and holds more
      * quotes, cmd strips the first and the last one and the line is broken ("The
@@ -221,7 +378,9 @@ static int run(const char *fmt, ...)
         char wrapped[4096 + 4];
         n = snprintf(wrapped, sizeof wrapped, "\"%s\"", cmd);
         if (n < 0 || (size_t)n >= sizeof wrapped)
+        {
             return -1;
+        }
         return system(wrapped);
     }
 #else
@@ -232,18 +391,23 @@ static int run(const char *fmt, ...)
 /* Read a whole file. Returns the bytes with a closing zero (to be freed), sets *len. */
 static char *read_file(const char *path, size_t *len)
 {
-    FILE  *f = fopen(path, "rb");
-    char  *buf = NULL;
+    FILE *f = fopen(path, "rb");
+    char *buf = NULL;
     size_t cap = 0, n = 0;
 
     if (f == NULL)
+    {
         return NULL;
-    for (;;) {
+    }
+    for (;;)
+    {
         size_t got;
-        if (n + 2 >= cap) {
+        if (n + 2 >= cap)
+        {
             size_t want = cap ? cap * 2 : 65536;
-            char  *nb   = (char *)realloc(buf, want);
-            if (nb == NULL) {
+            char *nb = (char *)realloc(buf, want);
+            if (nb == NULL)
+            {
                 free(buf);
                 fclose(f);
                 return NULL;
@@ -254,11 +418,13 @@ static char *read_file(const char *path, size_t *len)
         got = fread(buf + n, 1, cap - n - 2, f);
         n += got;
         if (got == 0)
+        {
             break;
+        }
     }
     fclose(f);
     buf[n] = '\0';
-    *len   = n;
+    *len = n;
     return buf;
 }
 
@@ -266,11 +432,14 @@ static char *read_file(const char *path, size_t *len)
 static void show_log(const char *path)
 {
     size_t len = 0;
-    char  *text = read_file(path, &len), *p;
-    int    lines = 0;
+    char *text = read_file(path, &len), *p;
+    int lines = 0;
     if (text == NULL)
+    {
         return;
-    for (p = text; *p != '\0' && lines < 6; lines++) {
+    }
+    for (p = text; *p != '\0' && lines < 6; lines++)
+    {
         size_t n = strcspn(p, "\n");
         printf("      %.*s\n", (int)n, p);
         p += n + (p[n] == '\n');
@@ -283,18 +452,24 @@ static void show_difference(const char *got, size_t got_len, const char *want, s
 {
     const char *ge = got + got_len, *we = want + want_len;
     int line = 1;
-    while (got < ge || want < we) {
+    while (got < ge || want < we)
+    {
         size_t gl = 0, wl = 0;
         while (got + gl < ge && got[gl] != '\n')
+        {
             gl++;
+        }
         while (want + wl < we && want[wl] != '\n')
+        {
             wl++;
-        if (gl != wl || memcmp(got, want, gl) != 0) {
+        }
+        if (gl != wl || memcmp(got, want, gl) != 0)
+        {
             printf("    line %d\n      ours: \"%.*s\"\n      real: \"%.*s\"\n", line,
                    (int)(gl > 300 ? 300 : gl), got, (int)(wl > 300 ? 300 : wl), want);
             return;
         }
-        got  += gl + (got + gl < ge);
+        got += gl + (got + gl < ge);
         want += wl + (want + wl < we);
         line++;
     }
@@ -305,15 +480,16 @@ static int one_program(const program *prog)
 {
     const char *dir = prog->host_probe ? E2E_HOST_PROBE_DIR : E2E_PROBE_DIR;
     const char *name = strrchr(prog->path, '/');
-    char        src[1024], want_path[1024], work[1024], log[1100], include_opt[1100];
-    char        printed[1100], date_env[96], stdin_path[1100];
-    char       *want, *got;
-    size_t      want_len = 0, got_len = 0, r, w;
-    int         ok;
+    char src[1024], want_path[1024], work[1024], log[1100], include_opt[1100];
+    char printed[1100], date_env[96], stdin_path[1100];
+    char *want, *got;
+    size_t want_len = 0, got_len = 0, r, w;
+    int ok;
 
     name = name ? name + 1 : prog->path;
     include_opt[0] = '\0';
-    if (prog->own_include) {
+    if (prog->own_include)
+    {
         int dir_len = (int)(name - prog->path);
         snprintf(include_opt, sizeof include_opt, "-I \"%s/%.*s\" ", dir,
                  dir_len > 0 ? dir_len - 1 : 0, prog->path);
@@ -329,7 +505,8 @@ static int one_program(const program *prog)
     snprintf(work, sizeof work, "%s/%s", E2E_WORK_DIR, name);
 
     want = read_file(want_path, &want_len);
-    if (want == NULL) {
+    if (want == NULL)
+    {
         printf("%s %s: no %s.out beside the source\n", fail_word, name, name);
         return 0;
     }
@@ -344,7 +521,8 @@ static int one_program(const program *prog)
     /* 1. compile to C */
     snprintf(log, sizeof log, "%s.planc.log", work);
     if (run("%s\"%s\" --emit c %s\"%s\" -o \"%s.c\" > \"%s\" 2>&1", date_env, E2E_PLANCC,
-            include_opt, src, work, log) != 0) {
+            include_opt, src, work, log) != 0)
+    {
         printf("%s %s: planc --emit c did not compile it\n", prog->open ? fail_word : "REFUSED",
                name);
         show_log(log);
@@ -357,9 +535,10 @@ static int one_program(const program *prog)
     ok = run("\"%s\" %s -std=c99 -Wall -Wextra -Wpedantic -Werror -I\"%s\" \"%s.c\" \"%s\" "
              "-o \"%s.exe\" " SYSLIBS " > \"%s\" 2>&1",
              E2E_CC, E2E_CFLAGS, E2E_RUNTIME_INCLUDE, work, E2E_RUNTIME_LIB, work, log);
-    if (ok != 0) {
-        printf("%s %s: the C compiler did not take the text planc wrote (%s.c)\n", fail_word,
-               name, work);
+    if (ok != 0)
+    {
+        printf("%s %s: the C compiler did not take the text planc wrote (%s.c)\n", fail_word, name,
+               work);
         show_log(log);
         free(want);
         return 0;
@@ -373,13 +552,16 @@ static int one_program(const program *prog)
     snprintf(stdin_path, sizeof stdin_path, "%s.stdin.txt", work);
     {
         FILE *in = fopen(stdin_path, "wb");
-        if (in == NULL) {
+        if (in == NULL)
+        {
             printf("%s %s: cannot write %s\n", fail_word, name, stdin_path);
             free(want);
             return 0;
         }
         if (prog->input != NULL)
+        {
             fprintf(in, "%s\n", prog->input);
+        }
         fprintf(in, "EXIT\n");
         fclose(in);
     }
@@ -394,8 +576,8 @@ static int one_program(const program *prog)
 #ifdef _WIN32
     ok = run("\"%s.exe\" < \"%s\" > \"%s\" 2> \"%s\"", work, stdin_path, printed, log);
 #else
-    ok = run("ulimit -f 20480; timeout 60 \"%s.exe\" < \"%s\" > \"%s\" 2> \"%s\"", work,
-             stdin_path, printed, log);
+    ok = run("ulimit -f 20480; timeout 60 \"%s.exe\" < \"%s\" > \"%s\" 2> \"%s\"", work, stdin_path,
+             printed, log);
 #endif
     got = read_file(printed, &got_len);
     /* A program that stops with PROTECT VIOLATION (a read or write below its storage,
@@ -404,12 +586,17 @@ static int one_program(const program *prog)
      * status that is not 0 is a failure. */
 #ifdef _WIN32
     if (ok == PLANC_EXIT_PROTECT)
+    {
         ok = 0;
+    }
 #else
     if (ok != -1 && WIFEXITED(ok) && WEXITSTATUS(ok) == PLANC_EXIT_PROTECT)
+    {
         ok = 0;
+    }
 #endif
-    if (ok != 0 || got == NULL) {
+    if (ok != 0 || got == NULL)
+    {
         printf("%s %s: the program did not run to its end\n", fail_word, name);
         show_log(log);
         free(got);
@@ -418,16 +605,23 @@ static int one_program(const program *prog)
     }
     /* 4. compare: carriage returns out, the emulator shell's line end added */
     for (r = 0, w = 0; r < got_len; r++)
+    {
         if (got[r] != '\r')
+        {
             got[w++] = got[r];
+        }
+    }
     got[w++] = '\n';
     got_len = w;
     ok = got_len == want_len && memcmp(got, want, want_len) == 0;
     if (ok)
+    {
         printf("passed  %s\n", name);
-    else {
-        printf("%s %s: it prints something else than the real compiler's program\n",
-               fail_word, name);
+    }
+    else
+    {
+        printf("%s %s: it prints something else than the real compiler's program\n", fail_word,
+               name);
         show_difference(got, got_len, want, want_len);
     }
     free(got);
@@ -451,16 +645,23 @@ static int one_program(const program *prog)
 
 static int split_lines(char *text, char **lines, int max)
 {
-    int   n = 0;
+    int n = 0;
     char *p = text;
-    while (p && *p) {
+    while (p && *p)
+    {
         char *e = strchr(p, '\n');
         if (e)
+        {
             *e = '\0';
+        }
         if (e && e > p && e[-1] == '\r')
+        {
             e[-1] = '\0';
+        }
         if (*p && *p != '#' && n < max)
+        {
             lines[n++] = p;
+        }
         p = e ? e + 1 : NULL;
     }
     return n;
@@ -469,17 +670,18 @@ static int split_lines(char *text, char **lines, int max)
 int main(void)
 {
     static char *man[TUT_MAX], *opn[TUT_MAX];
-    static char  used[TUT_MAX];
-    char         path[1024];
-    char        *man_text, *open_text;
-    size_t       len = 0;
-    int          nman, nopn = 0, i, k;
-    int          passed = 0, failed = 0, open = 0, no_out = 0;
+    static char used[TUT_MAX];
+    char path[1024];
+    char *man_text, *open_text;
+    size_t len = 0;
+    int nman, nopn = 0, i, k;
+    int passed = 0, failed = 0, open = 0, no_out = 0;
 
-    (void)programs;                     /* the list of the other mode */
+    (void)programs; /* the list of the other mode */
     snprintf(path, sizeof path, "%s/MANIFEST", E2E_PROBE_DIR);
     man_text = read_file(path, &len);
-    if (man_text == NULL) {
+    if (man_text == NULL)
+    {
         printf("FAILED  cannot read %s\n", path);
         return 1;
     }
@@ -487,78 +689,116 @@ int main(void)
     snprintf(path, sizeof path, "%s/HOST-OPEN", E2E_PROBE_DIR);
     open_text = read_file(path, &len);
     if (open_text != NULL)
+    {
         nopn = split_lines(open_text, opn, TUT_MAX);
+    }
 
-    for (i = 0; i < nman; i++) {
+    for (i = 0; i < nman; i++)
+    {
         program prog;
-        char   *sp = strchr(man[i], ' '), *f;
-        FILE   *o;
-        int     r;
+        char *sp = strchr(man[i], ' '), *f;
+        FILE *o;
+        int r;
 
         memset(&prog, 0, sizeof prog);
         if (sp)
+        {
             *sp = '\0';
+        }
         prog.path = man[i];
-        prog.own_include = 1;                   /* an include file lies beside its program */
-        for (f = sp ? sp + 1 : NULL; f && *f; ) {
+        prog.own_include = 1; /* an include file lies beside its program */
+        for (f = sp ? sp + 1 : NULL; f && *f;)
+        {
             char *e = strchr(f, ' ');
             if (e)
+            {
                 *e = '\0';
+            }
             if (strncmp(f, "date=", 5) == 0)
+            {
                 prog.date = f + 5;
+            }
             else if (strncmp(f, "input=", 6) == 0)
+            {
                 prog.input = f + 6;
+            }
             f = e ? e + 1 : NULL;
         }
-        for (k = 0; k < nopn; k++) {
+        for (k = 0; k < nopn; k++)
+        {
             size_t pl = strlen(prog.path);
-            if (strncmp(opn[k], prog.path, pl) == 0 && opn[k][pl] == ' ') {
+            if (strncmp(opn[k], prog.path, pl) == 0 && opn[k][pl] == ' ')
+            {
                 used[k] = 1;
                 prog.open = opn[k] + pl + 1;
             }
         }
         snprintf(path, sizeof path, "%s/%s.out", E2E_PROBE_DIR, prog.path);
         o = fopen(path, "rb");
-        if (o == NULL) {
-            if (prog.open) {
+        if (o == NULL)
+        {
+            if (prog.open)
+            {
                 printf("FAILED  %s: it is on tests/tutorial/HOST-OPEN and has no .out - take "
-                       "its line out\n", prog.path);
+                       "its line out\n",
+                       prog.path);
                 failed++;
-            } else
+            }
+            else
+            {
                 no_out++;
+            }
             continue;
         }
         fclose(o);
         fail_word = prog.open ? "open   " : "FAILED ";
         r = one_program(&prog);
         fail_word = "FAILED ";
-        if (r && prog.open) {
+        if (r && prog.open)
+        {
             printf("FAILED  %s: it is on tests/tutorial/HOST-OPEN and it passes now - take its "
-                   "line out (%s)\n", prog.path, prog.open);
+                   "line out (%s)\n",
+                   prog.path, prog.open);
             failed++;
-        } else if (r)
+        }
+        else if (r)
+        {
             passed++;
-        else if (prog.open) {
-            if (strstr(prog.open, "BUGS.md ") == NULL) {
+        }
+        else if (prog.open)
+        {
+            if (strstr(prog.open, "BUGS.md ") == NULL)
+            {
                 printf("FAILED  %s: its line in tests/tutorial/HOST-OPEN cites no BUGS.md "
-                       "entry\n", prog.path);
+                       "entry\n",
+                       prog.path);
                 failed++;
-            } else {
+            }
+            else
+            {
                 printf("        (%s)\n", prog.open);
                 open++;
             }
-        } else
-            failed++;
-    }
-    for (k = 0; k < nopn; k++)
-        if (!used[k]) {
-            printf("FAILED  a line of tests/tutorial/HOST-OPEN names no program of the "
-                   "MANIFEST: %s\n", opn[k]);
+        }
+        else
+        {
             failed++;
         }
+    }
+    for (k = 0; k < nopn; k++)
+    {
+        if (!used[k])
+        {
+            printf("FAILED  a line of tests/tutorial/HOST-OPEN names no program of the "
+                   "MANIFEST: %s\n",
+                   opn[k]);
+            failed++;
+        }
+    }
     printf("%d tutorial programs: %d print natively what the real compiler's program prints, "
            "%d open (named in tests/tutorial/HOST-OPEN), %d failed, %d have no output to "
-           "compare\n", nman, passed, open, failed, no_out);
+           "compare\n",
+           nman, passed, open, failed, no_out);
     free(man_text);
     free(open_text);
     return failed ? 1 : 0;
@@ -567,11 +807,16 @@ int main(void)
 int main(void)
 {
     int i, passed = 0, failed = 0;
-    for (i = 0; programs[i].path != NULL; i++) {
+    for (i = 0; programs[i].path != NULL; i++)
+    {
         if (one_program(&programs[i]))
+        {
             passed++;
+        }
         else
+        {
             failed++;
+        }
     }
     printf("%d programs: %d passed natively, %d failed or refused\n", passed + failed, passed,
            failed);

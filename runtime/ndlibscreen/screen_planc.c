@@ -17,11 +17,24 @@
 #include "planc_rt.h"
 #include "vt100.h"
 
-enum { ARG_BASE = 20, MAX_TEXT = 512 };
+enum
+{
+    ARG_BASE = 20,
+    MAX_TEXT = 512
+};
 
-static uint32_t frame_of(uint32_t pb) { return planc_ld4(pb + 8u); }
-static uint32_t arg(uint32_t r, unsigned i) { return planc_ld4(r + ARG_BASE + 4u * i); }
-static int iarg(uint32_t r, unsigned i) { return (int)planc_s4(arg(r, i)); }
+static uint32_t frame_of(uint32_t pb)
+{
+    return planc_ld4(pb + 8u);
+}
+static uint32_t arg(uint32_t r, unsigned i)
+{
+    return planc_ld4(r + ARG_BASE + 4u * i);
+}
+static int iarg(uint32_t r, unsigned i)
+{
+    return (int)planc_s4(arg(r, i));
+}
 
 static void finish(void)
 {
@@ -44,9 +57,13 @@ static int fetch(uint32_t r, unsigned i, uint8_t *out)
     int n, k;
     bytes_of(r, i, &at, &n);
     if (n > MAX_TEXT)
+    {
         n = MAX_TEXT;
+    }
     for (k = 0; k < n; k++)
+    {
         out[k] = (uint8_t)planc_ld1(at + (uint32_t)k);
+    }
     return n;
 }
 
@@ -57,10 +74,16 @@ static int is_space_fill(uint32_t r, unsigned i)
     uint8_t text[MAX_TEXT];
     int n = fetch(r, i, text), k;
     if (n != (int)sizeof want - 1)
+    {
         return 0;
+    }
     for (k = 0; k < n; k++)
+    {
         if (text[k] != (uint8_t)want[k])
+        {
             return 0;
+        }
+    }
     return 1;
 }
 
@@ -76,13 +99,21 @@ void planc_p_BYTDIS(uint32_t pb)
     int row = iarg(r, 0), column = iarg(r, 1), width = iarg(r, 2), n = fetch(r, 3, text), i;
     vt_begin();
     if (width == 0)
+    {
         width = n;
+    }
     if (width > MAX_TEXT)
+    {
         width = MAX_TEXT;
+    }
     for (i = n; i < width; i++)
+    {
         text[i] = ' ';
+    }
     if (vt_move(row, column))
+    {
         vt_write(text, width, column);
+    }
     finish();
 }
 
@@ -99,20 +130,31 @@ void planc_p_INTDIS(uint32_t pb)
     int count = 0, n = 0, i;
     uint32_t magnitude = value < 0 ? 0u - (uint32_t)value : (uint32_t)value;
     vt_begin();
-    do {
+    do
+    {
         digits[count++] = (char)('0' + magnitude % 10u);
         magnitude /= 10u;
     } while (magnitude);
     if (value < 0)
+    {
         digits[count++] = '-';
+    }
     if (width > 20)
+    {
         width = 20;
+    }
     for (i = count; i < width; i++)
+    {
         text[n++] = ' ';
+    }
     while (count > 0)
+    {
         text[n++] = (uint8_t)digits[--count];
+    }
     if (vt_move(row, column))
+    {
         vt_write(text, n, column);
+    }
     finish();
 }
 
@@ -121,7 +163,9 @@ static void run(uint8_t letter, int count)
 {
     int i;
     for (i = 0; i < count; i++)
+    {
         vt_graphic(letter);
+    }
 }
 
 /* FRAME(row, column, height, width, format): a box of line drawing characters whose top
@@ -137,27 +181,39 @@ void planc_p_FRAME(uint32_t pb)
     int row = iarg(r, 0), column = iarg(r, 1), height = iarg(r, 2), width = iarg(r, 3);
     int fill = is_space_fill(r, 4), y, i;
     vt_begin();
-    if (height >= 2 && width >= 2) {
-        if (vt_move(row, column)) {
+    if (height >= 2 && width >= 2)
+    {
+        if (vt_move(row, column))
+        {
             vt_graphic(VTG_CORNER_UL);
             run(VTG_HORIZONTAL, width - 2);
             vt_graphic(VTG_CORNER_UR);
         }
-        if (vt_move(row + height - 1, column)) {
+        if (vt_move(row + height - 1, column))
+        {
             vt_graphic(VTG_CORNER_LL);
             run(VTG_HORIZONTAL, width - 2);
             vt_graphic(VTG_CORNER_LR);
         }
-        for (y = row + 1; y < row + height - 1; y++) {
+        for (y = row + 1; y < row + height - 1; y++)
+        {
             if (!vt_move(y, column))
+            {
                 continue;
+            }
             vt_graphic(VTG_VERTICAL);
-            if (fill) {
+            if (fill)
+            {
                 for (i = 0; i < width - 2; i++)
+                {
                     vt_put(' ');
+                }
                 vt_graphic(VTG_VERTICAL);
-            } else if (vt_move(y, column + width - 1))
-                vt_graphic(VTG_VERTICAL);               /* the right side only            */
+            }
+            else if (vt_move(y, column + width - 1))
+            {
+                vt_graphic(VTG_VERTICAL); /* the right side only            */
+            }
         }
     }
     finish();
@@ -171,13 +227,20 @@ void planc_p_FULLBAR(uint32_t pb)
     uint32_t r = frame_of(pb);
     int row = iarg(r, 0), column = iarg(r, 1), height = iarg(r, 2), width = iarg(r, 3), y, i;
     vt_begin();
-    for (y = row; y < row + height; y++) {
+    for (y = row; y < row + height; y++)
+    {
         if (!vt_move(y, column))
+        {
             continue;
+        }
         if (width > vt_viewport_columns() - column + 1)
+        {
             width = vt_viewport_columns() - column + 1;
+        }
         for (i = 0; i < width; i++)
+        {
             vt_put('-');
+        }
     }
     finish();
 }
@@ -191,18 +254,24 @@ void planc_p_BLANKSCREEN(uint32_t pb)
 {
     (void)pb;
     vt_begin();
-    if (vt_viewport_rows() == VT_ROWS && vt_viewport_columns() == VT_COLUMNS) {
+    if (vt_viewport_rows() == VT_ROWS && vt_viewport_columns() == VT_COLUMNS)
+    {
         vt_put(VT_ESC);
         vt_put('[');
         vt_put('2');
         vt_put('J');
         vt_move_physical(1, 1);
-    } else {
+    }
+    else
+    {
         int y, i;
-        for (y = 1; y <= vt_viewport_rows(); y++) {
+        for (y = 1; y <= vt_viewport_rows(); y++)
+        {
             vt_move(y, 1);
             for (i = 0; i < vt_viewport_columns(); i++)
+            {
                 vt_put(' ');
+            }
         }
         vt_move(1, 1);
     }

@@ -38,7 +38,9 @@ static void send(lsp_server *s, const char *message, lsp_out *out)
 static json_value *answer(const lsp_out *out, size_t n)
 {
     if (n >= out->n)
+    {
         return NULL;
+    }
     return json_parse(out->v[n], strlen(out->v[n]), NULL, NULL);
 }
 
@@ -69,7 +71,9 @@ static lsp_server *started(lsp_out *out)
     lsp_out_init(out);
     CHECK(s != NULL);
     if (s == NULL)
+    {
         return NULL;
+    }
     send(s, INITIALIZE, out);
     CHECK_INT(out->n, 1);
     send(s, "{\"jsonrpc\":\"2.0\",\"method\":\"initialized\",\"params\":{}}", out);
@@ -83,14 +87,17 @@ static char *document_message(int open, const char *uri, long version, const cha
     sbuf b;
 
     sbuf_init(&b);
-    if (open) {
+    if (open)
+    {
         sbuf_adds(&b, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\","
                       "\"params\":{\"textDocument\":{\"uri\":");
         json_write_cstring(&b, uri);
         sbuf_addf(&b, ",\"languageId\":\"planc\",\"version\":%ld,\"text\":", version);
         json_write_cstring(&b, text);
         sbuf_adds(&b, "}}}");
-    } else {
+    }
+    else
+    {
         sbuf_adds(&b, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didChange\","
                       "\"params\":{\"textDocument\":{\"uri\":");
         json_write_cstring(&b, uri);
@@ -101,14 +108,16 @@ static char *document_message(int open, const char *uri, long version, const cha
     return sbuf_take(&b, NULL);
 }
 
-static void open_or_change(lsp_server *s, int open, const char *uri, long version,
-                           const char *text, lsp_out *out)
+static void open_or_change(lsp_server *s, int open, const char *uri, long version, const char *text,
+                           lsp_out *out)
 {
     char *m = document_message(open, uri, version, text);
 
     CHECK(m != NULL);
     if (m != NULL)
+    {
         send(s, m, out);
+    }
     free(m);
 }
 
@@ -120,7 +129,7 @@ static const json_value *diagnostics_of(const json_value *msg, const char *uri)
 
     CHECK_STR(json_str(json_get(msg, "jsonrpc")), "2.0");
     CHECK_STR(json_str(json_get(msg, "method")), "textDocument/publishDiagnostics");
-    CHECK(json_get(msg, "id") == NULL);             /* a notification has no id */
+    CHECK(json_get(msg, "id") == NULL); /* a notification has no id */
     CHECK_STR(json_str(json_get(params, "uri")), uri);
     list = json_get(params, "diagnostics");
     CHECK(list != NULL && list->type == JSON_ARRAY);
@@ -128,8 +137,8 @@ static const json_value *diagnostics_of(const json_value *msg, const char *uri)
 }
 
 /* Checks one diagnostic: its range (0-based), severity, code and message. */
-static void check_diagnostic(const json_value *d, long sl, long sc, long el, long ec,
-                             long severity, const char *code, const char *message)
+static void check_diagnostic(const json_value *d, long sl, long sc, long el, long ec, long severity,
+                             const char *code, const char *message)
 {
     const json_value *range = json_get(d, "range");
 
@@ -144,41 +153,41 @@ static void check_diagnostic(const json_value *d, long sl, long sc, long el, lon
 }
 
 /* A program with a store into a name that is not declared, on its sixth line. */
-static const char WITH_ERROR[] =
-    "MODULE t\n"
-    "INTEGER ARRAY : stack(0:200)\n"
-    "INTEGER : a, b\n"
-    "PROGRAM : main\n"
-    "INISTACK stack\n"
-    "1 =: zzz\n"
-    "ENDROUTINE\n"
-    "ENDMODULE\n";
+static const char WITH_ERROR[] = "MODULE t\n"
+                                 "INTEGER ARRAY : stack(0:200)\n"
+                                 "INTEGER : a, b\n"
+                                 "PROGRAM : main\n"
+                                 "INISTACK stack\n"
+                                 "1 =: zzz\n"
+                                 "ENDROUTINE\n"
+                                 "ENDMODULE\n";
 
 /* The same with the name declared. */
-static const char FIXED[] =
-    "MODULE t\n"
-    "INTEGER ARRAY : stack(0:200)\n"
-    "INTEGER : a, b\n"
-    "PROGRAM : main\n"
-    "INISTACK stack\n"
-    "1 =: a\n"
-    "ENDROUTINE\n"
-    "ENDMODULE\n";
+static const char FIXED[] = "MODULE t\n"
+                            "INTEGER ARRAY : stack(0:200)\n"
+                            "INTEGER : a, b\n"
+                            "PROGRAM : main\n"
+                            "INISTACK stack\n"
+                            "1 =: a\n"
+                            "ENDROUTINE\n"
+                            "ENDMODULE\n";
 
 /* ---- start and end ----------------------------------------------------------------- */
 
 static void initialize_says_what_the_server_can_do(void)
 {
-    lsp_server       *s = lsp_server_new();
-    lsp_out           out;
-    json_value       *v;
+    lsp_server *s = lsp_server_new();
+    lsp_out out;
+    json_value *v;
     const json_value *caps, *sync, *sem, *types;
-    int               status = -1;
+    int status = -1;
 
     lsp_out_init(&out);
     CHECK(s != NULL);
     if (s == NULL)
+    {
         return;
+    }
 
     /* Before initialize a request is refused with ServerNotInitialized (-32002) and a
      * notification is dropped. */
@@ -202,12 +211,13 @@ static void initialize_says_what_the_server_can_do(void)
     CHECK(caps != NULL);
     sync = json_get(caps, "textDocumentSync");
     CHECK(json_get(sync, "openClose") != NULL && json_get(sync, "openClose")->boolean == 1);
-    CHECK_INT(num(sync, "change"), 1);              /* TextDocumentSyncKind.Full */
+    CHECK_INT(num(sync, "change"), 1); /* TextDocumentSyncKind.Full */
     sem = json_get(caps, "semanticTokensProvider");
     CHECK(json_get(sem, "full") != NULL && json_get(sem, "full")->boolean == 1);
     types = json_get(json_get(sem, "legend"), "tokenTypes");
     CHECK(types != NULL && types->type == JSON_ARRAY && types->count == 7);
-    if (types != NULL && types->type == JSON_ARRAY && types->count == 7) {
+    if (types != NULL && types->type == JSON_ARRAY && types->count == 7)
+    {
         CHECK_STR(json_str(types->items[0]), "keyword");
         CHECK_STR(json_str(types->items[1]), "variable");
         CHECK_STR(json_str(types->items[2]), "number");
@@ -228,8 +238,7 @@ static void initialize_says_what_the_server_can_do(void)
     CHECK(json_get(caps, "documentSymbolProvider") != NULL &&
           json_get(caps, "documentSymbolProvider")->type == JSON_BOOL &&
           json_get(caps, "documentSymbolProvider")->boolean == 1);
-    CHECK_STR(json_str(json_get(json_get(json_get(v, "result"), "serverInfo"), "name")),
-              "planc");
+    CHECK_STR(json_str(json_get(json_get(json_get(v, "result"), "serverInfo"), "name")), "planc");
     json_free(v);
 
     /* A second initialize is an Invalid Request (-32600). */
@@ -246,26 +255,29 @@ static void initialize_says_what_the_server_can_do(void)
 
 static void shutdown_then_exit(void)
 {
-    lsp_out     out;
+    lsp_out out;
     lsp_server *s = started(&out);
     json_value *v;
-    int         status = -1;
+    int status = -1;
 
     if (s == NULL)
+    {
         return;
+    }
     send(s, "{\"jsonrpc\":\"2.0\",\"id\":\"last\",\"method\":\"shutdown\"}", &out);
     CHECK_INT(out.n, 1);
     v = answer(&out, 0);
-    CHECK(v != NULL && json_get(v, "result") != NULL &&
-          json_get(v, "result")->type == JSON_NULL);
-    CHECK_STR(json_str(json_get(v, "id")), "last");     /* a string id comes back as one */
+    CHECK(v != NULL && json_get(v, "result") != NULL && json_get(v, "result")->type == JSON_NULL);
+    CHECK_STR(json_str(json_get(v, "id")), "last"); /* a string id comes back as one */
     CHECK(json_get(v, "error") == NULL);
     json_free(v);
     CHECK_INT(lsp_wants_exit(s, &status), 0);
 
     /* After shutdown a request is an Invalid Request and a notification is dropped. */
-    send(s, "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"textDocument/semanticTokens/full\","
-            "\"params\":{\"textDocument\":{\"uri\":\"file:///x\"}}}", &out);
+    send(s,
+         "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"textDocument/semanticTokens/full\","
+         "\"params\":{\"textDocument\":{\"uri\":\"file:///x\"}}}",
+         &out);
     CHECK_INT(out.n, 1);
     v = answer(&out, 0);
     CHECK_INT(error_code(v), -32600);
@@ -283,12 +295,14 @@ static void shutdown_then_exit(void)
 
 static void exit_without_shutdown_is_status_1(void)
 {
-    lsp_out     out;
+    lsp_out out;
     lsp_server *s = started(&out);
-    int         status = -1;
+    int status = -1;
 
     if (s == NULL)
+    {
         return;
+    }
     send(s, "{\"jsonrpc\":\"2.0\",\"method\":\"exit\"}", &out);
     CHECK_INT(lsp_wants_exit(s, &status), 1);
     CHECK_INT(status, 1);
@@ -299,7 +313,9 @@ static void exit_without_shutdown_is_status_1(void)
     s = lsp_server_new();
     lsp_out_init(&out);
     if (s == NULL)
+    {
         return;
+    }
     send(s, "{\"jsonrpc\":\"2.0\",\"method\":\"exit\"}", &out);
     CHECK_INT(lsp_wants_exit(s, &status), 1);
     CHECK_INT(status, 1);
@@ -312,13 +328,15 @@ static void exit_without_shutdown_is_status_1(void)
 static void open_with_error_then_change_that_fixes_it(void)
 {
     static const char uri[] = "file:///work/T.PLNC";
-    lsp_out           out;
-    lsp_server       *s = started(&out);
-    json_value       *v;
+    lsp_out out;
+    lsp_server *s = started(&out);
+    json_value *v;
     const json_value *list;
 
     if (s == NULL)
+    {
         return;
+    }
 
     /* Open: one publishDiagnostics with the one error. "zzz" is on the sixth line,
      * columns 6 to 8, so the 0-based range is line 5, characters 5 to 8. */
@@ -330,8 +348,10 @@ static void open_with_error_then_change_that_fixes_it(void)
     CHECK_INT(num(json_get(v, "params"), "version"), 1);
     CHECK(list != NULL && list->count == 1);
     if (list != NULL && list->count == 1)
+    {
         check_diagnostic(list->items[0], 5, 5, 5, 8, 1, "C011",
                          "ILLEGAL OPERAND FOR STORE OPERATOR \"ZZZ\"");
+    }
     json_free(v);
 
     /* Change to the fixed text: an empty list. */
@@ -351,18 +371,22 @@ static void open_with_error_then_change_that_fixes_it(void)
     json_free(v);
 
     /* Close: the list of the document is emptied, and the document is gone. */
-    send(s, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didClose\","
-            "\"params\":{\"textDocument\":{\"uri\":\"file:///work/T.PLNC\"}}}", &out);
+    send(s,
+         "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didClose\","
+         "\"params\":{\"textDocument\":{\"uri\":\"file:///work/T.PLNC\"}}}",
+         &out);
     CHECK_INT(out.n, 1);
     v = answer(&out, 0);
     list = diagnostics_of(v, uri);
     CHECK(list != NULL && list->count == 0);
     json_free(v);
-    send(s, "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"textDocument/semanticTokens/full\","
-            "\"params\":{\"textDocument\":{\"uri\":\"file:///work/T.PLNC\"}}}", &out);
+    send(s,
+         "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"textDocument/semanticTokens/full\","
+         "\"params\":{\"textDocument\":{\"uri\":\"file:///work/T.PLNC\"}}}",
+         &out);
     CHECK_INT(out.n, 1);
     v = answer(&out, 0);
-    CHECK_INT(error_code(v), -32602);               /* InvalidParams: not open */
+    CHECK_INT(error_code(v), -32602); /* InvalidParams: not open */
     json_free(v);
 
     lsp_out_free(&out);
@@ -372,29 +396,31 @@ static void open_with_error_then_change_that_fixes_it(void)
 /* CR LF line ends, a warning, a lint rule, and two documents open at once. */
 static void ranges_severities_and_two_documents(void)
 {
-    static const char crlf[] =
-        "MODULE t\r\n"
-        "INTEGER ARRAY : stack(0:200)\r\n"
-        "INTEGER : a, b\r\n"
-        "PROGRAM : main\r\n"
-        "INISTACK stack\r\n"
-        "  a := 1\r\n"                              /* line 5 (0-based): C007 and C002 */
-        "OUTPUT(1,'A1','NO')\r\n"                   /* line 6: L002 */
-        "ENDROUTINE\r\n"
-        "ENDMODULE\r\n";
-    lsp_out           out;
-    lsp_server       *s = started(&out);
-    json_value       *v;
+    static const char crlf[] = "MODULE t\r\n"
+                               "INTEGER ARRAY : stack(0:200)\r\n"
+                               "INTEGER : a, b\r\n"
+                               "PROGRAM : main\r\n"
+                               "INISTACK stack\r\n"
+                               "  a := 1\r\n"            /* line 5 (0-based): C007 and C002 */
+                               "OUTPUT(1,'A1','NO')\r\n" /* line 6: L002 */
+                               "ENDROUTINE\r\n"
+                               "ENDMODULE\r\n";
+    lsp_out out;
+    lsp_server *s = started(&out);
+    json_value *v;
     const json_value *list;
 
     if (s == NULL)
+    {
         return;
+    }
     open_or_change(s, 1, "file:///work/A.PLNC", 1, crlf, &out);
     CHECK_INT(out.n, 1);
     v = answer(&out, 0);
     list = diagnostics_of(v, "file:///work/A.PLNC");
     CHECK(list != NULL && list->count == 3);
-    if (list != NULL && list->count == 3) {
+    if (list != NULL && list->count == 3)
+    {
         /* The warning lies on the expression "a". */
         check_diagnostic(list->items[0], 5, 2, 5, 3, 2, "C007",
                          "EXPRESSION DOES NOT STORE A VALUE");
@@ -432,13 +458,15 @@ static void ranges_severities_and_two_documents(void)
 static void document_messages_that_cannot_be_used(void)
 {
     static const char uri[] = "file:///work/T.PLNC";
-    lsp_out           out;
-    lsp_server       *s = started(&out);
-    json_value       *v;
+    lsp_out out;
+    lsp_server *s = started(&out);
+    json_value *v;
     const json_value *list;
 
     if (s == NULL)
+    {
         return;
+    }
     send(s, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{}}", &out);
     CHECK_INT(out.n, 1);
     v = answer(&out, 0);
@@ -447,8 +475,10 @@ static void document_messages_that_cannot_be_used(void)
     json_free(v);
     send(s, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\"}", &out);
     CHECK_INT(out.n, 1);
-    send(s, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":"
-            "{\"textDocument\":{\"uri\":7,\"text\":[]}}}", &out);
+    send(s,
+         "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":"
+         "{\"textDocument\":{\"uri\":7,\"text\":[]}}}",
+         &out);
     CHECK_INT(out.n, 1);
 
     /* A change for a document that is not open. */
@@ -461,10 +491,12 @@ static void document_messages_that_cannot_be_used(void)
     /* A change to a part of the text (a "range"), which this server did not ask for:
      * reported, and the text stays as it was. */
     open_or_change(s, 1, uri, 1, WITH_ERROR, &out);
-    send(s, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didChange\",\"params\":"
-            "{\"textDocument\":{\"uri\":\"file:///work/T.PLNC\",\"version\":2},"
-            "\"contentChanges\":[{\"range\":{\"start\":{\"line\":5,\"character\":5},"
-            "\"end\":{\"line\":5,\"character\":8}},\"text\":\"a\"}]}}", &out);
+    send(s,
+         "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didChange\",\"params\":"
+         "{\"textDocument\":{\"uri\":\"file:///work/T.PLNC\",\"version\":2},"
+         "\"contentChanges\":[{\"range\":{\"start\":{\"line\":5,\"character\":5},"
+         "\"end\":{\"line\":5,\"character\":8}},\"text\":\"a\"}]}}",
+         &out);
     CHECK_INT(out.n, 1);
     v = answer(&out, 0);
     CHECK_STR(json_str(json_get(v, "method")), "window/logMessage");
@@ -472,16 +504,20 @@ static void document_messages_that_cannot_be_used(void)
     open_or_change(s, 0, uri, 3, WITH_ERROR, &out);
     v = answer(&out, 0);
     list = diagnostics_of(v, uri);
-    CHECK(list != NULL && list->count == 1);        /* still the text with the error */
+    CHECK(list != NULL && list->count == 1); /* still the text with the error */
     json_free(v);
 
     /* No changes at all: nothing happens. Closing what is not open: nothing either. */
-    send(s, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didChange\",\"params\":"
-            "{\"textDocument\":{\"uri\":\"file:///work/T.PLNC\",\"version\":4},"
-            "\"contentChanges\":[]}}", &out);
+    send(s,
+         "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didChange\",\"params\":"
+         "{\"textDocument\":{\"uri\":\"file:///work/T.PLNC\",\"version\":4},"
+         "\"contentChanges\":[]}}",
+         &out);
     CHECK_INT(out.n, 0);
-    send(s, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didClose\","
-            "\"params\":{\"textDocument\":{\"uri\":\"file:///nowhere\"}}}", &out);
+    send(s,
+         "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didClose\","
+         "\"params\":{\"textDocument\":{\"uri\":\"file:///nowhere\"}}}",
+         &out);
     CHECK_INT(out.n, 0);
 
     lsp_out_free(&out);
@@ -500,30 +536,35 @@ static const char *data_uri_prefix(void)
 /* $INCLUDE: the directory of the open file, then initializationOptions.includePaths. */
 static void include_files_are_found(void)
 {
-    char              init[2400], uri[1200], inc_message[1400];
-    lsp_out           out;
-    lsp_server       *s;
-    json_value       *v;
+    char init[2400], uri[1200], inc_message[1400];
+    lsp_out out;
+    lsp_server *s;
+    json_value *v;
     const json_value *list;
-    char             *text;
-    size_t            len = 0;
-    sbuf              b;
+    char *text;
+    size_t len = 0;
+    sbuf b;
 
     /* Without includePaths: "(lib)tdefs" of INCMAIN.PLNC is not beside the file. The
      * directory is written with %61 for "a", as an editor may write any character. */
-    snprintf(uri, sizeof uri, "%s%s/tools/d%%61ta/INCMAIN.PLNC", data_uri_prefix(), TOOLS_TEST_DATA_DIR);
+    snprintf(uri, sizeof uri, "%s%s/tools/d%%61ta/INCMAIN.PLNC", data_uri_prefix(),
+             TOOLS_TEST_DATA_DIR);
     snprintf(inc_message, sizeof inc_message, "%s/tools/data/INCMAIN.PLNC", TOOLS_TEST_DATA_DIR);
     text = tool_read_file(inc_message, &len);
     CHECK(text != NULL);
     if (text == NULL)
+    {
         return;
+    }
     s = started(&out);
-    if (s != NULL) {
+    if (s != NULL)
+    {
         open_or_change(s, 1, uri, 1, text, &out);
         v = answer(&out, 0);
         list = diagnostics_of(v, uri);
         CHECK(list != NULL && list->count == 2);
-        if (list != NULL && list->count == 2) {
+        if (list != NULL && list->count == 2)
+        {
             CHECK_STR(json_str(json_get(list->items[0], "code")), "F1003");
             CHECK_INT(num(json_get(json_get(list->items[0], "range"), "start"), "line"), 1);
         }
@@ -544,7 +585,8 @@ static void include_files_are_found(void)
     sbuf_free(&b);
     s = lsp_server_new();
     lsp_out_init(&out);
-    if (s != NULL) {
+    if (s != NULL)
+    {
         send(s, init, &out);
         CHECK_INT(out.n, 1);
         open_or_change(s, 1, uri, 1, text, &out);
@@ -561,22 +603,28 @@ static void include_files_are_found(void)
      * $INCLUDE line of the open document: line 2 (0-based), characters 2 to 17. Three
      * MISPLACED STATEMENT follow in the document itself (the real compiler's recovery,
      * probe tests/oracle/pre/PRE04; test_lint.c, diagnostic_in_an_included_file). */
-    snprintf(uri, sizeof uri, "%s%s/tools/data/INCBAD.PLNC", data_uri_prefix(), TOOLS_TEST_DATA_DIR);
+    snprintf(uri, sizeof uri, "%s%s/tools/data/INCBAD.PLNC", data_uri_prefix(),
+             TOOLS_TEST_DATA_DIR);
     snprintf(inc_message, sizeof inc_message, "%s/tools/data/INCBAD.PLNC", TOOLS_TEST_DATA_DIR);
     text = tool_read_file(inc_message, &len);
     CHECK(text != NULL);
     if (text == NULL)
+    {
         return;
+    }
     snprintf(inc_message, sizeof inc_message, "%s/tools/data/BADSYM.SYMB:2:11: ILLEGAL CHARACTER",
              TOOLS_TEST_DATA_DIR);
     s = started(&out);
-    if (s != NULL) {
+    if (s != NULL)
+    {
         open_or_change(s, 1, uri, 1, text, &out);
         v = answer(&out, 0);
         list = diagnostics_of(v, uri);
         CHECK(list != NULL && list->count == 4);
         if (list != NULL && list->count == 4)
+        {
             check_diagnostic(list->items[0], 2, 2, 2, 17, 1, "C001", inc_message);
+        }
         json_free(v);
         lsp_server_free(s);
     }
@@ -586,14 +634,26 @@ static void include_files_are_found(void)
 
 /* ---- semantic tokens --------------------------------------------------------------- */
 
-typedef struct { long line, start, length, type; } want_token;
+typedef struct
+{
+    long line, start, length, type;
+} want_token;
 
 /* Token types, in the order of the legend.
  * MUST STAY IN STEP WITH the enum ST_... and legend_json in src/lsp/server.c. This
  * copy is here on purpose: a test that used the server's own enum would still pass
  * after two names were swapped there. initialize_says_what_the_server_can_do checks
  * the names of the legend. */
-enum { KEYWORD, VARIABLE, NUMBER, STRING, COMMENT, OPERATOR, MACRO };
+enum
+{
+    KEYWORD,
+    VARIABLE,
+    NUMBER,
+    STRING,
+    COMMENT,
+    OPERATOR,
+    MACRO
+};
 
 /* Asks for the tokens of the document, undoes the relative coding and compares every
  * token with the list (ended by a line of -1).
@@ -602,12 +662,12 @@ enum { KEYWORD, VARIABLE, NUMBER, STRING, COMMENT, OPERATOR, MACRO };
  * agree, not that either is what an editor expects. */
 static void check_tokens(lsp_server *s, const char *uri, const want_token *want)
 {
-    lsp_out           out;
-    sbuf              b;
-    json_value       *v;
+    lsp_out out;
+    sbuf b;
+    json_value *v;
     const json_value *data;
-    size_t            i, n;
-    long              line = 0, start = 0;
+    size_t i, n;
+    long line = 0, start = 0;
 
     lsp_out_init(&out);
     sbuf_init(&b);
@@ -622,42 +682,51 @@ static void check_tokens(lsp_server *s, const char *uri, const want_token *want)
     CHECK_INT(num(v, "id"), 42);
     data = json_get(json_get(v, "result"), "data");
     CHECK(data != NULL && data->type == JSON_ARRAY);
-    if (data == NULL || data->type != JSON_ARRAY) {
+    if (data == NULL || data->type != JSON_ARRAY)
+    {
         json_free(v);
         lsp_out_free(&out);
         return;
     }
     CHECK_INT(data->count % 5, 0);
     n = data->count / 5;
-    for (i = 0; i < n; i++) {
-        long f[5] = { -1, -1, -1, -1, -1 };
-        int  k;
+    for (i = 0; i < n; i++)
+    {
+        long f[5] = {-1, -1, -1, -1, -1};
+        int k;
 
         for (k = 0; k < 5; k++)
+        {
             CHECK(json_integer(data->items[i * 5 + (size_t)k], &f[k]) && f[k] >= 0);
+        }
         /* Field 0: lines down from the token before. Field 1: the start character,
          * counted from the start of the token before if it is on the same line. */
         if (f[0] != 0)
+        {
             start = 0;
-        line  += f[0];
+        }
+        line += f[0];
         start += f[1];
-        if (want[i].line < 0) {
+        if (want[i].line < 0)
+        {
             printf("    token %lu: line %ld start %ld length %ld type %ld is not wanted\n",
                    (unsigned long)i, line, start, f[2], f[3]);
             ttest_failed_checks++;
             break;
         }
         if (line != want[i].line || start != want[i].start || f[2] != want[i].length ||
-            f[3] != want[i].type) {
+            f[3] != want[i].type)
+        {
             printf("    token %lu: line %ld start %ld length %ld type %ld, "
                    "want line %ld start %ld length %ld type %ld\n",
                    (unsigned long)i, line, start, f[2], f[3], want[i].line, want[i].start,
                    want[i].length, want[i].type);
             ttest_failed_checks++;
         }
-        CHECK_INT(f[4], 0);                         /* no modifiers */
+        CHECK_INT(f[4], 0); /* no modifiers */
     }
-    if (i == n && want[n].line >= 0) {
+    if (i == n && want[n].line >= 0)
+    {
         printf("    %lu tokens came, more were wanted\n", (unsigned long)n);
         ttest_failed_checks++;
     }
@@ -667,32 +736,28 @@ static void check_tokens(lsp_server *s, const char *uri, const want_token *want)
 
 static void semantic_tokens_of_a_small_file(void)
 {
-    static const char text[] =
-        "MODULE t % note\n"                 /* 0 */
-        "INTEGER : a\n"                     /* 1 */
-        "$LIST ON\n"                        /* 2 */
-        "12B + 1.5 =: a\n"                  /* 3 */
-        "'it''s' =: #A\n"                   /* 4 */
-        "a(1) >< 'ab\n"                     /* 5: the string runs on ...          */
-        "cd' ; ENDMODULE\n";                /* 6: ... to here: one piece a line   */
+    static const char text[] = "MODULE t % note\n"  /* 0 */
+                               "INTEGER : a\n"      /* 1 */
+                               "$LIST ON\n"         /* 2 */
+                               "12B + 1.5 =: a\n"   /* 3 */
+                               "'it''s' =: #A\n"    /* 4 */
+                               "a(1) >< 'ab\n"      /* 5: the string runs on ...          */
+                               "cd' ; ENDMODULE\n"; /* 6: ... to here: one piece a line   */
     static const want_token want[] = {
-        { 0, 0, 6, KEYWORD }, { 0, 7, 1, VARIABLE }, { 0, 9, 6, COMMENT },
-        { 1, 0, 7, KEYWORD }, { 1, 8, 1, OPERATOR }, { 1, 10, 1, VARIABLE },
-        { 2, 0, 8, MACRO },
-        { 3, 0, 3, NUMBER }, { 3, 4, 1, OPERATOR }, { 3, 6, 3, NUMBER },
-        { 3, 10, 2, OPERATOR }, { 3, 13, 1, VARIABLE },
-        { 4, 0, 7, STRING }, { 4, 8, 2, OPERATOR }, { 4, 11, 2, STRING },
-        { 5, 0, 1, VARIABLE }, { 5, 2, 1, NUMBER }, { 5, 5, 2, OPERATOR },
-        { 5, 8, 3, STRING },
-        { 6, 0, 3, STRING }, { 6, 6, 9, KEYWORD },
-        { -1, -1, -1, -1 }
-    };
-    static const want_token none[] = { { -1, -1, -1, -1 } };
-    lsp_out     out;
+        {0, 0, 6, KEYWORD},  {0, 7, 1, VARIABLE},  {0, 9, 6, COMMENT},   {1, 0, 7, KEYWORD},
+        {1, 8, 1, OPERATOR}, {1, 10, 1, VARIABLE}, {2, 0, 8, MACRO},     {3, 0, 3, NUMBER},
+        {3, 4, 1, OPERATOR}, {3, 6, 3, NUMBER},    {3, 10, 2, OPERATOR}, {3, 13, 1, VARIABLE},
+        {4, 0, 7, STRING},   {4, 8, 2, OPERATOR},  {4, 11, 2, STRING},   {5, 0, 1, VARIABLE},
+        {5, 2, 1, NUMBER},   {5, 5, 2, OPERATOR},  {5, 8, 3, STRING},    {6, 0, 3, STRING},
+        {6, 6, 9, KEYWORD},  {-1, -1, -1, -1}};
+    static const want_token none[] = {{-1, -1, -1, -1}};
+    lsp_out out;
     lsp_server *s = started(&out);
 
     if (s == NULL)
+    {
         return;
+    }
     open_or_change(s, 1, "file:///work/S.PLNC", 1, text, &out);
     check_tokens(s, "file:///work/S.PLNC", want);
 
@@ -707,21 +772,19 @@ static void semantic_tokens_of_a_small_file(void)
 /* The same tokens come out of a text with CR LF line ends. */
 static void semantic_tokens_with_cr_lf(void)
 {
-    static const char text[] =
-        "MODULE t\r\n"
-        "% all\r\n"
-        "1 =: a\r\n";
-    static const want_token want[] = {
-        { 0, 0, 6, KEYWORD }, { 0, 7, 1, VARIABLE },
-        { 1, 0, 5, COMMENT },
-        { 2, 0, 1, NUMBER }, { 2, 2, 2, OPERATOR }, { 2, 5, 1, VARIABLE },
-        { -1, -1, -1, -1 }
-    };
-    lsp_out     out;
+    static const char text[] = "MODULE t\r\n"
+                               "% all\r\n"
+                               "1 =: a\r\n";
+    static const want_token want[] = {{0, 0, 6, KEYWORD}, {0, 7, 1, VARIABLE}, {1, 0, 5, COMMENT},
+                                      {2, 0, 1, NUMBER},  {2, 2, 2, OPERATOR}, {2, 5, 1, VARIABLE},
+                                      {-1, -1, -1, -1}};
+    lsp_out out;
     lsp_server *s = started(&out);
 
     if (s == NULL)
+    {
         return;
+    }
     open_or_change(s, 1, "file:///work/C.PLNC", 1, text, &out);
     check_tokens(s, "file:///work/C.PLNC", want);
     lsp_out_free(&out);
@@ -732,18 +795,20 @@ static void semantic_tokens_with_cr_lf(void)
 
 static void malformed_json_gets_an_error_and_the_server_goes_on(void)
 {
-    lsp_out     out;
+    lsp_out out;
     lsp_server *s = started(&out);
     json_value *v;
 
     if (s == NULL)
+    {
         return;
+    }
     send(s, "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":", &out);
     CHECK_INT(out.n, 1);
     v = answer(&out, 0);
     CHECK(v != NULL);
     CHECK_STR(json_str(json_get(v, "jsonrpc")), "2.0");
-    CHECK_INT(error_code(v), -32700);               /* ParseError */
+    CHECK_INT(error_code(v), -32700); /* ParseError */
     CHECK(json_get(v, "id") != NULL && json_get(v, "id")->type == JSON_NULL);
     CHECK(json_str(json_get(json_get(v, "error"), "message")) != NULL);
     json_free(v);
@@ -755,7 +820,7 @@ static void malformed_json_gets_an_error_and_the_server_goes_on(void)
     json_free(v);
 
     lsp_out_free(&out);
-    lsp_handle(s, "\0\377\376", 3, &out);           /* bytes that are no text at all */
+    lsp_handle(s, "\0\377\376", 3, &out); /* bytes that are no text at all */
     CHECK_INT(out.n, 1);
 
     /* What is JSON but not a message: Invalid Request (-32600). */
@@ -789,8 +854,10 @@ static void malformed_json_gets_an_error_and_the_server_goes_on(void)
     v = answer(&out, 0);
     CHECK_INT(error_code(v), -32602);
     json_free(v);
-    send(s, "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"textDocument/semanticTokens/full\","
-            "\"params\":[1]}", &out);
+    send(s,
+         "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"textDocument/semanticTokens/full\","
+         "\"params\":[1]}",
+         &out);
     v = answer(&out, 0);
     CHECK_INT(error_code(v), -32602);
     json_free(v);
@@ -808,12 +875,14 @@ static void malformed_json_gets_an_error_and_the_server_goes_on(void)
 
 static void unknown_methods(void)
 {
-    lsp_out     out;
+    lsp_out out;
     lsp_server *s = started(&out);
     json_value *v;
 
     if (s == NULL)
+    {
         return;
+    }
     /* A request: MethodNotFound (-32601), with the id it came with. */
     send(s, "{\"jsonrpc\":\"2.0\",\"id\":\"q-1\",\"method\":\"textDocument/rename\",\"params\":{}}",
          &out);
@@ -848,27 +917,26 @@ static void unknown_methods(void)
 /* ---- hover, go to definition, the outline ------------------------------------------ */
 
 static const char SYMBOLS_URI[] = "file:///work/SYM.PLNC";
-static const char SYMBOLS_TEXT[] =
-    "MODULE demo\n"                                     /* line 0 */
-    "EXPORT bump\n"                                     /* 1 */
-    "TYPE node = RECORD\n"                              /* 2 */
-    "  INTEGER : num\n"                                 /* 3 */
-    "ENDRECORD\n"                                       /* 4 */
-    "CONSTANT limit = 10\n"                             /* 5 */
-    "INTEGER ARRAY : stack(0:200)\n"                    /* 6 */
-    "INTEGER : counter\n"                               /* 7 */
-    "node : n1\n"                                       /* 8 */
-    "ROUTINE VOID,INTEGER (INTEGER) : bump(step)\n"     /* 9 */
-    "  INTEGER : loc\n"                                 /* 10 */
-    "  counter + step =: loc\n"                         /* 11 */
-    "  loc =: n1.num\n"                                 /* 12 */
-    "  loc RETURN\n"                                    /* 13 */
-    "ENDROUTINE\n"                                      /* 14 */
-    "PROGRAM : main\n"                                  /* 15 */
-    "INISTACK stack\n"                                  /* 16 */
-    "bump(limit) =: counter\n"                          /* 17 */
-    "ENDROUTINE\n"                                      /* 18 */
-    "ENDMODULE\n";                                      /* 19 */
+static const char SYMBOLS_TEXT[] = "MODULE demo\n"                                 /* line 0 */
+                                   "EXPORT bump\n"                                 /* 1 */
+                                   "TYPE node = RECORD\n"                          /* 2 */
+                                   "  INTEGER : num\n"                             /* 3 */
+                                   "ENDRECORD\n"                                   /* 4 */
+                                   "CONSTANT limit = 10\n"                         /* 5 */
+                                   "INTEGER ARRAY : stack(0:200)\n"                /* 6 */
+                                   "INTEGER : counter\n"                           /* 7 */
+                                   "node : n1\n"                                   /* 8 */
+                                   "ROUTINE VOID,INTEGER (INTEGER) : bump(step)\n" /* 9 */
+                                   "  INTEGER : loc\n"                             /* 10 */
+                                   "  counter + step =: loc\n"                     /* 11 */
+                                   "  loc =: n1.num\n"                             /* 12 */
+                                   "  loc RETURN\n"                                /* 13 */
+                                   "ENDROUTINE\n"                                  /* 14 */
+                                   "PROGRAM : main\n"                              /* 15 */
+                                   "INISTACK stack\n"                              /* 16 */
+                                   "bump(limit) =: counter\n"                      /* 17 */
+                                   "ENDROUTINE\n"                                  /* 18 */
+                                   "ENDMODULE\n";                                  /* 19 */
 
 /* Sends a request with a position and gives the answer (to be freed). */
 static json_value *ask_at(lsp_server *s, lsp_out *out, const char *method, const char *uri,
@@ -888,10 +956,12 @@ static json_value *ask_at(lsp_server *s, lsp_out *out, const char *method, const
 static lsp_server *started_with_symbols(lsp_out *out)
 {
     lsp_server *s = started(out);
-    char       *m;
+    char *m;
 
     if (s == NULL)
+    {
         return NULL;
+    }
     m = document_message(1, SYMBOLS_URI, 1, SYMBOLS_TEXT);
     send(s, m, out);
     free(m);
@@ -909,13 +979,15 @@ static void check_range(const json_value *range, long l0, long c0, long l1, long
 
 static void hover_shows_the_declaration(void)
 {
-    lsp_out           out;
-    lsp_server       *s = started_with_symbols(&out);
-    json_value       *v;
+    lsp_out out;
+    lsp_server *s = started_with_symbols(&out);
+    json_value *v;
     const json_value *contents;
 
     if (s == NULL)
+    {
         return;
+    }
     /* "counter" in "counter + step =: loc" */
     v = ask_at(s, &out, "textDocument/hover", SYMBOLS_URI, 11, 4);
     CHECK_INT(error_code(v), 0);
@@ -960,12 +1032,14 @@ static void hover_shows_the_declaration(void)
 
 static void definition_goes_to_the_name(void)
 {
-    lsp_out     out;
+    lsp_out out;
     lsp_server *s = started_with_symbols(&out);
     json_value *v;
 
     if (s == NULL)
+    {
         return;
+    }
     /* "loc" in "loc =: n1.num" -> "INTEGER : loc" on line 10, columns 12 to 15 */
     v = ask_at(s, &out, "textDocument/definition", SYMBOLS_URI, 12, 3);
     CHECK_INT(error_code(v), 0);
@@ -999,19 +1073,21 @@ static void definition_goes_to_the_name(void)
 static void definition_in_an_included_file(void)
 {
     static const char want[] = "/tools/data/inc/TDEFS.SYMB";
-    lsp_out     out;
+    lsp_out out;
     lsp_server *s = lsp_server_new();
-    char        uri[1100], path[1100], dir[1100];
-    char       *text, *m;
-    size_t      len = 0;
+    char uri[1100], path[1100], dir[1100];
+    char *text, *m;
+    size_t len = 0;
     json_value *v;
     const char *got;
-    sbuf        b;
+    sbuf b;
 
     lsp_out_init(&out);
     CHECK(s != NULL);
     if (s == NULL)
+    {
         return;
+    }
     snprintf(dir, sizeof dir, "%s/tools/data/inc", TOOLS_TEST_DATA_DIR);
     sbuf_init(&b);
     sbuf_adds(&b, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":"
@@ -1022,10 +1098,12 @@ static void definition_in_an_included_file(void)
     send(s, b.data, &out);
     sbuf_free(&b);
     snprintf(path, sizeof path, "%s/tools/data/INCMAIN.PLNC", TOOLS_TEST_DATA_DIR);
-    snprintf(uri, sizeof uri, "%s%s/tools/data/INCMAIN.PLNC", data_uri_prefix(), TOOLS_TEST_DATA_DIR);
+    snprintf(uri, sizeof uri, "%s%s/tools/data/INCMAIN.PLNC", data_uri_prefix(),
+             TOOLS_TEST_DATA_DIR);
     text = tool_read_file(path, &len);
     CHECK(text != NULL);
-    if (text != NULL) {
+    if (text != NULL)
+    {
         m = document_message(1, uri, 1, text);
         send(s, m, &out);
         free(m);
@@ -1033,8 +1111,7 @@ static void definition_in_an_included_file(void)
         v = ask_at(s, &out, "textDocument/definition", uri, 5, 6);
         CHECK_INT(error_code(v), 0);
         got = json_str(json_get(json_get(v, "result"), "uri"));
-        CHECK(got != NULL && strncmp(got, "file:///", 8) == 0 &&
-              strlen(got) > strlen(want) &&
+        CHECK(got != NULL && strncmp(got, "file:///", 8) == 0 && strlen(got) > strlen(want) &&
               strcmp(got + strlen(got) - strlen(want), want) == 0);
         check_range(json_get(json_get(v, "result"), "range"), 0, 10, 0, 18);
         json_free(v);
@@ -1056,28 +1133,36 @@ static const json_value *outline_entry(const json_value *list, const char *name)
     size_t i;
 
     if (list == NULL || list->type != JSON_ARRAY)
+    {
         return NULL;
-    for (i = 0; i < list->count; i++) {
+    }
+    for (i = 0; i < list->count; i++)
+    {
         const char *n = json_str(json_get(list->items[i], "name"));
         if (n != NULL && strcmp(n, name) == 0)
+        {
             return list->items[i];
+        }
     }
     return NULL;
 }
 
 static void outline_is_a_tree(void)
 {
-    lsp_out           out;
-    lsp_server       *s = started_with_symbols(&out);
-    json_value       *v;
+    lsp_out out;
+    lsp_server *s = started_with_symbols(&out);
+    json_value *v;
     const json_value *top, *module, *kids, *bump, *node, *e;
-    char              message[300];
+    char message[300];
 
     if (s == NULL)
+    {
         return;
+    }
     snprintf(message, sizeof message,
              "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"textDocument/documentSymbol\","
-             "\"params\":{\"textDocument\":{\"uri\":\"%s\"}}}", SYMBOLS_URI);
+             "\"params\":{\"textDocument\":{\"uri\":\"%s\"}}}",
+             SYMBOLS_URI);
     send(s, message, &out);
     CHECK_INT(out.n, 1);
     v = answer(&out, 0);
@@ -1126,20 +1211,24 @@ static void outline_is_a_tree(void)
 /* A routine without its ENDROUTINE still has a line: its range ends with its name. */
 static void outline_of_a_broken_source(void)
 {
-    lsp_out           out;
-    lsp_server       *s = started(&out);
-    json_value       *v;
+    lsp_out out;
+    lsp_server *s = started(&out);
+    json_value *v;
     const json_value *module, *r1;
-    char             *m;
+    char *m;
 
     if (s == NULL)
+    {
         return;
+    }
     m = document_message(1, "file:///work/BRK.PLNC", 1,
                          "MODULE brk\nROUTINE VOID,VOID : r1\n  1 =: ok\n");
     send(s, m, &out);
     free(m);
-    send(s, "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"textDocument/documentSymbol\","
-            "\"params\":{\"textDocument\":{\"uri\":\"file:///work/BRK.PLNC\"}}}", &out);
+    send(s,
+         "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"textDocument/documentSymbol\","
+         "\"params\":{\"textDocument\":{\"uri\":\"file:///work/BRK.PLNC\"}}}",
+         &out);
     v = answer(&out, 0);
     CHECK_INT(error_code(v), 0);
     module = outline_entry(json_get(v, "result"), "brk");
@@ -1157,12 +1246,14 @@ static void outline_of_a_broken_source(void)
 /* What cannot be answered: no uri, a document that is not open, no position. */
 static void symbol_requests_that_cannot_be_used(void)
 {
-    lsp_out     out;
+    lsp_out out;
     lsp_server *s = started_with_symbols(&out);
     json_value *v;
 
     if (s == NULL)
+    {
         return;
+    }
     send(s, "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"textDocument/hover\",\"params\":{}}", &out);
     v = answer(&out, 0);
     CHECK_INT(error_code(v), -32602);
@@ -1170,13 +1261,17 @@ static void symbol_requests_that_cannot_be_used(void)
     v = ask_at(s, &out, "textDocument/definition", "file:///not/open", 0, 0);
     CHECK_INT(error_code(v), -32602);
     json_free(v);
-    send(s, "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"textDocument/hover\",\"params\":"
-            "{\"textDocument\":{\"uri\":\"file:///work/SYM.PLNC\"}}}", &out);
+    send(s,
+         "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"textDocument/hover\",\"params\":"
+         "{\"textDocument\":{\"uri\":\"file:///work/SYM.PLNC\"}}}",
+         &out);
     v = answer(&out, 0);
     CHECK_INT(error_code(v), -32602);
     json_free(v);
-    send(s, "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"textDocument/documentSymbol\","
-            "\"params\":{\"textDocument\":{\"uri\":\"file:///not/open\"}}}", &out);
+    send(s,
+         "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"textDocument/documentSymbol\","
+         "\"params\":{\"textDocument\":{\"uri\":\"file:///not/open\"}}}",
+         &out);
     v = answer(&out, 0);
     CHECK_INT(error_code(v), -32602);
     json_free(v);
@@ -1191,49 +1286,87 @@ static void symbol_requests_that_cannot_be_used(void)
  * back, and each answer it gives must be JSON. */
 static void survives_random_messages(void)
 {
-    static const char *const pieces[] = {
-        "{", "}", "[", "]", ",", ":", "\"jsonrpc\":\"2.0\"", "\"id\":", "1", "\"x\"", "null",
-        "\"method\":", "\"initialize\"", "\"shutdown\"", "\"textDocument/didOpen\"",
-        "\"textDocument/didChange\"", "\"textDocument/didClose\"",
-        "\"textDocument/semanticTokens/full\"", "\"params\":", "\"textDocument\":",
-        "\"uri\":", "\"file:///f\"", "\"text\":", "\"MODULE m\\n'x\\n$INCLUDE q\\n\"",
-        "\"contentChanges\":", "\"version\":", "\"range\":", "\"initializationOptions\":",
-        "\"includePaths\":", "true", "-", "\\", "\"", " "
+    static const char *const pieces[] = {"{",
+                                         "}",
+                                         "[",
+                                         "]",
+                                         ",",
+                                         ":",
+                                         "\"jsonrpc\":\"2.0\"",
+                                         "\"id\":",
+                                         "1",
+                                         "\"x\"",
+                                         "null",
+                                         "\"method\":",
+                                         "\"initialize\"",
+                                         "\"shutdown\"",
+                                         "\"textDocument/didOpen\"",
+                                         "\"textDocument/didChange\"",
+                                         "\"textDocument/didClose\"",
+                                         "\"textDocument/semanticTokens/full\"",
+                                         "\"params\":",
+                                         "\"textDocument\":",
+                                         "\"uri\":",
+                                         "\"file:///f\"",
+                                         "\"text\":",
+                                         "\"MODULE m\\n'x\\n$INCLUDE q\\n\"",
+                                         "\"contentChanges\":",
+                                         "\"version\":",
+                                         "\"range\":",
+                                         "\"initializationOptions\":",
+                                         "\"includePaths\":",
+                                         "true",
+                                         "-",
+                                         "\\",
+                                         "\"",
+                                         " "};
+    enum
+    {
+        NPIECES = sizeof pieces / sizeof pieces[0]
     };
-    enum { NPIECES = sizeof pieces / sizeof pieces[0] };
     unsigned long seed = 4711;
-    lsp_server   *s = lsp_server_new();
-    lsp_out       out;
-    int           round;
+    lsp_server *s = lsp_server_new();
+    lsp_out out;
+    int round;
 
     lsp_out_init(&out);
     CHECK(s != NULL);
     if (s == NULL)
+    {
         return;
-    for (round = 0; round < 6000; round++) {
-        sbuf   b;
-        int    n, i;
+    }
+    for (round = 0; round < 6000; round++)
+    {
+        sbuf b;
+        int n, i;
         size_t k;
 
         sbuf_init(&b);
         seed = seed * 1103515245UL + 12345UL;
         n = (int)((seed >> 16) % 24);
-        for (i = 0; i < n; i++) {
+        for (i = 0; i < n; i++)
+        {
             seed = seed * 1103515245UL + 12345UL;
             sbuf_adds(&b, pieces[(seed >> 16) % NPIECES]);
         }
         /* Every third round is a well-formed open or semantic-token request, so that
          * the server is in different states when the noise comes. */
         if (round % 3 == 0)
-            send(s, round % 2 ? INITIALIZE
-                              : "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\","
-                                "\"params\":{\"textDocument\":{\"uri\":\"file:///f\","
-                                "\"version\":1,\"text\":\"MODULE m\\n1 =: q\\n\"}}}", &out);
+        {
+            send(s,
+                 round % 2 ? INITIALIZE
+                           : "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\","
+                             "\"params\":{\"textDocument\":{\"uri\":\"file:///f\","
+                             "\"version\":1,\"text\":\"MODULE m\\n1 =: q\\n\"}}}",
+                 &out);
+        }
         lsp_out_free(&out);
         lsp_handle(s, b.data, b.len, &out);
-        for (k = 0; k < out.n; k++) {
+        for (k = 0; k < out.n; k++)
+        {
             json_value *v = answer(&out, k);
-            if (v == NULL) {
+            if (v == NULL)
+            {
                 printf("    round %d: an answer is not JSON: %s\n", round, out.v[k]);
                 ttest_failed_checks++;
             }
@@ -1249,12 +1382,14 @@ static void survives_random_messages(void)
 static void bad_frame_answer(void)
 {
     lsp_server *s = lsp_server_new();
-    lsp_out     out;
+    lsp_out out;
     json_value *v;
 
     lsp_out_init(&out);
     if (s == NULL)
+    {
         return;
+    }
     lsp_bad_frame(s, "the header has no Content-Length", &out);
     CHECK_INT(out.n, 1);
     v = answer(&out, 0);
@@ -1272,10 +1407,10 @@ static void bad_frame_answer(void)
  * that the COMPILER gives up the same way (planc_options.max_chained_illegal_characters;
  * planc sets 4) and that the linter and the language server do not: they report every
  * one (PLAN.md "Decided by Ronny" item 2; docs/measurements/lexer-2026-10-11.md). */
-#define CHAIN_SOURCE                                                               \
-    "MODULE lex65\nINTEGER ARRAY : stack(0:200)\nINTEGER : a, b\n"                 \
-    "PROGRAM : main\nINISTACK stack\n"                                             \
-    "9B =: b\n9B =: b\n9B =: b\n9B =: b\n9B =: b\n9B =: b\n"                       \
+#define CHAIN_SOURCE                                                                               \
+    "MODULE lex65\nINTEGER ARRAY : stack(0:200)\nINTEGER : a, b\n"                                 \
+    "PROGRAM : main\nINISTACK stack\n"                                                             \
+    "9B =: b\n9B =: b\n9B =: b\n9B =: b\n9B =: b\n9B =: b\n"                                       \
     "1 =: a\n2 =: b\n3 =: a\nENDROUTINE\nENDMODULE\n"
 
 /* BUGS.md A15 (closed 2026-10-12): the language server shows all six malformed tokens of
@@ -1283,22 +1418,26 @@ static void bad_frame_answer(void)
 static void reports_past_four_chained_illegal_characters(void)
 {
     static const char uri[] = "file:///work/CHAIN.PLNC";
-    lsp_out           out;
-    lsp_server       *s = started(&out);
-    json_value       *v;
+    lsp_out out;
+    lsp_server *s = started(&out);
+    json_value *v;
     const json_value *list;
-    size_t            i, bad = 0;
+    size_t i, bad = 0;
 
     if (s == NULL)
+    {
         return;
+    }
     open_or_change(s, 1, uri, 1, CHAIN_SOURCE, &out);
     v = answer(&out, out.n - 1);
     list = diagnostics_of(v, uri);
     CHECK(list != NULL);
-    for (i = 0; list != NULL && i < list->count; i++) {
+    for (i = 0; list != NULL && i < list->count; i++)
+    {
         const json_value *d = list->items[i];
         const char *text = json_str(json_get(d, "message"));
-        if (text != NULL && strstr(text, "ILLEGAL CHARACTER") != NULL) {
+        if (text != NULL && strstr(text, "ILLEGAL CHARACTER") != NULL)
+        {
             CHECK_INT(num(json_get(json_get(d, "range"), "start"), "line"), (long)(5 + bad));
             bad++;
         }
@@ -1310,27 +1449,26 @@ static void reports_past_four_chained_illegal_characters(void)
 }
 
 const ttest_case lsp_cases[] = {
-    { "lsp.reports_past_four_chained_illegal_characters",
-      reports_past_four_chained_illegal_characters },
-    { "lsp.initialize_says_what_the_server_can_do", initialize_says_what_the_server_can_do },
-    { "lsp.shutdown_then_exit", shutdown_then_exit },
-    { "lsp.exit_without_shutdown_is_status_1", exit_without_shutdown_is_status_1 },
-    { "lsp.open_with_error_then_change_that_fixes_it", open_with_error_then_change_that_fixes_it },
-    { "lsp.ranges_severities_and_two_documents", ranges_severities_and_two_documents },
-    { "lsp.document_messages_that_cannot_be_used", document_messages_that_cannot_be_used },
-    { "lsp.include_files_are_found", include_files_are_found },
-    { "lsp.semantic_tokens_of_a_small_file", semantic_tokens_of_a_small_file },
-    { "lsp.semantic_tokens_with_cr_lf", semantic_tokens_with_cr_lf },
-    { "lsp.malformed_json_gets_an_error_and_the_server_goes_on",
-      malformed_json_gets_an_error_and_the_server_goes_on },
-    { "lsp.unknown_methods", unknown_methods },
-    { "lsp.hover_shows_the_declaration", hover_shows_the_declaration },
-    { "lsp.definition_goes_to_the_name", definition_goes_to_the_name },
-    { "lsp.definition_in_an_included_file", definition_in_an_included_file },
-    { "lsp.outline_is_a_tree", outline_is_a_tree },
-    { "lsp.outline_of_a_broken_source", outline_of_a_broken_source },
-    { "lsp.symbol_requests_that_cannot_be_used", symbol_requests_that_cannot_be_used },
-    { "lsp.survives_random_messages", survives_random_messages },
-    { "lsp.bad_frame_answer", bad_frame_answer },
-    { NULL, NULL }
-};
+    {"lsp.reports_past_four_chained_illegal_characters",
+     reports_past_four_chained_illegal_characters},
+    {"lsp.initialize_says_what_the_server_can_do", initialize_says_what_the_server_can_do},
+    {"lsp.shutdown_then_exit", shutdown_then_exit},
+    {"lsp.exit_without_shutdown_is_status_1", exit_without_shutdown_is_status_1},
+    {"lsp.open_with_error_then_change_that_fixes_it", open_with_error_then_change_that_fixes_it},
+    {"lsp.ranges_severities_and_two_documents", ranges_severities_and_two_documents},
+    {"lsp.document_messages_that_cannot_be_used", document_messages_that_cannot_be_used},
+    {"lsp.include_files_are_found", include_files_are_found},
+    {"lsp.semantic_tokens_of_a_small_file", semantic_tokens_of_a_small_file},
+    {"lsp.semantic_tokens_with_cr_lf", semantic_tokens_with_cr_lf},
+    {"lsp.malformed_json_gets_an_error_and_the_server_goes_on",
+     malformed_json_gets_an_error_and_the_server_goes_on},
+    {"lsp.unknown_methods", unknown_methods},
+    {"lsp.hover_shows_the_declaration", hover_shows_the_declaration},
+    {"lsp.definition_goes_to_the_name", definition_goes_to_the_name},
+    {"lsp.definition_in_an_included_file", definition_in_an_included_file},
+    {"lsp.outline_is_a_tree", outline_is_a_tree},
+    {"lsp.outline_of_a_broken_source", outline_of_a_broken_source},
+    {"lsp.symbol_requests_that_cannot_be_used", symbol_requests_that_cannot_be_used},
+    {"lsp.survives_random_messages", survives_random_messages},
+    {"lsp.bad_frame_answer", bad_frame_answer},
+    {NULL, NULL}};

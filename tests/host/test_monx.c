@@ -21,13 +21,15 @@
 
 static int failures, checks;
 
-#define CHECK(cond)                                                              \
-    do {                                                                         \
-        checks++;                                                                \
-        if (!(cond)) {                                                           \
-            failures++;                                                          \
-            printf("FAILED line %d: %s\n", __LINE__, #cond);                     \
-        }                                                                        \
+#define CHECK(cond)                                                                                \
+    do                                                                                             \
+    {                                                                                              \
+        checks++;                                                                                  \
+        if (!(cond))                                                                               \
+        {                                                                                          \
+            failures++;                                                                            \
+            printf("FAILED line %d: %s\n", __LINE__, #cond);                                       \
+        }                                                                                          \
     } while (0)
 
 /* The terminal: bytes the test "types", asked by planc_term. */
@@ -37,17 +39,22 @@ static int typed_at;
 static int term_next(void)
 {
     if (!typed[typed_at])
+    {
         return -1;
+    }
     return (unsigned char)typed[typed_at++];
 }
 
-static int term_pending(void) { return (int)strlen(typed) - typed_at; }
+static int term_pending(void)
+{
+    return (int)strlen(typed) - typed_at;
+}
 
 static uint32_t area;
-#define CALLER (area)
-#define FRAME (area + 256u)
+#define CALLER  (area)
+#define FRAME   (area + 256u)
 #define CELL(i) (area + 4096u + 4u * (uint32_t)(i))
-#define TEXT (area + 6000u)
+#define TEXT    (area + 6000u)
 
 static void monitor_call(uint32_t number, uint32_t n, const uint32_t *operands)
 {
@@ -57,7 +64,9 @@ static void monitor_call(uint32_t number, uint32_t n, const uint32_t *operands)
     planc_st4(FRAME + 16u, n + 1u);
     planc_st4(FRAME + 20u, CELL(60));
     for (i = 0; i < n; i++)
+    {
         planc_st4(FRAME + 24u + 4u * i, operands[i]);
+    }
     planc_mon_call(CALLER);
 }
 
@@ -82,14 +91,14 @@ static void test_in_buffer_space(void)
     monitor_call(54u, 2u, op);
     CHECK(planc_k == 0);
     CHECK(planc_ld4(CELL(1)) == 3u);
-    typed_at = 1;                               /* one byte taken: two are left        */
+    typed_at = 1; /* one byte taken: two are left        */
     monitor_call(54u, 2u, op);
     CHECK(planc_ld4(CELL(1)) == 2u);
 
-    planc_st4(CELL(0), 100u);                   /* a file is not a terminal            */
+    planc_st4(CELL(0), 100u); /* a file is not a terminal            */
     monitor_call(54u, 2u, op);
     CHECK(planc_k == 1);
-    CHECK(planc_w1 == 24u);                     /* 030B no such device name            */
+    CHECK(planc_w1 == 24u); /* 030B no such device name            */
     planc_st4(CELL(0), 1u);
 }
 
@@ -101,18 +110,18 @@ static void test_no_wait(void)
     op[1] = CELL(1);
     op[2] = CELL(2);
     op[3] = CELL(3);
-    planc_st4(CELL(0), 1u);                     /* device                              */
-    planc_st4(CELL(1), 0u);                     /* input                               */
-    planc_st4(CELL(2), 1u);                     /* on                                  */
-    planc_st4(CELL(3), 77u);                    /* return status: the caller's word    */
-    monitor_call(199u, 4u, op);                 /* 307B TerminalNoWait                 */
+    planc_st4(CELL(0), 1u);     /* device                              */
+    planc_st4(CELL(1), 0u);     /* input                               */
+    planc_st4(CELL(2), 1u);     /* on                                  */
+    planc_st4(CELL(3), 77u);    /* return status: the caller's word    */
+    monitor_call(199u, 4u, op); /* 307B TerminalNoWait                 */
     CHECK(planc_k == 0);
-    monitor_call(30u, 3u, op);                  /* 36B NoWaitSwitch                    */
+    monitor_call(30u, 3u, op); /* 36B NoWaitSwitch                    */
     CHECK(planc_k == 0);
-    planc_st4(CELL(1), 5u);                     /* neither input (0) nor output (1)    */
+    planc_st4(CELL(1), 5u); /* neither input (0) nor output (1)    */
     monitor_call(199u, 4u, op);
     CHECK(planc_k == 1);
-    CHECK(planc_w1 == 124u);                    /* 174B illegal parameter              */
+    CHECK(planc_w1 == 124u); /* 174B illegal parameter              */
     planc_st4(CELL(1), 0u);
     planc_st4(CELL(0), 200u);
     monitor_call(199u, 4u, op);
@@ -153,14 +162,14 @@ static void test_time_out(void)
         planc_st4(CELL(2), 99u);
         monitor_call(183u, 3u, op);
         CHECK(planc_ld4(CELL(2)) == 1u);
-        planc_st4(CELL(12), 0u);                /* no-wait off again                   */
+        planc_st4(CELL(12), 0u); /* no-wait off again                   */
         monitor_call(199u, 3u, nw);
         CHECK(planc_k == 0);
         typed = "";
         typed_at = 0;
     }
 
-    planc_st4(CELL(1), 9u);                     /* a unit type that does not exist     */
+    planc_st4(CELL(1), 9u); /* a unit type that does not exist     */
     monitor_call(183u, 3u, op);
     CHECK(planc_k == 1);
 }
@@ -173,24 +182,28 @@ static void test_user_name(void)
     uint32_t i;
     const char *name = "SYSTEM'";
     for (i = 0; i < 40u; i++)
+    {
         planc_st1(TEXT + i, (uint8_t)'#');
+    }
     mon_config_set_current_user("system");
-    op[0] = TEXT;                               /* the array: address, lowest, highest */
+    op[0] = TEXT; /* the array: address, lowest, highest */
     op[1] = 0u;
     op[2] = 15u;
-    planc_st4(CELL(0), 0u);                     /* directory index                     */
-    planc_st4(CELL(1), 0u);                     /* user index                          */
-    planc_st4(CELL(2), 0u);                     /* remote flag: 0, so no text follows  */
+    planc_st4(CELL(0), 0u); /* directory index                     */
+    planc_st4(CELL(1), 0u); /* user index                          */
+    planc_st4(CELL(2), 0u); /* remote flag: 0, so no text follows  */
     op[3] = CELL(0);
     op[4] = CELL(1);
     op[5] = CELL(2);
     monitor_call(140u, 6u, op);
     CHECK(planc_k == 0);
     for (i = 0; i < 7u; i++)
+    {
         CHECK(planc_ld1(TEXT + i) == (uint8_t)name[i]);
-    CHECK(planc_ld1(TEXT + 7u) == 0x20u);       /* blank to the end of the 16          */
+    }
+    CHECK(planc_ld1(TEXT + 7u) == 0x20u); /* blank to the end of the 16          */
     CHECK(planc_ld1(TEXT + 15u) == 0x20u);
-    CHECK(planc_ld1(TEXT + 16u) == '#');        /* nothing written past the 16         */
+    CHECK(planc_ld1(TEXT + 16u) == '#'); /* nothing written past the 16         */
     mon_config_set_current_user("GUEST");
 }
 

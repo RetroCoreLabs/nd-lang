@@ -41,11 +41,17 @@ static const ir_var *content_var(const emitter *em, int content_index)
      * STA I ; AAA 1 with no load of gq, "k / sv =: i ; i + sv =: j" has RADD ST DA
      * (tests/oracle100 MD1, listing 500-503, 520-526; emit100_mod.inc) */
     if (em->contents[content_index].cname != NULL)
-        return em->contents[content_index].tvar;      /* a named constant: a stand-in */
+    {
+        return em->contents[content_index].tvar; /* a named constant: a stand-in */
+    }
     if (em->contents[content_index].words == 1 && t[0] == '_')
+    {
         return mod_content_var(em, t);
+    }
     if (em->contents[content_index].words != 1 || t[0] != 'L' || t[1] != 'v')
+    {
         return NULL;
+    }
     return &em->unit->vars[atoi(t + 2)];
 }
 
@@ -74,24 +80,35 @@ static const ir_var regs_frame_word[256];
 
 static const ir_var *frame_var(const emitter *em, int d)
 {
-    if (d == B_FREES)                   /* FREES is a word like the others (regs_x) */
+    if (d == B_FREES) /* FREES is a word like the others (regs_x) */
+    {
         return &regs_frame_word[d + 128];
+    }
     /* ERRCODE, word 5 of the stack element, is a word like the others too: the entry of
      * a handler stores A into it (STA ,B -173) and "ERRCODE =: h" as the first statement
      * of the handler is then STA I h with no load (tests/oracle100 HN3, listing 515-516;
      * "ERRCODE + 1" is AAA 1, HN4 661-662; emit100_on.inc, on_entry) */
     if (d == B_FIRST - 1)
+    {
         return &regs_frame_word[d + 128];
+    }
     if (d < B_FIRST || d > 127)
+    {
         return NULL;
+    }
     /* the parameters, the value word and the locals; and a word the front end made by
      * itself (a limit, the word of a handler) from the statement on that makes it, at
      * the place this back end gave it (emit100_on.inc, on_take) */
-    if (d >= B_FIRST + em->frame_words) {
+    if (d >= B_FIRST + em->frame_words)
+    {
         int i;
         for (i = 0; i < em->nhmap; i++)
+        {
             if (em->hmap[i].d == d)
+            {
                 return &regs_frame_word[d + 128];
+            }
+        }
         return NULL;
     }
     return &regs_frame_word[d + 128];
@@ -102,7 +119,9 @@ static int frame_op(const char *op, const char *name, int *d)
 {
     size_t n = strlen(name);
     if (strncmp(op, name, n) != 0 || strncmp(op + n, " ,b ", 4) != 0)
+    {
         return 0;
+    }
     *d = atoi(op + n + 4);
     return 1;
 }
@@ -113,7 +132,8 @@ static void regs_reset(emitter *em)
     em->a_var = em->t_var = em->z_var = em->z_before = NULL;
     em->x_frees = em->x_before = 0;
     em->dead = 0;
-    if (em->caplabs) {
+    if (em->caplabs)
+    {
         memset(em->lab_a, 0, em->caplabs * sizeof *em->lab_a);
         memset(em->lab_n, 0, em->caplabs * sizeof *em->lab_n);
         memset(em->lab_x, 0, em->caplabs * sizeof *em->lab_x);
@@ -164,40 +184,59 @@ static void regs_reset(emitter *em)
 static int ctl_var(emitter *em, const ir_var *v)
 {
     const ir_routine *r;
-    const ir_stmt    *s;
-    size_t            i;
+    const ir_stmt *s;
+    size_t i;
 
     if (v == NULL)
+    {
         return 0;
-    if (em->ctl_mod == NULL) {
+    }
+    if (em->ctl_mod == NULL)
+    {
         em->ctl_mod = (char *)calloc(em->unit->nvars + 1u, 1);
-        if (em->ctl_mod == NULL) {
+        if (em->ctl_mod == NULL)
+        {
             fputs("plancbe100: out of memory\n", stderr);
             abort();
         }
-        for (i = 0; i < em->unit->nroutines; i++) {
+        for (i = 0; i < em->unit->nroutines; i++)
+        {
             r = &em->unit->routines[i];
             for (s = r->body; s != NULL; s = s->next)
+            {
                 /* a one-word data-element of the module, as is_global (emit100.c, which
                  * stands further down than this file) says */
                 if ((s->kind == IRS_LOOP_UP || s->kind == IRS_LOOP_DOWN) && s->e != NULL &&
                     s->e->kind == IRX_VAR && s->e->size == 2 && s->e->var != NULL &&
                     s->e->value == 0 && !s->e->var->is_record)
+                {
                     em->ctl_mod[s->e->var - em->unit->vars] = 1;
+                }
+            }
         }
     }
     if (v >= em->unit->vars && v < em->unit->vars + em->unit->nvars)
+    {
         return em->ctl_mod[v - em->unit->vars];
-    if (v >= regs_frame_word && v < regs_frame_word + 256) {
-        if (em->ctl_rt != em->rt) {
+    }
+    if (v >= regs_frame_word && v < regs_frame_word + 256)
+    {
+        if (em->ctl_rt != em->rt)
+        {
             memset(em->ctl_frame, 0, sizeof em->ctl_frame);
             em->ctl_rt = em->rt;
             if (em->rt != NULL)
+            {
                 for (s = em->rt->body; s != NULL; s = s->next)
+                {
                     if ((s->kind == IRS_LOOP_UP || s->kind == IRS_LOOP_DOWN) && s->e != NULL &&
                         s->e->kind == IRX_LOCAL && s->e->size == 2 && s->e->value % 2 == 0 &&
                         s->e->value >= 0 && s->e->value / 2 < 256)
+                    {
                         em->ctl_frame[s->e->value / 2] = 1;
+                    }
+                }
+            }
         }
         return em->ctl_frame[v - regs_frame_word];
     }
@@ -213,15 +252,29 @@ static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char 
      * goes on using A behind them - "70 =: x ; 0 =: r ; IF x < ia(k + 1)" is SAA 106 ; STA
      * I x ; STZ I r ; LDX I k ; AAX 1 ; LDT ,X I ; SKP DA LST ST with no load of x
      * (tests/oracle100 EL8, the first IF; regs_ref has the LDX I). */
-    static const char *const keeps_a[] = { "sta ,b", "stz ,b", "ldt ", "ldx ,b", "sat ",
-                                           "skp ", "copy sa dt", "copy sa dx",
-                                           "aax ", "sax " };
-    static const char *const keeps_t[] = { "sta ,b", "stz ,b", "lda ", "ldx ,b", "saa ",
-                                           "aaa ", "add ", "sub ", "radd sx da",
-                                           "mpy ", "sha ", "rdiv st", ".word " WORD_SAD_SHR_16,
-                                           "skp ", "copy cm1 ad1 sa da", "radd sa da",
-                                           "rsub sa da", "radd st da", "rsub st da",
-                                           "copy ad1 st da", "copy sa dx" };
+    static const char *const keeps_a[] = {"sta ,b", "stz ,b",     "ldt ",       "ldx ,b", "sat ",
+                                          "skp ",   "copy sa dt", "copy sa dx", "aax ",   "sax "};
+    static const char *const keeps_t[] = {"sta ,b",
+                                          "stz ,b",
+                                          "lda ",
+                                          "ldx ,b",
+                                          "saa ",
+                                          "aaa ",
+                                          "add ",
+                                          "sub ",
+                                          "radd sx da",
+                                          "mpy ",
+                                          "sha ",
+                                          "rdiv st",
+                                          ".word " WORD_SAD_SHR_16,
+                                          "skp ",
+                                          "copy cm1 ad1 sa da",
+                                          "radd sa da",
+                                          "rsub sa da",
+                                          "radd st da",
+                                          "rsub st da",
+                                          "copy ad1 st da",
+                                          "copy sa dx"};
     /* X (regs_x below): everything this back end writes that cannot change X */
     /* "ldf ,b": LDF loads T, A and D from three words and leaves X alone (ND-06.014.2A).
      * The second array argument of a call has no second LDX: "two(v, k + 1, w)" is LDF ,B
@@ -235,86 +288,127 @@ static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char 
      * second of two arguments that are parts of arrays has no second load of X: STF ,B
      * -172 ; LDF ,B -172 ; LDX ,B -176 ; STF ,X 6 ; ... STF ,B -172 ; LDF ,B -172 ; STF ,X
      * 11 (tests/oracle100 SA1, listing 1111-1122; emit100_part.inc). */
-    static const char *const keeps_x[] = { "copy sb da", "stf ,b", "radd sx da",
-                                           "ldf ,b", "sta ", "stz ", "std ,x", "stf ,x", "lda ", "ldt ",
-                                           "saa ", "sat ", "aaa ", "add ", "sub ", "mpy ",
-                                           "sha ", "rdiv st", ".word " WORD_SAD_SHR_16,
-                                           "skp ", "copy sa dt", "copy st da",
-                                           "copy cm1 ad1 sa da", "swap cld sa dd",
-                                           "copy sx da", "copy ad1 sx da", "radd sa da",
-                                           "rsub sa da", "radd st da", "rsub st da",
-                                           "copy ad1 st da",
-                                           /* COPY SA DD (the highest index of a part into D)
+    static const char *const keeps_x[] = {
+        "copy sb da", "stf ,b", "radd sx da", "ldf ,b", "sta ", "stz ", "std ,x", "stf ,x", "lda ",
+        "ldt ", "saa ", "sat ", "aaa ", "add ", "sub ", "mpy ", "sha ", "rdiv st",
+        ".word " WORD_SAD_SHR_16, "skp ", "copy sa dt", "copy st da", "copy cm1 ad1 sa da",
+        "swap cld sa dd", "copy sx da", "copy ad1 sx da", "radd sa da", "rsub sa da", "radd st da",
+        "rsub st da", "copy ad1 st da",
+        /* COPY SA DD (the highest index of a part into D)
                                             * changes D alone: "SAA 3 ; STA ,X 7 ; ... ; COPY SA
                                             * DD ; LDA ,B ; LDT * ; STF ,B t ; LDF ,B t ; STF ,X
                                             * 11" has no second LDX (the chat user interface
                                             * CHATUI, its real object at 32600-32605) */
-                                           "copy sa dd",
-                                           /* SHT shifts T and nothing else (ND-06.014.2A);
+        "copy sa dd",
+        /* SHT shifts T and nothing else (ND-06.014.2A);
                                             * written for the address of a BYTES element,
                                             * where the real compiler does not load X
                                             * again behind it: "dif(ADDR(s(4)) ...,
                                             * ADDR(s(0)) ...)" is ... STA ,X 6 ; SAT 0 ;
                                             * SHT SHR 1 ; LDA * ; RADD ST DA ; STA ,X 7
                                             * (tests/oracle100 DF1, listing 1001-1006) */
-                                           "sht " };
+        "sht "};
     const ir_var *z = em->z_before, *p;
-    int           x = em->x_before, d;
+    int x = em->x_before, d;
     size_t i;
     em->a_var = em->t_var = em->z_var = NULL;
     em->x_frees = 0;
     for (i = 0; i < sizeof keeps_a / sizeof keeps_a[0]; i++)
+    {
         if (starts(op, keeps_a[i]))
+        {
             em->a_var = a;
+        }
+    }
     for (i = 0; i < sizeof keeps_t / sizeof keeps_t[0]; i++)
+    {
         if (starts(op, keeps_t[i]))
+        {
             em->t_var = t;
+        }
+    }
     for (i = 0; i < sizeof keeps_x / sizeof keeps_x[0]; i++)
+    {
         if (starts(op, keeps_x[i]))
+        {
             em->x_frees = x;
+        }
+    }
     /* the control variable of a FOR stays in A over a store into an array element (D39) */
     if (starts(op, "sta ,x i ,b ") && a != NULL && ctl_var(em, a))
+    {
         em->a_var = a;
+    }
     /* Z (regs_z below) is kept over what keeps T, and over a load of T */
     for (i = 0; i < sizeof keeps_t / sizeof keeps_t[0]; i++)
+    {
         if (starts(op, keeps_t[i]))
+        {
             em->z_var = z;
+        }
+    }
     if (starts(op, "ldt ") || starts(op, "sat ") || starts(op, "copy sa dt") ||
         starts(op, "copy st da"))
+    {
         em->z_var = z;
+    }
     /* The words of the frame (frame_var above; BR 1.9). A store into a word makes A
      * known to hold it and T and Z forget it; a load makes the register known to hold
      * it; STZ makes every register forget it and Z hold it. A word that has no name (a
      * waiting value) leaves the register that was loaded unknown. */
-    if (frame_op(op, "sta", &d)) {
+    if (frame_op(op, "sta", &d))
+    {
         p = frame_var(em, d);
-        if (p != NULL) {
+        if (p != NULL)
+        {
             em->a_var = p;
             if (t == p)
+            {
                 em->t_var = NULL;
+            }
             if (z == p)
+            {
                 em->z_var = NULL;
+            }
         }
         if (d == B_FREES)
-            em->x_frees = 0;            /* FREES itself changed (frees_add) */
-    } else if (frame_op(op, "lda", &d)) {
+        {
+            em->x_frees = 0; /* FREES itself changed (frees_add) */
+        }
+    }
+    else if (frame_op(op, "lda", &d))
+    {
         em->a_var = frame_var(em, d);
-    } else if (frame_op(op, "ldt", &d)) {
+    }
+    else if (frame_op(op, "ldt", &d))
+    {
         em->t_var = frame_var(em, d);
-    } else if (frame_op(op, "stz", &d)) {
+    }
+    else if (frame_op(op, "stz", &d))
+    {
         p = frame_var(em, d);
         if (a == p)
+        {
             em->a_var = NULL;
+        }
         if (t == p)
+        {
             em->t_var = NULL;
+        }
         em->z_var = p;
         if (d == B_FREES)
+        {
             em->x_frees = 0;
-    } else if (frame_op(op, "ldx", &d)) {
+        }
+    }
+    else if (frame_op(op, "ldx", &d))
+    {
         /* RULE (regs_x): "LDX ,B -176" leaves X known to hold FREES. */
         em->x_frees = d == B_FREES;
         em->z_var = z;
-    } else if (starts(op, "copy sa dx")) {
+    }
+    else if (starts(op, "copy sa dx"))
+    {
         /* X := A: X holds FREES if A is known to hold it (need_x) */
         em->x_frees = a != NULL && a == frame_var(em, B_FREES);
     }
@@ -326,12 +420,15 @@ static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char 
      * LIMIT: the instruction copies A to T, so T holds what A held - the machine's own
      * truth; t_var is given up by everything that gives it up after an LDT I. */
     if (starts(op, "copy sa dt"))
+    {
         em->t_var = a;
+    }
     /* RULE: "COPY ST DA" leaves A known to hold what T is known to hold, and T as it was.
      * WHY: it is the load the real compiler writes for a data-element that is in T (eval
      * in emit100.c, case IRX_VAR; DB2 701-707).
      * LIMIT: the instruction copies T to A and changes nothing else. */
-    if (starts(op, "copy st da")) {
+    if (starts(op, "copy st da"))
+    {
         em->a_var = t;
         em->t_var = t;
     }
@@ -369,23 +466,35 @@ static void regs_ref(emitter *em, const ir_var *a, const ir_var *t, const char *
     em->x_frees = 0;
     if (starts(op, "lda") || starts(op, "sta") || starts(op, "ldt") || starts(op, "stz") ||
         starts(op, "add") || starts(op, "sub") || starts(op, "mpy") || starts(op, "ldd") ||
-        starts(op, "and") || starts(op, "ora")) {
+        starts(op, "and") || starts(op, "ora"))
+    {
         em->x_frees = em->x_before;
         if (!(v != NULL && z == v && strcmp(op, "sta i") == 0))
+        {
             em->z_var = z;
+        }
     }
     if (strcmp(op, "stz i") == 0 && v)
+    {
         em->z_var = v;
-    if (strcmp(op, "lda i") == 0 && v) {
+    }
+    if (strcmp(op, "lda i") == 0 && v)
+    {
         em->a_var = v;
         em->t_var = t;
-    } else if (strcmp(op, "sta i") == 0 && v) {
+    }
+    else if (strcmp(op, "sta i") == 0 && v)
+    {
         em->a_var = v;
         em->t_var = t == v ? NULL : t;
-    } else if (strcmp(op, "ldt i") == 0 && v) {
+    }
+    else if (strcmp(op, "ldt i") == 0 && v)
+    {
         em->a_var = a;
         em->t_var = v;
-    } else if (strcmp(op, "stz i") == 0 && v) {
+    }
+    else if (strcmp(op, "stz i") == 0 && v)
+    {
         /* RULE: "STZ I v" keeps A and T, but neither is known to hold v any longer.
          * WHY: "TRUE =: p ; FALSE =: q ; p AND q =: r" is SAA 1 ; STA I p ; STZ I q ; AND I
          * q ; STA I r (tests/oracle100 DB2, listing 507-513): p is still known to be in A
@@ -394,7 +503,9 @@ static void regs_ref(emitter *em, const ir_var *a, const ir_var *t, const char *
          * LIMIT: v itself is 0 now, so a register that was a copy of v is forgotten. */
         em->a_var = a == v ? NULL : a;
         em->t_var = t == v ? NULL : t;
-    } else if (strcmp(op, "sta ,x i") == 0 || strcmp(op, "stz ,x i") == 0) {
+    }
+    else if (strcmp(op, "sta ,x i") == 0 || strcmp(op, "stz ,x i") == 0)
+    {
         /* RULE: a store into an element of a word array of the module ("STA ,X I *",
          * and "STZ ,X I *" the same) leaves A known to hold what it held.
          * WHY (STZ): "0 =: memberUsed(i)" behind "STA ,B d ; LDX ,B i" is ... STZ ,X I
@@ -411,11 +522,15 @@ static void regs_ref(emitter *em, const ir_var *a, const ir_var *t, const char *
          * has the same limit for X). T is not kept: not measured. An element of an
          * array PARAMETER ("STA ,X I ,B d") is another instruction and forgets. */
         em->a_var = a;
-    } else if (strcmp(op, "ldt") == 0 && v != NULL && em->contents[content_index].cname) {
+    }
+    else if (strcmp(op, "ldt") == 0 && v != NULL && em->contents[content_index].cname)
+    {
         /* T := the word of a named constant: T is known to hold it (the stand-in), A stays */
         em->a_var = a;
         em->t_var = v;
-    } else if (starts(op, "ldt")) {
+    }
+    else if (starts(op, "ldt"))
+    {
         /* T := a constant or an address ("ldt"), or an element through X ("ldt ,x i"):
          * A stays. RULE: a load of T, whatever its operand, leaves A known to hold what
          * it held. WHY: "ia(t) =: h ; IF h > ib(t) THEN ib(t) =: h ENDIF ; h RETURN" is
@@ -424,7 +539,9 @@ static void regs_ref(emitter *em, const ir_var *a, const ir_var *t, const char *
          * (tests/oracle100 RM1; the chat server's buildStatus, its real object at
          * 12627-12632). LIMIT: LDT changes T alone (ND-06.014.2A). */
         em->a_var = a;
-    } else if (strcmp(op, "ldx i") == 0 || strcmp(op, "ldx") == 0) {
+    }
+    else if (strcmp(op, "ldx i") == 0 || strcmp(op, "ldx") == 0)
+    {
         /* RULE: a load of X through a word of a list (an index: a data-element or a
          * constant) leaves A known to hold what it held.
          * WHY: "70 =: x ; 0 =: r ; IF x < ia(k + 1)" has no load of x behind LDX I k ; AAX
@@ -432,8 +549,10 @@ static void regs_ref(emitter *em, const ir_var *a, const ir_var *t, const char *
          * comes before the left one is loaded: emit100_pair.inc).
          * LIMIT: LDX changes X alone (ND-06.014.2A). T is not kept: not measured. */
         em->a_var = a;
-    } else if (strcmp(op, "lda") == 0 || strcmp(op, "lda ,x i") == 0 || starts(op, "add") ||
-               starts(op, "sub") || starts(op, "mpy")) {
+    }
+    else if (strcmp(op, "lda") == 0 || strcmp(op, "lda ,x i") == 0 || starts(op, "add") ||
+             starts(op, "sub") || starts(op, "mpy"))
+    {
         /* A changed, T did not. "LDA ,X I *", the load of an element of a module array,
          * is one of them: "want =: ... ; IF rowShown(i) >< want THEN ... ENDIF ; want
          * ..." is STA ,B want ; COPY SA DT ; LDX ,B i ; LDA ,X I rowShown ; SKP DA UEQ ST
@@ -448,12 +567,15 @@ static void regs_labels(emitter *em, int l)
 {
     size_t need = (size_t)l + 1u, old = em->caplabs;
     if (need <= old)
+    {
         return;
+    }
     em->caplabs = need * 2u + 16u;
     em->lab_a = (const ir_var **)realloc((void *)em->lab_a, em->caplabs * sizeof *em->lab_a);
     em->lab_n = (int *)realloc(em->lab_n, em->caplabs * sizeof *em->lab_n);
     em->lab_x = (char *)realloc(em->lab_x, em->caplabs * sizeof *em->lab_x);
-    if (em->lab_a == NULL || em->lab_n == NULL || em->lab_x == NULL) {
+    if (em->lab_a == NULL || em->lab_n == NULL || em->lab_x == NULL)
+    {
         fputs("plancbe100: out of memory\n", stderr);
         abort();
     }
@@ -471,17 +593,26 @@ static void regs_jump(emitter *em, int l, const ir_var *a, const ir_var *t)
     em->x_frees = em->x_before;
     em->z_var = em->z_before;
     if (l < 0)
+    {
         return;
+    }
     regs_labels(em, l);
     /* a jump in code that is never reached is counted and brings nothing known */
-    if (em->lab_n[l] == 0 && !em->dead) {
+    if (em->lab_n[l] == 0 && !em->dead)
+    {
         em->lab_a[l] = a;
         em->lab_x[l] = (char)(em->x_frees != 0);
-    } else {
+    }
+    else
+    {
         if (em->dead || em->lab_a[l] != a)
+        {
             em->lab_a[l] = NULL;
+        }
         if (em->dead || !em->x_frees)
+        {
             em->lab_x[l] = 0;
+        }
     }
     em->lab_n[l]++;
 }
@@ -493,14 +624,19 @@ static void regs_jump(emitter *em, int l, const ir_var *a, const ir_var *t)
 static int label_only_from_before(const emitter *em, int l)
 {
     const ir_stmt *s;
-    int            past = 0;
+    int past = 0;
     if (em->rt == NULL)
+    {
         return 0;
+    }
     /* a label of the back end's own whose maker says so (label_fwd in emit100_data.inc):
      * the local subroutines below still take the rule away */
     if (em->fwd_label == l + 1)
+    {
         past = 1;
-    for (s = em->rt->body; s; s = s->next) {
+    }
+    for (s = em->rt->body; s; s = s->next)
+    {
         /* A handler (IRS_SUB_ENTRY with the place of ERRCODE in `e`) does not take the
          * rule away: its entry is reached by the JPL behind a call and by nothing else,
          * and that label never comes through regs_label (emit100_on.inc, on_entry, starts
@@ -509,13 +645,19 @@ static int label_only_from_before(const emitter *em, int l)
          * is refused by the back end. */
         if ((s->kind == IRS_SUB_ENTRY && s->e == NULL) || s->kind == IRS_SUB_CALL ||
             s->kind == IRS_FATAL)
+        {
             return 0;
+        }
         if (s->kind == IRS_LABEL && s->label == l)
+        {
             past = 1;
+        }
         else if (past && s->label == l &&
                  (s->kind == IRS_JUMP || s->kind == IRS_JUMP_IF || s->kind == IRS_JUMP_UNLESS ||
                   s->kind == IRS_LOOP_UP || s->kind == IRS_LOOP_DOWN))
+        {
             return 0;
+        }
     }
     return past;
 }
@@ -543,25 +685,29 @@ static int label_only_from_before(const emitter *em, int l)
 static void regs_label(emitter *em, int l)
 {
     const ir_var *a = NULL;
-    int           seen, reached = 1, x = 0;
+    int seen, reached = 1, x = 0;
     regs_labels(em, l);
     seen = em->lab_n[l];
-    if (label_only_from_before(em, l)) {
-        if (em->dead) {
+    if (label_only_from_before(em, l))
+    {
+        if (em->dead)
+        {
             a = seen ? em->lab_a[l] : NULL;
             x = seen ? em->lab_x[l] : 0;
             reached = seen > 0;
-        } else {
+        }
+        else
+        {
             a = seen == 0 || em->lab_a[l] == em->a_var ? em->a_var : NULL;
             x = em->x_before && (seen == 0 || em->lab_x[l]);
         }
-        em->lab_n[l] = -1 - seen;       /* joined here: pool_check counts the jumps */
+        em->lab_n[l] = -1 - seen; /* joined here: pool_check counts the jumps */
     }
     em->dead = !reached;
     em->a_var = a;
     em->t_var = NULL;
-    em->x_frees = x;                    /* regs_x: X is joined like A */
-    em->z_var = NULL;                   /* regs_z: Z is not carried over a label */
+    em->x_frees = x;  /* regs_x: X is joined like A */
+    em->z_var = NULL; /* regs_z: Z is not carried over a label */
 }
 
 /* The code after an unconditional jump is reached only through a label. */
@@ -662,32 +808,45 @@ static void regs_dead(emitter *em)
  */
 
 /* The first pass counts in addresses of its own. */
-enum { K_ONE, K_VAR, K_CALL, K_JUMP, K_BACK };
+enum
+{
+    K_ONE,
+    K_VAR,
+    K_CALL,
+    K_JUMP,
+    K_BACK
+};
 
-#define POOL_LIMIT  124     /* P5 */
-#define POOL_GROUP  2       /* P5: a skip and its jump, a call and its error exit */
+#define POOL_LIMIT 124 /* P5 */
+#define POOL_GROUP 2   /* P5: a skip and its jump, a call and its error exit */
 
 static int entry_words(const emitter *em, const entry *en);
-static item *new_item(emitter *em, item_kind kind);     /* emit100.c */
+static item *new_item(emitter *em, item_kind kind); /* emit100.c */
 
 static int ref_kind(const emitter *em, const item *it)
 {
     const char *t = em->contents[it->n].text[0];
     if (starts(it->op, "jpl"))
+    {
         return K_CALL;
+    }
     if (em->contents[it->n].bound_of != NULL || em->contents[it->n].cname != NULL)
-        return K_VAR;                   /* the highest index of an array: one word for all
+    {
+        return K_VAR; /* the highest index of an array: one word for all
                                            its uses (bound_word in emit100.c; probe PW1) */
+    }
     if (em->contents[it->n].words == 1 && !(t[0] >= '0' && t[0] <= '9') && t[0] != '-')
-        return K_VAR;                   /* the address of something: one word for all */
-    return K_ONE;                       /* a number: a word of its own every time */
+    {
+        return K_VAR; /* the address of something: one word for all */
+    }
+    return K_ONE; /* a number: a word of its own every time */
 }
 
 static int new_entry(emitter *em, int kind, int content_index, int lab, long at, int user)
 {
     entry *en;
-    em->entries = (entry *)grow(em->entries, &em->capentries, em->nentries + 1,
-                                sizeof *em->entries);
+    em->entries =
+        (entry *)grow(em->entries, &em->capentries, em->nentries + 1, sizeof *em->entries);
     en = &em->entries[em->nentries];
     memset(en, 0, sizeof *en);
     en->kind = kind;
@@ -695,27 +854,35 @@ static int new_entry(emitter *em, int kind, int content_index, int lab, long at,
     en->label = lab;
     en->created = at;
     en->user = user;
-    en->after_item = -2;                /* not in a list yet */
+    en->after_item = -2; /* not in a list yet */
     en->skip_label = -1;
     return (int)em->nentries++;
 }
 
-static int pk_is_skip(const char *op);                  /* emit100_packed.inc */
+static int pk_is_skip(const char *op); /* emit100_packed.inc */
 
 /* P5: is line i the first of two that may not be parted? */
 static int pool_group(const emitter *em, size_t i)
 {
     const item *it = &em->items[i], *next;
-    size_t      j = i + 1;
+    size_t j = i + 1;
     while (j < em->nitems && em->items[j].kind == IT_BREAK)
+    {
         j++;
+    }
     if (j >= em->nitems)
+    {
         return 0;
+    }
     next = &em->items[j];
     if (it->kind == IT_INSN && starts(it->op, "skp") && next->kind == IT_JUMP)
+    {
         return 1;
+    }
     if (it->kind == IT_INSN && pk_is_skip(it->op) && next->kind == IT_JUMP)
-        return 1;               /* BSKP, the skip on one bit: emit100_packed.inc */
+    {
+        return 1; /* BSKP, the skip on one bit: emit100_packed.inc */
+    }
     /* a call and the call of the error exit behind it. The call of 5ERET itself with
      * another call behind it is no such pair: "JPL I (5UTI4 ; JPL I (5ERET ; JPL I (5QUIT"
      * at t = 121, 122, 123 has no list in front of any of the three (RL06 1023-1025;
@@ -731,33 +898,38 @@ static int pool_group(const emitter *em, size_t i)
         ((next->kind == IT_REF && starts(next->op, "jpl") &&
           strcmp(em->contents[next->n].text[0], "_5ERET") == 0) ||
          (next->kind == IT_JUMP && next->call && next->errw)))
+    {
         return 1;
+    }
     return 0;
 }
 
-typedef struct {
-    long   lc;                  /* the address of the next line, first pass */
-    size_t first;               /* entries[first..] are on the list */
-    long  *label1;              /* first-pass address of every label */
-    char  *defined;
-    char  *here;                /* the label stands at the place where a list is being
+typedef struct
+{
+    long lc;      /* the address of the next line, first pass */
+    size_t first; /* entries[first..] are on the list */
+    long *label1; /* first-pass address of every label */
+    char *defined;
+    char *here;  /* the label stands at the place where a list is being
                                    written (pool_write, P4) */
-    long   ghosts;              /* the words of calls left out of the lists so far (P3):
+    long ghosts; /* the words of calls left out of the lists so far (P3):
                                    in the first count each still takes a place (P2) */
     /* P8: the words that are already known to be taken away again, as first-pass addresses
      * (pool_note_removed): the skip in front of a jump on A that turned out short, and a
      * word of a jump that turned out short. */
-    long  *removed;
+    long *removed;
     size_t nremoved, capremoved;
 } pass1;
 
 /* P8: a word at first-pass address `at` is taken away. */
 static void pool_note_removed(pass1 *p, long at)
 {
-    if (p->nremoved == p->capremoved) {
+    if (p->nremoved == p->capremoved)
+    {
         p->capremoved = p->capremoved ? 2 * p->capremoved : 64;
         p->removed = (long *)realloc(p->removed, p->capremoved * sizeof *p->removed);
-        if (p->removed == NULL) {
+        if (p->removed == NULL)
+        {
             fputs("plancbe100: out of memory\n", stderr);
             abort();
         }
@@ -769,10 +941,14 @@ static void pool_note_removed(pass1 *p, long at)
 static long pool_compact(const pass1 *p, long x)
 {
     size_t k;
-    long   n = 0;
+    long n = 0;
     for (k = 0; k < p->nremoved; k++)
+    {
         if (p->removed[k] < x)
+        {
             n++;
+        }
+    }
     return x - n;
 }
 
@@ -783,7 +959,9 @@ static void pool_note_short(emitter *em, pass1 *p, const item *jp)
     size_t i = (size_t)(jp - em->items);
     if (jp->jax[0] && !jp->on_a && i > 0 && em->items[i - 1].kind == IT_INSN &&
         starts(em->items[i - 1].op, "skp"))
+    {
         pool_note_removed(p, em->items[i - 1].addr1);
+    }
 }
 
 /* P3, P4, P5: the list is written in front of line `before` (-1: at the end of the
@@ -791,57 +969,71 @@ static void pool_note_short(emitter *em, pass1 *p, const item *jp)
 static void pool_write(emitter *em, pass1 *p, int before)
 {
     size_t k, j;
-    long   at = p->lc + (before >= 0 ? 1 : 0);
-    int    any = 0;
+    long at = p->lc + (before >= 0 ? 1 : 0);
+    int any = 0;
 
-    for (k = p->first; k < em->nentries; k++) {
+    for (k = p->first; k < em->nentries; k++)
+    {
         entry *en = &em->entries[k];
-        int    write = 1;
+        int write = 1;
         if (en->kind == K_JUMP)
-            write = !p->defined[en->label] &&       /* P4: the target is not there yet */
-                    !p->here[en->label] &&          /* nor at this very place */
-                    !en->ghost;                     /* P4b: not for a jump that has an older word */
-        else if (en->kind == K_CALL) {
-            write = 0;                              /* P3: only for an instruction in reach */
-            for (j = 0; j < em->nitems; j++) {
+        {
+            write = !p->defined[en->label] && /* P4: the target is not there yet */
+                    !p->here[en->label] &&    /* nor at this very place */
+                    !en->ghost;               /* P4b: not for a jump that has an older word */
+        }
+        else if (en->kind == K_CALL)
+        {
+            write = 0; /* P3: only for an instruction in reach */
+            for (j = 0; j < em->nitems; j++)
+            {
                 item *it = &em->items[j];
                 /* P8: "in reach" is counted in the addresses as they are when the words
                  * already known to be taken away are gone, not in the first ones */
-                long  way = it->kind == IT_REF ? pool_compact(p, at) - pool_compact(p, it->addr1)
-                                               : 0;
+                long way =
+                    it->kind == IT_REF ? pool_compact(p, at) - pool_compact(p, it->addr1) : 0;
                 /* a call that reaches an older word of the same address needs no new one */
-                int   old_ok = it->kind == IT_REF && it->older &&
-                               pool_compact(p, it->addr1) -
-                                       pool_compact(p, em->entries[it->older - 1].addr1) <= REACH;
+                int old_ok = it->kind == IT_REF && it->older &&
+                             pool_compact(p, it->addr1) -
+                                     pool_compact(p, em->entries[it->older - 1].addr1) <=
+                                 REACH;
                 if (it->kind == IT_REF && it->forward && it->placed && it->n == en->content &&
-                    starts(it->op, "jpl") && way <= REACH && !old_ok) {
+                    starts(it->op, "jpl") && way <= REACH && !old_ok)
+                {
                     write = 1;
-                    it->entry = (int)k;             /* moved to the newest word in reach */
+                    it->entry = (int)k; /* moved to the newest word in reach */
                 }
             }
         }
-        else if (en->kind == K_BACK) {
+        else if (en->kind == K_BACK)
+        {
             /* P3 for the word of a far jump back: it is written if an instruction needs
              * it - one that has no older word of this label in reach, counted as for a
              * call - and that instruction is moved to the newest word in reach. */
             write = 0;
-            for (j = 0; j < em->nitems; j++) {
+            for (j = 0; j < em->nitems; j++)
+            {
                 item *it = &em->items[j];
-                long  way, old_ok;
-                if (it->kind != IT_JUMP || !it->is_long || !it->placed ||
-                    it->n != en->label || it->entry < 0 ||
-                    em->entries[it->entry].kind != K_BACK)
+                long way, old_ok;
+                if (it->kind != IT_JUMP || !it->is_long || !it->placed || it->n != en->label ||
+                    it->entry < 0 || em->entries[it->entry].kind != K_BACK)
+                {
                     continue;
-                if (!it->call) {                    /* a plain jump back: its own word */
+                }
+                if (!it->call)
+                { /* a plain jump back: its own word */
                     if (it->entry == (int)k)
+                    {
                         write = 1;
+                    }
                     continue;
                 }
                 way = pool_compact(p, at) - pool_compact(p, it->addr1);
-                old_ok = it->older &&
-                         pool_compact(p, it->addr1) -
-                                 pool_compact(p, em->entries[it->older - 1].addr1) <= REACH;
-                if (way <= REACH && !old_ok) {
+                old_ok = it->older && pool_compact(p, it->addr1) -
+                                              pool_compact(p, em->entries[it->older - 1].addr1) <=
+                                          REACH;
+                if (way <= REACH && !old_ok)
+                {
                     write = 1;
                     it->entry = (int)k;
                 }
@@ -851,32 +1043,45 @@ static void pool_write(emitter *em, pass1 *p, int before)
         en->skip_label = em->nskips;
         en->written = write;
         if (!write && en->kind == K_CALL)
-            p->ghosts++;                /* left out, and still a place in the first count */
+        {
+            p->ghosts++; /* left out, and still a place in the first count */
+        }
         if (!write)
+        {
             continue;
+        }
         en->addr1 = at;
         at += entry_words(em, en);
         any = 1;
-        if (en->kind == K_VAR || en->kind == K_CALL) {
+        if (en->kind == K_VAR || en->kind == K_CALL)
+        {
             em->contents[en->content].placed1 = en->addr1;
             em->contents[en->content].ghosts1 = p->ghosts;
             em->contents[en->content].placed_entry = (int)k + 1;
-        } else if (en->kind == K_JUMP) {
+        }
+        else if (en->kind == K_JUMP)
+        {
             size_t j;
-            for (j = 0; j < em->nitems; j++)        /* every jump that shares the word */
-                if (em->items[j].kind == IT_JUMP && em->items[j].entry == (int)k) {
-                    em->items[j].is_long = 1;       /* until the target says otherwise */
+            for (j = 0; j < em->nitems; j++) /* every jump that shares the word */
+            {
+                if (em->items[j].kind == IT_JUMP && em->items[j].entry == (int)k)
+                {
+                    em->items[j].is_long = 1; /* until the target says otherwise */
                     em->items[j].entry = (int)k;
                 }
+            }
             em->items[en->user].is_long = 1;
             em->items[en->user].entry = (int)k;
         }
     }
     p->first = em->nentries;
-    if (any) {
+    if (any)
+    {
         p->lc = at;
         em->nskips++;
-    } else if (before >= 0) {
+    }
+    else if (before >= 0)
+    {
         /* P4: a list with no word to write is still its jump, to the next word: 124001B
          * JMP * 1 (PF01 1071, 124 words after the jump of an IF whose target came long
          * ago) */
@@ -891,37 +1096,47 @@ static void pool_label(emitter *em, pass1 *p, int l)
     size_t k;
     p->label1[l] = p->lc;
     p->defined[l] = 1;
-    for (k = 0; k < em->nentries; k++) {
+    for (k = 0; k < em->nentries; k++)
+    {
         entry *en = &em->entries[k];
-        item  *jp;
+        item *jp;
         if (en->kind != K_JUMP || en->label != l || en->resolved)
+        {
             continue;
+        }
         en->resolved = 1;
         /* every jump that has the word (P4a: two jumps to one label share it while it is
          * on the list) */
         {
             size_t j;
-            int    users = 0, shorts = 0;
-            for (j = 0; j < em->nitems; j++) {
+            int users = 0, shorts = 0;
+            for (j = 0; j < em->nitems; j++)
+            {
                 jp = &em->items[j];
                 if (jp->kind != IT_JUMP || jp->entry != (int)k || jp->n != l)
+                {
                     continue;
+                }
                 users++;
-                if (k >= p->first) {                /* still on the list: a short jump */
+                if (k >= p->first)
+                { /* still on the list: a short jump */
                     jp->is_long = 0;
                     jp->entry = -1;
-                    pool_note_short(em, p, jp);     /* P8 */
+                    pool_note_short(em, p, jp); /* P8 */
                     shorts++;
-                } else if (en->written && p->lc - jp->addr1 <= REACH) {
-                    jp->is_long = 0;                /* short: the word is not needed for it */
+                }
+                else if (en->written && p->lc - jp->addr1 <= REACH)
+                {
+                    jp->is_long = 0; /* short: the word is not needed for it */
                     jp->entry = -1;
                     pool_note_short(em, p, jp);
                     shorts++;
                 }
             }
-            if (k < p->first && en->written && users > 0 && shorts == users) {
-                en->dropped = 1;                    /* written, and not needed after all */
-                pool_note_removed(p, en->addr1);    /* P8 */
+            if (k < p->first && en->written && users > 0 && shorts == users)
+            {
+                en->dropped = 1;                 /* written, and not needed after all */
+                pool_note_removed(p, en->addr1); /* P8 */
             }
         }
     }
@@ -949,13 +1164,16 @@ static void pool_label(emitter *em, pass1 *p, int l)
  */
 static long pool_oldest(const emitter *em, const pass1 *p)
 {
-    long   best = 0, off = 0;
+    long best = 0, off = 0;
     size_t k;
-    for (k = p->first; k < em->nentries; k++) {
-        int  words = entry_words(em, &em->entries[k]);
+    for (k = p->first; k < em->nentries; k++)
+    {
+        int words = entry_words(em, &em->entries[k]);
         long from = em->entries[k].created - off - (words - 1);
         if (k == p->first || from < best)
+        {
             best = from;
+        }
         off += words;
     }
     return best;
@@ -964,19 +1182,23 @@ static long pool_oldest(const emitter *em, const pass1 *p)
 /* The first pass: every line gets its first address, every instruction its word. */
 static void pool_first(emitter *em, long start)
 {
-    pass1  p;
+    pass1 p;
     size_t i, k, c;
-    size_t *wait;               /* the labels in front of the next instruction (P6) */
+    size_t *wait; /* the labels in front of the next instruction (P6) */
     size_t nwait = 0;
 
     /* the end of the routine is a place where a list can be written with a jump round
      * it (P7 below): it needs a line to stand in front of */
     if (em->nitems == 0 || em->items[em->nitems - 1].kind != IT_BREAK)
+    {
         new_item(em, IT_BREAK);
+    }
     em->nentries = 0;
     em->nskips = 0;
     for (c = 0; c < em->ncontents; c++)
+    {
         em->contents[c].placed_entry = 0;
+    }
     p.lc = start;
     p.first = 0;
     p.ghosts = 0;
@@ -986,11 +1208,13 @@ static void pool_first(emitter *em, long start)
     p.defined = (char *)calloc((size_t)em->nlabels + 2u, 1);
     p.here = (char *)calloc((size_t)em->nlabels + 2u, 1);
     wait = (size_t *)calloc(em->nitems + 1u, sizeof *wait);
-    if (p.label1 == NULL || p.defined == NULL || p.here == NULL || wait == NULL) {
+    if (p.label1 == NULL || p.defined == NULL || p.here == NULL || wait == NULL)
+    {
         fputs("plancbe100: out of memory\n", stderr);
         abort();
     }
-    for (i = 0; i < em->nitems; i++) {
+    for (i = 0; i < em->nitems; i++)
+    {
         em->items[i].entry = -1;
         em->items[i].is_long = 0;
         em->items[i].forward = 0;
@@ -999,11 +1223,15 @@ static void pool_first(emitter *em, long start)
         em->items[i].lone = 0;
         em->items[i].older = 0;
     }
-    for (i = 0; i < em->nitems; i++) {
+    for (i = 0; i < em->nitems; i++)
+    {
         item *it = &em->items[i];
         if (it->kind == IT_BREAK)
+        {
             continue;
-        if (it->kind == IT_LABEL) {
+        }
+        if (it->kind == IT_LABEL)
+        {
             wait[nwait++] = i;
             continue;
         }
@@ -1022,20 +1250,29 @@ static void pool_first(emitter *em, long start)
          * else. Five is the longest of these sequences; that the three-word one has
          * the same limit says the real compiler asks for the room of the longest. */
         if (p.first < em->nentries &&
-            p.lc - pool_oldest(em, &p) >=
-                POOL_LIMIT - (it->ahead ? it->ahead : pool_group(em, i) ? POOL_GROUP : 0)) {
+            p.lc - pool_oldest(em, &p) >= POOL_LIMIT - (it->ahead           ? it->ahead
+                                                        : pool_group(em, i) ? POOL_GROUP
+                                                                            : 0))
+        {
             for (k = 0; k < nwait; k++)
+            {
                 p.here[em->items[wait[k]].n] = 1;
+            }
             pool_write(em, &p, (int)(nwait ? wait[0] : i));
             for (k = 0; k < nwait; k++)
+            {
                 p.here[em->items[wait[k]].n] = 0;
+            }
         }
-        for (k = 0; k < nwait; k++)                 /* P6 */
+        for (k = 0; k < nwait; k++) /* P6 */
+        {
             pool_label(em, &p, em->items[wait[k]].n);
+        }
         nwait = 0;
         it->addr1 = p.lc;
         it->placed = 1;
-        if (it->kind == IT_REF && it->share) {
+        if (it->kind == IT_REF && it->share)
+        {
             /* RULE: the second instruction that uses ONE constant pair takes the word
              * the first one put on the list; no word is made for it.
              * WHY: "a4 + 70000" is LDD I a4 ; LDT * 62 ; RADD ST DD ; RADD ADC DA ; ADD *
@@ -1046,16 +1283,26 @@ static void pool_first(emitter *em, long start)
              * made the word; nothing else sets `share`. */
             it->entry = em->items[it->share - 1].entry;
             it->forward = 1;
-        } else if (it->kind == IT_REF) {
-            int      kind = ref_kind(em, it);
+        }
+        else if (it->kind == IT_REF)
+        {
+            int kind = ref_kind(em, it);
             content *co = &em->contents[it->n];
-            int      pend = -1;
+            int pend = -1;
             if (kind != K_ONE)
+            {
                 for (k = p.first; k < em->nentries; k++)
+                {
                     if (em->entries[k].kind == kind && em->entries[k].content == it->n)
+                    {
                         pend = (int)k;
+                    }
+                }
+            }
             if (kind == K_ONE || (kind == K_CALL && pend < 0))
-                pend = new_entry(em, kind, it->n, -1, p.lc, (int)i);    /* P1, P3 */
+            {
+                pend = new_entry(em, kind, it->n, -1, p.lc, (int)i); /* P1, P3 */
+            }
             /* P2, said exactly (BUGS.md nd100 D11, closed): the distance to a word that
              * is written is counted in the FIRST addresses, and in those a word of a call
              * that was left out of a list (P3) still takes its place - so every such
@@ -1082,16 +1329,25 @@ static void pool_first(emitter *em, long start)
              * the first count and pool_aim. */
             if (kind == K_VAR && co->placed_entry &&
                 (p.lc + p.ghosts - co->ghosts1) - co->placed1 <= REACH)
-                it->entry = co->placed_entry - 1;                      /* P2 */
-            else {
+            {
+                it->entry = co->placed_entry - 1; /* P2 */
+            }
+            else
+            {
                 if ((kind == K_VAR || kind == K_CALL) && co->placed_entry)
+                {
                     it->older = co->placed_entry;
+                }
                 if (pend < 0)
-                    pend = new_entry(em, kind, it->n, -1, p.lc, (int)i);   /* P1 */
+                {
+                    pend = new_entry(em, kind, it->n, -1, p.lc, (int)i); /* P1 */
+                }
                 it->entry = pend;
                 it->forward = 1;
             }
-        } else if (it->kind == IT_JUMP && it->near) {
+        }
+        else if (it->kind == IT_JUMP && it->near)
+        {
             /* RULE: the jump inside a relation between 32-bit values (to the instruction
              * behind the relation's last jump) puts NO word on the list.
              * WHY: with a word kept for it as for any jump forward (P4), that word was
@@ -1101,20 +1357,30 @@ static void pool_first(emitter *em, long start)
              * one stands, listing 1535; without, all its lists are the real ones).
              * LIMIT: only the jumps long_cond_jump marks; their target is three words
              * on, or one list further. */
-        } else if (it->kind == IT_JUMP) {
-            if (!p.defined[it->n]) {
+        }
+        else if (it->kind == IT_JUMP)
+        {
+            if (!p.defined[it->n])
+            {
                 /* P4a: a second jump to a label whose word is on the list and not yet
                  * written uses that word (the chat server, real object at 42634 and 42637:
                  * "JMP I" and "JMP I" through ONE word). For a word that has been written
                  * already see P4b below. */
                 int pend = -1, ghost = -1;
                 for (k = p.first; k < em->nentries; k++)
-                    if (em->entries[k].kind == K_JUMP && em->entries[k].label == it->n) {
+                {
+                    if (em->entries[k].kind == K_JUMP && em->entries[k].label == it->n)
+                    {
                         if (em->entries[k].ghost)
+                        {
                             ghost = (int)k;
+                        }
                         else
+                        {
                             pend = (int)k;
+                        }
                     }
+                }
                 /* P4b: a second jump to a label whose word was WRITTEN in an earlier list
                  * uses that word while it is in reach, and no new word is made (the chat
                  * client, real object at 5427, 5445 and 5463: the ends of the INCASE groups
@@ -1133,44 +1399,71 @@ static void pool_first(emitter *em, long start)
                  * takes the ghost of the list and the ghost is then written; not measured
                  * (it needs two jumps of one label 128 apart on one list). */
                 if (pend < 0)
+                {
                     for (k = 0; k < p.first; k++)
+                    {
                         if (em->entries[k].kind == K_JUMP && em->entries[k].label == it->n &&
                             em->entries[k].written && p.lc - em->entries[k].addr1 <= REACH)
+                        {
                             pend = (int)k;
-                if (pend >= 0 && (size_t)pend < p.first) {
+                        }
+                    }
+                }
+                if (pend >= 0 && (size_t)pend < p.first)
+                {
                     it->is_long = 1;
-                    if (ghost < 0) {
+                    if (ghost < 0)
+                    {
                         ghost = new_entry(em, K_JUMP, -1, it->n, p.lc, (int)i);
                         em->entries[ghost].ghost = 1;
                     }
                     it->entry = pend;
-                } else if (pend < 0 && ghost >= 0) {
-                    em->entries[ghost].ghost = 0;       /* needed after all: written */
+                }
+                else if (pend < 0 && ghost >= 0)
+                {
+                    em->entries[ghost].ghost = 0; /* needed after all: written */
                     it->entry = ghost;
-                } else
-                    it->entry = pend >= 0 ? pend : new_entry(em, K_JUMP, -1, it->n, p.lc, (int)i);  /* P4 */
+                }
+                else
+                {
+                    it->entry =
+                        pend >= 0 ? pend : new_entry(em, K_JUMP, -1, it->n, p.lc, (int)i); /* P4 */
+                }
             }
             else if (p.label1[it->n] - p.lc >= -128)
-                pool_note_short(em, &p, it);        /* P8: a jump back that is short */
-            else if (p.label1[it->n] - p.lc < -128) {
+            {
+                pool_note_short(em, &p, it); /* P8: a jump back that is short */
+            }
+            else if (p.label1[it->n] - p.lc < -128)
+            {
                 /* a jump back that is too long goes through a word with the address of
                  * its target (N100D 2343); two such jumps to one target share the word
                  * while it is on the list */
                 int pend = -1;
                 for (k = p.first; k < em->nentries; k++)
+                {
                     if (em->entries[k].kind == K_BACK && em->entries[k].label == it->n)
+                    {
                         pend = (int)k;
+                    }
+                }
                 /* P3 for a far jump back (a call of the handler, "JPL handler"): the word
                  * written in an earlier list for the same label is remembered (item.older)
                  * and used in the end if it is in reach (pool_aim); a new word is put on
                  * this list all the same and is written only if an instruction before it
                  * needs it (pool_write). */
                 for (k = 0; k < p.first && it->call; k++)
+                {
                     if (em->entries[k].kind == K_BACK && em->entries[k].label == it->n &&
                         em->entries[k].written)
+                    {
                         it->older = (int)k + 1;
+                    }
+                }
                 if (pend < 0)
+                {
                     pend = new_entry(em, K_BACK, -1, it->n, p.lc, (int)i);
+                }
                 it->entry = pend;
                 it->is_long = 1;
             }
@@ -1178,7 +1471,9 @@ static void pool_first(emitter *em, long start)
         p.lc++;
     }
     for (k = 0; k < nwait; k++)
+    {
         pool_label(em, &p, em->items[wait[k]].n);
+    }
     /* P7: the end of the routine is measured like an instruction. If it is 124 words or
      * more past the oldest thing on the list, the last list has a jump round it like a
      * list in the middle, though nothing but the texts follows.
@@ -1189,7 +1484,9 @@ static void pool_first(emitter *em, long start)
      * LIMIT: measured at the end of a main program; the end of a routine is taken to be
      * the same (one mechanism). */
     if (p.first < em->nentries && p.lc - pool_oldest(em, &p) >= POOL_LIMIT)
+    {
         pool_write(em, &p, (int)em->nitems - 1);
+    }
     pool_write(em, &p, -1);
     free(p.removed);
     free(p.label1);
@@ -1214,13 +1511,16 @@ static void pool_first(emitter *em, long start)
 static void pool_shorten(emitter *em)
 {
     size_t i;
-    for (i = 1; i < em->nitems; i++) {
+    for (i = 1; i < em->nitems; i++)
+    {
         item *it = &em->items[i];
         /* not a jump on A that was written as one from the start (item.on_a: a 32-bit
          * value compared with 0, emit100_long.inc) - the line in front of it is not its */
         if (it->kind == IT_JUMP && it->jax[0] && !it->is_long && !it->on_a &&
             em->items[i - 1].kind == IT_INSN && starts(em->items[i - 1].op, "skp"))
+        {
             em->items[i - 1].gone = 1;
+        }
     }
 }
 
@@ -1229,27 +1529,39 @@ static void pool_shorten(emitter *em)
 static void pool_last(emitter *em, long start)
 {
     size_t i, k;
-    long   addr = start;
-    int    before;
+    long addr = start;
+    int before;
 
     for (k = 0; k < em->nentries; k++)
+    {
         em->entries[k].addr = 0;
-    for (i = 0; i <= em->nitems; i++) {
+    }
+    for (i = 0; i <= em->nitems; i++)
+    {
         long first = -1;
-        int  wrote = 0, kept = 0;
+        int wrote = 0, kept = 0;
         before = i < em->nitems ? (int)i : -1;
-        for (k = 0; k < em->nentries; k++) {
+        for (k = 0; k < em->nentries; k++)
+        {
             entry *en = &em->entries[k];
             if (en->after_item != before || !en->written)
+            {
                 continue;
+            }
             wrote = 1;
             if (en->dropped)
+            {
                 continue;
+            }
             if (!kept && before >= 0)
-                addr++;                             /* the jump round the list */
+            {
+                addr++; /* the jump round the list */
+            }
             kept = 1;
             if (first < 0)
+            {
                 first = addr;
+            }
             en->addr = addr;
             addr += entry_words(em, en);
         }
@@ -1259,18 +1571,32 @@ static void pool_last(emitter *em, long start)
          * more instruction, and the target at 1062 - the word of the jump stood between
          * 1060 and 1061 in the first count and was taken away. */
         if (wrote && !kept && before >= 0)
+        {
             for (k = 0; k < em->nentries; k++)
+            {
                 if (em->entries[k].after_item == before && em->entries[k].written)
+                {
                     em->items[i].lone = 1 + em->entries[k].skip_label;
+                }
+            }
+        }
         if (i == em->nitems)
+        {
             break;
+        }
         if (em->items[i].lone)
-            addr++;                                 /* the jump of a list with no word */
+        {
+            addr++; /* the jump of a list with no word */
+        }
         em->items[i].addr = addr;
         if (em->items[i].kind == IT_LABEL)
+        {
             em->label_addr[em->items[i].n] = addr;
+        }
         else if (em->items[i].kind != IT_BREAK && !em->items[i].gone)
+        {
             addr++;
+        }
     }
 }
 
@@ -1293,16 +1619,22 @@ static void pool_last(emitter *em, long start)
 static void pool_aim(emitter *em)
 {
     size_t i;
-    for (i = 0; i < em->nitems; i++) {
-        item        *it = &em->items[i];
+    for (i = 0; i < em->nitems; i++)
+    {
+        item *it = &em->items[i];
         const entry *old;
         if (!((it->kind == IT_REF && !it->share) ||
-              (it->kind == IT_JUMP && it->call && it->is_long)) || !it->older)
+              (it->kind == IT_JUMP && it->call && it->is_long)) ||
+            !it->older)
+        {
             continue;
+        }
         old = &em->entries[it->older - 1];
         if (old->written && !old->dropped && old->addr != 0 && old->addr < it->addr &&
             it->addr - old->addr <= REACH)
+        {
             it->entry = it->older - 1;
+        }
     }
 }
 
@@ -1312,69 +1644,101 @@ static void pool_aim(emitter *em)
 static void pool_check(emitter *em)
 {
     size_t i, k;
-    for (i = 0; i < em->nitems && !em->why; i++) {
+    for (i = 0; i < em->nitems && !em->why; i++)
+    {
         const item *it = &em->items[i];
-        long        d = 0;
-        if (it->kind == IT_REF || (it->kind == IT_JUMP && it->is_long)) {
-            if (it->entry < 0 || !em->entries[it->entry].written ||
-                em->entries[it->entry].dropped) {
+        long d = 0;
+        if (it->kind == IT_REF || (it->kind == IT_JUMP && it->is_long))
+        {
+            if (it->entry < 0 || !em->entries[it->entry].written || em->entries[it->entry].dropped)
+            {
                 refuse(em, "an instruction whose address word was not written (a fault of "
                            "the ND-100 back end)");
                 return;
             }
             d = em->entries[it->entry].addr - it->addr;
             if (it->kind == IT_REF)
-                d += it->half;          /* the second word of a pair (emit100_long.inc) */
-        } else if (it->kind == IT_JUMP)
+            {
+                d += it->half; /* the second word of a pair (emit100_long.inc) */
+            }
+        }
+        else if (it->kind == IT_JUMP)
+        {
             d = em->label_addr[it->n] - it->addr;
+        }
         if (d < -128 || d > REACH)
+        {
             refuse(em, "a statement so long that its address words are out of the "
                        "reach of its instructions (127 words)");
+        }
     }
     for (k = 0; k < em->caplabs && !em->why; k++)
-        if (em->lab_n[k] < 0) {
+    {
+        if (em->lab_n[k] < 0)
+        {
             int jumps = 0, label_at = -1;
-            for (i = 0; i < em->nitems; i++) {
+            for (i = 0; i < em->nitems; i++)
+            {
                 const item *it = &em->items[i];
                 if (it->kind == IT_LABEL && it->n == (int)k)
+                {
                     label_at = (int)i;
-                else if (it->kind == IT_JUMP && !it->call && it->n == (int)k) {
+                }
+                else if (it->kind == IT_JUMP && !it->call && it->n == (int)k)
+                {
                     if (label_at >= 0)
-                        jumps = -1000000;           /* a jump back to it */
+                    {
+                        jumps = -1000000; /* a jump back to it */
+                    }
                     jumps++;
                 }
             }
             if (jumps < 0 || jumps > -1 - em->lab_n[k])
+            {
                 refuse(em, "a label that is reached by a jump the register memory did not "
                            "see (a fault of the ND-100 back end)");
+            }
         }
+    }
 }
 
 static void pool_print(emitter *em, int before)
 {
     size_t k;
-    int    skip = -1;
-    if (before >= 0 && em->items[before].lone) {
+    int skip = -1;
+    if (before >= 0 && em->items[before].lone)
+    {
         skip = em->items[before].lone - 1;
         out(em, "\tjmp Lk%d\n", skip + em->lk_base);
     }
-    for (k = 0; k < em->nentries; k++) {
+    for (k = 0; k < em->nentries; k++)
+    {
         const entry *en = &em->entries[k];
         if (en->after_item != before || !en->written || en->dropped)
+        {
             continue;
-        if (before >= 0 && skip < 0) {
+        }
+        if (before >= 0 && skip < 0)
+        {
             skip = en->skip_label;
             out(em, "\tjmp Lk%d\n", skip + em->lk_base);
         }
         if (en->content < 0)
+        {
             out(em, "Lp%d:\t.word Ll%d\n", (int)k + em->lp_base, en->label + em->ll_base);
-        else {
+        }
+        else
+        {
             const content *c = &em->contents[en->content];
             out(em, "Lp%d:\t.word %s\n", (int)k + em->lp_base, c->text[0]);
             if (c->words == 2)
+            {
                 out(em, "\t.word %s\n", c->text[1]);
+            }
         }
     }
     if (skip >= 0)
+    {
         out(em, "Lk%d:\n", skip + em->lk_base);
+    }
 }

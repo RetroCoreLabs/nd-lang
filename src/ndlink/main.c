@@ -60,18 +60,23 @@
 /* Read a whole file. Returns the bytes (to be freed) and sets *len, or NULL. */
 static uint8_t *read_file(const char *path, size_t *len)
 {
-    FILE    *f = fopen(path, "rb");
+    FILE *f = fopen(path, "rb");
     uint8_t *buf = NULL;
-    size_t   cap = 0, n = 0;
+    size_t cap = 0, n = 0;
 
     if (f == NULL)
+    {
         return NULL;
-    for (;;) {
+    }
+    for (;;)
+    {
         size_t got;
-        if (n == cap) {
-            size_t   want = cap ? cap * 2 : 65536;
-            uint8_t *nb   = (uint8_t *)realloc(buf, want);
-            if (nb == NULL) {
+        if (n == cap)
+        {
+            size_t want = cap ? cap * 2 : 65536;
+            uint8_t *nb = (uint8_t *)realloc(buf, want);
+            if (nb == NULL)
+            {
                 free(buf);
                 fclose(f);
                 return NULL;
@@ -82,9 +87,12 @@ static uint8_t *read_file(const char *path, size_t *len)
         got = fread(buf + n, 1, cap - n, f);
         n += got;
         if (got == 0)
+        {
             break;
+        }
     }
-    if (ferror(f)) {
+    if (ferror(f))
+    {
         free(buf);
         fclose(f);
         return NULL;
@@ -136,40 +144,52 @@ static uint8_t *read_file(const char *path, size_t *len)
  */
 static void list_undefined(const ndl_linker *l, unsigned long count)
 {
-    size_t         i, column = 0;
+    size_t i, column = 0;
     const uint8_t *name;
-    unsigned       len, kind, before = 0;
-    char           area;
-    uint32_t       offset;
+    unsigned len, kind, before = 0;
+    char area;
+    uint32_t offset;
 
-    printf("%lu undefined entries on current domain.\nUndefined entries: %lu\n", count,
-           count);
-    for (i = 0; ndl_listed_at(l, i, &name, &len, &kind, &area, &offset); i++) {
-        char     number[16];
+    printf("%lu undefined entries on current domain.\nUndefined entries: %lu\n", count, count);
+    for (i = 0; ndl_listed_at(l, i, &name, &len, &kind, &area, &offset); i++)
+    {
+        char number[16];
         unsigned k, dots;
-        if (i > 0 && kind != before && column != 0) {
+        if (i > 0 && kind != before && column != 0)
+        {
             putchar('\n');
             column = 0;
         }
         before = kind;
         if (column != 0)
+        {
             fputs("  ", stdout);
+        }
         for (k = 0; k < len; k++)
+        {
             putchar(name[k] >= 0x20 && name[k] < 0x7F ? name[k] : '?');
+        }
         for (dots = len < 19 ? 19 - len : 1; dots > 0; dots--)
+        {
             putchar('.');
+        }
         snprintf(number, sizeof number, "%lo", (unsigned long)offset);
         fputs("/pppp", stdout);
         for (dots = strlen(number) < 9 ? 9 - (unsigned)strlen(number) : 1; dots > 0; dots--)
+        {
             putchar('.');
+        }
         printf("%sB %c%02u", number, area, NDL_DEFAULT_SEGMENT);
-        if (++column == 2) {
+        if (++column == 2)
+        {
             putchar('\n');
             column = 0;
         }
     }
     if (column != 0)
+    {
         putchar('\n');
+    }
 }
 
 static void usage(void)
@@ -191,128 +211,166 @@ static void usage(void)
 int main(int argc, char **argv)
 {
     const char *out_path = NULL;
-    int         verbose  = 0;
-    int         i, nfiles = 0;
-    unsigned    language = NRF_LANG_PLANC;   /* for nd500-as objects, see the top */
-    unsigned    table_segment = LIT_DEFAULT_TABLE_SEGMENT;
-    unsigned    file_segment  = NDL_DEFAULT_FILE_SEGMENT;
+    int verbose = 0;
+    int i, nfiles = 0;
+    unsigned language = NRF_LANG_PLANC; /* for nd500-as objects, see the top */
+    unsigned table_segment = LIT_DEFAULT_TABLE_SEGMENT;
+    unsigned file_segment = NDL_DEFAULT_FILE_SEGMENT;
     ndl_linker *l;
-    ndl_domain  d;
-    FILE       *out;
+    ndl_domain d;
+    FILE *out;
 
     /* First pass over the arguments: the options that are not files. */
-    for (i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "-o") == 0) {
-            if (++i >= argc) {
+    for (i = 1; i < argc; i++)
+    {
+        if (strcmp(argv[i], "-o") == 0)
+        {
+            if (++i >= argc)
+            {
                 usage();
                 return 1;
             }
             out_path = argv[i];
-        } else if (strcmp(argv[i], "-v") == 0) {
+        }
+        else if (strcmp(argv[i], "-v") == 0)
+        {
             verbose = 1;
-        } else if (strcmp(argv[i], "--language") == 0) {
+        }
+        else if (strcmp(argv[i], "--language") == 0)
+        {
             unsigned code;
-            if (++i >= argc) {
+            if (++i >= argc)
+            {
                 usage();
                 return 1;
             }
-            for (code = 0; code <= NRF_LANG_BASIC; code++) {
+            for (code = 0; code <= NRF_LANG_BASIC; code++)
+            {
                 if (strcmp(argv[i], nrf_language_name(code)) == 0)
+                {
                     break;
+                }
             }
-            if (code > NRF_LANG_BASIC) {
+            if (code > NRF_LANG_BASIC)
+            {
                 fprintf(stderr, "ndlink: unknown language %s\n", argv[i]);
                 return 1;
             }
             language = code;
-        } else if (strcmp(argv[i], "--table-segment") == 0 ||
-                   strcmp(argv[i], "--file-segment") == 0) {
-            char         *end = NULL;
+        }
+        else if (strcmp(argv[i], "--table-segment") == 0 || strcmp(argv[i], "--file-segment") == 0)
+        {
+            char *end = NULL;
             unsigned long n;
-            int           is_table = strcmp(argv[i], "--table-segment") == 0;
-            if (++i >= argc) {
+            int is_table = strcmp(argv[i], "--table-segment") == 0;
+            if (++i >= argc)
+            {
                 usage();
                 return 1;
             }
             n = strtoul(argv[i], &end, 10);
-            if (end == argv[i] || *end != '\0' || n > 31) {
+            if (end == argv[i] || *end != '\0' || n > 31)
+            {
                 fprintf(stderr, "ndlink: a segment number is 0 to 31, not %s\n", argv[i]);
                 return 1;
             }
             if (is_table)
+            {
                 table_segment = (unsigned)n;
+            }
             else
+            {
                 file_segment = (unsigned)n;
-        } else if (strcmp(argv[i], "-l") == 0) {
-            if (++i >= argc) {
+            }
+        }
+        else if (strcmp(argv[i], "-l") == 0)
+        {
+            if (++i >= argc)
+            {
                 usage();
                 return 1;
             }
             nfiles++;
-        } else if (argv[i][0] == '-') {
+        }
+        else if (argv[i][0] == '-')
+        {
             usage();
             return 1;
-        } else {
+        }
+        else
+        {
             nfiles++;
         }
     }
-    if (out_path == NULL || nfiles == 0) {
+    if (out_path == NULL || nfiles == 0)
+    {
         usage();
         return 1;
     }
 
     l = ndl_create(stdout, verbose ? stdout : NULL);
-    if (l == NULL) {
+    if (l == NULL)
+    {
         fputs("ndlink: out of memory\n", stderr);
         return 1;
     }
-    if (ndl_set_linker_segments(l, table_segment, file_segment) != 0) {
+    if (ndl_set_linker_segments(l, table_segment, file_segment) != 0)
+    {
         fprintf(stderr, "ndlink: %s\n", ndl_error(l));
         ndl_destroy(l);
         return 1;
     }
 
     /* Second pass: load the files in order. */
-    for (i = 1; i < argc; i++) {
+    for (i = 1; i < argc; i++)
+    {
         enum ndl_load_type type = NDL_LOAD;
-        const char        *path;
-        uint8_t           *buf;
-        size_t             len = 0;
-        int                r;
+        const char *path;
+        uint8_t *buf;
+        size_t len = 0;
+        int r;
 
         if (strcmp(argv[i], "-o") == 0 || strcmp(argv[i], "--language") == 0 ||
-            strcmp(argv[i], "--table-segment") == 0 ||
-            strcmp(argv[i], "--file-segment") == 0) {
+            strcmp(argv[i], "--table-segment") == 0 || strcmp(argv[i], "--file-segment") == 0)
+        {
             i++;
             continue;
         }
         if (strcmp(argv[i], "-v") == 0)
+        {
             continue;
-        if (strcmp(argv[i], "-l") == 0) {
+        }
+        if (strcmp(argv[i], "-l") == 0)
+        {
             type = NDL_LOAD_LIBRARY;
             i++;
         }
         path = argv[i];
-        buf  = read_file(path, &len);
-        if (buf == NULL) {
+        buf = read_file(path, &len);
+        if (buf == NULL)
+        {
             fprintf(stderr, "ndlink: cannot read %s\n", path);
             ndl_destroy(l);
             return 1;
         }
-        if (aout_is_object(buf, len)) {
-            if (type == NDL_LOAD_LIBRARY) {
-                fprintf(stderr, "ndlink: %s is an nd500-as object, not an NRF library\n",
-                        path);
+        if (aout_is_object(buf, len))
+        {
+            if (type == NDL_LOAD_LIBRARY)
+            {
+                fprintf(stderr, "ndlink: %s is an nd500-as object, not an NRF library\n", path);
                 free(buf);
                 ndl_destroy(l);
                 return 1;
             }
             r = ndl_load_aout(l, path, buf, len, language);
-        } else {
+        }
+        else
+        {
             r = ndl_load(l, path, buf, len, type);
         }
         free(buf);
-        if (r != 0) {
+        if (r != 0)
+        {
             fprintf(stderr, "ndlink: %s\n", ndl_error(l));
             ndl_destroy(l);
             return 1;
@@ -326,36 +384,41 @@ int main(int argc, char **argv)
                NDL_SEGMENT_OF(ndl_data_address(l)));
     }
 
-    if (ndl_close(l, &d) != 0) {
+    if (ndl_close(l, &d) != 0)
+    {
         fprintf(stderr, "ndlink: %s\n", ndl_error(l));
         ndl_destroy(l);
         return 1;
     }
 
     out = fopen(out_path, "wb");
-    if (out == NULL) {
+    if (out == NULL)
+    {
         fprintf(stderr, "ndlink: cannot write %s\n", out_path);
         ndl_destroy(l);
         return 1;
     }
-    if (dom_write(out, &d) != 0) {
+    if (dom_write(out, &d) != 0)
+    {
         fprintf(stderr, "ndlink: write to %s failed\n", out_path);
         fclose(out);
         remove(out_path);
         ndl_destroy(l);
         return 1;
     }
-    if (fclose(out) != 0) {
+    if (fclose(out) != 0)
+    {
         fprintf(stderr, "ndlink: write to %s failed\n", out_path);
         remove(out_path);
         ndl_destroy(l);
         return 1;
     }
-    if (d.undefined != 0) {
+    if (d.undefined != 0)
+    {
         list_undefined(l, d.undefined);
         printf("ndlink: %s written, insufficiently loaded: %lu undefined entries, link "
-               "information %lXH bytes\n", out_path, d.undefined,
-               (unsigned long)d.link_info_size);
+               "information %lXH bytes\n",
+               out_path, d.undefined, (unsigned long)d.link_info_size);
         ndl_destroy(l);
         return 2;
     }

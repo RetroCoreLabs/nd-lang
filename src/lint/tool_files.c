@@ -12,9 +12,12 @@
 static char *copy_bytes(const char *text, size_t len)
 {
     char *c = (char *)malloc(len + 1);
-    if (c != NULL) {
+    if (c != NULL)
+    {
         if (len != 0)
+        {
             memcpy(c, text, len);
+        }
         c[len] = 0;
     }
     return c;
@@ -29,7 +32,8 @@ void tool_files_clear_texts(tool_files *tf)
 {
     size_t i;
 
-    for (i = 0; i < tf->count; i++) {
+    for (i = 0; i < tf->count; i++)
+    {
         free(tf->files[i].name);
         free(tf->files[i].text);
     }
@@ -43,9 +47,11 @@ void tool_files_clear_dirs(tool_files *tf)
     size_t i;
 
     for (i = 0; i < tf->ndirs; i++)
+    {
         free(tf->dirs[i]);
+    }
     free(tf->dirs);
-    tf->dirs  = NULL;
+    tf->dirs = NULL;
     tf->ndirs = 0;
 }
 
@@ -59,15 +65,17 @@ void tool_files_free(tool_files *tf)
 int tool_files_add_dir(tool_files *tf, const char *dir)
 {
     char **nd = (char **)realloc(tf->dirs, (tf->ndirs + 1) * sizeof *nd);
-    char  *c;
+    char *c;
 
-    if (nd == NULL) {
+    if (nd == NULL)
+    {
         tf->failed = 1;
         return 0;
     }
     tf->dirs = nd;
     c = copy_bytes(dir, strlen(dir));
-    if (c == NULL) {
+    if (c == NULL)
+    {
         tf->failed = 1;
         return 0;
     }
@@ -78,16 +86,18 @@ int tool_files_add_dir(tool_files *tf, const char *dir)
 int tool_files_add_text(tool_files *tf, const char *name, const char *text, size_t len)
 {
     tool_file *nf = (tool_file *)realloc(tf->files, (tf->count + 1) * sizeof *nf);
-    char      *n, *t;
+    char *n, *t;
 
-    if (nf == NULL) {
+    if (nf == NULL)
+    {
         tf->failed = 1;
         return 0;
     }
     tf->files = nf;
     n = copy_bytes(name, strlen(name));
     t = copy_bytes(text, len);
-    if (n == NULL || t == NULL) {
+    if (n == NULL || t == NULL)
+    {
         free(n);
         free(t);
         tf->failed = 1;
@@ -95,7 +105,7 @@ int tool_files_add_text(tool_files *tf, const char *name, const char *text, size
     }
     tf->files[tf->count].name = n;
     tf->files[tf->count].text = t;
-    tf->files[tf->count].len  = len;
+    tf->files[tf->count].len = len;
     tf->count++;
     return 1;
 }
@@ -105,8 +115,12 @@ const tool_file *tool_files_find(const tool_files *tf, const char *name)
     size_t i;
 
     for (i = 0; i < tf->count; i++)
+    {
         if (strcmp(tf->files[i].name, name) == 0)
+        {
             return &tf->files[i];
+        }
+    }
     return NULL;
 }
 
@@ -115,19 +129,24 @@ const tool_file *tool_files_find(const tool_files *tf, const char *name)
  * a SINTRAN text file is. There is no limit on the size but the memory. */
 char *tool_read_file(const char *path, size_t *len)
 {
-    FILE  *f = fopen(path, "rb");
-    char  *buf = NULL;
+    FILE *f = fopen(path, "rb");
+    char *buf = NULL;
     size_t cap = 0, n = 0;
 
     if (f == NULL)
+    {
         return NULL;
-    for (;;) {
+    }
+    for (;;)
+    {
         size_t got;
         /* Always one byte of room left over, for the NUL at the end. */
-        if (n + 1 >= cap) {
+        if (n + 1 >= cap)
+        {
             size_t want = cap ? cap * 2 : 16384;
-            char  *nb   = (char *)realloc(buf, want);
-            if (nb == NULL) {
+            char *nb = (char *)realloc(buf, want);
+            if (nb == NULL)
+            {
                 free(buf);
                 fclose(f);
                 return NULL;
@@ -138,9 +157,12 @@ char *tool_read_file(const char *path, size_t *len)
         got = fread(buf + n, 1, cap - n - 1, f);
         n += got;
         if (got == 0)
+        {
             break;
+        }
     }
-    if (ferror(f)) {
+    if (ferror(f))
+    {
         /* Also the way a directory fails: it opens, and the first read is an error. */
         free(buf);
         fclose(f);
@@ -155,22 +177,33 @@ char *tool_read_file(const char *path, size_t *len)
 void tool_dir_of(const char *path, char *out, size_t cap)
 {
     const char *end = NULL, *p;
-    size_t      n;
+    size_t n;
 
     if (cap == 0)
+    {
         return;
+    }
     for (p = path; *p; p++)
+    {
         if (*p == '/' || *p == '\\')
+        {
             end = p;
-    if (end == NULL) {
+        }
+    }
+    if (end == NULL)
+    {
         snprintf(out, cap, ".");
         return;
     }
     n = (size_t)(end - path);
     if (n == 0)
-        n = 1;                      /* "/file": the directory is "/" itself */
+    {
+        n = 1; /* "/file": the directory is "/" itself */
+    }
     if (n >= cap)
+    {
         n = cap - 1;
+    }
     memcpy(out, path, n);
     out[n] = 0;
 }
@@ -194,7 +227,9 @@ static char *read_and_keep(void *ctx, const char *path, size_t *len)
     tool_files *tf = (tool_files *)ctx;
     char *text = tool_read_file(path, len);
     if (text != NULL && tool_files_find(tf, path) == NULL)
+    {
         tool_files_add_text(tf, path, text, *len);
+    }
     return text;
 }
 
@@ -222,8 +257,8 @@ static char *read_and_keep(void *ctx, const char *path, size_t *len)
 planc_source *tool_include(void *user, const char *name)
 {
     tool_files *tf = (tool_files *)user;
-    return planc_include_find(name, (const char *const *)tf->dirs, tf->ndirs, read_and_keep,
-                              tf, NULL, 0);
+    return planc_include_find(name, (const char *const *)tf->dirs, tf->ndirs, read_and_keep, tf,
+                              NULL, 0);
 }
 
 /* MUST STAY IN STEP WITH the reader of the front end (take_eol and raw_at in
@@ -239,32 +274,38 @@ planc_source *tool_include(void *user, const char *name)
  * whose lines end CR CR LF once made every "&" continuation an error
  * (tests/corpus/README.md); nothing here warns about such a file. */
 void tool_end_position(const char *text, size_t len, uint32_t offset, uint32_t length,
-                       uint32_t line, uint32_t column, uint32_t *end_line,
-                       uint32_t *end_column)
+                       uint32_t line, uint32_t column, uint32_t *end_line, uint32_t *end_column)
 {
-    size_t   pos = offset;
+    size_t pos = offset;
     uint32_t left = length;
 
-    while (left > 0 && pos < len) {
+    while (left > 0 && pos < len)
+    {
         /* Bit 7 is the parity bit of a SINTRAN text file; the front end ignores it. */
         char c = (char)(text[pos] & 0x7F);
         pos++;
         left--;
-        if (c == '\r') {
+        if (c == '\r')
+        {
             /* CR LF is one line end. */
-            if (pos < len && (text[pos] & 0x7F) == '\n' && left > 0) {
+            if (pos < len && (text[pos] & 0x7F) == '\n' && left > 0)
+            {
                 pos++;
                 left--;
             }
             line++;
             column = 1;
-        } else if (c == '\n') {
+        }
+        else if (c == '\n')
+        {
             line++;
             column = 1;
-        } else {
+        }
+        else
+        {
             column++;
         }
     }
-    *end_line   = line;
+    *end_line = line;
     *end_column = column;
 }

@@ -89,15 +89,16 @@ static void make_domain_name(void)
  *                 the source asks for is found beside it (the MON-CALL-NAMES file that
  *                 MONITOR_CALL with a name reads).
  */
-typedef struct {
+typedef struct
+{
     const char *path;
     const char *lib_env;
-    int         own_include;
-    const char *input;      /* the tutorial mode: a line the program reads from the
+    int own_include;
+    const char *input; /* the tutorial mode: a line the program reads from the
                                terminal (MANIFEST, input=TEXT), or NULL */
-    const char *open;       /* the tutorial mode: the program is on tests/tutorial/OPEN -
+    const char *open;  /* the tutorial mode: the program is on tests/tutorial/OPEN -
                                the cause written there, or NULL */
-    const char *date;       /* the tutorial mode: the day the real program was compiled,
+    const char *date;  /* the tutorial mode: the day the real program was compiled,
                                seconds since 1970 (MANIFEST, date=N), given to planc as
                                SOURCE_DATE_EPOCH for $DATE (BUGS.md B6), or NULL */
 } program;
@@ -107,7 +108,7 @@ typedef struct {
 static const char *fail_word = "FAILED ";
 
 /* A program that needs nothing more. */
-#define P(path) { path, NULL, 0, NULL, NULL, NULL }
+#define P(path) {path, NULL, 0, NULL, NULL, NULL}
 
 /* be/BE08 and BE08A to BE08R are in the list (card R1, docs/be-nd500/byte-differences.md section
  * 26): PLANC-500 G keeps the whole register as the value of a never-negative narrow
@@ -116,40 +117,169 @@ static const char *fail_word = "FAILED ";
  * The .out files are the real programs' output. */
 #ifndef E2E_TUTORIAL
 static const program programs[] = {
-    P("be/BE01"), P("be/BE02"), P("be/BE03"), P("be/BE04"), P("be/BE05"), P("be/BE06"), P("be/BE07"),
-    P("be/BE08"), P("be/BE08A"), P("be/BE08B"), P("be/BE08C"), P("be/BE08D"), P("be/BE08E"), P("be/BE08F"),
-    P("be/BE08G"), P("be/BE08H"), P("be/BE08I"), P("be/BE08J"), P("be/BE08K"), P("be/BE08L"), P("be/BE08M"),
-    P("be/BE08N"), P("be/BE08O"), P("be/BE08P"), P("be/BE08Q"), P("be/BE08R"),
-    P("be/BE09"), P("be/BE10"), P("be/BE11"), P("be/BE12"), P("be/BE13"), P("be/BE14"), P("be/BE15"), P("be/BE16"),
-    P("be/BE17"), P("be/BE18"), P("be/BE19"), P("be/BE20"), P("be/BE21"), P("be/BE22"), P("be/BE23"), P("be/BE24"),
-    P("be/BE26"), P("be/BE27"), P("be/BE28"),
+    P("be/BE01"),
+    P("be/BE02"),
+    P("be/BE03"),
+    P("be/BE04"),
+    P("be/BE05"),
+    P("be/BE06"),
+    P("be/BE07"),
+    P("be/BE08"),
+    P("be/BE08A"),
+    P("be/BE08B"),
+    P("be/BE08C"),
+    P("be/BE08D"),
+    P("be/BE08E"),
+    P("be/BE08F"),
+    P("be/BE08G"),
+    P("be/BE08H"),
+    P("be/BE08I"),
+    P("be/BE08J"),
+    P("be/BE08K"),
+    P("be/BE08L"),
+    P("be/BE08M"),
+    P("be/BE08N"),
+    P("be/BE08O"),
+    P("be/BE08P"),
+    P("be/BE08Q"),
+    P("be/BE08R"),
+    P("be/BE09"),
+    P("be/BE10"),
+    P("be/BE11"),
+    P("be/BE12"),
+    P("be/BE13"),
+    P("be/BE14"),
+    P("be/BE15"),
+    P("be/BE16"),
+    P("be/BE17"),
+    P("be/BE18"),
+    P("be/BE19"),
+    P("be/BE20"),
+    P("be/BE21"),
+    P("be/BE22"),
+    P("be/BE23"),
+    P("be/BE24"),
+    P("be/BE26"),
+    P("be/BE27"),
+    P("be/BE28"),
     /* MONITOR_CALL: the library with #MON_P, and the names file beside the probe */
-    { "be/BE29", "NDLINK_MON_LIB", 1, NULL, NULL, NULL },
-    { "be/OE02", "NDLINK_MON_LIB", 1, NULL, NULL, NULL },
-    { "be/OE03", "NDLINK_MON_LIB", 1, NULL, NULL, NULL },
-    { "be/OE04", "NDLINK_MON_LIB", 1, NULL, NULL, NULL },
-    P("be/PKU01"), P("be/PKU02"), P("be/PKU04"), P("be/PKU05"), P("be/PKU12"), P("be/PKU13"), P("be/PKU14"), P("be/PKU15"), P("be/PKU16"),
-    P("be/PKU17"), P("be/PKU18"), P("be/PKU19"), P("be/PKU20"), P("be/PKU21"), P("be/PKU22"), P("be/PKU23"),
-    P("be/BE33"), P("be/BE35"),
-    P("dcl/DCL01"), P("dcl/DCL02"), P("dcl/DCL04"), P("dcl/DCL07"), P("dcl/DCL10"), P("dcl/DCL13"), P("dcl/DCL15"),
-    P("dcl/DCL17"), P("dcl/DCL18"), P("dcl/DCL19"), P("dcl/DCL30"), P("dcl/DCL38"), P("dcl/DCL44"), P("dcl/DCL67"),
-    P("exp/EXP01"), P("exp/EXP02"), P("exp/EXP03"), P("exp/EXP04"), P("exp/EXP06"), P("exp/EXP08"), P("exp/EXP09"),
+    {"be/BE29", "NDLINK_MON_LIB", 1, NULL, NULL, NULL},
+    {"be/OE02", "NDLINK_MON_LIB", 1, NULL, NULL, NULL},
+    {"be/OE03", "NDLINK_MON_LIB", 1, NULL, NULL, NULL},
+    {"be/OE04", "NDLINK_MON_LIB", 1, NULL, NULL, NULL},
+    P("be/PKU01"),
+    P("be/PKU02"),
+    P("be/PKU04"),
+    P("be/PKU05"),
+    P("be/PKU12"),
+    P("be/PKU13"),
+    P("be/PKU14"),
+    P("be/PKU15"),
+    P("be/PKU16"),
+    P("be/PKU17"),
+    P("be/PKU18"),
+    P("be/PKU19"),
+    P("be/PKU20"),
+    P("be/PKU21"),
+    P("be/PKU22"),
+    P("be/PKU23"),
+    P("be/BE33"),
+    P("be/BE35"),
+    P("dcl/DCL01"),
+    P("dcl/DCL02"),
+    P("dcl/DCL04"),
+    P("dcl/DCL07"),
+    P("dcl/DCL10"),
+    P("dcl/DCL13"),
+    P("dcl/DCL15"),
+    P("dcl/DCL17"),
+    P("dcl/DCL18"),
+    P("dcl/DCL19"),
+    P("dcl/DCL30"),
+    P("dcl/DCL38"),
+    P("dcl/DCL44"),
+    P("dcl/DCL67"),
+    P("exp/EXP01"),
+    P("exp/EXP02"),
+    P("exp/EXP03"),
+    P("exp/EXP04"),
+    P("exp/EXP06"),
+    P("exp/EXP08"),
+    P("exp/EXP09"),
     P("exp/EXP10"),
-    P("gen/GEN03"), P("gen/GEN04"), P("gen/GEN05"), P("gen/GEN07"), P("gen/GEN08"), P("gen/GEN09"), P("gen/GEN10"),
+    P("gen/GEN03"),
+    P("gen/GEN04"),
+    P("gen/GEN05"),
+    P("gen/GEN07"),
+    P("gen/GEN08"),
+    P("gen/GEN09"),
+    P("gen/GEN10"),
     P("gen/GEN11"),
-    P("gen/GEN12"), P("gen/GEN13"), P("gen/GEN14"), P("gen/GEN15"), P("gen/GEN16"), P("gen/GEN17"), P("gen/GEN18"),
-    P("gen/GEN19"), P("gen/GEN20"), P("gen/GEN22"), P("gen/GEN27"), P("gen/GEN30"), P("gen/GEN31"), P("gen/GEN32"), P("gen/GEN33"),
-    P("gen/GEN34"), P("gen/GEN35"),
-    P("kw/KW01"), P("kw/KW02"), P("kw/KW21"), P("kw/KW27"), P("kw/KW29"), P("kw/KW30"), P("kw/KW40"), P("kw/KW41"),
-    P("lex/LEX13"), P("lex/LEX14"), P("lex/LEX17"), P("lex/LEX18"), P("lex/LEX19"), P("lex/LEX22"), P("lex/LEX28"),
-    P("lex/LEX29"), P("lex/LEX30"), P("lex/LEX34"), P("lex/LEX35"), P("lex/LEX36"), P("lex/LEX37"), P("lex/LEX38"),
-    P("lex/LEX42"), P("lex/LEX43"), P("lex/LEX45"), P("lex/LEX59"),
-    P("lex/LEX79"), P("lex/LEX80"), P("lex/LEX85"), P("lex/LEX86"), P("lex/LEX90"),
-    P("pre/PRE03"), P("pre/PRE06"),
-    P("pre/MAC06"), P("pre/MAC07"), P("pre/MAC08"), P("pre/MAC13"), P("pre/MAC16"),
-    P("pre/MAC20"), P("pre/MAC22"), P("pre/MAC23"), P("pre/MAC26"),
-    P("exp/USE01"), P("exp/USE02"), P("exp/USE06"),
-    P("traps/TRAP1"), P("traps/TRAP2"), P("traps/TRAP3"),
+    P("gen/GEN12"),
+    P("gen/GEN13"),
+    P("gen/GEN14"),
+    P("gen/GEN15"),
+    P("gen/GEN16"),
+    P("gen/GEN17"),
+    P("gen/GEN18"),
+    P("gen/GEN19"),
+    P("gen/GEN20"),
+    P("gen/GEN22"),
+    P("gen/GEN27"),
+    P("gen/GEN30"),
+    P("gen/GEN31"),
+    P("gen/GEN32"),
+    P("gen/GEN33"),
+    P("gen/GEN34"),
+    P("gen/GEN35"),
+    P("kw/KW01"),
+    P("kw/KW02"),
+    P("kw/KW21"),
+    P("kw/KW27"),
+    P("kw/KW29"),
+    P("kw/KW30"),
+    P("kw/KW40"),
+    P("kw/KW41"),
+    P("lex/LEX13"),
+    P("lex/LEX14"),
+    P("lex/LEX17"),
+    P("lex/LEX18"),
+    P("lex/LEX19"),
+    P("lex/LEX22"),
+    P("lex/LEX28"),
+    P("lex/LEX29"),
+    P("lex/LEX30"),
+    P("lex/LEX34"),
+    P("lex/LEX35"),
+    P("lex/LEX36"),
+    P("lex/LEX37"),
+    P("lex/LEX38"),
+    P("lex/LEX42"),
+    P("lex/LEX43"),
+    P("lex/LEX45"),
+    P("lex/LEX59"),
+    P("lex/LEX79"),
+    P("lex/LEX80"),
+    P("lex/LEX85"),
+    P("lex/LEX86"),
+    P("lex/LEX90"),
+    P("pre/PRE03"),
+    P("pre/PRE06"),
+    P("pre/MAC06"),
+    P("pre/MAC07"),
+    P("pre/MAC08"),
+    P("pre/MAC13"),
+    P("pre/MAC16"),
+    P("pre/MAC20"),
+    P("pre/MAC22"),
+    P("pre/MAC23"),
+    P("pre/MAC26"),
+    P("exp/USE01"),
+    P("exp/USE02"),
+    P("exp/USE06"),
+    P("traps/TRAP1"),
+    P("traps/TRAP2"),
+    P("traps/TRAP3"),
     P("be/BE36"),
     P("be/BE37"),
     P("be/BE38"),
@@ -157,7 +287,9 @@ static const program programs[] = {
     P("be/BE40"),
     /* probes of the host path (tests/host/probes) that show a choice of the FRONT END:
      * which divide and which shift a source line gets (BUGS.md H3 and H4, closed) */
-    P("../host/probes/HST01"), P("../host/probes/HST02"), P("../host/probes/HST05"),
+    P("../host/probes/HST01"),
+    P("../host/probes/HST02"),
+    P("../host/probes/HST05"),
     P("be/BE41"),
     P("be/BE42"),
     /* names longer than ten characters and an ALIAS, exported by one module and imported
@@ -166,26 +298,53 @@ static const program programs[] = {
     /* card Q1B: no W AND 377B for a narrow out-value, a CASE selector or a narrow in-value in W1
      * (owner rule 2026-10-13: copy the real compiler). The .out files are what the REAL programs
      * printed - also where the value does not fit (MK02, MK04, MK06). MK07 reads input and is not here. */
-    P("be/MK01"), P("be/MK02"), P("be/MK03"), P("be/MK04"), P("be/MK05"), P("be/MK06"),
+    P("be/MK01"),
+    P("be/MK02"),
+    P("be/MK03"),
+    P("be/MK04"),
+    P("be/MK05"),
+    P("be/MK06"),
     /* a jump just under and just over every limit of the one-byte form: forward,
      * backward, one inside another, LOOPI and LOOPD, over calls (src/be-nd500/jumps.c) */
-    P("be/JMP01"), P("be/JMP02"), P("be/JMP03"), P("be/JMP04"), P("be/JMP05"),
+    P("be/JMP01"),
+    P("be/JMP02"),
+    P("be/JMP03"),
+    P("be/JMP04"),
+    P("be/JMP05"),
     /* the register memory: what a register holds after stores, what a store, an IF, a
      * loop and a call make it forget, which register a new value gets
      * (src/be-nd500/regs.inc). be/RM07 is in the list since card R5: "0 =: d; ++ d;
      * d =: e" - the real program stores 0 into e and prints 19 where the manual gives 20,
      * and ours copies the real compiler (BUGS.md C8; RM07A to RM07C are the other forms
      * of the same rule, docs/be-nd500/byte-differences.md 30). */
-    P("be/RM01"), P("be/RM02"), P("be/RM03"), P("be/RM04"), P("be/RM05"), P("be/RM06"),
-    P("be/RM07"), P("be/RM07A"), P("be/RM07B"), P("be/RM07C"),
+    P("be/RM01"),
+    P("be/RM02"),
+    P("be/RM03"),
+    P("be/RM04"),
+    P("be/RM05"),
+    P("be/RM06"),
+    P("be/RM07"),
+    P("be/RM07A"),
+    P("be/RM07B"),
+    P("be/RM07C"),
     /* "++" and "--" on a plain data-element with the value used (BUGS.md C19, built
      * 2026-10-13; regs.inc, val_incr_plain) */
-    P("be/RM07D"), P("be/RM07E"), P("be/RM07F"), P("be/RM07G"),
+    P("be/RM07D"),
+    P("be/RM07E"),
+    P("be/RM07F"),
+    P("be/RM07G"),
     /* arithmetic between constants is worked out when the program is compiled: every
      * operator, CONSTANT names, wrapping, divide and MOD by zero, ** with a negative
      * exponent, SHIFT counts outside -31..31 (src/fe/lower.c, fold_constants) */
-    P("be/KF01"), P("be/KF02"), P("be/KF03"), P("be/KF04"), P("be/KF05"), P("be/KF06"),
-    P("be/KF07"), P("be/KF08"), P("be/KF09"),
+    P("be/KF01"),
+    P("be/KF02"),
+    P("be/KF03"),
+    P("be/KF04"),
+    P("be/KF05"),
+    P("be/KF06"),
+    P("be/KF07"),
+    P("be/KF08"),
+    P("be/KF09"),
     /* places that need a register (array elements, record components through R and
      * through pointers), compares, what a call forgets, FOR with every kind of start
      * value and limit (src/be-nd500/regs.inc). be/PT01 is in the list since card R6:
@@ -197,14 +356,20 @@ static const program programs[] = {
      * address of a data-element a register holds (LADDR), be/PL04 and be/PL05 the value
      * behind two pointers (R stored into a word of the frame, BUGS.md C20, built
      * 2026-10-13). */
-    P("be/PT01"), P("be/PT03"), P("be/PL01"), P("be/PL02"), P("be/PL03"), P("be/PL04"),
+    P("be/PT01"),
+    P("be/PT03"),
+    P("be/PL01"),
+    P("be/PL02"),
+    P("be/PL03"),
+    P("be/PL04"),
     P("be/PL05"),
     /* NEW and DISPOSE while a handler is in force: IF K RET, the handler is not called
      * (regs.inc, the note at the call of #NEW; found on the tutorial program T1207) */
     P("be/ND01"),
     /* a text moved into and out of a BYTES that is a component of a record, and OUTPUT of
      * one (BUGS.md T6; regs.inc, comp_array) */
-    P("be/TM02"), P("be/TM03"),
+    P("be/TM02"),
+    P("be/TM03"),
     /* start values with lists inside lists: an array of arrays, an array of BYTES, a
      * record with a text and a record inside, an array of records (BUGS.md T5) */
     P("dcl/SV01"),
@@ -214,7 +379,9 @@ static const program programs[] = {
     /* the address of a component of a record of the module (AD01, BUGS.md T12); "++" and
      * "--" on a pointer step by the size of what it points at (AD02) and FOR with a
      * pointer over an array walks over the elements (AD03) - BUGS.md T16 */
-    P("be/AD01"), P("be/AD02"), P("be/AD03"),
+    P("be/AD01"),
+    P("be/AD02"),
+    P("be/AD03"),
     /* a record store with an imported record on one side (BUGS.md T10) */
     P("be/RI01"),
     /* a whole array of words or halfwords stored into another, and one value into such
@@ -225,24 +392,37 @@ static const program programs[] = {
     /* blanks in front of a macro parameter in double quotes (BUGS.md T13) */
     P("pre/MAC31"),
     /* two BYTES compared as a whole, as a value (BUGS.md T8) */
-    P("be/TR01"), P("be/RQ01"),
+    P("be/TR01"),
+    P("be/RQ01"),
     /* the byte after a format text is the next literal of the statement (BUGS.md A9) */
     P("be/FM01"),
     /* INPUT, and the value of OUTPUT and INPUT (BUGS.md T1). What IN01 and IN02 read is
      * the line the emulator's shell gets after the domain name, EXIT, as when the real
      * ones ran (tools/oracle/planc500-oracle.sh) */
-    P("be/SU02"), P("be/IN01"), P("be/IN02"),
+    P("be/SU02"),
+    P("be/IN01"),
+    P("be/IN02"),
     /* one row of an array of BYTES as a text (BUGS.md T15) */
-    P("be/BR01"), P("be/BR02"),
+    P("be/BR01"),
+    P("be/BR02"),
     /* FOR over the members of a set; CONVERT of an enumeration (BUGS.md T9) */
-    P("be/FS01"), P("be/CV01"), P("be/FS02"), P("be/RQ02"),
+    P("be/FS01"),
+    P("be/CV01"),
+    P("be/FS02"),
+    P("be/RQ02"),
     /* an inline assembly line (BUGS.md A1); not on the host, which refuses it */
-    P("pre/ASM1"), P("pre/ASM3"),
+    P("pre/ASM1"),
+    P("pre/ASM3"),
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */
     P("dcl/RS04"),
     /* an expression that stores nothing is worked out and dropped (probe NS01, T0309) */
     P("be/NS01"),
-    P("be/PT02"), P("be/RM08"), P("be/RM09"), P("be/RM10"), P("be/FR01"), P("be/FR02"),
+    P("be/PT02"),
+    P("be/RM08"),
+    P("be/RM09"),
+    P("be/RM10"),
+    P("be/FR01"),
+    P("be/FR02"),
     /* round four: set constants among the literals and one member of a set through the
      * register memory (SC01, SC02, SC04); CASE as a jump through a table - ranges,
      * enumerations, lists and ranges of values, nested, with and without ELSE, a selector
@@ -253,15 +433,31 @@ static const program programs[] = {
      * out because the real program prints another result than the manual gives, are in
      * the list further up and down since the owner's rule "copy the real compiler".
      * be/SC03 has warnings on purpose and no output. */
-    P("be/SC01"), P("be/SC02"), P("be/SC04"), P("be/CS01"), P("be/CS02"), P("be/CS03"),
-    P("be/CS04"), P("be/CS07"), P("dcl/FB01"), P("be/FR03"), P("be/CP01"), P("be/NW02"),
-    P("dcl/AL01"), P("dcl/DL01"),
+    P("be/SC01"),
+    P("be/SC02"),
+    P("be/SC04"),
+    P("be/CS01"),
+    P("be/CS02"),
+    P("be/CS03"),
+    P("be/CS04"),
+    P("be/CS07"),
+    P("dcl/FB01"),
+    P("be/FR03"),
+    P("be/CP01"),
+    P("be/NW02"),
+    P("dcl/AL01"),
+    P("dcl/DL01"),
     /* subtract, multiply and divide into the data-element itself (SUB2, MUL2, DIV2) */
     P("be/IP01"),
     /* packing by bits (src/be-nd500/packed.inc): components of some bits of packed
      * records (GETBF, PUTBF, GETBI, PUTBI) and elements of rows of bits (the BI
      * instructions) - of the module, in a routine, through a pointer, as a parameter */
-    P("dcl/PKR01"), P("dcl/PKR03"), P("be/PKR06"), P("be/PKR07"), P("be/PKA02"), P("be/PKA03"),
+    P("dcl/PKR01"),
+    P("dcl/PKR03"),
+    P("be/PKR06"),
+    P("be/PKR07"),
+    P("be/PKA02"),
+    P("be/PKA03"),
     /* more of the same: ranges with a negative lowest value and a sign bit (PKW03), OR
      * and XOR with an element on the right (PKU06), an enumeration component (PKU07),
      * the start value of a record with components of some bits (PKU09).
@@ -272,24 +468,38 @@ static const program programs[] = {
      * be/PKU08 (the value of a store into a component of some bits) IS in the list since
      * card R2: ours copies the real compiler and prints 13 and 300 as the real program
      * does, where the manual gives 5 and 4 (docs/be-nd500/byte-differences.md 27). */
-    P("dcl/PKW03"), P("be/PKU06"), P("be/PKU07"), P("be/PKU08"), P("be/PKU09"),
-    P("dcl/PKR05"), P("dcl/PKR08"), P("dcl/PKR09"), P("dcl/PKR10"), P("dcl/PKR11"),
+    P("dcl/PKW03"),
+    P("be/PKU06"),
+    P("be/PKU07"),
+    P("be/PKU08"),
+    P("be/PKU09"),
+    P("dcl/PKR05"),
+    P("dcl/PKR08"),
+    P("dcl/PKR09"),
+    P("dcl/PKR10"),
+    P("dcl/PKR11"),
     /* round five: a compare of two part results and the register given out behind it
      * (RM11); parts of arrays and whole arrays as parameters, the address of an element
      * as a value, and the words of the frame a descriptor is built in (AP01 to AP03) */
-    P("be/RM11"), P("be/AP01"), P("be/AP02"), P("be/AP03"),
+    P("be/RM11"),
+    P("be/AP01"),
+    P("be/AP02"),
+    P("be/AP03"),
     /* what W1 holds behind a RETURN without a value (RM12); the words of the frame for
      * FOR limits, handlers and part results (FL01). NOT in the list, for the reason BE08
      * is not: be/CS09 (a CASE right behind a store of a word that does not fit the
      * one-byte selector: the real program prints 257 and 21 and then jumps to address
      * 0; the manual gives 1 21 31 7, and ours clears the rest of the register - BUGS.md
      * C8). */
-    P("be/RM12"), P("be/FL01"),
+    P("be/RM12"),
+    P("be/FL01"),
     /* Since the owner's rule "copy the real compiler" (2026-10-13) these three are the
      * real object (tests/bytes/MATCH: be/NW01 and be/TS05 since card Q1B, be/CS09 since
      * card R1), so they are run and compared like every other probe: what was said
      * above about be/NW01 and be/CS09 staying out is no longer true. */
-    P("be/NW01"), P("be/TS05"), P("be/CS09"),
+    P("be/NW01"),
+    P("be/TS05"),
+    P("be/CS09"),
     /* card R4: be/CS08 (no RET behind a CASE without ELSE whose groups all return) is the
      * real object; the real program prints 1 and stops after f(0), and so does ours */
     P("be/CS08"),
@@ -300,7 +510,10 @@ static const program programs[] = {
      * where the part result f(m + 10) = 14 and the handler's value 10 give 24, and ours
      * copies the real compiler (BUGS.md C9; docs/be-nd500/byte-differences.md sections 12
      * and 32). be/FL05 has more shapes of the same. */
-    P("be/FL02"), P("be/FL03"), P("be/FL04"), P("be/FL05"),
+    P("be/FL02"),
+    P("be/FL03"),
+    P("be/FL04"),
+    P("be/FL05"),
     /* what a register holds after it was stored into a parameter slot (regs.inc,
      * param_store) */
     P("be/RM13"),
@@ -317,32 +530,49 @@ static const program programs[] = {
      * that is in W1 already when its call comes is not cut by the real compiler: its
      * program prints 300 301 51 300 where the manual gives 44 45 51 44, which ours
      * prints (BUGS.md C8; regs.inc, val_call, "a narrow in-value is cut by the caller"). */
-    P("be/TS01"), P("be/TS02"), P("be/TS03"), P("be/TS04"),
+    P("be/TS01"),
+    P("be/TS02"),
+    P("be/TS03"),
+    P("be/TS04"),
     /* round eight: the text move in the register memory (TM01; regs.inc, val_text_move),
      * SHIFT with a count that is narrower, held or an element (SH01; regs.inc, eval), an
      * add or subtract in place with a component as its operand (IP02; in_place_form),
      * the constant 0 beside a narrow value (NW03; src/fe/lower.c, binary) */
-    P("be/TM01"), P("be/SH01"), P("be/IP02"), P("be/NW03"),
+    P("be/TM01"),
+    P("be/SH01"),
+    P("be/IP02"),
+    P("be/NW03"),
     /* forms first met in the corpus programs (CO01: MAXINDEX beside constants, the
      * address of an element of an array parameter, a relation with calls as a
      * parameter); a register stored into an element or a component (RM16) */
-    P("be/CO01"), P("be/RM16"),
+    P("be/CO01"),
+    P("be/RM16"),
     /* round nine: records - a component of an element of an array of records, a record
      * inside a record, an array inside a record behind an address (RC01; regs.inc,
      * is_rladdr and asm_place), a record stored into a record and a record as a
      * parameter (RC02; val_copy, addr_load), an index for a record inside an element
      * (RC03) */
-    P("be/RC01"), P("be/RC02"), P("be/RC03"),
+    P("be/RC01"),
+    P("be/RC02"),
+    P("be/RC03"),
     /* round ten: routines declared inside a routine - their temporaries, values that
      * are worked out as their parameters, a FOR inside one (NR01); a WRITE parameter, an
      * array parameter and an error exit under a handler (NR02); emit.c, frame_plan and
      * nested_statement; regs.inc, val_call */
-    P("be/NR01"), P("be/NR02"),
+    P("be/NR01"),
+    P("be/NR02"),
     /* card T3 (round eighteen): a routine inside a routine in the positions of section 22.6:
      * first and last of the declarations, without and with a value, with parameters, a
      * RETURN in the middle of a void one (LR01 LR02 LR04 LR05 LR06 LR07 LR08). LR03 (behind a
      * statement) is an error in the real compiler; LR04 (depth 2) is in the list (BUGS.md C17) */
-    P("be/LR01"), P("be/LR02"), P("be/LR04"), P("be/LR05"), P("be/LR06"), P("be/LR07"), P("be/LR08"), P("be/LR09"),
+    P("be/LR01"),
+    P("be/LR02"),
+    P("be/LR04"),
+    P("be/LR05"),
+    P("be/LR06"),
+    P("be/LR07"),
+    P("be/LR08"),
+    P("be/LR09"),
     /* round ten: FOR that ends with an add and a compare - a control variable that is
      * never negative, of an enumeration, a limit of another size (FR05; lower_for_range
      * in src/fe/lower.c). FR04 (an enumeration IN REVERSE) is run here since card R3: the real
@@ -350,12 +580,20 @@ static const program programs[] = {
      * (the compare without sign; BUGS.md C12, docs/be-nd500/byte-differences.md 28). FR06 and
      * FR10 (a FOR whose body changes its limit: a plain variable is read at every round,
      * anything else once) print what the real compilers print (BUGS.md C15, C18) */
-    P("be/FR04"), P("be/FR05"), P("be/FR06"), P("be/FR10"), P("be/PKU24"),
+    P("be/FR04"),
+    P("be/FR05"),
+    P("be/FR06"),
+    P("be/FR10"),
+    P("be/PKU24"),
     /* round thirteen: "++" and "--" on a component of a RECORD PACKED (PKI01) and the four
      * statements the old code wrote between its two fences (OC01 to OC04); round fourteen:
      * NEW with a call, an operation or a constant in its bounds (OD01 to OD06) and the
      * parameters of a STANDARD call (OE01; OE02, MONITOR_CALL, is above with BE29) */
-    P("be/PKI01"), P("be/OC01"), P("be/OC02"), P("be/OC03"), P("be/OC04"),
+    P("be/PKI01"),
+    P("be/OC01"),
+    P("be/OC02"),
+    P("be/OC03"),
+    P("be/OC04"),
     P("be/OD01"),
     P("be/OD02"),
     P("be/OD03"),
@@ -363,8 +601,7 @@ static const program programs[] = {
     P("be/OD05"),
     P("be/OD06"),
     P("be/OE01"),
-    { NULL, NULL, 0, NULL, NULL, NULL }
-};
+    {NULL, NULL, 0, NULL, NULL, NULL}};
 #endif
 
 static const char *planc_lib, *nd500x, *sintran_root, *sintran_user, *assembler;
@@ -372,14 +609,16 @@ static const char *planc_lib, *nd500x, *sintran_root, *sintran_user, *assembler;
 /* Run a command line built like printf. Returns what system() returned. */
 static int run(const char *fmt, ...)
 {
-    char    cmd[4096];
+    char cmd[4096];
     va_list ap;
-    int     n;
+    int n;
     va_start(ap, fmt);
     n = vsnprintf(cmd, sizeof cmd, fmt, ap);
     va_end(ap);
     if (n < 0 || (size_t)n >= sizeof cmd)
+    {
         return -1;
+    }
     return system(cmd);
 }
 
@@ -387,18 +626,23 @@ static int run(const char *fmt, ...)
  * sets *len, or NULL. */
 static char *read_file(const char *path, size_t *len)
 {
-    FILE  *f = fopen(path, "rb");
-    char  *buf = NULL;
+    FILE *f = fopen(path, "rb");
+    char *buf = NULL;
     size_t cap = 0, n = 0;
 
     if (f == NULL)
+    {
         return NULL;
-    for (;;) {
+    }
+    for (;;)
+    {
         size_t got;
-        if (n + 1 >= cap) {
+        if (n + 1 >= cap)
+        {
             size_t want = cap ? cap * 2 : 65536;
-            char  *nb   = (char *)realloc(buf, want);
-            if (nb == NULL) {
+            char *nb = (char *)realloc(buf, want);
+            if (nb == NULL)
+            {
                 free(buf);
                 fclose(f);
                 return NULL;
@@ -409,39 +653,48 @@ static char *read_file(const char *path, size_t *len)
         got = fread(buf + n, 1, cap - n - 1, f);
         n += got;
         if (got == 0)
+        {
             break;
+        }
     }
     fclose(f);
     buf[n] = '\0';
-    *len   = n;
+    *len = n;
     return buf;
 }
 
 /* Copy a file byte for byte. Returns 0, or -1. */
 static int copy_file(const char *from, const char *to)
 {
-    FILE         *in = fopen(from, "rb");
-    FILE         *out;
-    static char   block[65536];
-    size_t        got;
-    int           ok = 1;
+    FILE *in = fopen(from, "rb");
+    FILE *out;
+    static char block[65536];
+    size_t got;
+    int ok = 1;
 
     if (in == NULL)
+    {
         return -1;
+    }
     out = fopen(to, "wb");
-    if (out == NULL) {
+    if (out == NULL)
+    {
         fclose(in);
         return -1;
     }
-    while ((got = fread(block, 1, sizeof block, in)) > 0) {
-        if (fwrite(block, 1, got, out) != got) {
+    while ((got = fread(block, 1, sizeof block, in)) > 0)
+    {
+        if (fwrite(block, 1, got, out) != got)
+        {
             ok = 0;
             break;
         }
     }
     fclose(in);
     if (fclose(out) != 0)
+    {
         ok = 0;
+    }
     return ok ? 0 : -1;
 }
 
@@ -459,23 +712,29 @@ static int copy_file(const char *from, const char *to)
 static char *program_output(char *log)
 {
     static const char exited[] = "-- program exited";
-    char   placed[40];
-    char  *r = log, *w = log;
-    char  *line, *out_start = NULL, *out_end = NULL;
+    char placed[40];
+    char *r = log, *w = log;
+    char *line, *out_start = NULL, *out_end = NULL;
 
     snprintf(placed, sizeof placed, "-- %s placed", domain_name);
 
-    while (*r != '\0') {
-        if (r[0] == 0x1B && r[1] == '[') {
+    while (*r != '\0')
+    {
+        if (r[0] == 0x1B && r[1] == '[')
+        {
             char *p = r + 2;
             while ((*p >= '0' && *p <= '9') || *p == ';')
+            {
                 p++;
-            if ((*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z')) {
+            }
+            if ((*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z'))
+            {
                 r = p + 1;
                 continue;
             }
         }
-        if (*r == '\r') {
+        if (*r == '\r')
+        {
             r++;
             continue;
         }
@@ -483,34 +742,48 @@ static char *program_output(char *log)
     }
     *w = '\0';
 
-    for (line = log; *line != '\0';) {
+    for (line = log; *line != '\0';)
+    {
         char *next = strchr(line, '\n');
         next = next ? next + 1 : line + strlen(line);
-        if (out_start == NULL) {
+        if (out_start == NULL)
+        {
             if (strncmp(line, placed, strlen(placed)) == 0)
+            {
                 out_start = next;
-        } else if (strncmp(line, exited, sizeof exited - 1) == 0) {
+            }
+        }
+        else if (strncmp(line, exited, sizeof exited - 1) == 0)
+        {
             out_end = line;
             break;
         }
         line = next;
     }
     if (out_start == NULL || out_end == NULL)
+    {
         return NULL;
+    }
     *out_end = '\0';
     /* The emulator says why it stopped with "[STOP] ...": on a line of its own, or behind
      * the last bytes the program printed when it trapped (CS09). That is not program
      * output and is cut, as the oracle harness cuts it; the emulator's messages on
      * standard error go to LOG.err and never reach here. */
     {
-        char prev = '\n';               /* the last byte kept: a line starts after '\n' */
-        for (r = w = out_start; *r != '\0';) {
-            if (strncmp(r, "[STOP] ", 7) == 0) {
+        char prev = '\n'; /* the last byte kept: a line starts after '\n' */
+        for (r = w = out_start; *r != '\0';)
+        {
+            if (strncmp(r, "[STOP] ", 7) == 0)
+            {
                 int alone = prev == '\n';
                 while (*r != '\0' && *r != '\n')
+                {
                     r++;
+                }
                 if (alone && *r == '\n')
+                {
                     r++;
+                }
                 continue;
             }
             prev = *r;
@@ -525,14 +798,16 @@ static char *program_output(char *log)
 static void show_difference(const char *got, const char *want)
 {
     int line = 1;
-    while (*got != '\0' || *want != '\0') {
+    while (*got != '\0' || *want != '\0')
+    {
         size_t gl = strcspn(got, "\n"), wl = strcspn(want, "\n");
-        if (gl != wl || strncmp(got, want, gl) != 0) {
-            printf("    line %d\n      ours: \"%.*s\"\n      real: \"%.*s\"\n", line,
-                   (int)gl, got, (int)wl, want);
+        if (gl != wl || strncmp(got, want, gl) != 0)
+        {
+            printf("    line %d\n      ours: \"%.*s\"\n      real: \"%.*s\"\n", line, (int)gl, got,
+                   (int)wl, want);
             return;
         }
-        got  += gl + (got[gl] == '\n');
+        got += gl + (got[gl] == '\n');
         want += wl + (want[wl] == '\n');
         line++;
     }
@@ -542,12 +817,15 @@ static void show_difference(const char *got, const char *want)
 static void show_log(const char *path)
 {
     size_t len = 0;
-    char  *text = read_file(path, &len);
-    char  *p;
-    int    lines = 0;
+    char *text = read_file(path, &len);
+    char *p;
+    int lines = 0;
     if (text == NULL)
+    {
         return;
-    for (p = text; *p != '\0' && lines < 6; lines++) {
+    }
+    for (p = text; *p != '\0' && lines < 6; lines++)
+    {
         size_t n = strcspn(p, "\n");
         printf("      %.*s\n", (int)n, p);
         p += n + (p[n] == '\n');
@@ -560,13 +838,20 @@ static int readable(const char *path)
 {
     FILE *f = fopen(path, "rb");
     if (f == NULL)
+    {
         return 0;
+    }
     fclose(f);
     return 1;
 }
 
 /* What one_program answers. */
-enum { PROGRAM_FAILED = 0, PROGRAM_PASSED = 1, PROGRAM_NOT_RUN = 2 };
+enum
+{
+    PROGRAM_FAILED = 0,
+    PROGRAM_PASSED = 1,
+    PROGRAM_NOT_RUN = 2
+};
 
 /* One program through all five steps. PROGRAM_PASSED if it printed the right text;
  * PROGRAM_NOT_RUN if a library it needs was not given to the test. */
@@ -574,30 +859,35 @@ static int one_program(const program *prog)
 {
     const char *program = prog->path;
     const char *name = strrchr(program, '/');
-    char        src[1024], want_path[1024], work[1024], log[1100], dom_in_sintran[1024];
-    char        include_opt[1100], extra_lib[1100];
-    char       *want, *run_log, *got;
-    size_t      want_len = 0, log_len = 0;
-    int         ok;
+    char src[1024], want_path[1024], work[1024], log[1100], dom_in_sintran[1024];
+    char include_opt[1100], extra_lib[1100];
+    char *want, *run_log, *got;
+    size_t want_len = 0, log_len = 0;
+    int ok;
 
     name = name ? name + 1 : program;
     include_opt[0] = '\0';
-    extra_lib[0]   = '\0';
-    if (prog->lib_env != NULL) {
+    extra_lib[0] = '\0';
+    if (prog->lib_env != NULL)
+    {
         const char *lib = getenv(prog->lib_env);
-        if (lib == NULL || lib[0] == '\0') {
+        if (lib == NULL || lib[0] == '\0')
+        {
             printf("NOT RUN %s: it needs one more library and %s is not set. "
-                   "NOT TESTED.\n", name, prog->lib_env);
+                   "NOT TESTED.\n",
+                   name, prog->lib_env);
             return PROGRAM_NOT_RUN;
         }
-        if (!readable(lib)) {
+        if (!readable(lib))
+        {
             printf("NOT RUN %s: the file %s names cannot be read. NOT TESTED.\n", name,
                    prog->lib_env);
             return PROGRAM_NOT_RUN;
         }
         snprintf(extra_lib, sizeof extra_lib, "-l \"%s\" ", lib);
     }
-    if (prog->own_include) {
+    if (prog->own_include)
+    {
         /* the directory part of the probe's path under the probe directory */
         int dir_len = (int)(name - program);
         snprintf(include_opt, sizeof include_opt, "-I \"%s/%.*s\" ", E2E_PROBE_DIR,
@@ -611,11 +901,12 @@ static int one_program(const program *prog)
     snprintf(src, sizeof src, "%s/%s.PLNC", E2E_PROBE_DIR, program);
     snprintf(want_path, sizeof want_path, "%s/%s.out", E2E_PROBE_DIR, program);
     snprintf(work, sizeof work, "%s/%s", E2E_WORK_DIR, name);
-    snprintf(dom_in_sintran, sizeof dom_in_sintran, "%s/%s/%s.DOM", sintran_root,
-             sintran_user, domain_name);
+    snprintf(dom_in_sintran, sizeof dom_in_sintran, "%s/%s/%s.DOM", sintran_root, sintran_user,
+             domain_name);
 
     want = read_file(want_path, &want_len);
-    if (want == NULL) {
+    if (want == NULL)
+    {
         printf("%s %s: no %s.out beside the source\n", fail_word, name, name);
         return 0;
     }
@@ -624,7 +915,8 @@ static int one_program(const program *prog)
     snprintf(log, sizeof log, "%s.planc.log", work);
     if (run("%s%s%s\"%s\" %s\"%s\" -o \"%s.s\" > \"%s\" 2>&1",
             prog->date ? "SOURCE_DATE_EPOCH=" : "", prog->date ? prog->date : "",
-            prog->date ? " " : "", E2E_PLANCC, include_opt, src, work, log) != 0) {
+            prog->date ? " " : "", E2E_PLANCC, include_opt, src, work, log) != 0)
+    {
         printf("%s %s: planc did not compile it\n", fail_word, name);
         show_log(log);
         free(want);
@@ -635,7 +927,8 @@ static int one_program(const program *prog)
      *    defined for other objects (probe be/BE43; BUGS.md C6; the full note is in
      *    tests/bytes/bytes_nd500.c at the same call). */
     snprintf(log, sizeof log, "%s.as.log", work);
-    if (run("\"%s\" -L -o \"%s.o\" \"%s.s\" > \"%s\" 2>&1", assembler, work, work, log) != 0) {
+    if (run("\"%s\" -L -o \"%s.o\" \"%s.s\" > \"%s\" 2>&1", assembler, work, work, log) != 0)
+    {
         printf("%s %s: nd500-as failed on the text planc wrote (%s.s)\n", fail_word, name, work);
         show_log(log);
         free(want);
@@ -644,7 +937,8 @@ static int one_program(const program *prog)
     /* 3. link */
     snprintf(log, sizeof log, "%s.ndlink.log", work);
     if (run("\"%s\" -o \"%s.DOM\" \"%s.o\" %s-l \"%s\" > \"%s\" 2>&1", E2E_NDLINK, work, work,
-            extra_lib, planc_lib, log) != 0) {
+            extra_lib, planc_lib, log) != 0)
+    {
         printf("%s %s: ndlink did not link it\n", fail_word, name);
         show_log(log);
         free(want);
@@ -652,19 +946,22 @@ static int one_program(const program *prog)
     }
     /* 4. run: the domain goes into the SINTRAN user directory, the emulator's shell gets
      *    its name and then EXIT, as in the oracle harness. */
-    if (copy_file(strcat(strcpy(log, work), ".DOM"), dom_in_sintran) != 0) {
+    if (copy_file(strcat(strcpy(log, work), ".DOM"), dom_in_sintran) != 0)
+    {
         printf("%s %s: cannot copy the domain to %s\n", fail_word, name, dom_in_sintran);
         free(want);
         return 0;
     }
     snprintf(log, sizeof log, "%s.run.log", work);
-    if (prog->input != NULL) {
+    if (prog->input != NULL)
+    {
         /* a program that reads a line: the name of the domain, the line, then EXIT */
-        char  in_path[1100];
+        char in_path[1100];
         FILE *in;
         snprintf(in_path, sizeof in_path, "%s.stdin.txt", work);
         in = fopen(in_path, "wb");
-        if (in == NULL) {
+        if (in == NULL)
+        {
             printf("%s %s: cannot write %s\n", fail_word, name, in_path);
             remove(dom_in_sintran);
             free(want);
@@ -675,14 +972,18 @@ static int one_program(const program *prog)
         run("timeout " RUN_TIMEOUT " \"%s\" --monitor --user \"%s\" --sintran-root \"%s\" "
             "< \"%s\" > \"%s\" 2> \"%s.err\"",
             nd500x, sintran_user, sintran_root, in_path, log, log);
-    } else
-    run("timeout " RUN_TIMEOUT " \"%s\" --monitor --user \"%s\" --sintran-root \"%s\" "
-        "< \"%s/stdin.txt\" > \"%s\" 2> \"%s.err\"",
-        nd500x, sintran_user, sintran_root, E2E_WORK_DIR, log, log);
+    }
+    else
+    {
+        run("timeout " RUN_TIMEOUT " \"%s\" --monitor --user \"%s\" --sintran-root \"%s\" "
+            "< \"%s/stdin.txt\" > \"%s\" 2> \"%s.err\"",
+            nd500x, sintran_user, sintran_root, E2E_WORK_DIR, log, log);
+    }
     remove(dom_in_sintran);
     run_log = read_file(log, &log_len);
-    got     = run_log ? program_output(run_log) : NULL;
-    if (got == NULL) {
+    got = run_log ? program_output(run_log) : NULL;
+    if (got == NULL)
+    {
         printf("%s %s: the program did not run to its end under nd500x (%s)\n", fail_word, name,
                log);
         free(run_log);
@@ -691,11 +992,14 @@ static int one_program(const program *prog)
     }
     /* 5. compare */
     ok = strlen(got) == want_len && memcmp(got, want, want_len) == 0;
-    if (ok) {
+    if (ok)
+    {
         printf("passed  %s\n", name);
-    } else {
-        printf("%s %s: it prints something else than the real compiler's program\n",
-               fail_word, name);
+    }
+    else
+    {
+        printf("%s %s: it prints something else than the real compiler's program\n", fail_word,
+               name);
         show_difference(got, want);
     }
     free(run_log);
@@ -739,28 +1043,38 @@ static char *tut_text, *open_text;
 static const char *open_cause(const char *path, char **lines, int nlines, char *used)
 {
     size_t len = strlen(path);
-    int    k;
+    int k;
     for (k = 0; k < nlines; k++)
-        if (strncmp(lines[k], path, len) == 0 && lines[k][len] == ' ') {
+    {
+        if (strncmp(lines[k], path, len) == 0 && lines[k][len] == ' ')
+        {
             used[k] = 1;
             return lines[k] + len + 1;
         }
+    }
     return NULL;
 }
 
 /* Cut a text into its lines that are not empty and do not start with #. */
 static int split_lines(char *text, char **lines, int max)
 {
-    int   n = 0;
+    int n = 0;
     char *p = text;
-    while (p && *p) {
+    while (p && *p)
+    {
         char *e = strchr(p, '\n');
         if (e)
+        {
             *e = '\0';
+        }
         if (e && e > p && e[-1] == '\r')
+        {
             e[-1] = '\0';
+        }
         if (*p && *p != '#' && n < max)
+        {
             lines[n++] = p;
+        }
         p = e ? e + 1 : NULL;
     }
     return n;
@@ -769,15 +1083,16 @@ static int split_lines(char *text, char **lines, int max)
 static int tutorial_run(void)
 {
     static char *man[TUT_MAX], *opn[TUT_MAX];
-    static char  used[TUT_MAX];
-    char         path[1024];
-    size_t       len = 0;
-    int          nman, nopn = 0, i;
-    int          passed = 0, failed = 0, open = 0, skipped = 0, no_out = 0;
+    static char used[TUT_MAX];
+    char path[1024];
+    size_t len = 0;
+    int nman, nopn = 0, i;
+    int passed = 0, failed = 0, open = 0, skipped = 0, no_out = 0;
 
     snprintf(path, sizeof path, "%s/MANIFEST", E2E_PROBE_DIR);
     tut_text = read_file(path, &len);
-    if (tut_text == NULL) {
+    if (tut_text == NULL)
+    {
         printf("FAILED  cannot read %s\n", path);
         return 1;
     }
@@ -785,131 +1100,194 @@ static int tutorial_run(void)
     snprintf(path, sizeof path, "%s/OPEN", E2E_PROBE_DIR);
     open_text = read_file(path, &len);
     if (open_text != NULL)
+    {
         nopn = split_lines(open_text, opn, TUT_MAX);
+    }
 
-    for (i = 0; i < nman; i++) {
+    for (i = 0; i < nman; i++)
+    {
         program prog;
-        char   *sp = strchr(man[i], ' '), *f;
-        char    out_path[1024];
-        int     r;
+        char *sp = strchr(man[i], ' '), *f;
+        char out_path[1024];
+        int r;
 
         memset(&prog, 0, sizeof prog);
         if (sp)
+        {
             *sp = '\0';
+        }
         prog.path = man[i];
-        prog.own_include = 1;                   /* an include file lies beside its program */
-        for (f = sp ? sp + 1 : NULL; f && *f; ) {
+        prog.own_include = 1; /* an include file lies beside its program */
+        for (f = sp ? sp + 1 : NULL; f && *f;)
+        {
             char *e = strchr(f, ' ');
             if (e)
+            {
                 *e = '\0';
+            }
             if (strncmp(f, "input=", 6) == 0)
+            {
                 prog.input = f + 6;
+            }
             else if (strncmp(f, "date=", 5) == 0)
+            {
                 prog.date = f + 5;
+            }
             else if (strcmp(f, "needs=moncalls") == 0)
+            {
                 prog.lib_env = "NDLINK_MON_LIB";
+            }
             f = e ? e + 1 : NULL;
         }
         prog.open = open_cause(prog.path, opn, nopn, used);
         snprintf(out_path, sizeof out_path, "%s/%s.out", E2E_PROBE_DIR, prog.path);
-        if (!readable(out_path)) {
-            if (prog.open) {
+        if (!readable(out_path))
+        {
+            if (prog.open)
+            {
                 printf("FAILED  %s: it is on tests/tutorial/OPEN and has no .out - the real "
-                       "program printed nothing to compare with; take its line out\n", prog.path);
+                       "program printed nothing to compare with; take its line out\n",
+                       prog.path);
                 failed++;
-            } else
+            }
+            else
+            {
                 no_out++;
+            }
             continue;
         }
         fail_word = prog.open ? "open   " : "FAILED ";
         r = one_program(&prog);
         fail_word = "FAILED ";
         if (r == PROGRAM_NOT_RUN)
+        {
             skipped++;
-        else if (r == PROGRAM_PASSED && prog.open) {
+        }
+        else if (r == PROGRAM_PASSED && prog.open)
+        {
             printf("FAILED  %s: it is on tests/tutorial/OPEN and it passes now - take its "
-                   "line out (%s)\n", prog.path, prog.open);
+                   "line out (%s)\n",
+                   prog.path, prog.open);
             failed++;
-        } else if (r == PROGRAM_PASSED)
+        }
+        else if (r == PROGRAM_PASSED)
+        {
             passed++;
-        else if (prog.open) {
-            if (strstr(prog.open, "BUGS.md ") == NULL) {
+        }
+        else if (prog.open)
+        {
+            if (strstr(prog.open, "BUGS.md ") == NULL)
+            {
                 printf("FAILED  %s: its line in tests/tutorial/OPEN cites no BUGS.md entry\n",
                        prog.path);
                 failed++;
-            } else {
+            }
+            else
+            {
                 printf("        (%s)\n", prog.open);
                 open++;
             }
-        } else
-            failed++;
-    }
-    for (i = 0; i < nopn; i++)
-        if (!used[i]) {
-            printf("FAILED  a line of tests/tutorial/OPEN names no program of the MANIFEST: "
-                   "%s\n", opn[i]);
+        }
+        else
+        {
             failed++;
         }
+    }
+    for (i = 0; i < nopn; i++)
+    {
+        if (!used[i])
+        {
+            printf("FAILED  a line of tests/tutorial/OPEN names no program of the MANIFEST: "
+                   "%s\n",
+                   opn[i]);
+            failed++;
+        }
+    }
     printf("%d tutorial programs: %d print what the real compiler's program prints, %d open "
            "(named in tests/tutorial/OPEN, not passed), %d failed, %d have no output to "
            "compare (a message or no link in the real chain)",
            nman, passed, open, failed, no_out);
     if (skipped)
+    {
         printf(", %d NOT RUN (a library they need was not given)", skipped);
+    }
     printf("\n");
     free(tut_text);
     free(open_text);
     if (failed)
+    {
         return 1;
+    }
     return skipped ? NOT_RUN : 0;
 }
 #endif
 
 int main(void)
 {
-    char  path[1024];
+    char path[1024];
     FILE *f;
-    int   i, passed = 0, failed = 0, skipped = 0;
+    int i, passed = 0, failed = 0, skipped = 0;
 
-    planc_lib    = getenv("NDLINK_PLANC_LIB");
-    nd500x       = getenv("ND500X");
+    planc_lib = getenv("NDLINK_PLANC_LIB");
+    nd500x = getenv("ND500X");
     sintran_root = getenv("SINTRAN_ROOT");
     sintran_user = getenv("SINTRAN_USER");
-    assembler    = getenv("ND500_AS");
+    assembler = getenv("ND500_AS");
     if (sintran_user == NULL || sintran_user[0] == '\0')
+    {
         sintran_user = "GUEST";
+    }
     make_domain_name();
     if (assembler == NULL || assembler[0] == '\0')
+    {
         assembler = "nd500-as";
+    }
 
     if (planc_lib == NULL || planc_lib[0] == '\0')
+    {
         return not_run("NDLINK_PLANC_LIB is not set.");
+    }
     if (nd500x == NULL || nd500x[0] == '\0')
+    {
         return not_run("ND500X is not set.");
+    }
     if (sintran_root == NULL || sintran_root[0] == '\0')
+    {
         return not_run("SINTRAN_ROOT is not set.");
+    }
     if (!readable(planc_lib))
+    {
         return not_run("the file NDLINK_PLANC_LIB names cannot be read.");
+    }
     if (!readable(nd500x))
+    {
         return not_run("the file ND500X names cannot be read.");
+    }
     if (run("command -v \"%s\" > /dev/null 2>&1", assembler) != 0)
+    {
         return not_run("the nd500-as assembler was not found.");
+    }
     if (run("command -v timeout > /dev/null 2>&1") != 0)
+    {
         return not_run("the 'timeout' command was not found.");
+    }
 
     /* The SINTRAN user directory must be there and writable: try it with the name the
      * domain will have. */
     snprintf(path, sizeof path, "%s/%s/%s.DOM", sintran_root, sintran_user, domain_name);
     f = fopen(path, "wb");
     if (f == NULL)
+    {
         return not_run("cannot write into the SINTRAN user directory.");
+    }
     fclose(f);
     remove(path);
 
     /* What is typed to the emulator's shell: the name of the domain, then EXIT. */
     snprintf(path, sizeof path, "%s/stdin.txt", E2E_WORK_DIR);
     f = fopen(path, "wb");
-    if (f == NULL) {
+    if (f == NULL)
+    {
         printf("FAILED  cannot write into the work directory %s\n", E2E_WORK_DIR);
         return 1;
     }
@@ -923,21 +1301,33 @@ int main(void)
     (void)skipped;
     return tutorial_run();
 #else
-    for (i = 0; programs[i].path != NULL; i++) {
-        switch (one_program(&programs[i])) {
-        case PROGRAM_PASSED:  passed++;  break;
-        case PROGRAM_NOT_RUN: skipped++; break;
-        default:              failed++;  break;
+    for (i = 0; programs[i].path != NULL; i++)
+    {
+        switch (one_program(&programs[i]))
+        {
+        case PROGRAM_PASSED:
+            passed++;
+            break;
+        case PROGRAM_NOT_RUN:
+            skipped++;
+            break;
+        default:
+            failed++;
+            break;
         }
     }
 #endif
     printf("%d programs: %d passed, %d failed", passed + failed + skipped, passed, failed);
     if (skipped)
+    {
         printf(", %d NOT RUN (a library they need was not given - see above)", skipped);
+    }
     printf("\n");
     /* A program that was not run is not a program that passed: with none failed the test
      * still does not come out as passed, ctest shows it as "Skipped". */
     if (failed)
+    {
         return 1;
+    }
     return skipped ? NOT_RUN : 0;
 }

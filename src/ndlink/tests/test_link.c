@@ -15,9 +15,9 @@
 /* Segment 1, the segment LOAD uses: addresses are 08000000H + offset. */
 #define A(offset) (0x08000000ul + (unsigned long)(offset))
 
-static nrf_writer  w, w2;
+static nrf_writer w, w2;
 static ndl_linker *lk;
-static ndl_domain  dom;
+static ndl_domain dom;
 
 /* Start a module the way PLANC-500 does: BEG (PLANC), and a main start address at the
  * first program byte. */
@@ -33,7 +33,9 @@ static int link_one(nrf_writer *x)
 {
     lk = ndl_create(NULL, NULL);
     if (ndl_load(lk, "test", x->b, x->n, NDL_LOAD) != 0)
+    {
         return -1;
+    }
     return ndl_close(lk, &dom);
 }
 
@@ -49,7 +51,9 @@ static void expect_failure(nrf_writer *x, const char *part)
     int r = link_one(x);
     CHECK(r == -1);
     if (r == -1)
+    {
         CHECK_CONTAINS(ndl_error(lk), part);
+    }
     done();
 }
 
@@ -61,9 +65,9 @@ static void expect_failure(nrf_writer *x, const char *part)
  * zero. LDI loads its numeric bytes, LDN the raw bytes after it (LM 8369, 8419). */
 static void ldi_and_ldn_load_bytes(void)
 {
-    static const uint8_t raw[] = { 0xC1, 0xC2, 0xC3, 0xC4, 0xC5 };
-    static const uint8_t want_p[] = { 0, 0, 0, 0, 0xA1, 0xA2, 0xA3, 0xC1, 0xC2, 0xC3, 0xC4, 0xC5 };
-    static const uint8_t want_d[] = { 0, 0, 0, 0, 0x11 };
+    static const uint8_t raw[] = {0xC1, 0xC2, 0xC3, 0xC4, 0xC5};
+    static const uint8_t want_p[] = {0, 0, 0, 0, 0xA1, 0xA2, 0xA3, 0xC1, 0xC2, 0xC3, 0xC4, 0xC5};
+    static const uint8_t want_d[] = {0, 0, 0, 0, 0x11};
     begin_program(&w);
     nw_ldi(&w, 3, 0xA1A2A3);
     nw_ldn(&w, raw, 5);
@@ -86,7 +90,7 @@ static void close_allocates_the_trap_area(void)
     begin_program(&w);
     nw_ldi(&w, 1, 0x80);
     nw_group(&w, NRF_DMO, 0, 0, NULL);
-    nw_ldi(&w, 1, 0x11);                /* data address is now 5 */
+    nw_ldi(&w, 1, 0x11); /* data address is now 5 */
     nw_end(&w);
     CHECK(link_one(&w) == 0);
     CHECK_HEX(dom.trap_handler_address, A(8));
@@ -99,14 +103,14 @@ static void close_allocates_the_trap_area(void)
  * (LM 8332). */
 static void pmo_dmo_ajs_move_the_pointers(void)
 {
-    static const uint8_t want_p[] = { 0, 0, 0, 0, 0, 0, 0, 0xA1, 0, 0, 0xA2 };
-    static const uint8_t want_d[] = { 0, 0, 0, 0, 0, 0, 0x11 };
+    static const uint8_t want_p[] = {0, 0, 0, 0, 0, 0, 0, 0xA1, 0, 0, 0xA2};
+    static const uint8_t want_d[] = {0, 0, 0, 0, 0, 0, 0x11};
     begin_program(&w);
-    nw_group(&w, NRF_PMO, 1, 3, NULL);  /* PP = 7 */
-    nw_ldi(&w, 1, 0xA1);                /* at 7, PP = 8 */
-    nw_group(&w, NRF_AJS, 1, 2, NULL);  /* PP = 10 */
-    nw_ldi(&w, 1, 0xA2);                /* at 10 */
-    nw_group(&w, NRF_DMO, 1, 2, NULL);  /* DP = 6 */
+    nw_group(&w, NRF_PMO, 1, 3, NULL); /* PP = 7 */
+    nw_ldi(&w, 1, 0xA1);               /* at 7, PP = 8 */
+    nw_group(&w, NRF_AJS, 1, 2, NULL); /* PP = 10 */
+    nw_ldi(&w, 1, 0xA2);               /* at 10 */
+    nw_group(&w, NRF_DMO, 1, 2, NULL); /* DP = 6 */
     nw_ldi(&w, 1, 0x11);
     nw_end(&w);
     CHECK(link_one(&w) == 0);
@@ -122,12 +126,11 @@ static void pmo_dmo_ajs_move_the_pointers(void)
 static void apa_and_ada_store_addresses(void)
 {
     static const uint8_t want_p[] = {
-        0, 0, 0, 0,
-        0x08, 0x00, 0x00, 0x14,   /* APA +10H at PP 4: 08000004H + 10H */
-        0x08, 0x00, 0x00, 0x06    /* ADA -2 with DP at 8: 08000006H */
+        0,    0,    0,    0,   0x08, 0x00, 0x00, 0x14, /* APA +10H at PP 4: 08000004H + 10H */
+        0x08, 0x00, 0x00, 0x06                         /* ADA -2 with DP at 8: 08000006H */
     };
     begin_program(&w);
-    nw_group(&w, NRF_DMO, 1, 4, NULL);        /* DP = 8 */
+    nw_group(&w, NRF_DMO, 1, 4, NULL); /* DP = 8 */
     nw_group(&w, NRF_PMO, 0, 0, NULL);
     nw_group(&w, NRF_APA, 1, 0x10, NULL);
     nw_group(&w, NRF_ADA, 4, -2, NULL);
@@ -142,17 +145,15 @@ static void apa_and_ada_store_addresses(void)
  * FMO -19EH, ADI 344H onto a stored 08000004H, and the real domain holds 08000348H. */
 static void fmo_and_adi_patch_loaded_bytes(void)
 {
-    static const uint8_t want_p[] = {
-        0, 0, 0, 0,
-        0xC4, 0x08, 0x00, 0x03, 0x48,   /* C4, then 08000004H + 344H */
-        0x77
-    };
+    static const uint8_t want_p[] = {0,    0,    0,    0,    0xC4,
+                                     0x08, 0x00, 0x03, 0x48, /* C4, then 08000004H + 344H */
+                                     0x77};
     begin_program(&w);
     nw_ldi(&w, 1, 0xC4);
-    nw_group(&w, NRF_ADA, 1, 0, NULL);        /* 08000004H at 5..8 */
-    nw_group(&w, NRF_FMO, 4, -4, "");         /* XP = PP - 4 = 5 */
+    nw_group(&w, NRF_ADA, 1, 0, NULL); /* 08000004H at 5..8 */
+    nw_group(&w, NRF_FMO, 4, -4, "");  /* XP = PP - 4 = 5 */
     nw_group(&w, NRF_ADI, 4, 0x344, NULL);
-    nw_group(&w, NRF_PMO, 0, 0, NULL);        /* back to PP = 9 */
+    nw_group(&w, NRF_PMO, 0, 0, NULL); /* back to PP = 9 */
     nw_ldi(&w, 1, 0x77);
     nw_end(&w);
     CHECK(link_one(&w) == 0);
@@ -164,13 +165,13 @@ static void fmo_and_adi_patch_loaded_bytes(void)
 /* ADI treats its NL bytes as one number; a carry out of the top byte is dropped. */
 static void adi_carries_between_bytes(void)
 {
-    static const uint8_t want_p[] = { 0, 0, 0, 0, 0x01, 0x00, 0x00, 0x00 };
+    static const uint8_t want_p[] = {0, 0, 0, 0, 0x01, 0x00, 0x00, 0x00};
     begin_program(&w);
     nw_ldi(&w, 2, 0x00FF);
     nw_ldi(&w, 2, 0xFFFF);
     nw_group(&w, NRF_FMO, 1, -4, "");
-    nw_group(&w, NRF_ADI, 2, 0x0001, NULL);   /* 00FF + 1 = 0100 */
-    nw_group(&w, NRF_ADI, 2, 0x0001, NULL);   /* FFFF + 1 = 0000, carry dropped */
+    nw_group(&w, NRF_ADI, 2, 0x0001, NULL); /* 00FF + 1 = 0100 */
+    nw_group(&w, NRF_ADI, 2, 0x0001, NULL); /* FFFF + 1 = 0000, carry dropped */
     nw_group(&w, NRF_PMO, 0, 0, NULL);
     nw_end(&w);
     CHECK(link_one(&w) == 0);
@@ -184,7 +185,7 @@ static void fmo_in_data_mode_patches_data(void)
 {
     /* ADA stores 08000004H at data 4. ADI with NL 1 then adds 0CH to the ONE byte at XP,
      * which holds 08H: 14H. */
-    static const uint8_t want_d[] = { 0, 0, 0, 0, 0x14, 0x00, 0x00, 0x04, 0x55 };
+    static const uint8_t want_d[] = {0, 0, 0, 0, 0x14, 0x00, 0x00, 0x04, 0x55};
     begin_program(&w);
     nw_ldi(&w, 1, 0x80);
     nw_group(&w, NRF_DMO, 0, 0, NULL);
@@ -203,11 +204,11 @@ static void fmo_in_data_mode_patches_data(void)
 /* SLA sets BP to its number, plus the value of its symbol if it has one (LM 8324-8327). */
 static void sla_sets_the_load_address(void)
 {
-    static const uint8_t want_p[] = { 0, 0, 0, 0, 0xA1, 0xEE, 0xA3 };
+    static const uint8_t want_p[] = {0, 0, 0, 0, 0xA1, 0xEE, 0xA3};
     begin_program(&w);
-    nw_group(&w, NRF_DEF, 0, 0, "S");         /* S = 08000004H */
+    nw_group(&w, NRF_DEF, 0, 0, "S"); /* S = 08000004H */
     nw_ldi(&w, 3, 0xA1A2A3);
-    nw_group(&w, NRF_SLA, 1, 1, "S");         /* BP = S + 1 */
+    nw_group(&w, NRF_SLA, 1, 1, "S"); /* BP = S + 1 */
     nw_ldi(&w, 1, 0xEE);
     nw_group(&w, NRF_SLA, 4, (long)A(7), ""); /* BP = 08000007H */
     nw_end(&w);
@@ -225,7 +226,7 @@ static void sla_sets_the_load_address(void)
  * with REP 324H, LDI 00. */
 static void rep_repeats_one_group(void)
 {
-    static const uint8_t want_p[] = { 0, 0, 0, 0, 0xAB, 0xCD, 0xAB, 0xCD, 0xAB, 0xCD, 0x77 };
+    static const uint8_t want_p[] = {0, 0, 0, 0, 0xAB, 0xCD, 0xAB, 0xCD, 0xAB, 0xCD, 0x77};
     begin_program(&w);
     nw_group(&w, NRF_REP, 1, 3, NULL);
     nw_ldi(&w, 2, 0xABCD);
@@ -240,12 +241,10 @@ static void rep_repeats_one_group(void)
 /* REP of a compound group, MIS CGR0 ... MIS CGR1, also nested (LM 8410-8411). */
 static void rep_repeats_compound_groups(void)
 {
-    static const uint8_t want_p[] = {
-        0, 0, 0, 0,
-        0x11, 0x22, 0x11, 0x22,                 /* REP 2 (11 22) */
-        0x01, 0x02, 0x02, 0x01, 0x02, 0x02,     /* REP 2 (01 REP 2 (02)) */
-        0x77
-    };
+    static const uint8_t want_p[] = {0,    0,    0,    0,    0x11, 0x22,
+                                     0x11, 0x22,                         /* REP 2 (11 22) */
+                                     0x01, 0x02, 0x02, 0x01, 0x02, 0x02, /* REP 2 (01 REP 2 (02)) */
+                                     0x77};
     begin_program(&w);
     nw_group(&w, NRF_REP, 1, 2, NULL);
     nw_group(&w, NRF_MIS, 1, NRF_MIS_CGR0, NULL);
@@ -307,14 +306,11 @@ static void def_and_ddf_values(void)
 static void ref_before_and_after_def(void)
 {
     static const uint8_t want_p[] = {
-        0, 0, 0, 0,
-        0x08, 0x00, 0x00, 0x13,   /* REF "F": F is defined later, at 13H */
-        0x00, 0x18,               /* REF "F" + 5, in two bytes: low half of 08000018H */
-        0x08, 0x00, 0x00, 0x04,   /* REF "B": defined before */
-        0x08, 0x00, 0x00, 0x07,   /* REF "B" + 3 in four bytes */
-        0x99,
-        0xF0
-    };
+        0,    0,    0,    0,    0x08, 0x00, 0x00, 0x13, /* REF "F": F is defined later, at 13H */
+        0x00, 0x18,             /* REF "F" + 5, in two bytes: low half of 08000018H */
+        0x08, 0x00, 0x00, 0x04, /* REF "B": defined before */
+        0x08, 0x00, 0x00, 0x07, /* REF "B" + 3 in four bytes */
+        0x99, 0xF0};
     begin_program(&w);
     nw_group(&w, NRF_DEF, 0, 0, "B");
     nw_group(&w, NRF_REF, 0, 0, "F");
@@ -335,15 +331,15 @@ static void ref_before_and_after_def(void)
  * the data segment. */
 static void drf_and_ddf(void)
 {
-    static const uint8_t want_p[] = { 0, 0, 0, 0, 0x08, 0x00, 0x00, 0x08 };
-    static const uint8_t want_d[] = { 0, 0, 0, 0, 0x08, 0x00, 0x00, 0x04, 0x11 };
+    static const uint8_t want_p[] = {0, 0, 0, 0, 0x08, 0x00, 0x00, 0x08};
+    static const uint8_t want_d[] = {0, 0, 0, 0, 0x08, 0x00, 0x00, 0x04, 0x11};
     begin_program(&w);
-    nw_group(&w, NRF_DRF, 0, 0, "D");           /* in the program: address of D */
+    nw_group(&w, NRF_DRF, 0, 0, "D"); /* in the program: address of D */
     nw_group(&w, NRF_DMO, 0, 0, NULL);
-    nw_group(&w, NRF_REF, 0, 0, "P");           /* in the data: address of P */
+    nw_group(&w, NRF_REF, 0, 0, "P"); /* in the data: address of P */
     nw_group(&w, NRF_DDF, 0, 0, "D");
     nw_ldi(&w, 1, 0x11);
-    nw_group(&w, NRF_PMO, 1, -4, NULL);         /* PP back to 4 */
+    nw_group(&w, NRF_PMO, 1, -4, NULL); /* PP back to 4 */
     nw_group(&w, NRF_DEF, 0, 0, "P");
     nw_group(&w, NRF_PMO, 1, 4, NULL);
     nw_end(&w);
@@ -385,9 +381,9 @@ static void msa_first_one_counts(void)
     nw_reset(&w);
     nw_beg(&w, NRF_LANG_PLANC);
     nw_ldi(&w, 2, 0);
-    nw_group(&w, NRF_MSA, 1, 3, NULL);          /* PP 6 + 3 */
+    nw_group(&w, NRF_MSA, 1, 3, NULL); /* PP 6 + 3 */
     nw_ldi(&w, 4, 0);
-    nw_group(&w, NRF_MSA, 0, 0, NULL);          /* ignored */
+    nw_group(&w, NRF_MSA, 0, 0, NULL); /* ignored */
     nw_end(&w);
     CHECK(link_one(&w) == 0);
     CHECK_HEX(dom.start_address, A(9));
@@ -427,12 +423,16 @@ static void language_mask(void)
 static void end_with_checksum(nrf_writer *x, size_t beg, int spoil)
 {
     unsigned sum = 0;
-    size_t   i;
+    size_t i;
     for (i = beg; i < x->n; i++)
+    {
         sum += x->b[i];
+    }
     sum += (NRF_END << 3) | 2;
     if (spoil)
+    {
         sum++;
+    }
     nw_group(x, NRF_END, 2, (long)(sum & 0xFFFFu), NULL);
 }
 
@@ -458,8 +458,8 @@ static void checksum_is_checked(void)
  *   0A + 00 + 02 + 18 + 89 + A1 + 12 = 0160H. */
 static void checksum_by_hand(void)
 {
-    static const uint8_t good[] = { 0x0A, 0x00, 0x02, 0x18, 0x89, 0xA1, 0x12, 0x01, 0x60 };
-    static const uint8_t bad[]  = { 0x0A, 0x00, 0x02, 0x18, 0x89, 0xA1, 0x12, 0x01, 0x61 };
+    static const uint8_t good[] = {0x0A, 0x00, 0x02, 0x18, 0x89, 0xA1, 0x12, 0x01, 0x60};
+    static const uint8_t bad[] = {0x0A, 0x00, 0x02, 0x18, 0x89, 0xA1, 0x12, 0x01, 0x61};
     lk = ndl_create(NULL, NULL);
     CHECK(ndl_load(lk, "good", good, sizeof good, NDL_LOAD) == 0);
     done();
@@ -477,7 +477,7 @@ static void eof_ends_the_file(void)
     nw_ldi(&w, 1, 0xA1);
     nw_end(&w);
     nw_group(&w, NRF_EOF, 0, 0, NULL);
-    nw_ldi(&w, 4, 0x12345678);                  /* rubbish after EOF */
+    nw_ldi(&w, 4, 0x12345678); /* rubbish after EOF */
     CHECK(link_one(&w) == 0);
     CHECK_HEX(dom.program_size, 5);
     done();
@@ -494,10 +494,8 @@ static void eof_ends_the_file(void)
  */
 static void measured_data_alignment(void)
 {
-    static const uint8_t want_p[] = { 0, 0, 0, 0, 0xA1, 0xA2, 0xA3, 0xB1, 0xC1 };
-    static const uint8_t want_d[] = {
-        0, 0, 0, 0, 0x11, 0, 0, 0, 0x22, 0, 0, 0, 0x33, 0, 0, 0
-    };
+    static const uint8_t want_p[] = {0, 0, 0, 0, 0xA1, 0xA2, 0xA3, 0xB1, 0xC1};
+    static const uint8_t want_d[] = {0, 0, 0, 0, 0x11, 0, 0, 0, 0x22, 0, 0, 0, 0x33, 0, 0, 0};
     uint32_t v = 0;
 
     /* File A: two modules. */
@@ -563,15 +561,13 @@ static void measured_data_alignment(void)
  */
 static void measured_references(void)
 {
-    static const uint8_t want_p[] = {
-        0, 0, 0, 0, 0xA1,
-        0x08, 0x00, 0x00, 0x16,   /* REF BA */
-        0x08, 0x00, 0x00, 0x15,   /* REF AB */
-        0x08, 0x00, 0x00, 0x15,   /* REF AB */
-        0x08, 0x00, 0x00, 0x04,   /* DRF DC */
-        0xB1, 0xB2, 0xB3
-    };
-    static const uint8_t want_d[] = { 0, 0, 0, 0, 0x22, 0x22, 0x22, 0x22, 0x33, 0, 0, 0 };
+    static const uint8_t want_p[] = {0,    0,    0,    0,    0xA1,
+                                     0x08, 0x00, 0x00, 0x16, /* REF BA */
+                                     0x08, 0x00, 0x00, 0x15, /* REF AB */
+                                     0x08, 0x00, 0x00, 0x15, /* REF AB */
+                                     0x08, 0x00, 0x00, 0x04, /* DRF DC */
+                                     0xB1, 0xB2, 0xB3};
+    static const uint8_t want_d[] = {0, 0, 0, 0, 0x22, 0x22, 0x22, 0x22, 0x33, 0, 0, 0};
 
     nw_reset(&w);
     nw_beg(&w, NRF_LANG_PLANC);
@@ -643,12 +639,12 @@ static void lib_modules_load_only_when_wanted(void)
     nw_end(&w);
 
     CHECK(link_one(&w) == 0);
-    CHECK_HEX(dom.program_size, 11);            /* 4 + 1 + 4 + 1 + 1 */
+    CHECK_HEX(dom.program_size, 11); /* 4 + 1 + 4 + 1 + 1 */
     CHECK(ndl_symbol_value(lk, "X", &v) == 1);
     CHECK_HEX(v, A(9));
     CHECK(ndl_symbol_value(lk, "X2", &v) == 1);
     CHECK(ndl_symbol_value(lk, "Y", &v) == 0);
-    CHECK_HEX(dom.program[5 + 3], 0x09);        /* the REF got X */
+    CHECK_HEX(dom.program[5 + 3], 0x09); /* the REF got X */
     done();
 }
 
@@ -669,39 +665,38 @@ static void lib_modules_load_only_when_wanted(void)
  * A = 16B, and wrote the program bytes below.
  */
 static const uint8_t vector_library[] = {
-    0xC8, 0x06, 'L', 'I', 'B', '-', '1', '$',          /* MSG "LIB-1$"                */
-    0xC4, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00,          /* LBB 0, NUL: start of vector */
-    0xC4, 0x00, 0x00, 0x00, 0x2B, 0x01, 'A',           /* LBB 2BH "A"                 */
-    0xC4, 0x00, 0x00, 0x00, 0x37, 0x01, 'B',           /* LBB 37H "B"                 */
-    0xC4, 0x00, 0x00, 0x00, 0x46, 0x01, 'N',           /* LBB 46H "N"                 */
-    0xC4, 0xFF, 0xFF, 0xFF, 0xFF, 0x01, 0x00,          /* LBB -1, NUL: end of vector  */
-    0x0A, 0x00, 0x02,                                  /* 2BH: BEG, PLANC             */
-    0x20, 0x01, 'A', 0x28, 0x01, 'A',                  /* LIB A, DEF A                */
-    0x89, 0xAA, 0x10,                                  /* LDI AA, END                 */
-    0x0A, 0x00, 0x02,                                  /* 37H: BEG, PLANC             */
-    0x20, 0x01, 'B', 0x28, 0x01, 'B',                  /* LIB B, DEF B                */
-    0x89, 0xBB, 0x30, 0x01, 'A', 0x10,                 /* LDI BB, REF A, END          */
-    0x0A, 0x00, 0x02,                                  /* 46H: BEG, PLANC             */
-    0x20, 0x01, 'N', 0x28, 0x01, 'N',                  /* LIB N, DEF N                */
-    0x89, 0x99, 0x10                                   /* LDI 99, END                 */
+    0xC8, 0x06, 'L',  'I',  'B',  '-',  '1',  '$', /* MSG "LIB-1$"                */
+    0xC4, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00,      /* LBB 0, NUL: start of vector */
+    0xC4, 0x00, 0x00, 0x00, 0x2B, 0x01, 'A',       /* LBB 2BH "A"                 */
+    0xC4, 0x00, 0x00, 0x00, 0x37, 0x01, 'B',       /* LBB 37H "B"                 */
+    0xC4, 0x00, 0x00, 0x00, 0x46, 0x01, 'N',       /* LBB 46H "N"                 */
+    0xC4, 0xFF, 0xFF, 0xFF, 0xFF, 0x01, 0x00,      /* LBB -1, NUL: end of vector  */
+    0x0A, 0x00, 0x02,                              /* 2BH: BEG, PLANC             */
+    0x20, 0x01, 'A',  0x28, 0x01, 'A',             /* LIB A, DEF A                */
+    0x89, 0xAA, 0x10,                              /* LDI AA, END                 */
+    0x0A, 0x00, 0x02,                              /* 37H: BEG, PLANC             */
+    0x20, 0x01, 'B',  0x28, 0x01, 'B',             /* LIB B, DEF B                */
+    0x89, 0xBB, 0x30, 0x01, 'A',  0x10,            /* LDI BB, REF A, END          */
+    0x0A, 0x00, 0x02,                              /* 46H: BEG, PLANC             */
+    0x20, 0x01, 'N',  0x28, 0x01, 'N',             /* LIB N, DEF N                */
+    0x89, 0x99, 0x10                               /* LDI 99, END                 */
 };
 static const uint8_t vector_program[] = {
-    0x0A, 0x00, 0x02, 0x18,                            /* BEG, PLANC; MSA             */
-    0x89, 0xA1, 0x30, 0x01, 'B', 0x10                  /* LDI A1, REF B, END          */
+    0x0A, 0x00, 0x02, 0x18,           /* BEG, PLANC; MSA             */
+    0x89, 0xA1, 0x30, 0x01, 'B', 0x10 /* LDI A1, REF B, END          */
 };
 
 static void measured_fast_load_vector(void)
 {
     static const uint8_t want_p[] = {
-        0, 0, 0, 0, 0xA1,
-        0x08, 0x00, 0x00, 0x09,   /* REF B */
-        0xBB,                     /* B, loaded in the first pass */
-        0x08, 0x00, 0x00, 0x0E,   /* its REF A */
-        0xAA                      /* A, loaded in the second pass */
+        0,    0,    0,    0,    0xA1, 0x08, 0x00, 0x00, 0x09, /* REF B */
+        0xBB,                                                 /* B, loaded in the first pass */
+        0x08, 0x00, 0x00, 0x0E,                               /* its REF A */
+        0xAA                                                  /* A, loaded in the second pass */
     };
-    FILE    *msg = tmpfile();
-    char     text[32];
-    size_t   got;
+    FILE *msg = tmpfile();
+    char text[32];
+    size_t got;
     uint32_t v = 0;
 
     CHECK(msg != NULL);
@@ -717,11 +712,12 @@ static void measured_fast_load_vector(void)
     CHECK_HEX(v, A(011));
     CHECK(ndl_symbol_value(lk, "A", &v) == 1);
     CHECK_HEX(v, A(016));
-    CHECK(ndl_symbol_value(lk, "N", &v) == 0);  /* not wanted, not loaded */
+    CHECK(ndl_symbol_value(lk, "N", &v) == 0); /* not wanted, not loaded */
     done();
 
     /* The message in front of the vector, once per pass, with $ as a new line. */
-    if (msg != NULL) {
+    if (msg != NULL)
+    {
         rewind(msg);
         got = fread(text, 1, sizeof text - 1, msg);
         text[got] = '\0';
@@ -753,20 +749,23 @@ static void measured_fast_load_vector(void)
  */
 static void measured_module_that_ends_with_the_file(void)
 {
-    static const struct { const char *library; uint32_t program, data; } links[6] = {
-        { "NVEND", 014, 04 },  { "NVLDN", 014, 04 }, { "NVLDI2", 016, 04 },
-        { "NVREF", 022, 04 },  { "NVAPA", 022, 04 }, { "NVLDI3", 012, 012 }
-    };
-    size_t   nz_len = 0;
+    static const struct
+    {
+        const char *library;
+        uint32_t program, data;
+    } links[6] = {{"NVEND", 014, 04}, {"NVLDN", 014, 04}, {"NVLDI2", 016, 04},
+                  {"NVREF", 022, 04}, {"NVAPA", 022, 04}, {"NVLDI3", 012, 012}};
+    size_t nz_len = 0;
     uint8_t *nz = ntest_read_data("order/NZ.NRF", &nz_len);
     unsigned i;
 
     CHECK(nz != NULL);
-    for (i = 0; nz != NULL && i < 6; i++) {
-        char     path[64];
-        size_t   lib_len = 0, packed_len = 0, len;
+    for (i = 0; nz != NULL && i < 6; i++)
+    {
+        char path[64];
+        size_t lib_len = 0, packed_len = 0, len;
         uint8_t *lib, *packed, *file = NULL;
-        FILE    *f;
+        FILE *f;
 
         snprintf(path, sizeof path, "order/%s.NRF", links[i].library);
         lib = ntest_read_data(path, &lib_len);
@@ -775,32 +774,39 @@ static void measured_module_that_ends_with_the_file(void)
         CHECK(lib != NULL);
         CHECK(packed != NULL);
         lk = ndl_create(NULL, NULL);
-        if (lib != NULL && packed != NULL && lk != NULL) {
+        if (lib != NULL && packed != NULL && lk != NULL)
+        {
             /* made under nd500x: table segment 2, domain file segment 3 (ndlink's
              * default is SINTRAN III's 0 and 1, PLAN.md Q5) */
-            CHECK(ndl_set_linker_segments(lk, LIT_ND500X_TABLE_SEGMENT,
-                                          NDL_ND500X_FILE_SEGMENT) == 0);
+            CHECK(ndl_set_linker_segments(lk, LIT_ND500X_TABLE_SEGMENT, NDL_ND500X_FILE_SEGMENT) ==
+                  0);
             CHECK(ndl_load(lk, "NZ", nz, nz_len, NDL_LOAD) == 0);
             CHECK(ndl_load(lk, links[i].library, lib, lib_len, NDL_LOAD_LIBRARY) == 0);
             CHECK_HEX(ndl_program_address(lk), A(links[i].program));
             CHECK_HEX(ndl_data_address(lk), A(links[i].data));
             CHECK(ndl_close(lk, &dom) == 0);
-            len  = dom_file_size(&dom);
+            len = dom_file_size(&dom);
             file = (uint8_t *)malloc(len);
-            f    = tmpfile();
+            f = tmpfile();
             CHECK(file != NULL && f != NULL);
             if (file != NULL && f != NULL && dom_write(f, &dom) == 0 &&
-                (rewind(f), fread(file, 1, len, f)) == len) {
+                (rewind(f), fread(file, 1, len, f)) == len)
+            {
                 unsigned long diff = packed_differences(file, len, packed, packed_len, 3);
                 if (diff != 0)
-                    printf("    %s: %lu bytes are not the real linker's\n",
-                           links[i].library, diff);
+                {
+                    printf("    %s: %lu bytes are not the real linker's\n", links[i].library, diff);
+                }
                 CHECK(diff == 0);
-            } else {
+            }
+            else
+            {
                 CHECK(0);
             }
             if (f != NULL)
+            {
                 fclose(f);
+            }
         }
         done();
         free(file);
@@ -829,16 +835,19 @@ static void measured_module_that_ends_with_the_file(void)
  */
 static void measured_vector_entry_without_a_symbol(void)
 {
-    static const struct { const char *library, *program; uint32_t ends; } links[3] = {
-        { "NUONE", "NP", 06 }, { "NUTWO", "NZ", 013 }, { "NULAST", "NZ", 013 }
-    };
+    static const struct
+    {
+        const char *library, *program;
+        uint32_t ends;
+    } links[3] = {{"NUONE", "NP", 06}, {"NUTWO", "NZ", 013}, {"NULAST", "NZ", 013}};
     unsigned i;
 
-    for (i = 0; i < 3; i++) {
-        char     path[64];
-        size_t   prog_len = 0, lib_len = 0, packed_len = 0, len;
+    for (i = 0; i < 3; i++)
+    {
+        char path[64];
+        size_t prog_len = 0, lib_len = 0, packed_len = 0, len;
         uint8_t *prog, *lib, *packed, *file = NULL;
-        FILE    *f;
+        FILE *f;
 
         snprintf(path, sizeof path, "order/%s.NRF", links[i].program);
         prog = ntest_read_data(path, &prog_len);
@@ -848,31 +857,38 @@ static void measured_vector_entry_without_a_symbol(void)
         packed = ntest_read_data(path, &packed_len);
         CHECK(prog != NULL && lib != NULL && packed != NULL);
         lk = ndl_create(NULL, NULL);
-        if (prog != NULL && lib != NULL && packed != NULL && lk != NULL) {
+        if (prog != NULL && lib != NULL && packed != NULL && lk != NULL)
+        {
             /* made under nd500x: table segment 2, domain file segment 3 (ndlink's
              * default is SINTRAN III's 0 and 1, PLAN.md Q5) */
-            CHECK(ndl_set_linker_segments(lk, LIT_ND500X_TABLE_SEGMENT,
-                                          NDL_ND500X_FILE_SEGMENT) == 0);
+            CHECK(ndl_set_linker_segments(lk, LIT_ND500X_TABLE_SEGMENT, NDL_ND500X_FILE_SEGMENT) ==
+                  0);
             CHECK(ndl_load(lk, links[i].program, prog, prog_len, NDL_LOAD) == 0);
             CHECK(ndl_load(lk, links[i].library, lib, lib_len, NDL_LOAD_LIBRARY) == 0);
             CHECK_HEX(ndl_program_address(lk), A(links[i].ends));
             CHECK(ndl_close(lk, &dom) == 0);
-            len  = dom_file_size(&dom);
+            len = dom_file_size(&dom);
             file = (uint8_t *)malloc(len);
-            f    = tmpfile();
+            f = tmpfile();
             CHECK(file != NULL && f != NULL);
             if (file != NULL && f != NULL && dom_write(f, &dom) == 0 &&
-                (rewind(f), fread(file, 1, len, f)) == len) {
+                (rewind(f), fread(file, 1, len, f)) == len)
+            {
                 unsigned long diff = packed_differences(file, len, packed, packed_len, 3);
                 if (diff != 0)
-                    printf("    %s: %lu bytes are not the real linker's\n",
-                           links[i].library, diff);
+                {
+                    printf("    %s: %lu bytes are not the real linker's\n", links[i].library, diff);
+                }
                 CHECK(diff == 0);
-            } else {
+            }
+            else
+            {
                 CHECK(0);
             }
             if (f != NULL)
+            {
                 fclose(f);
+            }
         }
         done();
         free(file);
@@ -891,8 +907,8 @@ static void measured_vector_entry_without_a_symbol(void)
  */
 static void undefined_names_make_one_more_pass(void)
 {
-    FILE  *msg = tmpfile();
-    char   text[32];
+    FILE *msg = tmpfile();
+    char text[32];
     size_t got;
 
     begin_program(&w);
@@ -905,9 +921,10 @@ static void undefined_names_make_one_more_pass(void)
     CHECK(ndl_load(lk, "lib", vector_library, sizeof vector_library, NDL_LOAD_LIBRARY) == 0);
     CHECK(ndl_close(lk, &dom) == 0);
     CHECK_HEX(dom.undefined, 1);
-    CHECK_HEX(dom.program_size, 13);               /* 4, two places, the module of A */
+    CHECK_HEX(dom.program_size, 13); /* 4, two places, the module of A */
     done();
-    if (msg != NULL) {
+    if (msg != NULL)
+    {
         rewind(msg);
         got = fread(text, 1, sizeof text - 1, msg);
         text[got] = '\0';
@@ -927,17 +944,15 @@ static void undefined_names_make_one_more_pass(void)
 static void measured_lrf_is_ref(void)
 {
     static const uint8_t want_p[] = {
-        0, 0, 0, 0, 0x11,
-        0x08, 0x00, 0x00, 0x04,   /* LRF AA: defined, its value                    */
-        0x22,
-        0x00, 0x00, 0x00, 0x00,   /* LRF BB: not defined, the place waits          */
-        0x33
-    };
+        0,    0,    0,    0,    0x11,
+        0x08, 0x00, 0x00, 0x04,       /* LRF AA: defined, its value                    */
+        0x22, 0x00, 0x00, 0x00, 0x00, /* LRF BB: not defined, the place waits          */
+        0x33};
     const uint8_t *name;
-    unsigned       len;
-    int            data_symbol;
-    char           area;
-    uint32_t       offset;
+    unsigned len;
+    int data_symbol;
+    char area;
+    uint32_t offset;
 
     nw_reset(&w);
     nw_beg(&w, NRF_LANG_PLANC);
@@ -964,8 +979,8 @@ static void measured_lrf_is_ref(void)
  * printed "PLANC-LIB-F00" once for TRAP2). Here the program refers to A only. */
 static void one_pass_prints_the_message_once(void)
 {
-    FILE  *msg = tmpfile();
-    char   text[32];
+    FILE *msg = tmpfile();
+    char text[32];
     size_t got;
 
     begin_program(&w);
@@ -979,7 +994,8 @@ static void one_pass_prints_the_message_once(void)
     CHECK_HEX(dom.program_size, 9);
     CHECK_HEX(dom.program[8], 0xAA);
     done();
-    if (msg != NULL) {
+    if (msg != NULL)
+    {
         rewind(msg);
         got = fread(text, 1, sizeof text - 1, msg);
         text[got] = '\0';
@@ -997,12 +1013,12 @@ static void one_pass_prints_the_message_once(void)
  * B01 does (link.c, ndl_close; the real files are compared whole in test_oracle.c). */
 static void undefined_reference_is_counted_and_marked(void)
 {
-    uint8_t        header[DOM_HEADER_BYTES];
+    uint8_t header[DOM_HEADER_BYTES];
     const uint8_t *name = NULL;
-    unsigned       len = 0;
-    int            data_symbol = 9;
-    char           area = 0;
-    uint32_t       offset = 0;
+    unsigned len = 0;
+    int data_symbol = 9;
+    char area = 0;
+    uint32_t offset = 0;
 
     begin_program(&w);
     nw_ldi(&w, 2, 0);
@@ -1016,15 +1032,16 @@ static void undefined_reference_is_counted_and_marked(void)
     CHECK(len == 5 && name != NULL && memcmp(name, "#UTBY", 5) == 0);
     CHECK(data_symbol == 0);
     CHECK(area == 'P');
-    CHECK_HEX(offset, 6);                       /* "#UTBY.../pppp...6B P01" in the list */
+    CHECK_HEX(offset, 6); /* "#UTBY.../pppp...6B P01" in the list */
     CHECK(ndl_undefined_at(lk, 1, &name, &len, &data_symbol, &area, &offset) == 0);
     /* the place stays as it was loaded: nothing */
     CHECK_HEX(dom.program[6] | dom.program[7] | dom.program[8] | dom.program[9], 0);
     dom_build_header(&dom, header);
     /* a REF waits: the program part is marked, the data part is not (dom.c) */
     CHECK_HEX(header[DOM_OFF_SEGMENT_TABLE + DOM_SEGMENT_ENTRY + DOM_SEG_ATT + 1] & 1, 1);
-    CHECK_HEX(header[DOM_OFF_SEGMENT_TABLE + DOM_SEGMENT_ENTRY + DOM_SEGMENT_PART +
-                     DOM_SEG_ATT + 1] & 1, 0);
+    CHECK_HEX(
+        header[DOM_OFF_SEGMENT_TABLE + DOM_SEGMENT_ENTRY + DOM_SEGMENT_PART + DOM_SEG_ATT + 1] & 1,
+        0);
     done();
 }
 
@@ -1228,39 +1245,38 @@ static void illegal_files_stop_the_link(void)
 }
 
 const ntest_case link_cases[] = {
-    { "LDI and LDN load bytes", ldi_and_ldn_load_bytes },
-    { "close allocates the trap area", close_allocates_the_trap_area },
-    { "PMO, DMO, AJS move the pointers", pmo_dmo_ajs_move_the_pointers },
-    { "APA and ADA store addresses", apa_and_ada_store_addresses },
-    { "FMO and ADI patch loaded bytes", fmo_and_adi_patch_loaded_bytes },
-    { "ADI carries between bytes", adi_carries_between_bytes },
-    { "FMO in data mode patches data", fmo_in_data_mode_patches_data },
-    { "SLA sets the load address", sla_sets_the_load_address },
-    { "REP repeats one group", rep_repeats_one_group },
-    { "REP repeats compound groups", rep_repeats_compound_groups },
-    { "DEF and DDF values", def_and_ddf_values },
-    { "REF before and after DEF", ref_before_and_after_def },
-    { "DRF and DDF", drf_and_ddf },
-    { "RMV frees a name", rmv_frees_a_name },
-    { "MSA: the first one counts", msa_first_one_counts },
-    { "language mask", language_mask },
-    { "checksum is checked", checksum_is_checked },
-    { "checksum by hand", checksum_by_hand },
-    { "EOF ends the file", eof_ends_the_file },
-    { "measured: data alignment", measured_data_alignment },
-    { "measured: references across modules", measured_references },
-    { "LIB modules load only when wanted", lib_modules_load_only_when_wanted },
-    { "measured: fast load vector", measured_fast_load_vector },
-    { "measured: LRF is carried out as REF", measured_lrf_is_ref },
-    { "measured: a vector entry without a symbol", measured_vector_entry_without_a_symbol },
-    { "names left undefined make one more pass over a vector", undefined_names_make_one_more_pass },
-    { "measured: a module of a vector library that ends with the file, without END",
-      measured_module_that_ends_with_the_file },
-    { "one pass prints the message once", one_pass_prints_the_message_once },
-    { "undefined reference: counted, named, the domain marked",
-      undefined_reference_is_counted_and_marked },
-    { "no main start address", no_main_start_address },
-    { "open points stop the link", open_points_stop_the_link },
-    { "illegal files stop the link", illegal_files_stop_the_link },
-    { NULL, NULL }
-};
+    {"LDI and LDN load bytes", ldi_and_ldn_load_bytes},
+    {"close allocates the trap area", close_allocates_the_trap_area},
+    {"PMO, DMO, AJS move the pointers", pmo_dmo_ajs_move_the_pointers},
+    {"APA and ADA store addresses", apa_and_ada_store_addresses},
+    {"FMO and ADI patch loaded bytes", fmo_and_adi_patch_loaded_bytes},
+    {"ADI carries between bytes", adi_carries_between_bytes},
+    {"FMO in data mode patches data", fmo_in_data_mode_patches_data},
+    {"SLA sets the load address", sla_sets_the_load_address},
+    {"REP repeats one group", rep_repeats_one_group},
+    {"REP repeats compound groups", rep_repeats_compound_groups},
+    {"DEF and DDF values", def_and_ddf_values},
+    {"REF before and after DEF", ref_before_and_after_def},
+    {"DRF and DDF", drf_and_ddf},
+    {"RMV frees a name", rmv_frees_a_name},
+    {"MSA: the first one counts", msa_first_one_counts},
+    {"language mask", language_mask},
+    {"checksum is checked", checksum_is_checked},
+    {"checksum by hand", checksum_by_hand},
+    {"EOF ends the file", eof_ends_the_file},
+    {"measured: data alignment", measured_data_alignment},
+    {"measured: references across modules", measured_references},
+    {"LIB modules load only when wanted", lib_modules_load_only_when_wanted},
+    {"measured: fast load vector", measured_fast_load_vector},
+    {"measured: LRF is carried out as REF", measured_lrf_is_ref},
+    {"measured: a vector entry without a symbol", measured_vector_entry_without_a_symbol},
+    {"names left undefined make one more pass over a vector", undefined_names_make_one_more_pass},
+    {"measured: a module of a vector library that ends with the file, without END",
+     measured_module_that_ends_with_the_file},
+    {"one pass prints the message once", one_pass_prints_the_message_once},
+    {"undefined reference: counted, named, the domain marked",
+     undefined_reference_is_counted_and_marked},
+    {"no main start address", no_main_start_address},
+    {"open points stop the link", open_points_stop_the_link},
+    {"illegal files stop the link", illegal_files_stop_the_link},
+    {NULL, NULL}};

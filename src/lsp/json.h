@@ -29,18 +29,19 @@
 /* Text that grows as it is added to. `data` always ends with a NUL that is not counted
  * in `len` (after sbuf_init it is the empty string). If the memory runs out, `failed`
  * is set, the text stays as it was, and every later call does nothing. */
-typedef struct {
-    char  *data;
+typedef struct
+{
+    char *data;
     size_t len, cap;
-    int    failed;
+    int failed;
 } sbuf;
 
 void sbuf_init(sbuf *b);
 void sbuf_free(sbuf *b);
 void sbuf_add(sbuf *b, const char *text, size_t len);
-void sbuf_adds(sbuf *b, const char *text);              /* a C string */
+void sbuf_adds(sbuf *b, const char *text); /* a C string */
 void sbuf_addc(sbuf *b, char c);
-void sbuf_addf(sbuf *b, const char *format, ...);       /* as printf */
+void sbuf_addf(sbuf *b, const char *format, ...); /* as printf */
 /* Hands the text over to the caller (to be freed with free) and empties the buffer.
  * NULL if the buffer had failed. */
 char *sbuf_take(sbuf *b, size_t *len);
@@ -57,27 +58,34 @@ void json_write_cstring(sbuf *b, const char *text);
 
 #define JSON_MAX_DEPTH 100
 
-typedef enum {
-    JSON_NULL, JSON_BOOL, JSON_NUMBER, JSON_STRING, JSON_ARRAY, JSON_OBJECT
+typedef enum
+{
+    JSON_NULL,
+    JSON_BOOL,
+    JSON_NUMBER,
+    JSON_STRING,
+    JSON_ARRAY,
+    JSON_OBJECT
 } json_type;
 
 typedef struct json_value json_value;
-struct json_value {
-    json_type    type;
-    int          boolean;     /* JSON_BOOL: 0 or 1                                      */
-    double       number;      /* JSON_NUMBER                                            */
-    char        *string;      /* JSON_STRING: the text; JSON_NUMBER: as it was written  */
-    size_t       string_len;
-    json_value **items;       /* JSON_ARRAY: the elements; JSON_OBJECT: the values      */
-    char       **keys;        /* JSON_OBJECT: the key of each value                     */
-    size_t       count;
+struct json_value
+{
+    json_type type;
+    int boolean;   /* JSON_BOOL: 0 or 1                                      */
+    double number; /* JSON_NUMBER                                            */
+    char *string;  /* JSON_STRING: the text; JSON_NUMBER: as it was written  */
+    size_t string_len;
+    json_value **items; /* JSON_ARRAY: the elements; JSON_OBJECT: the values      */
+    char **keys;        /* JSON_OBJECT: the key of each value                     */
+    size_t count;
 };
 
 /* Reads one JSON text. Returns the value, to be freed with json_free, or NULL. When it
  * returns NULL, *error (if error is not NULL) points at a fixed text that says what was
  * wrong and *error_at (if not NULL) is the byte offset where reading stopped. */
 json_value *json_parse(const char *text, size_t len, const char **error, size_t *error_at);
-void        json_free(json_value *v);
+void json_free(json_value *v);
 
 /* The value of a key of an object, or NULL if v is not an object or has no such key. */
 const json_value *json_get(const json_value *v, const char *key);

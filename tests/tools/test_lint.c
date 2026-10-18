@@ -27,18 +27,33 @@
 /* ---- helpers ----------------------------------------------------------------------- */
 
 /* Runs the command with these arguments (after the program name; NULL ends the list). */
-static int run(sbuf *out, sbuf *err, const char *a1, const char *a2, const char *a3,
-               const char *a4, const char *a5)
+static int run(sbuf *out, sbuf *err, const char *a1, const char *a2, const char *a3, const char *a4,
+               const char *a5)
 {
     char *argv[7];
-    int   argc = 0;
+    int argc = 0;
 
     argv[argc++] = (char *)"planc --lint";
-    if (a1) argv[argc++] = (char *)a1;
-    if (a2) argv[argc++] = (char *)a2;
-    if (a3) argv[argc++] = (char *)a3;
-    if (a4) argv[argc++] = (char *)a4;
-    if (a5) argv[argc++] = (char *)a5;
+    if (a1)
+    {
+        argv[argc++] = (char *)a1;
+    }
+    if (a2)
+    {
+        argv[argc++] = (char *)a2;
+    }
+    if (a3)
+    {
+        argv[argc++] = (char *)a3;
+    }
+    if (a4)
+    {
+        argv[argc++] = (char *)a4;
+    }
+    if (a5)
+    {
+        argv[argc++] = (char *)a5;
+    }
     argv[argc] = NULL;
     sbuf_init(out);
     sbuf_init(err);
@@ -61,8 +76,12 @@ static size_t count_id(const lint_findings *f, const char *id)
 {
     size_t i, n = 0;
     for (i = 0; i < f->n; i++)
+    {
         if (strcmp(f->v[i].id, id) == 0)
+        {
             n++;
+        }
+    }
     return n;
 }
 
@@ -71,23 +90,25 @@ static const lint_finding *nth_id(const lint_findings *f, const char *id, size_t
 {
     size_t i;
     for (i = 0; i < f->n; i++)
+    {
         if (strcmp(f->v[i].id, id) == 0 && n-- == 0)
+        {
             return &f->v[i];
+        }
+    }
     return NULL;
 }
 
 /* A small program around the given statements. The statements start on line 6. */
 static char *program(const char *statements)
 {
-    static const char head[] =
-        "MODULE t\n"
-        "INTEGER ARRAY : stack(0:200)\n"
-        "INTEGER : a, b\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n";
-    static const char tail[] =
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char head[] = "MODULE t\n"
+                               "INTEGER ARRAY : stack(0:200)\n"
+                               "INTEGER : a, b\n"
+                               "PROGRAM : main\n"
+                               "INISTACK stack\n";
+    static const char tail[] = "ENDROUTINE\n"
+                               "ENDMODULE\n";
     sbuf b;
 
     sbuf_init(&b);
@@ -102,11 +123,11 @@ static char *program(const char *statements)
 /* Compares the output of the command for one probe with its .diag file. */
 static void compare_probe(const char *name)
 {
-    char   path[1024], diag_path[1024];
-    sbuf   out, err;
-    char  *diag;
+    char path[1024], diag_path[1024];
+    sbuf out, err;
+    char *diag;
     size_t diag_len = 0;
-    int    status, real_errors = 0;
+    int status, real_errors = 0;
     const char *want, *got;
 
     snprintf(path, sizeof path, "%s/oracle/lex/%s.PLNC", TOOLS_TEST_DATA_DIR, name);
@@ -114,33 +135,44 @@ static void compare_probe(const char *name)
     diag = tool_read_file(diag_path, &diag_len);
     CHECK(diag != NULL);
     if (diag == NULL)
+    {
         return;
+    }
     status = run(&out, &err, path, NULL, NULL, NULL, NULL);
     CHECK_STR(err.data, "");
 
     got = out.data;
-    for (want = diag; want != NULL && *want; want = strchr(want, '\n'), want += want ? 1 : 0) {
+    for (want = diag; want != NULL && *want; want = strchr(want, '\n'), want += want ? 1 : 0)
+    {
         const char *eol = strchr(want, '\n');
         const char *stars, *dash, *text_end;
-        char        expect_head[1100], expect_tail[400];
+        char expect_head[1100], expect_tail[400];
         const char *got_eol;
-        int         is_error;
-        size_t      n;
+        int is_error;
+        size_t n;
 
         if (eol == NULL)
+        {
             eol = want + strlen(want);
+        }
         /* Only the message lines: "<line>[/ROUTINE]  *** ERROR   - <text>". */
         stars = strstr(want, "*** ");
         if (stars == NULL || stars > eol)
+        {
             continue;
+        }
         dash = strstr(stars, " - ");
         if (dash == NULL || dash > eol)
+        {
             continue;
+        }
         is_error = stars[4] == 'E';
         real_errors += is_error;
         text_end = eol;
         while (text_end > dash + 3 && (text_end[-1] == '\r' || text_end[-1] == ' '))
+        {
             text_end--;
+        }
 
         snprintf(expect_head, sizeof expect_head, "%s:%d:", path, atoi(want));
         snprintf(expect_tail, sizeof expect_tail, ": %s: %.*s [C", is_error ? "error" : "warning",
@@ -148,25 +180,31 @@ static void compare_probe(const char *name)
 
         /* Our next line: the head, the column (digits), the tail, three digits, "]". */
         got_eol = strchr(got, '\n');
-        if (got_eol == NULL) {
+        if (got_eol == NULL)
+        {
             printf("    %s: the real compiler has a message we do not print: %.*s\n", name,
                    (int)(eol - want), want);
             ttest_failed_checks++;
             break;
         }
         n = strlen(expect_head);
-        if (strncmp(got, expect_head, n) != 0) {
+        if (strncmp(got, expect_head, n) != 0)
+        {
             printf("    %s: got \"%.*s\", want it to start with \"%s\"\n", name,
                    (int)(got_eol - got), got, expect_head);
             ttest_failed_checks++;
-        } else {
+        }
+        else
+        {
             const char *p = got + n;
-            size_t      m = strlen(expect_tail);
+            size_t m = strlen(expect_tail);
             CHECK(*p >= '1' && *p <= '9');
             while (*p >= '0' && *p <= '9')
+            {
                 p++;
-            if (strncmp(p, expect_tail, m) != 0 || p + m + 5 != got_eol + 1 ||
-                p[m + 3] != ']') {
+            }
+            if (strncmp(p, expect_tail, m) != 0 || p + m + 5 != got_eol + 1 || p[m + 3] != ']')
+            {
                 printf("    %s: got \"%.*s\", want it to end with \"%sNNN]\"\n", name,
                        (int)(got_eol - got), got, expect_tail);
                 ttest_failed_checks++;
@@ -174,7 +212,8 @@ static void compare_probe(const char *name)
         }
         got = got_eol + 1;
     }
-    if (*got != 0) {
+    if (*got != 0)
+    {
         printf("    %s: we print a line the real compiler does not have: %s", name, got);
         ttest_failed_checks++;
     }
@@ -191,10 +230,10 @@ static void compare_probe(const char *name)
  * written down; pick others. */
 static void probes_print_what_the_real_compiler_says(void)
 {
-    compare_probe("LEX06");     /* a warning: IDENTIFIER ALREADY SPECIFIED/DECLARED */
-    compare_probe("LEX07");     /* ILLEGAL SYNTAX "." */
-    compare_probe("LEX08");     /* ILLEGAL OPERAND FOR STORE OPERATOR "ZZZ" */
-    compare_probe("LEX10");     /* no message at all */
+    compare_probe("LEX06"); /* a warning: IDENTIFIER ALREADY SPECIFIED/DECLARED */
+    compare_probe("LEX07"); /* ILLEGAL SYNTAX "." */
+    compare_probe("LEX08"); /* ILLEGAL OPERAND FOR STORE OPERATOR "ZZZ" */
+    compare_probe("LEX10"); /* no message at all */
     compare_probe("LEX21");
     compare_probe("LEX23");
     compare_probe("LEX32");
@@ -217,18 +256,19 @@ static void exact_text_line(void)
 
 static void json_format(void)
 {
-    char              path[1024];
-    sbuf              out, err;
-    json_value       *v;
+    char path[1024];
+    sbuf out, err;
+    json_value *v;
     const json_value *o;
-    long              n = 0;
+    long n = 0;
 
     /* LEX08, line 7: "1 =: a <many blanks> ; 2 =: b ; 3 =: zzz". */
     snprintf(path, sizeof path, "%s/oracle/lex/LEX08.PLNC", TOOLS_TEST_DATA_DIR);
     CHECK_INT(run(&out, &err, "--format", "json", path, NULL, NULL), 1);
     v = json_parse(out.data, out.len, NULL, NULL);
     CHECK(v != NULL && v->type == JSON_ARRAY);
-    if (v != NULL && v->type == JSON_ARRAY) {
+    if (v != NULL && v->type == JSON_ARRAY)
+    {
         CHECK_INT(v->count, 1);
         o = v->count ? v->items[0] : NULL;
         CHECK_STR(json_str(json_get(o, "file")), path);
@@ -241,8 +281,7 @@ static void json_format(void)
         CHECK_INT(n, 93);
         CHECK_STR(json_str(json_get(o, "severity")), "error");
         CHECK_STR(json_str(json_get(o, "id")), "C011");
-        CHECK_STR(json_str(json_get(o, "text")),
-                  "ILLEGAL OPERAND FOR STORE OPERATOR \"ZZZ\"");
+        CHECK_STR(json_str(json_get(o, "text")), "ILLEGAL OPERAND FOR STORE OPERATOR \"ZZZ\"");
         o = json_get(o, "fromCompiler");
         CHECK(o != NULL && o->type == JSON_BOOL && o->boolean == 1);
     }
@@ -368,7 +407,7 @@ static void include_directories(void)
     snprintf(want, sizeof want, "%s:2:1: error: ", path);
     CHECK(strncmp(out.data, want, strlen(want)) == 0);
     CHECK(strstr(out.data, "(lib)tdefs") != NULL);
-    CHECK(strstr(out.data, "[F1003]") != NULL);     /* PLANC_D_INCLUDE_NOT_FOUND */
+    CHECK(strstr(out.data, "[F1003]") != NULL); /* PLANC_D_INCLUDE_NOT_FOUND */
     sbuf_free(&out);
     sbuf_free(&err);
 
@@ -393,10 +432,10 @@ static void include_directories(void)
  * are MISPLACED STATEMENT - three more findings, as in probe tests/oracle/pre/PRE04. */
 static void diagnostic_in_an_included_file(void)
 {
-    char          path[1024], dir[1024], want[1200];
-    char         *text;
-    size_t        len = 0;
-    tool_files    files;
+    char path[1024], dir[1024], want[1200];
+    char *text;
+    size_t len = 0;
+    tool_files files;
     lint_findings found;
 
     snprintf(path, sizeof path, "%s/tools/data/INCBAD.PLNC", TOOLS_TEST_DATA_DIR);
@@ -404,13 +443,16 @@ static void diagnostic_in_an_included_file(void)
     text = tool_read_file(path, &len);
     CHECK(text != NULL);
     if (text == NULL)
+    {
         return;
+    }
     tool_files_init(&files);
     tool_files_add_dir(&files, dir);
     lint_findings_init(&found);
     CHECK(lint_analyse(path, text, len, &files, 0, &found));
     CHECK_INT(found.n, 4);
-    if (found.n == 4) {
+    if (found.n == 4)
+    {
         const lint_finding *f = &found.v[0];
         CHECK_STR(found.v[1].text, "MISPLACED STATEMENT \"INISTACK\"");
         snprintf(want, sizeof want, "%s/BADSYM.SYMB", dir);
@@ -419,10 +461,10 @@ static void diagnostic_in_an_included_file(void)
         CHECK_STR(f->text, "ILLEGAL CHARACTER");
         CHECK_INT(f->line, 2);
         CHECK_INT(f->in_source, 0);
-        CHECK_INT(f->src_line, 3);          /* the $INCLUDE line */
-        CHECK_INT(f->src_column, 3);        /* after the two blanks */
+        CHECK_INT(f->src_line, 3);   /* the $INCLUDE line */
+        CHECK_INT(f->src_column, 3); /* after the two blanks */
         CHECK_INT(f->src_end_line, 3);
-        CHECK_INT(f->src_end_column, 18);   /* just after "$INCLUDE badsym" */
+        CHECK_INT(f->src_end_column, 18); /* just after "$INCLUDE badsym" */
     }
     lint_findings_free(&found);
     tool_files_free(&files);
@@ -434,7 +476,7 @@ static void diagnostic_in_an_included_file(void)
 static void end_positions(void)
 {
     static const char text[] = "ab\r\ncd\nef\rgh";
-    uint32_t          el = 0, ec = 0;
+    uint32_t el = 0, ec = 0;
 
     /* Inside one line. */
     tool_end_position(text, sizeof text - 1, 0, 2, 1, 1, &el, &ec);
@@ -459,39 +501,44 @@ static void end_positions(void)
 /* L001: slang in a comment. */
 static void rule_l001_comment_words(void)
 {
-    char               *text = program("1 =: a % this hosed it, Wedged twice\n"
-                                       "% clobbered\n"
-                                       "% wedgedx and unhosed are other words\n"
-                                       "OUTPUT(1,'A9','wedged $')\n");
-    lint_findings       found;
+    char *text = program("1 =: a % this hosed it, Wedged twice\n"
+                         "% clobbered\n"
+                         "% wedgedx and unhosed are other words\n"
+                         "OUTPUT(1,'A9','wedged $')\n");
+    lint_findings found;
     const lint_finding *f;
 
     CHECK(text != NULL);
     if (text == NULL)
+    {
         return;
+    }
     analyse(text, &found);
     /* Three: not the words that only start or end like one, and not the string. */
     CHECK_INT(found.n, 3);
     CHECK_INT(count_id(&found, "L001"), 3);
     f = nth_id(&found, "L001", 0);
-    if (f != NULL) {
+    if (f != NULL)
+    {
         CHECK_INT(f->severity, PLANC_SEV_WARNING);
         CHECK_INT(f->from_compiler, 0);
         CHECK_STR(f->file, "T.PLNC");
         CHECK_INT(f->line, 6);
-        CHECK_INT(f->column, 15);           /* the h of "hosed" */
+        CHECK_INT(f->column, 15); /* the h of "hosed" */
         CHECK_INT(f->end_line, 6);
         CHECK_INT(f->end_column, 20);
         CHECK(strstr(f->text, "\"hosed\"") != NULL);
     }
     f = nth_id(&found, "L001", 1);
-    if (f != NULL) {
+    if (f != NULL)
+    {
         CHECK_INT(f->line, 6);
-        CHECK_INT(f->column, 25);           /* "Wedged": letters compared without case */
+        CHECK_INT(f->column, 25); /* "Wedged": letters compared without case */
         CHECK(strstr(f->text, "\"wedged\"") != NULL);
     }
     f = nth_id(&found, "L001", 2);
-    if (f != NULL) {
+    if (f != NULL)
+    {
         CHECK_INT(f->line, 7);
         CHECK_INT(f->column, 3);
         CHECK(strstr(f->text, "\"clobbered\"") != NULL);
@@ -510,30 +557,33 @@ static void rule_l001_comment_words(void)
  * printed text is in that table and nowhere in the tests. */
 static void rule_l002_l003_field_width(void)
 {
-    char               *text = program("OUTPUT(1,'AL3','HELLO')\n"     /*  6: L002 */
-                                       "OUTPUT(1,'A3','HELLO')\n"      /*  7: L002 */
-                                       "OUTPUT(1,'AL9','AB$')\n"       /*  8: L003 */
-                                       "OUTPUT(1,'AL9','ABC')\n"       /*  9: fills, fine */
-                                       "OUTPUT(1,'AL5','HELLO')\n"     /* 10: fits */
-                                       "OUTPUT(1,'A9','AB$')\n"        /* 11: 'A' fills in front */
-                                       "OUTPUT(1,'AR2','HELLO')\n"     /* 12: 'AR' is not judged */
-                                       "OUTPUT(a+(1),'AL2','it''s')\n" /* 13: L002, 4 characters */
-                                       "OUTPUT(1,'I8',a)\n"            /* 14: not a text field */
-                                       "IF a = 1 THEN OUTPUT(1,'A1','NO') ENDIF\n"); /* 15: L002 */
-    lint_findings       found;
+    char *text = program("OUTPUT(1,'AL3','HELLO')\n"                   /*  6: L002 */
+                         "OUTPUT(1,'A3','HELLO')\n"                    /*  7: L002 */
+                         "OUTPUT(1,'AL9','AB$')\n"                     /*  8: L003 */
+                         "OUTPUT(1,'AL9','ABC')\n"                     /*  9: fills, fine */
+                         "OUTPUT(1,'AL5','HELLO')\n"                   /* 10: fits */
+                         "OUTPUT(1,'A9','AB$')\n"                      /* 11: 'A' fills in front */
+                         "OUTPUT(1,'AR2','HELLO')\n"                   /* 12: 'AR' is not judged */
+                         "OUTPUT(a+(1),'AL2','it''s')\n"               /* 13: L002, 4 characters */
+                         "OUTPUT(1,'I8',a)\n"                          /* 14: not a text field */
+                         "IF a = 1 THEN OUTPUT(1,'A1','NO') ENDIF\n"); /* 15: L002 */
+    lint_findings found;
     const lint_finding *f;
 
     CHECK(text != NULL);
     if (text == NULL)
+    {
         return;
+    }
     analyse(text, &found);
     CHECK_INT(found.n, 5);
     CHECK_INT(count_id(&found, "L002"), 4);
     CHECK_INT(count_id(&found, "L003"), 1);
     f = nth_id(&found, "L002", 0);
-    if (f != NULL) {
+    if (f != NULL)
+    {
         CHECK_INT(f->line, 6);
-        CHECK_INT(f->column, 10);           /* the format string, with its quote */
+        CHECK_INT(f->column, 10); /* the format string, with its quote */
         CHECK_INT(f->end_column, 15);
         CHECK_INT(f->severity, PLANC_SEV_WARNING);
         CHECK_STR(f->text, "the field 'AL3' is 3 wide and the string after it is 5 "
@@ -541,18 +591,24 @@ static void rule_l002_l003_field_width(void)
     }
     f = nth_id(&found, "L002", 1);
     if (f != NULL)
+    {
         CHECK_INT(f->line, 7);
+    }
     f = nth_id(&found, "L002", 2);
-    if (f != NULL) {
+    if (f != NULL)
+    {
         CHECK_INT(f->line, 13);
         CHECK_INT(f->column, 14);
-        CHECK(strstr(f->text, "is 4 characters") != NULL);     /* '' is one character */
+        CHECK(strstr(f->text, "is 4 characters") != NULL); /* '' is one character */
     }
     f = nth_id(&found, "L002", 3);
     if (f != NULL)
+    {
         CHECK_INT(f->line, 15);
+    }
     f = nth_id(&found, "L003", 0);
-    if (f != NULL) {
+    if (f != NULL)
+    {
         CHECK_INT(f->line, 8);
         CHECK_INT(f->column, 10);
         CHECK_STR(f->text, "the field 'AL9' is 9 wide and the string after it is 3 "
@@ -570,25 +626,30 @@ static void rule_l002_l003_field_width(void)
  * the real compiler's scanner (probes LEX87, LEX88). */
 static void rule_l002_long_field_text(void)
 {
-    char                stmt[400], want_end[] = "' is 3 wide and the string after it is 5 "
-                                                "characters - only the first 3 are printed";
-    char               *text;
-    lint_findings       found;
+    char stmt[400], want_end[] = "' is 3 wide and the string after it is 5 "
+                                 "characters - only the first 3 are printed";
+    char *text;
+    lint_findings found;
     const lint_finding *f;
-    size_t              n = 0, i;
+    size_t n = 0, i;
 
     n += (size_t)snprintf(stmt + n, sizeof stmt - n, "OUTPUT(1,'AL");
     for (i = 0; i < 135; i++)
+    {
         stmt[n++] = '0';
+    }
     snprintf(stmt + n, sizeof stmt - n, "3','HELLO')\n");
     text = program(stmt);
     CHECK(text != NULL);
     if (text == NULL)
+    {
         return;
+    }
     analyse(text, &found);
     CHECK_INT(count_id(&found, "L002"), 1);
     f = nth_id(&found, "L002", 0);
-    if (f != NULL) {
+    if (f != NULL)
+    {
         size_t len = strlen(f->text), wl = strlen(want_end);
         CHECK(strncmp(f->text, "the field 'AL000", 16) == 0);
         CHECK(len > wl && strcmp(f->text + len - wl, want_end) == 0);
@@ -610,22 +671,21 @@ static void rule_l002_long_field_text(void)
  * must still be 0. */
 static void field_width_rules_keep_off_a_program_s_own_output(void)
 {
-    static const char own[] =
-        "MODULE t\n"
-        "INTEGER ARRAY : stack(0:200)\n"
-        "INTEGER : a\n"
-        "ROUTINE VOID,VOID (INTEGER,BYTES,BYTES) : output(d,f,t)\n"
-        "d =: a\n"
-        "ENDROUTINE\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n"
-        "output(1,'AL3','HELLO')\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
-    char          path[1024], dir[1024];
-    char         *text;
-    size_t        len = 0;
-    tool_files    files;
+    static const char own[] = "MODULE t\n"
+                              "INTEGER ARRAY : stack(0:200)\n"
+                              "INTEGER : a\n"
+                              "ROUTINE VOID,VOID (INTEGER,BYTES,BYTES) : output(d,f,t)\n"
+                              "d =: a\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "output(1,'AL3','HELLO')\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    char path[1024], dir[1024];
+    char *text;
+    size_t len = 0;
+    tool_files files;
     lint_findings found;
 
     analyse(own, &found);
@@ -638,7 +698,9 @@ static void field_width_rules_keep_off_a_program_s_own_output(void)
     text = tool_read_file(path, &len);
     CHECK(text != NULL);
     if (text == NULL)
+    {
         return;
+    }
     tool_files_init(&files);
     tool_files_add_dir(&files, dir);
     lint_findings_init(&found);
@@ -663,17 +725,20 @@ static void field_width_rules_keep_off_a_program_s_own_output(void)
  * the front end. */
 static void findings_are_in_line_order(void)
 {
-    char         *text = program("% munged\n"                  /* 6: L001 */
-                                 "1 =: zzz\n"                  /* 7: C011 */
-                                 "OUTPUT(1,'A1','NO')\n");     /* 8: L002 */
+    char *text = program("% munged\n"              /* 6: L001 */
+                         "1 =: zzz\n"              /* 7: C011 */
+                         "OUTPUT(1,'A1','NO')\n"); /* 8: L002 */
     lint_findings found;
 
     CHECK(text != NULL);
     if (text == NULL)
+    {
         return;
+    }
     analyse(text, &found);
     CHECK_INT(found.n, 3);
-    if (found.n == 3) {
+    if (found.n == 3)
+    {
         CHECK_STR(found.v[0].id, "L001");
         CHECK_STR(found.v[1].id, "C011");
         CHECK_INT(found.v[1].severity, PLANC_SEV_ERROR);
@@ -690,10 +755,10 @@ static void findings_are_in_line_order(void)
  * that the COMPILER gives up the same way (planc_options.max_chained_illegal_characters;
  * planc sets 4) and that the linter and the language server do not: they report every
  * one (PLAN.md "Decided by Ronny" item 2; docs/measurements/lexer-2026-10-11.md). */
-#define CHAIN_SOURCE                                                               \
-    "MODULE lex65\nINTEGER ARRAY : stack(0:200)\nINTEGER : a, b\n"                 \
-    "PROGRAM : main\nINISTACK stack\n"                                             \
-    "9B =: b\n9B =: b\n9B =: b\n9B =: b\n9B =: b\n9B =: b\n"                       \
+#define CHAIN_SOURCE                                                                               \
+    "MODULE lex65\nINTEGER ARRAY : stack(0:200)\nINTEGER : a, b\n"                                 \
+    "PROGRAM : main\nINISTACK stack\n"                                                             \
+    "9B =: b\n9B =: b\n9B =: b\n9B =: b\n9B =: b\n9B =: b\n"                                       \
     "1 =: a\n2 =: b\n3 =: a\nENDROUTINE\nENDMODULE\n"
 
 /* BUGS.md A15 (closed 2026-10-12): the test that was missing. The linter reports all six
@@ -705,41 +770,42 @@ static void findings_are_in_line_order(void)
 static void reports_past_four_chained_illegal_characters(void)
 {
     lint_findings found;
-    char  path[1024];
-    sbuf  out, err;
+    char path[1024];
+    sbuf out, err;
     const char *at;
     size_t lines = 0;
 
     analyse(CHAIN_SOURCE, &found);
-    CHECK_INT(count_id(&found, "C001"), 6);          /* PLANC_D_ILLEGAL_CHARACTER */
+    CHECK_INT(count_id(&found, "C001"), 6); /* PLANC_D_ILLEGAL_CHARACTER */
     lint_findings_free(&found);
 
     snprintf(path, sizeof path, "%s/oracle/lex/LEX65.PLNC", TOOLS_TEST_DATA_DIR);
     CHECK_INT(run(&out, &err, path, NULL, NULL, NULL, NULL), 1);
     for (at = out.data; at && (at = strstr(at, "ILLEGAL CHARACTER")) != NULL; at++)
+    {
         lines++;
+    }
     CHECK_INT(lines, 6);
     sbuf_free(&out);
     sbuf_free(&err);
 }
 
 const ttest_case lint_cases[] = {
-    { "lint.reports_past_four_chained_illegal_characters",
-      reports_past_four_chained_illegal_characters },
-    { "lint.probes_print_what_the_real_compiler_says", probes_print_what_the_real_compiler_says },
-    { "lint.exact_text_line", exact_text_line },
-    { "lint.json_format", json_format },
-    { "lint.exit_status_and_arguments", exit_status_and_arguments },
-    { "lint.include_names_become_host_names", include_names_become_host_names },
-    { "lint.directory_of_a_path", directory_of_a_path },
-    { "lint.include_directories", include_directories },
-    { "lint.diagnostic_in_an_included_file", diagnostic_in_an_included_file },
-    { "lint.end_positions", end_positions },
-    { "lint.rule_l001_comment_words", rule_l001_comment_words },
-    { "lint.rule_l002_l003_field_width", rule_l002_l003_field_width },
-    { "lint.rule_l002_long_field_text", rule_l002_long_field_text },
-    { "lint.field_width_rules_keep_off_a_program_s_own_output",
-      field_width_rules_keep_off_a_program_s_own_output },
-    { "lint.findings_are_in_line_order", findings_are_in_line_order },
-    { NULL, NULL }
-};
+    {"lint.reports_past_four_chained_illegal_characters",
+     reports_past_four_chained_illegal_characters},
+    {"lint.probes_print_what_the_real_compiler_says", probes_print_what_the_real_compiler_says},
+    {"lint.exact_text_line", exact_text_line},
+    {"lint.json_format", json_format},
+    {"lint.exit_status_and_arguments", exit_status_and_arguments},
+    {"lint.include_names_become_host_names", include_names_become_host_names},
+    {"lint.directory_of_a_path", directory_of_a_path},
+    {"lint.include_directories", include_directories},
+    {"lint.diagnostic_in_an_included_file", diagnostic_in_an_included_file},
+    {"lint.end_positions", end_positions},
+    {"lint.rule_l001_comment_words", rule_l001_comment_words},
+    {"lint.rule_l002_l003_field_width", rule_l002_l003_field_width},
+    {"lint.rule_l002_long_field_text", rule_l002_long_field_text},
+    {"lint.field_width_rules_keep_off_a_program_s_own_output",
+     field_width_rules_keep_off_a_program_s_own_output},
+    {"lint.findings_are_in_line_order", findings_are_in_line_order},
+    {NULL, NULL}};

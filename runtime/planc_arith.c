@@ -42,8 +42,14 @@ static uint32_t low(int size, uint32_t v)
 }
 
 /* The most negative and the largest value of the data type. */
-static int32_t lowest(int size) { return size == 1 ? -128 : size == 2 ? -32768 : INT32_MIN; }
-static int32_t highest(int size) { return size == 1 ? 127 : size == 2 ? 32767 : INT32_MAX; }
+static int32_t lowest(int size)
+{
+    return size == 1 ? -128 : size == 2 ? -32768 : INT32_MIN;
+}
+static int32_t highest(int size)
+{
+    return size == 1 ? 127 : size == 2 ? 32767 : INT32_MAX;
+}
 
 /* A value with a sign back into a register: two's complement, done on unsigned numbers
  * so that no step can overflow a signed C type. */
@@ -68,10 +74,14 @@ uint32_t planc_div(int size, uint32_t a, uint32_t b)
 {
     int32_t x = with_sign(size, a), y = with_sign(size, b);
     if (y == 0)
+    {
         return reg(size, x < 0 ? lowest(size) : x > 0 ? highest(size) : 0);
+    }
     if (y == -1 && x == lowest(size))
+    {
         return reg(size, lowest(size));
-    return reg(size, x / y);            /* C99 6.5.5: cut towards 0, as the machine */
+    }
+    return reg(size, x / y); /* C99 6.5.5: cut towards 0, as the machine */
 }
 
 /*
@@ -85,8 +95,10 @@ uint32_t planc_mod(int size, uint32_t a, uint32_t b)
 {
     int32_t x = with_sign(size, a), y = with_sign(size, b);
     if (y == 0 || y == -1)
-        return 0;                       /* x MOD -1 is 0 for every x */
-    return reg(size, x % y);            /* C99 6.5.5: the sign of the dividend */
+    {
+        return 0; /* x MOD -1 is 0 for every x */
+    }
+    return reg(size, x % y); /* C99 6.5.5: the sign of the dividend */
 }
 
 /*
@@ -106,7 +118,9 @@ uint32_t planc_udiv(int size, uint32_t a, uint32_t b)
 {
     uint32_t x = low(size, a), y = low(size, b);
     if (y == 0)
+    {
         return x ? 0xFFFFFFFFu : 0u;
+    }
     return x / y;
 }
 
@@ -134,17 +148,25 @@ uint32_t planc_ixi(int size, uint32_t i, uint32_t j)
 {
     int32_t base = with_sign(size, i), n = with_sign(size, j);
     uint32_t factor, result = 1u, left;
-    if (n < 0) {
+    if (n < 0)
+    {
         if (base == 1)
+        {
             return reg(size, 1);
+        }
         if (base == -1)
+        {
             return reg(size, (n % 2) ? -1 : 1);
+        }
         return 0u;
     }
     factor = reg(4, base);
-    for (left = (uint32_t)n; left; left >>= 1) {
+    for (left = (uint32_t)n; left; left >>= 1)
+    {
         if (left & 1u)
+        {
             result *= factor;
+        }
         factor *= factor;
     }
     return low(size, result);
@@ -169,11 +191,17 @@ uint32_t planc_sha(int size, uint32_t v, uint32_t count)
     int bits = 8 * size;
     uint32_t x = low(size, v);
     if (c >= bits || c <= -bits)
-        return v;                       /* not shifted; the register is not written */
+    {
+        return v; /* not shifted; the register is not written */
+    }
     if (c >= 0)
+    {
         return low(size, x << c);
-    if (with_sign(size, v) < 0)         /* ones come in from the top */
+    }
+    if (with_sign(size, v) < 0) /* ones come in from the top */
+    {
         return low(size, ~((~reg(4, with_sign(size, v))) >> (-c)));
+    }
     return x >> (-c);
 }
 
@@ -193,9 +221,13 @@ uint32_t planc_shl(int size, uint32_t v, uint32_t count)
     int bits = 8 * size;
     uint32_t x = low(size, v);
     if (c >= bits || c <= -bits)
-        return v;                       /* not shifted; the register is not written */
+    {
+        return v; /* not shifted; the register is not written */
+    }
     if (c >= 0)
+    {
         return low(size, x << c);
+    }
     return x >> (-c);
 }
 

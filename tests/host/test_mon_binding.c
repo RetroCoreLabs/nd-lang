@@ -26,13 +26,15 @@
 
 static int failures, checks;
 
-#define CHECK(cond)                                                              \
-    do {                                                                         \
-        checks++;                                                                \
-        if (!(cond)) {                                                           \
-            failures++;                                                          \
-            printf("FAILED line %d: %s\n", __LINE__, #cond);                     \
-        }                                                                        \
+#define CHECK(cond)                                                                                \
+    do                                                                                             \
+    {                                                                                              \
+        checks++;                                                                                  \
+        if (!(cond))                                                                               \
+        {                                                                                          \
+            failures++;                                                                            \
+            printf("FAILED line %d: %s\n", __LINE__, #cond);                                       \
+        }                                                                                          \
     } while (0)
 
 /* ---- what the runtime sent to the terminal, and what the terminal sends ------------- */
@@ -43,7 +45,9 @@ static size_t nseen;
 static void catch_byte(uint8_t byte)
 {
     if (nseen + 1 < sizeof seen)
+    {
         seen[nseen++] = (char)byte;
+    }
     seen[nseen] = 0;
 }
 
@@ -59,7 +63,9 @@ static const char *typed = "";
 static int next_typed(void)
 {
     if (!*typed)
+    {
         return -1;
+    }
     return (unsigned char)*typed++;
 }
 
@@ -75,24 +81,26 @@ static void on_stop(const char *why)
     longjmp(back, 1);
 }
 
-#define MUST_STOP(statement)                                                     \
-    do {                                                                         \
-        stopped[0] = 0;                                                          \
-        if (setjmp(back) == 0) {                                                 \
-            statement;                                                           \
-            checks++;                                                            \
-            failures++;                                                          \
-            printf("FAILED line %d: the program was not stopped\n", __LINE__);   \
-        }                                                                        \
+#define MUST_STOP(statement)                                                                       \
+    do                                                                                             \
+    {                                                                                              \
+        stopped[0] = 0;                                                                            \
+        if (setjmp(back) == 0)                                                                     \
+        {                                                                                          \
+            statement;                                                                             \
+            checks++;                                                                              \
+            failures++;                                                                            \
+            printf("FAILED line %d: the program was not stopped\n", __LINE__);                     \
+        }                                                                                          \
     } while (0)
 
 /* ---- a PLANC caller ------------------------------------------------------------------ */
 
-static uint32_t area;                   /* storage of the test "program"                */
-#define CALLER (area)                   /* the frame of the caller                      */
-#define FRAME (area + 256u)             /* where the frame of #MON_P comes to lie       */
-#define CELL(i) (area + 4096u + 4u * (uint32_t)(i))     /* words of data                */
-#define TEXT (area + 6000u)             /* bytes of data                                */
+static uint32_t area;         /* storage of the test "program"                */
+#define CALLER  (area)        /* the frame of the caller                      */
+#define FRAME   (area + 256u) /* where the frame of #MON_P comes to lie       */
+#define CELL(i) (area + 4096u + 4u * (uint32_t)(i)) /* words of data                */
+#define TEXT    (area + 6000u) /* bytes of data                                */
 
 /* MONITOR_CALL(number, ...): `n` operand addresses behind the number, put where the
  * CALL instruction puts them (the count in B.20B of the new frame, the addresses from
@@ -105,7 +113,9 @@ static void monitor_call(uint32_t number, uint32_t n, const uint32_t *operands)
     planc_st4(FRAME + 16u, n + 1u);
     planc_st4(FRAME + 20u, CELL(60));
     for (i = 0; i < n; i++)
+    {
         planc_st4(FRAME + 24u + 4u * i, operands[i]);
+    }
     planc_mon_call(CALLER);
 }
 
@@ -113,7 +123,9 @@ static void put_text(const char *bytes, uint32_t n)
 {
     uint32_t i;
     for (i = 0; i < n; i++)
+    {
         planc_st1(TEXT + i, (uint8_t)bytes[i]);
+    }
 }
 
 /* ---- the tests ---------------------------------------------------------------------- */
@@ -150,7 +162,7 @@ static void test_integers(void)
     planc_terminal_flush();
     CHECK(strcmp(seen, "A") == 0);
     CHECK(planc_k == 0);
-    CHECK(planc_w1 == 0u);              /* trace of BE29: W1 := B.14B, which is 0       */
+    CHECK(planc_w1 == 0u); /* trace of BE29: W1 := B.14B, which is 0       */
 
     /* only the low byte of the word is written (MC, OutByte: "the byte to write") */
     forget();
@@ -184,15 +196,15 @@ static void test_integers(void)
 static void test_text(void)
 {
     uint32_t op[3];
-    uint32_t copy = FRAME + 0x10Cu;     /* the first room behind the frame of #MON_P    */
+    uint32_t copy = FRAME + 0x10Cu; /* the first room behind the frame of #MON_P    */
 
     /* BYTES : msg(0:9) holding HIJ and seven zero bytes - probe BE29 */
     forget();
     put_text("HIJ\0\0\0\0\0\0\0", 10u);
-    op[0] = TEXT;                       /* the address for index 0                      */
-    op[1] = 0u;                         /* the lowest index                             */
-    op[2] = 9u;                         /* the highest index                            */
-    monitor_call(26u, 3u, op);          /* 32B OutMessage                               */
+    op[0] = TEXT;              /* the address for index 0                      */
+    op[1] = 0u;                /* the lowest index                             */
+    op[2] = 9u;                /* the highest index                            */
+    monitor_call(26u, 3u, op); /* 32B OutMessage                               */
     planc_terminal_flush();
     CHECK(strcmp(seen, "HIJ") == 0);
     CHECK(planc_k == 0);
@@ -209,7 +221,7 @@ static void test_text(void)
     /* blanks at the end are cut before the apostrophe; a lowest index that is not 0 */
     forget();
     put_text("..KL M   ", 9u);
-    op[0] = TEXT - 3u;                  /* index 5 is the K                             */
+    op[0] = TEXT - 3u; /* index 5 is the K                             */
     op[1] = 5u;
     op[2] = 11u;
     monitor_call(26u, 3u, op);
@@ -244,15 +256,15 @@ static void test_errors(void)
     op[1] = CELL(1);
     planc_st4(CELL(1), 'A');
 
-    planc_st4(CELL(0), 1000u);          /* no terminal, no file, no character device    */
+    planc_st4(CELL(0), 1000u); /* no terminal, no file, no character device    */
     monitor_call(2u, 2u, op);
     CHECK(planc_k == 1);
-    CHECK(planc_w1 == 24u);             /* 30B No such device name                      */
+    CHECK(planc_w1 == 24u); /* 30B No such device name                      */
 
-    planc_st4(CELL(0), 70u);            /* file number 106B, which nobody opened        */
+    planc_st4(CELL(0), 70u); /* file number 106B, which nobody opened        */
     monitor_call(2u, 2u, op);
     CHECK(planc_k == 1);
-    CHECK(planc_w1 == 90u);             /* 132B No file opened with this number         */
+    CHECK(planc_w1 == 90u); /* 132B No file opened with this number         */
 
     /* a call the table of #MON_P marks as not to be made (5B, ReadScratchFile): the
      * real routine gives 76B without calling the monitor */
@@ -279,19 +291,18 @@ static void test_refused(void)
     op[2] = CELL(2);
     planc_st4(CELL(0), 1u);
 
-    MUST_STOP(monitor_call(183u, 3u, op));              /* 267B TimeOut: a stub         */
+    MUST_STOP(monitor_call(183u, 3u, op)); /* 267B TimeOut: a stub         */
     CHECK(strstr(stopped, "267B") != NULL);
     CHECK(strstr(stopped, "TimeOut") != NULL);
     CHECK(strstr(stopped, "stub") != NULL);
 
-    MUST_STOP(monitor_call(24u, 1u, op));               /* 30B GetOwnRTAddress          */
+    MUST_STOP(monitor_call(24u, 1u, op)); /* 30B GetOwnRTAddress          */
     CHECK(strstr(stopped, "30B") != NULL);
     CHECK(strstr(stopped, "GetOwnRTAddress") != NULL);
     CHECK(strstr(stopped, "segment") != NULL);
 
-    MUST_STOP(monitor_call(333u, 1u, op));              /* above the table of #MON_P    */
+    MUST_STOP(monitor_call(333u, 1u, op)); /* above the table of #MON_P    */
     CHECK(strstr(stopped, "515B") != NULL);
-
 }
 
 /* Standard input that has ended (a pipe whose writer closed it, a file read to its end):
@@ -313,18 +324,18 @@ static void test_end_of_input(void)
     CHECK(planc_ld4(CELL(1)) == 'q');
 
     planc_st4(CELL(1), 0xFFFFu);
-    monitor_call(1u, 2u, op);           /* the input has ended: no stop                */
+    monitor_call(1u, 2u, op); /* the input has ended: no stop                */
     CHECK(planc_k == 1);
-    CHECK(planc_w1 == 3u);              /* 003B End of file                             */
-    CHECK(planc_ld4(CELL(1)) == 0xFFFFu);   /* nothing written: not the byte 0          */
+    CHECK(planc_w1 == 3u);                /* 003B End of file                             */
+    CHECK(planc_ld4(CELL(1)) == 0xFFFFu); /* nothing written: not the byte 0          */
 
     planc_w1 = 0u;
-    monitor_call(1u, 2u, op);           /* and again                                    */
+    monitor_call(1u, 2u, op); /* and again                                    */
     CHECK(planc_k == 1);
     CHECK(planc_w1 == 3u);
 
     typed = "r";
-    monitor_call(1u, 2u, op);           /* input that comes later is read               */
+    monitor_call(1u, 2u, op); /* input that comes later is read               */
     CHECK(planc_k == 0);
     CHECK(planc_ld4(CELL(1)) == 'r');
 }
@@ -356,7 +367,7 @@ static void test_edges(void)
     CHECK(strstr(stopped, "OutByte") != NULL);
     CHECK(strstr(stopped, "outside the storage") != NULL);
     typed = "z";
-    MUST_STOP(monitor_call(1u, 2u, op));                /* the write of the result      */
+    MUST_STOP(monitor_call(1u, 2u, op)); /* the write of the result      */
     CHECK(strstr(stopped, "InByte") != NULL);
     CHECK(strstr(stopped, "outside the storage") != NULL);
 
@@ -385,7 +396,7 @@ static void test_edges(void)
 /* Start twice, a call after the stop, and a file left open at the stop. */
 static void test_start_and_stop(void)
 {
-    static const char name[] = "\"MONTEST\"";           /* in quotes: create the file   */
+    static const char name[] = "\"MONTEST\""; /* in quotes: create the file   */
     char path[600];
     uint32_t op[8], file_number;
     FILE *f;
@@ -398,14 +409,18 @@ static void test_start_and_stop(void)
     mon_config_set_current_user("GUEST");
     snprintf(path, sizeof path, "%s/GUEST/MONTEST.DATA", MON_TEST_ROOT);
     remove(path);
-    planc_st4(CELL(0), 0u);             /* any free file number                         */
-    planc_st4(CELL(1), 0u);             /* access 0: sequential write                   */
-    {                                   /* the name, and 16 bytes on the type           */
+    planc_st4(CELL(0), 0u); /* any free file number                         */
+    planc_st4(CELL(1), 0u); /* access 0: sequential write                   */
+    {                       /* the name, and 16 bytes on the type           */
         uint32_t i;
         for (i = 0; i < 9u; i++)
+        {
             planc_st1(TEXT + i, (uint8_t)name[i]);
+        }
         for (i = 0; i < 4u; i++)
+        {
             planc_st1(TEXT + 16u + i, (uint8_t)"DATA"[i]);
+        }
     }
     op[0] = CELL(0);
     op[1] = CELL(1);
@@ -438,15 +453,17 @@ static void test_start_and_stop(void)
     f = fopen(path, "rb");
     CHECK(f != NULL);
     n = 0;
-    if (f) {
-        while ((c = getc(f)) != EOF) {
+    if (f)
+    {
+        while ((c = getc(f)) != EOF)
+        {
             CHECK(c == 'Q');
             n++;
         }
         fclose(f);
     }
     CHECK(n == 3);
-    planc_mon_stop();                   /* a second stop does nothing                   */
+    planc_mon_stop(); /* a second stop does nothing                   */
     CHECK(planc_mon_state() == 2);
 
     /* a call after the stop is caught */
@@ -462,7 +479,7 @@ static void test_start_and_stop(void)
     CHECK(mon_get_total_count() == 234);
     monitor_call(2u, 2u, op);
     CHECK(planc_k == 1);
-    CHECK(planc_w1 == 90u);             /* 132B No file opened with this number         */
+    CHECK(planc_w1 == 90u); /* 132B No file opened with this number         */
     remove(path);
 }
 
@@ -474,11 +491,11 @@ int main(void)
     MUST_STOP(planc_mon_leave());
     CHECK(strstr(stopped, "before the runtime was started") != NULL);
 
-    planc_start();                      /* starts the monitor library too               */
+    planc_start(); /* starts the monitor library too               */
     planc_terminal_sink(catch_byte);
     planc_mon_input_hook(next_typed);
     area = planc_place(8192u);
-    planc_tos = area + 4000u;           /* the PLANC stack of the test ends here        */
+    planc_tos = area + 4000u; /* the PLANC stack of the test ends here        */
 
     test_registry();
     test_integers();

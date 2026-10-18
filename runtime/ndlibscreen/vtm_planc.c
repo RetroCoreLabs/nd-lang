@@ -13,10 +13,19 @@
 #include "planc_rt.h"
 #include "vt100.h"
 
-enum { ARG_BASE = 20 };
+enum
+{
+    ARG_BASE = 20
+};
 
-static uint32_t frame_of(uint32_t pb) { return planc_ld4(pb + 8u); }
-static int arg(uint32_t r, unsigned i) { return (int)planc_s4(planc_ld4(r + ARG_BASE + 4u * i)); }
+static uint32_t frame_of(uint32_t pb)
+{
+    return planc_ld4(pb + 8u);
+}
+static int arg(uint32_t r, unsigned i)
+{
+    return (int)planc_s4(planc_ld4(r + ARG_BASE + 4u * i));
+}
 
 static void finish(uint32_t status)
 {
@@ -46,9 +55,13 @@ void planc_p_VTDSCR(uint32_t pb)
     int r1 = arg(r, 0), c1 = arg(r, 1), r2 = arg(r, 2), c2 = arg(r, 3);
     vt_begin();
     if (r2 < 0 || c2 < 0)
+    {
         vt_viewport_full();
+    }
     else
+    {
         vt_viewport_set(r1, c1, r2, c2);
+    }
     finish(0u);
 }
 
@@ -60,14 +73,21 @@ void planc_p_VTCREC(uint32_t pb)
     uint32_t r = frame_of(pb);
     int row1 = arg(r, 0), col1 = arg(r, 1), row2 = arg(r, 2), col2 = arg(r, 3), row, i, width;
     vt_begin();
-    for (row = row1; row <= row2; row++) {
+    for (row = row1; row <= row2; row++)
+    {
         if (!vt_move(row, col1))
+        {
             continue;
+        }
         width = col2 - col1 + 1;
         if (width > vt_viewport_columns() - col1 + 1)
+        {
             width = vt_viewport_columns() - col1 + 1;
+        }
         for (i = 0; i < width; i++)
+        {
             vt_put(' ');
+        }
     }
     finish(0u);
 }
@@ -83,8 +103,14 @@ void planc_p_VTWBUF(uint32_t pb)
     finish(0u);
 }
 
-static int key_get(void) { return planc_mon_inbyte(1u); }
-static int key_waiting(void) { return planc_mon_input_waiting(); }
+static int key_get(void)
+{
+    return planc_mon_inbyte(1u);
+}
+static int key_waiting(void)
+{
+    return planc_mon_input_waiting();
+}
 
 /* VTINBT(device, mode, key WRITE, argument 4): one key, decoded (VTM-API-REFERENCE.md,
  * measured with KEYPROB.PLNC). Argument 3 is the key and the only out-value; the others

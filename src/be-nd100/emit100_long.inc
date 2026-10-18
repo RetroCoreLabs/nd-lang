@@ -50,12 +50,16 @@
 static int long_const(const ir_expr *e, int32_t *v)
 {
     if (e == NULL || e->size != 4)
+    {
         return 0;
-    if (e->kind == IRX_CONST) {
+    }
+    if (e->kind == IRX_CONST)
+    {
         *v = e->value;
         return 1;
     }
-    if (e->kind == IRX_NEG && e->a && e->a->kind == IRX_CONST && e->a->size == 4) {
+    if (e->kind == IRX_NEG && e->a && e->a->kind == IRX_CONST && e->a->size == 4)
+    {
         *v = (int32_t)(0u - (uint32_t)e->a->value);
         return 1;
     }
@@ -69,9 +73,13 @@ static int long_const(const ir_expr *e, int32_t *v)
 static int long_is_place(const ir_expr *e)
 {
     if (e == NULL || e->size != 4)
+    {
         return 0;
+    }
     if (e->kind == IRX_VAR)
+    {
         return e->var != NULL && e->value == 0 && !e->var->is_record;
+    }
     return e->kind == IRX_LOCAL && !e->addr_slot;
 }
 
@@ -81,11 +89,17 @@ static int long_is_place(const ir_expr *e)
 static const ir_var *long_name(const emitter *em, const ir_expr *e)
 {
     if (!long_is_place(e))
+    {
         return NULL;
+    }
     if (e->kind == IRX_VAR)
+    {
         return e->var;
+    }
     if (e->in_record || e->value % 2 != 0)
+    {
         return NULL;
+    }
     return frame_var(em, frame_peek(em, e->value));
 }
 
@@ -95,15 +109,31 @@ static const ir_var *long_name(const emitter *em, const ir_expr *e)
 static int long_is_value(const ir_expr *e)
 {
     if (e == NULL)
+    {
         return 0;
+    }
     if (e->kind == IRX_NARROW)
+    {
         return e->size == 2 && e->a != NULL && e->a->size == 4 && long_is_value(e->a);
+    }
     if (e->size != 4)
+    {
         return 0;
-    switch (e->kind) {
-    case IRX_CONST: case IRX_ELEM: case IRX_AT:
-    case IRX_NEG: case IRX_ADD: case IRX_SUB: case IRX_MUL: case IRX_DIV: case IRX_MOD:
-    case IRX_AND: case IRX_OR: case IRX_XOR:
+    }
+    switch (e->kind)
+    {
+    case IRX_CONST:
+    case IRX_ELEM:
+    case IRX_AT:
+    case IRX_NEG:
+    case IRX_ADD:
+    case IRX_SUB:
+    case IRX_MUL:
+    case IRX_DIV:
+    case IRX_MOD:
+    case IRX_AND:
+    case IRX_OR:
+    case IRX_XOR:
         return 1;
     case IRX_VAR:
         return e->var != NULL;
@@ -126,18 +156,24 @@ static int long_is_value(const ir_expr *e)
 static int long_is_rel(const ir_expr *e)
 {
     const ir_expr *a, *b;
-    int32_t        v;
+    int32_t v;
     if (e == NULL || e->kind != IRX_REL || e->a == NULL || e->b == NULL)
+    {
         return 0;
+    }
     a = e->a;
     b = e->b;
     if (a->size != 4 || b->size != 4 || !long_is_value(a) || !long_is_value(b))
+    {
         return 0;
+    }
     /* 16 bits on both sides: a widened value with a sign, or a constant that fits */
     if (a->kind == IRX_WIDEN && !a->a->nonneg && !a->a->is_bool &&
         ((b->kind == IRX_WIDEN && !b->a->nonneg && !b->a->is_bool) ||
          (long_const(b, &v) && v >= -32768 && v <= 32767)))
+    {
         return 0;
+    }
     return 1;
 }
 
@@ -146,20 +182,36 @@ static int long_is_rel(const ir_expr *e)
 static int long_has_store(const ir_expr *e)
 {
     if (e == NULL)
+    {
         return 0;
+    }
     if (e->size == 2)
+    {
         return has_store(e);
-    switch (e->kind) {
-    case IRX_CONST: case IRX_VAR: case IRX_LOCAL: case IRX_CALL:
+    }
+    switch (e->kind)
+    {
+    case IRX_CONST:
+    case IRX_VAR:
+    case IRX_LOCAL:
+    case IRX_CALL:
         return 0;
     case IRX_ELEM:
         return has_store(e);
     case IRX_AT:
         return rec_addr_has_store(e->a);
-    case IRX_WIDEN: case IRX_NEG: case IRX_NARROW:
+    case IRX_WIDEN:
+    case IRX_NEG:
+    case IRX_NARROW:
         return long_has_store(e->a);
-    case IRX_ADD: case IRX_SUB: case IRX_MUL: case IRX_DIV: case IRX_MOD:
-    case IRX_AND: case IRX_OR: case IRX_XOR:
+    case IRX_ADD:
+    case IRX_SUB:
+    case IRX_MUL:
+    case IRX_DIV:
+    case IRX_MOD:
+    case IRX_AND:
+    case IRX_OR:
+    case IRX_XOR:
         return long_has_store(e->a) || long_has_store(e->b);
     default:
         return 1;
@@ -180,17 +232,36 @@ static int long_has_store(const ir_expr *e)
  */
 static int long_keeps_x(const char *op)
 {
-    static const char *const keeps[] = {
-        "copy sd dt", "copy sa dl", "copy cm1 ad1 sd dt", "copy adc cm1 sa dl",
-        "copy cm1 ad1 sd dd", "copy adc cm1 sa da", "radd st dd", "radd adc sl da",
-        "rand st dd", "rand sl da", "rora st dd", "rora sl da", "rexo st dd", "rexo sl da",
-        "radd adc da", "rinc dd", "copy dl", "copy cm1 dl", "copy sd da",
-        "ldd ,b ", "ldd ,x ", "std ,b "
-    };
+    static const char *const keeps[] = {"copy sd dt",
+                                        "copy sa dl",
+                                        "copy cm1 ad1 sd dt",
+                                        "copy adc cm1 sa dl",
+                                        "copy cm1 ad1 sd dd",
+                                        "copy adc cm1 sa da",
+                                        "radd st dd",
+                                        "radd adc sl da",
+                                        "rand st dd",
+                                        "rand sl da",
+                                        "rora st dd",
+                                        "rora sl da",
+                                        "rexo st dd",
+                                        "rexo sl da",
+                                        "radd adc da",
+                                        "rinc dd",
+                                        "copy dl",
+                                        "copy cm1 dl",
+                                        "copy sd da",
+                                        "ldd ,b ",
+                                        "ldd ,x ",
+                                        "std ,b "};
     size_t i;
     for (i = 0; i < sizeof keeps / sizeof keeps[0]; i++)
+    {
         if (starts(op, keeps[i]))
+        {
             return 1;
+        }
+    }
     return 0;
 }
 
@@ -213,18 +284,25 @@ static int long_keeps_x(const char *op)
  */
 static void long_regs_insn(emitter *em, const char *op)
 {
-    static const char *const keeps_d[] = { "skp ", "sat ", "copy dl", "copy cm1 dl",
-                                           "ldx ,b " };
+    static const char *const keeps_d[] = {"skp ", "sat ", "copy dl", "copy cm1 dl", "ldx ,b "};
     size_t i;
-    int    d;
+    int d;
     for (i = 0; i < sizeof keeps_d / sizeof keeps_d[0]; i++)
+    {
         if (starts(op, keeps_d[i]))
+        {
             em->d_var = em->d_before;
+        }
+    }
     if (frame_op(op, "ldd", &d) || frame_op(op, "std", &d))
+    {
         em->d_var = frame_var(em, d);
+    }
     /* X is kept over the instructions on the pairs (regs_x in emit100_regs.inc) */
     if (long_keeps_x(op))
+    {
         em->x_frees = em->x_before;
+    }
 }
 
 /*
@@ -243,26 +321,39 @@ static void long_regs_insn(emitter *em, const char *op)
 static void long_regs_ref(emitter *em, const char *op, int content_index)
 {
     if (strcmp(op, "ldd i") == 0 || strcmp(op, "std i") == 0)
+    {
         em->d_var = content_var(em, content_index);
+    }
     if (strcmp(op, "std i") == 0)
+    {
         em->x_frees = em->x_before;
+    }
 }
 
 /* ---- operands --------------------------------------------------------------------------- */
 
-typedef enum { LK_CONST, LK_PLACE, LK_COMP, LK_ELEM, LK_REG, LK_TEMP } long_kind;
+typedef enum
+{
+    LK_CONST,
+    LK_PLACE,
+    LK_COMP,
+    LK_ELEM,
+    LK_REG,
+    LK_TEMP
+} long_kind;
 
 /* One operand, described (the head of this file). */
-typedef struct lop {
-    long_kind      kind;
-    const ir_expr *e;       /* LK_PLACE, LK_COMP, LK_ELEM: the place */
-    int32_t        value;   /* LK_CONST */
-    comp           c;       /* LK_COMP (emit100_rec.inc) */
-    elem           el;      /* LK_ELEM (emit100_data.inc) */
-    int            ix;      /* LK_ELEM: 0 a constant index, X is `xv`; 1 the doubled index
+typedef struct lop
+{
+    long_kind kind;
+    const ir_expr *e; /* LK_PLACE, LK_COMP, LK_ELEM: the place */
+    int32_t value;    /* LK_CONST */
+    comp c;           /* LK_COMP (emit100_rec.inc) */
+    elem el;          /* LK_ELEM (emit100_data.inc) */
+    int ix;           /* LK_ELEM: 0 a constant index, X is `xv`; 1 the doubled index
                                stands in A; 2 it waits in the word at B + t */
-    int            xv;
-    int            t;       /* LK_TEMP: the pair waits at B + t; LK_ELEM with ix 2 */
+    int xv;
+    int t; /* LK_TEMP: the pair waits at B + t; LK_ELEM with ix 2 */
 } lop;
 
 static void long_work(emitter *em, const ir_expr *e);
@@ -283,7 +374,8 @@ static int long_pair(emitter *em, int32_t v)
 static void long_place_op(emitter *em, const char *op, const ir_expr *e)
 {
     char opi[36];
-    if (e->kind == IRX_LOCAL) {
+    if (e->kind == IRX_LOCAL)
+    {
         insn(em, "%s ,b %d", op, frame_at(em, e->value));
         return;
     }
@@ -310,12 +402,17 @@ static void long_free_a(emitter *em)
     lop *p = em->lpend;
     em->lpend = NULL;
     if (p == NULL)
+    {
         return;
-    if (p->kind == LK_REG) {
+    }
+    if (p->kind == LK_REG)
+    {
         p->t = slot_get(em, 2);
         insn(em, "std ,b %d", p->t);
         p->kind = LK_TEMP;
-    } else if (p->kind == LK_ELEM && p->ix == 1) {
+    }
+    else if (p->kind == LK_ELEM && p->ix == 1)
+    {
         p->t = slot_get(em, 1);
         insn(em, "sta ,b %d", p->t);
         p->ix = 2;
@@ -331,7 +428,9 @@ static int long_live(const lop *d)
 static void long_hold(emitter *em, lop *d)
 {
     if (long_live(d))
+    {
         em->lpend = d;
+    }
 }
 
 /* An element of a 32-bit array: the address word and the index as emit100_data.inc has
@@ -340,7 +439,8 @@ static int long_elem(emitter *em, const ir_expr *e, elem *el)
 {
     ir_expr as_word = *e;
     as_word.size = 2;
-    if (index_16(e->b) == NULL) {
+    if (index_16(e->b) == NULL)
+    {
         refuse(em, "an element of a 32-bit array with two dimensions (not measured)");
         return 0;
     }
@@ -367,18 +467,24 @@ static void long_gen(emitter *em, const ir_expr *e, lop *d)
     memset(d, 0, sizeof *d);
     d->e = e;
     if (em->why)
+    {
         return;
-    if (long_const(e, &v)) {
+    }
+    if (long_const(e, &v))
+    {
         d->kind = LK_CONST;
         d->value = v;
         return;
     }
-    if (long_is_place(e)) {
+    if (long_is_place(e))
+    {
         d->kind = LK_PLACE;
         return;
     }
-    if (e->kind == IRX_VAR || e->kind == IRX_AT) {
-        if (!rec_comp(em, e, &d->c, 1) || d->c.kind == RC_WORKED || d->c.k > 126) {
+    if (e->kind == IRX_VAR || e->kind == IRX_AT)
+    {
+        if (!rec_comp(em, e, &d->c, 1) || d->c.kind == RC_WORKED || d->c.k > 126)
+        {
             refuse(em, "a 32-bit component of this kind of record (imported, behind an "
                        "address that is worked out, or more than 126 words into it)");
             return;
@@ -386,14 +492,19 @@ static void long_gen(emitter *em, const ir_expr *e, lop *d)
         d->kind = LK_COMP;
         return;
     }
-    if (e->kind == IRX_ELEM) {
+    if (e->kind == IRX_ELEM)
+    {
         if (!long_elem(em, e, &d->el))
+        {
             return;
+        }
         d->kind = LK_ELEM;
-        if (is_const(d->el.idx, &v)) {
+        if (is_const(d->el.idx, &v))
+        {
             /* twice the index, worked out at the ND-100's 16 bits */
             int16_t x = (int16_t)((uint16_t)v * 2u);
-            if (x < -128 || x > 127) {
+            if (x < -128 || x > 127)
+            {
                 refuse(em, "an element of a 32-bit array with a constant index beyond 63 "
                            "(not measured: SAX does not hold twice the index)");
                 return;
@@ -402,7 +513,8 @@ static void long_gen(emitter *em, const ir_expr *e, lop *d)
             d->xv = x;
             return;
         }
-        if (has_store(d->el.idx)) {
+        if (has_store(d->el.idx))
+        {
             refuse(em, "a store inside the index of an element of a 32-bit array");
             return;
         }
@@ -420,7 +532,8 @@ static void long_gen(emitter *em, const ir_expr *e, lop *d)
      * the pair, where a value that was worked out waits in two words (LK 1237).
      * LIMIT: while the pair is known to hold the data-element nothing is loaded
      * (long_in_ad), so "5 =: a4 =: b4" stays LDD * ; STD I ; STD I (LN 534-536). */
-    if (e->kind == IRX_STORE && e->b != NULL && long_is_place(e->b)) {
+    if (e->kind == IRX_STORE && e->b != NULL && long_is_place(e->b))
+    {
         long_store(em, e);
         d->kind = LK_PLACE;
         d->e = e->b;
@@ -435,9 +548,10 @@ static void long_gen(emitter *em, const ir_expr *e, lop *d)
 static int long_in_ad(const emitter *em, const lop *d)
 {
     if (d->kind == LK_REG)
+    {
         return 1;
-    return d->kind == LK_PLACE && long_name(em, d->e) != NULL &&
-           em->d_var == long_name(em, d->e);
+    }
+    return d->kind == LK_PLACE && long_name(em, d->e) != NULL && em->d_var == long_name(em, d->e);
 }
 
 /*
@@ -452,10 +566,15 @@ static int long_in_ad(const emitter *em, const lop *d)
 static void long_load(emitter *em, lop *d)
 {
     if (em->why)
+    {
         return;
+    }
     if (em->lpend == d)
+    {
         em->lpend = NULL;
-    switch (d->kind) {
+    }
+    switch (d->kind)
+    {
     case LK_REG:
         return;
     case LK_CONST:
@@ -464,7 +583,9 @@ static void long_load(emitter *em, lop *d)
         break;
     case LK_PLACE:
         if (long_in_ad(em, d))
+        {
             break;
+        }
         long_free_a(em);
         long_place_op(em, "ldd", d->e);
         break;
@@ -474,12 +595,18 @@ static void long_load(emitter *em, lop *d)
         break;
     case LK_ELEM:
         if (d->ix == 1)
+        {
             insn(em, "copy sa dx");
-        else {
+        }
+        else
+        {
             long_free_a(em);
             if (d->ix == 0)
+            {
                 insn(em, "sax %d", d->xv);
-            else {
+            }
+            else
+            {
                 insn(em, "ldx ,b %d", d->t);
                 slot_free(em, d->t);
             }
@@ -501,10 +628,13 @@ static void long_load(emitter *em, lop *d)
  * nd100-as has another word for "cm2" (BUGS.md nd100 D6); "cm1 ad1" is the real word. */
 static void long_to_lt(emitter *em, int minus)
 {
-    if (minus) {
+    if (minus)
+    {
         insn(em, "copy cm1 ad1 sd dt");
         insn(em, "copy adc cm1 sa dl");
-    } else {
+    }
+    else
+    {
         insn(em, "copy sd dt");
         insn(em, "copy sa dl");
     }
@@ -542,9 +672,10 @@ static void long_add_lt(emitter *em)
  */
 static void long_const_add(emitter *em, int32_t v)
 {
-    int    pair;
+    int pair;
     size_t first;
-    if (v == 1) {
+    if (v == 1)
+    {
         insn(em, "rinc dd");
         insn(em, "radd adc da");
         return;
@@ -555,7 +686,8 @@ static void long_const_add(emitter *em, int32_t v)
     em->items[first].half = 1;
     insn(em, "radd st dd");
     insn(em, "radd adc da");
-    if (((uint32_t)v >> 16) != 0u) {
+    if (((uint32_t)v >> 16) != 0u)
+    {
         ref(em, "add", pair);
         em->items[em->nitems - 1].share = (int)first + 1;
     }
@@ -616,10 +748,11 @@ static void long_const_add(emitter *em, int32_t v)
 static void long_add(emitter *em, const ir_expr *e)
 {
     const ir_expr *x = e->a, *y = e->b;
-    lop     a, b;
+    lop a, b;
     int32_t v;
 
-    if ((long_is_place(x) || long_const(x, &v)) && !long_is_place(y) && !long_const(y, &v)) {
+    if ((long_is_place(x) || long_const(x, &v)) && !long_is_place(y) && !long_const(y, &v))
+    {
         x = e->b;
         y = e->a;
     }
@@ -627,21 +760,30 @@ static void long_add(emitter *em, const ir_expr *e)
     long_hold(em, &a);
     long_gen(em, y, &b);
     if (em->why)
+    {
         return;
-    if (b.kind == LK_CONST) {
+    }
+    if (b.kind == LK_CONST)
+    {
         long_load(em, &a);
         long_const_add(em, b.value);
         return;
     }
-    if (long_in_ad(em, &b)) {
+    if (long_in_ad(em, &b))
+    {
         long_load(em, &b);
         long_to_lt(em, 0);
         long_load(em, &a);
-    } else {
+    }
+    else
+    {
         long_hold(em, &b);
         if (a.kind == LK_CONST && a.value >= -127 && a.value <= 127)
+        {
             long_small_lt(em, (int)a.value);
-        else {
+        }
+        else
+        {
             long_load(em, &a);
             long_to_lt(em, 0);
         }
@@ -672,19 +814,24 @@ static void long_add(emitter *em, const ir_expr *e)
  */
 static void long_bitop(emitter *em, const ir_expr *e)
 {
-    lop         a, b;
+    lop a, b;
     const char *op = e->kind == IRX_AND ? "rand" : e->kind == IRX_OR ? "rora" : "rexo";
 
     long_gen(em, e->a, &a);
     long_hold(em, &a);
     long_gen(em, e->b, &b);
     if (em->why)
+    {
         return;
-    if (long_in_ad(em, &b)) {
+    }
+    if (long_in_ad(em, &b))
+    {
         long_load(em, &b);
         long_to_lt(em, 0);
         long_load(em, &a);
-    } else {
+    }
+    else
+    {
         long_hold(em, &b);
         long_load(em, &a);
         long_to_lt(em, 0);
@@ -726,10 +873,15 @@ static void long_sub(emitter *em, const ir_expr *e)
     long_hold(em, &a);
     long_gen(em, e->b, &b);
     if (em->why)
+    {
         return;
+    }
     if (b.kind == LK_CONST && b.value >= -127 && b.value <= 127)
+    {
         long_small_lt(em, (int)-b.value);
-    else {
+    }
+    else
+    {
         long_load(em, &b);
         long_to_lt(em, 1);
     }
@@ -774,12 +926,14 @@ static void long_muldiv(emitter *em, const ir_expr *e)
     lop a, b;
     int outer_at = em->block_at, bump = 0, t;
 
-    if ((e->kind == IRX_DIV || e->kind == IRX_MOD) && e->no_sign) {
+    if ((e->kind == IRX_DIV || e->kind == IRX_MOD) && e->no_sign)
+    {
         refuse(em, "a 32-bit division or MOD of values that are never negative (not "
                    "measured on PLANC-100)");
         return;
     }
-    if (outer_at > X_PARAM) {
+    if (outer_at > X_PARAM)
+    {
         long_free_a(em);
         bump = outer_at;
         frees_add(em, bump);
@@ -789,19 +943,24 @@ static void long_muldiv(emitter *em, const ir_expr *e)
     long_hold(em, &a);
     long_gen(em, e->b, &b);
     if (em->why)
+    {
         return;
+    }
     long_load(em, &b);
     need_x(em);
     insn(em, "std ,x %d", X_PARAM);
     long_load(em, &a);
-    ref(em, "jpl i", library(em, e->kind == IRX_MUL ? "5IMU" :
-                                 e->kind == IRX_DIV ? "5IDV" : "5IMOD"));
+    ref(em, "jpl i",
+        library(em, e->kind == IRX_MUL   ? "5IMU"
+                    : e->kind == IRX_DIV ? "5IDV"
+                                         : "5IMOD"));
     /* under a handler the word is JPL to it, like behind any call: "a4 * b4" is JPL I
      * (5IMU ; JPL * -61, "a4 / b4" the same, "a4 MOD b4" too (tests/oracle100 HN3, listing
      * 716-717, 725-726; HN7 624-625; emit100_on.inc) */
     error_exit(em, em->on_force);
     em->x_frees = 0;
-    if (bump) {
+    if (bump)
+    {
         t = slot_get(em, 2);
         insn(em, "std ,b %d", t);
         frees_add(em, -bump);
@@ -836,12 +995,15 @@ static void long_muldiv(emitter *em, const ir_expr *e)
 static void long_store(emitter *em, const ir_expr *e)
 {
     const ir_expr *place = e->b;
-    lop  v, p;
+    lop v, p;
 
     long_gen(em, e->a, &v);
     if (em->why)
+    {
         return;
-    if (long_is_place(place)) {
+    }
+    if (long_is_place(place))
+    {
         long_load(em, &v);
         long_place_op(em, "std", place);
         return;
@@ -849,25 +1011,36 @@ static void long_store(emitter *em, const ir_expr *e)
     long_hold(em, &v);
     long_gen(em, place, &p);
     if (em->why)
+    {
         return;
-    if (p.kind == LK_COMP) {
+    }
+    if (p.kind == LK_COMP)
+    {
         long_load(em, &v);
         rec_op(em, "std", &p.c);
         return;
     }
-    if (p.kind != LK_ELEM) {
+    if (p.kind != LK_ELEM)
+    {
         refuse(em, "a store of a 32-bit value into this kind of place");
         return;
     }
     long_hold(em, &p);
     long_load(em, &v);
     if (em->lpend == &p)
+    {
         em->lpend = NULL;
+    }
     if (p.ix == 0)
+    {
         insn(em, "sax %d", p.xv);
+    }
     else if (p.ix == 1)
-        insn(em, "copy sa dx");     /* cannot be: loading the value saved the index */
-    else {
+    {
+        insn(em, "copy sa dx"); /* cannot be: loading the value saved the index */
+    }
+    else
+    {
         insn(em, "ldx ,b %d", p.t);
         slot_free(em, p.t);
     }
@@ -888,37 +1061,49 @@ static void long_work(emitter *em, const ir_expr *e)
     lop d;
 
     if (em->why)
+    {
         return;
-    switch (e->kind) {
+    }
+    switch (e->kind)
+    {
     case IRX_ADD:
         long_add(em, e);
         break;
     case IRX_SUB:
         long_sub(em, e);
         break;
-    case IRX_AND: case IRX_OR: case IRX_XOR:
+    case IRX_AND:
+    case IRX_OR:
+    case IRX_XOR:
         long_bitop(em, e);
         break;
-    case IRX_MUL: case IRX_DIV: case IRX_MOD:
+    case IRX_MUL:
+    case IRX_DIV:
+    case IRX_MOD:
         long_muldiv(em, e);
         break;
     case IRX_NEG:
         long_gen(em, e->a, &d);
         long_load(em, &d);
-        insn(em, "copy cm1 ad1 sd dd");         /* 146711B: COPY CM2 SD DD */
-        insn(em, "copy adc cm1 sa da");         /* 147355B */
+        insn(em, "copy cm1 ad1 sd dd"); /* 146711B: COPY CM2 SD DD */
+        insn(em, "copy adc cm1 sa da"); /* 147355B */
         break;
     case IRX_WIDEN:
-        if (e->a == NULL || e->a->size != 2) {
+        if (e->a == NULL || e->a->size != 2)
+        {
             refuse(em, "a value of one byte made 32 bits");
             return;
         }
         long_free_a(em);
         eval(em, e->a);
         if (e->a->nonneg || e->a->is_bool)
+        {
             insn(em, "swap cld sa dd");
+        }
         else
+        {
             insn(em, ".word " WORD_SAD_SHR_16);
+        }
         break;
     case IRX_STORE:
         long_store(em, e);
@@ -941,13 +1126,18 @@ static void long_eval(emitter *em, const ir_expr *e)
     lop d;
 
     if (em->why)
+    {
         return;
-    long_free_a(em);            /* whatever an operator outside this value left in A */
-    if (e->kind == IRX_NARROW) {
+    }
+    long_free_a(em); /* whatever an operator outside this value left in A */
+    if (e->kind == IRX_NARROW)
+    {
         long_gen(em, e->a, &d);
         long_load(em, &d);
         insn(em, "copy sd da");
-    } else {
+    }
+    else
+    {
         long_gen(em, e, &d);
         long_load(em, &d);
     }
@@ -1002,18 +1192,21 @@ static void long_eval(emitter *em, const ir_expr *e)
  */
 static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when)
 {
-    lop           a, b;
-    ir_cmp        stay = e->cmp;
-    int           zero, t_label = -1, usign;
+    lop a, b;
+    ir_cmp stay = e->cmp;
+    int zero, t_label = -1, usign;
     const ir_var *d_known, *z_known;
-    int           x_known;
-    const char   *first, *second, *third;
-    const char   *jax = "";
-    size_t        first_line;
+    int x_known;
+    const char *first, *second, *third;
+    const char *jax = "";
+    size_t first_line;
 
     if (em->why)
+    {
         return;
-    if (e->no_sign) {
+    }
+    if (e->no_sign)
+    {
         refuse(em, "a relation between 32-bit values that the front end marks as without "
                    "sign (not measured on PLANC-100)");
         return;
@@ -1035,14 +1228,28 @@ static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when)
      * none, so "r4 + 1 > q4" is without sign because of q4 (LU 1542). */
     usign = (e->a->nonneg && e->a->kind != IRX_CONST && e->a->kind != IRX_WIDEN) ||
             (e->b->nonneg && e->b->kind != IRX_CONST && e->b->kind != IRX_WIDEN);
-    if (when) {                     /* jump if it holds: stay if the opposite holds */
-        switch (e->cmp) {
-        case IRC_EQ: stay = IRC_NE; break;
-        case IRC_NE: stay = IRC_EQ; break;
-        case IRC_LT: stay = IRC_GE; break;
-        case IRC_GE: stay = IRC_LT; break;
-        case IRC_GT: stay = IRC_LE; break;
-        default:     stay = IRC_GT; break;
+    if (when)
+    { /* jump if it holds: stay if the opposite holds */
+        switch (e->cmp)
+        {
+        case IRC_EQ:
+            stay = IRC_NE;
+            break;
+        case IRC_NE:
+            stay = IRC_EQ;
+            break;
+        case IRC_LT:
+            stay = IRC_GE;
+            break;
+        case IRC_GE:
+            stay = IRC_LT;
+            break;
+        case IRC_GT:
+            stay = IRC_LE;
+            break;
+        default:
+            stay = IRC_GT;
+            break;
         }
     }
     em->lpend = NULL;
@@ -1050,32 +1257,43 @@ static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when)
     long_hold(em, &a);
     long_gen(em, e->b, &b);
     if (em->why)
+    {
         return;
+    }
     zero = b.kind == LK_CONST && b.value == 0;
     if (zero)
-        ;                                           /* nothing into L,T */
+        ; /* nothing into L,T */
     else if (b.kind == LK_CONST && b.value >= -127 && b.value <= 127)
+    {
         long_small_lt(em, (int)b.value);
-    else {
+    }
+    else
+    {
         long_load(em, &b);
         long_to_lt(em, 0);
     }
     long_load(em, &a);
     em->lpend = NULL;
     if (em->why)
+    {
         return;
+    }
 
     d_known = em->d_var;
     z_known = em->z_var;
     x_known = em->x_frees;
     first_line = em->nitems;
-    if (stay == IRC_EQ) {
+    if (stay == IRC_EQ)
+    {
         insn(em, zero ? "skp da ueq" : "skp da ueq sl");
         insn(em, zero ? "skp dd eql" : "skp dd eql st");
         jump(em, l);
-    } else {
+    }
+    else
+    {
         t_label = own_label(em);
-        switch (stay) {
+        switch (stay)
+        {
         case IRC_NE:
             first = zero ? "skp da eql" : "skp da eql sl";
             second = NULL;
@@ -1099,7 +1317,7 @@ static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when)
             third = zero ? "skp mgre sd" : "skp dt mgre sd";
             jax = "jan";
             break;
-        default:    /* IRC_GE */
+        default: /* IRC_GE */
             first = zero ? "skp gre sa" : "skp dl gre sa";
             second = zero ? "skp da ueq" : "skp da ueq sl";
             third = zero ? "skp dd mgre" : "skp dd mgre st";
@@ -1114,23 +1332,34 @@ static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when)
          * between; counted as two words each it would stand two words earlier (the
          * 16-bit rule is pool_shorten in emit100_regs.inc).
          * LIMIT: T is three words on, or one list further; always in reach. */
-        if (zero && jax[0]) {
+        if (zero && jax[0])
+        {
             jump(em, t_label);
             snprintf(em->items[em->nitems - 1].jax, sizeof em->items[0].jax, "%s", jax);
             em->items[em->nitems - 1].on_a = 1;
-        } else {
-                if (usign && strcmp(first, "skp da gre sl") == 0)
-                first = "skp da mgre sl";           /* 141445B */
+        }
+        else
+        {
+            if (usign && strcmp(first, "skp da gre sl") == 0)
+            {
+                first = "skp da mgre sl"; /* 141445B */
+            }
             else if (usign && strcmp(first, "skp dl gre sa") == 0)
-                first = "skp dl mgre sa";           /* 141454B */
+            {
+                first = "skp dl mgre sa"; /* 141454B */
+            }
             else if (usign && strcmp(first, "skp gre sa") == 0)
-                first = "skp mgre sa";              /* 141450B */
+            {
+                first = "skp mgre sa"; /* 141450B */
+            }
             insn(em, "%s", first);
             jump(em, t_label);
         }
-        em->items[em->nitems - 1].near = 1;     /* no word of a list: pool_first */
+        em->items[em->nitems - 1].near = 1; /* no word of a list: pool_first */
         if (second)
+        {
             insn(em, "%s", second);
+        }
         insn(em, "%s", third);
         jump(em, l);
         label(em, t_label);
@@ -1143,5 +1372,7 @@ static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when)
     }
     /* five words must be free in front of the next list: pool_first, P5 */
     if (first_line < em->nitems)
+    {
         em->items[first_line].ahead = 5;
+    }
 }

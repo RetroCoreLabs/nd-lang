@@ -29,13 +29,15 @@ int main(void)
 
 static int failures, checks;
 
-#define CHECK(cond)                                                              \
-    do {                                                                         \
-        checks++;                                                                \
-        if (!(cond)) {                                                           \
-            failures++;                                                          \
-            printf("FAILED line %d: %s\n", __LINE__, #cond);                     \
-        }                                                                        \
+#define CHECK(cond)                                                                                \
+    do                                                                                             \
+    {                                                                                              \
+        checks++;                                                                                  \
+        if (!(cond))                                                                               \
+        {                                                                                          \
+            failures++;                                                                            \
+            printf("FAILED line %d: %s\n", __LINE__, #cond);                                       \
+        }                                                                                          \
     } while (0)
 
 static int bell_fd;
@@ -48,7 +50,9 @@ static void drain(void)
     char sink;
     drains++;
     if (read(bell_fd, &sink, 1) != 1)
+    {
         drains += 1000;
+    }
 }
 
 int main(void)
@@ -59,7 +63,7 @@ int main(void)
     CHECK(pipe(in) == 0);
     CHECK(pipe(bell) == 0);
     bell_fd = bell[0];
-    dup2(in[0], 0);                         /* the pipe is standard input                   */
+    dup2(in[0], 0); /* the pipe is standard input                   */
     close(in[0]);
 
     /* nothing there: no bytes, and a sleep of 30 ms runs out */
@@ -69,7 +73,7 @@ int main(void)
     /* three bytes: counted without being taken, read in order */
     CHECK(write(in[1], "abc", 3) == 3);
     CHECK(planc_term_pending() == 3);
-    CHECK(planc_term_pending() == 3);       /* asking does not take them                    */
+    CHECK(planc_term_pending() == 3); /* asking does not take them                    */
     CHECK(planc_term_get() == 'a');
     CHECK(planc_term_pending() == 2);
 
@@ -79,7 +83,7 @@ int main(void)
     CHECK(planc_term_get() == 'c');
     CHECK(planc_term_pending() == 0);
     CHECK(write(in[1], "x", 1) == 1);
-    CHECK(planc_term_sleep(40u, 0) == PLANC_WAKE_ELAPSED);   /* not asked: the time runs out */
+    CHECK(planc_term_sleep(40u, 0) == PLANC_WAKE_ELAPSED); /* not asked: the time runs out */
     CHECK(planc_term_get() == 'x');
 
     /* a watched descriptor ends the sleep with the bell, and the drain function runs */

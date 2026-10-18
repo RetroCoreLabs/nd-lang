@@ -50,7 +50,8 @@ static uint32_t fold100_div_zero(uint32_t dividend)
     const int negative = (a & 0x8000u) != 0;
     uint32_t r;
 
-    if (negative) {                     /* 3306-3310: the dividend made positive */
+    if (negative)
+    { /* 3306-3310: the dividend made positive */
         d = (uint16_t)(0u - d);
         a = (uint16_t)(~a + (d == 0 ? 1u : 0u));
     }
@@ -58,7 +59,8 @@ static uint32_t fold100_div_zero(uint32_t dividend)
      * with sign (SKP IF DL LST SA): the dividend one place right with a 0 coming in (SAD ZIN
      * SHR 1), the bit that fell out into the top of T (SHT LIN SHR 1), X counts. A high word
      * of 100000B is negative, so -2147483648 is not shifted at all. */
-    while ((a & 0x8000u) == 0 && a != 0) {
+    while ((a & 0x8000u) == 0 && a != 0)
+    {
         m = d & 1u;
         d = (uint16_t)((d >> 1) | ((a & 1u) << 15));
         a = (uint16_t)(a >> 1);
@@ -70,11 +72,14 @@ static uint32_t fold100_div_zero(uint32_t dividend)
      * a 1 goes into T when the high word is not negative (JAN, BSET ONE 0 DT), and the
      * dividend goes one place left with the link coming in (SAD LIN 1). */
     x = (uint16_t)(x + 1);
-    while (x) {
+    while (x)
+    {
         m = (t >> 15) & 1u;
         t = (uint16_t)(t << 1);
         if ((a & 0x8000u) == 0)
+        {
             t |= 1u;
+        }
         a = (uint16_t)((a << 1) | (d >> 15));
         d = (uint16_t)((d << 1) | m);
         x--;
@@ -116,7 +121,9 @@ static uint32_t fold100_div(uint32_t ua, uint32_t ub)
     const int na = (ua & 0x80000000u) != 0, nb = (ub & 0x80000000u) != 0;
     uint32_t q;
     if (ub == 0)
+    {
         return fold100_div_zero(ua);
+    }
     /* the sizes, which fit 32 bits without sign (2147483648 too), and the sign after */
     q = (na ? 0u - ua : ua) / (nb ? 0u - ub : ub);
     return na != nb ? 0u - q : q;
@@ -160,13 +167,18 @@ static uint32_t fold100_mod(uint32_t ua, uint32_t ub)
  */
 static uint32_t fold100_pow(uint32_t ua, uint32_t ub)
 {
-    uint16_t n = (uint16_t)(ub & 0xFFFFu);      /* the exponent: 16 bits */
+    uint16_t n = (uint16_t)(ub & 0xFFFFu); /* the exponent: 16 bits */
     uint32_t f = ua, r = 1;
-    if (n & 0x8000u)                            /* negative when read with sign */
+    if (n & 0x8000u) /* negative when read with sign */
+    {
         return ua == 1u ? 1u : ua == 0xFFFFFFFFu ? ((n & 1u) ? 0xFFFFFFFFu : 1u) : 0u;
-    while (n) {
+    }
+    while (n)
+    {
         if (n & 1u)
+        {
             r *= f;
+        }
         f *= f;
         n = (uint16_t)(n >> 1);
     }
@@ -195,11 +207,17 @@ static uint32_t fold100_shift(uint32_t ua, uint32_t ub)
 {
     int c = (int)(ub & 0x3Fu);
     if (c > 31)
+    {
         c -= 64;
+    }
     if (c == -32)
+    {
         return ua;
+    }
     if (c >= 0)
+    {
         return ua << c;
+    }
     /* right, keeping the sign: written out so that no host shift of a negative number is
      * relied on */
     return ua & 0x80000000u ? ~(~ua >> -c) : ua >> -c;

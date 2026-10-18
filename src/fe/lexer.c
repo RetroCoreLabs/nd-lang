@@ -42,38 +42,42 @@
 
 /* ---- character reader ------------------------------------------------------------- */
 
-typedef enum {
-    C_CHAR,   /* an ordinary character                                              */
-    C_LIT,    /* a literal '%' or '&' that came from '%%' or '&&': never special     */
-    C_EOL,    /* end of a source line                                                */
+typedef enum
+{
+    C_CHAR, /* an ordinary character                                              */
+    C_LIT,  /* a literal '%' or '&' that came from '%%' or '&&': never special     */
+    C_EOL,  /* end of a source line                                                */
     C_EOF,
-    C_BAD     /* a single '&' followed by something other than blanks or a comment   */
+    C_BAD /* a single '&' followed by something other than blanks or a comment   */
 } cc_kind;
 
-typedef struct {
-    cc_kind  kind;
-    int      c;
-    uint32_t offset, line, column;   /* where it started in the source */
+typedef struct
+{
+    cc_kind kind;
+    int c;
+    uint32_t offset, line, column; /* where it started in the source */
 } cchar;
 
-typedef struct {
+typedef struct
+{
     uint32_t pos, line, column, line_start;
-    uint32_t vcol;   /* column of the next character in the real compiler's line buffer, where a tab
+    uint32_t vcol; /* column of the next character in the real compiler's line buffer, where a tab
                         has become blanks (1 = first); `column` stays the byte column of the tools */
-    uint32_t pad;    /* blanks of the tab at `pos` still to be handed out */
+    uint32_t pad;  /* blanks of the tab at `pos` still to be handed out */
 } rd_state;
 
-typedef struct {
+typedef struct
+{
     const planc_source *src;
-    planc_result       *res;
-    rd_state            st;
-    int                 quiet;       /* 1 while peeking: do not record comment tokens */
-    int                 file;        /* index of this source in res->files */
-    uint32_t            gbase;       /* lines the compiler read before this source */
-    int                 stop;        /* 1: no more of this source is read */
-    int                 exit_stop;   /* 1: it stopped at a $EXIT; the end token then has sub 1 */
-    int                 expansion;   /* 1: the source is the text a macro call stands for */
-    uint32_t            checked_line; /* the last line whose length was checked */
+    planc_result *res;
+    rd_state st;
+    int quiet;             /* 1 while peeking: do not record comment tokens */
+    int file;              /* index of this source in res->files */
+    uint32_t gbase;        /* lines the compiler read before this source */
+    int stop;              /* 1: no more of this source is read */
+    int exit_stop;         /* 1: it stopped at a $EXIT; the end token then has sub 1 */
+    int expansion;         /* 1: the source is the text a macro call stands for */
+    uint32_t checked_line; /* the last line whose length was checked */
 } lexer;
 
 /* Marks a token with the file it is in and the line number the real compiler would print. */
@@ -96,11 +100,16 @@ static void stamp(const lexer *lx, planc_token *t)
 static int raw_at(const lexer *lx, uint32_t pos)
 {
     if (pos >= lx->src->len)
+    {
         return -1;
+    }
     return (unsigned char)lx->src->text[pos] & 0x7F;
 }
 
-static int is_eol_char(int c) { return c == '\r' || c == '\n'; }
+static int is_eol_char(int c)
+{
+    return c == '\r' || c == '\n';
+}
 
 /* Consumes one line end: CR LF, LF or CR. */
 static void take_eol(lexer *lx)
@@ -108,7 +117,9 @@ static void take_eol(lexer *lx)
     int c = raw_at(lx, lx->st.pos);
     lx->st.pos++;
     if (c == '\r' && raw_at(lx, lx->st.pos) == '\n')
+    {
         lx->st.pos++;
+    }
     lx->st.line++;
     lx->st.column = 1;
     lx->st.vcol = 1;
@@ -128,11 +139,15 @@ static void advance(lexer *lx, uint32_t n)
  * character lands in the column of the stop. Past the last stop a tab gives no blank. 0: none. */
 static uint32_t tab_stop_after(uint32_t vcol)
 {
-    static const uint32_t stops[] = { 8, 14, 30, 40, 50, 60, 70, 80 };
+    static const uint32_t stops[] = {8, 14, 30, 40, 50, 60, 70, 80};
     size_t i;
     for (i = 0; i < sizeof stops / sizeof stops[0]; i++)
+    {
         if (stops[i] > vcol)
+        {
             return stops[i];
+        }
+    }
     return 0;
 }
 
@@ -142,8 +157,11 @@ static void take_comment(lexer *lx)
 {
     uint32_t start = lx->st.pos, line = lx->st.line, col = lx->st.column;
     while (raw_at(lx, lx->st.pos) >= 0 && !is_eol_char(raw_at(lx, lx->st.pos)))
+    {
         advance(lx, 1);
-    if (!lx->quiet && lx->res->opt.keep_comments) {
+    }
+    if (!lx->quiet && lx->res->opt.keep_comments)
+    {
         planc_token t;
         memset(&t, 0, sizeof t);
         t.kind = PLANC_TOK_COMMENT;
@@ -162,23 +180,27 @@ static void take_comment(lexer *lx)
 static cchar rd(lexer *lx)
 {
     cchar r;
-    for (;;) {
+    for (;;)
+    {
         int c = raw_at(lx, lx->st.pos);
         r.offset = lx->st.pos;
         r.line = lx->st.line;
         r.column = lx->st.column;
         r.c = c;
-        if (c < 0) {
+        if (c < 0)
+        {
             r.kind = C_EOF;
             return r;
         }
-        if (is_eol_char(c)) {
+        if (is_eol_char(c))
+        {
             take_eol(lx);
             r.kind = C_EOL;
             r.c = '\n';
             return r;
         }
-        if ((c < ' ' && c != '\t') || c == 0x7F) {
+        if ((c < ' ' && c != '\t') || c == 0x7F)
+        {
             /* A control character below 20H (except CR, handled above, and the tab) and DEL
              * are dropped without a message: the real compiler's line reader drops NUL, LF
              * and DEL and its character reader every other control character
@@ -188,13 +210,16 @@ static cchar rd(lexer *lx)
             advance(lx, 1);
             continue;
         }
-        if (c == '\t') {
+        if (c == '\t')
+        {
             /* A tab becomes blanks up to the next tab stop (see tab_stop_after; probe LEX86:
              * 'x<tab>y' printed as x, 14 blanks, y). The blanks are handed out one at a time
              * with `pad`; the tab itself is left when the last one has gone. */
             uint32_t stop = tab_stop_after(lx->st.vcol);
-            if (lx->st.pad == 0) {
-                if (stop == 0) {                 /* past the last stop: no blank at all */
+            if (lx->st.pad == 0)
+            {
+                if (stop == 0)
+                { /* past the last stop: no blank at all */
                     advance(lx, 1);
                     lx->st.vcol--;
                     continue;
@@ -203,7 +228,8 @@ static cchar rd(lexer *lx)
             }
             lx->st.pad--;
             lx->st.vcol++;
-            if (lx->st.pad == 0) {
+            if (lx->st.pad == 0)
+            {
                 lx->st.pos++;
                 lx->st.column++;
             }
@@ -211,22 +237,26 @@ static cchar rd(lexer *lx)
             r.c = ' ';
             return r;
         }
-        if (c == '%') {
+        if (c == '%')
+        {
             /* '%%' is one literal percent (RM 3516, 3782). A single '%' is a comment to
              * the end of the line (RM 3502) - also inside a string (probe LEX20). */
-            if (raw_at(lx, lx->st.pos + 1) == '%') {
+            if (raw_at(lx, lx->st.pos + 1) == '%')
+            {
                 advance(lx, 2);
                 r.kind = C_LIT;
                 return r;
             }
             take_comment(lx);
-            continue;               /* the line end (or end of file) comes next */
+            continue; /* the line end (or end of file) comes next */
         }
-        if (c == '&') {
+        if (c == '&')
+        {
             uint32_t p;
             int d;
             /* '&&' is one literal ampersand (RM 3782). */
-            if (raw_at(lx, lx->st.pos + 1) == '&') {
+            if (raw_at(lx, lx->st.pos + 1) == '&')
+            {
                 advance(lx, 2);
                 r.kind = C_LIT;
                 return r;
@@ -244,22 +274,30 @@ static cchar rd(lexer *lx)
              * a single '&' followed by text in a string is C_BAD (probe LEX21). */
             p = lx->st.pos + 1;
             while ((d = raw_at(lx, p)) == ' ' || d == '\t')
+            {
                 p++;
-            if (d < 0 || is_eol_char(d) || d == '%') {
+            }
+            if (d < 0 || is_eol_char(d) || d == '%')
+            {
                 /* A '%' after the blanks starts a comment whatever follows it, "%%" too
                  * (08001550; probe LEX92). */
                 advance(lx, p - lx->st.pos);
                 if (d == '%')
+                {
                     take_comment(lx);
+                }
                 if (raw_at(lx, lx->st.pos) >= 0)
-                    take_eol(lx);   /* the line end is swallowed: the lines are joined */
+                {
+                    take_eol(lx); /* the line end is swallowed: the lines are joined */
+                }
                 /* The first character of the line that is joined on is read raw: a '%', an
                  * '&' or a control character there is not a comment, a continuation or
                  * dropped, it is the literal character, which is ILLEGAL CHARACTER outside a
                  * string (08001571; probes LEX91 and LEX93). NUL and DEL are dropped when the
                  * line is read; a tab is blanks. */
                 d = raw_at(lx, lx->st.pos);
-                if (d == '%' || d == '&' || (d > 0 && d < ' ' && d != '\t' && !is_eol_char(d))) {
+                if (d == '%' || d == '&' || (d > 0 && d < ' ' && d != '\t' && !is_eol_char(d)))
+                {
                     r.offset = lx->st.pos;
                     r.line = lx->st.line;
                     r.column = lx->st.column;
@@ -302,9 +340,18 @@ static int fold(int c)
     return (c >= 0x60 && c <= 0x7E) ? c - 0x20 : c;
 }
 
-static int is_letter(int c) { return c >= 'A' && c <= 'Z'; }   /* after fold() */
-static int is_digit(int c)  { return c >= '0' && c <= '9'; }
-static int is_blank(int c)  { return c == ' ' || c == '\t'; }  /* tab: probe LEX13 */
+static int is_letter(int c)
+{
+    return c >= 'A' && c <= 'Z';
+} /* after fold() */
+static int is_digit(int c)
+{
+    return c >= '0' && c <= '9';
+}
+static int is_blank(int c)
+{
+    return c == ' ' || c == '\t';
+} /* tab: probe LEX13 */
 
 /* Characters that never join a run of operator characters. '.' and ',' measured in
  * probe LEX54; '(' ')' ';' by the same probe and the grammar; '\'' '#' '$' start their own
@@ -322,8 +369,8 @@ static int is_blank(int c)  { return c == ' ' || c == '\t'; }  /* tab: probe LEX
  * added or taken out here has to be added or taken out there. */
 static int is_solo(int c)
 {
-    return c == '(' || c == ')' || c == ',' || c == '.' || c == ';' || c == '\'' ||
-           c == '#' || c == '$' || c == '@' || c == '_';
+    return c == '(' || c == ')' || c == ',' || c == '.' || c == ';' || c == '\'' || c == '#' ||
+           c == '$' || c == '@' || c == '_';
 }
 
 /* A character that goes on with a run of operator characters: class 3 of the real compiler's
@@ -340,10 +387,14 @@ static int is_run_char(const cchar *ch)
 {
     int c;
     if (ch->kind != C_CHAR)
+    {
         return 0;
+    }
     c = fold(ch->c);
     if (c <= ' ' || c >= 0x7F)
+    {
         return 0;
+    }
     return !is_letter(c) && !is_digit(c) && !is_solo(c);
 }
 
@@ -372,22 +423,21 @@ static int is_run_char(const cchar *ch)
  * STACKERROR or INTEGER1 makes the real compiler never finish (a fault of that compiler),
  * so there is nothing to copy for those. */
 static const char *const kw_names[PLANC_KW_COUNT] = {
-    "",
-    "ALIAS", "ARRAY", "ASSERT", "ASSERTFALSE", "BITS", "BOOLEAN", "BYTE", "BYTES", "CASE",
-    "CONSTANT", "DO", "ELSE", "ELSIF", "ENDCASE", "ENDDO", "ENDFOR", "ENDIF",
-    "ENDMODULE", "ENDON", "ENDRECORD", "ENDROUTINE", "ENUMERATION", "ERRCODE", "ERRETURN",
-    "EXITFOR", "EXITWHILE", "EXPORT", "FALSE", "FOR", "GO", "IF", "IMPORT", "INCASE",
-    "INTEGER", "INTEGER1", "INTEGER2", "INTEGER4", "LABEL", "MODULE", "NIL", "ON",
-    "OVERFLOW", "PACKED", "POINTER", "POINTERERROR", "PRECISION", "PROGRAM", "RANGE",
-    "RANGEERROR", "READ", "REAL", "REAL8", "RECORD", "RETURN", "REVERSE",
-    "ROUTINE", "ROUTINEERROR", "SET", "STACKERROR", "THEN",
-    "TRUE", "TYPE", "VOID", "WHILE", "WRITE"
-};
+    "",          "ALIAS",      "ARRAY",     "ASSERT",       "ASSERTFALSE", "BITS",
+    "BOOLEAN",   "BYTE",       "BYTES",     "CASE",         "CONSTANT",    "DO",
+    "ELSE",      "ELSIF",      "ENDCASE",   "ENDDO",        "ENDFOR",      "ENDIF",
+    "ENDMODULE", "ENDON",      "ENDRECORD", "ENDROUTINE",   "ENUMERATION", "ERRCODE",
+    "ERRETURN",  "EXITFOR",    "EXITWHILE", "EXPORT",       "FALSE",       "FOR",
+    "GO",        "IF",         "IMPORT",    "INCASE",       "INTEGER",     "INTEGER1",
+    "INTEGER2",  "INTEGER4",   "LABEL",     "MODULE",       "NIL",         "ON",
+    "OVERFLOW",  "PACKED",     "POINTER",   "POINTERERROR", "PRECISION",   "PROGRAM",
+    "RANGE",     "RANGEERROR", "READ",      "REAL",         "REAL8",       "RECORD",
+    "RETURN",    "REVERSE",    "ROUTINE",   "ROUTINEERROR", "SET",         "STACKERROR",
+    "THEN",      "TRUE",       "TYPE",      "VOID",         "WHILE",       "WRITE"};
 
 static const char *const op_names[PLANC_OP_COUNT] = {
-    "", "+", "-", "*", "/", "**", "=", "><", ">", "<", ">=", "<=", "=:", ":=:", "++", "--",
-    ":", ":=", "?", "ABS", "MOD", "SHIFT", "AND", "OR", "XOR", "NOT", "IN"
-};
+    "",   "+",  "-", "*",  "/", "**",  "=",   "><",    ">",   "<",  ">=",  "<=",  "=:", ":=:",
+    "++", "--", ":", ":=", "?", "ABS", "MOD", "SHIFT", "AND", "OR", "XOR", "NOT", "IN"};
 
 const char *planc_keyword_name(planc_keyword kw)
 {
@@ -417,12 +467,17 @@ static planc_keyword find_keyword(const char *s, uint32_t n)
 {
     int i;
     size_t nn = n < 10 ? n : 10;
-    for (i = 1; i < PLANC_KW_COUNT; i++) {
+    for (i = 1; i < PLANC_KW_COUNT; i++)
+    {
         size_t kn = strlen(kw_names[i]);
         if (kn > 10)
+        {
             kn = 10;
+        }
         if (kn == nn && memcmp(kw_names[i], s, nn) == 0)
+        {
             return (planc_keyword)i;
+        }
     }
     return PLANC_KW_NONE;
 }
@@ -442,8 +497,12 @@ static planc_op find_run(const char *s, uint32_t n)
 {
     int i;
     for (i = PLANC_OP_PLUS; i <= PLANC_OP_QUESTION; i++)
+    {
         if (strlen(op_names[i]) == n && memcmp(op_names[i], s, n) == 0)
+        {
             return (planc_op)i;
+        }
+    }
     return PLANC_OP_UNKNOWN;
 }
 
@@ -480,7 +539,9 @@ static void scanner_error(lexer *lx, planc_token *t, planc_diag_id id, const cha
 {
     int c;
     while ((c = raw_at(lx, lx->st.pos)) >= 0 && !is_eol_char(c))
+    {
         advance(lx, 1);
+    }
     t->kind = PLANC_TOK_ERROR;
     t->sub = id;
     t->length = lx->st.pos - t->offset;
@@ -489,13 +550,17 @@ static void scanner_error(lexer *lx, planc_token *t, planc_diag_id id, const cha
     stamp(lx, t);
     fe_diag(lx->res, PLANC_SEV_ERROR, id, 1, t, text);
     if (c >= 0)
+    {
         take_eol(lx);
+    }
     /* In an included file the real compiler reads no more of that file after this error:
      * the listing goes straight on with the line after the $INCLUDE (probe PRE04). The
      * text of a macro call is not a file: what the real compiler does there with the rest
      * of an included file is not measured, and nothing is stopped. */
     if (lx->file != 0 && !lx->expansion)
+    {
         lx->stop = 1;
+    }
     fe_push_token(lx->res, t);
 }
 
@@ -533,20 +598,28 @@ static void lex_word(lexer *lx, const cchar *first)
     start_token(&t, PLANC_TOK_IDENT, first);
     fe_buf_init(&b);
     fe_buf_put(&b, fold(first->c));
-    for (;;) {
+    for (;;)
+    {
         cchar n = peek(lx);
         int c = fold(n.c);
         if (n.kind != C_CHAR || !(is_letter(c) || is_digit(c) || c == '_'))
+        {
             break;
+        }
         rd(lx);
         if (c == '_' && prev_us)
+        {
             bad = 1;
+        }
         prev_us = (c == '_');
         fe_buf_put(&b, c);
     }
     if (prev_us)
+    {
         bad = 1;
-    if (bad) {
+    }
+    if (bad)
+    {
         fe_buf_free(&b);
         illegal_character(lx, &t);
         return;
@@ -554,7 +627,8 @@ static void lex_word(lexer *lx, const cchar *first)
     t.text = fe_strndup(lx->res, b.p, b.n);
     t.text_len = b.n;
     kw = find_keyword(b.p, b.n);
-    if (kw != PLANC_KW_NONE) {
+    if (kw != PLANC_KW_NONE)
+    {
         t.kind = PLANC_TOK_KEYWORD;
         t.sub = kw;
     }
@@ -568,12 +642,30 @@ static int peek_is(lexer *lx, int (*pred)(int))
     return n.kind == C_CHAR && pred(fold(n.c));
 }
 
-static int is_B(int c)     { return c == 'B'; }
-static int is_E(int c)     { return c == 'E'; }
-static int is_point(int c) { return c == '.'; }
-static int is_minus(int c) { return c == '-'; }
-static int is_glue(int c)  { return is_letter(c) || is_digit(c) || c == '.' || c == '_'; }
-static int is_hash(int c)  { return c == '#'; }
+static int is_B(int c)
+{
+    return c == 'B';
+}
+static int is_E(int c)
+{
+    return c == 'E';
+}
+static int is_point(int c)
+{
+    return c == '.';
+}
+static int is_minus(int c)
+{
+    return c == '-';
+}
+static int is_glue(int c)
+{
+    return is_letter(c) || is_digit(c) || c == '.' || c == '_';
+}
+static int is_hash(int c)
+{
+    return c == '#';
+}
 
 /* Only the first 17 digits of a number count; later digits are ignored (nd500/planc-500-g00.asm
  * 08000FED; probe LEX79: 123456789012345678 is 12345678901234567). An exponent above 76 is an
@@ -582,7 +674,10 @@ static int is_hash(int c)  { return c == '#'; }
 #define EXPONENT_MAX  76
 /* After the B of an octal number only a letter or a digit is glued to it; "7B." and "7B_" end
  * the number at the B (08001063-080010A4; probe LEX78). */
-static int is_glue_B(int c) { return is_letter(c) || is_digit(c); }
+static int is_glue_B(int c)
+{
+    return is_letter(c) || is_digit(c);
+}
 
 /* Numbers (RM 3537-3621 and the "Numbers" table of the measurement file):
  *   decimal   digits
@@ -625,20 +720,27 @@ static void lex_number(lexer *lx, const cchar *first)
     start_token(&t, PLANC_TOK_INT, first);
     fe_buf_init(&b);
     c = first->c;
-    for (;;) {
+    for (;;)
+    {
         fe_buf_put(&b, c);
-        if (counted < NUMBER_DIGITS) {
+        if (counted < NUMBER_DIGITS)
+        {
             counted++;
             dec = dec * 10u + (uint32_t)(c - '0');
             oct = oct * 8u + (uint32_t)(c - '0');
             if (c > '7')
+            {
                 has89 = 1;
+            }
         }
         if (!peek_is(lx, is_digit))
+        {
             break;
+        }
         c = rd(lx).c;
     }
-    if (lx->res->opt.target_machine != 100 && peek_is(lx, is_hash)) {
+    if (lx->res->opt.target_machine != 100 && peek_is(lx, is_hash))
+    {
         /* PLANC-100 F has no based numbers: a # behind a number starts a character constant
          * (probe FLEX80, FLEX81). */
         /* A based number base#digits# (08001 15D-080011F9; probe LEX80: 2#101# is 5, 16#FF# is
@@ -650,21 +752,26 @@ static void lex_number(lexer *lx, const cchar *first)
         uint32_t base = dec, value = 0;
         rd(lx);
         fe_buf_put(&b, '#');
-        if (base < 2 || base > 36) {
+        if (base < 2 || base > 36)
+        {
             fe_buf_free(&b);
-            scanner_error(lx, &t, PLANC_D_ILLEGAL_NUMBER_BASE, planc_message_text(PLANC_D_ILLEGAL_NUMBER_BASE));
+            scanner_error(lx, &t, PLANC_D_ILLEGAL_NUMBER_BASE,
+                          planc_message_text(PLANC_D_ILLEGAL_NUMBER_BASE));
             return;
         }
-        for (;;) {
+        for (;;)
+        {
             cchar n = peek(lx);
             int ch = fold(n.c), d;
-            if (n.kind == C_CHAR && ch == '#') {
+            if (n.kind == C_CHAR && ch == '#')
+            {
                 rd(lx);
                 fe_buf_put(&b, '#');
                 break;
             }
             d = is_digit(ch) ? ch - '0' : ch - 'A' + 10;
-            if (n.kind != C_CHAR || d < 0 || (uint32_t)d >= base) {
+            if (n.kind != C_CHAR || d < 0 || (uint32_t)d >= base)
+            {
                 fe_buf_free(&b);
                 illegal_character(lx, &t);
                 return;
@@ -676,43 +783,62 @@ static void lex_number(lexer *lx, const cchar *first)
         t.sub = 10;
         t.ivalue = value;
         if (peek_is(lx, is_glue_B))
+        {
             goto bad;
-    } else if (peek_is(lx, is_B)) {
+        }
+    }
+    else if (peek_is(lx, is_B))
+    {
         rd(lx);
         t.sub = 8;
         t.ivalue = oct;
         if (has89 || peek_is(lx, is_glue_B))
+        {
             goto bad;
-    } else {
+        }
+    }
+    else
+    {
         t.sub = 10;
         t.ivalue = dec;
-        if (peek_is(lx, is_point)) {
+        if (peek_is(lx, is_point))
+        {
             is_real = 1;
             rd(lx);
             fe_buf_put(&b, '.');
             while (peek_is(lx, is_digit))
+            {
                 fe_buf_put(&b, rd(lx).c);
+            }
         }
-        if (peek_is(lx, is_E)) {
+        if (peek_is(lx, is_E))
+        {
             int digits = 0;
             uint32_t exponent = 0;
             is_real = 1;
             rd(lx);
             fe_buf_put(&b, 'E');
-            if (peek_is(lx, is_minus)) {
+            if (peek_is(lx, is_minus))
+            {
                 rd(lx);
                 fe_buf_put(&b, '-');
             }
-            while (peek_is(lx, is_digit)) {
+            while (peek_is(lx, is_digit))
+            {
                 int d = rd(lx).c;
                 fe_buf_put(&b, d);
                 digits++;
                 if (exponent <= 1000u)
+                {
                     exponent = exponent * 10u + (uint32_t)(d - '0');
+                }
             }
             if (digits == 0)
+            {
                 goto bad;
-            if (exponent > EXPONENT_MAX) {
+            }
+            if (exponent > EXPONENT_MAX)
+            {
                 fe_buf_free(&b);
                 scanner_error(lx, &t, PLANC_D_EXPONENT_TOO_LARGE,
                               planc_message_text_for(PLANC_D_EXPONENT_TOO_LARGE,
@@ -721,8 +847,11 @@ static void lex_number(lexer *lx, const cchar *first)
             }
         }
         if (peek_is(lx, is_glue))
+        {
             goto bad;
-        if (is_real) {
+        }
+        if (is_real)
+        {
             t.kind = PLANC_TOK_REAL;
             t.sub = 0;
             t.ivalue = 0;
@@ -750,12 +879,14 @@ static void lex_char(lexer *lx, const cchar *first)
     int c = raw_at(lx, lx->st.pos);
 
     start_token(&t, PLANC_TOK_CHAR, first);
-    if (c < 0) {
+    if (c < 0)
+    {
         own_error(lx, &t, PLANC_D_CHAR_LITERAL_AT_LINE_END,
                   "'#' at the end of the file: no character follows it");
         return;
     }
-    if (is_eol_char(c)) {
+    if (is_eol_char(c))
+    {
         /* At a line end the value is 13 (CR) and the line end is used up: the statement goes
          * on with the next line (08001290; probe LEX85: OUTPUT(1,'I4',# <line end> ) prints 13). */
         t.ivalue = 13;
@@ -764,7 +895,9 @@ static void lex_char(lexer *lx, const cchar *first)
         return;
     }
     if (c == '\t')
-        c = ' ';        /* the real line buffer holds the first blank of the tab (08001290) */
+    {
+        c = ' '; /* the real line buffer holds the first blank of the tab (08001290) */
+    }
     advance(lx, 1);
     t.ivalue = (uint32_t)c;
     finish_token(lx, &t);
@@ -791,7 +924,8 @@ static void lex_char(lexer *lx, const cchar *first)
  * A string that is not closed: the real compiler prints nothing, swallows the rest of the
  * file and goes on reading its command input as source (probe LEX12). There is nothing to
  * copy there, so it is an error of our own. */
-#define STRING_MAX 140   /* a 141st character: INSUFFICIENT BUFFER SPACE FOR COMPILER (0800764C; LEX88) */
+#define STRING_MAX                                                                                 \
+    140 /* a 141st character: INSUFFICIENT BUFFER SPACE FOR COMPILER (0800764C; LEX88) */
 
 static void lex_string(lexer *lx, const cchar *first)
 {
@@ -800,16 +934,19 @@ static void lex_string(lexer *lx, const cchar *first)
 
     start_token(&t, PLANC_TOK_STRING, first);
     fe_buf_init(&b);
-    for (;;) {
+    for (;;)
+    {
         cchar ch = rd(lx);
-        if (ch.kind == C_EOF) {
+        if (ch.kind == C_EOF)
+        {
             fe_buf_free(&b);
             own_error(lx, &t, PLANC_D_UNTERMINATED_STRING,
                       "string is not closed before the end of the file "
                       "(PLANC-500 prints nothing and reads on)");
             return;
         }
-        if (ch.kind == C_EOL) {
+        if (ch.kind == C_EOL)
+        {
             /* A line end inside a string puts ONE character into it: carriage return.
              * Measured in the object file of probe LEX19: 'abc<line end>def' is stored
              * as 61 62 63 0D 64 65 66. (Printed, it looks like "abcdef", which is why the
@@ -826,20 +963,27 @@ static void lex_string(lexer *lx, const cchar *first)
              * Not measured: a line end inside a string in PLANC-100 (nothing learnt on the
              * ND-500 may be assumed for the ND-100). */
             if (b.n >= STRING_MAX)
+            {
                 goto full;
+            }
             fe_buf_put(&b, '\r');
             continue;
         }
-        if (ch.kind == C_BAD) {
+        if (ch.kind == C_BAD)
+        {
             fe_buf_free(&b);
-            illegal_character(lx, &t);      /* probe LEX21 */
+            illegal_character(lx, &t); /* probe LEX21 */
             return;
         }
-        if (ch.kind == C_CHAR && ch.c == '\'') {
+        if (ch.kind == C_CHAR && ch.c == '\'')
+        {
             cchar n = peek(lx);
-            if (n.kind == C_CHAR && n.c == '\'') {
+            if (n.kind == C_CHAR && n.c == '\'')
+            {
                 if (b.n >= STRING_MAX)
+                {
                     goto full;
+                }
                 rd(lx);
                 fe_buf_put(&b, '\'');
                 continue;
@@ -847,7 +991,9 @@ static void lex_string(lexer *lx, const cchar *first)
             break;
         }
         if (b.n >= STRING_MAX)
+        {
             goto full;
+        }
         fe_buf_put(&b, ch.c);
     }
     t.text = fe_strndup(lx->res, b.p, b.n);
@@ -870,10 +1016,13 @@ static void lex_run(lexer *lx, const cchar *first)
     start_token(&t, PLANC_TOK_OP, first);
     fe_buf_init(&b);
     fe_buf_put(&b, fold(first->c));
-    for (;;) {
+    for (;;)
+    {
         cchar n = peek(lx);
         if (!is_run_char(&n))
+        {
             break;
+        }
         rd(lx);
         fe_buf_put(&b, fold(n.c));
     }
@@ -913,56 +1062,83 @@ static void lex_run(lexer *lx, const cchar *first)
  *     without a message (CMD31) and "$EXIT" after the last ENDMODULE too (CMD32).
  *
  * What the parser does with each command is command() in directives.inc. */
-static const struct { const char *name; planc_cmd id; int planc_text; int not_on; } commands[] = {
-    { "IF", PLANC_CMD_IF, 1, 0 },             { "ELSIF", PLANC_CMD_ELSIF, 1, 0 },
-    { "ELSE", PLANC_CMD_ELSE, 1, 0 },         { "ENDIF", PLANC_CMD_ENDIF, 1, 0 },
-    { "THEN", PLANC_CMD_THEN, 1, 0 },         { "CONSTANT", PLANC_CMD_CONSTANT, 1, 0 },
-    { "KILL", PLANC_CMD_KILL, 1, 0 },         { "TARGET-MACHINE", PLANC_CMD_TARGET_MACHINE, 1, 0 },
-    { "DATE", PLANC_CMD_DATE, 1, 0 },         { "EOF", PLANC_CMD_EOF, 1, 0 },
-    { "INCLUDE", PLANC_CMD_INCLUDE, 0, 0 },   { "MACRO", PLANC_CMD_MACRO, 0, 0 },
-    { "ENDMACRO", PLANC_CMD_ENDMACRO, 0, 0 }, { "LIST", PLANC_CMD_LIST, 0, 0 },
-    { "OPTION", PLANC_CMD_OPTION, 0, 0 },     { "EJECT", PLANC_CMD_EJECT, 0, 0 },
-    { "LINE-BIAS", PLANC_CMD_LINE_BIAS, 0, 0 },
-    { "CALL-HIERARCHY", PLANC_CMD_CALL_HIERARCHY, 0, 0 },
-    { "CROSS-REFERENCE", PLANC_CMD_CROSS_REFERENCE, 0, 0 },
-    { "LINKAGE-REFERENCE", PLANC_CMD_LINKAGE_REFERENCE, 0, 0 },
-    { "DEBUG-MODE", PLANC_CMD_DEBUG_MODE, 0, 0 },
-    { "LIBRARY-MODE", PLANC_CMD_LIBRARY_MODE, 0, 0 },
-    { "MODULE-LIBRARY-MODE", PLANC_CMD_MODULE_LIBRARY_MODE, 0, 0 },
-    { "MESSAGE-TO-TERMINAL", PLANC_CMD_MESSAGE_TO_TERMINAL, 0, 0 },
-    { "CPU-EXTENSION", PLANC_CMD_CPU_EXTENSION, 0, 100 },
-    { "REAL-PRECISION", PLANC_CMD_REAL_PRECISION, 0, 0 },
-    { "SEPARATE-DATA", PLANC_CMD_SEPARATE_DATA, 0, 0 },
-    { "ND100-EXTENDED", PLANC_CMD_ND100_EXTENDED, 0, 500 },
-    { "COMPILE", PLANC_CMD_COMPILE, 0, 0 },   { "EXIT", PLANC_CMD_EXIT, 0, 0 },
-    { "HELP", PLANC_CMD_HELP, 0, 0 }
-};
+static const struct
+{
+    const char *name;
+    planc_cmd id;
+    int planc_text;
+    int not_on;
+} commands[] = {{"IF", PLANC_CMD_IF, 1, 0},
+                {"ELSIF", PLANC_CMD_ELSIF, 1, 0},
+                {"ELSE", PLANC_CMD_ELSE, 1, 0},
+                {"ENDIF", PLANC_CMD_ENDIF, 1, 0},
+                {"THEN", PLANC_CMD_THEN, 1, 0},
+                {"CONSTANT", PLANC_CMD_CONSTANT, 1, 0},
+                {"KILL", PLANC_CMD_KILL, 1, 0},
+                {"TARGET-MACHINE", PLANC_CMD_TARGET_MACHINE, 1, 0},
+                {"DATE", PLANC_CMD_DATE, 1, 0},
+                {"EOF", PLANC_CMD_EOF, 1, 0},
+                {"INCLUDE", PLANC_CMD_INCLUDE, 0, 0},
+                {"MACRO", PLANC_CMD_MACRO, 0, 0},
+                {"ENDMACRO", PLANC_CMD_ENDMACRO, 0, 0},
+                {"LIST", PLANC_CMD_LIST, 0, 0},
+                {"OPTION", PLANC_CMD_OPTION, 0, 0},
+                {"EJECT", PLANC_CMD_EJECT, 0, 0},
+                {"LINE-BIAS", PLANC_CMD_LINE_BIAS, 0, 0},
+                {"CALL-HIERARCHY", PLANC_CMD_CALL_HIERARCHY, 0, 0},
+                {"CROSS-REFERENCE", PLANC_CMD_CROSS_REFERENCE, 0, 0},
+                {"LINKAGE-REFERENCE", PLANC_CMD_LINKAGE_REFERENCE, 0, 0},
+                {"DEBUG-MODE", PLANC_CMD_DEBUG_MODE, 0, 0},
+                {"LIBRARY-MODE", PLANC_CMD_LIBRARY_MODE, 0, 0},
+                {"MODULE-LIBRARY-MODE", PLANC_CMD_MODULE_LIBRARY_MODE, 0, 0},
+                {"MESSAGE-TO-TERMINAL", PLANC_CMD_MESSAGE_TO_TERMINAL, 0, 0},
+                {"CPU-EXTENSION", PLANC_CMD_CPU_EXTENSION, 0, 100},
+                {"REAL-PRECISION", PLANC_CMD_REAL_PRECISION, 0, 0},
+                {"SEPARATE-DATA", PLANC_CMD_SEPARATE_DATA, 0, 0},
+                {"ND100-EXTENDED", PLANC_CMD_ND100_EXTENDED, 0, 500},
+                {"COMPILE", PLANC_CMD_COMPILE, 0, 0},
+                {"EXIT", PLANC_CMD_EXIT, 0, 0},
+                {"HELP", PLANC_CMD_HELP, 0, 0}};
 
 /* Does `given` name `full`? Each part between dashes may be cut short on its own
  * (RM 10555: "$Ta-Ma" is TARGET-MACHINE, probe PRE03; UG 5264). */
 static int names_command(const char *given, size_t n, const char *full)
 {
     size_t g = 0;
-    for (;;) {
+    for (;;)
+    {
         size_t part = 0;
-        while (g < n && given[g] != '-' && *full && *full != '-') {
+        while (g < n && given[g] != '-' && *full && *full != '-')
+        {
             if (given[g] != *full)
+            {
                 return 0;
+            }
             g++;
             full++;
             part++;
         }
         if (part == 0)
+        {
             return 0;
-        while (*full && *full != '-')          /* the rest of this part was cut off */
+        }
+        while (*full && *full != '-') /* the rest of this part was cut off */
+        {
             full++;
+        }
         if (g == n)
-            return 1;                          /* later parts may be left out too */
+        {
+            return 1; /* later parts may be left out too */
+        }
         if (given[g] != '-')
+        {
             return 0;
+        }
         g++;
         if (*full != '-')
+        {
             return 0;
+        }
         full++;
     }
 }
@@ -971,9 +1147,13 @@ static int names_command(const char *given, size_t n, const char *full)
 const char *planc_command_name(size_t index, int *not_on)
 {
     if (index >= sizeof commands / sizeof commands[0])
+    {
         return NULL;
+    }
     if (not_on)
+    {
         *not_on = commands[index].not_on;
+    }
     return commands[index].name;
 }
 
@@ -995,13 +1175,21 @@ static int find_command(const char *given, size_t n, int machine)
 {
     int i, found = -1, count = 0;
     if (machine != 100)
+    {
         machine = 500;
-    for (i = 0; i < (int)(sizeof commands / sizeof commands[0]); i++) {
+    }
+    for (i = 0; i < (int)(sizeof commands / sizeof commands[0]); i++)
+    {
         if (commands[i].not_on == machine)
+        {
             continue;
+        }
         if (strlen(commands[i].name) == n && memcmp(commands[i].name, given, n) == 0)
+        {
             return i;
-        if (names_command(given, n, commands[i].name)) {
+        }
+        if (names_command(given, n, commands[i].name))
+        {
             found = i;
             count++;
         }
@@ -1049,22 +1237,26 @@ static int dollar_starts_command(const lexer *lx)
  */
 static int date_text(char *buf, size_t cap)
 {
-    static const char *const month[12] = {
-        "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST",
-        "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"
-    };
+    static const char *const month[12] = {"JANUARY",   "FEBRUARY", "MARCH",    "APRIL",
+                                          "MAY",       "JUNE",     "JULY",     "AUGUST",
+                                          "SEPTEMBER", "OCTOBER",  "NOVEMBER", "DECEMBER"};
     const char *fixed = getenv("SOURCE_DATE_EPOCH");
     time_t now;
     struct tm *tm;
-    if (fixed && *fixed) {
+    if (fixed && *fixed)
+    {
         now = (time_t)strtoll(fixed, NULL, 10);
         tm = gmtime(&now);
-    } else {
+    }
+    else
+    {
         now = time(NULL);
         tm = localtime(&now);
     }
     if (!tm)
-        return 0;               /* no date: $DATE stays a command and is refused (parse.c) */
+    {
+        return 0; /* no date: $DATE stays a command and is refused (parse.c) */
+    }
     snprintf(buf, cap, "%s %d, %d", month[tm->tm_mon], tm->tm_mday, tm->tm_year + 1900);
     return 1;
 }
@@ -1088,20 +1280,27 @@ static void lex_directive(lexer *lx, const cchar *first)
     uint32_t body;
 
     start_token(&t, PLANC_TOK_DIRECTIVE, first);
-    if (raw_at(lx, lx->st.pos) == '*') {
+    if (raw_at(lx, lx->st.pos) == '*')
+    {
         advance(lx, 1);
         t.sub = PLANC_CMD_ASM;
-    } else {
+    }
+    else
+    {
         while ((c = fold(raw_at(lx, lx->st.pos))) >= 0 &&
-               (is_letter(c) || is_digit(c) || is_class3(c))) {
+               (is_letter(c) || is_digit(c) || is_class3(c)))
+        {
             if (n < sizeof name - 1)
+            {
                 name[n++] = (char)c;
+            }
             advance(lx, 1);
         }
         name[n] = 0;
         cmd = find_command(name, n, lx->res->opt.target_machine);
         if (cmd >= 0 && commands[cmd].id == PLANC_CMD_DATE && lx->res->opt.target_machine != 100 &&
-            date_text(date, sizeof date)) {
+            date_text(date, sizeof date))
+        {
             /* $DATE is a TEXT: the token becomes a string (date_text has the form) */
             t.kind = PLANC_TOK_STRING;
             t.text = fe_strndup(lx->res, date, strlen(date));
@@ -1109,7 +1308,8 @@ static void lex_directive(lexer *lx, const cchar *first)
             finish_token(lx, &t);
             return;
         }
-        if (cmd >= 0 && commands[cmd].planc_text) {
+        if (cmd >= 0 && commands[cmd].planc_text)
+        {
             t.sub = commands[cmd].id;
             t.text = fe_strndup(lx->res, commands[cmd].name, strlen(commands[cmd].name));
             t.text_len = (uint32_t)strlen(commands[cmd].name);
@@ -1121,21 +1321,29 @@ static void lex_directive(lexer *lx, const cchar *first)
              * PRE11; BUGS.md A8, closed 2026-10-12). Believed before: "taken as if $EOF
              * stood there". */
             if (t.sub == PLANC_CMD_EOF)
+            {
                 lx->stop = 1;
+            }
             return;
         }
-        t.sub = cmd >= 0 ? (int)commands[cmd].id
-              : cmd == -2 ? PLANC_CMD_AMBIGUOUS : PLANC_CMD_UNKNOWN;
-        if (cmd < 0) {                         /* keep the name: the parser reports it */
+        t.sub = cmd >= 0    ? (int)commands[cmd].id
+                : cmd == -2 ? PLANC_CMD_AMBIGUOUS
+                            : PLANC_CMD_UNKNOWN;
+        if (cmd < 0)
+        { /* keep the name: the parser reports it */
             lx->st.column -= (uint32_t)(lx->st.pos - (t.offset + 1));
             lx->st.pos = t.offset + 1;
         }
     }
     while (is_blank(raw_at(lx, lx->st.pos)))
+    {
         advance(lx, 1);
+    }
     body = lx->st.pos;
     while ((c = raw_at(lx, lx->st.pos)) >= 0 && !is_eol_char(c))
+    {
         advance(lx, 1);
+    }
     t.text = fe_strndup(lx->res, lx->src->text + body, lx->st.pos - body);
     t.text_len = lx->st.pos - body;
     finish_token(lx, &t);
@@ -1148,7 +1356,9 @@ static void lex_directive(lexer *lx, const cchar *first)
      * there the token is left for the parser, which gives an error of our own
      * (directives.inc, command). */
     if (t.sub == PLANC_CMD_EXIT && lx->file == 0 && !lx->expansion)
+    {
         lx->stop = lx->exit_stop = 1;
+    }
 }
 
 static void lex_simple(lexer *lx, const cchar *first, planc_tok_kind kind, int sub)
@@ -1165,15 +1375,17 @@ static void lex_source(lexer *lx)
     planc_result *res = lx->res;
     size_t first_token = res->ntokens;
 
-    for (;;) {
+    for (;;)
+    {
         cchar ch;
         int c;
 
-        if (lx->stop) {                      /* $EOF, or an error in an included file */
+        if (lx->stop)
+        { /* $EOF, or an error in an included file */
             planc_token t;
             memset(&t, 0, sizeof t);
             t.kind = PLANC_TOK_EOF;
-            t.sub = lx->exit_stop;      /* 1: the end of the source is a $EXIT (probes CMD35, EOF03) */
+            t.sub = lx->exit_stop; /* 1: the end of the source is a $EXIT (probes CMD35, EOF03) */
             t.offset = lx->st.pos;
             t.line = lx->st.line;
             t.column = lx->st.column;
@@ -1181,7 +1393,8 @@ static void lex_source(lexer *lx)
             fe_push_token(res, &t);
             break;
         }
-        if (lx->st.column == 1 && lx->st.line != lx->checked_line && !lx->expansion) {
+        if (lx->st.column == 1 && lx->st.line != lx->checked_line && !lx->expansion)
+        {
             /* A line of 256 characters or more is LINE IS TOO LONG (08001633, 08007B40; probe
              * LEX87: 255 is read, 256 is not) and the line is dropped as after ILLEGAL
              * CHARACTER. LIMIT: the length is the source's, with a tab as one character (the
@@ -1190,10 +1403,13 @@ static void lex_source(lexer *lx)
             uint32_t len = 0;
             lx->checked_line = lx->st.line;
             while (raw_at(lx, lx->st.pos + len) >= 0 && !is_eol_char(raw_at(lx, lx->st.pos + len)))
+            {
                 len++;
+            }
             /* PLANC-100 F cuts at 150 (probes FLN15 and FLM09: 149 is read, 150 is not; 25 lengths
              * from 80 to 150 tried) */
-            if (len >= (res->opt.target_machine == 100 ? 150u : 256u)) {
+            if (len >= (res->opt.target_machine == 100 ? 150u : 256u))
+            {
                 cchar at;
                 planc_token t;
                 at.kind = C_CHAR;
@@ -1202,22 +1418,27 @@ static void lex_source(lexer *lx)
                 at.line = lx->st.line;
                 at.column = lx->st.column;
                 start_token(&t, PLANC_TOK_ERROR, &at);
-                scanner_error(lx, &t, PLANC_D_LINE_TOO_LONG, planc_message_text(PLANC_D_LINE_TOO_LONG));
+                scanner_error(lx, &t, PLANC_D_LINE_TOO_LONG,
+                              planc_message_text(PLANC_D_LINE_TOO_LONG));
                 continue;
             }
         }
         ch = rd(lx);
 
-        if (ch.kind == C_EOF) {
+        if (ch.kind == C_EOF)
+        {
             int ran_out = lx->file != 0 && !lx->expansion;
             if (ran_out)
-                res->include_ran_out = 1;    /* an included file with no $EOF: see $EOF */
+            {
+                res->include_ran_out = 1; /* an included file with no $EOF: see $EOF */
+            }
             /* sub 1: ILLEGAL MODULE TERMINATION is given where this token stands (probes PRE07,
              * PRE08); the end of the main file gives none (EOF01) */
             lex_simple(lx, &ch, PLANC_TOK_EOF, ran_out);
             break;
         }
-        if (ch.kind == C_EOL) {
+        if (ch.kind == C_EOL)
+        {
             /* the token covers the line end itself */
             planc_token t;
             start_token(&t, PLANC_TOK_EOS, &ch);
@@ -1225,13 +1446,15 @@ static void lex_source(lexer *lx)
             finish_token(lx, &t);
             continue;
         }
-        if (ch.kind == C_BAD) {              /* '&' followed by text: probe LEX33 */
+        if (ch.kind == C_BAD)
+        { /* '&' followed by text: probe LEX33 */
             planc_token t;
             start_token(&t, PLANC_TOK_ERROR, &ch);
             illegal_character(lx, &t);
             continue;
         }
-        if (ch.kind == C_LIT) {              /* '%%' or '&&' outside a string */
+        if (ch.kind == C_LIT)
+        { /* '%%' or '&&' outside a string */
             /* The literal % or & is class 0 of the real compiler's character table: ILLEGAL
              * CHARACTER (nd500/planc-500-g00.asm 0800140E; probe LEX73). It ends a run of
              * operator characters (is_run_char) and is no part of a name or a number. */
@@ -1242,39 +1465,69 @@ static void lex_source(lexer *lx)
         }
         c = fold(ch.c);
         if (is_blank(c))
+        {
             continue;
+        }
         if (is_letter(c))
+        {
             lex_word(lx, &ch);
+        }
         else if (is_digit(c))
+        {
             lex_number(lx, &ch);
+        }
         else if (c == '\'')
+        {
             lex_string(lx, &ch);
+        }
         else if (c == '#')
+        {
             lex_char(lx, &ch);
+        }
         else if (c == ';')
+        {
             lex_simple(lx, &ch, PLANC_TOK_EOS, ';');
-        else if (c == '$') {
+        }
+        else if (c == '$')
+        {
             if (dollar_starts_command(lx))
+            {
                 lex_directive(lx, &ch);
+            }
             else
-                lex_simple(lx, &ch, PLANC_TOK_EOS, '$');   /* probes LEX43, LEX59 */
-        } else if (c == '_') {               /* probe LEX39 */
+            {
+                lex_simple(lx, &ch, PLANC_TOK_EOS, '$'); /* probes LEX43, LEX59 */
+            }
+        }
+        else if (c == '_')
+        { /* probe LEX39 */
             planc_token t;
             start_token(&t, PLANC_TOK_ERROR, &ch);
             illegal_character(lx, &t);
-        } else if (c == '.') {
+        }
+        else if (c == '.')
+        {
             /* '.' starts a run of operator characters but never continues one (class 5 of
              * the real compiler's table, 08000F3B): ".+" is ONE token (probe LEX76). Alone
              * it is the dot of a component. */
             cchar n = peek(lx);
             if (is_run_char(&n))
+            {
                 lex_run(lx, &ch);
+            }
             else
+            {
                 lex_simple(lx, &ch, PLANC_TOK_PUNCT, c);
-        } else if (is_solo(c))
+            }
+        }
+        else if (is_solo(c))
+        {
             lex_simple(lx, &ch, PLANC_TOK_PUNCT, c);
+        }
         else
+        {
             lex_run(lx, &ch);
+        }
     }
     fe_sort_tokens(res, first_token);
 }
@@ -1315,8 +1568,7 @@ uint32_t fe_lex(planc_result *res, const planc_source *src, int file, uint32_t g
  * and every message - gets the line and the column of the call. The offset stays the place
  * in `src`: the parser needs it to read the parameters of a call that stands in this
  * text. */
-void fe_lex_expansion(planc_result *res, const planc_source *src, int file,
-                      const planc_token *call)
+void fe_lex_expansion(planc_result *res, const planc_source *src, int file, const planc_token *call)
 {
     lexer lxs, *lx = &lxs;
     size_t first_token = res->ntokens, first_diag = res->ndiags, i;
@@ -1326,12 +1578,14 @@ void fe_lex_expansion(planc_result *res, const planc_source *src, int file,
     res->lexing++;
     lex_source(lx);
     res->lexing--;
-    for (i = first_token; i < res->ntokens; i++) {
+    for (i = first_token; i < res->ntokens; i++)
+    {
         res->tokens[i].line = call->line;
         res->tokens[i].column = call->column;
         res->tokens[i].global_line = call->global_line;
     }
-    for (i = first_diag; i < res->ndiags; i++) {
+    for (i = first_diag; i < res->ndiags; i++)
+    {
         res->diags[i].line = call->line;
         res->diags[i].column = call->column;
         res->diags[i].global_line = call->global_line;

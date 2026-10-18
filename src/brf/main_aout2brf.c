@@ -17,27 +17,36 @@
 int main(int argc, char **argv)
 {
     const char *in = NULL, *out = NULL;
-    uint8_t    *obj, *brf;
-    size_t      len, brf_len = 0;
-    char        why[400];
-    FILE       *f;
-    int         a;
+    uint8_t *obj, *brf;
+    size_t len, brf_len = 0;
+    char why[400];
+    FILE *f;
+    int a;
 
-    for (a = 1; a < argc; a++) {
+    for (a = 1; a < argc; a++)
+    {
         if (strcmp(argv[a], "-o") == 0 && a + 1 < argc)
+        {
             out = argv[++a];
+        }
         else if (argv[a][0] != '-' && in == NULL)
+        {
             in = argv[a];
+        }
         else
+        {
             in = out = NULL, a = argc;
+        }
     }
-    if (in == NULL || out == NULL) {
+    if (in == NULL || out == NULL)
+    {
         fputs("usage: aout2brf OBJECT.o -o NAME.BRF\n", stderr);
         return 1;
     }
     f = fopen(in, "rb");
-    obj = (uint8_t *)malloc(1u << 18);      /* 64K words of text and as many relocation words */
-    if (f == NULL || obj == NULL) {
+    obj = (uint8_t *)malloc(1u << 18); /* 64K words of text and as many relocation words */
+    if (f == NULL || obj == NULL)
+    {
         fprintf(stderr, "aout2brf: cannot read %s\n", in);
         return 1;
     }
@@ -45,15 +54,19 @@ int main(int argc, char **argv)
     fclose(f);
     brf = aout2brf(obj, len, &brf_len, why, sizeof why);
     free(obj);
-    if (brf == NULL) {
+    if (brf == NULL)
+    {
         fprintf(stderr, "aout2brf: %s: %s\n", in, why);
         return 1;
     }
     f = fopen(out, "wb");
-    if (f == NULL || fwrite(brf, 1, brf_len, f) != brf_len || fclose(f) != 0) {
+    if (f == NULL || fwrite(brf, 1, brf_len, f) != brf_len || fclose(f) != 0)
+    {
         fprintf(stderr, "aout2brf: cannot write %s\n", out);
         if (f != NULL)
+        {
             remove(out);
+        }
         free(brf);
         return 1;
     }

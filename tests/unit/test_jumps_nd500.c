@@ -22,7 +22,7 @@
 #include "jumps.h"
 #include "ptest.h"
 
-static char   text[20000];
+static char text[20000];
 static size_t used;
 
 static void put(const char *fmt, ...)
@@ -44,27 +44,39 @@ static void body(int n)
 {
     int eights, sixes, i;
     for (eights = 0; eights < 8; eights++)
-        for (sixes = 0; sixes < 8; sixes++) {
+    {
+        for (sixes = 0; sixes < 8; sixes++)
+        {
             int rest = n - 8 * eights - 6 * sixes;
             if (rest < 0 || rest % 7 != 0)
+            {
                 continue;
+            }
             for (i = 0; i < rest / 7; i++)
+            {
                 put("        w move $%d,d_B\n", 2 + i % 30);
+            }
             for (i = 0; i < sixes; i++)
+            {
                 put("        w incr d_B\n");
+            }
             for (i = 0; i < eights; i++)
+            {
                 put("        w move $40,d_B\n");
+            }
             return;
         }
+    }
     CHECK(!"no body of that length");
 }
 
 /* Runs the pass over the text built so far. */
 static char *sized(void)
 {
-    char  why[400];
+    char why[400];
     char *out = nd500_size_jumps(text, used, NULL, why, sizeof why);
-    if (!out) {
+    if (!out)
+    {
         printf("    the pass refused the text: %s\n", why);
         ptest_failed_checks++;
     }
@@ -76,9 +88,11 @@ static char *sized(void)
 static char form_of(const char *out, const char *jump)
 {
     const char *p = out ? strstr(out, jump) : NULL;
-    size_t      n = strlen(jump);
+    size_t n = strlen(jump);
     if (!p || p[n] != ':' || p[n + 2] != '\n')
+    {
         return 0;
+    }
     return p[n + 1];
 }
 
@@ -86,10 +100,14 @@ static char form_of(const char *out, const char *jump)
  * 125, 126); 125 and 126 bytes two-byte form - though a distance of 127 fits a byte. */
 static void t_forward_limit(void)
 {
-    static const struct { int n; char want; } c[] = { { 123, 'b' }, { 124, 'b' }, { 125, 'h' },
-                                                      { 126, 'h' } };
+    static const struct
+    {
+        int n;
+        char want;
+    } c[] = {{123, 'b'}, {124, 'b'}, {125, 'h'}, {126, 'h'}};
     size_t i;
-    for (i = 0; i < sizeof c / sizeof c[0]; i++) {
+    for (i = 0; i < sizeof c / sizeof c[0]; i++)
+    {
         char *out;
         start();
         put("        ents $20:w\n        w comp2 d_A,$1\n        if >< go L1\n");
@@ -106,10 +124,14 @@ static void t_forward_limit(void)
  * and 120 - though -128 fits a byte. The jump over the GO is short in all four. */
 static void t_backward_limit(void)
 {
-    static const struct { int n; char want; } c[] = { { 117, 'b' }, { 118, 'b' }, { 119, 'h' },
-                                                      { 120, 'h' } };
+    static const struct
+    {
+        int n;
+        char want;
+    } c[] = {{117, 'b'}, {118, 'b'}, {119, 'h'}, {120, 'h'}};
     size_t i;
-    for (i = 0; i < sizeof c / sizeof c[0]; i++) {
+    for (i = 0; i < sizeof c / sizeof c[0]; i++)
+    {
         char *out;
         start();
         put("        ents $20:w\nL0:\n        w incr d_B\n");
@@ -128,9 +150,14 @@ static void t_backward_limit(void)
  * jump came out short AFTER the outer one was decided; n = 129 two-byte form. */
 static void t_a_jump_inside_a_jump(void)
 {
-    static const struct { int n; char want; } c[] = { { 127, 'b' }, { 128, 'h' }, { 129, 'h' } };
+    static const struct
+    {
+        int n;
+        char want;
+    } c[] = {{127, 'b'}, {128, 'h'}, {129, 'h'}};
     size_t i;
-    for (i = 0; i < sizeof c / sizeof c[0]; i++) {
+    for (i = 0; i < sizeof c / sizeof c[0]; i++)
+    {
         char *out;
         start();
         put("        ents $20:w\n        w comp2 d_A,$1\n        if >< go L1\n");
@@ -149,9 +176,14 @@ static void t_a_jump_inside_a_jump(void)
  * the end of the THEN part: real one-byte form over 124 bytes, two-byte form over 125. */
 static void t_go_over_an_else_part(void)
 {
-    static const struct { int n; char want; } c[] = { { 124, 'b' }, { 125, 'h' } };
+    static const struct
+    {
+        int n;
+        char want;
+    } c[] = {{124, 'b'}, {125, 'h'}};
     size_t i;
-    for (i = 0; i < sizeof c / sizeof c[0]; i++) {
+    for (i = 0; i < sizeof c / sizeof c[0]; i++)
+    {
         char *out;
         start();
         put("        ents $20:w\n        w comp2 d_A,$1\n        if >< go L1\n"
@@ -170,9 +202,14 @@ static void t_go_over_an_else_part(void)
  * the distance counts from the first byte of the loop instruction. */
 static void t_loops(void)
 {
-    static const struct { int n; char want; } c[] = { { 126, 'b' }, { 127, 'b' }, { 128, 'h' } };
+    static const struct
+    {
+        int n;
+        char want;
+    } c[] = {{126, 'b'}, {127, 'b'}, {128, 'h'}};
     size_t i;
-    for (i = 0; i < sizeof c / sizeof c[0]; i++) {
+    for (i = 0; i < sizeof c / sizeof c[0]; i++)
+    {
         char *out;
         start();
         put("        ents $20:w\n        w set1 d_A\nL2:\n");
@@ -183,7 +220,7 @@ static void t_loops(void)
         put("        w loopd d_A,$1,L3:h\n        ret\n");
         out = sized();
         CHECK_INT(form_of(out, "w loopi d_A,$2,L2"), c[i].want);
-        CHECK_INT(form_of(out, "w loopd d_A,$1,L3"), c[i].want);    /* the :h is replaced */
+        CHECK_INT(form_of(out, "w loopd d_A,$1,L3"), c[i].want); /* the :h is replaced */
         free(out);
     }
 }
@@ -194,10 +231,14 @@ static void t_loops(void)
  * (126); 122 both two-byte (128 and -131). */
 static void t_do_while(void)
 {
-    static const struct { int n; char out, back; } c[] = { { 118, 'b', 'b' }, { 119, 'b', 'b' },
-                                                           { 121, 'b', 'h' }, { 122, 'h', 'h' } };
+    static const struct
+    {
+        int n;
+        char out, back;
+    } c[] = {{118, 'b', 'b'}, {119, 'b', 'b'}, {121, 'b', 'h'}, {122, 'h', 'h'}};
     size_t i;
-    for (i = 0; i < sizeof c / sizeof c[0]; i++) {
+    for (i = 0; i < sizeof c / sizeof c[0]; i++)
+    {
         char *out;
         start();
         put("        ents $20:w\nL0:\n        w test d_A\n        if >= go L1\n");
@@ -214,7 +255,7 @@ static void t_do_while(void)
  * message - never sized by a guess. Lines of the data part are not looked at. */
 static void t_refuses_what_it_cannot_size(void)
 {
-    char  why[400];
+    char why[400];
     char *out;
 
     start();
@@ -226,7 +267,7 @@ static void t_refuses_what_it_cannot_size(void)
     free(out);
 
     start();
-    put("        go L9\n        ret\n");           /* a label that is nowhere */
+    put("        go L9\n        ret\n"); /* a label that is nowhere */
     why[0] = 0;
     out = nd500_size_jumps(text, used, NULL, why, sizeof why);
     CHECK(out == NULL);
@@ -241,7 +282,8 @@ static void t_refuses_what_it_cannot_size(void)
     free(out);
 }
 
-typedef struct {
+typedef struct
+{
     long l1, l2;
 } seen;
 
@@ -249,9 +291,13 @@ static void note(void *ctx, const char *name, size_t n, long offset)
 {
     seen *s = ctx;
     if (n == 2 && name[0] == 'L' && name[1] == '1')
+    {
         s->l1 = offset;
+    }
     if (n == 2 && name[0] == 'L' && name[1] == '2')
+    {
         s->l2 = offset;
+    }
 }
 
 /* The length function on a few lines whose bytes stand in
@@ -260,7 +306,7 @@ static void note(void *ctx, const char *name, size_t n, long offset)
  * C1 dd dd (3), BF C4 aaaa 0A dd (8). */
 static void t_lengths_of_known_lines(void)
 {
-    seen s = { -1, -1 };
+    seen s = {-1, -1};
     long size = -1;
     char why[400];
 
@@ -284,13 +330,12 @@ static void t_lengths_of_known_lines(void)
 }
 
 const ptest_case jumps_nd500_cases[] = {
-    { "jumps_nd500.forward_limit", t_forward_limit },
-    { "jumps_nd500.backward_limit", t_backward_limit },
-    { "jumps_nd500.a_jump_inside_a_jump", t_a_jump_inside_a_jump },
-    { "jumps_nd500.go_over_an_else_part", t_go_over_an_else_part },
-    { "jumps_nd500.loops", t_loops },
-    { "jumps_nd500.do_while", t_do_while },
-    { "jumps_nd500.refuses_what_it_cannot_size", t_refuses_what_it_cannot_size },
-    { "jumps_nd500.lengths_of_known_lines", t_lengths_of_known_lines },
-    { NULL, NULL }
-};
+    {"jumps_nd500.forward_limit", t_forward_limit},
+    {"jumps_nd500.backward_limit", t_backward_limit},
+    {"jumps_nd500.a_jump_inside_a_jump", t_a_jump_inside_a_jump},
+    {"jumps_nd500.go_over_an_else_part", t_go_over_an_else_part},
+    {"jumps_nd500.loops", t_loops},
+    {"jumps_nd500.do_while", t_do_while},
+    {"jumps_nd500.refuses_what_it_cannot_size", t_refuses_what_it_cannot_size},
+    {"jumps_nd500.lengths_of_known_lines", t_lengths_of_known_lines},
+    {NULL, NULL}};

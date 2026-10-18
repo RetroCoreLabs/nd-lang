@@ -44,34 +44,41 @@ static uint8_t *read_library(const char *variable, size_t *len)
  * Link the object in `nrf` against the libraries and return the bytes of the domain file
  * ndlink writes (to be freed), or NULL after printing why. `mon` may be NULL.
  */
-static uint8_t *link_bytes(const char *name, const uint8_t *nrf, size_t nrf_len,
-                           const uint8_t *mon, size_t mon_len, const uint8_t *lib,
-                           size_t lib_len, size_t *len)
+static uint8_t *link_bytes(const char *name, const uint8_t *nrf, size_t nrf_len, const uint8_t *mon,
+                           size_t mon_len, const uint8_t *lib, size_t lib_len, size_t *len)
 {
-    uint8_t    *out = NULL;
+    uint8_t *out = NULL;
     ndl_linker *l;
-    ndl_domain  d;
-    FILE       *f;
+    ndl_domain d;
+    FILE *f;
 
     l = ndl_create(NULL, NULL);
     if (l == NULL)
+    {
         return NULL;
+    }
     /* The real domains here were made by ND Linker B01 under nd500x: table segment 2,
      * domain file segment 3 (ndlink's default is SINTRAN III's 0 and 1, PLAN.md Q5). */
     if (ndl_set_linker_segments(l, LIT_ND500X_TABLE_SEGMENT, NDL_ND500X_FILE_SEGMENT) != 0 ||
         ndl_load(l, name, nrf, nrf_len, NDL_LOAD) != 0 ||
         (mon != NULL && ndl_load(l, "MON-CALL-LIB", mon, mon_len, NDL_LOAD_LIBRARY) != 0) ||
-        ndl_load(l, "PLANC-LIB", lib, lib_len, NDL_LOAD_LIBRARY) != 0 ||
-        ndl_close(l, &d) != 0) {
+        ndl_load(l, "PLANC-LIB", lib, lib_len, NDL_LOAD_LIBRARY) != 0 || ndl_close(l, &d) != 0)
+    {
         printf("    %s: link failed: %s\n", name, ndl_error(l));
-    } else if ((f = tmpfile()) != NULL) {
-        if (dom_write(f, &d) == 0) {
+    }
+    else if ((f = tmpfile()) != NULL)
+    {
+        if (dom_write(f, &d) == 0)
+        {
             size_t size = dom_file_size(&d);
             out = (uint8_t *)malloc(size);
             rewind(f);
-            if (out != NULL && fread(out, 1, size, f) == size) {
+            if (out != NULL && fread(out, 1, size, f) == size)
+            {
                 *len = size;
-            } else {
+            }
+            else
+            {
                 printf("    %s: cannot read the domain file back\n", name);
                 free(out);
                 out = NULL;
@@ -86,33 +93,40 @@ static uint8_t *link_bytes(const char *name, const uint8_t *nrf, size_t nrf_len,
 /* Link `name`.NRF of tests/ndlink against the PLANC library. */
 static uint8_t *link_program(const char *name, size_t *len)
 {
-    char     file[64];
-    size_t   nrf_len = 0, lib_len = 0;
+    char file[64];
+    size_t nrf_len = 0, lib_len = 0;
     uint8_t *nrf, *lib, *out = NULL;
 
     snprintf(file, sizeof file, "%s.NRF", name);
     nrf = ntest_read_data(file, &nrf_len);
     lib = read_library("NDLINK_PLANC_LIB", &lib_len);
     if (nrf == NULL || lib == NULL)
+    {
         printf("    cannot read %s\n", nrf == NULL ? file : "the file NDLINK_PLANC_LIB names");
+    }
     else
+    {
         out = link_bytes(file, nrf, nrf_len, NULL, 0, lib, lib_len, len);
+    }
     free(nrf);
     free(lib);
     return out;
 }
 
 /* Count the bytes in [from, to) that differ; print the first few. */
-static unsigned long differences(const uint8_t *ours, const uint8_t *real,
-                                 size_t from, size_t to)
+static unsigned long differences(const uint8_t *ours, const uint8_t *real, size_t from, size_t to)
 {
     unsigned long n = 0;
-    size_t        i;
-    for (i = from; i < to; i++) {
-        if (ours[i] != real[i]) {
+    size_t i;
+    for (i = from; i < to; i++)
+    {
+        if (ours[i] != real[i])
+        {
             if (n < 5)
-                printf("    byte %lXH is %02X, the real linker wrote %02X\n",
-                       (unsigned long)i, ours[i], real[i]);
+            {
+                printf("    byte %lXH is %02X, the real linker wrote %02X\n", (unsigned long)i,
+                       ours[i], real[i]);
+            }
             n++;
         }
     }
@@ -122,8 +136,8 @@ static unsigned long differences(const uint8_t *ours, const uint8_t *real,
 /* The whole file: every byte and the length. */
 static void whole_file(const char *name)
 {
-    char     file[64];
-    size_t   len = 0, real_len = 0;
+    char file[64];
+    size_t len = 0, real_len = 0;
     uint8_t *ours = link_program(name, &len);
     uint8_t *real;
 
@@ -131,10 +145,13 @@ static void whole_file(const char *name)
     real = ntest_read_data(file, &real_len);
     CHECK(ours != NULL);
     CHECK(real != NULL);
-    if (ours != NULL && real != NULL) {
+    if (ours != NULL && real != NULL)
+    {
         CHECK_HEX(len, real_len);
         if (len == real_len)
+        {
             CHECK_HEX(differences(ours, real, 0, len), 0);
+        }
     }
     free(ours);
     free(real);
@@ -149,8 +166,8 @@ static void whole_file(const char *name)
  */
 static void link_information(const char *name)
 {
-    char     file[64];
-    size_t   len = 0, real_len = 0;
+    char file[64];
+    size_t len = 0, real_len = 0;
     uint8_t *ours = link_program(name, &len);
     uint8_t *real;
 
@@ -158,8 +175,9 @@ static void link_information(const char *name)
     real = ntest_read_data(file, &real_len);
     CHECK(ours != NULL);
     CHECK(real != NULL);
-    if (ours != NULL && real != NULL && len == real_len) {
-        CHECK(real[DOM_OFF_LINK_SZ + 3] != 0);   /* the real area is not empty */
+    if (ours != NULL && real != NULL && len == real_len)
+    {
+        CHECK(real[DOM_OFF_LINK_SZ + 3] != 0); /* the real area is not empty */
         CHECK_HEX(differences(ours, real, DOM_OFF_LINK_SZ, DOM_OFF_LINK_SZ + 4), 0);
         CHECK_HEX(differences(ours, real, DOM_LINK_AT, DOM_PROGRAM_AT), 0);
     }
@@ -167,10 +185,22 @@ static void link_information(const char *name)
     free(real);
 }
 
-static void trap2_whole_file(void)       { whole_file("TRAP2"); }
-static void lex46_whole_file(void)       { whole_file("LEX46"); }
-static void trap2_link_information(void) { link_information("TRAP2"); }
-static void lex46_link_information(void) { link_information("LEX46"); }
+static void trap2_whole_file(void)
+{
+    whole_file("TRAP2");
+}
+static void lex46_whole_file(void)
+{
+    whole_file("LEX46");
+}
+static void trap2_link_information(void)
+{
+    link_information("TRAP2");
+}
+static void lex46_link_information(void)
+{
+    link_information("LEX46");
+}
 
 /*
  * The probes of tests/ndlink/whole/LIST. `with_mon` picks the lines that name the
@@ -178,22 +208,24 @@ static void lex46_link_information(void) { link_information("LEX46"); }
  */
 static void whole_file_list(int with_mon)
 {
-    size_t   list_len = 0, lib_len = 0, mon_len = 0;
+    size_t list_len = 0, lib_len = 0, mon_len = 0;
     uint8_t *list = ntest_read_data("whole/LIST", &list_len);
-    uint8_t *lib  = read_library("NDLINK_PLANC_LIB", &lib_len);
-    uint8_t *mon  = with_mon ? read_library("NDLINK_MON_LIB", &mon_len) : NULL;
-    size_t   pos = 0;
+    uint8_t *lib = read_library("NDLINK_PLANC_LIB", &lib_len);
+    uint8_t *mon = with_mon ? read_library("NDLINK_MON_LIB", &mon_len) : NULL;
+    size_t pos = 0;
     unsigned done = 0, same = 0;
 
     CHECK(list != NULL);
     CHECK(lib != NULL);
-    if (list == NULL || lib == NULL) {
+    if (list == NULL || lib == NULL)
+    {
         free(list);
         free(lib);
         free(mon);
         return;
     }
-    if (with_mon && mon == NULL) {
+    if (with_mon && mon == NULL)
+    {
         printf("NOT RUN  the probes with MONITOR_CALL: NDLINK_MON_LIB does not name "
                "MON-CALL-LIB-A00.NRF\n");
         ntest_not_run++;
@@ -201,47 +233,65 @@ static void whole_file_list(int with_mon)
         free(lib);
         return;
     }
-    while (pos < list_len) {
-        char   line[128], name[32], libs[32], path[1200];
+    while (pos < list_len)
+    {
+        char line[128], name[32], libs[32], path[1200];
         size_t n = 0;
-        while (pos < list_len && list[pos] != '\n') {
+        while (pos < list_len && list[pos] != '\n')
+        {
             if (n + 1 < sizeof line && list[pos] != '\r')
+            {
                 line[n++] = (char)list[pos];
+            }
             pos++;
         }
         pos++;
         line[n] = '\0';
         if (line[0] == '#' || sscanf(line, "%31s %31s", name, libs) != 2)
+        {
             continue;
-        if (strcmp(libs, "planc") != 0 && strcmp(libs, "mon+planc") != 0) {
+        }
+        if (strcmp(libs, "planc") != 0 && strcmp(libs, "mon+planc") != 0)
+        {
             printf("    %s: the list names the libraries \"%s\"\n", name, libs);
             CHECK(0);
             continue;
         }
         if ((strcmp(libs, "mon+planc") == 0) != (with_mon != 0))
-            continue;
         {
-            size_t   nrf_len = 0, packed_len = 0, len = 0;
+            continue;
+        }
+        {
+            size_t nrf_len = 0, packed_len = 0, len = 0;
             uint8_t *nrf, *packed, *ours = NULL;
             snprintf(path, sizeof path, "%s/%s.NRF", NDLINK_REAL_OBJECT_DIR, name);
             nrf = ntest_read_file(path, &nrf_len);
             snprintf(path, sizeof path, "whole/%s.packed", name);
             packed = ntest_read_data(path, &packed_len);
             done++;
-            if (nrf == NULL || packed == NULL) {
+            if (nrf == NULL || packed == NULL)
+            {
                 printf("    %s: cannot read %s\n", name,
                        nrf == NULL ? "the real object" : "the packed real domain");
                 CHECK(0);
-            } else {
+            }
+            else
+            {
                 ours = link_bytes(name, nrf, nrf_len, mon, mon_len, lib, lib_len, &len);
-                if (ours == NULL) {
+                if (ours == NULL)
+                {
                     CHECK(ours != NULL);
-                } else {
+                }
+                else
+                {
                     unsigned long d = packed_differences(ours, len, packed, packed_len, 3);
-                    if (d != 0) {
+                    if (d != 0)
+                    {
                         printf("    %s: %lu bytes are not the real linker's\n", name, d);
                         CHECK(d == 0);
-                    } else {
+                    }
+                    else
+                    {
                         same++;
                     }
                 }
@@ -260,8 +310,14 @@ static void whole_file_list(int with_mon)
     free(mon);
 }
 
-static void whole_files_planc(void) { whole_file_list(0); }
-static void whole_files_mon(void)   { whole_file_list(1); }
+static void whole_files_planc(void)
+{
+    whole_file_list(0);
+}
+static void whole_files_mon(void)
+{
+    whole_file_list(1);
+}
 
 /*
  * The links of tests/ndlink/order/LIST: one or more real objects loaded in the order of
@@ -272,51 +328,62 @@ static void whole_files_mon(void)   { whole_file_list(1); }
  */
 static void order_links(void)
 {
-    size_t   list_len = 0, lib_len = 0, mon_len = 0;
+    size_t list_len = 0, lib_len = 0, mon_len = 0;
     uint8_t *list = ntest_read_data("order/LIST", &list_len);
-    uint8_t *lib  = read_library("NDLINK_PLANC_LIB", &lib_len);
-    uint8_t *mon  = read_library("NDLINK_MON_LIB", &mon_len);
-    size_t   pos = 0;
+    uint8_t *lib = read_library("NDLINK_PLANC_LIB", &lib_len);
+    uint8_t *mon = read_library("NDLINK_MON_LIB", &mon_len);
+    size_t pos = 0;
     unsigned done = 0, same = 0;
 
     CHECK(list != NULL);
     CHECK(lib != NULL);
-    while (list != NULL && lib != NULL && pos < list_len) {
-        char        line[256], path[1200];
-        char       *word, *domain, *libs;
-        size_t      n = 0, len = 0, packed_len = 0;
+    while (list != NULL && lib != NULL && pos < list_len)
+    {
+        char line[256], path[1200];
+        char *word, *domain, *libs;
+        size_t n = 0, len = 0, packed_len = 0;
         ndl_linker *l;
-        ndl_domain  d;
-        uint8_t    *packed, *ours = NULL;
-        int         ok = 1;
+        ndl_domain d;
+        uint8_t *packed, *ours = NULL;
+        int ok = 1;
 
-        while (pos < list_len && list[pos] != '\n') {
+        while (pos < list_len && list[pos] != '\n')
+        {
             if (n + 1 < sizeof line && list[pos] != '\r')
+            {
                 line[n++] = (char)list[pos];
+            }
             pos++;
         }
         pos++;
         line[n] = '\0';
         if (line[0] == '#' || (domain = strtok(line, " ")) == NULL ||
             (libs = strtok(NULL, " ")) == NULL)
+        {
             continue;
+        }
         done++;
         l = ndl_create(NULL, NULL);
         CHECK(l != NULL);
         if (l == NULL)
+        {
             break;
+        }
         /* made under nd500x: segments 2 and 3, as in link_bytes above */
         CHECK(ndl_set_linker_segments(l, LIT_ND500X_TABLE_SEGMENT, NDL_ND500X_FILE_SEGMENT) == 0);
-        while (ok && (word = strtok(NULL, " ")) != NULL) {
-            size_t   nrf_len = 0;
+        while (ok && (word = strtok(NULL, " ")) != NULL)
+        {
+            size_t nrf_len = 0;
             uint8_t *nrf;
             snprintf(path, sizeof path, "order/%s.NRF", word);
             nrf = ntest_read_data(path, &nrf_len);
-            if (nrf == NULL) {
+            if (nrf == NULL)
+            {
                 snprintf(path, sizeof path, "%s/%s.NRF", NDLINK_REAL_OBJECT_DIR, word);
                 nrf = ntest_read_file(path, &nrf_len);
             }
-            if (nrf == NULL || ndl_load(l, word, nrf, nrf_len, NDL_LOAD) != 0) {
+            if (nrf == NULL || ndl_load(l, word, nrf, nrf_len, NDL_LOAD) != 0)
+            {
                 printf("    %s: object %s: %s\n", domain, word,
                        nrf == NULL ? "cannot be read" : ndl_error(l));
                 ok = 0;
@@ -324,47 +391,58 @@ static void order_links(void)
             free(nrf);
         }
         if (ok && (strstr(libs, "screen") != NULL || strstr(libs, "vtm") != NULL ||
-                   strstr(libs, "xmp") != NULL)) {
+                   strstr(libs, "xmp") != NULL))
+        {
             /* A list of library words joined by "+", loaded in the order written (the
              * order of the SPECIAL-LOAD lines of the real link): xmp, screen (INTERF),
              * vtm (COBOL-85-LIB), mon, planc. Each word names an environment variable
              * with the file, as tests/bytes/DOMAINS does; one that is not set is NOT RUN. */
-            char  words[128], *w;
-            int   skipped = 0;
+            char words[128], *w;
+            int skipped = 0;
             snprintf(words, sizeof words, "%s", libs);
-            for (w = strtok(words, "+"); ok && !skipped && w != NULL; w = strtok(NULL, "+")) {
-                const char *variable = strcmp(w, "planc") == 0 ? "NDLINK_PLANC_LIB"
-                                     : strcmp(w, "mon") == 0 ? "NDLINK_MON_LIB"
-                                     : strcmp(w, "xmp") == 0 ? "NDLINK_XMP_LIB"
-                                     : strcmp(w, "screen") == 0 ? "NDLINK_SCREEN_LIB"
-                                     : strcmp(w, "vtm") == 0 ? "NDLINK_VTM_LIB" : NULL;
-                size_t   one_len = 0;
+            for (w = strtok(words, "+"); ok && !skipped && w != NULL; w = strtok(NULL, "+"))
+            {
+                const char *variable = strcmp(w, "planc") == 0    ? "NDLINK_PLANC_LIB"
+                                       : strcmp(w, "mon") == 0    ? "NDLINK_MON_LIB"
+                                       : strcmp(w, "xmp") == 0    ? "NDLINK_XMP_LIB"
+                                       : strcmp(w, "screen") == 0 ? "NDLINK_SCREEN_LIB"
+                                       : strcmp(w, "vtm") == 0    ? "NDLINK_VTM_LIB"
+                                                                  : NULL;
+                size_t one_len = 0;
                 uint8_t *one = variable ? read_library(variable, &one_len) : NULL;
-                if (variable == NULL) {
+                if (variable == NULL)
+                {
                     printf("    %s: the list names the library word \"%s\"\n", domain, w);
                     ok = 0;
-                } else if (one == NULL) {
+                }
+                else if (one == NULL)
+                {
                     printf("NOT RUN  %s: %s does not name a library file\n", domain, variable);
                     ntest_not_run++;
                     skipped = 1;
-                } else if (ndl_load(l, w, one, one_len, NDL_LOAD_LIBRARY) != 0) {
+                }
+                else if (ndl_load(l, w, one, one_len, NDL_LOAD_LIBRARY) != 0)
+                {
                     printf("    %s: the library %s: %s\n", domain, w, ndl_error(l));
                     ok = 0;
                 }
                 free(one);
             }
-            if (skipped) {
+            if (skipped)
+            {
                 done--;
                 ndl_destroy(l);
                 continue;
             }
-        } else if (ok && strcmp(libs, "mon+planc") == 0) {
+        }
+        else if (ok && strcmp(libs, "mon+planc") == 0)
+        {
             /* The real link had the Monitor Call Package in front of PLANC-LIB (the job
              * of the harness root loads both): it holds its own copy of #DEMAND, so a
              * program that calls #DEMAND gets that one first (BUGS.md N20). */
-            if (mon == NULL) {
-                printf("NOT RUN  %s: NDLINK_MON_LIB does not name MON-CALL-LIB-A00.NRF\n",
-                       domain);
+            if (mon == NULL)
+            {
+                printf("NOT RUN  %s: NDLINK_MON_LIB does not name MON-CALL-LIB-A00.NRF\n", domain);
                 ntest_not_run++;
                 done--;
                 ndl_destroy(l);
@@ -372,20 +450,26 @@ static void order_links(void)
             }
             if (ndl_load(l, "MON-CALL-LIB-A00", mon, mon_len, NDL_LOAD_LIBRARY) != 0 ||
                 ndl_load(l, "PLANC-LIB", lib, lib_len, NDL_LOAD_LIBRARY) != 0)
+            {
                 ok = 0;
+            }
         }
         if (ok && strcmp(libs, "planc") == 0 &&
             ndl_load(l, "PLANC-LIB", lib, lib_len, NDL_LOAD_LIBRARY) != 0)
+        {
             ok = 0;
+        }
         if (ok && strcmp(libs, "planc") != 0 && strcmp(libs, "none") != 0 &&
             strcmp(libs, "mon+planc") != 0 && strstr(libs, "screen") == NULL &&
-            strstr(libs, "vtm") == NULL && strstr(libs, "xmp") == NULL) {
+            strstr(libs, "vtm") == NULL && strstr(libs, "xmp") == NULL)
+        {
             /* any other word: the library order/WORD.NRF of this folder, written by hand */
-            size_t   own_len = 0;
+            size_t own_len = 0;
             uint8_t *own;
             snprintf(path, sizeof path, "order/%s.NRF", libs);
             own = ntest_read_data(path, &own_len);
-            if (own == NULL || ndl_load(l, libs, own, own_len, NDL_LOAD_LIBRARY) != 0) {
+            if (own == NULL || ndl_load(l, libs, own, own_len, NDL_LOAD_LIBRARY) != 0)
+            {
                 printf("    %s: the library \"%s\": %s\n", domain, libs,
                        own == NULL ? "the list names it and order/ does not hold it"
                                    : ndl_error(l));
@@ -393,29 +477,42 @@ static void order_links(void)
             }
             free(own);
         }
-        if (ok && ndl_close(l, &d) != 0) {
+        if (ok && ndl_close(l, &d) != 0)
+        {
             printf("    %s: %s\n", domain, ndl_error(l));
             ok = 0;
         }
-        if (ok) {
+        if (ok)
+        {
             FILE *f = tmpfile();
             len = dom_file_size(&d);
             ours = (uint8_t *)malloc(len);
             if (f == NULL || ours == NULL || dom_write(f, &d) != 0 ||
                 (rewind(f), fread(ours, 1, len, f)) != len)
+            {
                 ok = 0;
+            }
             if (f != NULL)
+            {
                 fclose(f);
+            }
         }
         snprintf(path, sizeof path, "order/%s.packed", domain);
         packed = ntest_read_data(path, &packed_len);
-        if (ok && packed != NULL) {
+        if (ok && packed != NULL)
+        {
             unsigned long diff = packed_differences(ours, len, packed, packed_len, 3);
             if (diff != 0)
+            {
                 printf("    %s: %lu bytes are not the real linker's\n", domain, diff);
+            }
             else
+            {
                 same++;
-        } else {
+            }
+        }
+        else
+        {
             printf("    %s: not linked, or no packed real domain\n", domain);
         }
         free(ours);
@@ -423,8 +520,9 @@ static void order_links(void)
         ndl_destroy(l);
     }
     printf("    %u of %u links of tests/ndlink/order: the whole domain file is the real "
-           "one\n", same, done);
-    CHECK(done >= 19u);      /* the list only grows: tests/bytes/DOMAINS says how */
+           "one\n",
+           same, done);
+    CHECK(done >= 19u); /* the list only grows: tests/bytes/DOMAINS says how */
     CHECK(same == done);
     free(list);
     free(lib);
@@ -451,41 +549,50 @@ static void order_links(void)
  */
 static void sintran_links(void)
 {
-    size_t   list_len = 0, lib_len = 0, mon_len = 0;
+    size_t list_len = 0, lib_len = 0, mon_len = 0;
     uint8_t *list = ntest_read_data("sintran/LIST", &list_len);
-    uint8_t *lib  = read_library("NDLINK_PLANC_LIB", &lib_len);
-    uint8_t *mon  = read_library("NDLINK_MON_LIB", &mon_len);
-    size_t   pos = 0;
+    uint8_t *lib = read_library("NDLINK_PLANC_LIB", &lib_len);
+    uint8_t *mon = read_library("NDLINK_MON_LIB", &mon_len);
+    size_t pos = 0;
     unsigned done = 0, same = 0;
 
     CHECK(list != NULL);
     CHECK(lib != NULL);
-    while (list != NULL && lib != NULL && pos < list_len) {
-        char        line[128], name[32], libs[32], path[1200];
-        size_t      n = 0, nrf_len = 0, packed_len = 0, len = 0, p, at = 0;
-        uint8_t    *nrf, *packed, *ours = NULL;
+    while (list != NULL && lib != NULL && pos < list_len)
+    {
+        char line[128], name[32], libs[32], path[1200];
+        size_t n = 0, nrf_len = 0, packed_len = 0, len = 0, p, at = 0;
+        uint8_t *nrf, *packed, *ours = NULL;
         ndl_linker *l;
-        ndl_domain  d;
-        int         with_mon, ok;
+        ndl_domain d;
+        int with_mon, ok;
 
-        while (pos < list_len && list[pos] != '\n') {
+        while (pos < list_len && list[pos] != '\n')
+        {
             if (n + 1 < sizeof line && list[pos] != '\r')
+            {
                 line[n++] = (char)list[pos];
+            }
             pos++;
         }
         pos++;
         line[n] = '\0';
         if (line[0] == '#' || sscanf(line, "%31s %31s", name, libs) != 2)
+        {
             continue;
+        }
         with_mon = strcmp(libs, "mon+planc") == 0;
-        if (!with_mon && strcmp(libs, "planc") != 0) {
+        if (!with_mon && strcmp(libs, "planc") != 0)
+        {
             printf("    %s: the list names the libraries \"%s\"\n", name, libs);
             CHECK(0);
             continue;
         }
-        if (with_mon && mon == NULL) {
+        if (with_mon && mon == NULL)
+        {
             printf("NOT RUN  %s (real SINTRAN): NDLINK_MON_LIB does not name "
-                   "MON-CALL-LIB-A00.NRF\n", name);
+                   "MON-CALL-LIB-A00.NRF\n",
+                   name);
             ntest_not_run++;
             continue;
         }
@@ -499,38 +606,52 @@ static void sintran_links(void)
              memcmp(packed, PACKED_MAGIC, 8) == 0 &&
              ndl_load(l, name, nrf, nrf_len, NDL_LOAD) == 0 &&
              (!with_mon || ndl_load(l, "MON-CALL-LIB", mon, mon_len, NDL_LOAD_LIBRARY) == 0) &&
-             ndl_load(l, "PLANC-LIB", lib, lib_len, NDL_LOAD_LIBRARY) == 0 &&
-             ndl_close(l, &d) == 0;
-        if (ok) {
+             ndl_load(l, "PLANC-LIB", lib, lib_len, NDL_LOAD_LIBRARY) == 0 && ndl_close(l, &d) == 0;
+        if (ok)
+        {
             FILE *f = tmpfile();
-            len  = dom_file_size(&d);
+            len = dom_file_size(&d);
             ours = (uint8_t *)malloc(len);
             if (f == NULL || ours == NULL || dom_write(f, &d) != 0 ||
                 (rewind(f), fread(ours, 1, len, f)) != len)
+            {
                 ok = 0;
+            }
             if (f != NULL)
+            {
                 fclose(f);
+            }
         }
-        if (!ok) {
+        if (!ok)
+        {
             printf("    %s: not linked, or no packed real domain: %s\n", name,
                    l != NULL ? ndl_error(l) : "no memory");
             CHECK(ok);
-        } else {
+        }
+        else
+        {
             /* The real file begins with its LINKLOCK: the first stretch of the packed
              * file starts at byte 0 of the domain. Ours is 0. */
-            uint32_t      first_at = packed_be32(packed + 12);
+            uint32_t first_at = packed_be32(packed + 12);
             unsigned long diff;
             CHECK_HEX(first_at, 0);
-            CHECK(packed_be32(packed + 20) != 0);        /* the real LINKLOCK */
+            CHECK(packed_be32(packed + 20) != 0); /* the real LINKLOCK */
             CHECK_HEX(packed_be32(ours), DOM_LINKLOCK);
-            for (p = 0; p < 4; p++)                      /* leave exactly these four out */
+            for (p = 0; p < 4; p++) /* leave exactly these four out */
+            {
                 ours[at + p] = packed[20 + p];
+            }
             diff = packed_differences(ours, len, packed, packed_len, 3);
             if (diff != 0)
+            {
                 printf("    %s: %lu bytes are not what the real linker wrote on real "
-                       "SINTRAN\n", name, diff);
+                       "SINTRAN\n",
+                       name, diff);
+            }
             else
+            {
                 same++;
+            }
         }
         free(ours);
         free(nrf);
@@ -538,7 +659,8 @@ static void sintran_links(void)
         ndl_destroy(l);
     }
     printf("    %u of %u links of tests/ndlink/sintran: the whole domain file is the one "
-           "made on real SINTRAN, but for the LINKLOCK\n", same, done);
+           "made on real SINTRAN, but for the LINKLOCK\n",
+           same, done);
     CHECK(done + (unsigned)ntest_not_run >= 3u);
     CHECK(same == done);
     free(list);
@@ -547,16 +669,15 @@ static void sintran_links(void)
 }
 
 const ntest_case oracle_cases[] = {
-    { "TRAP2: the whole file is the real domain", trap2_whole_file },
-    { "LEX46: the whole file is the real domain", lex46_whole_file },
-    { "TRAP2: link information", trap2_link_information },
-    { "LEX46: link information", lex46_link_information },
-    { "the probes of tests/ndlink/whole: whole files, PLANC-LIB", whole_files_planc },
-    { "the probes of tests/ndlink/whole: whole files, MON-CALL-LIB and PLANC-LIB",
-      whole_files_mon },
-    { "the links of tests/ndlink/order: several objects, undefined names, no main program",
-      order_links },
-    { "the links of tests/ndlink/sintran: made on real SINTRAN, table segment 0, file "
-      "segment 1", sintran_links },
-    { NULL, NULL }
-};
+    {"TRAP2: the whole file is the real domain", trap2_whole_file},
+    {"LEX46: the whole file is the real domain", lex46_whole_file},
+    {"TRAP2: link information", trap2_link_information},
+    {"LEX46: link information", lex46_link_information},
+    {"the probes of tests/ndlink/whole: whole files, PLANC-LIB", whole_files_planc},
+    {"the probes of tests/ndlink/whole: whole files, MON-CALL-LIB and PLANC-LIB", whole_files_mon},
+    {"the links of tests/ndlink/order: several objects, undefined names, no main program",
+     order_links},
+    {"the links of tests/ndlink/sintran: made on real SINTRAN, table segment 0, file "
+     "segment 1",
+     sintran_links},
+    {NULL, NULL}};

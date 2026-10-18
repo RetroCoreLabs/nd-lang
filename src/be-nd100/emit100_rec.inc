@@ -63,18 +63,20 @@
  * next routine starts; a routine that needs more than REC_NODES of them is refused.
  */
 #define REC_NODES 4096
-static ir_expr           rec_nodes[REC_NODES];
-static int               rec_nnodes;
+static ir_expr rec_nodes[REC_NODES];
+static int rec_nnodes;
 static const ir_routine *rec_nodes_rt;
 
 static ir_expr *rec_node(emitter *em, const ir_expr *like)
 {
     ir_expr *n;
-    if (rec_nodes_rt != em->rt) {
+    if (rec_nodes_rt != em->rt)
+    {
         rec_nodes_rt = em->rt;
         rec_nnodes = 0;
     }
-    if (rec_nnodes >= REC_NODES) {
+    if (rec_nnodes >= REC_NODES)
+    {
         refuse(em, "a routine with more index and address arithmetic than the ND-100 back "
                    "end has room for");
         return NULL;
@@ -88,35 +90,52 @@ static ir_expr *rec_node(emitter *em, const ir_expr *like)
 static const ir_expr *rec_16(emitter *em, const ir_expr *e)
 {
     const ir_expr *a, *b;
-    ir_expr       *n;
+    ir_expr *n;
 
     if (e == NULL)
+    {
         return NULL;
+    }
     if (e->size == 2)
+    {
         return e;
+    }
     if (e->size != 4)
+    {
         return NULL;
-    switch (e->kind) {
+    }
+    switch (e->kind)
+    {
     case IRX_CONST:
         n = rec_node(em, e);
         if (n)
-            n->value = (int16_t)e->value;       /* the ND-100's word */
+        {
+            n->value = (int16_t)e->value; /* the ND-100's word */
+        }
         return n;
     case IRX_WIDEN:
         return e->a && e->a->size == 2 ? e->a : NULL;
-    case IRX_ADD: case IRX_SUB: case IRX_MUL:
+    case IRX_ADD:
+    case IRX_SUB:
+    case IRX_MUL:
         a = rec_16(em, e->a);
         b = rec_16(em, e->b);
         if (a == NULL || b == NULL)
+        {
             return NULL;
+        }
         n = rec_node(em, e);
         if (n == NULL)
+        {
             return NULL;
-        if (a->kind == IRX_CONST && b->kind == IRX_CONST) {
+        }
+        if (a->kind == IRX_CONST && b->kind == IRX_CONST)
+        {
             /* worked out at 16 bits, wrapping as the machine's word does */
             uint16_t x = (uint16_t)a->value, y = (uint16_t)b->value;
-            uint16_t r = e->kind == IRX_ADD ? (uint16_t)(x + y)
-                       : e->kind == IRX_SUB ? (uint16_t)(x - y) : (uint16_t)(x * y);
+            uint16_t r = e->kind == IRX_ADD   ? (uint16_t)(x + y)
+                         : e->kind == IRX_SUB ? (uint16_t)(x - y)
+                                              : (uint16_t)(x * y);
             n->kind = IRX_CONST;
             n->value = (int16_t)r;
             n->a = n->b = NULL;
@@ -144,10 +163,15 @@ static const ir_expr *rec_16(emitter *em, const ir_expr *e)
 static int rec_ptr(const emitter *em, const ir_expr *e, const ir_var **gv, int *d)
 {
     if (e == NULL)
+    {
         return 0;
+    }
     if (e->kind == IRX_WIDEN && e->size == 4 && e->a && e->a->size == 2)
+    {
         e = e->a;
-    if (e->kind == IRX_VAR && is_global(em, e)) {
+    }
+    if (e->kind == IRX_VAR && is_global(em, e))
+    {
         *gv = e->var;
         return 1;
     }
@@ -155,8 +179,9 @@ static int rec_ptr(const emitter *em, const ir_expr *e, const ir_var **gv, int *
      * holding an address (ir.h, addr_slot). A 4-byte IRX_LOCAL without the mark is an
      * INTEGER4 - two words, no address - and is never taken for one. */
     if (e->kind == IRX_LOCAL && (e->size == 2 || e->addr_slot) && e->value % 2 == 0 &&
-        e->value / 2 >= X_PARAM && frame_peek(em, e->value) != FRAME_NONE) {
-        *d = frame_peek(em, e->value);      /* emit100.c: where the word lies */
+        e->value / 2 >= X_PARAM && frame_peek(em, e->value) != FRAME_NONE)
+    {
+        *d = frame_peek(em, e->value); /* emit100.c: where the word lies */
         return 2;
     }
     return 0;
@@ -164,7 +189,12 @@ static int rec_ptr(const emitter *em, const ir_expr *e, const ir_var **gv, int *
 
 /* ---- what X is known to hold ---------------------------------------------------------- */
 
-enum { XK_NONE, XK_ADDR, XK_VALUE };
+enum
+{
+    XK_NONE,
+    XK_ADDR,
+    XK_VALUE
+};
 
 /* 1 if the whole instruction `op` cannot change the X register. The machine's own truth
  * (ND-100 Reference Manual ND-06.014.2A, the instruction descriptions): loads of A, T and
@@ -173,22 +203,26 @@ enum { XK_NONE, XK_ADDR, XK_VALUE };
 static int rec_keeps_x(const char *op)
 {
     static const char *const keeps[] = {
-        "sta ", "stz ", "std ", "stf ", "lda ", "ldt ", "ldd ", "ldf ", "saa ", "sat ",
-        "aaa ", "aat ", "add ", "sub ", "mpy ", "and ", "ora ", "sha ", "sht ", "rdiv st",
+        "sta ", "stz ", "std ", "stf ", "lda ", "ldt ", "ldd ", "ldf ", "saa ", "sat ", "aaa ",
+        "aat ", "add ", "sub ", "mpy ", "and ", "ora ", "sha ", "sht ", "rdiv st",
         ".word " WORD_SAD_SHR_16, "skp ", "copy sa dt", "copy st da", "copy cm1 ad1 sa da",
-        "swap cld sa dd", "copy sa dd", "copy sx da", "copy ad1 sx da", "radd sa da",
-        "rsub sa da", "radd st da", "rsub st da", "copy ad1 st da", "copy sb da",
-        "radd sx da",
-        "bset bcm 0 da", "lbyt", "sbyt",
+        "swap cld sa dd", "copy sa dd", "copy sx da", "copy ad1 sx da", "radd sa da", "rsub sa da",
+        "radd st da", "rsub st da", "copy ad1 st da", "copy sb da", "radd sx da", "bset bcm 0 da",
+        "lbyt", "sbyt",
         /* COPY SD DA, the remainder of a division into A (MOD, emit100.c): D to A */
-        "copy sd da"
-    };
+        "copy sd da"};
     size_t i;
     for (i = 0; i < sizeof keeps / sizeof keeps[0]; i++)
+    {
         if (starts(op, keeps[i]))
+        {
             return 1;
-    if (pk_keeps_x(op))         /* the bit instructions: emit100_packed.inc */
+        }
+    }
+    if (pk_keeps_x(op)) /* the bit instructions: emit100_packed.inc */
+    {
         return 1;
+    }
     /* the instructions on the pairs A,D and L,T: emit100_long.inc */
     return long_keeps_x(op);
 }
@@ -199,29 +233,50 @@ static int rec_keeps_x(const char *op)
 static int rec_may_change(const emitter *em, const item *it, const ir_var *v)
 {
     int d, n;
-    if (it->kind == IT_REF) {
+    if (it->kind == IT_REF)
+    {
         if (starts(it->op, "sta ,x i") || starts(it->op, "stz ,x i"))
+        {
             return 1;
+        }
         if (strcmp(it->op, "sta i") == 0 || strcmp(it->op, "stz i") == 0 ||
             strcmp(it->op, "std i") == 0 || strcmp(it->op, "stf i") == 0)
+        {
             return content_var(em, it->n) == NULL || content_var(em, it->n) == v;
+        }
         return 0;
     }
     if (it->kind != IT_INSN)
+    {
         return 0;
-    if (pk_may_change(em, it->op, v, 0) >= 0)   /* STT, a bit stored: emit100_packed.inc */
+    }
+    if (pk_may_change(em, it->op, v, 0) >= 0) /* STT, a bit stored: emit100_packed.inc */
+    {
         return pk_may_change(em, it->op, v, 0);
+    }
     if (starts(it->op, "sta i ,b ") || starts(it->op, "stz i ,b "))
+    {
         return frame_var(em, atoi(it->op + 9)) != v;
+    }
     if (starts(it->op, "sta ,x i") || starts(it->op, "stz ,x i"))
+    {
         return 1;
-    n = starts(it->op, "stf ,b ") ? 3 : starts(it->op, "std ,b ") ? 2 :
-        starts(it->op, "sta ,b ") || starts(it->op, "stz ,b ") ? 1 : 0;
+    }
+    n = starts(it->op, "stf ,b ")                                ? 3
+        : starts(it->op, "std ,b ")                              ? 2
+        : starts(it->op, "sta ,b ") || starts(it->op, "stz ,b ") ? 1
+                                                                 : 0;
     if (n == 0)
+    {
         return 0;
+    }
     for (d = atoi(it->op + 7); n > 0; n--, d++)
+    {
         if (frame_var(em, d) == v)
+        {
             return 1;
+        }
+    }
     return 0;
 }
 
@@ -272,7 +327,9 @@ static int rec_leave_call(const emitter *em, const item *it)
 {
     const char *w;
     if (it->kind != IT_REF || strcmp(it->op, "jpl i") != 0)
+    {
         return 0;
+    }
     w = em->contents[it->n].text[0];
     return strcmp(w, "_5LEAV") == 0 || strcmp(w, "_5QUIT") == 0;
 }
@@ -282,11 +339,15 @@ static int rec_leave_call(const emitter *em, const item *it)
 static int rec_jump_always(const emitter *em, size_t i)
 {
     const item *it = &em->items[i];
-    size_t      k = i;
+    size_t k = i;
     if (it->kind != IT_JUMP || it->call || it->jax[0] || it->jax[2] == 'c')
+    {
         return 0;
+    }
     while (k > 0 && em->items[k - 1].kind == IT_BREAK)
+    {
         k--;
+    }
     return !(k > 0 && em->items[k - 1].kind == IT_INSN && starts(em->items[k - 1].op, "skp"));
 }
 
@@ -295,7 +356,9 @@ static int rec_jump_always(const emitter *em, size_t i)
 static int rec_label_above(const emitter *em, int l)
 {
     if (em->rt != NULL && l < em->rt->nlabels && !label_only_from_before(em, l))
+    {
         return 0;
+    }
     return l != em->self_label;
 }
 
@@ -329,15 +392,19 @@ static int rec_scan(const emitter *em, size_t from, size_t end, int kind, const 
                     rec_loses_fn loses)
 {
     size_t i;
-    int    live = 1, dead = 0;
-    char  *jst = NULL;          /* per line after `from`: 1 in code not reached, 2 a jump
+    int live = 1, dead = 0;
+    char *jst = NULL; /* per line after `from`: 1 in code not reached, 2 a jump
                                    taken with X known, 3 a jump taken with X unknown */
     if (end > em->nitems)
+    {
         end = em->nitems;
-    for (i = from + 1; i < end; i++) {
+    }
+    for (i = from + 1; i < end; i++)
+    {
         const item *it = &em->items[i];
-        int         ok = 1;     /* this line leaves X as it was */
-        switch (it->kind) {
+        int ok = 1; /* this line leaves X as it was */
+        switch (it->kind)
+        {
         case IT_BREAK:
             continue;
         case IT_INSN:
@@ -351,34 +418,51 @@ static int rec_scan(const emitter *em, size_t from, size_t end, int kind, const 
                  starts(it->op, "ora") || rec_leave_call(em, it);
             break;
         case IT_JUMP:
-            ok = !(it->call || it->jax[2] == 'c');  /* a call; JPC counts X */
-            if (!it->call) {
+            ok = !(it->call || it->jax[2] == 'c'); /* a call; JPC counts X */
+            if (!it->call)
+            {
                 if (jst == NULL)
+                {
                     jst = (char *)calloc(end - from + 1, 1);
+                }
                 if (jst != NULL)
+                {
                     jst[i - from] = dead ? 1 : live ? 2 : 3;
+                }
             }
             break;
-        case IT_LABEL: {
-            int    in_all = 1, reached = !dead;
+        case IT_LABEL:
+        {
+            int in_all = 1, reached = !dead;
             size_t j;
-            if (!rec_label_above(em, it->n)) {
+            if (!rec_label_above(em, it->n))
+            {
                 live = 0;
                 dead = 0;
                 continue;
             }
-            for (j = 0; j < i; j++) {
+            for (j = 0; j < i; j++)
+            {
                 const item *jp = &em->items[j];
-                int         st;
+                int st;
                 if (jp->kind != IT_JUMP || jp->call || jp->n != it->n)
+                {
                     continue;
+                }
                 if (j > from)
+                {
                     st = jst != NULL ? jst[j - from] : 1;
+                }
                 else
+                {
                     st = rec_state_at(em, j, kind, v, loses) ? 2 : 3;
+                }
                 if (st == 2)
+                {
                     reached = 1;
-                else if (st == 3) {
+                }
+                else if (st == 3)
+                {
                     in_all = 0;
                     reached = 1;
                 }
@@ -392,11 +476,17 @@ static int rec_scan(const emitter *em, size_t from, size_t end, int kind, const 
             break;
         }
         if (dead)
-            continue;           /* not reached */
+        {
+            continue; /* not reached */
+        }
         if (!ok || (loses != NULL && loses(em, it, v)))
+        {
             live = 0;
+        }
         if (rec_jump_always(em, i))
+        {
             dead = 1;
+        }
     }
     free(jst);
     return live;
@@ -409,10 +499,16 @@ static int rec_state_at(const emitter *em, size_t pos, int kind, const ir_var *v
 {
     size_t k;
     for (k = em->nxl; k > 0; k--)
+    {
         if (em->xl[k - 1].item < pos)
+        {
             break;
+        }
+    }
     if (k == 0 || em->xl[k - 1].kind != kind || em->xl[k - 1].var != v)
+    {
         return 0;
+    }
     return rec_scan(em, em->xl[k - 1].item, pos, kind, v, loses);
 }
 
@@ -425,7 +521,9 @@ static int rec_x_holds(const emitter *em, int kind, const ir_var *v)
 {
     if (v == NULL || em->xk != kind || em->xk_var != v || em->xk_rt != em->rt ||
         em->xk_item >= em->nitems)
+    {
         return 0;
+    }
     return rec_scan(em, em->xk_item, em->nitems, kind, v,
                     kind == XK_VALUE ? rec_loses_value : NULL);
 }
@@ -439,10 +537,12 @@ static void rec_x_is(emitter *em, int kind, const ir_var *v)
     em->xk_rt = em->rt;
     /* every load of X is kept, for the jumps that were written between two of them
      * (rec_state_at; emptied behind each routine, finish_routine) */
-    if (em->nxl == em->capxl) {
+    if (em->nxl == em->capxl)
+    {
         em->capxl = em->capxl ? 2 * em->capxl : 64;
         em->xl = (struct xload *)realloc(em->xl, em->capxl * sizeof *em->xl);
-        if (em->xl == NULL) {
+        if (em->xl == NULL)
+        {
             fputs("plancbe100: out of memory\n", stderr);
             abort();
         }
@@ -455,18 +555,22 @@ static void rec_x_is(emitter *em, int kind, const ir_var *v)
 
 /* ---- components ------------------------------------------------------------------------ */
 
-enum { RC_MODULE = 1,   /* a record of the module: X := its address, "LDX * n"         */
-       RC_GPTR,         /* behind a pointer of the module: X := the pointer, "LDX I * n" */
-       RC_FPTR,         /* behind a pointer in the stack element: "LDX ,B d"; its first
+enum
+{
+    RC_MODULE = 1, /* a record of the module: X := its address, "LDX * n"         */
+    RC_GPTR,       /* behind a pointer of the module: X := the pointer, "LDX I * n" */
+    RC_FPTR,       /* behind a pointer in the stack element: "LDX ,B d"; its first
                            word is "I ,B d" without X                                  */
-       RC_WORKED };     /* behind an address that is worked out into A: COPY SA DX     */
+    RC_WORKED
+}; /* behind an address that is worked out into A: COPY SA DX     */
 
-typedef struct {
-    int            kind;
-    const ir_var  *var;     /* RC_MODULE: the record; RC_GPTR: the pointer */
-    int            d;       /* RC_FPTR: the B displacement of the pointer */
-    int            k;       /* the word of the component, from the start of the record */
-    const ir_expr *addr;    /* RC_WORKED: the address */
+typedef struct
+{
+    int kind;
+    const ir_var *var;   /* RC_MODULE: the record; RC_GPTR: the pointer */
+    int d;               /* RC_FPTR: the B displacement of the pointer */
+    int k;               /* the word of the component, from the start of the record */
+    const ir_expr *addr; /* RC_WORKED: the address */
 } comp;
 
 /* 1 if e is a one-word component of a record this file reaches through X, and what it
@@ -477,26 +581,41 @@ static int rec_comp(const emitter *em, const ir_expr *e, comp *c, int whole)
     memset(c, 0, sizeof *c);
     if (e == NULL || (!whole && e->size != 2) || e->value % 2 != 0 || e->value < 0 ||
         e->value / 2 > 127)
+    {
         return 0;
+    }
     c->k = (int)(e->value / 2);
-    if (e->kind == IRX_VAR) {
+    if (e->kind == IRX_VAR)
+    {
         /* An imported record is not taken here. PLANC-100 F reaches its components the
          * same way with a REF group at the word (measured 2026-10-12:
          * docs/be-nd100/module-patterns.md 4.3), but the front end refuses a component
          * of an imported record, so nothing in the gate could hold this code to the
          * measurement (BUGS.md nd100 D17). */
         if (e->var == NULL || e->var->external || !e->var->is_record)
+        {
             return 0;
+        }
         c->kind = RC_MODULE;
         c->var = e->var;
         return 1;
     }
     if (e->kind != IRX_AT || e->a == NULL)
+    {
         return 0;
-    switch (rec_ptr(em, e->a, &c->var, &c->d)) {
-    case 1:  c->kind = RC_GPTR; break;
-    case 2:  c->kind = RC_FPTR; break;
-    default: c->kind = RC_WORKED; c->addr = e->a; break;
+    }
+    switch (rec_ptr(em, e->a, &c->var, &c->d))
+    {
+    case 1:
+        c->kind = RC_GPTR;
+        break;
+    case 2:
+        c->kind = RC_FPTR;
+        break;
+    default:
+        c->kind = RC_WORKED;
+        c->addr = e->a;
+        break;
     }
     return 1;
 }
@@ -514,12 +633,14 @@ static int rec_is_operand(const emitter *em, const ir_expr *e)
 {
     comp c;
     if (e == NULL || (e->kind != IRX_VAR && e->kind != IRX_AT))
+    {
         return 0;
+    }
     return rec_comp(em, e, &c, 0) && c.kind != RC_WORKED;
 }
 
 static void rec_addr_eval(emitter *em, const ir_expr *e);
-static int  routine_word(emitter *em, const ir_routine *rt);       /* emit100_routines.inc */
+static int routine_word(emitter *em, const ir_routine *rt); /* emit100_routines.inc */
 
 /* X := the address of the record of `c`, unless X is known to hold it (rec_x_holds).
  *     RC_MODULE   LDX * n                                                   (DR1 513)
@@ -533,30 +654,45 @@ static int  routine_word(emitter *em, const ir_routine *rt);       /* emit100_ro
 static void rec_x(emitter *em, const comp *c)
 {
     const ir_var *v;
-    switch (c->kind) {
+    switch (c->kind)
+    {
     case RC_MODULE:
         if (rec_x_holds(em, XK_ADDR, c->var))
+        {
             return;
+        }
         ref(em, "ldx", address_of(em, c->var));
         rec_x_is(em, XK_ADDR, c->var);
         return;
     case RC_GPTR:
         if (rec_x_holds(em, XK_VALUE, c->var))
+        {
             return;
+        }
         if (em->a_var == c->var)
+        {
             insn(em, "copy sa dx");
+        }
         else
+        {
             ref(em, "ldx i", address_of(em, c->var));
+        }
         rec_x_is(em, XK_VALUE, c->var);
         return;
     case RC_FPTR:
         v = frame_var(em, c->d);
         if (rec_x_holds(em, XK_VALUE, v))
+        {
             return;
+        }
         if (em->a_var != NULL && em->a_var == v)
+        {
             insn(em, "copy sa dx");
+        }
         else
+        {
             insn(em, "ldx ,b %d", c->d);
+        }
         rec_x_is(em, XK_VALUE, v);
         return;
     default:
@@ -571,7 +707,8 @@ static void rec_x(emitter *em, const comp *c)
  * small record there (LDD I ,B -171, LDF I ,B -170: DR7 531-533). */
 static void rec_op(emitter *em, const char *op, const comp *c)
 {
-    if (c->kind == RC_FPTR && c->k == 0) {
+    if (c->kind == RC_FPTR && c->k == 0)
+    {
         insn(em, "%s i ,b %d", op, c->d);
         return;
     }
@@ -584,7 +721,8 @@ static void rec_op(emitter *em, const char *op, const comp *c)
 static void rec_operand(emitter *em, const char *op, const ir_expr *e)
 {
     comp c;
-    if (!rec_comp(em, e, &c, 0) || c.kind == RC_WORKED) {
+    if (!rec_comp(em, e, &c, 0) || c.kind == RC_WORKED)
+    {
         refuse(em, "this kind of record component as an operand");
         return;
     }
@@ -605,9 +743,13 @@ static int rec_chain(const emitter *em, const ir_expr *addr, comp *ic)
 {
     const ir_expr *in = addr != NULL && addr->kind == IRX_WIDEN ? addr->a : addr;
     if (in == NULL || in->size != 2 || (in->kind != IRX_AT && in->kind != IRX_VAR))
+    {
         return 0;
+    }
     if (!rec_comp(em, in, ic, 0))
+    {
         return 0;
+    }
     return ic->kind == RC_MODULE || ic->kind == RC_GPTR;
 }
 
@@ -621,9 +763,13 @@ static void rec_chain_x(emitter *em, const comp *ic)
      * do use both.
      * LIMIT: measured with one earlier use of the record or pointer each. */
     if (ic->kind == RC_MODULE)
+    {
         ref(em, "ldx", address_of(em, ic->var));
+    }
     else
+    {
         ref(em, "ldx i", address_of(em, ic->var));
+    }
     insn(em, "ldx ,x %d", ic->k);
 }
 
@@ -634,28 +780,36 @@ static void rec_chain_x(emitter *em, const comp *ic)
 static void rec_load(emitter *em, const ir_expr *e)
 {
     comp c;
-    if (!rec_comp(em, e, &c, 0)) {
+    if (!rec_comp(em, e, &c, 0))
+    {
         refuse(em, "this kind of record component (not a whole word, or more than 127 "
                    "words into the record)");
         return;
     }
-    if (c.kind == RC_WORKED) {
+    if (c.kind == RC_WORKED)
+    {
         comp ic;
-        if (rec_chain(em, c.addr, &ic)) {
+        if (rec_chain(em, c.addr, &ic))
+        {
             rec_chain_x(em, &ic);
             insn(em, "lda ,x %d", c.k);
             return;
         }
         if (c.addr->kind == IRX_WIDEN && c.addr->a && c.addr->a->size == 2)
+        {
             /* a pointer that is itself a 16-bit value from somewhere else - an element
              * of an array of pointers: "IND(pa(i)) + 1" is LDX I i ; LDX ,X I * pa ; LDA
              * ,X 0 ; AAA 1 (DM1 1032-1035). The forms are those of an index
              * (emit100_data.inc, index_to_x). */
             index_to_x(em, c.addr->a);
-        else {
+        }
+        else
+        {
             rec_addr_eval(em, c.addr);
             if (em->why)
+            {
                 return;
+            }
             insn(em, "copy sa dx");
         }
         insn(em, "lda ,x %d", c.k);
@@ -679,39 +833,48 @@ static void rec_load(emitter *em, const ir_expr *e)
 static void rec_addr_eval(emitter *em, const ir_expr *e)
 {
     const ir_expr *a;
-    const ir_var  *gv = NULL;
-    int            d = 0;
-    int32_t        v;
+    const ir_var *gv = NULL;
+    int d = 0;
+    int32_t v;
 
     if (em->why)
+    {
         return;
-    switch (rec_ptr(em, e, &gv, &d)) {
+    }
+    switch (rec_ptr(em, e, &gv, &d))
+    {
     case 1:
         eval(em, e->kind == IRX_WIDEN ? e->a : e);
         return;
     case 2:
         /* the rule of eval(), IRX_LOCAL: no load when A is known to hold that word */
         if (!(em->a_var != NULL && em->a_var == frame_var(em, d)))
+        {
             insn(em, "lda ,b %d", d);
+        }
         return;
     default:
         break;
     }
-    if (is_const(e, &v) && (int16_t)v == 0) {
-        insn(em, "saa 0");                      /* NIL */
+    if (is_const(e, &v) && (int16_t)v == 0)
+    {
+        insn(em, "saa 0"); /* NIL */
         return;
     }
-    if (e->size == 2 || (e->kind == IRX_WIDEN && e->a && e->a->size == 2)) {
+    if (e->size == 2 || (e->kind == IRX_WIDEN && e->a && e->a->size == 2))
+    {
         eval(em, e->size == 2 ? e : e->a);
         return;
     }
-    if (e->kind == IRX_CALL) {
+    if (e->kind == IRX_CALL)
+    {
         call_routine(em, e, 1);
         return;
     }
     /* "ADDR routine" is the word with the entry address of the routine: "ADDR setg =: rp" is
      * LDA * ; STA I rp, the word being "LR" of the routine (NP1 534-535) */
-    if (e->kind == IRX_ADDR_RTN) {
+    if (e->kind == IRX_ADDR_RTN)
+    {
         ref(em, "lda", routine_word(em, e->callee));
         return;
     }
@@ -719,18 +882,23 @@ static void rec_addr_eval(emitter *em, const ir_expr *e)
     /* not ADDR of an imported data-element: as for its components (rec_comp; BUGS.md
      * nd100 D17) */
     if (a != NULL && a->kind == IRX_VAR && a->var && !a->var->external && a->value % 2 == 0 &&
-        a->value >= 0 && a->value / 2 <= 127) {
+        a->value >= 0 && a->value / 2 <= 127)
+    {
         ref(em, "lda", address_of(em, a->var));
         if (a->value != 0)
+        {
             insn(em, "aaa %d", (int)(a->value / 2));
+        }
         return;
     }
-    if (a != NULL && a->kind == IRX_LOCAL) {
+    if (a != NULL && a->kind == IRX_LOCAL)
+    {
         insn(em, "copy sb da");
         insn(em, "aaa %d", frame_at(em, a->value));
         return;
     }
-    if (a != NULL && a->kind == IRX_ELEM) {
+    if (a != NULL && a->kind == IRX_ELEM)
+    {
         /* The address of an array element with a CONSTANT index (RP 4.2):
          *     ADDR(ia(2))      LDA * (the address ia would have for index 0) ; AAA 2
          *                                                                   (DF1 656-657)
@@ -746,28 +914,40 @@ static void rec_addr_eval(emitter *em, const ir_expr *e)
          * both differences from ADDR(s(0))).
          * Limit - refused, not measured: an index that is no constant from -128 to 127;
          * index 0 of a word array (whether AAA 0 is written); an array of records. */
-        elem    el;
+        elem el;
         int32_t v;
         if (!elem_of(em, a, &el))
+        {
             return;
+        }
         if (!is_const(el.idx, &v) || (int16_t)v < -128 || (int16_t)v > 127 ||
-            (!el.bytes && (int16_t)v == 0)) {
+            (!el.bytes && (int16_t)v == 0))
+        {
             refuse(em, "the address of an array element whose index is not a constant, "
                        "or index 0 of a word array (BUGS.md nd100 D15)");
             return;
         }
-        if (el.bytes) {
+        if (el.bytes)
+        {
             insn(em, "sat %d", (int16_t)v);
             insn(em, "sht shr 1");
         }
         if (el.through_frame)
+        {
             insn(em, "lda ,b %d", el.d);
+        }
         else
+        {
             ref(em, "lda", el.word);
+        }
         if (el.bytes)
+        {
             insn(em, "radd st da");
+        }
         else
+        {
             insn(em, "aaa %d", (int16_t)v);
+        }
         return;
     }
     refuse(em, "the address of this (an array element, a component behind a pointer, an "
@@ -785,11 +965,17 @@ static void rec_addr_eval(emitter *em, const ir_expr *e)
 static int rec_is_address(const ir_expr *e, int slot_is_address)
 {
     if (e == NULL || e->size != 4)
+    {
         return 0;
+    }
     if (e->kind == IRX_ADDR || e->kind == IRX_ADDR_RTN)
+    {
         return 1;
+    }
     if (!slot_is_address)
+    {
         return 0;
+    }
     return (e->kind == IRX_LOCAL && e->addr_slot) ||
            (e->kind == IRX_CALL && e->callee && e->callee->out_size == 2) ||
            (e->kind == IRX_WIDEN && e->a && e->a->size == 2);
@@ -798,30 +984,33 @@ static int rec_is_address(const ir_expr *e, int slot_is_address)
 /* ---- a record stored into a record ---------------------------------------------------- */
 
 /* One side of a record copy. */
-typedef struct {
-    int  kind;          /* 'M' a record of the module, 'L' a record that is a local,
+typedef struct
+{
+    int kind; /* 'M' a record of the module, 'L' a record that is a local,
                            'X' behind X (a pointer, loaded by rec_x or from A)          */
-    int  word;          /* 'M': the content index of the word with its address */
-    int  d;             /* 'L': the B displacement of its first word */
-    comp c;             /* 'X' */
+    int word; /* 'M': the content index of the word with its address */
+    int d;    /* 'L': the B displacement of its first word */
+    comp c;   /* 'X' */
 } side;
 
 static int rec_side(emitter *em, const ir_expr *e, side *s)
 {
     memset(s, 0, sizeof *s);
     /* a whole record of the module; a record inside a record was not measured */
-    if (e->kind == IRX_VAR && e->var && !e->var->external && e->var->is_record &&
-        e->value == 0) {
+    if (e->kind == IRX_VAR && e->var && !e->var->external && e->var->is_record && e->value == 0)
+    {
         s->kind = 'M';
         s->word = base_word(em, e->var, e->value);
         return 1;
     }
-    if (e->kind == IRX_LOCAL) {
+    if (e->kind == IRX_LOCAL)
+    {
         s->kind = 'L';
         s->d = frame_at(em, e->value);
         return em->why == NULL;
     }
-    if (e->kind == IRX_AT && rec_comp(em, e, &s->c, 1)) {
+    if (e->kind == IRX_AT && rec_comp(em, e, &s->c, 1))
+    {
         s->kind = 'X';
         return 1;
     }
@@ -833,11 +1022,15 @@ static int rec_side(emitter *em, const ir_expr *e, side *s)
 static void rec_move(emitter *em, const char *op, const side *s, int k)
 {
     char opi[36];
-    if (s->kind == 'M') {
+    if (s->kind == 'M')
+    {
         snprintf(opi, sizeof opi, "%s i", op);
         ref(em, opi, s->word);
-    } else
+    }
+    else
+    {
         insn(em, "%s ,b %d", op, s->d + k);
+    }
 }
 
 /* The same for any side when the record is one, two or three words: a record behind a
@@ -846,24 +1039,30 @@ static void rec_move(emitter *em, const char *op, const side *s, int k)
  * target. */
 static int rec_small(emitter *em, const char *op, const side *s, int store)
 {
-    if (s->kind != 'X') {
+    if (s->kind != 'X')
+    {
         rec_move(em, op, s, 0);
         return 1;
     }
-    if (s->c.kind == RC_WORKED) {
-        if (store) {
+    if (s->c.kind == RC_WORKED)
+    {
+        if (store)
+        {
             refuse(em, "a record stored through an address that is worked out (BUGS.md "
                        "nd100 D15)");
             return 0;
         }
         rec_addr_eval(em, s->c.addr);
         if (em->why)
+        {
             return 0;
+        }
         insn(em, "copy sa dx");
         insn(em, "%s ,x %d", op, s->c.k);
         return 1;
     }
-    if (s->c.kind == RC_FPTR && s->c.k != 0) {
+    if (s->c.kind == RC_FPTR && s->c.k != 0)
+    {
         refuse(em, "a record inside a record behind a parameter, stored as a whole "
                    "(BUGS.md nd100 D15)");
         return 0;
@@ -916,57 +1115,82 @@ static int rec_small(emitter *em, const char *op, const side *s, int store)
  */
 static void rec_copy(emitter *em, const ir_expr *e)
 {
-    static const char *const ld[] = { "", "lda", "ldd", "ldf" };
-    static const char *const st[] = { "", "sta", "std", "stf" };
+    static const char *const ld[] = {"", "lda", "ldd", "ldf"};
+    static const char *const st[] = {"", "sta", "std", "stf"};
     side s, d;
     long n = e->value / 2;
-    int  t = 0, l, src_t = 0, dst_t = 0;
+    int t = 0, l, src_t = 0, dst_t = 0;
 
-    if (e->value <= 0 || e->value % 2 != 0 || !rec_side(em, e->a, &s) ||
-        !rec_side(em, e->b, &d)) {
+    if (e->value <= 0 || e->value % 2 != 0 || !rec_side(em, e->a, &s) || !rec_side(em, e->b, &d))
+    {
         if (!em->why)
+        {
             refuse(em, "this kind of record stored into a record (BUGS.md nd100 D15)");
+        }
         return;
     }
-    if (n <= 3) {
+    if (n <= 3)
+    {
         if (rec_small(em, ld[n], &s, 0))
+        {
             (void)rec_small(em, st[n], &d, 1);
+        }
         return;
     }
-    if (n <= 5 &&
-        ((s.kind == 'X' && s.c.kind == RC_FPTR && s.c.k == 0 && d.kind == 'L') ||
-         (s.kind == 'L' && d.kind == 'X' && d.c.kind == RC_FPTR && d.c.k == 0))) {
+    if (n <= 5 && ((s.kind == 'X' && s.c.kind == RC_FPTR && s.c.k == 0 && d.kind == 'L') ||
+                   (s.kind == 'L' && d.kind == 'X' && d.c.kind == RC_FPTR && d.c.k == 0)))
+    {
         const side *x = s.kind == 'X' ? &s : &d;
         rec_x(em, &x->c);
         if (s.kind == 'X')
+        {
             insn(em, "ldf ,x 0");
+        }
         else
+        {
             rec_move(em, "ldf", &s, 0);
+        }
         if (d.kind == 'X')
+        {
             insn(em, "stf ,x 0");
+        }
         else
+        {
             rec_move(em, "stf", &d, 0);
+        }
         if (s.kind == 'X')
+        {
             insn(em, "%s ,x 3", ld[n - 3]);
+        }
         else
+        {
             rec_move(em, ld[n - 3], &s, 3);
+        }
         if (d.kind == 'X')
+        {
             insn(em, "%s ,x 3", st[n - 3]);
+        }
         else
+        {
             rec_move(em, st[n - 3], &d, 3);
+        }
         return;
     }
     if (n > 128 || s.kind == 'L' || d.kind == 'L' || (s.kind == 'X' && d.kind == 'X') ||
         (s.kind == 'X' && s.c.kind != RC_GPTR) || (d.kind == 'X' && d.c.kind != RC_GPTR) ||
-        (s.kind == 'X' && s.c.k != 0) || (d.kind == 'X' && d.c.k != 0)) {
+        (s.kind == 'X' && s.c.k != 0) || (d.kind == 'X' && d.c.k != 0))
+    {
         refuse(em, "a record of four words or more stored into a record in a shape that "
                    "is not measured (BUGS.md nd100 D15)");
         return;
     }
-    if (s.kind == 'X' || d.kind == 'X') {
+    if (s.kind == 'X' || d.kind == 'X')
+    {
         const side *x = s.kind == 'X' ? &s : &d;
         if (em->a_var != x->c.var)
+        {
             ref(em, "lda i", address_of(em, x->c.var));
+        }
         t = temp_get(em);
         insn(em, "sta ,b %d", t);
         src_t = s.kind == 'X';
@@ -976,21 +1200,31 @@ static void rec_copy(emitter *em, const ir_expr *e)
     l = own_label(em);
     label(em, l);
     if (src_t)
+    {
         insn(em, "lda ,x i ,b %d", t);
+    }
     else
+    {
         ref(em, "lda ,x i", s.word);
+    }
     if (dst_t)
+    {
         insn(em, "sta ,x i ,b %d", t);
+    }
     else
+    {
         ref(em, "sta ,x i", d.word);
+    }
     insn(em, "aax -2");
     jump(em, l);
     /* print_routine writes this jump as "jpc" (emit100.c); rec_check sees to it that it
      * is short */
     snprintf(em->items[em->nitems - 1].jax, sizeof em->items[0].jax, "jpc");
     if (src_t || dst_t)
+    {
         temp_put(em);
-    em->xk = XK_NONE;           /* the loop counted X down to -1 */
+    }
+    em->xk = XK_NONE; /* the loop counted X down to -1 */
 }
 
 /* After the routine is laid out: the JPC of a copy loop must be a short jump back - JPC
@@ -1001,10 +1235,13 @@ static void rec_check(emitter *em)
 {
     size_t i;
     for (i = 0; i < em->nitems; i++)
-        if (em->items[i].kind == IT_JUMP && em->items[i].jax[2] == 'c' &&
-            em->items[i].is_long)
+    {
+        if (em->items[i].kind == IT_JUMP && em->items[i].jax[2] == 'c' && em->items[i].is_long)
+        {
             refuse(em, "a copy loop whose jump back does not reach (a defect of the ND-100 "
                        "back end)");
+        }
+    }
 }
 
 /* ---- the hooks ------------------------------------------------------------------------ */
@@ -1026,49 +1263,59 @@ static int rec_eval(emitter *em, const ir_expr *e)
 {
     comp c;
 
-    if (e->kind == IRX_ADDR || e->kind == IRX_ADDR_RTN) {
+    if (e->kind == IRX_ADDR || e->kind == IRX_ADDR_RTN)
+    {
         rec_addr_eval(em, e);
         return 1;
     }
-    if ((e->kind == IRX_AT || (e->kind == IRX_VAR && e->var && e->var->is_record)) &&
-        e->size == 2) {
+    if ((e->kind == IRX_AT || (e->kind == IRX_VAR && e->var && e->var->is_record)) && e->size == 2)
+    {
         rec_load(em, e);
         return 1;
     }
     if (e->kind == IRX_STORE && e->b &&
         (e->b->kind == IRX_AT || (e->b->kind == IRX_VAR && e->b->var && e->b->var->is_record)) &&
-        e->b->size == 2) {
+        e->b->size == 2)
+    {
         if (rec_comp(em, e->b, &c, 0) && c.kind == RC_WORKED && c.addr->kind == IRX_WIDEN &&
-            c.addr->a && c.addr->a->size == 2 && index_keeps_a(em, c.addr->a)) {
+            c.addr->a && c.addr->a->size == 2 && index_keeps_a(em, c.addr->a))
+        {
             /* behind a pointer that goes into X without A, an element of an array of
              * pointers: "9 =: IND(pa(i))" is SAA 11 ; LDX I i ; LDX ,X I * pa ; STA ,X 0
              * (DR7 1101-1104) */
             eval(em, e->a);
-            if (!em->why) {
+            if (!em->why)
+            {
                 index_to_x(em, c.addr->a);
                 insn(em, "sta ,x %d", c.k);
             }
             return 1;
         }
-        if (rec_comp(em, e->b, &c, 0) && c.kind == RC_WORKED) {
+        if (rec_comp(em, e->b, &c, 0) && c.kind == RC_WORKED)
+        {
             comp ic;
-            if (rec_chain(em, c.addr, &ic)) {       /* x =: rp.pc.v (DP7) */
+            if (rec_chain(em, c.addr, &ic))
+            { /* x =: rp.pc.v (DP7) */
                 eval(em, e->a);
-                if (!em->why) {
+                if (!em->why)
+                {
                     rec_chain_x(em, &ic);
                     insn(em, "sta ,x %d", c.k);
                 }
                 return 1;
             }
         }
-        if (!rec_comp(em, e->b, &c, 0) || c.kind == RC_WORKED) {
+        if (!rec_comp(em, e->b, &c, 0) || c.kind == RC_WORKED)
+        {
             refuse(em, "a store into this kind of record component (behind an address "
                        "that is worked out, or more than 127 words into the record)");
             return 1;
         }
         eval(em, e->a);
         if (!em->why)
+        {
             rec_op(em, "sta", &c);
+        }
         return 1;
     }
     return 0;
@@ -1091,18 +1338,28 @@ static int rec_eval(emitter *em, const ir_expr *e)
  * store_zero's, emit100_routines.inc). *has: a component was seen. */
 static int rec_zero_chain(const emitter *em, const ir_expr *e, int *has)
 {
-    comp    c;
+    comp c;
     int32_t v;
     if (e->kind != IRX_STORE || e->b == NULL || e->b->size != 2)
+    {
         return 0;
-    if (e->b->kind == IRX_AT || (e->b->kind == IRX_VAR && e->b->var && e->b->var->is_record)) {
+    }
+    if (e->b->kind == IRX_AT || (e->b->kind == IRX_VAR && e->b->var && e->b->var->is_record))
+    {
         if (!rec_comp(em, e->b, &c, 0) || c.kind == RC_WORKED)
+        {
             return 0;
+        }
         *has = 1;
-    } else if (!is_place(em, e->b))
+    }
+    else if (!is_place(em, e->b))
+    {
         return 0;
+    }
     if (is_const(e->a, &v))
+    {
         return (int16_t)v == 0;
+    }
     return rec_zero_chain(em, e->a, has);
 }
 
@@ -1110,22 +1367,30 @@ static void rec_zero_write(emitter *em, const ir_expr *e)
 {
     comp c;
     if (e->a->kind == IRX_STORE)
+    {
         rec_zero_write(em, e->a);
+    }
     if (rec_comp(em, e->b, &c, 0) && c.kind != RC_WORKED)
+    {
         rec_op(em, "stz", &c);
+    }
     else
+    {
         place_op(em, "stz", e->b);
+    }
 }
 
 static int rec_statement(emitter *em, const ir_expr *e)
 {
     int has = 0;
 
-    if (e->kind == IRX_COPY) {
+    if (e->kind == IRX_COPY)
+    {
         rec_copy(em, e);
         return 1;
     }
-    if (rec_zero_chain(em, e, &has) && has) {
+    if (rec_zero_chain(em, e, &has) && has)
+    {
         rec_zero_write(em, e);
         return 1;
     }
@@ -1138,15 +1403,22 @@ static int rec_statement(emitter *em, const ir_expr *e)
 static int rec_index_has_store(const ir_expr *e)
 {
     if (e == NULL)
+    {
         return 0;
+    }
     if (e->size == 2)
+    {
         return has_store(e);
-    switch (e->kind) {
+    }
+    switch (e->kind)
+    {
     case IRX_CONST:
         return 0;
     case IRX_WIDEN:
         return rec_index_has_store(e->a);
-    case IRX_ADD: case IRX_SUB: case IRX_MUL:
+    case IRX_ADD:
+    case IRX_SUB:
+    case IRX_MUL:
         return rec_index_has_store(e->a) || rec_index_has_store(e->b);
     default:
         return 1;
@@ -1159,17 +1431,28 @@ static int rec_index_has_store(const ir_expr *e)
 static int rec_addr_has_store(const ir_expr *e)
 {
     if (e == NULL)
+    {
         return 0;
+    }
     if (e->kind == IRX_WIDEN)
+    {
         return has_store(e->a);
-    if (e->kind == IRX_LOCAL || e->kind == IRX_VAR || e->kind == IRX_CONST ||
-        e->kind == IRX_CALL)
+    }
+    if (e->kind == IRX_LOCAL || e->kind == IRX_VAR || e->kind == IRX_CONST || e->kind == IRX_CALL)
+    {
         return 0;
+    }
     if (e->kind == IRX_ADDR_RTN)
+    {
         return 0;
+    }
     if (e->kind == IRX_ADDR && e->a && (e->a->kind == IRX_VAR || e->a->kind == IRX_LOCAL))
+    {
         return 0;
+    }
     if (e->kind == IRX_ADDR && e->a && e->a->kind == IRX_ELEM)
+    {
         return has_store(e->a);
+    }
     return 1;
 }

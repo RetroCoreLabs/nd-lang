@@ -29,13 +29,15 @@
 
 static int failures, checks;
 
-#define CHECK(cond)                                                              \
-    do {                                                                         \
-        checks++;                                                                \
-        if (!(cond)) {                                                           \
-            failures++;                                                          \
-            printf("FAILED line %d: %s\n", __LINE__, #cond);                     \
-        }                                                                        \
+#define CHECK(cond)                                                                                \
+    do                                                                                             \
+    {                                                                                              \
+        checks++;                                                                                  \
+        if (!(cond))                                                                               \
+        {                                                                                          \
+            failures++;                                                                            \
+            printf("FAILED line %d: %s\n", __LINE__, #cond);                                       \
+        }                                                                                          \
     } while (0)
 
 /* ---- the kernel alone ------------------------------------------------------------------ */
@@ -60,21 +62,32 @@ static uint32_t make_letter(uint8_t *out, const char *name, const char *system, 
     out[at++] = XRP_STRING_CODE(XRP_PORT_NAME);
     out[at++] = (uint8_t)nl;
     for (i = 0; i < nl; i++)
+    {
         out[at++] = (uint8_t)name[i];
+    }
     if (at & 1u)
+    {
         out[at++] = 0;
-    if (system && system[0]) {
+    }
+    if (system && system[0])
+    {
         uint32_t sl = (uint32_t)strlen(system);
         out[at++] = XRP_STRING_CODE(XRP_SYSTEM_NAME);
         out[at++] = (uint8_t)sl;
         for (i = 0; i < sl; i++)
+        {
             out[at++] = (uint8_t)system[i];
+        }
         if (at & 1u)
+        {
             out[at++] = 0;
+        }
     }
     xw_put16(out + 2, at - 4u);
     for (i = 0; tail && tail[i]; i++)
+    {
         out[at++] = (uint8_t)tail[i];
+    }
     return at;
 }
 
@@ -84,7 +97,7 @@ static void test_kernel(void)
     uint32_t p1, m1, p2, m2, p3, m3, sys, port, n;
     xmk_msg *m = NULL;
     uint8_t letter[128];
-    uint8_t data[4] = { 1, 2, 3, 4 };
+    uint8_t data[4] = {1, 2, 3, 4};
 
     CHECK(k != NULL);
     /* three ports in a row: 4, 5, 6 */
@@ -104,7 +117,8 @@ static void test_kernel(void)
 
     /* a unique name that is taken, a name that is missing */
     CHECK(xmk_open_port(k, 3u, XW_PORT_NAMED, "*CHAT", 5u, 0u, 1, &port, &sys) == XM_R_NAME_TAKEN);
-    CHECK(xmk_open_port(k, 3u, XW_PORT_NAMED, "", 0u, 0u, 1, &port, &sys) == XM_R_MISSING_PARAMETER);
+    CHECK(xmk_open_port(k, 3u, XW_PORT_NAMED, "", 0u, 0u, 1, &port, &sys) ==
+          XM_R_MISSING_PARAMETER);
 
     /* a magic number taken apart */
     CHECK(xmk_magic_to_port(k, m1, &port, &sys) == XM_OK);
@@ -139,7 +153,7 @@ static void test_kernel(void)
     /* a seat given back (XMPINFC) lets the next one in */
     CHECK(xmk_add_seats(k, 1u, p1, 1) == XM_OK);
     CHECK(xmk_seats_free(k, p1) == 1u);
-    CHECK(xmk_add_seats(k, 2u, p1, 1) == XM_ILLEGAL_PORT);      /* not the owner        */
+    CHECK(xmk_add_seats(k, 2u, p1, 1) == XM_ILLEGAL_PORT); /* not the owner        */
 
     /* an unknown name: the letter comes back with XRUNN, the call itself is OK (the real
      * client printed no error without a server) */
@@ -197,7 +211,7 @@ static void test_wire(void)
     xcl *a, *b;
     uint32_t pa, ma, pb, mb, p, s;
     xcl_message msg;
-    uint8_t letter[128], hello[3] = { 'h', 'e', 'y' };
+    uint8_t letter[128], hello[3] = {'h', 'e', 'y'};
     uint32_t n;
 
     server = xsrv_new(100u, 0u);
@@ -241,7 +255,7 @@ static void test_wire(void)
     xcl_take_bells(a);
     CHECK(xcl_send(b, pb, ma, 0u, hello, 3u) == XM_OK);
     xcl_set_pump(a, pump, NULL);
-    CHECK(xcl_receive(a, pa, 0u, &msg) == XM_OK);       /* its reply carries the bell too  */
+    CHECK(xcl_receive(a, pa, 0u, &msg) == XM_OK); /* its reply carries the bell too  */
     free(msg.data);
     CHECK(xcl_take_bells(a) >= 1u);
 
@@ -276,8 +290,9 @@ static int late_sent;
 static void late_pump(void *context)
 {
     (void)context;
-    if (!late_sent) {
-        static const uint8_t bytes[2] = { 'o', 'k' };
+    if (!late_sent)
+    {
+        static const uint8_t bytes[2] = {'o', 'k'};
         xsrv_step(server, 20);
         late_sent = 1;
         /* the third client's call runs the server by its own pump, so the message arrives
@@ -319,9 +334,9 @@ static void test_wait(void)
 /* ---- the XMP routines, as compiled PLANC code calls them ------------------------------ */
 
 static uint32_t area;
-#define CALLER (area)
-#define FRAME (area + 256u)
-#define DATA (area + 2048u)                 /* the program's own bytes                    */
+#define CALLER   (area)
+#define FRAME    (area + 256u)
+#define DATA     (area + 2048u) /* the program's own bytes                    */
 #define PARAM(i) (FRAME + 20u + 4u * (uint32_t)(i))
 
 static uint32_t call(void (*routine)(uint32_t))
@@ -337,7 +352,9 @@ static void put_bytes(uint32_t at, const char *s)
 {
     uint32_t i;
     for (i = 0; s[i]; i++)
+    {
         planc_st1(at + i, (uint8_t)s[i]);
+    }
 }
 
 /* A BYTES parameter: address of element 0, lowest, highest. */
@@ -352,7 +369,7 @@ static void test_xmp(void)
 {
     xcl *c;
     uint32_t port_chat, port_me, ident, magic_me, got, hash, ty, len, written, i;
-    static const uint8_t join[] = { 123, 65, 0, 8, 255, 5, '*', 'C', 'H', 'A', 'T', 0 };
+    static const uint8_t join[] = {123, 65, 0, 8, 255, 5, '*', 'C', 'H', 'A', 'T', 0};
 
     server = xsrv_new(100u, 0u);
     c = xcl_connect(xsrv_tcp_port(server));
@@ -364,8 +381,8 @@ static void test_xmp(void)
     put_bytes(DATA, "*CHAT");
     planc_st4(PARAM(0), 0u);
     bytes_param(1, DATA, 0u, 4u);
-    planc_st4(PARAM(4), 1u);                /* unique name                              */
-    planc_st4(PARAM(5), 2u);                /* seats                                    */
+    planc_st4(PARAM(4), 1u); /* unique name                              */
+    planc_st4(PARAM(5), 2u); /* seats                                    */
     CHECK(call(planc_p_XMPOPCN) == XM_OK);
     port_chat = planc_ld4(PARAM(6));
     CHECK(port_chat == 4u);
@@ -388,14 +405,16 @@ static void test_xmp(void)
     /* the letter: XMPBLET(buffer, 64, offSet, 123, system '', name '*CHAT') */
     bytes_param(0, DATA + 100u, 0u, 63u);
     planc_st4(PARAM(3), 64u);
-    planc_st4(PARAM(4), 999u);              /* an old offSet: not used                  */
+    planc_st4(PARAM(4), 999u); /* an old offSet: not used                  */
     planc_st4(PARAM(5), 123u);
-    bytes_param(6, DATA + 300u, 0u, 0xFFFFFFFFu);   /* no system name: highest < lowest    */
+    bytes_param(6, DATA + 300u, 0u, 0xFFFFFFFFu); /* no system name: highest < lowest    */
     bytes_param(9, DATA, 0u, 4u);
     CHECK(call(planc_p_XMPBLET) == XM_OK);
     CHECK(planc_ld4(PARAM(4)) == 12u);
     for (i = 0; i < 12u; i++)
+    {
         CHECK(planc_ld1(DATA + 100u + i) == join[i]);
+    }
     /* with a system name the manual's example gives 22: 's-port' and 'scholar' */
     put_bytes(DATA + 400u, "s-port");
     put_bytes(DATA + 420u, "scholar");
@@ -424,8 +443,8 @@ static void test_xmp(void)
     CHECK(ident != 0u);
     CHECK(xmp_buffers_in_use() == 1u);
     planc_st4(PARAM(0), 0u);
-    planc_st4(PARAM(1), 0u);                /* message displacement                     */
-    planc_st4(PARAM(2), DATA + 100u);       /* the letter header                        */
+    planc_st4(PARAM(1), 0u);          /* message displacement                     */
+    planc_st4(PARAM(2), DATA + 100u); /* the letter header                        */
     planc_st4(PARAM(3), 0u);
     planc_st4(PARAM(4), 12u);
     CHECK(call(planc_p_XMPFWRI) == XM_OK);
@@ -433,7 +452,7 @@ static void test_xmp(void)
     CHECK(written == 12u);
     put_bytes(DATA + 500u, "NICK");
     planc_st4(PARAM(0), 0u);
-    planc_st4(PARAM(1), written);           /* where the first write ended              */
+    planc_st4(PARAM(1), written); /* where the first write ended              */
     planc_st4(PARAM(2), DATA + 500u);
     planc_st4(PARAM(3), 0u);
     planc_st4(PARAM(4), 4u);
@@ -442,7 +461,7 @@ static void test_xmp(void)
     planc_st4(PARAM(1), ident);
     planc_st4(PARAM(2), port_me);
     CHECK(call(planc_p_XMPROUT) == XM_OK);
-    CHECK(xmp_buffers_in_use() == 0u);      /* a message that was sent is not ours      */
+    CHECK(xmp_buffers_in_use() == 0u); /* a message that was sent is not ours      */
 
     /* the server side: receive on the connection port; status 0, type ROUTED, 16 bytes */
     planc_st4(PARAM(0), 0u);
@@ -457,7 +476,7 @@ static void test_xmp(void)
     planc_st4(PARAM(1), ident);
     CHECK(call(planc_p_XMPFMST) == XM_OK);
     CHECK(planc_ld4(PARAM(2)) == XM_TYPE_ROUTED);
-    CHECK(planc_ld4(PARAM(3)) == magic_me);     /* the sender's FULL magic number       */
+    CHECK(planc_ld4(PARAM(3)) == magic_me); /* the sender's FULL magic number       */
     CHECK(planc_ld4(PARAM(4)) == 16u);
     planc_st4(PARAM(0), 0u);
     planc_st4(PARAM(1), 0u);
@@ -467,7 +486,9 @@ static void test_xmp(void)
     CHECK(call(planc_p_XMPFREA) == XM_OK);
     CHECK(planc_ld4(PARAM(5)) == 16u);
     for (i = 0; i < 12u; i++)
+    {
         CHECK(planc_ld1(DATA + 600u + i) == join[i]);
+    }
     CHECK(planc_ld1(DATA + 612u) == 'N' && planc_ld1(DATA + 615u) == 'K');
     planc_st4(PARAM(0), 0u);
     planc_st4(PARAM(1), ident);
@@ -540,7 +561,7 @@ static void test_xmp(void)
     planc_st4(PARAM(3), 0u);
     planc_st4(PARAM(4), 11u);
     CHECK(call(planc_p_XMPFWRI) == XM_ILLEGAL_LENGTH);
-    planc_st4(PARAM(1), 3u);                /* odd: rounded up to 4                     */
+    planc_st4(PARAM(1), 3u); /* odd: rounded up to 4                     */
     planc_st4(PARAM(4), 4u);
     CHECK(call(planc_p_XMPFWRI) == XM_OK);
     planc_st4(PARAM(0), 0u);
@@ -548,12 +569,12 @@ static void test_xmp(void)
     planc_st4(PARAM(2), DATA + 900u);
     planc_st4(PARAM(3), 0u);
     planc_st4(PARAM(4), 4u);
-    CHECK(call(planc_p_XMPFREA) == XM_OK);  /* bytes 0..3: the fill byte at 3 is 0      */
+    CHECK(call(planc_p_XMPFREA) == XM_OK); /* bytes 0..3: the fill byte at 3 is 0      */
     CHECK(planc_ld1(DATA + 903u) == 0u);
-    planc_st4(PARAM(1), 0xFFFFFFFFu);       /* go on                                    */
+    planc_st4(PARAM(1), 0xFFFFFFFFu); /* go on                                    */
     planc_st4(PARAM(4), 100u);
     CHECK(call(planc_p_XMPFREA) == XM_OK);
-    CHECK(planc_ld4(PARAM(5)) == 4u);       /* what is left of the 8 bytes              */
+    CHECK(planc_ld4(PARAM(5)) == 4u); /* what is left of the 8 bytes              */
 
     /* nobody listens any more: XMSG is not running */
     xmp_use_client(NULL);

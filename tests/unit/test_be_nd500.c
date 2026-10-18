@@ -28,13 +28,18 @@ static char *compile(const char *name, const char *text, size_t len, int want_ok
     char *as = NULL;
 
     if (unit)
+    {
         as = nd500_emit(unit, NULL);
-    else if (want_ok) {
+    }
+    else if (want_ok)
+    {
         size_t n, i;
         const planc_diag *d = planc_diagnostics(res, &n);
         printf("    %s: not compiled\n", name);
         for (i = 0; i < n && i < 4; i++)
+        {
             printf("      line %u: %s\n", (unsigned)d[i].line, d[i].text);
+        }
         ptest_failed_checks++;
     }
     planc_free(res);
@@ -57,7 +62,8 @@ static char *compile_body(const char *body)
 static void expect_lines(const char *body, const char *lines)
 {
     char *as = compile_body(body);
-    if (as && !strstr(as, lines)) {
+    if (as && !strstr(as, lines))
+    {
         printf("    for \"%s\" these lines are missing:\n%s    got:\n%s\n", body, lines, as);
         ptest_failed_checks++;
     }
@@ -71,7 +77,8 @@ static void expect_lines(const char *body, const char *lines)
 static void expect_no_mask(const char *src, const char *what)
 {
     char *as = compile(what, src, strlen(src), 1);
-    if (as && strstr(as, "and $255")) {
+    if (as && strstr(as, "and $255"))
+    {
         printf("    %s: a W AND 377B is written, the real compiler writes none:\n%s\n", what, as);
         ptest_failed_checks++;
     }
@@ -111,23 +118,27 @@ static void t_store_narrow_whole_register(void)
         "INTEGER RANGE (0:255) : u1\nINTEGER RANGE (0:65535) : h2\nINTEGER1 : b1\n"
         "ROUTINE VOID,VOID : g\nENDROUTINE\nPROGRAM : main\nINISTACK stack\n300 =: w\n";
     static const char end[] = "ENDROUTINE\nENDMODULE\n";
-    static const struct { const char *body, *lines, *what; int absent; } c[] = {
-        { "w =: u1\nu1 =: x\n",
-          "        w1 := d_W\n        by1 =: d_U1\n        w1 =: d_X\n", "RANGE (0:255)", 0 },
-        { "w =: h2\nh2 =: x\n",
-          "        w1 := d_W\n        h1 =: d_H2\n        w1 =: d_X\n", "RANGE (0:65535)", 0 },
-        { "w =: b1\nb1 =: x\n",
-          "        by wconv ", "INTEGER1 is read back with a sign", 0 },
-        { "w =: u1\ng\nu1 =: x\n",
-          "        by2 := d_U1\n", "a call forgets it", 0 },
-        { "w =: u1\nu1 =: x\n", "and $255", "no AND for the whole register", 1 },
+    static const struct
+    {
+        const char *body, *lines, *what;
+        int absent;
+    } c[] = {
+        {"w =: u1\nu1 =: x\n", "        w1 := d_W\n        by1 =: d_U1\n        w1 =: d_X\n",
+         "RANGE (0:255)", 0},
+        {"w =: h2\nh2 =: x\n", "        w1 := d_W\n        h1 =: d_H2\n        w1 =: d_X\n",
+         "RANGE (0:65535)", 0},
+        {"w =: b1\nb1 =: x\n", "        by wconv ", "INTEGER1 is read back with a sign", 0},
+        {"w =: u1\ng\nu1 =: x\n", "        by2 := d_U1\n", "a call forgets it", 0},
+        {"w =: u1\nu1 =: x\n", "and $255", "no AND for the whole register", 1},
     };
     size_t i;
-    for (i = 0; i < sizeof c / sizeof c[0]; i++) {
+    for (i = 0; i < sizeof c / sizeof c[0]; i++)
+    {
         char src[1024], *as;
         snprintf(src, sizeof src, "%s%s%s", mod, c[i].body, end);
         as = compile(c[i].what, src, strlen(src), 1);
-        if (as && (strstr(as, c[i].lines) != NULL) == c[i].absent) {
+        if (as && (strstr(as, c[i].lines) != NULL) == c[i].absent)
+        {
             printf("    %s: %s \"%s\":\n%s\n", c[i].what, c[i].absent ? "found" : "missing",
                    c[i].lines, as);
             ptest_failed_checks++;
@@ -147,23 +158,28 @@ static void t_facts_for_the_host(void)
         "INTEGER RANGE (0:255) : u1\nINTEGER1 : b1\n"
         "ROUTINE VOID,VOID : g\nENDROUTINE\nPROGRAM : main\nINISTACK stack\n300 =: w\n";
     static const char end[] = "ENDROUTINE\nENDMODULE\n";
-    static const struct { const char *body, *what; int froms, consts; } c[] = {
-        { "w =: u1\nu1 =: x\n", "RANGE (0:255) read whole: one FROM", 1, 0 },
-        { "w =: b1\nb1 =: x\n", "INTEGER1 is read with a sign: no FROM", 0, 0 },
-        { "w =: u1\ng\nu1 =: x\n", "a call forgets it: no FROM", 0, 0 },
-        { "w =: x\nx =: w\n", "a word: no FROM", 0, 0 },
+    static const struct
+    {
+        const char *body, *what;
+        int froms, consts;
+    } c[] = {
+        {"w =: u1\nu1 =: x\n", "RANGE (0:255) read whole: one FROM", 1, 0},
+        {"w =: b1\nb1 =: x\n", "INTEGER1 is read with a sign: no FROM", 0, 0},
+        {"w =: u1\ng\nu1 =: x\n", "a call forgets it: no FROM", 0, 0},
+        {"w =: x\nx =: w\n", "a word: no FROM", 0, 0},
         /* RM07 (PLAN.md A5): the copy after ++ is W STZ from the stale entry */
-        { "0 =: x\n++ x\nx =: w\n", "0, ++, copy: one CONST", 0, 1 },
-        { "0 =: x\nx =: w\n", "0, copy: W STZ but no CONST", 0, 0 },
+        {"0 =: x\n++ x\nx =: w\n", "0, ++, copy: one CONST", 0, 1},
+        {"0 =: x\nx =: w\n", "0, copy: W STZ but no CONST", 0, 0},
     };
     size_t i, k;
-    for (i = 0; i < sizeof c / sizeof c[0]; i++) {
-        char           src[1024], *as = NULL;
-        planc_source  *s;
-        planc_result  *res;
+    for (i = 0; i < sizeof c / sizeof c[0]; i++)
+    {
+        char src[1024], *as = NULL;
+        planc_source *s;
+        planc_result *res;
         const ir_unit *unit;
-        ir_facts       facts;
-        int            froms = 0, stops = 0, consts = 0, keep_ok = 1;
+        ir_facts facts;
+        int froms = 0, stops = 0, consts = 0, keep_ok = 1;
 
         memset(&facts, 0, sizeof facts);
         snprintf(src, sizeof src, "%s%s%s", mod, c[i].body, end);
@@ -171,42 +187,60 @@ static void t_facts_for_the_host(void)
         res = planc_analyse(s, NULL);
         unit = planc_lower(res);
         if (unit)
+        {
             as = nd500_emit_facts(unit, NULL, &facts);
-        if (!as) {
+        }
+        if (!as)
+        {
             printf("    %s: not compiled\n", c[i].what);
             ptest_failed_checks++;
         }
-        for (k = 0; k < facts.n; k++) {
+        for (k = 0; k < facts.n; k++)
+        {
             const ir_fact *f = &facts.v[k];
             const ir_expr *e = (const ir_expr *)f->node;
             if (f->kind == IR_FACT_STOP)
+            {
                 stops++;
+            }
             if (f->kind == IR_FACT_CONST &&
-                (e->kind != IRX_VAR || strcmp(e->var->name, "X") != 0 || f->size != 0)) {
+                (e->kind != IRX_VAR || strcmp(e->var->name, "X") != 0 || f->size != 0))
+            {
                 printf("    %s: a CONST that is not 0 for the read of X\n", c[i].what);
                 ptest_failed_checks++;
             }
             if (f->kind == IR_FACT_CONST)
+            {
                 consts++;
+            }
             if (f->kind != IR_FACT_FROM)
+            {
                 continue;
+            }
             froms++;
-            if (e->kind != IRX_VAR || strcmp(e->var->name, "U1") != 0) {
+            if (e->kind != IRX_VAR || strcmp(e->var->name, "U1") != 0)
+            {
                 printf("    %s: a FROM on another node than the read of U1\n", c[i].what);
                 ptest_failed_checks++;
             }
-            {   /* a KEEP for the same register stands in front of it */
+            { /* a KEEP for the same register stands in front of it */
                 size_t j;
                 int seen = 0;
                 for (j = 0; j < k; j++)
+                {
                     if (facts.v[j].kind == IR_FACT_KEEP && facts.v[j].reg == f->reg)
+                    {
                         seen = 1;
+                    }
+                }
                 keep_ok &= seen;
             }
         }
-        if (froms != c[i].froms || consts != c[i].consts || stops != 0 || !keep_ok) {
+        if (froms != c[i].froms || consts != c[i].consts || stops != 0 || !keep_ok)
+        {
             printf("    %s: %d FROM (want %d), %d CONST (want %d), %d STOP, KEEP in front: "
-                   "%s\n", c[i].what, froms, c[i].froms, consts, c[i].consts, stops,
+                   "%s\n",
+                   c[i].what, froms, c[i].froms, consts, c[i].consts, stops,
                    keep_ok ? "yes" : "no");
             ptest_failed_checks++;
         }
@@ -217,111 +251,100 @@ static void t_facts_for_the_host(void)
     }
 }
 
-static void t_program_frame(void)           /* code-patterns 2.1 */
+static void t_program_frame(void) /* code-patterns 2.1 */
 {
-    expect_lines("",
-                 "planc_start:\n"
-                 "p_MAIN:\n"
-                 "        init d_STACK,$20:w,$1204:h\n"
-                 "        call 0xf8000000,$0\n");
+    expect_lines("", "planc_start:\n"
+                     "p_MAIN:\n"
+                     "        init d_STACK,$20:w,$1204:h\n"
+                     "        call 0xf8000000,$0\n");
 }
 
-static void t_data_area(void)               /* code-patterns 1.1 */
+static void t_data_area(void) /* code-patterns 1.1 */
 {
-    expect_lines("",
-                 "        .data\n"
-                 "d_STACK:\n"
-                 "        .space 1204\n"
-                 "d_A:\n"
-                 "        .space 4\n"
-                 "d_B:\n"
-                 "        .space 4\n");
+    expect_lines("", "        .data\n"
+                     "d_STACK:\n"
+                     "        .space 1204\n"
+                     "d_A:\n"
+                     "        .space 4\n"
+                     "d_B:\n"
+                     "        .space 4\n");
 }
 
-static void t_store_and_add(void)           /* code-patterns 4.1: 0C C4.., 54 04, 20 C4.. */
+static void t_store_and_add(void) /* code-patterns 4.1: 0C C4.., 54 04, 20 C4.. */
 {
-    expect_lines("a + 4 =: b\n",
-                 "        w1 := d_A\n"
-                 "        w1 + $4\n"
-                 "        w1 =: d_B\n");
+    expect_lines("a + 4 =: b\n", "        w1 := d_A\n"
+                                 "        w1 + $4\n"
+                                 "        w1 =: d_B\n");
 }
 
 /* RM 6146: the value of a store is the value stored; probe EXP01 ("9 =: a =: b" leaves 9 in
  * both, docs/measurements/expressions-2026-10-11.md). */
-static void t_store_chain(void)             /* the value of a store is the value stored */
+static void t_store_chain(void) /* the value of a store is the value stored */
 {
-    expect_lines("9 =: a =: b\n",
-                 "        w1 := $9\n"
-                 "        w1 =: d_A\n"
-                 "        w1 =: d_B\n");
+    expect_lines("9 =: a =: b\n", "        w1 := $9\n"
+                                  "        w1 =: d_A\n"
+                                  "        w1 =: d_B\n");
 }
 
-static void t_change_swaps(void)            /* code-patterns 4.2: W SWAP b,Wn = 52 .. */
+static void t_change_swaps(void) /* code-patterns 4.2: W SWAP b,Wn = 52 .. */
 {
-    expect_lines("a :=: b =: a\n",
-                 "        w1 := d_A\n"
-                 "        w swap d_B,r1\n"
-                 "        w1 =: d_A\n");
+    expect_lines("a :=: b =: a\n", "        w1 := d_A\n"
+                                   "        w swap d_B,r1\n"
+                                   "        w1 =: d_A\n");
 }
 
 static void t_right_side_needs_a_slot(void)
 {
-    expect_lines("a - (b * c) =: a\n",
-                 "        w1 := d_B\n"
-                 "        w1 * d_C\n"
-                 "        w2 := d_A\n"
-                 "        w2 - r1\n"
-                 "        w2 =: d_A\n");
+    expect_lines("a - (b * c) =: a\n", "        w1 := d_B\n"
+                                       "        w1 * d_C\n"
+                                       "        w2 := d_A\n"
+                                       "        w2 - r1\n"
+                                       "        w2 =: d_A\n");
     /* the slot is in the frame, so the program asks for 4 bytes more of stack */
     expect_lines("a - (b * c) =: a\n", "        init d_STACK,$20:w,$1204:h\n");
 }
 
-static void t_if_else(void)                 /* code-patterns 6.1, GEN33 */
+static void t_if_else(void) /* code-patterns 6.1, GEN33 */
 {
-    expect_lines("IF a = 1 THEN 2 =: b ELSE 3 =: b ENDIF\n",
-                 "        w comp2 d_A,$1\n"
-                 "        if >< go L1:b\n"
-                 "        w move $2,d_B\n"
-                 "        go L0:b\n"
-                 "L1:\n"
-                 "        w move $3,d_B\n"
-                 "L0:\n");
+    expect_lines("IF a = 1 THEN 2 =: b ELSE 3 =: b ENDIF\n", "        w comp2 d_A,$1\n"
+                                                             "        if >< go L1:b\n"
+                                                             "        w move $2,d_B\n"
+                                                             "        go L0:b\n"
+                                                             "L1:\n"
+                                                             "        w move $3,d_B\n"
+                                                             "L0:\n");
 }
 
 static void t_do_while(void)
 {
-    expect_lines("DO WHILE a < 3\na + 1 =: a\nENDDO\n",
-                 "L0:\n"
-                 "        w comp2 d_A,$3\n"
-                 "        if >= go L1:b\n"
-                 "        w incr d_A\n"
-                 "        go L0:b\n"
-                 "L1:\n");
+    expect_lines("DO WHILE a < 3\na + 1 =: a\nENDDO\n", "L0:\n"
+                                                        "        w comp2 d_A,$3\n"
+                                                        "        if >= go L1:b\n"
+                                                        "        w incr d_A\n"
+                                                        "        go L0:b\n"
+                                                        "L1:\n");
 }
 
-static void t_output_integer(void)          /* code-patterns 8 */
+static void t_output_integer(void) /* code-patterns 8 */
 {
-    expect_lines("OUTPUT(1,'I8',b)\n",
-                 "        r := b.8\n"
-                 "        w set1 r.20\n"
-                 "        by bmove vd_0,r.24,$12\n"
-                 "        w move d_B,r.36\n"
-                 "        call ndlib_UTI4,$0\n"
-                 "        if k ret\n");
-    expect_lines("OUTPUT(1,'I8',b)\n",
-                 "s_0:\n"
-                 "        .byte 73, 56\n"
-                 "        .align 2\n"
-                 "vd_0:   .long s_0, 0, 1\n");
+    expect_lines("OUTPUT(1,'I8',b)\n", "        r := b.8\n"
+                                       "        w set1 r.20\n"
+                                       "        by bmove vd_0,r.24,$12\n"
+                                       "        w move d_B,r.36\n"
+                                       "        call ndlib_UTI4,$0\n"
+                                       "        if k ret\n");
+    expect_lines("OUTPUT(1,'I8',b)\n", "s_0:\n"
+                                       "        .byte 73, 56\n"
+                                       "        .align 2\n"
+                                       "vd_0:   .long s_0, 0, 1\n");
 }
 
 static void t_output_text(void)
 {
-    expect_lines("OUTPUT(1,'AL3','abc')\n",
-                 "        by bmove vd_0,r.24,$12\n"
-                 "        by bmove vd_1,r.36,$12\n"
-                 "        call ndlib_UTBY,$0\n"
-                 "        if k ret\n");
+    expect_lines("OUTPUT(1,'AL3','abc')\n", "        by bmove vd_0,r.24,$12\n"
+                                            "        by bmove vd_1,r.36,$12\n"
+                                            "        call ndlib_UTBY,$0\n"
+                                            "        if k ret\n");
 }
 
 /* Everything with REAL is refused, on every target: the lowering must give no unit and a
@@ -344,8 +367,12 @@ static void t_refuses_what_it_cannot_compile(void)
     CHECK(planc_lower(res) == NULL);
     d = planc_diagnostics(res, &n);
     for (i = 0; i < n; i++)
+    {
         if (d[i].id == PLANC_D_NOT_SUPPORTED_YET && d[i].line == 6)
+        {
             named = 1;
+        }
+    }
     CHECK(named);
     planc_free(res);
     planc_source_free(s);
@@ -354,92 +381,92 @@ static void t_refuses_what_it_cannot_compile(void)
 /* ---- routines, sizes, Booleans, loops, arrays --------------------------------------- */
 
 /* One module that holds a small case of every pattern checked below. */
-static const char patterns[] =
-    "MODULE m\n"
-    "INTEGER ARRAY : stack(0:300)\n"
-    "INTEGER : a, b, c\n"
-    "INTEGER2 : h1\n"
-    "INTEGER1 : b1\n"
-    "BOOLEAN : f\n"
-    "INTEGER ARRAY : ia(1:5)\n"
-    "INTEGER RANGE (0:255) : u1, u2\n"
-    "TYPE rec = RECORD\n"
-    "  INTEGER1 : k1\n"
-    "  INTEGER : k2\n"
-    "ENDRECORD\n"
-    "rec : r1\n"
-    "ROUTINE VOID,INTEGER (INTEGER,INTEGER) : sub(p,q)\n"
-    "  p - q RETURN\n"
-    "ENDROUTINE\n"
-    "ROUTINE INTEGER,INTEGER : twice\n"
-    "  @ * 2 RETURN\n"
-    "ENDROUTINE\n"
-    "ROUTINE VOID,VOID (INTEGER WRITE, INTEGER READ WRITE) : rw(p, q)\n"
-    "  INTEGER1 : z\n"
-    "  5 =: p\n"
-    "  3 =: z\n"
-    "ENDROUTINE\n"
-    "ROUTINE VOID,VOID (INTEGER) : fail(p)\n"
-    "  p ERRETURN\n"
-    "ENDROUTINE\n"
-    "ROUTINE VOID,INTEGER (INTEGER ARRAY) : first(v)\n"
-    "  v(1) RETURN\n"
-    "ENDROUTINE\n"
-    "ROUTINE VOID,INTEGER (INTEGER) : outer(p)\n"
-    "  INTEGER : x\n"
-    "  ROUTINE VOID,INTEGER (INTEGER) : inner(q)\n"
-    "    q + x RETURN\n"
-    "  ENDROUTINE\n"
-    "  p =: x\n"
-    "  inner(3) RETURN\n"
-    "ENDROUTINE\n"
-    "PROGRAM : main\n"
-    "INISTACK stack\n"
-    "sub(a,3) =: b\n"
-    "a twice =: b\n"
-    "rw(a, b)\n"
-    "b1 + h1 =: c\n"
-    "u1 =: c\n"
-    "c =: b1\n"
-    "a < b =: f\n"
-    "IF a < b AND b < c THEN 1 =: a ENDIF\n"
-    "IF f OR NOT f THEN 2 =: a ENDIF\n"
-    "IF u1 > u2 THEN 3 =: a ENDIF\n"
-    "FOR a IN 1:10 DO\n"
-    "  b + a =: b\n"
-    "ENDFOR\n"
-    "FOR a IN REVERSE 1:c DO\n"
-    "  b + a =: b\n"
-    "ENDFOR\n"
-    "FOR a IN 1,5 DO\n"
-    "  b + a =: b\n"
-    "ENDFOR\n"
-    "ia(a) =: b\n"
-    "7 =: ia(a + 1)\n"
-    "first(ia) =: b\n"
-    "a MOD 5 =: b\n"
-    "a SHIFT b =: c\n"
-    "h1 ** 2 =: c\n"
-    "++ a\n"
-    "NOT a =: b\n"
-    "NOT f =: f\n"
-    "sub(a twice, sub(1,2)) =: b\n"
-    "9 =: r1.k2\n"
-    "OUTPUT(1,'B8',f)\n"
-    "ENDROUTINE\n"
-    "ENDMODULE\n";
+static const char patterns[] = "MODULE m\n"
+                               "INTEGER ARRAY : stack(0:300)\n"
+                               "INTEGER : a, b, c\n"
+                               "INTEGER2 : h1\n"
+                               "INTEGER1 : b1\n"
+                               "BOOLEAN : f\n"
+                               "INTEGER ARRAY : ia(1:5)\n"
+                               "INTEGER RANGE (0:255) : u1, u2\n"
+                               "TYPE rec = RECORD\n"
+                               "  INTEGER1 : k1\n"
+                               "  INTEGER : k2\n"
+                               "ENDRECORD\n"
+                               "rec : r1\n"
+                               "ROUTINE VOID,INTEGER (INTEGER,INTEGER) : sub(p,q)\n"
+                               "  p - q RETURN\n"
+                               "ENDROUTINE\n"
+                               "ROUTINE INTEGER,INTEGER : twice\n"
+                               "  @ * 2 RETURN\n"
+                               "ENDROUTINE\n"
+                               "ROUTINE VOID,VOID (INTEGER WRITE, INTEGER READ WRITE) : rw(p, q)\n"
+                               "  INTEGER1 : z\n"
+                               "  5 =: p\n"
+                               "  3 =: z\n"
+                               "ENDROUTINE\n"
+                               "ROUTINE VOID,VOID (INTEGER) : fail(p)\n"
+                               "  p ERRETURN\n"
+                               "ENDROUTINE\n"
+                               "ROUTINE VOID,INTEGER (INTEGER ARRAY) : first(v)\n"
+                               "  v(1) RETURN\n"
+                               "ENDROUTINE\n"
+                               "ROUTINE VOID,INTEGER (INTEGER) : outer(p)\n"
+                               "  INTEGER : x\n"
+                               "  ROUTINE VOID,INTEGER (INTEGER) : inner(q)\n"
+                               "    q + x RETURN\n"
+                               "  ENDROUTINE\n"
+                               "  p =: x\n"
+                               "  inner(3) RETURN\n"
+                               "ENDROUTINE\n"
+                               "PROGRAM : main\n"
+                               "INISTACK stack\n"
+                               "sub(a,3) =: b\n"
+                               "a twice =: b\n"
+                               "rw(a, b)\n"
+                               "b1 + h1 =: c\n"
+                               "u1 =: c\n"
+                               "c =: b1\n"
+                               "a < b =: f\n"
+                               "IF a < b AND b < c THEN 1 =: a ENDIF\n"
+                               "IF f OR NOT f THEN 2 =: a ENDIF\n"
+                               "IF u1 > u2 THEN 3 =: a ENDIF\n"
+                               "FOR a IN 1:10 DO\n"
+                               "  b + a =: b\n"
+                               "ENDFOR\n"
+                               "FOR a IN REVERSE 1:c DO\n"
+                               "  b + a =: b\n"
+                               "ENDFOR\n"
+                               "FOR a IN 1,5 DO\n"
+                               "  b + a =: b\n"
+                               "ENDFOR\n"
+                               "ia(a) =: b\n"
+                               "7 =: ia(a + 1)\n"
+                               "first(ia) =: b\n"
+                               "a MOD 5 =: b\n"
+                               "a SHIFT b =: c\n"
+                               "h1 ** 2 =: c\n"
+                               "++ a\n"
+                               "NOT a =: b\n"
+                               "NOT f =: f\n"
+                               "sub(a twice, sub(1,2)) =: b\n"
+                               "9 =: r1.k2\n"
+                               "OUTPUT(1,'B8',f)\n"
+                               "ENDROUTINE\n"
+                               "ENDMODULE\n";
 
 static void expect_pattern(const char *lines)
 {
     char *as = compile("patterns", patterns, sizeof patterns - 1, 1);
-    if (as && !strstr(as, lines)) {
+    if (as && !strstr(as, lines))
+    {
         printf("    these lines are missing:\n%s    got:\n%s\n", lines, as);
         ptest_failed_checks++;
     }
     free(as);
 }
 
-static void t_routine_entry_and_exit(void)  /* code-patterns 2.2, 2.3 */
+static void t_routine_entry_and_exit(void) /* code-patterns 2.2, 2.3 */
 {
     /* parameters at B.24B and B.30B, the out-value slot after them: 32 bytes of frame */
     expect_pattern("p_SUB:\n"
@@ -449,21 +476,21 @@ static void t_routine_entry_and_exit(void)  /* code-patterns 2.2, 2.3 */
                    "        ret\n");
     /* a routine with an in-value stores it on entry */
     expect_pattern("p_TWICE:\n"
-                 "        ents $24:w\n"
-                 "        w1 =: b.20\n"
-                 "        w1 * $2\n"
-                 "        ret\n");
+                   "        ents $24:w\n"
+                   "        w1 =: b.20\n"
+                   "        w1 * $2\n"
+                   "        ret\n");
     /* a local after the parameters: INTEGER1 at B.34B, frame rounded up to 32 */
     expect_pattern("p_RW:\n"
                    "        ents $32:w\n"
                    "        w move $5,b.20\n"
                    "        by move $3,b.28\n"
                    "        ret\n");
-    expect_pattern("        w1 := b.20\n"       /* p ERRETURN: W1 := value, RETK */
+    expect_pattern("        w1 := b.20\n" /* p ERRETURN: W1 := value, RETK */
                    "        retk\n");
 }
 
-static void t_call(void)                    /* code-patterns 3.1 */
+static void t_call(void) /* code-patterns 3.1 */
 {
     expect_pattern("        r := b.8\n"
                    "        w move d_A,r.20\n"
@@ -471,7 +498,7 @@ static void t_call(void)                    /* code-patterns 3.1 */
                    "        call p_SUB,$0\n"
                    "        if k ret\n"
                    "        w1 =: d_B\n");
-    expect_pattern("        w1 := d_A\n"        /* the in-value goes in W1 */
+    expect_pattern("        w1 := d_A\n" /* the in-value goes in W1 */
                    "        call p_TWICE,$0\n"
                    "        if k ret\n"
                    "        w1 =: d_B\n");
@@ -481,38 +508,38 @@ static void t_call(void)                    /* code-patterns 3.1 */
      * inside the value of a parameter"; probes tests/oracle/be TS04 line 38, BE01 line
      * 53). Until round seven both calls were done first and kept in the frame. */
     expect_pattern("        w1 := d_A\n"
-                 "        call p_TWICE,$0\n"
-                 "        if k ret\n"
-                 "        r := b.8\n"
-                 "        w1 =: r.20\n"
-                 "        w add2 b.8,$24\n"
-                 "        r := b.8\n"
-                 "        w set1 r.20\n"
-                 "        w move $2,r.24\n"
-                 "        call p_SUB,$0\n"
-                 "        if k ret\n"
-                 "        w add2 b.8,$-24\n"
-                 "        r := b.8\n"
-                 "        w1 =: r.24\n"
-                 "        call p_SUB,$0\n"
-                 "        if k ret\n"
-                 "        w1 =: d_B\n");
+                   "        call p_TWICE,$0\n"
+                   "        if k ret\n"
+                   "        r := b.8\n"
+                   "        w1 =: r.20\n"
+                   "        w add2 b.8,$24\n"
+                   "        r := b.8\n"
+                   "        w set1 r.20\n"
+                   "        w move $2,r.24\n"
+                   "        call p_SUB,$0\n"
+                   "        if k ret\n"
+                   "        w add2 b.8,$-24\n"
+                   "        r := b.8\n"
+                   "        w1 =: r.24\n"
+                   "        call p_SUB,$0\n"
+                   "        if k ret\n"
+                   "        w1 =: d_B\n");
 }
 
-static void t_write_parameters(void)        /* code-patterns 3.2 */
+static void t_write_parameters(void) /* code-patterns 3.2 */
 {
     /* WRITE: nothing stored before; READ WRITE: stored before; both copied back after
      * IF K RET with R loaded again */
     expect_pattern("        r := b.8\n"
-                 "        w1 =: r.24\n"
-                 "        call p_RW,$0\n"
-                 "        if k ret\n"
-                 "        r := b.8\n"
-                 "        w move r.20,d_A\n"
-                 "        w move r.24,d_B\n");
+                   "        w1 =: r.24\n"
+                   "        call p_RW,$0\n"
+                   "        if k ret\n"
+                   "        r := b.8\n"
+                   "        w move r.20,d_A\n"
+                   "        w move r.24,d_B\n");
 }
 
-static void t_routine_inside_routine(void)  /* code-patterns 2.4 */
+static void t_routine_inside_routine(void) /* code-patterns 2.4 */
 {
     /* outer: p 24B, value slot 30B, x 34B; inner: return address 40B, q 44B, value
      * slot 50B - the layout of probe GEN07 */
@@ -529,42 +556,42 @@ static void t_routine_inside_routine(void)  /* code-patterns 2.4 */
                    "        ents $44:w\n");
 }
 
-static void t_integer_sizes(void)           /* code-patterns 4.4 */
+static void t_integer_sizes(void) /* code-patterns 4.4 */
 {
     /* b1 + h1 =: c is BY HCONV, H +, H WCONV, store (line 18) */
     expect_pattern("        by hconv d_B1,r2\n"
-                 "        h2 + d_H1\n"
-                 "        h wconv r2,r3\n"
-                 "        w3 =: d_C\n");
+                   "        h2 + d_H1\n"
+                   "        h wconv r2,r3\n"
+                   "        w3 =: d_C\n");
     /* a range from 0 up is loaded narrow and used as it is (probe GEN31, line 12) */
     expect_pattern("        by4 := d_U1\n"
-                 "        w4 =: d_C\n");
+                   "        w4 =: d_C\n");
     /* wide to narrow: the low part of the register is stored (line 14) */
     expect_pattern("        by4 =: d_B1\n");
     /* ** is worked out in a word (probe BE05) */
     expect_pattern("        h wconv d_H1,r4\n"
-                 "        w3 ixi r4,$2\n");
+                   "        w3 ixi r4,$2\n");
 }
 
-static void t_booleans(void)                /* code-patterns 5 */
+static void t_booleans(void) /* code-patterns 5 */
 {
     /* (b.20: the first temporary of the main program. The word of the FOR over a list
      * further down is made behind it, where its body starts - emit.c, "THE WORDS OF THE
      * FRAME THE FRONT END MADE"; probe tests/oracle/be FL02, routine lst.) */
-    expect_pattern("        w stz b.20\n"       /* a relation that is stored: line 10 */
+    expect_pattern("        w stz b.20\n" /* a relation that is stored: line 10 */
                    "        w comp2 d_A,d_B\n"
                    "        if >= go M0:b\n"
                    "        w set1 b.20\n"
-                   "M0:\n"         /* the word is storage: W MOVE B.24B:S,f (GEN14 line 7) */
+                   "M0:\n" /* the word is storage: W MOVE B.24B:S,f (GEN14 line 7) */
                    "        w move b.20,d_F\n");
-    expect_pattern("        w comp2 d_A,d_B\n"  /* AND in IF jumps out on the first FALSE */
+    expect_pattern("        w comp2 d_A,d_B\n" /* AND in IF jumps out on the first FALSE */
                    "        if >= go L3:b\n"
                    "        w comp2 d_B,d_C\n"
                    "        if >= go L3:b\n");
     /* f was stored with W MOVE from the word of the relation (GEN14 line 7), so no register
      * holds it and the operand is f itself. (When a register does hold it the operand is
      * the register: GEN14 line 28, W TEST W1 - held by probe GEN14 in tests/bytes.) */
-    expect_pattern("        w test d_F\n"       /* OR jumps into the group on the first TRUE */
+    expect_pattern("        w test d_F\n" /* OR jumps into the group on the first TRUE */
                    "        if >< go M1:b\n"
                    "        w test d_F\n"
                    "        if >< go L5:b\n"
@@ -572,17 +599,17 @@ static void t_booleans(void)                /* code-patterns 5 */
     /* values that are never negative are compared without sign (probe BE06) */
     expect_pattern("        by comp2 d_U1,d_U2\n"
                    "        if <<= go L7:b\n");
-    expect_pattern("        w2 := d_F\n"        /* NOT on a BOOLEAN: BIn INV (line 18) */
+    expect_pattern("        w2 := d_F\n" /* NOT on a BOOLEAN: BIn INV (line 18) */
                    "        bi2 inv\n"
                    "        w2 =: d_F\n");
-    expect_pattern("        w1 := d_A\n"        /* NOT on an integer: W1 INV */
+    expect_pattern("        w1 := d_A\n" /* NOT on an integer: W1 INV */
                    "        w1 inv\n"
                    "        w1 =: d_B\n");
-    expect_pattern("        w move d_F,r.36\n"  /* OUTPUT of a BOOLEAN: #UTBO (section 8) */
+    expect_pattern("        w move d_F,r.36\n" /* OUTPUT of a BOOLEAN: #UTBO (section 8) */
                    "        call ndlib_UTBO,$0\n");
 }
 
-static void t_for(void)                     /* code-patterns 6.5 */
+static void t_for(void) /* code-patterns 6.5 */
 {
     expect_pattern("        w set1 d_A\n"
                    "L10:\n"
@@ -623,12 +650,15 @@ static void expect_for_limit(const char *decls, const char *loop, const char *wa
 {
     char src[2048];
     char *as;
-    snprintf(src, sizeof src,
-             "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER : a, b, c, k\nINTEGER ARRAY : arr(0:4)\n"
-             "TYPE rec = RECORD\n  INTEGER : f\nENDRECORD\nrec : r\n%s"
-             "PROGRAM : main\nINISTACK stack\n%sENDROUTINE\nENDMODULE\n", decls, loop);
+    snprintf(
+        src, sizeof src,
+        "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER : a, b, c, k\nINTEGER ARRAY : arr(0:4)\n"
+        "TYPE rec = RECORD\n  INTEGER : f\nENDRECORD\nrec : r\n%s"
+        "PROGRAM : main\nINISTACK stack\n%sENDROUTINE\nENDMODULE\n",
+        decls, loop);
     as = compile(what, src, strlen(src), 1);
-    if (as && (strstr(as, want) != NULL) != present) {
+    if (as && (strstr(as, want) != NULL) != present)
+    {
         printf("    %s: \"%s\" should be %s in:\n%s\n", what, want, present ? "there" : "absent",
                as);
         ptest_failed_checks++;
@@ -655,8 +685,8 @@ static void t_for_limit_read_or_copied(void)
     /* an array element, constant or variable index: copied once (FR10 loops 8 and 9) */
     expect_for_limit("", "FOR a IN 1:arr(2) DO\n  1 =: arr(2)\nENDFOR\n", "w loopi d_A,b.", 1,
                      "array element limit, constant index");
-    expect_for_limit("", "2 =: k\nFOR a IN 1:arr(k) DO\n  1 =: arr(2)\nENDFOR\n",
-                     "w loopi d_A,b.", 1, "array element limit, variable index");
+    expect_for_limit("", "2 =: k\nFOR a IN 1:arr(k) DO\n  1 =: arr(2)\nENDFOR\n", "w loopi d_A,b.",
+                     1, "array element limit, variable index");
     /* an operation: copied once (FR10 loop 4) */
     expect_for_limit("", "FOR a IN 1:b + 0 DO\n  1 =: b\nENDFOR\n", "w loopi d_A,b.", 1,
                      "operation limit");
@@ -664,7 +694,7 @@ static void t_for_limit_read_or_copied(void)
     expect_for_limit("", "FOR a IN REVERSE b:5 DO\n  1 =: b\nENDFOR\n", "w loopd d_A,d_B", 1,
                      "plain variable as the lower bound of a REVERSE range");
 }
-static void t_arrays(void)                  /* code-patterns 7.1, 3.4 */
+static void t_arrays(void) /* code-patterns 7.1, 3.4 */
 {
     /* ia(1:5): the operand holds the address for index 0, the index is in a register */
     /* the index goes into the register GIREG gives and the element stands in the MOVE
@@ -712,59 +742,58 @@ static void t_arrays(void)                  /* code-patterns 7.1, 3.4 */
  * frame_plan and nested_statement). So a part result needs a call to wait over. */
 static void t_local_subroutine_has_its_own_temporaries(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER : a, b\n"
-        "ROUTINE VOID,INTEGER (INTEGER) : f(v)\n"
-        "  v + 1 RETURN\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,INTEGER (INTEGER) : outer(m)\n"
-        "  ROUTINE VOID,INTEGER (INTEGER) : inner(k)\n"
-        "    f(k) + f(k + 1) RETURN\n"
-        "  ENDROUTINE\n"
-        "  f(m) + inner(m) RETURN\n"
-        "ENDROUTINE\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n"
-        "outer(a) =: b\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : a, b\n"
+                              "ROUTINE VOID,INTEGER (INTEGER) : f(v)\n"
+                              "  v + 1 RETURN\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,INTEGER (INTEGER) : outer(m)\n"
+                              "  ROUTINE VOID,INTEGER (INTEGER) : inner(k)\n"
+                              "    f(k) + f(k + 1) RETURN\n"
+                              "  ENDROUTINE\n"
+                              "  f(m) + inner(m) RETURN\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "outer(a) =: b\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     char *as = compile("subtemps", src, sizeof src - 1, 1);
     /* frame: m 20, value slot 24, inner: return address 28, k 32, value slot 36, and the
      * temporary of inner at 40; the temporaries of the body start behind it, at 44. */
-    static const char inner[] =
-        "L1:\n"
-        "        entd\n"
-        "        l =: b.28\n"
-        "        r := b.8\n"
-        "        w move b.32,r.20\n"
-        "        call p_F,$0\n"
-        "        if -k go M0:b\n"
-        "        jumpg b.28\n"
-        "M0:\n"
-        "        w2 := b.32\n"
-        "        w2 + $1\n"
-        "        r := b.8\n"
-        "        w2 =: r.20\n"
-        "        w1 =: b.40\n"
-        "        call p_F,$0\n"
-        "        if -k go M1:b\n"
-        "        jumpg b.28\n"
-        "M1:\n"
-        "        w1 + b.40\n"
-        "        clrk\n"
-        "        jumpg b.28\n"
-        "p_OUTER:\n"                    /* the entry stands behind the inner routine */
-        "        ents $48:w\n";
+    static const char inner[] = "L1:\n"
+                                "        entd\n"
+                                "        l =: b.28\n"
+                                "        r := b.8\n"
+                                "        w move b.32,r.20\n"
+                                "        call p_F,$0\n"
+                                "        if -k go M0:b\n"
+                                "        jumpg b.28\n"
+                                "M0:\n"
+                                "        w2 := b.32\n"
+                                "        w2 + $1\n"
+                                "        r := b.8\n"
+                                "        w2 =: r.20\n"
+                                "        w1 =: b.40\n"
+                                "        call p_F,$0\n"
+                                "        if -k go M1:b\n"
+                                "        jumpg b.28\n"
+                                "M1:\n"
+                                "        w1 + b.40\n"
+                                "        clrk\n"
+                                "        jumpg b.28\n"
+                                "p_OUTER:\n" /* the entry stands behind the inner routine */
+                                "        ents $48:w\n";
     static const char caller[] =
-        "        w move b.20,b.32\n"    /* the parameter goes straight into its slot */
+        "        w move b.20,b.32\n" /* the parameter goes straight into its slot */
         "        w1 =: b.44\n"
         "        call L1,$0\n"
         "        if k ret\n"
         "        w1 + b.44\n"
         "        ret\n";
-    if (as && (!strstr(as, inner) || !strstr(as, caller))) {
+    if (as && (!strstr(as, inner) || !strstr(as, caller)))
+    {
         printf("    the temporaries of a local subroutine and of its caller:\n%s\n", as);
         ptest_failed_checks++;
     }
@@ -784,62 +813,64 @@ static void t_local_subroutine_has_its_own_temporaries(void)
  * IMPORT (COMMON) are refused, not measured. */
 static void t_modules(void)
 {
-    static const char src[] =
-        "MODULE ma\n"
-        "EXPORT xg, xr\n"
-        "INTEGER : xg\n"
-        "ROUTINE VOID,VOID (INTEGER) : xr(p)\n"
-        "  p =: xg\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n"
-        "MODULE mb\n"
-        "IMPORT (INTEGER : xg), (ROUTINE VOID,VOID (INTEGER) : xr)\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER : h\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n"
-        "xr(5)\n"
-        "xg =: h\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
-    static const char *const want[] = {
-        "        .globl XG\n"
-        "XG:\n"
-        "d_XG:\n",
-        "        .globl XR\n"
-        "XR:\n"
-        "p_XR:\n"
-        "        ents $24:w\n",
-        "p2_MAIN:\n"
-        "        init d2_STACK,$20:w,$1204:h\n"
-        "        r := b.8\n"
-        "        w move $5,r.20\n"
-        "        call ndref_XR,$0\n"
-        "        if k ret\n"
-        "        w move nddrf_XG,d2_H\n"
-    };
+    static const char src[] = "MODULE ma\n"
+                              "EXPORT xg, xr\n"
+                              "INTEGER : xg\n"
+                              "ROUTINE VOID,VOID (INTEGER) : xr(p)\n"
+                              "  p =: xg\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n"
+                              "MODULE mb\n"
+                              "IMPORT (INTEGER : xg), (ROUTINE VOID,VOID (INTEGER) : xr)\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : h\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "xr(5)\n"
+                              "xg =: h\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {"        .globl XG\n"
+                                       "XG:\n"
+                                       "d_XG:\n",
+                                       "        .globl XR\n"
+                                       "XR:\n"
+                                       "p_XR:\n"
+                                       "        ents $24:w\n",
+                                       "p2_MAIN:\n"
+                                       "        init d2_STACK,$20:w,$1204:h\n"
+                                       "        r := b.8\n"
+                                       "        w move $5,r.20\n"
+                                       "        call ndref_XR,$0\n"
+                                       "        if k ret\n"
+                                       "        w move nddrf_XG,d2_H\n"};
     char *as = compile("modules", src, sizeof src - 1, 1);
     size_t i;
     for (i = 0; as && i < sizeof want / sizeof want[0]; i++)
-        if (!strstr(as, want[i])) {
+    {
+        if (!strstr(as, want[i]))
+        {
             printf("    these lines are missing:\n%s    got:\n%s\n", want[i], as);
             ptest_failed_checks++;
         }
+    }
     free(as);
 }
 
 /* A whole program: every piece of text in `want` must stand in what the back end writes. */
-static void expect_program(const char *name, const char *src, const char *const *want,
-                           size_t nwant)
+static void expect_program(const char *name, const char *src, const char *const *want, size_t nwant)
 {
     char *as = compile(name, src, strlen(src), 1);
     size_t i;
     for (i = 0; as && i < nwant; i++)
-        if (!strstr(as, want[i])) {
+    {
+        if (!strstr(as, want[i]))
+        {
             printf("    %s: these lines are missing:\n%s    got:\n%s\n", name, want[i], as);
             ptest_failed_checks++;
             break;
         }
+    }
     free(as);
 }
 
@@ -875,24 +906,23 @@ static void t_link_names(void)
         "longdatanam1 =: h\n"
         "ENDROUTINE\n"
         "ENDMODULE\n";
-    static const char *const want[] = {
-        "        .globl LONGDATANA\n"
-        "LONGDATANA:\n"
-        "d_LONGDATANAM1:\n",
-        "        .globl LONGROUTIN\n"
-        "LONGROUTIN:\n"
-        "p_LONGROUTINE1:\n",
-        "        .globl ALIASNAME_OF_17CH\n"
-        "ALIASNAME_OF_17CH:\n"
-        "p_ALIASEDONE:\n",
-        "        call ndref_LONGROUTIN,$0\n",
-        "        call ndref_ALIASNAME_OF_17CH,$0\n",
-        "        w move nddrf_LONGDATANA,d2_H\n"
-    };
+    static const char *const want[] = {"        .globl LONGDATANA\n"
+                                       "LONGDATANA:\n"
+                                       "d_LONGDATANAM1:\n",
+                                       "        .globl LONGROUTIN\n"
+                                       "LONGROUTIN:\n"
+                                       "p_LONGROUTINE1:\n",
+                                       "        .globl ALIASNAME_OF_17CH\n"
+                                       "ALIASNAME_OF_17CH:\n"
+                                       "p_ALIASEDONE:\n",
+                                       "        call ndref_LONGROUTIN,$0\n",
+                                       "        call ndref_ALIASNAME_OF_17CH,$0\n",
+                                       "        w move nddrf_LONGDATANA,d2_H\n"};
     char *as = compile("link_names", src, sizeof src - 1, 1);
     expect_program("link_names", src, want, sizeof want / sizeof want[0]);
     if (as && (strstr(as, ".globl LONGDATANAM1") || strstr(as, ".globl LONGROUTINE1") ||
-               strstr(as, ".globl ALIASEDONE"))) {
+               strstr(as, ".globl ALIASEDONE")))
+    {
         printf("    link_names: a name is written whole, or without its ALIAS:\n%s\n", as);
         ptest_failed_checks++;
     }
@@ -905,45 +935,44 @@ static void t_link_names(void)
  * rule shows here by name. */
 static void t_round_eight(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "TYPE prec = RECORD\n"
-        "  INTEGER : num\n"
-        "  INTEGER : cnt\n"
-        "ENDRECORD\n"
-        "prec : r1\n"
-        "BYTES : t4(1:4)\n"
-        "INTEGER ARRAY : oa(0:9)\n"
-        "INTEGER : a, n, w, g\n"
-        "INTEGER2 : h1\n"
-        "INTEGER1 : b1, b2\n"
-        "ROUTINE VOID,INTEGER (INTEGER) : f(v)\n"
-        "  v + 1 RETURN\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,VOID (INTEGER, BOOLEAN) : sb(x, y)\n"
-        "  IF y THEN x =: g ENDIF\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,INTEGER (INTEGER) : r(v)\n"
-        "  BYTES : la(0:1)\n"
-        "  INTEGER : st\n"
-        "  'hi' =: la\n"
-        "  'ab' =: t4\n"
-        "  h1 SHIFT b2 =: w\n"
-        "  b1 SHIFT b2 =: w\n"
-        "  a + r1.cnt =: a\n"
-        "  h1 + 0 =: h1\n"
-        "  f(v) =: st\n"
-        "  st =: oa(n)\n"
-        "  st =: g\n"
-        "  sb(1, f(2) = f(3))\n"
-        "  st RETURN\n"
-        "ENDROUTINE\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n"
-        "r(1) =: w\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "TYPE prec = RECORD\n"
+                              "  INTEGER : num\n"
+                              "  INTEGER : cnt\n"
+                              "ENDRECORD\n"
+                              "prec : r1\n"
+                              "BYTES : t4(1:4)\n"
+                              "INTEGER ARRAY : oa(0:9)\n"
+                              "INTEGER : a, n, w, g\n"
+                              "INTEGER2 : h1\n"
+                              "INTEGER1 : b1, b2\n"
+                              "ROUTINE VOID,INTEGER (INTEGER) : f(v)\n"
+                              "  v + 1 RETURN\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,VOID (INTEGER, BOOLEAN) : sb(x, y)\n"
+                              "  IF y THEN x =: g ENDIF\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,INTEGER (INTEGER) : r(v)\n"
+                              "  BYTES : la(0:1)\n"
+                              "  INTEGER : st\n"
+                              "  'hi' =: la\n"
+                              "  'ab' =: t4\n"
+                              "  h1 SHIFT b2 =: w\n"
+                              "  b1 SHIFT b2 =: w\n"
+                              "  a + r1.cnt =: a\n"
+                              "  h1 + 0 =: h1\n"
+                              "  f(v) =: st\n"
+                              "  st =: oa(n)\n"
+                              "  st =: g\n"
+                              "  sb(1, f(2) = f(3))\n"
+                              "  st RETURN\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "r(1) =: w\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         /* the text move into BYTES of the frame (TM01 line 17) */
         "        w1 laddr b.28\n"
@@ -985,8 +1014,7 @@ static void t_round_eight(void)
         "        if k ret\n"
         "        w add2 b.8,$-24\n"
         "        w stz b.48\n"
-        "        w comp2 b.44,r1\n"
-    };
+        "        w comp2 b.44,r1\n"};
     expect_program("round_eight", src, want, sizeof want / sizeof want[0]);
 }
 
@@ -994,40 +1022,39 @@ static void t_round_eight(void)
  * list operators, DISPOSE, FOR over a linked list, routine pointers, array pointers. */
 static void t_pointers_lists_and_array_pointers(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "TYPE node = RECORD\n"
-        "  INTEGER : num\n"
-        "  node POINTER : link\n"
-        "ENDRECORD\n"
-        "TYPE rtype = ROUTINE VOID,VOID (INTEGER)\n"
-        "node POINTER : head, cur, q\n"
-        "rtype POINTER : rp\n"
-        "INTEGER ARRAY POINTER : ap, ap2\n"
-        "INTEGER ARRAY : ia(1:5)\n"
-        "INTEGER : x\n"
-        "ROUTINE VOID,VOID (INTEGER) : p(v)\n"
-        "  v =: x\n"
-        "ENDROUTINE\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n"
-        "q INSERT head:link\n"
-        "q APPEND head:link\n"
-        "q REMOVE head:link\n"
-        "DISPOSE q\n"
-        "FOR cur IN head:link DO\n"
-        "  cur.num =: x\n"
-        "ENDFOR\n"
-        "ADDR p =: rp\n"
-        "IND(rp)(42)\n"
-        "ADDR ia =: ap\n"
-        "ap =: ap2\n"
-        "IND(ap)(2) =: x\n"
-        "MAXINDEX(IND(ap),1) =: x\n"
-        "NEW INTEGER ARRAY (2:4) =: ap\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "TYPE node = RECORD\n"
+                              "  INTEGER : num\n"
+                              "  node POINTER : link\n"
+                              "ENDRECORD\n"
+                              "TYPE rtype = ROUTINE VOID,VOID (INTEGER)\n"
+                              "node POINTER : head, cur, q\n"
+                              "rtype POINTER : rp\n"
+                              "INTEGER ARRAY POINTER : ap, ap2\n"
+                              "INTEGER ARRAY : ia(1:5)\n"
+                              "INTEGER : x\n"
+                              "ROUTINE VOID,VOID (INTEGER) : p(v)\n"
+                              "  v =: x\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "q INSERT head:link\n"
+                              "q APPEND head:link\n"
+                              "q REMOVE head:link\n"
+                              "DISPOSE q\n"
+                              "FOR cur IN head:link DO\n"
+                              "  cur.num =: x\n"
+                              "ENDFOR\n"
+                              "ADDR p =: rp\n"
+                              "IND(rp)(42)\n"
+                              "ADDR ia =: ap\n"
+                              "ap =: ap2\n"
+                              "IND(ap)(2) =: x\n"
+                              "MAXINDEX(IND(ap),1) =: x\n"
+                              "NEW INTEGER ARRAY (2:4) =: ap\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         /* INSERT: nothing for NIL; record.link := head, head := record */
         /* (round eleven: W2 := head, W1 := q, and no W TEST - the load sets the
@@ -1071,7 +1098,7 @@ static void t_pointers_lists_and_array_pointers(void)
         /* the next record is ONE MOVE through R and a test in memory (BE19, BE41) */
         "        w move r.4,d_CUR\n"
         "        w test d_CUR\n"
-                 "        if >< go L2:b\n"
+        "        if >< go L2:b\n"
         "L3:\n",
         /* a routine pointer */
         "        w1 := $p_P\n"
@@ -1111,8 +1138,7 @@ static void t_pointers_lists_and_array_pointers(void)
         "        w1 * $-4\n"
         "        w1 + b.20\n"
         "        w1 =: b.24\n"
-        "        by bmove b.24,d_AP,$12\n"
-    };
+        "        by bmove b.24,d_AP,$12\n"};
     expect_program("pointers", src, want, sizeof want / sizeof want[0]);
 }
 
@@ -1120,32 +1146,31 @@ static void t_pointers_lists_and_array_pointers(void)
  * longer one is worked on byte by byte; a member is one bit. */
 static void t_sets(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)\n"
-        "TYPE dset = day SET\n"
-        "dset : week := (mon:fri), u\n"
-        "TYPE nset = INTEGER RANGE (0:40) SET\n"
-        "nset : odds := (1,3,5,39), n3\n"
-        "day : d\n"
-        "INTEGER : i\n"
-        "BOOLEAN : f\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n"
-        "d IN week =: f\n"
-        "d INSERT u\n"
-        "sat REMOVE u\n"
-        "week OR u =: u\n"
-        "NOT week =: u\n"
-        "dset (mon, wed) =: u\n"
-        "week <= u =: f\n"
-        "ABS week =: i\n"
-        "odds OR n3 =: n3\n"
-        "nset (7, 8) =: n3\n"
-        "IF i IN (2, 6) THEN 1 =: i ENDIF\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)\n"
+                              "TYPE dset = day SET\n"
+                              "dset : week := (mon:fri), u\n"
+                              "TYPE nset = INTEGER RANGE (0:40) SET\n"
+                              "nset : odds := (1,3,5,39), n3\n"
+                              "day : d\n"
+                              "INTEGER : i\n"
+                              "BOOLEAN : f\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "d IN week =: f\n"
+                              "d INSERT u\n"
+                              "sat REMOVE u\n"
+                              "week OR u =: u\n"
+                              "NOT week =: u\n"
+                              "dset (mon, wed) =: u\n"
+                              "week <= u =: f\n"
+                              "ABS week =: i\n"
+                              "odds OR n3 =: n3\n"
+                              "nset (7, 8) =: n3\n"
+                              "IF i IN (2, 6) THEN 1 =: i ENDIF\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         /* start values: the first member is the top bit of the first byte */
         "d_WEEK:\n"
@@ -1181,10 +1206,10 @@ static void t_sets(void)
         "        w3 := d_WEEK\n"
         "        w3 or d_U\n"
         "        w3 =: d_U\n"
-                 "        w4 := d_WEEK\n"
-                 "        w4 inv\n"
-                 "        w4 and $-33554432\n"
-                 "        w4 =: d_U\n"
+        "        w4 := d_WEEK\n"
+        "        w4 inv\n"
+        "        w4 and $-33554432\n"
+        "        w4 =: d_U\n"
         "        w move d_0C9,d_U\n",
         /* week <= u: the byte loop of PLANC-500 G, also for a set of one word (round
          * thirteen; probe BE21 lines 49 to 67): the flag, the count, W2 := count, BY1 :=
@@ -1243,8 +1268,7 @@ static void t_sets(void)
         "        if = go M6:b\n"
         "        w4 comp $6\n"
         "        if >< go L1:b\n"
-        "M6:\n"
-    };
+        "M6:\n"};
     expect_program("sets", src, want, sizeof want / sizeof want[0]);
 }
 
@@ -1257,15 +1281,14 @@ static void t_sets(void)
  * the first one's place with the second one's type - not copied: refused by name. */
 static void t_declared_twice(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER : x, y, x := 4\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n"
-        "x + 1 =: y\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : x, y, x := 4\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "x + 1 =: y\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         /* x, y, and the second x with its start value */
         "d_X:\n"
@@ -1279,16 +1302,15 @@ static void t_declared_twice(void)
         "        w1 + $1\n"
         "        w1 =: d_Y\n",
     };
-    static const char two_types[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER : x := 1\n"
-        "INTEGER2 : x := 2\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n"
-        "7 =: x\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char two_types[] = "MODULE m\n"
+                                    "INTEGER ARRAY : stack(0:300)\n"
+                                    "INTEGER : x := 1\n"
+                                    "INTEGER2 : x := 2\n"
+                                    "PROGRAM : main\n"
+                                    "INISTACK stack\n"
+                                    "7 =: x\n"
+                                    "ENDROUTINE\n"
+                                    "ENDMODULE\n";
     char *as;
     expect_program("a name declared twice", src, want, sizeof want / sizeof want[0]);
     as = compile("declared twice, two types", two_types, strlen(two_types), 0);
@@ -1307,25 +1329,24 @@ static void t_declared_twice(void)
  * (BUGS.md C8, docs/be-nd500/byte-differences.md 31). */
 static void t_pointer_stored_through_pointer(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "TYPE rec = RECORD\n"
-        "  INTEGER : f1, f2\n"
-        "ENDRECORD\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER : c, d\n"
-        "rec : r1, r2\n"
-        "rec POINTER : q\n"
-        "rec POINTER POINTER : qq\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n"
-        "ADDR q =: qq\n"
-        "ADDR r1 =: q\n"
-        "q.f1 + q.f2 =: c\n"
-        "ADDR r2 =: IND(qq)\n"
-        "q.f1 + q.f2 =: d\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "TYPE rec = RECORD\n"
+                              "  INTEGER : f1, f2\n"
+                              "ENDRECORD\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : c, d\n"
+                              "rec : r1, r2\n"
+                              "rec POINTER : q\n"
+                              "rec POINTER POINTER : qq\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "ADDR q =: qq\n"
+                              "ADDR r1 =: q\n"
+                              "q.f1 + q.f2 =: c\n"
+                              "ADDR r2 =: IND(qq)\n"
+                              "q.f1 + q.f2 =: d\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         /* qq is in W1, q in W2 for the first sum (the order of PL01: the address of q is
          * taken before a register holds q, so it is the address as a number) */
@@ -1344,8 +1365,7 @@ static void t_pointer_stored_through_pointer(void)
         "        w1 + r2.4\n"
         "        w1 =: d_D\n",
     };
-    expect_program("a pointer stored through a pointer", src, want,
-                   sizeof want / sizeof want[0]);
+    expect_program("a pointer stored through a pointer", src, want, sizeof want / sizeof want[0]);
 }
 
 /* The limits of the back end's own tables end the COMPILE with a message that names the
@@ -1361,7 +1381,8 @@ static void limit_case(const char *name, const char *src, int temps, int indexed
     as = compile(name, src, strlen(src), 1);
     nd500_emit_test_limits(0, 0, 0, 4, -1);
     CHECK(as == NULL);
-    if (!strstr(nd500_emit_last_limit(), want) || !strstr(nd500_emit_last_limit(), line)) {
+    if (!strstr(nd500_emit_last_limit(), want) || !strstr(nd500_emit_last_limit(), line))
+    {
         printf("    %s: the message is \"%s\", wanted \"%s\" and \"%s\"\n", name,
                nd500_emit_last_limit(), want, line);
         ptest_failed_checks++;
@@ -1374,39 +1395,36 @@ static void limit_case(const char *name, const char *src, int temps, int indexed
 
 static void t_limits(void)
 {
-    static const char head[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER ARRAY : ia(0:9)\n"
-        "INTEGER : a, b, c\n"
-        "INTEGER RANGE (0:3) : r, q\n"
-        "ROUTINE VOID,INTEGER (INTEGER) : f(x)\n"
-        "  x + 1 RETURN\n"
-        "ENDROUTINE\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n";
+    static const char head[] = "MODULE m\n"
+                               "INTEGER ARRAY : stack(0:300)\n"
+                               "INTEGER ARRAY : ia(0:9)\n"
+                               "INTEGER : a, b, c\n"
+                               "INTEGER RANGE (0:3) : r, q\n"
+                               "ROUTINE VOID,INTEGER (INTEGER) : f(x)\n"
+                               "  x + 1 RETURN\n"
+                               "ENDROUTINE\n"
+                               "PROGRAM : main\n"
+                               "INISTACK stack\n";
     char src[1200];
 
     /* two part results wait over calls: two words of temporaries, one allowed */
     snprintf(src, sizeof src, "%s%s", head,
              "f(a) + (f(b) + f(c)) =: a\n"
              "ENDROUTINE\nENDMODULE\n");
-    limit_case("limit_temps", src, 1, 0, 0, 4, -1,
-               "more words of temporaries in one routine", "(source line 11)");
+    limit_case("limit_temps", src, 1, 0, 0, 4, -1, "more words of temporaries in one routine",
+               "(source line 11)");
     /* no register may be given out: the first statement that needs one is "x + 1" of
      * the routine f, line 7 */
     snprintf(src, sizeof src, "%s%s", head,
              "1 =: b\n"
              "a + b =: c\n"
              "ENDROUTINE\nENDMODULE\n");
-    limit_case("limit_registers", src, 0, 0, 0, 0, -1,
-               "no register is free", "(source line 7)");
+    limit_case("limit_registers", src, 0, 0, 0, 0, -1, "no register is free", "(source line 7)");
     /* two elements whose index is an operation in one statement, one allowed */
     snprintf(src, sizeof src, "%s%s", head,
              "ia(a + 1) + ia(b + 2) =: c\n"
              "ENDROUTINE\nENDMODULE\n");
-    limit_case("limit_indexed", src, 0, 1, 0, 4, -1,
-               "indexed operands", "(source line 11)");
+    limit_case("limit_indexed", src, 0, 1, 0, 4, -1, "indexed operands", "(source line 11)");
     /* a CASE inside a CASE, one allowed */
     snprintf(src, sizeof src, "%s%s", head,
              "CASE r\n"
@@ -1419,8 +1437,8 @@ static void t_limits(void)
              "    3 =: a\n"
              "ENDCASE\n"
              "ENDROUTINE\nENDMODULE\n");
-    limit_case("limit_case_depth", src, 0, 0, 1, 4, -1,
-               "CASE statements inside each other", "(source line 13)");
+    limit_case("limit_case_depth", src, 0, 0, 1, 4, -1, "CASE statements inside each other",
+               "(source line 13)");
     /* the text buffer may not grow any more: out of memory */
     snprintf(src, sizeof src, "%s%s", head,
              "1 =: a\n"
@@ -1433,7 +1451,7 @@ static void t_limits(void)
  * different name (var_name, sym_text, operand_fits). */
 static void t_long_name_is_a_limit(void)
 {
-    char  name[151], src[700];
+    char name[151], src[700];
     char *as;
     memset(name, 'n', 150);
     name[150] = '\0';
@@ -1444,10 +1462,12 @@ static void t_long_name_is_a_limit(void)
              "PROGRAM : main\n"
              "INISTACK stack\n"
              "1 =: %s\n"
-             "ENDROUTINE\nENDMODULE\n", name, name);
+             "ENDROUTINE\nENDMODULE\n",
+             name, name);
     as = compile("long_name", src, strlen(src), 1);
     CHECK(as == NULL);
-    if (!strstr(nd500_emit_last_limit(), "longer than its buffer")) {
+    if (!strstr(nd500_emit_last_limit(), "longer than its buffer"))
+    {
         printf("    long_name: the message is \"%s\"\n", nd500_emit_last_limit());
         ptest_failed_checks++;
     }
@@ -1458,30 +1478,29 @@ static void t_long_name_is_a_limit(void)
  * (probe BE23) and STANDARD routines (code-patterns 3.5, probe BE24). */
 static void t_sub_arrays_convert_and_standard(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER ARRAY : ia(1:8)\n"
-        "INTEGER : i, w\n"
-        "INTEGER1 : b1\n"
-        "INTEGER POINTER : ip\n"
-        "ROUTINE VOID,INTEGER (INTEGER ARRAY) : sum(a)\n"
-        "  a(1) RETURN\n"
-        "ENDROUTINE\n"
-        "ROUTINE STANDARD VOID,VOID (INTEGER, INTEGER WRITE) : st(v,q)\n"
-        "  v + 1 =: q\n"
-        "ENDROUTINE\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n"
-        "sum(ia(i:4)) =: w\n"
-        "w CONVERT INTEGER1 =: b1\n"
-        "ip FORCE INTEGER =: w\n"
-        "SIZE(ia) =: w\n"
-        "st(5,w)\n"
-        "st(ia(2),w)\n"
-        "IF i = 3 THEN RETURN ENDIF\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER ARRAY : ia(1:8)\n"
+                              "INTEGER : i, w\n"
+                              "INTEGER1 : b1\n"
+                              "INTEGER POINTER : ip\n"
+                              "ROUTINE VOID,INTEGER (INTEGER ARRAY) : sum(a)\n"
+                              "  a(1) RETURN\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE STANDARD VOID,VOID (INTEGER, INTEGER WRITE) : st(v,q)\n"
+                              "  v + 1 =: q\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "sum(ia(i:4)) =: w\n"
+                              "w CONVERT INTEGER1 =: b1\n"
+                              "ip FORCE INTEGER =: w\n"
+                              "SIZE(ia) =: w\n"
+                              "st(5,w)\n"
+                              "st(ia(2),w)\n"
+                              "IF i = 3 THEN RETURN ENDIF\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         /* inside a STANDARD routine a parameter is reached through its address */
         /* (as IND(B.x), not through R: probe GEN34 line 6, W1 := IND(B.24B);
@@ -1508,7 +1527,7 @@ static void t_sub_arrays_convert_and_standard(void)
         "        if k ret\n",
         /* CONVERT to a narrower type takes the low part; FORCE changes nothing */
         "        by1 =: d_B1\n"
-                 "        w move d_IP,d_W\n"
+        "        w move d_IP,d_W\n"
         "        w move $32,d_W\n",
         /* a STANDARD routine: addresses in the CALL, no IF K RET. A constant goes into its
          * word with one instruction (probe GEN34 line 16: W MOVE 5B,B.24B:S) */
@@ -1527,8 +1546,7 @@ static void t_sub_arrays_convert_and_standard(void)
         /* RETURN in the main program ends the program; no GO follows at the end of an IF
          * without ELSE (GEN15 lines 6-8; regs.inc, IRS_JUMP with slot = 1) */
         "        call 0xf8000000,$0\n"
-        "L1:\n"
-    };
+        "L1:\n"};
     expect_program("part C", src, want, sizeof want / sizeof want[0]);
 }
 
@@ -1540,38 +1558,37 @@ static void t_sub_arrays_convert_and_standard(void)
  * test has only the plain INTEGER case. The narrow cases (UDIV, SHL, the halfword divide
  * that makes 40000 / 200 into 65409) are checked by the run-and-compare probes BE36 to
  * BE40 and HST01 to HST05. */
-static void t_operators(void)               /* code-patterns 4.2 */
+static void t_operators(void) /* code-patterns 4.2 */
 {
     expect_pattern("        w2 div4 d_A,$5,r3\n"
-                 "        w2 =: d_B\n");
+                   "        w2 =: d_B\n");
     expect_pattern("        w1 := d_A\n"
-                 "        w sha r1,r2\n"
-                 "        w1 =: d_C\n");
+                   "        w sha r1,r2\n"
+                   "        w1 =: d_C\n");
     expect_pattern("        w incr d_A\n");
 }
 
-static void t_handlers_and_text(void)       /* code-patterns 6.6, 6.7, 1.4 */
+static void t_handlers_and_text(void) /* code-patterns 6.6, 6.7, 1.4 */
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER : a, b\n"
-        "BYTES : s(0:9)\n"
-        "ROUTINE VOID,VOID (INTEGER) : fail(p)\n"
-        "  p ERRETURN\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,VOID : mid\n"
-        "  ON ROUTINEERROR DO\n"
-        "    ERRCODE =: b\n"
-        "  ENDON\n"
-        "  fail(7)\n"
-        "  ASSERT a = 1\n"
-        "ENDROUTINE\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n"
-        "'abc' =: s\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : a, b\n"
+                              "BYTES : s(0:9)\n"
+                              "ROUTINE VOID,VOID (INTEGER) : fail(p)\n"
+                              "  p ERRETURN\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,VOID : mid\n"
+                              "  ON ROUTINEERROR DO\n"
+                              "    ERRCODE =: b\n"
+                              "  ENDON\n"
+                              "  fail(7)\n"
+                              "  ASSERT a = 1\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "'abc' =: s\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         /* the handler: a jump around it, ENTD, L into its slot, W1 into B.14B, the
          * statements, CLRK and back (6.7) */
@@ -1582,8 +1599,8 @@ static void t_handlers_and_text(void)       /* code-patterns 6.6, 6.7, 1.4 */
         "        entd\n"
         "        l =: b.20\n"
         "        w1 =: b.12\n"
-                 "        w1 =: d_B\n"
-                 "        clrk\n"
+        "        w1 =: d_B\n"
+        "        clrk\n"
         "        jumpg b.20\n"
         "L0:\n",
         /* while it is in force: IF -K GO over; CALL handler in place of IF K RET (6.7) */
@@ -1601,15 +1618,17 @@ static void t_handlers_and_text(void)       /* code-patterns 6.6, 6.7, 1.4 */
         "        w2 clr\n"
         "        by smove vd_0,vd_1\n",
         "vd_0:   .long 3, s_0\n"
-        "vd_1:   .long 10, d_S\n"
-    };
+        "vd_1:   .long 10, d_S\n"};
     char *as = compile("handlers", src, sizeof src - 1, 1);
     size_t i;
     for (i = 0; as && i < sizeof want / sizeof want[0]; i++)
-        if (!strstr(as, want[i])) {
+    {
+        if (!strstr(as, want[i]))
+        {
             printf("    these lines are missing:\n%s    got:\n%s\n", want[i], as);
             ptest_failed_checks++;
         }
+    }
     free(as);
 }
 
@@ -1617,33 +1636,32 @@ static void t_handlers_and_text(void)       /* code-patterns 6.6, 6.7, 1.4 */
  * (code-patterns 3.4, 3.5; probes BE26, BE27). */
 static void t_records_as_parameters(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "TYPE rec = RECORD\n"
-        "  INTEGER : a, b\n"
-        "ENDRECORD\n"
-        "rec : r1, r2\n"
-        "INTEGER : g\n"
-        "ROUTINE VOID,VOID (rec WRITE, INTEGER) : setr(r, v)\n"
-        "  v =: r.b\n"
-        "ENDROUTINE\n"
-        "ROUTINE rec,rec : same\n"
-        "  @.b =: g\n"
-        "  @ RETURN\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,VOID (rec WRITE, rec) : cpy(d, s)\n"
-        "  rec : loc\n"
-        "  s =: d\n"
-        "  setr(loc, 1)\n"
-        "  setr(d, 2)\n"
-        "ENDROUTINE\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n"
-        "setr(r1, 5)\n"
-        "r1 same =: r2\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "TYPE rec = RECORD\n"
+                              "  INTEGER : a, b\n"
+                              "ENDRECORD\n"
+                              "rec : r1, r2\n"
+                              "INTEGER : g\n"
+                              "ROUTINE VOID,VOID (rec WRITE, INTEGER) : setr(r, v)\n"
+                              "  v =: r.b\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE rec,rec : same\n"
+                              "  @.b =: g\n"
+                              "  @ RETURN\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,VOID (rec WRITE, rec) : cpy(d, s)\n"
+                              "  rec : loc\n"
+                              "  s =: d\n"
+                              "  setr(loc, 1)\n"
+                              "  setr(d, 2)\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "setr(r1, 5)\n"
+                              "r1 same =: r2\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         /* the slot of a record parameter is one word, so v lies at B.30B; a component is
          * reached through the address in the slot: R := B.24B:S, R.4B:S (3.4 line 18) */
@@ -1668,9 +1686,9 @@ static void t_records_as_parameters(void)
         /* a record in the frame as a parameter: BY LADDR (probes BE26, RC02 line 49:
          * BY2 LADDR B.30B; R := B.10B; W2 =: R.24B; regs.inc, addr_load) */
         "        by2 laddr b.28\n"
-                 "        r := b.8\n"
-                 "        w2 =: r.20\n"
-                 "        w set1 r.24\n"
+        "        r := b.8\n"
+        "        w2 =: r.20\n"
+        "        w set1 r.24\n"
         "        call p_SETR,$0\n",
         /* a record parameter passed on: the word in its slot is an address, which is
          * loaded and stored, never moved (probes BE26 "sum(r)", RC02 line 47:
@@ -1695,8 +1713,7 @@ static void t_records_as_parameters(void)
         "        if k ret\n"
         "        w2 := $d_R2\n"
         "        r := r1\n"
-        "        by bmove r.0,r2.0,$8\n"
-    };
+        "        by bmove r.0,r2.0,$8\n"};
     expect_program("records", src, want, sizeof want / sizeof want[0]);
 }
 
@@ -1705,24 +1722,23 @@ static void t_records_as_parameters(void)
  * (code-patterns 2.1; probes GEN34, BE28). */
 static void t_routine_with_its_own_stack(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER ARRAY : stk2(0:200)\n"
-        "ROUTINE VOID,INTEGER (INTEGER) : dbl(p)\n"
-        "  p * 2 RETURN\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,INTEGER (INTEGER) : os(p)\n"
-        "  INISTACK stk2\n"
-        "  dbl(p) RETURN\n"
-        "ENDROUTINE\n"
-        "ROUTINE STANDARD VOID,VOID (INTEGER) : ss(p)\n"
-        "  INISTACK stk2\n"
-        "ENDROUTINE\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER ARRAY : stk2(0:200)\n"
+                              "ROUTINE VOID,INTEGER (INTEGER) : dbl(p)\n"
+                              "  p * 2 RETURN\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,INTEGER (INTEGER) : os(p)\n"
+                              "  INISTACK stk2\n"
+                              "  dbl(p) RETURN\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE STANDARD VOID,VOID (INTEGER) : ss(p)\n"
+                              "  INISTACK stk2\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         "p_OS:\n"
         "        entm d_STK2,$28:w,$804:h\n"
@@ -1750,8 +1766,7 @@ static void t_routine_with_its_own_stack(void)
         "        r := b.0\n"
         "        r := r.8\n"
         "        tos := r.0\n"
-        "        ret\n"
-    };
+        "        ret\n"};
     expect_program("own stack", src, want, sizeof want / sizeof want[0]);
 }
 
@@ -1759,23 +1774,22 @@ static void t_routine_with_its_own_stack(void)
  * (probes BE29 to BE32; docs/measurements/backend-2026-10-11.md 1.19). */
 static void t_monitor_call(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER : dev, ch, g\n"
-        "INTEGER1 : b1\n"
-        "BYTES : msg(0:9)\n"
-        "INTEGER ARRAY : ia(0:3)\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n"
-        "MONITOR_CALL(2B, dev, ch)\n"
-        "MONITOR_CALL('OutByte', dev, ch + 1)\n"
-        "MONITOR_CALL('outbyt', 1, b1)\n"
-        "MONITOR_CALL(g, ia(2))\n"
-        "MONITOR_CALL(32B, msg)\n"
-        "MONITOR_CALL('LEAVE')\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : dev, ch, g\n"
+                              "INTEGER1 : b1\n"
+                              "BYTES : msg(0:9)\n"
+                              "INTEGER ARRAY : ia(0:3)\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "MONITOR_CALL(2B, dev, ch)\n"
+                              "MONITOR_CALL('OutByte', dev, ch + 1)\n"
+                              "MONITOR_CALL('outbyt', 1, b1)\n"
+                              "MONITOR_CALL(g, ia(2))\n"
+                              "MONITOR_CALL(32B, msg)\n"
+                              "MONITOR_CALL('LEAVE')\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         /* W MOVE 2B,B.x; CALL #MON_P,3B,B.x,dev,ch; IF K RET */
         "        w move $2,b.20\n"
@@ -1812,17 +1826,15 @@ static void t_monitor_call(void)
         "vd_0:   .long d_MSG, 0, 9\n",
         /* no parameters: the number alone */
         "        w move $0,b.20\n"
-        "        call ndlib_MON_P,$1,b.20\n"
-    };
-    static const char bad[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER : dev\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n"
-        "MONITOR_CALL('Out', dev)\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+        "        call ndlib_MON_P,$1,b.20\n"};
+    static const char bad[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : dev\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "MONITOR_CALL('Out', dev)\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     char dir[1024];
     planc_options opt;
     planc_source *source;
@@ -1842,12 +1854,17 @@ static void t_monitor_call(void)
     unit = planc_lower(res);
     CHECK(unit != NULL);
     if (unit)
+    {
         as = nd500_emit(unit, NULL);
+    }
     for (i = 0; as && i < sizeof want / sizeof want[0]; i++)
-        if (!strstr(as, want[i])) {
+    {
+        if (!strstr(as, want[i]))
+        {
             printf("    these lines are missing:\n%s    got:\n%s\n", want[i], as);
             ptest_failed_checks++;
         }
+    }
     free(as);
     planc_free(res);
     planc_source_free(source);
@@ -1857,7 +1874,8 @@ static void t_monitor_call(void)
     res = planc_analyse(source, &opt);
     d = planc_diagnostics(res, &n);
     CHECK_INT(n, 1);
-    if (n == 1) {
+    if (n == 1)
+    {
         CHECK_STR(d[0].text, "INVALID MONITOR CALL NAME");
         CHECK_INT(d[0].line, 6);
     }
@@ -1870,8 +1888,11 @@ static void t_monitor_call(void)
     d = planc_diagnostics(res, &n);
     CHECK_INT(n, 3);
     for (i = 0; i < n; i++)
+    {
         CHECK_STR(d[i].text, "THE MON-CALL-NAMES FILE WAS NOT FOUND");
-    if (n == 3) {
+    }
+    if (n == 3)
+    {
         CHECK_INT(d[0].line, 10);
         CHECK_INT(d[2].line, 14);
     }
@@ -1887,28 +1908,27 @@ static void t_monitor_call(void)
  * the call are copied before the first ADD2, those of an array behind it after the second. */
 static void t_monitor_call_array_call(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER : dev\n"
-        "INTEGER ARRAY : ia(0:9)\n"
-        "BYTES : msg(0:9)\n"
-        "ROUTINE VOID,INTEGER (INTEGER) : dbl(v)\n"
-        "  v * 3 RETURN\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,VOID (INTEGER) : onearr(n)\n"
-        "  MONITOR_CALL(267B, ia, dbl(n))\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,VOID (INTEGER) : twoarr(n)\n"
-        "  MONITOR_CALL(267B, ia, msg, dbl(n))\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,VOID (INTEGER) : callarr(n)\n"
-        "  MONITOR_CALL(267B, dbl(n), ia)\n"
-        "ENDROUTINE\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : dev\n"
+                              "INTEGER ARRAY : ia(0:9)\n"
+                              "BYTES : msg(0:9)\n"
+                              "ROUTINE VOID,INTEGER (INTEGER) : dbl(v)\n"
+                              "  v * 3 RETURN\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,VOID (INTEGER) : onearr(n)\n"
+                              "  MONITOR_CALL(267B, ia, dbl(n))\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,VOID (INTEGER) : twoarr(n)\n"
+                              "  MONITOR_CALL(267B, ia, msg, dbl(n))\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,VOID (INTEGER) : callarr(n)\n"
+                              "  MONITOR_CALL(267B, dbl(n), ia)\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         /* OE04 line 17: W MOVE 267B,B.30B; BY BMOVE ..,B.34B,14B; W ADD2 B.10B,34B;
          * R := B.10B; W MOVE B.24B,R.24B; CALL dbl; IF K RET; W ADD2 B.10B,-34B;
@@ -1946,8 +1966,7 @@ static void t_monitor_call_array_call(void)
         "        w add2 b.8,$-24\n"
         "        by bmove vd_3,b.28,$12\n"
         "        w1 =: b.40\n"
-        "        call ndlib_MON_P,$5,b.24,b.40,ind(b.28),ind(b.32),ind(b.36)\n"
-    };
+        "        call ndlib_MON_P,$5,b.24,b.40,ind(b.28),ind(b.32),ind(b.36)\n"};
     planc_source *source;
     planc_result *res;
     const ir_unit *unit;
@@ -1959,13 +1978,18 @@ static void t_monitor_call_array_call(void)
     unit = planc_lower(res);
     CHECK(unit != NULL);
     if (unit)
+    {
         as = nd500_emit(unit, NULL);
+    }
     CHECK(as != NULL);
     for (i = 0; as && i < sizeof want / sizeof want[0]; i++)
-        if (!strstr(as, want[i])) {
+    {
+        if (!strstr(as, want[i]))
+        {
             printf("    these lines are missing:\n%s    got:\n%s\n", want[i], as);
             ptest_failed_checks++;
         }
+    }
     free(as);
     planc_free(res);
     planc_source_free(source);
@@ -1977,43 +2001,40 @@ static void t_monitor_call_array_call(void)
  * the real compiler (owner's rule of 2026-10-13, docs/be-nd500/byte-differences.md 28). */
 static void t_for_enum_reverse_unsigned(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "TYPE color = ENUMERATION (red, green, blue, pink)\n"
-        "TYPE pr = RECORD PACKED\n"
-        "  BOOLEAN : pz\n"
-        "  color : pe\n"
-        "ENDRECORD\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER : s\n"
-        "color : c, c2\n"
-        "pr : v\n"
-        "PROGRAM : main\n"
-        "  INISTACK stack\n"
-        "  FOR c IN REVERSE c2:blue DO s + 1 =: s ENDFOR\n"
-        "  FOR c IN REVERSE red:blue DO\n"
-        "    s + 1 =: s\n"
-        "    WHILE s < 12\n"
-        "  ENDFOR\n"
-        "  FOR v.pe IN REVERSE red:blue DO\n"
-        "    s + 1 =: s\n"
-        "    WHILE s < 20\n"
-        "  ENDFOR\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
-    static const char *const want[] = {
-        /* FR04 line 14: W DECR c; W COMP2 c,c2; IF >>= GO */
-        "        w decr d_C\n"
-        "        w comp2 d_C,d_C2\n"
-        "        if >>= go ",
-        /* FR04 line 16: W DECR c; W TEST c; IF >>= GO */
-        "        w decr d_C\n"
-        "        w test d_C\n"
-        "        if >>= go ",
-        /* PKU24 line 27: W1 PUTBF; W2 GETBF; W TEST W2; IF >>= GO */
-        "        w test r2\n"
-        "        if >>= go "
-    };
+    static const char src[] = "MODULE m\n"
+                              "TYPE color = ENUMERATION (red, green, blue, pink)\n"
+                              "TYPE pr = RECORD PACKED\n"
+                              "  BOOLEAN : pz\n"
+                              "  color : pe\n"
+                              "ENDRECORD\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : s\n"
+                              "color : c, c2\n"
+                              "pr : v\n"
+                              "PROGRAM : main\n"
+                              "  INISTACK stack\n"
+                              "  FOR c IN REVERSE c2:blue DO s + 1 =: s ENDFOR\n"
+                              "  FOR c IN REVERSE red:blue DO\n"
+                              "    s + 1 =: s\n"
+                              "    WHILE s < 12\n"
+                              "  ENDFOR\n"
+                              "  FOR v.pe IN REVERSE red:blue DO\n"
+                              "    s + 1 =: s\n"
+                              "    WHILE s < 20\n"
+                              "  ENDFOR\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {/* FR04 line 14: W DECR c; W COMP2 c,c2; IF >>= GO */
+                                       "        w decr d_C\n"
+                                       "        w comp2 d_C,d_C2\n"
+                                       "        if >>= go ",
+                                       /* FR04 line 16: W DECR c; W TEST c; IF >>= GO */
+                                       "        w decr d_C\n"
+                                       "        w test d_C\n"
+                                       "        if >>= go ",
+                                       /* PKU24 line 27: W1 PUTBF; W2 GETBF; W TEST W2; IF >>= GO */
+                                       "        w test r2\n"
+                                       "        if >>= go "};
     char *as;
 
     expect_program("FOR over an enumeration IN REVERSE", src, want, sizeof want / sizeof want[0]);
@@ -2021,10 +2042,12 @@ static void t_for_enum_reverse_unsigned(void)
      * of the program are the two WHILE tests */
     as = compile("FOR over an enumeration IN REVERSE", src, strlen(src), 1);
     CHECK(as != NULL);
-    if (as) {
+    if (as)
+    {
         int n = 0;
         const char *q = as;
-        while ((q = strstr(q, "        if >= go ")) != NULL) {
+        while ((q = strstr(q, "        if >= go ")) != NULL)
+        {
             n++;
             q++;
         }
@@ -2041,30 +2064,29 @@ static void t_for_enum_reverse_unsigned(void)
  * docs/be-nd500/byte-differences.md 30). */
 static void t_in_place_keeps_zero_and_one(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER : a, d1, d2, d3, d4, e, f\n"
-        "INTEGER2 : h1, h2\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n"
-        "0 =: d1\n"
-        "++ d1\n"
-        "d1 =: e\n"
-        "1 =: d2\n"
-        "d2 * 3 =: d2\n"
-        "d2 =: f\n"
-        "0 =: h1\n"
-        "-- h1\n"
-        "h1 =: h2\n"
-        "a + 1 =: d3\n"
-        "++ d3\n"
-        "d3 =: e\n"
-        "0 =: d4\n"
-        "++ d4\n"
-        "a + d4 =: f\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : a, d1, d2, d3, d4, e, f\n"
+                              "INTEGER2 : h1, h2\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "0 =: d1\n"
+                              "++ d1\n"
+                              "d1 =: e\n"
+                              "1 =: d2\n"
+                              "d2 * 3 =: d2\n"
+                              "d2 =: f\n"
+                              "0 =: h1\n"
+                              "-- h1\n"
+                              "h1 =: h2\n"
+                              "a + 1 =: d3\n"
+                              "++ d3\n"
+                              "d3 =: e\n"
+                              "0 =: d4\n"
+                              "++ d4\n"
+                              "a + d4 =: f\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         /* RM07 lines 9 to 11: W STZ d; W INCR d; W STZ e */
         "        w stz d_D1\n"
@@ -2084,8 +2106,7 @@ static void t_in_place_keeps_zero_and_one(void)
         /* RM07B lines 26 to 28: W STZ d4; W INCR d4; W2 := a; W2 + d4 - an operand is read
          * from memory */
         "        w stz d_D4\n"
-        "        w incr d_D4\n"
-    };
+        "        w incr d_D4\n"};
     char *as;
 
     expect_program("an operation in place keeps last-stored-with-0/1", src, want,
@@ -2093,7 +2114,9 @@ static void t_in_place_keeps_zero_and_one(void)
     as = compile("an operation in place keeps last-stored-with-0/1", src, strlen(src), 1);
     CHECK(as != NULL);
     if (as)
-        CHECK(strstr(as, " + d_D4\n") != NULL);         /* W2 + d4, from memory */
+    {
+        CHECK(strstr(as, " + d_D4\n") != NULL); /* W2 + d4, from memory */
+    }
     free(as);
 }
 
@@ -2105,27 +2128,26 @@ static void t_in_place_keeps_zero_and_one(void)
  * docs/be-nd500/byte-differences.md 31). */
 static void t_pointer_store_forgets_nothing(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER : a, b, c, d\n"
-        "INTEGER POINTER : p, pb\n"
-        "INTEGER POINTER POINTER : pp\n"
-        "PROGRAM : main\n"
-        "  INISTACK stack\n"
-        "  ADDR a =: p\n"
-        "  3 =: c\n"
-        "  c + 1 =: a\n"
-        "  7 =: IND(p)\n"
-        "  a =: d\n"
-        "  0 =: b\n"
-        "  7 =: IND(p)\n"
-        "  b =: d\n"
-        "  c + 1 =: b\n"
-        "  ADDR b =: pb\n"
-        "  ADDR pb =: pp\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : a, b, c, d\n"
+                              "INTEGER POINTER : p, pb\n"
+                              "INTEGER POINTER POINTER : pp\n"
+                              "PROGRAM : main\n"
+                              "  INISTACK stack\n"
+                              "  ADDR a =: p\n"
+                              "  3 =: c\n"
+                              "  c + 1 =: a\n"
+                              "  7 =: IND(p)\n"
+                              "  a =: d\n"
+                              "  0 =: b\n"
+                              "  7 =: IND(p)\n"
+                              "  b =: d\n"
+                              "  c + 1 =: b\n"
+                              "  ADDR b =: pb\n"
+                              "  ADDR pb =: pp\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         /* PT01 lines 7 to 11 */
         "        w1 := $d_A\n"
@@ -2139,13 +2161,11 @@ static void t_pointer_store_forgets_nothing(void)
         "        w3 =: r.0\n"
         "        w2 =: d_D\n",
         /* PT03 lines 38 to 40: "0 =: a; 7 =: IND(pa); a =: d" is W STZ a; ..; W STZ d */
-        "        w stz d_B\n",
-        "        w stz d_D\n",
+        "        w stz d_B\n", "        w stz d_D\n",
         /* PL02 line 30: a register holds b, so its address is W LADDR b, not the number */
         " laddr d_B\n",
         /* PL02 line 38: a register holds pb */
-        " laddr d_PB\n"
-    };
+        " laddr d_PB\n"};
     expect_program("a store through a pointer forgets nothing", src, want,
                    sizeof want / sizeof want[0]);
 }
@@ -2158,49 +2178,53 @@ static void t_pointer_store_forgets_nothing(void)
  * of 2026-10-13, docs/be-nd500/byte-differences.md 32). */
 static void t_handler_words_are_shared(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:400)\n"
-        "INTEGER : t\n"
-        "ROUTINE VOID,INTEGER (INTEGER) : f(x)\n"
-        "  x + 1 RETURN\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,INTEGER (INTEGER) : bad(x)\n"
-        "  IF x = 7 THEN\n"
-        "    1 ERRETURN\n"
-        "  ENDIF\n"
-        "  x + 1 RETURN\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,INTEGER (INTEGER) : hclash(m)\n"
-        "  INTEGER : s\n"
-        "  ON ROUTINEERROR DO\n"
-        "    f(m) + f(m + 2) =: t\n"
-        "  ENDON\n"
-        "  f(m + 10) + bad(7) =: s\n"
-        "  s RETURN\n"
-        "ENDROUTINE\n"
-        "PROGRAM : main\n"
-        "  INISTACK stack\n"
-        "  hclash(3) =: t\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:400)\n"
+                              "INTEGER : t\n"
+                              "ROUTINE VOID,INTEGER (INTEGER) : f(x)\n"
+                              "  x + 1 RETURN\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,INTEGER (INTEGER) : bad(x)\n"
+                              "  IF x = 7 THEN\n"
+                              "    1 ERRETURN\n"
+                              "  ENDIF\n"
+                              "  x + 1 RETURN\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,INTEGER (INTEGER) : hclash(m)\n"
+                              "  INTEGER : s\n"
+                              "  ON ROUTINEERROR DO\n"
+                              "    f(m) + f(m + 2) =: t\n"
+                              "  ENDON\n"
+                              "  f(m + 10) + bad(7) =: s\n"
+                              "  s RETURN\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "  INISTACK stack\n"
+                              "  hclash(3) =: t\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     char *as = compile("the words of a handler", src, strlen(src), 1);
     const char *h, *mn, *q;
     int n36 = 0;
 
     CHECK(as != NULL);
     if (!as)
+    {
         return;
+    }
     h = strstr(as, "\np_HCLASH:\n");
     mn = strstr(as, "\np_MAIN:\n");
     CHECK(h != NULL && mn != NULL && h < mn);
-    if (h && mn && h < mn) {
+    if (h && mn && h < mn)
+    {
         /* FL04: ENTS 50B (40 bytes); W1 =: B.44B in the handler and in the statement */
         CHECK(strstr(h, "        ents $40:w\n") != NULL && strstr(h, "        ents $40:w\n") < mn);
         for (q = h; (q = strstr(q, "        w1 =: b.36\n")) != NULL && q < mn; q++)
+        {
             n36++;
+        }
         CHECK_INT(n36, 2);
-        q = strstr(h, "b.40");                  /* no word of its own for the second one */
+        q = strstr(h, "b.40"); /* no word of its own for the second one */
         CHECK(q == NULL || q > mn);
     }
     free(as);
@@ -2212,24 +2236,23 @@ static void t_handler_words_are_shared(void)
  * routine is loaded from its word of the frame, or taken in the register that holds it. */
 static void t_incr_value_plain(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER : g1, g2, c, h\n"
-        "INTEGER2 : s1, s2\n"
-        "ROUTINE VOID,VOID : loc\n"
-        "  INTEGER : l, m\n"
-        "  c + 1 =: l\n"
-        "  ++ l =: m\n"
-        "ENDROUTINE\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n"
-        "-- g1 =: h\n"
-        "c + 1 =: g2\n"
-        "++ g2 =: h\n"
-        "++ s1 =: s2\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : g1, g2, c, h\n"
+                              "INTEGER2 : s1, s2\n"
+                              "ROUTINE VOID,VOID : loc\n"
+                              "  INTEGER : l, m\n"
+                              "  c + 1 =: l\n"
+                              "  ++ l =: m\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "-- g1 =: h\n"
+                              "c + 1 =: g2\n"
+                              "++ g2 =: h\n"
+                              "++ s1 =: s2\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         /* RM07G line 15: W1 =: B.30B; W1 + 1B; W1 =: B.30B; W1 =: B.34B - no load */
         "        w1 =: b.20\n"
@@ -2249,8 +2272,7 @@ static void t_incr_value_plain(void)
         "        w2 + $1\n"
         "        w2 =: r.0\n",
         /* RM07E line 34: R := address; H2 := R.0B; H2 + 1B; H2 =: R.0B; H2 =: s2 */
-        "        r := $d_S1\n"
-    };
+        "        r := $d_S1\n"};
     expect_program("++ on a plain data-element, the value used", src, want,
                    sizeof want / sizeof want[0]);
 }
@@ -2262,56 +2284,57 @@ static void t_incr_value_plain(void)
  * data-element first, and not for a chain of record components (be/BE18 line 60). */
 static void t_r_part_result_saved(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "TYPE node = RECORD\n"
-        "  INTEGER : val\n"
-        "  node POINTER : next\n"
-        "ENDRECORD\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER : b, c\n"
-        "INTEGER POINTER : pb\n"
-        "INTEGER POINTER POINTER : ppa\n"
-        "node POINTER : np\n"
-        "ROUTINE VOID,VOID (INTEGER) : p(v)\n"
-        "  v =: c\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,VOID : two\n"
-        "  p(IND(IND(ppa)))\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,VOID : one\n"
-        "  p(IND(pb))\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,VOID : tostore\n"
-        "  IND(IND(ppa)) =: c\n"
-        "  p(c)\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,VOID : chain\n"
-        "  p(np.next.val)\n"
-        "ENDROUTINE\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n"
-        "two\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "TYPE node = RECORD\n"
+                              "  INTEGER : val\n"
+                              "  node POINTER : next\n"
+                              "ENDRECORD\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : b, c\n"
+                              "INTEGER POINTER : pb\n"
+                              "INTEGER POINTER POINTER : ppa\n"
+                              "node POINTER : np\n"
+                              "ROUTINE VOID,VOID (INTEGER) : p(v)\n"
+                              "  v =: c\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,VOID : two\n"
+                              "  p(IND(IND(ppa)))\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,VOID : one\n"
+                              "  p(IND(pb))\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,VOID : tostore\n"
+                              "  IND(IND(ppa)) =: c\n"
+                              "  p(c)\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,VOID : chain\n"
+                              "  p(np.next.val)\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "two\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         /* PL04 line 19: R := ppa; R := R.0B; W1 := R.0B; R =: B.24B; R := B.10B */
         "        r := d_PPA\n"
         "        r := r.0\n"
         "        w1 := r.0\n"
         "        r =: b.20\n"
-        "        r := b.8\n"
-    };
+        "        r := b.8\n"};
     char *as = compile("R holds a part result", src, strlen(src), 1);
     const char *q;
     int n = 0;
 
     expect_program("R holds a part result", src, want, sizeof want / sizeof want[0]);
     CHECK(as != NULL);
-    if (as) {
+    if (as)
+    {
         /* exactly one store of R in the whole program: routine "two" */
         for (q = as; (q = strstr(q, "        r =: b.")) != NULL; q++)
+        {
             n++;
+        }
         CHECK_INT(n, 1);
     }
     free(as);
@@ -2323,43 +2346,40 @@ static void t_r_part_result_saved(void)
  * its handler's text for ever when ours called the handler there). */
 static void t_new_dispose_no_handler(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "TYPE node = RECORD\n"
-        "  INTEGER : num\n"
-        "  node POINTER : link\n"
-        "ENDRECORD\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER ARRAY : heap(0:99)\n"
-        "node POINTER : q, r\n"
-        "INTEGER : n\n"
-        "ROUTINE VOID,INTEGER (INTEGER) : f(x)\n"
-        "  x + 1 RETURN\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,VOID : work\n"
-        "  ON ROUTINEERROR DO\n"
-        "    0 =: n\n"
-        "  ENDON\n"
-        "  NEW node IN heap =: q\n"
-        "  NEW node =: r\n"
-        "  f(3) =: n\n"
-        "  DISPOSE q\n"
-        "ENDROUTINE\n"
-        "PROGRAM : main\n"
-        "  INISTACK stack\n"
-        "  work\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
-    static const char *const want[] = {
-        "        call ndlib_NEW,$0\n"
-        "        if k ret\n",
-        "        call ndlib_DEMAND,$0\n"
-        "        if k ret\n",
-        "        call p_F,$0\n"
-        "        if -k go ",
-        "        call ndlib_DISPOSE,$0\n"
-        "        if k ret\n"
-    };
+    static const char src[] = "MODULE m\n"
+                              "TYPE node = RECORD\n"
+                              "  INTEGER : num\n"
+                              "  node POINTER : link\n"
+                              "ENDRECORD\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER ARRAY : heap(0:99)\n"
+                              "node POINTER : q, r\n"
+                              "INTEGER : n\n"
+                              "ROUTINE VOID,INTEGER (INTEGER) : f(x)\n"
+                              "  x + 1 RETURN\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,VOID : work\n"
+                              "  ON ROUTINEERROR DO\n"
+                              "    0 =: n\n"
+                              "  ENDON\n"
+                              "  NEW node IN heap =: q\n"
+                              "  NEW node =: r\n"
+                              "  f(3) =: n\n"
+                              "  DISPOSE q\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "  INISTACK stack\n"
+                              "  work\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {"        call ndlib_NEW,$0\n"
+                                       "        if k ret\n",
+                                       "        call ndlib_DEMAND,$0\n"
+                                       "        if k ret\n",
+                                       "        call p_F,$0\n"
+                                       "        if -k go ",
+                                       "        call ndlib_DISPOSE,$0\n"
+                                       "        if k ret\n"};
     expect_program("NEW and DISPOSE under a handler", src, want, sizeof want / sizeof want[0]);
 }
 
@@ -2368,29 +2388,28 @@ static void t_new_dispose_no_handler(void)
  * from "Wn LADDR place of index 0" - below the component when its lowest index is above 0. */
 static void t_text_into_bytes_component(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "TYPE rec = RECORD\n"
-        "  INTEGER : num\n"
-        "  BYTES : one(1:6)\n"
-        "  BYTES : zero(0:5)\n"
-        "ENDRECORD\n"
-        "INTEGER ARRAY : stack(0:400)\n"
-        "rec : r1\n"
-        "rec ARRAY : ra(1:3)\n"
-        "ROUTINE VOID,VOID : modrec\n"
-        "  'abcdef' =: r1.one\n"
-        "  'ghijkl' =: r1.zero\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,VOID : arrrec\n"
-        "  'MNOPQR' =: ra(2).one\n"
-        "  OUTPUT(1,'A',ra(2).one)\n"
-        "ENDROUTINE\n"
-        "PROGRAM : main\n"
-        "  INISTACK stack\n"
-        "  modrec\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "TYPE rec = RECORD\n"
+                              "  INTEGER : num\n"
+                              "  BYTES : one(1:6)\n"
+                              "  BYTES : zero(0:5)\n"
+                              "ENDRECORD\n"
+                              "INTEGER ARRAY : stack(0:400)\n"
+                              "rec : r1\n"
+                              "rec ARRAY : ra(1:3)\n"
+                              "ROUTINE VOID,VOID : modrec\n"
+                              "  'abcdef' =: r1.one\n"
+                              "  'ghijkl' =: r1.zero\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,VOID : arrrec\n"
+                              "  'MNOPQR' =: ra(2).one\n"
+                              "  OUTPUT(1,'A',ra(2).one)\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "  INISTACK stack\n"
+                              "  modrec\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         /* TM02 line 20: R := address; W1 LADDR R.3B; W ADD3 W1,1B,B.30B; W MOVE 6B,B.24B;
          * IF < GO; W1 CLR; W2 CLR; BY SMOVE literal,B.24B */
@@ -2417,8 +2436,7 @@ static void t_text_into_bytes_component(void)
         "        r := b.8\n"
         "        w1 =: r.36\n"
         "        w set1 r.40\n"
-        "        w move $6,r.44\n"
-    };
+        "        w move $6,r.44\n"};
     expect_program("a text into a BYTES component", src, want, sizeof want / sizeof want[0]);
 }
 
@@ -2427,17 +2445,16 @@ static void t_text_into_bytes_component(void)
  * program, and the descriptor lies in twelve bytes beside eight that stay unused. */
 static void t_text_into_part_of_bytes(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "BYTES : magic(1:20)\n"
-        "BYTES : word(1:5)\n"
-        "PROGRAM : main\n"
-        "  INISTACK stack\n"
-        "  'abracadabra' =: magic(5:15)\n"
-        "  magic(9:13) =: word\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "BYTES : magic(1:20)\n"
+                              "BYTES : word(1:5)\n"
+                              "PROGRAM : main\n"
+                              "  INISTACK stack\n"
+                              "  'abracadabra' =: magic(5:15)\n"
+                              "  magic(9:13) =: word\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         /* TM03 line 13: W1 := 5B; BY2 LADDR magic(W1); W2 =: B.40B; W3 := 17B; W3 + -4B;
          * W3 =: B.34B; IF < GO - the eight bytes at B.24B stay unused */
@@ -2452,8 +2469,7 @@ static void t_text_into_part_of_bytes(void)
          * descriptor behind them (B.50B), not in the eight bytes the source left unused */
         "        w3 =: b.28\n"
         "        w add3 $d_WORD-1,$1,b.44\n"
-        "        w move $5,b.40\n"
-    };
+        "        w move $5,b.40\n"};
     expect_program("a text into a part of a BYTES", src, want, sizeof want / sizeof want[0]);
 }
 
@@ -2463,29 +2479,28 @@ static void t_text_into_part_of_bytes(void)
  * inside it, an array of records. */
 static void t_start_values_nested(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "TYPE date = RECORD\n"
-        "  INTEGER2 : year\n"
-        "  INTEGER1 : month, dayno\n"
-        "ENDRECORD\n"
-        "TYPE book = RECORD\n"
-        "  BYTES : title(1:12)\n"
-        "  date : bought\n"
-        "  INTEGER : pages\n"
-        "ENDRECORD\n"
-        "TYPE pair = RECORD\n"
-        "  INTEGER : left, right\n"
-        "ENDRECORD\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER ARRAY ARRAY : k(1:2,1:3) := ((1,2,3),(4,5,6))\n"
-        "BYTES ARRAY : town(1:3,1:6) := ('Oslo  ','Bergen','Tromso')\n"
-        "book : b1 := ('PLANC manual', (1986, 5, 17), 310)\n"
-        "pair ARRAY : pt(1:2) := ((1, 2), (3, 4))\n"
-        "PROGRAM : main\n"
-        "  INISTACK stack\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "TYPE date = RECORD\n"
+                              "  INTEGER2 : year\n"
+                              "  INTEGER1 : month, dayno\n"
+                              "ENDRECORD\n"
+                              "TYPE book = RECORD\n"
+                              "  BYTES : title(1:12)\n"
+                              "  date : bought\n"
+                              "  INTEGER : pages\n"
+                              "ENDRECORD\n"
+                              "TYPE pair = RECORD\n"
+                              "  INTEGER : left, right\n"
+                              "ENDRECORD\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER ARRAY ARRAY : k(1:2,1:3) := ((1,2,3),(4,5,6))\n"
+                              "BYTES ARRAY : town(1:3,1:6) := ('Oslo  ','Bergen','Tromso')\n"
+                              "book : b1 := ('PLANC manual', (1986, 5, 17), 310)\n"
+                              "pair ARRAY : pt(1:2) := ((1, 2), (3, 4))\n"
+                              "PROGRAM : main\n"
+                              "  INISTACK stack\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         "d_K:\n"
         "        .byte 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3\n"
@@ -2499,10 +2514,8 @@ static void t_start_values_nested(void)
         "        .byte 7, 194, 5, 17, 0, 0, 1, 54\n",
         "d_PT:\n"
         "        .byte 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3\n"
-        "        .byte 0, 0, 0, 4\n"
-    };
-    expect_program("start values with lists inside lists", src, want,
-                   sizeof want / sizeof want[0]);
+        "        .byte 0, 0, 0, 4\n"};
+    expect_program("start values with lists inside lists", src, want, sizeof want / sizeof want[0]);
 }
 
 /* SUCC and PRED, FORCE of a word to an enumeration type, and FOR ... IN REVERSE over a list
@@ -2511,27 +2524,26 @@ static void t_start_values_nested(void)
  * each range counts down. */
 static void t_succ_force_reverse_list(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "TYPE colour = ENUMERATION (red, amber, green, blue)\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "colour : light, c\n"
-        "INTEGER : w, i, n\n"
-        "ROUTINE VOID,VOID : a\n"
-        "  SUCC light =: light\n"
-        "  PRED light =: c\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,VOID : b\n"
-        "  w FORCE colour =: c\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,VOID : d\n"
-        "  FOR i IN REVERSE 1:3, 7 DO n + i =: n ENDFOR\n"
-        "ENDROUTINE\n"
-        "PROGRAM : main\n"
-        "  INISTACK stack\n"
-        "  a\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "TYPE colour = ENUMERATION (red, amber, green, blue)\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "colour : light, c\n"
+                              "INTEGER : w, i, n\n"
+                              "ROUTINE VOID,VOID : a\n"
+                              "  SUCC light =: light\n"
+                              "  PRED light =: c\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,VOID : b\n"
+                              "  w FORCE colour =: c\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,VOID : d\n"
+                              "  FOR i IN REVERSE 1:3, 7 DO n + i =: n ENDFOR\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "  INISTACK stack\n"
+                              "  a\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         /* SU01 line 17: W1 := light; W1 + 1B; W1 =: light - no W INCR */
         "        w1 := d_LIGHT\n"
@@ -2543,16 +2555,16 @@ static void t_succ_force_reverse_list(void)
         /* SU01 line 26: W MOVE w,c */
         "        w move d_W,d_C\n",
         /* SU01 line 30: the range from its highest value down */
-        "        by wconv $3,d_I\n",
-        "        w loopd d_I,$1,"
-    };
+        "        by wconv $3,d_I\n", "        w loopd d_I,$1,"};
     char *as;
 
     expect_program("SUCC, FORCE, a list in reverse", src, want, sizeof want / sizeof want[0]);
     as = compile("SUCC, FORCE, a list in reverse", src, strlen(src), 1);
     CHECK(as != NULL);
     if (as)
+    {
         CHECK(strstr(as, "w incr d_LIGHT") == NULL);
+    }
     free(as);
 }
 
@@ -2564,30 +2576,29 @@ static void t_succ_force_reverse_list(void)
  * gave it the index values). */
 static void t_pointer_steps(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "TYPE point = RECORD\n"
-        "  INTEGER : px, py\n"
-        "ENDRECORD\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER ARRAY : ia(1:5)\n"
-        "point : corner\n"
-        "INTEGER POINTER : ip\n"
-        "ROUTINE VOID,VOID : a\n"
-        "  ADDR(corner.py) =: ip\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,VOID : b\n"
-        "  ++ ip\n"
-        "  -- ip\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,VOID : c\n"
-        "  FOR ip IN ia DO IND(ip) + 1 =: IND(ip) ENDFOR\n"
-        "ENDROUTINE\n"
-        "PROGRAM : main\n"
-        "  INISTACK stack\n"
-        "  a\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "TYPE point = RECORD\n"
+                              "  INTEGER : px, py\n"
+                              "ENDRECORD\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER ARRAY : ia(1:5)\n"
+                              "point : corner\n"
+                              "INTEGER POINTER : ip\n"
+                              "ROUTINE VOID,VOID : a\n"
+                              "  ADDR(corner.py) =: ip\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,VOID : b\n"
+                              "  ++ ip\n"
+                              "  -- ip\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,VOID : c\n"
+                              "  FOR ip IN ia DO IND(ip) + 1 =: IND(ip) ENDFOR\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "  INISTACK stack\n"
+                              "  a\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         /* AD01 line 21: R := address of corner; W1 LADDR R.4B; W1 =: ip */
         "        r := $d_CORNER\n"
@@ -2608,15 +2619,16 @@ static void t_pointer_steps(void)
         /* the end of a round: W ADD2 ip,4B; W COMP2 ip,B.24B; IF <<= GO */
         "        w add2 d_IP,$4\n"
         "        w comp2 d_IP,b.20\n"
-        "        if <<= go "
-    };
+        "        if <<= go "};
     char *as;
 
     expect_program("pointer steps", src, want, sizeof want / sizeof want[0]);
     as = compile("pointer steps", src, strlen(src), 1);
     CHECK(as != NULL);
     if (as)
+    {
         CHECK(strstr(as, "w incr d_IP") == NULL && strstr(as, "w decr d_IP") == NULL);
+    }
     free(as);
 }
 
@@ -2625,29 +2637,26 @@ static void t_pointer_steps(void)
  * module, with the outside name as the operand - BY BMOVE ORIGIN,W2.0B,10B. */
 static void t_imported_record_store(void)
 {
-    static const char src[] =
-        "TYPE point = RECORD\n"
-        "  INTEGER : px, py\n"
-        "ENDRECORD\n"
-        "MODULE m\n"
-        "IMPORT (point : origin)\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "point ARRAY : dots(1:3)\n"
-        "point : mine\n"
-        "INTEGER : i\n"
-        "PROGRAM : main\n"
-        "  INISTACK stack\n"
-        "  origin =: dots(i)\n"
-        "  mine =: origin\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
-    static const char *const want[] = {
-        "        w1 := d_I\n"
-        "        w1 * $8\n"
-        "        by2 laddr d_DOTS-8(r1)\n"
-        "        by bmove nddrf_ORIGIN,r2.0,$8\n",
-        "        by bmove d_MINE,nddrf_ORIGIN,$8\n"
-    };
+    static const char src[] = "TYPE point = RECORD\n"
+                              "  INTEGER : px, py\n"
+                              "ENDRECORD\n"
+                              "MODULE m\n"
+                              "IMPORT (point : origin)\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "point ARRAY : dots(1:3)\n"
+                              "point : mine\n"
+                              "INTEGER : i\n"
+                              "PROGRAM : main\n"
+                              "  INISTACK stack\n"
+                              "  origin =: dots(i)\n"
+                              "  mine =: origin\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {"        w1 := d_I\n"
+                                       "        w1 * $8\n"
+                                       "        by2 laddr d_DOTS-8(r1)\n"
+                                       "        by bmove nddrf_ORIGIN,r2.0,$8\n",
+                                       "        by bmove d_MINE,nddrf_ORIGIN,$8\n"};
     expect_program("a record store with an imported record", src, want,
                    sizeof want / sizeof want[0]);
 }
@@ -2657,25 +2666,24 @@ static void t_imported_record_store(void)
  * of an element - the length in elements, the lowest index added in bytes. */
 static void t_whole_array_store(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER ARRAY : a(1:4), b(1:4)\n"
-        "INTEGER2 ARRAY : h(1:3), g(1:3)\n"
-        "ROUTINE VOID,VOID : x\n"
-        "  a =: b\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,VOID : y\n"
-        "  h =: g\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,VOID : z\n"
-        "  7 =: a\n"
-        "ENDROUTINE\n"
-        "PROGRAM : main\n"
-        "  INISTACK stack\n"
-        "  x\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER ARRAY : a(1:4), b(1:4)\n"
+                              "INTEGER2 ARRAY : h(1:3), g(1:3)\n"
+                              "ROUTINE VOID,VOID : x\n"
+                              "  a =: b\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,VOID : y\n"
+                              "  h =: g\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,VOID : z\n"
+                              "  7 =: a\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "  INISTACK stack\n"
+                              "  x\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         /* WM01 line 24: W ADD3 address for index 0,4B,B.30B; W MOVE 4B,B.24B; the same
          * for b; IF < GO; W1 CLR; W2 CLR; W SMOVE B.24B,B.34B */
@@ -2693,8 +2701,7 @@ static void t_whole_array_store(void)
          * is stamped in front of it) */
         "        w2 clr\n"
         "        w1 := $7\n"
-        "        w1 sfill b.20\n"
-    };
+        "        w1 sfill b.20\n"};
     expect_program("a whole array store", src, want, sizeof want / sizeof want[0]);
 }
 
@@ -2703,29 +2710,27 @@ static void t_whole_array_store(void)
  * the object. Until 2026-10-13 the text had "p_+++:" and the jump pass stopped. */
 static void t_operator_named_routine(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER : n\n"
-        "ROUTINE INTEGER,INTEGER (INTEGER) : +++(k)\n"
-        "  @ * 10 + k RETURN\n"
-        "ENDROUTINE\n"
-        "PROGRAM : main\n"
-        "  INISTACK stack\n"
-        "  1 +++ 2 =: n\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
-    static const char *const want[] = {
-        "p__x2B_x2B_x2B:\n",
-        "        call p__x2B_x2B_x2B,$0\n"
-    };
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : n\n"
+                              "ROUTINE INTEGER,INTEGER (INTEGER) : +++(k)\n"
+                              "  @ * 10 + k RETURN\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "  INISTACK stack\n"
+                              "  1 +++ 2 =: n\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {"p__x2B_x2B_x2B:\n", "        call p__x2B_x2B_x2B,$0\n"};
     char *as;
 
     expect_program("a routine named by an operator", src, want, sizeof want / sizeof want[0]);
     as = compile("a routine named by an operator", src, strlen(src), 1);
     CHECK(as != NULL);
     if (as)
+    {
         CHECK(strstr(as, "+++") == NULL);
+    }
     free(as);
 }
 
@@ -2735,24 +2740,20 @@ static void t_operator_named_routine(void)
  * parameter. Until 2026-10-13 ours refused it ("a double quote inside a parameter"). */
 static void t_macro_quoted_parameter_after_blank(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER : a, b\n"
-        "$MACRO sum (x, y)\n"
-        "((\"x\") + (\"y\")) $ENDMACRO\n"
-        "$MACRO twice (x)\n"
-        "((\"x\") * 2) $ENDMACRO\n"
-        "PROGRAM : main\n"
-        "  INISTACK stack\n"
-        "  sum(a,   \"twice(a)\") =: b\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
-    static const char *const want[] = {
-        /* a + (a * 2) */
-        " * $2\n",
-        "        w1 =: d_B\n"
-    };
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : a, b\n"
+                              "$MACRO sum (x, y)\n"
+                              "((\"x\") + (\"y\")) $ENDMACRO\n"
+                              "$MACRO twice (x)\n"
+                              "((\"x\") * 2) $ENDMACRO\n"
+                              "PROGRAM : main\n"
+                              "  INISTACK stack\n"
+                              "  sum(a,   \"twice(a)\") =: b\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {/* a + (a * 2) */
+                                       " * $2\n", "        w1 =: d_B\n"};
     expect_program("a quoted macro parameter after blanks", src, want,
                    sizeof want / sizeof want[0]);
 }
@@ -2762,27 +2763,23 @@ static void t_macro_quoted_parameter_after_blank(void)
  * two descriptors are built, BY SCOPA compares, the opposite jump skips W SET1. */
 static void t_bytes_relation(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "BYTES : p(1:5), q(1:5)\n"
-        "BOOLEAN : f\n"
-        "PROGRAM : main\n"
-        "  INISTACK stack\n"
-        "  p = q =: f\n"
-        "  p < q =: f\n"
-        "  p >< 'pears' =: f\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
-    static const char *const want[] = {
-        "        w add3 $d_P-1,$1,",
-        "        w1 clr\n"
-        "        w2 clr\n"
-        "        by scopa ",
-        "        if >< go ",
-        "        if >= go ",
-        "        if = go "
-    };
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "BYTES : p(1:5), q(1:5)\n"
+                              "BOOLEAN : f\n"
+                              "PROGRAM : main\n"
+                              "  INISTACK stack\n"
+                              "  p = q =: f\n"
+                              "  p < q =: f\n"
+                              "  p >< 'pears' =: f\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {"        w add3 $d_P-1,$1,",
+                                       "        w1 clr\n"
+                                       "        w2 clr\n"
+                                       "        by scopa ",
+                                       "        if >< go ", "        if >= go ",
+                                       "        if = go "};
     expect_program("two BYTES compared", src, want, sizeof want / sizeof want[0]);
 }
 
@@ -2791,27 +2788,23 @@ static void t_bytes_relation(void)
  * - W STZ i; W2 := i; BY1 := p1(W2); BY3 := p2(W2); BY1 COMP BY3; IF >< GO; W LOOPI. */
 static void t_record_relation(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "TYPE small = RECORD\n"
-        "  INTEGER2 : a\n"
-        "  INTEGER : b\n"
-        "ENDRECORD\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "small : s1, s2\n"
-        "INTEGER : n\n"
-        "PROGRAM : main\n"
-        "  INISTACK stack\n"
-        "  IF s1 = s2 THEN 1 =: n ENDIF\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
-    static const char *const want[] = {
-        "by1 := d_S1(r2)\n",
-        "by3 := d_S2(r2)\n",
-        "        by1 comp r3\n"
-        "        if >< go ",
-        "        w loopi "
-    };
+    static const char src[] = "MODULE m\n"
+                              "TYPE small = RECORD\n"
+                              "  INTEGER2 : a\n"
+                              "  INTEGER : b\n"
+                              "ENDRECORD\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "small : s1, s2\n"
+                              "INTEGER : n\n"
+                              "PROGRAM : main\n"
+                              "  INISTACK stack\n"
+                              "  IF s1 = s2 THEN 1 =: n ENDIF\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {"by1 := d_S1(r2)\n", "by3 := d_S2(r2)\n",
+                                       "        by1 comp r3\n"
+                                       "        if >< go ",
+                                       "        w loopi "};
     expect_program("two records compared", src, want, sizeof want / sizeof want[0]);
 }
 
@@ -2821,38 +2814,35 @@ static void t_record_relation(void)
  * behind the call (an element after its index), and the value is W1. */
 static void t_input_and_io_value(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER : n, got\n"
-        "BYTES : who(0:7)\n"
-        "INTEGER ARRAY : a(1:3)\n"
-        "PROGRAM : main\n"
-        "  INISTACK stack\n"
-        "  INPUT(1,'I8',n) =: got\n"
-        "  INPUT(1,'A8',who)\n"
-        "  INPUT(1,'I',a(2))\n"
-        "  OUTPUT(1,'I',n) + got =: got\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
-    static const char *const want[] = {
-        "        call ndlib_INI4,$0\n"
-        "        if k ret\n"
-        "        r := b.8\n"
-        "        w move r.36,d_N\n"
-        "        w1 =: d_GOT\n",
-        "        by bmove vd_2,r.36,$12\n"
-        "        call ndlib_INBY,$0\n",
-        "        call ndlib_INI4,$0\n"
-        "        if k ret\n"
-        "        w2 := $2\n"
-        "        r := b.8\n"
-        "        w move r.36,d_A-4(r2)\n",
-        "        call ndlib_UTI4,$0\n"
-        "        if k ret\n"
-        "        w1 + d_GOT\n"
-        "        w1 =: d_GOT\n"
-    };
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : n, got\n"
+                              "BYTES : who(0:7)\n"
+                              "INTEGER ARRAY : a(1:3)\n"
+                              "PROGRAM : main\n"
+                              "  INISTACK stack\n"
+                              "  INPUT(1,'I8',n) =: got\n"
+                              "  INPUT(1,'A8',who)\n"
+                              "  INPUT(1,'I',a(2))\n"
+                              "  OUTPUT(1,'I',n) + got =: got\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {"        call ndlib_INI4,$0\n"
+                                       "        if k ret\n"
+                                       "        r := b.8\n"
+                                       "        w move r.36,d_N\n"
+                                       "        w1 =: d_GOT\n",
+                                       "        by bmove vd_2,r.36,$12\n"
+                                       "        call ndlib_INBY,$0\n",
+                                       "        call ndlib_INI4,$0\n"
+                                       "        if k ret\n"
+                                       "        w2 := $2\n"
+                                       "        r := b.8\n"
+                                       "        w move r.36,d_A-4(r2)\n",
+                                       "        call ndlib_UTI4,$0\n"
+                                       "        if k ret\n"
+                                       "        w1 + d_GOT\n"
+                                       "        w1 =: d_GOT\n"};
     expect_program("INPUT and the value of INPUT and OUTPUT", src, want,
                    sizeof want / sizeof want[0]);
 }
@@ -2864,36 +2854,33 @@ static void t_input_and_io_value(void)
  * turned into the eight bytes of the move. */
 static void t_bytes_row(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "BYTES ARRAY : town(1:3,1:6)\n"
-        "BYTES : s(1:6)\n"
-        "INTEGER : i\n"
-        "PROGRAM : main\n"
-        "  INISTACK stack\n"
-        "  OUTPUT(1,'A',town(i))\n"
-        "  s =: town(1)\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
-    static const char *const want[] = {
-        "        w1 := d_I\n"
-        "        w1 * $6\n"
-        "        w move $6,b.28\n"
-        "        w move $1,b.24\n"
-        "        by2 laddr d_TOWN-7(r1)\n"
-        "        w2 =: b.20\n"
-        "        by bmove b.20,r.36,$12\n",
-        "        w3 := $6\n"
-        "        by2 laddr d_TOWN-7(r3)\n"
-        "        w2 =: b.20\n"
-        "        w add3 $d_S-1,$1,b.36\n"
-        "        w move $6,b.32\n"
-        "        w sub3 b.28,b.24,b.40\n"
-        "        w add3 b.24,b.20,b.44\n"
-        "        w incr b.40\n"
-        "        if < go "
-    };
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "BYTES ARRAY : town(1:3,1:6)\n"
+                              "BYTES : s(1:6)\n"
+                              "INTEGER : i\n"
+                              "PROGRAM : main\n"
+                              "  INISTACK stack\n"
+                              "  OUTPUT(1,'A',town(i))\n"
+                              "  s =: town(1)\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {"        w1 := d_I\n"
+                                       "        w1 * $6\n"
+                                       "        w move $6,b.28\n"
+                                       "        w move $1,b.24\n"
+                                       "        by2 laddr d_TOWN-7(r1)\n"
+                                       "        w2 =: b.20\n"
+                                       "        by bmove b.20,r.36,$12\n",
+                                       "        w3 := $6\n"
+                                       "        by2 laddr d_TOWN-7(r3)\n"
+                                       "        w2 =: b.20\n"
+                                       "        w add3 $d_S-1,$1,b.36\n"
+                                       "        w move $6,b.32\n"
+                                       "        w sub3 b.28,b.24,b.40\n"
+                                       "        w add3 b.24,b.20,b.44\n"
+                                       "        w incr b.40\n"
+                                       "        if < go "};
     expect_program("one row of an array of BYTES", src, want, sizeof want / sizeof want[0]);
 }
 
@@ -2903,33 +2890,30 @@ static void t_bytes_row(void)
  * for those in the set; CONVERT of the enumeration to INTEGER is a load into a register. */
 static void t_for_over_set(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)\n"
-        "TYPE days = day SET\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "days : free\n"
-        "day : d\n"
-        "INTEGER : n\n"
-        "PROGRAM : main\n"
-        "  INISTACK stack\n"
-        "  FOR d IN free DO\n"
-        "    d CONVERT INTEGER =: n\n"
-        "  ENDFOR\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
-    static const char *const want[] = {
-        "        w stz d_D\n",
-        "        w1 := d_D\n"
-        "        bi test d_FREE(r1)\n"
-        "        if = go ",
-        "        w incr d_D\n"
-        "        w comp2 d_D,$6\n"
-        "        if <<= go ",
-        "        w1 := d_D\n"
-        "        w1 =: d_N\n"
-        "        jumpg b.20\n"
-    };
+    static const char src[] = "MODULE m\n"
+                              "TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)\n"
+                              "TYPE days = day SET\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "days : free\n"
+                              "day : d\n"
+                              "INTEGER : n\n"
+                              "PROGRAM : main\n"
+                              "  INISTACK stack\n"
+                              "  FOR d IN free DO\n"
+                              "    d CONVERT INTEGER =: n\n"
+                              "  ENDFOR\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
+    static const char *const want[] = {"        w stz d_D\n",
+                                       "        w1 := d_D\n"
+                                       "        bi test d_FREE(r1)\n"
+                                       "        if = go ",
+                                       "        w incr d_D\n"
+                                       "        w comp2 d_D,$6\n"
+                                       "        if <<= go ",
+                                       "        w1 := d_D\n"
+                                       "        w1 =: d_N\n"
+                                       "        jumpg b.20\n"};
     expect_program("FOR over a set", src, want, sizeof want / sizeof want[0]);
 }
 
@@ -2941,53 +2925,59 @@ static void t_for_over_set(void)
  * the RET (routine h of the probe). */
 static void t_case_all_return_no_ret(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "INTEGER : n\n"
-        "ROUTINE VOID,VOID (INTEGER RANGE (0:5)) : f(x)\n"
-        "  CASE x\n"
-        "    INCASE 1\n"
-        "      1 =: n\n"
-        "      RETURN\n"
-        "    INCASE 2\n"
-        "      2 =: n\n"
-        "      RETURN\n"
-        "  ENDCASE\n"
-        "ENDROUTINE\n"
-        "ROUTINE VOID,VOID (INTEGER RANGE (0:5)) : g(x)\n"
-        "  CASE x\n"
-        "    INCASE 1\n"
-        "      7 =: n\n"
-        "    INCASE 3\n"
-        "      8 =: n\n"
-        "      RETURN\n"
-        "  ENDCASE\n"
-        "ENDROUTINE\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n"
-        "f(1)\n"
-        "g(1)\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "INTEGER : n\n"
+                              "ROUTINE VOID,VOID (INTEGER RANGE (0:5)) : f(x)\n"
+                              "  CASE x\n"
+                              "    INCASE 1\n"
+                              "      1 =: n\n"
+                              "      RETURN\n"
+                              "    INCASE 2\n"
+                              "      2 =: n\n"
+                              "      RETURN\n"
+                              "  ENDCASE\n"
+                              "ENDROUTINE\n"
+                              "ROUTINE VOID,VOID (INTEGER RANGE (0:5)) : g(x)\n"
+                              "  CASE x\n"
+                              "    INCASE 1\n"
+                              "      7 =: n\n"
+                              "    INCASE 3\n"
+                              "      8 =: n\n"
+                              "      RETURN\n"
+                              "  ENDCASE\n"
+                              "ENDROUTINE\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "f(1)\n"
+                              "g(1)\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     char *as = compile("a CASE whose groups all return", src, strlen(src), 1);
     const char *f, *g, *mn, *q;
     int nf = 0, ng = 0;
 
     CHECK(as != NULL);
     if (!as)
+    {
         return;
+    }
     f = strstr(as, "\np_F:\n");
     g = strstr(as, "\np_G:\n");
     mn = strstr(as, "\np_MAIN:\n");
     CHECK(f != NULL && g != NULL && mn != NULL && f < g && g < mn);
-    if (f && g && mn && f < g && g < mn) {
+    if (f && g && mn && f < g && g < mn)
+    {
         for (q = f; (q = strstr(q, "        ret\n")) != NULL && q < g; q++)
+        {
             nf++;
+        }
         for (q = g; (q = strstr(q, "        ret\n")) != NULL && q < mn; q++)
+        {
             ng++;
-        CHECK_INT(nf, 2);       /* the two RETURN statements, none for the ENDROUTINE */
-        CHECK_INT(ng, 2);       /* one RETURN and the RET of the ENDROUTINE */
+        }
+        CHECK_INT(nf, 2); /* the two RETURN statements, none for the ENDROUTINE */
+        CHECK_INT(ng, 2); /* one RETURN and the RET of the ENDROUTINE */
     }
     free(as);
 }
@@ -3001,25 +2991,24 @@ static void t_case_all_return_no_ret(void)
  * 2026-10-13, docs/be-nd500/byte-differences.md 27). */
 static void t_packed_value_uncut(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "TYPE pr = RECORD PACKED\n"
-        "  BOOLEAN : pz\n"
-        "  INTEGER RANGE (0:7) : py\n"
-        "  INTEGER RANGE (-8:7) : ps\n"
-        "ENDRECORD\n"
-        "INTEGER ARRAY : stack(0:400)\n"
-        "INTEGER : n, m\n"
-        "pr : v\n"
-        "PROGRAM : main\n"
-        "  INISTACK stack\n"
-        "  13 =: m\n"
-        "  m =: v.py =: n\n"
-        "  -3 =: m\n"
-        "  m =: v.ps =: n\n"
-        "  ++ v.py =: n\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "TYPE pr = RECORD PACKED\n"
+                              "  BOOLEAN : pz\n"
+                              "  INTEGER RANGE (0:7) : py\n"
+                              "  INTEGER RANGE (-8:7) : ps\n"
+                              "ENDRECORD\n"
+                              "INTEGER ARRAY : stack(0:400)\n"
+                              "INTEGER : n, m\n"
+                              "pr : v\n"
+                              "PROGRAM : main\n"
+                              "  INISTACK stack\n"
+                              "  13 =: m\n"
+                              "  m =: v.py =: n\n"
+                              "  -3 =: m\n"
+                              "  m =: v.ps =: n\n"
+                              "  ++ v.py =: n\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         /* PKU08 62B to 103B: W1 := m; R := v; W1 PUTBF R.0B,34B,3B; W1 =: n */
         "        w1 putbf r.0,$28,$3\n"
@@ -3033,15 +3022,15 @@ static void t_packed_value_uncut(void)
         "        w1 getbf r.0,$28,$3\n"
         "        w1 + $1\n"
         "        w1 putbf r.0,$28,$3\n"
-        "        w1 =: d_N\n"
-    };
+        "        w1 =: d_N\n"};
     char *as;
 
     expect_program("the uncut value of a packed store", src, want, sizeof want / sizeof want[0]);
     /* and no cut anywhere in the program: neither the mask nor the pair of shifts */
     as = compile("the uncut value of a packed store", src, strlen(src), 1);
     CHECK(as != NULL);
-    if (as) {
+    if (as)
+    {
         CHECK(strstr(as, " and $7") == NULL);
         CHECK(strstr(as, "w sha") == NULL);
     }
@@ -3053,26 +3042,25 @@ static void t_packed_value_uncut(void)
  * its own, eight bytes are kept for a string descriptor, W2 CLR, BYn SFILL descriptor. */
 static void t_fill_bytes(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "BYTES : buf(0:9)\n"
-        "BYTES : one := ' '\n"
-        "BYTES : two(0:1)\n"
-        "INTEGER : i\n"
-        "PROGRAM : main\n"
-        "BYTES : loc(0:0)\n"
-        "INISTACK stack\n"
-        "buf(i) =: one\n"
-        "72 =: two\n"
-        "buf(2) =: loc\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "BYTES : buf(0:9)\n"
+                              "BYTES : one := ' '\n"
+                              "BYTES : two(0:1)\n"
+                              "INTEGER : i\n"
+                              "PROGRAM : main\n"
+                              "BYTES : loc(0:0)\n"
+                              "INISTACK stack\n"
+                              "buf(i) =: one\n"
+                              "72 =: two\n"
+                              "buf(2) =: loc\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         /* BYTES of the module: the descriptor - length, address - is data */
         "        w2 := d_I\n"
         "        by1 := d_BUF(r2)\n"
-        "        by1 =: b.21\n"             /* a byte of its own, right behind loc */
+        "        by1 =: b.21\n" /* a byte of its own, right behind loc */
         "        w2 clr\n"
         "        by1 sfill vd_0\n",
         "vd_0:   .long 1, d_ONE\n",
@@ -3094,15 +3082,17 @@ static void t_fill_bytes(void)
         "        if < go M0",
         "        w2 clr\n"
         "        by1 sfill b.24\n"
-        "M0:\n"
-    };
+        "M0:\n"};
     char *as = compile("fill", src, sizeof src - 1, 1);
     size_t i;
     for (i = 0; as && i < sizeof want / sizeof want[0]; i++)
-        if (!strstr(as, want[i])) {
+    {
+        if (!strstr(as, want[i]))
+        {
             printf("    these lines are missing:\n%s    got:\n%s\n", want[i], as);
             ptest_failed_checks++;
         }
+    }
     free(as);
     /* A value into a whole array that is not BYTES was refused here until 2026-10-13
      * ("not measured"). The listing has been read since (tests/oracle/be WM01 line 32,
@@ -3115,9 +3105,10 @@ static void t_fill_bytes(void)
             "PROGRAM : main\nINISTACK stack\n5 =: ia\nENDROUTINE\nENDMODULE\n";
         char *as2 = compile("fill2", other, sizeof other - 1, 1);
         CHECK(as2 != NULL);
-        if (as2) {
+        if (as2)
+        {
             CHECK(strstr(as2, "        w2 clr\n        w1 := $5\n        w1 sfill vd_") != NULL);
-            CHECK(strstr(as2, ".long 4, d_IA\n") != NULL);      /* 4 elements, the address */
+            CHECK(strstr(as2, ".long 4, d_IA\n") != NULL); /* 4 elements, the address */
         }
         free(as2);
     }
@@ -3126,25 +3117,24 @@ static void t_fill_bytes(void)
 /* Arrays inside records and arrays of records (code-patterns 7.2, probe BE35). */
 static void t_arrays_and_records(void)
 {
-    static const char src[] =
-        "MODULE m\n"
-        "INTEGER ARRAY : stack(0:300)\n"
-        "TYPE rec = RECORD\n"
-        "  INTEGER : a\n"
-        "  INTEGER ARRAY : v(2:5)\n"
-        "ENDRECORD\n"
-        "rec : r1\n"
-        "rec POINTER : rp\n"
-        "INTEGER : x, i\n"
-        "rec ARRAY : ra(1:3)\n"
-        "PROGRAM : main\n"
-        "INISTACK stack\n"
-        "r1.v(i) =: x\n"
-        "rp.v(i) =: x\n"
-        "ra(i).a =: x\n"
-        "ADDR(ra(2)) =: rp\n"
-        "ENDROUTINE\n"
-        "ENDMODULE\n";
+    static const char src[] = "MODULE m\n"
+                              "INTEGER ARRAY : stack(0:300)\n"
+                              "TYPE rec = RECORD\n"
+                              "  INTEGER : a\n"
+                              "  INTEGER ARRAY : v(2:5)\n"
+                              "ENDRECORD\n"
+                              "rec : r1\n"
+                              "rec POINTER : rp\n"
+                              "INTEGER : x, i\n"
+                              "rec ARRAY : ra(1:3)\n"
+                              "PROGRAM : main\n"
+                              "INISTACK stack\n"
+                              "r1.v(i) =: x\n"
+                              "rp.v(i) =: x\n"
+                              "ra(i).a =: x\n"
+                              "ADDR(ra(2)) =: rp\n"
+                              "ENDROUTINE\n"
+                              "ENDMODULE\n";
     static const char *const want[] = {
         /* an array inside a record of the module: v starts 4 bytes in, its lowest
          * index is 2, so index 0 would lie 4 bytes in FRONT of r1 - the address of that
@@ -3175,15 +3165,17 @@ static void t_arrays_and_records(void)
          * the address (probe RC01 line 35: W1 := 100B; BY1 LADDR ra(W1); W1 =: rp) */
         "        w4 := $40\n"
         "        by4 laddr d_RA-20(r4)\n"
-        "        w4 =: d_RP\n"
-    };
+        "        w4 =: d_RP\n"};
     char *as = compile("arrrec", src, sizeof src - 1, 1);
     size_t i;
     for (i = 0; as && i < sizeof want / sizeof want[0]; i++)
-        if (!strstr(as, want[i])) {
+    {
+        if (!strstr(as, want[i]))
+        {
             printf("    these lines are missing:\n%s    got:\n%s\n", want[i], as);
             ptest_failed_checks++;
         }
+    }
     free(as);
 }
 
@@ -3197,14 +3189,13 @@ static void t_arrays_and_records(void)
  * (the real one: B.30B). */
 static void t_using(void)
 {
-    static const char src[] =
-        "MODULE m\nINTEGER ARRAY : stack(0:300)\n"
-        "TYPE prec = RECORD\n  INTEGER : num\n  INTEGER2 : cnt\nENDRECORD\n"
-        "prec : r1\nprec POINTER : pp\n"
-        "PROGRAM : main\nINISTACK stack\n"
-        "USING r1\n11 =: num\n12 =: cnt\nENDUSING\n"
-        "USING pp\n31 =: num\nENDUSING\n"
-        "ENDROUTINE\nENDMODULE\n";
+    static const char src[] = "MODULE m\nINTEGER ARRAY : stack(0:300)\n"
+                              "TYPE prec = RECORD\n  INTEGER : num\n  INTEGER2 : cnt\nENDRECORD\n"
+                              "prec : r1\nprec POINTER : pp\n"
+                              "PROGRAM : main\nINISTACK stack\n"
+                              "USING r1\n11 =: num\n12 =: cnt\nENDUSING\n"
+                              "USING pp\n31 =: num\nENDUSING\n"
+                              "ENDROUTINE\nENDMODULE\n";
     char *as = compile("using", src, strlen(src), 1);
     static const char *const want[] = {
         /* the hidden pointer is in the register it was stored from: offset 0 is
@@ -3223,14 +3214,16 @@ static void t_using(void)
          * register form for the module pointer too, which the real bytes do not have. */
         "        w move d_PP,b.24\n"
         "        r := b.24\n"
-        "        w move $31,r.0\n"
-    };
+        "        w move $31,r.0\n"};
     size_t i;
     for (i = 0; as && i < sizeof want / sizeof want[0]; i++)
-        if (!strstr(as, want[i])) {
+    {
+        if (!strstr(as, want[i]))
+        {
             printf("    USING: these lines are missing:\n%s    got:\n%s\n", want[i], as);
             ptest_failed_checks++;
         }
+    }
     free(as);
 }
 
@@ -3244,22 +3237,23 @@ static void t_using(void)
 static void t_probes_assemble(void)
 {
     static const char *const probes[] = {
-        "lex/LEX22", "lex/LEX34", "lex/LEX42", "exp/EXP01", "exp/EXP10", "gen/GEN04",
-        "be/BE01", "be/BE03", "be/BE05", "be/BE07", "be/BE09", "be/BE10", "be/BE11", "be/BE12",
-        "be/BE13", "be/BE14", "be/BE19", "be/BE20", "be/BE21", "be/BE22", "be/BE23", "be/BE24",
-        "be/BE26", "be/BE27", "be/BE28", "be/BE33", "be/BE35", "gen/GEN22",
-        "exp/USE01", "exp/USE02", "exp/USE06", "pre/MAC13", "pre/MAC16"
-    };
+        "lex/LEX22", "lex/LEX34", "lex/LEX42", "exp/EXP01", "exp/EXP10", "gen/GEN04", "be/BE01",
+        "be/BE03",   "be/BE05",   "be/BE07",   "be/BE09",   "be/BE10",   "be/BE11",   "be/BE12",
+        "be/BE13",   "be/BE14",   "be/BE19",   "be/BE20",   "be/BE21",   "be/BE22",   "be/BE23",
+        "be/BE24",   "be/BE26",   "be/BE27",   "be/BE28",   "be/BE33",   "be/BE35",   "gen/GEN22",
+        "exp/USE01", "exp/USE02", "exp/USE06", "pre/MAC13", "pre/MAC16"};
     char path[1024], cmd[2400];
     size_t i;
 
     if (system("nd500-as --version > /dev/null 2>&1") != 0 &&
-        system("command -v nd500-as > /dev/null 2>&1") != 0) {
+        system("command -v nd500-as > /dev/null 2>&1") != 0)
+    {
         printf("    NOT RUN: nd500-as is not on the PATH - the emitted text was not "
                "assembled\n");
         return;
     }
-    for (i = 0; i < sizeof probes / sizeof probes[0]; i++) {
+    for (i = 0; i < sizeof probes / sizeof probes[0]; i++)
+    {
         char *text, *as;
         size_t len;
         FILE *f;
@@ -3268,20 +3262,27 @@ static void t_probes_assemble(void)
         text = test_read_file(path, &len);
         CHECK(text != NULL);
         if (!text)
+        {
             continue;
+        }
         as = compile(probes[i], text, len, 1);
         free(text);
         if (!as)
+        {
             continue;
+        }
         snprintf(path, sizeof path, "%s/be_nd500_test.s", PLANC_TEST_WORK_DIR);
         f = fopen(path, "wb");
         CHECK(f != NULL);
-        if (f) {
+        if (f)
+        {
             fputs(as, f);
             fclose(f);
-            snprintf(cmd, sizeof cmd, "nd500-as -o '%s/be_nd500_test.o' '%s' > '%s/be_nd500_test.log' 2>&1",
+            snprintf(cmd, sizeof cmd,
+                     "nd500-as -o '%s/be_nd500_test.o' '%s' > '%s/be_nd500_test.log' 2>&1",
                      PLANC_TEST_WORK_DIR, path, PLANC_TEST_WORK_DIR);
-            if (system(cmd) != 0) {
+            if (system(cmd) != 0)
+            {
                 char *log;
                 size_t loglen;
                 snprintf(path, sizeof path, "%s/be_nd500_test.log", PLANC_TEST_WORK_DIR);
@@ -3296,73 +3297,72 @@ static void t_probes_assemble(void)
 }
 
 const ptest_case be_nd500_cases[] = {
-    { "be_nd500.program_frame", t_program_frame },
-    { "be_nd500.data_area", t_data_area },
-    { "be_nd500.store_and_add", t_store_and_add },
-    { "be_nd500.store_chain", t_store_chain },
-    { "be_nd500.change_swaps", t_change_swaps },
-    { "be_nd500.right_side_needs_a_slot", t_right_side_needs_a_slot },
-    { "be_nd500.if_else", t_if_else },
-    { "be_nd500.do_while", t_do_while },
-    { "be_nd500.output_integer", t_output_integer },
-    { "be_nd500.output_text", t_output_text },
-    { "be_nd500.refuses_what_it_cannot_compile", t_refuses_what_it_cannot_compile },
-    { "be_nd500.routine_entry_and_exit", t_routine_entry_and_exit },
-    { "be_nd500.call", t_call },
-    { "be_nd500.write_parameters", t_write_parameters },
-    { "be_nd500.routine_inside_routine", t_routine_inside_routine },
-    { "be_nd500.integer_sizes", t_integer_sizes },
-    { "be_nd500.booleans", t_booleans },
-    { "be_nd500.for", t_for },
-    { "be_nd500.for_limit_read_or_copied", t_for_limit_read_or_copied },
-    { "be_nd500.arrays", t_arrays },
-    { "be_nd500.operators", t_operators },
-    { "be_nd500.handlers_and_text", t_handlers_and_text },
-    { "be_nd500.modules", t_modules },
-    { "be_nd500.link_names", t_link_names },
-    { "be_nd500.pointers_lists_and_array_pointers", t_pointers_lists_and_array_pointers },
-    { "be_nd500.sets", t_sets },
-    { "be_nd500.pointer_stored_through_pointer", t_pointer_stored_through_pointer },
-    { "be_nd500.declared_twice", t_declared_twice },
-    { "be_nd500.limits", t_limits },
-    { "be_nd500.long_name_is_a_limit", t_long_name_is_a_limit },
-    { "be_nd500.sub_arrays_convert_and_standard", t_sub_arrays_convert_and_standard },
-    { "be_nd500.local_subroutine_has_its_own_temporaries",
-      t_local_subroutine_has_its_own_temporaries },
-    { "be_nd500.records_as_parameters", t_records_as_parameters },
-    { "be_nd500.routine_with_its_own_stack", t_routine_with_its_own_stack },
-    { "be_nd500.monitor_call", t_monitor_call },
-    { "be_nd500.monitor_call_array_call", t_monitor_call_array_call },
-    { "be_nd500.in_place_keeps_zero_and_one", t_in_place_keeps_zero_and_one },
-    { "be_nd500.pointer_store_forgets_nothing", t_pointer_store_forgets_nothing },
-    { "be_nd500.handler_words_are_shared", t_handler_words_are_shared },
-    { "be_nd500.incr_value_plain", t_incr_value_plain },
-    { "be_nd500.r_part_result_saved", t_r_part_result_saved },
-    { "be_nd500.new_dispose_no_handler", t_new_dispose_no_handler },
-    { "be_nd500.text_into_bytes_component", t_text_into_bytes_component },
-    { "be_nd500.text_into_part_of_bytes", t_text_into_part_of_bytes },
-    { "be_nd500.start_values_nested", t_start_values_nested },
-    { "be_nd500.succ_force_reverse_list", t_succ_force_reverse_list },
-    { "be_nd500.pointer_steps", t_pointer_steps },
-    { "be_nd500.imported_record_store", t_imported_record_store },
-    { "be_nd500.whole_array_store", t_whole_array_store },
-    { "be_nd500.operator_named_routine", t_operator_named_routine },
-    { "be_nd500.macro_quoted_parameter_after_blank", t_macro_quoted_parameter_after_blank },
-    { "be_nd500.bytes_relation", t_bytes_relation },
-    { "be_nd500.record_relation", t_record_relation },
-    { "be_nd500.input_and_io_value", t_input_and_io_value },
-    { "be_nd500.bytes_row", t_bytes_row },
-    { "be_nd500.for_over_set", t_for_over_set },
-    { "be_nd500.case_all_return_no_ret", t_case_all_return_no_ret },
-    { "be_nd500.packed_value_uncut", t_packed_value_uncut },
-    { "be_nd500.for_enum_reverse_unsigned", t_for_enum_reverse_unsigned },
-    { "be_nd500.fill_bytes", t_fill_bytes },
-    { "be_nd500.arrays_and_records", t_arrays_and_records },
-    { "be_nd500.using", t_using },
-    { "be_nd500.round_eight", t_round_eight },
-    { "be_nd500.no_mask_for_narrow_values", t_no_mask_for_narrow_values },
-    { "be_nd500.store_narrow_whole_register", t_store_narrow_whole_register },
-    { "be_nd500.facts_for_the_host", t_facts_for_the_host },
-    { "be_nd500.probes_assemble_with_nd500_as", t_probes_assemble },
-    { NULL, NULL }
-};
+    {"be_nd500.program_frame", t_program_frame},
+    {"be_nd500.data_area", t_data_area},
+    {"be_nd500.store_and_add", t_store_and_add},
+    {"be_nd500.store_chain", t_store_chain},
+    {"be_nd500.change_swaps", t_change_swaps},
+    {"be_nd500.right_side_needs_a_slot", t_right_side_needs_a_slot},
+    {"be_nd500.if_else", t_if_else},
+    {"be_nd500.do_while", t_do_while},
+    {"be_nd500.output_integer", t_output_integer},
+    {"be_nd500.output_text", t_output_text},
+    {"be_nd500.refuses_what_it_cannot_compile", t_refuses_what_it_cannot_compile},
+    {"be_nd500.routine_entry_and_exit", t_routine_entry_and_exit},
+    {"be_nd500.call", t_call},
+    {"be_nd500.write_parameters", t_write_parameters},
+    {"be_nd500.routine_inside_routine", t_routine_inside_routine},
+    {"be_nd500.integer_sizes", t_integer_sizes},
+    {"be_nd500.booleans", t_booleans},
+    {"be_nd500.for", t_for},
+    {"be_nd500.for_limit_read_or_copied", t_for_limit_read_or_copied},
+    {"be_nd500.arrays", t_arrays},
+    {"be_nd500.operators", t_operators},
+    {"be_nd500.handlers_and_text", t_handlers_and_text},
+    {"be_nd500.modules", t_modules},
+    {"be_nd500.link_names", t_link_names},
+    {"be_nd500.pointers_lists_and_array_pointers", t_pointers_lists_and_array_pointers},
+    {"be_nd500.sets", t_sets},
+    {"be_nd500.pointer_stored_through_pointer", t_pointer_stored_through_pointer},
+    {"be_nd500.declared_twice", t_declared_twice},
+    {"be_nd500.limits", t_limits},
+    {"be_nd500.long_name_is_a_limit", t_long_name_is_a_limit},
+    {"be_nd500.sub_arrays_convert_and_standard", t_sub_arrays_convert_and_standard},
+    {"be_nd500.local_subroutine_has_its_own_temporaries",
+     t_local_subroutine_has_its_own_temporaries},
+    {"be_nd500.records_as_parameters", t_records_as_parameters},
+    {"be_nd500.routine_with_its_own_stack", t_routine_with_its_own_stack},
+    {"be_nd500.monitor_call", t_monitor_call},
+    {"be_nd500.monitor_call_array_call", t_monitor_call_array_call},
+    {"be_nd500.in_place_keeps_zero_and_one", t_in_place_keeps_zero_and_one},
+    {"be_nd500.pointer_store_forgets_nothing", t_pointer_store_forgets_nothing},
+    {"be_nd500.handler_words_are_shared", t_handler_words_are_shared},
+    {"be_nd500.incr_value_plain", t_incr_value_plain},
+    {"be_nd500.r_part_result_saved", t_r_part_result_saved},
+    {"be_nd500.new_dispose_no_handler", t_new_dispose_no_handler},
+    {"be_nd500.text_into_bytes_component", t_text_into_bytes_component},
+    {"be_nd500.text_into_part_of_bytes", t_text_into_part_of_bytes},
+    {"be_nd500.start_values_nested", t_start_values_nested},
+    {"be_nd500.succ_force_reverse_list", t_succ_force_reverse_list},
+    {"be_nd500.pointer_steps", t_pointer_steps},
+    {"be_nd500.imported_record_store", t_imported_record_store},
+    {"be_nd500.whole_array_store", t_whole_array_store},
+    {"be_nd500.operator_named_routine", t_operator_named_routine},
+    {"be_nd500.macro_quoted_parameter_after_blank", t_macro_quoted_parameter_after_blank},
+    {"be_nd500.bytes_relation", t_bytes_relation},
+    {"be_nd500.record_relation", t_record_relation},
+    {"be_nd500.input_and_io_value", t_input_and_io_value},
+    {"be_nd500.bytes_row", t_bytes_row},
+    {"be_nd500.for_over_set", t_for_over_set},
+    {"be_nd500.case_all_return_no_ret", t_case_all_return_no_ret},
+    {"be_nd500.packed_value_uncut", t_packed_value_uncut},
+    {"be_nd500.for_enum_reverse_unsigned", t_for_enum_reverse_unsigned},
+    {"be_nd500.fill_bytes", t_fill_bytes},
+    {"be_nd500.arrays_and_records", t_arrays_and_records},
+    {"be_nd500.using", t_using},
+    {"be_nd500.round_eight", t_round_eight},
+    {"be_nd500.no_mask_for_narrow_values", t_no_mask_for_narrow_values},
+    {"be_nd500.store_narrow_whole_register", t_store_narrow_whole_register},
+    {"be_nd500.facts_for_the_host", t_facts_for_the_host},
+    {"be_nd500.probes_assemble_with_nd500_as", t_probes_assemble},
+    {NULL, NULL}};

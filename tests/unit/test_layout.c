@@ -10,7 +10,11 @@
 
 #include <stdlib.h>
 
-typedef struct { const char *name; unsigned offset, size; } want;
+typedef struct
+{
+    const char *name;
+    unsigned offset, size;
+} want;
 
 static void check_layout_on(const char *folder, const char *probe, int machine, const want *w,
                             size_t nw)
@@ -26,24 +30,34 @@ static void check_layout_on(const char *folder, const char *probe, int machine, 
     text = test_read_file(path, &len);
     CHECK(text != NULL);
     if (!text)
+    {
         return;
+    }
     src = planc_source_from_buffer(probe, text, len);
     memset(&opt, 0, sizeof opt);
     opt.target_machine = machine;
     opt.data_layout = machine;
     res = planc_analyse(src, &opt);
     n = planc_data_count(res);
-    for (i = 0; i < nw; i++) {
+    for (i = 0; i < nw; i++)
+    {
         size_t k;
         planc_data_info d;
         int found = 0;
         for (k = 0; k < n && !found; k++)
+        {
             if (planc_data_get(res, k, &d) && strcmp(d.name, w[i].name) == 0)
+            {
                 found = 1;
-        if (!found) {
+            }
+        }
+        if (!found)
+        {
             printf("    %s: %s has no place\n", probe, w[i].name);
             ptest_failed_checks++;
-        } else if (d.offset != w[i].offset || d.size != w[i].size) {
+        }
+        else if (d.offset != w[i].offset || d.size != w[i].size)
+        {
             printf("    %s: %s at %oB size %u, real compiler %oB size %u\n", probe, w[i].name,
                    (unsigned)d.offset, (unsigned)d.size, w[i].offset, w[i].size);
             ptest_failed_checks++;
@@ -66,18 +80,16 @@ static void check_layout(const char *probe, const want *w, size_t nw)
  *   - an INTEGER RANGE takes the smallest of 1, 2, 4 bytes that holds it (G1 to G8).
  * These are ND-500 sizes. On the ND-100 every simple data-element takes a whole word
  * (docs/be-nd100/nd100-vs-nd500.md); nothing here may be assumed for that target. */
-static void t_simple_types(void)            /* GEN01 */
+static void t_simple_types(void) /* GEN01 */
 {
     static const want w[] = {
-        { "STACK", 0, 1204 }, { "B1", 02264, 1 }, { "W1", 02270, 4 }, { "B2", 02274, 1 },
-        { "H1", 02276, 2 },   { "B3", 02300, 1 }, { "W2", 02304, 4 }, { "B4", 02310, 1 },
-        { "F1", 02314, 4 },   { "B5", 02320, 1 }, { "C1", 02321, 1 }, { "C2", 02322, 1 },
-        { "R1", 02324, 4 },   { "B6", 02330, 1 }, { "R2", 02334, 8 }, { "B7", 02344, 1 },
-        { "E1", 02350, 4 },   { "B8", 02354, 1 }, { "G1", 02355, 1 }, { "G2", 02356, 2 },
-        { "G3", 02360, 4 },   { "G4", 02364, 1 }, { "G5", 02365, 1 }, { "G6", 02366, 2 },
-        { "G7", 02370, 1 },   { "G8", 02372, 2 }, { "B9", 02374, 1 }, { "P1", 02400, 4 },
-        { "B10", 02404, 1 },  { "W3", 02410, 4 }, { "H2", 02414, 2 }
-    };
+        {"STACK", 0, 1204}, {"B1", 02264, 1}, {"W1", 02270, 4}, {"B2", 02274, 1},  {"H1", 02276, 2},
+        {"B3", 02300, 1},   {"W2", 02304, 4}, {"B4", 02310, 1}, {"F1", 02314, 4},  {"B5", 02320, 1},
+        {"C1", 02321, 1},   {"C2", 02322, 1}, {"R1", 02324, 4}, {"B6", 02330, 1},  {"R2", 02334, 8},
+        {"B7", 02344, 1},   {"E1", 02350, 4}, {"B8", 02354, 1}, {"G1", 02355, 1},  {"G2", 02356, 2},
+        {"G3", 02360, 4},   {"G4", 02364, 1}, {"G5", 02365, 1}, {"G6", 02366, 2},  {"G7", 02370, 1},
+        {"G8", 02372, 2},   {"B9", 02374, 1}, {"P1", 02400, 4}, {"B10", 02404, 1}, {"W3", 02410, 4},
+        {"H2", 02414, 2}};
     check_layout("gen/GEN01", w, sizeof w / sizeof w[0]);
 }
 
@@ -95,16 +107,15 @@ static void t_simple_types(void)            /* GEN01 */
  * (1:16) in 3 bytes (docs/tutorial/new-findings.md section D, program ch09/T0903). "No
  * gaps" with a 4-byte BOOLEAN would give 15 for that record, so layout.inc does not
  * give those two numbers; no listing was read for them. */
-static void t_composite_types(void)         /* GEN02 */
+static void t_composite_types(void) /* GEN02 */
 {
     static const want w[] = {
-        { "M1", 02264, 1 },  { "IA", 02270, 12 }, { "M2", 02304, 1 },  { "HA", 02306, 6 },
-        { "BA", 02314, 3 },  { "IB", 02320, 24 }, { "M3", 02350, 1 },  { "BS", 02351, 5 },
-        { "M4", 02356, 1 },  { "BT", 02357, 3 },  { "PR", 02362, 12 }, { "M5", 02376, 1 },
-        { "QR", 02377, 8 },  { "M6", 02407, 1 },  { "WEEK", 02410, 4 }, { "M7", 02414, 1 },
-        { "BIG", 02420, 8 }, { "M8", 02430, 1 },  { "PP", 02434, 4 },  { "AP", 02440, 12 },
-        { "BP", 02454, 12 }, { "M9", 02470, 1 }
-    };
+        {"M1", 02264, 1},  {"IA", 02270, 12}, {"M2", 02304, 1},   {"HA", 02306, 6},
+        {"BA", 02314, 3},  {"IB", 02320, 24}, {"M3", 02350, 1},   {"BS", 02351, 5},
+        {"M4", 02356, 1},  {"BT", 02357, 3},  {"PR", 02362, 12},  {"M5", 02376, 1},
+        {"QR", 02377, 8},  {"M6", 02407, 1},  {"WEEK", 02410, 4}, {"M7", 02414, 1},
+        {"BIG", 02420, 8}, {"M8", 02430, 1},  {"PP", 02434, 4},   {"AP", 02440, 12},
+        {"BP", 02454, 12}, {"M9", 02470, 1}};
     check_layout("gen/GEN02", w, sizeof w / sizeof w[0]);
 }
 
@@ -118,29 +129,24 @@ static void t_packed_records(void)
     /* PKR01: BOOLEAN, a range, BOOLEAN - 3 to 7 bits are one byte, 9 to 11 two, 18 and 19
      * three (listing lines 71 to 83) */
     static const want w1[] = {
-        { "VA", 02264, 1 }, { "VB", 02265, 1 }, { "VC", 02266, 1 }, { "VD", 02267, 1 },
-        { "VE", 02270, 1 }, { "VF", 02271, 1 }, { "VG", 02272, 1 }, { "VH", 02273, 1 },
-        { "VI", 02274, 2 }, { "VJ", 02276, 2 }, { "VK", 02300, 2 }, { "VL", 02302, 3 },
-        { "VM", 02305, 3 }
-    };
+        {"VA", 02264, 1}, {"VB", 02265, 1}, {"VC", 02266, 1}, {"VD", 02267, 1}, {"VE", 02270, 1},
+        {"VF", 02271, 1}, {"VG", 02272, 1}, {"VH", 02273, 1}, {"VI", 02274, 2}, {"VJ", 02276, 2},
+        {"VK", 02300, 2}, {"VL", 02302, 3}, {"VM", 02305, 3}};
     /* PKR04: a new pack word at the next byte (VA, VC, VL), a full word (VB), plain bytes
      * (VD, VK), BYTES, a packed record, a record, an INTEGER ARRAY, a row of bits and a
      * pointer inside (VE to VJ) - listing lines 92 to 103 */
-    static const want w4[] = {
-        { "VA", 02274, 6 },  { "VB", 02302, 5 },  { "VC", 02307, 6 }, { "VD", 02315, 9 },
-        { "VE", 02326, 5 },  { "VF", 02333, 3 },  { "VG", 02336, 10 }, { "VH", 02350, 10 },
-        { "VI", 02362, 4 },  { "VJ", 02366, 6 },  { "VK", 02374, 7 }, { "VL", 02403, 6 }
-    };
+    static const want w4[] = {{"VA", 02274, 6},  {"VB", 02302, 5},  {"VC", 02307, 6},
+                              {"VD", 02315, 9},  {"VE", 02326, 5},  {"VF", 02333, 3},
+                              {"VG", 02336, 10}, {"VH", 02350, 10}, {"VI", 02362, 4},
+                              {"VJ", 02366, 6},  {"VK", 02374, 7},  {"VL", 02403, 6}};
     check_layout("dcl/PKR01", w1, sizeof w1 / sizeof w1[0]);
     check_layout("dcl/PKR04", w4, sizeof w4 / sizeof w4[0]);
 }
 
-static void t_packed_arrays(void)           /* PKA01, listing lines 5 to 12 */
+static void t_packed_arrays(void) /* PKA01, listing lines 5 to 12 */
 {
     static const want w[] = {
-        { "PA", 03124, 2 }, { "PB", 03126, 3 }, { "PD", 03131, 2 }, { "PE", 03133, 2 },
-        { "PI", 03135, 1 }
-    };
+        {"PA", 03124, 2}, {"PB", 03126, 3}, {"PD", 03131, 2}, {"PE", 03133, 2}, {"PI", 03135, 1}};
     check_layout("be/PKA01", w, sizeof w / sizeof w[0]);
 }
 
@@ -149,11 +155,9 @@ static void t_packed_arrays(void)           /* PKA01, listing lines 5 to 12 */
  * module starting on a word. The places in the real object were not compared. */
 static void t_packed_nd100(void)
 {
-    static const want w[] = {
-        { "VA", 606, 2 }, { "VB", 608, 8 },  { "VC", 616, 4 },  { "VD", 620, 4 },
-        { "VE", 624, 6 }, { "VF", 630, 12 }, { "PA", 642, 2 },  { "PB", 644, 4 },
-        { "PC", 648, 16 }, { "PD", 664, 2 }
-    };
+    static const want w[] = {{"VA", 606, 2},  {"VB", 608, 8},  {"VC", 616, 4}, {"VD", 620, 4},
+                             {"VE", 624, 6},  {"VF", 630, 12}, {"PA", 642, 2}, {"PB", 644, 4},
+                             {"PC", 648, 16}, {"PD", 664, 2}};
     check_layout_on("oracle100", "PKL1", 100, w, sizeof w / sizeof w[0]);
 }
 
@@ -170,15 +174,17 @@ static void t_packed_nd100(void)
  *     landed in.
  * `placed` 0 is not used here; the equivalences have a case of their own below.
  */
-typedef struct {
+typedef struct
+{
     const char *data, *component;
     unsigned offset, size, bit_first, bit_width;
 } want_component;
 
-typedef struct {
+typedef struct
+{
     const char *data;
     int index;
-    unsigned byte, bit;     /* the byte from the start of the array, the bit from its top */
+    unsigned byte, bit; /* the byte from the start of the array, the bit from its top */
 } want_element;
 
 static planc_result *analyse_probe(const char *folder, const char *probe, int machine,
@@ -192,7 +198,9 @@ static planc_result *analyse_probe(const char *folder, const char *probe, int ma
     *text = test_read_file(path, &len);
     CHECK(*text != NULL);
     if (!*text)
+    {
         return NULL;
+    }
     *src = planc_source_from_buffer(probe, *text, len);
     memset(&opt, 0, sizeof opt);
     opt.target_machine = machine;
@@ -201,8 +209,7 @@ static planc_result *analyse_probe(const char *folder, const char *probe, int ma
 }
 
 static void check_components(const char *folder, const char *probe, int machine,
-                             const want_component *w, size_t nw, const want_element *e,
-                             size_t ne)
+                             const want_component *w, size_t nw, const want_element *e, size_t ne)
 {
     planc_source *src = NULL;
     char *text = NULL;
@@ -210,30 +217,41 @@ static void check_components(const char *folder, const char *probe, int machine,
     size_t i;
 
     if (!res)
+    {
         return;
-    for (i = 0; i < nw; i++) {
+    }
+    for (i = 0; i < nw; i++)
+    {
         planc_component_info c;
-        if (!planc_component_get(res, w[i].data, w[i].component, &c) || !c.placed) {
+        if (!planc_component_get(res, w[i].data, w[i].component, &c) || !c.placed)
+        {
             printf("    %s: %s.%s has no place\n", probe, w[i].data, w[i].component);
             ptest_failed_checks++;
-        } else if (c.offset != w[i].offset || c.size != w[i].size ||
-                   c.bit_first != w[i].bit_first || c.bit_width != w[i].bit_width) {
+        }
+        else if (c.offset != w[i].offset || c.size != w[i].size || c.bit_first != w[i].bit_first ||
+                 c.bit_width != w[i].bit_width)
+        {
             printf("    %s: %s.%s at %u size %u bit %oB width %u, measured %u size %u bit %oB "
-                   "width %u\n", probe, w[i].data, w[i].component, (unsigned)c.offset,
-                   (unsigned)c.size, c.bit_first, c.bit_width, w[i].offset, w[i].size,
-                   w[i].bit_first, w[i].bit_width);
+                   "width %u\n",
+                   probe, w[i].data, w[i].component, (unsigned)c.offset, (unsigned)c.size,
+                   c.bit_first, c.bit_width, w[i].offset, w[i].size, w[i].bit_first,
+                   w[i].bit_width);
             ptest_failed_checks++;
         }
     }
-    for (i = 0; i < ne; i++) {
+    for (i = 0; i < ne; i++)
+    {
         uint32_t byte = 0;
         unsigned bit = 0;
-        if (!planc_bit_element_get(res, e[i].data, e[i].index, &byte, &bit)) {
+        if (!planc_bit_element_get(res, e[i].data, e[i].index, &byte, &bit))
+        {
             printf("    %s: %s(%d) has no place\n", probe, e[i].data, e[i].index);
             ptest_failed_checks++;
-        } else if (byte != e[i].byte || bit != e[i].bit) {
-            printf("    %s: %s(%d) in byte %u bit %u, measured byte %u bit %u\n", probe,
-                   e[i].data, e[i].index, (unsigned)byte, bit, e[i].byte, e[i].bit);
+        }
+        else if (byte != e[i].byte || bit != e[i].bit)
+        {
+            printf("    %s: %s(%d) in byte %u bit %u, measured byte %u bit %u\n", probe, e[i].data,
+                   e[i].index, (unsigned)byte, bit, e[i].byte, e[i].bit);
             ptest_failed_checks++;
         }
     }
@@ -246,43 +264,52 @@ static void check_components(const char *folder, const char *probe, int machine,
  * the bit numbers are those of the real GETBF / PUTBF / GETBI / PUTBI operands. */
 static void t_packed_components_nd500(void)
 {
-    static const want_component w6[] = {
-        { "V", "PZ", 0, 4, 037, 1 }, { "V", "PY", 0, 4, 034, 3 }, { "V", "PS", 0, 4, 030, 4 },
-        { "V", "PW", 0, 4, 016, 012 }, { "V", "PQ", 0, 4, 015, 1 }
-    };
-    static const want_component w7[] = {
-        { "V", "PZ", 0, 4, 037, 1 }, { "V", "PY", 0, 4, 034, 3 }, { "V", "PS", 0, 4, 030, 4 },
-        { "V", "PC", 0, 4, 027, 1 }, { "V", "PW", 0, 4, 014, 013 }, { "V", "PI", 0, 4, 04, 010 }
-    };
+    static const want_component w6[] = {{"V", "PZ", 0, 4, 037, 1},
+                                        {"V", "PY", 0, 4, 034, 3},
+                                        {"V", "PS", 0, 4, 030, 4},
+                                        {"V", "PW", 0, 4, 016, 012},
+                                        {"V", "PQ", 0, 4, 015, 1}};
+    static const want_component w7[] = {{"V", "PZ", 0, 4, 037, 1},   {"V", "PY", 0, 4, 034, 3},
+                                        {"V", "PS", 0, 4, 030, 4},   {"V", "PC", 0, 4, 027, 1},
+                                        {"V", "PW", 0, 4, 014, 013}, {"V", "PI", 0, 4, 04, 010}};
     /* PKR04 (section 3 and 4): a new pack word at the next byte, a word that is full,
      * components reached as plain bytes (width 0), what follows BYTES and a pointer */
     static const want_component w4[] = {
-        { "VA", "A1", 0, 4, 014, 024 }, { "VA", "A2", 3, 2, 0, 0 },
-        { "VA", "A3", 3, 4, 017, 1 },   { "VA", "A4", 3, 4, 016, 1 },
-        { "VB", "B2", 0, 4, 0, 014 },   { "VB", "B3", 4, 4, 037, 1 },
-        { "VC", "C2", 3, 4, 014, 024 }, { "VC", "C3", 3, 4, 013, 1 },
-        { "VD", "D1", 0, 1, 0, 0 },     { "VD", "D2", 1, 1, 0, 0 },
-        { "VD", "D3", 2, 1, 0, 0 },     { "VD", "D4", 3, 1, 0, 0 },
-        { "VD", "D5", 4, 2, 0, 0 },     { "VD", "D6", 6, 2, 0, 0 },
-        { "VD", "D7", 8, 4, 037, 1 },
-        { "VE", "E2", 1, 3, 0, 0 },     { "VE", "E3", 4, 4, 037, 1 },
-        { "VJ", "J2", 1, 4, 0, 0 },     { "VJ", "J3", 5, 4, 037, 1 },
-        { "VK", "K1", 0, 1, 0, 0 },     { "VK", "K2", 1, 2, 0, 0 },
-        { "VK", "K3", 3, 1, 0, 0 },     { "VK", "K4", 4, 2, 0, 0 },
+        {"VA", "A1", 0, 4, 014, 024},
+        {"VA", "A2", 3, 2, 0, 0},
+        {"VA", "A3", 3, 4, 017, 1},
+        {"VA", "A4", 3, 4, 016, 1},
+        {"VB", "B2", 0, 4, 0, 014},
+        {"VB", "B3", 4, 4, 037, 1},
+        {"VC", "C2", 3, 4, 014, 024},
+        {"VC", "C3", 3, 4, 013, 1},
+        {"VD", "D1", 0, 1, 0, 0},
+        {"VD", "D2", 1, 1, 0, 0},
+        {"VD", "D3", 2, 1, 0, 0},
+        {"VD", "D4", 3, 1, 0, 0},
+        {"VD", "D5", 4, 2, 0, 0},
+        {"VD", "D6", 6, 2, 0, 0},
+        {"VD", "D7", 8, 4, 037, 1},
+        {"VE", "E2", 1, 3, 0, 0},
+        {"VE", "E3", 4, 4, 037, 1},
+        {"VJ", "J2", 1, 4, 0, 0},
+        {"VJ", "J3", 5, 4, 037, 1},
+        {"VK", "K1", 0, 1, 0, 0},
+        {"VK", "K2", 1, 2, 0, 0},
+        {"VK", "K3", 3, 1, 0, 0},
+        {"VK", "K4", 4, 2, 0, 0},
         /* the BOOLEAN behind INTEGER1, INTEGER2, INTEGER1, INTEGER2 lies in the pack
          * word the last INTEGER2 started, at byte 4: W2 PUTBI R.4B:S,17B (listing 1612B) -
          * the top bit of byte 6 */
-        { "VK", "K5", 4, 4, 017, 1 }
-    };
+        {"VK", "K5", 4, 4, 017, 1}};
     /* PKW03 (section 9): a negative lowest value and a highest value with more binary
      * digits - one bit more than the digits of the highest value. (-1:3) 3 bits,
      * (-100:128) 9, (-1:32768) 17; the BOOLEAN behind each lies right under it. The real
      * object of PKW03 holds these numbers (tests/bytes/MATCH). */
     static const want_component w3[] = {
-        { "R00", "B00", 0, 4, 034, 3 },   { "R00", "C00", 0, 4, 033, 1 },
-        { "R15", "B15", 0, 4, 026, 011 }, { "R15", "C15", 0, 4, 025, 1 },
-        { "R19", "B19", 0, 4, 016, 021 }, { "R19", "C19", 0, 4, 015, 1 }
-    };
+        {"R00", "B00", 0, 4, 034, 3},   {"R00", "C00", 0, 4, 033, 1},
+        {"R15", "B15", 0, 4, 026, 011}, {"R15", "C15", 0, 4, 025, 1},
+        {"R19", "B19", 0, 4, 016, 021}, {"R19", "C19", 0, 4, 015, 1}};
     check_components("oracle", "dcl/PKW03", 500, w3, sizeof w3 / sizeof w3[0], NULL, 0);
     check_components("oracle", "be/PKR06", 500, w6, sizeof w6 / sizeof w6[0], NULL, 0);
     check_components("oracle", "be/PKR07", 500, w7, sizeof w7 / sizeof w7[0], NULL, 0);
@@ -294,11 +321,9 @@ static void t_packed_components_nd500(void)
  * pd(7) of (-8:7) 129 and 1. */
 static void t_packed_elements_nd500(void)
 {
-    static const want_element e[] = {
-        { "PA", 3, 0, 3 }, { "PA", 15, 1, 7 }, { "PA", 0, 0, 0 },
-        { "PB", 1, 0, 1 }, { "PB", 7, 0, 7 }, { "PB", 16, 2, 0 },
-        { "PD", -8, 0, 0 }, { "PD", -1, 0, 7 }, { "PD", 7, 1, 7 }
-    };
+    static const want_element e[] = {{"PA", 3, 0, 3},  {"PA", 15, 1, 7}, {"PA", 0, 0, 0},
+                                     {"PB", 1, 0, 1},  {"PB", 7, 0, 7},  {"PB", 16, 2, 0},
+                                     {"PD", -8, 0, 0}, {"PD", -1, 0, 7}, {"PD", 7, 1, 7}};
     check_components("oracle", "be/PKA01", 500, NULL, 0, e, sizeof e / sizeof e[0]);
 }
 
@@ -316,22 +341,18 @@ static void t_packed_elements_nd500(void)
 static void t_packed_components_nd100(void)
 {
     static const want_component w[] = {
-        { "VA", "A1", 0, 2, 15, 1 }, { "VA", "A2", 0, 2, 12, 3 }, { "VA", "A3", 0, 2, 8, 4 },
-        { "VA", "A4", 0, 2, 7, 1 },
-        { "VB", "B1", 0, 2, 12, 4 }, { "VB", "B2", 0, 2, 4, 8 }, { "VB", "B3", 0, 2, 3, 1 },
-        { "VB", "B4", 0, 2, 1, 2 },  { "VB", "B5", 2, 5, 0, 0 },
-        { "VC", "C1", 0, 2, 8, 8 },  { "VC", "C2", 0, 2, 0, 8 }, { "VC", "C3", 2, 2, 8, 8 },
-        { "VC", "C4", 2, 2, 0, 8 },  { "VC", "C5", 0, 2, 0, 0 }, { "VC", "C6", 2, 2, 0, 0 },
-        { "VC", "C7", 0, 4, 0, 0 },
-        { "VD", "D1", 0, 2, 4, 12 }, { "VD", "D2", 2, 2, 8, 8 }, { "VD", "D3", 2, 2, 7, 1 },
-        { "VE", "E1", 0, 2, 8, 8 },  { "VE", "E2", 2, 2, 0, 0 }, { "VE", "E3", 4, 2, 8, 8 },
-        { "VE", "E4", 4, 2, 7, 1 },  { "VE", "E5", 4, 2, 6, 1 }, { "VE", "E6", 4, 2, 3, 3 },
-        { "VF", "F1", 0, 2, 15, 1 }, { "VF", "F2", 2, 2, 0, 0 }, { "VF", "F3", 4, 2, 15, 1 },
-        { "VF", "F4", 6, 4, 0, 0 },  { "VF", "F5", 10, 2, 15, 1 }
-    };
+        {"VA", "A1", 0, 2, 15, 1}, {"VA", "A2", 0, 2, 12, 3}, {"VA", "A3", 0, 2, 8, 4},
+        {"VA", "A4", 0, 2, 7, 1},  {"VB", "B1", 0, 2, 12, 4}, {"VB", "B2", 0, 2, 4, 8},
+        {"VB", "B3", 0, 2, 3, 1},  {"VB", "B4", 0, 2, 1, 2},  {"VB", "B5", 2, 5, 0, 0},
+        {"VC", "C1", 0, 2, 8, 8},  {"VC", "C2", 0, 2, 0, 8},  {"VC", "C3", 2, 2, 8, 8},
+        {"VC", "C4", 2, 2, 0, 8},  {"VC", "C5", 0, 2, 0, 0},  {"VC", "C6", 2, 2, 0, 0},
+        {"VC", "C7", 0, 4, 0, 0},  {"VD", "D1", 0, 2, 4, 12}, {"VD", "D2", 2, 2, 8, 8},
+        {"VD", "D3", 2, 2, 7, 1},  {"VE", "E1", 0, 2, 8, 8},  {"VE", "E2", 2, 2, 0, 0},
+        {"VE", "E3", 4, 2, 8, 8},  {"VE", "E4", 4, 2, 7, 1},  {"VE", "E5", 4, 2, 6, 1},
+        {"VE", "E6", 4, 2, 3, 3},  {"VF", "F1", 0, 2, 15, 1}, {"VF", "F2", 2, 2, 0, 0},
+        {"VF", "F3", 4, 2, 15, 1}, {"VF", "F4", 6, 4, 0, 0},  {"VF", "F5", 10, 2, 15, 1}};
     static const want_element e[] = {
-        { "PA", 3, 0, 3 }, { "PA", 15, 1, 7 }, { "PB", 1, 0, 1 }, { "PB", 16, 2, 0 }
-    };
+        {"PA", 3, 0, 3}, {"PA", 15, 1, 7}, {"PB", 1, 0, 1}, {"PB", 16, 2, 0}};
     check_components("oracle100", "PKL1", 100, w, sizeof w / sizeof w[0], e,
                      sizeof e / sizeof e[0]);
 }
@@ -351,35 +372,35 @@ static void t_packed_components_nd100(void)
  * docs/be-nd500/byte-differences.md 33). */
 static void t_packed_equivalence_nd500(void)
 {
-    static const char text[] =
-        "MODULE m\n"
-        "TYPE uc = INTEGER RANGE (0:255)\n"
-        "TYPE us = INTEGER RANGE (0:65535)\n"
-        "TYPE ul = INTEGER RANGE (0:37777777777B)\n"
-        "TYPE eight = RECORD PACKED\n"
-        "  uc : b1, b2, b3, b4, b5, b6, b7, b8\n"
-        "  us : wa = b1\n"
-        "  us : wc = b3\n"
-        "  us : we = b5\n"
-        "  ul : la = b1\n"
-        "  ul : lc = b3\n"
-        "  ul : lf = b6\n"
-        "ENDRECORD\n"
-        "eight : v\n"
-        "ENDMODULE\n";
+    static const char text[] = "MODULE m\n"
+                               "TYPE uc = INTEGER RANGE (0:255)\n"
+                               "TYPE us = INTEGER RANGE (0:65535)\n"
+                               "TYPE ul = INTEGER RANGE (0:37777777777B)\n"
+                               "TYPE eight = RECORD PACKED\n"
+                               "  uc : b1, b2, b3, b4, b5, b6, b7, b8\n"
+                               "  us : wa = b1\n"
+                               "  us : wc = b3\n"
+                               "  us : we = b5\n"
+                               "  ul : la = b1\n"
+                               "  ul : lc = b3\n"
+                               "  ul : lf = b6\n"
+                               "ENDRECORD\n"
+                               "eight : v\n"
+                               "ENDMODULE\n";
     /* PKR08: wa bytes -1..0, wc bytes 1..2; PKR10: we H2 := R.3B, lf W2 := R.4B;
      * PKR09: la and lc both the first word */
-    static const struct { const char *name; uint32_t offset, size; } want[] = {
-        { "WA", 0xFFFFFFFFu, 2 }, { "WC", 1, 2 }, { "WE", 3, 2 },
-        { "LA", 0, 4 }, { "LC", 0, 4 }, { "LF", 4, 4 }
-    };
+    static const struct
+    {
+        const char *name;
+        uint32_t offset, size;
+    } want[] = {{"WA", 0xFFFFFFFFu, 2}, {"WC", 1, 2}, {"WE", 3, 2},
+                {"LA", 0, 4},           {"LC", 0, 4}, {"LF", 4, 4}};
     /* PKR11: over an INTEGER4 and an INTEGER2 the narrower one is the LOW end
      * (H2 := R.2B, R.6B; BY2 := R.3B, R.7B; BY3 := R.13B; BY2 := R.11B) */
-    static const want_component w11[] = {
-        { "R", "X1", 2, 2, 0, 0 },  { "R", "X2", 6, 2, 0, 0 },  { "R", "Y1", 3, 1, 0, 0 },
-        { "R", "Y2", 7, 1, 0, 0 },  { "R", "S2", 6, 2, 0, 0 },  { "R", "S1", 11, 1, 0, 0 },
-        { "R", "Z1", 9, 1, 0, 0 }
-    };
+    static const want_component w11[] = {{"R", "X1", 2, 2, 0, 0}, {"R", "X2", 6, 2, 0, 0},
+                                         {"R", "Y1", 3, 1, 0, 0}, {"R", "Y2", 7, 1, 0, 0},
+                                         {"R", "S2", 6, 2, 0, 0}, {"R", "S1", 11, 1, 0, 0},
+                                         {"R", "Z1", 9, 1, 0, 0}};
     planc_options opt;
     planc_source *src = planc_source_from_buffer("eqv", text, sizeof text - 1);
     planc_result *res;
@@ -390,12 +411,16 @@ static void t_packed_equivalence_nd500(void)
     opt.data_layout = 500;
     res = planc_analyse(src, &opt);
     CHECK(res != NULL);
-    for (i = 0; res && i < sizeof want / sizeof want[0]; i++) {
+    for (i = 0; res && i < sizeof want / sizeof want[0]; i++)
+    {
         planc_component_info c;
-        if (!planc_component_get(res, "V", want[i].name, &c) || !c.placed) {
+        if (!planc_component_get(res, "V", want[i].name, &c) || !c.placed)
+        {
             printf("    V.%s has no place\n", want[i].name);
             ptest_failed_checks++;
-        } else if (c.offset != want[i].offset || c.size != want[i].size || c.bit_width != 0) {
+        }
+        else if (c.offset != want[i].offset || c.size != want[i].size || c.bit_width != 0)
+        {
             printf("    V.%s at %ld size %u width %u, measured %ld size %u\n", want[i].name,
                    (long)(int32_t)c.offset, (unsigned)c.size, c.bit_width,
                    (long)(int32_t)want[i].offset, (unsigned)want[i].size);
@@ -409,11 +434,9 @@ static void t_packed_equivalence_nd500(void)
 
 static void t_packed_elements_nd100(void)
 {
-    static const want_element e[] = {
-        { "PD", 8, 1, 0 },  { "PD", 15, 1, 7 },
-        { "PE", 5, 0, 5 },  { "PE", 16, 2, 0 }, { "PE", 20, 2, 4 },
-        { "PG", 17, 0, 1 }, { "PG", 32, 2, 0 }, { "PG", 40, 3, 0 }
-    };
+    static const want_element e[] = {{"PD", 8, 1, 0},  {"PD", 15, 1, 7}, {"PE", 5, 0, 5},
+                                     {"PE", 16, 2, 0}, {"PE", 20, 2, 4}, {"PG", 17, 0, 1},
+                                     {"PG", 32, 2, 0}, {"PG", 40, 3, 0}};
     check_components("oracle100", "PKM9", 100, NULL, 0, e, sizeof e / sizeof e[0]);
 }
 
@@ -426,25 +449,22 @@ static void t_packed_elements_nd100(void)
  * and the unused byte. */
 static void t_bytes_odd_lowest_index_nd100(void)
 {
-    static const want w[] = {
-        { "M1", 602, 2 }, { "B1", 604, 5 },  { "M2", 610, 2 }, { "B6", 612, 4 },
-        { "M3", 616, 2 }, { "C2", 618, 13 }, { "M4", 632, 2 }, { "C3", 634, 7 },
-        { "M5", 642, 2 }, { "B7", 644, 6 },  { "M6", 650, 2 }
-    };
+    static const want w[] = {{"M1", 602, 2}, {"B1", 604, 5},  {"M2", 610, 2}, {"B6", 612, 4},
+                             {"M3", 616, 2}, {"C2", 618, 13}, {"M4", 632, 2}, {"C3", 634, 7},
+                             {"M5", 642, 2}, {"B7", 644, 6},  {"M6", 650, 2}};
     check_layout_on("oracle100", "DA10", 100, w, sizeof w / sizeof w[0]);
 }
 
 const ptest_case layout_cases[] = {
-    { "layout.simple_types_lie_where_planc500_puts_them", t_simple_types },
-    { "layout.arrays_records_sets_pointers", t_composite_types },
-    { "layout.packed_records_nd500", t_packed_records },
-    { "layout.packed_boolean_arrays_nd500", t_packed_arrays },
-    { "layout.packed_nd100", t_packed_nd100 },
-    { "layout.packed_components_nd500", t_packed_components_nd500 },
-    { "layout.packed_elements_nd500", t_packed_elements_nd500 },
-    { "layout.packed_equivalence_nd500", t_packed_equivalence_nd500 },
-    { "layout.packed_components_and_elements_nd100", t_packed_components_nd100 },
-    { "layout.packed_elements_nd100_lowest_index_inside_a_word", t_packed_elements_nd100 },
-    { "layout.bytes_with_an_odd_lowest_index_nd100", t_bytes_odd_lowest_index_nd100 },
-    { NULL, NULL }
-};
+    {"layout.simple_types_lie_where_planc500_puts_them", t_simple_types},
+    {"layout.arrays_records_sets_pointers", t_composite_types},
+    {"layout.packed_records_nd500", t_packed_records},
+    {"layout.packed_boolean_arrays_nd500", t_packed_arrays},
+    {"layout.packed_nd100", t_packed_nd100},
+    {"layout.packed_components_nd500", t_packed_components_nd500},
+    {"layout.packed_elements_nd500", t_packed_elements_nd500},
+    {"layout.packed_equivalence_nd500", t_packed_equivalence_nd500},
+    {"layout.packed_components_and_elements_nd100", t_packed_components_nd100},
+    {"layout.packed_elements_nd100_lowest_index_inside_a_word", t_packed_elements_nd100},
+    {"layout.bytes_with_an_odd_lowest_index_nd100", t_bytes_odd_lowest_index_nd100},
+    {NULL, NULL}};

@@ -41,39 +41,48 @@ static int header_is(const char *line, const char *name)
 {
     size_t i;
 
-    for (i = 0; name[i]; i++) {
+    for (i = 0; name[i]; i++)
+    {
         char a = line[i], b = name[i];
         if (a >= 'A' && a <= 'Z')
+        {
             a = (char)(a - 'A' + 'a');
+        }
         if (b >= 'A' && b <= 'Z')
+        {
             b = (char)(b - 'A' + 'a');
+        }
         if (a != b)
+        {
             return 0;
+        }
     }
     return line[i] == ':';
 }
 
-int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len,
-                   const char **error)
+int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len, const char **error)
 {
-    char          line[MAX_HEADER_LINE];
+    char line[MAX_HEADER_LINE];
     unsigned long length = 0;
-    int           have_length = 0, bad = 0;
-    const char   *why = NULL;
-    char         *buf;
-    size_t        i;
+    int have_length = 0, bad = 0;
+    const char *why = NULL;
+    char *buf;
+    size_t i;
 
     *body = NULL;
-    *len  = 0;
+    *len = 0;
 
     /* The header lines, up to the empty one. */
-    for (;;) {
+    for (;;)
+    {
         size_t n = 0;
-        int    c, too_long = 0;
+        int c, too_long = 0;
 
-        for (;;) {
+        for (;;)
+        {
             c = read(user);
-            if (c < 0) {
+            if (c < 0)
+            {
                 /* The end of the input. Between two frames that is the normal end;
                  * inside a header there is nobody left to tell, so it is the end too.
                  * main.c then leaves with status 1 unless "exit" came before: an
@@ -81,94 +90,131 @@ int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len,
                 return LSP_FRAME_END;
             }
             if (c == '\n')
+            {
                 break;
+            }
             if (n + 1 < sizeof line)
+            {
                 line[n++] = (char)c;
+            }
             else
+            {
                 too_long = 1;
+            }
         }
         if (n > 0 && line[n - 1] == '\r')
+        {
             n--;
+        }
         line[n] = 0;
-        if (too_long) {
+        if (too_long)
+        {
             bad = 1;
             why = "a header line is too long";
             continue;
         }
         if (n == 0)
-            break;                              /* the empty line: the header is over */
-        if (header_is(line, "Content-Length")) {
-            const char   *p = line + strlen("Content-Length:");
+        {
+            break; /* the empty line: the header is over */
+        }
+        if (header_is(line, "Content-Length"))
+        {
+            const char *p = line + strlen("Content-Length:");
             unsigned long v = 0;
-            int           digits = 0;
+            int digits = 0;
 
             while (*p == ' ' || *p == '\t')
+            {
                 p++;
-            for (; *p >= '0' && *p <= '9'; p++) {
-                if (v > (unsigned long)-1 / 10 - 1) {
-                    digits = 0;                 /* too large to hold: not a usable number */
+            }
+            for (; *p >= '0' && *p <= '9'; p++)
+            {
+                if (v > (unsigned long)-1 / 10 - 1)
+                {
+                    digits = 0; /* too large to hold: not a usable number */
                     break;
                 }
                 v = v * 10 + (unsigned long)(*p - '0');
                 digits++;
             }
             while (*p == ' ' || *p == '\t')
+            {
                 p++;
-            if (digits == 0 || *p != 0) {
+            }
+            if (digits == 0 || *p != 0)
+            {
                 bad = 1;
                 why = "Content-Length is not a number";
-            } else {
-                length      = v;
+            }
+            else
+            {
+                length = v;
                 have_length = 1;
             }
-        } else if (strchr(line, ':') == NULL) {
+        }
+        else if (strchr(line, ':') == NULL)
+        {
             bad = 1;
             why = "a header line has no colon";
         }
         /* Any other header (Content-Type) is ignored. */
     }
 
-    if (bad) {
+    if (bad)
+    {
         /* The length of the body is not known, so the body cannot be stepped over.
          * Whatever follows is read as the next header and refused in its turn until
          * a real header comes. */
         *error = why;
         return LSP_FRAME_BAD;
     }
-    if (!have_length) {
+    if (!have_length)
+    {
         *error = "the header has no Content-Length";
         return LSP_FRAME_BAD;
     }
-    if (length > LSP_MAX_BODY) {
+    if (length > LSP_MAX_BODY)
+    {
         /* Too large to keep, but the length is known: step over the body so that the
          * next frame is read from the right place. */
         unsigned long k;
         for (k = 0; k < length; k++)
+        {
             if (read(user) < 0)
+            {
                 return LSP_FRAME_END;
+            }
+        }
         *error = "the message is larger than this server takes";
         return LSP_FRAME_BAD;
     }
 
     buf = (char *)malloc((size_t)length + 1);
-    if (buf == NULL) {
+    if (buf == NULL)
+    {
         unsigned long k;
         for (k = 0; k < length; k++)
+        {
             if (read(user) < 0)
+            {
                 return LSP_FRAME_END;
+            }
+        }
         *error = "out of memory";
         return LSP_FRAME_BAD;
     }
-    for (i = 0; i < (size_t)length; i++) {
+    for (i = 0; i < (size_t)length; i++)
+    {
         int c = read(user);
-        if (c < 0) {
-            free(buf);                          /* the input ended inside the body */
+        if (c < 0)
+        {
+            free(buf); /* the input ended inside the body */
             return LSP_FRAME_END;
         }
         buf[i] = (char)c;
     }
     buf[i] = 0;
     *body = buf;
-    *len  = (size_t)length;
+    *len = (size_t)length;
     return LSP_FRAME_OK;
 }

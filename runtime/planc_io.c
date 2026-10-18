@@ -41,7 +41,7 @@
  *   wrong or missing.
  */
 #include "planc_rt.h"
-#include "planc_mon_ndmon.h"           /* planc_mon_inbyte: #INBYT reads with monitor call 1B */
+#include "planc_mon_ndmon.h" /* planc_mon_inbyte: #INBYT reads with monitor call 1B */
 
 #include <stdio.h>
 
@@ -51,21 +51,31 @@ static int pending_cr;
 static void put(uint8_t byte)
 {
     if (sink)
+    {
         sink(byte);
+    }
     else
+    {
         putc(byte, stdout);
+    }
 }
 
-void planc_terminal_sink(void (*s)(uint8_t byte)) { sink = s; }
+void planc_terminal_sink(void (*s)(uint8_t byte))
+{
+    sink = s;
+}
 
 void planc_terminal_flush(void)
 {
-    if (pending_cr) {
+    if (pending_cr)
+    {
         pending_cr = 0;
         put(0x0D);
     }
     if (!sink)
+    {
         fflush(stdout);
+    }
 }
 
 /*
@@ -90,7 +100,8 @@ void planc_terminal_flush(void)
 void planc_outbt(uint32_t device, uint32_t byte)
 {
     uint8_t c = (uint8_t)(byte & 0xFFu);
-    if (device != 1u) {
+    if (device != 1u)
+    {
         /* Another device: the real #OUTBYT makes monitor call 2B OutByte with it (HM 5,
          * MON2), and so does this - what the device is, is the monitor's business
          * (ndmonlib: logical devices 0 to 77B are the one console, review D5; under
@@ -99,7 +110,8 @@ void planc_outbt(uint32_t device, uint32_t byte)
          * An error of the call would come back with K set through the IF K RET behind
          * every byte of the real routines; these C routines do not return early per
          * byte, so the host stops by name there rather than go on. */
-        if (planc_mon_outbyte(device, c) != 0) {
+        if (planc_mon_outbyte(device, c) != 0)
+        {
             char text[120];
             snprintf(text, sizeof text,
                      "output to device %lu: monitor call 2B came back with an error",
@@ -117,24 +129,34 @@ void planc_outbt(uint32_t device, uint32_t byte)
      * call 32B (BUGS.md H1, last paragraph): whether SINTRAN sends zero bytes inside a
      * text makes no difference to what is seen here. */
     if (c == 0u)
+    {
         return;
-    if (pending_cr) {
+    }
+    if (pending_cr)
+    {
         pending_cr = 0;
         if (c != 0x0A)
+        {
             put(0x0D);
+        }
     }
     if (c == 0x0D)
+    {
         pending_cr = 1;
+    }
     else
+    {
         put(c);
+    }
 }
 
 /* The parameters of OUTPUT as the caller stored them (CP 8): the frame the library
  * routine would have lies at the caller's B.10B. */
-typedef struct {
+typedef struct
+{
     uint32_t dev;
-    uint32_t fmt, fmt_lo, fmt_hi;       /* the descriptor of the format text (CP 1.5) */
-    uint32_t at;                        /* address of the value slot */
+    uint32_t fmt, fmt_lo, fmt_hi; /* the descriptor of the format text (CP 1.5) */
+    uint32_t at;                  /* address of the value slot */
 } parameters;
 
 static parameters fetch(uint32_t pb)
@@ -169,12 +191,17 @@ static parameters fetch(uint32_t pb)
 static uint32_t getno(const parameters *p, uint32_t idx)
 {
     uint32_t acc = 0, limit = (p->fmt_hi - p->fmt_lo + 1u) + 1u;
-    for (;;) {
+    for (;;)
+    {
         uint32_t c = planc_ld1(p->fmt + idx) & 0x7Fu;
         if (c <= 0x2Fu || c >= 0x3Au)
+        {
             break;
+        }
         if (planc_s4(idx) >= planc_s4(limit))
+        {
             break;
+        }
         acc = (acc + (planc_ld1(p->fmt + idx) & 0x0Fu)) * 10u;
         idx++;
     }
@@ -196,11 +223,13 @@ static uint32_t getno(const parameters *p, uint32_t idx)
 static uint32_t star_field(uint32_t dev, uint32_t width)
 {
     uint32_t n = width - 1u, count = 0;
-    if (planc_s4(n) > 0) {
+    if (planc_s4(n) > 0)
+    {
         planc_outbt(dev, ' ');
         count++;
     }
-    while (n != 0u) {
+    while (n != 0u)
+    {
         planc_outbt(dev, '*');
         count++;
         n--;
@@ -219,12 +248,16 @@ static uint32_t spasi(uint32_t dev, uint32_t width, uint32_t sign, uint32_t digi
 {
     uint32_t need = digits + (sign != ' ' ? 1u : 0u), count = 0, i;
     if (planc_s4(need) > planc_s4(width))
+    {
         return 0u - star_field(dev, width);
-    for (i = need; planc_s4(i) < planc_s4(width); i++) {
+    }
+    for (i = need; planc_s4(i) < planc_s4(width); i++)
+    {
         planc_outbt(dev, ' ');
         count++;
     }
-    if (sign != ' ') {
+    if (sign != ' ')
+    {
         planc_outbt(dev, sign);
         count++;
     }
@@ -239,8 +272,8 @@ static void ret(uint32_t w1)
 }
 
 /* The powers of ten the real routine has as a table of ten words (data 5ECH of GEN24). */
-static const uint32_t ten[10] = { 1000000000u, 100000000u, 10000000u, 1000000u, 100000u,
-                                  10000u,      1000u,      100u,      10u,      1u };
+static const uint32_t ten[10] = {1000000000u, 100000000u, 10000000u, 1000000u, 100000u,
+                                 10000u,      1000u,      100u,      10u,      1u};
 
 /*
  * #UTI4 - OUTPUT(device, format, integer). LIB #UTI4; RM 10103-10156.
@@ -284,90 +317,124 @@ void planc_uti4(uint32_t pb)
     uint32_t count = 0, sign = ' ', digits, r, i;
     int zero = 0;
 
-    if ((letter & 0xDFu) == 'B') {
+    if ((letter & 0xDFu) == 'B')
+    {
         /* the width, held between 1 and 4, is the number of bytes; high byte first */
         uint32_t n = planc_s4(width) < 1 ? 1u : planc_s4(width) > 4 ? 4u : width;
         for (i = n; i > 0; i--)
+        {
             planc_outbt(p.dev, (value >> (8u * (i - 1u))) & 0xFFu);
+        }
         ret(n);
         return;
     }
-    if (value == 0x80000000u) {
-        static const char lowest[] = "-2147483648";     /* a text in the real library */
+    if (value == 0x80000000u)
+    {
+        static const char lowest[] = "-2147483648"; /* a text in the real library */
         for (i = 0; i < 11; i++)
+        {
             planc_outbt(p.dev, (uint8_t)lowest[i]);
+        }
         ret(11u);
         return;
     }
-    if ((letter & 0xDFu) == 'O' || letter == 'Z') {
+    if ((letter & 0xDFu) == 'O' || letter == 'Z')
+    {
         /* digits = (number of the highest bit that is set) / 3 + 1 */
         int top = 0, b;
         for (b = 31; b > 0; b--)
-            if (value & (1u << b)) {
+        {
+            if (value & (1u << b))
+            {
                 top = b;
                 break;
             }
+        }
         digits = (uint32_t)top / 3u + 1u;
         if (width == 0u)
+        {
             width = digits;
-        if (letter == 'Z') {
-            for (i = digits; planc_s4(i) < planc_s4(width); i++) {
+        }
+        if (letter == 'Z')
+        {
+            for (i = digits; planc_s4(i) < planc_s4(width); i++)
+            {
                 planc_outbt(p.dev, '0');
                 count++;
             }
             if (planc_s4(width) < planc_s4(digits))
+            {
                 digits = width;
-        } else {
+            }
+        }
+        else
+        {
             r = spasi(p.dev, width, ' ', digits);
             count += r;
-            if (planc_s4(r) < 0) {
+            if (planc_s4(r) < 0)
+            {
                 ret(count);
                 return;
             }
         }
-        if (digits == 11u) {            /* the top digit holds two bits only */
+        if (digits == 11u)
+        { /* the top digit holds two bits only */
             planc_outbt(p.dev, '0' + ((value >> 30) & 3u));
             count++;
             digits = 10u;
         }
-        for (i = digits; i > 0; i--) {
+        for (i = digits; i > 0; i--)
+        {
             planc_outbt(p.dev, '0' + ((value >> (3u * (i - 1u))) & 7u));
             count++;
         }
         ret(count);
         return;
     }
-    if (planc_s4(value) < 0) {
+    if (planc_s4(value) < 0)
+    {
         value = 0u - value;
         sign = '-';
     }
     if (p.fmt_hi == 0xFFFFFFFFu || (letter & 0xDFu) != 'I')
+    {
         width = 0u;
+    }
     for (digits = 10u; digits > 0u && value < ten[10u - digits]; digits--)
         ;
-    if (digits == 0u) {
+    if (digits == 0u)
+    {
         digits = 1u;
         zero = 1;
     }
-    if (width == 0u) {
-        if (sign != ' ') {
+    if (width == 0u)
+    {
+        if (sign != ' ')
+        {
             planc_outbt(p.dev, sign);
             count++;
         }
-    } else {
+    }
+    else
+    {
         r = spasi(p.dev, width, sign, digits);
         count += r;
-        if (planc_s4(r) < 0) {
+        if (planc_s4(r) < 0)
+        {
             ret(count);
             return;
         }
     }
-    if (zero) {
+    if (zero)
+    {
         planc_outbt(p.dev, '0');
         count++;
-    } else {
+    }
+    else
+    {
         /* one digit for each power of ten, the highest first (W DIV4 in the real one) */
-        for (i = 10u - digits; i < 10u; i++) {
+        for (i = 10u - digits; i < 10u; i++)
+        {
             planc_outbt(p.dev, '0' + planc_udiv(4, value, ten[i]));
             value = planc_umod(4, value, ten[i]);
             count++;
@@ -409,37 +476,46 @@ void planc_utby(uint32_t pb)
     int right = 1, is_free;
 
     is_free = p.fmt_hi == 0xFFFFFFFFu || (planc_ld1(p.fmt + p.fmt_lo) & 0xDFu) != 'A' ||
-              fmt_len == 1u ||
-              (fmt_len == 2u && (planc_ld1(p.fmt + p.fmt_lo + 1u) & 0xDFu) == 'L');
-    if (!is_free) {
+              fmt_len == 1u || (fmt_len == 2u && (planc_ld1(p.fmt + p.fmt_lo + 1u) & 0xDFu) == 'L');
+    if (!is_free)
+    {
         uint32_t idx = p.fmt_lo + 1u;
-        if ((planc_ld1(p.fmt + idx) & 0xDFu) == 'L') {
+        if ((planc_ld1(p.fmt + idx) & 0xDFu) == 'L')
+        {
             right = 0;
             idx++;
         }
         width = getno(&p, idx);
-        if (right && planc_s4(width) > planc_s4(length)) {
+        if (right && planc_s4(width) > planc_s4(length))
+        {
             count += spasi(p.dev, width, ' ', length);
             width = length;
         }
     }
     n = right || planc_s4(width) < planc_s4(length) ? width : length;
-    for (i = 0, at = lo; planc_s4(i) < planc_s4(n);) {
+    for (i = 0, at = lo; planc_s4(i) < planc_s4(n);)
+    {
         uint32_t c = planc_ld1(text + at);
-        if (c == '$') {
-            if (planc_s4(at + 1u) <= planc_s4(hi) && planc_ld1(text + at + 1u) == '$') {
+        if (c == '$')
+        {
+            if (planc_s4(at + 1u) <= planc_s4(hi) && planc_ld1(text + at + 1u) == '$')
+            {
                 planc_outbt(p.dev, '$');
                 count++;
                 at += 2u;
                 i += 2u;
-            } else {
+            }
+            else
+            {
                 planc_outbt(p.dev, 0x0D);
                 planc_outbt(p.dev, 0x0A);
                 count += 2u;
                 at++;
                 i++;
             }
-        } else {
+        }
+        else
+        {
             planc_outbt(p.dev, c);
             count++;
             at++;
@@ -447,7 +523,9 @@ void planc_utby(uint32_t pb)
         }
     }
     if (!right && length != width)
+    {
         count += spasi(p.dev, width, ' ', length);
+    }
     ret(count);
 }
 
@@ -463,7 +541,9 @@ void planc_utbo(uint32_t pb)
     parameters p = fetch(pb);
     uint32_t width = getno(&p, p.fmt_lo + 1u), count = 0;
     if (p.fmt_hi != 0xFFFFFFFFu && (planc_ld1(p.fmt + p.fmt_lo) & 0xDFu) == 'L')
+    {
         count += spasi(p.dev, width, ' ', 0u);
+    }
     planc_outbt(p.dev, planc_ld4(p.at) != 0u ? 'T' : 'F');
     ret(count + 1u);
 }
@@ -489,7 +569,8 @@ void planc_utbo(uint32_t pb)
 static int inbyt(uint32_t dev)
 {
     int c = planc_mon_inbyte(dev);
-    if (c < 0) {
+    if (c < 0)
+    {
         planc_k = 1;
         return -1;
     }
@@ -514,60 +595,85 @@ static int inbyt(uint32_t dev)
 void planc_ini4(uint32_t pb)
 {
     parameters p = fetch(pb);
-    uint32_t   fmt_lo = p.fmt_lo;
-    int32_t    width, last, i = 0, count = 0;
-    uint32_t   acc = 0, letter;
-    int        started = 0, minus = 0, lf = 0, octal, c;
+    uint32_t fmt_lo = p.fmt_lo;
+    int32_t width, last, i = 0, count = 0;
+    uint32_t acc = 0, letter;
+    int started = 0, minus = 0, lf = 0, octal, c;
 
-    width = planc_s4(getno(&p, fmt_lo + 1u));                   /* IN 0348 to 035D  */
+    width = planc_s4(getno(&p, fmt_lo + 1u)); /* IN 0348 to 035D  */
     if (width == 0)
-        width = 100;                                            /* IN 0363          */
+    {
+        width = 100; /* IN 0363          */
+    }
     letter = planc_ld1(p.fmt + fmt_lo) & 0xDFu;
-    octal = letter == 'O';                                      /* IN 036C to 0375  */
+    octal = letter == 'O'; /* IN 036C to 0375  */
     if (!octal && letter != 'I')
-        width = 100;                                            /* IN 0384          */
+    {
+        width = 100; /* IN 0384          */
+    }
     last = width - 1;
     if (i > last)
-        goto ran_out;                                           /* IN 0393, 0439    */
-    for (;;) {
-        c = inbyt(p.dev);                                       /* IN 0396, 043C    */
+    {
+        goto ran_out; /* IN 0393, 0439    */
+    }
+    for (;;)
+    {
+        c = inbyt(p.dev); /* IN 0396, 043C    */
         if (c < 0)
+        {
             return;
+        }
         count++;
-        if (count == 1 && c == 0x0A) {                          /* IN 03A1, 0447    */
+        if (count == 1 && c == 0x0A)
+        { /* IN 03A1, 0447    */
             lf = 1;
             continue;
         }
-        if (!octal && c == '-' && !started) {                   /* IN 03AF          */
+        if (!octal && c == '-' && !started)
+        { /* IN 03AF          */
             minus = 1;
             goto next;
         }
-        if ((c == ' ' || (!octal && c == '+')) && !started)     /* IN 03BE, 0455    */
+        if ((c == ' ' || (!octal && c == '+')) && !started) /* IN 03BE, 0455    */
+        {
             goto next;
-        if (c == 0x0D || c == ',') {                            /* IN 03D0, 0461    */
+        }
+        if (c == 0x0D || c == ',')
+        { /* IN 03D0, 0461    */
             if (started == 1 && !lf)
+            {
                 goto done;
+            }
             if (count > 0)
-                count--;                                        /* IN 03E6, 0477    */
+            {
+                count--; /* IN 03E6, 0477    */
+            }
             goto done;
         }
-        if (c < '0' || c > (octal ? '7' : '9')) {               /* IN 03EE, 047F    */
+        if (c < '0' || c > (octal ? '7' : '9'))
+        { /* IN 03EE, 047F    */
             if (!started)
-                goto next;                                      /* IN 0402, 0493    */
+            {
+                goto next; /* IN 0402, 0493    */
+            }
             goto done;
         }
-        started = 1;                                            /* IN 0408, 0499    */
+        started = 1; /* IN 0408, 0499    */
         acc = octal ? (acc << 3) + ((uint32_t)c & 7u) : acc * 10u + ((uint32_t)c & 0xFu);
     next:
-        if (++i > last)                                         /* IN 0418, 04AB    */
+        if (++i > last) /* IN 0418, 04AB    */
+        {
             break;
+        }
     }
 ran_out:
-    count++;                                                    /* IN 041D, 04AF    */
+    count++; /* IN 041D, 04AF    */
 done:
-    planc_st4(p.at, minus ? 0u - acc : acc);                    /* IN 041F to 0429  */
+    planc_st4(p.at, minus ? 0u - acc : acc); /* IN 041F to 0429  */
     if (count > 0)
-        count--;                                                /* IN 04B4          */
+    {
+        count--; /* IN 04B4          */
+    }
     ret((uint32_t)count);
 }
 
@@ -588,50 +694,73 @@ done:
 void planc_inby(uint32_t pb)
 {
     parameters p = fetch(pb);
-    uint32_t   t = planc_ld4(p.at), idx = planc_ld4(p.at + 4u);
-    int32_t    len = planc_s4(planc_ld4(p.at + 8u) - idx + 1u);
-    int32_t    width, last, i = 0, count = 0;
-    int        free_form = 0, lf = 0, c;
+    uint32_t t = planc_ld4(p.at), idx = planc_ld4(p.at + 4u);
+    int32_t len = planc_s4(planc_ld4(p.at + 8u) - idx + 1u);
+    int32_t width, last, i = 0, count = 0;
+    int free_form = 0, lf = 0, c;
 
-    width = planc_s4(getno(&p, p.fmt_lo + 1u));                 /* IN 0116 to 012B  */
+    width = planc_s4(getno(&p, p.fmt_lo + 1u)); /* IN 0116 to 012B  */
     if ((planc_ld1(p.fmt + p.fmt_lo) & 0xDFu) != 'A')
-        width = len;                                            /* IN 013B          */
-    if (width == 0) {                                           /* IN 0143          */
+    {
+        width = len; /* IN 013B          */
+    }
+    if (width == 0)
+    { /* IN 0143          */
         width = len;
         if (width > 135)
-            width = 136;                                        /* IN 0155          */
-        free_form = 1;                                          /* IN 015A          */
+        {
+            width = 136; /* IN 0155          */
+        }
+        free_form = 1; /* IN 015A          */
     }
     last = width - 1;
     if (i > last)
-        goto end;                                               /* IN 0169          */
-    for (;;) {
-        c = inbyt(p.dev);                                       /* IN 016B          */
+    {
+        goto end; /* IN 0169          */
+    }
+    for (;;)
+    {
+        c = inbyt(p.dev); /* IN 016B          */
         if (c < 0)
+        {
             return;
+        }
         count++;
-        if (count == 1 && c == 0x0A) {                          /* IN 0176          */
+        if (count == 1 && c == 0x0A)
+        { /* IN 0176          */
             lf = 1;
             continue;
         }
-        if (count == 1 && !free_form && c == 0x0D) {            /* IN 0184          */
+        if (count == 1 && !free_form && c == 0x0D)
+        { /* IN 0184          */
             count--;
             continue;
         }
-        if (c == 0x0D)                                          /* IN 0196          */
+        if (c == 0x0D) /* IN 0196          */
+        {
             break;
-        planc_st1(t + idx++, (uint32_t)c);                      /* IN 019B to 01A2  */
-        if (++i > last)                                         /* IN 01A4          */
+        }
+        planc_st1(t + idx++, (uint32_t)c); /* IN 019B to 01A2  */
+        if (++i > last)                    /* IN 01A4          */
+        {
             goto end;
+        }
     }
-    if (count < width && !free_form) {                          /* IN 01AA, 01AF    */
-        for (i++; i <= width; i++)                              /* IN 01B3 to 01C4  */
+    if (count < width && !free_form)
+    {                              /* IN 01AA, 01AF    */
+        for (i++; i <= width; i++) /* IN 01B3 to 01C4  */
+        {
             planc_st1(t + idx++, ' ');
+        }
     }
     if (count > 0)
-        count--;                                                /* IN 01C8          */
+    {
+        count--; /* IN 01C8          */
+    }
 end:
     if (lf)
-        count--;                                                /* IN 01CE          */
+    {
+        count--; /* IN 01CE          */
+    }
     ret((uint32_t)count);
 }

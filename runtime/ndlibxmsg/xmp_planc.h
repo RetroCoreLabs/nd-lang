@@ -22,23 +22,23 @@
 
 #include <stdint.h>
 
-void planc_p_XMPFOPN(uint32_t pb);  /* open a port                                         */
-void planc_p_XMPFCLS(uint32_t pb);  /* close a port                                        */
-void planc_p_XMPOPNM(uint32_t pb);  /* open a port with a name                             */
-void planc_p_XMPOPCN(uint32_t pb);  /* open a connection port: a name and a number of seats */
-void planc_p_XMPINFC(uint32_t pb);  /* give a seat back                                    */
-void planc_p_XMPFGET(uint32_t pb);  /* get a message buffer                                */
-void planc_p_XMPFREL(uint32_t pb);  /* release a message buffer                            */
-void planc_p_XMPFWRI(uint32_t pb);  /* write into the current message                      */
-void planc_p_XMPFREA(uint32_t pb);  /* read from the current message                       */
-void planc_p_XMPFRCV(uint32_t pb);  /* receive a message                                   */
-void planc_p_XMPFMST(uint32_t pb);  /* status of a message                                 */
-void planc_p_XMPFSND(uint32_t pb);  /* send the current message                            */
-void planc_p_XMPSEND(uint32_t pb);  /* send a named message                                */
-void planc_p_XMPROUT(uint32_t pb);  /* send a message to XROUT                             */
-void planc_p_XMPFP2M(uint32_t pb);  /* port number to magic number                         */
-void planc_p_XMPFM2P(uint32_t pb);  /* magic number to port number and system              */
-void planc_p_XMPBLET(uint32_t pb);  /* format a letter header for XROUT                    */
+void planc_p_XMPFOPN(uint32_t pb); /* open a port                                         */
+void planc_p_XMPFCLS(uint32_t pb); /* close a port                                        */
+void planc_p_XMPOPNM(uint32_t pb); /* open a port with a name                             */
+void planc_p_XMPOPCN(uint32_t pb); /* open a connection port: a name and a number of seats */
+void planc_p_XMPINFC(uint32_t pb); /* give a seat back                                    */
+void planc_p_XMPFGET(uint32_t pb); /* get a message buffer                                */
+void planc_p_XMPFREL(uint32_t pb); /* release a message buffer                            */
+void planc_p_XMPFWRI(uint32_t pb); /* write into the current message                      */
+void planc_p_XMPFREA(uint32_t pb); /* read from the current message                       */
+void planc_p_XMPFRCV(uint32_t pb); /* receive a message                                   */
+void planc_p_XMPFMST(uint32_t pb); /* status of a message                                 */
+void planc_p_XMPFSND(uint32_t pb); /* send the current message                            */
+void planc_p_XMPSEND(uint32_t pb); /* send a named message                                */
+void planc_p_XMPROUT(uint32_t pb); /* send a message to XROUT                             */
+void planc_p_XMPFP2M(uint32_t pb); /* port number to magic number                         */
+void planc_p_XMPFM2P(uint32_t pb); /* magic number to port number and system              */
+void planc_p_XMPBLET(uint32_t pb); /* format a letter header for XROUT                    */
 
 /* For the tests: use this connection in place of the one made from the environment
  * (PLANC_XMSG_PORT). NULL forgets it; the message buffers are cleared either way. */

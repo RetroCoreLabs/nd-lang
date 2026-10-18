@@ -12,23 +12,25 @@
 #define FE_ORDER_H
 
 /* The parse state (08008E24). */
-enum {
-    FE_STATE_NONE = 0,       /* after the outermost ENDMODULE */
-    FE_STATE_HEAD = 1,       /* the head of a module: IMPORT, EXPORT, TYPE, CONSTANT, declarations */
-    FE_STATE_DECLS = 2,      /* module-level declarations */
-    FE_STATE_ROUTINE = 3,    /* the declarations of a routine */
-    FE_STATE_STATEMENTS = 4  /* the statements of a routine */
+enum
+{
+    FE_STATE_NONE = 0,      /* after the outermost ENDMODULE */
+    FE_STATE_HEAD = 1,      /* the head of a module: IMPORT, EXPORT, TYPE, CONSTANT, declarations */
+    FE_STATE_DECLS = 2,     /* module-level declarations */
+    FE_STATE_ROUTINE = 3,   /* the declarations of a routine */
+    FE_STATE_STATEMENTS = 4 /* the statements of a routine */
 };
 
 /* The symbol kinds of the real compiler that the check tells apart (the byte +4 of a symbol
  * entry, bits 0-6; docs/measurements/frontend-map-2026-10-15.md part 1 section 0). */
-enum {
-    FE_KIND_TYPE_NAME = 0x03,    /* a type: a declaration starts with it */
-    FE_KIND_VALUE = 0x04,        /* a data element or routine name: executable */
+enum
+{
+    FE_KIND_TYPE_NAME = 0x03, /* a type: a declaration starts with it */
+    FE_KIND_VALUE = 0x04,     /* a data element or routine name: executable */
     FE_KIND_INISTACK = 0x11,
     FE_KIND_ROUTINE = 0x12,
-    FE_KIND_TYPE = 0x13,         /* the word TYPE */
-    FE_KIND_CONSTANT = 0x14,     /* the word CONSTANT */
+    FE_KIND_TYPE = 0x13,     /* the word TYPE */
+    FE_KIND_CONSTANT = 0x14, /* the word CONSTANT */
     FE_KIND_IMPORT = 0x15,
     FE_KIND_EXPORT = 0x16,
     FE_KIND_MODULE = 0x2A,
@@ -39,26 +41,29 @@ enum {
 };
 
 /* The class nibble of a symbol entry (+4, bits 1CH-1FH) that matters for a type name. */
-enum {
-    FE_CLASS_ROUTINE = 0x0B,     /* a routine heading ("ROUTINE VOID,VOID : name") */
-    FE_CLASS_LABEL = 0x0D        /* LABEL */
+enum
+{
+    FE_CLASS_ROUTINE = 0x0B, /* a routine heading ("ROUTINE VOID,VOID : name") */
+    FE_CLASS_LABEL = 0x0D    /* LABEL */
 };
 
 /* The variables the check reads and writes. */
-typedef struct {
-    int state;    /* S, 08008E24 */
-    int level;    /* L, 08008E30: module nesting level */
-    int depth;    /* D, 08008E38: routine depth, 1 = the outermost */
-    int record;   /* R, 08008E44: non-zero inside a record body */
-    int marker;   /* Q, 08008E34: 3 inside an INLINE expansion */
+typedef struct
+{
+    int state;  /* S, 08008E24 */
+    int level;  /* L, 08008E30: module nesting level */
+    int depth;  /* D, 08008E38: routine depth, 1 = the outermost */
+    int record; /* R, 08008E44: non-zero inside a record body */
+    int marker; /* Q, 08008E34: 3 inside an INLINE expansion */
 } fe_order;
 
 /* What the caller must do besides setting the state. */
-typedef struct {
-    int allowed;           /* 0: MISPLACED STATEMENT; the state is as it was */
-    int inistack_check;    /* 1: run the INISTACK test (080076A9) before the statement is read;
+typedef struct
+{
+    int allowed;        /* 0: MISPLACED STATEMENT; the state is as it was */
+    int inistack_check; /* 1: run the INISTACK test (080076A9) before the statement is read;
                               when it raises an error the state stays and the statement is dropped */
-    int head_end;          /* 1: the head-end work of the module (4FCD) is due */
+    int head_end;       /* 1: the head-end work of the module (4FCD) is due */
 } fe_order_out;
 
 /* The state a program starts in: 1 (08008E24 is set to 1 at 0800CE06). */

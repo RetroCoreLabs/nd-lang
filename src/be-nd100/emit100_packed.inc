@@ -61,17 +61,17 @@
  * BSET ONE 170 DT is 174376B, BSET ZRO 70 DT 174076B, BSTA 70 DT 176276B, BSKP ONE 170
  * DA 175375B, BSKP ZRO 70 DA 175075B, BSTA 170 DA 176375B, BSET ZRO 170 DA 174175B (PKM3
  * 505, 510, 515; PKM4 524, 546; PKM6 673, 675). */
-#define PK_BSET_ZRO    0174000
-#define PK_BSET_ONE    0174200
-#define PK_BSKP_ZRO    0175000
-#define PK_BSKP_ONE    0175200
-#define PK_BSTA        0176200
-#define PK_REG_A       5
-#define PK_REG_T       6
-#define PK_SAD_ZIN_SHR_4    0156774     /* PKM6 505 */
-#define PK_SHD_ZIN_SHR_12   0156364     /* PKM6 510: "SHD ZIN SHR 14" */
-#define PK_SHA_ZIN_SHR_15_X 0156561     /* PKM7 547: "SHA ZIN SHR 17" behind EXR */
-#define PK_SHA_0            0154400     /* PKM7 675: the word "SHA 0" */
+#define PK_BSET_ZRO         0174000
+#define PK_BSET_ONE         0174200
+#define PK_BSKP_ZRO         0175000
+#define PK_BSKP_ONE         0175200
+#define PK_BSTA             0176200
+#define PK_REG_A            5
+#define PK_REG_T            6
+#define PK_SAD_ZIN_SHR_4    0156774 /* PKM6 505 */
+#define PK_SHD_ZIN_SHR_12   0156364 /* PKM6 510: "SHD ZIN SHR 14" */
+#define PK_SHA_ZIN_SHR_15_X 0156561 /* PKM7 547: "SHA ZIN SHR 17" behind EXR */
+#define PK_SHA_0            0154400 /* PKM7 675: the word "SHA 0" */
 
 static void pk_word(emitter *em, unsigned w)
 {
@@ -98,11 +98,17 @@ static int pk_keeps_x(const char *op)
 {
     unsigned w;
     if (starts(op, "sad ") || starts(op, "stt ") || starts(op, "blda 0 da"))
+    {
         return 1;
+    }
     if (!starts(op, ".word 0") || sscanf(op + 6, "%o", &w) != 1)
+    {
         return 0;
+    }
     if (w >= 0154000u && w <= 0157777u)
+    {
         return 1;
+    }
     return w >= 0174000u && w <= 0177777u && (w & 7u) != 7u;
 }
 
@@ -118,8 +124,7 @@ static int pk_keeps_x(const char *op)
 static int pk_is_skip(const char *op)
 {
     unsigned w;
-    return starts(op, ".word 0") && sscanf(op + 6, "%o", &w) == 1 && w >= 0175000u &&
-           w <= 0175777u;
+    return starts(op, ".word 0") && sscanf(op + 6, "%o", &w) == 1 && w >= 0175000u && w <= 0175777u;
 }
 
 /*
@@ -139,13 +144,21 @@ static int pk_is_skip(const char *op)
 static int pk_may_change(const emitter *em, const char *op, const ir_var *v, int index)
 {
     if (!starts(op, "stt "))
+    {
         return -1;
+    }
     if (starts(op, "stt ,x "))
+    {
         return index;
+    }
     if (starts(op, "stt i ,b "))
+    {
         return index ? 1 : frame_var(em, atoi(op + 9)) != v;
+    }
     if (starts(op, "stt ,b "))
+    {
         return frame_var(em, atoi(op + 7)) == v;
+    }
     return 1;
 }
 
@@ -154,7 +167,9 @@ static int pk_may_change(const emitter *em, const char *op, const ir_var *v, int
 static int pk_has_store(const ir_expr *e)
 {
     if (e->kind == IRX_BITFIELD)
+    {
         return e->a != NULL && e->a->kind == IRX_AT ? rec_addr_has_store(e->a->a) : 0;
+    }
     return has_store(e->b && e->b->kind == IRX_WIDEN ? e->b->a : e->b);
 }
 
@@ -163,9 +178,13 @@ static int pk_has_store(const ir_expr *e)
 static int pk_has_effect(const ir_expr *e)
 {
     if (e == NULL)
+    {
         return 0;
+    }
     if (e->kind == IRX_CALL || e->kind == IRX_STORE || e->kind == IRX_CHANGE)
+    {
         return 1;
+    }
     return pk_has_effect(e->a) || pk_has_effect(e->b);
 }
 
@@ -198,33 +217,46 @@ static int pk_has_effect(const ir_expr *e)
  * behind it (pk_elem_store always writes SAA 1), TRUE as an argument or a RETURN value
  * behind it (eval's constant is not loaded there either: A holds the same word).
  */
-static size_t            pk_true_item;
+static size_t pk_true_item;
 static const ir_routine *pk_true_rt;
 
 static int pk_a_is_true(const emitter *em, const ir_expr *e)
 {
-    size_t   i;
+    size_t i;
     unsigned w;
-    if (e == NULL || e->kind != IRX_CONST || !e->is_bool || e->size != 2 ||
-        (int16_t)e->value != 1)
+    if (e == NULL || e->kind != IRX_CONST || !e->is_bool || e->size != 2 || (int16_t)e->value != 1)
+    {
         return 0;
+    }
     if (pk_true_rt == NULL || pk_true_rt != em->rt || pk_true_item >= em->nitems ||
-        em->items[pk_true_item].kind != IT_INSN ||
-        strcmp(em->items[pk_true_item].op, "saa 1") != 0)
+        em->items[pk_true_item].kind != IT_INSN || strcmp(em->items[pk_true_item].op, "saa 1") != 0)
+    {
         return 0;
-    for (i = pk_true_item + 1; i < em->nitems; i++) {
+    }
+    for (i = pk_true_item + 1; i < em->nitems; i++)
+    {
         const item *it = &em->items[i];
         if (it->kind == IT_BREAK)
+        {
             continue;
+        }
         if (it->kind == IT_REF && (strcmp(it->op, "ldx") == 0 || strcmp(it->op, "ldx i") == 0))
+        {
             continue;
+        }
         if (it->kind != IT_INSN)
+        {
             return 0;
+        }
         if (starts(it->op, "ldt ") || starts(it->op, "stt ") || starts(it->op, "ldx ,b "))
+        {
             continue;
-        if (starts(it->op, ".word 0") && sscanf(it->op + 6, "%o", &w) == 1 &&
-            w >= 0174000u && w <= 0174377u && (w & 7u) == PK_REG_T)
-            continue;                   /* BSET ZRO / BSET ONE on T */
+        }
+        if (starts(it->op, ".word 0") && sscanf(it->op + 6, "%o", &w) == 1 && w >= 0174000u &&
+            w <= 0174377u && (w & 7u) == PK_REG_T)
+        {
+            continue; /* BSET ZRO / BSET ONE on T */
+        }
         return 0;
     }
     return 1;
@@ -232,13 +264,14 @@ static int pk_a_is_true(const emitter *em, const ir_expr *e)
 
 /* ---- the pack word of a component ------------------------------------------------------ */
 
-typedef struct {
-    int  local;         /* a word of the stack element (a record declared in the routine) */
-    int  d;             /* its B displacement */
-    comp c;             /* else: the one-word component of emit100_rec.inc */
-    int  top;           /* the top bit of the component, 15 = the top bit of the word */
-    int  low;           /* its lowest bit */
-    int  width;
+typedef struct
+{
+    int local; /* a word of the stack element (a record declared in the routine) */
+    int d;     /* its B displacement */
+    comp c;    /* else: the one-word component of emit100_rec.inc */
+    int top;   /* the top bit of the component, 15 = the top bit of the word */
+    int low;   /* its lowest bit */
+    int width;
 } pk_field;
 
 /* Fills `p` for the component e (IRX_BITFIELD). Returns 0 and refuses what is not built. */
@@ -249,16 +282,19 @@ static int pk_field_of(emitter *em, const ir_expr *e, pk_field *p)
     p->width = (int)e->lo;
     p->top = p->low + p->width - 1;
     if (e->size != 2 || e->a == NULL || e->a->size != 2 || p->width < 1 || p->top > 15 ||
-        p->low < 0) {
+        p->low < 0)
+    {
         refuse(em, "a component of some bits that does not lie in one 16-bit pack word");
         return 0;
     }
-    if (is_local(em, e->a)) {
+    if (is_local(em, e->a))
+    {
         p->local = 1;
         p->d = frame_at(em, e->a->value);
         return em->why == NULL;
     }
-    if (!rec_comp(em, e->a, &p->c, 0) || p->c.kind == RC_WORKED) {
+    if (!rec_comp(em, e->a, &p->c, 0) || p->c.kind == RC_WORKED)
+    {
         /* an element of an array of records, the record a routine gave back, a record
          * inside a record of the stack element: PLANC-100 F works the address out
          * first - none of them was measured with a component of some bits */
@@ -277,16 +313,22 @@ static int pk_field_of(emitter *em, const ir_expr *e, pk_field *p)
 static void pk_x(emitter *em, const pk_field *p)
 {
     if (!p->local && !(p->c.kind == RC_FPTR && p->c.k == 0))
+    {
         rec_x(em, &p->c);
+    }
 }
 
 /* "op" (lda, sta, ldt, stt) on the pack word. */
 static void pk_op(emitter *em, const char *op, const pk_field *p)
 {
     if (p->local)
+    {
         insn(em, "%s ,b %d", op, p->d);
+    }
     else
+    {
         rec_op(em, op, &p->c);
+    }
 }
 
 /*
@@ -316,10 +358,14 @@ static void pk_field_load(emitter *em, const ir_expr *e)
 {
     pk_field p;
     if (!pk_field_of(em, e, &p))
+    {
         return;
+    }
     pk_op(em, "lda", &p);
     if (p.top != 15)
+    {
         insn(em, "sha %d", 15 - p.top);
+    }
     insn(em, e->hi ? "sha shr %d" : "sha zin shr %d", 16 - p.width);
 }
 
@@ -391,33 +437,45 @@ static void pk_field_store(emitter *em, const ir_expr *st)
 {
     const ir_expr *e = st->b, *val = st->a;
     pk_field p;
-    int32_t  v = 0;
-    int      is_c = is_const(val, &v);
+    int32_t v = 0;
+    int is_c = is_const(val, &v);
 
     if (!pk_field_of(em, e, &p))
+    {
         return;
-    if (pk_has_effect(val)) {
+    }
+    if (pk_has_effect(val))
+    {
         refuse(em, "a call or a store in the value stored into a component of some bits: "
                    "not measured (BUGS.md A2)");
         return;
     }
-    if (p.width == 1) {
-        if (is_c && (int16_t)v == 1 && !pk_a_is_true(em, val)) {
+    if (p.width == 1)
+    {
+        if (is_c && (int16_t)v == 1 && !pk_a_is_true(em, val))
+        {
             insn(em, "saa 1");
-            if (val->is_bool) {         /* pk_a_is_true: A holds TRUE from here on */
+            if (val->is_bool)
+            { /* pk_a_is_true: A holds TRUE from here on */
                 pk_true_item = em->nitems - 1;
                 pk_true_rt = em->rt;
             }
             pk_x(em, &p);
             pk_op(em, "ldt", &p);
             pk_word(em, PK_BSET_ONE + 8u * (unsigned)p.low + PK_REG_T);
-        } else if (is_c && (int16_t)v == 0) {
+        }
+        else if (is_c && (int16_t)v == 0)
+        {
             pk_op(em, "ldt", &p);
             pk_word(em, PK_BSET_ZRO + 8u * (unsigned)p.low + PK_REG_T);
-        } else {
-            eval(em, val);              /* nothing for a TRUE that A holds: pk_a_is_true */
+        }
+        else
+        {
+            eval(em, val); /* nothing for a TRUE that A holds: pk_a_is_true */
             if (em->why)
+            {
                 return;
+            }
             pk_x(em, &p);
             insn(em, "blda 0 da");
             pk_op(em, "ldt", &p);
@@ -426,35 +484,48 @@ static void pk_field_store(emitter *em, const ir_expr *st)
         pk_op(em, "stt", &p);
         return;
     }
-    if (is_c && (int16_t)v == 0) {
+    if (is_c && (int16_t)v == 0)
+    {
         pk_op(em, "lda", &p);
         if (p.top != 15)
+        {
             insn(em, "sha rot %d", 15 - p.top);
+        }
         insn(em, "sha %d", p.width);
         if (p.low != 0)
+        {
             insn(em, "sha rot %d", p.low);
+        }
         pk_op(em, "sta", &p);
         return;
     }
     eval(em, val);
     if (em->why)
+    {
         return;
-    if (p.width == 8 && p.low % 8 == 0) {
+    }
+    if (p.width == 8 && p.low % 8 == 0)
+    {
         int byte;
-        if (p.local) {
+        if (p.local)
+        {
             refuse(em, "a component of 8 bits on a byte, stored into in a RECORD PACKED "
                        "declared in the routine: measured for its first word only "
                        "(BUGS.md A2)");
             return;
         }
         byte = 2 * p.c.k + (p.low == 0);
-        if (byte > 127) {
+        if (byte > 127)
+        {
             refuse(em, "a component of 8 bits more than 127 bytes into a RECORD PACKED");
             return;
         }
         if (p.c.kind == RC_FPTR)
+        {
             insn(em, "ldt ,b %d", p.c.d);
-        else {
+        }
+        else
+        {
             rec_x(em, &p.c);
             insn(em, "copy sx dt");
         }
@@ -466,10 +537,14 @@ static void pk_field_store(emitter *em, const ir_expr *st)
     insn(em, "sad shr %d", p.width);
     pk_op(em, "lda", &p);
     if (p.top != 15)
+    {
         insn(em, "sha rot %d", 15 - p.top);
+    }
     insn(em, "sad %d", p.width);
     if (p.low != 0)
+    {
         insn(em, "sha rot %d", p.low);
+    }
     pk_op(em, "sta", &p);
 }
 
@@ -501,10 +576,13 @@ static void pk_field_store(emitter *em, const ir_expr *st)
 static int pk_cond(emitter *em, const ir_expr *e, int l, int when)
 {
     pk_field p;
-    if (e->kind == IRX_BITELEM) {
+    if (e->kind == IRX_BITELEM)
+    {
         eval(em, e);
         if (em->why)
+        {
             return 1;
+        }
         /* the skip on A and its jump, which pool_shorten makes JAZ / JAF when the jump
          * is short: the lines of cond_bool (emit100_data.inc) for a BOOLEAN place */
         insn(em, "%s", when ? "skp da eql" : "skp da ueq");
@@ -514,13 +592,18 @@ static int pk_cond(emitter *em, const ir_expr *e, int l, int when)
         return 1;
     }
     if (e->kind != IRX_BITFIELD)
+    {
         return 0;
-    if (!e->is_bool || e->lo != 1) {
+    }
+    if (!e->is_bool || e->lo != 1)
+    {
         refuse(em, "a component of some bits that is no BOOLEAN, as a condition");
         return 1;
     }
     if (!pk_field_of(em, e, &p))
+    {
         return 1;
+    }
     pk_op(em, "lda", &p);
     pk_word(em, (when ? PK_BSKP_ZRO : PK_BSKP_ONE) + 8u * (unsigned)p.low + PK_REG_A);
     jump(em, l);
@@ -529,26 +612,34 @@ static int pk_cond(emitter *em, const ir_expr *e, int l, int when)
 
 /* ---- an element of a row of bits ------------------------------------------------------ */
 
-typedef struct {
-    const ir_expr *idx;         /* the index as a 16-bit value */
-    int            through_frame;   /* a parameter: the address word is ",B d" */
-    int            d;
-    int            word;        /* else: the word of a list with the address for index 0 */
+typedef struct
+{
+    const ir_expr *idx; /* the index as a 16-bit value */
+    int through_frame;  /* a parameter: the address word is ",B d" */
+    int d;
+    int word; /* else: the word of a list with the address for index 0 */
 } pk_elem;
 
 /* Which way the index goes into A (pk_index). */
-enum { PKI_PLAIN,       /* a constant or a one-word place: loaded straight into A */
-       PKI_X,           /* place + or - a constant: through X, then COPY SX DA */
-       PKI_WORKED };    /* anything else: worked out in A */
+enum
+{
+    PKI_PLAIN, /* a constant or a one-word place: loaded straight into A */
+    PKI_X,     /* place + or - a constant: through X, then COPY SX DA */
+    PKI_WORKED
+}; /* anything else: worked out in A */
 
 static int pk_index_kind(const emitter *em, const ir_expr *idx)
 {
     int32_t v;
     if (is_const(idx, &v) || is_place(em, idx))
+    {
         return PKI_PLAIN;
+    }
     if ((idx->kind == IRX_ADD || idx->kind == IRX_SUB) && is_const(idx->b, &v) &&
         is_place(em, idx->a) && index_keeps_a(em, idx))
+    {
         return PKI_X;
+    }
     return PKI_WORKED;
 }
 
@@ -559,25 +650,29 @@ static int pk_elem_of(emitter *em, const ir_expr *e, pk_elem *el)
 
     memset(el, 0, sizeof *el);
     el->idx = index_16(e->b);
-    if (el->idx == NULL || base == NULL || e->size != 2) {
+    if (el->idx == NULL || base == NULL || e->size != 2)
+    {
         refuse(em, "an element of a BOOLEAN ARRAY PACKED whose index is not a 16-bit "
                    "value");
         return 0;
     }
     if (el->idx->kind == IRX_ELEM || el->idx->kind == IRX_BITELEM ||
-        el->idx->kind == IRX_BITFIELD || el->idx->kind == IRX_AT || pk_has_effect(el->idx)) {
+        el->idx->kind == IRX_BITFIELD || el->idx->kind == IRX_AT || pk_has_effect(el->idx))
+    {
         /* an index that needs X or a call on its way: where PLANC-100 F keeps what
          * waits meanwhile was not measured */
         refuse(em, "an element of a BOOLEAN ARRAY PACKED whose index is an array element, "
                    "a record component or a call: not measured (BUGS.md A2)");
         return 0;
     }
-    if (base->kind == IRX_DESC && base->var == NULL) {
+    if (base->kind == IRX_DESC && base->var == NULL)
+    {
         el->through_frame = 1;
         el->d = frame_at(em, base->value);
         return em->why == NULL;
     }
-    if (base->kind != IRX_VAR || base->var == NULL || base->value % 2 != 0) {
+    if (base->kind != IRX_VAR || base->var == NULL || base->value % 2 != 0)
+    {
         refuse(em, "an element of this kind of BOOLEAN ARRAY PACKED (declared in a "
                    "routine: BUGS.md nd100 D13)");
         return 0;
@@ -607,19 +702,31 @@ static int pk_elem_of(emitter *em, const ir_expr *e, pk_elem *el)
 static void pk_index(emitter *em, const pk_elem *el, int x_done)
 {
     int32_t v;
-    if (pk_index_kind(em, el->idx) == PKI_X) {
+    if (pk_index_kind(em, el->idx) == PKI_X)
+    {
         if (!x_done)
+        {
             index_to_x(em, el->idx);
+        }
         insn(em, "copy sx da");
-    } else if (is_const(el->idx, &v)) {
+    }
+    else if (is_const(el->idx, &v))
+    {
         /* the front end hands a constant index over in four bytes; it is a 16-bit
          * number here, loaded as eval() loads a constant (PT 4) */
         if ((int16_t)v >= -128 && (int16_t)v <= 127)
+        {
             insn(em, "saa %d", (int16_t)v);
+        }
         else
+        {
             ref(em, "lda", constant_word(em, v));
-    } else
+        }
+    }
+    else
+    {
         eval(em, el->idx);
+    }
 }
 
 /*
@@ -652,13 +759,19 @@ static void pk_address(emitter *em, const pk_elem *el, unsigned insn_word)
 {
     pk_word(em, PK_SAD_ZIN_SHR_4);
     if (el->through_frame)
+    {
         insn(em, "ldx ,b %d", el->d);
+    }
     else
+    {
         ref(em, "ldx", el->word);
+    }
     insn(em, "radd sa dx");
     pk_word(em, PK_SHD_ZIN_SHR_12);
     if (insn_word != PK_SHA_0)
+    {
         insn(em, "shd 3");
+    }
     ref(em, "ldt", constant_word(em, (int32_t)insn_word));
     insn(em, insn_word != PK_SHA_0 ? "rsub sd dt" : "radd sd dt");
 }
@@ -680,10 +793,14 @@ static void pk_elem_load(emitter *em, const ir_expr *e)
 {
     pk_elem el;
     if (!pk_elem_of(em, e, &el))
+    {
         return;
+    }
     pk_index(em, &el, 0);
     if (em->why)
+    {
         return;
+    }
     pk_address(em, &el, PK_SHA_0);
     insn(em, "lda ,x 0");
     insn(em, "exr st");
@@ -695,14 +812,24 @@ static void pk_elem_load(emitter *em, const ir_expr *e)
 static int pk_plain(const emitter *em, const ir_expr *e)
 {
     if (e == NULL)
+    {
         return 1;
-    switch (e->kind) {
+    }
+    switch (e->kind)
+    {
     case IRX_CONST:
         return 1;
-    case IRX_VAR: case IRX_LOCAL:
+    case IRX_VAR:
+    case IRX_LOCAL:
         return is_place(em, e);
-    case IRX_REL: case IRX_AND: case IRX_OR: case IRX_BNOT: case IRX_ADD: case IRX_SUB:
-    case IRX_MUL: case IRX_NEG:
+    case IRX_REL:
+    case IRX_AND:
+    case IRX_OR:
+    case IRX_BNOT:
+    case IRX_ADD:
+    case IRX_SUB:
+    case IRX_MUL:
+    case IRX_NEG:
         return pk_plain(em, e->a) && pk_plain(em, e->b);
     default:
         return 0;
@@ -749,20 +876,26 @@ static int pk_plain(const emitter *em, const ir_expr *e)
 static void pk_elem_store(emitter *em, const ir_expr *st)
 {
     const ir_expr *val = st->a;
-    pk_elem  el;
-    int32_t  v = 0;
-    int      is_c = is_const(val, &v), kind, t;
-    unsigned run = PK_BSTA + 8u * 15u + PK_REG_A;       /* "BSTA 170 DA" */
+    pk_elem el;
+    int32_t v = 0;
+    int is_c = is_const(val, &v), kind, t;
+    unsigned run = PK_BSTA + 8u * 15u + PK_REG_A; /* "BSTA 170 DA" */
 
     if (!pk_elem_of(em, st->b, &el))
+    {
         return;
+    }
     kind = pk_index_kind(em, el.idx);
-    if (is_c && (int16_t)v == 0) {
+    if (is_c && (int16_t)v == 0)
+    {
         pk_index(em, &el, 0);
-        run = PK_BSET_ZRO + 8u * 15u + PK_REG_A;        /* "BSET ZRO 170 DA" */
-    } else if ((is_c && (int16_t)v == 1) || is_place(em, val)) {
+        run = PK_BSET_ZRO + 8u * 15u + PK_REG_A; /* "BSET ZRO 170 DA" */
+    }
+    else if ((is_c && (int16_t)v == 1) || is_place(em, val))
+    {
         t = 0;
-        if (kind == PKI_X) {
+        if (kind == PKI_X)
+        {
             /* RULE: what A is known to hold it still holds behind the index in X.
              * WHY: "pa(i * 2) =: f ; f =: pa(i + 1)" is ... STA I f ; LDX I i ; AAX 1 ; BLDA
              * 0 DA ; COPY SX DA (tests/oracle100 PKO2, listing 614-620): no LDA I f. The
@@ -774,36 +907,49 @@ static void pk_elem_store(emitter *em, const ir_expr *st)
             const ir_var *a = em->a_var;
             index_to_x(em, el.idx);
             em->a_var = a;
-        } else if (kind == PKI_WORKED) {
+        }
+        else if (kind == PKI_WORKED)
+        {
             eval(em, el.idx);
             t = temp_get(em);
             insn(em, "sta ,b %d", t);
         }
         eval(em, val);
         insn(em, "blda 0 da");
-        if (kind == PKI_WORKED) {
+        if (kind == PKI_WORKED)
+        {
             insn(em, "lda ,b %d", t);
             temp_put(em);
-        } else
+        }
+        else
+        {
             pk_index(em, &el, 1);
-    } else if (!is_c && pk_plain(em, val) && kind != PKI_WORKED &&
-               !is_const(el.idx, &v)) {
+        }
+    }
+    else if (!is_c && pk_plain(em, val) && kind != PKI_WORKED && !is_const(el.idx, &v))
+    {
         eval(em, val);
         if (kind == PKI_X)
+        {
             index_to_x(em, el.idx);
+        }
         insn(em, "blda 0 da");
         t = temp_get(em);
         insn(em, "sta ,b %d", t);
         pk_index(em, &el, 1);
         temp_put(em);
-    } else {
+    }
+    else
+    {
         refuse(em, "this value stored into an element of a BOOLEAN ARRAY PACKED: only "
                    "TRUE, FALSE, a BOOLEAN data-element, or a relation with an index that "
                    "is a data-element (+ or - a constant) are measured (BUGS.md A2)");
         return;
     }
     if (em->why)
+    {
         return;
+    }
     pk_address(em, &el, run);
     insn(em, "lda ,x 0");
     insn(em, "exr st");
@@ -825,7 +971,9 @@ static int pk_is_bits(const ir_expr *e)
 static int pk_statement(emitter *em, const ir_expr *e)
 {
     if (e == NULL || e->kind != IRX_STORE || !pk_is_bits(e->b))
+    {
         return 0;
+    }
     pk_top = e;
     eval(em, e);
     pk_top = NULL;
@@ -835,25 +983,34 @@ static int pk_statement(emitter *em, const ir_expr *e)
 /* Called first by eval(). 1: e was one of the places of this file, or a store into one. */
 static int pk_eval(emitter *em, const ir_expr *e)
 {
-    if (e->kind == IRX_BITFIELD) {
+    if (e->kind == IRX_BITFIELD)
+    {
         pk_field_load(em, e);
         return 1;
     }
-    if (e->kind == IRX_BITELEM) {
+    if (e->kind == IRX_BITELEM)
+    {
         pk_elem_load(em, e);
         return 1;
     }
     if (e->kind != IRX_STORE || !pk_is_bits(e->b))
+    {
         return 0;
-    if (e != pk_top) {
+    }
+    if (e != pk_top)
+    {
         refuse(em, "a store into a component of some bits or an element of a BOOLEAN "
                    "ARRAY PACKED used as a value: not measured (BUGS.md A2)");
         return 1;
     }
-    pk_top = NULL;      /* a store inside the value is not the statement */
+    pk_top = NULL; /* a store inside the value is not the statement */
     if (e->b->kind == IRX_BITFIELD)
+    {
         pk_field_store(em, e);
+    }
     else
+    {
         pk_elem_store(em, e);
+    }
     return 1;
 }

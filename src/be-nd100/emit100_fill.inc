@@ -44,44 +44,54 @@
 static void fill_bytes(emitter *em, const ir_expr *e)
 {
     const ir_expr *v = e->a, *dst = e->b;
-    int32_t        c = 0;
-    int            k, top, out_l;
+    int32_t c = 0;
+    int k, top, out_l;
 
     if (em->why)
+    {
         return;
+    }
     if (v == NULL || dst == NULL || dst->kind != IRX_ADDR_ARR || dst->a == NULL ||
         dst->a->kind != IRX_VAR || dst->a->var == NULL || dst->a->var->external ||
-        dst->a->size != 1 || dst->a->value != 0 || dst->lo != 0 || dst->hi < 0 ||
-        dst->hi > 127) {
+        dst->a->size != 1 || dst->a->value != 0 || dst->lo != 0 || dst->hi < 0 || dst->hi > 127)
+    {
         refuse(em, "a value stored into a whole BYTES that is not a BYTES of the module "
                    "from index 0 to at most 127 (BUGS.md nd100 D34)");
         return;
     }
-    if (is_const(v, &c)) {
-        if ((int16_t)c < -128 || (int16_t)c > 127) {
+    if (is_const(v, &c))
+    {
+        if ((int16_t)c < -128 || (int16_t)c > 127)
+        {
             refuse(em, "a constant that does not fit SAA stored into a whole BYTES "
                        "(BUGS.md nd100 D34)");
             return;
         }
-    } else if (!is_place(em, v)) {
+    }
+    else if (!is_place(em, v))
+    {
         refuse(em, "a value stored into a whole BYTES that the front end did not work out "
                    "into a word (a fault of the ND-100 back end)");
         return;
     }
     k = temp_get(em);
-    (void)temp_get(em);                 /* the word behind the counter: see the head */
+    (void)temp_get(em); /* the word behind the counter: see the head */
     insn(em, "stz ,b %d", k);
     top = own_label(em);
     out_l = own_label(em);
-    label(em, top);                     /* a label of a loop: nothing is known behind it */
+    label(em, top); /* a label of a loop: nothing is known behind it */
     insn(em, "ldx ,b %d", k);
     insn(em, "sat %d", (int)dst->hi);
     insn(em, "skp dt gre sx");
     jump(em, out_l);
     if (is_const(v, &c))
+    {
         insn(em, "saa %d", (int)(int16_t)c);
+    }
     else
-        eval(em, v);                    /* LDA I x, LDA ,B v: nothing is known here */
+    {
+        eval(em, v); /* LDA I x, LDA ,B v: nothing is known here */
+    }
     ref(em, "ldt", address_of(em, dst->a->var));
     insn(em, "sbyt");
     insn(em, "copy ad1 sx da");

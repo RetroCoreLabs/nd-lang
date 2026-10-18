@@ -51,23 +51,32 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { IR_FACT_KEEP = 1, IR_FACT_FROM, IR_FACT_STOP, IR_FACT_CONST, IR_FACT_WORD,
-       IR_FACT_RUN };
+enum
+{
+    IR_FACT_KEEP = 1,
+    IR_FACT_FROM,
+    IR_FACT_STOP,
+    IR_FACT_CONST,
+    IR_FACT_WORD,
+    IR_FACT_RUN
+};
 
-typedef struct {
-    const void *node;           /* a const ir_expr * */
-    int         kind;
-    int         reg;
-    int         size;           /* KEEP only */
-    const char *text;           /* STOP only: a string literal */
-    size_t      seq;            /* the order the facts were written in */
+typedef struct
+{
+    const void *node; /* a const ir_expr * */
+    int kind;
+    int reg;
+    int size;         /* KEEP only */
+    const char *text; /* STOP only: a string literal */
+    size_t seq;       /* the order the facts were written in */
 } ir_fact;
 
-typedef struct {
+typedef struct
+{
     ir_fact *v;
-    size_t   n, cap;
-    int      sorted;
-    int      reads;             /* how many FROM, CONST, WORD and STOP facts: 0 means none
+    size_t n, cap;
+    int sorted;
+    int reads; /* how many FROM, CONST, WORD and STOP facts: 0 means none
                                    is needed */
 } ir_facts;
 
@@ -75,12 +84,17 @@ static inline void ir_facts_add(ir_facts *f, const void *node, int kind, int reg
                                 const char *text)
 {
     if (f == NULL || node == NULL)
+    {
         return;
-    if (f->n == f->cap) {
-        size_t   want = f->cap ? f->cap * 2 : 256;
+    }
+    if (f->n == f->cap)
+    {
+        size_t want = f->cap ? f->cap * 2 : 256;
         ir_fact *nv = (ir_fact *)realloc(f->v, want * sizeof *nv);
         if (nv == NULL)
-            return;                     /* the caller sees too few facts: see ir_facts_ok */
+        {
+            return; /* the caller sees too few facts: see ir_facts_ok */
+        }
         f->v = nv;
         f->cap = want;
     }
@@ -93,16 +107,22 @@ static inline void ir_facts_add(ir_facts *f, const void *node, int kind, int reg
     f->n++;
     f->sorted = 0;
     if (kind != IR_FACT_KEEP)
+    {
         f->reads++;
+    }
 }
 
 static inline int ir_fact_cmp(const void *a, const void *b)
 {
     const ir_fact *x = (const ir_fact *)a, *y = (const ir_fact *)b;
     if (x->node != y->node)
+    {
         return (uintptr_t)x->node < (uintptr_t)y->node ? -1 : 1;
+    }
     if (x->kind != y->kind)
+    {
         return x->kind < y->kind ? -1 : 1;
+    }
     return x->seq < y->seq ? -1 : x->seq > y->seq;
 }
 
@@ -113,30 +133,41 @@ static inline const ir_fact *ir_facts_find(ir_facts *f, const void *node, int ki
     size_t lo = 0, hi;
     const ir_fact *hit = NULL;
     if (f == NULL || f->n == 0)
+    {
         return NULL;
-    if (!f->sorted) {
+    }
+    if (!f->sorted)
+    {
         qsort(f->v, f->n, sizeof *f->v, ir_fact_cmp);
         f->sorted = 1;
     }
     hi = f->n;
-    while (lo < hi) {                   /* the first fact not below (node, kind) */
+    while (lo < hi)
+    { /* the first fact not below (node, kind) */
         size_t mid = lo + (hi - lo) / 2;
         const ir_fact *m = &f->v[mid];
-        if ((uintptr_t)m->node < (uintptr_t)node ||
-            (m->node == node && m->kind < kind))
+        if ((uintptr_t)m->node < (uintptr_t)node || (m->node == node && m->kind < kind))
+        {
             lo = mid + 1;
+        }
         else
+        {
             hi = mid;
+        }
     }
     for (; lo < f->n && f->v[lo].node == node && f->v[lo].kind == kind; lo++)
+    {
         hit = &f->v[lo];
+    }
     return hit;
 }
 
 static inline void ir_facts_free(ir_facts *f)
 {
     if (f == NULL)
+    {
         return;
+    }
     free(f->v);
     memset(f, 0, sizeof *f);
 }

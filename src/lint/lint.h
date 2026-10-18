@@ -16,19 +16,21 @@
 /* ---- files ------------------------------------------------------------------------- */
 
 /* One text that was analysed: the source itself or a file it includes. */
-typedef struct {
-    char  *name;     /* the name the front end was given for it */
-    char  *text;
+typedef struct
+{
+    char *name; /* the name the front end was given for it */
+    char *text;
     size_t len;
 } tool_file;
 
 /* The texts read for one analysis, and the directories $INCLUDE files are looked for in. */
-typedef struct {
+typedef struct
+{
     tool_file *files;
-    size_t     count;
-    char     **dirs;     /* searched in this order */
-    size_t     ndirs;
-    int        failed;   /* 1: the memory ran out somewhere */
+    size_t count;
+    char **dirs; /* searched in this order */
+    size_t ndirs;
+    int failed; /* 1: the memory ran out somewhere */
 } tool_files;
 
 void tool_files_init(tool_files *tf);
@@ -37,8 +39,8 @@ void tool_files_free(tool_files *tf);
 void tool_files_clear_texts(tool_files *tf);
 /* Forgets the directories but keeps the texts. */
 void tool_files_clear_dirs(tool_files *tf);
-int  tool_files_add_dir(tool_files *tf, const char *dir);                 /* 0: no memory */
-int  tool_files_add_text(tool_files *tf, const char *name, const char *text, size_t len);
+int tool_files_add_dir(tool_files *tf, const char *dir); /* 0: no memory */
+int tool_files_add_text(tool_files *tf, const char *name, const char *text, size_t len);
 const tool_file *tool_files_find(const tool_files *tf, const char *name);
 
 /* Reads a whole file. Returns the bytes (to be freed, with a NUL after them) and sets
@@ -72,26 +74,28 @@ planc_source *tool_include(void *user, const char *name);
  * 7-bit with an optional parity bit, so a byte is a character. The language server
  * relies on that for its positions - the note POSITIONS at the top of
  * src/lsp/server.c.) */
-typedef struct {
+typedef struct
+{
     planc_severity severity;
-    char           id[12];         /* see docs/tools/lint-rules.md: C..., F... or L...  */
-    int            from_compiler;  /* 1: the text is the real compiler's own            */
-    char          *file;           /* the name of the text the position is in           */
-    uint32_t       line, column, end_line, end_column;
-    uint32_t       global_line;    /* the line number the real compiler prints          */
-    char          *text;
+    char id[12];       /* see docs/tools/lint-rules.md: C..., F... or L...  */
+    int from_compiler; /* 1: the text is the real compiler's own            */
+    char *file;        /* the name of the text the position is in           */
+    uint32_t line, column, end_line, end_column;
+    uint32_t global_line; /* the line number the real compiler prints          */
+    char *text;
     /* Where to show the finding in the source that was analysed. For a finding in the
      * source itself (in_source = 1) this is the position above once more. For a finding
      * in an included file it is the $INCLUDE command of the source through which the
      * file came in. An editor shows one file at a time, and this is the place in it. */
-    int            in_source;
-    uint32_t       src_line, src_column, src_end_line, src_end_column;
+    int in_source;
+    uint32_t src_line, src_column, src_end_line, src_end_column;
 } lint_finding;
 
-typedef struct {
+typedef struct
+{
     lint_finding *v;
-    size_t        n, cap;
-    int           failed;          /* 1: the memory ran out; the list is not complete   */
+    size_t n, cap;
+    int failed; /* 1: the memory ran out; the list is not complete   */
 } lint_findings;
 
 void lint_findings_init(lint_findings *f);
@@ -110,15 +114,14 @@ void lint_findings_free(lint_findings *f);
  * function for its diagnostics, so there is one place to keep that true.
  * LIMIT: the lint rules see tokens only. What a name is bound to, its type and where
  * it is used are not asked for (docs/tools/needed-from-front-end.md). */
-int lint_analyse(const char *name, const char *text, size_t len, tool_files *files,
-                 int target, lint_findings *out);
+int lint_analyse(const char *name, const char *text, size_t len, tool_files *files, int target,
+                 lint_findings *out);
 
 /* Where a stretch of text ends. It starts at byte `offset` of `text`, which is line
  * `line`, column `column` (both 1-based), and is `length` bytes long. A line ends with
  * CR LF, LF or CR, as the front end reads them. */
 void tool_end_position(const char *text, size_t len, uint32_t offset, uint32_t length,
-                       uint32_t line, uint32_t column, uint32_t *end_line,
-                       uint32_t *end_column);
+                       uint32_t line, uint32_t column, uint32_t *end_line, uint32_t *end_column);
 
 /* ---- the command ------------------------------------------------------------------- */
 

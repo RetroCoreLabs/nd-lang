@@ -22,14 +22,18 @@ static const char *messages_of(const char *text)
     const planc_diag *d = planc_diagnostics(res, &ndiag);
 
     buf[0] = 0;
-    for (i = 0; i < ndiag; i++) {
+    for (i = 0; i < ndiag; i++)
+    {
         n += (size_t)snprintf(buf + n, sizeof buf - n, "%s%u %c %s", n ? " | " : "",
                               (unsigned)d[i].global_line,
-                              !d[i].from_compiler ? 'O'
-                              : d[i].severity == PLANC_SEV_ERROR ? 'E' : 'W',
+                              !d[i].from_compiler                ? 'O'
+                              : d[i].severity == PLANC_SEV_ERROR ? 'E'
+                                                                 : 'W',
                               d[i].from_compiler ? d[i].text : "(ours)");
         if (n >= sizeof buf - 1)
+        {
             break;
+        }
     }
     planc_free(res);
     planc_source_free(src);
@@ -40,12 +44,12 @@ static const char *messages_of(const char *text)
  * statement gets INISTACK INVOCATION MISSING (parse_statements in src/fe/parse.c; probes
  * INI01-INI09). The array and the INISTACK stand on lines that were there already, after
  * a ';', so that the line numbers the cases expect did not move. */
-#define HEAD                                                                       \
-    "MODULE m\n"                                                                   \
-    "TYPE arec = RECORD\n  INTEGER : f\n  INTEGER : g\nENDRECORD\n"                \
-    "TYPE brec = RECORD\n  INTEGER : f\n  INTEGER : h\nENDRECORD\n"                \
-    "arec : v1\nbrec : v2\narec POINTER : pp\nINTEGER : i ; INTEGER ARRAY : stk(0:9)\n" \
-    "PROGRAM : main ; INISTACK stk\n0 =: i\n"                 /* "0 =: i" is line 15 */
+#define HEAD                                                                                       \
+    "MODULE m\n"                                                                                   \
+    "TYPE arec = RECORD\n  INTEGER : f\n  INTEGER : g\nENDRECORD\n"                                \
+    "TYPE brec = RECORD\n  INTEGER : f\n  INTEGER : h\nENDRECORD\n"                                \
+    "arec : v1\nbrec : v2\narec POINTER : pp\nINTEGER : i ; INTEGER ARRAY : stk(0:9)\n"            \
+    "PROGRAM : main ; INISTACK stk\n0 =: i\n" /* "0 =: i" is line 15 */
 #define TAIL "ENDROUTINE\nENDMODULE\n"
 
 /* USE01, USE02: a record, a record pointer, a list; the names of the components are
@@ -53,8 +57,8 @@ static const char *messages_of(const char *text)
 static void t_components_are_named_alone(void)
 {
     CHECK_STR(messages_of(HEAD "USING v1\n5 =: f\nf + g =: i\nENDUSING\n"
-                          "USING pp\n6 =: g\nENDUSING\n"
-                          "USING v1, v2\n7 =: h\n8 =: g\n9 =: f\n10 =: v1.f\nENDUSING\n" TAIL),
+                               "USING pp\n6 =: g\nENDUSING\n"
+                               "USING v1, v2\n7 =: h\n8 =: g\n9 =: f\n10 =: v1.f\nENDUSING\n" TAIL),
               "");
 }
 
@@ -98,10 +102,9 @@ static void t_words_can_be_declared(void)
 }
 
 const ptest_case using_cases[] = {
-    { "using.components_are_named_alone", t_components_are_named_alone },
-    { "using.names_end_with_the_block", t_names_end_with_the_block },
-    { "using.item_must_be_a_record", t_item_must_be_a_record },
-    { "using.nesting", t_nesting },
-    { "using.words_can_be_declared", t_words_can_be_declared },
-    { NULL, NULL }
-};
+    {"using.components_are_named_alone", t_components_are_named_alone},
+    {"using.names_end_with_the_block", t_names_end_with_the_block},
+    {"using.item_must_be_a_record", t_item_must_be_a_record},
+    {"using.nesting", t_nesting},
+    {"using.words_can_be_declared", t_words_can_be_declared},
+    {NULL, NULL}};

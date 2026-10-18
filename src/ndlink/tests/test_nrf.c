@@ -11,7 +11,7 @@
  * "304B 0 0 0 0 1 0" - control 30B with NL 4, the number 0, a symbol of one NUL byte. */
 static void manual_example_first_lbb(void)
 {
-    static const uint8_t bytes[] = { 0304, 0, 0, 0, 0, 1, 0 };
+    static const uint8_t bytes[] = {0304, 0, 0, 0, 0, 1, 0};
     nrf_group g;
     CHECK(nrf_read_group(bytes, sizeof bytes, 0, &g) == 0);
     CHECK_HEX(g.control, NRF_LBB);
@@ -29,7 +29,7 @@ static void manual_example_first_lbb(void)
  * NL 4, and its numeric bytes 00 00 03 24 are the count 324H. */
 static void real_file_first_groups(void)
 {
-    static const uint8_t bytes[] = { 0x0A, 0x00, 0x02, 0x70, 0x84, 0x00, 0x00, 0x03, 0x24 };
+    static const uint8_t bytes[] = {0x0A, 0x00, 0x02, 0x70, 0x84, 0x00, 0x00, 0x03, 0x24};
     nrf_group g;
     CHECK(nrf_read_group(bytes, sizeof bytes, 0, &g) == 0);
     CHECK_HEX(g.control, NRF_BEG);
@@ -48,12 +48,12 @@ static void real_file_first_groups(void)
 static void numeric_field_is_signed(void)
 {
     /* ADA with FF FF FC C8, as in TRAP2.NRF at 28H: -338H. */
-    static const uint8_t ada[] = { 0xA4, 0xFF, 0xFF, 0xFC, 0xC8 };
+    static const uint8_t ada[] = {0xA4, 0xFF, 0xFF, 0xFC, 0xC8};
     /* One byte FF is -1; one byte 7F is 127. */
-    static const uint8_t neg1[] = { NRF_CONTROL_BYTE(NRF_AJS, 1), 0xFF };
-    static const uint8_t pos[]  = { NRF_CONTROL_BYTE(NRF_AJS, 1), 0x7F };
+    static const uint8_t neg1[] = {NRF_CONTROL_BYTE(NRF_AJS, 1), 0xFF};
+    static const uint8_t pos[] = {NRF_CONTROL_BYTE(NRF_AJS, 1), 0x7F};
     /* Seven bytes: the longest numeric field. */
-    static const uint8_t seven[] = { NRF_CONTROL_BYTE(NRF_LDI, 7), 0x80, 0, 0, 0, 0, 0, 1 };
+    static const uint8_t seven[] = {NRF_CONTROL_BYTE(NRF_LDI, 7), 0x80, 0, 0, 0, 0, 0, 1};
     nrf_group g;
 
     CHECK(nrf_read_group(ada, sizeof ada, 0, &g) == 0);
@@ -74,7 +74,7 @@ static void numeric_field_is_signed(void)
 /* A group with a symbolic field: REF "#UTBY" as in TRAP2.NRF at 5AH. */
 static void symbolic_field(void)
 {
-    static const uint8_t bytes[] = { 0x30, 5, '#', 'U', 'T', 'B', 'Y' };
+    static const uint8_t bytes[] = {0x30, 5, '#', 'U', 'T', 'B', 'Y'};
     nrf_group g;
     CHECK(nrf_read_group(bytes, sizeof bytes, 0, &g) == 0);
     CHECK_HEX(g.control, NRF_REF);
@@ -112,9 +112,8 @@ static void which_groups_have_a_symbol(void)
  * TRAP2.NRF at 262H: DMO, then LDN 0CH "AL9OVERFLOW ", then PMO. */
 static void ldn_takes_raw_bytes(void)
 {
-    static const uint8_t bytes[] = {
-        0xD9, 0x0C, 'A', 'L', '9', 'O', 'V', 'E', 'R', 'F', 'L', 'O', 'W', ' ', 0x68
-    };
+    static const uint8_t bytes[] = {0xD9, 0x0C, 'A', 'L', '9', 'O', 'V', 'E',
+                                    'R',  'F',  'L', 'O', 'W', ' ', 0x68};
     nrf_group g;
     CHECK(nrf_read_group(bytes, sizeof bytes, 0, &g) == 0);
     CHECK_HEX(g.control, NRF_LDN);
@@ -129,10 +128,10 @@ static void ldn_takes_raw_bytes(void)
 /* A group that runs past the end of the file is refused, wherever it is cut. */
 static void cut_short_groups_are_refused(void)
 {
-    static const uint8_t num[]  = { (NRF_LDI << 3) | 4, 1, 2 };
-    static const uint8_t sym[]  = { (NRF_REF << 3) | 0, 5, 'A', 'B' };
-    static const uint8_t nosl[] = { (NRF_REF << 3) | 0 };
-    static const uint8_t raw[]  = { (NRF_LDN << 3) | 1, 4, 1, 2 };
+    static const uint8_t num[] = {(NRF_LDI << 3) | 4, 1, 2};
+    static const uint8_t sym[] = {(NRF_REF << 3) | 0, 5, 'A', 'B'};
+    static const uint8_t nosl[] = {(NRF_REF << 3) | 0};
+    static const uint8_t raw[] = {(NRF_LDN << 3) | 1, 4, 1, 2};
     nrf_group g;
     CHECK(nrf_read_group(num, sizeof num, 0, &g) == -1);
     CHECK(nrf_read_group(sym, sizeof sym, 0, &g) == -1);
@@ -159,7 +158,7 @@ static void names(void)
  */
 static void real_trap2_nrf_group_counts(void)
 {
-    size_t   len = 0, pos = 0;
+    size_t len = 0, pos = 0;
     uint8_t *buf = ntest_read_data("TRAP2.NRF", &len);
     unsigned count[32];
     unsigned total = 0;
@@ -167,13 +166,18 @@ static void real_trap2_nrf_group_counts(void)
 
     CHECK(buf != NULL);
     if (buf == NULL)
+    {
         return;
+    }
     CHECK_HEX(len, 1235);
     memset(count, 0, sizeof count);
     memset(&g, 0, sizeof g);
-    while (pos < len) {
+    while (pos < len)
+    {
         if (nrf_read_group(buf, len, pos, &g) != 0)
+        {
             break; /* a group cut short: the check on pos below fails */
+        }
         count[g.control]++;
         total++;
         pos += g.length;
@@ -197,15 +201,13 @@ static void real_trap2_nrf_group_counts(void)
     free(buf);
 }
 
-const ntest_case nrf_cases[] = {
-    { "manual example: first LBB of a vector", manual_example_first_lbb },
-    { "first groups of a real file", real_file_first_groups },
-    { "numeric field is signed", numeric_field_is_signed },
-    { "symbolic field", symbolic_field },
-    { "which groups have a symbol", which_groups_have_a_symbol },
-    { "LDN takes raw bytes", ldn_takes_raw_bytes },
-    { "cut short groups are refused", cut_short_groups_are_refused },
-    { "names", names },
-    { "real TRAP2.NRF group counts", real_trap2_nrf_group_counts },
-    { NULL, NULL }
-};
+const ntest_case nrf_cases[] = {{"manual example: first LBB of a vector", manual_example_first_lbb},
+                                {"first groups of a real file", real_file_first_groups},
+                                {"numeric field is signed", numeric_field_is_signed},
+                                {"symbolic field", symbolic_field},
+                                {"which groups have a symbol", which_groups_have_a_symbol},
+                                {"LDN takes raw bytes", ldn_takes_raw_bytes},
+                                {"cut short groups are refused", cut_short_groups_are_refused},
+                                {"names", names},
+                                {"real TRAP2.NRF group counts", real_trap2_nrf_group_counts},
+                                {NULL, NULL}};

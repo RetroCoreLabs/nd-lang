@@ -26,61 +26,70 @@
 /* ------------------------------------------------------------------------------------ */
 
 /* The three load modes, LM 8087. */
-enum mode { MODE_PROGRAM, MODE_DATA, MODE_FREE };
+enum mode
+{
+    MODE_PROGRAM,
+    MODE_DATA,
+    MODE_FREE
+};
 
 /* One segment being built. */
-struct area {
-    uint8_t    *bytes;    /* the segment from byte 0; bytes never loaded are zero          */
-    uint8_t    *pending;  /* 1 for a byte that waits for a symbol to be defined            */
-    size_t      cap;      /* bytes allocated in both arrays                                */
-    uint32_t    top;      /* one past the highest byte any group has touched               */
-    uint32_t    space;    /* how large the segment may get, NDL_PROGRAM_SPACE / _DATA_SPACE */
-    const char *name;     /* "program" or "data", for messages                             */
-    char        letter;   /* 'P' or 'D', as in the real linker's "P01" / "D01"             */
+struct area
+{
+    uint8_t *bytes;   /* the segment from byte 0; bytes never loaded are zero          */
+    uint8_t *pending; /* 1 for a byte that waits for a symbol to be defined            */
+    size_t cap;       /* bytes allocated in both arrays                                */
+    uint32_t top;     /* one past the highest byte any group has touched               */
+    uint32_t space;   /* how large the segment may get, NDL_PROGRAM_SPACE / _DATA_SPACE */
+    const char *name; /* "program" or "data", for messages                             */
+    char letter;      /* 'P' or 'D', as in the real linker's "P01" / "D01"             */
 };
 
 /* One name in the symbol table (LM 8098). */
-struct symbol {
-    uint8_t *name;     /* not a C string: any byte may be in a name (NRF.md 64-65)        */
+struct symbol
+{
+    uint8_t *name; /* not a C string: any byte may be in a name (NRF.md 64-65)        */
     unsigned len;
-    int      live;     /* 0 after RMV took it out of the table                            */
-    int      defined;
-    int      is_data;  /* defined by DDF (1) or by DEF (0); only valid when defined       */
+    int live; /* 0 after RMV took it out of the table                            */
+    int defined;
+    int is_data; /* defined by DDF (1) or by DEF (0); only valid when defined       */
     uint32_t value;
-    unsigned waiting;  /* references that wait for the definition                         */
-    int      any_kind; /* 1 if one of them came out of an nd500-as object (REF_ANY)       */
+    unsigned waiting; /* references that wait for the definition                         */
+    int any_kind;     /* 1 if one of them came out of an nd500-as object (REF_ANY)       */
 };
 
 /* For fixup.data_ref: a reference that may be to a program or to a data symbol. */
 #define REF_ANY (-1)
 
 /* A reference to a symbol that was not defined when the REF or DRF group was loaded. */
-struct fixup {
-    size_t       sym;
+struct fixup
+{
+    size_t sym;
     struct area *area;
-    uint32_t     offset;   /* byte offset in the segment                                  */
-    unsigned     nbytes;   /* 4, or NL of the reference (LM 8280-8281)                    */
-    uint32_t     addend;   /* the numeric value of the reference (LM 8285)                */
-    int          data_ref; /* made by DRF (1) or REF (0), or REF_ANY from an a.out object */
-    int          open;     /* 1 until it has been filled in                               */
+    uint32_t offset; /* byte offset in the segment                                  */
+    unsigned nbytes; /* 4, or NL of the reference (LM 8280-8281)                    */
+    uint32_t addend; /* the numeric value of the reference (LM 8285)                */
+    int data_ref;    /* made by DRF (1) or REF (0), or REF_ANY from an a.out object */
+    int open;        /* 1 until it has been filled in                               */
 };
 
-struct ndl_linker {
+struct ndl_linker
+{
     FILE *messages;
     FILE *verbose;
-    char  err[600];
+    char err[600];
 
     struct area program;
     struct area data;
 
-    uint32_t     pp, dp, xp;   /* LM 8093-8095; full ND-500 addresses                     */
-    enum mode    mode;
-    struct area *free_area;    /* the area XP points into while in free mode              */
+    uint32_t pp, dp, xp; /* LM 8093-8095; full ND-500 addresses                     */
+    enum mode mode;
+    struct area *free_area; /* the area XP points into while in free mode              */
 
     struct symbol *syms;
-    size_t         nsyms, capsyms;
-    struct fixup  *fixups;
-    size_t         nfixups, capfixups;
+    size_t nsyms, capsyms;
+    struct fixup *fixups;
+    size_t nfixups, capfixups;
 
     /*
      * THE SYMBOL TABLE AS THE REAL LINKER KEEPS IT
@@ -95,42 +104,43 @@ struct ndl_linker {
      * what is loaded.
      */
     lit_table *table;
-    unsigned   file_segment;   /* the segment the domain file is for the real linker     */
-    uint8_t   *link_info;      /* the area built at close; freed by ndl_destroy          */
+    unsigned file_segment; /* the segment the domain file is for the real linker     */
+    uint8_t *link_info;    /* the area built at close; freed by ndl_destroy          */
 
     /* The undefined entries in the order the real linker lists them when the domain is
      * closed (ndl_close, "THE LIST OF UNDEFINED ENTRIES AT CLOSE"). Made at close, freed
      * by ndl_destroy. The names point into `table`. */
-    struct listed {
+    struct listed
+    {
         const uint8_t *name;
-        unsigned       len;
-        unsigned       kind;   /* 07B of the entry: 01H, 03H, 05H or 07H (linkinfo.h)     */
-        uint32_t       place;  /* the full address of the waiting place                   */
-    }     *listed;
+        unsigned len;
+        unsigned kind;  /* 07B of the entry: 01H, 03H, 05H or 07H (linkinfo.h)     */
+        uint32_t place; /* the full address of the waiting place                   */
+    } *listed;
     size_t nlisted, caplisted;
 
-    int      have_msa;         /* a main start address has been seen                      */
+    int have_msa; /* a main start address has been seen                      */
     uint32_t msa;
     unsigned msa_language;
     uint32_t language_mask;
-    int      loaded_modules;
-    int      closed;
+    int loaded_modules;
+    int closed;
 
     /* The file being loaded. */
-    const char    *fname;
+    const char *fname;
     const uint8_t *buf;
-    size_t         len;
+    size_t len;
 
     /* The module being loaded. */
     unsigned mod_language;
-    int      lib_zone;         /* 1 from BEG until the first group that is not LIB/PMO/DMO */
-    int      compound_depth;   /* MIS CGR0 seen and not yet closed by MIS CGR1            */
-    size_t  *mod_libs;         /* symbols named in this module's LIB groups               */
-    size_t   nmod_libs, capmod_libs;
+    int lib_zone;       /* 1 from BEG until the first group that is not LIB/PMO/DMO */
+    int compound_depth; /* MIS CGR0 seen and not yet closed by MIS CGR1            */
+    size_t *mod_libs;   /* symbols named in this module's LIB groups               */
+    size_t nmod_libs, capmod_libs;
 
     /* Who is told about every address field that is loaded (ndl_watch_fields). */
     ndl_field_note *note;
-    void           *note_ctx;
+    void *note_ctx;
 };
 
 /* ------------------------------------------------------------------------------------ */
@@ -150,11 +160,13 @@ static int fail(ndl_linker *l, const char *fmt, ...)
 static int fail_at(ndl_linker *l, size_t offset, const char *fmt, ...)
 {
     va_list ap;
-    int     n;
-    n = snprintf(l->err, sizeof l->err, "%s: offset %lXH: ",
-                 l->fname ? l->fname : "?", (unsigned long)offset);
+    int n;
+    n = snprintf(l->err, sizeof l->err, "%s: offset %lXH: ", l->fname ? l->fname : "?",
+                 (unsigned long)offset);
     if (n < 0 || (size_t)n >= sizeof l->err)
+    {
         return -1;
+    }
     va_start(ap, fmt);
     vsnprintf(l->err + n, sizeof l->err - (size_t)n, fmt, ap);
     va_end(ap);
@@ -170,11 +182,15 @@ const char *ndl_error(const ndl_linker *l)
 static const char *show_name(const uint8_t *name, unsigned len)
 {
     static char text[80];
-    unsigned    i, n = 0;
-    for (i = 0; i < len && n + 5 < sizeof text; i++) {
-        if (name[i] >= 0x20 && name[i] < 0x7F) {
+    unsigned i, n = 0;
+    for (i = 0; i < len && n + 5 < sizeof text; i++)
+    {
+        if (name[i] >= 0x20 && name[i] < 0x7F)
+        {
             text[n++] = (char)name[i];
-        } else {
+        }
+        else
+        {
             n += (unsigned)snprintf(text + n, sizeof text - n, "\\%03o", name[i]);
         }
     }
@@ -191,23 +207,39 @@ static void print_message(ndl_linker *l, const nrf_group *g)
 {
     unsigned k;
     if (l->messages == NULL)
+    {
         return;
+    }
     for (k = 0; k < g->sl; k++)
+    {
         fputc(g->sym[k] == '$' ? '\n' : (g->sym[k] & 0x7F), l->messages);
+    }
 }
 
 static struct area *current_area(ndl_linker *l)
 {
-    if (l->mode == MODE_PROGRAM) return &l->program;
-    if (l->mode == MODE_DATA)    return &l->data;
+    if (l->mode == MODE_PROGRAM)
+    {
+        return &l->program;
+    }
+    if (l->mode == MODE_DATA)
+    {
+        return &l->data;
+    }
     return l->free_area;
 }
 
 /* BP: "the same as PP, DP, or XP, depending on the current mode" (LM 8096). */
 static uint32_t *current_pointer(ndl_linker *l)
 {
-    if (l->mode == MODE_PROGRAM) return &l->pp;
-    if (l->mode == MODE_DATA)    return &l->dp;
+    if (l->mode == MODE_PROGRAM)
+    {
+        return &l->pp;
+    }
+    if (l->mode == MODE_DATA)
+    {
+        return &l->dp;
+    }
     return &l->xp;
 }
 
@@ -215,42 +247,56 @@ static uint32_t *current_pointer(ndl_linker *l)
  * Find the `n` bytes at address `addr` in the current area and make sure the area has
  * room for them. Sets *area and *offset.
  */
-static int locate(ndl_linker *l, size_t at, uint32_t addr, uint32_t n,
-                  struct area **area, uint32_t *offset)
+static int locate(ndl_linker *l, size_t at, uint32_t addr, uint32_t n, struct area **area,
+                  uint32_t *offset)
 {
-    struct area *a   = current_area(l);
-    uint32_t     off = NDL_OFFSET_OF(addr);
+    struct area *a = current_area(l);
+    uint32_t off = NDL_OFFSET_OF(addr);
 
     /* Only the default segment exists (link.h, NDL_DEFAULT_SEGMENT). An address in any
      * other segment cannot be loaded here, for example after an SLA to an address with
      * other segment bits. */
     if (NDL_SEGMENT_OF(addr) != NDL_DEFAULT_SEGMENT)
+    {
         return fail_at(l, at, "load address %lXH is in segment %u; only segment %u is open",
                        (unsigned long)addr, NDL_SEGMENT_OF(addr), NDL_DEFAULT_SEGMENT);
+    }
     if (n > a->space || off > a->space - n)
-        return fail_at(l, at, "the %s segment grows past the %lu bytes it has in the domain "
+    {
+        return fail_at(l, at,
+                       "the %s segment grows past the %lu bytes it has in the domain "
                        "file (SET-SEGMENT-SIZE is not in ndlink)",
                        a->name, (unsigned long)a->space);
-    if ((size_t)off + n > a->cap) {
-        size_t   want = a->cap ? a->cap : 4096;
+    }
+    if ((size_t)off + n > a->cap)
+    {
+        size_t want = a->cap ? a->cap : 4096;
         uint8_t *nb, *np;
         while (want < (size_t)off + n)
+        {
             want *= 2;
+        }
         nb = (uint8_t *)realloc(a->bytes, want);
         if (nb == NULL)
+        {
             return fail(l, "out of memory");
+        }
         a->bytes = nb;
         np = (uint8_t *)realloc(a->pending, want);
         if (np == NULL)
+        {
             return fail(l, "out of memory");
+        }
         a->pending = np;
         memset(a->bytes + a->cap, 0, want - a->cap);
         memset(a->pending + a->cap, 0, want - a->cap);
         a->cap = want;
     }
     if (off + n > a->top)
+    {
         a->top = off + n;
-    *area   = a;
+    }
+    *area = a;
     *offset = off;
     return 0;
 }
@@ -259,16 +305,20 @@ static int locate(ndl_linker *l, size_t at, uint32_t addr, uint32_t n,
  * A group wants to read or change bytes that still wait for a symbol. What the real
  * linker does then has not been measured, so stop.
  */
-static int check_not_pending(ndl_linker *l, size_t at, const struct area *a,
-                             uint32_t off, uint32_t n)
+static int check_not_pending(ndl_linker *l, size_t at, const struct area *a, uint32_t off,
+                             uint32_t n)
 {
     uint32_t i;
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < n; i++)
+    {
         if (a->pending[off + i])
-            return fail_at(l, at, "this group touches byte %lXH of the %s segment, which "
+        {
+            return fail_at(l, at,
+                           "this group touches byte %lXH of the %s segment, which "
                            "waits for an undefined symbol; not measured on the real linker "
                            "(BUGS.md, ndlink N5)",
                            (unsigned long)(off + i), a->name);
+        }
     }
     return 0;
 }
@@ -277,15 +327,21 @@ static int check_not_pending(ndl_linker *l, size_t at, const struct area *a,
 static int load_bytes(ndl_linker *l, size_t at, const uint8_t *src, uint32_t n)
 {
     struct area *a;
-    uint32_t     off;
-    uint32_t    *bp = current_pointer(l);
+    uint32_t off;
+    uint32_t *bp = current_pointer(l);
 
     if (n == 0)
+    {
         return 0;
+    }
     if (locate(l, at, *bp, n, &a, &off) != 0)
+    {
         return -1;
+    }
     if (check_not_pending(l, at, a, off, n) != 0)
+    {
         return -1;
+    }
     memcpy(a->bytes + off, src, n);
     *bp += n;
     return 0;
@@ -295,26 +351,29 @@ static int load_bytes(ndl_linker *l, size_t at, const uint8_t *src, uint32_t n)
 static void put_be(uint8_t *dst, unsigned n, uint32_t value)
 {
     unsigned i;
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < n; i++)
+    {
         unsigned shift = 8u * (n - 1u - i);
         dst[i] = shift < 32u ? (uint8_t)(value >> shift) : 0u;
     }
 }
 
 /* Tell the watcher, if there is one, about an address field (link.h, ndl_watch_fields). */
-static void note_field(ndl_linker *l, const struct area *a, uint32_t off, unsigned nbytes,
-                       int kind, const uint8_t *name, unsigned name_len, uint32_t addend)
+static void note_field(ndl_linker *l, const struct area *a, uint32_t off, unsigned nbytes, int kind,
+                       const uint8_t *name, unsigned name_len, uint32_t addend)
 {
     ndl_field f;
     if (l->note == NULL)
+    {
         return;
-    f.area     = a->letter;
-    f.offset   = off;
-    f.nbytes   = nbytes;
-    f.kind     = kind;
-    f.name     = name;
+    }
+    f.area = a->letter;
+    f.offset = off;
+    f.nbytes = nbytes;
+    f.kind = kind;
+    f.name = name;
     f.name_len = name_len;
-    f.addend   = addend;
+    f.addend = addend;
     l->note(l->note_ctx, &f);
 }
 
@@ -322,12 +381,14 @@ static void note_field(ndl_linker *l, const struct area *a, uint32_t off, unsign
  * of the two it is, for the watcher. */
 static int load_address(ndl_linker *l, size_t at, uint32_t value, int kind)
 {
-    uint8_t      b[4];
-    struct area *a   = current_area(l);
-    uint32_t     off = NDL_OFFSET_OF(*current_pointer(l));
+    uint8_t b[4];
+    struct area *a = current_area(l);
+    uint32_t off = NDL_OFFSET_OF(*current_pointer(l));
     put_be(b, 4, value);
     if (load_bytes(l, at, b, 4) != 0)
+    {
         return -1;
+    }
     note_field(l, a, off, 4, kind, NULL, 0, 0);
     return 0;
 }
@@ -340,10 +401,13 @@ static int load_address(ndl_linker *l, size_t at, uint32_t value, int kind)
 static long find_symbol(const ndl_linker *l, const uint8_t *name, unsigned len)
 {
     size_t i;
-    for (i = 0; i < l->nsyms; i++) {
+    for (i = 0; i < l->nsyms; i++)
+    {
         const struct symbol *s = &l->syms[i];
         if (s->live && s->len == len && (len == 0 || memcmp(s->name, name, len) == 0))
+        {
             return (long)i;
+        }
     }
     return -1;
 }
@@ -351,26 +415,31 @@ static long find_symbol(const ndl_linker *l, const uint8_t *name, unsigned len)
 static long add_symbol(ndl_linker *l, const uint8_t *name, unsigned len)
 {
     struct symbol *s;
-    if (l->nsyms == l->capsyms) {
-        size_t         want = l->capsyms ? l->capsyms * 2 : 64;
-        struct symbol *ns   = (struct symbol *)realloc(l->syms, want * sizeof *ns);
-        if (ns == NULL) {
+    if (l->nsyms == l->capsyms)
+    {
+        size_t want = l->capsyms ? l->capsyms * 2 : 64;
+        struct symbol *ns = (struct symbol *)realloc(l->syms, want * sizeof *ns);
+        if (ns == NULL)
+        {
             fail(l, "out of memory");
             return -1;
         }
-        l->syms    = ns;
+        l->syms = ns;
         l->capsyms = want;
     }
     s = &l->syms[l->nsyms];
     memset(s, 0, sizeof *s);
     s->name = (uint8_t *)malloc(len ? len : 1);
-    if (s->name == NULL) {
+    if (s->name == NULL)
+    {
         fail(l, "out of memory");
         return -1;
     }
     if (len)
+    {
         memcpy(s->name, name, len);
-    s->len  = len;
+    }
+    s->len = len;
     s->live = 1;
     return (long)l->nsyms++;
 }
@@ -384,8 +453,8 @@ static int wanted(const ndl_linker *l, const uint8_t *name, unsigned len)
 
 /* Fill in one reference: "the sum of the numeric value and the symbol value are inserted"
  * (LM 8285). */
-static void fill_reference(struct area *a, uint32_t off, unsigned nbytes,
-                           uint32_t addend, uint32_t symbol_value)
+static void fill_reference(struct area *a, uint32_t off, unsigned nbytes, uint32_t addend,
+                           uint32_t symbol_value)
 {
     put_be(a->bytes + off, nbytes, addend + symbol_value);
 }
@@ -400,58 +469,74 @@ static int check_kind(ndl_linker *l, size_t at, const struct symbol *s, int data
     /* A reference out of an a.out object does not say which kind of symbol it wants
      * (REF_ANY): the assembler knows nothing about a name it does not define. */
     if (data_ref == REF_ANY)
+    {
         return 0;
+    }
     if (s->is_data != data_ref)
-        return fail_at(l, at, "%s to '%s', which is a %s symbol; not measured on the real "
+    {
+        return fail_at(l, at,
+                       "%s to '%s', which is a %s symbol; not measured on the real "
                        "linker (BUGS.md, ndlink N6)",
                        data_ref ? "DRF" : "REF", show_name(s->name, s->len),
                        s->is_data ? "data" : "program");
+    }
     return 0;
 }
 
-static int refer_to(ndl_linker *l, size_t at, const uint8_t *name, unsigned len,
-                    struct area *a, uint32_t off, unsigned nbytes, uint32_t addend,
-                    int data_ref);
+static int refer_to(ndl_linker *l, size_t at, const uint8_t *name, unsigned len, struct area *a,
+                    uint32_t off, unsigned nbytes, uint32_t addend, int data_ref);
 
 /* DEF and DDF: enter the symbol with its value and fill in the references that waited. */
-static int define_symbol(ndl_linker *l, size_t at, const nrf_group *g, int is_data,
-                         uint32_t value)
+static int define_symbol(ndl_linker *l, size_t at, const nrf_group *g, int is_data, uint32_t value)
 {
-    long           i = find_symbol(l, g->sym, g->sl);
+    long i = find_symbol(l, g->sym, g->sl);
     struct symbol *s;
-    size_t         k;
+    size_t k;
 
-    if (i < 0) {
+    if (i < 0)
+    {
         i = add_symbol(l, g->sym, g->sl);
         if (i < 0)
+        {
             return -1;
+        }
     }
     s = &l->syms[i];
     if (s->defined)
+    {
         /* The real linker warns "Redefinition ignored" somewhere (LM 7445 mentions the
          * text) but when, and what it keeps, has not been measured. Stop instead. */
         return fail_at(l, at, "symbol '%s' is defined twice (BUGS.md, ndlink N7)",
                        show_name(s->name, s->len));
+    }
     s->defined = 1;
     s->is_data = is_data;
-    s->value   = value;
+    s->value = value;
     /* The real linker's table: the waiting entries of this name go, the definition comes
      * (linkinfo.c, lit_define). */
-    if (lit_define(l->table, s->name, s->len, is_data, value, l->mod_language,
-                   s->any_kind) != 0)
+    if (lit_define(l->table, s->name, s->len, is_data, value, l->mod_language, s->any_kind) != 0)
+    {
         return fail(l, "out of memory");
+    }
     s->any_kind = 0;
 
-    for (k = 0; k < l->nfixups && s->waiting > 0; k++) {
+    for (k = 0; k < l->nfixups && s->waiting > 0; k++)
+    {
         struct fixup *f = &l->fixups[k];
-        unsigned      b;
+        unsigned b;
         if (!f->open || f->sym != (size_t)i)
+        {
             continue;
+        }
         if (check_kind(l, at, s, f->data_ref) != 0)
+        {
             return -1;
+        }
         fill_reference(f->area, f->offset, f->nbytes, f->addend, value);
         for (b = 0; b < f->nbytes; b++)
+        {
             f->area->pending[f->offset + b] = 0;
+        }
         f->open = 0;
         s->waiting--;
     }
@@ -463,17 +548,23 @@ static int reference_symbol(ndl_linker *l, size_t at, const nrf_group *g, int da
 {
     /* "NL=0, the symbol value will occupy the next four bytes. NL<>0, the symbol value
      * will occupy the next N bytes ... inserted in NL bytes" (LM 8280-8285). */
-    unsigned     nbytes = g->nl ? g->nl : 4u;
-    uint32_t    *bp     = current_pointer(l);
+    unsigned nbytes = g->nl ? g->nl : 4u;
+    uint32_t *bp = current_pointer(l);
     struct area *a;
-    uint32_t     off;
+    uint32_t off;
 
     if (locate(l, at, *bp, nbytes, &a, &off) != 0)
+    {
         return -1;
+    }
     if (check_not_pending(l, at, a, off, nbytes) != 0)
+    {
         return -1;
+    }
     if (refer_to(l, at, g->sym, g->sl, a, off, nbytes, (uint32_t)g->value, data_ref) != 0)
+    {
         return -1;
+    }
     /* "BP is then incremented by an equivalent number of bytes" (LM 8283). */
     *bp += nbytes;
     return 0;
@@ -484,45 +575,55 @@ static int reference_symbol(ndl_linker *l, size_t at, const nrf_group *g, int da
  * addend + symbol value there now if the symbol is defined, or remember the place until
  * it is.
  */
-static int refer_to(ndl_linker *l, size_t at, const uint8_t *name, unsigned len,
-                    struct area *a, uint32_t off, unsigned nbytes, uint32_t addend,
-                    int data_ref)
+static int refer_to(ndl_linker *l, size_t at, const uint8_t *name, unsigned len, struct area *a,
+                    uint32_t off, unsigned nbytes, uint32_t addend, int data_ref)
 {
     struct symbol *s;
-    long           i;
+    long i;
 
     i = find_symbol(l, name, len);
-    if (i < 0) {
+    if (i < 0)
+    {
         i = add_symbol(l, name, len);
         if (i < 0)
+        {
             return -1;
+        }
     }
     s = &l->syms[i];
     note_field(l, a, off, nbytes, NDL_FIELD_SYMBOL, s->name, s->len, addend);
 
-    if (s->defined) {
+    if (s->defined)
+    {
         if (check_kind(l, at, s, data_ref) != 0)
+        {
             return -1;
+        }
         fill_reference(a, off, nbytes, addend, s->value);
-    } else {
+    }
+    else
+    {
         struct fixup *f;
-        unsigned      b;
-        if (l->nfixups == l->capfixups) {
-            size_t        want = l->capfixups ? l->capfixups * 2 : 64;
-            struct fixup *nf   = (struct fixup *)realloc(l->fixups, want * sizeof *nf);
+        unsigned b;
+        if (l->nfixups == l->capfixups)
+        {
+            size_t want = l->capfixups ? l->capfixups * 2 : 64;
+            struct fixup *nf = (struct fixup *)realloc(l->fixups, want * sizeof *nf);
             if (nf == NULL)
+            {
                 return fail(l, "out of memory");
-            l->fixups    = nf;
+            }
+            l->fixups = nf;
             l->capfixups = want;
         }
         f = &l->fixups[l->nfixups++];
-        f->sym      = (size_t)i;
-        f->area     = a;
-        f->offset   = off;
-        f->nbytes   = nbytes;
-        f->addend   = addend;
+        f->sym = (size_t)i;
+        f->area = a;
+        f->offset = off;
+        f->nbytes = nbytes;
+        f->addend = addend;
         f->data_ref = data_ref;
-        f->open     = 1;
+        f->open = 1;
         s->waiting++;
         /*
          * A WAITING PLACE HOLDS THE NUMBER OF ITS REFERENCE
@@ -539,16 +640,22 @@ static int refer_to(ndl_linker *l, size_t at, const uint8_t *name, unsigned len,
          */
         put_be(a->bytes + off, nbytes, addend);
         for (b = 0; b < nbytes; b++)
+        {
             a->pending[off + b] = 1;
+        }
         /* The real linker's table: one entry for this place (linkinfo.c, lit_reference).
          * A reference out of an nd500-as object does not say which kind of symbol it
          * wants; it is entered as a reference to a program symbol (BUGS.md, N18). */
         if (data_ref == REF_ANY)
+        {
             s->any_kind = 1;
+        }
         if (lit_reference(l->table, s->name, s->len, data_ref == 1,
-                          ((uint32_t)NDL_DEFAULT_SEGMENT << NDL_OFFSET_BITS) | off,
-                          a == &l->data, l->mod_language) != 0)
+                          ((uint32_t)NDL_DEFAULT_SEGMENT << NDL_OFFSET_BITS) | off, a == &l->data,
+                          l->mod_language) != 0)
+        {
             return fail(l, "out of memory");
+        }
     }
     return 0;
 }
@@ -557,20 +664,28 @@ int ndl_symbol_value(const ndl_linker *l, const char *name, uint32_t *value)
 {
     long i = find_symbol(l, (const uint8_t *)name, (unsigned)strlen(name));
     if (i < 0 || !l->syms[i].defined)
+    {
         return 0;
+    }
     *value = l->syms[i].value;
     return 1;
 }
 
-uint32_t ndl_program_address(const ndl_linker *l) { return l->pp; }
-uint32_t ndl_data_address(const ndl_linker *l)    { return l->dp; }
+uint32_t ndl_program_address(const ndl_linker *l)
+{
+    return l->pp;
+}
+uint32_t ndl_data_address(const ndl_linker *l)
+{
+    return l->dp;
+}
 
 /* ------------------------------------------------------------------------------------ */
 /* Carrying out one group                                                                */
 /* ------------------------------------------------------------------------------------ */
 
-#define GROUP_OK   0
-#define GROUP_END  1   /* the group was END: the module is finished */
+#define GROUP_OK    0
+#define GROUP_END   1  /* the group was END: the module is finished */
 #define MAX_NESTING 32 /* REP inside REP; far more than any compiler writes */
 
 static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting);
@@ -578,8 +693,8 @@ static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting);
 /* Languages whose DDF with a numeric field makes a common block (LM 8303-8311). */
 static int language_has_common_ddf(unsigned language)
 {
-    return language == NRF_LANG_C || language == NRF_LANG_COBOL ||
-           language == NRF_LANG_FORTRAN || language == NRF_LANG_PASCAL;
+    return language == NRF_LANG_C || language == NRF_LANG_COBOL || language == NRF_LANG_FORTRAN ||
+           language == NRF_LANG_PASCAL;
 }
 
 /*
@@ -590,60 +705,89 @@ static int language_has_common_ddf(unsigned language)
 static int exec_repeat(ndl_linker *l, const nrf_group *rep, size_t *next, int nesting)
 {
     nrf_group h;
-    int64_t   count = rep->value;
-    int64_t   i;
-    size_t    after;
+    int64_t count = rep->value;
+    int64_t i;
+    size_t after;
 
     if (nesting >= MAX_NESTING)
+    {
         return fail_at(l, rep->offset, "REP nested more than %d deep", MAX_NESTING);
+    }
     /* LM 11005-11007, version B: "REP,0: The following NRF control group is not
      * repeated." Whether that means it is loaded once or not at all is not said, and no
      * real file with REP 0 has been found. Stop. */
     if (count == 0)
-        return fail_at(l, rep->offset, "REP with count 0: the manual does not say whether "
+    {
+        return fail_at(l, rep->offset,
+                       "REP with count 0: the manual does not say whether "
                        "the next group is loaded once or not at all (BUGS.md, ndlink N2)");
+    }
     if (count < 0)
+    {
         return fail_at(l, rep->offset, "REP with a negative count");
+    }
     if (nrf_read_group(l->buf, l->len, rep->offset + rep->length, &h) != 0)
+    {
         return fail_at(l, rep->offset, "the file ends after REP");
+    }
 
-    if (h.control == NRF_MIS && h.value == NRF_MIS_CGR0) {
+    if (h.control == NRF_MIS && h.value == NRF_MIS_CGR0)
+    {
         /* Find the MIS CGR1 that closes this compound group. */
         size_t body = h.offset + h.length;
-        size_t p    = body;
+        size_t p = body;
         size_t body_end;
-        int    depth = 1;
-        for (;;) {
+        int depth = 1;
+        for (;;)
+        {
             nrf_group c;
             if (nrf_read_group(l->buf, l->len, p, &c) != 0)
+            {
                 return fail_at(l, h.offset, "compound group has no MIS CGR1");
+            }
             if (c.control == NRF_END || c.control == NRF_BEG || c.control == NRF_EOF)
+            {
                 return fail_at(l, c.offset, "%s inside a compound group",
                                nrf_control_name(c.control));
+            }
             if (c.control == NRF_MIS && c.value == NRF_MIS_CGR0)
+            {
                 depth++;
-            if (c.control == NRF_MIS && c.value == NRF_MIS_CGR1 && --depth == 0) {
+            }
+            if (c.control == NRF_MIS && c.value == NRF_MIS_CGR1 && --depth == 0)
+            {
                 body_end = c.offset;
-                after    = c.offset + c.length;
+                after = c.offset + c.length;
                 break;
             }
             p = c.offset + c.length;
         }
-        for (i = 0; i < count; i++) {
+        for (i = 0; i < count; i++)
+        {
             p = body;
-            while (p < body_end) {
+            while (p < body_end)
+            {
                 if (exec_group(l, p, &p, nesting + 1) != GROUP_OK)
+                {
                     return -1;
+                }
             }
         }
-    } else {
+    }
+    else
+    {
         if (h.control == NRF_BEG || h.control == NRF_END || h.control == NRF_EOF ||
             h.control == NRF_LIB || h.control == NRF_LBB)
+        {
             return fail_at(l, h.offset, "REP of a %s group", nrf_control_name(h.control));
+        }
         after = h.offset + h.length;
-        for (i = 0; i < count; i++) {
+        for (i = 0; i < count; i++)
+        {
             if (exec_group(l, h.offset, &after, nesting + 1) != GROUP_OK)
+            {
                 return -1;
+            }
         }
     }
     *next = after;
@@ -653,12 +797,15 @@ static int exec_repeat(ndl_linker *l, const nrf_group *rep, size_t *next, int ne
 /* Remember a symbol named in a LIB group of the module being loaded. */
 static int note_lib_symbol(ndl_linker *l, size_t sym)
 {
-    if (l->nmod_libs == l->capmod_libs) {
-        size_t  want = l->capmod_libs ? l->capmod_libs * 2 : 8;
-        size_t *nl   = (size_t *)realloc(l->mod_libs, want * sizeof *nl);
+    if (l->nmod_libs == l->capmod_libs)
+    {
+        size_t want = l->capmod_libs ? l->capmod_libs * 2 : 8;
+        size_t *nl = (size_t *)realloc(l->mod_libs, want * sizeof *nl);
         if (nl == NULL)
+        {
             return fail(l, "out of memory");
-        l->mod_libs    = nl;
+        }
+        l->mod_libs = nl;
         l->capmod_libs = want;
     }
     l->mod_libs[l->nmod_libs++] = sym;
@@ -675,31 +822,41 @@ static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting)
     uint32_t *bp;
 
     if (pos >= l->len)
+    {
         /* Measured: the last module of the real PLANC-LIB-F00 (LIB FREE_P, at 3FA9H) has
          * no END; the file just stops. For a module reached through the fast load vector
          * - that one - do_module carries out what the real linker does ("A MODULE THAT
          * ENDS WITH THE FILE") and does not come here. For a file loaded without a
          * vector only the load addresses were measured (as if END stood there), not what
          * becomes of the names END takes out, so the link stops. */
-        return fail_at(l, pos, "the file ends inside a module, with no END group, and the "
+        return fail_at(l, pos,
+                       "the file ends inside a module, with no END group, and the "
                        "module was not reached through a fast load vector (BUGS.md, "
                        "ndlink N8)");
+    }
     if (nrf_read_group(l->buf, l->len, pos, &g) != 0)
+    {
         return fail_at(l, pos, "the file ends inside a %s group", nrf_control_name(g.control));
+    }
     *next = pos + g.length;
 
     /* LIB groups come first: "All LIBs in a module must appear immediately after the BEG.
      * Only DMO and PMO can appear before or among LIBs." (LM 8243) */
     if (g.control != NRF_LIB && g.control != NRF_PMO && g.control != NRF_DMO)
+    {
         l->lib_zone = 0;
+    }
 
-    switch (g.control) {
+    switch (g.control)
+    {
 
     case NRF_NUL:
         /* "The Linker ignores this group. The numeric length (NL) must be zero; any other
          * value is illegal." (LM 8147-8149) */
         if (g.nl != 0)
+        {
             return fail_at(l, pos, "NUL group with NL %u", g.nl);
+        }
         return GROUP_OK;
 
     case NRF_BEG:
@@ -714,36 +871,50 @@ static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting)
          * more than one MSA is encountered, a warning message is issued and the first MSA
          * applies." (LM 8239). A numeric value is added to BP (NRF.md 92). The language of
          * the module that gives the MSA becomes the MSA language of the domain (LM 1508). */
-        if (l->have_msa) {
+        if (l->have_msa)
+        {
             if (l->messages)
-                fprintf(l->messages, "%s: warning: second main start address ignored\n",
-                        l->fname);
-        } else {
-            l->have_msa     = 1;
-            l->msa          = *current_pointer(l) + (uint32_t)g.value;
+            {
+                fprintf(l->messages, "%s: warning: second main start address ignored\n", l->fname);
+            }
+        }
+        else
+        {
+            l->have_msa = 1;
+            l->msa = *current_pointer(l) + (uint32_t)g.value;
             l->msa_language = l->mod_language;
         }
         return GROUP_OK;
 
-    case NRF_LIB: {
+    case NRF_LIB:
+    {
         long i;
         if (!l->lib_zone)
-            return fail_at(l, pos, "LIB after other groups; all LIBs must come right after "
+        {
+            return fail_at(l, pos,
+                           "LIB after other groups; all LIBs must come right after "
                            "BEG (manual, appendix D, LIB)");
+        }
         /* A data LIB with a numeric field is a common block of N bytes (LM 8247,
          * 8255-8259). Common blocks are not done. */
         if (l->mode == MODE_DATA && g.nl > 0)
-            return fail_at(l, pos, "LIB in data mode with a size: common blocks are not "
+        {
+            return fail_at(l, pos,
+                           "LIB in data mode with a size: common blocks are not "
                            "done (BUGS.md, ndlink N3)");
+        }
         /* Otherwise the LIB only names a symbol the module will define. Measured: every
          * module of PLANC-LIB-F00 has its LIBs in DATA mode with NL 0 (BEG, DMO, LIB ...),
          * a case the table at LM 8251-8259 calls "not used". The real linker treats them
          * as plain conditional symbols: the modules load when the symbol is wanted. */
         i = find_symbol(l, g.sym, g.sl);
-        if (i < 0) {
+        if (i < 0)
+        {
             i = add_symbol(l, g.sym, g.sl);
             if (i < 0)
+            {
                 return -1;
+            }
         }
         return note_lib_symbol(l, (size_t)i) == 0 ? GROUP_OK : -1;
     }
@@ -759,9 +930,12 @@ static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting)
          * it is a common block in C, COBOL, FORTRAN and PASCAL, and in all other languages
          * the number is ignored (LM 8303-8311). */
         if (g.nl > 0 && language_has_common_ddf(l->mod_language))
-            return fail_at(l, pos, "DDF with a size in a %s module: common blocks are not "
+        {
+            return fail_at(l, pos,
+                           "DDF with a size in a %s module: common blocks are not "
                            "done (BUGS.md, ndlink N3)",
                            nrf_language_name(l->mod_language));
+        }
         return define_symbol(l, pos, &g, 1, l->dp);
 
     case NRF_REF:
@@ -800,7 +974,8 @@ static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting)
          */
         return reference_symbol(l, pos, &g, 0);
 
-    case NRF_RMV: {
+    case NRF_RMV:
+    {
         /* "The symbol name is removed from the symbol table." (LM 8318)
          *
          * The group does not say whether it means the program symbol or the data symbol
@@ -808,28 +983,38 @@ static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting)
          * (docs/ndlink/link-information-format.md, measurement S4): it is the kind of the
          * area in use - a data symbol is NOT removed by an RMV given while the program
          * area is in use, and the other way round. */
-        int  kind = current_area(l) == &l->data;
-        long i    = find_symbol(l, g.sym, g.sl);
-        if (i >= 0) {
+        int kind = current_area(l) == &l->data;
+        long i = find_symbol(l, g.sym, g.sl);
+        if (i >= 0)
+        {
             if (l->syms[i].waiting > 0)
-                return fail_at(l, pos, "RMV of '%s' while references to it are still "
-                               "undefined", show_name(g.sym, g.sl));
+            {
+                return fail_at(l, pos,
+                               "RMV of '%s' while references to it are still "
+                               "undefined",
+                               show_name(g.sym, g.sl));
+            }
             if (!l->syms[i].defined || l->syms[i].is_data == kind)
+            {
                 l->syms[i].live = 0;
+            }
         }
         lit_remove(l->table, g.sym, g.sl, kind);
         return GROUP_OK;
     }
 
-    case NRF_SLA: {
+    case NRF_SLA:
+    {
         /* "If the symbol length <> 0, BP = numeric value + value of the symbol. If the
          * symbol length = 0, BP = numeric value." (LM 8324-8327) */
         uint32_t v = (uint32_t)g.value;
-        if (g.sl != 0) {
+        if (g.sl != 0)
+        {
             long i = find_symbol(l, g.sym, g.sl);
             if (i < 0 || !l->syms[i].defined)
-                return fail_at(l, pos, "SLA to the undefined symbol '%s'",
-                               show_name(g.sym, g.sl));
+            {
+                return fail_at(l, pos, "SLA to the undefined symbol '%s'", show_name(g.sym, g.sl));
+            }
             v += l->syms[i].value;
         }
         *current_pointer(l) = v;
@@ -847,33 +1032,38 @@ static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting)
 
     case NRF_PMO:
         /* "BP = PP = PP + numeric value." (LM 8344) */
-        l->pp  += (uint32_t)g.value;
+        l->pp += (uint32_t)g.value;
         l->mode = MODE_PROGRAM;
         return GROUP_OK;
 
     case NRF_DMO:
         /* "BP = DP = DP + numeric value." (LM 8350) */
-        l->dp  += (uint32_t)g.value;
+        l->dp += (uint32_t)g.value;
         l->mode = MODE_DATA;
         return GROUP_OK;
 
-    case NRF_FMO: {
+    case NRF_FMO:
+    {
         /* "If the symbolic length <> 0, BP = XP = numeric value + value of the symbol. If
          * the symbolic field = 0, BP = XP = BP + numeric value. The information is loaded
          * in the area in use at the time. PP and DP are left unmodified." (LM 8356-8361) */
         uint32_t v;
-        if (g.sl != 0) {
+        if (g.sl != 0)
+        {
             long i = find_symbol(l, g.sym, g.sl);
             if (i < 0 || !l->syms[i].defined)
-                return fail_at(l, pos, "FMO to the undefined symbol '%s'",
-                               show_name(g.sym, g.sl));
+            {
+                return fail_at(l, pos, "FMO to the undefined symbol '%s'", show_name(g.sym, g.sl));
+            }
             v = l->syms[i].value + (uint32_t)g.value;
-        } else {
+        }
+        else
+        {
             v = *current_pointer(l) + (uint32_t)g.value;
         }
         l->free_area = current_area(l);
-        l->xp        = v;
-        l->mode      = MODE_FREE;
+        l->xp = v;
+        l->mode = MODE_FREE;
         return GROUP_OK;
     }
 
@@ -889,24 +1079,32 @@ static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting)
         /* "Load the N bytes following the numeric field." (LM 8419) */
         return load_bytes(l, pos, g.raw, (uint32_t)g.nraw);
 
-    case NRF_ADI: {
+    case NRF_ADI:
+    {
         /* "The numeric value is added into the NL next bytes of the current area, the
          * first of which is pointed to by BP. BP is then incremented by NL." (LM 8373)
          * The NL bytes are one number, most significant byte first; a carry out of the top
          * byte is dropped. Checked on TRAP2: ADA stored 08000004H, a later FMO went back
          * to it, ADI added 344H, and the real domain holds 08000348H there. */
         struct area *a;
-        uint32_t     off;
-        unsigned     carry = 0;
-        unsigned     k;
+        uint32_t off;
+        unsigned carry = 0;
+        unsigned k;
         bp = current_pointer(l);
         if (g.nl == 0)
+        {
             return GROUP_OK;
+        }
         if (locate(l, pos, *bp, g.nl, &a, &off) != 0)
+        {
             return -1;
+        }
         if (check_not_pending(l, pos, a, off, g.nl) != 0)
+        {
             return -1;
-        for (k = g.nl; k-- > 0;) {
+        }
+        for (k = g.nl; k-- > 0;)
+        {
             unsigned sum = (unsigned)a->bytes[off + k] + (unsigned)g.num[k] + carry;
             a->bytes[off + k] = (uint8_t)sum;
             carry = sum >> 8;
@@ -931,7 +1129,8 @@ static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting)
         /* "Execution Inhibit. The NRF is incomplete due to compiler errors." (LM 8394)
          * What the real linker writes for such a file has not been measured; ndlink makes
          * no domain from it. */
-        return fail_at(l, pos, "IHB: the compiler found errors in this module; no domain "
+        return fail_at(l, pos,
+                       "IHB: the compiler found errors in this module; no domain "
                        "is made");
 
     case NRF_EOF:
@@ -952,14 +1151,17 @@ static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting)
         return GROUP_OK;
 
     case NRF_MIS:
-        switch (g.value) {
+        switch (g.value)
+        {
         case NRF_MIS_CGR0:
             /* A compound group that no REP repeats is just its groups, loaded once. */
             l->compound_depth++;
             return GROUP_OK;
         case NRF_MIS_CGR1:
             if (l->compound_depth == 0)
+            {
                 return fail_at(l, pos, "MIS CGR1 without MIS CGR0");
+            }
             l->compound_depth--;
             return GROUP_OK;
         case NRF_MIS_ADD:
@@ -994,18 +1196,26 @@ static uint32_t round_up_data(uint32_t address)
 /* Skip a module without loading it: find the group after its END. */
 static int skip_module(ndl_linker *l, size_t pos, size_t *next)
 {
-    for (;;) {
+    for (;;)
+    {
         nrf_group g;
         if (pos >= l->len)
-            return fail_at(l, pos, "the file ends inside a module, with no END group "
+        {
+            return fail_at(l, pos,
+                           "the file ends inside a module, with no END group "
                            "(BUGS.md, ndlink N8)");
+        }
         if (nrf_read_group(l->buf, l->len, pos, &g) != 0)
-            return fail_at(l, pos, "the file ends inside a %s group",
-                           nrf_control_name(g.control));
+        {
+            return fail_at(l, pos, "the file ends inside a %s group", nrf_control_name(g.control));
+        }
         if (g.control == NRF_BEG || g.control == NRF_EOF)
+        {
             return fail_at(l, pos, "%s inside a module", nrf_control_name(g.control));
+        }
         pos += g.length;
-        if (g.control == NRF_END) {
+        if (g.control == NRF_END)
+        {
             *next = pos;
             return 0;
         }
@@ -1034,16 +1244,23 @@ static int skip_module(ndl_linker *l, size_t pos, size_t *next)
 static int check_checksum(ndl_linker *l, size_t beg, const nrf_group *end)
 {
     uint64_t sum = 0, mask;
-    size_t   p;
+    size_t p;
     if (end->nl == 0)
+    {
         return 0;
+    }
     for (p = beg; p <= end->offset; p++)
+    {
         sum += l->buf[p];
+    }
     mask = ((uint64_t)1 << (8u * end->nl)) - 1u;
     if ((sum & mask) != end->uvalue)
-        return fail_at(l, end->offset, "checksum of the module that starts at %lXH is "
-                       "%lXH, the END group says %lXH", (unsigned long)beg,
-                       (unsigned long)(sum & mask), (unsigned long)end->uvalue);
+    {
+        return fail_at(l, end->offset,
+                       "checksum of the module that starts at %lXH is "
+                       "%lXH, the END group says %lXH",
+                       (unsigned long)beg, (unsigned long)(sum & mask), (unsigned long)end->uvalue);
+    }
     return 0;
 }
 
@@ -1051,9 +1268,11 @@ static int check_checksum(ndl_linker *l, size_t beg, const nrf_group *end)
 static void local_name_gone(void *ctx, const uint8_t *name, unsigned len, int data_symbol)
 {
     ndl_linker *l = (ndl_linker *)ctx;
-    long        i = find_symbol(l, name, len);
+    long i = find_symbol(l, name, len);
     if (i >= 0 && l->syms[i].defined && l->syms[i].is_data == data_symbol)
+    {
         l->syms[i].live = 0;
+    }
 }
 
 /*
@@ -1064,91 +1283,121 @@ static void local_name_gone(void *ctx, const uint8_t *name, unsigned len, int da
  *   *loaded   set to 1 if the module was loaded
  *   *next     set to the first byte after its END
  */
-static int do_module(ndl_linker *l, size_t pos, int forced, enum ndl_load_type type,
-                     int *loaded, size_t *next)
+static int do_module(ndl_linker *l, size_t pos, int forced, enum ndl_load_type type, int *loaded,
+                     size_t *next)
 {
-    nrf_group      beg, g, last;
-    int            have_last = 0, ended_by_file = 0;
-    size_t         p;
-    unsigned       nlibs = 0;
+    nrf_group beg, g, last;
+    int have_last = 0, ended_by_file = 0;
+    size_t p;
+    unsigned nlibs = 0;
     const uint8_t *why = NULL;
-    unsigned       why_len = 0;
-    unsigned       language = 0;
-    size_t         k;
-    int            r;
+    unsigned why_len = 0;
+    unsigned language = 0;
+    size_t k;
+    int r;
 
     *loaded = 0;
     memset(&last, 0, sizeof last);
     if (nrf_read_group(l->buf, l->len, pos, &beg) != 0 || beg.control != NRF_BEG)
+    {
         return fail_at(l, pos, "a module must start with BEG");
+    }
 
     /* BEG, LM 8155-8214. The numeric bytes, in order: realtime priority, language code,
      * address length, target machine, operating system. Bytes that are not there count
      * as zero. */
     if (beg.nl > (unsigned)NRF_BEG_NUM_LANGUAGE)
+    {
         language = beg.num[NRF_BEG_NUM_LANGUAGE];
+    }
     if (language > NRF_LANG_BASIC)
+    {
         return fail_at(l, pos, "BEG with unknown language code %u", language);
+    }
     /* "3rd byte - Address length. Must be 4, if used." (LM 8173). Measured: PLANC-500
      * writes BEG with two bytes only; NC-LIB has 000104H. */
     if (beg.nl > (unsigned)NRF_BEG_NUM_ADDRESS_LENGTH &&
         beg.num[NRF_BEG_NUM_ADDRESS_LENGTH] != NRF_BEG_ADDRESS_LENGTH &&
         beg.num[NRF_BEG_NUM_ADDRESS_LENGTH] != 0)
+    {
         return fail_at(l, pos, "BEG with address length %u; it must be 4",
                        beg.num[NRF_BEG_NUM_ADDRESS_LENGTH]);
+    }
     /* 4th byte target machine, 5th byte operating system (LM 8174-8214). No real file
      * with these bytes has been seen, and where the real linker puts them in the domain
      * header (the MACHINE and OSId bytes) has not been measured. */
     if ((beg.nl > (unsigned)NRF_BEG_NUM_MACHINE && beg.num[NRF_BEG_NUM_MACHINE] != 0) ||
         (beg.nl > (unsigned)NRF_BEG_NUM_OS && beg.num[NRF_BEG_NUM_OS] != 0))
-        return fail_at(l, pos, "BEG names a target machine or operating system; not "
+    {
+        return fail_at(l, pos,
+                       "BEG names a target machine or operating system; not "
                        "measured on the real linker (BUGS.md, ndlink N10)");
+    }
 
     /* Look at the LIB groups first, without loading anything. "If one or more of these
      * symbols are referenced but not defined in the symbol table, the entire module is
      * loaded. Otherwise it is skipped." (LM 8245) */
     p = pos + beg.length;
-    for (;;) {
+    for (;;)
+    {
         if (nrf_read_group(l->buf, l->len, p, &g) != 0)
+        {
             break; /* the loading below reports it */
-        if (g.control == NRF_LIB) {
+        }
+        if (g.control == NRF_LIB)
+        {
             nlibs++;
-            if (why == NULL && wanted(l, g.sym, g.sl)) {
-                why     = g.sym;
+            if (why == NULL && wanted(l, g.sym, g.sl))
+            {
+                why = g.sym;
                 why_len = g.sl;
             }
-        } else if (g.control != NRF_PMO && g.control != NRF_DMO) {
+        }
+        else if (g.control != NRF_PMO && g.control != NRF_DMO)
+        {
             break;
         }
         p += g.length;
     }
 
-    if (!forced) {
-        if (nlibs > 0 && why == NULL) {
+    if (!forced)
+    {
+        if (nlibs > 0 && why == NULL)
+        {
             if (l->verbose)
-                fprintf(l->verbose, "%s: module at %lXH left out: none of its %u LIB "
+            {
+                fprintf(l->verbose,
+                        "%s: module at %lXH left out: none of its %u LIB "
                         "symbols is referenced and undefined\n",
                         l->fname, (unsigned long)pos, nlibs);
+            }
             return skip_module(l, pos + beg.length, next);
         }
         /* SPECIAL-LOAD LIBRARY "only loads entries which are referred", also from a file
          * that is not a library (LM 7485). How the real linker picks modules that have no
          * LIB group has not been measured. */
         if (nlibs == 0 && type == NDL_LOAD_LIBRARY)
-            return fail_at(l, pos, "library load of a module that has no LIB group; not "
+        {
+            return fail_at(l, pos,
+                           "library load of a module that has no LIB group; not "
                            "measured on the real linker (BUGS.md, ndlink N11)");
+        }
     }
-    if (l->verbose) {
-        fprintf(l->verbose, "%s: module at %lXH loaded at program %loB, data %loB: ",
-                l->fname, (unsigned long)pos, (unsigned long)NDL_OFFSET_OF(l->pp),
+    if (l->verbose)
+    {
+        fprintf(l->verbose, "%s: module at %lXH loaded at program %loB, data %loB: ", l->fname,
+                (unsigned long)pos, (unsigned long)NDL_OFFSET_OF(l->pp),
                 (unsigned long)NDL_OFFSET_OF(round_up_data(l->dp)));
         if (why != NULL)
-            fprintf(l->verbose, "%s is referenced and undefined\n",
-                    show_name(why, why_len));
+        {
+            fprintf(l->verbose, "%s is referenced and undefined\n", show_name(why, why_len));
+        }
         else
+        {
             fprintf(l->verbose, "%s\n",
                     forced ? "the fast load vector names it for a wanted symbol"
                            : "it has no LIB group");
+        }
     }
 
     /* The data load address is moved up to a multiple of four before a module is loaded;
@@ -1157,33 +1406,43 @@ static int do_module(ndl_linker *l, size_t pos, int forced, enum ndl_load_type t
 
     /* Load it. "After a BEG, symbols are by default loaded into the program segment (as
      * if a PMO control number had been loaded)." (LM 8216) */
-    l->mod_language   = language;
-    l->mode           = MODE_PROGRAM;
-    l->lib_zone       = 1;
+    l->mod_language = language;
+    l->mode = MODE_PROGRAM;
+    l->lib_zone = 1;
     l->compound_depth = 0;
-    l->nmod_libs      = 0;
+    l->nmod_libs = 0;
     p = pos + beg.length;
-    for (;;) {
+    for (;;)
+    {
         size_t here = p;
         /* The file ends where a group should start, in a module the fast load vector
          * sent us to: see "A MODULE THAT ENDS WITH THE FILE" below. (In a file loaded
          * without a vector exec_group stops the link: BUGS.md N8.) */
-        if (forced && p >= l->len && have_last) {
+        if (forced && p >= l->len && have_last)
+        {
             ended_by_file = 1;
             break;
         }
         r = exec_group(l, p, &p, 0);
         if (r < 0)
+        {
             return -1;
+        }
         if (nrf_read_group(l->buf, l->len, here, &g) != 0)
+        {
             return fail_at(l, here, "group cut short");
+        }
         if (r == GROUP_END)
+        {
             break;
-        last      = g;
+        }
+        last = g;
         have_last = 1;
     }
     if (l->compound_depth != 0)
+    {
         return fail_at(l, g.offset, "module ends inside a compound group");
+    }
 
     /*
      * A MODULE THAT ENDS WITH THE FILE
@@ -1226,9 +1485,11 @@ static int do_module(ndl_linker *l, size_t pos, int forced, enum ndl_load_type t
      *   it) and a module without END in a file loaded WITHOUT a vector stay refused
      *   (BUGS.md N8).
      */
-    if (ended_by_file) {
+    if (ended_by_file)
+    {
         uint32_t again = 0;
-        switch (last.control) {
+        switch (last.control)
+        {
         case NRF_REF:
         case NRF_DRF:
         case NRF_LRF:
@@ -1244,39 +1505,56 @@ static int do_module(ndl_linker *l, size_t pos, int forced, enum ndl_load_type t
             break;
         case NRF_REP:
         case NRF_MIS:
-            return fail_at(l, last.offset, "the file ends inside a module whose last "
+            return fail_at(l, last.offset,
+                           "the file ends inside a module whose last "
                            "group is %s; not measured on the real linker (BUGS.md, "
-                           "ndlink N8)", nrf_control_name(last.control));
+                           "ndlink N8)",
+                           nrf_control_name(last.control));
         default:
             break;
         }
-        for (k = 0; k < l->nmod_libs; k++) {
+        for (k = 0; k < l->nmod_libs; k++)
+        {
             const struct symbol *s = &l->syms[l->mod_libs[k]];
             if (s->live && !s->defined)
-                return fail_at(l, last.offset, "module names '%s' in a LIB group but does "
-                               "not define it", show_name(s->name, s->len));
+            {
+                return fail_at(l, last.offset,
+                               "module names '%s' in a LIB group but does "
+                               "not define it",
+                               show_name(s->name, s->len));
+            }
         }
         *current_pointer(l) += again;
         if (l->verbose)
-            fprintf(l->verbose, "%s: the module at %lXH ends with the file, without END; "
-                    "the load address in use moved %lu more\n", l->fname,
-                    (unsigned long)pos, (unsigned long)again);
+        {
+            fprintf(l->verbose,
+                    "%s: the module at %lXH ends with the file, without END; "
+                    "the load address in use moved %lu more\n",
+                    l->fname, (unsigned long)pos, (unsigned long)again);
+        }
         l->language_mask |= NRF_LANGUAGE_MASK_BIT(language);
         l->loaded_modules++;
         *loaded = 1;
-        *next   = p;
+        *next = p;
         return 0;
     }
     if (check_checksum(l, pos, &g) != 0)
+    {
         return -1;
+    }
 
     /* "If NL=0, the symbol in the LIB must be defined by a DEF or DDF before the end of
      * the module where the LIB occurred." (LM 8249) */
-    for (k = 0; k < l->nmod_libs; k++) {
+    for (k = 0; k < l->nmod_libs; k++)
+    {
         const struct symbol *s = &l->syms[l->mod_libs[k]];
         if (s->live && !s->defined)
-            return fail_at(l, g.offset, "module names '%s' in a LIB group but does not "
-                           "define it", show_name(s->name, s->len));
+        {
+            return fail_at(l, g.offset,
+                           "module names '%s' in a LIB group but does not "
+                           "define it",
+                           show_name(s->name, s->len));
+        }
     }
 
     /* Names that start with the byte 1EH live for one module only: the real linker takes
@@ -1288,7 +1566,7 @@ static int do_module(ndl_linker *l, size_t pos, int forced, enum ndl_load_type t
     l->language_mask |= NRF_LANGUAGE_MASK_BIT(language);
     l->loaded_modules++;
     *loaded = 1;
-    *next   = p;
+    *next = p;
     return 0;
 }
 
@@ -1353,57 +1631,82 @@ static int is_vector_mark(const nrf_group *g)
 static int load_by_vector(ndl_linker *l, size_t pos, enum ndl_load_type type)
 {
     nrf_group g;
-    size_t    first, p, k;
-    int       pass = 0;
-    int       loaded_in_pass, undefined_left;
+    size_t first, p, k;
+    int pass = 0;
+    int loaded_in_pass, undefined_left;
 
     if (nrf_read_group(l->buf, l->len, pos, &g) != 0 || !is_vector_mark(&g) || g.value != 0)
+    {
         return fail_at(l, pos, "LBB that is not the start mark of a fast load vector");
+    }
     first = pos + g.length;
 
-    do {
+    do
+    {
         pass++;
-        if (pass > 1) {
+        if (pass > 1)
+        {
             /* The real linker prints the messages in front of the vector on every pass. */
-            for (p = 0; p < pos; p += g.length) {
+            for (p = 0; p < pos; p += g.length)
+            {
                 if (nrf_read_group(l->buf, l->len, p, &g) != 0)
+                {
                     break;
+                }
                 if (g.control == NRF_MSG)
+                {
                     print_message(l, &g);
+                }
             }
         }
         loaded_in_pass = 0;
-        for (p = first;; p += g.length) {
-            int    loaded;
+        for (p = first;; p += g.length)
+        {
+            int loaded;
             size_t next;
-            long   known;
-            int    nameless;
+            long known;
+            int nameless;
             if (nrf_read_group(l->buf, l->len, p, &g) != 0 || g.control != NRF_LBB)
+            {
                 return fail_at(l, p, "fast load vector has no end mark");
+            }
             if (g.value == -1)
-                break;                              /* the end mark: the number alone */
+            {
+                break; /* the end mark: the number alone */
+            }
             /* An entry without a symbol, when the table does not hold the empty name:
              * its module is loaded in the first pass and passed over in every later one. */
-            known    = find_symbol(l, g.sym, g.sl);
-            nameless = g.sl == 0 && (known < 0 || (!l->syms[known].defined &&
-                                                   l->syms[known].waiting == 0));
+            known = find_symbol(l, g.sym, g.sl);
+            nameless = g.sl == 0 &&
+                       (known < 0 || (!l->syms[known].defined && l->syms[known].waiting == 0));
             if (nameless ? pass > 1 : !wanted(l, g.sym, g.sl))
+            {
                 continue;
+            }
             if (g.value <= 0 || (uint64_t)g.value >= l->len)
+            {
                 return fail_at(l, p, "fast load vector entry points outside the file");
+            }
             if (do_module(l, (size_t)g.value, 1, type, &loaded, &next) != 0)
+            {
                 return -1;
+            }
             if (!nameless && wanted(l, g.sym, g.sl))
-                return fail_at(l, p, "the module at %lXH does not define '%s' as the fast "
-                               "load vector says", (unsigned long)g.value,
-                               show_name(g.sym, g.sl));
+            {
+                return fail_at(l, p,
+                               "the module at %lXH does not define '%s' as the fast "
+                               "load vector says",
+                               (unsigned long)g.value, show_name(g.sym, g.sl));
+            }
             loaded_in_pass++;
         }
         /* Is any name of the whole table undefined now? Only then, and only if this pass
          * loaded a module, is another pass made. */
         undefined_left = 0;
-        for (k = 0; k < l->nfixups; k++) {
-            if (l->fixups[k].open) {
+        for (k = 0; k < l->nfixups; k++)
+        {
+            if (l->fixups[k].open)
+            {
                 undefined_left = 1;
                 break;
             }
@@ -1416,42 +1719,56 @@ int ndl_load(ndl_linker *l, const char *name, const uint8_t *buf, size_t len,
              enum ndl_load_type type)
 {
     size_t pos = 0;
-    int    r   = 0;
+    int r = 0;
 
     if (l->closed)
+    {
         return fail(l, "the domain is closed");
+    }
     l->fname = name;
-    l->buf   = buf;
-    l->len   = len;
+    l->buf = buf;
+    l->len = len;
 
     /* Outside modules only LBB and MSG may appear (LM 8216), plus the EOF group that ends
      * the file. Measured: PLANC-500 G writes no EOF group at all (TRAP2.NRF ends with its
      * END), and the real linker loads that file, so the end of the bytes ends the file
      * too. */
-    while (pos < len && r == 0) {
+    while (pos < len && r == 0)
+    {
         nrf_group g;
-        if (nrf_read_group(buf, len, pos, &g) != 0) {
-            r = fail_at(l, pos, "the file ends inside a %s group",
-                        nrf_control_name(g.control));
+        if (nrf_read_group(buf, len, pos, &g) != 0)
+        {
+            r = fail_at(l, pos, "the file ends inside a %s group", nrf_control_name(g.control));
             break;
         }
-        if (g.control == NRF_BEG) {
+        if (g.control == NRF_BEG)
+        {
             int loaded;
             r = do_module(l, pos, 0, type, &loaded, &pos);
-        } else if (g.control == NRF_MSG) {
+        }
+        else if (g.control == NRF_MSG)
+        {
             /* A MSG before the fast load vector is printed (NRF.md 114). The real linker
              * printed "PLANC-LIB-F00" when it loaded the PLANC library. */
             print_message(l, &g);
             pos += g.length;
-        } else if (g.control == NRF_LBB) {
+        }
+        else if (g.control == NRF_LBB)
+        {
             /* The modules of a file with a vector are reached through the vector only. */
             r = load_by_vector(l, pos, type);
             break;
-        } else if (g.control == NRF_EOF) {
+        }
+        else if (g.control == NRF_EOF)
+        {
             break;
-        } else if (g.control == NRF_NUL && g.nl == 0) {
+        }
+        else if (g.control == NRF_NUL && g.nl == 0)
+        {
             pos += g.length;
-        } else {
+        }
+        else
+        {
             r = fail_at(l, pos, "%s group outside BEG..END", nrf_control_name(g.control));
         }
     }
@@ -1480,19 +1797,24 @@ int ndl_load(ndl_linker *l, const char *name, const uint8_t *buf, size_t len,
 static int aout_link_name(const char *name, uint8_t out[256])
 {
     size_t plen = strlen(AOUT_LIBRARY_PREFIX);
-    size_t len  = strlen(name);
+    size_t len = strlen(name);
 
-    if (len > plen && strncmp(name, AOUT_LIBRARY_PREFIX, plen) == 0) {
+    if (len > plen && strncmp(name, AOUT_LIBRARY_PREFIX, plen) == 0)
+    {
         name += plen;
-        len  -= plen;
+        len -= plen;
         if (len + 1 > 255)
+        {
             return -1;
+        }
         out[0] = '#';
         memcpy(out + 1, name, len);
         return (int)(len + 1);
     }
     if (len > 255)
+    {
         return -1;
+    }
     memcpy(out, name, len);
     return (int)len;
 }
@@ -1530,28 +1852,38 @@ static int aout_link_name(const char *name, uint8_t out[256])
 
 /* Looks for the end symbol `name` of the part with symbol type `type` (AOUT_N_TEXT or
  * AOUT_N_DATA) and sets *length to the true length of the part. Returns 0, or -1. */
-static int aout_true_length(ndl_linker *l, const aout_file *f, const char *name,
-                            unsigned type, const uint8_t *part, uint32_t size,
-                            uint32_t *length)
+static int aout_true_length(ndl_linker *l, const aout_file *f, const char *name, unsigned type,
+                            const uint8_t *part, uint32_t size, uint32_t *length)
 {
     size_t i;
     *length = size;
-    for (i = 0; i < f->nsymbols; i++) {
+    for (i = 0; i < f->nsymbols; i++)
+    {
         aout_symbol s;
         if (aout_symbol_at(f, i, &s) != 0 || strcmp(s.name, name) != 0)
+        {
             continue;
+        }
         if ((s.type & AOUT_N_STAB) != 0)
+        {
             continue;
+        }
         if ((s.type & AOUT_N_TYPE) != type)
-            return fail(l, "%s: the symbol '%s' is not in the part it marks the end of",
-                        l->fname, name);
+        {
+            return fail(l, "%s: the symbol '%s' is not in the part it marks the end of", l->fname,
+                        name);
+        }
         if (s.value == size)
+        {
             return 0;
-        if (size > 0 && s.value == size - 1 && part[size - 1] == 0) {
+        }
+        if (size > 0 && s.value == size - 1 && part[size - 1] == 0)
+        {
             *length = size - 1;
             return 0;
         }
-        return fail(l, "%s: '%s' is %lu, the part is %lu bytes long in the header; only "
+        return fail(l,
+                    "%s: '%s' is %lu, the part is %lu bytes long in the header; only "
                     "the one zero byte the assembler adds may lie after the end",
                     l->fname, name, (unsigned long)s.value, (unsigned long)size);
     }
@@ -1596,13 +1928,16 @@ static int aout_true_length(ndl_linker *l, const aout_file *f, const char *name,
 #define AOUT_DRF_PREFIX "nddrf_"
 static int aout_reference_name(const char *name, uint8_t out[256], int *data_ref)
 {
-    size_t n = strlen(AOUT_REF_PREFIX);   /* both prefixes are this long */
+    size_t n = strlen(AOUT_REF_PREFIX); /* both prefixes are this long */
 
     *data_ref = REF_ANY;
-    if (strlen(name) > n && strncmp(name, AOUT_REF_PREFIX, n) == 0) {
+    if (strlen(name) > n && strncmp(name, AOUT_REF_PREFIX, n) == 0)
+    {
         *data_ref = 0;
         name += n;
-    } else if (strlen(name) > n && strncmp(name, AOUT_DRF_PREFIX, n) == 0) {
+    }
+    else if (strlen(name) > n && strncmp(name, AOUT_DRF_PREFIX, n) == 0)
+    {
         *data_ref = 1;
         name += n;
     }
@@ -1658,49 +1993,74 @@ static int aout_is_reference_name(const char *name)
 /* If `name` is a mark, returns 't' or 'd' and sets *number; else 0. */
 static int aout_sync_mark(const char *name, unsigned long *number)
 {
-    size_t        n = strlen(AOUT_SYNC_PREFIX);
-    const char   *p;
+    size_t n = strlen(AOUT_SYNC_PREFIX);
+    const char *p;
     unsigned long v = 0;
 
     if (strncmp(name, AOUT_SYNC_PREFIX, n) != 0)
+    {
         return 0;
+    }
     p = name + n;
     if (*p < '0' || *p > '9')
+    {
         return 0;
-    while (*p >= '0' && *p <= '9') {
+    }
+    while (*p >= '0' && *p <= '9')
+    {
         if (v > 100000000ul)
+        {
             return 0;
+        }
         v = v * 10 + (unsigned long)(*p - '0');
         p++;
     }
     if (p[0] != '_' || (p[1] != 't' && p[1] != 'd') || p[2] != '\0')
+    {
         return 0;
+    }
     *number = v;
     return p[1];
 }
 
 /* One thing of an a.out object that is carried out at its place in the order. */
-struct aout_order {
+struct aout_order
+{
     uint32_t major;    /* the text offset the order stands at in the stream            */
     unsigned in_text;  /* 0: in the piece of data written when the text was at `major`;
                           1: in the text itself. Data comes first at the same `major`. */
     uint32_t at;       /* offset in its own part                                       */
     unsigned rank;     /* 0 a definition, 1 a relocation: the tie at one address       */
-    size_t   seq;      /* its place in the tables of the file: the last tie            */
+    size_t seq;        /* its place in the tables of the file: the last tie            */
     unsigned is_reloc; /* 0: symbol number `index`; 1: relocation number `index`       */
     unsigned in_data;  /* a relocation: of the data (1) or of the text (0)             */
-    size_t   index;
+    size_t index;
 };
 
 static int aout_order_compare(const void *pa, const void *pb)
 {
     const struct aout_order *a = (const struct aout_order *)pa;
     const struct aout_order *b = (const struct aout_order *)pb;
-    if (a->major != b->major)     return a->major < b->major ? -1 : 1;
-    if (a->in_text != b->in_text) return a->in_text < b->in_text ? -1 : 1;
-    if (a->at != b->at)           return a->at < b->at ? -1 : 1;
-    if (a->rank != b->rank)       return a->rank < b->rank ? -1 : 1;
-    if (a->seq != b->seq)         return a->seq < b->seq ? -1 : 1;
+    if (a->major != b->major)
+    {
+        return a->major < b->major ? -1 : 1;
+    }
+    if (a->in_text != b->in_text)
+    {
+        return a->in_text < b->in_text ? -1 : 1;
+    }
+    if (a->at != b->at)
+    {
+        return a->at < b->at ? -1 : 1;
+    }
+    if (a->rank != b->rank)
+    {
+        return a->rank < b->rank ? -1 : 1;
+    }
+    if (a->seq != b->seq)
+    {
+        return a->seq < b->seq ? -1 : 1;
+    }
     return 0;
 }
 
@@ -1724,16 +2084,15 @@ static int aout_order_compare(const void *pa, const void *pb)
  * measurements.md section 12). So "where the text was loaded" is a program address and
  * "where the data was loaded" is a data address, and nothing else has to be changed.
  */
-static int aout_relocate(ndl_linker *l, const aout_file *f, int in_data, size_t i,
-                         struct area *a, uint32_t seg_off, uint32_t text_base,
-                         uint32_t data_base)
+static int aout_relocate(ndl_linker *l, const aout_file *f, int in_data, size_t i, struct area *a,
+                         uint32_t seg_off, uint32_t text_base, uint32_t data_base)
 {
     uint32_t size = in_data ? f->header.data : f->header.text;
 
     {
         aout_reloc r;
-        uint8_t   *field;
-        uint32_t   value;
+        uint8_t *field;
+        uint32_t value;
 
         aout_reloc_at(f, in_data, i, &r);
         /* Measured: every relocation nd500-as wrote for our objects is four bytes long
@@ -1741,42 +2100,58 @@ static int aout_relocate(ndl_linker *l, const aout_file *f, int in_data, size_t 
          * and not relative. One and two byte fields and relative ones exist in the
          * format (ld.c handles them) but no object with one has been looked at. */
         if (r.length != AOUT_RLEN_LONG || r.pcrel != 0 || r.pad != 0)
-            return fail(l, "%s: %s relocation %lu is %s; only plain four-byte ones are "
-                        "done (BUGS.md, ndlink N17)", l->fname, in_data ? "data" : "text",
-                        (unsigned long)i,
-                        r.pcrel ? "relative to its own place"
-                                : r.pad ? "not in the known layout" : "not four bytes long");
-        if (r.address > size || size - r.address < 4)
-            return fail(l, "%s: %s relocation %lu is at %lXH, outside the segment",
+        {
+            return fail(l,
+                        "%s: %s relocation %lu is %s; only plain four-byte ones are "
+                        "done (BUGS.md, ndlink N17)",
                         l->fname, in_data ? "data" : "text", (unsigned long)i,
-                        (unsigned long)r.address);
+                        r.pcrel ? "relative to its own place"
+                        : r.pad ? "not in the known layout"
+                                : "not four bytes long");
+        }
+        if (r.address > size || size - r.address < 4)
+        {
+            return fail(l, "%s: %s relocation %lu is at %lXH, outside the segment", l->fname,
+                        in_data ? "data" : "text", (unsigned long)i, (unsigned long)r.address);
+        }
         field = a->bytes + seg_off + r.address;
         value = ((uint32_t)field[0] << 24) | ((uint32_t)field[1] << 16) |
                 ((uint32_t)field[2] << 8) | field[3];
 
-        if (r.is_extern) {
+        if (r.is_extern)
+        {
             aout_symbol s;
-            uint8_t     name[256];
-            int         len;
-            int         data_ref;
+            uint8_t name[256];
+            int len;
+            int data_ref;
             if (r.symbolnum >= f->nsymbols || aout_symbol_at(f, r.symbolnum, &s) != 0)
-                return fail(l, "%s: %s relocation %lu names symbol %lu, which is not in "
-                            "the symbol table", l->fname, in_data ? "data" : "text",
-                            (unsigned long)i, (unsigned long)r.symbolnum);
+            {
+                return fail(l,
+                            "%s: %s relocation %lu names symbol %lu, which is not in "
+                            "the symbol table",
+                            l->fname, in_data ? "data" : "text", (unsigned long)i,
+                            (unsigned long)r.symbolnum);
+            }
             /* nd500-as writes an external relocation only for a symbol the object does
              * not define (pass2.c proc_rel_file: "if symbol is defined in this module"
              * it writes the segment type instead). */
             if (s.type != (AOUT_N_UNDF | AOUT_N_EXT))
-                return fail(l, "%s: external relocation to '%s', which the object "
-                            "defines itself", l->fname, s.name);
+            {
+                return fail(l,
+                            "%s: external relocation to '%s', which the object "
+                            "defines itself",
+                            l->fname, s.name);
+            }
             /* Which kind of symbol it wants: aout_reference_name above. */
             len = aout_reference_name(s.name, name, &data_ref);
             if (len < 0)
+            {
                 return fail(l, "%s: symbol name longer than 255 bytes", l->fname);
-            return refer_to(l, 0, name, (unsigned)len, a, seg_off + r.address, 4, value,
-                            data_ref);
+            }
+            return refer_to(l, 0, name, (unsigned)len, a, seg_off + r.address, 4, value, data_ref);
         }
-        switch (r.symbolnum & AOUT_N_TYPE) {
+        switch (r.symbolnum & AOUT_N_TYPE)
+        {
         case AOUT_N_TEXT:
             value += text_base;
             note_field(l, a, seg_off + r.address, 4, NDL_FIELD_PROGRAM, NULL, 0, 0);
@@ -1790,8 +2165,7 @@ static int aout_relocate(ndl_linker *l, const aout_file *f, int in_data, size_t 
         default:
             /* AOUT_N_BSS would be here; an object with bss is refused before. */
             return fail(l, "%s: %s relocation %lu has segment type %lXH", l->fname,
-                        in_data ? "data" : "text", (unsigned long)i,
-                        (unsigned long)r.symbolnum);
+                        in_data ? "data" : "text", (unsigned long)i, (unsigned long)r.symbolnum);
         }
         put_be(field, 4, value);
     }
@@ -1801,36 +2175,44 @@ static int aout_relocate(ndl_linker *l, const aout_file *f, int in_data, size_t 
 int ndl_load_aout(ndl_linker *l, const char *name, const uint8_t *buf, size_t len,
                   unsigned language)
 {
-    aout_file    f;
-    const char  *why = "";
-    uint32_t     text_base, data_base, text_off, data_off, text_len, data_len;
+    aout_file f;
+    const char *why = "";
+    uint32_t text_base, data_base, text_off, data_off, text_len, data_len;
     struct area *area;
-    size_t       i;
-    int          k;
-    struct aout_order *orders  = NULL;   /* given back at `done`                       */
-    uint32_t          *marks   = NULL;   /* given back at `done`                       */
-    size_t             norders = 0, nmarks = 0;
-    int                result  = -1;
+    size_t i;
+    int k;
+    struct aout_order *orders = NULL; /* given back at `done`                       */
+    uint32_t *marks = NULL;           /* given back at `done`                       */
+    size_t norders = 0, nmarks = 0;
+    int result = -1;
 
     if (l->closed)
+    {
         return fail(l, "the domain is closed");
+    }
     l->fname = name;
     if (language > NRF_LANG_BASIC)
+    {
         return fail(l, "%s: unknown language code %u", name, language);
+    }
     if (aout_open(buf, len, &f, &why) != 0)
+    {
         return fail(l, "%s: %s", name, why);
+    }
 
     /* bss: data that is only reserved. nd500-as puts it after the data and adds the data
      * size to every bss address (pass2.c "Bump bss values up by the size of the data
      * segment"); nd500-ld then rounds between the two. Our compiler's objects have none
      * and no object with bss has been taken apart, so it is not done. */
     if (f.header.bss != 0)
+    {
         return fail(l, "%s: the object has %lu bytes of bss (BUGS.md, ndlink N16)", name,
                     (unsigned long)f.header.bss);
+    }
 
     /* One object is loaded like one NRF module: the data address is moved up to a
      * multiple of four first (NDL_DATA_ALIGNMENT), the program address is not. */
-    l->dp     = round_up_data(l->dp);
+    l->dp = round_up_data(l->dp);
     text_base = l->pp;
     data_base = l->dp;
     /* The language the entries of the symbol table carry (linkinfo.c). */
@@ -1844,17 +2226,27 @@ int ndl_load_aout(ndl_linker *l, const char *name, const uint8_t *buf, size_t le
                          &text_len) != 0 ||
         aout_true_length(l, &f, AOUT_DATA_END_SYMBOL, AOUT_N_DATA, f.data, f.header.data,
                          &data_len) != 0)
+    {
         return -1;
+    }
     l->mode = MODE_PROGRAM;
     if (locate(l, 0, text_base, text_len, &area, &text_off) != 0)
+    {
         return -1;
+    }
     if (load_bytes(l, 0, f.text, text_len) != 0)
+    {
         return -1;
+    }
     l->mode = MODE_DATA;
     if (locate(l, 0, data_base, data_len, &area, &data_off) != 0)
+    {
         return -1;
+    }
     if (load_bytes(l, 0, f.data, data_len) != 0)
+    {
         return -1;
+    }
     l->mode = MODE_PROGRAM;
 
     /*
@@ -1862,10 +2254,11 @@ int ndl_load_aout(ndl_linker *l, const char *name, const uint8_t *buf, size_t le
      * object says it (AOUT_SYNC_PREFIX above), else in the order of the tables of the
      * file. First everything is listed, then sorted, then carried out.
      */
-    orders = (struct aout_order *)malloc((f.nsymbols + f.ntext_relocs + f.ndata_relocs + 1)
-                                         * sizeof *orders);
-    marks  = (uint32_t *)malloc((2 * f.nsymbols + 2) * sizeof *marks);
-    if (orders == NULL || marks == NULL) {
+    orders = (struct aout_order *)malloc((f.nsymbols + f.ntext_relocs + f.ndata_relocs + 1) *
+                                         sizeof *orders);
+    marks = (uint32_t *)malloc((2 * f.nsymbols + 2) * sizeof *marks);
+    if (orders == NULL || marks == NULL)
+    {
         fail(l, "out of memory");
         goto done;
     }
@@ -1874,173 +2267,228 @@ int ndl_load_aout(ndl_linker *l, const char *name, const uint8_t *buf, size_t le
      * AOUT_NO_MARK where a half has not been seen. */
 #define AOUT_NO_MARK 0xFFFFFFFFu
     for (i = 0; i < 2 * f.nsymbols + 2; i++)
+    {
         marks[i] = AOUT_NO_MARK;
-    for (i = 0; i < f.nsymbols; i++) {
-        aout_symbol   s;
+    }
+    for (i = 0; i < f.nsymbols; i++)
+    {
+        aout_symbol s;
         unsigned long number = 0;
-        int           half;
+        int half;
 
-        if (aout_symbol_at(&f, i, &s) != 0) {
-            fail(l, "%s: symbol %lu has its name outside the string table", name,
-                 (unsigned long)i);
+        if (aout_symbol_at(&f, i, &s) != 0)
+        {
+            fail(l, "%s: symbol %lu has its name outside the string table", name, (unsigned long)i);
             goto done;
         }
         if ((s.type & AOUT_N_STAB) != 0)
+        {
             continue;
+        }
         half = aout_sync_mark(s.name, &number);
         if (half == 0)
+        {
             continue;
+        }
         if (number >= f.nsymbols || marks[2 * number + (half == 'd')] != AOUT_NO_MARK ||
             s.type != (half == 'd' ? AOUT_N_DATA : AOUT_N_TEXT) ||
-            s.value > (half == 'd' ? f.header.data : f.header.text)) {
-            fail(l, "%s: the mark '%s' is given twice, is global, lies in the wrong part "
-                 "or has a number with no pair below it", name, s.name);
+            s.value > (half == 'd' ? f.header.data : f.header.text))
+        {
+            fail(l,
+                 "%s: the mark '%s' is given twice, is global, lies in the wrong part "
+                 "or has a number with no pair below it",
+                 name, s.name);
             goto done;
         }
         marks[2 * number + (half == 'd')] = s.value;
         if (number + 1 > nmarks)
+        {
             nmarks = number + 1;
+        }
     }
-    for (i = 0; i < nmarks; i++) {
+    for (i = 0; i < nmarks; i++)
+    {
         if (marks[2 * i] == AOUT_NO_MARK || marks[2 * i + 1] == AOUT_NO_MARK ||
-            (i > 0 && (marks[2 * i] < marks[2 * i - 2] ||
-                       marks[2 * i + 1] < marks[2 * i - 1]))) {
-            fail(l, "%s: the marks planc_sync%lu_t and planc_sync%lu_d are not a pair, or "
-                 "lie in front of the pair before them", name, (unsigned long)i,
-                 (unsigned long)i);
+            (i > 0 && (marks[2 * i] < marks[2 * i - 2] || marks[2 * i + 1] < marks[2 * i - 1])))
+        {
+            fail(l,
+                 "%s: the marks planc_sync%lu_t and planc_sync%lu_d are not a pair, or "
+                 "lie in front of the pair before them",
+                 name, (unsigned long)i, (unsigned long)i);
             goto done;
         }
     }
 
     /* The global symbols the object defines. Symbols that are not global are not needed:
      * a relocation against one carries the segment type, not the symbol. */
-    for (i = 0; i < f.nsymbols; i++) {
-        aout_symbol        s;
+    for (i = 0; i < f.nsymbols; i++)
+    {
+        aout_symbol s;
         struct aout_order *o;
-        int                is_data;
+        int is_data;
 
-        aout_symbol_at(&f, i, &s);          /* read without fault in the loop above */
+        aout_symbol_at(&f, i, &s); /* read without fault in the loop above */
         if ((s.type & AOUT_N_STAB) != 0 || (s.type & AOUT_N_EXT) == 0)
+        {
             continue;
-        if (s.type == (AOUT_N_UNDF | AOUT_N_EXT)) {
+        }
+        if (s.type == (AOUT_N_UNDF | AOUT_N_EXT))
+        {
             /* Undefined: the relocations refer to it. With a value it would be a
              * ".comm" symbol, whose value is a size (pass2.c). */
-            if (s.value != 0) {
+            if (s.value != 0)
+            {
                 fail(l, "%s: '%s' is a common symbol (BUGS.md, ndlink N16)", name, s.name);
                 goto done;
             }
             continue;
         }
         if (s.type == (AOUT_N_TEXT | AOUT_N_EXT))
+        {
             is_data = 0;
+        }
         else if (s.type == (AOUT_N_DATA | AOUT_N_EXT))
+        {
             is_data = 1;
-        else {
-            fail(l, "%s: global symbol '%s' has type %XH; only text and data "
-                 "symbols are done (BUGS.md, ndlink N16)", name, s.name, s.type);
+        }
+        else
+        {
+            fail(l,
+                 "%s: global symbol '%s' has type %XH; only text and data "
+                 "symbols are done (BUGS.md, ndlink N16)",
+                 name, s.name, s.type);
             goto done;
         }
-        if (s.value > (is_data ? f.header.data : f.header.text)) {
+        if (s.value > (is_data ? f.header.data : f.header.text))
+        {
             fail(l, "%s: symbol '%s' lies outside its segment", name, s.name);
             goto done;
         }
         /* A name with a reference prefix stands for a use of the name, never for the
          * name itself (aout_reference_name). */
-        if (aout_is_reference_name(s.name)) {
-            fail(l, "%s: the object defines '%s'; a name that starts with %s or %s may "
-                 "only be referred to", name, s.name, AOUT_REF_PREFIX, AOUT_DRF_PREFIX);
+        if (aout_is_reference_name(s.name))
+        {
+            fail(l,
+                 "%s: the object defines '%s'; a name that starts with %s or %s may "
+                 "only be referred to",
+                 name, s.name, AOUT_REF_PREFIX, AOUT_DRF_PREFIX);
             goto done;
         }
         o = &orders[norders];
         o->is_reloc = 0;
-        o->in_data  = (unsigned)is_data;
-        o->index    = i;
-        o->at       = s.value;
-        o->rank     = 0;
-        o->seq      = norders++;
+        o->in_data = (unsigned)is_data;
+        o->index = i;
+        o->at = s.value;
+        o->rank = 0;
+        o->seq = norders++;
     }
-    for (k = 0; k < 2; k++) {
+    for (k = 0; k < 2; k++)
+    {
         size_t n = k ? f.ndata_relocs : f.ntext_relocs;
-        for (i = 0; i < n; i++) {
+        for (i = 0; i < n; i++)
+        {
             struct aout_order *o = &orders[norders];
-            aout_reloc         r;
+            aout_reloc r;
             aout_reloc_at(&f, k, i, &r);
             o->is_reloc = 1;
-            o->in_data  = (unsigned)k;
-            o->index    = i;
-            o->at       = r.address;
-            o->rank     = 1;
-            o->seq      = norders++;
+            o->in_data = (unsigned)k;
+            o->index = i;
+            o->at = r.address;
+            o->rank = 1;
+            o->seq = norders++;
         }
     }
 
     /* Where each stands in the stream (the two rules at AOUT_SYNC_PREFIX). */
-    for (i = 0; i < norders; i++) {
+    for (i = 0; i < norders; i++)
+    {
         struct aout_order *o = &orders[i];
-        if (nmarks == 0) {
+        if (nmarks == 0)
+        {
             /* No marks: the order of the tables of the file. `seq` is that order. */
-            o->major   = 0;
+            o->major = 0;
             o->in_text = 0;
-            o->at      = 0;
-            o->rank    = 0;
-        } else if (!o->in_data) {
-            o->major   = o->at;
+            o->at = 0;
+            o->rank = 0;
+        }
+        else if (!o->in_data)
+        {
+            o->major = o->at;
             o->in_text = 1;
-        } else {
+        }
+        else
+        {
             /* The piece of data it lies in: the first mark whose data offset is above
              * it. That piece was written when the text was at the mark's text offset. */
             size_t m = 0;
             while (m < nmarks && o->at >= marks[2 * m + 1])
+            {
                 m++;
-            o->major   = m < nmarks ? marks[2 * m] : AOUT_NO_MARK;
+            }
+            o->major = m < nmarks ? marks[2 * m] : AOUT_NO_MARK;
             o->in_text = 0;
         }
     }
     qsort(orders, norders, sizeof *orders, aout_order_compare);
 
-    for (i = 0; i < norders; i++) {
+    for (i = 0; i < norders; i++)
+    {
         const struct aout_order *o = &orders[i];
-        aout_symbol              s;
-        nrf_group                g;
-        uint8_t                  link_name[256];
-        int                      link_len;
+        aout_symbol s;
+        nrf_group g;
+        uint8_t link_name[256];
+        int link_len;
 
-        if (o->is_reloc) {
-            if (aout_relocate(l, &f, (int)o->in_data, o->index,
-                              o->in_data ? &l->data : &l->program,
+        if (o->is_reloc)
+        {
+            if (aout_relocate(l, &f, (int)o->in_data, o->index, o->in_data ? &l->data : &l->program,
                               o->in_data ? data_off : text_off, text_base, data_base) != 0)
+            {
                 goto done;
+            }
             continue;
         }
         aout_symbol_at(&f, o->index, &s);
-        if (strcmp(s.name, AOUT_START_SYMBOL) == 0) {
-            if (o->in_data) {
+        if (strcmp(s.name, AOUT_START_SYMBOL) == 0)
+        {
+            if (o->in_data)
+            {
                 fail(l, "%s: '%s' must be in the text", name, AOUT_START_SYMBOL);
                 goto done;
             }
             /* As for MSA: the first one counts (LM 8239). */
-            if (l->have_msa) {
+            if (l->have_msa)
+            {
                 if (l->messages)
-                    fprintf(l->messages, "%s: warning: second main start address "
-                            "ignored\n", name);
-            } else {
-                l->have_msa     = 1;
-                l->msa          = text_base + s.value;
+                {
+                    fprintf(l->messages,
+                            "%s: warning: second main start address "
+                            "ignored\n",
+                            name);
+                }
+            }
+            else
+            {
+                l->have_msa = 1;
+                l->msa = text_base + s.value;
                 l->msa_language = language;
             }
             continue;
         }
         link_len = aout_link_name(s.name, link_name);
-        if (link_len < 0) {
+        if (link_len < 0)
+        {
             fail(l, "%s: symbol name longer than 255 bytes", name);
             goto done;
         }
         memset(&g, 0, sizeof g);
         g.sym = link_name;
-        g.sl  = (unsigned)link_len;
+        g.sl = (unsigned)link_len;
         if (define_symbol(l, 0, &g, (int)o->in_data,
                           (o->in_data ? data_base : text_base) + s.value) != 0)
+        {
             goto done;
+        }
     }
     result = 0;
 
@@ -2048,12 +2496,15 @@ done:
     free(orders);
     free(marks);
     if (result != 0)
+    {
         return -1;
+    }
 
     if (l->verbose)
+    {
         fprintf(l->verbose, "%s: a.out object loaded at program %loB, data %loB\n", name,
-                (unsigned long)NDL_OFFSET_OF(text_base),
-                (unsigned long)NDL_OFFSET_OF(data_base));
+                (unsigned long)NDL_OFFSET_OF(text_base), (unsigned long)NDL_OFFSET_OF(data_base));
+    }
     /* An object is one module: what the real linker does at END (do_module). */
     lit_end_module(l->table, local_name_gone, l);
     l->language_mask |= NRF_LANGUAGE_MASK_BIT(language);
@@ -2067,40 +2518,44 @@ done:
 
 void ndl_watch_fields(ndl_linker *l, ndl_field_note *note, void *ctx)
 {
-    l->note     = note;
+    l->note = note;
     l->note_ctx = ctx;
 }
 
 void ndl_segments(const ndl_linker *l, ndl_domain *out)
 {
     memset(out, 0, sizeof *out);
-    out->program      = l->program.bytes;
+    out->program = l->program.bytes;
     out->program_size = l->program.top;
-    out->data         = l->data.bytes;
-    out->data_size    = l->data.top;
-    out->segment      = NDL_DEFAULT_SEGMENT;
+    out->data = l->data.bytes;
+    out->data_size = l->data.top;
+    out->segment = NDL_DEFAULT_SEGMENT;
 }
 
 int ndl_start_address(const ndl_linker *l, uint32_t *address)
 {
     if (!l->have_msa)
+    {
         return 0;
+    }
     *address = l->msa;
     return 1;
 }
 
-int ndl_symbol_at(const ndl_linker *l, size_t i, const uint8_t **name, unsigned *len,
-                  int *defined, int *is_data, uint32_t *value)
+int ndl_symbol_at(const ndl_linker *l, size_t i, const uint8_t **name, unsigned *len, int *defined,
+                  int *is_data, uint32_t *value)
 {
     const struct symbol *s;
     if (i >= l->nsyms)
+    {
         return 0;
-    s        = &l->syms[i];
-    *name    = s->name;
-    *len     = s->len;
+    }
+    s = &l->syms[i];
+    *name = s->name;
+    *len = s->len;
     *defined = s->live && s->defined;
     *is_data = s->is_data;
-    *value   = s->value;
+    *value = s->value;
     return 1;
 }
 
@@ -2108,16 +2563,20 @@ int ndl_undefined_at(const ndl_linker *l, size_t i, const uint8_t **name, unsign
                      int *data_symbol, char *area, uint32_t *offset)
 {
     size_t k;
-    for (k = 0; k < l->nfixups; k++) {
+    for (k = 0; k < l->nfixups; k++)
+    {
         const struct fixup *f = &l->fixups[k];
         if (!f->open)
+        {
             continue;
-        if (i-- == 0) {
-            *name        = l->syms[f->sym].name;
-            *len         = l->syms[f->sym].len;
-            *data_symbol = f->data_ref == 1;   /* REF_ANY counts as a program symbol */
-            *area        = f->area->letter;
-            *offset      = f->offset;
+        }
+        if (i-- == 0)
+        {
+            *name = l->syms[f->sym].name;
+            *len = l->syms[f->sym].len;
+            *data_symbol = f->data_ref == 1; /* REF_ANY counts as a program symbol */
+            *area = f->area->letter;
+            *offset = f->offset;
             return 1;
         }
     }
@@ -2128,28 +2587,31 @@ ndl_linker *ndl_create(FILE *messages, FILE *verbose)
 {
     ndl_linker *l = (ndl_linker *)calloc(1, sizeof *l);
     if (l == NULL)
+    {
         return NULL;
+    }
     l->messages = messages;
-    l->verbose  = verbose;
-    l->err[0]   = '\0';
+    l->verbose = verbose;
+    l->err[0] = '\0';
 
-    l->program.name   = "program";
+    l->program.name = "program";
     l->program.letter = 'P';
-    l->program.space  = NDL_PROGRAM_SPACE;
-    l->data.name      = "data";
-    l->data.letter    = 'D';
-    l->data.space     = NDL_DATA_SPACE;
+    l->program.space = NDL_PROGRAM_SPACE;
+    l->data.name = "data";
+    l->data.letter = 'D';
+    l->data.space = NDL_DATA_SPACE;
 
     /* LM 10962: LOAD starts both load addresses at byte 4 of segment 1. */
     l->pp = ((uint32_t)NDL_DEFAULT_SEGMENT << NDL_OFFSET_BITS) | NDL_FIRST_LOAD_OFFSET;
     l->dp = l->pp;
     l->xp = 0;
-    l->mode      = MODE_PROGRAM;
+    l->mode = MODE_PROGRAM;
     l->free_area = &l->program;
 
     l->file_segment = NDL_DEFAULT_FILE_SEGMENT;
-    l->table        = lit_create(LIT_DEFAULT_TABLE_SEGMENT);
-    if (l->table == NULL) {
+    l->table = lit_create(LIT_DEFAULT_TABLE_SEGMENT);
+    if (l->table == NULL)
+    {
         free(l);
         return NULL;
     }
@@ -2160,10 +2622,14 @@ int ndl_set_linker_segments(ndl_linker *l, unsigned table_segment, unsigned file
 {
     /* A segment number is five bits (link.h). */
     if (table_segment > 31u || file_segment > 31u)
+    {
         return fail(l, "a segment number is 0 to 31");
+    }
     if (lit_set_segment(l->table, table_segment) != 0)
+    {
         return fail(l, "the segments of the linker can only be set before anything is "
-                    "loaded");
+                       "loaded");
+    }
     l->file_segment = file_segment;
     return 0;
 }
@@ -2172,13 +2638,17 @@ void ndl_destroy(ndl_linker *l)
 {
     size_t i;
     if (l == NULL)
+    {
         return;
+    }
     for (i = 0; i < l->nsyms; i++)
+    {
         free(l->syms[i].name);
+    }
     free(l->syms);
     free(l->fixups);
     free(l->mod_libs);
-    free(l->listed);       /* before the table: its names point into the table */
+    free(l->listed); /* before the table: its names point into the table */
     lit_destroy(l->table);
     free(l->link_info);
     free(l->program.bytes);
@@ -2190,15 +2660,15 @@ void ndl_destroy(ndl_linker *l)
 
 /* lit_list() printed one undefined entry: keep it for ndl_listed_at(). The array was
  * made big enough before the passes began (ndl_close). */
-static void keep_listed(void *ctx, const uint8_t *name, unsigned len, unsigned kind,
-                        uint32_t value)
+static void keep_listed(void *ctx, const uint8_t *name, unsigned len, unsigned kind, uint32_t value)
 {
     ndl_linker *l = (ndl_linker *)ctx;
-    if (l->nlisted < l->caplisted) {
+    if (l->nlisted < l->caplisted)
+    {
         struct listed *e = &l->listed[l->nlisted++];
-        e->name  = name;
-        e->len   = len;
-        e->kind  = kind;
+        e->name = name;
+        e->len = len;
+        e->kind = kind;
         e->place = value;
     }
 }
@@ -2207,12 +2677,14 @@ int ndl_listed_at(const ndl_linker *l, size_t i, const uint8_t **name, unsigned 
                   unsigned *kind, char *area, uint32_t *offset)
 {
     if (i >= l->nlisted)
+    {
         return 0;
-    *name   = l->listed[i].name;
-    *len    = l->listed[i].len;
-    *kind   = l->listed[i].kind;
+    }
+    *name = l->listed[i].name;
+    *len = l->listed[i].len;
+    *kind = l->listed[i].kind;
     /* DREF says the place lies in the data area (linkinfo.h, LIT_FLAG_DREF). */
-    *area   = (l->listed[i].kind & LIT_FLAG_DREF) ? l->data.letter : l->program.letter;
+    *area = (l->listed[i].kind & LIT_FLAG_DREF) ? l->data.letter : l->program.letter;
     *offset = NDL_OFFSET_OF(l->listed[i].place);
     return 1;
 }
@@ -2221,38 +2693,47 @@ int ndl_listed_at(const ndl_linker *l, size_t i, const uint8_t **name, unsigned 
 static int segment_size(ndl_linker *l, struct area *a, uint32_t counter, uint32_t extra,
                         uint32_t *size)
 {
-    uint32_t     off = NDL_OFFSET_OF(counter);
+    uint32_t off = NDL_OFFSET_OF(counter);
     struct area *unused_area;
-    uint32_t     unused_off;
+    uint32_t unused_off;
 
     if (NDL_SEGMENT_OF(counter) != NDL_DEFAULT_SEGMENT)
-        return fail(l, "the %s load address ended at %lXH, outside segment %u",
-                    a->name, (unsigned long)counter, NDL_DEFAULT_SEGMENT);
+    {
+        return fail(l, "the %s load address ended at %lXH, outside segment %u", a->name,
+                    (unsigned long)counter, NDL_DEFAULT_SEGMENT);
+    }
     /* The size of a segment in the domain header is where its load address stands at
      * close - the number the real linker prints as "Program:...3527B P01" (measured:
      * TRAP2.DOM has program size 757H = 3527B). If a module left bytes above its load
      * address, the size the real linker would write is not known. */
     if (a->top > off)
-        return fail(l, "the %s segment has bytes loaded up to %lXH but its load address "
+    {
+        return fail(l,
+                    "the %s segment has bytes loaded up to %lXH but its load address "
                     "ended at %lXH; not measured on the real linker (BUGS.md, ndlink N12)",
                     a->name, (unsigned long)a->top, (unsigned long)off);
+    }
     if (extra > a->space || off > a->space - extra)
-        return fail(l, "the %s segment grows past the %lu bytes it has in the domain file",
-                    a->name, (unsigned long)a->space);
+    {
+        return fail(l, "the %s segment grows past the %lu bytes it has in the domain file", a->name,
+                    (unsigned long)a->space);
+    }
     /* Make the buffer cover the whole segment, so the writer can take it in one piece. */
     {
-        enum mode    saved_mode = l->mode;
+        enum mode saved_mode = l->mode;
         struct area *saved_free = l->free_area;
-        int          r;
-        l->mode      = MODE_FREE;
+        int r;
+        l->mode = MODE_FREE;
         l->free_area = a;
         r = (off + extra == 0) ? 0
-            : locate(l, 0, (counter & ~NDL_OFFSET_MASK), off + extra, &unused_area,
-                     &unused_off);
-        l->mode      = saved_mode;
+                               : locate(l, 0, (counter & ~NDL_OFFSET_MASK), off + extra,
+                                        &unused_area, &unused_off);
+        l->mode = saved_mode;
         l->free_area = saved_free;
         if (r != 0)
+        {
             return -1;
+        }
     }
     *size = off + extra;
     return 0;
@@ -2263,10 +2744,14 @@ int ndl_close(ndl_linker *l, ndl_domain *out)
     size_t i;
 
     if (l->closed)
+    {
         return fail(l, "the domain is closed already");
+    }
     l->fname = NULL;
     if (l->loaded_modules == 0)
+    {
         return fail(l, "nothing was loaded");
+    }
 
     /*
      * A DOMAIN WITH UNDEFINED REFERENCES IS WRITTEN
@@ -2289,16 +2774,21 @@ int ndl_close(ndl_linker *l, ndl_domain *out)
      * Limit: one segment. What the real linker does at the NEXT session with such a
      *   domain (APPEND-DOMAIN and a load that defines the names) was not measured.
      */
-    out->undefined      = 0;
+    out->undefined = 0;
     out->undefined_data = 0;
-    for (i = 0; i < l->nfixups; i++) {
+    for (i = 0; i < l->nfixups; i++)
+    {
         if (!l->fixups[i].open)
+        {
             continue;
+        }
         out->undefined++;
         /* A reference that does not say its kind (REF_ANY, a plain name of an nd500-as
          * object) counts as one to a program symbol, as it is entered in the table. */
         if (l->fixups[i].data_ref == 1)
+        {
             out->undefined_data++;
+        }
     }
 
     /*
@@ -2330,24 +2820,25 @@ int ndl_close(ndl_linker *l, ndl_domain *out)
      *   pass for 0EH leaves no mark on a domain without common blocks) writes other
      *   marks; ndlink has neither command.
      */
-    if (out->undefined != 0) {
-        static const unsigned kinds[4] = {
-            LIT_FLAG_UDEF,
-            LIT_FLAG_UDEF | LIT_FLAG_DREF,
-            LIT_FLAG_UDEF | LIT_FLAG_DSYM,
-            LIT_FLAG_UDEF | LIT_FLAG_DSYM | LIT_FLAG_DREF
-        };
+    if (out->undefined != 0)
+    {
+        static const unsigned kinds[4] = {LIT_FLAG_UDEF, LIT_FLAG_UDEF | LIT_FLAG_DREF,
+                                          LIT_FLAG_UDEF | LIT_FLAG_DSYM,
+                                          LIT_FLAG_UDEF | LIT_FLAG_DSYM | LIT_FLAG_DREF};
         unsigned k;
         free(l->listed);
-        l->nlisted   = 0;
+        l->nlisted = 0;
         l->caplisted = (size_t)out->undefined;
-        l->listed    = (struct listed *)malloc(l->caplisted * sizeof *l->listed);
-        if (l->listed == NULL) {
+        l->listed = (struct listed *)malloc(l->caplisted * sizeof *l->listed);
+        if (l->listed == NULL)
+        {
             l->caplisted = 0;
             return fail(l, "out of memory");
         }
         for (k = 0; k < 4; k++)
-            lit_list(l->table, kinds[k], 0, keep_listed, l);   /* 0: by name */
+        {
+            lit_list(l->table, kinds[k], 0, keep_listed, l); /* 0: by name */
+        }
     }
 
     /*
@@ -2363,13 +2854,15 @@ int ndl_close(ndl_linker *l, ndl_domain *out)
      * Limit: B01 picks the auto job (the run-time library) by the language of the main
      *   start address, so without one none is run; ndlink has no auto jobs at all.
      */
-    out->segment       = NDL_DEFAULT_SEGMENT;
+    out->segment = NDL_DEFAULT_SEGMENT;
     out->start_address = l->have_msa ? l->msa : NDL_NO_START_ADDRESS;
-    out->msa_language  = l->have_msa ? l->msa_language : NDL_NO_MSA_LANGUAGE;
+    out->msa_language = l->have_msa ? l->msa_language : NDL_NO_MSA_LANGUAGE;
     out->language_mask = l->language_mask;
 
     if (segment_size(l, &l->program, l->pp, 0, &out->program_size) != 0)
+    {
         return -1;
+    }
 
     /* The trap area: 2000B bytes "at the current data load address", and THA points to it
      * (LM 7206). Measured on TRAP2.DOM: data load address after loading 2254B = 4ACH,
@@ -2377,29 +2870,35 @@ int ndl_close(ndl_linker *l, ndl_domain *out)
     l->dp = round_up_data(l->dp); /* also before the trap area: NDL_DATA_ALIGNMENT */
     out->trap_handler_address = l->dp;
     if (segment_size(l, &l->data, l->dp, NDL_TRAP_AREA_BYTES, &out->data_size) != 0)
+    {
         return -1;
+    }
     l->dp += NDL_TRAP_AREA_BYTES;
 
     /* The link information: the real linker's table written out the way the real linker
      * writes it (linkinfo.c, lit_build). Its entries point at each other with addresses
      * in the real linker's address space, where the domain file is a segment. */
     {
-        int r = lit_build(l->table,
-                          ((uint32_t)l->file_segment << NDL_OFFSET_BITS) | NDL_LINK_AREA_AT,
-                          NDL_LINK_AREA_SPACE, &l->link_info, &out->link_info_bytes,
-                          &out->link_info_size);
+        int r = lit_build(
+            l->table, ((uint32_t)l->file_segment << NDL_OFFSET_BITS) | NDL_LINK_AREA_AT,
+            NDL_LINK_AREA_SPACE, &l->link_info, &out->link_info_bytes, &out->link_info_size);
         if (r == -2)
-            return fail(l, "the symbols do not fit in the %lu bytes the link information "
+        {
+            return fail(l,
+                        "the symbols do not fit in the %lu bytes the link information "
                         "has in the domain file (the real linker stops with error 457H; "
                         "SET-AREA-SIZE is not in ndlink)",
                         (unsigned long)NDL_LINK_AREA_SPACE);
+        }
         if (r != 0)
+        {
             return fail(l, "out of memory");
+        }
         out->link_info = l->link_info;
     }
 
     out->program = l->program.bytes;
-    out->data    = l->data.bytes;
-    l->closed    = 1;
+    out->data = l->data.bytes;
+    l->closed = 1;
     return 0;
 }

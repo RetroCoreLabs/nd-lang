@@ -72,36 +72,41 @@ static int packed_take_bits(lowerer *lw)
 /* "record . name" where the component is some bits of a pack word and the use is not
  * built, or an equivalence the real compiler itself places wrongly: refused by name.
  * Returns 1 when it refused. `bits`: packed_take_bits said the use is one that is built. */
-static int packed_component_refused(lowerer *lw, const fe_node *at, const fe_sym *fld,
-                                    int bits)
+static int packed_component_refused(lowerer *lw, const fe_node *at, const fe_sym *fld, int bits)
 {
     if (!fld)
+    {
         return 0;
+    }
     /* The ND-100 is no longer refused as a whole here (it was until 2026-10-13, when
      * nothing but the layout was measured): a read and a plain store of a component of
      * some bits are measured on PLANC-100 F (tests/oracle100 PKM1 to PKM5, PKN5, PKN6;
      * docs/be-nd100/data-patterns.md section 3) and built in
      * src/be-nd100/emit100_packed.inc. Every other use falls to the refusal below on
      * the ND-100 too: none of them was measured on PLANC-100 F. */
-    if (fld->bit_width && !bits) {
+    if (fld->bit_width && !bits)
+    {
         /* ++ and -- (tests/oracle/be PKU01), :=: (PKU02), a WRITE and a READ WRITE
          * parameter (PKU04) and the variable of a FOR (PKU05) are built for the ND-500
          * layout since round fifteen: lower.c sets bits_ok for them (docs/measurements/
          * packed-2026-10-13.md section 11). ADDR of such a component (PKU03) is taken by
          * PLANC-500 G without a message and gives the address of a byte that is not the
          * component's: it stays refused. In MONITOR_CALL: not measured. */
-        refuse(lw, at, "this use of a component of some bits in a RECORD PACKED - only a "
-                       "read and a plain store are built (BUGS.md A2)");
+        refuse(lw, at,
+               "this use of a component of some bits in a RECORD PACKED - only a "
+               "read and a plain store are built (BUGS.md A2)");
         return 1;
     }
-    if (fld->same_as && !fld->placed) {
+    if (fld->same_as && !fld->placed)
+    {
         /* layout_record, rule 6: an equivalence the layout gave no place. Since
          * 2026-10-13 that is no longer "16 bits = an 8-bit component" on the ND-500 -
          * that one is placed at the bytes the manual means, where PLANC-500 G reads one
          * byte in front (probe tests/oracle/dcl/PKR05, BUGS.md A18) - but one of some
          * bits, or over a component that does not start on a byte: not measured. */
-        refuse(lw, at, "a component of a RECORD PACKED that shares its place with "
-                       "another one, of some bits or not on a byte (BUGS.md A18)");
+        refuse(lw, at,
+               "a component of a RECORD PACKED that shares its place with "
+               "another one, of some bits or not on a byte (BUGS.md A18)");
         return 1;
     }
     return 0;
@@ -186,32 +191,44 @@ static ir_expr *packed_bit_elem(lowerer *lw, const fe_node *n)
 
     int nd100 = fe_layout(lw->res->opt.data_layout)->machine == 100;
 
-    if (!bits) {
-        refuse(lw, n, "this use of an element of a BOOLEAN ARRAY PACKED (BITS) - only a "
-                      "read and a plain store are built (BUGS.md A2)");
+    if (!bits)
+    {
+        refuse(lw, n,
+               "this use of an element of a BOOLEAN ARRAY PACKED (BITS) - only a "
+               "read and a plain store are built (BUGS.md A2)");
         return NULL;
     }
-    if (!y || y->kind != SY_VAR || n->nkids != 2 || !n->kids[1] ||
-        n->kids[1]->kind == N_RANGE) {
-        refuse(lw, n, "an element of a BOOLEAN ARRAY PACKED (BITS) that lies inside a "
-                      "record or has two dimensions: not built (BUGS.md A2)");
+    if (!y || y->kind != SY_VAR || n->nkids != 2 || !n->kids[1] || n->kids[1]->kind == N_RANGE)
+    {
+        refuse(lw, n,
+               "an element of a BOOLEAN ARRAY PACKED (BITS) that lies inside a "
+               "record or has two dimensions: not built (BUGS.md A2)");
         return NULL;
     }
     f = find_fsym(lw, y);
-    if (f && f->kind == F_DESC) {
+    if (f && f->kind == F_DESC)
+    {
         base = new_expr(lw, IRX_DESC, 4);
         base->value = (int32_t)f->offset;
-    } else {
-        if (f && f->dims.ndims == 1) {
+    }
+    else
+    {
+        if (f && f->dims.ndims == 1)
+        {
             base = new_local(lw, f->offset, 1);
             lo = f->dims.lo[0];
-        } else if (!f && var_of(lw, y) && var_of(lw, y)->elem_size == 0) {
+        }
+        else if (!f && var_of(lw, y) && var_of(lw, y)->elem_size == 0)
+        {
             base = new_expr(lw, IRX_VAR, 1);
             base->var = var_of(lw, y);
             lo = base->var->lower;
-        } else {
-            refuse(lw, n, "an element of this BOOLEAN ARRAY PACKED (BITS): its bounds are "
-                          "not known here (BUGS.md A2)");
+        }
+        else
+        {
+            refuse(lw, n,
+                   "an element of this BOOLEAN ARRAY PACKED (BITS): its bounds are "
+                   "not known here (BUGS.md A2)");
             return NULL;
         }
         /*
@@ -232,13 +249,19 @@ static ir_expr *packed_bit_elem(lowerer *lw, const fe_node *n)
          *   builds no array inside a routine, BUGS.md nd100 D13).
          */
         if (nd100)
+        {
             base->value -= 2 * (lo >= 0 ? lo / 16 : -((-lo + 15) / 16));
+        }
         else
-        base->value -= packed_byte_of(lo);
+        {
+            base->value -= packed_byte_of(lo);
+        }
     }
     index = fit(lw, lower_expr(lw, n->kids[1]), 4);
     if (!index)
+    {
         return NULL;
+    }
     e = new_expr(lw, IRX_BITELEM, nd100 ? bool_size(lw) : 4);
     e->a = base;
     e->b = index;
@@ -270,25 +293,38 @@ static ir_expr *packed_bit_elem(lowerer *lw, const fe_node *n)
  *   72); "pk(14:18) := (TRUE, FALSE, TRUE, TRUE, TRUE)" is 000002B 160000B - and pj
  *   reads back as written (PKN1.out).
  */
-static int packed_bits_init(const fe_node *init, uint8_t *image, uint32_t size,
-                            uint32_t count, int32_t lo, uint32_t unit)
+static int packed_bits_init(const fe_node *init, uint8_t *image, uint32_t size, uint32_t count,
+                            int32_t lo, uint32_t unit)
 {
     uint32_t c, bit;
 
     if (!init || init->kind != N_LIST || init->nkids != count)
+    {
         return 0;
-    for (c = 0; c < init->nkids; c++) {
+    }
+    for (c = 0; c < init->nkids; c++)
+    {
         const fe_node *k = init->kids[c];
         if (!k || k->kind != N_BOOL)
+        {
             return 0;
+        }
         if (unit == 2u)
+        {
             bit = (uint32_t)(lo - 16 * (lo >= 0 ? lo / 16 : -((-lo + 15) / 16))) + c;
+        }
         else
-        bit = (uint32_t)(lo - 8 * packed_byte_of(lo)) + c;
+        {
+            bit = (uint32_t)(lo - 8 * packed_byte_of(lo)) + c;
+        }
         if (bit / 8u >= size)
+        {
             return 0;
+        }
         if (k->ivalue)
+        {
             image[bit / 8u] |= (uint8_t)(0x80u >> (bit % 8u));
+        }
     }
     return 1;
 }
@@ -321,13 +357,20 @@ static int packed_field_init(lowerer *lw, uint8_t *image, uint32_t size, const f
     const uint32_t top = fe_layout(lw->res->opt.data_layout)->machine == 100 ? 15u : 31u;
 
     if (f->bit_width > 31 || f->bit_first + f->bit_width > top + 1u)
+    {
         return 0;
-    for (b = 0; b < f->bit_width; b++) {
+    }
+    for (b = 0; b < f->bit_width; b++)
+    {
         uint32_t n = f->bit_first + b, at = f->offset + (top - n) / 8u;
         if (!(((uint32_t)val >> b) & 1u))
+        {
             continue;
+        }
         if (at >= size)
+        {
             return 0;
+        }
         image[at] |= (uint8_t)(1u << (n % 8u));
     }
     return 1;
@@ -352,26 +395,32 @@ static void packed_local_bits(lowerer *lw, const fe_node *d)
     fsym *f;
 
     if (fe_layout(lw->res->opt.data_layout)->machine == 100 || y->kind != SY_VAR ||
-        !decl_bounds(d, &dims) || dims.ndims != 1 || dims.hi[0] < dims.lo[0]) {
+        !decl_bounds(d, &dims) || dims.ndims != 1 || dims.hi[0] < dims.lo[0])
+    {
         /* ND-100: measured, not built. PLANC-100 F gives it one word among the locals
          * that is filled on entry with the address for index 0 (COPY SB DA ; AAA d ; STA
          * ,B -170) and puts the words of the array behind the waiting values, exactly
          * as for any array declared in a routine (tests/oracle100 PKP1, listing 470-472
          * and 473-505; docs/be-nd100/data-patterns.md 2.6 and 3.6). The ND-100 back end
          * builds no array inside a routine yet (BUGS.md nd100 D13). */
-        refuse(lw, d, "this BOOLEAN ARRAY PACKED (BITS) declared inside a routine: on the "
-                      "ND-100 (BUGS.md nd100 D13), or not one dimension with known bounds "
-                      "(BUGS.md A2)");
+        refuse(lw, d,
+               "this BOOLEAN ARRAY PACKED (BITS) declared inside a routine: on the "
+               "ND-100 (BUGS.md nd100 D13), or not one dimension with known bounds "
+               "(BUGS.md A2)");
         return;
     }
     for (k = 1; k < d->nkids; k++)
-        if (d->kids[k]) {
+    {
+        if (d->kids[k])
+        {
             refuse(lw, d->kids[k], "a start value or an equivalence inside a routine");
             return;
         }
-    f = add_fsym(lw, y, F_SLOT,
-                 frame_alloc(lw, (uint32_t)(packed_byte_of(dims.hi[0]) -
-                                            packed_byte_of(dims.lo[0]) + 1), 1u));
+    }
+    f = add_fsym(
+        lw, y, F_SLOT,
+        frame_alloc(lw, (uint32_t)(packed_byte_of(dims.hi[0]) - packed_byte_of(dims.lo[0]) + 1),
+                    1u));
     f->dims = dims;
 }
 
@@ -396,9 +445,11 @@ static void packed_local_bits(lowerer *lw, const fe_node *d)
 static ir_expr *packed_bit_array_argument(lowerer *lw, const fe_node *at, ir_expr *e)
 {
     int32_t lo = e->lo;
-    if (e->a->kind != IRX_VAR) {
-        refuse(lw, at, "a BOOLEAN ARRAY PACKED as a parameter that is not a data-element "
-                       "of the module (BUGS.md A2)");
+    if (e->a->kind != IRX_VAR)
+    {
+        refuse(lw, at,
+               "a BOOLEAN ARRAY PACKED as a parameter that is not a data-element "
+               "of the module (BUGS.md A2)");
         return NULL;
     }
     /*
@@ -417,7 +468,8 @@ static ir_expr *packed_bit_array_argument(lowerer *lw, const fe_node *at, ir_exp
      *   gave it: the ND-100 back end takes the bytes to index 0 from e->a->value and
      *   nothing from its size (emit100_data.inc, desc_arg).
      */
-    if (fe_layout(lw->res->opt.data_layout)->machine == 100) {
+    if (fe_layout(lw->res->opt.data_layout)->machine == 100)
+    {
         e->a->value -= 2 * (lo >= 0 ? lo / 16 : -((-lo + 15) / 16));
         return e;
     }

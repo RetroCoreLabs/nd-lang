@@ -53,29 +53,30 @@
 
 /* Control numbers (RL 1330-1410). Only the ones met in a real file or written here have a
  * name; brf_group_shape knows the word count of all of them. */
-enum {
-    BRF_FEED  = 000,    /* nothing: blank tape between units                              */
-    BRF_LF    = 001,    /* load one word as it is                                         */
-    BRF_LR    = 002,    /* load one word plus the program base of the unit                */
-    BRF_LC    = 003,    /* load one word plus the COMMON base                             */
-    BRF_AFR   = 006,    /* add W1 to the word already loaded at W2 + program base         */
-    BRF_AFL   = 011,    /* move the load address W1 words on                              */
-    BRF_SRL   = 012,    /* set the load address to W1 + program base. PLANC-100 F writes
+enum
+{
+    BRF_FEED = 000,  /* nothing: blank tape between units                              */
+    BRF_LF = 001,    /* load one word as it is                                         */
+    BRF_LR = 002,    /* load one word plus the program base of the unit                */
+    BRF_LC = 003,    /* load one word plus the COMMON base                             */
+    BRF_AFR = 006,   /* add W1 to the word already loaded at W2 + program base         */
+    BRF_AFL = 011,   /* move the load address W1 words on                              */
+    BRF_SRL = 012,   /* set the load address to W1 + program base. PLANC-100 F writes
                            it round the ENTR of an exported array whose lowest index is
                            not 0 (docs/be-nd100/module-patterns.md 2)                     */
-    BRF_MAIN  = 014,    /* the symbol is the start address of the program                 */
-    BRF_LIBR  = 015,    /* the unit is only loaded if the symbol is wanted                */
-    BRF_ENTR  = 016,    /* the symbol gets the value of the load address                  */
-    BRF_BEG   = 017,    /* a unit begins                                                  */
-    BRF_REF   = 020,    /* the word at the load address refers to the symbol              */
-    BRF_END   = 021,    /* a unit ends; the checksum word follows                         */
-    BRF_EOF   = 023,    /* nothing more to load from this file                            */
-    BRF_LNF   = 024,    /* W1 = n, then n words loaded as they are                        */
-    BRF_STAMP = 030,    /* not in the manual: W1 = n, then n words of text (BD 4)         */
-    BRF_LONGF = 032,    /* the symbols of this unit are 6 bytes, not 4                    */
-    BRF_LRP   = 052,    /* one word that moves the load address on by 1 (shape table; not
+    BRF_MAIN = 014,  /* the symbol is the start address of the program                 */
+    BRF_LIBR = 015,  /* the unit is only loaded if the symbol is wanted                */
+    BRF_ENTR = 016,  /* the symbol gets the value of the load address                  */
+    BRF_BEG = 017,   /* a unit begins                                                  */
+    BRF_REF = 020,   /* the word at the load address refers to the symbol              */
+    BRF_END = 021,   /* a unit ends; the checksum word follows                         */
+    BRF_EOF = 023,   /* nothing more to load from this file                            */
+    BRF_LNF = 024,   /* W1 = n, then n words loaded as they are                        */
+    BRF_STAMP = 030, /* not in the manual: W1 = n, then n words of text (BD 4)         */
+    BRF_LONGF = 032, /* the symbols of this unit are 6 bytes, not 4                    */
+    BRF_LRP = 052,   /* one word that moves the load address on by 1 (shape table; not
                            used by the loader here, meaning not checked)                  */
-    BRF_LRD   = 053     /* the same as LRP for the load address (shape table; meaning not
+    BRF_LRD = 053    /* the same as LRP for the load address (shape table; meaning not
                            checked)                                                       */
 };
 
@@ -92,19 +93,20 @@ enum {
  *     short  4 bytes = 32 bits:   2 spare bits | 5 characters x 6 bits (30 bits)
  *     long   6 bytes = 48 bits:   8 characters x 6 bits; ndlink writes at most 7
  */
-enum brf_name_code {
-    BRF_CHAR_BITS         = 6,     /* bits in one character of the code                   */
-    BRF_CHAR_MASK         = 077,   /* the low six bits of an ASCII character              */
-    BRF_CHAR_FILLER       = 0,     /* code 0 in front of the name; also '@' (which is why
+enum brf_name_code
+{
+    BRF_CHAR_BITS = 6,           /* bits in one character of the code                   */
+    BRF_CHAR_MASK = 077,         /* the low six bits of an ASCII character              */
+    BRF_CHAR_FILLER = 0,         /* code 0 in front of the name; also '@' (which is why
                                       an '@' in a name is refused)                        */
-    BRF_CHAR_LOWEST_ASCII = 040,   /* codes below 040 stand for ASCII 100 to 137 (letters,
+    BRF_CHAR_LOWEST_ASCII = 040, /* codes below 040 stand for ASCII 100 to 137 (letters,
                                       '[' ... '_'): their ASCII is the code + 0100        */
     BRF_CHAR_ASCII_OFFSET = 0100,
-    BRF_SHORT_NAME_BYTES  = 4,     /* a symbol without LONGF: 2 words                     */
-    BRF_LONG_NAME_BYTES   = 6,     /* a symbol after LONGF: 3 words                       */
-    BRF_SHORT_NAME_MAX    = 5,     /* characters in 4 bytes (32 bits hold 5, 2 bits spare) */
-    BRF_SHORT_NAME_CHARS  = 5,     /* characters the reader unpacks from 4 bytes          */
-    BRF_LONG_NAME_CHARS   = 8      /* characters the reader unpacks from 6 bytes          */
+    BRF_SHORT_NAME_BYTES = 4, /* a symbol without LONGF: 2 words                     */
+    BRF_LONG_NAME_BYTES = 6,  /* a symbol after LONGF: 3 words                       */
+    BRF_SHORT_NAME_MAX = 5,   /* characters in 4 bytes (32 bits hold 5, 2 bits spare) */
+    BRF_SHORT_NAME_CHARS = 5, /* characters the reader unpacks from 4 bytes          */
+    BRF_LONG_NAME_CHARS = 8   /* characters the reader unpacks from 6 bytes          */
 };
 
 /* Control numbers 000 to 054 octal have a row in the shape table (brf.c): 055 rows. */
@@ -135,45 +137,48 @@ const char *brf_group_name(int control);
  * character the code does not have (a small letter, '@', a blank).
  * brf_unpack_name: the other way; `name` needs BRF_NAME_MAX + 2 bytes.
  */
-int  brf_pack_name(const char *name, int longf, uint8_t *out);
+int brf_pack_name(const char *name, int longf, uint8_t *out);
 void brf_unpack_name(const uint8_t *in, int longf, char *name);
 
 /* ---- writer ---------------------------------------------------------------------------- */
 
-typedef struct {
-    uint8_t *data;      /* the file so far; the caller frees it */
-    size_t   len, cap;
-    uint16_t sum;       /* of the unit that is open (RL: checksum; BD 3) */
-    int      longf;     /* the unit that is open has 6-byte symbols */
-    int      failed;    /* out of memory, or a name that could not be packed */
+typedef struct
+{
+    uint8_t *data; /* the file so far; the caller frees it */
+    size_t len, cap;
+    uint16_t sum; /* of the unit that is open (RL: checksum; BD 3) */
+    int longf;    /* the unit that is open has 6-byte symbols */
+    int failed;   /* out of memory, or a name that could not be packed */
 } brf_writer;
 
 void brf_writer_init(brf_writer *w);
-void brf_begin_unit(brf_writer *w, int longf);                      /* BEG and, if asked, LONGF */
+void brf_begin_unit(brf_writer *w, int longf); /* BEG and, if asked, LONGF */
 void brf_group(brf_writer *w, int control, const uint16_t *words, size_t nwords);
-void brf_group_symbol(brf_writer *w, int control, const char *name);   /* MAIN, LIBR, ENTR, REF */
-void brf_load_words(brf_writer *w, const uint16_t *words, size_t nwords);   /* one LNF group */
-void brf_end_unit(brf_writer *w);                                   /* END and the checksum */
+void brf_group_symbol(brf_writer *w, int control, const char *name); /* MAIN, LIBR, ENTR, REF */
+void brf_load_words(brf_writer *w, const uint16_t *words, size_t nwords); /* one LNF group */
+void brf_end_unit(brf_writer *w);                                         /* END and the checksum */
 void brf_eof(brf_writer *w);
 
 /* ---- reader ---------------------------------------------------------------------------- */
 
-typedef struct {
-    size_t   at;            /* byte offset of the control byte in the file */
-    int      control;
-    char     name[BRF_NAME_MAX + 2];   /* the symbol, or "" */
-    const uint8_t *words;   /* the words of the group, high byte first; for LNF and the
+typedef struct
+{
+    size_t at; /* byte offset of the control byte in the file */
+    int control;
+    char name[BRF_NAME_MAX + 2]; /* the symbol, or "" */
+    const uint8_t *words;        /* the words of the group, high byte first; for LNF and the
                                stamp group the count word is NOT included */
-    size_t   nwords;
-    uint16_t load_address;  /* where the unit's load address stood before this group,
+    size_t nwords;
+    uint16_t load_address; /* where the unit's load address stood before this group,
                                counted from 0 at BEG */
-    int      checksum_ok;   /* END only: 1 if the sum of the unit and the checksum is 0 */
+    int checksum_ok;       /* END only: 1 if the sum of the unit and the checksum is 0 */
 } brf_record;
 
-typedef struct {
+typedef struct
+{
     const uint8_t *data;
-    size_t   len, pos;
-    int      longf;
+    size_t len, pos;
+    int longf;
     uint16_t sum;
     uint16_t clc;
 } brf_reader;
@@ -181,7 +186,7 @@ typedef struct {
 void brf_reader_init(brf_reader *r, const uint8_t *data, size_t len);
 /* The next group that is not FEED. Returns 1, 0 at the end of the data, -1 if the data
  * stops inside a group or holds a control number that is not known. */
-int  brf_next(brf_reader *r, brf_record *rec);
+int brf_next(brf_reader *r, brf_record *rec);
 
 /* ---- what a unit stands for ------------------------------------------------------------ */
 
@@ -198,26 +203,34 @@ int  brf_next(brf_reader *r, brf_record *rec);
  * unit as 1 (brf-decoded.md section 5). AFR adds to a word already loaded and leaves its
  * kind as it is: "LR 0" with "AFR 527,522" is the same word as "LR 527".
  */
-enum { BRF_W_PLAIN, BRF_W_RELATIVE, BRF_W_EXTERNAL };
+enum
+{
+    BRF_W_PLAIN,
+    BRF_W_RELATIVE,
+    BRF_W_EXTERNAL
+};
 
-typedef struct {
+typedef struct
+{
     uint16_t value;
-    uint8_t  kind;
-    char     name[BRF_NAME_MAX + 2];   /* BRF_W_EXTERNAL */
+    uint8_t kind;
+    char name[BRF_NAME_MAX + 2]; /* BRF_W_EXTERNAL */
 } brf_word;
 
-typedef struct {
-    char     name[BRF_NAME_MAX + 2];
-    uint16_t address;                  /* from 0; an entry in front of the unit's first
+typedef struct
+{
+    char name[BRF_NAME_MAX + 2];
+    uint16_t address; /* from 0; an entry in front of the unit's first
                                           word (SRL) counts down from 0 in 16 bits */
-    int      is_main;
+    int is_main;
 } brf_entry;
 
-typedef struct {
-    brf_word  *words;
-    size_t     nwords;
+typedef struct
+{
+    brf_word *words;
+    size_t nwords;
     brf_entry *entries;
-    size_t     nentries;
+    size_t nentries;
 } brf_image;
 
 /* Loads the first unit of a BRF file. Returns 0, or -1 with a message in `why`: the data
@@ -226,10 +239,10 @@ typedef struct {
  * F writes for a one-bank unit that is not a library - and SRL where it only moves the
  * address an ENTR gets: words loaded behind an SRL that moved the load address away
  * from the end of the unit are refused). */
-int  brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, size_t why_size);
+int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, size_t why_size);
 void brf_free_image(brf_image *img);
 /* 1 if the two images are the same word for word and entry for entry; else 0, and `why`
  * names the first difference. */
-int  brf_same_image(const brf_image *a, const brf_image *b, char *why, size_t why_size);
+int brf_same_image(const brf_image *a, const brf_image *b, char *why, size_t why_size);
 
 #endif /* NDBRF_BRF_H */

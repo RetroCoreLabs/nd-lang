@@ -27,13 +27,15 @@
 
 static int failures, checks;
 
-#define CHECK(cond)                                                              \
-    do {                                                                         \
-        checks++;                                                                \
-        if (!(cond)) {                                                           \
-            failures++;                                                          \
-            printf("FAILED line %d: %s\n", __LINE__, #cond);                     \
-        }                                                                        \
+#define CHECK(cond)                                                                                \
+    do                                                                                             \
+    {                                                                                              \
+        checks++;                                                                                  \
+        if (!(cond))                                                                               \
+        {                                                                                          \
+            failures++;                                                                            \
+            printf("FAILED line %d: %s\n", __LINE__, #cond);                                       \
+        }                                                                                          \
     } while (0)
 
 static char seen[4096];
@@ -42,7 +44,9 @@ static size_t nseen;
 static void catch_byte(uint8_t byte)
 {
     if (nseen + 1 < sizeof seen)
+    {
         seen[nseen++] = (char)byte;
+    }
     seen[nseen] = 0;
 }
 
@@ -58,7 +62,9 @@ static const char *typed = "";
 static int next_typed(void)
 {
     if (!*typed)
+    {
         return -1;
+    }
     return (unsigned char)*typed++;
 }
 
@@ -72,24 +78,26 @@ static void on_stop(const char *why)
     longjmp(back, 1);
 }
 
-#define MUST_STOP(statement)                                                     \
-    do {                                                                         \
-        stopped[0] = 0;                                                          \
-        if (setjmp(back) == 0) {                                                 \
-            statement;                                                           \
-            checks++;                                                            \
-            failures++;                                                          \
-            printf("FAILED line %d: the program was not stopped\n", __LINE__);   \
-        }                                                                        \
+#define MUST_STOP(statement)                                                                       \
+    do                                                                                             \
+    {                                                                                              \
+        stopped[0] = 0;                                                                            \
+        if (setjmp(back) == 0)                                                                     \
+        {                                                                                          \
+            statement;                                                                             \
+            checks++;                                                                              \
+            failures++;                                                                            \
+            printf("FAILED line %d: the program was not stopped\n", __LINE__);                     \
+        }                                                                                          \
     } while (0)
 
 /* ---- the caller --------------------------------------------------------------------- */
 
 static uint32_t area;
-#define CALLER (area)                   /* the frame of the caller                      */
-#define RFRAME (area + 256u)            /* R: where the parameters are put              */
+#define CALLER  (area)        /* the frame of the caller                      */
+#define RFRAME  (area + 256u) /* R: where the parameters are put              */
 #define CELL(i) (area + 4096u + 4u * (uint32_t)(i))
-#define TEXT (area + 6000u)
+#define TEXT    (area + 6000u)
 
 /* The caller's side of a call: B.10B of its frame points at R, the parameters are
  * stored from R + 20 on by the test, the in-value is in W1. */
@@ -109,7 +117,9 @@ static void put_text(uint32_t at, const char *s)
 {
     uint32_t i;
     for (i = 0; s[i]; i++)
+    {
         planc_st1(at + i, (uint8_t)s[i]);
+    }
 }
 
 /* ---- the tests ---------------------------------------------------------------------- */
@@ -118,7 +128,7 @@ static void put_text(uint32_t at, const char *s)
 static void test_out_and_in(void)
 {
     forget();
-    planc_st4(PARAM(0), 1u);                    /* dev = 1                               */
+    planc_st4(PARAM(0), 1u); /* dev = 1                               */
     call(planc_p_MON2, 'Z');
     planc_terminal_flush();
     CHECK(planc_k == 0);
@@ -149,7 +159,7 @@ static void test_terminal_type(void)
     CHECK(planc_w1 == 6u);
 
     planc_st4(PARAM(0), 1u);
-    call(planc_p_MON17, 3u);                    /* the type is the in-value             */
+    call(planc_p_MON17, 3u); /* the type is the in-value             */
     CHECK(planc_k == 0);
     planc_st4(PARAM(0), 1u);
     call(planc_p_MON16, 0u);
@@ -178,8 +188,10 @@ static void test_clock(void)
 {
     uint32_t i;
     for (i = 0; i < 7u; i++)
+    {
         planc_st4(CELL(10 + i), 0xFFFFFFFFu);
-    planc_st4(PARAM(0), CELL(10));              /* the array: address, lowest, highest  */
+    }
+    planc_st4(PARAM(0), CELL(10)); /* the array: address, lowest, highest  */
     planc_st4(PARAM(1), 0u);
     planc_st4(PARAM(2), 6u);
     call(planc_p_MN113, 0u);
@@ -195,14 +207,14 @@ static void test_clock(void)
 /* MON3: the echo strategy of a terminal. -1 is "no echo" (the chat client). */
 static void test_echo(void)
 {
-    planc_st4(PARAM(0), 1u);                    /* dev                                  */
-    planc_st4(PARAM(1), 0xFFFFFFFFu);           /* mode -1                              */
-    planc_st4(PARAM(2), CELL(20));              /* table: address, lowest, highest      */
+    planc_st4(PARAM(0), 1u);          /* dev                                  */
+    planc_st4(PARAM(1), 0xFFFFFFFFu); /* mode -1                              */
+    planc_st4(PARAM(2), CELL(20));    /* table: address, lowest, highest      */
     planc_st4(PARAM(3), 0u);
     planc_st4(PARAM(4), 31u);
     call(planc_p_MON3, 0u);
     CHECK(planc_k == 0);
-    planc_st4(PARAM(1), 0u);                    /* back to full echo                    */
+    planc_st4(PARAM(1), 0u); /* back to full echo                    */
     call(planc_p_MON3, 0u);
     CHECK(planc_k == 0);
 }
@@ -225,13 +237,13 @@ static void test_file(void)
      * "sequential read or write"; the out-value is the file number (64 to 127) */
     put_text(TEXT, "\"MONLIB\"");
     put_text(TEXT + 16u, "DATA");
-    planc_st4(PARAM(0), TEXT);                  /* file:    address, lowest, highest    */
+    planc_st4(PARAM(0), TEXT); /* file:    address, lowest, highest    */
     planc_st4(PARAM(1), 0u);
     planc_st4(PARAM(2), 7u);
-    planc_st4(PARAM(3), TEXT + 16u);            /* default: address, lowest, highest    */
+    planc_st4(PARAM(3), TEXT + 16u); /* default: address, lowest, highest    */
     planc_st4(PARAM(4), 0u);
     planc_st4(PARAM(5), 3u);
-    planc_st4(PARAM(6), 4u);                    /* code                                 */
+    planc_st4(PARAM(6), 4u); /* code                                 */
     call(planc_p_MON50, 0u);
     CHECK(planc_k == 0);
     CHECK(planc_w1 >= 64u && planc_w1 <= 127u);
@@ -255,7 +267,8 @@ static void test_file(void)
     }
     f = fopen(path, "rb");
     CHECK(f != NULL);
-    if (f) {
+    if (f)
+    {
         got = fread(back_, 1, sizeof back_, f);
         fclose(f);
     }

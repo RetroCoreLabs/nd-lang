@@ -32,18 +32,23 @@
 static int covered_each_file(const char *dir, const char *suffix,
                              void (*each)(void *ctx, const char *name), void *ctx)
 {
-    DIR           *d = opendir(dir);
+    DIR *d = opendir(dir);
     struct dirent *e;
-    size_t         sl = strlen(suffix);
-    int            n = 0;
+    size_t sl = strlen(suffix);
+    int n = 0;
 
     if (d == NULL)
+    {
         return -1;
-    while ((e = readdir(d)) != NULL) {
-        char   name[256];
+    }
+    while ((e = readdir(d)) != NULL)
+    {
+        char name[256];
         size_t len = strlen(e->d_name);
         if (len <= sl || len - sl >= sizeof name || strcmp(e->d_name + len - sl, suffix) != 0)
+        {
             continue;
+        }
         memcpy(name, e->d_name, len - sl);
         name[len - sl] = '\0';
         each(ctx, name);
@@ -60,44 +65,66 @@ static int covered_each_file(const char *dir, const char *suffix,
  * start with that word (it is word 0). For a word that is a path ("be/BE06") the part
  * after the last '/' is compared.
  */
-static int covered_live_line(const char *text, size_t len, const char *keyword,
-                             unsigned first_word, const char *name)
+static int covered_live_line(const char *text, size_t len, const char *keyword, unsigned first_word,
+                             const char *name)
 {
     size_t pos = 0, nl = strlen(name);
 
-    while (pos < len) {
-        size_t   start = pos, end, p, w0;
+    while (pos < len)
+    {
+        size_t start = pos, end, p, w0;
         unsigned word = 0;
 
         while (pos < len && text[pos] != '\n')
+        {
             pos++;
+        }
         end = pos;
         pos++;
         if (end > start && text[end - 1] == '\r')
+        {
             end--;
+        }
         if (start == end || text[start] == '#')
+        {
             continue;
-        if (keyword != NULL) {
+        }
+        if (keyword != NULL)
+        {
             size_t kl = strlen(keyword);
             if (end - start <= kl || strncmp(text + start, keyword, kl) != 0 ||
                 text[start + kl] != ' ')
+            {
                 continue;
+            }
         }
         p = start;
-        for (;;) {
+        for (;;)
+        {
             while (p < end && text[p] == ' ')
+            {
                 p++;
+            }
             if (p >= end)
+            {
                 break;
+            }
             w0 = p;
             while (p < end && text[p] != ' ')
+            {
                 p++;
-            if (word == first_word) {
+            }
+            if (word == first_word)
+            {
                 size_t b = p;
                 while (b > w0 && text[b - 1] != '/')
+                {
                     b--;
+                }
                 if (p - b == nl && strncmp(text + b, name, nl) == 0)
+                {
                     return 1;
+                }
                 break;
             }
             word++;

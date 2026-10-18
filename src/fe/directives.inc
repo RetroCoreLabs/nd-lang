@@ -31,9 +31,13 @@ static int eval(const target_layout *L, fe_node *n, int32_t *v)
     int ka, kb;
 
     if (!n)
+    {
         return 0;
-    switch (n->kind) {
-    case N_INT: case N_CHAR:
+    }
+    switch (n->kind)
+    {
+    case N_INT:
+    case N_CHAR:
         *v = (int32_t)n->ivalue;
         return 1;
     case N_BOOL:
@@ -41,85 +45,134 @@ static int eval(const target_layout *L, fe_node *n, int32_t *v)
         return 2;
     case N_NAME:
         if (!n->sym || n->sym->kind != SY_CONST || !n->sym->has_value)
+        {
             return 0;
+        }
         *v = n->sym->value;
         return n->sym->is_bool ? 2 : 1;
     case N_UNARY:
         if (n->op != PLANC_OP_MINUS || n->nkids != 1 || eval(L, n->kids[0], &a) != 1)
+        {
             return 0;
+        }
         *v = (int32_t)(0u - (uint32_t)a);
         return 1;
     case N_BINARY:
         if (n->nkids != 2)
+        {
             return 0;
+        }
         ka = eval(L, n->kids[0], &a);
         kb = eval(L, n->kids[1], &b);
         if (!ka || ka != kb)
+        {
             return 0;
-        switch (n->op) {
-        case PLANC_OP_EQ: *v = a == b; return 2;
-        case PLANC_OP_NE: *v = a != b; return 2;
-        default: break;
+        }
+        switch (n->op)
+        {
+        case PLANC_OP_EQ:
+            *v = a == b;
+            return 2;
+        case PLANC_OP_NE:
+            *v = a != b;
+            return 2;
+        default:
+            break;
         }
         if (ka != 1)
+        {
             return 0;
-        switch (n->op) {
-        case PLANC_OP_GT: *v = a > b; return 2;
-        case PLANC_OP_LT: *v = a < b; return 2;
-        case PLANC_OP_GE: *v = a >= b; return 2;
-        case PLANC_OP_LE: *v = a <= b; return 2;
-        case PLANC_OP_PLUS:  *v = (int32_t)((uint32_t)a + (uint32_t)b); return 1;
-        case PLANC_OP_MINUS: *v = (int32_t)((uint32_t)a - (uint32_t)b); return 1;
-        case PLANC_OP_STAR:  *v = (int32_t)((uint32_t)a * (uint32_t)b); return 1;
+        }
+        switch (n->op)
+        {
+        case PLANC_OP_GT:
+            *v = a > b;
+            return 2;
+        case PLANC_OP_LT:
+            *v = a < b;
+            return 2;
+        case PLANC_OP_GE:
+            *v = a >= b;
+            return 2;
+        case PLANC_OP_LE:
+            *v = a <= b;
+            return 2;
+        case PLANC_OP_PLUS:
+            *v = (int32_t)((uint32_t)a + (uint32_t)b);
+            return 1;
+        case PLANC_OP_MINUS:
+            *v = (int32_t)((uint32_t)a - (uint32_t)b);
+            return 1;
+        case PLANC_OP_STAR:
+            *v = (int32_t)((uint32_t)a * (uint32_t)b);
+            return 1;
         case PLANC_OP_SLASH:
-            if (b == 0 && L->machine == 100) {
+            if (b == 0 && L->machine == 100)
+            {
                 /* PLANC-100 F: x/0 is 1 for x from 0 up and -1 below 0 (probes FDZ01-FDZ05,
                  * FDY02, FDY11, FDY17, FDY19 in tests/oracle100-fe; 20 values tried) */
                 *v = a < 0 ? -1 : 1;
                 return 1;
             }
             if (b == 0 || (a == INT32_MIN && b == -1))
-                return 0;   /* what the target machine gives here is not a compile-time fact */
+            {
+                return 0; /* what the target machine gives here is not a compile-time fact */
+            }
             *v = a / b;
             return 1;
-        case PLANC_OP_POWER: {
+        case PLANC_OP_POWER:
+        {
             uint32_t r = 1;
             if (b < 0)
+            {
                 return 0;
+            }
             while (b-- > 0)
+            {
                 r *= (uint32_t)a;
+            }
             *v = (int32_t)r;
             return 1;
         }
         default:
             return 0;
         }
-    case N_CALL: {
+    case N_CALL:
+    {
         const char *k;
         if (!n->sym || !n->sym->std || n->nkids < 1)
+        {
             return 0;
+        }
         k = n->sym->key;
-        if (strcmp(k, "SIZE") == 0 && n->nkids == 1 && n->kids[0] &&
-            n->kids[0]->kind == N_TYPE && n->kids[0]->type &&
-            n->kids[0]->type->kind != TY_ARRAY) {
+        if (strcmp(k, "SIZE") == 0 && n->nkids == 1 && n->kids[0] && n->kids[0]->kind == N_TYPE &&
+            n->kids[0]->type && n->kids[0]->type->kind != TY_ARRAY)
+        {
             /* SIZE(type): the bytes one data-element of the type takes, a constant (RM
              * 4639; probe BE23: 6 for a record type). ND's own SLIB definitions work out
              * the size of an array with it: "... / Size(INTEGER)". */
             uint32_t size, align;
             if (!type_size(L, n->kids[0]->type, &size, &align))
+            {
                 return 0;
+            }
             *v = (int32_t)size;
             return 1;
         }
         ka = eval(L, n->kids[0], &a);
         if (!ka)
+        {
             return 0;
-        if (n->nkids == 1) {
-            if (strcmp(k, "NOT") == 0) {       /* bits of an integer, truth of a boolean */
+        }
+        if (n->nkids == 1)
+        {
+            if (strcmp(k, "NOT") == 0)
+            { /* bits of an integer, truth of a boolean */
                 *v = ka == 2 ? !a : ~a;
                 return ka;
             }
-            if (strcmp(k, "ABS") == 0 && ka == 1) {
+            if (strcmp(k, "ABS") == 0 && ka == 1)
+            {
                 *v = a < 0 ? (int32_t)(0u - (uint32_t)a) : a;
                 return 1;
             }
@@ -127,19 +180,39 @@ static int eval(const target_layout *L, fe_node *n, int32_t *v)
         }
         kb = eval(L, n->kids[1], &b);
         if (kb != ka)
+        {
             return 0;
-        if (strcmp(k, "AND") == 0) { *v = a & b; return ka; }
-        if (strcmp(k, "OR") == 0)  { *v = a | b; return ka; }
-        if (strcmp(k, "XOR") == 0) { *v = a ^ b; return ka; }
+        }
+        if (strcmp(k, "AND") == 0)
+        {
+            *v = a & b;
+            return ka;
+        }
+        if (strcmp(k, "OR") == 0)
+        {
+            *v = a | b;
+            return ka;
+        }
+        if (strcmp(k, "XOR") == 0)
+        {
+            *v = a ^ b;
+            return ka;
+        }
         if (ka != 1)
+        {
             return 0;
-        if (strcmp(k, "MOD") == 0) {           /* sign of the first operand: probe EXP02 */
-            if (b == 0 && L->machine == 100) {
-                *v = a;     /* PLANC-100 F: x MOD 0 is x (probes DZ06, DZ07) */
+        }
+        if (strcmp(k, "MOD") == 0)
+        { /* sign of the first operand: probe EXP02 */
+            if (b == 0 && L->machine == 100)
+            {
+                *v = a; /* PLANC-100 F: x MOD 0 is x (probes DZ06, DZ07) */
                 return 1;
             }
             if (b == 0 || (a == INT32_MIN && b == -1))
+            {
                 return 0;
+            }
             *v = a % b;
             return 1;
         }
@@ -169,10 +242,12 @@ static void drop_diagnostics(parser *p, int file, uint32_t from, uint32_t to)
 {
     planc_result *res = p->res;
     size_t i, k = 0;
-    for (i = 0; i < res->ndiags; i++) {
-        if (res->diag_file[i] == file && res->diags[i].offset >= from &&
-            res->diags[i].offset < to)
+    for (i = 0; i < res->ndiags; i++)
+    {
+        if (res->diag_file[i] == file && res->diags[i].offset >= from && res->diags[i].offset < to)
+        {
             continue;
+        }
         res->diags[k] = res->diags[i];
         res->diag_file[k] = res->diag_file[i];
         res->diag_lex[k] = res->diag_lex[i];
@@ -198,7 +273,7 @@ static int skip_branch_text(parser *p);
 static int skip_branch(parser *p)
 {
     int which;
-    p->no_expand++;                            /* a name in skipped text is no macro call:
+    p->no_expand++; /* a name in skipped text is no macro call:
                                                   probe MAC22 */
     which = skip_branch_text(p);
     p->no_expand--;
@@ -212,19 +287,30 @@ static int skip_branch_text(parser *p)
     int file = first->file;
     uint32_t from = first->offset;
 
-    for (;;) {
+    for (;;)
+    {
         const planc_token *t = tk(p);
         if (t->kind == PLANC_TOK_EOF)
+        {
             return PLANC_CMD_UNKNOWN;
-        if (t->kind == PLANC_TOK_DIRECTIVE) {
+        }
+        if (t->kind == PLANC_TOK_DIRECTIVE)
+        {
             if (t->sub == PLANC_CMD_IF)
+            {
                 depth++;
+            }
             else if (t->sub == PLANC_CMD_ENDIF && depth > 0)
+            {
                 depth--;
+            }
             else if (depth == 0 && (t->sub == PLANC_CMD_ENDIF || t->sub == PLANC_CMD_ELSE ||
-                                    t->sub == PLANC_CMD_ELSIF)) {
+                                    t->sub == PLANC_CMD_ELSIF))
+            {
                 if (t->file == file)
+                {
                     drop_diagnostics(p, file, from, t->offset);
+                }
                 return t->sub;
             }
         }
@@ -268,38 +354,49 @@ static int skip_branch_text(parser *p)
  * and for none of the six tests above. */
 static void conditional(parser *p)
 {
-    for (;;) {
-        const planc_token *at = tk(p);         /* the $IF or $ELSIF */
+    for (;;)
+    {
+        const planc_token *at = tk(p); /* the $IF or $ELSIF */
         fe_node *e;
         int32_t v = 0;
         int which;
 
         next(p);
         if (tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text) &&
-            peek1(p)->kind == PLANC_TOK_DIRECTIVE && peek1(p)->sub == PLANC_CMD_THEN) {
-            next(p);                           /* an undeclared name alone: FALSE (CMD37) */
+            peek1(p)->kind == PLANC_TOK_DIRECTIVE && peek1(p)->sub == PLANC_CMD_THEN)
+        {
+            next(p); /* an undeclared name alone: FALSE (CMD37) */
             next(p);
-        } else {
+        }
+        else
+        {
             e = parse_expr(p, 1);
             if (tk(p)->kind == PLANC_TOK_DIRECTIVE && tk(p)->sub == PLANC_CMD_THEN)
+            {
                 next(p);
+            }
             else
+            {
                 error_expects(p, "$THEN");
-            if (eval(p->lay, e, &v) != 2 && !p->failed) {
-                int is_var = e && e->kind == N_NAME && e->sym && e->sym->kind == SY_VAR &&
-                             e->type;
+            }
+            if (eval(p->lay, e, &v) != 2 && !p->failed)
+            {
+                int is_var = e && e->kind == N_NAME && e->sym && e->sym->kind == SY_VAR && e->type;
                 int var_side = e && e->kind == N_BINARY && e->nkids == 2 && e->kids[0] &&
                                e->kids[0]->kind == N_NAME && e->kids[0]->sym &&
                                e->kids[0]->sym->kind == SY_VAR && e->kids[1] &&
                                e->kids[1]->kind == N_INT;
                 v = 0;
-                if (is_var && e->type->kind == TY_BOOLEAN) {
+                if (is_var && e->type->kind == TY_BOOLEAN)
+                {
                     /* FALSE, no message: probes CMD39, CMD42 */
-                } else if ((is_var && e->type->kind == TY_INTEGER) ||
-                           (e && e->kind == N_INT) ||
-                           (var_side && e->op == PLANC_OP_EQ)) {
+                }
+                else if ((is_var && e->type->kind == TY_INTEGER) || (e && e->kind == N_INT) ||
+                         (var_side && e->op == PLANC_OP_EQ))
+                {
                     char buf[160];
-                    snprintf(buf, sizeof buf, "%s \"%.100s\"", planc_message_head_str(PLANC_D_ILLEGAL_DATA_TYPE),
+                    snprintf(buf, sizeof buf, "%s \"%.100s\"",
+                             planc_message_head_str(PLANC_D_ILLEGAL_DATA_TYPE),
                              tok_name(&p->t[e->tok]));
                     command_error(p, at, PLANC_D_ILLEGAL_DATA_TYPE, buf);
                     /* ... and the test is then read as a statement where it stands: two
@@ -307,29 +404,41 @@ static void conditional(parser *p)
                      * data-element when the test is one, "" for a number and for "n = 1" -
                      * and the warning EXPRESSION DOES NOT STORE A VALUE (probes CMD36,
                      * CMD38, CMD40; BUGS.md B2) */
-                    snprintf(buf, sizeof buf, "%s \"%.100s\"", planc_message_head_str(PLANC_D_MISPLACED),
+                    snprintf(buf, sizeof buf, "%s \"%.100s\"",
+                             planc_message_head_str(PLANC_D_MISPLACED),
                              is_var ? tok_name(&p->t[e->tok]) : "");
                     command_error(p, at, PLANC_D_MISPLACED, buf);
                     diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_NO_STORE,
                             planc_message_text(PLANC_D_NO_STORE));
-                } else
-                    own_error_here(p, at, "the test of this $IF has no value at compile "
-                                          "time (what PLANC-500 does is measured for six "
-                                          "shapes only)");
+                }
+                else
+                {
+                    own_error_here(p, at,
+                                   "the test of this $IF has no value at compile "
+                                   "time (what PLANC-500 does is measured for six "
+                                   "shapes only)");
+                }
             }
         }
         p->failed = 0;
-        if (v) {
-            p->if_depth++;                     /* this branch is compiled */
+        if (v)
+        {
+            p->if_depth++; /* this branch is compiled */
             return;
         }
         which = skip_branch(p);
         if (which == PLANC_CMD_ELSIF)
+        {
             continue;
+        }
         if (which == PLANC_CMD_ELSE)
-            p->if_depth++;                     /* the $ELSE branch is compiled */
+        {
+            p->if_depth++; /* the $ELSE branch is compiled */
+        }
         if (which != PLANC_CMD_UNKNOWN)
-            next(p);                           /* $ELSE: compile what follows; $ENDIF: done */
+        {
+            next(p); /* $ELSE: compile what follows; $ENDIF: done */
+        }
         return;
     }
 }
@@ -390,7 +499,8 @@ static void include_file(parser *p)
     uint32_t lines;
     int file, ran_out;
 
-    while (cmd->text[n] && cmd->text[n] != ' ' && cmd->text[n] != '\t' && n < sizeof name - 1) {
+    while (cmd->text[n] && cmd->text[n] != ' ' && cmd->text[n] != '\t' && n < sizeof name - 1)
+    {
         name[n] = cmd->text[n];
         n++;
     }
@@ -401,9 +511,10 @@ static void include_file(parser *p)
      * is ours; it comes from no measurement and no manual line, and the message it leads
      * to does not say that a limit was hit. (macros.inc has its own stop at 60000 files,
      * because a token names its file in 16 bits.) */
-    src = (res->opt.include && res->nfiles < 4096)
-              ? res->opt.include(res->opt.include_user, name) : NULL;
-    if (!src) {
+    src = (res->opt.include && res->nfiles < 4096) ? res->opt.include(res->opt.include_user, name)
+                                                   : NULL;
+    if (!src)
+    {
         char msg[320];
         snprintf(msg, sizeof msg, "cannot read the $INCLUDE file \"%s\"", name);
         p->failed = 0;
@@ -419,7 +530,7 @@ static void include_file(parser *p)
     ran_out = res->include_ran_out;
     res->include_ran_out = 0;
     inc = res->tokens;
-    ninc = res->ntokens - 1;                   /* without its end-of-file token */
+    ninc = res->ntokens - 1; /* without its end-of-file token */
     /* The included tokens go behind the line end of the $INCLUDE line: the real compiler
      * has read that whole line before it reads the file. It matters after an error in the
      * file: the catcher that skips to the next end of statement then reads on into the
@@ -427,15 +538,19 @@ static void include_file(parser *p)
      * between them would stop it at once. */
     cut = at + 1;
     if (cut < nold && old[cut].kind == PLANC_TOK_EOS && old[cut].file == old[at].file)
+    {
         cut++;
+    }
 
-    if (ran_out) {
+    if (ran_out)
+    {
         /* no $EOF: the source ends with this file (see the head comment). The tokens
          * up to the $INCLUDE, the tokens of the file WITH its end-of-file token, and
          * nothing of what stood after the $INCLUDE. */
         size_t k = 0;
         all = malloc((cut + ninc + 1) * sizeof *all);
-        if (!all) {
+        if (!all)
+        {
             fputs("libplancfe: out of memory\n", stderr);
             abort();
         }
@@ -443,17 +558,25 @@ static void include_file(parser *p)
         memcpy(all + cut, inc, (ninc + 1) * sizeof *all);
         /* the lexer ran over the including file before this was known: its messages
          * for text that is never read go */
-        for (i = 0; i < res->ndiags; i++) {
+        for (i = 0; i < res->ndiags; i++)
+        {
             size_t j;
             int gone = 0;
             if (res->diag_file[i] != file)
+            {
                 for (j = cut; j < nold; j++)
-                    if (old[j].file == res->diag_file[i]) {
+                {
+                    if (old[j].file == res->diag_file[i])
+                    {
                         gone = res->diags[i].offset >= old[j].offset;
                         break;
                     }
+                }
+            }
             if (gone)
+            {
                 continue;
+            }
             res->diags[k] = res->diags[i];
             res->diag_file[k] = res->diag_file[i];
             res->diag_lex[k] = res->diag_lex[i];
@@ -461,7 +584,7 @@ static void include_file(parser *p)
         }
         res->ndiags = k;
         free(inc);
-        fe_keep(res, old);                     /* pointers into it are still in use */
+        fe_keep(res, old); /* pointers into it are still in use */
         res->tokens = all;
         res->ntokens = res->captokens = cut + ninc + 1;
         p->t = all;
@@ -471,30 +594,43 @@ static void include_file(parser *p)
     }
 
     all = malloc((nold + ninc) * sizeof *all);
-    if (!all) {
+    if (!all)
+    {
         fputs("libplancfe: out of memory\n", stderr);
         abort();
     }
     memcpy(all, old, cut * sizeof *all);
     if (ninc)
+    {
         memcpy(all + cut, inc, ninc * sizeof *all);
+    }
     memcpy(all + cut + ninc, old + cut, (nold - cut) * sizeof *all);
     for (i = cut + ninc; i < nold + ninc; i++)
+    {
         all[i].global_line += lines;
+    }
     /* messages the lexer already made for text that comes after this point */
-    for (i = 0; i < res->ndiags; i++) {
+    for (i = 0; i < res->ndiags; i++)
+    {
         size_t j;
         if (res->diag_file[i] == file)
+        {
             continue;
+        }
         for (j = cut + ninc; j < nold + ninc; j++)
-            if (all[j].file == res->diag_file[i]) {
+        {
+            if (all[j].file == res->diag_file[i])
+            {
                 if (res->diags[i].offset >= all[j].offset)
+                {
                     res->diags[i].global_line += lines;
+                }
                 break;
             }
+        }
     }
     free(inc);
-    fe_keep(res, old);                         /* pointers into it are still in use */
+    fe_keep(res, old); /* pointers into it are still in use */
     res->tokens = all;
     res->ntokens = res->captokens = nold + ninc;
     p->t = all;
@@ -528,8 +664,11 @@ static size_t command_word(const char *text, char *word, size_t cap)
 {
     size_t n = 0;
     while (*text == ' ' || *text == '\t')
+    {
         text++;
-    while (*text && *text != ' ' && *text != '\t' && *text != '%' && n < cap - 1) {
+    }
+    while (*text && *text != ' ' && *text != '\t' && *text != '%' && n < cap - 1)
+    {
         char c = *text++;
         word[n++] = (c >= 'a' && c <= 'z') ? (char)(c - 'a' + 'A') : c;
     }
@@ -543,31 +682,42 @@ static size_t command_word(const char *text, char *word, size_t cap)
 static int command_is_off(const planc_token *t)
 {
     char word[8];
-    return command_word(t->text ? t->text : "", word, sizeof word) == 3 &&
-           strcmp(word, "OFF") == 0;
+    return command_word(t->text ? t->text : "", word, sizeof word) == 3 && strcmp(word, "OFF") == 0;
 }
 
 /* Does `given` name the option `full`? A name may be cut short like a command name: each
  * part between dashes on its own ("$OPTION SQ ON" is SQUEEZE, probe OPT6). */
 static int names_option(const char *given, const char *full)
 {
-    for (;;) {
+    for (;;)
+    {
         size_t part = 0;
-        while (*given && *given != '-' && *full && *full != '-') {
+        while (*given && *given != '-' && *full && *full != '-')
+        {
             if (*given != *full)
+            {
                 return 0;
+            }
             given++;
             full++;
             part++;
         }
         if (part == 0)
+        {
             return 0;
+        }
         while (*full && *full != '-')
+        {
             full++;
+        }
         if (!*given)
+        {
             return 1;
+        }
         if (*given != '-' || *full != '-')
+        {
             return 0;
+        }
         given++;
         full++;
     }
@@ -598,35 +748,50 @@ static int names_option(const char *given, const char *full)
  * the real compiler may know an option this list lacks. */
 static void option_command(parser *p, const planc_token *t)
 {
-    static const struct { const char *name; int changes_code; } options[] = {
-        { "OBLIST", 0 }, { "ARRAY-INDEX-CHECK", 1 }, { "SQUEEZE", 1 },
-        { "BOOLEAN2-ENUMERATION2", 1 }
-    };
+    static const struct
+    {
+        const char *name;
+        int changes_code;
+    } options[] = {
+        {"OBLIST", 0}, {"ARRAY-INDEX-CHECK", 1}, {"SQUEEZE", 1}, {"BOOLEAN2-ENUMERATION2", 1}};
     char name[40], state[8];
     const char *text = t->text ? t->text : "";
     size_t n = command_word(text, name, sizeof name);
     int i, found = -1, count = 0;
 
     for (i = 0; n && i < (int)(sizeof options / sizeof options[0]); i++)
-        if (names_option(name, options[i].name)) {
+    {
+        if (names_option(name, options[i].name))
+        {
             found = i;
             count++;
         }
-    if (count != 1) {
-        own_error_here(p, t, "this $OPTION is not one of OBLIST, ARRAY-INDEX-CHECK, SQUEEZE, "
-                             "BOOLEAN2-ENUMERATION2 (what PLANC-500 does with another "
-                             "name was measured for one name only: INVALID COMMAND)");
+    }
+    if (count != 1)
+    {
+        own_error_here(p, t,
+                       "this $OPTION is not one of OBLIST, ARRAY-INDEX-CHECK, SQUEEZE, "
+                       "BOOLEAN2-ENUMERATION2 (what PLANC-500 does with another "
+                       "name was measured for one name only: INVALID COMMAND)");
         p->failed = 0;
         return;
     }
     if (!options[found].changes_code)
+    {
         return;
+    }
     while (*text == ' ' || *text == '\t')
+    {
         text++;
+    }
     while (*text && *text != ' ' && *text != '\t' && *text != '%')
+    {
         text++;
+    }
     if (command_word(text, state, sizeof state) == 3 && strcmp(state, "OFF") == 0)
+    {
         return;
+    }
     {
         char what[120];
         snprintf(what, sizeof what, "$OPTION %s (it changes the code the real compiler makes)",
@@ -653,7 +818,8 @@ static int command(parser *p)
 {
     const planc_token *t = tk(p);
 
-    switch ((planc_cmd)t->sub) {
+    switch ((planc_cmd)t->sub)
+    {
     /* $TARGET-MACHINE is a number in an expression: 500, or what planc_options says
      * (probe PRE03: prints 500, 500, 1; "$TA-MA" is the same command). parse.c makes
      * the value.
@@ -677,7 +843,8 @@ static int command(parser *p)
          * dropped (probe CMD26, "$ELSE" as the first line: one message, the module after
          * it is compiled). $ELSIF alone is not probed; it is the same case in the
          * manual's syntax (RM 10731-10742) and shares the message here. */
-        if (p->if_depth == 0) {
+        if (p->if_depth == 0)
+        {
             command_error(p, t, PLANC_D_IF_CONSTRUCTION,
                           planc_message_text(PLANC_D_IF_CONSTRUCTION));
             next(p);
@@ -688,7 +855,9 @@ static int command(parser *p)
          * the group is not */
         next(p);
         while (skip_branch(p) != PLANC_CMD_ENDIF && tk(p)->kind != PLANC_TOK_EOF)
+        {
             next(p);
+        }
         next(p);
         p->if_depth--;
         return 1;
@@ -696,10 +865,14 @@ static int command(parser *p)
         /* the end of a branch that was compiled, or - with no $IF open - the error the
          * real compiler gives (probes CMD22, CMD34 line 4; PLANC-100 F: CH15) */
         if (p->if_depth == 0)
+        {
             command_error(p, t, PLANC_D_IF_CONSTRUCTION,
                           planc_message_text(PLANC_D_IF_CONSTRUCTION));
+        }
         else
+        {
             p->if_depth--;
+        }
         next(p);
         return 1;
     case PLANC_CMD_THEN:
@@ -708,11 +881,12 @@ static int command(parser *p)
         command_error(p, t, PLANC_D_IF_CONSTRUCTION, planc_message_text(PLANC_D_IF_CONSTRUCTION));
         next(p);
         return 1;
-    case PLANC_CMD_CONSTANT:                   /* $CONSTANT name=value,... (RM 10719) */
+    case PLANC_CMD_CONSTANT: /* $CONSTANT name=value,... (RM 10719) */
         p->failed = 0;
         p->put_back = 0;
         parse_constant(p, p->res->root);
-        if (p->failed && p->put_back) {
+        if (p->failed && p->put_back)
+        {
             /* A name that is taken (CMD21, CST01-CST03): the command's error drops the rest of
              * its line, line end included, and puts the name it read last back; the statement
              * list reads on from that name, and the next line's words go on that statement
@@ -720,18 +894,24 @@ static int command(parser *p)
              * recovery-2026-10-15.md). Comment tokens are skipped by tk(). */
             size_t k, at = p->put_back - 1;
             planc_token *w = p->res->tokens;
-            for (k = at + 1; k < p->n && w[k].kind != PLANC_TOK_EOF; k++) {
+            for (k = at + 1; k < p->n && w[k].kind != PLANC_TOK_EOF; k++)
+            {
                 int eos = w[k].kind == PLANC_TOK_EOS;
                 w[k].kind = PLANC_TOK_COMMENT;
                 if (eos)
+                {
                     break;
+                }
             }
             p->i = at;
             p->dropped_line = 1;
             p->failed = 0;
             p->put_back = 0;
-        } else if (p->failed)
+        }
+        else if (p->failed)
+        {
             skip_statement(p);
+        }
         return 1;
     /* $KILL name,... (RM 10721-10727): the constants named may be set again. Measured on
      * both compilers: "$CONSTANT ka=1 / $KILL ka / $CONSTANT ka=2" compiles without a
@@ -747,30 +927,38 @@ static int command(parser *p)
      * STATEMENT). */
     case PLANC_CMD_KILL:
         next(p);
-        while (tk(p)->kind == PLANC_TOK_IDENT) {
+        while (tk(p)->kind == PLANC_TOK_IDENT)
+        {
             scope *s;
             char key[PLANC_IDENT_SIGNIFICANT + 1];
             int found = 0;
             make_key(key, tk(p)->text);
-            for (s = p->sc; s; s = s->up) {
+            for (s = p->sc; s; s = s->up)
+            {
                 fe_sym **link = &s->syms;
                 for (; *link; link = &(*link)->next)
-                    if ((*link)->kind == SY_CONST && strcmp((*link)->key, key) == 0) {
+                {
+                    if ((*link)->kind == SY_CONST && strcmp((*link)->key, key) == 0)
+                    {
                         *link = (*link)->next;
                         found = 1;
                         break;
                     }
+                }
             }
-            if (!found) {
+            if (!found)
+            {
                 command_error(p, tk(p), PLANC_D_UNABLE_TO_EVALUATE,
                               planc_message_text(PLANC_D_UNABLE_TO_EVALUATE));
-                p->failed = 0;          /* the name stays: the statement list reads it as the
+                p->failed = 0; /* the name stays: the statement list reads it as the
                                            start of the next statement (probe CMD08) */
                 return 1;
             }
             next(p);
             if (!accept_punct(p, ','))
+            {
                 break;
+            }
         }
         return 1;
     case PLANC_CMD_MACRO:
@@ -790,7 +978,8 @@ static int command(parser *p)
         return 1;
     /* a short name that fits several commands (probes CMD17 "$L", CMD30 "$CO"; CH14) */
     case PLANC_CMD_AMBIGUOUS:
-        command_error(p, t, PLANC_D_AMBIGUOUS_COMMAND, planc_message_text(PLANC_D_AMBIGUOUS_COMMAND));
+        command_error(p, t, PLANC_D_AMBIGUOUS_COMMAND,
+                      planc_message_text(PLANC_D_AMBIGUOUS_COMMAND));
         next(p);
         return 1;
 
@@ -811,7 +1000,9 @@ static int command(parser *p)
         /* inside a routine the line is a statement: left for parse_statement (parse_asm,
          * BUGS.md A1); outside one it is the real message (probes ASM2, ASM5) */
         if (p->res->routine)
+        {
             return 0;
+        }
         command_error(p, t, PLANC_D_MISPLACED, "MISPLACED STATEMENT \"\"");
         next(p);
         return 1;
@@ -824,7 +1015,9 @@ static int command(parser *p)
      * against CMD10): nothing to do for the ND-500. */
     case PLANC_CMD_SEPARATE_DATA:
         if (!command_is_off(t) && p->lay->machine == 100)
+        {
             fe_refuse(p->res, t, "$SEPARATE-DATA ON (a two-bank program for the ND-100)");
+        }
         next(p);
         return 1;
     /* $ND100-EXTENDED ON: PLANC-100 F then uses the extra instructions of the ND-100/CX
@@ -833,7 +1026,9 @@ static int command(parser *p)
      * to no other target (INVALID COMMAND on PLANC-500 G, probe CMD02). */
     case PLANC_CMD_ND100_EXTENDED:
         if (!command_is_off(t))
+        {
             fe_refuse(p->res, t, "$ND100-EXTENDED ON (the extra instructions of the ND-100/CX)");
+        }
         next(p);
         return 1;
     /* $CPU-EXTENSION number (UG 7709-7722): which CPU of a family the code is for. On
@@ -841,12 +1036,16 @@ static int command(parser *p)
      * CMD13, CMD15, CMD14, CMD03 against CMD10), so those four are taken. Any other
      * parameter was not measured: the compile is refused. PLANC-100 F does not have the
      * command (CH03); the lexer does not give it for that target. */
-    case PLANC_CMD_CPU_EXTENSION: {
+    case PLANC_CMD_CPU_EXTENSION:
+    {
         char word[8];
         size_t n = command_word(t->text ? t->text : "", word, sizeof word);
         if (!(n == 0 || (n == 1 && word[0] >= '0' && word[0] <= '2')))
-            fe_refuse(p->res, t, "$CPU-EXTENSION with a parameter other than 0, 1 or 2 "
-                                 "(not measured on PLANC-500 G)");
+        {
+            fe_refuse(p->res, t,
+                      "$CPU-EXTENSION with a parameter other than 0, 1 or 2 "
+                      "(not measured on PLANC-500 G)");
+        }
         next(p);
         return 1;
     }
@@ -871,12 +1070,16 @@ static int command(parser *p)
      * CH07): refused the same way. */
     case PLANC_CMD_LIBRARY_MODE:
         if (!command_is_off(t))
+        {
             fe_refuse(p->res, t, "$LIBRARY-MODE ON (library marks in the object)");
+        }
         next(p);
         return 1;
     case PLANC_CMD_MODULE_LIBRARY_MODE:
         if (!command_is_off(t))
+        {
             fe_refuse(p->res, t, "$MODULE-LIBRARY-MODE ON (every routine a library module)");
+        }
         next(p);
         return 1;
     case PLANC_CMD_OPTION:
@@ -886,8 +1089,9 @@ static int command(parser *p)
     /* $COMPILE is a command of the compiler's prompt (RM 10579). In a source file it is
      * not measured: an error of our own. */
     case PLANC_CMD_COMPILE:
-        own_error_here(p, t, "$COMPILE inside a source file (what PLANC-500 does with it "
-                             "is not measured)");
+        own_error_here(p, t,
+                       "$COMPILE inside a source file (what PLANC-500 does with it "
+                       "is not measured)");
         p->failed = 0;
         next(p);
         return 1;
@@ -896,9 +1100,11 @@ static int command(parser *p)
      * (lex_directive: probes CMD32, CMD35) and is passed over here. In an included file
      * or in the text of a macro call nothing is measured: an error of our own. */
     case PLANC_CMD_EXIT:
-        if (t->file != 0) {
-            own_error_here(p, t, "$EXIT in an included file or in a macro (what PLANC-500 "
-                                 "does with it is not measured)");
+        if (t->file != 0)
+        {
+            own_error_here(p, t,
+                           "$EXIT in an included file or in a macro (what PLANC-500 "
+                           "does with it is not measured)");
             p->failed = 0;
         }
         next(p);
@@ -928,14 +1134,23 @@ static int command(parser *p)
 /* What may stand between two statements: line ends, ';' and compiler commands (C-004). */
 static void separators(parser *p)
 {
-    for (;;) {
+    for (;;)
+    {
         const planc_token *t = tk(p);
         if (t->kind == PLANC_TOK_EOS)
+        {
             next(p);
-        else if (t->kind == PLANC_TOK_DIRECTIVE) {
+        }
+        else if (t->kind == PLANC_TOK_DIRECTIVE)
+        {
             if (!command(p))
+            {
                 break;
-        } else
+            }
+        }
+        else
+        {
             break;
+        }
     }
 }

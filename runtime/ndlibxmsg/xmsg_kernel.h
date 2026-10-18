@@ -28,12 +28,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum xmk_limits {
+enum xmk_limits
+{
     XMK_MAX_PORTS = 128,
-    XMK_FIRST_PORT = 4,             /* ports 1 to 3 are held by the system on the measured
+    XMK_FIRST_PORT = 4,      /* ports 1 to 3 are held by the system on the measured
                                        machine: the server printed "port 4 command 5 trunk 6"
                                        as the first three it opened (docs/chat/status.md) */
-    XMK_DEFAULT_SYSTEM = 100        /* the machine of the measurements was D100           */
+    XMK_DEFAULT_SYSTEM = 100 /* the machine of the measurements was D100           */
 };
 
 /* A magic number is {port, system, random} packed in 32 bits (XMSG-API.md section 5:
@@ -45,7 +46,8 @@ enum xmk_limits {
  * kernel). THE HIGH WORD is the system number here: NOT MEASURED, the real content of
  * the high word is not known. A program must not look inside; the chat passes magic
  * numbers around and asks XMPFM2P. */
-enum xmk_magic_layout {
+enum xmk_magic_layout
+{
     XMK_MAGIC_RANDOM_SHIFT = 0,
     XMK_MAGIC_RANDOM_BITS = 7,
     XMK_MAGIC_PORT_SHIFT = 7,
@@ -56,21 +58,23 @@ enum xmk_magic_layout {
 
 /* The generator of the random part, as the kernel has it: a 16-bit seed, seed * 5429 + 13849,
  * the low seven bits are the draw, a draw of 0 or 127 is not used (XmsgRandomGenerator.cs). */
-enum xmk_random {
+enum xmk_random
+{
     XMK_RANDOM_MULTIPLIER = 5429,
     XMK_RANDOM_INCREMENT = 13849,
-    XMK_RANDOM_START_SEED = 0x5A5A  /* the kernel takes its first seed from a SINTRAN cell
+    XMK_RANDOM_START_SEED = 0x5A5A /* the kernel takes its first seed from a SINTRAN cell
                                        whose content is not known: any value is as good  */
 };
 
 typedef struct xmk xmk;
 
 /* A message in a queue. */
-typedef struct xmk_msg {
+typedef struct xmk_msg
+{
     struct xmk_msg *next;
-    uint8_t type;                   /* enum xm_message_type                              */
+    uint8_t type; /* enum xm_message_type                              */
     uint32_t sender_magic;
-    int32_t reason;                 /* for XM_TYPE_RETURN: why it came back              */
+    int32_t reason; /* for XM_TYPE_RETURN: why it came back              */
     uint32_t length;
     uint8_t *data;
 } xmk_msg;

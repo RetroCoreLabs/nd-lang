@@ -110,7 +110,8 @@ static txt packed_read(cg *g, const ir_expr *e)
     txt r, w, base, ix;
     int width;
 
-    if (e->kind == IRX_BITELEM) {
+    if (e->kind == IRX_BITELEM)
+    {
         ix = packed_index(g, e);
         base = array_base(g, e->a);
         r = new_temp(g);
@@ -118,7 +119,8 @@ static txt packed_read(cg *g, const ir_expr *e)
         return r;
     }
     width = (int)e->lo;
-    if (width < 1 || width > 31 || e->value < 0 || e->value + width > 32) {
+    if (width < 1 || width > 31 || e->value < 0 || e->value + width > 32)
+    {
         refuse(g, "a component of this many bits");
         return mk("0u");
     }
@@ -126,7 +128,8 @@ static txt packed_read(cg *g, const ir_expr *e)
     r = new_temp(g);
     out(g, "    %s = (planc_ld4(%s) >> %ldu) & 0x%lxu;\n", r.s, w.s, (long)e->value,
         packed_mask(width));
-    if (e->hi) {
+    if (e->hi)
+    {
         /* W SHA Wn,32-width ; W SHA Wn,-(32-width): the count is a byte with sign */
         out(g, "    %s = planc_sha(4, %s, %du);\n", r.s, r.s, 32 - width);
         out(g, "    %s = planc_sha(4, %s, 0x%xu);\n", r.s, r.s,
@@ -160,7 +163,8 @@ static int packed_jump(cg *g, const ir_expr *e, int target, int when)
     txt w, r, base, ix;
     int from_top;
 
-    if (e->kind == IRX_BITELEM) {
+    if (e->kind == IRX_BITELEM)
+    {
         ix = packed_index(g, e);
         base = array_base(g, e->a);
         out(g, "    if (%splanc_bit(%s, %s))", when ? "" : "!", base.s, ix.s);
@@ -168,7 +172,9 @@ static int packed_jump(cg *g, const ir_expr *e, int target, int when)
         return 1;
     }
     if (e->kind != IRX_BITFIELD || !e->is_bool || e->lo != 1 || e->value < 0 || e->value > 31)
+    {
         return 0;
+    }
     from_top = 31 - (int)e->value;
     w = packed_word(g, e);
     r = new_temp(g);
@@ -226,14 +232,18 @@ static txt packed_store(cg *g, const ir_expr *e, int used)
     txt v, w, r, base, ix;
     int width, lazy;
 
-    if (dst->kind == IRX_BITFIELD) {
+    if (dst->kind == IRX_BITFIELD)
+    {
         width = (int)dst->lo;
-        if (width < 1 || width > 31 || dst->value < 0 || dst->value + width > 32) {
+        if (width < 1 || width > 31 || dst->value < 0 || dst->value + width > 32)
+        {
             refuse(g, "a component of this many bits");
             return mk("0u");
         }
         if (src->kind == IRX_NARROW)
+        {
             src = src->a;
+        }
         lazy = is_operand(src, src->size);
         v = lazy ? mk("0u") : gen(g, src);
         w = packed_word(g, dst);
@@ -249,13 +259,13 @@ static txt packed_store(cg *g, const ir_expr *e, int used)
     v = lazy ? mk("0u") : gen(g, src);
     ix = packed_index(g, dst);
     base = array_base(g, dst->a);
-    if (src->kind == IRX_CONST) {
+    if (src->kind == IRX_CONST)
+    {
         out(g, "    planc_bit_put(%s, %s, %d);\n", base.s, ix.s, src->value ? 1 : 0);
         return mk("0x%lxu", (unsigned long)(uint32_t)src->value);
     }
     r = new_temp(g);
-    out(g, "    %s = planc_z%d(%s);\n", r.s, src->size,
-        lazy ? operand(g, src, src->size).s : v.s);
+    out(g, "    %s = planc_z%d(%s);\n", r.s, src->size, lazy ? operand(g, src, src->size).s : v.s);
     out(g, "    planc_bit_put(%s, %s, %s != 0u);\n", base.s, ix.s, r.s);
     return r;
 }

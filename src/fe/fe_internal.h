@@ -7,47 +7,52 @@
 
 #include "planc.h"
 
-struct planc_source {
-    char  *name;
-    char  *text;   /* a private copy, len bytes, followed by a NUL */
+struct planc_source
+{
+    char *name;
+    char *text; /* a private copy, len bytes, followed by a NUL */
     size_t len;
 };
 
 /* Memory owned by a result is handed out from blocks that are freed together. */
-typedef struct fe_block {
+typedef struct fe_block
+{
     struct fe_block *next;
-    size_t           used, cap;
+    size_t used, cap;
     /* the bytes follow */
 } fe_block;
 
 /* One declaration, as planc_symbol_get hands it out (planc.h). Made by the parser while
  * it reads the declaration; the texts are filled in when the analysis is done. */
-typedef struct {
+typedef struct
+{
     planc_symbol_info info;
-    const struct fe_sym *sym;   /* NULL for a module */
-    uint32_t head_length;       /* a module, routine or program with a body: bytes of the
+    const struct fe_sym *sym; /* NULL for a module */
+    uint32_t head_length;     /* a module, routine or program with a body: bytes of the
                                    heading, counted from decl_offset */
-    int      block;             /* 1: it has a body, the end is set at ENDMODULE /
+    int block;                /* 1: it has a body, the end is set at ENDMODULE /
                                    ENDROUTINE */
-    int      closed;            /* 1: decl_length is final */
-    uint16_t text_file;         /* the file the offsets are places in (for from_macro:
+    int closed;               /* 1: decl_length is final */
+    uint16_t text_file;       /* the file the offsets are places in (for from_macro:
                                    the file of the call) */
-    char     key[PLANC_IDENT_SIGNIFICANT + 1];
+    char key[PLANC_IDENT_SIGNIFICANT + 1];
 } fe_symrec;
 
 /* A name in the source and what the parser bound it to. */
-typedef struct {
+typedef struct
+{
     uint16_t file;
     uint32_t offset, length;
-    const struct fe_sym *sym;   /* NULL: a name in an EXPORT list, `export_id` says which */
-    size_t   export_id;
+    const struct fe_sym *sym; /* NULL: a name in an EXPORT list, `export_id` says which */
+    size_t export_id;
 } fe_bind;
 
 /* A name in an EXPORT statement: it is declared later in the same module. */
-typedef struct {
-    long        module;         /* index of the module's fe_symrec, or -1 */
-    char        key[PLANC_IDENT_SIGNIFICANT + 1];
-    const char *alias;          /* the first ALIAS text, or NULL */
+typedef struct
+{
+    long module; /* index of the module's fe_symrec, or -1 */
+    char key[PLANC_IDENT_SIGNIFICANT + 1];
+    const char *alias; /* the first ALIAS text, or NULL */
 } fe_export;
 
 /* A compiler command the parser read that changes what the real compiler makes and that
@@ -56,43 +61,45 @@ typedef struct {
  * complain about a correct source - and planc_lower turns every entry into the error
  * "not compiled yet: ..." and makes no code. The token is a copy: the token list is
  * replaced when a $INCLUDE is read. */
-typedef struct fe_refusal {
+typedef struct fe_refusal
+{
     struct fe_refusal *next;
-    planc_token        at;
-    const char        *what;
+    planc_token at;
+    const char *what;
 } fe_refusal;
 
-struct planc_result {
+struct planc_result
+{
     const planc_source *src;
-    fe_refusal         *refused, *refused_last;   /* in the order read */
-    fe_symrec          *symrecs;
-    size_t              nsymrecs, capsymrecs;
-    fe_bind            *binds;
-    size_t              nbinds, capbinds;
-    fe_export          *exports;
-    size_t              nexports, capexports;
-    planc_options       opt;
-    fe_block           *blocks;
-    planc_token        *tokens;
-    size_t              ntokens, captokens;
-    planc_diag         *diags;
-    size_t              ndiags, capdiags;
-    struct fe_node     *root;
-    struct fe_sym     **data;       /* module-level data-elements in the order they lie */
-    size_t              ndata;
-    const planc_source **files;    /* [0] the source given, [1..] included files (owned) */
-    size_t              nfiles;
-    uint16_t           *diag_file;  /* per diagnostic: the file it is in */
-    unsigned char      *diag_lex;   /* per diagnostic: 1 = made by the lexer, which runs over
+    fe_refusal *refused, *refused_last; /* in the order read */
+    fe_symrec *symrecs;
+    size_t nsymrecs, capsymrecs;
+    fe_bind *binds;
+    size_t nbinds, capbinds;
+    fe_export *exports;
+    size_t nexports, capexports;
+    planc_options opt;
+    fe_block *blocks;
+    planc_token *tokens;
+    size_t ntokens, captokens;
+    planc_diag *diags;
+    size_t ndiags, capdiags;
+    struct fe_node *root;
+    struct fe_sym **data; /* module-level data-elements in the order they lie */
+    size_t ndata;
+    const planc_source **files; /* [0] the source given, [1..] included files (owned) */
+    size_t nfiles;
+    uint16_t *diag_file;     /* per diagnostic: the file it is in */
+    unsigned char *diag_lex; /* per diagnostic: 1 = made by the lexer, which runs over
                                        a whole file before the parser reads it */
-    int                 lexing;     /* > 0 while the lexer runs */
-    int                 include_ran_out; /* set by the lexer: the included file it has just
+    int lexing;              /* > 0 while the lexer runs */
+    int include_ran_out;     /* set by the lexer: the included file it has just
                                        read ended without $EOF (include_file in
                                        directives.inc takes and clears it) */
-    void              **kept;       /* token arrays replaced by a $INCLUDE splice; old
+    void **kept;             /* token arrays replaced by a $INCLUDE splice; old
                                        pointers into them stay valid until planc_free */
-    size_t              nkept;
-    const char         *routine;   /* name of the routine being parsed, for diagnostics */
+    size_t nkept;
+    const char *routine; /* name of the routine being parsed, for diagnostics */
     /* Set by the parser where PLANC-500 G leaves the compile (an error chain past the
      * module's catcher; planc_options.max_chained_illegal_characters not 0). Every message
      * made after that moment, and every message of the lexer that lies behind the token
@@ -100,90 +107,98 @@ struct planc_result {
      * Set in leave_compile (parse.c), read in order_diagnostics (support.c); the two must
      * stay in step (docs/measurements/recovery-2026-10-15.md; PLAN.md "Decided by
      * Ronny"). */
-    int                 quiet;        /* 1: the compile was left */
-    size_t              quiet_ndiags; /* how many messages there were at that moment */
-    uint16_t            quiet_file;   /* the malformed token that reached the limit: */
-    uint32_t            quiet_offset; /*   its file and its place in that file */
+    int quiet;             /* 1: the compile was left */
+    size_t quiet_ndiags;   /* how many messages there were at that moment */
+    uint16_t quiet_file;   /* the malformed token that reached the limit: */
+    uint32_t quiet_offset; /*   its file and its place in that file */
 };
 
 /* A growable byte buffer for building one token's text. */
-typedef struct {
-    char    *p;
+typedef struct
+{
+    char *p;
     uint32_t n, cap;
 } fe_buf;
 
-void  fe_buf_init(fe_buf *b);
-void  fe_buf_put(fe_buf *b, int c);
-void  fe_buf_free(fe_buf *b);
+void fe_buf_init(fe_buf *b);
+void fe_buf_put(fe_buf *b, int c);
+void fe_buf_free(fe_buf *b);
 
 void *fe_alloc(planc_result *res, size_t n);
 /* Copies n bytes and adds a NUL. The bytes may themselves contain NULs. */
 char *fe_strndup(planc_result *res, const char *s, size_t n);
 
-void  fe_push_token(planc_result *res, const planc_token *t);
+void fe_push_token(planc_result *res, const planc_token *t);
 /* Puts the tokens in source order. Comment tokens found while a longer token (a string
  * with a comment inside it) was being read are pushed before that token. */
-void  fe_sort_tokens(planc_result *res, size_t from);
+void fe_sort_tokens(planc_result *res, size_t from);
 
-void  fe_diag(planc_result *res, planc_severity sev, planc_diag_id id, int from_compiler,
-              const planc_token *at, const char *text);
-int   fe_add_file(planc_result *res, const planc_source *src);
+void fe_diag(planc_result *res, planc_severity sev, planc_diag_id id, int from_compiler,
+             const planc_token *at, const char *text);
+int fe_add_file(planc_result *res, const planc_source *src);
 /* Notes that the compile must fail because of the command at `at` (fe_refusal above). */
-void  fe_refuse(planc_result *res, const planc_token *at, const char *what);
-void  fe_keep(planc_result *res, void *block);
+void fe_refuse(planc_result *res, const planc_token *at, const char *what);
+void fe_keep(planc_result *res, void *block);
 
 /* ---- types ---------------------------------------------------------------------------- */
 
 typedef struct fe_type fe_type;
-typedef struct fe_sym  fe_sym;
+typedef struct fe_sym fe_sym;
 typedef struct fe_node fe_node;
 
-typedef enum {
-    TY_ERROR,     /* something went wrong earlier; never reported twice */
+typedef enum
+{
+    TY_ERROR, /* something went wrong earlier; never reported twice */
     /* TY_REAL is parsed and type-checked, but no back end makes code for it and no REAL
      * literal is ever turned into a value: there is no trustworthy oracle for real
      * constants (BUGS.md B3). */
-    TY_VOID, TY_INTEGER, TY_REAL, TY_BOOLEAN, TY_LABEL, TY_BYTE,
-    TY_ENUM,      /* fields = the literals, in order */
-    TY_POINTER,   /* base = what it points at */
-    TY_ARRAY,     /* base = element type; one TY_ARRAY per dimension (RM 4696), as the
+    TY_VOID,
+    TY_INTEGER,
+    TY_REAL,
+    TY_BOOLEAN,
+    TY_LABEL,
+    TY_BYTE,
+    TY_ENUM,    /* fields = the literals, in order */
+    TY_POINTER, /* base = what it points at */
+    TY_ARRAY,   /* base = element type; one TY_ARRAY per dimension (RM 4696), as the
                      source has one ARRAY word per dimension: INTEGER ARRAY ARRAY :
                      m(1:2,1:3) (probes DCL66, TYP01) */
-    TY_RECORD,    /* fields = the components; base = base record of a variant */
-    TY_SET,       /* base = member type */
-    TY_ROUTINE,   /* in, out, params */
-    TY_STRING,    /* a string literal before it meets a BYTES */
-    TY_TYPE       /* the "value" of a type name used in an expression (CONVERT, SIZE, NEW) */
+    TY_RECORD,  /* fields = the components; base = base record of a variant */
+    TY_SET,     /* base = member type */
+    TY_ROUTINE, /* in, out, params */
+    TY_STRING,  /* a string literal before it meets a BYTES */
+    TY_TYPE     /* the "value" of a type name used in an expression (CONVERT, SIZE, NEW) */
 } ty_kind;
 
-#define ACC_READ   1
-#define ACC_WRITE  2
+#define ACC_READ  1
+#define ACC_WRITE 2
 
 #define MOD_INLINE    1
 #define MOD_STANDARD  2
 #define MOD_REFERENCE 4
 #define MOD_SPECIAL   8
-#define MOD_MAIN      16   /* not a word of the language: marks the PROGRAM */
+#define MOD_MAIN      16 /* not a word of the language: marks the PROGRAM */
 
-struct fe_type {
-    ty_kind   kind;
-    int       bits;        /* INTEGER: 0 = plain INTEGER, 8, 16, 32. REAL: 0 = REAL, 64 */
-    int       has_range;   /* INTEGER RANGE (lo:hi) */
-    int       access;      /* ACC_ bits; 0 = not stated */
-    int       packed;
-    int       of_error;      /* TY_POINTER: the address of a data-element of the error type (probe FUSE01) */
-    fe_type  *base;
-    fe_sym   *fields;      /* chain through fe_sym.next */
-    fe_type  *in, *out;
+struct fe_type
+{
+    ty_kind kind;
+    int bits;      /* INTEGER: 0 = plain INTEGER, 8, 16, 32. REAL: 0 = REAL, 64 */
+    int has_range; /* INTEGER RANGE (lo:hi) */
+    int access;    /* ACC_ bits; 0 = not stated */
+    int packed;
+    int of_error; /* TY_POINTER: the address of a data-element of the error type (probe FUSE01) */
+    fe_type *base;
+    fe_sym *fields; /* chain through fe_sym.next */
+    fe_type *in, *out;
     fe_type **params;
-    int       nparams;     /* -1: any number (OUTPUT, MONITOR_CALL, ...) */
-    int       mods;        /* MOD_ bits */
-    int       range_known; /* INTEGER RANGE: lo and hi are known at compile time */
-    int32_t   lo, hi;
-    uint32_t  rec_size;    /* TY_RECORD: bytes, set when the body has been read */
-    const char *name;      /* TY_ENUM declared with TYPE: its name, for messages that name
+    int nparams;     /* -1: any number (OUTPUT, MONITOR_CALL, ...) */
+    int mods;        /* MOD_ bits */
+    int range_known; /* INTEGER RANGE: lo and hi are known at compile time */
+    int32_t lo, hi;
+    uint32_t rec_size; /* TY_RECORD: bytes, set when the body has been read */
+    const char *name;  /* TY_ENUM declared with TYPE: its name, for messages that name
                               the type of a value (probe TYP17); else NULL */
-    int       forward;     /* 1: the empty type of a name that was written as the target
+    int forward;       /* 1: the empty type of a name that was written as the target
                               of a pointer and is not declared yet (forward_type in
                               parse.c). The TYPE statement that comes later copies the
                               real type over it, which clears this. */
@@ -191,12 +206,20 @@ struct fe_type {
 
 /* ---- symbols -------------------------------------------------------------------------- */
 
-typedef enum {
-    SY_VAR, SY_CONST, SY_TYPE, SY_ROUTINE, SY_LABEL, SY_ENUMLIT, SY_FIELD, SY_MODULE,
-    SY_MACRO,     /* a $MACRO: it shares the names with everything else (probes MAC04, MAC15) */
-    SY_USING,     /* the name of a record component inside USING ... ENDUSING: it stands
+typedef enum
+{
+    SY_VAR,
+    SY_CONST,
+    SY_TYPE,
+    SY_ROUTINE,
+    SY_LABEL,
+    SY_ENUMLIT,
+    SY_FIELD,
+    SY_MODULE,
+    SY_MACRO,    /* a $MACRO: it shares the names with everything else (probes MAC04, MAC15) */
+    SY_USING,    /* the name of a record component inside USING ... ENDUSING: it stands
                      for using_ptr.using_field (RM 6763; probes USE01, USE02) */
-    SY_COMPONENT  /* the name of a record component, in the scope the record type was
+    SY_COMPONENT /* the name of a record component, in the scope the record type was
                      declared in. The real compiler keeps the components among the other
                      names: a data-element declared later with the same name is warned
                      about, and the name used alone is QUALIFIER REQUIRED FOR THIS RECORD
@@ -208,28 +231,30 @@ typedef enum {
  * two parameters make the one word INTEGER2 (probe MAC20). A byte of the body with bit 7
  * set stands for a formal parameter, number (byte & 0x7F); the source text itself is 7-bit
  * here (the parity bit is taken off when the body is copied). */
-typedef struct fe_macro {
-    int         nformals;
+typedef struct fe_macro
+{
+    int nformals;
     const char *body;
-    uint32_t    body_len;
+    uint32_t body_len;
 } fe_macro;
 
-struct fe_sym {
-    fe_sym     *next;        /* in its scope, or in a record or enumeration */
-    const char *name;        /* upper case, as written */
-    char        key[PLANC_IDENT_SIGNIFICANT + 1];   /* what the name is compared by: its
+struct fe_sym
+{
+    fe_sym *next;                          /* in its scope, or in a record or enumeration */
+    const char *name;                      /* upper case, as written */
+    char key[PLANC_IDENT_SIGNIFICANT + 1]; /* what the name is compared by: its
                                                        first ten characters (RM 3801;
                                                        probe LEX06). Code that asks for
                                                        a long predeclared name compares
                                                        with the cut form, "MONITOR_CA" */
-    sy_kind     kind;
-    fe_type    *type;
-    int         prio;        /* SY_ROUTINE: strength of a call (11 unless it is an operator) */
-    int         std;         /* SY_ROUTINE: 1 = a standard routine or word operator */
-    int         unknown_type;/* SY_TYPE: made from a name that was not declared, read as the type of
+    sy_kind kind;
+    fe_type *type;
+    int prio;         /* SY_ROUTINE: strength of a call (11 unless it is an operator) */
+    int std;          /* SY_ROUTINE: 1 = a standard routine or word operator */
+    int unknown_type; /* SY_TYPE: made from a name that was not declared, read as the type of
                                 a declaration (unknown-name-2026-10-15.md): an operand is NOT PREVIOUSLY
                                 DECLARED */
-    int         pending;     /* 1: declared with ?: the real declaration has not come yet.
+    int pending;      /* 1: declared with ?: the real declaration has not come yet.
                                 2: an array of the module whose declaration failed for
                                 want of bounds (parse_declaration in parse.c): it gets no
                                 place, and parse_module names it once more at the
@@ -242,21 +267,21 @@ struct fe_sym {
                                 the SAME type object, so the pointers made before it
                                 see the components (declare_how, parse_typedef in
                                 parse.c). */
-    int         forward_uses; /* pending == 3: how many warnings DATA TYPE NOT PREVIOUSLY
+    int forward_uses; /* pending == 3: how many warnings DATA TYPE NOT PREVIOUSLY
                                 SPECIFIED the name gets if it is never declared - one
                                 per place it was written with POINTER while unknown, two
                                 when that place is the type of a TYPE statement (probes
                                 FWD01, FWD02, FWD12) */
-    int         infix_type;  /* SY_ROUTINE: 1 = the parameter is a data type (CONVERT, FORCE) */
-    int         has_value;   /* SY_CONST: the value is known at compile time */
-    int32_t     value;
-    int         is_bool;     /* SY_CONST with has_value: TRUE or FALSE */
+    int infix_type;   /* SY_ROUTINE: 1 = the parameter is a data type (CONVERT, FORCE) */
+    int has_value;    /* SY_CONST: the value is known at compile time */
+    int32_t value;
+    int is_bool; /* SY_CONST with has_value: TRUE or FALSE */
     /* where a data-element lies (SY_VAR at module level: in the data area of its module;
      * SY_FIELD: in its record). `count` is the number of elements its bounds give, 1 for a
      * data-element without bounds. `placed` is 0 when the size is not known at compile time. */
-    uint32_t    offset, size, count;
-    int         placed;
-    uint8_t     data_align;  /* SY_VAR at module level that is placed: the multiple of bytes
+    uint32_t offset, size, count;
+    int placed;
+    uint8_t data_align; /* SY_VAR at module level that is placed: the multiple of bytes
                                 its place starts on (1, 2 or 4), as place() in layout.inc
                                 worked it out. `offset` already holds to it; a back end
                                 that lays the data area out again needs the number itself
@@ -271,12 +296,12 @@ struct fe_sym {
      * that holds a simple component of a packed record starts, in bytes from the start of
      * the record - also for one that is reached as plain bytes (layout.inc, rule 6: 32
      * bits declared "= a byte component" are that word). */
-    uint8_t     bit_width, bit_first, at_word_top;
-    uint32_t    word_at;
-    fe_sym     *same_as;     /* SY_VAR, SY_FIELD declared with "= name" (an equivalence,
+    uint8_t bit_width, bit_first, at_word_top;
+    uint32_t word_at;
+    fe_sym *same_as; /* SY_VAR, SY_FIELD declared with "= name" (an equivalence,
                                 RM 4541): the data-element or component it shares its
                                 place with; NULL: none, or the right side was no name */
-    int         formal;      /* SY_VAR: a formal parameter of a routine */
+    int formal;      /* SY_VAR: a formal parameter of a routine */
     /* SY_VAR, SY_FIELD that are arrays: the bounds written in the declaration - the lowest
      * and the highest index of the first two dimensions - when every one of them is known
      * at compile time. `nbounds` is the number of dimensions; 0: no array, more than two
@@ -284,16 +309,16 @@ struct fe_sym {
      * is a component of a record (CP 7.2): a component has no declaration node of its own
      * left when the record type is done. An array that takes its size from its start value
      * is counted from 0 (probe GEN03). */
-    int         nbounds;
-    int32_t     bound_lo[2], bound_hi[2];
-    fe_macro   *macro;       /* SY_MACRO: the body */
-    fe_sym     *using_ptr;   /* SY_USING: the hidden pointer to the record, set at the USING */
-    fe_sym     *using_field; /* SY_USING: the component */
-    int         family;      /* SY_ROUTINE: several routines share this name (R-014) */
-    int         empty;       /* SY_VAR: an array without elements - its start value is the
+    int nbounds;
+    int32_t bound_lo[2], bound_hi[2];
+    fe_macro *macro;     /* SY_MACRO: the body */
+    fe_sym *using_ptr;   /* SY_USING: the hidden pointer to the record, set at the USING */
+    fe_sym *using_field; /* SY_USING: the component */
+    int family;          /* SY_ROUTINE: several routines share this name (R-014) */
+    int empty;           /* SY_VAR: an array without elements - its start value is the
                                 empty string (probe DCL67). `count` and `size` are 0 and
                                 the bounds are 0 and -1. */
-    uint32_t    decl_id;     /* 1 + the index of its newest entry in planc_result.symrecs
+    uint32_t decl_id;    /* 1 + the index of its newest entry in planc_result.symrecs
                                 (planc_symbol_get), or 0: it has no declaration in the
                                 source. A copy of the symbol (the components a variant
                                 record takes over) keeps the number. */
@@ -301,14 +326,53 @@ struct fe_sym {
 
 /* ---- syntax tree ---------------------------------------------------------------------- */
 
-typedef enum {
+typedef enum
+{
     N_ERROR,
-    N_FILE, N_MODULE, N_ROUTINE, N_PROGRAM, N_DECL, N_TYPEDEF, N_CONSTDEF, N_IMPORT, N_EXPORT,
+    N_FILE,
+    N_MODULE,
+    N_ROUTINE,
+    N_PROGRAM,
+    N_DECL,
+    N_TYPEDEF,
+    N_CONSTDEF,
+    N_IMPORT,
+    N_EXPORT,
     N_DIRECTIVE,
-    N_IF, N_CASE, N_INCASE, N_FOR, N_DO, N_WHILE, N_ON, N_GO, N_ASSERT, N_RETURN, N_ERRETURN,
-    N_LABELLED, N_USING, N_BLOCK, N_EXPR,
-    N_INT, N_REAL, N_CHAR, N_STRING, N_BOOL, N_NIL, N_NAME, N_INVALUE, N_ERRCODE,
-    N_BINARY, N_UNARY, N_STORE, N_CHANGE, N_CALL, N_INDEX, N_FIELD, N_TYPE, N_RANGE, N_LIST
+    N_IF,
+    N_CASE,
+    N_INCASE,
+    N_FOR,
+    N_DO,
+    N_WHILE,
+    N_ON,
+    N_GO,
+    N_ASSERT,
+    N_RETURN,
+    N_ERRETURN,
+    N_LABELLED,
+    N_USING,
+    N_BLOCK,
+    N_EXPR,
+    N_INT,
+    N_REAL,
+    N_CHAR,
+    N_STRING,
+    N_BOOL,
+    N_NIL,
+    N_NAME,
+    N_INVALUE,
+    N_ERRCODE,
+    N_BINARY,
+    N_UNARY,
+    N_STORE,
+    N_CHANGE,
+    N_CALL,
+    N_INDEX,
+    N_FIELD,
+    N_TYPE,
+    N_RANGE,
+    N_LIST
 } node_kind;
 
 /* N_USING (RM 6723-6819, S-062..S-065; probes USE01-USE06): the kids are, for every item
@@ -319,40 +383,42 @@ typedef enum {
  * "pointer.component" gives. */
 
 /* fe_node.flags */
-#define NF_REVERSE          1u      /* N_FOR: FOR x IN REVERSE ... */
-#define NF_EXITFOR          2u      /* N_BLOCK: the group after EXITFOR */
-#define NF_EXITWHILE        4u      /* N_BLOCK: the group after EXITWHILE */
+#define NF_REVERSE   1u /* N_FOR: FOR x IN REVERSE ... */
+#define NF_EXITFOR   2u /* N_BLOCK: the group after EXITFOR */
+#define NF_EXITWHILE 4u /* N_BLOCK: the group after EXITWHILE */
 /* N_ON: the conditions written between ON and DO, one bit each; `ivalue` counts them */
-#define NF_ON_ROUTINEERROR  0x10u
-#define NF_ON_ASSERTFALSE   0x20u
-#define NF_ON_OVERFLOW      0x40u
-#define NF_ON_RANGEERROR    0x80u
-#define NF_ON_POINTERERROR  0x100u
-#define NF_ON_STACKERROR    0x200u
-#define NF_ON_OTHER         0x400u  /* a word that is none of the six */
+#define NF_ON_ROUTINEERROR 0x10u
+#define NF_ON_ASSERTFALSE  0x20u
+#define NF_ON_OVERFLOW     0x40u
+#define NF_ON_RANGEERROR   0x80u
+#define NF_ON_POINTERERROR 0x100u
+#define NF_ON_STACKERROR   0x200u
+#define NF_ON_OTHER        0x400u /* a word that is none of the six */
 /* The next two are kept only so that the lowering (src/fe/lower.c) can refuse the
  * construct by name: what PLANC-500 G writes into the object for either is not measured
  * (docs/measurements/backend-2026-10-11.md 1.11). */
-#define NF_ALIAS            0x800u  /* N_EXPORT: a name has an ALIAS */
-#define NF_SYSTEM           0x1000u /* N_IMPORT: IMPORT (SYSTEM) or IMPORT (COMMON) */
-#define NF_USING_NAME       0x2000u /* N_FIELD: a component named alone inside USING (the
+#define NF_ALIAS  0x800u  /* N_EXPORT: a name has an ALIAS */
+#define NF_SYSTEM 0x1000u /* N_IMPORT: IMPORT (SYSTEM) or IMPORT (COMMON) */
+#define NF_USING_NAME                                                                              \
+    0x2000u /* N_FIELD: a component named alone inside USING (the
                                        parser made pointer.component of it): the lowering
                                        tells the ND-500 back end, which does such a place
                                        in place and a written "pointer.component" not
                                        (BUGS.md C10, probe USE06) */
 
-struct fe_node {
-    node_kind  kind;
-    int        op;            /* N_BINARY, N_UNARY: planc_op */
-    uint32_t   flags;         /* NF_ bits */
-    fe_sym   **formals;       /* N_ROUTINE with a body: the formal parameters, in order */
-    uint32_t   nformals;
-    uint32_t   tok;           /* index of the token the node starts at */
-    fe_node  **kids;
-    uint32_t   nkids, capkids;
-    fe_sym    *sym;
-    fe_type   *type;
-    uint32_t   ivalue;
+struct fe_node
+{
+    node_kind kind;
+    int op;           /* N_BINARY, N_UNARY: planc_op */
+    uint32_t flags;   /* NF_ bits */
+    fe_sym **formals; /* N_ROUTINE with a body: the formal parameters, in order */
+    uint32_t nformals;
+    uint32_t tok; /* index of the token the node starts at */
+    fe_node **kids;
+    uint32_t nkids, capkids;
+    fe_sym *sym;
+    fe_type *type;
+    uint32_t ivalue;
 };
 
 /* Phases */
@@ -363,57 +429,64 @@ uint32_t fe_lex(planc_result *res, const planc_source *src, int file, uint32_t g
 /* Lexes the text a macro call stands for and appends its tokens (ending with an
  * end-of-file token). `file` is the index of `src` in res->files. Every token and every
  * message gets the line of `call` (probe MAC03). */
-void  fe_lex_expansion(planc_result *res, const planc_source *src, int file,
-                       const planc_token *call);
-void  fe_parse(planc_result *res);
+void fe_lex_expansion(planc_result *res, const planc_source *src, int file,
+                      const planc_token *call);
+void fe_parse(planc_result *res);
 /* Fills in the texts of the symbols (name, type_text, alias, exported) once the parser is
  * done: support.c. */
-void  fe_symbols_finish(planc_result *res);
+void fe_symbols_finish(planc_result *res);
 /*
  * The sizes of data on one target machine: one row of the table in layout.inc. Sizes are
  * in bytes; 0 means "not measured on this machine yet" - such a data-element gets no place
  * and the compiler refuses to make code for it.
  */
-typedef enum {
-    LK_INTEGER,         /* plain INTEGER */
-    LK_INTEGER1, LK_INTEGER2, LK_INTEGER4,
-    LK_RANGE8,          /* INTEGER RANGE that fits 8 bits: (0:255), (-128:127) */
-    LK_RANGE16,         /* ... that fits 16 bits */
-    LK_RANGE32,         /* any other range */
-    LK_BYTE, LK_BOOLEAN, LK_ENUM,
-    LK_REAL, LK_REAL8,
-    LK_POINTER,         /* to anything but an array */
-    LK_ARRAY_POINTER,   /* to an array or to BYTES: an array descriptor */
+typedef enum
+{
+    LK_INTEGER, /* plain INTEGER */
+    LK_INTEGER1,
+    LK_INTEGER2,
+    LK_INTEGER4,
+    LK_RANGE8,  /* INTEGER RANGE that fits 8 bits: (0:255), (-128:127) */
+    LK_RANGE16, /* ... that fits 16 bits */
+    LK_RANGE32, /* any other range */
+    LK_BYTE,
+    LK_BOOLEAN,
+    LK_ENUM,
+    LK_REAL,
+    LK_REAL8,
+    LK_POINTER,       /* to anything but an array */
+    LK_ARRAY_POINTER, /* to an array or to BYTES: an array descriptor */
     LK_COUNT
 } layout_kind;
 
-typedef struct target_layout {
-    int     machine;                /* 500 or 100 */
-    uint8_t simple[LK_COUNT];       /* a data-element that is not in an array */
-    uint8_t element[LK_COUNT];      /* one element of an array */
-    uint8_t max_align;              /* nothing starts on a multiple of more than this */
-    uint8_t unit;                   /* every data-element starts on a multiple of this:
+typedef struct target_layout
+{
+    int machine;               /* 500 or 100 */
+    uint8_t simple[LK_COUNT];  /* a data-element that is not in an array */
+    uint8_t element[LK_COUNT]; /* one element of an array */
+    uint8_t max_align;         /* nothing starts on a multiple of more than this */
+    uint8_t unit;              /* every data-element starts on a multiple of this:
                                        1 on the ND-500 (byte addresses), 2 on the ND-100
                                        (word addresses) */
-    uint8_t set_word;               /* a set is whole words of this many bytes; 0: not
+    uint8_t set_word;          /* a set is whole words of this many bytes; 0: not
                                        measured */
-    uint8_t records;                /* 1: how a record is laid out is measured */
+    uint8_t records;           /* 1: how a record is laid out is measured */
     /* THE FRAME OF A ROUTINE (its stack element), per machine. The intermediate form
      * gives every parameter, value slot and local a byte offset from the START of the
      * stack element; these four numbers say how that element is made on the machine.
      * Evidence and the full table: the comment "THE FRAME PER MACHINE" in lower.c. */
-    uint8_t frame_head;             /* bytes in front of the first parameter: 20 on the
+    uint8_t frame_head;    /* bytes in front of the first parameter: 20 on the
                                        ND-500 (PREVB, RETA, FREES, ERRCODE, N), 12 on the
                                        ND-100 (six words: LINK, PREVB, FREES, EOS, SYS,
                                        ERRCODE) */
-    uint8_t frame_errcode;          /* offset of ERRCODE in the head: 12 / 10 */
-    uint8_t frame_desc;             /* bytes of an array or BYTES parameter (its
+    uint8_t frame_errcode; /* offset of ERRCODE in the head: 12 / 10 */
+    uint8_t frame_desc;    /* bytes of an array or BYTES parameter (its
                                        descriptor); 0: not measured, refused */
-    uint8_t frame_addr;             /* bytes of a parameter that is an address (a record,
+    uint8_t frame_addr;    /* bytes of a parameter that is an address (a record,
                                        a STANDARD parameter); 0: not measured, refused */
     /* THE ORDER OF CODE that differs between the two real compilers and that a back end
      * cannot put right afterwards (lower_for_range in lower.c has the evidence): */
-    uint8_t for_start_first;        /* FOR v IN lo:hi - 1: the start value is stored into v
+    uint8_t for_start_first; /* FOR v IN lo:hi - 1: the start value is stored into v
                                        before the limit is worked out (PLANC-100 F); 0: the
                                        limit is worked out first (PLANC-500 G) */
 } target_layout;

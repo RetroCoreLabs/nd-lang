@@ -19,7 +19,8 @@
 #include <stdint.h>
 
 /* STANDARD status values (XMP-B02:DEFS, "AS STANDARD VALUES"). */
-enum xm_status {
+enum xm_status
+{
     XM_OK = 0,                      /* XMOK: done                                        */
     XM_NOT_TERMINATED = 16896,      /* XMXENTM: not terminated - an empty port, no error */
     XM_NO_PORTS = 16905,            /* XMXENOP: no more ports available                  */
@@ -47,45 +48,53 @@ enum xm_status {
 };
 
 /* Message types a receive gives (XMTNO ... XMTPS). */
-enum xm_message_type {
-    XM_TYPE_NORMAL = 1,             /* XMTNO                                             */
-    XM_TYPE_ROUTED = 2,             /* XMROU: routed, via XROUT                          */
-    XM_TYPE_HIGH = 3,               /* XMTHI                                             */
-    XM_TYPE_RETURN = 4,             /* XMTRE: returned, abnormal condition               */
-    XM_TYPE_KICK = 5,               /* XMKIK                                             */
-    XM_TYPE_PSEUDO = 6              /* XMTPS                                             */
+enum xm_message_type
+{
+    XM_TYPE_NORMAL = 1, /* XMTNO                                             */
+    XM_TYPE_ROUTED = 2, /* XMROU: routed, via XROUT                          */
+    XM_TYPE_HIGH = 3,   /* XMTHI                                             */
+    XM_TYPE_RETURN = 4, /* XMTRE: returned, abnormal condition               */
+    XM_TYPE_KICK = 5,   /* XMKIK                                             */
+    XM_TYPE_PSEUDO = 6  /* XMTPS                                             */
 };
 
 /* Option bits of the flags word: the NUMBER of the bit, not a mask (XFWTF = 15 means the
  * flag 2**15). */
-enum xm_option_bit {
-    XM_BIT_WAIT = 15,               /* XFWTF: wait if the operation is not terminated    */
-    XM_BIT_WAKE = 14,               /* XFWAK: wake the task on status change             */
-    XM_BIT_SECURE = 9               /* XFSEC: secure message, return if not delivered    */
+enum xm_option_bit
+{
+    XM_BIT_WAIT = 15, /* XFWTF: wait if the operation is not terminated    */
+    XM_BIT_WAKE = 14, /* XFWAK: wake the task on status change             */
+    XM_BIT_SECURE = 9 /* XFSEC: secure message, return if not delivered    */
 };
 
 /* XROUT services, byte 1 of a letter (XMP-B02:DEFS "XROUT - SERVICE VALUES"). */
-enum xrout_service {
-    XS_LETTER = 65                  /* XSLET: send a letter                              */
+enum xrout_service
+{
+    XS_LETTER = 65 /* XSLET: send a letter                              */
 };
 
 /* XROUT error codes, byte 1 of a returned letter (XRSOK ... ). */
-enum xrout_error {
-    XR_OK = 0,                      /* XRSOK                                             */
-    XR_UNKNOWN_NAME = 2,            /* XRUNN                                             */
-    XR_BUSY = 30,                   /* XRBUS                                             */
-    XR_NO_REMOTE = 12               /* XRNRO                                             */
+enum xrout_error
+{
+    XR_OK = 0,           /* XRSOK                                             */
+    XR_UNKNOWN_NAME = 2, /* XRUNN                                             */
+    XR_BUSY = 30,        /* XRBUS                                             */
+    XR_NO_REMOTE = 12    /* XRNRO                                             */
 };
 
 /* The letter parameters (XROUT standard message format, SINTRAN/XMSG/DOC/XMSG-API.md
  * section 4): an integer parameter has a positive number, a string parameter the number
  * negated, both in one byte. */
-enum xrout_parameter {
-    XRP_PORT_NAME = 1,              /* parameter 1 of XSLET: the port or connection name */
-    XRP_SYSTEM_NAME = 2             /* parameter 2 of XSLET: the system name             */
+enum xrout_parameter
+{
+    XRP_PORT_NAME = 1,  /* parameter 1 of XSLET: the port or connection name */
+    XRP_SYSTEM_NAME = 2 /* parameter 2 of XSLET: the system name             */
 };
 
-enum { XROUT_HEADER_BYTES = 4 };    /* serial, service/status, length (2 bytes)          */
+enum
+{
+    XROUT_HEADER_BYTES = 4
+}; /* serial, service/status, length (2 bytes)          */
 
 /* The number byte of string parameter `n`: the number negated in eight bits, so parameter 1
  * is 255 and parameter 2 is 254. Measured: the join letter of the chat arrived as

@@ -35,17 +35,21 @@ static char *slurp(const char *path, size_t *len)
     char *buf;
     long n;
     if (!f)
+    {
         return NULL;
+    }
     fseek(f, 0, SEEK_END);
     n = ftell(f);
     fseek(f, 0, SEEK_SET);
     buf = malloc((size_t)n + 1);
-    if (buf && fread(buf, 1, (size_t)n, f) != (size_t)n) {
+    if (buf && fread(buf, 1, (size_t)n, f) != (size_t)n)
+    {
         free(buf);
         buf = NULL;
     }
     fclose(f);
-    if (buf) {
+    if (buf)
+    {
         buf[n] = 0;
         *len = (size_t)n;
     }
@@ -57,18 +61,25 @@ static int golden_first_error(const char *diag, int *finished)
 {
     const char *p = diag;
     *finished = strstr(diag, "LINES COMPILED") != NULL;
-    while (*p) {
+    while (*p)
+    {
         const char *eol = strchr(p, '\n');
         size_t len = eol ? (size_t)(eol - p) : strlen(p);
         char line[256];
         if (len >= sizeof line)
+        {
             len = sizeof line - 1;
+        }
         memcpy(line, p, len);
         line[len] = 0;
         if (strstr(line, "*** ERROR"))
+        {
             return atoi(line);
+        }
         if (!eol)
+        {
             break;
+        }
         p = eol + 1;
     }
     return 0;
@@ -88,7 +99,8 @@ static void check_probe(const char *name)
     text = slurp(path, &text_len);
     snprintf(path, sizeof path, "%s/oracle/%s.diag", PLANC_TEST_DATA_DIR, name);
     diag = slurp(path, &diag_len);
-    if (!text || !diag) {
+    if (!text || !diag)
+    {
         printf("    %s: cannot read the probe or its .diag\n", name);
         ptest_failed_checks++;
         free(text);
@@ -97,7 +109,8 @@ static void check_probe(const char *name)
     }
     want_line = golden_first_error(diag, &finished);
     want_error = want_line != 0;
-    if (!finished && !want_error) {          /* no verdict from the real compiler */
+    if (!finished && !want_error)
+    { /* no verdict from the real compiler */
         free(text);
         free(diag);
         return;
@@ -113,26 +126,36 @@ static void check_probe(const char *name)
         snprintf(dir, sizeof dir, "%s/oracle/%s", PLANC_TEST_DATA_DIR, name);
         slash = strrchr(dir, '/');
         if (slash)
+        {
             *slash = 0;
+        }
         opt.include = test_include;
         opt.include_user = dir;
         res = planc_analyse(src, &opt);
     }
     d = planc_diagnostics(res, &ndiag);
     for (i = 0; i < ndiag; i++)
-        if (d[i].severity == PLANC_SEV_ERROR) {
+    {
+        if (d[i].severity == PLANC_SEV_ERROR)
+        {
             got_line = (int)d[i].global_line;
             break;
         }
-    if (want_error && !got_line) {
+    }
+    if (want_error && !got_line)
+    {
         printf("    %s: real compiler reports an error%s, we report none\n", name,
                finished ? "" : " (it never finished)");
         ptest_failed_checks++;
-    } else if (!want_error && got_line) {
+    }
+    else if (!want_error && got_line)
+    {
         printf("    %s: real compiler accepts it, we report line %d: %s\n", name, got_line,
                d[i].text);
         ptest_failed_checks++;
-    } else if (want_line && finished && got_line != want_line) {
+    }
+    else if (want_line && finished && got_line != want_line)
+    {
         printf("    %s: first error on line %d (%s), real compiler line %d\n", name, got_line,
                d[i].text, want_line);
         ptest_failed_checks++;
@@ -153,10 +176,14 @@ static void t_all_probes(void)
     m = fopen(path, "r");
     CHECK(m != NULL);
     if (!m)
+    {
         return;
-    while (fgets(name, sizeof name, m)) {
+    }
+    while (fgets(name, sizeof name, m))
+    {
         name[strcspn(name, "\r\n")] = 0;
-        if (name[0]) {
+        if (name[0])
+        {
             check_probe(name);
             n++;
         }
@@ -166,6 +193,4 @@ static void t_all_probes(void)
 }
 
 const ptest_case parser_oracle_cases[] = {
-    { "parser_oracle.accept_reject_and_first_error_line", t_all_probes },
-    { NULL, NULL }
-};
+    {"parser_oracle.accept_reject_and_first_error_line", t_all_probes}, {NULL, NULL}};

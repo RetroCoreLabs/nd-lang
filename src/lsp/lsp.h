@@ -31,16 +31,17 @@
 typedef struct lsp_server lsp_server;
 
 /* The messages the server sends in answer to one message. */
-typedef struct {
-    char **v;       /* each a JSON text ending with a NUL */
+typedef struct
+{
+    char **v; /* each a JSON text ending with a NUL */
     size_t n;
 } lsp_out;
 
 void lsp_out_init(lsp_out *o);
 void lsp_out_free(lsp_out *o);
 
-lsp_server *lsp_server_new(void);                 /* NULL: out of memory */
-void        lsp_server_free(lsp_server *s);
+lsp_server *lsp_server_new(void); /* NULL: out of memory */
+void lsp_server_free(lsp_server *s);
 
 /* Handles one message. Whatever the bytes are, this returns: a text that is not JSON
  * or not a JSON-RPC message is answered with a JSON-RPC error and the server goes on. */

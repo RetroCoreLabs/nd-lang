@@ -44,54 +44,62 @@
 #include "planc_rt.h"
 
 /* What one operand of the monitor call is made of. */
-enum monn_operand {
-    MO_END = 0,     /* no more operands                                               */
-    MO_VALUE,       /* a one-word parameter of the routine: operand = its address     */
-    MO_RESULT,      /* a word the monitor writes: operand = a cell of the frame; the
+enum monn_operand
+{
+    MO_END = 0, /* no more operands                                               */
+    MO_VALUE,   /* a one-word parameter of the routine: operand = its address     */
+    MO_RESULT,  /* a word the monitor writes: operand = a cell of the frame; the
                        routine's out-value is read from it afterwards                  */
-    MO_INVALUE,     /* the in-value of the routine (W1 at entry), put in a cell       */
-    MO_ARRAY,       /* an ARRAY or BYTES parameter given to the monitor as the address
+    MO_INVALUE, /* the in-value of the routine (W1 at entry), put in a cell       */
+    MO_ARRAY,   /* an ARRAY or BYTES parameter given to the monitor as the address
                        of its first element (one operand, #MON_P shape S)             */
-    MO_TEXT         /* a BYTES parameter given to #MON_P as a text: the three words
+    MO_TEXT     /* a BYTES parameter given to #MON_P as a text: the three words
                        (address, lowest, highest) are passed on as they are           */
 };
 
 /* The offsets of the cells of the frame of a MONn routine, behind its parameters. A
  * routine has at most 6 parameters of 12 bytes, so 20 + 72 = 92 is the largest end. */
-enum monn_frame {
-    MF_DEMAND = 0x80,       /* ENTS demand: the next frame starts here                */
-    MF_NUMBER = 0x60,       /* the cell that holds the call number                    */
-    MF_RESULT = 0x64,       /* the cell for MO_RESULT                                 */
-    MF_INVALUE = 0x68,      /* the cell for MO_INVALUE                                */
-    MF_PARAMS = 20          /* B.24B: the first parameter                             */
+enum monn_frame
+{
+    MF_DEMAND = 0x80,  /* ENTS demand: the next frame starts here                */
+    MF_NUMBER = 0x60,  /* the cell that holds the call number                    */
+    MF_RESULT = 0x64,  /* the cell for MO_RESULT                                 */
+    MF_INVALUE = 0x68, /* the cell for MO_INVALUE                                */
+    MF_PARAMS = 20     /* B.24B: the first parameter                             */
 };
 
 /* How the routine's out-value is given back. */
-enum monn_out {
-    OUT_NONE = 0,           /* VOID                                                   */
-    OUT_BYTE,               /* BYTE: the low 8 bits of the result cell                */
-    OUT_WORD                /* INTEGER, INTEGER4: the whole cell                      */
+enum monn_out
+{
+    OUT_NONE = 0, /* VOID                                                   */
+    OUT_BYTE,     /* BYTE: the low 8 bits of the result cell                */
+    OUT_WORD      /* INTEGER, INTEGER4: the whole cell                      */
 };
 
-enum { MONN_MAX_OPERANDS = 6 };
+enum
+{
+    MONN_MAX_OPERANDS = 6
+};
 
-typedef struct {
-    uint8_t kind;               /* enum monn_operand                                   */
-    uint8_t at;                 /* byte offset of the parameter behind B.24B           */
+typedef struct
+{
+    uint8_t kind; /* enum monn_operand                                   */
+    uint8_t at;   /* byte offset of the parameter behind B.24B           */
 } monn_op;
 
-typedef struct {
-    uint32_t number;                        /* monitor call, decimal                  */
+typedef struct
+{
+    uint32_t number; /* monitor call, decimal                  */
     enum monn_out out;
-    monn_op operands[MONN_MAX_OPERANDS];    /* MO_END after the last                  */
+    monn_op operands[MONN_MAX_OPERANDS]; /* MO_END after the last                  */
 } monn_def;
 
 /* The routine `def` called with the frame `pb` of its caller. */
 static void monn(uint32_t pb, const monn_def *def)
 {
-    uint32_t in_value = planc_w1;           /* the caller put the in-value in W1      */
+    uint32_t in_value = planc_w1; /* the caller put the in-value in W1      */
     uint32_t b = planc_ents(pb, MF_DEMAND, 0);
-    uint32_t r;                             /* the frame the call of #MON_P gets      */
+    uint32_t r; /* the frame the call of #MON_P gets      */
     uint32_t n = 0, i;
 
     planc_st4(b + MF_NUMBER, def->number);
@@ -101,10 +109,12 @@ static void monn(uint32_t pb, const monn_def *def)
     /* the operand list: the number first, then one address for each operand; where the
      * CALL instruction of the ND-500 puts them (B.20B is the count, B.24B the first) */
     planc_st4(r + 20u, b + MF_NUMBER);
-    for (i = 0; i < MONN_MAX_OPERANDS && def->operands[i].kind != MO_END; i++) {
+    for (i = 0; i < MONN_MAX_OPERANDS && def->operands[i].kind != MO_END; i++)
+    {
         uint32_t at = r + 24u + 4u * n;
         uint32_t param = b + MF_PARAMS + def->operands[i].at;
-        switch (def->operands[i].kind) {
+        switch (def->operands[i].kind)
+        {
         case MO_VALUE:
             planc_st4(at, param);
             n++;
@@ -123,7 +133,7 @@ static void monn(uint32_t pb, const monn_def *def)
             planc_st4(at, planc_ld4(param) + planc_ld4(param + 4u));
             n++;
             break;
-        default:                            /* MO_TEXT: three words, passed on        */
+        default: /* MO_TEXT: three words, passed on        */
             planc_st4(at, planc_ld4(param));
             planc_st4(at + 4u, planc_ld4(param + 4u));
             planc_st4(at + 8u, planc_ld4(param + 8u));
@@ -131,14 +141,20 @@ static void monn(uint32_t pb, const monn_def *def)
             break;
         }
     }
-    planc_st4(r + 16u, n + 1u);             /* the number counts as an operand        */
-    planc_mon_call(b);                      /* K and W1 as #MON_P leaves them         */
+    planc_st4(r + 16u, n + 1u); /* the number counts as an operand        */
+    planc_mon_call(b);          /* K and W1 as #MON_P leaves them         */
     if (planc_k)
-        return;                             /* an error: K set, the code in W1        */
+    {
+        return; /* an error: K set, the code in W1        */
+    }
     if (def->out == OUT_BYTE)
+    {
         planc_w1 = planc_ld4(b + MF_RESULT) & 0xFFu;
+    }
     else if (def->out == OUT_WORD)
+    {
         planc_w1 = planc_ld4(b + MF_RESULT);
+    }
 }
 
 /* The routines. The comment on each says: the signature (ND-60.117.5 E.0.2), the
@@ -146,15 +162,18 @@ static void monn(uint32_t pb, const monn_def *def)
 
 /* One operand: its kind and the byte offset of the routine's parameter it takes from
  * (behind B.24B; a value takes 4 bytes, a BYTES or ARRAY parameter 12). */
-#define VAL(at) { MO_VALUE, at }
-#define RES { MO_RESULT, 0 }
-#define INV { MO_INVALUE, 0 }
-#define ARR(at) { MO_ARRAY, at }
-#define TXT(at) { MO_TEXT, at }
+#define VAL(at) {MO_VALUE, at}
+#define RES     {MO_RESULT, 0}
+#define INV     {MO_INVALUE, 0}
+#define ARR(at) {MO_ARRAY, at}
+#define TXT(at) {MO_TEXT, at}
 
-#define DEF(name, number, out, ...)                                              \
-    static const monn_def def_##name = { number, out, { __VA_ARGS__ } };         \
-    void planc_p_##name(uint32_t pb) { monn(pb, &def_##name); }
+#define DEF(name, number, out, ...)                                                                \
+    static const monn_def def_##name = {number, out, {__VA_ARGS__}};                               \
+    void planc_p_##name(uint32_t pb)                                                               \
+    {                                                                                              \
+        monn(pb, &def_##name);                                                                     \
+    }
 
 /* MON1 INBIT:  ROUTINE VOID,BYTE (INTEGER) : MON1 (dev).  1B InByte (device, byte read) */
 DEF(MON1, 1u, OUT_BYTE, VAL(0), RES)

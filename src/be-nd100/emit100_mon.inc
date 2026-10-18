@@ -51,9 +51,13 @@
 static int mon_has_call(const ir_expr *e)
 {
     if (e == NULL)
+    {
         return 0;
+    }
     if (e->kind == IRX_CALL)
+    {
         return 1;
+    }
     return mon_has_call(e->a) || mon_has_call(e->b) || mon_has_call(e->c);
 }
 
@@ -62,9 +66,13 @@ static void mon_const(emitter *em, int32_t v)
 {
     v = (int16_t)v;
     if (v >= -128 && v <= 127)
+    {
         insn(em, "saa %d", (int)v);
+    }
     else
+    {
         ref(em, "lda", constant_word(em, v));
+    }
 }
 
 /* What A holds goes into a new word of the stack element, and the address of that word
@@ -83,28 +91,35 @@ static void mon_word(emitter *em, int k)
 static void mon_call(emitter *em, const ir_expr *e)
 {
     int32_t v;
-    int     k = X_PARAM, taken = 0, i;
+    int k = X_PARAM, taken = 0, i;
 
     if (em->why)
+    {
         return;
-    if (e->leave_slot) {
+    }
+    if (e->leave_slot)
+    {
         refuse(em, "MONITOR_CALL inside a routine in a routine");
         return;
     }
-    if (e->a == NULL || !is_const(e->a, &v) || v < 0 || v > 32767) {
+    if (e->a == NULL || !is_const(e->a, &v) || v < 0 || v > 32767)
+    {
         refuse(em, "MONITOR_CALL with a number that is not a constant (BUGS.md nd100 D28)");
         return;
     }
     mon_const(em, v);
     mon_word(em, k++);
     taken++;
-    for (i = 0; i < e->nargs && !em->why; i++) {
-        const ir_arg  *a = &e->args[i];
+    for (i = 0; i < e->nargs && !em->why; i++)
+    {
+        const ir_arg *a = &e->args[i];
         const ir_expr *x = a->e;
-        if (a->mode == IRA_DESC) {
+        if (a->mode == IRA_DESC)
+        {
             /* BYTES, an array or a text: the three words of the descriptor, written by
              * the code of an argument of a call (emit100_data.inc) */
-            if (x != NULL && x->kind == IRX_SUB_ARR) {
+            if (x != NULL && x->kind == IRX_SUB_ARR)
+            {
                 refuse(em, "a part of an array as a MONITOR_CALL parameter (not measured: "
                            "BUGS.md nd100 D28)");
                 return;
@@ -113,12 +128,15 @@ static void mon_call(emitter *em, const ir_expr *e)
             k += 3;
             continue;
         }
-        if (a->mode != IRA_REF || x == NULL) {
+        if (a->mode != IRA_REF || x == NULL)
+        {
             refuse(em, "this kind of MONITOR_CALL parameter (BUGS.md nd100 D28)");
             return;
         }
-        if (is_const(x, &v)) {
-            if (v < -32768 || v > 65535) {
+        if (is_const(x, &v))
+        {
+            if (v < -32768 || v > 65535)
+            {
                 refuse(em, "a 32-bit constant as a MONITOR_CALL parameter (BUGS.md nd100 "
                            "D28)");
                 return;
@@ -126,8 +144,11 @@ static void mon_call(emitter *em, const ir_expr *e)
             mon_const(em, v);
             mon_word(em, k++);
             taken++;
-        } else if (((x->kind == IRX_VAR && x->var != NULL && !x->var->is_record) ||
-                    x->kind == IRX_LOCAL) && (x->size == 2 || x->size == 4)) {
+        }
+        else if (((x->kind == IRX_VAR && x->var != NULL && !x->var->is_record) ||
+                  x->kind == IRX_LOCAL) &&
+                 (x->size == 2 || x->size == 4))
+        {
             /* a data-element of 16 or 32 bits: its address, the first word (LDA * for
              * one of the module, COPY SB DA ; AAA d for a word of the stack element -
              * the code of ADDR, emit100_rec.inc) */
@@ -135,37 +156,47 @@ static void mon_call(emitter *em, const ir_expr *e)
             memset(&addr, 0, sizeof addr);
             addr.kind = IRX_ADDR;
             addr.size = 4;
-            addr.a = (ir_expr *)x;      /* only read */
+            addr.a = (ir_expr *)x; /* only read */
             rec_addr_eval(em, &addr);
             need_x(em);
             insn(em, "sta ,x %d", k++);
-        } else if (x->kind == IRX_ELEM && x->size == 2) {
+        }
+        else if (x->kind == IRX_ELEM && x->size == 2)
+        {
             /* an element of a word array with a constant index: LDA * ; AAA index (the
              * code of ADDR of an element, which refuses every other index) */
             ir_expr addr;
             memset(&addr, 0, sizeof addr);
             addr.kind = IRX_ADDR;
             addr.size = 4;
-            addr.a = (ir_expr *)x;      /* only read */
+            addr.a = (ir_expr *)x; /* only read */
             rec_addr_eval(em, &addr);
             need_x(em);
             insn(em, "sta ,x %d", k++);
-        } else if (x->size == 2 && !has_store(x) && !mon_has_call(x)) {
+        }
+        else if (x->size == 2 && !has_store(x) && !mon_has_call(x))
+        {
             /* a value worked out in 16 bits */
             eval(em, x);
             mon_word(em, k++);
             taken++;
-        } else {
+        }
+        else
+        {
             refuse(em, "this kind of MONITOR_CALL parameter (a BYTES element, a record, a "
                        "32-bit value, a store or a call in it: BUGS.md nd100 D28)");
             return;
         }
     }
     if (em->why)
+    {
         return;
+    }
     ref(em, "jpl i", library(em, "5MON_P"));
-    error_exit(em, e->handler);         /* JPL I (5ERET, or JPL to the handler in force */
+    error_exit(em, e->handler); /* JPL I (5ERET, or JPL to the handler in force */
     em->x_frees = 0;
     while (taken-- > 0)
+    {
         temp_put(em);
+    }
 }

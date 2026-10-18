@@ -17,13 +17,14 @@
  * "W TEST 27360H(R1)", R1 the name length). */
 #define FREE_LISTS 256u
 
-struct lit_table {
-    uint32_t base;     /* address of byte 0 of the table segment                            */
-    uint8_t *mem;      /* the segment from byte 0. Always LIT_MOVE_BYTES more bytes than
+struct lit_table
+{
+    uint32_t base; /* address of byte 0 of the table segment                            */
+    uint8_t *mem;  /* the segment from byte 0. Always LIT_MOVE_BYTES more bytes than
                           `top` are there and zero, so that the move of 274 bytes at close
                           can read past the last entry, as B01 reads fresh, zero memory.   */
-    size_t   cap;
-    uint32_t top;      /* offset of the first byte never given out (B01: the cell at
+    size_t cap;
+    uint32_t top;                   /* offset of the first byte never given out (B01: the cell at
                           27D60H, minus the segment)                                       */
     uint32_t chain[LIT_CHAINS];     /* address of the first entry of each chain, 0 if none */
     uint32_t free_list[FREE_LISTS]; /* address of the first free block of each length      */
@@ -56,14 +57,19 @@ static uint8_t *at(const lit_table *t, uint32_t e)
 static int reserve(lit_table *t, uint32_t more)
 {
     size_t need = (size_t)t->top + more + LIT_MOVE_BYTES;
-    if (need > t->cap) {
-        size_t   want = t->cap ? t->cap : 4096;
+    if (need > t->cap)
+    {
+        size_t want = t->cap ? t->cap : 4096;
         uint8_t *nm;
         while (want < need)
+        {
             want *= 2;
+        }
         nm = (uint8_t *)realloc(t->mem, want);
         if (nm == NULL)
+        {
             return -1;
+        }
         memset(nm + t->cap, 0, want - t->cap);
         t->mem = nm;
         t->cap = want;
@@ -75,11 +81,14 @@ lit_table *lit_create(unsigned table_segment)
 {
     lit_table *t = (lit_table *)calloc(1, sizeof *t);
     if (t == NULL)
+    {
         return NULL;
+    }
     t->base = (uint32_t)table_segment << OFFSET_BITS;
     /* B01 2047F: the pointer to free memory starts at segment + 4. */
     t->top = LIT_FIRST_ENTRY_OFFSET;
-    if (reserve(t, 0) != 0) {
+    if (reserve(t, 0) != 0)
+    {
         free(t);
         return NULL;
     }
@@ -89,7 +98,9 @@ lit_table *lit_create(unsigned table_segment)
 void lit_destroy(lit_table *t)
 {
     if (t == NULL)
+    {
         return;
+    }
     free(t->mem);
     free(t);
 }
@@ -97,7 +108,9 @@ void lit_destroy(lit_table *t)
 int lit_set_segment(lit_table *t, unsigned table_segment)
 {
     if (t->top != LIT_FIRST_ENTRY_OFFSET)
+    {
         return -1;
+    }
     t->base = (uint32_t)table_segment << OFFSET_BITS;
     return 0;
 }
@@ -123,16 +136,17 @@ uint32_t lit_next_address(const lit_table *t)
  * entry then has an address like 00000004H, and the number could not tell it from chain
  * 4. With --table-segment 0 the list came out wrong.
  */
-typedef struct {
-    int      is_chain;
-    uint32_t where;     /* the chain number, or the address of the entry in front */
+typedef struct
+{
+    int is_chain;
+    uint32_t where; /* the chain number, or the address of the entry in front */
 } lit_cell;
 
 static lit_cell chain_cell(uint32_t chain)
 {
     lit_cell c;
     c.is_chain = 1;
-    c.where    = chain;
+    c.where = chain;
     return c;
 }
 
@@ -140,7 +154,7 @@ static lit_cell entry_cell(uint32_t entry)
 {
     lit_cell c;
     c.is_chain = 0;
-    c.where    = entry;
+    c.where = entry;
     return c;
 }
 
@@ -152,9 +166,13 @@ static uint32_t cell_get(const lit_table *t, lit_cell cell)
 static void cell_set(lit_table *t, lit_cell cell, uint32_t entry)
 {
     if (cell.is_chain)
+    {
         t->chain[cell.where] = entry;
+    }
     else
+    {
         put32(at(t, cell.where) + LIT_OFF_ELINK, entry);
+    }
 }
 
 /*
@@ -170,7 +188,9 @@ static uint32_t chain_of(const uint8_t *name, unsigned len)
 {
     unsigned h = 0, i;
     for (i = 0; i < len; i++)
+    {
         h ^= name[i];
+    }
     return h % LIT_CHAINS;
 }
 
@@ -187,19 +207,23 @@ static uint32_t chain_of(const uint8_t *name, unsigned len)
  *   not take out the data symbol RN.
  * Limit: the search does not look at UDEF; the caller does.
  */
-static uint32_t search(const lit_table *t, const uint8_t *name, unsigned len,
-                       int data_symbol, lit_cell *cell)
+static uint32_t search(const lit_table *t, const uint8_t *name, unsigned len, int data_symbol,
+                       lit_cell *cell)
 {
     lit_cell c = *cell;
-    for (;;) {
-        uint32_t       e = cell_get(t, c);
+    for (;;)
+    {
+        uint32_t e = cell_get(t, c);
         const uint8_t *p;
         if (e == 0)
+        {
             return 0;
+        }
         p = at(t, e);
         if (p[LIT_OFF_SL] == len &&
             ((p[LIT_OFF_FLAGS] & LIT_FLAG_DSYM) != 0) == (data_symbol != 0) &&
-            (len == 0 || memcmp(p + LIT_OFF_NAME, name, len) == 0)) {
+            (len == 0 || memcmp(p + LIT_OFF_NAME, name, len) == 0))
+        {
             *cell = c;
             return e;
         }
@@ -210,9 +234,11 @@ static uint32_t search(const lit_table *t, const uint8_t *name, unsigned len,
 int lit_lookup(const lit_table *t, const uint8_t *name, unsigned len, int data_symbol)
 {
     lit_cell cell = chain_cell(chain_of(name, len));
-    uint32_t e    = search(t, name, len, data_symbol, &cell);
+    uint32_t e = search(t, name, len, data_symbol, &cell);
     if (e == 0)
+    {
         return 0;
+    }
     return (at(t, e)[LIT_OFF_FLAGS] & LIT_FLAG_UDEF) ? 2 : 1;
 }
 
@@ -241,20 +267,25 @@ static uint32_t new_block(lit_table *t, unsigned len)
     uint32_t e = t->free_list[len];
     uint8_t *p;
 
-    if (e != 0) {
+    if (e != 0)
+    {
         t->free_list[len] = get32(at(t, e) + LIT_OFF_ELINK);
-    } else {
+    }
+    else
+    {
         uint32_t size = LIT_ENTRY_HEAD + len;
         if (t->top > OFFSET_MASK - size || reserve(t, size) != 0)
+        {
             return 0;
+        }
         e = t->base | t->top;
         t->top += size;
     }
     p = at(t, e);
     p[LIT_OFF_IDENT] = 0;
     p[LIT_OFF_FLAGS] = 0;
-    p[LIT_OFF_SL]    = (uint8_t)len;
-    p[LIT_OFF_B5]   |= LIT_B5_SAVE;
+    p[LIT_OFF_SL] = (uint8_t)len;
+    p[LIT_OFF_B5] |= LIT_B5_SAVE;
     return e;
 }
 
@@ -272,7 +303,7 @@ static uint32_t new_block(lit_table *t, unsigned len)
  */
 static void take_out(lit_table *t, lit_cell cell, uint32_t e)
 {
-    uint8_t *p   = at(t, e);
+    uint8_t *p = at(t, e);
     unsigned len = p[LIT_OFF_SL];
     cell_set(t, cell, get32(p + LIT_OFF_ELINK));
     put32(p + LIT_OFF_ELINK, t->free_list[len]);
@@ -297,13 +328,18 @@ static void take_out(lit_table *t, lit_cell cell, uint32_t e)
 static uint32_t enter(lit_table *t, const uint8_t *name, unsigned len, uint32_t value)
 {
     lit_cell cell = chain_cell(chain_of(name, len));
-    uint32_t e    = new_block(t, len);
+    uint32_t e = new_block(t, len);
     if (e == 0)
+    {
         return 0;
-    for (;;) {
+    }
+    for (;;)
+    {
         uint32_t next = cell_get(t, cell);
         if (next == 0 || get32(at(t, next) + LIT_OFF_VAL) >= value)
+        {
             break;
+        }
         cell = entry_cell(next);
     }
     put32(at(t, e) + LIT_OFF_ELINK, cell_get(t, cell));
@@ -336,37 +372,47 @@ static uint32_t enter(lit_table *t, const uint8_t *name, unsigned len, uint32_t 
  * Limit: a reference to a defined symbol makes no entry and changes none (S3: AA keeps
  *   02H after "REF AA"); the caller does not call this then.
  */
-int lit_reference(lit_table *t, const uint8_t *name, unsigned len, int data_symbol,
-                  uint32_t place, int place_in_data, unsigned language)
+int lit_reference(lit_table *t, const uint8_t *name, unsigned len, int data_symbol, uint32_t place,
+                  int place_in_data, unsigned language)
 {
     uint32_t e = enter(t, name, len, place);
     uint8_t *p;
     if (e == 0)
+    {
         return -1;
+    }
     p = at(t, e);
     p[LIT_OFF_FLAGS] |= LIT_FLAG_UDEF;
-    p[LIT_OFF_IDENT]  = (uint8_t)language;
+    p[LIT_OFF_IDENT] = (uint8_t)language;
     if (place_in_data)
+    {
         p[LIT_OFF_FLAGS] |= LIT_FLAG_DREF;
+    }
     if (data_symbol)
+    {
         p[LIT_OFF_FLAGS] |= LIT_FLAG_DSYM;
+    }
     put32(p + LIT_OFF_VAL, place);
-    p[LIT_OFF_B5] = (uint8_t)((p[LIT_OFF_B5] & ~LIT_B5_OPER) |
-                              (LIT_OPER_NORMAL << LIT_B5_OPER_SHIFT));
+    p[LIT_OFF_B5] =
+        (uint8_t)((p[LIT_OFF_B5] & ~LIT_B5_OPER) | (LIT_OPER_NORMAL << LIT_B5_OPER_SHIFT));
     if (len)
+    {
         memcpy(p + LIT_OFF_NAME, name, len);
+    }
     return 0;
 }
 
 /* Take out every undefined entry of this name and kind, in the order of the chain. */
-static void release_references(lit_table *t, const uint8_t *name, unsigned len,
-                               int data_symbol)
+static void release_references(lit_table *t, const uint8_t *name, unsigned len, int data_symbol)
 {
-    for (;;) {
+    for (;;)
+    {
         lit_cell cell = chain_cell(chain_of(name, len));
-        uint32_t e    = search(t, name, len, data_symbol, &cell);
+        uint32_t e = search(t, name, len, data_symbol, &cell);
         if (e == 0 || (at(t, e)[LIT_OFF_FLAGS] & LIT_FLAG_UDEF) == 0)
+        {
             return;
+        }
         take_out(t, cell, e);
     }
 }
@@ -393,29 +439,36 @@ static void release_references(lit_table *t, const uint8_t *name, unsigned len,
  * Limit: a symbol defined twice, common blocks (CLAB) and names with the FORTRAN
  *   apostrophe are not done here; the loader stops before (BUGS.md N7, N3).
  */
-int lit_define(lit_table *t, const uint8_t *name, unsigned len, int data_symbol,
-               uint32_t value, unsigned language, int any_kind)
+int lit_define(lit_table *t, const uint8_t *name, unsigned len, int data_symbol, uint32_t value,
+               unsigned language, int any_kind)
 {
     uint32_t e;
     uint8_t *p;
 
     release_references(t, name, len, data_symbol);
     if (any_kind)
+    {
         release_references(t, name, len, !data_symbol);
+    }
     e = enter(t, name, len, value);
     if (e == 0)
+    {
         return -1;
+    }
     p = at(t, e);
     p[LIT_OFF_IDENT] = (uint8_t)language;
-    p[LIT_OFF_B5]    = (uint8_t)(p[LIT_OFF_B5] & ~LIT_B5_OPER_LOW);
-    if (data_symbol) {
+    p[LIT_OFF_B5] = (uint8_t)(p[LIT_OFF_B5] & ~LIT_B5_OPER_LOW);
+    if (data_symbol)
+    {
         p[LIT_OFF_FLAGS] |= LIT_FLAG_DSYM | LIT_FLAG_DREF;
-        p[LIT_OFF_B5]    |= (uint8_t)(1u << LIT_B5_OPER_SHIFT);
+        p[LIT_OFF_B5] |= (uint8_t)(1u << LIT_B5_OPER_SHIFT);
     }
     put32(p + LIT_OFF_VAL, value);
     put32(p + LIT_OFF_SIZ, 0);
     if (len)
+    {
         memcpy(p + LIT_OFF_NAME, name, len);
+    }
     return 0;
 }
 
@@ -431,11 +484,14 @@ int lit_define(lit_table *t, const uint8_t *name, unsigned len, int data_symbol,
 unsigned lit_remove(lit_table *t, const uint8_t *name, unsigned len, int data_symbol)
 {
     unsigned n = 0;
-    for (;;) {
+    for (;;)
+    {
         lit_cell cell = chain_cell(chain_of(name, len));
-        uint32_t e    = search(t, name, len, data_symbol, &cell);
+        uint32_t e = search(t, name, len, data_symbol, &cell);
         if (e == 0)
+        {
             return n;
+        }
         take_out(t, cell, e);
         n++;
     }
@@ -455,20 +511,29 @@ unsigned lit_remove(lit_table *t, const uint8_t *name, unsigned len, int data_sy
 void lit_end_module(lit_table *t, lit_gone *gone, void *ctx)
 {
     uint32_t c;
-    for (c = 0; c < LIT_CHAINS; c++) {
+    for (c = 0; c < LIT_CHAINS; c++)
+    {
         lit_cell cell = chain_cell(c);
-        for (;;) {
+        for (;;)
+        {
             uint32_t e = cell_get(t, cell);
             uint8_t *p;
             if (e == 0)
+            {
                 break;
+            }
             p = at(t, e);
-            if (p[LIT_OFF_NAME] == LIT_LOCAL_NAME_MARK && (p[LIT_OFF_FLAGS] & LIT_FLAG_UDEF) == 0) {
+            if (p[LIT_OFF_NAME] == LIT_LOCAL_NAME_MARK && (p[LIT_OFF_FLAGS] & LIT_FLAG_UDEF) == 0)
+            {
                 if (gone != NULL)
+                {
                     gone(ctx, p + LIT_OFF_NAME, p[LIT_OFF_SL],
                          (p[LIT_OFF_FLAGS] & LIT_FLAG_DSYM) != 0);
+                }
                 take_out(t, cell, e);
-            } else {
+            }
+            else
+            {
                 cell = entry_cell(e);
             }
         }
@@ -527,46 +592,64 @@ void lit_list(lit_table *t, unsigned kind, int by_value, lit_listed *each, void 
 {
     uint32_t c, e;
 
-    for (c = 0; c < LIT_CHAINS; c++) {
+    for (c = 0; c < LIT_CHAINS; c++)
+    {
         for (e = t->chain[c]; e != 0; e = get32(at(t, e) + LIT_OFF_ELINK))
+        {
             at(t, e)[LIT_OFF_FLAGS] &= (uint8_t)~LIT_FLAG_DMPF;
+        }
     }
-    for (;;) {
+    for (;;)
+    {
         uint32_t best = 0;
         uint8_t *bp;
 
-        for (c = 0; c < LIT_CHAINS; c++) {
-            for (e = t->chain[c]; e != 0; e = get32(at(t, e) + LIT_OFF_ELINK)) {
+        for (c = 0; c < LIT_CHAINS; c++)
+        {
+            for (e = t->chain[c]; e != 0; e = get32(at(t, e) + LIT_OFF_ELINK))
+            {
                 const uint8_t *p = at(t, e);
                 const uint8_t *b;
-                unsigned       n;
-                int            order;
+                unsigned n;
+                int order;
 
                 if ((p[LIT_OFF_FLAGS] & LIT_FLAG_DMPF) != 0 ||
                     (p[LIT_OFF_FLAGS] & LIT_FLAG_KIND) != kind)
+                {
                     continue;
-                if (best == 0) {
+                }
+                if (best == 0)
+                {
                     best = e;
                     continue;
                 }
                 b = at(t, best);
-                if (by_value) {
+                if (by_value)
+                {
                     if (get32(p + LIT_OFF_VAL) < get32(b + LIT_OFF_VAL))
+                    {
                         best = e;
+                    }
                     continue;
                 }
-                n     = p[LIT_OFF_SL] < b[LIT_OFF_SL] ? p[LIT_OFF_SL] : b[LIT_OFF_SL];
+                n = p[LIT_OFF_SL] < b[LIT_OFF_SL] ? p[LIT_OFF_SL] : b[LIT_OFF_SL];
                 order = n ? memcmp(p + LIT_OFF_NAME, b + LIT_OFF_NAME, n) : 0;
                 if (order < 0 || (order == 0 && p[LIT_OFF_SL] < b[LIT_OFF_SL]))
+                {
                     best = e;
+                }
             }
         }
         if (best == 0)
+        {
             return;
+        }
         bp = at(t, best);
         bp[LIT_OFF_FLAGS] |= LIT_FLAG_DMPF;
         if (each != NULL)
+        {
             each(ctx, bp + LIT_OFF_NAME, bp[LIT_OFF_SL], kind, get32(bp + LIT_OFF_VAL));
+        }
     }
 }
 
@@ -598,32 +681,40 @@ void lit_list(lit_table *t, unsigned kind, int by_value, lit_listed *each, void 
  *   no routine vectors. B01 stops with error 457H when the list passes the size of the
  *   area (08ACA, 08BC9); so does this routine, with -2.
  */
-int lit_build(const lit_table *t, uint32_t area_address, uint32_t area_space,
-              uint8_t **bytes, uint32_t *nbytes, uint32_t *size)
+int lit_build(const lit_table *t, uint32_t area_address, uint32_t area_space, uint8_t **bytes,
+              uint32_t *nbytes, uint32_t *size)
 {
     uint8_t *out = NULL;
-    size_t   cap = 0;
-    uint32_t cur = 0;   /* where the next entry goes, counted from the start of the area */
-    uint32_t end = 0;   /* one past the last byte written                                */
+    size_t cap = 0;
+    uint32_t cur = 0; /* where the next entry goes, counted from the start of the area */
+    uint32_t end = 0; /* one past the last byte written                                */
     uint32_t here;
     uint32_t c;
 
-    *bytes  = NULL;
+    *bytes = NULL;
     *nbytes = 0;
-    *size   = 0;
-    for (c = 0; c < LIT_CHAINS; c++) {
+    *size = 0;
+    for (c = 0; c < LIT_CHAINS; c++)
+    {
         uint32_t e;
-        for (e = t->chain[c]; e != 0; e = get32(at(t, e) + LIT_OFF_ELINK)) {
+        for (e = t->chain[c]; e != 0; e = get32(at(t, e) + LIT_OFF_ELINK))
+        {
             const uint8_t *p = at(t, e);
             if ((p[LIT_OFF_B5] & LIT_B5_SAVE) == 0)
+            {
                 continue;
-            if ((size_t)cur + LIT_MOVE_BYTES + LIT_END_BYTES > cap) {
-                size_t   want = cap ? cap * 2 : 4096;
+            }
+            if ((size_t)cur + LIT_MOVE_BYTES + LIT_END_BYTES > cap)
+            {
+                size_t want = cap ? cap * 2 : 4096;
                 uint8_t *no;
                 while (want < (size_t)cur + LIT_MOVE_BYTES + LIT_END_BYTES)
+                {
                     want *= 2;
+                }
                 no = (uint8_t *)realloc(out, want);
-                if (no == NULL) {
+                if (no == NULL)
+                {
                     free(out);
                     return -1;
                 }
@@ -632,25 +723,29 @@ int lit_build(const lit_table *t, uint32_t area_address, uint32_t area_space,
                 cap = want;
             }
             memcpy(out + cur, p, LIT_MOVE_BYTES);
-            end  = cur + LIT_MOVE_BYTES;
+            end = cur + LIT_MOVE_BYTES;
             here = cur;
             cur += LIT_ENTRY_HEAD + out[here + LIT_OFF_SL];
             put32(out + here + LIT_OFF_ELINK, area_address + cur);
-            if (cur > area_space) {
+            if (cur > area_space)
+            {
                 free(out);
                 return -2;
             }
         }
     }
-    if (cur == 0) {
+    if (cur == 0)
+    {
         free(out);
         return 0;
     }
     put32(out + cur, 0);
     if (cur + LIT_END_BYTES > end)
+    {
         end = cur + LIT_END_BYTES;
-    *bytes  = out;
+    }
+    *bytes = out;
     *nbytes = end;
-    *size   = cur + LIT_END_BYTES;
+    *size = cur + LIT_END_BYTES;
     return 0;
 }

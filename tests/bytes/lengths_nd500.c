@@ -45,7 +45,7 @@ static const char *assembler, *dumper;
 
 static int run(const char *fmt, ...)
 {
-    char    cmd[4096];
+    char cmd[4096];
     va_list ap;
     va_start(ap, fmt);
     vsnprintf(cmd, sizeof cmd, fmt, ap);
@@ -55,18 +55,23 @@ static int run(const char *fmt, ...)
 
 static char *read_file(const char *path, size_t *len)
 {
-    FILE  *f = fopen(path, "rb");
-    char  *buf = NULL;
+    FILE *f = fopen(path, "rb");
+    char *buf = NULL;
     size_t used = 0, cap = 0, n;
 
     if (!f)
+    {
         return NULL;
-    for (;;) {
-        if (used + 4096 + 1 > cap) {
+    }
+    for (;;)
+    {
+        if (used + 4096 + 1 > cap)
+        {
             char *grown;
             cap = cap ? cap * 2 : 1 << 16;
             grown = realloc(buf, cap);
-            if (!grown) {
+            if (!grown)
+            {
                 free(buf);
                 fclose(f);
                 return NULL;
@@ -76,7 +81,9 @@ static char *read_file(const char *path, size_t *len)
         n = fread(buf + used, 1, 4096, f);
         used += n;
         if (n < 4096)
+        {
             break;
+        }
     }
     fclose(f);
     buf[used] = 0;
@@ -85,14 +92,16 @@ static char *read_file(const char *path, size_t *len)
 }
 
 /* The labels the assembler knows: name and value of every symbol of the text part. */
-typedef struct {
+typedef struct
+{
     char name[80];
     long value;
 } symbol;
 
-typedef struct {
+typedef struct
+{
     symbol *v;
-    size_t  n, cap;
+    size_t n, cap;
 } symbols;
 
 /* Reads the table "nd500-dump -s" prints: lines of the kind
@@ -100,25 +109,34 @@ typedef struct {
 static int read_symbols(symbols *t, const char *path)
 {
     FILE *f = fopen(path, "r");
-    char  line[512];
+    char line[512];
 
     t->v = NULL;
     t->n = t->cap = 0;
     if (!f)
+    {
         return -1;
-    while (fgets(line, sizeof line, f)) {
-        char          name[80], kind[40];
+    }
+    while (fgets(line, sizeof line, f))
+    {
+        char name[80], kind[40];
         unsigned long value;
-        int           index;
+        int index;
         if (sscanf(line, "%d %79s %39s 0x%lx", &index, name, kind, &value) != 4)
+        {
             continue;
+        }
         if (strncmp(kind, "TEXT", 4) != 0)
+        {
             continue;
-        if (t->n == t->cap) {
+        }
+        if (t->n == t->cap)
+        {
             symbol *grown;
             t->cap = t->cap ? t->cap * 2 : 256;
             grown = realloc(t->v, t->cap * sizeof *grown);
-            if (!grown) {
+            if (!grown)
+            {
                 fclose(f);
                 return -1;
             }
@@ -132,10 +150,11 @@ static int read_symbols(symbols *t, const char *path)
     return 0;
 }
 
-typedef struct {
+typedef struct
+{
     const symbols *table;
-    int            labels, wrong;
-    char           first[200];
+    int labels, wrong;
+    char first[200];
 } check;
 
 static void one_label(void *ctx, const char *name, size_t name_len, long offset)
@@ -145,64 +164,81 @@ static void one_label(void *ctx, const char *name, size_t name_len, long offset)
 
     c->labels++;
     for (i = 0; i < c->table->n; i++)
+    {
         if (strlen(c->table->v[i].name) == name_len &&
             memcmp(c->table->v[i].name, name, name_len) == 0)
+        {
             break;
-    if (i == c->table->n) {
+        }
+    }
+    if (i == c->table->n)
+    {
         if (!c->wrong++)
+        {
             snprintf(c->first, sizeof c->first, "the label %.*s is not in the object",
                      (int)name_len, name);
+        }
         return;
     }
     if (c->table->v[i].value != offset && !c->wrong++)
+    {
         snprintf(c->first, sizeof c->first,
                  "the label %.*s: the assembler put it at %ld, the pass counts %ld", (int)name_len,
                  name, c->table->v[i].value, offset);
+    }
 }
 
 /* 0 the lengths are right, 1 not, with the reason printed */
 static int one_probe(const char *probe)
 {
     const char *name = strrchr(probe, '/');
-    char        src[1024], dir[1024], work[1024], path[1100], why[700];
-    char       *text;
-    size_t      len = 0;
-    symbols     table;
-    check       c;
-    long        size = 0;
+    char src[1024], dir[1024], work[1024], path[1100], why[700];
+    char *text;
+    size_t len = 0;
+    symbols table;
+    check c;
+    long size = 0;
 
     name = name ? name + 1 : probe;
     snprintf(src, sizeof src, "%s/%s.PLNC", BYTES_PROBE_DIR, probe);
     snprintf(dir, sizeof dir, "%s/%.*s", BYTES_PROBE_DIR, (int)(name - probe), probe);
     snprintf(work, sizeof work, "%s/%s", BYTES_WORK_DIR, name);
-    if (run(PROBE_DATE "\"%s\" -I \"%s\" -I \"%s/../corpus/include\" \"%s\" -o \"%s.s\" > \"%s.planc.log\" 2>&1",
-            BYTES_PLANCC, dir, BYTES_PROBE_DIR, src, work, work) != 0) {
+    if (run(PROBE_DATE "\"%s\" -I \"%s\" -I \"%s/../corpus/include\" \"%s\" -o \"%s.s\" > "
+                       "\"%s.planc.log\" 2>&1",
+            BYTES_PLANCC, dir, BYTES_PROBE_DIR, src, work, work) != 0)
+    {
         printf("FAILED  %s: planc did not compile it (%s.planc.log)\n", name, work);
         return 1;
     }
-    if (run("\"%s\" -L -o \"%s.o\" \"%s.s\" > \"%s.as.log\" 2>&1", assembler, work, work, work) != 0) {
+    if (run("\"%s\" -L -o \"%s.o\" \"%s.s\" > \"%s.as.log\" 2>&1", assembler, work, work, work) !=
+        0)
+    {
         printf("FAILED  %s: nd500-as failed on the text planc wrote (%s.s)\n", name, work);
         return 1;
     }
-    if (run("\"%s\" -s \"%s.o\" > \"%s.sym\" 2>&1", dumper, work, work) != 0) {
+    if (run("\"%s\" -s \"%s.o\" > \"%s.sym\" 2>&1", dumper, work, work) != 0)
+    {
         printf("FAILED  %s: nd500-dump failed on the object (%s.o)\n", name, work);
         return 1;
     }
     snprintf(path, sizeof path, "%s.sym", work);
-    if (read_symbols(&table, path) != 0) {
+    if (read_symbols(&table, path) != 0)
+    {
         printf("FAILED  %s: cannot read %s\n", name, path);
         return 1;
     }
     snprintf(path, sizeof path, "%s.s", work);
     text = read_file(path, &len);
-    if (!text) {
+    if (!text)
+    {
         printf("FAILED  %s: cannot read %s\n", name, path);
         free(table.v);
         return 1;
     }
     memset(&c, 0, sizeof c);
     c.table = &table;
-    if (nd500_text_labels(text, len, one_label, &c, &size, why, sizeof why) != 0) {
+    if (nd500_text_labels(text, len, one_label, &c, &size, why, sizeof why) != 0)
+    {
         printf("FAILED  %s: %s\n", name, why);
         free(text);
         free(table.v);
@@ -210,12 +246,14 @@ static int one_probe(const char *probe)
     }
     free(text);
     free(table.v);
-    if (c.wrong) {
+    if (c.wrong)
+    {
         printf("FAILED  %s: %d of %d labels lie elsewhere; the first: %s\n", name, c.wrong,
                c.labels, c.first);
         return 1;
     }
-    if (c.labels == 0) {
+    if (c.labels == 0)
+    {
         printf("FAILED  %s: no label was found in the text - nothing was compared\n", name);
         return 1;
     }
@@ -224,26 +262,34 @@ static int one_probe(const char *probe)
 
 static void run_list(const char *file, int *right, int *failed)
 {
-    char  path[1024], line[16384];      /* as long as bytes_nd500.c reads: a line of OPEN
+    char path[1024], line[16384]; /* as long as bytes_nd500.c reads: a line of OPEN
                                            with a list of places is long, and the rest of
                                            a line cut short would be read as a probe */
     FILE *f;
 
     snprintf(path, sizeof path, "%s/%s", BYTES_DATA_DIR, file);
     f = fopen(path, "r");
-    if (!f) {
+    if (!f)
+    {
         printf("FAILED  cannot read %s\n", path);
         (*failed)++;
         return;
     }
-    while (fgets(line, sizeof line, f)) {
+    while (fgets(line, sizeof line, f))
+    {
         char probe[256];
         if (line[0] == '#' || sscanf(line, "%255s", probe) != 1)
+        {
             continue;
+        }
         if (one_probe(probe) == 0)
+        {
             (*right)++;
+        }
         else
+        {
             (*failed)++;
+        }
     }
     fclose(f);
 }
@@ -255,11 +301,16 @@ int main(void)
     assembler = getenv("ND500_AS");
     dumper = getenv("ND500_DUMP");
     if (assembler == NULL || assembler[0] == 0)
+    {
         assembler = "nd500-as";
+    }
     if (dumper == NULL || dumper[0] == 0)
+    {
         dumper = "nd500-dump";
+    }
     if (run("command -v \"%s\" > /dev/null 2>&1", assembler) != 0 ||
-        run("command -v \"%s\" > /dev/null 2>&1", dumper) != 0) {
+        run("command -v \"%s\" > /dev/null 2>&1", dumper) != 0)
+    {
         printf("NOT RUN: nd500-as or nd500-dump was not found (on the PATH, or named by ND500_AS\n"
                "and ND500_DUMP). No instruction length was checked. NOTHING WAS TESTED and\n"
                "nothing counts as passed.\n");

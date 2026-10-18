@@ -12,13 +12,14 @@
 
 #include <stdlib.h>
 
-typedef struct {
-    planc_source      *src;
-    planc_result      *res;
+typedef struct
+{
+    planc_source *src;
+    planc_result *res;
     const planc_token *tok;
-    size_t             ntok;
-    const planc_diag  *diag;
-    size_t             ndiag;
+    size_t ntok;
+    const planc_diag *diag;
+    size_t ndiag;
 } parsed;
 
 static parsed parse(const char *text)
@@ -46,23 +47,34 @@ static const char *made(const parsed *r)
     static char buf[600];
     size_t i, n = 0;
     buf[0] = 0;
-    for (i = 0; i < r->ntok; i++) {
+    for (i = 0; i < r->ntok; i++)
+    {
         const planc_token *t = &r->tok[i];
         const char *s;
         char one[2];
         if (t->file == 0)
+        {
             continue;
+        }
         if (t->kind == PLANC_TOK_EOS)
+        {
             s = "/";
-        else if (t->kind == PLANC_TOK_PUNCT) {
+        }
+        else if (t->kind == PLANC_TOK_PUNCT)
+        {
             one[0] = (char)t->sub;
             one[1] = 0;
             s = one;
-        } else
+        }
+        else
+        {
             s = t->text ? t->text : "?";
+        }
         n += (size_t)snprintf(buf + n, sizeof buf - n, "%s%s", n ? " " : "", s);
         if (n >= sizeof buf - 1)
+        {
             break;
+        }
     }
     return buf;
 }
@@ -73,15 +85,19 @@ static const char *messages(const parsed *r)
     static char buf[1200];
     size_t i, n = 0;
     buf[0] = 0;
-    for (i = 0; i < r->ndiag; i++) {
+    for (i = 0; i < r->ndiag; i++)
+    {
         const planc_diag *d = &r->diag[i];
         n += (size_t)snprintf(buf + n, sizeof buf - n, "%s%u %c %s", n ? " | " : "",
                               (unsigned)d->global_line,
-                              !d->from_compiler ? 'O'
-                              : d->severity == PLANC_SEV_ERROR ? 'E' : 'W',
+                              !d->from_compiler                ? 'O'
+                              : d->severity == PLANC_SEV_ERROR ? 'E'
+                                                               : 'W',
                               d->from_compiler ? d->text : "(ours)");
         if (n >= sizeof buf - 1)
+        {
             break;
+        }
     }
     return buf;
 }
@@ -107,10 +123,13 @@ static void t_text_is_joined(void)
     CHECK_STR(made(&r), "INTEGER2");
     CHECK_STR(messages(&r), "");
     for (i = 0; i < r.ntok; i++)
-        if (r.tok[i].file != 0) {
+    {
+        if (r.tok[i].file != 0)
+        {
             CHECK(r.tok[i].kind == PLANC_TOK_KEYWORD);
             CHECK_INT(r.tok[i].sub, PLANC_KW_INTEGER2);
         }
+    }
     done(&r);
 }
 
@@ -139,16 +158,19 @@ static void t_endmacro_on_the_body_line(void)
  * and the lines of the text are not counted. */
 static void t_lines_are_those_of_the_call(void)
 {
-    parsed r = parse(HEAD "$MACRO bad (x)\n\"x\" =: a\nundef2 =: a\n3 =: a\n$ENDMACRO\n"
-                     MAIN "0 =: a\nbad(1)\nundef3 =: a\n" TAIL);
+    parsed r = parse(HEAD "$MACRO bad (x)\n\"x\" =: a\nundef2 =: a\n3 =: a\n$ENDMACRO\n" MAIN
+                          "0 =: a\nbad(1)\nundef3 =: a\n" TAIL);
     size_t i;
     CHECK_STR(messages(&r), "10 E ILLEGAL SYNTAX \"UNDEF2\" | 11 E ILLEGAL SYNTAX \"UNDEF3\"");
     for (i = 0; i < r.ntok; i++)
-        if (r.tok[i].file != 0) {
+    {
+        if (r.tok[i].file != 0)
+        {
             CHECK_INT(r.tok[i].line, 10);
             CHECK_INT(r.tok[i].global_line, 10);
         }
-    CHECK_INT(r.tok[r.ntok - 1].global_line, 14);     /* end of file: 13 lines were read */
+    }
+    CHECK_INT(r.tok[r.ntok - 1].global_line, 14); /* end of file: 13 lines were read */
     done(&r);
 }
 
@@ -157,9 +179,9 @@ static void t_lines_are_those_of_the_call(void)
 static void t_actual_parameters(void)
 {
     parsed r = parse(HEAD "$MACRO p (x,y)\n\"x\" =: a\n\"y\" =: b\n$ENDMACRO\n"
-                     "$MACRO sh (v)\nOUTPUT(1,'A',\"v\")\n$ENDMACRO\n"
-                     "$MACRO one (x)\n2\"x\" =: b\n$ENDMACRO\n"
-                     MAIN "p( 7 , 2 )\nsh(\"'a,b)'\")\none()\n" TAIL);
+                          "$MACRO sh (v)\nOUTPUT(1,'A',\"v\")\n$ENDMACRO\n"
+                          "$MACRO one (x)\n2\"x\" =: b\n$ENDMACRO\n" MAIN
+                          "p( 7 , 2 )\nsh(\"'a,b)'\")\none()\n" TAIL);
     CHECK_STR(made(&r), "7 =: A / 2 =: B / OUTPUT ( 1 , A , a,b) ) / 2 =: B /");
     CHECK_STR(messages(&r), "");
     done(&r);
@@ -169,8 +191,8 @@ static void t_actual_parameters(void)
  * in the source. MAC15: only the first ten characters of the name count. */
 static void t_call_without_parameters(void)
 {
-    parsed r = parse(HEAD "$MACRO verylongname1\n1 =: a\n$ENDMACRO\n"
-                     MAIN "verylongname2\nverylongname1()\n" TAIL);
+    parsed r = parse(HEAD "$MACRO verylongname1\n1 =: a\n$ENDMACRO\n" MAIN
+                          "verylongname2\nverylongname1()\n" TAIL);
     CHECK_STR(made(&r), "1 =: A / 1 =: A /");
     CHECK_STR(messages(&r), "8 E ILLEGAL SYNTAX \")\"");
     done(&r);
@@ -181,7 +203,7 @@ static void t_call_without_parameters(void)
 static void t_calls_in_the_text(void)
 {
     parsed r = parse(HEAD "$MACRO cnt (n)\n$IF \"n\" > 0 $THEN\na + \"n\" =: a\ncnt(\"n\"-1)\n"
-                     "$ENDIF\n$ENDMACRO\n" MAIN "cnt(2)\n" TAIL);
+                          "$ENDIF\n$ENDMACRO\n" MAIN "cnt(2)\n" TAIL);
     CHECK_STR(messages(&r), "");
     /* the three texts are in the list; the last one is skipped by its $IF */
     CHECK(strstr(made(&r), "A + 2 =: A") != NULL);
@@ -192,14 +214,16 @@ static void t_calls_in_the_text(void)
 /* MAC21: fifteen calls inside each other are carried out, the sixteenth is refused. */
 static void t_nesting_limit(void)
 {
-    parsed r = parse(HEAD "$MACRO r (n)\na + 1 =: a\nr(\"n\")\n$ENDMACRO\n"
-                     MAIN "0 =: a\nr(1)\n" TAIL);
+    parsed r =
+        parse(HEAD "$MACRO r (n)\na + 1 =: a\nr(\"n\")\n$ENDMACRO\n" MAIN "0 =: a\nr(1)\n" TAIL);
     const char *m = made(&r);
     int bodies = 0;
     CHECK_STR(messages(&r), "9 E TOO MANY NESTED INCLUDES, MACRO/INLINE EXPANSIONS | "
                             "9 E ILLEGAL CHARACTER");
     for (; (m = strstr(m, "A + 1 =: A")) != NULL; m++)
+    {
         bodies++;
+    }
     CHECK_INT(bodies, 15);
     done(&r);
 }
@@ -211,8 +235,8 @@ static void t_nesting_limit(void)
  * it, because which parameter is lost was not worked out (measurement file 1.5). */
 static void t_wrong_number_of_parameters(void)
 {
-    parsed r = parse(HEAD "$MACRO p (x,y)\n\"x\" =: a\n\"y\" =: b\n$ENDMACRO\n"
-                     MAIN "0 =: a\np(7)\n0 =: a\np(7,8,9)\n0 =: a\n" TAIL);
+    parsed r = parse(HEAD "$MACRO p (x,y)\n\"x\" =: a\n\"y\" =: b\n$ENDMACRO\n" MAIN
+                          "0 =: a\np(7)\n0 =: a\np(7,8,9)\n0 =: a\n" TAIL);
     CHECK_STR(messages(&r), "9 W INVALID PARAMETER LIST | 9 E ILLEGAL CHARACTER | "
                             "11 W INVALID PARAMETER LIST | 11 E ILLEGAL CHARACTER");
     done(&r);
@@ -222,8 +246,8 @@ static void t_wrong_number_of_parameters(void)
  * called without them. */
 static void t_parameter_list_not_there(void)
 {
-    parsed r = parse(HEAD "$MACRO f (x)\n(\"x\"+100) $ENDMACRO\n"
-                     MAIN "0 =: a\nf(2\n0 =: a\nf\n0 =: a\n" TAIL);
+    parsed r = parse(HEAD "$MACRO f (x)\n(\"x\"+100) $ENDMACRO\n" MAIN
+                          "0 =: a\nf(2\n0 =: a\nf\n0 =: a\n" TAIL);
     CHECK_STR(messages(&r), "7 E ILLEGAL CHARACTER | "
                             "9 E EXPECTS \"(\" ILLEGAL SYNTAX \"END OF STATEMENT\"");
     done(&r);
@@ -246,8 +270,8 @@ static void t_name_is_taken(void)
  * outer macro is called, and the rest of that text is not read. */
 static void t_nested_definition(void)
 {
-    parsed r = parse(HEAD "$MACRO outer (x)\n$MACRO inner\n1 =: b\n$ENDMACRO\n$ENDMACRO\n"
-                     MAIN "0 =: a\nouter(4)\n" TAIL);
+    parsed r = parse(HEAD "$MACRO outer (x)\n$MACRO inner\n1 =: b\n$ENDMACRO\n$ENDMACRO\n" MAIN
+                          "0 =: a\nouter(4)\n" TAIL);
     CHECK_STR(messages(&r), "7 E MISPLACED ENDMACRO COMMAND | "
                             "10 E ILLEGAL NESTED MACRO DEFINITION");
     done(&r);
@@ -258,10 +282,10 @@ static void t_nested_definition(void)
 static void t_scope(void)
 {
     parsed r = parse(HEAD "ROUTINE VOID,VOID : r1\n$MACRO loc (x)\n\"x\" =: a\n$ENDMACRO\n"
-                     "loc(1)\nENDROUTINE\n"
-                     "$IF 1 = 2 $THEN\n$MACRO m\n1 =: a\n$ENDMACRO\n$ELSE\n"
-                     "$MACRO m\n2 =: a\n$ENDMACRO\n$ENDIF\n"
-                     MAIN "0 =: a\n$IF 1 = 2 $THEN\nm(1,2\n$ENDIF\nm\nloc(2)\n" TAIL);
+                          "loc(1)\nENDROUTINE\n"
+                          "$IF 1 = 2 $THEN\n$MACRO m\n1 =: a\n$ENDMACRO\n$ELSE\n"
+                          "$MACRO m\n2 =: a\n$ENDMACRO\n$ENDIF\n" MAIN
+                          "0 =: a\n$IF 1 = 2 $THEN\nm(1,2\n$ENDIF\nm\nloc(2)\n" TAIL);
     CHECK_STR(made(&r), "1 =: A / 2 =: A /");
     CHECK_STR(messages(&r), "24 E ILLEGAL SYNTAX \"LOC\"");
     done(&r);
@@ -273,23 +297,22 @@ static void t_scope(void)
 static void t_references_that_are_none(void)
 {
     parsed r = parse(HEAD "$MACRO t2 (x)\n\"q\" =: a\n$ENDMACRO\n"
-                     "$MACRO t1 (x,y)\n(\"x\"+\"y\") =: a\n$ENDMACRO\n"
-                     MAIN "0 =: a\nt1(3,4)\n" TAIL);
+                          "$MACRO t1 (x,y)\n(\"x\"+\"y\") =: a\n$ENDMACRO\n" MAIN
+                          "0 =: a\nt1(3,4)\n" TAIL);
     CHECK_STR(made(&r), "( 3 +\" Y \" =: A /");
-    CHECK_STR(messages(&r),
-              "4 W ILLEGAL FORMAL PARAMETER IN MACRO | "
-              "7 W ILLEGAL FORMAL PARAMETER IN MACRO | "
-              "7 W ILLEGAL PARAMETER REFERENCE IN MACRO BODY | "
-              "11 E EXPECTS \")\" ILLEGAL SYNTAX \"+\"\" | "
-              "11 W EXPRESSION DOES NOT STORE A VALUE | 11 E ILLEGAL SYNTAX \"+\"\"");
+    CHECK_STR(messages(&r), "4 W ILLEGAL FORMAL PARAMETER IN MACRO | "
+                            "7 W ILLEGAL FORMAL PARAMETER IN MACRO | "
+                            "7 W ILLEGAL PARAMETER REFERENCE IN MACRO BODY | "
+                            "11 E EXPECTS \")\" ILLEGAL SYNTAX \"+\"\" | "
+                            "11 W EXPRESSION DOES NOT STORE A VALUE | 11 E ILLEGAL SYNTAX \"+\"\"");
     done(&r);
 }
 
 /* MAC25: the end of the text of a call is a token boundary: 12 and then 3, not 123. */
 static void t_no_joining_after_the_call(void)
 {
-    parsed r = parse(HEAD "$MACRO ex (p1,p2)\n\"p1\"\"p2\"&\n$ENDMACRO\n"
-                     MAIN "0 =: a\nex(1,2)3 =: a\n" TAIL);
+    parsed r = parse(HEAD "$MACRO ex (p1,p2)\n\"p1\"\"p2\"&\n$ENDMACRO\n" MAIN
+                          "0 =: a\nex(1,2)3 =: a\n" TAIL);
     CHECK_STR(made(&r), "12");
     CHECK_STR(messages(&r), "8 W EXPRESSION DOES NOT STORE A VALUE");
     done(&r);
@@ -317,8 +340,12 @@ static void t_quote_in_a_string_or_comment(void)
     int seen = 0;
     CHECK_INT(r.ndiag, 0);
     for (i = 0; i < r.ntok; i++)
+    {
         if (r.tok[i].kind == PLANC_TOK_STRING && strcmp(r.tok[i].text, "say \"x\" now") == 0)
+        {
             seen = 1;
+        }
+    }
     CHECK(seen);
     done(&r);
 }
@@ -329,7 +356,8 @@ static void t_not_measured_is_refused(void)
      * t_quote_in_a_string_or_comment below) */
     parsed r = parse(HEAD "$MACRO q1 (x)\n1 =: a \" 2 =: b\n$ENDMACRO\n" TAIL);
     CHECK_INT(r.ndiag >= 1, 1);
-    if (r.ndiag >= 1) {
+    if (r.ndiag >= 1)
+    {
         CHECK_INT(r.diag[0].from_compiler, 0);
         CHECK(r.diag[0].severity == PLANC_SEV_ERROR);
         CHECK_INT(r.diag[0].id, PLANC_D_NOT_SUPPORTED_YET);
@@ -340,14 +368,16 @@ static void t_not_measured_is_refused(void)
      * MAC11 measured ')' only); refused since 2026-10-12 */
     r = parse(HEAD "$MACRO q2 (x)\n1 =: a \"(2)\n$ENDMACRO\n" TAIL);
     CHECK_INT(r.ndiag >= 1, 1);
-    if (r.ndiag >= 1) {
+    if (r.ndiag >= 1)
+    {
         CHECK_INT(r.diag[0].from_compiler, 0);
         CHECK_INT(r.diag[0].id, PLANC_D_NOT_SUPPORTED_YET);
     }
     done(&r);
     r = parse(HEAD "$MACRO mi\n-&\n$ENDMACRO\n" MAIN "0 =: a\n" TAIL);
     CHECK_INT(r.ndiag, 1);
-    if (r.ndiag == 1) {
+    if (r.ndiag == 1)
+    {
         CHECK_INT(r.diag[0].from_compiler, 0);
         CHECK_INT(r.diag[0].id, PLANC_D_NOT_SUPPORTED_YET);
         CHECK_INT(r.diag[0].line, 3);
@@ -356,22 +386,21 @@ static void t_not_measured_is_refused(void)
 }
 
 const ptest_case macro_cases[] = {
-    { "macro.text_is_joined", t_text_is_joined },
-    { "macro.body_keeps_its_line_end", t_body_keeps_its_line_end },
-    { "macro.endmacro_on_the_body_line", t_endmacro_on_the_body_line },
-    { "macro.lines_are_those_of_the_call", t_lines_are_those_of_the_call },
-    { "macro.actual_parameters", t_actual_parameters },
-    { "macro.call_without_parameters", t_call_without_parameters },
-    { "macro.calls_in_the_text", t_calls_in_the_text },
-    { "macro.nesting_limit", t_nesting_limit },
-    { "macro.wrong_number_of_parameters", t_wrong_number_of_parameters },
-    { "macro.parameter_list_not_there", t_parameter_list_not_there },
-    { "macro.name_is_taken", t_name_is_taken },
-    { "macro.nested_definition", t_nested_definition },
-    { "macro.scope", t_scope },
-    { "macro.references_that_are_none", t_references_that_are_none },
-    { "macro.no_joining_after_the_call", t_no_joining_after_the_call },
-    { "macro.not_measured_is_refused", t_not_measured_is_refused },
-    { "macro.quote_in_a_string_or_comment_is_text", t_quote_in_a_string_or_comment },
-    { NULL, NULL }
-};
+    {"macro.text_is_joined", t_text_is_joined},
+    {"macro.body_keeps_its_line_end", t_body_keeps_its_line_end},
+    {"macro.endmacro_on_the_body_line", t_endmacro_on_the_body_line},
+    {"macro.lines_are_those_of_the_call", t_lines_are_those_of_the_call},
+    {"macro.actual_parameters", t_actual_parameters},
+    {"macro.call_without_parameters", t_call_without_parameters},
+    {"macro.calls_in_the_text", t_calls_in_the_text},
+    {"macro.nesting_limit", t_nesting_limit},
+    {"macro.wrong_number_of_parameters", t_wrong_number_of_parameters},
+    {"macro.parameter_list_not_there", t_parameter_list_not_there},
+    {"macro.name_is_taken", t_name_is_taken},
+    {"macro.nested_definition", t_nested_definition},
+    {"macro.scope", t_scope},
+    {"macro.references_that_are_none", t_references_that_are_none},
+    {"macro.no_joining_after_the_call", t_no_joining_after_the_call},
+    {"macro.not_measured_is_refused", t_not_measured_is_refused},
+    {"macro.quote_in_a_string_or_comment_is_text", t_quote_in_a_string_or_comment},
+    {NULL, NULL}};

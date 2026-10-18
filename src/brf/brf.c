@@ -11,7 +11,8 @@
 
 /* The table of RL 1330-1410: for each control number whether a symbol follows and how many
  * words. -1 words: a count word and then that many words. shape 0: not a control number. */
-typedef struct {
+typedef struct
+{
     const char *name;   /* the short name the linker's LIST-BRF-CODE prints                  */
     signed char known;  /* 1: the control number exists and is read here; 0: refused          */
     signed char symbol; /* 1: a symbol (2 or 3 words, brf_pack_name) follows the control byte  */
@@ -20,28 +21,61 @@ typedef struct {
 } shape;
 
 static const shape shapes[BRF_CONTROL_COUNT] = {
-    /* 00 */ {"FEED", 1, 0, 0},  {"LF",   1, 0, 1},  {"LR",   1, 0, 1},  {"LC",   1, 0, 1},
-    /* 04 */ {"AFF",  1, 0, 2},  {"ARF",  1, 0, 2},  {"AFR",  1, 0, 2},  {"ARR",  1, 0, 2},
-    /* 10 */ {"SFL",  1, 0, 1},  {"AFL",  1, 0, 1},  {"SRL",  1, 0, 1},  {"?",    0, 0, 0},
-    /* 14 */ {"MAIN", 1, 1, 0},  {"LIBR", 1, 1, 0},  {"ENTR", 1, 1, 0},  {"BEG",  1, 0, 0},
-    /* 20 */ {"REF",  1, 1, 0},  {"END",  1, 0, 1},  {"INHB", 1, 0, 0},  {"EOF",  1, 0, 0},
-    /* 24 */ {"LNF",  1, 0, -1}, {"RT",   1, 0, 1},  {"ASF",  1, 1, 1},  {"ADS",  1, 1, 0},
+    /* 00 */ {"FEED", 1, 0, 0},
+    {"LF", 1, 0, 1},
+    {"LR", 1, 0, 1},
+    {"LC", 1, 0, 1},
+    /* 04 */ {"AFF", 1, 0, 2},
+    {"ARF", 1, 0, 2},
+    {"AFR", 1, 0, 2},
+    {"ARR", 1, 0, 2},
+    /* 10 */ {"SFL", 1, 0, 1},
+    {"AFL", 1, 0, 1},
+    {"SRL", 1, 0, 1},
+    {"?", 0, 0, 0},
+    /* 14 */ {"MAIN", 1, 1, 0},
+    {"LIBR", 1, 1, 0},
+    {"ENTR", 1, 1, 0},
+    {"BEG", 1, 0, 0},
+    /* 20 */ {"REF", 1, 1, 0},
+    {"END", 1, 0, 1},
+    {"INHB", 1, 0, 0},
+    {"EOF", 1, 0, 0},
+    /* 24 */ {"LNF", 1, 0, -1},
+    {"RT", 1, 0, 1},
+    {"ASF", 1, 1, 1},
+    {"ADS", 1, 1, 0},
     /* 30: "not used" in the manual; PLANC-1BANK-F00 has one, shaped like LNF (BD 4) */
-    /* 30 */ {"STAMP", 1, 0, -1}, {"?",   0, 0, 0},  {"LONG", 1, 0, 0},  {"?",    0, 0, 0},
-    /* 34 */ {"INL",  1, 0, 2},  {"DBL",  1, 0, 3},  {"RLL",  1, 0, 4},  {"CXL",  1, 0, 7},
-    /* 40 */ {"INC",  1, 1, 2},  {"DBC",  1, 1, 3},  {"RLC",  1, 1, 4},  {"CXC",  1, 1, 7},
-    /* 44 */ {"BYL",  1, 0, 2},  {"BYC",  1, 1, 3},  {"NWL",  1, 0, 1},  {"DBG",  1, 0, 0},
-    /* 50 */ {"PMO",  1, 0, 0},  {"DMO",  1, 0, 0},  {"LRP",  1, 0, 1},  {"LRD",  1, 0, 1},
+    /* 30 */ {"STAMP", 1, 0, -1},
+    {"?", 0, 0, 0},
+    {"LONG", 1, 0, 0},
+    {"?", 0, 0, 0},
+    /* 34 */ {"INL", 1, 0, 2},
+    {"DBL", 1, 0, 3},
+    {"RLL", 1, 0, 4},
+    {"CXL", 1, 0, 7},
+    /* 40 */ {"INC", 1, 1, 2},
+    {"DBC", 1, 1, 3},
+    {"RLC", 1, 1, 4},
+    {"CXC", 1, 1, 7},
+    /* 44 */ {"BYL", 1, 0, 2},
+    {"BYC", 1, 1, 3},
+    {"NWL", 1, 0, 1},
+    {"DBG", 1, 0, 0},
+    /* 50 */ {"PMO", 1, 0, 0},
+    {"DMO", 1, 0, 0},
+    {"LRP", 1, 0, 1},
+    {"LRD", 1, 0, 1},
     /* 54: DIC, a table that ends with a word of -1, is not read here: no file with one
      * has been taken apart */
-    /* 54 */ {"DIC",  0, 0, 0}
-};
+    /* 54 */ {"DIC", 0, 0, 0}};
 
 int brf_group_shape(int control, int *has_symbol, int *nwords)
 {
-    if (control < 0 || control >= (int)(sizeof shapes / sizeof shapes[0]) ||
-        !shapes[control].known)
+    if (control < 0 || control >= (int)(sizeof shapes / sizeof shapes[0]) || !shapes[control].known)
+    {
         return 0;
+    }
     *has_symbol = shapes[control].symbol;
     *nwords = shapes[control].words;
     return 1;
@@ -50,43 +84,58 @@ int brf_group_shape(int control, int *has_symbol, int *nwords)
 const char *brf_group_name(int control)
 {
     if (control < 0 || control >= (int)(sizeof shapes / sizeof shapes[0]))
+    {
         return "?";
+    }
     return shapes[control].name;
 }
 
 int brf_pack_name(const char *name, int longf, uint8_t *out)
 {
-    size_t   n = strlen(name), i;
-    size_t   bytes = longf ? BRF_LONG_NAME_BYTES : BRF_SHORT_NAME_BYTES;
-    size_t   max = longf ? BRF_NAME_MAX : BRF_SHORT_NAME_MAX; /* 32 bits hold 5 characters and 2 spare bits */
+    size_t n = strlen(name), i;
+    size_t bytes = longf ? BRF_LONG_NAME_BYTES : BRF_SHORT_NAME_BYTES;
+    size_t max =
+        longf ? BRF_NAME_MAX : BRF_SHORT_NAME_MAX; /* 32 bits hold 5 characters and 2 spare bits */
     uint64_t bits = 0;
 
     if (n == 0 || n > max)
+    {
         return -1;
-    for (i = 0; i < n; i++) {
+    }
+    for (i = 0; i < n; i++)
+    {
         unsigned c = (unsigned char)name[i];
         /* 41B..137B without '@' (which would be the code 0, the filler) */
-        if (c <= 0x20 || c > 0x5f || c == 0x40)   /* not blank, not above 137B, not @ */
+        if (c <= 0x20 || c > 0x5f || c == 0x40) /* not blank, not above 137B, not @ */
+        {
             return -1;
+        }
         bits = (bits << BRF_CHAR_BITS) | ((unsigned)c & BRF_CHAR_MASK);
     }
     for (i = 0; i < bytes; i++)
+    {
         out[i] = (uint8_t)(bits >> (8 * (bytes - 1 - i)));
+    }
     return 0;
 }
 
 void brf_unpack_name(const uint8_t *in, int longf, char *name)
 {
-    size_t   bytes = longf ? BRF_LONG_NAME_BYTES : BRF_SHORT_NAME_BYTES;
-    size_t   chars = longf ? BRF_LONG_NAME_CHARS : BRF_SHORT_NAME_CHARS, i, n = 0;
+    size_t bytes = longf ? BRF_LONG_NAME_BYTES : BRF_SHORT_NAME_BYTES;
+    size_t chars = longf ? BRF_LONG_NAME_CHARS : BRF_SHORT_NAME_CHARS, i, n = 0;
     uint64_t bits = 0;
 
     for (i = 0; i < bytes; i++)
+    {
         bits = (bits << 8) | in[i];
-    for (i = 0; i < chars; i++) {
+    }
+    for (i = 0; i < chars; i++)
+    {
         unsigned c = (unsigned)(bits >> (BRF_CHAR_BITS * (chars - 1 - i))) & BRF_CHAR_MASK;
         if (c == BRF_CHAR_FILLER)
-            continue;                       /* the filler in front of the name */
+        {
+            continue; /* the filler in front of the name */
+        }
         name[n++] = (char)(c < BRF_CHAR_LOWEST_ASCII ? c + BRF_CHAR_ASCII_OFFSET : c);
     }
     name[n] = 0;
@@ -102,11 +151,15 @@ void brf_writer_init(brf_writer *w)
 static void put(brf_writer *w, unsigned byte)
 {
     if (w->failed)
+    {
         return;
-    if (w->len == w->cap) {
-        size_t   cap = w->cap ? w->cap * 2 : 256;
+    }
+    if (w->len == w->cap)
+    {
+        size_t cap = w->cap ? w->cap * 2 : 256;
         uint8_t *d = (uint8_t *)realloc(w->data, cap);
-        if (d == NULL) {
+        if (d == NULL)
+        {
             w->failed = 1;
             return;
         }
@@ -137,7 +190,9 @@ void brf_begin_unit(brf_writer *w, int longf)
     w->longf = longf;
     put_control(w, BRF_BEG);
     if (longf)
+    {
         put_control(w, BRF_LONGF);
+    }
 }
 
 void brf_group(brf_writer *w, int control, const uint16_t *words, size_t nwords)
@@ -145,37 +200,47 @@ void brf_group(brf_writer *w, int control, const uint16_t *words, size_t nwords)
     size_t i;
     put_control(w, control);
     for (i = 0; i < nwords; i++)
+    {
         put_word(w, words[i]);
+    }
 }
 
 void brf_group_symbol(brf_writer *w, int control, const char *name)
 {
     uint8_t b[BRF_LONG_NAME_BYTES];
-    size_t  i, n = w->longf ? BRF_LONG_NAME_BYTES : BRF_SHORT_NAME_BYTES;
+    size_t i, n = w->longf ? BRF_LONG_NAME_BYTES : BRF_SHORT_NAME_BYTES;
 
-    if (brf_pack_name(name, w->longf, b) != 0) {
+    if (brf_pack_name(name, w->longf, b) != 0)
+    {
         w->failed = 1;
         return;
     }
     put_control(w, control);
     /* a symbol counts as two or three words (RL 1307) */
     for (i = 0; i < n; i += 2)
+    {
         put_word(w, (uint16_t)((b[i] << 8) | b[i + 1]));
+    }
 }
 
 void brf_load_words(brf_writer *w, const uint16_t *words, size_t nwords)
 {
     size_t i;
     if (nwords == 0)
+    {
         return;
-    if (nwords > BRF_LNF_MAX_WORDS) {         /* the count is one word */
+    }
+    if (nwords > BRF_LNF_MAX_WORDS)
+    { /* the count is one word */
         w->failed = 1;
         return;
     }
     put_control(w, BRF_LNF);
     put_word(w, (uint16_t)nwords);
     for (i = 0; i < nwords; i++)
+    {
         put_word(w, words[i]);
+    }
 }
 
 void brf_end_unit(brf_writer *w)
@@ -213,7 +278,9 @@ void brf_reader_init(brf_reader *r, const uint8_t *data, size_t len)
 static int take_word(brf_reader *r, uint16_t *v)
 {
     if (r->len - r->pos < 2)
+    {
         return 0;
+    }
     *v = (uint16_t)((r->data[r->pos] << 8) | r->data[r->pos + 1]);
     r->pos += 2;
     r->sum = (uint16_t)(r->sum + *v);
@@ -239,43 +306,62 @@ static int take_word(brf_reader *r, uint16_t *v)
  */
 int brf_next(brf_reader *r, brf_record *rec)
 {
-    int      control, has_symbol, nwords;
+    int control, has_symbol, nwords;
     uint16_t v;
-    size_t   i;
+    size_t i;
 
     while (r->pos < r->len && r->data[r->pos] == BRF_FEED)
+    {
         r->pos++;
+    }
     if (r->pos >= r->len)
+    {
         return 0;
+    }
     memset(rec, 0, sizeof *rec);
     rec->at = r->pos;
     control = r->data[r->pos++];
     if (!brf_group_shape(control, &has_symbol, &nwords))
+    {
         return -1;
+    }
     rec->control = control;
-    if (control == BRF_BEG) {       /* a unit starts with 4-byte symbols and a new sum */
+    if (control == BRF_BEG)
+    { /* a unit starts with 4-byte symbols and a new sum */
         r->longf = 0;
         r->sum = 0;
         r->clc = 0;
     }
     if (control == BRF_LONGF)
+    {
         r->longf = 1;
+    }
     r->sum = (uint16_t)(r->sum + control);
     rec->load_address = r->clc;
 
-    if (has_symbol) {
+    if (has_symbol)
+    {
         size_t n = r->longf ? BRF_LONG_NAME_BYTES : BRF_SHORT_NAME_BYTES;
         if (r->len - r->pos < n)
+        {
             return -1;
+        }
         brf_unpack_name(r->data + r->pos, r->longf, rec->name);
         for (i = 0; i < n; i += 2)
+        {
             if (!take_word(r, &v))
+            {
                 return -1;
+            }
+        }
     }
-    if (control == BRF_END) {
-        uint16_t sum = r->sum;      /* the checksum word itself is not part of the sum */
+    if (control == BRF_END)
+    {
+        uint16_t sum = r->sum; /* the checksum word itself is not part of the sum */
         if (r->len - r->pos < 2)
+        {
             return -1;
+        }
         rec->words = r->data + r->pos;
         rec->nwords = 1;
         v = (uint16_t)((r->data[r->pos] << 8) | r->data[r->pos + 1]);
@@ -283,20 +369,33 @@ int brf_next(brf_reader *r, brf_record *rec)
         rec->checksum_ok = (uint16_t)(sum + v) == 0;
         return 1;
     }
-    if (nwords < 0) {
+    if (nwords < 0)
+    {
         if (!take_word(r, &v))
+        {
             return -1;
+        }
         nwords = v;
     }
     rec->words = r->data + r->pos;
     rec->nwords = (size_t)nwords;
     for (i = 0; i < (size_t)nwords; i++)
+    {
         if (!take_word(r, &v))
+        {
             return -1;
+        }
+    }
 
     /* how far the group moves the load address (RL 1330-1348) */
-    switch (control) {
-    case BRF_LF: case BRF_LR: case BRF_LC: case BRF_REF: case BRF_LRP: case BRF_LRD:
+    switch (control)
+    {
+    case BRF_LF:
+    case BRF_LR:
+    case BRF_LC:
+    case BRF_REF:
+    case BRF_LRP:
+    case BRF_LRD:
         r->clc = (uint16_t)(r->clc + 1);
         break;
     case BRF_LNF:
@@ -317,9 +416,13 @@ static brf_word *image_room(brf_image *img, size_t n)
 {
     brf_word *w = (brf_word *)realloc(img->words, (n ? n : 1) * sizeof *w);
     if (w == NULL)
+    {
         return NULL;
+    }
     if (n > img->nwords)
+    {
         memset(w + img->nwords, 0, (n - img->nwords) * sizeof *w);
+    }
     img->words = w;
     return w;
 }
@@ -328,38 +431,43 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
 {
     brf_reader r;
     brf_record rec;
-    int        rc, begun = 0;
-    size_t     i;
+    int rc, begun = 0;
+    size_t i;
     /* SRL: the load address was set to a place that is not the end of what is loaded.
      * `moved` is 1 while that holds and `loc` is the place, counted from 0. Only an ENTR
      * may stand there (see BRF_SRL below). */
-    int        moved = 0;
-    uint16_t   loc = 0;
+    int moved = 0;
+    uint16_t loc = 0;
 
     memset(img, 0, sizeof *img);
     brf_reader_init(&r, data, len);
-    while ((rc = brf_next(&r, &rec)) == 1) {
-        size_t   at = img->nwords, n = 0;
+    while ((rc = brf_next(&r, &rec)) == 1)
+    {
+        size_t at = img->nwords, n = 0;
         unsigned w0 = rec.nwords > 0 ? (unsigned)((rec.words[0] << 8) | rec.words[1]) : 0;
         unsigned w1 = rec.nwords > 1 ? (unsigned)((rec.words[2] << 8) | rec.words[3]) : 0;
 
-        if (!begun && rec.control != BRF_BEG) {
+        if (!begun && rec.control != BRF_BEG)
+        {
             snprintf(why, why_size, "the file does not start with BEG");
             return -1;
         }
-        switch (rec.control) {
+        switch (rec.control)
+        {
         case BRF_BEG:
             begun = 1;
             break;
         case BRF_LONGF:
             break;
-        case BRF_LF: case BRF_LR: case BRF_REF:
+        case BRF_LF:
+        case BRF_LR:
+        case BRF_REF:
             n = 1;
             break;
         case BRF_LNF:
             n = rec.nwords;
             break;
-        case BRF_AFL:                       /* the load address moves on over zero words */
+        case BRF_AFL: /* the load address moves on over zero words */
             n = w0;
             break;
         case BRF_SRL:
@@ -382,17 +490,22 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
             break;
         case BRF_AFR:
             /* W1 is added to the word at W2, and W2 counts the first word as 1 */
-            if (w1 == 0 || w1 > img->nwords) {
-                snprintf(why, why_size, "AFR at byte %lXH changes word %o, which is not "
-                         "loaded yet", (unsigned long)rec.at, w1);
+            if (w1 == 0 || w1 > img->nwords)
+            {
+                snprintf(why, why_size,
+                         "AFR at byte %lXH changes word %o, which is not "
+                         "loaded yet",
+                         (unsigned long)rec.at, w1);
                 return -1;
             }
             img->words[w1 - 1].value = (uint16_t)(img->words[w1 - 1].value + w0);
             break;
-        case BRF_MAIN: case BRF_ENTR: {
-            brf_entry *e = (brf_entry *)realloc(img->entries,
-                                                (img->nentries + 1) * sizeof *e);
-            if (e == NULL) {
+        case BRF_MAIN:
+        case BRF_ENTR:
+        {
+            brf_entry *e = (brf_entry *)realloc(img->entries, (img->nentries + 1) * sizeof *e);
+            if (e == NULL)
+            {
                 snprintf(why, why_size, "out of memory");
                 return -1;
             }
@@ -405,49 +518,69 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
             break;
         }
         case BRF_END:
-            if (!rec.checksum_ok) {
+            if (!rec.checksum_ok)
+            {
                 snprintf(why, why_size, "the checksum of the unit is wrong");
                 return -1;
             }
             return 0;
         default:
-            snprintf(why, why_size, "group %s (%oB) at byte %lXH: not built into the image "
-                     "loader", brf_group_name(rec.control), (unsigned)rec.control,
-                     (unsigned long)rec.at);
+            snprintf(why, why_size,
+                     "group %s (%oB) at byte %lXH: not built into the image "
+                     "loader",
+                     brf_group_name(rec.control), (unsigned)rec.control, (unsigned long)rec.at);
             return -1;
         }
         if (n == 0)
+        {
             continue;
-        if (moved) {
-            snprintf(why, why_size, "words are loaded behind an SRL that moved the load "
+        }
+        if (moved)
+        {
+            snprintf(why, why_size,
+                     "words are loaded behind an SRL that moved the load "
                      "address away from the end of the unit (byte %lXH): not built into "
-                     "the image loader", (unsigned long)rec.at);
+                     "the image loader",
+                     (unsigned long)rec.at);
             return -1;
         }
-        if (at + n > BRF_IMAGE_MAX_WORDS || image_room(img, at + n) == NULL) {
+        if (at + n > BRF_IMAGE_MAX_WORDS || image_room(img, at + n) == NULL)
+        {
             snprintf(why, why_size, "the unit is longer than 64K words, or out of memory");
             return -1;
         }
         img->nwords = at + n;
-        for (i = 0; i < n; i++) {
+        for (i = 0; i < n; i++)
+        {
             brf_word *w = &img->words[at + i];
             if (rec.control == BRF_LNF)
+            {
                 w->value = (uint16_t)((rec.words[2 * i] << 8) | rec.words[2 * i + 1]);
+            }
             else if (rec.control == BRF_LF)
+            {
                 w->value = (uint16_t)w0;
-            else if (rec.control == BRF_LR) {
+            }
+            else if (rec.control == BRF_LR)
+            {
                 w->value = (uint16_t)w0;
                 w->kind = BRF_W_RELATIVE;
-            } else if (rec.control == BRF_REF) {
+            }
+            else if (rec.control == BRF_REF)
+            {
                 w->kind = BRF_W_EXTERNAL;
                 strcpy(w->name, rec.name);
             }
         }
     }
     if (rc < 0)
+    {
         snprintf(why, why_size, "the data is not BRF past byte %lXH", (unsigned long)r.pos);
+    }
     else
+    {
         snprintf(why, why_size, "the unit has no END");
+    }
     return -1;
 }
 
@@ -462,29 +595,34 @@ int brf_same_image(const brf_image *a, const brf_image *b, char *why, size_t why
 {
     static const char *const kinds[] = {"plain", "relative", "external"};
     size_t i;
-    for (i = 0; i < a->nwords && i < b->nwords; i++) {
+    for (i = 0; i < a->nwords && i < b->nwords; i++)
+    {
         const brf_word *x = &a->words[i], *y = &b->words[i];
-        if (x->kind != y->kind || x->value != y->value || strcmp(x->name, y->name) != 0) {
+        if (x->kind != y->kind || x->value != y->value || strcmp(x->name, y->name) != 0)
+        {
             snprintf(why, why_size, "word %lo: %s %06o %s, the other has %s %06o %s",
-                     (unsigned long)i, kinds[x->kind], (unsigned)x->value, x->name,
-                     kinds[y->kind], (unsigned)y->value, y->name);
+                     (unsigned long)i, kinds[x->kind], (unsigned)x->value, x->name, kinds[y->kind],
+                     (unsigned)y->value, y->name);
             return 0;
         }
     }
-    if (a->nwords != b->nwords) {
+    if (a->nwords != b->nwords)
+    {
         snprintf(why, why_size, "%lo words, the other has %lo", (unsigned long)a->nwords,
                  (unsigned long)b->nwords);
         return 0;
     }
-    if (a->nentries != b->nentries) {
-        snprintf(why, why_size, "%lu entries, the other has %lu",
-                 (unsigned long)a->nentries, (unsigned long)b->nentries);
+    if (a->nentries != b->nentries)
+    {
+        snprintf(why, why_size, "%lu entries, the other has %lu", (unsigned long)a->nentries,
+                 (unsigned long)b->nentries);
         return 0;
     }
-    for (i = 0; i < a->nentries; i++) {
+    for (i = 0; i < a->nentries; i++)
+    {
         const brf_entry *x = &a->entries[i], *y = &b->entries[i];
-        if (strcmp(x->name, y->name) != 0 || x->address != y->address ||
-            x->is_main != y->is_main) {
+        if (strcmp(x->name, y->name) != 0 || x->address != y->address || x->is_main != y->is_main)
+        {
             snprintf(why, why_size, "entry %s at %o, the other has %s at %o", x->name,
                      (unsigned)x->address, y->name, (unsigned)y->address);
             return 0;

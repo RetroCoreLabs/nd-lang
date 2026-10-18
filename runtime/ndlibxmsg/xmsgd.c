@@ -22,14 +22,20 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { MAX_TCP_PORT = 65535, STEP_MS = 500 };
+enum
+{
+    MAX_TCP_PORT = 65535,
+    STEP_MS = 500
+};
 
 static unsigned long number_of(const char *text, unsigned long fallback, unsigned long max)
 {
     char *end;
     unsigned long v;
     if (!text || !text[0])
+    {
         return fallback;
+    }
     v = strtoul(text, &end, 10);
     return (*end == 0 && v <= max) ? v : fallback;
 }
@@ -41,26 +47,37 @@ int main(int argc, char **argv)
     xsrv *s;
     int a;
 
-    for (a = 1; a < argc; a++) {
+    for (a = 1; a < argc; a++)
+    {
         if (strcmp(argv[a], "--port") == 0 && a + 1 < argc)
+        {
             port = number_of(argv[++a], port, MAX_TCP_PORT);
+        }
         else if (strcmp(argv[a], "--system") == 0 && a + 1 < argc)
+        {
             system = number_of(argv[++a], system, 16383);
-        else {
+        }
+        else
+        {
             fprintf(stderr, "usage: ndxmsgd [--port TCP-PORT] [--system SYSTEM-NUMBER]\n");
             return 2;
         }
     }
     s = xsrv_new((uint32_t)system, (uint16_t)port);
-    if (!s) {
+    if (!s)
+    {
         fprintf(stderr, "ndxmsgd: cannot listen on port %lu (is another ndxmsgd running?)\n", port);
         return 1;
     }
     printf("ndxmsgd: ready system %lu port %u\n", system, (unsigned)xsrv_tcp_port(s));
     fflush(stdout);
     for (;;)
+    {
         if (xsrv_step(s, STEP_MS) < 0)
+        {
             break;
+        }
+    }
     xsrv_free(s);
     return 1;
 }

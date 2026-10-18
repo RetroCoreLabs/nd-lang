@@ -13,13 +13,19 @@
  * was the start of the runtime's own clock for monitor call 11B. The clock is ndmonlib's
  * now, and this is where the monitor library is started: no monitor call can come
  * before it. */
-void planc_clock_start(void) { planc_mon_start(); }
+void planc_clock_start(void)
+{
+    planc_mon_start();
+}
 
 /* Monitor call 0, ExitFromProgram: "Terminates the program. Returns to SINTRAN III"
  * (SINTRAN III Monitor Calls). The main program ends with it (CALL 37'0B,0B, CP 2.1).
  * The call is made in ndmonlib (planc_mon_ndmon.c), which closes the files the program
  * left open. */
-void planc_leave(void) { planc_mon_leave(); }
+void planc_leave(void)
+{
+    planc_mon_leave();
+}
 
 /*
  * #DEMAND - NEW type: W1 bytes from the stack. LIB #DEMAND is entered with ENTD, so it
@@ -35,7 +41,8 @@ void planc_demand(uint32_t b)
 {
     uint32_t old = planc_ld4(b + 8u), want = planc_w1 + old;
     planc_k = 0;
-    if (planc_s4(want) >= planc_s4(planc_tos)) {
+    if (planc_s4(want) >= planc_s4(planc_tos))
+    {
         planc_w1 = want;
         planc_k = 1;
         return;
@@ -86,32 +93,44 @@ void planc_new(uint32_t pb)
     uint32_t words = (size + 3u) / 4u, head = base + 8u + 4u * (size & 15u);
     uint32_t top, cell, p, i;
 
-    if (planc_ld4(base) == 0u) {
+    if (planc_ld4(base) == 0u)
+    {
         planc_st4(base, base + HEAP_FIRST);
         planc_st4(base + 4u, limit);
         for (i = 0; i < 16u; i++)
+        {
             planc_st4(base + 8u + 4u * i, 0u);
+        }
     }
     top = planc_ld4(base);
     limit = planc_ld4(base + 4u);
-    if (top < base + HEAP_FIRST || top > limit) {
+    if (top < base + HEAP_FIRST || top > limit)
+    {
         planc_w1 = 0u;
-        planc_k = 1;                    /* RETK */
+        planc_k = 1; /* RETK */
         return;
     }
     /* a block of this size that was given back: taken out of its list, as #REMV does */
     for (cell = head, p = planc_ld4(cell); p != 0u; cell = p, p = planc_ld4(cell))
+    {
         if (planc_ld4(p + 4u) == size)
+        {
             break;
-    if (p != 0u) {
+        }
+    }
+    if (p != 0u)
+    {
         planc_st4(cell, planc_ld4(p));
-    } else {
+    }
+    else
+    {
         uint32_t next;
         p = top;
         next = p + 8u + 4u * words;
-        if (next < top || next > limit) {
+        if (next < top || next > limit)
+        {
             planc_w1 = 0u;
-            planc_k = 1;                /* RETK */
+            planc_k = 1; /* RETK */
             return;
         }
         planc_st4(base, next);
@@ -119,9 +138,11 @@ void planc_new(uint32_t pb)
     planc_st4(p + 4u, size);
     planc_st4(p, base);
     for (i = 0; i < words; i++)
+    {
         planc_st4(p + 8u + 4u * i, 0u);
+    }
     planc_w1 = p + 8u;
-    planc_k = 0;                        /* RET */
+    planc_k = 0; /* RET */
 }
 
 /*
@@ -133,9 +154,11 @@ void planc_dispose(uint32_t pb)
 {
     uint32_t ptr = planc_w1, p = ptr - 8u, base = planc_ld4(p), head;
     (void)pb;
-    planc_k = 0;                        /* every way out is RET */
+    planc_k = 0; /* every way out is RET */
     if (ptr < base + HEAP_FIRST || ptr > planc_ld4(base + 4u))
+    {
         return;
+    }
     head = base + 8u + 4u * (planc_ld4(p + 4u) & 15u);
     planc_st4(p, planc_ld4(head));
     planc_st4(head, p);
@@ -160,10 +183,15 @@ void planc_appd(uint32_t b)
     uint32_t rec = planc_w1, cell = planc_w2, off = planc_w3, n;
     (void)b;
     if (rec == 0u)
+    {
         return;
-    while ((n = planc_ld4(cell)) != 0u) {
+    }
+    while ((n = planc_ld4(cell)) != 0u)
+    {
         if (n == rec)
+        {
             planc_leave();
+        }
         cell = n + off;
     }
     planc_st4(cell, rec);
@@ -195,12 +223,17 @@ void planc_remv(uint32_t b)
 {
     uint32_t rec = planc_w1, cell = planc_w2, off = planc_w3, n, next;
     (void)b;
-    for (;;) {
+    for (;;)
+    {
         n = planc_ld4(cell);
         if (n == rec)
+        {
             break;
+        }
         if (n == 0u)
+        {
             planc_leave();
+        }
         cell = n + off;
     }
     next = planc_ld4(rec + off);
@@ -226,7 +259,9 @@ void planc_fata(uint32_t pb)
     size_t i;
     (void)pb;
     for (i = 0; text[i]; i++)
+    {
         planc_outbt(1u, (uint8_t)text[i]);
+    }
     planc_leave();
 }
 
@@ -242,4 +277,7 @@ void planc_fata(uint32_t pb)
  * the program with a message that names it: no call is ever answered with a made-up
  * result.
  */
-void planc_mon_p(uint32_t pb) { planc_mon_call(pb); }
+void planc_mon_p(uint32_t pb)
+{
+    planc_mon_call(pb);
+}

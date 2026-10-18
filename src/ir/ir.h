@@ -38,18 +38,19 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef struct ir_var     ir_var;
-typedef struct ir_expr    ir_expr;
-typedef struct ir_stmt    ir_stmt;
+typedef struct ir_var ir_var;
+typedef struct ir_expr ir_expr;
+typedef struct ir_stmt ir_stmt;
 typedef struct ir_routine ir_routine;
-typedef struct ir_unit    ir_unit;
+typedef struct ir_unit ir_unit;
 
 /* A data-element at the outer level of a module. */
-struct ir_var {
-    const char    *name;        /* upper case, as in the source */
-    uint32_t       offset;      /* in the data area of the module */
-    uint32_t       size;        /* bytes */
-    uint32_t       elem_size;   /* bytes of one element (the size, if it is no array).
+struct ir_var
+{
+    const char *name;   /* upper case, as in the source */
+    uint32_t offset;    /* in the data area of the module */
+    uint32_t size;      /* bytes */
+    uint32_t elem_size; /* bytes of one element (the size, if it is no array).
                                    0: a BOOLEAN ARRAY PACKED (BITS) - one BIT per element,
                                    element i is bit i from the byte element 0 would lie
                                    in, the top bit of a byte first; `size` is the bytes
@@ -58,21 +59,21 @@ struct ir_var {
                                    is the place IRX_BITELEM; the ND-500 back end writes
                                    it (src/be-nd500/packed.inc), the others refuse it by
                                    name (BUGS.md A2) */
-    int32_t        lower;       /* arrays: the lowest index of the first dimension */
-    uint32_t       count;       /* arrays: number of elements; 1 otherwise */
-    int            is_array;
-    const uint8_t *init;        /* start value image, size bytes, or NULL: zero-filled */
-    int            exported;    /* named in EXPORT: other modules reach it under `name`
+    int32_t lower;      /* arrays: the lowest index of the first dimension */
+    uint32_t count;     /* arrays: number of elements; 1 otherwise */
+    int is_array;
+    const uint8_t *init; /* start value image, size bytes, or NULL: zero-filled */
+    int exported;        /* named in EXPORT: other modules reach it under `name`
                                    (CP 1.6: a DDF group in the real compiler's object) */
-    int            external;    /* declared in IMPORT: it lies in another module, which
+    int external;        /* declared in IMPORT: it lies in another module, which
                                    exports it under `name`; no room is made for it here
                                    (CP 1.6: a DRF group) */
-    const char    *alias;       /* the ALIAS text of the declaration, or NULL. Only the
+    const char *alias;   /* the ALIAS text of the declaration, or NULL. Only the
                                    name other modules and the loader see is affected; a
                                    back end for an ND machine cuts `name` to ten characters
                                    for that and writes an ALIAS in full (probe BE43; the
                                    rule is at link_name() in src/be-nd500/emit.c) */
-    int            is_record;   /* the data-element is a record. Only the ND-100 back end
+    int is_record;       /* the data-element is a record. Only the ND-100 back end
                                    reads it: PLANC-100 F reaches every component of a
                                    record of the module through the X register (LDX * a
                                    word with the address of the record ; LDA ,X k), its
@@ -80,7 +81,7 @@ struct ir_var {
                                    LDA I (tests/oracle100 DR1, listing 513-517;
                                    docs/be-nd100/record-patterns.md 1.2). An IRX_VAR with
                                    value 0 cannot say which of the two it is. */
-    int32_t        index0;      /* arrays: bytes from the first byte of the data-element
+    int32_t index0;      /* arrays: bytes from the first byte of the data-element
                                    to where its element with index 0 in EVERY dimension
                                    would lie (0 for bounds from 0, less for higher lowest
                                    indexes, more for negative ones); 0 for anything that
@@ -90,7 +91,7 @@ struct ir_var {
                                    array (tests/oracle100 MD2;
                                    src/be-nd100/emit100_mod.inc, mod_entry_shift), and
                                    `lower` knows the first dimension only. */
-    int            nameless;    /* a constant the source wrote without a name - a set
+    int nameless;        /* a constant the source wrote without a name - a set
                                    constant in a statement, "nset (1, 2)". It has `init`
                                    and a place of its own behind the data-elements the
                                    source names, so a back end may use it like any other
@@ -99,7 +100,7 @@ struct ir_var {
                                    the routine, where the code uses it (probes
                                    tests/oracle/be SC01, SC02; pool_const in
                                    src/be-nd500/emit.c). */
-    uint32_t       after;       /* how many routines of the module (with a body, not
+    uint32_t after;      /* how many routines of the module (with a body, not
                                    inside another routine) stand in the source in front
                                    of the declaration that gives the data-element its
                                    place; 0 for one declared in front of every routine.
@@ -108,7 +109,7 @@ struct ir_var {
                                    data-element declared behind a routine lies behind
                                    the literals of that routine (probe tests/oracle/dcl
                                    DL01; emit_unit in src/be-nd500/emit.c). */
-    uint32_t       align;       /* the multiple of bytes the data-element starts on (1, 2
+    uint32_t align;      /* the multiple of bytes the data-element starts on (1, 2
                                    or 4; 0: not known, a nameless constant or an import).
                                    `offset` holds to it already; the ND-500 back end needs
                                    the number where it lays a data-element out behind
@@ -121,9 +122,10 @@ struct ir_var {
  * Literals are never shared: each use gets its text and its descriptor again (CP 12
  * finding 9). WHERE they lie is the back ends' business and both must agree: see the
  * head of src/be-nd500/emit.c and src/be-c/emit_c.c. */
-typedef struct {
+typedef struct
+{
     const char *text;
-    uint32_t    len;
+    uint32_t len;
 } ir_string;
 
 /*
@@ -142,26 +144,27 @@ typedef struct {
  * A PLACE is an expression that names storage: IRX_VAR, IRX_LOCAL, IRX_ELEM, IRX_AT. A
  * place read as a value gives what is stored there; IRX_STORE and IRX_CHANGE write one.
  */
-typedef enum {
-    IRX_CONST,      /* value                                                        */
+typedef enum
+{
+    IRX_CONST, /* value                                                        */
 
     /* places */
-    IRX_VAR,        /* var, value = bytes added to its address (a record component)  */
-    IRX_LOCAL,      /* value = offset from the frame base of the routine (B on the
+    IRX_VAR,   /* var, value = bytes added to its address (a record component)  */
+    IRX_LOCAL, /* value = offset from the frame base of the routine (B on the
                        ND-500): a parameter, the in-value slot or a local (CP 2.3)   */
-    IRX_ELEM,       /* an array element. a = the array: IRX_VAR / IRX_LOCAL give the
+    IRX_ELEM,  /* an array element. a = the array: IRX_VAR / IRX_LOCAL give the
                        address the array WOULD have for index 0 (CP 1.5, 7.1), IRX_DESC
                        gives a descriptor whose first word is that address. b = the
                        index, a 4-byte value; the element is `size` bytes and the index
                        is scaled by that size (ND5 3543). Two dimensions are folded by
                        the front end into one index: first * length of the second +
                        second (CP 7.1). */
-    IRX_AT,         /* the storage `value` bytes after the address a gives (a 4-byte
+    IRX_AT,    /* the storage `value` bytes after the address a gives (a 4-byte
                        value): a component of a record that is reached through its
                        address - a record parameter or in-value (CP 3.4). With size
                        1 inside IRX_COPY it stands for the whole record that lies
                        there                                                         */
-    IRX_BIT,        /* one bit: a = IRX_VAR or IRX_LOCAL, the storage the row of bits
+    IRX_BIT,   /* one bit: a = IRX_VAR or IRX_LOCAL, the storage the row of bits
                        starts at; b = the number of the bit, a 4-byte value. Bit 0 is
                        the top bit of the first byte (CP 1.2: a set is a row of bits,
                        the first member in the top bit; ND5: the data type BI). Read as
@@ -174,7 +177,7 @@ typedef enum {
                        number in the size the number has by itself (tests/oracle/be BE21
                        line 43: W2 := 5B; SC03 lines 33 and 34: H1 := 442B, BY2 := 5B
                        for the same set). Only the ND-500 back end reads it. */
-    IRX_DESC,       /* a 12-byte array descriptor - the address for index 0, the lowest and
+    IRX_DESC,  /* a 12-byte array descriptor - the address for index 0, the lowest and
                        the highest index (CP 1.5). var = NULL: it lies in the frame, value
                        = its offset from the frame base - an array or BYTES parameter
                        (CP 3.4), or an array pointer that is a local or a parameter. var
@@ -183,17 +186,20 @@ typedef enum {
                        IRX_ELEM and as an argument. */
 
     /* values */
-    IRX_WIDEN,      /* a, a narrower value, in `size` bytes: by sign, or with zeros if
+    IRX_WIDEN,  /* a, a narrower value, in `size` bytes: by sign, or with zeros if
                        a->nonneg                                                     */
-    IRX_NARROW,     /* a, a wider value: its low `size` bytes, as a value of that size -
+    IRX_NARROW, /* a, a wider value: its low `size` bytes, as a value of that size -
                        "w CONVERT INTEGER1" (R-094; probe BE23: W2 := w, BY2 =: b1 gives
                        44 for 300). `nonneg`: the type it is cut down to is never
                        negative                                                      */
-    IRX_NEG,        /* a                                                            */
-    IRX_ABS,        /* a (RM: ABS)                                                  */
-    IRX_INV,        /* NOT on an integer: every bit turned (CP 4.2)                 */
-    IRX_BNOT,       /* NOT on a BOOLEAN: TRUE <-> FALSE (CP 5: BI1 INV)             */
-    IRX_ADD, IRX_SUB, IRX_MUL, IRX_DIV,     /* a, b. Wrapping in `size`; x/0 as the machine
+    IRX_NEG,    /* a                                                            */
+    IRX_ABS,    /* a (RM: ABS)                                                  */
+    IRX_INV,    /* NOT on an integer: every bit turned (CP 4.2)                 */
+    IRX_BNOT,   /* NOT on a BOOLEAN: TRUE <-> FALSE (CP 5: BI1 INV)             */
+    IRX_ADD,
+    IRX_SUB,
+    IRX_MUL,
+    IRX_DIV,   /* a, b. Wrapping in `size`; x/0 as the machine
                                                gives it (docs/ir.md section 7): the
                                                largest value with the sign of x, 0 for
                                                0/0 (ND-05.009.4 6.5). No trap is enabled
@@ -202,7 +208,7 @@ typedef enum {
                                                nd500-traps-2026-10-11.md), so a back end
                                                for a host must MAKE these results: C has
                                                none for signed overflow and for /0. */
-    IRX_MOD,        /* a MOD b: the remainder the machine's divide leaves (ND5 6311).
+    IRX_MOD,   /* a MOD b: the remainder the machine's divide leaves (ND5 6311).
                        IRX_DIV and IRX_MOD with `no_sign`: both operands are narrow values
                        that are never negative, and the division is done on them as
                        numbers without sign (probe BE15: Wn UDIV, ND5 6395-6430).
@@ -210,8 +216,8 @@ typedef enum {
                        real compiler's choice was measured case by case (divide() in
                        src/fe/lower.c; probes HST01, BE36, BE38, BE39, BE40). A back end
                        does what `size` and `no_sign` say and nothing else.           */
-    IRX_POW,        /* a ** b (CP 4.2: IXI)                                         */
-    IRX_SHIFT,      /* a SHIFT b: a shift of a, left for a count > 0, right for a count
+    IRX_POW,   /* a ** b (CP 4.2: IXI)                                         */
+    IRX_SHIFT, /* a SHIFT b: a shift of a, left for a count > 0, right for a count
                        < 0. a has `size` bytes. b is the count, a value of 1, 2 or 4
                        bytes of ITS OWN size: only its low byte is read, as a number with
                        sign (ND5 5124, 5169) - a back end never widens it. Without
@@ -223,21 +229,24 @@ typedef enum {
                        the size in bits or more leaves the value as it is under nd500x,
                        for both kinds (probes HST02, HST05; a trap condition that is not
                        enabled, ND5 5124).                                            */
-    IRX_AND, IRX_OR, IRX_XOR,   /* a, b: bit by bit; on BOOLEANs as well (CP 5). As the
+    IRX_AND,
+    IRX_OR,
+    IRX_XOR,    /* a, b: bit by bit; on BOOLEANs as well (CP 5). As the
                                    condition of a jump, AND and OR between BOOLEANs stop
                                    as soon as the answer is known; as a value both sides
                                    are always worked out - both as measured in CP 5.  */
-    IRX_REL,        /* a cmp b: a BOOLEAN, 1 or 0, in 4 bytes. `no_sign`: the two
+    IRX_REL,    /* a cmp b: a BOOLEAN, 1 or 0, in 4 bytes. `no_sign`: the two
                        are compared as numbers without sign (enumerations, CP 7.5;
                        narrow values that are never negative, probes BE06, BE15)     */
-    IRX_STORE,      /* a = the value, b = the place it goes to. The value of the
+    IRX_STORE,  /* a = the value, b = the place it goes to. The value of the
                        expression is the value stored (RM 6146): "5 =: a =: b" nests two
                        of these */
-    IRX_CHANGE,     /* a = the value, b = the place. The value of the expression is what
+    IRX_CHANGE, /* a = the value, b = the place. The value of the expression is what
                        the place held BEFORE (RM 6219): "i :=: j =: i" swaps i and j */
-    IRX_INCR, IRX_DECR, /* "++ place", "-- place": b = the place; the value is the new
+    IRX_INCR,
+    IRX_DECR,     /* "++ place", "-- place": b = the place; the value is the new
                        content (CP 4.2)                                             */
-    IRX_CALL,       /* callee, a = the in-value or NULL, args/nargs. The value is the
+    IRX_CALL,     /* callee, a = the in-value or NULL, args/nargs. The value is the
                        out-value. b = NULL: the routine `callee` is called. b = a 4-byte
                        place that holds the entry address: the call goes through that
                        routine pointer, "IND(rp)(args)" (CP 3.5: CALLG), and `callee`
@@ -245,18 +254,20 @@ typedef enum {
                        out (in_size, out_size; it has no name and no body). The call has two exits (docs/ir.md section 6): after
                        an error exit the caller leaves through its own error exit, or
                        runs its handler if one is in force                           */
-    IRX_ADDR,       /* a = a place: its address, a 4-byte value (ADDR, CP 7.2). With a =
+    IRX_ADDR,     /* a = a place: its address, a 4-byte value (ADDR, CP 7.2). With a =
                        IRX_ELEM of size 1 whose index the front end has multiplied by the
                        size of a record, it is the address of an element of an array of
                        records (CP 7.2 line 36: W2 * 40B, BY4 LADDR ra(W2); probe BE35) */
-    IRX_ADDR_RTN,   /* callee: the entry address of a routine, a 4-byte value - "ADDR
+    IRX_ADDR_RTN, /* callee: the entry address of a routine, a 4-byte value - "ADDR
                        routine" (CP 3.5, probe GEN29 line 35)                         */
-    IRX_DISPOSE,    /* a = a pointer value: DISPOSE pointer - the storage it points at,
+    IRX_DISPOSE,  /* a = a pointer value: DISPOSE pointer - the storage it points at,
                        which NEW ... IN array made, is given back (RM 5908-5916). A call
                        of the library with two exits, like IRX_CALL (handler,
                        leave_slot). Probe BE19: W1 := pointer, CALL #DISPOSE.          */
-    IRX_LIST_INSERT, IRX_LIST_APPEND, IRX_LIST_REMOVE,
-                    /* "record-pointer INSERT head:link" and APPEND, REMOVE (RM
+    IRX_LIST_INSERT,
+    IRX_LIST_APPEND,
+    IRX_LIST_REMOVE,
+    /* "record-pointer INSERT head:link" and APPEND, REMOVE (RM
                        5986-6073). a = the record pointer, a 4-byte value; b = the
                        ADDRESS of the pointer data-element that heads the list, a 4-byte
                        value; value = the offset of the link component in the record.
@@ -280,7 +291,7 @@ typedef enum {
                            into the last link. Under nd500x that word reads 0, so the
                            list is left as it was (BE41 prints the same list after it).
                        Only as a statement.                                            */
-    IRX_COPY,       /* value bytes are copied from the place a to the place b: an array
+    IRX_COPY,      /* value bytes are copied from the place a to the place b: an array
                        pointer stored into another (12 bytes, probe BE20 "ap =: ap2"), a
                        record into a record (CP 7.2 line 23: BY BMOVE). a and b are
                        IRX_VAR, IRX_LOCAL, IRX_DESC, or IRX_AT for a record that is
@@ -290,29 +301,29 @@ typedef enum {
                        parameters is W1 := B.24B:S, BY BMOVE IND(B.30B),W1.0B,11B;
                        "mk(7) =: lr2" is BY2 LADDR B.41B, R := W1,
                        BY BMOVE R.0B:S,W2.0B,11B). Only as a statement.               */
-    IRX_NEW,        /* NEW: `value` bytes of fresh storage - or, when b is given, as many
+    IRX_NEW,       /* NEW: `value` bytes of fresh storage - or, when b is given, as many
                        bytes as the 4-byte value b says (NEW of an array type with index
                        sets, CP 7.4 line 21); the value is its address.
                        a = NULL: the storage comes from the stack (CP 7.4: #DEMAND);
                        a = an array argument: it is taken IN that array (#NEW). A call
                        with two exits, like IRX_CALL (handler, leave_slot).           */
-    IRX_TEXT_MOVE,  /* a = the source, b = the target, both IRX_ADDR_STR or IRX_ADDR_ARR of
+    IRX_TEXT_MOVE, /* a = the source, b = the target, both IRX_ADDR_STR or IRX_ADDR_ARR of
                        BYTE elements: "'abc' =: s", "s =: t" - the characters are moved
                        until the source ends or the target is full (CP 1.4, 7.3; ND5
                        8334-8362: string move). Only as a statement. */
-    IRX_ADDR_STR,   /* value = index into ir_unit.strings: a string literal as an array
+    IRX_ADDR_STR,  /* value = index into ir_unit.strings: a string literal as an array
                        argument (its descriptor). Only as an argument.               */
-    IRX_ADDR_ARR,   /* a = IRX_VAR or IRX_LOCAL (address for index 0), lo, hi: an array
+    IRX_ADDR_ARR,  /* a = IRX_VAR or IRX_LOCAL (address for index 0), lo, hi: an array
                        data-element as an array argument - the back end makes or builds
                        the descriptor (CP 1.5, 3.4). Only as an argument.            */
-    IRX_SUB_ARR,    /* a part of an array, "name(lo:hi)", as an array argument (RM 5003).
+    IRX_SUB_ARR,   /* a part of an array, "name(lo:hi)", as an array argument (RM 5003).
                        a = IRX_VAR or IRX_LOCAL (address for index 0 of the WHOLE array)
                        or IRX_DESC (the array is itself reached through a descriptor);
                        b = lo, c = hi, 4-byte values. Its descriptor is the same address
                        for index 0 with the new bounds: the elements keep their numbers
                        (probe BE23: "sum(ia(2:4))" sees MININDEX 2, MAXINDEX 4). Only as
                        an argument of a call or as the text of OUTPUT.               */
-    IRX_MON_CALL,   /* MONITOR_CALL(number, parameters): a monitor call of the operating
+    IRX_MON_CALL,  /* MONITOR_CALL(number, parameters): a monitor call of the operating
                        system (RM 8750). On the ND-500 it is a call of the routine #MON_P
                        of the monitor call library, with every operand passed as an
                        ADDRESS in the CALL instruction, the number first (probe BE29):
@@ -331,7 +342,7 @@ typedef enum {
                        The count in the CALL is 1 + one per IRA_REF + three per IRA_DESC.
                        After it stands what stands after any call (handler, leave_slot).
                        Only as a statement.                                            */
-    IRX_FILL        /* "value =: BYTES data-element": EVERY element of the array gets the
+    IRX_FILL       /* "value =: BYTES data-element": EVERY element of the array gets the
                        low byte of the value. a = the value, of 1, 2 or 4 bytes; b =
                        IRX_ADDR_ARR, the BYTES array. Measured in probe BE33 (the manual
                        does not say it): "buf(7) =: two" with two(0:1) leaves 'hh',
@@ -342,11 +353,12 @@ typedef enum {
                        puts the register into every element from element I2 on (ND5
                        8598-8630), so W2 is cleared first. Only as a statement.        */
 
-    /* PACKING BY BITS - two more places (docs/measurements/packed-2026-10-13.md; the
+        /* PACKING BY BITS - two more places (docs/measurements/packed-2026-10-13.md; the
      * front end makes them for the ND-500 layout only, src/fe/packed.inc). They stand at
      * the end of the list so that a back end that does not know them refuses them in the
      * "anything else" branch it already has. */
-    , IRX_BITFIELD, /* some bits of a PACK WORD: a component of a RECORD PACKED. a = the
+        ,
+    IRX_BITFIELD, /* some bits of a PACK WORD: a component of a RECORD PACKED. a = the
                        place of the pack word, a 4-byte place (IRX_VAR, IRX_LOCAL,
                        IRX_AT - the kinds a record component has). The component is
                        `lo` bits wide (1 to 31) and `value` is the number of its LOWEST
@@ -372,7 +384,7 @@ typedef enum {
                        = the width, 1 to 15; `hi` as above; `size` 2. Measured on
                        PLANC-100 F, probes tests/oracle100 PKM1 to PKM5, PKN5, PKN6;
                        the instructions are in src/be-nd100/emit100_packed.inc. */
-    IRX_BITELEM,   /* one element of a BOOLEAN ARRAY PACKED (BITS): a = IRX_VAR or
+    IRX_BITELEM,  /* one element of a BOOLEAN ARRAY PACKED (BITS): a = IRX_VAR or
                        IRX_LOCAL of size 1 - the BYTE the element with index 0 would
                        lie in - or IRX_DESC, the descriptor of such an array that is a
                        parameter (its first word is that address); b = the index, a
@@ -396,13 +408,13 @@ typedef enum {
                        TOP, of the word (i / 16) from that address; a BOOLEAN of 2
                        bytes. Measured on PLANC-100 F, probes tests/oracle100 PKM6 to
                        PKM9; src/be-nd100/emit100_packed.inc. */
-    IRX_TEXTREL,   /* a relation between two BYTES (or a BYTES and a text) as a whole, ND-500
+    IRX_TEXTREL,  /* a relation between two BYTES (or a BYTES and a text) as a whole, ND-500
                        layout (BUGS.md T8). a and b are the two sides as array_argument gives
                        them (IRX_ADDR_ARR, IRX_ADDR_STR); value = the relation (ir_cmp: only
                        IRC_EQ, IRC_NE, IRC_LT are measured). A BOOLEAN of 4 bytes. PLANC-500 G
                        writes BY SCOPA over the two descriptors and sets a word of the frame
                        (src/be-nd500/regs.inc, val_textrel). */
-    IRX_SETREL,    /* a relation between two sets of any size (ND-500 layout; the ND-100 does
+    IRX_SETREL,   /* a relation between two sets of any size (ND-500 layout; the ND-100 does
                        not compile sets). a and b are places (IRX_VAR or IRX_LOCAL) where
                        the bytes of the two sets lie, in the order the source wrote them;
                        lo = the number of bytes; value = the relation: 0 =, 1 ><, 2 <=
@@ -410,14 +422,14 @@ typedef enum {
                        BOOLEAN of 4 bytes. PLANC-500 G compares the sets byte by byte in a
                        loop, also a set of one word (probes tests/oracle/be BE21 and BE22,
                        docs/be-nd500/byte-differences.md section 19). */
-    IRX_SETOP,     /* AND, OR, XOR or NOT of sets of more than one word, worked out byte by
+    IRX_SETOP,    /* AND, OR, XOR or NOT of sets of more than one word, worked out byte by
                        byte into the place c (a statement of its own, IRS_EVAL): a, b = the
                        two sets as for IRX_SETREL (b is NULL for NOT), c = the place that
                        gets the bytes, lo = the number of bytes, value = 0 AND, 1 OR, 2 XOR,
                        3 NOT, hi = the frame offset of the word that counts the bytes. The
                        words c and hi are words of the frame that the front end made
                        (IRH_SET_TEMP). Probe BE22 lines 31 to 38. */
-    IRX_IO_VALUE   /* the VALUE of OUTPUT or INPUT (BUGS.md T1): `io` is the statement
+    IRX_IO_VALUE  /* the VALUE of OUTPUT or INPUT (BUGS.md T1): `io` is the statement
                        (IRS_OUTPUT_* or IRS_INPUT_*, not linked into any list) that is
                        written where this expression is worked out; the value is what the
                        library routine leaves in W1 - the number of characters written or
@@ -428,64 +440,75 @@ typedef enum {
                        (CALL #UTI4; IF K RET; W1 =: n). */
 } ir_expr_kind;
 
-typedef enum { IRC_EQ, IRC_NE, IRC_GT, IRC_LT, IRC_GE, IRC_LE } ir_cmp;
+typedef enum
+{
+    IRC_EQ,
+    IRC_NE,
+    IRC_GT,
+    IRC_LT,
+    IRC_GE,
+    IRC_LE
+} ir_cmp;
 
 /* How an argument of a call is passed (CP 3.1, 3.2, 3.4). */
-typedef enum {
-    IRA_VALUE,      /* stored into the parameter slot before the call. A RECORD
+typedef enum
+{
+    IRA_VALUE,     /* stored into the parameter slot before the call. A RECORD
                        parameter is passed this way too: its slot is one word and
                        the value is the ADDRESS of the record, WRITE or not, and
                        nothing is copied back (CP 3.4 lines 34, 35; probe BE26:
                        BY1 LADDR B.30B:S, W1 =: R.24B:S for a record in the frame)   */
-    IRA_WRITE,      /* WRITE: nothing before the call; the slot is copied back into the
+    IRA_WRITE,     /* WRITE: nothing before the call; the slot is copied back into the
                        place after a normal return                                    */
-    IRA_READWRITE,  /* READ WRITE: stored before, copied back after                   */
-    IRA_DESC,       /* an array or BYTES: its 12-byte descriptor is put in the slot   */
-    IRA_REF         /* a parameter of a STANDARD routine: nothing is stored - the
+    IRA_READWRITE, /* READ WRITE: stored before, copied back after                   */
+    IRA_DESC,      /* an array or BYTES: its 12-byte descriptor is put in the slot   */
+    IRA_REF        /* a parameter of a STANDARD routine: nothing is stored - the
                        ADDRESS of the argument stands in the CALL instruction itself,
                        "CALL routine,2B,B.24B:S,g" (CP 3.5, probe GEN34). e is a place
                        of the parameter's size (IRX_VAR, IRX_LOCAL), or a value: the
                        back end puts a value into a temporary first and passes that  */
 } ir_arg_mode;
 
-typedef struct {
-    ir_expr    *e;          /* the value, or the place for IRA_WRITE / IRA_READWRITE */
+typedef struct
+{
+    ir_expr *e; /* the value, or the place for IRA_WRITE / IRA_READWRITE */
     ir_arg_mode mode;
-    uint32_t    offset;     /* of the parameter slot in the frame of the routine called */
-    uint8_t     size;       /* bytes of the slot: 1, 2, 4, or 12 for a descriptor */
+    uint32_t offset; /* of the parameter slot in the frame of the routine called */
+    uint8_t size;    /* bytes of the slot: 1, 2, 4, or 12 for a descriptor */
 } ir_arg;
 
-struct ir_expr {
+struct ir_expr
+{
     ir_expr_kind kind;
-    uint8_t      size;          /* 1, 2 or 4: see above */
-    uint8_t      nonneg;        /* a narrow value that is never negative. With the ND-100
+    uint8_t size;          /* 1, 2 or 4: see above */
+    uint8_t nonneg;        /* a narrow value that is never negative. With the ND-100
                                    layout it is set on a place of FOUR bytes too when
                                    its type is a range from 0 up: PLANC-100 F compares
                                    the high words of such a value without sign (lower.c,
                                    scalar_of; src/be-nd100/emit100_long.inc). With the
                                    ND-500 sizes a 4-byte value never has it */
-    uint8_t      is_bool;       /* a BOOLEAN: 0 or 1 */
-    const void  *literal;       /* IRX_CONST made from an enumeration literal ("blue"): which
+    uint8_t is_bool;       /* a BOOLEAN: 0 or 1 */
+    const void *literal;   /* IRX_CONST made from an enumeration literal ("blue"): which
                                    literal it is, for its identity only (never dereferenced
                                    by a back end). PLANC-500 G keeps a literal that was
                                    loaded into a register as that literal: the next use of
                                    the same literal is the register (probe PKU07); an
                                    ordinary number is never found again. Only the ND-500
                                    back end reads it. */
-    uint8_t      no_sign;       /* IRX_REL, IRX_DIV, IRX_MOD, IRX_SHIFT: see there */
-    uint8_t      not_in_place;  /* IRX_ADD, IRX_SUB made for SUCC and PRED: when this value
+    uint8_t no_sign;       /* IRX_REL, IRX_DIV, IRX_MOD, IRX_SHIFT: see there */
+    uint8_t not_in_place;  /* IRX_ADD, IRX_SUB made for SUCC and PRED: when this value
                                    is stored into its own operand ("SUCC x =: x") the store
                                    is NOT an operation in place - PLANC-500 G loads, adds
                                    and stores (W1 := x; W1 + 1B; W1 =: x; probe
                                    tests/oracle/be SU01 line 17), where "x + 1 =: x" is
                                    W INCR x. Read by the ND-500 back end (in_place_form). */
-    uint8_t      in_record;     /* IRX_LOCAL: the place is a component of a record that is
+    uint8_t in_record;     /* IRX_LOCAL: the place is a component of a record that is
                                    a local of the routine. Only the ND-100 back end reads
                                    it: PLANC-100 F does not remember a component in a
                                    register as it remembers a plain local (tests/oracle100
                                    DR3, listing 532-534: "r.cc =: lr.cb ; lr.ca + lr.cb"
                                    is ... STA ,B -166 ; LDA ,B -167 ; ADD ,B -166) */
-    uint8_t      in_packed_rec; /* IRX_VAR, IRX_LOCAL, IRX_AT: the place is a component of a
+    uint8_t in_packed_rec; /* IRX_VAR, IRX_LOCAL, IRX_AT: the place is a component of a
                                    RECORD PACKED that is read and written as whole bytes
                                    (no bit width). PLANC-500 G reaches it through a
                                    register: a read that converts loads the component
@@ -493,7 +516,7 @@ struct ir_expr {
                                    H WCONV H1,W4), a store goes BY2 := 1B; BY2 =: R.0B
                                    (probes tests/oracle/be BE11, BE14, dcl PKR05). Only
                                    the ND-500 back end reads it. */
-    uint8_t      addr_slot;     /* IRX_LOCAL of 4 bytes: the slot holds an ADDRESS - the
+    uint8_t addr_slot;     /* IRX_LOCAL of 4 bytes: the slot holds an ADDRESS - the
                                    word of a record parameter, of a record in-value or of
                                    a STANDARD parameter. On the ND-500 that is 4 bytes
                                    like any 4-byte local. On the ND-100 the slot is ONE
@@ -501,7 +524,7 @@ struct ir_expr {
                                    while an INTEGER4 local is two, and nothing else in
                                    the expression tells the two apart: without this mark
                                    the ND-100 back end would have to guess */
-    uint8_t      holds_ptr;     /* On the place of an IRX_STORE (its b): the place has a
+    uint8_t holds_ptr;     /* On the place of an IRX_STORE (its b): the place has a
                                    POINTER type, so what is stored is an address. Only
                                    the ND-500 back end reads it, and only for a store
                                    THROUGH a pointer (IND(pp), a VAR parameter, p.next):
@@ -509,7 +532,7 @@ struct ir_expr {
                                    uses as a pointer, and a register that was taken to
                                    hold that pointer must be forgotten (store_note in
                                    src/be-nd500/regs.inc; probe tests/oracle/be PL01) */
-    uint8_t      shape;         /* How the source wrote it, where PLANC-500 G makes other
+    uint8_t shape;         /* How the source wrote it, where PLANC-500 G makes other
                                    code for the same storage. Only the ND-500 back end
                                    reads it (src/be-nd500/regs.inc, "places that need a
                                    register"); every other reader may ignore it.
@@ -573,7 +596,7 @@ struct ir_expr {
                                         W2 LADDR R.0B; W2 =: B.34B; W1 =: IND(B.34B)(W3));
                                         the index of `c` is the very expression that is
                                         scaled inside `a`. */
-    uint8_t      rec_addr;      /* The 4-byte value is THE ADDRESS OF A RECORD that the
+    uint8_t rec_addr;      /* The 4-byte value is THE ADDRESS OF A RECORD that the
                                    source named as a record - a record as a parameter, an
                                    in-value or an out-value, "ADDR record", and the record
                                    a component is taken from when that record is itself a
@@ -590,13 +613,13 @@ struct ir_expr {
                                      a record parameter passed on): the value is brought
                                      into a register and never moved (RC02 lines 47 and
                                      53: W2 := B.24B; R := B.10B; W2 =: R.24B). */
-    uint8_t      forget_r;      /* IRX_VAR, shape 1, as the target of a store: the last
+    uint8_t forget_r;      /* IRX_VAR, shape 1, as the target of a store: the last
                                    word of the three that "ADDR array =: ap" stores through
                                    R. PLANC-500 G does not keep R as the address of ap
                                    behind that statement: a read of MAXINDEX(IND(ap),1)
                                    loads R again (probe tests/oracle/be AP04). Only the
                                    ND-500 back end reads it. */
-    uint8_t      new_range;     /* IRX_STORE: 1 the store of the LOWEST bound and 2 the store of
+    uint8_t new_range;     /* IRX_STORE: 1 the store of the LOWEST bound and 2 the store of
                                    the HIGHEST bound of "NEW type (lo:hi) =: array pointer"
                                    into the temporary descriptor; the two statements stand
                                    one behind the other. PLANC-500 G works out every bound
@@ -607,7 +630,7 @@ struct ir_expr {
                                    ND-500 back end writes both stores at the first one and
                                    leaves the second; every other back end reads two plain
                                    stores. */
-    uint8_t      from_using;    /* IRX_AT: the component was named alone inside USING (the
+    uint8_t from_using;    /* IRX_AT: the component was named alone inside USING (the
                                    front end made pointer.component of it, with a hidden
                                    pointer). Only the ND-500 back end reads it: PLANC-500
                                    G adds into such a place IN PLACE - R := hidden
@@ -615,27 +638,27 @@ struct ir_expr {
                                    USE06 line 16) - where a component written
                                    "pointer.component" is loaded, added to and stored
                                    (probe be/IP02, RC03). */
-    int32_t      value;
-    int32_t      lo, hi;        /* IRX_ADDR_ARR: the bounds of the first dimension */
-    ir_var      *var;
-    ir_expr     *a, *b;
-    ir_expr     *c;             /* IRX_SUB_ARR: the highest index */
-    ir_cmp       cmp;           /* IRX_REL */
-    ir_routine  *callee;        /* IRX_CALL */
-    const ir_stmt *io;          /* IRX_IO_VALUE: the OUTPUT or INPUT statement */
-    ir_arg      *args;
-    int          nargs;
-    uint32_t     leave_slot;    /* IRX_CALL inside a routine that is declared inside a
+    int32_t value;
+    int32_t lo, hi; /* IRX_ADDR_ARR: the bounds of the first dimension */
+    ir_var *var;
+    ir_expr *a, *b;
+    ir_expr *c;         /* IRX_SUB_ARR: the highest index */
+    ir_cmp cmp;         /* IRX_REL */
+    ir_routine *callee; /* IRX_CALL */
+    const ir_stmt *io;  /* IRX_IO_VALUE: the OUTPUT or INPUT statement */
+    ir_arg *args;
+    int nargs;
+    uint32_t leave_slot; /* IRX_CALL inside a routine that is declared inside a
                                    routine: the frame slot of that routine's return
                                    address. After an error exit the caller goes back
                                    through it with the error flag still set (probe BE15),
                                    it does not leave the frame. 0: not in such a routine */
-    int          handler;       /* IRX_CALL: 0, or 1 + the label of the local subroutine
+    int handler;         /* IRX_CALL: 0, or 1 + the label of the local subroutine
                                    that is the ON ROUTINEERROR handler in force: after an
                                    error exit it is called in place of leaving through
                                    the caller's own error exit, and the caller goes on
                                    after the call (CP 6.7) */
-    const char  *cname;         /* IRX_CONST: the name of the CONSTANT the source wrote, or
+    const char *cname;   /* IRX_CONST: the name of the CONSTANT the source wrote, or
                                    NULL for a number or a worked-out value. Only the ND-100
                                    back end reads it: PLANC-100 F gives a named constant
                                    that does not fit an instruction ONE word of the list
@@ -652,7 +675,8 @@ struct ir_expr {
  * its return address. IRS_SUB_ENTRY is where it starts, IRS_SUB_CALL calls it,
  * IRS_SUB_RETURN goes back to after the call.
  */
-typedef enum {
+typedef enum
+{
     IRS_EVAL,        /* e: an expression worked out for its stores and calls           */
     IRS_OUTPUT_INT,  /* e = the device, format = the format text, e2 = the integer     */
     IRS_OUTPUT_BOOL, /* e = the device, format, e2 = the BOOLEAN (CP 8: #UTBO)          */
@@ -735,26 +759,27 @@ typedef enum {
                         one stands for.                                                */
 } ir_stmt_kind;
 
-struct ir_stmt {
+struct ir_stmt
+{
     ir_stmt_kind kind;
-    uint32_t     line;          /* the source line, as the real compiler numbers it */
-    ir_expr     *e, *e2;
-    int          format;        /* index into ir_unit.strings */
-    int          label;
-    uint32_t     slot;
-    int          handler;       /* the OUTPUT statements: as ir_expr.handler; IRS_FATAL;
+    uint32_t line; /* the source line, as the real compiler numbers it */
+    ir_expr *e, *e2;
+    int format; /* index into ir_unit.strings */
+    int label;
+    uint32_t slot;
+    int handler;         /* the OUTPUT statements: as ir_expr.handler; IRS_FATAL;
                                    the IRS_SUB_ENTRY of a handler: 1 when it is an ON
                                    ASSERTFALSE handler (ND-100 layout only), else 0 */
-    uint32_t     leave_slot;    /* the OUTPUT statements: as ir_expr.leave_slot */
-    const int   *table;         /* IRS_CASE: see there */
-    int          ntable;
-    ir_stmt     *chain_end;     /* IRS_CASE: see there */
-    uint8_t      keep_temps;    /* 1: this statement belongs to the SAME source statement as
+    uint32_t leave_slot; /* the OUTPUT statements: as ir_expr.leave_slot */
+    const int *table;    /* IRS_CASE: see there */
+    int ntable;
+    ir_stmt *chain_end; /* IRS_CASE: see there */
+    uint8_t keep_temps; /* 1: this statement belongs to the SAME source statement as
                                    the one in front of it as far as the temporaries of the
                                    frame go - the pool of temporaries is not emptied at its
                                    start (the statement that uses what an IRX_SETOP made).
                                    Only the ND-500 back end reads it. */
-    ir_stmt     *next;
+    ir_stmt *next;
 };
 
 /*
@@ -774,26 +799,27 @@ struct ir_stmt {
  * statements come. The ND-100 back end and the host back end do not read the list and
  * get the frame exactly as before.
  */
-typedef enum {
-    IRH_FOR_LIMIT = 1,  /* the limit of a FOR that is worked out once (once() called
+typedef enum
+{
+    IRH_FOR_LIMIT = 1, /* the limit of a FOR that is worked out once (once() called
                            from lower_for_range in src/fe/lower.c) */
-    IRH_HANDLER,        /* the return address of an ON ... ENDON handler: the `slot` of
+    IRH_HANDLER,       /* the return address of an ON ... ENDON handler: the `slot` of
                            its IRS_SUB_ENTRY and IRS_SUB_RETURN */
-    IRH_CASE_SELECTOR,  /* the selector of a CASE that is worked out once into a word of
+    IRH_CASE_SELECTOR, /* the selector of a CASE that is worked out once into a word of
                            the frame (once() called from the CASE lowering) */
-    IRH_FOR_LIST,       /* the return address of the body of a FOR over a list of values:
+    IRH_FOR_LIST,      /* the return address of the body of a FOR over a list of values:
                            the `slot` of its IRS_SUB_ENTRY and IRS_SUB_RETURN */
-    IRH_NEW_DESC,       /* the three words of an array descriptor that "NEW type (lo:hi) =: array
+    IRH_NEW_DESC,      /* the three words of an array descriptor that "NEW type (lo:hi) =: array
                            pointer" builds before it copies them into the pointer (12
                            bytes; lower_desc_store). ND-500 layout: like IRH_SET_TEMP a
                            word of the pool of temporaries that is given back at the first
                            statement that has no `keep_temps` - the next NEW of the same
                            routine takes the same words again (probe OD05) */
-    IRH_FILL_VALUE,     /* ND-100 layout only: the value of "value =: BYTES data-element"
+    IRH_FILL_VALUE,    /* ND-100 layout only: the value of "value =: BYTES data-element"
                            worked out once into a word of the frame, which every round of
                            the store loop reads (lower.c, the store of a single value into
                            a whole BYTES; src/be-nd100/emit100_fill.inc) */
-    IRH_SET_TEMP        /* ND-500 layout: a word of the frame that an IRX_SETOP uses - the
+    IRH_SET_TEMP       /* ND-500 layout: a word of the frame that an IRX_SETOP uses - the
                            count of its loop (4 bytes) and the place it writes (the bytes
                            of the set, any size up to 32). Unlike the others it is NOT kept
                            for good: PLANC-500 G takes it from the pool of temporaries at
@@ -802,19 +828,20 @@ typedef enum {
 } ir_hidden_kind;
 
 typedef struct ir_hidden ir_hidden;
-struct ir_hidden {
-    ir_hidden_kind  kind;
-    uint32_t        offset;     /* of the word, from the frame base, as every IRX_LOCAL
+struct ir_hidden
+{
+    ir_hidden_kind kind;
+    uint32_t offset;   /* of the word, from the frame base, as every IRX_LOCAL
                                    and every `slot` of the routine names it */
-    uint32_t        size;       /* bytes: 1, 2 or 4 */
-    uint32_t        before;     /* how far the frame reached just before this word was
+    uint32_t size;     /* bytes: 1, 2 or 4 */
+    uint32_t before;   /* how far the frame reached just before this word was
                                    made: `offset`, or less when bytes were left free in
                                    front of the word to bring it to its alignment. So what
                                    lies below the word ends at `before`, to the byte */
-    const ir_stmt  *at;        /* the first statement that uses the word: the store of
+    const ir_stmt *at; /* the first statement that uses the word: the store of
                                    the limit or the selector, the IRS_SUB_ENTRY of the
                                    handler. No statement in front of it names the word */
-    ir_hidden      *next;       /* the next one of the routine, in the order they were
+    ir_hidden *next;   /* the next one of the routine, in the order they were
                                    made (which is the order of `at` in the body) */
 };
 
@@ -832,22 +859,24 @@ struct ir_hidden {
  * The ND-500 and the host back end never see one: their local arrays lie in the frame.
  */
 typedef struct ir_local_array ir_local_array;
-struct ir_local_array {
-    const char     *name;       /* as written: the real compiler orders the arrays by it */
-    uint32_t        offset;     /* byte offset of the pointer word, from the frame base */
-    uint32_t        words;      /* the elements, in words (BYTES: with the unused byte in
+struct ir_local_array
+{
+    const char *name;     /* as written: the real compiler orders the arrays by it */
+    uint32_t offset;      /* byte offset of the pointer word, from the frame base */
+    uint32_t words;       /* the elements, in words (BYTES: with the unused byte in
                                    front of an odd lowest index) */
-    int32_t         origin;     /* words from the first element's word to the word the
+    int32_t origin;       /* words from the first element's word to the word the
                                    address for index 0 is: -(lowest index) for word
                                    elements, -(lowest index / 2) for BYTES; for two
                                    dimensions the lowest index is first * length + second */
-    ir_local_array *next;       /* in the order of the declarations */
+    ir_local_array *next; /* in the order of the declarations */
 };
 
-struct ir_routine {
-    const char *name;           /* upper case */
-    int         is_main;        /* the PROGRAM: it is the start address of the module */
-    ir_var     *stack;          /* the array named in INISTACK, or NULL. In the main program
+struct ir_routine
+{
+    const char *name;     /* upper case */
+    int is_main;          /* the PROGRAM: it is the start address of the module */
+    ir_var *stack;        /* the array named in INISTACK, or NULL. In the main program
                                    it is the stack of the program (CP 2.1: INIT). In any
                                    other routine the routine runs on that array as a stack
                                    of its own (CP 2.1, probes GEN34 and BE28): it is
@@ -855,44 +884,44 @@ struct ir_routine {
                                    way out - RET, RETK, and the error exit after a call -
                                    the old top of stack is put back:
                                    R := B.0B:S; R := R.10B:S; TOS := R.0B:S */
-    uint32_t    param_bytes;    /* a routine with a stack of its own that is not STANDARD:
+    uint32_t param_bytes; /* a routine with a stack of its own that is not STANDARD:
                                    the bytes of its parameters and value slot. Its caller
                                    put them where the frame would have been on the old
                                    stack; on entry they are copied into the new frame:
                                    R := B.0B:S; R := R.10B:S; BY BMOVE R.24B:S,B.24B:S,n
                                    (probe BE28). 0: nothing to copy (no parameters, or
                                    STANDARD: the CALL instruction itself fills the slots) */
-    ir_stmt    *body;
-    int         nlabels;
+    ir_stmt *body;
+    int nlabels;
     /* The frame (CP 2.3): 20 bytes of PREVB, RETA, FREES, ERRCODE and N, then the
      * parameters, one slot for the in-value and/or out-value, the locals, and the areas
      * of the routines declared inside this one. `frame_size` is how far that reaches; the
      * back end puts its temporaries after it. */
-    uint32_t    frame_size;
-    int32_t     in_slot;        /* offset of the slot the in-value is stored into on entry;
+    uint32_t frame_size;
+    int32_t in_slot;  /* offset of the slot the in-value is stored into on entry;
                                    -1: the routine takes no in-value */
-    uint8_t     in_size;        /* bytes of the in-value: 1, 2 or 4. A record in-value is
+    uint8_t in_size;  /* bytes of the in-value: 1, 2 or 4. A record in-value is
                                    its address, 4 bytes, in W1 (CP 3.4 line 36) */
-    uint8_t     out_size;       /* bytes of the out-value; 0: none. A record out-value
+    uint8_t out_size; /* bytes of the out-value; 0: none. A record out-value
                                    is its address, 4 bytes, in W1; the caller copies the
                                    record from there (CP 3.5 line 38) */
     /* A routine declared inside another one has no frame and no code of its own: it is a
      * local subroutine of `outer` (CP 2.4). `sub_label` is its entry there, `sub_slot`
      * the slot of its return address. */
     ir_routine *outer;
-    int         sub_label;
-    uint32_t    sub_slot;
-    int         exported;       /* named in EXPORT: other modules call it under `name`
+    int sub_label;
+    uint32_t sub_slot;
+    int exported;           /* named in EXPORT: other modules call it under `name`
                                    (CP 1.6: a DEF group in the real compiler's object) */
-    int         external;       /* declared in IMPORT: no body here, another module
+    int external;           /* declared in IMPORT: no body here, another module
                                    exports it under `name` (CP 1.6: a REF group) */
-    const char *alias;          /* the ALIAS text of the declaration, or NULL (see
+    const char *alias;      /* the ALIAS text of the declaration, or NULL (see
                                    ir_var.alias) */
-    int         standard;       /* ROUTINE STANDARD (CP 3.5, probe GEN34): every argument
+    int standard;           /* ROUTINE STANDARD (CP 3.5, probe GEN34): every argument
                                    is passed as an address in the CALL instruction
                                    (IRA_REF), each parameter slot of the frame holds
                                    that address, and no IF K RET follows the call */
-    int         end_unreached;  /* the last statement of the routine is a CASE in which
+    int end_unreached;      /* the last statement of the routine is a CASE in which
                                    every group ends with RETURN or ERRETURN (or with
                                    such a CASE). PLANC-500 G then writes no RET for the
                                    ENDROUTINE (probe tests/oracle/be BE09 line 32) -
@@ -903,31 +932,32 @@ struct ir_routine {
                                    in src/fe/lower.c). The ND-500 back end leaves the
                                    RET out; the host back end stops the program by name
                                    there (BUGS.md H17). */
-    ir_hidden  *hidden;         /* the words of the frame the front end made by itself
+    ir_hidden *hidden;      /* the words of the frame the front end made by itself
                                    (see ir_hidden above), or NULL. For a routine declared
                                    inside another one the list is on the OUTERMOST routine,
                                    whose frame they lie in. Only the ND-500 back end reads
                                    it; `frame_size` and every offset are the same with and
                                    without it. */
-    ir_local_array *arrays;     /* ND-100 only: the arrays and BYTES declared in this
+    ir_local_array *arrays; /* ND-100 only: the arrays and BYTES declared in this
                                    routine, in the order of the declarations (see
                                    ir_local_array), or NULL */
 };
 
 /* One module. A source file with several modules gives a chain of units (CP 1.6: the
  * real compiler writes them as separate modules into one object file). */
-struct ir_unit {
-    const char *module;         /* upper case */
-    ir_var     *vars;
-    size_t      nvars;
-    uint32_t    data_size;      /* bytes of data-elements, before the string literals */
-    ir_string  *strings;
-    size_t      nstrings;
-    ir_routine *routines;       /* in the order of the source; routines declared inside
+struct ir_unit
+{
+    const char *module; /* upper case */
+    ir_var *vars;
+    size_t nvars;
+    uint32_t data_size; /* bytes of data-elements, before the string literals */
+    ir_string *strings;
+    size_t nstrings;
+    ir_routine *routines; /* in the order of the source; routines declared inside
                                    another one are in the list too (see `outer`), and so
                                    are imported ones (see `external`) */
-    size_t      nroutines;
-    const ir_unit *next;        /* the next module of the same source file, or NULL */
+    size_t nroutines;
+    const ir_unit *next; /* the next module of the same source file, or NULL */
 };
 
 #endif /* PLANC_IR_H */

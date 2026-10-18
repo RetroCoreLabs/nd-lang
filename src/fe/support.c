@@ -10,7 +10,8 @@
 /* Out of memory is the one condition the library does not carry on from. */
 static void *must(void *p)
 {
-    if (!p) {
+    if (!p)
+    {
         fputs("libplancfe: out of memory\n", stderr);
         abort();
     }
@@ -27,7 +28,9 @@ planc_source *planc_source_from_buffer(const char *name, const char *text, size_
     memcpy(s->name, name, nlen + 1);
     s->text = must(malloc(len + 1));
     if (len)
+    {
         memcpy(s->text, text, len);
+    }
     s->text[len] = 0;
     s->len = len;
     return s;
@@ -36,13 +39,18 @@ planc_source *planc_source_from_buffer(const char *name, const char *text, size_
 void planc_source_free(planc_source *src)
 {
     if (!src)
+    {
         return;
+    }
     free(src->name);
     free(src->text);
     free(src);
 }
 
-const char *planc_source_name(const planc_source *src) { return src->name; }
+const char *planc_source_name(const planc_source *src)
+{
+    return src->name;
+}
 
 /* ---- memory ----------------------------------------------------------------------- */
 
@@ -51,7 +59,8 @@ void *fe_alloc(planc_result *res, size_t n)
     fe_block *b = res->blocks;
     void *p;
     n = (n + 7u) & ~(size_t)7u;
-    if (!b || b->cap - b->used < n) {
+    if (!b || b->cap - b->used < n)
+    {
         size_t cap = n > 65536 ? n : 65536;
         b = must(malloc(sizeof *b + cap));
         b->next = res->blocks;
@@ -68,7 +77,9 @@ char *fe_strndup(planc_result *res, const char *s, size_t n)
 {
     char *p = fe_alloc(res, n + 1);
     if (n)
+    {
         memcpy(p, s, n);
+    }
     p[n] = 0;
     return p;
 }
@@ -81,7 +92,8 @@ void fe_buf_init(fe_buf *b)
 
 void fe_buf_put(fe_buf *b, int c)
 {
-    if (b->n == b->cap) {
+    if (b->n == b->cap)
+    {
         b->cap = b->cap ? b->cap * 2 : 32;
         b->p = must(realloc(b->p, b->cap));
     }
@@ -98,7 +110,8 @@ void fe_buf_free(fe_buf *b)
 
 void fe_push_token(planc_result *res, const planc_token *t)
 {
-    if (res->ntokens == res->captokens) {
+    if (res->ntokens == res->captokens)
+    {
         res->captokens = res->captokens ? res->captokens * 2 : 256;
         res->tokens = must(realloc(res->tokens, res->captokens * sizeof *res->tokens));
     }
@@ -115,10 +128,12 @@ void fe_push_token(planc_result *res, const planc_token *t)
 void fe_sort_tokens(planc_result *res, size_t from)
 {
     size_t i;
-    for (i = from + 1; i < res->ntokens; i++) {
+    for (i = from + 1; i < res->ntokens; i++)
+    {
         planc_token t = res->tokens[i];
         size_t j = i;
-        while (j > from && res->tokens[j - 1].offset > t.offset) {
+        while (j > from && res->tokens[j - 1].offset > t.offset)
+        {
             res->tokens[j] = res->tokens[j - 1];
             j--;
         }
@@ -130,7 +145,8 @@ void fe_diag(planc_result *res, planc_severity sev, planc_diag_id id, int from_c
              const planc_token *at, const char *text)
 {
     planc_diag *d;
-    if (res->ndiags == res->capdiags) {
+    if (res->ndiags == res->capdiags)
+    {
         res->capdiags = res->capdiags ? res->capdiags * 2 : 32;
         res->diags = must(realloc(res->diags, res->capdiags * sizeof *res->diags));
     }
@@ -167,9 +183,13 @@ void fe_refuse(planc_result *res, const planc_token *at, const char *what)
     r->at = *at;
     r->what = fe_strndup(res, what, strlen(what));
     if (res->refused_last)
+    {
         res->refused_last->next = r;
+    }
     else
+    {
         res->refused = r;
+    }
     res->refused_last = r;
 }
 
@@ -193,34 +213,50 @@ int planc_include_split(const char *written, char *user, size_t user_cap, char *
     int has_type = 0;
 
     if (user_cap == 0 || file_cap < 6)
+    {
         return 0;
+    }
     user[0] = 0;
-    if (written[0] == '(') {
+    if (written[0] == '(')
+    {
         const char *close = strchr(written, ')');
-        if (close) {
+        if (close)
+        {
             size_t k = 0;
             const char *c;
-            for (c = written + 1; c < close; c++) {
+            for (c = written + 1; c < close; c++)
+            {
                 if (k + 1 >= user_cap)
+                {
                     return 0;
+                }
                 user[k++] = include_upper(*c);
             }
             user[k] = 0;
             written = close + 1;
         }
     }
-    for (; *written; written++) {
-        if (n + 6 >= file_cap)                 /* room for ".SYMB" and the NUL */
+    for (; *written; written++)
+    {
+        if (n + 6 >= file_cap) /* room for ".SYMB" and the NUL */
+        {
             return 0;
-        if (*written == ':') {
+        }
+        if (*written == ':')
+        {
             file[n++] = '.';
             has_type = 1;
-        } else
+        }
+        else
+        {
             file[n++] = include_upper(*written);
+        }
     }
     file[n] = 0;
     if (!has_type)
-        memcpy(file + n, ".SYMB", 6);          /* the default file type, RM 10695 */
+    {
+        memcpy(file + n, ".SYMB", 6); /* the default file type, RM 10695 */
+    }
     return 1;
 }
 
@@ -233,27 +269,39 @@ planc_source *planc_include_find(const char *written, const char *const *dirs, s
     size_t d;
 
     if (!read || !planc_include_split(written, user, sizeof user, file, sizeof file))
+    {
         return NULL;
-    for (pass = 0; pass < 2; pass++) {
+    }
+    for (pass = 0; pass < 2; pass++)
+    {
         /* the directory inside DIR that is tried in this pass: see planc.h */
         const char *sub = user[0] ? (pass == 0 ? user : "") : (pass == 0 ? "" : "SYSTEM");
-        for (d = 0; d < ndirs; d++) {
+        for (d = 0; d < ndirs; d++)
+        {
             size_t need = strlen(dirs[d]) + strlen(sub) + strlen(file) + 3, len = 0;
             char *path = malloc(need), *text;
             planc_source *src;
             if (!path)
+            {
                 return NULL;
+            }
             if (sub[0])
+            {
                 snprintf(path, need, "%s/%s/%s", dirs[d], sub, file);
+            }
             else
+            {
                 snprintf(path, need, "%s/%s", dirs[d], file);
+            }
             text = read(ctx, path, &len);
-            if (!text) {
+            if (!text)
+            {
                 free(path);
                 continue;
             }
             src = planc_source_from_buffer(path, text, len);
-            if (found_path && found_cap) {
+            if (found_path && found_cap)
+            {
                 snprintf(found_path, found_cap, "%s", path);
             }
             free(text);
@@ -288,23 +336,33 @@ static void order_diagnostics(planc_result *res)
 {
     size_t *key, i, j, parser_key = 0, quiet_key, kept = 0;
     if (res->ndiags < 2 && !res->quiet)
+    {
         return;
+    }
     key = must(malloc((res->ndiags + 1) * sizeof *key));
-    for (i = 0; i < res->ndiags; i++) {
+    for (i = 0; i < res->ndiags; i++)
+    {
         key[i] = res->ntokens;
         for (j = 0; j < res->ntokens; j++)
+        {
             if (res->tokens[j].file == res->diag_file[i] &&
-                res->tokens[j].offset >= res->diags[i].offset) {
+                res->tokens[j].offset >= res->diags[i].offset)
+            {
                 key[i] = j;
                 break;
             }
-        if (!res->diag_lex[i]) {
+        }
+        if (!res->diag_lex[i])
+        {
             if (key[i] < parser_key)
+            {
                 key[i] = parser_key;
+            }
             parser_key = key[i];
         }
     }
-    if (res->quiet) {
+    if (res->quiet)
+    {
         /* The compile was left (parse.c, leave_compile): an error chain went past the
          * module's catcher, and PLANC-500 G prints nothing after the message that did it
          * (in a routine body the fourth ILLEGAL CHARACTER in a row: probes LEX48, LEX65,
@@ -323,14 +381,20 @@ static void order_diagnostics(planc_result *res)
          * compile.log, not in the .diag files). */
         quiet_key = res->ntokens;
         for (j = 0; j < res->ntokens; j++)
+        {
             if (res->tokens[j].file == res->quiet_file &&
-                res->tokens[j].offset >= res->quiet_offset) {
+                res->tokens[j].offset >= res->quiet_offset)
+            {
                 quiet_key = j;
                 break;
             }
-        for (i = 0; i < res->ndiags; i++) {
+        }
+        for (i = 0; i < res->ndiags; i++)
+        {
             if (i >= res->quiet_ndiags || (res->diag_lex[i] && key[i] > quiet_key))
+            {
                 continue;
+            }
             res->diags[kept] = res->diags[i];
             res->diag_file[kept] = res->diag_file[i];
             res->diag_lex[kept] = res->diag_lex[i];
@@ -339,11 +403,13 @@ static void order_diagnostics(planc_result *res)
         }
         res->ndiags = kept;
     }
-    for (i = 1; i < res->ndiags; i++) {
+    for (i = 1; i < res->ndiags; i++)
+    {
         planc_diag d = res->diags[i];
         size_t k = key[i];
         j = i;
-        while (j > 0 && key[j - 1] > k) {
+        while (j > 0 && key[j - 1] > k)
+        {
             res->diags[j] = res->diags[j - 1];
             key[j] = key[j - 1];
             j--;
@@ -361,8 +427,8 @@ static void order_diagnostics(planc_result *res)
  * the first line end. */
 /* (The parity bit is taken off as raw_at() in lexer.c does it; the two must agree, or a
  * name shown by a tool differs from the name the compiler knows.) */
-static const char *source_piece(planc_result *res, uint16_t file, uint32_t offset,
-                                uint32_t length, int first_line)
+static const char *source_piece(planc_result *res, uint16_t file, uint32_t offset, uint32_t length,
+                                int first_line)
 {
     const planc_source *src = file < res->nfiles ? res->files[file] : NULL;
     char *out;
@@ -370,20 +436,30 @@ static const char *source_piece(planc_result *res, uint16_t file, uint32_t offse
     int gap = 0;
 
     if (!src || offset > src->len)
+    {
         return "";
+    }
     if (length > src->len - offset)
+    {
         length = (uint32_t)(src->len - offset);
+    }
     out = fe_alloc(res, (size_t)length + 1);
-    for (i = 0; i < length; i++) {
+    for (i = 0; i < length; i++)
+    {
         char c = (char)(src->text[offset + i] & 0x7F);
         if (first_line && (c == '\r' || c == '\n'))
+        {
             break;
-        if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
+        }
+        if (c == ' ' || c == '\t' || c == '\r' || c == '\n')
+        {
             gap = n > 0;
             continue;
         }
         if (gap)
+        {
             out[n++] = ' ';
+        }
         gap = 0;
         out[n++] = c;
     }
@@ -395,44 +471,66 @@ void fe_symbols_finish(planc_result *res)
 {
     size_t i, k;
 
-    for (i = 0; i < res->nsymrecs; i++) {
+    for (i = 0; i < res->nsymrecs; i++)
+    {
         fe_symrec *r = &res->symrecs[i];
         planc_symbol_info *s = &r->info;
 
         s->file_name = r->info.file < res->nfiles ? res->files[r->info.file]->name : "";
         if (s->kind == PLANC_SYM_MACRO)
+        {
             s->name = r->sym ? r->sym->name : "";
+        }
         else
+        {
             s->name = source_piece(res, s->file, s->name_offset, s->name_length, 0);
+        }
         if (r->block || s->kind == PLANC_SYM_MACRO)
+        {
             s->type_text = source_piece(res, s->file, s->decl_offset, r->head_length, 0);
+        }
         else if (s->kind == PLANC_SYM_PARAMETER || s->kind == PLANC_SYM_ENUM_VALUE)
+        {
             /* the heading, or the TYPE statement, it stands in: made before it, so its
              * text is there already */
             s->type_text = s->parent >= 0 && (size_t)s->parent < i
-                               ? res->symrecs[s->parent].info.type_text : s->name;
+                               ? res->symrecs[s->parent].info.type_text
+                               : s->name;
+        }
         else
+        {
             /* a TYPE with a body over several lines (a record) is shown by its first
              * line */
             s->type_text = source_piece(res, s->file, s->decl_offset, s->decl_length,
                                         s->kind == PLANC_SYM_TYPE);
+        }
         /* named in an EXPORT of the module it stands in */
         for (k = 0; k < res->nexports; k++)
+        {
             if (res->exports[k].module >= 0 && res->exports[k].module == s->parent &&
-                s->kind != PLANC_SYM_PARAMETER && strcmp(res->exports[k].key, r->key) == 0) {
+                s->kind != PLANC_SYM_PARAMETER && strcmp(res->exports[k].key, r->key) == 0)
+            {
                 s->exported = 1;
                 if (!s->alias)
+                {
                     s->alias = res->exports[k].alias;
+                }
             }
+        }
     }
 }
 
-size_t planc_symbol_count(const planc_result *res) { return res->nsymrecs; }
+size_t planc_symbol_count(const planc_result *res)
+{
+    return res->nsymrecs;
+}
 
 int planc_symbol_get(const planc_result *res, size_t index, planc_symbol_info *out)
 {
     if (index >= res->nsymrecs)
+    {
         return 0;
+    }
     *out = res->symrecs[index].info;
     return 1;
 }
@@ -441,27 +539,36 @@ long planc_symbol_at(const planc_result *res, uint16_t file, uint32_t offset)
 {
     size_t i, k;
 
-    for (i = res->nbinds; i > 0; i--) {
+    for (i = res->nbinds; i > 0; i--)
+    {
         const fe_bind *b = &res->binds[i - 1];
         const fe_sym *y = b->sym;
         if (b->file != file || offset < b->offset || offset >= b->offset + b->length)
+        {
             continue;
-        if (!y) {
+        }
+        if (!y)
+        {
             /* a name in an EXPORT list: the declaration of that name in the same module;
              * the real one if it was predeclared too */
             const fe_export *x = b->export_id ? &res->exports[b->export_id - 1] : NULL;
             long found = -1;
-            for (k = 0; x && k < res->nsymrecs; k++) {
+            for (k = 0; x && k < res->nsymrecs; k++)
+            {
                 const fe_symrec *r = &res->symrecs[k];
                 if (r->info.parent == x->module && r->info.kind != PLANC_SYM_PARAMETER &&
                     strcmp(r->key, x->key) == 0 && (found < 0 || !r->info.predeclared))
+                {
                     found = (long)k;
+                }
             }
             return found;
         }
         /* a component named alone inside USING stands for the component itself */
         if (y->kind == SY_USING && y->using_field)
+        {
             y = y->using_field;
+        }
         return y->decl_id ? (long)y->decl_id - 1 : -1;
     }
     return -1;
@@ -472,14 +579,17 @@ planc_result *planc_analyse(const planc_source *src, const planc_options *opt)
     planc_result *res = must(calloc(1, sizeof *res));
     res->src = src;
     if (opt)
+    {
         res->opt = *opt;
+    }
     /* The order matters. The whole file is cut into tokens first; the parser then works
      * on the token list and puts the tokens of included files and of macro calls into it
      * as it meets them (directives.inc, macros.inc); the messages are put in order last,
      * when the token list is final, because their order is the order of that list. */
     fe_add_file(res, src);
     fe_lex(res, src, 0, 0);
-    if (!res->opt.lexer_only) {
+    if (!res->opt.lexer_only)
+    {
         fe_parse(res);
         fe_symbols_finish(res);
     }
@@ -490,23 +600,32 @@ planc_result *planc_analyse(const planc_source *src, const planc_options *opt)
 const planc_token *planc_tokens(const planc_result *res, size_t *count)
 {
     if (count)
+    {
         *count = res->ntokens;
+    }
     return res->tokens;
 }
 
 const planc_diag *planc_diagnostics(const planc_result *res, size_t *count)
 {
     if (count)
+    {
         *count = res->ndiags;
+    }
     return res->diags;
 }
 
-size_t planc_data_count(const planc_result *res) { return res->ndata; }
+size_t planc_data_count(const planc_result *res)
+{
+    return res->ndata;
+}
 
 int planc_data_get(const planc_result *res, size_t index, planc_data_info *out)
 {
     if (index >= res->ndata)
+    {
         return 0;
+    }
     out->name = res->data[index]->name;
     out->offset = res->data[index]->offset;
     out->size = res->data[index]->size;
@@ -518,8 +637,12 @@ static const fe_sym *data_by_name(const planc_result *res, const char *name)
 {
     size_t i;
     for (i = 0; i < res->ndata; i++)
+    {
         if (res->data[i]->name && strcmp(res->data[i]->name, name) == 0)
+        {
             return res->data[i];
+        }
+    }
     return NULL;
 }
 
@@ -529,9 +652,13 @@ int planc_component_get(const planc_result *res, const char *data, const char *c
     const fe_sym *y = data_by_name(res, data), *f;
 
     if (!y || !y->type || y->type->kind != TY_RECORD)
+    {
         return 0;
+    }
     for (f = y->type->fields; f; f = f->next)
-        if (f->name && strcmp(f->name, component) == 0) {
+    {
+        if (f->name && strcmp(f->name, component) == 0)
+        {
             out->placed = f->placed;
             out->offset = f->offset;
             out->size = f->size;
@@ -539,17 +666,20 @@ int planc_component_get(const planc_result *res, const char *data, const char *c
             out->bit_first = f->bit_first;
             return 1;
         }
+    }
     return 0;
 }
 
-int planc_bit_element_get(const planc_result *res, const char *data, int32_t index,
-                          uint32_t *byte, unsigned *bit)
+int planc_bit_element_get(const planc_result *res, const char *data, int32_t index, uint32_t *byte,
+                          unsigned *bit)
 {
     const fe_sym *y = data_by_name(res, data);
     uint32_t b;
 
     if (!y || !fe_bit_element(fe_layout(res->opt.data_layout), y, index, byte, &b))
+    {
         return 0;
+    }
     *bit = (unsigned)b;
     return 1;
 }
@@ -559,15 +689,22 @@ void planc_free(planc_result *res)
     fe_block *b, *next;
     size_t i;
     if (!res)
+    {
         return;
-    for (b = res->blocks; b; b = next) {
+    }
+    for (b = res->blocks; b; b = next)
+    {
         next = b->next;
         free(b);
     }
-    for (i = 1; i < res->nfiles; i++)          /* 0 is the caller's source */
+    for (i = 1; i < res->nfiles; i++) /* 0 is the caller's source */
+    {
         planc_source_free((planc_source *)res->files[i]);
+    }
     for (i = 0; i < res->nkept; i++)
+    {
         free(res->kept[i]);
+    }
     free(res->symrecs);
     free(res->binds);
     free(res->exports);

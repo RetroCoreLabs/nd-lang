@@ -137,8 +137,8 @@ static const char *const must[] = {
      * A,D (LN); which operand goes where (LQ, LR); values that are never negative, the
      * dividend rule of the 16-bit division and MOD (LT, LU, N100J); the mixed probe
      * BE06 */
-    "LA", "LB", "LC", "LD", "LE", "LF", "LG", "LH", "LJ", "LK", "LN", "LQ", "LR", "LT",
-    "LU", "N100J", "BE06",
+    "LA", "LB", "LC", "LD", "LE", "LF", "LG", "LH", "LJ", "LK", "LN", "LQ", "LR", "LT", "LU",
+    "N100J", "BE06",
     /* multiplication by a power of two is a shift, by 1 nothing, division never
      * (emit100.c, binary; BUGS.md nd100 D21): with sign (SH1), never negative (SH2) */
     "SH1", "SH2",
@@ -153,8 +153,8 @@ static const char *const must[] = {
      * (PKM7), the array as a parameter and its elements there (PKM8), start values and
      * a lowest index that is no multiple of 16 (PKN7), the orders of value and index
      * (PKO2) */
-    "PKM1", "PKM2", "PKM3", "PKM4", "PKM5", "PKN5", "PKN6", "PKN2", "PKO1", "PKO3",
-    "PKM6", "PKM7", "PKM8", "PKN7", "PKO2",
+    "PKM1", "PKM2", "PKM3", "PKM4", "PKM5", "PKN5", "PKN6", "PKN2", "PKO1", "PKO3", "PKM6", "PKM7",
+    "PKM8", "PKN7", "PKO2",
     /* a store into an element, every order of value and index: each part is described
      * first, and what stands in A or X is saved with STA / STX when something else needs
      * the register (elem_store in emit100_data.inc; BUGS.md nd100 D13, D24) - BYTES
@@ -188,9 +188,9 @@ static const char *const must[] = {
      * one character only: the second, third, fourth, fifth, sixth, and in length: only the
      * first and the third matter), LVQ (a delta of 0 leaves the AAA out), LVV (A is not
      * kept over a store through the pointer word) */
-    "LA2", "LV1", "LV2", "LV3", "LV4", "LV5", "LV8", "LV9", "LVA", "LVB", "LVC", "LVD",
-    "LVE", "LVF", "LVG", "LVH", "LVI", "LVJ", "LVK", "LVL", "LVM", "LVN", "LVO", "LVP",
-    "LVQ", "LVR", "LVV",
+    "LA2", "LV1", "LV2", "LV3", "LV4", "LV5", "LV8", "LV9", "LVA", "LVB", "LVC", "LVD", "LVE",
+    "LVF", "LVG", "LVH", "LVI", "LVJ", "LVK", "LVL", "LVM", "LVN", "LVO", "LVP", "LVQ", "LVR",
+    "LVV",
     /* CASE as one jump through a table (emit100_case.inc; BUGS.md nd100 D41): a range
      * with a gap and an ELSE group, a local variable as the selector (CSA), a parameter
      * and lists and ranges of values (CSB), an enumeration (CSC), a data-element of the
@@ -219,8 +219,8 @@ static const char *const must[] = {
      * emit_data in emit100.c). The word of 5LEAV behind a list in the middle (PQ1). A
      * kept over a load of T through X (RM1); X and A joined at the label in the middle
      * of a condition, a word of a descriptor as an operand (RM2) */
-    "HN1", "HN2", "HN3", "HN4", "HN5", "HN8", "WO1", "WO2", "SA1", "FI1", "FI2", "FI3",
-    "FI4", "DP1", "PQ1", "RM1", "RM2",
+    "HN1", "HN2", "HN3", "HN4", "HN5", "HN8", "WO1", "WO2", "SA1", "FI1", "FI2", "FI3", "FI4",
+    "DP1", "PQ1", "RM1", "RM2",
     /* MONITOR_CALL (emit100_mon.inc; BUGS.md nd100 D28, closed): a program that is
      * loaded with a library of its own in front of the runtime - the part of the name
      * behind "%" (module_of; tools/oracle/planc100-oracle.sh, "LIBRARIES OF ONE
@@ -246,15 +246,13 @@ static const char *const must[] = {
     /* AND, OR, XOR between 32-bit values, both as a value and inside a relation (LW1, LW2;
      * long_bitop in emit100_long.inc: the left side into L,T, the right side into A,D, RAND
      * / RORA / REXO); an empty text as an argument has the bounds 0 and -1 (ET1) */
-    "LW1", "LW2", "ET1",
-    "CHATSV+CHATLIB%XMP-100-1-B02,MON-CALL-1B-A00%norun",
+    "LW1", "LW2", "ET1", "CHATSV+CHATLIB%XMP-100-1-B02,MON-CALL-1B-A00%norun",
     /* the chat monitor program (CHATMON:MODE: the same two libraries) and the codec test
      * program (CHATTST:MODE: CHATLIB, no library; "%%norun" is no library and not started).
      * Their first differences were D37: a call as the left operand against an element of a
      * BYTES parameter, MAXINDEX between constants, the labels of a relation as a value,
      * and the value of a call that waits in its own word */
-    "CHATMON%XMP-100-1-B02,MON-CALL-1B-A00%norun",
-    "CHATTST+CHATLIB%%norun",
+    "CHATMON%XMP-100-1-B02,MON-CALL-1B-A00%norun", "CHATTST+CHATLIB%%norun",
     /* the chat user interface main program and the key probe: the screen libraries of the
      * client (CHATCC:MODE) and the Monitor Call Package. CHATUI: an empty text as an
      * argument, AND on a 32-bit value, a named constant that T holds, the part of an array as
@@ -277,16 +275,15 @@ static const char *const must[] = {
      * ctl_var; DQ1 to DQ14 are the probes that settled it; LVT, LVV the loop of the first
      * report; LVU the same with module arrays and an element added last behind a call:
      * emit100_pair.inc, pair_wanted) */
-    "DQ1", "DQ2", "DQ3", "DQ4", "DQ5", "DQ6", "DQ7", "DQ8", "DQ9", "DQ10", "DQ11", "DQ12",
-    "DQ13", "DQ14", "LVT", "LVU", "LVV",
+    "DQ1", "DQ2", "DQ3", "DQ4", "DQ5", "DQ6", "DQ7", "DQ8", "DQ9", "DQ10", "DQ11", "DQ12", "DQ13",
+    "DQ14", "LVT", "LVU", "LVV",
     /* the room cache test: its source imports the cache of CHAT, so the real BRF-LINKER
      * loads it with CHAT, CHATARR and CHATLIB and the same libraries (no build file of
      * the NDInsight repository does it: the order is the one of CHATCC:MODE with the test
      * program in front). tests/nd100-golden/CHATCTST.PROG is what the real linker made
      * from the real objects (114688 bytes), not a file of the chat authors */
     "CHATCTST+CHAT+CHATARR+CHATLIB%XMP-100-1-B02,INTRF1B,VTMR,VTMDATA,VTMARR,MON-CALL-1B-A00"
-    "%norun"
-};
+    "%norun"};
 /* THE DESIGNED PROBES of docs/be-nd100/byte-rules.md: each one settles a rule of the
  * register memory (RG) or of the lists of address words (PL, PS, PJ, PT, PZ, PD, PF, PX),
  * and is the regression test for it. They are compared at OBJECT level here (step 2 of
@@ -294,29 +291,26 @@ static const char *const must[] = {
  * level too when E2E100_LOAD_ALL is set in the environment: 38 more probes are 76 more
  * loads, some minutes in one boot. */
 static const char *const must_object[] = {
-    "RG01", "RG02", "RG03", "RG04", "RG05", "RG06", "RG07", "RG08", "RG10",
-    "PL01", "PS116", "PS117", "PS118", "PS119", "PS120", "PS121", "PS123",
-    "PJ120", "PJ121", "PJ122", "PJ123", "PD01", "PF01", "PX1",
-    "PT1", "PT2", "PT3", "PT4", "PT5", "PT6", "PT7", "PT8", "PT9",
-    "PZ1", "PZ2", "PZ3", "PZ4",
+    "RG01", "RG02", "RG03", "RG04", "RG05", "RG06", "RG07", "RG08", "RG10", "PL01", "PS116",
+    "PS117", "PS118", "PS119", "PS120", "PS121", "PS123", "PJ120", "PJ121", "PJ122", "PJ123",
+    "PD01", "PF01", "PX1", "PT1", "PT2", "PT3", "PT4", "PT5", "PT6", "PT7", "PT8", "PT9", "PZ1",
+    "PZ2", "PZ3", "PZ4",
     /* round two (byte-rules.md 1.9 - 1.13, 2.7): words of the frame in A and T (RL), X
      * and FREES (RX), the STZ memory (RZ), the register forms and "v + v" (RC, RG09), a
      * list in the middle of a routine behind RETURN and IF (PR), the list that held only
      * the word of a short jump and the jump of exactly 127 words (PE, PT10) */
-    "RG09", "RL01", "RL02", "RL03", "RL04", "RL05", "RL06", "RX01", "RX02",
-    "RC01", "RC02", "RZ01", "PR1", "PR2", "PR3", "PR4", "PR5", "PE1", "PE2", "PT10",
+    "RG09", "RL01", "RL02", "RL03", "RL04", "RL05", "RL06", "RX01", "RX02", "RC01", "RC02", "RZ01",
+    "PR1", "PR2", "PR3", "PR4", "PR5", "PE1", "PE2", "PT10",
     /* round five (docs/be-nd100/long-patterns.md 12; emit100_regs.inc P5): the list in front of a
      * relation between 32-bit values - its first skip 117 to 123 words past the oldest
      * word of the list, for < (QA), = (QB), >< (QC), < 0 (QD), = 0 (QE), >< 0 (QF) and
      * >= (QG); a list whose oldest word is a constant pair or has one behind it, against
      * a single constant in the same places (QP1 - QP4) */
-    "QA117", "QA118", "QA119", "QA120", "QA121", "QA122",
-    "QB117", "QB118", "QB119", "QB120", "QB121", "QB122", "QB123",
-    "QC118", "QC119", "QC120", "QC121", "QC122",
-    "QD117", "QD118", "QD119", "QD120", "QD121", "QD122", "QD123",
-    "QE118", "QE119", "QE120", "QE121", "QE122", "QE123",
-    "QF117", "QF118", "QF120", "QF121", "QF122", "QF123",
-    "QG118", "QG119", "QP1", "QP2", "QP3", "QP4",
+    "QA117", "QA118", "QA119", "QA120", "QA121", "QA122", "QB117", "QB118", "QB119", "QB120",
+    "QB121", "QB122", "QB123", "QC118", "QC119", "QC120", "QC121", "QC122", "QD117", "QD118",
+    "QD119", "QD120", "QD121", "QD122", "QD123", "QE118", "QE119", "QE120", "QE121", "QE122",
+    "QE123", "QF117", "QF118", "QF120", "QF121", "QF122", "QF123", "QG118", "QG119", "QP1", "QP2",
+    "QP3", "QP4",
     /* round six. Arithmetic between constants is worked out by the compiler, in 32 bits
      * (BUGS.md nd100 D22; src/fe/fold100.inc; docs/be-nd100/const-patterns.md; the
      * probes are made by tools/oracle/genkg100.py): + - * / MOD (KG1), a divisor of 0
@@ -327,8 +321,8 @@ static const char *const must_object[] = {
      * -2147483648) is on no list: the real compiler never finishes on it.
      * The highest index of an array argument has one word of a list per array (PW1), also
      * behind a list (PW2): bound_word in emit100.c, BUGS.md nd100 D24 */
-    "KG1", "KG2", "KG3", "KG4", "KG5", "KG6", "KG7", "KG8", "KG9", "KGA", "KGB", "KGC",
-    "KGD", "KGE", "KGH", "KGI", "PW1", "PW2",
+    "KG1", "KG2", "KG3", "KG4", "KG5", "KG6", "KG7", "KG8", "KG9", "KGA", "KGB", "KGC", "KGD",
+    "KGE", "KGH", "KGI", "PW1", "PW2",
     /* round twelve, the edges of the rules of round eleven (BUGS.md nd100 D43;
      * docs/be-nd100/byte-rules.md section 7; tools/oracle/probes100/genp13.py makes every
      * probe, and each family there is a scan of one number, of which the edge and one value
@@ -341,13 +335,10 @@ static const char *const must_object[] = {
      * every operator; EE: OUTPUT of a part with two bounds; EF: a relation with the right
      * side in A and an element on the left (rel_left_elem); EN: D2, a routine behind the
      * main program, data-elements declared behind it, values of two words */
-    "EA08", "EA09", "EA10", "EB06", "EB07", "EK27", "EK28", "EK90", "EK91",
-    "EO1", "EO2", "EO3", "EO4",
-    "EC1", "EC2", "EC3", "EC4", "EC5", "EC6+EC7",
-    "ED1", "ED2", "ED3", "ED4", "ED5", "ED6", "ED7", "ED8", "ED9", "EDA",
-    "EE1", "EE2", "EE3", "EE4", "EE5",
-    "EF1", "EF2", "EF3", "EF4", "EF5", "EF6", "EF7",
-    "EN1", "EN4", "EN5", "EN6", "EN7",
+    "EA08", "EA09", "EA10", "EB06", "EB07", "EK27", "EK28", "EK90", "EK91", "EO1", "EO2", "EO3",
+    "EO4", "EC1", "EC2", "EC3", "EC4", "EC5", "EC6+EC7", "ED1", "ED2", "ED3", "ED4", "ED5", "ED6",
+    "ED7", "ED8", "ED9", "EDA", "EE1", "EE2", "EE3", "EE4", "EE5", "EF1", "EF2", "EF3", "EF4",
+    "EF5", "EF6", "EF7", "EN1", "EN4", "EN5", "EN6", "EN7",
     /* D30: the constant 0 beside a value of two bytes (INTEGER2): words on the ND-100 */
     "NW30",
     /* D41: CASE on an enumeration with a group for every value and no ELSE, of a data-element
@@ -367,9 +358,8 @@ static const char *const must_object[] = {
      * and without parameters (NP1, NP3, NP8); INISTACK in a routine, with parameters and an
      * in-value (NI1 to NI4); IND(p).component and a component of what a pointer component
      * points at (DP2 to DP8, BUGS.md nd100 D16) */
-    "NA1", "NA2", "NA3", "NA4", "NA5", "NA6", "NA7", "NA8", "NA9", "NAA", "NAB", "NAC",
-    "NAD", "NAE", "NAG", "NAM", "NAN", "NAO", "NAP",
-    "NP1", "NP3", "NP8", "NI1", "NI2", "NI3", "NI4",
+    "NA1", "NA2", "NA3", "NA4", "NA5", "NA6", "NA7", "NA8", "NA9", "NAA", "NAB", "NAC", "NAD",
+    "NAE", "NAG", "NAM", "NAN", "NAO", "NAP", "NP1", "NP3", "NP8", "NI1", "NI2", "NI3", "NI4",
     "DP2", "DP3", "DP4", "DP5", "DP6", "DP7", "DP8",
     /* the layout row of src/fe/layout.inc: the size of sets (LY1, LY5), pointers to arrays
      * (LY2), REAL arrays and record components (LY3, LY4), a record ARRAY PACKED (LY4); the
@@ -404,7 +394,7 @@ static const char *const must_object[] = {
  * BYTES element. PLANC-100 F loads the dividend again behind the LBYT, over the sign word
  * the widening left in A: "x / sb(i)" prints 3 for 70 / 67. Ours keeps the widened A in a
  * word (emit100_pair.inc) and prints tests/oracle100/ELA.manual. */
-static const char *const open_object[] = { "RC03", "KGJ", "ELA" };
+static const char *const open_object[] = {"RC03", "KGJ", "ELA"};
 /* REAL PROGRAMS, compared at object level only, also with E2E100_LOAD_ALL: a module
  * without a main program that is no part of a probe program has nothing to be loaded
  * with. CHATLIB is the library module of the chat system (the NDInsight repository,
@@ -421,32 +411,36 @@ static const char *const open_object[] = { "RC03", "KGJ", "ELA" };
 /* CHATCTST (round ten; BUGS.md nd100 D13, closed for it) is the room cache test: twelve BYTES
  * declared in the main program and passed as arguments; the real object word for word.
  * Since round eleven it is loaded with CHAT, CHATARR and CHATLIB (a probe of `must`). */
-static const char *const object_only[] = { "CHATLIB", "CHATARR", "CHATKT", "CHATVT" };
+static const char *const object_only[] = {"CHATLIB", "CHATARR", "CHATKT", "CHATVT"};
 /* REAL PROGRAMS THAT COMPILE AND ARE NOT YET THE REAL OBJECT, each with its BUGS.md entry
  * (open_cause below). They are compared as objects like object_only; the test prints
  * the first difference, never counts one as passed, and FAILS when one starts to match -
  * it then belongs in object_only. None at the moment: since round nine the chat server,
  * the monitor program and the test program are the real object and program file and
  * stand in `must` (loaded, not started). The list keeps its place for the next one. */
-static const char *const open_object_only[] = { NULL };
+static const char *const open_object_only[] = {NULL};
 /* CHAT, the chat client, was on this list in round ten (BUGS.md nd100 D42, 25969 words
  * against 25968, five places); in round eleven it became the real object and is a probe of
  * `must` above, loaded with the real BRF-LINKER. */
 /* Probes that run right and are not yet the real compiler's bytes, each with its
  * BUGS.md entry (open_cause below). */
-static const char *const open_d1[] = {
-    /* none open for D1 at the moment. The NULL ends the list. */
-    NULL
-};
+static const char *const open_d1[] = {/* none open for D1 at the moment. The NULL ends the list. */
+                                      NULL};
 /* The BUGS.md entry of a probe of the open list that is open for another cause than D1. */
 static const char *open_cause(const char *name)
 {
     if (strcmp(name, "RC03") == 0)
+    {
         return "D12";
+    }
     if (strcmp(name, "KGJ") == 0)
+    {
         return "D25";
+    }
     if (strcmp(name, "ELA") == 0)
+    {
         return "D26";
+    }
     return "D1";
 }
 /* room for this many probes in the tables of main() */
@@ -458,7 +452,8 @@ static int run(const char *fmt, const char *a, const char *b, const char *c, con
      * main): a command that was cut off ended in "Unterminated quoted string" when the
      * probes became more than about 200 */
     static char cmd[140000];
-    if (snprintf(cmd, sizeof cmd, fmt, a, b, c, d) >= (int)sizeof cmd) {
+    if (snprintf(cmd, sizeof cmd, fmt, a, b, c, d) >= (int)sizeof cmd)
+    {
         puts("e2e_nd100: FAILED - a command longer than its buffer (run() in e2e_nd100.c)");
         return 1;
     }
@@ -467,24 +462,33 @@ static int run(const char *fmt, const char *a, const char *b, const char *c, con
 
 static unsigned char *slurp(const char *dir, const char *name, const char *ext, size_t *len)
 {
-    char           path[1024];
-    FILE          *f;
+    char path[1024];
+    FILE *f;
     unsigned char *buf = (unsigned char *)malloc(1u << 18);
-    size_t         i;
+    size_t i;
 
     /* a probe of open_object (a written difference) is compared with what the manual
      * says it prints, NAME.manual, not with what the real compiler's program printed */
     if (strcmp(ext, ".out") == 0)
+    {
         for (i = 0; i < sizeof open_object / sizeof open_object[0]; i++)
+        {
             if (strcmp(name, open_object[i]) == 0)
+            {
                 ext = ".manual";
+            }
+        }
+    }
 
     snprintf(path, sizeof path, "%s/%s%s", dir, name, ext);
     f = fopen(path, "rb");
-    if (f == NULL || buf == NULL) {
+    if (f == NULL || buf == NULL)
+    {
         free(buf);
         if (f)
+        {
             fclose(f);
+        }
         return NULL;
     }
     *len = fread(buf, 1, 1u << 18, f);
@@ -520,25 +524,27 @@ static unsigned char *slurp(const char *dir, const char *name, const char *ext, 
  * Length: the file made by BRF-LINKER is 512 + 2 * (bank-1 last - first + 1) bytes rounded
  * up to a multiple of 2048 in 373 of 373 files (review fact 2).
  */
-enum prog_header_word {
-    PROG_WORD_START          = 0,  /* start address                                        */
-    PROG_WORD_RESTART        = 1,  /* restart address                                      */
-    PROG_WORD_BANK1_FIRST    = 2,  /* first address of bank 1                              */
-    PROG_WORD_BANK1_LAST     = 3,  /* last address of bank 1: the "upper address" below    */
-    PROG_WORD_BANK2_FIRST    = 4,  /* bank 2 first; 177777 when there is none, then word 5 is 0 */
-    PROG_WORD_BANK2_LAST     = 5,
-    PROG_WORD_UNKNOWN        = 6,  /* not understood; 0 in 53 of 54 files (doc bug 6)      */
-    PROG_WORD_DATA_COPY_LAST = 7   /* last word of the data-bank copy at 40000H; 0 if none */
+enum prog_header_word
+{
+    PROG_WORD_START = 0,       /* start address                                        */
+    PROG_WORD_RESTART = 1,     /* restart address                                      */
+    PROG_WORD_BANK1_FIRST = 2, /* first address of bank 1                              */
+    PROG_WORD_BANK1_LAST = 3,  /* last address of bank 1: the "upper address" below    */
+    PROG_WORD_BANK2_FIRST = 4, /* bank 2 first; 177777 when there is none, then word 5 is 0 */
+    PROG_WORD_BANK2_LAST = 5,
+    PROG_WORD_UNKNOWN = 6,       /* not understood; 0 in 53 of 54 files (doc bug 6)      */
+    PROG_WORD_DATA_COPY_LAST = 7 /* last word of the data-bank copy at 40000H; 0 if none */
 };
-enum prog_layout {
-    PROG_HEADER_BYTES   = 512,     /* 200H: the image starts here                          */
-    PROG_BANK2_AT       = 0x20000, /* byte offset of bank 2                                */
-    PROG_DATA_COPY_AT   = 0x40000, /* byte offset of the data-bank copy                    */
-    PROG_WORD_BYTES     = 2
+enum prog_layout
+{
+    PROG_HEADER_BYTES = 512,     /* 200H: the image starts here                          */
+    PROG_BANK2_AT = 0x20000,     /* byte offset of bank 2                                */
+    PROG_DATA_COPY_AT = 0x40000, /* byte offset of the data-bank copy                    */
+    PROG_WORD_BYTES = 2
 };
 
 /* The bytes of header word `w` (0 to 7) as one number, high byte first. */
-#define PROG_HEADER_WORD(file, w) \
+#define PROG_HEADER_WORD(file, w)                                                                  \
     ((((size_t)(file)[(w) * PROG_WORD_BYTES]) << 8) | (file)[(w) * PROG_WORD_BYTES + 1])
 
 /* 1 if the two program files have the same header and the same program words. */
@@ -546,31 +552,44 @@ static int same_prog(const unsigned char *a, size_t na, const unsigned char *b, 
                      char *why, size_t why_size)
 {
     size_t upper, end, i;
-    if (na < PROG_HEADER_BYTES || nb < PROG_HEADER_BYTES) {
+    if (na < PROG_HEADER_BYTES || nb < PROG_HEADER_BYTES)
+    {
         snprintf(why, why_size, "a program file shorter than its header");
         return 0;
     }
     for (i = 0; i < PROG_HEADER_BYTES; i++)
-        if (a[i] != b[i]) {
-            snprintf(why, why_size, "header byte %lu: %02X, the real one %02X",
-                     (unsigned long)i, a[i], b[i]);
+    {
+        if (a[i] != b[i])
+        {
+            snprintf(why, why_size, "header byte %lu: %02X, the real one %02X", (unsigned long)i,
+                     a[i], b[i]);
             return 0;
         }
-    upper = PROG_HEADER_WORD(a, PROG_WORD_BANK1_LAST);   /* header word 3: the last address used */
+    }
+    upper = PROG_HEADER_WORD(a, PROG_WORD_BANK1_LAST); /* header word 3: the last address used */
     end = PROG_HEADER_BYTES + PROG_WORD_BYTES * (upper + 1);
-    if (end > na || end > nb) {
+    if (end > na || end > nb)
+    {
         snprintf(why, why_size, "a program file shorter than its upper address says");
         return 0;
     }
     for (i = PROG_HEADER_BYTES; i < end; i++)
-        if (a[i] != b[i]) {
-            snprintf(why, why_size, "word %lo differs", (unsigned long)((i - PROG_HEADER_BYTES) / PROG_WORD_BYTES));
+    {
+        if (a[i] != b[i])
+        {
+            snprintf(why, why_size, "word %lo differs",
+                     (unsigned long)((i - PROG_HEADER_BYTES) / PROG_WORD_BYTES));
             return 0;
         }
+    }
     return 1;
 }
 
-typedef struct { int built, brf_same, ran, output_same, prog_same; char note[400]; } result;
+typedef struct
+{
+    int built, brf_same, ran, output_same, prog_same;
+    char note[400];
+} result;
 
 /* The modules of a probe: "MA1+MA2" has two, "HELLO" one. module_of copies module k into
  * `out` (64 bytes) and returns 1, or returns 0 behind the last.
@@ -581,10 +600,13 @@ typedef struct { int built, brf_same, ran, output_same, prog_same; char note[400
 static int module_of(const char *probe, int k, char *out)
 {
     const char *p = probe, *lib = strchr(probe, '%');
-    while (k-- > 0) {
+    while (k-- > 0)
+    {
         p = strchr(p, '+');
         if (p == NULL || (lib != NULL && p > lib))
+        {
             return 0;
+        }
         p++;
     }
     snprintf(out, 64, "%.*s", (int)strcspn(p, "+%"), p);
@@ -601,10 +623,10 @@ static const char *libs_of(const char *probe)
 
 static void build_module(const char *name, const char *as, result *r)
 {
-    char           why[300] = "";
+    char why[300] = "";
     unsigned char *ours, *real;
-    size_t         no = 0, nr = 0;
-    brf_image      io, ir;
+    size_t no = 0, nr = 0;
+    brf_image io, ir;
 
     r->built = 0;
     r->brf_same = 0;
@@ -612,23 +634,29 @@ static void build_module(const char *name, const char *as, result *r)
      * tests/corpus/ndinsight; $INCLUDE files come from tests/corpus/include */
     if (run("src=\"" E2E100_PROBE_DIR "/%s.PLNC\"; test -f \"$src\" || src=\"" E2E100_CHAT_DIR
             "/%s.PLNC\"; \"" E2E100_PLANCC "\" --target 100 -I \"" E2E100_INCLUDE_DIR
-            "\" \"$src\" -o \"" E2E100_WORK_DIR "/%s.s\" 2> \"" E2E100_WORK_DIR
-            "/%s.planc.log\"", name, name, name, name) != 0) {
+            "\" \"$src\" -o \"" E2E100_WORK_DIR "/%s.s\" 2> \"" E2E100_WORK_DIR "/%s.planc.log\"",
+            name, name, name, name) != 0)
+    {
         snprintf(r->note, sizeof r->note, "planc refused it (see %s.planc.log)", name);
         return;
     }
-    if (run("\"%s\" -u -o \"" E2E100_WORK_DIR "/%s.o\" \"" E2E100_WORK_DIR "/%s.s\" > \""
-            E2E100_WORK_DIR "/%s.as.log\" 2>&1", as, name, name, name) != 0) {
+    if (run("\"%s\" -u -o \"" E2E100_WORK_DIR "/%s.o\" \"" E2E100_WORK_DIR
+            "/%s.s\" > \"" E2E100_WORK_DIR "/%s.as.log\" 2>&1",
+            as, name, name, name) != 0)
+    {
         snprintf(r->note, sizeof r->note, "nd100-as failed (see %s.as.log)", name);
         return;
     }
     if (run("\"" E2E100_AOUT2BRF "\" \"" E2E100_WORK_DIR "/%s.o\" -o \"" E2E100_WORK_DIR
-            "/O%s.BRF\" 2> \"" E2E100_WORK_DIR "/%s.brf.log\"", name, name, name, NULL) != 0) {
+            "/O%s.BRF\" 2> \"" E2E100_WORK_DIR "/%s.brf.log\"",
+            name, name, name, NULL) != 0)
+    {
         snprintf(r->note, sizeof r->note, "aout2brf failed (see %s.brf.log)", name);
         return;
     }
-    if (run("cp \"" E2E100_GOLDEN_DIR "/%s.BRF\" \"" E2E100_WORK_DIR "/R%s.BRF\"",
-            name, name, NULL, NULL) != 0) {
+    if (run("cp \"" E2E100_GOLDEN_DIR "/%s.BRF\" \"" E2E100_WORK_DIR "/R%s.BRF\"", name, name, NULL,
+            NULL) != 0)
+    {
         snprintf(r->note, sizeof r->note, "no golden object tests/nd100-golden/%s.BRF", name);
         return;
     }
@@ -640,15 +668,19 @@ static void build_module(const char *name, const char *as, result *r)
         ours = slurp(E2E100_WORK_DIR, oname, ".BRF", &no);
     }
     real = slurp(E2E100_GOLDEN_DIR, name, ".BRF", &nr);
-    if (ours && real && brf_load_image(ours, no, &io, why, sizeof why) == 0) {
-        if (brf_load_image(real, nr, &ir, why, sizeof why) == 0) {
+    if (ours && real && brf_load_image(ours, no, &io, why, sizeof why) == 0)
+    {
+        if (brf_load_image(real, nr, &ir, why, sizeof why) == 0)
+        {
             r->brf_same = brf_same_image(&io, &ir, why, sizeof why);
             brf_free_image(&ir);
         }
         brf_free_image(&io);
     }
     if (!r->brf_same)
+    {
         snprintf(r->note, sizeof r->note, "object of %s: %s", name, why);
+    }
     free(ours);
     free(real);
 }
@@ -657,14 +689,18 @@ static void build_module(const char *name, const char *as, result *r)
 static void build(const char *probe, const char *as, result *r)
 {
     char mod[64];
-    int  k, built = 1, same = 1;
-    for (k = 0; module_of(probe, k, mod); k++) {
+    int k, built = 1, same = 1;
+    for (k = 0; module_of(probe, k, mod); k++)
+    {
         result one;
         memset(&one, 0, sizeof one);
         build_module(mod, as, &one);
-        if (!one.built || !one.brf_same) {
-            if (built && same)                  /* the first fault is the one reported */
+        if (!one.built || !one.brf_same)
+        {
+            if (built && same) /* the first fault is the one reported */
+            {
                 snprintf(r->note, sizeof r->note, "%s", one.note);
+            }
             built = built && one.built;
             same = same && one.brf_same;
         }
@@ -675,11 +711,11 @@ static void build(const char *probe, const char *as, result *r)
 
 static void check_run(const char *probe, result *r)
 {
-    char           dir[1024], oname[80], rname[80], why[300] = "", name[64];
+    char dir[1024], oname[80], rname[80], why[300] = "", name[64];
     unsigned char *out, *want, *po, *pr, *pg;
-    size_t         nout = 0, nwant = 0, npo = 0, npr = 0, npg = 0;
+    size_t nout = 0, nwant = 0, npo = 0, npr = 0, npg = 0;
 
-    (void)module_of(probe, 0, name);    /* the program has the name of its first module */
+    (void)module_of(probe, 0, name); /* the program has the name of its first module */
     snprintf(oname, sizeof oname, "O%s", name);
     snprintf(rname, sizeof rname, "R%s", name);
     snprintf(dir, sizeof dir, "%s/run/%s", E2E100_WORK_DIR, oname);
@@ -688,7 +724,8 @@ static void check_run(const char *probe, result *r)
     r->ran = out != NULL;
     r->output_same = out && want && nout == nwant && memcmp(out, want, nout) == 0;
     po = slurp(dir, oname, ".PROG", &npo);
-    if (strstr(probe, "%norun") != NULL) {
+    if (strstr(probe, "%norun") != NULL)
+    {
         /* a program that is loaded and not started: it has no output; what counts is that
          * the program file was made (the oracle's own "load: ok") */
         r->ran = po != NULL;
@@ -697,28 +734,47 @@ static void check_run(const char *probe, result *r)
     snprintf(dir, sizeof dir, "%s/run/%s", E2E100_WORK_DIR, rname);
     pr = slurp(dir, rname, ".PROG", &npr);
     pg = slurp(E2E100_GOLDEN_DIR, name, ".PROG", &npg);
-    if (po && pr && pg) {
+    if (po && pr && pg)
+    {
         /* the real object, loaded now, must give the checked-in real program file */
-        if (!same_prog(pr, npr, pg, npg, why, sizeof why)) {
+        if (!same_prog(pr, npr, pg, npg, why, sizeof why))
+        {
             char keep[300];
             snprintf(keep, sizeof keep, "%s", why);
-            snprintf(r->note, sizeof r->note, "the real object no longer gives the "
-                     "checked-in program file: %s", keep);
+            snprintf(r->note, sizeof r->note,
+                     "the real object no longer gives the "
+                     "checked-in program file: %s",
+                     keep);
             r->ran = 0;
-        } else {
+        }
+        else
+        {
             r->prog_same = same_prog(po, npo, pr, npr, why, sizeof why);
             if (!r->prog_same && r->brf_same)
+            {
                 snprintf(r->note, sizeof r->note, "program file: %s", why);
+            }
         }
-    } else if (r->ran)
-        snprintf(r->note, sizeof r->note, "a program file is missing (ours, the real "
-                 "object's, or tests/nd100-golden/%s.PROG)", name);
+    }
+    else if (r->ran)
+    {
+        snprintf(r->note, sizeof r->note,
+                 "a program file is missing (ours, the real "
+                 "object's, or tests/nd100-golden/%s.PROG)",
+                 name);
+    }
     if (r->ran && !r->output_same)
+    {
         snprintf(r->note, sizeof r->note, "it does not print what the real program printed");
-    free(out); free(want); free(po); free(pr); free(pg);
+    }
+    free(out);
+    free(want);
+    free(po);
+    free(pr);
+    free(pg);
 }
 
-static int load_all;    /* E2E100_LOAD_ALL is set: the designed probes are loaded too */
+static int load_all; /* E2E100_LOAD_ALL is set: the designed probes are loaded too */
 
 /*
  * AT MOST THIS MANY OBJECTS GO INTO ONE BOOT OF SINTRAN.
@@ -740,7 +796,9 @@ static int load_all;    /* E2E100_LOAD_ALL is set: the designed probes are loade
 static int run_session(const char *list)
 {
     if (list[0] == 0)
+    {
         return 0;
+    }
     return run("ORACLE_NO_LISTS=1 bash \"" E2E100_SCRIPT "\" --batch \"" E2E100_WORK_DIR
                "/run\"%s >> \"" E2E100_WORK_DIR "/session.log\" 2>&1; test $? -ne 2",
                list, NULL, NULL, NULL);
@@ -754,82 +812,112 @@ static const char *loaded_probe(size_t i, int *is_open)
     size_t nobj = load_all ? sizeof must_object / sizeof must_object[0] : 0;
     size_t nopn = load_all ? sizeof open_object / sizeof open_object[0] : 0;
     while (nopen > 0 && open_d1[nopen - 1] == NULL)
-        nopen--;                        /* the NULL that ends the list */
+    {
+        nopen--; /* the NULL that ends the list */
+    }
     *is_open = i >= nmust + nobj;
     if (i < nmust)
+    {
         return must[i];
+    }
     if (i < nmust + nobj)
+    {
         return must_object[i - nmust];
+    }
     if (i < nmust + nobj + nopen)
+    {
         return open_d1[i - nmust - nobj];
+    }
     if (i < nmust + nobj + nopen + nopn)
+    {
         return open_object[i - nmust - nobj - nopen];
+    }
     return NULL;
 }
 
 int main(void)
 {
     const char *as = getenv("ND100_AS");
-    size_t      i, total = 0;
-    int         is_open = 0;
-    result      res[MAX_PROBES];
-    static char list[120000] = "";  /* two paths for every module of every probe */
-    int         in_list = 0, session_failed = 0;    /* objects in `list`; SESSION_MAX */
-    int         failed = 0, matched = 0, still_open = 0;
+    size_t i, total = 0;
+    int is_open = 0;
+    result res[MAX_PROBES];
+    static char list[120000] = "";       /* two paths for every module of every probe */
+    int in_list = 0, session_failed = 0; /* objects in `list`; SESSION_MAX */
+    int failed = 0, matched = 0, still_open = 0;
 
     if (as == NULL || as[0] == 0)
+    {
         as = "nd100-as";
-    if (getenv("ND100X") == NULL || getenv("ND100_IMAGE") == NULL) {
+    }
+    if (getenv("ND100X") == NULL || getenv("ND100_IMAGE") == NULL)
+    {
         puts("e2e_nd100: NOT RUN - set ND100X (the nd100x binary) and ND100_IMAGE (a pack "
              "image with SINTRAN, BRF-LINKER-C01 and PLANC-1BANK-F00; "
              "tools/oracle/README-ND100.md)");
         return NOT_RUN;
     }
     if (run("command -v \"%s\" > /dev/null 2>&1 && command -v bash > /dev/null 2>&1 && "
-            "command -v \"${NDTOOL:-ndtool}\" > /dev/null 2>&1", as, NULL, NULL, NULL) != 0) {
+            "command -v \"${NDTOOL:-ndtool}\" > /dev/null 2>&1",
+            as, NULL, NULL, NULL) != 0)
+    {
         puts("e2e_nd100: NOT RUN - nd100-as (ND100_AS), ndtool (NDTOOL) or bash was not found");
         return NOT_RUN;
     }
     load_all = getenv("E2E100_LOAD_ALL") != NULL;
     while (loaded_probe(total, &is_open) != NULL)
+    {
         total++;
-    if (total > MAX_PROBES) {
+    }
+    if (total > MAX_PROBES)
+    {
         puts("e2e_nd100: FAILED - more probes than MAX_PROBES");
         return 1;
     }
     memset(res, 0, sizeof res);
     (void)run("rm -rf \"" E2E100_WORK_DIR "/run\" \"" E2E100_WORK_DIR "/session.log\" && "
-              "mkdir -p \"" E2E100_WORK_DIR "/run\"", NULL, NULL, NULL, NULL);
-    for (i = 0; i < total; i++) {
+              "mkdir -p \"" E2E100_WORK_DIR "/run\"",
+              NULL, NULL, NULL, NULL);
+    for (i = 0; i < total; i++)
+    {
         const char *name = loaded_probe(i, &is_open);
         build(name, as, &res[i]);
-        if (res[i].built) {
+        if (res[i].built)
+        {
             /* ours, then the real one; the modules of a program joined with "+" */
             char mod[64], nxt[64];
-            int  k, side, modules = 0;
+            int k, side, modules = 0;
             while (module_of(name, modules, mod))
+            {
                 modules++;
+            }
             /* a module that is in the session already (the chat library module is part of
              * the server and of the test program) would be a second source with the same
              * name: the oracle refuses that ("two sources with the name OCHATLIB"), so
              * such a program starts a new boot */
             int clash = 0;
-            for (k = 0; module_of(name, k, mod); k++) {
+            for (k = 0; module_of(name, k, mod); k++)
+            {
                 char key[80];
                 snprintf(key, sizeof key, "/O%s.BRF", mod);
                 if (strstr(list, key) != NULL)
+                {
                     clash = 1;
+                }
             }
-            if (in_list + 2 * modules > SESSION_MAX || clash) {
+            if (in_list + 2 * modules > SESSION_MAX || clash)
+            {
                 session_failed |= run_session(list) != 0;
                 list[0] = 0;
                 in_list = 0;
             }
             in_list += 2 * modules;
             for (side = 0; side < 2; side++)
-                for (k = 0; module_of(name, k, mod); k++) {
+            {
+                for (k = 0; module_of(name, k, mod); k++)
+                {
                     size_t n = strlen(list);
-                    if (n + 400 > sizeof list) {
+                    if (n + 400 > sizeof list)
+                    {
                         puts("e2e_nd100: FAILED - more objects than the list of the "
                              "session has room for (`list` in e2e_nd100.c)");
                         return 1;
@@ -839,105 +927,147 @@ int main(void)
                              module_of(name, k + 1, nxt) ? "" : libs_of(name),
                              module_of(name, k + 1, nxt) ? "" : "\"");
                 }
+            }
         }
     }
     /* the last boot (the only one of a run without E2E100_LOAD_ALL: SESSION_MAX) */
     session_failed |= run_session(list) != 0;
-    if (session_failed) {
+    if (session_failed)
+    {
         puts("e2e_nd100: FAILED - the session with the real BRF-LINKER could not be run "
              "(see session.log in the work directory)");
         return 1;
     }
-    for (i = 0; i < total; i++) {
+    for (i = 0; i < total; i++)
+    {
         const char *name = loaded_probe(i, &is_open);
-        result     *r = &res[i];
-        int         same;
+        result *r = &res[i];
+        int same;
         if (r->built)
+        {
             check_run(name, r);
+        }
         same = r->brf_same && r->prog_same;
-        if (!r->built || !r->ran || !r->output_same) {
+        if (!r->built || !r->ran || !r->output_same)
+        {
             printf("FAIL  %-8s %s\n", name, r->note);
             failed++;
-        } else if (!is_open && !same) {
+        }
+        else if (!is_open && !same)
+        {
             printf("FAIL  %-8s runs and prints the right text, but: %s\n", name, r->note);
             failed++;
-        } else if (is_open && same) {
+        }
+        else if (is_open && same)
+        {
             printf("FAIL  %-8s is on the open list and now matches the real object and "
-                   "program file: move it to the must list\n", name);
+                   "program file: move it to the must list\n",
+                   name);
             failed++;
-        } else if (is_open) {
+        }
+        else if (is_open)
+        {
             printf("open  %-8s runs and prints the right text; object %s, program file %s "
-                   "(BUGS.md nd100 %s)\n", name, r->brf_same ? "same" : "differs",
-                   r->prog_same ? "same" : "differs", open_cause(name));
+                   "(BUGS.md nd100 %s)\n",
+                   name, r->brf_same ? "same" : "differs", r->prog_same ? "same" : "differs",
+                   open_cause(name));
             still_open++;
-        } else {
+        }
+        else
+        {
             printf("ok    %-8s object and program file are the real compiler's, byte for "
-                   "byte; prints the same\n", name);
+                   "byte; prints the same\n",
+                   name);
             matched++;
         }
     }
     /* the designed probes at object level (those not loaded above) */
-    if (!load_all) {
+    if (!load_all)
+    {
         size_t nobj = sizeof must_object / sizeof must_object[0];
         size_t nopn = sizeof open_object / sizeof open_object[0];
-        int    same_objects = 0, open_objects = 0;
-        for (i = 0; i < nobj + nopn; i++) {
+        int same_objects = 0, open_objects = 0;
+        for (i = 0; i < nobj + nopn; i++)
+        {
             const char *name = i < nobj ? must_object[i] : open_object[i - nobj];
-            result      r;
+            result r;
             memset(&r, 0, sizeof r);
             build(name, as, &r);
-            if (!r.built || (i < nobj && !r.brf_same)) {
+            if (!r.built || (i < nobj && !r.brf_same))
+            {
                 printf("FAIL  %-8s %s\n", name, r.note);
                 failed++;
-            } else if (i >= nobj && r.brf_same) {
+            }
+            else if (i >= nobj && r.brf_same)
+            {
                 printf("FAIL  %-8s is on the open list and its object now matches the real "
-                       "one: move it to must_object\n", name);
+                       "one: move it to must_object\n",
+                       name);
                 failed++;
-            } else if (i >= nobj) {
-                printf("open  %-8s object differs (BUGS.md nd100 %s)\n", name,
-                       open_cause(name));
+            }
+            else if (i >= nobj)
+            {
+                printf("open  %-8s object differs (BUGS.md nd100 %s)\n", name, open_cause(name));
                 open_objects++;
-            } else
+            }
+            else
+            {
                 same_objects++;
+            }
         }
         printf("e2e_nd100: %d of %lu designed probes have the real compiler's object (not "
-               "loaded: set E2E100_LOAD_ALL for that); %d open\n", same_objects,
-               (unsigned long)nobj, open_objects);
+               "loaded: set E2E100_LOAD_ALL for that); %d open\n",
+               same_objects, (unsigned long)nobj, open_objects);
     }
     /* the real programs that are only compared as objects (object_only) */
-    for (i = 0; i < sizeof object_only / sizeof object_only[0]; i++) {
+    for (i = 0; i < sizeof object_only / sizeof object_only[0]; i++)
+    {
         result r;
         memset(&r, 0, sizeof r);
         build(object_only[i], as, &r);
-        if (!r.built || !r.brf_same) {
+        if (!r.built || !r.brf_same)
+        {
             printf("FAIL  %-8s %s\n", object_only[i], r.note);
             failed++;
-        } else
+        }
+        else
+        {
             printf("ok    %-8s object is the real compiler's, word for word (compared as "
-                   "an object: not loaded)\n", object_only[i]);
+                   "an object: not loaded)\n",
+                   object_only[i]);
+        }
     }
     /* the real programs that are open (open_object_only) */
-    for (i = 0; i < sizeof open_object_only / sizeof open_object_only[0]; i++) {
+    for (i = 0; i < sizeof open_object_only / sizeof open_object_only[0]; i++)
+    {
         result r;
         if (open_object_only[i] == NULL)
+        {
             continue;
+        }
         memset(&r, 0, sizeof r);
         build(open_object_only[i], as, &r);
-        if (!r.built) {
+        if (!r.built)
+        {
             printf("FAIL  %-8s %s\n", open_object_only[i], r.note);
             failed++;
-        } else if (r.brf_same) {
+        }
+        else if (r.brf_same)
+        {
             printf("FAIL  %-8s is on the open list and its object now matches the real "
-                   "one: move it to object_only\n", open_object_only[i]);
+                   "one: move it to object_only\n",
+                   open_object_only[i]);
             failed++;
-        } else {
-            printf("open  %-8s compiles; %s (BUGS.md nd100 %s)\n", open_object_only[i],
-                   r.note, open_cause(open_object_only[i]));
+        }
+        else
+        {
+            printf("open  %-8s compiles; %s (BUGS.md nd100 %s)\n", open_object_only[i], r.note,
+                   open_cause(open_object_only[i]));
             still_open++;
         }
     }
     printf("e2e_nd100: %d of %lu probes match the real object and program file; %d open "
-           "(not counted as passed); %d failed\n", matched, (unsigned long)total, still_open,
-           failed);
+           "(not counted as passed); %d failed\n",
+           matched, (unsigned long)total, still_open, failed);
     return failed ? 1 : 0;
 }

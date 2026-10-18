@@ -37,16 +37,21 @@ static int read_stdin(void *user)
 static int send_all(lsp_out *out)
 {
     size_t i;
-    int    ok = 1;
+    int ok = 1;
 
-    for (i = 0; i < out->n; i++) {
+    for (i = 0; i < out->n; i++)
+    {
         size_t n = strlen(out->v[i]);
         if (fprintf(stdout, "Content-Length: %lu\r\n\r\n", (unsigned long)n) < 0 ||
             fwrite(out->v[i], 1, n, stdout) != n)
+        {
             ok = 0;
+        }
     }
     if (fflush(stdout) != 0)
+    {
         ok = 0;
+    }
     lsp_out_free(out);
     return ok;
 }
@@ -54,10 +59,11 @@ static int send_all(lsp_out *out)
 int planc_lsp_serve(void)
 {
     lsp_server *server = lsp_server_new();
-    lsp_out     out;
-    int         status = 1;     /* the input ending without "exit" is not a clean end */
+    lsp_out out;
+    int status = 1; /* the input ending without "exit" is not a clean end */
 
-    if (server == NULL) {
+    if (server == NULL)
+    {
         fputs("planc --lsp: out of memory\n", stderr);
         return 1;
     }
@@ -68,23 +74,34 @@ int planc_lsp_serve(void)
     _setmode(_fileno(stdout), _O_BINARY);
 #endif
     lsp_out_init(&out);
-    for (;;) {
-        char       *body = NULL;
-        size_t      len = 0;
+    for (;;)
+    {
+        char *body = NULL;
+        size_t len = 0;
         const char *error = NULL;
-        int         got = lsp_read_frame(read_stdin, stdin, &body, &len, &error);
+        int got = lsp_read_frame(read_stdin, stdin, &body, &len, &error);
 
         if (got == LSP_FRAME_END)
+        {
             break;
+        }
         if (got == LSP_FRAME_BAD)
+        {
             lsp_bad_frame(server, error, &out);
+        }
         else
+        {
             lsp_handle(server, body, len, &out);
+        }
         free(body);
         if (!send_all(&out))
+        {
             break;
+        }
         if (lsp_wants_exit(server, &status))
+        {
             break;
+        }
     }
     lsp_out_free(&out);
     lsp_server_free(server);

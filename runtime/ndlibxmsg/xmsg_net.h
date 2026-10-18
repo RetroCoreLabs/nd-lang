@@ -13,7 +13,7 @@
 #include <stdint.h>
 
 typedef intptr_t xn_sock;
-#define XN_INVALID ((xn_sock)-1)
+#define XN_INVALID ((xn_sock) - 1)
 
 /* Starts the socket library (Winsock needs it; POSIX does nothing). 0 on success. */
 int xn_startup(void);

@@ -38,30 +38,32 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum {
+enum
+{
     MAX_BUFFERS = 64,
-    IDENT_BASE = 0x400,             /* a message identifier is a number that is never 0 */
+    IDENT_BASE = 0x400, /* a message identifier is a number that is never 0 */
     IDENT_STEP = 0x10,
     DEFAULT_TCP_PORT = XSRV_DEFAULT_TCP_PORT,
-    ARG_BASE = 20,                  /* B.24B: the first parameter of a routine          */
-    STATUS_FORMAT_ERROR = -1,       /* the buffer-formatting calls return -1 on an error
+    ARG_BASE = 20,            /* B.24B: the first parameter of a routine          */
+    STATUS_FORMAT_ERROR = -1, /* the buffer-formatting calls return -1 on an error
                                        (COSMOS-XMP-LIBRARY.md section 6)                */
     SEND_FLAG_MASK = XW_FLAG_WAIT | XW_FLAG_WAKE | XW_FLAG_SECURE
 };
 
-typedef struct {
+typedef struct
+{
     int used;
     uint8_t *data;
-    uint32_t capacity;              /* the size asked for in XMPFGET, or the length received */
-    uint32_t length;                /* bytes in the message                             */
-    uint32_t read_disp;             /* where XMPFREA with displacement -1 goes on        */
-    uint8_t type;                   /* enum xm_message_type of a received message, else 0 */
-    uint32_t sender;                /* the sender's magic number                        */
-    int32_t reason;                 /* a returned message: why                          */
+    uint32_t capacity;  /* the size asked for in XMPFGET, or the length received */
+    uint32_t length;    /* bytes in the message                             */
+    uint32_t read_disp; /* where XMPFREA with displacement -1 goes on        */
+    uint8_t type;       /* enum xm_message_type of a received message, else 0 */
+    uint32_t sender;    /* the sender's magic number                        */
+    int32_t reason;     /* a returned message: why                          */
 } buffer;
 
 static buffer buffers[MAX_BUFFERS];
-static int current = -1;            /* the task-current message, an index of buffers     */
+static int current = -1; /* the task-current message, an index of buffers     */
 static xcl *client;
 static int client_is_injected;
 
@@ -70,10 +72,14 @@ static int client_is_injected;
 static void drain_bells(void)
 {
     if (!client)
+    {
         return;
+    }
     xcl_drain(client);
     if (xcl_broken(client))
-        planc_term_watch(-1, NULL);     /* a dead descriptor would end every sleep       */
+    {
+        planc_term_watch(-1, NULL); /* a dead descriptor would end every sleep       */
+    }
 }
 
 /* The connection to ndxmsgd; made at the first call. NULL when nobody listens: the
@@ -81,16 +87,20 @@ static void drain_bells(void)
  * was not given (CHATSV.PLNC 7330). A server that starts later is found by the next call. */
 static xcl *connection(void)
 {
-    if (client && xcl_broken(client) && !client_is_injected) {
+    if (client && xcl_broken(client) && !client_is_injected)
+    {
         xcl_close(client);
         client = NULL;
     }
-    if (!client) {
+    if (!client)
+    {
         const char *text = getenv("PLANC_XMSG_PORT");
         unsigned long port = text && text[0] ? strtoul(text, NULL, 10) : DEFAULT_TCP_PORT;
         client = xcl_connect((uint16_t)port);
         if (client)
+        {
             planc_term_watch(xcl_fd(client), drain_bells);
+        }
     }
     return client;
 }
@@ -98,7 +108,8 @@ static xcl *connection(void)
 void xmp_use_client(xcl *c)
 {
     int i;
-    for (i = 0; i < MAX_BUFFERS; i++) {
+    for (i = 0; i < MAX_BUFFERS; i++)
+    {
         free(buffers[i].data);
         memset(&buffers[i], 0, sizeof buffers[i]);
     }
@@ -112,15 +123,26 @@ uint32_t xmp_buffers_in_use(void)
     uint32_t n = 0;
     int i;
     for (i = 0; i < MAX_BUFFERS; i++)
+    {
         n += buffers[i].used ? 1u : 0u;
+    }
     return n;
 }
 
 /* ---- the frame ----------------------------------------------------------------------- */
 
-static uint32_t frame_of(uint32_t pb) { return planc_ld4(pb + 8u); }
-static uint32_t arg(uint32_t r, unsigned i) { return planc_ld4(r + ARG_BASE + 4u * i); }
-static void set_arg(uint32_t r, unsigned i, uint32_t v) { planc_st4(r + ARG_BASE + 4u * i, v); }
+static uint32_t frame_of(uint32_t pb)
+{
+    return planc_ld4(pb + 8u);
+}
+static uint32_t arg(uint32_t r, unsigned i)
+{
+    return planc_ld4(r + ARG_BASE + 4u * i);
+}
+static void set_arg(uint32_t r, unsigned i, uint32_t v)
+{
+    planc_st4(r + ARG_BASE + 4u * i, v);
+}
 
 /* A library routine ends with the status as its out-value and K clear (ND5 8154). */
 static void finish(uint32_t status)
@@ -141,17 +163,24 @@ static void bytes_arg(uint32_t r, unsigned i, uint32_t *at, uint32_t *length)
 
 /* ---- message buffers ------------------------------------------------------------------ */
 
-static uint32_t ident_of(int slot) { return IDENT_BASE + IDENT_STEP * (uint32_t)slot; }
+static uint32_t ident_of(int slot)
+{
+    return IDENT_BASE + IDENT_STEP * (uint32_t)slot;
+}
 
 static int slot_of(uint32_t ident)
 {
     uint32_t off;
     int slot;
     if (ident < IDENT_BASE)
+    {
         return -1;
+    }
     off = ident - IDENT_BASE;
     if (off % IDENT_STEP)
+    {
         return -1;
+    }
     slot = (int)(off / IDENT_STEP);
     return slot < MAX_BUFFERS && buffers[slot].used ? slot : -1;
 }
@@ -160,15 +189,20 @@ static int new_buffer(uint32_t capacity)
 {
     int i;
     for (i = 0; i < MAX_BUFFERS; i++)
-        if (!buffers[i].used) {
+    {
+        if (!buffers[i].used)
+        {
             memset(&buffers[i], 0, sizeof buffers[i]);
             buffers[i].data = (uint8_t *)calloc(capacity ? capacity : 1u, 1);
             if (!buffers[i].data)
+            {
                 return -1;
+            }
             buffers[i].used = 1;
             buffers[i].capacity = capacity;
             return i;
         }
+    }
     return -1;
 }
 
@@ -177,7 +211,9 @@ static void free_buffer(int slot)
     free(buffers[slot].data);
     memset(&buffers[slot], 0, sizeof buffers[slot]);
     if (current == slot)
+    {
         current = -1;
+    }
 }
 
 /* ---- the ports ------------------------------------------------------------------------ */
@@ -187,13 +223,16 @@ void planc_p_XMPFOPN(uint32_t pb)
     uint32_t r = frame_of(pb), port = 0, magic = 0;
     xcl *c = connection();
     int st;
-    if (!c) {
+    if (!c)
+    {
         finish(XM_NOT_RUNNING);
         return;
     }
     st = xcl_open(c, XW_PORT_PLAIN, NULL, 0, 0, 0, &port, &magic);
     if (st == XM_OK)
+    {
         set_arg(r, 1, port);
+    }
     finish((uint32_t)st);
 }
 
@@ -211,33 +250,46 @@ static void open_named(uint32_t pb, int kind)
     char name[XW_NAME_MAX];
     int unique = 0, st;
     xcl *c = connection();
-    if (!c) {
+    if (!c)
+    {
         finish(XM_NOT_RUNNING);
         return;
     }
     bytes_arg(r, 1, &at, &length);
-    if (length > XW_NAME_MAX) {
+    if (length > XW_NAME_MAX)
+    {
         finish(XM_R_MISSING_PARAMETER);
         return;
     }
     for (i = 0; i < length; i++)
+    {
         name[i] = (char)planc_ld1(at + i);
-    if (kind == XW_PORT_CONNECTION) {
+    }
+    if (kind == XW_PORT_CONNECTION)
+    {
         unique = arg(r, 4) != 0u;
         seats = arg(r, 5);
     }
     st = xcl_open(c, kind, name, length, seats, unique, &port, &magic);
     if (st == XM_OK)
+    {
         set_arg(r, port_at, port);
+    }
     finish((uint32_t)st);
 }
 
 /* XMPOPNM(flags, name, port W): a port with a name. */
-void planc_p_XMPOPNM(uint32_t pb) { open_named(pb, XW_PORT_NAMED); }
+void planc_p_XMPOPNM(uint32_t pb)
+{
+    open_named(pb, XW_PORT_NAMED);
+}
 
 /* XMPOPCN(flags, name, unique, maxConnections, port W): a connection port. "XMPOPCN with a
  * seat count" (COSMOS-XMP-LIBRARY.md section 6). */
-void planc_p_XMPOPCN(uint32_t pb) { open_named(pb, XW_PORT_CONNECTION); }
+void planc_p_XMPOPCN(uint32_t pb)
+{
+    open_named(pb, XW_PORT_CONNECTION);
+}
 
 /* XMPINFC(flags, port, extraConn, serial): "increment free connection count - give a seat
  * back". The serial number is not used here. */
@@ -255,7 +307,9 @@ void planc_p_XMPFP2M(uint32_t pb)
     xcl *c = connection();
     int st = c ? xcl_port_to_magic(c, arg(r, 1), &magic) : XM_NOT_RUNNING;
     if (st == XM_OK)
+    {
         set_arg(r, 2, magic);
+    }
     finish((uint32_t)st);
 }
 
@@ -267,7 +321,8 @@ void planc_p_XMPFM2P(uint32_t pb)
     uint32_t r = frame_of(pb), port = 0, system = 0;
     xcl *c = connection();
     int st = c ? xcl_magic_to_port(c, arg(r, 1), &port, &system) : XM_NOT_RUNNING;
-    if (st == XM_OK) {
+    if (st == XM_OK)
+    {
         set_arg(r, 2, port);
         set_arg(r, 3, system);
         set_arg(r, 4, 0u);
@@ -283,13 +338,15 @@ void planc_p_XMPFGET(uint32_t pb)
 {
     uint32_t r = frame_of(pb), size = arg(r, 1);
     int slot;
-    if (planc_s4(size) <= 0 || size > XW_MAX_MESSAGE) {
-        finish(XM_ILLEGAL_LENGTH);                  /* XEILM                              */
+    if (planc_s4(size) <= 0 || size > XW_MAX_MESSAGE)
+    {
+        finish(XM_ILLEGAL_LENGTH); /* XEILM                              */
         return;
     }
     slot = new_buffer(size);
-    if (slot < 0) {
-        finish(XM_MESSAGE_SPACE_FULL);              /* XEMFL                              */
+    if (slot < 0)
+    {
+        finish(XM_MESSAGE_SPACE_FULL); /* XEMFL                              */
         return;
     }
     current = slot;
@@ -301,8 +358,9 @@ void planc_p_XMPFGET(uint32_t pb)
 void planc_p_XMPFREL(uint32_t pb)
 {
     int slot = slot_of(arg(frame_of(pb), 1));
-    if (slot < 0) {
-        finish(XM_ILLEGAL_BUFFER);                  /* XEIBP                              */
+    if (slot < 0)
+    {
+        finish(XM_ILLEGAL_BUFFER); /* XEIBP                              */
         return;
     }
     free_buffer(slot);
@@ -318,30 +376,42 @@ void planc_p_XMPFWRI(uint32_t pb)
 {
     uint32_t r = frame_of(pb), disp = arg(r, 1), user = arg(r, 2) + arg(r, 3), n = arg(r, 4), i;
     buffer *m;
-    if (current < 0 || !buffers[current].used) {
-        finish(XM_NO_DEFAULT_MESSAGE);              /* XENDM                              */
+    if (current < 0 || !buffers[current].used)
+    {
+        finish(XM_NO_DEFAULT_MESSAGE); /* XENDM                              */
         return;
     }
     m = &buffers[current];
-    if (planc_s4(n) < 0) {
-        finish(XM_BAD_TRANSFER_LENGTH);             /* XEITL                              */
+    if (planc_s4(n) < 0)
+    {
+        finish(XM_BAD_TRANSFER_LENGTH); /* XEITL                              */
         return;
     }
     if (disp == 0xFFFFFFFFu)
+    {
         disp = m->length;
-    else if (disp & 1u) {
+    }
+    else if (disp & 1u)
+    {
         if (disp < m->capacity)
-            m->data[disp] = 0u;                     /* the fill byte                      */
+        {
+            m->data[disp] = 0u; /* the fill byte                      */
+        }
         disp++;
     }
-    if (disp > m->capacity || n > m->capacity - disp) {
-        finish(XM_ILLEGAL_LENGTH);                  /* XEILM: not enough space left       */
+    if (disp > m->capacity || n > m->capacity - disp)
+    {
+        finish(XM_ILLEGAL_LENGTH); /* XEILM: not enough space left       */
         return;
     }
     for (i = 0; i < n; i++)
+    {
         m->data[disp + i] = (uint8_t)planc_ld1(user + i);
+    }
     if (disp + n > m->length)
+    {
         m->length = disp + n;
+    }
     set_arg(r, 5, n);
     finish(XM_OK);
 }
@@ -353,26 +423,34 @@ void planc_p_XMPFWRI(uint32_t pb)
  * length of the message). */
 void planc_p_XMPFREA(uint32_t pb)
 {
-    uint32_t r = frame_of(pb), disp = arg(r, 1), user = arg(r, 2) + arg(r, 3), want = arg(r, 4), n, i;
+    uint32_t r = frame_of(pb), disp = arg(r, 1), user = arg(r, 2) + arg(r, 3), want = arg(r, 4), n,
+             i;
     buffer *m;
-    if (current < 0 || !buffers[current].used) {
+    if (current < 0 || !buffers[current].used)
+    {
         finish(XM_NO_DEFAULT_MESSAGE);
         return;
     }
     m = &buffers[current];
-    if (planc_s4(want) < 0) {
+    if (planc_s4(want) < 0)
+    {
         finish(XM_BAD_TRANSFER_LENGTH);
         return;
     }
     if (disp == 0xFFFFFFFFu)
+    {
         disp = m->read_disp;
-    if (disp > m->length) {
-        finish(XM_BAD_DISPLACEMENT);                /* XEIDP                              */
+    }
+    if (disp > m->length)
+    {
+        finish(XM_BAD_DISPLACEMENT); /* XEIDP                              */
         return;
     }
     n = m->length - disp < want ? m->length - disp : want;
     for (i = 0; i < n; i++)
+    {
         planc_st1(user + i, m->data[disp + i]);
+    }
     m->read_disp = disp + n;
     set_arg(r, 5, n);
     finish(XM_OK);
@@ -383,7 +461,8 @@ void planc_p_XMPFMST(uint32_t pb)
 {
     uint32_t r = frame_of(pb);
     int slot = slot_of(arg(r, 1));
-    if (slot < 0) {
+    if (slot < 0)
+    {
         finish(XM_ILLEGAL_BUFFER);
         return;
     }
@@ -408,18 +487,21 @@ void planc_p_XMPFRCV(uint32_t pb)
     xcl_message m;
     int st, slot;
     xcl *c = connection();
-    if (!c) {
+    if (!c)
+    {
         finish(XM_NOT_RUNNING);
         return;
     }
     memset(&m, 0, sizeof m);
     st = xcl_receive(c, arg(r, 1), flags, &m);
-    if (st != XM_OK) {
+    if (st != XM_OK)
+    {
         finish((uint32_t)st);
         return;
     }
     slot = new_buffer(m.length);
-    if (slot < 0) {
+    if (slot < 0)
+    {
         free(m.data);
         finish(XM_MESSAGE_SPACE_FULL);
         return;
@@ -443,13 +525,16 @@ static void send_buffer(int slot, uint32_t port, uint32_t magic, uint32_t flags)
 {
     xcl *c = connection();
     int st;
-    if (!c) {
+    if (!c)
+    {
         finish(XM_NOT_RUNNING);
         return;
     }
     st = xcl_send(c, port, magic, flags & SEND_FLAG_MASK, buffers[slot].data, buffers[slot].length);
     if (st == XM_OK)
-        free_buffer(slot);              /* a message that was sent is not ours any more   */
+    {
+        free_buffer(slot); /* a message that was sent is not ours any more   */
+    }
     finish((uint32_t)st);
 }
 
@@ -460,7 +545,8 @@ void planc_p_XMPSEND(uint32_t pb)
 {
     uint32_t r = frame_of(pb);
     int slot = slot_of(arg(r, 1));
-    if (slot < 0) {
+    if (slot < 0)
+    {
         finish(XM_ILLEGAL_BUFFER);
         return;
     }
@@ -472,7 +558,8 @@ void planc_p_XMPSEND(uint32_t pb)
 void planc_p_XMPFSND(uint32_t pb)
 {
     uint32_t r = frame_of(pb);
-    if (current < 0 || !buffers[current].used) {
+    if (current < 0 || !buffers[current].used)
+    {
         finish(XM_NO_DEFAULT_MESSAGE);
         return;
     }
@@ -486,18 +573,23 @@ void planc_p_XMPROUT(uint32_t pb)
     uint32_t r = frame_of(pb);
     int slot = slot_of(arg(r, 1)), st;
     xcl *c;
-    if (slot < 0) {
+    if (slot < 0)
+    {
         finish(XM_ILLEGAL_BUFFER);
         return;
     }
     c = connection();
-    if (!c) {
+    if (!c)
+    {
         finish(XM_NOT_RUNNING);
         return;
     }
-    st = xcl_route(c, arg(r, 2), arg(r, 0) & SEND_FLAG_MASK, buffers[slot].data, buffers[slot].length);
+    st = xcl_route(c, arg(r, 2), arg(r, 0) & SEND_FLAG_MASK, buffers[slot].data,
+                   buffers[slot].length);
     if (st == XM_OK)
+    {
         free_buffer(slot);
+    }
     finish((uint32_t)st);
 }
 
@@ -512,9 +604,13 @@ static uint32_t put_string_parameter(uint8_t *letter, uint32_t at, int number, c
     letter[at++] = XRP_STRING_CODE(number);
     letter[at++] = (uint8_t)length;
     for (i = 0; i < length; i++)
+    {
         letter[at++] = (uint8_t)planc_ld1(from + i);
+    }
     if (at & 1u)
+    {
         letter[at++] = 0u;
+    }
     return at;
 }
 
@@ -539,26 +635,32 @@ void planc_p_XMPBLET(uint32_t pb)
     room = arg(r, 3);
     bytes_arg(r, 6, &system, &system_length);
     bytes_arg(r, 9, &name, &name_length);
-    if (name_length == 0u || name_length > XW_NAME_MAX || system_length > XW_NAME_MAX) {
+    if (name_length == 0u || name_length > XW_NAME_MAX || system_length > XW_NAME_MAX)
+    {
         finish((uint32_t)STATUS_FORMAT_ERROR);
         return;
     }
     at = XROUT_HEADER_BYTES;
     at = put_string_parameter(letter, at, XRP_PORT_NAME, name, name_length);
     if (system_length > 0u)
+    {
         at = put_string_parameter(letter, at, XRP_SYSTEM_NAME, system, system_length);
+    }
     params = at - XROUT_HEADER_BYTES;
-    if (at > room || at > buf_length) {
+    if (at > room || at > buf_length)
+    {
         finish((uint32_t)STATUS_FORMAT_ERROR);
         return;
     }
-    letter[0] = (uint8_t)(arg(r, 5) & 0x7Fu);       /* "High bit (bit 7) should be 0"     */
+    letter[0] = (uint8_t)(arg(r, 5) & 0x7Fu); /* "High bit (bit 7) should be 0"     */
     letter[1] = XS_LETTER;
     xw_put16(letter + 2, params);
     {
         uint32_t i;
         for (i = 0; i < at; i++)
+        {
             planc_st1(buf + i, letter[i]);
+        }
     }
     set_arg(r, 4, at);
     finish(XM_OK);

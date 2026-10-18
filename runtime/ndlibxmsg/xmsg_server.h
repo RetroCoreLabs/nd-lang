@@ -13,7 +13,10 @@
 
 #include <stdint.h>
 
-enum { XSRV_DEFAULT_TCP_PORT = 4750 };
+enum
+{
+    XSRV_DEFAULT_TCP_PORT = 4750
+};
 
 typedef struct xsrv xsrv;
 

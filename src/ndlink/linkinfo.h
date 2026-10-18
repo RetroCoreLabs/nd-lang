@@ -90,20 +90,24 @@
  *     B01 bit  23..21| 20..18| 17   | 16
  *     field    NLE   | OPER  | SAVE | not used
  */
-enum lit_b5_bit {
-    LIT_B5_WORD_BIAS = 16,  /* B01 bit number minus this = bit number in the byte at 05B */
-    LIT_B5_SAVE_BIT  = 17 - LIT_B5_WORD_BIAS,  /* 1: SAVE                                */
-    LIT_B5_OPER_BIT  = 18 - LIT_B5_WORD_BIAS,  /* 2: lowest bit of OPER                  */
-    LIT_B5_OPER_BITS = 3,                      /* OPER is 3 bits wide                    */
-    LIT_B5_NLE_BIT   = 21 - LIT_B5_WORD_BIAS,  /* 5: lowest bit of NLE                   */
-    LIT_B5_NLE_BITS  = 3                       /* NLE is 3 bits wide                     */
+enum lit_b5_bit
+{
+    LIT_B5_WORD_BIAS = 16, /* B01 bit number minus this = bit number in the byte at 05B */
+    LIT_B5_SAVE_BIT = 17 - LIT_B5_WORD_BIAS, /* 1: SAVE                                */
+    LIT_B5_OPER_BIT = 18 - LIT_B5_WORD_BIAS, /* 2: lowest bit of OPER                  */
+    LIT_B5_OPER_BITS = 3,                    /* OPER is 3 bits wide                    */
+    LIT_B5_NLE_BIT = 21 - LIT_B5_WORD_BIAS,  /* 5: lowest bit of NLE                   */
+    LIT_B5_NLE_BITS = 3                      /* NLE is 3 bits wide                     */
 };
-#define LIT_B5_SAVE       (1u << LIT_B5_SAVE_BIT)  /* 02H "Save symbol in Link Info (close)" (LM 9308) */
-#define LIT_B5_OPER_LOW   (3u << LIT_B5_OPER_BIT)  /* 0CH the two low bits of OPER: all a definition writes */
-#define LIT_B5_OPER       (7u << LIT_B5_OPER_BIT)  /* 1CH OPER, three bits                   */
+#define LIT_B5_SAVE (1u << LIT_B5_SAVE_BIT) /* 02H "Save symbol in Link Info (close)" (LM 9308) */
+#define LIT_B5_OPER_LOW                                                                            \
+    (3u << LIT_B5_OPER_BIT) /* 0CH the two low bits of OPER: all a definition writes */
+#define LIT_B5_OPER       (7u << LIT_B5_OPER_BIT) /* 1CH OPER, three bits                   */
 #define LIT_B5_OPER_SHIFT LIT_B5_OPER_BIT
-#define LIT_B5_NLE        (7u << LIT_B5_NLE_BIT)   /* E0H the numeric length of the entry: ndlink never writes it */
-#define LIT_OPER_NORMAL   4u    /* "normal", the fifth of ENUMERATION(add, substract,
+#define LIT_B5_NLE                                                                                 \
+    (7u << LIT_B5_NLE_BIT) /* E0H the numeric length of the entry: ndlink never writes it */
+#define LIT_OPER_NORMAL                                                                            \
+    4u /* "normal", the fifth of ENUMERATION(add, substract,
                                    multiply, divide, normal) (LM 9297)                     */
 
 /*
@@ -112,26 +116,30 @@ enum lit_b5_bit {
  * OMIT, SELECT and GLOB are named from the manual's drawing and are never set by ndlink;
  * none of the measured values (00H to 17H) has them.
  */
-enum lit_flag_bit {
-    LIT_FLAGBIT_UDEF   = 0,
-    LIT_FLAGBIT_DREF   = 1,
-    LIT_FLAGBIT_DSYM   = 2,
-    LIT_FLAGBIT_CLAB   = 3,
-    LIT_FLAGBIT_DMPF   = 4,
-    LIT_FLAGBIT_GLOB   = 5,
+enum lit_flag_bit
+{
+    LIT_FLAGBIT_UDEF = 0,
+    LIT_FLAGBIT_DREF = 1,
+    LIT_FLAGBIT_DSYM = 2,
+    LIT_FLAGBIT_CLAB = 3,
+    LIT_FLAGBIT_DMPF = 4,
+    LIT_FLAGBIT_GLOB = 5,
     LIT_FLAGBIT_SELECT = 6,
-    LIT_FLAGBIT_OMIT   = 7
+    LIT_FLAGBIT_OMIT = 7
 };
 #define LIT_FLAG_UDEF (1u << LIT_FLAGBIT_UDEF) /* 01H "Undefined reference"                    */
-#define LIT_FLAG_DREF (1u << LIT_FLAGBIT_DREF) /* 02H "Data reference": the place that refers is in the data area */
+#define LIT_FLAG_DREF                                                                              \
+    (1u << LIT_FLAGBIT_DREF) /* 02H "Data reference": the place that refers is in the data area */
 #define LIT_FLAG_DSYM (1u << LIT_FLAGBIT_DSYM) /* 04H "Data symbol (versus program s.)"        */
-#define LIT_FLAG_CLAB (1u << LIT_FLAGBIT_CLAB) /* 08H a common block; ndlink makes none (BUGS.md N3) */
-#define LIT_FLAG_DMPF (1u << LIT_FLAGBIT_DMPF) /* 10H the mark of the routine that prints a list
+#define LIT_FLAG_CLAB                                                                              \
+    (1u << LIT_FLAGBIT_CLAB) /* 08H a common block; ndlink makes none (BUGS.md N3) */
+#define LIT_FLAG_DMPF                                                                              \
+    (1u << LIT_FLAGBIT_DMPF) /* 10H the mark of the routine that prints a list
                                                   of entries: "this one is printed already"
                                                   (B01 1ECD8; lit_list below)                */
 /* The five low bits of 07B are what the list routine compares with the kind of entry it
  * was asked for (B01 1EBD7 "H2 := R.6, AND 1FH"; H at 06B is the bytes 06B and 07B). */
-#define LIT_FLAG_KIND 0x1Fu     /* UDEF | DREF | DSYM | CLAB | DMPF */
+#define LIT_FLAG_KIND 0x1Fu /* UDEF | DREF | DSYM | CLAB | DMPF */
 
 /* The first byte of a name that lives for one module only (B01 22D22 "BY COMP2 R2.0,1EH",
  * see lit_end_module). The old linker's :LINK file uses 1EH for a common block entry
@@ -172,7 +180,7 @@ typedef struct lit_table lit_table;
 
 /* A new, empty table in segment `table_segment` of the linker. NULL if no memory. */
 lit_table *lit_create(unsigned table_segment);
-void       lit_destroy(lit_table *t);
+void lit_destroy(lit_table *t);
 
 /* Change the segment the table lies in. Only before the first entry is made: returns 0,
  * or -1 if the table is in use. */
@@ -188,8 +196,8 @@ int lit_set_segment(lit_table *t, unsigned table_segment);
  *
  * Returns 0, or -1 if there is no memory.
  */
-int lit_reference(lit_table *t, const uint8_t *name, unsigned len, int data_symbol,
-                  uint32_t place, int place_in_data, unsigned language);
+int lit_reference(lit_table *t, const uint8_t *name, unsigned len, int data_symbol, uint32_t place,
+                  int place_in_data, unsigned language);
 
 /*
  * A DEF (data_symbol 0) or DDF (1) group (B01 22F5F): the entries of the references that
@@ -202,8 +210,8 @@ int lit_reference(lit_table *t, const uint8_t *name, unsigned len, int data_symb
  *
  * Returns 0, or -1 if there is no memory.
  */
-int lit_define(lit_table *t, const uint8_t *name, unsigned len, int data_symbol,
-               uint32_t value, unsigned language, int any_kind);
+int lit_define(lit_table *t, const uint8_t *name, unsigned len, int data_symbol, uint32_t value,
+               unsigned language, int any_kind);
 
 /*
  * An RMV group (B01 23BE7): every entry with this name whose kind is the area in use -
@@ -248,8 +256,8 @@ int lit_lookup(const lit_table *t, const uint8_t *name, unsigned len, int data_s
  * into the domain header - smaller than *nbytes, see the top of this file.
  * Returns 0; -1 if there is no memory; -2 if the list does not fit in the area.
  */
-int lit_build(const lit_table *t, uint32_t area_address, uint32_t area_space,
-              uint8_t **bytes, uint32_t *nbytes, uint32_t *size);
+int lit_build(const lit_table *t, uint32_t area_address, uint32_t area_space, uint8_t **bytes,
+              uint32_t *nbytes, uint32_t *size);
 
 /* The address the next new block would get. For tests and for messages. */
 uint32_t lit_next_address(const lit_table *t);

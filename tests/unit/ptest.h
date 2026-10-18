@@ -10,36 +10,44 @@
 #include <string.h>
 
 typedef void (*ptest_fn)(void);
-typedef struct { const char *name; ptest_fn fn; } ptest_case;
+typedef struct
+{
+    const char *name;
+    ptest_fn fn;
+} ptest_case;
 
-extern int ptest_failed_checks;   /* in the case that is running */
+extern int ptest_failed_checks; /* in the case that is running */
 
-#define CHECK(cond)                                                              \
-    do {                                                                         \
-        if (!(cond)) {                                                           \
-            printf("    %s:%d: CHECK failed: %s\n", __FILE__, __LINE__, #cond);  \
-            ptest_failed_checks++;                                               \
-        }                                                                        \
+#define CHECK(cond)                                                                                \
+    do                                                                                             \
+    {                                                                                              \
+        if (!(cond))                                                                               \
+        {                                                                                          \
+            printf("    %s:%d: CHECK failed: %s\n", __FILE__, __LINE__, #cond);                    \
+            ptest_failed_checks++;                                                                 \
+        }                                                                                          \
     } while (0)
 
-#define CHECK_INT(got, want)                                                     \
-    do {                                                                         \
-        long long g_ = (long long)(got), w_ = (long long)(want);                 \
-        if (g_ != w_) {                                                          \
-            printf("    %s:%d: %s = %lld, want %lld\n", __FILE__, __LINE__,      \
-                   #got, g_, w_);                                                \
-            ptest_failed_checks++;                                               \
-        }                                                                        \
+#define CHECK_INT(got, want)                                                                       \
+    do                                                                                             \
+    {                                                                                              \
+        long long g_ = (long long)(got), w_ = (long long)(want);                                   \
+        if (g_ != w_)                                                                              \
+        {                                                                                          \
+            printf("    %s:%d: %s = %lld, want %lld\n", __FILE__, __LINE__, #got, g_, w_);         \
+            ptest_failed_checks++;                                                                 \
+        }                                                                                          \
     } while (0)
 
-#define CHECK_STR(got, want)                                                     \
-    do {                                                                         \
-        const char *g_ = (got), *w_ = (want);                                    \
-        if (strcmp(g_, w_) != 0) {                                               \
-            printf("    %s:%d: %s = \"%s\", want \"%s\"\n", __FILE__, __LINE__,  \
-                   #got, g_, w_);                                                \
-            ptest_failed_checks++;                                               \
-        }                                                                        \
+#define CHECK_STR(got, want)                                                                       \
+    do                                                                                             \
+    {                                                                                              \
+        const char *g_ = (got), *w_ = (want);                                                      \
+        if (strcmp(g_, w_) != 0)                                                                   \
+        {                                                                                          \
+            printf("    %s:%d: %s = \"%s\", want \"%s\"\n", __FILE__, __LINE__, #got, g_, w_);     \
+            ptest_failed_checks++;                                                                 \
+        }                                                                                          \
     } while (0)
 
 /* Each test file exports one table, ended by a {NULL, NULL} entry. */
