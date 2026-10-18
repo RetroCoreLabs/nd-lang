@@ -85,6 +85,18 @@ void        mac_err(mac_state *st, const char *msg, const char *detail);
 void        emit(mac_state *st, uint16_t word);
 
 /* ---------------------------------------------------------------------- */
+/* mac_brf.c                                                               */
+/* ---------------------------------------------------------------------- */
+
+int  brf_rel_class(const mac_state *st, bool has_undef);
+void brf_word(mac_state *st, uint16_t addr, uint16_t word, int rel);
+void brf_afr(mac_state *st, uint16_t w1, uint16_t w2);
+void brf_setloc(mac_state *st, uint16_t loc);
+void brf_fix_word(mac_state *st, uint16_t addr, uint16_t word);
+void brf_placeholder(mac_state *st, uint16_t addr, uint16_t pc);
+void brf_write(mac_state *st);
+
+/* ---------------------------------------------------------------------- */
 /* mac_expr.c                                                              */
 /* ---------------------------------------------------------------------- */
 

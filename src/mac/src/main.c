@@ -28,6 +28,8 @@ static void usage(const char *argv0)
         "  -L FILE      write an ADDRESS LISTING to FILE: one row per source\n"
         "               line, 'file:line  address  words  statement'. Not a\n"
         "               MAC feature - a mac-c aid for mapping source to core.\n"
+        "  -B FILE      write the assembled text as a BRF object, the relocatable\n"
+        "               output of the real MAC (see docs/npl/brf-output.md)\n"
         "  -o FILE      write the assembled image (MACIMG format)\n"
         "  -c FILE      write a CDC-disc overlay image (see\n"
         "               docs/TSS-ARCHITECTURE.md (overlay chapter)). Requires an overlay/OVERX\n"
@@ -56,6 +58,7 @@ int main(int argc, char **argv)
     const char *nplmap = NULL;        /* -n: its line map (npl's OUT.map) */
     const char *firstfile = NULL;     /* the first input file: the MAC text for -n */
     const char *imgfile = NULL;
+    const char *brffile = NULL;       /* -B: the BRF object */
     const char *cdcfile = NULL;   /* -c: CDC-disc overlay image */
     const char *punchfile = NULL; /* -p: fast-punch device file ()8DUMP) */
     const char *bpunfile = NULL;
@@ -126,6 +129,10 @@ int main(int argc, char **argv)
         {
             listfile = argv[++i];
         }
+        else if (strcmp(argv[i], "-B") == 0 && i + 1 < argc)
+        {
+            brffile = argv[++i];
+        }
         else if (strcmp(argv[i], "-o") == 0 && i + 1 < argc)
         {
             imgfile = argv[++i];
@@ -168,6 +175,13 @@ int main(int argc, char **argv)
     if (asmlistfile != NULL && !mac_open_asm_listing(&st, asmlistfile))
     {
         fprintf(stderr, "cannot create %s\n", asmlistfile);
+        return 1;
+    }
+
+    /* -B records events while the lines are assembled and writes the object at the end (mac_close_streams). */
+    if (brffile != NULL && !mac_open_brf(&st, brffile))
+    {
+        fprintf(stderr, "cannot create %s\n", brffile);
         return 1;
     }
 
@@ -216,7 +230,7 @@ int main(int argc, char **argv)
     {
         if (strcmp(argv[i], "-m") == 0 || strcmp(argv[i], "-d") == 0 ||
             strcmp(argv[i], "-l") == 0 || strcmp(argv[i], "-L") == 0 ||
-            strcmp(argv[i], "-o") == 0 ||
+            strcmp(argv[i], "-o") == 0 || strcmp(argv[i], "-B") == 0 ||
             strcmp(argv[i], "-b") == 0 || strcmp(argv[i], "-e") == 0 ||
             strcmp(argv[i], "-p") == 0 || strcmp(argv[i], "--punch") == 0 ||
             strcmp(argv[i], "-c") == 0 || strcmp(argv[i], "--cdc") == 0 ||

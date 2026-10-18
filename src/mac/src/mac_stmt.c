@@ -201,6 +201,7 @@ void assemble_stmt(mac_state *st, char *stmt)
                 mac_err(st, "undefined symbol in location set:", u->name);
             }
             st->loc = v;
+            brf_setloc(st, v);
             assemble_stmt(st, sl + 1); /* continue with whatever follows */
             return;
         }
@@ -471,6 +472,7 @@ void assemble_stmt(mac_state *st, char *stmt)
             /* emit() so the -L listing records this word too; identical
              * semantics to the former inline store (here == st->loc). */
             emit(st, (uint16_t)(opc + oper.mode));
+            brf_placeholder(st, here, here);
             litref *r = (litref *)calloc(1, sizeof(litref));
             r->addr = here;
             r->pc = here;
@@ -491,6 +493,7 @@ void assemble_stmt(mac_state *st, char *stmt)
             /* emit() so the -L listing records this word too; identical
              * semantics to the former inline store (here == st->loc). */
             emit(st, (uint16_t)(opc + oper.mode));
+            brf_placeholder(st, here, here);
             pending_add(oper.undef, here, here, MAC_FIX_PREL8, oper.disp, 1);
             /* Flag: undefined VALUE OPERAND of a defined MRI (e.g. "STT STRX,B").
              * A real forward ref clears this by being defined; if still
@@ -539,6 +542,12 @@ void assemble_stmt(mac_state *st, char *stmt)
                 disp = (uint16_t)((int)oper.disp - (int)here);
             }
         }
+        else if (st->brf != NULL && (oper.mode & (00400 | 02000)) == 0)
+        {
+            /* BRF output: a number after a memory reference instruction is an address, P-relative from the instruction counted from 1
+             * (measured: LDA 5 at 0 is displacement 4, STA 5; LDA 6 are both 4) */
+            disp = (uint16_t)((int)oper.disp - (int)here - 1);
+        }
         else
         {
             disp = oper.disp;
@@ -561,6 +570,7 @@ void assemble_stmt(mac_state *st, char *stmt)
             /* emit() so the -L listing records this word too; identical
              * semantics to the former inline store (here == st->loc). */
             emit(st, opc);
+            brf_placeholder(st, here, here);
             /* oper.disp = constant part of "JMP RFN+2" (2); without it all
              * three ROBJ error exits landed on RFN itself - see mac.h note */
             pending_add(oper.undef, here, here, MAC_FIX_PREL8, oper.disp, 1);
@@ -694,6 +704,7 @@ void assemble_stmt(mac_state *st, char *stmt)
         uint16_t here = st->loc;
         /* emit() so the -L listing records this word too; identical
          * semantics to the former inline store (here == st->loc). */
+        st->next_rel = MAC_REL_UNDEF;
         emit(st, 0);
         litref *r = (litref *)calloc(1, sizeof(litref));
         r->addr = here;
@@ -712,6 +723,7 @@ void assemble_stmt(mac_state *st, char *stmt)
         bool a = false;
         uint16_t v = eval_expr(st, stmt, &u, &a);
         uint16_t here = st->loc;
+        st->next_rel = brf_rel_class(st, u != NULL);
         /* emit() so the -L listing records this word too; the constant
          * part is pre-stored and every undefined USE gets its own SIGNED
          * FULL fixup - "HSIZ, 8TBE-TBOOT" with both forward is one +8TBE

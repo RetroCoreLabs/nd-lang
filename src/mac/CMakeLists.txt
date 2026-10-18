@@ -12,6 +12,7 @@ set(MAC_CORE_SRC
     src/mac_stmt.c
     src/mac_api.c
     src/mac_bpun.c
+    src/mac_brf.c
     src/mac_permsym.c)   # GENERATED from the real MAC.BPUN - do not hand-edit
 
 add_library(maccore STATIC ${MAC_CORE_SRC})
@@ -26,3 +27,8 @@ target_link_libraries(mac PRIVATE maccore)
 add_executable(mac_unit_tests tests/test_mac.c)
 target_link_libraries(mac_unit_tests PRIVATE maccore)
 add_test(NAME mac_unit COMMAND mac_unit_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+# The BRF output (-B) against the objects of the real MAC: 622 pairs of MAC text and BRF in tests/npl/probes (docs/npl/brf-output.md).
+add_executable(mac_brf_tests tests/test_brf.c)
+target_link_libraries(mac_brf_tests PRIVATE maccore)
+add_test(NAME mac_brf COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/npl/probes WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

@@ -174,6 +174,7 @@ typedef struct
     uint16_t extra;       /**< constant part added to the symbol           */
     uint16_t cell;        /**< assigned memory address once dumped         */
     bool     placed;
+    int      rel;         /**< MAC_REL_* of the cell's value (BRF output)   */
 } mac_literal;
 
 /* -------- macros ()MCDEF) --------------------------------------------- */
@@ -196,6 +197,21 @@ typedef struct
     int  nparams;
     char *body;                         /**< heap copy, lines end with \n   */
 } mac_macro;
+
+/* -------- BRF object (-B) ---------------------------------------------- */
+/* The object file of the real MAC (relocatable binary, the format of src/brf) is a stream of groups. During assembly each word
+ * stored and each fixup that MAC would write as a group is kept as an event; mac_close_streams writes them (mac_brf.c).
+ * How much of the relocatable output MAC produces is known from 622 pairs of MAC text and BRF made by the real MAC: see
+ * tests/npl/probes/NAME.brf and docs/npl/brf-output.md. */
+enum { MAC_BEV_WORD = 1, MAC_BEV_AFR, MAC_BEV_SRL };
+enum { MAC_REL_ABS = 0, MAC_REL_REL, MAC_REL_UNDEF, MAC_REL_BAD };   /* class of a word: LF, LR, LR 0 (undefined symbol), INHB */
+typedef struct
+{
+    uint8_t  kind;      /**< MAC_BEV_WORD, MAC_BEV_AFR or MAC_BEV_SRL (a: the new load address, 1 based) */
+    uint8_t  rel;       /**< MAC_BEV_WORD: MAC_REL_*                                          */
+    uint16_t addr;      /**< MAC_BEV_WORD: where the word stands (0 based)                    */
+    uint16_t a, b;      /**< MAC_BEV_WORD: the word; MAC_BEV_AFR: W1 and W2                   */
+} mac_brf_ev;
 
 /* -------- assembler state --------------------------------------------- */
 typedef struct
@@ -328,6 +344,18 @@ typedef struct
     const char *sm_source;            /**< name of its NPL source             */
     int        *sm_lines;             /**< NPL line of each MAC text line     */
     size_t      sm_nlines;
+
+    /* -------- BRF output (-B), see mac_brf.c ----------------------------- */
+    FILE       *brf;                  /**< BRF object file (NULL = off)       */
+    bool        own_brf;
+    mac_brf_ev *bev;                  /**< the events, in the order MAC wrote them */
+    int         nbev, capbev;
+    int        *bev_at;               /**< event index of the word last stored at each address, or -1 */
+    int         next_rel;             /**< MAC_REL_* of the word emit() stores next (reset after it) */
+    long        lines_read;           /**< source lines read by mac_assemble_file (BRF: an empty text is closed differently) */
+    uint16_t    brf_pos;              /**< where the next word stands in the stream written so far (0 based) */
+    int         ev_rel;               /**< net count of address terms (defined labels and undefined names) in the last eval_expr: + for each added, - for each subtracted */
+    int         ev_und;               /**< the part of ev_rel that came from undefined names */
 } mac_state;
 
 /* -------- public API --------------------------------------------------- */
@@ -357,6 +385,10 @@ bool mac_open_asm_listing(mac_state *st, const char *path);
 
 /* -S: open the source map (the nd100x debugger line table). */
 bool mac_open_src_map(mac_state *st, const char *path);
+
+/* -B: write the assembled text as a BRF object (the output of the real MAC under )9ASSM NAME:MAC,,"NAME:BRF"). The events are kept while
+ * the lines are assembled and written by mac_close_streams. */
+bool mac_open_brf(mac_state *st, const char *path);
 
 /* -n: lines of the MAC text TEXT (a basename, as the rows name it) are
  * written to the source map as lines of SOURCE, through MAPFILE (the

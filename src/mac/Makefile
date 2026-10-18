@@ -26,7 +26,7 @@ BUILDDIR = build
 # GENERATED from the real MAC.BPUN - do not hand-edit it.
 CORE_SRC = $(SRCDIR)/mac_symtab.c $(SRCDIR)/mac_expr.c   $(SRCDIR)/mac_macro.c \
            $(SRCDIR)/mac_cmd.c    $(SRCDIR)/mac_stmt.c   $(SRCDIR)/mac_api.c   \
-           $(SRCDIR)/mac_bpun.c   $(SRCDIR)/mac_permsym.c
+           $(SRCDIR)/mac_bpun.c   $(SRCDIR)/mac_brf.c   $(SRCDIR)/mac_permsym.c
 CORE_OBJ = $(patsubst $(SRCDIR)/%.c,$(BUILDDIR)/%.o,$(CORE_SRC))
 
 MAC      = $(BUILDDIR)/mac

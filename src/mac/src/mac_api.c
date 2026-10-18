@@ -155,6 +155,7 @@ bool mac_assemble_file(mac_state *st, const char *spec)
          * carry the 0200 leader, and those are never assembled).            */
         for (char *p = line; *p != '\0'; ++p)
             *p = (char)((unsigned char)*p & 0x7f);
+        st->lines_read++;
         mac_line(st, line);
         if (st->end_of_file_seen)
         {
@@ -358,6 +359,18 @@ void mac_close_streams(mac_state *st)
 {
     /* write the buffered -L and -S rows now that every fixup has been applied */
     asm_list_flush(st);
+    brf_write(st);
+    if (st->own_brf && st->brf != NULL)
+    {
+        fclose(st->brf);
+    }
+    st->brf = NULL;
+    st->own_brf = false;
+    free(st->bev);
+    st->bev = NULL;
+    st->nbev = st->capbev = 0;
+    free(st->bev_at);
+    st->bev_at = NULL;
     if (st->own_asm_list && st->asm_list != NULL)
     {
         fclose(st->asm_list);

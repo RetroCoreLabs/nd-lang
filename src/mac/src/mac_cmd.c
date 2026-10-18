@@ -24,6 +24,7 @@ void cmd_fill(mac_state *st)
         L->placed = true;
         if (L->resolved)
         {
+            st->next_rel = L->rel;
             emit(st, (uint16_t)(L->value + L->extra));
         }
         else
@@ -31,14 +32,33 @@ void cmd_fill(mac_state *st)
             mac_sym *s = sym_intern(st, L->sym);
             if (s->defined)
             {
+                st->next_rel = s->address ? MAC_REL_REL : MAC_REL_ABS;
                 emit(st, (uint16_t)(s->value + L->extra));
             }
             else
             {
                 st->mem[st->loc] = L->extra;
                 st->used[st->loc] = 1;
+                brf_word(st, st->loc, L->extra, L->rel);
                 pending_add(s, st->loc, st->loc, MAC_FIX_FULL, 0, 1);
                 st->loc++;
+            }
+        }
+        if (st->brf != NULL && L->rel != MAC_REL_BAD)
+        {
+            /* the references to this cell, in the order they were made (the list is newest first): one AFR group each, that adds
+             * the cell (1 based) to the word of the reference */
+            int refs[256], nr = 0;
+            for (litref *q = g_litrefs; q != NULL && nr < 256; q = q->next)
+            {
+                if (q->lit_index == i)
+                {
+                    refs[nr++] = (int)q->addr;
+                }
+            }
+            while (nr > 0)
+            {
+                brf_afr(st, (uint16_t)(L->cell + 1), (uint16_t)(refs[--nr] + 1));
             }
         }
     }

@@ -131,6 +131,8 @@ uint16_t eval_expr(mac_state *st, const char *expr, mac_sym **undef_sym,
                           bool *is_addr)
 {
     uint16_t acc = 0;
+    int rel = 0;           /* address terms added minus address terms subtracted (BRF output) */
+    int und = 0;           /* the undefined names among them */
     int sign = 1;
     char tok[64];
     /* fresh undefined-use list for this expression (see mac_state.eu)     */
@@ -201,6 +203,15 @@ uint16_t eval_expr(mac_state *st, const char *expr, mac_sym **undef_sym,
                 int eff_sign = shr_pending ? -sign : sign;
                 shr_pending = false;
                 acc = (uint16_t)(acc + eff_sign * v);
+                if (taddr)
+                {
+                    rel += eff_sign;
+                }
+                else if (tu != NULL)
+                {
+                    rel += eff_sign;
+                    und += eff_sign;
+                }
                 if (tu != NULL)
                 {
                     /* one undefined-table entry PER USE, carrying the sign
@@ -270,6 +281,8 @@ uint16_t eval_expr(mac_state *st, const char *expr, mac_sym **undef_sym,
             }
         }
     }
+    st->ev_rel = rel;
+    st->ev_und = und;
     return acc;
 }
 
@@ -323,10 +336,12 @@ int literal_intern(mac_state *st, const char *inner)
     {
         L->resolved = true;
         L->value = v;
+        L->rel = brf_rel_class(st, false);
     }
     else
     {
         L->resolved = false;
+        L->rel = brf_rel_class(st, true);
         /* L->sym is MAC_SYM_LEN+1 bytes; copy at most MAC_SYM_LEN and
          * terminate explicitly (u->name is already 5-char normalised).     */
         memcpy(L->sym, u->name, MAC_SYM_LEN);
