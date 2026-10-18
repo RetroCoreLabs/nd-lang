@@ -1,0 +1,19 @@
+MODULE rk06
+% PLAN.md D5: two elements of an array of records of the module, the left with a
+% data-element index and the right with a number (line 15), both with a data-element index
+% (line 16), the left with a number and the right with a data-element index (line 17).
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD
+  INTEGER : f, g
+ENDRECORD
+pair ARRAY : ra(1:3)
+INTEGER : k := 2, m := 3
+PROGRAM : main
+  INISTACK stack
+  1 =: ra(2).f ; 3 =: ra(2).g
+  1 =: ra(3).f ; 3 =: ra(3).g
+  OUTPUT(1,'L',ra(k) = ra(1))
+  OUTPUT(1,'L',ra(k) = ra(m))
+  OUTPUT(1,'L',ra(2) = ra(m))
+ENDROUTINE
+ENDMODULE

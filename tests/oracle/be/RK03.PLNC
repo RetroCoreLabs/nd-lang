@@ -1,0 +1,25 @@
+MODULE rk03
+% PLAN.md D5: records compared as a whole when they are parameters of the routine: two
+% record parameters (line 13), a parameter and a record of the module (line 14), a
+% record of the frame and a parameter (line 15).
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD
+  INTEGER : f, g
+ENDRECORD
+pair : a, b
+ROUTINE VOID,VOID (pair, pair) : cmp(x, y)
+  pair : l
+  1 =: l.f ; 2 =: l.g
+  OUTPUT(1,'L',x = y)
+  OUTPUT(1,'L',x = a)
+  OUTPUT(1,'L',l >< y)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  1 =: a.f ; 2 =: a.g
+  1 =: b.f ; 2 =: b.g
+  cmp(a, b)
+  3 =: b.g
+  cmp(a, b)
+ENDROUTINE
+ENDMODULE

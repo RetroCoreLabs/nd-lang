@@ -418,6 +418,16 @@ static const program programs[] = {
     P("be/CV01"),
     P("be/FS02"),
     P("be/RQ02"),
+    /* records compared as a whole behind a pointer, as parameters and as elements; a row of
+     * BYTES as a BYTES parameter (BUGS.md T8, T15; PLAN.md D2, D5) */
+    P("be/RK02"),
+    P("be/RK03"),
+    P("be/RK04"),
+    P("be/RK05"),
+    P("be/RK06"),
+    P("be/RK07"),
+    P("be/RK08"),
+    P("be/RW01"),
     /* an inline assembly line (BUGS.md A1); not on the host, which refuses it */
     P("pre/ASM1"),
     P("pre/ASM3"),

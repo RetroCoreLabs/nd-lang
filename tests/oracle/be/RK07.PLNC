@@ -1,0 +1,29 @@
+MODULE rk07
+% PLAN.md D5: elements of an array of records that lies in the FRAME: a number on both
+% sides (line 19), a data-element index on the left and a record of the frame on the
+% right (line 20), a record of the frame on the left and a pointer record on the right
+% (line 22), a record that lies behind a pointer on the left and an element on the right
+% (line 23).
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD
+  INTEGER : f, g
+ENDRECORD
+pair POINTER : pp
+ROUTINE VOID,VOID : p
+  pair ARRAY : la(1:3)
+  pair : l
+  INTEGER : k
+  2 =: k
+  1 =: l.f ; 3 =: l.g
+  1 =: la(2).f ; 3 =: la(2).g
+  OUTPUT(1,'L',la(1) = la(2))
+  OUTPUT(1,'L',la(k) = l)
+  ADDR l =: pp
+  OUTPUT(1,'L',l = IND(pp))
+  OUTPUT(1,'L',IND(pp) = la(2))
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p
+ENDROUTINE
+ENDMODULE

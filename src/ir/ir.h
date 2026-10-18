@@ -417,7 +417,12 @@ typedef enum
                        (src/be-nd500/regs.inc, val_textrel). */
     IRX_SETREL,   /* a relation between two sets of any size (ND-500 layout; the ND-100 does
                        not compile sets). a and b are places (IRX_VAR or IRX_LOCAL) where
-                       the bytes of the two sets lie, in the order the source wrote them;
+                       the bytes of the two sets lie, in the order the source wrote them
+                       (for two RECORDS compared as a whole, ND-500 layout only, a side may
+                       also be IRX_AT over the word that holds the record's address - a
+                       record parameter or a pointer data-element of the module - or an
+                       IRX_ELEM of bytes for an element of an array of records, its index
+                       the byte offset; PLAN.md D5, probes RK02 to RK08);
                        lo = the number of bytes; value = the relation: 0 =, 1 ><, 2 <=
                        (a is a subset of b), 3 <, 4 >= (b is a subset of a), 5 >. A
                        BOOLEAN of 4 bytes. PLANC-500 G compares the sets byte by byte in a

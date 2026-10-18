@@ -1046,6 +1046,7 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked);
 static ir_expr *field_elem_place(lowerer *lw, const fe_node *n);
 static ir_expr *array_argument(lowerer *lw, const fe_node *n);
 static int record_base(lowerer *lw, const fe_node *n, ir_var **var, uint32_t *off);
+static ir_expr *record_operand(lowerer *lw, const fe_node *n);
 
 /* Brings a value to the size its user needs (CP 4.4): a narrower value is widened, a
  * constant simply takes the size, a wider value is left alone - its user takes the low
@@ -1718,49 +1719,35 @@ static ir_expr *relation(lowerer *lw, const fe_node *n)
      * Evidence: PLANC-500 G on the tutorial program tests/tutorial/ch09/T0901 line 21,
      *   "IF p1 = p2 THEN" with records of 16 bytes: W STZ B.34B; W2 := B.34B; BY1 := p1(W2);
      *   BY3 := p2(W2); BY1 COMP BY3; IF >< GO; W LOOPI B.34B,17B; probe tests/oracle/be RQ01.
-     * Limit: "=" and "><" between two records of the module or of the frame of the same size, the
-     *   ND-500 layout. Records behind pointers, parameters and elements stop by name.
+     * Limit: "=" and "><" between two records of the same size, the ND-500 layout, each in
+     *   the module, the frame, behind a pointer data-element of the module, a record
+     *   parameter, or an element of an array of the module or the frame (record_operand;
+     *   probes RK02 to RK08). "<" ">" "<=" ">=" between records are ILLEGAL DATA TYPE in the
+     *   real compiler (RK01). Others - a pointer of the frame, a record inside a record,
+     *   a call in the address - stop by name.
      */
     if (lw->res->opt.data_layout != 100 && n->nkids == 2 && n->kids[0] && n->kids[1] &&
         n->kids[0]->type && n->kids[1]->type && n->kids[0]->type->kind == TY_RECORD &&
         n->kids[1]->type->kind == TY_RECORD)
     {
-        ir_var *va = NULL;
-        ir_var *vb = NULL;
-        uint32_t oa = 0;
-        uint32_t ob = 0;
         uint32_t size = n->kids[0]->type->rec_size;
         ir_expr *x;
+        ir_expr *ra = NULL;
+        ir_expr *rb = NULL;
+        /* < > <= >= between records: the real compiler gives ILLEGAL DATA TYPE (probe RK01),
+         * the front end says that before the lowering is reached */
         if ((n->op != PLANC_OP_EQ && n->op != PLANC_OP_NE) || !size ||
-            size != n->kids[1]->type->rec_size || !record_base(lw, n->kids[0], &va, &oa) ||
-            !record_base(lw, n->kids[1], &vb, &ob))
+            size != n->kids[1]->type->rec_size ||
+            !(ra = record_operand(lw, n->kids[0])) || !(rb = record_operand(lw, n->kids[1])))
         {
             refuse(lw, n,
-                   "this relation between two records (only = and >< between two records of "
-                   "the module or of the frame is built)");
+                   "this relation between two records (only = and >< between records that "
+                   "lie in the module, the frame, behind a pointer or are parameters)");
             return NULL;
         }
         x = new_expr(lw, IRX_SETREL, 4);
-        if (va)
-        {
-            x->a = new_expr(lw, IRX_VAR, 1);
-            x->a->var = va;
-            x->a->value = (int32_t)oa;
-        }
-        else
-        {
-            x->a = new_local(lw, oa, 1);
-        }
-        if (vb)
-        {
-            x->b = new_expr(lw, IRX_VAR, 1);
-            x->b->var = vb;
-            x->b->value = (int32_t)ob;
-        }
-        else
-        {
-            x->b = new_local(lw, ob, 1);
-        }
+        x->a = ra;
+        x->b = rb;
         x->lo = (int32_t)size;
         /* = is the set relation 0, >< the set relation 1: the same loop, and the result
          * read from K the other way round (probe tests/oracle/be RQ02 on PLANC-500 G: as a
@@ -2748,6 +2735,60 @@ static ir_expr *record_argument(lowerer *lw, const fe_node *n)
         return NULL;
     }
     return record_address(lw, &loc);
+}
+
+/*
+ * A RECORD AS ONE SIDE OF A WHOLE-RECORD COMPARE (IRX_SETREL, BUGS.md T8)
+ *
+ * Rule: the side is the place of the record's first byte, as the byte loop of the compare
+ *   reads it: a record of the module (IRX_VAR) or of the frame (IRX_LOCAL), as before;
+ *   a record parameter (IRX_AT over the slot that holds its address, `ind(b.slot)(W2)`);
+ *   a record behind a pointer data-element (IRX_AT over the pointer, which the back end
+ *   copies into a word of the frame in the loop).
+ * Evidence: PLANC-500 G, tests/oracle/be RK02 (IND(pa) = b, IND(pa) >< IND(pb), a =
+ *   IND(pb), in a value and in an IF) and RK03 (x = y, x = a, l >< y with x and y record
+ *   parameters), all equal to ours; docs/measurements/nd500-d-items-2026-10-18.md.
+ *   An element of an array of records of the module or the frame is the IRX_ELEM of its
+ *   first byte (index times the record size; RK04 to RK08).
+ * Limit: no offset (a record that is a component of another), no call in the address, a
+ *   pointer that lies in the frame (not measured). Others return NULL (the caller refuses
+ *   by name).
+ */
+static ir_expr *record_operand(lowerer *lw, const fe_node *n)
+{
+    recloc loc;
+    ir_expr *e;
+    if (!record_where(lw, n, &loc) || loc.comp)
+    {
+        return NULL;
+    }
+    if (loc.var)
+    {
+        e = new_expr(lw, IRX_VAR, 1);
+        e->var = loc.var;
+        e->value = (int32_t)loc.off;
+        return e;
+    }
+    if (!loc.addr)
+    {
+        return new_local(lw, loc.off, 1);
+    }
+    if (loc.off == 0 && loc.addr->kind == IRX_ADDR && loc.addr->a && loc.addr->a->kind == IRX_ELEM &&
+        (loc.addr->a->a->kind == IRX_VAR || loc.addr->a->a->kind == IRX_LOCAL))
+    {
+        /* an element of an array of records of the module or the frame: the loop reads the
+         * array at the offset of the element (the index is already times the record size) */
+        return loc.addr->a;
+    }
+    if (loc.off != 0 || loc.addr->size != 4 ||
+        !((loc.addr->kind == IRX_LOCAL && loc.addr->addr_slot) ||
+          (loc.addr->kind == IRX_VAR && !loc.addr->shape)))
+    {
+        return NULL;
+    }
+    e = new_expr(lw, IRX_AT, 1);
+    e->a = loc.addr;
+    return e;
 }
 
 /* A component of a record: record . name. The record lies in the module's data or in a
