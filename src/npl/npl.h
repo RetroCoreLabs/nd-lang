@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroCore Labs */
 /* npl.h - the NPL (NORD PL) compiler: NPL source text in, MAC assembly text out.
  *
  * This is a re-implementation of the 1979 compiler (NPL-1896D). Its output is compared byte

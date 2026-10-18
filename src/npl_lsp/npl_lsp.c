@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroCore Labs */
 /*
  * npl_lsp.c - the NPL language server: one message in, messages out. See npl_lsp.h.
  *

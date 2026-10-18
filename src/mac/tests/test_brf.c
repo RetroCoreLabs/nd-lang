@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroCore Labs */
 /* test_brf.c - the BRF output of mac (-B) against the objects the real MAC wrote.
  *
  *   mac_brf_tests PROBE-DIR

@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroCore Labs */
 /* MAC-C - the BRF object (-B): the relocatable output of the real MAC.
  *
  * Real MAC, run as  )9ASSM NAME:MAC,,"NAME:BRF"  writes the assembled text as a BRF file (src/brf, ND-60.066.04). This file keeps

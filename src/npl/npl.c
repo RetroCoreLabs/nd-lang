@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroCore Labs */
 /* npl.c - the NPL compiler. See npl.h.
  *
  * Every rule here was measured on the real compiler (tests/npl/probes/NAME.npl and the

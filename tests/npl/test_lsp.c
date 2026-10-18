@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroCore Labs */
 /* test_lsp.c - unit tests of the NPL language server (src/npl_lsp). They call npl_lsp_handle with strings and start no
  * process; what comes back is read with the JSON reader (src/lsp/json.h). The diagnostics must be the records of the
  * compiler (docs/npl/diagnostics.md), so the expected codes and positions are those of the probe Y237. */

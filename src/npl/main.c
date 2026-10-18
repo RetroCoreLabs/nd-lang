@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroCore Labs */
 /* main.c - the npl program, the NPL compiler on the command line and in the editor:
  *   npl [--messages=classic|modern|json] [--list=OUT.list] [--map=OUT.map] IN.npl [OUT.mac [OUT.diag [OUT.map]]]
  *       (IN.npl - means standard input; with no OUT.mac the MAC text goes to standard output and the messages to standard error)

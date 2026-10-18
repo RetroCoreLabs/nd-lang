@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroCore Labs */
 /*
  * npl_lsp.h - the NPL language server, as a library.
  *

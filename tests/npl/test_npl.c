@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 RetroCore Labs */
 /* test_npl.c - unit tests of the NPL compiler (src/npl).
  *
  * The main test compiles every probe of tests/npl/probes/MANIFEST and compares the MAC text and
