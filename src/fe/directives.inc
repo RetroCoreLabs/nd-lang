@@ -743,7 +743,7 @@ static int command(parser *p)
                     }
             }
             if (!found) {
-                command_error(p, tk(p), PLANC_D_ILLEGAL_SYNTAX,
+                command_error(p, tk(p), PLANC_D_UNABLE_TO_EVALUATE,
                               "UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME");
                 p->failed = 0;          /* the name stays: the statement list reads it as the
                                            start of the next statement (probe CMD08) */

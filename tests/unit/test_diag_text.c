@@ -926,9 +926,27 @@ static void t_message_table(void)
         }
         d = planc_diagnostics(res, &ndiag);
         for (k = 0; k < ndiag; k++) {
-            if (planc_message_of(d[k].id) == NULL) {
+            const planc_message *e = planc_message_of(d[k].id);
+            if (e == NULL) {
                 printf("    %s: message id %d has no entry in the table\n", line, (int)d[k].id);
                 ptest_failed_checks++;
+            } else if (d[k].from_compiler && e->real[0] != '(' && e->id != PLANC_D_TYPE_CHECK) {
+                /* the text written where the message is made starts as the table's form does:
+                 * the form up to its first quote with a <...> in it */
+                char head[160];
+                const char *cut = strstr(e->real, "\"<");
+                size_t hl = cut ? (size_t)(cut - e->real) : strlen(e->real);
+                while (hl && e->real[hl - 1] == ' ')
+                    hl--;
+                if (hl >= sizeof head)
+                    hl = sizeof head - 1;
+                memcpy(head, e->real, hl);
+                head[hl] = 0;
+                if (strncmp(d[k].text, head, hl) != 0) {
+                    printf("    %s: message text \"%s\" does not start as the table's form \"%s\" (%s)\n",
+                           line, d[k].text, e->real, e->code);
+                    ptest_failed_checks++;
+                }
             }
             checked++;
         }

@@ -120,6 +120,8 @@ static const planc_message table[] = {
       "This part of the language is not built in this compiler yet." },
     { PLANC_D_ORDER_SHADOW, "PLANC051", "(ours)",
       "The statement order check and the parser disagree (planc --order-shadow)." },
+    { PLANC_D_UNABLE_TO_EVALUATE, "PLANC052", "UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME",
+      "A compiler command needs a constant and the name given is none." },
 };
 
 const planc_message *planc_messages(size_t *count)
