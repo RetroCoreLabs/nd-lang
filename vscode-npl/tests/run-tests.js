@@ -247,6 +247,26 @@ async function main() {
     await server.close();
 }
 
+// ---- the live view of the MAC text (previewCommand, previewText) ------------------------------------------------------------------
+{
+    const tasks = require('../out/tasks.js');
+    const run = (text) => {
+        const c = tasks.previewCommand(npl);
+        const r = spawnSync(c.command, c.args, { input: text, encoding: 'latin1' });
+        return tasks.previewText(r.stdout || '', r.stderr || '');
+    };
+    const good = run('SUBR S\nINTEGER V\nA:=V\nRBUS\n');
+    check(good === 'V=*;0\nLDA           V\n)FILL\n)KILL V\n', 'the preview of a good program is the MAC text without the empty first line and the %, )LINE, % end: ' + JSON.stringify(good));
+    const bad = run('SUBR S\nA:=\nRBUS\n');
+    check(/^% 2:\d+: error: /.test(bad) && bad.includes('NPL009') && bad.includes('\n)FILL\n'), 'the messages stand on top as % comment lines: ' + JSON.stringify(bad));
+    check(run('') !== undefined, 'an empty text gives an answer');
+    // the preview of a file equals what the compile command writes for it, except for the empty first line and the end lines
+    const file = path.join(__dirname, '..', '..', 'tests', 'npl', 'tutorial', 'ch07', 'T0703.npl');
+    const direct = spawnSync(npl, ['--messages=modern', file], { encoding: 'latin1' });
+    check(run(fs.readFileSync(file, 'latin1')) === tasks.previewText(direct.stdout, ''), 'stdin and a file give the same MAC text');
+}
+
+
 main().then(() => {
     console.log(checks + ' checks, ' + failed + ' failed');
     process.exit(failed ? 1 : 0);

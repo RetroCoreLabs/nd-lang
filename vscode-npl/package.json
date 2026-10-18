@@ -2,7 +2,7 @@
   "name": "nd-lang",
   "displayName": "ND Languages",
   "description": "ND languages (NPL, MAC): NPL (NORD PL) language support: colouring, diagnostics, outline, go to definition, hover and completion from the npl compiler in its editor mode (npl --lsp).",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "retrocorelabs",
   "repository": {
     "type": "git",
@@ -79,6 +79,12 @@
           "default": "",
           "description": "The nd100x emulator for NPL: run. Empty: nd100x on the PATH (the emulator is not part of the package)."
         },
+        "npl.preview.position": {
+          "type": "string",
+          "enum": ["right", "left"],
+          "default": "right",
+          "description": "Where NPL: show MAC text beside opens the MAC text: to the right or to the left of the NPL file."
+        },
         "npl.debug.port": {
           "type": "number",
           "default": 4711,
@@ -116,7 +122,21 @@
         }
       }
     },
+    "menus": {
+      "editor/title": [
+        {
+          "command": "npl.showMac",
+          "when": "resourceLangId == npl",
+          "group": "navigation"
+        }
+      ]
+    },
     "commands": [
+      {
+        "command": "npl.showMac",
+        "title": "NPL: show MAC text beside",
+        "icon": "$(open-preview)"
+      },
       {
         "command": "npl.compile",
         "title": "NPL: compile"

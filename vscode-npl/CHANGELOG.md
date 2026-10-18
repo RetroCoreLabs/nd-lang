@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- NPL: show MAC text beside (an icon in the title bar of an NPL file, and the command palette): a read-only tab with the MAC text of the NPL
+  file, made again 250 ms after the last key you press, from the text in the editor whether it is saved or not. The messages of the compiler stand on
+  top as `%` comment lines. The setting `npl.preview.position` puts the tab to the right (default) or to the left.
+
 ## 0.2.0
 
 - The package carries the compiler: `bin/<platform>/npl` (`npl.exe` on Windows), one package for each platform. `npl.serverPath`

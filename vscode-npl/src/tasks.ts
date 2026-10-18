@@ -82,3 +82,26 @@ export function steps(kind: Kind, file: string): Kind[] {
 // The line the compiler writes for a message in the modern form (npl --messages=modern), as the problem matcher in package.json
 // reads it: file:line:column: severity: text.
 export const MESSAGE_PATTERN = /^(.+):(\d+):(\d+):\s+(error|warning|note):\s+(.*)$/;
+
+// ---- the live view of the MAC text -------------------------------------------------------------------------------------------
+//
+// The text that is in the editor (saved or not) goes to `npl --messages=modern -` on the standard input; the MAC text comes back on the
+// standard output and the messages on the standard error. The preview shows the MAC text, and the messages as comment lines (% ...) on top.
+
+export function previewCommand(npl: string): Command {
+    return { command: npl, args: ['--messages=modern', '-'] };
+}
+
+// The text of the preview from what the compiler wrote. The MAC text of the compiler starts with an empty line and ends with the lines
+// %, )LINE, % and a form feed; they are left out, as in the tutorial. A message line is the modern form ("-:2:2: error: ..."): the file name
+// of standard input is left out, the rest is kept.
+export function previewText(stdout: string, stderr: string): string {
+    const lines = stdout.replace(/\r/g, '').replace(/\f/g, '').split('\n');
+    while (lines.length > 0 && lines[lines.length - 1].trim() === '') lines.pop();
+    if (lines.length >= 3 && lines[lines.length - 3] === '%' && lines[lines.length - 2] === ')LINE' && lines[lines.length - 1] === '%') {
+        lines.splice(lines.length - 3, 3);
+    }
+    while (lines.length > 0 && lines[0].trim() === '') lines.shift();
+    const messages = stderr.replace(/\r/g, '').split('\n').filter((l) => l.trim() !== '' && l.trim() !== '0 errors').map((l) => '% ' + l.replace(/^-:/, ''));
+    return messages.concat(messages.length > 0 ? [''] : [], lines).join('\n') + '\n';
+}

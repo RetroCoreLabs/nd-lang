@@ -20,6 +20,12 @@ input and output and takes no arguments. A package made by `scripts/package.js` 
 (`bin/<platform>/npl`, `npl.exe` on Windows) and starts it with no setting. A package without it looks for `npl` on the
 PATH; set `npl.serverPath` to use another program.
 
+## The MAC text beside your code
+
+Open an NPL file and press the **Open Preview to the Side** icon in the title bar (or run **NPL: show MAC text beside** from the command palette). A read-only tab
+opens to the right with the MAC text the compiler writes for the text in the editor. It updates 250 ms after you stop typing, also for text that is not saved.
+If the program has errors, the messages stand at the top of the tab as `%` comment lines. `npl.preview.position` set to `left` opens the tab to the left.
+
 ## Compile, assemble, run
 
 Three commands in the command palette, on the file in the active editor (it is saved first):
@@ -82,7 +88,7 @@ npm install
 node scripts/package.js                       builds npl with CMake (Release), copies it into bin/, makes nd-lang-<platform>-<version>.vsix
 node scripts/package.js --npl PATH            the same with an npl program that is already built
 node scripts/package.js --target linux-x64 --npl PATH    a package for another platform (the program must come from that platform)
-code --install-extension nd-lang-win32-x64-0.2.0.vsix
+code --install-extension nd-lang-win32-x64-0.3.0.vsix
 ```
 
 `npm run compile` alone gives the extension code without a program inside; `npx vsce package --no-dependencies` then makes a

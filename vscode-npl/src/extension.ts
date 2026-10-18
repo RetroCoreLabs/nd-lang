@@ -17,7 +17,7 @@ import {
 } from 'vscode-languageclient/node';
 import * as net from 'net';
 import * as childProcess from 'child_process';
-import { Kind, buildCommand, debugCommand, steps } from './tasks';
+import { Kind, buildCommand, debugCommand, previewCommand, previewText, steps } from './tasks';
 
 let client: LanguageClient | undefined;
 let extensionPath = '';
@@ -216,6 +216,85 @@ class NplDebugAdapterDescriptorFactory implements vscode.DebugAdapterDescriptorF
     }
 }
 
+
+// ---- the live view of the MAC text -----------------------------------------------------------------------------------------------
+//
+// NPL: show MAC text beside opens a read-only tab (the scheme npl-mac) next to the NPL file. Its text is what `npl -` writes for the text in the
+// editor, saved or not, and it is made again 250 ms after the last key you press. The messages of the compiler stand on top as % comment lines.
+
+const PREVIEW_SCHEME = 'npl-mac';
+
+class MacPreview implements vscode.TextDocumentContentProvider {
+    private readonly changed = new vscode.EventEmitter<vscode.Uri>();
+    readonly onDidChange = this.changed.event;
+    private readonly timers = new Map<string, NodeJS.Timeout>();
+    readonly open = new Set<string>();     // the sources that have a preview
+
+    uriFor(source: vscode.Uri): vscode.Uri {
+        const name = path.basename(source.path).replace(/\.[^.]*$/, '') + '.mac';
+        return vscode.Uri.from({ scheme: PREVIEW_SCHEME, path: '/' + name, query: source.toString() });
+    }
+
+    refresh(source: vscode.Uri): void {
+        const key = source.toString();
+        if (!this.open.has(key)) return;
+        const old = this.timers.get(key);
+        if (old !== undefined) clearTimeout(old);
+        this.timers.set(key, setTimeout(() => {
+            this.timers.delete(key);
+            this.changed.fire(this.uriFor(source));
+        }, 250));
+    }
+
+    async provideTextDocumentContent(uri: vscode.Uri): Promise<string> {
+        const wanted = uri.query;
+        const doc = vscode.workspace.textDocuments.find((d) => d.uri.toString() === wanted);
+        if (doc === undefined) return '% the NPL file is not open any more\n';
+        const line = previewCommand(toolCommand('serverPath', 'npl'));
+        return new Promise<string>((resolve) => {
+            const child = childProcess.execFile(line.command, line.args, { timeout: 5000, maxBuffer: 16 * 1024 * 1024, encoding: 'latin1' },
+                (error, stdout, stderr) => {
+                    // the compiler answers 1 when the program has errors; that is not a failure of the preview
+                    const code = (error as (NodeJS.ErrnoException & { code?: string | number }) | null)?.code;
+                    if (error !== null && typeof code === 'string') {
+                        resolve('% NPL: the compiler "' + line.command + '" could not be run (' + error.message + ')\n');
+                        return;
+                    }
+                    resolve(previewText(stdout, stderr));
+                });
+            child.stdin?.end(doc.getText(), 'latin1');
+        });
+    }
+}
+
+const macPreview = new MacPreview();
+
+async function showMacBeside(): Promise<void> {
+    const editor = vscode.window.activeTextEditor;
+    if (editor === undefined || editor.document.languageId !== 'npl') {
+        void vscode.window.showWarningMessage('NPL: open an NPL file first.');
+        return;
+    }
+    const source = editor.document.uri;
+    macPreview.open.add(source.toString());
+    const doc = await vscode.workspace.openTextDocument(macPreview.uriFor(source));
+    await vscode.languages.setTextDocumentLanguage(doc, 'mac');
+    const left = vscode.workspace.getConfiguration('npl').get<string>('preview.position', 'right') === 'left';
+    if (!left) {
+        await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true, preview: false });
+        return;
+    }
+    // To the left: split the editor to the left (the new group gets a second view of the NPL file), show the MAC text in that group, close
+    // the extra view of the NPL file there, and put the cursor back in the NPL file.
+    await vscode.commands.executeCommand('workbench.action.splitEditorLeft');
+    const group = vscode.window.tabGroups.activeTabGroup;
+    await vscode.window.showTextDocument(doc, { viewColumn: group.viewColumn, preserveFocus: false, preview: false });
+    const extra = group.tabs.find((t) => t.input instanceof vscode.TabInputText && t.input.uri.toString() === source.toString());
+    if (extra !== undefined) await vscode.window.tabGroups.close(extra);
+    const home = vscode.window.tabGroups.all.find((g) => g.tabs.some((t) => t.input instanceof vscode.TabInputText && t.input.uri.toString() === source.toString()));
+    if (home !== undefined) await vscode.window.showTextDocument(editor.document, { viewColumn: home.viewColumn, preserveFocus: false });
+}
+
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
     extensionPath = context.extensionPath;
     context.subscriptions.push(
@@ -228,6 +307,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         vscode.commands.registerCommand('npl.compile', () => runCommand('compile')),
         vscode.commands.registerCommand('npl.assemble', () => runCommand('assemble')),
         vscode.commands.registerCommand('npl.run', () => runCommand('run')),
+        vscode.commands.registerCommand('npl.showMac', () => showMacBeside()),
+        vscode.workspace.registerTextDocumentContentProvider(PREVIEW_SCHEME, macPreview),
+        vscode.workspace.onDidChangeTextDocument((e) => { if (e.document.languageId === 'npl') macPreview.refresh(e.document.uri); }),
+        vscode.workspace.onDidCloseTextDocument((d) => { if (d.uri.scheme === PREVIEW_SCHEME) macPreview.open.delete(d.uri.query); }),
         vscode.debug.registerDebugConfigurationProvider('npl', new NplDebugConfigurationProvider()),
         vscode.debug.registerDebugAdapterDescriptorFactory('npl', new NplDebugAdapterDescriptorFactory()),
         vscode.debug.onDidTerminateDebugSession((s) => {
