@@ -27,7 +27,7 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `e2e_host` (runs natively) | 256 of 256 |
 | `tutorial_host` (the tutorial, natively) | 127 of 174; 4 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
 | `ndlink_oracle` | 204 + 1 + 254 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |
-| `e2e_nd100` | 365 of 365 probes match the real object (measured 2026-10-18 after the NOT, SHIFT, ABS, `**`, AND/OR/XOR, WRITE-element, BYTES-store and 32-bit FOR work; 293 before), 222 of 222 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 25 minutes more than the rest (it was 14 before that work added 72 probes that are loaded and run, and about 250 that are compared as objects only) |
+| `e2e_nd100` | 375 of 375 probes match the real object (measured 2026-10-18 after arrays of records, 365 before; and after the NOT, SHIFT, ABS, `**`, AND/OR/XOR, WRITE-element, BYTES-store and 32-bit FOR work; 293 before), 222 of 222 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 25 minutes more than the rest (it was 14 before that work added 72 probes that are loaded and run, and about 250 that are compared as objects only) |
 | Message texts word for word (G) | 797 match, 1 open (LEX77); tutorial: 41 match, 2 open (T1212, T1508); PLANC-100 F: 164 match |
 
 ## Phases and todos
@@ -124,7 +124,6 @@ Exit gate: `e2e_nd100` green with every measured construct built.
 
 | # | Todo | Done when |
 |---|---|---|
-| E1 | D15: arrays of records (`src/be-nd100/emit100_rec.inc`) | probes the real object |
 | E2 | D15: arrays and BYTES inside a record (`DR4`) | the same |
 | E7 | D13: arrays of 32-bit elements and records in a routine | the same |
 | E8 | D31: ON OVERFLOW per operator (`handler-patterns.md` 1.8) | the same |

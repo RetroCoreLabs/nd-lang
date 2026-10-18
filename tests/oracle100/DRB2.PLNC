@@ -1,0 +1,34 @@
+MODULE drb2
+INTEGER ARRAY : stack(0:300)
+TYPE r2 = RECORD
+  INTEGER : pa
+  INTEGER : pb
+ENDRECORD
+TYPE r3 = RECORD
+  INTEGER : ca
+  INTEGER : cb
+  INTEGER : cc
+ENDRECORD
+r2 ARRAY : a2(0:5)
+r3 ARRAY : a3(1:4)
+INTEGER : x, i
+PROGRAM : main
+INISTACK stack
+2 =: x
+x =: a3(2).ca
+0 =: a3(2).cb
+a2(0).pb =: x
+7 =: a2(0).pa
+a2(2).pa =: x
+OUTPUT(1,'I6',x)
+a3(1).ca =: a3(3).cb
+a3(i).ca =: x
+i =: a3(i).cc
+OUTPUT(1,'I6',x)
+IF a3(i).ca > x THEN
+  1 =: x
+ENDIF
+x + a3(i).cb =: x
+OUTPUT(1,'I6',x)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,30 @@
+MODULE drc2
+INTEGER ARRAY : stack(0:300)
+TYPE r1 = RECORD
+  INTEGER : za
+ENDRECORD
+TYPE r2 = RECORD
+  INTEGER : pa
+  INTEGER : pb
+ENDRECORD
+r1 ARRAY : a1(1:3)
+r2 ARRAY : a2(10:12)
+r1 POINTER : p1
+r2 POINTER : p2
+INTEGER : x, y, i
+PROGRAM : main
+INISTACK stack
+2 =: i
+5 =: a1(i).za
+y =: a1(i).za
+x + 1 =: a1(i).za
+a1(2).za =: x
+a2(11).pb =: x
+a2(i + 9).pb =: y
+ADDR(a1(i)) =: p1
+ADDR(a1(2)) =: p1
+ADDR(a2(i + 9)) =: p2
+ADDR(a2(11)) =: p2
+OUTPUT(1,'I6',x)
+ENDROUTINE
+ENDMODULE

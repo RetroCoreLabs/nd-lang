@@ -1,0 +1,36 @@
+MODULE drb1
+INTEGER ARRAY : stack(0:300)
+TYPE r2 = RECORD
+  INTEGER : pa
+  INTEGER : pb
+ENDRECORD
+TYPE r4 = RECORD
+  INTEGER : qa
+  INTEGER : qb
+  INTEGER : qc
+  INTEGER : qd
+ENDRECORD
+TYPE r1 = RECORD
+  INTEGER : za
+ENDRECORD
+r2 ARRAY : a2(0:5)
+r4 ARRAY : a4(1:3)
+r1 ARRAY : a1(1:3)
+INTEGER : x, i
+PROGRAM : main
+INISTACK stack
+3 =: i
+a2(i).pb =: x
+OUTPUT(1,'I6',x)
+a4(i).qd =: x
+OUTPUT(1,'I6',x)
+a1(i).za =: x
+OUTPUT(1,'I6',x)
+x =: a2(i).pa
+x =: a4(i).qc
+x =: a1(i).za
+0 =: a2(i).pb
+a2(1).pa =: a2(i).pb
+OUTPUT(1,'I6',a2(i).pb)
+ENDROUTINE
+ENDMODULE

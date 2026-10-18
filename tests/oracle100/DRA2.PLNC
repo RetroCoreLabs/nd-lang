@@ -1,0 +1,21 @@
+MODULE dra2
+INTEGER ARRAY : stack(0:300)
+TYPE prec = RECORD
+  INTEGER : ca
+  INTEGER : cb
+  INTEGER : cc
+ENDRECORD
+INTEGER : x, i
+prec ARRAY : ra(1:4)
+prec POINTER : rp
+PROGRAM : main
+INISTACK stack
+3 =: i
+x + 1 =: ra(i).cc
+ra(i).cc =: x
+OUTPUT(1,'I6',x)
+4 =: ra(i).ca
+ra(i).ca =: x
+OUTPUT(1,'I6',x)
+ENDROUTINE
+ENDMODULE
