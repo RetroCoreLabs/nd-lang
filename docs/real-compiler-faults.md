@@ -331,6 +331,16 @@ real ones).
 
 ---
 
+### 2.24 Two names equal in 7 characters: the loader says "Redefinition" and binds an import to the first (ND-100)
+- **Real:** PLANC-100 F compiles two exports (also two ALIAS texts) that are the same in their first 7 characters with no message. The BRF
+  loader then prints `Brl message: Redefinition. First applies  ABCDEFG....455` and loads on. A module that imports the second name gets the
+  FIRST name's variable: `IMPORT (INTEGER : abcdefg2)` prints 5, the value of `abcdefg1` (probe `EXS11`; `EXS12` the other way). PLANC-500 G has
+  no limit and binds the right variable.
+- **Why wrong:** the import names a variable that the program has; the program reads another one.
+- **Probes:** `oracle100-fe/EXS01`, `EXS02`, `EXS04`, `EXS05`, `EXS10` to `EXS12`; `oracle/dcl/EXS11`, `EXS12`.
+- **Recorded:** `docs/measurements/export-names-2026-10-19.md`; `BUGS.md` PE1.
+- **Ours:** refuses a module with such names (`mod_check_names`).
+
 ## 3. The real library and compiler against the manual
 
 The library items 3.1 to 3.8 are from PLANC-LIB-F00 on the ND-500, read from its machine code

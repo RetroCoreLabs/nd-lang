@@ -239,8 +239,9 @@ dimensions - the entry is the word index 0 lies in, as above. Not measured, and 
 ```
 
 Two names of one module that are the same in their first seven characters are one name
-for the loader. What PLANC-100 F says to that was not measured; ours refuses the module
-(`mod_check_names`). A name with `ALIAS` and a name with a character that is no letter
+for the loader. PLANC-100 F compiles it with no message and the BRF loader says
+`Redefinition. First applies` (`docs/measurements/export-names-2026-10-19.md`); its object was
+not compared, and ours refuses the module (`mod_check_names`, `BUGS.md` PE1). A name with `ALIAS` and a name with a character that is no letter
 or digit were not measured either and are refused.
 
 ## 4. IMPORT - built

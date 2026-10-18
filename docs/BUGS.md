@@ -3679,3 +3679,13 @@ registers or the sides - NH06 has one case with both sides worked out. Built is 
 a routine) cannot be measured apart from this: the set words are the only such words (`set_bit` of a worked-out set
 crashes PLANC-500 G, `real-compiler-faults.md` 4.12). `be/NH03` (FOR over a list in a routine inside a routine)
 is the real object.
+
+### PE1 - ND-100: two exported or imported names equal in 7 characters are refused (OPEN, measured 2026-10-19)
+
+PLANC-100 F compiles them with no message and the BRF loader says `Redefinition. First applies  ABCDEFG....455`
+(`docs/measurements/export-names-2026-10-19.md`, probes `oracle100-fe/EXS01`, `EXS02`, `EXS04`, `EXS10` to `EXS12`).
+Ours stops in `mod_check_names` (`src/be-nd100/emit100_mod.inc`) with a message that names the cause. Not built:
+the object (not decoded for these probes; not verified whether both entry groups are written) and the
+register-memory rule that two imported names must not be one place (a store into one would leave an old value
+"known" for the other). Also not run: more than one module in one source file stays refused by our ND-100 back end,
+so the probes are front-end probes only.
