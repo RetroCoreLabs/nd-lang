@@ -63,9 +63,17 @@ enum
 
 static void t_corpus_compiles_and_assembles(void)
 {
-    char path[1400], name[512], incdir[1024], base[64], cmd[4400];
+    char path[1400];
+    char name[512];
+    char incdir[1024];
+    char base[64];
+    char cmd[4400];
     FILE *m;
-    int files = 0, compiled = 0, assembled = 0, in_error = 0, have_as;
+    int files = 0;
+    int compiled = 0;
+    int assembled = 0;
+    int in_error = 0;
+    int have_as;
 
     have_as = system("nd500-as --version > /dev/null 2>&1") == 0 ||
               system("command -v nd500-as > /dev/null 2>&1") == 0;
@@ -79,8 +87,12 @@ static void t_corpus_compiles_and_assembles(void)
     }
     while (fgets(name, sizeof name, m))
     {
-        char *text, *as = NULL;
-        size_t len, ndiag, i, shown = 0;
+        char *text;
+        char *as = NULL;
+        size_t len;
+        size_t ndiag;
+        size_t i;
+        size_t shown = 0;
         planc_source *src;
         planc_result *res;
         const ir_unit *unit;

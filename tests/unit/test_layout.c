@@ -8,12 +8,14 @@
 #include "ptest.h"
 #include "planc.h"
 
+#include <inttypes.h>
 #include <stdlib.h>
 
 typedef struct
 {
     const char *name;
-    unsigned offset, size;
+    unsigned offset;
+    unsigned size;
 } want;
 
 static void check_layout_on(const char *folder, const char *probe, int machine, const want *w,
@@ -22,7 +24,9 @@ static void check_layout_on(const char *folder, const char *probe, int machine, 
     planc_options opt;
     char path[1024];
     char *text;
-    size_t len, i, n;
+    size_t len;
+    size_t i;
+    size_t n;
     planc_source *src;
     planc_result *res;
 
@@ -176,15 +180,20 @@ static void t_packed_nd100(void)
  */
 typedef struct
 {
-    const char *data, *component;
-    unsigned offset, size, bit_first, bit_width;
+    const char *data;
+    const char *component;
+    unsigned offset;
+    unsigned size;
+    unsigned bit_first;
+    unsigned bit_width;
 } want_component;
 
 typedef struct
 {
     const char *data;
     int index;
-    unsigned byte, bit; /* the byte from the start of the array, the bit from its top */
+    unsigned byte; /* the byte from the start of the array */
+    unsigned bit;  /* the bit from its top */
 } want_element;
 
 static planc_result *analyse_probe(const char *folder, const char *probe, int machine,
@@ -392,7 +401,8 @@ static void t_packed_equivalence_nd500(void)
     static const struct
     {
         const char *name;
-        uint32_t offset, size;
+        uint32_t offset;
+        uint32_t size;
     } want[] = {{"WA", 0xFFFFFFFFu, 2}, {"WC", 1, 2}, {"WE", 3, 2},
                 {"LA", 0, 4},           {"LC", 0, 4}, {"LF", 4, 4}};
     /* PKR11: over an INTEGER4 and an INTEGER2 the narrower one is the LOW end
@@ -421,9 +431,9 @@ static void t_packed_equivalence_nd500(void)
         }
         else if (c.offset != want[i].offset || c.size != want[i].size || c.bit_width != 0)
         {
-            printf("    V.%s at %ld size %u width %u, measured %ld size %u\n", want[i].name,
-                   (long)(int32_t)c.offset, (unsigned)c.size, c.bit_width,
-                   (long)(int32_t)want[i].offset, (unsigned)want[i].size);
+            printf("    V.%s at %" PRId32 " size %u width %u, measured %" PRId32 " size %u\n",
+                   want[i].name, (int32_t)c.offset, (unsigned)c.size, c.bit_width,
+                   (int32_t)want[i].offset, (unsigned)want[i].size);
             ptest_failed_checks++;
         }
     }

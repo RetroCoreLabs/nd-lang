@@ -17,6 +17,7 @@
  */
 #include "lsp.h"
 
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -42,7 +43,7 @@ static int send_all(lsp_out *out)
     for (i = 0; i < out->n; i++)
     {
         size_t n = strlen(out->v[i]);
-        if (fprintf(stdout, "Content-Length: %lu\r\n\r\n", (unsigned long)n) < 0 ||
+        if (fprintf(stdout, "Content-Length: %" PRIu64 "\r\n\r\n", (uint64_t)n) < 0 ||
             fwrite(out->v[i], 1, n, stdout) != n)
         {
             ok = 0;

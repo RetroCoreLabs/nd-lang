@@ -55,12 +55,18 @@ typedef struct
 {
     cc_kind kind;
     int c;
-    uint32_t offset, line, column; /* where it started in the source */
+    /* where it started in the source */
+    uint32_t offset;
+    uint32_t line;
+    uint32_t column;
 } cchar;
 
 typedef struct
 {
-    uint32_t pos, line, column, line_start;
+    uint32_t pos;
+    uint32_t line;
+    uint32_t column;
+    uint32_t line_start;
     uint32_t vcol; /* column of the next character in the real compiler's line buffer, where a
                       tab has become blanks (1 = first); `column` stays the byte column of the
                       tools */
@@ -104,7 +110,7 @@ static int raw_at(const lexer *lx, uint32_t pos)
     {
         return -1;
     }
-    return (unsigned char)lx->src->text[pos] & 0x7F;
+    return (uint8_t)lx->src->text[pos] & 0x7F;
 }
 
 static int is_eol_char(int c)
@@ -156,7 +162,9 @@ static uint32_t tab_stop_after(uint32_t vcol)
  * comment as a token for the editor. */
 static void take_comment(lexer *lx)
 {
-    uint32_t start = lx->st.pos, line = lx->st.line, col = lx->st.column;
+    uint32_t start = lx->st.pos;
+    uint32_t line = lx->st.line;
+    uint32_t col = lx->st.column;
     while (raw_at(lx, lx->st.pos) >= 0 && !is_eol_char(raw_at(lx, lx->st.pos)))
     {
         advance(lx, 1);
@@ -593,7 +601,8 @@ static void lex_word(lexer *lx, const cchar *first)
 {
     planc_token t;
     fe_buf b;
-    int prev_us = 0, bad = 0;
+    int prev_us = 0;
+    int bad = 0;
     planc_keyword kw;
 
     start_token(&t, PLANC_TOK_IDENT, first);
@@ -715,8 +724,12 @@ static void lex_number(lexer *lx, const cchar *first)
 {
     planc_token t;
     fe_buf b;
-    uint32_t dec = 0, oct = 0;
-    int has89 = 0, is_real = 0, c, counted = 0;
+    uint32_t dec = 0;
+    uint32_t oct = 0;
+    int has89 = 0;
+    int is_real = 0;
+    int c;
+    int counted = 0;
 
     start_token(&t, PLANC_TOK_INT, first);
     fe_buf_init(&b);
@@ -750,7 +763,8 @@ static void lex_number(lexer *lx, const cchar *first)
          * anything else; a value below 0 or not below the base is ILLEGAL CHARACTER (LEX81:
          * 8#9#). LIMIT: what the real scanner does after the closing # (its number loop goes
          * on) is not read to the end; here the number ends there. */
-        uint32_t base = dec, value = 0;
+        uint32_t base = dec;
+        uint32_t value = 0;
         rd(lx);
         fe_buf_put(&b, '#');
         if (base < 2 || base > 36)
@@ -763,7 +777,8 @@ static void lex_number(lexer *lx, const cchar *first)
         for (;;)
         {
             cchar n = peek(lx);
-            int ch = fold(n.c), d;
+            int ch = fold(n.c);
+            int d;
             if (n.kind == C_CHAR && ch == '#')
             {
                 rd(lx);
@@ -1174,7 +1189,9 @@ const char *planc_command_name(size_t index, int *not_on)
  * ambiguous there, or the other way round. */
 static int find_command(const char *given, size_t n, int machine)
 {
-    int i, found = -1, count = 0;
+    int i;
+    int found = -1;
+    int count = 0;
     if (machine != 100)
     {
         machine = 500;
@@ -1275,9 +1292,11 @@ static int is_class3(int c)
 static void lex_directive(lexer *lx, const cchar *first)
 {
     planc_token t;
-    char name[40], date[40];
+    char name[40];
+    char date[40];
     size_t n = 0;
-    int c, cmd;
+    int c;
+    int cmd;
     uint32_t body;
 
     start_token(&t, PLANC_TOK_DIRECTIVE, first);
@@ -1546,7 +1565,8 @@ static void lexer_init(lexer *lx, planc_result *res, const planc_source *src, in
 
 uint32_t fe_lex(planc_result *res, const planc_source *src, int file, uint32_t global_base)
 {
-    lexer lxs, *lx = &lxs;
+    lexer lxs;
+    lexer *lx = &lxs;
 
     lexer_init(lx, res, src, file);
     lx->gbase = global_base;
@@ -1571,8 +1591,11 @@ uint32_t fe_lex(planc_result *res, const planc_source *src, int file, uint32_t g
  * text. */
 void fe_lex_expansion(planc_result *res, const planc_source *src, int file, const planc_token *call)
 {
-    lexer lxs, *lx = &lxs;
-    size_t first_token = res->ntokens, first_diag = res->ndiags, i;
+    lexer lxs;
+    lexer *lx = &lxs;
+    size_t first_token = res->ntokens;
+    size_t first_diag = res->ndiags;
+    size_t i;
 
     lexer_init(lx, res, src, file);
     lx->expansion = 1;

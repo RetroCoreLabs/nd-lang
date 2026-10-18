@@ -85,7 +85,10 @@ void fe_order_init(fe_order *o)
 fe_order_out fe_order_check(fe_order *o, int kind, int klass)
 {
     fe_order_out out;
-    int old = o->state, s = old, allowed = 1, boundary = 0;
+    int old = o->state;
+    int s = old;
+    int allowed = 1;
+    int boundary = 0;
 
     memset(&out, 0, sizeof out);
     switch (case_of(kind))

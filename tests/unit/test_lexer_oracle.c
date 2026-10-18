@@ -36,7 +36,7 @@ static char *read_file(const char *path, size_t *len)
 {
     FILE *f = fopen(path, "rb");
     char *buf;
-    long n;
+    int64_t n;
     if (!f)
     {
         return NULL;
@@ -93,9 +93,18 @@ static int golden_lines(const char *diag, int *lines, int *complete)
 static void check_probe(int number)
 {
     char path[1024];
-    char *text, *diag;
-    size_t text_len, diag_len, ndiag, i;
-    int want[MAX_LINES], got[MAX_LINES], nwant, ngot = 0, complete, k;
+    char *text;
+    char *diag;
+    size_t text_len;
+    size_t diag_len;
+    size_t ndiag;
+    size_t i;
+    int want[MAX_LINES];
+    int got[MAX_LINES];
+    int nwant;
+    int ngot = 0;
+    int complete;
+    int k;
     planc_source *src;
     planc_result *res;
     const planc_diag *d;

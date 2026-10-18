@@ -173,7 +173,8 @@ static void t_octal(void) /* RM 3566; LEX01, LEX30 */
 
 static void t_octal_with_8_or_9(void) /* LEX04, LEX51 */
 {
-    lexed a = lex("78B"), b = lex("9B");
+    lexed a = lex("78B");
+    lexed b = lex("9B");
     CHECK_INT(a.ndiag, 1);
     CHECK_STR(a.diag[0].text, "ILLEGAL CHARACTER");
     CHECK_INT(b.ndiag, 1);
@@ -615,7 +616,8 @@ static void t_never_crashes_on_any_bytes(void) /* frontend-design.md 8: must alw
     for (round = 0; round < 2000; round++)
     {
         char buf[64];
-        size_t n, i;
+        size_t n;
+        size_t i;
         lexed l;
         seed = seed * 1103515245u + 12345u;
         n = (seed >> 16) % sizeof buf;

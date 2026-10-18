@@ -20,7 +20,9 @@ static const char *messages_of(const char *text)
     static char buf[1200];
     planc_source *src = planc_source_from_buffer("test", text, strlen(text));
     planc_result *res = planc_analyse(src, NULL);
-    size_t i, n = 0, ndiag;
+    size_t i;
+    size_t n = 0;
+    size_t ndiag;
     const planc_diag *d = planc_diagnostics(res, &ndiag);
 
     buf[0] = 0;

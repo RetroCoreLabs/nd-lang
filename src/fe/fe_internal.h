@@ -18,7 +18,8 @@ struct planc_source
 typedef struct fe_block
 {
     struct fe_block *next;
-    size_t used, cap;
+    size_t used;
+    size_t cap;
     /* the bytes follow */
 } fe_block;
 
@@ -42,7 +43,8 @@ typedef struct
 typedef struct
 {
     uint16_t file;
-    uint32_t offset, length;
+    uint32_t offset;
+    uint32_t length;
     const struct fe_sym *sym; /* NULL: a name in an EXPORT list, `export_id` says which */
     size_t export_id;
 } fe_bind;
@@ -50,7 +52,7 @@ typedef struct
 /* A name in an EXPORT statement: it is declared later in the same module. */
 typedef struct
 {
-    long module; /* index of the module's fe_symrec, or -1 */
+    int32_t module; /* index of the module's fe_symrec, or -1 */
     char key[PLANC_IDENT_SIGNIFICANT + 1];
     const char *alias; /* the first ALIAS text, or NULL */
 } fe_export;
@@ -71,32 +73,38 @@ typedef struct fe_refusal
 struct planc_result
 {
     const planc_source *src;
-    fe_refusal *refused, *refused_last; /* in the order read */
+    fe_refusal *refused; /* in the order read */
+    fe_refusal *refused_last;
     fe_symrec *symrecs;
-    size_t nsymrecs, capsymrecs;
+    size_t nsymrecs;
+    size_t capsymrecs;
     fe_bind *binds;
-    size_t nbinds, capbinds;
+    size_t nbinds;
+    size_t capbinds;
     fe_export *exports;
-    size_t nexports, capexports;
+    size_t nexports;
+    size_t capexports;
     planc_options opt;
     fe_block *blocks;
     planc_token *tokens;
-    size_t ntokens, captokens;
+    size_t ntokens;
+    size_t captokens;
     planc_diag *diags;
-    size_t ndiags, capdiags;
+    size_t ndiags;
+    size_t capdiags;
     struct fe_node *root;
     struct fe_sym **data; /* module-level data-elements in the order they lie */
     size_t ndata;
     const planc_source **files; /* [0] the source given, [1..] included files (owned) */
     size_t nfiles;
-    uint16_t *diag_file;     /* per diagnostic: the file it is in */
-    uint8_t *diag_lex;       /* per diagnostic: 1 = made by the lexer, which runs over
+    uint16_t *diag_file; /* per diagnostic: the file it is in */
+    uint8_t *diag_lex;   /* per diagnostic: 1 = made by the lexer, which runs over
                                        a whole file before the parser reads it */
-    int lexing;              /* > 0 while the lexer runs */
-    int include_ran_out;     /* set by the lexer: the included file it has just
+    int lexing;          /* > 0 while the lexer runs */
+    int include_ran_out; /* set by the lexer: the included file it has just
                                        read ended without $EOF (include_file in
                                        directives.inc takes and clears it) */
-    void **kept;             /* token arrays replaced by a $INCLUDE splice; old
+    void **kept;         /* token arrays replaced by a $INCLUDE splice; old
                                        pointers into them stay valid until planc_free */
     size_t nkept;
     const char *routine; /* name of the routine being parsed, for diagnostics */
@@ -117,7 +125,8 @@ struct planc_result
 typedef struct
 {
     char *p;
-    uint32_t n, cap;
+    uint32_t n;
+    uint32_t cap;
 } fe_buf;
 
 /**
@@ -273,12 +282,14 @@ struct fe_type
     int of_error; /* TY_POINTER: the address of a data-element of the error type (probe FUSE01) */
     fe_type *base;
     fe_sym *fields; /* chain through fe_sym.next */
-    fe_type *in, *out;
+    fe_type *in;
+    fe_type *out;
     fe_type **params;
     int nparams;     /* -1: any number (OUTPUT, MONITOR_CALL, ...) */
     int mods;        /* MOD_ bits */
     int range_known; /* INTEGER RANGE: lo and hi are known at compile time */
-    int32_t lo, hi;
+    int32_t lo;
+    int32_t hi;
     uint32_t rec_size; /* TY_RECORD: bytes, set when the body has been read */
     const char *name;  /* TY_ENUM declared with TYPE: its name, for messages that name
                               the type of a value (probe TYP17); else NULL */
@@ -363,7 +374,9 @@ struct fe_sym
     /* where a data-element lies (SY_VAR at module level: in the data area of its module;
      * SY_FIELD: in its record). `count` is the number of elements its bounds give, 1 for a
      * data-element without bounds. `placed` is 0 when the size is not known at compile time. */
-    uint32_t offset, size, count;
+    uint32_t offset;
+    uint32_t size;
+    uint32_t count;
     int placed;
     uint8_t data_align; /* SY_VAR at module level that is placed: the multiple of bytes
                                 its place starts on (1, 2 or 4), as place() in layout.inc
@@ -380,7 +393,9 @@ struct fe_sym
      * that holds a simple component of a packed record starts, in bytes from the start of
      * the record - also for one that is reached as plain bytes (layout.inc, rule 6: 32
      * bits declared "= a byte component" are that word). */
-    uint8_t bit_width, bit_first, at_word_top;
+    uint8_t bit_width;
+    uint8_t bit_first;
+    uint8_t at_word_top;
     uint32_t word_at;
     fe_sym *same_as; /* SY_VAR, SY_FIELD declared with "= name" (an equivalence,
                                 RM 4541): the data-element or component it shares its
@@ -394,7 +409,8 @@ struct fe_sym
      * left when the record type is done. An array that takes its size from its start value
      * is counted from 0 (probe GEN03). */
     int nbounds;
-    int32_t bound_lo[2], bound_hi[2];
+    int32_t bound_lo[2];
+    int32_t bound_hi[2];
     fe_macro *macro;     /* SY_MACRO: the body */
     fe_sym *using_ptr;   /* SY_USING: the hidden pointer to the record, set at the USING */
     fe_sym *using_field; /* SY_USING: the component */
@@ -499,7 +515,8 @@ struct fe_node
     uint32_t nformals;
     uint32_t tok; /* index of the token the node starts at */
     fe_node **kids;
-    uint32_t nkids, capkids;
+    uint32_t nkids;
+    uint32_t capkids;
     fe_sym *sym;
     fe_type *type;
     uint32_t ivalue;

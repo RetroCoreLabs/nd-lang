@@ -382,7 +382,8 @@ static int bits_to_hold(uint32_t v)
  */
 static int pack_width(const target_layout *L, const fe_type *t)
 {
-    int word = 8 * (int)pack_word_bytes(L), w;
+    int word = 8 * (int)pack_word_bytes(L);
+    int w;
 
     switch (t->kind)
     {
@@ -462,7 +463,8 @@ static int pack_width(const target_layout *L, const fe_type *t)
         if (t->lo < 0)
         {
             /* the bits must hold the range as a number with sign */
-            int64_t low = -((int64_t)1 << (w - 1)), high = ((int64_t)1 << (w - 1)) - 1;
+            int64_t low = -((int64_t)1 << (w - 1));
+            int64_t high = ((int64_t)1 << (w - 1)) - 1;
             if (t->lo < low || t->hi > high)
             {
                 return -1;
@@ -554,7 +556,8 @@ static int bit_array_bytes(const target_layout *L, const fe_sym *y, uint32_t *si
 int fe_bit_element(const target_layout *L, const fe_sym *y, int32_t index, uint32_t *byte,
                    uint32_t *bit)
 {
-    int32_t per = 8 * (int32_t)L->unit, in_byte;
+    int32_t per = 8 * (int32_t)L->unit;
+    int32_t in_byte;
     uint32_t size;
 
     if (!bit_array_bytes(L, y, &size) || index < y->bound_lo[0] || index > y->bound_hi[0])
@@ -604,7 +607,8 @@ static int is_bit_array(const fe_type *t)
  */
 uint32_t fe_bytes_pad(const target_layout *L, const fe_sym *y)
 {
-    uint32_t es = 0, ea = 0;
+    uint32_t es = 0;
+    uint32_t ea = 0;
     int32_t lowest;
     if (L->machine != 100 || !y->type || y->type->kind != TY_ARRAY || is_bit_array(y->type))
     {
@@ -693,11 +697,13 @@ static void layout_record(const target_layout *L, fe_type *rec)
     uint32_t pos = 0;  /* not packed: next free byte. Packed: where the
                                            pack word in use starts */
     uint32_t used = 0; /* packed: bits of that word taken, from the top */
-    const uint32_t wbytes = pack_word_bytes(L), wbits = 8u * wbytes;
+    const uint32_t wbytes = pack_word_bytes(L);
+    const uint32_t wbits = 8u * wbytes;
 
     for (f = rec->fields; f; f = f->next)
     {
-        uint32_t size, align;
+        uint32_t size;
+        uint32_t align;
         int w;
 
         f->bit_width = f->bit_first = f->at_word_top = 0;
@@ -880,7 +886,8 @@ static void layout_record(const target_layout *L, fe_type *rec)
  * the name gets no room of its own. */
 static void place(parser *p, fe_sym *y, int no_storage)
 {
-    uint32_t size, align;
+    uint32_t size;
+    uint32_t align;
     planc_result *res = p->res;
     fe_sym **grown;
 

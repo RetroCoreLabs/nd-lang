@@ -75,9 +75,17 @@ static int golden_line(const char *line, char *out, size_t cap)
 static int compare_probe_in(const char *root, int machine, const char *name, int report, int limit,
                             int need_summary)
 {
-    char path[1024], dir[1024], want[256], got[256];
-    char *text, *diag, *slash;
-    size_t text_len, diag_len, ndiag, i = 0;
+    char path[1024];
+    char dir[1024];
+    char want[256];
+    char got[256];
+    char *text;
+    char *diag;
+    char *slash;
+    size_t text_len;
+    size_t diag_len;
+    size_t ndiag;
+    size_t i = 0;
     planc_source *src;
     planc_result *res;
     const planc_diag *d;
@@ -198,7 +206,9 @@ static int count_messages(const char *name, int limit)
 {
     char path[1024];
     char *text;
-    size_t text_len, ndiag, i;
+    size_t text_len;
+    size_t ndiag;
+    size_t i;
     planc_source *src;
     planc_result *res;
     const planc_diag *d;
@@ -284,9 +294,13 @@ static void t_chain_limit_is_a_switch(void)
  * ours, PLANC_D_ORDER_SHADOW). -1: the files are not there. */
 static int order_disagreements(const char *root, const char *name)
 {
-    char path[1024], dir[1024];
-    char *text, *slash;
-    size_t text_len, ndiag, i;
+    char path[1024];
+    char dir[1024];
+    char *text;
+    char *slash;
+    size_t text_len;
+    size_t ndiag;
+    size_t i;
     planc_source *src;
     planc_result *res;
     const planc_diag *d;
@@ -330,10 +344,13 @@ static int order_disagreements(const char *root, const char *name)
 static void t_order_check_agrees(void)
 {
     static const char *const manifests[] = {"oracle", "tutorial"};
-    char path[1024], line[512];
+    char path[1024];
+    char line[512];
     char *open_list;
-    size_t open_len, k;
-    int checked = 0, open = 0;
+    size_t open_len;
+    size_t k;
+    int checked = 0;
+    int open = 0;
 
     snprintf(path, sizeof path, "%s/oracle/ORDER-OPEN", PLANC_TEST_DATA_DIR);
     open_list = test_read_file(path, &open_len);
@@ -354,7 +371,8 @@ static void t_order_check_agrees(void)
         }
         while (fgets(line, sizeof line, m))
         {
-            int listed, n;
+            int listed;
+            int n;
             line[strcspn(line, " \t\r\n")] = 0; /* the path; the fields behind it are not read */
             if (!line[0] || line[0] == '#')
             {
@@ -396,11 +414,13 @@ static void t_order_check_agrees(void)
 
 static void t_texts_match_with(int limit)
 {
-    char path[1024], name[256];
+    char path[1024];
+    char name[256];
     char *open_list;
     size_t open_len;
     FILE *m;
-    int compared = 0, open = 0;
+    int compared = 0;
+    int open = 0;
 
     snprintf(path, sizeof path, "%s/oracle/TEXT-OPEN", PLANC_TEST_DATA_DIR);
     open_list = test_read_file(path, &open_len);
@@ -415,7 +435,8 @@ static void t_texts_match_with(int limit)
     }
     while (fgets(name, sizeof name, m))
     {
-        int listed, same;
+        int listed;
+        int same;
         name[strcspn(name, "\r\n")] = 0;
         if (!name[0])
         {
@@ -476,11 +497,13 @@ static void t_texts_match_limit_4(void)
  * gives is not set here: no such program uses it. */
 static void t_texts_match_tutorial(void)
 {
-    char path[1024], line[512];
+    char path[1024];
+    char line[512];
     char *open_list;
     size_t open_len;
     FILE *m;
-    int compared = 0, open = 0;
+    int compared = 0;
+    int open = 0;
 
     snprintf(path, sizeof path, "%s/tutorial/TEXT-OPEN", PLANC_TEST_DATA_DIR);
     open_list = test_read_file(path, &open_len);
@@ -501,7 +524,8 @@ static void t_texts_match_tutorial(void)
     {
         char out[1024];
         FILE *o;
-        int listed, same;
+        int listed;
+        int same;
         line[strcspn(line, " \t\r\n")] = 0; /* the path; the fields behind it are not read */
         if (!line[0] || line[0] == '#')
         {
@@ -556,7 +580,8 @@ static void t_texts_match_tutorial(void)
  * BUGS.md instead (CH17: a mistake inside a "$*" line, which needs the inline assembler). */
 static void t_texts_match_planc100(void)
 {
-    char path[1024], name[256];
+    char path[1024];
+    char name[256];
     FILE *m;
     int compared = 0;
 
@@ -594,7 +619,8 @@ static int compile_says(const char *text, int machine, const char *needle, size_
     planc_source *src;
     planc_result *res;
     const planc_diag *d;
-    size_t n, i;
+    size_t n;
+    size_t i;
     int found = 0;
 
     memset(&opt, 0, sizeof opt);
@@ -698,7 +724,8 @@ static void t_commands_that_change_code_fail_the_compile(void)
     {
         char text[600];
         size_t front = 99;
-        int compiled = -1, refused;
+        int compiled = -1;
+        int refused;
         snprintf(text, sizeof text, "%s%s  n + 1 =: m\n%s", rows[i].line, PROG_HEAD, PROG_TAIL);
         refused = compile_says(text, rows[i].machine, "not compiled yet: $", &front, &compiled);
         if (front != 0 || compiled != rows[i].compiles || refused == rows[i].compiles)
@@ -758,9 +785,14 @@ static void t_pointer_to_a_type_declared_later(void)
 static const char *probe_messages(const char *name)
 {
     static char buf[600];
-    char path[1024], dir[1024];
-    char *text, *slash;
-    size_t text_len, ndiag, i, n = 0;
+    char path[1024];
+    char dir[1024];
+    char *text;
+    char *slash;
+    size_t text_len;
+    size_t ndiag;
+    size_t i;
+    size_t n = 0;
     planc_source *src;
     planc_result *res;
     const planc_diag *d;
@@ -846,7 +878,8 @@ typedef struct
 static char *fake_read(void *ctx, const char *path, size_t *len)
 {
     fake_files *ff = ctx;
-    size_t i, n = strlen(ff->asked);
+    size_t i;
+    size_t n = strlen(ff->asked);
     snprintf(ff->asked + n, sizeof ff->asked - n, "%s%s", n ? " " : "", path);
     for (i = 0; i < 4 && ff->have[i]; i++)
     {
@@ -867,7 +900,11 @@ static char *fake_read(void *ctx, const char *path, size_t *len)
 static void t_include_names(void)
 {
     static const char *const dirs[] = {"own", "lib"};
-    char user[64], file[300], found[200], tiny[8], long_name[400];
+    char user[64];
+    char file[300];
+    char found[200];
+    char tiny[8];
+    char long_name[400];
     fake_files ff;
     planc_source *src;
 
@@ -935,7 +972,8 @@ static void t_packed_by_bits_is_refused(void)
 {
     static const struct
     {
-        const char *decl, *use;
+        const char *decl;
+        const char *use;
         int compiles;
     } rows[] = {
         /* whole bytes: laid out without gaps and compiled (GEN02, PKD01) */
@@ -993,7 +1031,8 @@ static void t_packed_by_bits_is_refused(void)
     {
         char text[900];
         size_t front = 99;
-        int compiled = -1, refused;
+        int compiled = -1;
+        int refused;
         snprintf(text, sizeof text,
                  "MODULE m\n%sINTEGER ARRAY : stack(0:300)\nINTEGER : n, m\n"
                  "PROGRAM : main\n  INISTACK stack\n%sENDROUTINE\nENDMODULE\n",
@@ -1014,9 +1053,13 @@ static void t_packed_by_bits_is_refused(void)
  * PLANC001 ..., and every message the front end gives on the probes has an entry. */
 static void t_message_table(void)
 {
-    size_t n, i, j, checked = 0;
+    size_t n;
+    size_t i;
+    size_t j;
+    size_t checked = 0;
     const planc_message *tab = planc_messages(&n);
-    char path[1024], line[512];
+    char path[1024];
+    char line[512];
     FILE *m;
 
     CHECK(n >= 50);
@@ -1040,7 +1083,9 @@ static void t_message_table(void)
     while (fgets(line, sizeof line, m))
     {
         char *text;
-        size_t text_len, k, ndiag;
+        size_t text_len;
+        size_t k;
+        size_t ndiag;
         planc_options opt;
         planc_source *src;
         planc_result *res;
@@ -1058,7 +1103,8 @@ static void t_message_table(void)
         }
         memset(&opt, 0, sizeof opt);
         {
-            char dir[1024], *slash;
+            char dir[1024];
+            char *slash;
             snprintf(dir, sizeof dir, "%s/oracle/%s", PLANC_TEST_DATA_DIR, line);
             slash = strrchr(dir, '/');
             if (slash)

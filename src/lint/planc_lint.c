@@ -45,6 +45,7 @@
  */
 #include "lint.h"
 
+#include <inttypes.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -56,8 +57,14 @@ int planc_lint_run(int argc, char **argv, sbuf *out, sbuf *err)
     tool_files dirs; /* only its directory list is used: the -I directories */
     lint_findings all;
     const char **paths;
-    size_t npaths = 0, p, i;
-    int target = 0, json = 0, a, status = 0, options_done = 0;
+    size_t npaths = 0;
+    size_t p;
+    size_t i;
+    int target = 0;
+    int json = 0;
+    int a;
+    int status = 0;
+    int options_done = 0;
 
     tool_files_init(&dirs);
     lint_findings_init(&all);
@@ -118,7 +125,8 @@ int planc_lint_run(int argc, char **argv, sbuf *out, sbuf *err)
         tool_files files;
         char dir[1024];
         char *text;
-        size_t len = 0, d;
+        size_t len = 0;
+        size_t d;
 
         text = tool_read_file(paths[p], &len);
         if (text == NULL)
@@ -163,16 +171,17 @@ int planc_lint_run(int argc, char **argv, sbuf *out, sbuf *err)
         }
         if (!json)
         {
-            sbuf_addf(out, "%s:%lu:%lu: %s: %s [%s]\n", f->file, (unsigned long)f->line,
-                      (unsigned long)f->column, sev, f->text, f->id);
+            sbuf_addf(out, "%s:%" PRIu32 ":%" PRIu32 ": %s: %s [%s]\n", f->file, f->line, f->column,
+                      sev, f->text, f->id);
             continue;
         }
         sbuf_adds(out, i ? ",\n " : "\n ");
         sbuf_adds(out, "{\"file\":");
         json_write_cstring(out, f->file);
-        sbuf_addf(out, ",\"line\":%lu,\"column\":%lu,\"endLine\":%lu,\"endColumn\":%lu",
-                  (unsigned long)f->line, (unsigned long)f->column, (unsigned long)f->end_line,
-                  (unsigned long)f->end_column);
+        sbuf_addf(out,
+                  ",\"line\":%" PRIu32 ",\"column\":%" PRIu32 ",\"endLine\":%" PRIu32
+                  ",\"endColumn\":%" PRIu32,
+                  f->line, f->column, f->end_line, f->end_column);
         sbuf_addf(out, ",\"severity\":\"%s\",\"id\":", sev);
         json_write_cstring(out, f->id);
         sbuf_adds(out, ",\"text\":");

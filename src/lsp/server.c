@@ -61,6 +61,7 @@
 #include "lint.h"
 #include "planc.h"
 
+#include <inttypes.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -112,7 +113,8 @@ struct lsp_server
 {
     int initialized; /* the initialize request has been answered */
     int shutdown;    /* the shutdown request has been answered   */
-    int exit, exit_status;
+    int exit;
+    int exit_status;
     char **include; /* initializationOptions.includePaths       */
     size_t ninclude;
     document *docs;
@@ -390,8 +392,8 @@ static void close_document(lsp_server *s, document *d)
  * the front end does not give - is sent as 0 and not as a number below it. */
 static void write_position(sbuf *b, uint32_t line, uint32_t column)
 {
-    sbuf_addf(b, "{\"line\":%lu,\"character\":%lu}", (unsigned long)(line ? line - 1 : 0),
-              (unsigned long)(column ? column - 1 : 0));
+    sbuf_addf(b, "{\"line\":%" PRIu32 ",\"character\":%" PRIu32 "}",
+              (uint32_t)(line ? line - 1 : 0), (uint32_t)(column ? column - 1 : 0));
 }
 
 /* Analyses the document and sends textDocument/publishDiagnostics for it.
@@ -471,8 +473,7 @@ static void publish_diagnostics(lsp_server *s, const document *d, lsp_out *o)
              * where in that file it is. */
             sbuf m;
             sbuf_init(&m);
-            sbuf_addf(&m, "%s:%lu:%lu: %s", f->file, (unsigned long)f->line,
-                      (unsigned long)f->column, f->text);
+            sbuf_addf(&m, "%s:%" PRIu32 ":%" PRIu32 ": %s", f->file, f->line, f->column, f->text);
             if (m.failed)
             {
                 b.failed = 1;
@@ -558,10 +559,14 @@ static void semantic_tokens(const document *d, const json_value *id, lsp_out *o)
     planc_source *src;
     planc_result *res;
     const planc_token *tok;
-    size_t ntok = 0, t;
+    size_t ntok = 0;
+    size_t t;
     sbuf b;
     /* The end of the piece sent last, 0-based; the next piece must not start before. */
-    unsigned long prev_line = 0, prev_start = 0, last_line = 0, last_end = 0;
+    uint32_t prev_line = 0;
+    uint32_t prev_start = 0;
+    uint32_t last_line = 0;
+    uint32_t last_end = 0;
     int any = 0;
 
     memset(&opt, 0, sizeof opt);
@@ -583,8 +588,11 @@ static void semantic_tokens(const document *d, const json_value *id, lsp_out *o)
     {
         const planc_token *k = &tok[t];
         int type = token_type(k);
-        unsigned long line, col, start_col;
-        size_t pos, end;
+        uint32_t line;
+        uint32_t col;
+        uint32_t start_col;
+        size_t pos;
+        size_t end;
 
         if (type < 0 || k->file != 0 || k->line == 0 || k->column == 0)
         {
@@ -621,7 +629,8 @@ static void semantic_tokens(const document *d, const json_value *id, lsp_out *o)
                 if (col > start_col &&
                     (!any || line > last_line || (line == last_line && start_col >= last_end)))
                 {
-                    sbuf_addf(&b, "%s%lu,%lu,%lu,%d,0", any ? "," : "", line - prev_line,
+                    sbuf_addf(&b, "%s%" PRIu32 ",%" PRIu32 ",%" PRIu32 ",%d,0", any ? "," : "",
+                              line - prev_line,
                               line == prev_line ? start_col - prev_start : start_col,
                               col - start_col, type);
                     any = 1;
@@ -931,8 +940,10 @@ static int position_offset(const document *d, long line, long character, uint32_
 /* The protocol position of a byte offset in the text of a document. */
 static void write_offset_position(sbuf *b, const document *d, uint32_t offset)
 {
-    unsigned long line = 0, col = 0;
-    size_t pos = 0, end = offset < d->len ? offset : d->len;
+    uint32_t line = 0;
+    uint32_t col = 0;
+    size_t pos = 0;
+    size_t end = offset < d->len ? offset : d->len;
 
     while (pos < end)
     {
@@ -952,7 +963,7 @@ static void write_offset_position(sbuf *b, const document *d, uint32_t offset)
             col++;
         }
     }
-    sbuf_addf(b, "{\"line\":%lu,\"character\":%lu}", line, col);
+    sbuf_addf(b, "{\"line\":%" PRIu32 ",\"character\":%" PRIu32 "}", line, col);
 }
 
 /* The range of a name that lies on one line: 1-based line and column, length in bytes. */
@@ -981,7 +992,7 @@ static void write_path_uri(sbuf *b, const char *path)
     }
     for (; *path; path++)
     {
-        unsigned char c = (unsigned char)*path;
+        uint8_t c = (uint8_t)*path;
         if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
             c == '-' || c == '.' || c == '_' || c == '~' || c == '/')
         {
@@ -1048,11 +1059,11 @@ static document *position_params(lsp_server *s, const json_value *id, const json
  *   - a name in an EXPORT list gives the declaration that follows in the module;
  *   - a component named alone inside USING gives the component.
  * The file asked for is always 0, the open document: a position is a place in it. */
-static long symbol_at_position(const document *d, const analysis *a, long line, long character,
-                               planc_symbol_info *info)
+static int32_t symbol_at_position(const document *d, const analysis *a, long line, long character,
+                                  planc_symbol_info *info)
 {
     uint32_t offset;
-    long index;
+    int32_t index;
 
     if (!position_offset(d, line, character, &offset))
     {
@@ -1082,11 +1093,13 @@ static long symbol_at_position(const document *d, const analysis *a, long line, 
  * a Hover is not sent. */
 static void do_hover(lsp_server *s, const json_value *id, const json_value *params, lsp_out *o)
 {
-    long line = 0, character = 0;
+    long line = 0;
+    long character = 0;
     document *d = position_params(s, id, params, 1, &line, &character, o);
     analysis a;
     planc_symbol_info y;
-    sbuf b, text;
+    sbuf b;
+    sbuf text;
 
     if (d == NULL)
     {
@@ -1131,12 +1144,11 @@ static void do_hover(lsp_server *s, const json_value *id, const json_value *para
     }
     if (y.from_macro)
     {
-        sbuf_addf(&text, "\ndeclared by the macro call at %s:%lu", y.file_name,
-                  (unsigned long)y.name_line);
+        sbuf_addf(&text, "\ndeclared by the macro call at %s:%" PRIu32, y.file_name, y.name_line);
     }
     else if (y.file != 0)
     {
-        sbuf_addf(&text, "\n%s:%lu", y.file_name, (unsigned long)y.name_line);
+        sbuf_addf(&text, "\n%s:%" PRIu32, y.file_name, y.name_line);
     }
     sbuf_init(&b);
     sbuf_adds(&b, "{\"contents\":{\"kind\":\"plaintext\",\"value\":");
@@ -1182,7 +1194,8 @@ static void do_hover(lsp_server *s, const json_value *id, const json_value *para
  * spelling of the same path. */
 static void do_definition(lsp_server *s, const json_value *id, const json_value *params, lsp_out *o)
 {
-    long line = 0, character = 0;
+    long line = 0;
+    long character = 0;
     document *d = position_params(s, id, params, 1, &line, &character, o);
     analysis a;
     planc_symbol_info y;
@@ -1286,10 +1299,10 @@ static int in_outline(const planc_symbol_info *y)
  * does not promise that there is none and no test makes one; 64 is a number chosen
  * here, not a limit of PLANC. A declaration nested deeper than that would be put at
  * the outer level without a message. */
-static long outline_parent(const planc_result *res, size_t i)
+static int32_t outline_parent(const planc_result *res, size_t i)
 {
     planc_symbol_info y;
-    long up;
+    int32_t up;
     int guard = 64;
 
     planc_symbol_get(res, i, &y);
@@ -1319,10 +1332,11 @@ static long outline_parent(const planc_result *res, size_t i)
  * A name the front end gives as empty is shown as "?": the protocol does not take
  * an empty name. (Written from memory of the specification's text, as is the rule
  * that selectionRange must lie inside range - docs/tools/lsp-notes.md section 3.) */
-static void write_outline(sbuf *b, const document *d, const planc_result *res, long parent,
+static void write_outline(sbuf *b, const document *d, const planc_result *res, int32_t parent,
                           int depth)
 {
-    size_t i, n = planc_symbol_count(res);
+    size_t i;
+    size_t n = planc_symbol_count(res);
     int any = 0;
 
     for (i = 0; i < n; i++)
@@ -1362,7 +1376,7 @@ static void write_outline(sbuf *b, const document *d, const planc_result *res, l
         sbuf_adds(b, "},\"children\":[");
         if (depth < 32)
         {
-            write_outline(b, d, res, (long)i, depth + 1);
+            write_outline(b, d, res, (int32_t)i, depth + 1);
         }
         sbuf_adds(b, "]}");
     }
@@ -1447,17 +1461,19 @@ void lsp_bad_frame(lsp_server *s, const char *error, lsp_out *out)
 
 void lsp_handle(lsp_server *s, const char *message, size_t len, lsp_out *out)
 {
-    const char *why = NULL, *method;
+    const char *why = NULL;
+    const char *method;
     size_t at = 0;
     json_value *msg = json_parse(message, len, &why, &at);
-    const json_value *id, *params;
+    const json_value *id;
+    const json_value *params;
     int is_request;
     sbuf m;
 
     sbuf_init(&m);
     if (msg == NULL)
     {
-        sbuf_addf(&m, "Parse error: %s (at byte %lu)", why, (unsigned long)at);
+        sbuf_addf(&m, "Parse error: %s (at byte %" PRIu64 ")", why, (uint64_t)at);
         reply_error(out, NULL, ERR_PARSE, m.failed ? "Parse error" : m.data);
         goto done;
     }

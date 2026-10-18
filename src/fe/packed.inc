@@ -185,7 +185,9 @@ static ir_expr *packed_bit_elem(lowerer *lw, const fe_node *n)
     const fe_node *arr = n->kids[0];
     const fe_sym *y = arr->kind == N_NAME ? arr->sym : NULL;
     int bits = packed_take_bits(lw);
-    ir_expr *e, *base, *index;
+    ir_expr *e;
+    ir_expr *base;
+    ir_expr *index;
     int32_t lo;
     fsym *f;
 
@@ -296,7 +298,8 @@ static ir_expr *packed_bit_elem(lowerer *lw, const fe_node *n)
 static int packed_bits_init(const fe_node *init, uint8_t *image, uint32_t size, uint32_t count,
                             int32_t lo, uint32_t unit)
 {
-    uint32_t c, bit;
+    uint32_t c;
+    uint32_t bit;
 
     if (!init || init->kind != N_LIST || init->nkids != count)
     {
@@ -362,7 +365,8 @@ static int packed_field_init(lowerer *lw, uint8_t *image, uint32_t size, const f
     }
     for (b = 0; b < f->bit_width; b++)
     {
-        uint32_t n = f->bit_first + b, at = f->offset + ((top - n) / 8u);
+        uint32_t n = f->bit_first + b;
+        uint32_t at = f->offset + ((top - n) / 8u);
         if (!(((uint32_t)val >> b) & 1u))
         {
             continue;

@@ -42,7 +42,9 @@ static void start(void)
 /* statements of exactly n bytes of code, the way the probes make them */
 static void body(int n)
 {
-    int eights, sixes, i;
+    int eights;
+    int sixes;
+    int i;
     for (eights = 0; eights < 8; eights++)
     {
         for (sixes = 0; sixes < 8; sixes++)
@@ -234,7 +236,8 @@ static void t_do_while(void)
     static const struct
     {
         int n;
-        char out, back;
+        char out;
+        char back;
     } c[] = {{118, 'b', 'b'}, {119, 'b', 'b'}, {121, 'b', 'h'}, {122, 'h', 'h'}};
     size_t i;
     for (i = 0; i < sizeof c / sizeof c[0]; i++)
@@ -284,7 +287,8 @@ static void t_refuses_what_it_cannot_size(void)
 
 typedef struct
 {
-    long l1, l2;
+    long l1;
+    long l2;
 } seen;
 
 static void note(void *ctx, const char *name, size_t n, long offset)

@@ -33,7 +33,7 @@ static char *slurp(const char *path, size_t *len)
 {
     FILE *f = fopen(path, "rb");
     char *buf;
-    long n;
+    int64_t n;
     if (!f)
     {
         return NULL;
@@ -88,9 +88,16 @@ static int golden_first_error(const char *diag, int *finished)
 static void check_probe(const char *name)
 {
     char path[1024];
-    char *text, *diag;
-    size_t text_len, diag_len, ndiag, i;
-    int want_line, finished, want_error, got_line = 0;
+    char *text;
+    char *diag;
+    size_t text_len;
+    size_t diag_len;
+    size_t ndiag;
+    size_t i;
+    int want_line;
+    int finished;
+    int want_error;
+    int got_line = 0;
     planc_source *src;
     planc_result *res;
     const planc_diag *d;
@@ -168,7 +175,8 @@ static void check_probe(const char *name)
 
 static void t_all_probes(void)
 {
-    char path[1024], name[256];
+    char path[1024];
+    char name[256];
     FILE *m;
     int n = 0;
 

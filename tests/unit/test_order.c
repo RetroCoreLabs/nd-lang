@@ -11,9 +11,18 @@
 typedef struct
 {
     const char *what;
-    int state, level, depth, record, marker; /* before */
-    int kind, klass;
-    int allowed, state_after, inistack, head_end;
+    /* before */
+    int state;
+    int level;
+    int depth;
+    int record;
+    int marker;
+    int kind;
+    int klass;
+    int allowed;
+    int state_after;
+    int inistack;
+    int head_end;
 } row;
 
 #define EXEC    FE_KIND_VALUE
@@ -121,7 +130,8 @@ static void t_start(void)
  * MODULE and the "others" are allowed (and ROUTINE, which is never refused). */
 static void t_table(void)
 {
-    int kind, allowed_at_0 = 0;
+    int kind;
+    int allowed_at_0 = 0;
     for (kind = 0; kind < FE_KIND_COUNT; kind++)
     {
         fe_order o;

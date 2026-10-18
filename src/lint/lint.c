@@ -28,6 +28,7 @@
  */
 #include "lint.h"
 
+#include <inttypes.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -133,7 +134,8 @@ typedef struct
 static void report(const rule_input *in, const char *id, uint32_t offset, uint32_t length,
                    uint32_t line, uint32_t column, uint32_t global_line, const char *text)
 {
-    uint32_t el, ec;
+    uint32_t el;
+    uint32_t ec;
 
     tool_end_position(in->text, in->len, offset, length, line, column, &el, &ec);
     add_finding(in->out, PLANC_SEV_WARNING, id, 0, in->name, line, column, el, ec, global_line,
@@ -200,7 +202,8 @@ static void rule_comment_words(const rule_input *in)
     for (t = 0; t < in->ntok; t++)
     {
         const planc_token *k = &in->tok[t];
-        size_t i, end;
+        size_t i;
+        size_t end;
 
         if (k->kind != PLANC_TOK_COMMENT || k->file != 0)
         {
@@ -221,7 +224,8 @@ static void rule_comment_words(const rule_input *in)
             }
             for (w = 0; words[w] != NULL; w++)
             {
-                size_t n = strlen(words[w]), j;
+                size_t n = strlen(words[w]);
+                size_t j;
                 char msg[160];
 
                 if (i + n > end)
@@ -287,13 +291,14 @@ static int is_punct(const planc_token *k, int c)
  * The letters are compared as capitals because the front end hands out k->text of a
  * string as it was written: 'al3' in small letters is NOT taken here. What the real
  * #UTBY does with a small "a" was not measured for this rule, so nothing is said.
- * The stop at 100000 only keeps the sum inside an unsigned long; it is no limit of
+ * The stop at 100000 only keeps the sum inside a uint32_t; it is no limit of
  * PLANC. A format with anything after the digits ('AL3$', 'A3,I2') is not taken. */
-static int text_field(const planc_token *k, char *side, unsigned long *width)
+static int text_field(const planc_token *k, char *side, uint32_t *width)
 {
     const char *s = k->text;
-    size_t n = k->text_len, i = 1;
-    unsigned long w = 0;
+    size_t n = k->text_len;
+    size_t i = 1;
+    uint32_t w = 0;
 
     if (s == NULL || n < 2 || s[0] != 'A')
     {
@@ -311,11 +316,11 @@ static int text_field(const planc_token *k, char *side, unsigned long *width)
     }
     for (; i < n; i++)
     {
-        if (s[i] < '0' || s[i] > '9' || w > 100000UL)
+        if (s[i] < '0' || s[i] > '9' || w > 100000u)
         {
             return 0;
         }
-        w = (w * 10) + (unsigned long)(s[i] - '0');
+        w = (w * 10) + (uint32_t)(s[i] - '0');
     }
     *width = w;
     return 1;
@@ -362,7 +367,8 @@ static const planc_token *token_before(const rule_input *in, size_t t)
  * included file counts), while the rule itself only reports in file 0. */
 static int output_is_standard(const rule_input *in)
 {
-    size_t t, i;
+    size_t t;
+    size_t i;
 
     for (i = 0; i < in->ndiag; i++)
     {
@@ -373,7 +379,8 @@ static int output_is_standard(const rule_input *in)
     }
     for (t = 0; t < in->ntok; t++)
     {
-        const planc_token *k = &in->tok[t], *before;
+        const planc_token *k = &in->tok[t];
+        const planc_token *before;
         size_t u;
 
         if (k->kind != PLANC_TOK_IDENT || k->text == NULL || strcmp(k->text, "OUTPUT") != 0)
@@ -449,11 +456,13 @@ static void rule_output_width(const rule_input *in)
     }
     for (t = 0; t < in->ntok; t++)
     {
-        const planc_token *k = &in->tok[t], *fmt, *lit;
+        const planc_token *k = &in->tok[t];
+        const planc_token *fmt;
+        const planc_token *lit;
         size_t u;
         int depth = 1;
         char side = 0;
-        unsigned long width = 0;
+        uint32_t width = 0;
 
         if (k->kind != PLANC_TOK_IDENT || k->file != 0 || k->text == NULL ||
             strcmp(k->text, "OUTPUT") != 0)
@@ -524,19 +533,20 @@ static void rule_output_width(const rule_input *in)
         if (width < lit->text_len)
         {
             report_format(in, "L002", fmt,
-                          "the field '%s' is %lu wide and the string after it is %lu "
-                          "characters - only the first %lu are printed",
-                          fmt->text, width, (unsigned long)lit->text_len, width);
+                          "the field '%s' is %" PRIu32 " wide and the string after it is "
+                          "%" PRIu64 " characters - only the first %" PRIu32 " are printed",
+                          fmt->text, width, (uint64_t)lit->text_len, width);
         }
         else if (width > lit->text_len && side == 'L' && lit->text_len > 0 &&
                  lit->text[lit->text_len - 1] == '$')
         {
             report_format(in, "L003", fmt,
-                          "the field '%s' is %lu wide and the string after it is %lu "
-                          "characters and ends with $ - the %lu blanks that fill the field "
+                          "the field '%s' is %" PRIu32 " wide and the string after it is "
+                          "%" PRIu64 " characters and ends with $ - the %" PRIu64 " blanks "
+                          "that fill the field "
                           "are printed after the new line, at the start of the next line",
-                          fmt->text, width, (unsigned long)lit->text_len,
-                          width - (unsigned long)lit->text_len);
+                          fmt->text, width, (uint64_t)lit->text_len,
+                          (uint64_t)width - (uint64_t)lit->text_len);
         }
     }
 }
@@ -558,7 +568,10 @@ static int before_or_same(const lint_finding *a, const lint_finding *b)
  * for n findings. */
 static void sort_findings(lint_finding *v, lint_finding *tmp, size_t n)
 {
-    size_t half = n / 2, i = 0, j = half, k = 0;
+    size_t half = n / 2;
+    size_t i = 0;
+    size_t j = half;
+    size_t k = 0;
 
     if (n < 2)
     {
@@ -589,7 +602,10 @@ int lint_analyse(const char *name, const char *text, size_t len, tool_files *fil
     planc_result *res;
     const planc_diag *diag;
     const planc_token *tok;
-    size_t ndiag = 0, ntok = 0, i, first = out->n;
+    size_t ndiag = 0;
+    size_t ntok = 0;
+    size_t i;
+    size_t first = out->n;
     rule_input in;
 
     if (!tool_files_add_text(files, name, text, len))
@@ -637,7 +653,8 @@ int lint_analyse(const char *name, const char *text, size_t len, tool_files *fil
         const planc_diag *d = &diag[i];
         const char *file = d->file != NULL ? d->file : name;
         const tool_file *tf = tool_files_find(files, file);
-        uint32_t el = d->line, ec = d->column + d->length;
+        uint32_t el = d->line;
+        uint32_t ec = d->column + d->length;
         char id[12];
 
         /* The end of the stretch, from the text it lies in. Without the text (which

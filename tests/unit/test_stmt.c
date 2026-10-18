@@ -62,7 +62,8 @@ static void t_illegal(void)
 {
     static const int named[] = {0x00, 0x05, 0x06, 0x08, 0x2E, 0x18, 0x1A, 0x1B, 0x21, 0x22};
     int kind;
-    size_t i, j;
+    size_t i;
+    size_t j;
     for (i = 0; i < sizeof named / sizeof named[0]; i++)
     {
         CHECK(fe_statement_route(named[i]).route == FE_ROUTE_ILLEGAL_SYNTAX);

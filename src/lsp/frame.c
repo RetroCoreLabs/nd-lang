@@ -28,6 +28,7 @@
  */
 #include "frame.h"
 
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -43,7 +44,8 @@ static int header_is(const char *line, const char *name)
 
     for (i = 0; name[i]; i++)
     {
-        char a = line[i], b = name[i];
+        char a = line[i];
+        char b = name[i];
         if (a >= 'A' && a <= 'Z')
         {
             a = (char)(a - 'A' + 'a');
@@ -63,8 +65,9 @@ static int header_is(const char *line, const char *name)
 int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len, const char **error)
 {
     char line[MAX_HEADER_LINE];
-    unsigned long length = 0;
-    int have_length = 0, bad = 0;
+    uint64_t length = 0;
+    int have_length = 0;
+    int bad = 0;
     const char *why = NULL;
     char *buf;
     size_t i;
@@ -76,7 +79,8 @@ int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len, const
     for (;;)
     {
         size_t n = 0;
-        int c, too_long = 0;
+        int c;
+        int too_long = 0;
 
         for (;;)
         {
@@ -120,7 +124,7 @@ int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len, const
         if (header_is(line, "Content-Length"))
         {
             const char *p = line + strlen("Content-Length:");
-            unsigned long v = 0;
+            uint64_t v = 0;
             int digits = 0;
 
             while (*p == ' ' || *p == '\t')
@@ -129,12 +133,12 @@ int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len, const
             }
             for (; *p >= '0' && *p <= '9'; p++)
             {
-                if (v > (((unsigned long)-1 / 10) - 1))
+                if (v > ((UINT64_MAX / 10) - 1))
                 {
                     digits = 0; /* too large to hold: not a usable number */
                     break;
                 }
-                v = (v * 10) + (unsigned long)(*p - '0');
+                v = (v * 10) + (uint64_t)(*p - '0');
                 digits++;
             }
             while (*p == ' ' || *p == '\t')
@@ -177,7 +181,7 @@ int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len, const
     {
         /* Too large to keep, but the length is known: step over the body so that the
          * next frame is read from the right place. */
-        unsigned long k;
+        uint64_t k;
         for (k = 0; k < length; k++)
         {
             if (read(user) < 0)
@@ -192,7 +196,7 @@ int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len, const
     buf = (char *)malloc((size_t)length + 1);
     if (buf == NULL)
     {
-        unsigned long k;
+        uint64_t k;
         for (k = 0; k < length; k++)
         {
             if (read(user) < 0)
