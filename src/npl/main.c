@@ -1,5 +1,6 @@
 /* main.c - the npl program, the NPL compiler on the command line and in the editor:
  *   npl [--messages=classic|modern|json] [--list=OUT.list] [--map=OUT.map] IN.npl [OUT.mac [OUT.diag [OUT.map]]]
+ *       (IN.npl - means standard input; with no OUT.mac the MAC text goes to standard output and the messages to standard error)
  *   npl --list-errors
  *   npl --grammar        the words of NPL as JSON, from the compiler's own tables (for the editor colouring)
  *   npl --lsp            the editor mode: the language server on standard input and output (src/npl_lsp)
@@ -92,7 +93,9 @@ int main(int argc, char **argv)
         fprintf(stderr, "usage: npl [--messages=classic|modern|json] [--list=OUT.list] IN.npl [OUT.mac [OUT.diag [OUT.map]]]\n       npl --list-errors\n       npl --grammar\n       npl --lsp\n");
         return 2;
     }
-    f = fopen(av[0], "rb");
+    /* the name - is standard input: the program then needs no file system (the WebAssembly build reads, writes and reports through
+     * standard input, output and error alone) */
+    f = strcmp(av[0], "-") == 0 ? stdin : fopen(av[0], "rb");
     if (!f) { perror(av[0]); return 2; }
     for (;;) {
         if (n + 4096 > cap) { cap = cap ? cap * 2 : 65536; buf = (char *)realloc(buf, cap); }
@@ -100,7 +103,7 @@ int main(int argc, char **argv)
         if (r == 0) break;
         n += r;
     }
-    fclose(f);
+    if (f != stdin) fclose(f);
     if (tokens) { char *t = npl_tokens_json(buf ? buf : "", n); fputs(t, stdout); free(t); free(buf); return 0; }
     opt.modern_messages = form == FORM_MODERN;
     opt.file_name = av[0];

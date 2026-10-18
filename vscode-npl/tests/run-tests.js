@@ -69,6 +69,18 @@ function check(cond, text) {
     check(r.status === 0, 'the word rules of the MAC grammar are not what mac --grammar says: ' + (r.stdout || '') + (r.stderr || ''));
 }
 
+// ---- the WebAssembly build (scripts/build-wasm.sh), when there is one: NPL_WASM=npl.wasm or --wasm PATH
+{
+    const wi = process.argv.indexOf('--wasm');
+    const wasm = wi >= 0 ? process.argv[wi + 1] : process.env.NPL_WASM;
+    if (wasm) {
+        const r = spawnSync(process.execPath, [path.join(__dirname, 'wasi-test.js'), '--wasm', wasm], { encoding: 'utf8', maxBuffer: 1 << 26 });
+        check(r.status === 0, 'the WebAssembly build of npl differs from the real compiler: ' + (r.stdout || '') + (r.stderr || ''));
+    } else {
+        console.log('(no WebAssembly build given: NPL_WASM or --wasm; the WASI test was not run)');
+    }
+}
+
 // ---- the compiler's own records of a file ----------------------------------------------------------------------------
 function compilerMessages(file) {
     const out = path.join(require('os').tmpdir(), 'npl-ext-test.diag');
