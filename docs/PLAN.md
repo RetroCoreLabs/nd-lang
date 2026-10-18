@@ -1,6 +1,6 @@
 # nd-lang - plan
 
-**Next:** phase K, step K3 (the statement level on the real compiler's parse states and catchers); phase C's message work waits for it (owner 2026-10-15). B5 (DCL06) and B2 (B3) wait on a run of the real compiler on a CPU that is not nd500x's.
+**Next:** phase K. K3 is closed. K4: the open message differences are in `tests/oracle/TEXT-OPEN` and `tests/tutorial/TEXT-OPEN` (handoff `docs/handoff-2026-10-15-planc.md`, item 1). K5: the PLANC-100 F groups that are not built (`docs/measurements/planc100-f-vs-g-2026-10-18.md`): what follows a scanner error, the inline assembler lines, STD07/STD11, the line limits. Phase C's message work waits for K (owner 2026-10-15). B5 (DCL06) and B2 (B3) wait on a run of the real compiler on a CPU that is not nd500x's.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
