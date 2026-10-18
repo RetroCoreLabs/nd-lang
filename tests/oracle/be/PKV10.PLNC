@@ -1,0 +1,25 @@
+MODULE pkv10
+% PLAN.md D6/D7: FOR variable with a sign, local record
+TYPE col = ENUMERATION (red, green, blue, black, white)
+TYPE pr = RECORD PACKED
+  BOOLEAN : pz
+  INTEGER RANGE (0:7) : py
+  INTEGER RANGE (-8:7) : ps
+  BOOLEAN : pq
+  col : pe
+  INTEGER RANGE (0:1) : pb
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : n, m
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+PROGRAM : main
+  pr : v
+  INISTACK stack
+  FOR v.ps IN -3:2 DO
+    p(v.ps)
+  ENDFOR
+  p(v.ps)
+ENDROUTINE
+ENDMODULE

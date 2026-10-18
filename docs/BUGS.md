@@ -450,13 +450,23 @@ printed 5 and 4. Now ours writes no cut, on the ND-500 and natively, and prints 
   component as a `WRITE` or `READ WRITE` parameter (`PKU04`) and as the control variable of a
   FOR that counts up over a number without sign (`PKU05`) are BUILT; `docs/be-nd500/byte-
   differences.md` section 21.3. `PKU02`, `PKU04`, `PKU05` are the real object; `PKU01` is held
-  to ONE place (below). What still stops the compile by name: the same uses in a local
-  record, behind a pointer, in an element of an array of records, a FOR variable with a sign whose limit is worked out, an enumeration counting down to the first value (as `FR04`), and every one of them on
-  the ND-100 and in the native program.)
+  to ONE place (below). What still stops the compile by name: a FOR variable with a sign
+  whose limit is worked out, and every one of them on the ND-100 and in the native program.)
+- (round D6/D7, 2026-10-18, probes `be/PKV01` to `PKV32`, all the real object and domain
+  and the real run output: `++` and `--` (value used or not), a `WRITE` and a `READ WRITE`
+  parameter, and a FOR control variable (up, signed, enumeration, IN REVERSE of each) on a
+  component of some bits of a record in the frame, behind a pointer and in an element of an
+  array of records with a constant index; `++` and `--` on a component of ONE bit in the
+  same four places (`GETBF` / `PUTBF` with width 1). Only for the ND-500. The FOR in an element
+  needed the index register shared by the step and the compare (`pin_index` in `ir.h`). In
+  the native program these are refused by name: `PKV01` to `PKV06`, `PKV25` to `PKV28` are
+  not in `e2e_host`. Open: `PKV33`, the registers when one expression reads a component of an
+  element twice (BUGS.md PD4). Not measured: an element whose index is worked out, as the
+  record of a `++`, a `WRITE` parameter or a FOR variable.)
 - `ADDR` of a component of some bits: PLANC-500 G takes it without a message and gives the
   address of a byte that is not the component's - `IND` of it reads 0 where the component
   holds 3 (`PKU03`). It stays refused: there is nothing right to copy;
-- a component of some bits in `MONITOR_CALL`: **not measured**;
+- a component of some bits in `MONITOR_CALL`: built for the ND-500 as a parameter (round D9, below); as the NUMBER of the call and an element of a `BOOLEAN ARRAY PACKED` refused (PD5);
 - a row of bits inside a record (`PKU10`: the address of the row into a word of the frame,
   `BI SET1 IND(B.24B)(Wn)`) and one of two dimensions (`PKU11`: one row of bits, the index
   is first * length of the second + second). Measured, not built;
@@ -878,9 +888,17 @@ test `bytes_nd500_lengths` holds the instruction lengths the pass counts against
 `nd500-as` gives every label of every probe.
 
 **Open:**
-- A jump over more than 32767 bytes cannot be written in the two-byte form. What PLANC-500 G
-  does then is not measured (its jump code only ever makes a two-byte distance, `08019B52`);
-  the pass stops the compiler with a message.
+- A jump over more than 32767 bytes (D13, measured 2026-10-18, probes `be/MJ01` to `MJ06`,
+  `real-compiler-faults.md` 2.17): PLANC-500 G writes the two-byte form with the distance modulo 65536 and no
+  message, so the program jumps to a wrong place. **Forward** (an `IF` over a long body, `IF .. ELSE`):
+  built, the object is the real one (`MJ01`, `MJ02`, `MJ04`; `MJ01` runs, the other two stop in the real run
+  too). **Backward** (a `FOR` loop with a long body `MJ03`, `IF .. THEN GO` back `MJ05`, `GO` back `MJ06`):
+  refused by name in `jumps.c` ("not compiled yet: a jump back over more than 32768 bytes"), lines `refused` in
+  `tests/bytes/DOMAINS`. Cause: `nd500-as` writes opcode `BF` for a `loopi` back over more than 32768 bytes where
+  the real compiler writes `E1`, and ends with a fault of its own (segmentation fault, no message) for `go L:h`
+  back over more than 32768 bytes. Closing it needs a change in `nd500-as` (not in this repository) or a raw
+  byte form in the assembler text; neither was done. Exactly 32768 back is written right by `nd500-as`
+  (`go L1:h`, measured); where the real compiler's behaviour changes at 32767/32768 is not measured.
 - (`HST02` and `HST05` stood here unsorted. `HST02` matches now; `HST05` is a shift count,
   C10.)
 - `nd500-as` ends with a fault of its own (no message, no object) when a `:b` distance does not
@@ -1244,6 +1262,12 @@ stays an operation; nothing is done for the ND-100 (A16).
 **Round ten** (2026-10-12): done - two constant indexes of a two-dimensional array are one
 constant (`src/fe/lower.c`, "two constant indexes are one constant"; BE10 and BE15 match).
 One constant index beside one that is none is not measured and stays an operation.
+
+**Round D14** (2026-10-18): closed. Measured with `be/MX01` to `be/MX03` (module array, frame array, 2-byte and
+1-byte elements, an index that is an operation): a constant FIRST index is `first * length` at compile time and
+is loaded before the second index is added (`W1 := 4; W1 + j`); a constant SECOND index stays `W1 := i; W1 * 4;
+W1 + 2`; `h(2,j+1)` is `W1 := j; W1 + 1; W1 + 8`. All three match byte for byte, as whole domains and in the
+run. The ND-100 layout is not measured and unchanged.
 
 ### C12 - FOR, USING, CASE and handlers have another shape (CLOSED 2026-10-12, round fifteen)
 
@@ -3570,3 +3594,23 @@ held `rp` from the line before; what it writes when no register holds `rp` is no
 `ADDR(ra(2).g)` (AE19: `W3 := 24B; BY RLADDR ra(W3); W3 LADDR R.4B`; the register rule for the index and the
 result is not derived). Both probes have the real object and domain beside them and are named in
 `tests/bytes/DOMAINS` as `refused`.
+
+### PD4 - Two reads of one component of an element of an array of records in one expression: the register of the second index (OPEN, found 2026-10-18 by PLAN.md D6)
+
+Probe `be/PKV33`, the line `IF va(2).py + va(2).py > 5` (and the last line, `IF va(2).py = va(i).py`, where the real compiler works out the index `i` times the record size BEFORE it loads the constant index; ours loads the constant first): PLANC-500 G loads `W3 := 4B; BY RLADDR va(W3); W2 GETBF`, then `W4 := 4B; BY RLADDR va(W4); W1 GETBF` and adds `BY2 + W1`. Ours writes `W1 := 4B` and `W4 GETBF` for the second read: the index and the value of the second read take other registers (the real compiler gives the next index the register after the one the first read used, and the value the lowest free one). The rule for the choice is not derived; one probe is not enough to copy it. Everything else in the probe (line 22, `va(2).py + va(i).py =: n`) was not looked at because the first difference stops the comparison. The probe is on `tests/bytes/OPEN`, not in `MATCH`.
+
+### PD5 - A component of some bits in MONITOR_CALL (PLAN.md D9, ND-500)
+
+Measured 2026-10-18, probes `be/PKM01` to `be/PKM11` (the real object, domain and run). **Built:** a component of some
+bits of a RECORD PACKED as a PARAMETER of `MONITOR_CALL` (a number or a name as the call), in a record of the module,
+in the frame, behind a pointer and in an element of an array of records with a constant or data-element index
+(`PKM01`, `PKM02`, `PKM04` to `PKM08`, `PKM10`, `PKM11`). PLANC-500 G passes the address of a byte that is NOT the
+component's, the first byte that starts at or behind the component's first bit: `X LADDR R.K` with
+K = offset of the pack word + ceil(s / 8), s the first bit counted from the top of the pack word
+(`real-compiler-faults.md` 2.18). 31 one-bit positions (`PKM10`) and six widths (`PKM11`) fit. Not in `e2e_host`: the
+host program cannot pass such an address.
+**Refused by name, found by the same probes:** a component as the NUMBER of the call (`PKM09`: the real compiler
+passes `IND(B.24B)` as the number, the front end stops at "MONITOR_CALL with a number that is neither a constant nor an
+INTEGER data-element"); an element of a `BOOLEAN ARRAY PACKED` (`PKM03`: PLANC-500 G itself ends with
+`ND 500 TRAP NO. 00000007633B` twice and no summary line, so there is no object to copy; the probe has its `.diag`
+and no golden object, and is not in MANIFEST); a component of an element whose index is worked out (not measured).

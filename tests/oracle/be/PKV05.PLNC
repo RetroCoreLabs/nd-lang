@@ -1,0 +1,34 @@
+MODULE pkv05
+% PLAN.md D6/D7: WRITE and READ WRITE parameter, component behind a pointer
+TYPE col = ENUMERATION (red, green, blue, black, white)
+TYPE pr = RECORD PACKED
+  BOOLEAN : pz
+  INTEGER RANGE (0:7) : py
+  INTEGER RANGE (-8:7) : ps
+  BOOLEAN : pq
+  col : pe
+  INTEGER RANGE (0:1) : pb
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : n, m
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+pr : v
+pr POINTER : pp
+ROUTINE VOID,VOID (INTEGER RANGE (0:7) WRITE) : wr(x)
+  5 =: x
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER RANGE (0:7) READ WRITE) : rw(x)
+  x + 1 =: x
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  ADDR v =: pp
+  1 =: pp.py
+  wr(pp.py)
+  p(pp.py)
+  rw(pp.py)
+  p(pp.py)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,92 @@
+     1          MODULE pkm04
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          % PLAN.md D9: a component of a record in the frame
+     3          TYPE pr = RECORD PACKED
+     4            BOOLEAN : pz
+     5            INTEGER RANGE (0:127) : pc
+     6            INTEGER RANGE (-8:7) : ps
+     7            BOOLEAN : pq
+     8          ENDRECORD
+     9          INTEGER ARRAY : stack(0:400)
+                   9    0B: (REP,4 3104B)
+                   9    0B: . (LDI,1) DATA 0B  
+    10          INTEGER : dev, n
+                  10    3104B: (REP,1 4B)
+                  10    3104B: . (LDI,1) DATA 0B  
+                  10    3110B: (REP,1 4B)
+                  10    3110B: . (LDI,1) DATA 0B  
+    11          
+    12          PROGRAM : main
+    13            pr : v
+    14            INISTACK stack
+    15            1 =: dev
+    16            66 =: v.pc
+    17            MONITOR_CALL(2B, dev, v.pc)
+    18            OUTPUT(1,'A1',' ')
+    19          ENDROUTINE
+                  19    3114B: (PMO,0)
+                  19    0B: (MSA,0)
+                  19    0B: (LDI,1) INIT 
+                  19    1B: (ADA,4) #DCLC+37'777774664B,
+                  19    5B: (LDI,1) 
+                  19    6B: (LDI,4) +0B,
+                  19    12B: (LDI,3) 3104B
+                  15    15B: (LDI,2) W SET1 
+                  15    17B: (ADA,4) #DCLC+37777777770B
+                  16    23B: (LDI,3) BY1 := 102B
+                  16    26B: (LDI,3) W1 PUTBF B.24B:S,
+                  16    31B: (LDI,1) 30B,
+                  16    32B: (LDI,1) 7B
+                  17    33B: (LDI,2) W MOVE 2B,
+                  17    35B: (LDI,1) B.30B:S
+                  17    36B: (LDI,4) BY2 LADDR B.25B
+                  17    42B: (LDI,1) W2 =: 
+                  17    43B: (LDI,1) B.34B:S
+                  17    44B: (LDI,1) CALL 
+                  17    45B: (REF,0) #MON_P,
+                  17    51B: (LDI,1) 3B,
+                  17    52B: (LDI,1) B.30B:S,
+                  17    53B: (LDI,1) 
+                  17    54B: (ADA,4) #DCLC+37777777770B,
+                  17    60B: (LDI,2) IND(B.34B)
+                  17    62B: (LDI,1) IF K  RET
+                  18    63B: (LDI,2) R := B.10B:S
+                  18    65B: (LDI,2) W SET1 R.24B:S
+                  18    67B: (LDI,3) BY BMOVE 
+                  18    72B: (ADA,4) #DCLC+37777774664B,
+                  18    76B: (LDI,2) R.30B:S,14B
+                  18    100B: (LDI,3) BY BMOVE 
+                  18    103B: (ADA,4) #DCLC+37777774664B,
+                  18    107B: (LDI,2) R.44B:S,14B
+                  18    111B: (LDI,1) CALL 
+                  18    112B: (REF,0) #UTBY,
+                  18    116B: (LDI,1) 0B
+                  18    117B: (LDI,1) IF K  RET
+                  19    120B: (LDI,6) CALL 37'0B,0B
+                  19    126B: (DMO,0)
+                  19    3114B: (LDI,1) DATA 101B A
+                  19    3115B: (LDI,1) DATA 61B 1
+                  19    3116B: (LDI,1) DATA 40B  
+                  19    3117B: (LDI,1) DATA 0B  
+                  19    3120B: (PMO,0)
+                  19    126B: (FMO,4 #PCLC-34B)
+                  19    72B: (ADI,4) DATA (#DCLC)+3120B
+                  19    76B: (DMO,0)
+                  19    3120B: (ADA,4) DATA #DCLC+37777777774B
+                  19    3124B: (LDI,4) DATA 0B     
+                  19    3130B: (LDI,4) DATA 1B     
+                  19    3134B: (PMO,0)
+                  19    126B: (FMO,4 #PCLC-23B)
+                  19    103B: (ADI,4) DATA (#DCLC)+3134B
+                  19    107B: (DMO,0)
+                  19    3134B: (ADA,4) DATA #DCLC+37777777762B
+                  19    3140B: (LDI,4) DATA 0B     
+                  19    3144B: (LDI,4) DATA 0B     
+                  19    3150B: (PMO,0)
+                  19    126B: (FMO,4 #PCLC-120B)
+                  19    6B: (ADI,4) DATA (#DCLC)+40B
+                  19    12B: (DMO,0)
+    20          ENDMODULE
+                  20    3150B: (END,0)
+    21          

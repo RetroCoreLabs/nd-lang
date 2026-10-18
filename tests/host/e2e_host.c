@@ -342,6 +342,36 @@ static const program programs[] = {
     P("be/AE16"),
     P("be/AE18"),
     P("be/AE20"),
+    /* D14: one constant index of a two-dimensional array */
+    P("be/MX01"),
+    P("be/MX02"),
+    P("be/MX03"),
+    /* D13: an IF over a body of more than 32767 bytes, not taken (probe MJ01) */
+    P("be/MJ01"),
+    /* D6, D7: components of some bits in a local record, behind a pointer and in an element.
+     * PKV01 to PKV06 and PKV25 to PKV28 (++ and -- and WRITE parameters) are not here: the
+     * host back end refuses them by name (BUGS.md A2) */
+    P("be/PKV07"),
+    P("be/PKV08"),
+    P("be/PKV09"),
+    P("be/PKV10"),
+    P("be/PKV11"),
+    P("be/PKV12"),
+    P("be/PKV13"),
+    P("be/PKV14"),
+    P("be/PKV15"),
+    P("be/PKV16"),
+    P("be/PKV17"),
+    P("be/PKV18"),
+    P("be/PKV19"),
+    P("be/PKV20"),
+    P("be/PKV21"),
+    P("be/PKV22"),
+    P("be/PKV23"),
+    P("be/PKV24"),
+    P("be/PKV30"),
+    P("be/PKV31"),
+    P("be/PKV32"),
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */
     P("dcl/RS04"),
     /* an expression that stores nothing is worked out and dropped (probe NS01, T0309) */

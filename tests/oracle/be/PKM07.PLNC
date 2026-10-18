@@ -1,0 +1,20 @@
+MODULE pkm07
+% PLAN.md D9: a component of an element of an array of records
+TYPE pr = RECORD PACKED
+  BOOLEAN : pz
+  INTEGER RANGE (0:127) : pc
+  INTEGER RANGE (-8:7) : ps
+  BOOLEAN : pq
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : dev, n
+pr ARRAY : va(0:3)
+PROGRAM : main
+
+  INISTACK stack
+  1 =: dev
+  68 =: va(2).pc
+  MONITOR_CALL(2B, dev, va(2).pc)
+  OUTPUT(1,'A1',' ')
+ENDROUTINE
+ENDMODULE

@@ -190,11 +190,25 @@ static void packed_field_emit(emitter *em, const ir_expr *p, const char *word, i
     }
 }
 
+/* asm_place for the record of the component bf; a component marked pin_index (ir.h) keeps
+ * the register of its element's index (asm_place, pin_want) */
+static const char *packed_place_asm(emitter *em, const ir_expr *bf, value *inner, char *buf,
+                                    size_t cap)
+{
+    struct regmem *rm = rm_of(em);
+    const char *text;
+
+    rm->pin_want = bf->kind == IRX_BITFIELD && bf->pin_index;
+    text = asm_place(em, bf->a, inner, buf, cap);
+    rm->pin_want = 0;
+    return text;
+}
+
 static void packed_field_read(emitter *em, const ir_expr *p, value *inner, int r)
 {
     char word[96];
 
-    asm_place(em, p->a, inner, word, sizeof word);
+    packed_place_asm(em, p, inner, word, sizeof word);
     packed_field_emit(em, p, word, r);
 }
 
@@ -238,7 +252,7 @@ static void packed_load_first(emitter *em, value *v, int *dst, int *zext)
     char word[96];
     int r;
 
-    asm_place(em, v->place->a, v->inner, word, sizeof word);
+    packed_place_asm(em, v->place, v->inner, word, sizeof word);
     r = giveout(em);
     packed_field_emit(em, v->place, word, r);
     *dst = r;
@@ -320,7 +334,7 @@ static const char *packed_operand(emitter *em, const ir_expr *p, value *inner, c
     if (packed_place_base_first(p))
     {
         /* the index of the element first, the register of the read behind it (PKR06) */
-        asm_place(em, p->a, inner, op, sizeof op);
+        packed_place_asm(em, p, inner, op, sizeof op);
         r = giveout(em);
         packed_field_emit(em, p, op, r);
         rm->stamp[r] = em->pos;
@@ -573,7 +587,7 @@ static void packed_store(emitter *em, const ir_expr *e, value *res)
         }
         r = load_value(em, &v, 0);
         rm->busy[r] = 1;
-        asm_place(em, dst->a, din, op, sizeof op);
+        packed_place_asm(em, dst, din, op, sizeof op);
         rm->busy[r] = 0;
         if (dst->lo == 1)
         {
@@ -722,10 +736,12 @@ written:
  *   new content of x. Ours writes what the real compiler writes; until card R2 it cut the
  *   register (Wn AND mask). With a sign the real code is cut already (the two shifts).
  *   docs/be-nd500/byte-differences.md 27.
- * Limit: only a component of a record that is a data-element of the module, of 2 to 31
- *   bits (a BOOLEAN or an enumeration of one bit is no number to count). A record behind a
- *   pointer, a local record and an element of an array of records were not measured and
- *   stop the compile by name.
+ * Round D6 (2026-10-18): the same code for a record in the frame (PKV01, "B.24B:S"), behind
+ *   a pointer (PKV02, "W1.0B" or "R.0B") and for an element of an array of records (PKV03,
+ *   index first, then the register of the read, ONE "BY RLADDR" for the whole), and for a
+ *   component of ONE BIT (PKV25 to PKV28: GETBF / PUTBF with width 1, not GETBI).
+ * Limit: the value of a one-bit component is the uncut register as for any other width. An
+ *   element whose index is worked out was not measured.
  */
 static void packed_incr(emitter *em, const ir_expr *e, int used, value *res)
 {
@@ -738,10 +754,9 @@ static void packed_incr(emitter *em, const ir_expr *e, int used, value *res)
     int n;
     int width = (int)pl->lo;
 
-    if (pl->kind != IRX_BITFIELD || !(pl->a->kind == IRX_VAR && pl->a->shape == 1) || width < 2)
+    if (pl->kind != IRX_BITFIELD)
     {
-        limit_hit("++ or -- on a component of some bits that is not one of a record of the "
-                  "module, or a one-bit component (BUGS.md A2)");
+        limit_hit("++ or -- on a place that is not a component of some bits (BUGS.md A2)");
     }
     din = packed_inner(em, pl);
     asm_place(em, pl->a, din, word, sizeof word); /* R := address; R.K */

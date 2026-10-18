@@ -1,0 +1,34 @@
+MODULE pkv03
+% PLAN.md D6/D7: ++ and -- on components of some bits of an element of an array of records
+TYPE col = ENUMERATION (red, green, blue, black, white)
+TYPE pr = RECORD PACKED
+  BOOLEAN : pz
+  INTEGER RANGE (0:7) : py
+  INTEGER RANGE (-8:7) : ps
+  BOOLEAN : pq
+  col : pe
+  INTEGER RANGE (0:1) : pb
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : n, m
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+pr ARRAY : va(0:3)
+PROGRAM : main
+  INISTACK stack
+  3 =: va(2).py
+  ++ va(2).py
+  p(va(2).py)
+  -- va(2).py
+  -- va(2).py
+  p(va(2).py)
+  -5 =: va(2).ps
+  ++ va(2).ps
+  p(va(2).ps)
+  ++ va(2).py =: n
+  p(n)
+  -- va(2).ps =: n
+  p(n)
+ENDROUTINE
+ENDMODULE

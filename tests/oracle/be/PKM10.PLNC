@@ -1,0 +1,74 @@
+MODULE pkm10
+% PLAN.md D9: the address of one-bit components at every bit position of a four-byte record.
+TYPE pb = RECORD PACKED
+  BOOLEAN : b00
+  BOOLEAN : b01
+  BOOLEAN : b02
+  BOOLEAN : b03
+  BOOLEAN : b04
+  BOOLEAN : b05
+  BOOLEAN : b06
+  BOOLEAN : b07
+  BOOLEAN : b08
+  BOOLEAN : b09
+  BOOLEAN : b10
+  BOOLEAN : b11
+  BOOLEAN : b12
+  BOOLEAN : b13
+  BOOLEAN : b14
+  BOOLEAN : b15
+  BOOLEAN : b16
+  BOOLEAN : b17
+  BOOLEAN : b18
+  BOOLEAN : b19
+  BOOLEAN : b20
+  BOOLEAN : b21
+  BOOLEAN : b22
+  BOOLEAN : b23
+  BOOLEAN : b24
+  BOOLEAN : b25
+  BOOLEAN : b26
+  BOOLEAN : b27
+  BOOLEAN : b28
+  BOOLEAN : b29
+  BOOLEAN : b30
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : dev
+pb : v
+PROGRAM : main
+  INISTACK stack
+  1 =: dev
+  MONITOR_CALL(2B, dev, v.b00)
+  MONITOR_CALL(2B, dev, v.b01)
+  MONITOR_CALL(2B, dev, v.b02)
+  MONITOR_CALL(2B, dev, v.b03)
+  MONITOR_CALL(2B, dev, v.b04)
+  MONITOR_CALL(2B, dev, v.b05)
+  MONITOR_CALL(2B, dev, v.b06)
+  MONITOR_CALL(2B, dev, v.b07)
+  MONITOR_CALL(2B, dev, v.b08)
+  MONITOR_CALL(2B, dev, v.b09)
+  MONITOR_CALL(2B, dev, v.b10)
+  MONITOR_CALL(2B, dev, v.b11)
+  MONITOR_CALL(2B, dev, v.b12)
+  MONITOR_CALL(2B, dev, v.b13)
+  MONITOR_CALL(2B, dev, v.b14)
+  MONITOR_CALL(2B, dev, v.b15)
+  MONITOR_CALL(2B, dev, v.b16)
+  MONITOR_CALL(2B, dev, v.b17)
+  MONITOR_CALL(2B, dev, v.b18)
+  MONITOR_CALL(2B, dev, v.b19)
+  MONITOR_CALL(2B, dev, v.b20)
+  MONITOR_CALL(2B, dev, v.b21)
+  MONITOR_CALL(2B, dev, v.b22)
+  MONITOR_CALL(2B, dev, v.b23)
+  MONITOR_CALL(2B, dev, v.b24)
+  MONITOR_CALL(2B, dev, v.b25)
+  MONITOR_CALL(2B, dev, v.b26)
+  MONITOR_CALL(2B, dev, v.b27)
+  MONITOR_CALL(2B, dev, v.b28)
+  MONITOR_CALL(2B, dev, v.b29)
+  MONITOR_CALL(2B, dev, v.b30)
+ENDROUTINE
+ENDMODULE
