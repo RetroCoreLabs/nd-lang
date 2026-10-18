@@ -1,0 +1,24 @@
+MODULE drd9
+INTEGER ARRAY : stack(0:300)
+TYPE zrec = RECORD
+  INTEGER : za
+  INTEGER ARRAY : zc(2:4)
+ENDRECORD
+zrec : z1
+INTEGER : x, i
+PROGRAM : main
+INISTACK stack
+2 =: i
+7 =: x
+5 =: z1.zc(i + 1)
+0 =: z1.zc(i + 1)
+x + 1 =: z1.zc(i + 1)
+x =: z1.zc(i + 1)
+z1.zc(i + 1) =: x
+OUTPUT(1,'I6',x)
+z1.zc(i + 1) =: z1.zc(i - 1)
+z1.zc(i + 1) + 1 =: x
+x - z1.zc(i - 1) =: x
+OUTPUT(1,'I6',x)
+ENDROUTINE
+ENDMODULE

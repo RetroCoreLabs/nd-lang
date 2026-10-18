@@ -420,7 +420,20 @@ typedef struct
     int word;           /* the content index of the address word */
     int bytes;          /* 1: a BYTES element (LBYT / SBYT); 0: a word */
     const ir_expr *idx; /* the index as a 16-bit value */
+    int rec;            /* 1: an array that is a component of a record of the module (E2): `word`
+                           is the address of the RECORD and `rk` the words from it to where
+                           index 0 of the array would lie */
+    int rk;
 } elem;
+
+/* emit100_rec.inc, included further down: an array or BYTES that is a component of a
+ * record of the module (E2) */
+static int reca_is_word_elem(const ir_expr *e);
+static int reca_is_bytes_elem(const ir_expr *e);
+static int reca_operand(const emitter *em, const ir_expr *e);
+static void reca_load(emitter *em, const elem *el);
+static void reca_op(emitter *em, const char *op, const elem *el);
+static void reca_store(emitter *em, const ir_expr *value, const elem *el);
 
 /*
  * The index of an element as a 16-bit value. The front end hands every index over as a
@@ -551,9 +564,29 @@ static int elem_of(emitter *em, const ir_expr *e, elem *el)
         refuse(em, "an array declared inside a routine (BUGS.md nd100 D13)");
         return 0;
     }
+    if (base->kind == IRX_VAR && base->var != NULL && base->var->is_record &&
+        !base->var->is_array && !base->var->external)
+    {
+        /* an array or BYTES inside a record of the module (E2, probes DR4, DRD1, DRD2,
+         * DRD6, DRD7): the address word is the record's, the array lies `rk` words on */
+        /* BYTES with an odd lowest index have the one unused byte in front, as a data-
+         * element of the module has (bytes_index0; DRD10: ob(1:4) after one word is AAT 1) */
+        int64_t at = el->bytes ? bytes_index0(base->value) : base->value;
+        if (at % 2 != 0 || at / 2 < -128 || at / 2 > 127)
+        {
+            refuse(em, "an array inside a record whose address for index 0 is not a whole "
+                       "word, or is more than 127 words from the record (not measured)");
+            return 0;
+        }
+        el->rec = 1;
+        el->rk = (int)(at / 2);
+        el->word = base_word(em, base->var, 0);
+        return em->why == NULL;
+    }
     if (base->kind != IRX_VAR || base->var == NULL || !base->var->is_array)
     {
-        refuse(em, "an element of this kind of array (inside a record)");
+        refuse(em, "an element of this kind of array (inside a record that is not a record "
+                   "of the module)");
         return 0;
     }
     /* base->value: bytes from the start of the array to where index 0 would lie. The
@@ -707,6 +740,14 @@ static void index_to_x(emitter *em, const ir_expr *idx)
 static void elem_op(emitter *em, const char *op, const elem *el)
 {
     char opi[36];
+    if (el->rec)
+    {
+        /* a word of an array inside a record is reached through reca_x, never as an
+         * element of a list: whoever gets here (an index that is such an element, the
+         * 32-bit paths) was not measured */
+        refuse(em, "a word of an array inside a record here (not measured)");
+        return;
+    }
     if (el->through_frame)
     {
         insn(em, "%s ,x i ,b %d", op, el->d);
@@ -722,6 +763,17 @@ static void elem_op(emitter *em, const char *op, const elem *el)
  * list (DA2 510), "LDT ,B d" for a BYTES parameter (DA3 534). */
 static void bytes_base(emitter *em, const elem *el)
 {
+    if (el->rec)
+    {
+        /* BYTES inside a record: T := the address of the record, AAT the words to the
+         * BYTES; no AAT for 0 (DR4 703-704, DRD2 511-513, DRD7 520-521) */
+        ref(em, "ldt", el->word);
+        if (el->rk != 0)
+        {
+            insn(em, "aat %d", el->rk);
+        }
+        return;
+    }
     if (el->through_frame)
     {
         insn(em, "ldt ,b %d", el->d);
@@ -745,6 +797,12 @@ static void elem_load(emitter *em, const ir_expr *e)
     elem el;
     if (!elem_of(em, e, &el))
     {
+        return;
+    }
+    if (el.rec && !el.bytes)
+    {
+        /* a word of an array inside a record: emit100_rec.inc, reca_load */
+        reca_load(em, &el);
         return;
     }
     if (em->pend_a != NULL)
@@ -815,6 +873,15 @@ static int rel_left_elem(emitter *em, const ir_expr *a, const ir_expr *b)
     {
         return 0;
     }
+    if (reca_is_word_elem(byt ? byte_elem(a) : a) || reca_is_bytes_elem(byt ? byte_elem(a) : a))
+    {
+        /* the left side is a word of an array inside a record and the right side stands
+         * in A: the order was not measured, and the index of the left side goes through
+         * T, where this path would have put the right side */
+        refuse(em, "a word of an array inside a record on the left of a relation whose "
+                   "right side is in A (not measured)");
+        return 1;
+    }
     if (!elem_of(em, byt ? byte_elem(a) : a, &el))
     {
         return 1;
@@ -865,6 +932,10 @@ static int is_elem_operand(const emitter *em, const ir_expr *e)
     {
         return 0;
     }
+    if (reca_is_word_elem(e))
+    {
+        return reca_operand(em, e); /* emit100_rec.inc */
+    }
     if (!((e->a->kind == IRX_VAR && e->a->var && e->a->var->is_array && e->a->value % 2 == 0) ||
           (e->a->kind == IRX_DESC && e->a->var == NULL)))
     {
@@ -887,6 +958,7 @@ static int bytes_operand(const emitter *em, const ir_expr *e)
     }
     if (!((b->a->kind == IRX_VAR && b->a->var && b->a->var->is_array &&
            (b->a->value % 2 == 0 || b->a->value < 0)) || /* odd: bytes_index0 */
+          reca_is_bytes_elem(b) || /* BYTES inside a record */
           (b->a->kind == IRX_DESC && b->a->var == NULL)))
     {
         return 0;
@@ -914,6 +986,32 @@ static void add_bytes_elem(emitter *em, const ir_expr *e)
     temp_put(em);
 }
 
+/*
+ * The right side of a relation, a BYTES element (bytes_operand), while the left side is in A:
+ * the index into X, the base into T, the left side into a word of the stack element, LBYT;
+ * the caller goes on with COPY SA DT and LDA of that word.
+ *     IF sb(i) >< sa(2)   LDX I i ; LDT * ; LBYT ; SAX 2 ; LDT * ; STA ,B t ; LBYT ;
+ *                         COPY SA DT ; LDA ,B t ; SKP DA UEQ ST
+ *                         (plain BYTES: tests/oracle100 DRD8 520-531, also = and <; BYTES
+ *                         inside a record: DRD7 717-741)
+ * Returns the word taken (given back by the caller with temp_put), or 0 with a refusal.
+ */
+static int bytes_rel_right(emitter *em, const ir_expr *e)
+{
+    elem el;
+    int t;
+    if (!elem_of(em, byte_elem(e), &el))
+    {
+        return 0;
+    }
+    index_to_x(em, el.idx);
+    bytes_base(em, &el);
+    t = temp_get(em);
+    insn(em, "sta ,b %d", t);
+    insn(em, "lbyt");
+    return t;
+}
+
 /* op (add, sub, mpy, ldt) with the element e as its operand; A is left alone until the
  * operation. Only for is_elem_operand(e). */
 static void op_elem(emitter *em, const char *op, const ir_expr *e)
@@ -926,6 +1024,11 @@ static void op_elem(emitter *em, const char *op, const ir_expr *e)
     }
     if (!elem_of(em, e, &el))
     {
+        return;
+    }
+    if (el.rec)
+    {
+        reca_op(em, op, &el); /* emit100_rec.inc */
         return;
     }
     index_to_x(em, el.idx);
@@ -1113,6 +1216,11 @@ static void elem_store(emitter *em, const ir_expr *st)
         return;
     }
     memset(&sel, 0, sizeof sel);
+    if (el.rec && !el.bytes)
+    {
+        reca_store(em, value, &el); /* a word of an array inside a record: emit100_rec.inc */
+        return;
+    }
     constant = is_const(value, &v);
     if (constant && (int16_t)v == 0)
     {
@@ -1326,6 +1434,7 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
     int32_t lo;
     int32_t hi;
     int word = -1;
+    int rec_words = 0; /* BYTES inside a record: the words from the record to the BYTES */
     /* an array declared in the routine: its word */
     int local_d = 0;
     int local = 0;
@@ -1369,6 +1478,19 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
         hi = e->hi;
         local = 1;
         local_d = frame_at(em, e->a->value);
+    }
+    else if (e != NULL && e->kind == IRX_ADDR_ARR && e->a && e->a->kind == IRX_VAR && e->a->var &&
+             e->a->var->is_record && !e->a->var->is_array && !e->a->var->external &&
+             e->a->value % 2 == 0)
+    {
+        /* BYTES inside a record of the module as a text or the target of a text move
+         * (DRD5, DR4): the bounds are the declared ones, T := the address of the RECORD and
+         * AAT the words to the BYTES: "'abcde' =: b1.bs" with bs(0:4) one word in is SAA 4 ;
+         * SWAP CLD SA DD ; LDT * ; AAT 1 ; STF ,X 11 */
+        lo = e->lo;
+        hi = e->hi;
+        word = base_word(em, e->a->var, 0);
+        rec_words = (int)(e->a->value / 2);
     }
     else if (e != NULL && e->kind == IRX_ADDR_ARR && e->a && e->a->kind == IRX_VAR && e->a->var &&
              (e->a->value % 2 == 0 || e->a->value < 0 || e->a->var->is_array))
@@ -1421,6 +1543,10 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
     else
     {
         ref(em, "ldt", word);
+        if (rec_words != 0)
+        {
+            insn(em, "aat %d", rec_words);
+        }
     }
     need_x(em);
     insn(em, "stf ,x %d", k);

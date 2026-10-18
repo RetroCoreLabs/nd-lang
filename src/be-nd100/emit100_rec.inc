@@ -1079,6 +1079,238 @@ static void rec_velem_store(emitter *em, const ir_expr *st, const comp *c)
     }
 }
 
+/*
+ * AN ARRAY OR BYTES INSIDE A RECORD OF THE MODULE (E2; BUGS.md nd100 D15; probes DR4,
+ * DRD1, DRD2, DRD6, DRD7; docs/measurements/record-arrays-nd100-2026-10-18.md section 7).
+ * The front end gives the element as the IRX_ELEM of the record data-element, its `value`
+ * the bytes from the record to where index 0 would lie (elem_of fills elem.rec, elem.rk).
+ *
+ * BYTES go the way of the BYTES of the module, with the base in T as the record and the
+ * words to the BYTES added: bytes_base is "LDT * rec ; AAT k" (no AAT for 0).
+ *
+ * A WORD ELEMENT is reached through X, the address of the record first, the index after:
+ *     constant     LDX * rec ; AAX k ; AAX index         no AAX for 0 (DR4 760-761)
+ *     data-element LDT I i ; LDX * rec ; AAX k ; RADD ST DX                 (DRD1, DRD6)
+ *     i + or - c   LDX I i ; AAX c ; STX ,B t ; LDT ,B t ; LDX * rec ; AAX k ; RADD ST DX
+ *                                                                        (DRD1 605-612)
+ *     lda          ...  LDA ,X 0     (the component is the element: no displacement)
+ * Nothing in these writes A, so a value waiting in A (an operator's left side) stays
+ * there: ADD ,X 0, SUB ,X 0, LDT ,X 0 follow the same set-up (DRD6). A STORE: the value
+ * first and then the set-up, except for "i + or - c" where the index is described into X
+ * FIRST, then the value is loaded, then X is saved (DRD6 565-575). The constant 0 is
+ * STZ ,X 0 for every index (DRD6); behind a store of a data-element A still holds it
+ * (rec_velem_keeps_a). Other indexes (worked out in A, an element) were not measured and
+ * are refused.
+ */
+static int reca_is_word_elem(const ir_expr *e)
+{
+    return e != NULL && e->kind == IRX_ELEM && e->size == 2 && e->a != NULL &&
+           e->a->kind == IRX_VAR && e->a->var != NULL && e->a->var->is_record &&
+           !e->a->var->is_array && !e->a->var->external;
+}
+
+static int reca_is_bytes_elem(const ir_expr *e)
+{
+    return e != NULL && e->kind == IRX_ELEM && e->size == 1 && e->a != NULL &&
+           e->a->kind == IRX_VAR && e->a->var != NULL && e->a->var->is_record &&
+           !e->a->var->is_array && !e->a->var->external;
+}
+
+/* How the index of a word element is described: 0 a constant (AAX), 1 a data-element (T),
+ * 2 a data-element plus or minus a constant (X, saved into T), -1 anything else. */
+static int reca_form(const emitter *em, const ir_expr *idx, int32_t *c)
+{
+    int32_t v;
+    if (idx == NULL)
+    {
+        return -1;
+    }
+    if (is_const(idx, &v))
+    {
+        *c = (int16_t)v;
+        return *c >= -128 && *c <= 127 ? 0 : -1;
+    }
+    if (is_place(em, idx))
+    {
+        return 1;
+    }
+    if ((idx->kind == IRX_ADD || idx->kind == IRX_SUB) && is_const(idx->b, &v) &&
+        is_place(em, idx->a))
+    {
+        v = idx->kind == IRX_ADD ? (int16_t)v : -(int16_t)v;
+        return v >= -128 && v <= 127 ? 2 : -1;
+    }
+    return -1;
+}
+
+/* 1 if the word element e can be the operand of an instruction while A holds something
+ * else (the set-up writes X and T only). */
+static int reca_operand(const emitter *em, const ir_expr *e)
+{
+    int32_t c = 0;
+    const ir_expr *idx = index_16(e->b);
+    return idx != NULL && e->a->value % 2 == 0 && reca_form(em, idx, &c) >= 0;
+}
+
+/* X := the address of the element of `el`. `held`: the index of form 2 is already in X. */
+static void reca_x(emitter *em, const elem *el, int held)
+{
+    int32_t c = 0;
+    int form = reca_form(em, el->idx, &c);
+    int t;
+
+    if (form < 0)
+    {
+        refuse(em, "an index of an array inside a record that is worked out in A or is an "
+                   "element (not measured, BUGS.md nd100 D15)");
+        return;
+    }
+    if (form == 0)
+    {
+        ref(em, "ldx", el->word);
+        if (el->rk != 0)
+        {
+            insn(em, "aax %d", el->rk);
+        }
+        if (c != 0)
+        {
+            insn(em, "aax %d", (int)c);
+        }
+        return;
+    }
+    if (form == 1)
+    {
+        op_simple(em, "ldt", el->idx);
+    }
+    else
+    {
+        if (!held)
+        {
+            index_to_x(em, el->idx);
+        }
+        t = temp_get(em);
+        insn(em, "stx ,b %d", t);
+        insn(em, "ldt ,b %d", t);
+        temp_put(em);
+    }
+    ref(em, "ldx", el->word);
+    if (el->rk != 0)
+    {
+        insn(em, "aax %d", el->rk);
+    }
+    insn(em, "radd st dx");
+}
+
+static void reca_load(emitter *em, const elem *el)
+{
+    if (em->pend_a != NULL)
+    {
+        refuse(em, "a word of an array inside a record while an operand waits (not measured)");
+        return;
+    }
+    reca_x(em, el, 0);
+    insn(em, "lda ,x 0");
+}
+
+static void reca_op(emitter *em, const char *op, const elem *el)
+{
+    reca_x(em, el, 0);
+    insn(em, "%s ,x 0", op);
+}
+
+/* value =: element. Called by elem_store, which has refused a call or a store in the value. */
+static void reca_store(emitter *em, const ir_expr *value, const elem *el)
+{
+    int32_t v = 0;
+    int32_t c = 0;
+    int form = reca_form(em, el->idx, &c);
+    int plain = is_const(value, &v) || is_place(em, value);
+
+    if (form < 0)
+    {
+        refuse(em, "an index of an array inside a record that is worked out in A or is an "
+                   "element (not measured, BUGS.md nd100 D15)");
+        return;
+    }
+    if (is_const(value, &v) && (int16_t)v == 0)
+    {
+        reca_x(em, el, 0);
+        insn(em, "stz ,x 0");
+        return;
+    }
+    if (form == 2 && reca_is_word_elem(value))
+    {
+        /* DRD9 600-617: both indexes are described first and each waits in a word of the
+         * stack element ("LDX I i ; AAX 1 ; STX ,B t1 ; LDX I i ; AAX -1 ; STX ,B t2"), then
+         * the source is reached from t1 and loaded, the place from t2 and stored */
+        elem src;
+        int t1;
+        int t2;
+        if (!elem_of(em, value, &src))
+        {
+            return;
+        }
+        if (reca_form(em, src.idx, &c) != 2)
+        {
+            refuse(em, "an element of an array inside a record stored into one with an index "
+                       "'data-element +/- constant' (only that pair was measured; BUGS.md "
+                       "nd100 D15)");
+            return;
+        }
+        t1 = temp_get(em);
+        t2 = temp_get(em);
+        index_to_x(em, src.idx);
+        insn(em, "stx ,b %d", t1);
+        index_to_x(em, el->idx);
+        insn(em, "stx ,b %d", t2);
+        insn(em, "ldt ,b %d", t1);
+        ref(em, "ldx", src.word);
+        if (src.rk != 0)
+        {
+            insn(em, "aax %d", src.rk);
+        }
+        insn(em, "radd st dx");
+        insn(em, "lda ,x 0");
+        insn(em, "ldt ,b %d", t2);
+        ref(em, "ldx", el->word);
+        if (el->rk != 0)
+        {
+            insn(em, "aax %d", el->rk);
+        }
+        insn(em, "radd st dx");
+        insn(em, "sta ,x 0");
+        temp_put(em);
+        temp_put(em);
+        return;
+    }
+    if (form == 2 && plain)
+    {
+        index_to_x(em, el->idx); /* described first, then the value, then X is saved */
+    }
+    if (is_const(value, &v))
+    {
+        if ((int16_t)v >= -128 && (int16_t)v <= 127)
+        {
+            insn(em, "saa %d", (int16_t)v);
+        }
+        else
+        {
+            ref(em, "lda", constant_word(em, v));
+        }
+    }
+    else
+    {
+        eval(em, value);
+    }
+    if (em->why)
+    {
+        return;
+    }
+    reca_x(em, el, form == 2 && plain);
+    insn(em, "sta ,x 0");
+    rec_velem_keeps_a(em, value);
+}
+
 /* The value of the component e into A. A component behind an address that is worked out
  * (the record a routine gave back): the address into A, COPY SA DX, LDA ,X k - the form
  * of the record in-value (DR3 563-564); for a call it was measured with a whole record

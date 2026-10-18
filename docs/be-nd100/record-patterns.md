@@ -485,7 +485,7 @@ Not measured: a second dimension whose length is no power of two (the multiplica
 then `MPY` through a word, as for an array of records, 3.1); `MAXINDEX(m,2)` is a
 constant (DM1 1053).
 
-## 3. Measured (BUGS.md nd100 D15): 3.1 is built since 2026-10-18, 3.2 to 3.4 are not
+## 3. Measured (BUGS.md nd100 D15): 3.1 is built since 2026-10-18, 3.2 to 3.4 since 2026-10-19 (for a record of the module; behind a pointer, a parameter, a local record and in an array of records: measured in `docs/measurements/record-inner-arrays-nd100-2026-10-19.md`, not built)
 
 ### 3.1 An array of records (BUILT, E1)
 
@@ -543,9 +543,10 @@ store, from T with `RADD ST DX` (146067B):
 1074   33220 STF ,X I * - 160
 ```
 
-### 3.2 An array inside a record
+### 3.2 An array inside a record (BUILT for a record of the module, E2)
 
-`b1.bi(2)` with `bi(1:3)` at word 4 of the record: X gets the address of the record,
+All forms, with the probes DRD1, DRD6, DRD9: `docs/measurements/record-inner-arrays-nd100-2026-10-19.md`
+sections 1 and 2. `b1.bi(2)` with `bi(1:3)` at word 4 of the record: X gets the address of the record,
 `AAX` the word of the array less its lowest index, then the index (DR4); with an index
 that is no constant it comes from T:
 
@@ -577,7 +578,7 @@ that is no constant it comes from T:
 1021    5274 STA I * - 104
 ```
 
-### 3.3 BYTES inside a record
+### 3.3 BYTES inside a record (BUILT for a record of the module, E2)
 
 T gets the address of the record and `AAT` the word of the BYTES: `#A =: b1.bs(1) ;
 b1.bs(1) =: x` (DR4):
@@ -594,7 +595,7 @@ b1.bs(1) =: x` (DR4):
 711   142200 LBYT
 ```
 
-### 3.4 A text moved into BYTES: the library routine 5MOVE
+### 3.4 A text moved into BYTES: the library routine 5MOVE (BUILT for BYTES inside a record of the module, E2: DRD5)
 
 `'abcde' =: b1.bs` (DR4): the descriptor of the source at X+6, the descriptor of the
 target at X+11B, a pair of words (1, 1) in A and D, and `JPL I (5MOVE` with its error

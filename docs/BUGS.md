@@ -2433,7 +2433,7 @@ Probes DA1, DA2, DA3, DA4, DA7 and DA8 are the real compiler's object and progra
   object matches, the meaning does not exist.
 - **Arrays of records**: built 2026-10-18 for the module (E1, D15; probes DRA1 to DRA5,
   DRB1, DRB2, DRC1 to DRC3; `docs/measurements/record-arrays-nd100-2026-10-18.md`).
-  **Arrays inside records**: measured, not built - D15 (E2). Arrays of
+  **Arrays inside records**: built 2026-10-19 for a record of the module (E2, D15). Arrays of
   INTEGER1, INTEGER2, BOOLEAN and pointers, and two dimensions, are built since
   2026-10-12 (probe DM1; `docs/be-nd100/record-patterns.md` section 2). Arrays of REAL
   and of array pointers: not measured, 0 in the element row of the table in `layout.inc`.
@@ -2494,9 +2494,21 @@ of an array element with a constant index. Probes DR1, DR2, DR3, DR5, DR6, DR7, 
 DF1 are the real compiler's object and program file.
 
 **Refused, each with its own message:**
-- **An array inside a record, BYTES inside a record** (probe DR4; sections 3.2 and 3.3
-  of the document have the code: `AAX` for the word of the array, `AAT` for BYTES). The
-  front end refuses the array inside a record (`this kind of record component`). Item E2.
+- **An array inside a record, BYTES inside a record**: built 2026-10-19 for a record that
+  is a data-element of the module (E2; probes DR4, DRD1, DRD2, DRD5 to DRD10;
+  `docs/measurements/record-inner-arrays-nd100-2026-10-19.md`). **Still refused, each by
+  name; measured on the real compiler in DRD3 and DRD4, the code is in the document:** the
+  same behind a pointer, as a record parameter, in a local record (the front end gives
+  these as an address worked out, not as an element: they stop at `the address of this
+  (an array element, a component behind a pointer ...)` and `a store into this kind of
+  record component`), and in an element of an array of records (the product of the index
+  goes through `STA ,B` / `LDT ,B`, and BYTES reload X after `RADD SX DT`); a text moved
+  into or OUTPUT of such BYTES in any of those places (`a whole BYTES component of this
+  kind of record as a text (the ND-100)`); OUTPUT of BYTES inside a record with a lowest
+  index other than 0; an index of a word element inside a record that is worked out in A,
+  or is an element (`b1.bi(i * 2)`: not measured); an element stored into an element when
+  only one of the two indexes is `i +/- c`; a word element on the left of a relation whose
+  right side is in A; a component more than 127 words into the record.
 - **An array of records** is built (E1, 2026-10-18). **Still refused, each by name:**
   an array of records that is a local or a parameter; a record of the array inside
   another record; the address for index 0 in `ADDR(ra(0))` and in a whole-element copy

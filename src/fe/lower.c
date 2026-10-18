@@ -2506,7 +2506,7 @@ static ir_expr *field_elem_place(lowerer *lw, const fe_node *n)
 
     if (n->nkids != 2 || !n->kids[1] || n->kids[1]->kind == N_RANGE || !fld || !fld->placed ||
         !fld->type || fld->type->kind != TY_ARRAY || array_dims(fld->type) != 1 ||
-        fld->nbounds != 1 || !scalar_of(lw, fld->type->base, &s) || !fn->nkids)
+        fld->nbounds != 1 || !elem_scalar_of(lw, fld->type->base, &s) || !fn->nkids)
     {
         refuse(lw, n, "this kind of array inside a record, or this number of indexes");
         return NULL;
@@ -2629,8 +2629,8 @@ static int is_bytes_field(const fe_node *n)
  * Why / evidence: PLANC-500 G, tests/oracle/be TM02 - for every one of these places the
  *   descriptor is built from "Wn LADDR place of index 0" (R.3B, B.27B, W1.3B, and R.3B
  *   behind BY RLADDR ra(W2) for an element of an array of records).
- * Limit: BYTES of one dimension. Not for the ND-100 layout (not measured there): NULL with
- *   a refusal.
+ * Limit: BYTES of one dimension. The ND-100 layout: a record that is a data-element of the
+ *   module only (tests/oracle100 DRD5, DR4); any other place is refused.
  */
 static ir_expr *field_array_argument(lowerer *lw, const fe_node *n)
 {
@@ -2640,14 +2640,19 @@ static ir_expr *field_array_argument(lowerer *lw, const fe_node *n)
     ir_expr *base;
     int32_t at;
 
-    if (lw->res->opt.data_layout == 100)
-    {
-        refuse(lw, n, "a whole BYTES component of a record as a text (the ND-100)");
-        return NULL;
-    }
     if (!record_where(lw, n->kids[0], &loc))
     {
         refuse(lw, n, "a component of something that is not a record data-element");
+        return NULL;
+    }
+    if (lw->res->opt.data_layout == 100 &&
+        (!loc.var || loc.addr || loc.comp || loc.off != 0 || loc.var->is_array))
+    {
+        /* ND-100: only a record that is a data-element of the module (tests/oracle100 DRD5,
+         * DR4: T := the address of the record, AAT the words to the BYTES, in the
+         * descriptor); behind a pointer, a parameter, a local record and an element of an
+         * array of records were not measured */
+        refuse(lw, n, "a whole BYTES component of this kind of record as a text (the ND-100)");
         return NULL;
     }
     if (loc.comp)
@@ -2675,7 +2680,7 @@ static ir_expr *field_array_argument(lowerer *lw, const fe_node *n)
         base = new_expr(lw, IRX_VAR, 1);
         base->var = loc.var;
         base->value = at;
-        base->shape = 1;
+        base->shape = lw->res->opt.data_layout != 100; /* ND-500 only (ir.h) */
     }
     else
     {
@@ -5033,9 +5038,10 @@ static ir_stmt *lower_output(lowerer *lw, const fe_node *call, int linked)
         }
         s = io_stmt(lw, linked, IRS_OUTPUT_TEXT, call);
     }
-    else if (is_bytes_field(val) && lw->res->opt.data_layout != 100)
+    else if (is_bytes_field(val))
     {
-        /* a BYTES component of a record as the text (BUGS.md T6; tests/oracle/be TM02) */
+        /* a BYTES component of a record as the text (BUGS.md T6; tests/oracle/be TM02; the
+         * ND-100: tests/oracle100 DRD5, DR4) */
         v = field_array_argument(lw, val);
         s = io_stmt(lw, linked, IRS_OUTPUT_TEXT, call);
     }

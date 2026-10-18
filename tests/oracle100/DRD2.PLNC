@@ -1,0 +1,25 @@
+MODULE drd2
+INTEGER ARRAY : stack(0:300)
+TYPE brec = RECORD
+  INTEGER : ba
+  BYTES : bs(0:4)
+  INTEGER : bz
+ENDRECORD
+brec : b1
+INTEGER : x, i
+PROGRAM : main
+INISTACK stack
+9 =: b1.bz
+65 =: b1.bs(1)
+#A =: b1.bs(1)
+b1.bs(1) =: x
+OUTPUT(1,'I6',x)
+2 =: i
+x =: b1.bs(i)
+b1.bs(i) =: x
+OUTPUT(1,'I6',x)
+b1.bs(0) =: b1.bs(3)
+b1.bs(3) =: x
+OUTPUT(1,'I6',x)
+ENDROUTINE
+ENDMODULE
