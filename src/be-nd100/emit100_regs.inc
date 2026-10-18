@@ -1097,13 +1097,13 @@ static void pool_write(emitter *em, pass1 *p, int before)
         }
         else if (en->kind == K_JUMP)
         {
-            size_t j;
-            for (j = 0; j < em->nitems; j++) /* every jump that shares the word */
+            size_t jx;
+            for (jx = 0; jx < em->nitems; jx++) /* every jump that shares the word */
             {
-                if (em->items[j].kind == IT_JUMP && em->items[j].entry == (int)k)
+                if (em->items[jx].kind == IT_JUMP && em->items[jx].entry == (int)k)
                 {
-                    em->items[j].is_long = 1; /* until the target says otherwise */
-                    em->items[j].entry = (int)k;
+                    em->items[jx].is_long = 1; /* until the target says otherwise */
+                    em->items[jx].entry = (int)k;
                 }
             }
             em->items[en->user].is_long = 1;

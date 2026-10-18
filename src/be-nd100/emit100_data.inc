@@ -320,8 +320,7 @@ static void cond_bool(emitter *em, const ir_expr *e, int l, int when)
          * A is 0 for "jump if TRUE" */
         insn(em, "%s", when ? "skp da eql" : "skp da ueq");
         jump(em, l);
-        snprintf(em->items[em->nitems - 1].jax, sizeof em->items[0].jax, "%s",
-                 when ? "jaf" : "jaz");
+        set_last_jax(em, when ? "jaf" : "jaz");
         return;
     default:
         break;
@@ -482,11 +481,12 @@ static int base_word(emitter *em, const ir_var *var, long off)
     }
     if (off == 0)
     {
-        snprintf(w, sizeof w, "Lv%d", (int)(var - em->unit->vars));
+        check_fit(em, snprintf(w, sizeof w, "Lv%d", (int)(var - em->unit->vars)), sizeof w);
     }
     else
     {
-        snprintf(w, sizeof w, "Lv%d%+ld", (int)(var - em->unit->vars), off / 2);
+        check_fit(em, snprintf(w, sizeof w, "Lv%d%+ld", (int)(var - em->unit->vars), off / 2),
+                  sizeof w);
     }
     return content_of(em, w, NULL);
 }
@@ -711,7 +711,7 @@ static void elem_op(emitter *em, const char *op, const elem *el)
     }
     else
     {
-        snprintf(opi, sizeof opi, "%s ,x i", op);
+        check_fit(em, snprintf(opi, sizeof opi, "%s ,x i", op), sizeof opi);
         ref(em, opi, el->word);
     }
 }
@@ -793,8 +793,10 @@ static void elem_load(emitter *em, const ir_expr *e)
  * With a BYTES element the base goes into T (LDT) and overwrites the right side, which is
  * loaded again behind the LBYT; the COPY SA DT is written all the same.
  * WHY (ROUND TWELVE, D43 item 7; real objects of tests/oracle100 EF1 to EF7):
- *   IF bs(i) >< w   (module BYTES)   STA ,B w ; COPY SA DT ; LDX ,B i ; LDT * ; LBYT ; LDT ,B w ; SKP DA UEQ ST
- *   IF p(i + 1) >< w (word array)    STA ,B w ; LDX ,B i ; AAX 1 ; COPY SA DT ; LDA ,X I p ; SKP DA UEQ ST
+ *   IF bs(i) >< w   (module BYTES)
+ *       STA ,B w ; COPY SA DT ; LDX ,B i ; LDT * ; LBYT ; LDT ,B w ; SKP DA UEQ ST
+ *   IF p(i + 1) >< w (word array)
+ *       STA ,B w ; LDX ,B i ; AAX 1 ; COPY SA DT ; LDA ,X I p ; SKP DA UEQ ST
  * and a BYTES element of the ROUTINE has no COPY SA DT: its base is in a word of the frame
  * (EF5), it goes the old way.
  * LIMIT: as measured by those probes; the right side is a one-word place (the caller checks).
@@ -994,9 +996,9 @@ static void op_elem(emitter *em, const char *op, const ir_expr *e)
  *   j)" LDA ; ADD ; COPY SA DX ; STZ ,X I (EL4 577-602).
  * LIMIT: refused, because no probe had it - a call or a store in the value. (An element
  *   whose index is "data-element + or - a constant" stored into an element whose index
- *   needs A is built since probe ELB: the block at `vi == W_X` below.) An index that is itself an element ("ia(ib(i))") counts as one that is
- *   loaded where it is used, as it did before this rule was written (not measured with
- *   a plain value). The words taken are given back before the function returns.
+ *   needs A is built since probe ELB: the block at `vi == W_X` below.) An index that is
+ *   itself an element ("ia(ib(i))") counts as one that is loaded where it is used, as it did
+ *   before this rule was written (not measured with a plain value). The words taken are given back before the function returns.
  */
 enum
 {

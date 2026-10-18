@@ -101,7 +101,7 @@ static void case_code(emitter *em, const ir_stmt *s)
         return; /* out of memory: the unit is refused */
     }
     ctabs = bigger;
-    snprintf(name, sizeof name, "Lb%d", (int)nctabs);
+    check_fit(em, snprintf(name, sizeof name, "Lb%d", (int)nctabs), sizeof name);
     ref(em, "ldx ,x i", content_of(em, name, NULL));
     insn(em, "jmp ,x 0");
     /* every group the table names is reached from here with nothing known; the code

@@ -400,13 +400,38 @@ static void refuse(emitter *em, const char *why)
     }
     if (em->line != 0)
     {
-        snprintf(with_line, sizeof with_line, "%s (source line %lu)", why, (unsigned long)em->line);
+        /* a message cut at 399 characters is still readable: the result is not needed */
+        (void)snprintf(with_line, sizeof with_line, "%s (source line %lu)", why,
+                       (unsigned long)em->line);
         em->why = with_line;
     }
     else
     {
         em->why = why;
     }
+}
+
+/* Refuses the unit when a text written with snprintf (`written` is its return value) did not
+ * fit the `size` bytes of its place: a cut name or instruction would be wrong code. */
+static void check_fit(emitter *em, int written, size_t size)
+{
+    if (written < 0 || (size_t)written >= size)
+    {
+        refuse(em, "a text longer than its place (a fault of the ND-100 back end)");
+    }
+}
+
+/* Sets the jump-on-A form (item.jax) of the line last made. Does nothing when there is no line
+ * (memory ran short and the unit is refused). */
+static void set_last_jax(emitter *em, const char *jax)
+{
+    item *last;
+    if (em->nitems == 0)
+    {
+        return;
+    }
+    last = &em->items[em->nitems - 1];
+    check_fit(em, snprintf(last->jax, sizeof last->jax, "%s", jax), sizeof last->jax);
 }
 
 /* Makes room for `need` elements of `elem` bytes and returns the (possibly moved) array.
@@ -591,10 +616,10 @@ static int content_of(emitter *em, const char *w0, const char *w1)
     {
         return 0; /* out of memory: the unit is refused; index 0 is reserved memory */
     }
-    snprintf(c->text[0], sizeof c->text[0], "%s", w0);
+    check_fit(em, snprintf(c->text[0], sizeof c->text[0], "%s", w0), sizeof c->text[0]);
     if (w1)
     {
-        snprintf(c->text[1], sizeof c->text[1], "%s", w1);
+        check_fit(em, snprintf(c->text[1], sizeof c->text[1], "%s", w1), sizeof c->text[1]);
     }
     c->words = w1 ? 2 : 1;
     return (int)em->ncontents++;
@@ -612,7 +637,7 @@ static void ref(emitter *em, const char *op, int content_index)
     a = em->a_var;
     t = em->t_var;
     it = new_item(em, IT_REF);
-    snprintf(it->op, sizeof it->op, "%s", op);
+    check_fit(em, snprintf(it->op, sizeof it->op, "%s", op), sizeof it->op);
     it->n = content_index;
     regs_ref(em, a, t, op, content_index);
     long_regs_ref(em, op, content_index); /* the pair A,D: emit100_long.inc */
@@ -878,14 +903,14 @@ static int address_of(emitter *em, const ir_var *v)
     {
         return mod_address_of(em, v);
     }
-    snprintf(w, sizeof w, "Lv%d", (int)(v - em->unit->vars));
+    check_fit(em, snprintf(w, sizeof w, "Lv%d", (int)(v - em->unit->vars)), sizeof w);
     return content_of(em, w, NULL);
 }
 
 static int constant_word(emitter *em, int32_t v)
 {
     char w[28];
-    snprintf(w, sizeof w, "%u", (unsigned)(v & 0xffff));
+    check_fit(em, snprintf(w, sizeof w, "%u", (unsigned)(v & 0xffff)), sizeof w);
     return content_of(em, w, NULL);
 }
 
@@ -956,7 +981,7 @@ static int named_word(emitter *em, const ir_expr *e, int32_t v)
     {
         return constant_word(em, v);
     }
-    snprintf(w, sizeof w, "%u", (unsigned)(v & 0xffff));
+    check_fit(em, snprintf(w, sizeof w, "%u", (unsigned)(v & 0xffff)), sizeof w);
     for (i = 0; i < em->ncontents; i++)
     {
         if (em->contents[i].cname != NULL && strcmp(em->contents[i].cname, e->cname) == 0 &&
@@ -970,7 +995,7 @@ static int named_word(emitter *em, const ir_expr *e, int32_t v)
     {
         return 0; /* out of memory: the unit is refused; index 0 is reserved memory */
     }
-    snprintf(c->text[0], sizeof c->text[0], "%s", w);
+    check_fit(em, snprintf(c->text[0], sizeof c->text[0], "%s", w), sizeof c->text[0]);
     c->words = 1;
     c->cname = e->cname;
     c->tvar = named_tvar(em, e);
@@ -1010,7 +1035,8 @@ static int bound_word(emitter *em, const ir_var *arr, int32_t hi)
     {
         return 0; /* out of memory: the unit is refused; index 0 is reserved memory */
     }
-    snprintf(c->text[0], sizeof c->text[0], "%u", (unsigned)(hi & 0xffff));
+    check_fit(em, snprintf(c->text[0], sizeof c->text[0], "%u", (unsigned)(hi & 0xffff)),
+              sizeof c->text[0]);
     c->words = 1;
     c->bound_of = arr;
     return (int)em->ncontents++;
@@ -1019,7 +1045,7 @@ static int bound_word(emitter *em, const ir_var *arr, int32_t hi)
 static int library(emitter *em, const char *name)
 {
     char w[28];
-    snprintf(w, sizeof w, "_%s", name);
+    check_fit(em, snprintf(w, sizeof w, "_%s", name), sizeof w);
     return content_of(em, w, NULL);
 }
 
@@ -1252,7 +1278,7 @@ static void op_simple(emitter *em, const char *op, const ir_expr *x)
     {
         return;
     }
-    snprintf(opi, sizeof opi, "%s i", op);
+    check_fit(em, snprintf(opi, sizeof opi, "%s i", op), sizeof opi);
     ref(em, opi, address_of(em, x->var));
 }
 
@@ -2234,7 +2260,7 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
                                     : 5;
         insn(em, "%s", skip[form]);
         jump(em, l);
-        snprintf(em->items[em->nitems - 1].jax, sizeof em->items[0].jax, "%s", on_a[form]);
+        set_last_jax(em, on_a[form]);
         return;
     }
     switch (stay)
@@ -2295,7 +2321,7 @@ static int text_word(emitter *em, const char *text, uint32_t len)
     texts[ntexts].text = text;
     texts[ntexts].len = len;
     texts[ntexts].table = 0;
-    snprintf(w, sizeof w, "Lt%d", (int)ntexts);
+    check_fit(em, snprintf(w, sizeof w, "Lt%d", (int)ntexts), sizeof w);
     ntexts++;
     em->ntexts = (int)ntexts;
     return content_of(em, w, NULL);
@@ -2465,8 +2491,9 @@ static void statement(emitter *em, const ir_stmt *s)
         if (is_const(s->e2, &v))
         {
             char hi[28], lo[28]; /* LDD * n: a constant pair */
-            snprintf(hi, sizeof hi, "%u", (unsigned)((uint32_t)v >> 16));
-            snprintf(lo, sizeof lo, "%u", (unsigned)((uint32_t)v & 0xffffu));
+            check_fit(em, snprintf(hi, sizeof hi, "%u", (unsigned)((uint32_t)v >> 16)), sizeof hi);
+            check_fit(em, snprintf(lo, sizeof lo, "%u", (unsigned)((uint32_t)v & 0xffffu)),
+                      sizeof lo);
             ref(em, "ldd", content_of(em, hi, lo));
         }
         else if (s->e2->kind == IRX_WIDEN && s->e2->size == 4 && s->e2->a->size == 2 &&
@@ -2782,6 +2809,8 @@ static void print_routine(emitter *em)
                 out(em, "\t%s Ll%d\n", it->call ? "jpl" : "jmp", it->n + em->ll_base);
             }
             break;
+        default: /* every kind of line is handled above */
+            break;
         }
     }
     pool_print(em, -1);
@@ -2951,7 +2980,7 @@ static long emit_data(emitter *em, uint32_t after, long *placed)
             for (k = 0; k < words; k++)
             {
                 unsigned hi = v->init[2 * k];
-                unsigned lo = (uint32_t)(2 * k + 1) < v->size ? v->init[2 * k + 1] : 0u;
+                unsigned lo = (uint32_t)((2 * k) + 1) < v->size ? v->init[(2 * k) + 1] : 0u;
                 out(em, "\t.word 0x%04x\n", (hi << 8) | lo);
             }
         }
@@ -3066,6 +3095,14 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
     long placed = 0;     /* words of data-elements written (emit_data) */
     uint32_t bodies = 0; /* routines with a body written so far */
 
+    if (unit == NULL)
+    {
+        if (why != NULL)
+        {
+            *why = "no unit to compile";
+        }
+        return NULL;
+    }
     memset(&em, 0, sizeof em);
     em.unit = unit;
     ntexts = 0;

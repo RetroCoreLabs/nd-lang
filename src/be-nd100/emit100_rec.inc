@@ -917,13 +917,13 @@ static void rec_addr_eval(emitter *em, const ir_expr *e)
          * Limit - refused, not measured: an index that is no constant from -128 to 127;
          * index 0 of a word array (whether AAA 0 is written); an array of records. */
         elem el;
-        int32_t v;
+        int32_t ci;
         if (!elem_of(em, a, &el))
         {
             return;
         }
-        if (!is_const(el.idx, &v) || (int16_t)v < -128 || (int16_t)v > 127 ||
-            (!el.bytes && (int16_t)v == 0))
+        if (!is_const(el.idx, &ci) || (int16_t)ci < -128 || (int16_t)ci > 127 ||
+            (!el.bytes && (int16_t)ci == 0))
         {
             refuse(em, "the address of an array element whose index is not a constant, "
                        "or index 0 of a word array (BUGS.md nd100 D15)");
@@ -931,7 +931,7 @@ static void rec_addr_eval(emitter *em, const ir_expr *e)
         }
         if (el.bytes)
         {
-            insn(em, "sat %d", (int16_t)v);
+            insn(em, "sat %d", (int16_t)ci);
             insn(em, "sht shr 1");
         }
         if (el.through_frame)
@@ -948,7 +948,7 @@ static void rec_addr_eval(emitter *em, const ir_expr *e)
         }
         else
         {
-            insn(em, "aaa %d", (int16_t)v);
+            insn(em, "aaa %d", (int16_t)ci);
         }
         return;
     }
@@ -1026,7 +1026,7 @@ static void rec_move(emitter *em, const char *op, const side *s, int k)
     char opi[36];
     if (s->kind == 'M')
     {
-        snprintf(opi, sizeof opi, "%s i", op);
+        check_fit(em, snprintf(opi, sizeof opi, "%s i", op), sizeof opi);
         ref(em, opi, s->word);
     }
     else
@@ -1221,7 +1221,7 @@ static void rec_copy(emitter *em, const ir_expr *e)
     jump(em, l);
     /* print_routine writes this jump as "jpc" (emit100.c); rec_check sees to it that it
      * is short */
-    snprintf(em->items[em->nitems - 1].jax, sizeof em->items[0].jax, "jpc");
+    set_last_jax(em, "jpc");
     if (src_t || dst_t)
     {
         temp_put(em);
