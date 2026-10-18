@@ -92,8 +92,11 @@ run can list several.
 **There is an error, but I do not understand the message.** Each message has the classic text of the real compiler in brackets (for example `ERROR, ILL. ELEM`) and a
 plain text before it. Hold the mouse over the red line for the same message, and see `docs/tutorial-npl/16-traps.md` in the repository for the common mistakes.
 
-**I pressed Fix on an error and it says "language model unavailable".** The extension adds no quick fixes of its own yet (it is on the to-do list in
-`docs/plan-npl-mac-editor.md`, phase 11). I have not found out which VS Code feature that Fix button belongs to; I only know the text does not come from this extension.
+**I pressed Fix on an error and it says "language model unavailable".** That Fix (and Explain) in the light bulb menu belong to VS Code itself, not to this extension: in the
+test window the menu for an error had this extension's own entry, "Declare 'E' as INTEGER in this routine", followed by "Fix" and "Explain". The two from VS Code ask a chat
+model, and they say "language model unavailable" when that VS Code has none. Use the first entry. The extension has two fixes, both certain ones: declare an unknown name
+(NPL002; not offered for a jump target, a called routine or an array use) and remove an ELSE, FI or OD that closes nothing (NPL010; only when it is alone on its line). Press
+`Ctrl+.` on the error to open the menu.
 
 **F5 does nothing, or says it cannot connect.** Debugging needs an nd100x built with the debugger, and that is Linux or WSL (see "Debugging in nd100x" above); the
 Windows build of nd100x has no debugger. Set `npl.tools.nd100x` to that program.

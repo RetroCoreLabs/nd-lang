@@ -290,7 +290,7 @@ bool mac_open_asm_listing(mac_state *st, const char *path)
     st->al_n = 0;
     st->al_depth = 0;
     fprintf(f, "%-16s %-7s %-*s %-14s %-8s %s\n", "source", "addr",
-            6 * 7 - 1, "emitted words (octal)", "ascii", "label", "statement");
+            6 * 7 - 1, "emitted words (octal)", "ascii", "symbol", "statement");
     fprintf(f, "%-16s %-7s %-*s %-14s %-8s %s\n", "----------------",
             "------", 6 * 7 - 1,
             "-----------------------------------------",

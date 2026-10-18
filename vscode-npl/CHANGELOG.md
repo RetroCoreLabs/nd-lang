@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2
+
+- Quick fixes in the light bulb menu (Ctrl+.) for two errors: NPL002 declare the unknown name as INTEGER in its routine, NPL010 remove an ELSE, FI or OD that closes
+  nothing. Tested in a real VS Code. The "Fix" and "Explain" next to them are VS Code's own chat actions.
+- The listing column that holds the symbol a line defines is called symbol (it was label).
+
 ## 0.4.1
 
 - Hover text for NPL source (keywords, registers, operators, @ commands), MAC text, the address listing (commands such as )FILL and )KILL, built-in symbols, the

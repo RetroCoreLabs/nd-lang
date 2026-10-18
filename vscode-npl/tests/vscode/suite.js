@@ -231,6 +231,30 @@ exports.run = async function run() {
         check(t6 !== undefined, 'hover on ROUTINE in PLANC source gives text: ' + JSON.stringify((t6 || '').slice(0, 120)));
     }
 
+    // 13. quick fix: E:=2213 is an unknown name; the light bulb offers to declare it, and after the fix the error is gone
+    {
+        await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+        const fixFile = path.join(dir, 'fix.npl');
+        fs.writeFileSync(fixFile, 'SUBR S\nS: E:=2213\nEXIT\nRBUS\n');
+        const fdoc = await vscode.workspace.openTextDocument(fixFile);
+        await vscode.window.showTextDocument(fdoc, vscode.ViewColumn.One);
+        const diag = await until(() => {
+            const all = vscode.languages.getDiagnostics(fdoc.uri);
+            return all.length > 0 ? all : undefined;
+        }, 15000);
+        check(diag !== undefined && diag.some((d) => String(d.code && d.code.value !== undefined ? d.code.value : d.code) === 'NPL002'), 'the error for E is in the Problems list (code NPL002): ' + JSON.stringify((diag || []).map((d) => d.message.slice(0, 50))));
+        const d0 = diag && diag[0];
+        const actions = d0 ? await vscode.commands.executeCommand('vscode.executeCodeActionProvider', fdoc.uri, d0.range, 'quickfix') : [];
+        const declare = (actions || []).find((a) => /Declare 'E' as INTEGER/.test(a.title));
+        check(declare !== undefined, 'the light bulb offers: ' + JSON.stringify((actions || []).map((a) => a.title)));
+        if (declare !== undefined) {
+            await vscode.workspace.applyEdit(declare.edit);
+            check(fdoc.getText() === 'SUBR S\nINTEGER E\nS: E:=2213\nEXIT\nRBUS\n', 'the fix puts INTEGER E under the SUBR line: ' + JSON.stringify(fdoc.getText()));
+            const gone = await until(() => (vscode.languages.getDiagnostics(fdoc.uri).length === 0 ? true : undefined), 15000);
+            check(gone === true, 'after the fix the error is gone from the Problems list');
+        }
+    }
+
     console.log(checks + ' checks, ' + failed + ' failed');
     if (failed > 0) throw new Error(failed + ' checks failed');
 };

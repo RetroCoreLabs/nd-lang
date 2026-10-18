@@ -11,7 +11,7 @@
   "repository": {
     "header": {
       "comment": "The two lines at the top of a listing (mac -L): the column names and the dashes under them.",
-      "match": "^(source\\s+addr\\s+emitted words \\(octal\\)\\s+ascii\\s+label\\s+statement|-{10,}[- ]*)$",
+      "match": "^(source\\s+addr\\s+emitted words \\(octal\\)\\s+ascii\\s+(?:label|symbol)\\s+statement|-{10,}[- ]*)$",
       "name": "comment.line.header.maclist"
     },
     "row": {

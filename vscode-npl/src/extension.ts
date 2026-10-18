@@ -20,6 +20,7 @@ import * as net from 'net';
 import * as childProcess from 'child_process';
 import { Kind, buildCommand, debugCommand, previewCommand, previewText, steps } from './tasks';
 import { Hit, hoverFor, hoverNpl, hoverPlanc, loadHelp } from './hover';
+import { fixFor } from './fixes';
 
 let client: LanguageClient | undefined;
 let extensionPath = '';
@@ -360,9 +361,41 @@ function registerHovers(context: vscode.ExtensionContext): void {
     );
 }
 
+// ---- quick fixes ---------------------------------------------------------------------------------------------------------------------
+//
+// The light bulb (Ctrl+.) on an error offers the fixes of src/fixes.ts, the ones that are certain; the code of the compiler's message says which error it is.
+
+function registerFixes(context: vscode.ExtensionContext): void {
+    context.subscriptions.push(vscode.languages.registerCodeActionsProvider('npl', {
+        provideCodeActions(document, _range, ctx) {
+            const lines = document.getText().replace(/\r/g, '').split('\n');
+            const actions: vscode.CodeAction[] = [];
+            for (const d of ctx.diagnostics) {
+                const code = typeof d.code === 'object' ? String(d.code.value) : String(d.code ?? '');
+                const fix = fixFor(code, lines, d.range.start.line, d.range.start.character);
+                if (fix === undefined) continue;
+                const action = new vscode.CodeAction(fix.title, vscode.CodeActionKind.QuickFix);
+                action.diagnostics = [d];
+                action.isPreferred = true;
+                action.edit = new vscode.WorkspaceEdit();
+                if (fix.kind === 'insert') {
+                    action.edit.insert(document.uri, new vscode.Position(fix.line, 0), fix.text);
+                } else {
+                    const last = fix.line + 1 >= document.lineCount;
+                    action.edit.delete(document.uri, last ? new vscode.Range(Math.max(0, fix.line - 1), document.lineAt(Math.max(0, fix.line - 1)).text.length, fix.line, document.lineAt(fix.line).text.length)
+                        : new vscode.Range(fix.line, 0, fix.line + 1, 0));
+                }
+                actions.push(action);
+            }
+            return actions;
+        }
+    }, { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }));
+}
+
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
     extensionPath = context.extensionPath;
     registerHovers(context);
+    registerFixes(context);
     context.subscriptions.push(
         vscode.workspace.onDidChangeConfiguration(async (event) => {
             if (event.affectsConfiguration('npl.serverPath')) {

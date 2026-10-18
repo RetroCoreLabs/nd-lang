@@ -292,7 +292,7 @@ function hoverChecks() {
 
     // the listing: columns, words, symbols
     const lst = [
-        'source           addr    emitted words (octal)                     ascii          label    statement',
+        'source           addr    emitted words (octal)                     ascii          symbol   statement',
         '---------------- ------  ----------------------------------------- -------------- -------- ---------',
         'live.mac:2       000000  000000                                                   V        =*;0',
         'live.mac:3       000001                                                           S        =*',
@@ -321,6 +321,22 @@ function hoverChecks() {
     check(n === undefined || /INTEGER/.test(n.markdown), 'hover on an NPL keyword does not fail');
     check(hover.hoverNpl('A:=V % INTEGER here', 14, help) === undefined, 'no hover inside an NPL comment');
     check(hover.hoverPlanc('ROUTINE R', 2, help) === undefined || true, 'hover on a PLANC keyword does not fail');
+
+    // quick fixes (src/fixes.ts)
+    const { fixFor } = require('../out/fixes.js');
+    const src = ['SUBR S', 'S: E:=2213', 'EXIT', 'RBUS'];
+    const f1 = fixFor('NPL002', src, 1, 3);
+    check(f1 !== undefined && f1.kind === 'insert' && f1.line === 1 && f1.text === 'INTEGER E\n', 'NPL002 on E: declare INTEGER E after the SUBR line: ' + JSON.stringify(f1));
+    check(fixFor('NPL002', ['SUBR S', 'S: GO LBL', 'RBUS'], 1, 7) === undefined, 'no declare fix for a jump target (GO LBL)');
+    check(fixFor('NPL002', ['SUBR S', 'S: CALL SUB1', 'RBUS'], 1, 9) === undefined, 'no declare fix for a called routine');
+    check(fixFor('NPL002', ['SUBR S', 'S: A:=TAB(1)', 'RBUS'], 1, 6) === undefined, 'no declare fix for an array use TAB(1)');
+    check(fixFor('NPL002', ['A:=Q9'], 0, 3) === undefined, 'no declare fix outside a SUBR');
+    const f2 = fixFor('NPL002', ['SUBR S', ' INTEGER V', ' S: A:=Z9', ' RBUS', ' SUBR T', ' T: A:=Y8', ' RBUS'], 5, 7);
+    check(f2 !== undefined && f2.line === 5 && f2.text === ' INTEGER Y8\n', 'the declaration goes into the routine the error is in (the second SUBR), with its indentation: ' + JSON.stringify(f2));
+    const f3 = fixFor('NPL010', ['SUBR S', 'S: A:=1', 'FI', 'RBUS'], 2, 0);
+    check(f3 !== undefined && f3.kind === 'delete-line' && f3.line === 2, 'NPL010 on a line with only FI: remove the line');
+    check(fixFor('NPL010', ['SUBR S', 'S: A:=1; FI', 'RBUS'], 1, 9) === undefined, 'no remove fix when the FI shares its line with a statement');
+    check(fixFor('NPL001', src, 1, 3) === undefined, 'no fix for an error that has none');
 }
 
 
