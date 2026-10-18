@@ -1788,12 +1788,12 @@ static void gen_statement_1(emitter *em, const ir_stmt *s)
      *   reached the old code any more. A construct that is not built is named here.
      */
     {
-        static char what[160];
-        snprintf(what, sizeof what,
+        static char limit_msg[160];
+        snprintf(limit_msg, sizeof limit_msg,
                  "a statement the register memory does not write "
                  "(kind %d of the intermediate form, ir.h ir_stmt_kind)",
                  (int)s->kind);
-        limit_hit(what);
+        limit_hit(limit_msg);
     }
 }
 
