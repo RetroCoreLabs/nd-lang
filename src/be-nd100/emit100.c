@@ -733,6 +733,7 @@ static int frame_at(emitter *em, int64_t offset); /* emit100_routines.inc */
 static int rec_eval(emitter *em, const ir_expr *e);
 static int rec_statement(emitter *em, const ir_expr *e);
 static int rec_is_operand(const emitter *em, const ir_expr *e);
+static int rec_velem_operand(const ir_expr *e);
 static void rec_operand(emitter *em, const char *op, const ir_expr *e);
 static int rec_is_address(const ir_expr *e, int slot_is_address);
 static void rec_addr_eval(emitter *em, const ir_expr *e);
@@ -1364,6 +1365,16 @@ static void binary(emitter *em, const ir_expr *e)
     {
         refuse(em, "a store or a call inside an arithmetic expression (the order the real "
                    "compiler works the operands out in is not measured)");
+        return;
+    }
+    if (rec_velem_operand(b) && !is_simple(em, a))
+    {
+        /* DRB3 (a3(2).ca + a3(i).cb): the real compiler works the index of the right
+         * operand out FIRST and saves it, then loads the left one - an order of its own
+         * that is not built (BUGS.md nd100 E1) */
+        refuse(em, "an element of an array of records with an index that is worked out, as "
+                   "the right operand of an operator with a left operand that is no simple "
+                   "value (measured, not built; BUGS.md nd100 D15)");
         return;
     }
     /* RULE: "a + b" and "a * b" with b known to be in A and a another data-element of

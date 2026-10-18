@@ -2403,7 +2403,9 @@ Probes DA1, DA2, DA3, DA4, DA7 and DA8 are the real compiler's object and progra
   another number in another session: it is on no list of the gate, its object is the real one).
   Built because the compiler warns, so a program with it is already wrong by the manual; the
   object matches, the meaning does not exist.
-- **Arrays of records and arrays inside records**: measured, not built - D15. Arrays of
+- **Arrays of records**: built 2026-10-18 for the module (E1, D15; probes DRA1 to DRA5,
+  DRB1, DRB2, DRC1 to DRC3; `docs/measurements/record-arrays-nd100-2026-10-18.md`).
+  **Arrays inside records**: measured, not built - D15 (E2). Arrays of
   INTEGER1, INTEGER2, BOOLEAN and pointers, and two dimensions, are built since
   2026-10-12 (probe DM1; `docs/be-nd100/record-patterns.md` section 2). Arrays of REAL
   and of array pointers: not measured, 0 in the element row of the table in `layout.inc`.
@@ -2464,11 +2466,23 @@ of an array element with a constant index. Probes DR1, DR2, DR3, DR5, DR6, DR7, 
 DF1 are the real compiler's object and program file.
 
 **Refused, each with its own message:**
-- **An array of records, an array inside a record, BYTES inside a record** (probe DR4;
-  sections 3.1 to 3.3 of the document have the code: `AAX` for a constant index, `MPY`
-  by the size of the record and `RADD SA DX` / `RADD ST DX` for another, `AAT` for BYTES).
-  The front end refuses the array inside a record (`this kind of record component`); the
-  back end refuses the element of an array of records.
+- **An array inside a record, BYTES inside a record** (probe DR4; sections 3.2 and 3.3
+  of the document have the code: `AAX` for the word of the array, `AAT` for BYTES). The
+  front end refuses the array inside a record (`this kind of record component`). Item E2.
+- **An array of records** is built (E1, 2026-10-18). **Still refused, each by name:**
+  an array of records that is a local or a parameter; a record of the array inside
+  another record; the address for index 0 in `ADDR(ra(0))` and in a whole-element copy
+  (`AAA 0` / `SAX 0` not measured; a component of element 0 is built, it writes no `AAX`,
+  DRB2); a constant index more than 127 words from the address for index 0; a record of 16
+  words or more that is a power of two (the shift is measured for 2, 4 and 8 only); a
+  one-word record with an index that is worked out and no data-element, for a value, a
+  store or `ADDR`; a store of a value that is not a constant, a data-element, a
+  component reached without A, or a sum, difference or product; a whole element stored
+  into an element with a worked-out index, or a whole element of four words or more;
+  **a component of an element with a worked-out index as the RIGHT operand of an
+  operator when the left operand is not a constant or a data-element** (DRB3: the real
+  compiler works the right index out first and saves it, then loads the left operand and
+  takes T back with `RADD ST DX` - measured, not built).
 - **A text moved into BYTES**: built 2026-10-12 for a text or BYTES of the module into
   BYTES of the module (`src/be-nd100/emit100_move.inc`, `docs/be-nd100/move-patterns.md`,
   probe TM1 on the `must` list): the library routine `5MOVE` with the two descriptors

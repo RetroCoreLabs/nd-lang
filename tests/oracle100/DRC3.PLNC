@@ -1,0 +1,38 @@
+MODULE drc3
+INTEGER ARRAY : stack(0:300)
+TYPE r1 = RECORD
+  INTEGER : za
+ENDRECORD
+TYPE r2 = RECORD
+  INTEGER : pa
+  INTEGER : pb
+ENDRECORD
+TYPE r3 = RECORD
+  INTEGER : ca
+  INTEGER : cb
+  INTEGER : cc
+ENDRECORD
+r1 ARRAY : a1(1:3)
+r2 ARRAY : a2(1:3)
+r3 ARRAY : a3(1:3)
+r1 : s1
+r2 : s2
+r3 : s3
+INTEGER : x, i
+PROGRAM : main
+INISTACK stack
+1 =: s1.za
+a1(2) =: a1(3)
+s1 =: a1(1)
+a1(2) =: s1
+2 =: s2.pb
+a2(1) =: a2(3)
+s2 =: a2(2)
+a2(3) =: s2
+3 =: s3.cc
+a3(1) =: a3(2)
+s3 =: a3(3)
+a3(2) =: s3
+OUTPUT(1,'I6',s1.za)
+ENDROUTINE
+ENDMODULE

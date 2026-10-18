@@ -1,0 +1,43 @@
+MODULE drc1
+INTEGER ARRAY : stack(0:300)
+TYPE r5 = RECORD
+  INTEGER : ma
+  INTEGER : mb
+  INTEGER : mc
+  INTEGER : md
+  INTEGER : me
+ENDRECORD
+TYPE r6 = RECORD
+  INTEGER : na
+  INTEGER : nb
+  INTEGER : nc
+  INTEGER : nd
+  INTEGER : ne
+  INTEGER : nf
+ENDRECORD
+TYPE r8 = RECORD
+  INTEGER : oa
+  INTEGER : ob
+  INTEGER : oc
+  INTEGER : od
+  INTEGER : oe
+  INTEGER : of
+  INTEGER : og
+  INTEGER : oh
+ENDRECORD
+r5 ARRAY : a5(1:3)
+r6 ARRAY : a6(1:3)
+r8 ARRAY : a8(1:3)
+INTEGER : x, i
+PROGRAM : main
+INISTACK stack
+2 =: i
+a5(i).me =: x
+a6(i).nf =: x
+a8(i).oh =: x
+x =: a5(i).mb
+x =: a6(i).nb
+x =: a8(i).ob
+OUTPUT(1,'I6',x)
+ENDROUTINE
+ENDMODULE

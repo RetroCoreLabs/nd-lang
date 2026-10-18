@@ -109,6 +109,11 @@ static const char *const must[] = {
      * BOOLEAN and pointers, and two dimensions (DM1); FORCE of an address and the address
      * of an array element (DF1) */
     "DR1", "DR2", "DR3", "DR5", "DR6", "DR7", "DM1", "DF1",
+    /* arrays of records of the module (E1; record-patterns.md 3.1): a constant index
+     * (AAX), an index worked out (SHA / MPY and RADD SA DX, or RADD ST DX for a store),
+     * records of 1, 2, 3, 4, 5, 6 and 8 words, ADDR of an element, a whole element stored
+     * into an element or a record (DRA1 to DRA5, DRB1, DRB2, DRC1 to DRC3) */
+    "DRA1", "DRA2", "DRA3", "DRA4", "DRA5", "DRB1", "DRB2", "DRC1", "DRC2", "DRC3",
     /* modules (emit100_mod.inc; docs/be-nd100/module-patterns.md), each a program of a
      * main module and a module without a main program, loaded together: EXPORT and
      * IMPORT of INTEGERs, an array, BYTES and routines with every kind of parameter

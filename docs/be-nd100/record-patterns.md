@@ -485,9 +485,13 @@ Not measured: a second dimension whose length is no power of two (the multiplica
 then `MPY` through a word, as for an array of records, 3.1); `MAXINDEX(m,2)` is a
 constant (DM1 1053).
 
-## 3. Measured, NOT built (BUGS.md nd100 D15)
+## 3. Measured (BUGS.md nd100 D15): 3.1 is built since 2026-10-18, 3.2 to 3.4 are not
 
-### 3.1 An array of records
+### 3.1 An array of records (BUILT, E1)
+
+Built in `emit100_rec.inc` (`rec_elem_parse`, `rec_velem_*`); the rules, the sizes and the
+probes DRA1 to DRC3 are in `docs/measurements/record-arrays-nd100-2026-10-18.md`. The listing
+lines below are from DR4.
 
 `prec ARRAY : ra(1:4)` with three words to a record (DR4). The word of the list holds the
 address for index 0. A constant index is `AAX`, another index is multiplied by the size
