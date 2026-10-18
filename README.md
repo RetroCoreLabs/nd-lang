@@ -19,6 +19,7 @@ I01) run in emulators and serve as *oracles* for comparison, never as the specif
 | | |
 |---|---|
 | `docs/PLAN.md` | what is outstanding, in order; "Next" at the top |
+| `docs/setup-new-machine.md` | what a new machine needs, and the one command that runs every gate (`tools/run-gates.sh`) |
 | `docs/ir.md` | the IR - the contract between front end and back ends |
 | `docs/frontend-design.md` | lexer, parser, binder, checker, the C API for lint/LSP |
 | `docs/ndlink-design.md` | the host linker for SINTRAN objects, and the NRF format in one page |
