@@ -74,7 +74,8 @@ static void analyse(const char *text, lint_findings *found)
 /* How many findings have this id. */
 static size_t count_id(const lint_findings *f, const char *id)
 {
-    size_t i, n = 0;
+    size_t i;
+    size_t n = 0;
     for (i = 0; i < f->n; i++)
     {
         if (strcmp(f->v[i].id, id) == 0)
@@ -123,12 +124,16 @@ static char *program(const char *statements)
 /* Compares the output of the command for one probe with its .diag file. */
 static void compare_probe(const char *name)
 {
-    char path[1024], diag_path[1024];
-    sbuf out, err;
+    char path[1024];
+    char diag_path[1024];
+    sbuf out;
+    sbuf err;
     char *diag;
     size_t diag_len = 0;
-    int status, real_errors = 0;
-    const char *want, *got;
+    int status;
+    int real_errors = 0;
+    const char *want;
+    const char *got;
 
     snprintf(path, sizeof path, "%s/oracle/lex/%s.PLNC", TOOLS_TEST_DATA_DIR, name);
     snprintf(diag_path, sizeof diag_path, "%s/oracle/lex/%s.diag", TOOLS_TEST_DATA_DIR, name);
@@ -145,8 +150,11 @@ static void compare_probe(const char *name)
     for (want = diag; want != NULL && *want; want = strchr(want, '\n'), want += want ? 1 : 0)
     {
         const char *eol = strchr(want, '\n');
-        const char *stars, *dash, *text_end;
-        char expect_head[1100], expect_tail[400];
+        const char *stars;
+        const char *dash;
+        const char *text_end;
+        char expect_head[1100];
+        char expect_tail[400];
         const char *got_eol;
         int is_error;
         size_t n;
@@ -245,8 +253,10 @@ static void probes_print_what_the_real_compiler_says(void)
 
 static void exact_text_line(void)
 {
-    char path[1024], want[1200];
-    sbuf out, err;
+    char path[1024];
+    char want[1200];
+    sbuf out;
+    sbuf err;
 
     /* LEX07: ".5 =: r" on line 8; the real compiler says ILLEGAL SYNTAX "." */
     snprintf(path, sizeof path, "%s/oracle/lex/LEX07.PLNC", TOOLS_TEST_DATA_DIR);
@@ -261,7 +271,8 @@ static void exact_text_line(void)
 static void json_format(void)
 {
     char path[1024];
-    sbuf out, err;
+    sbuf out;
+    sbuf err;
     json_value *v;
     const json_value *o;
     long n = 0;
@@ -303,8 +314,12 @@ static void json_format(void)
 
 static void exit_status_and_arguments(void)
 {
-    char good[1024], bad[1024], dir[1024], want[1200];
-    sbuf out, err;
+    char good[1024];
+    char bad[1024];
+    char dir[1024];
+    char want[1200];
+    sbuf out;
+    sbuf err;
 
     snprintf(good, sizeof good, "%s/oracle/lex/LEX10.PLNC", TOOLS_TEST_DATA_DIR);
     snprintf(bad, sizeof bad, "%s/oracle/lex/NO-SUCH-FILE.PLNC", TOOLS_TEST_DATA_DIR);
@@ -367,7 +382,8 @@ static void exit_status_and_arguments(void)
 
 static void include_names_become_host_names(void)
 {
-    char out[64], tiny[8];
+    char out[64];
+    char tiny[8];
 
     CHECK(tool_include_file_name("(TCP-IP)SLIB:IMPT", out, sizeof out));
     CHECK_STR(out, "SLIB.IMPT");
@@ -401,8 +417,11 @@ static void directory_of_a_path(void)
  * source. Without -I it is not found; with it the program is clean. */
 static void include_directories(void)
 {
-    char path[1024], inc[1024], want[1200];
-    sbuf out, err;
+    char path[1024];
+    char inc[1024];
+    char want[1200];
+    sbuf out;
+    sbuf err;
 
     snprintf(path, sizeof path, "%s/tools/data/INCMAIN.PLNC", TOOLS_TEST_DATA_DIR);
     snprintf(inc, sizeof inc, "%s/tools/data/inc", TOOLS_TEST_DATA_DIR);
@@ -436,7 +455,9 @@ static void include_directories(void)
  * are MISPLACED STATEMENT - three more findings, as in probe tests/oracle/pre/PRE04. */
 static void diagnostic_in_an_included_file(void)
 {
-    char path[1024], dir[1024], want[1200];
+    char path[1024];
+    char dir[1024];
+    char want[1200];
     char *text;
     size_t len = 0;
     tool_files files;
@@ -480,7 +501,8 @@ static void diagnostic_in_an_included_file(void)
 static void end_positions(void)
 {
     static const char text[] = "ab\r\ncd\nef\rgh";
-    uint32_t el = 0, ec = 0;
+    uint32_t el = 0;
+    uint32_t ec = 0;
 
     /* Inside one line. */
     tool_end_position(text, sizeof text - 1, 0, 2, 1, 1, &el, &ec);
@@ -630,12 +652,14 @@ static void rule_l002_l003_field_width(void)
  * the real compiler's scanner (probes LEX87, LEX88). */
 static void rule_l002_long_field_text(void)
 {
-    char stmt[400], want_end[] = "' is 3 wide and the string after it is 5 "
-                                 "characters - only the first 3 are printed";
+    char stmt[400];
+    char want_end[] = "' is 3 wide and the string after it is 5 "
+                      "characters - only the first 3 are printed";
     char *text;
     lint_findings found;
     const lint_finding *f;
-    size_t n = 0, i;
+    size_t n = 0;
+    size_t i;
 
     n += (size_t)snprintf(stmt + n, sizeof stmt - n, "OUTPUT(1,'AL");
     for (i = 0; i < 135; i++)
@@ -654,7 +678,8 @@ static void rule_l002_long_field_text(void)
     f = nth_id(&found, "L002", 0);
     if (f != NULL)
     {
-        size_t len = strlen(f->text), wl = strlen(want_end);
+        size_t len = strlen(f->text);
+        size_t wl = strlen(want_end);
         CHECK(strncmp(f->text, "the field 'AL000", 16) == 0);
         CHECK(len > wl && strcmp(f->text + len - wl, want_end) == 0);
         CHECK_INT(len, 11 + 138 + wl);
@@ -686,7 +711,8 @@ static void field_width_rules_keep_off_a_program_s_own_output(void)
                               "output(1,'AL3','HELLO')\n"
                               "ENDROUTINE\n"
                               "ENDMODULE\n";
-    char path[1024], dir[1024];
+    char path[1024];
+    char dir[1024];
     char *text;
     size_t len = 0;
     tool_files files;
@@ -775,7 +801,8 @@ static void reports_past_four_chained_illegal_characters(void)
 {
     lint_findings found;
     char path[1024];
-    sbuf out, err;
+    sbuf out;
+    sbuf err;
     const char *at;
     size_t lines = 0;
 

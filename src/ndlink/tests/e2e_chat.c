@@ -200,7 +200,9 @@ static int read_header(const char *path, unsigned char *header)
 static int is_open(const char *program, const char *field)
 {
     FILE *f = fopen(CHAT_GOLDEN_DIR "/OPEN", "rb");
-    char line[512], p[64], fld[64];
+    char line[512];
+    char p[64];
+    char fld[64];
     int found = 0;
 
     if (f == NULL)
@@ -255,7 +257,8 @@ static unsigned long word_at(const unsigned char *header, unsigned offset)
 static int compare_headers(const char *program, const char *who, int our_code,
                            const unsigned char *ours, const unsigned char *real)
 {
-    int faults = 0, i;
+    int faults = 0;
+    int i;
     unsigned offset;
 
     /* bytes outside every named field */
@@ -366,7 +369,8 @@ static int append(char *buffer, size_t size, size_t *used, const char *prefix, c
 static int link_and_read(const chat_program *prog, const char *tag, const char *objects,
                          const char *libs, unsigned char *header, const char *real_domain)
 {
-    char path[1024], log[1100];
+    char path[1024];
+    char log[1100];
     int result = 0;
 
     snprintf(path, sizeof path, "%s/%s.%s.DOM", CHAT_WORK_DIR, prog->name, tag);
@@ -391,7 +395,8 @@ static int link_and_read(const chat_program *prog, const char *tag, const char *
     }
     if (real_domain != NULL)
     {
-        size_t len = 0, packed_len = 0;
+        size_t len = 0;
+        size_t packed_len = 0;
         unsigned char *file = read_whole(path, &len);
         unsigned char *packed = read_whole(real_domain, &packed_len);
 
@@ -437,10 +442,16 @@ enum
 
 static int one_program(const chat_program *prog)
 {
-    char objects[2048], real_objects[2048], libs[4096], path[1024], log[1100];
-    unsigned char ours[HEADER_BYTES], real[HEADER_BYTES];
+    char objects[2048];
+    char real_objects[2048];
+    char libs[4096];
+    char path[1024];
+    char log[1100];
+    unsigned char ours[HEADER_BYTES];
+    unsigned char real[HEADER_BYTES];
     size_t used;
-    int i, faults = 0;
+    int i;
+    int faults = 0;
 
     /* the libraries first: without them nothing of this program is tested */
     libs[0] = '\0';
@@ -568,7 +579,10 @@ static int one_program(const chat_program *prog)
 
 int main(void)
 {
-    int i, passed = 0, failed = 0, skipped = 0;
+    int i;
+    int passed = 0;
+    int failed = 0;
+    int skipped = 0;
 
     assembler = getenv("ND500_AS");
     if (assembler == NULL || assembler[0] == '\0')

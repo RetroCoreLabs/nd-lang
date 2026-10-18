@@ -41,7 +41,8 @@
 /* The day $DATE gives: as bytes_nd500.c, PROBE_DATE (BUGS.md B6) */
 #define PROBE_DATE "SOURCE_DATE_EPOCH=1767355200 "
 
-static const char *assembler, *dumper;
+static const char *assembler;
+static const char *dumper;
 
 static int run(const char *fmt, ...)
 {
@@ -57,7 +58,9 @@ static char *read_file(const char *path, size_t *len)
 {
     FILE *f = fopen(path, "rb");
     char *buf = NULL;
-    size_t used = 0, cap = 0, n;
+    size_t used = 0;
+    size_t cap = 0;
+    size_t n;
 
     if (!f)
     {
@@ -101,7 +104,8 @@ typedef struct
 typedef struct
 {
     symbol *v;
-    size_t n, cap;
+    size_t n;
+    size_t cap;
 } symbols;
 
 /* Reads the table "nd500-dump -s" prints: lines of the kind
@@ -119,7 +123,8 @@ static int read_symbols(symbols *t, const char *path)
     }
     while (fgets(line, sizeof line, f))
     {
-        char name[80], kind[40];
+        char name[80];
+        char kind[40];
         unsigned long value;
         int index;
         if (sscanf(line, "%d %79s %39s 0x%lx", &index, name, kind, &value) != 4)
@@ -153,7 +158,8 @@ static int read_symbols(symbols *t, const char *path)
 typedef struct
 {
     const symbols *table;
-    int labels, wrong;
+    int labels;
+    int wrong;
     char first[200];
 } check;
 
@@ -192,7 +198,11 @@ static void one_label(void *ctx, const char *name, size_t name_len, long offset)
 static int one_probe(const char *probe)
 {
     const char *name = strrchr(probe, '/');
-    char src[1024], dir[1024], work[1024], path[1100], why[700];
+    char src[1024];
+    char dir[1024];
+    char work[1024];
+    char path[1100];
+    char why[700];
     char *text;
     size_t len = 0;
     symbols table;
@@ -262,9 +272,10 @@ static int one_probe(const char *probe)
 
 static void run_list(const char *file, int *right, int *failed)
 {
-    char path[1024], line[16384]; /* as long as bytes_nd500.c reads: a line of OPEN
-                                           with a list of places is long, and the rest of
-                                           a line cut short would be read as a probe */
+    char path[1024];
+    char line[16384]; /* as long as bytes_nd500.c reads: a line of OPEN
+                         with a list of places is long, and the rest of
+                         a line cut short would be read as a probe */
     FILE *f;
 
     snprintf(path, sizeof path, "%s/%s", BYTES_DATA_DIR, file);
@@ -296,7 +307,8 @@ static void run_list(const char *file, int *right, int *failed)
 
 int main(void)
 {
-    int right = 0, failed = 0;
+    int right = 0;
+    int failed = 0;
 
     assembler = getenv("ND500_AS");
     dumper = getenv("ND500_DUMP");

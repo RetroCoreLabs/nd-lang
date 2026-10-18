@@ -92,7 +92,8 @@ static void header_fields(void)
                                                     swap on swap file, cache, used    */
     /* Segment 0 is not used: all zero (1124B to 1214B). */
     {
-        unsigned i, nonzero = 0;
+        unsigned i;
+        unsigned nonzero = 0;
         for (i = 01124; i < 01214; i++)
         {
             nonzero += h[i] != 0;
@@ -109,7 +110,8 @@ static void header_equals_real_trap2(void)
     ndl_domain d;
     size_t len = 0;
     uint8_t *real = ntest_read_data("TRAP2.DOM", &len);
-    unsigned i, different = 0;
+    unsigned i;
+    unsigned different = 0;
 
     CHECK(real != NULL);
     if (real == NULL)

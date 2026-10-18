@@ -217,11 +217,15 @@ typedef struct
 typedef struct
 {
     ndl_linker *linker;
-    uint8_t *prog, *data; /* copies of the file's own bytes                       */
-    uint32_t prog_len, data_len;
-    uint32_t prog_base, data_base; /* the addresses they were loaded at              */
+    uint8_t *prog; /* copies of the file's own bytes: the program area */
+    uint8_t *data; /* and the data area */
+    uint32_t prog_len;
+    uint32_t data_len;
+    uint32_t prog_base; /* the addresses they were loaded at */
+    uint32_t data_base;
     field *fields;
-    size_t nfields, capfields;
+    size_t nfields;
+    size_t capfields;
     global *globals;
     size_t nglobals;
     int has_start;
@@ -268,7 +272,8 @@ static uint32_t be32(const uint8_t *p)
 /* Load one object file alone. Returns 0, or -1 with a message printed. */
 static int load_side(side *s, const char *path, const char *who)
 {
-    size_t len = 0, i;
+    size_t len = 0;
+    size_t i;
     uint8_t *buf = read_file(path, &len);
     ndl_domain seg;
     int rc;
@@ -358,7 +363,8 @@ static int load_side(side *s, const char *path, const char *who)
             size_t k;
             const uint8_t *nm;
             unsigned nl;
-            int defined, is_data;
+            int defined;
+            int is_data;
             uint32_t value;
             x->target = 'S';
             for (k = 0; ndl_symbol_at(s->linker, k, &nm, &nl, &defined, &is_data, &value); k++)
@@ -377,10 +383,12 @@ static int load_side(side *s, const char *path, const char *who)
 
     /* The names the file defines, and the start address. */
     {
-        size_t k, n = 0;
+        size_t k;
+        size_t n = 0;
         const uint8_t *nm;
         unsigned nl;
-        int defined, is_data;
+        int defined;
+        int is_data;
         uint32_t value;
         for (k = 0; ndl_symbol_at(s->linker, k, &nm, &nl, &defined, &is_data, &value); k++)
         {
@@ -489,10 +497,15 @@ typedef struct
  */
 static void read_listing(listing *L, const char *path)
 {
-    size_t len = 0, cap = 0;
-    char *p, *text = (char *)read_file(path, &len);
+    size_t len = 0;
+    size_t cap = 0;
+    char *p;
+    char *text = (char *)read_file(path, &len);
     char mode = 'D';
-    uint32_t base_p = 0, base_d = 0, last_p = 0, last_d = 0;
+    uint32_t base_p = 0;
+    uint32_t base_d = 0;
+    uint32_t last_p = 0;
+    uint32_t last_d = 0;
     int modules = 0;
 
     memset(L, 0, sizeof *L);
@@ -504,7 +517,9 @@ static void read_listing(listing *L, const char *path)
     L->nsource = 0;
     for (p = text; *p;)
     {
-        char *eol = strchr(p, '\n'), *q = p, *digits;
+        char *eol = strchr(p, '\n');
+        char *q = p;
+        char *digits;
         long first;
         if (eol)
         {
@@ -522,7 +537,8 @@ static void read_listing(listing *L, const char *path)
         first = strtol(q, &q, 10);
         if (q != digits && (*q == ' ' || *q == 0))
         {
-            char *r = q, *addr;
+            char *r = q;
+            char *addr;
             unsigned long a;
             while (*r == ' ')
             {
@@ -602,7 +618,8 @@ static void read_listing(listing *L, const char *path)
                 /* a source line */
                 if (first >= L->nsource)
                 {
-                    int want = (int)first + 64, i;
+                    int want = (int)first + 64;
+                    int i;
                     char **ns = (char **)realloc(L->source, (size_t)want * sizeof *ns);
                     if (ns != NULL)
                     {
@@ -668,7 +685,8 @@ static int line_of(const listing *L, char area, uint32_t offset)
 /* Comparing                                                                             */
 /* ------------------------------------------------------------------------------------ */
 
-static const char *assembler, *disassembler;
+static const char *assembler;
+static const char *disassembler;
 static int have_dis;
 
 typedef struct
@@ -702,15 +720,18 @@ static void compare_area(const side *real, const side *ours, char area, verdict 
     const uint8_t *ob = area == 'P' ? ours->prog : ours->data;
     uint32_t rl = area == 'P' ? real->prog_len : real->data_len;
     uint32_t ol = area == 'P' ? ours->prog_len : ours->data_len;
-    uint32_t i, n = rl < ol ? rl : ol;
+    uint32_t i;
+    uint32_t n = rl < ol ? rl : ol;
 
     memset(v, 0, sizeof *v);
     for (i = 0; i < n;)
     {
-        const field *rf = field_at(real, area, i), *of = field_at(ours, area, i);
+        const field *rf = field_at(real, area, i);
+        const field *of = field_at(ours, area, i);
         if (rf || of)
         {
-            char a[300], b[300];
+            char a[300];
+            char b[300];
             if (!rf || !of || rf->nbytes != of->nbytes || rf->target != of->target ||
                 rf->value != of->value || strcmp(rf->name, of->name) != 0)
             {
@@ -746,7 +767,8 @@ static void compare_area(const side *real, const side *ours, char area, verdict 
 /* The start address and the names defined for other files. */
 static void compare_names(const side *real, const side *ours, verdict *v)
 {
-    size_t i, k;
+    size_t i;
+    size_t k;
     memset(v, 0, sizeof *v);
     if (real->has_start != ours->has_start || (real->has_start && real->start != ours->start))
     {
@@ -807,7 +829,9 @@ static void compare_names(const side *real, const side *ours, verdict *v)
 
 static void show_bytes(const char *who, const uint8_t *b, uint32_t len, uint32_t at)
 {
-    uint32_t from = at >= 8 ? at - 8 : 0, to = at + 16 < len ? at + 16 : len, i;
+    uint32_t from = at >= 8 ? at - 8 : 0;
+    uint32_t to = at + 16 < len ? at + 16 : len;
+    uint32_t i;
     printf("      %s %6loB:", who, (unsigned long)from);
     for (i = from; i < to; i++)
     {
@@ -821,9 +845,15 @@ static void show_bytes(const char *who, const uint8_t *b, uint32_t len, uint32_t
 static void show_instructions(const char *who, const char *work, const char *tag,
                               const uint8_t *prog, uint32_t len, uint32_t at)
 {
-    char path[1100], dis[1100], *text, *p, *lines[6];
+    char path[1100];
+    char dis[1100];
+    char *text;
+    char *p;
+    char *lines[6];
     size_t tlen = 0;
-    int n = 0, after = 0, i;
+    int n = 0;
+    int after = 0;
+    int i;
 
     if (!have_dis)
     {
@@ -846,7 +876,8 @@ static void show_instructions(const char *who, const char *work, const char *tag
     /* keep the three lines before the place and print three after it */
     for (p = text; *p;)
     {
-        char *eol = strchr(p, '\n'), *end;
+        char *eol = strchr(p, '\n');
+        char *end;
         unsigned long a;
         if (eol)
         {
@@ -976,14 +1007,18 @@ typedef struct
 {
     char area;       /* 'P' or 'D' */
     uint32_t offset; /* in the real area */
-    uint8_t real[40], ours[40];
-    unsigned nreal, nours;
-    int is_field;              /* the place is an address field, stated by what it
+    uint8_t real[40];
+    uint8_t ours[40];
+    unsigned nreal;
+    unsigned nours;
+    int is_field; /* the place is an address field, stated by what it
                                        points at: >P110B/>P110B */
-    char rarea, oarea;         /* is_field: the area each side points into */
-    uint32_t rtarget, otarget; /* is_field: the offset there - the real side in the
-                                       real object, our side IN OURS */
-    char bugs[16];             /* "C8" */
+    char rarea;   /* is_field: the area each side points into */
+    char oarea;
+    uint32_t rtarget; /* is_field: the offset there - the real side in the
+                                  real object, our side IN OURS */
+    uint32_t otarget;
+    char bugs[16]; /* "C8" */
 } place;
 
 #define MAX_PLACES 400
@@ -999,7 +1034,10 @@ static int hex_bytes(const char **pp, uint8_t *out, unsigned cap, unsigned *n)
     }
     for (;;)
     {
-        int hi, lo, c = (unsigned char)p[0], d = (unsigned char)p[1];
+        int hi;
+        int lo;
+        int c = (unsigned char)p[0];
+        int d = (unsigned char)p[1];
         hi = c >= '0' && c <= '9' ? c - '0' : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
         lo = d >= '0' && d <= '9' ? d - '0' : d >= 'A' && d <= 'F' ? d - 'A' + 10 : -1;
         if (hi < 0)
@@ -1188,8 +1226,10 @@ static int compare_area_places(const char *name, const side *real, const side *o
     const uint8_t *ob = area == 'P' ? ours->prog : ours->data;
     uint32_t rl = area == 'P' ? real->prog_len : real->data_len;
     uint32_t ol = area == 'P' ? ours->prog_len : ours->data_len;
-    uint32_t ri = 0, oi = 0;
-    int k = 0, bad = 0;
+    uint32_t ri = 0;
+    uint32_t oi = 0;
+    int k = 0;
+    int bad = 0;
 
 #define UNSTATED(...)                                                                              \
     do                                                                                             \
@@ -1208,13 +1248,15 @@ static int compare_area_places(const char *name, const side *real, const side *o
     }
     for (;;)
     {
-        const field *rf, *of;
+        const field *rf;
+        const field *of;
         if (k < n && pl[k].offset == ri)
         {
             const place *x = &pl[k];
             if (x->is_field)
             {
-                const field *a = field_at(real, area, ri), *b = field_at(ours, area, oi);
+                const field *a = field_at(real, area, ri);
+                const field *b = field_at(ours, area, oi);
                 if (!a || !b || a->nbytes != 4 || b->nbytes != 4 || a->target != x->rarea ||
                     a->value != x->rtarget || b->target != x->oarea || b->value != x->otarget)
                 {
@@ -1267,7 +1309,8 @@ static int compare_area_places(const char *name, const side *real, const side *o
         of = field_at(ours, area, oi);
         if (rf || of)
         {
-            char a[300], b[300];
+            char a[300];
+            char b[300];
             uint32_t want = 0;
             int same = rf && of && rf->nbytes == of->nbytes && rf->target == of->target &&
                        strcmp(rf->name, of->name) == 0;
@@ -1322,7 +1365,8 @@ static int compare_area_places(const char *name, const side *real, const side *o
 static int compare_names_places(const char *name, const side *real, const side *ours,
                                 const place *pl, int n)
 {
-    size_t i, k;
+    size_t i;
+    size_t k;
     uint32_t want;
     int bad = 0;
 
@@ -1427,10 +1471,19 @@ static int one_probe(const char *probe, int detail, char *first, size_t cap, con
                      int npl)
 {
     const char *name = strrchr(probe, '/');
-    char src[1024], dir[1024], work[1024], golden[1024], list[1024], obj[1100], log[1100];
-    side real, ours;
+    char src[1024];
+    char dir[1024];
+    char work[1024];
+    char golden[1024];
+    char list[1024];
+    char obj[1100];
+    char log[1100];
+    side real;
+    side ours;
     listing L;
-    verdict vd, vp, vn;
+    verdict vd;
+    verdict vp;
+    verdict vn;
     int result;
 
     name = name ? name + 1 : probe;
@@ -1491,7 +1544,8 @@ static int one_probe(const char *probe, int detail, char *first, size_t cap, con
 
     if (npl > 0)
     {
-        int held = 0, bad;
+        int held = 0;
+        int bad;
         bad = compare_area_places(name, &real, &ours, 'D', pl, npl, &held);
         bad += compare_area_places(name, &real, &ours, 'P', pl, npl, &held);
         bad += compare_names_places(name, &real, &ours, pl, npl);
@@ -1671,7 +1725,9 @@ static char *read_bugs_file(void)
 {
     FILE *f = fopen(BYTES_BUGS_FILE, "rb");
     char *text = NULL;
-    size_t len = 0, cap = 0, got;
+    size_t len = 0;
+    size_t cap = 0;
+    size_t got;
 
     if (f == NULL)
     {
@@ -1721,8 +1777,11 @@ static int run_list(const char *file, int is_open, const char *bugs, int *matche
     }
     while (fgets(line, sizeof line, f))
     {
-        char *rest, *name;
-        int r, detail, npl = 0;
+        char *rest;
+        char *name;
+        int r;
+        int detail;
+        int npl = 0;
         line[strcspn(line, "\r\n")] = 0;
         if (line[0] == 0 || line[0] == '#')
         {
@@ -1829,7 +1888,9 @@ static int run_list(const char *file, int is_open, const char *bugs, int *matche
 
 int main(void)
 {
-    int matched = 0, open = 0, failed = 0;
+    int matched = 0;
+    int open = 0;
+    int failed = 0;
     char *bugs;
 
     assembler = getenv("ND500_AS");

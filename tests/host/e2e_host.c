@@ -393,7 +393,8 @@ static char *read_file(const char *path, size_t *len)
 {
     FILE *f = fopen(path, "rb");
     char *buf = NULL;
-    size_t cap = 0, n = 0;
+    size_t cap = 0;
+    size_t n = 0;
 
     if (f == NULL)
     {
@@ -432,7 +433,8 @@ static char *read_file(const char *path, size_t *len)
 static void show_log(const char *path)
 {
     size_t len = 0;
-    char *text = read_file(path, &len), *p;
+    char *text = read_file(path, &len);
+    char *p;
     int lines = 0;
     if (text == NULL)
     {
@@ -450,11 +452,13 @@ static void show_log(const char *path)
 /* Print the first line where two texts differ. */
 static void show_difference(const char *got, size_t got_len, const char *want, size_t want_len)
 {
-    const char *ge = got + got_len, *we = want + want_len;
+    const char *ge = got + got_len;
+    const char *we = want + want_len;
     int line = 1;
     while (got < ge || want < we)
     {
-        size_t gl = 0, wl = 0;
+        size_t gl = 0;
+        size_t wl = 0;
         while (got + gl < ge && got[gl] != '\n')
         {
             gl++;
@@ -480,10 +484,20 @@ static int one_program(const program *prog)
 {
     const char *dir = prog->host_probe ? E2E_HOST_PROBE_DIR : E2E_PROBE_DIR;
     const char *name = strrchr(prog->path, '/');
-    char src[1024], want_path[1024], work[1024], log[1100], include_opt[1100];
-    char printed[1100], date_env[96], stdin_path[1100];
-    char *want, *got;
-    size_t want_len = 0, got_len = 0, r, w;
+    char src[1024];
+    char want_path[1024];
+    char work[1024];
+    char log[1100];
+    char include_opt[1100];
+    char printed[1100];
+    char date_env[96];
+    char stdin_path[1100];
+    char *want;
+    char *got;
+    size_t want_len = 0;
+    size_t got_len = 0;
+    size_t r;
+    size_t w;
     int ok;
 
     name = name ? name + 1 : prog->path;
@@ -669,13 +683,21 @@ static int split_lines(char *text, char **lines, int max)
 
 int main(void)
 {
-    static char *man[TUT_MAX], *opn[TUT_MAX];
+    static char *man[TUT_MAX];
+    static char *opn[TUT_MAX];
     static char used[TUT_MAX];
     char path[1024];
-    char *man_text, *open_text;
+    char *man_text;
+    char *open_text;
     size_t len = 0;
-    int nman, nopn = 0, i, k;
-    int passed = 0, failed = 0, open = 0, no_out = 0;
+    int nman;
+    int nopn = 0;
+    int i;
+    int k;
+    int passed = 0;
+    int failed = 0;
+    int open = 0;
+    int no_out = 0;
 
     (void)programs; /* the list of the other mode */
     snprintf(path, sizeof path, "%s/MANIFEST", E2E_PROBE_DIR);
@@ -696,7 +718,8 @@ int main(void)
     for (i = 0; i < nman; i++)
     {
         program prog;
-        char *sp = strchr(man[i], ' '), *f;
+        char *sp = strchr(man[i], ' ');
+        char *f;
         FILE *o;
         int r;
 
@@ -806,7 +829,9 @@ int main(void)
 #else
 int main(void)
 {
-    int i, passed = 0, failed = 0;
+    int i;
+    int passed = 0;
+    int failed = 0;
     for (i = 0; programs[i].path != NULL; i++)
     {
         if (one_program(&programs[i]))

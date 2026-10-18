@@ -752,7 +752,8 @@ static void measured_module_that_ends_with_the_file(void)
     static const struct
     {
         const char *library;
-        uint32_t program, data;
+        uint32_t program;
+        uint32_t data;
     } links[6] = {{"NVEND", 014, 04}, {"NVLDN", 014, 04}, {"NVLDI2", 016, 04},
                   {"NVREF", 022, 04}, {"NVAPA", 022, 04}, {"NVLDI3", 012, 012}};
     size_t nz_len = 0;
@@ -763,8 +764,12 @@ static void measured_module_that_ends_with_the_file(void)
     for (i = 0; nz != NULL && i < 6; i++)
     {
         char path[64];
-        size_t lib_len = 0, packed_len = 0, len;
-        uint8_t *lib, *packed, *file = NULL;
+        size_t lib_len = 0;
+        size_t packed_len = 0;
+        size_t len;
+        uint8_t *lib;
+        uint8_t *packed;
+        uint8_t *file = NULL;
         FILE *f;
 
         snprintf(path, sizeof path, "order/%s.NRF", links[i].library);
@@ -837,7 +842,8 @@ static void measured_vector_entry_without_a_symbol(void)
 {
     static const struct
     {
-        const char *library, *program;
+        const char *library;
+        const char *program;
         uint32_t ends;
     } links[3] = {{"NUONE", "NP", 06}, {"NUTWO", "NZ", 013}, {"NULAST", "NZ", 013}};
     unsigned i;
@@ -845,8 +851,14 @@ static void measured_vector_entry_without_a_symbol(void)
     for (i = 0; i < 3; i++)
     {
         char path[64];
-        size_t prog_len = 0, lib_len = 0, packed_len = 0, len;
-        uint8_t *prog, *lib, *packed, *file = NULL;
+        size_t prog_len = 0;
+        size_t lib_len = 0;
+        size_t packed_len = 0;
+        size_t len;
+        uint8_t *prog;
+        uint8_t *lib;
+        uint8_t *packed;
+        uint8_t *file = NULL;
         FILE *f;
 
         snprintf(path, sizeof path, "order/%s.NRF", links[i].program);

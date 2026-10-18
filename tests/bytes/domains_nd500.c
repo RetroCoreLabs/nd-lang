@@ -152,7 +152,8 @@ static char *order_list;   /* tests/ndlink/order/LIST */
 static const char *domains_line(const char *kind, const char *name, char *line, size_t cap)
 {
     const char *p = domains_text;
-    size_t kl = strlen(kind), nl = strlen(name);
+    size_t kl = strlen(kind);
+    size_t nl = strlen(name);
     while (*p)
     {
         const char *end = strchr(p, '\n');
@@ -189,7 +190,8 @@ static const char *domains_line(const char *kind, const char *name, char *line, 
 static int cause_is_written_up(const char *name, const char *line)
 {
     const char *p = strstr(line, "BUGS.md ");
-    char id[16], heading[32];
+    char id[16];
+    char heading[32];
     size_t n = 0;
 
     if (p == NULL)
@@ -256,7 +258,11 @@ static const char *libraries_of(const char *name)
 /* ------------------------------------------------------------------------------------ */
 
 static const char *assembler;
-static int passed, failed, open_count, not_run, refused_count;
+static int passed;
+static int failed;
+static int open_count;
+static int not_run;
+static int refused_count;
 static int written_count; /* of the open ones: held to their stated places */
 
 /* The names of the domains this run judged, for the check that no real domain file
@@ -322,7 +328,8 @@ typedef struct
     uint8_t *file; /* the whole domain file                                       */
     size_t len;
     dfield *fields; /* after the link: sorted by area and offset, one per place    */
-    size_t nfields, capfields;
+    size_t nfields;
+    size_t capfields;
     int broken; /* no memory, or a name that does not fit dfield.name          */
 } linked;
 
@@ -373,7 +380,8 @@ static void keep_field(void *ctx, const ndl_field *f)
 
 static int dfield_order(const void *pa, const void *pb)
 {
-    const dfield *a = (const dfield *)pa, *b = (const dfield *)pb;
+    const dfield *a = (const dfield *)pa;
+    const dfield *b = (const dfield *)pb;
     if (a->area != b->area)
     {
         return a->area == 'P' ? -1 : 1;
@@ -393,7 +401,8 @@ static int dfield_order(const void *pa, const void *pb)
  * value is an address in. */
 static void finish_fields(linked *k)
 {
-    size_t i, n = 0;
+    size_t i;
+    size_t n = 0;
 
     if (k->nfields == 0)
     {
@@ -426,7 +435,8 @@ static void finish_fields(linked *k)
         {
             const uint8_t *nm;
             unsigned nl;
-            int defined, is_data;
+            int defined;
+            int is_data;
             uint32_t value;
             d->target = 'U';
             for (s = 0; ndl_symbol_at(k->l, s, &nm, &nl, &defined, &is_data, &value); s++)
@@ -456,7 +466,8 @@ static int link_chain(const char *name, const char *libs, char sources[][512], i
     ndl_domain d;
     char liblist[64];
     char *word;
-    int i, result = -1;
+    int i;
+    int result = -1;
     FILE *f = NULL;
     ndl_linker *l;
 
@@ -479,7 +490,8 @@ static int link_chain(const char *name, const char *libs, char sources[][512], i
     }
     for (i = 0; i < nsources; i++)
     {
-        char work[1024], obj[1100];
+        char work[1024];
+        char obj[1100];
         size_t obj_len = 0;
         uint8_t *bytes;
 
@@ -714,8 +726,10 @@ typedef struct
 {
     char area;       /* 'P' or 'D' */
     uint32_t offset; /* in the real segment */
-    uint8_t real[16], ours[16];
-    unsigned nreal, nours;
+    uint8_t real[16];
+    uint8_t ours[16];
+    unsigned nreal;
+    unsigned nours;
     char bugs[16];
 } dplace;
 
@@ -732,7 +746,8 @@ static int dplace_hex(const char **pp, uint8_t *out, unsigned cap, unsigned *n)
     }
     for (;;)
     {
-        int c = (unsigned char)p[0], e = (unsigned char)p[1];
+        int c = (unsigned char)p[0];
+        int e = (unsigned char)p[1];
         int hi = c >= '0' && c <= '9' ? c - '0' : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
         int lo = e >= '0' && e <= '9' ? e - '0' : e >= 'A' && e <= 'F' ? e - 'A' + 10 : -1;
         if (hi < 0)
@@ -952,8 +967,10 @@ static void compare_segment(const char *name, const linked *real, const linked *
                             const dplace *pl, int n, int *held)
 {
     const char *what = area == 'P' ? "program" : "data";
-    uint32_t ri = 0, oi = 0;
-    size_t fr = 0, fo = 0;
+    uint32_t ri = 0;
+    uint32_t oi = 0;
+    size_t fr = 0;
+    size_t fo = 0;
     int k = 0;
 
     while (k < n && pl[k].area != area)
@@ -962,7 +979,8 @@ static void compare_segment(const char *name, const linked *real, const linked *
     }
     for (;;)
     {
-        const dfield *rf, *of;
+        const dfield *rf;
+        const dfield *of;
 
         if (k < n && pl[k].offset == ri)
         {
@@ -1007,7 +1025,9 @@ static void compare_segment(const char *name, const linked *real, const linked *
         of = dfield_at(ours, area, oi, &fo);
         if (rf != NULL || of != NULL)
         {
-            uint32_t rv, ov, want = 0;
+            uint32_t rv;
+            uint32_t ov;
+            uint32_t want = 0;
             unsigned nb = rf != NULL ? rf->nbytes : of->nbytes;
             if (rf == NULL || of == NULL || rf->nbytes != 4 || of->nbytes != 4 ||
                 rf->target != of->target || ri + 4 > rl || oi + 4 > ol)
@@ -1077,9 +1097,13 @@ static void compare_segment(const char *name, const linked *real, const linked *
 static void compare_link_information(const char *name, const uint8_t *rf, const uint8_t *of,
                                      const dplace *pl, int n)
 {
-    const uint8_t *r = rf + DOM_LINK_AT, *o = of + DOM_LINK_AT;
+    const uint8_t *r = rf + DOM_LINK_AT;
+    const uint8_t *o = of + DOM_LINK_AT;
     uint32_t size = dbe32(rf + DOM_OFF_LINK_SZ);
-    uint32_t p = 0, last = 0, end, i;
+    uint32_t p = 0;
+    uint32_t last = 0;
+    uint32_t end;
+    uint32_t i;
 
     if (dbe32(of + DOM_OFF_LINK_SZ) != size)
     {
@@ -1178,11 +1202,19 @@ static void compare_link_information(const char *name, const uint8_t *rf, const 
 static int exact_domain(const char *name, const char *libs, char sources[][512], int nsources,
                         const char *real_path, const dplace *pl, int n)
 {
-    linked ours, real;
+    linked ours;
+    linked real;
     uint8_t *packed;
     size_t packed_len = 0;
-    uint32_t rps, ops, rds, ods, want, at;
-    int held = 0, result, r;
+    uint32_t rps;
+    uint32_t ops;
+    uint32_t rds;
+    uint32_t ods;
+    uint32_t want;
+    uint32_t at;
+    int held = 0;
+    int result;
+    int r;
 
     r = link_chain(name, libs, sources, nsources, 0, 1, &ours);
     if (r != 0)
@@ -1259,7 +1291,8 @@ static int exact_domain(const char *name, const char *libs, char sources[][512],
         }
         for (m = 0; m < 4; m++)
         {
-            uint32_t rv = dbe32(real.file + moved[m].at), ov = dbe32(ours.file + moved[m].at);
+            uint32_t rv = dbe32(real.file + moved[m].at);
+            uint32_t ov = dbe32(ours.file + moved[m].at);
             int ok = moved[m].is_size ? through_dplaces(pl, n, moved[m].area, rv, &want)
                                       : (rv == NDL_NO_START_ADDRESS
                                              ? (want = rv, 1)
@@ -1345,11 +1378,16 @@ static int exact_selftest(void)
                                       0,    0x0A, 0,    0,    0, 0,    0, 0,    'A',  'B'};
     dplace pl[8];
     char why[100];
-    dfield rfield, ofield;
-    linked real, ours;
+    dfield rfield;
+    dfield ofield;
+    linked real;
+    linked ours;
     uint8_t seg[16];
-    uint8_t *rfile, *ofile;
-    int n, held, wrong = 0;
+    uint8_t *rfile;
+    uint8_t *ofile;
+    int n;
+    int held;
+    int wrong = 0;
 
     n = parse_dplaces(list, pl, 8, why, sizeof why);
     if (n != 2 || pl[0].nours != 4 || pl[1].real[0] != 0x05 ||
@@ -1582,7 +1620,8 @@ int main(void)
 {
     char path[1200];
     size_t len = 0;
-    char *match, *p;
+    char *match;
+    char *p;
 
     setvbuf(stdout, NULL, _IOLBF, 0);
     assembler = getenv("ND500_AS");
@@ -1641,7 +1680,8 @@ int main(void)
     for (p = match; p != NULL && *p;)
     {
         char sources[MAX_PARTS][512];
-        char line[1024], real[1200];
+        char line[1024];
+        char real[1200];
         const char *name;
         char *next = strchr(p, '\n');
         size_t n;
@@ -1674,11 +1714,15 @@ int main(void)
     /* The link lines: "link NAME LIBRARIES SOURCE ...". */
     for (p = domains_text; *p;)
     {
-        char line[1024], name[64], libs[64], real[1200];
+        char line[1024];
+        char name[64];
+        char libs[64];
+        char real[1200];
         char sources[MAX_PARTS][512];
         char *end = strchr(p, '\n');
         size_t n = end ? (size_t)(end - p) : strlen(p);
-        int nsources = 0, used = 0;
+        int nsources = 0;
+        int used = 0;
         char *q;
 
         if (n >= sizeof line)
@@ -1726,7 +1770,10 @@ int main(void)
      */
     for (p = domains_text; *p;)
     {
-        char line[1024], name[64], source[512], work[1024];
+        char line[1024];
+        char name[64];
+        char source[512];
+        char work[1024];
         char *end = strchr(p, '\n');
         size_t n = end ? (size_t)(end - p) : strlen(p);
 
@@ -1774,7 +1821,8 @@ int main(void)
     {
         static const struct
         {
-            const char *folder, *suffix;
+            const char *folder;
+            const char *suffix;
         } folders[] = {{"ndlink/whole", ".packed"},
                        {"ndlink/order", ".packed"},
                        {"ndlink/chat", ".real-domain"}};

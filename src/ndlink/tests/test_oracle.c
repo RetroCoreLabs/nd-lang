@@ -94,8 +94,11 @@ static uint8_t *link_bytes(const char *name, const uint8_t *nrf, size_t nrf_len,
 static uint8_t *link_program(const char *name, size_t *len)
 {
     char file[64];
-    size_t nrf_len = 0, lib_len = 0;
-    uint8_t *nrf, *lib, *out = NULL;
+    size_t nrf_len = 0;
+    size_t lib_len = 0;
+    uint8_t *nrf;
+    uint8_t *lib;
+    uint8_t *out = NULL;
 
     snprintf(file, sizeof file, "%s.NRF", name);
     nrf = ntest_read_data(file, &nrf_len);
@@ -137,7 +140,8 @@ static unsigned long differences(const uint8_t *ours, const uint8_t *real, size_
 static void whole_file(const char *name)
 {
     char file[64];
-    size_t len = 0, real_len = 0;
+    size_t len = 0;
+    size_t real_len = 0;
     uint8_t *ours = link_program(name, &len);
     uint8_t *real;
 
@@ -167,7 +171,8 @@ static void whole_file(const char *name)
 static void link_information(const char *name)
 {
     char file[64];
-    size_t len = 0, real_len = 0;
+    size_t len = 0;
+    size_t real_len = 0;
     uint8_t *ours = link_program(name, &len);
     uint8_t *real;
 
@@ -208,12 +213,15 @@ static void lex46_link_information(void)
  */
 static void whole_file_list(int with_mon)
 {
-    size_t list_len = 0, lib_len = 0, mon_len = 0;
+    size_t list_len = 0;
+    size_t lib_len = 0;
+    size_t mon_len = 0;
     uint8_t *list = ntest_read_data("whole/LIST", &list_len);
     uint8_t *lib = read_library("NDLINK_PLANC_LIB", &lib_len);
     uint8_t *mon = with_mon ? read_library("NDLINK_MON_LIB", &mon_len) : NULL;
     size_t pos = 0;
-    unsigned done = 0, same = 0;
+    unsigned done = 0;
+    unsigned same = 0;
 
     CHECK(list != NULL);
     CHECK(lib != NULL);
@@ -235,7 +243,10 @@ static void whole_file_list(int with_mon)
     }
     while (pos < list_len)
     {
-        char line[128], name[32], libs[32], path[1200];
+        char line[128];
+        char name[32];
+        char libs[32];
+        char path[1200];
         size_t n = 0;
         while (pos < list_len && list[pos] != '\n')
         {
@@ -262,8 +273,12 @@ static void whole_file_list(int with_mon)
             continue;
         }
         {
-            size_t nrf_len = 0, packed_len = 0, len = 0;
-            uint8_t *nrf, *packed, *ours = NULL;
+            size_t nrf_len = 0;
+            size_t packed_len = 0;
+            size_t len = 0;
+            uint8_t *nrf;
+            uint8_t *packed;
+            uint8_t *ours = NULL;
             snprintf(path, sizeof path, "%s/%s.NRF", NDLINK_REAL_OBJECT_DIR, name);
             nrf = ntest_read_file(path, &nrf_len);
             snprintf(path, sizeof path, "whole/%s.packed", name);
@@ -328,23 +343,32 @@ static void whole_files_mon(void)
  */
 static void order_links(void)
 {
-    size_t list_len = 0, lib_len = 0, mon_len = 0;
+    size_t list_len = 0;
+    size_t lib_len = 0;
+    size_t mon_len = 0;
     uint8_t *list = ntest_read_data("order/LIST", &list_len);
     uint8_t *lib = read_library("NDLINK_PLANC_LIB", &lib_len);
     uint8_t *mon = read_library("NDLINK_MON_LIB", &mon_len);
     size_t pos = 0;
-    unsigned done = 0, same = 0;
+    unsigned done = 0;
+    unsigned same = 0;
 
     CHECK(list != NULL);
     CHECK(lib != NULL);
     while (list != NULL && lib != NULL && pos < list_len)
     {
-        char line[256], path[1200];
-        char *word, *domain, *libs;
-        size_t n = 0, len = 0, packed_len = 0;
+        char line[256];
+        char path[1200];
+        char *word;
+        char *domain;
+        char *libs;
+        size_t n = 0;
+        size_t len = 0;
+        size_t packed_len = 0;
         ndl_linker *l;
         ndl_domain d;
-        uint8_t *packed, *ours = NULL;
+        uint8_t *packed;
+        uint8_t *ours = NULL;
         int ok = 1;
 
         while (pos < list_len && list[pos] != '\n')
@@ -397,7 +421,8 @@ static void order_links(void)
              * order of the SPECIAL-LOAD lines of the real link): xmp, screen (INTERF),
              * vtm (COBOL-85-LIB), mon, planc. Each word names an environment variable
              * with the file, as tests/bytes/DOMAINS does; one that is not set is NOT RUN. */
-            char words[128], *w;
+            char words[128];
+            char *w;
             int skipped = 0;
             snprintf(words, sizeof words, "%s", libs);
             for (w = strtok(words, "+"); ok && !skipped && w != NULL; w = strtok(NULL, "+"))
@@ -549,23 +574,37 @@ static void order_links(void)
  */
 static void sintran_links(void)
 {
-    size_t list_len = 0, lib_len = 0, mon_len = 0;
+    size_t list_len = 0;
+    size_t lib_len = 0;
+    size_t mon_len = 0;
     uint8_t *list = ntest_read_data("sintran/LIST", &list_len);
     uint8_t *lib = read_library("NDLINK_PLANC_LIB", &lib_len);
     uint8_t *mon = read_library("NDLINK_MON_LIB", &mon_len);
     size_t pos = 0;
-    unsigned done = 0, same = 0;
+    unsigned done = 0;
+    unsigned same = 0;
 
     CHECK(list != NULL);
     CHECK(lib != NULL);
     while (list != NULL && lib != NULL && pos < list_len)
     {
-        char line[128], name[32], libs[32], path[1200];
-        size_t n = 0, nrf_len = 0, packed_len = 0, len = 0, p, at = 0;
-        uint8_t *nrf, *packed, *ours = NULL;
+        char line[128];
+        char name[32];
+        char libs[32];
+        char path[1200];
+        size_t n = 0;
+        size_t nrf_len = 0;
+        size_t packed_len = 0;
+        size_t len = 0;
+        size_t p;
+        size_t at = 0;
+        uint8_t *nrf;
+        uint8_t *packed;
+        uint8_t *ours = NULL;
         ndl_linker *l;
         ndl_domain d;
-        int with_mon, ok;
+        int with_mon;
+        int ok;
 
         while (pos < list_len && list[pos] != '\n')
         {

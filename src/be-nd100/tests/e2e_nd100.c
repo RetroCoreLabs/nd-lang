@@ -551,7 +551,9 @@ enum prog_layout
 static int same_prog(const unsigned char *a, size_t na, const unsigned char *b, size_t nb,
                      char *why, size_t why_size)
 {
-    size_t upper, end, i;
+    size_t upper;
+    size_t end;
+    size_t i;
     if (na < PROG_HEADER_BYTES || nb < PROG_HEADER_BYTES)
     {
         snprintf(why, why_size, "a program file shorter than its header");
@@ -587,7 +589,11 @@ static int same_prog(const unsigned char *a, size_t na, const unsigned char *b, 
 
 typedef struct
 {
-    int built, brf_same, ran, output_same, prog_same;
+    int built;
+    int brf_same;
+    int ran;
+    int output_same;
+    int prog_same;
     char note[400];
 } result;
 
@@ -599,7 +605,8 @@ typedef struct
  * them from the pack (libs_of). */
 static int module_of(const char *probe, int k, char *out)
 {
-    const char *p = probe, *lib = strchr(probe, '%');
+    const char *p = probe;
+    const char *lib = strchr(probe, '%');
     while (k-- > 0)
     {
         p = strchr(p, '+');
@@ -624,8 +631,10 @@ static const char *libs_of(const char *probe)
 static void build_module(const char *name, const char *as, result *r)
 {
     char why[300] = "";
-    unsigned char *ours, *real;
-    size_t no = 0, nr = 0;
+    unsigned char *ours;
+    unsigned char *real;
+    size_t no = 0;
+    size_t nr = 0;
     brf_image io, ir;
 
     r->built = 0;
@@ -689,7 +698,9 @@ static void build_module(const char *name, const char *as, result *r)
 static void build(const char *probe, const char *as, result *r)
 {
     char mod[64];
-    int k, built = 1, same = 1;
+    int k;
+    int built = 1;
+    int same = 1;
     for (k = 0; module_of(probe, k, mod); k++)
     {
         result one;
@@ -711,9 +722,21 @@ static void build(const char *probe, const char *as, result *r)
 
 static void check_run(const char *probe, result *r)
 {
-    char dir[1024], oname[80], rname[80], why[300] = "", name[64];
-    unsigned char *out, *want, *po, *pr, *pg;
-    size_t nout = 0, nwant = 0, npo = 0, npr = 0, npg = 0;
+    char dir[1024];
+    char oname[80];
+    char rname[80];
+    char why[300] = "";
+    char name[64];
+    unsigned char *out;
+    unsigned char *want;
+    unsigned char *po;
+    unsigned char *pr;
+    unsigned char *pg;
+    size_t nout = 0;
+    size_t nwant = 0;
+    size_t npo = 0;
+    size_t npr = 0;
+    size_t npg = 0;
 
     (void)module_of(probe, 0, name); /* the program has the name of its first module */
     snprintf(oname, sizeof oname, "O%s", name);
@@ -808,7 +831,8 @@ static int run_session(const char *list)
  * Returns NULL behind the last one. */
 static const char *loaded_probe(size_t i, int *is_open)
 {
-    size_t nmust = sizeof must / sizeof must[0], nopen = sizeof open_d1 / sizeof open_d1[0];
+    size_t nmust = sizeof must / sizeof must[0];
+    size_t nopen = sizeof open_d1 / sizeof open_d1[0];
     size_t nobj = load_all ? sizeof must_object / sizeof must_object[0] : 0;
     size_t nopn = load_all ? sizeof open_object / sizeof open_object[0] : 0;
     while (nopen > 0 && open_d1[nopen - 1] == NULL)
@@ -838,12 +862,16 @@ static const char *loaded_probe(size_t i, int *is_open)
 int main(void)
 {
     const char *as = getenv("ND100_AS");
-    size_t i, total = 0;
+    size_t i;
+    size_t total = 0;
     int is_open = 0;
     result res[MAX_PROBES];
-    static char list[120000] = "";       /* two paths for every module of every probe */
-    int in_list = 0, session_failed = 0; /* objects in `list`; SESSION_MAX */
-    int failed = 0, matched = 0, still_open = 0;
+    static char list[120000] = ""; /* two paths for every module of every probe */
+    int in_list = 0;               /* objects in `list`; SESSION_MAX */
+    int session_failed = 0;
+    int failed = 0;
+    int matched = 0;
+    int still_open = 0;
 
     if (as == NULL || as[0] == 0)
     {
@@ -884,8 +912,11 @@ int main(void)
         if (res[i].built)
         {
             /* ours, then the real one; the modules of a program joined with "+" */
-            char mod[64], nxt[64];
-            int k, side, modules = 0;
+            char mod[64];
+            char nxt[64];
+            int k;
+            int side;
+            int modules = 0;
             while (module_of(name, modules, mod))
             {
                 modules++;
@@ -986,7 +1017,8 @@ int main(void)
     {
         size_t nobj = sizeof must_object / sizeof must_object[0];
         size_t nopn = sizeof open_object / sizeof open_object[0];
-        int same_objects = 0, open_objects = 0;
+        int same_objects = 0;
+        int open_objects = 0;
         for (i = 0; i < nobj + nopn; i++)
         {
             const char *name = i < nobj ? must_object[i] : open_object[i - nobj];

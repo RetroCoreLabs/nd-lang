@@ -312,7 +312,8 @@ static void survives_random_bytes(void)
     for (round = 0; round < 20000; round++)
     {
         char text[64];
-        size_t n, i;
+        size_t n;
+        size_t i;
         json_value *v;
 
         seed = (seed * 1103515245UL) + 12345UL;

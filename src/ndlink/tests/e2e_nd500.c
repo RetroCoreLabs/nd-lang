@@ -605,7 +605,11 @@ static const program programs[] = {
     {NULL, NULL, 0, NULL, NULL, NULL}};
 #endif
 
-static const char *planc_lib, *nd500x, *sintran_root, *sintran_user, *assembler;
+static const char *planc_lib;
+static const char *nd500x;
+static const char *sintran_root;
+static const char *sintran_user;
+static const char *assembler;
 
 /* Run a command line built like printf. Returns what system() returned. */
 static int run(const char *fmt, ...)
@@ -629,7 +633,8 @@ static char *read_file(const char *path, size_t *len)
 {
     FILE *f = fopen(path, "rb");
     char *buf = NULL;
-    size_t cap = 0, n = 0;
+    size_t cap = 0;
+    size_t n = 0;
 
     if (f == NULL)
     {
@@ -714,8 +719,11 @@ static char *program_output(char *log)
 {
     static const char exited[] = "-- program exited";
     char placed[40];
-    char *r = log, *w = log;
-    char *line, *out_start = NULL, *out_end = NULL;
+    char *r = log;
+    char *w = log;
+    char *line;
+    char *out_start = NULL;
+    char *out_end = NULL;
 
     snprintf(placed, sizeof placed, "-- %s placed", domain_name);
 
@@ -801,7 +809,8 @@ static void show_difference(const char *got, const char *want)
     int line = 1;
     while (*got != '\0' || *want != '\0')
     {
-        size_t gl = strcspn(got, "\n"), wl = strcspn(want, "\n");
+        size_t gl = strcspn(got, "\n");
+        size_t wl = strcspn(want, "\n");
         if (gl != wl || strncmp(got, want, gl) != 0)
         {
             printf("    line %d\n      ours: \"%.*s\"\n      real: \"%.*s\"\n", line, (int)gl, got,
@@ -860,10 +869,18 @@ static int one_program(const program *prog)
 {
     const char *prog_path = prog->path;
     const char *name = strrchr(prog_path, '/');
-    char src[1024], want_path[1024], work[1024], log[1100], dom_in_sintran[1024];
-    char include_opt[1100], extra_lib[1100];
-    char *want, *run_log, *got;
-    size_t want_len = 0, log_len = 0;
+    char src[1024];
+    char want_path[1024];
+    char work[1024];
+    char log[1100];
+    char dom_in_sintran[1024];
+    char include_opt[1100];
+    char extra_lib[1100];
+    char *want;
+    char *run_log;
+    char *got;
+    size_t want_len = 0;
+    size_t log_len = 0;
     int ok;
 
     name = name ? name + 1 : prog_path;
@@ -1039,7 +1056,8 @@ static int not_run(const char *why)
  */
 #define TUT_MAX 512
 
-static char *tut_text, *open_text;
+static char *tut_text;
+static char *open_text;
 
 /* The cause the line of `path` in OPEN gives, or NULL. `used[k]` is set for the line. */
 static const char *open_cause(const char *path, char **lines, int nlines, char *used)
@@ -1084,12 +1102,19 @@ static int split_lines(char *text, char **lines, int max)
 
 static int tutorial_run(void)
 {
-    static char *man[TUT_MAX], *opn[TUT_MAX];
+    static char *man[TUT_MAX];
+    static char *opn[TUT_MAX];
     static char used[TUT_MAX];
     char path[1024];
     size_t len = 0;
-    int nman, nopn = 0, i;
-    int passed = 0, failed = 0, open = 0, skipped = 0, no_out = 0;
+    int nman;
+    int nopn = 0;
+    int i;
+    int passed = 0;
+    int failed = 0;
+    int open = 0;
+    int skipped = 0;
+    int no_out = 0;
 
     snprintf(path, sizeof path, "%s/MANIFEST", E2E_PROBE_DIR);
     tut_text = read_file(path, &len);
@@ -1109,7 +1134,8 @@ static int tutorial_run(void)
     for (i = 0; i < nman; i++)
     {
         program prog;
-        char *sp = strchr(man[i], ' '), *f;
+        char *sp = strchr(man[i], ' ');
+        char *f;
         char out_path[1024];
         int r;
 
@@ -1228,7 +1254,10 @@ int main(void)
 {
     char path[1024];
     FILE *f;
-    int i, passed = 0, failed = 0, skipped = 0;
+    int i;
+    int passed = 0;
+    int failed = 0;
+    int skipped = 0;
 
     planc_lib = getenv("NDLINK_PLANC_LIB");
     nd500x = getenv("ND500X");

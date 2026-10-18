@@ -59,7 +59,9 @@ static unsigned long packed_differences(const uint8_t *file, size_t len, const u
                                         size_t packed_len, unsigned show)
 {
     unsigned long n = 0;
-    size_t p = PACKED_HEADER_BYTES, pos = 0, i;
+    size_t p = PACKED_HEADER_BYTES;
+    size_t pos = 0;
+    size_t i;
     uint32_t real_len;
 
     if (packed_len < PACKED_HEADER_BYTES || memcmp(packed, PACKED_MAGIC, PACKED_MAGIC_BYTES) != 0)
@@ -75,7 +77,8 @@ static unsigned long packed_differences(const uint8_t *file, size_t len, const u
     }
     while (p < packed_len)
     {
-        uint32_t off, count;
+        uint32_t off;
+        uint32_t count;
         if (packed_len - p < PACKED_STRETCH_HEAD)
         {
             return (unsigned long)-1;

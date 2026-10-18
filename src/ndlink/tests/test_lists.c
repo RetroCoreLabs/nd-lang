@@ -23,7 +23,8 @@ struct folder_check
     const uint8_t *list;
     size_t list_len;
     const char *folder;
-    unsigned files, missing;
+    unsigned files;
+    unsigned missing;
 };
 
 static void packed_file_has_a_line(void *ctx, const char *name)

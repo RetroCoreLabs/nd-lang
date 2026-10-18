@@ -28,7 +28,8 @@
 #include <stdio.h>
 #include <string.h>
 
-static int failures, checks;
+static int failures;
+static int checks;
 
 #define CHECK(cond)                                                                                \
     do                                                                                             \
@@ -107,7 +108,8 @@ static void call(void (*routine)(uint32_t))
 
 static void bytes_param(unsigned i, const char *text, uint32_t at)
 {
-    uint32_t n = (uint32_t)strlen(text), k;
+    uint32_t n = (uint32_t)strlen(text);
+    uint32_t k;
     for (k = 0; k < n; k++)
     {
         planc_st1(at + k, (uint8_t)text[k]);
@@ -159,7 +161,9 @@ static void test_start_and_end(void)
 /* frame(1,1,24,80,'SPACE-FILL'): top line, bottom line, then rows 2 to 23. */
 static void test_frame(void)
 {
-    char want[16384], part[512], row[32];
+    char want[16384];
+    char part[512];
+    char row[32];
     int y;
 
     forget();
@@ -188,7 +192,8 @@ static void test_frame(void)
 
 static void test_bar_and_text(void)
 {
-    char want[256], part[512];
+    char want[256];
+    char part[512];
 
     forget();
     four(3u, 2u, 1u, 78u);
@@ -246,7 +251,9 @@ static void test_bar_and_text(void)
 /* The panel of "who is here": the viewport moves the origin, and nothing is sent for it. */
 static void test_viewport(void)
 {
-    char want[2048], part[512], row[32];
+    char want[2048];
+    char part[512];
+    char row[32];
     int y;
 
     forget();

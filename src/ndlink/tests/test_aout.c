@@ -346,7 +346,8 @@ static void true_length(void)
     ndl_linker *l;
     aout_file f;
     const char *why = "";
-    uint32_t pp, dp;
+    uint32_t pp;
+    uint32_t dp;
 
     CHECK(obj != NULL);
     if (obj == NULL)

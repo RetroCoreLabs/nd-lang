@@ -153,7 +153,8 @@ static int run_table(const char *title, const ntest_case *cases, int *run)
 
 int main(int argc, char **argv)
 {
-    int failed = 0, run = 0;
+    int failed = 0;
+    int run = 0;
 
     if (argc > 1 && strcmp(argv[1], "--oracle") == 0)
     {
