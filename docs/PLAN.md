@@ -103,7 +103,6 @@ Exit gate: nothing refused by name that a real program can reach.
 
 | # | Todo | Done when |
 |---|---|---|
-| D2 | A row of BYTES taken from an array that is itself a parameter, and the heading `BYTES ARRAY` (probe `be/RW03`, BUGS.md PD1): measure the callee frame, then build | probe matching |
 | D5 | Records compared as a whole (built: module, frame, pointer of the module, parameters, elements; `docs/measurements/nd500-d-items-2026-10-18.md`): a pointer that lies in the frame, a record inside a record, an element with a data-element index beside `><` | probes matching or refused by name |
 | D11 | ADDR of a component behind a pointer (AE17) and of a component of an element of an array of records (AE19), BUGS.md PD3 | each built or refused by name |
 | D4 | The other inline assembly forms on the ND-500 and the ND-100 (the list in `BUGS.md` A1: conditional jumps, SKP, shifts, IOX, MON, expressions, `,B` and JPL behind a name, a bare `$*`); the message `OPERATION NOT RECOGNIZED` (`ASM4`) | the same |

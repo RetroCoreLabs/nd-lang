@@ -316,7 +316,10 @@ typedef enum
                        argument (its descriptor). Only as an argument.               */
     IRX_ADDR_ARR,  /* a = IRX_VAR or IRX_LOCAL (address for index 0), lo, hi: an array
                        data-element as an array argument - the back end makes or builds
-                       the descriptor (CP 1.5, 3.4). Only as an argument.            */
+                       the descriptor (CP 1.5, 3.4). Only as an argument.
+                       b, c (constants) given: a BYTES ARRAY of two dimensions for a
+                       "BYTES ARRAY" parameter - a is the address of the element (0,0),
+                       lo and hi the first dimension, b and c the second (probe RW03). */
     IRX_SUB_ARR,   /* a part of an array, "name(lo:hi)", as an array argument (RM 5003).
                        a = IRX_VAR or IRX_LOCAL (address for index 0 of the WHOLE array)
                        or IRX_DESC (the array is itself reached through a descriptor);
@@ -551,6 +554,13 @@ struct ir_expr
                                      2  (IRX_LOCAL) a word of an array descriptor read by
                                         MININDEX / MAXINDEX: it is brought into a register
                                         where it is read (probe GEN35 line 7).
+                                   IRX_MUL (ND-500 layout):
+                                     1  "length of a row times the index" of an array of BYTES
+                                        that is a parameter (a = the length word of the
+                                        descriptor, b = the index): the index is worked out
+                                        FIRST, then the length is loaded into the next
+                                        register and multiplied by it - W2 := len; W2 * W1,
+                                        not W1 * len as for any product (probes RW03, RW04).
                                    IRX_CONST (ND-500 layout, size 1):
                                      1  "ABS set": a number of 0 to 255 that PLANC-500 G
                                         does not fold into the instruction - it loads it

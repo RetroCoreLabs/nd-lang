@@ -42,3 +42,21 @@ writes the three forms above.
 INTEGER2 and other element types, two-dimensional arrays, a WRITE array, a part of an array,
 a row of a BYTES ARRAY as the argument. An array parameter of an ordinary routine passed on to a
 STANDARD routine is refused too (its descriptor is three words; not measured).
+
+# A BYTES ARRAY parameter (PLAN.md D2, BUGS.md PD1)
+
+Probes `tests/oracle/be/RW03` to `RW08`, measured the same day.
+
+The callee frame holds six words for `ROUTINE VOID,VOID (BYTES ARRAY, INTEGER) : row(t, k)`: `t` at
+`B.24B` to `B.50B`, `k` at `B.54B`. The caller (RW04, array `(2:4,0:5)`, `row(town, 3)`) writes
+`W1 := address of (0,0); R := B.10B; W1 =: R.24B; W MOVE 2B,R.30B; W MOVE 4B,R.34B; W MOVE 6B,R.40B;
+W STZ R.44B; W MOVE 5B,R.50B; W MOVE 3B,R.54B`: address, lowest and highest first index, length of a row,
+lowest and highest second index, then `k`. Frame array: `W1 LADDR B.21B` instead of `W1 := ...` (RW05,
+`(0:1,3:8)`); first index from 0 for a module array is the same word by word (RW07), not a block move.
+
+Callee: `t(k)` as a text is `W1 := k; W2 := len; W2 * W1; W3 := lo2; W4 := hi2; W MOVE W4,B.t+10B;
+W MOVE W3,B.t+4; BY1 LADDR IND(B.24B)(W2); W1 =: B.t` - the index first (when it needs code), then the
+length, the bounds in registers lo before hi, stored hi first. A byte `t(k,j)` is `W1 := len; W1 * k;
+W1 + j; BY2 := IND(B.24B)(W1)`; with numbers `W2 * 3B; W2 + 2B` (nothing folded: the length is not known).
+The product with the length on the left and the index worked out first is special: an ordinary
+`n * (k + 1)` is `W1 := k; W1 + 1B; W1 * n` (RW08). Ours: `IRX_MUL` with `shape` 1 (ir.h).

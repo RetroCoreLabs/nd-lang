@@ -4365,7 +4365,7 @@ static void eval_node(emitter *em, const ir_expr *e, value *res)
         val_binary(em, e, "-", 0, res);
         return;
     case IRX_MUL:
-        val_binary(em, e, "*", 1, res);
+        val_binary(em, e, "*", e->shape != 1, res); /* shape 1: ir.h, IRX_MUL */
         return;
     case IRX_AND:
         val_binary(em, e, "and", 1, res);
@@ -5351,8 +5351,27 @@ static void row_desc_build(emitter *em, const ir_expr *x, int t)
                   "measured)");
     }
     in = place_inner(em, x->a);
-    val_const(&hi, (int64_t)x->c->value);
-    val_const(&lo, (int64_t)x->b->value);
+    if (x->b->kind == IRX_CONST && x->c->kind == IRX_CONST)
+    {
+        val_const(&hi, (int64_t)x->c->value);
+        val_const(&lo, (int64_t)x->b->value);
+    }
+    else
+    {
+        /*
+         * A ROW OF A BYTES ARRAY PARAMETER: THE BOUNDS ARE READ FROM ITS DESCRIPTOR
+         *
+         * Rule: after the index (the length of a row times the first index) the lowest
+         *   and the highest second index are loaded into the next two registers, lo
+         *   before hi, and stored hi first: W2 := len; W2 * W1; W3 := lo; W4 := hi;
+         *   W MOVE W4,B.t+10B; W MOVE W3,B.t+4; BY1 LADDR IND(B.24B)(W2); W1 =: B.t.
+         * Evidence: PLANC-500 G, tests/oracle/be RW03 line 11, RW04 lines 11 to 13.
+         */
+        eval(em, x->b, &lo);
+        load_value(em, &lo, 0);
+        eval(em, x->c, &hi);
+        load_value(em, &hi, 0);
+    }
     bound_store(em, &hi, t + 8);
     bound_store(em, &lo, t + 4);
     r = giveout(em);
@@ -5431,7 +5450,8 @@ static void array_param(emitter *em, const ir_expr *e, uint64_t offset)
         desc_free(em, t);
         return;
     }
-    if (e->kind == IRX_ADDR_ARR && (e->a->kind == IRX_LOCAL || e->lo != 0 || comp_array(e)))
+    if (e->kind == IRX_ADDR_ARR &&
+        (e->a->kind == IRX_LOCAL || e->lo != 0 || e->b || comp_array(e)))
     {
         value k;
         if (comp_array(e))
@@ -5466,6 +5486,17 @@ static void array_param(emitter *em, const ir_expr *e, uint64_t offset)
         param_store(em, &k, 4, offset + 4);
         val_const(&k, (int64_t)e->hi);
         param_store(em, &k, 4, offset + 8);
+        if (e->b)
+        {
+            /* a BYTES ARRAY of two dimensions: the length of a row, the lowest and the
+             * highest second index (probes RW03 to RW07) */
+            val_const(&k, (int64_t)e->c->value - (int64_t)e->b->value + 1);
+            param_store(em, &k, 4, offset + 12);
+            val_const(&k, (int64_t)e->b->value);
+            param_store(em, &k, 4, offset + 16);
+            val_const(&k, (int64_t)e->c->value);
+            param_store(em, &k, 4, offset + 20);
+        }
         return;
     }
     load_frees(em);

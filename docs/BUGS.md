@@ -3559,15 +3559,18 @@ have a real output.
 Also on `tests/tutorial/OPEN`, under entries that exist: `ch15/T1509` (`BYTES : built := $DATE`, B6),
 `ch16/T1601` (REAL, B3), `ch16/T1605` (an inline assembly line, A1).
 
-### PD1 - A row of an array of BYTES that is a parameter: the heading `BYTES ARRAY` is not compiled (OPEN, found 2026-10-18 by PLAN.md D2)
+### PD1 - A BYTES ARRAY of two dimensions as a parameter, and a row or a byte of it (BUILT 2026-10-18, PLAN.md D2)
 
-A row of an array of BYTES as a BYTES parameter is built for an array of the module and of the frame
-(probes `be/RW01`, `be/RW02`, equal to PLANC-500 G). The same row taken from an array that is itself a
-PARAMETER (`ROUTINE VOID,VOID (BYTES ARRAY, INTEGER) : row(t, k)`, probe `be/RW03`, which the real compiler
-takes and runs: it prints `BergenBergen`) stops at the heading: "not compiled yet: a routine with this kind
-of heading". Not measured: the descriptor a two-dimensional array parameter has. Needs a probe of the
-heading alone first (what the callee frame holds, what the call copies).
-
+Probes `be/RW03` to `be/RW08` equal PLANC-500 G byte for byte (object and whole domain). The parameter is six
+words: the address of the element (0,0), the lowest and highest first index, the length of a row, the lowest
+and highest second index. The caller of a module array (also with the first index starting at 0, RW07) or of a
+frame array (RW05) writes them one by one as for a one-dimensional array with another lowest index. In the
+callee a row `t(k)` is built from the descriptor words (`W2 := len; W2 * k; W3 := lo2; W4 := hi2`, RW03, RW04)
+and a byte `t(k,j)` is `W1 := len; W1 * k; W1 + j; BY2 := IND(B.24B)(W1)` (RW06); the product has the length
+on the left and the index worked out FIRST (`W2 := len; W2 * W1`), which no other product has (RW08 shows the
+ordinary one). Still refused by name: a BYTES ARRAY parameter passed on to another routine, a BYTES ARRAY of
+the ND-100, an array of INTEGER with two dimensions as a parameter, one index on a BYTES ARRAY parameter other
+than as a row of text. Not measured.
 ### PD2 - An array passed to a STANDARD routine (BUILT for one-dimensional INTEGER and BYTES arrays, 2026-10-18, PLAN.md D10; the rest OPEN)
 
 Probes `be/SA01` to `be/SA04` equal to PLANC-500 G byte for byte (object and whole domain). Built: the parameter
