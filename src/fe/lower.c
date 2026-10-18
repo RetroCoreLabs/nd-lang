@@ -72,6 +72,8 @@ typedef struct
     fkind kind;
     uint32_t offset; /* from the frame base */
     bounds dims;     /* F_SLOT arrays */
+    int one_word;    /* F_DESC: the parameter of a STANDARD routine, ONE word (the address
+                      * for index 0) and not three (probe SA01) */
 } fsym;
 
 /* Where the parameters of a routine lie - the same for the routine and for its callers. */
@@ -818,10 +820,11 @@ static fsym *find_fsym(lowerer *lw, const fe_sym *y)
             fsym *f;
             lw->cx = cx;
             f = add_fsym(lw, y,
-                         cx->info->sig.standard || cx->info->sig.is_rec[k] ? F_REF
-                         : cx->info->sig.is_desc[k]                        ? F_DESC
-                                                                           : F_SLOT,
+                         cx->info->sig.is_desc[k]                            ? F_DESC
+                         : cx->info->sig.standard || cx->info->sig.is_rec[k] ? F_REF
+                                                                             : F_SLOT,
                          cx->info->sig.offset[k]);
+            f->one_word = cx->info->sig.standard && cx->info->sig.is_desc[k];
             lw->cx = saved;
             return f;
         }
@@ -876,6 +879,19 @@ static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
         sig->standard = 1;
         for (i = 0; i < rt->nparams; i++)
         {
+            const fe_type *st = rt->params[i];
+            if (st && st->kind == TY_ARRAY && array_dims(st) == 1 && !(st->access & ACC_WRITE) &&
+                elem_scalar_of(lw, st->base, &s) && (s.size == 4 || st->base->kind == TY_BYTE))
+            {
+                /* an INTEGER ARRAY (probe SA01): one word, the address for index 0, and
+                 * no bounds travel. Not measured: other element types, a WRITE array. */
+                sig->offset[i] = at;
+                sig->size[i] = (uint8_t)addr;
+                sig->type_size[i] = (uint8_t)addr;
+                sig->is_desc[i] = 1;
+                at += addr;
+                continue;
+            }
             if (!scalar_of(lw, rt->params[i], &s))
             {
                 sig->ok = 0;
@@ -3027,6 +3043,11 @@ static ir_expr *array_argument(lowerer *lw, const fe_node *n)
         return NULL;
     }
     f = find_fsym(lw, y);
+    if (f && f->kind == F_DESC && f->one_word)
+    {
+        refuse(lw, n, "an array parameter of a STANDARD routine passed on (not measured)");
+        return NULL;
+    }
     if (f && f->kind == F_DESC)
     {
         e = new_expr(lw, IRX_DESC, 4);
@@ -3348,7 +3369,31 @@ static ir_expr *lower_call_to(lowerer *lw, const fe_node *n, const fe_type *rt,
              * else is passed as a value in a temporary of that size. */
             a->mode = IRA_REF;
             a->size = sig->type_size[i];
-            if (pt->access & ACC_WRITE)
+            if (sig->is_desc[i])
+            {
+                /* an array: the address for index 0 is the parameter (probe SA01) */
+                if (is_sub_array(arg))
+                {
+                    refuse(lw, arg, "a part of an array as a parameter of a STANDARD routine");
+                    return NULL;
+                }
+                fsym *pf = arg && arg->kind == N_NAME && arg->sym ? find_fsym(lw, arg->sym) : NULL;
+                if (pf && pf->kind == F_DESC && pf->one_word)
+                {
+                    /* an array parameter of a STANDARD routine passed on: its word is
+                     * copied into a word of the frame (probe SA03) */
+                    a->e = new_expr(lw, IRX_DESC, 4);
+                    a->e->value = (int32_t)pf->offset;
+                    continue;
+                }
+                a->e = array_argument(lw, arg);
+                if (a->e && a->e->kind != IRX_ADDR_ARR)
+                {
+                    refuse(lw, arg, "this kind of array as a parameter of a STANDARD routine");
+                    return NULL;
+                }
+            }
+            else if (pt->access & ACC_WRITE)
             {
                 a->e = lower_place(lw, arg);
                 if (a->e && a->e->size != a->size)

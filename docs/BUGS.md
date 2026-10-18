@@ -3568,20 +3568,19 @@ takes and runs: it prints `BergenBergen`) stops at the heading: "not compiled ye
 of heading". Not measured: the descriptor a two-dimensional array parameter has. Needs a probe of the
 heading alone first (what the callee frame holds, what the call copies).
 
-### PD2 - An array passed to a STANDARD routine (OPEN, measured 2026-10-18, PLAN.md D10)
+### PD2 - An array passed to a STANDARD routine (BUILT for one-dimensional INTEGER and BYTES arrays, 2026-10-18, PLAN.md D10; the rest OPEN)
 
-Probe `be/SA01` (real output `24     6     2`) on PLANC-500 G. What it shows, and what is not built:
-the parameter of `ROUTINE STANDARD VOID,INTEGER (INTEGER ARRAY)` is ONE word of the frame, the address for
-index 0 (not the three-word descriptor); the callee reads an element as `IND(B.24B)(Wn)`; the caller of a
-module array writes `W MOVE address,B.24B` and passes `IND(B.24B)` in the CALL list, of a frame array
-`W4 LADDR B.20B; W4 =: B.40B`. No bounds travel: `MININDEX(a,1)` in the callee is `W1 := B.30B`, a read of
-the word behind the parameter (the real program printed 2; see `docs/real-compiler-faults.md`). Ours: "not
-compiled yet: a routine with this kind of heading" (`lay_out_signature` takes only scalars for STANDARD).
-Not built because the call side (`std_arg`, a word of the frame holding an address that is also the CALL
-operand) and the callee side (a descriptor parameter with one word) both change and only one call form was
-measured. Next probes: a BYTES array, an array parameter passed on, two array parameters, an array and a
-scalar.
-
+Probes `be/SA01` to `be/SA04` equal to PLANC-500 G byte for byte (object and whole domain). Built: the parameter
+of a `STANDARD` routine that is a one-dimensional array of INTEGER (4 bytes) or a BYTES is ONE word, the address
+for index 0, no bounds travel; the callee reads an element as `IND(B.24B)(Wn)`; the caller of a module array
+writes `W MOVE address,B.x` and passes `IND(B.x)` in the CALL list, of a frame array `Wn LADDR B.y; Wn =: B.x`;
+the word `B.x` is a temporary of THREE words (the first is used; the routine's frame demand counts all three);
+a parameter passed on to another STANDARD routine is copied `W MOVE B.24B,B.x` (SA03); two arrays and an array
+beside a scalar or a worked-out value work in any order (SA02). `MININDEX` / `MAXINDEX` of such a parameter read
+the words behind it, as the real compiler does (`docs/real-compiler-faults.md` 2.20).
+Still refused by name ("a routine with this kind of heading", or the message of `array_argument`): an array of
+INTEGER2, REAL or a record, a two-dimensional array, a WRITE array, a part of an array (`ia(2:3)`), an element
+row of a BYTES ARRAY, as the parameter of a STANDARD routine. Not measured.
 ### PD3 - ADDR of a component behind a pointer, and of a component of an element of an array of records (OPEN, PLAN.md D11)
 
 Measured 2026-10-18, probes `be/AE10` to `be/AE20`. Built and equal to PLANC-500 G: an element of a local
