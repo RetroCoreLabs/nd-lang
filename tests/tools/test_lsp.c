@@ -1344,7 +1344,7 @@ static void survives_random_messages(void)
     {
         NPIECES = sizeof pieces / sizeof pieces[0]
     };
-    unsigned long seed = 4711;
+    uint64_t seed = 4711;
     lsp_server *s = lsp_server_new();
     lsp_out out;
     int round;
@@ -1363,11 +1363,11 @@ static void survives_random_messages(void)
         size_t k;
 
         sbuf_init(&b);
-        seed = (seed * 1103515245UL) + 12345UL;
+        seed = (seed * UINT64_C(1103515245)) + UINT64_C(12345);
         n = (int)((seed >> 16) % 24);
         for (i = 0; i < n; i++)
         {
-            seed = (seed * 1103515245UL) + 12345UL;
+            seed = (seed * UINT64_C(1103515245)) + UINT64_C(12345);
             sbuf_adds(&b, pieces[(seed >> 16) % NPIECES]);
         }
         /* Every third round is a well-formed open or semantic-token request, so that

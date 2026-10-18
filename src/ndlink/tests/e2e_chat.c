@@ -242,10 +242,10 @@ static const header_field *field_at(unsigned offset)
     return NULL;
 }
 
-static unsigned long word_at(const unsigned char *header, unsigned offset)
+static uint32_t word_at(const unsigned char *header, unsigned offset)
 {
-    return ((unsigned long)header[offset] << 24) | ((unsigned long)header[offset + 1] << 16) |
-           ((unsigned long)header[offset + 2] << 8) | (unsigned long)header[offset + 3];
+    return ((uint32_t)header[offset] << 24) | ((uint32_t)header[offset + 1] << 16) |
+           ((uint32_t)header[offset + 2] << 8) | (uint32_t)header[offset + 3];
 }
 
 /*
@@ -278,13 +278,14 @@ static int compare_headers(const char *program, const char *who, int our_code,
     /* the named fields */
     for (i = 0; fields[i].name != NULL; i++)
     {
-        unsigned long mine = word_at(ours, fields[i].offset);
-        unsigned long theirs = word_at(real, fields[i].offset);
+        uint32_t mine = word_at(ours, fields[i].offset);
+        uint32_t theirs = word_at(real, fields[i].offset);
         int open;
 
         if (our_code && fields[i].follows_code)
         {
-            printf("  code  %s, %s: %s is %08lXH, the real linker wrote %08lXH - %s "
+            printf("  code  %s, %s: %s is %08" PRIX32 "H, the real linker wrote %08" PRIX32
+                   "H - %s "
                    "(judged by bytes_nd500, not here)\n",
                    program, who, fields[i].name, mine, theirs,
                    mine == theirs ? "the same" : "our code has another length");
@@ -298,20 +299,20 @@ static int compare_headers(const char *program, const char *who, int our_code,
         }
         if (mine != theirs && !open)
         {
-            printf("FAILED  %s, %s: %s is %08lXH, the real linker wrote %08lXH\n", program, who,
-                   fields[i].name, mine, theirs);
+            printf("FAILED  %s, %s: %s is %08" PRIX32 "H, the real linker wrote %08" PRIX32 "H\n",
+                   program, who, fields[i].name, mine, theirs);
             faults++;
         }
         else if (mine == theirs && open)
         {
-            printf("FAILED  %s, %s: %s agrees with the real linker now (%08lXH). Take the "
+            printf("FAILED  %s, %s: %s agrees with the real linker now (%08" PRIX32 "H). Take the "
                    "line \"%s %s\" out of tests/ndlink/chat/OPEN.\n",
                    program, who, fields[i].name, mine, program, fields[i].name);
             faults++;
         }
         else if (open)
         {
-            printf("  open  %s, %s: %s is %08lXH, the real linker wrote %08lXH "
+            printf("  open  %s, %s: %s is %08" PRIX32 "H, the real linker wrote %08" PRIX32 "H "
                    "(tests/ndlink/chat/OPEN)\n",
                    program, who, fields[i].name, mine, theirs);
         }
@@ -408,21 +409,21 @@ static int link_and_read(const chat_program *prog, const char *tag, const char *
         }
         else
         {
-            unsigned long d = packed_differences(file, len, packed, packed_len, 8);
+            uint64_t d = packed_differences(file, len, packed, packed_len, 8);
             if (d != 0)
             {
-                printf("FAILED  %s, %s objects: %lu bytes of the domain file are not the "
+                printf("FAILED  %s, %s objects: %" PRIu64 " bytes of the domain file are not the "
                        "real linker's (%s)\n",
                        prog->name, tag, d,
-                       d == (unsigned long)-1 ? "the packed real domain cannot be read"
-                                              : "the first are printed above");
+                       d == UINT64_MAX ? "the packed real domain cannot be read"
+                                       : "the first are printed above");
                 result = 1;
             }
             else
             {
-                printf("  whole %s, %s objects: all %lu bytes of the domain file are the "
+                printf("  whole %s, %s objects: all %" PRIu64 " bytes of the domain file are the "
                        "real linker's\n",
-                       prog->name, tag, (unsigned long)len);
+                       prog->name, tag, (uint64_t)len);
             }
         }
         free(file);

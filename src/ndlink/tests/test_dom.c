@@ -23,9 +23,9 @@ static void trap2_domain(ndl_domain *d, const uint8_t *program, const uint8_t *d
     d->program_size = 0x757;
     d->data = data;
     d->data_size = 0x8AC;
-    d->start_address = 0x08000004ul;
-    d->trap_handler_address = 0x080004ACul;
-    d->language_mask = 0x20000000ul;
+    d->start_address = 0x08000004u;
+    d->trap_handler_address = 0x080004ACu;
+    d->language_mask = 0x20000000u;
     d->msa_language = NRF_LANG_PLANC;
     d->segment = 1;
     d->link_info = NULL;
@@ -40,8 +40,8 @@ static void trap2_domain(ndl_domain *d, const uint8_t *program, const uint8_t *d
 static void trap_modification_mask(void)
 {
     uint64_t m = dom_trap_modification_mask();
-    CHECK_HEX((unsigned long)(m >> 32), 0x0000001Ful);
-    CHECK_HEX((unsigned long)(m & 0xFFFFFFFFul), 0xFFFFFA00ul);
+    CHECK_HEX(m >> 32, 0x0000001Fu);
+    CHECK_HEX(m & 0xFFFFFFFFu, 0xFFFFFA00u);
 }
 
 /* Each field, at the byte the manual gives for it (octal in the manual, LM 8587-8772). */
@@ -64,31 +64,31 @@ static void header_fields(void)
     CHECK_HEX(h[010], 0);      /* 0010B OSId: SINTRAN III           */
     CHECK_HEX(h[020], 0x40);   /* 0020B first privilege word 4000H  */
     CHECK_HEX(h[021], 0x00);
-    CHECK_HEX(be32(h + 0310), 0x2000);        /* 0310B debug information starts    */
-    CHECK_HEX(be32(h + 0314), 0);             /* 0314B ... and is empty            */
-    CHECK_HEX(be32(h + 0320), 0x202000);      /* 0320B link information starts     */
-    CHECK_HEX(be32(h + 0330), 0x08000004ul);  /* 0330B start address               */
-    CHECK_HEX(be32(h + 0334), 0xFFFFFFFFul);  /* 0334B restart address: none       */
-    CHECK_HEX(be32(h + 0340), 0x080004ACul);  /* 0340B THA                         */
-    CHECK_HEX(be32(h + 0344), 0);             /* 0344B MTE2                        */
-    CHECK_HEX(be32(h + 0350), 0);             /* 0350B MTE1                        */
-    CHECK_HEX(be32(h + 0354), 0);             /* 0354B OTE2                        */
-    CHECK_HEX(be32(h + 0360), 0);             /* 0360B OTE1                        */
-    CHECK_HEX(be32(h + 0364), 0);             /* 0364B CTE2                        */
-    CHECK_HEX(be32(h + 0370), 0);             /* 0370B CTE1                        */
-    CHECK_HEX(be32(h + 0374), 0x0000001Ful);  /* 0374B TEMM2                       */
-    CHECK_HEX(be32(h + 0400), 0xFFFFFA00ul);  /* 0400B TEMM1                       */
-    CHECK_HEX(be32(h + 01110), 0x20000002ul); /* 1110B language mask + MSA language */
+    CHECK_HEX(be32(h + 0310), 0x2000);       /* 0310B debug information starts    */
+    CHECK_HEX(be32(h + 0314), 0);            /* 0314B ... and is empty            */
+    CHECK_HEX(be32(h + 0320), 0x202000);     /* 0320B link information starts     */
+    CHECK_HEX(be32(h + 0330), 0x08000004u);  /* 0330B start address               */
+    CHECK_HEX(be32(h + 0334), 0xFFFFFFFFu);  /* 0334B restart address: none       */
+    CHECK_HEX(be32(h + 0340), 0x080004ACu);  /* 0340B THA                         */
+    CHECK_HEX(be32(h + 0344), 0);            /* 0344B MTE2                        */
+    CHECK_HEX(be32(h + 0350), 0);            /* 0350B MTE1                        */
+    CHECK_HEX(be32(h + 0354), 0);            /* 0354B OTE2                        */
+    CHECK_HEX(be32(h + 0360), 0);            /* 0360B OTE1                        */
+    CHECK_HEX(be32(h + 0364), 0);            /* 0364B CTE2                        */
+    CHECK_HEX(be32(h + 0370), 0);            /* 0370B CTE1                        */
+    CHECK_HEX(be32(h + 0374), 0x0000001Fu);  /* 0374B TEMM2                       */
+    CHECK_HEX(be32(h + 0400), 0xFFFFFA00u);  /* 0400B TEMM1                       */
+    CHECK_HEX(be32(h + 01110), 0x20000002u); /* 1110B language mask + MSA language */
 
     /* Segment 1: program part at 1214B, data part at 1250B (LM 9108). */
     seg = h + 01214;
-    CHECK_HEX(be32(seg + 000), 0x402000);     /* 00B LB: where it is in the file   */
-    CHECK_HEX(be32(seg + 004), 0x757);        /* 04B SZ                            */
-    CHECK_HEX(be32(seg + 010), 0x10002000ul); /* 10B ATT: program segment, used    */
+    CHECK_HEX(be32(seg + 000), 0x402000);    /* 00B LB: where it is in the file   */
+    CHECK_HEX(be32(seg + 004), 0x757);       /* 04B SZ                            */
+    CHECK_HEX(be32(seg + 010), 0x10002000u); /* 10B ATT: program segment, used    */
     seg = h + 01250;
     CHECK_HEX(be32(seg + 000), 0x602000);
     CHECK_HEX(be32(seg + 004), 0x8AC);
-    CHECK_HEX(be32(seg + 010), 0xE1002000ul); /* write permit, parameter access,
+    CHECK_HEX(be32(seg + 010), 0xE1002000u); /* write permit, parameter access,
                                                     swap on swap file, cache, used    */
     /* Segment 0 is not used: all zero (1124B to 1214B). */
     {

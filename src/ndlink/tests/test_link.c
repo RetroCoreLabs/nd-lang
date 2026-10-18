@@ -13,7 +13,7 @@
 #include "packed.h"
 
 /* Segment 1, the segment LOAD uses: addresses are 08000000H + offset. */
-#define A(offset) (0x08000000ul + (unsigned long)(offset))
+#define A(offset) ((uint32_t)0x08000000u + (uint32_t)(offset))
 
 static nrf_writer w, w2;
 static ndl_linker *lk;
@@ -210,7 +210,7 @@ static void sla_sets_the_load_address(void)
     nw_ldi(&w, 3, 0xA1A2A3);
     nw_group(&w, NRF_SLA, 1, 1, "S"); /* BP = S + 1 */
     nw_ldi(&w, 1, 0xEE);
-    nw_group(&w, NRF_SLA, 4, (long)A(7), ""); /* BP = 08000007H */
+    nw_group(&w, NRF_SLA, 4, A(7), ""); /* BP = 08000007H */
     nw_end(&w);
     CHECK(link_one(&w) == 0);
     CHECK_HEX(dom.program_size, 7);
@@ -292,7 +292,7 @@ static void def_and_ddf_values(void)
     CHECK(ndl_symbol_value(lk, "K", &v) == 1);
     CHECK_HEX(v, 0x1234);
     CHECK(ndl_symbol_value(lk, "MINUS", &v) == 1);
-    CHECK_HEX(v, 0xFFFFFFFFul);
+    CHECK_HEX(v, 0xFFFFFFFFu);
     CHECK(ndl_symbol_value(lk, "DATA", &v) == 1);
     CHECK_HEX(v, A(10));
     CHECK(ndl_symbol_value(lk, "NOPE", &v) == 0);
@@ -402,7 +402,7 @@ static void language_mask(void)
     nw_ldi(&w, 1, 0);
     nw_end(&w);
     CHECK(link_one(&w) == 0);
-    CHECK_HEX(dom.language_mask, 0xA0000000ul);
+    CHECK_HEX(dom.language_mask, 0xA0000000u);
     CHECK_HEX(dom.msa_language, NRF_LANG_PLANC);
     done();
 
@@ -410,7 +410,7 @@ static void language_mask(void)
     nw_ldi(&w, 1, 0);
     nw_end(&w);
     CHECK(link_one(&w) == 0);
-    CHECK_HEX(dom.language_mask, 0x20000000ul);
+    CHECK_HEX(dom.language_mask, 0x20000000u);
     done();
 }
 
@@ -433,7 +433,7 @@ static void end_with_checksum(nrf_writer *x, size_t beg, int spoil)
     {
         sum++;
     }
-    nw_group(x, NRF_END, 2, (long)(sum & 0xFFFFu), NULL);
+    nw_group(x, NRF_END, 2, (sum & 0xFFFFu), NULL);
 }
 
 static void checksum_is_checked(void)
@@ -797,10 +797,11 @@ static void measured_module_that_ends_with_the_file(void)
             if (file != NULL && f != NULL && dom_write(f, &dom) == 0 &&
                 (rewind(f), fread(file, 1, len, f)) == len)
             {
-                unsigned long diff = packed_differences(file, len, packed, packed_len, 3);
+                uint64_t diff = packed_differences(file, len, packed, packed_len, 3);
                 if (diff != 0)
                 {
-                    printf("    %s: %lu bytes are not the real linker's\n", links[i].library, diff);
+                    printf("    %s: %" PRIu64 " bytes are not the real linker's\n",
+                           links[i].library, diff);
                 }
                 CHECK(diff == 0);
             }
@@ -886,10 +887,11 @@ static void measured_vector_entry_without_a_symbol(void)
             if (file != NULL && f != NULL && dom_write(f, &dom) == 0 &&
                 (rewind(f), fread(file, 1, len, f)) == len)
             {
-                unsigned long diff = packed_differences(file, len, packed, packed_len, 3);
+                uint64_t diff = packed_differences(file, len, packed, packed_len, 3);
                 if (diff != 0)
                 {
-                    printf("    %s: %lu bytes are not the real linker's\n", links[i].library, diff);
+                    printf("    %s: %" PRIu64 " bytes are not the real linker's\n",
+                           links[i].library, diff);
                 }
                 CHECK(diff == 0);
             }
@@ -1240,7 +1242,7 @@ static void illegal_files_stop_the_link(void)
 
     /* Loading at an address in another segment: only segment 1 is open. */
     begin_program(&w);
-    nw_group(&w, NRF_SLA, 4, (long)0xF8000000ul, "");
+    nw_group(&w, NRF_SLA, 4, 0xF8000000u, "");
     nw_ldi(&w, 1, 0);
     nw_end(&w);
     expect_failure(&w, "segment 31");

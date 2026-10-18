@@ -103,6 +103,7 @@
  *
  * Exit status: 0 nothing failed, 1 something failed, 77 not run.
  */
+#include <inttypes.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -349,8 +350,8 @@ static int load_side(side *s, const char *path, const char *who)
         {
             if (x->nbytes != 4 || x->offset + 4 > alen)
             {
-                printf("    %s object: an address field at %c %loB lies outside its area\n", who,
-                       x->area, (unsigned long)x->offset);
+                printf("    %s object: an address field at %c %" PRIo64 "B lies outside its area\n",
+                       who, x->area, (uint64_t)x->offset);
                 free(buf);
                 return -1;
             }
@@ -704,12 +705,12 @@ static void describe(const field *f, char *buf, size_t cap)
     }
     else if (f->target == 'S')
     {
-        snprintf(buf, cap, "address of %s+%ld", f->name, (long)(int32_t)f->value);
+        snprintf(buf, cap, "address of %s+%" PRId64, f->name, (int64_t)(int32_t)f->value);
     }
     else
     {
-        snprintf(buf, cap, "address of %s %loB", f->target == 'P' ? "program" : "data",
-                 (unsigned long)f->value);
+        snprintf(buf, cap, "address of %s %" PRIo64 "B", f->target == 'P' ? "program" : "data",
+                 (uint64_t)f->value);
     }
 }
 
@@ -760,8 +761,9 @@ static void compare_area(const side *real, const side *ours, char area, verdict 
     }
     v->differs = 1;
     v->offset = n;
-    snprintf(v->why, sizeof v->why, "real: the area is %lu bytes long; ours: %lu bytes",
-             (unsigned long)rl, (unsigned long)ol);
+    snprintf(v->why, sizeof v->why,
+             "real: the area is %" PRIu64 " bytes long; ours: %" PRIu64 " bytes", (uint64_t)rl,
+             (uint64_t)ol);
 }
 
 /* The start address and the names defined for other files. */
@@ -773,9 +775,10 @@ static void compare_names(const side *real, const side *ours, verdict *v)
     if (real->has_start != ours->has_start || (real->has_start && real->start != ours->start))
     {
         v->differs = 1;
-        snprintf(v->why, sizeof v->why, "main start address - real: %s %loB; ours: %s %loB",
-                 real->has_start ? "program" : "none", (unsigned long)real->start,
-                 ours->has_start ? "program" : "none", (unsigned long)ours->start);
+        snprintf(v->why, sizeof v->why,
+                 "main start address - real: %s %" PRIo64 "B; ours: %s %" PRIo64 "B",
+                 real->has_start ? "program" : "none", (uint64_t)real->start,
+                 ours->has_start ? "program" : "none", (uint64_t)ours->start);
         return;
     }
     for (i = 0; i < real->nglobals; i++)
@@ -795,15 +798,15 @@ static void compare_names(const side *real, const side *ours, verdict *v)
             if (k == ours->nglobals)
             {
                 snprintf(v->why, sizeof v->why,
-                         "the real object defines %s (%c %loB); ours "
+                         "the real object defines %s (%c %" PRIo64 "B); ours "
                          "does not",
-                         g->name, g->area, (unsigned long)g->offset);
+                         g->name, g->area, (uint64_t)g->offset);
             }
             else
             {
-                snprintf(v->why, sizeof v->why, "%s - real: %c %loB; ours: %c %loB", g->name,
-                         g->area, (unsigned long)g->offset, ours->globals[k].area,
-                         (unsigned long)ours->globals[k].offset);
+                snprintf(v->why, sizeof v->why, "%s - real: %c %" PRIo64 "B; ours: %c %" PRIo64 "B",
+                         g->name, g->area, (uint64_t)g->offset, ours->globals[k].area,
+                         (uint64_t)ours->globals[k].offset);
             }
             return;
         }
@@ -832,7 +835,7 @@ static void show_bytes(const char *who, const uint8_t *b, uint32_t len, uint32_t
     uint32_t from = at >= 8 ? at - 8 : 0;
     uint32_t to = at + 16 < len ? at + 16 : len;
     uint32_t i;
-    printf("      %s %6loB:", who, (unsigned long)from);
+    printf("      %s %6" PRIo64 "B:", who, (uint64_t)from);
     for (i = from; i < to; i++)
     {
         printf("%s%02X", i == at ? " >" : " ", b[i]);
@@ -936,8 +939,8 @@ static void report(const char *name, const char *work, char area, const verdict 
                    const side *real, const side *ours, const listing *L)
 {
     int line = line_of(L, area, v->offset);
-    printf("    %s, %s area, offset %loB (%lu): %s\n", name, area == 'P' ? "program" : "data",
-           (unsigned long)v->offset, (unsigned long)v->offset, v->why);
+    printf("    %s, %s area, offset %" PRIo64 "B (%" PRIu64 "): %s\n", name,
+           area == 'P' ? "program" : "data", (uint64_t)v->offset, (uint64_t)v->offset, v->why);
     if (line > 0 && line < L->nsource && L->source[line])
     {
         printf("      source line %d: %s\n", line, L->source[line]);
@@ -1113,9 +1116,9 @@ static int parse_places(const char *cause, place *pl, int cap, char *why, size_t
                 end[1] != '/' || end[2] != '>' || (end[3] != 'P' && end[3] != 'D'))
             {
                 snprintf(why, wcap,
-                         "place %d (%c%loB): an address field is stated as "
+                         "place %d (%c%" PRIo64 "B): an address field is stated as "
                          ">P110B/>P110B",
-                         n + 1, x->area, (unsigned long)x->offset);
+                         n + 1, x->area, (uint64_t)x->offset);
                 return -1;
             }
             x->oarea = end[3];
@@ -1123,9 +1126,9 @@ static int parse_places(const char *cause, place *pl, int cap, char *why, size_t
             if (e2 == end + 4 || e2[0] != 'B' || e2[1] != ' ')
             {
                 snprintf(why, wcap,
-                         "place %d (%c%loB): an address field is stated as "
+                         "place %d (%c%" PRIo64 "B): an address field is stated as "
                          ">P110B/>P110B",
-                         n + 1, x->area, (unsigned long)x->offset);
+                         n + 1, x->area, (uint64_t)x->offset);
                 return -1;
             }
             x->nreal = x->nours = 4;
@@ -1136,9 +1139,9 @@ static int parse_places(const char *cause, place *pl, int cap, char *why, size_t
                  (x->nreal == 0 && x->nours == 0))
         {
             snprintf(why, wcap,
-                     "place %d (%c%loB): the bytes must be REAL/OURS in "
+                     "place %d (%c%" PRIo64 "B): the bytes must be REAL/OURS in "
                      "hexadecimal capitals, '-' for none",
-                     n + 1, x->area, (unsigned long)x->offset);
+                     n + 1, x->area, (uint64_t)x->offset);
             return -1;
         }
         p++;
@@ -1149,8 +1152,8 @@ static int parse_places(const char *cause, place *pl, int cap, char *why, size_t
         }
         if (k < 2 || (*p != ';' && *p != ']' && *p != ' '))
         {
-            snprintf(why, wcap, "place %d (%c%loB) names no BUGS.md entry", n + 1, x->area,
-                     (unsigned long)x->offset);
+            snprintf(why, wcap, "place %d (%c%" PRIo64 "B) names no BUGS.md entry", n + 1, x->area,
+                     (uint64_t)x->offset);
             return -1;
         }
         for (k = (unsigned)n; k-- > 0;) /* the place of the same area in front of it */
@@ -1163,8 +1166,8 @@ static int parse_places(const char *cause, place *pl, int cap, char *why, size_t
         if (k < (unsigned)n && (pl[k].offset + pl[k].nreal > x->offset ||
                                 (pl[k].offset == x->offset && pl[k].nreal == 0)))
         {
-            snprintf(why, wcap, "place %d (%c%loB) is not behind the place in front of it", n + 1,
-                     x->area, (unsigned long)x->offset);
+            snprintf(why, wcap, "place %d (%c%" PRIo64 "B) is not behind the place in front of it",
+                     n + 1, x->area, (uint64_t)x->offset);
             return -1;
         }
         n++;
@@ -1194,7 +1197,7 @@ static int parse_places(const char *cause, place *pl, int cap, char *why, size_t
  * Returns 0 when t lies inside the real bytes of a place (not at their start). */
 static int through_places(const place *pl, int n, char area, uint32_t t, uint32_t *ours)
 {
-    long delta = 0;
+    int64_t delta = 0;
     int i;
     for (i = 0; i < n; i++)
     {
@@ -1205,14 +1208,14 @@ static int through_places(const place *pl, int n, char area, uint32_t t, uint32_
         }
         if (x->nreal == 0 ? x->offset <= t : x->offset + x->nreal <= t)
         {
-            delta += (long)x->nours - (long)x->nreal;
+            delta += (int64_t)x->nours - (int64_t)x->nreal;
         }
         else if (x->offset < t)
         {
             return 0;
         }
     }
-    *ours = (uint32_t)((long)t + delta);
+    *ours = (uint32_t)((int64_t)t + delta);
     return 1;
 }
 
@@ -1260,11 +1263,12 @@ static int compare_area_places(const char *name, const side *real, const side *o
                 if (!a || !b || a->nbytes != 4 || b->nbytes != 4 || a->target != x->rarea ||
                     a->value != x->rtarget || b->target != x->oarea || b->value != x->otarget)
                 {
-                    UNSTATED("the place %c%loB is stated as an address field of %c%loB "
-                             "against %c%loB of ours, and the two objects do not have "
+                    UNSTATED("the place %c%" PRIo64 "B is stated as an address field of %c%" PRIo64
+                             "B "
+                             "against %c%" PRIo64 "B of ours, and the two objects do not have "
                              "that there",
-                             area, (unsigned long)x->offset, x->rarea, (unsigned long)x->rtarget,
-                             x->oarea, (unsigned long)x->otarget);
+                             area, (uint64_t)x->offset, x->rarea, (uint64_t)x->rtarget, x->oarea,
+                             (uint64_t)x->otarget);
                 }
                 else
                 {
@@ -1273,15 +1277,15 @@ static int compare_area_places(const char *name, const side *real, const side *o
             }
             else if (ri + x->nreal > rl || memcmp(rb + ri, x->real, x->nreal) != 0)
             {
-                UNSTATED("the place %c%loB is stated with real bytes the real object does "
+                UNSTATED("the place %c%" PRIo64 "B is stated with real bytes the real object does "
                          "not have there",
-                         area, (unsigned long)x->offset);
+                         area, (uint64_t)x->offset);
             }
             else if (oi + x->nours > ol || memcmp(ob + oi, x->ours, x->nours) != 0)
             {
-                UNSTATED("the place %c%loB is stated with bytes of ours that ours does not "
-                         "have there (our offset %loB)",
-                         area, (unsigned long)x->offset, (unsigned long)oi);
+                UNSTATED("the place %c%" PRIo64 "B is stated with bytes of ours that ours does not "
+                         "have there (our offset %" PRIo64 "B)",
+                         area, (uint64_t)x->offset, (uint64_t)oi);
             }
             else
             {
@@ -1299,8 +1303,8 @@ static int compare_area_places(const char *name, const side *real, const side *o
         }
         if (k < n && pl[k].offset < ri)
         {
-            UNSTATED("the place %c%loB lies inside an address field or behind the end", area,
-                     (unsigned long)pl[k].offset);
+            UNSTATED("the place %c%" PRIo64 "B lies inside an address field or behind the end",
+                     area, (uint64_t)pl[k].offset);
             for (k++; k < n && pl[k].area != area; k++)
                 ;
             continue;
@@ -1326,9 +1330,10 @@ static int compare_area_places(const char *name, const side *real, const side *o
             {
                 describe(rf, a, sizeof a);
                 describe(of, b, sizeof b);
-                UNSTATED("%c%loB (ours %loB) real: %s; ours: %s - not what the stated places "
+                UNSTATED("%c%" PRIo64 "B (ours %" PRIo64
+                         "B) real: %s; ours: %s - not what the stated places "
                          "give",
-                         area, (unsigned long)ri, (unsigned long)oi, a, b);
+                         area, (uint64_t)ri, (uint64_t)oi, a, b);
             }
             ri += rf ? rf->nbytes : of->nbytes;
             oi += of ? of->nbytes : rf->nbytes;
@@ -1336,8 +1341,8 @@ static int compare_area_places(const char *name, const side *real, const side *o
         }
         if (rb[ri] != ob[oi])
         {
-            UNSTATED("%c%loB %02X/%02X (ours at %loB) is not a stated place", area,
-                     (unsigned long)ri, rb[ri], ob[oi], (unsigned long)oi);
+            UNSTATED("%c%" PRIo64 "B %02X/%02X (ours at %" PRIo64 "B) is not a stated place", area,
+                     (uint64_t)ri, rb[ri], ob[oi], (uint64_t)oi);
         }
         ri++;
         oi++;
@@ -1346,15 +1351,16 @@ static int compare_area_places(const char *name, const side *real, const side *o
     {
         if (pl[k].area == area)
         {
-            UNSTATED("the place %c%loB was not reached: it lies behind the end of the area", area,
-                     (unsigned long)pl[k].offset);
+            UNSTATED("the place %c%" PRIo64 "B was not reached: it lies behind the end of the area",
+                     area, (uint64_t)pl[k].offset);
         }
     }
     if (ri != rl || oi != ol)
     {
-        UNSTATED("the lengths do not follow from the stated places: real %lu bytes, ours "
-                 "%lu, and the places account for %lu of the real and %lu of ours",
-                 (unsigned long)rl, (unsigned long)ol, (unsigned long)ri, (unsigned long)oi);
+        UNSTATED("the lengths do not follow from the stated places: real %" PRIu64 " bytes, ours "
+                 "%" PRIu64 ", and the places account for %" PRIu64 " of the real and %" PRIu64
+                 " of ours",
+                 (uint64_t)rl, (uint64_t)ol, (uint64_t)ri, (uint64_t)oi);
     }
 #undef UNSTATED
     return bad;
@@ -1572,8 +1578,8 @@ static int one_probe(const char *probe, int detail, char *first, size_t cap, con
         char area = vd.differs ? 'D' : 'P';
         if (vd.differs || vp.differs)
         {
-            snprintf(first, cap, "%s %loB, line %d: %s", vd.differs ? "data" : "program",
-                     (unsigned long)v->offset, line_of(&L, area, v->offset), v->why);
+            snprintf(first, cap, "%s %" PRIo64 "B, line %d: %s", vd.differs ? "data" : "program",
+                     (uint64_t)v->offset, line_of(&L, area, v->offset), v->why);
         }
         else
         {
@@ -1595,18 +1601,19 @@ static int one_probe(const char *probe, int detail, char *first, size_t cap, con
                 printf("    %s, names: %s\n", name, vn.why);
                 for (k = 0; k < real.nglobals; k++)
                 {
-                    printf("      real defines %s = %c %loB\n", real.globals[k].name,
-                           real.globals[k].area, (unsigned long)real.globals[k].offset);
+                    printf("      real defines %s = %c %" PRIo64 "B\n", real.globals[k].name,
+                           real.globals[k].area, (uint64_t)real.globals[k].offset);
                 }
                 for (k = 0; k < ours.nglobals; k++)
                 {
-                    printf("      ours defines %s = %c %loB\n", ours.globals[k].name,
-                           ours.globals[k].area, (unsigned long)ours.globals[k].offset);
+                    printf("      ours defines %s = %c %" PRIo64 "B\n", ours.globals[k].name,
+                           ours.globals[k].area, (uint64_t)ours.globals[k].offset);
                 }
             }
-            printf("      sizes - real: program %lu, data %lu; ours: program %lu, data %lu\n",
-                   (unsigned long)real.prog_len, (unsigned long)real.data_len,
-                   (unsigned long)ours.prog_len, (unsigned long)ours.data_len);
+            printf("      sizes - real: program %" PRIu64 ", data %" PRIu64
+                   "; ours: program %" PRIu64 ", data %" PRIu64 "\n",
+                   (uint64_t)real.prog_len, (uint64_t)real.data_len, (uint64_t)ours.prog_len,
+                   (uint64_t)ours.data_len);
         }
     }
     free_listing(&L);
@@ -1817,9 +1824,9 @@ static int run_list(const char *file, int is_open, const char *bugs, int *matche
                 if (!bugs_has_entry(bugs, places[k].bugs))
                 {
                     snprintf(why, sizeof why,
-                             "the place %c%loB cites BUGS.md %s and BUGS.md "
+                             "the place %c%" PRIo64 "B cites BUGS.md %s and BUGS.md "
                              "has no entry with that heading",
-                             places[k].area, (unsigned long)places[k].offset, places[k].bugs);
+                             places[k].area, (uint64_t)places[k].offset, places[k].bugs);
                     npl = -1;
                     break;
                 }

@@ -49,7 +49,7 @@ static void catch_byte(uint8_t byte)
 }
 
 /* A value with a sign as the register that holds it. */
-static uint32_t r(long v)
+static uint32_t r(int32_t v)
 {
     return (uint32_t)v;
 }

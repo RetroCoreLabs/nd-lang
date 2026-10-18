@@ -111,7 +111,7 @@ static void chains_in_order(void)
         /* each ELINK is the address of the next entry in the linker's address space */
         CHECK_HEX(((uint32_t)bytes[0] << 24) | ((uint32_t)bytes[1] << 16) |
                       ((uint32_t)bytes[2] << 8) | bytes[3],
-                  0x18202014ul);
+                  0x18202014u);
         CHECK_HEX(bytes[100] | bytes[101] | bytes[102] | bytes[103], 0);
     }
     free(bytes);
@@ -167,7 +167,7 @@ static void table_s2(void)
     CHECK(lit_reference(t, N("EE"), 2, 0, A(0x16), 0, PLANC) == 0);
     /* Five blocks of 20 bytes were taken from the end of the table; three were used a
      * second time. */
-    CHECK_HEX(lit_next_address(t), 0x10000004ul + 5 * 20);
+    CHECK_HEX(lit_next_address(t), 0x10000004u + 5 * 20);
     check_area(t, real_s2_area, sizeof real_s2_area, REAL_S2_SIZE);
     lit_destroy(t);
 }
@@ -476,7 +476,7 @@ static void other_segments(void)
         return;
     }
     CHECK(lit_set_segment(t, 5) == 0);
-    CHECK_HEX(lit_next_address(t), 0x28000004ul);
+    CHECK_HEX(lit_next_address(t), 0x28000004u);
     CHECK(lit_define(t, N("AA"), 2, 0, A(4), PLANC, 0) == 0);
     CHECK(lit_set_segment(t, 2) == -1);
     lit_destroy(t);

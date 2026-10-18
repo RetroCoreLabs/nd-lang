@@ -306,7 +306,7 @@ static void write_then_read(void)
 static void survives_random_bytes(void)
 {
     static const char alphabet[] = "{}[]\",:\\ux0159eE+-. \ntfalsrn\001\377";
-    unsigned long seed = 12345;
+    uint64_t seed = 12345;
     int round;
 
     for (round = 0; round < 20000; round++)
@@ -316,11 +316,11 @@ static void survives_random_bytes(void)
         size_t i;
         json_value *v;
 
-        seed = (seed * 1103515245UL) + 12345UL;
+        seed = (seed * UINT64_C(1103515245)) + UINT64_C(12345);
         n = (size_t)((seed >> 16) % sizeof text);
         for (i = 0; i < n; i++)
         {
-            seed = (seed * 1103515245UL) + 12345UL;
+            seed = (seed * UINT64_C(1103515245)) + UINT64_C(12345);
             text[i] = alphabet[(seed >> 16) % (sizeof alphabet - 1)];
         }
         v = json_parse(text, n, NULL, NULL);

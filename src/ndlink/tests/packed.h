@@ -25,6 +25,7 @@
 #define NDLINK_TESTS_PACKED_H
 
 #include <stddef.h>
+#include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -40,11 +41,11 @@ static uint32_t packed_be32(const uint8_t *p)
 }
 
 /* Report one byte that differs; the first `show` are printed. */
-static void packed_report(unsigned long *n, unsigned show, size_t at, unsigned ours, unsigned real)
+static void packed_report(uint64_t *n, unsigned show, size_t at, unsigned ours, unsigned real)
 {
     if (*n < show)
     {
-        printf("    byte %lXH is %02X, the real linker wrote %02X\n", (unsigned long)at, ours,
+        printf("    byte %" PRIX64 "H is %02X, the real linker wrote %02X\n", (uint64_t)at, ours,
                real);
     }
     (*n)++;
@@ -52,13 +53,13 @@ static void packed_report(unsigned long *n, unsigned show, size_t at, unsigned o
 
 /*
  * Compare the `len` bytes of a domain file with the packed real one. Returns the number of
- * bytes that differ (a file of another length counts as one more), or (unsigned long)-1
+ * bytes that differ (a file of another length counts as one more), or UINT64_MAX
  * if the packed file is not in the format. Prints the first `show` differences.
  */
-static unsigned long packed_differences(const uint8_t *file, size_t len, const uint8_t *packed,
-                                        size_t packed_len, unsigned show)
+static uint64_t packed_differences(const uint8_t *file, size_t len, const uint8_t *packed,
+                                   size_t packed_len, unsigned show)
 {
-    unsigned long n = 0;
+    uint64_t n = 0;
     size_t p = PACKED_HEADER_BYTES;
     size_t pos = 0;
     size_t i;
@@ -66,13 +67,13 @@ static unsigned long packed_differences(const uint8_t *file, size_t len, const u
 
     if (packed_len < PACKED_HEADER_BYTES || memcmp(packed, PACKED_MAGIC, PACKED_MAGIC_BYTES) != 0)
     {
-        return (unsigned long)-1;
+        return UINT64_MAX;
     }
     real_len = packed_be32(packed + PACKED_MAGIC_BYTES);
     if (len != real_len)
     {
-        printf("    the file is %lu bytes long, the real one %lu\n", (unsigned long)len,
-               (unsigned long)real_len);
+        printf("    the file is %" PRIu64 " bytes long, the real one %" PRIu64 "\n", (uint64_t)len,
+               (uint64_t)real_len);
         n++;
     }
     while (p < packed_len)
@@ -81,14 +82,14 @@ static unsigned long packed_differences(const uint8_t *file, size_t len, const u
         uint32_t count;
         if (packed_len - p < PACKED_STRETCH_HEAD)
         {
-            return (unsigned long)-1;
+            return UINT64_MAX;
         }
         off = packed_be32(packed + p);
         count = packed_be32(packed + p + 4); /* the count follows the offset */
         p += PACKED_STRETCH_HEAD;
         if (off < pos || count > packed_len - p || off > real_len || count > real_len - off)
         {
-            return (unsigned long)-1;
+            return UINT64_MAX;
         }
         /* zero in the real file from `pos` to `off` */
         for (i = pos; i < off && i < len; i++)

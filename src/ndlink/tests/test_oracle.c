@@ -117,9 +117,9 @@ static uint8_t *link_program(const char *name, size_t *len)
 }
 
 /* Count the bytes in [from, to) that differ; print the first few. */
-static unsigned long differences(const uint8_t *ours, const uint8_t *real, size_t from, size_t to)
+static uint64_t differences(const uint8_t *ours, const uint8_t *real, size_t from, size_t to)
 {
-    unsigned long n = 0;
+    uint64_t n = 0;
     size_t i;
     for (i = from; i < to; i++)
     {
@@ -127,7 +127,7 @@ static unsigned long differences(const uint8_t *ours, const uint8_t *real, size_
         {
             if (n < 5)
             {
-                printf("    byte %lXH is %02X, the real linker wrote %02X\n", (unsigned long)i,
+                printf("    byte %" PRIX64 "H is %02X, the real linker wrote %02X\n", (uint64_t)i,
                        ours[i], real[i]);
             }
             n++;
@@ -299,10 +299,10 @@ static void whole_file_list(int with_mon)
                 }
                 else
                 {
-                    unsigned long d = packed_differences(ours, len, packed, packed_len, 3);
+                    uint64_t d = packed_differences(ours, len, packed, packed_len, 3);
                     if (d != 0)
                     {
-                        printf("    %s: %lu bytes are not the real linker's\n", name, d);
+                        printf("    %s: %" PRIu64 " bytes are not the real linker's\n", name, d);
                         CHECK(d == 0);
                     }
                     else
@@ -526,10 +526,10 @@ static void order_links(void)
         packed = ntest_read_data(path, &packed_len);
         if (ok && packed != NULL)
         {
-            unsigned long diff = packed_differences(ours, len, packed, packed_len, 3);
+            uint64_t diff = packed_differences(ours, len, packed, packed_len, 3);
             if (diff != 0)
             {
-                printf("    %s: %lu bytes are not the real linker's\n", domain, diff);
+                printf("    %s: %" PRIu64 " bytes are not the real linker's\n", domain, diff);
             }
             else
             {
@@ -672,7 +672,7 @@ static void sintran_links(void)
             /* The real file begins with its LINKLOCK: the first stretch of the packed
              * file starts at byte 0 of the domain. Ours is 0. */
             uint32_t first_at = packed_be32(packed + 12);
-            unsigned long diff;
+            uint64_t diff;
             CHECK_HEX(first_at, 0);
             CHECK(packed_be32(packed + 20) != 0); /* the real LINKLOCK */
             CHECK_HEX(packed_be32(ours), DOM_LINKLOCK);
@@ -683,7 +683,7 @@ static void sintran_links(void)
             diff = packed_differences(ours, len, packed, packed_len, 3);
             if (diff != 0)
             {
-                printf("    %s: %lu bytes are not what the real linker wrote on real "
+                printf("    %s: %" PRIu64 " bytes are not what the real linker wrote on real "
                        "SINTRAN\n",
                        name, diff);
             }

@@ -37,6 +37,7 @@
  * and the assembler are, which is a Unix shell (the oracle harness is a shell script for
  * the same reason).
  */
+#include <inttypes.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -62,10 +63,10 @@ static char domain_name[17];
 
 static void make_domain_name(void)
 {
-    /* unsigned long long and %llu: long is 32 bits on Windows (BUGS.md H11), and
+    /* uint64_t and PRIu64: long is 32 bits on Windows (BUGS.md H11), and
      * 10000000000 does not fit in 32 bits. */
-    unsigned long long pid = (unsigned long long)getpid();
-    snprintf(domain_name, sizeof domain_name, "NDLE%llu", pid % 10000000000ull);
+    uint64_t pid = (uint64_t)getpid();
+    snprintf(domain_name, sizeof domain_name, "NDLE%" PRIu64, pid % UINT64_C(10000000000));
 }
 
 /* Seconds one emulator run may take before it is stopped. */

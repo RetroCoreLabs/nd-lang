@@ -56,6 +56,7 @@
  * Exit status: 0 every `must` probe matched and every `open` probe ran right and still
  * differs; 1 otherwise; 77 not run.
  */
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -563,7 +564,7 @@ static int same_prog(const unsigned char *a, size_t na, const unsigned char *b, 
     {
         if (a[i] != b[i])
         {
-            snprintf(why, why_size, "header byte %lu: %02X, the real one %02X", (unsigned long)i,
+            snprintf(why, why_size, "header byte %" PRIu64 ": %02X, the real one %02X", (uint64_t)i,
                      a[i], b[i]);
             return 0;
         }
@@ -579,8 +580,8 @@ static int same_prog(const unsigned char *a, size_t na, const unsigned char *b, 
     {
         if (a[i] != b[i])
         {
-            snprintf(why, why_size, "word %lo differs",
-                     (unsigned long)((i - PROG_HEADER_BYTES) / PROG_WORD_BYTES));
+            snprintf(why, why_size, "word %" PRIo64 " differs",
+                     (uint64_t)((i - PROG_HEADER_BYTES) / PROG_WORD_BYTES));
             return 0;
         }
     }
@@ -1047,9 +1048,9 @@ int main(void)
                 same_objects++;
             }
         }
-        printf("e2e_nd100: %d of %lu designed probes have the real compiler's object (not "
+        printf("e2e_nd100: %d of %" PRIu64 " designed probes have the real compiler's object (not "
                "loaded: set E2E100_LOAD_ALL for that); %d open\n",
-               same_objects, (unsigned long)nobj, open_objects);
+               same_objects, (uint64_t)nobj, open_objects);
     }
     /* the real programs that are only compared as objects (object_only) */
     for (i = 0; i < sizeof object_only / sizeof object_only[0]; i++)
@@ -1098,8 +1099,8 @@ int main(void)
             still_open++;
         }
     }
-    printf("e2e_nd100: %d of %lu probes match the real object and program file; %d open "
+    printf("e2e_nd100: %d of %" PRIu64 " probes match the real object and program file; %d open "
            "(not counted as passed); %d failed\n",
-           matched, (unsigned long)total, still_open, failed);
+           matched, (uint64_t)total, still_open, failed);
     return failed ? 1 : 0;
 }
