@@ -273,7 +273,7 @@
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
     "vscode:prepublish": "npm run compile",
-    "package": "vsce package --no-dependencies",
+    "package": "vsce package",
     "package:platform": "node scripts/package.js",
     "test": "tsc -p ./ && node tests/run-tests.js"
   },

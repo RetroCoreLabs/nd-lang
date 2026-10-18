@@ -89,8 +89,40 @@ if (macProgram !== undefined && fs.existsSync(macProgram)) {
     console.log('package.js: no mac program given or built: NPL: assemble needs mac on the PATH or npl.tools.mac');
 }
 
+// The names of the files in a zip (.vsix): the central directory at the end of the file.
+function zipNames(buf) {
+    let end = buf.length - 22;
+    while (end >= 0 && buf.readUInt32LE(end) !== 0x06054b50) end--;
+    if (end < 0) return [];
+    const count = buf.readUInt16LE(end + 10);
+    let p = buf.readUInt32LE(end + 16);
+    const names = [];
+    for (let i = 0; i < count; i++) {
+        const n = buf.readUInt16LE(p + 28);
+        const m = buf.readUInt16LE(p + 30);
+        const k = buf.readUInt16LE(p + 32);
+        names.push(buf.toString('utf8', p + 46, p + 46 + n));
+        p += 46 + n + m + k;
+    }
+    return names;
+}
+
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 run(npm, ['run', 'compile'], extension);
-run(npx, ['vsce', 'package', '--no-dependencies', '--target', target], extension);
+run(npx, ['vsce', 'package', '--target', target], extension);
+
+// The package must carry what extension.js loads: a package without node_modules/vscode-languageclient starts nothing in VS Code ("Cannot find
+// module 'vscode-languageclient/node'"), and 0.2.0 was made that way. Look into the package that was just made.
+{
+    const pkg = JSON.parse(fs.readFileSync(path.join(extension, 'package.json'), 'utf8'));
+    const vsix = path.join(extension, `${pkg.name}-${target}-${pkg.version}.vsix`);
+    const files = zipNames(fs.readFileSync(vsix));
+    const need = ['extension/out/extension.js', 'extension/node_modules/vscode-languageclient/node.js', `extension/bin/${target}/${exe}`];
+    const missing = need.filter((f) => !files.includes(f));
+    if (missing.length > 0) {
+        console.error('package.js: the package ' + vsix + ' is missing: ' + missing.join(', '));
+        process.exit(1);
+    }
+}
 console.log('package.js: done for ' + target);

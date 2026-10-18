@@ -91,7 +91,7 @@ node scripts/package.js --target linux-x64 --npl PATH    a package for another p
 code --install-extension nd-lang-win32-x64-0.3.0.vsix
 ```
 
-`npm run compile` alone gives the extension code without a program inside; `npx vsce package --no-dependencies` then makes a
+`npm run compile` alone gives the extension code without a program inside; `npx vsce package` then makes a
 package that needs `npl` on the PATH.
 
 ## Tests
