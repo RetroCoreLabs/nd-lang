@@ -22,6 +22,37 @@
 /* the most names and generated labels a routine may leave to be killed at its RBUS (the real compiler printed 465 generated labels in one routine, U30) */
 #define MAXKILL 4096
 
+/* The smallest text buffer any caller of rfield, octal and labname passes (a field of a MAC line,
+ * an 8-byte name buffer). The longest text they write is 6 octal digits, or a comma and 6 digits,
+ * so 7 characters and the end mark always fit. */
+#define FIELD_CAP 8
+/* size of a name buffer: five characters, or a comma and four, and the end mark; the same 8 as
+ * every char name[8] below */
+#define NAME_CAP 8
+
+/* Copy src into the cap-byte buffer dst. Always ends the text, never writes past cap; a longer
+ * src is cut. Replaces strcpy and strncpy. */
+static void str_set(char *dst, size_t cap, const char *src)
+{
+    size_t n = strlen(src);
+    if (n > cap - 1)
+    {
+        n = cap - 1;
+    }
+    memcpy(dst, src, n);
+    dst[n] = 0;
+}
+
+/* Append src to the text in the cap-byte buffer dst; cut to fit. Replaces strcat. */
+static void str_cat(char *dst, size_t cap, const char *src)
+{
+    size_t l = strlen(dst);
+    if (l < cap)
+    {
+        str_set(dst + l, cap - l, src);
+    }
+}
+
 typedef struct {
     char *p;
     size_t n, cap;
@@ -205,7 +236,7 @@ static void lex_element_error(Toks *ts, const char *src, size_t len, size_t i, i
         ts->n--;
     }
     tok_new(ts, TK_ELEMERR, line);
-    while (q < len && (src[q] == ' ' || src[q] == '	'))
+    while (q < len && (src[q] == ' ' || src[q] == '\t'))
     {
         q++;
     }
@@ -354,7 +385,7 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                  * EE10 EE11; DF$NUM in J01, RU$NR in J03). A bad character after the first ; gives nothing (EE12; J05 line 38,
                  * J24 line 2817), nor does a lost line with none (EE02 EE04 EE05 EE06 EE08). A % comment is not read. */
                 size_t q = 0;
-                while (ln[q] == ' ' || ln[q] == '	')
+                while (ln[q] == ' ' || ln[q] == '\t')
                 {
                     q++;
                 }
@@ -371,7 +402,7 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                     tok_new(ts, TK_EOL, line);
                     {
                         size_t r = i;
-                        while (r < len && (src[r] == ' ' || src[r] == '	'))
+                        while (r < len && (src[r] == ' ' || src[r] == '\t'))
                         {
                             r++;
                         }
@@ -472,7 +503,7 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
         size_t p = 0;
         int first_tok = ts->n;           /* the tokens of this line start here */
         ts->pcol = 0;
-        while (ln[p] == ' ' || ln[p] == '	')
+        while (ln[p] == ' ' || ln[p] == '\t')
         {
             p++;
         }
@@ -484,7 +515,7 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
              * so a * at the start of a line is only a MAC line when the statement before it has ended with a ; (or a
              * MAC line or a command); else the * belongs to that statement (measured: Y272, Y273, Y276; U38) */
             Tok *k = tok_new(ts, TK_STAR, line);
-            strncpy(k->text, ln + p + 1, sizeof k->text - 1);
+            str_set(k->text, sizeof k->text, ln + p + 1);
             star_clean(k->text);
             free(ln);
             continue;
@@ -632,7 +663,7 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                              (ts->t[ts->n - 1].type == TK_OP && !strcmp(ts->t[ts->n - 1].text, ":")))) {
                 /* an inline MAC statement after a semicolon or a label: the rest of the line (manual 2.4) */
                 Tok *k = tok_new(ts, TK_STAR, line);
-                strncpy(k->text, ln + p + 1, sizeof k->text - 1);
+                str_set(k->text, sizeof k->text, ln + p + 1);
                 star_clean(k->text);
                 break;
             }
@@ -821,7 +852,7 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                 size_t ol = strlen(OPS[o]);
                 if (!strncmp(ln + p, OPS[o], ol)) {
                     Tok *k = tok_new(ts, TK_OP, line);
-                    strcpy(k->text, OPS[o]);
+                    str_set(k->text, sizeof k->text, OPS[o]);
                     p += ol;
                     found = 1;
                     break;
@@ -896,7 +927,7 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
             {
                 /* a command line (@ELIB, @EOF ...) is still taken: the lost line is a statement line (F05) */
                 size_t q = i;
-                while (q < len && (src[q] == ' ' || src[q] == '	'))
+                while (q < len && (src[q] == ' ' || src[q] == '\t'))
                 {
                     q++;
                 }
@@ -1040,7 +1071,7 @@ static void symkey(const char *in, char out[8])
     }
     else
     {
-        strcpy(out, k);
+        str_set(out, NAME_CAP, k);
     }
 }
 
@@ -1363,7 +1394,7 @@ static void img_out(C *c, Img *m)
 
 static void octal(char *dst, long v)
 {
-    sprintf(dst, "%lo", (unsigned long)(v & 0xFFFF));
+    snprintf(dst, FIELD_CAP, "%lo", (unsigned long)(v & 0xFFFF));
 }
 
 static int small(long v)
@@ -1377,7 +1408,7 @@ static int small(long v)
 }
 
 /* the compiler's own labels are numbered in octal: ,0007 then ,0010 (measured: P13) */
-static void labname(char *dst, int n) { sprintf(dst, ",%04o", (unsigned)n); }
+static void labname(char *dst, int n) { snprintf(dst, FIELD_CAP, ",%04o", (unsigned)n & 0xFFFFu); }  /* a label number is 16 bits, so at most 6 digits */
 
 static int newgen(C *c)
 {
@@ -2169,7 +2200,7 @@ static void dexpr_last_name(C *c, Toks *ts, int start)
     }
     if (!c->dexpr_name[0] && ts->in_quote)
     {
-        strcpy(c->dexpr_name, c->dexpr_outer);
+        str_set(c->dexpr_name, sizeof c->dexpr_name, c->dexpr_outer);
     }
 }
 
@@ -2219,7 +2250,7 @@ static int dexpr(C *c, Toks *ts, int *pi, long *val, char *text, size_t tsz, int
         else if (t->type == TK_ID) {
             int si;
             symkey(t->text, nm);
-            strcpy(c->dexpr_name, nm);           /* B-0x30: the name has been looked up */
+            str_set(c->dexpr_name, sizeof c->dexpr_name, nm);           /* B-0x30: the name has been looked up */
             if (reg_of(t->text))
             {
                 cls = 3;        /* a register has no value here (measured: X4) */
@@ -2532,7 +2563,7 @@ static int parse_operand(C *c, Opnd *o)
     if (t->type == TK_QUOTE) {
         {
             int qrc = parse_quoted(c, t, o);
-            if (qrc == -4) { strcpy(o->name, c->dexpr_name); c->force_ctx = "DATA EXPR"; adv(c); return -3; }
+            if (qrc == -4) { str_set(o->name, sizeof o->name, c->dexpr_name); c->force_ctx = "DATA EXPR"; adv(c); return -3; }
             if (qrc == -5) {
                 /* the quote reader itself finds the missing closing quote: ILL. ELEM, whatever the statement was doing */
                 error_at(c, E_ELEM, c->dexpr_name, t);
@@ -2616,7 +2647,7 @@ static int parse_operand(C *c, Opnd *o)
                 if (r != R_X) {
                     /* T.NAME : the register is copied to X before the names are looked at (measured: R01) */
                     char f6[8];
-                    sprintf(f6, "S%s", REGNAME[r]);
+                    snprintf(f6, sizeof f6, "S%s", REGNAME[r]);
                     emit_zero_cmd(c, "COPY", f6, "DX", NULL);
                     o->prelude_done = 1;
                 }

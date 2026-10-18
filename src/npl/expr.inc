@@ -4,7 +4,7 @@
 
 static void rfield(char *dst, char pfx, int r)
 {
-    sprintf(dst, "%c%s", pfx, REGNAME[r]);
+    snprintf(dst, FIELD_CAP, "%c%s", pfx, REGNAME[r]);
 }
 
 static void emit_num_arg(C *c, const char *mn, long v)

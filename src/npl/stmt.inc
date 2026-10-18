@@ -269,7 +269,7 @@ static int cond_one(C *c, int *prim, int on_true, const char *target)
         const char *cc, *first_S, *second_D;
         int swap;
         Tok *rt = cur(c);
-        strcpy(rel, rt->text);
+        str_set(rel, sizeof rel, rt->text);
         adv(c);
         rc = parse_operand(c, &r);
         if (rc == -2) { error_at(c, E_ELEM, r.name, rt); skip_stmt(c); return -1; }
@@ -1305,7 +1305,7 @@ static void do_gosw(C *c, int reg)
     Tok *t0 = cur(c);
     char sr[8];
     adv(c);
-    sprintf(sr, "S%s", REGNAME[reg ? reg : R_A]);
+    snprintf(sr, sizeof sr, "S%s", REGNAME[reg ? reg : R_A]);
     emit_zero_cmd(c, "RADD", sr, "DP", NULL);        /* T:=V GOSW ... is RADD ST DP (measured: T08) */
     if (cur(c)->type == TK_EOL) {
         /* the list starts on the next line: ERROR IN JUMP -GOSW-, no jumps. The first list line goes with the
@@ -1528,7 +1528,7 @@ static void do_decl(C *c, int words)
                 char an[8];
                 if (oi >= 0)
                 {
-                    strcpy(an, c->sym[oi].name);
+                    str_set(an, sizeof an, c->sym[oi].name);
                 }
                 else
                 {
@@ -1701,7 +1701,7 @@ static void do_decl(C *c, int words)
             snprintf(ln, sizeof ln, "%s=*", nm);
             for (i = 0; i < (isptr ? 1 : words); i++)
             {
-                strcat(ln, ";0");        /* a pointer is one word, whatever it points to (U39) */
+                str_cat(ln, sizeof ln, ";0");        /* a pointer is one word, whatever it points to (U39) */
             }
             out_line(c, ln);
         }
@@ -1728,7 +1728,7 @@ static int symbol_uses_bad(C *c, int p, char *out)
             symkey(c->ts.t[p].text, nm);
             for (int b = 0; b < c->nbad_sym; b++)
             {
-                if (!strcmp(c->bad_sym[b], nm)) { strcpy(out, nm); return 1; }
+                if (!strcmp(c->bad_sym[b], nm)) { str_set(out, NAME_CAP, nm); return 1; }
             }
         }
     }
@@ -1778,15 +1778,15 @@ static void do_symbol(C *c)
             pi0 = pi;
             int dfail = dexpr(c, &c->ts, &pi, &ev, tx, sizeof tx, &isc) < 0;
             if (dfail || !isc) {
-                if (c->nbad_sym < 32) { strcpy(c->bad_sym[c->nbad_sym], nm); c->nbad_sym++; }
+                if (c->nbad_sym < 32) { str_set(c->bad_sym[c->nbad_sym], sizeof c->bad_sym[0], nm); c->nbad_sym++; }
                 /* SYMBOL W10=WND10*2+174000 : the name that has no value is the element (measured: U43, U44) */
                 char en[8];
                 size_t k = 0;
-                if (dfail) { strcpy(en, c->dexpr_name); k = strlen(en); }
+                if (dfail) { str_set(en, sizeof en, c->dexpr_name); k = strlen(en); }
                 else if (symbol_uses_bad(c, pi0, en)) { k = strlen(en); }
                 else {
                     /* SYMBOL X=A+B+C with no value: ERROR IN DECL names the last name looked up (U03, Y101, Y173) */
-                    strcpy(en, c->dexpr_name);
+                    str_set(en, sizeof en, c->dexpr_name);
                     k = strlen(en);
                 }
                 en[k] = 0;
@@ -2134,7 +2134,7 @@ static void do_label(C *c)
     snprintf(ln, sizeof ln, "              %s=*", nm);
     out_line(c, ln);
     c->sym[si].defined = 1;
-    strcpy(c->lastlabel_name, c->sym[si].name);
+    str_set(c->lastlabel_name, sizeof c->lastlabel_name, c->sym[si].name);
     c->lastlabel = si;
     c->lastlabel_line = stmt_end_line(c, t);       /* the line the compiler has read to when the label is defined (U20) */
 }
@@ -2162,7 +2162,7 @@ static void flag_set(C *c, const char *name, int v)
     {
         if (!strcmp(c->flags[i].n, k)) { c->flags[i].v = v; return; }
     }
-    if (c->nflags < 64) { strcpy(c->flags[c->nflags].n, k); c->flags[c->nflags].v = v; c->nflags++; }
+    if (c->nflags < 64) { str_set(c->flags[c->nflags].n, sizeof c->flags[c->nflags].n, k); c->flags[c->nflags].v = v; c->nflags++; }
 }
 
 /* @LIB expression: names, a minus AFTER a name for not, /\ and \/ strictly left to right.
