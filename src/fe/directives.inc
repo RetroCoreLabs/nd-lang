@@ -311,7 +311,7 @@ static void conditional(parser *p)
                              is_var ? tok_name(&p->t[e->tok]) : "");
                     command_error(p, at, PLANC_D_MISPLACED, buf);
                     diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_NO_STORE,
-                            "EXPRESSION DOES NOT STORE A VALUE");
+                            planc_message_text(PLANC_D_NO_STORE));
                 } else
                     own_error_here(p, at, "the test of this $IF has no value at compile "
                                           "time (what PLANC-500 does is measured for six "
@@ -679,7 +679,7 @@ static int command(parser *p)
          * manual's syntax (RM 10731-10742) and shares the message here. */
         if (p->if_depth == 0) {
             command_error(p, t, PLANC_D_IF_CONSTRUCTION,
-                          "ILLEGAL CONSTRUCTION OF IF-ENDIF COMMAND");
+                          planc_message_text(PLANC_D_IF_CONSTRUCTION));
             next(p);
             skip_statement(p);
             return 1;
@@ -697,7 +697,7 @@ static int command(parser *p)
          * real compiler gives (probes CMD22, CMD34 line 4; PLANC-100 F: CH15) */
         if (p->if_depth == 0)
             command_error(p, t, PLANC_D_IF_CONSTRUCTION,
-                          "ILLEGAL CONSTRUCTION OF IF-ENDIF COMMAND");
+                          planc_message_text(PLANC_D_IF_CONSTRUCTION));
         else
             p->if_depth--;
         next(p);
@@ -705,7 +705,7 @@ static int command(parser *p)
     case PLANC_CMD_THEN:
         /* $THEN belongs to conditional(), which takes it after the test. Anywhere else:
          * probe CMD23 ("$THEN" as the first line). */
-        command_error(p, t, PLANC_D_IF_CONSTRUCTION, "ILLEGAL CONSTRUCTION OF IF-ENDIF COMMAND");
+        command_error(p, t, PLANC_D_IF_CONSTRUCTION, planc_message_text(PLANC_D_IF_CONSTRUCTION));
         next(p);
         return 1;
     case PLANC_CMD_CONSTANT:                   /* $CONSTANT name=value,... (RM 10719) */
@@ -744,7 +744,7 @@ static int command(parser *p)
             }
             if (!found) {
                 command_error(p, tk(p), PLANC_D_UNABLE_TO_EVALUATE,
-                              "UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME");
+                              planc_message_text(PLANC_D_UNABLE_TO_EVALUATE));
                 p->failed = 0;          /* the name stays: the statement list reads it as the
                                            start of the next statement (probe CMD08) */
                 return 1;
@@ -766,12 +766,12 @@ static int command(parser *p)
      * on the ND-100 come here too (CMD02, CH03; lexer.c, `commands`).
      * Believed before: "not measured, an error of our own". */
     case PLANC_CMD_UNKNOWN:
-        command_error(p, t, PLANC_D_INVALID_COMMAND, "INVALID COMMAND");
+        command_error(p, t, PLANC_D_INVALID_COMMAND, planc_message_text(PLANC_D_INVALID_COMMAND));
         next(p);
         return 1;
     /* a short name that fits several commands (probes CMD17 "$L", CMD30 "$CO"; CH14) */
     case PLANC_CMD_AMBIGUOUS:
-        command_error(p, t, PLANC_D_AMBIGUOUS_COMMAND, "AMBIGUOUS COMMAND");
+        command_error(p, t, PLANC_D_AMBIGUOUS_COMMAND, planc_message_text(PLANC_D_AMBIGUOUS_COMMAND));
         next(p);
         return 1;
 

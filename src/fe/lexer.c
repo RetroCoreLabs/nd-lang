@@ -501,7 +501,7 @@ static void scanner_error(lexer *lx, planc_token *t, planc_diag_id id, const cha
 
 static void illegal_character(lexer *lx, planc_token *t)
 {
-    scanner_error(lx, t, PLANC_D_ILLEGAL_CHARACTER, "ILLEGAL CHARACTER");
+    scanner_error(lx, t, PLANC_D_ILLEGAL_CHARACTER, planc_message_text(PLANC_D_ILLEGAL_CHARACTER));
 }
 
 /* A diagnostic of our own (from_compiler = 0), for a case where neither the manual nor a
@@ -652,7 +652,7 @@ static void lex_number(lexer *lx, const cchar *first)
         fe_buf_put(&b, '#');
         if (base < 2 || base > 36) {
             fe_buf_free(&b);
-            scanner_error(lx, &t, PLANC_D_ILLEGAL_NUMBER_BASE, "Illegal number base");
+            scanner_error(lx, &t, PLANC_D_ILLEGAL_NUMBER_BASE, planc_message_text(PLANC_D_ILLEGAL_NUMBER_BASE));
             return;
         }
         for (;;) {
@@ -857,7 +857,7 @@ static void lex_string(lexer *lx, const cchar *first)
     return;
 full:
     fe_buf_free(&b);
-    scanner_error(lx, &t, PLANC_D_BUFFER_SPACE, "INSUFFICIENT BUFFER SPACE FOR COMPILER");
+    scanner_error(lx, &t, PLANC_D_BUFFER_SPACE, planc_message_text(PLANC_D_BUFFER_SPACE));
 }
 
 /* The longest run of operator characters is one token; an unknown run is reported by the
@@ -1202,7 +1202,7 @@ static void lex_source(lexer *lx)
                 at.line = lx->st.line;
                 at.column = lx->st.column;
                 start_token(&t, PLANC_TOK_ERROR, &at);
-                scanner_error(lx, &t, PLANC_D_LINE_TOO_LONG, "LINE IS TOO LONG");
+                scanner_error(lx, &t, PLANC_D_LINE_TOO_LONG, planc_message_text(PLANC_D_LINE_TOO_LONG));
                 continue;
             }
         }

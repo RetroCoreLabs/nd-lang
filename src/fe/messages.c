@@ -169,3 +169,9 @@ void planc_message_head(planc_diag_id id, char *buf, size_t n)
     memcpy(buf, e->real, len);
     buf[len] = 0;
 }
+
+const char *planc_message_text(planc_diag_id id)
+{
+    const planc_message *e = planc_message_of(id);
+    return e ? e->real : "";
+}

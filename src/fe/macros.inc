@@ -241,7 +241,7 @@ static void bad_call(parser *p, size_t at, int say)
     replace_tokens(p, at, j, &err, 1);
     if (say)
         macro_diag(p, &p->t[at], PLANC_SEV_ERROR, PLANC_D_ILLEGAL_CHARACTER,
-                   "ILLEGAL CHARACTER");
+                   planc_message_text(PLANC_D_ILLEGAL_CHARACTER));
 }
 
 /* ---- the call ---------------------------------------------------------------------- */
@@ -374,7 +374,7 @@ static int expand_macro(parser *p)
     depth = file_depth(p, file) + 1;
     if (depth > MACRO_MAX_DEPTH) {                        /* probe MAC21 */
         macro_diag(p, &call, PLANC_SEV_ERROR, PLANC_D_TOO_MANY_NESTED,
-                   "TOO MANY NESTED INCLUDES, MACRO/INLINE EXPANSIONS");
+                   planc_message_text(PLANC_D_TOO_MANY_NESTED));
         bad_call(p, at, 1);
         return 1;
     }
@@ -435,7 +435,7 @@ static int expand_macro(parser *p)
              * the severities: INVALID PARAMETER LIST is a WARNING here, the error is the
              * ILLEGAL CHARACTER that follows. Do not make the warning an error. */
             macro_diag(p, &call, PLANC_SEV_WARNING, PLANC_D_INVALID_PARAMETER_LIST,
-                       "INVALID PARAMETER LIST");
+                       planc_message_text(PLANC_D_INVALID_PARAMETER_LIST));
             bad_call(p, at, 1);
             return 1;
         }
@@ -574,14 +574,14 @@ static int copy_body(parser *p, const planc_token *cmd, int file, uint32_t from,
                 fe_buf_put(out, 0x80 | which);
             else {
                 macro_diag(p, &here, PLANC_SEV_WARNING, PLANC_D_MACRO_FORMAL,
-                           "ILLEGAL FORMAL PARAMETER IN MACRO");
+                           planc_message_text(PLANC_D_MACRO_FORMAL));
                 fe_buf_put(out, '"');
             }
             if (q < to && text_at(p, file, q) == '"')
                 q++;
             else
                 macro_diag(p, &here, PLANC_SEV_WARNING, PLANC_D_MACRO_REFERENCE,
-                           "ILLEGAL PARAMETER REFERENCE IN MACRO BODY");
+                           planc_message_text(PLANC_D_MACRO_REFERENCE));
             pos = q;
             after_operator = 0;
             continue;
@@ -665,7 +665,7 @@ static void define_macro(parser *p)
      * the inner $MACRO is met only when the outer macro is called). */
     if (file_depth(p, file) > 0) {
         macro_diag(p, &cmd, PLANC_SEV_ERROR, PLANC_D_MACRO_NESTED_DEFINITION,
-                   "ILLEGAL NESTED MACRO DEFINITION");
+                   planc_message_text(PLANC_D_MACRO_NESTED_DEFINITION));
         j = at;
         while (p->t[j].kind != PLANC_TOK_EOF && p->t[j].file == file)
             j++;
@@ -904,6 +904,6 @@ static void define_macro(parser *p)
 static void misplaced_endmacro(parser *p)
 {
     macro_diag(p, tk(p), PLANC_SEV_ERROR, PLANC_D_MISPLACED_ENDMACRO,
-               "MISPLACED ENDMACRO COMMAND");
+               planc_message_text(PLANC_D_MISPLACED_ENDMACRO));
     next(p);
 }

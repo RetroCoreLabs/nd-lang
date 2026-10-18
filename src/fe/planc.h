@@ -318,6 +318,9 @@ const planc_message *planc_message_of(planc_diag_id id);
  * with a <...> in it (ILLEGAL DATA TYPE "<text>" gives ILLEGAL DATA TYPE). Empty when the entry
  * is missing or its form is a remark in brackets. */
 void planc_message_head(planc_diag_id id, char *buf, size_t n);
+/* The whole real text of an id whose form has no <...> in it (ILLEGAL CHARACTER); the form
+ * itself for the others. "" when the entry is missing. */
+const char *planc_message_text(planc_diag_id id);
 
 /* ---- analysis ---------------------------------------------------------------------- */
 

@@ -442,7 +442,7 @@ static void check_user_call(parser *p, const fe_node *call, const planc_token *n
         }
         if ((ft->access & ACC_WRITE) && (a->kind == N_INT || a->kind == N_BINARY)) {
             error_text(p, &p->t[a->tok], PLANC_D_ACTUAL_NOT_WRITE,
-                       "INVALID ACTUAL PARAMETER, FORMAL PARAMETER DECLARED AS WRITE");
+                       planc_message_text(PLANC_D_ACTUAL_NOT_WRITE));
             return;
         }
     }

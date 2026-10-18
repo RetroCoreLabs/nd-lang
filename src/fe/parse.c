@@ -1137,7 +1137,7 @@ static int check_members(parser *p, fe_node *list, uint32_t from, const planc_to
         for (v = lo; v <= hi; v++) {
             if (v < 0 || v > 255 || (seen[v >> 3] & (1u << (v & 7))))
                 diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_SET_MEMBER_OVERLAP,
-                        "SET MEMBER OVERLAP");
+                        planc_message_text(PLANC_D_SET_MEMBER_OVERLAP));
             else {
                 seen[v >> 3] |= (unsigned char)(1u << (v & 7));
                 if (all && ((all[v >> 3] & (1u << (v & 7))) || (limit >= 0 && v > limit)))
@@ -1163,7 +1163,7 @@ static void check_set_constant(parser *p, const fe_type *set, fe_node *list, uin
     if (!set || set->kind != TY_SET || !list || p->failed)
         return;
     if (small_range_fails(set->base))
-        diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE, "OUT OF RANGE");
+        diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE, planc_message_text(PLANC_D_OUT_OF_RANGE));
     else
         check_members(p, list, from, at, NULL, -1);
 }
@@ -1223,7 +1223,7 @@ static fe_type *parse_record_body(parser *p, fe_type *base)
          * RECORD INTEGER : f, g"; ENDRECORD behind the last component on its line is
          * fine, ROL02; BUGS.md B9). Until 2026-10-14 ours took it in silence. */
         error_syntax(p);
-        diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_RECORD_SPEC, "- IN RECORD SPECIFICATION");
+        diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_RECORD_SPEC, planc_message_text(PLANC_D_RECORD_SPEC));
         p->failed = 0;
     }
     /* The components are declared into a scope of their own, which becomes the field list.
@@ -1545,7 +1545,7 @@ static fe_type *parse_type(parser *p)
                 diag_at(p, t, PLANC_SEV_ERROR, PLANC_D_NOT_DECLARED, buf);
                 if (p->sc->kind == SC_RECORD)
                     diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_RECORD_SPEC,
-                            "- IN RECORD SPECIFICATION");
+                            planc_message_text(PLANC_D_RECORD_SPEC));
             }
             next(p);
             return &p->ty_err;
@@ -1588,8 +1588,8 @@ static fe_type *parse_type(parser *p)
             }
             if (small_range_fails(ty)) {
                 /* twice at the type (probes DCL37, DCL52, DCL55) */
-                diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE, "OUT OF RANGE");
-                diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE, "OUT OF RANGE");
+                diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE, planc_message_text(PLANC_D_OUT_OF_RANGE));
+                diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE, planc_message_text(PLANC_D_OUT_OF_RANGE));
             }
             a->base = ty;
             ty = a;
@@ -1683,7 +1683,7 @@ static fe_node *parse_postfix(parser *p, fe_node *n)
                 if (e && !p->failed && !(ty && ty->kind == TY_ARRAY)) {
                     /* probe TYP10: "ia(1,2)", "m2(1,2,3)" */
                     error_text(p, at, PLANC_D_MORE_SUBSCRIPTS,
-                               "MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION");
+                               planc_message_text(PLANC_D_MORE_SUBSCRIPTS));
                     break;
                 }
                 /* an index that is a BOOLEAN or a pointer is warned about, with the name
@@ -1818,7 +1818,7 @@ static int monitor_call_name(parser *p, fe_node *name)
         }
     }
     if (p->mon_names_state != 1) {
-        error_text(p, t, PLANC_D_MON_NAMES_NOT_FOUND, "THE MON-CALL-NAMES FILE WAS NOT FOUND");
+        error_text(p, t, PLANC_D_MON_NAMES_NOT_FOUND, planc_message_text(PLANC_D_MON_NAMES_NOT_FOUND));
         return 0;
     }
     for (i = 0; i < t->text_len && n < sizeof want - 1; i++) {
@@ -1863,7 +1863,7 @@ static int monitor_call_name(parser *p, fe_node *name)
         number = prefix_number;
     }
     if (!found) {
-        error_text(p, t, PLANC_D_INVALID_MON_NAME, "INVALID MONITOR CALL NAME");
+        error_text(p, t, PLANC_D_INVALID_MON_NAME, planc_message_text(PLANC_D_INVALID_MON_NAME));
         return 0;
     }
     name->kind = N_INT;
@@ -2423,7 +2423,7 @@ static void check_force(parser *p, const planc_token *at, const fe_type *from,
     uint32_t a, b;
     if (force_size(p->lay, from, &a) && force_size(p->lay, to, &b) && a != b)
         diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_CONVERT,
-                "ILLEGAL DATA-ELEMENT TO BE CONVERTED");
+                planc_message_text(PLANC_D_ILLEGAL_CONVERT));
 }
 
 static fe_node *parse_expr(parser *p, int min)
@@ -2455,7 +2455,7 @@ static fe_node *parse_expr(parser *p, int min)
                      * the type parser returned the error marker: CONVERT goes on, warns, and the
                      * call is ILLEGAL DATA TYPE (probe TYN11) */
                     diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_CONVERT,
-                            "ILLEGAL DATA-ELEMENT TO BE CONVERTED");
+                            planc_message_text(PLANC_D_ILLEGAL_CONVERT));
                     error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
                     p->failed = 0;
                 }
@@ -2722,7 +2722,7 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
             snprintf(buf, sizeof buf, "ILLEGAL SYNTAX \"%s\"", tok_name(tk(p)));
             diag_at(p, tk(p), PLANC_SEV_ERROR, PLANC_D_ILLEGAL_SYNTAX, buf);
             diag_at(p, tk(p), PLANC_SEV_ERROR, PLANC_D_INISTACK_MISSING,
-                    "INISTACK INVOCATION MISSING");
+                    planc_message_text(PLANC_D_INISTACK_MISSING));
         }
         while (!is_eos(p))
             next(p);
@@ -2832,7 +2832,7 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
             body->nkids > body->ivalue && class_of(rt->out) != C_UNKNOWN &&
             class_of(rt->out) != C_VOID && ends_routine(body->kids[body->nkids - 1]) == 0)
             diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_RETURN_REQUIRED,
-                    "ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN");
+                    planc_message_text(PLANC_D_RETURN_REQUIRED));
     }
     if (is_kw(p, PLANC_KW_ENDROUTINE) && !p->escape)
         shadow_begin(p, tk(p), FE_KIND_ENDROUTINE, 0);
@@ -2970,7 +2970,7 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
              * RANGE, BOOLEAN and REAL give ILLEGAL DATA TYPE "<type>", a small range gives
              * nothing (probes LEX89, LEX95, ENX01-ENX06). Other types are not measured. */
             if (type->kind == TY_INTEGER && small_range_fails(type))
-                diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE, "OUT OF RANGE");
+                diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE, planc_message_text(PLANC_D_OUT_OF_RANGE));
             else if (type->kind == TY_BOOLEAN || type->kind == TY_REAL) {
                 char buf[80];
                 snprintf(buf, sizeof buf, "ILLEGAL DATA TYPE \"%s\"",
@@ -3186,7 +3186,7 @@ static void parse_decl_statement(parser *p, fe_node *parent)
          * and a start value in that declaration gets none of its own (DCL37 line 4,
          * "rset : rs := (10, 12, 20), r2": one warning). Two start values in one such
          * declaration, and a set type written out in the declaration, are not measured. */
-        diag_at(p, first, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE, "OUT OF RANGE");
+        diag_at(p, first, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE, planc_message_text(PLANC_D_OUT_OF_RANGE));
         p->set_decl_warned = 1;
     }
     if (!p->failed)
@@ -3544,7 +3544,7 @@ static int go_lost_end(parser *p, const char *word)
     diag_at(p, p->go_lost, PLANC_SEV_ERROR, PLANC_D_EXPECTS, buf);
     while (p->go_extra-- > 0)
         diag_at(p, p->go_lost, PLANC_SEV_ERROR, PLANC_D_REQUIRE_ELSE,
-                "REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS");
+                planc_message_text(PLANC_D_REQUIRE_ELSE));
     p->go_extra = 0;
     go_pair(p);
     p->failed = 1;
@@ -3555,7 +3555,7 @@ static void missing_end(parser *p)
 {
     p->failed = 0;
     error_text(p, tk(p), PLANC_D_MISSING_END,
-               "MISSING KEYWORD, ENDIF/ENDCASE/ENDFOR/ENDDO OR ENDON");
+               planc_message_text(PLANC_D_MISSING_END));
     /* the word that stands there is not dropped: an ENDROUTINE in the place of an ENDFOR
      * still ends its routine (probes TYP13-TYP15) */
     p->failed = 0;
@@ -3705,7 +3705,7 @@ static fe_node *parse_using(parser *p)
             next(p);
         else
             diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_USING_NESTING,
-                    "ILLEGAL USING-ENDUSING NESTING");
+                    planc_message_text(PLANC_D_USING_NESTING));
     }
     while (scopes-- > 0)
         pop_scope(p);
@@ -3851,7 +3851,7 @@ static fe_node *parse_statement(parser *p)
     if (is_word(p, "ENDUSING")) {
         /* an ENDUSING that ends no USING: a warning, and nothing else (probe USE04) */
         diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_USING_NESTING,
-                "ILLEGAL USING-ENDUSING NESTING");
+                planc_message_text(PLANC_D_USING_NESTING));
         next(p);
         return NULL;
     }
@@ -3941,7 +3941,7 @@ static fe_node *parse_statement(parser *p)
                   * measured operator, +, is taken here. */
                  (sel->kind == N_BINARY && sel->op == PLANC_OP_PLUS &&
                   class_of(sel->type) == C_INT)))
-                diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE, "OUT OF RANGE");
+                diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE, planc_message_text(PLANC_D_OUT_OF_RANGE));
             else if (sel && sel->type && sel->type->kind == TY_INTEGER &&
                      sel->type->has_range && sel->type->range_known)
             {
@@ -3975,7 +3975,7 @@ static fe_node *parse_statement(parser *p)
                 if (!p->failed)
                     check_incase(p, arm, sc, in);
                 if (!p->failed && check_members(p, arm, 0, in, all, limit)) {
-                    error_text(p, in, PLANC_D_INCASE_INVALID, "INCASE CONTAINS INVALID VALUE");
+                    error_text(p, in, PLANC_D_INCASE_INVALID, planc_message_text(PLANC_D_INCASE_INVALID));
                     if (p->list_nest > 0) {
                         /* In a list inside IF, FOR, DO and the like the CASE is given up at
                          * once and the first value of the INCASE is left: the list ends there,
@@ -4043,7 +4043,7 @@ static fe_node *parse_statement(parser *p)
                 /* no ELSE, and not every value of the selector has its INCASE (probes
                  * TYP11, TYP16, TYP18; an integer selector gets no such warning) */
                 diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_REQUIRE_ELSE,
-                        "REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS");
+                        planc_message_text(PLANC_D_REQUIRE_ELSE));
             if (broken && is_kw(p, PLANC_KW_ENDCASE)) {
                 p->failed = 0;
                 error_syntax(p);
@@ -4076,7 +4076,7 @@ static fe_node *parse_statement(parser *p)
                 /* FOR over the members of a set IN REVERSE: the warning NOT IMPLEMENTED at
                  * the FOR, and the real compiler writes the loop forward (probe
                  * tests/oracle/be FS02 lines 15 and 23; the lowering ignores REVERSE there) */
-                diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_NOT_IMPLEMENTED, "NOT IMPLEMENTED");
+                diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_NOT_IMPLEMENTED, planc_message_text(PLANC_D_NOT_IMPLEMENTED));
             if (!p->failed && check_for(p, n, in_tok)) {
                 /* after the error the rest of the line is not read: the ENDFOR on it
                  * is lost, and the FOR is closed by whatever closes it later (probes
@@ -4283,7 +4283,7 @@ static fe_node *parse_statement(parser *p)
                      (e->kind == N_UNARY && e->op != PLANC_OP_MINUS);
         if (!stores)
             diag_at(p, &p->t[n->tok], PLANC_SEV_WARNING, PLANC_D_NO_STORE,
-                    "EXPRESSION DOES NOT STORE A VALUE");
+                    planc_message_text(PLANC_D_NO_STORE));
     }
     return n;
 }
@@ -4669,7 +4669,7 @@ static fe_node *parse_statements(parser *p)
         if (ends_block(p)) {
             if (main_body && !has_stack && is_kw(p, PLANC_KW_ENDROUTINE)) {
                 diag_at(p, tk(p), PLANC_SEV_ERROR, PLANC_D_INISTACK_MISSING,
-                        "INISTACK INVOCATION MISSING");
+                        planc_message_text(PLANC_D_INISTACK_MISSING));
                 p->module_broken = 1;
             }
             break;
@@ -4751,7 +4751,7 @@ static fe_node *parse_statements(parser *p)
                      * catcher skips the statement to its end (probe INI07: the IF of line 5
                      * is gone, so its ENDIF is alone) */
                     diag_at(p, t, PLANC_SEV_ERROR, PLANC_D_INISTACK_MISSING,
-                            "INISTACK INVOCATION MISSING");
+                            planc_message_text(PLANC_D_INISTACK_MISSING));
                     if (is_body) {
                         if (catcher_skip(p, 1)) {
                             p->escape = 1;
@@ -4900,7 +4900,7 @@ static int misplaced_value(parser *p)
     if (e->kind == N_STORE || e->kind == N_CHANGE || e->kind == N_CALL || e->kind == N_ERROR ||
         (e->kind == N_UNARY && e->op != PLANC_OP_MINUS))
         return 0;
-    diag_at(p, first, PLANC_SEV_WARNING, PLANC_D_NO_STORE, "EXPRESSION DOES NOT STORE A VALUE");
+    diag_at(p, first, PLANC_SEV_WARNING, PLANC_D_NO_STORE, planc_message_text(PLANC_D_NO_STORE));
     return is_punct(p, ')') || tk(p)->kind == PLANC_TOK_IDENT;
 }
 
@@ -5254,7 +5254,7 @@ static void parse_module(parser *p, fe_node *parent)
          * ILLEGAL MODULE TERMINATION belongs to the $EXIT (below). Summary line: not built. */
     } else if (!accept_kw(p, PLANC_KW_ENDMODULE)) {    /* M-041 */
         p->failed = 0;
-        error_text(p, tk(p), PLANC_D_MODULE_END, "ILLEGAL MODULE TERMINATION");
+        error_text(p, tk(p), PLANC_D_MODULE_END, planc_message_text(PLANC_D_MODULE_END));
     } else if (sym_index >= 0) {
         fe_symrec *sr = &p->res->symrecs[sym_index];
         uint32_t end = prev_token_end(p, sr->info.file);
