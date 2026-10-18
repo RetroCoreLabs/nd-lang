@@ -1249,8 +1249,8 @@ char *nd500_size_jumps(const char *text, size_t len, size_t *out_len, char *err,
 /* The type long in the signature of nd500_text_labels is kept: tests/bytes and tests/unit read
  * it (jumps.h). The offsets are int64_t inside. */
 int nd500_text_labels(const char *text, size_t len,
-                      void (*label)(void *ctx, const char *name, size_t name_len, long offset),
-                      void *ctx, long *text_size, char *err, size_t errcap)
+                      void (*label)(void *ctx, const char *name, size_t name_len, int64_t offset),
+                      void *ctx, int64_t *text_size, char *err, size_t errcap)
 {
     report r;
     items list;
@@ -1270,7 +1270,7 @@ int nd500_text_labels(const char *text, size_t len,
         item *it = &list.v[i];
         if (it->kind == K_LABEL && label)
         {
-            label(ctx, it->label.p, it->label.n, (long)at);
+            label(ctx, it->label.p, it->label.n, (int64_t)at);
         }
         else if (it->kind == K_CODE)
         {
@@ -1304,7 +1304,7 @@ int nd500_text_labels(const char *text, size_t len,
     free(list.v);
     if (text_size)
     {
-        *text_size = (long)at;
+        *text_size = (int64_t)at;
     }
     return 0;
 }

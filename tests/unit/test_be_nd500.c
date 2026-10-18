@@ -1386,7 +1386,7 @@ static void t_pointer_stored_through_pointer(void)
  * (nd500_emit_test_limits), expects no text and the message, and then compiles the same
  * source with the limits as they are. No probe and no corpus program reaches a limit. */
 static void limit_case(const char *name, const char *src, int temps, int indexed, int depth,
-                       int registers, long allocs, const char *want, const char *line)
+                       int registers, int64_t allocs, const char *want, const char *line)
 {
     char *as;
     nd500_emit_test_limits(temps, indexed, depth, registers, allocs);

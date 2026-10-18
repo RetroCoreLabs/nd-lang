@@ -5,6 +5,7 @@
 #define PLANC_BE_ND500_JUMPS_H
 
 #include <stddef.h>
+#include <stdint.h>
 
 /**
  * @brief Gives the finished assembly text of a file (all its modules) back with a size
@@ -42,7 +43,7 @@ char *nd500_size_jumps(const char *text, size_t len, size_t *out_len, char *err,
  * @return 0, or -1 with the reason in `err`.
  */
 int nd500_text_labels(const char *text, size_t len,
-                      void (*label)(void *ctx, const char *name, size_t name_len, long offset),
-                      void *ctx, long *text_size, char *err, size_t errcap);
+                      void (*label)(void *ctx, const char *name, size_t name_len, int64_t offset),
+                      void *ctx, int64_t *text_size, char *err, size_t errcap);
 
 #endif /* PLANC_BE_ND500_JUMPS_H */

@@ -158,7 +158,7 @@ typedef struct
     char first[200];
 } check;
 
-static void one_label(void *ctx, const char *name, size_t name_len, long offset)
+static void one_label(void *ctx, const char *name, size_t name_len, int64_t offset)
 {
     check *c = ctx;
     size_t i;
@@ -208,7 +208,7 @@ static int one_probe(const char *probe)
     size_t len = 0;
     symbols table;
     check c;
-    long size = 0;
+    int64_t size = 0;
 
     name = name ? name + 1 : probe;
     snprintf(src, sizeof src, "%s/%s.PLNC", BYTES_PROBE_DIR, probe);

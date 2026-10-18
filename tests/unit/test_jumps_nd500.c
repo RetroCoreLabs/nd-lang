@@ -287,11 +287,11 @@ static void t_refuses_what_it_cannot_size(void)
 
 typedef struct
 {
-    long l1;
-    long l2;
+    int64_t l1;
+    int64_t l2;
 } seen;
 
-static void note(void *ctx, const char *name, size_t n, long offset)
+static void note(void *ctx, const char *name, size_t n, int64_t offset)
 {
     seen *s = ctx;
     if (n == 2 && name[0] == 'L' && name[1] == '1')
@@ -311,7 +311,7 @@ static void note(void *ctx, const char *name, size_t n, long offset)
 static void t_lengths_of_known_lines(void)
 {
     seen s = {-1, -1};
-    long size = -1;
+    int64_t size = -1;
     char why[400];
 
     start();
