@@ -923,13 +923,18 @@ test `bytes_nd500_lengths` holds the instruction lengths the pass counts against
   `real-compiler-faults.md` 2.22): PLANC-500 G writes the two-byte form with the distance modulo 65536 and no
   message, so the program jumps to a wrong place. **Forward** (an `IF` over a long body, `IF .. ELSE`):
   built, the object is the real one (`MJ01`, `MJ02`, `MJ04`; `MJ01` runs, the other two stop in the real run
-  too). **Backward** (a `FOR` loop with a long body `MJ03`, `IF .. THEN GO` back `MJ05`, `GO` back `MJ06`):
-  refused by name in `jumps.c` ("not compiled yet: a jump back over more than 32768 bytes"), lines `refused` in
-  `tests/bytes/DOMAINS`. Cause: `nd500-as` writes opcode `BF` for a `loopi` back over more than 32768 bytes where
-  the real compiler writes `E1`, and ends with a fault of its own (segmentation fault, no message) for `go L:h`
-  back over more than 32768 bytes. Closing it needs a change in `nd500-as` (not in this repository) or a raw
-  byte form in the assembler text; neither was done. Exactly 32768 back is written right by `nd500-as`
-  (`go L1:h`, measured); where the real compiler's behaviour changes at 32767/32768 is not measured.
+  too). **Backward** (a `FOR` loop with a long body `MJ03`, `IF .. THEN GO` back `MJ05`, `GO` back `MJ06`, a loop
+  variable in the frame `MJ07`, `FOR .. REVERSE` `MJ08`): built 2026-10-19, the objects and the whole domains are the
+  real ones. `nd500-as` writes opcode `BF` for a `loopi` back over more than 32768 bytes where the real compiler writes
+  `E1`, and ends with a fault of its own (segmentation fault, no message) for `go L:h` back over that; so
+  `jumps.c` (`raw_jump`) writes such a jump as `.byte` lines (and a `.long` for the address of a data symbol) with the
+  low 16 bits of the distance. The raw form is the same object as the instruction wherever `nd500-as` can write the
+  instruction (checked by cmp at a distance of -3003 for `go`, `loopi`, `loopd` in BY, H and W, the loop variable as a
+  data symbol, a symbol plus a number, `b.n` in all three displacement forms, a constant of -32 to 31). Still refused
+  by name: `if C go` back over more than 32768 bytes (the opcodes of the conditions in the two-byte form were not
+  assembled for this), and a loop variable or constant of another form. No probe has either. Exactly 32768 back is
+  written right by `nd500-as` (`go L1:h`, measured); where the real compiler's behaviour changes at 32767/32768 is
+  not measured.
 - (`HST02` and `HST05` stood here unsorted. `HST02` matches now; `HST05` is a shift count,
   C10.)
 - `nd500-as` ends with a fault of its own (no message, no object) when a `:b` distance does not
@@ -3672,11 +3677,14 @@ component's, the first byte that starts at or behind the component's first bit: 
 K = offset of the pack word + ceil(s / 8), s the first bit counted from the top of the pack word
 (`real-compiler-faults.md` 2.23). 31 one-bit positions (`PKM10`) and six widths (`PKM11`) fit. Not in `e2e_host`: the
 host program cannot pass such an address.
-**Refused by name, found by the same probes:** a component as the NUMBER of the call (`PKM09`: the real compiler
-passes `IND(B.24B)` as the number, the front end stops at "MONITOR_CALL with a number that is neither a constant nor an
-INTEGER data-element"); an element of a `BOOLEAN ARRAY PACKED` (`PKM03`: PLANC-500 G itself ends with
+**Also built (2026-10-19, `docs/measurements/nd500-d9b-d13b-2026-10-19.md`):** a component as the NUMBER of the call
+(`PKM09`: `BY2 LADDR R.1B; W2 =: B.24B`, then `IND(B.24B)` as the number in the CALL), and a component of an element
+whose index is worked out (`PKM12` `va(n+1).pc`, `PKM13` `va(n).pc`: the index takes its register first, then the
+address register). Objects and whole domains equal to the real ones.
+**Refused by name:** an element of a `BOOLEAN ARRAY PACKED` (`PKM03`: PLANC-500 G itself ends with
 `ND 500 TRAP NO. 00000007633B` twice and no summary line, so there is no object to copy; the probe has its `.diag`
-and no golden object, and is not in MANIFEST); a component of an element whose index is worked out (not measured).
+and no golden object, and is not in MANIFEST). Other widths of a component as the NUMBER, and a component as the
+number of an element whose index is worked out, were not measured.
 
 ### PD6 - A relation between sets of which one side is worked out first: the words of the operands (OPEN, found 2026-10-18 by PLAN.md D12)
 

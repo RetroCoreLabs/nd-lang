@@ -6979,7 +6979,12 @@ static void lower_monitor_call(lowerer *lw, const fe_node *call)
     {
         return;
     }
-    if (num->kind == IRX_CONST)
+    if (num->kind == IRX_BITFIELD)
+    {
+        /* a component of some bits of a RECORD PACKED: kept as it is; the back end passes
+         * its address like that of a parameter of this kind (probe PKM09) */
+    }
+    else if (num->kind == IRX_CONST)
     {
         num->size = 4;
     }

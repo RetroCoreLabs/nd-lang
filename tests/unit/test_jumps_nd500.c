@@ -22,7 +22,7 @@
 #include "jumps.h"
 #include "ptest.h"
 
-static char text[20000];
+static char text[160000];
 static size_t used;
 
 static void put(const char *fmt, ...)
@@ -333,6 +333,65 @@ static void t_lengths_of_known_lines(void)
     CHECK_INT(size, 7 + 6 + 2 + 3 + 4 + 6 + 6 + 2 + 3 + 8);
 }
 
+/* A jump back over more than 32768 bytes is written as its bytes (raw_jump): the low 16
+ * bits of the distance, from the first byte of the instruction. 5000 lines of 7 bytes
+ * (w move $5,d_B) lie between the label and the jump: distance -35000 = 0x7748 modulo
+ * 65536. The loop forms are those of the probes MJ03 (data symbol), MJ07 (b.n) and MJ08
+ * (loopd); the real objects of those are in tests/bytes. */
+static void far_back(const char *jump, const char *want_bytes)
+{
+    char *out;
+    int i;
+    seen s = {-1, -1};
+    int64_t size = -1;
+    char why[400];
+
+    start();
+    put("L1:\n");
+    for (i = 0; i < 5000; i++)
+    {
+        put("        w move $5,d_B\n");
+    }
+    put("        %s\n        ret\n", jump);
+    out = sized();
+    CHECK(out != NULL && strstr(out, want_bytes) != NULL);
+    if (out)
+    {
+        /* the sized text still has the length it had: .byte and .long are counted */
+        CHECK_INT(nd500_text_labels(out, strlen(out), note, &s, &size, why, sizeof why), 0);
+        CHECK_INT(s.l1, 0);
+    }
+    free(out);
+}
+
+static void t_far_back_is_written_as_bytes(void)
+{
+    far_back("go L1", "        .byte 0xc1,0x77,0x48\n");
+    far_back("w loopi d_A,$2,L1",
+             "        .byte 0xe1,0xc4\n        .long d_A\n        .byte 0x02,0x77,0x48\n");
+    far_back("w loopd d_A+4,$1,L1",
+             "        .byte 0xfd,0x2a,0xc4\n        .long d_A+4\n        .byte 0x01,0x77,0x48\n");
+    far_back("w loopi b.52,$2,L1", "        .byte 0xe1,0x4d,0x02,0x77,0x48\n");
+    far_back("w loopi b.300,$-5,L1", "        .byte 0xe1,0xc2,0x01,0x2c,0x3b,0x77,0x48\n");
+    far_back("by loopi b.41,$2,L1", "        .byte 0xfd,0x1e,0xc1,0x29,0x02,0x77,0x48\n");
+}
+
+/* A far jump of a form whose bytes are not known stops the compile by name. */
+static void t_far_back_refuses_unknown_forms(void)
+{
+    char why[400];
+    int i;
+    start();
+    put("L1:\n");
+    for (i = 0; i < 5000; i++)
+    {
+        put("        w move $5,d_B\n");
+    }
+    put("        if >< go L1\n        ret\n");
+    CHECK(nd500_size_jumps(text, used, NULL, why, sizeof why) == NULL);
+    CHECK(strstr(why, "not compiled yet: a jump back over more than 32768 bytes") != NULL);
+}
+
 const ptest_case jumps_nd500_cases[] = {
     {"jumps_nd500.forward_limit", t_forward_limit},
     {"jumps_nd500.backward_limit", t_backward_limit},
@@ -342,4 +401,6 @@ const ptest_case jumps_nd500_cases[] = {
     {"jumps_nd500.do_while", t_do_while},
     {"jumps_nd500.refuses_what_it_cannot_size", t_refuses_what_it_cannot_size},
     {"jumps_nd500.lengths_of_known_lines", t_lengths_of_known_lines},
+    {"jumps_nd500.far_back_is_written_as_bytes", t_far_back_is_written_as_bytes},
+    {"jumps_nd500.far_back_refuses_unknown_forms", t_far_back_refuses_unknown_forms},
     {NULL, NULL}};

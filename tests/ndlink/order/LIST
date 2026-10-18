@@ -290,6 +290,8 @@ MJ03 mon+planc MJ03
 MJ04 mon+planc MJ04
 MJ05 mon+planc MJ05
 MJ06 mon+planc MJ06
+MJ07 mon+planc MJ07
+MJ08 mon+planc MJ08
 PKV01 mon+planc PKV01
 PKV02 mon+planc PKV02
 PKV03 mon+planc PKV03
@@ -338,6 +340,8 @@ PKM08 mon+planc PKM08
 PKM10 mon+planc PKM10
 PKM11 mon+planc PKM11
 PKM09 mon+planc PKM09
+PKM12 mon+planc PKM12
+PKM13 mon+planc PKM13
 SA01 mon+planc SA01
 SA02 mon+planc SA02
 SA03 mon+planc SA03

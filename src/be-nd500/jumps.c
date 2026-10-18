@@ -91,8 +91,8 @@
  *     a byte that differs from the real compiler.
  *   - A jump longer than 32767 bytes cannot be written in the two-byte form. The real
  *     compiler writes the distance modulo 65536 (probes MJ01 to MJ06). Forward, this
- *     pass leaves the jump to nd500-as, which does the same; backward it stops with a
- *     message, see place().
+ *     pass leaves the jump to nd500-as, which does the same; backward (below -32768)
+ *     nd500-as cannot write it and the pass writes the bytes itself, see raw_jump().
  *   - Only the size of a jump is chosen here. Nothing in this file changes what an
  *     instruction does; a wrong choice could only make the assembler fail (nd500-as
  *     ends with a fault of its own when a ":b" distance does not fit - measured with
@@ -690,6 +690,8 @@ typedef struct
     char suffix;      /* K_JUMP: the size that stands in the text: b, h, w or 0 */
     int is_go;        /* K_JUMP: a plain GO (the only jump with a four-byte form) */
     int is_short;     /* K_JUMP: what decide() chose */
+    int raw;          /* K_JUMP: written as bytes, see raw_jump() */
+    int64_t dist;     /* K_JUMP: the distance, from the first byte of the jump */
     int64_t at;       /* offset in the text part */
 } item;
 
@@ -998,6 +1000,19 @@ static int scan(const char *text, size_t len, items *out, report *r)
             {
                 in_text = 0;
             }
+            else if (in_text && (is(d, ".byte") || is(d, ".long")))
+            {
+                /* the bytes of a jump that raw_jump() wrote: one byte per value, four per
+                 * .long */
+                span op;
+                int64_t count = 0;
+                while (next_operand(&rest, &op))
+                {
+                    count++;
+                }
+                it->kind = K_CODE;
+                it->size = count * (is(d, ".long") ? 4 : 1);
+            }
             else if (in_text && !is(d, ".globl"))
             {
                 fail(r, line, n,
@@ -1142,6 +1157,141 @@ static void decide(items *list)
     }
 }
 
+/*
+ * A JUMP BACK OVER MORE THAN 32768 BYTES, WRITTEN AS ITS BYTES
+ *
+ * Rule: the instruction is written as .byte lines (and a .long for the address of a
+ *   data symbol), with the distance modulo 65536 in the last two bytes - the bytes
+ *   PLANC-500 G writes (docs/real-compiler-faults.md 2.22). The distance counts from the
+ *   first byte of the instruction.
+ *     go L              C1, distance
+ *     TY loopi a,k,L    opcode, a, k, distance;  TY loopd the same
+ *   opcode of loopi / loopd: BY FD 1E / FD 28, H FD 1F / FD 29, W E1 / FD 2A
+ *   a  (the loop variable)
+ *       NAME, NAME+n   C4, then the 4-byte address (a .long, so that the address keeps
+ *                      its relocation)
+ *       b.n            n a multiple of 4, 0..252:  40 + n/4;  other n up to 255: C1, n;
+ *                      256..65535: C2 and two bytes
+ *   k  $k, -32..31     one byte, k modulo 64
+ * Evidence: "go L1:h" and ".byte 0xc1,hi,lo" give the same object at a distance that
+ *   nd500-as can write (cmp, 2026-10-19); the loop opcodes and operand bytes were read
+ *   from objects assembled by nd500-as with every combination above; the real objects of
+ *   the probes MJ03 (W LOOPI, data symbol), MJ05 and MJ06 (GO) are matched byte for byte
+ *   by tests/bytes (docs/measurements/nd500-d9b-d13b-2026-10-19.md).
+ * Limit: "if C go" back and a loop variable or constant of another form return -1; the
+ *   caller stops the compile by name. The result has to be the same size as the jump.
+ */
+static int raw_jump(const item *it, int64_t d, char *buf, size_t cap)
+{
+    static const char *const op_i[] = {"0xfd,0x1e", "0xfd,0x1f", "0xe1"};
+    static const char *const op_d[] = {"0xfd,0x28", "0xfd,0x29", "0xfd,0x2a"};
+    span rest = trim(it->line, it->label_end);
+    span w0 = word(&rest);
+    unsigned dist = (unsigned)((uint64_t)d & 0xFFFFu);
+    span w1;
+    span a;
+    span k;
+    span lab;
+    span tail;
+    const char *opc;
+    char first[64];
+    char tailb[32];
+    char name[96];
+    int64_t v;
+    int t;
+    int reg;
+    int n;
+
+    if (is(w0, "go"))
+    {
+        n = snprintf(buf, cap, "        .byte 0xc1,0x%02x,0x%02x", dist >> 8, dist & 0xFFu);
+        return n > 0 && (size_t)n < cap ? 0 : -1;
+    }
+    t = data_type(w0, &reg);
+    if (t < 1 || reg)
+    {
+        return -1;
+    }
+    w1 = word(&rest);
+    if (is(w1, "loopi"))
+    {
+        opc = op_i[t - 1];
+    }
+    else if (is(w1, "loopd"))
+    {
+        opc = op_d[t - 1];
+    }
+    else
+    {
+        return -1;
+    }
+    if (!next_operand(&rest, &a) || !next_operand(&rest, &k) || !next_operand(&rest, &lab) ||
+        next_operand(&rest, &tail))
+    {
+        return -1;
+    }
+    /* the constant: -32..31 in one byte */
+    if (k.n < 2 || k.p[0] != '$' || number(trim(k.p + 1, k.n - 1), &v) != k.n - 1 || v < -32 ||
+        v > 31)
+    {
+        return -1;
+    }
+    snprintf(tailb, sizeof tailb, "0x%02x,0x%02x,0x%02x", (unsigned)(v & 0x3F), dist >> 8,
+             dist & 0xFFu);
+    name[0] = 0;
+    first[0] = 0;
+    if (a.n > 2 && a.p[0] == 'b' && a.p[1] == '.')
+    {
+        span nn = trim(a.p + 2, a.n - 2);
+        if (number(nn, &v) != nn.n || v < 0 || v > 65535)
+        {
+            return -1;
+        }
+        if (v <= 252 && v % 4 == 0)
+        {
+            snprintf(first, sizeof first, "0x%02x", (unsigned)(0x40 + (v / 4)));
+        }
+        else if (v <= 255)
+        {
+            snprintf(first, sizeof first, "0xc1,0x%02x", (unsigned)v);
+        }
+        else
+        {
+            snprintf(first, sizeof first, "0xc2,0x%02x,0x%02x", (unsigned)(v >> 8),
+                     (unsigned)(v & 0xFF));
+        }
+        n = snprintf(buf, cap, "        .byte %s,%s,%s", opc, first, tailb);
+        return n > 0 && (size_t)n < cap ? 0 : -1;
+    }
+    /* NAME, NAME+n, NAME-n: an address with a relocation */
+    if (a.n && name_start(a.p[0]) && a.n < sizeof name &&
+        !(a.n == 2 && a.p[0] == 'r' && a.p[1] >= '1' && a.p[1] <= '4'))
+    {
+        size_t q;
+        for (q = 1; q < a.n && name_char(a.p[q]); q++)
+            ;
+        if (q < a.n)
+        {
+            span nn;
+            if (a.p[q] != '+' && a.p[q] != '-')
+            {
+                return -1;
+            }
+            nn = trim(a.p + q + 1, a.n - q - 1);
+            if (!nn.n || number(nn, &v) != nn.n || v < 0)
+            {
+                return -1;
+            }
+        }
+        memcpy(name, a.p, a.n);
+        name[a.n] = 0;
+        n = snprintf(buf, cap, "        .byte %s,0xc4\n        .long %s\n        .byte %s", opc,
+                     name, tailb);
+        return n > 0 && (size_t)n < cap ? 0 : -1;
+    }
+    return -1;
+}
+
 /* Gives every line of the text part its final offset and checks that every jump can be
  * written in the form chosen for it. */
 static int place(items *list, report *r)
@@ -1198,18 +1348,25 @@ static int place(items *list, report *r)
          * Evidence: probes be/MJ01, MJ02, MJ04: the real object has "ADI,2 DATA (#DCLC)+
          *   146644B" (52644) for the IF over a body of that length, and the program run
          *   traps at 0x07FFCDCA; nd500-as writes the same low 16 bits for ":h".
-         * Limit: a BACKWARD jump below -32768 is refused below. The real compiler writes
-         *   the same low 16 bits with the right opcode (probes MJ03 LOOPI E1, MJ05 and
-         *   MJ06 a GO with a two-byte distance), but nd500-as does not: it writes the
-         *   opcode of another form for LOOPI (BF) and ends with a fault of its own for
-         *   GO (measured 2026-10-18 with "go L1:h" over 32770 bytes back). BUGS.md C7.
+         * A BACKWARD jump below -32768: nd500-as cannot write it (it writes opcode BF for
+         *   a W LOOPI, where the real compiler writes E1, and ends with a fault of its
+         *   own for "go L:h", measured 2026-10-18 with 32770 bytes back). The jump is
+         *   written as its bytes instead, with the low 16 bits of the distance, see
+         *   raw_jump(). A form that raw_jump() does not know stops the compiler by name.
          */
         if (d < -32768)
         {
-            fail(r, v[i].line, v[i].line_len,
-                 "not compiled yet: a jump back over more than 32768 bytes (the real compiler "
-                 "writes a distance that wraps; nd500-as cannot write that form, BUGS.md C7)");
-            return -1;
+            char probe[256];
+            if (raw_jump(&v[i], d, probe, sizeof probe) != 0)
+            {
+                fail(r, v[i].line, v[i].line_len,
+                     "not compiled yet: a jump back over more than 32768 bytes of this form "
+                     "(the real compiler writes the distance modulo 65536; nd500-as cannot "
+                     "write that form, and the bytes of this form are not known, BUGS.md C7)");
+                return -1;
+            }
+            v[i].raw = 1;
+            v[i].dist = d;
         }
     }
     return 0;
@@ -1221,6 +1378,7 @@ char *nd500_size_jumps(const char *text, size_t len, size_t *out_len, char *err,
     items list;
     char *out = NULL;
     size_t used = 0;
+    size_t raws = 0;
     size_t i;
 
     r.err = err;
@@ -1232,7 +1390,11 @@ char *nd500_size_jumps(const char *text, size_t len, size_t *out_len, char *err,
         return NULL;
     }
     /* every line as it stood; a jump up to the end of its label, then the size */
-    out = malloc(len + (3 * list.n) + 1);
+    for (i = 0; i < list.n; i++)
+    {
+        raws += list.v[i].raw;
+    }
+    out = malloc(len + (3 * list.n) + (256 * raws) + 1);
     if (!out)
     {
         fail(&r, NULL, 0, "out of memory");
@@ -1242,7 +1404,17 @@ char *nd500_size_jumps(const char *text, size_t len, size_t *out_len, char *err,
     for (i = 0; i < list.n; i++)
     {
         const item *it = &list.v[i];
-        if (it->kind == K_JUMP)
+        if (it->kind == K_JUMP && it->raw)
+        {
+            /* the bytes of a jump nd500-as cannot write (raw_jump) */
+            char raw[256];
+            size_t rn;
+            raw_jump(it, it->dist, raw, sizeof raw);
+            rn = strlen(raw);
+            memcpy(out + used, raw, rn);
+            used += rn;
+        }
+        else if (it->kind == K_JUMP)
         {
             memcpy(out + used, it->line, it->label_end);
             used += it->label_end;
