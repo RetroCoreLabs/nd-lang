@@ -30,6 +30,18 @@
           ".SYMB"
         ],
         "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "mac",
+        "aliases": [
+          "MAC",
+          "mac"
+        ],
+        "extensions": [
+          ".mac",
+          ".MAC"
+        ],
+        "configuration": "./language-configuration.json"
       }
     ],
     "grammars": [
@@ -37,6 +49,11 @@
         "language": "npl",
         "scopeName": "source.npl",
         "path": "./syntaxes/npl.tmLanguage.json"
+      },
+      {
+        "language": "mac",
+        "scopeName": "source.mac",
+        "path": "./syntaxes/mac.tmLanguage.json"
       }
     ],
     "configuration": {

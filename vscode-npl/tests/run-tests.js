@@ -64,6 +64,11 @@ function check(cond, text) {
     check(r.status === 0, 'the colouring grammar differs from the compiler tokens: ' + (r.stdout || '') + (r.stderr || ''));
 }
 
+{
+    const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'gen-mac-grammar.js'), '--mac', mac, '--check'], { encoding: 'utf8' });
+    check(r.status === 0, 'the word rules of the MAC grammar are not what mac --grammar says: ' + (r.stdout || '') + (r.stderr || ''));
+}
+
 // ---- the compiler's own records of a file ----------------------------------------------------------------------------
 function compilerMessages(file) {
     const out = path.join(require('os').tmpdir(), 'npl-ext-test.diag');

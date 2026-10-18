@@ -115,6 +115,8 @@ find_program(NODE_EXECUTABLE node)
 if(NODE_EXECUTABLE)
     add_test(NAME npl_grammar
              COMMAND ${NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/vscode-npl/scripts/gen-grammar.js --npl $<TARGET_FILE:npl> --check)
+    add_test(NAME mac_grammar
+             COMMAND ${NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/vscode-npl/scripts/gen-mac-grammar.js --mac $<TARGET_FILE:mac> --check)
 else()
     message(STATUS "node not found: the test npl_grammar is NOT RUN")
 endif()

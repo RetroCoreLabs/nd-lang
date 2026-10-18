@@ -82,6 +82,14 @@ package that needs `npl` on the PATH.
   compiler's lexer gives the same text (`npl --tokens`): 1368 probes, 23758 tokens. Four known differences are kept in
   `tests/grammar-test.js` with the reason for each.
 
+## MAC files
+
+The language `mac` (extensions `.mac`, `.MAC`) colours the MAC text that `npl` writes and the assembler reads. The mnemonics (memory
+reference, 8 bit jump, argument instruction), the permanent symbols and the `)` commands in `syntaxes/mac.tmLanguage.json` are written by
+`scripts/gen-mac-grammar.js` from `mac --grammar`, the assembler's own tables (`node scripts/gen-mac-grammar.js --mac PATH [--check]`; the
+ctest `mac_grammar` runs the check). An unknown `)` command is marked as illegal. A name of MAC is significant to its last five
+characters, so a long name that ends in a permanent symbol is not coloured as that symbol.
+
 ## What the grammar is written from
 
 Only `docs/npl/language.md`, `docs/npl/text-format.md` and the function `lex_source` in

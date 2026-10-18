@@ -53,11 +53,13 @@ async function main() {
             createOnigString: (s) => new oniguruma.OnigString(s),
         }),
         loadGrammar: async (scope) => {
-            if (scope !== 'source.npl') return null;
-            return vsctm.parseRawGrammar(fs.readFileSync(path.join(__dirname, '..', 'syntaxes', 'npl.tmLanguage.json'), 'utf8'), 'npl.tmLanguage.json');
+            const file = scope === 'source.npl' ? 'npl.tmLanguage.json' : scope === 'source.mac' ? 'mac.tmLanguage.json' : null;
+            if (file === null) return null;
+            return vsctm.parseRawGrammar(fs.readFileSync(path.join(__dirname, '..', 'syntaxes', file), 'utf8'), file);
         },
     });
     const grammar = await registry.loadGrammar('source.npl');
+    const macProblems = await macGrammar(registry, vsctm);
     const npl = findNpl();
     const list = process.argv.includes('--list');
     const names = fs.readdirSync(probes).filter((n) => n.endsWith('.npl')).sort();
@@ -106,7 +108,36 @@ async function main() {
     console.log(files + ' probes, ' + tokensChecked + ' tokens compared with the compiler (' + known + ' known differences kept)');
     for (const [k, v] of bad) console.log('  ' + k + ': ' + v + ' coloured differently from the compiler');
     if (list) for (const s of shown) console.log('  ' + s);
-    return [...bad.values()].reduce((a, b) => a + b, 0);
+    return [...bad.values()].reduce((a, b) => a + b, 0) + macProblems;
+}
+
+// The MAC grammar (syntaxes/mac.tmLanguage.json, words from mac --grammar): a few lines and the scope each part must have.
+async function macGrammar(registry, vsctm) {
+    const g = await registry.loadGrammar('source.mac');
+    const cases = [
+        ['LDA I (V   % a comment', [['LDA', 'keyword.other.mnemonic.memory-reference.mac'], ['% a comment', 'comment.line.percentage.mac']]],
+        ['JAF ,0001', [['JAF', 'keyword.other.mnemonic.jump.mac']]],
+        ['SAA 12', [['SAA', 'keyword.other.mnemonic.argument.mac'], ['12', 'constant.numeric.mac']]],
+        ['COPY SA DA AD1', [['COPY', 'support.constant.permanent-symbol.mac'], ['AD1', 'support.constant.permanent-symbol.mac']]],
+        [')FILL', [[')FILL', 'meta.preprocessor.mac']]],
+        [')NOSUCH', [[')NOSUCH', 'invalid.illegal.command.mac']]],
+        ['L1=*', [['L1', 'entity.name.function.label.mac']]],
+        ['RBLOAD', [['RBLOAD', 'variable.other.mac']]],
+    ];
+    let bad = 0;
+    for (const [line, wants] of cases) {
+        const r = g.tokenizeLine(line, vsctm.INITIAL);
+        for (const [text, scope] of wants) {
+            const at = line.indexOf(text);
+            const tok = r.tokens.find((t) => t.startIndex <= at && at < t.endIndex);
+            if (!tok || !tok.scopes.some((x) => x === scope)) {
+                bad++;
+                console.log('  MAC grammar: ' + text + ' in "' + line + '" should be ' + scope + ', is ' + (tok ? tok.scopes.slice(1).join(' ') : 'nothing'));
+            }
+        }
+    }
+    console.log('MAC grammar: ' + cases.length + ' lines coloured, ' + bad + ' wrong');
+    return bad;
 }
 
 main().then((n) => process.exit(n ? 1 : 0), (e) => { console.log('FAIL ' + e.message); process.exit(1); });
