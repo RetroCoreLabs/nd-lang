@@ -232,7 +232,7 @@ typedef struct
  *   indexed operands of one statement, CASE statements inside each other - or the memory
  *   is used up, the compile of the file ends there: one message that names the limit and
  *   the source line, no text is given back, and the driver ends with a non-zero status.
- * Why: these five places printed a message and called abort(), which ends the PROCESS
+ * Why: these six places printed a message and called abort(), which ends the PROCESS
  *   with a signal (exit 134). A compiler that is linked into another program (the unit
  *   tests, the language server) must never do that (BUGS.md C14).
  * How: nd500_emit sets the way back (setjmp) before it starts; limit_hit goes there.
@@ -1981,8 +1981,8 @@ static void emit_unit(emitter *em, const ir_unit *unit)
     }
     else
     {
-        strcpy(em->dp, "d_");
-        strcpy(em->pp, "p_");
+        snprintf(em->dp, sizeof em->dp, "d_");
+        snprintf(em->pp, sizeof em->pp, "p_");
     }
     out(em, "# ND-500 code for PLANC module %s - made by the new PLANC compiler\n", unit->module);
     /* Every name that lies in another module is declared before it is used. nd500-as

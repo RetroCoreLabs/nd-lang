@@ -65,8 +65,7 @@ static value *packed_inner(emitter *em, const ir_expr *p)
     }
     if (rm->npool >= (int)(sizeof rm->pool / sizeof rm->pool[0]))
     {
-        fputs("nd500 back end: too many indexed operands in one statement\n", stderr);
-        abort();
+        limit_hit("too many indexed operands in one statement");
     }
     v = &rm->pool[rm->npool++];
     eval(em, x, v);
