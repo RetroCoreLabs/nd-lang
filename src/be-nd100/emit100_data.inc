@@ -1434,6 +1434,7 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
     int32_t lo;
     int32_t hi;
     int word = -1;
+    int rec_words = 0; /* BYTES inside a record: the words from the record to the BYTES */
     /* an array declared in the routine: its word */
     int local_d = 0;
     int local = 0;
@@ -1477,6 +1478,19 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
         hi = e->hi;
         local = 1;
         local_d = frame_at(em, e->a->value);
+    }
+    else if (e != NULL && e->kind == IRX_ADDR_ARR && e->a && e->a->kind == IRX_VAR && e->a->var &&
+             e->a->var->is_record && !e->a->var->is_array && !e->a->var->external &&
+             e->a->value % 2 == 0)
+    {
+        /* BYTES inside a record of the module as a text or the target of a text move
+         * (DRD5, DR4): the bounds are the declared ones, T := the address of the RECORD and
+         * AAT the words to the BYTES: "'abcde' =: b1.bs" with bs(0:4) one word in is SAA 4 ;
+         * SWAP CLD SA DD ; LDT * ; AAT 1 ; STF ,X 11 */
+        lo = e->lo;
+        hi = e->hi;
+        word = base_word(em, e->a->var, 0);
+        rec_words = (int)(e->a->value / 2);
     }
     else if (e != NULL && e->kind == IRX_ADDR_ARR && e->a && e->a->kind == IRX_VAR && e->a->var &&
              (e->a->value % 2 == 0 || e->a->value < 0 || e->a->var->is_array))
@@ -1529,6 +1543,10 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
     else
     {
         ref(em, "ldt", word);
+        if (rec_words != 0)
+        {
+            insn(em, "aat %d", rec_words);
+        }
     }
     need_x(em);
     insn(em, "stf ,x %d", k);

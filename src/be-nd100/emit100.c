@@ -2673,6 +2673,7 @@ static void statement(emitter *em, const ir_stmt *s)
         /* PT 8: 5UTBY takes the text as three words at X+10: address, 0, highest index */
         const ir_expr *t = s->e2;
         int word;
+        int rec_words = 0; /* BYTES inside a record: the words from the record to them */
         uint32_t high;
         output_head(em, s);
         if (em->why)
@@ -2745,6 +2746,17 @@ static void statement(emitter *em, const ir_stmt *s)
             break;
         }
         else if (t->kind == IRX_ADDR_ARR && t->a && t->a->kind == IRX_VAR && t->a->var &&
+                 t->a->var->is_record && !t->a->var->is_array && !t->a->var->external &&
+                 t->a->value % 2 == 0 && t->lo == 0 && t->hi >= 0)
+        {
+            /* BYTES (0:n) inside a record of the module: "OUTPUT(1,'A5',b1.bs)" is SAA 4 ;
+             * SWAP CLD SA DD ; LDT * (the record) ; AAT 1 ; STF ,X 12 (tests/oracle100
+             * DRD5 525-531, DR4). A lowest index above 0 was not measured. */
+            word = base_word(em, t->a->var, 0);
+            rec_words = (int)(t->a->value / 2);
+            high = (uint32_t)t->hi;
+        }
+        else if (t->kind == IRX_ADDR_ARR && t->a && t->a->kind == IRX_VAR && t->a->var &&
                  t->a->value == 0 && t->lo == 0 && t->hi >= 0)
         {
             /* an imported BYTES the same, with REF at the word: "OUTPUT(1,'A',gbs)" is
@@ -2767,6 +2779,10 @@ static void statement(emitter *em, const ir_stmt *s)
         insn(em, "saa %d", (int)high);
         insn(em, "swap cld sa dd");
         ref(em, "ldt", word);
+        if (rec_words != 0)
+        {
+            insn(em, "aat %d", rec_words);
+        }
         insn(em, "stf ,x %d", X_PARAM + 4);
         ref(em, "jpl i", library(em, "5UTBY"));
         error_exit(em, s->handler);

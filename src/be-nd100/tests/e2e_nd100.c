@@ -118,8 +118,10 @@ static const char *const must[] = {
      * a constant index (AAX), a data-element (LDT, RADD ST DX), a data-element plus or
      * minus a constant (STX, LDT), the constant 0, a value that is worked out, the
      * element as an operand, BYTES (LDT, AAT), BYTES with an odd lowest index, and the
-     * same relation on plain BYTES (DRD1, DRD2, DRD6 to DRD10) */
-    "DRD1", "DRD2", "DRD6", "DRD7", "DRD8", "DRD9", "DRD10",
+     * same relation on plain BYTES (DRD1, DRD2, DRD6 to DRD10); a text moved into BYTES
+     * inside a record and OUTPUT of them (DRD5), and the first measured probe of the lot
+     * with all of it (DR4) */
+    "DR4", "DRD1", "DRD2", "DRD5", "DRD6", "DRD7", "DRD8", "DRD9", "DRD10",
     /* modules (emit100_mod.inc; docs/be-nd100/module-patterns.md), each a program of a
      * main module and a module without a main program, loaded together: EXPORT and
      * IMPORT of INTEGERs, an array, BYTES and routines with every kind of parameter

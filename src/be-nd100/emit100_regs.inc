@@ -257,7 +257,11 @@ static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char 
      * of i (tests/oracle100 XG5, listing 546-550). A store of A through X ("sta ,x") is not
      * on the list: the real compiler loads again behind that one. */
     static const char *const keeps_a[] = {"sta ,b", "stz ,b", "ldt ", "ldx ,b", "sat ", "skp ",
-                                          "copy sa dt", "copy sa dx", "aax ", "sax ", "stz ,x"};
+                                          "copy sa dt", "copy sa dx", "aax ", "sax ", "stz ,x",
+                                          /* AAT adds a number to T and nothing else
+                                           * (ND-06.014.2A); it follows LDT in the address of
+                                           * BYTES inside a record, in front of LBYT and SBYT */
+                                          "aat "};
     static const char *const keeps_t[] = {"sta ,b",
                                           "stz ,b",
                                           "lda ",
@@ -316,7 +320,10 @@ static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char 
                                             * ADDR(s(0)) ...)" is ... STA ,X 6 ; SAT 0 ;
                                             * SHT SHR 1 ; LDA * ; RADD ST DA ; STA ,X 7
                                             * (tests/oracle100 DF1, listing 1001-1006) */
-        "sht "};
+        "sht ",
+        /* AAT changes T alone: the second descriptor of a text move into BYTES inside a
+         * record is LDT * ; AAT 1 ; STF ,X 11 with no second LDX (tests/oracle100 DRD5) */
+        "aat "};
     const ir_var *z = em->z_before;
     const ir_var *p;
     int x = em->x_before;

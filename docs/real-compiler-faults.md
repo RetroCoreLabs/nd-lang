@@ -329,6 +329,15 @@ bits 1 to 8, 2 for 9 to 16, 3 for 17 to 24, 4 for 25 to 30), `PKM11` (widths 2 3
 fault as `ADDR` of such a component (`PKU03`, `BUGS.md` A2). `BUGS.md` PD5. **Ours:** the same address (the objects are the
 real ones).
 
+### 2.24 An array inside a record: the index goes through a word of the stack element, and 0 is stored two ways (ND-100)
+`z1.zc(i + 1)` with `zc` an INTEGER array inside a record is `LDX I i ; AAX 1 ; STX ,B t ; LDT ,B t ; LDX * ; AAX k ; RADD ST DX`:
+the index is worked out in X, saved to a word of the stack element and loaded into T, where `COPY SX DT` is one word and no
+memory access. A plain data-element index goes into T directly (`LDT I i`). The constant 0 stored into such an element is
+`STZ ,X 0` for every index; into an element of an ARRAY OF RECORDS it is `SAA 0 ; STA ,X n` (probes `oracle100/DRD6`,
+`DRD9`, `DRB2`). A load of an array inside an element of an array of records saves the product with `STA ,B` and takes it back
+with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA DX` (`DRD4`, `DRA2`). The results are the same.
+`docs/measurements/record-inner-arrays-nd100-2026-10-19.md` section 6. **Ours:** copies the index and the 0 (built); the load in an element of an array of records is not built (`DRD4`, `BUGS.md` D15).
+
 ---
 
 ## 3. The real library and compiler against the manual
