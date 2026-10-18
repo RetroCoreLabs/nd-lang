@@ -116,7 +116,7 @@ static uint8_t *read_file(const char *path, size_t *len)
 {
     FILE *f = fopen(path, "rb");
     uint8_t *buf;
-    long size;
+    int64_t size;
 
     if (f == NULL)
     {
@@ -127,7 +127,7 @@ static uint8_t *read_file(const char *path, size_t *len)
         fclose(f);
         return NULL;
     }
-    size = ftell(f);
+    size = (int64_t)ftell(f);
     if (size < 0 || fseek(f, 0, SEEK_SET) != 0)
     {
         fclose(f);

@@ -32,6 +32,7 @@
 #define _POSIX_C_SOURCE 200809L
 #define _DEFAULT_SOURCE 1
 
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -90,13 +91,13 @@ static char *read_file(const char *path, size_t *n)
 {
     FILE *f = fopen(path, "rb");
     char *data;
-    long size;
+    int64_t size;
     if (!f)
     {
         return NULL;
     }
     fseek(f, 0, SEEK_END);
-    size = ftell(f);
+    size = (int64_t)ftell(f);
     fseek(f, 0, SEEK_SET);
     data = (char *)malloc((size_t)size + 1);
     if (data && fread(data, 1, (size_t)size, f) == (size_t)size)
@@ -427,7 +428,7 @@ static void test_pair(void)
             if (p)
             {
                 char *port_end;
-                long value = strtol(p + 5, &port_end, 10);
+                int64_t value = (int64_t)strtol(p + 5, &port_end, 10);
 
                 if (port_end != p + 5)
                 {

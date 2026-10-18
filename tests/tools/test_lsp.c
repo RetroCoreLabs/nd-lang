@@ -82,7 +82,7 @@ static lsp_server *started(lsp_out *out)
 }
 
 /* Builds a didOpen or didChange message for a text. `open` is 1 for didOpen. */
-static char *document_message(int open, const char *uri, long version, const char *text)
+static char *document_message(int open, const char *uri, int32_t version, const char *text)
 {
     sbuf b;
 
@@ -92,7 +92,7 @@ static char *document_message(int open, const char *uri, long version, const cha
         sbuf_adds(&b, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\","
                       "\"params\":{\"textDocument\":{\"uri\":");
         json_write_cstring(&b, uri);
-        sbuf_addf(&b, ",\"languageId\":\"planc\",\"version\":%ld,\"text\":", version);
+        sbuf_addf(&b, ",\"languageId\":\"planc\",\"version\":%" PRId32 ",\"text\":", version);
         json_write_cstring(&b, text);
         sbuf_adds(&b, "}}}");
     }
@@ -101,15 +101,15 @@ static char *document_message(int open, const char *uri, long version, const cha
         sbuf_adds(&b, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didChange\","
                       "\"params\":{\"textDocument\":{\"uri\":");
         json_write_cstring(&b, uri);
-        sbuf_addf(&b, ",\"version\":%ld},\"contentChanges\":[{\"text\":", version);
+        sbuf_addf(&b, ",\"version\":%" PRId32 "},\"contentChanges\":[{\"text\":", version);
         json_write_cstring(&b, text);
         sbuf_adds(&b, "}]}}");
     }
     return sbuf_take(&b, NULL);
 }
 
-static void open_or_change(lsp_server *s, int open, const char *uri, long version, const char *text,
-                           lsp_out *out)
+static void open_or_change(lsp_server *s, int open, const char *uri, int32_t version,
+                           const char *text, lsp_out *out)
 {
     char *m = document_message(open, uri, version, text);
 
@@ -138,8 +138,8 @@ static const json_value *diagnostics_of(const json_value *msg, const char *uri)
 }
 
 /* Checks one diagnostic: its range (0-based), severity, code and message. */
-static void check_diagnostic(const json_value *d, long sl, long sc, long el, long ec, long severity,
-                             const char *code, const char *message)
+static void check_diagnostic(const json_value *d, int32_t sl, int32_t sc, int32_t el, int32_t ec,
+                             int32_t severity, const char *code, const char *message)
 {
     const json_value *range = json_get(d, "range");
 
@@ -642,10 +642,10 @@ static void include_files_are_found(void)
 
 typedef struct
 {
-    long line;
-    long start;
-    long length;
-    long type;
+    int32_t line;
+    int32_t start;
+    int32_t length;
+    int32_t type;
 } want_token;
 
 /* Token types, in the order of the legend.
@@ -677,8 +677,8 @@ static void check_tokens(lsp_server *s, const char *uri, const want_token *want)
     const json_value *data;
     size_t i;
     size_t n;
-    long line = 0;
-    long start = 0;
+    int64_t line = 0;
+    int64_t start = 0;
 
     lsp_out_init(&out);
     sbuf_init(&b);
@@ -720,25 +720,27 @@ static void check_tokens(lsp_server *s, const char *uri, const want_token *want)
         start += f[1];
         if (want[i].line < 0)
         {
-            printf("    token %lu: line %ld start %ld length %ld type %ld is not wanted\n",
-                   (unsigned long)i, line, start, f[2], f[3]);
+            printf("    token %" PRIu64 ": line %" PRId64 " start %" PRId64 " length %" PRId64
+                   " type %" PRId64 " is not wanted\n",
+                   (uint64_t)i, line, start, (int64_t)f[2], (int64_t)f[3]);
             ttest_failed_checks++;
             break;
         }
         if (line != want[i].line || start != want[i].start || f[2] != want[i].length ||
             f[3] != want[i].type)
         {
-            printf("    token %lu: line %ld start %ld length %ld type %ld, "
-                   "want line %ld start %ld length %ld type %ld\n",
-                   (unsigned long)i, line, start, f[2], f[3], want[i].line, want[i].start,
-                   want[i].length, want[i].type);
+            printf("    token %" PRIu64 ": line %" PRId64 " start %" PRId64 " length %" PRId64
+                   " type %" PRId64 ", want line %" PRId32 " start %" PRId32 " length %" PRId32
+                   " type %" PRId32 "\n",
+                   (uint64_t)i, line, start, (int64_t)f[2], (int64_t)f[3], want[i].line,
+                   want[i].start, want[i].length, want[i].type);
             ttest_failed_checks++;
         }
         CHECK_INT(f[4], 0); /* no modifiers */
     }
     if (i == n && want[n].line >= 0)
     {
-        printf("    %lu tokens came, more were wanted\n", (unsigned long)n);
+        printf("    %" PRIu64 " tokens came, more were wanted\n", (uint64_t)n);
         ttest_failed_checks++;
     }
     json_free(v);
@@ -951,13 +953,13 @@ static const char SYMBOLS_TEXT[] = "MODULE demo\n"                              
 
 /* Sends a request with a position and gives the answer (to be freed). */
 static json_value *ask_at(lsp_server *s, lsp_out *out, const char *method, const char *uri,
-                          long line, long character)
+                          int32_t line, int32_t character)
 {
     char message[600];
 
     snprintf(message, sizeof message,
              "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"%s\",\"params\":{\"textDocument\":"
-             "{\"uri\":\"%s\"},\"position\":{\"line\":%ld,\"character\":%ld}}}",
+             "{\"uri\":\"%s\"},\"position\":{\"line\":%" PRId32 ",\"character\":%" PRId32 "}}}",
              method, uri, line, character);
     send(s, message, out);
     CHECK_INT(out->n, 1);
@@ -980,7 +982,7 @@ static lsp_server *started_with_symbols(lsp_out *out)
 }
 
 /* The four numbers of a range. */
-static void check_range(const json_value *range, long l0, long c0, long l1, long c1)
+static void check_range(const json_value *range, int32_t l0, int32_t c0, int32_t l1, int32_t c1)
 {
     CHECK_INT(num(json_get(range, "start"), "line"), l0);
     CHECK_INT(num(json_get(range, "start"), "character"), c0);
@@ -1460,7 +1462,7 @@ static void reports_past_four_chained_illegal_characters(void)
         const char *text = json_str(json_get(d, "message"));
         if (text != NULL && strstr(text, "ILLEGAL CHARACTER") != NULL)
         {
-            CHECK_INT(num(json_get(json_get(d, "range"), "start"), "line"), (long)(5 + bad));
+            CHECK_INT(num(json_get(json_get(d, "range"), "start"), "line"), (int32_t)(5 + bad));
             bad++;
         }
     }
