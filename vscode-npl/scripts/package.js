@@ -1,0 +1,78 @@
+// package.js - builds the npl program, puts it inside the extension and makes the .vsix for one platform.
+//
+//   node scripts/package.js [--target win32-x64|linux-x64|darwin-arm64|...] [--npl PATH] [--generator NAME]
+//
+// --target     the VS Code platform of the package (default: this machine, <process.platform>-<process.arch>). The program for
+//              another platform cannot be built here: give it with --npl, built on that platform.
+// --npl        an npl program that is already built; without it the program is built from src/npl of this repository with
+//              CMake in Release mode (build/npl-release), with --generator if the default generator is not the one to use
+//              (for example "MinGW Makefiles" or "Ninja").
+//
+// The program goes to bin/<target>/npl (npl.exe on Windows) and the extension starts it when npl.serverPath is empty. The
+// .vsix of one platform holds the program of that platform only; the old folders under bin/ are removed first.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const extension = path.join(__dirname, '..');
+const root = path.join(extension, '..');
+
+function option(name) {
+    const i = process.argv.indexOf(name);
+    return i >= 0 ? process.argv[i + 1] : undefined;
+}
+
+function run(command, args, cwd) {
+    console.log('> ' + [command].concat(args).join(' '));
+    const r = spawnSync(command, args, { cwd, stdio: 'inherit', shell: process.platform === 'win32' && /\.(cmd|bat)$|^npm$|^npx$/.test(command) });
+    if (r.status !== 0) {
+        console.error('package.js: ' + command + ' failed' + (r.error ? ': ' + r.error.message : ' (status ' + r.status + ')'));
+        process.exit(1);
+    }
+}
+
+const target = option('--target') || process.platform + '-' + process.arch;
+const exe = target.startsWith('win32') ? 'npl.exe' : 'npl';
+
+let program = option('--npl');
+if (program === undefined) {
+    if (target !== process.platform + '-' + process.arch) {
+        console.error('package.js: the program for ' + target + ' cannot be built on ' + process.platform + '-' + process.arch + '; build it there and give it with --npl');
+        process.exit(1);
+    }
+    const build = path.join(root, 'build', 'npl-release');
+    const generator = option('--generator');
+    run('cmake', ['-S', root, '-B', build, '-DCMAKE_BUILD_TYPE=Release'].concat(generator ? ['-G', generator] : []), root);
+    run('cmake', ['--build', build, '--config', 'Release', '--target', 'npl'], root);
+    for (const c of [path.join(build, exe), path.join(build, 'Release', exe)]) {
+        if (fs.existsSync(c)) program = c;
+    }
+    if (program === undefined) {
+        console.error('package.js: the build left no ' + exe + ' in ' + build);
+        process.exit(1);
+    }
+}
+if (!fs.existsSync(program)) {
+    console.error('package.js: ' + program + ' does not exist');
+    process.exit(1);
+}
+
+// Does the program answer as the editor mode needs? npl --grammar prints the words of the language as JSON.
+const probe = spawnSync(program, ['--grammar'], { encoding: 'utf8' });
+if (probe.status !== 0 || !probe.stdout.includes('"language": "npl"')) {
+    console.error('package.js: ' + program + ' does not answer npl --grammar');
+    process.exit(1);
+}
+
+const bin = path.join(extension, 'bin');
+fs.rmSync(bin, { recursive: true, force: true });
+fs.mkdirSync(path.join(bin, target), { recursive: true });
+fs.copyFileSync(program, path.join(bin, target, exe));
+if (!target.startsWith('win32')) fs.chmodSync(path.join(bin, target, exe), 0o755);
+
+const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+run(npm, ['run', 'compile'], extension);
+run(npx, ['vsce', 'package', '--no-dependencies', '--target', target], extension);
+console.log('package.js: done for ' + target);

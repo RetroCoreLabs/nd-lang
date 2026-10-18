@@ -1,8 +1,8 @@
 {
   "name": "npl",
   "displayName": "NPL",
-  "description": "NPL (NORD PL) language support: colouring and diagnostics from the npl compiler in its editor mode (npl --lsp).",
-  "version": "0.1.0",
+  "description": "NPL (NORD PL) language support: colouring, diagnostics, outline, go to definition, hover and completion from the npl compiler in its editor mode (npl --lsp).",
+  "version": "0.2.0",
   "publisher": "retrocorelabs",
   "repository": {
     "type": "git",
@@ -44,8 +44,8 @@
       "properties": {
         "npl.serverPath": {
           "type": "string",
-          "default": "npl",
-          "description": "The npl program (started with --lsp). A bare name is looked for on the PATH."
+          "default": "",
+          "description": "The npl program (started with --lsp). Empty: the program that came inside the package, and when the package has none the name npl on the PATH. A bare name is looked for on the PATH."
         }
       }
     },
@@ -84,7 +84,9 @@
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
     "vscode:prepublish": "npm run compile",
-    "package": "vsce package --no-dependencies"
+    "package": "vsce package --no-dependencies",
+    "package:platform": "node scripts/package.js",
+    "test": "node tests/run-tests.js"
   },
   "dependencies": {
     "vscode-languageclient": "^9.0.1"
@@ -93,6 +95,8 @@
     "@types/node": "^20.11.0",
     "@types/vscode": "~1.82.0",
     "@vscode/vsce": "^2.24.0",
-    "typescript": "^5.4.0"
+    "typescript": "^5.4.0",
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.1.0"
   }
 }

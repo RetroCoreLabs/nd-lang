@@ -1246,6 +1246,50 @@ char *npl_grammar_json(void)
 }
 
 static const char *const GRAMMAR_CLASS[] = { "", "type", "declaration", "control", "operator" };
+
+char *npl_tokens_json(const char *src, size_t len)
+{
+    Toks ts = { 0 };
+    Buf b = { NULL, 0, 0 };
+    char num[96];
+    int first = 1;
+    lex_source(src, len, &ts);
+    buf_str(&b, "[");
+    for (int i = 0; i < ts.n; i++) {
+        const Tok *t = &ts.t[i];
+        const char *cls = NULL;
+        char cbuf[32];
+        int end = t->ecol;
+        switch (t->type) {
+        case TK_ID: {
+            int w = word_of(t->text);
+            if (reg_of(t->text)) cls = "register";
+            else if (w != W_NONE) { snprintf(cbuf, sizeof cbuf, "word:%s", GRAMMAR_CLASS[WORD_CLASS[w]]); cls = cbuf; }
+            else cls = "name";
+            if (end <= t->col) end = t->col + (int)strlen(t->text);
+            break;
+        }
+        case TK_NUM: cls = "number"; if (end <= t->col) end = t->col + (t->cost > 0 ? t->cost - 1 : 1); break;
+        case TK_FLOAT: cls = "float"; break;
+        case TK_OP: cls = "operator"; if (end <= t->col) end = t->col + (int)strlen(t->text); break;
+        case TK_QUOTE: cls = "quote"; break;
+        case TK_STR: cls = t->line >= 0 && i > 0 && ts.t[i - 1].type == TK_CMD ? "commandArg" : "string"; break;
+        case TK_CMD: cls = "command"; break;
+        case TK_STAR: cls = "mac"; break;
+        default: break;
+        }
+        if (cls == NULL) continue;
+        snprintf(num, sizeof num, "%s{\"line\":%d,\"col\":%d,\"end\":%d,\"class\":", first ? "\n" : ",\n", t->line, t->col, end);
+        buf_str(&b, num);
+        grammar_string(&b, cls);
+        buf_str(&b, "}");
+        first = 0;
+    }
+    buf_str(&b, "\n]\n");
+    for (int i = 0; i < ts.n; i++) { free(ts.t[i].big); free(ts.t[i].ev); }
+    free(ts.t);
+    return b.p;
+}
 size_t npl_word_count(void) { size_t n = 0; while (WORDS[n].n) n++; return n; }
 void npl_word_at(size_t i, npl_word *out)
 {

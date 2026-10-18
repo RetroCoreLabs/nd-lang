@@ -40,6 +40,13 @@ void npl_error_info_at(size_t i, npl_error_info *out);
  * colouring is made from it. The caller frees the text. */
 char *npl_grammar_json(void);
 
+/* The tokens the compiler's lexer reads from a text, as JSON (npl --tokens FILE): for every token its line, its column and end
+ * column (0-based, end exclusive; -1 when it runs to the end of the line) and its class: word:type, word:declaration,
+ * word:control, word:operator, register, name, number, float, operator, quote (a "..." data expression, not read further),
+ * string ('text'), command (@ ...), commandArg (the rest of an @ line) and mac (a * line). The colouring grammar is tested against
+ * these classes. The caller frees the text. */
+char *npl_tokens_json(const char *src, size_t len);
+
 /* The same words as lists, for completion and hover: the reserved words with their class ("type", "declaration", "control",
  * "operator"), the registers, and a test for the words of MAC (a SUBR, label or variable with such a name gets a comma in the
  * MAC text). `name` is the first five letters, upper case. */

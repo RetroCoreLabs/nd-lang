@@ -14,13 +14,15 @@ NPL is its own language. It is not PLANC, and this extension is not the PLANC ex
 ## The server it needs
 
 `npl` is built from `src/npl` of this repository; `npl --lsp` speaks the protocol on standard
-input and output and takes no arguments. Put it on the PATH, or set `npl.serverPath`.
+input and output and takes no arguments. A package made by `scripts/package.js` carries the program for its platform
+(`bin/<platform>/npl`, `npl.exe` on Windows) and starts it with no setting. A package without it looks for `npl` on the
+PATH; set `npl.serverPath` to use another program.
 
 ## Settings
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `npl.serverPath` | `npl` | The npl program, started with `--lsp`. A bare name is looked for on the PATH. The server is restarted when this changes. |
+| `npl.serverPath` | empty | The npl program, started with `--lsp`. Empty: the program inside the package, and when the package has none `npl` on the PATH. A bare name is looked for on the PATH. The server is restarted when this changes. |
 
 ## File types
 
@@ -34,15 +36,31 @@ or fix it for good in your settings, for example:
 "files.associations": { "*.SYMB": "npl" }
 ```
 
-## Build and install
+## Build, package and install
 
 ```
 cd vscode-npl
 npm install
-npm run compile
-npx vsce package --no-dependencies
-code --install-extension npl-0.1.0.vsix
+node scripts/package.js                       builds npl with CMake (Release), copies it into bin/, makes npl-<platform>-<version>.vsix
+node scripts/package.js --npl PATH            the same with an npl program that is already built
+node scripts/package.js --target linux-x64 --npl PATH    a package for another platform (the program must come from that platform)
+code --install-extension npl-win32-x64-0.2.0.vsix
 ```
+
+`npm run compile` alone gives the extension code without a program inside; `npx vsce package --no-dependencies` then makes a
+package that needs `npl` on the PATH.
+
+## Tests
+
+`npm test` (from this folder) needs no VS Code and touches no editor. It uses the npl program found by `--npl PATH`, the
+`NPL` environment variable, `build/win/npl.exe` or `build/npl` of this repository, or the PATH:
+
+- the word rules of the grammar are what `npl --grammar` says;
+- the language server is started as the extension starts it; for 60 probes of `tests/npl/probes` the published diagnostics are
+  the records of the compiler (`npl --messages=json`), and the outline, definition, hover and completion answer;
+- every probe is coloured by the grammar (the tokenizer of VS Code, `vscode-textmate`) and compared with the token classes the
+  compiler's lexer gives the same text (`npl --tokens`): 1368 probes, 23758 tokens. Four known differences are kept in
+  `tests/grammar-test.js` with the reason for each.
 
 ## What the grammar is written from
 

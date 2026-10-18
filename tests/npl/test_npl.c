@@ -187,6 +187,61 @@ static void test_grammar(void)
     free(g);
 }
 
+/* The token classes the colouring grammar is tested against (vscode-npl/tests/grammar-test.js), the names the compiler enters
+ * for the editor, and the word lists of the language server. */
+static void test_tokens_and_names(void)
+{
+    static const char SRC[] = "SYMBOL FIVE=5\nINTEGER GVARIABLE\nSUBR SQ\nINTEGER LOCV\nSQ: A:=LOCV\nL1: A:=FIVE\n GO L1\nRBUS\n";
+    char *t = npl_tokens_json("SUBR S\nA:=17 % c\n", 17);
+    npl_result r;
+    size_t sq = 0, locv = 0, five = 0, gvari = 0, l1 = 0;
+
+    CHECK(t != NULL, "npl_tokens_json gave nothing");
+    if (t) {
+        CHECK(strstr(t, "{\"line\":1,\"col\":0,\"end\":4,\"class\":\"word:declaration\"}") != NULL, "SUBR is not a declaration word token");
+        CHECK(strstr(t, "{\"line\":2,\"col\":0,\"end\":1,\"class\":\"register\"}") != NULL, "A is not a register token");
+        CHECK(strstr(t, "{\"line\":2,\"col\":3,\"end\":5,\"class\":\"number\"}") != NULL, "17 is not a number token");
+        free(t);
+    }
+
+    memset(&r, 0, sizeof r);
+    npl_compile(SRC, sizeof SRC - 1, &r);
+    for (size_t i = 0; i < r.nsyms; i++) {
+        const npl_sym *s = &r.syms[i];
+        if (s->kind == NPL_SYM_SUBR && !strcmp(s->name, "SQ")) {
+            sq++;
+            CHECK(s->line == 3 && s->end_line == 8, "SQ runs from line 3 to line 8, got %d..%d", s->line, s->end_line);
+        } else if (s->kind == NPL_SYM_VAR && !strcmp(s->name, "LOCV")) {
+            locv++;
+            CHECK(s->line == 4 && s->col == 9 && s->end_col == 13, "LOCV stands at 4:9..13, got %d:%d..%d", s->line, s->col, s->end_col);
+            CHECK(!strcmp(s->routine, "SQ"), "LOCV belongs to SQ, got '%s'", s->routine);
+        } else if (s->kind == NPL_SYM_SYMBOL && !strcmp(s->name, "FIVE")) {
+            five++;
+            CHECK(s->value == 5, "FIVE is 5, got %ld", s->value);
+            CHECK(s->routine[0] == 0, "FIVE is a global name");
+        } else if (s->kind == NPL_SYM_VAR && !strcmp(s->name, "GVARI")) {
+            gvari++;                      /* GVARIABLE: the compiler keeps five characters */
+        } else if (s->kind == NPL_SYM_LABEL && !strcmp(s->name, "L1")) {
+            l1++;
+            CHECK(s->defined && s->line == 6, "L1 is a label written on line 6");
+        }
+    }
+    CHECK(sq == 1 && locv == 1 && five == 1 && gvari == 1 && l1 == 1, "every name once: SQ %zu LOCV %zu FIVE %zu GVARI %zu L1 %zu", sq, locv, five, gvari, l1);
+    npl_result_free(&r);
+
+    CHECK(npl_word_count() > 30 && npl_register_count() == 15, "the word lists: %zu words, %zu registers", npl_word_count(), npl_register_count());
+    {
+        npl_word w;
+        int found = 0;
+        for (size_t i = 0; i < npl_word_count(); i++) {
+            npl_word_at(i, &w);
+            if (!strcmp(w.text, "INTEGER")) found = 1;
+        }
+        CHECK(found, "INTEGER is offered as written");
+    }
+    CHECK(npl_is_mac_word("IOF") && !npl_is_mac_word("LOCV"), "IOF is a word of MAC, LOCV is not");
+}
+
 static void test_options_and_records(void)
 {
     static const char src[] = "SUBR S\nIF A=1 THEN\nDO\nFI\nOD\nFI\nRBUS\n";   /* the probe Y237 shape: three nesting errors */
@@ -221,6 +276,7 @@ int main(void)
     test_error_table();
     test_options_and_records();
     test_grammar();
+    test_tokens_and_names();
     test_probes();
     printf("%d checks, %d failed\n", g_checks, g_fail);
     return g_fail ? 1 : 0;

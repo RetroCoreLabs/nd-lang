@@ -72,11 +72,13 @@ int main(int argc, char **argv)
     const char *av[8];
     int ac = 0, form = FORM_CLASSIC;
     const char *list_file = NULL;     /* --list=FILE: the listing, as the real compiler's NAME.LIST */
+    int tokens = 0;                   /* --tokens: print the tokens of the lexer as JSON and compile nothing */
     memset(&opt, 0, sizeof opt);
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--list-errors")) { list_errors(); return 0; }
         else if (!strcmp(argv[i], "--lsp")) return npl_lsp_serve();
         else if (!strcmp(argv[i], "--grammar")) { char *g = npl_grammar_json(); fputs(g, stdout); free(g); return 0; }
+        else if (!strcmp(argv[i], "--tokens")) tokens = 1;
         else if (!strcmp(argv[i], "--messages=classic")) form = FORM_CLASSIC;
         else if (!strcmp(argv[i], "--messages=modern")) form = FORM_MODERN;
         else if (!strcmp(argv[i], "--messages=json")) form = FORM_JSON;
@@ -97,6 +99,7 @@ int main(int argc, char **argv)
         n += r;
     }
     fclose(f);
+    if (tokens) { char *t = npl_tokens_json(buf ? buf : "", n); fputs(t, stdout); free(t); free(buf); return 0; }
     opt.modern_messages = form == FORM_MODERN;
     opt.file_name = av[0];
     npl_compile_ex(buf ? buf : "", n, &opt, &res);
