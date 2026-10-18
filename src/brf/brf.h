@@ -117,27 +117,48 @@ enum brf_name_code
 #define BRF_IMAGE_MAX_WORDS 0x10000u
 #define BRF_LNF_MAX_WORDS   0xffffu
 
-/* What a control number is followed by. Returns 0 for a control number the manual does
- * not have (and that no real file showed).
- *   *has_symbol  1: a symbol follows the control byte
- *   *nwords      the number of words after that; -1: the first word is a count and that
- *                many more words follow (LNF, the stamp group) */
+/**
+ * @brief What a control number is followed by.
+ *
+ * @param control     the control number (000 to 054 octal have a row in the shape table)
+ * @param has_symbol  out: 1 if a symbol follows the control byte
+ * @param nwords      out: the number of words after that; -1: the first word is a count
+ *                    and that many more words follow (LNF, the stamp group)
+ * @return 1 on success; 0 for a control number the manual does not have (and that no real
+ *         file showed), and then the two outputs are not written.
+ */
 int brf_group_shape(int control, int *has_symbol, int *nwords);
 
-/* The short name of a control number as the linker's LIST-BRF-CODE prints it, or "?". */
+/**
+ * @brief The short name of a control number as the linker's LIST-BRF-CODE prints it.
+ *
+ * @param control  the control number
+ * @return the name, or "?" for a number outside the shape table; never NULL.
+ */
 const char *brf_group_name(int control);
 
-/*
- * The six-bit code of a symbol (BD 2): the characters 40B to 137B of ASCII, each cut to its
- * low six bits - 'A' is 01, 'Z' is 32B, '5' is 65B. The name stands at the right end of the
- * field and the bits in front of it are zero.
+/**
+ * @brief The six-bit code of a symbol (BD 2).
  *
- * brf_pack_name: `name` into `out` (4 bytes, or 6 with `longf`). Returns 0, or -1 if the
- * name is empty, too long for the field (5 characters in 4 bytes, 7 in 6) or holds a
- * character the code does not have (a small letter, '@', a blank).
- * brf_unpack_name: the other way; `name` needs BRF_NAME_MAX + 2 bytes.
+ * The characters 40B to 137B of ASCII, each cut to its low six bits - 'A' is 01, 'Z' is
+ * 32B, '5' is 65B. The name stands at the right end of the field and the bits in front of
+ * it are zero.
+ *
+ * @param name   the symbol
+ * @param longf  1: a 6-byte field (7 characters at most), 0: a 4-byte field (5 at most)
+ * @param out    out: the field, 4 bytes, or 6 with `longf`
+ * @return 0 on success; -1 if the name is empty, too long for the field or holds a
+ *         character the code does not have (a small letter, '@', a blank).
  */
 int brf_pack_name(const char *name, int longf, uint8_t *out);
+
+/**
+ * @brief The other way: the symbol of a six-bit field.
+ *
+ * @param in     the field, 4 bytes, or 6 with `longf`
+ * @param longf  1: a 6-byte field, 0: a 4-byte field
+ * @param name   out: the text, ending in a zero byte; needs BRF_NAME_MAX + 2 bytes
+ */
 void brf_unpack_name(const uint8_t *in, int longf, char *name);
 
 /* ---- writer ---------------------------------------------------------------------------- */
@@ -151,12 +172,67 @@ typedef struct
     int failed;   /* out of memory, or a name that could not be packed */
 } brf_writer;
 
+/*
+ * The writer reports no error by return value: out of memory, a name that cannot be
+ * packed and an LNF group of too many words set `failed`, and every later call does
+ * nothing. The caller tests `failed` once, after the last call.
+ */
+
+/**
+ * @brief Starts a writer with no data.
+ *
+ * @param w  out: the writer; the caller frees `w->data` when done
+ */
 void brf_writer_init(brf_writer *w);
-void brf_begin_unit(brf_writer *w, int longf); /* BEG and, if asked, LONGF */
+
+/**
+ * @brief Starts a unit: BEG and, if asked, LONGF; the checksum starts at 0.
+ *
+ * @param w      the writer
+ * @param longf  1: symbols of the unit have 6 bytes
+ */
+void brf_begin_unit(brf_writer *w, int longf);
+
+/**
+ * @brief Writes one group of fixed words.
+ *
+ * @param w        the writer
+ * @param control  the control number of the group
+ * @param words    the words, written high byte first
+ * @param nwords   how many
+ */
 void brf_group(brf_writer *w, int control, const uint16_t *words, size_t nwords);
-void brf_group_symbol(brf_writer *w, int control, const char *name); /* MAIN, LIBR, ENTR, REF */
-void brf_load_words(brf_writer *w, const uint16_t *words, size_t nwords); /* one LNF group */
-void brf_end_unit(brf_writer *w);                                         /* END and the checksum */
+
+/**
+ * @brief Writes one group that holds a symbol (MAIN, LIBR, ENTR, REF).
+ *
+ * @param w        the writer
+ * @param control  the control number of the group
+ * @param name     the symbol; a name brf_pack_name refuses sets `w->failed`
+ */
+void brf_group_symbol(brf_writer *w, int control, const char *name);
+
+/**
+ * @brief Writes the words of a unit as one LNF group.
+ *
+ * @param w       the writer
+ * @param words   the words
+ * @param nwords  how many; 0 writes nothing; more than BRF_LNF_MAX_WORDS sets `w->failed`
+ */
+void brf_load_words(brf_writer *w, const uint16_t *words, size_t nwords);
+
+/**
+ * @brief Ends the unit: END and the checksum word.
+ *
+ * @param w  the writer
+ */
+void brf_end_unit(brf_writer *w);
+
+/**
+ * @brief Writes the EOF byte that ends the file.
+ *
+ * @param w  the writer
+ */
 void brf_eof(brf_writer *w);
 
 /* ---- reader ---------------------------------------------------------------------------- */
@@ -183,9 +259,23 @@ typedef struct
     uint16_t clc;
 } brf_reader;
 
+/**
+ * @brief Starts a reader at the first byte of a file.
+ *
+ * @param r     out: the reader
+ * @param data  the file; it must stay valid while the reader and its records are used
+ * @param len   its length in bytes
+ */
 void brf_reader_init(brf_reader *r, const uint8_t *data, size_t len);
-/* The next group that is not FEED. Returns 1, 0 at the end of the data, -1 if the data
- * stops inside a group or holds a control number that is not known. */
+
+/**
+ * @brief Reads the next group that is not FEED.
+ *
+ * @param r    the reader
+ * @param rec  out: the group; `rec->words` points into the data of the file
+ * @return 1 if a group was read; 0 at the end of the data; -1 if the data stops inside a
+ *         group or holds a control number that is not known.
+ */
 int brf_next(brf_reader *r, brf_record *rec);
 
 /* ---- what a unit stands for ------------------------------------------------------------ */
@@ -233,16 +323,40 @@ typedef struct
     size_t nentries;
 } brf_image;
 
-/* Loads the first unit of a BRF file. Returns 0, or -1 with a message in `why`: the data
- * is not BRF, the checksum is wrong, or the unit holds a group that is not built here
- * (only BEG, LONGF, LF, LR, LNF, AFL, AFR, REF, MAIN, ENTR, END are - the groups PLANC-100
- * F writes for a one-bank unit that is not a library - and SRL where it only moves the
- * address an ENTR gets: words loaded behind an SRL that moved the load address away
- * from the end of the unit are refused). */
+/**
+ * @brief Loads the first unit of a BRF file.
+ *
+ * Only BEG, LONGF, LF, LR, LNF, AFL, AFR, REF, MAIN, ENTR, END are built - the groups
+ * PLANC-100 F writes for a one-bank unit that is not a library - and SRL where it only
+ * moves the address an ENTR gets: words loaded behind an SRL that moved the load address
+ * away from the end of the unit are refused.
+ *
+ * @param data      the file
+ * @param len       its length in bytes
+ * @param img       out: the image; free it with brf_free_image, also after a failure
+ * @param why       out: a message when the call fails
+ * @param why_size  the size of `why` in bytes
+ * @return 0 on success; -1 with a message in `why`: the data is not BRF, the checksum is
+ *         wrong, the unit holds a group that is not built here, or memory ran out.
+ */
 int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, size_t why_size);
+
+/**
+ * @brief Frees what brf_load_image allocated.
+ *
+ * @param img  the image; it is cleared and can be freed again
+ */
 void brf_free_image(brf_image *img);
-/* 1 if the two images are the same word for word and entry for entry; else 0, and `why`
- * names the first difference. */
+
+/**
+ * @brief Compares two images word for word and entry for entry.
+ *
+ * @param a         the first image
+ * @param b         the second image
+ * @param why       out: names the first difference when the images differ
+ * @param why_size  the size of `why` in bytes
+ * @return 1 if the two images are the same; 0 if not.
+ */
 int brf_same_image(const brf_image *a, const brf_image *b, char *why, size_t why_size);
 
 #endif /* NDBRF_BRF_H */

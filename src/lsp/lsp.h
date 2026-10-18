@@ -38,26 +38,74 @@ typedef struct
     size_t n;
 } lsp_out;
 
+/**
+ * @brief Starts an empty list of messages.
+ *
+ * @param o  out: the list
+ */
 void lsp_out_init(lsp_out *o);
+
+/**
+ * @brief Frees the messages and the list.
+ *
+ * @param o  the list; it is empty afterwards
+ */
 void lsp_out_free(lsp_out *o);
 
-lsp_server *lsp_server_new(void); /* NULL: out of memory */
+/**
+ * @brief Makes a server with no open documents.
+ *
+ * @return the server (the caller frees it with lsp_server_free); NULL if the memory ran
+ *         out.
+ */
+lsp_server *lsp_server_new(void);
+
+/**
+ * @brief Frees a server and its documents.
+ *
+ * @param s  the server
+ */
 void lsp_server_free(lsp_server *s);
 
-/* Handles one message. Whatever the bytes are, this returns: a text that is not JSON
- * or not a JSON-RPC message is answered with a JSON-RPC error and the server goes on. */
+/**
+ * @brief Handles one message.
+ *
+ * Whatever the bytes are, this returns: a text that is not JSON or not a JSON-RPC message
+ * is answered with a JSON-RPC error and the server goes on.
+ *
+ * @param s        the server
+ * @param message  the body of one frame
+ * @param len      its length in bytes
+ * @param out      the messages to send in answer are added here
+ */
 void lsp_handle(lsp_server *s, const char *message, size_t len, lsp_out *out);
 
-/* The answer to a frame that lsp_read_frame could not use. */
+/**
+ * @brief The answer to a frame that lsp_read_frame could not use.
+ *
+ * @param s      the server
+ * @param error  the text lsp_read_frame gave
+ * @param out    the message to send is added here
+ */
 void lsp_bad_frame(lsp_server *s, const char *error, lsp_out *out);
 
-/* 1 once the "exit" notification has come. *status is then the exit status the
- * protocol asks for: 0 if "shutdown" came first, 1 if not. */
+/**
+ * @brief Tells whether the "exit" notification has come.
+ *
+ * @param s       the server
+ * @param status  out, may be NULL: the exit status the protocol asks for, 0 if "shutdown"
+ *                came first, 1 if not
+ * @return 1 once the "exit" notification has come; 0 before.
+ */
 int lsp_wants_exit(const lsp_server *s, int *status);
 
-/* The editor mode of the planc program (planc --lsp, src/driver/planc.c): serves
- * standard input and output until "exit" or the end of the input (serve.c). Returns the
- * exit status the protocol asks for. */
+/**
+ * @brief The editor mode of the planc program (planc --lsp, src/driver/planc.c).
+ *
+ * Serves standard input and output until "exit" or the end of the input (serve.c).
+ *
+ * @return the exit status the protocol asks for.
+ */
 int planc_lsp_serve(void);
 
 #endif /* PLANC_LSP_H */

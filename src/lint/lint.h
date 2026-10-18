@@ -33,37 +33,113 @@ typedef struct
     int failed; /* 1: the memory ran out somewhere */
 } tool_files;
 
+/**
+ * @brief Starts an empty list.
+ *
+ * @param tf  out: the list
+ */
 void tool_files_init(tool_files *tf);
+
+/**
+ * @brief Frees the texts and the directories and clears `failed`.
+ *
+ * @param tf  the list; it is empty afterwards
+ */
 void tool_files_free(tool_files *tf);
-/* Forgets the texts but keeps the directories. */
+
+/**
+ * @brief Forgets the texts but keeps the directories.
+ *
+ * @param tf  the list
+ */
 void tool_files_clear_texts(tool_files *tf);
-/* Forgets the directories but keeps the texts. */
+
+/**
+ * @brief Forgets the directories but keeps the texts.
+ *
+ * @param tf  the list
+ */
 void tool_files_clear_dirs(tool_files *tf);
-int tool_files_add_dir(tool_files *tf, const char *dir); /* 0: no memory */
+
+/**
+ * @brief Adds a directory $INCLUDE files are looked for in, after the ones there are.
+ *
+ * @param tf   the list
+ * @param dir  the directory; it is copied
+ * @return 1 on success; 0 if the memory ran out, and then `tf->failed` is set.
+ */
+int tool_files_add_dir(tool_files *tf, const char *dir);
+
+/**
+ * @brief Keeps a copy of a text under a name.
+ *
+ * @param tf    the list
+ * @param name  the name; it is copied
+ * @param text  the text; it is copied
+ * @param len   its length in bytes
+ * @return 1 on success; 0 if the memory ran out, and then `tf->failed` is set.
+ */
 int tool_files_add_text(tool_files *tf, const char *name, const char *text, size_t len);
+
+/**
+ * @brief Finds a kept text by its name.
+ *
+ * @param tf    the list
+ * @param name  the name it was added under
+ * @return the entry, which stays valid until the list changes; NULL if there is none.
+ */
 const tool_file *tool_files_find(const tool_files *tf, const char *name);
 
-/* Reads a whole file. Returns the bytes (to be freed, with a NUL after them) and sets
- * *len, or NULL if the file cannot be read. */
+/**
+ * @brief Reads a whole file, byte for byte.
+ *
+ * @param path  the file
+ * @param len   out: the number of bytes read
+ * @return the bytes with a NUL after them (the caller frees them); NULL if the file
+ *         cannot be read or the memory ran out.
+ */
 char *tool_read_file(const char *path, size_t *len);
 
-/* The directory part of a path ("." if there is none). Both / and \ end a directory. */
+/**
+ * @brief The directory part of a path ("." if there is none). Both / and \ end a directory.
+ *
+ * @param path  the path
+ * @param out   out: the directory, ending in a zero byte (cut to fit)
+ * @param cap   the size of `out` in bytes; 0 writes nothing
+ */
 void tool_dir_of(const char *path, char *out, size_t cap);
 
-/* Turns a SINTRAN file name as written after $INCLUDE into a host file name:
+/**
+ * @brief Turns a SINTRAN file name as written after $INCLUDE into a host file name.
+ *
  *     (TCP-IP)SLIB:IMPT   ->  SLIB.IMPT      the "(user)" part is dropped
  *     XMP-B02:DEFS        ->  XMP-B02.DEFS   ":" becomes "."
  *     screen              ->  SCREEN.SYMB    the default type is SYMB (RM 10695)
+ *
  * Letters are made upper case, as SINTRAN does. This is the same rule the unit tests of
- * the front end use (tests/unit/test_files.c). Returns 0 if the name does not fit.
- * The compiler driver has a third copy (find_include in src/driver/planc.c); the
- * three must give the same name. What this mapping does NOT do that SINTRAN does
- * (the user's directory, then SYSTEM) is said at the function in tool_files.c. */
+ * the front end use (tests/unit/test_files.c). The compiler driver has a third copy
+ * (find_include in src/driver/planc.c); the three must give the same name. What this
+ * mapping does NOT do that SINTRAN does (the user's directory, then SYSTEM) is said at
+ * the function in tool_files.c.
+ *
+ * @param written  the name as written in the source
+ * @param out      out: the host file name
+ * @param cap      the size of `out` in bytes
+ * @return nonzero on success; 0 if the name does not fit.
+ */
 int tool_include_file_name(const char *written, char *out, size_t cap);
 
-/* The planc_options.include function. `user` is a tool_files: the file is looked for in
- * each of its directories in turn, and the text that is found is kept in the list under
- * its host path, which is also the name the front end gets for it. */
+/**
+ * @brief The planc_options.include function.
+ *
+ * The file is looked for in each directory of the list in turn, and the text that is
+ * found is kept in the list under its host path, which is also the name the front end
+ * gets for it.
+ *
+ * @param user  a tool_files
+ * @param name  the name as written after $INCLUDE
+ * @return the source; NULL if no file was found (the front end then reports F1003).
+ */
 planc_source *tool_include(void *user, const char *name);
 
 /* ---- findings ---------------------------------------------------------------------- */
@@ -98,14 +174,26 @@ typedef struct
     int failed; /* 1: the memory ran out; the list is not complete   */
 } lint_findings;
 
+/**
+ * @brief Starts an empty list of findings.
+ *
+ * @param f  out: the list
+ */
 void lint_findings_init(lint_findings *f);
+
+/**
+ * @brief Frees the findings and the list.
+ *
+ * @param f  the list; it is empty afterwards
+ */
 void lint_findings_free(lint_findings *f);
 
-/* Runs the front end on one source and then the lint rules on its tokens. The findings
- * are added to `out` in the order of the lines as the compiler reads them (through the
- * included files). `files` gives the include directories; the texts that are read are
- * added to it, the source itself under `name`. `target` is 100, 500 or 0 for the
- * default. Returns 0 only when the memory ran out.
+/**
+ * @brief Runs the front end on one source and then the lint rules on its tokens.
+ *
+ * The findings are added to `out` in the order of the lines as the compiler reads them
+ * (through the included files). `files` gives the include directories; the texts that are
+ * read are added to it, the source itself under `name`.
  *
  * RULE: every malformed token is reported. The front end is run with no limit on
  * chained ILLEGAL CHARACTER errors (planc_options.max_chained_illegal_characters = 0);
@@ -113,24 +201,48 @@ void lint_findings_free(lint_findings *f);
  * 2026-10-12, docs/measurements/lexer-2026-10-11.md). The language server calls this
  * function for its diagnostics, so there is one place to keep that true.
  * LIMIT: the lint rules see tokens only. What a name is bound to, its type and where
- * it is used are not asked for (docs/tools/needed-from-front-end.md). */
+ * it is used are not asked for (docs/tools/needed-from-front-end.md).
+ *
+ * @param name    the name of the source
+ * @param text    the source
+ * @param len     its length in bytes
+ * @param files   the include directories; the texts that are read are added to it
+ * @param target  100, 500 or 0 for the default
+ * @param out     the list the findings are added to
+ * @return nonzero normally; 0 only when the memory ran out.
+ */
 int lint_analyse(const char *name, const char *text, size_t len, tool_files *files, int target,
                  lint_findings *out);
 
-/* Where a stretch of text ends. It starts at byte `offset` of `text`, which is line
- * `line`, column `column` (both 1-based), and is `length` bytes long. A line ends with
- * CR LF, LF or CR, as the front end reads them. */
+/**
+ * @brief Where a stretch of text ends.
+ *
+ * A line ends with CR LF, LF or CR, as the front end reads them.
+ *
+ * @param text        the text
+ * @param len         its length in bytes
+ * @param offset      the byte where the stretch starts
+ * @param length      the length of the stretch in bytes
+ * @param line        the line of `offset` (1-based)
+ * @param column      the column of `offset` (1-based)
+ * @param end_line    out: the line just after the last character
+ * @param end_column  out: the column just after the last character
+ */
 void tool_end_position(const char *text, size_t len, uint32_t offset, uint32_t length,
                        uint32_t line, uint32_t column, uint32_t *end_line, uint32_t *end_column);
 
 /* ---- the command ------------------------------------------------------------------- */
 
-/* The whole of planc --lint except printing: reads the arguments (argv[0] is skipped),
- * does the work, puts what belongs on standard output into `out` and what belongs on
- * standard error into `err`, and returns the exit status:
- *     0  no errors (there may be warnings)
- *     1  at least one error
- *     2  a file could not be read, or the arguments were wrong */
+/**
+ * @brief The whole of planc --lint except printing.
+ *
+ * @param argc  the number of arguments
+ * @param argv  the arguments; argv[0] is skipped
+ * @param out   gets what belongs on standard output
+ * @param err   gets what belongs on standard error
+ * @return the exit status: 0 no errors (there may be warnings); 1 at least one error;
+ *         2 a file could not be read, or the arguments were wrong.
+ */
 int planc_lint_run(int argc, char **argv, sbuf *out, sbuf *err);
 
 #endif /* PLANC_LINT_H */

@@ -126,8 +126,8 @@ enum aout16_type
 #define AOUT16_REL_UNDEXT 014u     /* an undefined external symbol; the symbol number says which */
 #define AOUT16_REL_SYMBOL_SHIFT 4u /* bits 15..4: the number of the symbol                  */
 
-/*
- * Turns the object `obj` (`len` bytes) into a BRF file with one unit and an EOF group.
+/**
+ * @brief Turns an a.out object into a BRF file with one unit and an EOF group.
  *
  *   text word without relocation       loaded as it is (LNF groups)
  *   word that holds a text address     LR, with 1 added (see below)
@@ -153,7 +153,13 @@ enum aout16_type
  * Everything else is refused: a data or bss segment, a zero page, an 8-bit relocation
  * against anything but the text, an absolute global symbol, an unknown symbol type.
  *
- * Returns the BRF bytes (to be freed) and sets *out_len; or NULL, with a message in `why`.
+ * @param obj       the object
+ * @param len       its length in bytes
+ * @param out_len   out: the length of the BRF file
+ * @param why       out: a message when the call fails
+ * @param why_size  the size of `why` in bytes
+ * @return the BRF bytes (the caller frees them) and sets *out_len; or NULL, with a message
+ *         in `why`.
  */
 uint8_t *aout2brf(const uint8_t *obj, size_t len, size_t *out_len, char *why, size_t why_size);
 
