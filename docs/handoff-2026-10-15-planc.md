@@ -18,8 +18,8 @@ plan with the outstanding items is `docs/PLAN.md` (phase K, rows K3 and K4, and 
 
 ## Open, in the order I would take them
 
-1. The other names in `tests/oracle/TEXT-OPEN`: ADP10, CMD08, CMD21, CST01-CST03, LEX77; in `tests/tutorial/TEXT-OPEN`: T1212 (the real compiler traps), T1508 (a data-element named like a
-   standard routine: BUGS.md B2, probes STD01-STD12). Closed on 2026-10-18: T0504 (a CASE given up inside a list: probes NIC01-NIC05), DCL16, DCL24, DCL50, DCL64, DCL65, MAC19, LEX54,
+1. The other names in `tests/oracle/TEXT-OPEN`: CMD08, CMD21, CST01-CST03, LEX77; in `tests/tutorial/TEXT-OPEN`: T1212 (the real compiler traps), T1508 (a data-element named like a
+   standard routine: BUGS.md B2, probes STD01-STD12). Closed on 2026-10-18: ADP10, T0504 (a CASE given up inside a list: probes NIC01-NIC05), DCL16, DCL24, DCL50, DCL64, DCL65, MAC19, LEX54,
    ENM04, LEX78, LEX89, LEX95, T0408, T0503, T0607, T0709, T1013, T1205, T1304, T1403, T1602 (probes ENM, GOP, UPL, ADP, PRM, OUT, MIX, SET,
    EXQ). The unknown-name spec explains TYN13 (TYN12 and UNK05 are closed).
    CMD08: four of five messages match; the fifth (MISPLACED STATEMENT "MODULE") needs the parse state 2 after the

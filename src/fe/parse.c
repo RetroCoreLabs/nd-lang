@@ -1970,8 +1970,23 @@ static fe_node *parse_prefix_call(parser *p, fe_sym *y)
              * DCL50, ADP01, ADP04, ADP09, ADP11-ADP13). How the real compiler reads them is
              * not known; a comma inside is not built (ADP02, ADP10). */
             next(p);
-            if (!is_punct(p, ')') && !is_eos(p))
+            if (!is_punct(p, ')') && !is_eos(p)) {
+                size_t k;
+                int commas = 0;
                 parse_expr(p, 1);
+                /* a list on the left of the second comma is ILLEGAL DATA TYPE "," and nothing
+                 * else (probe ADP10); one comma is the pair of probe ADP02, which the statement
+                 * list reads */
+                for (k = p->i; commas < 2 && p->t[k].kind != PLANC_TOK_EOS &&
+                               p->t[k].kind != PLANC_TOK_EOF &&
+                               !(p->t[k].kind == PLANC_TOK_PUNCT && p->t[k].sub == ')'); k++)
+                    if (p->t[k].kind == PLANC_TOK_PUNCT && p->t[k].sub == ',' && ++commas == 2) {
+                        p->failed = 0;
+                        error_named(p, &p->t[k], PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+                        while (!is_eos(p))
+                            next(p);
+                    }
+            }
             return call;
         }
         if (is_addr) {
@@ -4835,6 +4850,7 @@ static int misplaced_value(parser *p)
 {
     const planc_token *first = tk(p);
     fe_node *e;
+    int commas = 0;
 
     if (first->kind != PLANC_TOK_IDENT && first->kind != PLANC_TOK_INT &&
         !(first->kind == PLANC_TOK_PUNCT && first->sub == '('))
@@ -4860,6 +4876,13 @@ static int misplaced_value(parser *p)
      * ENM01, ENM03, ENM05: "x3, x3)" gives the warning and ILLEGAL SYNTAX ")", "x3, zz)"
      * gives ILLEGAL SYNTAX "ZZ" only) */
     while (is_punct(p, ',')) {
+        if (commas++ >= 1) {
+            /* a list on the left of the second comma: ILLEGAL DATA TYPE "," and nothing else
+             * (probe ADP10, "ADDR ia(2,3,4)") */
+            p->failed = 0;
+            error_named(p, tk(p), PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+            return 0;
+        }
         next(p);
         p->failed = 0;
         if (tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text)) {
