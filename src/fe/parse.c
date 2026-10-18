@@ -368,6 +368,8 @@ static void put_back_eos(parser *p, const planc_token *t)
 }
 
 static int is_eos(parser *p);
+static void error_syntax(parser *p);
+static fe_sym *lookup(parser *p, const char *name);
 static void diag_at(parser *p, const planc_token *t, planc_severity sev, planc_diag_id id,
                     const char *text);
 
@@ -397,13 +399,34 @@ static void next_line_joins(parser *p, const planc_token *bad)
         return;
     }
     if (!(o->kind == PLANC_TOK_INT || o->kind == PLANC_TOK_IDENT ||
-          (o->kind == PLANC_TOK_OP && o->sub == PLANC_OP_MINUS)))
+          (o->kind == PLANC_TOK_OP && o->sub == PLANC_OP_MINUS) ||
+          (o->kind == PLANC_TOK_PUNCT && o->sub == '(')))
     {
         return;
     }
-    if (o->kind == PLANC_TOK_IDENT && peek1(p)->kind == PLANC_TOK_PUNCT && peek1(p)->sub == '(')
+    if (o->kind == PLANC_TOK_PUNCT || (peek1(p)->kind == PLANC_TOK_PUNCT && peek1(p)->sub == '('))
     {
+        /* a bracket in the line (FSZ03, FSX01-FSX03, FSX08, FSY04): the line is dropped and
+         * the first ")" of it is ILLEGAL SYNTAX; measured with one ")" in the line */
+        while (tk(p)->kind != PLANC_TOK_EOF && tk(p)->kind != PLANC_TOK_EOS &&
+               tk(p)->file == o->file && tk(p)->line == o->line)
+        {
+            if (tk(p)->kind == PLANC_TOK_PUNCT && tk(p)->sub == ')')
+            {
+                error_syntax(p);
+                p->failed = 0;
+            }
+            next(p);
+        }
         return;
+    }
+    if (o->kind == PLANC_TOK_IDENT)
+    {
+        const fe_sym *y = lookup(p, o->text);
+        if (y != NULL && y->kind == SY_ROUTINE)
+        {
+            return; /* a routine name alone is read as a call, "(" expected (FSX04) */
+        }
     }
     while (tk(p)->kind != PLANC_TOK_EOF && tk(p)->kind != PLANC_TOK_EOS &&
            tk(p)->file == o->file && tk(p)->line == o->line)

@@ -1,0 +1,10 @@
+MODULE fsx02
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+9B =: b
+OUTPUT(1,'A')
+3 =: a
+ENDROUTINE
+ENDMODULE

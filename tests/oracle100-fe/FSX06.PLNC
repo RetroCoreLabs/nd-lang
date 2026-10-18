@@ -1,0 +1,12 @@
+MODULE fsx06
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+9B =: b
+FOR a := 1 TO 2 DO
+1 =: b
+ENDFOR
+3 =: a
+ENDROUTINE
+ENDMODULE
