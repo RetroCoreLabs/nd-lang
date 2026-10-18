@@ -2,8 +2,10 @@
 // extension into it from the repository, and runs tests/vscode/suite.js inside its extension host. The suite drives the editor through the
 // VS Code API: it opens an NPL file, runs the command NPL: show MAC text beside, types into the file and reads the preview tab.
 //
-//   node tests/vscode/run.js [--code PATH_TO_Code.exe]
+//   node tests/vscode/run.js [--code PATH_TO_Code.exe] [--extension FOLDER]
 //
+// --extension  the folder of an unpacked or installed extension (for example the folder under ~/.vscode/extensions): the test then runs
+//              against the PACKAGE, which has no node_modules of the repository, and not against this source folder.
 // Without --code the VS Code that is installed on this machine is used (the one of the code command), so the test runs on the version you use.
 // A window opens for a few seconds; no key or mouse event is sent to any other window. The test needs a built npl in bin/<platform>/ (that is
 // what node scripts/package.js puts there) and the compiled out/ (npm run compile).
@@ -34,7 +36,8 @@ function findCode() {
 }
 
 (async () => {
-    const extensionDevelopmentPath = path.resolve(__dirname, '..', '..');
+    const extensionDevelopmentPath = opt('--extension') ? path.resolve(opt('--extension')) : path.resolve(__dirname, '..', '..');
+    console.log('extension: ' + extensionDevelopmentPath);
     const work = fs.mkdtempSync(path.join(os.tmpdir(), 'npl-vscode-test-'));
     const code = findCode();
     if (!code || !fs.existsSync(code)) {
