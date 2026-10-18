@@ -81,7 +81,10 @@
         },
         "npl.preview.position": {
           "type": "string",
-          "enum": ["right", "left"],
+          "enum": [
+            "right",
+            "left"
+          ],
           "default": "right",
           "description": "Where NPL: show MAC text beside opens the MAC text: to the right or to the left of the NPL file."
         },
@@ -275,7 +278,8 @@
     "vscode:prepublish": "npm run compile",
     "package": "vsce package",
     "package:platform": "node scripts/package.js",
-    "test": "tsc -p ./ && node tests/run-tests.js"
+    "test": "tsc -p ./ && node tests/run-tests.js",
+    "test:vscode": "tsc -p ./ && node tests/vscode/run.js"
   },
   "dependencies": {
     "vscode-languageclient": "^9.0.1"
@@ -283,6 +287,7 @@
   "devDependencies": {
     "@types/node": "^20.11.0",
     "@types/vscode": "~1.82.0",
+    "@vscode/test-electron": "^2.5.2",
     "@vscode/vsce": "^2.24.0",
     "typescript": "^5.4.0",
     "vscode-oniguruma": "^2.0.1",

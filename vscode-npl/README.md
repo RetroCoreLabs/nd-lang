@@ -43,6 +43,13 @@ debugger (plan phase 4c).
 
 `mac` comes inside the package like `npl`. `nd100x` does not: it is taken from the PATH or from `npl.tools.nd100x`.
 
+## Testing inside VS Code
+
+`npm test` runs without VS Code. `npm run test:vscode` starts a separate VS Code (its own empty user-data and extensions folders, the installed VS Code
+is used, no key or mouse event goes to any other window), loads the extension from this folder and drives it through the VS Code API: it opens an NPL
+file, runs NPL: show MAC text beside, edits the file without saving and reads the preview tab (`tests/vscode/suite.js`, 18 checks, also the position left).
+It needs the compiler in `bin/<platform>/` (`node scripts/package.js` puts it there). A window is open for a few seconds.
+
 ## Debugging in nd100x
 
 F5 on an NPL file (debug type `npl`) compiles and assembles it, starts `nd100x --boot=bpun --image=NAME.bpun -d -p PORT` and connects

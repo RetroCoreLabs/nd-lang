@@ -1,0 +1,109 @@
+// suite.js - runs INSIDE the extension host of the VS Code that tests/vscode/run.js starts. Plain JavaScript, no test framework: every check
+// prints PASS or FAIL, and run() fails when one failed.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vscode = require('vscode');
+
+let checks = 0;
+let failed = 0;
+function check(cond, text) {
+    checks++;
+    if (!cond) failed++;
+    console.log((cond ? 'PASS ' : 'FAIL ') + text);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Waits until test() answers something true, up to ms; answers that value or undefined.
+async function until(test, ms) {
+    const end = Date.now() + ms;
+    for (;;) {
+        const v = await test();
+        if (v) return v;
+        if (Date.now() > end) return undefined;
+        await sleep(100);
+    }
+}
+
+function previewEditor() {
+    return vscode.window.visibleTextEditors.find((e) => e.document.uri.scheme === 'npl-mac');
+}
+
+exports.run = async function run() {
+    const dir = process.env.NPL_TEST_DIR;
+    const file = path.join(dir, 'try.npl');
+    fs.writeFileSync(file, 'SUBR S\nINTEGER V\nS: A:=V\nEXIT\nRBUS\n');
+
+    // 1. the extension starts
+    const ext = vscode.extensions.getExtension('retrocorelabs.nd-lang');
+    check(ext !== undefined, 'the extension retrocorelabs.nd-lang is found in the editor');
+    if (ext === undefined) throw new Error('extension not found');
+    const doc = await vscode.workspace.openTextDocument(file);
+    check(doc.languageId === 'npl', 'a .npl file has the language npl, is ' + doc.languageId);
+    const source = await vscode.window.showTextDocument(doc, vscode.ViewColumn.One);
+    try {
+        await ext.activate();
+    } catch (e) {
+        check(false, 'the extension activates: ' + (e && e.message));
+    }
+    check(ext.isActive, 'the extension is active');
+    const commands = await vscode.commands.getCommands(true);
+    check(commands.includes('npl.showMac'), 'the command npl.showMac is registered');
+    check(commands.includes('npl.compile') && commands.includes('npl.assemble') && commands.includes('npl.run'), 'compile, assemble and run are registered');
+
+    // 2. the preview opens beside, with the MAC text
+    await vscode.commands.executeCommand('npl.showMac');
+    const preview = await until(() => previewEditor(), 8000);
+    check(preview !== undefined, 'a preview tab opens');
+    if (preview === undefined) throw new Error('no preview');
+    check(preview.document.languageId === 'mac', 'the preview has the language mac, is ' + preview.document.languageId);
+    check(preview.viewColumn !== source.viewColumn, 'the preview is in another editor group than the NPL file (' + preview.viewColumn + ' and ' + source.viewColumn + ')');
+    check(preview.viewColumn > source.viewColumn, 'the preview is to the right of the NPL file');
+    const want1 = 'V=*;0\n              S=*\nLDA           V\nEXIT\n)FILL\n)KILL V\n';
+    const got1 = await until(() => (preview.document.getText() === want1 ? preview.document.getText() : undefined), 8000);
+    check(got1 === want1, 'the preview holds the MAC text of the file: ' + JSON.stringify(preview.document.getText()));
+
+    // 3. it follows what is typed, without saving
+    await vscode.window.showTextDocument(doc, source.viewColumn);
+    const edit1 = new vscode.WorkspaceEdit();
+    edit1.replace(doc.uri, new vscode.Range(2, 3, 2, 7), 'A:=5');
+    await vscode.workspace.applyEdit(edit1);
+    check(doc.isDirty, 'the NPL file is changed and not saved');
+    const got2 = await until(() => (preview.document.getText().includes('SAA           5') ? preview.document.getText() : undefined), 5000);
+    check(got2 !== undefined && !got2.includes('LDA           V'), 'the preview follows the edit (LDA V became SAA 5): ' + JSON.stringify(preview.document.getText()));
+    const got2again = fs.readFileSync(file, 'utf8');
+    check(got2again.includes('A:=V'), 'the file on disk is not changed by the test (still A:=V)');
+
+    // 4. an error shows as % lines on top
+    const edit2 = new vscode.WorkspaceEdit();
+    edit2.insert(doc.uri, new vscode.Position(3, 0), 'A:=\n');
+    await vscode.workspace.applyEdit(edit2);
+    const got3 = await until(() => (preview.document.getText().startsWith('% ') ? preview.document.getText() : undefined), 5000);
+    check(got3 !== undefined && /NPL009/.test(got3), 'a program with an error gets its messages as % lines on top: ' + JSON.stringify(preview.document.getText().slice(0, 160)));
+
+    // 5. and back
+    const edit3 = new vscode.WorkspaceEdit();
+    edit3.delete(doc.uri, new vscode.Range(3, 0, 4, 0));
+    await vscode.workspace.applyEdit(edit3);
+    const got4 = await until(() => (!preview.document.getText().startsWith('% ') ? preview.document.getText() : undefined), 5000);
+    check(got4 !== undefined, 'the messages go away when the error is removed');
+
+    // 6. the setting npl.preview.position = left
+    await vscode.workspace.getConfiguration('npl').update('preview.position', 'left', vscode.ConfigurationTarget.Global);
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    const doc2 = await vscode.workspace.openTextDocument(file);
+    const src2 = await vscode.window.showTextDocument(doc2, vscode.ViewColumn.One);
+    await vscode.commands.executeCommand('npl.showMac');
+    const prev2 = await until(() => previewEditor(), 8000);
+    check(prev2 !== undefined, 'with position left a preview tab opens');
+    if (prev2 !== undefined) {
+        const srcNow = vscode.window.visibleTextEditors.find((e) => e.document.uri.toString() === doc2.uri.toString());
+        check(srcNow !== undefined && prev2.viewColumn < srcNow.viewColumn, 'with position left the preview is to the LEFT of the NPL file (' + prev2.viewColumn + ' and ' + (srcNow && srcNow.viewColumn) + ')');
+        const copies = vscode.window.tabGroups.all.reduce((n, g) => n + g.tabs.filter((t) => t.input && t.input.uri && t.input.uri.toString() === doc2.uri.toString()).length, 0);
+        check(copies === 1, 'the NPL file is open once, not twice (' + copies + ')');
+    }
+    void src2;
+
+    console.log(checks + ' checks, ' + failed + ' failed');
+    if (failed > 0) throw new Error(failed + ' checks failed');
+};
