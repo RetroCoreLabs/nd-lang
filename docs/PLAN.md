@@ -20,11 +20,11 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | Gate | Result |
 |---|---|
 | `planc_unit_tests` | 202 of 202 |
-| `bytes_nd500` (ND-500 object = the real one) | 348 of 348 probes |
-| `domains_nd500` (whole `:DOM` = the real one) | 357; 1 refused by name (PKA01, BUGS.md A2) |
-| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 336 of 336 |
+| `bytes_nd500` (ND-500 object = the real one) | 374 of 374 probes |
+| `domains_nd500` (whole `:DOM` = the real one) | 383 equal; 3 refused by name (PKA01, AE17, AE19; BUGS.md A2, PD3) |
+| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 353 of 353 |
 | `tutorial_nd500` | 130 of 174; 1 open (`ch16/T1601`, REAL, B3), 43 have no output to compare |
-| `e2e_host` (runs natively) | passes (count not read this time) |
+| `e2e_host` (runs natively) | 231 of 231 (read from the ND-500 agent report) |
 | `tutorial_host` (the tutorial, natively) | 127 of 174; 4 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
 | `ndlink_oracle` | 204 + 1 + 175 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |
 | `e2e_nd100` | 293 of 293 probes match the real object and program file (107 started, 77 objects not started), 222 of 222 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 14 minutes more than the rest |
