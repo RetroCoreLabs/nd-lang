@@ -1,0 +1,25 @@
+MODULE nh06
+% A relation between sets of which one or both are worked out first, in a plain routine:
+% where the words of the operands lie beside the words of the loop that compares.
+INTEGER ARRAY : stack(0:400)
+TYPE nset = INTEGER RANGE (0:20) SET
+nset : odds := (1,3,5), evens := (0,2,4)
+INTEGER : g
+ROUTINE VOID,INTEGER (INTEGER) : plain(d)
+  INTEGER : sum
+  BOOLEAN : f, f2, f3
+  0 =: sum
+  (odds OR evens) = odds =: f
+  odds = (odds AND evens) =: f2
+  (odds OR evens) = (evens OR odds) =: f3
+  IF f THEN sum + 1 =: sum ENDIF
+  IF f2 THEN sum + 10 =: sum ENDIF
+  IF f3 THEN sum + 100 =: sum ENDIF
+  sum + d RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  plain(3) =: g
+  OUTPUT(1,'I8',g)
+ENDROUTINE
+ENDMODULE

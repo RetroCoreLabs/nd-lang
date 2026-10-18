@@ -1,0 +1,30 @@
+MODULE nh01
+% A routine inside a routine, in whose frame a set operator has made a word (a relation
+% between a set that was worked out and a set), with a FOR in the inner routine.
+INTEGER ARRAY : stack(0:400)
+TYPE nset = INTEGER RANGE (0:20) SET
+nset : odds := (1,3,5), evens := (0,2,4)
+INTEGER : g
+ROUTINE VOID,INTEGER (INTEGER) : outer(m)
+  INTEGER : sum, k
+  BOOLEAN : f
+  ROUTINE VOID,VOID (INTEGER) : acc(d)
+    INTEGER : q
+    FOR q IN 1:d + 1 DO
+      sum + q =: sum
+    ENDFOR
+  ENDROUTINE
+  (odds OR evens) = (evens OR odds) =: f
+  0 =: sum
+  FOR k IN 1:m DO
+    acc(k)
+  ENDFOR
+  IF f THEN sum + 1000 =: sum ENDIF
+  sum RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  outer(3) =: g
+  OUTPUT(1,'I8',g)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,24 @@
+MODULE nh03
+% FOR over a list inside a routine inside a routine, no set in the frame (the plain case) ...
+INTEGER ARRAY : stack(0:400)
+INTEGER : g
+ROUTINE VOID,INTEGER (INTEGER) : outer(m)
+  INTEGER : sum, k
+  ROUTINE VOID,VOID (INTEGER) : acc(d)
+    INTEGER : q
+    FOR q IN 1:d, 7, 10:11 DO
+      sum + q =: sum
+    ENDFOR
+  ENDROUTINE
+  0 =: sum
+  FOR k IN 1:m DO
+    acc(k)
+  ENDFOR
+  sum RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  outer(3) =: g
+  OUTPUT(1,'I8',g)
+ENDROUTINE
+ENDMODULE

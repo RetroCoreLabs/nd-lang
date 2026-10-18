@@ -3633,3 +3633,21 @@ passes `IND(B.24B)` as the number, the front end stops at "MONITOR_CALL with a n
 INTEGER data-element"); an element of a `BOOLEAN ARRAY PACKED` (`PKM03`: PLANC-500 G itself ends with
 `ND 500 TRAP NO. 00000007633B` twice and no summary line, so there is no object to copy; the probe has its `.diag`
 and no golden object, and is not in MANIFEST); a component of an element whose index is worked out (not measured).
+
+### PD6 - A relation between sets of which one side is worked out first: the words of the operands (OPEN, found 2026-10-18 by PLAN.md D12)
+
+Probes `be/NH06` (plain routine: `(odds OR evens) = odds`, `odds = (odds AND evens)`, `(odds OR evens) = (evens OR odds)`),
+`be/NH01`, `be/NH02`, `be/NH04` (the same relation in a routine and in a routine inside it, followed by a FOR). Sets of
+one word, `INTEGER RANGE (0:20) SET`. The first difference is in every one of them and does not need a nested routine.
+PLANC-500 G (`docs/measurements/nd500-for-and-nested-2026-10-18.md` section 3): the worked-out side stays in a register;
+then the flag is cleared (`W STZ flag`), then the register is stored into a word of the pool, then the count is cleared
+(`W STZ count`). The words are taken in the order flag, count, right operand, left operand, all from the pool of
+temporaries (given back at the next statement without `keep_temps`: the limit of the FOR behind the relation lies at the
+flag's word, NH02). Ours stores the operands first, into words of the frame that stay (`lower.c`, the two `new_local`
+of `set_relation`), and takes flag and count behind them. Not derived: which register each side gets (W1 for the
+left side in NH06 line 1, W4 in lines 2 and 3) and whether the word order "right operand, then left" follows the
+registers or the sides - NH06 has one case with both sides worked out. Built is nothing; the four probes are on
+`tests/bytes/OPEN`. The rest of what D12 asked (a front-end word that is not in `ir_hidden`, inside a routine inside
+a routine) cannot be measured apart from this: the set words are the only such words (`set_bit` of a worked-out set
+crashes PLANC-500 G, `real-compiler-faults.md` 4.12). `be/NH03` (FOR over a list in a routine inside a routine)
+is the real object.

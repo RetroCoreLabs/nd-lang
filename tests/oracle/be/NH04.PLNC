@@ -1,0 +1,29 @@
+MODULE nh04
+% ... and with the words of a set relation in the inner routine's frame in front of a FOR over a list.
+INTEGER ARRAY : stack(0:400)
+TYPE nset = INTEGER RANGE (0:20) SET
+nset : odds := (1,3,5), evens := (0,2,4)
+INTEGER : g
+ROUTINE VOID,INTEGER (INTEGER) : outer(m)
+  INTEGER : sum, k
+  ROUTINE VOID,VOID (INTEGER) : acc(d)
+    INTEGER : q
+    BOOLEAN : f
+    (odds OR evens) = (evens OR odds) =: f
+    IF f THEN sum + 100 =: sum ENDIF
+    FOR q IN 1:d, 7, 10:11 DO
+      sum + q =: sum
+    ENDFOR
+  ENDROUTINE
+  0 =: sum
+  FOR k IN 1:m DO
+    acc(k)
+  ENDFOR
+  sum RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  outer(3) =: g
+  OUTPUT(1,'I8',g)
+ENDROUTINE
+ENDMODULE

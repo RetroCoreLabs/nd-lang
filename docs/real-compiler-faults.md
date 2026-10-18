@@ -478,6 +478,18 @@ messages and no trap; the program is on `tests/tutorial/TEXT-OPEN`.
 ### 4.10 `x IN (set OR set)` makes an object that cannot be linked (ND-500) - not a crash, section not sure
 Compiles with `0 DIAGNOSTICS`, but the object refers to a symbol with an EMPTY name, and the linker reports one undefined entry. The same program with the union stored in a set data-element first links and runs (`ch13/T1310`). Probe `ch13/T1311`. `docs/tutorial/new-findings.md` A.7 (the object was not taken apart). **Ours:** the entry does not say.
 
+### 4.12 `d IN (odds OR evens)` in a routine: the compiler stops after the line (ND-500)
+Probe `be/NH05` (a parameter `d` tested against the union of two set data-elements of `INTEGER RANGE (0:20) SET`, in a plain
+routine). PLANC-500 G prints nothing more after the `COMPILE` command; nd500x logs MMU traps "No data capability"; the summary
+line never comes, and the listing stops at the line (the code of that line is partly there). It is the same source form as 4.10, which
+produced an object; whether the two differ by the place (main program there, routine here) or by the emulator is not known.
+`NH05.diag` is empty, there is no golden object. `docs/measurements/nd500-for-and-nested-2026-10-18.md` 4. **Ours:** compiles it.
+
+### 4.13 A FOR with a variable with sign and a limit without sign compares without sign (ND-500)
+`FOR b1 IN 1:u2` with `b1` INTEGER1 and `u2` RANGE (0:255) (also two and four bytes, equal or bigger limit): no `LOOPI`; the
+compares are `IF >>` and `IF <<=`. The manual (RM 7146 on) says nothing about it. Not run with a limit above the variable's
+range. Probe `be/FX02`. **Ours:** the same code since 2026-10-18.
+
 ---
 
 ## Looked at and left out

@@ -5359,6 +5359,38 @@ static int for_limit_is_plain_variable(const fe_node *lim_n)
     return lim_n && lim_n->kind == N_NAME && lim_n->sym && lim_n->sym->kind == SY_VAR;
 }
 
+/*
+ * IS THE LIMIT OF A FOR A VARIABLE OF A TYPE WITHOUT SIGN?  (ND-500, any size)
+ *
+ * Rule: a BYTE or an INTEGER RANGE (lo:hi) with lo >= 0 - of one, two or FOUR bytes. Not the
+ *   `nonneg` mark of the expression: that one is off for a range of four bytes on the ND-500
+ *   (scalar_of), and the real compiler still compares such a limit without sign in a FOR.
+ * Evidence: tests/oracle/be FX02 (PLANC-500 G): "FOR i IN 1:w2" with w2 INTEGER RANGE
+ *   (0:100000) is W COMP2 i,w2; IF >> GO in front of the first round and W INCR i; W COMP2
+ *   i,w2; IF <<= GO at the end of a round, where a limit INTEGER gives W LOOPI.
+ * Limit: only the name of a plain variable is looked at (the caller has asked
+ *   for_limit_is_plain_variable); a record component or an array element of such a type is not
+ *   measured.
+ */
+static int for_limit_type_has_no_sign(const fe_node *lim_n)
+{
+    const fe_type *t;
+    if (!for_limit_is_plain_variable(lim_n))
+    {
+        return 0;
+    }
+    t = lim_n->sym->type;
+    if (!t)
+    {
+        return 0;
+    }
+    if (t->kind == TY_BYTE)
+    {
+        return 1;
+    }
+    return t->kind == TY_INTEGER && t->has_range && t->lo >= 0;
+}
+
 /* One range "lo : hi" of a FOR: the control variable runs from lo up to hi, or with
  * REVERSE from hi down to lo. `call_label` >= 0: the body is a local subroutine that is
  * called for every value (a FOR over a list, CP 6.5); otherwise the body is lowered here.
@@ -5381,6 +5413,7 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
     int wide = 0;
     int cmp_size = 0; /* FOR_NONNEG: the sizes of its compare */
     int lim_read = 0; /* the limit is a plain variable: read again at every round */
+    int cmp_nosign = 0; /* FOR_OTHER_SIZE: the compares are without sign (limit without sign) */
     enum
     {
         FOR_LOOPI = 0,
@@ -5470,8 +5503,17 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
         {
             mode = FOR_NONNEG;
         }
+        else if (lim_read && var->kind != IRX_BITFIELD && for_limit_type_has_no_sign(lim_n) &&
+                 lim->size >= var->size)
+        {
+            /* a variable with a sign and a limit WITHOUT sign that is as big or bigger: no
+             * loop instruction, and the compares are without sign (probe FX02, section 16.7
+             * of docs/be-nd500/byte-differences.md) */
+            mode = FOR_OTHER_SIZE;
+            cmp_nosign = 1;
+        }
         else if (lim_read && lim->size != var->size &&
-                 (!lim->nonneg || (var->size == 4 && lim->size < 4)))
+                 (!lim->nonneg || (lim->size < var->size && var->kind != IRX_BITFIELD)))
         {
             mode = FOR_OTHER_SIZE;
         }
@@ -5694,7 +5736,7 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
         ir_expr *a = copy_expr(lw, var);
         ir_expr *b = copy_expr(lw, limit);
         unify(lw, &a, &b);
-        emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_LT : IRC_GT, b, 0, after, n);
+        emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_LT : IRC_GT, b, cmp_nosign, after, n);
     }
     else if (!both_const || lo_c > hi_c)
     {
@@ -5760,7 +5802,8 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
          * FR04 line 12, "REVERSE green:pink", W COMP2 c,1B; IF >>= GO; line 14, "REVERSE
          * c2:blue", W COMP2 c,c2; IF >>= GO; line 16, "REVERSE red:blue", W TEST c;
          * IF >>= GO - the last one never ends by itself) */
-        emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_GE : IRC_LE, b, mode == FOR_ENUM, top, n);
+        emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_GE : IRC_LE, b,
+                      mode == FOR_ENUM || cmp_nosign, top, n);
     }
     else if (mode == FOR_OTHER_SIZE)
     {
@@ -5780,7 +5823,7 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
         }
         emit_store(lw, sum, var, n);
         unify(lw, &a, &b);
-        emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_GE : IRC_LE, b, 0, top, n);
+        emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_GE : IRC_LE, b, cmp_nosign, top, n);
     }
     else if (mode == FOR_NONNEG)
     {

@@ -1,0 +1,33 @@
+MODULE fx01
+% What stands in the register memory behind the store that ends a round of a FOR over a
+% variable that is never negative: each loop is followed by statements that read the variable.
+INTEGER ARRAY : stack(0:300)
+INTEGER : s, t, n
+INTEGER RANGE (0:255) : u1, u2
+INTEGER RANGE (0:65535) : v1, v2
+PROGRAM : main
+  INISTACK stack
+  3 =: n ; 4 =: u2 ; 4 =: v2
+  FOR u1 IN 1:7 DO s + 1 =: s ENDFOR
+  u1 =: t
+  u1 + 2 =: s
+  FOR u1 IN 1:u2 DO s + 1 =: s ENDFOR
+  u1 + 3 =: t
+  u1 * 3 =: s
+  FOR v1 IN 1:7 DO s + 1 =: s ENDFOR
+  v1 =: t
+  v1 + 5 =: s
+  FOR v1 IN 1:v2 DO s + 1 =: s ENDFOR
+  v1 =: t
+  FOR u1 IN REVERSE 5:7 DO s + 1 =: s ENDFOR
+  u1 + 1 =: t
+  FOR u1 IN 1:n + 2 DO s + 1 =: s ENDFOR
+  u1 + n =: t
+  FOR v1 IN 1:n + 2 DO s + 1 =: s ENDFOR
+  IF v1 > 4 THEN s + 1 =: s ENDIF
+  FOR u1 IN 1:7 DO s + 1 =: s ENDFOR
+  IF u1 > 4 THEN s + 1 =: s ENDIF
+  OUTPUT(1,'I8',s)
+  OUTPUT(1,'I8',t)
+ENDROUTINE
+ENDMODULE
