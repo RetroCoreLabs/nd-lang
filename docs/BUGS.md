@@ -259,6 +259,10 @@ component on the line of RECORD is the fault; the components are then read on as
 (named RC01 to RC03 until 2026-10-14, which `be/RC01` to `RC03` already were: one `oracle-out/RC01`
 held both).
 
+## K5-1 - PLANC-100 F: after a scanner error, a name with "(" or an IF on the next line is not built
+
+The word of the next line joins the failed statement (docs/measurements/planc100-f-start-2026-10-18.md, "The rule built from the probes"). Built 2026-10-18: a number, a name or a minus sign (EXPRESSION DOES NOT STORE A VALUE), a blank line, `;` and ENDROUTINE (nothing). Open, probes with the real results kept: FSZ03 and FSY04 (`OUTPUT(1,'A','x')` on the next line: ILLEGAL SYNTAX ")") and FSZ04 and FSY06 (a line that starts with IF: MISPLACED STATEMENT "ENDIF" / "THEN" and ILLEGAL SYNTAX "ENDIF"). Ours gives only the first message for these four. The code that decides it in the real compiler is read only in part (the warning at ram:5be2, not its line number or the statement end).
+
 ## K2-1 - `$` goes on with a run of operator characters in the real compiler; not built
 
 The real scanner takes `$` (class 9) as a character that goes on with a run, so `+$` is ONE

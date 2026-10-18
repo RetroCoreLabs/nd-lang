@@ -1,6 +1,6 @@
 # nd-lang - plan
 
-**Next:** phase K. K3 and K4 are closed except LEX77 (needs the macro port, BUGS.md K2-1), T1212 (the real compiler traps) and T1508 (a data-element named like a standard routine, BUGS.md A6, probes STD01-STD12). K5: the PLANC-100 F groups that are not built (`docs/measurements/planc100-f-vs-g-2026-10-18.md`): what follows a scanner error (FSZ01-08, FLN15, FLEX82), the inline assembler lines, STD07/STD11, where F's order check is. The C16 message table is done. Round two of the C standard cleanup (one declaration per line, fixed-width types, no system()) is with four agents. Phase C's other message work waits for K (owner 2026-10-15). B5 (DCL06) and B2 (B3) wait on a run of the real compiler on a CPU that is not nd500x's.
+**Next:** phase K. K3 and K4 are closed except LEX77 (needs the macro port, BUGS.md K2-1), T1212 (the real compiler traps) and T1508 (a data-element named like a standard routine, BUGS.md A6, probes STD01-STD12). K5: the PLANC-100 F groups that are not built (`docs/measurements/planc100-f-vs-g-2026-10-18.md`): what follows a scanner error when the next line starts with a name and "(" or with IF (FSZ03, FSZ04, FSY04, FSY06; the other cases are built), the inline assembler lines, STD07/STD11, where F's order check is. The C16 message table is done. Round two of the C standard cleanup (one declaration per line, fixed-width types, no system()) is with four agents. Phase C's other message work waits for K (owner 2026-10-15). B5 (DCL06) and B2 (B3) wait on a run of the real compiler on a CPU that is not nd500x's.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
@@ -28,7 +28,7 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `tutorial_host` (the tutorial, natively) | 127 of 174; 4 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
 | `ndlink_oracle` | 204 + 1 + 175 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |
 | `e2e_nd100` | not run on 2026-10-18 (needs ND100X and a pack image); last measured on tree `a31d1f0`: 186 of 186 probes, 222 of 222 designed probes, 3 written differences (D12, D25, D26) |
-| Message texts word for word (G) | 797 match, 1 open (LEX77); tutorial: 41 match, 2 open (T1212, T1508); PLANC-100 F: 79 match |
+| Message texts word for word (G) | 797 match, 1 open (LEX77); tutorial: 41 match, 2 open (T1212, T1508); PLANC-100 F: 93 match |
 
 ## Phases and todos
 

@@ -367,6 +367,52 @@ static void put_back_eos(parser *p, const planc_token *t)
     p->eos_back = &p->eos_back_tok;
 }
 
+static int is_eos(parser *p);
+static void diag_at(parser *p, const planc_token *t, planc_severity sev, planc_diag_id id,
+                    const char *text);
+
+/* PLANC-100 F, after a scanner error (message, then the token cells are cleared and the
+ * scan goes on, ram:14ef/04b6): the line end of the bad line is lost, so the first word of
+ * the NEXT line joins the failed statement. Measured on the real compiler (probes
+ * tests/oracle100-fe FSZ01, FSZ02, FSZ05, FSZ06, FSZ08, FSY01-FSY03, FSY05, FSY07, FSY08,
+ * FLN15, FLEX82): a number, a name or a minus sign there is the whole statement - the rest
+ * of that line is dropped - and it stores nothing, so EXPRESSION DOES NOT STORE A VALUE
+ * comes with the number of that line. A blank line in between, a ";" and an end word
+ * (ENDROUTINE) there give nothing. Not built, open: a name followed by "(" (FSZ03, FSY04:
+ * ILLEGAL SYNTAX ")") and IF (FSZ04, FSY06). The mechanism of the warning is read only in
+ * part (docs/measurements/planc100-f-start-2026-10-18.md, sixth look). */
+static void next_line_joins(parser *p, const planc_token *bad)
+{
+    const planc_token *o;
+    /* the rest of the bad line goes (the lexer has already lost the line end) */
+    while (tk(p)->kind != PLANC_TOK_EOF && tk(p)->kind != PLANC_TOK_EOS &&
+           tk(p)->file == bad->file && tk(p)->line == bad->line)
+    {
+        next(p);
+    }
+    o = tk(p);
+    if (o->kind == PLANC_TOK_EOF || o->kind == PLANC_TOK_EOS || o->file != bad->file ||
+        o->line != bad->line + 1)
+    {
+        return;
+    }
+    if (!(o->kind == PLANC_TOK_INT || o->kind == PLANC_TOK_IDENT ||
+          (o->kind == PLANC_TOK_OP && o->sub == PLANC_OP_MINUS)))
+    {
+        return;
+    }
+    if (o->kind == PLANC_TOK_IDENT && peek1(p)->kind == PLANC_TOK_PUNCT && peek1(p)->sub == '(')
+    {
+        return;
+    }
+    while (tk(p)->kind != PLANC_TOK_EOF && tk(p)->kind != PLANC_TOK_EOS &&
+           tk(p)->file == o->file && tk(p)->line == o->line)
+    {
+        next(p);
+    }
+    diag_at(p, o, PLANC_SEV_WARNING, PLANC_D_NO_STORE, planc_message_text(PLANC_D_NO_STORE));
+}
+
 /* The catcher of a statement list met the malformed token at tk(p) (a statement starts
  * with it, or a statement stopped at it). It is gone past. In a routine body (08004628)
  * the catcher skips; when that meets another one, the error goes out (p->escape). In a
@@ -379,6 +425,11 @@ static int list_catches(parser *p, int is_body)
     {
         put_back_eos(p, bad);
         return 1;
+    }
+    if (p->res->opt.target_machine == 100)
+    {
+        next_line_joins(p, bad);
+        return 0;
     }
     if (catcher_skip(p, 1))
     {
