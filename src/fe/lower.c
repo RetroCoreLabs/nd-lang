@@ -3443,7 +3443,7 @@ static ir_var *hidden_var(lowerer *lw, const uint8_t *image, uint32_t size)
     memset(v, 0, sizeof *v);
     name = fe_alloc(lw->res, 24);
     /* no name of the source starts with a digit */
-    sprintf(name, "0C%lu", (unsigned long)u->nvars);
+    snprintf(name, 24, "0C%lu", (unsigned long)u->nvars);
     v->name = name;
     v->offset = align_up(u->data_size, 4);
     v->size = v->count = size;
@@ -7752,7 +7752,7 @@ static void lower_data(lowerer *lw, const fe_node *module)
                 /* the ND-100: PLANC-100 was not measured with a name declared twice; as
                  * before, each has its place and the name means the later one */
                 char *nm = fe_alloc(res, strlen(y->name) + 16);
-                sprintf(nm, "%s.%lu", y->name, (unsigned long)(same + 1));
+                snprintf(nm, strlen(y->name) + 16, "%s.%lu", y->name, (unsigned long)(same + 1));
                 v->name = nm;
             }
             else if (same)
@@ -7783,7 +7783,7 @@ static void lower_data(lowerer *lw, const fe_node *module)
                  */
                 const fe_sym *f = lw->syms[first];
                 char *nm = fe_alloc(res, strlen(y->name) + 24);
-                sprintf(nm, "0D%lu_%s", (unsigned long)(same + 1), y->name);
+                snprintf(nm, strlen(y->name) + 24, "0D%lu_%s", (unsigned long)(same + 1), y->name);
                 v->name = nm; /* no name of the source starts with a digit */
                 if (!f->type || !y->type || f->type->kind != y->type->kind || f->size != y->size ||
                     f->count != y->count)
