@@ -223,6 +223,10 @@ struct regmem
                                        (val_statement). BUGS.md C20 */
     value pool[64]; /* the inner parts of the places of one statement */
     int npool;
+    int pin_want; /* asm_place is called for a component with pin_index (ir.h): the index
+                   * of its element is worked out once and its register kept (pin_reg) */
+    int pin_reg;  /* the register that holds that index, or 0 */
+    int pin_left; /* statements that may still use it (statement_begin) */
     struct
     { /* an element whose array is a component of a record
                                        reached through BY RLADDR has TWO inner parts: its
@@ -1600,13 +1604,41 @@ static const char *asm_place(emitter *em, const ir_expr *p, value *inner, char *
             }
             if (q->kind == IRX_ELEM)
             {
-                if (!inner)
+                /*
+                 * THE CONTROL VARIABLE OF A FOR IN AN ELEMENT: ONE REGISTER FOR THE INDEX
+                 *
+                 * Rule: for the component named by the FOR variable (pin_want, ir.h
+                 *   pin_index) the index of the element is loaded once, at the first BY
+                 *   RLADDR of the step at the end of the loop, and the same register is
+                 *   used by every later BY RLADDR of the step and of the compare behind
+                 *   it. Anywhere else each place loads its own index.
+                 * Evidence: tests/oracle/be PKV09, "FOR va(2).py IN 1:4": W3 := 4B; BY
+                 *   RLADDR va(W3); W2 GETBF; W2 + 1B; BY RLADDR va(W3); W2 PUTBF; BY RLADDR
+                 *   va(W3); W4 GETBF; H4 COMP 4B; IF <= GO. A plain statement does not
+                 *   share (PKV30: "va(2).py + 1 =: va(2).py" loads W4, then W1).
+                 * Limit: an index that is a constant or a data-element (no pool value).
+                 */
+                if (rm->pin_want && !inner && rm->pin_reg)
                 {
-                    eval(em, q->b, &v);
-                    inner = &v;
+                    r = rm->pin_reg;
+                    rm->stamp[r] = em->pos;
                 }
-                r = load_value(em, inner, 0);
-                consume(em, inner);
+                else
+                {
+                    if (!inner)
+                    {
+                        eval(em, q->b, &v);
+                        inner = &v;
+                    }
+                    r = load_value(em, inner, 0);
+                    consume(em, inner);
+                    if (rm->pin_want && inner == &v)
+                    {
+                        rm->pin_reg = r;
+                        rm->pin_left = 1;
+                        rm->busy[r] = 1;
+                    }
+                }
                 if (q->a->kind == IRX_VAR)
                 {
                     sym_text(q->a, tmp, sizeof tmp);
@@ -5077,8 +5109,10 @@ static int call_is_plain(const ir_expr *e)
             !((is_place(a->e) ||
                ((a->e->kind == IRX_VAR || a->e->kind == IRX_ELEM || a->e->kind == IRX_AT) &&
                 plain_expr(a->e)) ||
-               /* a component of some bits of a record of the module (probe PKU04) */
-               (a->e->kind == IRX_BITFIELD && a->e->a->kind == IRX_VAR && a->e->a->shape == 1)) &&
+               /* a component of some bits of a record of the module (probe PKU04), of a
+                * record in the frame, behind a pointer or in an element of an array of
+                * records whose index needs no call (probes PKV04 to PKV06) */
+               (a->e->kind == IRX_BITFIELD && plain_expr(a->e))) &&
               a->e->size == a->size))
         {
             return 0;
@@ -6785,6 +6819,16 @@ static void statement_begin(emitter *em, int keep_temps)
 {
     struct regmem *rm = rm_of(em);
     int i;
+    /* the register of the index of a FOR variable in an element lives on into the one
+     * statement behind the step, the compare (asm_place, pin_want) */
+    if (rm->pin_reg && rm->pin_left > 0)
+    {
+        rm->pin_left--;
+    }
+    else
+    {
+        rm->pin_reg = 0;
+    }
     for (i = 0; i < E_COUNT; i++)
     {
         rm->busy[i] = 0;
@@ -6793,6 +6837,10 @@ static void statement_begin(emitter *em, int keep_temps)
             rm->ent[i].kind = WH_NONE;
             rm->ent[i].val = NULL;
         }
+    }
+    if (rm->pin_reg)
+    {
+        rm->busy[rm->pin_reg] = 1;
     }
     rm->npool = 0;
     rm->nbinner = 0;

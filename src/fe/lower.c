@@ -5069,6 +5069,23 @@ static ir_expr *copy_expr(lowerer *lw, const ir_expr *e)
     return c;
 }
 
+/* Marks every component of some bits in the expression tree e (ir.h, pin_index): the
+ * control variable of a FOR in the step and compare at the end of the loop. */
+static void pin_for_places(ir_expr *e, int depth)
+{
+    if (!e || depth > 8)
+    {
+        return;
+    }
+    if (e->kind == IRX_BITFIELD)
+    {
+        e->pin_index = 1;
+        return;
+    }
+    pin_for_places(e->a, depth + 1);
+    pin_for_places(e->b, depth + 1);
+}
+
 static void emit_store(lowerer *lw, ir_expr *value, const ir_expr *place, const fe_node *at)
 {
     ir_expr *st = new_expr(lw, IRX_STORE, place->size);
@@ -5446,6 +5463,7 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
     {
         lower_block(lw, body);
     }
+    ir_stmt **pin_from = lw->tail;
     if (mode == FOR_ENUM && var->kind == IRX_BITFIELD)
     {
         /* an enumeration that is a component of some bits (PKU15): "W2 GETBF; W2 + 1B; W2
@@ -5536,6 +5554,16 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
         s->e = copy_expr(lw, var);
         s->e2 = copy_expr(lw, limit);
         s->label = top;
+    }
+    if (var->kind == IRX_BITFIELD && lw->res->opt.data_layout != 100)
+    {
+        /* the step and the compare at the end of the loop (ir.h, pin_index) */
+        ir_stmt *end;
+        for (end = *pin_from; end; end = end->next)
+        {
+            pin_for_places(end->e, 0);
+            pin_for_places(end->e2, 0);
+        }
     }
     emit_label(lw, after, n);
 }

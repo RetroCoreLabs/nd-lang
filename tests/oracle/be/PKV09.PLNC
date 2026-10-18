@@ -1,0 +1,25 @@
+MODULE pkv09
+% PLAN.md D6/D7: FOR variable, component of an element
+TYPE col = ENUMERATION (red, green, blue, black, white)
+TYPE pr = RECORD PACKED
+  BOOLEAN : pz
+  INTEGER RANGE (0:7) : py
+  INTEGER RANGE (-8:7) : ps
+  BOOLEAN : pq
+  col : pe
+  INTEGER RANGE (0:1) : pb
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : n, m
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+pr ARRAY : va(0:3)
+PROGRAM : main
+  INISTACK stack
+  FOR va(2).py IN 1:4 DO
+    p(va(2).py)
+  ENDFOR
+  p(va(2).py)
+ENDROUTINE
+ENDMODULE

@@ -644,6 +644,14 @@ struct ir_expr
                                    USE06 line 16) - where a component written
                                    "pointer.component" is loaded, added to and stored
                                    (probe be/IP02, RC03). */
+    uint8_t pin_index;     /* IRX_BITFIELD, the ND-500 layout: this is the control variable
+                                   of a FOR, in the step and the compare at the end of the
+                                   loop, and its record is an element of an array of
+                                   records. PLANC-500 G works the index of that element out
+                                   ONCE for the step (read, add, store) and the compare,
+                                   and uses its register for every BY RLADDR (probes
+                                   tests/oracle/be PKV09, PKV12, PKV15, PKV18, PKV21,
+                                   PKV24). Only the ND-500 back end reads it. */
     int32_t value;
     int32_t lo; /* IRX_ADDR_ARR: the bounds of the first dimension */
     int32_t hi;

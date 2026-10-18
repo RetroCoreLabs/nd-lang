@@ -450,9 +450,19 @@ printed 5 and 4. Now ours writes no cut, on the ND-500 and natively, and prints 
   component as a `WRITE` or `READ WRITE` parameter (`PKU04`) and as the control variable of a
   FOR that counts up over a number without sign (`PKU05`) are BUILT; `docs/be-nd500/byte-
   differences.md` section 21.3. `PKU02`, `PKU04`, `PKU05` are the real object; `PKU01` is held
-  to ONE place (below). What still stops the compile by name: the same uses in a local
-  record, behind a pointer, in an element of an array of records, a FOR variable with a sign whose limit is worked out, an enumeration counting down to the first value (as `FR04`), and every one of them on
-  the ND-100 and in the native program.)
+  to ONE place (below). What still stops the compile by name: a FOR variable with a sign
+  whose limit is worked out, and every one of them on the ND-100 and in the native program.)
+- (round D6/D7, 2026-10-18, probes `be/PKV01` to `PKV32`, all the real object and domain
+  and the real run output: `++` and `--` (value used or not), a `WRITE` and a `READ WRITE`
+  parameter, and a FOR control variable (up, signed, enumeration, IN REVERSE of each) on a
+  component of some bits of a record in the frame, behind a pointer and in an element of an
+  array of records with a constant index; `++` and `--` on a component of ONE bit in the
+  same four places (`GETBF` / `PUTBF` with width 1). Only for the ND-500. The FOR in an element
+  needed the index register shared by the step and the compare (`pin_index` in `ir.h`). In
+  the native program these are refused by name: `PKV01` to `PKV06`, `PKV25` to `PKV28` are
+  not in `e2e_host`. Open: `PKV33`, the registers when one expression reads a component of an
+  element twice (BUGS.md PD4). Not measured: an element whose index is worked out, as the
+  record of a `++`, a `WRITE` parameter or a FOR variable.)
 - `ADDR` of a component of some bits: PLANC-500 G takes it without a message and gives the
   address of a byte that is not the component's - `IND` of it reads 0 where the component
   holds 3 (`PKU03`). It stays refused: there is nothing right to copy;
@@ -3554,3 +3564,7 @@ held `rp` from the line before; what it writes when no register holds `rp` is no
 `ADDR(ra(2).g)` (AE19: `W3 := 24B; BY RLADDR ra(W3); W3 LADDR R.4B`; the register rule for the index and the
 result is not derived). Both probes have the real object and domain beside them and are named in
 `tests/bytes/DOMAINS` as `refused`.
+
+### PD4 - Two reads of one component of an element of an array of records in one expression: the register of the second index (OPEN, found 2026-10-18 by PLAN.md D6)
+
+Probe `be/PKV33`, the line `IF va(2).py + va(2).py > 5` (and the last line, `IF va(2).py = va(i).py`, where the real compiler works out the index `i` times the record size BEFORE it loads the constant index; ours loads the constant first): PLANC-500 G loads `W3 := 4B; BY RLADDR va(W3); W2 GETBF`, then `W4 := 4B; BY RLADDR va(W4); W1 GETBF` and adds `BY2 + W1`. Ours writes `W1 := 4B` and `W4 GETBF` for the second read: the index and the value of the second read take other registers (the real compiler gives the next index the register after the one the first read used, and the value the lowest free one). The rule for the choice is not derived; one probe is not enough to copy it. Everything else in the probe (line 22, `va(2).py + va(i).py =: n`) was not looked at because the first difference stops the comparison. The probe is on `tests/bytes/OPEN`, not in `MATCH`.

@@ -1,0 +1,32 @@
+MODULE pkv26
+% PLAN.md D6/D7: ++ and -- on a component of one bit, behind a pointer
+TYPE col = ENUMERATION (red, green, blue, black, white)
+TYPE pr = RECORD PACKED
+  BOOLEAN : pz
+  INTEGER RANGE (0:7) : py
+  INTEGER RANGE (-8:7) : ps
+  BOOLEAN : pq
+  col : pe
+  INTEGER RANGE (0:1) : pb
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : n, m
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+pr : v
+pr POINTER : pp
+PROGRAM : main
+  INISTACK stack
+  ADDR v =: pp
+  0 =: pp.pb
+  ++ pp.pb
+  p(pp.pb)
+  -- pp.pb
+  p(pp.pb)
+  ++ pp.pb =: n
+  p(n)
+  -- pp.pb =: n
+  p(n)
+ENDROUTINE
+ENDMODULE

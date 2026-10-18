@@ -1,0 +1,29 @@
+MODULE pkv23
+% PLAN.md D6/D7: FOR IN REVERSE of an enumeration, behind a pointer
+TYPE col = ENUMERATION (red, green, blue, black, white)
+TYPE pr = RECORD PACKED
+  BOOLEAN : pz
+  INTEGER RANGE (0:7) : py
+  INTEGER RANGE (-8:7) : ps
+  BOOLEAN : pq
+  col : pe
+  INTEGER RANGE (0:1) : pb
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : n, m
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+pr : v
+pr POINTER : pp
+PROGRAM : main
+  INISTACK stack
+  ADDR v =: pp
+  FOR pp.pe IN REVERSE green:blue DO
+    n + 1 =: n
+    p(n)
+  ENDFOR
+  IF pp.pe = red THEN p(100) ENDIF
+  p(n)
+ENDROUTINE
+ENDMODULE

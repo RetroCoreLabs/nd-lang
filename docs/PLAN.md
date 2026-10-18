@@ -108,8 +108,7 @@ Exit gate: nothing refused by name that a real program can reach.
 | D10 | An array passed to a STANDARD routine (probe `be/SA01` measured; BUGS.md PD2): build the one-word parameter and the call, probe BYTES arrays and arrays passed on first | probe matching |
 | D11 | ADDR of a component behind a pointer (AE17) and of a component of an element of an array of records (AE19), BUGS.md PD3 | each built or refused by name |
 | D4 | The other inline assembly forms on the ND-500 and the ND-100 (the list in `BUGS.md` A1: conditional jumps, SKP, shifts, IOX, MON, expressions, `,B` and JPL behind a name, a bare `$*`); the message `OPERATION NOT RECOGNIZED` (`ASM4`) | the same |
-| D6 | Packed: `++` `--` `:=:` WRITE parameter, FOR variable in a local record, behind a pointer, in an array element | each built and matching |
-| D7 | Packed: signed / enumeration / REVERSE FOR variable; `++` on one bit | the same |
+| D6b | Packed in an element of an array of records: two reads in one expression and an index that is a data-element beside a constant one (probe `PKV33`, BUGS.md PD4); `++` / `WRITE` / FOR with an element whose index is worked out: measure | probes matching |
 | D8 | Rows of bits in a record (`PKU10`, `PKU11`) and `= other` over a row of bits (`PKA01`): measure | measurement written; build after Q3 |
 | D9 | A bit component in `MONITOR_CALL`: measure, build | probe matching |
 | D12 | The 4 "not verified" items of `docs/be-nd500/byte-differences.md` 16.6 | each measured |

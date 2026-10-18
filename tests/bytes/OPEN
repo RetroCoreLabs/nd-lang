@@ -9,3 +9,4 @@
 # bytes in hexadecimal, - for none (or >target/>target for an address field); the BUGS.md
 # entry. Such a probe is held to exactly these places: any other byte fails the test
 # (tests/bytes/bytes_nd500.c, "the exact places of a written difference").
+be/PKV33 the registers of the second read and its index, when one expression reads a component of an element of an array of records twice or beside an index that is a data-element (BUGS.md C8, entry PD4)
