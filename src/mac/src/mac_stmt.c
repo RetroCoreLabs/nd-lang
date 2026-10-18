@@ -1474,6 +1474,15 @@ static const char *al_basename(const char *path)
 }
 
 #define AL_WORDS_PER_ROW 6
+/* "|" + two characters per word + "|" */
+#define AL_ASCII_WIDTH (AL_WORDS_PER_ROW * 2 + 2)
+
+/* The character of one byte in the ASCII column: printable ASCII as it is, any other byte as a dot. The high byte of a word comes first
+ * (ND-100 byte order). */
+static char al_printable(unsigned b)
+{
+    return (b >= 32u && b < 127u) ? (char)b : '.';
+}
 
 /* A buffered listing row. Rows are accumulated during assembly and written
  * by asm_list_flush() once every fixup has been applied, so the words
@@ -1555,38 +1564,46 @@ void asm_list_flush(mac_state *st)
             const char *ind = (r->depth > 0) ? "+ " : "";
             if (r->n < 0)
             {
-                fprintf(st->asm_list, "%-26s %06o  %-*s %s%s\n", r->pos,
+                fprintf(st->asm_list, "%-26s %06o  %-*s %-*s %s%s\n", r->pos,
                         r->loc, AL_WORDS_PER_ROW * 7 - 1, "... (>64 words)",
-                        ind, r->src);
+                        AL_ASCII_WIDTH, "", ind, r->src);
             }
             else if (r->n == 0)
             {
-                fprintf(st->asm_list, "%-26s %06o  %-*s %s%s\n", r->pos,
-                        r->loc, AL_WORDS_PER_ROW * 7 - 1, "", ind, r->src);
+                fprintf(st->asm_list, "%-26s %06o  %-*s %-*s %s%s\n", r->pos,
+                        r->loc, AL_WORDS_PER_ROW * 7 - 1, "",
+                        AL_ASCII_WIDTH, "", ind, r->src);
             }
             else
             {
                 for (int i = 0; i < r->n; i += AL_WORDS_PER_ROW)
                 {
                     char words[AL_WORDS_PER_ROW * 7 + 1];
+                    char ascii[AL_WORDS_PER_ROW * 2 + 3];
                     size_t w = 0;
+                    size_t a = 0;
+                    ascii[a++] = '|';
                     for (int j = i; j < r->n && j < i + AL_WORDS_PER_ROW; j++)
                     {
                         w += (size_t)snprintf(words + w, sizeof(words) - w,
                                               "%06o ", st->mem[r->addr[j]]);
+                        ascii[a++] = al_printable(((unsigned)st->mem[r->addr[j]] >> 8u) & 0xFFu);
+                        ascii[a++] = al_printable((unsigned)st->mem[r->addr[j]] & 0xFFu);
                     }
+                    ascii[a++] = '|';
+                    ascii[a] = '\0';
                     if (w > 0) { words[w - 1] = '\0'; } else { words[0] = '\0'; }
 
                     if (i == 0)
                     {
-                        fprintf(st->asm_list, "%-26s %06o  %-*s %s%s\n",
+                        fprintf(st->asm_list, "%-26s %06o  %-*s %-*s %s%s\n",
                                 r->pos, r->addr[0], AL_WORDS_PER_ROW * 7 - 1,
-                                words, ind, r->src);
+                                words, AL_ASCII_WIDTH, ascii, ind, r->src);
                     }
                     else
                     {
-                        fprintf(st->asm_list, "%-26s %06o  %s\n", "",
-                                r->addr[i], words);
+                        fprintf(st->asm_list, "%-26s %06o  %-*s %s\n", "",
+                                r->addr[i], AL_WORDS_PER_ROW * 7 - 1, words, ascii);
                     }
                 }
             }

@@ -2030,6 +2030,7 @@ static void test_asm_listing(void)
     mac_line(&st, "L1,    SAA 20; IOX 505");   /* two words at 2000        */
     mac_line(&st, "L2,    UNDEF9-1");          /* forward ref: one word    */
     mac_line(&st, "L3,    5");
+    mac_line(&st, "L4,    'AB'");            /* text: two words, shown in the ascii column */
     mac_close_streams(&st);
 
     FILE *f = fopen(lst, "rb");
@@ -2061,6 +2062,10 @@ static void test_asm_listing(void)
     /* the header is written once                                          */
     check_true("listing carries a header     ",
                strstr(buf, "emitted words (octal)") != NULL);
+    check_true("ascii column: text          ",
+               strstr(buf, "|AB'.|") != NULL);
+    check_true("ascii column: header         ",
+               strstr(buf, "ascii") != NULL);
 
     /* with -L off, nothing is recorded and nothing crashes                */
     fresh(&st);
