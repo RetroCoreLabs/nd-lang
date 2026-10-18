@@ -22,7 +22,9 @@ static void check_layout_on(const char *folder, const char *probe, int machine, 
     planc_options opt;
     char path[1024];
     char *text;
-    size_t len, i, n;
+    size_t len;
+    size_t i;
+    size_t n;
     planc_source *src;
     planc_result *res;
 

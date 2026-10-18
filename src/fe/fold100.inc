@@ -43,8 +43,10 @@
 static uint32_t fold100_div_zero(uint32_t dividend)
 {
     /* the registers of the ND-100, 16 bits each; M is the link, the bit a shift pushes out */
-    uint16_t a = (uint16_t)(dividend >> 16), d = (uint16_t)(dividend & 0xFFFFu);
-    uint16_t t = 0, x = 0;
+    uint16_t a = (uint16_t)(dividend >> 16);
+    uint16_t d = (uint16_t)(dividend & 0xFFFFu);
+    uint16_t t = 0;
+    uint16_t x = 0;
     unsigned m = 0;
     /* 3303-3305: K is the top bit of divisor-high XOR dividend-high; the divisor is 0 */
     const int negative = (a & 0x8000u) != 0;
@@ -118,7 +120,8 @@ static uint32_t fold100_div_zero(uint32_t dividend)
  */
 static uint32_t fold100_div(uint32_t ua, uint32_t ub)
 {
-    const int na = (ua & 0x80000000u) != 0, nb = (ub & 0x80000000u) != 0;
+    const int na = (ua & 0x80000000u) != 0;
+    const int nb = (ub & 0x80000000u) != 0;
     uint32_t q;
     if (ub == 0)
     {
@@ -168,7 +171,8 @@ static uint32_t fold100_mod(uint32_t ua, uint32_t ub)
 static uint32_t fold100_pow(uint32_t ua, uint32_t ub)
 {
     uint16_t n = (uint16_t)(ub & 0xFFFFu); /* the exponent: 16 bits */
-    uint32_t f = ua, r = 1;
+    uint32_t f = ua;
+    uint32_t r = 1;
     if (n & 0x8000u) /* negative when read with sign */
     {
         return ua == 1u ? 1u : ua == 0xFFFFFFFFu ? ((n & 1u) ? 0xFFFFFFFFu : 1u) : 0u;

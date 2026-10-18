@@ -27,8 +27,10 @@
  * where INTEGER is 16 bits, that is not checked against PLANC-100. */
 static int eval(const target_layout *L, fe_node *n, int32_t *v)
 {
-    int32_t a = 0, b = 0;
-    int ka, kb;
+    int32_t a = 0;
+    int32_t b = 0;
+    int ka;
+    int kb;
 
     if (!n)
     {
@@ -151,7 +153,8 @@ static int eval(const target_layout *L, fe_node *n, int32_t *v)
             /* SIZE(type): the bytes one data-element of the type takes, a constant (RM
              * 4639; probe BE23: 6 for a record type). ND's own SLIB definitions work out
              * the size of an array with it: "... / Size(INTEGER)". */
-            uint32_t size, align;
+            uint32_t size;
+            uint32_t align;
             if (!type_size(L, n->kids[0]->type, &size, &align))
             {
                 return 0;
@@ -241,7 +244,8 @@ static void command_error(parser *p, const planc_token *t, planc_diag_id id, con
 static void drop_diagnostics(parser *p, int file, uint32_t from, uint32_t to)
 {
     planc_result *res = p->res;
-    size_t i, k = 0;
+    size_t i;
+    size_t k = 0;
     for (i = 0; i < res->ndiags; i++)
     {
         if (res->diag_file[i] == file && res->diags[i].offset >= from && res->diags[i].offset < to)
@@ -492,12 +496,19 @@ static void include_file(parser *p)
     planc_result *res = p->res;
     const planc_token *cmd = tk(p);
     char name[256];
-    size_t n = 0, at = p->i, ninc, i, cut;
+    size_t n = 0;
+    size_t at = p->i;
+    size_t ninc;
+    size_t i;
+    size_t cut;
     planc_source *src;
-    planc_token *old = res->tokens, *inc, *all;
+    planc_token *old = res->tokens;
+    planc_token *inc;
+    planc_token *all;
     size_t nold = res->ntokens;
     uint32_t lines;
-    int file, ran_out;
+    int file;
+    int ran_out;
 
     while (cmd->text[n] && cmd->text[n] != ' ' && cmd->text[n] != '\t' && n < sizeof name - 1)
     {
@@ -754,10 +765,13 @@ static void option_command(parser *p, const planc_token *t)
         int changes_code;
     } options[] = {
         {"OBLIST", 0}, {"ARRAY-INDEX-CHECK", 1}, {"SQUEEZE", 1}, {"BOOLEAN2-ENUMERATION2", 1}};
-    char name[40], state[8];
+    char name[40];
+    char state[8];
     const char *text = t->text ? t->text : "";
     size_t n = command_word(text, name, sizeof name);
-    int i, found = -1, count = 0;
+    int i;
+    int found = -1;
+    int count = 0;
 
     for (i = 0; n && i < (int)(sizeof options / sizeof options[0]); i++)
     {
@@ -892,7 +906,8 @@ static int command(parser *p)
              * list reads on from that name, and the next line's words go on that statement
              * (instruction trace of CMD21: 08000DF7, 0800C618, 08004670; docs/measurements/
              * recovery-2026-10-15.md). Comment tokens are skipped by tk(). */
-            size_t k, at = p->put_back - 1;
+            size_t k;
+            size_t at = p->put_back - 1;
             planc_token *w = p->res->tokens;
             for (k = at + 1; k < p->n && w[k].kind != PLANC_TOK_EOF; k++)
             {

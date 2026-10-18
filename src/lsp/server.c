@@ -558,10 +558,14 @@ static void semantic_tokens(const document *d, const json_value *id, lsp_out *o)
     planc_source *src;
     planc_result *res;
     const planc_token *tok;
-    size_t ntok = 0, t;
+    size_t ntok = 0;
+    size_t t;
     sbuf b;
     /* The end of the piece sent last, 0-based; the next piece must not start before. */
-    unsigned long prev_line = 0, prev_start = 0, last_line = 0, last_end = 0;
+    unsigned long prev_line = 0;
+    unsigned long prev_start = 0;
+    unsigned long last_line = 0;
+    unsigned long last_end = 0;
     int any = 0;
 
     memset(&opt, 0, sizeof opt);
@@ -583,8 +587,11 @@ static void semantic_tokens(const document *d, const json_value *id, lsp_out *o)
     {
         const planc_token *k = &tok[t];
         int type = token_type(k);
-        unsigned long line, col, start_col;
-        size_t pos, end;
+        unsigned long line;
+        unsigned long col;
+        unsigned long start_col;
+        size_t pos;
+        size_t end;
 
         if (type < 0 || k->file != 0 || k->line == 0 || k->column == 0)
         {
@@ -931,8 +938,10 @@ static int position_offset(const document *d, long line, long character, uint32_
 /* The protocol position of a byte offset in the text of a document. */
 static void write_offset_position(sbuf *b, const document *d, uint32_t offset)
 {
-    unsigned long line = 0, col = 0;
-    size_t pos = 0, end = offset < d->len ? offset : d->len;
+    unsigned long line = 0;
+    unsigned long col = 0;
+    size_t pos = 0;
+    size_t end = offset < d->len ? offset : d->len;
 
     while (pos < end)
     {
@@ -1082,11 +1091,13 @@ static long symbol_at_position(const document *d, const analysis *a, long line, 
  * a Hover is not sent. */
 static void do_hover(lsp_server *s, const json_value *id, const json_value *params, lsp_out *o)
 {
-    long line = 0, character = 0;
+    long line = 0;
+    long character = 0;
     document *d = position_params(s, id, params, 1, &line, &character, o);
     analysis a;
     planc_symbol_info y;
-    sbuf b, text;
+    sbuf b;
+    sbuf text;
 
     if (d == NULL)
     {
@@ -1182,7 +1193,8 @@ static void do_hover(lsp_server *s, const json_value *id, const json_value *para
  * spelling of the same path. */
 static void do_definition(lsp_server *s, const json_value *id, const json_value *params, lsp_out *o)
 {
-    long line = 0, character = 0;
+    long line = 0;
+    long character = 0;
     document *d = position_params(s, id, params, 1, &line, &character, o);
     analysis a;
     planc_symbol_info y;
@@ -1322,7 +1334,8 @@ static long outline_parent(const planc_result *res, size_t i)
 static void write_outline(sbuf *b, const document *d, const planc_result *res, long parent,
                           int depth)
 {
-    size_t i, n = planc_symbol_count(res);
+    size_t i;
+    size_t n = planc_symbol_count(res);
     int any = 0;
 
     for (i = 0; i < n; i++)
@@ -1447,10 +1460,12 @@ void lsp_bad_frame(lsp_server *s, const char *error, lsp_out *out)
 
 void lsp_handle(lsp_server *s, const char *message, size_t len, lsp_out *out)
 {
-    const char *why = NULL, *method;
+    const char *why = NULL;
+    const char *method;
     size_t at = 0;
     json_value *msg = json_parse(message, len, &why, &at);
-    const json_value *id, *params;
+    const json_value *id;
+    const json_value *params;
     int is_request;
     sbuf m;
 

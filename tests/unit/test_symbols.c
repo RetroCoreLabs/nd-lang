@@ -68,7 +68,8 @@ static uint32_t place(const char *text, const char *what, int n, int add)
 /* The index of the first symbol of this kind and name (as written), or -1. */
 static long find(const planc_result *res, planc_symbol_kind kind, const char *name, int nth)
 {
-    size_t i, n = planc_symbol_count(res);
+    size_t i;
+    size_t n = planc_symbol_count(res);
     for (i = 0; i < n; i++)
     {
         planc_symbol_info s;
@@ -99,7 +100,9 @@ static void t_list(void)
                 {PLANC_SYM_PARAMETER, "v"},     {PLANC_SYM_PROGRAM, "main"}};
     planc_source *src;
     planc_result *res = analyse(demo, &src, NULL);
-    size_t i, n = planc_symbol_count(res), ndiag = 0;
+    size_t i;
+    size_t n = planc_symbol_count(res);
+    size_t ndiag = 0;
     planc_symbol_info s;
 
     planc_diagnostics(res, &ndiag);
@@ -289,7 +292,8 @@ static void t_include(void)
     planc_options opt;
     planc_result *res;
     planc_symbol_info s;
-    long wide, shared;
+    long wide;
+    long shared;
 
     memset(&opt, 0, sizeof opt);
     opt.include = give_defs;

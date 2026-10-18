@@ -159,7 +159,8 @@ static void set_file_depth(parser *p, int file, int depth)
 static void replace_tokens(parser *p, size_t from, size_t to, const planc_token *ins, size_t nins)
 {
     planc_result *res = p->res;
-    size_t nold = res->ntokens, nnew = nold - (to - from) + nins;
+    size_t nold = res->ntokens;
+    size_t nnew = nold - (to - from) + nins;
 
     if (nnew > res->captokens)
     {
@@ -197,8 +198,11 @@ static planc_token *lex_text(parser *p, const char *text, size_t len, const plan
                              int depth, size_t *count)
 {
     planc_result *res = p->res;
-    planc_token *old = res->tokens, *made, position = *at;
-    size_t nold = res->ntokens, capold = res->captokens;
+    planc_token *old = res->tokens;
+    planc_token *made;
+    planc_token position = *at;
+    size_t nold = res->ntokens;
+    size_t capold = res->captokens;
     planc_source *src = planc_source_from_buffer(res->files[at->file]->name, text, len);
     int file = fe_add_file(res, src);
 
@@ -399,13 +403,18 @@ static int read_actuals(parser *p, int file, uint32_t pos, macro_actual *act, ui
  * its text (or by an error token) and 1 is returned: the parser looks again. */
 static int expand_macro(parser *p)
 {
-    size_t at = p->i, last = at + 1, nmade = 0;
+    size_t at = p->i;
+    size_t last = at + 1;
+    size_t nmade = 0;
     planc_token call = p->t[at];
     fe_sym *y;
     fe_macro *m;
     macro_actual act[MACRO_MAX_FORMALS];
-    uint32_t end = call.offset + call.length, i;
-    int file = call.file, depth, nact = 0;
+    uint32_t end = call.offset + call.length;
+    uint32_t i;
+    int file = call.file;
+    int depth;
+    int nact = 0;
     planc_token *made;
     fe_buf text;
 
@@ -603,8 +612,10 @@ static int copy_body(parser *p, const planc_token *cmd, int file, uint32_t from,
         COMMENT,
         STRING_COMMENT
     } where = TEXT;
-    uint32_t pos = from, lines = 1;
-    int after_operator = 0, ok = 1;
+    uint32_t pos = from;
+    uint32_t lines = 1;
+    int after_operator = 0;
+    int ok = 1;
 
     while (pos < to)
     {
@@ -629,7 +640,8 @@ static int copy_body(parser *p, const planc_token *cmd, int file, uint32_t from,
         {
             planc_token here = body_place(cmd, pos, lines);
             uint32_t q = pos + 1;
-            int which = -1, next_c = text_at(p, file, q);
+            int which = -1;
+            int next_c = text_at(p, file, q);
 
             if (q < to && is_name_start(next_c))
             {
@@ -779,15 +791,21 @@ static int copy_body(parser *p, const planc_token *cmd, int file, uint32_t from,
 /* $MACRO name [(formal {, formal})] / body / $ENDMACRO. The parser is at the $MACRO. */
 static void define_macro(parser *p)
 {
-    size_t at = p->i, j;
+    size_t at = p->i;
+    size_t j;
     planc_token cmd = p->t[at];
     const char *s = cmd.text;
-    char name[64], formal[MACRO_MAX_FORMALS][PLANC_IDENT_SIGNIFICANT + 1];
+    char name[64];
+    char formal[MACRO_MAX_FORMALS][PLANC_IDENT_SIGNIFICANT + 1];
     size_t n = 0;
-    int nformals = 0, file = cmd.file, g;
+    int nformals = 0;
+    int file = cmd.file;
+    int g;
     const char *why = NULL;
-    uint32_t from, to;
-    fe_sym *old, *y;
+    uint32_t from;
+    uint32_t to;
+    fe_sym *old;
+    fe_sym *y;
     fe_macro *m;
     fe_buf body;
 

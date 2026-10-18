@@ -271,7 +271,8 @@ planc_source *planc_include_find(const char *written, const char *const *dirs, s
                                  planc_read_file_fn read, void *ctx, char *found_path,
                                  size_t found_cap)
 {
-    char user[64], file[300];
+    char user[64];
+    char file[300];
     int pass;
     size_t d;
 
@@ -285,8 +286,10 @@ planc_source *planc_include_find(const char *written, const char *const *dirs, s
         const char *sub = user[0] ? (pass == 0 ? user : "") : (pass == 0 ? "" : "SYSTEM");
         for (d = 0; d < ndirs; d++)
         {
-            size_t need = strlen(dirs[d]) + strlen(sub) + strlen(file) + 3, len = 0;
-            char *path = malloc(need), *text;
+            size_t need = strlen(dirs[d]) + strlen(sub) + strlen(file) + 3;
+            size_t len = 0;
+            char *path = malloc(need);
+            char *text;
             planc_source *src;
             if (!path)
             {
@@ -341,7 +344,12 @@ planc_source *planc_include_find(const char *written, const char *const *dirs, s
  * them. */
 static void order_diagnostics(planc_result *res)
 {
-    size_t *key, i, j, parser_key = 0, quiet_key, kept = 0;
+    size_t *key;
+    size_t i;
+    size_t j;
+    size_t parser_key = 0;
+    size_t quiet_key;
+    size_t kept = 0;
     if (res->ndiags < 2 && !res->quiet)
     {
         return;
@@ -439,7 +447,8 @@ static const char *source_piece(planc_result *res, uint16_t file, uint32_t offse
 {
     const planc_source *src = file < res->nfiles ? res->files[file] : NULL;
     char *out;
-    uint32_t i, n = 0;
+    uint32_t i;
+    uint32_t n = 0;
     int gap = 0;
 
     if (!src || offset > src->len)
@@ -476,7 +485,8 @@ static const char *source_piece(planc_result *res, uint16_t file, uint32_t offse
 
 void fe_symbols_finish(planc_result *res)
 {
-    size_t i, k;
+    size_t i;
+    size_t k;
 
     for (i = 0; i < res->nsymrecs; i++)
     {
@@ -544,7 +554,8 @@ int planc_symbol_get(const planc_result *res, size_t index, planc_symbol_info *o
 
 long planc_symbol_at(const planc_result *res, uint16_t file, uint32_t offset)
 {
-    size_t i, k;
+    size_t i;
+    size_t k;
 
     for (i = res->nbinds; i > 0; i--)
     {
@@ -656,7 +667,8 @@ static const fe_sym *data_by_name(const planc_result *res, const char *name)
 int planc_component_get(const planc_result *res, const char *data, const char *component,
                         planc_component_info *out)
 {
-    const fe_sym *y = data_by_name(res, data), *f;
+    const fe_sym *y = data_by_name(res, data);
+    const fe_sym *f;
 
     if (!y || !y->type || y->type->kind != TY_RECORD)
     {
@@ -693,7 +705,8 @@ int planc_bit_element_get(const planc_result *res, const char *data, int32_t ind
 
 void planc_free(planc_result *res)
 {
-    fe_block *b, *next;
+    fe_block *b;
+    fe_block *next;
     size_t i;
     if (!res)
     {

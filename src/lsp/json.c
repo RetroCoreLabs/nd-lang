@@ -34,7 +34,8 @@ void sbuf_free(sbuf *b)
 /* Makes room for `more` bytes and the NUL after them. Returns 0 if it cannot. */
 static int sbuf_room(sbuf *b, size_t more)
 {
-    size_t need, cap;
+    size_t need;
+    size_t cap;
     char *nd;
 
     if (b->failed)
@@ -158,7 +159,8 @@ char *sbuf_take(sbuf *b, size_t *len)
  * (planc_symbol_info.type_text is cut out of the source) was not checked from here. */
 void json_write_string(sbuf *b, const char *text, size_t len)
 {
-    size_t i, run = 0; /* run = start of the stretch that needs no escape */
+    size_t i;
+    size_t run = 0; /* run = start of the stretch that needs no escape */
 
     sbuf_addc(b, '"');
     for (i = 0; i < len; i++)
@@ -478,7 +480,8 @@ bad:
 /* Reads a number (RFC 8259 section 6): -? int frac? exp? */
 static json_value *read_number(reader *r)
 {
-    size_t start = r->pos, n;
+    size_t start = r->pos;
+    size_t n;
     json_value *v;
 
     if (r->pos < r->len && r->text[r->pos] == '-')

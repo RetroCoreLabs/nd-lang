@@ -17,7 +17,9 @@ static const ptest_case *const tables[] = {
 int main(int argc, char **argv)
 {
     const char *filter = argc > 1 ? argv[1] : NULL;
-    int ran = 0, failed = 0, t;
+    int ran = 0;
+    int failed = 0;
+    int t;
 
     for (t = 0; tables[t]; t++)
     {

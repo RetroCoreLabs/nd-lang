@@ -55,7 +55,8 @@ static char *read_all(const char *path, size_t *len)
 
 static void t_corpus_lexes_clean(void)
 {
-    char path[1024], name[512];
+    char path[1024];
+    char name[512];
     FILE *m;
     int files = 0;
 
@@ -69,7 +70,9 @@ static void t_corpus_lexes_clean(void)
     while (fgets(name, sizeof name, m))
     {
         char *text;
-        size_t len, ndiag, i;
+        size_t len;
+        size_t ndiag;
+        size_t i;
         planc_source *src;
         planc_result *res;
         const planc_diag *d;
@@ -109,7 +112,8 @@ static void t_corpus_lexes_clean(void)
         {
             /* A run of punctuation the lexer does not know is not a lexer diagnostic (the
              * parser reports it), so it is counted here: a compiled program has none. */
-            size_t ntok, k;
+            size_t ntok;
+            size_t k;
             const planc_token *t = planc_tokens(res, &ntok);
             for (k = 0; k < ntok; k++)
             {
@@ -136,7 +140,9 @@ static void t_corpus_lexes_clean(void)
  * to be named in BUGS.md. Warnings are not counted: the real compilers give some too. */
 static void t_corpus_parses_clean(void)
 {
-    char path[1024], name[512], incdir[1024];
+    char path[1024];
+    char name[512];
+    char incdir[1024];
     FILE *m;
     int files = 0;
 
@@ -151,7 +157,11 @@ static void t_corpus_parses_clean(void)
     while (fgets(name, sizeof name, m))
     {
         char *text;
-        size_t len, ndiag, i, shown = 0, errors = 0;
+        size_t len;
+        size_t ndiag;
+        size_t i;
+        size_t shown = 0;
+        size_t errors = 0;
         planc_source *src;
         planc_result *res;
         const planc_diag *d;

@@ -133,7 +133,8 @@ typedef struct
 static void report(const rule_input *in, const char *id, uint32_t offset, uint32_t length,
                    uint32_t line, uint32_t column, uint32_t global_line, const char *text)
 {
-    uint32_t el, ec;
+    uint32_t el;
+    uint32_t ec;
 
     tool_end_position(in->text, in->len, offset, length, line, column, &el, &ec);
     add_finding(in->out, PLANC_SEV_WARNING, id, 0, in->name, line, column, el, ec, global_line,
@@ -200,7 +201,8 @@ static void rule_comment_words(const rule_input *in)
     for (t = 0; t < in->ntok; t++)
     {
         const planc_token *k = &in->tok[t];
-        size_t i, end;
+        size_t i;
+        size_t end;
 
         if (k->kind != PLANC_TOK_COMMENT || k->file != 0)
         {
@@ -221,7 +223,8 @@ static void rule_comment_words(const rule_input *in)
             }
             for (w = 0; words[w] != NULL; w++)
             {
-                size_t n = strlen(words[w]), j;
+                size_t n = strlen(words[w]);
+                size_t j;
                 char msg[160];
 
                 if (i + n > end)
@@ -292,7 +295,8 @@ static int is_punct(const planc_token *k, int c)
 static int text_field(const planc_token *k, char *side, unsigned long *width)
 {
     const char *s = k->text;
-    size_t n = k->text_len, i = 1;
+    size_t n = k->text_len;
+    size_t i = 1;
     unsigned long w = 0;
 
     if (s == NULL || n < 2 || s[0] != 'A')
@@ -362,7 +366,8 @@ static const planc_token *token_before(const rule_input *in, size_t t)
  * included file counts), while the rule itself only reports in file 0. */
 static int output_is_standard(const rule_input *in)
 {
-    size_t t, i;
+    size_t t;
+    size_t i;
 
     for (i = 0; i < in->ndiag; i++)
     {
@@ -373,7 +378,8 @@ static int output_is_standard(const rule_input *in)
     }
     for (t = 0; t < in->ntok; t++)
     {
-        const planc_token *k = &in->tok[t], *before;
+        const planc_token *k = &in->tok[t];
+        const planc_token *before;
         size_t u;
 
         if (k->kind != PLANC_TOK_IDENT || k->text == NULL || strcmp(k->text, "OUTPUT") != 0)
@@ -449,7 +455,9 @@ static void rule_output_width(const rule_input *in)
     }
     for (t = 0; t < in->ntok; t++)
     {
-        const planc_token *k = &in->tok[t], *fmt, *lit;
+        const planc_token *k = &in->tok[t];
+        const planc_token *fmt;
+        const planc_token *lit;
         size_t u;
         int depth = 1;
         char side = 0;
@@ -558,7 +566,10 @@ static int before_or_same(const lint_finding *a, const lint_finding *b)
  * for n findings. */
 static void sort_findings(lint_finding *v, lint_finding *tmp, size_t n)
 {
-    size_t half = n / 2, i = 0, j = half, k = 0;
+    size_t half = n / 2;
+    size_t i = 0;
+    size_t j = half;
+    size_t k = 0;
 
     if (n < 2)
     {
@@ -589,7 +600,10 @@ int lint_analyse(const char *name, const char *text, size_t len, tool_files *fil
     planc_result *res;
     const planc_diag *diag;
     const planc_token *tok;
-    size_t ndiag = 0, ntok = 0, i, first = out->n;
+    size_t ndiag = 0;
+    size_t ntok = 0;
+    size_t i;
+    size_t first = out->n;
     rule_input in;
 
     if (!tool_files_add_text(files, name, text, len))
@@ -637,7 +651,8 @@ int lint_analyse(const char *name, const char *text, size_t len, tool_files *fil
         const planc_diag *d = &diag[i];
         const char *file = d->file != NULL ? d->file : name;
         const tool_file *tf = tool_files_find(files, file);
-        uint32_t el = d->line, ec = d->column + d->length;
+        uint32_t el = d->line;
+        uint32_t ec = d->column + d->length;
         char id[12];
 
         /* The end of the stretch, from the text it lies in. Without the text (which

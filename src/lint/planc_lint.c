@@ -56,8 +56,14 @@ int planc_lint_run(int argc, char **argv, sbuf *out, sbuf *err)
     tool_files dirs; /* only its directory list is used: the -I directories */
     lint_findings all;
     const char **paths;
-    size_t npaths = 0, p, i;
-    int target = 0, json = 0, a, status = 0, options_done = 0;
+    size_t npaths = 0;
+    size_t p;
+    size_t i;
+    int target = 0;
+    int json = 0;
+    int a;
+    int status = 0;
+    int options_done = 0;
 
     tool_files_init(&dirs);
     lint_findings_init(&all);
@@ -118,7 +124,8 @@ int planc_lint_run(int argc, char **argv, sbuf *out, sbuf *err)
         tool_files files;
         char dir[1024];
         char *text;
-        size_t len = 0, d;
+        size_t len = 0;
+        size_t d;
 
         text = tool_read_file(paths[p], &len);
         if (text == NULL)

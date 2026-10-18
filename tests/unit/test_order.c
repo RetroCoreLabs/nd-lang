@@ -121,7 +121,8 @@ static void t_start(void)
  * MODULE and the "others" are allowed (and ROUTINE, which is never refused). */
 static void t_table(void)
 {
-    int kind, allowed_at_0 = 0;
+    int kind;
+    int allowed_at_0 = 0;
     for (kind = 0; kind < FE_KIND_COUNT; kind++)
     {
         fe_order o;

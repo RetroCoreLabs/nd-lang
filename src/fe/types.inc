@@ -90,7 +90,9 @@ static ty_class class_of(const fe_type *t)
  * not measured (BUGS.md nd100 D4). */
 static int same_type(const target_layout *L, const fe_type *a, const fe_type *b)
 {
-    uint32_t sa, sb, al;
+    uint32_t sa;
+    uint32_t sb;
+    uint32_t al;
     if (!a || !b || a == b || a->kind == TY_ERROR || b->kind == TY_ERROR)
     {
         return 1;
@@ -255,7 +257,8 @@ static void type_named_message(parser *p, const planc_token *at, planc_severity 
  * set was not measured and is passed. */
 static int value_fits(const target_layout *L, const fe_node *v, const fe_type *t, int param)
 {
-    ty_class tc = class_of(t), vc;
+    ty_class tc = class_of(t);
+    ty_class vc;
 
     if (!v || tc == C_UNKNOWN || tc == C_VOID || tc == C_STR)
     {
@@ -365,8 +368,10 @@ static fe_type *check_binary(parser *p, fe_node *bin, const planc_token *op)
 {
     const fe_node *l = bin->nkids > 0 ? bin->kids[0] : NULL;
     const fe_node *r = bin->nkids > 1 ? bin->kids[1] : NULL;
-    ty_class lc, rc;
-    int bad = 0, relation = binary_strength(bin->op) == 6;
+    ty_class lc;
+    ty_class rc;
+    int bad = 0;
+    int relation = binary_strength(bin->op) == 6;
 
     if (!l || !r || p->failed || bin->kind != N_BINARY)
     {
@@ -466,7 +471,8 @@ static void check_std(parser *p, fe_node *call, const planc_token *op)
     const char *k = call->sym->key;
     const fe_node *a = call->nkids > 0 ? call->kids[0] : NULL;
     const fe_node *b = call->nkids > 1 ? call->kids[1] : NULL;
-    ty_class ac, bc;
+    ty_class ac;
+    ty_class bc;
     int bad = 0;
 
     if (!a || p->failed)
@@ -563,7 +569,8 @@ static void check_std(parser *p, fe_node *call, const planc_token *op)
 static void check_user_call(parser *p, const fe_node *call, const planc_token *name, uint32_t first)
 {
     const fe_type *rt = call->sym ? call->sym->type : NULL;
-    uint32_t i, nargs;
+    uint32_t i;
+    uint32_t nargs;
 
     if (!rt || rt->kind != TY_ROUTINE || call->sym->std || call->sym->family || p->failed)
     {
@@ -673,7 +680,8 @@ static int check_for(parser *p, const fe_node *n, const planc_token *in)
     vc = class_of(n->kids[0]->type);
     for (i = 1; i < n->nkids; i++)
     {
-        const fe_node *it = n->kids[i], *first = it;
+        const fe_node *it = n->kids[i];
+        const fe_node *first = it;
         ty_class ic;
         if (!it)
         {
@@ -714,7 +722,8 @@ static int check_for(parser *p, const fe_node *n, const planc_token *in)
  * After any of these the CASE goes on as if nothing had happened. */
 static void check_incase(parser *p, const fe_node *arm, ty_class sc, const planc_token *in)
 {
-    uint32_t i, k;
+    uint32_t i;
+    uint32_t k;
     for (i = 0; i < arm->nkids; i++)
     {
         const fe_node *item = arm->kids[i];

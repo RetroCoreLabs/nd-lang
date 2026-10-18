@@ -81,7 +81,8 @@ static int is_word(const char *s)
 /* The operators that are words (want_words 1) or not (0), as a JSON list. */
 static void add_operators(gbuf *b, int want_words)
 {
-    int i, first = 1;
+    int i;
+    int first = 1;
     add(b, "[");
     for (i = 1; i < PLANC_OP_COUNT; i++)
     {
@@ -102,7 +103,8 @@ char *planc_grammar_json(void)
     gbuf b = {NULL, 0, 0, 0};
     const char *name;
     size_t i;
-    int k, not_on;
+    int k;
+    int not_on;
 
     add(&b, "{\n  \"language\": \"planc\",\n  \"caseSensitive\": false,\n  \"keywords\": [");
     for (k = 1; k < PLANC_KW_COUNT; k++)
@@ -124,7 +126,8 @@ char *planc_grammar_json(void)
     }
     add(&b, "\n  ],\n  \"messages\": [");
     {
-        size_t n, m;
+        size_t n;
+        size_t m;
         const planc_message *tab = planc_messages(&n);
         for (m = 0; m < n; m++)
         {

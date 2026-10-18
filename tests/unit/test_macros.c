@@ -45,7 +45,8 @@ static void done(parsed *r)
 static const char *made(const parsed *r)
 {
     static char buf[600];
-    size_t i, n = 0;
+    size_t i;
+    size_t n = 0;
     buf[0] = 0;
     for (i = 0; i < r->ntok; i++)
     {
@@ -83,7 +84,8 @@ static const char *made(const parsed *r)
 static const char *messages(const parsed *r)
 {
     static char buf[1200];
-    size_t i, n = 0;
+    size_t i;
+    size_t n = 0;
     buf[0] = 0;
     for (i = 0; i < r->ndiag; i++)
     {

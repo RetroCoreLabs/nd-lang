@@ -43,7 +43,8 @@ static int header_is(const char *line, const char *name)
 
     for (i = 0; name[i]; i++)
     {
-        char a = line[i], b = name[i];
+        char a = line[i];
+        char b = name[i];
         if (a >= 'A' && a <= 'Z')
         {
             a = (char)(a - 'A' + 'a');
@@ -64,7 +65,8 @@ int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len, const
 {
     char line[MAX_HEADER_LINE];
     unsigned long length = 0;
-    int have_length = 0, bad = 0;
+    int have_length = 0;
+    int bad = 0;
     const char *why = NULL;
     char *buf;
     size_t i;
@@ -76,7 +78,8 @@ int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len, const
     for (;;)
     {
         size_t n = 0;
-        int c, too_long = 0;
+        int c;
+        int too_long = 0;
 
         for (;;)
         {

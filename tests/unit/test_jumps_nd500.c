@@ -42,7 +42,9 @@ static void start(void)
 /* statements of exactly n bytes of code, the way the probes make them */
 static void body(int n)
 {
-    int eights, sixes, i;
+    int eights;
+    int sixes;
+    int i;
     for (eights = 0; eights < 8; eights++)
     {
         for (sixes = 0; sixes < 8; sixes++)

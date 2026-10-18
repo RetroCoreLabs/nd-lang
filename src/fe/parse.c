@@ -520,7 +520,8 @@ static int name_token(parser *p, const planc_token *t)
     /* PACK, USING and ENDUSING are predeclared in version G too (probes KW37-KW39) */
     if (t->kind == PLANC_TOK_KEYWORD || t->kind == PLANC_TOK_IDENT)
     {
-        char buf[120], key[PLANC_IDENT_SIGNIFICANT + 1];
+        char buf[120];
+        char key[PLANC_IDENT_SIGNIFICANT + 1];
         size_t n = strlen(t->text);
         if (n > PLANC_IDENT_SIGNIFICANT)
         {
@@ -659,7 +660,8 @@ static void error_expects(parser *p, const char *what)
  * the places that make these messages. */
 static void error_named(parser *p, const planc_token *t, planc_diag_id id)
 {
-    char head[160], buf[300];
+    char head[160];
+    char buf[300];
     planc_message_head(id, head, sizeof head);
     snprintf(buf, sizeof buf, "%s \"%.100s\"", head, tok_name(t));
     error_text(p, t, id, buf);
@@ -969,7 +971,9 @@ static int same_signature_in_scope(parser *p, const char *name, const fe_type *t
 
 static fe_sym *declare_how(parser *p, const planc_token *t, sy_kind kind, fe_type *type, int formal)
 {
-    fe_sym *old, *y, *mark = NULL;
+    fe_sym *old;
+    fe_sym *y;
+    fe_sym *mark = NULL;
     scope *home = p->sc;
     planc_symbol_kind sk;
 
@@ -1326,7 +1330,9 @@ static int check_members(parser *p, fe_node *list, uint32_t from, const planc_to
     for (i = from; i < list->nkids; i++)
     {
         fe_node *m = list->kids[i];
-        int32_t lo, hi, v;
+        int32_t lo;
+        int32_t hi;
+        int32_t v;
         if (!m)
         {
             continue;
@@ -1520,7 +1526,9 @@ static fe_type *parse_record_body(parser *p, fe_type *base)
     {
         /* The scope holds the newest name first; the record wants declaration order, and
          * a variant starts with the components of its base record (RM 5272). */
-        fe_sym *f, *list = NULL, **tail = &t->fields;
+        fe_sym *f;
+        fe_sym *list = NULL;
+        fe_sym **tail = &t->fields;
         for (f = p->sc->syms; f;)
         {
             fe_sym *nx = f->next;
@@ -1647,9 +1655,10 @@ static fe_sym *forward_type(parser *p, const planc_token *t)
  * written in). */
 static void forward_types_left(parser *p)
 {
-    const fe_sym *left[64], *y; /* our own limit, as `late` in
-                                                         parse_module */
-    int n = 0, k;
+    const fe_sym *left[64]; /* our own limit, as `late` in parse_module */
+    const fe_sym *y;
+    int n = 0;
+    int k;
     for (y = p->sc->syms; y; y = y->next)
     {
         if (y->kind == SY_TYPE && y->pending == 3 && n < 64)
@@ -1693,7 +1702,8 @@ static fe_type *parse_type(parser *p)
                 ty->has_range = 1;
                 expect_punct(p, '(');
                 {
-                    fe_node *lo = parse_expr(p, 8), *hi;
+                    fe_node *lo = parse_expr(p, 8);
+                    fe_node *hi;
                     expect_op(p, PLANC_OP_COLON);
                     hi = parse_expr(p, 8);
                     ty->range_known =
@@ -2236,9 +2246,13 @@ static int monitor_call_name(parser *p, fe_node *name)
     planc_result *res = p->res;
     const planc_token *t = &p->t[name->tok];
     char want[64];
-    size_t n = 0, i, at;
-    int found = 0, prefixes = 0;
-    uint32_t number = 0, prefix_number = 0;
+    size_t n = 0;
+    size_t i;
+    size_t at;
+    int found = 0;
+    int prefixes = 0;
+    uint32_t number = 0;
+    uint32_t prefix_number = 0;
 
     if (p->mon_names_state == 0)
     {
@@ -2283,8 +2297,11 @@ static int monitor_call_name(parser *p, fe_node *name)
 
     for (at = 0; n && at < p->mon_names_len && !found;)
     {
-        const char *line = p->mon_names + at, *nm;
-        size_t len = 0, k = 0, nlen;
+        const char *line = p->mon_names + at;
+        const char *nm;
+        size_t len = 0;
+        size_t k = 0;
+        size_t nlen;
         uint32_t v = 0;
         while (at + len < p->mon_names_len && line[len] != '\n' && line[len] != '\r')
         {
@@ -2930,7 +2947,8 @@ static int binary_strength(int op)
  * (Until 2026-10-12 only an unknown name got it.) */
 static void check_store(parser *p, fe_node *st)
 {
-    fe_node *value, *target;
+    fe_node *value;
+    fe_node *target;
     const planc_token *tt;
     if (st->nkids < 2 || !st->kids[1])
     {
@@ -3005,7 +3023,8 @@ static int force_size(const target_layout *L, const fe_type *t, uint32_t *size)
 
 static void check_force(parser *p, const planc_token *at, const fe_type *from, const fe_type *to)
 {
-    uint32_t a, b;
+    uint32_t a;
+    uint32_t b;
     if (force_size(p->lay, from, &a) && force_size(p->lay, to, &b) && a != b)
     {
         diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_CONVERT,
@@ -3310,13 +3329,16 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
     const planc_token *formals[64];        /* our own limit, as in
                                                     parse_routine_type: a formal name
                                                     after the 64th is dropped silently */
-    int nformals = 0, i;
+    int nformals = 0;
+    int i;
     fe_sym *y;
     scope *outer = p->sc;
-    fe_type *saved_in = p->in_type, *saved_out = p->out_type;
+    fe_type *saved_in = p->in_type;
+    fe_type *saved_out = p->out_type;
     const char *saved_routine = p->res->routine;
     const char *alias = NULL;
-    long sym_index, saved_parent;
+    long sym_index;
+    long saved_parent;
 
     if (name->kind != PLANC_TOK_IDENT && name->kind != PLANC_TOK_OP)
     {
@@ -3582,7 +3604,8 @@ static int check_record_init(parser *p, const fe_type *t, const fe_node *init,
                              const planc_token *at)
 {
     const fe_sym *f;
-    uint32_t n = 0, k;
+    uint32_t n = 0;
+    uint32_t k;
     if (!t || !init || init->kind != N_LIST)
     {
         return 0;
@@ -3646,7 +3669,11 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
         fe_node *d = node(p, N_DECL);
         const planc_token *name = tk(p);
         fe_sym *y;
-        int bounded = 0, shares = 0, strict, depth, predeclared;
+        int bounded = 0;
+        int shares = 0;
+        int strict;
+        int depth;
+        int predeclared;
         const fe_type *at;
 
         while (tk(p)->kind == PLANC_TOK_EOS && tk(p)->sub == '\n' && d->tok != p->i)
@@ -3735,13 +3762,15 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
         }
         if ((depth || !strict) && accept_punct(p, '('))
         { /* bounds: lit-expr : lit-expr */
-            int dim = 0, known = 1;
+            int dim = 0;
+            int known = 1;
             p->ranges++;
             y->count = 1;
             do
             {
                 fe_node *b = parse_expr(p, 2);
-                int32_t lo, hi;
+                int32_t lo;
+                int32_t hi;
                 add(p, d, b);
                 /* each bound pair gives hi - lo + 1 elements (RM 4716) */
                 if (y->count && b && b->kind == N_RANGE && b->nkids == 2 &&
@@ -4106,7 +4135,8 @@ static void parse_constant(parser *p, fe_node *parent)
  * the start of a statement would be read as a set constant (X-24, X-65). */
 static int starts_declaration(parser *p)
 {
-    const planc_token *t = tk(p), *n;
+    const planc_token *t = tk(p);
+    const planc_token *n;
     if (t->kind == PLANC_TOK_KEYWORD)
     {
         return starts_type(p) || t->sub == PLANC_KW_TYPE || t->sub == PLANC_KW_CONSTANT;
@@ -4161,7 +4191,8 @@ static int starts_declaration(parser *p)
  * DCL33, DCL57). */
 static int starts_local_declaration(parser *p)
 {
-    const planc_token *t = tk(p), *n;
+    const planc_token *t = tk(p);
+    const planc_token *n;
     if (starts_declaration(p))
     {
         return 1;
@@ -4488,7 +4519,8 @@ static void expect_end(parser *p, planc_keyword kw, const char *word)
  *     reach the first record. */
 static fe_node *parse_using(parser *p)
 {
-    fe_node *n = node(p, N_USING), *body;
+    fe_node *n = node(p, N_USING);
+    fe_node *body;
     int scopes = 0;
     scope *top = p->sc;
 
@@ -4500,9 +4532,16 @@ static fe_node *parse_using(parser *p)
     do
     {
         const planc_token *at = tk(p);
-        fe_node *item = parse_expr(p, 2), *decl, *st, *store, *target, *value;
-        fe_type *rec = NULL, *pt;
-        fe_sym *tmp, *f;
+        fe_node *item = parse_expr(p, 2);
+        fe_node *decl;
+        fe_node *st;
+        fe_node *store;
+        fe_node *target;
+        fe_node *value;
+        fe_type *rec = NULL;
+        fe_type *pt;
+        fe_sym *tmp;
+        fe_sym *f;
 
         if (p->failed || !item)
         {
@@ -4639,7 +4678,8 @@ static fe_node *parse_using(parser *p)
 static fe_node *parse_asm(parser *p)
 {
     const planc_token *t = tk(p);
-    const char *s = t->text, *end = t->text + t->text_len;
+    const char *s = t->text;
+    const char *end = t->text + t->text_len;
     fe_node *line = node(p, N_DIRECTIVE);
 
     line->ivalue = 0xFFFFFFFFu; /* the line; its kids are the instructions */
@@ -4654,8 +4694,11 @@ static fe_node *parse_asm(parser *p)
     {
         char word[48];
         size_t n = 0;
-        int reg = 0, size = 0, op = -1;
-        fe_node *ins, *opnd;
+        int reg = 0;
+        int size = 0;
+        int op = -1;
+        fe_node *ins;
+        fe_node *opnd;
         while (s < end && (*s == ' ' || *s == '\t'))
         {
             s++;
@@ -4726,7 +4769,8 @@ static fe_node *parse_asm(parser *p)
         opnd = node(p, N_NAME);
         if (n && word[0] >= '0' && word[0] <= '9')
         {
-            size_t k, digits = word[n - 1] == 'B' ? n - 1 : n;
+            size_t k;
+            size_t digits = word[n - 1] == 'B' ? n - 1 : n;
             uint32_t v = 0;
             int ok = digits >= 1 && (digits == n - 1 || digits == 1);
             for (k = 0; ok && k < digits; k++)
@@ -4887,7 +4931,8 @@ static fe_node *parse_statement(parser *p)
              * not built in this file.
              * Not measured: a CASE whose selector is a number. */
             uint8_t all[32];
-            int broken = 0, has_else = 0;
+            int broken = 0;
+            int has_else = 0;
             int32_t limit = -1;
             ty_class sc;
             const planc_token *at = t;
@@ -4999,7 +5044,10 @@ static fe_node *parse_statement(parser *p)
                  * the ENDCASE (probes FDCL51 and the others of the CASE group in
                  * tests/oracle100-fe; BE09 gives it twice). The values counted are 0 to 255
                  * at most. */
-                int lo = 0, hi = 255, v, missing = 0;
+                int lo = 0;
+                int hi = 255;
+                int v;
+                int missing = 0;
                 int ignore_incase = 0;
                 if (sc == C_ENUM)
                 {
@@ -5651,7 +5699,8 @@ static void shadow_end(parser *p)
     {
         return;
     }
-    int inistack_failed = 0, heading_failed = 0;
+    int inistack_failed = 0;
+    int heading_failed = 0;
 
     p->shadow_tok = NULL;
     /* the INISTACK message at an ENDROUTINE comes out before the statement is begun here:
@@ -5761,7 +5810,8 @@ static void shadow_begin(parser *p, const planc_token *t, int kind, int klass)
  * MAC01 line 12. */
 static void unknown_type_statement(parser *p)
 {
-    const planc_token *name = tk(p), *eos;
+    const planc_token *name = tk(p);
+    const planc_token *eos;
     char buf[200];
     error_named(p, name, PLANC_D_NOT_DECLARED);
     p->failed = 0;
@@ -5823,7 +5873,8 @@ static void unknown_type_statement(parser *p)
  * words whose kind is not known here (shadow_kind), never taken for this. */
 static int stray_closer(parser *p)
 {
-    int klass, kind;
+    int klass;
+    int kind;
     if (tk(p)->kind != PLANC_TOK_KEYWORD)
     {
         return 0;
@@ -5835,7 +5886,8 @@ static int stray_closer(parser *p)
 static fe_node *parse_statements(parser *p)
 {
     fe_node *block = node(p, N_BLOCK);
-    int main_body = p->main_pending, has_stack = 0;
+    int main_body = p->main_pending;
+    int has_stack = 0;
     /*
      * "TYPE NAME (" STARTS A DECLARATION ONLY IN THE BODY OF A ROUTINE
      *
@@ -6592,7 +6644,9 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
 static void parse_module(parser *p, fe_node *parent)
 {
     fe_node *m = node(p, N_MODULE);
-    long sym_index = -1, saved_parent = p->sym_parent, saved_module = p->sym_module;
+    long sym_index = -1;
+    long saved_parent = p->sym_parent;
+    long saved_module = p->sym_module;
     int saved_broken = p->module_broken;
     next(p);
     add(p, parent, m);
@@ -6618,7 +6672,8 @@ static void parse_module(parser *p, fe_node *parent)
         const planc_token *name = tk(p);
         if (name->kind == PLANC_TOK_KEYWORD || lookup(p, name->text))
         {
-            char buf[120], key[PLANC_IDENT_SIGNIFICANT + 1];
+            char buf[120];
+            char key[PLANC_IDENT_SIGNIFICANT + 1];
             make_key(key, name->text);
             snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ALREADY_DECLARED),
                      key);
@@ -6654,9 +6709,9 @@ static void parse_module(parser *p, fe_node *parent)
         /* The names whose declaration failed for want of bounds are named once more
          * when the module ends, as names that were never declared - a warning (probe
          * DCL66: NOT PREVIOUSLY DECLARED "ZZ" and "M3" on the line of the ENDMODULE). */
-        const fe_sym *late[64], *y; /* our own limit: the 65th such
-                                                         name of one module is not named
-                                                         again */
+        const fe_sym *late[64]; /* our own limit: the 65th such name of one module is not
+                                   named again */
+        const fe_sym *y;
         int n = 0;
         for (y = p->sc->syms; y; y = y->next)
         {

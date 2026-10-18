@@ -86,7 +86,8 @@ int tool_files_add_dir(tool_files *tf, const char *dir)
 int tool_files_add_text(tool_files *tf, const char *name, const char *text, size_t len)
 {
     tool_file *nf = (tool_file *)realloc(tf->files, (tf->count + 1) * sizeof *nf);
-    char *n, *t;
+    char *n;
+    char *t;
 
     if (nf == NULL)
     {
@@ -131,7 +132,8 @@ char *tool_read_file(const char *path, size_t *len)
 {
     FILE *f = fopen(path, "rb");
     char *buf = NULL;
-    size_t cap = 0, n = 0;
+    size_t cap = 0;
+    size_t n = 0;
 
     if (f == NULL)
     {
@@ -176,7 +178,8 @@ char *tool_read_file(const char *path, size_t *len)
 
 void tool_dir_of(const char *path, char *out, size_t cap)
 {
-    const char *end = NULL, *p;
+    const char *end = NULL;
+    const char *p;
     size_t n;
 
     if (cap == 0)

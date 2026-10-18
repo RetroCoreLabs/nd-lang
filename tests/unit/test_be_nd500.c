@@ -33,7 +33,8 @@ static char *compile(const char *name, const char *text, size_t len, int want_ok
     }
     else if (want_ok)
     {
-        size_t n, i;
+        size_t n;
+        size_t i;
         const planc_diag *d = planc_diagnostics(res, &n);
         printf("    %s: not compiled\n", name);
         for (i = 0; i < n && i < 4; i++)
@@ -134,7 +135,8 @@ static void t_store_narrow_whole_register(void)
     size_t i;
     for (i = 0; i < sizeof c / sizeof c[0]; i++)
     {
-        char src[1024], *as;
+        char src[1024];
+        char *as;
         snprintf(src, sizeof src, "%s%s%s", mod, c[i].body, end);
         as = compile(c[i].what, src, strlen(src), 1);
         if (as && (strstr(as, c[i].lines) != NULL) == c[i].absent)
@@ -171,15 +173,20 @@ static void t_facts_for_the_host(void)
         {"0 =: x\n++ x\nx =: w\n", "0, ++, copy: one CONST", 0, 1},
         {"0 =: x\nx =: w\n", "0, copy: W STZ but no CONST", 0, 0},
     };
-    size_t i, k;
+    size_t i;
+    size_t k;
     for (i = 0; i < sizeof c / sizeof c[0]; i++)
     {
-        char src[1024], *as = NULL;
+        char src[1024];
+        char *as = NULL;
         planc_source *s;
         planc_result *res;
         const ir_unit *unit;
         ir_facts facts;
-        int froms = 0, stops = 0, consts = 0, keep_ok = 1;
+        int froms = 0;
+        int stops = 0;
+        int consts = 0;
+        int keep_ok = 1;
 
         memset(&facts, 0, sizeof facts);
         snprintf(src, sizeof src, "%s%s%s", mod, c[i].body, end);
@@ -360,7 +367,8 @@ static void t_refuses_what_it_cannot_compile(void)
         "1.5 =: r\nENDROUTINE\nENDMODULE\n";
     planc_source *s = planc_source_from_buffer("refuse", src, sizeof src - 1);
     planc_result *res = planc_analyse(s, NULL);
-    size_t n, i;
+    size_t n;
+    size_t i;
     const planc_diag *d;
     int named = 0;
 
@@ -1451,7 +1459,8 @@ static void t_limits(void)
  * different name (var_name, sym_text, operand_fits). */
 static void t_long_name_is_a_limit(void)
 {
-    char name[151], src[700];
+    char name[151];
+    char src[700];
     char *as;
     memset(name, 'n', 150);
     name[150] = '\0';
@@ -1842,7 +1851,8 @@ static void t_monitor_call(void)
     const ir_unit *unit;
     const planc_diag *d;
     char *as = NULL;
-    size_t n, i;
+    size_t n;
+    size_t i;
 
     memset(&opt, 0, sizeof opt);
     snprintf(dir, sizeof dir, "%s/oracle/be", PLANC_TEST_DATA_DIR);
@@ -2204,7 +2214,9 @@ static void t_handler_words_are_shared(void)
                               "ENDROUTINE\n"
                               "ENDMODULE\n";
     char *as = compile("the words of a handler", src, strlen(src), 1);
-    const char *h, *mn, *q;
+    const char *h;
+    const char *mn;
+    const char *q;
     int n36 = 0;
 
     CHECK(as != NULL);
@@ -2954,8 +2966,12 @@ static void t_case_all_return_no_ret(void)
                               "ENDROUTINE\n"
                               "ENDMODULE\n";
     char *as = compile("a CASE whose groups all return", src, strlen(src), 1);
-    const char *f, *g, *mn, *q;
-    int nf = 0, ng = 0;
+    const char *f;
+    const char *g;
+    const char *mn;
+    const char *q;
+    int nf = 0;
+    int ng = 0;
 
     CHECK(as != NULL);
     if (!as)
@@ -3242,7 +3258,8 @@ static void t_probes_assemble(void)
         "be/BE13",   "be/BE14",   "be/BE19",   "be/BE20",   "be/BE21",   "be/BE22",   "be/BE23",
         "be/BE24",   "be/BE26",   "be/BE27",   "be/BE28",   "be/BE33",   "be/BE35",   "gen/GEN22",
         "exp/USE01", "exp/USE02", "exp/USE06", "pre/MAC13", "pre/MAC16"};
-    char path[1024], cmd[2400];
+    char path[1024];
+    char cmd[2400];
     size_t i;
 
     if (system("nd500-as --version > /dev/null 2>&1") != 0 &&
@@ -3254,7 +3271,8 @@ static void t_probes_assemble(void)
     }
     for (i = 0; i < sizeof probes / sizeof probes[0]; i++)
     {
-        char *text, *as;
+        char *text;
+        char *as;
         size_t len;
         FILE *f;
 
