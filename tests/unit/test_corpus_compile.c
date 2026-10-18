@@ -17,7 +17,13 @@
  * If nd500-as is not on the PATH the second half says NOT RUN and nothing was assembled;
  * the first half (every program compiles) is checked all the same.
  */
+#ifndef _WIN32
+/* strict C99 hides fork and setenv, which runcmd.h needs */
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 #include "ptest.h"
+#include "runcmd.h"
 #include "planc.h"
 #include "planc_lower.h"
 #include "emit.h"
@@ -67,7 +73,8 @@ static void t_corpus_compiles_and_assembles(void)
     char name[512];
     char incdir[1024];
     char base[64];
-    char cmd[4400];
+    char obj[1400];
+    char logpath[1400];
     FILE *m;
     int files = 0;
     int compiled = 0;
@@ -75,8 +82,7 @@ static void t_corpus_compiles_and_assembles(void)
     int in_error = 0;
     int have_as;
 
-    have_as = system("nd500-as --version > /dev/null 2>&1") == 0 ||
-              system("command -v nd500-as > /dev/null 2>&1") == 0;
+    have_as = have_program("nd500-as");
     snprintf(incdir, sizeof incdir, "%s/corpus/include", PLANC_TEST_DATA_DIR);
     snprintf(path, sizeof path, "%s/corpus/MANIFEST", PLANC_TEST_DATA_DIR);
     m = fopen(path, "r");
@@ -177,11 +183,12 @@ static void t_corpus_compiles_and_assembles(void)
         CHECK(f != NULL);
         if (f)
         {
+            const char *const as_argv[] = {"nd500-as", "-o", obj, path, NULL};
             fputs(as, f);
             fclose(f);
-            snprintf(cmd, sizeof cmd, "nd500-as -o '%s/corpus_%s.o' '%s' > '%s/corpus_%s.log' 2>&1",
-                     PLANC_TEST_WORK_DIR, base, path, PLANC_TEST_WORK_DIR, base);
-            if (system(cmd) != 0)
+            snprintf(obj, sizeof obj, "%s/corpus_%s.o", PLANC_TEST_WORK_DIR, base);
+            snprintf(logpath, sizeof logpath, "%s/corpus_%s.log", PLANC_TEST_WORK_DIR, base);
+            if (runcmd_to_log(as_argv, logpath, NULL) != 0)
             {
                 char *log;
                 size_t loglen;
