@@ -1,0 +1,12 @@
+
+RA=*;0;0;0
+RB=*;0;0;0
+LDF           RA
+FAD           RB
+STF           RB
+)FILL
+)KILL RA RB
+%
+)LINE
+%
+

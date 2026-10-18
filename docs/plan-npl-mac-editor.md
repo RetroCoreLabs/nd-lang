@@ -269,11 +269,11 @@ repository with the same extension; it stays or is archived, the owner's call.
 
 ## Phase 10: NPL training documentation for new developers (owner, 2026-10-18)
 
-Done 2026-10-18: `docs/tutorial-npl` has an index and 16 chapters (hello to the traps), 61 examples in `tests/npl/tutorial` run on the real compiler, and the
+Done 2026-10-18: `docs/tutorial-npl` has an index and 17 chapters (hello to real numbers), 65 examples in `tests/npl/tutorial` run on the real compiler, and the
 test `npl_tutorial` (`tests/npl/tutorial/check.js`) checks every block against its file and our `npl` against the real compiler on all examples. The FOR and
 GOSW claims were measured in `nd100x` under the debugger (not part of the automatic check).
 
-- [ ] Chapters for what is still left out: `@LIB` and `@ELIB`, `REAL`, the real-time and BRF commands.
+- [ ] Chapters for what is still left out: `@LIB` and `@ELIB`, the real-time and BRF commands.
 - [ ] Read by someone who has never seen NPL; fix what confuses them.
 
 ## Decisions still open (asked through the question tool, recorded here when answered)

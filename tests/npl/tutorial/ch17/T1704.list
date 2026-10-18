@@ -1,0 +1,9 @@
+
+SUBR S
+REAL RA
+TAD:=RA
+A:=RA
+***** ERROR, ILL. OPERATION  -RA-
+
+RBUS
+@EOF

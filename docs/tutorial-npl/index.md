@@ -53,10 +53,11 @@ Three things to know when you read the outputs:
 | 14 | [Working in VS Code](14-the-editor.md) | colouring, problems, compile, run, debug |
 | 15 | [A jump table, a counting variable, exclusive or](15-more-statements.md) | `GOSW`, `FOR` with a variable, `XOR` |
 | 16 | [The traps in one place](16-traps.md) | the nine things that catch everyone |
+| 17 | [Real numbers](17-real-numbers.md) | `REAL`, `TAD`, the four calculations |
 
 ## Where the tutorial stops
 
 Not covered: the real-time and `BRF` commands, `@LIB` and `@ELIB` (their rules are subtle and are written
-down in `docs/npl/compiler-internals.md`), `REAL` numbers and the less common operators. The reference for all of NPL is
+down in `docs/npl/compiler-internals.md`), the less common operators. The reference for all of NPL is
 `docs/npl/language.md`; how the compiler itself works is in `docs/npl/architecture.md` and
 `docs/npl/compiler-internals.md`.
