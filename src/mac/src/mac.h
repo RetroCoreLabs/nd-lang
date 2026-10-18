@@ -338,6 +338,9 @@ typedef struct
      * as the -L listing, after every fixup. With a line map (-n) the
      * lines of the MAC text the NPL compiler wrote are given as lines of
      * the NPL source instead.                                           */
+    char      (*sm_lab_name)[MAC_SYM_LEN + 1]; /**< the labels defined while a source map is made (FUNC rows) */
+    uint16_t   *sm_lab_addr;
+    int         sm_nlab, sm_caplab;
     FILE       *src_map;              /**< source map (NULL = off)           */
     bool        own_src_map;          /**< close on mac_close_streams         */
     const char *sm_text;              /**< basename of the MAC text, or NULL  */

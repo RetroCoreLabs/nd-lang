@@ -1,6 +1,6 @@
 # Plan: NPL compiler complete, a working VS Code extension, the MAC assembler in this repository
 
-**Next:** phase 4b (commands and tasks in the extension). Phases 1 to 4 are done except the items listed in them; phase 2 waits for the owner (phase 7c).
+**Next:** nothing is open that does not need the owner or another repository: see the items still open in each phase (phase 2 7c, 4b PLANC tasks, 4c the nd500x loader, 5 PLAN.md, 6 waits for a public nd-lang, 8, 9 rename and the rest of the WebAssembly work).
 The handoff of 2026-10-18 is `docs/npl/handoff-2026-10-18.md`.
 
 This file holds outstanding work only. A finished todo is deleted; its facts go into `docs/npl/*.md` or `docs/mac-c-move-plan.md`.
@@ -128,52 +128,38 @@ words come from the compiler's own tables through the language server), and the 
 
 ## Phase 4c: debug with DAP, stepping the source and the assembly
 
-The emulators already speak DAP; what is missing is the line table from our tools to the emulator, and the `debuggers` contribution
-in the extensions. Three ways to carry the line table; the owner picks (D1):
+Way (a) was chosen by the owner on 2026-10-18: one map file, read by the emulators; the extension only starts the emulator and hands VS Code the
+port, no adapter code of our own. Done for NPL on `nd100x` (`vscode-npl` 0.2.0, debug type `npl`, `tests/dap-test.js`, 13 checks in a whole session
+without VS Code: stop at the entry on NPL line 2 with the frame named S, a breakpoint on NPL line 4 hit with A = 1, the registers). The map is the
+`.srcmap` of `mac -S` (NPL lines through the line map of `npl`, and `FUNC:` rows for the labels, which name the frames).
 
-- **(a) One map file, read by the emulators.** `nd100x` already reads `file:line -> address`. `mac` writes it from `-L` and the `npl`
-  map (so the lines are NPL lines, with the MAC lines as a second map for the assembly view); `ndlink`/`plancc` write the same form for
-  a `:DOM`. `nd500x` needs a map loader (its repository, a small change). The extension then only starts the emulator and hands VS Code
-  the port (`DebugAdapterServer`); no adapter code of our own. Cost: a change in `nd500x`; a check that `nd100x` loads the map when the
-  program is a BPUN boot and not an a.out (not verified; `launch` only probes for a.out). Gain: one format, both emulators, stack and
-  breakpoints are the emulator's own.
-- **(b) A TypeScript adapter in the extension** between VS Code and the emulator, translating lines to addresses with our map files and
-  using instruction breakpoints only. Cost: a second program that knows symbols, stack traces translated back by hand, and every DAP
-  request passed through; gain: no emulator change.
-- **(c) Both**: (a) for `nd100x` now, (b) only until `nd500x` has the loader. Cost: two code paths that must then be removed again.
+What it needs from `nd100x`: a build WITH the debugger (the Windows build has none; Linux and WSL work) and the two branches that wait for the owner's
+review, `dap-map-only-source` (`76cb227`, `e31ad7c`: the frame carries its source line when the map has no C debug information) and
+`dap-disasm-source-line` (`b9bc216`, on top; libdap `aa33549`: each disassembled instruction carries its source line). The `nd100x` in `/usr/local/bin` of
+the WSL here (2026-10-12) lacks them: its frames are `<unknown>`. A source map names a file with the path `npl` was given and the debugger reads the
+rows by the first colon, so a Windows drive letter in a row breaks it (libsymbols `mapfile.c`: the filename is cut at the first `:`); a session across
+Windows and WSL therefore does not work, and VS Code Remote - WSL is the way on a Windows machine.
 
-- [ ] `debuggers` contribution: type `nd100x` (program = BPUN, map, entry) and type `nd500x` (domain, map); the extension starts the
-      emulator with `--debugger`/`--dap` and connects; stop on entry; the console in a terminal.
-Measured 2026-10-15 on `nd100x` (the `mcp__dap-debugger` tools, a 6-line NPL loop: `npl` then `mac -b ex.bpun -e S -S ex.srcmap
--n ex.npl ex.map`, then `nd100x --boot=bpun --image=ex.bpun --debugger`): the launch takes the `.srcmap` with a BPUN boot (no
-emulator change needed for that); the entry maps to `ex.npl:2`; step by line goes `ex.npl:2` to `:3`; a breakpoint on NPL line 6
-stops there with A = 5 (the loop ran to its end); step by instruction works; `disassemble` gives the ND-100 words; the registers
-scope shows A, T, X, B, L, D, P, STS and the internal registers. One defect found and fixed: the stack frame carried line 0 and no
-source, because `nd100x` kept an empty C debug info table when the map had no `FUNC` lines; fixed on the `nd100x` branch
-`dap-map-only-source` (commits `76cb227` and `e31ad7c`, 90 of 90 nd100x tests pass, frame now `ex.npl` line 2 then 3). Waiting for the owner's review.
-Still open from that run: the frame name is `<unknown>` (the map has no label names), `disassemble` gives no source line per
-instruction, and the program sits at address 0 (no location set in the NPL text).
-
-- [ ] Label names in the map (a `FUNC:` or symbol line per `SUBR` and label, in a form `libsymbols` reads), so frames are named.
-- [ ] Source line per instruction in `disassemble`: done on branches for review, libdap `disasm-source-line` (`aa33549`, the response
-      carries location and line) and nd100x `dap-disasm-source-line` (`b9bc216`, on top of `dap-map-only-source`; measured: every
-      instruction of the NPL test program carries its NPL line, 90 of 90 nd100x tests pass). Left: VS Code's Disassembly view with it.
-- [ ] A load address for a bare NPL program (`mac` location before the NPL text, without breaking the `-n` keying by the first file).
+- [ ] Source line per instruction in the VS Code Disassembly view (the branches above carry it in the response).
+- [ ] A load address for a bare NPL program (`mac` location before the NPL text, without breaking the `-n` keying by the first file): the program sits at 0.
 - [ ] NPL globals by symbol in a variables scope; NPL has no frames, so no locals.
-- [ ] PLANC on `nd500x`: a line table from `plancc` (it knows the source line of every instruction it writes) through `ndlink` into the
-      map; locals need debug information no tool writes today, so they are a later item.
-- [ ] PLANC on `nd100x` under SINTRAN: the `:PROG` is loaded by the real BRF-LINKER at an address our tools do not choose; the map must
-      be relocated by the load address (readable from the linker's output). Last, after the two above.
-- Gate: F5 on a probe `.npl` stops at the first NPL line in `nd100x`, steps by NPL line and by instruction, shows the registers; the
-  same for a PLANC program on `nd500x`.
+- [ ] A `nd500x` map loader (its repository), then a debug type for PLANC programs on `nd500x`: a line table from `plancc` (it knows the source line of
+      every instruction it writes) through `ndlink` into the map; locals need debug information no tool writes today, so they are a later item.
+- [ ] PLANC on `nd100x` under SINTRAN: the `:PROG` is loaded by the real BRF-LINKER at an address our tools do not choose; the map must be relocated
+      by the load address (readable from the linker's output). Last, after the two above.
+- [ ] Ask the owner of libsymbols to read a drive letter in a row (cut at the last `:` before ` ->`), so Windows paths work; until then the paths are
+      POSIX paths.
+- Gate: F5 on a probe `.npl` stops at the first NPL line in `nd100x`, steps by NPL line and by instruction, shows the registers (the owner looks; nothing
+  drives his editor); the same for a PLANC program on `nd500x`.
 
 ## Phase 5: the MAC assembler comes into this repository (go-ahead given 2026-10-15)
 
-Steps 1 to 3 of `docs/mac-c-move-plan.md` are done (pin `074744d`). TSS is not touched.
+Done 2026-10-18: steps 1 to 3 of `docs/mac-c-move-plan.md` (pin `074744d`, TSS is not touched), `mac_unit` 766 passed in WSL (also with the sanitizers) and with
+MinGW on Windows, run by `build.bat test` as part of the whole.
 
-- [ ] `build.bat test` on Windows runs `mac_unit` as part of the whole (blocked by phase 0; the target alone passes on Windows today).
-- [ ] `docs/PLAN.md` (the owner edits it) gets the line: "MAC assembler: `src/mac`, test `mac_unit` 756; BRF output is phase 7 of `docs/plan-npl-mac-editor.md`".
-- Gate: `mac_unit` 732 passed in WSL and on Windows; the rest of `ctest` unchanged.
+- [ ] `docs/PLAN.md` (the owner edits it) gets the line: "MAC assembler: `src/mac`, test `mac_unit` 766; BRF output: `mac -B`, test `mac_brf` 622 of 622".
+- Note for the pin bump of phase 6: `src/mac` has changed since the pin (`-B`, `-S` rows with FUNC and slashes, a drive letter in a path); the TSS golden build is unchanged
+  by it, to be checked at the bump.
 
 ## Phase 6: TSS switches to the submodule (waits until nd-lang is public, owner 2026-10-15)
 
@@ -191,10 +177,8 @@ submodule. No TSS push from this machine until the owner says so.
 
 ## Phase 7: BRF output in `src/mac` (NPL plan phase 8, Q-NPL3 b)
 
-- [ ] `mac` writes BRF (the format `src/brf` already reads and `brfdump` prints) for the `)9ASSM` output; measured against the real
-      MAC's BRF of the 622 equal probe texts from the oracle lane (`tools/npl/object-check.sh` keeps them).
-- [ ] The TSS golden build is unchanged by it (phase 6 pin bump checks).
-- Gate: 622 of 622 BRF equal on the host, no oracle boot.
+Done 2026-10-18: `mac -B FILE`, 622 of 622 objects of the real MAC equal (ctest `mac_brf`, `tools/npl/brf-check.sh`, `docs/npl/brf-output.md`). Left, each only when a
+real object shows it: argument-instruction forward references, `,B`/`,X` address operands, more than one `)9ASSM`, END/REF/ENTR groups.
 
 ## Phase 8: later, each its own go-ahead
 
@@ -284,9 +268,7 @@ repository with the same extension; it stays or is archived, the owner's call.
 
 ## Decisions still open (asked through the question tool, recorded here when answered)
 
-- D1 (answered 2026-10-15): "working" is phases 3, 4, 4b and 4c: the full editor support, compiling and running from the editor, and
-  DAP debugging with source and assembly stepping. Open: which of (a), (b), (c) of phase 4c carries the line table, and whether the
-  `nd500x` map loader and the `nd100x` BPUN-plus-map check are done by this track.
+- D1 (answered 2026-10-18): way (a), one map file read by the emulators (phase 4c).
 - D2 (answered 2026-10-15): another session is building PLANC; this track does not touch `lint.c` or `emit.c`. The Windows server
   binary is built with a plain `gcc` line (like `src/mac`) until the PLANC track makes `build.bat test` pass.
 - D3 (answered 2026-10-15): ONE extension, `vscode-nd100-dev` extended; the name, the home repository and the WebAssembly order are in phase 9 (name and home asked; WebAssembly is the last step, owner).

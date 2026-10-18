@@ -127,6 +127,7 @@ async function main() {
     const frame = stack.body.stackFrames[0];
     check(frame && frame.source && /ex\.npl$/.test(frame.source.path || frame.source.name || ''), 'the frame is not in ex.npl: ' + JSON.stringify(frame));
     check(frame && frame.line === 2, 'the entry is NPL line 2, got ' + (frame && frame.line));
+    check(frame && /^S\b/.test(frame.name), 'the frame is named after the label S, is ' + (frame && frame.name));
     const cont = await c.request('continue', { threadId: stop.body.threadId || 1 });
     check(cont.success, 'continue failed');
     const hit = await c.until((m) => m.type === 'event' && m.event === 'stopped', 'stop at the breakpoint');

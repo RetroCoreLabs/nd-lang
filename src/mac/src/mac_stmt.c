@@ -259,6 +259,7 @@ void assemble_stmt(mac_state *st, char *stmt)
             s->value = st->loc;
             s->defined = true;
             s->address = true;
+            srcmap_label(st, s->name, s->value);
             s->def_seq = ++st->def_seq;
             mac_fixup **head = pending_chain_for(s);
             sym_resolve_fixups(st, s, head);
@@ -291,6 +292,10 @@ void assemble_stmt(mac_state *st, char *stmt)
         s->value = v;
         s->defined = true;
         s->address = a;
+        if (a)
+        {
+            srcmap_label(st, s->name, v);
+        }
         s->def_seq = ++st->def_seq;
         mac_fixup **head = pending_chain_for(s);
         sym_resolve_fixups(st, s, head);
@@ -1503,6 +1508,25 @@ static void srcmap_row(FILE *out, const char *file, int line, unsigned addr)
     fprintf(out, ":%d -> %06o\n", line, addr);
 }
 
+/* A label is remembered for the source map: the rows FUNC:NAME -> address name the places of the program, and the debugger shows the name in
+ * the stack frame (libsymbols reads them as functions). */
+void srcmap_label(mac_state *st, const char *name, uint16_t addr)
+{
+    if (st->src_map == NULL || name[0] == ',')      /* a name with a comma in front is one the compiler made up (,0001) */
+    {
+        return;
+    }
+    if (st->sm_nlab == st->sm_caplab)
+    {
+        st->sm_caplab = st->sm_caplab ? st->sm_caplab * 2 : 64;
+        st->sm_lab_name = (char (*)[MAC_SYM_LEN + 1])realloc(st->sm_lab_name, (size_t)st->sm_caplab * sizeof *st->sm_lab_name);
+        st->sm_lab_addr = (uint16_t *)realloc(st->sm_lab_addr, (size_t)st->sm_caplab * sizeof *st->sm_lab_addr);
+    }
+    memcpy(st->sm_lab_name[st->sm_nlab], name, MAC_SYM_LEN + 1);
+    st->sm_lab_addr[st->sm_nlab] = addr;
+    st->sm_nlab++;
+}
+
 void asm_list_flush(mac_state *st)
 {
     for (al_row *r = g_al_head; r != NULL; )
@@ -1572,6 +1596,18 @@ void asm_list_flush(mac_state *st)
     }
     g_al_head = NULL;
     g_al_tail = NULL;
+    if (st->src_map != NULL)
+    {
+        for (int i = 0; i < st->sm_nlab; i++)
+        {
+            fprintf(st->src_map, "FUNC:%s -> %06o\n", st->sm_lab_name[i], st->sm_lab_addr[i]);
+        }
+    }
+    free(st->sm_lab_name);
+    free(st->sm_lab_addr);
+    st->sm_lab_name = NULL;
+    st->sm_lab_addr = NULL;
+    st->sm_nlab = st->sm_caplab = 0;
 }
 
 void mac_line(mac_state *st, const char *line)

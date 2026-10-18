@@ -2317,6 +2317,7 @@ static void test_src_map(void)
     check_true("source map was written         ", slurp(map, buf, sizeof(buf)));
     check_true("line 2 is at 002000            ", strstr(buf, "mac_test_sm.mac:2 -> 002000\n") != NULL);
     check_true("line 4 is at 002002            ", strstr(buf, "mac_test_sm.mac:4 -> 002002\n") != NULL);
+    check_true("the labels are FUNC rows       ", strstr(buf, "FUNC:L1 -> 002000\n") != NULL && strstr(buf, "FUNC:L3 -> 002002\n") != NULL);
     check_true("lines 1 and 3 give no entry    ",
                strstr(buf, "mac_test_sm.mac:1 ") == NULL && strstr(buf, "mac_test_sm.mac:3 ") == NULL);
 

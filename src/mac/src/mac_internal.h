@@ -157,5 +157,6 @@ bool          eval_mark(mac_state *st, const char *expr);
  * asm_list_flush() at mac_close_streams() time, so the words column
  * shows the FINAL contents of memory (forward references patched).   */
 void          asm_list_flush(mac_state *st);
+void          srcmap_label(mac_state *st, const char *name, uint16_t addr);
 
 #endif /* MAC_INTERNAL_H */
