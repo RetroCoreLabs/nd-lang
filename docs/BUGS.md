@@ -302,7 +302,46 @@ first (`docs/measurements/commands-2026-10-12.md`, `frontend-2026-10-12.md`,
 still open: A1, A2, A3, A6, A14, A15, A16, A17 (the last one measured, not built). A9, A10
 and A11 were not touched.
 
-### A1 - The inline assembler is not built: a `$*` line fails the compile (BUILT 2026-10-14 for the measured ND-500 forms)
+### A1 - The inline assembler is built for the measured forms only (ND-500 2026-10-14, ND-100 2026-10-18)
+
+**Built 2026-10-18 for the ND-100** (`src/fe/asm100.inc`, `src/be-nd100/emit100_asm.inc`; the
+measurements, every rule and its probes: `docs/measurements/inline-asm100-2026-10-18.md`). A `$*` line of
+MAC instructions is taken for: the 23 memory reference words (STZ STA STT STX STD LDD STF LDF MIN LDA LDT
+LDX ADD SUB AND ORA FAD FSB FMU FDV MPY JMP JPL) with `I`, `,X`, `,B`, `*`, a name or an octal number; the
+8 constant words (SAA to AAB); COPY SWAP RADD RSUB RAND REXO RORA with every pair `Sr Dr`; EXIT IOF ION POF
+PON LBYT SBYT; RDIV and RMPY with ST or SD. A name is a one-word INTEGER data-element of the module (the
+word of the list of address words the ordinary statements use), a local or a parameter (`,B d`). Several
+instructions on a line, empty ones, `%` comments, case. The messages `ILL. REFERENCE(S)` (CH17),
+`ILL. CHARACTER` and `ILL. INSTRUCTION/EXPRESSION`, one per line, the first mistake. Behind the line the
+compiler forgets A, T, X, the STZ memory and the pair A,D, as the real one does. The gate: `e2e_nd100` (107
+started programs and 77 objects that are not started, all the real object; started programs also the real
+`:PROG` and the same output), 63 probes in `tests/oracle100-fe/MANIFEST`.
+
+**Still open on the ND-100, each refused by name** ("an inline assembly instruction of a form that was not
+measured", or the back end's own text), nothing dropped:
+- every instruction not in the list above: the conditional jumps JAP to JXN (measured: the flags change the
+  condition bits and `,B` behind them is an error, IR01, IR02), SKP, SHA, SHD, SHT, SAD, RINC, RDCR, RCLR, the
+  bit instructions, IOX, MON, WAIT, TRA, TRR, MST, MCL, LRB, SRB, INIT, NLZ, DNZ, IRR, IRW, and COPY with one
+  operand or the flag words CLD, CM1, CM2, AD1 (the real compiler takes them all; the objects are in the `IM`,
+  `IQ`, `IS` and `IT` probes with their words);
+- an expression (`n+2`, `5+1`, `*+5`, `2*3`): the real compiler adds the numbers and IGNORES the number
+  next to a name (`docs/real-compiler-faults.md` 1.27); two numbers are added (`5 5`);
+- a routine, a constant or a label as an operand (`LDA main` is `JMP I *`, `LDA k` is `SAA 3`, IO24, IE10);
+  a name that is not a one-word INTEGER (INTEGER1, BOOLEAN, INTEGER4 and REAL assemble on the real compiler,
+  IE08, IE09; their words were not read); a record or an array (IE07);
+- `,B` behind a PLANC name (`LDA n,B` is 45423: the B bit added to the instruction that reaches the address
+  word; `nd100-as` has no way to write that word; IO27, IO38, IZ01 to IZ23);
+- `JPL` behind a PLANC name: the real compiler shares the word of the name with the `STA I` before it, the
+  list rule of this back end writes it twice and every distance behind it is one off (JA25);
+- a flag or `*` before or behind a local or a parameter (the real objects exist, IX01 to IX04, not read);
+- a `$*` with nothing behind it, not even a blank: the real compiler takes the NEXT line as its text
+  (JB04, JB06; `real-compiler-faults.md` 2.14);
+- a number in place of the instruction name (the manual allows it, not measured);
+- `COPY X` with a bare register letter is `ILL. REFERENCE(S)` on the real compiler (IW14, first message of
+  the line); ours refuses the one-operand COPY;
+- the order of two mistakes inside ONE instruction is not measured (`LDA zz,Y`, `LDA 8,Y`): ours reports the
+  one met first from the left;
+- the message `OPERATION   NOT RECOGNIZED` of PLANC-500 G (ASM4) and the host.
 
 **Built 2026-10-14** for PLANC-500 G's measured forms: `Wn`, `Hn`, `BYn` with `:=`, `=:`, `+`, `-` and an
 operand that is a data-element (module, parameter, local) or a number (one digit, or digits with the octal
@@ -311,9 +350,9 @@ the ND-500 back end writes each instruction as it stands and forgets what the re
 `regs.inc`) - the real compiler also loads `loc` again behind the line (ASM3: `W1 =: B.34B; W1 := B.34B; RET`).
 `tests/oracle/pre/ASM1` and `ASM3` are the real objects and domains and run in `e2e_nd500`; the tutorial
 program `ch16/T1605` passes. Still open: every other form (refused by name: "an inline assembly instruction
-of a form that was not measured"), the message `OPERATION   NOT RECOGNIZED` (ASM4) and `ILL. REFERENCE(S)`
-(CH17), the ND-100 (MAC notation; refused by name), and the host - ND-500 instructions cannot run natively;
-whether the host should carry them out is the owner's to decide (refused by name until then).
+of a form that was not measured"), the message `OPERATION   NOT RECOGNIZED` (ASM4), and the host - ND-500
+instructions cannot run natively; whether the host should carry them out is the owner's to decide (refused
+by name until then). (The ND-100 and `ILL. REFERENCE(S)` are built since 2026-10-18, see above.)
 
 The entry as it was opened:
 
@@ -329,7 +368,8 @@ ASM3, CH11). What building it needs for each back end is the last section of the
 measurement file. Until then a program with `$*` cannot be compiled, and the two messages
 for a mistake inside such a line are not given: `OPERATION   NOT RECOGNIZED` (PLANC-500 G,
 probe `tests/oracle/pre/ASM4`) and `ILL. REFERENCE(S)` (PLANC-100 F, probe
-`tests/oracle100-fe/CH17`). Both probes are kept out of their MANIFEST for that reason.
+`tests/oracle100-fe/CH17`). Both probes were kept out of their MANIFEST for that reason (CH17 is in
+since 2026-10-18).
 
 ### A2 - Packing by bits: built for the ND-500 and the native program; some uses and the ND-100 open
 
