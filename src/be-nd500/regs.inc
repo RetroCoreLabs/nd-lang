@@ -883,8 +883,12 @@ static void eval_src(emitter *em, const ir_expr *e, value *res);
 
 static const char *src_text(emitter *em, const value *v, char *buf, size_t cap)
 {
-    int r;
-    if (v->kind == V_CONST && v->lit && (r = find_lit(rm_of(em), v->lit, v->size)) != 0)
+    int r = 0;
+    if (v->kind == V_CONST && v->lit)
+    {
+        r = find_lit(rm_of(em), v->lit, v->size);
+    }
+    if (r != 0)
     {
         /*
          * AN ENUMERATION LITERAL THAT A REGISTER HOLDS IS THAT REGISTER
@@ -918,14 +922,18 @@ static const char *src_text(emitter *em, const value *v, char *buf, size_t cap)
     {
         asm_place(em, v->place, v->inner, buf, cap); /* loads its index or base now */
     }
-    else if (v->leaf && (r = find_elem(rm_of(em), v->leaf)) != 0)
-    {
-        snprintf(buf, cap, "r%d", r - E_W1 + 1);
-        fact_read(em, v->leaf, r);
-    }
     else
     {
-        snprintf(buf, cap, "%s", v->text);
+        r = v->leaf ? find_elem(rm_of(em), v->leaf) : 0;
+        if (r != 0)
+        {
+            snprintf(buf, cap, "r%d", r - E_W1 + 1);
+            fact_read(em, v->leaf, r);
+        }
+        else
+        {
+            snprintf(buf, cap, "%s", v->text);
+        }
     }
     return buf;
 }
@@ -1473,7 +1481,12 @@ static value *place_inner(emitter *em, const ir_expr *p)
      * worked out first, then the index (tests/oracle/be RC02 line 68,
      * "ra(i).cv(j + 1) =: x": W2 := i; W2 * 21B; W3 := j; W3 + 1B; BY RLADDR ra(W2);
      * W4 LADDR R.4B; W4 =: B.50B; W MOVE IND(B.50B)(W3),x). */
-    if (p->kind == IRX_ELEM && p->a->kind == IRX_AT && (v = place_inner(em, p->a)) != NULL)
+    v = NULL;
+    if (p->kind == IRX_ELEM && p->a->kind == IRX_AT)
+    {
+        v = place_inner(em, p->a);
+    }
+    if (v != NULL)
     {
         if (rm->nbinner >= (int)(sizeof rm->binner / sizeof rm->binner[0]))
         {

@@ -769,7 +769,12 @@ static int instruction_length(item *it, span s)
     if (t >= 0)
     {
         w1 = word(&rest);
-        if (!reg && (f = find_form(loop_forms, COUNT(loop_forms), w1)) != NULL)
+        f = NULL;
+        if (!reg)
+        {
+            f = find_form(loop_forms, COUNT(loop_forms), w1);
+        }
+        if (f != NULL)
         {
             /* the label is the last operand; the ones before it are sized as usual */
             span list = rest, last;
