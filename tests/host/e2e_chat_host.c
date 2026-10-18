@@ -55,8 +55,10 @@ int main(void)
 #include <unistd.h>
 
 #ifndef E2E_NDXMSGD
-#error                                                                                             \
-    "the build must give E2E_NDXMSGD, E2E_CHAT_SERVER, E2E_CHAT_CLIENT, E2E_REAL_STREAM, E2E_WORK_DIR"
+// clang-format off
+#error "the build must give E2E_NDXMSGD, E2E_CHAT_SERVER, E2E_CHAT_CLIENT," \
+       " E2E_REAL_STREAM, E2E_WORK_DIR"
+// clang-format on
 #endif
 
 static int failures, checks;

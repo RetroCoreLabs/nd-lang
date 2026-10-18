@@ -1703,9 +1703,10 @@ static char *read_bugs_file(void)
 static int run_list(const char *file, int is_open, const char *bugs, int *matched, int *open,
                     int *failed)
 {
-    char path[1024], line[16384],
-        first
-            [1300]; /* a line with places is long; room for a 1100 byte path and the words round it */
+    char path[1024];
+    char line[16384];
+    /* a line with places is long; room for a 1100 byte path and the words round it */
+    char first[1300];
     static place places[MAX_PLACES];
     const char *detail_env = getenv("BYTES_DETAIL");
     FILE *f;
