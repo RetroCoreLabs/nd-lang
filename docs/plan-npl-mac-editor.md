@@ -1,7 +1,7 @@
 # Plan: NPL compiler complete, a working VS Code extension, the MAC assembler in this repository
 
 **Next:** phase 4b (commands and tasks in the extension). Phases 1 to 4 are done except the items listed in them; phase 2 waits for the owner (phase 7c).
-The handoff of 2026-10-15 is `docs/npl/handoff-2026-10-15.md`.
+The handoff of 2026-10-18 is `docs/npl/handoff-2026-10-18.md`.
 
 This file holds outstanding work only. A finished todo is deleted; its facts go into `docs/npl/*.md` or `docs/mac-c-move-plan.md`.
 Each phase has a gate that is measured, never assumed. Reference material (the language, the oracle, the measured rules) stays in
