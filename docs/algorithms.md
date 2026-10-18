@@ -8,6 +8,13 @@ methods there were, and why they were not taken.
 right and this page is out of date. Functions are named as `file:function`, never by line:
 the files are being edited.
 
+**Numbers refreshed 2026-10-18.** Every count on this page was checked against the source
+files on that day; section 17 lists them and says how each was got. Text that describes how
+the ND-100 and ND-500 back ends worked on 2026-10-12 was corrected where the files say
+otherwise (register memory, CASE table, ND-100 routines); the parts of the page that were
+not re-read against the code are marked "not rechecked 2026-10-18" where they are known to
+be old.
+
 **How a "why not" is marked.** Every reason is one of three kinds, and the kind is written in
 front of it:
 
@@ -29,7 +36,8 @@ Contents: [1 overview](#1-overview) - [2 the chain](#2-the-chain-with-the-method
 [9 runtime](#9-the-host-runtime-library) - [10 linker](#10-the-linker-ndlink) -
 [11 BRF converter](#11-the-aout-to-brf-converter) - [12 linter](#12-the-linter) -
 [13 language server](#13-the-language-server) - [14 driver, build, tests](#14-driver-build-and-the-test-method) -
-[15 worth changing](#15-worth-changing) - [16 not established](#16-what-could-not-be-established-from-the-code)
+[15 worth changing](#15-worth-changing) - [16 not established](#16-what-could-not-be-established-from-the-code) -
+[17 measured numbers](#17-measured-numbers-2026-10-18)
 
 ## 1. Overview
 
@@ -381,7 +389,7 @@ source with very many macro calls costs the number of calls times the tokens aft
   parsing are the same idea, one written as a loop with numbers and one as a table of
   functions. (a) RECORDED: `docs/frontend-design.md` 4, "Recursive descent, with precedence
   climbing ... The climber is given a left and a right binding power per operator."
-- **One function per priority level.** (c) NOT RECORDED. Assessment: with 14 levels, word
+- **One function per priority level.** (c) NOT RECORDED. Assessment: with 13 strengths (1 to 12 and 14, the table at the top of `parse.c`), word
   operators that are ordinary names a program may declare again, and user routines that are
   operators with a strength of their own, the levels are data that changes while parsing; a
   fixed function per level cannot hold that.
@@ -754,7 +762,10 @@ What the lowering decides, so that no back end has to:
   by tables measured case by case on PLANC-500 G, not by what arithmetic would ask for.
 - **Control flow**: IF, DO, WHILE, FOR, CASE and GO become `IRS_LABEL`, `IRS_JUMP`,
   `IRS_JUMP_IF`, `IRS_JUMP_UNLESS` and the two loop statements. `lower_case` makes a **chain
-  of compares**, not a jump table.
+  of compares** and puts one `IRS_CASE` statement in front of it, which carries the table
+  (`ir.h`, `IRS_CASE`; `lower.c` "THE CASE AS ONE JUMP THROUGH A TABLE"). A back end that
+  uses the table (the ND-500 and ND-100 emitters) leaves the compares out; the C emitter
+  writes nothing for `IRS_CASE` and runs the compares.
 - **Handlers, routines inside routines and the body of a FOR over a list** become "local
   subroutines" inside the same statement list (`IRS_SUB_ENTRY`, `IRS_SUB_CALL`,
   `IRS_SUB_RETURN`), with a jump round them.
@@ -774,8 +785,9 @@ list of `ir_stmt` with labels and jumps in it.
 
 - `ir_unit`: one module - its data-elements, string literals and routines.
 - `ir_routine`: name, frame size, where the in-value goes, the statement list.
-- `ir_stmt`: 17 kinds - evaluate, three kinds of OUTPUT, label, three jumps, two loop
-  steps, return, error return, the four local-subroutine statements, fatal.
+- `ir_stmt`: 21 kinds (`IRS_EVAL` to `IRS_CASE`) - evaluate, three kinds of OUTPUT, two kinds
+  of INPUT, one inline assembly line, label, three jumps, two loop steps, return, error
+  return, the four local-subroutine statements, fatal, and the CASE table.
 - `ir_expr`: a tree node with a size of 1, 2 or 4 bytes and three flags (`nonneg`,
   `is_bool`, `no_sign`). Places (`IRX_VAR`, `IRX_LOCAL`, `IRX_ELEM`, `IRX_AT`, `IRX_BIT`,
   `IRX_DESC`) name storage; the rest are values and actions.
@@ -992,9 +1004,14 @@ nearby. The emitter therefore:
 
 A jump is only ever changed from short to long, never back, so the loop ends.
 
-**Limits.** Only the main program, 16-bit arithmetic, IF, DO and WHILE, GO and OUTPUT are
-covered; everything else is refused by name. The real compiler places its address words by a
-rule that is not worked out (`BUGS.md` D1).
+**Limits.** What is covered, and what is refused by name, is listed at the top of
+`emit100.c` ("WHAT IS COVERED", "REFUSED"): on 2026-10-18 that is the main program and
+routines with one-word values, locals, calls, FOR, CASE, BOOLEAN, arrays, records, modules,
+32-bit values in register pairs and more; refused are, among others, 32-bit AND, OR, XOR,
+NOT, shifts, ABS and `**`, routines inside routines, and ON handlers. The list in that file
+is the authority; this paragraph was written from it and the open limits are in `BUGS.md`,
+section "nd100". (The page said "only the main program, 16-bit arithmetic, IF, DO and
+WHILE, GO and OUTPUT" on 2026-10-12.)
 
 ### 7.6 The C emitter
 
@@ -1028,15 +1045,16 @@ The real compilers keep track, along straight-line code, of which value a regist
 leave out a load when the value is still there (`docs/be-nd500/code-patterns.md` 4.6; for the
 ND-100 `docs/be-nd100/emitter-patterns.md` 10). It decides the bytes of most programs.
 
-**In the source on 2026-10-12 neither ND emitter has it.** Both file headers say so ("This
-emitter always works in register 1 and always loads"; "This back end always loads"), the
-example in 7.3 shows it, and it is open as `BUGS.md` D1 for the ND-100 and in the ND-500
-emitter's own comments. Both emitters are being changed on 2026-10-12 to get one; this page
-describes what is in the files now.
+**On 2026-10-12 neither ND emitter had it; on 2026-10-18 both have.** The ND-500 emitter has
+it in `src/be-nd500/regs.inc` (tables W1..W4, a stamp, the real compiler's rule for picking
+a register, per its header), the ND-100 emitter in `src/be-nd100/emit100_regs.inc` (A, T, X
+and the STZ memory; `BUGS.md` nd100 D1 is marked closed in the header of `emit100.c`). The
+example in 7.3 was made on 2026-10-12 and shows code without it: it is **not** what the
+emitters write today (not rechecked 2026-10-18). The rest of this section is the measured
+behaviour of the real compiler that the two files are built from.
 
-No state diagram is drawn here, on purpose: a diagram of "what sets a register's known
-content and what forgets it" would be a picture of code that does not exist. What is known is
-measured behaviour of the real compiler, in code-patterns 4.6: a register is known to hold a
+No state diagram is drawn here (the page was written before the code existed; one was not
+added on 2026-10-18). What is known is measured behaviour of the real compiler, in code-patterns 4.6: a register is known to hold a
 variable after a store into it; values are loaded again after an `IF ... ENDIF` and after a
 label; a constant stored into a variable is remembered; which register is picked for a new
 value "was not worked out". The rule for building it is recorded (skill file): it may be
@@ -1084,18 +1102,17 @@ Said plainly, for all three emitters and the lowering:
   LLVM IR text". (b) FOLLOWS as well: LLVM cannot give the real compilers' bytes.
 - **Writing object files directly.** (a) RECORDED: `PLAN.md`, "Object route for ND targets:
   assembly text, never direct binary"; skill file, "Decided - do not reopen".
-- **A jump table for CASE.** (c) NOT RECORDED. The real compiler's CASE is measured in
-  code-patterns 6.3, and `parse.c:small_range_fails` says it "keeps ... one word of a jump
-  table for every value"; `docs/ir.md` 0 says ours is "a chain of compares, not a jump
-  table". So here the method in the code is known to differ from the real compiler's, and
-  byte identity will require the table. See 15, item 6.
+- **A jump table for CASE.** Built since 2026-10-12: the lowering puts one `IRS_CASE`
+  statement with the table in front of the compare chain, and the two ND emitters write
+  the table (`ir.h`, `IRS_CASE`; `emit100_case.inc`; `emit.c`). The real compiler's CASE is
+  measured in code-patterns 6.3. The C emitter still runs the compares.
 - **A textual form of the intermediate form.** (a) RECORDED as wanted (`docs/ir.md` 9) and
   not built. See 15, item 7.
 
 ### 7.10 Worth changing
 
-The register memory (already the work in hand), the CASE table, the frame per target, a
-dump of the intermediate form: 15, items 5 to 7.
+A dump of the intermediate form: 15, item 7. (The register memory, the CASE table and the
+frame per target were open on 2026-10-12 and are built, see 7.7, 7.9 and 8.1.)
 
 ## 8. What differs per target
 
@@ -1124,8 +1141,8 @@ The switches, all of them:
 | tree | same | same | same | same |
 | names and types | same | same code, but `same_type` and `force_size` use the ND-100 sizes; what PLANC-100 says was not measured (`BUGS.md` D4) | as ND-500 | same |
 | constant evaluation | 32-bit wrapping (`eval`) | **the same 32-bit arithmetic**, not checked against PLANC-100; a literal is not cut to 16 bits by the front end | as ND-500 | - |
-| data layout | row 500 of `layout.inc` | row 100: one word per simple data-element, `INTEGER1` and `BYTE` too; arrays other than INTEGER and BYTES, records, sets, array pointers are 0 = refused | row 500, on purpose (skill file: the host keeps the ND-500's sizes) | a new row; for a 68k PLANC no real compiler is on disk to measure |
-| frame and calling rules | `lower.c:lay_out_signature`, 20-byte head | **only looks shared**: the lowering lays out the ND-500 frame for every target; the ND-100 emitter refuses every local, parameter and call (`BUGS.md` D2; a frame table per target is planned, `PLAN.md` phase 6) | the ND-500 frame, kept inside the runtime's byte array (`planc_ents`) | - |
+| data layout | row 500 of `layout.inc` | row 100: one word per simple data-element, `INTEGER1` and `BYTE` too; what the ND-100 emitter then refuses is in the "REFUSED" list at the top of `emit100.c` (not rechecked 2026-10-18 row by row) | row 500, on purpose (skill file: the host keeps the ND-500's sizes) | a new row; for a 68k PLANC no real compiler is on disk to measure |
+| frame and calling rules | `lower.c:lay_out_signature`, 20-byte head | the lowering lays out the frame per machine (`lower.c`, "THE FRAME PER MACHINE"); the ND-100 emitter does routines with one-word values, locals, parameters and calls (`emit100.c` header, `BUGS.md` nd100 D2) | the ND-500 frame, kept inside the runtime's byte array (`planc_ents`) | - |
 | lowering | same | same code; the rules in `divide`, `shift` and `const_size` were measured on PLANC-500 G only | same | same |
 | intermediate form | same `ir.h`; sizes 1, 2, 4 | same `ir.h`; an `INTEGER` arrives as size 2 | same | see 8.4 |
 | instruction choice | `emit.c:gen` | `emit100.c:eval` | `emit_c.c:gen`, mirrors `emit.c` | - |
@@ -1163,7 +1180,7 @@ The facts are in `docs/be-nd100/nd100-vs-nd500.md` (ND-100 against ND-500) and
 | `10/0` gives 0 on the ND-100, the largest value on the ND-500 | constant evaluation (kept "not known" on purpose) and the emitter / runtime | ND-500 and host built; ND-100 uses the machine's divide |
 | `ON OVERFLOW` handlers run on the ND-100, never on a default ND-500 program | lowering (handlers) and emitter | ND-100: handlers refused |
 | a CASE over a range without ELSE is an error on the ND-100 | parser | not built |
-| an unhandled ERRETURN ends the program on the ND-100, the ND-500 carries on | runtime library and emitter | ND-100: the real library does it; `ERRETURN` refused by our emitter |
+| an unhandled ERRETURN ends the program on the ND-100, the ND-500 carries on | runtime library and emitter | ND-100: the real library does it; our emitter writes `ERRETURN` in routines (`emit100.c` header, "routines"; not rechecked 2026-10-18 against a run) |
 | the host has no return address and no trap | C emitter and runtime (`docs/host/design.md` 3) | built |
 
 ### 8.3 One flow per scenario
@@ -1399,7 +1416,9 @@ passes, in `docs/ndlink-design.md` section 10; the measured facts are in
 
 **The link information area** (`linkinfo.c`): the symbol table is kept a second time in the
 form ND Linker B01 has it in memory - a byte array with one entry per definition and per
-waiting place, 128 chains picked by the exclusive-or of the name and kept in order of
+waiting place, 128 chains used by ndlink (B01 has 384; the upper 256 are for symbols of segments linked
+to, which ndlink does not have, `linkinfo.c`) picked by the exclusive-or of the name modulo
+128 and kept in order of
 value, and one list of free blocks per name length - and the area is written out of it the
 way B01 does it, 274 bytes moved per entry. The other way, a list of names and values put
 into records, gives the right list and the wrong file: the real file holds bytes that
@@ -1605,10 +1624,10 @@ Places where the method in the code is the weaker one. None is a defect in the s
 4. **Constant width does not follow the target** (6.4). For the ND-100 the right answer has
    to be measured on PLANC-100 first; then the width comes from the layout row. Cost: one
    probe set, a small change.
-5. **The frame is the ND-500's for every target** (7.1, 8.1). Already planned (`PLAN.md`
-   phase 6, `BUGS.md` D2): a frame table per target in the lowering.
-6. **CASE is a chain of compares**; the real compiler uses a table (7.9). Byte identity
-   needs the table. Cost: a new statement kind in `ir.h`, `lower_case`, three emitters.
+5. **The frame per target** (7.1, 8.1). Built since 2026-10-12: the lowering has a frame per
+   machine (`lower.c`, "THE FRAME PER MACHINE").
+6. **CASE.** The table is built (`IRS_CASE`, 7.9); the C emitter still runs the compares,
+   which is right for a native program.
 7. **No dump of the tree or of the intermediate form.** The textual form of `docs/ir.md` 9
    would let a back end be tested without the front end and would have made the examples on
    this page a command, not a reading. Cost: a printer, a few hundred lines.
@@ -1625,7 +1644,8 @@ Places where the method in the code is the weaker one. None is a defect in the s
 ## 16. What could not be established from the code
 
 - **The register memory.** Neither ND emitter had any on 2026-10-12 when the files were
-  read; both are being changed. Nothing is said here about how it will work.
+  read. Both have one on 2026-10-18 (7.7); how closely each follows the real compiler is in
+  `docs/be-nd500/byte-differences.md` and `docs/be-nd100/byte-rules.md`, not here.
 - **Short and long jumps on the ND-500.** The emitter leaves the form to `nd500-as`. Whether
   the assembler switches at the same distance as the real compiler was not checked, and the
   real compiler's switch point is itself not measured.
@@ -1638,4 +1658,72 @@ Places where the method in the code is the weaker one. None is a defect in the s
 - While this page was written, `a + 4 * 2 =: b` with `--target 100` was refused with
   "arithmetic on 32-bit values": two constants are given size 4 by `lower.c:unify` whatever
   the target. Whether that is a defect or a limit already known was not looked up in
-  `BUGS.md`.
+  `BUGS.md` (not rechecked 2026-10-18).
+
+## 17. Measured numbers, 2026-10-18
+
+Every number below was counted on 2026-10-18 in the working tree. No build and no test was
+run for this page: a number that comes from a run is marked "recorded" and names where it
+was written down; it was not rerun here. A line count is the number of lines in the files
+(blank lines and comments included), got by reading each file with .NET `ReadAllLines`
+(PowerShell) over every `*.c`, `*.h` and `*.inc` file below the folder, leaving out the
+`tests` folders. The numbers will be out of date soon: the source is the authority.
+
+**Size of the code**
+
+| Part | Folder | Lines | Files |
+|---|---|---|---|
+| front end | `src/fe` | 25 512 | 20 |
+| intermediate form | `src/ir` | 1 151 | 2 |
+| ND-500 emitter | `src/be-nd500` | 13 133 | 6 |
+| ND-100 emitter | `src/be-nd100` | 14 626 | 20 |
+| C emitter | `src/be-c` | 2 878 | 3 |
+| runtime (with `ndlibxmsg`, `ndlibscreen`) | `runtime` | 9 076 | 30 |
+| linker | `src/ndlink` | 6 258 | 11 |
+| BRF converter and reader | `src/brf` | 1 724 | 6 |
+| linter | `src/lint` | 1 541 | 4 |
+| language server | `src/lsp` | 3 172 | 7 |
+| driver | `src/driver` | 459 | 1 |
+
+`src/lsp/server.c` alone is 1 634 lines. `src/mac`, `src/npl` and `src/npl_lsp` are not part
+of this page and are not counted.
+
+**Counts inside the code** (read from the named file)
+
+| Number | Value | Where it was counted |
+|---|---|---|
+| keywords the scanner knows | 65 | the entries of `kw_names` in `src/fe/lexer.c` (11 rows of 6, less the empty first entry); the comment above the table says 65 too |
+| `node_kind` values | 45 | the `N_` names from `N_ERROR` to `N_LIST` in `src/fe/fe_internal.h` |
+| strengths in the operator table | 13 (1 to 12 and 14) | the table at the top of `src/fe/parse.c` |
+| deepest macro call | 15 | `MACRO_MAX_DEPTH` in `src/fe/macros.inc` |
+| memory block of the front end | 64 KiB | `support.c:fe_alloc` (65536) |
+| `ir_stmt` kinds | 21 | the `IRS_` names from `IRS_EVAL` to `IRS_CASE` in `src/ir/ir.h` |
+| text of one C-emitter expression | under 128 characters | `char s[128]` in `src/be-c/emit_c.c` |
+| ND-100 reach of a short jump | -128 to 127 words | `REACH` in `src/be-nd100/emit100.c` |
+| frame head on the ND-500 | 20 bytes | the comment near the top of `src/fe/lower.c` (not re-derived) |
+| JSON nesting | 100 | `JSON_MAX_DEPTH` in `src/lsp/json.h` |
+| symbol chains used by `ndlink` | 128 of the linker's 384 | `linkinfo.c`, comments "WHICH CHAIN A NAME IS IN" and "Limit" |
+| bytes moved per link-information entry | 274 | `linkinfo.c`, "WRITING THE AREA AT CLOSE" |
+| free lists of the runtime heap | 16 | `size & 15` in `runtime/planc_lib.c` |
+| places where the runtime follows the library, not the manual | 12 | the header of `runtime/planc_io.c` |
+
+**Size of the test data**
+
+| Number | Value | How |
+|---|---|---|
+| probe sources (`.PLNC`) under `tests/oracle`, all subfolders | 860 | file count |
+| probe sources (`.PLNC`) under `tests/oracle100`, all subfolders | 1 294 | file count |
+| files in `tests/bytes/golden` | 698 | file count |
+| lines in `tests/bytes/MATCH`, `OPEN`, `DOMAINS` | 350, 11, 72 | line count of each file (a line may be a comment) |
+| files in `tests/nd100-golden` | 1 143 | file count |
+| files in `tests/ndlink/whole` | 206 | file count: 205 packed domains and one LIST file, by extension |
+| chat sources | `CHAT.PLNC` 6 401 lines, `CHATSV.PLNC` 7 778 lines | line count in `tests/corpus/ndinsight`; the header of `src/lsp/server.c` still says 7 000 and 8 400 (section 13 quotes it) |
+| `add_test` calls | 31 | grep over all `CMakeLists.txt`: `unit`, `e2e_*`, `bytes_*`, `domains_nd500`, `ndlink_*`, `host_unit*`, `brf_unit`, `tools_unit`, the grammar and tutorial tests, `mac_*`, `npl_*` |
+
+**Recorded, not rerun**
+
+- `e2e_nd100`: 293 of 293 probes match the real object and program file; message texts of
+  PLANC-100 F: 164 match (`docs/PLAN.md`, the gate table).
+- `mac_unit`: 756 checks (`docs/plan-npl-mac-editor.md`).
+- The cost statements in sections 3.2, 4.2 and 6.6 are read from the shape of the loops;
+  no timing was measured (see section 16).
