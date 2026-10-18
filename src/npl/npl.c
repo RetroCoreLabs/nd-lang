@@ -53,6 +53,23 @@ static void str_cat(char *dst, size_t cap, const char *src)
     }
 }
 
+/* Set when a memory request fails. The code that asked goes on with what it has (it never writes past a block
+ * it did not get), and npl_compile_ex then throws the whole result away and returns -1. The flag is a plain
+ * static (the build is C99, which has no thread-local storage), so two compiles must not run at the same time in
+ * one process; the command line and the language server run one at a time. */
+static int s_oom;
+
+/* realloc that remembers a failure in s_oom. On failure the old block is still valid and still the caller's. */
+static void *grow_block(void *p, size_t bytes)
+{
+    void *q = realloc(p, bytes);
+    if (!q)
+    {
+        s_oom = 1;
+    }
+    return q;
+}
+
 typedef struct {
     char *p;
     size_t n, cap;
@@ -66,7 +83,12 @@ static void buf_add(Buf *b, const char *s, size_t n)
         {
             c *= 2;
         }
-        b->p = (char *)realloc(b->p, c);
+        char *np = (char *)grow_block(b->p, c);
+        if (!np)
+        {
+            return;      /* out of memory: the old text stays and this piece is not added */
+        }
+        b->p = np;
         b->cap = c;
     }
     memcpy(b->p + b->n, s, n);
@@ -132,8 +154,16 @@ typedef struct {
 static Tok *tok_new(Toks *ts, int type, int line)
 {
     if (ts->n == ts->cap) {
-        ts->cap = ts->cap ? ts->cap * 2 : 256;
-        ts->t = (Tok *)realloc(ts->t, (size_t)ts->cap * sizeof(Tok));
+        int nc = ts->cap ? ts->cap * 2 : 256;
+        Tok *g = (Tok *)grow_block(ts->t, (size_t)nc * sizeof(Tok));
+        if (!g)
+        {
+            /* out of memory: the last token is used once more (lex_source_from has made room for 256 first, so
+             * there is one); the compile is thrown away, see s_oom */
+            return &ts->t[ts->n - 1];
+        }
+        ts->t = g;
+        ts->cap = nc;
     }
     Tok *k = &ts->t[ts->n++];
     memset(k, 0, sizeof *k);
@@ -340,6 +370,16 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
     int str_open = -1;     /* the TK_STR token of a 'text' that did not end on its line: it goes on over the next lines */
     int hash_tok = -1, hash_need = 0;     /* a # constant that still needs a character from the next line */
     int eol_used = 0;      /* a # constant took this line's end as its CR: the line gives no end of statement */
+    if (ts->cap == 0)
+    {
+        /* room for the first 256 tokens now, so that tok_new always has a token to fall back on */
+        ts->t = (Tok *)grow_block(NULL, 256 * sizeof(Tok));
+        if (!ts->t)
+        {
+            return;
+        }
+        ts->cap = 256;
+    }
     while (i < len) {
         size_t e = i;
         while (e < len && src[e] != '\n')
@@ -348,6 +388,11 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
         }
         size_t ll = e - i;
         char *ln = (char *)malloc(ll + 1);
+        if (!ln)
+        {
+            s_oom = 1;
+            break;
+        }
         memcpy(ln, src + i, ll);
         ln[ll] = 0;
         while (ll && ln[ll - 1] == '\r')
@@ -482,15 +527,25 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                 if (rl >= 127) {
                     /* the line is not copied: its place in the text is the empty line that the error itself writes, so the
                      * events carry the place in the text where they happened (kind, line, offset) */
-                    mac_ev = (int *)realloc(mac_ev, (size_t)(mac_nev + 6) * sizeof(int));
+                    int *grown = (int *)grow_block(mac_ev, (size_t)(mac_nev + 6) * sizeof(int));
                     int line0 = line;
+                    if (grown)
+                    {
+                        mac_ev = grown;      /* out of memory: the events are not kept */
+                    }
                     if (rl >= 128) {
-                        mac_ev[mac_nev++] = 1; mac_ev[mac_nev++] = line; mac_ev[mac_nev++] = (int)macbuf.n;
+                        if (grown)
+                        {
+                            mac_ev[mac_nev++] = 1; mac_ev[mac_nev++] = line; mac_ev[mac_nev++] = (int)macbuf.n;
+                        }
                         line++;                       /* the rest counts as a line of its own, as elsewhere */
                     } else {
                         mac_drop = 1;
                     }
-                    mac_ev[mac_nev++] = 2; mac_ev[mac_nev++] = line0; mac_ev[mac_nev++] = (int)macbuf.n;
+                    if (grown)
+                    {
+                        mac_ev[mac_nev++] = 2; mac_ev[mac_nev++] = line0; mac_ev[mac_nev++] = (int)macbuf.n;
+                    }
                 } else {
                     buf_str(&macbuf, ln);
                     buf_str(&macbuf, "\n");
@@ -701,16 +756,23 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                         char *full = (char *)malloc(tl + 1);
                         Toks sub = { 0 };
                         int sum = 1 + (k->closed ? 1 : 0);
-                        memcpy(full, ln + qstart, tl);
-                        full[tl] = 0;
-                        lex_source(full, tl, &sub);
-                        for (int si = 0; si < sub.n; si++)
+                        if (!full)
                         {
-                            sum += tok_cost(&sub.t[si]);
+                            s_oom = 1;      /* the cost of the long quote is not counted */
                         }
-                        free(sub.t);
-                        free(full);
-                        k->cost = sum;
+                        else
+                        {
+                            memcpy(full, ln + qstart, tl);
+                            full[tl] = 0;
+                            lex_source(full, tl, &sub);
+                            for (int si = 0; si < sub.n; si++)
+                            {
+                                sum += tok_cost(&sub.t[si]);
+                            }
+                            free(sub.t);
+                            free(full);
+                            k->cost = sum;
+                        }
                     }
                 }
                 if (!k->closed) {
@@ -1286,8 +1348,16 @@ static void sym_place(C *c, Sym *s)
 static int add_sym(C *c, const char *name, int kind)
 {
     if (c->nsym == c->capsym) {
-        c->capsym = c->capsym ? c->capsym * 2 : 64;
-        c->sym = (Sym *)realloc(c->sym, (size_t)c->capsym * sizeof(Sym));
+        int nc = c->capsym ? c->capsym * 2 : 64;
+        Sym *g = (Sym *)grow_block(c->sym, (size_t)nc * sizeof(Sym));
+        if (!g)
+        {
+            /* out of memory: the last name stands in for the new one (npl_compile_ex gives c->sym room for 64 names
+             * first, so there is one); the compile is thrown away, see s_oom */
+            return c->nsym - 1;
+        }
+        c->sym = g;
+        c->capsym = nc;
     }
     Sym *s = &c->sym[c->nsym];
     memset(s, 0, sizeof *s);
@@ -1297,6 +1367,29 @@ static int add_sym(C *c, const char *name, int kind)
     s->base = -1;
     sym_place(c, s);
     return c->nsym++;
+}
+
+/* The next record of the editor's symbol list. When memory is out the caller gets a scratch record that is
+ * never handed on (the compile is thrown away, see s_oom). */
+static npl_sym *srec_slot(C *c)
+{
+    static npl_sym scratch;
+    npl_sym *r;
+    if (c->nsrec == c->capsrec)
+    {
+        int nc = c->capsrec ? c->capsrec * 2 : 64;
+        npl_sym *g = (npl_sym *)grow_block(c->srec, (size_t)nc * sizeof *c->srec);
+        if (!g)
+        {
+            memset(&scratch, 0, sizeof scratch);
+            return &scratch;
+        }
+        c->srec = g;
+        c->capsrec = nc;
+    }
+    r = &c->srec[c->nsrec++];
+    memset(r, 0, sizeof *r);
+    return r;
 }
 
 /* The record for the editor of a name that dies (RBUS) or is left at the end of the text. */
@@ -1328,11 +1421,7 @@ static void srec_push(C *c, const Sym *s)
     {
         return;
     }
-    if (c->nsrec == c->capsrec) {
-        c->capsrec = c->capsrec ? c->capsrec * 2 : 64;
-        c->srec = (npl_sym *)realloc(c->srec, (size_t)c->capsrec * sizeof *c->srec);
-    }
-    r = &c->srec[c->nsrec++];
+    r = srec_slot(c);
     memset(r, 0, sizeof *r);
     r->kind = kind;
     snprintf(r->name, sizeof r->name, "%s", s->name);
@@ -1352,8 +1441,14 @@ static void note_lines(C *c, size_t count)
 {
     while (count--) {
         if (c->nl == c->capl) {
-            c->capl = c->capl ? c->capl * 2 : 1024;
-            c->lmap = (int *)realloc(c->lmap, c->capl * sizeof(int));
+            size_t ncap = c->capl ? c->capl * 2 : 1024;
+            int *g = (int *)grow_block(c->lmap, ncap * sizeof(int));
+            if (!g)
+            {
+                return;      /* out of memory: the rest of the line map is not kept */
+            }
+            c->lmap = g;
+            c->capl = ncap;
         }
         c->lmap[c->nl++] = c->curline;
     }
@@ -1735,8 +1830,14 @@ static int ctx_error(const char *word)
 static void diag_add(C *c, const npl_diag *d)
 {
     if (c->ndg == c->capdg) {
-        c->capdg = c->capdg ? c->capdg * 2 : 16;
-        c->dg = (npl_diag *)realloc(c->dg, (size_t)c->capdg * sizeof(npl_diag));
+        int nc = c->capdg ? c->capdg * 2 : 16;
+        npl_diag *g = (npl_diag *)grow_block(c->dg, (size_t)nc * sizeof(npl_diag));
+        if (!g)
+        {
+            return;      /* out of memory: this message is not kept */
+        }
+        c->dg = g;
+        c->capdg = nc;
     }
     c->dg[c->ndg++] = *d;
 }
@@ -1892,10 +1993,27 @@ static void console_end(C *c)
 static void listing_add(C *c, int line, const char *text, int raw)
 {
     if (c->nlst == c->caplst) {
-        c->caplst = c->caplst ? c->caplst * 2 : 32;
-        c->lst_line = (int *)realloc(c->lst_line, (size_t)c->caplst * sizeof *c->lst_line);
-        c->lst_text = (char (*)[128])realloc(c->lst_text, (size_t)c->caplst * sizeof *c->lst_text);
-        c->lst_raw = (int *)realloc(c->lst_raw, (size_t)c->caplst * sizeof *c->lst_raw);
+        int nc = c->caplst ? c->caplst * 2 : 32;
+        int *g_line = (int *)grow_block(c->lst_line, (size_t)nc * sizeof *c->lst_line);
+        if (g_line)
+        {
+            c->lst_line = g_line;      /* a block that grew has moved: keep it, it is big enough for the old count too */
+        }
+        char (*g_text)[128] = (char (*)[128])grow_block(c->lst_text, (size_t)nc * sizeof *c->lst_text);
+        if (g_text)
+        {
+            c->lst_text = g_text;
+        }
+        int *g_raw = (int *)grow_block(c->lst_raw, (size_t)nc * sizeof *c->lst_raw);
+        if (g_raw)
+        {
+            c->lst_raw = g_raw;
+        }
+        if (!g_line || !g_text || !g_raw)
+        {
+            return;      /* out of memory: this entry is not kept */
+        }
+        c->caplst = nc;
     }
     c->lst_line[c->nlst] = line;
     snprintf(c->lst_text[c->nlst], sizeof c->lst_text[0], "%s", text);

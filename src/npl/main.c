@@ -128,7 +128,19 @@ int main(int argc, char **argv)
     f = strcmp(av[0], "-") == 0 ? stdin : fopen(av[0], "rb");
     if (!f) { perror(av[0]); return 2; }
     for (;;) {
-        if (n + 4096 > cap) { cap = cap ? cap * 2 : 65536; buf = (char *)realloc(buf, cap); }
+        if (n + 4096 > cap)
+        {
+            size_t ncap = cap ? cap * 2 : 65536;
+            char *nbuf = (char *)realloc(buf, ncap);
+            if (!nbuf)
+            {
+                fprintf(stderr, "npl: out of memory reading %s\n", av[0]);
+                free(buf);
+                return 2;
+            }
+            buf = nbuf;
+            cap = ncap;
+        }
         r = fread(buf + n, 1, cap - n, f);
         if (r == 0)
         {
@@ -143,7 +155,12 @@ int main(int argc, char **argv)
     if (tokens) { char *t = npl_tokens_json(buf ? buf : "", n); fputs(t, stdout); free(t); free(buf); return 0; }
     opt.modern_messages = form == FORM_MODERN;
     opt.file_name = av[0];
-    npl_compile_ex(buf ? buf : "", n, &opt, &res);
+    if (npl_compile_ex(buf ? buf : "", n, &opt, &res) < 0)
+    {
+        fprintf(stderr, "npl: out of memory compiling %s\n", av[0]);
+        free(buf);
+        return 2;
+    }
     if (ac > 1) {
         f = fopen(av[1], "wb");
         if (!f) { perror(av[1]); return 2; }

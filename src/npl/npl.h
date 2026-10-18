@@ -93,7 +93,9 @@ typedef struct {
 } npl_result;
 
 /* Compile one NPL source (the lines of one @DEV unit; no @DEV line is needed). The result
- * strings are NUL terminated and owned by the caller; free them with npl_result_free. */
+ * strings are NUL terminated and owned by the caller; free them with npl_result_free.
+ * Returns 0 when there were no errors in the source, 1 when there were, and -1 when memory ran out (the result is
+ * then empty: all its pointers are NULL and its counts are 0). */
 int npl_compile(const char *src, size_t len, npl_result *out);
 
 /* Options. The default (npl_compile, or opt NULL) writes the console text exactly as the real compiler does; that form is

@@ -2074,11 +2074,7 @@ static void do_rbus(C *c)
     {
         /* the body of the SUBR for the editor: from its SUBR line to this RBUS */
         npl_sym *r;
-        if (c->nsrec == c->capsrec) {
-            c->capsrec = c->capsrec ? c->capsrec * 2 : 64;
-            c->srec = (npl_sym *)realloc(c->srec, (size_t)c->capsrec * sizeof *c->srec);
-        }
-        r = &c->srec[c->nsrec++];
+        r = srec_slot(c);
         memset(r, 0, sizeof *r);
         r->kind = NPL_SYM_SUBR;
         snprintf(r->name, sizeof r->name, "%s", c->subr_first);
@@ -2821,7 +2817,12 @@ static void build_listing(C *c, const char *src, size_t len, Buf *out)
         }
         if (c->ts.t[ti].line >= lngcap) {
             int nc = c->ts.t[ti].line * 2 + 64;
-            lng = (unsigned char *)realloc(lng, (size_t)nc);
+            unsigned char *g = (unsigned char *)grow_block(lng, (size_t)nc);
+            if (!g)
+            {
+                break;      /* out of memory: the lines after this one are not marked */
+            }
+            lng = g;
             memset(lng + lngcap, 0, (size_t)(nc - lngcap));
             lngcap = nc;
         }
@@ -2909,7 +2910,18 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
     c.lastlabel = -1;
     c.src = src;
     c.srclen = len;
+    s_oom = 0;
+    c.sym = (Sym *)grow_block(NULL, 64 * sizeof(Sym));      /* add_sym falls back on a name that exists */
+    c.capsym = c.sym ? 64 : 0;
     lex_source(src, len, &c.ts);
+    if (s_oom)
+    {
+        /* out of memory before the first statement: nothing to hand back */
+        memset(out, 0, sizeof *out);
+        free(c.ts.t);
+        free(c.sym);
+        return -1;
+    }
     out_line(&c, "");                       /* the real compiler starts its object text with an empty line */
     while (cur(&c)->type != TK_EOF) {
         Tok *t = cur(&c);
@@ -2924,11 +2936,15 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
             }
             if (last >= c.nolist_cap) {
                 int nc = last * 2 + 64;
-                c.nolist = (unsigned char *)realloc(c.nolist, (size_t)nc);
-                memset(c.nolist + c.nolist_cap, 0, (size_t)(nc - c.nolist_cap));
-                c.nolist_cap = nc;
+                unsigned char *g = (unsigned char *)grow_block(c.nolist, (size_t)nc);
+                if (g)
+                {
+                    c.nolist = g;
+                    memset(c.nolist + c.nolist_cap, 0, (size_t)(nc - c.nolist_cap));
+                    c.nolist_cap = nc;
+                }
             }
-            for (int q = t->line; q <= last; q++)
+            for (int q = t->line; q <= last && q < c.nolist_cap; q++)
             {
                 c.nolist[q] = 1;
             }
@@ -3070,11 +3086,7 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
     }
     if (c.in_subr) {
         npl_sym *r;
-        if (c.nsrec == c.capsrec) {
-            c.capsrec = c.capsrec ? c.capsrec * 2 : 64;
-            c.srec = (npl_sym *)realloc(c.srec, (size_t)c.capsrec * sizeof *c.srec);
-        }
-        r = &c.srec[c.nsrec++];
+        r = srec_slot(&c);
         memset(r, 0, sizeof *r);
         r->kind = NPL_SYM_SUBR;
         snprintf(r->name, sizeof r->name, "%s", c.subr_first);
@@ -3089,6 +3101,11 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
     for (int i = 0; i < c.ts.n; i++) { free(c.ts.t[i].big); free(c.ts.t[i].ev); }
     free(c.ts.t);
     free(c.sym);      /* c.dg is handed to the caller in the result */
+    if (s_oom)
+    {
+        npl_result_free(out);      /* a request for memory failed on the way: no result is better than a wrong one */
+        return -1;
+    }
     return c.errors ? 1 : 0;
 }
 
