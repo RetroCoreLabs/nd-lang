@@ -240,6 +240,7 @@ typedef struct
 
     item *items;
     size_t nitems, capitems;
+    item spare; /* handed out by new_item when memory is short, so callers can finish */
     content *contents;
     size_t ncontents, capcontents;
     entry *entries;
@@ -408,33 +409,49 @@ static void refuse(emitter *em, const char *why)
     }
 }
 
-static void *grow(void *p, size_t *cap, size_t need, size_t elem)
+/* Makes room for `need` elements of `elem` bytes and returns the (possibly moved) array.
+ * When memory is short it refuses the unit ("out of memory") and returns NULL; the old
+ * array stays with the caller and `*cap` is not changed. */
+static void *grow(emitter *em, void *p, size_t *cap, size_t need, size_t elem)
 {
+    void *bigger;
+    size_t newcap;
     if (need <= *cap)
     {
         return p;
     }
-    *cap = need * 2 + 16;
-    p = realloc(p, *cap * elem);
-    if (p == NULL)
+    newcap = (need * 2) + 16;
+    bigger = realloc(p, newcap * elem);
+    if (bigger == NULL)
     {
-        fputs("plancbe100: out of memory\n", stderr);
-        abort();
+        refuse(em, "out of memory");
+        return NULL;
     }
-    return p;
+    *cap = newcap;
+    return bigger;
 }
 
 static void out(emitter *em, const char *fmt, ...)
 {
     va_list ap;
     int n;
-    em->out = (char *)grow(em->out, &em->cap, em->len + 256, 1);
+    char *bigger = (char *)grow(em, em->out, &em->cap, em->len + 256, 1);
+    if (bigger == NULL)
+    {
+        return;
+    }
+    em->out = bigger;
     va_start(ap, fmt);
     n = vsnprintf(em->out + em->len, 256, fmt, ap);
     va_end(ap);
     if (n >= 256)
     { /* a longer line: make room for all of it and write it again */
-        em->out = (char *)grow(em->out, &em->cap, em->len + (size_t)n + 1, 1);
+        bigger = (char *)grow(em, em->out, &em->cap, em->len + (size_t)n + 1, 1);
+        if (bigger == NULL)
+        {
+            return;
+        }
+        em->out = bigger;
         va_start(ap, fmt);
         n = vsnprintf(em->out + em->len, (size_t)n + 1, fmt, ap);
         va_end(ap);
@@ -443,6 +460,19 @@ static void out(emitter *em, const char *fmt, ...)
     {
         em->len += (size_t)n;
     }
+}
+
+/* The decimal number at the start of `s` (a name or operand this back end wrote itself, such as
+ * the 12 of "Lv12"); 0 when there is none, as atoi gave. */
+static int text_int(const char *s)
+{
+    char *end = NULL;
+    long v = strtol(s, &end, 10);
+    if (end == s)
+    {
+        return 0;
+    }
+    return (int)v;
 }
 
 /* ---- modules: the names of EXPORT and IMPORT ------------------------------------------- */
@@ -462,6 +492,7 @@ static void long_regs_ref(emitter *em, const char *op, int content_index);
 static item *new_item(emitter *em, item_kind kind)
 {
     item *it;
+    item *bigger;
     /* The register memory (emit100_regs.inc) forgets at every line that is made here
      * without saying what it does to A and T; insn, ref, jump and label say it. A break
      * between two statements is no instruction and changes nothing. */
@@ -478,7 +509,16 @@ static item *new_item(emitter *em, item_kind kind)
         em->d_before = em->d_var; /* the pair A,D: emit100_long.inc */
         em->d_var = NULL;
     }
-    em->items = (item *)grow(em->items, &em->capitems, em->nitems + 1, sizeof *em->items);
+    bigger = (item *)grow(em, em->items, &em->capitems, em->nitems + 1, sizeof *em->items);
+    if (bigger == NULL)
+    {
+        /* out of memory: the unit is refused; callers still write into the line they get */
+        memset(&em->spare, 0, sizeof em->spare);
+        em->spare.kind = kind;
+        em->spare.entry = -1;
+        return &em->spare;
+    }
+    em->items = bigger;
     it = &em->items[em->nitems++];
     memset(it, 0, sizeof *it);
     it->kind = kind;
@@ -516,6 +556,21 @@ static void insn(emitter *em, const char *fmt, ...)
     long_regs_insn(em, it->op); /* the pair A,D: emit100_long.inc */
 }
 
+/* The next free word of the list of words, cleared; NULL when memory is short (the unit is
+ * refused). The caller counts it in with em->ncontents++ (all callers return that index). */
+static content *content_next(emitter *em)
+{
+    content *bigger = (content *)grow(em, em->contents, &em->capcontents, em->ncontents + 1,
+                                      sizeof *em->contents);
+    if (bigger == NULL)
+    {
+        return NULL;
+    }
+    em->contents = bigger;
+    memset(&em->contents[em->ncontents], 0, sizeof *em->contents);
+    return &em->contents[em->ncontents];
+}
+
 static int content_of(emitter *em, const char *w0, const char *w1)
 {
     size_t i;
@@ -531,10 +586,11 @@ static int content_of(emitter *em, const char *w0, const char *w1)
             return (int)i;
         }
     }
-    em->contents =
-        (content *)grow(em->contents, &em->capcontents, em->ncontents + 1, sizeof *em->contents);
-    c = &em->contents[em->ncontents];
-    memset(c, 0, sizeof *c);
+    c = content_next(em);
+    if (c == NULL)
+    {
+        return 0; /* out of memory: the unit is refused; index 0 is reserved memory */
+    }
     snprintf(c->text[0], sizeof c->text[0], "%s", w0);
     if (w1)
     {
@@ -859,6 +915,8 @@ static int constant_word(emitter *em, int32_t v)
 static const ir_var *named_tvar(emitter *em, const ir_expr *e)
 {
     size_t i;
+    struct tdum *bigger;
+    ir_var *var;
     if (e == NULL || e->kind != IRX_CONST || e->cname == NULL)
     {
         return NULL;
@@ -870,16 +928,23 @@ static const ir_var *named_tvar(emitter *em, const ir_expr *e)
             return em->tdum[i].var;
         }
     }
-    em->tdum = (struct tdum *)grow(em->tdum, &em->captdum, em->ntdum + 1, sizeof *em->tdum);
+    bigger = (struct tdum *)grow(em, em->tdum, &em->captdum, em->ntdum + 1, sizeof *em->tdum);
+    if (bigger == NULL)
+    {
+        return NULL; /* out of memory: the unit is refused */
+    }
+    em->tdum = bigger;
+    var = (ir_var *)calloc(1, sizeof(ir_var));
+    if (var == NULL)
+    {
+        refuse(em, "out of memory");
+        return NULL;
+    }
     em->tdum[em->ntdum].name = e->cname;
     em->tdum[em->ntdum].value = e->value;
-    em->tdum[em->ntdum].var = (ir_var *)calloc(1, sizeof(ir_var));
-    if (em->tdum[em->ntdum].var == NULL)
-    {
-        fputs("plancbe100: out of memory\n", stderr);
-        abort();
-    }
-    return em->tdum[em->ntdum++].var;
+    em->tdum[em->ntdum].var = var;
+    em->ntdum++;
+    return var;
 }
 
 static int named_word(emitter *em, const ir_expr *e, int32_t v)
@@ -900,10 +965,11 @@ static int named_word(emitter *em, const ir_expr *e, int32_t v)
             return (int)i;
         }
     }
-    em->contents =
-        (content *)grow(em->contents, &em->capcontents, em->ncontents + 1, sizeof *em->contents);
-    c = &em->contents[em->ncontents];
-    memset(c, 0, sizeof *c);
+    c = content_next(em);
+    if (c == NULL)
+    {
+        return 0; /* out of memory: the unit is refused; index 0 is reserved memory */
+    }
     snprintf(c->text[0], sizeof c->text[0], "%s", w);
     c->words = 1;
     c->cname = e->cname;
@@ -939,10 +1005,11 @@ static int bound_word(emitter *em, const ir_var *arr, int32_t hi)
             return (int)i;
         }
     }
-    em->contents =
-        (content *)grow(em->contents, &em->capcontents, em->ncontents + 1, sizeof *em->contents);
-    c = &em->contents[em->ncontents];
-    memset(c, 0, sizeof *c);
+    c = content_next(em);
+    if (c == NULL)
+    {
+        return 0; /* out of memory: the unit is refused; index 0 is reserved memory */
+    }
     snprintf(c->text[0], sizeof c->text[0], "%u", (unsigned)(hi & 0xffff));
     c->words = 1;
     c->bound_of = arr;
@@ -2219,7 +2286,12 @@ static size_t ntexts, captexts;
 static int text_word(emitter *em, const char *text, uint32_t len)
 {
     char w[28];
-    texts = (text_ref *)grow(texts, &captexts, ntexts + 1, sizeof *texts);
+    text_ref *bigger = (text_ref *)grow(em, texts, &captexts, ntexts + 1, sizeof *texts);
+    if (bigger == NULL)
+    {
+        return 0; /* out of memory: the unit is refused; word 0 is reserved memory */
+    }
+    texts = bigger;
     texts[ntexts].text = text;
     texts[ntexts].len = len;
     texts[ntexts].table = 0;
@@ -2997,6 +3069,25 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
     memset(&em, 0, sizeof em);
     em.unit = unit;
     ntexts = 0;
+    /* Room for the first of each list now, so that an index of 0 handed out after a later
+     * out-of-memory refusal still points at memory (grow, content_of, new_entry). */
+    em.out = (char *)grow(&em, NULL, &em.cap, 1, 1);
+    em.items = (item *)grow(&em, NULL, &em.capitems, 1, sizeof *em.items);
+    em.contents = (content *)grow(&em, NULL, &em.capcontents, 1, sizeof *em.contents);
+    em.entries = (entry *)grow(&em, NULL, &em.capentries, 1, sizeof *em.entries);
+    texts = (text_ref *)grow(&em, NULL, &captexts, 1, sizeof *texts);
+    if (em.contents != NULL)
+    {
+        memset(em.contents, 0, em.capcontents * sizeof *em.contents);
+    }
+    if (em.entries != NULL)
+    {
+        memset(em.entries, 0, em.capentries * sizeof *em.entries);
+    }
+    if (texts != NULL)
+    {
+        memset(texts, 0, captexts * sizeof *texts);
+    }
     if (unit->next)
     {
         refuse(&em, "more than one module in a source file");

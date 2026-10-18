@@ -256,7 +256,7 @@ static int rec_may_change(const emitter *em, const item *it, const ir_var *v)
     }
     if (starts(it->op, "sta i ,b ") || starts(it->op, "stz i ,b "))
     {
-        return frame_var(em, atoi(it->op + 9)) != v;
+        return frame_var(em, text_int(it->op + 9)) != v;
     }
     if (starts(it->op, "sta ,x i") || starts(it->op, "stz ,x i"))
     {
@@ -270,7 +270,7 @@ static int rec_may_change(const emitter *em, const item *it, const ir_var *v)
     {
         return 0;
     }
-    for (d = atoi(it->op + 7); n > 0; n--, d++)
+    for (d = text_int(it->op + 7); n > 0; n--, d++)
     {
         if (frame_var(em, d) == v)
         {
@@ -539,13 +539,15 @@ static void rec_x_is(emitter *em, int kind, const ir_var *v)
      * (rec_state_at; emptied behind each routine, finish_routine) */
     if (em->nxl == em->capxl)
     {
-        em->capxl = em->capxl ? 2 * em->capxl : 64;
-        em->xl = (struct xload *)realloc(em->xl, em->capxl * sizeof *em->xl);
-        if (em->xl == NULL)
+        size_t newcap = em->capxl ? 2 * em->capxl : 64;
+        struct xload *bigger = (struct xload *)realloc(em->xl, newcap * sizeof *em->xl);
+        if (bigger == NULL)
         {
-            fputs("plancbe100: out of memory\n", stderr);
-            abort();
+            refuse(em, "out of memory");
+            return;
         }
+        em->xl = bigger;
+        em->capxl = newcap;
     }
     em->xl[em->nxl].item = em->xk_item;
     em->xl[em->nxl].kind = kind;

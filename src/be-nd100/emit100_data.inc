@@ -40,8 +40,10 @@ static int own_label(emitter *em)
     long *la = (long *)realloc(em->label_addr, ((size_t)em->nlabels + 2u) * sizeof *la);
     if (la == NULL)
     {
-        fputs("plancbe100: out of memory\n", stderr);
-        abort();
+        /* out of memory: the unit is refused; the label number is still handed out and
+         * the writes below are skipped */
+        refuse(em, "out of memory");
+        return em->nlabels++;
     }
     em->label_addr = la;
     la[em->nlabels] = 0;

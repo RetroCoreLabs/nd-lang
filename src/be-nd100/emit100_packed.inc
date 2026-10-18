@@ -153,11 +153,11 @@ static int pk_may_change(const emitter *em, const char *op, const ir_var *v, int
     }
     if (starts(op, "stt i ,b "))
     {
-        return index ? 1 : frame_var(em, atoi(op + 9)) != v;
+        return index ? 1 : frame_var(em, text_int(op + 9)) != v;
     }
     if (starts(op, "stt ,b "))
     {
-        return frame_var(em, atoi(op + 7)) == v;
+        return frame_var(em, text_int(op + 7)) == v;
     }
     return 1;
 }

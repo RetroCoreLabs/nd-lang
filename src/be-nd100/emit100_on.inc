@@ -265,7 +265,10 @@ static int on_jump_round(emitter *em, const ir_stmt *s)
     }
     jump(em, s->label);
     regs_dead(em);
-    regs_labels(em, s->label);
+    if (!regs_labels(em, s->label))
+    {
+        return 1; /* out of memory: the unit is refused */
+    }
     em->lab_a[s->label] = NULL;
     em->lab_x[s->label] = 0;
     return 1;

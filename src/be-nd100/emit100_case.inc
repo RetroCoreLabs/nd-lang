@@ -38,6 +38,7 @@ static void case_code(emitter *em, const ir_stmt *s)
 {
     const ir_expr *sel = s->e;
     char name[28];
+    case_table *bigger;
     int i, last = -1;
 
     if (em->why)
@@ -94,7 +95,12 @@ static void case_code(emitter *em, const ir_stmt *s)
         jump(em, s->label);
         insn(em, "copy sa dx");
     }
-    ctabs = (case_table *)grow(ctabs, &capctabs, nctabs + 1, sizeof *ctabs);
+    bigger = (case_table *)grow(em, ctabs, &capctabs, nctabs + 1, sizeof *ctabs);
+    if (bigger == NULL)
+    {
+        return; /* out of memory: the unit is refused */
+    }
+    ctabs = bigger;
     snprintf(name, sizeof name, "Lb%d", (int)nctabs);
     ref(em, "ldx ,x i", content_of(em, name, NULL));
     insn(em, "jmp ,x 0");
@@ -141,6 +147,7 @@ static void case_code(emitter *em, const ir_stmt *s)
 static void case_end_label(emitter *em, int l)
 {
     int i;
+    text_ref *bigger;
     for (i = em->ncase_pend - 1; i >= 0; i--)
     {
         if ((int)em->case_pend[i]->slot == l)
@@ -152,7 +159,12 @@ static void case_end_label(emitter *em, int l)
     {
         return;
     }
-    texts = (text_ref *)grow(texts, &captexts, ntexts + 1, sizeof *texts);
+    bigger = (text_ref *)grow(em, texts, &captexts, ntexts + 1, sizeof *texts);
+    if (bigger == NULL)
+    {
+        return; /* out of memory: the unit is refused */
+    }
+    texts = bigger;
     texts[ntexts].text = NULL;
     texts[ntexts].len = (uint32_t)ctabs[em->case_tab[i]].nlabels;
     texts[ntexts].table = em->case_tab[i] + 1;

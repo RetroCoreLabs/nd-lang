@@ -981,8 +981,7 @@ static const ir_stmt *sub_skip(const emitter *em, const ir_routine *rt, const ir
 /* The walk over the statements from `first` up to (not including) `stop`; NULL: to the end.
  * The code of a routine inside a routine is left out (sub_skip): it stands in front of
  * this routine and is run by a call. */
-static int end_walk(const emitter *em, const ir_routine *rt, const ir_stmt *first,
-                    const ir_stmt *stop)
+static int end_walk(emitter *em, const ir_routine *rt, const ir_stmt *first, const ir_stmt *stop)
 {
     char *reached = (char *)calloc((size_t)rt->nlabels + 1u, 1);
     const ir_stmt *s;
@@ -990,6 +989,7 @@ static int end_walk(const emitter *em, const ir_routine *rt, const ir_stmt *firs
 
     if (reached == NULL)
     {
+        refuse(em, "out of memory");
         return 1;
     }
     do
@@ -1059,7 +1059,7 @@ static int end_walk(const emitter *em, const ir_routine *rt, const ir_stmt *firs
     return live;
 }
 
-static int end_reached(const emitter *em, const ir_routine *rt)
+static int end_reached(emitter *em, const ir_routine *rt)
 {
     return end_walk(em, rt, rt->body, NULL);
 }
