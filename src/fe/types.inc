@@ -246,7 +246,7 @@ static void misfit(parser *p, int how, const planc_token *named)
         return;
     if (how == 2)
         diag_at(p, named, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
-    error_named(p, named, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+    error_named(p, named, PLANC_D_ILLEGAL_DATA_TYPE);
 }
 
 /* A condition - after IF, ELSIF, WHILE and ASSERT - must be a BOOLEAN (probe TYP06). */
@@ -257,7 +257,7 @@ static void check_condition(parser *p, const fe_node *e)
         return;
     c = class_of(e->type);
     if (c != C_UNKNOWN && c != C_BOOL) {
-        error_named(p, expr_token(p, e), PLANC_D_INVALID_CONDITION, "INVALID CONDITIONAL EXPRESSION");
+        error_named(p, expr_token(p, e), PLANC_D_INVALID_CONDITION);
         /* nothing is skipped after it: "... WHILE c ENDFOR" still has its ENDFOR */
         p->failed = 0;
     }
@@ -311,7 +311,7 @@ static fe_type *check_binary(parser *p, fe_node *bin, const planc_token *op)
     if (lc == C_VOID || rc == C_VOID)
         bad = 1;
     if (bad)
-        error_named(p, op, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+        error_named(p, op, PLANC_D_ILLEGAL_DATA_TYPE);
     return relation ? &p->ty_bool : l->type;
 }
 
@@ -324,7 +324,7 @@ static void check_unary(parser *p, const fe_node *un, const planc_token *op)
         return;
     c = class_of(un->kids[0]->type);
     if (c == C_BOOL || c == C_ENUM)
-        error_named(p, op, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+        error_named(p, op, PLANC_D_ILLEGAL_DATA_TYPE);
 }
 
 /* The operands of a standard operator written as a word, and the type of its result.
@@ -389,7 +389,7 @@ static void check_std(parser *p, fe_node *call, const planc_token *op)
     } else
         return;
     if (bad)
-        error_named(p, op, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+        error_named(p, op, PLANC_D_ILLEGAL_DATA_TYPE);
 }
 
 /* A call of a routine of the program: its in-value and its parameters against what the
@@ -423,12 +423,12 @@ static void check_user_call(parser *p, const fe_node *call, const planc_token *n
     if (!rt || rt->kind != TY_ROUTINE || call->sym->std || call->sym->family || p->failed)
         return;
     if (first == 1 && call->nkids && value_fits(p->lay, call->kids[0], rt->in, 0)) {
-        error_named(p, name, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+        error_named(p, name, PLANC_D_ILLEGAL_DATA_TYPE);
         return;
     }
     nargs = call->nkids - first;
     if (rt->nparams >= 2 && nargs != (uint32_t)rt->nparams) {
-        error_named(p, name, PLANC_D_INVALID_PARAMETER_LIST, "INVALID PARAMETER LIST");
+        error_named(p, name, PLANC_D_INVALID_PARAMETER_LIST);
         return;
     }
     for (i = 0; i < nargs && (int)i < rt->nparams; i++) {
@@ -437,7 +437,7 @@ static void check_user_call(parser *p, const fe_node *call, const planc_token *n
         if (!a || !ft)
             continue;
         if (value_fits(p->lay, a, ft, 1)) {
-            error_named(p, name, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+            error_named(p, name, PLANC_D_ILLEGAL_DATA_TYPE);
             return;
         }
         if ((ft->access & ACC_WRITE) && (a->kind == N_INT || a->kind == N_BINARY)) {
@@ -521,7 +521,7 @@ static int check_for(parser *p, const fe_node *n, const planc_token *in)
         if (vc == C_UNKNOWN || ic == C_SET || ic == C_ARR)
             continue;
         if (vc == C_BOOL || (ic != C_UNKNOWN && ic != vc)) {
-            error_named(p, in, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+            error_named(p, in, PLANC_D_ILLEGAL_DATA_TYPE);
             return 1;
         }
     }
@@ -555,7 +555,7 @@ static void check_incase(parser *p, const fe_node *arm, ty_class sc, const planc
                 return;
             }
             if (v->kind == N_NAME && !member_value(p->lay, v, &dummy)) {
-                error_named(p, &p->t[v->tok], PLANC_D_ILLEGAL_SYNTAX, "ILLEGAL SYNTAX");
+                error_named(p, &p->t[v->tok], PLANC_D_ILLEGAL_SYNTAX);
                 return;
             }
         }

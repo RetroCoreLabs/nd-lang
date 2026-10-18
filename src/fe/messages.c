@@ -149,3 +149,23 @@ const planc_message *planc_message_of(planc_diag_id id)
             return &table[i];
     return NULL;
 }
+
+void planc_message_head(planc_diag_id id, char *buf, size_t n)
+{
+    const planc_message *e = planc_message_of(id);
+    const char *cut;
+    size_t len;
+    if (n == 0)
+        return;
+    buf[0] = 0;
+    if (!e || e->real[0] == '(')
+        return;
+    cut = strstr(e->real, "\"<");
+    len = cut ? (size_t)(cut - e->real) : strlen(e->real);
+    while (len && e->real[len - 1] == ' ')
+        len--;
+    if (len >= n)
+        len = n - 1;
+    memcpy(buf, e->real, len);
+    buf[len] = 0;
+}

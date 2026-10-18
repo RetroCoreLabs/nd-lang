@@ -314,6 +314,10 @@ typedef struct {
 const planc_message *planc_messages(size_t *count);
 /* The entry of an id, or NULL when the table lacks it. */
 const planc_message *planc_message_of(planc_diag_id id);
+/* The words of the real text in front of the name it puts in: the form up to its first quote
+ * with a <...> in it (ILLEGAL DATA TYPE "<text>" gives ILLEGAL DATA TYPE). Empty when the entry
+ * is missing or its form is a remark in brackets. */
+void planc_message_head(planc_diag_id id, char *buf, size_t n);
 
 /* ---- analysis ---------------------------------------------------------------------- */
 
