@@ -4,6 +4,7 @@
 #include "json.h"
 
 #include <stdarg.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -165,7 +166,7 @@ void json_write_string(sbuf *b, const char *text, size_t len)
     sbuf_addc(b, '"');
     for (i = 0; i < len; i++)
     {
-        unsigned char c = (unsigned char)text[i];
+        uint8_t c = (uint8_t)text[i];
         const char *esc = NULL;
         char hex[8];
 
@@ -287,9 +288,9 @@ void json_free(json_value *v)
 }
 
 /* The four hex digits of a \u escape. Returns the number, or -1. */
-static long read_hex4(reader *r)
+static int32_t read_hex4(reader *r)
 {
-    long v = 0;
+    int32_t v = 0;
     int i;
 
     if (r->len - r->pos < 4)
@@ -323,7 +324,7 @@ static long read_hex4(reader *r)
 }
 
 /* Adds one character (a code point up to 10FFFF hex) as UTF-8. */
-static void add_utf8(sbuf *b, unsigned long cp)
+static void add_utf8(sbuf *b, uint32_t cp)
 {
     if (cp < 0x80)
     {
@@ -359,14 +360,14 @@ static char *read_string(reader *r, size_t *out_len)
     r->pos++; /* the opening quote */
     for (;;)
     {
-        unsigned char c;
+        uint8_t c;
 
         if (r->pos >= r->len)
         {
             fail(r, "a string is not closed");
             break;
         }
-        c = (unsigned char)r->text[r->pos++];
+        c = (uint8_t)r->text[r->pos++];
         if (c == '"')
         {
             char *out = sbuf_take(&b, out_len);
@@ -393,7 +394,7 @@ static char *read_string(reader *r, size_t *out_len)
             fail(r, "a string is not closed");
             break;
         }
-        c = (unsigned char)r->text[r->pos++];
+        c = (uint8_t)r->text[r->pos++];
         switch (c)
         {
         case '"':
@@ -422,7 +423,7 @@ static char *read_string(reader *r, size_t *out_len)
             break;
         case 'u':
         {
-            long hi = read_hex4(r);
+            int32_t hi = read_hex4(r);
             if (hi < 0)
             {
                 fail(r, "\\u is not followed by four hex digits");
@@ -433,7 +434,7 @@ static char *read_string(reader *r, size_t *out_len)
                 /* A high surrogate: it is half of a character above FFFF hex, and the
                  * other half must follow as its own \u escape (RFC 8259 section 7). */
                 size_t save = r->pos;
-                long lo = -1;
+                int32_t lo = -1;
                 if (r->len - r->pos >= 2 && r->text[r->pos] == '\\' && r->text[r->pos + 1] == 'u')
                 {
                     r->pos += 2;
@@ -446,24 +447,24 @@ static char *read_string(reader *r, size_t *out_len)
                 }
                 if (lo >= 0xDC00 && lo <= 0xDFFF)
                 {
-                    add_utf8(&b, 0x10000UL + (((unsigned long)hi - 0xD800UL) << 10) +
-                                     ((unsigned long)lo - 0xDC00UL));
+                    add_utf8(&b, 0x10000u + (((uint32_t)hi - 0xD800u) << 10) +
+                                     ((uint32_t)lo - 0xDC00u));
                 }
                 else
                 {
                     /* Alone: the replacement character, and what followed is read again
                      * as whatever it is. */
                     r->pos = save;
-                    add_utf8(&b, 0xFFFDUL);
+                    add_utf8(&b, 0xFFFDu);
                 }
             }
             else if (hi >= 0xDC00 && hi <= 0xDFFF)
             {
-                add_utf8(&b, 0xFFFDUL); /* a low surrogate with no high one */
+                add_utf8(&b, 0xFFFDu); /* a low surrogate with no high one */
             }
             else
             {
-                add_utf8(&b, (unsigned long)hi);
+                add_utf8(&b, (uint32_t)hi);
             }
             break;
         }

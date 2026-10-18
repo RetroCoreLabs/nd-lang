@@ -52,7 +52,7 @@ typedef struct
 /* A name in an EXPORT statement: it is declared later in the same module. */
 typedef struct
 {
-    long module; /* index of the module's fe_symrec, or -1 */
+    int32_t module; /* index of the module's fe_symrec, or -1 */
     char key[PLANC_IDENT_SIGNIFICANT + 1];
     const char *alias; /* the first ALIAS text, or NULL */
 } fe_export;

@@ -82,7 +82,7 @@
 static int text_at(parser *p, int file, uint32_t pos)
 {
     const planc_source *s = p->res->files[file];
-    return pos < s->len ? (unsigned char)s->text[pos] & 0x7F : -1;
+    return pos < s->len ? (uint8_t)s->text[pos] & 0x7F : -1;
 }
 
 static int is_line_end(int c)
@@ -539,7 +539,7 @@ static int expand_macro(parser *p)
     fe_buf_init(&text);
     for (i = 0; i < m->body_len; i++)
     {
-        unsigned char c = (unsigned char)m->body[i];
+        uint8_t c = (uint8_t)m->body[i];
         if (c & 0x80)
         {
             const macro_actual *a = &act[c & 0x7F];
@@ -1099,7 +1099,7 @@ static void define_macro(parser *p)
          * $ENDMACRO */
         planc_token at_cmd = cmd;
         const planc_token *saved_stmt = p->stmt;
-        long idx;
+        int32_t idx;
         at_cmd.text = y->name;
         p->stmt = NULL;
         idx = sym_record(p, &at_cmd, PLANC_SYM_MACRO, y);

@@ -189,9 +189,9 @@ typedef struct
     unsigned shadow_entered;       /* routines whose body parse_routine has entered so far */
     unsigned shadow_entered_at;    /* the count when the statement started */
     /* symbols for the tools (planc.h, planc_symbol_*) */
-    long sym_parent;               /* index of the module, routine or TYPE whose
+    int32_t sym_parent;            /* index of the module, routine or TYPE whose
                                         declarations are being read, or -1 */
-    long sym_module;               /* index of the module being read, or -1 */
+    int32_t sym_module;            /* index of the module being read, or -1 */
     int importing;                 /* > 0: inside IMPORT */
     const planc_token *stmt;       /* the first token of the statement being read */
     const planc_token *decl_first; /* the first word of the declaration being read
@@ -873,7 +873,7 @@ static void sym_bind(parser *p, const planc_token *t, const fe_sym *y, size_t ex
 /* Notes a declaration: `name` is the token of the name, `y` its symbol (NULL for a
  * module). Returns its index, or -1. The declaration starts at the statement being read;
  * its end is set by sym_close_statement, or by the caller for something with a body. */
-static long sym_record(parser *p, const planc_token *name, planc_symbol_kind kind, fe_sym *y)
+static int32_t sym_record(parser *p, const planc_token *name, planc_symbol_kind kind, fe_sym *y)
 {
     planc_result *res = p->res;
     const planc_token *first = p->stmt ? p->stmt : name;
@@ -931,7 +931,7 @@ static long sym_record(parser *p, const planc_token *name, planc_symbol_kind kin
         y->decl_id = (uint32_t)res->nsymrecs + 1u;
         sym_bind(p, name, y, 0);
     }
-    return (long)res->nsymrecs++;
+    return (int32_t)res->nsymrecs++;
 }
 
 static fe_symrec *sym_rec_of(parser *p, const fe_sym *y)
@@ -3349,8 +3349,8 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
     fe_type *saved_out = p->out_type;
     const char *saved_routine = p->res->routine;
     const char *alias = NULL;
-    long sym_index;
-    long saved_parent;
+    int32_t sym_index;
+    int32_t saved_parent;
 
     if (name->kind != PLANC_TOK_IDENT && name->kind != PLANC_TOK_OP)
     {
@@ -3467,7 +3467,7 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
         return;
     }
     r->sym = y;
-    sym_index = y->decl_id ? (long)y->decl_id - 1 : -1;
+    sym_index = y->decl_id ? (int32_t)y->decl_id - 1 : -1;
     if (sym_index >= 0)
     {
         p->res->symrecs[sym_index].info.alias = alias;
@@ -4062,7 +4062,7 @@ static void parse_typedef(parser *p, fe_node *parent)
      * stay in step: do not allocate a new type here in place of filling this one. */
     {
         fe_sym *y = declare(p, name, SY_TYPE, new_type(p, TY_ERROR));
-        long saved_parent = p->sym_parent;
+        int32_t saved_parent = p->sym_parent;
         if (!y)
         {
             return; /* the name is taken: probe DCL42 */
@@ -4071,7 +4071,7 @@ static void parse_typedef(parser *p, fe_node *parent)
          * that are read now belong to this TYPE */
         if (y->decl_id)
         {
-            p->sym_parent = (long)y->decl_id - 1;
+            p->sym_parent = (int32_t)y->decl_id - 1;
         }
         p->type_of_typedef = 1; /* forward_types_left: counts twice */
         ty = parse_type(p);
@@ -6656,9 +6656,9 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
 static void parse_module(parser *p, fe_node *parent)
 {
     fe_node *m = node(p, N_MODULE);
-    long sym_index = -1;
-    long saved_parent = p->sym_parent;
-    long saved_module = p->sym_module;
+    int32_t sym_index = -1;
+    int32_t saved_parent = p->sym_parent;
+    int32_t saved_module = p->sym_module;
     int saved_broken = p->module_broken;
     next(p);
     add(p, parent, m);

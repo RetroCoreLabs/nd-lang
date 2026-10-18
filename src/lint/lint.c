@@ -28,6 +28,7 @@
  */
 #include "lint.h"
 
+#include <inttypes.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -290,14 +291,14 @@ static int is_punct(const planc_token *k, int c)
  * The letters are compared as capitals because the front end hands out k->text of a
  * string as it was written: 'al3' in small letters is NOT taken here. What the real
  * #UTBY does with a small "a" was not measured for this rule, so nothing is said.
- * The stop at 100000 only keeps the sum inside an unsigned long; it is no limit of
+ * The stop at 100000 only keeps the sum inside a uint32_t; it is no limit of
  * PLANC. A format with anything after the digits ('AL3$', 'A3,I2') is not taken. */
-static int text_field(const planc_token *k, char *side, unsigned long *width)
+static int text_field(const planc_token *k, char *side, uint32_t *width)
 {
     const char *s = k->text;
     size_t n = k->text_len;
     size_t i = 1;
-    unsigned long w = 0;
+    uint32_t w = 0;
 
     if (s == NULL || n < 2 || s[0] != 'A')
     {
@@ -315,11 +316,11 @@ static int text_field(const planc_token *k, char *side, unsigned long *width)
     }
     for (; i < n; i++)
     {
-        if (s[i] < '0' || s[i] > '9' || w > 100000UL)
+        if (s[i] < '0' || s[i] > '9' || w > 100000u)
         {
             return 0;
         }
-        w = (w * 10) + (unsigned long)(s[i] - '0');
+        w = (w * 10) + (uint32_t)(s[i] - '0');
     }
     *width = w;
     return 1;
@@ -461,7 +462,7 @@ static void rule_output_width(const rule_input *in)
         size_t u;
         int depth = 1;
         char side = 0;
-        unsigned long width = 0;
+        uint32_t width = 0;
 
         if (k->kind != PLANC_TOK_IDENT || k->file != 0 || k->text == NULL ||
             strcmp(k->text, "OUTPUT") != 0)
@@ -532,19 +533,20 @@ static void rule_output_width(const rule_input *in)
         if (width < lit->text_len)
         {
             report_format(in, "L002", fmt,
-                          "the field '%s' is %lu wide and the string after it is %lu "
-                          "characters - only the first %lu are printed",
-                          fmt->text, width, (unsigned long)lit->text_len, width);
+                          "the field '%s' is %" PRIu32 " wide and the string after it is "
+                          "%" PRIu64 " characters - only the first %" PRIu32 " are printed",
+                          fmt->text, width, (uint64_t)lit->text_len, width);
         }
         else if (width > lit->text_len && side == 'L' && lit->text_len > 0 &&
                  lit->text[lit->text_len - 1] == '$')
         {
             report_format(in, "L003", fmt,
-                          "the field '%s' is %lu wide and the string after it is %lu "
-                          "characters and ends with $ - the %lu blanks that fill the field "
+                          "the field '%s' is %" PRIu32 " wide and the string after it is "
+                          "%" PRIu64 " characters and ends with $ - the %" PRIu64 " blanks "
+                          "that fill the field "
                           "are printed after the new line, at the start of the next line",
-                          fmt->text, width, (unsigned long)lit->text_len,
-                          width - (unsigned long)lit->text_len);
+                          fmt->text, width, (uint64_t)lit->text_len,
+                          (uint64_t)width - (uint64_t)lit->text_len);
         }
     }
 }

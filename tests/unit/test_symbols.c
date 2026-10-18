@@ -9,6 +9,7 @@
 #include "ptest.h"
 #include "planc.h"
 
+#include <inttypes.h>
 #include <stdlib.h>
 
 static const char demo[] = "MODULE demo\n"
@@ -66,7 +67,7 @@ static uint32_t place(const char *text, const char *what, int n, int add)
 }
 
 /* The index of the first symbol of this kind and name (as written), or -1. */
-static long find(const planc_result *res, planc_symbol_kind kind, const char *name, int nth)
+static int32_t find(const planc_result *res, planc_symbol_kind kind, const char *name, int nth)
 {
     size_t i;
     size_t n = planc_symbol_count(res);
@@ -76,7 +77,7 @@ static long find(const planc_result *res, planc_symbol_kind kind, const char *na
         planc_symbol_get(res, i, &s);
         if (s.kind == kind && strcmp(s.name, name) == 0 && nth-- == 0)
         {
-            return (long)i;
+            return (int32_t)i;
         }
     }
     return -1;
@@ -113,7 +114,7 @@ static void t_list(void)
         CHECK(planc_symbol_get(res, i, &s) == 1);
         if (s.kind != want[i].kind || strcmp(s.name, want[i].name) != 0)
         {
-            printf("    symbol %lu: kind %d \"%s\", wanted kind %d \"%s\"\n", (unsigned long)i,
+            printf("    symbol %" PRIu64 ": kind %d \"%s\", wanted kind %d \"%s\"\n", (uint64_t)i,
                    (int)s.kind, s.name, (int)want[i].kind, want[i].name);
             ptest_failed_checks++;
         }
@@ -132,10 +133,10 @@ static void t_parents_and_flags(void)
     planc_source *src;
     planc_result *res = analyse(demo, &src, NULL);
     planc_symbol_info s;
-    long module = find(res, PLANC_SYM_MODULE, "demo", 0);
-    long bump = find(res, PLANC_SYM_ROUTINE, "bump", 0);
-    long node = find(res, PLANC_SYM_TYPE, "node", 0);
-    long colour = find(res, PLANC_SYM_TYPE, "colour", 0);
+    int32_t module = find(res, PLANC_SYM_MODULE, "demo", 0);
+    int32_t bump = find(res, PLANC_SYM_ROUTINE, "bump", 0);
+    int32_t node = find(res, PLANC_SYM_TYPE, "node", 0);
+    int32_t colour = find(res, PLANC_SYM_TYPE, "colour", 0);
 
     CHECK(module == 0 && bump > 0 && node > 0 && colour > 0);
     planc_symbol_get(res, (size_t)module, &s);
@@ -222,13 +223,13 @@ static void t_symbol_at(void)
 {
     planc_source *src;
     planc_result *res = analyse(demo, &src, NULL);
-    long counter = find(res, PLANC_SYM_DATA, "counter", 0);
-    long step = find(res, PLANC_SYM_PARAMETER, "step", 0);
-    long loc = find(res, PLANC_SYM_DATA, "loc", 0);
-    long num = find(res, PLANC_SYM_FIELD, "num", 0);
-    long bump = find(res, PLANC_SYM_ROUTINE, "bump", 0);
-    long later_real = find(res, PLANC_SYM_ROUTINE, "later", 1);
-    long node = find(res, PLANC_SYM_TYPE, "node", 0);
+    int32_t counter = find(res, PLANC_SYM_DATA, "counter", 0);
+    int32_t step = find(res, PLANC_SYM_PARAMETER, "step", 0);
+    int32_t loc = find(res, PLANC_SYM_DATA, "loc", 0);
+    int32_t num = find(res, PLANC_SYM_FIELD, "num", 0);
+    int32_t bump = find(res, PLANC_SYM_ROUTINE, "bump", 0);
+    int32_t later_real = find(res, PLANC_SYM_ROUTINE, "later", 1);
+    int32_t node = find(res, PLANC_SYM_TYPE, "node", 0);
 
     /* uses */
     CHECK(planc_symbol_at(res, 0, place(demo, "counter + step", 0, 0)) == counter);
@@ -292,8 +293,8 @@ static void t_include(void)
     planc_options opt;
     planc_result *res;
     planc_symbol_info s;
-    long wide;
-    long shared;
+    int32_t wide;
+    int32_t shared;
 
     memset(&opt, 0, sizeof opt);
     opt.include = give_defs;
@@ -335,8 +336,8 @@ static void t_macro(void)
     planc_source *src;
     planc_result *res = analyse(text, &src, NULL);
     planc_symbol_info s;
-    long macro = find(res, PLANC_SYM_MACRO, "TWOVARS", 0);
-    long m1 = find(res, PLANC_SYM_DATA, "m1", 0);
+    int32_t macro = find(res, PLANC_SYM_MACRO, "TWOVARS", 0);
+    int32_t m1 = find(res, PLANC_SYM_DATA, "m1", 0);
 
     CHECK(macro > 0 && m1 > 0);
     if (macro > 0 && m1 > 0)
@@ -368,7 +369,7 @@ static void t_edges(void)
     planc_options opt;
     planc_result *res;
     planc_symbol_info s;
-    long r1;
+    int32_t r1;
 
     memset(&opt, 0, sizeof opt);
     opt.lexer_only = 1;

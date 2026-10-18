@@ -6,6 +6,7 @@
 #ifndef PTEST_H
 #define PTEST_H
 
+#include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -31,10 +32,11 @@ extern int ptest_failed_checks; /* in the case that is running */
 #define CHECK_INT(got, want)                                                                       \
     do                                                                                             \
     {                                                                                              \
-        long long g_ = (long long)(got), w_ = (long long)(want);                                   \
+        int64_t g_ = (int64_t)(got), w_ = (int64_t)(want);                                         \
         if (g_ != w_)                                                                              \
         {                                                                                          \
-            printf("    %s:%d: %s = %lld, want %lld\n", __FILE__, __LINE__, #got, g_, w_);         \
+            printf("    %s:%d: %s = %" PRId64 ", want %" PRId64 "\n", __FILE__, __LINE__, #got,    \
+                   g_, w_);                                                                        \
             ptest_failed_checks++;                                                                 \
         }                                                                                          \
     } while (0)

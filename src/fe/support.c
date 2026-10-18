@@ -552,7 +552,7 @@ int planc_symbol_get(const planc_result *res, size_t index, planc_symbol_info *o
     return 1;
 }
 
-long planc_symbol_at(const planc_result *res, uint16_t file, uint32_t offset)
+int32_t planc_symbol_at(const planc_result *res, uint16_t file, uint32_t offset)
 {
     size_t i;
     size_t k;
@@ -570,14 +570,14 @@ long planc_symbol_at(const planc_result *res, uint16_t file, uint32_t offset)
             /* a name in an EXPORT list: the declaration of that name in the same module;
              * the real one if it was predeclared too */
             const fe_export *x = b->export_id ? &res->exports[b->export_id - 1] : NULL;
-            long found = -1;
+            int32_t found = -1;
             for (k = 0; x && k < res->nsymrecs; k++)
             {
                 const fe_symrec *r = &res->symrecs[k];
                 if (r->info.parent == x->module && r->info.kind != PLANC_SYM_PARAMETER &&
                     strcmp(r->key, x->key) == 0 && (found < 0 || !r->info.predeclared))
                 {
-                    found = (long)k;
+                    found = (int32_t)k;
                 }
             }
             return found;
@@ -587,7 +587,7 @@ long planc_symbol_at(const planc_result *res, uint16_t file, uint32_t offset)
         {
             y = y->using_field;
         }
-        return y->decl_id ? (long)y->decl_id - 1 : -1;
+        return y->decl_id ? (int32_t)y->decl_id - 1 : -1;
     }
     return -1;
 }

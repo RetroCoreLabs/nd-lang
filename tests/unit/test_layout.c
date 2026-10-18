@@ -8,6 +8,7 @@
 #include "ptest.h"
 #include "planc.h"
 
+#include <inttypes.h>
 #include <stdlib.h>
 
 typedef struct
@@ -430,9 +431,9 @@ static void t_packed_equivalence_nd500(void)
         }
         else if (c.offset != want[i].offset || c.size != want[i].size || c.bit_width != 0)
         {
-            printf("    V.%s at %ld size %u width %u, measured %ld size %u\n", want[i].name,
-                   (long)(int32_t)c.offset, (unsigned)c.size, c.bit_width,
-                   (long)(int32_t)want[i].offset, (unsigned)want[i].size);
+            printf("    V.%s at %" PRId32 " size %u width %u, measured %" PRId32 " size %u\n",
+                   want[i].name, (int32_t)c.offset, (unsigned)c.size, c.bit_width,
+                   (int32_t)want[i].offset, (unsigned)want[i].size);
             ptest_failed_checks++;
         }
     }

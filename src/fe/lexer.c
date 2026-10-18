@@ -110,7 +110,7 @@ static int raw_at(const lexer *lx, uint32_t pos)
     {
         return -1;
     }
-    return (unsigned char)lx->src->text[pos] & 0x7F;
+    return (uint8_t)lx->src->text[pos] & 0x7F;
 }
 
 static int is_eol_char(int c)

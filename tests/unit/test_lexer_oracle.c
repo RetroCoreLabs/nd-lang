@@ -36,7 +36,7 @@ static char *read_file(const char *path, size_t *len)
 {
     FILE *f = fopen(path, "rb");
     char *buf;
-    long n;
+    int64_t n;
     if (!f)
     {
         return NULL;

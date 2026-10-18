@@ -718,7 +718,7 @@ typedef struct
     uint32_t decl_length;
     uint32_t decl_line;
     uint32_t decl_column;
-    long parent;     /* index of the module, routine or TYPE it is declared in
+    int32_t parent;  /* index of the module, routine or TYPE it is declared in
                                 (a component of a record type that has a name, a value
                                 of an enumeration type that has a name: that TYPE), or
                                 -1 at the outer level                                    */
@@ -766,7 +766,7 @@ int planc_symbol_get(const planc_result *res, size_t index, planc_symbol_info *o
      * @return The index for planc_symbol_get(); -1 when there is no name at the place or it
      *         is bound to nothing that has a declaration in the source.
      */
-long planc_symbol_at(const planc_result *res, uint16_t file, uint32_t offset);
+int32_t planc_symbol_at(const planc_result *res, uint16_t file, uint32_t offset);
 
 /**
      * @brief Gives the spelling of a reserved word.
