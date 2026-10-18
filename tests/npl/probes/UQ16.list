@@ -1,0 +1,8 @@
+
+SUBR S
+" OUT^ A
+***** ERROR IN ELEMENT
+
+T:=1
+RBUS
+@EOF

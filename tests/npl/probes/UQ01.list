@@ -1,0 +1,11 @@
+
+SUBR S
+" OUT:   BREG=:B; X:=XREG
+***** ERROR, ILL. ELEM  -OUT-
+
+
+***** ERROR, ILL. OPERATION  -XREG-
+
+T:=1
+RBUS
+@EOF

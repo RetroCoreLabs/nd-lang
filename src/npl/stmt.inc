@@ -570,7 +570,7 @@ static void do_if_body(C *c)
             if (c->pre_jmp_label) { print_gen_label(c, c->pre_jmp_label); c->pre_jmp_label = 0; }
             {
                 int gi3 = find_sym(c, g->text);
-                if (gi3 >= 0 && c->sym[gi3].kind == SK_LABEL) c->sym[gi3].quote_only = 0;   /* the jump is written: the name is listed */
+                if (gi3 >= 0 && c->sym[gi3].kind == SK_LABEL && !c->sym[gi3].carried) c->sym[gi3].quote_only = 0;   /* the jump is written: the name is listed */
             }
             while (!is_word(c, W_GO)) adv(c);
             adv(c);
@@ -1000,7 +1000,7 @@ static void do_go_call(C *c, int is_call)
         }
         /* a jump to a name seen only in a quote so far: the jump is written, so the name is listed in )KILL like any jump
          * target, as IF ... GO does (measured: Y651, MIN "LBL" then GO LBL lists LBL; U38 HOME) */
-        if (!is_call && si >= 0 && c->sym[si].kind == SK_LABEL) c->sym[si].quote_only = 0;
+        if (!is_call && si >= 0 && c->sym[si].kind == SK_LABEL && !c->sym[si].carried) c->sym[si].quote_only = 0;
         img_clear(&im);
         img_put(&im, COL_MN, is_call ? "JPL" : "JMP");
         if (si >= 0 && c->sym[si].kind == SK_VAR && c->sym[si].isptr) {
@@ -1554,6 +1554,15 @@ static void do_subr(C *c)
             if (key[0] == ',') console_entry(c, key, nt);
         }
         si = find_sym(c, nt->text);
+        if (si >= 0 && c->sym[si].carried) {
+            /* a name quoted in an earlier SUBR and named here as an entry is a new name: the entry is no label, and it is not
+             * killed (measured: U19 XSSND, U14, U16, U25, U26, U40) */
+            for (int k = 0; k < c->nkill; k++)
+                if (c->userkill[k] == si) { memmove(&c->userkill[k], &c->userkill[k + 1], (size_t)(c->nkill - k - 1) * sizeof c->userkill[0]); c->nkill--; break; }
+            c->sym[si].kind = 0;
+            c->sym[si].name[0] = 0;
+            si = -1;
+        }
         if (si < 0) si = add_sym(c, nt->text, SK_ENTRY);
         adv(c);
         if (is_op(c, ",")) { adv(c); continue; }
@@ -1661,10 +1670,22 @@ static void do_rbus(C *c)
         report(c, E_NO_FI_OD, NULL, t, t->line + 1, 0);
         c->nnest = 0;
     }
-    /* the local symbols die */
-    for (int i = 0; i < c->nsym; i++)
-        if (c->sym[i].local) { c->sym[i].kind = 0; c->sym[i].name[0] = 0; }
-    c->nkill = 0;
+    /* the local symbols die; a name only quoted so far ("NAME" and never defined) is a name taken from outside and stays, with
+     * its place from its first mention: when a later SUBR defines it, it stands in the )KILL line of that SUBR before the
+     * names that SUBR entered (measured: KP01 KP04 KP05 KP07, unit J25 DIS12) */
+    {
+        int carry[MAXKILL], nc = 0;
+        for (int i = 0; i < c->nkill; i++) {
+            Sym *q = &c->sym[c->userkill[i]];
+            if (q->kind == SK_LABEL && !q->defined && q->quote_only) { carry[nc++] = c->userkill[i]; q->carried = 1; }
+        }
+        for (int i = 0; i < c->nsym; i++) {
+            Sym *q = &c->sym[i];
+            if (q->local && !(q->kind == SK_LABEL && !q->defined && q->quote_only)) { q->kind = 0; q->name[0] = 0; }
+        }
+        c->nkill = 0;
+        for (int i = 0; i < nc; i++) c->userkill[c->nkill++] = carry[i];
+    }
     c->ngen = 0;
     c->in_subr = 0;
     c->ghost = 0;

@@ -1,0 +1,4 @@
+SUBR S
+" OUT:   BREG=:B; X:=XREG
+T:=1
+RBUS

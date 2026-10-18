@@ -723,6 +723,7 @@ typedef struct {
     int local;        /* dies at RBUS (and is listed in )KILL) */
     int defined;      /* a label that has been printed */
     int quote_only;   /* entered by a quoted name only: not listed in )KILL while it is never defined (Y174) */
+    int carried;      /* a quote_only name that outlived the RBUS of its SUBR: a jump to it is no new local name (KP, J25) */
     int pending;      /* declared with =? : the room comes with a later declaration */
     int novalue;      /* SK_DISP: the name of a DISP whose value failed: known, but it has no value (Y641 Y645) */
     int dead;         /* declared while the declaration mode was 0 (after PSID of a DISP that failed): printed as usual, but no name for an expression (D1..D4, E1..E6, U38) */
@@ -1738,9 +1739,10 @@ static int parse_quoted(C *c, Tok *q, Opnd *o)
         free(sub.t);
         return c->dexpr_name[0] ? -4 : -1;
     }
-    if (!q->closed && sub.t[pi].type == TK_OP && !strcmp(sub.t[pi].text, "=")) {
-        /* a quote that is not closed stops at an = : ILL. ELEM names the last name before it, and the rest of the line
-         * is not lost (measured: Y622, " CH5CP=TEXIT names CH5CP and the RBUS after it is read) */
+    if (!q->closed && sub.t[pi].type == TK_OP) {
+        /* a quote that is not closed stops at an operator the data expression cannot take (= : , ( . / > < ...): ILL. ELEM
+         * names the last name before it, and the rest of the line is not lost (measured: Y622, " CH5CP=TEXIT names CH5CP and
+         * the RBUS after it is read; QU01..QU13, J14 " OUT: BREG=:B) */
         int have = 0;
         for (int k = pi; k >= 0; k--)
             if (sub.t[k].type == TK_ID) { symkey(sub.t[k].text, c->dexpr_name); have = 1; break; }

@@ -1,0 +1,8 @@
+
+SUBR S
+" OUT. A
+***** ERROR, ILL. ELEM  -OUT-
+
+T:=1
+RBUS
+@EOF

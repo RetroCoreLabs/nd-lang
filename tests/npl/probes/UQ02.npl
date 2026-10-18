@@ -1,0 +1,4 @@
+SUBR S
+" OUT: A
+T:=1
+RBUS

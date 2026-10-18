@@ -1,0 +1,12 @@
+
+LDA          (LBLAB
+)FILL
+VARAB=*;0
+              LBLAB=*
+SAA           1
+)FILL
+)KILL LBLAB VARAB
+%
+)LINE
+%
+

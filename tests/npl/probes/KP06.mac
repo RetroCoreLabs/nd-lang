@@ -1,0 +1,14 @@
+
+JMP           LBLAB
+)FILL
+
+)KILL LBLAB
+VARAB=*;0
+              LBLAB=*
+SAA           1
+)FILL
+)KILL VARAB LBLAB
+%
+)LINE
+%
+

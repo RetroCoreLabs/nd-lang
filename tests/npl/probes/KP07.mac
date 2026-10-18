@@ -1,0 +1,15 @@
+
+LDA          (LBLAB
+)FILL
+VARAB=*;0
+)FILL
+)KILL VARAB
+VAXAB=*;0
+              LBLAB=*
+SAA           1
+)FILL
+)KILL LBLAB VAXAB
+%
+)LINE
+%
+
