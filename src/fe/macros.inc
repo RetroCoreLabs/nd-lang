@@ -280,7 +280,8 @@ static void bad_call(parser *p, size_t at, int say)
 
 typedef struct
 {
-    uint32_t start, len; /* in the text of the file the call stands in */
+    uint32_t start; /* in the text of the file the call stands in */
+    uint32_t len;
 } macro_actual;
 
 /* Reads the actual parameters from the source text, starting after the '('. RM 10834: a

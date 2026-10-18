@@ -121,7 +121,9 @@ static void t_store_narrow_whole_register(void)
     static const char end[] = "ENDROUTINE\nENDMODULE\n";
     static const struct
     {
-        const char *body, *lines, *what;
+        const char *body;
+        const char *lines;
+        const char *what;
         int absent;
     } c[] = {
         {"w =: u1\nu1 =: x\n", "        w1 := d_W\n        by1 =: d_U1\n        w1 =: d_X\n",
@@ -162,8 +164,10 @@ static void t_facts_for_the_host(void)
     static const char end[] = "ENDROUTINE\nENDMODULE\n";
     static const struct
     {
-        const char *body, *what;
-        int froms, consts;
+        const char *body;
+        const char *what;
+        int froms;
+        int consts;
     } c[] = {
         {"w =: u1\nu1 =: x\n", "RANGE (0:255) read whole: one FROM", 1, 0},
         {"w =: b1\nb1 =: x\n", "INTEGER1 is read with a sign: no FROM", 0, 0},

@@ -61,7 +61,8 @@ typedef enum
 typedef struct
 {
     int ndims;
-    int32_t lo[MAX_DIMS], hi[MAX_DIMS];
+    int32_t lo[MAX_DIMS];
+    int32_t hi[MAX_DIMS];
 } bounds;
 
 typedef struct
@@ -79,16 +80,18 @@ typedef struct
     uint32_t offset[MAX_PARAMS];
     uint8_t size[MAX_PARAMS]; /* 1, 2, 4; 12 for a descriptor */
     uint8_t is_desc[MAX_PARAMS];
-    uint8_t is_rec[MAX_PARAMS];    /* a record: the slot is a word that holds the
+    uint8_t is_rec[MAX_PARAMS]; /* a record: the slot is a word that holds the
                                            address of the record (CP 3.4 line 34) */
-    uint32_t in_rec, out_rec;      /* the in-value / out-value is a record of this
-                                           many bytes, passed as its address in W1 (CP 3.4
-                                           line 36, CP 3.5 line 38); 0: it is not */
+    /* the in-value / out-value is a record of this many bytes, passed as its address in W1
+     * (CP 3.4 line 36, CP 3.5 line 38); 0: it is not */
+    uint32_t in_rec;
+    uint32_t out_rec;
     uint8_t type_size[MAX_PARAMS]; /* STANDARD: bytes of the parameter's type; its
                                            slot holds an address and is a word */
     int standard;                  /* ROUTINE STANDARD (CP 3.5) */
     int32_t value_slot;            /* in-value / out-value slot, or -1 */
-    uint8_t in_size, out_size;     /* 0: none */
+    uint8_t in_size;               /* 0: none */
+    uint8_t out_size;              /* 0: none */
     uint32_t end;                  /* first byte after parameters and value slot */
     int ok;                        /* 0: a type in the heading is not compiled yet */
 } signature;
@@ -116,7 +119,8 @@ typedef struct rctx
     const fe_node *node;
     rinfo *info;
     fsym *syms;
-    size_t nsyms, capsyms;
+    size_t nsyms;
+    size_t capsyms;
 } rctx;
 
 typedef struct
@@ -141,7 +145,8 @@ typedef struct
     int on_error;        /* 1 + label of the ON ROUTINEERROR handler in force, or 0 */
     int on_assert;       /* 1 + label of the ON ASSERTFALSE handler in force, or 0 */
     label_entry *labels;
-    size_t nlabels, caplabels;
+    size_t nlabels;
+    size_t caplabels;
     size_t room;          /* how many entries unit->vars has room for */
     const char **exports; /* the names in the EXPORT statements of the module */
     size_t nexports;
@@ -5074,10 +5079,10 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
     int32_t hi_c;
     int both_const;
     ir_stmt *s;
-    int mode = 0;               /* FOR_LOOPI, or one of the forms without LOOPI below */
+    int mode = 0; /* FOR_LOOPI, or one of the forms without LOOPI below */
     int wide = 0;
     int cmp_size = 0; /* FOR_NONNEG: the sizes of its compare */
-    int lim_read = 0;           /* the limit is a plain variable: read again at every round */
+    int lim_read = 0; /* the limit is a plain variable: read again at every round */
     enum
     {
         FOR_LOOPI = 0,

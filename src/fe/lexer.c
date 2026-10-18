@@ -55,12 +55,18 @@ typedef struct
 {
     cc_kind kind;
     int c;
-    uint32_t offset, line, column; /* where it started in the source */
+    /* where it started in the source */
+    uint32_t offset;
+    uint32_t line;
+    uint32_t column;
 } cchar;
 
 typedef struct
 {
-    uint32_t pos, line, column, line_start;
+    uint32_t pos;
+    uint32_t line;
+    uint32_t column;
+    uint32_t line_start;
     uint32_t vcol; /* column of the next character in the real compiler's line buffer, where a
                       tab has become blanks (1 = first); `column` stays the byte column of the
                       tools */

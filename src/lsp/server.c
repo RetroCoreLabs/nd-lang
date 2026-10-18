@@ -112,7 +112,8 @@ struct lsp_server
 {
     int initialized; /* the initialize request has been answered */
     int shutdown;    /* the shutdown request has been answered   */
-    int exit, exit_status;
+    int exit;
+    int exit_status;
     char **include; /* initializationOptions.includePaths       */
     size_t ninclude;
     document *docs;

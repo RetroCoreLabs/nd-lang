@@ -11,9 +11,18 @@
 typedef struct
 {
     const char *what;
-    int state, level, depth, record, marker; /* before */
-    int kind, klass;
-    int allowed, state_after, inistack, head_end;
+    /* before */
+    int state;
+    int level;
+    int depth;
+    int record;
+    int marker;
+    int kind;
+    int klass;
+    int allowed;
+    int state_after;
+    int inistack;
+    int head_end;
 } row;
 
 #define EXEC    FE_KIND_VALUE

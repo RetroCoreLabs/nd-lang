@@ -221,7 +221,8 @@ void json_write_cstring(sbuf *b, const char *text)
 typedef struct
 {
     const char *text;
-    size_t len, pos;
+    size_t len;
+    size_t pos;
     const char *error; /* the first thing that was wrong, or NULL */
 } reader;
 

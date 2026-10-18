@@ -84,33 +84,42 @@ typedef struct
 {
     planc_result *res;
     const planc_token *t;
-    size_t n, i;
+    size_t n;
+    size_t i;
     scope *sc;
-    fe_type *in_type;   /* in-value type of the routine being parsed, or NULL */
-    int failed;         /* the statement being parsed already has an error */
-    int32_t next_const; /* value of the next CONSTANT written without one */
+    fe_type *in_type;                       /* in-value type of the routine being parsed, or NULL */
+    int failed;                             /* the statement being parsed already has an error */
+    int32_t next_const;                     /* value of the next CONSTANT written without one */
     uint8_t op_overwritten[PLANC_OP_COUNT]; /* an operator word that was read as the declared
                                    name of an unknown declaration: its symbol entry now holds the
                                    error-marker type, so its next use is ILLEGAL DATA TYPE
                                    (probe UNK05; unknown-name-2026-10-15.md section 3.4) */
-    int ranges; /* > 0: "a : b" is an implied range here (index lists,
+    int ranges;                             /* > 0: "a : b" is an implied range here (index lists,
                                         FOR and INCASE lists, IN, bounds, start values).
                                         Elsewhere ':' cannot go on an expression: a
                                         declaration after the first statement of a routine
                                         gives ILLEGAL SYNTAX ":" (probes DCL20, DCL26) */
-    fe_type ty_int, ty_bool, ty_void, ty_err, ty_byte, ty_real, ty_label, ty_string, ty_bytes,
-        ty_any;
+    fe_type ty_int;
+    fe_type ty_bool;
+    fe_type ty_void;
+    fe_type ty_err;
+    fe_type ty_byte;
+    fe_type ty_real;
+    fe_type ty_label;
+    fe_type ty_string;
+    fe_type ty_bytes;
+    fe_type ty_any;
     const char *mon_names; /* the text of the MON-CALL-NAMES file, bit 7 of every
                                         character cleared; NULL until it is asked for */
     size_t mon_names_len;
     int mon_names_state; /* 0: not asked for yet, 1: read, 2: not there */
     /* macros (macros.inc) */
-    int nmacros;               /* macros defined so far; 0: no name is looked up */
-    int no_expand;             /* > 0: text that is skipped, not compiled ($IF): a
+    int nmacros;         /* macros defined so far; 0: no name is looked up */
+    int no_expand;       /* > 0: text that is skipped, not compiled ($IF): a
                                         name in it is not a macro call */
-    size_t not_macro;          /* index + 1 of the name token last looked up and found
+    size_t not_macro;    /* index + 1 of the name token last looked up and found
                                         to be no macro, so that it is looked up once */
-    uint8_t *file_depth;       /* for every file of res->files: 0 = a file; n = the
+    uint8_t *file_depth; /* for every file of res->files: 0 = a file; n = the
                                         text of a macro call, n calls deep */
     size_t nfile_depth;
     int using_depth;            /* USING blocks open around the statement being parsed */
@@ -1143,7 +1152,10 @@ static void predeclare(parser *p)
     static const struct
     {
         const char *name;
-        int in, nparams, prio, type_param;
+        int in;
+        int nparams;
+        int prio;
+        int type_param;
     } std[] = {{"OR", 1, 1, 2, 0},
                {"XOR", 1, 1, 2, 0},
                {"AND", 1, 1, 3, 0},

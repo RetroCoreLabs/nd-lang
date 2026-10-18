@@ -972,7 +972,8 @@ static void t_packed_by_bits_is_refused(void)
 {
     static const struct
     {
-        const char *decl, *use;
+        const char *decl;
+        const char *use;
         int compiles;
     } rows[] = {
         /* whole bytes: laid out without gaps and compiled (GEN02, PKD01) */

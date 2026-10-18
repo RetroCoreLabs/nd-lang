@@ -434,7 +434,10 @@ typedef struct
     planc_diag_id id;
     int from_compiler; /* 1: the text is the real compiler's, comparable with the
                                       oracle harness's diagnostics.txt                    */
-    uint32_t offset, length, line, column;
+    uint32_t offset;
+    uint32_t length;
+    uint32_t line;
+    uint32_t column;
     const char *text;
     uint32_t global_line; /* as planc_token.global_line */
     const char *file;     /* name of the source the position is in */
@@ -703,12 +706,18 @@ typedef struct
                                 planc_diag.file)                                         */
     uint16_t file;         /* as planc_token.file                                      */
     /* The name inside its declaration. A MACRO: the $MACRO command. */
-    uint32_t name_offset, name_length, name_line, name_column;
+    uint32_t name_offset;
+    uint32_t name_length;
+    uint32_t name_line;
+    uint32_t name_column;
     /* The whole declaration: the statement it stands in. For a module, routine or
      * program with a body: from the first token of the heading to the end of ENDMODULE /
      * ENDROUTINE; length is 0 if the end is missing. A parameter and an enumeration
      * value: the name alone. */
-    uint32_t decl_offset, decl_length, decl_line, decl_column;
+    uint32_t decl_offset;
+    uint32_t decl_length;
+    uint32_t decl_line;
+    uint32_t decl_column;
     long parent;     /* index of the module, routine or TYPE it is declared in
                                 (a component of a record type that has a name, a value
                                 of an enumeration type that has a name: that TYPE), or

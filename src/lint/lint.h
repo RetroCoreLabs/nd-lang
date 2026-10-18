@@ -156,7 +156,10 @@ typedef struct
     char id[12];       /* see docs/tools/lint-rules.md: C..., F... or L...  */
     int from_compiler; /* 1: the text is the real compiler's own            */
     char *file;        /* the name of the text the position is in           */
-    uint32_t line, column, end_line, end_column;
+    uint32_t line;
+    uint32_t column;
+    uint32_t end_line;
+    uint32_t end_column;
     uint32_t global_line; /* the line number the real compiler prints          */
     char *text;
     /* Where to show the finding in the source that was analysed. For a finding in the
@@ -164,13 +167,17 @@ typedef struct
      * in an included file it is the $INCLUDE command of the source through which the
      * file came in. An editor shows one file at a time, and this is the place in it. */
     int in_source;
-    uint32_t src_line, src_column, src_end_line, src_end_column;
+    uint32_t src_line;
+    uint32_t src_column;
+    uint32_t src_end_line;
+    uint32_t src_end_column;
 } lint_finding;
 
 typedef struct
 {
     lint_finding *v;
-    size_t n, cap;
+    size_t n;
+    size_t cap;
     int failed; /* 1: the memory ran out; the list is not complete   */
 } lint_findings;
 

@@ -28,7 +28,8 @@
 typedef struct
 {
     char *p;
-    size_t len, cap;
+    size_t len;
+    size_t cap;
     int failed;
 } gbuf;
 
