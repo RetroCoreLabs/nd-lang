@@ -2452,8 +2452,8 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
         int one = (v.kind == V_CONST && v.k == 1) ||
                   (v.kind == V_MEM && v.leaf && holds_elem(&rm->ent[E_ONE], v.leaf));
         if ((zero || one) && !dst->in_packed_rec)
-        { /* c; a narrow component of a
-                                                                 * RECORD PACKED takes a register (PKR05 line 45) */
+        {
+            /* c; a narrow component of a RECORD PACKED takes a register (PKR05 line 45) */
             /* STZ and SET1 are written into ANY kind of place: GSTOR tests no operand
              * shape for them (080161A2-080161EA, 08016210-08016259). Into a place that
              * is no data-element the entry "keeps the source" (0801645D): after a
@@ -4547,8 +4547,9 @@ static void eval_node(emitter *em, const ir_expr *e, value *res)
         {
             res->kind = V_MEM;
             res->size = 4;
-            res->temp =
-                -1; /* the word of a relation is NOT given back inside its statement (BE22 line 69: the third relation of "i IN (1, 5, 9)" takes a new word, B.24B) */
+            /* the word of a relation is NOT given back inside its statement (BE22 line 69:
+             * the third relation of "i IN (1, 5, 9)" takes a new word, B.24B) */
+            res->temp = -1;
             res->leaf = NULL;
             /* In the real compiler's tree this word keeps the left operand of the
              * relation at offset E (GENRLOP 08018E16-08018E2B writes only kind, symbol
