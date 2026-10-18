@@ -1,0 +1,31 @@
+MODULE in10
+% PLAN.md D1: INPUT into a BYTES component of a record of the module (line 11), of a
+% record in the frame (line 16) and behind a POINTER (line 22). Three lines: abcd, efgh, ijkl.
+INTEGER ARRAY : stack(0:300)
+TYPE rec = RECORD
+  INTEGER : n
+  BYTES : b(1:4)
+ENDRECORD
+rec : r
+rec POINTER : rp
+ROUTINE VOID,VOID : modrec
+  INPUT(1,'A4',r.b)
+  OUTPUT(1,'A',r.b)
+ENDROUTINE
+ROUTINE VOID,VOID : locrec
+  rec : lr
+  INPUT(1,'A4',lr.b)
+  OUTPUT(1,'A',lr.b)
+ENDROUTINE
+ROUTINE VOID,VOID : ptrrec
+  ADDR r =: rp
+  INPUT(1,'A4',rp.b)
+  OUTPUT(1,'A',r.b)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  modrec
+  locrec
+  ptrrec
+ENDROUTINE
+ENDMODULE

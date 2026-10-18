@@ -1,0 +1,19 @@
+MODULE in09
+% PLAN.md D1: INPUT into an INTEGER component of a record behind a POINTER (line 11). Run
+% with ORACLE_INPUT=42.
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD
+  INTEGER : f, g
+ENDRECORD
+pair : r
+pair POINTER : rp
+ROUTINE VOID,VOID : p
+  ADDR r =: rp
+  INPUT(1,'I4',rp.g)
+  OUTPUT(1,'I6',r.g)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p
+ENDROUTINE
+ENDMODULE

@@ -5618,9 +5618,11 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
 static void copy_back_slot(emitter *em, const ir_expr *p, uint32_t offset, int size, int in_frame)
 {
     char dst[96];
-    if (!is_place(p))
+    if (!is_place(p) || p->shape == 1)
     {
-        /* an element or a component: the slot is stored into it like any other
+        /* (a component of a record in the frame is IRX_LOCAL with shape 1: also stored
+         * through a register - probe IN08 line 10, W2 := R.44B; W2 =: B.30B)
+         * an element or a component: the slot is stored into it like any other
          * value that stands in memory behind R (probe TX02: W2 := 2B; R := B.10B;
          * W MOVE R.30B,ia(W2); and for a component W2 := R.30B; R := r1;
          * W2 =: R.4B). The slot is a place through the pointer word B.10B. */

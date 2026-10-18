@@ -4836,11 +4836,15 @@ static ir_stmt *lower_output(lowerer *lw, const fe_node *call, int linked)
  *   frame): "INPUT(1,'I8',n)" is R := B.10B; W SET1 R.24B; BY BMOVE format,R.30B,14B;
  *   CALL #INI4; IF K RET; R := B.10B; W MOVE R.44B,n. The tutorial programs T0407 and
  *   T0811 read a line and print what was read.
- * Limit: what was measured. INPUT into a parameter is refused - PLANC-500 G refuses an
- *   INTEGER value parameter too, with ILLEGAL DATA TYPE "INPUT" (IN03); ours says "not
- *   compiled yet". A number into a place that is not an INTEGER of 4 bytes, an element of
- *   an array of the frame, a component, a BOOLEAN, a BYTES parameter or a part of a BYTES,
- *   and the whole ND-100, were not measured and are refused.
+ *   Also measured (PLANC-500 G, probes IN06 to IN13, all equal): a BYTES parameter (its
+ *   descriptor word B.24B is copied to R.44B as for OUTPUT), an INTEGER READ WRITE
+ *   parameter, an INTEGER component of a record of the frame, behind a pointer, of an
+ *   element and of a WRITE record parameter (W2 := R.44B, then the store of any
+ *   component), and a BYTES component of a record in all those places.
+ * Limit: what was measured. An INTEGER value parameter is refused by the real compiler
+ *   with ILLEGAL DATA TYPE "INPUT" (IN03), by the front end. A number into a place that is
+ *   not an INTEGER of 4 bytes, an element of an array of the frame, a BOOLEAN, a part of a
+ *   BYTES, and the whole ND-100, were not measured and are refused.
  */
 static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
 {
@@ -4862,6 +4866,24 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
         return NULL;
     }
     val = call->kids[2];
+    if (is_bytes_field(val))
+    {
+        /* a BYTES component of a record: read into the descriptor the component has, as
+         * for OUTPUT of it (probe tests/oracle/be IN10 on PLANC-500 G) */
+        dev = fit(lw, lower_expr(lw, call->kids[0]), 4);
+        v = field_array_argument(lw, val);
+        if (!v)
+        {
+            return NULL;
+        }
+        s = io_stmt(lw, linked, IRS_INPUT_TEXT, call);
+        s->handler = lw->on_error;
+        s->leave_slot = lw->leave_slot;
+        s->e = dev;
+        s->e2 = v;
+        s->format = add_string(lw, &lw->res->tokens[call->kids[1]->tok]);
+        return s;
+    }
     if (val->kind == N_FIELD)
     {
         /* an INTEGER component of a record of the module: R := B.10B; W2 := R.44B;
@@ -4875,11 +4897,9 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
         {
             return NULL;
         }
-        if (v->kind != IRX_VAR || v->shape != 1 || v->size != 4 || v->is_bool)
+        if (v->size != 4 || v->is_bool)
         {
-            refuse(lw, val,
-                   "INPUT into a component that is not an INTEGER of a record of the "
-                   "module (not measured)");
+            refuse(lw, val, "INPUT into a component that is not an INTEGER (not measured)");
             return NULL;
         }
         s = io_stmt(lw, linked, IRS_INPUT_INT, call);
@@ -4900,6 +4920,7 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
     }
     f = find_fsym(lw, base->sym);
     if (f && (f->kind != F_SLOT || (lw->cx && f->offset < lw->cx->info->sig.end)) &&
+        !(val->kind == N_NAME && is_array_node(val)) &&
         !(f->kind == F_SLOT && val->kind == N_NAME && base->sym->type &&
           base->sym->type->kind == TY_INTEGER && (base->sym->type->access & ACC_WRITE)))
     {
@@ -4918,7 +4939,7 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
         {
             return NULL;
         }
-        if (array_element(val->sym->type)->kind != TY_BYTE || v->kind == IRX_DESC)
+        if (array_element(val->sym->type)->kind != TY_BYTE)
         {
             refuse(lw, val, "INPUT into an array that is not BYTES");
             return NULL;

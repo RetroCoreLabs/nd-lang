@@ -1,0 +1,92 @@
+     1          MODULE in08
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          % PLAN.md D1: INPUT into an INTEGER component of a record in the frame (line 10). Run with
+     3          % ORACLE_INPUT=42.
+     4          INTEGER ARRAY : stack(0:300)
+                   4    0B: (REP,4 2264B)
+                   4    0B: . (LDI,1) DATA 0B  
+     5          TYPE pair = RECORD
+     6            INTEGER : f, g
+     7          ENDRECORD
+     8          ROUTINE VOID,VOID : p
+     9            pair : r
+    10            INPUT(1,'I4',r.g)
+    11            OUTPUT(1,'I6',r.g)
+    12          ENDROUTINE
+                  12    2264B: (PMO,0)
+                  12    0B: (LDI,1) ENTS 
+                  12    1B: (LDI,1) 
+                  12    2B: (LDI,4) +0B
+                  10    6B: (LDI,2) R := B.10B:S
+                  10    10B: (LDI,2) W SET1 R.24B:S
+                  10    12B: (LDI,3) BY BMOVE 
+                  10    15B: (ADA,4) #DCLC+37777775514B,
+                  10    21B: (LDI,2) R.30B:S,14B
+                  10    23B: (LDI,1) CALL 
+                  10    24B: (REF,0) #INI4,
+                  10    30B: (LDI,1) 0B
+                  10    31B: (LDI,1) IF K  RET
+                  10    32B: (LDI,2) R := B.10B:S
+                  10    34B: (LDI,2) W2 := R.44B:S
+                  10    36B: (LDI,2) W2 =: B.30B:S
+                  11    40B: (LDI,2) W SET1 R.24B:S
+                  11    42B: (LDI,3) BY BMOVE 
+                  11    45B: (ADA,4) #DCLC+37777775514B,
+                  11    51B: (LDI,2) R.30B:S,14B
+                  11    53B: (LDI,2) W3 := B.30B:S
+                  11    55B: (LDI,2) W3 =: R.44B:S
+                  11    57B: (LDI,1) CALL 
+                  11    60B: (REF,0) #UTI4,
+                  11    64B: (LDI,1) 0B
+                  11    65B: (LDI,1) IF K  RET
+                  12    66B: (LDI,1) RET
+                  12    67B: (DMO,0)
+                  12    2264B: (LDI,1) DATA 111B I
+                  12    2265B: (LDI,1) DATA 64B 4
+                  12    2266B: (LDI,2) DATA 0B   
+                  12    2270B: (PMO,0)
+                  12    67B: (FMO,4 #PCLC-52B)
+                  12    15B: (ADI,4) DATA (#DCLC)+2270B
+                  12    21B: (DMO,0)
+                  12    2270B: (ADA,4) DATA #DCLC+37777777774B
+                  12    2274B: (LDI,4) DATA 0B     
+                  12    2300B: (LDI,4) DATA 1B     
+                  12    2304B: (LDI,1) DATA 111B I
+                  12    2305B: (LDI,1) DATA 66B 6
+                  12    2306B: (LDI,2) DATA 0B   
+                  12    2310B: (PMO,0)
+                  12    67B: (FMO,4 #PCLC-22B)
+                  12    45B: (ADI,4) DATA (#DCLC)+2310B
+                  12    51B: (DMO,0)
+                  12    2310B: (ADA,4) DATA #DCLC+37777777774B
+                  12    2314B: (LDI,4) DATA 0B     
+                  12    2320B: (LDI,4) DATA 1B     
+                  12    2324B: (PMO,0)
+                  12    67B: (FMO,4 #PCLC-65B)
+                  12    2B: (ADI,4) DATA (#DCLC)+34B
+                  12    6B: (DMO,0)
+    13          PROGRAM : main
+    14            INISTACK stack
+    15            p
+    16          ENDROUTINE
+                  16    2324B: (PMO,0)
+                  16    67B: (MSA,0)
+                  16    67B: (LDI,1) INIT 
+                  16    70B: (ADA,4) #DCLC+37'777775454B,
+                  16    74B: (LDI,1) 
+                  16    75B: (LDI,4) +0B,
+                  16    101B: (LDI,3) 2264B
+                  15    104B: (LDI,1) CALL 
+                  15    105B: (APA,4) #PCLC+37'777777673B,
+                  15    111B: (LDI,1) 0B
+                  15    112B: (LDI,1) IF K  RET
+                  16    113B: (LDI,6) CALL 37'0B,0B
+                  16    121B: (DMO,0)
+                  16    2324B: (PMO,0)
+                  16    121B: (FMO,4 #PCLC-24B)
+                  16    75B: (ADI,4) DATA (#DCLC)+24B
+                  16    101B: (DMO,0)
+    17          ENDMODULE
+                  17    2324B: (END,0)
+    18          

@@ -1,0 +1,34 @@
+MODULE in12
+% PLAN.md D1: INPUT into a BYTES component of a record that is a WRITE parameter (line 12)
+% and of a record that is an element of an array of the module (line 16), and into an
+% INTEGER component of a record in the frame behind a POINTER of the frame (line 22).
+% Three input lines: abcd, efgh, 42 (the last INPUT then gives 0: see IN13).
+INTEGER ARRAY : stack(0:300)
+TYPE rec = RECORD
+  INTEGER : n
+  BYTES : b(1:4)
+ENDRECORD
+rec : r
+rec ARRAY : ra(1:3)
+ROUTINE VOID,VOID (rec WRITE) : parm(q)
+  INPUT(1,'A4',q.b)
+ENDROUTINE
+ROUTINE VOID,VOID : elem
+  INPUT(1,'A4',ra(2).b)
+  OUTPUT(1,'A',ra(2).b)
+ENDROUTINE
+ROUTINE VOID,VOID : frameptr
+  rec : lr
+  rec POINTER : lp
+  ADDR lr =: lp
+  INPUT(1,'I4',lp.n)
+  OUTPUT(1,'I6',lr.n)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  parm(r)
+  OUTPUT(1,'A',r.b)
+  elem
+  frameptr
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,17 @@
+MODULE in08
+% PLAN.md D1: INPUT into an INTEGER component of a record in the frame (line 10). Run with
+% ORACLE_INPUT=42.
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD
+  INTEGER : f, g
+ENDRECORD
+ROUTINE VOID,VOID : p
+  pair : r
+  INPUT(1,'I4',r.g)
+  OUTPUT(1,'I6',r.g)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p
+ENDROUTINE
+ENDMODULE

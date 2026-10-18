@@ -1,0 +1,13 @@
+MODULE in07
+% PLAN.md D1: INPUT into an INTEGER READ WRITE parameter (line 7). Run with ORACLE_INPUT=42.
+INTEGER ARRAY : stack(0:300)
+INTEGER : total := 5
+ROUTINE VOID,VOID (INTEGER READ WRITE) : p(v)
+  INPUT(1,'I4',v)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p(total)
+  OUTPUT(1,'I6',total)
+ENDROUTINE
+ENDMODULE
