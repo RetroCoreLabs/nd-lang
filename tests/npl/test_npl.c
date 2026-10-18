@@ -135,7 +135,7 @@ static void test_probes(void)
         CHECK(src && mac && diag, "%s: probe or golden file missing", name);
         if (!(src && mac && diag)) { free(src); free(mac); free(diag); continue; }
         memset(&r, 0, sizeof r);
-        npl_compile(src, sl, &r);
+        (void)npl_compile(src, sl, &r);  /* (void): the result is only "has errors"; the records are in the result */
         equal = r.mac_len == ml && !memcmp(r.mac, mac, ml) && r.diag_len == dl && !memcmp(r.diag, diag, dl);
         if (in_list(open_list, name)) {
             n_open++;
@@ -169,8 +169,8 @@ static void test_deterministic(void)
     npl_result a, b;
     memset(&a, 0, sizeof a);
     memset(&b, 0, sizeof b);
-    npl_compile(src, sizeof src - 1, &a);
-    npl_compile(src, sizeof src - 1, &b);
+    (void)npl_compile(src, sizeof src - 1, &a);  /* (void): the result is only "has errors"; the records are in the result */
+    (void)npl_compile(src, sizeof src - 1, &b);
     CHECK(a.mac_len == b.mac_len && !memcmp(a.mac, b.mac, a.mac_len), "two compiles of one source differ");
     npl_result_free(&a);
     npl_result_free(&b);
@@ -181,7 +181,7 @@ static void test_empty(void)
 {
     npl_result r;
     memset(&r, 0, sizeof r);
-    npl_compile("", 0, &r);
+    (void)npl_compile("", 0, &r);  /* (void): the result is only "has errors"; the records are in the result */
     CHECK(r.errors == 0, "empty source gave %d errors", r.errors);
     CHECK(r.mac_len == strlen("\n%\n)LINE\n%\n\f") && !memcmp(r.mac, "\n%\n)LINE\n%\n\f", r.mac_len), "empty source text is wrong");
     npl_result_free(&r);
@@ -245,7 +245,7 @@ static void test_tokens_and_names(void)
     }
 
     memset(&r, 0, sizeof r);
-    npl_compile(SRC, sizeof SRC - 1, &r);
+    (void)npl_compile(SRC, sizeof SRC - 1, &r);  /* (void): the result is only "has errors"; the records are in the result */
     for (size_t i = 0; i < r.nsyms; i++) {
         const npl_sym *s = &r.syms[i];
         if (s->kind == NPL_SYM_SUBR && !strcmp(s->name, "SQ")) {
@@ -293,9 +293,9 @@ static void test_options_and_records(void)
     memset(&m, 0, sizeof m);
     m.modern_messages = 1;
     m.file_name = "t.npl";
-    npl_compile(src, sizeof src - 1, &a);
-    npl_compile_ex(src, sizeof src - 1, NULL, &b);
-    npl_compile_ex(src, sizeof src - 1, &m, &c);
+    (void)npl_compile(src, sizeof src - 1, &a);  /* (void): the result is only "has errors"; the records are in the result */
+    (void)npl_compile_ex(src, sizeof src - 1, NULL, &b);
+    (void)npl_compile_ex(src, sizeof src - 1, &m, &c);
     CHECK(a.diag_len == b.diag_len && !memcmp(a.diag, b.diag, a.diag_len), "no options differs from npl_compile");
     CHECK(a.mac_len == c.mac_len && !memcmp(a.mac, c.mac, a.mac_len), "the MAC text changes with the message form");
     CHECK(a.errors == c.errors && a.ndiags == c.ndiags && a.ndiags == (size_t)a.errors, "error and record counts differ: %d %zu %zu", a.errors, a.ndiags, c.ndiags);

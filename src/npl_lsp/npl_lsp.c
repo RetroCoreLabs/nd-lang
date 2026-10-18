@@ -274,7 +274,7 @@ static void publish_diagnostics(const document *d, npl_lsp_out *o)
     memset(&r, 0, sizeof r);
     memset(&opt, 0, sizeof opt);
     opt.file_name = d->uri;
-    npl_compile_ex(d->text, d->len, &opt, &r);
+    (void)npl_compile_ex(d->text, d->len, &opt, &r);  /* (void): the result is only "has errors"; the records are in the result */
 
     sbuf_init(&b);
     sbuf_adds(&b, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/publishDiagnostics\",\"params\":{\"uri\":");
@@ -455,7 +455,7 @@ static void compile_document(const document *d, npl_result *r)
     memset(r, 0, sizeof *r);
     memset(&opt, 0, sizeof opt);
     opt.file_name = d->uri;
-    npl_compile_ex(d->text, d->len, &opt, r);
+    (void)npl_compile_ex(d->text, d->len, &opt, r);  /* (void): the result is only "has errors"; the records are in the result */
 }
 
 static int sym_order(const void *a, const void *b)
@@ -780,7 +780,7 @@ static void do_did_open(npl_lsp *s, const json_value *params, npl_lsp_out *o)
         log_error(o, SERVER_NAME ": textDocument/didOpen without textDocument.uri or textDocument.text was ignored");
         return;
     }
-    json_integer(json_get(td, "version"), &version);
+    (void)json_integer(json_get(td, "version"), &version);  /* (void): no version number leaves `version` at 0 */
     d = set_document(s, uri, text->string, text->string_len, version);
     if (d == NULL) { log_error(o, SERVER_NAME ": out of memory while opening a document"); return; }
     publish_diagnostics(d, o);
@@ -819,7 +819,7 @@ static void do_did_change(npl_lsp *s, const json_value *params, npl_lsp_out *o)
     if (whole == NULL) {
         return;                  /* an empty list: nothing changed */
     }
-    json_integer(json_get(td, "version"), &version);
+    (void)json_integer(json_get(td, "version"), &version);  /* (void): no version number leaves `version` at 0 */
     d = set_document(s, uri, whole->string, whole->string_len, version);
     if (d == NULL) { log_error(o, SERVER_NAME ": out of memory while changing a document"); return; }
     publish_diagnostics(d, o);
