@@ -58,11 +58,14 @@ if (!fs.existsSync(program)) {
     process.exit(1);
 }
 
-// Does the program answer as the editor mode needs? npl --grammar prints the words of the language as JSON.
-const probe = spawnSync(program, ['--grammar'], { encoding: 'utf8' });
-if (probe.status !== 0 || !probe.stdout.includes('"language": "npl"')) {
-    console.error('package.js: ' + program + ' does not answer npl --grammar');
-    process.exit(1);
+// Does the program answer as the editor mode needs? npl --grammar prints the words of the language as JSON. (A program for
+// another platform cannot be run here, so it is not asked.)
+if (target === process.platform + '-' + process.arch) {
+    const probe = spawnSync(program, ['--grammar'], { encoding: 'utf8' });
+    if (probe.status !== 0 || !probe.stdout.includes('"language": "npl"')) {
+        console.error('package.js: ' + program + ' does not answer npl --grammar');
+        process.exit(1);
+    }
 }
 
 const bin = path.join(extension, 'bin');

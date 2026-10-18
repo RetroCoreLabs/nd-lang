@@ -1,6 +1,6 @@
 # Plan: NPL compiler complete, a working VS Code extension, the MAC assembler in this repository
 
-**Next:** phase 2, the table refactor (phase 1 is done: every probe, every U unit but U38 and every J unit equal).
+**Next:** phase 4b (commands and tasks in the extension). Phases 1 to 4 are done except the items listed in them; phase 2 waits for the owner (phase 7c).
 The handoff of 2026-10-15 is `docs/npl/handoff-2026-10-15.md`.
 
 This file holds outstanding work only. A finished todo is deleted; its facts go into `docs/npl/*.md` or `docs/mac-c-move-plan.md`.
@@ -45,48 +45,34 @@ probe. Nothing is implemented from the manual alone (`copy-the-real-compiler` ru
 
 ## Phase 2: table refactor of `src/npl` (owner, 2026-10-14)
 
-- [ ] Each stage in `docs/npl/plan.md` phase 7b (`COL_*`, `MEM_MN`, `OPND_FORM`, `ERR`, `JUMP_FORM`, `REL_FORM`, `CONST_LOAD`,
-      `STMT_TABLE`, register widths and shifts) becomes a table; after each stage all probes and every unit in `MATCH` are byte-equal.
-- [ ] Decide with the owner whether the per-construct parsing rules (about 100 `measured:` branches) get a grammar table (phase 7c).
+The eight table stages of `docs/npl/plan.md` phase 7b are in (checked 2026-10-18: `COL_*`, `MEM_MN`, `OPND_FORM`, `ERR`, `JUMP_FORM`,
+`REL_FORM`, `CONST_LOAD`, `STMT_TABLE`, the register widths and `SHIFT_MN` are tables in `npl.c`, `expr.inc` and `stmt.inc`).
+
+- [ ] Decide with the owner whether the per-construct parsing rules (about 130 `measured:` branches) get a grammar table (phase 7c). Asked
+      at the end of the 2026-10-18 session.
 - Gate: the same numbers as phase 1 after every stage.
 
 ## Phase 3: the language server does what an editor needs
 
-Today `npl --lsp` publishes diagnostics and nothing else. Each feature gets its unit tests in `tests/npl/test_lsp.c` (strings in,
-JSON out, no process), and each uses the compiler's own tables, never a second parser.
+Done 2026-10-18 (tests in `tests/npl/test_lsp.c`, `tests/npl/test_npl.c` and `vscode-npl/tests`): the compiler exports the names it
+entered (`npl_sym`, `npl --lsp` answers `documentSymbol`, `definition`, `hover`, `completion` from them; about 25 ms for a 5000 line unit), the
+colouring of every probe is compared with `npl --tokens`, the modern message form is in the extension README.
 
-- [ ] Colour every probe and unit with the grammar and compare with the compiler's own token classes (`npl --grammar` and the
-      generated word rules are done: test `npl_grammar`, `vscode-npl/scripts/gen-grammar.js`).
 - [ ] A colouring grammar for MAC text generated from `mac --grammar` (done: `mac --grammar`, the `)` commands as one dispatch
-      table, test [20] in `mac_unit`; the whole TSS build with the table: 53 of 53 files equal to the old if-chain).
-- [ ] `textDocument/documentSymbol`: `SUBR` names, labels, `DISP`/`BASE` names, globals; gives the outline and breadcrumbs.
-- [ ] `textDocument/definition`: a label, a `SUBR` name or a variable goes to its declaration; names cut to five characters the way
-      the compiler cuts them, so `INTEGER` and `INTEG` are one name.
-- [ ] `textDocument/hover`: the declaration line, the five-character name the compiler uses, and for a MAC word the note that it is
-      one (the `macwords.inc` table).
-- [ ] `textDocument/completion`: statement words, the declared names in scope, the registers.
-- [ ] Large files: the 44 units (up to several thousand lines) in under a second per change; measured with the unit sources.
-- [ ] The modern message form (`--messages=modern`, gcc shape) is documented in the extension README for make-style use.
-- Gate: `npl_lsp_unit` covers every method the server answers; each method is tried on one unit source in the test.
+      table, test [20] in `mac_unit`; the whole TSS build with the table: 53 of 53 files equal to the old if-chain). Left: write
+      the generator (like `vscode-npl/scripts/gen-grammar.js`) and the `.mac` language of the extension.
 
 ## Phase 4: the VS Code extension works out of the box
 
-"Works" means: install the `.vsix`, open an `.npl` file, see colouring and the compiler's diagnostics, with no PATH work. Today the
-server is not inside the package and is not on the PATH, so an installed extension gives colouring only.
+`vscode-npl` 0.2.0 (2026-10-18): the package carries `bin/<platform>/npl`, `npl.serverPath` is empty by default, `scripts/package.js` builds with
+CMake and runs `vsce package --target`, `CHANGELOG.md`, `npm test` (headless, 201 checks). Packages made here: `win32-x64` and
+`linux-x64` (the Linux program is built in WSL and is dynamically linked to glibc).
 
-- [ ] Ship the server inside the extension: `bin/<platform>/npl[.exe]`, one `.vsix` per platform (`vsce package --target
-      win32-x64`, `linux-x64`), `npl.serverPath` default empty meaning "the bundled one", a set value wins. Needs phase 0 for the
-      Windows binary.
-- [ ] A build script in `vscode-npl/` that builds the server (CMake Release) and packages; the README says exactly that.
-- [ ] Extension tests with `@vscode/test-electron`, headless: open a probe file, wait for `publishDiagnostics`, compare the codes and
-      ranges with the compiler's JSON form; one test per feature of phase 3 as it lands. These run from `npm test`, never on the
-      owner's open editor.
-- [ ] Grammar tests: tokenise every probe and every unit with `vscode-tmgrammar-test` snapshots, so a grammar change is seen.
-- [ ] The grammar: check the five-character word rule against `macwords.inc` and the statement words of the compiler so the
-      colouring and the compiler agree on what is a word.
-- [ ] Version `0.2.0`, a `CHANGELOG.md`, the `.vsix` attached to a nd-lang release once the repository is public.
-- Gate: on this machine, `code --install-extension` of the packaged `.vsix`, open `tests/npl/probes/Y237*.npl`, the diagnostics the
-  test expects show in the Problems view (the owner looks; nothing drives his editor). `npm test` passes headless.
+- [ ] `darwin-arm64` (and `darwin-x64`, `linux-arm64`) packages: the program must be built on those machines (`--npl`).
+- [ ] Attach the `.vsix` files to an nd-lang release once the repository is public.
+- Gate: on this machine `code --install-extension` of the packaged `.vsix`, open `tests/npl/probes/Y237*.npl`, the diagnostics the
+  test expects show in the Problems view (the owner looks; nothing drives his editor). Not done: it changes the extensions in his VS Code.
+  Tests with `@vscode/test-electron` were not written: they start a VS Code window; the headless tests above start none.
 
 ## Phase 4b: compile, assemble and run from the editor (owner 2026-10-15: part of "working")
 
