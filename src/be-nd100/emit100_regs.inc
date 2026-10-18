@@ -966,7 +966,8 @@ typedef struct
      * (pool_note_removed): the skip in front of a jump on A that turned out short, and a
      * word of a jump that turned out short. */
     int64_t *removed;
-    size_t nremoved, capremoved;
+    size_t nremoved;
+    size_t capremoved;
     int oom; /* 1: memory ran short while this pass ran; pool_first refuses the unit */
 } pass1;
 
