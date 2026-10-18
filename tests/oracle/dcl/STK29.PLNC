@@ -1,0 +1,8 @@
+MODULE stk29
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+monitor_call + 1 =: n
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,8 @@
+MODULE stl18
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+bit_size(n) =: n
+ENDROUTINE
+ENDMODULE

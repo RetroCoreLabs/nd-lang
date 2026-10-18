@@ -519,6 +519,21 @@ produced an object; whether the two differ by the place (main program there, rou
 compares are `IF >>` and `IF <<=`. The manual (RM 7146 on) says nothing about it. Not run with a limit above the variable's
 range. Probe `be/FX02`. **Ours:** the same code since 2026-10-18.
 
+### 4.14 A set whose range starts at 1 is a set whose range starts at 0 (both compilers' front end, ND-500 code)
+`TYPE s = INTEGER RANGE (1:20) SET` is taken with no message and everything is done as for `(0:20)`: 4 bytes (`(1:32)` is 8), the
+value v is bit v from the top, the value 0 is a member that can be put in (`s (0, 21)` is taken with no message and sets bits 0 and
+21), `NOT` turns all 32 bits (the value 0 and every value past 20 come out as members) with no mask, and `ABS` is the number of bits
+the set has room for (32 for `(1:20)`, 64 for `(1:32)`). The object of a program with the range from 1 is the object of the same
+program with the range from 0, except the start value. The manual gives the first member as 1 and no room for 0. Probes
+`dcl/SL01` to `SL12` against `SM01`, `SM07`, `SM08`; `docs/measurements/set-from-one-2026-10-19.md`. **Ours:** the same since
+2026-10-19.
+
+### 4.15 A text in the index list of a name that is no array adds a warning with an internal name (PLANC-500 G only)
+`k(1,'I4',n)`, `k('A')`, `output(1,'I4')` and `input(1,'I4',n)` with `k` an INTEGER (declared again as OUTPUT or INPUT, or not) give
+the warning `ILLEGAL DATA TYPE "*ELSTR"` and then the error `ILLEGAL DATA TYPE`. PLANC-100 F gives the error alone. `*ELSTR` is a name
+inside the compiler. Without a text in the list (`k(1,2,3)`, `output(n)`) there is no warning on either. Probes `dcl/STP01` to `STP10`,
+`STD07`, `STD11`. **Ours:** the same since 2026-10-19.
+
 ---
 
 ## Looked at and left out

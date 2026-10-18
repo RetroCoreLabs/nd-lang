@@ -1,0 +1,8 @@
+MODULE stp05
+INTEGER ARRAY : stack(0:300)
+INTEGER : output, n
+PROGRAM : main
+INISTACK stack
+output(1,2,3)
+ENDROUTINE
+ENDMODULE

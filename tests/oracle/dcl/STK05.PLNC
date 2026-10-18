@@ -1,0 +1,8 @@
+MODULE stk05
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+in + 1 =: n
+ENDROUTINE
+ENDMODULE

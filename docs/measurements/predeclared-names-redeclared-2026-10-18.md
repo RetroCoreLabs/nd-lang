@@ -16,7 +16,8 @@ built).
 | keeps its old meaning | SIZE, NEW, ADDR, IND, BIT_SIZE, BIT_POSITION, MININDEX, MAXINDEX, CONVERT, FORCE, INSERT, APPEND, REMOVE | exactly what the word does when it is not declared (STG01-STG13 against STE13-STE16, STE37-STE44, STF01-STF10, STF15-STF18, STF25-STF30) |
 | becomes the program's variable | ABS, NOT, SHIFT, PRED, SUCC, DISPOSE, OPEN, CLOSE, BIT, FILESIZE, BLOCKSIZE, MONITOR_CALL, INPUT, IN, AND, OR, XOR, OUTPUT, MOD | stores and reads are silent; `w(n)` is ILLEGAL DATA TYPE as for any non-array |
 
-Not measured: INISTACK declared. Why these 13 words and not the others is not known (the flag of
+INISTACK declared was measured on 2026-10-19: it keeps its meaning too (`set-from-one-2026-10-19.md`
+section 2), so the first group is 14 words. Why these 13 words and not the others is not known (the flag of
 the entry in the real compiler is not read).
 
 Built (`declare_how`, `keeps_meaning`, `store_operand` in `src/fe/parse.c`):

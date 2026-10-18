@@ -1,0 +1,8 @@
+MODULE sti11
+INTEGER ARRAY : stack(0:300)
+INTEGER : inistack, n
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I4',inistack)
+ENDROUTINE
+ENDMODULE
