@@ -329,12 +329,15 @@ uint32_t planc_routine_address(planc_routine *routine)
     }
     if (nroutines == routine_room)
     {
-        routine_room = routine_room ? routine_room * 2u : 32u;
-        routines = realloc(routines, routine_room * sizeof *routines);
-        if (!routines)
+        uint32_t room = routine_room ? routine_room * 2u : 32u;
+        planc_routine **grown = realloc(routines, room * sizeof *routines);
+
+        if (!grown)
         {
             planc_stop("no memory for the table of routine addresses");
         }
+        routines = grown;
+        routine_room = room;
     }
     routines[nroutines] = routine;
     return ROUTINE_BASE + 4u * nroutines++;

@@ -67,14 +67,25 @@ static int same(const char *want)
     return strcmp(seen, want) == 0;
 }
 
+/* Appends `s` to the text in `to`, which has room for `room` bytes; the result ends in 0. */
+static void put(char *to, size_t room, const char *s)
+{
+    size_t used = strlen(to);
+
+    if (used < room)
+    {
+        snprintf(to + used, room - used, "%s", s);
+    }
+}
+
 /* a string that ends where the tests of this file want: `n` copies of `s` */
-static void repeat(char *to, const char *s, int n)
+static void repeat(char *to, size_t room, const char *s, int n)
 {
     int i;
     to[0] = 0;
     for (i = 0; i < n; i++)
     {
-        strcat(to, s);
+        put(to, room, s);
     }
 }
 
@@ -158,19 +169,19 @@ static void test_frame(void)
     planc_st4(PARAM(3), 80u);
     bytes_param(4, "SPACE-FILL", DATA);
     call(planc_p_FRAME);
-    strcpy(want, "\033[1;1H\016l\017");
-    repeat(part, "\016q\017", 78);
-    strcat(want, part);
-    strcat(want, "\016k\017\033[24;1H\016m\017");
-    strcat(want, part);
-    strcat(want, "\016j\017");
+    snprintf(want, sizeof want, "%s", "\033[1;1H\016l\017");
+    repeat(part, sizeof part, "\016q\017", 78);
+    put(want, sizeof want, part);
+    put(want, sizeof want, "\016k\017\033[24;1H\016m\017");
+    put(want, sizeof want, part);
+    put(want, sizeof want, "\016j\017");
     for (y = 2; y <= 23; y++)
     {
-        sprintf(row, "\033[%d;1H\016x\017", y);
-        strcat(want, row);
-        repeat(part, " ", 78);
-        strcat(want, part);
-        strcat(want, "\016x\017");
+        snprintf(row, sizeof row, "\033[%d;1H\016x\017", y);
+        put(want, sizeof want, row);
+        repeat(part, sizeof part, " ", 78);
+        put(want, sizeof want, part);
+        put(want, sizeof want, "\016x\017");
     }
     CHECK(same(want));
 }
@@ -182,9 +193,9 @@ static void test_bar_and_text(void)
     forget();
     four(3u, 2u, 1u, 78u);
     call(planc_p_FULLBAR);
-    repeat(part, "-", 78);
-    strcpy(want, "\033[3;2H");
-    strcat(want, part);
+    repeat(part, sizeof part, "-", 78);
+    snprintf(want, sizeof want, "%s", "\033[3;2H");
+    put(want, sizeof want, part);
     CHECK(same(want));
 
     /* intdis(2,26,4,0,''): right aligned in 4 */
@@ -221,9 +232,9 @@ static void test_bar_and_text(void)
     forget();
     four(2u, 2u, 2u, 79u);
     call(planc_p_VTCREC);
-    repeat(part, " ", 78);
-    strcpy(want, "\033[2;2H");
-    strcat(want, part);
+    repeat(part, sizeof part, " ", 78);
+    snprintf(want, sizeof want, "%s", "\033[2;2H");
+    put(want, sizeof want, part);
     CHECK(same(want));
     forget();
     planc_st4(PARAM(0), 22u);
@@ -248,19 +259,19 @@ static void test_viewport(void)
     planc_st4(PARAM(3), 31u);
     bytes_param(4, "SPACE-FILL", DATA);
     call(planc_p_FRAME);
-    strcpy(want, "\033[9;25H\016l\017");
-    repeat(part, "\016q\017", 29);
-    strcat(want, part);
-    strcat(want, "\016k\017\033[15;25H\016m\017");
-    strcat(want, part);
-    strcat(want, "\016j\017");
+    snprintf(want, sizeof want, "%s", "\033[9;25H\016l\017");
+    repeat(part, sizeof part, "\016q\017", 29);
+    put(want, sizeof want, part);
+    put(want, sizeof want, "\016k\017\033[15;25H\016m\017");
+    put(want, sizeof want, part);
+    put(want, sizeof want, "\016j\017");
     for (y = 10; y <= 14; y++)
     {
-        sprintf(row, "\033[%d;25H\016x\017", y);
-        strcat(want, row);
-        repeat(part, " ", 29);
-        strcat(want, part);
-        strcat(want, "\016x\017");
+        snprintf(row, sizeof row, "\033[%d;25H\016x\017", y);
+        put(want, sizeof want, row);
+        repeat(part, sizeof part, " ", 29);
+        put(want, sizeof want, part);
+        put(want, sizeof want, "\016x\017");
     }
     CHECK(same(want));
 

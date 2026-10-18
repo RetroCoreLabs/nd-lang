@@ -5,6 +5,7 @@
 #include "xmsg_kernel.h"
 
 #include <ctype.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -200,7 +201,7 @@ int xmk_open_port(xmk *k, uint32_t task, int kind, const char *name, size_t name
     p->used = 1;
     p->task = task;
     p->kind = kind;
-    strcpy(p->name, upper);
+    snprintf(p->name, sizeof p->name, "%s", upper);
     p->seats_free = kind == XW_PORT_CONNECTION ? seats : 0u;
     p->magic = make_magic(k, (uint32_t)i);
     *port = (uint32_t)i;

@@ -151,7 +151,7 @@ static void long_header_line_is_refused(void)
         return;
     }
     memset(text, 'x', LONG);
-    strcpy(text + LONG, "\r\n\r\nContent-Length: 1\r\n\r\n7");
+    snprintf(text + LONG, 64, "%s", "\r\n\r\nContent-Length: 1\r\n\r\n7");
     start(&in, text);
     CHECK_INT(lsp_read_frame(read_memory, &in, &body, &len, &error), LSP_FRAME_BAD);
     CHECK_STR(error, "a header line is too long");

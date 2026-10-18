@@ -76,8 +76,7 @@ static char stopped[400];
 
 static void on_stop(const char *why)
 {
-    strncpy(stopped, why, sizeof stopped - 1);
-    stopped[sizeof stopped - 1] = 0;
+    snprintf(stopped, sizeof stopped, "%s", why);
     longjmp(back, 1);
 }
 

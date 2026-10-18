@@ -181,10 +181,23 @@ static void add(tokens *t, const char *bytes, int length)
 {
     if (t->count == t->room)
     {
-        t->room = t->room ? t->room * 2 : 512;
-        t->list = (token *)realloc(t->list, (size_t)t->room * sizeof(token));
+        int room = t->room ? t->room * 2 : 512;
+        token *grown = (token *)realloc(t->list, (size_t)room * sizeof(token));
+
+        if (grown == NULL)
+        {
+            fprintf(stderr, "e2e_chat_host: out of memory\n");
+            exit(2);
+        }
+        t->list = grown;
+        t->room = room;
     }
     t->list[t->count].bytes = (char *)malloc((size_t)length + 1);
+    if (t->list[t->count].bytes == NULL)
+    {
+        fprintf(stderr, "e2e_chat_host: out of memory\n");
+        exit(2);
+    }
     memcpy(t->list[t->count].bytes, bytes, (size_t)length);
     t->list[t->count].bytes[length] = 0;
     t->list[t->count].length = length;
@@ -282,7 +295,8 @@ static void normalize(token *t)
     int i;
     if (t->length == 11 && t->bytes[2] == ' ' && t->bytes[5] == ' ' && t->bytes[8] == ':')
     {
-        strcpy(t->bytes, "<date>"), t->length = 6;
+        memcpy(t->bytes, "<date>", 7); /* 6 bytes and the 0; the buffer has room for 12 */
+        t->length = 6;
     }
     else if (t->length >= 7 && t->bytes[2] == ':' && t->bytes[5] == ' ' && t->bytes[6] == ' ')
     {
@@ -397,7 +411,13 @@ static void test_pair(void)
             const char *p = strstr(text, "port ");
             if (p)
             {
-                port = atoi(p + 5);
+                char *port_end;
+                long value = strtol(p + 5, &port_end, 10);
+
+                if (port_end != p + 5)
+                {
+                    port = (int)value;
+                }
             }
             free(text);
         }
