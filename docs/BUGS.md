@@ -3672,11 +3672,14 @@ component's, the first byte that starts at or behind the component's first bit: 
 K = offset of the pack word + ceil(s / 8), s the first bit counted from the top of the pack word
 (`real-compiler-faults.md` 2.23). 31 one-bit positions (`PKM10`) and six widths (`PKM11`) fit. Not in `e2e_host`: the
 host program cannot pass such an address.
-**Refused by name, found by the same probes:** a component as the NUMBER of the call (`PKM09`: the real compiler
-passes `IND(B.24B)` as the number, the front end stops at "MONITOR_CALL with a number that is neither a constant nor an
-INTEGER data-element"); an element of a `BOOLEAN ARRAY PACKED` (`PKM03`: PLANC-500 G itself ends with
+**Also built (2026-10-19, `docs/measurements/nd500-d9b-d13b-2026-10-19.md`):** a component as the NUMBER of the call
+(`PKM09`: `BY2 LADDR R.1B; W2 =: B.24B`, then `IND(B.24B)` as the number in the CALL), and a component of an element
+whose index is worked out (`PKM12` `va(n+1).pc`, `PKM13` `va(n).pc`: the index takes its register first, then the
+address register). Objects and whole domains equal to the real ones.
+**Refused by name:** an element of a `BOOLEAN ARRAY PACKED` (`PKM03`: PLANC-500 G itself ends with
 `ND 500 TRAP NO. 00000007633B` twice and no summary line, so there is no object to copy; the probe has its `.diag`
-and no golden object, and is not in MANIFEST); a component of an element whose index is worked out (not measured).
+and no golden object, and is not in MANIFEST). Other widths of a component as the NUMBER, and a component as the
+number of an element whose index is worked out, were not measured.
 
 ### PD6 - A relation between sets of which one side is worked out first: the words of the operands (OPEN, found 2026-10-18 by PLAN.md D12)
 

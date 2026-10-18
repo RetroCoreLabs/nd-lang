@@ -105,7 +105,7 @@ Exit gate: nothing refused by name that a real program can reach.
 |---|---|---|
 | D5 | Records compared as a whole (built: module, frame, pointer of the module, parameters, elements; `docs/measurements/nd500-d-items-2026-10-18.md`): a pointer that lies in the frame, a record inside a record, an element with a data-element index beside `><` | probes matching or refused by name |
 | D4 | The other inline assembly forms on the ND-500 and the ND-100 (the list in `BUGS.md` A1: conditional jumps, SKP, shifts, IOX, MON, expressions, `,B` and JPL behind a name, a bare `$*`); the message `OPERATION NOT RECOGNIZED` (`ASM4`) | the same |
-| D9b | A component of some bits as the NUMBER of a MONITOR_CALL (PKM09, refused), an element of a BOOLEAN ARRAY PACKED there (PKM03: the real compiler traps), an element with a worked-out index (BUGS.md PD5) | measure the first; the second has no object to copy |
+| D9b | An element of a BOOLEAN ARRAY PACKED as a MONITOR_CALL parameter (PKM03: the real compiler traps, `BUGS.md` PD5) | no object to copy; stays refused by name |
 | D8 | Rows of bits in a record (`PKU10`, `PKU11`) and `= other` over a row of bits (`PKA01`): measure | measurement written; build after Q3 |
 | D13b | C7: a jump back over more than 32768 bytes (probes MJ03, MJ05, MJ06 kept, refused by name; nd500-as writes another opcode or faults) | a raw form in the text or a fixed nd500-as; then probes matching |
 | D17 | Re-check every open A, B, C entry of `BUGS.md` against today's tree | each closed or still proven open |

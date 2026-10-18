@@ -6231,32 +6231,39 @@ static void std_arg(emitter *em, const ir_arg *a, char *src, size_t cap, value *
              *   va(W4); BY3 LADDR R.1B).
              * A REAL-COMPILER FAULT, copied (docs/real-compiler-faults.md 2.23): the
              *   monitor reads the byte at that address, which is not where the bits are.
-             * Limit: an element whose index is worked out was not measured and stops the
-             *   compile by name. A row of bits (BITELEM) is refused in the front end.
+             * An element whose index is worked out (probes PKM12 n + 1, PKM13 n): the same
+             *   address, the index register is taken first. A row of bits (BITELEM) is
+             *   refused in the front end.
              */
             ir_expr pw = *x->a;
             char sa[96];
             int top = 32 - (int)x->value - (int)x->lo;
             pw.value += (top + 7) / 8;
             if (pw.kind == IRX_AT && is_rladdr(pw.a) && pw.a->a->kind == IRX_ELEM &&
-                !(pw.a->a->b->kind == IRX_CONST || pw.a->a->b->kind == IRX_VAR ||
-                  (pw.a->a->b->kind == IRX_LOCAL && pw.a->a->b->shape == 0)))
+                pw.a->a->b->kind != IRX_CONST)
             {
-                limit_hit("a component of some bits of an element whose index is worked out as "
-                          "a MONITOR_CALL parameter (not measured)");
-            }
-            r = giveout(em);
-            rm_of(em)->busy[r] = 1;
-            if (pw.kind == IRX_VAR)
-            {
-                base_record(em, pw.var);
-                snprintf(sa, sizeof sa, "r.%" PRId64, (int64_t)pw.value);
+                /* an index that is worked out takes its register BEFORE the one of the
+                 * address (probes PKM12, PKM13: W3 := n + 1; W3 * 2B; BY RLADDR va(W3);
+                 * BY4 LADDR R.1B); a constant index takes the address register first
+                 * (PKM07: W4 := 4B; BY RLADDR va(W4); BY3 LADDR R.1B) */
+                asm_place(em, &pw, NULL, sa, sizeof sa);
+                r = giveout(em);
             }
             else
             {
-                asm_place(em, &pw, NULL, sa, sizeof sa);
+                r = giveout(em);
+                rm_of(em)->busy[r] = 1;
+                if (pw.kind == IRX_VAR)
+                {
+                    base_record(em, pw.var);
+                    snprintf(sa, sizeof sa, "r.%" PRId64, (int64_t)pw.value);
+                }
+                else
+                {
+                    asm_place(em, &pw, NULL, sa, sizeof sa);
+                }
+                rm_of(em)->busy[r] = 0;
             }
-            rm_of(em)->busy[r] = 0;
             out(em, "        %s laddr %s\n", regname((int)x->size, r, rn, sizeof rn), sa);
             t = temp_take(em, 4);
             out(em, "        w%d =: b.%d\n", r - E_W1 + 1, t);
@@ -6453,7 +6460,9 @@ static void val_std_call(emitter *em, const ir_expr *e, value *res)
 static int mon_call_plain(const ir_expr *e)
 {
     int i;
-    if (!e->a || e->nargs > 64 || !(e->a->kind == IRX_CONST || is_operand(e->a, 4)))
+    if (!e->a || e->nargs > 64 ||
+        !(e->a->kind == IRX_CONST || is_operand(e->a, 4) ||
+          (e->a->kind == IRX_BITFIELD && plain_expr(e->a))))
     {
         return 0;
     }
@@ -6504,6 +6513,19 @@ static void val_mon_call(emitter *em, const ir_expr *e)
         t = temp_take(em, 4);
         out(em, "        w move $%" PRId64 ",b.%d\n", (int64_t)e->a->value, t);
         snprintf(src, sizeof src, "b.%d", t);
+    }
+    else if (e->a->kind == IRX_BITFIELD)
+    {
+        /* a component of some bits as the NUMBER: its address goes into the first word of
+         * the block (B.24B) and the call passes IND(B.24B), the way a parameter of this
+         * kind goes (probe PKM09: BY2 LADDR R.1B; W2 =: B.24B; .. CALL #MON_P,3B,IND(B.24B),..) */
+        ir_arg na;
+        value nv;
+        memset(&na, 0, sizeof na);
+        na.mode = IRA_REF;
+        na.e = e->a;
+        na.size = e->a->size;
+        std_arg(em, &na, src, sizeof src, &nv, NULL);
     }
     else
     {
