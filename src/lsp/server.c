@@ -288,7 +288,7 @@ static char *uri_to_path(const char *uri)
     {
         if (p[0] == '%' && hex_digit(p[1]) >= 0 && hex_digit(p[2]) >= 0)
         {
-            path[n++] = (char)(hex_digit(p[1]) * 16 + hex_digit(p[2]));
+            path[n++] = (char)((hex_digit(p[1]) * 16) + hex_digit(p[2]));
             p += 3;
         }
         else

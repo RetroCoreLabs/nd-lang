@@ -148,7 +148,7 @@ static void grow(cg *g, const char *s, size_t n)
     if (g->len + n + 1 > g->cap)
     {
         size_t want = (g->len + n + 1) * 2;
-        char  *bigger = (char *)realloc(g->text, want);
+        char *bigger = (char *)realloc(g->text, want);
         if (!bigger)
         {
             /* the text so far stays where it is; c_emit throws it away because `why` is set */
@@ -347,7 +347,7 @@ static void fact_keep_c(cg *g, const ir_expr *e, const char *value)
  * comment on the struct above. */
 static int push_ftemp(cg *g)
 {
-    int at = (int)g->ftemp_base + 4 * (g->ftemp_floor + g->ftemps++);
+    int at = (int)g->ftemp_base + (4 * (g->ftemp_floor + g->ftemps++));
     if (g->ftemp_floor + g->ftemps > g->max_ftemps)
     {
         g->max_ftemps = g->ftemp_floor + g->ftemps;
@@ -1530,7 +1530,7 @@ static void store_call_operands(cg *g, const txt *ops, int count)
     out(g, "    planc_st4(R + 16u, %du);\n", count);
     for (i = 0; i < count; i++)
     {
-        out(g, "    planc_st4(R + %du, %s);\n", 20 + 4 * i, ops[i].s);
+        out(g, "    planc_st4(R + %du, %s);\n", 20 + (4 * i), ops[i].s);
     }
 }
 
@@ -1561,7 +1561,7 @@ static void store_call_operands(cg *g, const txt *ops, int count)
  * worked out in less than a word. */
 static void gen_mon_call(cg *g, const ir_expr *e)
 {
-    txt ops[3 * MAX_ARGS + 1];
+    txt ops[(3 * MAX_ARGS) + 1];
     int taken = 0, count = 0, i, t;
 
     if (e->nargs > MAX_ARGS)
@@ -1602,7 +1602,7 @@ static void gen_mon_call(cg *g, const ir_expr *e)
             for (j = 0; j < 3; j++)
             { /* IND(B.t): the word itself is the address */
                 ops[count] = new_temp(g);
-                out(g, "    %s = planc_ld4(B + %du);\n", ops[count].s, t + 4 * j);
+                out(g, "    %s = planc_ld4(B + %du);\n", ops[count].s, t + (4 * j));
                 count++;
             }
         }
@@ -2043,8 +2043,8 @@ static void put_body(cg *g, const char *body)
             /* the line is the byte 1, a label number and a newline (written at the
              * out(g, "\001%d\n") call); a line without digits names no label */
             char *num_end = NULL;
-            long  num = strtol(p + 1, &num_end, 10);
-            int   id = (num_end != p + 1 && num >= 0 && num <= INT_MAX) ? (int)num : -1;
+            long num = strtol(p + 1, &num_end, 10);
+            int id = (num_end != p + 1 && num >= 0 && num <= INT_MAX) ? (int)num : -1;
             if (id >= 0 && (size_t)id < g->label_cap && g->label_used[id])
             {
                 out(g, "J%d:;\n", id);
@@ -2092,7 +2092,7 @@ static void emit_routine(cg *g, const ir_routine *rt)
         refuse(g, "out of memory");
         return;
     }
-    demand = g->ftemp_base + 4u * (uint32_t)g->max_ftemps;
+    demand = g->ftemp_base + (4u * (uint32_t)g->max_ftemps);
 
     fn_name(g, rt, name, sizeof name);
     out(g, "\n/* %s %s (line %lu) */\n", rt->is_main ? "PROGRAM" : "ROUTINE", rt->name,

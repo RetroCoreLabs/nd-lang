@@ -79,10 +79,10 @@ uint8_t *aout2brf(const uint8_t *obj, size_t len, size_t *out_len, char *why, si
         FAIL("the object has a zero page (%u words)", nzp);
     }
     text_at = AOUT16_HEADER_BYTES;
-    rel_at = text_at + (size_t)AOUT16_WORD_BYTES * ntext;
-    sym_at = rel_at + (size_t)AOUT16_WORD_BYTES * ntext;
+    rel_at = text_at + ((size_t)AOUT16_WORD_BYTES * ntext);
+    sym_at = rel_at + ((size_t)AOUT16_WORD_BYTES * ntext);
     nsyms = nsymwords / AOUT16_SYMBOL_WORDS; /* 8 bytes = 4 words each */
-    str_at = sym_at + (size_t)AOUT16_SYMBOL_BYTES * nsyms;
+    str_at = sym_at + ((size_t)AOUT16_SYMBOL_BYTES * nsyms);
     if (str_at + AOUT16_STRING_FIRST_NAME > len)
     {
         FAIL("the object file is shorter than its header says");
@@ -102,7 +102,7 @@ uint8_t *aout2brf(const uint8_t *obj, size_t len, size_t *out_len, char *why, si
     }
     for (i = 0; i < nsyms; i++)
     {
-        const uint8_t *e = obj + sym_at + (size_t)AOUT16_SYMBOL_BYTES * i;
+        const uint8_t *e = obj + sym_at + ((size_t)AOUT16_SYMBOL_BYTES * i);
         unsigned long strx = rd32(e + AOUT16_SYM_STRX);
         if (strx < AOUT16_STRING_FIRST_NAME || strx >= str_len)
         {
@@ -213,8 +213,8 @@ uint8_t *aout2brf(const uint8_t *obj, size_t len, size_t *out_len, char *why, si
             break;
         }
 
-        word = rd16(obj + text_at + (size_t)AOUT16_WORD_BYTES * i);
-        rel = rd16(obj + rel_at + (size_t)AOUT16_WORD_BYTES * i);
+        word = rd16(obj + text_at + ((size_t)AOUT16_WORD_BYTES * i));
+        rel = rd16(obj + rel_at + ((size_t)AOUT16_WORD_BYTES * i));
         kind = rel & AOUT16_REL_MASK;
         if (rel == 0 || (rel & AOUT16_REL_8))
         {

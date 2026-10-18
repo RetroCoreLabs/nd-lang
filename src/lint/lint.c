@@ -315,7 +315,7 @@ static int text_field(const planc_token *k, char *side, unsigned long *width)
         {
             return 0;
         }
-        w = w * 10 + (unsigned long)(s[i] - '0');
+        w = (w * 10) + (unsigned long)(s[i] - '0');
     }
     *width = w;
     return 1;

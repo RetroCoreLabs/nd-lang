@@ -51,7 +51,7 @@ int main(int argc, char **argv)
     brf_reader_init(&r, data, len);
     for (rc = brf_next(&r, &rec); rc == 1; rc = brf_next(&r, &rec))
     {
-        size_t n, need = 256 + 8 * rec.nwords;
+        size_t n, need = 256 + (8 * rec.nwords);
         count[rec.control]++;
         /* a line holds every word of its group: a group of 12968 words (an array of the chat
          * user interface, one LNF group) is 90 KB of text, and a fixed line cut it off
@@ -86,7 +86,7 @@ int main(int argc, char **argv)
         for (i = 0; i < rec.nwords && n + 16 < lcap; i++)
         {
             n += (size_t)snprintf(line + n, lcap - n, " %06o",
-                                  (rec.words[2 * i] << 8) | rec.words[2 * i + 1]);
+                                  (rec.words[2 * i] << 8) | rec.words[(2 * i) + 1]);
         }
         if (rec.control == BRF_END)
         {

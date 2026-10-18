@@ -555,7 +555,7 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
             brf_word *w = &img->words[at + i];
             if (rec.control == BRF_LNF)
             {
-                w->value = (uint16_t)((rec.words[2 * i] << 8) | rec.words[2 * i + 1]);
+                w->value = (uint16_t)((rec.words[2 * i] << 8) | rec.words[(2 * i) + 1]);
             }
             else if (rec.control == BRF_LF)
             {

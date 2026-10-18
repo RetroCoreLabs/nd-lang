@@ -313,7 +313,7 @@ static long read_hex4(reader *r)
         {
             return -1;
         }
-        v = v * 16 + d;
+        v = (v * 16) + d;
     }
     r->pos += 4;
     return v;
