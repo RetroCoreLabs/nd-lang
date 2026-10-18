@@ -179,8 +179,7 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 
 | # | Todo | Done when |
 |---|---|---|
-| J2 | A script that makes the private SINTRAN root from named sources | new machine needs one command |
-| J3 | Move the chat measurement scripts into `tools/` | in the repo |
+| J3 | Move the chat measurement scripts into `tools/` - stopped, they are not in the repository (`BUGS.md` J3) | in the repo |
 | J5 | The image questions Q9, Q10, Q11; the file question Q16 - **owner** | - |
 | J7 | `e2e_chat_host` (`tests/host/e2e_chat_host.c`) waits for what its programs print instead of fixed pauses; `BUGS.md` H20. Tried: waiting until the client output grew and was quiet for 300 ms or 700 ms made it fail 8 and 11 of 20 runs (token 960 of the screen stream differs), the fixed pauses 0 of 20 - so what the screen stream shows depends on WHEN each line is sent, not only on the client being done; find that dependence first (what the client does at timer or clock events) | it passes 20 times in a row on a busy machine |
 | J6 | Sweep the repository by the two rules at the end of this plan: Markdown outside `docs/` (2026-10-14: `tests/corpus/README.md`, `tools/image/README.md`, `tools/oracle/README.md`, `tools/oracle/README-ND100.md`, `vscode/README.md` - each kept beside its tool or moved to `docs/`), dated work notes in `docs/` that a later reader does not need (handoffs, round reports, `plan-archive-*`), and scratch folders in the WSL home (`docs/repo-hygiene.md`) | every Markdown file has a reader; nothing left over |

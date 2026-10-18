@@ -3689,3 +3689,11 @@ the object (not decoded for these probes; not verified whether both entry groups
 register-memory rule that two imported names must not be one place (a store into one would leave an old value
 "known" for the other). Also not run: more than one module in one source file stays refused by our ND-100 back end,
 so the probes are front-end probes only.
+
+## J3 - The chat measurement scripts are not in the repository (opened 2026-10-19)
+
+Plan item J3 (move the chat measurement scripts into `tools/`) was stopped. Of the scripts named in
+`docs/repo-hygiene.md`, only `tools/oracle/chat100-run/decode.py` and `tn.py` are tracked. The 18 others
+(`chat-*.sh`, `chat-*.py`, `chat-tn.py`) live in the scratch folder `~/npc-chat/scripts` of an earlier
+session, with `sin/*.sh`; at least `chat-setup.sh` holds drive paths of that machine. They
+stay outside until the owner says which are kept.
