@@ -49,7 +49,7 @@ int main(int argc, char **argv)
     fclose(f);
     memset(count, 0, sizeof count);
     brf_reader_init(&r, data, len);
-    while ((rc = brf_next(&r, &rec)) == 1)
+    for (rc = brf_next(&r, &rec); rc == 1; rc = brf_next(&r, &rec))
     {
         size_t n, need = 256 + 8 * rec.nwords;
         count[rec.control]++;

@@ -441,7 +441,7 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
 
     memset(img, 0, sizeof *img);
     brf_reader_init(&r, data, len);
-    while ((rc = brf_next(&r, &rec)) == 1)
+    for (rc = brf_next(&r, &rec); rc == 1; rc = brf_next(&r, &rec))
     {
         size_t at = img->nwords, n = 0;
         unsigned w0 = rec.nwords > 0 ? (unsigned)((rec.words[0] << 8) | rec.words[1]) : 0;
@@ -512,7 +512,7 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
             img->entries = e;
             e += img->nentries++;
             memset(e, 0, sizeof *e);
-            strcpy(e->name, rec.name);
+            snprintf(e->name, sizeof e->name, "%s", rec.name); /* same size as rec.name */
             e->address = moved ? loc : (uint16_t)img->nwords;
             e->is_main = rec.control == BRF_MAIN;
             break;
@@ -569,7 +569,7 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
             else if (rec.control == BRF_REF)
             {
                 w->kind = BRF_W_EXTERNAL;
-                strcpy(w->name, rec.name);
+                snprintf(w->name, sizeof w->name, "%s", rec.name); /* same size as rec.name */
             }
         }
     }
