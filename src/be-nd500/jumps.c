@@ -100,6 +100,7 @@
 
 #include <ctype.h>
 #include <stdarg.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -500,7 +501,7 @@ static int operand_length(span op, char cls)
 typedef struct
 {
     const char *name;
-    unsigned char len[4]; /* BI, BY, H, W */
+    uint8_t len[4]; /* BI, BY, H, W */
     const char *ops;
 } form;
 

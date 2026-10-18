@@ -251,7 +251,7 @@ struct regmem
     int desc_at[16]; /* the three-word temporaries of this routine in which
                                        the descriptor of a part of an array is built
                                        (desc_take): the frame offset of each */
-    unsigned char desc_busy[16];
+    uint8_t desc_busy[16];
     int ndesc;
     int in_frame;  /* the parameter block being filled is that of a
                                        routine declared inside this one: its slots are
@@ -1341,7 +1341,7 @@ static void label_scan(emitter *em, const ir_routine *rt)
 {
     struct regmem *rm = rm_of(em);
     const ir_stmt *s;
-    unsigned char *seen;
+    uint8_t *seen;
     int n = rt->nlabels > 0 ? rt->nlabels : 1;
 
     free(rm->lab);
@@ -7490,7 +7490,7 @@ static int val_sub(emitter *em, const ir_stmt *s)
         }
         forget_everything(em);
         kind = s->e ? 1 : for_list_slot(em, s->slot) ? 2 : 0;
-        em->sub_kind[em->sub_depth++] = (unsigned char)kind;
+        em->sub_kind[em->sub_depth++] = (uint8_t)kind;
         if (s->e && !em->handler_depth)
         {
             em->handler_depth = em->sub_depth;
