@@ -6711,9 +6711,13 @@ static void lower_monitor_call(lowerer *lw, const fe_node *call)
         else if ((k->kind == N_NAME && k->sym && k->sym->kind == SY_VAR) || k->kind == N_INDEX ||
                  k->kind == N_FIELD || k->kind == N_INVALUE || is_ind_call(k))
         {
-            /* a data-element of any size: its address (BE29 lines 28 to 39) */
+            /* a data-element of any size: its address (BE29 lines 28 to 39). A component
+             * of some bits of a RECORD PACKED is allowed here (ND-500 layout): the back
+             * end writes its address as PLANC-500 G does (probes PKM01 to PKM11) */
             a->mode = IRA_REF;
+            lw->bits_ok = k->kind == N_FIELD && lw->res->opt.data_layout != 100;
             a->e = lower_place(lw, k);
+            lw->bits_ok = 0;
             if (a->e)
             {
                 a->size = a->e->size;

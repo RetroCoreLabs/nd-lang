@@ -91,7 +91,8 @@ static int packed_component_refused(lowerer *lw, const fe_node *at, const fe_sym
          * layout since round fifteen: lower.c sets bits_ok for them (docs/measurements/
          * packed-2026-10-13.md section 11). ADDR of such a component (PKU03) is taken by
          * PLANC-500 G without a message and gives the address of a byte that is not the
-         * component's: it stays refused. In MONITOR_CALL: not measured. */
+         * component's: it stays refused. In MONITOR_CALL it is allowed since round D9
+         * (lower_monitor_call). */
         refuse(lw, at,
                "this use of a component of some bits in a RECORD PACKED - only a "
                "read and a plain store are built (BUGS.md A2)");

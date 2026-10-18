@@ -1,0 +1,20 @@
+MODULE pkm04
+% PLAN.md D9: a component of a record in the frame
+TYPE pr = RECORD PACKED
+  BOOLEAN : pz
+  INTEGER RANGE (0:127) : pc
+  INTEGER RANGE (-8:7) : ps
+  BOOLEAN : pq
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : dev, n
+
+PROGRAM : main
+  pr : v
+  INISTACK stack
+  1 =: dev
+  66 =: v.pc
+  MONITOR_CALL(2B, dev, v.pc)
+  OUTPUT(1,'A1',' ')
+ENDROUTINE
+ENDMODULE

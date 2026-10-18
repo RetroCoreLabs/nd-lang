@@ -1,0 +1,564 @@
+     1          MODULE pkm10
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          % PLAN.md D9: the address of one-bit components at every bit position of a four-byte record.
+     3          TYPE pb = RECORD PACKED
+     4            BOOLEAN : b00
+     5            BOOLEAN : b01
+     6            BOOLEAN : b02
+     7            BOOLEAN : b03
+     8            BOOLEAN : b04
+     9            BOOLEAN : b05
+    10            BOOLEAN : b06
+    11            BOOLEAN : b07
+    12            BOOLEAN : b08
+    13            BOOLEAN : b09
+    14            BOOLEAN : b10
+    15            BOOLEAN : b11
+    16            BOOLEAN : b12
+    17            BOOLEAN : b13
+    18            BOOLEAN : b14
+    19            BOOLEAN : b15
+    20            BOOLEAN : b16
+    21            BOOLEAN : b17
+    22            BOOLEAN : b18
+    23            BOOLEAN : b19
+    24            BOOLEAN : b20
+    25            BOOLEAN : b21
+    26            BOOLEAN : b22
+    27            BOOLEAN : b23
+    28            BOOLEAN : b24
+    29            BOOLEAN : b25
+    30            BOOLEAN : b26
+    31            BOOLEAN : b27
+    32            BOOLEAN : b28
+    33            BOOLEAN : b29
+    34            BOOLEAN : b30
+    35          ENDRECORD
+    36          INTEGER ARRAY : stack(0:400)
+                  36    0B: (REP,4 3104B)
+                  36    0B: . (LDI,1) DATA 0B  
+    37          INTEGER : dev
+                  37    3104B: (REP,1 4B)
+                  37    3104B: . (LDI,1) DATA 0B  
+    38          pb : v
+                  38    3110B: (REP,1 4B)
+                  38    3110B: . (LDI,1) DATA 0B  
+    39          PROGRAM : main
+    40            INISTACK stack
+    41            1 =: dev
+    42            MONITOR_CALL(2B, dev, v.b00)
+    43            MONITOR_CALL(2B, dev, v.b01)
+    44            MONITOR_CALL(2B, dev, v.b02)
+    45            MONITOR_CALL(2B, dev, v.b03)
+    46            MONITOR_CALL(2B, dev, v.b04)
+    47            MONITOR_CALL(2B, dev, v.b05)
+    48            MONITOR_CALL(2B, dev, v.b06)
+    49            MONITOR_CALL(2B, dev, v.b07)
+                  49    3114B: (PMO,0)
+                  49    0B: (MSA,0)
+                  49    0B: (LDI,1) INIT 
+                  49    1B: (ADA,4) #DCLC+37'777774664B,
+    50            MONITOR_CALL(2B, dev, v.b08)
+                  50    5B: (LDI,1) 
+                  50    6B: (LDI,4) +0B,
+                  50    12B: (LDI,3) 3104B
+                  41    15B: (LDI,2) W SET1 
+                  41    17B: (ADA,4) #DCLC+37777777770B
+                  42    23B: (LDI,2) W MOVE 2B,
+                  42    25B: (LDI,1) B.24B:S
+                  42    26B: (LDI,2) R := 
+                  42    30B: (ADA,4) #DCLC++37777777774B
+                  42    34B: (LDI,3) W1 LADDR R.0B:S
+                  42    37B: (LDI,1) W1 =: 
+                  42    40B: (LDI,1) B.30B:S
+    51            MONITOR_CALL(2B, dev, v.b09)
+                  51    41B: (LDI,1) CALL 
+                  51    42B: (REF,0) #MON_P,
+                  51    46B: (LDI,1) 3B,
+                  51    47B: (LDI,1) B.24B:S,
+                  51    50B: (LDI,1) 
+                  51    51B: (ADA,4) #DCLC+37777777770B,
+                  51    55B: (LDI,2) IND(B.30B)
+                  51    57B: (LDI,1) IF K  RET
+                  43    60B: (LDI,2) W MOVE 2B,
+                  43    62B: (LDI,1) B.24B:S
+                  43    63B: (LDI,2) R := 
+                  43    65B: (ADA,4) #DCLC++37777777774B
+                  43    71B: (LDI,4) W2 LADDR R.1B
+                  43    75B: (LDI,1) W2 =: 
+                  43    76B: (LDI,1) B.30B:S
+    52            MONITOR_CALL(2B, dev, v.b10)
+                  52    77B: (LDI,1) CALL 
+                  52    100B: (REF,0) #MON_P,
+                  52    104B: (LDI,1) 3B,
+                  52    105B: (LDI,1) B.24B:S,
+                  52    106B: (LDI,1) 
+                  52    107B: (ADA,4) #DCLC+37777777770B,
+                  52    113B: (LDI,2) IND(B.30B)
+                  52    115B: (LDI,1) IF K  RET
+                  44    116B: (LDI,2) W MOVE 2B,
+                  44    120B: (LDI,1) B.24B:S
+                  44    121B: (LDI,2) R := 
+                  44    123B: (ADA,4) #DCLC++37777777774B
+                  44    127B: (LDI,4) W2 LADDR R.1B
+                  44    133B: (LDI,1) W2 =: 
+                  44    134B: (LDI,1) B.30B:S
+    53            MONITOR_CALL(2B, dev, v.b11)
+                  53    135B: (LDI,1) CALL 
+                  53    136B: (REF,0) #MON_P,
+                  53    142B: (LDI,1) 3B,
+                  53    143B: (LDI,1) B.24B:S,
+                  53    144B: (LDI,1) 
+                  53    145B: (ADA,4) #DCLC+37777777770B,
+                  53    151B: (LDI,2) IND(B.30B)
+                  53    153B: (LDI,1) IF K  RET
+                  45    154B: (LDI,2) W MOVE 2B,
+                  45    156B: (LDI,1) B.24B:S
+                  45    157B: (LDI,2) R := 
+                  45    161B: (ADA,4) #DCLC++37777777774B
+                  45    165B: (LDI,4) W2 LADDR R.1B
+                  45    171B: (LDI,1) W2 =: 
+                  45    172B: (LDI,1) B.30B:S
+    54            MONITOR_CALL(2B, dev, v.b12)
+                  54    173B: (LDI,1) CALL 
+                  54    174B: (REF,0) #MON_P,
+                  54    200B: (LDI,1) 3B,
+                  54    201B: (LDI,1) B.24B:S,
+                  54    202B: (LDI,1) 
+                  54    203B: (ADA,4) #DCLC+37777777770B,
+                  54    207B: (LDI,2) IND(B.30B)
+                  54    211B: (LDI,1) IF K  RET
+                  46    212B: (LDI,2) W MOVE 2B,
+                  46    214B: (LDI,1) B.24B:S
+                  46    215B: (LDI,2) R := 
+                  46    217B: (ADA,4) #DCLC++37777777774B
+                  46    223B: (LDI,4) W2 LADDR R.1B
+                  46    227B: (LDI,1) W2 =: 
+                  46    230B: (LDI,1) B.30B:S
+    55            MONITOR_CALL(2B, dev, v.b13)
+                  55    231B: (LDI,1) CALL 
+                  55    232B: (REF,0) #MON_P,
+                  55    236B: (LDI,1) 3B,
+                  55    237B: (LDI,1) B.24B:S,
+                  55    240B: (LDI,1) 
+                  55    241B: (ADA,4) #DCLC+37777777770B,
+                  55    245B: (LDI,2) IND(B.30B)
+                  55    247B: (LDI,1) IF K  RET
+                  47    250B: (LDI,2) W MOVE 2B,
+                  47    252B: (LDI,1) B.24B:S
+                  47    253B: (LDI,2) R := 
+                  47    255B: (ADA,4) #DCLC++37777777774B
+                  47    261B: (LDI,4) W2 LADDR R.1B
+                  47    265B: (LDI,1) W2 =: 
+                  47    266B: (LDI,1) B.30B:S
+    56            MONITOR_CALL(2B, dev, v.b14)
+                  56    267B: (LDI,1) CALL 
+                  56    270B: (REF,0) #MON_P,
+                  56    274B: (LDI,1) 3B,
+                  56    275B: (LDI,1) B.24B:S,
+                  56    276B: (LDI,1) 
+                  56    277B: (ADA,4) #DCLC+37777777770B,
+                  56    303B: (LDI,2) IND(B.30B)
+                  56    305B: (LDI,1) IF K  RET
+                  48    306B: (LDI,2) W MOVE 2B,
+                  48    310B: (LDI,1) B.24B:S
+                  48    311B: (LDI,2) R := 
+                  48    313B: (ADA,4) #DCLC++37777777774B
+                  48    317B: (LDI,4) W2 LADDR R.1B
+                  48    323B: (LDI,1) W2 =: 
+                  48    324B: (LDI,1) B.30B:S
+    57            MONITOR_CALL(2B, dev, v.b15)
+                  57    325B: (LDI,1) CALL 
+                  57    326B: (REF,0) #MON_P,
+                  57    332B: (LDI,1) 3B,
+                  57    333B: (LDI,1) B.24B:S,
+                  57    334B: (LDI,1) 
+                  57    335B: (ADA,4) #DCLC+37777777770B,
+                  57    341B: (LDI,2) IND(B.30B)
+                  57    343B: (LDI,1) IF K  RET
+                  49    344B: (LDI,2) W MOVE 2B,
+                  49    346B: (LDI,1) B.24B:S
+                  49    347B: (LDI,2) R := 
+                  49    351B: (ADA,4) #DCLC++37777777774B
+                  49    355B: (LDI,4) W2 LADDR R.1B
+                  49    361B: (LDI,1) W2 =: 
+                  49    362B: (LDI,1) B.30B:S
+    58            MONITOR_CALL(2B, dev, v.b16)
+                  58    363B: (LDI,1) CALL 
+                  58    364B: (REF,0) #MON_P,
+                  58    370B: (LDI,1) 3B,
+                  58    371B: (LDI,1) B.24B:S,
+                  58    372B: (LDI,1) 
+                  58    373B: (ADA,4) #DCLC+37777777770B,
+                  58    377B: (LDI,2) IND(B.30B)
+                  58    401B: (LDI,1) IF K  RET
+                  50    402B: (LDI,2) W MOVE 2B,
+                  50    404B: (LDI,1) B.24B:S
+                  50    405B: (LDI,2) R := 
+                  50    407B: (ADA,4) #DCLC++37777777774B
+                  50    413B: (LDI,4) W2 LADDR R.1B
+                  50    417B: (LDI,1) W2 =: 
+                  50    420B: (LDI,1) B.30B:S
+    59            MONITOR_CALL(2B, dev, v.b17)
+                  59    421B: (LDI,1) CALL 
+                  59    422B: (REF,0) #MON_P,
+                  59    426B: (LDI,1) 3B,
+                  59    427B: (LDI,1) B.24B:S,
+                  59    430B: (LDI,1) 
+                  59    431B: (ADA,4) #DCLC+37777777770B,
+                  59    435B: (LDI,2) IND(B.30B)
+                  59    437B: (LDI,1) IF K  RET
+                  51    440B: (LDI,2) W MOVE 2B,
+                  51    442B: (LDI,1) B.24B:S
+                  51    443B: (LDI,2) R := 
+                  51    445B: (ADA,4) #DCLC++37777777774B
+                  51    451B: (LDI,4) W2 LADDR R.2B
+                  51    455B: (LDI,1) W2 =: 
+                  51    456B: (LDI,1) B.30B:S
+    60            MONITOR_CALL(2B, dev, v.b18)
+                  60    457B: (LDI,1) CALL 
+                  60    460B: (REF,0) #MON_P,
+                  60    464B: (LDI,1) 3B,
+                  60    465B: (LDI,1) B.24B:S,
+                  60    466B: (LDI,1) 
+                  60    467B: (ADA,4) #DCLC+37777777770B,
+                  60    473B: (LDI,2) IND(B.30B)
+                  60    475B: (LDI,1) IF K  RET
+                  52    476B: (LDI,2) W MOVE 2B,
+                  52    500B: (LDI,1) B.24B:S
+                  52    501B: (LDI,2) R := 
+                  52    503B: (ADA,4) #DCLC++37777777774B
+                  52    507B: (LDI,4) W2 LADDR R.2B
+                  52    513B: (LDI,1) W2 =: 
+                  52    514B: (LDI,1) B.30B:S
+    61            MONITOR_CALL(2B, dev, v.b19)
+                  61    515B: (LDI,1) CALL 
+                  61    516B: (REF,0) #MON_P,
+                  61    522B: (LDI,1) 3B,
+                  61    523B: (LDI,1) B.24B:S,
+                  61    524B: (LDI,1) 
+                  61    525B: (ADA,4) #DCLC+37777777770B,
+                  61    531B: (LDI,2) IND(B.30B)
+                  61    533B: (LDI,1) IF K  RET
+                  53    534B: (LDI,2) W MOVE 2B,
+                  53    536B: (LDI,1) B.24B:S
+                  53    537B: (LDI,2) R := 
+                  53    541B: (ADA,4) #DCLC++37777777774B
+                  53    545B: (LDI,4) W2 LADDR R.2B
+                  53    551B: (LDI,1) W2 =: 
+                  53    552B: (LDI,1) B.30B:S
+    62            MONITOR_CALL(2B, dev, v.b20)
+                  62    553B: (LDI,1) CALL 
+                  62    554B: (REF,0) #MON_P,
+                  62    560B: (LDI,1) 3B,
+                  62    561B: (LDI,1) B.24B:S,
+                  62    562B: (LDI,1) 
+                  62    563B: (ADA,4) #DCLC+37777777770B,
+                  62    567B: (LDI,2) IND(B.30B)
+                  62    571B: (LDI,1) IF K  RET
+                  54    572B: (LDI,2) W MOVE 2B,
+                  54    574B: (LDI,1) B.24B:S
+                  54    575B: (LDI,2) R := 
+                  54    577B: (ADA,4) #DCLC++37777777774B
+                  54    603B: (LDI,4) W2 LADDR R.2B
+                  54    607B: (LDI,1) W2 =: 
+                  54    610B: (LDI,1) B.30B:S
+    63            MONITOR_CALL(2B, dev, v.b21)
+                  63    611B: (LDI,1) CALL 
+                  63    612B: (REF,0) #MON_P,
+                  63    616B: (LDI,1) 3B,
+                  63    617B: (LDI,1) B.24B:S,
+                  63    620B: (LDI,1) 
+                  63    621B: (ADA,4) #DCLC+37777777770B,
+                  63    625B: (LDI,2) IND(B.30B)
+                  63    627B: (LDI,1) IF K  RET
+                  55    630B: (LDI,2) W MOVE 2B,
+                  55    632B: (LDI,1) B.24B:S
+                  55    633B: (LDI,2) R := 
+                  55    635B: (ADA,4) #DCLC++37777777774B
+                  55    641B: (LDI,4) W2 LADDR R.2B
+                  55    645B: (LDI,1) W2 =: 
+                  55    646B: (LDI,1) B.30B:S
+    64            MONITOR_CALL(2B, dev, v.b22)
+                  64    647B: (LDI,1) CALL 
+                  64    650B: (REF,0) #MON_P,
+                  64    654B: (LDI,1) 3B,
+                  64    655B: (LDI,1) B.24B:S,
+                  64    656B: (LDI,1) 
+                  64    657B: (ADA,4) #DCLC+37777777770B,
+                  64    663B: (LDI,2) IND(B.30B)
+                  64    665B: (LDI,1) IF K  RET
+                  56    666B: (LDI,2) W MOVE 2B,
+                  56    670B: (LDI,1) B.24B:S
+                  56    671B: (LDI,2) R := 
+                  56    673B: (ADA,4) #DCLC++37777777774B
+                  56    677B: (LDI,4) W2 LADDR R.2B
+                  56    703B: (LDI,1) W2 =: 
+                  56    704B: (LDI,1) B.30B:S
+    65            MONITOR_CALL(2B, dev, v.b23)
+                  65    705B: (LDI,1) CALL 
+                  65    706B: (REF,0) #MON_P,
+                  65    712B: (LDI,1) 3B,
+                  65    713B: (LDI,1) B.24B:S,
+                  65    714B: (LDI,1) 
+                  65    715B: (ADA,4) #DCLC+37777777770B,
+                  65    721B: (LDI,2) IND(B.30B)
+                  65    723B: (LDI,1) IF K  RET
+                  57    724B: (LDI,2) W MOVE 2B,
+                  57    726B: (LDI,1) B.24B:S
+                  57    727B: (LDI,2) R := 
+                  57    731B: (ADA,4) #DCLC++37777777774B
+                  57    735B: (LDI,4) W2 LADDR R.2B
+                  57    741B: (LDI,1) W2 =: 
+                  57    742B: (LDI,1) B.30B:S
+    66            MONITOR_CALL(2B, dev, v.b24)
+                  66    743B: (LDI,1) CALL 
+                  66    744B: (REF,0) #MON_P,
+                  66    750B: (LDI,1) 3B,
+                  66    751B: (LDI,1) B.24B:S,
+                  66    752B: (LDI,1) 
+                  66    753B: (ADA,4) #DCLC+37777777770B,
+                  66    757B: (LDI,2) IND(B.30B)
+                  66    761B: (LDI,1) IF K  RET
+                  58    762B: (LDI,2) W MOVE 2B,
+                  58    764B: (LDI,1) B.24B:S
+                  58    765B: (LDI,2) R := 
+                  58    767B: (ADA,4) #DCLC++37777777774B
+                  58    773B: (LDI,4) W2 LADDR R.2B
+                  58    777B: (LDI,1) W2 =: 
+                  58    1000B: (LDI,1) B.30B:S
+    67            MONITOR_CALL(2B, dev, v.b25)
+                  67    1001B: (LDI,1) CALL 
+                  67    1002B: (REF,0) #MON_P,
+                  67    1006B: (LDI,1) 3B,
+                  67    1007B: (LDI,1) B.24B:S,
+                  67    1010B: (LDI,1) 
+                  67    1011B: (ADA,4) #DCLC+37777777770B,
+                  67    1015B: (LDI,2) IND(B.30B)
+                  67    1017B: (LDI,1) IF K  RET
+                  59    1020B: (LDI,2) W MOVE 2B,
+                  59    1022B: (LDI,1) B.24B:S
+                  59    1023B: (LDI,2) R := 
+                  59    1025B: (ADA,4) #DCLC++37777777774B
+                  59    1031B: (LDI,4) W2 LADDR R.3B
+                  59    1035B: (LDI,1) W2 =: 
+    68            MONITOR_CALL(2B, dev, v.b26)
+                  68    1036B: (LDI,1) B.30B:S
+                  68    1037B: (LDI,1) CALL 
+                  68    1040B: (REF,0) #MON_P,
+                  68    1044B: (LDI,1) 3B,
+                  68    1045B: (LDI,1) B.24B:S,
+                  68    1046B: (LDI,1) 
+                  68    1047B: (ADA,4) #DCLC+37777777770B,
+                  68    1053B: (LDI,2) IND(B.30B)
+                  68    1055B: (LDI,1) IF K  RET
+                  60    1056B: (LDI,2) W MOVE 2B,
+                  60    1060B: (LDI,1) B.24B:S
+                  60    1061B: (LDI,2) R := 
+                  60    1063B: (ADA,4) #DCLC++37777777774B
+                  60    1067B: (LDI,4) W2 LADDR R.3B
+    69            MONITOR_CALL(2B, dev, v.b27)
+                  69    1073B: (LDI,1) W2 =: 
+                  69    1074B: (LDI,1) B.30B:S
+                  69    1075B: (LDI,1) CALL 
+                  69    1076B: (REF,0) #MON_P,
+                  69    1102B: (LDI,1) 3B,
+                  69    1103B: (LDI,1) B.24B:S,
+                  69    1104B: (LDI,1) 
+                  69    1105B: (ADA,4) #DCLC+37777777770B,
+                  69    1111B: (LDI,2) IND(B.30B)
+                  69    1113B: (LDI,1) IF K  RET
+                  61    1114B: (LDI,2) W MOVE 2B,
+                  61    1116B: (LDI,1) B.24B:S
+                  61    1117B: (LDI,2) R := 
+                  61    1121B: (ADA,4) #DCLC++37777777774B
+    70            MONITOR_CALL(2B, dev, v.b28)
+                  70    1125B: (LDI,4) W2 LADDR R.3B
+                  70    1131B: (LDI,1) W2 =: 
+                  70    1132B: (LDI,1) B.30B:S
+                  70    1133B: (LDI,1) CALL 
+                  70    1134B: (REF,0) #MON_P,
+                  70    1140B: (LDI,1) 3B,
+                  70    1141B: (LDI,1) B.24B:S,
+                  70    1142B: (LDI,1) 
+                  70    1143B: (ADA,4) #DCLC+37777777770B,
+                  70    1147B: (LDI,2) IND(B.30B)
+                  70    1151B: (LDI,1) IF K  RET
+                  62    1152B: (LDI,2) W MOVE 2B,
+                  62    1154B: (LDI,1) B.24B:S
+                  62    1155B: (LDI,2) R := 
+                  62    1157B: (ADA,4) #DCLC++37777777774B
+    71            MONITOR_CALL(2B, dev, v.b29)
+                  71    1163B: (LDI,4) W2 LADDR R.3B
+                  71    1167B: (LDI,1) W2 =: 
+                  71    1170B: (LDI,1) B.30B:S
+                  71    1171B: (LDI,1) CALL 
+                  71    1172B: (REF,0) #MON_P,
+                  71    1176B: (LDI,1) 3B,
+                  71    1177B: (LDI,1) B.24B:S,
+                  71    1200B: (LDI,1) 
+                  71    1201B: (ADA,4) #DCLC+37777777770B,
+                  71    1205B: (LDI,2) IND(B.30B)
+                  71    1207B: (LDI,1) IF K  RET
+                  63    1210B: (LDI,2) W MOVE 2B,
+                  63    1212B: (LDI,1) B.24B:S
+                  63    1213B: (LDI,2) R := 
+                  63    1215B: (ADA,4) #DCLC++37777777774B
+    72            MONITOR_CALL(2B, dev, v.b30)
+                  72    1221B: (LDI,4) W2 LADDR R.3B
+                  72    1225B: (LDI,1) W2 =: 
+                  72    1226B: (LDI,1) B.30B:S
+                  72    1227B: (LDI,1) CALL 
+                  72    1230B: (REF,0) #MON_P,
+                  72    1234B: (LDI,1) 3B,
+                  72    1235B: (LDI,1) B.24B:S,
+                  72    1236B: (LDI,1) 
+                  72    1237B: (ADA,4) #DCLC+37777777770B,
+                  72    1243B: (LDI,2) IND(B.30B)
+                  72    1245B: (LDI,1) IF K  RET
+                  64    1246B: (LDI,2) W MOVE 2B,
+                  64    1250B: (LDI,1) B.24B:S
+                  64    1251B: (LDI,2) R := 
+                  64    1253B: (ADA,4) #DCLC++37777777774B
+    73          ENDROUTINE
+                  73    1257B: (LDI,4) W2 LADDR R.3B
+                  73    1263B: (LDI,1) W2 =: 
+                  73    1264B: (LDI,1) B.30B:S
+                  73    1265B: (LDI,1) CALL 
+                  73    1266B: (REF,0) #MON_P,
+                  73    1272B: (LDI,1) 3B,
+                  73    1273B: (LDI,1) B.24B:S,
+                  73    1274B: (LDI,1) 
+                  73    1275B: (ADA,4) #DCLC+37777777770B,
+                  73    1301B: (LDI,2) IND(B.30B)
+                  73    1303B: (LDI,1) IF K  RET
+                  65    1304B: (LDI,2) W MOVE 2B,
+                  65    1306B: (LDI,1) B.24B:S
+                  65    1307B: (LDI,2) R := 
+                  65    1311B: (ADA,4) #DCLC++37777777774B
+                  65    1315B: (LDI,4) W2 LADDR R.3B
+                  65    1321B: (LDI,1) W2 =: 
+                  65    1322B: (LDI,1) B.30B:S
+                  65    1323B: (LDI,1) CALL 
+                  65    1324B: (REF,0) #MON_P,
+                  65    1330B: (LDI,1) 3B,
+                  65    1331B: (LDI,1) B.24B:S,
+                  65    1332B: (LDI,1) 
+                  65    1333B: (ADA,4) #DCLC+37777777770B,
+                  65    1337B: (LDI,2) IND(B.30B)
+                  65    1341B: (LDI,1) IF K  RET
+                  66    1342B: (LDI,2) W MOVE 2B,
+                  66    1344B: (LDI,1) B.24B:S
+                  66    1345B: (LDI,2) R := 
+                  66    1347B: (ADA,4) #DCLC++37777777774B
+                  66    1353B: (LDI,4) W2 LADDR R.3B
+                  66    1357B: (LDI,1) W2 =: 
+                  66    1360B: (LDI,1) B.30B:S
+                  66    1361B: (LDI,1) CALL 
+                  66    1362B: (REF,0) #MON_P,
+                  66    1366B: (LDI,1) 3B,
+                  66    1367B: (LDI,1) B.24B:S,
+                  66    1370B: (LDI,1) 
+                  66    1371B: (ADA,4) #DCLC+37777777770B,
+                  66    1375B: (LDI,2) IND(B.30B)
+                  66    1377B: (LDI,1) IF K  RET
+                  67    1400B: (LDI,2) W MOVE 2B,
+                  67    1402B: (LDI,1) B.24B:S
+                  67    1403B: (LDI,2) R := 
+                  67    1405B: (ADA,4) #DCLC++37777777774B
+                  67    1411B: (LDI,3) W2 LADDR R.4B:S
+                  67    1414B: (LDI,1) W2 =: 
+                  67    1415B: (LDI,1) B.30B:S
+                  67    1416B: (LDI,1) CALL 
+                  67    1417B: (REF,0) #MON_P,
+                  67    1423B: (LDI,1) 3B,
+                  67    1424B: (LDI,1) B.24B:S,
+                  67    1425B: (LDI,1) 
+                  67    1426B: (ADA,4) #DCLC+37777777770B,
+                  67    1432B: (LDI,2) IND(B.30B)
+                  67    1434B: (LDI,1) IF K  RET
+                  68    1435B: (LDI,2) W MOVE 2B,
+                  68    1437B: (LDI,1) B.24B:S
+                  68    1440B: (LDI,2) R := 
+                  68    1442B: (ADA,4) #DCLC++37777777774B
+                  68    1446B: (LDI,3) W2 LADDR R.4B:S
+                  68    1451B: (LDI,1) W2 =: 
+                  68    1452B: (LDI,1) B.30B:S
+                  68    1453B: (LDI,1) CALL 
+                  68    1454B: (REF,0) #MON_P,
+                  68    1460B: (LDI,1) 3B,
+                  68    1461B: (LDI,1) B.24B:S,
+                  68    1462B: (LDI,1) 
+                  68    1463B: (ADA,4) #DCLC+37777777770B,
+                  68    1467B: (LDI,2) IND(B.30B)
+                  68    1471B: (LDI,1) IF K  RET
+                  69    1472B: (LDI,2) W MOVE 2B,
+                  69    1474B: (LDI,1) B.24B:S
+                  69    1475B: (LDI,2) R := 
+                  69    1477B: (ADA,4) #DCLC++37777777774B
+                  69    1503B: (LDI,3) W2 LADDR R.4B:S
+                  69    1506B: (LDI,1) W2 =: 
+                  69    1507B: (LDI,1) B.30B:S
+                  69    1510B: (LDI,1) CALL 
+                  69    1511B: (REF,0) #MON_P,
+                  69    1515B: (LDI,1) 3B,
+                  69    1516B: (LDI,1) B.24B:S,
+                  69    1517B: (LDI,1) 
+                  69    1520B: (ADA,4) #DCLC+37777777770B,
+                  69    1524B: (LDI,2) IND(B.30B)
+                  69    1526B: (LDI,1) IF K  RET
+                  70    1527B: (LDI,2) W MOVE 2B,
+                  70    1531B: (LDI,1) B.24B:S
+                  70    1532B: (LDI,2) R := 
+                  70    1534B: (ADA,4) #DCLC++37777777774B
+                  70    1540B: (LDI,3) W2 LADDR R.4B:S
+                  70    1543B: (LDI,1) W2 =: 
+                  70    1544B: (LDI,1) B.30B:S
+                  70    1545B: (LDI,1) CALL 
+                  70    1546B: (REF,0) #MON_P,
+                  70    1552B: (LDI,1) 3B,
+                  70    1553B: (LDI,1) B.24B:S,
+                  70    1554B: (LDI,1) 
+                  70    1555B: (ADA,4) #DCLC+37777777770B,
+                  70    1561B: (LDI,2) IND(B.30B)
+                  70    1563B: (LDI,1) IF K  RET
+                  71    1564B: (LDI,2) W MOVE 2B,
+                  71    1566B: (LDI,1) B.24B:S
+                  71    1567B: (LDI,2) R := 
+                  71    1571B: (ADA,4) #DCLC++37777777774B
+                  71    1575B: (LDI,3) W2 LADDR R.4B:S
+                  71    1600B: (LDI,1) W2 =: 
+                  71    1601B: (LDI,1) B.30B:S
+                  71    1602B: (LDI,1) CALL 
+                  71    1603B: (REF,0) #MON_P,
+                  71    1607B: (LDI,1) 3B,
+                  71    1610B: (LDI,1) B.24B:S,
+                  71    1611B: (LDI,1) 
+                  71    1612B: (ADA,4) #DCLC+37777777770B,
+                  71    1616B: (LDI,2) IND(B.30B)
+                  71    1620B: (LDI,1) IF K  RET
+                  72    1621B: (LDI,2) W MOVE 2B,
+                  72    1623B: (LDI,1) B.24B:S
+                  72    1624B: (LDI,2) R := 
+                  72    1626B: (ADA,4) #DCLC++37777777774B
+                  72    1632B: (LDI,3) W2 LADDR R.4B:S
+                  72    1635B: (LDI,1) W2 =: 
+                  72    1636B: (LDI,1) B.30B:S
+                  72    1637B: (LDI,1) CALL 
+                  72    1640B: (REF,0) #MON_P,
+                  72    1644B: (LDI,1) 3B,
+                  72    1645B: (LDI,1) B.24B:S,
+                  72    1646B: (LDI,1) 
+                  72    1647B: (ADA,4) #DCLC+37777777770B,
+                  72    1653B: (LDI,2) IND(B.30B)
+                  72    1655B: (LDI,1) IF K  RET
+                  73    1656B: (LDI,6) CALL 37'0B,0B
+                  73    1664B: (DMO,0)
+                  73    3114B: (PMO,0)
+                  73    1664B: (FMO,4 #PCLC-1656B)
+                  73    6B: (ADI,4) DATA (#DCLC)+34B
+                  73    12B: (DMO,0)
+    74          ENDMODULE
+                  74    3114B: (END,0)
+    75          

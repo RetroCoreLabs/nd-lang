@@ -20,11 +20,11 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | Gate | Result |
 |---|---|
 | `planc_unit_tests` | 202 of 202 |
-| `bytes_nd500` (ND-500 object = the real one) | 374 of 374 probes |
-| `domains_nd500` (whole `:DOM` = the real one) | 383 equal; 3 refused by name (PKA01, AE17, AE19; BUGS.md A2, PD3) |
-| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 353 of 353 |
+| `bytes_nd500` (ND-500 object = the real one) | 420 of 421 probes; 1 open (PKV33, BUGS.md PD4) (measured on the D14/D13/D6/D7/D9 tree) |
+| `domains_nd500` (whole `:DOM` = the real one) | 429 equal; 7 refused by name (PKA01, AE17, AE19, MJ03, MJ05, MJ06, PKM09; BUGS.md A2, PD3, C7, PD5) |
+| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 397 of 397 |
 | `tutorial_nd500` | 130 of 174; 1 open (`ch16/T1601`, REAL, B3), 43 have no output to compare |
-| `e2e_host` (runs natively) | 231 of 231 (read from the ND-500 agent report) |
+| `e2e_host` (runs natively) | 256 of 256 |
 | `tutorial_host` (the tutorial, natively) | 127 of 174; 4 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
 | `ndlink_oracle` | 204 + 1 + 175 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |
 | `e2e_nd100` | 293 of 293 probes match the real object and program file (107 started, 77 objects not started), 222 of 222 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 14 minutes more than the rest |
@@ -109,8 +109,8 @@ Exit gate: nothing refused by name that a real program can reach.
 | D11 | ADDR of a component behind a pointer (AE17) and of a component of an element of an array of records (AE19), BUGS.md PD3 | each built or refused by name |
 | D4 | The other inline assembly forms on the ND-500 and the ND-100 (the list in `BUGS.md` A1: conditional jumps, SKP, shifts, IOX, MON, expressions, `,B` and JPL behind a name, a bare `$*`); the message `OPERATION NOT RECOGNIZED` (`ASM4`) | the same |
 | D6b | Packed in an element of an array of records: two reads in one expression and an index that is a data-element beside a constant one (probe `PKV33`, BUGS.md PD4); `++` / `WRITE` / FOR with an element whose index is worked out: measure | probes matching |
+| D9b | A component of some bits as the NUMBER of a MONITOR_CALL (PKM09, refused), an element of a BOOLEAN ARRAY PACKED there (PKM03: the real compiler traps), an element with a worked-out index (BUGS.md PD5) | measure the first; the second has no object to copy |
 | D8 | Rows of bits in a record (`PKU10`, `PKU11`) and `= other` over a row of bits (`PKA01`): measure | measurement written; build after Q3 |
-| D9 | A bit component in `MONITOR_CALL`: measure, build | probe matching |
 | D12 | The 4 "not verified" items of `docs/be-nd500/byte-differences.md` 16.6 | each measured |
 | D13b | C7: a jump back over more than 32768 bytes (probes MJ03, MJ05, MJ06 kept, refused by name; nd500-as writes another opcode or faults) | a raw form in the text or a fixed nd500-as; then probes matching |
 | D16 | Read the real routine for a local subroutine entry; fix the comment in `regs.inc` (`val_sub`) | comment cites the read addresses |

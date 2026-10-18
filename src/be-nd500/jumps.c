@@ -1184,7 +1184,8 @@ static int place(items *list, report *r)
         {
             /* cannot happen with the windows above */
             fail(r, v[i].line, v[i].line_len,
-                 "nd500 back end, jump sizes: the distance %" PRId64 " does not fit the one-byte form",
+                 "nd500 back end, jump sizes: the distance %" PRId64
+                 " does not fit the one-byte form",
                  d);
             return -1;
         }

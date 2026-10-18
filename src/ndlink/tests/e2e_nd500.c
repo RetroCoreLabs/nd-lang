@@ -475,6 +475,17 @@ static const program programs[] = {
     P("be/PKV30"),
     P("be/PKV31"),
     P("be/PKV32"),
+    /* D9: a component of some bits as a MONITOR_CALL parameter (the real compiler passes the
+     * address of a byte that is not the component's: real-compiler-faults.md 2.18) */
+    {"be/PKM01", "NDLINK_MON_LIB", 1, NULL, NULL, NULL},
+    {"be/PKM02", "NDLINK_MON_LIB", 1, NULL, NULL, NULL},
+    {"be/PKM04", "NDLINK_MON_LIB", 1, NULL, NULL, NULL},
+    {"be/PKM05", "NDLINK_MON_LIB", 1, NULL, NULL, NULL},
+    {"be/PKM06", "NDLINK_MON_LIB", 1, NULL, NULL, NULL},
+    {"be/PKM07", "NDLINK_MON_LIB", 1, NULL, NULL, NULL},
+    {"be/PKM08", "NDLINK_MON_LIB", 1, NULL, NULL, NULL},
+    {"be/PKM10", "NDLINK_MON_LIB", 1, NULL, NULL, NULL},
+    {"be/PKM11", "NDLINK_MON_LIB", 1, NULL, NULL, NULL},
     /* an inline assembly line (BUGS.md A1); not on the host, which refuses it */
     P("pre/ASM1"),
     P("pre/ASM3"),

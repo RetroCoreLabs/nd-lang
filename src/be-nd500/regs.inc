@@ -5944,6 +5944,11 @@ static int std_arg_plain(const ir_arg *a)
     {
         return 1;
     }
+    /* a component of some bits: the address of a byte (std_arg, probes PKM01 to PKM11) */
+    if (x->kind == IRX_BITFIELD && x->size == a->size && plain_expr(x))
+    {
+        return 1;
+    }
     /* a component through a pointer that is a data-element ("st(rp.f2, g)", probe OC01
      * line 30): R := rp; W2 LADDR R.4B; W2 =: B.24B - the address goes through the
      * register GIREG gives, as for a record parameter */
@@ -6065,6 +6070,61 @@ static void std_arg(emitter *em, const ir_arg *a, char *src, size_t cap, value *
             t = temp_take(em, 4);
             out(em, "        w move %s,b.%d\n", operand(x->a, ps, sizeof ps), t);
             forget(rm_of(em), E_ZERO);
+            snprintf(src, cap, "ind(b.%d)", t);
+        }
+        else if (x->kind == IRX_BITFIELD)
+        {
+            /*
+             * A COMPONENT OF SOME BITS AS A MONITOR_CALL PARAMETER: THE ADDRESS OF THE
+             * FIRST BYTE THAT STARTS AT OR BEHIND THE COMPONENT (a byte that is not the
+             * component's)
+             *
+             * Rule: the address goes the way the address of any component of a record
+             *   does (the register GIREG gives, then X LADDR place, then X =: B.t and
+             *   IND(B.t) in the call), with the place R.K where K is the offset of the
+             *   pack word plus ceil(s / 8), s the bit number of the component's first bit
+             *   counted from the TOP of the pack word (32 - lowest bit - width). The
+             *   register is the size of the component's type (BY, H or W).
+             * Evidence: tests/oracle/be PKM10, 31 BOOLEAN components at s = 0 to 30:
+             *   s 0 gives R.0B, s 1 to 8 R.1B, s 9 to 16 R.2B, s 17 to 24 R.3B, s 25 to
+             *   30 R.4B; PKM11, widths 2 3 5 6 9 7 at s 0 2 5 10 16 25: R.0B R.1B R.1B
+             *   R.2B R.2B R.4B; PKM01 to PKM08 for a record of the module, in the frame,
+             *   behind a pointer (BY3 LADDR W1.1B) and in an element (W4 := 4B; BY RLADDR
+             *   va(W4); BY3 LADDR R.1B).
+             * A REAL-COMPILER FAULT, copied (docs/real-compiler-faults.md 2.18): the
+             *   monitor reads the byte at that address, which is not where the bits are.
+             * Limit: an element whose index is worked out was not measured and stops the
+             *   compile by name. A row of bits (BITELEM) is refused in the front end.
+             */
+            ir_expr pw = *x->a;
+            char sa[96];
+            int top = 32 - (int)x->value - (int)x->lo;
+            pw.value += (top + 7) / 8;
+            if (pw.kind == IRX_AT && is_rladdr(pw.a) && pw.a->a->kind == IRX_ELEM &&
+                !(pw.a->a->b->kind == IRX_CONST || pw.a->a->b->kind == IRX_VAR ||
+                  (pw.a->a->b->kind == IRX_LOCAL && pw.a->a->b->shape == 0)))
+            {
+                limit_hit("a component of some bits of an element whose index is worked out as "
+                          "a MONITOR_CALL parameter (not measured)");
+            }
+            r = giveout(em);
+            rm_of(em)->busy[r] = 1;
+            if (pw.kind == IRX_VAR)
+            {
+                base_record(em, pw.var);
+                snprintf(sa, sizeof sa, "r.%" PRId64, (int64_t)pw.value);
+            }
+            else
+            {
+                asm_place(em, &pw, NULL, sa, sizeof sa);
+            }
+            rm_of(em)->busy[r] = 0;
+            out(em, "        %s laddr %s\n", regname((int)x->size, r, rn, sizeof rn), sa);
+            t = temp_take(em, 4);
+            out(em, "        w%d =: b.%d\n", r - E_W1 + 1, t);
+            rm_of(em)->ent[r].kind = WH_NONE;
+            rm_of(em)->ent[r].val = NULL;
+            rm_of(em)->stamp[r] = em->pos;
             snprintf(src, cap, "ind(b.%d)", t);
         }
         else if ((x->kind == IRX_VAR && x->shape == 1) || (x->kind == IRX_AT && x->shape == 1))

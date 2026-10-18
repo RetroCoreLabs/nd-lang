@@ -466,7 +466,7 @@ printed 5 and 4. Now ours writes no cut, on the ND-500 and natively, and prints 
 - `ADDR` of a component of some bits: PLANC-500 G takes it without a message and gives the
   address of a byte that is not the component's - `IND` of it reads 0 where the component
   holds 3 (`PKU03`). It stays refused: there is nothing right to copy;
-- a component of some bits in `MONITOR_CALL`: **not measured**;
+- a component of some bits in `MONITOR_CALL`: built for the ND-500 as a parameter (round D9, below); as the NUMBER of the call and an element of a `BOOLEAN ARRAY PACKED` refused (PD5);
 - a row of bits inside a record (`PKU10`: the address of the row into a word of the frame,
   `BI SET1 IND(B.24B)(Wn)`) and one of two dimensions (`PKU11`: one row of bits, the index
   is first * length of the second + second). Measured, not built;
@@ -3568,3 +3568,19 @@ result is not derived). Both probes have the real object and domain beside them 
 ### PD4 - Two reads of one component of an element of an array of records in one expression: the register of the second index (OPEN, found 2026-10-18 by PLAN.md D6)
 
 Probe `be/PKV33`, the line `IF va(2).py + va(2).py > 5` (and the last line, `IF va(2).py = va(i).py`, where the real compiler works out the index `i` times the record size BEFORE it loads the constant index; ours loads the constant first): PLANC-500 G loads `W3 := 4B; BY RLADDR va(W3); W2 GETBF`, then `W4 := 4B; BY RLADDR va(W4); W1 GETBF` and adds `BY2 + W1`. Ours writes `W1 := 4B` and `W4 GETBF` for the second read: the index and the value of the second read take other registers (the real compiler gives the next index the register after the one the first read used, and the value the lowest free one). The rule for the choice is not derived; one probe is not enough to copy it. Everything else in the probe (line 22, `va(2).py + va(i).py =: n`) was not looked at because the first difference stops the comparison. The probe is on `tests/bytes/OPEN`, not in `MATCH`.
+
+### PD5 - A component of some bits in MONITOR_CALL (PLAN.md D9, ND-500)
+
+Measured 2026-10-18, probes `be/PKM01` to `be/PKM11` (the real object, domain and run). **Built:** a component of some
+bits of a RECORD PACKED as a PARAMETER of `MONITOR_CALL` (a number or a name as the call), in a record of the module,
+in the frame, behind a pointer and in an element of an array of records with a constant or data-element index
+(`PKM01`, `PKM02`, `PKM04` to `PKM08`, `PKM10`, `PKM11`). PLANC-500 G passes the address of a byte that is NOT the
+component's, the first byte that starts at or behind the component's first bit: `X LADDR R.K` with
+K = offset of the pack word + ceil(s / 8), s the first bit counted from the top of the pack word
+(`real-compiler-faults.md` 2.18). 31 one-bit positions (`PKM10`) and six widths (`PKM11`) fit. Not in `e2e_host`: the
+host program cannot pass such an address.
+**Refused by name, found by the same probes:** a component as the NUMBER of the call (`PKM09`: the real compiler
+passes `IND(B.24B)` as the number, the front end stops at "MONITOR_CALL with a number that is neither a constant nor an
+INTEGER data-element"); an element of a `BOOLEAN ARRAY PACKED` (`PKM03`: PLANC-500 G itself ends with
+`ND 500 TRAP NO. 00000007633B` twice and no summary line, so there is no object to copy; the probe has its `.diag`
+and no golden object, and is not in MANIFEST); a component of an element whose index is worked out (not measured).

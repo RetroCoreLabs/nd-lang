@@ -282,6 +282,15 @@ violation (no program capability) at `0x07FFCDCA`), `MJ04` (the `GO` over an `EL
 (`MJ01`, `MJ02`, `MJ04` are the real object); backward is refused by name, because `nd500-as` writes another opcode for
 `LOOPI` (`BF`) and ends with a fault of its own for `GO` backward over 32768 bytes (checked with `go L1:h`).
 
+### 2.18 A component of some bits as a MONITOR_CALL parameter is passed by the address of another byte (ND-500)
+`MONITOR_CALL(2B, dev, v.pc)` with `pc` a component of some bits of a RECORD PACKED compiles with 0 diagnostics and
+passes `X LADDR R.K` with K the offset of the pack word plus the first byte that starts at or behind the first bit of
+the component (ceil of the bit number counted from the top, divided by 8): for a component that starts at bit 1 the
+byte at offset 1, which holds none of its bits. Probes `be/PKM10` (31 one-bit components, K = 0 for the first, 1 for
+bits 1 to 8, 2 for 9 to 16, 3 for 17 to 24, 4 for 25 to 30), `PKM11` (widths 2 3 5 6 9 7), `PKM01` to `PKM08`. The same
+fault as `ADDR` of such a component (`PKU03`, `BUGS.md` A2). `BUGS.md` PD5. **Ours:** the same address (the objects are the
+real ones).
+
 ---
 
 ## 3. The real library and compiler against the manual
