@@ -91,7 +91,9 @@ static void mon_word(emitter *em, int k)
 static void mon_call(emitter *em, const ir_expr *e)
 {
     int32_t v;
-    int k = X_PARAM, taken = 0, i;
+    int k = X_PARAM;
+    int taken = 0;
+    int i;
 
     if (em->why)
     {

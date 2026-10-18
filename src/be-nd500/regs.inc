@@ -475,7 +475,8 @@ static int holds_elem(const what *w, const ir_expr *p)
  */
 static int may_alias(const ir_var *a, const ir_var *b)
 {
-    char na[64], nb[64];
+    char na[64];
+    char nb[64];
     if (a == b)
     {
         return 1;
@@ -676,7 +677,8 @@ static void temp_free(emitter *em, int at)
 static int desc_take(emitter *em)
 {
     struct regmem *rm = rm_of(em);
-    int i, k;
+    int i;
+    int k;
     for (i = 0; i < rm->ndesc; i++)
     {
         if (!rm->desc_busy[i] && temp_index(em, rm->desc_at[i]) >= em->temp_floor)
@@ -778,7 +780,8 @@ static int giveout(emitter *em)
 {
     struct regmem *rm = rm_of(em);
     long best = em->pos;
-    int i, pick = 0;
+    int i;
+    int pick = 0;
     for (i = E_W1; i < E_W1 + limit_registers; i++)
     {
         if (!rm->busy[i])
@@ -975,7 +978,8 @@ static void consume(emitter *em, value *v)
  * 0801A64F-0801A685). */
 static int place_in_reg(struct regmem *rm, const value *v, int reg)
 {
-    const ir_expr *p = v->place, *x;
+    const ir_expr *p = v->place;
+    const ir_expr *x;
     if (v->inner && v->inner->kind == V_REG && v->inner->reg == reg)
     {
         return 1;
@@ -989,8 +993,12 @@ static int place_in_reg(struct regmem *rm, const value *v, int reg)
 static int load_value(emitter *em, value *v, int wanted)
 {
     struct regmem *rm = rm_of(em);
-    char src[96], rn[16];
-    int r = 0, dst, zext = 4, copied_diff = 0;
+    char src[96];
+    char rn[16];
+    int r = 0;
+    int dst;
+    int zext = 4;
+    int copied_diff = 0;
 
     if (v->kind == V_MEM && v->place && v->place->kind == IRX_ADDR)
     {
@@ -1730,7 +1738,8 @@ static const char *asm_place(emitter *em, const ir_expr *p, value *inner, char *
              * Limit: an array of two dimensions inside a record is refused by the
              *   front end.
              */
-            int ra, k;
+            int ra;
+            int k;
             char comp[96];
             value *binner = NULL;
             for (k = 0; k < rm->nbinner; k++)
@@ -1845,7 +1854,8 @@ static int simple_elem(const ir_expr *p, int as_dst)
  */
 static int can_move(emitter *em, const value *v, const ir_expr *dst, int size)
 {
-    int sbased, dbased;
+    int sbased;
+    int dbased;
     if (in_register(em, v) || v->noplain)
     {
         return 0;
@@ -2230,9 +2240,14 @@ static void val_operand(emitter *em, const ir_expr *e, int size, value *v)
 static void val_binary(emitter *em, const ir_expr *e, const char *op, int commutes, value *res)
 {
     struct regmem *rm = rm_of(em);
-    value a, b, *pa = &a, *pb = &b;
-    char src[96], rn[16];
-    int r, size = (int)e->size;
+    value a;
+    value b;
+    value *pa = &a;
+    value *pb = &b;
+    char src[96];
+    char rn[16];
+    int r;
+    int size = (int)e->size;
 
     val_operand(em, e->a, size, pa);
     val_operand(em, e->b, size, pb);
@@ -2283,7 +2298,8 @@ static void val_unary(emitter *em, const ir_expr *e, const char *op, int bit, va
     struct regmem *rm = rm_of(em);
     value a;
     char rn[16];
-    int r, size = (int)e->size;
+    int r;
+    int size = (int)e->size;
 
     val_operand(em, e->a, size, &a);
     a.bi = bit; /* packed.inc */
@@ -2327,9 +2343,17 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
 {
     struct regmem *rm = rm_of(em);
     const ir_expr *dst = elem_form(e->b); /* ir.h, shape 3 on IRX_AT */
-    char dtext[96], src[96], rn[16];
-    int size = (int)dst->size, r, i, leaf = is_place(dst), by_register = 0, dst_in_reg;
-    value v, *din;
+    char dtext[96];
+    char src[96];
+    char rn[16];
+    int size = (int)dst->size;
+    int r;
+    int i;
+    int leaf = is_place(dst);
+    int by_register = 0;
+    int dst_in_reg;
+    value v;
+    value *din;
 
     if (packed_is(dst))
     { /* packed.inc: PUTBF, BI SET1, BICONV */
@@ -2941,8 +2965,11 @@ static int wrap_expr(const ir_expr *e)
 static void val_udiv(emitter *em, const ir_expr *e, value *res)
 {
     struct regmem *rm = rm_of(em);
-    value a, b;
-    int size = (int)e->size, ra, rb;
+    value a;
+    value b;
+    int size = (int)e->size;
+    int ra;
+    int rb;
 
     val_operand(em, e->a, size, &a);
     val_operand(em, e->b, size, &b);
@@ -3079,13 +3106,17 @@ static int addr_register(emitter *em, int wanted)
 static int addr_load(emitter *em, value *v, int wanted)
 {
     struct regmem *rm = rm_of(em);
-    const ir_expr *e = v->place, *p = e->a;
-    char sa[96], rn[16];
-    int r, q;
+    const ir_expr *e = v->place;
+    const ir_expr *p = e->a;
+    char sa[96];
+    char rn[16];
+    int r;
+    int q;
 
     if (p->kind == IRX_ELEM)
     {
-        value iv, *in = v->inner;
+        value iv;
+        value *in = v->inner;
         if (in)
         {
             q = load_value(em, in, 0);
@@ -3307,10 +3338,16 @@ static void block_note(emitter *em, const ir_expr *dst, long n)
 static int val_copy(emitter *em, const ir_expr *e)
 {
     struct regmem *rm = rm_of(em);
-    const ir_expr *src = block_form(e->a), *dst = block_form(e->b);
-    value v, *din = NULL;
-    char stext[96], dtext[96], tmp[96];
-    int direct, r = 0, dleaf;
+    const ir_expr *src = block_form(e->a);
+    const ir_expr *dst = block_form(e->b);
+    value v;
+    value *din = NULL;
+    char stext[96];
+    char dtext[96];
+    char tmp[96];
+    int direct;
+    int r = 0;
+    int dleaf;
 
     if (src->kind == IRX_ADDR_ARR && src->a->kind == IRX_VAR && src->lo == 0 &&
         dst->kind == IRX_DESC && dst->var)
@@ -3402,7 +3439,8 @@ static int val_copy(emitter *em, const ir_expr *e)
         else if (dst->kind == IRX_AT && dst->value == 0 && !is_rladdr(dst->a))
         {
             /* through a pointer: the pointer is the address */
-            value pv, *pp = din;
+            value pv;
+            value *pp = din;
             if (!pp)
             {
                 eval(em, dst->a, &pv);
@@ -3537,7 +3575,10 @@ static void set_stamps_put_back(emitter *em, int first, int last)
 /* IRX_SETOP as a statement. */
 static void val_setop(emitter *em, const ir_expr *e)
 {
-    char ta[96], tb[96], td[96], top[24];
+    char ta[96];
+    char tb[96];
+    char td[96];
+    char top[24];
     const char *op = e->value == 0 ? "and" : e->value == 1 ? "or" : "xor";
 
     set_regs_free(em);
@@ -3572,9 +3613,16 @@ static void setrel_code(emitter *em, const ir_expr *e, int flag, const char *tar
                         label_state *ls, int when)
 {
     struct regmem *rm = rm_of(em);
-    int op = (int)e->value, kform = op == 1 || op == 3 || op == 5, sub = op >= 2;
+    int op = (int)e->value;
+    int kform = op == 1 || op == 3 || op == 5;
+    int sub = op >= 2;
     int idx;
-    char ta[96], tb[96], top[24], mid[24], end[24], skip[24];
+    char ta[96];
+    char tb[96];
+    char top[24];
+    char mid[24];
+    char end[24];
+    char skip[24];
     const char *fail; /* where a byte that differs jumps to */
 
     set_regs_free(em);
@@ -3709,7 +3757,12 @@ static void val_packed_incr(emitter *em, const ir_expr *e, value *res)
     const ir_expr *pl = e->b;
     ir_expr w;
     char text[96];
-    int width = (int)pl->size * 8, rec, b, k, off, r;
+    int width = (int)pl->size * 8;
+    int rec;
+    int b;
+    int k;
+    int off;
+    int r;
     const char *op = e->kind == IRX_INCR ? "+" : "-";
 
     if (!(pl->kind == IRX_VAR && pl->shape == 1 && pl->var && (pl->size == 1 || pl->size == 2)) ||
@@ -3787,8 +3840,11 @@ static void val_incr_plain(emitter *em, const ir_expr *e, value *res)
     struct regmem *rm = rm_of(em);
     const ir_expr *pl = e->b;
     const char *op = e->kind == IRX_INCR ? "+" : "-";
-    char sym[96], rn[16];
-    int size = (int)pl->size, held = find_elem(rm, pl), r;
+    char sym[96];
+    char rn[16];
+    int size = (int)pl->size;
+    int held = find_elem(rm, pl);
+    int r;
 
     if (pl->kind == IRX_LOCAL)
     {
@@ -3847,9 +3903,14 @@ static void eval(emitter *em, const ir_expr *e, value *res)
 static void eval_node(emitter *em, const ir_expr *e, value *res)
 {
     struct regmem *rm = rm_of(em);
-    value a, b;
-    char sa[96], sb[96], rn[16];
-    int r, q, size;
+    value a;
+    value b;
+    char sa[96];
+    char sb[96];
+    char rn[16];
+    int r;
+    int q;
+    int size;
 
     e = elem_form(e); /* ir.h, shape 3 on IRX_AT */
     size = (int)e->size;
@@ -4643,7 +4704,8 @@ static void load_frees(emitter *em)
 static void param_store(emitter *em, value *v, int size, unsigned long offset)
 {
     struct regmem *rm = rm_of(em);
-    char src[96], rn[16];
+    char src[96];
+    char rn[16];
     int r;
     const char *pb = rm->in_frame ? "b" : "r"; /* val_call: a routine inside this one */
     int zero = (v->kind == V_CONST && v->k == 0) ||
@@ -4996,7 +5058,8 @@ static int comp_array_laddr(emitter *em, const ir_expr *x, int place_first)
     struct regmem *rm = rm_of(em);
     value *in = place_inner(em, x->a);
     char pl[96];
-    int r, i;
+    int r;
+    int i;
     if (place_first)
     {
         long stamp[E_COUNT];
@@ -5051,7 +5114,9 @@ static int row_array(const ir_expr *x)
 static void row_desc_build(emitter *em, const ir_expr *x, int t)
 {
     struct regmem *rm = rm_of(em);
-    value *in, lo, hi;
+    value *in;
+    value lo;
+    value hi;
     char pl[96];
     int r;
 
@@ -5083,7 +5148,8 @@ static void array_param(emitter *em, const ir_expr *e, unsigned long offset)
 {
     struct regmem *rm = rm_of(em);
     char name[96];
-    int r, t;
+    int r;
+    int t;
 
     if (row_array(e))
     {
@@ -5098,7 +5164,8 @@ static void array_param(emitter *em, const ir_expr *e, unsigned long offset)
     }
     if (e->kind == IRX_SUB_ARR)
     {
-        value lo, hi;
+        value lo;
+        value hi;
         /* The bounds are worked out BEFORE the three words of the descriptor are taken: a
          * result that waits over a second call has the first free word, the descriptor
          * comes behind it (probe OC04 line 23: lo(1) waits in B.24B, the descriptor is
@@ -5201,9 +5268,16 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
 {
     const ir_routine *callee = e->callee;
     struct regmem *rm = rm_of(em);
-    value arg[64], in;
+    value arg[64];
+    value in;
     char name[96];
-    int have[64], have_in = 0, i, copy_back = 0, in_turn = 1, filled = 0, in_frame;
+    int have[64];
+    int have_in = 0;
+    int i;
+    int copy_back = 0;
+    int in_turn = 1;
+    int filled = 0;
+    int in_frame;
     long up = rm->frees_up;
 
     /* An in-value that is the address of a module data-element is loaded straight into
@@ -5541,7 +5615,9 @@ static void copy_back_slot(emitter *em, const ir_expr *p, uint32_t offset, int s
          * value that stands in memory behind R (probe TX02: W2 := 2B; R := B.10B;
          * W MOVE R.30B,ia(W2); and for a component W2 := R.30B; R := r1;
          * W2 =: R.4B). The slot is a place through the pointer word B.10B. */
-        ir_expr loc, slot, st;
+        ir_expr loc;
+        ir_expr slot;
+        ir_expr st;
         memset(&loc, 0, sizeof loc);
         loc.kind = IRX_LOCAL;
         loc.size = 4;
@@ -5723,8 +5799,10 @@ static int std_call_plain(const ir_expr *e)
  * CALL instruction: gives the operand text. */
 static void std_arg(emitter *em, const ir_arg *a, char *src, size_t cap, value *defer)
 {
-    char dst[96], rn[16];
-    int t, r;
+    char dst[96];
+    char rn[16];
+    int t;
+    int r;
     value v;
     {
         const ir_expr *x = a->e;
@@ -5899,7 +5977,9 @@ static void std_arg(emitter *em, const ir_arg *a, char *src, size_t cap, value *
 static void val_std_call(emitter *em, const ir_expr *e, value *res)
 {
     const ir_routine *callee = e->callee;
-    char ops[64 * 40], src[96], arg[64][96];
+    char ops[64 * 40];
+    char src[96];
+    char arg[64][96];
     value dv[64];
     int wait[64];
     size_t used = 0;
@@ -5976,11 +6056,15 @@ static int mon_call_plain(const ir_expr *e)
  */
 static void val_mon_call(emitter *em, const ir_expr *e)
 {
-    char ops[64 * 60], src[96], piece[64][200];
+    char ops[64 * 60];
+    char src[96];
+    char piece[64][200];
     value dv[64];
     int wait[64];
     size_t used = 0;
-    int i, t, count = 1;
+    int i;
+    int t;
+    int count = 1;
     if (e->a->kind == IRX_CONST)
     {
         t = temp_take(em, 4);
@@ -6117,7 +6201,8 @@ static int val_output(emitter *em, const ir_stmt *s)
      * in its turn, behind the format (val_call, "a call inside the value of a
      * parameter"; tests/oracle/be TS04 line 54, BE01 line 46: W ADD2 B.10B,44B) */
     int val_early = !is_input && !is_text && !plain_expr(s->e2) && !wrap_expr(s->e2);
-    value dev, val;
+    value dev;
+    value val;
 
     if (is_input && !is_text && !plain_expr(s->e2))
     {
@@ -6229,8 +6314,12 @@ static void compared(emitter *em, value *v)
 static void val_jump(emitter *em, const ir_expr *e, const char *target, label_state *ls, int when)
 {
     struct regmem *rm = rm_of(em);
-    value a, b;
-    char sa[96], sb[96], rn[16], skip[24];
+    value a;
+    value b;
+    char sa[96];
+    char sb[96];
+    char rn[16];
+    char skip[24];
     int r;
 
     if (!e)
@@ -6682,13 +6771,21 @@ static void text_side_build(emitter *em, const ir_expr *x, int d);
 static int val_fill_wide(emitter *em, const ir_expr *e)
 {
     struct regmem *rm = rm_of(em);
-    const ir_expr *val = e->a, *x = e->b, *arr = x->a;
-    int esz = (int)arr->size, in_frame = arr->kind != IRX_VAR;
+    const ir_expr *val = e->a;
+    const ir_expr *x = e->b;
+    const ir_expr *arr = x->a;
+    int esz = (int)arr->size;
+    int in_frame = arr->kind != IRX_VAR;
     long first = (long)arr->value + ((long)x->lo * esz);
     long len = ((long)x->hi - (long)x->lo + 1) * esz;
-    char dsc[96], rn[16], skip[24];
+    char dsc[96];
+    char rn[16];
+    char skip[24];
     value bv;
-    int r, d, i, taken = 0;
+    int r;
+    int d;
+    int i;
+    int taken = 0;
 
     if (val->kind != IRX_CONST)
     {
@@ -6742,13 +6839,20 @@ static int val_fill_wide(emitter *em, const ir_expr *e)
 static int val_fill(emitter *em, const ir_expr *e)
 {
     struct regmem *rm = rm_of(em);
-    const ir_expr *val = e->a, *arr = e->b->a;
+    const ir_expr *val = e->a;
+    const ir_expr *arr = e->b->a;
     long len = (long)e->b->hi - (long)e->b->lo + 1;
     int in_frame = arr->kind != IRX_VAR;
     ir_expr own; /* the value's own temporary, as a data-element */
-    value v, bv;
-    char dsc[96], rn[16], skip[24];
-    int r, d, i, taken = 0;
+    value v;
+    value bv;
+    char dsc[96];
+    char rn[16];
+    char skip[24];
+    int r;
+    int d;
+    int i;
+    int taken = 0;
 
     if (arr->kind != IRX_VAR && arr->kind != IRX_LOCAL)
     {
@@ -6987,8 +7091,11 @@ static void text_side_build(emitter *em, const ir_expr *x, int d)
          *   else stops the compile by name in text_side_known.
          */
         struct regmem *rm = rm_of(em);
-        long lo = (long)x->b->value, hi = (long)x->c->value;
-        int ri, rj, rk;
+        long lo = (long)x->b->value;
+        long hi = (long)x->c->value;
+        int ri;
+        int rj;
+        int rk;
         ri = giveout(em);
         out(em, "        w%d := $%ld\n", ri - E_W1 + 1, lo);
         rm->busy[ri] = 1;
@@ -7090,8 +7197,12 @@ static void val_textrel(emitter *em, const ir_expr *e, int t)
 {
     struct regmem *rm = rm_of(em);
     const ir_expr *side[2];
-    char txt[2][96], skip[24];
-    int k, i, d, taken = 0;
+    char txt[2][96];
+    char skip[24];
+    int k;
+    int i;
+    int d;
+    int taken = 0;
 
     side[0] = e->a;
     side[1] = e->b;
@@ -7136,10 +7247,17 @@ static void val_textrel(emitter *em, const ir_expr *e, int t)
 static int val_text_move(emitter *em, const ir_expr *e)
 {
     struct regmem *rm = rm_of(em);
-    const ir_expr *src = e->a, *dst = e->b;
-    char sa[96], sb[96], skip[24];
-    int d, i, taken = 0, dst_row = 0;
-    long first, len;
+    const ir_expr *src = e->a;
+    const ir_expr *dst = e->b;
+    char sa[96];
+    char sb[96];
+    char skip[24];
+    int d;
+    int i;
+    int taken = 0;
+    int dst_row = 0;
+    long first;
+    long len;
 
     if (!text_side_known(src, 0) || !text_side_known(dst, 1))
     {
@@ -7305,7 +7423,9 @@ static int val_text_move(emitter *em, const ir_expr *e)
  */
 static int val_list(emitter *em, const ir_expr *e)
 {
-    value vb, va, vo;
+    value vb;
+    value va;
+    value vo;
     int i;
     if (!plain_expr(e->a) || !plain_expr(e->b))
     {
@@ -7385,7 +7505,8 @@ static void val_new_range(emitter *em, const ir_expr *lo_st, const ir_expr *hi_s
 {
     value v[2];
     const ir_expr *st[2];
-    char src[96], dst[96];
+    char src[96];
+    char dst[96];
     int i;
 
     st[0] = lo_st;
@@ -7475,7 +7596,8 @@ static int val_sub(emitter *em, const ir_stmt *s)
 {
     struct regmem *rm = rm_of(em);
     char a[96];
-    int i, kind;
+    int i;
+    int kind;
 
     switch (s->kind)
     {
@@ -7590,7 +7712,8 @@ static int val_sub(emitter *em, const ir_stmt *s)
 static int val_statement(emitter *em, const ir_stmt *s)
 {
     struct regmem *rm = rm_of(em);
-    char a[96], b[96];
+    char a[96];
+    char b[96];
     value v;
     int form;
 
@@ -7919,8 +8042,16 @@ static int val_statement(emitter *em, const ir_stmt *s)
          */
         struct regmem *m = rm;
         value sel;
-        char lim[24], tab[24], line[64], rn[16];
-        int size = (int)s->e->size, r, i, n_lim = -1, n_tab, other_used = 0;
+        char lim[24];
+        char tab[24];
+        char line[64];
+        char rn[16];
+        int size = (int)s->e->size;
+        int r;
+        int i;
+        int n_lim = -1;
+        int n_tab;
+        int other_used = 0;
         label_state *other = label_of(em, s->label);
 
         val_leaf(&sel, s->e);

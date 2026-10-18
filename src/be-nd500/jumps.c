@@ -642,7 +642,8 @@ static int operands_length(span rest, const char *ops, int t, char more)
 {
     static const char type_class[] = {'B', 'B', 'H', 'W'};
     span op;
-    int total = 0, n;
+    int total = 0;
+    int n;
 
     while (next_operand(&rest, &op))
     {
@@ -739,9 +740,14 @@ static int jump_label(item *it, span target)
  */
 static int instruction_length(item *it, span s)
 {
-    span rest = s, w0, w1, op;
+    span rest = s;
+    span w0;
+    span w1;
+    span op;
     const form *f;
-    int t, reg, n;
+    int t;
+    int reg;
+    int n;
     size_t i;
 
     w0 = word(&rest);
@@ -756,7 +762,8 @@ static int instruction_length(item *it, span s)
     }
     if (is(w0, "if"))
     {
-        span cond = word(&rest), what = word(&rest);
+        span cond = word(&rest);
+        span what = word(&rest);
         for (i = 0; i < COUNT(conditions); i++)
         {
             if (is(cond, conditions[i]))
@@ -797,7 +804,8 @@ static int instruction_length(item *it, span s)
         if (f != NULL)
         {
             /* the label is the last operand; the ones before it are sized as usual */
-            span list = rest, last;
+            span list = rest;
+            span last;
             size_t cut = 0;
             if (!f->len[t])
             {
@@ -977,7 +985,8 @@ static int scan(const char *text, size_t len, items *out, report *r)
         }
         if (s.p[0] == '.')
         {
-            span rest = s, d = word(&rest);
+            span rest = s;
+            span d = word(&rest);
             if (is(d, ".text"))
             {
                 in_text = 1;
@@ -1062,7 +1071,8 @@ typedef struct
  * windows are emptied. */
 static void move_one(windows *w, size_t last)
 {
-    item *v = w->v, *x = &v[w->mid];
+    item *v = w->v;
+    item *x = &v[w->mid];
     size_t y;
     int found = 0;
 
@@ -1134,7 +1144,8 @@ static void decide(items *list)
 static int place(items *list, report *r)
 {
     item *v = list->v;
-    size_t i, y;
+    size_t i;
+    size_t y;
     long at = 0;
 
     for (i = 0; i < list->n; i++)
@@ -1185,7 +1196,8 @@ char *nd500_size_jumps(const char *text, size_t len, size_t *out_len, char *err,
     report r;
     items list;
     char *out = NULL;
-    size_t used = 0, i;
+    size_t used = 0;
+    size_t i;
 
     r.err = err;
     r.cap = errcap;

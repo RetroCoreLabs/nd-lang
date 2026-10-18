@@ -89,7 +89,8 @@ static ir_expr *rec_node(emitter *em, const ir_expr *like)
 
 static const ir_expr *rec_16(emitter *em, const ir_expr *e)
 {
-    const ir_expr *a, *b;
+    const ir_expr *a;
+    const ir_expr *b;
     ir_expr *n;
 
     if (e == NULL)
@@ -132,7 +133,8 @@ static const ir_expr *rec_16(emitter *em, const ir_expr *e)
         if (a->kind == IRX_CONST && b->kind == IRX_CONST)
         {
             /* worked out at 16 bits, wrapping as the machine's word does */
-            uint16_t x = (uint16_t)a->value, y = (uint16_t)b->value;
+            uint16_t x = (uint16_t)a->value;
+            uint16_t y = (uint16_t)b->value;
             uint16_t r = e->kind == IRX_ADD   ? (uint16_t)(x + y)
                          : e->kind == IRX_SUB ? (uint16_t)(x - y)
                                               : (uint16_t)(x * y);
@@ -232,7 +234,8 @@ static int rec_keeps_x(const char *op)
  * `v` itself - see rec_x_holds, XK_VALUE. */
 static int rec_may_change(const emitter *em, const item *it, const ir_var *v)
 {
-    int d, n;
+    int d;
+    int n;
     if (it->kind == IT_REF)
     {
         if (starts(it->op, "sta ,x i") || starts(it->op, "stz ,x i"))
@@ -392,7 +395,8 @@ static int rec_scan(const emitter *em, size_t from, size_t end, int kind, const 
                     rec_loses_fn loses)
 {
     size_t i;
-    int live = 1, dead = 0;
+    int live = 1;
+    int dead = 0;
     char *jst = NULL; /* per line after `from`: 1 in code not reached, 2 a jump
                                    taken with X known, 3 a jump taken with X unknown */
     if (end > em->nitems)
@@ -433,7 +437,8 @@ static int rec_scan(const emitter *em, size_t from, size_t end, int kind, const 
             break;
         case IT_LABEL:
         {
-            int in_all = 1, reached = !dead;
+            int in_all = 1;
+            int reached = !dead;
             size_t j;
             if (!rec_label_above(em, it->n))
             {
@@ -1119,9 +1124,13 @@ static void rec_copy(emitter *em, const ir_expr *e)
 {
     static const char *const ld[] = {"", "lda", "ldd", "ldf"};
     static const char *const st[] = {"", "sta", "std", "stf"};
-    side s, d;
+    side s;
+    side d;
     long n = e->value / 2;
-    int t = 0, l, src_t = 0, dst_t = 0;
+    int t = 0;
+    int l;
+    int src_t = 0;
+    int dst_t = 0;
 
     if (e->value <= 0 || e->value % 2 != 0 || !rec_side(em, e->a, &s) || !rec_side(em, e->b, &d))
     {

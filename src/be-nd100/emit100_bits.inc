@@ -45,7 +45,8 @@
 /* a AND b, a OR b, a XOR b into A. */
 static void word_op(emitter *em, const ir_expr *e)
 {
-    const ir_expr *a = e->a, *b = e->b;
+    const ir_expr *a = e->a;
+    const ir_expr *b = e->b;
     int32_t v;
 
     if (a == NULL || b == NULL || a->size != 2 || b->size != 2)

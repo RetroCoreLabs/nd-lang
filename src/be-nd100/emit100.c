@@ -555,7 +555,8 @@ static void pair_hook(emitter *em, const char *op); /* emit100_pair.inc */
 
 static void insn(emitter *em, const char *fmt, ...)
 {
-    const ir_var *a, *t;
+    const ir_var *a;
+    const ir_var *t;
     item *it;
     char text[36]; /* the size of item.op */
     va_list ap;
@@ -628,7 +629,8 @@ static int content_of(emitter *em, const char *w0, const char *w1)
 /* An instruction whose operand is a word of a list: op + that word's label. */
 static void ref(emitter *em, const char *op, int content_index)
 {
-    const ir_var *a, *t;
+    const ir_var *a;
+    const ir_var *t;
     item *it;
     if (em->pend_a != NULL || em->pend_x != NULL)
     {
@@ -645,7 +647,8 @@ static void ref(emitter *em, const char *op, int content_index)
 
 static void jump(emitter *em, int label)
 {
-    const ir_var *a, *t;
+    const ir_var *a;
+    const ir_var *t;
     if (em->pend_a != NULL || em->pend_x != NULL)
     {
         pair_hook(em, NULL); /* emit100_pair.inc: nothing waits over a jump */
@@ -1128,7 +1131,8 @@ static int has_store(const ir_expr *e)
  */
 static int slot_get(emitter *em, int words)
 {
-    int i, at = 0;
+    int i;
+    int at = 0;
     on_wait_check(em); /* emit100_on.inc: no value waits in the body of a handler */
     for (i = 0; i < em->ntslots; i++)
     {
@@ -1161,7 +1165,8 @@ static int slot_get(emitter *em, int words)
 /* Gives the words at B displacement d back (what slot_get returned). */
 static void slot_free(emitter *em, int d)
 {
-    int i, at = B_FIRST + em->pool_base;
+    int i;
+    int at = B_FIRST + em->pool_base;
     for (i = 0; i < em->ntslots; i++)
     {
         if (at == d)
@@ -1304,7 +1309,8 @@ static void through_temp(emitter *em, const char *op, const ir_expr *first, cons
 
 static void binary(emitter *em, const ir_expr *e)
 {
-    const ir_expr *a = e->a, *b = e->b;
+    const ir_expr *a = e->a;
+    const ir_expr *b = e->b;
     int32_t v;
 
     if (has_store(a) || has_store(b))
@@ -1994,7 +2000,8 @@ static const ir_expr *as_16(const ir_expr *e)
  *     LDA ... ; SAT n / LDT ... ; SKP <the condition under which NO jump is made> ; JMP l */
 static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
 {
-    const ir_expr *a, *b;
+    const ir_expr *a;
+    const ir_expr *b;
     int32_t v;
     ir_cmp stay;       /* the relation under which the jump is skipped */
     int with_zero = 0; /* the right side is the constant 0 */
@@ -2159,7 +2166,8 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
          * "fact(3) - fact(4)" (BE01 1354) with the call's own word as the waiting word.
          * LIMIT: 16-bit out-values; a left call without a saved value, or any other left
          * operand, waits as before. Measured with two calls, not with one. */
-        int t, t2 = 0;
+        int t;
+        int t2 = 0;
         if (a->kind == IRX_CALL && a->callee != NULL && a->callee->out_size == 2)
         {
             call_routine(em, a, 2);
@@ -2490,7 +2498,9 @@ static void statement(emitter *em, const ir_stmt *s)
         }
         if (is_const(s->e2, &v))
         {
-            char hi[28], lo[28]; /* LDD * n: a constant pair */
+            /* LDD * n: a constant pair */
+            char hi[28];
+            char lo[28];
             check_fit(em, snprintf(hi, sizeof hi, "%u", (unsigned)((uint32_t)v >> 16)), sizeof hi);
             check_fit(em, snprintf(lo, sizeof lo, "%u", (unsigned)((uint32_t)v & 0xffffu)),
                       sizeof lo);
@@ -2670,7 +2680,9 @@ static void statement(emitter *em, const ir_stmt *s)
          * ; g + 1 =: h" is LDA I g ; JAF ; JPL I (5QUIT ; AAA 1 (RL05 720-723; the rule
          * and its limit are at routine_return in emit100_routines.inc). */
         {
-            const ir_var *ra = em->a_var, *rt = em->t_var, *rz = em->z_var;
+            const ir_var *ra = em->a_var;
+            const ir_var *rt = em->t_var;
+            const ir_var *rz = em->z_var;
             int rx = em->x_frees;
             ref(em, "jpl i", library(em, "5QUIT")); /* PT 3: the program ends */
             em->a_var = ra;
@@ -2875,7 +2887,8 @@ static void print_routine(emitter *em)
 /* A name as BRF can hold it: 1 to 7 capital letters and digits. */
 static int brf_name_ok(const char *name)
 {
-    size_t n = strlen(name), i;
+    size_t n = strlen(name);
+    size_t i;
     if (n == 0 || n > 7)
     {
         return 0;
@@ -2923,7 +2936,8 @@ static long emit_data(emitter *em, uint32_t after, long *placed)
     for (i = 0; i < u->nvars; i++)
     {
         const ir_var *v = &u->vars[i];
-        long words = ((long)v->size + 1) / 2, k;
+        long words = ((long)v->size + 1) / 2;
+        long k;
         /* IMPORT: no room here, the data-element lies in another module (MA1 has no
          * word for gv; emit100_mod.inc) */
         if (v->external)

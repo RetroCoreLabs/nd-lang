@@ -308,8 +308,10 @@ static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char 
                                             * SHT SHR 1 ; LDA * ; RADD ST DA ; STA ,X 7
                                             * (tests/oracle100 DF1, listing 1001-1006) */
         "sht "};
-    const ir_var *z = em->z_before, *p;
-    int x = em->x_before, d;
+    const ir_var *z = em->z_before;
+    const ir_var *p;
+    int x = em->x_before;
+    int d;
     size_t i;
     em->a_var = em->t_var = em->z_var = NULL;
     em->x_frees = 0;
@@ -567,7 +569,8 @@ static void regs_ref(emitter *em, const ir_var *a, const ir_var *t, const char *
  * refused and the caller must not index the lists). */
 static int regs_labels(emitter *em, int l)
 {
-    size_t need = (size_t)l + 1u, old = em->caplabs;
+    size_t need = (size_t)l + 1u;
+    size_t old = em->caplabs;
     size_t newcap;
     const ir_var **new_a;
     int *new_n;
@@ -710,7 +713,9 @@ static int label_only_from_before(const emitter *em, int l)
 static void regs_label(emitter *em, int l)
 {
     const ir_var *a = NULL;
-    int seen, reached = 1, x = 0;
+    int seen;
+    int reached = 1;
+    int x = 0;
     if (!regs_labels(em, l))
     {
         return;
@@ -897,7 +902,8 @@ static int pk_is_skip(const char *op); /* emit100_packed.inc */
 /* P5: is line i the first of two that may not be parted? */
 static int pool_group(const emitter *em, size_t i)
 {
-    const item *it = &em->items[i], *next;
+    const item *it = &em->items[i];
+    const item *next;
     size_t j = i + 1;
     while (j < em->nitems && em->items[j].kind == IT_BREAK)
     {
@@ -1004,7 +1010,8 @@ static void pool_note_short(emitter *em, pass1 *p, const item *jp)
  * routine, where no jump round it is needed). */
 static void pool_write(emitter *em, pass1 *p, int before)
 {
-    size_t k, j;
+    size_t k;
+    size_t j;
     long at = p->lc + (before >= 0 ? 1 : 0);
     int any = 0;
 
@@ -1050,7 +1057,8 @@ static void pool_write(emitter *em, pass1 *p, int before)
             for (j = 0; j < em->nitems; j++)
             {
                 item *it = &em->items[j];
-                long way, old_ok;
+                long way;
+                long old_ok;
                 if (it->kind != IT_JUMP || !it->is_long || !it->placed || it->n != en->label ||
                     it->entry < 0 || em->entries[it->entry].kind != K_BACK)
                 {
@@ -1145,7 +1153,8 @@ static void pool_label(emitter *em, pass1 *p, int l)
          * on the list) */
         {
             size_t j;
-            int users = 0, shorts = 0;
+            int users = 0;
+            int shorts = 0;
             for (j = 0; j < em->nitems; j++)
             {
                 jp = &em->items[j];
@@ -1200,7 +1209,8 @@ static void pool_label(emitter *em, pass1 *p, int l)
  */
 static long pool_oldest(const emitter *em, const pass1 *p)
 {
-    long best = 0, off = 0;
+    long best = 0;
+    long off = 0;
     size_t k;
     for (k = p->first; k < em->nentries; k++)
     {
@@ -1219,7 +1229,9 @@ static long pool_oldest(const emitter *em, const pass1 *p)
 static void pool_first(emitter *em, long start)
 {
     pass1 p;
-    size_t i, k, c;
+    size_t i;
+    size_t k;
+    size_t c;
     size_t *wait; /* the labels in front of the next instruction (P6) */
     size_t nwait = 0;
 
@@ -1407,7 +1419,8 @@ static void pool_first(emitter *em, long start)
                  * written uses that word (the chat server, real object at 42634 and 42637:
                  * "JMP I" and "JMP I" through ONE word). For a word that has been written
                  * already see P4b below. */
-                int pend = -1, ghost = -1;
+                int pend = -1;
+                int ghost = -1;
                 for (k = p.first; k < em->nentries; k++)
                 {
                     if (em->entries[k].kind == K_JUMP && em->entries[k].label == it->n)
@@ -1573,7 +1586,8 @@ static void pool_shorten(emitter *em)
  * them; the words taken away since are left out. */
 static void pool_last(emitter *em, long start)
 {
-    size_t i, k;
+    size_t i;
+    size_t k;
     long addr = start;
     int before;
 
@@ -1584,7 +1598,8 @@ static void pool_last(emitter *em, long start)
     for (i = 0; i <= em->nitems; i++)
     {
         long first = -1;
-        int wrote = 0, kept = 0;
+        int wrote = 0;
+        int kept = 0;
         before = i < em->nitems ? (int)i : -1;
         for (k = 0; k < em->nentries; k++)
         {
@@ -1688,7 +1703,8 @@ static void pool_aim(emitter *em)
  * out of reach is ever written: the unit is refused. */
 static void pool_check(emitter *em)
 {
-    size_t i, k;
+    size_t i;
+    size_t k;
     for (i = 0; i < em->nitems && !em->why; i++)
     {
         const item *it = &em->items[i];
@@ -1721,7 +1737,8 @@ static void pool_check(emitter *em)
     {
         if (em->lab_n[k] < 0)
         {
-            int jumps = 0, label_at = -1;
+            int jumps = 0;
+            int label_at = -1;
             for (i = 0; i < em->nitems; i++)
             {
                 const item *it = &em->items[i];

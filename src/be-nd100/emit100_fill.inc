@@ -43,9 +43,12 @@
  */
 static void fill_bytes(emitter *em, const ir_expr *e)
 {
-    const ir_expr *v = e->a, *dst = e->b;
+    const ir_expr *v = e->a;
+    const ir_expr *dst = e->b;
     int32_t c = 0;
-    int k, top, out_l;
+    int k;
+    int top;
+    int out_l;
 
     if (em->why)
     {

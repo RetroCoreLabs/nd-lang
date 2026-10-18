@@ -247,8 +247,16 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
     const ir_routine *callee = e->callee;
     const ir_expr *in = e->a;
     int outer_at = em->block_at;
-    int bump = 0, stored = 0, nback = 0, i;
-    int in_temp = 0, in_waits = 0, in_last = 0, out_temp = 0, save, nested;
+    int bump = 0;
+    int stored = 0;
+    int nback = 0;
+    int i;
+    int in_temp = 0;
+    int in_waits = 0;
+    int in_last = 0;
+    int out_temp = 0;
+    int save;
+    int nested;
     int32_t v;
 
     if (used == 2)
@@ -699,7 +707,8 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
 static void both_wait(emitter *em, const ir_expr *a, const ir_expr *b, const char *op,
                       const char *between)
 {
-    int t1, t2;
+    int t1;
+    int t2;
     eval(em, a);
     t1 = temp_get(em);
     insn(em, "sta ,b %d", t1);
@@ -920,7 +929,10 @@ static void routine_return(emitter *em, const ir_stmt *s)
      * that is known there is ever used on that way; at the label it is joined with the
      * jumps, which can only forget more. */
     {
-        const ir_var *ra = em->a_var, *rt = em->t_var, *rz = em->z_var, *rd = em->d_var;
+        const ir_var *ra = em->a_var;
+        const ir_var *rt = em->t_var;
+        const ir_var *rz = em->z_var;
+        const ir_var *rd = em->d_var;
         int rx = em->x_frees;
         if (s->kind == IRS_SUB_RETURN)
         {
@@ -987,7 +999,8 @@ static int end_walk(emitter *em, const ir_routine *rt, const ir_stmt *first, con
 {
     char *reached = (char *)calloc((size_t)rt->nlabels + 1u, 1);
     const ir_stmt *s;
-    int live = 1, changed;
+    int live = 1;
+    int changed;
 
     if (reached == NULL)
     {
@@ -1291,7 +1304,8 @@ static int begin_routine(emitter *em, const ir_routine *rt)
 static long emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub,
                      const ir_stmt *sub_entry, const ir_stmt *end, long start)
 {
-    const ir_stmt *s, *last = NULL;
+    const ir_stmt *s;
+    const ir_stmt *last = NULL;
 
     if (rt->hidden != NULL)
     {
@@ -1390,7 +1404,8 @@ static long emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub,
 /* Every routine inside `rt`, in the order of the source, in front of `rt`'s own code. */
 static long emit_subs(emitter *em, const ir_routine *rt, long start)
 {
-    const ir_stmt *s, *end;
+    const ir_stmt *s;
+    const ir_stmt *end;
     em->nshift = 0;
     em->sub_cum = 0;
     for (s = rt->body; s && !em->why; s = s->next)
@@ -1466,7 +1481,8 @@ static long emit_routine(emitter *em, const ir_routine *rt, long start)
          *     STA ,B -174 ; LDX ,B -177 ; LDX ,X -176 ; LDA ,X 6 ; STA ,B -172 ; ... ;
          *     LDA ,B -174 ; STA ,B (the in-value word)                         (NI3 633-645)
          * With no parameters and no value word nothing is copied (NI1). */
-        int words = (int)(rt->param_bytes / 2u), w;
+        int words = (int)(rt->param_bytes / 2u);
+        int w;
         ref(em, "jpl i", library(em, "5INIT"));
         new_item(em, IT_FRAME);
         insn(em, ".word Lv%d", (int)(rt->stack - em->unit->vars));

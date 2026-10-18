@@ -753,7 +753,8 @@ static const char *operand(const ir_expr *e, char *buf, size_t cap)
  */
 static int temp_new(emitter *em, int size, int state)
 {
-    uint32_t align = size > 2 ? 4u : (uint32_t)size, at;
+    uint32_t align = size > 2 ? 4u : (uint32_t)size;
+    uint32_t at;
     int i = em->max_temps;
     if (i >= limit_temp_words || i >= TEMP_SLOTS)
     {
@@ -786,7 +787,9 @@ static int temp_index(emitter *em, int at)
 
 static int push_temps(emitter *em, int n)
 {
-    int i, k, top = em->temp_floor;
+    int i;
+    int k;
+    int top = em->temp_floor;
     for (i = em->temp_floor; i < em->max_temps; i++)
     {
         if (em->slot[i] == 1)
@@ -1198,7 +1201,12 @@ static void frame_plan(emitter *em, const ir_routine *rt)
     const ir_hidden *h;
     const ir_stmt *s;
     uint32_t top = rt->frame_size;
-    int n = 0, i, k, found, cur = -1, depth = 0;
+    int n = 0;
+    int i;
+    int k;
+    int found;
+    int cur = -1;
+    int depth = 0;
 
     free(em->hid_slot);
     free(em->hid_region);
@@ -1294,7 +1302,8 @@ static void frame_plan(emitter *em, const ir_routine *rt)
     em->body_top = top;
     for (k = em->nregions - 1; k >= 0; k--)
     {
-        uint32_t end = k + 1 < em->nregions ? em->reg_slot[k + 1] : top, t = end;
+        uint32_t end = k + 1 < em->nregions ? em->reg_slot[k + 1] : top;
+        uint32_t t = end;
         int left = 0;
         em->reg_fe_end[k] = end;
         do
@@ -1345,7 +1354,8 @@ static void frame_plan(emitter *em, const ir_routine *rt)
 static void hidden_take(emitter *em, const ir_stmt *s)
 {
     const ir_hidden *h;
-    int i, k;
+    int i;
+    int k;
     for (h = em->rt->hidden, i = 0; h; h = h->next, i++)
     {
         if (h->at != s || em->hid_slot[i] != -1)
@@ -1383,13 +1393,17 @@ static void hidden_take(emitter *em, const ir_stmt *s)
  * here first, the rest of the body second: emit_unit). Gives nothing back. */
 static void frame_rewrite_text(emitter *em, const ir_routine *rt, const char *text, size_t len)
 {
-    const char *p = text, *end = p + len, *run = p;
+    const char *p = text;
+    const char *end = p + len;
+    const char *run = p;
     while (p && p < end)
     {
         const char *q;
-        unsigned long n = 0, to;
+        unsigned long n = 0;
+        unsigned long to;
         const ir_hidden *h;
-        int i, known = 0;
+        int i;
+        int known = 0;
         char num[32];
         if (!(p[0] == 'b' && p + 2 < end && p[1] == '.' && p[2] >= '0' && p[2] <= '9' &&
               (p == text || !((p[-1] >= 'a' && p[-1] <= 'z') || (p[-1] >= 'A' && p[-1] <= 'Z') ||
@@ -1865,10 +1879,13 @@ static void emit_data(emitter *em, uint32_t after)
 {
     const ir_unit *u = em->unit;
     uint32_t pos = 0;
-    size_t i, k, n = 0;
+    size_t i;
+    size_t k;
+    size_t n = 0;
     const ir_var **order = malloc((u->nvars + 1) * sizeof *order);
     char *keep_text = em->text;
-    size_t keep_len = em->len, keep_cap = em->cap;
+    size_t keep_len = em->len;
+    size_t keep_cap = em->cap;
 
     if (!order)
     {
@@ -2050,8 +2067,11 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         const ir_routine *rt = &unit->routines[r];
         const ir_stmt *s;
         int ends_with_return = 0;
-        char *head = em->text, *body;
-        size_t head_len = em->len, head_cap = em->cap, body_len;
+        char *head = em->text;
+        char *body;
+        size_t head_len = em->len;
+        size_t head_cap = em->cap;
+        size_t body_len;
         uint32_t demand;
 
         if (rt->outer || rt->external) /* inside the routine around it (CP 2.4), or in
@@ -2116,8 +2136,11 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         em->pre = NULL;
         if (em->npieces)
         {
-            size_t pre_len = 0, keep = 0, at = 0;
-            int k, j;
+            size_t pre_len = 0;
+            size_t keep = 0;
+            size_t at = 0;
+            int k;
+            int j;
             /* the size of the pieces: every one without the pieces inside it */
             for (k = 0; k < em->npieces; k++)
             {
@@ -2134,10 +2157,13 @@ static void emit_unit(emitter *em, const ir_unit *unit)
             {
                 /* the text of piece k, less each piece that lies inside it (they are
                  * written on their own, and ended before k did: j < k) */
-                size_t from = em->nest_from[k], to = em->nest_to[k], cur = from;
+                size_t from = em->nest_from[k];
+                size_t to = em->nest_to[k];
+                size_t cur = from;
                 for (;;)
                 {
-                    size_t nxt = to, nto = to;
+                    size_t nxt = to;
+                    size_t nto = to;
                     int found = 0;
                     for (j = 0; j < k; j++)
                     {

@@ -45,7 +45,8 @@
 /* The place of a name in the table of the real compiler. */
 static int arr_place(const char *name)
 {
-    int c0 = 0, c2 = 0;
+    int c0 = 0;
+    int c2 = 0;
     if (name != NULL && name[0] != 0)
     {
         c0 = toupper((unsigned char)name[0]);
@@ -63,7 +64,9 @@ static int arr_place(const char *name)
 static void arrays_reset(emitter *em)
 {
     const ir_local_array *a;
-    int n = 0, i, j;
+    int n = 0;
+    int i;
+    int j;
     long at = 0;
 
     em->narr = 0;

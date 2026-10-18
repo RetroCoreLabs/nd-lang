@@ -61,9 +61,18 @@ static const ir_expr *part_16(const ir_expr *e)
 
 static void part_arg(emitter *em, const ir_expr *e, int k)
 {
-    const ir_expr *lo = part_16(e->b), *hi = part_16(e->c);
-    int32_t lov = 0, hiv = 0;
-    int lo_const, hi_const, t3, tl = 0, lo_waits = 0, word = -1, through = 0, d = 0;
+    const ir_expr *lo = part_16(e->b);
+    const ir_expr *hi = part_16(e->c);
+    int32_t lov = 0;
+    int32_t hiv = 0;
+    int lo_const;
+    int hi_const;
+    int t3;
+    int tl = 0;
+    int lo_waits = 0;
+    int word = -1;
+    int through = 0;
+    int d = 0;
 
     if (em->why)
     {

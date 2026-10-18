@@ -52,7 +52,8 @@ enum
 /* 1 if the line may store into the one-word place v. */
 static int idx_may_change(const emitter *em, const item *it, const ir_var *v)
 {
-    int d, n;
+    int d;
+    int n;
     if (it->kind == IT_REF)
     {
         if (strcmp(it->op, "sta i") == 0 || strcmp(it->op, "stz i") == 0 ||

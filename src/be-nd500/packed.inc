@@ -167,7 +167,8 @@ static const char *packed_elem_operand(emitter *em, const ir_expr *p, value *inn
 static void packed_field_emit(emitter *em, const ir_expr *p, const char *word, int r)
 {
     struct regmem *rm = rm_of(em);
-    int n = r - E_W1 + 1, width = (int)p->lo;
+    int n = r - E_W1 + 1;
+    int width = (int)p->lo;
 
     if (width == 1)
     {
@@ -456,7 +457,9 @@ static int packed_jump(emitter *em, const ir_expr *e, const char *target, int wh
     value *inner;
     char op[96];
     ir_expr byte;
-    int r, n, from_top;
+    int r;
+    int n;
+    int from_top;
 
     if (e->kind == IRX_BITELEM)
     {
@@ -543,10 +546,14 @@ static void packed_forget_elements(emitter *em)
 static void packed_store(emitter *em, const ir_expr *e, value *res)
 {
     struct regmem *rm = rm_of(em);
-    const ir_expr *dst = e->b, *src = e->a;
-    char op[96], st[96];
-    value v, *din;
-    int r, size = (int)dst->size;
+    const ir_expr *dst = e->b;
+    const ir_expr *src = e->a;
+    char op[96];
+    char st[96];
+    value v;
+    value *din;
+    int r;
+    int size = (int)dst->size;
 
     if (dst->kind == IRX_BITFIELD)
     {
@@ -727,7 +734,9 @@ static void packed_incr(emitter *em, const ir_expr *e, int used, value *res)
     const char *op = e->kind == IRX_INCR ? "+" : "-";
     value *din;
     char word[96];
-    int r, n, width = (int)pl->lo;
+    int r;
+    int n;
+    int width = (int)pl->lo;
 
     if (pl->kind != IRX_BITFIELD || !(pl->a->kind == IRX_VAR && pl->a->shape == 1) || width < 2)
     {
@@ -794,10 +803,16 @@ static void packed_incr(emitter *em, const ir_expr *e, int used, value *res)
 static int packed_change(emitter *em, const ir_expr *e, value *res)
 {
     struct regmem *rm = rm_of(em);
-    const ir_expr *pl = e->b, *src = e->a;
-    value v, *din;
+    const ir_expr *pl = e->b;
+    const ir_expr *src = e->a;
+    value v;
+    value *din;
     char word[96];
-    int rv = 0, ro, size = (int)pl->size, width = (int)pl->lo, was;
+    int rv = 0;
+    int ro;
+    int size = (int)pl->size;
+    int width = (int)pl->lo;
+    int was;
 
     if (pl->kind != IRX_BITFIELD)
     {

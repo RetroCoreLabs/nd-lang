@@ -105,7 +105,8 @@ static int mod_same_name(const char *a, const char *b)
 static void mod_check_names(emitter *em)
 {
     const ir_unit *u = em->unit;
-    size_t i, j;
+    size_t i;
+    size_t j;
     for (i = 0; i < u->nvars + u->nroutines && !em->why; i++)
     {
         const char *a;
@@ -170,7 +171,8 @@ static int mod_address_of(emitter *em, const ir_var *v)
 static const ir_var *mod_content_var(const emitter *em, const char *text)
 {
     const ir_unit *u = em->unit;
-    size_t i, n;
+    size_t i;
+    size_t n;
     if (text[0] != '_')
     {
         return NULL;
