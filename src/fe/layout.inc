@@ -310,7 +310,7 @@ static int type_size_of(const target_layout *L, const fe_type *t, int element, u
             *align = 2;
             return 1;
         }
-        *size = (members + L->set_word * 8u - 1u) / (L->set_word * 8u) * L->set_word;
+        *size = (members + (L->set_word * 8u) - 1u) / (L->set_word * 8u) * L->set_word;
         *align = L->set_word;
         return *size != 0;
     }
@@ -562,8 +562,8 @@ int fe_bit_element(const target_layout *L, const fe_sym *y, int32_t index, uint3
         return 0;
     }
     in_byte = floor_div(index, 8);
-    *byte = (uint32_t)(in_byte - (int32_t)L->unit * floor_div(y->bound_lo[0], per));
-    *bit = (uint32_t)(index - 8 * in_byte);
+    *byte = (uint32_t)(in_byte - ((int32_t)L->unit * floor_div(y->bound_lo[0], per)));
+    *bit = (uint32_t)(index - (8 * in_byte));
     return 1;
 }
 
@@ -617,7 +617,7 @@ uint32_t fe_bytes_pad(const target_layout *L, const fe_sym *y)
     lowest = y->bound_lo[0];
     if (y->nbounds == 2)
     {
-        lowest = lowest * (y->bound_hi[1] - y->bound_lo[1] + 1) + y->bound_lo[1];
+        lowest = (lowest * (y->bound_hi[1] - y->bound_lo[1] + 1)) + y->bound_lo[1];
     }
     return lowest > 0 && lowest % 2 != 0 ? 1u : 0u;
 }
@@ -853,7 +853,7 @@ static void layout_record(const target_layout *L, fe_type *rec)
         if (used % 8u == 0 && (uint32_t)w == 8u * size &&
             (w == 8 || w == 16 || (uint32_t)w == wbits))
         {
-            f->offset = pos + used / 8u; /* rule 5: plain bytes */
+            f->offset = pos + (used / 8u); /* rule 5: plain bytes */
             f->size = size;
         }
         else
@@ -882,6 +882,7 @@ static void place(parser *p, fe_sym *y, int no_storage)
 {
     uint32_t size, align;
     planc_result *res = p->res;
+    fe_sym **grown;
 
     if (y->kind != SY_VAR || p->sc->kind != SC_MODULE || no_storage || !y->type)
     {
@@ -931,11 +932,12 @@ static void place(parser *p, fe_sym *y, int no_storage)
     y->placed = 1;
     y->data_align = (uint8_t)align;
     p->sc->data_size += y->size;
-    res->data = realloc(res->data, (res->ndata + 1) * sizeof *res->data);
-    if (!res->data)
+    grown = realloc(res->data, (res->ndata + 1) * sizeof *res->data);
+    if (!grown)
     {
         fputs("libplancfe: out of memory\n", stderr);
         abort();
     }
+    res->data = grown;
     res->data[res->ndata++] = y;
 }

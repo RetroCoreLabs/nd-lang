@@ -145,7 +145,7 @@ static uint32_t fold100_div(uint32_t ua, uint32_t ub)
  */
 static uint32_t fold100_mod(uint32_t ua, uint32_t ub)
 {
-    return ua - fold100_div(ua, ub) * ub;
+    return ua - (fold100_div(ua, ub) * ub);
 }
 
 /*

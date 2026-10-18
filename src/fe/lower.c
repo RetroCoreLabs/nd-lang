@@ -1941,11 +1941,11 @@ static ir_expr *desc_word(lowerer *lw, const ir_expr *desc, int k)
     {
         e = new_expr(lw, IRX_VAR, 4);
         e->var = desc->var;
-        e->value = desc->value + 4 * k;
+        e->value = desc->value + (4 * k);
     }
     else
     {
-        e = new_local(lw, (uint32_t)(desc->value + 4 * k), 4);
+        e = new_local(lw, (uint32_t)(desc->value + (4 * k)), 4);
     }
     return e;
 }
@@ -2095,14 +2095,14 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
                  *   and stays an operation in the program.
                  */
                 index = new_const(
-                    lw, (int32_t)((uint32_t)index->value * (uint32_t)len + (uint32_t)ix->value));
-                origin = origin * len + dims->lo[k];
+                    lw, (int32_t)(((uint32_t)index->value * (uint32_t)len) + (uint32_t)ix->value));
+                origin = (origin * len) + dims->lo[k];
             }
             else
             {
                 index = binary(lw, n, IRX_MUL, index, new_const(lw, len));
                 index = binary(lw, n, IRX_ADD, index, ix);
-                origin = origin * len + dims->lo[k];
+                origin = (origin * len) + dims->lo[k];
             }
         }
         if (f && f->kind == F_PTR)
@@ -2410,7 +2410,7 @@ static ir_expr *field_elem_place(lowerer *lw, const fe_node *n)
     {
         record_through(lw, &loc); /* the record is itself a component of a record */
     }
-    at = (int32_t)(loc.off + fld->offset) - fld->bound_lo[0] * (int32_t)s.size;
+    at = (int32_t)(loc.off + fld->offset) - (fld->bound_lo[0] * (int32_t)s.size);
     if (loc.addr)
     {
         /* address of the record + where the array starts + index * element size, worked
@@ -3032,7 +3032,7 @@ static ir_expr *bytes_row_argument(lowerer *lw, const fe_node *n)
         base->var = var_of(lw, y);
     }
     /* the address for the element (0, 0) of the whole array */
-    base->value -= dims->lo[0] * len + dims->lo[1];
+    base->value -= (dims->lo[0] * len) + dims->lo[1];
     el = new_expr(lw, IRX_ELEM, 1);
     el->a = base;
     el->b = ix;
@@ -3443,7 +3443,7 @@ static ir_var *hidden_var(lowerer *lw, const uint8_t *image, uint32_t size)
     memset(v, 0, sizeof *v);
     name = fe_alloc(lw->res, 24);
     /* no name of the source starts with a digit */
-    sprintf(name, "0C%lu", (unsigned long)u->nvars);
+    snprintf(name, 24, "0C%lu", (unsigned long)u->nvars);
     v->name = name;
     v->offset = align_up(u->data_size, 4);
     v->size = v->count = size;
@@ -4279,11 +4279,12 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
         {
             a->size = 4;
         }
-        if ((e = fold_constants(lw, n,
-                                key[0] == 'A' ? IRX_ABS
-                                : a->is_bool  ? IRX_BNOT
-                                              : IRX_INV,
-                                IRC_EQ, a, NULL)) != NULL)
+        e = fold_constants(lw, n,
+                           key[0] == 'A' ? IRX_ABS
+                           : a->is_bool  ? IRX_BNOT
+                                         : IRX_INV,
+                           IRC_EQ, a, NULL);
+        if (e != NULL)
         {
             return e; /* of a constant: see fold_constants */
         }
@@ -4342,7 +4343,8 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
             refuse(lw, n, "an operator between a BOOLEAN and a number");
             return NULL;
         }
-        if ((e = fold_constants(lw, n, k, IRC_EQ, a, b)) != NULL)
+        e = fold_constants(lw, n, k, IRC_EQ, a, b);
+        if (e != NULL)
         {
             return e; /* between constants: see fold_constants */
         }
@@ -4561,7 +4563,8 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
             {
                 return NULL;
             }
-            if ((e = fold_constants(lw, n, k, IRC_EQ, a, b)) != NULL)
+            e = fold_constants(lw, n, k, IRC_EQ, a, b);
+            if (e != NULL)
             {
                 return e; /* between constants: see fold_constants */
             }
@@ -5648,9 +5651,10 @@ static void lower_for(lowerer *lw, const fe_node *n)
                     break;
                 }
                 lw->for_set = item;
-                lower_for_range(lw, n, var, NULL, NULL, new_const(lw, 0),
-                                new_const(lw, (int32_t)(is_enum ? members - 1u : bytes * 8u - 1u)),
-                                0, sub, NULL);
+                lower_for_range(
+                    lw, n, var, NULL, NULL, new_const(lw, 0),
+                    new_const(lw, (int32_t)(is_enum ? members - 1u : (bytes * 8u) - 1u)), 0, sub,
+                    NULL);
                 lw->for_set = NULL;
             }
             else
@@ -6153,8 +6157,9 @@ static void lower_local_array_100(lowerer *lw, const fe_node *d, uint32_t es, co
         }
         count *= len;
     }
-    flat = dims->ndims == 1 ? dims->lo[0]
-                            : (int64_t)dims->lo[0] * (dims->hi[1] - dims->lo[1] + 1) + dims->lo[1];
+    flat = dims->ndims == 1
+               ? dims->lo[0]
+               : ((int64_t)dims->lo[0] * (dims->hi[1] - dims->lo[1] + 1)) + dims->lo[1];
     if (count > 32767 || flat > 32767 || flat < -32767)
     {
         refuse(lw, d, "an array declared inside a routine with more than 32767 elements");
@@ -6355,21 +6360,21 @@ static void lower_desc_store(lowerer *lw, const fe_node *st)
              * (ir.h, IRH_NEW_DESC): PLANC-500 G takes them from its pool of temporaries
              * there (probe BE20 line 42: B.30B to B.40B, behind the word B.24B that the
              * statements before used) */
-            ir_stmt **from = lw->tail;
+            ir_stmt **mark = lw->tail;
             emit_store(lw, lo, desc_word(lw, tmp, 1), st);
-            if (*from)
+            if (*mark)
             {
-                note_hidden(lw, IRH_NEW_DESC, (uint32_t)tmp->value, 12, *from);
-                (*from)->e->new_range = 1; /* ir.h: the ND-500 back end writes both */
+                note_hidden(lw, IRH_NEW_DESC, (uint32_t)tmp->value, 12, *mark);
+                (*mark)->e->new_range = 1; /* ir.h: the ND-500 back end writes both */
             }
         }
         {
-            ir_stmt **from = lw->tail;
+            ir_stmt **mark = lw->tail;
             lw->keep_next = 1; /* the same source statement: the pool is kept */
             emit_store(lw, hi, desc_word(lw, tmp, 2), st);
-            if (*from)
+            if (*mark)
             {
-                (*from)->e->new_range = 2;
+                (*mark)->e->new_range = 2;
             }
         }
         /* the number of bytes: (hi - lo + 1) * element size, from the bounds put aside */
@@ -6391,8 +6396,8 @@ static void lower_desc_store(lowerer *lw, const fe_node *st)
         nw->leave_slot = lw->leave_slot;
         /* address for index 0 = lo * -size + block, ONE expression with the call of
          * NEW in its right operand: the block waits in a word of the frame while the
-         * right operand is worked out (the call is the LEFT operand: CP 7.4: CALL #DEMAND; W1 =: B.24B; W1 := lowest;
-         * W1 * -4B; W1 + B.24B; W1 =: B.30B - probe BE20 line 42) */
+         * right operand is worked out (the call is the LEFT operand: CP 7.4: CALL #DEMAND;
+         * W1 =: B.24B; W1 := lowest; W1 * -4B; W1 + B.24B; W1 =: B.30B - probe BE20 line 42) */
         origin = binary(lw, st, IRX_MUL, desc_word(lw, tmp, 1), new_const(lw, -(int32_t)es.size));
         origin = binary(lw, st, IRX_ADD, nw, origin);
         lw->keep_next = 1;
@@ -7533,7 +7538,7 @@ static int init_nested(lowerer *lw, const fe_type *t, const int32_t *lo, const i
         }
         for (i = 0; i < init->nkids; i++)
         {
-            if (!init_nested(lw, t->base, lo + 1, hi + 1, nb - 1, init->kids[i], image + i * el,
+            if (!init_nested(lw, t->base, lo + 1, hi + 1, nb - 1, init->kids[i], image + (i * el),
                              el))
             {
                 return 0;
@@ -7621,7 +7626,7 @@ static void lower_data(lowerer *lw, const fe_node *module)
     }
     /* ... and constants without a name (set constants in statements): each takes at
      * least three tokens of the source, "type ( )" */
-    room += res->ntokens / 3 + 1;
+    room += (res->ntokens / 3) + 1;
     lw->room = room;
     u->vars = fe_alloc(res, room * sizeof *u->vars);
     lw->syms = fe_alloc(res, room * sizeof *lw->syms);
@@ -7752,7 +7757,7 @@ static void lower_data(lowerer *lw, const fe_node *module)
                 /* the ND-100: PLANC-100 was not measured with a name declared twice; as
                  * before, each has its place and the name means the later one */
                 char *nm = fe_alloc(res, strlen(y->name) + 16);
-                sprintf(nm, "%s.%lu", y->name, (unsigned long)(same + 1));
+                snprintf(nm, strlen(y->name) + 16, "%s.%lu", y->name, (unsigned long)(same + 1));
                 v->name = nm;
             }
             else if (same)
@@ -7783,7 +7788,7 @@ static void lower_data(lowerer *lw, const fe_node *module)
                  */
                 const fe_sym *f = lw->syms[first];
                 char *nm = fe_alloc(res, strlen(y->name) + 24);
-                sprintf(nm, "0D%lu_%s", (unsigned long)(same + 1), y->name);
+                snprintf(nm, strlen(y->name) + 24, "0D%lu_%s", (unsigned long)(same + 1), y->name);
                 v->name = nm; /* no name of the source starts with a digit */
                 if (!f->type || !y->type || f->type->kind != y->type->kind || f->size != y->size ||
                     f->count != y->count)
@@ -7905,7 +7910,7 @@ static void lower_data(lowerer *lw, const fe_node *module)
             int kd;
             for (kd = 0; kd < g->ndims; kd++)
             {
-                origin = kd == 0 ? g->lo[0] : origin * (g->hi[kd] - g->lo[kd] + 1) + g->lo[kd];
+                origin = kd == 0 ? g->lo[0] : (origin * (g->hi[kd] - g->lo[kd] + 1)) + g->lo[kd];
             }
             v->index0 = -origin * (int32_t)v->elem_size;
         }
@@ -7938,15 +7943,15 @@ static void lower_data(lowerer *lw, const fe_node *module)
                 int32_t val;
                 for (c = 0; c < init->nkids; c++, f = f->next)
                 {
-                    const fe_node *k = init->kids[c];
-                    int known = k && k->kind == N_BOOL;
+                    const fe_node *kid = init->kids[c];
+                    int known = kid && kid->kind == N_BOOL;
                     if (known)
                     {
-                        val = k->ivalue ? 1 : 0; /* TRUE is the word 1 (CP 1.1) */
+                        val = kid->ivalue ? 1 : 0; /* TRUE is the word 1 (CP 1.1) */
                     }
                     else
                     {
-                        known = const_int(k, &val);
+                        known = const_int(kid, &val);
                     }
                     /* f->bit_width: a component of some bits of a packed record has no
                      * bytes of its own: its bits are set in the bytes of its pack word
