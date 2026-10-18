@@ -875,7 +875,7 @@ static int ref_kind(const emitter *em, const item *it)
     return K_ONE; /* a number: a word of its own every time */
 }
 
-static int new_entry(emitter *em, int kind, int content_index, int lab, long at, int user)
+static int new_entry(emitter *em, int kind, int content_index, int lab, int64_t at, int user)
 {
     entry *en;
     entry *bigger =
@@ -945,29 +945,29 @@ static int pool_group(const emitter *em, size_t i)
 
 typedef struct
 {
-    long lc;      /* the address of the next line, first pass */
-    size_t first; /* entries[first..] are on the list */
-    long *label1; /* first-pass address of every label */
+    int64_t lc;      /* the address of the next line, first pass */
+    size_t first;    /* entries[first..] are on the list */
+    int64_t *label1; /* first-pass address of every label */
     char *defined;
     char *here;  /* the label stands at the place where a list is being
                                    written (pool_write, P4) */
-    long ghosts; /* the words of calls left out of the lists so far (P3):
+    int64_t ghosts; /* the words of calls left out of the lists so far (P3):
                                    in the first count each still takes a place (P2) */
     /* P8: the words that are already known to be taken away again, as first-pass addresses
      * (pool_note_removed): the skip in front of a jump on A that turned out short, and a
      * word of a jump that turned out short. */
-    long *removed;
+    int64_t *removed;
     size_t nremoved, capremoved;
     int oom; /* 1: memory ran short while this pass ran; pool_first refuses the unit */
 } pass1;
 
 /* P8: a word at first-pass address `at` is taken away. */
-static void pool_note_removed(pass1 *p, long at)
+static void pool_note_removed(pass1 *p, int64_t at)
 {
     if (p->nremoved == p->capremoved)
     {
         size_t newcap = p->capremoved ? 2 * p->capremoved : 64;
-        long *bigger = (long *)realloc(p->removed, newcap * sizeof *p->removed);
+        int64_t *bigger = (int64_t *)realloc(p->removed, newcap * sizeof *p->removed);
         if (bigger == NULL)
         {
             p->oom = 1;
@@ -980,10 +980,10 @@ static void pool_note_removed(pass1 *p, long at)
 }
 
 /* P8: first-pass address x as it is when the words taken away so far are gone. */
-static long pool_compact(const pass1 *p, long x)
+static int64_t pool_compact(const pass1 *p, int64_t x)
 {
     size_t k;
-    long n = 0;
+    int64_t n = 0;
     for (k = 0; k < p->nremoved; k++)
     {
         if (p->removed[k] < x)
@@ -1012,7 +1012,7 @@ static void pool_write(emitter *em, pass1 *p, int before)
 {
     size_t k;
     size_t j;
-    long at = p->lc + (before >= 0 ? 1 : 0);
+    int64_t at = p->lc + (before >= 0 ? 1 : 0);
     int any = 0;
 
     for (k = p->first; k < em->nentries; k++)
@@ -1033,7 +1033,7 @@ static void pool_write(emitter *em, pass1 *p, int before)
                 item *it = &em->items[j];
                 /* P8: "in reach" is counted in the addresses as they are when the words
                  * already known to be taken away are gone, not in the first ones */
-                long way =
+                int64_t way =
                     it->kind == IT_REF ? pool_compact(p, at) - pool_compact(p, it->addr1) : 0;
                 /* a call that reaches an older word of the same address needs no new one */
                 int old_ok = it->kind == IT_REF && it->older &&
@@ -1057,8 +1057,8 @@ static void pool_write(emitter *em, pass1 *p, int before)
             for (j = 0; j < em->nitems; j++)
             {
                 item *it = &em->items[j];
-                long way;
-                long old_ok;
+                int64_t way;
+                int64_t old_ok;
                 if (it->kind != IT_JUMP || !it->is_long || !it->placed || it->n != en->label ||
                     it->entry < 0 || em->entries[it->entry].kind != K_BACK)
                 {
@@ -1207,15 +1207,15 @@ static void pool_label(emitter *em, pass1 *p, int l)
  * word, a jump whose target came) counts for the places behind it like one that is
  * written; measured only with pairs, where nothing of that kind stood in front.
  */
-static long pool_oldest(const emitter *em, const pass1 *p)
+static int64_t pool_oldest(const emitter *em, const pass1 *p)
 {
-    long best = 0;
-    long off = 0;
+    int64_t best = 0;
+    int64_t off = 0;
     size_t k;
     for (k = p->first; k < em->nentries; k++)
     {
         int words = entry_words(em, &em->entries[k]);
-        long from = em->entries[k].created - off - (words - 1);
+        int64_t from = em->entries[k].created - off - (words - 1);
         if (k == p->first || from < best)
         {
             best = from;
@@ -1226,7 +1226,7 @@ static long pool_oldest(const emitter *em, const pass1 *p)
 }
 
 /* The first pass: every line gets its first address, every instruction its word. */
-static void pool_first(emitter *em, long start)
+static void pool_first(emitter *em, int64_t start)
 {
     pass1 p;
     size_t i;
@@ -1253,7 +1253,7 @@ static void pool_first(emitter *em, long start)
     p.removed = NULL;
     p.nremoved = p.capremoved = 0;
     p.oom = 0;
-    p.label1 = (long *)calloc((size_t)em->nlabels + 2u, sizeof *p.label1);
+    p.label1 = (int64_t *)calloc((size_t)em->nlabels + 2u, sizeof *p.label1);
     p.defined = (char *)calloc((size_t)em->nlabels + 2u, 1);
     p.here = (char *)calloc((size_t)em->nlabels + 2u, 1);
     wait = (size_t *)calloc(em->nitems + 1u, sizeof *wait);
@@ -1584,11 +1584,11 @@ static void pool_shorten(emitter *em)
 
 /* The second pass: the addresses that are written. Lists stand where the first pass put
  * them; the words taken away since are left out. */
-static void pool_last(emitter *em, long start)
+static void pool_last(emitter *em, int64_t start)
 {
     size_t i;
     size_t k;
-    long addr = start;
+    int64_t addr = start;
     int before;
 
     for (k = 0; k < em->nentries; k++)
@@ -1597,7 +1597,7 @@ static void pool_last(emitter *em, long start)
     }
     for (i = 0; i <= em->nitems; i++)
     {
-        long first = -1;
+        int64_t first = -1;
         int wrote = 0;
         int kept = 0;
         before = i < em->nitems ? (int)i : -1;
@@ -1708,7 +1708,7 @@ static void pool_check(emitter *em)
     for (i = 0; i < em->nitems && !em->why; i++)
     {
         const item *it = &em->items[i];
-        long d = 0;
+        int64_t d = 0;
         if (it->kind == IT_REF || (it->kind == IT_JUMP && it->is_long))
         {
             if (it->entry < 0 || !em->entries[it->entry].written || em->entries[it->entry].dropped)

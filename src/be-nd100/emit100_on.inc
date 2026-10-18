@@ -229,7 +229,7 @@ static void error_exit(emitter *em, int handler)
          * return address of that routine, which is the word "JPL I (5ERET" behind the
          * call of the routine round it: an error leaves both and goes on up (NAD 477,
          * NAN 475: JMP I ,B -170) */
-        insn(em, "jmp i ,b %d", frame_at(em, (long)em->sub->sub_slot));
+        insn(em, "jmp i ,b %d", frame_at(em, (int64_t)em->sub->sub_slot));
         return;
     }
     if (handler == 0)
@@ -302,7 +302,7 @@ static void on_entry(emitter *em, const ir_stmt *s)
                    "stack element");
         return;
     }
-    d = frame_at(em, (long)s->slot); /* where on_take put the handler's word */
+    d = frame_at(em, (int64_t)s->slot); /* where on_take put the handler's word */
     if (em->why)
     {
         return;
@@ -341,7 +341,7 @@ static void on_statement(emitter *em, const ir_stmt *s)
             refuse(em, "a routine inside a routine or a FOR over a list of values");
             return;
         }
-        insn(em, "jmp i ,b %d", frame_at(em, (long)s->slot));
+        insn(em, "jmp i ,b %d", frame_at(em, (int64_t)s->slot));
         regs_dead(em);
         return;
     case IRS_SUB_END:

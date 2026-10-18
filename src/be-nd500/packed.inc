@@ -123,11 +123,11 @@ static const char *packed_elem_operand(emitter *em, const ir_expr *p, value *inn
     }
     else if (p->a->kind == IRX_LOCAL)
     {
-        snprintf(base, sizeof base, "b.%ld", (long)p->a->value);
+        snprintf(base, sizeof base, "b.%" PRId64, (int64_t)p->a->value);
     }
     else
     {
-        snprintf(base, sizeof base, "ind(b.%ld)", (long)p->a->value);
+        snprintf(base, sizeof base, "ind(b.%" PRId64 ")", (int64_t)p->a->value);
     }
     if (!inner)
     {
@@ -172,11 +172,11 @@ static void packed_field_emit(emitter *em, const ir_expr *p, const char *word, i
 
     if (width == 1)
     {
-        out(em, "        w%d getbi %s,$%ld\n", n, word, (long)p->value);
+        out(em, "        w%d getbi %s,$%" PRId64 "\n", n, word, (int64_t)p->value);
     }
     else
     {
-        out(em, "        w%d getbf %s,$%ld,$%d\n", n, word, (long)p->value, width);
+        out(em, "        w%d getbf %s,$%" PRId64 ",$%d\n", n, word, (int64_t)p->value, width);
     }
     if (p->hi)
     {
@@ -577,12 +577,12 @@ static void packed_store(emitter *em, const ir_expr *e, value *res)
         rm->busy[r] = 0;
         if (dst->lo == 1)
         {
-            out(em, "        w%d putbi %s,$%ld\n", r - E_W1 + 1, op, (long)dst->value);
+            out(em, "        w%d putbi %s,$%" PRId64 "\n", r - E_W1 + 1, op, (int64_t)dst->value);
         }
         else
         {
-            out(em, "        w%d putbf %s,$%ld,$%ld\n", r - E_W1 + 1, op, (long)dst->value,
-                (long)dst->lo);
+            out(em, "        w%d putbf %s,$%" PRId64 ",$%" PRId64 "\n", r - E_W1 + 1, op,
+                (int64_t)dst->value, (int64_t)dst->lo);
         }
         store_note(em, dst->a);
         /* A register whose value was CUT to the component's type no longer counts as
@@ -747,9 +747,9 @@ static void packed_incr(emitter *em, const ir_expr *e, int used, value *res)
     asm_place(em, pl->a, din, word, sizeof word); /* R := address; R.K */
     r = giveout(em);
     n = r - E_W1 + 1;
-    out(em, "        w%d getbf %s,$%ld,$%d\n", n, word, (long)pl->value, width);
+    out(em, "        w%d getbf %s,$%" PRId64 ",$%d\n", n, word, (int64_t)pl->value, width);
     out(em, "        w%d %s $1\n", n, op);
-    out(em, "        w%d putbf %s,$%ld,$%d\n", n, word, (long)pl->value, width);
+    out(em, "        w%d putbf %s,$%" PRId64 ",$%d\n", n, word, (int64_t)pl->value, width);
     if (pl->hi)
     {
         out(em, "        w sha r%d,$%d\n", n, 32 - width);
@@ -904,11 +904,12 @@ static int packed_change(emitter *em, const ir_expr *e, value *res)
     rm->busy[ro] = 0;
     if (width == 1) /* one bit: PUTBI (PKU23 107B), as in packed_store */
     {
-        out(em, "        w%d putbi %s,$%ld\n", rv - E_W1 + 1, word, (long)pl->value);
+        out(em, "        w%d putbi %s,$%" PRId64 "\n", rv - E_W1 + 1, word, (int64_t)pl->value);
     }
     else
     {
-        out(em, "        w%d putbf %s,$%ld,$%d\n", rv - E_W1 + 1, word, (long)pl->value, width);
+        out(em, "        w%d putbf %s,$%" PRId64 ",$%d\n", rv - E_W1 + 1, word, (int64_t)pl->value,
+            width);
     }
     if (was == 0 && rv)
     {

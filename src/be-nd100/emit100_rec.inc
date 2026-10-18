@@ -1126,7 +1126,7 @@ static void rec_copy(emitter *em, const ir_expr *e)
     static const char *const st[] = {"", "sta", "std", "stf"};
     side s;
     side d;
-    long n = e->value / 2;
+    int64_t n = e->value / 2;
     int t = 0;
     int l;
     int src_t = 0;

@@ -46,7 +46,7 @@ char *nd500_emit_facts(const ir_unit *unit, size_t *len, ir_facts *facts);
  * @param allocs      how many more times the text buffer may grow (-1: no limit).
  */
 void nd500_emit_test_limits(int temp_words, int indexed, int case_depth, int registers,
-                            long allocs);
+                            int64_t allocs);
 
 /**
  * @brief The message of the last limit nd500_emit ended a compile on: the limit by name

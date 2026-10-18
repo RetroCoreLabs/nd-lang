@@ -59,7 +59,7 @@ static int is_local(const emitter *em, const ir_expr *e)
 
 /* The B displacement of a byte offset of the frame: word w is B - 200B + w (BE01 r3: the
  * parameters at offsets 12, 14, 16 are ,B -172B, -171B, -170B). */
-static int frame_at(emitter *em, long offset)
+static int frame_at(emitter *em, int64_t offset)
 {
     int d = frame_peek(em, offset);
     /* ERRCODE, word 5 of the head, is read like a local inside a handler: "ERRCODE =: h"
@@ -519,7 +519,7 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
              * is STZ I a ; LDX ,B -176 ; STZ ,X 6 (RZ01; regs_z) */
             if (nested)
             {
-                insn(em, "stz ,b %d", frame_at(em, (long)a->offset));
+                insn(em, "stz ,b %d", frame_at(em, (int64_t)a->offset));
             }
             else
             {
@@ -541,7 +541,7 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
             em->block_at = 0;
             if (nested)
             {
-                insn(em, "sta ,b %d", frame_at(em, (long)a->offset));
+                insn(em, "sta ,b %d", frame_at(em, (int64_t)a->offset));
             }
             else
             {
@@ -639,7 +639,7 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         }
         if (nested)
         { /* NA3: LDA ,B p ; STA I loc */
-            insn(em, "lda ,b %d", frame_at(em, (long)a->offset));
+            insn(em, "lda ,b %d", frame_at(em, (int64_t)a->offset));
             place_op(em, "sta", a->e);
             continue;
         }
@@ -941,7 +941,7 @@ static void routine_return(emitter *em, const ir_stmt *s)
              * JMP ,X 1). The registers are treated as behind the call of 5LEAV (the rule
              * above) - what is known behind this jump is measured only by NAA, which has
              * a SAA 0 behind it. */
-            insn(em, "ldx ,b %d", frame_at(em, (long)s->slot));
+            insn(em, "ldx ,b %d", frame_at(em, (int64_t)s->slot));
             insn(em, "jmp ,x 1");
             em->a_var = s->e ? NULL : ra;
             em->t_var = rt;
@@ -1207,9 +1207,9 @@ static void print_texts(emitter *em)
 
 /* The address after the routine that was just laid out: its lines, its address words and
  * its texts. */
-static long routine_end(const emitter *em, long start)
+static int64_t routine_end(const emitter *em, int64_t start)
 {
-    long end = start;
+    int64_t end = start;
     size_t i;
     for (i = 0; i < em->nitems; i++)
     {
@@ -1228,7 +1228,7 @@ static long routine_end(const emitter *em, long start)
     }
     for (i = em->first_text; i < ntexts; i++)
     {
-        end += texts[i].table ? (long)texts[i].len : ((long)texts[i].len + 1) / 2;
+        end += texts[i].table ? (int64_t)texts[i].len : ((int64_t)texts[i].len + 1) / 2;
     }
     return end;
 }
@@ -1288,7 +1288,7 @@ static int begin_routine(emitter *em, const ir_routine *rt)
     em->self_label = rt->nlabels; /* one label more than the routine has: its entry */
     em->nlabels = rt->nlabels + 1;
     free(em->label_addr);
-    em->label_addr = (long *)calloc((size_t)rt->nlabels + 2u, sizeof *em->label_addr);
+    em->label_addr = (int64_t *)calloc((size_t)rt->nlabels + 2u, sizeof *em->label_addr);
     if (em->label_addr == NULL)
     {
         refuse(em, "out of memory");
@@ -1301,8 +1301,8 @@ static int begin_routine(emitter *em, const ir_routine *rt)
  * the return, then its own list of words and its texts. Returns the address after it. The
  * entry label is the "Lr" name of the routine's record: the call of the routine round it
  * goes through a word with that name (routine_word), as for any routine. */
-static long emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub,
-                     const ir_stmt *sub_entry, const ir_stmt *end, long start)
+static int64_t emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub,
+                     const ir_stmt *sub_entry, const ir_stmt *end, int64_t start)
 {
     const ir_stmt *s;
     const ir_stmt *last = NULL;
@@ -1347,7 +1347,7 @@ static long emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub,
     em->max_frame = em->pool_base;
     em->sub = sub;
     insn(em, "copy sl dx");
-    insn(em, "stx ,b %d", frame_at(em, (long)sub_entry->slot));
+    insn(em, "stx ,b %d", frame_at(em, (int64_t)sub_entry->slot));
     if (sub->in_slot >= 0) /* NA9: the in-value into its word, STA ,B -167 */
     {
         insn(em, "sta ,b %d", frame_at(em, sub->in_slot));
@@ -1380,7 +1380,7 @@ static long emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub,
     }
     if (em->max_frame > em->pool_base && em->nshift < (int)(sizeof em->shift / sizeof em->shift[0]))
     {
-        em->shift[em->nshift].from = (long)sub->frame_size;
+        em->shift[em->nshift].from = (int64_t)sub->frame_size;
         em->shift[em->nshift].words = em->max_frame - em->pool_base;
         em->nshift++;
         em->sub_cum += em->max_frame - em->pool_base;
@@ -1402,7 +1402,7 @@ static long emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub,
 }
 
 /* Every routine inside `rt`, in the order of the source, in front of `rt`'s own code. */
-static long emit_subs(emitter *em, const ir_routine *rt, long start)
+static int64_t emit_subs(emitter *em, const ir_routine *rt, int64_t start)
 {
     const ir_stmt *s;
     const ir_stmt *end;
@@ -1423,7 +1423,7 @@ static long emit_subs(emitter *em, const ir_routine *rt, long start)
 
 /* One routine that is not the main program, at address `start`. Returns the address
  * after it. The shape is at the top of this file. */
-static long emit_routine(emitter *em, const ir_routine *rt, long start)
+static int64_t emit_routine(emitter *em, const ir_routine *rt, int64_t start)
 {
     const ir_stmt *s;
 
@@ -1486,7 +1486,7 @@ static long emit_routine(emitter *em, const ir_routine *rt, long start)
         ref(em, "jpl i", library(em, "5INIT"));
         new_item(em, IT_FRAME);
         insn(em, ".word Lv%d", (int)(rt->stack - em->unit->vars));
-        insn(em, ".word %lu", (unsigned long)(rt->stack->size / 2u));
+        insn(em, ".word %" PRIu64, (uint64_t)(rt->stack->size / 2u));
         insn(em, ".word 0");
         insn(em, ".word 0");
         if (rt->in_slot >= 0)

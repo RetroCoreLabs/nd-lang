@@ -74,6 +74,7 @@
 #include "emit.h"
 #include "jumps.h"
 
+#include <inttypes.h>
 #include <setjmp.h>
 #include <stdarg.h>
 #include <stdint.h>
@@ -103,7 +104,7 @@ typedef struct
 {
     char *text;
     size_t len, cap;
-    long pos; /* instructions written so far: the "stamp" of the
+    int64_t pos; /* instructions written so far: the "stamp" of the
                                        register memory is taken from it (regs.inc) */
     struct regmem *rm;
     uint8_t slot[TEMP_SLOTS];      /* per temporary of the frame, in the order they
@@ -136,8 +137,8 @@ typedef struct
     int nregions;
     uint32_t reg_slot[NEST_MAX], reg_fe_base[NEST_MAX], reg_fe_end[NEST_MAX];
     uint32_t reg_real[NEST_MAX];
-    long reg_delta[NEST_MAX];
-    long shift_so_far;    /* the sum of reg_delta of the routines written */
+    int64_t reg_delta[NEST_MAX];
+    int64_t shift_so_far; /* the sum of reg_delta of the routines written */
     uint32_t body_top;    /* where the front end's frame ends below the words
                                        of the list that belong to the body */
     int sub_depth;        /* local subroutines open at this point of the body */
@@ -180,8 +181,8 @@ typedef struct
                                        unit case be_nd500.limits. */
     char *pend_text; /* the characters of the statement being written */
     size_t pend_text_len, pend_text_cap;
-    long pend_last;  /* the literal pooled last into pend_text (pool_text) */
-    char *pend_desc; /* its descriptors */
+    int64_t pend_last; /* the literal pooled last into pend_text (pool_text) */
+    char *pend_desc;   /* its descriptors */
     size_t pend_desc_len, pend_desc_cap;
     uint8_t *text_done;  /* per string literal of the module: 1 when its
                                        characters have been written */
@@ -213,7 +214,7 @@ typedef struct
     /* the shift of what stands behind a routine at depth 2 or more (as reg_delta) */
     int nin;
     uint32_t in_end[NEST_MAX];
-    long in_delta[NEST_MAX];
+    int64_t in_delta[NEST_MAX];
     int nests;                /* routines of the FIRST level that have ended: the
                                        number of the one now open, which the registers
                                        and temporaries of frame_plan are kept by */
@@ -250,7 +251,7 @@ static int limit_temp_words = TEMP_SLOTS;
 static int limit_indexed = 64;
 static int limit_case_depth = 64;
 static int limit_registers = 4;
-static long limit_allocs = -1; /* tests: this many more buffer growths work */
+static int64_t limit_allocs = -1; /* tests: this many more buffer growths work */
 
 static char limit_text[200]; /* the message of the last limit that was hit */
 
@@ -258,8 +259,8 @@ static void limit_hit(const char *what)
 {
     if (limit_line)
     {
-        snprintf(limit_text, sizeof limit_text, "nd500 back end: %s (source line %lu)", what,
-                 (unsigned long)limit_line);
+        snprintf(limit_text, sizeof limit_text, "nd500 back end: %s (source line %" PRIu64 ")",
+                 what, (uint64_t)limit_line);
     }
     else
     {
@@ -290,7 +291,8 @@ const char *nd500_emit_last_limit(void)
     return limit_text;
 }
 
-void nd500_emit_test_limits(int temp_words, int indexed, int case_depth, int registers, long allocs)
+void nd500_emit_test_limits(int temp_words, int indexed, int case_depth, int registers,
+                            int64_t allocs)
 {
     limit_temp_words = temp_words > 0 && temp_words <= TEMP_SLOTS ? temp_words : TEMP_SLOTS;
     limit_indexed = indexed > 0 && indexed <= 64 ? indexed : 64;
@@ -364,7 +366,7 @@ static void pool_desc(emitter *em, const char *fmt, ...)
 
 /* The characters of string literal `index` of the module, labelled s_n: written once,
  * into the run of characters of the statement being written. */
-static void pool_text(emitter *em, long index)
+static void pool_text(emitter *em, int64_t index)
 {
     const ir_string *st = &em->unit->strings[index];
     char line[64];
@@ -384,7 +386,8 @@ static void pool_text(emitter *em, long index)
                      NULL);
     }
     em->pend_last = index;
-    n = snprintf(line, sizeof line, "s_%lu:\n", (unsigned long)(em->string_base + (size_t)index));
+    n = snprintf(line, sizeof line, "s_%" PRIu64 ":\n",
+                 (uint64_t)(em->string_base + (size_t)index));
     grow(&em->pend_text, &em->pend_text_len, &em->pend_text_cap, line, (size_t)n);
     for (i = 0; i < st->len; i++)
     {
@@ -448,13 +451,13 @@ static void pool_flush(emitter *em)
 
 /* The 12-byte array descriptor of string literal `index`: the address of its first
  * character, 0, the length less 1 (CP 1.5). Returns the number n of its label vd_n. */
-static int string_descriptor(emitter *em, long index)
+static int string_descriptor(emitter *em, int64_t index)
 {
     int n = em->descriptors++;
     pool_text(em, index);
-    pool_desc(em, "vd_%d:   .long s_%lu, 0, %ld\n", n,
-              (unsigned long)(em->string_base + (size_t)index),
-              (long)em->unit->strings[index].len - 1);
+    pool_desc(em, "vd_%d:   .long s_%" PRIu64 ", 0, %" PRId64 "\n", n,
+              (uint64_t)(em->string_base + (size_t)index),
+              (int64_t)em->unit->strings[index].len - 1);
     return n;
 }
 
@@ -679,11 +682,11 @@ static void sym_text(const ir_expr *e, char *buf, size_t cap)
      * operand_fits (GCC -Wformat-truncation, -O2/-O3 builds) */
     if (e->value > 0)
     {
-        operand_fits(snprintf(buf, cap, "%s+%ld", name, (long)e->value), cap);
+        operand_fits(snprintf(buf, cap, "%s+%" PRId64, name, (int64_t)e->value), cap);
     }
     else if (e->value < 0)
     {
-        operand_fits(snprintf(buf, cap, "%s-%ld", name, -(long)e->value), cap);
+        operand_fits(snprintf(buf, cap, "%s-%" PRId64, name, -(int64_t)e->value), cap);
     }
     else
     {
@@ -700,7 +703,7 @@ static const char *operand(const ir_expr *e, char *buf, size_t cap)
 {
     if (e->kind == IRX_CONST)
     {
-        snprintf(buf, cap, "$%ld", (long)e->value);
+        snprintf(buf, cap, "$%" PRId64, (int64_t)e->value);
     }
     else if (e->kind == IRX_VAR)
     {
@@ -708,7 +711,7 @@ static const char *operand(const ir_expr *e, char *buf, size_t cap)
     }
     else
     {
-        snprintf(buf, cap, "b.%ld", (long)e->value);
+        snprintf(buf, cap, "b.%" PRId64, (int64_t)e->value);
     }
     return buf;
 }
@@ -941,10 +944,10 @@ static const char *text_descriptor(emitter *em, const ir_expr *e, char *buf, siz
     int n = em->descriptors++;
     if (e->kind == IRX_ADDR_STR)
     {
-        pool_text(em, (long)e->value);
-        pool_desc(em, "vd_%d:   .long %lu, s_%ld\n", n,
-                  (unsigned long)em->unit->strings[e->value].len,
-                  (long)(em->string_base + (size_t)e->value));
+        pool_text(em, (int64_t)e->value);
+        pool_desc(em, "vd_%d:   .long %" PRIu64 ", s_%" PRId64 "\n", n,
+                  (uint64_t)em->unit->strings[e->value].len,
+                  (int64_t)(em->string_base + (size_t)e->value));
         snprintf(buf, cap, "vd_%d", n);
     }
     else if (e->a->kind == IRX_VAR)
@@ -955,16 +958,16 @@ static const char *text_descriptor(emitter *em, const ir_expr *e, char *buf, siz
          * length that follows is counted in elements. tests/oracle/be WM01, BUGS.md T7) */
         first.value += e->lo * (int32_t)e->a->size;
         sym_text(&first, sym, sizeof sym);
-        pool_desc(em, "vd_%d:   .long %ld, %s\n", n, (long)(e->hi - e->lo + 1), sym);
+        pool_desc(em, "vd_%d:   .long %" PRId64 ", %s\n", n, (int64_t)(e->hi - e->lo + 1), sym);
         snprintf(buf, cap, "vd_%d", n);
     }
     else
     {
         int t = push_temps(em, 2); /* two words in a row */
         *taken += 2;
-        out(em, "        w2 laddr b.%ld\n", (long)(e->a->value + e->lo));
+        out(em, "        w2 laddr b.%" PRId64 "\n", (int64_t)(e->a->value + e->lo));
         out(em, "        w2 =: b.%d\n", t + 4);
-        out(em, "        w move $%ld,b.%d\n", (long)(e->hi - e->lo + 1), t);
+        out(em, "        w move $%" PRId64 ",b.%d\n", (int64_t)(e->hi - e->lo + 1), t);
         snprintf(buf, cap, "b.%d", t);
     }
     return buf;
@@ -981,41 +984,43 @@ static void gen_descriptor(emitter *em, const ir_expr *e, const char *base, uint
     char buf[80];
     if (e->kind == IRX_ADDR_STR)
     {
-        out(em, "        by bmove vd_%d,%s.%lu,$12\n", string_descriptor(em, (long)e->value), base,
-            (unsigned long)at);
+        out(em, "        by bmove vd_%d,%s.%" PRIu64 ",$12\n",
+            string_descriptor(em, (int64_t)e->value), base, (uint64_t)at);
     }
     else if (e->kind == IRX_DESC && e->var)
     { /* an array pointer of the module (BE20) */
         sym_text(e, buf, sizeof buf);
-        out(em, "        by bmove %s,%s.%lu,$12\n", buf, base, (unsigned long)at);
+        out(em, "        by bmove %s,%s.%" PRIu64 ",$12\n", buf, base, (uint64_t)at);
     }
     else if (e->kind == IRX_DESC)
     {
-        out(em, "        by bmove b.%ld,%s.%lu,$12\n", (long)e->value, base, (unsigned long)at);
+        out(em, "        by bmove b.%" PRId64 ",%s.%" PRIu64 ",$12\n", (int64_t)e->value, base,
+            (uint64_t)at);
     }
     else if (e->a->kind == IRX_VAR)
     {
         int n = em->descriptors++;
         sym_text(e->a, buf, sizeof buf);
-        pool_desc(em, "vd_%d:   .long %s, %ld, %ld\n", n, buf, (long)e->lo, (long)e->hi);
-        out(em, "        by bmove vd_%d,%s.%lu,$12\n", n, base, (unsigned long)at);
+        pool_desc(em, "vd_%d:   .long %s, %" PRId64 ", %" PRId64 "\n", n, buf, (int64_t)e->lo,
+                  (int64_t)e->hi);
+        out(em, "        by bmove vd_%d,%s.%" PRIu64 ",$12\n", n, base, (uint64_t)at);
     }
     else
     {
         ir_expr k;
         char dst[96];
-        out(em, "        w1 laddr b.%ld\n", (long)e->a->value);
-        out(em, "        w1 =: %s.%lu\n", base, (unsigned long)at);
+        out(em, "        w1 laddr b.%" PRId64 "\n", (int64_t)e->a->value);
+        out(em, "        w1 =: %s.%" PRIu64 "\n", base, (uint64_t)at);
         /* the bounds like any store of a constant: W STZ for 0, W SET1 for 1 (probes
          * GEN35 line 19: W SET1 R.30B:S; BE14: W STZ R.50B:S) */
         memset(&k, 0, sizeof k);
         k.kind = IRX_CONST;
         k.size = 4;
         k.value = e->lo;
-        snprintf(dst, sizeof dst, "%s.%lu", base, (unsigned long)at + 4);
+        snprintf(dst, sizeof dst, "%s.%" PRIu64, base, (uint64_t)at + 4);
         move_to(em, 4, &k, dst);
         k.value = e->hi;
-        snprintf(dst, sizeof dst, "%s.%lu", base, (unsigned long)at + 8);
+        snprintf(dst, sizeof dst, "%s.%" PRIu64, base, (uint64_t)at + 8);
         move_to(em, 4, &k, dst);
     }
 }
@@ -1066,7 +1071,7 @@ static void after_call(emitter *em, int handler, uint32_t leave_slot)
          * back through its own return address, the error flag still set (probe BE15) */
         int over = own_label(em);
         out(em, "        if -k go M%d\n", over);
-        out(em, "        jumpg b.%lu\n", (unsigned long)leave_slot);
+        out(em, "        jumpg b.%" PRIu64 "\n", (uint64_t)leave_slot);
         out(em, "M%d:\n", over);
     }
     else if (handler)
@@ -1290,13 +1295,15 @@ static void frame_plan(emitter *em, const ir_routine *rt)
     }
     if (getenv("PLANC_DEBUG_HID"))
     {
-        fprintf(stderr, "frame_plan %s: frame_size %lu top %lu n %d\n", rt->name ? rt->name : "?",
-                (unsigned long)rt->frame_size, (unsigned long)top, n);
+        fprintf(stderr, "frame_plan %s: frame_size %" PRIu64 " top %" PRIu64 " n %d\n",
+                rt->name ? rt->name : "?", (uint64_t)rt->frame_size, (uint64_t)top, n);
         for (h = rt->hidden, i = 0; h; h = h->next, i++)
         {
-            fprintf(stderr, "  hid %d kind %d off %lu size %lu before %lu slot %d\n", i,
-                    (int)h->kind, (unsigned long)h->offset, (unsigned long)h->size,
-                    (unsigned long)h->before, em->hid_slot ? em->hid_slot[i] : 0);
+            fprintf(stderr,
+                    "  hid %d kind %d off %" PRIu64 " size %" PRIu64 " before %" PRIu64
+                    " slot %d\n",
+                    i, (int)h->kind, (uint64_t)h->offset, (uint64_t)h->size, (uint64_t)h->before,
+                    em->hid_slot ? em->hid_slot[i] : 0);
         }
     }
     em->body_top = top;
@@ -1399,8 +1406,8 @@ static void frame_rewrite_text(emitter *em, const ir_routine *rt, const char *te
     while (p && p < end)
     {
         const char *q;
-        unsigned long n = 0;
-        unsigned long to;
+        uint64_t n = 0;
+        uint64_t to;
         const ir_hidden *h;
         int i;
         int known = 0;
@@ -1414,13 +1421,13 @@ static void frame_rewrite_text(emitter *em, const ir_routine *rt, const char *te
         }
         for (q = p + 2; q < end && *q >= '0' && *q <= '9'; q++)
         {
-            n = (n * 10) + (unsigned long)(*q - '0');
+            n = (n * 10) + (uint64_t)(*q - '0');
         }
         to = n;
         if (n >= TEMP_VIRTUAL)
         {
             /* a temporary: of the body, or of a routine declared inside the routine */
-            unsigned long region = (n - TEMP_VIRTUAL) / TEMP_REGION;
+            uint64_t region = (n - TEMP_VIRTUAL) / TEMP_REGION;
             to = (region ? em->reg_real[region - 1] : em->real_base) +
                  ((n - TEMP_VIRTUAL) % TEMP_REGION);
             known = 1;
@@ -1444,7 +1451,7 @@ static void frame_rewrite_text(emitter *em, const ir_routine *rt, const char *te
             {
                 /* a word the front end placed behind the temporaries of a routine
                  * declared inside the routine lies that much higher (frame_plan) */
-                long shift = 0;
+                int64_t shift = 0;
                 for (i = 0; i < em->nregions; i++)
                 {
                     if (em->reg_fe_end[i] <= n)
@@ -1461,7 +1468,7 @@ static void frame_rewrite_text(emitter *em, const ir_routine *rt, const char *te
                 }
                 if (shift)
                 {
-                    to = (unsigned long)((long)n + shift);
+                    to = (uint64_t)((int64_t)n + shift);
                     known = 1;
                 }
             }
@@ -1469,7 +1476,7 @@ static void frame_rewrite_text(emitter *em, const ir_routine *rt, const char *te
         if (known)
         {
             grow(&em->text, &em->len, &em->cap, run, (size_t)(p - run));
-            snprintf(num, sizeof num, "b.%lu", to);
+            snprintf(num, sizeof num, "b.%" PRIu64, to);
             grow(&em->text, &em->len, &em->cap, num, strlen(num));
             run = q;
         }
@@ -1491,13 +1498,13 @@ static void frame_rewrite(emitter *em, const ir_routine *rt, size_t len)
         for (k = 0; k < fact_sink->n; k++)
         {
             ir_fact *f = &fact_sink->v[k];
-            unsigned long n = (unsigned long)(uint32_t)f->reg;
+            uint64_t n = (uint64_t)(uint32_t)f->reg;
             if (f->kind != IR_FACT_WORD || n < TEMP_VIRTUAL)
             {
                 continue;
             }
             {
-                unsigned long region = (n - TEMP_VIRTUAL) / TEMP_REGION;
+                uint64_t region = (n - TEMP_VIRTUAL) / TEMP_REGION;
                 f->reg = (int)((region ? em->reg_real[region - 1] : em->real_base) +
                                ((n - TEMP_VIRTUAL) % TEMP_REGION));
             }
@@ -1677,14 +1684,14 @@ static int nested_statement(emitter *em, const ir_stmt *s)
         {
             int id = em->open_id[em->nopen - 1];
             em->temp_base = TEMP_VIRTUAL + ((uint32_t)(id + 1) * TEMP_REGION);
-            em->reg_real[id] = (uint32_t)((long)em->open_base[em->nopen - 1] + em->shift_so_far);
+            em->reg_real[id] = (uint32_t)((int64_t)em->open_base[em->nopen - 1] + em->shift_so_far);
             em->real_base = em->reg_real[id];
         }
         forget_everything(em);
         rm->go_pos = -1;
         out(em, "L%d:\n", em->label_base + s->label);
         out(em, "        entd\n");
-        out(em, "        l =: b.%lu\n", (unsigned long)s->slot);
+        out(em, "        l =: b.%" PRIu64 "\n", (uint64_t)s->slot);
         return 1;
     }
     if (!inside)
@@ -1716,14 +1723,14 @@ static int nested_statement(emitter *em, const ir_stmt *s)
         {
             out(em, "        clrk\n"); /* CP 2.4 */
         }
-        out(em, "        jumpg b.%lu\n", (unsigned long)s->slot);
+        out(em, "        jumpg b.%" PRIu64 "\n", (uint64_t)s->slot);
         return 1;
     }
     if (s->kind == IRS_SUB_END)
     {
         int top = em->nopen == 1;
-        long delta = (long)((em->real_base + em->temp_top + 3u) / 4u * 4u) -
-                     ((long)em->open_fe_end[em->nopen - 1] + em->shift_so_far);
+        int64_t delta = (int64_t)((em->real_base + em->temp_top + 3u) / 4u * 4u) -
+                        ((int64_t)em->open_fe_end[em->nopen - 1] + em->shift_so_far);
         if (top)
         {
             em->reg_delta[em->nests] = delta;
@@ -1738,7 +1745,7 @@ static int nested_statement(emitter *em, const ir_stmt *s)
         if (top)
         {
             em->temp_base = TEMP_VIRTUAL;
-            em->real_base = (uint32_t)((long)em->body_top + em->shift_so_far);
+            em->real_base = (uint32_t)((int64_t)em->body_top + em->shift_so_far);
         }
         else
         {
@@ -1747,7 +1754,7 @@ static int nested_statement(emitter *em, const ir_stmt *s)
              * nothing of that pool is alive) */
             int id = em->open_id[em->nopen - 2];
             em->temp_base = TEMP_VIRTUAL + ((uint32_t)(id + 1) * TEMP_REGION);
-            em->reg_real[id] = (uint32_t)((long)em->open_base[em->nopen - 2] + em->shift_so_far);
+            em->reg_real[id] = (uint32_t)((int64_t)em->open_base[em->nopen - 2] + em->shift_so_far);
             em->real_base = em->reg_real[id];
         }
         em->sub_depth--;
@@ -1941,7 +1948,7 @@ static void emit_data(emitter *em, uint32_t after)
         }
         else if (v->offset > pos) /* the gap alignment leaves: zeros */
         {
-            out(em, "        .space %lu\n", (unsigned long)(v->offset - pos));
+            out(em, "        .space %" PRIu64 "\n", (uint64_t)(v->offset - pos));
         }
         if (v->exported)
         { /* reached from other modules: link_name() */
@@ -1957,7 +1964,7 @@ static void emit_data(emitter *em, uint32_t after)
         }
         else
         {
-            out(em, "        .space %lu\n", (unsigned long)v->size);
+            out(em, "        .space %" PRIu64 "\n", (uint64_t)v->size);
         }
         pos = v->offset + v->size;
     }
@@ -2213,9 +2220,8 @@ static void emit_unit(emitter *em, const ir_unit *unit)
             /* PROGRAM + INISTACK are one instruction, INIT: the stack array, the stack
              * demand of the main program as a word, the size of the array as a halfword
              * (CP 2.1). */
-            out(em, "        init %s%s,$%lu:w,$%lu:%s\n", em->dp, rt->stack->name,
-                (unsigned long)demand, (unsigned long)rt->stack->size,
-                rt->stack->size <= 32767 ? "h" : "w");
+            out(em, "        init %s%s,$%" PRIu64 ":w,$%" PRIu64 ":%s\n", em->dp, rt->stack->name,
+                (uint64_t)demand, (uint64_t)rt->stack->size, rt->stack->size <= 32767 ? "h" : "w");
         }
         else
         {
@@ -2238,23 +2244,23 @@ static void emit_unit(emitter *em, const ir_unit *unit)
                  * size of the array, as INIT has them (CP 2.1, probe GEN34); then the
                  * parameters and the value slot are fetched from where the caller put
                  * them (probe BE28) */
-                out(em, "        entm %s%s,$%lu:w,$%lu:%s\n", em->dp, rt->stack->name,
-                    (unsigned long)demand, (unsigned long)rt->stack->size,
+                out(em, "        entm %s%s,$%" PRIu64 ":w,$%" PRIu64 ":%s\n", em->dp,
+                    rt->stack->name, (uint64_t)demand, (uint64_t)rt->stack->size,
                     rt->stack->size <= 32767 ? "h" : "w");
                 if (rt->param_bytes)
                 {
                     out(em, "        r := b.0\n");
                     out(em, "        r := r.8\n");
-                    out(em, "        by bmove r.20,b.20,$%lu\n", (unsigned long)rt->param_bytes);
+                    out(em, "        by bmove r.20,b.20,$%" PRIu64 "\n", (uint64_t)rt->param_bytes);
                 }
             }
             else
             {
-                out(em, "        ents $%lu:w\n", (unsigned long)demand);
+                out(em, "        ents $%" PRIu64 ":w\n", (uint64_t)demand);
             }
             if (rt->in_slot >= 0)
             {
-                out(em, "        %s =: b.%ld\n", r1(rt->in_size), (long)rt->in_slot);
+                out(em, "        %s =: b.%" PRId64 "\n", r1(rt->in_size), (int64_t)rt->in_slot);
             }
         }
         em->raw = body; /* given back by frame_rewrite, or by the way

@@ -37,7 +37,7 @@
  */
 static int own_label(emitter *em)
 {
-    long *la = (long *)realloc(em->label_addr, ((size_t)em->nlabels + 2u) * sizeof *la);
+    int64_t *la = (int64_t *)realloc(em->label_addr, ((size_t)em->nlabels + 2u) * sizeof *la);
     if (la == NULL)
     {
         /* out of memory: the unit is refused; the label number is still handed out and
@@ -461,7 +461,7 @@ static const ir_expr *byte_elem(const ir_expr *e)
 
 /* The word that holds the address index 0 of a module array would have: `off` bytes
  * from the start of the data-element, an even number. */
-static int base_word(emitter *em, const ir_var *var, long off)
+static int base_word(emitter *em, const ir_var *var, int64_t off)
 {
     char w[28];
     /* RULE: the address for index 0 of an IMPORTED array is its name, with nothing
@@ -508,7 +508,7 @@ static int base_word(emitter *em, const ir_var *var, long off)
  * LIMIT: BYTES of the module with a lowest index above 0; the callers refuse a positive
  * odd distance (a negative odd lowest index, which is a warning of PLANC-100 F).
  */
-static long bytes_index0(long off)
+static int64_t bytes_index0(int64_t off)
 {
     return off % 2 != 0 ? off + 1 : off;
 }
