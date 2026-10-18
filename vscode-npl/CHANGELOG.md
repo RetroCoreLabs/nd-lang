@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.4.0
+## 0.4.1
+
+- Hover text for NPL source (keywords, registers, operators, @ commands), MAC text, the address listing (commands such as )FILL and )KILL, built-in symbols, the
+  symbols of the program, signs, column names, octal words) and PLANC source (keywords). The texts are in data/*.json, written from the manuals with their sections.
+- The language planc (.plnc, .PLNC): colouring from the keyword table of the compiler (scripts/gen-planc-grammar.js) and hover text.
+- README: a FAQ for finding errors (the Problems panel) and for debugging.
 
 - The listing has a column for the symbol a line defines (`S=*` is the label `S`), the mnemonic and its operand stand in fixed columns, and
   the ascii column is only for text (a statement that starts with a quote); instructions and numbers have none. The example
