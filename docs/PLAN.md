@@ -195,7 +195,6 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 
 | # | Todo | Done when |
 |---|---|---|
-| J1 | One command that runs every gate and says NOT RUN by name | script in `tools/` |
 | J2 | A script that makes the private SINTRAN root from named sources | new machine needs one command |
 | J3 | Move the chat measurement scripts into `tools/` | in the repo |
 | J4 | One set-up page for a new machine, linked from `README.md` | written |

@@ -42,6 +42,7 @@ The environment variables that tests need (`NDLINK_PLANC_LIB`, `NDLINK_MON_LIB`,
 `NDLINK_SCREEN_LIB`, `NDLINK_VTM_LIB`, `ND500X`, `SINTRAN_ROOT`, `ND100X`, `PLANC_SINTRAN_ROOT`, `PLANC_SINTRAN_USER`)
 are read by `src/ndlink/tests/e2e_nd500.c`, `e2e_chat.c`, `runtime/planc_mon_ndmon.c` and the oracle scripts. When one
 is missing the test says NOT RUN; that is not a pass.
+`tools/run-gates.sh [--nd100] [BUILD_DIR]` builds the whole tree, sets these variables to their usual places (a variable that is already set is kept), runs every gate and names each one that was NOT RUN; its exit status is 0 only when all ran and passed, 1 for a failure, 2 when all that ran passed but one was NOT RUN (e2e_nd100 without --nd100 counts), 3 when the build failed.
 
 Not measured: `ND500X`, `ND100X` and `ndtool` (the emulators and tool, in sibling repositories and not part of this one).
 
