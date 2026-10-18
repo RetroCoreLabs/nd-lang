@@ -404,8 +404,7 @@ static int expand_macro(parser *p)
              * behaviour of the real compiler to copy after it: it reads to the end of the
              * file and prints no summary line.) */
             char buf[200];
-            snprintf(buf, sizeof buf, "EXPECTS \"(\" ILLEGAL SYNTAX \"%.100s\"",
-                     tok_name(&p->t[j]));
+            expects_text(buf, sizeof buf, "(", tok_name(&p->t[j]));
             bad_call(p, at, 0);
             macro_diag(p, &p->t[at], PLANC_SEV_ERROR, PLANC_D_EXPECTS, buf);
             return 1;

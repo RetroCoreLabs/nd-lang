@@ -563,10 +563,17 @@ static void error_syntax(parser *p)
     error_text(p, tk(p), PLANC_D_ILLEGAL_SYNTAX, buf);
 }
 
+/* EXPECTS "<what>" ILLEGAL SYNTAX "<found>", the words from the table (messages.c, plan C16). */
+static void expects_text(char *buf, size_t n, const char *what, const char *found)
+{
+    snprintf(buf, n, "%s \"%s\" %s \"%.100s\"", planc_message_head_str(PLANC_D_EXPECTS), what,
+             planc_message_head_str(PLANC_D_ILLEGAL_SYNTAX), found);
+}
+
 static void error_expects(parser *p, const char *what)
 {
     char buf[200];
-    snprintf(buf, sizeof buf, "EXPECTS \"%s\" ILLEGAL SYNTAX \"%.100s\"", what, tok_name(tk(p)));
+    expects_text(buf, sizeof buf, what, tok_name(tk(p)));
     /* The real compiler reports the missing word and carries on as if it had been there:
      * "1 =: a (( 2" gives EXPECTS ")" twice, once for each open bracket (probe LEX54). So
      * this message does not end the parsing of the statement. */
@@ -2776,6 +2783,7 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
 
     p->res->routine = y->name;
     if (extra_comma) {
+        char msg[200];
         /*
          * MORE PARAMETER NAMES THAN PARAMETER TYPES
          *
@@ -2787,8 +2795,8 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
          *   type, three names), MS12 (two types, three names): the same three messages
          *   each time (BUGS.md B8 row 46). Until 2026-10-14 ours said nothing.
          */
-        diag_at(p, extra_comma, PLANC_SEV_ERROR, PLANC_D_EXPECTS,
-                "EXPECTS \")\" ILLEGAL SYNTAX \",\"");
+        expects_text(msg, sizeof msg, ")", ",");
+        diag_at(p, extra_comma, PLANC_SEV_ERROR, PLANC_D_EXPECTS, msg);
         diag_at(p, extra_comma, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_SYNTAX, "ILLEGAL SYNTAX \",\"");
         diag_at(p, extra_comma, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_SYNTAX, "ILLEGAL SYNTAX \",\"");
     }
@@ -2906,9 +2914,11 @@ static int check_record_init(parser *p, const fe_type *t, const fe_node *init,
         return 1;
     }
     if (init->nkids > n) {
-        diag_at(p, at, PLANC_SEV_ERROR, PLANC_D_EXPECTS, "EXPECTS \")\" ILLEGAL SYNTAX \",\"");
-        diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED,
-                "IDENTIFIER ALREADY SPECIFIED/DECLARED \"\"");
+        char msg[200];
+        expects_text(msg, sizeof msg, ")", ",");
+        diag_at(p, at, PLANC_SEV_ERROR, PLANC_D_EXPECTS, msg);
+        snprintf(msg, sizeof msg, "%s \"\"", planc_message_head_str(PLANC_D_ALREADY_DECLARED));
+        diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, msg);
         diag_at(p, at, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_SYNTAX, "ILLEGAL SYNTAX \")\"");
         return 1;
     }
@@ -3540,7 +3550,7 @@ static int go_lost_end(parser *p, const char *word)
     char buf[200];
     if (!p->go_lost)
         return 0;
-    snprintf(buf, sizeof buf, "EXPECTS \"%s\" ILLEGAL SYNTAX \"GO\"", word);
+    expects_text(buf, sizeof buf, word, "GO");
     diag_at(p, p->go_lost, PLANC_SEV_ERROR, PLANC_D_EXPECTS, buf);
     while (p->go_extra-- > 0)
         diag_at(p, p->go_lost, PLANC_SEV_ERROR, PLANC_D_REQUIRE_ELSE,
