@@ -27,7 +27,7 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `e2e_host` (runs natively) | passes (count not read this time) |
 | `tutorial_host` (the tutorial, natively) | 127 of 174; 4 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
 | `ndlink_oracle` | 204 + 1 + 175 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |
-| `e2e_nd100` | not run on 2026-10-18 (needs ND100X and a pack image); last measured on tree `a31d1f0`: 186 of 186 probes, 222 of 222 designed probes, 3 written differences (D12, D25, D26) |
+| `e2e_nd100` | 186 of 186 probes match the real object and program file, 222 of 222 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `ND100X=$HOME/repos/nd100x/build/bin/nd100x ND100_IMAGE=$HOME/repos/nd100x/BIGDISK0-K-100.IMG`, 14 minutes |
 | Message texts word for word (G) | 797 match, 1 open (LEX77); tutorial: 41 match, 2 open (T1212, T1508); PLANC-100 F: 101 match |
 
 ## Phases and todos
