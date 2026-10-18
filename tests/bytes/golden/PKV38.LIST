@@ -1,0 +1,251 @@
+     1          MODULE pkv38
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          % PLAN.md D6b: compares of two components of elements, indexes constant, data-element and worked out
+     3          TYPE pr = RECORD PACKED
+     4            BOOLEAN : pz
+     5            INTEGER RANGE (0:7) : py
+     6            INTEGER RANGE (-8:7) : ps
+     7            BOOLEAN : pq
+     8          ENDRECORD
+     9          INTEGER ARRAY : stack(0:400)
+                   9    0B: (REP,4 3104B)
+                   9    0B: . (LDI,1) DATA 0B  
+    10          INTEGER : n, m, i
+                  10    3104B: (REP,1 4B)
+                  10    3104B: . (LDI,1) DATA 0B  
+                  10    3110B: (REP,1 4B)
+                  10    3110B: . (LDI,1) DATA 0B  
+                  10    3114B: (REP,1 4B)
+                  10    3114B: . (LDI,1) DATA 0B  
+    11          ROUTINE VOID,VOID (INTEGER) : p(x)
+    12            OUTPUT(1,'I6',x)
+    13          ENDROUTINE
+                  13    3120B: (PMO,0)
+                  13    0B: (LDI,1) ENTS 
+                  13    1B: (LDI,1) 
+                  13    2B: (LDI,4) +0B
+                  12    6B: (LDI,2) R := B.10B:S
+                  12    10B: (LDI,2) W SET1 R.24B:S
+                  12    12B: (LDI,3) BY BMOVE 
+                  12    15B: (ADA,4) #DCLC+37777774660B,
+                  12    21B: (LDI,2) R.30B:S,14B
+                  12    23B: (LDI,2) W MOVE B.24B:S,
+                  12    25B: (LDI,1) R.44B:S
+                  12    26B: (LDI,1) CALL 
+                  12    27B: (REF,0) #UTI4,
+                  12    33B: (LDI,1) 0B
+                  12    34B: (LDI,1) IF K  RET
+                  13    35B: (LDI,1) RET
+                  13    36B: (DMO,0)
+                  13    3120B: (LDI,1) DATA 111B I
+                  13    3121B: (LDI,1) DATA 66B 6
+                  13    3122B: (LDI,2) DATA 0B   
+                  13    3124B: (PMO,0)
+                  13    36B: (FMO,4 #PCLC-21B)
+                  13    15B: (ADI,4) DATA (#DCLC)+3124B
+                  13    21B: (DMO,0)
+                  13    3124B: (ADA,4) DATA #DCLC+37777777774B
+                  13    3130B: (LDI,4) DATA 0B     
+                  13    3134B: (LDI,4) DATA 1B     
+                  13    3140B: (PMO,0)
+                  13    36B: (FMO,4 #PCLC-34B)
+                  13    2B: (ADI,4) DATA (#DCLC)+30B
+                  13    6B: (DMO,0)
+    14          pr ARRAY : va(0:3)
+                  14    3140B: (REP,1 10B)
+                  14    3140B: . (LDI,1) DATA 0B  
+    15          PROGRAM : main
+    16            INISTACK stack
+    17            1 =: i
+    18            3 =: va(2).py
+    19            -2 =: va(2).ps
+    20            3 =: va(1).py
+    21            IF va(i + 1).py = va(i).py THEN p(1) ENDIF
+    22            IF va(2).ps < va(i + 1).ps THEN p(2) ENDIF
+    23            IF va(i + 1).ps < va(2).ps THEN p(3) ENDIF
+                  23    3150B: (PMO,0)
+                  23    36B: (MSA,0)
+                  23    36B: (LDI,1) INIT 
+                  23    37B: (ADA,4) #DCLC+37'777774630B,
+                  23    43B: (LDI,1) 
+                  23    44B: (LDI,4) +0B,
+    24            IF va(i).py + va(i + 1).py > 5 THEN p(4) ENDIF
+                  24    50B: (LDI,3) 3104B
+                  17    53B: (LDI,2) W SET1 
+                  17    55B: (ADA,4) #DCLC+37777777744B
+                  18    61B: (LDI,2) BY1 := 3B
+                  18    63B: (LDI,2) W2 := 4B
+                  18    65B: (LDI,3) BY RLADDR 
+                  18    70B: (ADA,4) #DCLC+37777777770B(W2)
+                  18    74B: (LDI,3) W1 PUTBF R.0B:S,
+                  18    77B: (LDI,1) 34B,
+                  18    100B: (LDI,1) 3B
+                  19    101B: (LDI,2) BY3 := -2B
+                  19    103B: (LDI,2) W4 := 4B
+                  19    105B: (LDI,3) BY RLADDR 
+                  19    110B: (ADA,4) #DCLC+37777777770B(W4)
+                  19    114B: (LDI,3) W3 PUTBF R.0B:S,
+                  19    117B: (LDI,1) 30B,
+                  19    120B: (LDI,1) 4B
+                  20    121B: (LDI,2) BY1 := 3B
+                  20    123B: (LDI,2) W2 := 2B
+                  20    125B: (LDI,3) BY RLADDR 
+                  20    130B: (ADA,4) #DCLC+37777777770B(W2)
+                  20    134B: (LDI,3) W1 PUTBF R.0B:S,
+                  20    137B: (LDI,1) 34B,
+                  20    140B: (LDI,1) 3B
+    25            va(2).ps - va(i + 1).ps =: n
+                  21    141B: (LDI,2) W3 := 
+                  21    143B: (ADA,4) #DCLC+37777777744B
+                  21    147B: (LDI,2) W3 + 1B
+                  21    151B: (LDI,2) W3 * 2B
+                  21    153B: (LDI,2) W4 := 
+                  21    155B: (ADA,4) #DCLC+37777777744B
+                  21    161B: (LDI,2) W4 * 2B
+                  21    163B: (LDI,3) BY RLADDR 
+                  21    166B: (ADA,4) #DCLC+37777777770B(W3)
+                  21    172B: (LDI,3) W1 GETBF R.0B:S,
+                  21    175B: (LDI,1) 34B,
+                  21    176B: (LDI,1) 3B
+                  21    177B: (LDI,3) BY RLADDR 
+                  21    202B: (ADA,4) #DCLC+37777777770B(W4)
+                  21    206B: (LDI,3) W2 GETBF R.0B:S,
+                  21    211B: (LDI,1) 34B,
+                  21    212B: (LDI,1) 3B
+                  21    213B: (LDI,2) BY1 COMP BY2
+                  21    215B: (LDI,1) IF >< GO 
+                  21    216B: (LDI,1) 15B
+                  21    217B: (LDI,2) R := B.10B:S
+                  21    221B: (LDI,2) W SET1 R.24B:S
+                  21    223B: (LDI,1) CALL 
+                  21    224B: (APA,4) #PCLC+37'777777554B,
+                  21    230B: (LDI,1) 0B
+                  21    231B: (LDI,1) IF K  RET
+                  22    232B: (LDI,2) W2 := 
+                  22    234B: (ADA,4) #DCLC+37777777744B
+                  22    240B: (LDI,2) W2 + 1B
+    26            p(n)
+                  26    242B: (LDI,2) W2 * 2B
+                  26    244B: (LDI,2) W4 := 4B
+                  26    246B: (LDI,3) BY RLADDR 
+                  26    251B: (ADA,4) #DCLC+37777777770B(W4)
+    27          ENDROUTINE
+                  27    255B: (LDI,3) W3 GETBF R.0B:S,
+                  27    260B: (LDI,1) 30B,
+                  27    261B: (LDI,1) 4B
+                  27    262B: (LDI,4) W SHA W3,34B
+                  27    266B: (LDI,4) W SHA W3,-34B
+                  27    272B: (LDI,3) BY RLADDR 
+                  27    275B: (ADA,4) #DCLC+37777777770B(W2)
+                  27    301B: (LDI,3) W1 GETBF R.0B:S,
+                  27    304B: (LDI,1) 30B,
+                  27    305B: (LDI,1) 4B
+                  27    306B: (LDI,4) W SHA W1,34B
+                  27    312B: (LDI,4) W SHA W1,-34B
+                  27    316B: (LDI,2) BY3 COMP BY1
+                  27    320B: (LDI,1) IF >= GO 
+                  27    321B: (LDI,1) 16B
+                  27    322B: (LDI,2) R := B.10B:S
+                  27    324B: (LDI,2) W MOVE 2B,
+                  27    326B: (LDI,1) R.24B:S
+                  27    327B: (LDI,1) CALL 
+                  27    330B: (APA,4) #PCLC+37'777777450B,
+                  27    334B: (LDI,1) 0B
+                  27    335B: (LDI,1) IF K  RET
+                  23    336B: (LDI,2) W2 := 
+                  23    340B: (ADA,4) #DCLC+37777777744B
+                  23    344B: (LDI,2) W2 + 1B
+                  23    346B: (LDI,2) W2 * 2B
+                  23    350B: (LDI,3) BY RLADDR 
+                  23    353B: (ADA,4) #DCLC+37777777770B(W2)
+                  23    357B: (LDI,3) W3 GETBF R.0B:S,
+                  23    362B: (LDI,1) 30B,
+                  23    363B: (LDI,1) 4B
+                  23    364B: (LDI,4) W SHA W3,34B
+                  23    370B: (LDI,4) W SHA W3,-34B
+                  23    374B: (LDI,2) W4 := 4B
+                  23    376B: (LDI,3) BY RLADDR 
+                  23    401B: (ADA,4) #DCLC+37777777770B(W4)
+                  23    405B: (LDI,3) W1 GETBF R.0B:S,
+                  23    410B: (LDI,1) 30B,
+                  23    411B: (LDI,1) 4B
+                  23    412B: (LDI,4) W SHA W1,34B
+                  23    416B: (LDI,4) W SHA W1,-34B
+                  23    422B: (LDI,2) BY3 COMP BY1
+                  23    424B: (LDI,1) IF >= GO 
+                  23    425B: (LDI,1) 16B
+                  23    426B: (LDI,2) R := B.10B:S
+                  23    430B: (LDI,2) W MOVE 3B,
+                  23    432B: (LDI,1) R.24B:S
+                  23    433B: (LDI,1) CALL 
+                  23    434B: (APA,4) #PCLC+37'777777344B,
+                  23    440B: (LDI,1) 0B
+                  23    441B: (LDI,1) IF K  RET
+                  24    442B: (LDI,2) W2 := 
+                  24    444B: (ADA,4) #DCLC+37777777744B
+                  24    450B: (LDI,2) W2 * 2B
+                  24    452B: (LDI,2) W3 := 
+                  24    454B: (ADA,4) #DCLC+37777777744B
+                  24    460B: (LDI,2) W3 + 1B
+                  24    462B: (LDI,2) W3 * 2B
+                  24    464B: (LDI,3) BY RLADDR 
+                  24    467B: (ADA,4) #DCLC+37777777770B(W2)
+                  24    473B: (LDI,3) W4 GETBF R.0B:S,
+                  24    476B: (LDI,1) 34B,
+                  24    477B: (LDI,1) 3B
+                  24    500B: (LDI,3) BY RLADDR 
+                  24    503B: (ADA,4) #DCLC+37777777770B(W3)
+                  24    507B: (LDI,3) W1 GETBF R.0B:S,
+                  24    512B: (LDI,1) 34B,
+                  24    513B: (LDI,1) 3B
+                  24    514B: (LDI,3) BY4 + BY1
+                  24    517B: (LDI,2) BY4 COMP 5B
+                  24    521B: (LDI,1) IF <<= GO 
+                  24    522B: (LDI,1) 16B
+                  24    523B: (LDI,2) R := B.10B:S
+                  24    525B: (LDI,2) W MOVE 4B,
+                  24    527B: (LDI,1) R.24B:S
+                  24    530B: (LDI,1) CALL 
+                  24    531B: (APA,4) #PCLC+37'777777247B,
+                  24    535B: (LDI,1) 0B
+                  24    536B: (LDI,1) IF K  RET
+                  25    537B: (LDI,2) W2 := 
+                  25    541B: (ADA,4) #DCLC+37777777744B
+                  25    545B: (LDI,2) W2 + 1B
+                  25    547B: (LDI,2) W2 * 2B
+                  25    551B: (LDI,2) W4 := 4B
+                  25    553B: (LDI,3) BY RLADDR 
+                  25    556B: (ADA,4) #DCLC+37777777770B(W4)
+                  25    562B: (LDI,3) W3 GETBF R.0B:S,
+                  25    565B: (LDI,1) 30B,
+                  25    566B: (LDI,1) 4B
+                  25    567B: (LDI,4) W SHA W3,34B
+                  25    573B: (LDI,4) W SHA W3,-34B
+                  25    577B: (LDI,3) BY RLADDR 
+                  25    602B: (ADA,4) #DCLC+37777777770B(W2)
+                  25    606B: (LDI,3) W1 GETBF R.0B:S,
+                  25    611B: (LDI,1) 30B,
+                  25    612B: (LDI,1) 4B
+                  25    613B: (LDI,4) W SHA W1,34B
+                  25    617B: (LDI,4) W SHA W1,-34B
+                  25    623B: (LDI,3) BY3 - BY1
+                  25    626B: (LDI,3) BY WCONV BY3,
+                  25    631B: (LDI,1) W4
+                  25    632B: (LDI,2) W4 =: 
+                  25    634B: (ADA,4) #DCLC+37777777734B
+                  26    640B: (LDI,2) R := B.10B:S
+                  26    642B: (LDI,2) W4 =: R.24B:S
+                  26    644B: (LDI,1) CALL 
+                  26    645B: (APA,4) #PCLC+37'777777133B,
+                  26    651B: (LDI,1) 0B
+                  26    652B: (LDI,1) IF K  RET
+                  27    653B: (LDI,6) CALL 37'0B,0B
+                  27    661B: (DMO,0)
+                  27    3150B: (PMO,0)
+                  27    661B: (FMO,4 #PCLC-615B)
+                  27    44B: (ADI,4) DATA (#DCLC)+24B
+                  27    50B: (DMO,0)
+    28          ENDMODULE
+                  28    3150B: (END,0)
+    29          

@@ -438,6 +438,10 @@ static const program programs[] = {
     P("be/AE16"),
     P("be/AE18"),
     P("be/AE20"),
+    P("be/AE17"),
+    P("be/AE19"),
+    P("be/AE21"),
+    P("be/AE22"),
     /* D14: one constant index of a two-dimensional array */
     P("be/MX01"),
     P("be/MX02"),
@@ -475,6 +479,13 @@ static const program programs[] = {
     P("be/PKV30"),
     P("be/PKV31"),
     P("be/PKV32"),
+    P("be/PKV33"),
+    P("be/PKV34"),
+    P("be/PKV35"),
+    P("be/PKV36"),
+    P("be/PKV37"),
+    P("be/PKV38"),
+    P("be/PKV39"),
     /* D9: a component of some bits as a MONITOR_CALL parameter (the real compiler passes the
      * address of a byte that is not the component's: real-compiler-faults.md 2.23) */
     {"be/PKM01", "NDLINK_MON_LIB", 1, NULL, NULL, NULL},

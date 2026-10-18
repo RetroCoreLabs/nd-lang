@@ -226,6 +226,8 @@ struct regmem
     int pin_want; /* asm_place is called for a component with pin_index (ir.h): the index
                    * of its element is worked out once and its register kept (pin_reg) */
     int pin_reg;  /* the register that holds that index, or 0 */
+    int pk_value_first; /* val_binary loads its left operand: a signed component of an element
+                         * takes the register of the value BEFORE the index (PKV39) */
     int pin_left; /* statements that may still use it (statement_begin) */
     struct
     { /* an element whose array is a component of a record
@@ -1081,7 +1083,7 @@ static int load_value(emitter *em, value *v, int wanted)
             savrg(em, wanted);
         }
     }
-    else if (!r && packed_base_first(v))
+    else if (!r && !rm->pk_value_first && packed_base_first(v))
     {
         dst = 0; /* given out inside packed_load_first, behind the index (PKR06) */
     }
@@ -2291,7 +2293,12 @@ static void val_binary(emitter *em, const ir_expr *e, const char *op, int commut
     }
     pa->bi = e->is_bool;    /* packed.inc */
     narrow_const(pa, size); /* H3 := 1750B; H3 / H2 (BE38 line 31) */
+    /* the left operand of an operator: a signed component of an element is read with the
+     * register of the value first (tests/oracle/be PKV39 line 20, PKV38 line 25), where
+     * as a parameter or the left side of a compare the index comes first (PKR06, PKV38) */
+    rm->pk_value_first = 1;
     r = load_value(em, pa, 0);
+    rm->pk_value_first = 0;
     if (op[0] == '+' && pb->kind == V_CONST && pb->k == 0)
     {
         /* "Wn + 0B" is never written (ASSM 0801B276-0801B28C: an add whose operand is the
@@ -3096,7 +3103,21 @@ static int addr_known(const ir_expr *e)
      * R := tp; BY2 LADDR R.4B) */
     if (p->kind == IRX_AT)
     {
-        return e->rec_addr && p->shape == 1 && ptr_is_leaf(p);
+        /* a component behind a pointer (AE17) or of an element of an array of records
+         * (AE19): Xn LADDR Wm.offset / Xn LADDR R.offset behind BY RLADDR */
+        if (e->rec_addr)
+        {
+            return p->shape == 1 && ptr_is_leaf(p);
+        }
+        if (p->size != 4 && p->size != 2)
+        {
+            return 0;
+        }
+        if (is_rladdr(p->a))
+        {
+            return p->a->a->kind == IRX_ELEM;
+        }
+        return ptr_is_leaf(p);
     }
     return addr_elem_is_plain(e);
 }
@@ -3109,7 +3130,13 @@ static void addr_lazy(emitter *em, const ir_expr *e, value *res)
     res->size = 4;
     res->temp = -1;
     res->place = e;
-    if (e->a->kind == IRX_ELEM)
+    if (e->a->kind == IRX_AT && !e->rec_addr && is_rladdr(e->a->a))
+    {
+        /* a component of an element of an array of records: an index that is an operation is
+         * worked out where the address stands (place_inner), as for every place */
+        res->inner = place_inner(em, e->a);
+    }
+    else if (e->a->kind == IRX_ELEM)
     {
         const ir_expr *x = e->a->b;
         /* (an index that is an element or a component is loaded into the register the
@@ -3186,13 +3213,37 @@ static int addr_load(emitter *em, value *v, int wanted)
             q - E_W1 + 1);
         consume(em, in);
     }
+    else if (p->kind == IRX_AT && !e->rec_addr && is_rladdr(p->a))
+    {
+        /* a component of an element of an array of records: the register of the address is
+         * given out first, and the index that BY RLADDR needs is loaded into the SAME
+         * register (it loses its stamp and is not kept out of the way - the rule of a record
+         * inside a record, asm_place "THE REGISTER THAT IS BEING LOADED LOSES ITS STAMP").
+         * Evidence: tests/oracle/be AE19: W3 := 24B; BY RLADDR ra(W3); W3 LADDR R.4B */
+        if (v->inner)
+        {
+            /* an index that was worked out waits in its register: BY RLADDR uses it up, then
+             * the register of the address is given out (tests/oracle/be AE22) */
+            asm_place(em, p, v->inner, sa, sizeof sa);
+            r = addr_register(em, wanted);
+        }
+        else
+        {
+            r = addr_register(em, wanted);
+            rm->stamp[r] = 0;
+            asm_place(em, p, NULL, sa, sizeof sa);
+        }
+        out(em, "        %s%d laddr %s\n", p->size == 2 ? "h" : "w", r - E_W1 + 1, sa);
+    }
     else if (p->kind == IRX_AT)
     {
         r = addr_register(em, wanted);
         rm->busy[r] = 1;
         asm_place(em, p, NULL, sa, sizeof sa);
         rm->busy[r] = 0;
-        out(em, "        by%d laddr %s\n", r - E_W1 + 1, sa);
+        /* BY for a record, W / H for a component of four / two bytes (addr_known) */
+        out(em, "        %s%d laddr %s\n", e->rec_addr ? "by" : p->size == 2 ? "h" : "w",
+            r - E_W1 + 1, sa);
     }
     else if (p->kind == IRX_LOCAL)
     {
@@ -6793,6 +6844,7 @@ static void val_jump(emitter *em, const ir_expr *e, const char *target, label_st
         int size = e->a->kind == IRX_CONST ? (int)e->b->size : (int)e->a->size;
         ir_cmp c = when ? e->cmp : opposite(e->cmp);
         int la;
+        int b_done = 0;
         int want_stz = rm->want_stz;
         rm->want_stz = 0; /* (a relation inside an operand asks for itself) */
         val_operand(em, e->a, size, &a);
@@ -6803,13 +6855,25 @@ static void val_jump(emitter *em, const ir_expr *e, const char *target, label_st
             out(em, "        w stz b.%d\n", rm->stz_temp);
             want_stz = 0;
         }
+        if (a.kind == V_MEM && packed_is(a.place) && packed_is(e->b))
+        {
+            /* two places packed by bits: the index of the right one, when it is an
+             * operation, is worked out BEFORE the left one is read (tests/oracle/be PKV33
+             * line 22: W2 := i; W2 * 2B; W4 := 4B; BY RLADDR va(W4); W3 GETBF ..;
+             * BY RLADDR va(W2); W1 GETBF ..; BY3 COMP BY1) */
+            val_operand(em, e->b, size, &b);
+            b_done = 1;
+        }
         if (a.kind == V_MEM && a.place &&
             ((a.place->kind == IRX_AT && a.place->shape != 1) || packed_is(a.place)))
         {
             /* (packed.inc: a place packed by bits on the left is read first too -
              * tests/oracle/be PKR06 1136B: W2 GETBF ..; BY2 COMP 5B) */
             int from = a.size;
+            rm->pk_value_first = 1; /* the left side of a compare: as the left operand of an
+                                     * operator (val_binary; tests/oracle/be PKV38 line 22) */
             r = load_value(em, &a, 0);
+            rm->pk_value_first = 0;
             take(em, &a, r, from);
         }
         if (size == 4 && e->b->kind == IRX_CONST && e->b->value == 0 && a.kind != V_CONST)
@@ -6823,7 +6887,10 @@ static void val_jump(emitter *em, const ir_expr *e, const char *target, label_st
         }
         else
         {
-            val_operand(em, e->b, size, &b);
+            if (!b_done)
+            {
+                val_operand(em, e->b, size, &b);
+            }
             if (want_stz)
             {
                 rm->stz_temp = temp_take(em, 4);

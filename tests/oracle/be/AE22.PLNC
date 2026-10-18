@@ -1,0 +1,35 @@
+MODULE ae22
+% PLAN.md D11: ADDR of a component of an element of an array of records: constant, data-element and worked-out index
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD
+  INTEGER : f, g
+  INTEGER2 : h
+ENDRECORD
+pair ARRAY : ra(1:3)
+INTEGER POINTER : ip
+INTEGER2 POINTER : hp
+INTEGER : k
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  2 =: k
+  1 =: ra(1).f ; 2 =: ra(1).g ; 3 =: ra(1).h
+  4 =: ra(2).f ; 5 =: ra(2).g ; 6 =: ra(2).h
+  7 =: ra(3).f ; 8 =: ra(3).g ; 9 =: ra(3).h
+  ADDR(ra(3).f) =: ip
+  p(IND(ip))
+  ADDR(ra(1).h) =: hp
+  p(IND(hp))
+  ADDR(ra(k).g) =: ip
+  p(IND(ip))
+  ADDR(ra(k + 1).g) =: ip
+  p(IND(ip))
+  ADDR(ra(k).h) =: hp
+  p(IND(hp))
+  p(1)
+  ADDR(ra(k + 1).f) =: ip
+  p(IND(ip))
+ENDROUTINE
+ENDMODULE

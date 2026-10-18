@@ -241,6 +241,19 @@ static int packed_place_base_first(const ir_expr *p)
     return at && at->kind == IRX_AT && is_rladdr(at->a) && at->a->a->kind == IRX_ELEM;
 }
 
+/* Is p a component (signed or not) of an element of an array of records? */
+static int packed_place_is_elem(const ir_expr *p)
+{
+    const ir_expr *at;
+
+    if (!p || p->kind != IRX_BITFIELD)
+    {
+        return 0;
+    }
+    at = p->a;
+    return at && at->kind == IRX_AT && is_rladdr(at->a) && at->a->a->kind == IRX_ELEM;
+}
+
 static int packed_base_first(const value *v)
 {
     return v->kind == V_MEM && packed_place_base_first(v->place);
@@ -331,9 +344,11 @@ static const char *packed_operand(emitter *em, const ir_expr *p, value *inner, c
     char op[96];
     int r;
 
-    if (packed_place_base_first(p))
+    if (packed_place_base_first(p) || packed_place_is_elem(p))
     {
-        /* the index of the element first, the register of the read behind it (PKR06) */
+        /* the index of the element first, the register of the read behind it (PKR06; for an
+         * unsigned component as the operand of an instruction: PKV33, see
+         * packed_place_is_elem) */
         packed_place_asm(em, p, inner, op, sizeof op);
         r = giveout(em);
         packed_field_emit(em, p, op, r);
