@@ -317,8 +317,10 @@ message: 0 diagnostics, the object links. The program then jumps to a wrong plac
 violation (no program capability) at `0x07FFCDCA`), `MJ04` (the `GO` over an `ELSE` part: the same kind of stop at `0x07FFCDD3`), `MJ03`
 (a `FOR` loop with a body of 52674 bytes, `LOOPI` opcode `E1`), `MJ05`, `MJ06` (`GO` backward): these three stop with
 "page not valid" at `0x08010024` and `0x0801000C`. `BUGS.md` C7. **Ours:** the same bytes for a jump forward
-(`MJ01`, `MJ02`, `MJ04` are the real object); backward is refused by name, because `nd500-as` writes another opcode for
-`LOOPI` (`BF`) and ends with a fault of its own for `GO` backward over 32768 bytes (checked with `go L1:h`).
+(`MJ01`, `MJ02`, `MJ04` are the real object); backward also: `nd500-as` writes another opcode for
+`LOOPI` (`BF`) and ends with a fault of its own for `GO` backward over 32768 bytes (checked with `go L1:h`), so the jump
+is written as `.byte` lines with the same low 16 bits (`jumps.c`, `raw_jump`; probes `MJ03`, `MJ05`, `MJ06`, and `MJ07`
+for a loop variable in the frame, `MJ08` for `FOR .. REVERSE`: objects and whole domains equal).
 
 ### 2.23 A component of some bits as a MONITOR_CALL parameter is passed by the address of another byte (ND-500)
 `MONITOR_CALL(2B, dev, v.pc)` with `pc` a component of some bits of a RECORD PACKED compiles with 0 diagnostics and

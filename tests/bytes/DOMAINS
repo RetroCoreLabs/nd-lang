@@ -70,6 +70,3 @@ notours NULAST program and library written by hand: a vector entry without a sym
 link CHATMON mon+planc corpus/ndinsight/CHATMON
 link CHATUI mon+planc corpus/ndinsight/CHATUI
 link TESTUI screen+vtm+mon+planc corpus/ndinsight/TESTUI
-refused MJ03 oracle/be/MJ03 BUGS.md C7: a LOOPI back over more than 32768 bytes; the real compiler writes opcode E1 and the distance modulo 65536, nd500-as writes opcode BF
-refused MJ05 oracle/be/MJ05 BUGS.md C7: IF .. THEN GO back over more than 32768 bytes (a short IF over a GO with two-byte distance, as the real compiler writes it); nd500-as ends with a fault of its own for the GO
-refused MJ06 oracle/be/MJ06 BUGS.md C7: a GO back over more than 32768 bytes; nd500-as ends with a fault of its own
