@@ -1,0 +1,39 @@
+MODULE asm
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+INISTACK stack
+20 =: n
+$* STZ
+$* STA
+$* STT
+$* STX
+$* STD
+$* LDD
+$* STF
+$* LDF
+$* MIN
+$* LDA
+$* LDT
+$* LDX
+$* ADD
+$* SUB
+$* AND
+$* ORA
+$* FAD
+$* FSB
+$* FMU
+$* FDV
+$* MPY
+$* JMP
+$* JPL
+$* SAA
+$* SAT
+$* SAX
+$* SAB
+$* AAA
+$* AAT
+$* AAX
+$* AAB
+ENDROUTINE
+ENDMODULE

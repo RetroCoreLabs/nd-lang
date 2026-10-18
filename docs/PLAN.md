@@ -1,6 +1,6 @@
 # nd-lang - plan
 
-**Next:** phase K. K3 and K4 are closed except LEX77 (needs the macro port, BUGS.md K2-1), T1212 (the real compiler traps) and T1508 (a data-element named like a standard routine, BUGS.md A6, probes STD01-STD12). K5: the PLANC-100 F groups that are not built (`docs/measurements/planc100-f-vs-g-2026-10-18.md`): what follows a scanner error when the next line starts with IF or FOR (FSZ04, FSX05, FSX06, FSY06; the other cases are built, BUGS.md K5-1), the inline assembler lines, STD07/STD11, where F's order check is. The C16 message table is done. Round two of the C standard cleanup (one declaration per line, fixed-width types, no system()) is with four agents. Phase C's other message work waits for K (owner 2026-10-15). B5 (DCL06) and B2 (B3) wait on a run of the real compiler on a CPU that is not nd500x's.
+**Next:** phase K. K3 and K4 are closed except LEX77 (needs the macro port, BUGS.md K2-1), T1212 (the real compiler traps) and T1508 (a data-element named like a standard routine, BUGS.md A6, probes STD01-STD12). K5: the PLANC-100 F groups that are not built (`docs/measurements/planc100-f-vs-g-2026-10-18.md`): what follows a scanner error when the next line starts with IF or FOR (FSZ04, FSX05, FSX06, FSY06; the other cases are built, BUGS.md K5-1), STD07/STD11, where F's order check is. The C16 message table is done. Round two of the C standard cleanup (one declaration per line, fixed-width types, no system()) is with four agents. Phase C's other message work waits for K (owner 2026-10-15). B5 (DCL06) and B2 (B3) wait on a run of the real compiler on a CPU that is not nd500x's.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
@@ -105,7 +105,7 @@ Exit gate: nothing refused by name that a real program can reach.
 |---|---|---|
 | D1 | INPUT into a BYTES parameter, a READ WRITE parameter, a component of a record in the frame or behind a pointer: measure, then build (INTEGER value parameter IN03, WRITE parameter and module record component IN05 are done) | probe built and matching |
 | D2 | A row of BYTES as a parameter | the same |
-| D4 | The other inline assembly forms; the message `OPERATION NOT RECOGNIZED` (`ASM4`) | the same |
+| D4 | The other inline assembly forms on the ND-500 and the ND-100 (the list in `BUGS.md` A1: conditional jumps, SKP, shifts, IOX, MON, expressions, `,B` and JPL behind a name, a bare `$*`); the message `OPERATION NOT RECOGNIZED` (`ASM4`) | the same |
 | D5 | Records compared as a whole behind a pointer, as parameters or elements, and with < >: measure, then build (= and >< of the module and the frame are done: RQ01, RQ02) | the same |
 | D6 | Packed: `++` `--` `:=:` WRITE parameter, FOR variable in a local record, behind a pointer, in an array element | each built and matching |
 | D7 | Packed: signed / enumeration / REVERSE FOR variable; `++` on one bit | the same |
@@ -140,7 +140,6 @@ Exit gate: `e2e_nd100` green with every measured construct built.
 | E11 | D41 rest: a worked-out CASE selector | the same |
 | E12 | D17, D18, D19: front-end refusals for the ND-100 | real messages or built |
 | E13 | D38 edge, D9 corner, D3 (the eight zero words), D44 | each measured and closed or named |
-| E14 | Inline assembly on the ND-100 (`ILL. REFERENCE(S)`, `CH17`) | probes matching |
 | E15 | Two-bank code | probe matching |
 | E16 | Chat on the ND-100 with two clients (needs a second terminal on nd100x) | session run, logged |
 | E17 | A20, A21 packing - **blocked on Q3, Q4**; D5, D6 assembler - **blocked on Q7** | - |

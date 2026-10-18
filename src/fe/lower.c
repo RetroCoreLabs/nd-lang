@@ -6699,7 +6699,38 @@ static void lower_statement(lowerer *lw, const fe_node *n)
         uint32_t k;
         if (lw->res->opt.data_layout == 100)
         {
-            refuse(lw, n, "an inline assembly line on the ND-100 (BUGS.md A1: not built)");
+            /* PLANC-100 F (asm100.inc): ivalue = word | kind << 16 | flags << 20. A finished
+             * word (kind 0) is IRS_ASM with format 100 and label = the word; a word with a
+             * PLANC name (kind 1) is format 101, label = the word without displacement,
+             * slot = the flags, e = the data-element. The back end tells which names it
+             * takes. */
+            for (k = 0; k < n->nkids; k++)
+            {
+                const fe_node *ins = n->kids[k];
+                unsigned kind = (ins->ivalue >> 16) & 0xF;
+                ir_stmt *s;
+                ir_expr *o = NULL;
+                if (kind == 1)
+                {
+                    o = lower_place(lw, ins->kids[0]);
+                    if (!o)
+                    {
+                        return;
+                    }
+                    if ((o->kind != IRX_VAR && o->kind != IRX_LOCAL) || o->size != 2 || o->is_bool)
+                    {
+                        refuse(lw, ins->kids[0],
+                               "an operand of an inline assembly line that is not an INTEGER "
+                               "data-element (BUGS.md A1)");
+                        return;
+                    }
+                }
+                s = emit(lw, IRS_ASM, n);
+                s->format = kind == 1 ? 101 : 100;
+                s->label = (int)(ins->ivalue & 0xFFFF);
+                s->slot = (ins->ivalue >> 20) & 0xF;
+                s->e = o;
+            }
             return;
         }
         for (k = 0; k < n->nkids; k++)

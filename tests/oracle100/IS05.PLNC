@@ -1,0 +1,18 @@
+MODULE asm
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+INISTACK stack
+20 =: n
+$* SKP IF DA EQL 0
+$* SKP IF DA GRE 0
+$* SKP DT LST SA
+$* SKP EQL
+$* IOF
+$* ION
+$* POF
+$* PON
+$* WAIT 77
+$* IOX 305
+ENDROUTINE
+ENDMODULE

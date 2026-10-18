@@ -1,0 +1,34 @@
+MODULE asm
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+INISTACK stack
+20 =: n
+$* FDV n
+$* FDV n,X
+$* FDV I n
+$* FDV n,B
+$* FDV 5
+$* FDV 5,X
+$* FDV 5,B
+$* FDV I 5
+$* FDV 5 I
+$* FDV * 5
+$* FDV ,X 5
+$* FDV ,B 5
+$* FDV -3
+$* FDV -3,B
+$* FDV 177
+$* FDV -200
+$* FDV *
+$* FDV I
+$* FDV ,X
+$* FDV ,B
+$* FDV 5,B,X
+$* FDV I n,B,X
+$* FDV n,X,B
+$* FDV * n
+$* FDV I *
+$* FDV ,X I n
+ENDROUTINE
+ENDMODULE

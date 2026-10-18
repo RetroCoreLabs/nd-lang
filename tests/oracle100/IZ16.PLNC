@@ -1,0 +1,34 @@
+MODULE asm
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+INISTACK stack
+20 =: n
+$* ORA n
+$* ORA n,X
+$* ORA I n
+$* ORA n,B
+$* ORA 5
+$* ORA 5,X
+$* ORA 5,B
+$* ORA I 5
+$* ORA 5 I
+$* ORA * 5
+$* ORA ,X 5
+$* ORA ,B 5
+$* ORA -3
+$* ORA -3,B
+$* ORA 177
+$* ORA -200
+$* ORA *
+$* ORA I
+$* ORA ,X
+$* ORA ,B
+$* ORA 5,B,X
+$* ORA I n,B,X
+$* ORA n,X,B
+$* ORA * n
+$* ORA I *
+$* ORA ,X I n
+ENDROUTINE
+ENDMODULE

@@ -697,7 +697,14 @@ typedef enum
                         2 H, 1 BY), slot = the operation (0 :=, 1 =:, 2 +, 3 -), e = the
                         operand: IRX_CONST, or a place of the register's size. Written
                         as it stands; what the registers hold is unknown behind it.
-                        ND-500 only (tests/oracle/pre ASM1, ASM3)                     */
+                        ND-500 only (tests/oracle/pre ASM1, ASM3).
+                        PLANC-100 F (docs/measurements/inline-asm100-2026-10-18.md):
+                        format 100 = a finished instruction word, label = the word, no
+                        operand; format 101 = a memory reference whose operand is a PLANC
+                        name: label = the opcode alone (no flags, no displacement), slot =
+                        the flags as written (1 I, 2 ,X, 4 ,B, 8 "*"), e = the data-element
+                        (IRX_VAR of one word). What A, T, X
+                        and the STZ memory hold is unknown behind it.                 */
     IRS_LABEL,       /* label. slot = 1: the code in front of this label ALSO reaches the
                         label that follows it directly - the end of the last group of an
                         IF without ELSE, and the end of a FOR without EXITWHILE. PLANC-500

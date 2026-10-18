@@ -1,0 +1,18 @@
+MODULE asm
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+INISTACK stack
+20 =: n
+$* SAB 
+$* SAB 0
+$* SAB 5
+$* SAB -5
+$* SAB +5
+$* SAB 177
+$* SAB -200
+$* SAB 007
+$* SAB 177600
+$* SAB 177777
+ENDROUTINE
+ENDMODULE

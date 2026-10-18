@@ -138,6 +138,12 @@ static const planc_message table[] = {
     {PLANC_D_ACTUAL_NOT_WRITE, "PLANC057",
      "INVALID ACTUAL PARAMETER, FORMAL PARAMETER DECLARED AS WRITE",
      "A value that cannot be written to is given for a parameter that is written."},
+    {PLANC_D_ILL_REFERENCE, "PLANC058", "ILL. REFERENCE(S)",
+     "A line of inline assembly names something the assembler does not know."},
+    {PLANC_D_ILL_CHARACTER, "PLANC059", "ILL. CHARACTER",
+     "A line of inline assembly has a character or a digit the assembler does not take."},
+    {PLANC_D_ILL_INSTRUCTION, "PLANC060", "ILL. INSTRUCTION/EXPRESSION",
+     "A line of inline assembly has an operand that does not fit the instruction."},
 };
 
 const planc_message *planc_messages(size_t *count)

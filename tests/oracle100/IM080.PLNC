@@ -1,0 +1,10 @@
+MODULE asm
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+INISTACK stack
+20 =: n
+$* TRA
+OUTPUT(1,'I4',m)
+ENDROUTINE
+ENDMODULE

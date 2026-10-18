@@ -728,6 +728,7 @@ static int pk_may_change(const emitter *em, const char *op, const ir_var *v, int
 static int idx_x_holds(const emitter *em, const ir_var *v);
 static void idx_x_is(emitter *em, const ir_var *v);
 /* emit100_move.inc, included further down */
+static void asm_line(emitter *em, const ir_stmt *s); /* emit100_asm.inc */
 static void text_move(emitter *em, const ir_expr *st);
 /* emit100_long.inc, included further down: 32-bit values */
 static int long_is_value(const ir_expr *e);
@@ -2465,6 +2466,9 @@ static void statement(emitter *em, const ir_stmt *s)
         }
         eval(em, s->e);
         break;
+    case IRS_ASM: /* one instruction of a "$*" line: emit100_asm.inc */
+        asm_line(em, s);
+        break;
     case IRS_LABEL:
         label(em, s->label);
         case_end_label(em, s->label); /* emit100_case.inc: the table of a CASE */
@@ -2882,6 +2886,10 @@ static void print_routine(emitter *em)
 /* ---- a part of an array as an argument ---------------------------------------------------- */
 
 #include "emit100_part.inc"
+
+/* ---- an inline assembly line ($*) ----------------------------------------------------- */
+
+#include "emit100_asm.inc"
 
 /* ---- the module ----------------------------------------------------------------------- */
 

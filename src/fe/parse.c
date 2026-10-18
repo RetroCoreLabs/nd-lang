@@ -4742,6 +4742,8 @@ static fe_node *parse_using(parser *p)
     return n;
 }
 
+#include "asm100.inc"
+
 /*
  * $* - A LINE OF INLINE ASSEMBLY (BUGS.md A1)
  *
@@ -4771,10 +4773,9 @@ static fe_node *parse_asm(parser *p)
     line->ivalue = 0xFFFFFFFFu; /* the line; its kids are the instructions */
     if (p->lay->machine == 100)
     {
-        /* MAC notation for PLANC-100 F (probe CH11): not built */
-        fe_refuse(p->res, t, "an inline assembly line on the ND-100 (BUGS.md A1: not built)");
-        next(p);
-        return NULL;
+        /* MAC notation for PLANC-100 F (probes CH11, CH17, tests/oracle100 IA.. to IZ..):
+         * the measured forms are taken in asm100.inc, every other is refused by name */
+        return parse_asm100(p, t, line);
     }
     while (s < end)
     {

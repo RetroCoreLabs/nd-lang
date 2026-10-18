@@ -1,0 +1,16 @@
+MODULE asm
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c, d, g, h, k
+ROUTINE VOID,VOID (INTEGER WRITE) : rw(p)
+  5 =: p
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : v(p)
+  k + p =: k
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+rw(g)
+v(3)
+OUTPUT(1,'I6',k)
+ENDROUTINE
+ENDMODULE

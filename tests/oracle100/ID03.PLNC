@@ -1,0 +1,13 @@
+MODULE asm
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+INISTACK stack
+20 =: n
+$* AAA 5B
+$* SAA 10B
+$* LDA 10B
+$* AAA 17B
+OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

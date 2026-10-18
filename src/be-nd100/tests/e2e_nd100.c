@@ -284,6 +284,24 @@ static const char *const must[] = {
      * emit100_pair.inc, pair_wanted) */
     "DQ1", "DQ2", "DQ3", "DQ4", "DQ5", "DQ6", "DQ7", "DQ8", "DQ9", "DQ10", "DQ11", "DQ12", "DQ13",
     "DQ14", "LVT", "LVU", "LVV",
+    /* THE INLINE ASSEMBLER (BUGS.md A1, docs/measurements/inline-asm100-2026-10-18.md): a
+     * "$*" line of MAC instructions. IA, IB, IC, ID, IE, IN, IO, IU, IY and JB are programs
+     * that print what the line does: the operand forms of the memory reference instructions
+     * (a module data-element through the word of the list, a local and a parameter through
+     * the frame, a number, ",X", "I", "*"), the numbers (octal, 16 bits), several
+     * instructions on a line, case and blanks, a comment, and what the compiler remembers
+     * over a line (IC, IU: A, T, X and the STZ memory are forgotten) */
+    // clang-format off
+    "IA01", "IA02", "IA03", "IA04", "IA05", "IA06", "IA07", "IA08", "IA10", "IA11", "IA13", "IA15",
+    "IA16", "IA19", "IA23", "IA24", "IA25", "IA26", "IA27", "IA28", "IA30", "IB02", "IB07", "IC01",
+    "IC02", "IC03", "IC04", "IC05", "IC06", "IC07", "IC09", "IC10", "IC11", "ID05", "ID06", "IE01",
+    "IE02", "IE03", "IE04", "IE05", "IE06", "IE15", "IE16", "IE17", "IN01", "IN02", "IN05", "IN06",
+    "IN08", "IN10", "IN11", "IN15", "IN16", "IN17", "IN27", "IN31", "IN33", "IN35", "IO08", "IO10",
+    "IO11", "IO12", "IO13", "IO14", "IO15", "IO16", "IO17", "IO18", "IO19", "IO20", "IO21", "IO22",
+    "IO23", "IO26", "IO28", "IO29", "IO30", "IO31", "IO37", "IO41", "IO42", "IO43", "IO44", "IO45",
+    "IO46", "IO47", "IO48", "IO51", "IO52", "IU01", "IU02", "IU03", "IU04", "IU05", "IU06", "IU07",
+    "IU08", "IY01", "IY02", "IY03", "IY04", "IY05", "IY06", "IY07", "JB03", "JB05", "JB07",
+    // clang-format on
     /* the room cache test: its source imports the cache of CHAT, so the real BRF-LINKER
      * loads it with CHAT, CHATARR and CHATLIB and the same libraries (no build file of
      * the NDInsight repository does it: the order is the one of CHATCC:MODE with the test
@@ -418,7 +436,22 @@ static const char *const open_object[] = {"RC03", "KGJ", "ELA"};
 /* CHATCTST (round ten; BUGS.md nd100 D13, closed for it) is the room cache test: twelve BYTES
  * declared in the main program and passed as arguments; the real object word for word.
  * Since round eleven it is loaded with CHAT, CHATARR and CHATLIB (a probe of `must`). */
-static const char *const object_only[] = {"CHATLIB", "CHATARR", "CHATKT", "CHATVT"};
+// clang-format off
+static const char *const object_only[] = {
+    "CHATLIB", "CHATARR", "CHATKT", "CHATVT",
+    /* the inline assembler, programs that are not started (they change B, L, P, interrupts):
+     * every memory reference instruction against 26 operand forms (JA), the constant and
+     * register instructions (IZ24 to IZ31, IV: COPY, SWAP, RADD, RSUB, RAND, REXO, RORA with
+     * every pair of registers, IT, IR), the words without an operand, bare mnemonics (JB), a
+     * local with many instructions (IX05) and numbers that wrap to 16 bits (IW17, IW20) */
+    "IR03", "IR04", "IR05", "IT01", "IT02", "IT03", "IT11", "IT12", "IT13", "IT14", "IT16", "IT17",
+    "IT18", "IT19", "IT20", "IT21", "IT26", "IT27", "IT28", "IT29", "IT30", "IT45", "IT46", "IT47",
+    "IT48", "IT58", "IT59", "IV01", "IV02", "IV03", "IV04", "IV05", "IV06", "IV07", "IV08", "IV09",
+    "IV10", "IV11", "IV12", "IV13", "IV14", "IW17", "IW20", "IX05", "IZ24", "IZ25", "IZ26", "IZ27",
+    "IZ28", "IZ29", "IZ30", "IZ31", "JA01", "JA02", "JA03", "JA04", "JA05", "JA06", "JA07", "JA08",
+    "JA09", "JA10", "JA11", "JA12", "JA13", "JA14", "JA15", "JA16", "JA17", "JA18", "JA19", "JA20",
+    "JA21", "JA22", "JA24", "JB01", "JB02"};
+// clang-format on
 /* REAL PROGRAMS THAT COMPILE AND ARE NOT YET THE REAL OBJECT, each with its BUGS.md entry
  * (open_cause below). They are compared as objects like object_only; the test prints
  * the first difference, never counts one as passed, and FAILS when one starts to match -
