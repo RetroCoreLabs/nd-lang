@@ -4365,7 +4365,7 @@ static void eval_node(emitter *em, const ir_expr *e, value *res)
         val_binary(em, e, "-", 0, res);
         return;
     case IRX_MUL:
-        val_binary(em, e, "*", 1, res);
+        val_binary(em, e, "*", e->shape != 1, res); /* shape 1: ir.h, IRX_MUL */
         return;
     case IRX_AND:
         val_binary(em, e, "and", 1, res);
@@ -5351,8 +5351,27 @@ static void row_desc_build(emitter *em, const ir_expr *x, int t)
                   "measured)");
     }
     in = place_inner(em, x->a);
-    val_const(&hi, (int64_t)x->c->value);
-    val_const(&lo, (int64_t)x->b->value);
+    if (x->b->kind == IRX_CONST && x->c->kind == IRX_CONST)
+    {
+        val_const(&hi, (int64_t)x->c->value);
+        val_const(&lo, (int64_t)x->b->value);
+    }
+    else
+    {
+        /*
+         * A ROW OF A BYTES ARRAY PARAMETER: THE BOUNDS ARE READ FROM ITS DESCRIPTOR
+         *
+         * Rule: after the index (the length of a row times the first index) the lowest
+         *   and the highest second index are loaded into the next two registers, lo
+         *   before hi, and stored hi first: W2 := len; W2 * W1; W3 := lo; W4 := hi;
+         *   W MOVE W4,B.t+10B; W MOVE W3,B.t+4; BY1 LADDR IND(B.24B)(W2); W1 =: B.t.
+         * Evidence: PLANC-500 G, tests/oracle/be RW03 line 11, RW04 lines 11 to 13.
+         */
+        eval(em, x->b, &lo);
+        load_value(em, &lo, 0);
+        eval(em, x->c, &hi);
+        load_value(em, &hi, 0);
+    }
     bound_store(em, &hi, t + 8);
     bound_store(em, &lo, t + 4);
     r = giveout(em);
@@ -5431,7 +5450,8 @@ static void array_param(emitter *em, const ir_expr *e, uint64_t offset)
         desc_free(em, t);
         return;
     }
-    if (e->kind == IRX_ADDR_ARR && (e->a->kind == IRX_LOCAL || e->lo != 0 || comp_array(e)))
+    if (e->kind == IRX_ADDR_ARR &&
+        (e->a->kind == IRX_LOCAL || e->lo != 0 || e->b || comp_array(e)))
     {
         value k;
         if (comp_array(e))
@@ -5466,6 +5486,17 @@ static void array_param(emitter *em, const ir_expr *e, uint64_t offset)
         param_store(em, &k, 4, offset + 4);
         val_const(&k, (int64_t)e->hi);
         param_store(em, &k, 4, offset + 8);
+        if (e->b)
+        {
+            /* a BYTES ARRAY of two dimensions: the length of a row, the lowest and the
+             * highest second index (probes RW03 to RW07) */
+            val_const(&k, (int64_t)e->c->value - (int64_t)e->b->value + 1);
+            param_store(em, &k, 4, offset + 12);
+            val_const(&k, (int64_t)e->b->value);
+            param_store(em, &k, 4, offset + 16);
+            val_const(&k, (int64_t)e->c->value);
+            param_store(em, &k, 4, offset + 20);
+        }
         return;
     }
     load_frees(em);
@@ -5924,6 +5955,17 @@ static int std_arg_plain(const ir_arg *a)
     {
         return 0;
     }
+    /* the one word of an array parameter of a STANDARD routine, passed on (probe SA03) */
+    if (x->kind == IRX_DESC && !x->var && a->mode == IRA_REF && a->size == 4)
+    {
+        return 1;
+    }
+    /* a whole array of the module or of the frame: the address for index 0 (probe SA01) */
+    if (x->kind == IRX_ADDR_ARR && (x->a->kind == IRX_VAR || x->a->kind == IRX_LOCAL) &&
+        x->a->shape != 1 && !comp_array(x) && a->size == 4)
+    {
+        return 1;
+    }
     /* the address of a record of the module: W MOVE $address,B.x (BE29 line 41) */
     if (x->kind == IRX_ADDR && x->a->kind == IRX_VAR && x->a->shape != 1 && x->rec_addr &&
         a->size == 4)
@@ -6029,7 +6071,7 @@ static int std_call_plain(const ir_expr *e)
  */
 /* One parameter of a STANDARD routine or of MONITOR_CALL, passed as an address in the
  * CALL instruction: gives the operand text. */
-static void std_arg(emitter *em, const ir_arg *a, char *src, size_t cap, value *defer)
+static void std_arg(emitter *em, const ir_arg *a, char *src, size_t cap, value *defer, int *dtemp)
 {
     char dst[96];
     char rn[16];
@@ -6048,6 +6090,51 @@ static void std_arg(emitter *em, const ir_arg *a, char *src, size_t cap, value *
             out(em, "        %s move %s,b.%d\n", ty((int)a->size), operand(x, cs, sizeof cs), t);
             forget(rm_of(em), E_ZERO);
             snprintf(src, cap, "b.%d", t);
+        }
+        else if (x->kind == IRX_DESC && !x->var && a->mode == IRA_REF)
+        {
+            /* the word of an array parameter, copied into a word of its own: W MOVE
+             * B.24B,B.34B (probe SA03 line 13) */
+            t = desc_take(em);
+            if (dtemp)
+            {
+                *dtemp = t;
+            }
+            out(em, "        w move b.%" PRId64 ",b.%d\n", (int64_t)x->value, t);
+            forget(rm_of(em), E_ZERO);
+            snprintf(src, cap, "ind(b.%d)", t);
+        }
+        else if (x->kind == IRX_ADDR_ARR && x->a->kind == IRX_VAR)
+        {
+            /* a whole array of the module as a parameter of a STANDARD routine: the address
+             * for index 0 goes into the word as a constant, W MOVE $ia,B.x (probe SA01
+             * line 22) */
+            t = desc_take(em); /* three words, of which the first is used (ents, SA01) */
+            if (dtemp)
+            {
+                *dtemp = t;
+            }
+            sym_text(x->a, dst, sizeof dst);
+            out(em, "        w move $%s,b.%d\n", dst, t);
+            forget(rm_of(em), E_ZERO);
+            snprintf(src, cap, "ind(b.%d)", t);
+        }
+        else if (x->kind == IRX_ADDR_ARR && x->a->kind == IRX_LOCAL)
+        {
+            /* a whole array of the frame: W4 LADDR B.20B; W4 =: B.40B (probe SA01 line 18) */
+            r = giveout(em);
+            out(em, "        %s laddr b.%" PRId64 "\n", regname(4, r, rn, sizeof rn),
+                (int64_t)x->a->value);
+            t = desc_take(em);
+            if (dtemp)
+            {
+                *dtemp = t;
+            }
+            out(em, "        w%d =: b.%d\n", r - E_W1 + 1, t);
+            rm_of(em)->ent[r].kind = WH_NONE;
+            rm_of(em)->ent[r].val = NULL;
+            rm_of(em)->stamp[r] = em->pos;
+            snprintf(src, cap, "ind(b.%d)", t);
         }
         else if (x->kind == IRX_ADDR)
         {
@@ -6269,12 +6356,14 @@ static void val_std_call(emitter *em, const ir_expr *e, value *res)
     char arg[64][96];
     value dv[64];
     int wait[64];
+    int dt[64];
     size_t used = 0;
     int i;
     ops[0] = 0;
     for (i = 0; i < e->nargs; i++)
     {
-        std_arg(em, &e->args[i], arg[i], sizeof arg[i], &dv[i]);
+        dt[i] = 0;
+        std_arg(em, &e->args[i], arg[i], sizeof arg[i], &dv[i], &dt[i]);
         wait[i] = arg[i][0] == 0; /* a value that waits in its register (std_arg) */
     }
     call_clobber(em); /* ... is saved here, into the next free word */
@@ -6288,6 +6377,13 @@ static void val_std_call(emitter *em, const ir_expr *e, value *res)
     }
     out(em, "        call %s,$%d%s\n", routine_name(em, callee, src, sizeof src), e->nargs, ops);
     call_done(em);
+    for (i = 0; i < e->nargs; i++)
+    {
+        if (dt[i])
+        {
+            desc_free(em, dt[i]); /* the three words of an array argument */
+        }
+    }
     /* the words of the parameters stay taken to the end of the statement (the next
      * statement frees every taken mark, statement_begin): "p(sf(sf(3)))" needs two,
      * B.24B for the 3 and B.30B for the value of the inner call (BE24 line 43) */
@@ -6439,7 +6535,7 @@ static void val_mon_call(emitter *em, const ir_expr *e)
              *   ADD2. OE02 line 19 ("ch + 1" alone: W2 =: B.34B in front of the CALL) is
              *   the same rule.
              */
-            std_arg(em, a, src, sizeof src, &dv[i]);
+            std_arg(em, a, src, sizeof src, &dv[i], NULL);
             rm->frees_up = 0;
             wait[i] = src[0] == 0;
             snprintf(piece[i], sizeof piece[i], ",%s", src);
@@ -7881,6 +7977,11 @@ static void val_new_range(emitter *em, const ir_expr *lo_st, const ir_expr *hi_s
  *   and 0800B720 itself, sets the flag 0800B6BC and writes the records for ENTD and
  *   L =: (bytes 9C FD C0 at 0800BEE0). Its return is 08014035 (CLRK; JUMPG) and its end
  *   08014139. Handler and FOR over a list never run these three (0 hits in BE16, FL01).
+ *   The addresses read in the disassembly of the compiler (nd500/planc-500-g00.asm): 08013F40
+ *   ents #36; 08013F4A and 08013F50 w stz 0800B6F0 and 0800B720 (loop of 11, 08013F56);
+ *   08013F5A w set1 0800B6BC; 08014035 ents #32; 08014139 ents #20. The bytes 9C FD C0 lie
+ *   at 0800BEE0 and 0800BF08 of the data part of nd500/planc-500-g00.dom (file offset
+ *   0x27000 + the address).
  *   Round fifteen MOVED the behaviour of the old statement code into the register memory
  *   unchanged - the 258 probes and the corpus give the same bytes - and the rules above are
  *   what the listings below show.

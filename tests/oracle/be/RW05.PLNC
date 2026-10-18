@@ -1,0 +1,22 @@
+MODULE rw05
+% PLAN.md D2: the same with the second dimension 3:8, and an array of the FRAME as the
+% argument (line 15: 0:1 and 3:8; the rows are put in with a text move).
+INTEGER ARRAY : stack(0:300)
+ROUTINE VOID,VOID (BYTES) : show(b)
+  OUTPUT(1,'A',b)
+ENDROUTINE
+ROUTINE VOID,VOID (BYTES ARRAY, INTEGER) : row(t, k)
+  show(t(k))
+ENDROUTINE
+ROUTINE VOID,VOID : fr
+  BYTES ARRAY : w(0:1,3:8)
+  'abcdef' =: w(0)
+  'ghijkl' =: w(1)
+  row(w, 1)
+  row(w, 0)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  fr
+ENDROUTINE
+ENDMODULE

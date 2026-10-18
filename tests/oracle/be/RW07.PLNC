@@ -1,0 +1,16 @@
+MODULE rw07
+% PLAN.md D2: an array of BYTES of the module whose first index starts at 0 (line 5), as the
+% argument of a routine whose heading is BYTES ARRAY.
+INTEGER ARRAY : stack(0:300)
+BYTES ARRAY : town(0:2,0:5) := ('Oslo  ','Bergen','Tromso')
+ROUTINE VOID,VOID (BYTES) : show(b)
+  OUTPUT(1,'A',b)
+ENDROUTINE
+ROUTINE VOID,VOID (BYTES ARRAY, INTEGER) : row(t, k)
+  show(t(k))
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  row(town, 2)
+ENDROUTINE
+ENDMODULE

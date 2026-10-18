@@ -1,0 +1,16 @@
+MODULE sa04
+% PLAN.md D10: a BYTES as the parameter of a STANDARD routine.
+INTEGER ARRAY : stack(0:300)
+BYTES : tx(1:6)
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+ROUTINE STANDARD VOID,INTEGER (BYTES) : first(a)
+  a(1) RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  'Bergen' =: tx
+  p(first(tx))
+ENDROUTINE
+ENDMODULE

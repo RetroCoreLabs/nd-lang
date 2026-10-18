@@ -1,0 +1,18 @@
+MODULE rw08
+% PLAN.md D2: a product whose left side is a data-element and whose right side needs code
+% (line 11), a number on the left (line 12), and the same with + (line 13).
+INTEGER ARRAY : stack(0:300)
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, INTEGER) : two(n, k)
+  p(n * (k + 1))
+  p(2 * (k + 1))
+  p(n + (k + 1))
+  p(n * (k * 3 + 1))
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  two(5, 3)
+ENDROUTINE
+ENDMODULE

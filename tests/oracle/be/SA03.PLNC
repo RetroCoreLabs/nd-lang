@@ -1,0 +1,19 @@
+MODULE sa03
+% PLAN.md D10: an array parameter of a STANDARD routine passed on to another STANDARD
+% routine (line 12).
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : ia(1:3) := (7,8,9)
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+ROUTINE STANDARD VOID,INTEGER (INTEGER ARRAY) : sum(a)
+  a(1) + a(2) + a(3) RETURN
+ENDROUTINE
+ROUTINE STANDARD VOID,INTEGER (INTEGER ARRAY) : twice(a)
+  sum(a) * 2 RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p(twice(ia))
+ENDROUTINE
+ENDMODULE

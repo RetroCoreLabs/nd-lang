@@ -72,6 +72,9 @@ typedef struct
     fkind kind;
     uint32_t offset; /* from the frame base */
     bounds dims;     /* F_SLOT arrays */
+    int one_word;    /* F_DESC: the parameter of a STANDARD routine, ONE word (the address
+                      * for index 0) and not three (probe SA01) */
+    int desc2;       /* F_DESC: a BYTES ARRAY, two dimensions: six words (probe RW03) */
 } fsym;
 
 /* Where the parameters of a routine lie - the same for the routine and for its callers. */
@@ -80,7 +83,7 @@ typedef struct
     int nparams;
     uint32_t offset[MAX_PARAMS];
     uint8_t size[MAX_PARAMS]; /* 1, 2, 4; 12 for a descriptor */
-    uint8_t is_desc[MAX_PARAMS];
+    uint8_t is_desc[MAX_PARAMS]; /* 1: an array, 2: a BYTES ARRAY of two dimensions (24 bytes) */
     uint8_t is_rec[MAX_PARAMS]; /* a record: the slot is a word that holds the
                                            address of the record (CP 3.4 line 34) */
     /* the in-value / out-value is a record of this many bytes, passed as its address in W1
@@ -818,10 +821,12 @@ static fsym *find_fsym(lowerer *lw, const fe_sym *y)
             fsym *f;
             lw->cx = cx;
             f = add_fsym(lw, y,
-                         cx->info->sig.standard || cx->info->sig.is_rec[k] ? F_REF
-                         : cx->info->sig.is_desc[k]                        ? F_DESC
-                                                                           : F_SLOT,
+                         cx->info->sig.is_desc[k]                            ? F_DESC
+                         : cx->info->sig.standard || cx->info->sig.is_rec[k] ? F_REF
+                                                                             : F_SLOT,
                          cx->info->sig.offset[k]);
+            f->one_word = cx->info->sig.standard && cx->info->sig.is_desc[k];
+            f->desc2 = cx->info->sig.is_desc[k] == 2;
             lw->cx = saved;
             return f;
         }
@@ -876,6 +881,19 @@ static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
         sig->standard = 1;
         for (i = 0; i < rt->nparams; i++)
         {
+            const fe_type *st = rt->params[i];
+            if (st && st->kind == TY_ARRAY && array_dims(st) == 1 && !(st->access & ACC_WRITE) &&
+                elem_scalar_of(lw, st->base, &s) && (s.size == 4 || st->base->kind == TY_BYTE))
+            {
+                /* an INTEGER ARRAY (probe SA01): one word, the address for index 0, and
+                 * no bounds travel. Not measured: other element types, a WRITE array. */
+                sig->offset[i] = at;
+                sig->size[i] = (uint8_t)addr;
+                sig->type_size[i] = (uint8_t)addr;
+                sig->is_desc[i] = 1;
+                at += addr;
+                continue;
+            }
             if (!scalar_of(lw, rt->params[i], &s))
             {
                 sig->ok = 0;
@@ -926,7 +944,24 @@ static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
             pt = pt->base; /* an array pointer is passed as the descriptor it
                                            is (probe BE20: BY BMOVE ap,R.24B:S,14B) */
         }
-        if (pt && pt->kind == TY_ARRAY && array_dims(pt) == 1 && elem_scalar_of(lw, pt->base, &s))
+        if (pt && pt->kind == TY_ARRAY && array_dims(pt) == 2 &&
+            array_element(pt)->kind == TY_BYTE && lw->res->opt.data_layout != 100)
+        {
+            /* BYTES ARRAY, two dimensions (probe RW03): six words - the address for
+             * (0,0), the lowest and highest first index, the length of a row, the lowest
+             * and highest second index */
+            at = align_up(at, slot_align(lw, 4));
+            sig->offset[i] = at;
+            sig->size[i] = (uint8_t)(2u * desc);
+            sig->is_desc[i] = 2;
+            at += 2u * desc;
+            if (desc == 0)
+            {
+                sig->ok = 0; /* not measured on this machine */
+            }
+        }
+        else if (pt && pt->kind == TY_ARRAY && array_dims(pt) == 1 &&
+                 elem_scalar_of(lw, pt->base, &s))
         {
             at = align_up(at, slot_align(lw, 4)); /* a descriptor: three words (CP 1.5, 3.4) */
             sig->offset[i] = at;
@@ -2099,6 +2134,19 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
         base = new_expr(lw, IRX_DESC, 4);
         base->value = (int32_t)f->offset;
         index = fit(lw, lower_expr(lw, n->kids[1]), 4);
+        if (f->desc2)
+        {
+            /* a BYTES ARRAY parameter, one byte: the length of a row (the fourth word of
+             * the descriptor) times the first index, plus the second (probe RW06) */
+            ir_expr *second = fit(lw, lower_expr(lw, n->kids[2]), 4);
+            if (!index || !second)
+            {
+                return NULL;
+            }
+            index = binary(lw, n, IRX_MUL, new_local(lw, f->offset + 12u, 4), index);
+            index->shape = 1; /* ir.h, IRX_MUL */
+            index = binary(lw, n, IRX_ADD, index, second);
+        }
     }
     else
     {
@@ -3027,6 +3075,11 @@ static ir_expr *array_argument(lowerer *lw, const fe_node *n)
         return NULL;
     }
     f = find_fsym(lw, y);
+    if (f && f->kind == F_DESC && f->one_word)
+    {
+        refuse(lw, n, "an array parameter of a STANDARD routine passed on (not measured)");
+        return NULL;
+    }
     if (f && f->kind == F_DESC)
     {
         e = new_expr(lw, IRX_DESC, 4);
@@ -3114,8 +3167,8 @@ static int is_sub_array(const fe_node *n)
  *   As the argument for a BYTES parameter the same descriptor is built and copied to the
  *   callee's block: BY BMOVE B.24B,R.24B,14B (probes RW01, RW02, equal).
  * Limit: OUTPUT, the two sides of a text move and a BYTES parameter, an array of the
- *   module or of the frame; a row of an array that is a parameter is refused, the heading
- *   "BYTES ARRAY" is not compiled yet (probe RW03, BUGS.md PD1).
+ *   module or of the frame, or of a BYTES ARRAY parameter (probes RW03 to RW07: the index
+ *   is the length of a row from the descriptor times the first index, the bounds are read).
  */
 static ir_expr *bytes_row_argument(lowerer *lw, const fe_node *n)
 {
@@ -3128,6 +3181,28 @@ static ir_expr *bytes_row_argument(lowerer *lw, const fe_node *n)
     ir_expr *e;
     int32_t len;
 
+    if (f && f->kind == F_DESC && f->desc2 && lw->res->opt.data_layout != 100)
+    {
+        /* a row of a BYTES ARRAY that is a parameter (probes RW03, RW04): the index is
+         * the length of a row (word 4 of the descriptor) times the first index, the
+         * bounds are the fifth and sixth word - all read in the frame */
+        ir_expr *ixp = fit(lw, lower_expr(lw, n->kids[1]), 4);
+        if (!ixp)
+        {
+            return NULL;
+        }
+        base = new_expr(lw, IRX_DESC, 4);
+        base->value = (int32_t)f->offset;
+        el = new_expr(lw, IRX_ELEM, 1);
+        el->a = base;
+        el->b = binary(lw, n, IRX_MUL, new_local(lw, f->offset + 12u, 4), ixp);
+        el->b->shape = 1; /* ir.h, IRX_MUL */
+        e = new_expr(lw, IRX_SUB_ARR, 4);
+        e->a = el;
+        e->b = new_local(lw, f->offset + 16u, 4);
+        e->c = new_local(lw, f->offset + 20u, 4);
+        return e;
+    }
     if (f && f->kind == F_SLOT)
     {
         dims = &f->dims;
@@ -3139,7 +3214,7 @@ static ir_expr *bytes_row_argument(lowerer *lw, const fe_node *n)
     if (!dims || dims->ndims != 2 || lw->res->opt.data_layout == 100)
     {
         refuse(lw, n,
-               "a row of an array of BYTES that is a parameter, or on the ND-100 "
+               "a row of an array of BYTES of this kind, or on the ND-100 "
                "(not measured)");
         return NULL;
     }
@@ -3169,6 +3244,63 @@ static ir_expr *bytes_row_argument(lowerer *lw, const fe_node *n)
     el->nonneg = 1;
     e = new_expr(lw, IRX_SUB_ARR, 4);
     e->a = el;
+    e->b = new_const(lw, dims->lo[1]);
+    e->c = new_const(lw, dims->hi[1]);
+    return e;
+}
+
+/*
+ * A WHOLE ARRAY OF BYTES WITH TWO DIMENSIONS AS THE ARGUMENT OF A "BYTES ARRAY" PARAMETER
+ *
+ * Rule: the descriptor has six words: the address of the element (0,0), the lowest and the
+ *   highest first index, the length of a row, the lowest and the highest second index
+ *   (ir.h, IRX_ADDR_ARR with b and c).
+ * Evidence: PLANC-500 G, tests/oracle/be RW03 to RW07 (an array of the module: W1 :=
+ *   address; R := B.10B; W1 =: R.24B; W SET1 R.30B; W MOVE 3B,R.34B; W MOVE 6B,R.40B;
+ *   W SET1 R.44B; W MOVE 6B,R.50B; of the frame: W1 LADDR B.21B).
+ */
+static ir_expr *bytes_array2_argument(lowerer *lw, const fe_node *n)
+{
+    const fe_sym *y = n && n->kind == N_NAME ? n->sym : NULL;
+    fsym *f = y ? find_fsym(lw, y) : NULL;
+    bounds *dims = NULL;
+    ir_expr *e;
+    int32_t len;
+
+    if (!y || y->kind != SY_VAR || !y->type || y->type->kind != TY_ARRAY ||
+        array_dims(y->type) != 2 || array_element(y->type)->kind != TY_BYTE)
+    {
+        refuse(lw, n, "this kind of array as a BYTES ARRAY parameter");
+        return NULL;
+    }
+    if (f && f->kind == F_SLOT)
+    {
+        dims = &f->dims;
+    }
+    else if (!f && var_of(lw, y))
+    {
+        dims = &lw->gdims[var_of(lw, y) - lw->unit->vars];
+    }
+    if (!dims || dims->ndims != 2)
+    {
+        refuse(lw, n, "a BYTES ARRAY parameter passed on (not measured)");
+        return NULL;
+    }
+    len = dims->hi[1] - dims->lo[1] + 1;
+    e = new_expr(lw, IRX_ADDR_ARR, 4);
+    if (f)
+    {
+        e->a = new_local(lw, f->offset, 1);
+    }
+    else
+    {
+        e->a = new_expr(lw, IRX_VAR, 1);
+        e->a->var = var_of(lw, y);
+    }
+    /* the address for the element (0, 0) of the whole array */
+    e->a->value -= (dims->lo[0] * len) + dims->lo[1];
+    e->lo = dims->lo[0];
+    e->hi = dims->hi[0];
     e->b = new_const(lw, dims->lo[1]);
     e->c = new_const(lw, dims->hi[1]);
     return e;
@@ -3348,7 +3480,31 @@ static ir_expr *lower_call_to(lowerer *lw, const fe_node *n, const fe_type *rt,
              * else is passed as a value in a temporary of that size. */
             a->mode = IRA_REF;
             a->size = sig->type_size[i];
-            if (pt->access & ACC_WRITE)
+            if (sig->is_desc[i])
+            {
+                /* an array: the address for index 0 is the parameter (probe SA01) */
+                if (is_sub_array(arg))
+                {
+                    refuse(lw, arg, "a part of an array as a parameter of a STANDARD routine");
+                    return NULL;
+                }
+                fsym *pf = arg && arg->kind == N_NAME && arg->sym ? find_fsym(lw, arg->sym) : NULL;
+                if (pf && pf->kind == F_DESC && pf->one_word)
+                {
+                    /* an array parameter of a STANDARD routine passed on: its word is
+                     * copied into a word of the frame (probe SA03) */
+                    a->e = new_expr(lw, IRX_DESC, 4);
+                    a->e->value = (int32_t)pf->offset;
+                    continue;
+                }
+                a->e = array_argument(lw, arg);
+                if (a->e && a->e->kind != IRX_ADDR_ARR)
+                {
+                    refuse(lw, arg, "this kind of array as a parameter of a STANDARD routine");
+                    return NULL;
+                }
+            }
+            else if (pt->access & ACC_WRITE)
             {
                 a->e = lower_place(lw, arg);
                 if (a->e && a->e->size != a->size)
@@ -3360,6 +3516,15 @@ static ir_expr *lower_call_to(lowerer *lw, const fe_node *n, const fe_type *rt,
             else
             {
                 a->e = fit(lw, lower_expr(lw, arg), a->size);
+            }
+        }
+        else if (sig->is_desc[i] == 2)
+        {
+            a->mode = IRA_DESC;
+            a->e = bytes_array2_argument(lw, arg);
+            if (!a->e)
+            {
+                return NULL;
             }
         }
         else if (sig->is_desc[i])

@@ -1,0 +1,35 @@
+MODULE sa02
+% PLAN.md D10: STANDARD routines with an array and a scalar, two arrays, an array that
+% starts at 0, and a call with a value that is worked out beside an array.
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : ia(1:3) := (7,8,9)
+INTEGER ARRAY : ib(0:2) := (1,2,3)
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+ROUTINE STANDARD VOID,INTEGER (INTEGER, INTEGER ARRAY) : pick(k, a)
+  a(k) RETURN
+ENDROUTINE
+ROUTINE STANDARD VOID,INTEGER (INTEGER ARRAY, INTEGER ARRAY) : dot(a, b)
+  a(1) + b(0) RETURN
+ENDROUTINE
+ROUTINE STANDARD VOID,INTEGER (INTEGER ARRAY, INTEGER) : at(a, k)
+  a(k) RETURN
+ENDROUTINE
+ROUTINE VOID,VOID : fr
+  INTEGER ARRAY : la(0:3)
+  INTEGER : n
+  4 =: la(0) ; 5 =: la(1) ; 6 =: la(2) ; 7 =: la(3)
+  2 =: n
+  p(pick(n, la))
+  p(dot(la, ib))
+  p(at(la, n + 1))
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p(pick(2, ia))
+  p(dot(ia, ib))
+  p(at(ib, 1))
+  fr
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,17 @@
+MODULE rw06
+% PLAN.md D2: one byte of an array of BYTES that is a parameter: t(k,j) with indexes that
+% are data-elements (line 10) and numbers (line 11).
+INTEGER ARRAY : stack(0:300)
+BYTES ARRAY : town(1:3,1:6) := ('Oslo  ','Bergen','Tromso')
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+ROUTINE VOID,VOID (BYTES ARRAY, INTEGER, INTEGER) : one(t, k, j)
+  p(t(k,j))
+  p(t(3,2))
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  one(town, 2, 3)
+ENDROUTINE
+ENDMODULE

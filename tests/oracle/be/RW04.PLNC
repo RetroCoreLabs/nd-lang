@@ -1,0 +1,19 @@
+MODULE rw04
+% PLAN.md D2: a two-dimensional array of BYTES of the module as the argument of a routine
+% whose heading is BYTES ARRAY, with other lowest indexes than 1 (line 5: 2:4 and 0:5) and
+% the row taken in the callee by a worked-out index (line 11) and by a number (line 12).
+INTEGER ARRAY : stack(0:300)
+BYTES ARRAY : town(2:4,0:5) := ('Oslo  ','Bergen','Tromso')
+ROUTINE VOID,VOID (BYTES) : show(b)
+  OUTPUT(1,'A',b)
+ENDROUTINE
+ROUTINE VOID,VOID (BYTES ARRAY, INTEGER) : row(t, k)
+  show(t(k + 1))
+  show(t(2))
+  OUTPUT(1,'A',t(k))
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  row(town, 3)
+ENDROUTINE
+ENDMODULE
