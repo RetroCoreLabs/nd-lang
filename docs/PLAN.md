@@ -116,7 +116,6 @@ Exit gate: nothing refused by name that a real program can reach.
 | D12 | The 4 "not verified" items of `docs/be-nd500/byte-differences.md` 16.6 | each measured |
 | D13 | C7: a jump over 32767 bytes | probe matching |
 | D14 | C11: index of a 2-D array with one constant index | probe matching |
-| D15 | C14: the `abort()` limits in `packed.inc` give a message | no `abort()` reachable |
 | D16 | Read the real routine for a local subroutine entry; fix the comment in `regs.inc` (`val_sub`) | comment cites the read addresses |
 | D17 | Re-check every open A, B, C entry of `BUGS.md` against today's tree | each closed or still proven open |
 | D18 | Re-measure `CHAT`, `CHATMON`, `CHATUI`, `TESTUI` | all four the real object, or the places named |
