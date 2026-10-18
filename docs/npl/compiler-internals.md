@@ -516,6 +516,32 @@ line there is still taken (F05).
   `STT I (RP`, `LDA I (RP` (GP01 GP02 GP04 GP05; a pointer of the SUBR is `STT RP`, GP03). Followed (`A:=RP`, `RP:=A`) it is
   ILL. OPERATION -RP-, and `GO RP` is ILL. OPERATION, as for a global ARRAY POINTER (GP05 GP06, Y10 Y12).
 
+**Measured 2026-10-18 from the version J units** (probes in brackets):
+- A quote costs the bytes of its whole text in the 128 byte statement buffer, not of the first 95 characters; a 183 character
+  line `"SLP1+SLP2+...` is BUFFER FULL (BF01..BF06). When the 127 characters that were read already overflow the buffer, the
+  rest of the line is what the BUFFER FULL throws away: no ERROR IN ELEMENT and no lost line after it. The listing shows such a
+  line cut at 128 characters, the TOO LONG message under it with one line end in front whatever came before, and the rest as the
+  next line. The TOO LONG message stands after 14 blanks only when the statement before it was an expression statement or a GO
+  (LB, LC series); after a label, a declaration, an IF or nothing it has none.
+- A statement that starts with a name that is a defined label is DOUBLE DEF -NAME-, with `NAME`, `NAME=...` and in a SUBR or
+  outside; as an operand (`A:=NAME`) it stays ILL. OPERATION (DF01..DF12). A bare name that is the last statement of the file
+  loses the @EOF line: END OF FILE (OF01..OF04).
+- A statement that starts with a number and then an operator (`5/3`, `110000/110000`, `0+3`, `0*3`) is ILL. OPERATION with no
+  name; a bare `0` is not loaded first, and a shift word after it is named (`0 SHZ 1` is -SHZ-) (OP01..OP14).
+- The first argument line of a CALL stands after 14 blanks, the others do not (CL01..CL14).
+- A quote after a period, `REG."NAME"`, with NAME a DISP name: a pointer is read as a field of the base (`LDA ,X NAME`), an
+  INTEGER or an ARRAY is its address as a literal (`LDA (NAME`), a DOUBLE is ILL. OPERATION -,NAME-; a pointer written
+  `REG.NAME` is ILL. OPERATION (NQ XD XE XF probes). An address in a quote that fails names the last name the quote looked up
+  (`T+"BWRTC-BRRDR"` is -BRRDR-, not the value 0).
+- An unclosed quote that stops at any operator the data expression cannot take is ILL. ELEM with the last name read, and the rest
+  of the line is read (UQ01..UQ16).
+- A name that is only quoted (`A:="LBL"`) and never defined stays after the RBUS of its SUBR; the SUBR that defines it later lists
+  it in `)KILL` at the place of its first mention, before the names that SUBR entered (KP01..KP07). A SUBR entry list that names
+  it makes a new name (units U14 U16 U19 U25 U26 U40).
+- Names met in an initializer (`INTEGER P:=(NAME)`) outside a SUBR are not entered in a `)KILL` line (FW01..FW05).
+- When a file ends inside the text of a block write, the text file holds the whole 512 byte blocks; when the CR of a line end
+  is the last byte of a block the line stays without its end (unit J07).
+
 **A refused statement outside a SUBR** (read 2026-10-17 at 5AC9..5ACC, measured with probes GH01..GH24): for an operator
 element the main loop compares the element with 0x56; a larger one (`.` `=` `<` `>=` `><` `>>` `(` `)` `\`) goes straight to
 ILL. STATEMENT at 5B19 and never reaches the expression handler 5F9B (pointer at 5B20). So such a statement does not put the

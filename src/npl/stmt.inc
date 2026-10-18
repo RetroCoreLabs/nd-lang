@@ -1689,6 +1689,8 @@ static void do_rbus(C *c)
     c->ngen = 0;
     c->in_subr = 0;
     c->ghost = 0;
+    c->nlab = 0;                          /* the generated labels start again at RBUS: text compiled after it with no SUBR in between
+                                           * is numbered from ,0001 (measured: unit J17, a SUBR header in text skipped by a false @LIB) */
     c->decl_dead = 0;                     /* and so does RBUS */
     c->seen_rbus = 1;
 }

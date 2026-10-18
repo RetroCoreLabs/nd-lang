@@ -1,0 +1,10 @@
+SUBR S
+@LIB CXCPU-,
+A:=1
+@ELIB
+@ELIB
+@LIB CXCPU
+A:=3
+@ELIB
+T:=4
+RBUS

@@ -1,0 +1,7 @@
+
+SUBR S
+@ELIB
+@LIB CXCPU
+T:=4
+RBUS
+@EOF

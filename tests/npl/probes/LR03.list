@@ -1,0 +1,11 @@
+
+SUBR S
+"
+***** ERROR IN DATA EXPR
+
+@LIB AAAA
+@ELIB
+@LIB BBBB
+T:=4
+RBUS
+@EOF

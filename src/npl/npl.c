@@ -1425,9 +1425,28 @@ static void report(C *c, int code, const char *elem, const Tok *at, int line, in
  * it as a statement (5AFD), and the error reporter throws the statement away first (measured: QC01 QC02 QC05 QC06 QC07 QC09,
  * @MAC and @EOF after a lone " are lost and the line after them is read). Our lexer acts on @MAC, @DEC, @OCT, @ICR and @CR
  * while it reads, so the tokens after the command are read again from the line after it with the modes from before it. */
+static void flag_set(C *c, const char *name, int v);
+
+/* A command line that an error loses is still read by the command reader as far as the names of an @LIB: every name in its
+ * expression is set, whatever the minus after it says (measured: LQ01 LQ02 LQ05 LR01..LR05, unit J17 line 407). */
+static void lost_lib_flags(C *c, const char *text)
+{
+    const char *p = text;
+    while (*p) {
+        if (isalnum((unsigned char)*p)) {
+            char nm[16];
+            int w = 0;
+            while (isalnum((unsigned char)*p) && w < 15) nm[w++] = *p++;
+            nm[w] = 0;
+            flag_set(c, nm, 1);
+        } else p++;
+    }
+}
+
 static void lose_command(C *c)
 {
     Tok *k = cur(c);
+    if (!strncmp(k->text, "LIB", 3) && c->pos + 1 < c->ts.n && c->ts.t[c->pos + 1].type == TK_STR) lost_lib_flags(c, c->ts.t[c->pos + 1].text);
     size_t off = k->next_off;
     int line0 = k->next_line, dec0 = k->lexdec, icr0 = k->lexicr;
     Toks sub = { 0 };

@@ -1575,6 +1575,22 @@ p('UQ14', 'SUBR S\n" OUT\\ A\nT:=1\nRBUS\n')
 p('UQ15', 'SUBR S\n" OUT# A\nT:=1\nRBUS\n')
 p('UQ16', 'SUBR S\n" OUT^ A\nT:=1\nRBUS\n')
 
+# a command line lost with an error still sets the flags of its @LIB (LQ LR); the generated labels start again at RBUS (RL)
+p('LQ01', 'SUBR S\n"\n@LIB CXCPU-,\nA:=1\n@ELIB\nA:=2\n@LIB CXCPU\nA:=3\n@ELIB\nT:=4\nRBUS\n')
+p('LQ02', 'SUBR S\n"\n@LIB CXCPU-,\nA:=1\n@LIB CXCPU\nA:=3\n@ELIB\nT:=4\nRBUS\n')
+p('LQ03', 'SUBR S\n@ELIB\n@LIB CXCPU\nA:=3\n@ELIB\nT:=4\nRBUS\n')
+p('LQ04', 'SUBR S\n"\n@LIB CXCPU\nA:=3\n@ELIB\nT:=4\nRBUS\n')
+p('LQ05', 'SUBR S\n"\n@LIB CXCPU-,\n@LIB CXCPU\nA:=3\n@ELIB\nT:=4\nRBUS\n')
+p('LQ06', 'SUBR S\n@LIB CXCPU-,\nA:=1\n@ELIB\n@ELIB\n@LIB CXCPU\nA:=3\n@ELIB\nT:=4\nRBUS\n')
+p('LR01', 'SUBR S\n"\n@LIB AAAA\n@ELIB\n@LIB AAAA\nA:=2\n@ELIB\nT:=4\nRBUS\n')
+p('LR02', 'SUBR S\n"\n@LIB AAAA-,\n@ELIB\n@LIB AAAA-,\nA:=2\n@ELIB\nT:=4\nRBUS\n')
+p('LR03', 'SUBR S\n"\n@LIB AAAA\n@ELIB\n@LIB BBBB\nA:=2\n@ELIB\nT:=4\nRBUS\n')
+p('LR04', 'SUBR S\n"\n@LIB AAAA-,\n@ELIB\n@LIB AAAA\nA:=2\n@ELIB\nT:=4\nRBUS\n')
+p('LR05', 'SUBR S\n"\n@LIB AAAA\nA:=1\n@LIB AAAA-,\nA:=2\n@ELIB\nT:=4\nRBUS\n')
+p('RL01', 'SUBR S\nIF A=0 THEN A:=1 FI\nRBUS\n@LIB XXXX\nSUBR T\n@ELIB\nIF A=0 THEN A:=2 FI\nIF T<0 GO S\nRBUS\n')
+p('RL02', 'SUBR S\nIF A=0 THEN A:=1 FI\nRBUS\nIF A=0 THEN A:=2 FI\nSUBR T\nIF A=0 THEN A:=3 FI\nRBUS\n')
+p('RL03', 'SUBR S\nIF A=0 THEN A:=1 FI\nRBUS\n@LIB XXXX\nSUBR T\n@ELIB\nX:=1\nIF A=0 THEN A:=2 FI\nRBUS\n')
+
 out = sys.argv[1] if len(sys.argv) > 1 else "tests/npl/probes"
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(out):

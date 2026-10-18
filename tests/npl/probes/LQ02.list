@@ -1,0 +1,13 @@
+
+SUBR S
+"
+***** ERROR IN DATA EXPR
+
+@LIB CXCPU-,
+A:=1
+@LIB CXCPU
+A:=3
+@ELIB
+T:=4
+RBUS
+@EOF

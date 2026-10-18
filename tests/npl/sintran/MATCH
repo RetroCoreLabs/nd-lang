@@ -57,3 +57,5 @@ U42
 U43
 U44
 U45
+# Version J units (NPL-SOURCE-2/NPL-CLEAN, J01..J25) are checked the same way, each Jnn copied in as Unn. 2026-10-18: all 25 are byte-equal in text and
+# console. J15 and J19 have an empty text (the real compiler stops at END OF FILE before it has written a whole 512 byte block); their console is equal.

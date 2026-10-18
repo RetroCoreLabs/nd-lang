@@ -1,0 +1,9 @@
+SUBR S
+"
+@LIB AAAA
+A:=1
+@LIB AAAA-,
+A:=2
+@ELIB
+T:=4
+RBUS
