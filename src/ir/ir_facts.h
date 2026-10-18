@@ -115,7 +115,8 @@ static inline void ir_facts_add(ir_facts *f, const void *node, int kind, int reg
 
 static inline int ir_fact_cmp(const void *a, const void *b)
 {
-    const ir_fact *x = (const ir_fact *)a, *y = (const ir_fact *)b;
+    const ir_fact *x = (const ir_fact *)a;
+    const ir_fact *y = (const ir_fact *)b;
     if (x->node != y->node)
     {
         return (uintptr_t)x->node < (uintptr_t)y->node ? -1 : 1;

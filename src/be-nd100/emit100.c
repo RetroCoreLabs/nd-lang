@@ -242,19 +242,24 @@ typedef struct
     uint32_t line;   /* the source line of the statement being compiled, 0: none */
 
     char *out; /* the text */
-    size_t len, cap;
+    size_t len;
+    size_t cap;
 
     item *items;
-    size_t nitems, capitems;
+    size_t nitems;
+    size_t capitems;
     item spare; /* handed out by new_item when memory is short, so callers can finish */
     content *contents;
-    size_t ncontents, capcontents;
+    size_t ncontents;
+    size_t capcontents;
     entry *entries;
-    size_t nentries, capentries;
+    size_t nentries;
+    size_t capentries;
     int64_t *label_addr;
     int nlabels;
 
-    int temps, max_temps; /* frame words in use above B-172B, and the most ever */
+    int temps;
+    int max_temps; /* frame words in use above B-172B, and the most ever */
     int ntexts;           /* texts written after the routine */
     int nskips;
     int next_entry_name;
@@ -269,8 +274,11 @@ typedef struct
                                    register memory: emit100_regs.inc, regs_x */
     int block_at;                  /* while an argument of a call is worked out: the X index
                                    of that argument in the new stack element; else 0 */
-    int lp_base, ll_base, lk_base; /* added to the numbers in the names Lp, Ll, Lk:
-                                   the names of the routines before this one */
+    /* lp_base, ll_base, lk_base are added to the numbers in the names Lp, Ll, Lk:
+       the names of the routines before this one */
+    int lp_base;
+    int ll_base;
+    int lk_base;
     size_t first_text;             /* texts[first_text..] belong to this routine */
 
     /* the register memory (emit100_regs.inc, section 1) */
@@ -307,7 +315,8 @@ typedef struct
         const ir_var *var;
     } *xl; /* every load of X of
                                    the routine so far (rec_x_is), for rec_state_at */
-    size_t nxl, capxl;
+    size_t nxl;
+    size_t capxl;
 
     /* 32-bit values (emit100_long.inc) */
     const ir_var *d_var;    /* the pair A,D is known to hold this 32-bit data-element
@@ -321,7 +330,8 @@ typedef struct
      * is taken again only for a value of the size it was made for. */
     struct
     {
-        int words, used;
+        int words;
+        int used;
     } tslots[64];
     int ntslots;
     int tstack[64]; /* temp_get / temp_put: the slots taken, last in first out */
@@ -330,7 +340,8 @@ typedef struct
     /* an operand of an operator that was DESCRIBED and whose index or value stands in A
      * or in X: it goes into a word of the stack element when a line is about to change
      * that register (emit100_pair.inc, pair_hook). NULL: nothing waits there. */
-    struct part100 *pend_a, *pend_x;
+    struct part100 *pend_a;
+    struct part100 *pend_x;
     /* T holds the value of an array element that an XOR or a division used, and has not been
      * saved: it goes into a word of the stack element when a line is about to change T, and
      * is given up at the end of the statement (emit100_pair.inc, pair_hook). pend_t_slot is
@@ -362,7 +373,8 @@ typedef struct
         int64_t from;
         int words;
     } shift[16];
-    int nshift, sub_cum;
+    int nshift;
+    int sub_cum;
     /* the arrays declared in the routine (emit100_arrays.inc): in the order of the real
      * compiler, and where each one's elements start, in words from where all of them start */
     /* CASE as a table (emit100_case.inc): the CASE statements whose ENDCASE has not come,
@@ -381,7 +393,8 @@ typedef struct
         int32_t value;
         ir_var *var;
     } *tdum;
-    size_t ntdum, captdum; /* the stand-ins of named constants (named_tvar): freed at the end */
+    size_t ntdum;
+    size_t captdum; /* the stand-ins of named constants (named_tvar): freed at the end */
     int call_kept;         /* call_routine with used == 2: the word of the stack element the
                                    out-value of the call waits in, 0 if it stands in A */
     int fwd_label;         /* 1 + a label of this back end's own that is being put
@@ -2366,10 +2379,12 @@ typedef struct
 } case_table;
 
 static case_table *ctabs;
-static size_t nctabs, capctabs;
+static size_t nctabs;
+static size_t capctabs;
 
 static text_ref *texts;
-static size_t ntexts, captexts;
+static size_t ntexts;
+static size_t captexts;
 
 static int text_word(emitter *em, const char *text, uint32_t len)
 {
