@@ -74,6 +74,7 @@ int main(int argc, char **argv)
         if (strcmp(argv[i], "--grammar") == 0)
         {
             mac_write_grammar(stdout);
+            mac_free(&st);      /* mac_init allocated the state; the sanitizer build reports it otherwise */
             return 0;
         }
     }
