@@ -3931,200 +3931,134 @@ static int check_record_init(parser *p, const fe_type *t, const fe_node *init,
     return 0;
 }
 
-static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int importing)
+/* What the helpers of parse_declarator share. */
+typedef struct decl_state
 {
-    if (type->kind == TY_ROUTINE)
-    {
-        expect_op(p, PLANC_OP_COLON);
-        if (!p->failed)
-        {
-            parse_routine(p, parent, type, importing);
-        }
-        return;
-    }
-    expect_op(p, PLANC_OP_COLON);
-    do
-    {
-        fe_node *d = node(p, N_DECL);
-        const planc_token *name = tk(p);
-        fe_sym *y;
-        int bounded = 0;
-        int shares = 0;
-        int strict;
-        int depth;
-        int predeclared;
-        const fe_type *at;
+    fe_node *d;    /* the declaration node */
+    fe_sym *y;     /* the data-element */
+    fe_type *type; /* its type */
+    const planc_token *name;
+    int strict;      /* outer level of a module, not an import */
+    int predeclared; /* the name is a keyword or a standard routine */
+    int bounded;     /* bounds were written or taken from the start value */
+    int shares;      /* "= name": shares the place of another */
+    int importing;
+} decl_state;
 
-        while (tk(p)->kind == PLANC_TOK_EOS && tk(p)->sub == '\n' && d->tok != p->i)
-        {
-            next(p);
-        }
-        {
-            /* is the name a predeclared word - a keyword, or a standard routine (the rule
-             * of T14 below)? A copy of the text, so that the lookup binds nothing */
-            char nm[PLANC_IDENT_SIGNIFICANT + 32];
-            const fe_sym *was;
-            snprintf(nm, sizeof nm, "%s", name->text ? name->text : "");
-            was = name->kind == PLANC_TOK_IDENT ? lookup(p, nm) : NULL;
-            predeclared = name->kind == PLANC_TOK_KEYWORD || (was && was->std);
-        }
-        if (name->kind != PLANC_TOK_ERROR && !name_token(p, name))
-        {
-            /* Whatever stands in the place of the name is taken as the name, with the
-             * warning that any name that is not new gets: "INTEGER" at the end of a
-             * statement (probe DCL42 line 5, ... "END OF STATEMENT"), "dset (" (probe
-             * DCL33, ... "("). Nothing is declared. */
-            char buf[160];
-            snprintf(buf, sizeof buf, "%s \"%.100s\"",
-                     planc_message_head_str(PLANC_D_ALREADY_DECLARED), tok_name(name));
-            diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, buf);
-            if (!is_eos(p))
-            {
-                next(p);
-            }
-            if (type->kind == TY_ARRAY && p->sc->kind == SC_MODULE && !importing &&
-                !is_punct(p, '('))
-            {
-                /* ... and an array still wants its bounds (probe DCL66 line 4) */
-                error_named(p, name, PLANC_D_ARRAY_BOUNDS_MISSING);
-            }
-            continue;
-        }
-        if (name->kind == PLANC_TOK_ERROR)
-        {
-            error_syntax(p);
-            return;
-        }
-        if (name->kind == PLANC_TOK_KEYWORD && name->sub == (int)PLANC_KW_ENUMERATION)
-        {
-            /* A data-element named ENUMERATION (the first ten characters count): after the
+/* ENUMERATION as a data-element name: the type is checked as the base of an enumeration. */
+static void warn_enumeration_name(parser *p, const planc_token *name, const fe_type *type)
+{
+    /* A data-element named ENUMERATION (the first ten characters count): after the
              * warning for the taken name the type is checked as the base of an enumeration
              * would be - INTEGER and the ranges that are not "small" give the warning OUT OF
              * RANGE, BOOLEAN and REAL give ILLEGAL DATA TYPE "<type>", a small range gives
              * nothing (probes LEX89, LEX95, ENX01-ENX06). Other types are not measured. */
-            if (type->kind == TY_INTEGER && small_range_fails(type))
-            {
-                diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE,
-                        planc_message_text(PLANC_D_OUT_OF_RANGE));
-            }
-            else if (type->kind == TY_BOOLEAN || type->kind == TY_REAL)
-            {
-                char buf[80];
-                snprintf(buf, sizeof buf, "%s \"%s\"",
-                         planc_message_head_str(PLANC_D_ILLEGAL_DATA_TYPE),
-                         type->kind == TY_BOOLEAN ? "BOOLEAN" : "REAL");
-                diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_DATA_TYPE, buf);
-            }
-        }
-        next(p);
-        y = declare(p, name, type->kind == TY_LABEL ? SY_LABEL : SY_VAR, type);
-        d->sym = y;
-        d->type = type;
-        add(p, parent, d);
-        /* At the outer level of a module (the place that was measured, probe DCL66) the
-         * bounds are read by the number of ARRAY words in the type:
-         *   no array type          "(" is not read: "INTEGER : n(1:3)" ends at the name
-         *                          and "(1:3)" is the next statement
-         *   more bounds than that  EXPECTS ")" at the comma, and what follows the comma
-         *                          is taken as the next name of the list
-         *   fewer                  ILLEGAL SYNTAX at what follows the ")"
-         * An array without bounds and without a start value is ARRAY BOUNDS MISSING. A
-         * name that fails so is reported again at the ENDMODULE (pending = 2).
-         * Inside a routine none of this was measured (a local array without bounds,
-         * bounds on a local that is no array: docs/measurements/types-2026-10-12.md
-         * section 8), so there `strict` is 0: bounds are read as they come and nothing
-         * is said. That silence is not a measurement. */
-        strict = p->sc->kind == SC_MODULE && !importing;
-        for (depth = 0, at = type; at && at->kind == TY_ARRAY; at = at->base)
+    if (type->kind == TY_INTEGER && small_range_fails(type))
+    {
+        diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE,
+                planc_message_text(PLANC_D_OUT_OF_RANGE));
+    }
+    else if (type->kind == TY_BOOLEAN || type->kind == TY_REAL)
+    {
+        char buf[80];
+        snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ILLEGAL_DATA_TYPE),
+                 type->kind == TY_BOOLEAN ? "BOOLEAN" : "REAL");
+        diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_DATA_TYPE, buf);
+    }
+}
+
+/* The bounds of an array data-element (lit-expr : lit-expr). */
+static void declare_bounds(parser *p, decl_state *s)
+{
+    fe_node *d = s->d;
+    fe_sym *y = s->y;
+    fe_type *type = s->type;
+    const planc_token *name = s->name;
+    int depth;
+    const fe_type *at;
+    for (depth = 0, at = type; at && at->kind == TY_ARRAY; at = at->base)
+    {
+        depth++;
+    }
+    if ((depth || !s->strict) && accept_punct(p, '('))
+    { /* bounds: lit-expr : lit-expr */
+        int dim = 0;
+        int known = 1;
+        p->ranges++;
+        y->count = 1;
+        do
         {
-            depth++;
-        }
-        if ((depth || !strict) && accept_punct(p, '('))
-        { /* bounds: lit-expr : lit-expr */
-            int dim = 0;
-            int known = 1;
-            p->ranges++;
-            y->count = 1;
-            do
+            fe_node *b = parse_expr(p, 2);
+            int32_t lo;
+            int32_t hi;
+            add(p, d, b);
+            /* each bound pair gives hi - lo + 1 elements (RM 4716) */
+            if (y->count && b && b->kind == N_RANGE && b->nkids == 2 &&
+                eval(p->lay, b->kids[0], &lo) == 1 && eval(p->lay, b->kids[1], &hi) == 1 &&
+                hi >= lo)
             {
-                fe_node *b = parse_expr(p, 2);
-                int32_t lo;
-                int32_t hi;
-                add(p, d, b);
-                /* each bound pair gives hi - lo + 1 elements (RM 4716) */
-                if (y->count && b && b->kind == N_RANGE && b->nkids == 2 &&
-                    eval(p->lay, b->kids[0], &lo) == 1 && eval(p->lay, b->kids[1], &hi) == 1 &&
-                    hi >= lo)
-                {
-                    y->count *= (uint32_t)(hi - lo) + 1u;
-                    if (dim < 2)
-                    { /* kept for the lowering */
-                        y->bound_lo[dim] = lo;
-                        y->bound_hi[dim] = hi;
-                    }
+                y->count *= (uint32_t)(hi - lo) + 1u;
+                if (dim < 2)
+                { /* kept for the lowering */
+                    y->bound_lo[dim] = lo;
+                    y->bound_hi[dim] = hi;
                 }
-                else
-                {
-                    y->count = 0; /* not known at compile time */
-                    known = 0;
-                }
-                dim++;
-            } while (!(strict && dim >= depth) && accept_punct(p, ','));
-            expect_punct(p, ')');
-            p->ranges--;
-            bounded = 1;
-            /* BYTES with a negative lowest index: PLANC-100 F compiles it and says so
+            }
+            else
+            {
+                y->count = 0; /* not known at compile time */
+                known = 0;
+            }
+            dim++;
+        } while (!(s->strict && dim >= depth) && accept_punct(p, ','));
+        expect_punct(p, ')');
+        p->ranges--;
+        s->bounded = 1;
+        /* BYTES with a negative lowest index: PLANC-100 F compiles it and says so
              * (probes NB1 to NB3: odd and even bound, with and without a start value). Only
              * BYTES; INTEGER ARRAYs with a negative bound have no message there. The ND-500
              * compiler was not asked, so the warning is the ND-100's. */
-            /* The same for a PACKED array of BOOLEAN or of a range, and BITS (probes PKD02,
+        /* The same for a PACKED array of BOOLEAN or of a range, and BITS (probes PKD02,
              * PKX3, PKX5 on PLANC-100 F; BOOLEAN ARRAY, INTEGER ARRAY and INTEGER ARRAY PACKED
              * with a negative bound give none, probe PKX4). */
-            if (p->res->opt.data_layout == 100 && type->kind == TY_ARRAY && type->base &&
-                (type->base->kind == TY_BYTE ||
-                 (type->packed && (type->base->kind == TY_BOOLEAN ||
-                                   (type->base->kind == TY_INTEGER && type->base->has_range)))) &&
-                y->count && y->bound_lo[0] < 0)
-            {
-                char wbuf[160];
-                snprintf(wbuf, sizeof wbuf, "%s \"%.100s\"",
-                         planc_message_head_str(PLANC_D_NEGATIVE_BOUND), tok_name(name));
-                diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_NEGATIVE_BOUND, wbuf);
-            }
-            if (strict && dim < depth && !p->failed)
-            {
-                error_syntax(p);
-                y->pending = 2;
-            }
-            y->nbounds = known && dim <= 2 ? dim : 0;
-        }
-        if (p->res->routine && p->sc->kind != SC_RECORD && is_op(p, PLANC_OP_INIT) &&
-            type->kind != TY_ARRAY && type->kind != TY_RECORD)
+        if (p->res->opt.data_layout == 100 && type->kind == TY_ARRAY && type->base &&
+            (type->base->kind == TY_BYTE ||
+             (type->packed && (type->base->kind == TY_BOOLEAN ||
+                               (type->base->kind == TY_INTEGER && type->base->has_range)))) &&
+            y->count && y->bound_lo[0] < 0)
         {
-            /* A plain data-element of a routine with a start value: the ERROR INITIAL VALUE
-             * ILLEGAL HERE "name" at its line, and the value goes (probe tests/oracle/dcl
-             * MS08 on PLANC-500 G, "INTEGER : k := 5" in a routine; BUGS.md B8 row 45).
-             * Until 2026-10-14 ours took it and the lowering refused it by name. An array
-             * or a record of a routine with a start value is not measured: it stays
-             * refused in the lowering. */
-            error_named(p, name, PLANC_D_INITIAL_ILLEGAL);
-            p->failed = 0;
-            next(p);
-            (void)parse_init(p);
+            char wbuf[160];
+            snprintf(wbuf, sizeof wbuf, "%s \"%.100s\"",
+                     planc_message_head_str(PLANC_D_NEGATIVE_BOUND), tok_name(name));
+            diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_NEGATIVE_BOUND, wbuf);
         }
-        else if (accept_op(p, PLANC_OP_INIT))
+        if (s->strict && dim < depth && !p->failed)
         {
-            fe_node *init = parse_init(p);
-            add(p, d, init);
-            if (init && init->kind == N_LIST && !p->set_decl_warned)
-            {
-                check_set_constant(p, type, init, 0, name);
-            }
-            if (strict && init && init->kind == N_LIST)
-            {
-                (void)check_record_init(p, type, init, name); /* the errors fail the compile */
-            }
-            /*
+            error_syntax(p);
+            y->pending = 2;
+        }
+        y->nbounds = known && dim <= 2 ? dim : 0;
+    }
+}
+
+/* A start value: the list or string, the checks on it, and the bounds it gives. */
+static void declare_init(parser *p, decl_state *s)
+{
+    fe_node *d = s->d;
+    fe_sym *y = s->y;
+    fe_type *type = s->type;
+    const planc_token *name = s->name;
+    fe_node *init = parse_init(p);
+    add(p, d, init);
+    if (init && init->kind == N_LIST && !p->set_decl_warned)
+    {
+        check_set_constant(p, type, init, 0, name);
+    }
+    if (s->strict && init && init->kind == N_LIST)
+    {
+        (void)check_record_init(p, type, init, name); /* the errors fail the compile */
+    }
+    /*
              * AN ARRAY NAMED BY A PREDECLARED WORD, WITH A START VALUE (BUGS.md T14)
              *
              * Rule: at the outer level of a module, an array whose name is a keyword or a
@@ -4140,99 +4074,134 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
              * Limit: other array types and arrays in a routine were not measured: the
              *   compile is refused by name there.
              */
-            if (predeclared && type->kind == TY_ARRAY && init && !p->failed)
-            {
-                const planc_token *f = p->decl_first;
-                const char *what = NULL;
-                if (strict && f && f->text && strcmp(f->text, "BYTES") == 0)
-                {
-                    what = "MISPLACED STATEMENT \"BYTES\"";
-                }
-                else if (strict && f && f->text && strcmp(f->text, "INTEGER") == 0 && type->base &&
-                         type->base->kind != TY_ARRAY)
-                {
-                    what = "MISPLACED STATEMENT \"\"";
-                }
-                if (what)
-                {
-                    diag_at(p, name, PLANC_SEV_ERROR, PLANC_D_MISPLACED, what);
-                }
-                else
-                {
-                    fe_refuse(p->res, name,
-                              "an array of this type, or in a routine, named "
-                              "by a predeclared word and with a start value "
-                              "(BUGS.md T14: not measured)");
-                }
-            }
-            /* An array declared without bounds takes them from its start value: as many
+    if (s->predeclared && type->kind == TY_ARRAY && init && !p->failed)
+    {
+        const planc_token *f = p->decl_first;
+        const char *what = NULL;
+        if (s->strict && f && f->text && strcmp(f->text, "BYTES") == 0)
+        {
+            what = "MISPLACED STATEMENT \"BYTES\"";
+        }
+        else if (s->strict && f && f->text && strcmp(f->text, "INTEGER") == 0 && type->base &&
+                 type->base->kind != TY_ARRAY)
+        {
+            what = "MISPLACED STATEMENT \"\"";
+        }
+        if (what)
+        {
+            diag_at(p, name, PLANC_SEV_ERROR, PLANC_D_MISPLACED, what);
+        }
+        else
+        {
+            fe_refuse(p->res, name,
+                      "an array of this type, or in a routine, named "
+                      "by a s->predeclared word and with a start value "
+                      "(BUGS.md T14: not measured)");
+        }
+    }
+    /* An array declared without bounds takes them from its start value: as many
              * elements as the list or the string has, counted from 0. Measured: the
              * descriptor of "BYTES READ : crlf := (15B,12B)" is address, 0, 1 (probe GEN03). */
-            if (!bounded && init && type->kind == TY_ARRAY)
-            {
-                if (init->kind == N_LIST)
-                {
-                    y->count = init->nkids;
-                }
-                else if (init->kind == N_STRING)
-                {
-                    y->count = p->t[init->tok].text_len;
-                    /* an empty string gives an array without elements: MAXINDEX is -1
+    if (!s->bounded && init && type->kind == TY_ARRAY)
+    {
+        if (init->kind == N_LIST)
+        {
+            y->count = init->nkids;
+        }
+        else if (init->kind == N_STRING)
+        {
+            y->count = p->t[init->tok].text_len;
+            /* an empty string gives an array without elements: MAXINDEX is -1
                      * (probe DCL67) */
-                    y->empty = y->count == 0;
-                }
-                bounded = y->count != 0 || y->empty;
-                if (bounded && type->base && type->base->kind != TY_ARRAY)
-                {
-                    y->nbounds = 1; /* counted from 0 (probe GEN03) */
-                    y->bound_lo[0] = 0;
-                    y->bound_hi[0] = (int32_t)y->count - 1;
-                }
-            }
+            y->empty = y->count == 0;
         }
-        else if (accept_op(p, PLANC_OP_EQ))
-        { /* equivalence (RM 4541; probe DCL09) */
-            fe_node *same = parse_expr(p, 12);
-            add(p, d, same);
-            shares = 1;
-            /* layout_record (layout.inc) needs the component a component shares its
+        s->bounded = y->count != 0 || y->empty;
+        if (s->bounded && type->base && type->base->kind != TY_ARRAY)
+        {
+            y->nbounds = 1; /* counted from 0 (probe GEN03) */
+            y->bound_lo[0] = 0;
+            y->bound_hi[0] = (int32_t)y->count - 1;
+        }
+    }
+}
+
+/* The start value, the equivalence or the predeclaration of a data-element. */
+static void declare_start_value(parser *p, decl_state *s)
+{
+    fe_node *d = s->d;
+    fe_sym *y = s->y;
+    fe_type *type = s->type;
+    const planc_token *name = s->name;
+    if (p->res->routine && p->sc->kind != SC_RECORD && is_op(p, PLANC_OP_INIT) &&
+        type->kind != TY_ARRAY && type->kind != TY_RECORD)
+    {
+        /* A plain data-element of a routine with a start value: the ERROR INITIAL VALUE
+             * ILLEGAL HERE "name" at its line, and the value goes (probe tests/oracle/dcl
+             * MS08 on PLANC-500 G, "INTEGER : k := 5" in a routine; BUGS.md B8 row 45).
+             * Until 2026-10-14 ours took it and the lowering refused it by name. An array
+             * or a record of a routine with a start value is not measured: it stays
+             * refused in the lowering. */
+        error_named(p, name, PLANC_D_INITIAL_ILLEGAL);
+        p->failed = 0;
+        next(p);
+        (void)parse_init(p);
+    }
+    else if (accept_op(p, PLANC_OP_INIT))
+    {
+        declare_init(p, s);
+    }
+    else if (accept_op(p, PLANC_OP_EQ))
+    { /* equivalence (RM 4541; probe DCL09) */
+        fe_node *same = parse_expr(p, 12);
+        add(p, d, same);
+        s->shares = 1;
+        /* layout_record (layout.inc) needs the component a component s->shares its
              * place with: "BYTES : raw(0:45) = first" takes no room in the record */
-            if (same && same->kind == N_NAME && same->sym)
-            {
-                y->same_as = same->sym;
-            }
+        if (same && same->kind == N_NAME && same->sym)
+        {
+            y->same_as = same->sym;
         }
-        else if (accept_op(p, PLANC_OP_QUESTION))
-        { /* predeclaration (probe DCL10) */
-            y->pending = 1;
+    }
+    else if (accept_op(p, PLANC_OP_QUESTION))
+    { /* predeclaration (probe DCL10) */
+        y->pending = 1;
+        if (sym_rec_of(p, y))
+        {
+            sym_rec_of(p, y)->info.predeclared = 1;
+        }
+    }
+}
+
+/* ALIAS, the record component MOD, the checks on the bounds, and the place. */
+static void declare_finish(parser *p, decl_state *s)
+{
+    fe_node *d = s->d;
+    fe_sym *y = s->y;
+    fe_type *type = s->type;
+    const planc_token *name = s->name;
+    if (accept_kw(p, PLANC_KW_ALIAS))
+    { /* M-031 */
+        if (tk(p)->kind == PLANC_TOK_STRING)
+        {
             if (sym_rec_of(p, y))
             {
-                sym_rec_of(p, y)->info.predeclared = 1;
+                sym_rec_of(p, y)->info.alias = tk(p)->text;
             }
-        }
-        if (accept_kw(p, PLANC_KW_ALIAS))
-        { /* M-031 */
-            if (tk(p)->kind == PLANC_TOK_STRING)
-            {
-                if (sym_rec_of(p, y))
-                {
-                    sym_rec_of(p, y)->info.alias = tk(p)->text;
-                }
-                next(p);
-            }
-            else
-            {
-                error_syntax(p);
-            }
-        }
-        if (tk(p)->kind == PLANC_TOK_IDENT && strcmp(tk(p)->text, "MOD") == 0 && p->sc && type)
-        { /* record component MOD (RM 5167) */
             next(p);
-            parse_expr(p, 12);
         }
-        if (importing && !bounded && type->kind == TY_ARRAY)
+        else
         {
-            /* an imported array must have its bounds written: PLANC-500 G and PLANC-100 F
+            error_syntax(p);
+        }
+    }
+    if (tk(p)->kind == PLANC_TOK_IDENT && strcmp(tk(p)->text, "MOD") == 0 && p->sc && type)
+    { /* record component MOD (RM 5167) */
+        next(p);
+        parse_expr(p, 12);
+    }
+    if (s->importing && !s->bounded && type->kind == TY_ARRAY)
+    {
+        /* an imported array must have its bounds written: PLANC-500 G and PLANC-100 F
              * give this error for "IMPORT (BYTES : xtxt)" and for "IMPORT (INTEGER ARRAY :
              * xia)" and go on with the next statement (probe BE34 on both; the corpus
              * program SPLITB, written for PLANC-100, has such an import and PLANC-100 F
@@ -4244,20 +4213,125 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
              * drop the message to make the corpus "clean": tests/unit/test_corpus_compile.c
              * (ND-500) and tests/unit/test_corpus.c (ND-100) hold the compiler to this one
              * message on line 26 and no code. */
+        error_named(p, name, PLANC_D_ARRAY_BOUNDS_MISSING);
+    }
+    else if (s->strict && !s->bounded && !s->shares && !y->pending && type->kind == TY_ARRAY &&
+             !p->failed && d->nkids == 0)
+    {
+        /* probe DCL66: "INTEGER ARRAY : zz" */
+        error_named(p, name, PLANC_D_ARRAY_BOUNDS_MISSING);
+        y->pending = 2;
+    }
+    if (!s->bounded && !y->empty)
+    {
+        y->count = 1;
+    }
+    place(p, y, s->shares || s->importing || y->pending);
+}
+
+/* One name of a declaration. Returns 1 when parse_declaration must return at once. */
+static int parse_declarator(parser *p, fe_node *parent, fe_type *type, int importing)
+{
+    decl_state s;
+    fe_node *d = node(p, N_DECL);
+    const planc_token *name = tk(p);
+    fe_sym *y;
+    int predeclared;
+
+    while (tk(p)->kind == PLANC_TOK_EOS && tk(p)->sub == '\n' && d->tok != p->i)
+    {
+        next(p);
+    }
+    {
+        /* is the name a predeclared word - a keyword, or a standard routine (the rule
+             * of T14 below)? A copy of the text, so that the lookup binds nothing */
+        char nm[PLANC_IDENT_SIGNIFICANT + 32];
+        const fe_sym *was;
+        snprintf(nm, sizeof nm, "%s", name->text ? name->text : "");
+        was = name->kind == PLANC_TOK_IDENT ? lookup(p, nm) : NULL;
+        predeclared = name->kind == PLANC_TOK_KEYWORD || (was && was->std);
+    }
+    if (name->kind != PLANC_TOK_ERROR && !name_token(p, name))
+    {
+        /* Whatever stands in the place of the name is taken as the name, with the
+             * warning that any name that is not new gets: "INTEGER" at the end of a
+             * statement (probe DCL42 line 5, ... "END OF STATEMENT"), "dset (" (probe
+             * DCL33, ... "("). Nothing is declared. */
+        char buf[160];
+        snprintf(buf, sizeof buf, "%s \"%.100s\"", planc_message_head_str(PLANC_D_ALREADY_DECLARED),
+                 tok_name(name));
+        diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, buf);
+        if (!is_eos(p))
+        {
+            next(p);
+        }
+        if (type->kind == TY_ARRAY && p->sc->kind == SC_MODULE && !importing && !is_punct(p, '('))
+        {
+            /* ... and an array still wants its bounds (probe DCL66 line 4) */
             error_named(p, name, PLANC_D_ARRAY_BOUNDS_MISSING);
         }
-        else if (strict && !bounded && !shares && !y->pending && type->kind == TY_ARRAY &&
-                 !p->failed && d->nkids == 0)
+        return 0;
+    }
+    if (name->kind == PLANC_TOK_ERROR)
+    {
+        error_syntax(p);
+        return 1;
+    }
+    if (name->kind == PLANC_TOK_KEYWORD && name->sub == (int)PLANC_KW_ENUMERATION)
+    {
+        warn_enumeration_name(p, name, type);
+    }
+    next(p);
+    y = declare(p, name, type->kind == TY_LABEL ? SY_LABEL : SY_VAR, type);
+    d->sym = y;
+    d->type = type;
+    add(p, parent, d);
+    /* At the outer level of a module (the place that was measured, probe DCL66) the
+         * bounds are read by the number of ARRAY words in the type:
+         *   no array type          "(" is not read: "INTEGER : n(1:3)" ends at the name
+         *                          and "(1:3)" is the next statement
+         *   more bounds than that  EXPECTS ")" at the comma, and what follows the comma
+         *                          is taken as the next name of the list
+         *   fewer                  ILLEGAL SYNTAX at what follows the ")"
+         * An array without bounds and without a start value is ARRAY BOUNDS MISSING. A
+         * name that fails so is reported again at the ENDMODULE (pending = 2).
+         * Inside a routine none of this was measured (a local array without bounds,
+         * bounds on a local that is no array: docs/measurements/types-2026-10-12.md
+         * section 8), so there `strict` is 0: bounds are read as they come and nothing
+         * is said. That silence is not a measurement. */
+    s.d = d;
+    s.y = y;
+    s.type = type;
+    s.name = name;
+    s.strict = p->sc->kind == SC_MODULE && !importing;
+    s.predeclared = predeclared;
+    s.bounded = 0;
+    s.shares = 0;
+    s.importing = importing;
+    declare_bounds(p, &s);
+    declare_start_value(p, &s);
+    declare_finish(p, &s);
+    return 0;
+}
+
+static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int importing)
+{
+    if (type->kind == TY_ROUTINE)
+    {
+        expect_op(p, PLANC_OP_COLON);
+        if (!p->failed)
         {
-            /* probe DCL66: "INTEGER ARRAY : zz" */
-            error_named(p, name, PLANC_D_ARRAY_BOUNDS_MISSING);
-            y->pending = 2;
+            parse_routine(p, parent, type, importing);
         }
-        if (!bounded && !y->empty)
+        return;
+    }
+    expect_op(p, PLANC_OP_COLON);
+    do
+    {
+        if (parse_declarator(p, parent, type, importing))
         {
-            y->count = 1;
+            return;
         }
-        place(p, y, shares || importing || y->pending);
     } while (!p->failed && accept_punct(p, ','));
 }
 
