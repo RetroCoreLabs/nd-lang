@@ -612,6 +612,8 @@ static const program programs[] = {
     P("real/RD86"),
     P("real/RD87"),
     P("real/RD88"),
+    /* the fold of REAL literals (RL28) */
+    P("real/RL28"),
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */
     P("dcl/RS04"),
     /* an expression that stores nothing is worked out and dropped (probe NS01, T0309) */

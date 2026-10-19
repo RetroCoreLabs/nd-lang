@@ -1,0 +1,32 @@
+MODULE rl32
+% the fold of REAL literals at the ends: division by zero, overflow, underflow, zero
+INTEGER ARRAY : stack(0:300)
+CONSTANT big = 5.0E76, tiny = 1.0E-76
+REAL : s
+REAL8 : d, e
+PROGRAM : main
+INISTACK stack
+1.0 / 0.0 =: s
+-1.0 / 0.0 =: s
+0.0 / 0.0 =: s
+0.0 / 2.0 =: s
+0.0 * 5.0 =: s
+1.0E60 * 1.0E60 =: s
+-1.0E60 * 1.0E60 =: s
+1.0E-60 * 1.0E-60 =: s
+-1.0E-60 * 1.0E-60 =: s
+5.0E76 + 5.0E76 =: s
+-5.0E76 - 5.0E76 =: s
+1.0E76 / 1.0E-10 =: s
+big + big =: s
+big * 2.0 =: s
+tiny / 2.0 =: s
+tiny * tiny =: s
+1.0E-76 - 1.0E-76 =: s
+1.0 / 0.0 =: d
+1.0E60 * 1.0E60 =: d
+1.0E-60 * 1.0E-60 =: d
+d + 1.0 / 0.0 =: e
+d + 1.0E60 * 1.0E60 =: e
+ENDROUTINE
+ENDMODULE

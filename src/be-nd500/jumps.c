@@ -363,8 +363,11 @@ static int immediate_length(span c, char cls)
     /* the float word of a REAL literal, "$0xHHHHHHHH" (eight hex digits, above 65535): a
      * constant of four bytes, 5 with the mode byte, in a W or F operand (BUGS.md B3,
      * src/be-nd500/regs.inc src_text) */
-    if (c.n == 10 && c.p[0] == '0' && c.p[1] == 'x')
+    if ((c.n == 10 || (c.n == 12 && c.p[10] == ':' && c.p[11] == 'w')) && c.p[0] == '0' &&
+        c.p[1] == 'x')
     {
+        /* (a word above 0xFFFF8000 is written with ":w": nd500-as takes 0xFFFFFFFF for the short
+         * constant -1 otherwise, RL32) */
         size_t h;
         for (h = 2; h < 10 && isxdigit((unsigned char)c.p[h]); h++)
             ;

@@ -973,7 +973,10 @@ static const char *src_text(emitter *em, const value *v, char *buf, size_t cap)
         {
             /* the float word as the 4-byte constant of an F instruction (nd500-as writes a
              * constant of four bytes as it is, without the conversion of table 13) */
-            snprintf(buf, cap, "$0x%08" PRIX32, (uint32_t)v->k);
+            /* (":w" keeps the word four bytes long: nd500-as writes 0xFFFFFFFF, the largest
+             * negative number, as the 6-bit constant 3F otherwise - RL32, "-1.0 / 0.0") */
+            snprintf(buf, cap, "$0x%08" PRIX32 "%s", (uint32_t)v->k,
+                     (uint32_t)v->k >= UINT32_C(0xFFFF8000) ? ":w" : "");
         }
     }
     else if (v->kind == V_CONST)

@@ -715,6 +715,7 @@ static ir_expr *new_real8_const(lowerer *lw, const nd_double *d)
 
 static int real_store_place(const ir_expr *e);
 static int real_store_operation(const ir_expr *e);
+static int fold_real(lowerer *lw, const fe_node *n, nd_double *d);
 
 /* The double of a REAL literal node, or of the minus of one. 0: the node is anything else. */
 static int literal_double(lowerer *lw, const fe_node *n, nd_double *d, int allow_name)
@@ -743,13 +744,22 @@ static int literal_double(lowerer *lw, const fe_node *n, nd_double *d, int allow
             }
         }
     }
-    if (!n || n->kind != N_REAL || !nd_double_from_text(d, lw->res->tokens[n->tok].text))
+    /* a literal, or an expression of literals and named constants that the compiler folds
+     * (fold_real); a bare name is not one (RD71: it is converted from its word) */
+    if (!n || n->kind == N_NAME || fold_real(lw, n, d) != 1)
     {
         return 0;
     }
     if (neg)
     {
         nd_double_neg(d);
+    }
+    if (d->exp == 0 && d->neg)
+    {
+        /* the underflow of a negative number is a zero with the sign bit; its 8-byte form
+         * was not measured (RL32 has it in a REAL only) */
+        refuse(lw, n, "a negative underflow of REAL literals where a REAL8 is wanted (not measured)");
+        return 0;
     }
     return 1;
 }
@@ -2477,12 +2487,8 @@ static ir_expr *relation(lowerer *lw, const fe_node *n)
                 a = to_real8(lw, n->kids[0], a);
             }
         }
-        if (a->kind == IRX_CONST && b->kind == IRX_CONST)
-        {
-            /* PLANC-500 G works a relation of two literals out itself (not measured) */
-            refuse(lw, n, "a relation between two REAL literals");
-            return NULL;
-        }
+        /* two REAL literals are NOT folded into a truth value: F COMP2 const,const (RL28,
+         * RL31); each side is folded as an expression if it has an operator */
         e->a = a;
         e->b = b;
         e->is_bool = 1;
@@ -6035,14 +6041,132 @@ static ir_expr *lower_call_value(lowerer *lw, const fe_node *n)
     return lower_call(lw, n);
 }
 
+/*
+ * THE FOLD OF REAL LITERALS: + - * / minus and ABS between literals are worked out by the compiler
+ *
+ * Rule: an expression made of REAL literals, + - * /, a minus in front and ABS is one constant:
+ *   the literals are doubles (nd_double_from_text), every operation is done on doubles and
+ *   rounded by 7.2.7 (realnum.c), and the result is cut to the 32-bit word like a literal
+ *   (the REAL8 constant when the module is behind $REAL-PRECISION 8 or more). A relation
+ *   between two literals is NOT folded: F COMP2 const,const (RL28).
+ * Evidence: RL28, RL30 (byte for byte).
+ * Returns 1 when `n` is such an expression (the double in *d), 0 when it is not one, and -1
+ *   after a refusal by name.
+ */
+static int fold_real(lowerer *lw, const fe_node *n, nd_double *d)
+{
+    nd_double a;
+    nd_double b;
+    int ra;
+    int rb;
+
+    if (!n)
+    {
+        return 0;
+    }
+    if (n->kind == N_REAL)
+    {
+        return nd_double_from_text(d, lw->res->tokens[n->tok].text) ? 1 : 0;
+    }
+    if (n->kind == N_NAME && n->sym && n->sym->kind == SY_CONST && n->sym->real_def)
+    {
+        /* a named REAL constant is the expression it was defined as (RL31: "pi * 2.0" is
+         * the folded double of both) */
+        return fold_real(lw, n->sym->real_def, d);
+    }
+    if (n->kind == N_UNARY && n->op == PLANC_OP_MINUS && n->nkids == 1)
+    {
+        ra = fold_real(lw, n->kids[0], d);
+        if (ra == 1)
+        {
+            nd_double_neg(d);
+        }
+        return ra;
+    }
+    if (n->kind == N_CALL && n->sym && n->sym->std && strcmp(n->sym->key, "ABS") == 0 &&
+        n->nkids == 1)
+    {
+        ra = fold_real(lw, n->kids[0], d);
+        if (ra == 1)
+        {
+            d->neg = 0;
+        }
+        return ra;
+    }
+    if (n->kind == N_BINARY && n->nkids == 2 &&
+        (n->op == PLANC_OP_PLUS || n->op == PLANC_OP_MINUS || n->op == PLANC_OP_STAR ||
+         n->op == PLANC_OP_SLASH))
+    {
+        ra = fold_real(lw, n->kids[0], &a);
+        rb = ra == 1 ? fold_real(lw, n->kids[1], &b) : 0;
+        if (ra < 0 || rb < 0)
+        {
+            return -1;
+        }
+        if (ra != 1 || rb != 1)
+        {
+            return 0;
+        }
+        switch (n->op)
+        {
+        case PLANC_OP_PLUS:
+            nd_add_signed(d, &a, &b);
+            break;
+        case PLANC_OP_MINUS:
+            nd_sub_signed(d, &a, &b);
+            break;
+        case PLANC_OP_STAR:
+            nd_mul_signed(d, &a, &b);
+            break;
+        default:
+            nd_div_signed(d, &a, &b);
+            break;
+        }
+        return 1;
+    }
+    return 0;
+}
+
+/* The constant of a folded expression where lower_expr needs a value; NULL with *handled 0
+ * when `n` is no constant REAL expression. */
+static ir_expr *lower_folded_real(lowerer *lw, const fe_node *n, int *handled)
+{
+    nd_double d;
+    int r;
+
+    *handled = 0;
+    if ((n->kind != N_BINARY && n->kind != N_UNARY && n->kind != N_CALL) ||
+        lw->res->opt.data_layout == 100)
+    {
+        return NULL;
+    }
+    r = fold_real(lw, n, &d);
+    if (r == 0)
+    {
+        return NULL;
+    }
+    *handled = 1;
+    if (r < 0)
+    {
+        return NULL;
+    }
+    return lw->real_double ? new_real8_const(lw, &d) : new_real_const(lw, nd_float_cut(&d));
+}
+
 static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
 {
     ir_expr *e;
+    int handled;
 
     if (!n)
     {
         lw->failed = 1;
         return NULL;
+    }
+    e = lower_folded_real(lw, n, &handled);
+    if (handled)
+    {
+        return e;
     }
     switch (n->kind)
     {

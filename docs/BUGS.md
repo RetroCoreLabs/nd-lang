@@ -135,6 +135,17 @@ is worked out like an INTEGER element (index in W, value in F). Not measured: an
 inside a record, an array pointer to REAL, a part of a REAL array (lo:hi), `REAL ARRAY` through
 a STANDARD routine (all refused by the old checks).
 
+**Built 2026-10-19/20 (fifth slice; `docs/measurements/real8-2026-10-19.md` 4.1, 5.1, 6.1; probes
+`RD53` to `RD60`, `RD65` to `RD69`, `RD72` to `RD74`, `RD80` to `RD88`, `RL28`, `RL30` to `RL34`, all in
+`tests/bytes/MATCH` byte for byte, the order list and, where they print, `e2e_nd500`):**
+`$REAL-PRECISION n` (8 or more makes every REAL a REAL8, OUTPUT and INPUT move the 8 bytes),
+a REAL beside a REAL8 as a parameter, an in-value, a RETURN value, a WRITE or READ WRITE argument and in
+a store of an operation or an element, and the fold of arithmetic between REAL literals (also
+division by zero, overflow, underflow and the whole-number test on the cut word, faults 1.42 and 1.43).
+A relation between two literals is `F COMP2 const,const` (not folded). **Still open from the list of
+this slice:** `:=:` with the left value in no register (RX06, RX08), record components of REAL and
+REAL through a STANDARD routine or a routine pointer (see the end of this entry).
+
 **Built 2026-10-19 (fourth slice, REAL8 and `REAL PRECISION`; probes `R8A01` to `R8A03`, `R8L01` to
 `R8L04`, `R8L07` to `R8L13`, `R8P01` to `R8P05`, `R8X01` to `R8X05` (the REAL probes with REAL8 in
 place of REAL), `RD01`, `RD50`, `RD52`, `RD62`, `RD63`, `RD64`, `RD70`, `RD71`, `RL15`, `RL19`,
