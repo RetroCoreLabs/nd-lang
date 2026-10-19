@@ -42,7 +42,7 @@ probe of B1 is left in `tests/oracle/TEXT-OPEN`.
 - A macro call that cannot be carried out becomes the same malformed token; whether the real
   catchers treat it the same is not measured (MAC05, MAC14, MAC17, MAC18, MAC21 match).
 
-## B2 - Follow-on messages in a statement that already has an error (probes closed 2026-10-19; CSX leftover open)
+## B2 - Follow-on messages in a statement that already has an error (probes closed 2026-10-19; CSX closed, CSX22 open)
 
 **2026-10-15, closed from the list below** (in the frame of
 `docs/measurements/recovery-2026-10-15.md`): INI07 (INISTACK INVOCATION MISSING is given by the
@@ -62,7 +62,7 @@ the heading line; a type or "(" before the colon is taken as the name - PROGRAM 
 error IDENTIFIER ALREADY SPECIFIED/DECLARED, the body then standing at the outer level). Then CMD36, CMD38, CMD40 ($IF with a test that is no
 BOOLEAN: MISPLACED STATEMENT and EXPRESSION DOES NOT STORE A VALUE after the ILLEGAL DATA TYPE). 27 open.
 
-**Re-checked 2026-10-19: CLOSED for every probe named in this entry.** MAC01, TYN09, IMP08, INI07, STO05, MPG01 to MPG05, CMD08, CMD21, CMD35, CMD36, CMD38, CMD40, DCL20, DCL26, DCL27, LEX40 and LR03 are all in `tests/oracle/MANIFEST` and match word for word; `tests/oracle/TEXT-OPEN` holds LEX77 only (K2-1). The "27 open" above is history. **Open leftover found by the same check, in no entry before:** a `$CONSTANT` name at the start of a statement, probes `pre/CSX01`, `CSX04`, `CSX05`, `CSX07` to `CSX10` (`ka = 2 7`, `ka ; 7`): the real compiler gives MISPLACED STATEMENT "KA" and the warning, and the pair again for the rest of the line (2 to 4 messages); ours gives one. `CSX06` and `CMD27` never finished on the real compiler (no summary line). Not in the MANIFEST.
+**Re-checked 2026-10-19: CLOSED for every probe named in this entry.** MAC01, TYN09, IMP08, INI07, STO05, MPG01 to MPG05, CMD08, CMD21, CMD35, CMD36, CMD38, CMD40, DCL20, DCL26, DCL27, LEX40 and LR03 are all in `tests/oracle/MANIFEST` and match word for word; `tests/oracle/TEXT-OPEN` holds LEX77 only (K2-1). The "27 open" above is history. **CSX leftover closed 2026-10-19** (`docs/measurements/csx-constant-name-2026-10-19.md`): CSX01, CSX04, CSX05, CSX07 to CSX10 and the new CSX11 to CSX18, CSX20, CSX21 are in the MANIFEST and match. It was not the failed-command mechanism: before the module a refused statement is read as an expression (warning, then the next statement on the same line). **Still open:** CSX22 (`7 RETURN`: the real compiler gives ILLEGAL DATA TYPE and no warning; ours gives only MISPLACED STATEMENT), other words behind a misplaced expression are not measured. `CSX06`, `CMD27` and `CSX19` never finished on the real compiler (no summary line); not in the MANIFEST.
 
 **Seen in:** message comparison for probes DCL20, DCL26, DCL27,
 LEX40, MAC01, CMD35, CMD36, CMD38, CMD40, IMP08, INI07, STO05, MPG01 to MPG05

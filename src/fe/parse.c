@@ -6438,6 +6438,16 @@ static void parse_module(parser *p, fe_node *parent);
  * data-element) and "5" each get the warning after the error (probe MAC04), "2 =: a" and
  * "INISTACK stack" get none (probes MAC19 line 8, LEX02). Called with the error already
  * given, so nothing else is said about the statement. */
+/* A word behind a misplaced expression that starts the next statement instead of being
+ * read into the expression: a type word (probe CSX20, "7 INTEGER : q"), MODULE (CSX07,
+ * CSX21) and IF ("7 IF"). RETURN is not one of them ("7 RETURN", CSX22, gives ILLEGAL DATA TYPE and no
+ * warning); other words are not measured. */
+static int next_statement_word(parser *p)
+{
+    return tk(p)->kind == PLANC_TOK_KEYWORD &&
+           (starts_type(p) || is_kw(p, PLANC_KW_MODULE) || is_kw(p, PLANC_KW_IF));
+}
+
 static int misplaced_value(parser *p)
 {
     const planc_token *first = tk(p);
@@ -6503,7 +6513,9 @@ static int misplaced_value(parser *p)
     /* a ")" that closes nothing ends the expression; the statement list reads it as the next
      * statement (probe TYN12: "1:3)" gives the warning, then ILLEGAL SYNTAX ")"). A name
      * behind the expression starts the next statement (probe ENM02: "x3 zz)") */
-    if (!is_eos(p) && !is_punct(p, ')') && tk(p)->kind != PLANC_TOK_IDENT)
+    /* a number behind the expression starts the next statement too (probes CSX05, CSX10) */
+    if (!is_eos(p) && !is_punct(p, ')') && tk(p)->kind != PLANC_TOK_IDENT &&
+        tk(p)->kind != PLANC_TOK_INT && !next_statement_word(p))
     {
         return 0;
     }
@@ -6513,7 +6525,8 @@ static int misplaced_value(parser *p)
         return 0;
     }
     diag_at(p, first, PLANC_SEV_WARNING, PLANC_D_NO_STORE, planc_message_text(PLANC_D_NO_STORE));
-    return is_punct(p, ')') || tk(p)->kind == PLANC_TOK_IDENT;
+    return is_punct(p, ')') || tk(p)->kind == PLANC_TOK_IDENT || tk(p)->kind == PLANC_TOK_INT ||
+           next_statement_word(p);
 }
 
 /* The statement of the name a failed $CONSTANT put back (CMD21, CST01-CST03), after its
@@ -6665,8 +6678,12 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
             {
                 after_put_back(p);
             }
-            else
+            else if (!misplaced_value(p))
             {
+                /* before the module the refused statement is read as an expression too:
+                 * the warning, and what stands behind it is the next statement (probes
+                 * CSX01, CSX04, CSX05, CSX10; plain "7" and "7 7", probes CSX11, CSX12;
+                 * docs/measurements/csx-constant-name-2026-10-19.md) */
                 skip_statement(p);
             }
             continue;
@@ -6896,6 +6913,7 @@ static void parse_module(parser *p, fe_node *parent)
     int32_t saved_parent = p->sym_parent;
     int32_t saved_module = p->sym_module;
     int saved_broken = p->module_broken;
+    const planc_token *kw_module = tk(p);
     next(p);
     add(p, parent, m);
     p->module_broken = 0;
@@ -6942,6 +6960,18 @@ static void parse_module(parser *p, fe_node *parent)
             sr->block = 1;
             sr->head_length = end > sr->info.decl_offset ? end - sr->info.decl_offset : 0;
         }
+    }
+    else if (is_eos(p))
+    {
+        /* MODULE with no name on its line (newline or ";"): the error is IDENTIFIER ALREADY
+         * SPECIFIED/DECLARED "MODULE" - the word itself is the name - on the MODULE line,
+         * and nothing else is said; the module stays open and what follows is read inside
+         * it (probes CSX16 to CSX18; CSX19 never finished; the line end is not taken for the
+         * name). Not measured: the end of the source behind MODULE. */
+        char buf[120];
+        snprintf(buf, sizeof buf, "%s \"MODULE\"",
+                 planc_message_head_str(PLANC_D_ALREADY_DECLARED));
+        diag_at(p, kw_module, PLANC_SEV_ERROR, PLANC_D_ALREADY_DECLARED, buf);
     }
     else
     {
