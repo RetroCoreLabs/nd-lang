@@ -2785,6 +2785,220 @@ static fe_node *parse_prefix_call(parser *p, fe_sym *y)
     return parse_postfix(p, call);
 }
 
+/* A "(" where an operand is wanted: a bracketed expression or a list of values. */
+static fe_node *parse_paren_operand(parser *p, const planc_token *t)
+{
+    fe_node *n;
+    int saved_comma = p->comma_list;
+    next(p);
+    p->comma_list = 0; /* inside brackets a "," ends the operand (not measured) */
+    n = parse_expr(p, 1);
+    p->comma_list = saved_comma;
+    if (n && !p->failed && is_punct(p, ',') && t == p->stmt)
+    {
+        /* a statement that starts with "(1, 3)": a set constant needs its type name,
+                 * the comma is ILLEGAL SYNTAX (probes SET01-SET04, tutorial T1304) */
+        error_syntax(p);
+        return n;
+    }
+    if (n && !p->failed && is_punct(p, ','))
+    {
+        /* "(a, b)" as an operand is a list of values: "pi(1,2)" with a routine
+                 * of one parameter is no syntax error but ILLEGAL DATA TYPE "PI" (probe
+                 * TYP08). The lowering refuses a list that is no set constant. */
+        fe_node *list = node(p, N_LIST);
+        list->tok = n->tok;
+        add(p, list, n);
+        p->comma_list = 0;
+        while (!p->failed && accept_punct(p, ','))
+        {
+            add(p, list, parse_expr(p, 1));
+        }
+        p->comma_list = saved_comma;
+        expect_punct(p, ')');
+        return list;
+    }
+    expect_punct(p, ')');
+    return n ? parse_postfix(p, n) : n;
+}
+
+/* A data-element (or a name that is none of the kinds above) as an operand. */
+static fe_node *parse_var_operand(parser *p, const planc_token *t, fe_sym *y)
+{
+    fe_node *n;
+    n = node(p, N_NAME);
+    n->sym = y;
+    n->type = y->type;
+    next(p);
+    if (y->kind == SY_VAR && y->type == &p->ty_err && !p->failed && !p->in_addr &&
+        p->errtype_stmt != p->stmt)
+    {
+        /* a data-element whose type is the error marker (it was declared with a name
+                 * that is not declared as its type, or taken over by one): the first use in
+                 * a statement is ILLEGAL DATA TYPE "<name>", and the statement is read on
+                 * (probes UPL02-UPL04; the condition of an IF and its THEN list are two
+                 * statements) */
+        char buf[160];
+        const planc_token *at = p->call_name && !is_punct(p, '.') ? p->call_name : t;
+        snprintf(buf, sizeof buf, "%s \"%.100s\"",
+                 planc_message_head_str(PLANC_D_ILLEGAL_DATA_TYPE), tok_name(at));
+        diag_at(p, at, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_DATA_TYPE, buf);
+        p->errtype_stmt = p->stmt;
+    }
+    if (y->kind == SY_VAR && is_punct(p, '(') && !p->no_postfix &&
+        (class_of(y->type) == C_INT || class_of(y->type) == C_BOOL || class_of(y->type) == C_ENUM ||
+         class_of(y->type) == C_REC || class_of(y->type) == C_SET || class_of(y->type) == C_REAL))
+    {
+        /* "name (" is an index list whatever the name is: with a data-element
+                 * that is no array, the list is read like any other and then the name
+                 * gets ILLEGAL DATA TYPE without a name (probe TYP10, "i(1) =: j"; probe
+                 * LEX54: "1 =: a (( 2" gives EXPECTS ")" twice, once for each bracket,
+                 * and then the message). */
+        fe_node *scratch = node(p, N_BLOCK);
+        parse_list(p, scratch, 0);
+        if (p->res->opt.target_machine != 100 && !p->failed)
+        {
+            /* PLANC-500 G only: a text among the values of that list adds the
+                     * warning ILLEGAL DATA TYPE "*ELSTR" (an internal name of the real
+                     * compiler) before the error; PLANC-100 F gives the error alone. Any
+                     * name that is no array does it, not only OUTPUT (probes STP01-STP10,
+                     * STD07, STD11). */
+            size_t k;
+            for (k = 0; k < scratch->nkids; k++)
+            {
+                if (scratch->kids[k] &&
+                    (scratch->kids[k]->kind == N_STRING || scratch->kids[k]->kind == N_CHAR))
+                {
+                    diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_DATA_TYPE,
+                            "ILLEGAL DATA TYPE \"*ELSTR\"");
+                    break;
+                }
+            }
+        }
+        error_text(p, t, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+        return n;
+    }
+    /* a pointer to a routine, or a routine variable, is called like a routine */
+    return parse_postfix(p, n);
+}
+
+/* A name that is declared, as an operand, by the kind of its symbol. */
+static fe_node *parse_symbol_operand(parser *p, const planc_token *t, fe_sym *y)
+{
+    fe_node *n;
+    switch (y->kind)
+    {
+    case SY_USING:
+    {
+        /* a component named alone inside USING: pointer.component (RM 6763) */
+        fe_node *via = node(p, N_NAME);
+        via->sym = y->using_ptr;
+        via->type = y->using_ptr->type;
+        n = node(p, N_FIELD);
+        n->flags |= NF_USING_NAME; /* see fe_internal.h */
+        add(p, n, via);
+        n->sym = y->using_field;
+        n->type = y->using_field->type;
+        next(p);
+        return parse_postfix(p, n);
+    }
+    case SY_TYPE:
+        if (y->unknown_type)
+        {
+            /* the name was read as a type once (an unknown declaration); as an operand it is
+                 * not declared (probes NPD01 line 7, UNK02 line 7, MAC01 lines 18-21) */
+            error_named(p, t, PLANC_D_NOT_DECLARED);
+            n = node(p, N_ERROR);
+            next(p);
+            return n;
+        }
+        n = node(p, N_TYPE);
+        n->type = parse_type(p);
+        if (is_punct(p, '('))
+        { /* set constant: type ( members ) RM 5755 */
+            fe_node *list = node(p, N_LIST);
+            add(p, list, n);
+            parse_list(p, list, 1);
+            list->type = n->type;
+            check_set_constant(p, n->type, list, 1, &p->t[n->tok]);
+            return list;
+        }
+        return n;
+    case SY_COMPONENT:
+        if (peek1(p)->kind == PLANC_TOK_PUNCT && peek1(p)->sub == '(' &&
+            class_of(y->type) != C_ARR && class_of(y->type) != C_UNKNOWN &&
+            class_of(y->type) != C_PTR)
+        {
+            /* as "name (" below: the index list is looked at first (probe DCL34) */
+            error_text(p, t, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+            n = node(p, N_ERROR);
+            next(p);
+            return n;
+        }
+        /* the name of a record component standing alone (probes DCL43, DCL58) */
+        error_named(p, t, PLANC_D_QUALIFIER_REQUIRED);
+        n = node(p, N_ERROR);
+        next(p);
+        return n;
+    case SY_ROUTINE:
+        if (y->std && t == p->stmt &&
+            (strcmp(y->key, "INSERT") == 0 || strcmp(y->key, "APPEND") == 0 ||
+             strcmp(y->key, "REMOVE") == 0 || strcmp(y->key, "CONVERT") == 0 ||
+             strcmp(y->key, "FORCE") == 0))
+        {
+            /* these five infix words as the first word of a statement: ILLEGAL SYNTAX
+                 * with the word itself, whatever follows - "w =: n", "w + 1 =: n" and
+                 * "w(n) =: n" give one message (probes STJ06-STJ08, STJ12, STJ13, STK06-
+                 * STK08, STK12, STK13, STL06-STL08, STL12, STL13; PLANC-500 G and PLANC-100
+                 * F alike). The other infix words (OR, AND, XOR, IN, SHIFT, MOD) are read as
+                 * an operand there. Not measured further into an expression. */
+            error_syntax(p);
+            n = node(p, N_ERROR);
+            next(p);
+            return n;
+        }
+        if (y->type->in && y->type->in->kind != TY_VOID && !y->std)
+        {
+            /* needs an in-value and none stands before it (probe TYP08, "ri"
+                 * alone: ILLEGAL DATA TYPE "RI") */
+            error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
+            n = node(p, N_ERROR);
+            next(p);
+            return n;
+        }
+        return parse_prefix_call(p, y);
+    default:
+        return parse_var_operand(p, t, y);
+    }
+}
+
+/* A name where an operand is wanted. */
+static fe_node *parse_name_operand(parser *p, const planc_token *t)
+{
+    fe_node *n;
+    fe_sym *y = lookup(p, t->text);
+    if (!y)
+    {
+        /* an unknown name where a value is wanted: the real compiler calls it a syntax
+             * error and names it (probe DCL20 line 9, ILLEGAL SYNTAX "LATE"; with a '('
+             * after the name too: probe MAC15, ILLEGAL SYNTAX "LOC") */
+        error_syntax(p);
+        n = node(p, N_ERROR);
+        next(p);
+        return n;
+    }
+    if (y->kind == SY_VAR && y->unknown_type)
+    {
+        /* a data element made from the word behind an unknown type ("xx yy"): its type is the
+             * error type, and as an operand it is ILLEGAL DATA TYPE (probe UNK02 line 6) */
+        error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
+        n = node(p, N_ERROR);
+        next(p);
+        return n;
+    }
+    return parse_symbol_operand(p, t, y);
+}
+
 static fe_node *parse_operand(parser *p)
 {
     const planc_token *t = tk(p);
@@ -2825,37 +3039,7 @@ static fe_node *parse_operand(parser *p)
     case PLANC_TOK_PUNCT:
         if (t->sub == '(')
         {
-            int saved_comma = p->comma_list;
-            next(p);
-            p->comma_list = 0; /* inside brackets a "," ends the operand (not measured) */
-            n = parse_expr(p, 1);
-            p->comma_list = saved_comma;
-            if (n && !p->failed && is_punct(p, ',') && t == p->stmt)
-            {
-                /* a statement that starts with "(1, 3)": a set constant needs its type name,
-                 * the comma is ILLEGAL SYNTAX (probes SET01-SET04, tutorial T1304) */
-                error_syntax(p);
-                return n;
-            }
-            if (n && !p->failed && is_punct(p, ','))
-            {
-                /* "(a, b)" as an operand is a list of values: "pi(1,2)" with a routine
-                 * of one parameter is no syntax error but ILLEGAL DATA TYPE "PI" (probe
-                 * TYP08). The lowering refuses a list that is no set constant. */
-                fe_node *list = node(p, N_LIST);
-                list->tok = n->tok;
-                add(p, list, n);
-                p->comma_list = 0;
-                while (!p->failed && accept_punct(p, ','))
-                {
-                    add(p, list, parse_expr(p, 1));
-                }
-                p->comma_list = saved_comma;
-                expect_punct(p, ')');
-                return list;
-            }
-            expect_punct(p, ')');
-            return n ? parse_postfix(p, n) : n;
+            return parse_paren_operand(p, t);
         }
         if (t->sub == '@')
         { /* the in-value (R-039) */
@@ -2941,166 +3125,7 @@ static fe_node *parse_operand(parser *p)
         }
         break;
     case PLANC_TOK_IDENT:
-    {
-        fe_sym *y = lookup(p, t->text);
-        if (!y)
-        {
-            /* an unknown name where a value is wanted: the real compiler calls it a syntax
-             * error and names it (probe DCL20 line 9, ILLEGAL SYNTAX "LATE"; with a '('
-             * after the name too: probe MAC15, ILLEGAL SYNTAX "LOC") */
-            error_syntax(p);
-            n = node(p, N_ERROR);
-            next(p);
-            return n;
-        }
-        if (y->kind == SY_VAR && y->unknown_type)
-        {
-            /* a data element made from the word behind an unknown type ("xx yy"): its type is the
-             * error type, and as an operand it is ILLEGAL DATA TYPE (probe UNK02 line 6) */
-            error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
-            n = node(p, N_ERROR);
-            next(p);
-            return n;
-        }
-        switch (y->kind)
-        {
-        case SY_USING:
-        {
-            /* a component named alone inside USING: pointer.component (RM 6763) */
-            fe_node *via = node(p, N_NAME);
-            via->sym = y->using_ptr;
-            via->type = y->using_ptr->type;
-            n = node(p, N_FIELD);
-            n->flags |= NF_USING_NAME; /* see fe_internal.h */
-            add(p, n, via);
-            n->sym = y->using_field;
-            n->type = y->using_field->type;
-            next(p);
-            return parse_postfix(p, n);
-        }
-        case SY_TYPE:
-            if (y->unknown_type)
-            {
-                /* the name was read as a type once (an unknown declaration); as an operand it is
-                 * not declared (probes NPD01 line 7, UNK02 line 7, MAC01 lines 18-21) */
-                error_named(p, t, PLANC_D_NOT_DECLARED);
-                n = node(p, N_ERROR);
-                next(p);
-                return n;
-            }
-            n = node(p, N_TYPE);
-            n->type = parse_type(p);
-            if (is_punct(p, '('))
-            { /* set constant: type ( members ) RM 5755 */
-                fe_node *list = node(p, N_LIST);
-                add(p, list, n);
-                parse_list(p, list, 1);
-                list->type = n->type;
-                check_set_constant(p, n->type, list, 1, &p->t[n->tok]);
-                return list;
-            }
-            return n;
-        case SY_COMPONENT:
-            if (peek1(p)->kind == PLANC_TOK_PUNCT && peek1(p)->sub == '(' &&
-                class_of(y->type) != C_ARR && class_of(y->type) != C_UNKNOWN &&
-                class_of(y->type) != C_PTR)
-            {
-                /* as "name (" below: the index list is looked at first (probe DCL34) */
-                error_text(p, t, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
-                n = node(p, N_ERROR);
-                next(p);
-                return n;
-            }
-            /* the name of a record component standing alone (probes DCL43, DCL58) */
-            error_named(p, t, PLANC_D_QUALIFIER_REQUIRED);
-            n = node(p, N_ERROR);
-            next(p);
-            return n;
-        case SY_ROUTINE:
-            if (y->std && t == p->stmt &&
-                (strcmp(y->key, "INSERT") == 0 || strcmp(y->key, "APPEND") == 0 ||
-                 strcmp(y->key, "REMOVE") == 0 || strcmp(y->key, "CONVERT") == 0 ||
-                 strcmp(y->key, "FORCE") == 0))
-            {
-                /* these five infix words as the first word of a statement: ILLEGAL SYNTAX
-                 * with the word itself, whatever follows - "w =: n", "w + 1 =: n" and
-                 * "w(n) =: n" give one message (probes STJ06-STJ08, STJ12, STJ13, STK06-
-                 * STK08, STK12, STK13, STL06-STL08, STL12, STL13; PLANC-500 G and PLANC-100
-                 * F alike). The other infix words (OR, AND, XOR, IN, SHIFT, MOD) are read as
-                 * an operand there. Not measured further into an expression. */
-                error_syntax(p);
-                n = node(p, N_ERROR);
-                next(p);
-                return n;
-            }
-            if (y->type->in && y->type->in->kind != TY_VOID && !y->std)
-            {
-                /* needs an in-value and none stands before it (probe TYP08, "ri"
-                 * alone: ILLEGAL DATA TYPE "RI") */
-                error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
-                n = node(p, N_ERROR);
-                next(p);
-                return n;
-            }
-            return parse_prefix_call(p, y);
-        default:
-            n = node(p, N_NAME);
-            n->sym = y;
-            n->type = y->type;
-            next(p);
-            if (y->kind == SY_VAR && y->type == &p->ty_err && !p->failed && !p->in_addr &&
-                p->errtype_stmt != p->stmt)
-            {
-                /* a data-element whose type is the error marker (it was declared with a name
-                 * that is not declared as its type, or taken over by one): the first use in
-                 * a statement is ILLEGAL DATA TYPE "<name>", and the statement is read on
-                 * (probes UPL02-UPL04; the condition of an IF and its THEN list are two
-                 * statements) */
-                char buf[160];
-                const planc_token *at = p->call_name && !is_punct(p, '.') ? p->call_name : t;
-                snprintf(buf, sizeof buf, "%s \"%.100s\"",
-                         planc_message_head_str(PLANC_D_ILLEGAL_DATA_TYPE), tok_name(at));
-                diag_at(p, at, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_DATA_TYPE, buf);
-                p->errtype_stmt = p->stmt;
-            }
-            if (y->kind == SY_VAR && is_punct(p, '(') && !p->no_postfix &&
-                (class_of(y->type) == C_INT || class_of(y->type) == C_BOOL ||
-                 class_of(y->type) == C_ENUM || class_of(y->type) == C_REC ||
-                 class_of(y->type) == C_SET || class_of(y->type) == C_REAL))
-            {
-                /* "name (" is an index list whatever the name is: with a data-element
-                 * that is no array, the list is read like any other and then the name
-                 * gets ILLEGAL DATA TYPE without a name (probe TYP10, "i(1) =: j"; probe
-                 * LEX54: "1 =: a (( 2" gives EXPECTS ")" twice, once for each bracket,
-                 * and then the message). */
-                fe_node *scratch = node(p, N_BLOCK);
-                parse_list(p, scratch, 0);
-                if (p->res->opt.target_machine != 100 && !p->failed)
-                {
-                    /* PLANC-500 G only: a text among the values of that list adds the
-                     * warning ILLEGAL DATA TYPE "*ELSTR" (an internal name of the real
-                     * compiler) before the error; PLANC-100 F gives the error alone. Any
-                     * name that is no array does it, not only OUTPUT (probes STP01-STP10,
-                     * STD07, STD11). */
-                    size_t k;
-                    for (k = 0; k < scratch->nkids; k++)
-                    {
-                        if (scratch->kids[k] && (scratch->kids[k]->kind == N_STRING ||
-                                                 scratch->kids[k]->kind == N_CHAR))
-                        {
-                            diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_DATA_TYPE,
-                                    "ILLEGAL DATA TYPE \"*ELSTR\"");
-                            break;
-                        }
-                    }
-                }
-                error_text(p, t, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
-                return n;
-            }
-            /* a pointer to a routine, or a routine variable, is called like a routine */
-            return parse_postfix(p, n);
-        }
-    }
+        return parse_name_operand(p, t);
     default:
         break;
     }
