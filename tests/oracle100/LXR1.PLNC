@@ -1,0 +1,54 @@
+MODULE lxr1
+INTEGER ARRAY : stack(0:300)
+TYPE prec = RECORD
+  INTEGER : ca
+  INTEGER : cb
+  INTEGER : cc
+ENDRECORD
+TYPE r2 = RECORD
+  INTEGER : pa
+  INTEGER : pb
+ENDRECORD
+TYPE r4 = RECORD
+  INTEGER : qa
+  INTEGER : qb
+  INTEGER : qc
+  INTEGER : qd
+ENDRECORD
+INTEGER : x, i
+ROUTINE VOID,INTEGER (INTEGER) : rr(n)
+  prec ARRAY : ra(1:4)
+  INTEGER : t
+  x + 1 =: ra(n).cc
+  ra(n).cc =: t
+  4 =: ra(n).ca
+  ra(n).ca + t =: t
+  n =: ra(n - 1).cb
+  ra(n + 1).cb =: x
+  0 =: ra(n).cc
+  ra(1).ca =: ra(n).cb
+  ra(2).cc + ra(3).ca =: x
+  t + x RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : r24(n)
+  r2 ARRAY : a2(0:5)
+  r4 ARRAY : a4(1:3)
+  INTEGER : t
+  n =: a2(n).pa
+  n =: a4(n).qc
+  a2(n).pb =: t
+  a4(n).qd + t =: t
+  0 =: a2(n).pb
+  a2(1).pa =: a2(n).pb
+  a4(2).qd =: x
+  t + a2(n).pb RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+3 =: i
+rr(i) =: x
+OUTPUT(1,'I7',x)
+r24(i) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

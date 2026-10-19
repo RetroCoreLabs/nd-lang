@@ -2599,7 +2599,7 @@ static int record_where(lowerer *lw, const fe_node *n, recloc *loc)
             return 0;
         }
         f = find_fsym(lw, y);
-        if (f && f->kind != F_SLOT)
+        if (f && f->kind != F_SLOT && !(f->kind == F_PTR && lw->res->opt.data_layout == 100))
         {
             return 0;
         }
@@ -2633,7 +2633,15 @@ static int record_where(lowerer *lw, const fe_node *n, recloc *loc)
         {
             index = binary(lw, n, IRX_MUL, index, new_const(lw, (int32_t)rs));
         }
-        if (f)
+        if (f && f->kind == F_PTR)
+        {
+            /* THE ND-100, an array of records declared in a routine (E7): the word of the
+             * frame holds the address for index 0, so the lowest index is not taken off
+             * here (the same as an array of words, field_elem_place and the element code) */
+            base = new_expr(lw, IRX_DESC, 4);
+            base->value = (int32_t)f->offset;
+        }
+        else if (f)
         {
             base = new_local(lw, f->offset, 1);
         }
@@ -2642,7 +2650,10 @@ static int record_where(lowerer *lw, const fe_node *n, recloc *loc)
             base = new_expr(lw, IRX_VAR, 1);
             base->var = var_of(lw, y);
         }
-        base->value -= dims->lo[0] * (int32_t)rs;
+        if (!(f && f->kind == F_PTR))
+        {
+            base->value -= dims->lo[0] * (int32_t)rs;
+        }
         el = new_expr(lw, IRX_ELEM, 1);
         el->a = base;
         el->b = index;
@@ -2702,6 +2713,25 @@ static ir_expr *field_elem_place(lowerer *lw, const fe_node *n)
         record_through(lw, &loc); /* the record is itself a component of a record */
     }
     at = (int32_t)(loc.off + fld->offset) - (fld->bound_lo[0] * (int32_t)s.size);
+    if (loc.addr && lw->res->opt.data_layout == 100 && loc.off == 0)
+    {
+        /* ND-100: the element is said as an element of an array whose base is the place of
+         * index 0 as a component of the record at the address (an IRX_AT with shape 1, the
+         * same array the ND-500 gets in `c`). PLANC-100 F reaches the element from the
+         * record address with LDX / AAX, as for a record of the module (tests/oracle100
+         * DRD3); the back end (emit100_data.inc, elem_of) knows the address kinds it has
+         * measured and refuses the others by name. */
+        base = new_expr(lw, IRX_AT, 1);
+        base->a = loc.addr;
+        base->value = at;
+        base->shape = 1;
+        e = new_expr(lw, IRX_ELEM, s.size);
+        e->a = base;
+        e->b = index;
+        e->nonneg = s.nonneg;
+        e->is_bool = s.is_bool;
+        return e;
+    }
     if (loc.addr)
     {
         /* address of the record + where the array starts + index * element size, worked
@@ -2767,6 +2797,15 @@ static ir_expr *field_elem_place(lowerer *lw, const fe_node *n)
     {
         base = new_expr(lw, IRX_LOCAL, s.size);
         base->value = at;
+        if (lw->res->opt.data_layout == 100 && fn->kids[0]->kind == N_NAME)
+        {
+            /* ND-100: the array is a component of a record that is a local. The back end
+             * reaches it from the start of the record (COPY SB DX ; AAX frame place ;
+             * AAX words in), so the start is kept apart: `lo` (ir.h, IRX_LOCAL) */
+            base->in_record = 1;
+            base->shape = 1;
+            base->lo = (int32_t)loc.off;
+        }
         /* ir.h, ir_expr.shape 1 on the array of IRX_ELEM: a component of a record that
          * is a local (probe tests/oracle/be BE35 line 31; RC01 line 70). ND-500 layout. */
         if (lw->res->opt.data_layout != 100)
@@ -2821,12 +2860,15 @@ static ir_expr *field_array_argument(lowerer *lw, const fe_node *n)
         return NULL;
     }
     if (lw->res->opt.data_layout == 100 &&
-        (!loc.var || loc.addr || loc.comp || loc.off != 0 || loc.var->is_array))
+        (loc.addr ? (loc.off != 0 || fld->bound_lo[0] != 0)
+                  : (loc.var ? (loc.comp || loc.off != 0 || loc.var->is_array)
+                             : (n->kids[0]->kind != N_NAME || fld->bound_lo[0] != 0))))
     {
-        /* ND-100: only a record that is a data-element of the module (tests/oracle100 DRD5,
-         * DR4: T := the address of the record, AAT the words to the BYTES, in the
-         * descriptor); behind a pointer, a parameter, a local record and an element of an
-         * array of records were not measured */
+        /* ND-100: a record that is a data-element of the module (tests/oracle100 DRD5, DR4:
+         * T := the address of the record, AAT the words to the BYTES, in the descriptor),
+         * behind a pointer, a record parameter, a local record or an element of an array of
+         * records (DRT1: the same, T from the pointer, the parameter, B or the array; the
+         * back end knows which it has built). A lowest index above 0 was not measured. */
         refuse(lw, n, "a whole BYTES component of this kind of record as a text (the ND-100)");
         return NULL;
     }
@@ -2862,6 +2904,11 @@ static ir_expr *field_array_argument(lowerer *lw, const fe_node *n)
         base = new_expr(lw, IRX_LOCAL, 1);
         base->value = at;
         base->shape = 1;
+        if (lw->res->opt.data_layout == 100)
+        {
+            base->in_record = 1; /* as in field_elem_place: lo is the start of the record */
+            base->lo = (int32_t)loc.off;
+        }
     }
     e = new_expr(lw, IRX_ADDR_ARR, 4);
     e->a = base;
@@ -7424,7 +7471,8 @@ static label_entry *label_of(lowerer *lw, const fe_sym *y)
  *   `lowest * 2` words in front of the first (probes LX1, LX2, LX6 to LX9, LXA: the
  *   entry code, the order of the pointer words and the element code are the real ones).
  * Limit: INTEGER, INTEGER1, INTEGER2, INTEGER4, BOOLEAN, pointers and BYTES in one or two
- *   dimensions. Records are refused (LX3, LX5; BUGS.md nd100 D13, D15);
+ *   dimensions, and records of an even number of bytes in one dimension (E7, LX3, LX5: the
+ *   record takes size / 2 words, components go through record_where; BUGS.md nd100 D13, D15);
  *   BYTES with a negative lowest index is a WARNING of the real compiler and refused.
  */
 static void lower_local_array_100(lowerer *lw, const fe_node *d, uint32_t es, const bounds *dims)
@@ -7439,7 +7487,7 @@ static void lower_local_array_100(lowerer *lw, const fe_node *d, uint32_t es, co
     int k;
     fsym *f;
 
-    if ((es != 1 && es != 2 && es != 4) || dims->ndims < 1 || dims->ndims > 2)
+    if ((es != 1 && (es < 2 || es % 2 != 0)) || dims->ndims < 1 || dims->ndims > 2)
     {
         refuse(lw, d,
                "an array of records or of this kind of element declared inside a routine "
@@ -7461,12 +7509,15 @@ static void lower_local_array_100(lowerer *lw, const fe_node *d, uint32_t es, co
     flat = dims->ndims == 1
                ? dims->lo[0]
                : ((int64_t)dims->lo[0] * (dims->hi[1] - dims->lo[1] + 1)) + dims->lo[1];
-    if (count > 32767 || flat > 32767 || flat < -32767 || (es == 4 && (count > 16383 || flat > 16383 || flat < -16383)))
+    if (count > 32767 || flat > 32767 || flat < -32767 ||
+        (es >= 4 && (count * (es / 2) > 32767 || flat * (es / 2) > 32767 ||
+                     flat * (es / 2) < -32767 ||
+                     (es == 4 && (count > 16383 || flat > 16383 || flat < -16383)))))
     {
         refuse(lw, d, "an array declared inside a routine with more than 32767 elements");
         return;
     }
-    if (es == 2 || es == 4)
+    if (es >= 2)
     {
         /* a word element is one word, a 32-bit element two (LX1, LX2) */
         words = (uint32_t)(count * (es / 2));
@@ -7551,7 +7602,17 @@ static void lower_local(lowerer *lw, const fe_node *d)
         scalar es;
         /* the size of an ELEMENT of an array, not of the type alone: a BYTE is a word but
          * the element of BYTES is one byte (the element row of the layout table) */
-        if (!elem_scalar_of(lw, array_element(y->type), &es))
+        const fe_type *et = array_element(y->type);
+        if (et && et->kind == TY_RECORD && et->rec_size >= 2 && et->rec_size % 2 == 0 &&
+            et->rec_size <= 254)
+        {
+            /* an array of records (E7, probes LX3, LX5): the same as an array of words with
+             * rec_size / 2 words to an element; the record is not a scalar, so the size
+             * is handed over as it is. Components are reached through record_where. */
+            lower_local_array_100(lw, d, et->rec_size, &dims);
+            return;
+        }
+        if (!elem_scalar_of(lw, et, &es))
         {
             refuse(lw, d,
                    "an array of this kind of element declared inside a routine "

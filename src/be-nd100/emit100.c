@@ -772,6 +772,7 @@ static const ir_expr *rec_16(emitter *em, const ir_expr *e);
 static int rec_index_has_store(const ir_expr *e);
 static int rec_addr_has_store(const ir_expr *e);
 static void rec_check(emitter *em);
+static int reca_text_t(emitter *em, const ir_expr *arr); /* emit100_data.inc */
 /* emit100_mon.inc, included further down: the words of a MONITOR_CALL parameter, used by the
  * call of a STANDARD routine (emit100_routines.inc) */
 static void mon_const(emitter *em, int32_t v);
@@ -794,6 +795,7 @@ static void text_move(emitter *em, const ir_expr *st);
 /* emit100_long.inc, included further down: 32-bit values */
 static int long_is_value(const ir_expr *e);
 static void long_eval(emitter *em, const ir_expr *e);
+static void long_statement(emitter *em, const ir_expr *e);
 static int long_is_rel(const ir_expr *e);
 static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when);
 static int long_has_store(const ir_expr *e);
@@ -2794,7 +2796,7 @@ static void statement_eval(emitter *em, const ir_stmt *s)
     /* a store of a 32-bit value: emit100_long.inc */
     if (s->e->kind == IRX_STORE && long_is_value(s->e))
     {
-        long_eval(em, s->e);
+        long_statement(em, s->e);
         return;
     }
     /* ++ and -- of a 32-bit data-element as a statement (the add of a FOR whose limit
@@ -3051,6 +3053,28 @@ static void statement_output_text(emitter *em, const ir_stmt *s)
         word = base_word(em, t->a->var, 0);
         rec_words = (int)(t->a->value / 2);
         high = (uint32_t)t->hi;
+    }
+    else if (t->kind == IRX_ADDR_ARR && t->a && t->a->shape == 1 && t->lo == 0 && t->hi >= 0 &&
+             (t->a->kind == IRX_AT || (t->a->kind == IRX_LOCAL && t->a->in_record)))
+    {
+        /* BYTES (0:n) inside a record behind a pointer, a record parameter, a local record or
+         * an element of an array of records (E2b, tests/oracle100 DRT1): the same, T from
+         * the pointer, the parameter word, B or the array and then AAT the words in */
+        if (t->hi > 127)
+        {
+            refuse(em, "OUTPUT of a text longer than 128 characters");
+            return;
+        }
+        insn(em, "saa %d", (int)t->hi);
+        insn(em, "swap cld sa dd");
+        if (!reca_text_t(em, t->a))
+        {
+            return;
+        }
+        insn(em, "stf ,x %d", X_PARAM + 4);
+        ref(em, "jpl i", library(em, "5UTBY"));
+        error_exit(em, s->handler);
+        return;
     }
     else if (t->kind == IRX_ADDR_ARR && t->a && t->a->kind == IRX_VAR && t->a->var &&
              t->a->value == 0 && t->lo == 0 && t->hi >= 0)

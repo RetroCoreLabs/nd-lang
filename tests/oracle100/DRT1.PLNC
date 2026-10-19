@@ -1,0 +1,32 @@
+MODULE drt1
+INTEGER ARRAY : stack(0:300)
+TYPE brec = RECORD
+  INTEGER : ba
+  BYTES : bs(0:4)
+  INTEGER ARRAY : bi(1:3)
+ENDRECORD
+brec : b1
+brec POINTER : bp
+brec ARRAY : ar(1:3)
+INTEGER : x, i
+ROUTINE VOID,VOID (brec WRITE) : work(r)
+  'abcde' =: r.bs
+  OUTPUT(1,'A5',r.bs)
+ENDROUTINE
+ROUTINE VOID,VOID : loc
+  brec : lr
+  'fghij' =: lr.bs
+  OUTPUT(1,'A5',lr.bs)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+ADDR(b1) =: bp
+'klmno' =: bp.bs
+OUTPUT(1,'A5',bp.bs)
+work(b1)
+loc
+2 =: i
+'pqrst' =: ar(2).bs
+OUTPUT(1,'A5',ar(2).bs)
+ENDROUTINE
+ENDMODULE

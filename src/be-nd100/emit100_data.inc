@@ -424,7 +424,39 @@ typedef struct
                            is the address of the RECORD and `rk` the words from it to where
                            index 0 of the array would lie */
     int rk;
+    int rsrc;           /* rec: where the address of the RECORD comes from (RS_*) */
+    const ir_var *rvar; /* RS_GPTR: the pointer of the module */
+    int rd;             /* RS_FPTR: the B displacement of the pointer or record parameter word;
+                           RS_LOCAL: the B displacement of the start of the record */
+    const ir_expr *ridx; /* RS_VELEM: the index of the record in the array, 16 bits */
+    int rrs;             /* RS_VELEM: the words of one record */
+    int rframe;          /* RS_RELEM, RS_VELEM: the array of records is declared in a routine:
+                            its address for index 0 is the frame word rdesc, not `word` */
+    int rdesc;
 } elem;
+
+/* Where the address of the record of an array inside a record comes from (elem.rsrc): the
+ * set-up differs only in how X (or T) first gets that address (tests/oracle100 DRD3). */
+enum
+{
+    RS_MODULE, /* a record of the module: LDX * word          */
+    RS_GPTR,   /* behind a pointer of the module: LDX I ptr   */
+    RS_FPTR,   /* behind a pointer or a record parameter in the stack element: LDX ,B d */
+    RS_LOCAL,  /* a record that is a local: COPY SB DX ; AAX d */
+    RS_RELEM,  /* an element of an array of records of the module, constant index: LDX * word ;
+                  AAX rd (words from the address for index 0), each AAX left out when 0 */
+    RS_VELEM   /* the same with an index that is worked out (ridx, rrs words to a record):
+                  reca_velem_x */
+};
+/* emit100_rec.inc: for the address of an element of an array of records of the module (E1):
+ * 0 if it is not one, 1 with a constant index (*words from the address for index 0), 2 with
+ * an index that is worked out (*idx as a 16-bit value, *rs the words of one record); and its
+ * array and the bytes from its start to the address for index 0 */
+static int reca_relem(const ir_expr *addr, const ir_var **var, int64_t *off, int *words,
+                      const ir_expr **idx, int *rs);
+/* 1 if the IRX_ELEM `e` lies in an element of an array of records whose index is worked out */
+static int reca_is_velem(const ir_expr *e);
+static int rec_ptr(const emitter *em, const ir_expr *e, const ir_var **gv, int *d);
 
 /* emit100_rec.inc, included further down: an array or BYTES that is a component of a
  * record of the module (E2) */
@@ -555,6 +587,92 @@ static int elem_of(emitter *em, const ir_expr *e, elem *el)
     {
         el->through_frame = 1;
         el->d = frame_at(em, base->value);
+        return em->why == NULL;
+    }
+    if ((base->kind == IRX_AT || base->kind == IRX_LOCAL) && base->shape == 1 &&
+        (base->kind == IRX_AT || base->in_record))
+    {
+        /* an array or BYTES inside a record that is behind a pointer, a record parameter
+         * or in the frame (E2b, probe DRD3): the same set-up as for a record of the module,
+         * the address of the record coming from the pointer, the parameter word or B.
+         * `rel`: bytes from the start of the record to where index 0 would lie. */
+        int64_t rel = base->kind == IRX_LOCAL ? (int64_t)base->value - base->lo : base->value;
+        int64_t at = el->bytes ? bytes_index0(rel) : rel;
+        const ir_var *gv = NULL;
+        int d = 0;
+        if (at % 2 != 0 || at / 2 < -128 || at / 2 > 127)
+        {
+            refuse(em, "an array inside a record whose address for index 0 is not a whole "
+                       "word, or is more than 127 words from the record (not measured)");
+            return 0;
+        }
+        el->rec = 1;
+        el->rk = (int)(at / 2);
+        if (base->kind == IRX_LOCAL)
+        {
+            el->rsrc = RS_LOCAL;
+            el->rd = frame_at(em, base->lo);
+            return em->why == NULL;
+        }
+        switch (rec_ptr(em, base->a, &gv, &d))
+        {
+        case 1:
+            el->rsrc = RS_GPTR;
+            el->rvar = gv;
+            break;
+        case 2:
+            el->rsrc = RS_FPTR;
+            el->rd = d;
+            break;
+        default:
+        {
+            const ir_var *av = NULL;
+            int64_t aoff = 0;
+            int words = 0;
+            int32_t icv = 0;
+            int rs = 0;
+            const ir_expr *ridx = NULL;
+            int how = reca_relem(base->a, &av, &aoff, &words, &ridx, &rs);
+            if (how == 0)
+            {
+                refuse(em, "an array inside a record behind an address that is worked out "
+                           "(a call): not built (BUGS.md nd100 D15)");
+                return 0;
+            }
+            if (av == NULL)
+            {
+                el->rframe = 1; /* declared in a routine (E7) */
+                el->rdesc = frame_at(em, aoff);
+            }
+            else
+            {
+                el->word = base_word(em, av, aoff);
+            }
+            if (how == 1)
+            {
+                /* DRD4 and DRQ2: LDX * (the array) ; AAX words of the element ; AAX the
+                 * words to the inner array ; AAX the inner index */
+                el->rsrc = RS_RELEM;
+                el->rd = words;
+                break;
+            }
+            /* an index that is worked out: DRD4, DRQ1, words with a constant inner index
+             * only; BYTES, a variable inner index and the operand forms were measured
+             * (DRQ1) and are not built */
+            if (!is_const(el->idx, &icv) || (int16_t)icv < -128 || (int16_t)icv > 127 ||
+                (el->bytes && (int16_t)icv == 0) || rs < 2)
+            {
+                refuse(em, "an index inside the record that is no constant (or is 0 for BYTES), "
+                           "of an array inside an element of an array of records whose index "
+                           "is worked out (measured in DRQ1, not built; BUGS.md nd100 D15)");
+                return 0;
+            }
+            el->rsrc = RS_VELEM;
+            el->rrs = rs;
+            el->ridx = ridx;
+            break;
+        }
+        }
         return em->why == NULL;
     }
     if (base->kind == IRX_LOCAL)
@@ -759,6 +877,88 @@ static void elem_op(emitter *em, const char *op, const elem *el)
     }
 }
 
+/* X (T) := the address for index 0 of the array of records an element lies in: a word of a
+ * list, or the word of the frame of an array declared in a routine (E7, LX3) */
+static void reca_arr_x(emitter *em, const elem *el)
+{
+    if (el->rframe)
+    {
+        insn(em, "ldx ,b %d", el->rdesc);
+        return;
+    }
+    ref(em, "ldx", el->word);
+}
+
+static void reca_arr_t(emitter *em, const elem *el)
+{
+    if (el->rframe)
+    {
+        insn(em, "ldt ,b %d", el->rdesc);
+        return;
+    }
+    ref(em, "ldt", el->word);
+}
+
+/* X := the address of the RECORD an array inside a record lies in (el->rec). A record of the
+ * module: a word of a list with its address; behind a pointer: the pointer; a record
+ * parameter: its word of the frame; a record that is a local: B plus its place. All
+ * measured in tests/oracle100 DRD3 (the AAX of the place in the frame stands before the
+ * AAX of the words to the array, each left out when 0 - the place never is). */
+static void reca_start_x(emitter *em, const elem *el)
+{
+    switch (el->rsrc)
+    {
+    case RS_GPTR:
+        ref(em, "ldx i", address_of(em, el->rvar));
+        break;
+    case RS_FPTR:
+        insn(em, "ldx ,b %d", el->rd);
+        break;
+    case RS_LOCAL:
+        insn(em, "copy sb dx");
+        insn(em, "aax %d", el->rd);
+        break;
+    case RS_RELEM:
+        reca_arr_x(em, el);
+        if (el->rd != 0)
+        {
+            insn(em, "aax %d", el->rd);
+        }
+        break;
+    default:
+        ref(em, "ldx", el->word);
+        break;
+    }
+}
+
+/* T := the same (BYTES inside a record, and the indexes that wait in T) */
+static void reca_start_t(emitter *em, const elem *el)
+{
+    switch (el->rsrc)
+    {
+    case RS_GPTR:
+        ref(em, "ldt i", address_of(em, el->rvar));
+        break;
+    case RS_FPTR:
+        insn(em, "ldt ,b %d", el->rd);
+        break;
+    case RS_LOCAL:
+        insn(em, "copy sb dt");
+        insn(em, "aat %d", el->rd);
+        break;
+    case RS_RELEM:
+        reca_arr_t(em, el);
+        if (el->rd != 0)
+        {
+            insn(em, "aat %d", el->rd);
+        }
+        break;
+    default:
+        ref(em, "ldt", el->word);
+        break;
+    }
+}
+
 /* T := the word address for index 0 of the BYTES `el`: "LDT * n" through a word of a
  * list (DA2 510), "LDT ,B d" for a BYTES parameter (DA3 534). */
 static void bytes_base(emitter *em, const elem *el)
@@ -767,7 +967,7 @@ static void bytes_base(emitter *em, const elem *el)
     {
         /* BYTES inside a record: T := the address of the record, AAT the words to the
          * BYTES; no AAT for 0 (DR4 703-704, DRD2 511-513, DRD7 520-521) */
-        ref(em, "ldt", el->word);
+        reca_start_t(em, el);
         if (el->rk != 0)
         {
             insn(em, "aat %d", el->rk);
@@ -782,6 +982,33 @@ static void bytes_base(emitter *em, const elem *el)
     {
         ref(em, "ldt", el->word);
     }
+}
+
+/* T := the address of the BYTES `arr` (the array of an IRX_ADDR_ARR) when they lie inside a
+ * record behind a pointer, a record parameter, in a local record or in an element of an array
+ * of records (E2b; DRT1): the address of the record, then AAT the words to the BYTES. The
+ * same as bytes_base for an element, found by asking elem_of for the element with index 0.
+ * Returns 0 after a refusal. */
+static int reca_text_t(emitter *em, const ir_expr *arr)
+{
+    ir_expr zero;
+    ir_expr fake;
+    elem el;
+
+    memset(&zero, 0, sizeof zero);
+    memset(&fake, 0, sizeof fake);
+    zero.kind = IRX_CONST;
+    zero.size = 2;
+    fake.kind = IRX_ELEM;
+    fake.size = 1;
+    fake.a = (ir_expr *)arr;
+    fake.b = &zero;
+    if (!elem_of(em, &fake, &el))
+    {
+        return 0;
+    }
+    bytes_base(em, &el);
+    return em->why == NULL;
 }
 
 /*
@@ -799,7 +1026,7 @@ static void elem_load(emitter *em, const ir_expr *e)
     {
         return;
     }
-    if (el.rec && !el.bytes)
+    if (el.rec && (!el.bytes || el.rsrc == RS_VELEM))
     {
         /* a word of an array inside a record: emit100_rec.inc, reca_load */
         reca_load(em, &el);
@@ -958,7 +1185,7 @@ static int bytes_operand(const emitter *em, const ir_expr *e)
     }
     if (!((b->a->kind == IRX_VAR && b->a->var && b->a->var->is_array &&
            (b->a->value % 2 == 0 || b->a->value < 0)) || /* odd: bytes_index0 */
-          reca_is_bytes_elem(b) || /* BYTES inside a record */
+          (reca_is_bytes_elem(b) && !reca_is_velem(b)) || /* BYTES inside a record */
           (b->a->kind == IRX_DESC && b->a->var == NULL)))
     {
         return 0;
@@ -1220,7 +1447,7 @@ static int elem_store_head(emitter *em, const ir_expr *st, estore *es)
         return 1;
     }
     memset(&es->sel, 0, sizeof es->sel);
-    if (es->el.rec && !es->el.bytes)
+    if (es->el.rec && (!es->el.bytes || es->el.rsrc == RS_VELEM))
     {
         /* a word of an array inside a record: emit100_rec.inc */
         reca_store(em, es->value, &es->el);
@@ -1509,6 +1736,7 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
     /* an array declared in the routine: its word */
     int local_d = 0;
     int local = 0;
+    int rec_other = 0; /* BYTES inside a record that is not a data-element of the module */
     const ir_var *arr = NULL; /* the array, for the word with its highest index */
 
     if (em->why)
@@ -1548,6 +1776,18 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
         hi = e->hi;
         local = 1;
         local_d = frame_at(em, e->a->value);
+    }
+    else if (e != NULL && e->kind == IRX_ADDR_ARR && e->a &&
+             (e->a->kind == IRX_AT || (e->a->kind == IRX_LOCAL && e->a->in_record)) &&
+             e->a->shape == 1 && e->lo == 0)
+    {
+        /* BYTES inside a record behind a pointer, a record parameter, a local record or an
+         * element of an array of records (E2b, tests/oracle100 DRT1): the same descriptor,
+         * T from the pointer, the parameter word, B or the array, then AAT the words to the
+         * BYTES */
+        lo = e->lo;
+        hi = e->hi;
+        rec_other = 1;
     }
     else if (e != NULL && e->kind == IRX_ADDR_ARR && e->a && e->a->kind == IRX_VAR && e->a->var &&
              e->a->var->is_record && !e->a->var->is_array && !e->a->var->external &&
@@ -1606,7 +1846,14 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
         insn(em, "copy sa dd");
         insn(em, "saa %d", (int16_t)lo);
     }
-    if (local)
+    if (rec_other)
+    {
+        if (!reca_text_t(em, e->a))
+        {
+            return;
+        }
+    }
+    else if (local)
     {
         insn(em, "ldt ,b %d", local_d);
     }

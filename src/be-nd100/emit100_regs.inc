@@ -328,7 +328,9 @@ static const char *const keeps_a[] = {"sta ,b", "stz ,b", "ldt ", "ldx ,b", "sat
                                       /* AAT adds a number to T and nothing else
                                        * (ND-06.014.2A); it follows LDT in the address of
                                        * BYTES inside a record, in front of LBYT and SBYT */
-                                      "aat "};
+                                      "aat ",
+                                      /* B to T: the address of a local record */
+                                      "copy sb dt"};
 static const char *const keeps_t[] = {"sta ,b",
                                       "stz ,b",
                                       "lda ",
@@ -390,7 +392,10 @@ static const char *const keeps_x[] = {
     "sht ",
     /* AAT changes T alone: the second descriptor of a text move into BYTES inside a
      * record is LDT * ; AAT 1 ; STF ,X 11 with no second LDX (tests/oracle100 DRD5) */
-    "aat "};
+    "aat ",
+    /* COPY SB DT: B to T, the address of a local record (tests/oracle100 DRT1: the second
+     * descriptor of a text move into BYTES in a local record has no second LDX) */
+    "copy sb dt"};
 
 static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char *op)
 {

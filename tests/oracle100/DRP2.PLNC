@@ -1,0 +1,42 @@
+MODULE drp2
+INTEGER ARRAY : stack(0:300)
+TYPE yrec = RECORD
+  BYTES : ya(0:4)
+  INTEGER : yb
+  BYTES : yc(0:6)
+ENDRECORD
+yrec : y1
+yrec POINTER : yp
+INTEGER : x, i, j
+PROGRAM : main
+INISTACK stack
+ADDR(y1) =: yp
+2 =: i
+3 =: j
+5 =: yp.yb
+65 =: yp.ya(0)
+yp.ya(0) =: x
+OUTPUT(1,'I6',x)
+0 =: yp.yc(3)
+0 =: yp.yc(i)
+x + 1 =: yp.yc(i)
+x =: yp.yc(i - 1)
+66 =: yp.yc(i + 1)
+yp.yc(i - 1) =: x
+OUTPUT(1,'I6',x)
+yp.yc(i) =: yp.ya(j)
+yp.ya(1) + yp.yc(2) =: x
+OUTPUT(1,'I6',x)
+x + yp.yc(i) =: x
+yp.yc(i) + x =: x
+OUTPUT(1,'I6',x)
+IF yp.yc(i) > x THEN
+  1 =: x
+ENDIF
+IF yp.yc(i) >< yp.ya(2) THEN
+  2 =: x
+ENDIF
+yp.yc(i) * 2 =: x
+OUTPUT(1,'I6',x)
+ENDROUTINE
+ENDMODULE

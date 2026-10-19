@@ -33,12 +33,8 @@ A routine array of `INTEGER4` is the same as an INTEGER array with two words per
 Code: `lower_local_array_100` (`src/fe/lower.c`, element size 4), `long_elem` (`emit100_long.inc`,
 two dimensions through `elem_of`). Limit: 16383 elements.
 
-## Not built (kept as probes, on no list)
+## Records, and what is not built
 
-- **LX3, LX5, arrays of records in a routine or the main program.** Real code: `ra(1:4)` of
-  3-word records: entry `COPY SB DA ; AAA 0 ; AAA -3 ; STA ,B ptr` (origin `-lowest * words`);
-  `ra(2).cb` is `LDX ,B ptr ; AAX 6 ; STA ,X 1`; a variable index is worked out in A with
-  `MPY * 3` and added with `RADD`. Refused by name; the front end needs an element form.
-- **LXC** (32-bit component of a local record): ours has an extra `LDD ,B` behind the `STD ,B`.
-- **LX2P, LX2M** (`i * 70000 =: q(i)`): the slot for the product differs (module too).
-  The three are in `BUGS.md` D13c.
+- **LX3, LX5, arrays of records in a routine or the main program, and LXC** (a 32-bit component of a local record) were
+  built later the same day: `record-inner-arrays-behind-addresses-nd100-2026-10-19.md` sections 5 and 6.
+- **LX2P, LX2M** (`i * 70000 =: q(i)`): the slot for the product differs (module too). Not built; `BUGS.md` D13c.

@@ -1,0 +1,26 @@
+MODULE drp3
+INTEGER ARRAY : stack(0:300)
+TYPE zrec = RECORD
+  INTEGER : za
+  INTEGER ARRAY : zc(2:4)
+ENDRECORD
+zrec : z1
+zrec POINTER : zp
+INTEGER : x, i
+PROGRAM : main
+INISTACK stack
+ADDR(z1) =: zp
+2 =: i
+7 =: x
+5 =: zp.zc(i + 1)
+0 =: zp.zc(i + 1)
+x + 1 =: zp.zc(i + 1)
+x =: zp.zc(i + 1)
+zp.zc(i + 1) =: x
+OUTPUT(1,'I6',x)
+zp.zc(i + 1) =: zp.zc(i - 1)
+zp.zc(i + 1) + 1 =: x
+x - zp.zc(i - 1) =: x
+OUTPUT(1,'I6',x)
+ENDROUTINE
+ENDMODULE

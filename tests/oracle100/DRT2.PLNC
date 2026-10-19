@@ -1,0 +1,16 @@
+MODULE drt2
+INTEGER ARRAY : stack(0:300)
+TYPE brec = RECORD
+  INTEGER : ba
+  BYTES : bs(0:4)
+  INTEGER ARRAY : bi(1:3)
+ENDRECORD
+brec ARRAY : ar(1:3)
+INTEGER : x, i
+PROGRAM : main
+INISTACK stack
+2 =: i
+'uvwxy' =: ar(i).bs
+OUTPUT(1,'A5',ar(i).bs)
+ENDROUTINE
+ENDMODULE

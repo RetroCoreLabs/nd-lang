@@ -675,7 +675,12 @@ struct ir_expr
                                    tests/oracle/be PKV09, PKV12, PKV15, PKV18, PKV21,
                                    PKV24). Only the ND-500 back end reads it. */
     int32_t value;
-    int32_t lo; /* IRX_ADDR_ARR: the bounds of the first dimension */
+    int32_t lo; /* IRX_ADDR_ARR: the bounds of the first dimension. IRX_LOCAL with in_record and
+                   shape 1, as the array of an IRX_ELEM (ND-100 layout): the frame offset of the
+                   start of the record the array is a component of; `value` is the place of
+                   index 0 of the array. For an array inside a record reached through an
+                   address the ND-100 array is an IRX_AT with shape 1, `a` the record address
+                   and `value` the place of index 0 from it */
     int32_t hi;
     ir_var *var;
     ir_expr *a;

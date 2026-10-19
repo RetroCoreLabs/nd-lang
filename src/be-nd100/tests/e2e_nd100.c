@@ -127,6 +127,19 @@ static const char *const must[] = {
      * inside a record and OUTPUT of them (DRD5), and the first measured probe of the lot
      * with all of it (DR4) */
     "DR4", "DRD1", "DRD2", "DRD5", "DRD6", "DRD7", "DRD8", "DRD9", "DRD10",
+    /* the same behind a pointer, as a record parameter and in a local record (E2b): the
+     * address of the record from LDX I / LDX ,B / COPY SB DX, then the same AAX and RADD
+     * (DRD3; DRP1 to DRP3 the pointer, DRP4 the parameter, DRP5 the local, DRP6 values
+     * that are words of the frame) */
+    "DRD3", "DRP1", "DRP2", "DRP3", "DRP4", "DRP5", "DRP6",
+    /* the same in an element of an array of records of the module (E2b): a constant index of
+     * the record is LDX * ; AAX the element ; AAX k ; AAX c (DRD4, DRQ2); an index worked
+     * out saves the product with STA ,B and takes it back with LDT ,B, also for a load
+     * (words with a constant index inside the record, DRQ3; BYTES, DRQ4) */
+    "DRD4", "DRQ2", "DRQ3", "DRQ4",
+    /* a text moved into BYTES inside a record and OUTPUT of them, behind a pointer, as a
+     * record parameter, in a local record and in an element with a constant index (DRT1) */
+    "DRT1",
     /* modules (emit100_mod.inc; docs/be-nd100/module-patterns.md), each a program of a
      * main module and a module without a main program, loaded together: EXPORT and
      * IMPORT of INTEGERs, an array, BYTES and routines with every kind of parameter
@@ -477,6 +490,12 @@ static const char *const must_object[] = {
      * arrays, handed on as an argument), two dimensions at the module level (LXA), and the
      * local records that were already right (LX4, LXD, and LXE at the module) (E7, D13) */
     "LX1", "LX2", "LX4", "LX6", "LX7", "LX8", "LX9", "LXA", "LXD", "LXE",
+    /* arrays of records declared in a routine and in the main program (E7): the frame word
+     * holds the address for index 0, the elements are reached as those of the module
+     * (LDX ,B ptr in place of LDX *): LX3, LXR1 in a routine, LX5 and LX5M with a 32-bit
+     * component and a constant index; a 32-bit component of a local record is the STD only
+     * (LXC) */
+    "LX3", "LX5", "LX5M", "LXR1", "LXC",
     /* STANDARD routines (tools/oracle/probes100/genp15.py, BUGS.md nd100 D2, E9): every
      * argument is an address - constants and values in a word of the frame, locals,
      * parameters passed on, elements of a global array with a constant index and with a

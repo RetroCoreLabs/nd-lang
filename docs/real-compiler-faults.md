@@ -360,7 +360,7 @@ memory access. A plain data-element index goes into T directly (`LDT I i`). The 
 `STZ ,X 0` for every index; into an element of an ARRAY OF RECORDS it is `SAA 0 ; STA ,X n` (probes `oracle100/DRD6`,
 `DRD9`, `DRB2`). A load of an array inside an element of an array of records saves the product with `STA ,B` and takes it back
 with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA DX` (`DRD4`, `DRA2`). The results are the same.
-`docs/measurements/record-inner-arrays-nd100-2026-10-19.md` section 6. **Ours:** copies the index and the 0 (built); the load in an element of an array of records is not built (`DRD4`, `BUGS.md` D15).
+`docs/measurements/record-inner-arrays-nd100-2026-10-19.md` section 6. **Ours:** copies the index, the 0 and the load (built, `DRD4`, `DRQ3`; a variable index inside an element of an array of records stays refused, `DRQ1`, `BUGS.md` D15).
 
 ---
 
@@ -395,6 +395,19 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 ### 2.28 `++` as a value of a 32-bit place stays in A,D, and the next `+ 1` is a second `RINC` (ND-100)
 - **Real:** `++ a4 + 1 =: c4` is `LDD I a4 ; RINC DD ; RADD ADC DA ; STD I a4 ; RINC DD ; RADD ADC DA ; STD I c4`: the value of the `++` is the
   pair A,D, and `+ 1` on a pair is `RINC DD` (probes `XI08`, `XI04`, `XI06`). **Ours:** copies the shapes measured (`incr_site`).
+
+### 2.29 After a store through X, A is known to hold a data-element of the module, but not a word of the frame, and not after a BYTES store (ND-100)
+- **Real:** `x =: ar(i).bi(3) ; x + 1 =: ar(i).bi(2)` has `LDA I x` once (A is kept over the `STA ,X 0`). With a parameter or a
+  local in place of `x` the next statement loads it again: `v =: r.bi(2) ; v + 1 =: r.bs(1)` is `... STA ,X 0 ; LDA ,B v ; AAA 1`
+  (probes `DRD3`, `DRP6`, `LXR1`). After a store into BYTES it is loaded again too (`x =: ar(i).bs(2) ; x + 1 =: ar(i).bs(3)`,
+  `DRQ4`), and `x + ar(2).bi(j)` after `x =: ar(2).bi(i - 1)` loads the element first and adds x, `LDA ,X 0 ; ADD I x` (`DRQ2`),
+  where the same thing after a plain store of x is `ADD ,X 0`. No rule is known that explains all of them: the real compiler
+  keeps A for the next STORE of a data-element of the module over a store through X in an array inside a record and in an
+  element of an array of records with an index that is worked out, and not for an operand. **Ours:** copies the measured cases
+  (`rec_velem_keeps_a` for a data-element of the module only; not in an element with a constant index; not for BYTES).
+- **Real:** the index of the element of an array of records that is worked out and then an index inside the record that is a
+  variable: `ar(2).bi(j)` loads `LDT I j` once for nothing, and again after the product (`LDT I j ; LDT ,B t ; LDX * ; RADD ST
+  DX ; LDT I j ; AAX 3 ; RADD ST DX`, probe `DRQ1`). **Ours:** refuses it by name.
 
 ## 3. The real library and compiler against the manual
 
