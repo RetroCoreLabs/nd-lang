@@ -1,0 +1,17 @@
+MODULE rf04
+INTEGER ARRAY : stack(0:300)
+REAL : r, s
+INTEGER : n
+BOOLEAN : f
+PROGRAM : main
+INISTACK stack
+r < s =: f
+r <= s =: f
+r > s =: f
+r >= s =: f
+r = s =: f
+r >< s =: f
+IF r < s THEN 1 =: n ENDIF
+IF r >= s THEN 2 =: n ENDIF
+ENDROUTINE
+ENDMODULE

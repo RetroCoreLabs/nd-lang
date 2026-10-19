@@ -12,7 +12,7 @@ static const ptest_case *const tables[] = {
     lexer_cases,         lexer_oracle_cases, corpus_cases, corpus_compile_cases,
     parser_oracle_cases, diag_text_cases,    layout_cases, be_nd500_cases,
     jumps_nd500_cases,   macro_cases,        using_cases,  types_cases,
-    symbols_cases,       order_cases,        stmt_cases,   realnum_cases, NULL};
+    symbols_cases,       order_cases,        stmt_cases,   realnum_cases, realnum100_cases, NULL};
 
 int main(int argc, char **argv)
 {

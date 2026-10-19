@@ -3617,6 +3617,46 @@ is whatever the statement left in A), and only these four statements were measur
 call in a condition, in an index or with an in-value has no probe. It stays refused by name
 in `call_routine`. To close it: probe those shapes first.
 
+### D45 - REAL on the ND-100: first slice built; what is refused, and two doubts about the library
+
+**Built 2026-10-19** (`src/be-nd100/emit100_real.inc`, `docs/measurements/real-nd100-2026-10-19.md`;
+probes `RF01` to `RF0D`, `RH01`, `RH05`, `RH06`, `RK05`, all on the `must` list of `e2e_nd100`: the
+real object and program file, word for word): the 48-bit REAL of PLANC-100 F (three words, T-A-D, the
+instructions LDF STF FAD FSB FMU FDV); a REAL data-element of the module and a REAL local of a routine
+or of the main program; `+ - * /`, the minus, `ABS`; `=:` and `a =: b =: c`; the six relations in values
+and conditions (also under `AND` and `OR`); `CONVERT` from and to a plain 16-bit INTEGER; `OUTPUT` of a
+REAL in any format; the start value of a REAL data-element (`REAL : r := 1.5`, `-2.5`, the literal as
+the real compiler works it out: `src/fe/realnum100.c`, 169 rows of the real object in
+`tests/unit/test_realnum100.c`).
+
+**Refused by name, with the real forms kept as probes without a list entry** (`not compiled yet: ...`):
+- A REAL LITERAL in code (`RK01`, `RK02`; `RH04`). The words are known (the same as the start
+  value). The code forms were read and NOT built: the literal is three words in the list of address
+  words, addressed with `LDF * d`, `FAD * d` (no `I`), a literal used twice is two copies, a
+  comparison with `0.0` is `LDA I g ; JAN * 3` (the sign word), `OUTPUT(..., 1.5)` is `LDD * ; STD ,B
+  ; LDD * ; STD ,B`, `2.0 * 3.0` and `1.5 + 1.5` are folded into one constant (RK02 504-507) and
+  `0.5 < 1.5` is not (RK02 510-517: `LDF * ; FSB *`). That needs three-word entries in
+  the lists of `emit100_regs.inc` and a probe per form. To close it: probe those forms first (RK01
+  and RK02 hold them).
+- A REAL parameter, in-value and out-value (`RH02`), a REAL ARRAY (`RH03`), a REAL in a record
+  component, `**`, `++`, `--` and INPUT of a REAL, REAL8 and `REAL PRECISION`, `CONVERT` between a REAL
+  and INTEGER1, INTEGER4 or an INTEGER2 range, `CASE` and `FOR` on a REAL. Not probed here.
+- A literal at the ends of the range (net decimal exponent below -76, or a value from 2^254 up or
+  below 2^-249): PLANC-100 F writes zero or loses the exponent there (`real-compiler-faults.md`
+  1.37); ours refuses it instead of copying.
+- The shapes of the pieces not measured: `a - b` between two REAL places has been measured with b in
+  T,A,D (`NEG ; FAD a`) and `a / b` with b in T,A,D (plain `LDF a ; FDV b`, RH06); a REAL local at an odd
+  word of the frame and a REAL in a routine inside a routine were not probed.
+
+**Two doubts, not settled (`real-compiler-faults.md` 1.40):** (1) `OUTPUT` of a REAL prints `0.000`
+for 1.0, 2.0, 7.0 and 22/7 and stars for 7/22 under nd100x, and a garbage exponent in the E format
+that changes from run to run; 22.0, 29.0, 154.0 and 3142.857 are right. The compiled program and the
+real one print the same, so the test cannot tell; the values are wrong for the user. The cause is
+NOT found: 5RCVD and 5UTRE (PLANC-1BANK-F00) or one floating point instruction of nd100x. To close
+it: trace one OUTPUT of 1.0 (the four words 5RCVD leaves, then 5UTRE) against the manual
+(ND-06.014.2A 3.2.2.1.1). (2) the literal routine of PLANC-100 F gives the exact value cut to 32 bits
+for 169 literals; how it does that on a machine whose own floating point has 32 bits is not known.
+
 
 ### C12 and C10, round eleven (2026-10-12)
 

@@ -84,6 +84,7 @@ static void asm_forget(emitter *em)
     em->a_var = em->t_var = em->z_var = NULL;
     em->x_frees = 0;
     em->d_var = NULL;
+    em->f_var = NULL;
 }
 
 static void asm_line(emitter *em, const ir_stmt *s)

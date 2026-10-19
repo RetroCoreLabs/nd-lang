@@ -69,6 +69,7 @@ extern const ptest_case symbols_cases[];
 extern const ptest_case order_cases[];
 extern const ptest_case stmt_cases[];
 extern const ptest_case realnum_cases[];
+extern const ptest_case realnum100_cases[];
 
 /* test_files.c */
 struct planc_source;

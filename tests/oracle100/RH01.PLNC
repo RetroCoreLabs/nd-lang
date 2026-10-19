@@ -1,0 +1,23 @@
+MODULE rh01
+INTEGER ARRAY : stack(0:300)
+REAL : g
+INTEGER : n
+ROUTINE VOID,VOID : r1
+  REAL : a, b
+  INTEGER : k
+  3 =: k
+  k CONVERT REAL =: a
+  a + a =: b
+  b * a =: a
+  a =: g
+  IF a < b THEN 1 =: n ENDIF
+  b CONVERT INTEGER =: k
+  OUTPUT(1,'F8.2',b)
+  OUTPUT(1,'I4',k)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+r1
+OUTPUT(1,'F8.2',g)
+ENDROUTINE
+ENDMODULE

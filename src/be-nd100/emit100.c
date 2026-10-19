@@ -340,6 +340,9 @@ typedef struct
                                    (or the stand-in for its first word of the frame), or
                                    NULL: long_regs_insn, long_regs_ref */
     const ir_var *d_before; /* what d_var was in front of the line that is being made */
+    const ir_var *f_var;    /* T,A,D is known to hold this REAL data-element
+                                   (emit100_real.inc: real_regs_ref), or NULL */
+    const ir_var *f_before; /* what f_var was in front of the line that is being made */
     struct lop *lpend;      /* the operand that lives in A or in A,D and has to be put
                                    into a word of the frame before A is used for anything
                                    else (long_free_a), or NULL */
@@ -566,6 +569,8 @@ static int text_int(const char *s)
 /* emit100_long.inc, included further down: what the pair A,D is known to hold */
 static void long_regs_insn(emitter *em, const char *op);
 static void long_regs_ref(emitter *em, const char *op, int content_index);
+static void real_regs_ref(emitter *em, const char *op, int content_index); /* emit100_real.inc */
+static void real_regs_insn(emitter *em, const char *op);
 
 /* ---- building the list of lines ------------------------------------------------------- */
 
@@ -588,8 +593,10 @@ static item *new_item(emitter *em, item_kind kind)
         em->x_frees = 0;
         em->d_before = em->d_var; /* the pair A,D: emit100_long.inc */
         em->d_var = NULL;
+        em->f_before = em->f_var; /* T,A,D: emit100_real.inc */
+        em->f_var = NULL;
     }
-    bigger = (item *)grow(em, em->items, &em->capitems, em->nitems + 1, sizeof *em->items);
+    bigger =(item *)grow(em, em->items, &em->capitems, em->nitems + 1, sizeof *em->items);
     if (bigger == NULL)
     {
         /* out of memory: the unit is refused; callers still write into the line they get */
@@ -635,6 +642,7 @@ static void insn(emitter *em, const char *fmt, ...)
     memcpy(it->op, text, sizeof it->op);
     regs_insn(em, a, t, it->op);
     long_regs_insn(em, it->op); /* the pair A,D: emit100_long.inc */
+    real_regs_insn(em, it->op); /* T,A,D: emit100_real.inc */
 }
 
 /* The next free word of the list of words, cleared; NULL when memory is short (the unit is
@@ -698,6 +706,7 @@ static void ref(emitter *em, const char *op, int content_index)
     it->n = content_index;
     regs_ref(em, a, t, op, content_index);
     long_regs_ref(em, op, content_index); /* the pair A,D: emit100_long.inc */
+    real_regs_ref(em, op, content_index); /* T,A,D: emit100_real.inc */
 }
 
 static void jump(emitter *em, int label)
@@ -712,6 +721,7 @@ static void jump(emitter *em, int label)
     t = em->t_var;
     new_item(em, IT_JUMP)->n = label;
     regs_jump(em, label, a, t);
+    em->f_var = em->f_before; /* the same for T,A,D (emit100_real.inc) */
     em->d_var = em->d_before; /* a jump changes no register; at a label the pair
                                            is forgotten (new_item; emit100_long.inc) */
 }
@@ -793,6 +803,13 @@ static void idx_x_is(emitter *em, const ir_var *v);
 static void asm_line(emitter *em, const ir_stmt *s); /* emit100_asm.inc */
 static void text_move(emitter *em, const ir_expr *st);
 /* emit100_long.inc, included further down: 32-bit values */
+/* emit100_real.inc: the REAL of PLANC-100 F */
+static int real_conv_has_store(const ir_expr *e);
+static void real_eval(emitter *em, const ir_expr *e);
+static void real_store(emitter *em, const ir_expr *st);
+static void real_cond_jump(emitter *em, const ir_expr *e, int l, int when);
+static void statement_output_real(emitter *em, const ir_stmt *s);
+
 static int long_is_value(const ir_expr *e);
 static void long_eval(emitter *em, const ir_expr *e);
 static void long_statement(emitter *em, const ir_expr *e);
@@ -1156,6 +1173,10 @@ static int has_store(const ir_expr *e)
     /* An array element read as a value stores nothing: its base (e->a) is a place, its
      * index (e->b) a value. A BYTES element stands under the widening the front end
      * puts on every read of one (emit100_data.inc, elem_load). */
+    if (e->kind == IRX_ITOR || e->kind == IRX_RTOI)
+    {
+        return real_conv_has_store(e); /* emit100_real.inc */
+    }
     if (e->kind == IRX_BITFIELD || e->kind == IRX_BITELEM)
     {
         return pk_has_store(e); /* a bit read as a value: emit100_packed.inc */
@@ -2012,6 +2033,18 @@ static void incr_site(emitter *em, const ir_expr *e)
  * Split out of eval(); the code is unchanged. */
 static int eval_early(emitter *em, const ir_expr *e)
 {
+    /* r CONVERT INTEGER: the REAL in T,A,D, then DNZ; the INTEGER stands in A (RF02, RF07) */
+    if (e->kind == IRX_RTOI && e->size == 2 && e->a && e->a->real)
+    {
+        real_eval(em, e->a);
+        insn(em, "dnz -16"); /* DNZ -20 octal */
+        return 1;
+    }
+    if (e->real)
+    {
+        refuse(em, "a REAL where a 16-bit value is wanted");
+        return 1;
+    }
     if (pk_eval(em, e)) /* a bit of a pack word or of a row of bits, read or */
     {
         return 1; /* stored into: emit100_packed.inc */
@@ -2631,6 +2664,12 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
         cond_bool(em, e, l, when);
         return;
     }
+    /* a relation between two REALs: emit100_real.inc */
+    if (e->a && e->a->real)
+    {
+        real_cond_jump(em, e, l, when);
+        return;
+    }
     /* a relation between 32-bit values: emit100_long.inc */
     if (long_is_rel(e))
     {
@@ -2791,6 +2830,12 @@ static void statement_eval(emitter *em, const ir_stmt *s)
     /* a record stored into a record, 0 into a component: emit100_rec.inc */
     if (rec_statement(em, s->e))
     {
+        return;
+    }
+    /* a REAL stored into a REAL data-element: emit100_real.inc */
+    if (s->e->kind == IRX_STORE && s->e->real)
+    {
+        real_store(em, s->e);
         return;
     }
     /* a store of a 32-bit value: emit100_long.inc */
@@ -3248,6 +3293,9 @@ static void statement(emitter *em, const ir_stmt *s)
     case IRS_OUTPUT_TEXT:
         statement_output_text(em, s);
         break;
+    case IRS_OUTPUT_REAL:
+        statement_output_real(em, s); /* emit100_real.inc */
+        break;
     case IRS_RETURN:
         statement_return(em, s);
         break;
@@ -3431,6 +3479,10 @@ static void print_routine(emitter *em)
 /* ---- NOT, ABS, SHIFT and ** ------------------------------------------------------------ */
 
 #include "emit100_shift.inc"
+
+/* ---- REAL: T,A,D, LDF STF FAD FSB FMU FDV ------------------------------------------------ */
+
+#include "emit100_real.inc"
 
 /* ---- a WRITE parameter copied back into an element or a component ------------------------ */
 

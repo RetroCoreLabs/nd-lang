@@ -330,13 +330,6 @@ static char *generate_text(const ir_unit *unit, const cli_args *c, size_t *assem
      * the ND-100's offsets the C text would compile and compute something else, so the
      * mix is refused here. A native build with ND-100 sizes does not exist (PLAN.md,
      * "Monitor calls"). */
-    if (unit->uses_real && c->opt.data_layout == 100)
-    {
-        /* REAL is built for the ND-500 back end and the host back end (BUGS.md B3, B4);
-         * the ND-100 has its own REAL. The front end makes it for the ND-500 layout alone. */
-        fputs("planc: not compiled yet: REAL on this back end (BUGS.md B3)\n", stderr);
-        return NULL;
-    }
     if (unit->uses_real == 2 && c->emit_c)
     {
         /* the host back end has the 32-bit REAL (BUGS.md H21); the 64-bit REAL8 and its D

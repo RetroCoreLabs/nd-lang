@@ -1,0 +1,30 @@
+MODULE rf0a
+INTEGER ARRAY : stack(0:300)
+REAL : r, s, t, u
+INTEGER : n, m, i
+BOOLEAN : f
+PROGRAM : main
+INISTACK stack
+n CONVERT REAL * (r + s) =: t
+(r + s) * n CONVERT REAL =: t
+n CONVERT REAL * m CONVERT REAL =: t
+n CONVERT REAL - r =: t
+r - n CONVERT REAL =: t
+n CONVERT REAL / (r + s) =: t
+(r + s) / m CONVERT REAL =: t
+s CONVERT INTEGER * n =: m
+(r + s) CONVERT INTEGER + (t - u) CONVERT INTEGER =: n
+r CONVERT INTEGER * s CONVERT INTEGER =: n
+IF r CONVERT INTEGER > n THEN 1 =: m ENDIF
+IF r < s AND s < t THEN 1 =: m ENDIF
+IF r < s OR s < t THEN 1 =: m ENDIF
+r < s AND s < t =: f
+FOR i IN 1:5 DO
+  r + t =: r
+  WHILE r < s
+ENDFOR
+IF r = s THEN 1 =: m ELSE 2 =: m ENDIF
+r =: s
+s + t =: r
+ENDROUTINE
+ENDMODULE

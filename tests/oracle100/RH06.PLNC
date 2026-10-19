@@ -1,0 +1,37 @@
+MODULE rh06
+INTEGER ARRAY : stack(0:300)
+REAL : a, b, c, d, e
+BOOLEAN : f
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+c =: b
+a - b =: e
+c =: b
+a / b =: e
+c =: b
+a < b =: f
+c =: b
+a >= b =: f
+c =: b
+(c + d) - b =: e
+c =: b
+(c + d) / b =: e
+c =: b
+n CONVERT REAL - b =: e
+c =: b
+n CONVERT REAL / b =: e
+c =: b
+a - b * d =: e
+c =: b
+a + b =: e
+c =: b
+b - a =: e
+c =: b
+b / a =: e
+c =: b
+a - b - b =: e
+c =: b
+b * a - b =: e
+ENDROUTINE
+ENDMODULE
