@@ -4168,7 +4168,226 @@ static void eval(emitter *em, const ir_expr *e, value *res)
     }
 }
 
-static void eval_node(emitter *em, const ir_expr *e, value *res)
+static void eval_const(emitter *em, const ir_expr *e, value *res)
+{
+    struct regmem *rm = rm_of(em);
+    int r;
+
+    if (e->shape == 1 && e->size == 1)
+    {
+        /* "ABS set": a byte load into a register, not a constant in the instruction
+         * (ir.h, IRX_CONST shape 1; probe BE21 line 70: BY2 := 7B; W2 =: i). The
+         * register is the next one GIREG gives and the value is a narrow part result
+         * like a byte read from memory. */
+        char rn1[16];
+        r = giveout(em);
+        /* A number over 127 does not fit the signed byte the constant is typed in, so
+         * the real compiler writes it as a halfword literal (BE22 line 66: ABS of a
+         * set of 128 bits is BY2 := CE 00 80). nd500-as wrote CD 80 for it whatever
+         * suffix the text had, until 2026-10-14; since then an explicit ":h" on a
+         * constant stands (pcc-nd500, src/nd500-as/optable.c, decide_operand;
+         * BUGS.md C16), so the suffix is written here. Measured for 128 only; the
+         * other values from 128 to 255 follow the same reason (they do not fit the
+         * signed byte) and were not run on the real compiler. */
+        if (e->value > 127 && e->value <= 255)
+        {
+            out(em, "        %s := $%" PRId64 ":h\n", regname(1, r, rn1, sizeof rn1),
+                (int64_t)e->value);
+        }
+        else
+        {
+            out(em, "        %s := $%" PRId64 "\n", regname(1, r, rn1, sizeof rn1),
+                (int64_t)e->value);
+        }
+        rm->zext[r] = 1;
+        take(em, res, r, 1);
+        return;
+    }
+    val_const(res, (int64_t)e->value);
+    res->lit = e->literal;
+    return;
+}
+
+static int eval_incr(emitter *em, const ir_expr *e, value *res)
+{
+    if (e->b->kind == IRX_BITFIELD)
+    {
+        packed_incr(em, e, 1, res); /* packed.inc: GETBF, + 1B, PUTBF */
+        return 1;
+    }
+    if (e->b->in_packed_rec && e->b->size < 4)
+    {
+        val_packed_incr(em, e, res); /* the register is the value */
+        return 1;
+    }
+    if ((e->b->kind == IRX_VAR || e->b->kind == IRX_LOCAL) && e->b->shape == 0)
+    {
+        val_incr_plain(em, e, res); /* a plain data-element, the value is used */
+        return 1;
+    }
+    return 0;
+}
+
+static void eval_var(emitter *em, const ir_expr *e, value *res)
+{
+    struct regmem *rm = rm_of(em);
+    int r;
+    char rn[16];
+    int size = (int)e->size;
+
+    if (e->kind == IRX_VAR && e->shape == 1)
+    {
+        val_place(em, res, e); /* a component of a module record: through R */
+        return;
+    }
+    if (e->kind == IRX_LOCAL && e->shape == 2)
+    {
+        /* MININDEX / MAXINDEX of an array parameter: the word of the descriptor is
+         * brought into a register where it is read and is a part result from then
+         * on (GINDEX 08019362: Wn := word, entry := the node; probe GEN35 line 7:
+         * W1 := B.30B:S; W1 =: B.44B:S for the start value MININDEX(v,1)) */
+        r = giveout(em);
+        out(em, "        %s := b.%" PRId64 "\n", regname(size, r, rn, sizeof rn),
+            (int64_t)e->value);
+        rm->zext[r] = size;
+        take(em, res, r, size);
+        return;
+    }
+    val_leaf(res, e);
+    res->based = e->shape == 1; /* a component of a record in the frame */
+    return;
+}
+
+static int eval_new(emitter *em, const ir_expr *e, value *res)
+{
+    struct regmem *rm = rm_of(em);
+    value a;
+
+    /*
+     * NEW: THE ADDRESS IS PUT INTO A WORD OF THE FRAME RIGHT BEHIND THE CALL
+     *
+     * Rule: the size goes into W1 (a number of bytes that is worked out, or the size
+     *   of the type as a constant: W1 := 10B; with IN array the descriptor of the
+     *   array is copied into the parameter block first: R := B.10B; BY BMOVE
+     *   descriptor,R.24B,14B), then CALL #DEMAND / #NEW and the error exit. The
+     *   address that comes back in W1 is NOT used from the register: it is stored
+     *   into a word of the frame at once (W1 =: B.24B) and the register forgotten,
+     *   and the store that follows moves it from there (W MOVE B.24B,q).
+     * Why: PLANC-500 G writes that. The old code left the address in W1 and stored it
+     *   from there.
+     * Evidence: tests/oracle/be BE19 lines 66 and 70 ("NEW node IN heap =: q": ..
+     *   W1 := 10B; CALL #NEW; IF K RET; W1 =: B.24B; W MOVE B.24B,q) and BE20 line
+     *   42 (CALL #DEMAND; IF K RET; W1 =: B.24B; W1 := lowest index; ..).
+     * Limit: the size is a plain value (plain_expr) - a size with a call in it is
+     *   not measured and stays the old code's (it is not given to this routine).
+     */
+    if (e->b && !plain_expr(e->b))
+    {
+        return 0;
+    }
+    if (e->b && e->b->kind == IRX_MUL && e->b->a->kind == IRX_CONST && e->b->b->kind == IRX_CONST)
+    {
+        /* NEW of an array whose bounds are constants: the count of members times the
+         * size of one is NOT multiplied at compile time - W1 := count; W1 * size - and
+         * it is written in W1 itself, whatever the stamps are (probe BE20 line 42:
+         * W1 := 3B; W1 * 4B, where the stamps say W2). */
+        val_const(&a, (int64_t)e->b->a->value);
+        load_value(em, &a, E_W1);
+        consume(em, &a);
+        out(em, "        w1 * $%" PRId64 "\n", (int64_t)e->b->b->value);
+        forget(rm, E_W1);
+        rm->stamp[E_W1] = em->pos;
+    }
+    else if (e->b)
+    {
+        eval(em, e->b, &a);
+        load_value(em, &a, E_W1);
+        consume(em, &a);
+    }
+    else
+    {
+        if (e->a)
+        {
+            out(em, "        r := b.8\n");
+            forget(rm, E_R);
+            gen_descriptor(em, e->a, "r", 20);
+        }
+        val_const(&a, (int64_t)e->value);
+        load_value(em, &a, E_W1);
+        consume(em, &a);
+    }
+    call_clobber(em);
+    out(em, "        call ndlib_%s,$0\n", e->b ? "DEMAND" : e->a ? "NEW" : "DEMAND");
+    call_done(em);
+    /*
+     * NEW AND DISPOSE DO NOT CALL THE HANDLER IN FORCE
+     *
+     * Rule: behind CALL #NEW, CALL #DEMAND and CALL #DISPOSE stands IF K RET, also
+     *   inside the reach of ON ROUTINEERROR, where every other call - a routine of
+     *   the program, OUTPUT - is followed by IF -K GO; CALL handler.
+     * Why: PLANC-500 G writes that. So a NEW that finds no room gives NIL and the
+     *   program goes on (the tutorial program T1207 counts on it: it makes records
+     *   until NEW gives NIL, and its handler never runs).
+     * Evidence: tests/oracle/be ND01 (a handler in force): "NEW node IN heap" CALL
+     *   #NEW; IF K RET - "NEW node" and "NEW INTEGER ARRAY (0:3)" CALL #DEMAND;
+     *   IF K RET - "DISPOSE q" CALL #DISPOSE; IF K RET - and beside them "f(3) =: n"
+     *   and OUTPUT with IF -K GO; CALL handler. tests/tutorial/ch12/T1207, listing
+     *   line 19. Until 2026-10-13 ours called the handler here, and T1207 printed
+     *   the handler's text for ever.
+     * Limit: in a routine declared inside a routine (leave_slot) the form behind
+     *   NEW was not measured and stays as it was.
+     */
+    after_call(em, 0, e->leave_slot);
+    take(em, res, E_W1, 4);
+    savrg(em, E_W1);
+    return 1;
+}
+
+static void eval_add(emitter *em, const ir_expr *e, value *res)
+{
+    int r;
+    int size = (int)e->size;
+
+    /*
+     * "x + 0" WRITES NO ADD
+     *
+     * Rule: an add whose RIGHT operand is the constant 0 (written so, or worked out
+     *   from constants: "a + (3 - 3)") is not written; its value is the left operand.
+     *   When that is a data-element, a store of it still goes through a register.
+     * Why / evidence: PLANC-500 G. Probes KF01 line 53 "a + 0 =: w" and KF07 line 35
+     *   "a + (3 - 3) =: w": W2 := a; W2 =: w (no add, and not W MOVE a,w); KF09 line
+     *   19 "h1 + (3 - 3) =: w": H WCONV h1,W2; W2 =: w (the conversion reads h1
+     *   itself). "0 + a" is W2 := 0B; W2 + a, "a - 0" is W2 - 0B, "a * 1", "a OR 0",
+     *   "0 * a" are all written (KF01 lines 55-59, KF07 lines 27-31): only this one
+     *   form is left out.
+     * Where it disappears (round four, byte-differences.md 10.5): in ASSM,
+     *   0801B276-0801B28C - an add whose operand is the constant 0 writes nothing.
+     *   GADD (08016660) has no test of its own, so the LEFT operand is brought into
+     *   a register as for every add, and the register then holds the add's result,
+     *   a part result: "IF a + 0 < b" is W2 := a; W2 COMP b, "p(a + 0)" is
+     *   W2 := a; R := B.10B; W2 =: R.24B, "ia(a + 0) =: w" is W2 := a;
+     *   W MOVE ia(W2),w (probe NW02 lines 19 to 21). Until round eight ours kept a
+     *   as storage in a compare (the `noplain` mark of round three covered the
+     *   store and the conversion only).
+     * Limit: leaving an add of 0 out cannot change what a program computes. An add
+     *   of 0 to a value of one or two bytes does not come here: the front end
+     *   makes it a word add (src/fe/lower.c, binary; probe NW03).
+     */
+    if (e->b->kind == IRX_CONST && e->b->value == 0)
+    {
+        eval(em, e->a, res);
+        if (res->kind != V_CONST)
+        {
+            r = load_value(em, res, 0);
+            take(em, res, r, size);
+        }
+        return;
+    }
+    val_binary(em, e, "+", 1, res);
+    return;
+}
+
+static void eval_mod_pow(emitter *em, const ir_expr *e, value *res)
 {
     struct regmem *rm = rm_of(em);
     value a;
@@ -4178,101 +4397,483 @@ static void eval_node(emitter *em, const ir_expr *e, value *res)
     char rn[16];
     int r;
     int q;
-    int size;
+    int size = (int)e->size;
 
-    e = elem_form(e); /* ir.h, shape 3 on IRX_AT */
-    size = (int)e->size;
+    /* Xn DIV4 a,b,Xq: the remainder to register n, a / b to register q (ND5 6311-6330);
+     * Xn IXI base,exponent (CP 4.2 lines 10 and 12). The register of the result is
+     * given out first, then the one for the quotient (probe GEN11 lines 12 and 34:
+     * W1 DIV4 a,b,W3 and W2 DIV4 a,5B,W4). */
+    if (e->kind == IRX_MOD && e->no_sign)
+    {
+        val_udiv(em, e, res);
+        return;
+    }
+    val_operand(em, e->a, size, &a);
+    val_operand(em, e->b, size, &b);
+    r = giveout(em);
+    q = 0;
+    if (e->kind == IRX_MOD)
+    {
+        rm->busy[r] = 1;
+        q = giveout(em);
+        rm->busy[r] = 0;
+    }
+    src_text(em, &a, sa, sizeof sa);
+    src_text(em, &b, sb, sizeof sb);
+    if (e->kind == IRX_MOD)
+    {
+        out(em, "        %s div4 %s,%s,r%d\n", regname(size, r, rn, sizeof rn), sa, sb,
+            q - E_W1 + 1);
+    }
+    else
+    {
+        out(em, "        %s ixi %s,%s\n", regname(size, r, rn, sizeof rn), sa, sb);
+    }
+    consume(em, &a);
+    consume(em, &b);
+    /*
+     * AFTER A NARROW DIV4 THE REST OF THE REMAINDER'S REGISTER IS ZERO
+     *
+     * Rule: after "BYn DIV4" / "Hn DIV4" register n is zero above the one or two
+     *   bytes of the remainder, so the remainder is used as the whole register with
+     *   no "Wn AND mask" behind it. Nothing is assumed for IXI (not looked up).
+     * Why: PLANC-500 G uses the whole register (tests/oracle/be BE36 line 44: H3 DIV4
+     *   and then W3 as it stands). Whether that is right is a fact about the machine,
+     *   and the emulator is not the authority for it. The authority, read in round
+     *   five (docs/be-nd500/byte-differences.md 11.3 has the lines):
+     *   - the ND-500 Reference Manual ND-05.009.4, 7.4 "Data in registers": "When
+     *     using the integer registers for BIt, BYte and Halfword, the unused upper
+     *     part of the register is always zero-filled rather than sign-extended when
+     *     data is loaded to the register"; its DIV4 section (11.14) says only "The
+     *     remainder is stored in the specified register";
+     *   - the ND-5000 microcode MICRO-5800-B30 (the ND5000UC repository): DIV4BY
+     *     002553 and DIV4HW 002557 end in DIV4_COMM, whose last word 027500 writes
+     *     the remainder to the register with "ALU,XOR TYP,DR .. D,ALU,REG37" - one
+     *     pass through the ALU with the type of the instruction, the same form the
+     *     load LOADT 000206 writes its register with ("ALU,A TYP,DR .. D,ALU,REG37"),
+     *     and the load is the case the manual gives as zero-filled;
+     *   - the ND-5000 Microprogram Guide ND-05.022.1, 5.5: a BY/HW result that is
+     *     sent back to an operand "must first pass through the ALU, with a proper
+     *     type specification, to cut it down".
+     * Limit: no sentence says "DIV4 clears the upper part" in so many words; it
+     *   follows from the remainder being written by the same typed word as a load.
+     *   The older ND-500 microcode (CONT-STORE-10611, word 001375) writes it in one
+     *   typed pass too, but no ND-500 document was found that says what that
+     *   hardware puts above the type width.
+     */
+    rm->zext[r] = e->kind == IRX_MOD ? size : 4;
+    take(em, res, r, size);
+    return;
+}
+
+static void eval_shift(emitter *em, const ir_expr *e, value *res)
+{
+    struct regmem *rm = rm_of(em);
+    value a;
+    value b;
+    char sb[96];
+    int r;
+    int q;
+    int size = (int)e->size;
+
+    /*
+     * SHIFT: X SHA Xn,count / X SHL Xn,count (CP 4.2 lines 13-15)
+     *
+     * Rule:
+     *   1. Value and count are worked out in the order written, as the operands of
+     *      every operation: what needs code is written at once, a constant or a
+     *      data-element writes nothing yet.
+     *   2. A count that is NARROWER than the value is first made as wide as the
+     *      value, like the narrower operand of any operation: by sign with
+     *      X YCONV count,Wn, a count that is never negative with a narrow load
+     *      (BYn := count). That is code, so it stands in front of the load of a
+     *      value that is a data-element.
+     *   3. The value is loaded (a constant in the size of the shift, written with
+     *      sign: BY1 := -6B for 250).
+     *   4. The count: a data-element of ONE byte that no register holds stands in
+     *      the instruction (BY SHA BY2,b2); a register that holds the count is
+     *      named by its low byte; everything else - a wider data-element, an
+     *      element - is loaded in its own size into a register of its own and
+     *      stays known there (GEN11 line 13: W2 := a; W4 := b; W SHA W2,BY4 - and
+     *      line 20 finds b in W4).
+     * Why: PLANC-500 G writes that. The count operand of the instruction is a
+     *   byte (ND5 5124, 5169), so only a byte can stand there as storage. Until
+     *   round eight ours loaded every count in its own size and worked a count
+     *   that is an operation out in front of the value's conversion.
+     * Evidence: tests/oracle/be BE37 - line 33 "b1 SHIFT b2" (BY2 := b1;
+     *   BY SHA BY2,b2), 29 "h1 SHIFT h2" (H2 := h1; H3 := h2; H SHA H2,BY3), 31
+     *   "h1 SHIFT b2" (BY HCONV b2,H2; H3 := h1; H SHA H3,BY2), 35 and 37 (W), 45
+     *   "v1 SHIFT u2" (BY2 := u2; H3 := v1; H SHL H3,BY2), 59 "h1 SHIFT (n + 7)"
+     *   (H WCONV h1,W2; W3 := n; W3 + 7B; W SHA W2,BY3), 61 "h1 SHIFT (b2 + 8)"
+     *   (BY2 := b2; BY2 + 10B; BY HCONV BY2,H3; H4 := h1; H SHA H4,BY3); BE38 lines
+     *   69 to 79 (a constant value: BY2 := 1B; BY SHA BY2,u2); SH01 - line 29
+     *   "250 SHIFT u2" (BY1 := -6B), 33 "b1 SHIFT ba(n)" (BY2 := b1; W4 := n;
+     *   BY3 := ba(W4); BY SHA BY2,BY3: an element is loaded), 35 "a SHIFT ba(n)"
+     *   (W3 := n; BY WCONV ba(W3),W2; W4 := a), 42 and 45 (a count a register
+     *   holds), 47, 49, and routine "loc" (a local count, a parameter count).
+     * Limit: GSHIFT of PLANC-500 G was not read; the rule is what those listings
+     *   show. A count wider than the value does not come here: the front end has
+     *   widened the value (ir.h, IRX_SHIFT).
+     */
+    const char *op = e->no_sign ? "shl" : "sha";
+    if (e->b->kind == IRX_CONST)
+    {
+        val_operand(em, e->a, size, &a);
+        r = load_value(em, &a, 0);
+        out(em, "        %s %s r%d,$%" PRId64 "\n", ty(size), op, r - E_W1 + 1,
+            (int64_t)e->b->value);
+    }
+    else
+    {
+        ir_expr wide;
+        val_operand(em, e->a, size, &a); /* 1 */
+        if ((int)e->b->size < size)
+        { /* 2 */
+            memset(&wide, 0, sizeof wide);
+            wide.kind = IRX_WIDEN;
+            wide.size = (uint8_t)size;
+            wide.a = e->b;
+            eval(em, &wide, &b);
+        }
+        else
+        {
+            eval(em, e->b, &b);
+        }
+        narrow_const(&a, size); /* 3 */
+        r = load_value(em, &a, 0);
+        if (b.kind == V_MEM && b.leaf && b.size == 1 && !in_register(em, &b))
+        {
+            out(em, "        %s %s r%d,%s\n", ty(size), op, r - E_W1 + 1, /* 4 */
+                src_text(em, &b, sb, sizeof sb));
+        }
+        else
+        {
+            rm->busy[r] = 1;
+            q = load_value(em, &b, 0);
+            rm->busy[r] = 0;
+            out(em, "        %s %s r%d,r%d\n", ty(size), op, r - E_W1 + 1, q - E_W1 + 1);
+        }
+        consume(em, &b);
+    }
+    if (size > rm->zext[r])
+    {
+        rm->zext[r] = size;
+    }
+    take(em, res, r, size);
+    return;
+}
+
+static int eval_widen(emitter *em, const ir_expr *e, value *res)
+{
+    struct regmem *rm = rm_of(em);
+    value a;
+    char sa[96];
+    int r;
+    int size = (int)e->size;
+
+    if (e->a->kind == IRX_STORE && e->a->b->kind == IRX_BIT)
+    {
+        return 0; /* the old code has a form of its own for this */
+    }
+    eval(em, e->a, &a);
+    if (a.kind == V_CONST)
+    {
+        *res = a;
+        return 1;
+    }
+    if (a.size == size)
+    {
+        /* to the same size: CONVERT of an enumeration value, a load into a register
+         * (src/fe/lower.c; tests/oracle/be CV01: W1 := d; W1 =: n) */
+        r = load_value(em, &a, 0);
+        take(em, res, r, size);
+        return 1;
+    }
+    if (e->a->nonneg)
+    {
+        /* never negative: the narrow value is used as the whole register (CP 4.4,
+         * probe GEN31: BY1 := u1; W1 =: w) - when the rest of the register is zero */
+        int from = a.size;
+        r = load_value(em, &a, 0);
+        make_clean(em, r, from);
+        take(em, res, r, size);
+        return 1;
+    }
+    /* by sign: X WCONV source,Wn into a register of its own (CP 4.4, GEN13 lines 11,
+     * 18 and 19: H WCONV h1,W3; BY HCONV BY2,H4; H WCONV H4,W1) */
+    r = giveout(em);
+    if (a.kind == V_MEM &&
+        ((a.place && a.place->in_packed_rec) ||
+         (a.leaf && a.leaf->kind == IRX_LOCAL && a.size == 2 && (a.leaf->value & 1))))
+    {
+        /* a narrow component of a RECORD PACKED, or a halfword at an ODD place of the frame
+         * (probe BE11 line 39: H1 := B.63B; H WCONV H1,W4), is loaded first and converted from
+         * the register (ir.h, in_packed_rec; BE11: H1 := B.63B; H WCONV H1,W4): the
+         * register of the result is given out first, the load takes the next one */
+        int r0;
+        rm->busy[r] = 1;
+        r0 = load_value(em, &a, 0);
+        rm->busy[r] = 0;
+        take(em, &a, r0, a.size);
+    }
+    src_text(em, &a, sa, sizeof sa);
+    out(em, "        %s %sconv %s,r%d\n", ty(a.size), ty(size), sa, r - E_W1 + 1);
+    consume(em, &a);
+    rm->zext[r] = 4;
+    take(em, res, r, size);
+    return 1;
+}
+
+static int eval_change(emitter *em, const ir_expr *e, value *res)
+{
+    struct regmem *rm = rm_of(em);
+    value a;
+    char sa[96];
+    int r;
+
+    if (e->b->kind == IRX_BITFIELD)
+    {
+        packed_change(em, e, res); /* packed.inc: GETBF, PUTBF */
+        return 1;
+    }
+    /*
+     * "value :=: place" (X SWAP place,Xn - CP 4.2)
+     *
+     * Rule: the value is brought into a register like any operand (GIREG picks it),
+     *   X SWAP place,Xn is written, and the register then holds what the place held -
+     *   a part result. The place is written: it is forgotten everywhere.
+     * Why / evidence: probes GEN10 line 29 "a :=: b" (W2 := a; W SWAP b,W2 - W1 had
+     *   the newer stamp), EXP01 line 18 and LEX42 line 21 (W2 := i; W SWAP j,W2;
+     *   W2 =: i), GEN13 (H SWAP h2,H1). The old code always used register 1.
+     * Limit: only a place that needs no register (a data-element); GSWAP 08016506
+     *   was not read. A value that the tables say is in a register is used from
+     *   there, and that register no longer holds the data-element afterwards.
+     */
+    /*
+     * THE SAME ON A PLACE THAT NEEDS A REGISTER (round ten)
+     *
+     * Rule: the value is loaded first - with its own index, when it is an element -
+     *   and then the operand of the place is put together, its index in the next
+     *   register: Wv := value; Wi := index; X SWAP place(Wi),Wv.
+     * Why / evidence: PLANC-500 G, tests/oracle/be BE10 line 82, "ia(1) :=: ia(5)":
+     *   W3 := 1B; W2 := ia(W3); W4 := 5B; W SWAP ia(W4),W2 (W2 is given out for the
+     *   value before its index is loaded, as for every load of an element). The old
+     *   code wrote it in registers 1 and 2.
+     * Limit: measured with constant indexes. An index of the place that is an
+     *   operation is worked out behind the load of the value here (the order
+     *   written); no listing shows that case. A component of some bits as the place
+     *   is still the old code's.
+     */
+    {
+        const ir_expr *pl = elem_form(e->b); /* ir.h, shape 3 on IRX_AT */
+        if (!is_place(pl))
+        {
+            value *din;
+            int was;
+            if (packed_is(pl) || !(pl->kind == IRX_ELEM || pl->kind == IRX_AT ||
+                                   (pl->kind == IRX_VAR && pl->shape == 1)))
+            {
+                return 0;
+            }
+            val_operand(em, e->a, (int)pl->size, &a);
+            r = load_value(em, &a, 0);
+            was = rm->busy[r];
+            rm->busy[r] = 1;
+            din = place_inner(em, pl);
+            asm_place(em, pl, din, sa, sizeof sa);
+            rm->busy[r] = was;
+            out(em, "        %s swap %s,r%d\n", ty((int)pl->size), sa, r - E_W1 + 1);
+            store_note(em, pl);
+            rm->zext[r] = 4;
+            take(em, res, r, (int)pl->size);
+            return 1;
+        }
+    }
+    val_operand(em, e->a, (int)e->b->size, &a);
+    r = load_value(em, &a, 0);
+    out(em, "        %s swap %s,r%d\n", ty((int)e->b->size), operand(e->b, sa, sizeof sa),
+        r - E_W1 + 1);
+    write_note(em, e->b);
+    rm->zext[r] = 4;
+    take(em, res, r, (int)e->b->size);
+    return 1;
+}
+
+static void eval_textrel_value(emitter *em, const ir_expr *e, value *res)
+{
+    value a;
+
+    /* two BYTES compared as a whole, as a value (val_textrel); the value is the word
+     * of the frame, as for a set relation below */
+    int t = temp_take(em, 4);
+    val_textrel(em, e, t);
+    memset(res ? res : &a, 0, sizeof a);
+    if (res)
+    {
+        res->kind = V_MEM;
+        res->size = 4;
+        res->temp = t;
+        res->leaf = NULL;
+        res->based = 1;
+        snprintf(res->text, sizeof res->text, "b.%d", t);
+    }
+    else
+    {
+        temp_free(em, t);
+    }
+    return;
+}
+
+static void eval_setrel_value(emitter *em, const ir_expr *e, value *res)
+{
+    value a;
+
+    /* a relation between two sets as a value: the word of the frame is taken first,
+     * then the loop (setrel_code); the value is that word, as for IRX_REL below */
+    int t = temp_take(em, 4);
+    setrel_code(em, e, t, NULL, NULL, 0);
+    memset(res ? res : &a, 0, sizeof a);
+    if (res)
+    {
+        res->kind = V_MEM;
+        res->size = 4;
+        res->temp = t;
+        res->leaf = NULL;
+        res->based = 1; /* as a relation: see IRX_REL */
+        snprintf(res->text, sizeof res->text, "b.%d", t);
+    }
+    else
+    {
+        temp_free(em, t);
+    }
+    return;
+}
+
+static void eval_rel_value(emitter *em, const ir_expr *e, value *res)
+{
+    struct regmem *rm = rm_of(em);
+    value a;
+
+    /*
+     * A RELATION AS A VALUE
+     *
+     * Rule: a word of the frame is set to 0, the relation jumps over "set it to 1"
+     *   when it does not hold, and the word is the value - storage, not a register:
+     *       W STZ B.t; compare; IF not-rel GO over; W SET1 B.t; over:
+     * Why: PLANC-500 G writes that, and uses the word as a plain operand afterwards
+     *   ("a = b =: f" ends with W MOVE B.24B:S,f; "x > 0 RETURN" with
+     *   W1 := B.34B:S). The old code loaded the word into W1 at once, so the store
+     *   was W1 =: f and a later use found the value in W1 where the real program
+     *   reads memory.
+     * Evidence: probe GEN14 lines 7-15 (every relation, W MOVE B.24B:S,f behind
+     *   each), GEN31 line 23, BE07 line 13 (the RETURN).
+     * Limit: the word is the lowest free temporary of the statement, as for a part
+     *   result (temp_take). Whether the real compiler's STZ and SET1 here go through
+     *   its store routine (and so change "last stored with 0 / 1") was not read; here
+     *   they change nothing in the tables, which keeps everything that was known true.
+     *   A set membership as a value is still the old code's.
+     */
+    /*
+     * THE X STZ OF A RELATION THAT IS A VALUE STANDS BEHIND THE CODE OF ITS OPERANDS
+     *
+     * Rule: operands of the relation that need code (a call, an operation) are
+     *   worked out first; then the word of the frame is taken and W STZ is written;
+     *   then the compare.
+     * Why: PLANC-500 G - GENRLOP writes the STZ at its start (080181BD), and the tree
+     *   walker has worked out the operations inside the operands before it calls
+     *   GENRLOP. So a part result that waits over a call inside the relation has the
+     *   lower word and the relation's word lies behind it.
+     * Evidence: tests/oracle/be CO01 routine "relp" - line 76, "sb(1, f(2) = f(3))":
+     *   the two calls, W1 =: B.24B for the first result, then W STZ B.30B;
+     *   W COMP2 B.24B,W1; line 77, "sb(2, f(n) < m)": the call, then W STZ B.24B;
+     *   W1 COMP m; line 78 (no call: W STZ B.24B; W COMP2 n,m). First met in the
+     *   corpus program CHATTST. Until round eight the STZ was written first.
+     *   An operand that is an OPERATION without a call is the same: tests/oracle/be
+     *   NS01 line 18, "b = a + 1" as a statement: W2 := a; W2 + 1B; W STZ B.24B;
+     *   W COMP2 b,W2 (measured 2026-10-14; until then the STZ stood in front of it).
+     * Limit: one relation (IRX_REL) with a call or an arithmetic operation in an
+     *   operand. An element with a worked-out index, a set membership and the other
+     *   BOOLEAN forms keep the STZ in front (not measured).
+     */
+    label_state over;
+    char skip[24];
+    int t;
+    memset(&over, 0, sizeof over);
+    snprintf(skip, sizeof skip, "M%d", own_label(em));
+    if (e->kind == IRX_REL &&
+        (!(plain_expr(e->a) && plain_expr(e->b)) || rel_operation(e->a) || rel_operation(e->b)))
+    {
+        rm->want_stz = 1;
+        val_jump(em, e, skip, &over, 0);
+        t = rm->stz_temp;
+    }
+    else
+    {
+        t = temp_take(em, 4);
+        out(em, "        w stz b.%d\n", t);
+        val_jump(em, e, skip, &over, 0);
+    }
+    out(em, "        w set1 b.%d\n", t);
+    out(em, "%s:\n", skip);
+    label_define(em, &over);
+    memset(res ? res : &a, 0, sizeof a);
+    if (res)
+    {
+        res->kind = V_MEM;
+        res->size = 4;
+        /* the word of a relation is NOT given back inside its statement (BE22 line 69:
+         * the third relation of "i IN (1, 5, 9)" takes a new word, B.24B) */
+        res->temp = -1;
+        res->leaf = NULL;
+        /* In the real compiler's tree this word keeps the left operand of the
+         * relation at offset E (GENRLOP 08018E16-08018E2B writes only kind, symbol
+         * and type), so it counts as an operand "with a base": it is MOVEd into a
+         * data-element (GEN14 line 7) but goes through a register into a parameter
+         * slot (BE07 line 91: W2 := B.24B:S; W2 =: R.44B:S). See can_move. */
+        res->based = 1;
+        snprintf(res->text, sizeof res->text, "b.%d", t);
+    }
+    else
+    {
+        temp_free(em, t);
+    }
+    return;
+}
+
+/* The kinds of eval_node that are leaves, places, addresses, calls and stores.
+ * Returns 1 when the value is in *res, 0 when the kind is not written here. */
+static int eval_node_leaf(emitter *em, const ir_expr *e, value *res)
+{
+    struct regmem *rm = rm_of(em);
+    char sa[96];
+    int r;
+
     switch (e->kind)
     {
     case IRX_CONST:
-        if (e->shape == 1 && e->size == 1)
-        {
-            /* "ABS set": a byte load into a register, not a constant in the instruction
-             * (ir.h, IRX_CONST shape 1; probe BE21 line 70: BY2 := 7B; W2 =: i). The
-             * register is the next one GIREG gives and the value is a narrow part result
-             * like a byte read from memory. */
-            char rn1[16];
-            r = giveout(em);
-            /* A number over 127 does not fit the signed byte the constant is typed in, so
-             * the real compiler writes it as a halfword literal (BE22 line 66: ABS of a
-             * set of 128 bits is BY2 := CE 00 80). nd500-as wrote CD 80 for it whatever
-             * suffix the text had, until 2026-10-14; since then an explicit ":h" on a
-             * constant stands (pcc-nd500, src/nd500-as/optable.c, decide_operand;
-             * BUGS.md C16), so the suffix is written here. Measured for 128 only; the
-             * other values from 128 to 255 follow the same reason (they do not fit the
-             * signed byte) and were not run on the real compiler. */
-            if (e->value > 127 && e->value <= 255)
-            {
-                out(em, "        %s := $%" PRId64 ":h\n", regname(1, r, rn1, sizeof rn1),
-                    (int64_t)e->value);
-            }
-            else
-            {
-                out(em, "        %s := $%" PRId64 "\n", regname(1, r, rn1, sizeof rn1),
-                    (int64_t)e->value);
-            }
-            rm->zext[r] = 1;
-            take(em, res, r, 1);
-            return;
-        }
-        val_const(res, (int64_t)e->value);
-        res->lit = e->literal;
-        return;
+        eval_const(em, e, res);
+        return 1;
     case IRX_COPY:
         if (val_copy(em, e)) /* a record into a record: BY BMOVE */
         {
-            return;
+            return 1;
         }
-        break;
+        return 0;
     case IRX_INCR:
     case IRX_DECR:
-        if (e->b->kind == IRX_BITFIELD)
-        {
-            packed_incr(em, e, 1, res); /* packed.inc: GETBF, + 1B, PUTBF */
-            return;
-        }
-        if (e->b->in_packed_rec && e->b->size < 4)
-        {
-            val_packed_incr(em, e, res); /* the register is the value */
-            return;
-        }
-        if ((e->b->kind == IRX_VAR || e->b->kind == IRX_LOCAL) && e->b->shape == 0)
-        {
-            val_incr_plain(em, e, res); /* a plain data-element, the value is used */
-            return;
-        }
-        break;
+        return eval_incr(em, e, res);
     case IRX_VAR:
     case IRX_LOCAL:
-        if (e->kind == IRX_VAR && e->shape == 1)
-        {
-            val_place(em, res, e); /* a component of a module record: through R */
-            return;
-        }
-        if (e->kind == IRX_LOCAL && e->shape == 2)
-        {
-            /* MININDEX / MAXINDEX of an array parameter: the word of the descriptor is
-             * brought into a register where it is read and is a part result from then
-             * on (GINDEX 08019362: Wn := word, entry := the node; probe GEN35 line 7:
-             * W1 := B.30B:S; W1 =: B.44B:S for the start value MININDEX(v,1)) */
-            r = giveout(em);
-            out(em, "        %s := b.%" PRId64 "\n", regname(size, r, rn, sizeof rn),
-                (int64_t)e->value);
-            rm->zext[r] = size;
-            take(em, res, r, size);
-            return;
-        }
-        val_leaf(res, e);
-        res->based = e->shape == 1; /* a component of a record in the frame */
-        return;
+        eval_var(em, e, res);
+        return 1;
     case IRX_ELEM:
     case IRX_AT:
         val_place(em, res, e); /* see "places that need a register" */
-        return;
+        return 1;
     case IRX_BITFIELD:
     case IRX_BITELEM:
         packed_value(em, e, res); /* packed.inc */
-        return;
+        return 1;
     case IRX_ADDR:
         /* An address (addr_load below has the rules and the probes). Here it is
          * wanted as a value at once - an operand of an operation; a store, a
@@ -4280,11 +4881,11 @@ static void eval_node(emitter *em, const ir_expr *e, value *res)
          * not name are the old code's. */
         if (!addr_known(e))
         {
-            break;
+            return 0;
         }
         addr_lazy(em, e, res);
         load_value(em, res, 0);
-        return;
+        return 1;
     case IRX_ADDR_RTN:
         /* "ADDR routine": the entry address into the register GIREG gives (BE19 line 60,
          * "ADDR p =: rp": W2 := address of p; W2 =: rp - W1 held the stamp of the call
@@ -4293,374 +4894,108 @@ static void eval_node(emitter *em, const ir_expr *e, value *res)
         out(em, "        w%d := $%s\n", r - E_W1 + 1, routine_name(em, e->callee, sa, sizeof sa));
         rm->zext[r] = 4;
         take(em, res, r, 4);
-        return;
+        return 1;
     case IRX_NEW:
-        /*
-         * NEW: THE ADDRESS IS PUT INTO A WORD OF THE FRAME RIGHT BEHIND THE CALL
-         *
-         * Rule: the size goes into W1 (a number of bytes that is worked out, or the size
-         *   of the type as a constant: W1 := 10B; with IN array the descriptor of the
-         *   array is copied into the parameter block first: R := B.10B; BY BMOVE
-         *   descriptor,R.24B,14B), then CALL #DEMAND / #NEW and the error exit. The
-         *   address that comes back in W1 is NOT used from the register: it is stored
-         *   into a word of the frame at once (W1 =: B.24B) and the register forgotten,
-         *   and the store that follows moves it from there (W MOVE B.24B,q).
-         * Why: PLANC-500 G writes that. The old code left the address in W1 and stored it
-         *   from there.
-         * Evidence: tests/oracle/be BE19 lines 66 and 70 ("NEW node IN heap =: q": ..
-         *   W1 := 10B; CALL #NEW; IF K RET; W1 =: B.24B; W MOVE B.24B,q) and BE20 line
-         *   42 (CALL #DEMAND; IF K RET; W1 =: B.24B; W1 := lowest index; ..).
-         * Limit: the size is a plain value (plain_expr) - a size with a call in it is
-         *   not measured and stays the old code's (it is not given to this routine).
-         */
-        if (e->b && !plain_expr(e->b))
+        return eval_new(em, e, res);
+    case IRX_STORE:
+        if (e->b->kind == IRX_BIT)
         {
-            break;
+            return 0; /* INSERT / REMOVE on a set: the old code */
         }
-        if (e->b && e->b->kind == IRX_MUL && e->b->a->kind == IRX_CONST &&
-            e->b->b->kind == IRX_CONST)
+        val_store(em, e, res);
+        return 1;
+    case IRX_IO_VALUE:
+        /* the value of OUTPUT or INPUT: the statement is written here and its value is
+         * W1 (ir.h; tests/oracle/be SU02, IN01, IN02 - CALL #UTI4; IF K RET; W1 =: n) */
+        if (!val_output(em, e->io))
         {
-            /* NEW of an array whose bounds are constants: the count of members times the
-             * size of one is NOT multiplied at compile time - W1 := count; W1 * size - and
-             * it is written in W1 itself, whatever the stamps are (probe BE20 line 42:
-             * W1 := 3B; W1 * 4B, where the stamps say W2). */
-            val_const(&a, (int64_t)e->b->a->value);
-            load_value(em, &a, E_W1);
-            consume(em, &a);
-            out(em, "        w1 * $%" PRId64 "\n", (int64_t)e->b->b->value);
-            forget(rm, E_W1);
-            rm->stamp[E_W1] = em->pos;
+            return 0;
         }
-        else if (e->b)
-        {
-            eval(em, e->b, &a);
-            load_value(em, &a, E_W1);
-            consume(em, &a);
-        }
-        else
-        {
-            if (e->a)
-            {
-                out(em, "        r := b.8\n");
-                forget(rm, E_R);
-                gen_descriptor(em, e->a, "r", 20);
-            }
-            val_const(&a, (int64_t)e->value);
-            load_value(em, &a, E_W1);
-            consume(em, &a);
-        }
-        call_clobber(em);
-        out(em, "        call ndlib_%s,$0\n", e->b ? "DEMAND" : e->a ? "NEW" : "DEMAND");
-        call_done(em);
-        /*
-         * NEW AND DISPOSE DO NOT CALL THE HANDLER IN FORCE
-         *
-         * Rule: behind CALL #NEW, CALL #DEMAND and CALL #DISPOSE stands IF K RET, also
-         *   inside the reach of ON ROUTINEERROR, where every other call - a routine of
-         *   the program, OUTPUT - is followed by IF -K GO; CALL handler.
-         * Why: PLANC-500 G writes that. So a NEW that finds no room gives NIL and the
-         *   program goes on (the tutorial program T1207 counts on it: it makes records
-         *   until NEW gives NIL, and its handler never runs).
-         * Evidence: tests/oracle/be ND01 (a handler in force): "NEW node IN heap" CALL
-         *   #NEW; IF K RET - "NEW node" and "NEW INTEGER ARRAY (0:3)" CALL #DEMAND;
-         *   IF K RET - "DISPOSE q" CALL #DISPOSE; IF K RET - and beside them "f(3) =: n"
-         *   and OUTPUT with IF -K GO; CALL handler. tests/tutorial/ch12/T1207, listing
-         *   line 19. Until 2026-10-13 ours called the handler here, and T1207 printed
-         *   the handler's text for ever.
-         * Limit: in a routine declared inside a routine (leave_slot) the form behind
-         *   NEW was not measured and stays as it was.
-         */
-        after_call(em, 0, e->leave_slot);
         take(em, res, E_W1, 4);
-        savrg(em, E_W1);
-        return;
-    case IRX_ADD:
-        /*
-         * "x + 0" WRITES NO ADD
-         *
-         * Rule: an add whose RIGHT operand is the constant 0 (written so, or worked out
-         *   from constants: "a + (3 - 3)") is not written; its value is the left operand.
-         *   When that is a data-element, a store of it still goes through a register.
-         * Why / evidence: PLANC-500 G. Probes KF01 line 53 "a + 0 =: w" and KF07 line 35
-         *   "a + (3 - 3) =: w": W2 := a; W2 =: w (no add, and not W MOVE a,w); KF09 line
-         *   19 "h1 + (3 - 3) =: w": H WCONV h1,W2; W2 =: w (the conversion reads h1
-         *   itself). "0 + a" is W2 := 0B; W2 + a, "a - 0" is W2 - 0B, "a * 1", "a OR 0",
-         *   "0 * a" are all written (KF01 lines 55-59, KF07 lines 27-31): only this one
-         *   form is left out.
-         * Where it disappears (round four, byte-differences.md 10.5): in ASSM,
-         *   0801B276-0801B28C - an add whose operand is the constant 0 writes nothing.
-         *   GADD (08016660) has no test of its own, so the LEFT operand is brought into
-         *   a register as for every add, and the register then holds the add's result,
-         *   a part result: "IF a + 0 < b" is W2 := a; W2 COMP b, "p(a + 0)" is
-         *   W2 := a; R := B.10B; W2 =: R.24B, "ia(a + 0) =: w" is W2 := a;
-         *   W MOVE ia(W2),w (probe NW02 lines 19 to 21). Until round eight ours kept a
-         *   as storage in a compare (the `noplain` mark of round three covered the
-         *   store and the conversion only).
-         * Limit: leaving an add of 0 out cannot change what a program computes. An add
-         *   of 0 to a value of one or two bytes does not come here: the front end
-         *   makes it a word add (src/fe/lower.c, binary; probe NW03).
-         */
-        if (e->b->kind == IRX_CONST && e->b->value == 0)
+        return 1;
+    case IRX_CALL:
+        if (std_call_plain(e))
         {
-            eval(em, e->a, res);
-            if (res->kind != V_CONST)
-            {
-                r = load_value(em, res, 0);
-                take(em, res, r, size);
-            }
-            return;
+            val_std_call(em, e, res);
+            return 1;
         }
-        val_binary(em, e, "+", 1, res);
-        return;
+        if (!call_is_plain(e))
+        {
+            return 0;
+        }
+        val_call(em, e, res);
+        return 1;
+    case IRX_CHANGE:
+        return eval_change(em, e, res);
+    default:
+        return 0;
+    }
+}
+
+/* The kinds of eval_node that are operations on values: arithmetic, logic, shifts and
+ * conversions. Returns 1 when the value is in *res, 0 when the kind is not written here. */
+static int eval_node_arith(emitter *em, const ir_expr *e, value *res)
+{
+    value a;
+    int r;
+    int size = (int)e->size;
+
+    switch (e->kind)
+    {
+    case IRX_ADD:
+        eval_add(em, e, res);
+        return 1;
     case IRX_SUB:
         val_binary(em, e, "-", 0, res);
-        return;
+        return 1;
     case IRX_MUL:
         val_binary(em, e, "*", e->shape != 1, res); /* shape 1: ir.h, IRX_MUL */
-        return;
+        return 1;
     case IRX_AND:
         val_binary(em, e, "and", 1, res);
-        return;
+        return 1;
     case IRX_OR:
         val_binary(em, e, "or", 1, res);
-        return;
+        return 1;
     case IRX_XOR:
         val_binary(em, e, "xor", 1, res);
-        return;
+        return 1;
     case IRX_DIV:
         if (e->no_sign)
         {
             val_udiv(em, e, res);
-            return;
+            return 1;
         }
         val_binary(em, e, "/", 0, res);
-        return;
+        return 1;
     case IRX_NEG:
         val_unary(em, e, "neg", 0, res);
-        return; /* CP 4.2 */
+        return 1; /* CP 4.2 */
     case IRX_ABS:
         val_unary(em, e, "abs", 0, res);
-        return;
+        return 1;
     case IRX_INV:
         val_unary(em, e, "inv", 0, res);
-        return;
+        return 1;
     case IRX_BNOT:
         val_unary(em, e, "inv", 1, res);
-        return;
+        return 1;
     case IRX_MOD:
     case IRX_POW:
-        /* Xn DIV4 a,b,Xq: the remainder to register n, a / b to register q (ND5 6311-6330);
-         * Xn IXI base,exponent (CP 4.2 lines 10 and 12). The register of the result is
-         * given out first, then the one for the quotient (probe GEN11 lines 12 and 34:
-         * W1 DIV4 a,b,W3 and W2 DIV4 a,5B,W4). */
-        if (e->kind == IRX_MOD && e->no_sign)
-        {
-            val_udiv(em, e, res);
-            return;
-        }
-        val_operand(em, e->a, size, &a);
-        val_operand(em, e->b, size, &b);
-        r = giveout(em);
-        q = 0;
-        if (e->kind == IRX_MOD)
-        {
-            rm->busy[r] = 1;
-            q = giveout(em);
-            rm->busy[r] = 0;
-        }
-        src_text(em, &a, sa, sizeof sa);
-        src_text(em, &b, sb, sizeof sb);
-        if (e->kind == IRX_MOD)
-        {
-            out(em, "        %s div4 %s,%s,r%d\n", regname(size, r, rn, sizeof rn), sa, sb,
-                q - E_W1 + 1);
-        }
-        else
-        {
-            out(em, "        %s ixi %s,%s\n", regname(size, r, rn, sizeof rn), sa, sb);
-        }
-        consume(em, &a);
-        consume(em, &b);
-        /*
-         * AFTER A NARROW DIV4 THE REST OF THE REMAINDER'S REGISTER IS ZERO
-         *
-         * Rule: after "BYn DIV4" / "Hn DIV4" register n is zero above the one or two
-         *   bytes of the remainder, so the remainder is used as the whole register with
-         *   no "Wn AND mask" behind it. Nothing is assumed for IXI (not looked up).
-         * Why: PLANC-500 G uses the whole register (tests/oracle/be BE36 line 44: H3 DIV4
-         *   and then W3 as it stands). Whether that is right is a fact about the machine,
-         *   and the emulator is not the authority for it. The authority, read in round
-         *   five (docs/be-nd500/byte-differences.md 11.3 has the lines):
-         *   - the ND-500 Reference Manual ND-05.009.4, 7.4 "Data in registers": "When
-         *     using the integer registers for BIt, BYte and Halfword, the unused upper
-         *     part of the register is always zero-filled rather than sign-extended when
-         *     data is loaded to the register"; its DIV4 section (11.14) says only "The
-         *     remainder is stored in the specified register";
-         *   - the ND-5000 microcode MICRO-5800-B30 (the ND5000UC repository): DIV4BY
-         *     002553 and DIV4HW 002557 end in DIV4_COMM, whose last word 027500 writes
-         *     the remainder to the register with "ALU,XOR TYP,DR .. D,ALU,REG37" - one
-         *     pass through the ALU with the type of the instruction, the same form the
-         *     load LOADT 000206 writes its register with ("ALU,A TYP,DR .. D,ALU,REG37"),
-         *     and the load is the case the manual gives as zero-filled;
-         *   - the ND-5000 Microprogram Guide ND-05.022.1, 5.5: a BY/HW result that is
-         *     sent back to an operand "must first pass through the ALU, with a proper
-         *     type specification, to cut it down".
-         * Limit: no sentence says "DIV4 clears the upper part" in so many words; it
-         *   follows from the remainder being written by the same typed word as a load.
-         *   The older ND-500 microcode (CONT-STORE-10611, word 001375) writes it in one
-         *   typed pass too, but no ND-500 document was found that says what that
-         *   hardware puts above the type width.
-         */
-        rm->zext[r] = e->kind == IRX_MOD ? size : 4;
-        take(em, res, r, size);
-        return;
+        eval_mod_pow(em, e, res);
+        return 1;
     case IRX_SHIFT:
-    {
-        /*
-         * SHIFT: X SHA Xn,count / X SHL Xn,count (CP 4.2 lines 13-15)
-         *
-         * Rule:
-         *   1. Value and count are worked out in the order written, as the operands of
-         *      every operation: what needs code is written at once, a constant or a
-         *      data-element writes nothing yet.
-         *   2. A count that is NARROWER than the value is first made as wide as the
-         *      value, like the narrower operand of any operation: by sign with
-         *      X YCONV count,Wn, a count that is never negative with a narrow load
-         *      (BYn := count). That is code, so it stands in front of the load of a
-         *      value that is a data-element.
-         *   3. The value is loaded (a constant in the size of the shift, written with
-         *      sign: BY1 := -6B for 250).
-         *   4. The count: a data-element of ONE byte that no register holds stands in
-         *      the instruction (BY SHA BY2,b2); a register that holds the count is
-         *      named by its low byte; everything else - a wider data-element, an
-         *      element - is loaded in its own size into a register of its own and
-         *      stays known there (GEN11 line 13: W2 := a; W4 := b; W SHA W2,BY4 - and
-         *      line 20 finds b in W4).
-         * Why: PLANC-500 G writes that. The count operand of the instruction is a
-         *   byte (ND5 5124, 5169), so only a byte can stand there as storage. Until
-         *   round eight ours loaded every count in its own size and worked a count
-         *   that is an operation out in front of the value's conversion.
-         * Evidence: tests/oracle/be BE37 - line 33 "b1 SHIFT b2" (BY2 := b1;
-         *   BY SHA BY2,b2), 29 "h1 SHIFT h2" (H2 := h1; H3 := h2; H SHA H2,BY3), 31
-         *   "h1 SHIFT b2" (BY HCONV b2,H2; H3 := h1; H SHA H3,BY2), 35 and 37 (W), 45
-         *   "v1 SHIFT u2" (BY2 := u2; H3 := v1; H SHL H3,BY2), 59 "h1 SHIFT (n + 7)"
-         *   (H WCONV h1,W2; W3 := n; W3 + 7B; W SHA W2,BY3), 61 "h1 SHIFT (b2 + 8)"
-         *   (BY2 := b2; BY2 + 10B; BY HCONV BY2,H3; H4 := h1; H SHA H4,BY3); BE38 lines
-         *   69 to 79 (a constant value: BY2 := 1B; BY SHA BY2,u2); SH01 - line 29
-         *   "250 SHIFT u2" (BY1 := -6B), 33 "b1 SHIFT ba(n)" (BY2 := b1; W4 := n;
-         *   BY3 := ba(W4); BY SHA BY2,BY3: an element is loaded), 35 "a SHIFT ba(n)"
-         *   (W3 := n; BY WCONV ba(W3),W2; W4 := a), 42 and 45 (a count a register
-         *   holds), 47, 49, and routine "loc" (a local count, a parameter count).
-         * Limit: GSHIFT of PLANC-500 G was not read; the rule is what those listings
-         *   show. A count wider than the value does not come here: the front end has
-         *   widened the value (ir.h, IRX_SHIFT).
-         */
-        const char *op = e->no_sign ? "shl" : "sha";
-        if (e->b->kind == IRX_CONST)
-        {
-            val_operand(em, e->a, size, &a);
-            r = load_value(em, &a, 0);
-            out(em, "        %s %s r%d,$%" PRId64 "\n", ty(size), op, r - E_W1 + 1,
-                (int64_t)e->b->value);
-        }
-        else
-        {
-            ir_expr wide;
-            val_operand(em, e->a, size, &a); /* 1 */
-            if ((int)e->b->size < size)
-            { /* 2 */
-                memset(&wide, 0, sizeof wide);
-                wide.kind = IRX_WIDEN;
-                wide.size = (uint8_t)size;
-                wide.a = e->b;
-                eval(em, &wide, &b);
-            }
-            else
-            {
-                eval(em, e->b, &b);
-            }
-            narrow_const(&a, size); /* 3 */
-            r = load_value(em, &a, 0);
-            if (b.kind == V_MEM && b.leaf && b.size == 1 && !in_register(em, &b))
-            {
-                out(em, "        %s %s r%d,%s\n", ty(size), op, r - E_W1 + 1, /* 4 */
-                    src_text(em, &b, sb, sizeof sb));
-            }
-            else
-            {
-                rm->busy[r] = 1;
-                q = load_value(em, &b, 0);
-                rm->busy[r] = 0;
-                out(em, "        %s %s r%d,r%d\n", ty(size), op, r - E_W1 + 1, q - E_W1 + 1);
-            }
-            consume(em, &b);
-        }
-        if (size > rm->zext[r])
-        {
-            rm->zext[r] = size;
-        }
-        take(em, res, r, size);
-        return;
-    }
+        eval_shift(em, e, res);
+        return 1;
     case IRX_WIDEN:
-        if (e->a->kind == IRX_STORE && e->a->b->kind == IRX_BIT)
-        {
-            break; /* the old code has a form of its own for this */
-        }
-        eval(em, e->a, &a);
-        if (a.kind == V_CONST)
-        {
-            *res = a;
-            return;
-        }
-        if (a.size == size)
-        {
-            /* to the same size: CONVERT of an enumeration value, a load into a register
-             * (src/fe/lower.c; tests/oracle/be CV01: W1 := d; W1 =: n) */
-            r = load_value(em, &a, 0);
-            take(em, res, r, size);
-            return;
-        }
-        if (e->a->nonneg)
-        {
-            /* never negative: the narrow value is used as the whole register (CP 4.4,
-             * probe GEN31: BY1 := u1; W1 =: w) - when the rest of the register is zero */
-            int from = a.size;
-            r = load_value(em, &a, 0);
-            make_clean(em, r, from);
-            take(em, res, r, size);
-            return;
-        }
-        /* by sign: X WCONV source,Wn into a register of its own (CP 4.4, GEN13 lines 11,
-         * 18 and 19: H WCONV h1,W3; BY HCONV BY2,H4; H WCONV H4,W1) */
-        r = giveout(em);
-        if (a.kind == V_MEM &&
-            ((a.place && a.place->in_packed_rec) ||
-             (a.leaf && a.leaf->kind == IRX_LOCAL && a.size == 2 && (a.leaf->value & 1))))
-        {
-            /* a narrow component of a RECORD PACKED, or a halfword at an ODD place of the frame
-             * (probe BE11 line 39: H1 := B.63B; H WCONV H1,W4), is loaded first and converted from
-             * the register (ir.h, in_packed_rec; BE11: H1 := B.63B; H WCONV H1,W4): the
-             * register of the result is given out first, the load takes the next one */
-            int r0;
-            rm->busy[r] = 1;
-            r0 = load_value(em, &a, 0);
-            rm->busy[r] = 0;
-            take(em, &a, r0, a.size);
-        }
-        src_text(em, &a, sa, sizeof sa);
-        out(em, "        %s %sconv %s,r%d\n", ty(a.size), ty(size), sa, r - E_W1 + 1);
-        consume(em, &a);
-        rm->zext[r] = 4;
-        take(em, res, r, size);
-        return;
+        return eval_widen(em, e, res);
     case IRX_NARROW:
         /* the low part of the register is the value (BE23: W2 := w, BY2 =: b1) */
         eval(em, e->a, &a);
         if (a.kind == V_CONST)
         {
             *res = a;
-            return;
+            return 1;
         }
         r = load_value(em, &a, 0);
         if (e->nonneg)
@@ -4668,238 +5003,41 @@ static void eval_node(emitter *em, const ir_expr *e, value *res)
             make_clean(em, r, size);
         }
         take(em, res, r, size);
-        return;
-    case IRX_STORE:
-        if (e->b->kind == IRX_BIT)
-        {
-            break; /* INSERT / REMOVE on a set: the old code */
-        }
-        val_store(em, e, res);
-        return;
-    case IRX_IO_VALUE:
-        /* the value of OUTPUT or INPUT: the statement is written here and its value is
-         * W1 (ir.h; tests/oracle/be SU02, IN01, IN02 - CALL #UTI4; IF K RET; W1 =: n) */
-        if (!val_output(em, e->io))
-        {
-            break;
-        }
-        take(em, res, E_W1, 4);
-        return;
-    case IRX_CALL:
-        if (std_call_plain(e))
-        {
-            val_std_call(em, e, res);
-            return;
-        }
-        if (!call_is_plain(e))
-        {
-            break;
-        }
-        val_call(em, e, res);
-        return;
-    case IRX_CHANGE:
-        if (e->b->kind == IRX_BITFIELD)
-        {
-            packed_change(em, e, res); /* packed.inc: GETBF, PUTBF */
-            return;
-        }
-        /*
-         * "value :=: place" (X SWAP place,Xn - CP 4.2)
-         *
-         * Rule: the value is brought into a register like any operand (GIREG picks it),
-         *   X SWAP place,Xn is written, and the register then holds what the place held -
-         *   a part result. The place is written: it is forgotten everywhere.
-         * Why / evidence: probes GEN10 line 29 "a :=: b" (W2 := a; W SWAP b,W2 - W1 had
-         *   the newer stamp), EXP01 line 18 and LEX42 line 21 (W2 := i; W SWAP j,W2;
-         *   W2 =: i), GEN13 (H SWAP h2,H1). The old code always used register 1.
-         * Limit: only a place that needs no register (a data-element); GSWAP 08016506
-         *   was not read. A value that the tables say is in a register is used from
-         *   there, and that register no longer holds the data-element afterwards.
-         */
-        /*
-         * THE SAME ON A PLACE THAT NEEDS A REGISTER (round ten)
-         *
-         * Rule: the value is loaded first - with its own index, when it is an element -
-         *   and then the operand of the place is put together, its index in the next
-         *   register: Wv := value; Wi := index; X SWAP place(Wi),Wv.
-         * Why / evidence: PLANC-500 G, tests/oracle/be BE10 line 82, "ia(1) :=: ia(5)":
-         *   W3 := 1B; W2 := ia(W3); W4 := 5B; W SWAP ia(W4),W2 (W2 is given out for the
-         *   value before its index is loaded, as for every load of an element). The old
-         *   code wrote it in registers 1 and 2.
-         * Limit: measured with constant indexes. An index of the place that is an
-         *   operation is worked out behind the load of the value here (the order
-         *   written); no listing shows that case. A component of some bits as the place
-         *   is still the old code's.
-         */
-        {
-            const ir_expr *pl = elem_form(e->b); /* ir.h, shape 3 on IRX_AT */
-            if (!is_place(pl))
-            {
-                value *din;
-                int was;
-                if (packed_is(pl) || !(pl->kind == IRX_ELEM || pl->kind == IRX_AT ||
-                                       (pl->kind == IRX_VAR && pl->shape == 1)))
-                {
-                    break;
-                }
-                val_operand(em, e->a, (int)pl->size, &a);
-                r = load_value(em, &a, 0);
-                was = rm->busy[r];
-                rm->busy[r] = 1;
-                din = place_inner(em, pl);
-                asm_place(em, pl, din, sa, sizeof sa);
-                rm->busy[r] = was;
-                out(em, "        %s swap %s,r%d\n", ty((int)pl->size), sa, r - E_W1 + 1);
-                store_note(em, pl);
-                rm->zext[r] = 4;
-                take(em, res, r, (int)pl->size);
-                return;
-            }
-        }
-        val_operand(em, e->a, (int)e->b->size, &a);
-        r = load_value(em, &a, 0);
-        out(em, "        %s swap %s,r%d\n", ty((int)e->b->size), operand(e->b, sa, sizeof sa),
-            r - E_W1 + 1);
-        write_note(em, e->b);
-        rm->zext[r] = 4;
-        take(em, res, r, (int)e->b->size);
-        return;
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+/* The kinds of eval_node that make a word of the frame from a relation. Returns 1 when
+ * the value is in *res, 0 when the kind is not written here. */
+static int eval_node_rel(emitter *em, const ir_expr *e, value *res)
+{
+    switch (e->kind)
+    {
     case IRX_TEXTREL:
-    {
-        /* two BYTES compared as a whole, as a value (val_textrel); the value is the word
-         * of the frame, as for a set relation below */
-        int t = temp_take(em, 4);
-        val_textrel(em, e, t);
-        memset(res ? res : &a, 0, sizeof a);
-        if (res)
-        {
-            res->kind = V_MEM;
-            res->size = 4;
-            res->temp = t;
-            res->leaf = NULL;
-            res->based = 1;
-            snprintf(res->text, sizeof res->text, "b.%d", t);
-        }
-        else
-        {
-            temp_free(em, t);
-        }
-        return;
-    }
+        eval_textrel_value(em, e, res);
+        return 1;
     case IRX_SETREL:
-    {
-        /* a relation between two sets as a value: the word of the frame is taken first,
-         * then the loop (setrel_code); the value is that word, as for IRX_REL below */
-        int t = temp_take(em, 4);
-        setrel_code(em, e, t, NULL, NULL, 0);
-        memset(res ? res : &a, 0, sizeof a);
-        if (res)
-        {
-            res->kind = V_MEM;
-            res->size = 4;
-            res->temp = t;
-            res->leaf = NULL;
-            res->based = 1; /* as a relation: see IRX_REL */
-            snprintf(res->text, sizeof res->text, "b.%d", t);
-        }
-        else
-        {
-            temp_free(em, t);
-        }
-        return;
-    }
+        eval_setrel_value(em, e, res);
+        return 1;
     case IRX_BIT: /* "member IN set" as a value: the same word of the frame, with
                            BI TEST for the compare (tests/oracle/dcl DCL38 line 17;
                            tests/oracle/be BE21 lines 41 and 83) */
     case IRX_REL:
-    {
-        /*
-         * A RELATION AS A VALUE
-         *
-         * Rule: a word of the frame is set to 0, the relation jumps over "set it to 1"
-         *   when it does not hold, and the word is the value - storage, not a register:
-         *       W STZ B.t; compare; IF not-rel GO over; W SET1 B.t; over:
-         * Why: PLANC-500 G writes that, and uses the word as a plain operand afterwards
-         *   ("a = b =: f" ends with W MOVE B.24B:S,f; "x > 0 RETURN" with
-         *   W1 := B.34B:S). The old code loaded the word into W1 at once, so the store
-         *   was W1 =: f and a later use found the value in W1 where the real program
-         *   reads memory.
-         * Evidence: probe GEN14 lines 7-15 (every relation, W MOVE B.24B:S,f behind
-         *   each), GEN31 line 23, BE07 line 13 (the RETURN).
-         * Limit: the word is the lowest free temporary of the statement, as for a part
-         *   result (temp_take). Whether the real compiler's STZ and SET1 here go through
-         *   its store routine (and so change "last stored with 0 / 1") was not read; here
-         *   they change nothing in the tables, which keeps everything that was known true.
-         *   A set membership as a value is still the old code's.
-         */
-        /*
-         * THE X STZ OF A RELATION THAT IS A VALUE STANDS BEHIND THE CODE OF ITS OPERANDS
-         *
-         * Rule: operands of the relation that need code (a call, an operation) are
-         *   worked out first; then the word of the frame is taken and W STZ is written;
-         *   then the compare.
-         * Why: PLANC-500 G - GENRLOP writes the STZ at its start (080181BD), and the tree
-         *   walker has worked out the operations inside the operands before it calls
-         *   GENRLOP. So a part result that waits over a call inside the relation has the
-         *   lower word and the relation's word lies behind it.
-         * Evidence: tests/oracle/be CO01 routine "relp" - line 76, "sb(1, f(2) = f(3))":
-         *   the two calls, W1 =: B.24B for the first result, then W STZ B.30B;
-         *   W COMP2 B.24B,W1; line 77, "sb(2, f(n) < m)": the call, then W STZ B.24B;
-         *   W1 COMP m; line 78 (no call: W STZ B.24B; W COMP2 n,m). First met in the
-         *   corpus program CHATTST. Until round eight the STZ was written first.
-         *   An operand that is an OPERATION without a call is the same: tests/oracle/be
-         *   NS01 line 18, "b = a + 1" as a statement: W2 := a; W2 + 1B; W STZ B.24B;
-         *   W COMP2 b,W2 (measured 2026-10-14; until then the STZ stood in front of it).
-         * Limit: one relation (IRX_REL) with a call or an arithmetic operation in an
-         *   operand. An element with a worked-out index, a set membership and the other
-         *   BOOLEAN forms keep the STZ in front (not measured).
-         */
-        label_state over;
-        char skip[24];
-        int t;
-        memset(&over, 0, sizeof over);
-        snprintf(skip, sizeof skip, "M%d", own_label(em));
-        if (e->kind == IRX_REL &&
-            (!(plain_expr(e->a) && plain_expr(e->b)) || rel_operation(e->a) || rel_operation(e->b)))
-        {
-            rm->want_stz = 1;
-            val_jump(em, e, skip, &over, 0);
-            t = rm->stz_temp;
-        }
-        else
-        {
-            t = temp_take(em, 4);
-            out(em, "        w stz b.%d\n", t);
-            val_jump(em, e, skip, &over, 0);
-        }
-        out(em, "        w set1 b.%d\n", t);
-        out(em, "%s:\n", skip);
-        label_define(em, &over);
-        memset(res ? res : &a, 0, sizeof a);
-        if (res)
-        {
-            res->kind = V_MEM;
-            res->size = 4;
-            /* the word of a relation is NOT given back inside its statement (BE22 line 69:
-             * the third relation of "i IN (1, 5, 9)" takes a new word, B.24B) */
-            res->temp = -1;
-            res->leaf = NULL;
-            /* In the real compiler's tree this word keeps the left operand of the
-             * relation at offset E (GENRLOP 08018E16-08018E2B writes only kind, symbol
-             * and type), so it counts as an operand "with a base": it is MOVEd into a
-             * data-element (GEN14 line 7) but goes through a register into a parameter
-             * slot (BE07 line 91: W2 := B.24B:S; W2 =: R.44B:S). See can_move. */
-            res->based = 1;
-            snprintf(res->text, sizeof res->text, "b.%d", t);
-        }
-        else
-        {
-            temp_free(em, t);
-        }
-        return;
-    }
+        eval_rel_value(em, e, res);
+        return 1;
     default:
-        break;
+        return 0;
+    }
+}
+
+static void eval_node(emitter *em, const ir_expr *e, value *res)
+{
+    e = elem_form(e); /* ir.h, shape 3 on IRX_AT */
+    if (eval_node_leaf(em, e, res) || eval_node_arith(em, e, res) || eval_node_rel(em, e, res))
+    {
+        return;
     }
     /*
      * AN EXPRESSION THE REGISTER MEMORY DOES NOT WRITE STOPS THE COMPILE
