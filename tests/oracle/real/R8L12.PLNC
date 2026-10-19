@@ -1,0 +1,21 @@
+MODULE r8l12
+INTEGER ARRAY : stack(0:300)
+REAL8 : a, b, c
+INTEGER : n, m
+PROGRAM : main
+INISTACK stack
+7 CONVERT REAL8 =: a
+2 CONVERT REAL8 =: b
+a / b =: c
+OUTPUT(1,'F8.3',c) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',a) ; OUTPUT(1,'A','$')
+OUTPUT(1,'E14.6',a + b) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F10.2',-a) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F6.2',ABS(a - b * c)) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',n CONVERT REAL8) =: m
+a CONVERT INTEGER =: n
+OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+IF a > b THEN OUTPUT(1,'F4.1',a) ENDIF
+OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

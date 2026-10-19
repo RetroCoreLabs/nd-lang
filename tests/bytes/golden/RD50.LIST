@@ -1,0 +1,110 @@
+     1          MODULE rd50
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          % REAL PRECISION (n): which n gives the 32-bit REAL, which the 64-bit REAL8 (size, offsets)
+     3          INTEGER ARRAY : stack(0:300)
+                   3    0B: (REP,4 2264B)
+                   3    0B: . (LDI,1) DATA 0B  
+     4          REAL PRECISION (1) : p1
+                   4    2264B: (REP,1 4B)
+                   4    2264B: . (LDI,1) DATA 0B  
+     5          INTEGER : k1
+                   5    2270B: (REP,1 4B)
+                   5    2270B: . (LDI,1) DATA 0B  
+     6          REAL PRECISION (5) : p5
+                   6    2274B: (REP,1 4B)
+                   6    2274B: . (LDI,1) DATA 0B  
+     7          INTEGER : k5
+                   7    2300B: (REP,1 4B)
+                   7    2300B: . (LDI,1) DATA 0B  
+     8          REAL PRECISION (6) : p6
+                   8    2304B: (REP,1 4B)
+                   8    2304B: . (LDI,1) DATA 0B  
+     9          INTEGER : k6
+                   9    2310B: (REP,1 4B)
+                   9    2310B: . (LDI,1) DATA 0B  
+    10          REAL PRECISION (7) : p7
+                  10    2314B: (REP,1 4B)
+                  10    2314B: . (LDI,1) DATA 0B  
+    11          INTEGER : k7
+                  11    2320B: (REP,1 4B)
+                  11    2320B: . (LDI,1) DATA 0B  
+    12          REAL PRECISION (8) : p8
+                  12    2324B: (REP,1 10B)
+                  12    2324B: . (LDI,1) DATA 0B  
+    13          INTEGER : k8
+                  13    2334B: (REP,1 4B)
+                  13    2334B: . (LDI,1) DATA 0B  
+    14          REAL PRECISION (9) : p9
+                  14    2340B: (REP,1 10B)
+                  14    2340B: . (LDI,1) DATA 0B  
+    15          INTEGER : k9
+                  15    2350B: (REP,1 4B)
+                  15    2350B: . (LDI,1) DATA 0B  
+    16          REAL PRECISION (10) : p10
+                  16    2354B: (REP,1 10B)
+                  16    2354B: . (LDI,1) DATA 0B  
+    17          INTEGER : k10
+                  17    2364B: (REP,1 4B)
+                  17    2364B: . (LDI,1) DATA 0B  
+    18          REAL PRECISION (11) : p11
+                  18    2370B: (REP,1 10B)
+                  18    2370B: . (LDI,1) DATA 0B  
+    19          INTEGER : k11
+                  19    2400B: (REP,1 4B)
+                  19    2400B: . (LDI,1) DATA 0B  
+    20          REAL PRECISION (12) : p12
+                  20    2404B: (REP,1 10B)
+                  20    2404B: . (LDI,1) DATA 0B  
+    21          INTEGER : k12
+                  21    2414B: (REP,1 4B)
+                  21    2414B: . (LDI,1) DATA 0B  
+    22          REAL PRECISION (15) : p15
+                  22    2420B: (REP,1 10B)
+                  22    2420B: . (LDI,1) DATA 0B  
+    23          INTEGER : k15
+                  23    2430B: (REP,1 4B)
+                  23    2430B: . (LDI,1) DATA 0B  
+    24          REAL PRECISION (16) : p16
+                  24    2434B: (REP,1 10B)
+                  24    2434B: . (LDI,1) DATA 0B  
+    25          INTEGER : k16
+                  25    2444B: (REP,1 4B)
+                  25    2444B: . (LDI,1) DATA 0B  
+    26          REAL PRECISION (17) : p17
+                  26    2450B: (REP,1 10B)
+                  26    2450B: . (LDI,1) DATA 0B  
+    27          INTEGER : k17
+                  27    2460B: (REP,1 4B)
+                  27    2460B: . (LDI,1) DATA 0B  
+    28          REAL PRECISION (18) : p18
+                  28    2464B: (REP,1 10B)
+                  28    2464B: . (LDI,1) DATA 0B  
+    29          INTEGER : k18
+                  29    2474B: (REP,1 4B)
+                  29    2474B: . (LDI,1) DATA 0B  
+    30          REAL PRECISION (20) : p20
+                  30    2500B: (REP,1 10B)
+                  30    2500B: . (LDI,1) DATA 0B  
+    31          INTEGER : k20
+                  31    2510B: (REP,1 4B)
+                  31    2510B: . (LDI,1) DATA 0B  
+    32          PROGRAM : main
+    33          INISTACK stack
+    34          ENDROUTINE
+                  34    2514B: (PMO,0)
+                  34    0B: (MSA,0)
+                  34    0B: (LDI,1) INIT 
+                  34    1B: (ADA,4) #DCLC+37'777775264B,
+                  34    5B: (LDI,1) 
+                  34    6B: (LDI,4) +0B,
+                  34    12B: (LDI,3) 2264B
+                  34    15B: (LDI,6) CALL 37'0B,0B
+                  34    23B: (DMO,0)
+                  34    2514B: (PMO,0)
+                  34    23B: (FMO,4 #PCLC-15B)
+                  34    6B: (ADI,4) DATA (#DCLC)+24B
+                  34    12B: (DMO,0)
+    35          ENDMODULE
+                  35    2514B: (END,0)
+    36          

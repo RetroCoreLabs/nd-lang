@@ -1,0 +1,15 @@
+MODULE rd51
+% REAL PRECISION (n) with n of no use: zero, negative, over the top, not a constant
+INTEGER ARRAY : stack(0:300)
+INTEGER : m
+REAL PRECISION (0) : q0
+REAL PRECISION (-3) : qm
+REAL PRECISION (21) : q21
+REAL PRECISION (40) : q40
+REAL PRECISION (100) : q100
+REAL PRECISION (m) : qv
+REAL PRECISION (1.5) : qr
+PROGRAM : main
+INISTACK stack
+ENDROUTINE
+ENDMODULE

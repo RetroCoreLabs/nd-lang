@@ -1,0 +1,15 @@
+MODULE r8x07
+% ** with a REAL8 exponent is a type error in the real compiler (messages only).
+INTEGER ARRAY : stack(0:300)
+REAL8 : a, b, r
+INTEGER : n, m
+PROGRAM : main
+INISTACK stack
+2 CONVERT REAL8 =: b
+b ** a =: r
+a ** b ** b =: r
+n ** a =: m
+n ** a =: r
+a ** n =: m
+ENDROUTINE
+ENDMODULE

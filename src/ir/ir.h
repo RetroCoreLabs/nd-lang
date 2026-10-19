@@ -144,6 +144,11 @@ typedef struct
  * A PLACE is an expression that names storage: IRX_VAR, IRX_LOCAL, IRX_ELEM, IRX_AT. A
  * place read as a value gives what is stored there; IRX_STORE and IRX_CHANGE write one.
  */
+/* The two floating classes of the ND-500 (BUGS.md B3): the value of `real` in ir_expr and
+ * of in_real/out_real in ir_routine. */
+#define IR_REAL_F 1 /* REAL, 4 bytes, data type F, registers F1..F4 */
+#define IR_REAL_D 2 /* REAL8, 8 bytes, data type D, registers D1..D4 */
+
 typedef enum
 {
     IRX_CONST, /* value                                                        */
@@ -449,8 +454,16 @@ typedef enum
                        (CALL #UTI4; IF K RET; W1 =: n). */
     IRX_ITOR,     /* a, a 4-byte INTEGER, as a 32-bit REAL ("i CONVERT REAL"): W FCONV
                        a,F1. `real` is set, size 4. ND-500 layout only (BUGS.md B3) */
-    IRX_RTOI      /* a, a 32-bit REAL (`real` set) as a 4-byte INTEGER ("r CONVERT
+    IRX_RTOI,     /* a, a 32-bit REAL (`real` set) as a 4-byte INTEGER ("r CONVERT
                        INTEGER"): F WCONV a,W1. ND-500 layout only (BUGS.md B3) */
+    IRX_FTOD,     /* a, a 32-bit REAL (a->real IR_REAL_F), as a REAL8 ("r CONVERT REAL8"):
+                       F DCONV a,D1. `real` IR_REAL_D, size 8 (BUGS.md B3, REAL8).
+                       `shape` 1: the conversion that a STORE of a REAL into a REAL8 makes
+                       by itself ("r =: d"): between two data-elements it is written straight
+                       into the place, F DCONV r,d, with no register (probe RD62 line 11) */
+    IRX_DTOF      /* a, a REAL8 (a->real IR_REAL_D), as a 32-bit REAL ("d CONVERT REAL"):
+                       D FCONR a,F1. `real` IR_REAL_F, size 4 (BUGS.md B3, REAL8). `shape` 1
+                       as for IRX_FTOD: "d =: r" is D FCONR d,r (probe RD62 line 12) */
 } ir_expr_kind;
 
 typedef enum
@@ -508,7 +521,10 @@ struct ir_expr
                                    the same literal is the register (probe PKU07); an
                                    ordinary number is never found again. Only the ND-500
                                    back end reads it. */
-    uint8_t real;          /* The value is a 32-bit REAL, 4 bytes (data type F on the ND-500,
+    uint8_t real;          /* IR_REAL_F (1): the value is a 32-bit REAL, 4 bytes (data type F on
+                                   the ND-500, IR_REAL_D (2): a 64-bit REAL8, 8 bytes, data type D,
+                                   the registers D1..D4, which are the entries of F1..F4; the rest
+                                   of this comment is written for F and holds for D too;
                                    registers F1..F4): a place of type REAL, IRX_ADD, IRX_SUB,
                                    IRX_MUL, IRX_DIV, IRX_NEG, IRX_ABS, IRX_STORE of one, and
                                    IRX_ITOR, and IRX_CONST made from a REAL literal: `hi` 0
@@ -605,6 +621,10 @@ struct ir_expr
                                         made with it (BY1 := u1; W1 + 1B; BY1 =: u1;
                                         H1 COMP 7B - probes tests/oracle/be FR02 line
                                         24, FR05; lower_for_range in src/fe/lower.c)
+                                     8  (ND-500 back end only, made by the back end itself) the
+                                        copy back of INPUT into a REAL8 element: the index of
+                                        the element is worked out BEFORE the conversion
+                                        F DCONV R.44B,D1 (probe R8X05)
                                    IRX_LOCAL as the array of IRX_ELEM (ND-500 layout):
                                      1  the array is a component of a record that is a
                                         local: its address is taken into a word of the
@@ -970,8 +990,8 @@ struct ir_routine
     uint8_t out_size; /* bytes of the out-value; 0: none. A record out-value
                                    is its address, 4 bytes, in W1; the caller copies the
                                    record from there (CP 3.5 line 38) */
-    uint8_t in_real;  /* the in-value is a 32-bit REAL: it comes in F1 (BUGS.md B3) */
-    uint8_t out_real; /* the out-value is a 32-bit REAL: it goes back in F1 */
+    uint8_t in_real;  /* 0, IR_REAL_F or IR_REAL_D: the in-value is a REAL, it comes in F1 (D1) */
+    uint8_t out_real; /* 0, IR_REAL_F or IR_REAL_D: the out-value is a REAL, in F1 (D1) */
     /* A routine declared inside another one has no frame and no code of its own: it is a
      * local subroutine of `outer` (CP 2.4). `sub_label` is its entry there, `sub_slot`
      * the slot of its return address. */
@@ -1024,8 +1044,8 @@ struct ir_unit
                                    another one are in the list too (see `outer`), and so
                                    are imported ones (see `external`) */
     size_t nroutines;
-    int uses_real;       /* an expression of this unit has `real` set: only the ND-500 back
-                                   end can write it (BUGS.md B3, B4) */
+    int uses_real;       /* an expression of this unit has `real` set (1: only REAL; 2: a REAL8
+                                   too): only the ND-500 back end writes a REAL8 (BUGS.md B3, B4) */
     const ir_unit *next; /* the next module of the same source file, or NULL */
 };
 

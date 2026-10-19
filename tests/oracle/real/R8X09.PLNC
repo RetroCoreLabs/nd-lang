@@ -1,0 +1,21 @@
+MODULE r8x09
+% :=: where a register holds the left value, INTEGER and REAL8. Objects only.
+INTEGER ARRAY : stack(0:300)
+REAL8 : a, b, c, d
+INTEGER : i, j, k, n
+PROGRAM : main
+INISTACK stack
+n + 1 =: i
+i :=: j
+n + 2 =: j
+j :=: k
+n + 3 =: k
+i + k =: n
+n :=: i
+a + b =: c
+c :=: d
+a * b =: c
+b + c =: a
+a :=: b
+ENDROUTINE
+ENDMODULE

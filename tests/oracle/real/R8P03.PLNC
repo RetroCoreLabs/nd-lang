@@ -1,0 +1,34 @@
+MODULE r8p03
+INTEGER ARRAY : stack(0:300)
+REAL8 : a, b
+INTEGER : n
+ROUTINE REAL8,REAL8 : twice
+  @ + @ RETURN
+ENDROUTINE
+ROUTINE REAL8,REAL8 (REAL8) : addto(y)
+  REAL8 : t
+  @ + y =: t
+  t RETURN
+ENDROUTINE
+ROUTINE REAL8,INTEGER : toint
+  @ CONVERT INTEGER RETURN
+ENDROUTINE
+ROUTINE INTEGER,REAL8 : tor
+  @ CONVERT REAL8 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+6 =: n
+n CONVERT REAL8 =: a
+a twice =: b
+OUTPUT(1,'F8.3',b) ; OUTPUT(1,'A','$')
+a twice addto(b) =: b
+OUTPUT(1,'F8.3',b) ; OUTPUT(1,'A','$')
+b toint =: n
+OUTPUT(1,'I6',n) ; OUTPUT(1,'A','$')
+n tor =: a
+OUTPUT(1,'F8.3',a) ; OUTPUT(1,'A','$')
+(a twice) addto(a) =: b
+OUTPUT(1,'F8.3',b) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

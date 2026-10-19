@@ -510,3 +510,39 @@ int nd_float_whole(uint32_t word, int32_t *v)
     *v = (word >> 31) ? -x : x;
     return 1;
 }
+
+/* ---- the double itself (REAL8) ------------------------------------------------------------ */
+
+void nd_double_neg(nd_double *d)
+{
+    if (!is_zero(d))
+    {
+        d->neg = (uint8_t)(d->neg ^ 1u);
+    }
+}
+
+int nd_double_whole(const nd_double *d, int32_t *v)
+{
+    int k;
+    uint64_t m;
+    int32_t x;
+
+    if (is_zero(d))
+    {
+        *v = 0;
+        return 1;
+    }
+    k = (int)d->exp - BIAS;
+    if (k < 0 || k > 14)
+    {
+        return 0;
+    }
+    m = (UINT64_C(1) << 54) | d->frac;
+    if ((m & ((UINT64_C(1) << (54 - k)) - 1u)) != 0)
+    {
+        return 0;
+    }
+    x = (int32_t)(m >> (54 - k));
+    *v = d->neg ? -x : x;
+    return 1;
+}

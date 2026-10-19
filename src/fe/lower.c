@@ -97,8 +97,8 @@ typedef struct
     int32_t value_slot;            /* in-value / out-value slot, or -1 */
     uint8_t in_size;               /* 0: none */
     uint8_t out_size;              /* 0: none */
-    uint8_t in_real;               /* the in-value is a 32-bit REAL (BUGS.md B3) */
-    uint8_t out_real;              /* the out-value is a 32-bit REAL */
+    uint8_t in_real;               /* IR_REAL_F or IR_REAL_D: the in-value is a REAL, REAL8 */
+    uint8_t out_real;              /* IR_REAL_F or IR_REAL_D: the out-value is a REAL, REAL8 */
     uint32_t end;                  /* first byte after parameters and value slot */
     int ok;                        /* 0: a type in the heading is not compiled yet */
 } signature;
@@ -426,7 +426,7 @@ typedef struct
     uint8_t nonneg; /* narrow and never negative: widened with zeros */
     uint8_t is_bool;
     uint8_t is_enum;
-    uint8_t is_real; /* a 32-bit REAL element (elem_scalar_or_real only) */
+    uint8_t is_real; /* IR_REAL_F or IR_REAL_D: a REAL or REAL8 element (elem_scalar_or_real) */
 } scalar;
 
 /* The integer types, BYTE, BOOLEAN and enumerations. Sizes as measured (CP 1.1; the same
@@ -512,18 +512,50 @@ static int scalar_of(const lowerer *lw, const fe_type *t, scalar *s)
  * the unit (ir_unit.uses_real). REAL8 stays refused (it needs the D registers, BUGS.md B3);
  * a 32-bit REAL literal and the start value of a REAL are built (new_real_const).
  */
+static int real_class(const lowerer *lw, const fe_type *t)
+{
+    if (!t || t->kind != TY_REAL || lw->res->opt.data_layout == 100)
+    {
+        return 0;
+    }
+    return t->bits == 64 ? IR_REAL_D : IR_REAL_F;
+}
+
 static int real_type(const lowerer *lw, const fe_type *t)
 {
-    return t && t->kind == TY_REAL && t->bits != 64 && lw->res->opt.data_layout != 100;
+    return real_class(lw, t) != 0;
+}
+
+/* A new expression that is a floating value of class `cls` (IR_REAL_F: REAL, 4 bytes, the
+ * F registers; IR_REAL_D: REAL8, 8 bytes, the D registers; BUGS.md B3, REAL8). */
+static void note_real(lowerer *lw, int cls);
+
+static ir_expr *new_real_cls(lowerer *lw, ir_expr_kind kind, int cls)
+{
+    ir_expr *e = new_expr(lw, kind, cls == IR_REAL_D ? 8 : 4);
+    e->real = (uint8_t)cls;
+    note_real(lw, e->real);
+    return e;
+}
+
+/* The unit uses a floating value: ir_unit.uses_real is 1 for REAL only and 2 when a REAL8 is
+ * there too (the host back end has REAL since BUGS.md H21 and still refuses a REAL8). */
+static void note_real(lowerer *lw, int cls)
+{
+    if (cls == IR_REAL_D)
+    {
+        lw->unit->uses_real = 2;
+    }
+    else if (!lw->unit->uses_real)
+    {
+        lw->unit->uses_real = 1;
+    }
 }
 
 /* A new expression that is a 32-bit REAL value. */
 static ir_expr *new_real(lowerer *lw, ir_expr_kind kind)
 {
-    ir_expr *e = new_expr(lw, kind, 4);
-    e->real = 1;
-    lw->unit->uses_real = 1;
-    return e;
+    return new_real_cls(lw, kind, IR_REAL_F);
 }
 
 /*
@@ -592,6 +624,118 @@ static ir_expr *lower_real_literal(lowerer *lw, const fe_node *n)
 }
 
 /*
+ * A REAL LITERAL WHERE A REAL8 IS WANTED (BUGS.md B3, REAL8)
+ *
+ * Rule: IRX_CONST with `real` IR_REAL_D. `hi` 0: `value` is a WHOLE number from -32767 to
+ *   32767 (zero included) and the instruction gets it as an integer operand. `hi` 1: the
+ *   double is not cut: `value` is its high word and `lo` its low word, and the instruction
+ *   gets the 8-byte constant. The minus of a literal flips the sign of the double.
+ * Evidence: RL15, RL19 (a store), RD64 (the literal in arithmetic, relations, arguments,
+ *   RETURN and array elements): the same operand forms as for a REAL, the double whole.
+ * A literal is typed by what it stands beside: the front end made it a REAL constant, and
+ * coerce_real_const makes the REAL8 one from the same node.
+ */
+static ir_expr *new_real8_const(lowerer *lw, const nd_double *d)
+{
+    ir_expr *e = new_real_cls(lw, IRX_CONST, IR_REAL_D);
+    int32_t v;
+    uint32_t hi;
+    uint32_t lo;
+
+    if (nd_double_whole(d, &v))
+    {
+        e->value = v;
+        e->hi = 0;
+    }
+    else
+    {
+        nd_double_words(d, &hi, &lo);
+        e->value = (int32_t)hi;
+        e->lo = (int32_t)lo;
+        e->hi = 1;
+    }
+    return e;
+}
+
+/* The double of a REAL literal node, or of the minus of one. 0: the node is anything else. */
+static int literal_double(lowerer *lw, const fe_node *n, nd_double *d, int allow_name)
+{
+    int neg = 0;
+
+    if (allow_name && n && n->kind == N_NAME && n->sym && n->sym->kind == SY_CONST &&
+        n->sym->real_def)
+    {
+        n = n->sym->real_def;
+    }
+    if (n && n->kind == N_UNARY && n->op == PLANC_OP_MINUS && n->nkids == 1)
+    {
+        neg = 1;
+        n = n->kids[0];
+    }
+    if (!n || n->kind != N_REAL || !nd_double_from_text(d, lw->res->tokens[n->tok].text))
+    {
+        return 0;
+    }
+    if (neg)
+    {
+        nd_double_neg(d);
+    }
+    return 1;
+}
+
+/*
+ * `e` was made from `n` and stands where a value of floating class `want` is needed (the other
+ * operand of an operation, the place of a store, a parameter, the value of RETURN). Returns
+ * `e` when it is of that class, the REAL8 constant of the same literal when `e` is a REAL
+ * literal and a REAL8 is wanted, and NULL with a message in every other case: a REAL beside a
+ * REAL8 that is not a literal needs F DCONV / D FCONR and is not built (probe RD62).
+ */
+static ir_expr *coerce_real_const(lowerer *lw, const fe_node *n, ir_expr *e, int want,
+                                  int allow_name)
+{
+    nd_double d;
+
+    if (!e || !e->real || !want || e->real == want)
+    {
+        return e;
+    }
+    if (want == IR_REAL_D && e->kind == IRX_CONST && literal_double(lw, n, &d, allow_name))
+    {
+        return new_real8_const(lw, &d);
+    }
+    refuse(lw, n, "a REAL beside a REAL8 (probe RD62)");
+    return NULL;
+}
+
+/*
+ * A REAL BESIDE A REAL8 IN ARITHMETIC OR A RELATION: THE REAL IS CONVERTED
+ *
+ * Rule: a REAL literal is the REAL8 constant of the same text (RD64). Anything else of class
+ *   REAL - a variable, an element, a named constant, an expression - is converted first,
+ *   F DCONV x,Dn, into the next D register, and the operation goes on with that register
+ *   as one of its operands in the order the source has it.
+ * Evidence: RD62 (a variable, an element of an expression: "r + s * d" is F DCONV r,D1;
+ *   F DCONV s,D2; D2 * d; D2 + D1), RD71 (a named constant: F DCONV +10051103747B,D1; D1 * d).
+ */
+static ir_expr *to_real8(lowerer *lw, const fe_node *n, ir_expr *e)
+{
+    nd_double d;
+    ir_expr *c;
+
+    if (!e || e->real != IR_REAL_F)
+    {
+        return e;
+    }
+    if (e->kind == IRX_CONST && literal_double(lw, n, &d, 0))
+    {
+        return new_real8_const(lw, &d);
+    }
+    c = new_real_cls(lw, IRX_FTOD, IR_REAL_D);
+    c->a = e;
+    return c;
+}
+
+/*
  * scalar_of for ONE ELEMENT OF AN ARRAY: the same, with the size an element takes in an
  * array - the "element" row of the table in layout.inc.
  * Why: on the ND-100 the two rows differ. A BYTE data-element is a word, an element of
@@ -620,8 +764,9 @@ static int elem_scalar_or_real(const lowerer *lw, const fe_type *t, scalar *s)
     if (real_type(lw, t))
     {
         memset(s, 0, sizeof *s);
-        s->size = fe_layout(lw->res->opt.data_layout)->element[LK_REAL];
-        s->is_real = 1;
+        s->is_real = (uint8_t)real_class(lw, t);
+        s->size = fe_layout(lw->res->opt.data_layout)
+                      ->element[s->is_real == IR_REAL_D ? LK_REAL8 : LK_REAL];
         return s->size != 0;
     }
     return elem_scalar_of(lw, t, s);
@@ -1109,11 +1254,13 @@ static uint32_t lay_out_parameters(const lowerer *lw, const fe_type *rt, uint32_
         }
         else if (real_type(lw, pt))
         {
-            /* a 32-bit REAL: a four-byte slot like an INTEGER (probes RP01, RP02) */
+            /* a REAL: a four-byte slot like an INTEGER (probes RP01, RP02); a REAL8: eight
+             * bytes, four-aligned (probes R8P01 to R8P05) */
+            const uint32_t rsz = real_class(lw, pt) == IR_REAL_D ? 8u : 4u;
             at = align_up(at, slot_align(lw, 4));
             sig->offset[i] = at;
-            sig->size[i] = 4;
-            at += 4;
+            sig->size[i] = (uint8_t)rsz;
+            at += rsz;
         }
         else if (pt && pt->kind == TY_RECORD && pt->rec_size)
         {
@@ -1156,8 +1303,8 @@ static void lay_out_value_slot(const lowerer *lw, const fe_type *rt, uint32_t at
         }
         else if (real_type(lw, rt->in))
         {
-            sig->in_size = 4;
-            sig->in_real = 1;
+            sig->in_size = real_class(lw, rt->in) == IR_REAL_D ? 8 : 4;
+            sig->in_real = (uint8_t)real_class(lw, rt->in);
         }
         else if (rt->in->kind == TY_RECORD && rt->in->rec_size)
         {
@@ -1181,8 +1328,8 @@ static void lay_out_value_slot(const lowerer *lw, const fe_type *rt, uint32_t at
         }
         else if (real_type(lw, rt->out))
         {
-            sig->out_size = 4;
-            sig->out_real = 1;
+            sig->out_size = real_class(lw, rt->out) == IR_REAL_D ? 8 : 4;
+            sig->out_real = (uint8_t)real_class(lw, rt->out);
         }
         else if (rt->out->kind == TY_RECORD && rt->out->rec_size)
         {
@@ -2217,6 +2364,19 @@ static ir_expr *relation(lowerer *lw, const fe_node *n)
             refuse(lw, n, "REAL compared with a number that is not REAL");
             return NULL;
         }
+        if (a->real != b->real)
+        {
+            /* a REAL beside a REAL8: the REAL is converted, a literal is a REAL8 constant
+             * (probes RD62, RD64, RD71) */
+            if (a->real == IR_REAL_D)
+            {
+                b = to_real8(lw, n->kids[1], b);
+            }
+            else
+            {
+                a = to_real8(lw, n->kids[0], a);
+            }
+        }
         if (a->kind == IRX_CONST && b->kind == IRX_CONST)
         {
             /* PLANC-500 G works a relation of two literals out itself (not measured) */
@@ -2254,10 +2414,10 @@ static ir_expr *name_place(lowerer *lw, const fe_node *n)
     }
     if (real_type(lw, y->type))
     {
-        /* a 32-bit REAL: only a plain data-element of the module (below) */
+        /* a REAL or REAL8: only a plain data-element (below) */
+        is_real = real_class(lw, y->type);
         memset(&s, 0, sizeof s);
-        s.size = 4;
-        is_real = 1;
+        s.size = is_real == IR_REAL_D ? 8 : 4;
     }
     else if (!scalar_of(lw, y->type, &s))
     {
@@ -2297,8 +2457,8 @@ static ir_expr *name_place(lowerer *lw, const fe_node *n)
     e->is_bool = s.is_bool;
     if (is_real)
     {
-        e->real = 1;
-        lw->unit->uses_real = 1;
+        e->real = (uint8_t)is_real;
+        note_real(lw, e->real);
     }
     return e;
 }
@@ -2633,8 +2793,8 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
     e->is_bool = s.is_bool;
     if (s.is_real)
     {
-        e->real = 1;
-        lw->unit->uses_real = 1;
+        e->real = s.is_real;
+        note_real(lw, e->real);
     }
     return e;
 }
@@ -3469,9 +3629,10 @@ static ir_expr *lower_place(lowerer *lw, const fe_node *n)
             scalar s;
             if (lw->cx->info->sig.in_real)
             {
-                e = new_local(lw, (uint32_t)lw->cx->info->sig.value_slot, 4);
-                e->real = 1;
-                lw->unit->uses_real = 1;
+                e = new_local(lw, (uint32_t)lw->cx->info->sig.value_slot,
+                               lw->cx->info->sig.in_size);
+                e->real = lw->cx->info->sig.in_real;
+                note_real(lw, e->real);
                 return e;
             }
             scalar_of(lw, lw->cx->info->node->sym->type->in, &s);
@@ -3995,7 +4156,12 @@ static int lower_call_arg(lowerer *lw, const fe_type *rt, const signature *sig, 
     else
     {
         a->mode = IRA_VALUE;
-        a->e = fit(lw, lower_expr(lw, arg), a->size);
+        a->e = lower_expr(lw, arg);
+        if (a->e && real_type(lw, pt))
+        {
+            a->e = coerce_real_const(lw, arg, a->e, real_class(lw, pt), 0);
+        }
+        a->e = fit(lw, a->e, a->size);
     }
     return 0;
 }
@@ -4021,8 +4187,8 @@ static ir_expr *lower_call_to(lowerer *lw, const fe_node *n, const fe_type *rt,
     e->leave_slot = lw->leave_slot;
     if (sig->out_real)
     {
-        e->real = 1; /* the out-value comes back in F1 (probe RP01) */
-        lw->unit->uses_real = 1;
+        e->real = sig->out_real; /* the out-value comes back in F1 (probe RP01), D1 for a REAL8 */
+        note_real(lw, e->real);
     }
     else if (sig->out_size && scalar_of(lw, rt->out, &s))
     {
@@ -4042,7 +4208,12 @@ static ir_expr *lower_call_to(lowerer *lw, const fe_node *n, const fe_type *rt,
         }
         else
         {
-            e->a = fit(lw, lower_expr(lw, n->kids[first]), sig->in_size);
+            e->a = lower_expr(lw, n->kids[first]);
+            if (e->a && sig->in_real)
+            {
+                e->a = coerce_real_const(lw, n->kids[first], e->a, sig->in_real, 0);
+            }
+            e->a = fit(lw, e->a, sig->in_size);
         }
         first++;
     }
@@ -4771,7 +4942,15 @@ static ir_expr *std_convert(lowerer *lw, const fe_node *n, const char *key)
             (a->kind == IRX_CONST ? a->value >= 0
                                   : (a->size == 1 || a->size == 2 || a->size == 4)))
         {
-            ir_expr *c = new_real(lw, IRX_ITOR);
+            ir_expr *c = new_real_cls(lw, IRX_ITOR, real_class(lw, to));
+            c->a = a;
+            return c;
+        }
+        if (real_type(lw, to) && a->real && real_class(lw, to) != a->real)
+        {
+            /* REAL to REAL8: F DCONV; REAL8 to REAL: D FCONR (probes R8L, RD01, RD62) */
+            ir_expr *c = new_real_cls(lw, a->real == IR_REAL_F ? IRX_FTOD : IRX_DTOF,
+                                      real_class(lw, to));
             c->a = a;
             return c;
         }
@@ -5142,7 +5321,7 @@ static ir_expr *std_abs_not(lowerer *lw, const fe_node *n, const char *key)
             refuse(lw, n, "NOT of a REAL");
             return NULL;
         }
-        e = new_real(lw, IRX_ABS); /* F2 ABS (BUGS.md B3) */
+        e = new_real_cls(lw, IRX_ABS, a->real); /* F2 ABS (BUGS.md B3) */
         e->a = a;
         return e;
     }
@@ -5323,6 +5502,11 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
 static ir_expr *lower_name_value(lowerer *lw, const fe_node *n)
 {
     ir_expr *e;
+    if (n->sym && n->sym->kind == SY_CONST && n->sym->real_def)
+    {
+        /* a named REAL constant is the REAL literal it was defined as (probe RD70) */
+        return lower_expr(lw, n->sym->real_def);
+    }
     if (n->sym && n->sym->kind == SY_CONST && n->sym->has_value)
     {
         e = new_const(lw, n->sym->value);
@@ -5434,7 +5618,7 @@ static ir_expr *lower_unary_value(lowerer *lw, const fe_node *n)
         }
         if (e->real)
         {
-            ir_expr *rneg = new_real(lw, IRX_NEG); /* F1 NEG (BUGS.md B3) */
+            ir_expr *rneg = new_real_cls(lw, IRX_NEG, e->real); /* F1 NEG (BUGS.md B3) */
             rneg->a = e;
             return rneg;
         }
@@ -5464,8 +5648,8 @@ static ir_expr *lower_unary_value(lowerer *lw, const fe_node *n)
     {
         /* F INCR / F DECR place (probe RX02). Only as a statement: used as a value it is
          * refused by real_misplaced. */
-        e->real = 1;
-        lw->unit->uses_real = 1;
+        e->real = e->b->real;
+        note_real(lw, e->real);
     }
     e->size = e->b->size;
     e->nonneg = e->b->nonneg;
@@ -5526,7 +5710,7 @@ static ir_expr *lower_binary_value(lowerer *lw, const fe_node *n)
         if (k == IRX_POW && a->real && !b->real && b->size <= 4)
         {
             /* a REAL base, an INTEGER exponent: F AXI (probe RX01) */
-            e = new_real(lw, k);
+            e = new_real_cls(lw, k, a->real);
             e->a = a;
             e->b = fit(lw, b, 4);
             return e;
@@ -5543,7 +5727,20 @@ static ir_expr *lower_binary_value(lowerer *lw, const fe_node *n)
             refuse(lw, n, "arithmetic on two REAL literals");
             return NULL;
         }
-        e = new_real(lw, k);
+        if (a->real != b->real)
+        {
+            /* a REAL beside a REAL8: the REAL is converted, a literal is a REAL8 constant
+             * (probes RD62, RD64, RD71) */
+            if (a->real == IR_REAL_D)
+            {
+                b = to_real8(lw, n->kids[1], b);
+            }
+            else
+            {
+                a = to_real8(lw, n->kids[0], a);
+            }
+        }
+        e = new_real_cls(lw, k, a->real);
         e->a = a;
         e->b = b;
         return e;
@@ -5590,6 +5787,52 @@ static ir_expr *lower_store_value(lowerer *lw, const fe_node *n)
     {
         refuse(lw, n, "a store between a BOOLEAN and a number");
         return NULL;
+    }
+    if (value->real != place->real && place->real == IR_REAL_D && value->real == IR_REAL_F)
+    {
+        /* a REAL literal or named constant into a REAL8 is a REAL8 constant (probes RL19,
+         * RD64, RD70); a REAL data-element into a REAL8 data-element is F DCONV r,d
+         * (RD62 line 11). Another REAL (an expression, an element) was not measured. */
+        if (value->kind == IRX_CONST)
+        {
+            value = coerce_real_const(lw, n->kids[0], value, IR_REAL_D, 1);
+            if (!value)
+            {
+                return NULL;
+            }
+        }
+        else if ((value->kind == IRX_VAR || value->kind == IRX_LOCAL) && !value->shape &&
+                 (place->kind == IRX_VAR || place->kind == IRX_LOCAL) && !place->shape &&
+                 n->kind == N_STORE)
+        {
+            ir_expr *c = new_real_cls(lw, IRX_FTOD, IR_REAL_D);
+            c->a = value;
+            c->shape = 1; /* the conversion of the store itself (ir.h, IRX_FTOD) */
+            value = c;
+        }
+        else
+        {
+            refuse(lw, n, "a store of this kind of REAL into a REAL8 (not measured)");
+            return NULL;
+        }
+    }
+    else if (value->real != place->real && place->real == IR_REAL_F && value->real == IR_REAL_D)
+    {
+        /* a REAL8 into a REAL: D FCONR d,r for two data-elements (RD62 line 12), and an
+         * operation is converted into a register first (D FCONR D4,F1; F1 =: r, line 16) */
+        if ((place->kind == IRX_VAR || place->kind == IRX_LOCAL) && !place->shape &&
+            n->kind == N_STORE && value->kind != IRX_CONST)
+        {
+            ir_expr *c = new_real_cls(lw, IRX_DTOF, IR_REAL_F);
+            c->a = value;
+            c->shape = 1; /* the conversion of the store itself (ir.h, IRX_DTOF) */
+            value = c;
+        }
+        else
+        {
+            refuse(lw, n, "a store of this kind of REAL8 into a REAL (not measured)");
+            return NULL;
+        }
     }
     if (value->real != place->real)
     {
@@ -5794,6 +6037,14 @@ static ir_stmt *lower_output(lowerer *lw, const fe_node *call, int linked)
         else if (v && v->real)
         {
             s = io_stmt(lw, linked, IRS_OUTPUT_REAL, call); /* #UTRE (BUGS.md B3) */
+            if (v->real == IR_REAL_D)
+            {
+                /* a REAL8 is converted first, D FCONR d,F, and #UTRE gets the REAL (probe
+                 * RD01 lines 13 to 15, R8L12) */
+                ir_expr *c = new_real_cls(lw, IRX_DTOF, IR_REAL_F);
+                c->a = v;
+                v = c;
+            }
         }
         else
         {
@@ -5945,7 +6196,7 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
         {
             return NULL;
         }
-        if (v->size != 4 || v->is_bool)
+        if ((v->size != 4 && v->real != IR_REAL_D) || v->is_bool)
         {
             refuse(lw, val, "INPUT into a place that is not an INTEGER of 4 bytes (not measured)");
             return NULL;
@@ -7840,7 +8091,9 @@ static void lower_local(lowerer *lw, const fe_node *d)
                   (y->type && y->type->kind == TY_ARRAY && real_type(lw, array_element(y->type))));
     if (real_local)
     {
-        size = align = 4;
+        const fe_type *rt = y->type->kind == TY_ARRAY ? array_element(y->type) : y->type;
+        size = real_class(lw, rt) == IR_REAL_D ? 8 : 4; /* a REAL8: four-aligned too */
+        align = 4;
     }
     if (y->kind != SY_VAR || (!real_local && !storage_of(lw, y->type, &size, &align)) ||
         y->count == 0 || !decl_bounds(d, &dims) || dims.ndims != array_dims(y->type))
@@ -8792,7 +9045,12 @@ static void lower_return_statement(lowerer *lw, const fe_node *n)
         }
         else
         {
-            v = fit(lw, lower_expr(lw, n->kids[0]), ri->sig.out_size);
+            v = lower_expr(lw, n->kids[0]);
+            if (v && ri->sig.out_real)
+            {
+                v = coerce_real_const(lw, n->kids[0], v, ri->sig.out_real, 0);
+            }
+            v = fit(lw, v, ri->sig.out_size);
         }
     }
     if (lw->in_nested)
@@ -9210,6 +9468,8 @@ static int real_misplaced(const ir_expr *e, int real_ok)
         ok_b = ok_a;
         break;
     case IRX_RTOI:
+    case IRX_FTOD:
+    case IRX_DTOF:
     case IRX_ADDR:
         ok_a = 1;
         break;
@@ -10010,9 +10270,58 @@ static int real_start_word(lowerer *lw, const fe_node *k, uint32_t *word)
     return 1;
 }
 
-static int fill_real_init(lowerer *lw, const fe_node *init, uint8_t *image, uint32_t size)
+/* The start value of a REAL8: the two words of the double, high word first, not rounded
+ * (probes RL21, RL27). The minus flips the sign of the double. */
+static int real8_start_words(lowerer *lw, const fe_node *k, uint32_t *hi, uint32_t *lo)
 {
-    uint32_t w;
+    int neg = 0;
+    nd_double d;
+
+    if (k->kind == N_UNARY && k->op == PLANC_OP_MINUS && k->nkids == 1)
+    {
+        neg = 1;
+        k = k->kids[0];
+    }
+    if (k->kind != N_REAL || !nd_double_from_text(&d, lw->res->tokens[k->tok].text))
+    {
+        return 0;
+    }
+    if (neg)
+    {
+        nd_double_neg(&d);
+    }
+    nd_double_words(&d, hi, lo);
+    return 1;
+}
+
+/* One element of a start value list, `cls` bytes wide (IR_REAL_F 4, IR_REAL_D 8). */
+static int real_start_one(lowerer *lw, const fe_node *k, int cls, uint8_t *at)
+{
+    uint32_t hi;
+    uint32_t lo;
+
+    if (cls == IR_REAL_D)
+    {
+        if (!real8_start_words(lw, k, &hi, &lo))
+        {
+            return 0;
+        }
+        put_be(at, 4, hi);
+        put_be(at + 4, 4, lo);
+        return 1;
+    }
+    if (!real_start_word(lw, k, &hi))
+    {
+        return 0;
+    }
+    put_be(at, 4, hi);
+    return 1;
+}
+
+static int fill_real_init(lowerer *lw, const fe_node *init, int cls, uint8_t *image,
+                          uint32_t size)
+{
+    const uint32_t w = cls == IR_REAL_D ? 8u : 4u;
     uint32_t i;
     uint32_t pos = 0;
 
@@ -10020,21 +10329,16 @@ static int fill_real_init(lowerer *lw, const fe_node *init, uint8_t *image, uint
     {
         for (i = 0; i < init->nkids; i++)
         {
-            if (!init->kids[i] || pos + 4 > size || !real_start_word(lw, init->kids[i], &w))
+            if (!init->kids[i] || pos + w > size ||
+                !real_start_one(lw, init->kids[i], cls, image + pos))
             {
                 return 0;
             }
-            put_be(image + pos, 4, w);
-            pos += 4;
+            pos += w;
         }
         return 1;
     }
-    if (size < 4 || !real_start_word(lw, init, &w))
-    {
-        return 0;
-    }
-    put_be(image, 4, w);
-    return 1;
+    return size >= w && real_start_one(lw, init, cls, image);
 }
 
 /* The image of the start value of a data-element. */
@@ -10070,7 +10374,7 @@ static void lower_start_value(lowerer *lw, const fe_sym *y, ir_var *v, const fe_
     }
     else if (real_type(lw, array_element(y->type)))
     {
-        if (!fill_real_init(lw, init, image, v->size))
+        if (!fill_real_init(lw, init, real_class(lw, array_element(y->type)), image, v->size))
         {
             refuse(lw, init, "this kind of start value");
         }

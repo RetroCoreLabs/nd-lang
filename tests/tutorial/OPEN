@@ -3,7 +3,3 @@
 # MANIFEST, then the BUGS.md entry and the cause. A program on this list that starts to
 # pass fails the gate until its line is taken out; a program that fails and is not on this
 # list fails the gate. Every one of these the real PLANC-500 G compiles without a message.
-ch16/T1601 BUGS.md B3: a REAL start value and a REAL literal
-ch17/T1702 BUGS.md B3: REAL8 (CONVERT REAL8, D format) is not built
-ch17/T1704 BUGS.md B3: REAL8 is not built, and ** on a REAL
-ch17/T1708 BUGS.md B3: REAL PRECISION and REAL8 are not built

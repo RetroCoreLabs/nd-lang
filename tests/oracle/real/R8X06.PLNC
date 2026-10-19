@@ -1,0 +1,19 @@
+MODULE r8x06
+% :=: on two REALs, and on a REAL8 and an array element. The program prints 0.000 for b under
+% nd500x (RX06.out); the object is what counts here.
+INTEGER ARRAY : stack(0:300)
+REAL8 ARRAY : v(0:2)
+REAL8 : a, b
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+5 =: n
+n CONVERT REAL8 =: a
+a =: b
+a :=: b
+OUTPUT(1,'F8.3',b) ; OUTPUT(1,'A','$')
+a =: v(1)
+a :=: v(1)
+OUTPUT(1,'F8.3',v(1)) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

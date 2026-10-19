@@ -1,0 +1,51 @@
+     1          MODULE rl27
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          % start values at the exact halfway point between two 32-bit values (the bit kept ends in 0,
+     3          % and in 1) and one step either side; the same four as REAL8 are exact
+     4          INTEGER ARRAY : stack(0:300)
+                   4    0B: (REP,4 2264B)
+                   4    0B: . (LDI,1) DATA 0B  
+     5          REAL : a := 8388609.0, b := 8388611.0, c := -8388609.0, d := -8388611.0
+                   5    2264B: (LDI,4) DATA 10600000000B F   
+                   5    2270B: (LDI,4) DATA 10600000002B F   
+                   5    2274B: (LDI,4) DATA 30600000000B F   
+                   5    2300B: (LDI,4) DATA 30600000002B F   
+     6          REAL : e := 16777218.0, f := 16777222.0, g := 8388609.5, h := 8388608.5
+                   6    2304B: (LDI,4) DATA 10620000000B F@  
+                   6    2310B: (LDI,4) DATA 10620000002B F@  
+                   6    2314B: (LDI,4) DATA 10600000001B F   
+                   6    2320B: (LDI,4) DATA 10600000000B F   
+     7          REAL : i := 8388610.5, j := 8388610.9, k := 8388611.1, l := 33554436.0
+                   7    2324B: (LDI,4) DATA 10600000001B F   
+                   7    2330B: (LDI,4) DATA 10600000001B F   
+                   7    2334B: (LDI,4) DATA 10600000002B F   
+                   7    2340B: (LDI,4) DATA 10640000000B F   
+     8          REAL : m := 0.5000000298023224, n := 0.50000008940696716, o := 1.00000011920928955
+                   8    2344B: (LDI,4) DATA 10000000000B @   
+                   8    2350B: (LDI,4) DATA 10000000001B @   
+                   8    2354B: (LDI,4) DATA 10020000000B @@  
+     9          REAL8 : p := 8388609.0, q := 1.00000011920928955
+                   9    2360B: (LDI,4) DATA 10600000000B F   
+                   9    2364B: (LDI,4) DATA 20000000000B     
+                   9    2370B: (LDI,4) DATA 10020000000B @@  
+                   9    2374B: (LDI,4) DATA 17777777777B     
+    10          PROGRAM : main
+    11          INISTACK stack
+    12          ENDROUTINE
+                  12    2400B: (PMO,0)
+                  12    0B: (MSA,0)
+                  12    0B: (LDI,1) INIT 
+                  12    1B: (ADA,4) #DCLC+37'777775400B,
+                  12    5B: (LDI,1) 
+                  12    6B: (LDI,4) +0B,
+                  12    12B: (LDI,3) 2264B
+                  12    15B: (LDI,6) CALL 37'0B,0B
+                  12    23B: (DMO,0)
+                  12    2400B: (PMO,0)
+                  12    23B: (FMO,4 #PCLC-15B)
+                  12    6B: (ADI,4) DATA (#DCLC)+24B
+                  12    12B: (DMO,0)
+    13          ENDMODULE
+                  13    2400B: (END,0)
+    14          

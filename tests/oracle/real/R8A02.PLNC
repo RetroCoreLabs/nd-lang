@@ -1,0 +1,43 @@
+MODULE r8a02
+INTEGER ARRAY : stack(0:300)
+REAL8 ARRAY : g(0:3)
+REAL8 : r
+INTEGER : i
+ROUTINE VOID,REAL8 (REAL8 ARRAY) : sum(a)
+  REAL8 : t
+  INTEGER : k
+  0 CONVERT REAL8 =: t
+  FOR k IN MININDEX(a,1):MAXINDEX(a,1) DO
+    t + a(k) =: t
+  ENDFOR
+  t RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (REAL8 ARRAY) : fill(a)
+  INTEGER : k
+  FOR k IN MININDEX(a,1):MAXINDEX(a,1) DO
+    (k + 1) CONVERT REAL8 =: a(k)
+  ENDFOR
+ENDROUTINE
+ROUTINE VOID,REAL8 : loc
+  REAL8 ARRAY : l(0:2)
+  INTEGER : k
+  FOR k IN 0:2 DO
+    (k * 3) CONVERT REAL8 =: l(k)
+  ENDFOR
+  l(1) + l(2) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+FOR i IN 0:3 DO
+  i CONVERT REAL8 =: g(i)
+ENDFOR
+sum(g) =: r
+OUTPUT(1,'F8.3',r) ; OUTPUT(1,'A','$')
+fill(g)
+sum(g) =: r
+OUTPUT(1,'F8.3',r) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',g(2)) ; OUTPUT(1,'A','$')
+loc =: r
+OUTPUT(1,'F8.3',r) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

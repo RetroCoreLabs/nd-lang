@@ -1,0 +1,32 @@
+MODULE r8l07
+INTEGER ARRAY : stack(0:300)
+REAL8 : g, h
+INTEGER : n
+BOOLEAN : f
+ROUTINE VOID,VOID : p
+  REAL8 : a, b
+  INTEGER : i
+  a + b =: g
+  g * a =: b
+  i CONVERT REAL8 =: a
+  a - b =: a
+  a =: g
+  a > b =: f
+  IF a < b THEN 1 =: n ENDIF
+  -a =: b
+ENDROUTINE
+ROUTINE VOID,VOID : q
+  p
+  g + g =: g
+  g + h =: h
+  p
+  h * g + g =: h
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p
+  q
+  g + g * h - g / h =: g
+  (g + h) * (g - h) / (h + g * h) =: h
+ENDROUTINE
+ENDMODULE

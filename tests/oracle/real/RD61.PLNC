@@ -1,0 +1,28 @@
+MODULE rd61
+% REAL8 where the mix is a type error one line at a time, so every message is seen once
+INTEGER ARRAY : stack(0:300)
+REAL : r
+REAL8 : d, e
+INTEGER : n
+BOOLEAN : f
+PROGRAM : main
+INISTACK stack
+d + r =: e
+r + d =: e
+r =: d
+d =: r
+r < d =: f
+d < r =: f
+d + n =: e
+n + d =: e
+d =: n
+n =: d
+d ** 2 =: e
+d ** n =: e
+d ** d =: e
+++ d
+-- d
+d :=: e
+r :=: d
+ENDROUTINE
+ENDMODULE

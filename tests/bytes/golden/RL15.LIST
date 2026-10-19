@@ -1,0 +1,129 @@
+     1          MODULE rl15
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          INTEGER ARRAY : stack(0:300)
+                   2    0B: (REP,4 2264B)
+                   2    0B: . (LDI,1) DATA 0B  
+     3          REAL : r
+                   3    2264B: (REP,1 4B)
+                   3    2264B: . (LDI,1) DATA 0B  
+     4          REAL8 : d
+                   4    2270B: (REP,1 10B)
+                   4    2270B: . (LDI,1) DATA 0B  
+     5          PROGRAM : main
+     6          INISTACK stack
+     7          7.0 =: r
+     8          9.0 =: r
+     9          12.0 =: r
+    10          25.0 =: r
+    11          99.0 =: r
+    12          255.0 =: r
+    13          1000.0 =: r
+    14          1000.5 =: r
+    15          12345.678 =: r
+    16          1.0E1 =: r
+    17          1.5E1 =: r
+    18          1.2E3 =: r
+    19          5E2 =: r
+    20          7E0 =: r
+    21          7. =: r
+    22          1.0E10 =: r
+    23          1.0E-10 =: r
+    24          1.0E30 =: r
+    25          0.000123 =: r
+    26          65536.7 =: r
+    27          8.0 =: d
+    28          1.5 =: d
+    29          2.5E2 =: d
+    30          3.14159265358979 =: d
+    31          ENDROUTINE
+                  31    2300B: (PMO,0)
+                  31    0B: (MSA,0)
+                  31    0B: (LDI,1) INIT 
+                  31    1B: (ADA,4) #DCLC+37'777775500B,
+                  31    5B: (LDI,1) 
+                  31    6B: (LDI,4) +0B,
+                  31    12B: (LDI,3) 2264B
+                   7    15B: (LDI,2) F MOVE 7B,
+                   7    17B: (LDI,1) 
+                   7    20B: (ADA,4) #DCLC+37777777764B
+                   8    24B: (LDI,2) F MOVE 11B,
+                   8    26B: (LDI,1) 
+                   8    27B: (ADA,4) #DCLC+37777777764B
+                   9    33B: (LDI,2) F MOVE 14B,
+                   9    35B: (LDI,1) 
+                   9    36B: (ADA,4) #DCLC+37777777764B
+                  10    42B: (LDI,2) F MOVE 31B,
+                  10    44B: (LDI,1) 
+                  10    45B: (ADA,4) #DCLC+37777777764B
+                  11    51B: (LDI,3) F MOVE 143B,
+                  11    54B: (LDI,1) 
+                  11    55B: (ADA,4) #DCLC+37777777764B
+                  12    61B: (LDI,4) F MOVE 377B,
+                  12    65B: (LDI,1) 
+                  12    66B: (ADA,4) #DCLC+37777777764B
+                  13    72B: (LDI,4) F MOVE 1750B,
+                  13    76B: (LDI,1) 
+                  13    77B: (ADA,4) #DCLC+37777777764B
+                  14    103B: (LDI,6) F MOVE +10257210000B,
+                  14    111B: (LDI,1) 
+                  14    112B: (ADA,4) #DCLC+37777777764B
+                  15    116B: (LDI,6) F MOVE +10350071533B,
+                  15    124B: (LDI,1) 
+                  15    125B: (ADA,4) #DCLC+37777777764B
+                  16    131B: (LDI,2) F MOVE 12B,
+                  16    133B: (LDI,1) 
+                  16    134B: (ADA,4) #DCLC+37777777764B
+                  17    140B: (LDI,2) F MOVE 17B,
+                  17    142B: (LDI,1) 
+                  17    143B: (ADA,4) #DCLC+37777777764B
+                  18    147B: (LDI,4) F MOVE 2260B,
+                  18    153B: (LDI,1) 
+                  18    154B: (ADA,4) #DCLC+37777777764B
+                  19    160B: (LDI,4) F MOVE 764B,
+                  19    164B: (LDI,1) 
+                  19    165B: (ADA,4) #DCLC+37777777764B
+                  20    171B: (LDI,2) F MOVE 7B,
+                  20    173B: (LDI,1) 
+                  20    174B: (ADA,4) #DCLC+37777777764B
+                  21    200B: (LDI,2) F MOVE 7B,
+                  21    202B: (LDI,1) 
+                  21    203B: (ADA,4) #DCLC+37777777764B
+                  22    207B: (LDI,6) F MOVE +11042500574B,
+                  22    215B: (LDI,1) 
+                  22    216B: (ADA,4) #DCLC+37777777764B
+                  23    222B: (LDI,6) F MOVE +6773371577B,
+                  23    230B: (LDI,1) 
+                  23    231B: (ADA,4) #DCLC+37777777764B
+                  24    235B: (LDI,6) F MOVE +13111174544B,
+                  24    243B: (LDI,1) 
+                  24    244B: (ADA,4) #DCLC+37777777764B
+                  25    250B: (LDI,6) F MOVE +7500076307B,
+                  25    256B: (LDI,1) 
+                  25    257B: (ADA,4) #DCLC+37777777764B
+                  26    263B: (LDI,6) F MOVE +10420000054B,
+                  26    271B: (LDI,1) 
+                  26    272B: (ADA,4) #DCLC+37777777764B
+                  27    276B: (LDI,2) D MOVE 10B,
+                  27    300B: (LDI,1) 
+                  27    301B: (ADA,4) #DCLC+37777777770B
+                  28    305B: (LDI,6) D MOVE 
+                  28    313B: (LDI,4) 10030000000B'0B,
+                  28    317B: (LDI,1) 
+                  28    320B: (ADA,4) #DCLC+37777777770B
+                  29    324B: (LDI,4) D MOVE 372B,
+                  29    330B: (LDI,1) 
+                  29    331B: (ADA,4) #DCLC+37777777770B
+                  30    335B: (LDI,6) D MOVE 
+                  30    343B: (LDI,4) 10051103755B'12104132104B,
+                  30    347B: (LDI,1) 
+                  30    350B: (ADA,4) #DCLC+37777777770B
+                  31    354B: (LDI,6) CALL 37'0B,0B
+                  31    362B: (DMO,0)
+                  31    2300B: (PMO,0)
+                  31    362B: (FMO,4 #PCLC-354B)
+                  31    6B: (ADI,4) DATA (#DCLC)+24B
+                  31    12B: (DMO,0)
+    32          ENDMODULE
+                  32    2300B: (END,0)
+    33          

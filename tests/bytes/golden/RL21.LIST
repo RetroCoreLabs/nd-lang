@@ -1,0 +1,55 @@
+     1          MODULE rl21
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          % start values of REAL8 data-elements and arrays
+     3          INTEGER ARRAY : stack(0:300)
+                   3    0B: (REP,4 2264B)
+                   3    0B: . (LDI,1) DATA 0B  
+     4          REAL8 : a := 1.5, b := 2.0, c := 0.0, d := -3.25, e := 100000.0, f := 1.0E30, g := 0.1
+                   4    2264B: (LDI,4) DATA 10030000000B @`  
+                   4    2270B: (LDI,4) DATA 0B     
+                   4    2274B: (LDI,4) DATA 10040000000B @   
+                   4    2300B: (LDI,4) DATA 0B     
+                   4    2304B: (LDI,4) DATA 0B     
+                   4    2310B: (LDI,4) DATA 0B     
+                   4    2314B: (LDI,4) DATA 30052000000B @(  
+                   4    2320B: (LDI,4) DATA 0B     
+                   4    2324B: (LDI,4) DATA 10430324000B Da( 
+                   4    2330B: (LDI,4) DATA 0B     
+                   4    2334B: (LDI,4) DATA 13111174544B Y
+yd
+                   4    2340B: (LDI,4) DATA 34640431646B f 3&
+                   4    2344B: (LDI,4) DATA 7731463146B ?fff
+                   4    2350B: (LDI,4) DATA 14631463146B ffff
+     5          REAL8 : h := 3.14159265358979
+                   5    2354B: (LDI,4) DATA 10051103755B @
+ m
+                   5    2360B: (LDI,4) DATA 12104132104B Q 4D
+     6          REAL8 ARRAY : va(0:2) := (1.5, 2.0, -0.5)
+                   6    2364B: (LDI,4) DATA 10030000000B @`  
+                   6    2370B: (LDI,4) DATA 0B     
+                   6    2374B: (LDI,4) DATA 10040000000B @   
+                   6    2400B: (LDI,4) DATA 0B     
+                   6    2404B: (LDI,4) DATA 30000000000B @   
+                   6    2410B: (LDI,4) DATA 0B     
+     7          INTEGER : n := 7
+                   7    2414B: (LDI,4) DATA 7B     
+     8          PROGRAM : main
+     9          INISTACK stack
+    10          ENDROUTINE
+                  10    2420B: (PMO,0)
+                  10    0B: (MSA,0)
+                  10    0B: (LDI,1) INIT 
+                  10    1B: (ADA,4) #DCLC+37'777775360B,
+                  10    5B: (LDI,1) 
+                  10    6B: (LDI,4) +0B,
+                  10    12B: (LDI,3) 2264B
+                  10    15B: (LDI,6) CALL 37'0B,0B
+                  10    23B: (DMO,0)
+                  10    2420B: (PMO,0)
+                  10    23B: (FMO,4 #PCLC-15B)
+                  10    6B: (ADI,4) DATA (#DCLC)+24B
+                  10    12B: (DMO,0)
+    11          ENDMODULE
+                  11    2420B: (END,0)
+    12          

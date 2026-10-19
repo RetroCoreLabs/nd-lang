@@ -60,4 +60,11 @@ int nd_float_whole(uint32_t word, int32_t *v);
 /* The float word of a whole number (W FCONV; exact below 2^23, cut above). */
 uint32_t nd_float_from_int(int32_t v);
 
+/* The double flips its sign (a zero stays zero): the minus of a REAL8 literal. */
+void nd_double_neg(nd_double *d);
+
+/* Is the double a whole number from -32767 to 32767? Then *v is that number (the test that
+ * decides between the integer operand and the 8-byte constant of a REAL8). */
+int nd_double_whole(const nd_double *d, int32_t *v);
+
 #endif

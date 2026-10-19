@@ -1,0 +1,79 @@
+     1          MODULE rd71
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          % a named REAL constant beside a REAL8 (not a literal: it is converted, F DCONV)
+     3          INTEGER ARRAY : stack(0:300)
+                   3    0B: (REP,4 2264B)
+                   3    0B: . (LDI,1) DATA 0B  
+     4          CONSTANT pi = 3.14159, two = 2.0, half = 0.5, neg = -1.5, big = 100000.0
+     5          REAL8 : d, e
+                   5    2264B: (REP,1 10B)
+                   5    2264B: . (LDI,1) DATA 0B  
+                   5    2274B: (REP,1 10B)
+                   5    2274B: . (LDI,1) DATA 0B  
+     6          BOOLEAN : f
+                   6    2304B: (REP,1 4B)
+                   6    2304B: . (LDI,1) DATA 0B  
+     7          PROGRAM : main
+     8          INISTACK stack
+     9          d * pi =: e
+    10          d + two =: e
+    11          e - big =: d
+    12          d >= half =: f
+    13          pi * d =: e
+    14          neg - d =: e
+    15          ENDROUTINE
+                  15    2310B: (PMO,0)
+                  15    0B: (MSA,0)
+                  15    0B: (LDI,1) INIT 
+                  15    1B: (ADA,4) #DCLC+37'777775470B,
+                  15    5B: (LDI,1) 
+                  15    6B: (LDI,4) +0B,
+                  15    12B: (LDI,3) 2264B
+                   9    15B: (LDI,7) F DCONV +10051103747B,
+                   9    24B: (LDI,1) D1
+                   9    25B: (LDI,2) D1 * 
+                   9    27B: (ADA,4) #DCLC+37777777754B
+                   9    33B: (LDI,2) D1 =: 
+                   9    35B: (ADA,4) #DCLC+37777777764B
+                  10    41B: (LDI,3) F DCONV 2B,
+                  10    44B: (LDI,1) D2
+                  10    45B: (LDI,2) D2 + 
+                  10    47B: (ADA,4) #DCLC+37777777754B
+                  10    53B: (LDI,2) D2 =: 
+                  10    55B: (ADA,4) #DCLC+37777777764B
+                  11    61B: (LDI,7) F DCONV +10430324000B,
+                  11    70B: (LDI,1) D1
+                  11    71B: (LDI,2) D2 - D1
+                  11    73B: (LDI,2) D2 =: 
+                  11    75B: (ADA,4) #DCLC+37777777754B
+                  12    101B: (LDI,7) F DCONV +10000000000B,
+                  12    110B: (LDI,1) D3
+                  12    111B: (LDI,2) W STZ B.24B:S
+                  12    113B: (LDI,2) D2 COMP D3
+                  12    115B: (LDI,1) IF <  GO 
+                  12    116B: (LDI,1) 4B
+                  12    117B: (LDI,2) W SET1 B.24B:S
+                  12    121B: (LDI,2) W MOVE B.24B:S,
+                  12    123B: (LDI,1) 
+                  12    124B: (ADA,4) #DCLC+37777777774B
+                  13    130B: (LDI,7) F DCONV +10051103747B,
+                  13    137B: (LDI,1) D4
+                  13    140B: (LDI,2) D2 * D4
+                  13    142B: (LDI,2) D2 =: 
+                  13    144B: (ADA,4) #DCLC+37777777764B
+                  14    150B: (LDI,7) F DCONV +30030000000B,
+                  14    157B: (LDI,1) D1
+                  14    160B: (LDI,2) D1 - 
+                  14    162B: (ADA,4) #DCLC+37777777754B
+                  14    166B: (LDI,2) D1 =: 
+                  14    170B: (ADA,4) #DCLC+37777777764B
+                  15    174B: (LDI,6) CALL 37'0B,0B
+                  15    202B: (DMO,0)
+                  15    2310B: (PMO,0)
+                  15    202B: (FMO,4 #PCLC-174B)
+                  15    6B: (ADI,4) DATA (#DCLC)+30B
+                  15    12B: (DMO,0)
+    16          ENDMODULE
+                  16    2310B: (END,0)
+    17          

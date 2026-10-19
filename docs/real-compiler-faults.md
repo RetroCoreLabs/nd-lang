@@ -251,6 +251,18 @@ Sections:
 - **Why wrong:** the out-value is not the number of characters; the other output routines give minus their length.
 - **Ours:** copies it.
 
+### 1.37 OUTPUT of a REAL8 converts it to a 32-bit REAL first, so the D format prints no more digits than a REAL (ND-500)
+- **Real:** `OUTPUT(1,'D14.4',d)`, `'F22.18'` and the other formats on a REAL8 write `D FCONR d,F1` (D FCONR with rounding, ND-05.009.4 15.3) and then call `#UTRE` with the REAL, the same call as for a REAL (`RD01` lines 13 to 15, `R8L12`, `R8A01`). Only 24 bits of the 55-bit significand reach the library. T1704 prints `1/3` as REAL8 `0.333333373069763183` (`F22.18`), the REAL one `0.333333313465118408`: both have about seven correct digits, none of the 16 a 55-bit significand could give. `REAL8 *3` prints `1.000000000000000003`, the same as REAL (the printed digits are those of `#UTRE`, entry 1.35).
+- **Why wrong:** the type is named REAL8 for its 64 bits (the manual text on OUTPUT of a REAL8 was not re-read for this entry: not verified); a program that prints a REAL8 gets the digits of a REAL.
+- **Probes:** `tests/oracle/real/RD01`, `R8L12`, `R8L13`, `R8A01`; tutorial `T1704`, `T1702`. **Recorded:** `docs/measurements/real8-2026-10-19.md` section 5.
+- **Ours:** copies it (`IRX_DTOF` around the value of OUTPUT, `src/fe/lower.c`).
+
+### 1.38 A REAL8 start value, a literal or a CONVERT of a constant: the integer operand is used for a whole number, the REAL8 constant is the full double (ND-500)
+- **Real:** `d := 3.14159` is the two words of the double the literal routine made, high word then low word, not rounded (`RL21`, `RL27`); in code `0.1` is `D MOVE 7731463146B'14631463146B,d` (the listing's octal for the high and the low word; `RD64`). The same text beside a REAL (`r =: 0.1`) is cut to 32 bits (entry 1.32). A literal beside a REAL8 in arithmetic (`d + 0.1`) is the 8-byte constant; a NAMED constant (`CONSTANT pi = 3.14159`) beside a REAL8 is not: it is the REAL word, converted by the program (`F DCONV +10051103747B,D1; D1 * d`, `RD71`), and stored into a REAL8 (`pi =: d`) it is the full double (`RD70`). So `d * 3.14159` and `d * pi` give different bits.
+- **Why wrong:** a named constant stands for its literal; the two spellings of the same number do not give the same value.
+- **Probes:** `tests/oracle/real/RL15`, `RL19`, `RL21`, `RL27`, `RD64`, `RD70`, `RD71`. **Recorded:** `docs/measurements/real8-2026-10-19.md` sections 3 and 4.
+- **Ours:** copies both (`new_real8_const`, `to_real8` and `coerce_real_const` in `src/fe/lower.c`).
+
 ---
 
 ## 2. Strange but harmless
@@ -440,6 +452,10 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Real:** the index of the element of an array of records that is worked out and then an index inside the record that is a
   variable: `ar(2).bi(j)` loads `LDT I j` once for nothing, and again after the product (`LDT I j ; LDT ,B t ; LDX * ; RADD ST
   DX ; LDT I j ; AAX 3 ; RADD ST DX`, probe `DRQ1`). **Ours:** refuses it by name.
+
+### 2.30 `REAL PRECISION (n)`: 7 or less is a REAL, 8 or more a REAL8, and 0 or a negative number gives no message (ND-500)
+- **Real:** the data-element after `REAL PRECISION (n)` has 4 bytes for n = 1, 5, 6, 7, 0 and -3, and 8 bytes for n = 8, 9, 10, 11, 12, 15, 16, 17, 18, 20, 21, 40 and 100; no message for any of them (`RD50`, `RD51`). A constant expression is taken: a named constant and `3+4` (`RD52`); a variable is `UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME` and a cascade of messages, a real number `ILLEGAL DATA TYPE` (`RD51`). The same threshold holds for an array, a parameter and a local (`RD52`). The directive `$REAL-PRECISION 15` makes a plain `REAL` 8 bytes (`RD53`: the three data-elements lie at 2264B, 2274B, 2300B).
+- **Ours:** `REAL PRECISION (n)` with a constant n is built (`src/fe/parse.c`); a variable n and `$REAL-PRECISION` stay refused by name (BUGS.md B3).
 
 ## 3. The real library and compiler against the manual
 

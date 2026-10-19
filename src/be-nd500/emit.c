@@ -324,6 +324,325 @@ static void grow(char **buf, size_t *len, size_t *cap, const char *s, size_t n)
     (*buf)[*len] = 0;
 }
 
+/*
+ * AN INSTRUCTION WITH AN 8-BYTE (REAL8) CONSTANT, WRITTEN AS ITS BYTES
+ *
+ * Rule: the constant operand of a D instruction is the byte CC and the eight bytes of the
+ *   double, high word first. nd500-as can write that operand only from decimal text that it
+ *   converts through the host's 53-bit double, so the low bits of the ND double (55 bits)
+ *   come out wrong ("d move $3.14159,y" ends in B8 where PLANC-500 G has B9). The whole
+ *   instruction is written as .byte lines instead, with a .long for the address of a
+ *   symbol so that the address keeps its relocation (as raw_jump in jumps.c does for a
+ *   far jump). The operand text is "$d8:" and 16 hexadecimal digits (regs.inc, src_text).
+ * Encoding (each read from objects assembled by nd500-as, 2026-10-19):
+ *   opcode:  d move c,X 2C;  d comp2 X,Y 40;  d add2 X,c FC 57;  d sub2 FC 5C;  d mul2 FC 61;
+ *            d div2 FC 66;  dK := c 14+K-1;  dK + c 5C+K-1;  dK - c 68+K-1;  dK * c 74+K-1;
+ *            dK / c E8+K-1;  dK comp c 3C+K-1
+ *   operand: rK  D0+K-1;   b.n  40+n/4 (n a multiple of 4 up to 252), C1 n (up to 255),
+ *            C2 hi lo;   r.n  80+n/4 (same rule), C9 n, CA hi lo;   NAME+-k  C4 and a .long;
+ *            NAME+-k(rK)  E0+K-1 and a .long;   b.n(rK)  D4+K-1 and n (up to 255), D8+K-1
+ *            and two bytes.
+ *   constant: CC and 8 bytes.
+ * Evidence: the real objects of tests/oracle/real RL15, RL19, RL21 (start values), RD64 are
+ *   matched byte for byte by tests/bytes.
+ * Limit: any other operand form or mnemonic stops the compile by name.
+ */
+typedef struct
+{
+    char text[1200];
+    size_t len;
+    unsigned char pend[64];
+    int npend;
+} rawbuf;
+
+static void raw_flush(rawbuf *r)
+{
+    int i;
+
+    if (!r->npend)
+    {
+        return;
+    }
+    r->len += (size_t)snprintf(r->text + r->len, sizeof r->text - r->len, "        .byte ");
+    for (i = 0; i < r->npend; i++)
+    {
+        r->len += (size_t)snprintf(r->text + r->len, sizeof r->text - r->len, "%s0x%02x",
+                                   i ? "," : "", r->pend[i]);
+    }
+    r->len += (size_t)snprintf(r->text + r->len, sizeof r->text - r->len, "\n");
+    r->npend = 0;
+}
+
+static void raw_byte(rawbuf *r, unsigned v)
+{
+    if (r->npend >= (int)sizeof r->pend)
+    {
+        raw_flush(r);
+    }
+    r->pend[r->npend++] = (unsigned char)(v & 0xFFu);
+}
+
+static void raw_long(rawbuf *r, const char *sym)
+{
+    raw_flush(r);
+    r->len += (size_t)snprintf(r->text + r->len, sizeof r->text - r->len, "        .long %s\n",
+                               sym);
+}
+
+/* One operand (not the constant) as bytes. Returns 0 for a form that is not known. */
+static int raw_operand(rawbuf *r, const char *s)
+{
+    char name[96];
+    size_t n = strlen(s);
+    unsigned long v;
+    char *end;
+    int k = 0;
+
+    if (n == 2 && s[0] == 'r' && s[1] >= '1' && s[1] <= '4')
+    {
+        raw_byte(r, 0xD0u + (unsigned)(s[1] - '1'));
+        return 1;
+    }
+    if (n > 2 && (s[0] == 'b' || s[0] == 'r') && s[1] == '.' && s[2] >= '0' && s[2] <= '9')
+    {
+        const int is_b = s[0] == 'b';
+        v = strtoul(s + 2, &end, 10);
+        if (*end == '(' && end[1] == 'r' && end[2] >= '1' && end[2] <= '4' && end[3] == ')' &&
+            end[4] == 0 && is_b)
+        {
+            /* b.n(rK): the index register first */
+            k = end[2] - '1';
+            if (v <= 255)
+            {
+                raw_byte(r, 0xD4u + (unsigned)k);
+                raw_byte(r, (unsigned)v);
+                return 1;
+            }
+            if (v <= 65535)
+            {
+                raw_byte(r, 0xD8u + (unsigned)k);
+                raw_byte(r, (unsigned)(v >> 8));
+                raw_byte(r, (unsigned)(v & 0xFFu));
+                return 1;
+            }
+            return 0;
+        }
+        if (*end != 0)
+        {
+            return 0;
+        }
+        if (v <= 252 && v % 4 == 0)
+        {
+            raw_byte(r, (is_b ? 0x40u : 0x80u) + (unsigned)(v / 4));
+        }
+        else if (v <= 255)
+        {
+            raw_byte(r, is_b ? 0xC1u : 0xC9u);
+            raw_byte(r, (unsigned)v);
+        }
+        else if (v <= 65535)
+        {
+            raw_byte(r, is_b ? 0xC2u : 0xCAu);
+            raw_byte(r, (unsigned)(v >> 8));
+            raw_byte(r, (unsigned)(v & 0xFFu));
+        }
+        else
+        {
+            return 0;
+        }
+        return 1;
+    }
+    /* NAME, NAME+k, NAME-k, and the same with (rK) */
+    if (!(s[0] == '_' || (s[0] >= 'a' && s[0] <= 'z') || (s[0] >= 'A' && s[0] <= 'Z')) ||
+        n >= sizeof name)
+    {
+        return 0;
+    }
+    memcpy(name, s, n + 1);
+    if (n > 4 && name[n - 4] == '(' && name[n - 3] == 'r' && name[n - 2] >= '1' &&
+        name[n - 2] <= '4' && name[n - 1] == ')')
+    {
+        k = name[n - 2] - '1';
+        name[n - 4] = 0;
+        raw_byte(r, 0xE0u + (unsigned)k);
+    }
+    else
+    {
+        raw_byte(r, 0xC4u);
+    }
+    raw_long(r, name);
+    return 1;
+}
+
+/* The constant "$d8:HHHHHHHHLLLLLLLL" as CC and eight bytes. */
+static int raw_const(rawbuf *r, const char *s)
+{
+    int i;
+
+    if (strncmp(s, "$d8:", 4) != 0 || strlen(s) != 20)
+    {
+        return 0;
+    }
+    raw_byte(r, 0xCCu);
+    for (i = 0; i < 8; i++)
+    {
+        char two[3];
+        two[0] = s[4 + 2 * i];
+        two[1] = s[5 + 2 * i];
+        two[2] = 0;
+        raw_byte(r, (unsigned)strtoul(two, NULL, 16));
+    }
+    return 1;
+}
+
+/* Splits "a,b" into two operands (no comma inside an operand text). */
+static int raw_split(char *ops, char **a, char **b)
+{
+    char *c = strchr(ops, ',');
+
+    *a = ops;
+    *b = NULL;
+    if (c)
+    {
+        *c = 0;
+        *b = c + 1;
+    }
+    return 1;
+}
+
+/* `line` (one assembler line, no newline) has an operand "$d8:..." : the bytes of the
+ * instruction as text for the assembler, or NULL when the form is not known. */
+static const char *raw_d8_line(const char *line, rawbuf *r)
+{
+    char buf[256];
+    char *w1;
+    char *w2;
+    char *ops;
+    char *a;
+    char *b;
+    unsigned char op[2];
+    int nop = 1;
+    int reg = 0;
+    int const_first = 0;
+
+    r->len = 0;
+    r->npend = 0;
+    r->text[0] = 0;
+    if (strlen(line) >= sizeof buf)
+    {
+        return NULL;
+    }
+    snprintf(buf, sizeof buf, "%s", line);
+    w1 = buf;
+    while (*w1 == ' ')
+    {
+        w1++;
+    }
+    w2 = strchr(w1, ' ');
+    if (!w2)
+    {
+        return NULL;
+    }
+    *w2++ = 0;
+    ops = strchr(w2, ' ');
+    if (!ops)
+    {
+        return NULL;
+    }
+    *ops++ = 0;
+    raw_split(ops, &a, &b);
+    if (strcmp(w1, "d") == 0)
+    {
+        if (strcmp(w2, "move") == 0)
+        {
+            op[0] = 0x2C;
+            const_first = 1;
+        }
+        else if (strcmp(w2, "comp2") == 0)
+        {
+            op[0] = 0x40;
+            const_first = a && strncmp(a, "$d8:", 4) == 0;
+        }
+        else if (strcmp(w2, "add2") == 0 || strcmp(w2, "sub2") == 0 ||
+                 strcmp(w2, "mul2") == 0 || strcmp(w2, "div2") == 0)
+        {
+            op[0] = 0xFC;
+            op[1] = strcmp(w2, "add2") == 0   ? 0x57
+                    : strcmp(w2, "sub2") == 0 ? 0x5C
+                    : strcmp(w2, "mul2") == 0 ? 0x61
+                                              : 0x66;
+            nop = 2;
+        }
+        else
+        {
+            return NULL;
+        }
+        if (!a || !b)
+        {
+            return NULL;
+        }
+        raw_byte(r, op[0]);
+        if (nop == 2)
+        {
+            raw_byte(r, op[1]);
+        }
+        if (const_first)
+        {
+            if (!raw_const(r, a) || !raw_operand(r, b))
+            {
+                return NULL;
+            }
+        }
+        else if (!raw_operand(r, a) || !raw_const(r, b))
+        {
+            return NULL;
+        }
+    }
+    else if (w1[0] == 'd' && w1[1] >= '1' && w1[1] <= '4' && w1[2] == 0 && a && !b)
+    {
+        reg = w1[1] - '1';
+        if (strcmp(w2, ":=") == 0)
+        {
+            op[0] = (unsigned char)(0x14 + reg);
+        }
+        else if (strcmp(w2, "+") == 0)
+        {
+            op[0] = (unsigned char)(0x5C + reg);
+        }
+        else if (strcmp(w2, "-") == 0)
+        {
+            op[0] = (unsigned char)(0x68 + reg);
+        }
+        else if (strcmp(w2, "*") == 0)
+        {
+            op[0] = (unsigned char)(0x74 + reg);
+        }
+        else if (strcmp(w2, "/") == 0)
+        {
+            op[0] = (unsigned char)(0xE8 + reg);
+        }
+        else if (strcmp(w2, "comp") == 0)
+        {
+            op[0] = (unsigned char)(0x3C + reg);
+        }
+        else
+        {
+            return NULL;
+        }
+        raw_byte(r, op[0]);
+        if (!raw_const(r, a))
+        {
+            return NULL;
+        }
+    }
+    else
+    {
+        return NULL;
+    }
+    raw_flush(r);
+    return r->text;
+}
+
 static void out(emitter *em, const char *fmt, ...)
 {
     char line[512];
@@ -337,6 +656,27 @@ static void out(emitter *em, const char *fmt, ...)
     if (n < 0 || (size_t)n >= sizeof line)
     {
         limit_hit("an assembler line is longer than its buffer");
+    }
+    if (strstr(line, "$d8:") != NULL)
+    {
+        /* an instruction with an 8-byte REAL8 constant: written as its bytes */
+        rawbuf raw;
+        const char *bytes;
+        if (n > 0 && line[n - 1] == '\n')
+        {
+            line[n - 1] = 0;
+        }
+        bytes = raw_d8_line(line, &raw);
+        if (!bytes)
+        {
+            char what[300];
+            snprintf(what, sizeof what,
+                     "a REAL8 constant in this form of instruction (BUGS.md B3): %.200s", line);
+            limit_hit(what);
+        }
+        grow(&em->text, &em->len, &em->cap, bytes, strlen(bytes));
+        em->pos++;
+        return;
     }
     grow(&em->text, &em->len, &em->cap, line, (size_t)n);
     /* an instruction (eight blanks, then no directive) moves the position on */
@@ -2355,7 +2695,8 @@ static void write_entry(emitter *em, const ir_routine *rt, uint32_t demand)
         }
         if (rt->in_slot >= 0)
         {
-            out(em, "        %s =: b.%" PRId64 "\n", rt->in_real ? "f1" : r1(rt->in_size),
+            out(em, "        %s =: b.%" PRId64 "\n",
+                rt->in_real == IR_REAL_D ? "d1" : rt->in_real ? "f1" : r1(rt->in_size),
                 (int64_t)rt->in_slot);
         }
     }
