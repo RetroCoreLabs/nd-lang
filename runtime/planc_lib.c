@@ -263,11 +263,13 @@ void planc_remv(uint32_t b)
  * ends the program with monitor call 0.
  * NOT THE SAME ON THE HOST: there is no ND-500 code address to print. The text is
  * written as the real routine writes it; in place of the address stands "(HOST)".
- * BUGS.md H2.
- * Also not the same: the real routine sends two bytes before the text that were not
- * worked out (HM 5, #FATA, program segment 0070 of the domain of GEN19); they are not
- * sent here. No probe of the gate reaches this routine, so the gate cannot tell. A real
- * run printed `ASSERT VIOLATION AT 01000000103` (tutorial program ch11/T1106).
+ * BUGS.md H2 (closed with the reason, measured 2026-10-19): the real number is the
+ * address behind the call in the linked domain, 01000000103 octal = 0x08000043 for
+ * tutorial program ch11/T1106; the ND-500 back end writes assembler text, so the host has
+ * no such place. The two bytes the routine was thought to send before the text (HM 5,
+ * #FATA, program segment 0070 of the domain of GEN19) do not show in the console log of
+ * nd500x (not verified where else they go); they are not sent here. No probe of the
+ * gate reaches this routine, so the gate cannot tell.
  */
 void planc_fata(uint32_t pb)
 {

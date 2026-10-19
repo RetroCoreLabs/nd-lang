@@ -6,7 +6,8 @@ where a step depends on a file that is not in this repository, the page says so 
 ## 1. What you need on the host
 
 - Linux or WSL with `gcc`, `make` and `cmake` (the tests are built and run there; the main machine builds in a
-  copy on the Linux disk, because the Windows drive is slow). `build.bat` builds natively on Windows; the gates
+  copy on the Linux disk, because the Windows drive is slow: the host gate `e2e_host` takes 62 to 68 seconds with the
+  build directory on the Linux disk and 481 seconds with it on the Windows disk, BUGS.md H5). `build.bat` builds natively on Windows; the gates
   below are not run that way.
 - `python3` (used by a few tools), `rsync` (only to copy the tree for a build on the Linux disk).
 - Optional: `clang-format` for the house C style (`pip install --user clang-format`; the repo has a
