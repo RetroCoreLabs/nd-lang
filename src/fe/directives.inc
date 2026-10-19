@@ -6,6 +6,184 @@
 
 /* ---- compile-time values ----------------------------------------------------------- */
 
+static int eval(const target_layout *L, fe_node *n, int32_t *v);
+
+/* A binary operator between two compile-time values; see eval for the results. */
+static int eval_binary(const target_layout *L, fe_node *n, int32_t *v)
+{
+    int32_t a = 0;
+    int32_t b = 0;
+    int ka;
+    int kb;
+
+    if (n->nkids != 2)
+    {
+        return 0;
+    }
+    ka = eval(L, n->kids[0], &a);
+    kb = eval(L, n->kids[1], &b);
+    if (!ka || ka != kb)
+    {
+        return 0;
+    }
+    switch (n->op)
+    {
+    case PLANC_OP_EQ:
+        *v = a == b;
+        return 2;
+    case PLANC_OP_NE:
+        *v = a != b;
+        return 2;
+    default:
+        break;
+    }
+    if (ka != 1)
+    {
+        return 0;
+    }
+    switch (n->op)
+    {
+    case PLANC_OP_GT:
+        *v = a > b;
+        return 2;
+    case PLANC_OP_LT:
+        *v = a < b;
+        return 2;
+    case PLANC_OP_GE:
+        *v = a >= b;
+        return 2;
+    case PLANC_OP_LE:
+        *v = a <= b;
+        return 2;
+    case PLANC_OP_PLUS:
+        *v = (int32_t)((uint32_t)a + (uint32_t)b);
+        return 1;
+    case PLANC_OP_MINUS:
+        *v = (int32_t)((uint32_t)a - (uint32_t)b);
+        return 1;
+    case PLANC_OP_STAR:
+        *v = (int32_t)((uint32_t)a * (uint32_t)b);
+        return 1;
+    case PLANC_OP_SLASH:
+        if (b == 0 && L->machine == 100)
+        {
+            /* PLANC-100 F: x/0 is 1 for x from 0 up and -1 below 0 (probes FDZ01-FDZ05,
+             * FDY02, FDY11, FDY17, FDY19 in tests/oracle100-fe; 20 values tried) */
+            *v = a < 0 ? -1 : 1;
+            return 1;
+        }
+        if (b == 0 || (a == INT32_MIN && b == -1))
+        {
+            return 0; /* what the target machine gives here is not a compile-time fact */
+        }
+        *v = a / b;
+        return 1;
+    case PLANC_OP_POWER:
+    {
+        uint32_t r = 1;
+        if (b < 0)
+        {
+            return 0;
+        }
+        while (b-- > 0)
+        {
+            r *= (uint32_t)a;
+        }
+        *v = (int32_t)r;
+        return 1;
+    }
+    default:
+        return 0;
+    }
+}
+
+/* A call of a standard routine on compile-time values; see eval for the results. */
+static int eval_call(const target_layout *L, fe_node *n, int32_t *v)
+{
+    int32_t a = 0;
+    int32_t b = 0;
+    int ka;
+    int kb;
+    const char *k;
+    if (!n->sym || !n->sym->std || n->nkids < 1)
+    {
+        return 0;
+    }
+    k = n->sym->key;
+    if (strcmp(k, "SIZE") == 0 && n->nkids == 1 && n->kids[0] && n->kids[0]->kind == N_TYPE &&
+        n->kids[0]->type && n->kids[0]->type->kind != TY_ARRAY)
+    {
+        /* SIZE(type): the bytes one data-element of the type takes, a constant (RM
+         * 4639; probe BE23: 6 for a record type). ND's own SLIB definitions work out
+         * the size of an array with it: "... / Size(INTEGER)". */
+        uint32_t size;
+        uint32_t align;
+        if (!type_size(L, n->kids[0]->type, &size, &align))
+        {
+            return 0;
+        }
+        *v = (int32_t)size;
+        return 1;
+    }
+    ka = eval(L, n->kids[0], &a);
+    if (!ka)
+    {
+        return 0;
+    }
+    if (n->nkids == 1)
+    {
+        if (strcmp(k, "NOT") == 0)
+        { /* bits of an integer, truth of a boolean */
+            *v = ka == 2 ? !a : ~a;
+            return ka;
+        }
+        if (strcmp(k, "ABS") == 0 && ka == 1)
+        {
+            *v = a < 0 ? (int32_t)(0u - (uint32_t)a) : a;
+            return 1;
+        }
+        return 0;
+    }
+    kb = eval(L, n->kids[1], &b);
+    if (kb != ka)
+    {
+        return 0;
+    }
+    if (strcmp(k, "AND") == 0)
+    {
+        *v = a & b;
+        return ka;
+    }
+    if (strcmp(k, "OR") == 0)
+    {
+        *v = a | b;
+        return ka;
+    }
+    if (strcmp(k, "XOR") == 0)
+    {
+        *v = a ^ b;
+        return ka;
+    }
+    if (ka != 1)
+    {
+        return 0;
+    }
+    if (strcmp(k, "MOD") == 0)
+    { /* sign of the first operand: probe EXP02 */
+        if (b == 0 && L->machine == 100)
+        {
+            *v = a; /* PLANC-100 F: x MOD 0 is x (probes DZ06, DZ07) */
+            return 1;
+        }
+        if (b == 0 || (a == INT32_MIN && b == -1))
+        {
+            return 0;
+        }
+        *v = a % b;
+        return 1;
+    }
+    return 0;
+}
 /* Works out an expression of literals and constants. Returns 0 if it is not known at
  * compile time, 1 for an integer, 2 for a boolean (TRUE = 1). Arithmetic is 32-bit and
  * wraps, as integer literals do (probes LEX37, LEX45); division cuts towards zero (probe
@@ -28,9 +206,6 @@
 static int eval(const target_layout *L, fe_node *n, int32_t *v)
 {
     int32_t a = 0;
-    int32_t b = 0;
-    int ka;
-    int kb;
 
     if (!n)
     {
@@ -60,167 +235,9 @@ static int eval(const target_layout *L, fe_node *n, int32_t *v)
         *v = (int32_t)(0u - (uint32_t)a);
         return 1;
     case N_BINARY:
-        if (n->nkids != 2)
-        {
-            return 0;
-        }
-        ka = eval(L, n->kids[0], &a);
-        kb = eval(L, n->kids[1], &b);
-        if (!ka || ka != kb)
-        {
-            return 0;
-        }
-        switch (n->op)
-        {
-        case PLANC_OP_EQ:
-            *v = a == b;
-            return 2;
-        case PLANC_OP_NE:
-            *v = a != b;
-            return 2;
-        default:
-            break;
-        }
-        if (ka != 1)
-        {
-            return 0;
-        }
-        switch (n->op)
-        {
-        case PLANC_OP_GT:
-            *v = a > b;
-            return 2;
-        case PLANC_OP_LT:
-            *v = a < b;
-            return 2;
-        case PLANC_OP_GE:
-            *v = a >= b;
-            return 2;
-        case PLANC_OP_LE:
-            *v = a <= b;
-            return 2;
-        case PLANC_OP_PLUS:
-            *v = (int32_t)((uint32_t)a + (uint32_t)b);
-            return 1;
-        case PLANC_OP_MINUS:
-            *v = (int32_t)((uint32_t)a - (uint32_t)b);
-            return 1;
-        case PLANC_OP_STAR:
-            *v = (int32_t)((uint32_t)a * (uint32_t)b);
-            return 1;
-        case PLANC_OP_SLASH:
-            if (b == 0 && L->machine == 100)
-            {
-                /* PLANC-100 F: x/0 is 1 for x from 0 up and -1 below 0 (probes FDZ01-FDZ05,
-                 * FDY02, FDY11, FDY17, FDY19 in tests/oracle100-fe; 20 values tried) */
-                *v = a < 0 ? -1 : 1;
-                return 1;
-            }
-            if (b == 0 || (a == INT32_MIN && b == -1))
-            {
-                return 0; /* what the target machine gives here is not a compile-time fact */
-            }
-            *v = a / b;
-            return 1;
-        case PLANC_OP_POWER:
-        {
-            uint32_t r = 1;
-            if (b < 0)
-            {
-                return 0;
-            }
-            while (b-- > 0)
-            {
-                r *= (uint32_t)a;
-            }
-            *v = (int32_t)r;
-            return 1;
-        }
-        default:
-            return 0;
-        }
+        return eval_binary(L, n, v);
     case N_CALL:
-    {
-        const char *k;
-        if (!n->sym || !n->sym->std || n->nkids < 1)
-        {
-            return 0;
-        }
-        k = n->sym->key;
-        if (strcmp(k, "SIZE") == 0 && n->nkids == 1 && n->kids[0] && n->kids[0]->kind == N_TYPE &&
-            n->kids[0]->type && n->kids[0]->type->kind != TY_ARRAY)
-        {
-            /* SIZE(type): the bytes one data-element of the type takes, a constant (RM
-             * 4639; probe BE23: 6 for a record type). ND's own SLIB definitions work out
-             * the size of an array with it: "... / Size(INTEGER)". */
-            uint32_t size;
-            uint32_t align;
-            if (!type_size(L, n->kids[0]->type, &size, &align))
-            {
-                return 0;
-            }
-            *v = (int32_t)size;
-            return 1;
-        }
-        ka = eval(L, n->kids[0], &a);
-        if (!ka)
-        {
-            return 0;
-        }
-        if (n->nkids == 1)
-        {
-            if (strcmp(k, "NOT") == 0)
-            { /* bits of an integer, truth of a boolean */
-                *v = ka == 2 ? !a : ~a;
-                return ka;
-            }
-            if (strcmp(k, "ABS") == 0 && ka == 1)
-            {
-                *v = a < 0 ? (int32_t)(0u - (uint32_t)a) : a;
-                return 1;
-            }
-            return 0;
-        }
-        kb = eval(L, n->kids[1], &b);
-        if (kb != ka)
-        {
-            return 0;
-        }
-        if (strcmp(k, "AND") == 0)
-        {
-            *v = a & b;
-            return ka;
-        }
-        if (strcmp(k, "OR") == 0)
-        {
-            *v = a | b;
-            return ka;
-        }
-        if (strcmp(k, "XOR") == 0)
-        {
-            *v = a ^ b;
-            return ka;
-        }
-        if (ka != 1)
-        {
-            return 0;
-        }
-        if (strcmp(k, "MOD") == 0)
-        { /* sign of the first operand: probe EXP02 */
-            if (b == 0 && L->machine == 100)
-            {
-                *v = a; /* PLANC-100 F: x MOD 0 is x (probes DZ06, DZ07) */
-                return 1;
-            }
-            if (b == 0 || (a == INT32_MIN && b == -1))
-            {
-                return 0;
-            }
-            *v = a % b;
-            return 1;
-        }
-        return 0;
-    }
+        return eval_call(L, n, v);
     default:
         return 0;
     }
@@ -814,6 +831,116 @@ static void option_command(parser *p, const planc_token *t)
     }
 }
 
+/* $ELSIF and $ELSE met by running into them. */
+static void else_command(parser *p, const planc_token *t)
+{
+    /* With no $IF open: ILLEGAL CONSTRUCTION OF IF-ENDIF COMMAND, and the line is
+     * dropped (probe CMD26, "$ELSE" as the first line: one message, the module after
+     * it is compiled). $ELSIF alone is not probed; it is the same case in the
+     * manual's syntax (RM 10731-10742) and shares the message here. */
+    if (p->if_depth == 0)
+    {
+        command_error(p, t, PLANC_D_IF_CONSTRUCTION, planc_message_text(PLANC_D_IF_CONSTRUCTION));
+        next(p);
+        skip_statement(p);
+        return;
+    }
+    /* reached by running into it: the branch before it was compiled, so the rest of
+     * the group is not */
+    next(p);
+    while (skip_branch(p) != PLANC_CMD_ENDIF && tk(p)->kind != PLANC_TOK_EOF)
+    {
+        next(p);
+    }
+    next(p);
+    p->if_depth--;
+}
+
+/* $CONSTANT name=value,... (RM 10719) */
+static void constant_command(parser *p)
+{
+    p->failed = 0;
+    p->put_back = 0;
+    parse_constant(p, p->res->root);
+    if (p->failed && p->put_back)
+    {
+        /* A name that is taken (CMD21, CST01-CST03): the command's error drops the rest of
+         * its line, line end included, and puts the name it read last back; the statement
+         * list reads on from that name, and the next line's words go on that statement
+         * (instruction trace of CMD21: 08000DF7, 0800C618, 08004670; docs/measurements/
+         * recovery-2026-10-15.md). Comment tokens are skipped by tk(). */
+        size_t k;
+        size_t at = p->put_back - 1;
+        planc_token *w = p->res->tokens;
+        for (k = at + 1; k < p->n && w[k].kind != PLANC_TOK_EOF; k++)
+        {
+            int eos = w[k].kind == PLANC_TOK_EOS;
+            w[k].kind = PLANC_TOK_COMMENT;
+            if (eos)
+            {
+                break;
+            }
+        }
+        p->i = at;
+        p->dropped_line = 1;
+        p->failed = 0;
+        p->put_back = 0;
+    }
+    else if (p->failed)
+    {
+        skip_statement(p);
+    }
+}
+
+/* $KILL name,... (RM 10721-10727): the constants named may be set again. Measured on
+ * both compilers: "$CONSTANT ka=1 / $KILL ka / $CONSTANT ka=2" compiles without a
+ * message and the program prints 2 (probes CMD20, CH08); without the $KILL the second
+ * $CONSTANT is an error (CMD21). Believed before: "no manual line and no probe".
+ *
+ * What is built: every CONSTANT with one of the names is taken out of every scope
+ * around.
+ * A name that is no constant: PLANC-500 G gives UNABLE TO EVALUATE EXPRESSION AT
+ * COMPILE-TIME and then reads the name as the start of the next statement (probe
+ * CMD08: at the outer level of the module, before MODULE, that is the unknown-name
+ * declaration of unknown_type_statement, and the MODULE after it is MISPLACED
+ * STATEMENT). */
+static void kill_command(parser *p)
+{
+    next(p);
+    while (tk(p)->kind == PLANC_TOK_IDENT)
+    {
+        scope *s;
+        char key[PLANC_IDENT_SIGNIFICANT + 1];
+        int found = 0;
+        make_key(key, tk(p)->text);
+        for (s = p->sc; s; s = s->up)
+        {
+            fe_sym **link = &s->syms;
+            for (; *link; link = &(*link)->next)
+            {
+                if ((*link)->kind == SY_CONST && strcmp((*link)->key, key) == 0)
+                {
+                    *link = (*link)->next;
+                    found = 1;
+                    break;
+                }
+            }
+        }
+        if (!found)
+        {
+            command_error(p, tk(p), PLANC_D_UNABLE_TO_EVALUATE,
+                          planc_message_text(PLANC_D_UNABLE_TO_EVALUATE));
+            p->failed = 0; /* the name stays: the statement list reads it as the
+                                       start of the next statement (probe CMD08) */
+            return;
+        }
+        next(p);
+        if (!accept_punct(p, ','))
+        {
+            break;
+        }
+    }
+}
 /* Carries out the command the cursor is on. Returns 0 for a command that is part of an
  * expression ($TARGET-MACHINE, $DATE) and must be left for the expression parser.
  *
@@ -828,6 +955,7 @@ static void option_command(parser *p, const planc_token *t)
  * Believed before: "everything that lands in the default branch is read and then
  * ignored, with no message" - that was the code, and it compiled a program with a "$*"
  * line into something else without a word. */
+/* size exemption: opcode table */
 static int command(parser *p)
 {
     const planc_token *t = tk(p);
@@ -853,27 +981,7 @@ static int command(parser *p)
         return 1;
     case PLANC_CMD_ELSIF:
     case PLANC_CMD_ELSE:
-        /* With no $IF open: ILLEGAL CONSTRUCTION OF IF-ENDIF COMMAND, and the line is
-         * dropped (probe CMD26, "$ELSE" as the first line: one message, the module after
-         * it is compiled). $ELSIF alone is not probed; it is the same case in the
-         * manual's syntax (RM 10731-10742) and shares the message here. */
-        if (p->if_depth == 0)
-        {
-            command_error(p, t, PLANC_D_IF_CONSTRUCTION,
-                          planc_message_text(PLANC_D_IF_CONSTRUCTION));
-            next(p);
-            skip_statement(p);
-            return 1;
-        }
-        /* reached by running into it: the branch before it was compiled, so the rest of
-         * the group is not */
-        next(p);
-        while (skip_branch(p) != PLANC_CMD_ENDIF && tk(p)->kind != PLANC_TOK_EOF)
-        {
-            next(p);
-        }
-        next(p);
-        p->if_depth--;
+        else_command(p, t);
         return 1;
     case PLANC_CMD_ENDIF:
         /* the end of a branch that was compiled, or - with no $IF open - the error the
@@ -896,85 +1004,10 @@ static int command(parser *p)
         next(p);
         return 1;
     case PLANC_CMD_CONSTANT: /* $CONSTANT name=value,... (RM 10719) */
-        p->failed = 0;
-        p->put_back = 0;
-        parse_constant(p, p->res->root);
-        if (p->failed && p->put_back)
-        {
-            /* A name that is taken (CMD21, CST01-CST03): the command's error drops the rest of
-             * its line, line end included, and puts the name it read last back; the statement
-             * list reads on from that name, and the next line's words go on that statement
-             * (instruction trace of CMD21: 08000DF7, 0800C618, 08004670; docs/measurements/
-             * recovery-2026-10-15.md). Comment tokens are skipped by tk(). */
-            size_t k;
-            size_t at = p->put_back - 1;
-            planc_token *w = p->res->tokens;
-            for (k = at + 1; k < p->n && w[k].kind != PLANC_TOK_EOF; k++)
-            {
-                int eos = w[k].kind == PLANC_TOK_EOS;
-                w[k].kind = PLANC_TOK_COMMENT;
-                if (eos)
-                {
-                    break;
-                }
-            }
-            p->i = at;
-            p->dropped_line = 1;
-            p->failed = 0;
-            p->put_back = 0;
-        }
-        else if (p->failed)
-        {
-            skip_statement(p);
-        }
+        constant_command(p);
         return 1;
-    /* $KILL name,... (RM 10721-10727): the constants named may be set again. Measured on
-     * both compilers: "$CONSTANT ka=1 / $KILL ka / $CONSTANT ka=2" compiles without a
-     * message and the program prints 2 (probes CMD20, CH08); without the $KILL the second
-     * $CONSTANT is an error (CMD21). Believed before: "no manual line and no probe".
-     *
-     * What is built: every CONSTANT with one of the names is taken out of every scope
-     * around.
-     * A name that is no constant: PLANC-500 G gives UNABLE TO EVALUATE EXPRESSION AT
-     * COMPILE-TIME and then reads the name as the start of the next statement (probe
-     * CMD08: at the outer level of the module, before MODULE, that is the unknown-name
-     * declaration of unknown_type_statement, and the MODULE after it is MISPLACED
-     * STATEMENT). */
     case PLANC_CMD_KILL:
-        next(p);
-        while (tk(p)->kind == PLANC_TOK_IDENT)
-        {
-            scope *s;
-            char key[PLANC_IDENT_SIGNIFICANT + 1];
-            int found = 0;
-            make_key(key, tk(p)->text);
-            for (s = p->sc; s; s = s->up)
-            {
-                fe_sym **link = &s->syms;
-                for (; *link; link = &(*link)->next)
-                {
-                    if ((*link)->kind == SY_CONST && strcmp((*link)->key, key) == 0)
-                    {
-                        *link = (*link)->next;
-                        found = 1;
-                        break;
-                    }
-                }
-            }
-            if (!found)
-            {
-                command_error(p, tk(p), PLANC_D_UNABLE_TO_EVALUATE,
-                              planc_message_text(PLANC_D_UNABLE_TO_EVALUATE));
-                p->failed = 0; /* the name stays: the statement list reads it as the
-                                           start of the next statement (probe CMD08) */
-                return 1;
-            }
-            next(p);
-            if (!accept_punct(p, ','))
-            {
-                break;
-            }
-        }
+        kill_command(p);
         return 1;
     case PLANC_CMD_MACRO:
         define_macro(p);
