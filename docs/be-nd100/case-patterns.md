@@ -72,3 +72,28 @@ the ELSE label: behind the ENDCASE A is known when all groups left the same thin
 
 A range that starts above 1, `(2:5)`, gives the warning `OUT OF RANGE` in PLANC-100 F as in
 PLANC-500 G, and a probe with a warning is not run (CSF first had two).
+
+## 4. A selector that is worked out (round fourteen; probes CW1 to CWD, E11)
+
+When the selector is not a data-element or a parameter - a component of a record, an element of
+an array, the value of a call, a value behind a pointer - PLANC-100 F works it out into A and
+stores it into a NEW word of the stack element, which nothing reads again. The jump follows
+with the value still in A (the front end makes the word, `lower_case`, and the back end places
+it like the word of a handler or of a limit, `on_take`):
+
+```
+CW4  rc(2) a range:   ... JPL I (call) ; STA ,B -172 ; SAT 3 ; SKP DT MGRE SA ; JMP else ;
+                      SKP DA MGRE ; JMP else ; COPY SA DX ; LDX ,X I * table ; JMP ,X 0
+CW2  ea(i) an enum:   LDX I i ; LDA ,X I * ea ; STA ,B -172 ; COPY SA DX ; LDX ,X I * table ; JMP ,X 0
+CW1  r1.c an enum:    LDX * ; LDA ,X 1 ; STA ,B -172 ; COPY SA DX ; LDX ,X I * table ; JMP ,X 0
+```
+
+- The word is never given back in the routine: the second CASE of CW2 stores into -171, and the
+  expression `(g + 1) * (h + 2)` behind a CASE (CWB) has its waiting word behind it.
+- A CASE inside a group of a CASE, and a CASE in a FOR, take one word each (CWC, CWD).
+- A record component is worked out the same way (CW1, CW9), a value behind a pointer too (CW8),
+  an element of an array parameter too (CWA).
+- An expression of type INTEGER - `k + 1`, `n MOD 4` - is a selector that is no range: the
+  real compiler gives `OUT OF RANGE` and builds an object that is not run (CW6, CW7, no
+  `.out`). Not built and not compared: ours gives the same warning and refuses the CASE for
+  the ND-100.

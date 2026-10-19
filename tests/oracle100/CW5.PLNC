@@ -1,0 +1,20 @@
+MODULE cw5
+INTEGER ARRAY : stack(0:300)
+TYPE small = INTEGER RANGE (0:3)
+small ARRAY : sa(0:4)
+INTEGER : r, i
+PROGRAM : main
+INISTACK stack
+1 =: i
+2 =: sa(1)
+CASE sa(i)
+INCASE 0
+10 =: r
+INCASE 1, 2
+20 =: r
+ELSE
+30 =: r
+ENDCASE
+OUTPUT(1,'I7',r)
+ENDROUTINE
+ENDMODULE

@@ -323,10 +323,15 @@ NA2  outer(n) with inner(a, b) : a - b RETURN ; inner(n, 2) RETURN
 - A routine that calls ITSELF from inside the inner routine is wrong in PLANC-100 F: the
   return address lives in one word, a second call writes over it, and the probe (`m +
   inner(m - 1)`) never ended. Nothing is built for it and the probe is not on a list.
+- Round fourteen (probes NR1 to NR3, NR5 to NR9; `docs/measurements/pointer-calls-nd100-2026-10-19.md`
+  section 2): an array or BYTES argument of an inner routine is `... LDT * ; STF ,B d` into the frame
+  of the outer routine; an INTEGER4 argument is `STD ,B d`; an INTEGER4 out-value is in A,D; the
+  inner routine may call the outer one (`JPL I` through the address word, then `JMP I ,B t`).
 - Not measured, refused by name: a handler, a FOR over a list or a local array in a routine
-  that has an inner routine; ERRETURN, a call of the outer routine and `MONITOR_CALL`
-  inside the inner routine; an array, BYTES, text or 32-bit parameter or value of the inner
-  routine; a routine inside a routine inside a routine.
+  that has an inner routine; ERRETURN and `MONITOR_CALL` inside the inner routine; a text, a
+  32-bit WRITE parameter or a 32-bit in-value of the inner routine. A routine inside a routine
+  inside a routine (NR4) is measured - the innermost code comes first, then the middle one,
+  then the outer one - and not built.
 
 ## 11. A call through a routine pointer (probes NP1 to NP8)
 
@@ -350,6 +355,10 @@ prints 4 (8), the same call in a routine's expression 4 (7). The call is made af
 statement, with whatever A holds, and the store takes the ARGUMENT. NP6, where the call is
 an argument of another pointer call, gave the right 10. Ours refuses the value of a call
 through a pointer by that name.
+
+A pointer that is a local or a parameter is loaded with `LDX ,B d` in place of `LDX I rp`, the rest is the same
+(NQ1 to NQ7). The in-value of a call through a pointer is never loaded by the real compiler (`(5) IND(mp)`, NQA;
+`real-compiler-faults.md` 1.28).
 
 ## 12. INISTACK in a routine that is not the main program (probes NI1 to NI4)
 
@@ -383,30 +392,62 @@ error `INVALID ARRAY FOR INISTACK INVOCATION "OWN"` in PLANC-100 F and PLANC-500
 (probe EN2 and `tests/oracle/dcl/INI10`), which ours gives now (`check_inistack` in
 `src/fe/parse.c`).
 
-## 13. STANDARD routines (probes NS1 to NS3): measured, NOT built
+## 13. STANDARD routines (probes NS1 to NSZ): built
 
 `ROUTINE STANDARD` passes every argument as an ADDRESS, and the callee reads and writes
-through it. The callee: `COPY SL DX` (not `COPY AD1 SL DX`: no word is skipped), `JPL I
-5ENTR`, a parameter is `LDA I ,B -172`, a WRITE parameter `STA I ,B -171` (NS1 457-465); an
-out-value is in A as always (NS2 `LDA I ,B -172 ; SHA 1 ; JPL I (5LEAV`). The caller
-(NS1, `st(5, g)`):
+through it (`call_standard` and `emit_routine` in `emit100_routines.inc`;
+`docs/measurements/standard-routines-nd100-2026-10-19.md`).
+
+The callee: `COPY SL DX` (not `COPY AD1 SL DX`: the caller leaves no word behind the call),
+`JPL I 5ENTR`, a parameter is `LDA I ,B -172`, a WRITE parameter `STA I ,B -171` (NS1
+457-465); an out-value is in A as always (NS2 `LDA I ,B -172 ; SHA 1 ; JPL I (5LEAV`). A
+record parameter is the address in one word, `LDX ,B -172 ; STA ,X 1` (NSL); an array
+parameter is one word too, `SAX 1 ; LDA ,X I ,B -172` (NSA).
+
+The caller (NS1, `st(5, g)`):
 
 ```
-507  170405 SAA 5               a constant or a worked-out value first goes into a word of the frame
-510    4606 STA ,B - 172
-511  146135 COPY SB DA          its address
-512  172606 AAA - 172
-513   54602 LDX ,B - 176
-514    6006 STA ,X 6
-515   44025 LDA * 25            the address of g: the word with it
-516    6007 STA ,X 7
-517   44602 LDA ,B - 176        FREES + 6 ...
-520  172406 AAA 6
-521  171002 SAT 2              ... the number of parameters in T
-522   54021 LDX * 21            the entry of the routine
-523  135021 JPL I * 21          JPL I 5CALL - and NO word behind it
+507  SAA 5               a constant or a worked-out value first goes into a word of the frame
+510  STA ,B - 172
+511  COPY SB DA          its address
+512  AAA - 172
+513  LDX ,B - 176
+514  STA ,X 6
+515  LDA * 25            the address of g: the word with it
+516  STA ,X 7
+517  LDA ,B - 176        FREES + 6 ...
+520  AAA 6
+521  SAT 2               ... the number of parameters in T
+522  LDX * 21            the entry of the routine
+523  JPL I * 21          JPL I 5CALL - and NO word behind it
 ```
 
-NS2 (`sf(g + 4) =: g`) is the same with `STA I g` behind the `5CALL`. What was not measured:
-an array, BYTES, a record or an element as an argument, two worked-out arguments, a local as
-an argument, a call inside an argument.
+What an argument is (each one an address in word 6 + k of the new element):
+
+| Argument | Code | Probe |
+|---|---|---|
+| a constant, or a value worked out (`g + 4`, `dbl(4)`) | value into A, `STA ,B t`, then `COPY SB DA ; AAA t` | NS1, NS2, NS6, NS7 |
+| a data-element of the module | `LDA *` (the word with its address) | NS1 |
+| a local, a parameter | `COPY SB DA ; AAA d` | NS4, NS5 |
+| a parameter of a STANDARD routine passed on | `LDA ,B d` (the address is in the word) | NS9 |
+| an element of an array of the module, constant index | `LDA *` (address for index 0) `; AAA c` | NS8 |
+| the same, index a data-element or a local | `LDA * ; ADD I i` (`ADD ,B d`) | NS8, NSR |
+| the same, index `i + c` | `LDX I i ; AAX c ; LDA * ; RADD SX DA` (`COPY SA DX` when A holds i) | NS8, NSZ |
+| a component of a record of the module | `LDA * ; AAA n` | NSC |
+| a whole record | `LDA *`, the address of the record | NSL, NSQ |
+| INTEGER4, INTEGER2, BOOLEAN | the address of the first word, like INTEGER | NSB, NSI, NSJ, NSW |
+| a whole array or BYTES | the three words of the descriptor, `SWAP CLD SA DD ; LDT * ; LDX ,B -176 ; STF ,X k` (as for any routine); the next argument is stored over the second of them (2.26) | NSA, NSK, NSM, NSN |
+| an array parameter passed on | `LDF ,B d ; LDX ,B -176 ; STF ,X k` | NSO |
+
+- The words of a value that waits stay taken until the whole call is done. In `st(sf(3), g)`
+  the 3 waits in -172 and the value of `sf(3)` in -171 (NSH); `st3(1, sf(g), h)` has the 1
+  in -172 and the value of `sf(g)` in -171, and that word IS the argument: `STA ,B -171 ;
+  LDA ,B -176 ; AAA -7 ; STA ,B -176 ; COPY SB DA ; AAA -171` (NSY).
+- A STANDARD call inside a later argument of an ordinary call moves FREES like any call,
+  the value waiting in a word meanwhile (NSX).
+- The out-value is in A after the `5CALL`; `sv + 1 =: h` is `JPL I 5CALL ; AAA 1 ; STA I h`
+  (NSD).
+
+Refused by name: an in-value, a handler in force, a call inside a routine inside a routine,
+a pointer call to a STANDARD routine, INISTACK in a STANDARD routine, a part of an array
+(`ia(2:4)`), an index worked out in another way than the ones above.

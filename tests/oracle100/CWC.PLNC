@@ -1,0 +1,28 @@
+MODULE cwc
+INTEGER ARRAY : stack(0:300)
+TYPE small = INTEGER RANGE (0:3)
+small ARRAY : sa(0:4)
+INTEGER : r
+ROUTINE VOID,INTEGER : lp
+  INTEGER : i, t
+  0 =: t
+  FOR i IN 0:2 DO
+    CASE sa(i)
+    INCASE 0
+    t + 1 =: t
+    INCASE 1, 2
+    t + 10 =: t
+    ELSE
+    t + 100 =: t
+    ENDCASE
+  ENDFOR
+  t RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+1 =: sa(0)
+2 =: sa(1)
+lp =: r
+OUTPUT(1,'I7',r)
+ENDROUTINE
+ENDMODULE

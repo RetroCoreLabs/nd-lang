@@ -1,0 +1,30 @@
+MODULE cwd
+INTEGER ARRAY : stack(0:300)
+TYPE colour = ENUMERATION (red, green, blue)
+TYPE small = INTEGER RANGE (0:3)
+colour ARRAY : ea(0:3)
+small ARRAY : sa(0:3)
+INTEGER : r, i
+PROGRAM : main
+INISTACK stack
+1 =: i
+green =: ea(1)
+2 =: sa(1)
+CASE ea(i)
+INCASE red
+1 =: r
+INCASE green
+CASE sa(i)
+INCASE 0
+5 =: r
+INCASE 1, 2
+6 =: r
+ELSE
+7 =: r
+ENDCASE
+INCASE blue
+3 =: r
+ENDCASE
+OUTPUT(1,'I7',r)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,15 @@
+MODULE nse
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h
+ROUTINE STANDARD VOID,VOID (INTEGER READ WRITE) : sr(p)
+  INTEGER : t
+  p * 3 =: t
+  t + 1 =: p
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+4 =: g
+sr(g)
+OUTPUT(1,'I7',g)
+ENDROUTINE
+ENDMODULE

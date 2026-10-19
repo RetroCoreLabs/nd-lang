@@ -1,0 +1,21 @@
+MODULE cw3
+INTEGER ARRAY : stack(0:300)
+TYPE colour = ENUMERATION (red, green, blue)
+INTEGER : r
+ROUTINE VOID,colour (INTEGER) : pc(n)
+  IF n > 1 THEN blue RETURN ENDIF
+  green RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+CASE pc(5)
+INCASE red
+1 =: r
+INCASE green
+2 =: r
+INCASE blue
+3 =: r
+ENDCASE
+OUTPUT(1,'I7',r)
+ENDROUTINE
+ENDMODULE

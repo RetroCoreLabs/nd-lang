@@ -201,6 +201,12 @@ Sections:
 - **Probes:** as named. **Recorded:** `BUGS.md` A1; `docs/measurements/inline-asm100-2026-10-18.md`.
 - **Ours:** copies the memory reference and constant forms (the flags are ORed as the real compiler does them) and refuses every form of this list by name.
 
+### 1.28 The in-value of a call through a routine pointer is not passed (ND-100)
+- **Real:** `(5) IND(mp)` with `mp` pointing at `ROUTINE INTEGER,VOID : seti` (body `@ =: g`) prints 303: the code is `LDA * ; STA I mp ; LDX I mp ; JPL ,X 0 ; JPL I (5ERET`. The 5 is never loaded; A still holds the address of `seti` from `ADDR seti =: mp`, and `seti` stores that (octal 457 = 303). `5 IND(mp)` is `ILLEGAL DATA TYPE "IND"` and `IND(mp)(5)` is `ILLEGAL DATA TYPE`. The same kind of fault as 1.21.
+- **Why wrong:** the manual passes the in-value to the routine.
+- **Probes:** `oracle100/NQA`, `NQ9`. **Recorded:** `BUGS.md` D2, D44; `docs/measurements/pointer-calls-nd100-2026-10-19.md`.
+- **Ours:** refuses a pointer call with an in-value by name.
+
 ---
 
 ## 2. Strange but harmless
@@ -354,6 +360,16 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Probes:** `oracle100-fe/EXS01`, `EXS02`, `EXS04`, `EXS05`, `EXS10` to `EXS12`; `oracle/dcl/EXS11`, `EXS12`.
 - **Recorded:** `docs/measurements/export-names-2026-10-19.md`; `BUGS.md` PE1.
 - **Ours:** refuses a module with such names (`mod_check_names`).
+
+### 2.26 An array passed to a STANDARD routine: three words written, one read, the next argument over the second (ND-100)
+- **Real:** a STANDARD routine takes one word per parameter, so `(INTEGER ARRAY, INTEGER WRITE)` has the array at B-172 and the INTEGER at B-171. The
+  caller still writes the whole descriptor of the array, three words, with `STF ,X 6` (the address, the lowest index, the highest index)
+  and the next argument is stored over the second of them: `STF ,X 6 ; LDA * ; STA ,X 7`. The callee reads only the first word (`LDA ,X I ,B -172`). When
+  the array comes last the two extra words are written and never read; a STANDARD routine that passes its array parameter on loads three words from the
+  frame, `LDF ,B -172`, of which the second is the next parameter, and the next argument is stored over it again (probes `NSA`, `NSM`, `NSN`, `NSO`).
+- **Why strange:** the descriptor is written in full for a parameter that is one word. The results are right.
+- **Recorded:** `docs/measurements/standard-routines-nd100-2026-10-19.md`; `BUGS.md` D2.
+- **Ours:** copies it (`call_standard`, `desc_arg`).
 
 ## 3. The real library and compiler against the manual
 

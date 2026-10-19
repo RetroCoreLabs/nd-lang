@@ -1429,6 +1429,20 @@ static void elem_store(emitter *em, const ir_expr *st)
  * refused; so is BYTES whose lowest index is negative and odd (elem_of), and a lowest
  * index that does not fit SAA (not measured).
  */
+/* The last instruction of an array argument: STF ,X k into the new stack element, or, for
+ * a routine inside a routine, STF ,B d into the frame of the routine round it (desc_b;
+ * NR1: LDT * ; STF ,B -167). */
+static void desc_store(emitter *em, int k)
+{
+    if (em->desc_b != 0)
+    {
+        insn(em, "stf ,b %d", em->desc_b);
+        return;
+    }
+    need_x(em);
+    insn(em, "stf ,x %d", k);
+}
+
 static void desc_arg(emitter *em, const ir_expr *e, int k)
 {
     int32_t lo;
@@ -1447,8 +1461,7 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
     if (e != NULL && e->kind == IRX_DESC && e->var == NULL)
     {
         insn(em, "ldf ,b %d", frame_at(em, e->value));
-        need_x(em);
-        insn(em, "stf ,x %d", k);
+        desc_store(em, k);
         return;
     }
     if (e != NULL && e->kind == IRX_SUB_ARR)
@@ -1548,6 +1561,5 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
             insn(em, "aat %d", rec_words);
         }
     }
-    need_x(em);
-    insn(em, "stf ,x %d", k);
+    desc_store(em, k);
 }

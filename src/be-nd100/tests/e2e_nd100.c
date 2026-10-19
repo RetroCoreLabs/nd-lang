@@ -447,7 +447,28 @@ static const char *const must_object[] = {
      * to LX9: one and two dimensions, a lowest index that is not 0, next to INTEGER and BYTES
      * arrays, handed on as an argument), two dimensions at the module level (LXA), and the
      * local records that were already right (LX4, LXD, and LXE at the module) (E7, D13) */
-    "LX1", "LX2", "LX4", "LX6", "LX7", "LX8", "LX9", "LXA", "LXD", "LXE"
+    "LX1", "LX2", "LX4", "LX6", "LX7", "LX8", "LX9", "LXA", "LXD", "LXE",
+    /* STANDARD routines (tools/oracle/probes100/genp15.py, BUGS.md nd100 D2, E9): every
+     * argument is an address - constants and values in a word of the frame, locals,
+     * parameters passed on, elements of a global array with a constant index and with a
+     * worked-out one, record components, INTEGER4 and INTEGER2, whole arrays, a whole record,
+     * a call in an argument - and the callee reads and writes through it
+     * (docs/be-nd100/routine-patterns.md section 13) */
+    "NS1", "NS2", "NS3", "NS4", "NS5", "NS6", "NS7", "NS8", "NS9", "NSA", "NSB", "NSC", "NSD",
+    "NSE", "NSF", "NSG", "NSH", "NSI", "NSJ", "NSK", "NSL", "NSM", "NSN", "NSO", "NSQ", "NSR",
+    "NSS", "NST", "NSU", "NSW", "NSX", "NSY", "NSZ",
+    /* D41, E11: a CASE whose selector is worked out - a record component, an array element,
+     * the value of a call, a value behind a pointer, a range and an enumeration, the word
+     * that is never given back, a CASE in a loop and inside a CASE (CW1 to CW5, CW8, CW9,
+     * CWA to CWD; docs/be-nd100/case-patterns.md section 4) */
+    "CW1", "CW2", "CW3", "CW4", "CW5", "CW8", "CW9", "CWA", "CWB", "CWC", "CWD",
+    /* E10: a call through a routine pointer that is a local or a parameter (NQ1 to NQ7), and
+     * the routine inside a routine with an array, a BYTES, an INTEGER4 parameter and value and
+     * a call of the outer routine (NR1 to NR3, NR5 to NR9; docs/measurements/
+     * pointer-calls-nd100-2026-10-19.md). NQ8 and NQA are wrong code of the real compiler
+     * (D44, real-compiler-faults.md 1.21, 1.28): refused, on no list. NR4 is refused. */
+    "NQ1", "NQ2", "NQ3", "NQ4", "NQ5", "NQ6", "NQ7", "NR1", "NR2", "NR3", "NR5", "NR6", "NR7",
+    "NR8", "NR9"
     /* NB3 is not on the list: its object and program file are the real ones (the sweep of
      * tests/nd100-golden says SAME), but the byte it prints is one OUTSIDE its data - "nd(-1)"
      * of a BYTES (-4:3) with a start value, the real program printed 12 and the same program

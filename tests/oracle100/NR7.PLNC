@@ -1,0 +1,19 @@
+MODULE nr7
+INTEGER ARRAY : stack(0:300)
+INTEGER : x, y
+INTEGER ARRAY : ar(0:9)
+INTEGER4 : l
+ROUTINE VOID,VOID (INTEGER) : outer(n)
+  ROUTINE VOID,VOID (INTEGER ARRAY, INTEGER WRITE) : first(a, q)
+    a(1) + 1 =: q
+  ENDROUTINE
+  first(ar, y)
+  y + n =: x
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+4 =: ar(1)
+outer(2)
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE
