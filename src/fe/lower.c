@@ -1385,6 +1385,154 @@ static int fold_measured(const fe_node *n, int bounds_too)
     }
 }
 
+/* a / b of two constants, as the compiler of the machine works it out (fold100.inc for the
+ * ND-100). */
+static uint32_t fold_div(int nd100, int32_t sa, int32_t sb)
+{
+    uint32_t ua = (uint32_t)sa;
+    uint32_t ub = (uint32_t)sb;
+    uint32_t r;
+
+    if (nd100)
+    {
+        r = fold100_div(ua, ub);
+    }
+    else if (sb == 0)
+    {
+        r = sa == 0 ? 0u : sa > 0 ? 0x7FFFFFFFu : 0x80000000u;
+    }
+    else if (sa == INT32_MIN && sb == -1)
+    {
+        r = 0x80000000u;
+    }
+    else
+    {
+        r = (uint32_t)(sa / sb);
+    }
+    return r;
+}
+
+/* a MOD b of two constants. */
+static uint32_t fold_mod(int nd100, int32_t sa, int32_t sb)
+{
+    uint32_t ua = (uint32_t)sa;
+    uint32_t ub = (uint32_t)sb;
+    uint32_t r;
+
+    if (nd100)
+    {
+        r = fold100_mod(ua, ub);
+    }
+    else if (sb == 0 || (sa == INT32_MIN && sb == -1))
+    {
+        r = 0;
+    }
+    else
+    {
+        r = (uint32_t)(sa % sb);
+    }
+    return r;
+}
+
+/* a ** b of two constants. */
+static uint32_t fold_pow(int nd100, int32_t sa, int32_t sb)
+{
+    uint32_t ua = (uint32_t)sa;
+    uint32_t ub = (uint32_t)sb;
+    uint32_t r;
+
+    if (nd100)
+    {
+        r = fold100_pow(ua, ub);
+    }
+    else if (sb < 0)
+    {
+        r = sa == 1 ? 1u : sa == -1 ? ((ub & 1u) ? 0xFFFFFFFFu : 1u) : 0u;
+    }
+    else
+    {
+        /* the product of sb factors, by squaring: wrapping multiplication gives the
+         * same 32 bits in any order, and "1 ** 2000000000" must not take a while */
+        uint32_t n = ub;
+        uint32_t f = ua;
+        r = 1;
+        while (n)
+        {
+            if (n & 1u)
+            {
+                r *= f;
+            }
+            f *= f;
+            n >>= 1;
+        }
+    }
+    return r;
+}
+
+/* a SHIFT b of two constants: left for a positive count, right with the sign kept for a
+ * negative one. */
+static uint32_t fold_shift(int nd100, int32_t sa, int32_t sb)
+{
+    uint32_t ua = (uint32_t)sa;
+    uint32_t ub = (uint32_t)sb;
+    uint32_t r;
+
+    int c = (int)(ub & 0xFFu);
+    if (nd100)
+    {
+        r = fold100_shift(ua, ub);
+        return r;
+    }
+    if (c > 127)
+    {
+        c -= 256;
+    }
+    if (c >= 0 && c <= 31)
+    {
+        r = ua << c;
+    }
+    else if (c < 0 && c >= -31)
+    {
+        /* right, keeping the sign: written out so that no host shift of a negative
+         * number is relied on */
+        r = sa < 0 ? ~(~ua >> -c) : ua >> -c;
+    }
+    else
+    {
+        r = ua;
+    }
+    return r;
+}
+
+/* The result, 0 or 1, of comparing two constants. */
+static uint32_t fold_compare(ir_cmp cmp, int32_t sa, int32_t sb)
+{
+    uint32_t r;
+
+    switch (cmp)
+    {
+    case IRC_EQ:
+        r = sa == sb;
+        break;
+    case IRC_NE:
+        r = sa != sb;
+        break;
+    case IRC_GT:
+        r = sa > sb;
+        break;
+    case IRC_LT:
+        r = sa < sb;
+        break;
+    case IRC_GE:
+        r = sa >= sb;
+        break;
+    default:
+        r = sa <= sb;
+        break;
+    }
+    return r;
+}
+
 /* The constant for "a kind b" (b NULL: one operand; kind IRX_REL: `cmp`), or NULL when the
  * part is not worked out at compile time - see the block above. `at` is the node of the
  * operator. */
@@ -1422,92 +1570,17 @@ static ir_expr *fold_constants(lowerer *lw, const fe_node *at, ir_expr_kind kind
         r = ua * ub;
         break;
     case IRX_DIV:
-        if (nd100)
-        {
-            r = fold100_div(ua, ub);
-        }
-        else if (sb == 0)
-        {
-            r = sa == 0 ? 0u : sa > 0 ? 0x7FFFFFFFu : 0x80000000u;
-        }
-        else if (sa == INT32_MIN && sb == -1)
-        {
-            r = 0x80000000u;
-        }
-        else
-        {
-            r = (uint32_t)(sa / sb);
-        }
+        r = fold_div(nd100, sa, sb);
         break;
     case IRX_MOD:
-        if (nd100)
-        {
-            r = fold100_mod(ua, ub);
-        }
-        else if (sb == 0 || (sa == INT32_MIN && sb == -1))
-        {
-            r = 0;
-        }
-        else
-        {
-            r = (uint32_t)(sa % sb);
-        }
+        r = fold_mod(nd100, sa, sb);
         break;
     case IRX_POW:
-        if (nd100)
-        {
-            r = fold100_pow(ua, ub);
-        }
-        else if (sb < 0)
-        {
-            r = sa == 1 ? 1u : sa == -1 ? ((ub & 1u) ? 0xFFFFFFFFu : 1u) : 0u;
-        }
-        else
-        {
-            /* the product of sb factors, by squaring: wrapping multiplication gives the
-             * same 32 bits in any order, and "1 ** 2000000000" must not take a while */
-            uint32_t n = ub;
-            uint32_t f = ua;
-            r = 1;
-            while (n)
-            {
-                if (n & 1u)
-                {
-                    r *= f;
-                }
-                f *= f;
-                n >>= 1;
-            }
-        }
+        r = fold_pow(nd100, sa, sb);
         break;
     case IRX_SHIFT:
-    {
-        int c = (int)(ub & 0xFFu);
-        if (nd100)
-        {
-            r = fold100_shift(ua, ub);
-            break;
-        }
-        if (c > 127)
-        {
-            c -= 256;
-        }
-        if (c >= 0 && c <= 31)
-        {
-            r = ua << c;
-        }
-        else if (c < 0 && c >= -31)
-        {
-            /* right, keeping the sign: written out so that no host shift of a negative
-             * number is relied on */
-            r = sa < 0 ? ~(~ua >> -c) : ua >> -c;
-        }
-        else
-        {
-            r = ua;
-        }
+        r = fold_shift(nd100, sa, sb);
         break;
-    }
     case IRX_AND:
         r = ua & ub;
         is_bool = a->is_bool && b->is_bool;
@@ -1538,27 +1611,7 @@ static ir_expr *fold_constants(lowerer *lw, const fe_node *at, ir_expr_kind kind
         {
             return NULL;
         }
-        switch (cmp)
-        {
-        case IRC_EQ:
-            r = sa == sb;
-            break;
-        case IRC_NE:
-            r = sa != sb;
-            break;
-        case IRC_GT:
-            r = sa > sb;
-            break;
-        case IRC_LT:
-            r = sa < sb;
-            break;
-        case IRC_GE:
-            r = sa >= sb;
-            break;
-        default:
-            r = sa <= sb;
-            break;
-        }
+        r = fold_compare(cmp, sa, sb);
         is_bool = 1;
         break;
     default:
@@ -1912,148 +1965,98 @@ static ir_expr *make_rel(lowerer *lw, ir_cmp cmp, ir_expr *a, ir_expr *b, int en
     return e;
 }
 
-static ir_expr *relation(lowerer *lw, const fe_node *n)
+/* "=" or "><" between two records of the same size: the loop over their bytes (the rule is
+ * in relation). NULL when the relation is refused. */
+static ir_expr *record_relation(lowerer *lw, const fe_node *n)
 {
-    ir_expr *e = new_expr(lw, IRX_REL, bool_size(lw));
-    ir_expr *a;
-    ir_expr *b;
-    if (set_type_of(n->kids[0]) || set_type_of(n->kids[1]))
+    uint32_t size = n->kids[0]->type->rec_size;
+    ir_expr *x;
+    ir_expr *ra = NULL;
+    ir_expr *rb = NULL;
+    /* < > <= >= between records: the real compiler gives ILLEGAL DATA TYPE (probe RK01),
+     * the front end says that before the lowering is reached */
+    if ((n->op != PLANC_OP_EQ && n->op != PLANC_OP_NE) || !size ||
+        size != n->kids[1]->type->rec_size || !(ra = record_operand(lw, n->kids[0])) ||
+        !(rb = record_operand(lw, n->kids[1])))
     {
-        return set_relation(lw, n); /* CP 9.2 lines 21, 22 */
+        refuse(lw, n,
+               "this relation between two records (only = and >< between records that "
+               "lie in the module, the frame, behind a pointer or are parameters)");
+        return NULL;
     }
-    /*
-     * TWO RECORDS COMPARED WITH "=" (BUGS.md T8)
-     *
-     * Rule: the same loop over the bytes that compares two sets (IRX_SETREL, value 0),
-     *   over the size of the record:
-     *     W STZ i ; top: W2 := i ; BY1 := a(W2) ; BY3 := b(W2) ; BY1 COMP BY3 ;
-     *     IF >< GO not-equal ; W LOOPI i,size-1,top
-     * Evidence: PLANC-500 G on the tutorial program tests/tutorial/ch09/T0901 line 21,
-     *   "IF p1 = p2 THEN" with records of 16 bytes: W STZ B.34B; W2 := B.34B; BY1 := p1(W2);
-     *   BY3 := p2(W2); BY1 COMP BY3; IF >< GO; W LOOPI B.34B,17B; probe tests/oracle/be RQ01.
-     * Limit: "=" and "><" between two records of the same size, the ND-500 layout, each in
-     *   the module, the frame, behind a pointer data-element of the module, a record
-     *   parameter, or an element of an array of the module or the frame (record_operand;
-     *   probes RK02 to RK08). "<" ">" "<=" ">=" between records are ILLEGAL DATA TYPE in the
-     *   real compiler (RK01). Others - a pointer of the frame, a record inside a record,
-     *   a call in the address - stop by name.
-     */
-    if (lw->res->opt.data_layout != 100 && n->nkids == 2 && n->kids[0] && n->kids[1] &&
-        n->kids[0]->type && n->kids[1]->type && n->kids[0]->type->kind == TY_RECORD &&
-        n->kids[1]->type->kind == TY_RECORD)
+    x = new_expr(lw, IRX_SETREL, 4);
+    x->a = ra;
+    x->b = rb;
+    x->lo = (int32_t)size;
+    /* = is the set relation 0, >< the set relation 1: the same loop, and the result
+     * read from K the other way round (probe tests/oracle/be RQ02 on PLANC-500 G: as a
+     * value, CLRK; .. IF = GO; SETK; W LOOPI; IF -K GO; W SET1 - in an IF, IF -K GO
+     * to the ELSE) */
+    x->value = n->op == PLANC_OP_NE ? 1 : 0;
+    x->is_bool = 1;
+    return x;
+}
+
+/* "=", "><" or "<" between two BYTES arrays or texts, one node for the back end (the rule is
+ * in relation). NULL when the relation is refused. */
+static ir_expr *text_relation(lowerer *lw, const fe_node *n)
+{
+    const fe_type *t0 = n->kids[0]->kind == N_STRING ? NULL : array_element(n->kids[0]->sym->type);
+    const fe_type *t1 = n->kids[1]->kind == N_STRING ? NULL : array_element(n->kids[1]->sym->type);
+    ir_expr *x;
+    if ((t0 && t0->kind != TY_BYTE) || (t1 && t1->kind != TY_BYTE) ||
+        (n->op != PLANC_OP_EQ && n->op != PLANC_OP_NE && n->op != PLANC_OP_LT))
     {
-        uint32_t size = n->kids[0]->type->rec_size;
-        ir_expr *x;
-        ir_expr *ra = NULL;
-        ir_expr *rb = NULL;
-        /* < > <= >= between records: the real compiler gives ILLEGAL DATA TYPE (probe RK01),
-         * the front end says that before the lowering is reached */
-        if ((n->op != PLANC_OP_EQ && n->op != PLANC_OP_NE) || !size ||
-            size != n->kids[1]->type->rec_size ||
-            !(ra = record_operand(lw, n->kids[0])) || !(rb = record_operand(lw, n->kids[1])))
-        {
-            refuse(lw, n,
-                   "this relation between two records (only = and >< between records that "
-                   "lie in the module, the frame, behind a pointer or are parameters)");
-            return NULL;
-        }
-        x = new_expr(lw, IRX_SETREL, 4);
-        x->a = ra;
-        x->b = rb;
-        x->lo = (int32_t)size;
-        /* = is the set relation 0, >< the set relation 1: the same loop, and the result
-         * read from K the other way round (probe tests/oracle/be RQ02 on PLANC-500 G: as a
-         * value, CLRK; .. IF = GO; SETK; W LOOPI; IF -K GO; W SET1 - in an IF, IF -K GO
-         * to the ELSE) */
-        x->value = n->op == PLANC_OP_NE ? 1 : 0;
-        x->is_bool = 1;
-        return x;
+        refuse(lw, n,
+               "this relation between two arrays (only =, >< and < between BYTES "
+               "are built)");
+        return NULL;
     }
-    /*
-     * TWO BYTES COMPARED AS A WHOLE (BUGS.md T8)
-     *
-     * Rule: "p = q", "p < q", "p >< q" with p and q BYTES data-elements or texts are one
-     *   node (ir.h, IRX_TEXTREL) the ND-500 back end writes with BY SCOPA.
-     * Evidence: PLANC-500 G on the tutorial program tests/tutorial/ch08/T0809 and probe
-     *   tests/oracle/be TR01 (the code is at val_textrel in src/be-nd500/regs.inc).
-     * Limit: the ND-500 layout; =, ><, < (the three measured); a BYTES of the module or
-     *   of a routine, or a text. Every other relation of two arrays stops by name.
-     */
-    if (lw->res->opt.data_layout != 100 && n->nkids == 2 && is_array_node(n->kids[0]) &&
-        is_array_node(n->kids[1]) && (n->kids[0]->kind != N_STRING || n->kids[1]->kind != N_STRING))
+    x = new_expr(lw, IRX_TEXTREL, 4);
+    x->a = array_argument(lw, n->kids[0]);
+    x->b = array_argument(lw, n->kids[1]);
+    if (!x->a || !x->b)
     {
-        const fe_type *t0 =
-            n->kids[0]->kind == N_STRING ? NULL : array_element(n->kids[0]->sym->type);
-        const fe_type *t1 =
-            n->kids[1]->kind == N_STRING ? NULL : array_element(n->kids[1]->sym->type);
-        ir_expr *x;
-        if ((t0 && t0->kind != TY_BYTE) || (t1 && t1->kind != TY_BYTE) ||
-            (n->op != PLANC_OP_EQ && n->op != PLANC_OP_NE && n->op != PLANC_OP_LT))
-        {
-            refuse(lw, n,
-                   "this relation between two arrays (only =, >< and < between BYTES "
-                   "are built)");
-            return NULL;
-        }
-        x = new_expr(lw, IRX_TEXTREL, 4);
-        x->a = array_argument(lw, n->kids[0]);
-        x->b = array_argument(lw, n->kids[1]);
-        if (!x->a || !x->b)
-        {
-            return NULL;
-        }
-        x->value = n->op == PLANC_OP_EQ ? IRC_EQ : n->op == PLANC_OP_NE ? IRC_NE : IRC_LT;
-        x->is_bool = 1;
-        return x;
+        return NULL;
     }
-    switch (n->op)
+    x->value = n->op == PLANC_OP_EQ ? IRC_EQ : n->op == PLANC_OP_NE ? IRC_NE : IRC_LT;
+    x->is_bool = 1;
+    return x;
+}
+
+/* The comparison of a planc_op relation operator. */
+static ir_cmp relation_cmp(int op)
+{
+    ir_cmp cmp;
+
+    switch (op)
     {
     case PLANC_OP_EQ:
-        e->cmp = IRC_EQ;
+        cmp = IRC_EQ;
         break;
     case PLANC_OP_NE:
-        e->cmp = IRC_NE;
+        cmp = IRC_NE;
         break;
     case PLANC_OP_GT:
-        e->cmp = IRC_GT;
+        cmp = IRC_GT;
         break;
     case PLANC_OP_LT:
-        e->cmp = IRC_LT;
+        cmp = IRC_LT;
         break;
     case PLANC_OP_GE:
-        e->cmp = IRC_GE;
+        cmp = IRC_GE;
         break;
     default:
-        e->cmp = IRC_LE;
+        cmp = IRC_LE;
         break;
     }
-    /* an array pointer is compared by the first word of its descriptor, the address
-     * (probe BE20: "ap = NIL" is W TEST ap) */
-    a = desc_place(lw, n->kids[0]);
-    b = desc_place(lw, n->kids[1]);
-    a = a ? desc_word(lw, a, 0) : lower_expr(lw, n->kids[0]);
-    b = b ? desc_word(lw, b, 0) : lower_expr(lw, n->kids[1]);
-    if (a && b && (a->real || b->real))
-    {
-        /* two REALs compared: F COMP, the BOOLEAN is the relation (BUGS.md B3) */
-        if (!a->real || !b->real)
-        {
-            refuse(lw, n, "REAL compared with a number that is not REAL");
-            return NULL;
-        }
-        e->a = a;
-        e->b = b;
-        e->is_bool = 1;
-        return e;
-    }
-    if (a && b)
-    {
-        ir_expr *k = fold_constants(lw, n, IRX_REL, e->cmp, a, b);
-        if (k)
-        {
-            return k; /* between constants: see fold_constants */
-        }
-    }
+    return cmp;
+}
+
+/* The end of relation: a narrow value against 0 is widened, both sides get one size, and the
+ * sign of the compare is set. e holds the comparison already. */
+static ir_expr *relation_finish(lowerer *lw, const fe_node *n, ir_expr *e, ir_expr *a, ir_expr *b)
+{
     /*
      * A NARROW VALUE COMPARED WITH THE CONSTANT 0 IS WIDENED TO A WORD FIRST (ND-500)
      *
@@ -2087,6 +2090,84 @@ static ir_expr *relation(lowerer *lw, const fe_node *n)
                  (a && b && a->size < 4 &&
                   ((a->nonneg && a->kind != IRX_CONST) || (b->nonneg && b->kind != IRX_CONST)));
     return e;
+}
+
+static ir_expr *relation(lowerer *lw, const fe_node *n)
+{
+    ir_expr *e = new_expr(lw, IRX_REL, bool_size(lw));
+    ir_expr *a;
+    ir_expr *b;
+    if (set_type_of(n->kids[0]) || set_type_of(n->kids[1]))
+    {
+        return set_relation(lw, n); /* CP 9.2 lines 21, 22 */
+    }
+    /*
+     * TWO RECORDS COMPARED WITH "=" (BUGS.md T8)
+     *
+     * Rule: the same loop over the bytes that compares two sets (IRX_SETREL, value 0),
+     *   over the size of the record:
+     *     W STZ i ; top: W2 := i ; BY1 := a(W2) ; BY3 := b(W2) ; BY1 COMP BY3 ;
+     *     IF >< GO not-equal ; W LOOPI i,size-1,top
+     * Evidence: PLANC-500 G on the tutorial program tests/tutorial/ch09/T0901 line 21,
+     *   "IF p1 = p2 THEN" with records of 16 bytes: W STZ B.34B; W2 := B.34B; BY1 := p1(W2);
+     *   BY3 := p2(W2); BY1 COMP BY3; IF >< GO; W LOOPI B.34B,17B; probe tests/oracle/be RQ01.
+     * Limit: "=" and "><" between two records of the same size, the ND-500 layout, each in
+     *   the module, the frame, behind a pointer data-element of the module, a record
+     *   parameter, or an element of an array of the module or the frame (record_operand;
+     *   probes RK02 to RK08). "<" ">" "<=" ">=" between records are ILLEGAL DATA TYPE in the
+     *   real compiler (RK01). Others - a pointer of the frame, a record inside a record,
+     *   a call in the address - stop by name.
+     */
+    if (lw->res->opt.data_layout != 100 && n->nkids == 2 && n->kids[0] && n->kids[1] &&
+        n->kids[0]->type && n->kids[1]->type && n->kids[0]->type->kind == TY_RECORD &&
+        n->kids[1]->type->kind == TY_RECORD)
+    {
+        return record_relation(lw, n);
+    }
+    /*
+     * TWO BYTES COMPARED AS A WHOLE (BUGS.md T8)
+     *
+     * Rule: "p = q", "p < q", "p >< q" with p and q BYTES data-elements or texts are one
+     *   node (ir.h, IRX_TEXTREL) the ND-500 back end writes with BY SCOPA.
+     * Evidence: PLANC-500 G on the tutorial program tests/tutorial/ch08/T0809 and probe
+     *   tests/oracle/be TR01 (the code is at val_textrel in src/be-nd500/regs.inc).
+     * Limit: the ND-500 layout; =, ><, < (the three measured); a BYTES of the module or
+     *   of a routine, or a text. Every other relation of two arrays stops by name.
+     */
+    if (lw->res->opt.data_layout != 100 && n->nkids == 2 && is_array_node(n->kids[0]) &&
+        is_array_node(n->kids[1]) && (n->kids[0]->kind != N_STRING || n->kids[1]->kind != N_STRING))
+    {
+        return text_relation(lw, n);
+    }
+    e->cmp = relation_cmp(n->op);
+    /* an array pointer is compared by the first word of its descriptor, the address
+     * (probe BE20: "ap = NIL" is W TEST ap) */
+    a = desc_place(lw, n->kids[0]);
+    b = desc_place(lw, n->kids[1]);
+    a = a ? desc_word(lw, a, 0) : lower_expr(lw, n->kids[0]);
+    b = b ? desc_word(lw, b, 0) : lower_expr(lw, n->kids[1]);
+    if (a && b && (a->real || b->real))
+    {
+        /* two REALs compared: F COMP, the BOOLEAN is the relation (BUGS.md B3) */
+        if (!a->real || !b->real)
+        {
+            refuse(lw, n, "REAL compared with a number that is not REAL");
+            return NULL;
+        }
+        e->a = a;
+        e->b = b;
+        e->is_bool = 1;
+        return e;
+    }
+    if (a && b)
+    {
+        ir_expr *k = fold_constants(lw, n, IRX_REL, e->cmp, a, b);
+        if (k)
+        {
+            return k; /* between constants: see fold_constants */
+        }
+    }
+    return relation_finish(lw, n, e, a, b);
 }
 
 /* A name as a place or as a constant. Returns NULL without a message if it is neither. */
@@ -2239,6 +2320,164 @@ static ir_expr *ind_desc(lowerer *lw, const fe_node *n)
     return NULL;
 }
 
+/* IND(array-pointer) ( index ): the element is reached through the first word of the
+ * pointer's descriptor. NULL when it is refused. */
+static ir_expr *ind_elem(lowerer *lw, const fe_node *n, const fe_node *arr, ir_expr *base)
+{
+    scalar s;
+    ir_expr *index;
+    ir_expr *e;
+    int nidx = (int)n->nkids - 1;
+
+    if (nidx != 1 || !n->kids[1] || n->kids[1]->kind == N_RANGE ||
+        !scalar_of(lw, arr->type->base, &s))
+    {
+        refuse(lw, n, "this kind of array or this number of indexes");
+        return NULL;
+    }
+    index = fit(lw, lower_expr(lw, n->kids[1]), 4);
+    if (!index)
+    {
+        return NULL;
+    }
+    e = new_expr(lw, IRX_ELEM, s.size);
+    e->a = base;
+    e->b = index;
+    e->nonneg = s.nonneg;
+    e->is_bool = s.is_bool;
+    return e;
+}
+
+/* The index of an element of an array parameter: base and index are the outputs. 0, or -1
+ * when the second index is not an expression. */
+static int desc_array_index(lowerer *lw, const fe_node *n, const fsym *f, ir_expr **base_out,
+                            ir_expr **index_out)
+{
+    ir_expr *base;
+    ir_expr *index;
+
+    /* an array parameter: the first word of its descriptor is the address the array
+     * would have for index 0, so the index is used as it is (CP 3.4) */
+    base = new_expr(lw, IRX_DESC, 4);
+    base->value = (int32_t)f->offset;
+    index = fit(lw, lower_expr(lw, n->kids[1]), 4);
+    if (f->desc2)
+    {
+        /* a BYTES ARRAY parameter, one byte: the length of a row (the fourth word of
+         * the descriptor) times the first index, plus the second (probe RW06) */
+        ir_expr *second = fit(lw, lower_expr(lw, n->kids[2]), 4);
+        if (!index || !second)
+        {
+            return -1;
+        }
+        index = binary(lw, n, IRX_MUL, new_local(lw, f->offset + 12u, 4), index);
+        index->shape = 1; /* ir.h, IRX_MUL */
+        index = binary(lw, n, IRX_ADD, index, second);
+    }
+    *base_out = base;
+    *index_out = index;
+    return 0;
+}
+
+/* The index of an element of a module or local array: first * (length of the second
+ * dimension) + second, folded where both are constants. origin_out gets the number to
+ * take off the base address. */
+static ir_expr *dims_index(lowerer *lw, const fe_node *n, const bounds *dims, int nidx,
+                           int32_t *origin_out)
+{
+    ir_expr *index = NULL;
+    int32_t origin = 0;
+    int k;
+
+    for (k = 0; k < nidx; k++)
+    {
+        ir_expr *ix = fit(lw, lower_expr(lw, n->kids[k + 1]), 4);
+        int32_t len = dims->hi[k] - dims->lo[k] + 1;
+        if (k == 0)
+        {
+            index = ix;
+            origin = dims->lo[0];
+        }
+        else if (lw->res->opt.data_layout != 100 && index->kind == IRX_CONST &&
+                 ix->kind == IRX_CONST)
+        {
+            /*
+             * TWO CONSTANT INDEXES ARE ONE CONSTANT
+             *
+             * Rule: when both indexes of a two-dimensional array are constants, the
+             *   index of the element is worked out here: first * length + second.
+             * Why: PLANC-500 G loads that one constant (it works every part between
+             *   constants out when it compiles, fold_constants); ours multiplied and
+             *   added in the program.
+             * Evidence: tests/oracle/be BE10 lines 44 and 45, "7 =: m(1,2)" with
+             *   m(0:2,0:3): W2 := 6B; W MOVE 7B,m(W2) - and BE15 lines 34 to 36,
+             *   grid(1:2,0:2): W2 := 7B for grid(2,1), W3 := 5B for grid(1,2).
+             * Limit: ND-500 layout and the host only (PLANC-100 F was not asked).
+             *   One constant index beside one that is no constant is not measured
+             *   and stays an operation in the program.
+             */
+            index = new_const(
+                lw, (int32_t)(((uint32_t)index->value * (uint32_t)len) + (uint32_t)ix->value));
+            origin = (origin * len) + dims->lo[k];
+        }
+        else if (lw->res->opt.data_layout != 100 && index->kind == IRX_CONST)
+        {
+            /*
+             * A CONSTANT FIRST INDEX IS MULTIPLIED WHEN THE PROGRAM IS COMPILED
+             *
+             * Rule: for m(1,j) the part "first * length" is one constant, loaded
+             *   before the second index is added: W1 := 4; W1 + j.
+             * Evidence: tests/oracle/be MX01 line 18 (m(1,j), m(0:2,0:3)) and MX02
+             *   line 16 (the same in a routine); BUGS.md C11.
+             */
+            index = new_const(lw, (int32_t)((uint32_t)index->value * (uint32_t)len));
+            index = binary(lw, n, IRX_ADD, index, ix);
+            origin = (origin * len) + dims->lo[k];
+        }
+        else
+        {
+            index = binary(lw, n, IRX_MUL, index, new_const(lw, len));
+            index = binary(lw, n, IRX_ADD, index, ix);
+            origin = (origin * len) + dims->lo[k];
+        }
+    }
+
+    *origin_out = origin;
+    return index;
+}
+
+/* The base operand of a module or local array: the address for index (0,0) taken from the
+ * lowest indexes. */
+static ir_expr *array_base(lowerer *lw, const fe_sym *y, const fsym *f, uint8_t size,
+                           int32_t origin)
+{
+    ir_expr *base;
+
+    if (f && f->kind == F_PTR)
+    {
+        /* THE ND-100, an array declared in a routine: the word of the frame holds the
+         * address for index 0 of the whole, so the index is used as it is and the
+         * lowest index is not taken off here (ir.h, ir_local_array) */
+        base = new_expr(lw, IRX_DESC, 4);
+        base->value = (int32_t)f->offset;
+    }
+    else if (f)
+    {
+        base = new_local(lw, f->offset, size);
+    }
+    else
+    {
+        base = new_expr(lw, IRX_VAR, size);
+        base->var = var_of(lw, y);
+    }
+    if (!(f && f->kind == F_PTR))
+    {
+        base->value -= origin * (int32_t)size;
+    }
+
+    return base;
+}
+
 /* An element of an array: name ( index { , index } ). Arrays of the scalar types with one
  * or two dimensions; module-level, local, or an array parameter (one dimension). Also
  * IND(array-pointer) ( index ) - the element is reached through the first word of the
@@ -2269,23 +2508,7 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
     base = ind_desc(lw, arr);
     if (base)
     {
-        if (nidx != 1 || !n->kids[1] || n->kids[1]->kind == N_RANGE ||
-            !scalar_of(lw, arr->type->base, &s))
-        {
-            refuse(lw, n, "this kind of array or this number of indexes");
-            return NULL;
-        }
-        index = fit(lw, lower_expr(lw, n->kids[1]), 4);
-        if (!index)
-        {
-            return NULL;
-        }
-        e = new_expr(lw, IRX_ELEM, s.size);
-        e->a = base;
-        e->b = index;
-        e->nonneg = s.nonneg;
-        e->is_bool = s.is_bool;
-        return e;
+        return ind_elem(lw, n, arr, base);
     }
     if (!y || y->kind != SY_VAR || !y->type || y->type->kind != TY_ARRAY)
     {
@@ -2309,23 +2532,9 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
     f = find_fsym(lw, y);
     if (f && f->kind == F_DESC)
     {
-        /* an array parameter: the first word of its descriptor is the address the array
-         * would have for index 0, so the index is used as it is (CP 3.4) */
-        base = new_expr(lw, IRX_DESC, 4);
-        base->value = (int32_t)f->offset;
-        index = fit(lw, lower_expr(lw, n->kids[1]), 4);
-        if (f->desc2)
+        if (desc_array_index(lw, n, f, &base, &index))
         {
-            /* a BYTES ARRAY parameter, one byte: the length of a row (the fourth word of
-             * the descriptor) times the first index, plus the second (probe RW06) */
-            ir_expr *second = fit(lw, lower_expr(lw, n->kids[2]), 4);
-            if (!index || !second)
-            {
-                return NULL;
-            }
-            index = binary(lw, n, IRX_MUL, new_local(lw, f->offset + 12u, 4), index);
-            index->shape = 1; /* ir.h, IRX_MUL */
-            index = binary(lw, n, IRX_ADD, index, second);
+            return NULL;
         }
     }
     else
@@ -2345,79 +2554,8 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
         }
         /* index = first * (length of the second dimension) + second, and the address in
          * the operand is the one for index (0,0) (CP 7.1) */
-        for (k = 0; k < nidx; k++)
-        {
-            ir_expr *ix = fit(lw, lower_expr(lw, n->kids[k + 1]), 4);
-            int32_t len = dims->hi[k] - dims->lo[k] + 1;
-            if (k == 0)
-            {
-                index = ix;
-                origin = dims->lo[0];
-            }
-            else if (lw->res->opt.data_layout != 100 && index->kind == IRX_CONST &&
-                     ix->kind == IRX_CONST)
-            {
-                /*
-                 * TWO CONSTANT INDEXES ARE ONE CONSTANT
-                 *
-                 * Rule: when both indexes of a two-dimensional array are constants, the
-                 *   index of the element is worked out here: first * length + second.
-                 * Why: PLANC-500 G loads that one constant (it works every part between
-                 *   constants out when it compiles, fold_constants); ours multiplied and
-                 *   added in the program.
-                 * Evidence: tests/oracle/be BE10 lines 44 and 45, "7 =: m(1,2)" with
-                 *   m(0:2,0:3): W2 := 6B; W MOVE 7B,m(W2) - and BE15 lines 34 to 36,
-                 *   grid(1:2,0:2): W2 := 7B for grid(2,1), W3 := 5B for grid(1,2).
-                 * Limit: ND-500 layout and the host only (PLANC-100 F was not asked).
-                 *   One constant index beside one that is no constant is not measured
-                 *   and stays an operation in the program.
-                 */
-                index = new_const(
-                    lw, (int32_t)(((uint32_t)index->value * (uint32_t)len) + (uint32_t)ix->value));
-                origin = (origin * len) + dims->lo[k];
-            }
-            else if (lw->res->opt.data_layout != 100 && index->kind == IRX_CONST)
-            {
-                /*
-                 * A CONSTANT FIRST INDEX IS MULTIPLIED WHEN THE PROGRAM IS COMPILED
-                 *
-                 * Rule: for m(1,j) the part "first * length" is one constant, loaded
-                 *   before the second index is added: W1 := 4; W1 + j.
-                 * Evidence: tests/oracle/be MX01 line 18 (m(1,j), m(0:2,0:3)) and MX02
-                 *   line 16 (the same in a routine); BUGS.md C11.
-                 */
-                index = new_const(lw, (int32_t)((uint32_t)index->value * (uint32_t)len));
-                index = binary(lw, n, IRX_ADD, index, ix);
-                origin = (origin * len) + dims->lo[k];
-            }
-            else
-            {
-                index = binary(lw, n, IRX_MUL, index, new_const(lw, len));
-                index = binary(lw, n, IRX_ADD, index, ix);
-                origin = (origin * len) + dims->lo[k];
-            }
-        }
-        if (f && f->kind == F_PTR)
-        {
-            /* THE ND-100, an array declared in a routine: the word of the frame holds the
-             * address for index 0 of the whole, so the index is used as it is and the
-             * lowest index is not taken off here (ir.h, ir_local_array) */
-            base = new_expr(lw, IRX_DESC, 4);
-            base->value = (int32_t)f->offset;
-        }
-        else if (f)
-        {
-            base = new_local(lw, f->offset, s.size);
-        }
-        else
-        {
-            base = new_expr(lw, IRX_VAR, s.size);
-            base->var = var_of(lw, y);
-        }
-        if (!(f && f->kind == F_PTR))
-        {
-            base->value -= origin * (int32_t)s.size;
-        }
+        index = dims_index(lw, n, dims, nidx, &origin);
+        base = array_base(lw, y, f, s.size, origin);
     }
     e = new_expr(lw, IRX_ELEM, s.size);
     e->a = base;
@@ -2500,6 +2638,94 @@ static int is_ind_call(const fe_node *n)
 
 static void record_through(lowerer *lw, recloc *loc);
 static ir_expr *record_block(lowerer *lw, const recloc *loc);
+
+/* record_where for an element of an array of records: name ( index ). 0 without a message if
+ * it is not one that is built. */
+static int record_elem_where(lowerer *lw, const fe_node *n, recloc *loc)
+{
+    fsym *f;
+
+    /* an element of an array of records: name ( index ). Its address is the address
+     * the array would have for index 0 plus index * size of the record; the real
+     * compiler multiplies the index and takes the address with a byte instruction, so
+     * that the index is not scaled again (CP 7.2 lines 31 and 36: W2 * 40B,
+     * BY4 LADDR ra(W2)). Arrays of the module and of the frame with one dimension;
+     * an array of records as a parameter is not measured. */
+    const fe_node *arr = n->nkids == 2 ? n->kids[0] : NULL;
+    const fe_sym *y = arr && arr->kind == N_NAME ? arr->sym : NULL;
+    const bounds *dims = NULL;
+    uint32_t rs = n->type->rec_size;
+    ir_expr *base;
+    ir_expr *index;
+    ir_expr *el;
+    if (!y || y->kind != SY_VAR || !y->type || y->type->kind != TY_ARRAY ||
+        array_dims(y->type) != 1 || !rs || !n->kids[1] || n->kids[1]->kind == N_RANGE)
+    {
+        return 0;
+    }
+    f = find_fsym(lw, y);
+    if (f && f->kind != F_SLOT && !(f->kind == F_PTR && lw->res->opt.data_layout == 100))
+    {
+        return 0;
+    }
+    if (f)
+    {
+        dims = &f->dims;
+    }
+    else if (var_of(lw, y))
+    {
+        dims = &lw->gdims[var_of(lw, y) - lw->unit->vars];
+    }
+    if (!dims || dims->ndims != 1)
+    {
+        return 0;
+    }
+    index = fit(lw, lower_expr(lw, n->kids[1]), 4);
+    if (!index)
+    {
+        return 0;
+    }
+    /* A constant index is multiplied when the program is compiled, like every
+     * arithmetic between constants in PLANC-500 G (fold_constants): "ra(2).c" with a
+     * record of 32 bytes is W3 := 100B; BY RLADDR ra(W3) (probe tests/oracle/gen
+     * GEN22 line 32; tests/oracle/be RC01 line 23). Not for the ND-100 layout: not
+     * measured on PLANC-100 F. */
+    if (index->kind == IRX_CONST && lw->res->opt.data_layout != 100)
+    {
+        index = new_const(lw, (int32_t)((uint32_t)index->value * rs));
+    }
+    else
+    {
+        index = binary(lw, n, IRX_MUL, index, new_const(lw, (int32_t)rs));
+    }
+    if (f && f->kind == F_PTR)
+    {
+        /* THE ND-100, an array of records declared in a routine (E7): the word of the
+         * frame holds the address for index 0, so the lowest index is not taken off
+         * here (the same as an array of words, field_elem_place and the element code) */
+        base = new_expr(lw, IRX_DESC, 4);
+        base->value = (int32_t)f->offset;
+    }
+    else if (f)
+    {
+        base = new_local(lw, f->offset, 1);
+    }
+    else
+    {
+        base = new_expr(lw, IRX_VAR, 1);
+        base->var = var_of(lw, y);
+    }
+    if (!(f && f->kind == F_PTR))
+    {
+        base->value -= dims->lo[0] * (int32_t)rs;
+    }
+    el = new_expr(lw, IRX_ELEM, 1);
+    el->a = base;
+    el->b = index;
+    loc->addr = new_expr(lw, IRX_ADDR, 4);
+    loc->addr->a = el;
+    return 1;
+}
 
 /* Finds the record that `n` names. Beside the data-elements of record_base these are
  * records reached through an address:
@@ -2589,88 +2815,7 @@ static int record_where(lowerer *lw, const fe_node *n, recloc *loc)
         }
         return loc->addr != NULL;
     case N_INDEX:
-    {
-        /* an element of an array of records: name ( index ). Its address is the address
-         * the array would have for index 0 plus index * size of the record; the real
-         * compiler multiplies the index and takes the address with a byte instruction, so
-         * that the index is not scaled again (CP 7.2 lines 31 and 36: W2 * 40B,
-         * BY4 LADDR ra(W2)). Arrays of the module and of the frame with one dimension;
-         * an array of records as a parameter is not measured. */
-        const fe_node *arr = n->nkids == 2 ? n->kids[0] : NULL;
-        const fe_sym *y = arr && arr->kind == N_NAME ? arr->sym : NULL;
-        const bounds *dims = NULL;
-        uint32_t rs = n->type->rec_size;
-        ir_expr *base;
-        ir_expr *index;
-        ir_expr *el;
-        if (!y || y->kind != SY_VAR || !y->type || y->type->kind != TY_ARRAY ||
-            array_dims(y->type) != 1 || !rs || !n->kids[1] || n->kids[1]->kind == N_RANGE)
-        {
-            return 0;
-        }
-        f = find_fsym(lw, y);
-        if (f && f->kind != F_SLOT && !(f->kind == F_PTR && lw->res->opt.data_layout == 100))
-        {
-            return 0;
-        }
-        if (f)
-        {
-            dims = &f->dims;
-        }
-        else if (var_of(lw, y))
-        {
-            dims = &lw->gdims[var_of(lw, y) - lw->unit->vars];
-        }
-        if (!dims || dims->ndims != 1)
-        {
-            return 0;
-        }
-        index = fit(lw, lower_expr(lw, n->kids[1]), 4);
-        if (!index)
-        {
-            return 0;
-        }
-        /* A constant index is multiplied when the program is compiled, like every
-         * arithmetic between constants in PLANC-500 G (fold_constants): "ra(2).c" with a
-         * record of 32 bytes is W3 := 100B; BY RLADDR ra(W3) (probe tests/oracle/gen
-         * GEN22 line 32; tests/oracle/be RC01 line 23). Not for the ND-100 layout: not
-         * measured on PLANC-100 F. */
-        if (index->kind == IRX_CONST && lw->res->opt.data_layout != 100)
-        {
-            index = new_const(lw, (int32_t)((uint32_t)index->value * rs));
-        }
-        else
-        {
-            index = binary(lw, n, IRX_MUL, index, new_const(lw, (int32_t)rs));
-        }
-        if (f && f->kind == F_PTR)
-        {
-            /* THE ND-100, an array of records declared in a routine (E7): the word of the
-             * frame holds the address for index 0, so the lowest index is not taken off
-             * here (the same as an array of words, field_elem_place and the element code) */
-            base = new_expr(lw, IRX_DESC, 4);
-            base->value = (int32_t)f->offset;
-        }
-        else if (f)
-        {
-            base = new_local(lw, f->offset, 1);
-        }
-        else
-        {
-            base = new_expr(lw, IRX_VAR, 1);
-            base->var = var_of(lw, y);
-        }
-        if (!(f && f->kind == F_PTR))
-        {
-            base->value -= dims->lo[0] * (int32_t)rs;
-        }
-        el = new_expr(lw, IRX_ELEM, 1);
-        el->a = base;
-        el->b = index;
-        loc->addr = new_expr(lw, IRX_ADDR, 4);
-        loc->addr->a = el;
-        return 1;
-    }
+        return record_elem_where(lw, n, loc);
     default:
         return 0;
     }
@@ -3661,6 +3806,120 @@ static ir_expr *index_bound(lowerer *lw, const fe_node *call, int want_max)
     return new_const(lw, want_max ? dims->hi[dim - 1] : dims->lo[dim - 1]);
 }
 
+/* One argument of a call: its mode, size and value in `a`. 0, or -1 when it is refused. */
+static int lower_call_arg(lowerer *lw, const fe_type *rt, const signature *sig, uint32_t i,
+                          const fe_node *arg, ir_arg *a)
+{
+    const fe_type *pt = rt->params[i];
+
+    a->offset = sig->offset[i];
+    a->size = sig->size[i];
+    if (sig->standard)
+    {
+        /* the address of the argument goes into the CALL (CP 3.5). A WRITE
+         * parameter needs a data-element of exactly the parameter's size; anything
+         * else is passed as a value in a temporary of that size. */
+        a->mode = IRA_REF;
+        a->size = sig->type_size[i];
+        if (sig->is_desc[i])
+        {
+            /* an array: the address for index 0 is the parameter (probe SA01) */
+            if (is_sub_array(arg))
+            {
+                refuse(lw, arg, "a part of an array as a parameter of a STANDARD routine");
+                return -1;
+            }
+            fsym *pf = arg && arg->kind == N_NAME && arg->sym ? find_fsym(lw, arg->sym) : NULL;
+            if (pf && pf->kind == F_DESC && pf->one_word)
+            {
+                /* an array parameter of a STANDARD routine passed on: its word is
+                 * copied into a word of the frame (probe SA03) */
+                a->e = new_expr(lw, IRX_DESC, 4);
+                a->e->value = (int32_t)pf->offset;
+                return 0;
+            }
+            a->e = array_argument(lw, arg);
+            if (a->e && a->e->kind != IRX_ADDR_ARR)
+            {
+                refuse(lw, arg, "this kind of array as a parameter of a STANDARD routine");
+                return -1;
+            }
+        }
+        else if (sig->is_rec[i])
+        {
+            /* ND-100: the address of the record (probes NSL, NSQ) */
+            a->e = record_argument(lw, arg);
+        }
+        else if (pt->access & ACC_WRITE)
+        {
+            a->e = lower_place(lw, arg);
+            if (a->e && a->e->size != a->size)
+            {
+                refuse(lw, arg, "a WRITE parameter of another size than the argument");
+                return -1;
+            }
+        }
+        else
+        {
+            a->e = fit(lw, lower_expr(lw, arg), a->size);
+        }
+    }
+    else if (sig->is_desc[i] == 2)
+    {
+        a->mode = IRA_DESC;
+        a->e = bytes_array2_argument(lw, arg);
+        if (!a->e)
+        {
+            return -1;
+        }
+    }
+    else if (sig->is_desc[i])
+    {
+        a->mode = IRA_DESC;
+        a->e = is_sub_array(arg) ? sub_array_argument(lw, arg) : array_argument(lw, arg);
+    }
+    else if (sig->is_rec[i])
+    {
+        /* a record, WRITE or not: its address, and nothing is copied back (CP 3.4
+         * lines 34 and 35) */
+        a->mode = IRA_VALUE;
+        a->e = record_argument(lw, arg);
+    }
+    else if (pt->access & ACC_WRITE)
+    {
+        /* WRITE and READ WRITE: the caller copies the slot back (CP 3.2) */
+        a->mode = (pt->access & ACC_READ) ? IRA_READWRITE : IRA_WRITE;
+        /* a component of some bits as a WRITE or READ WRITE parameter: built for the
+         * ND-500 layout (probe PKU04); the ND-100 refuses it */
+        lw->bits_ok = lw->res->opt.data_layout != 100;
+        a->e = lower_place(lw, arg);
+        lw->bits_ok = 0;
+        /* ND-100 layout: an INTEGER4 data-element is taken for a one-word WRITE parameter
+         * (PLANC-100 F gives no message and copies the word back widened: probe TY09,
+         * BUGS.md nd100 D4); the back end refuses the other forms */
+        int wide_ok = lw->res->opt.data_layout == 100 && a->mode == IRA_WRITE && a->size == 2 &&
+                      a->e && a->e->size == 4 && (a->e->kind == IRX_VAR || a->e->kind == IRX_LOCAL);
+        /* Refused: a WRITE parameter of another size than the parameter. Not measured
+         * (backend-2026-10-11.md section 5): how the real compiler copies a slot back
+         * into a place of another size. */
+        if (a->e && ((a->e->size != a->size && !wide_ok) ||
+                     (a->e->kind != IRX_VAR && a->e->kind != IRX_LOCAL && a->e->kind != IRX_ELEM &&
+                      a->e->kind != IRX_AT && a->e->kind != IRX_BITFIELD)))
+        {
+            refuse(lw, arg,
+                   "a WRITE parameter that is not a plain data-element of the "
+                   "parameter's size");
+            return -1;
+        }
+    }
+    else
+    {
+        a->mode = IRA_VALUE;
+        a->e = fit(lw, lower_expr(lw, arg), a->size);
+    }
+    return 0;
+}
+
 /* A call (CP 3.1, 3.2): of the routine `callee`, whose heading `rt` is laid out in `sig`.
  * The kids of n from `first` on are the in-value, if the routine takes one, and the
  * parameters. */
@@ -3717,115 +3976,9 @@ static ir_expr *lower_call_to(lowerer *lw, const fe_node *n, const fe_type *rt,
     memset(e->args, 0, (size_t)(e->nargs ? e->nargs : 1) * sizeof *e->args);
     for (i = 0; i < (uint32_t)e->nargs; i++)
     {
-        const fe_node *arg = n->kids[first + i];
-        const fe_type *pt = rt->params[i];
-        ir_arg *a = &e->args[i];
-        a->offset = sig->offset[i];
-        a->size = sig->size[i];
-        if (sig->standard)
+        if (lower_call_arg(lw, rt, sig, i, n->kids[first + i], &e->args[i]))
         {
-            /* the address of the argument goes into the CALL (CP 3.5). A WRITE
-             * parameter needs a data-element of exactly the parameter's size; anything
-             * else is passed as a value in a temporary of that size. */
-            a->mode = IRA_REF;
-            a->size = sig->type_size[i];
-            if (sig->is_desc[i])
-            {
-                /* an array: the address for index 0 is the parameter (probe SA01) */
-                if (is_sub_array(arg))
-                {
-                    refuse(lw, arg, "a part of an array as a parameter of a STANDARD routine");
-                    return NULL;
-                }
-                fsym *pf = arg && arg->kind == N_NAME && arg->sym ? find_fsym(lw, arg->sym) : NULL;
-                if (pf && pf->kind == F_DESC && pf->one_word)
-                {
-                    /* an array parameter of a STANDARD routine passed on: its word is
-                     * copied into a word of the frame (probe SA03) */
-                    a->e = new_expr(lw, IRX_DESC, 4);
-                    a->e->value = (int32_t)pf->offset;
-                    continue;
-                }
-                a->e = array_argument(lw, arg);
-                if (a->e && a->e->kind != IRX_ADDR_ARR)
-                {
-                    refuse(lw, arg, "this kind of array as a parameter of a STANDARD routine");
-                    return NULL;
-                }
-            }
-            else if (sig->is_rec[i])
-            {
-                /* ND-100: the address of the record (probes NSL, NSQ) */
-                a->e = record_argument(lw, arg);
-            }
-            else if (pt->access & ACC_WRITE)
-            {
-                a->e = lower_place(lw, arg);
-                if (a->e && a->e->size != a->size)
-                {
-                    refuse(lw, arg, "a WRITE parameter of another size than the argument");
-                    return NULL;
-                }
-            }
-            else
-            {
-                a->e = fit(lw, lower_expr(lw, arg), a->size);
-            }
-        }
-        else if (sig->is_desc[i] == 2)
-        {
-            a->mode = IRA_DESC;
-            a->e = bytes_array2_argument(lw, arg);
-            if (!a->e)
-            {
-                return NULL;
-            }
-        }
-        else if (sig->is_desc[i])
-        {
-            a->mode = IRA_DESC;
-            a->e = is_sub_array(arg) ? sub_array_argument(lw, arg) : array_argument(lw, arg);
-        }
-        else if (sig->is_rec[i])
-        {
-            /* a record, WRITE or not: its address, and nothing is copied back (CP 3.4
-             * lines 34 and 35) */
-            a->mode = IRA_VALUE;
-            a->e = record_argument(lw, arg);
-        }
-        else if (pt->access & ACC_WRITE)
-        {
-            /* WRITE and READ WRITE: the caller copies the slot back (CP 3.2) */
-            a->mode = (pt->access & ACC_READ) ? IRA_READWRITE : IRA_WRITE;
-            /* a component of some bits as a WRITE or READ WRITE parameter: built for the
-             * ND-500 layout (probe PKU04); the ND-100 refuses it */
-            lw->bits_ok = lw->res->opt.data_layout != 100;
-            a->e = lower_place(lw, arg);
-            lw->bits_ok = 0;
-            /* ND-100 layout: an INTEGER4 data-element is taken for a one-word WRITE parameter
-             * (PLANC-100 F gives no message and copies the word back widened: probe TY09,
-             * BUGS.md nd100 D4); the back end refuses the other forms */
-            int wide_ok = lw->res->opt.data_layout == 100 && a->mode == IRA_WRITE && a->size == 2 &&
-                          a->e && a->e->size == 4 &&
-                          (a->e->kind == IRX_VAR || a->e->kind == IRX_LOCAL);
-            /* Refused: a WRITE parameter of another size than the parameter. Not measured
-             * (backend-2026-10-11.md section 5): how the real compiler copies a slot back
-             * into a place of another size. */
-            if (a->e &&
-                ((a->e->size != a->size && !wide_ok) ||
-                 (a->e->kind != IRX_VAR && a->e->kind != IRX_LOCAL && a->e->kind != IRX_ELEM &&
-                  a->e->kind != IRX_AT && a->e->kind != IRX_BITFIELD)))
-            {
-                refuse(lw, arg,
-                       "a WRITE parameter that is not a plain data-element of the "
-                       "parameter's size");
-                return NULL;
-            }
-        }
-        else
-        {
-            a->mode = IRA_VALUE;
-            a->e = fit(lw, lower_expr(lw, arg), a->size);
+            return NULL;
         }
     }
     return e;
