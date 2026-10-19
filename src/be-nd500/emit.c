@@ -1173,76 +1173,16 @@ static int for_list_slot(const emitter *em, uint32_t slot)
 
 static int nested_entry(const emitter *em, const ir_stmt *s);
 
-/*
- * THE TEMPORARIES OF A ROUTINE DECLARED INSIDE A ROUTINE
- *
- * Rule: such a routine has a pool of temporaries of its own. They lie in the frame of
- *   the routine around it right behind its own parameters and locals - in front of the
- *   return address of the next routine declared there - and every word the front end
- *   placed behind them lies that much higher. The words of the list of such a routine
- *   (the limit of a FOR in it) are taken from that pool. The body of the routine around
- *   them starts with an empty pool behind everything.
- * Why: PLANC-500 G places a new temporary at the frame counter (temp_new), and the
- *   counter stands behind the locals of the inner routine when its statements are
- *   compiled; the next inner routine is declared behind that. A temporary that is free
- *   is not used again by the next inner routine or by the body: each starts a pool.
- * Evidence: tests/oracle/be NR01, routine "tmp" - na: L =: B.40B, k B.44B, the part
- *   result that waits over a call W1 =: B.54B; nb: L =: B.60B, j B.64B, lb B.74B, part
- *   result B.100B (not the free B.54B); the body: part results at B.104B (neither of the
- *   two free ones), twice. Routine "loops": the limit of the FOR inside "acc".
- * How: frame_plan finds the routines (regions) and which words of the list belong to
- *   which; nested_statement switches the pool at the entry and the end of each; the
- *   temporaries of region n are written B.(TEMP_VIRTUAL + (n + 1) * TEMP_REGION + x)
- *   while the text is made, and frame_rewrite_text puts the true offsets in - for the
- *   temporaries, and for every word of the front end that lies behind such a pool.
- * Limit: a word the front end made that is not in the list (ir.h, ir_hidden) and lies
- *   above a listed one inside such a routine keeps the listed ones where the front end
- *   put them; the pool then starts behind them. Correct, and not PLANC-500 G's frame.
- */
-static void frame_plan(emitter *em, const ir_routine *rt)
+/* frame_plan, step 1: finds the routines declared inside rt (the regions) and says which
+ * region each word of the list belongs to (em->hid_region). */
+static void frame_regions(emitter *em, const ir_routine *rt)
 {
     const ir_hidden *h;
     const ir_stmt *s;
-    uint32_t top = rt->frame_size;
-    int n = 0;
     int i;
-    int k;
-    int found;
     int cur = -1;
     int depth = 0;
 
-    free(em->hid_slot);
-    free(em->hid_region);
-    free(em->hid_real);
-    em->hid_slot = NULL;
-    em->hid_region = NULL;
-    em->hid_real = NULL;
-    em->sub_depth = em->handler_depth = 0;
-    memset(em->slot, 0, sizeof em->slot);
-    memset(em->slot_size, 0, sizeof em->slot_size);
-    memset(em->slot_at, 0, sizeof em->slot_at);
-    em->temp_top = 0;
-    em->nregions = 0;
-    em->shift_so_far = 0;
-    for (h = rt->hidden; h; h = h->next)
-    {
-        n++;
-    }
-    if (n)
-    {
-        em->hid_slot = malloc((size_t)n * sizeof *em->hid_slot);
-        em->hid_region = malloc((size_t)n * sizeof *em->hid_region);
-        em->hid_real = calloc((size_t)n, sizeof *em->hid_real);
-        if (!em->hid_slot || !em->hid_region || !em->hid_real)
-        {
-            limit_hit("out of memory");
-        }
-        for (i = 0; i < n; i++)
-        {
-            em->hid_slot[i] = -2;
-            em->hid_region[i] = -1;
-        }
-    }
     /* the routines declared inside this one, and whose statements each word belongs to */
     for (s = rt->body; s; s = s->next)
     {
@@ -1274,37 +1214,18 @@ static void frame_plan(emitter *em, const ir_routine *rt)
             cur = -1;
         }
     }
-    if (n)
-    {
-        do
-        { /* the word that ends where `top` stands */
-            found = 0;
-            for (h = rt->hidden, i = 0; h; h = h->next, i++)
-            {
-                if (em->hid_slot[i] == -2 && em->hid_region[i] < 0 &&
-                    (h->size <= 12 || h->kind == IRH_SET_TEMP) && h->offset + h->size == top)
-                {
-                    em->hid_slot[i] = -1;
-                    top = h->before; /* what lies below the word ends here (ir.h) */
-                    found = 1;
-                }
-            }
-        } while (found);
-    }
-    if (getenv("PLANC_DEBUG_HID"))
-    {
-        fprintf(stderr, "frame_plan %s: frame_size %" PRIu64 " top %" PRIu64 " n %d\n",
-                rt->name ? rt->name : "?", (uint64_t)rt->frame_size, (uint64_t)top, n);
-        for (h = rt->hidden, i = 0; h; h = h->next, i++)
-        {
-            fprintf(stderr,
-                    "  hid %d kind %d off %" PRIu64 " size %" PRIu64 " before %" PRIu64
-                    " slot %d\n",
-                    i, (int)h->kind, (uint64_t)h->offset, (uint64_t)h->size, (uint64_t)h->before,
-                    em->hid_slot ? em->hid_slot[i] : 0);
-        }
-    }
-    em->body_top = top;
+}
+
+/* frame_plan, step 3: gives the words of each region their place in the frame, from the
+ * last region down; top is where the body of the routine around them ends; n is the
+ * number of words in the list. */
+static void frame_region_slots(emitter *em, const ir_routine *rt, uint32_t top, int n)
+{
+    const ir_hidden *h;
+    int i;
+    int k;
+    int found;
+
     for (k = em->nregions - 1; k >= 0; k--)
     {
         uint32_t end = k + 1 < em->nregions ? em->reg_slot[k + 1] : top;
@@ -1348,6 +1269,107 @@ static void frame_plan(emitter *em, const ir_routine *rt)
         em->reg_fe_base[k] = t;
         em->reg_real[k] = t;
     }
+}
+
+/*
+ * THE TEMPORARIES OF A ROUTINE DECLARED INSIDE A ROUTINE
+ *
+ * Rule: such a routine has a pool of temporaries of its own. They lie in the frame of
+ *   the routine around it right behind its own parameters and locals - in front of the
+ *   return address of the next routine declared there - and every word the front end
+ *   placed behind them lies that much higher. The words of the list of such a routine
+ *   (the limit of a FOR in it) are taken from that pool. The body of the routine around
+ *   them starts with an empty pool behind everything.
+ * Why: PLANC-500 G places a new temporary at the frame counter (temp_new), and the
+ *   counter stands behind the locals of the inner routine when its statements are
+ *   compiled; the next inner routine is declared behind that. A temporary that is free
+ *   is not used again by the next inner routine or by the body: each starts a pool.
+ * Evidence: tests/oracle/be NR01, routine "tmp" - na: L =: B.40B, k B.44B, the part
+ *   result that waits over a call W1 =: B.54B; nb: L =: B.60B, j B.64B, lb B.74B, part
+ *   result B.100B (not the free B.54B); the body: part results at B.104B (neither of the
+ *   two free ones), twice. Routine "loops": the limit of the FOR inside "acc".
+ * How: frame_plan finds the routines (regions) and which words of the list belong to
+ *   which; nested_statement switches the pool at the entry and the end of each; the
+ *   temporaries of region n are written B.(TEMP_VIRTUAL + (n + 1) * TEMP_REGION + x)
+ *   while the text is made, and frame_rewrite_text puts the true offsets in - for the
+ *   temporaries, and for every word of the front end that lies behind such a pool.
+ * Limit: a word the front end made that is not in the list (ir.h, ir_hidden) and lies
+ *   above a listed one inside such a routine keeps the listed ones where the front end
+ *   put them; the pool then starts behind them. Correct, and not PLANC-500 G's frame.
+ */
+static void frame_plan(emitter *em, const ir_routine *rt)
+{
+    const ir_hidden *h;
+    uint32_t top = rt->frame_size;
+    int n = 0;
+    int i;
+    int found;
+
+    free(em->hid_slot);
+    free(em->hid_region);
+    free(em->hid_real);
+    em->hid_slot = NULL;
+    em->hid_region = NULL;
+    em->hid_real = NULL;
+    em->sub_depth = em->handler_depth = 0;
+    memset(em->slot, 0, sizeof em->slot);
+    memset(em->slot_size, 0, sizeof em->slot_size);
+    memset(em->slot_at, 0, sizeof em->slot_at);
+    em->temp_top = 0;
+    em->nregions = 0;
+    em->shift_so_far = 0;
+    for (h = rt->hidden; h; h = h->next)
+    {
+        n++;
+    }
+    if (n)
+    {
+        em->hid_slot = malloc((size_t)n * sizeof *em->hid_slot);
+        em->hid_region = malloc((size_t)n * sizeof *em->hid_region);
+        em->hid_real = calloc((size_t)n, sizeof *em->hid_real);
+        if (!em->hid_slot || !em->hid_region || !em->hid_real)
+        {
+            limit_hit("out of memory");
+        }
+        for (i = 0; i < n; i++)
+        {
+            em->hid_slot[i] = -2;
+            em->hid_region[i] = -1;
+        }
+    }
+    frame_regions(em, rt);
+    if (n)
+    {
+        do
+        { /* the word that ends where `top` stands */
+            found = 0;
+            for (h = rt->hidden, i = 0; h; h = h->next, i++)
+            {
+                if (em->hid_slot[i] == -2 && em->hid_region[i] < 0 &&
+                    (h->size <= 12 || h->kind == IRH_SET_TEMP) && h->offset + h->size == top)
+                {
+                    em->hid_slot[i] = -1;
+                    top = h->before; /* what lies below the word ends here (ir.h) */
+                    found = 1;
+                }
+            }
+        } while (found);
+    }
+    if (getenv("PLANC_DEBUG_HID"))
+    {
+        fprintf(stderr, "frame_plan %s: frame_size %" PRIu64 " top %" PRIu64 " n %d\n",
+                rt->name ? rt->name : "?", (uint64_t)rt->frame_size, (uint64_t)top, n);
+        for (h = rt->hidden, i = 0; h; h = h->next, i++)
+        {
+            fprintf(stderr,
+                    "  hid %d kind %d off %" PRIu64 " size %" PRIu64 " before %" PRIu64
+                    " slot %d\n",
+                    i, (int)h->kind, (uint64_t)h->offset, (uint64_t)h->size, (uint64_t)h->before,
+                    em->hid_slot ? em->hid_slot[i] : 0);
+        }
+    }
+    em->body_top = top;
+    frame_region_slots(em, rt, top, n);
     /* the frame counter starts here, to the byte: a byte temporary lies right behind a
      * local that ends on an odd place (temp_new; probe TS02 "bytloc") */
     em->real_base = top;
@@ -1629,11 +1651,139 @@ static uint32_t inner_fe_end(const ir_stmt *s, uint32_t around)
     return around;
 }
 
-static int nested_statement(emitter *em, const ir_stmt *s)
+/* The entry of a routine declared inside a routine: opens its pool of temporaries and
+ * writes its label and ENTD. */
+static void nested_enter(emitter *em, const ir_stmt *s)
 {
     struct regmem *rm = rm_of(em);
-    int inside = em->sub_depth > 0 && em->sub_kind[em->sub_depth - 1] == 0;
+
+    if (em->sub_depth >= (int)sizeof em->sub_kind)
+    {
+        limit_hit("more local subroutines inside each other than the back end has "
+                  "room for");
+    }
+    em->sub_kind[em->sub_depth++] = 0;
+    /* a pool of temporaries of its own, right behind its locals (frame_plan). A
+     * routine declared inside such a routine (nopen > 1) keeps the place of the
+     * one around it: frame_plan knows the routines of the first level only. */
+    pool_reset(em);
+    if (em->nopen == 1)
+    {
+        em->open_id[0] = em->nests;
+        em->open_fe_end[0] = em->reg_fe_end[em->nests];
+        em->open_base[0] = em->reg_fe_base[em->nests];
+    }
+    else
+    {
+        if (em->next_id >= NEST_MAX)
+        {
+            limit_hit("more routines declared inside one routine than the back end "
+                      "has room for");
+        }
+        em->open_id[em->nopen - 1] = em->next_id++;
+        em->open_fe_end[em->nopen - 1] = inner_fe_end(s, em->open_fe_end[em->nopen - 2]);
+        em->open_base[em->nopen - 1] = em->open_fe_end[em->nopen - 1];
+    }
+    {
+        int id = em->open_id[em->nopen - 1];
+        em->temp_base = TEMP_VIRTUAL + ((uint32_t)(id + 1) * TEMP_REGION);
+        em->reg_real[id] = (uint32_t)((int64_t)em->open_base[em->nopen - 1] + em->shift_so_far);
+        em->real_base = em->reg_real[id];
+    }
+    forget_everything(em);
+    rm->go_pos = -1;
+    out(em, "L%d:\n", em->label_base + s->label);
+    out(em, "        entd\n");
+    out(em, "        l =: b.%" PRIu64 "\n", (uint64_t)s->slot);
+}
+
+/* A RETURN inside a routine declared inside a routine. */
+static void nested_sub_return(emitter *em, const ir_stmt *s)
+{
+    struct regmem *rm = rm_of(em);
+    const ir_routine *in = nested_of(em, s->slot);
     value v;
+
+    if (s->e)
+    {
+        /* as IRS_RETURN in val_statement: the value is forced into W1 */
+        eval_src(em, s->e, &v);
+        if (in && in->out_size)
+        {
+            narrow_const(&v, in->out_size);
+        }
+        load_value(em, &v, E_W1);
+        consume(em, &v);
+        rm->ent[E_W1].kind = WH_NONE;
+        rm->ent[E_W1].val = NULL;
+    }
+    else if (s->next && s->next->kind == IRS_SUB_END && em->prev &&
+             em->prev->kind == IRS_SUB_RETURN)
+    {
+        return; /* ENDROUTINE right behind a RETURN */
+    }
+    if (s->label)
+    {
+        out(em, "        clrk\n"); /* CP 2.4 */
+    }
+    out(em, "        jumpg b.%" PRIu64 "\n", (uint64_t)s->slot);
+}
+
+/* The end of a routine declared inside a routine: closes its pool, notes its piece of
+ * the text and the shift of the frame behind it. */
+static void nested_leave(emitter *em, const ir_stmt *s)
+{
+    struct regmem *rm = rm_of(em);
+    int top = em->nopen == 1;
+    int64_t delta = (int64_t)((em->real_base + em->temp_top + 3u) / 4u * 4u) -
+                    ((int64_t)em->open_fe_end[em->nopen - 1] + em->shift_so_far);
+
+    if (top)
+    {
+        em->reg_delta[em->nests] = delta;
+    }
+    else
+    {
+        em->in_end[em->nin] = em->open_fe_end[em->nopen - 1];
+        em->in_delta[em->nin++] = delta;
+    }
+    em->shift_so_far += delta;
+    pool_reset(em); /* the routine around it, or the next one: empty */
+    if (top)
+    {
+        em->temp_base = TEMP_VIRTUAL;
+        em->real_base = (uint32_t)((int64_t)em->body_top + em->shift_so_far);
+    }
+    else
+    {
+        /* back in the routine around it: its temporaries lie behind everything the
+         * routine just ended has taken (a routine stands before any statement, so
+         * nothing of that pool is alive) */
+        int id = em->open_id[em->nopen - 2];
+        em->temp_base = TEMP_VIRTUAL + ((uint32_t)(id + 1) * TEMP_REGION);
+        em->reg_real[id] = (uint32_t)((int64_t)em->open_base[em->nopen - 2] + em->shift_so_far);
+        em->real_base = em->reg_real[id];
+    }
+    em->sub_depth--;
+    forget_everything(em);
+    rm->go_pos = -1;
+    em->nopen--;
+    em->nest_from[em->npieces] = em->nest_open[em->nopen];
+    em->nest_to[em->npieces] = em->len;
+    em->nest_top[em->npieces++] = top;
+    if (top)
+    {
+        em->nests++;
+    }
+    if (s->next && s->next->kind == IRS_LABEL)
+    {
+        em->nest_skip = s->next;
+    }
+}
+
+static int nested_statement(emitter *em, const ir_stmt *s)
+{
+    int inside = em->sub_depth > 0 && em->sub_kind[em->sub_depth - 1] == 0;
 
     if (s->kind == IRS_JUMP && nested_entry(em, s->next))
     {
@@ -1652,44 +1802,7 @@ static int nested_statement(emitter *em, const ir_stmt *s)
     }
     if (nested_entry(em, s))
     {
-        if (em->sub_depth >= (int)sizeof em->sub_kind)
-        {
-            limit_hit("more local subroutines inside each other than the back end has "
-                      "room for");
-        }
-        em->sub_kind[em->sub_depth++] = 0;
-        /* a pool of temporaries of its own, right behind its locals (frame_plan). A
-         * routine declared inside such a routine (nopen > 1) keeps the place of the
-         * one around it: frame_plan knows the routines of the first level only. */
-        pool_reset(em);
-        if (em->nopen == 1)
-        {
-            em->open_id[0] = em->nests;
-            em->open_fe_end[0] = em->reg_fe_end[em->nests];
-            em->open_base[0] = em->reg_fe_base[em->nests];
-        }
-        else
-        {
-            if (em->next_id >= NEST_MAX)
-            {
-                limit_hit("more routines declared inside one routine than the back end "
-                          "has room for");
-            }
-            em->open_id[em->nopen - 1] = em->next_id++;
-            em->open_fe_end[em->nopen - 1] = inner_fe_end(s, em->open_fe_end[em->nopen - 2]);
-            em->open_base[em->nopen - 1] = em->open_fe_end[em->nopen - 1];
-        }
-        {
-            int id = em->open_id[em->nopen - 1];
-            em->temp_base = TEMP_VIRTUAL + ((uint32_t)(id + 1) * TEMP_REGION);
-            em->reg_real[id] = (uint32_t)((int64_t)em->open_base[em->nopen - 1] + em->shift_so_far);
-            em->real_base = em->reg_real[id];
-        }
-        forget_everything(em);
-        rm->go_pos = -1;
-        out(em, "L%d:\n", em->label_base + s->label);
-        out(em, "        entd\n");
-        out(em, "        l =: b.%" PRIu64 "\n", (uint64_t)s->slot);
+        nested_enter(em, s);
         return 1;
     }
     if (!inside)
@@ -1698,78 +1811,12 @@ static int nested_statement(emitter *em, const ir_stmt *s)
     }
     if (s->kind == IRS_SUB_RETURN)
     {
-        const ir_routine *in = nested_of(em, s->slot);
-        if (s->e)
-        {
-            /* as IRS_RETURN in val_statement: the value is forced into W1 */
-            eval_src(em, s->e, &v);
-            if (in && in->out_size)
-            {
-                narrow_const(&v, in->out_size);
-            }
-            load_value(em, &v, E_W1);
-            consume(em, &v);
-            rm->ent[E_W1].kind = WH_NONE;
-            rm->ent[E_W1].val = NULL;
-        }
-        else if (s->next && s->next->kind == IRS_SUB_END && em->prev &&
-                 em->prev->kind == IRS_SUB_RETURN)
-        {
-            return 1; /* ENDROUTINE right behind a RETURN */
-        }
-        if (s->label)
-        {
-            out(em, "        clrk\n"); /* CP 2.4 */
-        }
-        out(em, "        jumpg b.%" PRIu64 "\n", (uint64_t)s->slot);
+        nested_sub_return(em, s);
         return 1;
     }
     if (s->kind == IRS_SUB_END)
     {
-        int top = em->nopen == 1;
-        int64_t delta = (int64_t)((em->real_base + em->temp_top + 3u) / 4u * 4u) -
-                        ((int64_t)em->open_fe_end[em->nopen - 1] + em->shift_so_far);
-        if (top)
-        {
-            em->reg_delta[em->nests] = delta;
-        }
-        else
-        {
-            em->in_end[em->nin] = em->open_fe_end[em->nopen - 1];
-            em->in_delta[em->nin++] = delta;
-        }
-        em->shift_so_far += delta;
-        pool_reset(em); /* the routine around it, or the next one: empty */
-        if (top)
-        {
-            em->temp_base = TEMP_VIRTUAL;
-            em->real_base = (uint32_t)((int64_t)em->body_top + em->shift_so_far);
-        }
-        else
-        {
-            /* back in the routine around it: its temporaries lie behind everything the
-             * routine just ended has taken (a routine stands before any statement, so
-             * nothing of that pool is alive) */
-            int id = em->open_id[em->nopen - 2];
-            em->temp_base = TEMP_VIRTUAL + ((uint32_t)(id + 1) * TEMP_REGION);
-            em->reg_real[id] = (uint32_t)((int64_t)em->open_base[em->nopen - 2] + em->shift_so_far);
-            em->real_base = em->reg_real[id];
-        }
-        em->sub_depth--;
-        forget_everything(em);
-        rm->go_pos = -1;
-        em->nopen--;
-        em->nest_from[em->npieces] = em->nest_open[em->nopen];
-        em->nest_to[em->npieces] = em->len;
-        em->nest_top[em->npieces++] = top;
-        if (top)
-        {
-            em->nests++;
-        }
-        if (s->next && s->next->kind == IRS_LABEL)
-        {
-            em->nest_skip = s->next;
-        }
+        nested_leave(em, s);
         return 1;
     }
     return 0;
@@ -2366,6 +2413,33 @@ char *nd500_emit_facts(const ir_unit *unit, size_t *len, ir_facts *facts)
     return text;
 }
 
+/* Gives back every buffer of the emitter after a limit was hit, and clears it. */
+static void free_after_limit(emitter *em)
+{
+    free(em->text);
+    free(em->head); /* set aside while a routine body was made */
+    free(em->raw);  /* the body frame_rewrite was reading */
+    free(em->pre);  /* the routines inside the routine being written */
+    free(em->hid_slot);
+    free(em->hid_region);
+    free(em->hid_real);
+    free(em->late);
+    free(em->pend_text);
+    free(em->pend_desc);
+    free(em->text_done);
+    free(em->const_done);
+    if (em->rm)
+    {
+        free(em->rm->lab);
+        while (em->rm->ncases > 0)
+        {
+            free(em->rm->cases[--em->rm->ncases].text);
+        }
+        free(em->rm);
+    }
+    memset(em, 0, sizeof *em);
+}
+
 char *nd500_emit(const ir_unit *unit, size_t *len)
 {
     static emitter ems; /* static: it must keep its value over the longjmp */
@@ -2386,28 +2460,7 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
     {
         /* a limit of the back end was hit (limit_hit): the message is printed; give
          * the buffers back and end the compile of this file */
-        free(em->text);
-        free(em->head); /* set aside while a routine body was made */
-        free(em->raw);  /* the body frame_rewrite was reading */
-        free(em->pre);  /* the routines inside the routine being written */
-        free(em->hid_slot);
-        free(em->hid_region);
-        free(em->hid_real);
-        free(em->late);
-        free(em->pend_text);
-        free(em->pend_desc);
-        free(em->text_done);
-        free(em->const_done);
-        if (em->rm)
-        {
-            free(em->rm->lab);
-            while (em->rm->ncases > 0)
-            {
-                free(em->rm->cases[--em->rm->ncases].text);
-            }
-            free(em->rm);
-        }
-        memset(em, 0, sizeof *em);
+        free_after_limit(em);
         if (run_len)
         {
             *run_len = 0;
