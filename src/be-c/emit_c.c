@@ -745,17 +745,278 @@ static txt gen(cg *g, const ir_expr *e)
     return r;
 }
 
-static txt gen_node(cg *g, const ir_expr *e)
+static txt gen_widen(cg *g, const ir_expr *e)
+{
+    txt a;
+    txt r;
+    prep pr;
+
+    if (e->a->nonneg)
+    {
+        /* never negative: the register is used as it is (CP 4.4, probe GEN31) */
+        a = gen(g, e->a);
+        /* NOT for a store into a component of some bits: there the uncut register is
+         * the value, as PLANC-500 G hands it on (card R2; tests/oracle/be PKU08:
+         * W1 := m; W1 PUTBF; W1 =: n prints 300 for n where the 3-bit component holds
+         * 4; packed.inc, packed_store). */
+        if (e->a->kind == IRX_STORE && e->a->a->size > e->a->size && e->a->b->kind != IRX_BITFIELD)
+        {
+            /* the value of a store is the value stored (RM 6146): after a store into
+             * a narrower place the register still holds the wide value, so it is cut
+             * here before it is used as the value of the store.
+             * The same rule, across statements, is the one documented difference
+             * from PLANC-500 G: the real compiler remembers that a register holds a
+             * data-element and stores the whole register again, uncut, so
+             * `300 =: w`, `w =: u1`, `u1 =: w` leaves 300 in w for u1 an INTEGER
+             * RANGE (0:255) - a fault of its register memory. Decided 2026-10-12:
+             * ours follows the manual and gives 44; it reads the byte again (probe
+             * BE08, docs/measurements/backend-2026-10-11.md section 2; BE08 is in
+             * neither run-and-compare list). Do not take a cut out, here or in the
+             * front end, to match that output. */
+            r = new_temp(g);
+            out(g, "    %s = planc_z%d(%s);\n", r.s, e->a->size, a.s);
+            return r;
+        }
+        return a;
+    }
+    /* BY WCONV / H WCONV / BY HCONV: the sign is carried up to `size` bytes (ND5 9330) */
+    if (is_direct(e->a) && e->a->kind != IRX_CONST)
+    {
+        a = operand(g, e->a, e->a->size);
+    }
+    else if (e->a->kind == IRX_ELEM || e->a->kind == IRX_AT)
+    {
+        pr = place_prepare(g, e->a);
+        a = mk("planc_ld%d(%s)", e->a->size, place_addr(g, e->a, pr).s);
+    }
+    else
+    {
+        a = gen(g, e->a);
+    }
+    r = new_temp(g);
+    out(g, "    %s = planc_z%d((uint32_t)planc_s%d(%s));\n", r.s, e->size, e->a->size, a.s);
+    return r;
+}
+
+static txt gen_shift(cg *g, const ir_expr *e)
 {
     txt a;
     txt b;
     txt r;
-    prep pr;
 
-    if (!e)
+    /* X SHA Xn,count, or X SHL for a logical shift (no_sign): the count is read as
+     * a byte with a sign whatever its size (ND5 5124, 5169), so it is fetched in its
+     * own size and the helper looks at its low byte.
+     * `size` is that of the wider operand, the COUNT included, and `no_sign` is set
+     * only for a value that is never negative and is shifted in its own size - both
+     * by `shift` in src/fe/lower.c, as measured (probes HST02, HST04, HST05, BE37,
+     * BE38, BE39; docs/measurements/backend-2026-10-11.md 1.24). Believed first:
+     * the size is that of the value alone; `h1 SHIFT n` with an INTEGER count
+     * showed a word is shifted (3 SHIFT 14 = 49152).
+     * The order below is emit.c's: a count that needs code is worked out before
+     * the value. */
+    if (e->b->kind == IRX_CONST || is_operand(e->b, e->b->size))
     {
+        a = gen(g, e->a);
+        b = operand(g, e->b, e->b->size);
+    }
+    else
+    {
+        b = gen(g, e->b);
+        a = gen(g, e->a);
+    }
+    r = new_temp(g);
+    out(g, "    %s = planc_%s(%d, %s, %s);\n", r.s, e->no_sign ? "shl" : "sha", e->size, a.s, b.s);
+    return r;
+}
+
+static txt gen_textrel(cg *g, const ir_expr *e)
+{
+    txt r;
+
+    /* two BYTES (or a BYTES and a text) compared as a whole (ir.h; BUGS.md T8): the two
+     * sides as for a text move, then BY SCOPA left,right,0B (planc_scopa) and the
+     * relation from its flags - = for =, >< for ><, the smaller byte for < - as
+     * src/be-nd500/regs.inc val_textrel writes it (tutorial ch08/T0809, probe TR01) */
+    txt sa;
+    txt sl;
+    txt da;
+    txt dl;
+    const char *rel;
+    if (e->value != IRC_EQ && e->value != IRC_NE && e->value != IRC_LT)
+    {
+        refuse(g, "a relation between two BYTES other than =, >< and < (BUGS.md T8)");
         return mk("0u");
     }
+    text_span(g, e->a, &sa, &sl);
+    text_span(g, e->b, &da, &dl);
+    rel = e->value == IRC_EQ ? "== 0" : e->value == IRC_NE ? "!= 0" : "< 0";
+    r = new_temp(g);
+    out(g, "    %s = planc_scopa(%s, %s, %s, %s, 0u) %s ? 1u : 0u;\n", r.s, sa.s, sl.s, da.s, dl.s,
+        rel);
+    return r;
+}
+
+static txt gen_list_op(cg *g, const ir_expr *e)
+{
+    txt a;
+    txt b;
+
+    /* W2 := address of the list head, W1 := the record pointer (probe BE19) */
+    b = gen(g, e->b);
+    a = gen(g, e->a);
+    if (e->kind == IRX_LIST_INSERT)
+    {
+        /* IF = GO over; W MOVE W2.0B,W1.link; W1 =: W2.0B - nothing for NIL */
+        out(g, "    if (%s != 0u) {\n", a.s);
+        out(g, "        planc_st4(%s + 0x%" PRIx64 "u, planc_ld4(%s));\n", a.s,
+            (uint64_t)(uint32_t)e->value, b.s);
+        out(g, "        planc_st4(%s, %s);\n    }\n", b.s, a.s);
+    }
+    else
+    {
+        /* W3 := link offset; CLRK; CALL #APPD,0B or #REMV.
+         * after_call follows because the real compiler has IF K RET there (probe
+         * BE19). It can never fire: neither library routine sets K. A record that is
+         * not in the list (REMOVE; an empty list too) or is already in it (APPEND)
+         * ENDS THE PROGRAM with monitor call 0 inside the routine - no error exit, no
+         * handler runs. An earlier text said REMOVE "leaves through the error exit";
+         * the code of #REMV and the traces of probes BE19, BE41 and BE42 showed
+         * otherwise (docs/measurements/backend-2026-10-11.md 1.13, corrected
+         * 2026-10-12; runtime/planc_lib.c planc_remv). It differs from RM 6073. */
+        out(g, "    planc_w2 = %s;\n    planc_w1 = %s;\n", b.s, a.s);
+        out(g, "    planc_w3 = 0x%" PRIx64 "u;\n    planc_k = 0;\n", (uint64_t)(uint32_t)e->value);
+        out(g, "    planc_%s(B);\n", e->kind == IRX_LIST_APPEND ? "appd" : "remv");
+        after_call(g, e->handler, e->leave_slot);
+    }
+    return mk("planc_w1");
+}
+
+static txt gen_copy(cg *g, const ir_expr *e)
+{
+    /* BY BMOVE source,target,count. The address of a target that is reached through
+     * an address is worked out first if it needs code, because the source may be a
+     * call (emit.c). */
+    txt target = mk("0u");
+    txt source;
+    int target_first = e->b->kind == IRX_AT && !is_operand(e->b->a, 4);
+    if (e->a->kind == IRX_CONST || e->a->kind == IRX_ADDR_ARR)
+    {
+        /* "NIL =: ap" (BY BMOVE 0B,ap,14B) and "ADDR array =: ap" with lowest index 0
+         * (the pooled descriptor): the three words are written (ND-500 round twelve,
+         * probes BE20, AP04) */
+        if (e->b->kind == IRX_VAR || (e->b->kind == IRX_DESC && e->b->var))
+        {
+            target = var_addr(g, e->b->var, e->b->value);
+        }
+        else if (e->b->kind == IRX_AT)
+        {
+            target = operand(g, e->b->a, 4);
+            target = mk("(%s + 0x%" PRIx64 "u)", target.s, (uint64_t)(uint32_t)e->b->value);
+        }
+        else
+        {
+            target = mk("(B + 0x%" PRIx64 "u)", (uint64_t)(uint32_t)e->b->value);
+        }
+        if (e->a->kind == IRX_CONST)
+        {
+            int w;
+            for (w = 0; w < 3; w++)
+            {
+                out(g, "    planc_st4(%s + %du, 0x%" PRIx64 "u);\n", target.s, 4 * w,
+                    (uint64_t)(uint32_t)e->a->value);
+            }
+        }
+        else
+        {
+            gen_descriptor(g, e->a, target.s);
+        }
+        return mk("planc_w1");
+    }
+    if (target_first)
+    {
+        target = gen(g, e->b->a);
+    }
+    if (e->a->kind == IRX_AT)
+    {
+        source = is_operand(e->a->a, 4) ? operand(g, e->a->a, 4) : gen(g, e->a->a);
+        source = mk("(%s + 0x%" PRIx64 "u)", source.s, (uint64_t)(uint32_t)e->a->value);
+    }
+    else if (e->a->kind == IRX_VAR || (e->a->kind == IRX_DESC && e->a->var))
+    {
+        source = var_addr(g, e->a->var, e->a->value);
+    }
+    else
+    {
+        source = mk("(B + 0x%" PRIx64 "u)", (uint64_t)(uint32_t)e->a->value);
+    }
+    if (e->b->kind == IRX_AT)
+    {
+        if (!target_first)
+        {
+            target = operand(g, e->b->a, 4);
+        }
+        target = mk("(%s + 0x%" PRIx64 "u)", target.s, (uint64_t)(uint32_t)e->b->value);
+    }
+    else if (e->b->kind == IRX_VAR || (e->b->kind == IRX_DESC && e->b->var))
+    {
+        target = var_addr(g, e->b->var, e->b->value);
+    }
+    else
+    {
+        target = mk("(B + 0x%" PRIx64 "u)", (uint64_t)(uint32_t)e->b->value);
+    }
+    out(g, "    planc_bmove(%s, %s, 0x%" PRIx64 "u);\n", source.s, target.s,
+        (uint64_t)(uint32_t)e->value);
+    return mk("planc_w1");
+}
+
+static txt gen_new(cg *g, const ir_expr *e)
+{
+    txt a;
+    txt r;
+
+    /* the size in W1, CALL #DEMAND; with IN array: the descriptor of the array as
+     * the parameter, CALL #NEW. The address comes back in W1 (CP 7.4).
+     * When the array is full #NEW gives W1 = 0 with K set (RETK,
+     * docs/host/measurements.md 5; planc_new does that). Behind the call PLANC-500 G
+     * writes IF K RET, never a call of the handler in force, also inside the reach of
+     * ON ROUTINEERROR (probe ND01, docs/be-nd500/byte-differences.md 36). In the main
+     * program IF K RET does nothing (after_call), so the program goes on with NIL:
+     * that is what the real run of the tutorial program ch12/T1207 printed. Until
+     * 2026-10-14 the host called the handler here; the handler's own calls changed W1
+     * and T1207 ran without end on the host. Not measured: a routine declared inside
+     * a routine (leave_slot), the same limit as the ND-500 back end. */
+    if (e->b)
+    {
+        a = gen(g, e->b);
+        out(g, "    planc_w1 = %s;\n    planc_demand(B);\n", a.s);
+    }
+    else
+    {
+        if (e->a)
+        {
+            out(g, "    R = planc_ld4(B + 8u);\n");
+            gen_descriptor(g, e->a, "R + 20u");
+        }
+        out(g, "    planc_w1 = 0x%" PRIx64 "u;\n    planc_%s(B);\n", (uint64_t)(uint32_t)e->value,
+            e->a ? "new" : "demand");
+    }
+    after_call(g, 0, e->leave_slot);
+    r = new_temp(g);
+    out(g, "    %s = planc_w1;\n", r.s);
+    return r;
+}
+
+/* gen_node: constants, data-elements, places, widening and narrowing. *done is 0 when the
+ * kind is not one of these. */
+static txt gen_node_basic(cg *g, const ir_expr *e, int *done)
+{
+    txt a;
+    txt r;
+    prep pr;
+
+    *done = 1;
     switch (e->kind)
     {
     case IRX_CONST: /* W1 := constant: the whole word */
@@ -775,52 +1036,7 @@ static txt gen_node(cg *g, const ir_expr *e)
     case IRX_BITELEM:  /* packed.inc: BIn := array(Wm) */
         return packed_read(g, e);
     case IRX_WIDEN:
-        if (e->a->nonneg)
-        {
-            /* never negative: the register is used as it is (CP 4.4, probe GEN31) */
-            a = gen(g, e->a);
-            /* NOT for a store into a component of some bits: there the uncut register is
-             * the value, as PLANC-500 G hands it on (card R2; tests/oracle/be PKU08:
-             * W1 := m; W1 PUTBF; W1 =: n prints 300 for n where the 3-bit component holds
-             * 4; packed.inc, packed_store). */
-            if (e->a->kind == IRX_STORE && e->a->a->size > e->a->size &&
-                e->a->b->kind != IRX_BITFIELD)
-            {
-                /* the value of a store is the value stored (RM 6146): after a store into
-                 * a narrower place the register still holds the wide value, so it is cut
-                 * here before it is used as the value of the store.
-                 * The same rule, across statements, is the one documented difference
-                 * from PLANC-500 G: the real compiler remembers that a register holds a
-                 * data-element and stores the whole register again, uncut, so
-                 * `300 =: w`, `w =: u1`, `u1 =: w` leaves 300 in w for u1 an INTEGER
-                 * RANGE (0:255) - a fault of its register memory. Decided 2026-10-12:
-                 * ours follows the manual and gives 44; it reads the byte again (probe
-                 * BE08, docs/measurements/backend-2026-10-11.md section 2; BE08 is in
-                 * neither run-and-compare list). Do not take a cut out, here or in the
-                 * front end, to match that output. */
-                r = new_temp(g);
-                out(g, "    %s = planc_z%d(%s);\n", r.s, e->a->size, a.s);
-                return r;
-            }
-            return a;
-        }
-        /* BY WCONV / H WCONV / BY HCONV: the sign is carried up to `size` bytes (ND5 9330) */
-        if (is_direct(e->a) && e->a->kind != IRX_CONST)
-        {
-            a = operand(g, e->a, e->a->size);
-        }
-        else if (e->a->kind == IRX_ELEM || e->a->kind == IRX_AT)
-        {
-            pr = place_prepare(g, e->a);
-            a = mk("planc_ld%d(%s)", e->a->size, place_addr(g, e->a, pr).s);
-        }
-        else
-        {
-            a = gen(g, e->a);
-        }
-        r = new_temp(g);
-        out(g, "    %s = planc_z%d((uint32_t)planc_s%d(%s));\n", r.s, e->size, e->a->size, a.s);
-        return r;
+        return gen_widen(g, e);
     case IRX_NARROW:
         /* the low part of the register is the value; for a type that is never negative
          * the rest is cleared (emit.c; CP 4.4) */
@@ -832,6 +1048,22 @@ static txt gen_node(cg *g, const ir_expr *e)
         r = new_temp(g);
         out(g, "    %s = planc_z%d(%s);\n", r.s, e->size, a.s);
         return r;
+    default:
+        *done = 0;
+        return mk("0u");
+    }
+}
+
+/* gen_node: arithmetic, logic and shifts. *done is 0 when the kind is not one of these. */
+static txt gen_node_arith(cg *g, const ir_expr *e, int *done)
+{
+    txt a;
+    txt b;
+    txt r;
+
+    *done = 1;
+    switch (e->kind)
+    {
     case IRX_NEG: /* Xn NEG: two's complement (ND5 4636) */
         a = gen(g, e->a);
         r = new_temp(g);
@@ -893,31 +1125,21 @@ static txt gen_node(cg *g, const ir_expr *e)
         out(g, "    %s = planc_ixi(%d, %s, %s);\n", r.s, e->size, a.s, b.s);
         return r;
     case IRX_SHIFT:
-        /* X SHA Xn,count, or X SHL for a logical shift (no_sign): the count is read as
-         * a byte with a sign whatever its size (ND5 5124, 5169), so it is fetched in its
-         * own size and the helper looks at its low byte.
-         * `size` is that of the wider operand, the COUNT included, and `no_sign` is set
-         * only for a value that is never negative and is shifted in its own size - both
-         * by `shift` in src/fe/lower.c, as measured (probes HST02, HST04, HST05, BE37,
-         * BE38, BE39; docs/measurements/backend-2026-10-11.md 1.24). Believed first:
-         * the size is that of the value alone; `h1 SHIFT n` with an INTEGER count
-         * showed a word is shifted (3 SHIFT 14 = 49152).
-         * The order below is emit.c's: a count that needs code is worked out before
-         * the value. */
-        if (e->b->kind == IRX_CONST || is_operand(e->b, e->b->size))
-        {
-            a = gen(g, e->a);
-            b = operand(g, e->b, e->b->size);
-        }
-        else
-        {
-            b = gen(g, e->b);
-            a = gen(g, e->a);
-        }
-        r = new_temp(g);
-        out(g, "    %s = planc_%s(%d, %s, %s);\n", r.s, e->no_sign ? "shl" : "sha", e->size, a.s,
-            b.s);
-        return r;
+        return gen_shift(g, e);
+    default:
+        *done = 0;
+        return mk("0u");
+    }
+}
+
+/* gen_node: relations and set operations. *done is 0 when the kind is not one of these. */
+static txt gen_node_rel(cg *g, const ir_expr *e, int *done)
+{
+    txt r;
+
+    *done = 1;
+    switch (e->kind)
+    {
     case IRX_BIT:
     case IRX_REL:
     {
@@ -932,29 +1154,7 @@ static txt gen_node(cg *g, const ir_expr *e)
         return r;
     }
     case IRX_TEXTREL:
-    {
-        /* two BYTES (or a BYTES and a text) compared as a whole (ir.h; BUGS.md T8): the two
-         * sides as for a text move, then BY SCOPA left,right,0B (planc_scopa) and the
-         * relation from its flags - = for =, >< for ><, the smaller byte for < - as
-         * src/be-nd500/regs.inc val_textrel writes it (tutorial ch08/T0809, probe TR01) */
-        txt sa;
-        txt sl;
-        txt da;
-        txt dl;
-        const char *rel;
-        if (e->value != IRC_EQ && e->value != IRC_NE && e->value != IRC_LT)
-        {
-            refuse(g, "a relation between two BYTES other than =, >< and < (BUGS.md T8)");
-            return mk("0u");
-        }
-        text_span(g, e->a, &sa, &sl);
-        text_span(g, e->b, &da, &dl);
-        rel = e->value == IRC_EQ ? "== 0" : e->value == IRC_NE ? "!= 0" : "< 0";
-        r = new_temp(g);
-        out(g, "    %s = planc_scopa(%s, %s, %s, %s, 0u) %s ? 1u : 0u;\n", r.s, sa.s, sl.s, da.s,
-            dl.s, rel);
-        return r;
-    }
+        return gen_textrel(g, e);
     case IRX_SETREL:
         /* a relation between two sets: a loop over the bytes (runtime/planc_rt.h) */
         r = new_temp(g);
@@ -975,6 +1175,24 @@ static txt gen_node(cg *g, const ir_expr *e)
             e->b ? direct_addr(g, e->b).s : "0u", direct_addr(g, e->c).s, (int64_t)e->lo,
             (int64_t)e->value);
         return mk("planc_w1");
+    default:
+        *done = 0;
+        return mk("0u");
+    }
+}
+
+/* gen_node: stores, changes, calls and the other kinds that write code for their effect.
+ * *done is 0 when the kind is not one of these. */
+static txt gen_node_effect(cg *g, const ir_expr *e, int *done)
+{
+    txt a;
+    txt b;
+    txt r;
+    prep pr;
+
+    *done = 1;
+    switch (e->kind)
+    {
     case IRX_STORE:
         if (packed_is(e->b)) /* packed.inc: Wn PUTBF, BI SET1, W BICONV */
         {
@@ -1052,151 +1270,69 @@ static txt gen_node(cg *g, const ir_expr *e)
         out(g, "    planc_w1 = %s;\n    planc_dispose(B);\n", a.s);
         after_call(g, 0, e->leave_slot);
         return mk("planc_w1");
+    default:
+        *done = 0;
+        return mk("0u");
+    }
+}
+
+/* gen_node: list operations, record copy and NEW. *done is 0 when the kind is not one of
+ * these. */
+static txt gen_node_record(cg *g, const ir_expr *e, int *done)
+{
+    *done = 1;
+    switch (e->kind)
+    {
     case IRX_LIST_INSERT:
     case IRX_LIST_APPEND:
     case IRX_LIST_REMOVE:
-        /* W2 := address of the list head, W1 := the record pointer (probe BE19) */
-        b = gen(g, e->b);
-        a = gen(g, e->a);
-        if (e->kind == IRX_LIST_INSERT)
-        {
-            /* IF = GO over; W MOVE W2.0B,W1.link; W1 =: W2.0B - nothing for NIL */
-            out(g, "    if (%s != 0u) {\n", a.s);
-            out(g, "        planc_st4(%s + 0x%" PRIx64 "u, planc_ld4(%s));\n", a.s,
-                (uint64_t)(uint32_t)e->value, b.s);
-            out(g, "        planc_st4(%s, %s);\n    }\n", b.s, a.s);
-        }
-        else
-        {
-            /* W3 := link offset; CLRK; CALL #APPD,0B or #REMV.
-             * after_call follows because the real compiler has IF K RET there (probe
-             * BE19). It can never fire: neither library routine sets K. A record that is
-             * not in the list (REMOVE; an empty list too) or is already in it (APPEND)
-             * ENDS THE PROGRAM with monitor call 0 inside the routine - no error exit, no
-             * handler runs. An earlier text said REMOVE "leaves through the error exit";
-             * the code of #REMV and the traces of probes BE19, BE41 and BE42 showed
-             * otherwise (docs/measurements/backend-2026-10-11.md 1.13, corrected
-             * 2026-10-12; runtime/planc_lib.c planc_remv). It differs from RM 6073. */
-            out(g, "    planc_w2 = %s;\n    planc_w1 = %s;\n", b.s, a.s);
-            out(g, "    planc_w3 = 0x%" PRIx64 "u;\n    planc_k = 0;\n",
-                (uint64_t)(uint32_t)e->value);
-            out(g, "    planc_%s(B);\n", e->kind == IRX_LIST_APPEND ? "appd" : "remv");
-            after_call(g, e->handler, e->leave_slot);
-        }
-        return mk("planc_w1");
+        return gen_list_op(g, e);
     case IRX_COPY:
-    {
-        /* BY BMOVE source,target,count. The address of a target that is reached through
-         * an address is worked out first if it needs code, because the source may be a
-         * call (emit.c). */
-        txt target = mk("0u");
-        txt source;
-        int target_first = e->b->kind == IRX_AT && !is_operand(e->b->a, 4);
-        if (e->a->kind == IRX_CONST || e->a->kind == IRX_ADDR_ARR)
-        {
-            /* "NIL =: ap" (BY BMOVE 0B,ap,14B) and "ADDR array =: ap" with lowest index 0
-             * (the pooled descriptor): the three words are written (ND-500 round twelve,
-             * probes BE20, AP04) */
-            if (e->b->kind == IRX_VAR || (e->b->kind == IRX_DESC && e->b->var))
-            {
-                target = var_addr(g, e->b->var, e->b->value);
-            }
-            else if (e->b->kind == IRX_AT)
-            {
-                target = operand(g, e->b->a, 4);
-                target = mk("(%s + 0x%" PRIx64 "u)", target.s, (uint64_t)(uint32_t)e->b->value);
-            }
-            else
-            {
-                target = mk("(B + 0x%" PRIx64 "u)", (uint64_t)(uint32_t)e->b->value);
-            }
-            if (e->a->kind == IRX_CONST)
-            {
-                int w;
-                for (w = 0; w < 3; w++)
-                {
-                    out(g, "    planc_st4(%s + %du, 0x%" PRIx64 "u);\n", target.s, 4 * w,
-                        (uint64_t)(uint32_t)e->a->value);
-                }
-            }
-            else
-            {
-                gen_descriptor(g, e->a, target.s);
-            }
-            return mk("planc_w1");
-        }
-        if (target_first)
-        {
-            target = gen(g, e->b->a);
-        }
-        if (e->a->kind == IRX_AT)
-        {
-            source = is_operand(e->a->a, 4) ? operand(g, e->a->a, 4) : gen(g, e->a->a);
-            source = mk("(%s + 0x%" PRIx64 "u)", source.s, (uint64_t)(uint32_t)e->a->value);
-        }
-        else if (e->a->kind == IRX_VAR || (e->a->kind == IRX_DESC && e->a->var))
-        {
-            source = var_addr(g, e->a->var, e->a->value);
-        }
-        else
-        {
-            source = mk("(B + 0x%" PRIx64 "u)", (uint64_t)(uint32_t)e->a->value);
-        }
-        if (e->b->kind == IRX_AT)
-        {
-            if (!target_first)
-            {
-                target = operand(g, e->b->a, 4);
-            }
-            target = mk("(%s + 0x%" PRIx64 "u)", target.s, (uint64_t)(uint32_t)e->b->value);
-        }
-        else if (e->b->kind == IRX_VAR || (e->b->kind == IRX_DESC && e->b->var))
-        {
-            target = var_addr(g, e->b->var, e->b->value);
-        }
-        else
-        {
-            target = mk("(B + 0x%" PRIx64 "u)", (uint64_t)(uint32_t)e->b->value);
-        }
-        out(g, "    planc_bmove(%s, %s, 0x%" PRIx64 "u);\n", source.s, target.s,
-            (uint64_t)(uint32_t)e->value);
-        return mk("planc_w1");
-    }
+        return gen_copy(g, e);
     case IRX_NEW:
-        /* the size in W1, CALL #DEMAND; with IN array: the descriptor of the array as
-         * the parameter, CALL #NEW. The address comes back in W1 (CP 7.4).
-         * When the array is full #NEW gives W1 = 0 with K set (RETK,
-         * docs/host/measurements.md 5; planc_new does that). Behind the call PLANC-500 G
-         * writes IF K RET, never a call of the handler in force, also inside the reach of
-         * ON ROUTINEERROR (probe ND01, docs/be-nd500/byte-differences.md 36). In the main
-         * program IF K RET does nothing (after_call), so the program goes on with NIL:
-         * that is what the real run of the tutorial program ch12/T1207 printed. Until
-         * 2026-10-14 the host called the handler here; the handler's own calls changed W1
-         * and T1207 ran without end on the host. Not measured: a routine declared inside
-         * a routine (leave_slot), the same limit as the ND-500 back end. */
-        if (e->b)
-        {
-            a = gen(g, e->b);
-            out(g, "    planc_w1 = %s;\n    planc_demand(B);\n", a.s);
-        }
-        else
-        {
-            if (e->a)
-            {
-                out(g, "    R = planc_ld4(B + 8u);\n");
-                gen_descriptor(g, e->a, "R + 20u");
-            }
-            out(g, "    planc_w1 = 0x%" PRIx64 "u;\n    planc_%s(B);\n",
-                (uint64_t)(uint32_t)e->value, e->a ? "new" : "demand");
-        }
-        after_call(g, 0, e->leave_slot);
-        r = new_temp(g);
-        out(g, "    %s = planc_w1;\n", r.s);
-        return r;
+        return gen_new(g, e);
     default:
-        refuse(g, "this kind of expression");
+        *done = 0;
         return mk("0u");
     }
+}
+
+static txt gen_node(cg *g, const ir_expr *e)
+{
+    txt r;
+    int done;
+
+    if (!e)
+    {
+        return mk("0u");
+    }
+    r = gen_node_basic(g, e, &done);
+    if (done)
+    {
+        return r;
+    }
+    r = gen_node_arith(g, e, &done);
+    if (done)
+    {
+        return r;
+    }
+    r = gen_node_rel(g, e, &done);
+    if (done)
+    {
+        return r;
+    }
+    r = gen_node_effect(g, e, &done);
+    if (done)
+    {
+        return r;
+    }
+    r = gen_node_record(g, e, &done);
+    if (done)
+    {
+        return r;
+    }
+    refuse(g, "this kind of expression");
+    return mk("0u");
 }
 
 /* One side of a text move or a fill as "address of the first byte, length in bytes" -
@@ -1654,78 +1790,45 @@ static void gen_mon_call(cg *g, const ir_expr *e)
 }
 
 /* A call of a routine (emit.c gen_call; CP 3.1, 3.2, 2.4). */
-static txt gen_call(cg *g, const ir_expr *e)
+/* gen_call: a call of a STANDARD routine. */
+static txt gen_call_standard(cg *g, const ir_expr *e, txt in_value)
 {
     const ir_routine *callee = e->callee;
-    const char *base = callee->outer ? "B" : "R";
     char name[128];
-    char slot[64];
-    txt value[MAX_ARGS];
-    txt desc[MAX_ARGS][3];
-    txt in_value;
-    txt pointer;
-    txt r;
-    int have[MAX_ARGS];
     int i;
     int taken = 0;
-    int copy_back = 0;
+    txt r;
 
-    if (e->nargs > MAX_ARGS)
+    txt ops[MAX_ARGS];
+    if (callee->outer || e->b)
     {
-        refuse(g, "a call with this many parameters");
+        refuse(g, "this kind of call of a STANDARD routine");
         return mk("0u");
     }
-    in_value = pointer = mk("0u");
-    /* through a routine pointer: a pointer that needs code is worked out first */
-    if (e->b && !is_operand(e->b, 4))
+    for (i = 0; i < e->nargs; i++)
     {
-        pointer = gen(g, e->b);
+        ops[i] = ref_operand(g, &e->args[i], &taken);
     }
-    /* the in-value first, as it is written first */
-    if (e->a && !is_operand(e->a, callee->in_size))
+    store_call_operands(g, ops, e->nargs);
+    if (e->a)
     {
-        in_value = gen(g, e->a);
+        out(g, "    planc_w1 = %s;\n",
+            is_operand(e->a, callee->in_size) ? operand(g, e->a, callee->in_size).s : in_value.s);
     }
+    out(g, "    %s(B);\n", fn_name(g, callee, name, sizeof name));
+    pop_ftemps(g, taken);
+    r = new_temp(g);
+    out(g, "    %s = planc_w1;\n", r.s);
+    return r;
+}
 
-    if (callee->standard)
-    {
-        /* a STANDARD routine (CP 3.5, probes GEN34, BE24): CALL routine,count,addresses
-         * - and no IF K RET after it. A constant or a value that needs code goes into a
-         * word of the frame in the size of the PARAMETER and that word's address is
-         * passed; an array element is passed as the element itself
-         * (docs/measurements/backend-2026-10-11.md 1.16).
-         * Refused, not measured: a STANDARD routine declared inside a routine or called
-         * through a routine pointer (1.16; docs/host/design.md 8). */
-        txt ops[MAX_ARGS];
-        if (callee->outer || e->b)
-        {
-            refuse(g, "this kind of call of a STANDARD routine");
-            return mk("0u");
-        }
-        for (i = 0; i < e->nargs; i++)
-        {
-            ops[i] = ref_operand(g, &e->args[i], &taken);
-        }
-        store_call_operands(g, ops, e->nargs);
-        if (e->a)
-        {
-            out(g, "    planc_w1 = %s;\n",
-                is_operand(e->a, callee->in_size) ? operand(g, e->a, callee->in_size).s
-                                                  : in_value.s);
-        }
-        out(g, "    %s(B);\n", fn_name(g, callee, name, sizeof name));
-        pop_ftemps(g, taken);
-        r = new_temp(g);
-        out(g, "    %s = planc_w1;\n", r.s);
-        return r;
-    }
+/* gen_call: the values that need code are worked out before the parameter block is touched.
+ * Returns 1 when a parameter is copied back after the call. */
+static int gen_call_prepare(cg *g, const ir_expr *e, int *have, txt *value, txt (*desc)[3])
+{
+    int i;
+    int copy_back = 0;
 
-    /* values that need code are worked out before the parameter block is touched: a call
-     * inside one of them would use the same block. (The real compiler stores as it goes
-     * and moves B.10B on by the size of the block around an inner call - `W ADD2
-     * B.10B:S,44B` and back; ours works the inner call out first. The result is the
-     * same: docs/measurements/backend-2026-10-11.md 1.17.) THE ORDER MATTERS: do not
-     * merge this loop with the one that stores. */
     for (i = 0; i < e->nargs; i++)
     {
         const ir_arg *a = &e->args[i];
@@ -1745,10 +1848,16 @@ static txt gen_call(cg *g, const ir_expr *e)
             copy_back = 1;
         }
     }
-    if (e->nargs && !callee->outer)
-    {
-        out(g, "    R = planc_ld4(B + 8u);\n"); /* R := B.10B: the next frame */
-    }
+    return copy_back;
+}
+
+/* gen_call: one store per parameter into the parameter block. */
+static void gen_call_store_args(cg *g, const ir_expr *e, int *have, txt *value, txt (*desc)[3])
+{
+    int i;
+    char slot[64];
+    const char *base = e->callee->outer ? "B" : "R";
+
     for (i = 0; i < e->nargs; i++)
     {
         const ir_arg *a = &e->args[i];
@@ -1774,6 +1883,91 @@ static txt gen_call(cg *g, const ir_expr *e)
             store(g, a->size, slot, have[i] ? value[i].s : operand(g, a->e, a->size).s);
         }
     }
+}
+
+/* gen_call: a WRITE parameter is copied back from the parameter block. */
+static void gen_call_copy_back(cg *g, const ir_expr *e)
+{
+    const ir_routine *callee = e->callee;
+    const char *base = callee->outer ? "B" : "R";
+    int i;
+
+    /* A WRITE parameter is copied back from the parameter block AFTER what stands
+     * after the call - so after a handler has run. A call inside the handler has
+     * used the same block in between, and the caller's data-element then gets what
+     * the handler passed to its own call: `wr(g, 300)` with a handler that prints
+     * ERRCODE left 300 in g. The real program does exactly that (`R := B.10B:S`,
+     * `W MOVE R.24B:S,g`; probe BE13, docs/measurements/backend-2026-10-11.md 1.6).
+     * Do not "protect" the block.
+     * Refused, not measured: a WRITE parameter that is an array element or has
+     * another size than the parameter (section 5 of that file). */
+    if (!callee->outer)
+    {
+        out(g, "    R = planc_ld4(B + 8u);\n");
+    }
+    for (i = 0; i < e->nargs; i++)
+    {
+        const ir_arg *a = &e->args[i];
+        if (a->mode != IRA_WRITE && a->mode != IRA_READWRITE)
+        {
+            continue;
+        }
+        if (a->e->kind != IRX_VAR && a->e->kind != IRX_LOCAL)
+        {
+            refuse(g, "a WRITE parameter that is not a plain data-element");
+            continue;
+        }
+        out(g, "    planc_st%d(%s, planc_ld%d(%s + %" PRIu64 "u));\n", a->size,
+            direct_addr(g, a->e).s, a->size, base, (uint64_t)a->offset);
+    }
+}
+
+static txt gen_call(cg *g, const ir_expr *e)
+{
+    const ir_routine *callee = e->callee;
+    char name[128];
+    txt value[MAX_ARGS];
+    txt desc[MAX_ARGS][3];
+    txt in_value;
+    txt pointer;
+    txt r;
+    int have[MAX_ARGS];
+    int copy_back;
+
+    if (e->nargs > MAX_ARGS)
+    {
+        refuse(g, "a call with this many parameters");
+        return mk("0u");
+    }
+    in_value = pointer = mk("0u");
+    /* through a routine pointer: a pointer that needs code is worked out first */
+    if (e->b && !is_operand(e->b, 4))
+    {
+        pointer = gen(g, e->b);
+    }
+    /* the in-value first, as it is written first */
+    if (e->a && !is_operand(e->a, callee->in_size))
+    {
+        in_value = gen(g, e->a);
+    }
+
+    if (callee->standard)
+    {
+        return gen_call_standard(g, e, in_value);
+    }
+
+    /* values that need code are worked out before the parameter block is touched: a call
+     * inside one of them would use the same block. (The real compiler stores as it goes
+     * and moves B.10B on by the size of the block around an inner call - `W ADD2
+     * B.10B:S,44B` and back; ours works the inner call out first. The result is the
+     * same: docs/measurements/backend-2026-10-11.md 1.17.) THE ORDER MATTERS: do not
+     * merge this loop with the one that stores. */
+    copy_back = gen_call_prepare(g, e, have, value, desc);
+    if (e->nargs && !callee->outer)
+    {
+        out(g, "    R = planc_ld4(B + 8u);\n"); /* R := B.10B: the next frame */
+    }
+    gen_call_store_args(g, e, have, value, desc);
     if (e->a)
     {
         out(g, "    planc_w1 = %s;\n",
@@ -1797,34 +1991,7 @@ static txt gen_call(cg *g, const ir_expr *e)
     out(g, "    %s = planc_w1;\n", r.s); /* the out-value, as the routine left W1 */
     if (copy_back)
     {
-        /* A WRITE parameter is copied back from the parameter block AFTER what stands
-         * after the call - so after a handler has run. A call inside the handler has
-         * used the same block in between, and the caller's data-element then gets what
-         * the handler passed to its own call: `wr(g, 300)` with a handler that prints
-         * ERRCODE left 300 in g. The real program does exactly that (`R := B.10B:S`,
-         * `W MOVE R.24B:S,g`; probe BE13, docs/measurements/backend-2026-10-11.md 1.6).
-         * Do not "protect" the block.
-         * Refused, not measured: a WRITE parameter that is an array element or has
-         * another size than the parameter (section 5 of that file). */
-        if (!callee->outer)
-        {
-            out(g, "    R = planc_ld4(B + 8u);\n");
-        }
-        for (i = 0; i < e->nargs; i++)
-        {
-            const ir_arg *a = &e->args[i];
-            if (a->mode != IRA_WRITE && a->mode != IRA_READWRITE)
-            {
-                continue;
-            }
-            if (a->e->kind != IRX_VAR && a->e->kind != IRX_LOCAL)
-            {
-                refuse(g, "a WRITE parameter that is not a plain data-element");
-                continue;
-            }
-            out(g, "    planc_st%d(%s, planc_ld%d(%s + %" PRIu64 "u));\n", a->size,
-                direct_addr(g, a->e).s, a->size, base, (uint64_t)a->offset);
-        }
+        gen_call_copy_back(g, e);
     }
     return r;
 }
@@ -1910,10 +2077,115 @@ static void gen_output(cg *g, const ir_stmt *s)
     }
 }
 
-static void gen_statement(cg *g, const ir_stmt *s)
+/* gen_statement: LOOPI and LOOPD. */
+static void gen_loop_stmt(cg *g, const ir_stmt *s)
+{
+    /* X LOOPI index,limit,back (ND5 7452-7460): the index is counted up by one and
+ * compared with the limit, in the size of the index and with sign; X LOOPD the
+ * other way (ND5 7534-7542) */
+    int size = s->e->size;
+    txt at = direct_addr(g, s->e);
+    if (!is_direct(s->e) || s->e->kind == IRX_CONST || !is_operand(s->e2, size))
+    {
+        refuse(g, "this kind of loop count");
+        return;
+    }
+    out(g, "    planc_st%d(%s, planc_ld%d(%s) %c 1u);\n", size, at.s, size, at.s,
+        s->kind == IRS_LOOP_UP ? '+' : '-');
+    out(g, "    if (planc_s%d(planc_ld%d(%s)) %s planc_s%d(%s))", size, size, at.s,
+        s->kind == IRS_LOOP_UP ? "<=" : ">=", size, operand(g, s->e2, size).s);
+    go(g, s->label);
+    return;
+}
+
+/* gen_statement: RETURN. */
+static void gen_return_stmt(cg *g, const ir_stmt *s)
+{
+    if (s->e)
+    {
+        out(g, "    planc_w1 = %s;\n", gen(g, s->e).s);
+    }
+    /* RETURN in the main program is monitor call 0, as at its ENDROUTINE - not a RET
+     * (docs/measurements/backend-2026-10-11.md 1.15) */
+    if (g->rt->is_main) /* CALL 37'0B,0B: the program ends (probe BE23) */
+    {
+        out(g, "    planc_leave();\n");
+    }
+    else
+    {
+        leave(g, 0);
+    }
+}
+
+/* gen_statement: the entry of a local subroutine or a handler. */
+static void gen_sub_entry_stmt(cg *g, const ir_stmt *s)
+{
+    /* ENTD and L =: B.x: the return address into a slot of the frame (CP 2.4) */
+    g->ftemp_floor = g->max_ftemps;
+    define_label(g, s->label);
+    out(g, "    planc_st4(B + 0x%" PRIx64 "u, ret);\n", (uint64_t)s->slot);
+    if (s->e)
+    { /* a handler: W1 =: B.14B, the error value (CP 6.7) */
+        if (s->e->kind != IRX_VAR && s->e->kind != IRX_LOCAL)
+        {
+            refuse(g, "this place for the error value");
+        }
+        else
+        {
+            store(g, s->e->size, direct_addr(g, s->e).s, "planc_w1");
+        }
+        /* W1 holds the error value as the handler starts (a KEEP on the statement:
+         * the ND-500 back end follows W1 through the handler, see IRS_SUB_RETURN) */
+        if (fact_of(g, s, IR_FACT_KEEP))
+        {
+            out(g, "    rg[4] = planc_w1;\n");
+        }
+    }
+}
+
+/* gen_statement: the end of a local subroutine or a handler. */
+static void gen_sub_return_stmt(cg *g, const ir_stmt *s)
 {
     txt a;
 
+    if (s->e)
+    {
+        a = gen(g, s->e);
+        out(g, "    planc_w1 = %s;\n", a.s);
+    }
+    {
+        /* the end of a handler: the statement it served goes on with W1 as the handler
+         * left it (FL04: "f(m + 10) + bad(7)" adds the handler's last sum, 10, where
+         * bad(7) failed) - a FROM on the statement gives the copy of W1 */
+        const ir_fact *f = fact_of(g, s, IR_FACT_STOP);
+        if (f)
+        {
+            /* W1 at the end of this handler was not followed (a loop in the handler
+             * makes the register memory forget it): a program whose handler runs
+             * stops here by name; one whose handler never runs is not affected
+             * (probe FL02). Never a guessed value. */
+            out(g, "    planc_stop(\"%s\");\n", f->text);
+        }
+        else
+        {
+            f = fact_of(g, s, IR_FACT_FROM);
+            if (f != NULL)
+            {
+                out(g, "    planc_w1 = rg[%d];\n", f->reg);
+            }
+        }
+    }
+    if (s->label)
+    {
+        out(g, "    planc_k = 0;\n"); /* CLRK (CP 2.4) */
+    }
+    g->uses_dispatch = 1;
+    out(g, "    ret = planc_ld4(B + 0x%" PRIx64 "u);\n    goto planc_dispatch;\n",
+        (uint64_t)s->slot); /* JUMPG B.x */
+}
+
+static void gen_statement(cg *g, const ir_stmt *s)
+{
     switch (s->kind)
     {
     case IRS_EVAL:
@@ -1946,39 +2218,10 @@ static void gen_statement(cg *g, const ir_stmt *s)
         return;
     case IRS_LOOP_UP:
     case IRS_LOOP_DOWN:
-    {
-        /* X LOOPI index,limit,back (ND5 7452-7460): the index is counted up by one and
-         * compared with the limit, in the size of the index and with sign; X LOOPD the
-         * other way (ND5 7534-7542) */
-        int size = s->e->size;
-        txt at = direct_addr(g, s->e);
-        if (!is_direct(s->e) || s->e->kind == IRX_CONST || !is_operand(s->e2, size))
-        {
-            refuse(g, "this kind of loop count");
-            return;
-        }
-        out(g, "    planc_st%d(%s, planc_ld%d(%s) %c 1u);\n", size, at.s, size, at.s,
-            s->kind == IRS_LOOP_UP ? '+' : '-');
-        out(g, "    if (planc_s%d(planc_ld%d(%s)) %s planc_s%d(%s))", size, size, at.s,
-            s->kind == IRS_LOOP_UP ? "<=" : ">=", size, operand(g, s->e2, size).s);
-        go(g, s->label);
+        gen_loop_stmt(g, s);
         return;
-    }
     case IRS_RETURN:
-        if (s->e)
-        {
-            out(g, "    planc_w1 = %s;\n", gen(g, s->e).s);
-        }
-        /* RETURN in the main program is monitor call 0, as at its ENDROUTINE - not a RET
-         * (docs/measurements/backend-2026-10-11.md 1.15) */
-        if (g->rt->is_main) /* CALL 37'0B,0B: the program ends (probe BE23) */
-        {
-            out(g, "    planc_leave();\n");
-        }
-        else
-        {
-            leave(g, 0);
-        }
+        gen_return_stmt(g, s);
         return;
     case IRS_ERRETURN:
         out(g, "    planc_w1 = %s;\n", gen(g, s->e).s);
@@ -1988,27 +2231,7 @@ static void gen_statement(cg *g, const ir_stmt *s)
         g->ftemp_floor = g->max_ftemps;
         return;
     case IRS_SUB_ENTRY:
-        /* ENTD and L =: B.x: the return address into a slot of the frame (CP 2.4) */
-        g->ftemp_floor = g->max_ftemps;
-        define_label(g, s->label);
-        out(g, "    planc_st4(B + 0x%" PRIx64 "u, ret);\n", (uint64_t)s->slot);
-        if (s->e)
-        { /* a handler: W1 =: B.14B, the error value (CP 6.7) */
-            if (s->e->kind != IRX_VAR && s->e->kind != IRX_LOCAL)
-            {
-                refuse(g, "this place for the error value");
-            }
-            else
-            {
-                store(g, s->e->size, direct_addr(g, s->e).s, "planc_w1");
-            }
-            /* W1 holds the error value as the handler starts (a KEEP on the statement:
-             * the ND-500 back end follows W1 through the handler, see IRS_SUB_RETURN) */
-            if (fact_of(g, s, IR_FACT_KEEP))
-            {
-                out(g, "    rg[4] = planc_w1;\n");
-            }
-        }
+        gen_sub_entry_stmt(g, s);
         return;
     case IRS_CASE:
         /* the CASE said a second way, as one jump through a table (src/ir/ir.h): the
@@ -2031,40 +2254,7 @@ static void gen_statement(cg *g, const ir_stmt *s)
         call_sub(g, s->label);
         return;
     case IRS_SUB_RETURN:
-        if (s->e)
-        {
-            a = gen(g, s->e);
-            out(g, "    planc_w1 = %s;\n", a.s);
-        }
-        {
-            /* the end of a handler: the statement it served goes on with W1 as the handler
-             * left it (FL04: "f(m + 10) + bad(7)" adds the handler's last sum, 10, where
-             * bad(7) failed) - a FROM on the statement gives the copy of W1 */
-            const ir_fact *f = fact_of(g, s, IR_FACT_STOP);
-            if (f)
-            {
-                /* W1 at the end of this handler was not followed (a loop in the handler
-                 * makes the register memory forget it): a program whose handler runs
-                 * stops here by name; one whose handler never runs is not affected
-                 * (probe FL02). Never a guessed value. */
-                out(g, "    planc_stop(\"%s\");\n", f->text);
-            }
-            else
-            {
-                f = fact_of(g, s, IR_FACT_FROM);
-                if (f != NULL)
-                {
-                    out(g, "    planc_w1 = rg[%d];\n", f->reg);
-                }
-            }
-        }
-        if (s->label)
-        {
-            out(g, "    planc_k = 0;\n"); /* CLRK (CP 2.4) */
-        }
-        g->uses_dispatch = 1;
-        out(g, "    ret = planc_ld4(B + 0x%" PRIx64 "u);\n    goto planc_dispatch;\n",
-            (uint64_t)s->slot); /* JUMPG B.x */
+        gen_sub_return_stmt(g, s);
         return;
     default:
         /* every kind of ir.h is handled above; a new kind must get a case, and until it
