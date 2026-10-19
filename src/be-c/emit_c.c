@@ -2295,49 +2295,10 @@ static void put_body(cg *g, const char *body)
     }
 }
 
-static void emit_routine(cg *g, const ir_routine *rt)
+/* The declarations at the head of a routine function: the registers, the temporaries, the
+ * copies of W1..W4 and the frame words of part results. */
+static void routine_locals(cg *g, const ir_routine *rt)
 {
-    const ir_stmt *s;
-    char *head = g->text;
-    char *body;
-    char name[128];
-    size_t head_len = g->len;
-    size_t head_cap = g->cap;
-    uint32_t demand;
-    int i;
-
-    /* the body first, into a buffer of its own: the stack demand and the number of
-     * temporaries are only known when it is done */
-    g->text = NULL;
-    g->len = g->cap = 0;
-    g->rt = rt;
-    g->temps = g->own_labels = g->resumes = g->uses_dispatch = 0;
-    g->ftemps = g->max_ftemps = g->ftemp_floor = 0;
-    g->word_end = 0;
-    if (g->label_used)
-    {
-        memset(g->label_used, 0, g->label_cap);
-    }
-    g->ftemp_base = (rt->frame_size + 3u) / 4u * 4u;
-    for (s = rt->body; s; s = s->next)
-    {
-        gen_statement(g, s);
-    }
-    body = g->text ? g->text : calloc(1, 1);
-    g->text = head;
-    g->len = head_len;
-    g->cap = head_cap;
-    if (!body)
-    {
-        refuse(g, "out of memory");
-        return;
-    }
-    demand = g->ftemp_base + (4u * (uint32_t)g->max_ftemps);
-
-    fn_name(g, rt, name, sizeof name);
-    out(g, "\n/* %s %s (line %" PRIu64 ") */\n", rt->is_main ? "PROGRAM" : "ROUTINE", rt->name,
-        (uint64_t)(rt->body ? rt->body->line : 0));
-    out(g, "%svoid %s(uint32_t pb)\n{\n", rt->exported ? "" : "static ", name);
     out(g, "    uint32_t B = 0, R = 0, ret = 0;\n");
     if (g->temps)
     {
@@ -2356,6 +2317,12 @@ static void emit_routine(cg *g, const ir_routine *rt)
     {
         out(g, "    planc_place_all();\n");
     }
+}
+
+/* The entry of a routine: INIT stack, ENTM or ENTS, and the copy of the parameters. Returns 0
+ * when the unit is refused. */
+static int routine_entry(cg *g, const ir_routine *rt, uint32_t demand)
+{
     if (rt->is_main)
     {
         /* INIT stack, demand of the main program, size of the stack (CP 2.1; ND5 "INIT") */
@@ -2366,8 +2333,7 @@ static void emit_routine(cg *g, const ir_routine *rt)
              * ch01/T0104, docs/tutorial/new-findings.md B 3); a unit that gets here
              * without one is refused (docs/host/design.md 8). */
             refuse(g, "a main program without INISTACK");
-            free(body);
-            return;
+            return 0;
         }
         out(g, "    (void)pb;\n");
         out(g, "    B = planc_init(%s, %" PRIu64 "u, %" PRIu64 "u);\n", var_addr(g, rt->stack, 0).s,
@@ -2396,12 +2362,15 @@ static void emit_routine(cg *g, const ir_routine *rt)
         out(g, "    B = planc_ents(pb, %" PRIu64 "u, %d);\n", (uint64_t)demand,
             rt->standard ? 1 : 0);
     }
-    if (!rt->is_main && rt->in_slot >= 0) /* W1 =: B.x - the in-value (CP 2.2) */
-    {
-        out(g, "    planc_st%d(B + %" PRId64 "u, planc_w1);\n", rt->in_size, (int64_t)rt->in_slot);
-    }
-    put_body(g, body);
-    free(body);
+    return 1;
+}
+
+/* The end of a routine function: the leave of the main program, the RET, and the dispatch of
+ * the places a routine resumes at. */
+static void routine_exit(cg *g, const ir_routine *rt)
+{
+    int i;
+
     if (rt->is_main)
     {
         out(g, "    planc_leave();\n"); /* CALL 37'0B,0B (CP 2.1) */
@@ -2437,6 +2406,63 @@ static void emit_routine(cg *g, const ir_routine *rt)
         }
         out(g, "    default: planc_bad_return(ret);\n    }\n");
     }
+}
+
+static void emit_routine(cg *g, const ir_routine *rt)
+{
+    const ir_stmt *s;
+    char *head = g->text;
+    char *body;
+    char name[128];
+    size_t head_len = g->len;
+    size_t head_cap = g->cap;
+    uint32_t demand;
+
+    /* the body first, into a buffer of its own: the stack demand and the number of
+     * temporaries are only known when it is done */
+    g->text = NULL;
+    g->len = g->cap = 0;
+    g->rt = rt;
+    g->temps = g->own_labels = g->resumes = g->uses_dispatch = 0;
+    g->ftemps = g->max_ftemps = g->ftemp_floor = 0;
+    g->word_end = 0;
+    if (g->label_used)
+    {
+        memset(g->label_used, 0, g->label_cap);
+    }
+    g->ftemp_base = (rt->frame_size + 3u) / 4u * 4u;
+    for (s = rt->body; s; s = s->next)
+    {
+        gen_statement(g, s);
+    }
+    body = g->text ? g->text : calloc(1, 1);
+    g->text = head;
+    g->len = head_len;
+    g->cap = head_cap;
+    if (!body)
+    {
+        refuse(g, "out of memory");
+        return;
+    }
+    demand = g->ftemp_base + (4u * (uint32_t)g->max_ftemps);
+
+    fn_name(g, rt, name, sizeof name);
+    out(g, "\n/* %s %s (line %" PRIu64 ") */\n", rt->is_main ? "PROGRAM" : "ROUTINE", rt->name,
+        (uint64_t)(rt->body ? rt->body->line : 0));
+    out(g, "%svoid %s(uint32_t pb)\n{\n", rt->exported ? "" : "static ", name);
+    routine_locals(g, rt);
+    if (!routine_entry(g, rt, demand))
+    {
+        free(body);
+        return;
+    }
+    if (!rt->is_main && rt->in_slot >= 0) /* W1 =: B.x - the in-value (CP 2.2) */
+    {
+        out(g, "    planc_st%d(B + %" PRId64 "u, planc_w1);\n", rt->in_size, (int64_t)rt->in_slot);
+    }
+    put_body(g, body);
+    free(body);
+    routine_exit(g, rt);
     out(g, "}\n");
 }
 
