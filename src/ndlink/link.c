@@ -3200,19 +3200,10 @@ static int segment_size(ndl_linker *l, struct area *a, uint32_t counter, uint32_
     return 0;
 }
 
-int ndl_close(ndl_linker *l, ndl_domain *out)
+/* Count the places that still wait for a symbol (out->undefined, out->undefined_data). */
+static void close_count_undefined(ndl_linker *l, ndl_domain *out)
 {
     size_t i;
-
-    if (l->closed)
-    {
-        return fail(l, "the domain is closed already");
-    }
-    l->fname = NULL;
-    if (l->loaded_modules == 0)
-    {
-        return fail(l, "nothing was loaded");
-    }
 
     /*
      * A DOMAIN WITH UNDEFINED REFERENCES IS WRITTEN
@@ -3251,7 +3242,11 @@ int ndl_close(ndl_linker *l, ndl_domain *out)
             out->undefined_data++;
         }
     }
+}
 
+/* Make the list of the undefined entries, as B01 does before it writes the domain. */
+static int close_list_undefined(ndl_linker *l, ndl_domain *out)
+{
     /*
      * THE LIST OF UNDEFINED ENTRIES AT CLOSE
      *
@@ -3301,6 +3296,80 @@ int ndl_close(ndl_linker *l, ndl_domain *out)
             lit_list(l->table, kinds[k], 0, keep_listed, l); /* 0: by name */
         }
     }
+    return 0;
+}
+
+/* The data segment: the trap area behind the data, and THA. */
+static int close_data_segment(ndl_linker *l, ndl_domain *out)
+{
+    /* The trap area: 2000B bytes "at the current data load address", and THA points to it
+     * (LM 7206). Measured on TRAP2.DOM: data load address after loading 2254B = 4ACH,
+     * THA = 080004ACH, data segment size 8ACH = 4ACH + 400H. */
+    {
+        uint32_t dp_before = l->dp;
+        l->dp = round_up_data(l->dp); /* also before the trap area: NDL_DATA_ALIGNMENT */
+        out->trap_handler_address = l->dp;
+        if (segment_size(l, &l->data, l->dp, NDL_TRAP_AREA_BYTES, &out->data_size,
+                         &out->data_bytes) != 0)
+        {
+            return -1;
+        }
+        /* The linker writes zero bytes from the data load address (before it was rounded
+         * up) to the end of the trap area, over whatever groups loaded above that address.
+         * Probe N12D: DMO, six bytes, SLA back to the third, one byte: bytes 7 to 9 of the
+         * data segment are zero in the real file. */
+        memset(l->data.bytes + NDL_OFFSET_OF(dp_before), 0,
+               (size_t)(out->data_size - NDL_OFFSET_OF(dp_before)));
+    }
+    l->dp += NDL_TRAP_AREA_BYTES;
+    return 0;
+}
+
+/* The link information of the domain. */
+static int close_link_info(ndl_linker *l, ndl_domain *out)
+{
+    /* The link information: the real linker's table written out the way the real linker
+     * writes it (linkinfo.c, lit_build). Its entries point at each other with addresses
+     * in the real linker's address space, where the domain file is a segment. */
+    {
+        int r = lit_build(
+            l->table, ((uint32_t)l->file_segment << NDL_OFFSET_BITS) | NDL_LINK_AREA_AT,
+            NDL_LINK_AREA_SPACE, &l->link_info, &out->link_info_bytes, &out->link_info_size);
+        if (r == -2)
+        {
+            return fail(l,
+                        "the symbols do not fit in the %" PRIu64 " bytes the link information "
+                        "has in the domain file (the real linker stops with error 457H; "
+                        "SET-AREA-SIZE is not in ndlink)",
+                        (uint64_t)NDL_LINK_AREA_SPACE);
+        }
+        if (r != 0)
+        {
+            return fail(l, "out of memory");
+        }
+        out->link_info = l->link_info;
+    }
+    return 0;
+}
+
+int ndl_close(ndl_linker *l, ndl_domain *out)
+{
+    if (l->closed)
+    {
+        return fail(l, "the domain is closed already");
+    }
+    l->fname = NULL;
+    if (l->loaded_modules == 0)
+    {
+        return fail(l, "nothing was loaded");
+    }
+
+    close_count_undefined(l, out);
+
+    if (close_list_undefined(l, out) != 0)
+    {
+        return -1;
+    }
 
     /*
      * A DOMAIN WITHOUT A MAIN START ADDRESS
@@ -3349,47 +3418,14 @@ int ndl_close(ndl_linker *l, ndl_domain *out)
         }
     }
 
-    /* The trap area: 2000B bytes "at the current data load address", and THA points to it
-     * (LM 7206). Measured on TRAP2.DOM: data load address after loading 2254B = 4ACH,
-     * THA = 080004ACH, data segment size 8ACH = 4ACH + 400H. */
+    if (close_data_segment(l, out) != 0)
     {
-        uint32_t dp_before = l->dp;
-        l->dp = round_up_data(l->dp); /* also before the trap area: NDL_DATA_ALIGNMENT */
-        out->trap_handler_address = l->dp;
-        if (segment_size(l, &l->data, l->dp, NDL_TRAP_AREA_BYTES, &out->data_size,
-                         &out->data_bytes) != 0)
-        {
-            return -1;
-        }
-        /* The linker writes zero bytes from the data load address (before it was rounded
-         * up) to the end of the trap area, over whatever groups loaded above that address.
-         * Probe N12D: DMO, six bytes, SLA back to the third, one byte: bytes 7 to 9 of the
-         * data segment are zero in the real file. */
-        memset(l->data.bytes + NDL_OFFSET_OF(dp_before), 0,
-               (size_t)(out->data_size - NDL_OFFSET_OF(dp_before)));
+        return -1;
     }
-    l->dp += NDL_TRAP_AREA_BYTES;
 
-    /* The link information: the real linker's table written out the way the real linker
-     * writes it (linkinfo.c, lit_build). Its entries point at each other with addresses
-     * in the real linker's address space, where the domain file is a segment. */
+    if (close_link_info(l, out) != 0)
     {
-        int r = lit_build(
-            l->table, ((uint32_t)l->file_segment << NDL_OFFSET_BITS) | NDL_LINK_AREA_AT,
-            NDL_LINK_AREA_SPACE, &l->link_info, &out->link_info_bytes, &out->link_info_size);
-        if (r == -2)
-        {
-            return fail(l,
-                        "the symbols do not fit in the %" PRIu64 " bytes the link information "
-                        "has in the domain file (the real linker stops with error 457H; "
-                        "SET-AREA-SIZE is not in ndlink)",
-                        (uint64_t)NDL_LINK_AREA_SPACE);
-        }
-        if (r != 0)
-        {
-            return fail(l, "out of memory");
-        }
-        out->link_info = l->link_info;
+        return -1;
     }
 
     out->program = l->program.bytes;

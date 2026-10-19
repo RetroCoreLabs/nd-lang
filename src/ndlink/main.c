@@ -248,20 +248,22 @@ static void usage(void)
           stderr);
 }
 
-int main(int argc, char **argv)
+/* The command line, as the first pass reads it. */
+struct options
 {
-    const char *out_path = NULL;
-    int verbose = 0;
-    int i;
-    int nfiles = 0;
-    unsigned language = NRF_LANG_PLANC; /* for nd500-as objects, see the top */
-    unsigned table_segment = LIT_DEFAULT_TABLE_SEGMENT;
-    unsigned file_segment = NDL_DEFAULT_FILE_SEGMENT;
-    ndl_linker *l;
-    ndl_domain d;
-    FILE *out;
+    const char *out_path;
+    int verbose;
+    int nfiles;
+    unsigned language; /* for nd500-as objects, see the top */
+    unsigned table_segment;
+    unsigned file_segment;
+};
 
-    /* First pass over the arguments: the options that are not files. */
+/* First pass over the arguments: the options that are not files. Returns 0, or 1 (the exit
+ * code) after the message. */
+static int parse_options(int argc, char **argv, struct options *opt)
+{
+    int i;
     for (i = 1; i < argc; i++)
     {
         if (strcmp(argv[i], "-o") == 0)
@@ -271,11 +273,11 @@ int main(int argc, char **argv)
                 usage();
                 return 1;
             }
-            out_path = argv[i];
+            opt->out_path = argv[i];
         }
         else if (strcmp(argv[i], "-v") == 0)
         {
-            verbose = 1;
+            opt->verbose = 1;
         }
         else if (strcmp(argv[i], "--language") == 0)
         {
@@ -297,7 +299,7 @@ int main(int argc, char **argv)
                 fprintf(stderr, "ndlink: unknown language %s\n", argv[i]);
                 return 1;
             }
-            language = code;
+            opt->language = code;
         }
         else if (strcmp(argv[i], "--table-segment") == 0 || strcmp(argv[i], "--file-segment") == 0)
         {
@@ -317,11 +319,11 @@ int main(int argc, char **argv)
             }
             if (is_table)
             {
-                table_segment = (unsigned)n;
+                opt->table_segment = (unsigned)n;
             }
             else
             {
-                file_segment = (unsigned)n;
+                opt->file_segment = (unsigned)n;
             }
         }
         else if (strcmp(argv[i], "-l") == 0)
@@ -331,7 +333,7 @@ int main(int argc, char **argv)
                 usage();
                 return 1;
             }
-            nfiles++;
+            opt->nfiles++;
         }
         else if (argv[i][0] == '-')
         {
@@ -340,29 +342,21 @@ int main(int argc, char **argv)
         }
         else
         {
-            nfiles++;
+            opt->nfiles++;
         }
     }
-    if (out_path == NULL || nfiles == 0)
+    if (opt->out_path == NULL || opt->nfiles == 0)
     {
         usage();
         return 1;
     }
+    return 0;
+}
 
-    l = ndl_create(stdout, verbose ? stdout : NULL);
-    if (l == NULL)
-    {
-        fputs("ndlink: out of memory\n", stderr);
-        return 1;
-    }
-    if (ndl_set_linker_segments(l, table_segment, file_segment) != 0)
-    {
-        fprintf(stderr, "ndlink: %s\n", ndl_error(l));
-        ndl_destroy(l);
-        return 1;
-    }
-
-    /* Second pass: load the files in order. */
+/* Second pass: load the files in order. Returns 0, or 1 (the exit code) after the message. */
+static int load_files(ndl_linker *l, int argc, char **argv, unsigned language)
+{
+    int i;
     for (i = 1; i < argc; i++)
     {
         enum ndl_load_type type = NDL_LOAD;
@@ -391,7 +385,6 @@ int main(int argc, char **argv)
         if (buf == NULL)
         {
             fprintf(stderr, "ndlink: cannot read %s\n", path);
-            ndl_destroy(l);
             return 1;
         }
         if (aout_is_object(buf, len))
@@ -400,7 +393,6 @@ int main(int argc, char **argv)
             {
                 fprintf(stderr, "ndlink: %s is an nd500-as object, not an NRF library\n", path);
                 free(buf);
-                ndl_destroy(l);
                 return 1;
             }
             r = ndl_load_aout(l, path, buf, len, language);
@@ -413,7 +405,6 @@ int main(int argc, char **argv)
         if (r != 0)
         {
             fprintf(stderr, "ndlink: %s\n", ndl_error(l));
-            ndl_destroy(l);
             return 1;
         }
         /* The line the real linker prints after each load: the two load addresses in
@@ -423,6 +414,69 @@ int main(int argc, char **argv)
                NDL_SEGMENT_OF(ndl_program_address(l)), (uint64_t)NDL_OFFSET_OF(ndl_data_address(l)),
                NDL_SEGMENT_OF(ndl_data_address(l)));
     }
+    return 0;
+}
+
+/* Write the closed domain to the file. Returns 0, or 1 (the exit code) after the message. */
+static int write_domain(const char *out_path, const ndl_domain *d)
+{
+    FILE *out = fopen(out_path, "wb");
+    if (out == NULL)
+    {
+        fprintf(stderr, "ndlink: cannot write %s\n", out_path);
+        return 1;
+    }
+    if (dom_write(out, d) != 0)
+    {
+        fprintf(stderr, "ndlink: write to %s failed\n", out_path);
+        fclose(out);
+        remove(out_path);
+        return 1;
+    }
+    if (fclose(out) != 0)
+    {
+        fprintf(stderr, "ndlink: write to %s failed\n", out_path);
+        remove(out_path);
+        return 1;
+    }
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    struct options opt;
+    ndl_linker *l;
+    ndl_domain d;
+
+    opt.out_path = NULL;
+    opt.verbose = 0;
+    opt.nfiles = 0;
+    opt.language = NRF_LANG_PLANC;
+    opt.table_segment = LIT_DEFAULT_TABLE_SEGMENT;
+    opt.file_segment = NDL_DEFAULT_FILE_SEGMENT;
+    if (parse_options(argc, argv, &opt) != 0)
+    {
+        return 1;
+    }
+
+    l = ndl_create(stdout, opt.verbose ? stdout : NULL);
+    if (l == NULL)
+    {
+        fputs("ndlink: out of memory\n", stderr);
+        return 1;
+    }
+    if (ndl_set_linker_segments(l, opt.table_segment, opt.file_segment) != 0)
+    {
+        fprintf(stderr, "ndlink: %s\n", ndl_error(l));
+        ndl_destroy(l);
+        return 1;
+    }
+
+    if (load_files(l, argc, argv, opt.language) != 0)
+    {
+        ndl_destroy(l);
+        return 1;
+    }
 
     if (ndl_close(l, &d) != 0)
     {
@@ -431,25 +485,8 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    out = fopen(out_path, "wb");
-    if (out == NULL)
+    if (write_domain(opt.out_path, &d) != 0)
     {
-        fprintf(stderr, "ndlink: cannot write %s\n", out_path);
-        ndl_destroy(l);
-        return 1;
-    }
-    if (dom_write(out, &d) != 0)
-    {
-        fprintf(stderr, "ndlink: write to %s failed\n", out_path);
-        fclose(out);
-        remove(out_path);
-        ndl_destroy(l);
-        return 1;
-    }
-    if (fclose(out) != 0)
-    {
-        fprintf(stderr, "ndlink: write to %s failed\n", out_path);
-        remove(out_path);
         ndl_destroy(l);
         return 1;
     }
@@ -458,11 +495,11 @@ int main(int argc, char **argv)
         list_undefined(l, d.undefined);
         printf("ndlink: %s written, insufficiently loaded: %" PRIu64 " undefined entries, link "
                "information %" PRIX64 "H bytes\n",
-               out_path, (uint64_t)d.undefined, (uint64_t)d.link_info_size);
+               opt.out_path, (uint64_t)d.undefined, (uint64_t)d.link_info_size);
         ndl_destroy(l);
         return 2;
     }
-    printf("ndlink: %s written, link information %" PRIX64 "H bytes\n", out_path,
+    printf("ndlink: %s written, link information %" PRIX64 "H bytes\n", opt.out_path,
            (uint64_t)d.link_info_size);
     ndl_destroy(l);
     return 0;
