@@ -1170,6 +1170,240 @@ static const char *loaded_probe(size_t i, int *is_open)
     return NULL;
 }
 
+/* Removes the work directory's run folder and session log, then makes the run folder again. */
+static void prepare_work_dir(void)
+{
+    const char *rm_argv[5];
+    const char *mkdir_argv[4];
+    rm_argv[0] = "rm";
+    rm_argv[1] = "-rf";
+    rm_argv[2] = E2E100_WORK_DIR "/run";
+    rm_argv[3] = E2E100_WORK_DIR "/session.log";
+    rm_argv[4] = NULL;
+    mkdir_argv[0] = "mkdir";
+    mkdir_argv[1] = "-p";
+    mkdir_argv[2] = E2E100_WORK_DIR "/run";
+    mkdir_argv[3] = NULL;
+    if (runcmd(rm_argv, NULL) == 0)
+    {
+        (void)runcmd(mkdir_argv, NULL);
+    }
+}
+
+/* Adds the object arguments of one built program (ours, then the real one) to the session list;
+ * starts a new boot first when the list is full or a module is in the session already.
+ * Returns 0, or 1 after a message when the list or an argument has no room. */
+static int queue_program(const char *name, arglist *list, int *in_list, int *session_failed)
+{
+    /* ours, then the real one; the modules of a program joined with "+" */
+    char mod[64];
+    char nxt[64];
+    int k;
+    int side;
+    int modules = 0;
+    while (module_of(name, modules, mod))
+    {
+        modules++;
+    }
+    /* a module that is in the session already (the chat library module is part of
+     * the server and of the test program) would be a second source with the same
+     * name: the oracle refuses that ("two sources with the name OCHATLIB"), so
+     * such a program starts a new boot */
+    int clash = 0;
+    for (k = 0; module_of(name, k, mod); k++)
+    {
+        char key[80];
+        snprintf(key, sizeof key, "/O%s.BRF", mod);
+        if (list_has(list, key))
+        {
+            clash = 1;
+        }
+    }
+    if (*in_list + 2 * modules > SESSION_MAX || clash)
+    {
+        *session_failed |= run_session(list) != 0;
+        list->used = 0;
+        *in_list = 0;
+    }
+    *in_list += 2 * modules;
+    for (side = 0; side < 2; side++)
+    {
+        /* one argument: the objects of the modules joined with "+", then the
+         * libraries of the program */
+        char arg[1024];
+        size_t arg_len = 0;
+        arg[0] = '\0';
+        for (k = 0; module_of(name, k, mod); k++)
+        {
+            int n = snprintf(arg + arg_len, sizeof arg - arg_len,
+                             "%s" E2E100_WORK_DIR "/%c%s.BRF%s", k == 0 ? "" : "+",
+                             side == 0 ? 'O' : 'R', mod,
+                             module_of(name, k + 1, nxt) ? "" : libs_of(name));
+            if (n < 0 || (size_t)n >= sizeof arg - arg_len)
+            {
+                puts("e2e_nd100: FAILED - an object argument longer than its buffer");
+                return 1;
+            }
+            arg_len += (size_t)n;
+        }
+        if (append(list, arg) != 0)
+        {
+            puts("e2e_nd100: FAILED - more objects than the list of the "
+                 "session has room for (`list` in e2e_nd100.c)");
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Checks and prints the result line of every loaded probe after the session ran. */
+static void report_loaded(size_t total, result *res, int *failed, int *matched, int *still_open)
+{
+    size_t i;
+    int is_open = 0;
+    for (i = 0; i < total; i++)
+    {
+        const char *name = loaded_probe(i, &is_open);
+        result *r = &res[i];
+        int same;
+        if (r->built)
+        {
+            check_run(name, r);
+        }
+        same = r->brf_same && r->prog_same;
+        if (!r->built || !r->ran || !r->output_same)
+        {
+            printf("FAIL  %-8s %s\n", name, r->note);
+            (*failed)++;
+        }
+        else if (!is_open && !same)
+        {
+            printf("FAIL  %-8s runs and prints the right text, but: %s\n", name, r->note);
+            (*failed)++;
+        }
+        else if (is_open && same)
+        {
+            printf("FAIL  %-8s is on the open list and now matches the real object and "
+                   "program file: move it to the must list\n",
+                   name);
+            (*failed)++;
+        }
+        else if (is_open)
+        {
+            printf("open  %-8s runs and prints the right text; object %s, program file %s "
+                   "(BUGS.md nd100 %s)\n",
+                   name, r->brf_same ? "same" : "differs", r->prog_same ? "same" : "differs",
+                   open_cause(name));
+            (*still_open)++;
+        }
+        else
+        {
+            printf("ok    %-8s object and program file are the real compiler's, byte for "
+                   "byte; prints the same\n",
+                   name);
+            (*matched)++;
+        }
+    }
+}
+
+/* The designed probes at object level (those not loaded in the session). */
+static void report_designed_objects(const char *as, int *failed)
+{
+    size_t i;
+    size_t nobj = sizeof must_object / sizeof must_object[0];
+    size_t nopn = sizeof open_object / sizeof open_object[0];
+    int same_objects = 0;
+    int open_objects = 0;
+    for (i = 0; i < nobj + nopn; i++)
+    {
+        const char *name = i < nobj ? must_object[i] : open_object[i - nobj];
+        result r;
+        memset(&r, 0, sizeof r);
+        build(name, as, &r);
+        if (!r.built || (i < nobj && !r.brf_same))
+        {
+            printf("FAIL  %-8s %s\n", name, r.note);
+            (*failed)++;
+        }
+        else if (i >= nobj && r.brf_same)
+        {
+            printf("FAIL  %-8s is on the open list and its object now matches the real "
+                   "one: move it to must_object\n",
+                   name);
+            (*failed)++;
+        }
+        else if (i >= nobj)
+        {
+            printf("open  %-8s object differs (BUGS.md nd100 %s)\n", name, open_cause(name));
+            open_objects++;
+        }
+        else
+        {
+            same_objects++;
+        }
+    }
+    printf("e2e_nd100: %d of %" PRIu64 " designed probes have the real compiler's object (not "
+           "loaded: set E2E100_LOAD_ALL for that); %d open\n",
+           same_objects, (uint64_t)nobj, open_objects);
+}
+
+/* The real programs that are only compared as objects (object_only). */
+static void report_object_only(const char *as, int *failed)
+{
+    size_t i;
+    for (i = 0; i < sizeof object_only / sizeof object_only[0]; i++)
+    {
+        result r;
+        memset(&r, 0, sizeof r);
+        build(object_only[i], as, &r);
+        if (!r.built || !r.brf_same)
+        {
+            printf("FAIL  %-8s %s\n", object_only[i], r.note);
+            (*failed)++;
+        }
+        else
+        {
+            printf("ok    %-8s object is the real compiler's, word for word (compared as "
+                   "an object: not loaded)\n",
+                   object_only[i]);
+        }
+    }
+}
+
+/* The real programs that are open (open_object_only). */
+static void report_open_object_only(const char *as, int *failed, int *still_open)
+{
+    size_t i;
+    for (i = 0; i < sizeof open_object_only / sizeof open_object_only[0]; i++)
+    {
+        result r;
+        if (open_object_only[i] == NULL)
+        {
+            continue;
+        }
+        memset(&r, 0, sizeof r);
+        build(open_object_only[i], as, &r);
+        if (!r.built)
+        {
+            printf("FAIL  %-8s %s\n", open_object_only[i], r.note);
+            (*failed)++;
+        }
+        else if (r.brf_same)
+        {
+            printf("FAIL  %-8s is on the open list and its object now matches the real "
+                   "one: move it to object_only\n",
+                   open_object_only[i]);
+            (*failed)++;
+        }
+        else
+        {
+            printf("open  %-8s compiles; %s (BUGS.md nd100 %s)\n", open_object_only[i], r.note,
+                   open_cause(open_object_only[i]));
+            (*still_open)++;
+        }
+    }
+}
+
 int main(void)
 {
     const char *as = getenv("ND100_AS");
@@ -1180,8 +1414,6 @@ int main(void)
     static arglist list; /* two paths for every module of every probe */
     int in_list = 0;     /* objects in `list`; SESSION_MAX */
     const char *ndtool = getenv("NDTOOL");
-    const char *rm_argv[5];
-    const char *mkdir_argv[4];
     int session_failed = 0;
     int failed = 0;
     int matched = 0;
@@ -1218,83 +1450,14 @@ int main(void)
         return 1;
     }
     memset(res, 0, sizeof res);
-    rm_argv[0] = "rm";
-    rm_argv[1] = "-rf";
-    rm_argv[2] = E2E100_WORK_DIR "/run";
-    rm_argv[3] = E2E100_WORK_DIR "/session.log";
-    rm_argv[4] = NULL;
-    mkdir_argv[0] = "mkdir";
-    mkdir_argv[1] = "-p";
-    mkdir_argv[2] = E2E100_WORK_DIR "/run";
-    mkdir_argv[3] = NULL;
-    if (runcmd(rm_argv, NULL) == 0)
-    {
-        (void)runcmd(mkdir_argv, NULL);
-    }
+    prepare_work_dir();
     for (i = 0; i < total; i++)
     {
         const char *name = loaded_probe(i, &is_open);
         build(name, as, &res[i]);
-        if (res[i].built)
+        if (res[i].built && queue_program(name, &list, &in_list, &session_failed) != 0)
         {
-            /* ours, then the real one; the modules of a program joined with "+" */
-            char mod[64];
-            char nxt[64];
-            int k;
-            int side;
-            int modules = 0;
-            while (module_of(name, modules, mod))
-            {
-                modules++;
-            }
-            /* a module that is in the session already (the chat library module is part of
-             * the server and of the test program) would be a second source with the same
-             * name: the oracle refuses that ("two sources with the name OCHATLIB"), so
-             * such a program starts a new boot */
-            int clash = 0;
-            for (k = 0; module_of(name, k, mod); k++)
-            {
-                char key[80];
-                snprintf(key, sizeof key, "/O%s.BRF", mod);
-                if (list_has(&list, key))
-                {
-                    clash = 1;
-                }
-            }
-            if (in_list + 2 * modules > SESSION_MAX || clash)
-            {
-                session_failed |= run_session(&list) != 0;
-                list.used = 0;
-                in_list = 0;
-            }
-            in_list += 2 * modules;
-            for (side = 0; side < 2; side++)
-            {
-                /* one argument: the objects of the modules joined with "+", then the
-                 * libraries of the program */
-                char arg[1024];
-                size_t arg_len = 0;
-                arg[0] = '\0';
-                for (k = 0; module_of(name, k, mod); k++)
-                {
-                    int n = snprintf(arg + arg_len, sizeof arg - arg_len,
-                                     "%s" E2E100_WORK_DIR "/%c%s.BRF%s", k == 0 ? "" : "+",
-                                     side == 0 ? 'O' : 'R', mod,
-                                     module_of(name, k + 1, nxt) ? "" : libs_of(name));
-                    if (n < 0 || (size_t)n >= sizeof arg - arg_len)
-                    {
-                        puts("e2e_nd100: FAILED - an object argument longer than its buffer");
-                        return 1;
-                    }
-                    arg_len += (size_t)n;
-                }
-                if (append(&list, arg) != 0)
-                {
-                    puts("e2e_nd100: FAILED - more objects than the list of the "
-                         "session has room for (`list` in e2e_nd100.c)");
-                    return 1;
-                }
-            }
+            return 1;
         }
     }
     /* the last boot (the only one of a run without E2E100_LOAD_ALL: SESSION_MAX) */
@@ -1305,135 +1468,14 @@ int main(void)
              "(see session.log in the work directory)");
         return 1;
     }
-    for (i = 0; i < total; i++)
-    {
-        const char *name = loaded_probe(i, &is_open);
-        result *r = &res[i];
-        int same;
-        if (r->built)
-        {
-            check_run(name, r);
-        }
-        same = r->brf_same && r->prog_same;
-        if (!r->built || !r->ran || !r->output_same)
-        {
-            printf("FAIL  %-8s %s\n", name, r->note);
-            failed++;
-        }
-        else if (!is_open && !same)
-        {
-            printf("FAIL  %-8s runs and prints the right text, but: %s\n", name, r->note);
-            failed++;
-        }
-        else if (is_open && same)
-        {
-            printf("FAIL  %-8s is on the open list and now matches the real object and "
-                   "program file: move it to the must list\n",
-                   name);
-            failed++;
-        }
-        else if (is_open)
-        {
-            printf("open  %-8s runs and prints the right text; object %s, program file %s "
-                   "(BUGS.md nd100 %s)\n",
-                   name, r->brf_same ? "same" : "differs", r->prog_same ? "same" : "differs",
-                   open_cause(name));
-            still_open++;
-        }
-        else
-        {
-            printf("ok    %-8s object and program file are the real compiler's, byte for "
-                   "byte; prints the same\n",
-                   name);
-            matched++;
-        }
-    }
+    report_loaded(total, res, &failed, &matched, &still_open);
     /* the designed probes at object level (those not loaded above) */
     if (!load_all)
     {
-        size_t nobj = sizeof must_object / sizeof must_object[0];
-        size_t nopn = sizeof open_object / sizeof open_object[0];
-        int same_objects = 0;
-        int open_objects = 0;
-        for (i = 0; i < nobj + nopn; i++)
-        {
-            const char *name = i < nobj ? must_object[i] : open_object[i - nobj];
-            result r;
-            memset(&r, 0, sizeof r);
-            build(name, as, &r);
-            if (!r.built || (i < nobj && !r.brf_same))
-            {
-                printf("FAIL  %-8s %s\n", name, r.note);
-                failed++;
-            }
-            else if (i >= nobj && r.brf_same)
-            {
-                printf("FAIL  %-8s is on the open list and its object now matches the real "
-                       "one: move it to must_object\n",
-                       name);
-                failed++;
-            }
-            else if (i >= nobj)
-            {
-                printf("open  %-8s object differs (BUGS.md nd100 %s)\n", name, open_cause(name));
-                open_objects++;
-            }
-            else
-            {
-                same_objects++;
-            }
-        }
-        printf("e2e_nd100: %d of %" PRIu64 " designed probes have the real compiler's object (not "
-               "loaded: set E2E100_LOAD_ALL for that); %d open\n",
-               same_objects, (uint64_t)nobj, open_objects);
+        report_designed_objects(as, &failed);
     }
-    /* the real programs that are only compared as objects (object_only) */
-    for (i = 0; i < sizeof object_only / sizeof object_only[0]; i++)
-    {
-        result r;
-        memset(&r, 0, sizeof r);
-        build(object_only[i], as, &r);
-        if (!r.built || !r.brf_same)
-        {
-            printf("FAIL  %-8s %s\n", object_only[i], r.note);
-            failed++;
-        }
-        else
-        {
-            printf("ok    %-8s object is the real compiler's, word for word (compared as "
-                   "an object: not loaded)\n",
-                   object_only[i]);
-        }
-    }
-    /* the real programs that are open (open_object_only) */
-    for (i = 0; i < sizeof open_object_only / sizeof open_object_only[0]; i++)
-    {
-        result r;
-        if (open_object_only[i] == NULL)
-        {
-            continue;
-        }
-        memset(&r, 0, sizeof r);
-        build(open_object_only[i], as, &r);
-        if (!r.built)
-        {
-            printf("FAIL  %-8s %s\n", open_object_only[i], r.note);
-            failed++;
-        }
-        else if (r.brf_same)
-        {
-            printf("FAIL  %-8s is on the open list and its object now matches the real "
-                   "one: move it to object_only\n",
-                   open_object_only[i]);
-            failed++;
-        }
-        else
-        {
-            printf("open  %-8s compiles; %s (BUGS.md nd100 %s)\n", open_object_only[i], r.note,
-                   open_cause(open_object_only[i]));
-            still_open++;
-        }
-    }
+    report_object_only(as, &failed);
+    report_open_object_only(as, &failed, &still_open);
     printf("e2e_nd100: %d of %" PRIu64 " probes match the real object and program file; %d open "
            "(not counted as passed); %d failed\n",
            matched, (uint64_t)total, still_open, failed);
