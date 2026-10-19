@@ -8598,34 +8598,12 @@ static int is_exported(lowerer *lw, const fe_sym *y)
     return 0;
 }
 
-static void lower_data(lowerer *lw, const fe_node *module)
+/* Imported data-elements: each gets an entry like the module's own. */
+static void lower_imports(lowerer *lw, const fe_node *module)
 {
-    planc_result *res = lw->res;
     ir_unit *u = lw->unit;
     uint32_t i;
-
-    size_t room = res->ndata + 1;
     size_t k2;
-    uint32_t routines_before = 0;
-
-    lw->nagain = 0; /* per module: the entries name unit->vars */
-
-    /* imported data-elements get an entry too: they are used like the module's own */
-    for (i = 0; i < module->nkids; i++)
-    {
-        if (module->kids[i]->kind == N_IMPORT)
-        {
-            room += module->kids[i]->nkids;
-        }
-    }
-    /* ... and constants without a name (set constants in statements): each takes at
-     * least three tokens of the source, "type ( )" */
-    room += (res->ntokens / 3) + 1;
-    lw->room = room;
-    u->vars = fe_alloc(res, room * sizeof *u->vars);
-    lw->syms = fe_alloc(res, room * sizeof *lw->syms);
-    lw->gdims = fe_alloc(res, room * sizeof *lw->gdims);
-    memset(lw->gdims, 0, room * sizeof *lw->gdims);
     for (i = 0; i < module->nkids; i++)
     {
         const fe_node *im = module->kids[i];
@@ -8676,14 +8654,391 @@ static void lower_data(lowerer *lw, const fe_node *module)
             v->lower = dims.ndims ? dims.lo[0] : 0;
         }
     }
+}
+
+/* A data-element of the module declared twice: returns 1 when it got its room and start
+ * value as an entry of its own (the name keeps meaning the first one). */
+static int declared_twice(lowerer *lw, const fe_node *d, fe_sym *y, ir_var *v, size_t first,
+                          size_t same)
+{
+    planc_result *res = lw->res;
+    ir_unit *u = lw->unit;
+    int twice = 0;
+    /*
+                 * A DATA-ELEMENT OF THE MODULE DECLARED TWICE
+                 *
+                 * Rule: the second declaration gets room of its own, with its start
+                 *   value, and the NAME goes on meaning the first data-element.
+                 * Why: PLANC-500 G warns IDENTIFIER ALREADY SPECIFIED/DECLARED and does
+                 *   that. Until 2026-10-12 the name meant the second one here, under a
+                 *   label "X.2" that the size pass of the ND-500 back end could not read:
+                 *   the compiler ended with a signal on probe DCL11.
+                 * Evidence: tests/oracle/dcl DCL11 - "INTEGER : x, y, x := 4": x at
+                 *   2270B, y at 2274B, the second x with the 4 at 2300B, and
+                 *   OUTPUT(1,'I8',x) passes the word at 2270B. RD01 - "INTEGER : z, w,
+                 *   z := 9": the use reads 2300B, the first z; the 9 lies at 2310B.
+                 * Limit - REFUSED by name: a second declaration of ANOTHER type or
+                 *   size. PLANC-500 G then reads the first one's place with the second
+                 *   one's type (RD01: "INTEGER : x := 1" and "INTEGER2 : x := 2" - the
+                 *   use is H WCONV on the first two bytes of the WORD, and "7 =: x" is
+                 *   H MOVE into them); that is a fault of the real compiler and is not
+                 *   copied. Refused too: a name that is exported and declared twice
+                 *   (which of the two the loader should see is not measured) and more
+                 *   than sixteen such names in a module. A local of a routine with the
+                 *   name of a data-element of the module is the local (RD01 line 8) and
+                 *   never comes here.
+                 */
+    const fe_sym *f = lw->syms[first];
+    char *nm = fe_alloc(res, strlen(y->name) + 24);
+    snprintf(nm, strlen(y->name) + 24, "0D%" PRIu64 "_%s", (uint64_t)(same + 1), y->name);
+    v->name = nm; /* no name of the source starts with a digit */
+    if (!f->type || !y->type || f->type->kind != y->type->kind || f->size != y->size ||
+        f->count != y->count)
+    {
+        refuse(lw, d,
+               "a data-element declared twice with two types or sizes "
+               "(PLANC-500 G reads the first one's place with the "
+               "second one's type)");
+    }
+    else if (is_exported(lw, y))
+    {
+        refuse(lw, d, "an exported data-element that is declared twice");
+    }
+    else if (lw->nagain >= sizeof lw->again / sizeof lw->again[0])
+    {
+        refuse(lw, d, "more than sixteen data-elements declared twice");
+    }
+    else
+    {
+        lw->again[lw->nagain].sym = y;
+        lw->again[lw->nagain].var = first;
+        lw->nagain++;
+        lw->syms[u->nvars - 1] = NULL; /* the name is not this one's */
+        twice = 1;
+    }
+    return twice;
+}
+
+/* The entry of a data-element that has none yet. *twice is set when it is the second
+ * declaration of a name (see declared_twice). */
+static ir_var *new_data_var(lowerer *lw, const fe_node *d, fe_sym *y, int *twice)
+{
+    planc_result *res = lw->res;
+    ir_unit *u = lw->unit;
+    ir_var *v;
+    size_t same = 0;
+    size_t j;
+    v = &u->vars[u->nvars];
+    lw->syms[u->nvars++] = y;
+    memset(v, 0, sizeof *v);
+    v->name = y->name;
+    /* Two data-elements with the same name (the real compiler only warns, probe
+             * DCL11) each have their own place; in the assembly text the later ones get a
+             * number so that every label is written once. */
+    size_t first = 0;
+    for (j = 0; j + 1 < u->nvars; j++)
+    {
+        if (lw->syms[j] && strcmp(lw->syms[j]->key, y->key) == 0)
+        {
+            if (!same)
+            {
+                first = j;
+            }
+            same++;
+        }
+    }
+    /* a later one whose name was given away below has no symbol any more: count
+             * those by the name they were given */
+    for (j = 0; j + 1 < u->nvars; j++)
+    {
+        if (!lw->syms[j] && u->vars[j].name[0] == '0' && u->vars[j].name[1] == 'D' &&
+            strcmp(strchr(u->vars[j].name, '_') + 1, y->name) == 0)
+        {
+            same++;
+        }
+    }
+    if (same && res->opt.data_layout == 100)
+    {
+        /* the ND-100: PLANC-100 was not measured with a name declared twice; as
+                 * before, each has its place and the name means the later one */
+        char *nm = fe_alloc(res, strlen(y->name) + 16);
+        snprintf(nm, strlen(y->name) + 16, "%s.%" PRIu64, y->name, (uint64_t)(same + 1));
+        v->name = nm;
+    }
+    else if (same)
+    {
+        *twice = declared_twice(lw, d, y, v, first, same);
+    }
+    return v;
+}
+
+/* Only the room and the start value of a data-element declared twice are its entry's. */
+static void twice_entry(lowerer *lw, const fe_node *d, const fe_sym *y, ir_var *v,
+                        uint32_t routines_before)
+{
+    planc_result *res = lw->res;
+    ir_unit *u = lw->unit;
+    const fe_node *init = NULL;
+    uint32_t k;
+    v->after = routines_before;
+    v->align = y->data_align;
+    v->offset = y->offset;
+    v->size = y->size;
+    v->count = y->count;
+    v->elem_size = y->count ? y->size / y->count : y->size;
+    if (y->offset + y->size > u->data_size)
+    {
+        u->data_size = y->offset + y->size;
+    }
+    for (k = 0; k < d->nkids; k++)
+    {
+        if (d->kids[k] && d->kids[k]->kind != N_RANGE)
+        {
+            init = d->kids[k];
+        }
+    }
+    if (init)
+    {
+        int32_t val;
+        uint8_t *image = fe_alloc(res, v->size ? v->size : 1);
+        memset(image, 0, v->size);
+        if (y->count == 1 && v->size <= 4 && const_int(init, &val))
+        {
+            put_be(image, v->size, (uint32_t)val);
+            v->init = image;
+        }
+        else
+        {
+            refuse(lw, init,
+                   "this kind of start value of a data-element that is "
+                   "declared twice");
+        }
+    }
+}
+
+/* The place, size, bounds and lower index of a data-element; returns its start value or NULL. */
+static const fe_node *place_data_var(lowerer *lw, const fe_node *d, fe_sym *y, ir_var *v,
+                                     uint32_t routines_before)
+{
+    ir_unit *u = lw->unit;
+    const fe_node *init = NULL;
+    uint32_t k;
+    bounds dims;
+    v->exported = is_exported(lw, y);
+    v->alias = alias_of(lw, y);
+    v->after = routines_before; /* a predeclared one: where it is declared in full */
+    v->align = y->data_align;
+    v->offset = y->offset;
+    v->size = y->size;
+    v->count = y->count;
+    v->elem_size = y->count ? y->size / y->count : y->size;
+    /* ND-100: BYTES with an odd lowest index has one unused byte in front, which is
+         * part of its size and no part of an element (fe_bytes_pad in layout.inc) */
+    if (y->count && fe_bytes_pad(fe_layout(lw->res->opt.data_layout), y))
+    {
+        v->elem_size = (y->size - 1) / y->count;
+    }
+    if (y->empty)
+    {
+        /* an array without elements (a start value that is the empty string,
+             * probe DCL67): no bytes, but its elements still have their size */
+        uint32_t es;
+        uint32_t ea;
+        if (storage_of(lw, y->type, &es, &ea))
+        {
+            v->elem_size = es;
+        }
+    }
+    v->is_array = y->type && y->type->kind == TY_ARRAY;
+    v->is_record = y->type && y->type->kind == TY_RECORD; /* ir.h: for the ND-100 */
+    if (y->offset + y->size > u->data_size)
+    {
+        u->data_size = y->offset + y->size;
+    }
+    /* the bounds, for indexing; a declaration whose bounds are not plain numbers
+         * keeps ndims 0 and cannot be indexed */
+    if (decl_bounds(d, &dims) && dims.ndims)
+    {
+        lw->gdims[v - u->vars] = dims;
+    }
+    else if (v->is_array && array_dims(y->type) == 1 && (y->count || y->empty))
+    {
+        /* bounds taken from the start value: counted from 0 (probe GEN03) */
+        bounds *g = &lw->gdims[v - u->vars];
+        g->ndims = 1;
+        g->lo[0] = 0;
+        g->hi[0] = (int32_t)y->count - 1;
+    }
+    /* ir.h, index0: where the element with index 0 in every dimension would lie -
+         * the same sum the index of an element is worked out with ("first * length of
+         * the second + second", lower_index). Only the ND-100 back end reads it. */
+    if (v->is_array)
+    {
+        const bounds *g = &lw->gdims[v - u->vars];
+        int32_t origin = 0;
+        int kd;
+        for (kd = 0; kd < g->ndims; kd++)
+        {
+            origin = kd == 0 ? g->lo[0] : (origin * (g->hi[kd] - g->lo[kd] + 1)) + g->lo[kd];
+        }
+        v->index0 = -origin * (int32_t)v->elem_size;
+    }
+    for (k = 0; k < d->nkids; k++)
+    {
+        int32_t lo;
+        if (d->kids[k] && d->kids[k]->kind == N_RANGE)
+        {
+            if (k == 0 && const_int(d->kids[k]->kids[0], &lo))
+            {
+                v->lower = lo;
+            }
+        }
+        else
+        {
+            init = d->kids[k];
+        }
+    }
+    return init;
+}
+
+/* A record start value: one value per component, each at the component's place and in its
+ * size (CP 1.2, probe GEN02 lines 19 and 27). */
+static void init_record_image(lowerer *lw, const fe_sym *y, const ir_var *v, const fe_node *init,
+                              uint8_t *image)
+{
+    const fe_sym *f = y->type->fields;
+    uint32_t c;
+    scalar sc;
+    int32_t val;
+    for (c = 0; c < init->nkids; c++, f = f->next)
+    {
+        const fe_node *kid = init->kids[c];
+        int known = kid && kid->kind == N_BOOL;
+        if (known)
+        {
+            val = kid->ivalue ? 1 : 0; /* TRUE is the word 1 (CP 1.1) */
+        }
+        else
+        {
+            known = const_int(kid, &val);
+        }
+        /* f->bit_width: a component of some bits of a packed record has no
+                     * bytes of its own: its bits are set in the bytes of its pack word
+                     * (src/fe/packed.inc, packed_field_init) */
+        if (!f || !f->placed || f->count != 1 || !scalar_of(lw, f->type, &sc) || !known ||
+            (f->bit_width && !packed_field_init(lw, image, v->size, f, val)))
+        {
+            /* a component that is an array or a record: the whole start
+                         * value again, type by type (init_nested; BUGS.md T5) */
+            memset(image, 0, v->size);
+            if (lw->res->opt.data_layout == 100 ||
+                !init_nested(lw, y->type, y->bound_lo, y->bound_hi, y->nbounds, init, image,
+                             v->size))
+            {
+                refuse(lw, init, "this kind of start value");
+            }
+            break;
+        }
+        if (!f->bit_width)
+        {
+            put_be(image + f->offset, f->size, (uint32_t)val);
+        }
+    }
+}
+
+/* The image of the start value of a data-element. */
+static void lower_start_value(lowerer *lw, const fe_sym *y, ir_var *v, const fe_node *init)
+{
+    planc_result *res = lw->res;
+    uint8_t *image = fe_alloc(res, v->size ? v->size : 1);
+    memset(image, 0, v->size);
+    if (y->type && y->type->kind == TY_RECORD && y->count == 1 && init->kind == N_LIST)
+    {
+        init_record_image(lw, y, v, init, image);
+    }
+    else if (y->type && y->type->kind == TY_SET && y->count == 1)
+    {
+        /* a set: the bits of the members listed (CP 1.2: mon and wed of four
+                 * days = A0) */
+        uint32_t bytes = 0;
+        uint32_t members = 0;
+        int is_enum = 0;
+        if (init->kind != N_LIST || !set_shape(y->type, &bytes, &members, &is_enum) ||
+            bytes != v->size || !set_image(init, bytes * 8, image))
+        {
+            refuse(lw, init, "this kind of start value");
+        }
+    }
+    else if (packed_is_bit_array(y->type))
+    { /* src/fe/packed.inc */
+        if (!packed_bits_init(init, image, v->size, v->count, v->lower,
+                              fe_layout(lw->res->opt.data_layout)->unit))
+        {
+            refuse(lw, init, "this kind of start value");
+        }
+    }
+    else
+    {
+        /* numbers and text only go into data-elements of the integer types,
+                 * BYTE, BOOLEAN and enumerations, and arrays of them: a set, a real or a
+                 * pointer has another start value image (CP 1.1, 1.2) */
+        scalar sc;
+        /* ND-100: the unused byte in front of BYTES with an odd lowest index
+                 * stays 0 and the values start behind it - "b6(1:3) := 'xyz'" is the
+                 * words 000170B 074572B (tests/oracle100 DA6, listing 502-503;
+                 * fe_bytes_pad in layout.inc). On the ND-500 the byte count is 0. */
+        uint32_t pad = y->count ? fe_bytes_pad(fe_layout(lw->res->opt.data_layout), y) : 0;
+        if (!scalar_of(lw, array_element(y->type), &sc) ||
+            !fill_init(lw, init, image + pad, v->size - pad, v->elem_size))
+        {
+            /* an array of arrays, an array of BYTES rows, an array of records:
+                     * type by type (init_nested; BUGS.md T5) */
+            memset(image, 0, v->size);
+            if (lw->res->opt.data_layout == 100 ||
+                !init_nested(lw, y->type, y->bound_lo, y->bound_hi, y->nbounds, init, image,
+                             v->size))
+            {
+                refuse(lw, init, "this kind of start value");
+            }
+        }
+    }
+    v->init = image;
+}
+
+static void lower_data(lowerer *lw, const fe_node *module)
+{
+    planc_result *res = lw->res;
+    ir_unit *u = lw->unit;
+    uint32_t i;
+
+    size_t room = res->ndata + 1;
+    uint32_t routines_before = 0;
+
+    lw->nagain = 0; /* per module: the entries name unit->vars */
+
+    /* imported data-elements get an entry too: they are used like the module's own */
+    for (i = 0; i < module->nkids; i++)
+    {
+        if (module->kids[i]->kind == N_IMPORT)
+        {
+            room += module->kids[i]->nkids;
+        }
+    }
+    /* ... and constants without a name (set constants in statements): each takes at
+     * least three tokens of the source, "type ( )" */
+    room += (res->ntokens / 3) + 1;
+    lw->room = room;
+    u->vars = fe_alloc(res, room * sizeof *u->vars);
+    lw->syms = fe_alloc(res, room * sizeof *lw->syms);
+    lw->gdims = fe_alloc(res, room * sizeof *lw->gdims);
+    memset(lw->gdims, 0, room * sizeof *lw->gdims);
+    lower_imports(lw, module);
     for (i = 0; i < module->nkids; i++)
     {
         const fe_node *d = module->kids[i];
-        const fe_node *init = NULL;
+        const fe_node *init;
         fe_sym *y;
         ir_var *v;
-        uint32_t k;
-        bounds dims;
         int twice = 0; /* "a data-element of the module declared twice" */
 
         /* ir.h, ir_var.after: the routines counted are those collect_routines makes an
@@ -8717,310 +9072,17 @@ static void lower_data(lowerer *lw, const fe_node *module)
         v = var_of(lw, y);
         if (!v)
         {
-            size_t same = 0;
-            size_t j;
-            v = &u->vars[u->nvars];
-            lw->syms[u->nvars++] = y;
-            memset(v, 0, sizeof *v);
-            v->name = y->name;
-            /* Two data-elements with the same name (the real compiler only warns, probe
-             * DCL11) each have their own place; in the assembly text the later ones get a
-             * number so that every label is written once. */
-            size_t first = 0;
-            for (j = 0; j + 1 < u->nvars; j++)
-            {
-                if (lw->syms[j] && strcmp(lw->syms[j]->key, y->key) == 0)
-                {
-                    if (!same)
-                    {
-                        first = j;
-                    }
-                    same++;
-                }
-            }
-            /* a later one whose name was given away below has no symbol any more: count
-             * those by the name they were given */
-            for (j = 0; j + 1 < u->nvars; j++)
-            {
-                if (!lw->syms[j] && u->vars[j].name[0] == '0' && u->vars[j].name[1] == 'D' &&
-                    strcmp(strchr(u->vars[j].name, '_') + 1, y->name) == 0)
-                {
-                    same++;
-                }
-            }
-            if (same && res->opt.data_layout == 100)
-            {
-                /* the ND-100: PLANC-100 was not measured with a name declared twice; as
-                 * before, each has its place and the name means the later one */
-                char *nm = fe_alloc(res, strlen(y->name) + 16);
-                snprintf(nm, strlen(y->name) + 16, "%s.%" PRIu64, y->name, (uint64_t)(same + 1));
-                v->name = nm;
-            }
-            else if (same)
-            {
-                /*
-                 * A DATA-ELEMENT OF THE MODULE DECLARED TWICE
-                 *
-                 * Rule: the second declaration gets room of its own, with its start
-                 *   value, and the NAME goes on meaning the first data-element.
-                 * Why: PLANC-500 G warns IDENTIFIER ALREADY SPECIFIED/DECLARED and does
-                 *   that. Until 2026-10-12 the name meant the second one here, under a
-                 *   label "X.2" that the size pass of the ND-500 back end could not read:
-                 *   the compiler ended with a signal on probe DCL11.
-                 * Evidence: tests/oracle/dcl DCL11 - "INTEGER : x, y, x := 4": x at
-                 *   2270B, y at 2274B, the second x with the 4 at 2300B, and
-                 *   OUTPUT(1,'I8',x) passes the word at 2270B. RD01 - "INTEGER : z, w,
-                 *   z := 9": the use reads 2300B, the first z; the 9 lies at 2310B.
-                 * Limit - REFUSED by name: a second declaration of ANOTHER type or
-                 *   size. PLANC-500 G then reads the first one's place with the second
-                 *   one's type (RD01: "INTEGER : x := 1" and "INTEGER2 : x := 2" - the
-                 *   use is H WCONV on the first two bytes of the WORD, and "7 =: x" is
-                 *   H MOVE into them); that is a fault of the real compiler and is not
-                 *   copied. Refused too: a name that is exported and declared twice
-                 *   (which of the two the loader should see is not measured) and more
-                 *   than sixteen such names in a module. A local of a routine with the
-                 *   name of a data-element of the module is the local (RD01 line 8) and
-                 *   never comes here.
-                 */
-                const fe_sym *f = lw->syms[first];
-                char *nm = fe_alloc(res, strlen(y->name) + 24);
-                snprintf(nm, strlen(y->name) + 24, "0D%" PRIu64 "_%s", (uint64_t)(same + 1),
-                         y->name);
-                v->name = nm; /* no name of the source starts with a digit */
-                if (!f->type || !y->type || f->type->kind != y->type->kind || f->size != y->size ||
-                    f->count != y->count)
-                {
-                    refuse(lw, d,
-                           "a data-element declared twice with two types or sizes "
-                           "(PLANC-500 G reads the first one's place with the "
-                           "second one's type)");
-                }
-                else if (is_exported(lw, y))
-                {
-                    refuse(lw, d, "an exported data-element that is declared twice");
-                }
-                else if (lw->nagain >= sizeof lw->again / sizeof lw->again[0])
-                {
-                    refuse(lw, d, "more than sixteen data-elements declared twice");
-                }
-                else
-                {
-                    lw->again[lw->nagain].sym = y;
-                    lw->again[lw->nagain].var = first;
-                    lw->nagain++;
-                    lw->syms[u->nvars - 1] = NULL; /* the name is not this one's */
-                    twice = 1;
-                }
-            }
+            v = new_data_var(lw, d, y, &twice);
         }
         if (twice)
         {
-            /* only its room and its start value are this entry's */
-            twice = 0;
-            v->after = routines_before;
-            v->align = y->data_align;
-            v->offset = y->offset;
-            v->size = y->size;
-            v->count = y->count;
-            v->elem_size = y->count ? y->size / y->count : y->size;
-            if (y->offset + y->size > u->data_size)
-            {
-                u->data_size = y->offset + y->size;
-            }
-            for (k = 0; k < d->nkids; k++)
-            {
-                if (d->kids[k] && d->kids[k]->kind != N_RANGE)
-                {
-                    init = d->kids[k];
-                }
-            }
-            if (init)
-            {
-                int32_t val;
-                uint8_t *image = fe_alloc(res, v->size ? v->size : 1);
-                memset(image, 0, v->size);
-                if (y->count == 1 && v->size <= 4 && const_int(init, &val))
-                {
-                    put_be(image, v->size, (uint32_t)val);
-                    v->init = image;
-                }
-                else
-                {
-                    refuse(lw, init,
-                           "this kind of start value of a data-element that is "
-                           "declared twice");
-                }
-            }
+            twice_entry(lw, d, y, v, routines_before);
             continue;
         }
-        v->exported = is_exported(lw, y);
-        v->alias = alias_of(lw, y);
-        v->after = routines_before; /* a predeclared one: where it is declared in full */
-        v->align = y->data_align;
-        v->offset = y->offset;
-        v->size = y->size;
-        v->count = y->count;
-        v->elem_size = y->count ? y->size / y->count : y->size;
-        /* ND-100: BYTES with an odd lowest index has one unused byte in front, which is
-         * part of its size and no part of an element (fe_bytes_pad in layout.inc) */
-        if (y->count && fe_bytes_pad(fe_layout(lw->res->opt.data_layout), y))
-        {
-            v->elem_size = (y->size - 1) / y->count;
-        }
-        if (y->empty)
-        {
-            /* an array without elements (a start value that is the empty string,
-             * probe DCL67): no bytes, but its elements still have their size */
-            uint32_t es;
-            uint32_t ea;
-            if (storage_of(lw, y->type, &es, &ea))
-            {
-                v->elem_size = es;
-            }
-        }
-        v->is_array = y->type && y->type->kind == TY_ARRAY;
-        v->is_record = y->type && y->type->kind == TY_RECORD; /* ir.h: for the ND-100 */
-        if (y->offset + y->size > u->data_size)
-        {
-            u->data_size = y->offset + y->size;
-        }
-        /* the bounds, for indexing; a declaration whose bounds are not plain numbers
-         * keeps ndims 0 and cannot be indexed */
-        if (decl_bounds(d, &dims) && dims.ndims)
-        {
-            lw->gdims[v - u->vars] = dims;
-        }
-        else if (v->is_array && array_dims(y->type) == 1 && (y->count || y->empty))
-        {
-            /* bounds taken from the start value: counted from 0 (probe GEN03) */
-            bounds *g = &lw->gdims[v - u->vars];
-            g->ndims = 1;
-            g->lo[0] = 0;
-            g->hi[0] = (int32_t)y->count - 1;
-        }
-        /* ir.h, index0: where the element with index 0 in every dimension would lie -
-         * the same sum the index of an element is worked out with ("first * length of
-         * the second + second", lower_index). Only the ND-100 back end reads it. */
-        if (v->is_array)
-        {
-            const bounds *g = &lw->gdims[v - u->vars];
-            int32_t origin = 0;
-            int kd;
-            for (kd = 0; kd < g->ndims; kd++)
-            {
-                origin = kd == 0 ? g->lo[0] : (origin * (g->hi[kd] - g->lo[kd] + 1)) + g->lo[kd];
-            }
-            v->index0 = -origin * (int32_t)v->elem_size;
-        }
-        for (k = 0; k < d->nkids; k++)
-        {
-            int32_t lo;
-            if (d->kids[k] && d->kids[k]->kind == N_RANGE)
-            {
-                if (k == 0 && const_int(d->kids[k]->kids[0], &lo))
-                {
-                    v->lower = lo;
-                }
-            }
-            else
-            {
-                init = d->kids[k];
-            }
-        }
+        init = place_data_var(lw, d, y, v, routines_before);
         if (init)
         {
-            uint8_t *image = fe_alloc(res, v->size ? v->size : 1);
-            memset(image, 0, v->size);
-            if (y->type && y->type->kind == TY_RECORD && y->count == 1 && init->kind == N_LIST)
-            {
-                /* a record: one value per component, each at the component's place and
-                 * in its size (CP 1.2, probe GEN02 lines 19 and 27) */
-                const fe_sym *f = y->type->fields;
-                uint32_t c;
-                scalar sc;
-                int32_t val;
-                for (c = 0; c < init->nkids; c++, f = f->next)
-                {
-                    const fe_node *kid = init->kids[c];
-                    int known = kid && kid->kind == N_BOOL;
-                    if (known)
-                    {
-                        val = kid->ivalue ? 1 : 0; /* TRUE is the word 1 (CP 1.1) */
-                    }
-                    else
-                    {
-                        known = const_int(kid, &val);
-                    }
-                    /* f->bit_width: a component of some bits of a packed record has no
-                     * bytes of its own: its bits are set in the bytes of its pack word
-                     * (src/fe/packed.inc, packed_field_init) */
-                    if (!f || !f->placed || f->count != 1 || !scalar_of(lw, f->type, &sc) ||
-                        !known || (f->bit_width && !packed_field_init(lw, image, v->size, f, val)))
-                    {
-                        /* a component that is an array or a record: the whole start
-                         * value again, type by type (init_nested; BUGS.md T5) */
-                        memset(image, 0, v->size);
-                        if (lw->res->opt.data_layout == 100 ||
-                            !init_nested(lw, y->type, y->bound_lo, y->bound_hi, y->nbounds, init,
-                                         image, v->size))
-                        {
-                            refuse(lw, init, "this kind of start value");
-                        }
-                        break;
-                    }
-                    if (!f->bit_width)
-                    {
-                        put_be(image + f->offset, f->size, (uint32_t)val);
-                    }
-                }
-            }
-            else if (y->type && y->type->kind == TY_SET && y->count == 1)
-            {
-                /* a set: the bits of the members listed (CP 1.2: mon and wed of four
-                 * days = A0) */
-                uint32_t bytes = 0;
-                uint32_t members = 0;
-                int is_enum = 0;
-                if (init->kind != N_LIST || !set_shape(y->type, &bytes, &members, &is_enum) ||
-                    bytes != v->size || !set_image(init, bytes * 8, image))
-                {
-                    refuse(lw, init, "this kind of start value");
-                }
-            }
-            else if (packed_is_bit_array(y->type))
-            { /* src/fe/packed.inc */
-                if (!packed_bits_init(init, image, v->size, v->count, v->lower,
-                                      fe_layout(lw->res->opt.data_layout)->unit))
-                {
-                    refuse(lw, init, "this kind of start value");
-                }
-            }
-            else
-            {
-                /* numbers and text only go into data-elements of the integer types,
-                 * BYTE, BOOLEAN and enumerations, and arrays of them: a set, a real or a
-                 * pointer has another start value image (CP 1.1, 1.2) */
-                scalar sc;
-                /* ND-100: the unused byte in front of BYTES with an odd lowest index
-                 * stays 0 and the values start behind it - "b6(1:3) := 'xyz'" is the
-                 * words 000170B 074572B (tests/oracle100 DA6, listing 502-503;
-                 * fe_bytes_pad in layout.inc). On the ND-500 the byte count is 0. */
-                uint32_t pad = y->count ? fe_bytes_pad(fe_layout(lw->res->opt.data_layout), y) : 0;
-                if (!scalar_of(lw, array_element(y->type), &sc) ||
-                    !fill_init(lw, init, image + pad, v->size - pad, v->elem_size))
-                {
-                    /* an array of arrays, an array of BYTES rows, an array of records:
-                     * type by type (init_nested; BUGS.md T5) */
-                    memset(image, 0, v->size);
-                    if (lw->res->opt.data_layout == 100 ||
-                        !init_nested(lw, y->type, y->bound_lo, y->bound_hi, y->nbounds, init, image,
-                                     v->size))
-                    {
-                        refuse(lw, init, "this kind of start value");
-                    }
-                }
-            }
-            v->init = image;
+            lower_start_value(lw, y, v, init);
         }
     }
 }
