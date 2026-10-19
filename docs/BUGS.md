@@ -2101,16 +2101,38 @@ client's poll. To close: trace the messages the server sends for one join (`xmsg
 confirm the two messages, then decide where the order is made fixed. Until then run
 `e2e_chat_host` on a machine with no other builds running.
 
-### H20 - e2e_chat_host fails now and then on a busy machine
+### H20 - e2e_chat_host fails now and then (cause found, the fix is in the held XMSG layer)
 
-Seen 2026-10-15: it failed once in a full run of mine and once in a run of the NPL session (both
-while two sessions were building with the sanitizers at the same time) and passed every time it
-was run alone, 6 times alone, 3 times in the same list of tests, and under the load of other tests.
-The failure output was not kept, so the cause is not known. The test sequences its daemon,
-server and client with fixed pauses (`START_PAUSE_US`, `SCRIPT_PAUSE_US`, `CLIENT_LIMIT_S` in
-`tests/host/e2e_chat_host.c`), which a loaded machine can break. To do: keep the output of a
-failing run (`ctest --output-on-failure`), and replace the pauses by waiting for what the
-programs print (plan J7).
+Seen 2026-10-15 in busy runs. Measured 2026-10-19 in a WSL home build, Debug, run alone: 1 of 5,
+1 of 25 and 6 of 50 runs failed on an idle machine, always the same way as H12: tokens real 1410,
+host 1413, first difference at token 960 (`ESC[22;4H` where the real stream has `ESC[2;2H`). The
+fixed pauses of the test are NOT the cause: the failing runs had the same pauses as the passing
+ones, and the failing stream differs only in the join, in the first second of the client, long
+before any script line.
+
+The cause, from a byte and time trace of the daemon and the client (strace of `ndxmsgd` and the
+client, and a copy of the client's output with a time stamp on every chunk):
+1. The client reads the welcome (message type 2) in `drainPort`, and the handler sends a request
+   for the member list (type 0xB) to the server.
+2. `drainPort` polls again at once. The request goes client -> daemon -> server -> daemon -> client,
+   about 1 to 3 ms with three processes on the host.
+3. If the answer is already in the daemon when the client polls, the client reads both messages in
+   one pass and draws once (the real stream, and 94 of 100 host runs). If the poll comes first
+   (seen: 0.3 ms before the answer reached the daemon), the poll answers "empty", the pass ends
+   with one message, the client draws status and input, and the answer is read one pass later, which
+   draws status, input and bar again. That is the extra `ESC[22;4H ESC[23;2H ... [1 LOBBY]`.
+The real machine has the same pair of steps but its monitor call from the ND-500 to the ND-100
+costs more than the answer takes, so it always reads both.
+
+Why it is not fixed: every place that can fix it is the XMSG layer, which is on hold
+(`runtime/ndlibxmsg`: make the poll wait for the answer to a request just sent, or have the daemon
+read the server's socket before it answers an empty poll). A delay in the host MON binding or in the
+test would only move the odds, it is not the mechanism. The comparison stays exact. Fixed pauses
+stay as they are.
+
+To do when the XMSG hold ends: make the host XMP receive of a client that has a request in flight
+wait for that answer (or the daemon answer polls only after it has drained the other sockets), then
+run `e2e_chat_host` 100 times alone and under load.
 
 ## nd100 - the ND-100 back end, the BRF converter and the layout for the ND-100
 
