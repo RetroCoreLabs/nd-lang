@@ -1,0 +1,16 @@
+MODULE rs34
+% a STANDARD routine with an INTEGER in-value: is the message about REAL or about any in-value?
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+ROUTINE STANDARD INTEGER,INTEGER : si
+  @ + @ RETURN
+ENDROUTINE
+ROUTINE STANDARD INTEGER,VOID (INTEGER) : sj(x)
+  OUTPUT(1,'I4',@) ; OUTPUT(1,'A','$')
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+a si =: b
+b sj(a)
+ENDROUTINE
+ENDMODULE

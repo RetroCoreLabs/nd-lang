@@ -614,6 +614,11 @@ static const program programs[] = {
     P("real/RD88"),
     /* the fold of REAL literals (RL28) */
     P("real/RL28"),
+    /* REAL and REAL8 components of records, STANDARD routines, routine pointers and a routine inside a
+     * routine (RC20, RS30, RS31; RC21 and RC23 read input and are in bytes_nd500 only) */
+    P("real/RC20"),
+    P("real/RS30"),
+    P("real/RS31"),
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */
     P("dcl/RS04"),
     /* an expression that stores nothing is worked out and dropped (probe NS01, T0309) */

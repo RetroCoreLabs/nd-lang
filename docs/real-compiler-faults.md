@@ -290,7 +290,13 @@ Sections:
 - **Probes:** `tests/oracle/real/RL28`, `RL30` to `RL33`. **Recorded:** `docs/measurements/real8-2026-10-19.md` section 4.1.
 - **Ours:** copies it (`fold_real` in `src/fe/lower.c`, the signed operations of `src/fe/realnum.c`); the negative underflow beside a REAL8 is refused by name (not measured).
 
-### 1.44 `$REAL-PRECISION 8` or more makes EVERY REAL a REAL8, a later `$REAL-PRECISION 7` does not take it back, and OUTPUT then passes the 8 bytes (ND-500)
+### 1.44 A STANDARD routine gets the ADDRESS of a REAL for a REAL8 parameter, with no conversion (ND-500)
+- **Real:** `st8(a)` with `a` a REAL (4 bytes) and the parameter a REAL8 is `CALL st8,$1,a` (the address of `a`); the routine reads 8 bytes from there. `sw8(a, e)`, `st4(d)` (a REAL8 for a REAL parameter) and the out-value of `sf8(a)` are the same: no `F DCONV` / `D FCONR` as for an ordinary routine (`RS30`). An operation is stored into a temporary of its OWN class and the address of that is passed. A literal is typed by the parameter (`st8(2.0)` is a REAL8 constant in the temporary).
+- **Why wrong:** the routine sees the 4 bytes of `a` and 4 bytes of the next data-element as one REAL8; the same call to an ordinary routine converts.
+- **Probes:** `tests/oracle/real/RS30`. **Recorded:** `docs/measurements/real8-2026-10-19.md` section 5.2.
+- **Ours:** copies it (`lower_standard_arg` in `src/fe/lower.c`).
+
+### 1.45 `$REAL-PRECISION 8` or more makes EVERY REAL a REAL8, a later `$REAL-PRECISION 7` does not take it back, and OUTPUT then passes the 8 bytes (ND-500)
 - **Real:** a directive of 8 or more in front of a module makes a plain REAL, `REAL PRECISION (6)`, a REAL literal and a named REAL constant all REAL8: the code is `D MOVE`, `D1 + ...`, the literal is the 8-byte constant (`RD56`, `RD57`, `RD59`, `RD66`). `OUTPUT` of any floating value, a declared REAL8 too, then writes the 8 bytes into `R.44B` (`D MOVE x,R.44B`, or `D1 =: R.44B`) and calls the same `#UTRE`, where without the directive a REAL8 is first converted with `D FCONR` (1.37); `INPUT` copies the 8 bytes back (`D MOVE R.44B,x`, `RD74`). The directive is not taken back: `15` then `7` in front of one module (`RD72`) or between two (`RD68`, `RD73`) leaves D code; `7` alone is the same object as none (`RD54`, `RD65`). Inside a module it is `COMMAND NOT PERMITTED WITHIN MODULES` (`RD58`, `RD60`).
 - **Why wrong:** the manual (RM 11039) describes the directive as the number of digits of a REAL, 7 for 32 bits; that a smaller number could not lower it again was not stated (not verified in the manual text). What the library routine reads of the 8 bytes was not verified; the printed text of `RD56` and `RD57` is the text of the value.
 - **Probes:** `tests/oracle/real/RD53` to `RD60`, `RD65` to `RD69`, `RD72` to `RD74`. **Recorded:** `docs/measurements/real8-2026-10-19.md` section 6.

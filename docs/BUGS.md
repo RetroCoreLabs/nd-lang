@@ -142,9 +142,22 @@ a STANDARD routine (all refused by the old checks).
 a REAL beside a REAL8 as a parameter, an in-value, a RETURN value, a WRITE or READ WRITE argument and in
 a store of an operation or an element, and the fold of arithmetic between REAL literals (also
 division by zero, overflow, underflow and the whole-number test on the cut word, faults 1.42 and 1.43).
-A relation between two literals is `F COMP2 const,const` (not folded). **Still open from the list of
-this slice:** `:=:` with the left value in no register (RX06, RX08), record components of REAL and
-REAL through a STANDARD routine or a routine pointer (see the end of this entry).
+A relation between two literals is `F COMP2 const,const` (not folded). Also built: `:=:` with the left
+value in no register (RX06, RX08, RX10, RX11: below), REAL and REAL8 components of records of every
+place (RC20 to RC23, also INPUT into them), REAL through STANDARD routines (RS30: an address, no
+conversion, faults 1.44), routine pointers and a routine inside a routine (RS31). **Open, by name,
+with the real results kept (unmanifested):** `REAL PRECISION (v)` and `REAL PRECISION (1.5)`: the
+real compiler gives a cascade of 7 messages (RD51), which is the message work of B2; the message
+`COMMAND NOT PERMITTED WITHIN MODULES` for `$REAL-PRECISION` inside a module (RD58, RD60) and
+`ILLEGAL DATA TYPE "<type>"` for any in-value on a STANDARD routine (RS32, RS34; with parameters a
+cascade follows) are not in the message table, so those programs are refused by name or compiled;
+an 8-byte REAL8 constant as a parameter of a STANDARD routine (RS33: `D MOVE <double>,B.18B`) needs the
+raw-bytes writer (`emit.c`, `out`) to wait for the frame offset of the temporary; the cross-type
+store or argument of the value of a CALL, of an element of a parameter array and of a component of a
+packed record is refused by name (not measured); a negative underflow beside a REAL8 (not
+measured). Facts found on the way: the integer operand of a REAL8 constant is decided on the cut
+word (faults 1.42), the fold has no message for a division by zero (faults 1.43), a REAL
+constant 1 for a parameter is `F MOVE $1` and 0 is `F STZ`.
 
 **Built 2026-10-19 (fourth slice, REAL8 and `REAL PRECISION`; probes `R8A01` to `R8A03`, `R8L01` to
 `R8L04`, `R8L07` to `R8L13`, `R8P01` to `R8P05`, `R8X01` to `R8X05` (the REAL probes with REAL8 in

@@ -804,7 +804,8 @@ static ir_expr *coerce_real_const(lowerer *lw, const fe_node *n, ir_expr *e, int
  * an address were not measured. */
 static int real_store_place(const ir_expr *e)
 {
-    return e && (((e->kind == IRX_VAR || e->kind == IRX_LOCAL) && !e->shape) ||
+    return e && (((e->kind == IRX_VAR || e->kind == IRX_LOCAL) && (!e->shape || e->shape == 1)) ||
+                 (e->kind == IRX_AT && (e->shape == 1 || e->shape == 3)) ||
                  (e->kind == IRX_ELEM && e->a &&
                   (e->a->kind == IRX_VAR || e->a->kind == IRX_LOCAL) && !e->a->shape));
 }
@@ -1263,6 +1264,15 @@ static void lay_out_standard_signature(const lowerer *lw, const fe_type *rt, uin
             at += addr;
             continue;
         }
+        if (lw->res->opt.data_layout != 100 && real_type(lw, rt->params[i]))
+        {
+            /* a REAL or REAL8: its address, and the bytes of the type behind it (RS30) */
+            sig->offset[i] = at;
+            sig->size[i] = (uint8_t)addr;
+            sig->type_size[i] = real_class(lw, rt->params[i]) == IR_REAL_D ? 8u : 4u;
+            at += addr;
+            continue;
+        }
         if (!scalar_of(lw, rt->params[i], &s))
         {
             sig->ok = 0;
@@ -1283,7 +1293,13 @@ static void lay_out_standard_signature(const lowerer *lw, const fe_type *rt, uin
     }
     if (rt->out && rt->out->kind != TY_VOID)
     {
-        if (scalar_of(lw, rt->out, &s))
+        if (lw->res->opt.data_layout != 100 && real_type(lw, rt->out))
+        {
+            /* a REAL or REAL8 out-value comes back in F1 / D1 (RS30) */
+            sig->out_real = (uint8_t)real_class(lw, rt->out);
+            sig->out_size = sig->out_real == IR_REAL_D ? 8u : 4u;
+        }
+        else if (scalar_of(lw, rt->out, &s))
         {
             sig->out_size = s.size;
         }
@@ -2530,9 +2546,9 @@ static ir_expr *name_place(lowerer *lw, const fe_node *n)
         return NULL;
     }
     f = find_fsym(lw, y);
-    if (is_real && f && (f->kind != F_SLOT || f->dims.ndims))
+    if (is_real && f && ((f->kind != F_SLOT && f->kind != F_REF) || f->dims.ndims))
     {
-        return NULL; /* a REAL reached by an address (a STANDARD routine's parameter): not built */
+        return NULL; /* a REAL that is no slot of the frame, and no address of a STANDARD routine (RS30) */
     }
     if (f && f->kind == F_REF)
     {
@@ -3619,7 +3635,21 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
     {
         return NULL;
     }
-    if (!n->nkids || !fld || !fld->placed || fld->count != 1 || !scalar_of(lw, fld->type, &s))
+    if (!n->nkids || !fld || !fld->placed || fld->count != 1)
+    {
+        refuse(lw, n, "this kind of record component");
+        return NULL;
+    }
+    /* ND-500: a REAL or REAL8 component of a record that is not packed by bits (probe RC20):
+     * four or eight bytes at the offset the layout gave, reached as any component */
+    if (lw->res->opt.data_layout != 100 && real_type(lw, fld->type) && !fld->bit_width)
+    {
+        memset(&s, 0, sizeof s);
+        s.is_real = (uint8_t)real_class(lw, fld->type);
+        s.size = s.is_real == IR_REAL_D ? 8 : 4;
+        note_real(lw, s.is_real);
+    }
+    else if (!scalar_of(lw, fld->type, &s))
     {
         refuse(lw, n, "this kind of record component");
         return NULL;
@@ -3671,6 +3701,7 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
     }
     e->nonneg = s.nonneg;
     e->is_bool = s.is_bool;
+    e->real = s.is_real;
     return e;
 }
 
@@ -4189,6 +4220,47 @@ static int lower_standard_arg(lowerer *lw, const fe_type *rt, const signature *s
         if (a->e && a->e->size != a->size)
         {
             refuse(lw, arg, "a WRITE parameter of another size than the argument");
+            return -1;
+        }
+    }
+    else if (lw->res->opt.data_layout != 100 && real_type(lw, pt))
+    {
+        /* a REAL or REAL8 value: its address, whatever the class of the argument is - the
+         * callee reads the bytes of the parameter's type from there, no conversion is made
+         * (RS30: "st8(a)" with a REAL a passes the address of a); an operation or a constant
+         * goes into a temporary of its own class first */
+        a->e = lower_expr(lw, arg);
+        if (a->e && !a->e->real)
+        {
+            refuse(lw, arg, "this value as a REAL parameter of a STANDARD routine");
+            return -1;
+        }
+        if (a->e && a->e->kind == IRX_CONST && a->e->real != (int)real_class(lw, pt))
+        {
+            /* a REAL literal is typed by the parameter: "st8(1.25)" is D MOVE <double>
+             * into the temporary (RS33). A named constant of the other class was not
+             * measured. */
+            nd_double d;
+            if (real_class(lw, pt) == IR_REAL_D && literal_double(lw, arg, &d, 0))
+            {
+                a->e = new_real8_const(lw, &d);
+            }
+            else
+            {
+                refuse(lw, arg,
+                       "a REAL constant of the other floating type for a STANDARD routine (not "
+                       "measured)");
+                return -1;
+            }
+        }
+        if (a->e && a->e->kind == IRX_CONST && a->e->real == IR_REAL_D && a->e->hi)
+        {
+            /* the 8-byte constant goes into a temporary of the frame, and the back end writes
+             * such an instruction as bytes before the temporary has its offset (emit.c, out) */
+            refuse(lw, arg,
+                   "an 8-byte REAL8 constant as a parameter of a STANDARD routine (the temporary "
+                   "of the frame has no offset yet when the instruction is written as bytes; "
+                   "probe RS33)");
             return -1;
         }
     }
@@ -6424,12 +6496,14 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
         {
             return NULL;
         }
-        if (v->size != 4 || v->is_bool)
+        if ((v->size != 4 && v->real != IR_REAL_D) || v->is_bool)
         {
-            refuse(lw, val, "INPUT into a component that is not an INTEGER (not measured)");
+            refuse(lw, val, "INPUT into a component that is not an INTEGER or a REAL (not measured)");
             return NULL;
         }
-        s = io_stmt(lw, linked, IRS_INPUT_INT, call);
+        /* a REAL or REAL8 component: #INRE, then the slot goes into the component through a
+         * register (RC21: F1 := R.44B; F1 =: comp  and  F DCONV R.44B,D1; D1 =: comp) */
+        s = io_stmt(lw, linked, v->real ? IRS_INPUT_REAL : IRS_INPUT_INT, call);
         s->handler = lw->on_error;
         s->leave_slot = lw->leave_slot;
         s->e = dev;
@@ -9785,7 +9859,8 @@ static int real_misplaced(const ir_expr *e, int real_ok)
     for (i = 0; i < e->nargs; i++)
     {
         if (real_misplaced(e->args[i].e, e->args[i].mode == IRA_VALUE || e->args[i].mode == IRA_WRITE ||
-                                          e->args[i].mode == IRA_READWRITE))
+                                          e->args[i].mode == IRA_READWRITE ||
+                                          e->args[i].mode == IRA_REF)) /* STANDARD: RS30 */
         {
             return 1;
         }

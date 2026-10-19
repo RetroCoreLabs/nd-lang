@@ -1,0 +1,12 @@
+MODULE rs33
+% an 8-byte REAL8 constant as a parameter of a STANDARD routine (a temporary of the frame)
+INTEGER ARRAY : stack(0:300)
+ROUTINE STANDARD VOID,VOID (REAL8) : st8(p)
+  OUTPUT(1,'F8.3',p) ; OUTPUT(1,'A','$')
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+st8(1.25)
+st8(3.14159)
+ENDROUTINE
+ENDMODULE
