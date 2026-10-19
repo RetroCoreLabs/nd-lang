@@ -15,14 +15,14 @@ and the host (C with `libplanc` on ndmonlib); the linker `ndlink`. The real comp
 are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End goal: the chat client and server
 (NDInsight, `SINTRAN/XMSG/SINTRAN-CHAT`) compiled by ours run on the host, the emulated ND-5000 and a real ND-5000.
 
-## Where it stands (measured 2026-10-19, Debug build, tree `d360c88c`)
+## Where it stands (measured 2026-10-19, Debug build, tree `da8e786f`)
 
 | Gate | Result |
 |---|---|
 | `planc_unit_tests` | 209 of 209 |
 | `bytes_nd500` (ND-500 object = the real one) | 544 of 550 probes; 6 open (NH01, NH02, NH04, NH06, BUGS.md PD6; SL08, SM08, BUGS.md A3) |
 | `domains_nd500` (whole `:DOM` = the real one) | 553 equal; 1 refused by name (PKA01; BUGS.md A2) |
-| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 477 of 477 |
+| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 481 of 481 |
 | `tutorial_nd500` | 140 of 188; 4 open (`tests/tutorial/OPEN`: `ch16/T1601` and three REAL8 programs of chapter 17, B3), 44 have no output to compare |
 | `e2e_host` (runs natively) | 275 of 275 (measured 2026-10-19 after the host REAL work; 15 REAL probes among them) |
 | `tutorial_host` (the tutorial, natively) | 136 of 188; 8 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15, H21, B3 and others) (measured 2026-10-19 after the host REAL work) |
