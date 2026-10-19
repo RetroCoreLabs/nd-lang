@@ -406,12 +406,15 @@ ENDMODULE
 <!-- file: ch17/T1706.out -->
 ```text
 before
-after:    1.000
+after:  *******
 ```
 
-The division did not stop the program, no error exit was taken, and `x` holds 1.000 - the
-value it had before. Whether the real machine does this, or the emulator does, is **not
-known** (`BUGS.md` B3). Do not rely on it: test the divisor yourself.
+The division gives the largest REAL value with the sign of the dividend. The manual says so
+(ND-05.009.4, section 6.5.1, DZ). `F8.3` is too narrow for that value, so the field is filled
+with stars. The first version of this chapter showed `1.000` here: that came from an error in the
+nd500x emulator (a divide by zero left the destination unchanged), which is fixed now; the
+output above was recorded again on the fixed emulator. Do not rely on the result: test the
+divisor yourself.
 
 ## What to carry away
 

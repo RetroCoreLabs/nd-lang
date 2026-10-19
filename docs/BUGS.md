@@ -208,11 +208,10 @@ our ND-500 back end nor the host back end builds `REAL` yet):** `n CONVERT REAL`
 `ABS`, `**`, the comparisons, `CONVERT INTEGER` and the `F`, `E` and `D` formats print values
 that look right. Every literal (`1.5`, `0.5`) is read as 0 (`T1707`). Two results are written
 down as measured and NOT judged: in `T1704`, `1/3` in REAL8 prints `0.333333373069763183`,
-which is right to 8 digits only, and REAL and REAL8 give different digits; in `T1706` a REAL
-divided by a REAL zero stores 1.000 (the value x already had) and the program goes on; no
-error exit is taken. It is not
-known whether these are the compiler's code or the emulator's floating point, the same
-question as above.
+which is right to 8 digits only, and REAL and REAL8 give different digits; in `T1706` a REAL divided by a REAL zero printed 1.000 (the value x already had) when the real
+build ran on the old nd500x; on the fixed nd500x (2026-10-19, short constants and divide by zero,
+`docs/measurements/nd500x-real-literal-fault-2026-10-19.md`) it stores the largest value and `F8.3`
+prints stars, as ND-05.009.4 section 6.5.1 says. `T1706.out` was recorded again.
 
 **Tried 2026-10-14, not settled:** LEX46 and GEN01 compiled under SINTRAN III on nd100x with
 its ND-5000 give the same objects as under nd500x, byte for byte
