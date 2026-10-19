@@ -1,0 +1,20 @@
+MODULE lx9
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+ROUTINE VOID,INTEGER (INTEGER) : mix(n)
+  BYTES : bb(0:5)
+  INTEGER4 ARRAY : lq(0:2)
+  INTEGER ARRAY : ia(0:2)
+  INTEGER4 : a4
+  n * 2 =: ia(1)
+  n + 70000 =: lq(2)
+  #a =: bb(n)
+  lq(2) =: a4
+  a4 CONVERT INTEGER + ia(1) + bb(n) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+mix(3) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

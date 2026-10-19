@@ -1,0 +1,22 @@
+MODULE lxd
+INTEGER ARRAY : stack(0:300)
+TYPE rt = RECORD
+  INTEGER : ca
+  INTEGER : cb
+ENDRECORD
+INTEGER : x
+ROUTINE VOID,INTEGER (rt) : sumr(p)
+  p.ca + p.cb RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : outer(n)
+  rt : r
+  n =: r.ca
+  n + 4 =: r.cb
+  sumr(r) + r.cb RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer(3) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

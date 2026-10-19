@@ -458,9 +458,11 @@ static int long_elem(emitter *em, const ir_expr *e, elem *el)
 {
     ir_expr as_word = *e;
     as_word.size = 2;
-    if (index_16(e->b) == NULL)
+    /* two dimensions: elem_of works "first * length + second" out in 16 bits (rec_16), the
+     * doubling is done by the caller as for one dimension (LX6) */
+    if (index_16(e->b) == NULL && !index_two_dims(e->b))
     {
-        refuse(em, "an element of a 32-bit array with two dimensions (not measured)");
+        refuse(em, "an element of a 32-bit array with an index of this kind (not measured)");
         return 0;
     }
     return elem_of(em, &as_word, el);

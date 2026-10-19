@@ -463,7 +463,9 @@ other rule). The cause in PLANC-100 F - a hash table of 64 chains for the names 
 is walked from place 0 up - was not read from its code. The pointer words themselves lie in the
 order of the declarations among the plain locals (LV1: `a` -170B, `p` -167B, `b` -166B).
 
-**Not built, refused by name**: arrays of 32-bit elements and of records (D15), BYTES with a
+**Built 2026-10-19:** arrays of 32-bit elements (E7; `measurements/local-arrays-32bit-nd100-2026-10-19.md`).
+
+**Not built, refused by name**: arrays of records (D15), BYTES with a
 negative lowest index (a warning of the real compiler), a start value (`INITIAL VALUE ILLEGAL
 HERE` in the real compiler, probe `LVS`), more than 255 words of elements, a 32-bit in-value in
 such a routine, a whole array of two dimensions as an argument.

@@ -1,0 +1,21 @@
+MODULE lx1
+INTEGER ARRAY : stack(0:300)
+INTEGER4 : g4
+INTEGER : x
+ROUTINE VOID,INTEGER (INTEGER) : mix(n)
+  INTEGER4 ARRAY : q(0:3)
+  INTEGER4 : a4
+  100000 =: q(1)
+  200000 =: q(n)
+  q(1) + q(n) =: a4
+  a4 =: g4
+  q(2) =: a4
+  a4 CONVERT INTEGER RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+mix(2) =: x
+OUTPUT(1,'I7',x)
+OUTPUT(1,'I11',g4)
+ENDROUTINE
+ENDMODULE

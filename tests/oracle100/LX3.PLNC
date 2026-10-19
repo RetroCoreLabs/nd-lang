@@ -1,0 +1,23 @@
+MODULE lx3
+INTEGER ARRAY : stack(0:300)
+TYPE prec = RECORD
+  INTEGER : ca
+  INTEGER : cb
+  INTEGER : cc
+ENDRECORD
+INTEGER : x
+ROUTINE VOID,INTEGER (INTEGER) : rr(n)
+  prec ARRAY : ra(1:4)
+  INTEGER : t
+  n =: ra(2).cb
+  7 =: ra(1).ca
+  ra(1).ca + ra(2).cb =: t
+  n + 1 =: ra(n).cc
+  t + ra(n).cc RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+rr(3) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

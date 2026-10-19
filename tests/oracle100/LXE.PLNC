@@ -1,0 +1,27 @@
+MODULE lxe
+INTEGER ARRAY : stack(0:300)
+TYPE rt = RECORD
+  INTEGER : ca
+  INTEGER4 : cl
+  INTEGER : cb
+  INTEGER4 : c2
+ENDRECORD
+INTEGER4 : g4
+INTEGER : x
+rt : r
+ROUTINE VOID,INTEGER (INTEGER) : rr(n)
+  INTEGER : t
+  n =: r.ca
+  70000 + n =: r.cl
+  n * 2 =: r.cb
+  r.cl + r.cl =: r.c2
+  r.c2 =: g4
+  r.cb + r.ca RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+rr(2) =: x
+OUTPUT(1,'I7',x)
+OUTPUT(1,'I11',g4)
+ENDROUTINE
+ENDMODULE

@@ -442,7 +442,12 @@ static const char *const must_object[] = {
      * FOR, a handler out of reach of JPL, both kinds of handler in one routine, longer
      * expressions, conditions, a later handler with the test in its body (OVH to OVQ) */
     "OV0", "OV1", "OV2", "OV3", "OV4", "OV5", "OV6", "OV7", "OV8", "OV9", "OVA", "OVB", "OVC",
-    "OVD", "OVE", "OVF", "OVG", "OVH", "OVI", "OVJ", "OVK", "OVL", "OVM", "OVN", "OVO", "OVQ"
+    "OVD", "OVE", "OVF", "OVG", "OVH", "OVI", "OVJ", "OVK", "OVL", "OVM", "OVN", "OVO", "OVQ",
+    /* arrays of 32-bit elements declared in a routine and in the main program (LX1, LX2, LX6
+     * to LX9: one and two dimensions, a lowest index that is not 0, next to INTEGER and BYTES
+     * arrays, handed on as an argument), two dimensions at the module level (LXA), and the
+     * local records that were already right (LX4, LXD, and LXE at the module) (E7, D13) */
+    "LX1", "LX2", "LX4", "LX6", "LX7", "LX8", "LX9", "LXA", "LXD", "LXE"
     /* NB3 is not on the list: its object and program file are the real ones (the sweep of
      * tests/nd100-golden says SAME), but the byte it prints is one OUTSIDE its data - "nd(-1)"
      * of a BYTES (-4:3) with a start value, the real program printed 12 and the same program
