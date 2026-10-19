@@ -1,0 +1,24 @@
+MODULE rd01
+% REAL8: conversions, arithmetic, a relation, OUTPUT with D format. Objects first.
+INTEGER ARRAY : stack(0:300)
+REAL8 : d, e, f
+REAL : r
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+7 =: n
+n CONVERT REAL8 =: d
+(n + 2) CONVERT REAL8 =: e
+d + e =: f
+OUTPUT(1,'D14.4',f) ; OUTPUT(1,'A','$')
+f * d - e =: f
+OUTPUT(1,'D14.4',f) ; OUTPUT(1,'A','$')
+IF d < e THEN OUTPUT(1,'A','Y') ENDIF
+f CONVERT INTEGER =: n
+OUTPUT(1,'I6',n) ; OUTPUT(1,'A','$')
+n CONVERT REAL =: r
+r CONVERT REAL8 =: d
+d CONVERT REAL =: r
+OUTPUT(1,'F8.3',r) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

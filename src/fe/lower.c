@@ -96,6 +96,8 @@ typedef struct
     int32_t value_slot;            /* in-value / out-value slot, or -1 */
     uint8_t in_size;               /* 0: none */
     uint8_t out_size;              /* 0: none */
+    uint8_t in_real;               /* the in-value is a 32-bit REAL (BUGS.md B3) */
+    uint8_t out_real;              /* the out-value is a 32-bit REAL */
     uint32_t end;                  /* first byte after parameters and value slot */
     int ok;                        /* 0: a type in the heading is not compiled yet */
 } signature;
@@ -423,6 +425,7 @@ typedef struct
     uint8_t nonneg; /* narrow and never negative: widened with zeros */
     uint8_t is_bool;
     uint8_t is_enum;
+    uint8_t is_real; /* a 32-bit REAL element (elem_scalar_or_real only) */
 } scalar;
 
 /* The integer types, BYTE, BOOLEAN and enumerations. Sizes as measured (CP 1.1; the same
@@ -545,6 +548,20 @@ static int elem_scalar_of(const lowerer *lw, const fe_type *t, scalar *s)
     }
     s->size = fe_layout(lw->res->opt.data_layout)->element[k];
     return s->size != 0;
+}
+
+/* elem_scalar_of, and a 32-bit REAL element too (BUGS.md B3, arrays). Only the paths that
+ * set `real` on what they make ask for this; every other path still refuses a REAL. */
+static int elem_scalar_or_real(const lowerer *lw, const fe_type *t, scalar *s)
+{
+    if (real_type(lw, t))
+    {
+        memset(s, 0, sizeof *s);
+        s->size = fe_layout(lw->res->opt.data_layout)->element[LK_REAL];
+        s->is_real = 1;
+        return s->size != 0;
+    }
+    return elem_scalar_of(lw, t, s);
 }
 
 /* A set type: how many bytes it takes and how many members it can have. A set is a row
@@ -1008,7 +1025,7 @@ static uint32_t lay_out_parameters(const lowerer *lw, const fe_type *rt, uint32_
             }
         }
         else if (pt && pt->kind == TY_ARRAY && array_dims(pt) == 1 &&
-                 elem_scalar_of(lw, pt->base, &s))
+                 elem_scalar_or_real(lw, pt->base, &s))
         {
             at = align_up(at, slot_align(lw, 4)); /* a descriptor: three words (CP 1.5, 3.4) */
             sig->offset[i] = at;
@@ -1026,6 +1043,14 @@ static uint32_t lay_out_parameters(const lowerer *lw, const fe_type *rt, uint32_
             sig->offset[i] = at;
             sig->size[i] = s.size;
             at += s.size;
+        }
+        else if (real_type(lw, pt))
+        {
+            /* a 32-bit REAL: a four-byte slot like an INTEGER (probes RP01, RP02) */
+            at = align_up(at, slot_align(lw, 4));
+            sig->offset[i] = at;
+            sig->size[i] = 4;
+            at += 4;
         }
         else if (pt && pt->kind == TY_RECORD && pt->rec_size)
         {
@@ -1066,6 +1091,11 @@ static void lay_out_value_slot(const lowerer *lw, const fe_type *rt, uint32_t at
         {
             sig->in_size = s.size;
         }
+        else if (real_type(lw, rt->in))
+        {
+            sig->in_size = 4;
+            sig->in_real = 1;
+        }
         else if (rt->in->kind == TY_RECORD && rt->in->rec_size)
         {
             sig->in_size = (uint8_t)addr;
@@ -1085,6 +1115,11 @@ static void lay_out_value_slot(const lowerer *lw, const fe_type *rt, uint32_t at
         if (scalar_of(lw, rt->out, &s))
         {
             sig->out_size = s.size;
+        }
+        else if (real_type(lw, rt->out))
+        {
+            sig->out_size = 4;
+            sig->out_real = 1;
         }
         else if (rt->out->kind == TY_RECORD && rt->out->rec_size)
         {
@@ -2248,7 +2283,7 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
         return NULL;
     }
     et = array_element(y->type);
-    if (!elem_scalar_of(lw, et, &s) || array_dims(y->type) != nidx || nidx > MAX_DIMS)
+    if (!elem_scalar_or_real(lw, et, &s) || array_dims(y->type) != nidx || nidx > MAX_DIMS)
     {
         refuse(lw, n, "this kind of array or this number of indexes");
         return NULL;
@@ -2379,6 +2414,11 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
     e->b = index;
     e->nonneg = s.nonneg;
     e->is_bool = s.is_bool;
+    if (s.is_real)
+    {
+        e->real = 1;
+        lw->unit->uses_real = 1;
+    }
     return e;
 }
 
@@ -3156,6 +3196,13 @@ static ir_expr *lower_place(lowerer *lw, const fe_node *n)
         if (lw->cx && lw->cx->info->sig.in_size)
         {
             scalar s;
+            if (lw->cx->info->sig.in_real)
+            {
+                e = new_local(lw, (uint32_t)lw->cx->info->sig.value_slot, 4);
+                e->real = 1;
+                lw->unit->uses_real = 1;
+                return e;
+            }
             scalar_of(lw, lw->cx->info->node->sym->type->in, &s);
             e = new_local(lw, (uint32_t)lw->cx->info->sig.value_slot, s.size);
             e->nonneg = s.nonneg;
@@ -3206,7 +3253,7 @@ static ir_expr *array_argument(lowerer *lw, const fe_node *n)
     }
     y = n && n->kind == N_NAME ? n->sym : NULL;
     if (!y || y->kind != SY_VAR || !y->type || y->type->kind != TY_ARRAY ||
-        array_dims(y->type) != 1 || !elem_scalar_of(lw, y->type->base, &s))
+        array_dims(y->type) != 1 || !elem_scalar_or_real(lw, y->type->base, &s))
     {
         if (n)
         {
@@ -3576,7 +3623,12 @@ static ir_expr *lower_call_to(lowerer *lw, const fe_node *n, const fe_type *rt,
     e->callee = callee;
     e->handler = lw->on_error;
     e->leave_slot = lw->leave_slot;
-    if (sig->out_size && scalar_of(lw, rt->out, &s))
+    if (sig->out_real)
+    {
+        e->real = 1; /* the out-value comes back in F1 (probe RP01) */
+        lw->unit->uses_real = 1;
+    }
+    else if (sig->out_size && scalar_of(lw, rt->out, &s))
     {
         e->nonneg = s.nonneg;
         e->is_bool = s.is_bool;
@@ -3770,6 +3822,8 @@ static ir_expr *lower_pointer_call(lowerer *lw, const fe_node *n)
     memset(shape, 0, sizeof *shape);
     shape->in_slot = -1;
     shape->out_size = sig.out_size;
+    shape->in_real = sig.in_real;
+    shape->out_real = sig.out_real;
     shape->standard = sig.standard;
     e = lower_call_to(lw, n, rt, &sig, shape, 1);
     if (e)
@@ -5113,8 +5167,10 @@ static ir_expr *lower_unary_value(lowerer *lw, const fe_node *n)
     }
     if (e->b->real)
     {
-        refuse(lw, n, "++ or -- on a REAL");
-        return NULL;
+        /* F INCR / F DECR place (probe RX02). Only as a statement: used as a value it is
+         * refused by real_misplaced. */
+        e->real = 1;
+        lw->unit->uses_real = 1;
     }
     e->size = e->b->size;
     e->nonneg = e->b->nonneg;
@@ -5172,6 +5228,14 @@ static ir_expr *lower_binary_value(lowerer *lw, const fe_node *n)
     {
         /* REAL beside REAL (a REAL beside an INTEGER is ILLEGAL DATA TYPE before we
          * get here, probes MIX01-MIX04). ** on a REAL (F AXI) is not built. */
+        if (k == IRX_POW && a->real && !b->real && b->size <= 4)
+        {
+            /* a REAL base, an INTEGER exponent: F AXI (probe RX01) */
+            e = new_real(lw, k);
+            e->a = a;
+            e->b = fit(lw, b, 4);
+            return e;
+        }
         if (!a->real || !b->real || k == IRX_POW)
         {
             refuse(lw, n, k == IRX_POW ? "** on a REAL" : "REAL beside a number that is not REAL");
@@ -5225,10 +5289,10 @@ static ir_expr *lower_store_value(lowerer *lw, const fe_node *n)
         refuse(lw, n, "a store between a BOOLEAN and a number");
         return NULL;
     }
-    if (value->real != place->real || (place->real && n->kind != N_STORE))
+    if (value->real != place->real)
     {
-        /* a REAL goes into a REAL by =: ; :=: on a REAL and a REAL into an INTEGER are
-         * not built (BUGS.md B3) */
+        /* a REAL goes into a REAL by =: or :=: ; a REAL into an INTEGER is not built
+         * (BUGS.md B3) */
         refuse(lw, n, "this store of or into a REAL");
         return NULL;
     }
@@ -5540,7 +5604,8 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
     if (f && (f->kind != F_SLOT || (lw->cx && f->offset < lw->cx->info->sig.end)) &&
         !(val->kind == N_NAME && is_array_node(val)) &&
         !(f->kind == F_SLOT && val->kind == N_NAME && base->sym->type &&
-          base->sym->type->kind == TY_INTEGER && (base->sym->type->access & ACC_WRITE)))
+          (base->sym->type->kind == TY_INTEGER || real_type(lw, base->sym->type)) &&
+          (base->sym->type->access & ACC_WRITE)))
     {
         /* A parameter. An INTEGER WRITE parameter is a word of the frame copied back at
          * the return, and INPUT goes into it as into a local: W MOVE R.44B,B.24B (probe
@@ -5581,7 +5646,8 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
             refuse(lw, val, "INPUT into a place that is not an INTEGER of 4 bytes (not measured)");
             return NULL;
         }
-        s = io_stmt(lw, linked, IRS_INPUT_INT, call);
+        /* a 32-bit REAL: #INRE, the number comes back in R.44B (probes RX03 to RX05) */
+        s = io_stmt(lw, linked, v->real ? IRS_INPUT_REAL : IRS_INPUT_INT, call);
     }
     s->handler = lw->on_error; /* a library call is a call too (CP 6.7) */
     s->leave_slot = lw->leave_slot;
@@ -7456,7 +7522,9 @@ static void lower_local(lowerer *lw, const fe_node *d)
     }
     /* a 32-bit REAL: four bytes, four-aligned, a plain data-element only (an array of REAL
      * stays refused - storage_of does not know REAL) */
-    real_local = y->kind == SY_VAR && real_type(lw, y->type);
+    real_local = y->kind == SY_VAR &&
+                 (real_type(lw, y->type) ||
+                  (y->type && y->type->kind == TY_ARRAY && real_type(lw, array_element(y->type))));
     if (real_local)
     {
         size = align = 4;
@@ -8782,6 +8850,10 @@ static int real_misplaced(const ir_expr *e, int real_ok)
     {
         return 1;
     }
+    if (e->real && (e->kind == IRX_INCR || e->kind == IRX_DECR))
+    {
+        return 1; /* ++ and -- on a REAL: a statement only (lower_routine skips the root) */
+    }
     switch (e->kind)
     {
     case IRX_ADD:
@@ -8791,8 +8863,12 @@ static int real_misplaced(const ir_expr *e, int real_ok)
     case IRX_NEG:
     case IRX_ABS:
     case IRX_STORE:
+    case IRX_CHANGE:
         ok_a = e->real;
         ok_b = e->real;
+        break;
+    case IRX_POW:
+        ok_a = e->real; /* the exponent of a REAL base is an INTEGER */
         break;
     case IRX_REL:
         ok_a = e->a && e->a->real;
@@ -8801,6 +8877,9 @@ static int real_misplaced(const ir_expr *e, int real_ok)
     case IRX_RTOI:
     case IRX_ADDR:
         ok_a = 1;
+        break;
+    case IRX_CALL:
+        ok_a = 1; /* a REAL in-value (the front end checked the heading) */
         break;
     default:
         break;
@@ -8811,13 +8890,14 @@ static int real_misplaced(const ir_expr *e, int real_ok)
     }
     for (i = 0; i < e->nargs; i++)
     {
-        if (real_misplaced(e->args[i].e, 0))
+        if (real_misplaced(e->args[i].e, e->args[i].mode == IRA_VALUE || e->args[i].mode == IRA_WRITE ||
+                                          e->args[i].mode == IRA_READWRITE))
         {
             return 1;
         }
     }
     if (e->kind == IRX_IO_VALUE && e->io &&
-        (real_misplaced(e->io->e, 0) || real_misplaced(e->io->e2, e->io->kind == IRS_OUTPUT_REAL)))
+        (real_misplaced(e->io->e, 0) || real_misplaced(e->io->e2, e->io->kind == IRS_OUTPUT_REAL || e->io->kind == IRS_INPUT_REAL)))
     {
         return 1;
     }
@@ -8865,6 +8945,8 @@ static void lower_routine(lowerer *lw, rinfo *ri)
         out->in_slot = ri->sig.in_size ? ri->sig.value_slot : -1;
         out->in_size = ri->sig.in_size;
         out->out_size = ri->sig.out_size;
+        out->in_real = ri->sig.in_real;
+        out->out_real = ri->sig.out_real;
         lw->cx = &cx;
         lower_block(lw, r->kids[0]);
         lw->cx = NULL;
@@ -8873,8 +8955,11 @@ static void lower_routine(lowerer *lw, rinfo *ri)
             const ir_stmt *st;
             for (st = out->body; st; st = st->next)
             {
-                if (real_misplaced(st->e, st->kind == IRS_EVAL) ||
-                    real_misplaced(st->e2, st->kind == IRS_OUTPUT_REAL))
+                const int real_incr = st->kind == IRS_EVAL && st->e && st->e->real &&
+                                      (st->e->kind == IRX_INCR || st->e->kind == IRX_DECR);
+                if ((!real_incr &&
+                     real_misplaced(st->e, st->kind == IRS_EVAL || st->kind == IRS_RETURN)) ||
+                    real_misplaced(st->e2, st->kind == IRS_OUTPUT_REAL || st->kind == IRS_INPUT_REAL))
                 {
                     char what[100];
                     snprintf(what, sizeof what, "a REAL in this place (line %u)",
@@ -8951,6 +9036,7 @@ static void lower_routine(lowerer *lw, rinfo *ri)
         out->in_slot = lw->res->opt.data_layout == 100 && ri->sig.in_size ? ri->sig.value_slot : -1;
         out->in_size = lw->res->opt.data_layout == 100 ? ri->sig.in_size : 0;
         out->out_size = ri->sig.out_size;
+        out->out_real = ri->sig.out_real;
         emit_jump(lw, past, r);
         s = emit(lw, IRS_SUB_ENTRY, r);
         s->label = out->sub_label;
@@ -9894,6 +9980,8 @@ static ir_unit *lower_module(planc_result *res, const fe_node *module, int *fail
                 lay_out_signature(lw, r->sym->type, frame_head(lw), &ri->sig);
                 out->in_size = ri->sig.in_size;
                 out->out_size = ri->sig.out_size;
+                out->in_real = ri->sig.in_real;
+                out->out_real = ri->sig.out_real;
                 out->standard = ri->sig.standard;
             }
         }

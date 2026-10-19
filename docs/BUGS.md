@@ -108,6 +108,62 @@ bytes (`40 D0 00 00`), compiles `1.0 =: r` to a store of zero, and the programs 
 
 **Re-checked 2026-10-19: still open.** LEX46 run through `tools/oracle/planc500-oracle.sh` on today's nd500x prints `0.00 0.00 0.00 0.00` for 1E5, 11., 1.5E2 and 2.5e1, the same as `LEX46.out`. The cause is still not known.
 
+**Measured 2026-10-19 (second slice, literals): not derivable.** Probes `tests/oracle/real/RL14`
+and `RL15` (45 literals: whole and fractional, negative, with exponents, up to `1.0E30`, small
+down to `1.0E-10`, REAL8 targets; real `.diag` and `.out` kept, not in any list). The real
+compiler writes every literal as the instruction `F MOVE n,` (`D MOVE` for REAL8) with a ONE
+byte whole-number operand, or as `F STZ` (`D STZ`); there is no 4-byte floating-point operand
+in any of the 45. The numbers are not the values: `1.5`, `2.5`, `0.5`, `0.25` all give 5;
+`-1.5` gives -5; `0.1` gives 1; `3.14159` gives 9; `123.456` gives 6; `1.5E1` gives 8; `1.0`,
+`2.0`, `3.0`, `10.0`, `100.0`, `1000.0`, `0.000123` and every `1.0E..` give `F STZ`. Mostly the
+last digit of the text survives, and nothing else. This looks like broken floating-point
+arithmetic while the compiler converts the text, not an encoding the compiler chose (not
+verified: the cause is not known), so no rule for the bits can be taken from these objects.
+Every literal and every start value stays refused by name. Open: find why the arithmetic is
+wrong (the emulator's floating point in repository nd500x, or a compiler step that nd500x does
+not run right); until then there is no real object to copy. A literal that starts with a dot
+(`.5`) is `ILLEGAL SYNTAX "."` (seen while writing RL15).
+
+**Built 2026-10-19 (second slice, parameters; probes `RP01` to `RP05`, all in `tests/bytes/MATCH`
+byte for byte and in `e2e_nd500`, the printed values are right):** a 32-bit REAL as a read
+parameter, a WRITE and a READ WRITE parameter (the copy back is F MOVE), an in-value (stored
+from F1 on entry, loaded into F1 by the caller), an out-value (RETURN loads F1, the caller
+takes F1), a local of a routine, recursion, calls inside REAL expressions. A parameter slot
+is four bytes like an INTEGER. A WRITE-only parameter does not receive the caller's value
+(the slot holds zero), as for INTEGER. Not measured: a REAL through a STANDARD routine, a
+routine pointer or a routine inside a routine (refused by the heading check or untested).
+
+**Built 2026-10-19 (second slice, arrays; probes `RA01` to `RA03`, byte for byte, also in
+`e2e_nd500`):** `REAL ARRAY` of the module and of a routine (one and two dimensions), the
+element as a value, as a place, as an argument and as a WRITE parameter, and `REAL ARRAY` as a
+parameter (descriptor, `MININDEX`/`MAXINDEX`, a loop over it). The element is four bytes and
+is worked out like an INTEGER element (index in W, value in F). Not measured: an array of REAL
+inside a record, an array pointer to REAL, a part of a REAL array (lo:hi), `REAL ARRAY` through
+a STANDARD routine (all refused by the old checks).
+
+**Measured, not built (REAL8, probe `RD01`, real `.diag` and `.out` kept, in no list):** REAL8
+has a register file of its own, D1 to D4, besides W and F. The real compiler writes
+`W DCONV n,D1`, `D1 =: d`, `D2 + D1`, `D1 * mem`, `D COMP2`, `D WCONV D1,W2`, `F DCONV F1,D2`,
+and `OUTPUT` of a REAL8 first converts it, `D FCONR D2,F3`, then calls `#UTRE` with the F value.
+Building it needs a fourth register class (entries, stamps, SAVRG, the lengths of the D forms
+in `jumps.c`). Not started; REAL8 and `REAL PRECISION` stay refused by name.
+
+**Built 2026-10-19 (second slice, `**`, `++`, `--`, `:=:`, INPUT; probes `RX01` to `RX09`):**
+`REAL ** INTEGER` is `Fn AXI Fm,exponent` (RX01, byte for byte, also in `e2e_nd500`); a REAL
+exponent, whatever the base, is `ILLEGAL DATA TYPE "**"` (RX07, now also our message; one more
+rule of `check_binary`). `++ r` and `-- r` as a statement are `F INCR` and `F DECR` (RX02, also
+on an element); as a value they stay refused (`a REAL in this place`). `r :=: s` is
+`F1 := r ; F SWAP s,F1` when a register holds the left value (RX09, byte for byte).
+INPUT of a REAL is `CALL #INRE` and `F MOVE R.44B:S,place` (RX03 data-element, RX04 WRITE
+parameter with an element as argument, RX05 element; byte for byte; the programs print the
+right values on the real build, but `e2e_nd500` cannot give them a line to read, so they are in
+`bytes_nd500` and `domains_nd500` only). **Open, refused by name** (`:=: on a REAL whose left
+value is in no register`): `n CONVERT REAL =: a; a =: b; a :=: b` (RX06, RX08): the real
+compiler loads `a` into F1 (`F1 := a`) where our stamp rule, which matches every other probe,
+gives F2; a version that leaves FCONV unstamped breaks eight other probes, so the cause is not
+the FCONV stamp. Not understood. Also: the programs of RX06 and RX08 print 0.000 where b should
+be the old a, under nd500x (the object is `F SWAP`; not known whether compiler or emulator).
+
 **Built 2026-10-19 (first slice, ND-500 only; probes `tests/oracle/real` RL01 to RL12, all in
 `tests/bytes/MATCH`, byte for byte; RL12 also in `e2e_nd500`; the tutorial programs T1701,
 T1703 and T1706 print what the real build prints):** OUTPUT of a REAL (IRS_OUTPUT_REAL, F MOVE
@@ -123,8 +179,8 @@ RL11). The registers F1 to F4 are entries 8 to 11 of the register memory
 `src/fe/lower.c`) refuses a REAL that reaches a path made for integers. **Still refused by
 name:**
 every REAL literal (the real compiler's value is wrong in this lane, the cause above), a start
-value, REAL8, REAL parameters, in-values, out-values and arrays, records with REAL
-components, `**` on a REAL, `++`/`--`/`:=:` on a REAL, INPUT of a REAL, CONVERT of a negative
+value, REAL8, records with REAL
+components, `++`/`--` as a value on a REAL, `:=:` on a REAL whose left value is in no register, CONVERT of a negative
 named constant, and the host and ND-100 back ends (B4).
 
 **Not known:** whether the fault is in the compiler or in the emulator's floating point (the

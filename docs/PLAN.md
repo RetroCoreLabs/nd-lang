@@ -20,10 +20,10 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | Gate | Result |
 |---|---|
 | `planc_unit_tests` | 204 of 204 |
-| `bytes_nd500` (ND-500 object = the real one) | 521 of 527 probes; 6 open (NH01, NH02, NH04, NH06, BUGS.md PD6; SL08, SM08, BUGS.md A3) |
-| `domains_nd500` (whole `:DOM` = the real one) | 530 equal; 1 refused by name (PKA01; BUGS.md A2) |
-| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 465 of 465 |
-| `tutorial_nd500` | 138 of 188; 6 open (`tests/tutorial/OPEN`: `ch16/T1601` and five REAL programs of chapter 17: literals, REAL8, INPUT of a REAL, B3), 44 have no output to compare |
+| `bytes_nd500` (ND-500 object = the real one) | 535 of 541 probes; 6 open (NH01, NH02, NH04, NH06, BUGS.md PD6; SL08, SM08, BUGS.md A3) |
+| `domains_nd500` (whole `:DOM` = the real one) | 544 equal; 1 refused by name (PKA01; BUGS.md A2) |
+| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 475 of 475 |
+| `tutorial_nd500` | 139 of 188; 5 open (`tests/tutorial/OPEN`: `ch16/T1601` and four REAL programs of chapter 17: literals, REAL8, B3), 44 have no output to compare |
 | `e2e_host` (runs natively) | 260 of 260 |
 | `tutorial_host` (the tutorial, natively) | 132 of 188; 12 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15, B3 and others) |
 | `ndlink_oracle` | 204 + 1 + 476 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |
@@ -55,7 +55,7 @@ Exit gate: `ch16/T1601` passes on the ND-500 and the host; REAL refused nowhere.
 | B2 | Settle B3 (REAL literals): lane 2 runs nd500x's CPU too (`docs/measurements/lane2-2026-10-14.md`), so run the conversion of one literal on another CPU or work the compiler's conversion routine through by hand | cause of B3 written: compiler or nd500x |
 | B2a | Probe EOF01 (`docs/measurements/end-of-input-2026-10-14.md`) into the gates: `e2e_nd500` and `e2e_host` need a data file in the SINTRAN root of the run | EOF01 in both gates |
 | B5 | H18 rest: the compiler's trap on DCL06 (not the nd500x CONV fault: DCL06.diag is the same under the fixed nd500x) | explained |
-| B3 | REAL on the ND-500, what is left after the first slice (`docs/measurements/real-first-slice-2026-10-19.md`): REAL literals and start values (wait for B2), REAL8 and `REAL PRECISION`, REAL as parameter, in-value, out-value, array element and record component, `**` on a REAL, INPUT of a REAL | the open programs of `tests/tutorial/OPEN` (T1601, T1702, T1704, T1705, T1707, T1708) pass |
+| B3 | REAL on the ND-500, what is left after the second slice (`docs/measurements/real-second-slice-2026-10-19.md`): REAL literals and start values (the real compiler writes wrong values under nd500x: no object to copy, wait for B2), REAL8 and `REAL PRECISION`, record components of REAL, `:=:` on a REAL whose left value is in no register (RX06, RX08: the real compiler picks F1 where the stamp rule gives F2), REAL through a STANDARD routine, a routine pointer or a routine inside a routine | the open programs of `tests/tutorial/OPEN` (T1601, T1702, T1704, T1707, T1708) pass |
 | B4 | Build REAL on the host, with the `F`, `E`, `D` output formats | T1601 passes on the host |
 
 ### Phase K - The front end on the real compiler's mechanism (owner 2026-10-15: map, then port)

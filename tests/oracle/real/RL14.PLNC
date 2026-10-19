@@ -1,0 +1,25 @@
+MODULE rl14
+INTEGER ARRAY : stack(0:300)
+REAL : r
+PROGRAM : main
+INISTACK stack
+0.0 =: r
+1.0 =: r
+2.0 =: r
+1.5 =: r
+2.5 =: r
+0.5 =: r
+0.25 =: r
+3.0 =: r
+10.0 =: r
+100.0 =: r
+-1.0 =: r
+-1.5 =: r
+0.1 =: r
+3.14159 =: r
+1.0E0 =: r
+1.0E2 =: r
+1.0E-2 =: r
+123.456 =: r
+ENDROUTINE
+ENDMODULE

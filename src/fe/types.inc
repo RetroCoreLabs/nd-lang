@@ -434,6 +434,12 @@ static fe_type *check_binary(parser *p, fe_node *bin, const planc_token *op)
     {
         bad = 1;
     }
+    /* ** with a REAL exponent, whatever the base: ILLEGAL DATA TYPE "**" (probe RX07: REAL **
+     * REAL and INTEGER ** REAL; the exponent of a REAL base is an INTEGER, F AXI, probe RX01) */
+    if (bin->op == PLANC_OP_POWER && rc == C_REAL && p->lay->machine != 100)
+    {
+        bad = 1;
+    }
     /* the "value" of a routine without an out-value is no operand: "2 + 3 twice show" is
      * 2 + (3 twice show), and show has no value (tutorial T1013) */
     if (lc == C_VOID || rc == C_VOID || swallowed_list(l) || swallowed_list(r))

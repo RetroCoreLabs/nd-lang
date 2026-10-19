@@ -1,0 +1,15 @@
+MODULE rx07
+% ** with a REAL exponent is a type error in the real compiler (messages only).
+INTEGER ARRAY : stack(0:300)
+REAL : a, b, r
+INTEGER : n, m
+PROGRAM : main
+INISTACK stack
+2 CONVERT REAL =: b
+b ** a =: r
+a ** b ** b =: r
+n ** a =: m
+n ** a =: r
+a ** n =: m
+ENDROUTINE
+ENDMODULE

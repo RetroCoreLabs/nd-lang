@@ -1,0 +1,31 @@
+MODULE rp01
+INTEGER ARRAY : stack(0:300)
+REAL : a, b, c
+INTEGER : n
+ROUTINE VOID,VOID (REAL) : show(x)
+  OUTPUT(1,'F8.3',x) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ROUTINE VOID,REAL (REAL, REAL) : plus(x, y)
+  x + y RETURN
+ENDROUTINE
+ROUTINE VOID,REAL (REAL) : neg(x)
+  -x RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (REAL, INTEGER, REAL) : mix(x, k, y)
+  REAL : t
+  (k CONVERT REAL) + x * y =: t
+  OUTPUT(1,'F8.3',t) ; OUTPUT(1,'A','$')
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+3 =: n
+n CONVERT REAL =: a
+(n + 4) CONVERT REAL =: b
+show(a)
+show(a + b)
+plus(a, b) =: c
+show(c)
+show(plus(c, neg(b)))
+mix(a, n, b)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,43 @@
+MODULE ra02
+INTEGER ARRAY : stack(0:300)
+REAL ARRAY : g(0:3)
+REAL : r
+INTEGER : i
+ROUTINE VOID,REAL (REAL ARRAY) : sum(a)
+  REAL : t
+  INTEGER : k
+  0 CONVERT REAL =: t
+  FOR k IN MININDEX(a,1):MAXINDEX(a,1) DO
+    t + a(k) =: t
+  ENDFOR
+  t RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (REAL ARRAY) : fill(a)
+  INTEGER : k
+  FOR k IN MININDEX(a,1):MAXINDEX(a,1) DO
+    (k + 1) CONVERT REAL =: a(k)
+  ENDFOR
+ENDROUTINE
+ROUTINE VOID,REAL : loc
+  REAL ARRAY : l(0:2)
+  INTEGER : k
+  FOR k IN 0:2 DO
+    (k * 3) CONVERT REAL =: l(k)
+  ENDFOR
+  l(1) + l(2) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+FOR i IN 0:3 DO
+  i CONVERT REAL =: g(i)
+ENDFOR
+sum(g) =: r
+OUTPUT(1,'F8.3',r) ; OUTPUT(1,'A','$')
+fill(g)
+sum(g) =: r
+OUTPUT(1,'F8.3',r) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',g(2)) ; OUTPUT(1,'A','$')
+loc =: r
+OUTPUT(1,'F8.3',r) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

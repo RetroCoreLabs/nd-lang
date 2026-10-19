@@ -805,6 +805,10 @@ typedef enum
     IRS_OUTPUT_REAL  /* e = the device, format, e2 = a 32-bit REAL (#UTRE). ND-500 layout
                         only; the value goes into the parameter block with F MOVE or
                         Fn =: (probe tests/oracle/gen GEN25 lines 32, 33; BUGS.md B3)  */
+    ,
+    IRS_INPUT_REAL   /* e = the device, format, e2 = the place of a 32-bit REAL the number read
+                        goes into (#INRE; it comes back in R.44B and is moved into the place
+                        with F MOVE; probes tests/oracle/real RX03 to RX05). ND-500 only.  */
 } ir_stmt_kind;
 
 struct ir_stmt
@@ -956,6 +960,8 @@ struct ir_routine
     uint8_t out_size; /* bytes of the out-value; 0: none. A record out-value
                                    is its address, 4 bytes, in W1; the caller copies the
                                    record from there (CP 3.5 line 38) */
+    uint8_t in_real;  /* the in-value is a 32-bit REAL: it comes in F1 (BUGS.md B3) */
+    uint8_t out_real; /* the out-value is a 32-bit REAL: it goes back in F1 */
     /* A routine declared inside another one has no frame and no code of its own: it is a
      * local subroutine of `outer` (CP 2.4). `sub_label` is its entry there, `sub_slot`
      * the slot of its return address. */

@@ -1,0 +1,23 @@
+MODULE rp04
+INTEGER ARRAY : stack(0:300)
+REAL : a, b, one, two
+ROUTINE VOID,REAL (REAL) : fact(x)
+  IF x < two THEN one RETURN ENDIF
+  x * fact(x - one) RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (REAL) : loc(x)
+  REAL : p, q
+  x + x =: p
+  p * x =: q
+  OUTPUT(1,'F8.3',q) ; OUTPUT(1,'A','$')
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+1 CONVERT REAL =: one
+2 CONVERT REAL =: two
+4 CONVERT REAL =: a
+loc(a)
+fact(a) =: b
+OUTPUT(1,'F8.3',b) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
