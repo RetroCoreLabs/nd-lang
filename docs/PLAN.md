@@ -165,7 +165,6 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 |---|---|---|
 | J3 | Move the chat measurement scripts into `tools/` - stopped, they are not in the repository (`BUGS.md` J3) | in the repo |
 | J5 | The image questions Q9, Q10, Q11; the file question Q16 - **owner** | - |
-| J7 | `e2e_chat_host` fails about 1 run in 15 alone. Cause found (`BUGS.md` H20): the client re-polls before the server answer to its member list request has come back through the daemon. The fix is in the held XMSG layer (`runtime/ndlibxmsg`); do it when the hold ends | it passes 100 times in a row alone and 20 times on a busy machine |
 | J6 | Sweep the repository by the two rules at the end of this plan: Markdown outside `docs/` (2026-10-14: `tests/corpus/README.md`, `tools/image/README.md`, `tools/oracle/README.md`, `tools/oracle/README-ND100.md`, `vscode/README.md` - each kept beside its tool or moved to `docs/`), dated work notes in `docs/` that a later reader does not need (handoffs, round reports, `plan-archive-*`), and scratch folders in the WSL home (`docs/repo-hygiene.md`) | every Markdown file has a reader; nothing left over |
 
 ## Decisions waiting for the owner

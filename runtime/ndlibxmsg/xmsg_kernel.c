@@ -23,10 +23,22 @@ typedef struct
     uint32_t queued;
 } xmk_port;
 
+/* A message one program sent to another that the receiver has not finished with: see
+ * xmk_owed_by. `msg` only identifies the message until it is taken; it is never read. */
+typedef struct
+{
+    uint32_t from;
+    uint32_t to;
+    const xmk_msg *msg;
+    int taken; /* the receiver has the message and may still answer */
+} xmk_flow;
+
 struct xmk
 {
     uint32_t system;
     xmk_port ports[XMK_MAX_PORTS];
+    xmk_flow flows[XMK_MAX_FLOWS];
+    uint32_t flow_count;
     uint16_t seed; /* the generator of the random part of a magic number */
     xmk_arrival on_arrival;
     void *context;
@@ -55,12 +67,54 @@ xmk *xmk_new(uint32_t system_number, xmk_arrival on_arrival, void *context)
     return k;
 }
 
-static void drop_queue(xmk_port *p)
+static void flow_remove(xmk *k, uint32_t at)
+{
+    k->flows[at] = k->flows[--k->flow_count];
+}
+
+enum flow_who
+{
+    FLOW_SENDER,
+    FLOW_RECEIVER,
+    FLOW_EITHER
+};
+
+/* Removes the flows in which `task` is the sender, the receiver or either; `taken_only`
+ * limits it to flows whose message the receiver has taken. */
+static void flows_clear(xmk *k, uint32_t task, enum flow_who who, int taken_only)
+{
+    uint32_t i = 0;
+    while (i < k->flow_count)
+    {
+        const xmk_flow *f = &k->flows[i];
+        int hit = (who != FLOW_RECEIVER && f->from == task) ||
+                  (who != FLOW_SENDER && f->to == task);
+        if (hit && (!taken_only || f->taken))
+        {
+            flow_remove(k, i);
+        }
+        else
+        {
+            i++;
+        }
+    }
+}
+
+static void drop_queue(xmk *k, xmk_port *p)
 {
     xmk_msg *m = p->head;
     while (m)
     {
         xmk_msg *next = m->next;
+        uint32_t i;
+        for (i = 0; i < k->flow_count; i++)
+        {
+            if (k->flows[i].msg == m)
+            {
+                flow_remove(k, i);
+                break;
+            }
+        }
         xmk_msg_free(m);
         m = next;
     }
@@ -77,7 +131,7 @@ void xmk_free(xmk *k)
     }
     for (i = 0; i < XMK_MAX_PORTS; i++)
     {
-        drop_queue(&k->ports[i]);
+        drop_queue(k, &k->ports[i]);
     }
     free(k);
 }
@@ -217,7 +271,7 @@ int xmk_close_port(xmk *k, uint32_t task, uint32_t port)
     {
         return XM_ILLEGAL_PORT;
     }
-    drop_queue(p);
+    drop_queue(k, p);
     memset(p, 0, sizeof *p);
     return XM_OK;
 }
@@ -225,6 +279,7 @@ int xmk_close_port(xmk *k, uint32_t task, uint32_t port)
 void xmk_task_gone(xmk *k, uint32_t task)
 {
     int i;
+    flows_clear(k, task, FLOW_EITHER, 0);
     /* "SINTRAN CLOSES A TASK'S PORTS WHEN THE TASK TERMINATES" (CHATSV.PLNC 7222,
      * MEASURED on D100 2026-08-20) */
     for (i = XMK_FIRST_PORT; i < XMK_MAX_PORTS; i++)
@@ -273,8 +328,8 @@ int xmk_magic_to_port(const xmk *k, uint32_t magic, uint32_t *port, uint32_t *sy
 }
 
 /* Puts a copy of the bytes at the end of a port's queue and tells the owner. */
-static int enqueue(xmk *k, xmk_port *to, int type, uint32_t sender, int32_t reason,
-                   const uint8_t *data, uint32_t length)
+static int enqueue(xmk *k, uint32_t from_task, xmk_port *to, int type, uint32_t sender,
+                   int32_t reason, const uint8_t *data, uint32_t length)
 {
     xmk_msg *m = (xmk_msg *)calloc(1, sizeof *m);
     if (!m)
@@ -302,6 +357,20 @@ static int enqueue(xmk *k, xmk_port *to, int type, uint32_t sender, int32_t reas
     }
     to->tail = m;
     to->queued++;
+    /* A message to a named port of another program is a request to a service: the sender
+     * is owed what that program does with it. A message to a plain port is a delivery (an
+     * answer, a broadcast); the program that gets it is not held to anything, because it
+     * may wait on something else (its keyboard) before it receives again. When the
+     * table is full the message is not tracked (a poll of the sender may then come
+     * early). */
+    if (from_task != to->task && to->name[0] && k->flow_count < XMK_MAX_FLOWS)
+    {
+        xmk_flow *f = &k->flows[k->flow_count++];
+        f->from = from_task;
+        f->to = to->task;
+        f->msg = m;
+        f->taken = 0;
+    }
     if (k->on_arrival)
     {
         k->on_arrival(k->context, to->task, (uint32_t)(to - k->ports));
@@ -336,11 +405,11 @@ int xmk_send(xmk *k, uint32_t task, uint32_t from_port, uint32_t magic, const ui
         };
         if (secure)
         {
-            return enqueue(k, from, XM_TYPE_RETURN, magic, RAW_PORT_CLOSED, data, length);
+            return enqueue(k, task, from, XM_TYPE_RETURN, magic, RAW_PORT_CLOSED, data, length);
         }
         return XM_OK;
     }
-    return enqueue(k, to, XM_TYPE_NORMAL, from->magic, 0, data, length);
+    return enqueue(k, task, to, XM_TYPE_NORMAL, from->magic, 0, data, length);
 }
 
 /* ---- XROUT: the letter --------------------------------------------------------------- */
@@ -406,7 +475,7 @@ static int return_letter(xmk *k, xmk_port *from, const uint8_t *data, uint32_t l
     {
         copy[1] = (uint8_t)error;
     }
-    st = enqueue(k, from, XM_TYPE_ROUTED, 0u, 0, copy, length);
+    st = enqueue(k, from->task, from, XM_TYPE_ROUTED, 0u, 0, copy, length);
     free(copy);
     return st;
 }
@@ -485,21 +554,33 @@ int xmk_route(xmk *k, uint32_t task, uint32_t from_port, const uint8_t *data, ui
         }
         to->seats_free--;
     }
-    return enqueue(k, to, XM_TYPE_ROUTED, from->magic, 0, data, length);
+    return enqueue(k, task, to, XM_TYPE_ROUTED, from->magic, 0, data, length);
 }
 
 int xmk_receive(xmk *k, uint32_t task, uint32_t port, xmk_msg **message)
 {
     xmk_port *p = port_of(k, port);
     xmk_msg *m;
+    uint32_t i;
     if (!p || p->task != task)
     {
         return XM_ILLEGAL_PORT;
     }
+    /* The program is back at a receive: it has finished with every message it took
+     * before, answered or not. */
+    flows_clear(k, task, FLOW_RECEIVER, 1);
     m = p->head;
     if (!m)
     {
         return XM_NOT_TERMINATED;
+    }
+    for (i = 0; i < k->flow_count; i++)
+    {
+        if (k->flows[i].msg == m)
+        {
+            k->flows[i].taken = 1;
+            break;
+        }
     }
     p->head = m->next;
     if (!p->head)
@@ -548,6 +629,27 @@ uint32_t xmk_ports_open(const xmk *k)
     for (i = XMK_FIRST_PORT; i < XMK_MAX_PORTS; i++)
     {
         n += k->ports[i].used ? 1u : 0u;
+    }
+    return n;
+}
+
+/* ---- what a program is still owed ------------------------------------------------------ */
+
+void xmk_task_waits(xmk *k, uint32_t task)
+{
+    flows_clear(k, task, FLOW_RECEIVER, 0);
+}
+
+uint32_t xmk_owed_by(const xmk *k, uint32_t task, uint32_t *to, uint32_t max)
+{
+    uint32_t n = 0;
+    uint32_t i;
+    for (i = 0; i < k->flow_count && n < max; i++)
+    {
+        if (k->flows[i].from == task)
+        {
+            to[n++] = k->flows[i].to;
+        }
     }
     return n;
 }

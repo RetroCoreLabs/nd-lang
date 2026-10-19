@@ -694,12 +694,154 @@ static void test_xmp(void)
     server = NULL;
 }
 
+/* ---- an empty poll after a request (BUGS.md H20) ---------------------------------------- */
+
+/* The kernel keeps who is owed what: a message to a named port is a request, one to a plain
+ * port is a delivery. */
+static void test_owed(void)
+{
+    xmk *k = xmk_new(100u, NULL, NULL);
+    uint32_t ps;
+    uint32_t ms;
+    uint32_t pc;
+    uint32_t mc;
+    uint32_t to[4];
+    xmk_msg *m = NULL;
+    uint8_t data[2] = {1, 2};
+
+    CHECK(xmk_open_port(k, 1u, XW_PORT_NAMED, "SERVICE", 7u, 0u, 1, &ps, &ms) == XM_OK);
+    CHECK(xmk_open_port(k, 2u, XW_PORT_PLAIN, NULL, 0u, 0u, 0, &pc, &mc) == XM_OK);
+    CHECK(xmk_owed_by(k, 2u, to, 4u) == 0u);
+
+    /* a request: owed while queued, while taken, and until the service receives again */
+    CHECK(xmk_send(k, 2u, pc, ms, data, 2u, 0) == XM_OK);
+    CHECK(xmk_owed_by(k, 2u, to, 4u) == 1u && to[0] == 1u);
+    CHECK(xmk_receive(k, 1u, ps, &m) == XM_OK);
+    xmk_msg_free(m);
+    CHECK(xmk_owed_by(k, 2u, to, 4u) == 1u);
+    CHECK(xmk_send(k, 1u, ps, mc, data, 2u, 0) == XM_OK); /* the answer          */
+    CHECK(xmk_owed_by(k, 1u, to, 4u) == 0u);              /* a delivery, not owed */
+    CHECK(xmk_receive(k, 1u, ps, &m) == XM_NOT_TERMINATED);
+    CHECK(xmk_owed_by(k, 2u, to, 4u) == 0u);
+
+    /* a request the service never takes: a service that waits is done with it */
+    CHECK(xmk_send(k, 2u, pc, ms, data, 2u, 0) == XM_OK);
+    CHECK(xmk_owed_by(k, 2u, to, 4u) == 1u);
+    xmk_task_waits(k, 1u);
+    CHECK(xmk_owed_by(k, 2u, to, 4u) == 0u);
+
+    /* a service that goes */
+    CHECK(xmk_send(k, 2u, pc, ms, data, 2u, 0) == XM_OK);
+    CHECK(xmk_owed_by(k, 2u, to, 4u) == 1u);
+    xmk_task_gone(k, 1u);
+    CHECK(xmk_owed_by(k, 2u, to, 4u) == 0u);
+    xmk_free(k);
+}
+
+static xcl *hold_service;
+static uint32_t hold_service_port;
+static uint32_t hold_client_magic;
+static int hold_stage;
+static int hold_answers;
+
+/* The client's poll is held; each pass the service does one more step: take the request,
+ * then answer it (or only come back to a receive). */
+static void hold_pump(void *context)
+{
+    xcl_message msg;
+    static const uint8_t bytes[2] = {'o', 'k'};
+    (void)context;
+    xsrv_step(server, 20);
+    memset(&msg, 0, sizeof msg);
+    if (hold_stage == 0)
+    {
+        hold_stage = 1;
+        if (xcl_receive(hold_service, hold_service_port, 0u, &msg) == XM_OK)
+        {
+            free(msg.data);
+        }
+    }
+    else if (hold_stage == 1)
+    {
+        hold_stage = 2;
+        if (hold_answers)
+        {
+            xcl_send(hold_service, hold_service_port, hold_client_magic, 0u, bytes, 2u);
+        }
+        else
+        {
+            xcl_receive(hold_service, hold_service_port, 0u, &msg); /* empty: back at a receive */
+        }
+    }
+}
+
+static void test_hold_one(int answers)
+{
+    xcl *c;
+    uint32_t pc;
+    uint32_t mc;
+    uint32_t pv;
+    uint32_t mv;
+    xcl_message msg;
+    uint8_t letter[128];
+    uint32_t n;
+    int st;
+
+    server = xsrv_new(100u, 0u);
+    c = xcl_connect(xsrv_tcp_port(server));
+    hold_service = xcl_connect(xsrv_tcp_port(server));
+    xcl_set_pump(c, pump, NULL);
+    xcl_set_pump(hold_service, pump, NULL);
+    CHECK(xcl_open(hold_service, XW_PORT_NAMED, "*CHAT", 5u, 0u, 1, &pv, &mv) == XM_OK);
+    CHECK(xcl_open(c, XW_PORT_PLAIN, NULL, 0u, 0u, 0, &pc, &mc) == XM_OK);
+    hold_service_port = pv;
+    hold_client_magic = mc;
+    hold_stage = 0;
+    hold_answers = answers;
+    n = make_letter(letter, "*CHAT", NULL, "ask");
+    CHECK(xcl_route(c, pc, 0u, letter, n) == XM_OK);
+
+    /* the poll comes before the service has run: it is not answered "empty" */
+    xcl_set_pump(c, hold_pump, NULL);
+    memset(&msg, 0, sizeof msg);
+    st = xcl_receive(c, pc, 0u, &msg);
+    if (answers)
+    {
+        CHECK(st == XM_OK && msg.length == 2u);
+        free(msg.data);
+    }
+    else
+    {
+        CHECK(st == XM_NOT_TERMINATED);
+    }
+    CHECK(hold_stage == 2); /* the service got to run first */
+
+    /* the service is back at a receive: nothing is owed, an empty poll is answered at once */
+    hold_stage = 99;
+    xcl_set_pump(c, pump, NULL);
+    xcl_receive(hold_service, hold_service_port, 0u, &msg);
+    CHECK(xcl_receive(c, pc, 0u, &msg) == XM_NOT_TERMINATED);
+
+    xcl_close(hold_service);
+    xcl_close(c);
+    xsrv_free(server);
+    server = NULL;
+}
+
+static void test_hold(void)
+{
+    test_hold_one(1);
+    test_hold_one(0);
+}
+
 int main(void)
 {
     planc_start();
     test_kernel();
+    test_owed();
     test_wire();
     test_wait();
+    test_hold();
     test_xmp();
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;
