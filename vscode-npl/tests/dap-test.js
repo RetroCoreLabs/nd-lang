@@ -70,7 +70,9 @@ class Client {
                 if (split < 0) break;
                 const n = Number(/Content-Length: (\d+)/i.exec(this.buf.slice(0, split).toString())[1]);
                 if (this.buf.length < split + 4 + n) break;
-                this.msgs.push(JSON.parse(this.buf.slice(split + 4, split + 4 + n).toString('utf8')));
+                const m = JSON.parse(this.buf.slice(split + 4, split + 4 + n).toString('utf8'));
+                if (process.env.DAP_TRACE) console.log('<< ' + JSON.stringify(m).slice(0, 300));
+                this.msgs.push(m);
                 this.buf = this.buf.slice(split + 4 + n);
                 if (this.wake) this.wake();
             }
@@ -79,6 +81,7 @@ class Client {
     send(command, args) {
         const seq = this.seq++;
         const b = Buffer.from(JSON.stringify({ seq, type: 'request', command, arguments: args || {} }), 'utf8');
+        if (process.env.DAP_TRACE) console.log('>> ' + command + ' ' + JSON.stringify(args || {}));
         this.socket.write(Buffer.concat([Buffer.from('Content-Length: ' + b.length + '\r\n\r\n'), b]));
         return seq;
     }
@@ -90,6 +93,11 @@ class Client {
             if (Date.now() > end) throw new Error('no ' + what);
             await new Promise((resolve) => { this.wake = resolve; setTimeout(resolve, 50); });
         }
+    }
+    // throw away the stop events that are already there or come within a short time (a repeated entry stop)
+    async drainStops() {
+        await new Promise((r) => setTimeout(r, 400));
+        this.msgs = this.msgs.filter((m) => !(m.type === 'event' && m.event === 'stopped'));
     }
     async request(command, args) {
         const seq = this.send(command, args);
@@ -123,6 +131,7 @@ async function main() {
     await c.until((m) => m.type === 'response' && m.request_seq === launch, 'launch response');
     const stop = await c.until((m) => m.type === 'event' && m.event === 'stopped', 'stop at the entry');
     check(stop.body.reason === 'entry' || stop.body.reason === 'breakpoint' || stop.body.reason === 'step', 'stopped for reason ' + stop.body.reason);
+    await c.drainStops(); // nd100x sends the entry stop more than once
     const stack = await c.request('stackTrace', { threadId: stop.body.threadId || 1 });
     const frame = stack.body.stackFrames[0];
     check(frame && frame.source && /ex\.npl$/.test(frame.source.path || frame.source.name || ''), 'the frame is not in ex.npl: ' + JSON.stringify(frame));
@@ -140,6 +149,25 @@ async function main() {
         const vars = await c.request('variables', { variablesReference: regs.variablesReference });
         const a = vars.body.variables.find((v) => v.name === 'A');
         check(a !== undefined && Number(a.value) === 1, 'A should be 1 at the first stop on line 4, is ' + (a && a.value));
+    }
+    // single steps: from the breakpoint on line 4 (A=1, A<5 so GO L1) the next line is 3, then 4 again with A=2
+    const regA = async (frameId) => {
+        const sc = await c.request('scopes', { frameId });
+        const rs = sc.body.scopes.find((s) => /regist/i.test(s.name));
+        const vs = rs ? await c.request('variables', { variablesReference: rs.variablesReference }) : { body: { variables: [] } };
+        const v = vs.body.variables.find((x) => x.name === 'A');
+        return v ? Number(v.value) : undefined;
+    };
+    for (const [command, line, a] of [['next', 3, 1], ['next', 4, 2], ['stepIn', 3, 2], ['next', 4, 3]]) {
+        const r = await c.request(command, { threadId: hit.body.threadId || 1 });
+        check(r.success, command + ' failed: ' + JSON.stringify(r));
+        const st = await c.until((m) => m.type === 'event' && m.event === 'stopped', 'stop after ' + command);
+        check(st.body.reason === 'step', command + ' stopped for reason ' + st.body.reason + ', expected step');
+        const sk = await c.request('stackTrace', { threadId: st.body.threadId || 1 });
+        const f = sk.body.stackFrames[0];
+        check(f.line === line, command + ' stopped on NPL line ' + f.line + ', expected ' + line);
+        const av = await regA(f.id);
+        check(av === a, 'after ' + command + ' on line ' + line + ' A should be ' + a + ', is ' + av);
     }
     await c.request('disconnect', {});
     c.socket.destroy();

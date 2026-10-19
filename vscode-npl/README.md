@@ -76,11 +76,13 @@ the one inside nd100x (libdap). Attributes of the launch configuration: `program
 (false: do not compile and assemble first), `port`.
 
 Needs an nd100x built **with the debugger** and with the map fixes of the nd100x branches `dap-map-only-source` and
-`dap-disasm-source-line` (frames named by file and line for a program that has no C debug information; waiting for review there). The
-Windows build of nd100x has no debugger, so this works on Linux and in WSL (VS Code Remote - WSL): a source map names the file with the path
-`npl` was given, and the debugger reads it back, so one system must see all the paths. Set `npl.tools.nd100x` to that program.
+`dap-disasm-source-line` (frames named by file and line for a program that has no C debug information; waiting for review there), and with
+the line-step fix of the nd100x branch `dap-line-step` (next and step in stay on the line until it ends; before it, one NPL line stopped
+three times and a jump such as `IF A<5 GO L1` ran on to the next breakpoint). The session test has only been run on Linux (WSL); the
+Windows builds of nd100x list `-d` in `--help` but have not been tried with it. A source map names the file with the path `npl` was given, and
+the debugger reads it back, so one system must see all the paths. Set `npl.tools.nd100x` to that program.
 `tests/dap-test.js` runs a whole session without VS Code (initialize, launch, stop at the entry on NPL line 2, a breakpoint on line 4,
-the registers).
+the registers, four single steps with the line and A checked at each).
 
 ## FAQ: errors and debugging
 
@@ -98,8 +100,8 @@ model, and they say "language model unavailable" when that VS Code has none. Use
 (NPL002; not offered for a jump target, a called routine or an array use) and remove an ELSE, FI or OD that closes nothing (NPL010; only when it is alone on its line). Press
 `Ctrl+.` on the error to open the menu.
 
-**F5 does nothing, or says it cannot connect.** Debugging needs an nd100x built with the debugger, and that is Linux or WSL (see "Debugging in nd100x" above); the
-Windows build of nd100x has no debugger. Set `npl.tools.nd100x` to that program.
+**F5 does nothing, or says it cannot connect.** Debugging needs an nd100x built with the debugger and with the branches named in "Debugging in nd100x" above
+(`nd100x --help` must list `-d`). Set `npl.tools.nd100x` to that program.
 
 **The breakpoint is grey or never hit.** The line table (`NAME.srcmap`) comes from `mac -S`; only lines that produce words can stop. A line with only a declaration or
 a comment makes no code, so move the breakpoint to a statement.
