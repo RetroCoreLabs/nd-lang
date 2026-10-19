@@ -657,10 +657,102 @@ static void test_manual(void)
     CHECK(planc_f_abs(0x40400000u) == 0x40400000u);
 }
 
+/* ---- #UTRE -------------------------------------------------------------------------------- */
+
+static char seen[4096];
+static size_t nseen;
+static uint32_t area;
+
+static void catch_byte(uint8_t byte)
+{
+    if (nseen + 1 < sizeof seen)
+    {
+        seen[nseen++] = (char)byte;
+    }
+    seen[nseen] = 0;
+}
+
+/* OUTPUT(1, format, value) of a REAL: the caller's frame as the compiled code leaves it. The
+ * REAL is stored as four bytes at R.44B; the word behind it is `behind`. */
+static const char *out_real(const char *format, uint32_t word, uint32_t behind)
+{
+    uint32_t rr = area + 256u;
+    uint32_t f = area + 600u;
+    size_t len = strlen(format);
+    planc_st4(area + 8u, rr);
+    planc_load(f, (const uint8_t *)format, (uint32_t)len);
+    planc_st1(f + (uint32_t)len, 0u);
+    planc_st4(rr + 20u, 1u);
+    planc_st4(rr + 24u, f);
+    planc_st4(rr + 28u, 0u);
+    planc_st4(rr + 32u, (uint32_t)len - 1u);
+    planc_st4(rr + 36u, word);
+    planc_st4(rr + 40u, behind);
+    nseen = 0;
+    seen[0] = 0;
+    planc_k = 0;
+    planc_utre(area);
+    planc_terminal_flush();
+    return seen;
+}
+
+/* A float word of a short decimal number worked out with the runtime's own arithmetic: a / b. */
+static uint32_t ratio(int32_t a, int32_t b)
+{
+    return planc_f_div(planc_f_from_int(4, (uint32_t)a), planc_f_from_int(4, (uint32_t)b));
+}
+
+static int says(const char *format, uint32_t word, const char *want)
+{
+    const char *got = out_real(format, word, 0u);
+    if (strcmp(got, want) != 0)
+    {
+        printf("  %s of %08X: got \"%s\", the real library prints \"%s\"\n", format,
+               (unsigned)word, got, want);
+    }
+    return strcmp(got, want) == 0;
+}
+
+/*
+ * What the real PLANC program printed (tests/oracle/real RL12, tests/tutorial/ch17 T1701,
+ * T1702, T1703, T1704, T1706, T1707): the values are made here with the same operations the
+ * program used, from whole numbers, so that the bits are those of the real run.
+ */
+static void test_output(void)
+{
+    uint32_t x = ratio(12345, 10); /* T1702: n CONVERT REAL / ten */
+    CHECK(says("F8.3", ratio(7, 2), "   3.500"));       /* RL12, T1701 a / b */
+    CHECK(says("F8.3", planc_f_from_int(4, 7), "   7.000"));
+    CHECK(says("E14.6", planc_f_from_int(4, 9), "  9.000000E+00")); /* RL12 */
+    CHECK(says("F10.2", planc_f_from_int(4, (uint32_t)-7), "     -7.00"));
+    CHECK(says("F6.2", 0u, "  0.00"));
+    CHECK(says("F4.1", planc_f_from_int(4, 7), " 7.0"));
+    CHECK(says("F10.2", x, "   1234.50")); /* T1702 */
+    CHECK(says("F10.0", x, "     1234."));
+    CHECK(says("F6.3", x, " *****"));
+    CHECK(says("E14.6", x, "  1.234500E+03"));
+    CHECK(says("E10.2", x, "  1.23E+03"));
+    CHECK(says("F10.2", planc_f_neg(x), "  -1234.50"));
+    CHECK(says("E14.6", planc_f_neg(x), " -1.234500E+03"));
+    CHECK(says("F6.2", ratio(3, 2), "  1.50")); /* T1703 */
+    CHECK(says("F6.2", ratio(-3, 2), " -1.50"));
+    CHECK(says("F6.2", ratio(5, 2), "  2.50"));
+    CHECK(says("F6.2", planc_f_from_int(4, 6), "  6.00"));
+    CHECK(says("F22.18", ratio(1, 3), "  0.333333313465118408")); /* T1704 */
+    CHECK(says("E22.14", ratio(1, 3), "  3.33333313465118E-01"));
+    CHECK(says("F8.3", planc_f_div(planc_f_from_int(4, 1), 0u), " *******")); /* T1706 */
+    CHECK(says("F22.18", planc_f_mul(ratio(1, 3), planc_f_from_int(4, 3)), "  1.000000000000000003")); /* T1704 */
+    CHECK(says("F8.3", ratio(3, 2), "   1.500")); /* T1707 */
+    CHECK(says("F8.3", ratio(5, 2), "   2.500"));
+}
+
 int main(void)
 {
     planc_start();
+    planc_terminal_sink(catch_byte);
+    area = planc_place(8192u);
     test_manual();
+    test_output();
     test_measured_rows();
     test_conversions();
     test_against_reference();

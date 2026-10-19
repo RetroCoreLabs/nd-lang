@@ -189,8 +189,9 @@ static parameters fetch(uint32_t pb)
  * Because of the byte past the text, WHERE A FORMAT TEXT LIES in the data matters: see
  * module_size in src/be-c/emit_c.c for where the host's layout is not the ND-500's.
  */
-static uint32_t getno(const parameters *p, uint32_t idx)
+static uint32_t getno_adv(const parameters *p, uint32_t *at)
 {
+    uint32_t idx = *at;
     uint32_t acc = 0;
     uint32_t limit = (p->fmt_hi - p->fmt_lo + 1u) + 1u;
     for (;;)
@@ -207,7 +208,13 @@ static uint32_t getno(const parameters *p, uint32_t idx)
         acc = (acc + (planc_ld1(p->fmt + idx) & 0x0Fu)) * 10u;
         idx++;
     }
+    *at = idx; /* the real routine leaves the index it stopped at in its frame; #UTRE reads it */
     return planc_div(4, acc, 10u);
+}
+
+static uint32_t getno(const parameters *p, uint32_t idx)
+{
+    return getno_adv(p, &idx);
 }
 
 /*
@@ -222,7 +229,7 @@ static uint32_t getno(const parameters *p, uint32_t idx)
  * 123456789 is " *******", 'I2' of -15 is " *" (probe HSF01, HM 2); 'I4' of 12345
  * prints " ***" and OUTPUT returns -4 (tutorial program ch04/T0405).
  */
-static uint32_t star_field(uint32_t dev, uint32_t width)
+uint32_t planc_star_field(uint32_t dev, uint32_t width)
 {
     uint32_t n = width - 1u;
     uint32_t count = 0;
@@ -254,7 +261,7 @@ static uint32_t spasi(uint32_t dev, uint32_t width, uint32_t sign, uint32_t digi
     uint32_t i;
     if (planc_s4(need) > planc_s4(width))
     {
-        return 0u - star_field(dev, width);
+        return 0u - planc_star_field(dev, width);
     }
     for (i = need; planc_s4(i) < planc_s4(width); i++)
     {
@@ -565,6 +572,36 @@ void planc_utbo(uint32_t pb)
     }
     planc_outbt(p.dev, planc_ld4(p.at) != 0u ? 'T' : 'F');
     ret(count + 1u);
+}
+
+/*
+ * #UTRE - OUTPUT(device, format, REAL). LIB #UTRE; RM chapter 9, 'Fw.d', 'Ew.d', 'Dw.d'.
+ * Read from its machine code in the domain of probe RL12 (program segment 0656 to 0C50,
+ * the tables in the data segment at 0658 to 0900): the routine reads the REAL as a DOUBLE
+ * - the caller stored only the four bytes of the float word at R.44B, and the routine
+ * moves eight (D MOVE B.44B,R.44B), so the second word is whatever the stack held behind.
+ * Here that word is the host memory behind the value. The work is in planc_real_out.c.
+ *      width = the number after the letter (#GETNO), decimals = the number after the next
+ *      character
+ */
+void planc_utre(uint32_t pb)
+{
+    parameters p = fetch(pb);
+    uint32_t hi = planc_ld4(p.at);
+    uint32_t lo = planc_ld4(p.at + 4u);
+    uint32_t letter = planc_ld1(p.fmt + p.fmt_lo);
+    uint32_t at = p.fmt_lo + 1u;
+    uint32_t width = getno_adv(&p, &at);
+    uint32_t decimals;
+    uint32_t count = 0u;
+    at++;
+    decimals = getno_adv(&p, &at);
+    if (!planc_real_out(p.dev, letter, width, decimals, hi, lo, &count))
+    {
+        planc_k = 1; /* IF K RET: the routine leaves at once with the flag set */
+        return;
+    }
+    ret(count);
 }
 
 /* ---- INPUT ---------------------------------------------------------------------------

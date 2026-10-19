@@ -553,8 +553,26 @@ uint32_t planc_f_from_int(int size, uint32_t v);
  * value cut to `size` bytes with the rest zero. */
 uint32_t planc_f_to_int(int size, uint32_t f);
 
-/** @brief #UTRE: OUTPUT of a REAL (planc_real_out.c). @param pb the frame of the caller. */
+/** @brief #UTRE: OUTPUT of a REAL. @param pb the frame of the caller. */
 void planc_utre(uint32_t pb);
+
+/**
+ * @brief The field of a value that does not fit: one blank and width - 1 asterisks (LIB
+ * #ERROR, planc_io.c). @param dev the device. @param width the field width.
+ * @return the number of characters written.
+ */
+uint32_t planc_star_field(uint32_t dev, uint32_t width);
+
+/**
+ * @brief The body of #UTRE (planc_real_out.c): writes a double, given as the two words the
+ * routine reads, in the format letter F, E or D.
+ * @param dev the device. @param letter the format letter. @param width the width after it.
+ * @param decimals the number after the point. @param hi the high word of the double (the
+ * REAL). @param lo the low word. @param count gets the number of characters written.
+ * @return 0 when the routine leaves with K set, else 1.
+ */
+int planc_real_out(uint32_t dev, uint32_t letter, uint32_t width, uint32_t decimals, uint32_t hi,
+                   uint32_t lo, uint32_t *count);
 
 /* For the runtime itself and its tests. */
 
