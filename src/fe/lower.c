@@ -29,6 +29,7 @@
  */
 #include "fe_internal.h"
 #include "planc_lower.h"
+#include "realnum.h"
 
 #include <inttypes.h>
 #include <stdio.h>
@@ -438,12 +439,9 @@ typedef struct
  * with a negative bound is widened by sign (CP 4.4, probe GEN31).
  * REAL and REAL8 are not here ON PURPOSE: a path that treats a 4-byte value as an integer
  * must not take a REAL, so it is refused as "this kind of data-element". The few places
- * that are built for a 32-bit REAL ask real_type() below. The real PLANC-500 G under
- * nd500x makes wrong REAL constants (1.5 and 2.5 give the same bytes, 1.0 =: r stores
- * zero; probes LEX46, GEN01), so there is no oracle to check a literal against (BUGS.md
- * B3). REAL literals are kept as text by the front end; no back end converts them. Do
- * not add a case that routes them through a host double: the ND real formats are not
- * the host's. */
+ * that are built for a 32-bit REAL ask real_type() below. A REAL literal is worked out
+ * by src/fe/realnum.c in the real compiler's own steps (BUGS.md B3, third slice). Do not
+ * route one through a host double: the ND real formats are not the host's. */
 static int scalar_of(const lowerer *lw, const fe_type *t, scalar *s)
 {
     /* the sizes of the machine compiled for: the row of the table in layout.inc. A size
@@ -511,8 +509,8 @@ static int scalar_of(const lowerer *lw, const fe_type *t, scalar *s)
  * a module-level data-element, + - * / and unary minus, ABS, the six relations, a store of
  * one REAL into another, and CONVERT between INTEGER and REAL. The ND-500 layout only: the
  * ND-100 has its own REAL (PLANC-100 F, not measured here) and the host back end refuses
- * the unit (ir_unit.uses_real). REAL8 and every REAL literal stay refused: the real
- * compiler run under nd500x makes wrong values for a REAL literal (BUGS.md B3).
+ * the unit (ir_unit.uses_real). REAL8 stays refused (it needs the D registers, BUGS.md B3);
+ * a 32-bit REAL literal and the start value of a REAL are built (new_real_const).
  */
 static int real_type(const lowerer *lw, const fe_type *t)
 {
@@ -526,6 +524,71 @@ static ir_expr *new_real(lowerer *lw, ir_expr_kind kind)
     e->real = 1;
     lw->unit->uses_real = 1;
     return e;
+}
+
+/*
+ * A 32-BIT REAL LITERAL (BUGS.md B3, third slice; docs/measurements/real-literals-2026-10-19.md)
+ *
+ * Rule: IRX_CONST with `real` set. `hi` 0: `value` is a WHOLE number from -32767 to 32767
+ *   (zero included) and the instruction gets it as an integer operand, which the machine
+ *   turns into a float (manual ND-05.009.4, table 13). `hi` 1: `value` is the float word and
+ *   the instruction gets the 4-byte constant. The choice is taken on the word AFTER the
+ *   literal was cut to 32 bits, so 1.0000001 is the integer 1.
+ * Evidence: RL14 to RL18, RL24 (the real operand forms); the word is made by src/fe/realnum.c.
+ */
+static ir_expr *new_real_const(lowerer *lw, uint32_t word)
+{
+    ir_expr *e = new_real(lw, IRX_CONST);
+    int32_t v;
+
+    if (nd_float_whole(word, &v))
+    {
+        e->value = v;
+        e->hi = 0;
+    }
+    else
+    {
+        e->value = (int32_t)word;
+        e->hi = 1;
+    }
+    return e;
+}
+
+/* The float word a REAL constant stands for. */
+static uint32_t real_const_word(const ir_expr *e)
+{
+    return e->hi ? (uint32_t)e->value : nd_float_from_int(e->value);
+}
+
+/* The literal of a node, cut to the float word. Returns 0 for a text the routine cannot read. */
+static int real_literal_word(lowerer *lw, const fe_node *n, uint32_t *word)
+{
+    nd_double d;
+
+    if (!nd_double_from_text(&d, lw->res->tokens[n->tok].text))
+    {
+        return 0;
+    }
+    *word = nd_float_cut(&d);
+    return 1;
+}
+
+/* A REAL literal as a value (lower_expr). The ND-100 has its own REAL: not measured. */
+static ir_expr *lower_real_literal(lowerer *lw, const fe_node *n)
+{
+    uint32_t word;
+
+    if (lw->res->opt.data_layout == 100)
+    {
+        refuse(lw, n, "a REAL literal on the ND-100");
+        return NULL;
+    }
+    if (!real_literal_word(lw, n, &word))
+    {
+        refuse(lw, n, "a REAL literal");
+        return NULL;
+    }
+    return new_real_const(lw, word);
 }
 
 /*
@@ -2152,6 +2215,12 @@ static ir_expr *relation(lowerer *lw, const fe_node *n)
         if (!a->real || !b->real)
         {
             refuse(lw, n, "REAL compared with a number that is not REAL");
+            return NULL;
+        }
+        if (a->kind == IRX_CONST && b->kind == IRX_CONST)
+        {
+            /* PLANC-500 G works a relation of two literals out itself (not measured) */
+            refuse(lw, n, "a relation between two REAL literals");
             return NULL;
         }
         e->a = a;
@@ -5358,6 +5427,11 @@ static ir_expr *lower_unary_value(lowerer *lw, const fe_node *n)
         {
             return NULL;
         }
+        if (e->real && e->kind == IRX_CONST)
+        {
+            /* the minus of a literal: the sign of the word flips (probes RL14, RL17) */
+            return new_real_const(lw, nd_float_neg(real_const_word(e)));
+        }
         if (e->real)
         {
             ir_expr *rneg = new_real(lw, IRX_NEG); /* F1 NEG (BUGS.md B3) */
@@ -5460,6 +5534,13 @@ static ir_expr *lower_binary_value(lowerer *lw, const fe_node *n)
         if (!a->real || !b->real || k == IRX_POW)
         {
             refuse(lw, n, k == IRX_POW ? "** on a REAL" : "REAL beside a number that is not REAL");
+            return NULL;
+        }
+        if (a->kind == IRX_CONST && b->kind == IRX_CONST)
+        {
+            /* The real compiler folds "0.1 + 0.2" and "(1.5 + 2.5) * 2.0" into one constant
+             * (probe RL22: F MOVE 8B). In which arithmetic is not measured. */
+            refuse(lw, n, "arithmetic on two REAL literals");
             return NULL;
         }
         e = new_real(lw, k);
@@ -5567,6 +5648,8 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
         return new_const(lw, (int32_t)n->ivalue);
     case N_CHAR:
         return new_const(lw, (int32_t)n->ivalue);
+    case N_REAL:
+        return lower_real_literal(lw, n);
     case N_NIL:
         return new_const(lw, 0); /* four zero bytes (CP 1.1) */
     case N_BOOL:
@@ -9893,6 +9976,67 @@ static void init_record_image(lowerer *lw, const fe_sym *y, const ir_var *v, con
     }
 }
 
+/*
+ * THE START VALUE OF A 32-BIT REAL (BUGS.md B3, third slice)
+ *
+ * Rule: the image is the 4-byte float word, ALWAYS - also for 2.0, 1E3, -7.0 and 0.0 (zero
+ *   bytes). The word is the double ROUNDED to nearest, ties to even (realnum.c,
+ *   nd_float_round), where a literal in code is cut: 3.14159 is 0x40A487E8 here and
+ *   0x40A487E7 in a statement.
+ * Evidence: RL20, RL25, RL27 (the DATA words of the real object; 58 values, in
+ *   tests/unit/test_realnum.c). The minus of a start value flips the sign of the rounded
+ *   word. A list gives the elements of a REAL ARRAY one by one.
+ * Limit: a nested list (two dimensions) and a record component are not measured.
+ */
+static int real_start_word(lowerer *lw, const fe_node *k, uint32_t *word)
+{
+    int neg = 0;
+    nd_double d;
+
+    if (k->kind == N_UNARY && k->op == PLANC_OP_MINUS && k->nkids == 1)
+    {
+        neg = 1;
+        k = k->kids[0];
+    }
+    if (k->kind != N_REAL || !nd_double_from_text(&d, lw->res->tokens[k->tok].text))
+    {
+        return 0;
+    }
+    *word = nd_float_round(&d);
+    if (neg)
+    {
+        *word = nd_float_neg(*word);
+    }
+    return 1;
+}
+
+static int fill_real_init(lowerer *lw, const fe_node *init, uint8_t *image, uint32_t size)
+{
+    uint32_t w;
+    uint32_t i;
+    uint32_t pos = 0;
+
+    if (init->kind == N_LIST)
+    {
+        for (i = 0; i < init->nkids; i++)
+        {
+            if (!init->kids[i] || pos + 4 > size || !real_start_word(lw, init->kids[i], &w))
+            {
+                return 0;
+            }
+            put_be(image + pos, 4, w);
+            pos += 4;
+        }
+        return 1;
+    }
+    if (size < 4 || !real_start_word(lw, init, &w))
+    {
+        return 0;
+    }
+    put_be(image, 4, w);
+    return 1;
+}
+
 /* The image of the start value of a data-element. */
 static void lower_start_value(lowerer *lw, const fe_sym *y, ir_var *v, const fe_node *init)
 {
@@ -9920,6 +10064,13 @@ static void lower_start_value(lowerer *lw, const fe_sym *y, ir_var *v, const fe_
     { /* src/fe/packed.inc */
         if (!packed_bits_init(init, image, v->size, v->count, v->lower,
                               fe_layout(lw->res->opt.data_layout)->unit))
+        {
+            refuse(lw, init, "this kind of start value");
+        }
+    }
+    else if (real_type(lw, array_element(y->type)))
+    {
+        if (!fill_real_init(lw, init, image, v->size))
         {
             refuse(lw, init, "this kind of start value");
         }

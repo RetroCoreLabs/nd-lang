@@ -93,4 +93,51 @@ The decision is taken on the 32-bit word AFTER the cut:
 For REAL8 (D) the same integer forms, and the non-whole values are the 8-byte pair high word
 then low word (`D MOVE 10030000000B'0B,`).
 
-## 5. What is built (see the sections below, added when each step is done)
+## 5. In place, and with a literal on the left
+
+`s + 1.0 =: s` is `F ADD2 s,1B` and `s - 1.0 =: s` is `F SUB2 s,1B`; there is no `F INCR` or
+`F DECR` for a literal 1 (for an INTEGER the compiler writes `W INCR`). `s * 3.0`, `s / 2.0`,
+`s + 0.0`, `s * 1.0`, `s / 1.0` are `F MUL2`, `F DIV2`, `F ADD2` with the integer operand. `1.0
++ s =: s` is not in place: `F1 := s; F1 + 1B; F1 =: s`. `RL29`.
+
+## 6. What the real compiler does that is not built
+
+- Arithmetic between two literals is worked out by the compiler (`0.1 + 0.2` is the constant
+  0.3, `(1.5 + 2.5) * 2.0` is `F MOVE 10B`, `7.0 / 2.0` is 3.5; `RL28`), but `1.5 < 2.5` is
+  `F COMP2 +10030000000B,+10044000000B` (both operands as constants). In which arithmetic it
+  folds is not measured. Ours refuses these by name (`arithmetic on two REAL literals`).
+- A START VALUE inside a routine is `INITIAL VALUE ILLEGAL HERE` (`RL26`); ours says the same.
+- REAL8: `D MOVE` with the integer operand forms, else an 8-byte constant (`RL15`, `RL19`);
+  the start value is the two words of the double (`RL21`, `RL27`). `nd500-as` writes an 8-byte
+  constant only from decimal text through the host double, so the low word differs from the
+  real one (`3.14159`: `B8` against the real `B9`). REAL8 arithmetic needs D1 to D4 (`RD01`).
+  Not built.
+
+## 7. Built, with the probes
+
+| What | Probes (byte for byte, also the real domain) |
+|---|---|
+| a REAL literal in code: the cut word, the operand form, `F STZ`, the minus | `RL14`, `RL16`, `RL17`, `RL18`, `RL24` |
+| literals as operands of `+ - * /`, relations, arguments, array elements | `RL22` |
+| in place with a literal | `RL29` |
+| start values of REAL and REAL ARRAY (rounded) | `RL20`, `RL25` |
+| printed values right on nd500x | `RL20`, `RL22` (also in `e2e_nd500`) |
+
+Unit tests: `tests/unit/test_realnum.c` holds 150 literal rows, 26 REAL8 rows, 58 start value
+rows and 110 `D MUL2`/`ADD2`/`DIV2` rows, every one a measurement. Tutorial: `T1707` passes;
+`T1601.out` and `T1707.out` were recorded again, `T1705.out` was not (it needs input; the
+old file is right).
+
+## 8. Gates
+
+| Gate | Before | After |
+|---|---|---|
+| `planc_unit_tests` | 204 of 204 | 209 of 209 |
+| `bytes_nd500` | 535 of 541, 6 open | 544 of 550, 6 open |
+| `domains_nd500` | 544 equal, 1 refused | 553 equal, 1 refused |
+| `e2e_nd500` | 475 of 475 | 477 of 477 |
+| `tutorial_nd500` | 139 of 188, 5 open | 140 of 188, 4 open |
+| `ndlink_oracle` | 490 links | 499 links |
+| `ctest -E "npl\|mac\|e2e_nd100"` | 100 percent | 100 percent (23 tests) |
+
+`e2e_nd100` was not run: nothing of the ND-100 back end changed (`jumps.c` is the ND-500 pass).

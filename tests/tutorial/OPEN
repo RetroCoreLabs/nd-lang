@@ -6,5 +6,4 @@
 ch16/T1601 BUGS.md B3: a REAL start value and a REAL literal
 ch17/T1702 BUGS.md B3: REAL8 (CONVERT REAL8, D format) is not built
 ch17/T1704 BUGS.md B3: REAL8 is not built, and ** on a REAL
-ch17/T1707 BUGS.md B3: REAL literals (the real compiler makes wrong values in this lane)
 ch17/T1708 BUGS.md B3: REAL PRECISION and REAL8 are not built

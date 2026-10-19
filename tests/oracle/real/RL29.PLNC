@@ -1,0 +1,26 @@
+MODULE rl29
+% a REAL literal as the right operand of an operation done in place
+INTEGER ARRAY : stack(0:300)
+REAL : s, t
+PROGRAM : main
+INISTACK stack
+s + 1.0 =: s
+s - 1.0 =: s
+s + 2.0 =: s
+s - 2.0 =: s
+s * 3.0 =: s
+s / 2.0 =: s
+s + 0.0 =: s
+s * 1.0 =: s
+s / 1.0 =: s
+s + 1.5 =: s
+s - 0.5 =: s
+s + 1.0 =: t
+1.0 + s =: s
+2.0 + s =: s
+2.0 - s =: s
+2.0 * s =: s
+s + -1.0 =: s
+s - -1.0 =: s
+ENDROUTINE
+ENDMODULE

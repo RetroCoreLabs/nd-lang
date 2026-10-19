@@ -304,9 +304,9 @@ void nd_div(nd_double *r, const nd_double *a, const nd_double *b)
 int nd_double_from_text(nd_double *d, const char *text)
 {
     const char *p = text;
-    int seen = 0;      /* digits seen, kept or not */
-    int kept = 0;      /* digits that count */
-    int nfrac = 0;     /* kept digits behind the point */
+    int seen = 0;  /* digits seen, kept or not */
+    int kept = 0;  /* digits that count */
+    int nfrac = 0; /* kept digits behind the point */
     int after_point = 0;
     int exp10 = 0;
     int exp_neg = 0;
@@ -469,6 +469,19 @@ uint32_t nd_float_neg(uint32_t word)
         return 0;
     }
     return word ^ UINT32_C(0x80000000);
+}
+
+uint32_t nd_float_from_int(int32_t v)
+{
+    nd_double d;
+    uint32_t mag = v < 0 ? 0u - (uint32_t)v : (uint32_t)v;
+
+    nd_double_from_uint(&d, mag);
+    if (v < 0 && d.exp != 0)
+    {
+        d.neg = 1;
+    }
+    return nd_float_cut(&d);
 }
 
 int nd_float_whole(uint32_t word, int32_t *v)

@@ -360,6 +360,19 @@ static int immediate_length(span c, char cls)
     int64_t v;
     size_t k;
 
+    /* the float word of a REAL literal, "$0xHHHHHHHH" (eight hex digits, above 65535): a
+     * constant of four bytes, 5 with the mode byte, in a W or F operand (BUGS.md B3,
+     * src/be-nd500/regs.inc src_text) */
+    if (c.n == 10 && c.p[0] == '0' && c.p[1] == 'x')
+    {
+        size_t h;
+        for (h = 2; h < 10 && isxdigit((unsigned char)c.p[h]); h++)
+            ;
+        if (h == 10)
+        {
+            return cls == 'W' ? 5 : -1;
+        }
+    }
     k = number(c, &v);
     if (k)
     {
@@ -514,8 +527,9 @@ typedef struct
 /* The fifth column, F (the 32-bit REAL, BUGS.md B3), was assembled with nd500-as for each
  * row that has it, two copies of the line so that an odd length shows (nd500-as rounds the
  * text up to an even length): f1 := d (1 + 5), f1 neg 1, f1 abs 2, f comp2 1 + 5 + 5,
- * f add2 2 + 5 + 5, w fconv d,r1 2 + 5 + 1, f wconv d,r1 2 + 5 + 1. A constant is not
- * allowed in an F operand (type class D). */
+ * f add2 2 + 5 + 5, w fconv d,r1 2 + 5 + 1, f wconv d,r1 2 + 5 + 1. A constant in an F
+ * operand has the lengths of a W constant (assembled 2026-10-19: $5 1, $100 2, $128 3,
+ * $-129 3, $32767 3, $0x40600000 5). */
 /* "TY mnemonic operands": by, h, w, bi */
 // clang-format off
 static const form typed_forms[] = {
@@ -654,7 +668,9 @@ static const form *find_form(const form *table, size_t count, span name)
  * operand (0: there may be none). Returns the bytes, or -1. */
 static int operands_length(span rest, const char *ops, int t, char more)
 {
-    static const char type_class[] = {'B', 'B', 'H', 'W', 'D'}; /* F: no constant */
+    /* F: a constant is allowed since the REAL literals (BUGS.md B3, third slice): a whole
+     * number as for W, the float word as $0xHHHHHHHH */
+    static const char type_class[] = {'B', 'B', 'H', 'W', 'W'};
     span op;
     int total = 0;
     int n;

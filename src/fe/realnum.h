@@ -57,4 +57,7 @@ uint32_t nd_float_neg(uint32_t word);
  * the test that decides between an integer operand and the 4-byte float word. */
 int nd_float_whole(uint32_t word, int32_t *v);
 
+/* The float word of a whole number (W FCONV; exact below 2^23, cut above). */
+uint32_t nd_float_from_int(int32_t v);
+
 #endif

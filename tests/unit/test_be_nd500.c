@@ -364,16 +364,16 @@ static void t_output_text(void)
                                             "        if k ret\n");
 }
 
-/* Everything with REAL is refused, on every target: the lowering must give no unit and a
- * "not compiled yet" message on the line that uses the REAL. Why: the real PLANC-500 G
- * under nd500x makes wrong REAL constants (1.5 and 2.5 come out as the same bytes, probes
- * LEX46 and GEN01), so there is nothing to compare ours with (BUGS.md B3). This test must
- * stay as it is until B3 is settled on the real SINTRAN lane: a REAL that compiles to a
- * plausible number with no oracle behind it is the one outcome nobody would catch. */
+/* Everything with REAL8 is refused, on every target: the lowering must give no unit and a
+ * "not compiled yet" message on the line that uses the REAL8. Why: REAL8 needs the D
+ * registers and the 8-byte constant, which are not built (BUGS.md B3); the 32-bit REAL
+ * literal is built since the third slice (tests/oracle/real RL14 to RL29). This test must
+ * stay until REAL8 is built: a REAL8 that compiles to a plausible number with no oracle
+ * match is the one outcome nobody would catch. */
 static void t_refuses_what_it_cannot_compile(void)
 {
     static const char src[] =
-        "MODULE m\nINTEGER ARRAY : stack(0:300)\nREAL : r\nPROGRAM : main\nINISTACK stack\n"
+        "MODULE m\nINTEGER ARRAY : stack(0:300)\nREAL8 : r\nPROGRAM : main\nINISTACK stack\n"
         "1.5 =: r\nENDROUTINE\nENDMODULE\n";
     planc_source *s = planc_source_from_buffer("refuse", src, sizeof src - 1);
     planc_result *res = planc_analyse(s, NULL);

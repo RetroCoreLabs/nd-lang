@@ -2,22 +2,23 @@
 
 ## What you will learn
 
-- how to get a real number into a program when real literals cannot be trusted;
+- how the compiler reads a real literal, and the two ways to get a real number into a program;
 - the operators on reals, and `CONVERT` both ways;
 - what the formats `F`, `E` and `D` print, and what they do when the field is too narrow;
 - `REAL`, `REAL8` and `REAL PRECISION`: what was measured about their size and digits;
 - reading a real with `INPUT`;
 - two results that look wrong, written down as measured.
 
-Chapter 16 showed what the compiler accepts and said that no value could be trusted. This
-chapter goes further. It finds a way around the one fault that was known (real *literals*)
-and shows what a real program prints when it does not use any.
+Chapter 16 showed what the compiler accepts. This chapter shows what a real program prints:
+with literals, and with reals made from whole numbers.
 
-## The fault, and the way round it
+## Real literals
 
-When the real PLANC-500 G runs under the emulator used here, it turns every real literal
-into zero bits (`BUGS.md` B3, chapter 16). This program has four literals. All four come out
-as 0:
+A real literal is a number with a point or an exponent: `1.5`, `0.5`, `1.0E-3`. The first
+version of this chapter said they came out as zero. That was an error of the emulator the
+real compiler ran in (nd500x passed the short constants of the floating point instructions
+as plain integers); it was found and fixed on 2026-10-19 (`BUGS.md` B3), and the outputs below
+were recorded again on the fixed emulator. This program has four literals:
 
 <!-- file: ch17/T1707.PLNC -->
 ```text
@@ -45,24 +46,28 @@ ENDMODULE
 
 <!-- file: ch17/T1707.out -->
 ```text
-a:    0.000
-b:    0.000
-a + b:    0.000
-4 * 0.5:    0.000
+a:    1.500
+b:    2.500
+a + b:    4.000
+4 * 0.5:    2.000
 ```
 
-**This output is wrong.** The compiler accepted the program without a message, and it ran to
-its end, so nothing tells you. A program that should print `1.500`, `2.500`, `4.000` and
-`2.000` printed four zeros. This is the same fault as in chapter 16, and it is the reason
-this program is on the list of open ones (`tests/tutorial/OPEN`).
+The values are right. How the real compiler makes the number from the text (measured, all in
+`docs/measurements/real-literals-2026-10-19.md`):
 
-The way round: **make reals from whole numbers.** `n CONVERT REAL` is worked out when the
-program runs, not when it is compiled, and it gives the right value. Every other program in
-this chapter does that: `7 CONVERT REAL`, then arithmetic on the reals. To get a tenth,
-convert 10 and divide by it.
+- It reads at most 17 digits (integer and fraction digits together, leading zeros count) and
+  drops the rest without changing the size of the number: `12345678901234567890.0` is
+  1.2345677E16.
+- A literal in a statement is cut to 32 bits, not rounded: `3.14159` is `0x40A487E7`, one
+  step below the nearest value `0x40A487E8`. A START VALUE (`REAL : h := 3.14159`) is rounded
+  to the nearest value instead, `0x40A487E8`.
+- A literal that is a whole number from -32767 to 32767 is written as an integer operand;
+  the machine converts it to a real.
+- An exponent above 76 or below -76 is `Exponent is too large`; `1.0E+5` (a plus sign in the
+  exponent) is `ILLEGAL CHARACTER`.
 
-Whether a program that needs a constant like `0.5` can be written some other way was not
-tried beyond this.
+You can still make reals from whole numbers: `n CONVERT REAL` is worked out when the program
+runs. Every other program in this chapter does that.
 
 ## The four operators and the rest
 
@@ -418,9 +423,11 @@ divisor yourself.
 
 ## What to carry away
 
-1. Real literals are not usable on this lane. Make reals with `CONVERT REAL` and compute.
+1. Real literals work (since the emulator was fixed). In a statement they are cut to 32
+   bits; as start values they are rounded.
 2. `+ - * /`, `-`, `ABS`, `**`, the comparisons and `CONVERT INTEGER` (which cuts) all work.
 3. `F` fills with stars when the field is too narrow, and says nothing.
 4. Ask for 6 or 7 digits. `REAL8` did not give more than 8 right digits here.
-5. Every program of this chapter is on the list of open ones for our own compiler: it does
-   not build `REAL` yet (`BUGS.md` B3). The outputs above are the real compiler's.
+5. Our own compiler builds the 32-bit `REAL` (T1701, T1703, T1705, T1706, T1707 pass). The
+   programs that use `REAL8` or `REAL PRECISION` (T1702, T1704, T1708) are on the list of open
+   ones (`BUGS.md` B3). The outputs above are the real compiler's.

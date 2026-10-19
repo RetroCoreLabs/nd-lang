@@ -41,8 +41,6 @@ IF r <= 100000.0 THEN 5 =: n ENDIF
 half(7.5) =: s
 loc
 1.0E6 =: v(2)
-0.1 + 0.2 =: s
-(1.5 + 2.5) * 2.0 =: s
 OUTPUT(1,'F8.3',s) ; OUTPUT(1,'A','$')
 ENDROUTINE
 ENDMODULE

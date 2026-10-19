@@ -243,8 +243,8 @@ typedef enum
 {
     TY_ERROR, /* something went wrong earlier; never reported twice */
     /* TY_REAL is parsed and type-checked. The ND-500 back end makes code for a 32-bit REAL
-     * data-element (BUGS.md B3, first slice); no REAL literal is ever turned into a
-     * value: there is no trustworthy oracle for real constants (BUGS.md B3). */
+     * data-element (BUGS.md B3, first slice); a REAL literal is worked out at the lowering
+     * from its text (src/fe/realnum.c, BUGS.md B3 third slice). */
     TY_VOID,
     TY_INTEGER,
     TY_REAL,

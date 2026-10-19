@@ -1,6 +1,6 @@
 # nd-lang - plan
 
-**Next:** phase K. K3 and K4 are closed except LEX77 (needs the macro port, BUGS.md K2-1), T1212 (the real compiler traps). K5: the PLANC-100 F groups that are not built (`docs/measurements/planc100-f-vs-g-2026-10-18.md`): what follows a scanner error when the next line starts with IF or FOR (FSZ04, FSX05, FSX06, FSY06; the other cases are built, BUGS.md K5-1), where F's order check is. The C16 message table is done. Round two of the C standard cleanup (one declaration per line, fixed-width types, no system()) is with four agents. Phase C's other message work waits for K (owner 2026-10-15). B5 (DCL06) and B2 (B3) wait on a run of the real compiler on a CPU that is not nd500x's.
+**Next:** phase K. K3 and K4 are closed except LEX77 (needs the macro port, BUGS.md K2-1), T1212 (the real compiler traps). K5: the PLANC-100 F groups that are not built (`docs/measurements/planc100-f-vs-g-2026-10-18.md`): what follows a scanner error when the next line starts with IF or FOR (FSZ04, FSX05, FSX06, FSY06; the other cases are built, BUGS.md K5-1), where F's order check is. The C16 message table is done. Round two of the C standard cleanup (one declaration per line, fixed-width types, no system()) is with four agents. Phase C's other message work waits for K (owner 2026-10-15). B5 (DCL06) waits on a run of the real compiler on a CPU that is not nd500x's. B3 (REAL): literals and start values are built (third slice); REAL8 is the next part.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
@@ -19,14 +19,14 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 
 | Gate | Result |
 |---|---|
-| `planc_unit_tests` | 204 of 204 |
-| `bytes_nd500` (ND-500 object = the real one) | 535 of 541 probes; 6 open (NH01, NH02, NH04, NH06, BUGS.md PD6; SL08, SM08, BUGS.md A3) |
-| `domains_nd500` (whole `:DOM` = the real one) | 544 equal; 1 refused by name (PKA01; BUGS.md A2) |
-| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 475 of 475 |
-| `tutorial_nd500` | 139 of 188; 5 open (`tests/tutorial/OPEN`: `ch16/T1601` and four REAL programs of chapter 17: literals, REAL8, B3), 44 have no output to compare |
+| `planc_unit_tests` | 209 of 209 |
+| `bytes_nd500` (ND-500 object = the real one) | 544 of 550 probes; 6 open (NH01, NH02, NH04, NH06, BUGS.md PD6; SL08, SM08, BUGS.md A3) |
+| `domains_nd500` (whole `:DOM` = the real one) | 553 equal; 1 refused by name (PKA01; BUGS.md A2) |
+| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 477 of 477 |
+| `tutorial_nd500` | 140 of 188; 4 open (`tests/tutorial/OPEN`: `ch16/T1601` and three REAL8 programs of chapter 17, B3), 44 have no output to compare |
 | `e2e_host` (runs natively) | 260 of 260 |
 | `tutorial_host` (the tutorial, natively) | 132 of 188; 12 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15, B3 and others) |
-| `ndlink_oracle` | 204 + 1 + 490 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |
+| `ndlink_oracle` | 204 + 1 + 499 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |
 | `e2e_nd100` | 501 of 501 probes match the real object and program file (measured 2026-10-19 after record arrays behind addresses, 489 before; and after E12, E13 and the D20 rest, 384 before; 2026-10-19 after arrays and BYTES inside a record, 375 before; 2026-10-18 after arrays of records, 365 before; and after the NOT, SHIFT, ABS, `**`, AND/OR/XOR, WRITE-element, BYTES-store and 32-bit FOR work; 293 before), 322 of 322 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 34 minutes more than the rest (2022 s measured) (it was 14 before that work added 72 probes that are loaded and run, and about 250 that are compared as objects only) |
 | Message texts word for word (G) | 1315 match, 1 open (LEX77); tutorial: 43 match, 1 open (T1212); PLANC-100 F: 501 match |
 
@@ -52,10 +52,9 @@ Exit gate: `ch16/T1601` passes on the ND-500 and the host; REAL refused nowhere.
 
 | # | Todo | Done when |
 |---|---|---|
-| B2 | Settle B3 (REAL literals): lane 2 runs nd500x's CPU too (`docs/measurements/lane2-2026-10-14.md`), so run the conversion of one literal on another CPU or work the compiler's conversion routine through by hand | cause of B3 written: compiler or nd500x |
 | B2a | Probe EOF01 (`docs/measurements/end-of-input-2026-10-14.md`) into the gates: `e2e_nd500` and `e2e_host` need a data file in the SINTRAN root of the run | EOF01 in both gates |
 | B5 | H18 rest: the compiler's trap on DCL06 (not the nd500x CONV fault: DCL06.diag is the same under the fixed nd500x) | explained |
-| B3 | REAL on the ND-500, what is left after the second slice (`docs/measurements/real-second-slice-2026-10-19.md`): REAL literals and start values (the real compiler writes wrong values under nd500x: no object to copy, wait for B2), REAL8 and `REAL PRECISION`, record components of REAL, `:=:` on a REAL whose left value is in no register (RX06, RX08: the real compiler picks F1 where the stamp rule gives F2), REAL through a STANDARD routine, a routine pointer or a routine inside a routine | the open programs of `tests/tutorial/OPEN` (T1601, T1702, T1704, T1707, T1708) pass |
+| B3 | REAL on the ND-500, what is left after the third slice (`docs/measurements/real-literals-2026-10-19.md`; literals and start values of a 32-bit REAL are built): REAL8 and `REAL PRECISION` (the D registers, an 8-byte constant that `nd500-as` cannot write from bits: RL15, RL19, RL21, RL27, RD01 hold the real forms), arithmetic and relations between two REAL literals (the real compiler folds them: RL28), record components of REAL, `:=:` on a REAL whose left value is in no register (RX06, RX08: the real compiler picks F1 where the stamp rule gives F2), REAL through a STANDARD routine, a routine pointer or a routine inside a routine | the open programs of `tests/tutorial/OPEN` (T1601, T1702, T1704, T1708) pass |
 | B4 | Build REAL on the host, with the `F`, `E`, `D` output formats | T1601 passes on the host |
 
 ### Phase K - The front end on the real compiler's mechanism (owner 2026-10-15: map, then port)
