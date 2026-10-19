@@ -1,0 +1,17 @@
+MODULE rp07
+INTEGER ARRAY : stack(0:300)
+REAL : g
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+5 =: n
+n CONVERT REAL =: g
+++ g
+g CONVERT INTEGER =: n
+OUTPUT(1,'I8',n)
+-- g
+-- g
+g CONVERT INTEGER =: n
+OUTPUT(1,'I8',n)
+ENDROUTINE
+ENDMODULE

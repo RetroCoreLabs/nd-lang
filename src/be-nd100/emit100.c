@@ -372,6 +372,7 @@ typedef struct
      * measured (incr_site); the first value of that kind clears it. A "++" met with 0 here
      * stands in a shape nobody measured and is refused (tests/oracle100 XI01 to XI23). */
     int incr_ok;
+    int pow_ok; /* a REAL ** may be worked out: it is the whole value stored (emit100_real.inc) */
 
     /* ON ROUTINEERROR handlers and the words of the stack element the front end made
      * (emit100_on.inc) */

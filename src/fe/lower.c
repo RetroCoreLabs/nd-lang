@@ -2839,7 +2839,19 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
         return NULL;
     }
     et = array_element(y->type);
-    if (!elem_scalar_or_real(lw, et, &s) || array_dims(y->type) != nidx || nidx > MAX_DIMS)
+    if (lw->res->opt.data_layout == 100 && real_type_here(lw, et))
+    {
+        /* the ND-100 REAL ARRAY of the module: an element is three words (RH03). The array
+         * as a parameter, in a routine and with two dimensions stay refused. */
+        memset(&s, 0, sizeof s);
+        s.is_real = IR_REAL_F;
+        s.size = real_size(lw);
+    }
+    else if (!elem_scalar_or_real(lw, et, &s))
+    {
+        s.size = 0;
+    }
+    if (s.size == 0 || array_dims(y->type) != nidx || nidx > MAX_DIMS)
     {
         refuse(lw, n, "this kind of array or this number of indexes");
         return NULL;
@@ -5818,8 +5830,19 @@ static ir_expr *lower_binary_value(lowerer *lw, const fe_node *n)
          * get here, probes MIX01-MIX04). ** on a REAL (F AXI) is not built. */
         if (k == IRX_POW && a->real && lw->res->opt.data_layout == 100)
         {
-            refuse(lw, n, "** on a REAL");
-            return NULL;
+            /* ND-100 (RP01, RP05): a REAL base and a 16-bit INTEGER exponent, through the
+             * library (5RCVD, 5DXI, 5DCVR). A literal base and a 32-bit exponent were not
+             * probed. */
+            if (b->real || (b->kind != IRX_CONST && b->size > 2) || a->kind == IRX_CONST ||
+                b->kind == IRX_STORE)
+            {
+                refuse(lw, n, "** on a REAL with this base or exponent (BUGS.md nd100 D45)");
+                return NULL;
+            }
+            e = new_real_cls(lw, k, a->real);
+            e->a = a;
+            e->b = fit(lw, b, 2);
+            return e;
         }
         if (k == IRX_POW && a->real && !b->real && b->size <= 4)
         {

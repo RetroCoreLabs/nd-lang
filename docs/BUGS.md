@@ -3634,6 +3634,11 @@ the real compiler works it out: `src/fe/realnum100.c`, 169 rows of the real obje
 literal stands where a data-element stands in every operand rule; a comparison with `0.0` on the
 right looks at the sign word; `0.5 < 1.5` is run; the minus of a literal).
 
+**Built 2026-10-19, second slice, groups 3 and 4:** a REAL ARRAY of the module (`RH03`, `RQ01`,
+`RQ02`: element loads, stores, operands, comparisons, with a constant index and an index that is a
+data-element; measurement note 2.4) and `g ** n` as the whole value stored (`RP01`, `RP05`; note
+2.5). All on the `must` list.
+
 **Built 2026-10-19, second slice, group 2:** REAL parameters, in-values and out-values (`RH02`,
 `RN01` to `RN04` on the `must` list: a REAL value, WRITE and READ WRITE parameter, a REAL
 in-value, a REAL out-value in any operand place, in a relation and in OUTPUT, the value saved in
@@ -3650,9 +3655,16 @@ a routine with its own INISTACK or with arrays, a routine pointer or STANDARD ro
   REAL LITERAL (RM06, RK01): the compiler makes the four words of 5RCVD itself (a 55-bit form,
   decoded in section 2.2 of the measurement note); the rounding at the 55th bit is not settled.
   Both are refused by name in `lower.c` and `emit100_real.inc`.
-- A REAL ARRAY (`RH03`), a REAL in a record
-  component, `**`, `++`, `--` and INPUT of a REAL, REAL8 and `REAL PRECISION`, `CONVERT` between a REAL
-  and INTEGER1, INTEGER4 or an INTEGER2 range, `CASE` and `FOR` on a REAL. Not probed here.
+- `++` and `--` on a REAL (RP02, RP07): PLANC-100 F adds a number near zero, not 1
+  (`real-compiler-faults.md` 1.41); a copy would depend on the word next to the operand in the
+  list. `**` inside a larger expression (RP06, faults 2.32). INPUT of a REAL (RP03): the form is
+  recorded (measurement note 2.6) but INPUT is not built on the ND-100 for any type
+  (`lower_input`). REAL8 and `REAL PRECISION` (RP04): compile in PLANC-100 F, the arithmetic is the
+  library (5DADD), not probed further.
+- A REAL array as a parameter, in a routine, in a record or with two dimensions; the element
+  shapes that RQ01 and RQ02 do not hold (measurement note 2.4); a REAL in a record component,
+  `CONVERT` between a REAL and INTEGER1, INTEGER4 or an INTEGER2 range, `CASE` and `FOR` on a
+  REAL. Not probed here.
 - A literal at the ends of the range (net decimal exponent below -76, or a value from 2^254 up or
   below 2^-249): PLANC-100 F writes zero or loses the exponent there (`real-compiler-faults.md`
   1.37); ours refuses it instead of copying.
@@ -3664,7 +3676,9 @@ a routine with its own INISTACK or with arrays, a routine pointer or STANDARD ro
 for 1.0, 2.0, 7.0 and 22/7 and stars for 7/22 under nd100x, and a garbage exponent in the E format
 that changes from run to run; 22.0, 29.0, 154.0 and 3142.857 are right. The compiled program and the
 real one print the same, so the test cannot tell; the values are wrong for the user. The cause is
-NOT found: 5RCVD and 5UTRE (PLANC-1BANK-F00) or one floating point instruction of nd100x. To close
+NOT found: 5UTRE (PLANC-1BANK-F00) or one floating point instruction of nd100x (not 5RCVD: a
+literal's four words are made by the compiler, are right, and print wrong all the same; the wrong
+values are those with binary exponent 1, 2, 3 and -3, measurement note 3). To close
 it: trace one OUTPUT of 1.0 (the four words 5RCVD leaves, then 5UTRE) against the manual
 (ND-06.014.2A 3.2.2.1.1). (2) the literal routine of PLANC-100 F gives the exact value cut to 32 bits
 for 169 literals; how it does that on a machine whose own floating point has 32 bits is not known.

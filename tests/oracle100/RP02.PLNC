@@ -1,0 +1,14 @@
+MODULE rp02
+INTEGER ARRAY : stack(0:300)
+REAL : g, h
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+++ g
+-- g
+++ h
+-- h
+g + 1.0 =: h
+++ g
+ENDROUTINE
+ENDMODULE
