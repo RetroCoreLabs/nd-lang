@@ -260,6 +260,98 @@ static uint32_t be32(const uint8_t *p)
     return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3];
 }
 
+/* The fields of a loaded side: what each points at. Returns 0, or -1 with a message printed. */
+static int resolve_fields(side *s, const char *who)
+{
+    size_t i;
+    for (i = 0; i < s->nfields; i++)
+    {
+        field *x = &s->fields[i];
+        const uint8_t *area = x->area == 'P' ? s->prog : s->data;
+        uint32_t base = x->area == 'P' ? s->prog_base : s->data_base;
+        uint32_t alen = x->area == 'P' ? s->prog_len : s->data_len;
+
+        x->offset -= NDL_OFFSET_OF(base);
+        if (x->raw_kind == NDL_FIELD_PROGRAM || x->raw_kind == NDL_FIELD_DATA)
+        {
+            if (x->nbytes != 4 || x->offset + 4 > alen)
+            {
+                printf("    %s object: an address field at %c %" PRIo64 "B lies outside its area\n",
+                       who, x->area, (uint64_t)x->offset);
+                return -1;
+            }
+            x->target = x->raw_kind == NDL_FIELD_PROGRAM ? 'P' : 'D';
+            x->value = be32(area + x->offset) - (x->target == 'P' ? s->prog_base : s->data_base);
+        }
+        else
+        {
+            /* a symbol: one the file defines itself is an address inside the file */
+            size_t k;
+            const uint8_t *nm;
+            unsigned nl;
+            int defined;
+            int is_data;
+            uint32_t value;
+            x->target = 'S';
+            for (k = 0; ndl_symbol_at(s->linker, k, &nm, &nl, &defined, &is_data, &value); k++)
+            {
+                if (!defined || nl != strlen(x->name) || memcmp(nm, x->name, nl) != 0)
+                {
+                    continue;
+                }
+                x->target = is_data ? 'D' : 'P';
+                x->value = value + x->value - (is_data ? s->data_base : s->prog_base);
+                x->name[0] = 0;
+                break;
+            }
+        }
+    }
+    return 0;
+}
+
+/* The names the file defines, and the start address. Returns 0, or -1 when out of memory. */
+static int collect_globals(side *s)
+{
+    size_t k;
+    size_t n = 0;
+    const uint8_t *nm;
+    unsigned nl;
+    int defined;
+    int is_data;
+    uint32_t value;
+    for (k = 0; ndl_symbol_at(s->linker, k, &nm, &nl, &defined, &is_data, &value); k++)
+    {
+        n += defined ? 1u : 0u;
+    }
+    s->globals = (global *)calloc(n + 1, sizeof *s->globals);
+    if (s->globals == NULL)
+    {
+        return -1;
+    }
+    for (k = 0; ndl_symbol_at(s->linker, k, &nm, &nl, &defined, &is_data, &value); k++)
+    {
+        global *g;
+        if (!defined)
+        {
+            continue;
+        }
+        g = &s->globals[s->nglobals++];
+        if (nl > sizeof g->name - 1)
+        {
+            nl = (unsigned)sizeof g->name - 1;
+        }
+        memcpy(g->name, nm, nl);
+        g->area = is_data ? 'D' : 'P';
+        g->offset = value - (is_data ? s->data_base : s->prog_base);
+    }
+    s->has_start = ndl_start_address(s->linker, &value);
+    if (s->has_start)
+    {
+        s->start = value - s->prog_base;
+    }
+    return 0;
+}
+
 /* Load one object file alone. Returns 0, or -1 with a message printed. */
 static int load_side(side *s, const char *path, const char *who)
 {
@@ -327,91 +419,10 @@ static int load_side(side *s, const char *path, const char *who)
         }
     }
 
-    /* The fields: what each points at. */
-    for (i = 0; i < s->nfields; i++)
+    if (resolve_fields(s, who) != 0 || collect_globals(s) != 0)
     {
-        field *x = &s->fields[i];
-        const uint8_t *area = x->area == 'P' ? s->prog : s->data;
-        uint32_t base = x->area == 'P' ? s->prog_base : s->data_base;
-        uint32_t alen = x->area == 'P' ? s->prog_len : s->data_len;
-
-        x->offset -= NDL_OFFSET_OF(base);
-        if (x->raw_kind == NDL_FIELD_PROGRAM || x->raw_kind == NDL_FIELD_DATA)
-        {
-            if (x->nbytes != 4 || x->offset + 4 > alen)
-            {
-                printf("    %s object: an address field at %c %" PRIo64 "B lies outside its area\n",
-                       who, x->area, (uint64_t)x->offset);
-                free(buf);
-                return -1;
-            }
-            x->target = x->raw_kind == NDL_FIELD_PROGRAM ? 'P' : 'D';
-            x->value = be32(area + x->offset) - (x->target == 'P' ? s->prog_base : s->data_base);
-        }
-        else
-        {
-            /* a symbol: one the file defines itself is an address inside the file */
-            size_t k;
-            const uint8_t *nm;
-            unsigned nl;
-            int defined;
-            int is_data;
-            uint32_t value;
-            x->target = 'S';
-            for (k = 0; ndl_symbol_at(s->linker, k, &nm, &nl, &defined, &is_data, &value); k++)
-            {
-                if (!defined || nl != strlen(x->name) || memcmp(nm, x->name, nl) != 0)
-                {
-                    continue;
-                }
-                x->target = is_data ? 'D' : 'P';
-                x->value = value + x->value - (is_data ? s->data_base : s->prog_base);
-                x->name[0] = 0;
-                break;
-            }
-        }
-    }
-
-    /* The names the file defines, and the start address. */
-    {
-        size_t k;
-        size_t n = 0;
-        const uint8_t *nm;
-        unsigned nl;
-        int defined;
-        int is_data;
-        uint32_t value;
-        for (k = 0; ndl_symbol_at(s->linker, k, &nm, &nl, &defined, &is_data, &value); k++)
-        {
-            n += defined ? 1u : 0u;
-        }
-        s->globals = (global *)calloc(n + 1, sizeof *s->globals);
-        if (s->globals == NULL)
-        {
-            free(buf);
-            return -1;
-        }
-        for (k = 0; ndl_symbol_at(s->linker, k, &nm, &nl, &defined, &is_data, &value); k++)
-        {
-            global *g;
-            if (!defined)
-            {
-                continue;
-            }
-            g = &s->globals[s->nglobals++];
-            if (nl > sizeof g->name - 1)
-            {
-                nl = (unsigned)sizeof g->name - 1;
-            }
-            memcpy(g->name, nm, nl);
-            g->area = is_data ? 'D' : 'P';
-            g->offset = value - (is_data ? s->data_base : s->prog_base);
-        }
-        s->has_start = ndl_start_address(s->linker, &value);
-        if (s->has_start)
-        {
-            s->start = value - s->prog_base;
-        }
+        free(buf);
+        return -1;
     }
     free(buf); /* the loader keeps no pointer into the file after a load */
     return 0;
@@ -1469,48 +1480,48 @@ enum
 }; /* has a list of places and does not hold to it */
 
 
-/* One probe. `detail` 1: print the full report of what differs. *first gets one line that
- * says where the first difference is. `pl`, `npl`: the places its line in OPEN states
- * (npl 0: none) - then the answer is AS_STATED or NOT_AS_STATED, and what is not as
- * stated is always printed. */
-static int one_probe(const char *probe, int detail, char *first, size_t cap, const place *pl,
-                     int npl)
+/* The file names of one probe. */
+typedef struct
 {
-    const char *name = strrchr(probe, '/');
-    char src[1024];
-    char dir[1024];
+    const char *name;
     char work[1024];
     char golden[1024];
     char list[1024];
     char obj[1100];
-    char log[1100];
-    char corpus_include[1100];
-    char as_input[1100];
-    const char *planc_argv[9];
-    const char *as_argv[7];
+} probe_paths;
+
+/* The two objects of a probe, the real compiler's listing and the three verdicts. */
+typedef struct
+{
     side real;
     side ours;
     listing L;
     verdict vd;
     verdict vp;
     verdict vn;
-    int result;
+} probe_cmp;
 
-    name = name ? name + 1 : probe;
-    first[0] = 0;
+/* Compiles the probe with planc and assembles the text with nd500-as. Returns 0, or BROKEN
+ * with *first set. */
+static int build_probe_object(const char *probe, const probe_paths *pp, char *first, size_t cap)
+{
+    char src[1024];
+    char dir[1024];
+    char log[1100];
+    char corpus_include[1100];
+    char as_input[1100];
+    const char *planc_argv[9];
+    const char *as_argv[7];
+
     snprintf(src, sizeof src, "%s/%s.PLNC", BYTES_PROBE_DIR, probe);
-    snprintf(dir, sizeof dir, "%s/%.*s", BYTES_PROBE_DIR, (int)(name - probe), probe);
-    snprintf(work, sizeof work, "%s/%s", BYTES_WORK_DIR, name);
-    snprintf(golden, sizeof golden, "%s/golden/%s.NRF", BYTES_DATA_DIR, name);
-    snprintf(list, sizeof list, "%s/golden/%s.LIST", BYTES_DATA_DIR, name);
-    snprintf(obj, sizeof obj, "%s.o", work);
+    snprintf(dir, sizeof dir, "%s/%.*s", BYTES_PROBE_DIR, (int)(pp->name - probe), probe);
 
     /* a file the source asks for is looked for beside the probe (the MON-CALL-NAMES file
      * of a MONITOR_CALL with a name) and among the include files of the corpus programs
      * (tests/corpus/include) */
-    snprintf(log, sizeof log, "%s.planc.log", work);
+    snprintf(log, sizeof log, "%s.planc.log", pp->work);
     snprintf(corpus_include, sizeof corpus_include, "%s/../corpus/include", BYTES_PROBE_DIR);
-    snprintf(as_input, sizeof as_input, "%s.s", work);
+    snprintf(as_input, sizeof as_input, "%s.s", pp->work);
     planc_argv[0] = BYTES_PLANCC;
     planc_argv[1] = "-I";
     planc_argv[2] = dir;
@@ -1540,104 +1551,146 @@ static int one_probe(const char *probe, int detail, char *first, size_t cap, con
      *   symbols that are not global; ndlink does not enter those. Whoever assembles the
      *   compiler's text by hand must give -L as well (BUGS.md C6).
      */
-    snprintf(log, sizeof log, "%s.as.log", work);
+    snprintf(log, sizeof log, "%s.as.log", pp->work);
     as_argv[0] = assembler;
     as_argv[1] = "-L";
     as_argv[2] = "-o";
-    as_argv[3] = obj;
+    as_argv[3] = pp->obj;
     as_argv[4] = as_input;
     as_argv[5] = NULL;
     if (runcmd_to_log(as_argv, log, NULL) != 0)
     {
-        snprintf(first, cap, "nd500-as failed on the text planc wrote (%s.s)", work);
+        snprintf(first, cap, "nd500-as failed on the text planc wrote (%s.s)", pp->work);
         return BROKEN;
     }
-    if (load_side(&real, golden, "real") != 0)
+    return 0;
+}
+
+/* Prints the names of both objects and the sizes: what a difference in the names shows. */
+static void report_names_difference(const char *name, const probe_cmp *c)
+{
+    size_t k;
+    printf("    %s, names: %s\n", name, c->vn.why);
+    for (k = 0; k < c->real.nglobals; k++)
     {
-        snprintf(first, cap, "the real object %s could not be loaded", golden);
-        free_side(&real);
-        return BROKEN;
+        printf("      real defines %s = %c %" PRIo64 "B\n", c->real.globals[k].name,
+               c->real.globals[k].area, (uint64_t)c->real.globals[k].offset);
     }
-    if (load_side(&ours, obj, "our") != 0)
+    for (k = 0; k < c->ours.nglobals; k++)
     {
-        snprintf(first, cap, "our object %s could not be loaded", obj);
-        free_side(&real);
-        free_side(&ours);
+        printf("      ours defines %s = %c %" PRIo64 "B\n", c->ours.globals[k].name,
+               c->ours.globals[k].area, (uint64_t)c->ours.globals[k].offset);
+    }
+}
+
+/* Sets *first to the line that says where the first difference is, and with `detail` prints
+ * the full report of what differs. */
+static void describe_difference(const probe_paths *pp, int detail, probe_cmp *c, char *first,
+                                size_t cap)
+{
+    const char *name = pp->name;
+    const verdict *v = c->vd.differs ? &c->vd : c->vp.differs ? &c->vp : &c->vn;
+    char area = c->vd.differs ? 'D' : 'P';
+    if (c->vd.differs || c->vp.differs)
+    {
+        snprintf(first, cap, "%s %" PRIo64 "B, line %d: %s", c->vd.differs ? "data" : "program",
+                 (uint64_t)v->offset, line_of(&c->L, area, v->offset), v->why);
+    }
+    else
+    {
+        snprintf(first, cap, "names: %s", v->why);
+    }
+    if (detail)
+    {
+        if (c->vd.differs)
+        {
+            report(name, pp->work, 'D', &c->vd, &c->real, &c->ours, &c->L);
+        }
+        if (c->vp.differs)
+        {
+            report(name, pp->work, 'P', &c->vp, &c->real, &c->ours, &c->L);
+        }
+        if (c->vn.differs)
+        {
+            report_names_difference(name, c);
+        }
+        printf("      sizes - real: program %" PRIu64 ", data %" PRIu64 "; ours: program %" PRIu64
+               ", data %" PRIu64 "\n",
+               (uint64_t)c->real.prog_len, (uint64_t)c->real.data_len, (uint64_t)c->ours.prog_len,
+               (uint64_t)c->ours.data_len);
+    }
+}
+
+/* One probe. `detail` 1: print the full report of what differs. *first gets one line that
+ * says where the first difference is. `pl`, `npl`: the places its line in OPEN states
+ * (npl 0: none) - then the answer is AS_STATED or NOT_AS_STATED, and what is not as
+ * stated is always printed. */
+static int one_probe(const char *probe, int detail, char *first, size_t cap, const place *pl,
+                     int npl)
+{
+    const char *name = strrchr(probe, '/');
+    probe_paths pp;
+    probe_cmp c;
+    int result;
+
+    name = name ? name + 1 : probe;
+    first[0] = 0;
+    pp.name = name;
+    snprintf(pp.work, sizeof pp.work, "%s/%s", BYTES_WORK_DIR, name);
+    snprintf(pp.golden, sizeof pp.golden, "%s/golden/%s.NRF", BYTES_DATA_DIR, name);
+    snprintf(pp.list, sizeof pp.list, "%s/golden/%s.LIST", BYTES_DATA_DIR, name);
+    snprintf(pp.obj, sizeof pp.obj, "%s.o", pp.work);
+
+    if (build_probe_object(probe, &pp, first, cap) != 0)
+    {
         return BROKEN;
     }
-    read_listing(&L, list);
+    if (load_side(&c.real, pp.golden, "real") != 0)
+    {
+        snprintf(first, cap, "the real object %s could not be loaded", pp.golden);
+        free_side(&c.real);
+        return BROKEN;
+    }
+    if (load_side(&c.ours, pp.obj, "our") != 0)
+    {
+        snprintf(first, cap, "our object %s could not be loaded", pp.obj);
+        free_side(&c.real);
+        free_side(&c.ours);
+        return BROKEN;
+    }
+    read_listing(&c.L, pp.list);
 
     if (npl > 0)
     {
         int held = 0;
         int bad;
-        bad = compare_area_places(name, &real, &ours, 'D', pl, npl, &held);
-        bad += compare_area_places(name, &real, &ours, 'P', pl, npl, &held);
-        bad += compare_names_places(name, &real, &ours, pl, npl);
+        bad = compare_area_places(name, &c.real, &c.ours, 'D', pl, npl, &held);
+        bad += compare_area_places(name, &c.real, &c.ours, 'P', pl, npl, &held);
+        bad += compare_names_places(name, &c.real, &c.ours, pl, npl);
         snprintf(first, cap, "%d of %d stated places are as stated; %d other difference%s", held,
                  npl, bad, bad == 1 ? "" : "s");
         if (detail)
         { /* the two instruction lists, for whoever reads the places */
-            show_instructions("real", work, "real", real.prog, real.prog_len, 0);
-            show_instructions("ours", work, "ours", ours.prog, ours.prog_len, 0);
+            show_instructions("real", pp.work, "real", c.real.prog, c.real.prog_len, 0);
+            show_instructions("ours", pp.work, "ours", c.ours.prog, c.ours.prog_len, 0);
         }
-        free_listing(&L);
-        free_side(&real);
-        free_side(&ours);
+        free_listing(&c.L);
+        free_side(&c.real);
+        free_side(&c.ours);
         return bad == 0 && held == npl ? AS_STATED : NOT_AS_STATED;
     }
 
-    compare_area(&real, &ours, 'D', &vd);
-    compare_area(&real, &ours, 'P', &vp);
-    compare_names(&real, &ours, &vn);
-    result = vd.differs || vp.differs || vn.differs ? DIFFERS : MATCHES;
+    compare_area(&c.real, &c.ours, 'D', &c.vd);
+    compare_area(&c.real, &c.ours, 'P', &c.vp);
+    compare_names(&c.real, &c.ours, &c.vn);
+    result = c.vd.differs || c.vp.differs || c.vn.differs ? DIFFERS : MATCHES;
     if (result == DIFFERS)
     {
-        const verdict *v = vd.differs ? &vd : vp.differs ? &vp : &vn;
-        char area = vd.differs ? 'D' : 'P';
-        if (vd.differs || vp.differs)
-        {
-            snprintf(first, cap, "%s %" PRIo64 "B, line %d: %s", vd.differs ? "data" : "program",
-                     (uint64_t)v->offset, line_of(&L, area, v->offset), v->why);
-        }
-        else
-        {
-            snprintf(first, cap, "names: %s", v->why);
-        }
-        if (detail)
-        {
-            if (vd.differs)
-            {
-                report(name, work, 'D', &vd, &real, &ours, &L);
-            }
-            if (vp.differs)
-            {
-                report(name, work, 'P', &vp, &real, &ours, &L);
-            }
-            if (vn.differs)
-            {
-                size_t k;
-                printf("    %s, names: %s\n", name, vn.why);
-                for (k = 0; k < real.nglobals; k++)
-                {
-                    printf("      real defines %s = %c %" PRIo64 "B\n", real.globals[k].name,
-                           real.globals[k].area, (uint64_t)real.globals[k].offset);
-                }
-                for (k = 0; k < ours.nglobals; k++)
-                {
-                    printf("      ours defines %s = %c %" PRIo64 "B\n", ours.globals[k].name,
-                           ours.globals[k].area, (uint64_t)ours.globals[k].offset);
-                }
-            }
-            printf("      sizes - real: program %" PRIu64 ", data %" PRIu64
-                   "; ours: program %" PRIu64 ", data %" PRIu64 "\n",
-                   (uint64_t)real.prog_len, (uint64_t)real.data_len, (uint64_t)ours.prog_len,
-                   (uint64_t)ours.data_len);
-        }
+        describe_difference(&pp, detail, &c, first, cap);
     }
-    free_listing(&L);
-    free_side(&real);
-    free_side(&ours);
+    free_listing(&c.L);
+    free_side(&c.real);
+    free_side(&c.ours);
     return result;
 }
 

@@ -96,37 +96,40 @@ static uint32_t make_letter(uint8_t *out, const char *name, const char *system, 
     return at;
 }
 
-static void test_kernel(void)
+/* The ports and the magic numbers of one kernel, shared by the parts of test_kernel. */
+typedef struct
 {
-    xmk *k = xmk_new(100u, on_arrival, NULL);
+    xmk *k;
     uint32_t p1;
     uint32_t m1;
     uint32_t p2;
     uint32_t m2;
     uint32_t p3;
     uint32_t m3;
+} kernel_ports;
+
+/* Opens three ports and checks the layout of their magic numbers and the name rules. */
+static void kernel_open_ports(kernel_ports *t)
+{
+    xmk *k = t->k;
     uint32_t sys;
     uint32_t port;
-    uint32_t n;
-    xmk_msg *m = NULL;
-    uint8_t letter[128];
-    uint8_t data[4] = {1, 2, 3, 4};
 
-    CHECK(k != NULL);
     /* three ports in a row: 4, 5, 6 */
-    CHECK(xmk_open_port(k, 1u, XW_PORT_CONNECTION, "*chat", 5u, 3u, 1, &p1, &m1) == XM_OK);
-    CHECK(xmk_open_port(k, 1u, XW_PORT_NAMED, "CHAT-ADMIN", 10u, 0u, 1, &p2, &m2) == XM_OK);
-    CHECK(xmk_open_port(k, 2u, XW_PORT_PLAIN, NULL, 0u, 0u, 0, &p3, &m3) == XM_OK);
-    CHECK(p1 == 4u && p2 == 5u && p3 == 6u);
-    CHECK(m1 != m2 && m2 != m3);
+    CHECK(xmk_open_port(k, 1u, XW_PORT_CONNECTION, "*chat", 5u, 3u, 1, &t->p1, &t->m1) == XM_OK);
+    CHECK(xmk_open_port(k, 1u, XW_PORT_NAMED, "CHAT-ADMIN", 10u, 0u, 1, &t->p2, &t->m2) == XM_OK);
+    CHECK(xmk_open_port(k, 2u, XW_PORT_PLAIN, NULL, 0u, 0u, 0, &t->p3, &t->m3) == XM_OK);
+    CHECK(t->p1 == 4u && t->p2 == 5u && t->p3 == 6u);
+    CHECK(t->m1 != t->m2 && t->m2 != t->m3);
     CHECK(xmk_ports_open(k) == 3u);
     /* the layout of a magic number: the low word is (port << 7) | random with a random part
      * of 1 to 126 (what the wire port field of the real kernel is, XmsgPortWordAllocator.cs),
      * the high word is the system number (this library's own choice) */
-    CHECK(((m1 >> 7) & 0x1FFu) == p1 && ((m2 >> 7) & 0x1FFu) == p2);
-    CHECK((m1 & 0x7Fu) >= 1u && (m1 & 0x7Fu) <= 126u);
-    CHECK((m2 & 0x7Fu) >= 1u && (m2 & 0x7Fu) <= 126u && (m1 & 0x7Fu) != (m2 & 0x7Fu));
-    CHECK((m1 >> 16) == 100u && (m3 >> 16) == 100u);
+    CHECK(((t->m1 >> 7) & 0x1FFu) == t->p1 && ((t->m2 >> 7) & 0x1FFu) == t->p2);
+    CHECK((t->m1 & 0x7Fu) >= 1u && (t->m1 & 0x7Fu) <= 126u);
+    CHECK((t->m2 & 0x7Fu) >= 1u && (t->m2 & 0x7Fu) <= 126u &&
+          (t->m1 & 0x7Fu) != (t->m2 & 0x7Fu));
+    CHECK((t->m1 >> 16) == 100u && (t->m3 >> 16) == 100u);
 
     /* a unique name that is taken, a name that is missing */
     CHECK(xmk_open_port(k, 3u, XW_PORT_NAMED, "*CHAT", 5u, 0u, 1, &port, &sys) == XM_R_NAME_TAKEN);
@@ -134,9 +137,27 @@ static void test_kernel(void)
           XM_R_MISSING_PARAMETER);
 
     /* a magic number taken apart */
-    CHECK(xmk_magic_to_port(k, m1, &port, &sys) == XM_OK);
-    CHECK(port == p1 && sys == 100u);
-    CHECK(xmk_magic_to_port(k, m1 ^ 1u, &port, &sys) == XM_INVALID_MAGIC);
+    CHECK(xmk_magic_to_port(k, t->m1, &port, &sys) == XM_OK);
+    CHECK(port == t->p1 && sys == 100u);
+    CHECK(xmk_magic_to_port(k, t->m1 ^ 1u, &port, &sys) == XM_INVALID_MAGIC);
+}
+
+/* Routes letters and sends by magic number; ends with a task that goes. */
+static void kernel_route_and_send(kernel_ports *t)
+{
+    xmk *k = t->k;
+    uint32_t p1 = t->p1;
+    uint32_t m1 = t->m1;
+    uint32_t p2 = t->p2;
+    uint32_t m2 = t->m2;
+    uint32_t p3 = t->p3;
+    uint32_t m3 = t->m3;
+    uint32_t sys;
+    uint32_t port;
+    uint32_t n;
+    xmk_msg *m = NULL;
+    uint8_t letter[128];
+    uint8_t data[4] = {1, 2, 3, 4};
 
     /* a letter to the connection port: the whole message arrives as type ROUTED with the
      * sender's magic number, and a seat is spent */
@@ -206,7 +227,18 @@ static void test_kernel(void)
     CHECK(xmk_open_port(k, 3u, XW_PORT_PLAIN, NULL, 0u, 0u, 0, &port, &sys) == XM_OK);
     CHECK(port == 4u);
     CHECK(xmk_magic_to_port(k, m1, &port, &sys) == XM_INVALID_MAGIC);
-    xmk_free(k);
+}
+
+static void test_kernel(void)
+{
+    kernel_ports t;
+    memset(&t, 0, sizeof t);
+    t.k = xmk_new(100u, on_arrival, NULL);
+
+    CHECK(t.k != NULL);
+    kernel_open_ports(&t);
+    kernel_route_and_send(&t);
+    xmk_free(t.k);
 }
 
 /* ---- the server and the client over a socket --------------------------------------------- */
@@ -389,27 +421,21 @@ static void bytes_param(unsigned i, uint32_t at, uint32_t low, uint32_t high)
     planc_st4(PARAM(i + 2), high);
 }
 
-static void test_xmp(void)
+/* The join letter that XMPBLET must build for the name *CHAT. */
+static const uint8_t xmp_join[] = {123, 65, 0, 8, 255, 5, '*', 'C', 'H', 'A', 'T', 0};
+
+/* The ports of the XMP test: the server's connection port and the test's own plain port. */
+typedef struct
 {
-    xcl *c;
     uint32_t port_chat;
     uint32_t port_me;
-    uint32_t ident;
     uint32_t magic_me;
-    uint32_t got;
-    uint32_t hash;
-    uint32_t ty;
-    uint32_t len;
-    uint32_t written;
-    uint32_t i;
-    static const uint8_t join[] = {123, 65, 0, 8, 255, 5, '*', 'C', 'H', 'A', 'T', 0};
+} xmp_ports;
 
-    server = xsrv_new(100u, 0u);
-    c = xcl_connect(xsrv_tcp_port(server));
-    xcl_set_pump(c, pump, NULL);
-    xmp_use_client(c);
-    area = planc_place(8192u);
-
+/* Opens the connection port *CHAT (2 seats) and the own plain port; a second open of the
+ * same name is refused. */
+static void xmp_open_ports(xmp_ports *t)
+{
     /* the server's ports: a connection port with 2 seats, then my own plain port */
     put_bytes(DATA, "*CHAT");
     planc_st4(PARAM(0), 0u);
@@ -417,12 +443,12 @@ static void test_xmp(void)
     planc_st4(PARAM(4), 1u); /* unique name                              */
     planc_st4(PARAM(5), 2u); /* seats                                    */
     CHECK(call(planc_p_XMPOPCN) == XM_OK);
-    port_chat = planc_ld4(PARAM(6));
-    CHECK(port_chat == 4u);
+    t->port_chat = planc_ld4(PARAM(6));
+    CHECK(t->port_chat == 4u);
     planc_st4(PARAM(0), 0u);
     CHECK(call(planc_p_XMPFOPN) == XM_OK);
-    port_me = planc_ld4(PARAM(1));
-    CHECK(port_me == 5u);
+    t->port_me = planc_ld4(PARAM(1));
+    CHECK(t->port_me == 5u);
     /* the same name again: refused */
     planc_st4(PARAM(0), 0u);
     bytes_param(1, DATA, 0u, 4u);
@@ -430,10 +456,16 @@ static void test_xmp(void)
     planc_st4(PARAM(5), 2u);
     CHECK(call(planc_p_XMPOPCN) == XM_R_NAME_TAKEN);
     planc_st4(PARAM(0), 0u);
-    planc_st4(PARAM(1), port_me);
+    planc_st4(PARAM(1), t->port_me);
     CHECK(call(planc_p_XMPFP2M) == XM_OK);
-    magic_me = planc_ld4(PARAM(2));
-    CHECK(magic_me != 0u);
+    t->magic_me = planc_ld4(PARAM(2));
+    CHECK(t->magic_me != 0u);
+}
+
+/* XMPBLET: the letter header with and without a system name, and a buffer that is too short. */
+static void xmp_build_letter(void)
+{
+    uint32_t i;
 
     /* the letter: XMPBLET(buffer, 64, offSet, 123, system '', name '*CHAT') */
     bytes_param(0, DATA + 100u, 0u, 63u);
@@ -446,7 +478,7 @@ static void test_xmp(void)
     CHECK(planc_ld4(PARAM(4)) == 12u);
     for (i = 0; i < 12u; i++)
     {
-        CHECK(planc_ld1(DATA + 100u + i) == join[i]);
+        CHECK(planc_ld1(DATA + 100u + i) == xmp_join[i]);
     }
     /* with a system name the manual's example gives 22: 's-port' and 'scholar' */
     put_bytes(DATA + 400u, "s-port");
@@ -461,6 +493,13 @@ static void test_xmp(void)
     /* the buffer is too short: -1 */
     planc_st4(PARAM(3), 20u);
     CHECK(call(planc_p_XMPBLET) == 0xFFFFFFFFu);
+}
+
+/* The join, as CHAT.PLNC sendJoin does it: letter, buffer, two writes, route. */
+static void xmp_send_join(const xmp_ports *t)
+{
+    uint32_t ident;
+    uint32_t written;
 
     /* the join, as CHAT.PLNC sendJoin does it: letter, buffer, two writes, route */
     bytes_param(0, DATA + 100u, 0u, 63u);
@@ -492,13 +531,23 @@ static void test_xmp(void)
     CHECK(call(planc_p_XMPFWRI) == XM_OK);
     planc_st4(PARAM(0), 0u);
     planc_st4(PARAM(1), ident);
-    planc_st4(PARAM(2), port_me);
+    planc_st4(PARAM(2), t->port_me);
     CHECK(call(planc_p_XMPROUT) == XM_OK);
     CHECK(xmp_buffers_in_use() == 0u); /* a message that was sent is not ours      */
+}
+
+/* The server side: receive the join on the connection port, read it, release the buffer. */
+static void xmp_receive_join(const xmp_ports *t)
+{
+    uint32_t ty;
+    uint32_t hash;
+    uint32_t ident;
+    uint32_t len;
+    uint32_t i;
 
     /* the server side: receive on the connection port; status 0, type ROUTED, 16 bytes */
     planc_st4(PARAM(0), 0u);
-    planc_st4(PARAM(1), port_chat);
+    planc_st4(PARAM(1), t->port_chat);
     CHECK(call(planc_p_XMPFRCV) == XM_OK);
     ty = planc_ld4(PARAM(2));
     hash = planc_ld4(PARAM(3));
@@ -509,7 +558,7 @@ static void test_xmp(void)
     planc_st4(PARAM(1), ident);
     CHECK(call(planc_p_XMPFMST) == XM_OK);
     CHECK(planc_ld4(PARAM(2)) == XM_TYPE_ROUTED);
-    CHECK(planc_ld4(PARAM(3)) == magic_me); /* the sender's FULL magic number       */
+    CHECK(planc_ld4(PARAM(3)) == t->magic_me); /* the sender's FULL magic number       */
     CHECK(planc_ld4(PARAM(4)) == 16u);
     planc_st4(PARAM(0), 0u);
     planc_st4(PARAM(1), 0u);
@@ -520,17 +569,24 @@ static void test_xmp(void)
     CHECK(planc_ld4(PARAM(5)) == 16u);
     for (i = 0; i < 12u; i++)
     {
-        CHECK(planc_ld1(DATA + 600u + i) == join[i]);
+        CHECK(planc_ld1(DATA + 600u + i) == xmp_join[i]);
     }
     CHECK(planc_ld1(DATA + 612u) == 'N' && planc_ld1(DATA + 615u) == 'K');
     planc_st4(PARAM(0), 0u);
     planc_st4(PARAM(1), ident);
     CHECK(call(planc_p_XMPFREL) == XM_OK);
     CHECK(xmp_buffers_in_use() == 0u);
+}
+
+/* The reply by magic number, a seat given back, and the errors of a bad buffer. */
+static void xmp_reply_and_errors(const xmp_ports *t)
+{
+    uint32_t ident;
+    uint32_t got;
 
     /* the port is empty now: 16896, XMXENTM, and not an error of the call */
     planc_st4(PARAM(0), 0u);
-    planc_st4(PARAM(1), port_chat);
+    planc_st4(PARAM(1), t->port_chat);
     CHECK(call(planc_p_XMPFRCV) == XM_NOT_TERMINATED);
 
     /* the reply by magic number: get, write, XMPSEND; then the receive on my own port */
@@ -547,11 +603,11 @@ static void test_xmp(void)
     CHECK(call(planc_p_XMPFWRI) == XM_OK);
     planc_st4(PARAM(0), 0u);
     planc_st4(PARAM(1), ident);
-    planc_st4(PARAM(2), port_chat);
-    planc_st4(PARAM(3), magic_me);
+    planc_st4(PARAM(2), t->port_chat);
+    planc_st4(PARAM(3), t->magic_me);
     CHECK(call(planc_p_XMPSEND) == XM_OK);
     planc_st4(PARAM(0), 0u);
-    planc_st4(PARAM(1), port_me);
+    planc_st4(PARAM(1), t->port_me);
     CHECK(call(planc_p_XMPFRCV) == XM_OK);
     CHECK(planc_ld4(PARAM(2)) == XM_TYPE_NORMAL);
     CHECK(planc_ld4(PARAM(5)) == 8u);
@@ -569,7 +625,7 @@ static void test_xmp(void)
 
     /* a seat given back with XMPINFC, and the errors of a bad buffer */
     planc_st4(PARAM(0), 0u);
-    planc_st4(PARAM(1), port_chat);
+    planc_st4(PARAM(1), t->port_chat);
     planc_st4(PARAM(2), 1u);
     planc_st4(PARAM(3), 0u);
     CHECK(call(planc_p_XMPINFC) == XM_OK);
@@ -582,9 +638,12 @@ static void test_xmp(void)
     planc_st4(PARAM(3), 0u);
     planc_st4(PARAM(4), 1u);
     CHECK(call(planc_p_XMPFWRI) == XM_NO_DEFAULT_MESSAGE);
+}
 
-    /* a write past the end of the buffer, an odd displacement rounded up, a read that
-     * goes on where the last one stopped */
+/* A write past the end of the buffer, an odd displacement rounded up, a read that goes on
+ * where the last one stopped. */
+static void xmp_write_and_read_limits(void)
+{
     planc_st4(PARAM(0), 0u);
     planc_st4(PARAM(1), 10u);
     CHECK(call(planc_p_XMPFGET) == XM_OK);
@@ -608,6 +667,25 @@ static void test_xmp(void)
     planc_st4(PARAM(4), 100u);
     CHECK(call(planc_p_XMPFREA) == XM_OK);
     CHECK(planc_ld4(PARAM(5)) == 4u); /* what is left of the 8 bytes              */
+}
+
+static void test_xmp(void)
+{
+    xcl *c;
+    xmp_ports t;
+
+    server = xsrv_new(100u, 0u);
+    c = xcl_connect(xsrv_tcp_port(server));
+    xcl_set_pump(c, pump, NULL);
+    xmp_use_client(c);
+    area = planc_place(8192u);
+
+    xmp_open_ports(&t);
+    xmp_build_letter();
+    xmp_send_join(&t);
+    xmp_receive_join(&t);
+    xmp_reply_and_errors(&t);
+    xmp_write_and_read_limits();
 
     /* nobody listens any more: XMSG is not running */
     xmp_use_client(NULL);
