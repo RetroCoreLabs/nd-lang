@@ -141,6 +141,13 @@ is worked out like an INTEGER element (index in W, value in F). Not measured: an
 inside a record, an array pointer to REAL, a part of a REAL array (lo:hi), `REAL ARRAY` through
 a STANDARD routine (all refused by the old checks).
 
+**Measured, not built (REAL8, probe `RD01`, real `.diag` and `.out` kept, in no list):** REAL8
+has a register file of its own, D1 to D4, besides W and F. The real compiler writes
+`W DCONV n,D1`, `D1 =: d`, `D2 + D1`, `D1 * mem`, `D COMP2`, `D WCONV D1,W2`, `F DCONV F1,D2`,
+and `OUTPUT` of a REAL8 first converts it, `D FCONR D2,F3`, then calls `#UTRE` with the F value.
+Building it needs a fourth register class (entries, stamps, SAVRG, the lengths of the D forms
+in `jumps.c`). Not started; REAL8 and `REAL PRECISION` stay refused by name.
+
 **Built 2026-10-19 (second slice, `**`, `++`, `--`, `:=:`, INPUT; probes `RX01` to `RX09`):**
 `REAL ** INTEGER` is `Fn AXI Fm,exponent` (RX01, byte for byte, also in `e2e_nd500`); a REAL
 exponent, whatever the base, is `ILLEGAL DATA TYPE "**"` (RX07, now also our message; one more
