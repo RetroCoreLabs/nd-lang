@@ -251,6 +251,16 @@ Sections:
 - **Why wrong:** the out-value is not the number of characters; the other output routines give minus their length.
 - **Ours:** copies it.
 
+### 1.37 A REAL literal at the ends of the range is wrong (PLANC-100 F, ND-100)
+- **Real:** the literal is worked out from its first 17 digits and a net decimal exponent (the exponent minus the fraction digits among them). A net exponent below -76 gives ALL ZERO words (`1.0E-76`, `9.9E-76` and `7.0E-76` are 0.0; `1.0E-75` is right). A value from 2^255 up (`7.0E76`, `9.9E76`) gets T = 0 and the top mantissa bit cleared (`9.9E76` is `000000 055340 001651`, the right words are `040400 155340 001651`); `1.0E76` and `5.0E76` ... `9.9E75` are right. `EXPONENT IS TOO LARGE` comes at `E77` and above and at `E-77` and below, also for `0.0E99` (probes `RJ03`, `RJ04`, `RK04`, `docs/measurements/real-nd100-2026-10-19.md`).
+- **Why wrong:** the literal does not have the value written.
+- **Ours:** refuses a literal there by name (`src/fe/realnum100.c`, BUGS.md nd100 D45), it does not copy the wrong words.
+
+### 1.38 OUTPUT of a REAL prints the wrong digits for some values (PLANC-LIB-F00 under nd100x, ND-100)
+- **Real:** `OUTPUT(1,'F10.3',x)` prints `0.000` for 1.0, 2.0, 3.142857 (22/7 and 3142.857/1000) and 7.0, the star field for 0.318 (7/22), and the right text for 22.0, 29.0, 154.0, -15.0, 0.5 and 3142.857 (probes `RF0C`, `RF0D`, `RF05`, `RF08`). The E format of a value that is not a whole number prints garbage in the exponent that changes from one run to the next (`1.00000E-U9`, then `0.00000E-V2`, for 22/7); the E format of 7.0 prints `0.000E-3`. The arithmetic itself is right: `CONVERT INTEGER` of 22/7*1000 gives 3142 and `22/7*1000` printed in F format is `3142.857`.
+- **Why wrong:** not known. The same library routine prints 3142.857 and 0.5 right, so the fault is in a path of 5RCVD or 5UTRE that only some values take. It is NOT verified whether the cause is the library, the nd100x emulator (one of its floating point instructions or a shift) or a real fault of the library. No instruction was isolated (see BUGS.md nd100 D45).
+- **Ours:** the same code calls the same library, so the printed text is equal to the real program's. The probes that print such a value keep only deterministic lines.
+
 ---
 
 ## 2. Strange but harmless

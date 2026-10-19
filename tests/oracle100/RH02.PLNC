@@ -1,0 +1,32 @@
+MODULE rh02
+INTEGER ARRAY : stack(0:300)
+REAL : g, h
+INTEGER : n
+ROUTINE VOID,VOID (REAL) : p1(a)
+  a + a =: g
+ENDROUTINE
+ROUTINE VOID,VOID (REAL WRITE) : p2(a)
+  g =: a
+ENDROUTINE
+ROUTINE VOID,VOID (REAL, INTEGER, REAL) : p3(a, k, b)
+  a * b =: g
+  k CONVERT REAL =: h
+ENDROUTINE
+ROUTINE VOID,REAL (REAL) : f1(a)
+  a * a RETURN
+ENDROUTINE
+ROUTINE REAL,REAL : f2
+  @ + @ RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+7 =: n
+n CONVERT REAL =: g
+p1(g)
+p2(h)
+p3(g, n, h)
+f1(g) =: h
+g f2 =: h
+f1(g) + f1(h) =: g
+ENDROUTINE
+ENDMODULE

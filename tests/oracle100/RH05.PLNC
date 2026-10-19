@@ -1,0 +1,38 @@
+MODULE rh05
+INTEGER ARRAY : stack(0:300)
+REAL : g
+INTEGER : n
+ROUTINE VOID,VOID : r2
+  INTEGER : k
+  REAL : a
+  INTEGER : m
+  REAL : b, c
+  4 =: k
+  k + 1 =: m
+  k CONVERT REAL =: a
+  m CONVERT REAL =: b
+  a * b - a / b =: c
+  (a + b) * (b - c) =: g
+  c =: a =: b
+  IF a >= b THEN a + b =: c ENDIF
+  IF c < a * b THEN m + 1 =: k ENDIF
+  g + c =: g
+  OUTPUT(1,'F8.2',c)
+  OUTPUT(1,'F8.2',g)
+  OUTPUT(1,'I4',k)
+ENDROUTINE
+PROGRAM : main
+  REAL : x, y
+  INTEGER : q
+INISTACK stack
+3 =: q
+q CONVERT REAL =: x
+x * x =: y
+y - x * x =: g
+x / y =: g
+r2
+(x + y) CONVERT INTEGER =: q
+OUTPUT(1,'I4',q)
+OUTPUT(1,'F8.2',x + y)
+ENDROUTINE
+ENDMODULE

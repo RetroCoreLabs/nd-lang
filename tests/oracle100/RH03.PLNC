@@ -1,0 +1,14 @@
+MODULE rh03
+INTEGER ARRAY : stack(0:300)
+REAL ARRAY : ra(0:3)
+REAL : g
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+n CONVERT REAL =: ra(1)
+ra(1) + ra(2) =: g
+g =: ra(n)
+ra(n) * g =: ra(0)
+OUTPUT(1,'F8.2',ra(0))
+ENDROUTINE
+ENDMODULE

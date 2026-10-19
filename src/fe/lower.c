@@ -30,6 +30,7 @@
 #include "fe_internal.h"
 #include "planc_lower.h"
 #include "realnum.h"
+#include "realnum100.h"
 
 #include <inttypes.h>
 #include <stdio.h>
@@ -2289,10 +2290,6 @@ static ir_expr *name_place(lowerer *lw, const fe_node *n)
     if (is_real && f && (f->kind != F_SLOT || f->dims.ndims))
     {
         return NULL; /* a REAL reached by an address (a STANDARD routine's parameter): not built */
-    }
-    if (is_real && f && lw->res->opt.data_layout == 100)
-    {
-        return NULL; /* a REAL in the frame (local, parameter) on the ND-100: not built */
     }
     if (f && f->kind == F_REF)
     {
@@ -7887,6 +7884,14 @@ static void lower_local(lowerer *lw, const fe_node *d)
     {
         size = align = 4;
     }
+    else if (lw->res->opt.data_layout == 100 && y->kind == SY_VAR && y->count == 1 &&
+             y->type && y->type->kind == TY_REAL && y->type->bits != 64)
+    {
+        /* the REAL of the ND-100: three words (emit100_real.inc) */
+        real_local = 1;
+        size = 6;
+        align = 2;
+    }
     if (y->kind != SY_VAR || (!real_local && !storage_of(lw, y->type, &size, &align)) ||
         y->count == 0 || !decl_bounds(d, &dims) || dims.ndims != array_dims(y->type))
     {
@@ -10082,6 +10087,47 @@ static int fill_real_init(lowerer *lw, const fe_node *init, uint8_t *image, uint
     return 1;
 }
 
+/*
+ * THE START VALUE OF A REAL ON THE ND-100 (docs/measurements/real-nd100-2026-10-19.md)
+ *
+ * Rule: the image is the three words of src/fe/realnum100.c: the literal's first 17 digits,
+ *   the exact value cut to a 32-bit mantissa. A minus in front sets the sign bit of word 0.
+ * Evidence: 169 start values in the object of the real PLANC-100 F (RJ01, RJ02, RK03, RK04).
+ * Limit: a literal near the ends of the range is refused (the real compiler's object is wrong
+ *   there, or the case was not measured); a REAL ARRAY and a list are refused.
+ */
+static int fill_real_init_100(lowerer *lw, const fe_node *init, uint8_t *image)
+{
+    int neg = 0;
+    uint16_t w[3];
+    int r;
+
+    if (init->kind == N_UNARY && init->op == PLANC_OP_MINUS && init->nkids == 1)
+    {
+        neg = 1;
+        init = init->kids[0];
+    }
+    if (init->kind != N_REAL)
+    {
+        return 0;
+    }
+    r = nd100_real_words(lw->res->tokens[init->tok].text, neg, w);
+    if (r < 0)
+    {
+        refuse(lw, init,
+               "a REAL literal near the ends of the range on the ND-100 (BUGS.md nd100 D45)");
+        return 1;
+    }
+    if (r == 0)
+    {
+        return 0;
+    }
+    put_be(image, 2, w[0]);
+    put_be(image + 2, 2, w[1]);
+    put_be(image + 4, 2, w[2]);
+    return 1;
+}
+
 /* The image of the start value of a data-element. */
 static void lower_start_value(lowerer *lw, const fe_sym *y, ir_var *v, const fe_node *init)
 {
@@ -10109,6 +10155,14 @@ static void lower_start_value(lowerer *lw, const fe_sym *y, ir_var *v, const fe_
     { /* src/fe/packed.inc */
         if (!packed_bits_init(init, image, v->size, v->count, v->lower,
                               fe_layout(lw->res->opt.data_layout)->unit))
+        {
+            refuse(lw, init, "this kind of start value");
+        }
+    }
+    else if (lw->res->opt.data_layout == 100 && y->type && y->type->kind == TY_REAL &&
+             y->type->bits != 64 && y->count == 1 && v->size == 6)
+    {
+        if (!fill_real_init_100(lw, init, image))
         {
             refuse(lw, init, "this kind of start value");
         }

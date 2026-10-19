@@ -1,0 +1,70 @@
+MODULE rk04
+INTEGER ARRAY : stack(0:300)
+REAL : p1_61 := 1.0E61
+REAL : p9_61 := 9.9E61
+REAL : n1_61 := 1.0E-61
+REAL : n9_61 := 9.9E-61
+REAL : p1_62 := 1.0E62
+REAL : p9_62 := 9.9E62
+REAL : n1_62 := 1.0E-62
+REAL : n9_62 := 9.9E-62
+REAL : p1_63 := 1.0E63
+REAL : p9_63 := 9.9E63
+REAL : n1_63 := 1.0E-63
+REAL : n9_63 := 9.9E-63
+REAL : p1_64 := 1.0E64
+REAL : p9_64 := 9.9E64
+REAL : n1_64 := 1.0E-64
+REAL : n9_64 := 9.9E-64
+REAL : p1_65 := 1.0E65
+REAL : p9_65 := 9.9E65
+REAL : n1_65 := 1.0E-65
+REAL : n9_65 := 9.9E-65
+REAL : p1_66 := 1.0E66
+REAL : p9_66 := 9.9E66
+REAL : n1_66 := 1.0E-66
+REAL : n9_66 := 9.9E-66
+REAL : p1_67 := 1.0E67
+REAL : p9_67 := 9.9E67
+REAL : n1_67 := 1.0E-67
+REAL : n9_67 := 9.9E-67
+REAL : p1_68 := 1.0E68
+REAL : p9_68 := 9.9E68
+REAL : n1_68 := 1.0E-68
+REAL : n9_68 := 9.9E-68
+REAL : p1_69 := 1.0E69
+REAL : p9_69 := 9.9E69
+REAL : n1_69 := 1.0E-69
+REAL : n9_69 := 9.9E-69
+REAL : p1_70 := 1.0E70
+REAL : p9_70 := 9.9E70
+REAL : n1_70 := 1.0E-70
+REAL : n9_70 := 9.9E-70
+REAL : p1_71 := 1.0E71
+REAL : p9_71 := 9.9E71
+REAL : n1_71 := 1.0E-71
+REAL : n9_71 := 9.9E-71
+REAL : p1_72 := 1.0E72
+REAL : p9_72 := 9.9E72
+REAL : n1_72 := 1.0E-72
+REAL : n9_72 := 9.9E-72
+REAL : p1_73 := 1.0E73
+REAL : p9_73 := 9.9E73
+REAL : n1_73 := 1.0E-73
+REAL : n9_73 := 9.9E-73
+REAL : p1_74 := 1.0E74
+REAL : p9_74 := 9.9E74
+REAL : n1_74 := 1.0E-74
+REAL : n9_74 := 9.9E-74
+REAL : p1_75 := 1.0E75
+REAL : p9_75 := 9.9E75
+REAL : n1_75 := 1.0E-75
+REAL : n9_75 := 9.9E-75
+REAL : p1_76 := 1.0E76
+REAL : p9_76 := 9.9E76
+REAL : n1_76 := 1.0E-76
+REAL : n9_76 := 9.9E-76
+PROGRAM : main
+INISTACK stack
+ENDROUTINE
+ENDMODULE

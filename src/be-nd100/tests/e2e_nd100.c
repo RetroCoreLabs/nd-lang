@@ -170,9 +170,11 @@ static const char *const must[] = {
     /* the REAL of PLANC-100 F (emit100_real.inc; docs/measurements/real-nd100-2026-10-19.md):
      * declaration (RF01), CONVERT from and to an INTEGER (RF02, RF07), + - * / the minus ABS and
      * the register memory (RF03), the six relations (RF04), OUTPUT (RF05, RF08, RF0B), nested
-     * operands and the words that wait (RF06, RF09), conversions and conditions (RF0A) */
+     * operands and the words that wait (RF06, RF09), conversions and conditions (RF0A), output of
+     * values the library prints wrongly (RF0C, RF0D: BUGS.md nd100 D45), locals (RH01, RH05), a
+     * difference with b in T,A,D (RH05, RH06), start values (RK05) */
     "RF01", "RF02", "RF03", "RF04", "RF05", "RF06", "RF07", "RF08", "RF09", "RF0A", "RF0B",
-    "RF0C", "RF0D",
+    "RF0C", "RF0D", "RH01", "RH05", "RH06", "RK05",
     /* 32-bit values (emit100_long.inc; docs/be-nd100/long-patterns.md): load, store,
      * constants, + - and the minus (LA, LF); relations (LB, LG); the library routines
      * 5IMU, 5IDV, 5IMOD, also with a divisor of 0 (LC, LH); between 16 and 32 bits (LD,

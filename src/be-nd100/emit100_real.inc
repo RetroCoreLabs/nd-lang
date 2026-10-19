@@ -41,11 +41,30 @@
  * operand shapes no probe has measured (named where they are refused).
  */
 
-/* A REAL data-element of the module, the whole of it. */
+/* A REAL data-element of the module, or three words of the stack element (a local), the whole
+ * of it. */
 static int real_is_place(const ir_expr *e)
 {
-    return e != NULL && e->real && e->size == 6 && e->kind == IRX_VAR && e->var != NULL &&
-           e->value == 0 && !e->var->is_record;
+    if (e == NULL || !e->real || e->size != 6)
+    {
+        return 0;
+    }
+    if (e->kind == IRX_VAR)
+    {
+        return e->var != NULL && e->value == 0 && !e->var->is_record;
+    }
+    return e->kind == IRX_LOCAL && !e->addr_slot && !e->in_record && e->value % 2 == 0;
+}
+
+/* The name the memory of T,A,D has for a place: the data-element, or the stand-in for the first
+ * of the three words of the frame (emit100_regs.inc, frame_var). */
+static const ir_var *real_name(const emitter *em, const ir_expr *e)
+{
+    if (e->kind == IRX_VAR)
+    {
+        return e->var;
+    }
+    return frame_var(em, frame_peek(em, e->value));
 }
 
 /* 1 if a REAL expression holds a call or a store (not built). */
@@ -58,6 +77,7 @@ static int real_has_store(const ir_expr *e)
     switch (e->kind)
     {
     case IRX_VAR:
+    case IRX_LOCAL:
         return !real_is_place(e);
     case IRX_ADD:
     case IRX_SUB:
@@ -95,10 +115,25 @@ static void real_regs_ref(emitter *em, const char *op, int content_index)
     }
 }
 
+/* The same for a word of the frame: LDF ,B d and STF ,B d leave T,A,D holding that REAL. */
+static void real_regs_insn(emitter *em, const char *op)
+{
+    int d;
+    if (frame_op(op, "ldf", &d) || frame_op(op, "stf", &d))
+    {
+        em->f_var = frame_var(em, d);
+    }
+}
+
 /* op with a REAL data-element: LDF I x, FAD I x, ... */
 static void real_op(emitter *em, const char *op, const ir_expr *x)
 {
     char opi[36];
+    if (x->kind == IRX_LOCAL)
+    {
+        insn(em, "%s ,b %d", op, frame_at(em, x->value));
+        return;
+    }
     check_fit(em, snprintf(opi, sizeof opi, "%s i", op), sizeof opi);
     ref(em, opi, address_of(em, x->var));
 }
@@ -121,7 +156,8 @@ static void real_commutative(emitter *em, const char *op, const ir_expr *a, cons
 {
     if (real_is_place(b))
     {
-        if (real_is_place(a) && em->f_var == b->var && em->f_var != a->var)
+        if (real_is_place(a) && em->f_var != NULL && em->f_var == real_name(em, b) &&
+            em->f_var != real_name(em, a))
         {
             real_op(em, op, a); /* RF03 517: T,A,D holds b, the operands change places */
             return;
@@ -148,6 +184,16 @@ static void real_commutative(emitter *em, const char *op, const ir_expr *a, cons
 static void real_ordered(emitter *em, ir_expr_kind kind, const ir_expr *a, const ir_expr *b)
 {
     const char *op = kind == IRX_SUB ? "fsb" : "fdv";
+    if (kind == IRX_SUB && real_is_place(a) && real_is_place(b) && em->f_var != NULL &&
+        em->f_var == real_name(em, b) && em->f_var != real_name(em, a))
+    {
+        /* RH05 520-523, RH06 520-522: T,A,D holds b, so a - b is -b, then FAD a; the same for a
+         * relation. A division with b in T,A,D is the plain LDF a, FDV b (RH06 526-527). */
+        insn(em, "skp dt eql");
+        insn(em, "bset bcm 120 dt");
+        real_op(em, "fad", a);
+        return;
+    }
     if (real_is_place(b))
     {
         real_eval(em, a);
@@ -207,7 +253,8 @@ static void real_eval(emitter *em, const ir_expr *e)
     switch (e->kind)
     {
     case IRX_VAR:
-        if (em->f_var != e->var)
+    case IRX_LOCAL:
+        if (em->f_var == NULL || em->f_var != real_name(em, e))
         {
             real_op(em, "ldf", e);
         }
@@ -249,7 +296,8 @@ static void real_store(emitter *em, const ir_expr *st)
         refuse(em, "a store into this kind of REAL place");
         return;
     }
-    if (real_is_place(st->a) && st->a->var == st->b->var)
+    if (real_is_place(st->a) && st->a->kind == st->b->kind && st->a->var == st->b->var &&
+        st->a->value == st->b->value)
     {
         refuse(em, "a REAL stored into itself (not measured)");
         return;

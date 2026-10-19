@@ -1,0 +1,24 @@
+MODULE rk05
+INTEGER ARRAY : stack(0:300)
+REAL : a := 1.5
+REAL : b := -2.5
+REAL : c := 100.0
+REAL : d := 8.0
+REAL : e
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+a + b =: e
+OUTPUT(1,'F8.3',c)
+c * d =: e
+OUTPUT(1,'F8.2',e)
+e / d + c =: e
+OUTPUT(1,'F8.2',e)
+c - d * d =: e
+e CONVERT INTEGER =: n
+OUTPUT(1,'I6',n)
+IF a < c THEN 1 =: n ENDIF
+IF b > d THEN 2 =: n ENDIF
+OUTPUT(1,'I6',n)
+ENDROUTINE
+ENDMODULE

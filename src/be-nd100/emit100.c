@@ -570,6 +570,7 @@ static int text_int(const char *s)
 static void long_regs_insn(emitter *em, const char *op);
 static void long_regs_ref(emitter *em, const char *op, int content_index);
 static void real_regs_ref(emitter *em, const char *op, int content_index); /* emit100_real.inc */
+static void real_regs_insn(emitter *em, const char *op);
 
 /* ---- building the list of lines ------------------------------------------------------- */
 
@@ -641,6 +642,7 @@ static void insn(emitter *em, const char *fmt, ...)
     memcpy(it->op, text, sizeof it->op);
     regs_insn(em, a, t, it->op);
     long_regs_insn(em, it->op); /* the pair A,D: emit100_long.inc */
+    real_regs_insn(em, it->op); /* T,A,D: emit100_real.inc */
 }
 
 /* The next free word of the list of words, cleared; NULL when memory is short (the unit is

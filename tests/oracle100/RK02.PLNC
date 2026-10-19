@@ -1,0 +1,19 @@
+MODULE rk02
+INTEGER ARRAY : stack(0:300)
+REAL : g, h
+BOOLEAN : f
+PROGRAM : main
+INISTACK stack
+2.0 * 3.0 =: g
+1.5 + 1.5 =: g
+0.5 < 1.5 =: f
+(g + 1.5) * 2.5 =: h
+g * (h + 0.25) =: h
+(g + h) / 8.0 =: g
+g + 1.0 + 2.0 =: g
+g * 3.0 + h * 4.0 =: g
+IF g > 100.0 THEN 0.0 =: h ENDIF
+1.0 / 3.0 =: h
+-(2.5) =: h
+ENDROUTINE
+ENDMODULE
