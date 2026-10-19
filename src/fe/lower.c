@@ -2662,6 +2662,25 @@ static ir_expr *field_elem_place(lowerer *lw, const fe_node *n)
         record_through(lw, &loc); /* the record is itself a component of a record */
     }
     at = (int32_t)(loc.off + fld->offset) - (fld->bound_lo[0] * (int32_t)s.size);
+    if (loc.addr && lw->res->opt.data_layout == 100 && loc.off == 0)
+    {
+        /* ND-100: the element is said as an element of an array whose base is the place of
+         * index 0 as a component of the record at the address (an IRX_AT with shape 1, the
+         * same array the ND-500 gets in `c`). PLANC-100 F reaches the element from the
+         * record address with LDX / AAX, as for a record of the module (tests/oracle100
+         * DRD3); the back end (emit100_data.inc, elem_of) knows the address kinds it has
+         * measured and refuses the others by name. */
+        base = new_expr(lw, IRX_AT, 1);
+        base->a = loc.addr;
+        base->value = at;
+        base->shape = 1;
+        e = new_expr(lw, IRX_ELEM, s.size);
+        e->a = base;
+        e->b = index;
+        e->nonneg = s.nonneg;
+        e->is_bool = s.is_bool;
+        return e;
+    }
     if (loc.addr)
     {
         /* address of the record + where the array starts + index * element size, worked
@@ -2727,6 +2746,15 @@ static ir_expr *field_elem_place(lowerer *lw, const fe_node *n)
     {
         base = new_expr(lw, IRX_LOCAL, s.size);
         base->value = at;
+        if (lw->res->opt.data_layout == 100 && fn->kids[0]->kind == N_NAME)
+        {
+            /* ND-100: the array is a component of a record that is a local. The back end
+             * reaches it from the start of the record (COPY SB DX ; AAX frame place ;
+             * AAX words in), so the start is kept apart: `lo` (ir.h, IRX_LOCAL) */
+            base->in_record = 1;
+            base->shape = 1;
+            base->lo = (int32_t)loc.off;
+        }
         /* ir.h, ir_expr.shape 1 on the array of IRX_ELEM: a component of a record that
          * is a local (probe tests/oracle/be BE35 line 31; RC01 line 70). ND-500 layout. */
         if (lw->res->opt.data_layout != 100)

@@ -214,6 +214,8 @@ static int rec_keeps_x(const char *op)
         "swap cld sa dd", "copy sa dd", "copy sx da", "copy ad1 sx da", "radd sa da", "rsub sa da",
         "radd st da", "rsub st da", "copy ad1 st da", "copy sb da", "radd sx da", "bset bcm 0 da",
         "lbyt", "sbyt",
+        /* COPY SB DT: B to T, the address of a record that is a local (DRP5) */
+        "copy sb dt",
         /* COPY SD DA, the remainder of a division into A (MOD, emit100.c): D to A */
         "copy sd da"};
     size_t i;
@@ -1100,18 +1102,36 @@ static void rec_velem_store(emitter *em, const ir_expr *st, const comp *c)
  * (rec_velem_keeps_a). Other indexes (worked out in A, an element) were not measured and
  * are refused.
  */
+/* 1 if `base` (the array of an IRX_ELEM) is the place of an array inside a record: a record of
+ * the module, or - shape 1, E2b - a record reached through an address (IRX_AT) or a record
+ * that is a local (IRX_LOCAL with in_record). Pure; elem_of says which address kinds are
+ * built. */
+static int reca_base(const ir_expr *base)
+{
+    if (base == NULL)
+    {
+        return 0;
+    }
+    if (base->kind == IRX_VAR)
+    {
+        return base->var != NULL && base->var->is_record && !base->var->is_array &&
+               !base->var->external;
+    }
+    if (base->kind == IRX_AT)
+    {
+        return base->shape == 1;
+    }
+    return base->kind == IRX_LOCAL && base->shape == 1 && base->in_record;
+}
+
 static int reca_is_word_elem(const ir_expr *e)
 {
-    return e != NULL && e->kind == IRX_ELEM && e->size == 2 && e->a != NULL &&
-           e->a->kind == IRX_VAR && e->a->var != NULL && e->a->var->is_record &&
-           !e->a->var->is_array && !e->a->var->external;
+    return e != NULL && e->kind == IRX_ELEM && e->size == 2 && reca_base(e->a);
 }
 
 static int reca_is_bytes_elem(const ir_expr *e)
 {
-    return e != NULL && e->kind == IRX_ELEM && e->size == 1 && e->a != NULL &&
-           e->a->kind == IRX_VAR && e->a->var != NULL && e->a->var->is_record &&
-           !e->a->var->is_array && !e->a->var->external;
+    return e != NULL && e->kind == IRX_ELEM && e->size == 1 && reca_base(e->a);
 }
 
 /* How the index of a word element is described: 0 a constant (AAX), 1 a data-element (T),
@@ -1165,7 +1185,7 @@ static void reca_x(emitter *em, const elem *el, int held)
     }
     if (form == 0)
     {
-        ref(em, "ldx", el->word);
+        reca_start_x(em, el);
         if (el->rk != 0)
         {
             insn(em, "aax %d", el->rk);
@@ -1191,7 +1211,7 @@ static void reca_x(emitter *em, const elem *el, int held)
         insn(em, "ldt ,b %d", t);
         temp_put(em);
     }
-    ref(em, "ldx", el->word);
+    reca_start_x(em, el);
     if (el->rk != 0)
     {
         insn(em, "aax %d", el->rk);
@@ -1262,7 +1282,7 @@ static void reca_store(emitter *em, const ir_expr *value, const elem *el)
         index_to_x(em, el->idx);
         insn(em, "stx ,b %d", t2);
         insn(em, "ldt ,b %d", t1);
-        ref(em, "ldx", src.word);
+        reca_start_x(em, &src);
         if (src.rk != 0)
         {
             insn(em, "aax %d", src.rk);
@@ -1270,7 +1290,7 @@ static void reca_store(emitter *em, const ir_expr *value, const elem *el)
         insn(em, "radd st dx");
         insn(em, "lda ,x 0");
         insn(em, "ldt ,b %d", t2);
-        ref(em, "ldx", el->word);
+        reca_start_x(em, el);
         if (el->rk != 0)
         {
             insn(em, "aax %d", el->rk);
@@ -1306,7 +1326,14 @@ static void reca_store(emitter *em, const ir_expr *value, const elem *el)
     }
     reca_x(em, el, form == 2 && plain);
     insn(em, "sta ,x 0");
-    rec_velem_keeps_a(em, value);
+    /* RULE: behind the store A is known to hold a data-element of the MODULE that was stored;
+     * a word of the frame (a parameter, a local) is loaded again. WHY: "v =: r.bi(2) ; v + 1
+     * =: r.bs(1)" with v a parameter is ... STA ,X 0 ; LDA ,B v ; AAA 1 (tests/oracle100
+     * DRD3 517-520, DRP6), and the same with the record in the module and with a pointer. */
+    if (is_global(em, value))
+    {
+        rec_velem_keeps_a(em, value);
+    }
 }
 
 /* The value of the component e into A. A component behind an address that is worked out

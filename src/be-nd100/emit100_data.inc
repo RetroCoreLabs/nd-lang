@@ -424,7 +424,22 @@ typedef struct
                            is the address of the RECORD and `rk` the words from it to where
                            index 0 of the array would lie */
     int rk;
+    int rsrc;           /* rec: where the address of the RECORD comes from (RS_*) */
+    const ir_var *rvar; /* RS_GPTR: the pointer of the module */
+    int rd;             /* RS_FPTR: the B displacement of the pointer or record parameter word;
+                           RS_LOCAL: the B displacement of the start of the record */
 } elem;
+
+/* Where the address of the record of an array inside a record comes from (elem.rsrc): the
+ * set-up differs only in how X (or T) first gets that address (tests/oracle100 DRD3). */
+enum
+{
+    RS_MODULE, /* a record of the module: LDX * word          */
+    RS_GPTR,   /* behind a pointer of the module: LDX I ptr   */
+    RS_FPTR,   /* behind a pointer or a record parameter in the stack element: LDX ,B d */
+    RS_LOCAL   /* a record that is a local: COPY SB DX ; AAX d */
+};
+static int rec_ptr(const emitter *em, const ir_expr *e, const ir_var **gv, int *d);
 
 /* emit100_rec.inc, included further down: an array or BYTES that is a component of a
  * record of the module (E2) */
@@ -555,6 +570,48 @@ static int elem_of(emitter *em, const ir_expr *e, elem *el)
     {
         el->through_frame = 1;
         el->d = frame_at(em, base->value);
+        return em->why == NULL;
+    }
+    if ((base->kind == IRX_AT || base->kind == IRX_LOCAL) && base->shape == 1 &&
+        (base->kind == IRX_AT || base->in_record))
+    {
+        /* an array or BYTES inside a record that is behind a pointer, a record parameter
+         * or in the frame (E2b, probe DRD3): the same set-up as for a record of the module,
+         * the address of the record coming from the pointer, the parameter word or B.
+         * `rel`: bytes from the start of the record to where index 0 would lie. */
+        int64_t rel = base->kind == IRX_LOCAL ? (int64_t)base->value - base->lo : base->value;
+        int64_t at = el->bytes ? bytes_index0(rel) : rel;
+        const ir_var *gv = NULL;
+        int d = 0;
+        if (at % 2 != 0 || at / 2 < -128 || at / 2 > 127)
+        {
+            refuse(em, "an array inside a record whose address for index 0 is not a whole "
+                       "word, or is more than 127 words from the record (not measured)");
+            return 0;
+        }
+        el->rec = 1;
+        el->rk = (int)(at / 2);
+        if (base->kind == IRX_LOCAL)
+        {
+            el->rsrc = RS_LOCAL;
+            el->rd = frame_at(em, base->lo);
+            return em->why == NULL;
+        }
+        switch (rec_ptr(em, base->a, &gv, &d))
+        {
+        case 1:
+            el->rsrc = RS_GPTR;
+            el->rvar = gv;
+            break;
+        case 2:
+            el->rsrc = RS_FPTR;
+            el->rd = d;
+            break;
+        default:
+            refuse(em, "an array inside a record whose address is worked out (an element of an "
+                       "array of records, a call): not built (BUGS.md nd100 D15)");
+            return 0;
+        }
         return em->why == NULL;
     }
     if (base->kind == IRX_LOCAL)
@@ -759,6 +816,52 @@ static void elem_op(emitter *em, const char *op, const elem *el)
     }
 }
 
+/* X := the address of the RECORD an array inside a record lies in (el->rec). A record of the
+ * module: a word of a list with its address; behind a pointer: the pointer; a record
+ * parameter: its word of the frame; a record that is a local: B plus its place. All
+ * measured in tests/oracle100 DRD3 (the AAX of the place in the frame stands before the
+ * AAX of the words to the array, each left out when 0 - the place never is). */
+static void reca_start_x(emitter *em, const elem *el)
+{
+    switch (el->rsrc)
+    {
+    case RS_GPTR:
+        ref(em, "ldx i", address_of(em, el->rvar));
+        break;
+    case RS_FPTR:
+        insn(em, "ldx ,b %d", el->rd);
+        break;
+    case RS_LOCAL:
+        insn(em, "copy sb dx");
+        insn(em, "aax %d", el->rd);
+        break;
+    default:
+        ref(em, "ldx", el->word);
+        break;
+    }
+}
+
+/* T := the same (BYTES inside a record, and the indexes that wait in T) */
+static void reca_start_t(emitter *em, const elem *el)
+{
+    switch (el->rsrc)
+    {
+    case RS_GPTR:
+        ref(em, "ldt i", address_of(em, el->rvar));
+        break;
+    case RS_FPTR:
+        insn(em, "ldt ,b %d", el->rd);
+        break;
+    case RS_LOCAL:
+        insn(em, "copy sb dt");
+        insn(em, "aat %d", el->rd);
+        break;
+    default:
+        ref(em, "ldt", el->word);
+        break;
+    }
+}
+
 /* T := the word address for index 0 of the BYTES `el`: "LDT * n" through a word of a
  * list (DA2 510), "LDT ,B d" for a BYTES parameter (DA3 534). */
 static void bytes_base(emitter *em, const elem *el)
@@ -767,7 +870,7 @@ static void bytes_base(emitter *em, const elem *el)
     {
         /* BYTES inside a record: T := the address of the record, AAT the words to the
          * BYTES; no AAT for 0 (DR4 703-704, DRD2 511-513, DRD7 520-521) */
-        ref(em, "ldt", el->word);
+        reca_start_t(em, el);
         if (el->rk != 0)
         {
             insn(em, "aat %d", el->rk);

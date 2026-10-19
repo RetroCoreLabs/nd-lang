@@ -127,6 +127,11 @@ static const char *const must[] = {
      * inside a record and OUTPUT of them (DRD5), and the first measured probe of the lot
      * with all of it (DR4) */
     "DR4", "DRD1", "DRD2", "DRD5", "DRD6", "DRD7", "DRD8", "DRD9", "DRD10",
+    /* the same behind a pointer, as a record parameter and in a local record (E2b): the
+     * address of the record from LDX I / LDX ,B / COPY SB DX, then the same AAX and RADD
+     * (DRD3; DRP1 to DRP3 the pointer, DRP4 the parameter, DRP5 the local, DRP6 values
+     * that are words of the frame) */
+    "DRD3", "DRP1", "DRP2", "DRP3", "DRP4", "DRP5", "DRP6",
     /* modules (emit100_mod.inc; docs/be-nd100/module-patterns.md), each a program of a
      * main module and a module without a main program, loaded together: EXPORT and
      * IMPORT of INTEGERs, an array, BYTES and routines with every kind of parameter
