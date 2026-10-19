@@ -1927,26 +1927,47 @@ Still not known for 32B: whether real SINTRAN sends the zero bytes of `BYTES : m
 holding `HIJ` to the terminal. `#MON_P` hands over all ten bytes and an apostrophe; ndmonlib
 stops at the first zero byte; the terminal shows no difference.
 
-### H5 - The host gate takes about 8 minutes, it took about 70 seconds
+### H5 - The host gate takes about 8 minutes, it took about 70 seconds (closed 2026-10-19, cause measured)
 
-Every compiled probe is linked with `libplanc.a`, which now holds the 243 object files of
-ndmonlib (4.7 MB with the sanitizers of the usual build). One probe's compile and link went to
-about 4 seconds when the build tree lies on a Windows disk seen from WSL (1.6 seconds for the
-same link on a Linux disk). Measured 2026-10-12: `e2e_host` 512 seconds. Not looked into
-further.
+Cause: where the build directory lies, and how busy the machine is. Nothing in the test or
+the runtime. `e2e_host` (140 programs, each: planc, cc with the sanitizers, link with
+`libplanc.a`, run) measured 2026-10-19, WSL, 20 cores, Debug build, source tree on the
+Linux disk in every run (the earlier runs of 2026-10-12 had it on the Windows disk):
 
-### H2 - A failed ASSERT without a handler prints `(HOST)` in place of the address
+| build directory | machine | `e2e_host` wall time |
+|---|---|---|
+| Linux disk of WSL | idle (load 0.7) | 67.5, 64.0, 62.0 s (user 10.5, sys 6 s: the rest is waiting) |
+| Windows disk seen from WSL | idle | 480.8 s (user 19, sys 46 s) |
+| Linux disk of WSL | 20 busy loops added, load 24 before | 713.4 s |
 
-Real `#FATA`: `ASSERT VIOLATION AT ` and the return address as 11 octal digits. The host has no
-ND-500 code address. `planc_fata` prints `ASSERT VIOLATION AT (HOST)`. No probe reaches it. Two
-bytes the real routine sends before the text were not worked out.
+So the 512 s of 2026-10-12 is the Windows-disk case (3.4 s per program against 0.46 s). One
+program's compile and link, measured apart: library and output on the Windows disk 1.72 s;
+library there, output on Linux 0.83 s; library on Linux, output on Windows 1.28 s; both on
+Linux 0.27 s. Writing the 0.96 MB executable and reading the 2.7 MB library through the
+Windows disk are the two costs. The 70 seconds are 140 times 0.46 s of process starts and
+file writes, 16 s of it CPU time. No code was changed: the build directory of the host gates
+belongs on the Linux disk of WSL (`docs/setup-new-machine.md`). A gate run beside other
+agents' emulator runs can take ten times as long without any fault.
 
-### H5, a later measurement (2026-10-12)
+### H2 - A failed ASSERT without a handler prints `(HOST)` in place of the address (closed 2026-10-19 with the reason; the output stays different)
 
-`e2e_host` 140 of 140 natively in 58.5, 66 and 71.5 seconds (three runs), Debug build
-with sanitizers, build directory on the Linux disk of WSL, the source tree on the Windows disk.
-So the 512 seconds were not seen again with the build directory on the Linux disk. The
-cause of the 512 is still not found; this entry stays open until it is.
+Measured 2026-10-19 with `tools/oracle/planc500-oracle.sh` on `tests/tutorial/ch11/T1106`
+(nd500x, PLANC-500 G, ND Linker B01): the program's last line is
+`ASSERT VIOLATION AT 01000000103`, and the emulator adds its own text behind it on the same
+line (`[ENTF] Using fixed data area at B=0x08000530, args=0, ret=0x08000043`). 01000000103
+octal is 0x08000043, the `ret=` of the emulator line: the address of the instruction behind
+the call of `#FATA`, in the domain (the placement line says `domain 1, start 0x08000004`).
+Between the line end of the text before and the `A` of `ASSERT` the raw run log holds no other
+byte, so the two bytes that H2 asked about are not seen at the console of nd500x (not
+verified where else they go).
+
+Why the host cannot print it: the number is a place in a linked ND-500 domain. The host
+program is C; the ND-500 back end writes assembler text, not object code, so no offset of
+that call exists in this tree, and the domain start depends on the link. A made-up number
+would look like an address and be wrong, so the host prints the words the real routine prints
+and `(HOST)` where the number stands. The line cannot equal the real `.out` either way: that
+file holds the emulator's `[ENTF]` text. `tests/tutorial/HOST-OPEN` keeps `ch11/T1106` with
+this reason; no gate probe reaches `planc_fata`.
 
 ### H6 - The monitor call routines MON1 ... MN120 are written from the manual, not read from the real code
 
