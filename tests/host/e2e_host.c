@@ -539,38 +539,27 @@ static void show_difference(const char *got, size_t got_len, const char *want, s
     }
 }
 
-/* One program through the four steps. 1 if it printed the right text. */
-static int one_program(const program *prog)
+/* The file names of one program's four steps. */
+typedef struct
 {
-    const char *dir = prog->host_probe ? E2E_HOST_PROBE_DIR : E2E_PROBE_DIR;
-    const char *name = strrchr(prog->path, '/');
-    char src[1024];
-    char want_path[1024];
+    const char *name;
     char work[1024];
+    char c_out[1100];
+    char exe_path[1100];
+} host_paths;
+
+/* Step 1: planc writes C text. 1 if it did, else 0 after a message. */
+static int emit_c_step(const program *prog, const host_paths *hp, const char *dir)
+{
+    const char *name = hp->name;
+    char src[1024];
     char log[1100];
     char include_dir[1100];
     char names_dir[1100];
-    char printed[1100];
     char date_env[96];
-    char stdin_path[1100];
-    char c_out[1100];
-    char exe_path[1100];
-    char runtime_include[1100];
-    char cflags[512];
     const char *planc_argv[16];
-    const char *cc_argv[48];
-    const char *run_argv[8];
-    runcmd_io io;
     int na;
-    char *want;
-    char *got;
-    size_t want_len = 0;
-    size_t got_len = 0;
-    size_t r;
-    size_t w;
-    int ok;
 
-    name = name ? name + 1 : prog->path;
     include_dir[0] = '\0';
     names_dir[0] = '\0';
     if (prog->own_include)
@@ -585,15 +574,6 @@ static int one_program(const program *prog)
 #endif
     }
     snprintf(src, sizeof src, "%s/%s.PLNC", dir, prog->path);
-    snprintf(want_path, sizeof want_path, "%s/%s.out", dir, prog->path);
-    snprintf(work, sizeof work, "%s/%s", E2E_WORK_DIR, name);
-
-    want = read_file(want_path, &want_len);
-    if (want == NULL)
-    {
-        printf("%s %s: no %s.out beside the source\n", fail_word, name, name);
-        return 0;
-    }
     /* the day $DATE gives, for a program whose real output holds one (date=, BUGS.md B6) */
     date_env[0] = '\0';
     if (prog->date != NULL)
@@ -601,8 +581,7 @@ static int one_program(const program *prog)
         snprintf(date_env, sizeof date_env, "SOURCE_DATE_EPOCH=%s", prog->date);
     }
     /* 1. compile to C */
-    snprintf(log, sizeof log, "%s.planc.log", work);
-    snprintf(c_out, sizeof c_out, "%s.c", work);
+    snprintf(log, sizeof log, "%s.planc.log", hp->work);
     na = 0;
     planc_argv[na++] = E2E_PLANCC;
     planc_argv[na++] = "--emit";
@@ -619,20 +598,31 @@ static int one_program(const program *prog)
     }
     planc_argv[na++] = src;
     planc_argv[na++] = "-o";
-    planc_argv[na++] = c_out;
+    planc_argv[na++] = hp->c_out;
     planc_argv[na] = NULL;
     if (runcmd_to_log(planc_argv, log, date_env[0] != '\0' ? date_env : NULL) != 0)
     {
         printf("%s %s: planc --emit c did not compile it\n", prog->open ? fail_word : "REFUSED",
                name);
         show_log(log);
-        free(want);
         return 0;
     }
+    return 1;
+}
+
+/* Step 2: the C compiler takes the text and links the runtime library. 1 if it did, else 0
+ * after a message. */
+static int cc_step(const host_paths *hp)
+{
+    char log[1100];
+    char runtime_include[1100];
+    char cflags[512];
+    const char *cc_argv[48];
+    int na;
+
     /* 2. compile the C text and link it with the runtime library. The warnings the
      *    repository's own C is held to are errors here too. */
-    snprintf(log, sizeof log, "%s.cc.log", work);
-    snprintf(exe_path, sizeof exe_path, "%s.exe", work);
+    snprintf(log, sizeof log, "%s.cc.log", hp->work);
     snprintf(runtime_include, sizeof runtime_include, "-I%s", E2E_RUNTIME_INCLUDE);
     snprintf(cflags, sizeof cflags, "%s", E2E_CFLAGS);
     na = 0;
@@ -644,38 +634,51 @@ static int one_program(const program *prog)
     cc_argv[na++] = "-Wpedantic";
     cc_argv[na++] = "-Werror";
     cc_argv[na++] = runtime_include;
-    cc_argv[na++] = c_out;
+    cc_argv[na++] = hp->c_out;
     cc_argv[na++] = E2E_RUNTIME_LIB;
     cc_argv[na++] = "-o";
-    cc_argv[na++] = exe_path;
+    cc_argv[na++] = hp->exe_path;
     if (SYSLIBS[0] != '\0')
     {
         cc_argv[na++] = SYSLIBS;
     }
     cc_argv[na] = NULL;
-    ok = runcmd_to_log(cc_argv, log, NULL);
-    if (ok != 0)
+    if (runcmd_to_log(cc_argv, log, NULL) != 0)
     {
-        printf("%s %s: the C compiler did not take the text planc wrote (%s.c)\n", fail_word, name,
-               work);
+        printf("%s %s: the C compiler did not take the text planc wrote (%s.c)\n", fail_word,
+               hp->name, hp->work);
         show_log(log);
-        free(want);
         return 0;
     }
+    return 1;
+}
+
+/* Step 3: runs the program. Returns what it printed (malloc, length in *got_len), or NULL
+ * after a message. */
+static char *run_step(const program *prog, const host_paths *hp, size_t *got_len)
+{
+    char log[1100];
+    char printed[1100];
+    char stdin_path[1100];
+    const char *run_argv[8];
+    runcmd_io io;
+    int na;
+    int ok;
+    char *got;
+
     /* 3. run. Standard input holds what the oracle's harness typed behind the program's
      * name: the input= line, if any, then EXIT (tools/oracle/planc500-oracle.sh, step 4).
      * A program that reads more than its line reads EXIT, as the real one did: probe IN02
      * reads 'I4' with no line of its own and prints 4 for the four letters of EXIT. The
      * host console hands each line feed on as a carriage return, the byte the emulator
      * gives at a line end (probe IN04). */
-    snprintf(stdin_path, sizeof stdin_path, "%s.stdin.txt", work);
+    snprintf(stdin_path, sizeof stdin_path, "%s.stdin.txt", hp->work);
     {
         FILE *in = fopen(stdin_path, "wb");
         if (in == NULL)
         {
-            printf("%s %s: cannot write %s\n", fail_word, name, stdin_path);
-            free(want);
-            return 0;
+            printf("%s %s: cannot write %s\n", fail_word, hp->name, stdin_path);
+            return NULL;
         }
         if (prog->input != NULL)
         {
@@ -684,8 +687,8 @@ static int one_program(const program *prog)
         fprintf(in, "EXIT\n");
         fclose(in);
     }
-    snprintf(log, sizeof log, "%s.stderr.log", work);
-    snprintf(printed, sizeof printed, "%s.stdout", work);
+    snprintf(log, sizeof log, "%s.stderr.log", hp->work);
+    snprintf(printed, sizeof printed, "%s.stdout", hp->work);
     /* A program that never ends must fail, not stop the test or fill the disk: on
      * 2026-10-14 the tutorial program T1207 ran without end on the host and wrote 14 GB
      * of output before it was killed. On POSIX it gets 60 seconds and 10 MB of output
@@ -702,10 +705,10 @@ static int one_program(const program *prog)
     run_argv[na++] = "60";
     io.fsize_limit = (uint64_t)20480 * 512; /* the old ulimit -f 20480: blocks of 512 bytes */
 #endif
-    run_argv[na++] = exe_path;
+    run_argv[na++] = hp->exe_path;
     run_argv[na] = NULL;
     ok = runcmd(run_argv, &io);
-    got = read_file(printed, &got_len);
+    got = read_file(printed, got_len);
     /* A program that stops with PROTECT VIOLATION (a read or write below its storage,
      * runtime/planc_rt.h) has run to its end as the machine runs it: what it printed up
      * to there is compared (BE19, BE41, BE42, ND01; BUGS.md H18, PLAN.md B5). Any other
@@ -723,9 +726,50 @@ static int one_program(const program *prog)
 #endif
     if (ok != 0 || got == NULL)
     {
-        printf("%s %s: the program did not run to its end\n", fail_word, name);
+        printf("%s %s: the program did not run to its end\n", fail_word, hp->name);
         show_log(log);
         free(got);
+        return NULL;
+    }
+    return got;
+}
+
+/* One program through the four steps. 1 if it printed the right text. */
+static int one_program(const program *prog)
+{
+    const char *dir = prog->host_probe ? E2E_HOST_PROBE_DIR : E2E_PROBE_DIR;
+    const char *name = strrchr(prog->path, '/');
+    char want_path[1024];
+    host_paths hp;
+    char *want;
+    char *got;
+    size_t want_len = 0;
+    size_t got_len = 0;
+    size_t r;
+    size_t w;
+    int ok;
+
+    name = name ? name + 1 : prog->path;
+    hp.name = name;
+    snprintf(want_path, sizeof want_path, "%s/%s.out", dir, prog->path);
+    snprintf(hp.work, sizeof hp.work, "%s/%s", E2E_WORK_DIR, name);
+    snprintf(hp.c_out, sizeof hp.c_out, "%s.c", hp.work);
+    snprintf(hp.exe_path, sizeof hp.exe_path, "%s.exe", hp.work);
+
+    want = read_file(want_path, &want_len);
+    if (want == NULL)
+    {
+        printf("%s %s: no %s.out beside the source\n", fail_word, name, name);
+        return 0;
+    }
+    if (!emit_c_step(prog, &hp, dir) || !cc_step(&hp))
+    {
+        free(want);
+        return 0;
+    }
+    got = run_step(prog, &hp, &got_len);
+    if (got == NULL)
+    {
         free(want);
         return 0;
     }
@@ -793,6 +837,83 @@ static int split_lines(char *text, char **lines, int max)
     return n;
 }
 
+/* Fills `prog` from one MANIFEST line: the path, then the words date= and input=. The line is
+ * cut up in place. */
+static void tutorial_parse_line(program *prog, char *line)
+{
+    char *sp = strchr(line, ' ');
+    char *f;
+
+    memset(prog, 0, sizeof *prog);
+    if (sp)
+    {
+        *sp = '\0';
+    }
+    prog->path = line;
+    prog->own_include = 1; /* an include file lies beside its program */
+    for (f = sp ? sp + 1 : NULL; f && *f;)
+    {
+        char *e = strchr(f, ' ');
+        if (e)
+        {
+            *e = '\0';
+        }
+        if (strncmp(f, "date=", 5) == 0)
+        {
+            prog->date = f + 5;
+        }
+        else if (strncmp(f, "input=", 6) == 0)
+        {
+            prog->input = f + 6;
+        }
+        f = e ? e + 1 : NULL;
+    }
+}
+
+/* The counters of a tutorial run. */
+typedef struct
+{
+    int passed;
+    int failed;
+    int open;
+    int no_out;
+} tutorial_counts;
+
+/* Counts the result `r` of one tutorial program and prints the line that goes with it. */
+static void tutorial_judge(const program *prog, int r, tutorial_counts *c)
+{
+    if (r && prog->open)
+    {
+        printf("FAILED  %s: it is on tests/tutorial/HOST-OPEN and it passes now - take its "
+               "line out (%s)\n",
+               prog->path, prog->open);
+        c->failed++;
+    }
+    else if (r)
+    {
+        c->passed++;
+    }
+    else if (prog->open)
+    {
+        if (strstr(prog->open, "BUGS.md ") == NULL)
+        {
+            printf("FAILED  %s: its line in tests/tutorial/HOST-OPEN cites no BUGS.md "
+                   "entry\n",
+                   prog->path);
+            c->failed++;
+        }
+        else
+        {
+            printf("        (%s)\n", prog->open);
+            c->open++;
+        }
+    }
+    else
+    {
+        c->failed++;
+    }
+}
+
 int main(void)
 {
     static char *man[TUT_MAX];
@@ -806,11 +927,9 @@ int main(void)
     int nopn = 0;
     int i;
     int k;
-    int passed = 0;
-    int failed = 0;
-    int open = 0;
-    int no_out = 0;
+    tutorial_counts c;
 
+    memset(&c, 0, sizeof c);
     (void)programs; /* the list of the other mode */
     snprintf(path, sizeof path, "%s/MANIFEST", E2E_PROBE_DIR);
     man_text = read_file(path, &len);
@@ -830,35 +949,10 @@ int main(void)
     for (i = 0; i < nman; i++)
     {
         program prog;
-        char *sp = strchr(man[i], ' ');
-        char *f;
         FILE *o;
         int r;
 
-        memset(&prog, 0, sizeof prog);
-        if (sp)
-        {
-            *sp = '\0';
-        }
-        prog.path = man[i];
-        prog.own_include = 1; /* an include file lies beside its program */
-        for (f = sp ? sp + 1 : NULL; f && *f;)
-        {
-            char *e = strchr(f, ' ');
-            if (e)
-            {
-                *e = '\0';
-            }
-            if (strncmp(f, "date=", 5) == 0)
-            {
-                prog.date = f + 5;
-            }
-            else if (strncmp(f, "input=", 6) == 0)
-            {
-                prog.input = f + 6;
-            }
-            f = e ? e + 1 : NULL;
-        }
+        tutorial_parse_line(&prog, man[i]);
         for (k = 0; k < nopn; k++)
         {
             size_t pl = strlen(prog.path);
@@ -877,11 +971,11 @@ int main(void)
                 printf("FAILED  %s: it is on tests/tutorial/HOST-OPEN and has no .out - take "
                        "its line out\n",
                        prog.path);
-                failed++;
+                c.failed++;
             }
             else
             {
-                no_out++;
+                c.no_out++;
             }
             continue;
         }
@@ -889,36 +983,7 @@ int main(void)
         fail_word = prog.open ? "open   " : "FAILED ";
         r = one_program(&prog);
         fail_word = "FAILED ";
-        if (r && prog.open)
-        {
-            printf("FAILED  %s: it is on tests/tutorial/HOST-OPEN and it passes now - take its "
-                   "line out (%s)\n",
-                   prog.path, prog.open);
-            failed++;
-        }
-        else if (r)
-        {
-            passed++;
-        }
-        else if (prog.open)
-        {
-            if (strstr(prog.open, "BUGS.md ") == NULL)
-            {
-                printf("FAILED  %s: its line in tests/tutorial/HOST-OPEN cites no BUGS.md "
-                       "entry\n",
-                       prog.path);
-                failed++;
-            }
-            else
-            {
-                printf("        (%s)\n", prog.open);
-                open++;
-            }
-        }
-        else
-        {
-            failed++;
-        }
+        tutorial_judge(&prog, r, &c);
     }
     for (k = 0; k < nopn; k++)
     {
@@ -927,16 +992,16 @@ int main(void)
             printf("FAILED  a line of tests/tutorial/HOST-OPEN names no program of the "
                    "MANIFEST: %s\n",
                    opn[k]);
-            failed++;
+            c.failed++;
         }
     }
     printf("%d tutorial programs: %d print natively what the real compiler's program prints, "
            "%d open (named in tests/tutorial/HOST-OPEN), %d failed, %d have no output to "
            "compare\n",
-           nman, passed, open, failed, no_out);
+           nman, c.passed, c.open, c.failed, c.no_out);
     free(man_text);
     free(open_text);
-    return failed ? 1 : 0;
+    return c.failed ? 1 : 0;
 }
 #else
 int main(void)
