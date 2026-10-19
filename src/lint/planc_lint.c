@@ -52,28 +52,21 @@
 static const char usage[] =
     "usage: planc --lint [-I DIR]... [--target 100|500] [--format text|json] FILE...\n";
 
-int planc_lint_run(int argc, char **argv, sbuf *out, sbuf *err)
+/* What the command line asked for. */
+struct lint_cmd
 {
     tool_files dirs; /* only its directory list is used: the -I directories */
-    lint_findings all;
     const char **paths;
-    size_t npaths = 0;
-    size_t p;
-    size_t i;
-    int target = 0;
-    int json = 0;
-    int a;
-    int status = 0;
-    int options_done = 0;
+    size_t npaths;
+    int target;
+    int json;
+};
 
-    tool_files_init(&dirs);
-    lint_findings_init(&all);
-    paths = (const char **)malloc((size_t)(argc > 0 ? argc : 1) * sizeof *paths);
-    if (paths == NULL)
-    {
-        sbuf_adds(err, "planc --lint: out of memory\n");
-        return 2;
-    }
+/* Read the arguments. Returns 0, or 2 after the usage text. */
+static int parse_lint_args(int argc, char **argv, struct lint_cmd *cmd, sbuf *err)
+{
+    int a;
+    int options_done = 0;
 
     for (a = 1; a < argc; a++)
     {
@@ -81,7 +74,7 @@ int planc_lint_run(int argc, char **argv, sbuf *out, sbuf *err)
 
         if (options_done || arg[0] != '-' || arg[1] == 0)
         {
-            paths[npaths++] = arg;
+            cmd->paths[cmd->npaths++] = arg;
         }
         else if (strcmp(arg, "--") == 0)
         {
@@ -89,38 +82,45 @@ int planc_lint_run(int argc, char **argv, sbuf *out, sbuf *err)
         }
         else if (strcmp(arg, "-I") == 0 && a + 1 < argc)
         {
-            tool_files_add_dir(&dirs, argv[++a]);
+            tool_files_add_dir(&cmd->dirs, argv[++a]);
         }
         else if (strncmp(arg, "-I", 2) == 0 && arg[2] != 0)
         {
-            tool_files_add_dir(&dirs, arg + 2); /* -IDIR in one word */
+            tool_files_add_dir(&cmd->dirs, arg + 2); /* -IDIR in one word */
         }
         else if (strcmp(arg, "--target") == 0 && a + 1 < argc &&
                  (strcmp(argv[a + 1], "100") == 0 || strcmp(argv[a + 1], "500") == 0))
         {
             /* the value is "100" or "500": checked in the test above */
-            target = (strcmp(argv[++a], "100") == 0) ? 100 : 500;
+            cmd->target = (strcmp(argv[++a], "100") == 0) ? 100 : 500;
         }
         else if (strcmp(arg, "--format") == 0 && a + 1 < argc &&
                  (strcmp(argv[a + 1], "text") == 0 || strcmp(argv[a + 1], "json") == 0))
         {
-            json = strcmp(argv[++a], "json") == 0;
+            cmd->json = strcmp(argv[++a], "json") == 0;
         }
         else
         {
             sbuf_adds(err, usage);
-            status = 2;
-            goto done;
+            return 2;
         }
     }
-    if (npaths == 0)
+    if (cmd->npaths == 0)
     {
         sbuf_adds(err, usage);
-        status = 2;
-        goto done;
+        return 2;
     }
+    return 0;
+}
 
-    for (p = 0; p < npaths; p++)
+/* Run the front end and the lint rules on every file. Returns 0, or 2 if a file could not be
+ * read or the memory ran out (a file that cannot be read does not stop the others). */
+static int analyse_paths(const struct lint_cmd *cmd, lint_findings *all, sbuf *err)
+{
+    size_t p;
+    int status = 0;
+
+    for (p = 0; p < cmd->npaths; p++)
     {
         tool_files files;
         char dir[1024];
@@ -128,10 +128,10 @@ int planc_lint_run(int argc, char **argv, sbuf *out, sbuf *err)
         size_t len = 0;
         size_t d;
 
-        text = tool_read_file(paths[p], &len);
+        text = tool_read_file(cmd->paths[p], &len);
         if (text == NULL)
         {
-            sbuf_addf(err, "planc --lint: cannot read %s\n", paths[p]);
+            sbuf_addf(err, "planc --lint: cannot read %s\n", cmd->paths[p]);
             status = 2;
             continue;
         }
@@ -141,13 +141,13 @@ int planc_lint_run(int argc, char **argv, sbuf *out, sbuf *err)
          * and the include files beside such a source are then not found. Not a limit
          * of PLANC or of SINTRAN - only of this buffer. */
         tool_files_init(&files);
-        tool_dir_of(paths[p], dir, sizeof dir);
+        tool_dir_of(cmd->paths[p], dir, sizeof dir);
         tool_files_add_dir(&files, dir);
-        for (d = 0; d < dirs.ndirs; d++)
+        for (d = 0; d < cmd->dirs.ndirs; d++)
         {
-            tool_files_add_dir(&files, dirs.dirs[d]);
+            tool_files_add_dir(&files, cmd->dirs.dirs[d]);
         }
-        if (!lint_analyse(paths[p], text, len, &files, target, &all))
+        if (!lint_analyse(cmd->paths[p], text, len, &files, cmd->target, all))
         {
             sbuf_adds(err, "planc --lint: out of memory\n");
             status = 2;
@@ -155,14 +155,22 @@ int planc_lint_run(int argc, char **argv, sbuf *out, sbuf *err)
         tool_files_free(&files);
         free(text);
     }
+    return status;
+}
+
+/* Print the findings, as text lines or as one JSON array. Returns the status: `status` as
+ * given, or 1 if there is an error and the status was 0, or 2 if the output ran out of memory. */
+static int print_findings(const lint_findings *all, int json, int status, sbuf *out, sbuf *err)
+{
+    size_t i;
 
     if (json)
     {
         sbuf_addc(out, '[');
     }
-    for (i = 0; i < all.n; i++)
+    for (i = 0; i < all->n; i++)
     {
-        const lint_finding *f = &all.v[i];
+        const lint_finding *f = &all->v[i];
         const char *sev = f->severity == PLANC_SEV_ERROR ? "error" : "warning";
 
         if (f->severity == PLANC_SEV_ERROR && status == 0)
@@ -190,17 +198,41 @@ int planc_lint_run(int argc, char **argv, sbuf *out, sbuf *err)
     }
     if (json)
     {
-        sbuf_adds(out, all.n ? "\n]\n" : "]\n");
+        sbuf_adds(out, all->n ? "\n]\n" : "]\n");
     }
     if (out->failed)
     {
         sbuf_adds(err, "planc --lint: out of memory\n");
         status = 2;
     }
+    return status;
+}
 
-done:
-    free(paths);
+int planc_lint_run(int argc, char **argv, sbuf *out, sbuf *err)
+{
+    struct lint_cmd cmd;
+    lint_findings all;
+    int status;
+
+    memset(&cmd, 0, sizeof cmd);
+    tool_files_init(&cmd.dirs);
+    lint_findings_init(&all);
+    cmd.paths = (const char **)malloc((size_t)(argc > 0 ? argc : 1) * sizeof *cmd.paths);
+    if (cmd.paths == NULL)
+    {
+        sbuf_adds(err, "planc --lint: out of memory\n");
+        return 2;
+    }
+
+    status = parse_lint_args(argc, argv, &cmd, err);
+    if (status == 0)
+    {
+        status = analyse_paths(&cmd, &all, err);
+        status = print_findings(&all, cmd.json, status, out, err);
+    }
+
+    free(cmd.paths);
     lint_findings_free(&all);
-    tool_files_free(&dirs);
+    tool_files_free(&cmd.dirs);
     return status;
 }
