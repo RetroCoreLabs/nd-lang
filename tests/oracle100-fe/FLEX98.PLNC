@@ -1,0 +1,12 @@
+MODULE flex98
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+BYTES : s(0:10)
+PROGRAM : main
+INISTACK stack
+% C11: # as the last character of a line.
+OUTPUT(1,'I4',#
+)
+1 =: b
+ENDROUTINE
+ENDMODULE

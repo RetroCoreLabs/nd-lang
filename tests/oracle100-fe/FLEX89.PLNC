@@ -1,0 +1,11 @@
+MODULE flex89
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+BYTES : s(0:10)
+PROGRAM : main
+INISTACK stack
+% C11: $ at the start of a line, then +.
+$+ 1 =: a
+1 =: b
+ENDROUTINE
+ENDMODULE

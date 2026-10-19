@@ -1,0 +1,11 @@
+MODULE flex85
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+BYTES : s(0:10)
+PROGRAM : main
+INISTACK stack
+% C11: $ followed by ) mid-statement.
+OUTPUT(1,'I4',a $)
+1 =: b
+ENDROUTINE
+ENDMODULE

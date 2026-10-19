@@ -1,0 +1,14 @@
+MODULE flex111
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+BYTES : s(0:10)
+PROGRAM : main
+INISTACK stack
+% C11: $ as a word of digits and class-3 characters in the middle of a line.
+0 =: a
+0 =: b
+1 =: a $1+ 2 =: b
+OUTPUT(1,'I4',a)
+OUTPUT(1,'I4',b)
+ENDROUTINE
+ENDMODULE

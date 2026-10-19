@@ -1226,15 +1226,17 @@ static int find_command(const char *given, size_t n, int machine)
  *   - (measured since: '$' followed by a word that is no command is INVALID COMMAND,
  *     probe CMD16; the directive token gets PLANC_CMD_UNKNOWN and the parser gives the
  *     message. Believed before: "not measured, an error of our own".)
- *   - '$' followed by anything that is not a letter, '*' or a blank ("$5", "$(", '$' as
- *     the last character of a line). Here it ends the statement like '$' + blank does.
- *     Only the blank was measured (LEX43); the rest is the same code path by default,
- *     not by evidence.
+ *   - (measured since, probes LEX96 to LEX102, LEX115 to LEX121, LEX124, PLANC-500 G and
+ *     PLANC-100 F alike: '$' followed by a digit or a class-3 character ("$1", "$+") is a
+ *     command word as well, so INVALID COMMAND; '$' followed by any other character
+ *     ("$)", "$(", "$,", "$.", "$@", "$;", "$#") ends the statement and the character is
+ *     dropped with it; '$' at the end of a line ends the statement.)
  * Inside a string '$' never comes here: it is an ordinary character (probe LEX18). */
+static int is_class3(int c);
 static int dollar_starts_command(const lexer *lx)
 {
     int c = fold(raw_at(lx, lx->st.pos));
-    return is_letter(c) || c == '*';
+    return is_letter(c) || is_digit(c) || is_class3(c);
 }
 
 /*
@@ -1516,7 +1518,12 @@ static void lex_source(lexer *lx)
             }
             else
             {
+                cchar n = peek(lx);
                 lex_simple(lx, &ch, PLANC_TOK_EOS, '$'); /* probes LEX43, LEX59 */
+                if (n.kind == C_CHAR && !is_blank(fold(n.c)))
+                { /* the character after '$' goes with it (probes LEX115 to LEX121) */
+                    rd(lx);
+                }
             }
         }
         else if (c == '_')
