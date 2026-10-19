@@ -594,60 +594,15 @@ static void sort_findings(lint_finding *v, lint_finding *tmp, size_t n)
     memcpy(v, tmp, n * sizeof *v);
 }
 
-int lint_analyse(const char *name, const char *text, size_t len, tool_files *files, int target,
-                 lint_findings *out)
+/* Turn the compiler diagnostics of the source into findings. */
+static void add_compiler_findings(const rule_input *in, tool_files *files)
 {
-    planc_options opt;
-    planc_source *src;
-    planc_result *res;
-    const planc_diag *diag;
-    const planc_token *tok;
-    size_t ndiag = 0;
-    size_t ntok = 0;
+    const char *name = in->name;
+    const planc_diag *diag = in->diag;
+    size_t ndiag = in->ndiag;
+    lint_findings *out = in->out;
     size_t i;
-    size_t first = out->n;
-    rule_input in;
 
-    if (!tool_files_add_text(files, name, text, len))
-    {
-        return 0;
-    }
-    /* RULE (decided by the owner 2026-10-12): the linter and the language server report
-     * EVERY malformed token. The memset leaves max_chained_illegal_characters at 0, which
-     * means no limit, and it must stay 0 here.
-     * WHY: the real PLANC-500 G prints nothing more after the fourth ILLEGAL CHARACTER
-     * in a row with no good statement between them (probes LEX48, LEX65, LEX66:
-     * docs/measurements/lexer-2026-10-11.md, "What the compiler does after ILLEGAL
-     * CHARACTER"). That looks like a fault of the real compiler. The compiler driver
-     * copies it (src/driver/planc.c sets 4) so that its messages are the real ones; a
-     * tool that helps somebody fix a file must not go quiet.
-     * LIMIT: so for a source with such a chain planc --lint prints more than planc and
-     * more than the real compiler; the C ids are the same, the list is longer. No case
-     * in tests/tools/test_lint.c checks this; the front end's own cases are
-     * diag_text.chain_no_limit_reports_every_illegal_character and its two
-     * neighbours in tests/unit/test_diag_text.c.
-     * This function is also what the language server runs for its diagnostics
-     * (publish_diagnostics in src/lsp/server.c), so the rule holds there through here. */
-    memset(&opt, 0, sizeof opt);
-    opt.keep_comments = 1; /* rule L001 reads the comments */
-    /* 0 is "the front end's default", which is 500. The target changes what the front
-     * end reports, not only $TARGET-MACHINE: an imported array without bounds is the
-     * error ARRAY BOUNDS MISSING for the ND-500 and no error for 100 (probe BE34,
-     * docs/measurements/backend-2026-10-11.md 1.21). data_layout is left 0 on
-     * purpose: the tools keep the ND-500 sizes whatever the target (the note at
-     * planc_options.data_layout in src/fe/planc.h). */
-    opt.target_machine = target;
-    opt.include = tool_include;
-    opt.include_user = files;
-    src = planc_source_from_buffer(name, text, len);
-    res = src != NULL ? planc_analyse(src, &opt) : NULL;
-    if (res == NULL)
-    {
-        planc_source_free(src);
-        return 0;
-    }
-
-    diag = planc_diagnostics(res, &ndiag);
     for (i = 0; i < ndiag; i++)
     {
         const planc_diag *d = &diag[i];
@@ -676,8 +631,18 @@ int lint_analyse(const char *name, const char *text, size_t len, tool_files *fil
         add_finding(out, d->severity, id, d->from_compiler, file, d->line, d->column, el, ec,
                     d->global_line, d->text != NULL ? d->text : "");
     }
+}
 
-    tok = planc_tokens(res, &ntok);
+/* Give the findings that lie in an included file a place in the source (src_line ...). */
+static void note_include_sources(const rule_input *in, size_t first)
+{
+    const char *name = in->name;
+    const char *text = in->text;
+    size_t len = in->len;
+    const planc_token *tok = in->tok;
+    size_t ntok = in->ntok;
+    lint_findings *out = in->out;
+    size_t i;
 
     /* A finding in an included file: note the $INCLUDE command of the source it came
      * in through. The compiler's line count (global_line) runs through every line it
@@ -730,22 +695,12 @@ int lint_analyse(const char *name, const char *text, size_t len, tool_files *fil
             x->src_column = x->src_end_column = 1;
         }
     }
-    in.name = name;
-    in.text = text;
-    in.len = len;
-    in.tok = tok;
-    in.ntok = ntok;
-    in.diag = diag;
-    in.ndiag = ndiag;
-    in.out = out;
-    rule_comment_words(&in);
-    rule_output_width(&in);
+}
 
-    planc_free(res);
-    planc_source_free(src);
-
-    /* Sort what this source added: the lint findings were made after the
-     * diagnostics and belong between them. */
+/* Sort what this source added: the lint findings were made after the
+ * diagnostics and belong between them. */
+static void sort_new_findings(lint_findings *out, size_t first)
+{
     if (!out->failed && out->n - first > 1)
     {
         size_t n = out->n - first;
@@ -761,5 +716,79 @@ int lint_analyse(const char *name, const char *text, size_t len, tool_files *fil
             free(tmp);
         }
     }
+}
+
+int lint_analyse(const char *name, const char *text, size_t len, tool_files *files, int target,
+                 lint_findings *out)
+{
+    planc_options opt;
+    planc_source *src;
+    planc_result *res;
+    const planc_diag *diag;
+    const planc_token *tok;
+    size_t ndiag = 0;
+    size_t ntok = 0;
+    size_t first = out->n;
+    rule_input in;
+
+    if (!tool_files_add_text(files, name, text, len))
+    {
+        return 0;
+    }
+    /* RULE (decided by the owner 2026-10-12): the linter and the language server report
+     * EVERY malformed token. The memset leaves max_chained_illegal_characters at 0, which
+     * means no limit, and it must stay 0 here.
+     * WHY: the real PLANC-500 G prints nothing more after the fourth ILLEGAL CHARACTER
+     * in a row with no good statement between them (probes LEX48, LEX65, LEX66:
+     * docs/measurements/lexer-2026-10-11.md, "What the compiler does after ILLEGAL
+     * CHARACTER"). That looks like a fault of the real compiler. The compiler driver
+     * copies it (src/driver/planc.c sets 4) so that its messages are the real ones; a
+     * tool that helps somebody fix a file must not go quiet.
+     * LIMIT: so for a source with such a chain planc --lint prints more than planc and
+     * more than the real compiler; the C ids are the same, the list is longer. No case
+     * in tests/tools/test_lint.c checks this; the front end's own cases are
+     * diag_text.chain_no_limit_reports_every_illegal_character and its two
+     * neighbours in tests/unit/test_diag_text.c.
+     * This function is also what the language server runs for its diagnostics
+     * (publish_diagnostics in src/lsp/server.c), so the rule holds there through here. */
+    memset(&opt, 0, sizeof opt);
+    opt.keep_comments = 1; /* rule L001 reads the comments */
+    /* 0 is "the front end's default", which is 500. The target changes what the front
+     * end reports, not only $TARGET-MACHINE: an imported array without bounds is the
+     * error ARRAY BOUNDS MISSING for the ND-500 and no error for 100 (probe BE34,
+     * docs/measurements/backend-2026-10-11.md 1.21). data_layout is left 0 on
+     * purpose: the tools keep the ND-500 sizes whatever the target (the note at
+     * planc_options.data_layout in src/fe/planc.h). */
+    opt.target_machine = target;
+    opt.include = tool_include;
+    opt.include_user = files;
+    src = planc_source_from_buffer(name, text, len);
+    res = src != NULL ? planc_analyse(src, &opt) : NULL;
+    if (res == NULL)
+    {
+        planc_source_free(src);
+        return 0;
+    }
+
+
+    diag = planc_diagnostics(res, &ndiag);
+    tok = planc_tokens(res, &ntok);
+    in.name = name;
+    in.text = text;
+    in.len = len;
+    in.tok = tok;
+    in.ntok = ntok;
+    in.diag = diag;
+    in.ndiag = ndiag;
+    in.out = out;
+    add_compiler_findings(&in, files);
+    note_include_sources(&in, first);
+    rule_comment_words(&in);
+    rule_output_width(&in);
+
+    planc_free(res);
+    planc_source_free(src);
+
+    sort_new_findings(out, first);
     return !out->failed && !files->failed;
 }

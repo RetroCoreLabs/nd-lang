@@ -1459,51 +1459,34 @@ void lsp_bad_frame(lsp_server *s, const char *error, lsp_out *out)
     sbuf_free(&m);
 }
 
-void lsp_handle(lsp_server *s, const char *message, size_t len, lsp_out *out)
+/* textDocument/semanticTokens/full: find the document, then send its tokens. */
+static void do_semantic_tokens(lsp_server *s, const json_value *id, const json_value *params,
+                               lsp_out *out)
 {
-    const char *why = NULL;
-    const char *method;
-    size_t at = 0;
-    json_value *msg = json_parse(message, len, &why, &at);
-    const json_value *id;
-    const json_value *params;
-    int is_request;
-    sbuf m;
+    const char *uri = json_str(json_get(json_get(params, "textDocument"), "uri"));
+    document *d = uri != NULL ? find_document(s, uri) : NULL;
+    if (uri == NULL)
+    {
+        reply_error(out, id, ERR_INVALID_PARAMS, "Invalid params: textDocument.uri is missing");
+    }
+    else if (d == NULL)
+    {
+        reply_error(out, id, ERR_INVALID_PARAMS, "Invalid params: the document is not open");
+    }
+    else
+    {
+        semantic_tokens(d, id, out);
+    }
+}
 
-    sbuf_init(&m);
-    if (msg == NULL)
-    {
-        sbuf_addf(&m, "Parse error: %s (at byte %" PRIu64 ")", why, (uint64_t)at);
-        reply_error(out, NULL, ERR_PARSE, m.failed ? "Parse error" : m.data);
-        goto done;
-    }
-    if (msg->type != JSON_OBJECT)
-    {
-        /* An array would be a JSON-RPC batch; the Language Server Protocol has none. */
-        reply_error(out, NULL, ERR_INVALID_REQUEST,
-                    "Invalid Request: a message must be a JSON object");
-        goto done;
-    }
-    id = json_get(msg, "id");
-    if (id != NULL && id->type != JSON_NUMBER && id->type != JSON_STRING)
-    {
-        reply_error(out, NULL, ERR_INVALID_REQUEST,
-                    "Invalid Request: the id must be a number or a string");
-        goto done;
-    }
-    method = json_str(json_get(msg, "method"));
-    if (method == NULL)
-    {
-        /* With "result" or "error" it is the answer to a request of ours. This server
-         * sends no requests, so there is nothing to match it with: it is dropped. */
-        if (json_get(msg, "result") == NULL && json_get(msg, "error") == NULL)
-        {
-            reply_error(out, id, ERR_INVALID_REQUEST, "Invalid Request: the message has no method");
-        }
-        goto done;
-    }
-    is_request = id != NULL;
-    params = json_get(msg, "params");
+/*
+ * The state gate of lsp_handle: exit, the messages before initialize and the messages after
+ * shutdown. Returns 1 if the message is dealt with, 0 if it goes on to the method table.
+ */
+static int gate_by_state(lsp_server *s, const char *method, const json_value *id,
+                         const json_value *params, lsp_out *out)
+{
+    int is_request = id != NULL;
 
     /* exit ends the server at any time (LSP 3.17, "Exit Notification"): status 0 if
      * shutdown came before it, 1 if not.
@@ -1515,7 +1498,7 @@ void lsp_handle(lsp_server *s, const char *message, size_t len, lsp_out *out)
     {
         s->exit = 1;
         s->exit_status = s->shutdown ? 0 : 1;
-        goto done;
+        return 1;
     }
 
     if (!s->initialized)
@@ -1531,7 +1514,7 @@ void lsp_handle(lsp_server *s, const char *message, size_t len, lsp_out *out)
         {
             reply_error(out, id, ERR_NOT_INITIALIZED, "the server has not been initialized");
         }
-        goto done;
+        return 1;
     }
     if (s->shutdown)
     {
@@ -1542,9 +1525,19 @@ void lsp_handle(lsp_server *s, const char *message, size_t len, lsp_out *out)
             reply_error(out, id, ERR_INVALID_REQUEST,
                         "Invalid Request: the server has been shut down");
         }
-        goto done;
+        return 1;
     }
+    return 0;
+}
 
+/* The method table of lsp_handle, for a server that is initialized and not shut down. */
+static void dispatch_method(lsp_server *s, const char *method, const json_value *id,
+                            const json_value *params, lsp_out *out)
+{
+    int is_request = id != NULL;
+    sbuf m;
+
+    sbuf_init(&m);
     if (strcmp(method, "initialize") == 0)
     {
         if (is_request)
@@ -1577,22 +1570,7 @@ void lsp_handle(lsp_server *s, const char *message, size_t len, lsp_out *out)
     {
         if (is_request)
         {
-            const char *uri = json_str(json_get(json_get(params, "textDocument"), "uri"));
-            document *d = uri != NULL ? find_document(s, uri) : NULL;
-            if (uri == NULL)
-            {
-                reply_error(out, id, ERR_INVALID_PARAMS,
-                            "Invalid params: textDocument.uri is missing");
-            }
-            else if (d == NULL)
-            {
-                reply_error(out, id, ERR_INVALID_PARAMS,
-                            "Invalid params: the document is not open");
-            }
-            else
-            {
-                semantic_tokens(d, id, out);
-            }
+            do_semantic_tokens(s, id, params, out);
         }
     }
     else if (strcmp(method, "textDocument/hover") == 0)
@@ -1627,6 +1605,54 @@ void lsp_handle(lsp_server *s, const char *message, size_t len, lsp_out *out)
     }
     /* Any other notification (initialized, $/cancelRequest, $/setTrace, ones this
      * server does not know) needs no answer and gets none. */
+    sbuf_free(&m);
+}
+
+void lsp_handle(lsp_server *s, const char *message, size_t len, lsp_out *out)
+{
+    const char *why = NULL;
+    const char *method;
+    size_t at = 0;
+    json_value *msg = json_parse(message, len, &why, &at);
+    const json_value *id;
+    sbuf m;
+
+    sbuf_init(&m);
+    if (msg == NULL)
+    {
+        sbuf_addf(&m, "Parse error: %s (at byte %" PRIu64 ")", why, (uint64_t)at);
+        reply_error(out, NULL, ERR_PARSE, m.failed ? "Parse error" : m.data);
+        goto done;
+    }
+    if (msg->type != JSON_OBJECT)
+    {
+        /* An array would be a JSON-RPC batch; the Language Server Protocol has none. */
+        reply_error(out, NULL, ERR_INVALID_REQUEST,
+                    "Invalid Request: a message must be a JSON object");
+        goto done;
+    }
+    id = json_get(msg, "id");
+    if (id != NULL && id->type != JSON_NUMBER && id->type != JSON_STRING)
+    {
+        reply_error(out, NULL, ERR_INVALID_REQUEST,
+                    "Invalid Request: the id must be a number or a string");
+        goto done;
+    }
+    method = json_str(json_get(msg, "method"));
+    if (method == NULL)
+    {
+        /* With "result" or "error" it is the answer to a request of ours. This server
+         * sends no requests, so there is nothing to match it with: it is dropped. */
+        if (json_get(msg, "result") == NULL && json_get(msg, "error") == NULL)
+        {
+            reply_error(out, id, ERR_INVALID_REQUEST, "Invalid Request: the message has no method");
+        }
+        goto done;
+    }
+    if (!gate_by_state(s, method, id, json_get(msg, "params"), out))
+    {
+        dispatch_method(s, method, id, json_get(msg, "params"), out);
+    }
 
 done:
     sbuf_free(&m);

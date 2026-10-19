@@ -62,6 +62,94 @@ static int header_is(const char *line, const char *name)
     return line[i] == ':';
 }
 
+/* Read one header line (up to LF) into `line`, which holds MAX_HEADER_LINE bytes. *n is the
+ * length without the CR; *too_long is set if the line did not fit. Returns 1 at the end of
+ * the input, else 0. */
+static int read_header_line(lsp_read_fn read, void *user, char *line, size_t *n, int *too_long)
+{
+    int c;
+
+    *n = 0;
+    *too_long = 0;
+    for (;;)
+    {
+        c = read(user);
+        if (c < 0)
+        {
+            /* The end of the input. Between two frames that is the normal end;
+             * inside a header there is nobody left to tell, so it is the end too.
+             * main.c then leaves with status 1 unless "exit" came before: an
+             * editor that just closes the pipe did not end the server cleanly. */
+            return 1;
+        }
+        if (c == '\n')
+        {
+            break;
+        }
+        if (*n + 1 < MAX_HEADER_LINE)
+        {
+            line[(*n)++] = (char)c;
+        }
+        else
+        {
+            *too_long = 1;
+        }
+    }
+    if (*n > 0 && line[*n - 1] == '\r')
+    {
+        (*n)--;
+    }
+    line[*n] = 0;
+    return 0;
+}
+
+/* Read the number of a "Content-Length:" line. Returns 1 and sets *length if it is one. */
+static int parse_content_length(const char *line, uint64_t *length)
+{
+    const char *p = line + strlen("Content-Length:");
+    uint64_t v = 0;
+    int digits = 0;
+
+    while (*p == ' ' || *p == '\t')
+    {
+        p++;
+    }
+    for (; *p >= '0' && *p <= '9'; p++)
+    {
+        if (v > ((UINT64_MAX / 10) - 1))
+        {
+            digits = 0; /* too large to hold: not a usable number */
+            break;
+        }
+        v = (v * 10) + (uint64_t)(*p - '0');
+        digits++;
+    }
+    while (*p == ' ' || *p == '\t')
+    {
+        p++;
+    }
+    if (digits == 0 || *p != 0)
+    {
+        return 0;
+    }
+    *length = v;
+    return 1;
+}
+
+/* Read and drop `length` bytes. Returns 1 if the input ends first, else 0. */
+static int skip_bytes(lsp_read_fn read, void *user, uint64_t length)
+{
+    uint64_t k;
+    for (k = 0; k < length; k++)
+    {
+        if (read(user) < 0)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len, const char **error)
 {
     char line[MAX_HEADER_LINE];
@@ -79,38 +167,12 @@ int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len, const
     for (;;)
     {
         size_t n = 0;
-        int c;
         int too_long = 0;
 
-        for (;;)
+        if (read_header_line(read, user, line, &n, &too_long))
         {
-            c = read(user);
-            if (c < 0)
-            {
-                /* The end of the input. Between two frames that is the normal end;
-                 * inside a header there is nobody left to tell, so it is the end too.
-                 * main.c then leaves with status 1 unless "exit" came before: an
-                 * editor that just closes the pipe did not end the server cleanly. */
-                return LSP_FRAME_END;
-            }
-            if (c == '\n')
-            {
-                break;
-            }
-            if (n + 1 < sizeof line)
-            {
-                line[n++] = (char)c;
-            }
-            else
-            {
-                too_long = 1;
-            }
+            return LSP_FRAME_END;
         }
-        if (n > 0 && line[n - 1] == '\r')
-        {
-            n--;
-        }
-        line[n] = 0;
         if (too_long)
         {
             bad = 1;
@@ -123,36 +185,13 @@ int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len, const
         }
         if (header_is(line, "Content-Length"))
         {
-            const char *p = line + strlen("Content-Length:");
-            uint64_t v = 0;
-            int digits = 0;
-
-            while (*p == ' ' || *p == '\t')
-            {
-                p++;
-            }
-            for (; *p >= '0' && *p <= '9'; p++)
-            {
-                if (v > ((UINT64_MAX / 10) - 1))
-                {
-                    digits = 0; /* too large to hold: not a usable number */
-                    break;
-                }
-                v = (v * 10) + (uint64_t)(*p - '0');
-                digits++;
-            }
-            while (*p == ' ' || *p == '\t')
-            {
-                p++;
-            }
-            if (digits == 0 || *p != 0)
+            if (!parse_content_length(line, &length))
             {
                 bad = 1;
                 why = "Content-Length is not a number";
             }
             else
             {
-                length = v;
                 have_length = 1;
             }
         }
@@ -181,13 +220,9 @@ int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len, const
     {
         /* Too large to keep, but the length is known: step over the body so that the
          * next frame is read from the right place. */
-        uint64_t k;
-        for (k = 0; k < length; k++)
+        if (skip_bytes(read, user, length))
         {
-            if (read(user) < 0)
-            {
-                return LSP_FRAME_END;
-            }
+            return LSP_FRAME_END;
         }
         *error = "the message is larger than this server takes";
         return LSP_FRAME_BAD;
@@ -196,13 +231,9 @@ int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len, const
     buf = (char *)malloc((size_t)length + 1);
     if (buf == NULL)
     {
-        uint64_t k;
-        for (k = 0; k < length; k++)
+        if (skip_bytes(read, user, length))
         {
-            if (read(user) < 0)
-            {
-                return LSP_FRAME_END;
-            }
+            return LSP_FRAME_END;
         }
         *error = "out of memory";
         return LSP_FRAME_BAD;
