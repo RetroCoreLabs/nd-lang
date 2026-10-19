@@ -430,6 +430,9 @@ typedef struct
                            RS_LOCAL: the B displacement of the start of the record */
     const ir_expr *ridx; /* RS_VELEM: the index of the record in the array, 16 bits */
     int rrs;             /* RS_VELEM: the words of one record */
+    int rframe;          /* RS_RELEM, RS_VELEM: the array of records is declared in a routine:
+                            its address for index 0 is the frame word rdesc, not `word` */
+    int rdesc;
 } elem;
 
 /* Where the address of the record of an array inside a record comes from (elem.rsrc): the
@@ -636,7 +639,15 @@ static int elem_of(emitter *em, const ir_expr *e, elem *el)
                            "(a call): not built (BUGS.md nd100 D15)");
                 return 0;
             }
-            el->word = base_word(em, av, aoff);
+            if (av == NULL)
+            {
+                el->rframe = 1; /* declared in a routine (E7) */
+                el->rdesc = frame_at(em, aoff);
+            }
+            else
+            {
+                el->word = base_word(em, av, aoff);
+            }
             if (how == 1)
             {
                 /* DRD4 and DRQ2: LDX * (the array) ; AAX words of the element ; AAX the
@@ -866,6 +877,28 @@ static void elem_op(emitter *em, const char *op, const elem *el)
     }
 }
 
+/* X (T) := the address for index 0 of the array of records an element lies in: a word of a
+ * list, or the word of the frame of an array declared in a routine (E7, LX3) */
+static void reca_arr_x(emitter *em, const elem *el)
+{
+    if (el->rframe)
+    {
+        insn(em, "ldx ,b %d", el->rdesc);
+        return;
+    }
+    ref(em, "ldx", el->word);
+}
+
+static void reca_arr_t(emitter *em, const elem *el)
+{
+    if (el->rframe)
+    {
+        insn(em, "ldt ,b %d", el->rdesc);
+        return;
+    }
+    ref(em, "ldt", el->word);
+}
+
 /* X := the address of the RECORD an array inside a record lies in (el->rec). A record of the
  * module: a word of a list with its address; behind a pointer: the pointer; a record
  * parameter: its word of the frame; a record that is a local: B plus its place. All
@@ -886,7 +919,7 @@ static void reca_start_x(emitter *em, const elem *el)
         insn(em, "aax %d", el->rd);
         break;
     case RS_RELEM:
-        ref(em, "ldx", el->word);
+        reca_arr_x(em, el);
         if (el->rd != 0)
         {
             insn(em, "aax %d", el->rd);
@@ -914,7 +947,7 @@ static void reca_start_t(emitter *em, const elem *el)
         insn(em, "aat %d", el->rd);
         break;
     case RS_RELEM:
-        ref(em, "ldt", el->word);
+        reca_arr_t(em, el);
         if (el->rd != 0)
         {
             insn(em, "aat %d", el->rd);

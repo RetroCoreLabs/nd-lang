@@ -490,6 +490,12 @@ static const char *const must_object[] = {
      * arrays, handed on as an argument), two dimensions at the module level (LXA), and the
      * local records that were already right (LX4, LXD, and LXE at the module) (E7, D13) */
     "LX1", "LX2", "LX4", "LX6", "LX7", "LX8", "LX9", "LXA", "LXD", "LXE",
+    /* arrays of records declared in a routine and in the main program (E7): the frame word
+     * holds the address for index 0, the elements are reached as those of the module
+     * (LDX ,B ptr in place of LDX *): LX3, LXR1 in a routine, LX5 and LX5M with a 32-bit
+     * component and a constant index; a 32-bit component of a local record is the STD only
+     * (LXC) */
+    "LX3", "LX5", "LX5M", "LXR1", "LXC",
     /* STANDARD routines (tools/oracle/probes100/genp15.py, BUGS.md nd100 D2, E9): every
      * argument is an address - constants and values in a word of the frame, locals,
      * parameters passed on, elements of a global array with a constant index and with a

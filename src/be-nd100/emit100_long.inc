@@ -1211,6 +1211,21 @@ static void long_eval(emitter *em, const ir_expr *e)
     }
 }
 
+/* A store of a 32-bit value as a STATEMENT: the store and nothing after it. The value of the
+ * store is not wanted, so the place is not loaded again. RULE: PLANC-100 F writes the STD
+ * only - for a component of a record that is a local too (tests/oracle100 LXC: "70000 + n =:
+ * r.cl" ends at STD ,B). long_eval loaded the place after the store when the pair memory had
+ * no name for it, which a component of a local record has not. */
+static void long_statement(emitter *em, const ir_expr *e)
+{
+    if (em->why)
+    {
+        return;
+    }
+    long_free_a(em); /* whatever an operator outside this value left in A */
+    long_store(em, e);
+}
+
 /* ---- relations -------------------------------------------------------------------------- */
 
 /* Works the two sides out and brings them into A,D and L,T; returns 1 for a comparison with 0,

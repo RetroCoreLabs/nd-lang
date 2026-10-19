@@ -795,6 +795,7 @@ static void text_move(emitter *em, const ir_expr *st);
 /* emit100_long.inc, included further down: 32-bit values */
 static int long_is_value(const ir_expr *e);
 static void long_eval(emitter *em, const ir_expr *e);
+static void long_statement(emitter *em, const ir_expr *e);
 static int long_is_rel(const ir_expr *e);
 static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when);
 static int long_has_store(const ir_expr *e);
@@ -2795,7 +2796,7 @@ static void statement_eval(emitter *em, const ir_stmt *s)
     /* a store of a 32-bit value: emit100_long.inc */
     if (s->e->kind == IRX_STORE && long_is_value(s->e))
     {
-        long_eval(em, s->e);
+        long_statement(em, s->e);
         return;
     }
     /* ++ and -- of a 32-bit data-element as a statement (the add of a FOR whose limit

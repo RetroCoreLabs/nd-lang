@@ -594,7 +594,21 @@ typedef struct
     int cst;           /* 1: the index is a constant */
     int c;             /* cst: words from the address for index 0, -128 to 127 */
     const ir_expr *idx; /* !cst: the index as a 16-bit value (index_16) */
+    int frame;         /* 1: the array is declared in a routine (E7): `var` is NULL and `off` is
+                          the frame offset of the word that holds the address for index 0 */
 } relem;
+
+/* X := the address for index 0 of the array of records `r`: a word of a list ("LDX * n"), or
+ * the word of the frame of an array declared in a routine ("LDX ,B d", tests/oracle100 LX3) */
+static void relem_ldx(emitter *em, const relem *r)
+{
+    if (r->frame)
+    {
+        insn(em, "ldx ,b %d", frame_at(em, r->off));
+        return;
+    }
+    ref(em, "ldx", base_word(em, r->var, r->off));
+}
 
 typedef struct
 {
@@ -621,20 +635,32 @@ static int rec_elem_parse(const ir_expr *el, relem *r)
     int found_const;
 
     memset(r, 0, sizeof *r);
-    if (el == NULL || el->kind != IRX_ELEM || el->size != 1 || el->a == NULL ||
-        el->a->kind != IRX_VAR || el->a->var == NULL || el->b == NULL)
+    if (el != NULL && el->kind == IRX_ELEM && el->size == 1 && el->a != NULL &&
+        el->a->kind == IRX_DESC && el->a->var == NULL && el->b != NULL)
+    {
+        /* an array of records declared in a routine (E7): the word of the frame; the bytes of
+         * a record are the constant factor of an index that is worked out */
+        r->frame = 1;
+        r->off = el->a->value;
+        v = NULL;
+    }
+    else if (el == NULL || el->kind != IRX_ELEM || el->size != 1 || el->a == NULL ||
+             el->a->kind != IRX_VAR || el->a->var == NULL || el->b == NULL)
     {
         return 0;
     }
-    v = el->a->var;
-    if (!v->is_array || v->external || v->elem_size < 2 || v->elem_size % 2 != 0 ||
-        el->a->value % 2 != 0)
+    else
     {
-        return 0;
+        v = el->a->var;
+        if (!v->is_array || v->external || v->elem_size < 2 || v->elem_size % 2 != 0 ||
+            el->a->value % 2 != 0)
+        {
+            return 0;
+        }
+        r->var = v;
+        r->off = el->a->value;
+        r->rs = (int)(v->elem_size / 2);
     }
-    r->var = v;
-    r->off = el->a->value;
-    r->rs = (int)(v->elem_size / 2);
     /* A constant index reaches here as the product of two constants (lower.c, record_where
      * leaves "index * bytes of a record" unfolded for this layout) or as one constant: the
      * bytes from the address for index 0, worked out at 16 bits, the ND-100's word. */
@@ -659,8 +685,12 @@ static int rec_elem_parse(const ir_expr *el, relem *r)
         return 1;
     }
     if (el->b->kind == IRX_MUL && el->b->b != NULL && is_const(el->b->b, &n) &&
-        n == (int32_t)v->elem_size)
+        (v != NULL ? n == (int32_t)v->elem_size : (n >= 2 && n % 2 == 0)))
     {
+        if (v == NULL)
+        {
+            r->rs = n / 2;
+        }
         r->idx = index_16(el->b->a);
         return r->idx != NULL;
     }
@@ -673,8 +703,9 @@ static int rec_is_elem_addr(const ir_expr *addr)
 {
     return addr != NULL && addr->kind == IRX_ADDR && addr->a != NULL &&
            addr->a->kind == IRX_ELEM && addr->a->size == 1 && addr->a->a != NULL &&
-           addr->a->a->kind == IRX_VAR && addr->a->a->var != NULL &&
-           addr->a->a->var->is_array && addr->a->a->var->elem_size >= 2;
+           ((addr->a->a->kind == IRX_VAR && addr->a->a->var != NULL &&
+             addr->a->a->var->is_array && addr->a->a->var->elem_size >= 2) ||
+            (addr->a->a->kind == IRX_DESC && addr->a->a->var == NULL)); /* E7 */
 }
 
 /* For elem_of (emit100_data.inc): 1 if `addr` is the address of an element of an array of
@@ -763,6 +794,13 @@ static int rec_comp(const emitter *em, const ir_expr *e, comp *c, int whole)
                 c->velem = 1;
             }
         }
+        else if (whole && e->size == 4 && rec_is_elem_addr(e->a) &&
+                 rec_elem_parse(e->a->a, &c->re) && c->re.cst)
+        {
+            /* a 32-bit component of an element with a constant index (E7, LX5: LDD value ;
+             * LDX ,B ptr ; AAX 3 ; STD ,X 1) */
+            c->kind = RC_ELEM;
+        }
         break;
     }
     return 1;
@@ -848,7 +886,7 @@ static void rec_x(emitter *em, const comp *c)
          * (DRA1 514-531: LDX * ; AAX 6 ; STA ,X 1 ; LDX * ; AAX 6 ; LDA ,X 1 with the same
          * element twice), and an index of 0 writes no AAX (DRB2 540-541: a2(0).pb is LDX *
          * ; LDA ,X 1). X is not recorded as holding anything (rec_x_is) for that reason. */
-        ref(em, "ldx", base_word(em, c->re.var, c->re.off));
+        relem_ldx(em, &c->re);
         if (c->re.c != 0)
         {
             insn(em, "aax %d", c->re.c);
@@ -1000,7 +1038,7 @@ static int rec_velem_index(emitter *em, const relem *r)
  * stands in A: a load) or from T (a store, and a record of one word) */
 static void rec_velem_x(emitter *em, const relem *r, int from_t)
 {
-    ref(em, "ldx", base_word(em, r->var, r->off));
+    relem_ldx(em, r);
     insn(em, from_t ? "radd st dx" : "radd sa dx");
 }
 
@@ -1042,7 +1080,11 @@ static int rec_velem_value(const emitter *em, const ir_expr *v)
  * only; nothing is measured for a constant or a worked-out value, A is unknown then. */
 static void rec_velem_keeps_a(emitter *em, const ir_expr *value)
 {
-    if (is_place(em, value) && place_var(em, value) != NULL)
+    /* A word of the frame (a parameter, a local) is loaded again: "n =: ra(n - 1).cb ;
+     * ra(n + 1).cb =: x" with ra declared in the routine is ... STA ,X 1 ; LDA ,B n ; AAA 1
+     * (tests/oracle100 LXR1). Measured for a record array of a routine; the same rule holds
+     * for an array inside a record (DRP6). */
+    if (is_global(em, value) && place_var(em, value) != NULL)
     {
         em->a_var = place_var(em, value);
     }
@@ -1248,7 +1290,7 @@ static void reca_velem_set(emitter *em, const elem *el, int t, int from_a)
     if (el->bytes)
     {
         insn(em, "sax %d", (int)c);
-        ref(em, "ldt", el->word);
+        reca_arr_t(em, el);
         if (!from_a)
         {
             insn(em, "ldx ,b %d", t);
@@ -1269,7 +1311,7 @@ static void reca_velem_set(emitter *em, const elem *el, int t, int from_a)
     {
         insn(em, "ldt ,b %d", t);
     }
-    ref(em, "ldx", el->word);
+    reca_arr_x(em, el);
     insn(em, !from_a ? "radd st dx" : "radd sa dx");
     if (el->rk != 0)
     {
@@ -1729,7 +1771,7 @@ static void rec_addr_eval(emitter *em, const ir_expr *e)
              *     ADDR(a1(i))     LDA * ; ADD I i        a record of ONE word: no product
              * Index 0 (AAA 0), a record of more than 8 words that is a power of two and an
              * index worked out for a one-word record were not measured. */
-            if (!rec_elem_parse(a, &re) || (re.cst && re.c == 0) ||
+            if (!rec_elem_parse(a, &re) || re.frame || (re.cst && re.c == 0) ||
                 (!re.cst && re.rs == 1 && !is_place(em, re.idx)))
             {
                 refuse(em, "the address of this element of an array of records (index 0, or "
@@ -1880,7 +1922,7 @@ static int rec_side(emitter *em, const ir_expr *e, side *s)
         return em->why == NULL;
     }
     if (e->kind == IRX_AT && e->value == 0 && rec_is_elem_addr(e->a) &&
-        rec_elem_parse(e->a->a, &s->re) && s->re.cst && s->re.c != 0)
+        rec_elem_parse(e->a->a, &s->re) && s->re.cst && s->re.c != 0 && !s->re.frame)
     {
         /* a whole element of an array of records, constant index (E1, DRC3) */
         s->kind = 'E';

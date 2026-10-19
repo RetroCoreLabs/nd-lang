@@ -2559,7 +2559,7 @@ static int record_where(lowerer *lw, const fe_node *n, recloc *loc)
             return 0;
         }
         f = find_fsym(lw, y);
-        if (f && f->kind != F_SLOT)
+        if (f && f->kind != F_SLOT && !(f->kind == F_PTR && lw->res->opt.data_layout == 100))
         {
             return 0;
         }
@@ -2593,7 +2593,15 @@ static int record_where(lowerer *lw, const fe_node *n, recloc *loc)
         {
             index = binary(lw, n, IRX_MUL, index, new_const(lw, (int32_t)rs));
         }
-        if (f)
+        if (f && f->kind == F_PTR)
+        {
+            /* THE ND-100, an array of records declared in a routine (E7): the word of the
+             * frame holds the address for index 0, so the lowest index is not taken off
+             * here (the same as an array of words, field_elem_place and the element code) */
+            base = new_expr(lw, IRX_DESC, 4);
+            base->value = (int32_t)f->offset;
+        }
+        else if (f)
         {
             base = new_local(lw, f->offset, 1);
         }
@@ -2602,7 +2610,10 @@ static int record_where(lowerer *lw, const fe_node *n, recloc *loc)
             base = new_expr(lw, IRX_VAR, 1);
             base->var = var_of(lw, y);
         }
-        base->value -= dims->lo[0] * (int32_t)rs;
+        if (!(f && f->kind == F_PTR))
+        {
+            base->value -= dims->lo[0] * (int32_t)rs;
+        }
         el = new_expr(lw, IRX_ELEM, 1);
         el->a = base;
         el->b = index;
@@ -7394,7 +7405,8 @@ static label_entry *label_of(lowerer *lw, const fe_sym *y)
  *   `lowest * 2` words in front of the first (probes LX1, LX2, LX6 to LX9, LXA: the
  *   entry code, the order of the pointer words and the element code are the real ones).
  * Limit: INTEGER, INTEGER1, INTEGER2, INTEGER4, BOOLEAN, pointers and BYTES in one or two
- *   dimensions. Records are refused (LX3, LX5; BUGS.md nd100 D13, D15);
+ *   dimensions, and records of an even number of bytes in one dimension (E7, LX3, LX5: the
+ *   record takes size / 2 words, components go through record_where; BUGS.md nd100 D13, D15);
  *   BYTES with a negative lowest index is a WARNING of the real compiler and refused.
  */
 static void lower_local_array_100(lowerer *lw, const fe_node *d, uint32_t es, const bounds *dims)
@@ -7409,7 +7421,7 @@ static void lower_local_array_100(lowerer *lw, const fe_node *d, uint32_t es, co
     int k;
     fsym *f;
 
-    if ((es != 1 && es != 2 && es != 4) || dims->ndims < 1 || dims->ndims > 2)
+    if ((es != 1 && (es < 2 || es % 2 != 0)) || dims->ndims < 1 || dims->ndims > 2)
     {
         refuse(lw, d,
                "an array of records or of this kind of element declared inside a routine "
@@ -7431,12 +7443,15 @@ static void lower_local_array_100(lowerer *lw, const fe_node *d, uint32_t es, co
     flat = dims->ndims == 1
                ? dims->lo[0]
                : ((int64_t)dims->lo[0] * (dims->hi[1] - dims->lo[1] + 1)) + dims->lo[1];
-    if (count > 32767 || flat > 32767 || flat < -32767 || (es == 4 && (count > 16383 || flat > 16383 || flat < -16383)))
+    if (count > 32767 || flat > 32767 || flat < -32767 ||
+        (es >= 4 && (count * (es / 2) > 32767 || flat * (es / 2) > 32767 ||
+                     flat * (es / 2) < -32767 ||
+                     (es == 4 && (count > 16383 || flat > 16383 || flat < -16383)))))
     {
         refuse(lw, d, "an array declared inside a routine with more than 32767 elements");
         return;
     }
-    if (es == 2 || es == 4)
+    if (es >= 2)
     {
         /* a word element is one word, a 32-bit element two (LX1, LX2) */
         words = (uint32_t)(count * (es / 2));
@@ -7519,7 +7534,17 @@ static void lower_local(lowerer *lw, const fe_node *d)
         scalar es;
         /* the size of an ELEMENT of an array, not of the type alone: a BYTE is a word but
          * the element of BYTES is one byte (the element row of the layout table) */
-        if (!elem_scalar_of(lw, array_element(y->type), &es))
+        const fe_type *et = array_element(y->type);
+        if (et && et->kind == TY_RECORD && et->rec_size >= 2 && et->rec_size % 2 == 0 &&
+            et->rec_size <= 254)
+        {
+            /* an array of records (E7, probes LX3, LX5): the same as an array of words with
+             * rec_size / 2 words to an element; the record is not a scalar, so the size
+             * is handed over as it is. Components are reached through record_where. */
+            lower_local_array_100(lw, d, et->rec_size, &dims);
+            return;
+        }
+        if (!elem_scalar_of(lw, et, &es))
         {
             refuse(lw, d,
                    "an array of this kind of element declared inside a routine "
