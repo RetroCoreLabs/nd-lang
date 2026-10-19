@@ -510,6 +510,52 @@ void planc_mon_p(uint32_t pb);
 /** @brief CALL 37'0B,0B: monitor call 0, the program ends. Does not return. */
 void planc_leave(void);
 
+/* ---- REAL: the ND-500's own floating point (planc_real.c) ---------------------------------
+ * A REAL is the 32-bit float word of the ND-500 (manual ND-05.009.4 7.2.5): sign, 9-bit
+ * exponent with bias 256, 22 stored mantissa bits. A REAL8 and the double of the output
+ * routine are the 64-bit form (7.2.6). These are NOT IEEE numbers and no host float is
+ * used. Each routine takes and gives the raw bits; `dbl` is 0 for the single, 1 for the
+ * double. Rounding is the rule of 7.2.7, overflow gives the largest value, underflow zero,
+ * division by zero the largest value with the sign of the dividend (6.5.1). */
+uint64_t planc_fx_add(uint64_t a, uint64_t b, int dbl);
+uint64_t planc_fx_sub(uint64_t a, uint64_t b, int dbl); /* a - b */
+uint64_t planc_fx_mul(uint64_t a, uint64_t b, int dbl);
+uint64_t planc_fx_div(uint64_t a, uint64_t b, int dbl); /* a / b */
+uint64_t planc_fx_neg(uint64_t a, int dbl);
+uint64_t planc_fx_abs(uint64_t a, int dbl);
+/** @brief Compares two floats as numbers: below 0, 0 or above 0 (an exponent field of 0 is
+ * zero whatever the sign and mantissa say, 7.2.5). */
+int planc_fx_cmp(uint64_t a, uint64_t b, int dbl);
+/** @brief W FCONV / W DCONV (round 0: the result is not rounded, 15.2) and the CONR forms
+ * (round 1, 15.3). */
+uint64_t planc_fx_from_int(int32_t v, int dbl, int round);
+/** @brief F WCONV / D WCONV: the fraction is dropped. *over is set when the number does not
+ * fit a word with a sign; the low 32 bits are then given (integer overflow, no trap). */
+uint32_t planc_fx_to_int(uint64_t a, int dbl, int *over);
+/** @brief F DCONV: a single as a double (exact). */
+uint64_t planc_fx_to_double(uint32_t f);
+/** @brief D FCONV (round 0) and D FCONR (round 1). */
+uint32_t planc_fx_to_float(uint64_t d, int round);
+
+/* The REAL (single) forms the compiled code calls. */
+uint32_t planc_f_add(uint32_t a, uint32_t b);
+uint32_t planc_f_sub(uint32_t a, uint32_t b);
+uint32_t planc_f_mul(uint32_t a, uint32_t b);
+uint32_t planc_f_div(uint32_t a, uint32_t b);
+uint32_t planc_f_neg(uint32_t a);
+uint32_t planc_f_abs(uint32_t a);
+/** @brief a cmp b as a number: below 0, 0, above 0. */
+int planc_f_cmp(uint32_t a, uint32_t b);
+/** @brief The float word of a whole number of `size` bytes with its sign (1, 2 or 4):
+ * "i CONVERT REAL". */
+uint32_t planc_f_from_int(int size, uint32_t v);
+/** @brief "r CONVERT INTEGER" into `size` bytes: the fraction dropped, the register is the
+ * value cut to `size` bytes with the rest zero. */
+uint32_t planc_f_to_int(int size, uint32_t f);
+
+/** @brief #UTRE: OUTPUT of a REAL (planc_real_out.c). @param pb the frame of the caller. */
+void planc_utre(uint32_t pb);
+
 /* For the runtime itself and its tests. */
 
 /**

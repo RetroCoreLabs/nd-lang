@@ -10,6 +10,10 @@ add_test(NAME host_unit COMMAND host_unit_tests)
 # longjmp; its ctest name starts with host_unit so that "-R host_unit" runs both. It
 # reads two headers of ndmonlib to count the handlers and to point the SINTRAN root at
 # a directory of the build tree.
+add_executable(host_real_tests test_real.c)
+target_link_libraries(host_real_tests PRIVATE planc)
+add_test(NAME host_unit_real COMMAND host_real_tests)
+
 add_executable(host_mon_tests test_mon_binding.c)
 target_link_libraries(host_mon_tests PRIVATE planc)
 target_include_directories(host_mon_tests PRIVATE ${CMAKE_SOURCE_DIR}/external/ndmonlib/include)
