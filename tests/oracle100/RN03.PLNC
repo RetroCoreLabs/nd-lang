@@ -1,0 +1,29 @@
+MODULE rn03
+INTEGER ARRAY : stack(0:300)
+REAL : g, h, k
+BOOLEAN : f
+ROUTINE VOID,REAL (REAL WRITE, REAL) : w1(a, b)
+  b =: a
+  b + 1.0 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+w1(g, h) + g =: k
+g + w1(g, h) =: k
+w1(g, h) - g =: k
+g - w1(g, h) =: k
+w1(g, h) / g =: k
+g / w1(g, h) =: k
+w1(g, h) + h =: k
+h + w1(g, h) =: k
+w1(g, h) - h =: k
+h - w1(g, h) =: k
+w1(g, h) * 2.0 =: k
+2.0 - w1(g, h) =: k
+w1(g, h) + w1(h, g) =: k
+w1(g, h) < g =: f
+g < w1(g, h) =: f
+w1(g, h) < 0.0 =: f
+w1(g, h) * h + g =: k
+ENDROUTINE
+ENDMODULE

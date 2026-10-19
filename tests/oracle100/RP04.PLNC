@@ -1,0 +1,11 @@
+MODULE rp04
+INTEGER ARRAY : stack(0:300)
+REAL8 : d, e
+REAL PRECISION (10) : p
+REAL : g
+PROGRAM : main
+INISTACK stack
+d + e =: d
+g =: p
+ENDROUTINE
+ENDMODULE

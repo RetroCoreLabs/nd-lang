@@ -548,13 +548,23 @@ static int call_prelim(emitter *em, const ir_expr *e, int used)
      *     add4(a4 twice, add4(b4, 1))   the out-value of the inner call waits in two
      *                      words while FREES goes back: STD ,B t ; LDA ,B -176 ; AAA -10 ;
      *                      STA ,B -176 ; LDD ,B t ; LDX ,B -176 ; STD ,X 10 (LK 1033-1113) */
-    if ((callee->out_size != 0 && callee->out_size != 2 && callee->out_size != 4) ||
+    /* A REAL in-value or out-value (emit100_real.inc; RH02): three words, in T,A,D. */
+    if ((callee->in_size == 6 || callee->out_size == 6) && nested)
+    {
+        refuse(em, "a REAL in-value or out-value of a routine inside a routine (not measured, "
+                   "BUGS.md nd100 D45)");
+        return 1;
+    }
+    if ((callee->out_size != 0 && callee->out_size != 2 && callee->out_size != 4 &&
+         !(callee->out_size == 6 && callee->out_real)) ||
+        (in != NULL && callee->in_size == 6 &&
+         !(callee->in_real && in->real && in->size == 6 && real_no_call(in))) ||
         (in != NULL && callee->in_size == 4 && !(in->size == 4 && long_is_value(in))) ||
-        (in != NULL && callee->in_size != 4 &&
+        (in != NULL && callee->in_size != 4 && callee->in_size != 6 &&
          (callee->in_size != 2 || (in->size != 2 && !rec_is_address(in, 1)))))
     {
-        refuse(em, "a call with an in-value or out-value that is not one word or a 32-bit "
-                   "value");
+        refuse(em, "a call with an in-value or out-value that is not one word, a 32-bit "
+                   "value or a REAL (a REAL in-value with a call in it is not measured)");
         return 1;
     }
     return 0;
@@ -564,6 +574,38 @@ static int call_prelim(emitter *em, const ir_expr *e, int used)
  * Split out of call_routine(); the code is unchanged. */
 static int call_check_arg(emitter *em, const ir_arg *a, int nested, call_state *st)
 {
+    /* A REAL parameter: three words of the new stack element, written with STF ,X k from T,A,D
+     * and, for a WRITE parameter, read back with LDF ,X k (RH02). */
+    if (a->size == 6 && a->e != NULL && a->e->real)
+    {
+        if (nested || a->offset % 2u != 0 || a->offset / 2u < (uint32_t)X_PARAM ||
+            a->offset / 2u > 125u)
+        {
+            refuse(em, "a REAL parameter of a routine inside a routine, or not in the stack "
+                       "element (not measured, BUGS.md nd100 D45)");
+            return 1;
+        }
+        if (a->mode == IRA_WRITE || a->mode == IRA_READWRITE)
+        {
+            if (!real_is_place(a->e))
+            {
+                refuse(em, "a REAL WRITE parameter that is not a data-element or a local (not "
+                           "measured, BUGS.md nd100 D45)");
+                return 1;
+            }
+            st->nback++;
+        }
+        else if (a->mode != IRA_VALUE || !real_no_call(a->e))
+        {
+            refuse(em, "a REAL parameter with a call in it (not measured, BUGS.md nd100 D45)");
+            return 1;
+        }
+        if (a->mode != IRA_WRITE)
+        {
+            st->stored++;
+        }
+        return 0;
+    }
     /* an array or BYTES parameter of a routine inside a routine: the three words of the
      * descriptor go into the frame with STF ,B d (NR1, NR5); a part of an array and a
      * text were not measured */
@@ -670,7 +712,27 @@ static void call_in_value(emitter *em, const ir_expr *e, call_state *st)
     const ir_routine *callee = e->callee;
     const ir_expr *in = e->a;
 
-    if (in != NULL && callee->in_size == 4)
+    if (in != NULL && callee->in_size == 6)
+    {
+        /* a REAL in-value: a data-element or a literal is loaded last, anything else is
+         * worked out first and waits in three words if arguments follow (RH02: `g f2` is LDF I
+         * g ; JPL I f2) */
+        if (real_is_mem(in))
+        {
+            st->in_last = 1;
+        }
+        else
+        {
+            real_eval(em, in);
+            if (st->stored)
+            {
+                st->in_temp = slot_get(em, 3);
+                st->in_waits = 1;
+                insn(em, "stf ,b %d", st->in_temp);
+            }
+        }
+    }
+    else if (in != NULL && callee->in_size == 4)
     {
         /* a 32-bit in-value: a constant or a data-element is loaded last, anything else
          * is worked out first and waits in two words if arguments follow */
@@ -731,6 +793,16 @@ static void call_args(emitter *em, const ir_expr *e, call_state *st)
             em->desc_b = nested ? frame_at(em, (int64_t)a->offset) : 0;
             desc_arg(em, a->e, k);
             em->desc_b = 0;
+            st->stored++;
+            continue;
+        }
+        if (a->size == 6 && a->e != NULL && a->e->real)
+        { /* three words: T,A,D into the stack element (emit100_real.inc; RH02) */
+            em->block_at = k;
+            real_eval(em, a->e);
+            em->block_at = 0;
+            need_x(em);
+            insn(em, "stf ,x %d", k);
             st->stored++;
             continue;
         }
@@ -800,7 +872,12 @@ static void call_in_end(emitter *em, const ir_expr *e, call_state *st)
     const ir_routine *callee = e->callee;
     const ir_expr *in = e->a;
 
-    if (st->in_waits && callee->in_size == 4)
+    if (st->in_waits && callee->in_size == 6)
+    {
+        insn(em, "ldf ,b %d", st->in_temp);
+        slot_free(em, st->in_temp);
+    }
+    else if (st->in_waits && callee->in_size == 4)
     {
         insn(em, "ldd ,b %d", st->in_temp);
         slot_free(em, st->in_temp);
@@ -812,7 +889,11 @@ static void call_in_end(emitter *em, const ir_expr *e, call_state *st)
     }
     else if (st->in_last)
     {
-        if (callee->in_size == 4)
+        if (callee->in_size == 6)
+        {
+            real_eval(em, in);
+        }
+        else if (callee->in_size == 4)
         {
             long_eval(em, in);
         }
@@ -880,7 +961,12 @@ static void call_copy_back(emitter *em, const ir_expr *e, call_state *st)
     int i;
 
     st->save = callee->out_size != 0 && (st->nback != 0 || st->bump != 0);
-    if (st->save && callee->out_size == 4)
+    if (st->save && callee->out_size == 6)
+    {
+        st->out_temp = slot_get(em, 3);
+        insn(em, "stf ,b %d", st->out_temp);
+    }
+    else if (st->save && callee->out_size == 4)
     {
         st->out_temp = slot_get(em, 2);
         insn(em, "std ,b %d", st->out_temp);
@@ -908,6 +994,13 @@ static void call_copy_back(emitter *em, const ir_expr *e, call_state *st)
         { /* NA3: LDA ,B p ; STA I loc */
             insn(em, "lda ,b %d", frame_at(em, (int64_t)a->offset));
             place_op(em, "sta", a->e);
+            continue;
+        }
+        if (a->size == 6 && a->e->real)
+        { /* RH02: LDX ,B -176 ; LDF ,X 6 ; STF I h (call_check_arg took only a REAL place) */
+            need_x(em);
+            insn(em, "ldf ,x %d", (int)(a->offset / 2u));
+            real_op(em, "stf", a->e);
             continue;
         }
         if (!(a->size == 4 ? long_is_place(a->e) : is_place(em, a->e)) &&
@@ -948,7 +1041,21 @@ static void call_finish(emitter *em, const ir_routine *callee, call_state *st, i
     {
         frees_add(em, -st->bump);
     }
-    if (st->save && callee->out_size == 4)
+    if (st->save && callee->out_size == 6 && used == 3)
+    {
+        /* the caller takes the three words the value waits in and gives them back
+         * (real_call_kept in emit100_real.inc) */
+        em->call_kept = st->out_temp;
+    }
+    else if (st->save && callee->out_size == 6)
+    {
+        if (used)
+        {
+            insn(em, "ldf ,b %d", st->out_temp);
+        }
+        slot_free(em, st->out_temp);
+    }
+    else if (st->save && callee->out_size == 4)
     {
         if (used)
         {
@@ -984,7 +1091,7 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
     memset(&st, 0, sizeof st);
     st.outer_at = em->block_at;
     st.last_back = -1;
-    if (used == 2)
+    if (used == 2 || used == 3)
     {
         em->call_kept = 0; /* set at the end if the value waits in a word of its own */
     }
@@ -1253,6 +1360,12 @@ static void routine_return(emitter *em, const ir_stmt *s)
         if (out_size == 4 && s->e->size == 4 && long_is_value(s->e))
         {
             long_eval(em, s->e);
+        }
+        else if (out_size == 6 && s->e->real && s->e->size == 6 && em->sub == NULL)
+        {
+            /* a REAL out-value is in T,A,D: "a * a RETURN" is LDF ,B -172 ; FMU ,B -172 ; JPL I
+             * (5LEAV (RH02) */
+            real_eval(em, s->e);
         }
         else if (out_size != 2 || (s->e->size != 2 && !rec_is_address(s->e, 1)))
         {
@@ -1854,7 +1967,13 @@ static int routine_in_value(emitter *em, const ir_routine *rt)
     }
     else
     {
-        if (rt->in_slot >= 0 && rt->in_size == 4)
+        if (rt->in_slot >= 0 && rt->in_size == 6)
+        {
+            /* a REAL in-value: T,A,D into its three words; `@` is then known to be in T,A,D
+             * (RH02: `@ + @` is STF ,B -172 ; FAD ,B -172) */
+            insn(em, "stf ,b %d", frame_at(em, rt->in_slot));
+        }
+        else if (rt->in_slot >= 0 && rt->in_size == 4)
         {
             /* a 32-bit in-value: A,D into its two words - "twice" starts STD ,B -172 and
              * goes on with the pair known to hold @ (LE 511-512; emit100_long.inc) */
@@ -1904,18 +2023,21 @@ static int64_t emit_routine(emitter *em, const ir_routine *rt, int64_t start)
     if (rt->stack != NULL &&
         (rt->stack->external || !rt->stack->is_array || rt->stack->lower != 0 ||
          rt->stack->elem_size != 2 || rt->param_bytes % 2u != 0 || rt->arrays != NULL ||
-         rt->in_size == 4 || em->sub != NULL))
+         rt->in_size >= 4 || em->sub != NULL))
     {
         refuse(em, "INISTACK in a routine with an array that is not an INTEGER ARRAY of this "
                    "module starting at index 0, with arrays declared in it, with a 32-bit "
-                   "in-value, or with a routine inside it (not measured, BUGS.md nd100 D2)");
+                   "or REAL in-value, or with a routine inside it (not measured, BUGS.md "
+                   "nd100 D2)");
         return start;
     }
-    if ((rt->in_size != 0 && rt->in_size != 2 && rt->in_size != 4) ||
-        (rt->out_size != 0 && rt->out_size != 2 && rt->out_size != 4))
+    if ((rt->in_size != 0 && rt->in_size != 2 && rt->in_size != 4 &&
+         !(rt->in_size == 6 && rt->in_real)) ||
+        (rt->out_size != 0 && rt->out_size != 2 && rt->out_size != 4 &&
+         !(rt->out_size == 6 && rt->out_real)))
     {
-        refuse(em, "a routine with an in-value or out-value that is not one word or a "
-                   "32-bit value");
+        refuse(em, "a routine with an in-value or out-value that is not one word, a 32-bit "
+                   "value or a REAL");
         return start;
     }
     start = emit_subs(em, rt, start); /* in front of this routine */

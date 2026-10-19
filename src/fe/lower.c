@@ -561,9 +561,12 @@ static void note_real(lowerer *lw, int cls)
  *
  * PLANC-100 F has a REAL of three words (6 bytes, T-A-D, the instructions LDF STF FAD FSB FMU
  * FDV). It is built on this layout only where real_type_here() is asked: a data-element of
- * the module, + - * /, unary minus, ABS, the six relations, =: , CONVERT from and to an
- * INTEGER of 16 bits, OUTPUT. Every other path asks real_type() and refuses a REAL on the
- * ND-100 as before (arrays, parameters, locals, start values, literals, INPUT, ** ++ --).
+ * the module or of a routine, + - * /, unary minus, ABS, the six relations, =: , CONVERT from
+ * and to an INTEGER of 16 bits, OUTPUT, start values, literals, parameters, in-values and
+ * out-values, ** with a 16-bit exponent, and the elements of a REAL ARRAY of the module
+ * (name_place, lay_out_parameters, lay_out_value_slot, the ** branch of binary). Every other
+ * path asks real_type() and refuses a REAL on the ND-100 as before (arrays as parameters,
+ * INPUT, ++ --, REAL8).
  */
 static int real_type_here(const lowerer *lw, const fe_type *t)
 {
@@ -649,15 +652,67 @@ static int real_literal_word(lowerer *lw, const fe_node *n, uint32_t *word)
 
 static ir_expr *new_real8_const(lowerer *lw, const nd_double *d);
 
-/* A REAL literal as a value (lower_expr). The ND-100 has its own REAL: not measured. */
+/*
+ * A REAL LITERAL IN CODE ON THE ND-100 (docs/measurements/real-nd100-2026-10-19.md section 2)
+ *
+ * Rule: IRX_CONST with `real` set and size 6. The three words are those of src/fe/realnum100.c
+ *   (the same words as a start value): `value` holds word 0 in its high half and word 1 in its
+ *   low half, `hi` holds word 2. The back end puts them in the list of address words (three
+ *   words, LDF * d and FAD * d, no I).
+ * Evidence: RK01, RK02 and the RM probes (tests/oracle100).
+ * Limit: a literal near the ends of the range is refused (BUGS.md nd100 D45).
+ */
+static ir_expr *new_real_const_100(lowerer *lw, const uint16_t w[3])
+{
+    ir_expr *e = new_real(lw, IRX_CONST);
+    e->value = (int32_t)(((uint32_t)w[0] << 16) | w[1]);
+    e->hi = (int32_t)w[2];
+    return e;
+}
+
+static ir_expr *lower_real_literal_100(lowerer *lw, const fe_node *n)
+{
+    uint16_t w[3];
+    int r = nd100_real_words(lw->res->tokens[n->tok].text, 0, w);
+
+    if (r < 0)
+    {
+        refuse(lw, n,
+               "a REAL literal near the ends of the range on the ND-100 (BUGS.md nd100 D45)");
+        return NULL;
+    }
+    if (r == 0)
+    {
+        refuse(lw, n, "a REAL literal");
+        return NULL;
+    }
+    return new_real_const_100(lw, w);
+}
+
+/* The minus of a REAL literal on the ND-100: bit 15 of word 0 turns, a zero stays (RK01,
+ * RK02: -1.5, -2.0, -0.5, -(2.5)). */
+static ir_expr *negate_real_const_100(lowerer *lw, const ir_expr *e)
+{
+    uint16_t w[3];
+
+    w[0] = (uint16_t)((uint32_t)e->value >> 16);
+    w[1] = (uint16_t)((uint32_t)e->value & 0xffffu);
+    w[2] = (uint16_t)e->hi;
+    if ((w[0] | w[1] | w[2]) != 0)
+    {
+        w[0] ^= 0x8000u;
+    }
+    return new_real_const_100(lw, w);
+}
+
+/* A REAL literal as a value (lower_expr). */
 static ir_expr *lower_real_literal(lowerer *lw, const fe_node *n)
 {
     uint32_t word;
 
     if (lw->res->opt.data_layout == 100)
     {
-        refuse(lw, n, "a REAL literal on the ND-100");
-        return NULL;
+        return lower_real_literal_100(lw, n);
     }
     if (lw->real_double)
     {
@@ -1378,11 +1433,13 @@ static uint32_t lay_out_parameters(const lowerer *lw, const fe_type *rt, uint32_
             sig->size[i] = s.size;
             at += s.size;
         }
-        else if (real_type(lw, pt))
+        else if (real_type_here(lw, pt))
         {
             /* a REAL: a four-byte slot like an INTEGER (probes RP01, RP02); a REAL8: eight
-             * bytes, four-aligned (probes R8P01 to R8P05) */
-            const uint32_t rsz = real_class(lw, pt) == IR_REAL_D ? 8u : 4u;
+             * bytes, four-aligned (probes R8P01 to R8P05). On the ND-100 a REAL is three
+             * words, one after the other with the other parameters (RH02: a at -172, the
+             * INTEGER behind it at -167, the second REAL at -166) */
+            const uint32_t rsz = real_class_here(lw, pt) == IR_REAL_D ? 8u : real_size(lw);
             at = align_up(at, slot_align(lw, 4));
             sig->offset[i] = at;
             sig->size[i] = (uint8_t)rsz;
@@ -1427,10 +1484,10 @@ static void lay_out_value_slot(const lowerer *lw, const fe_type *rt, uint32_t at
         {
             sig->in_size = s.size;
         }
-        else if (real_type(lw, rt->in))
+        else if (real_type_here(lw, rt->in))
         {
-            sig->in_size = real_class(lw, rt->in) == IR_REAL_D ? 8 : 4;
-            sig->in_real = (uint8_t)real_class(lw, rt->in);
+            sig->in_size = real_class_here(lw, rt->in) == IR_REAL_D ? 8 : real_size(lw);
+            sig->in_real = (uint8_t)real_class_here(lw, rt->in);
         }
         else if (rt->in->kind == TY_RECORD && rt->in->rec_size)
         {
@@ -1452,10 +1509,10 @@ static void lay_out_value_slot(const lowerer *lw, const fe_type *rt, uint32_t at
         {
             sig->out_size = s.size;
         }
-        else if (real_type(lw, rt->out))
+        else if (real_type_here(lw, rt->out))
         {
-            sig->out_size = real_class(lw, rt->out) == IR_REAL_D ? 8 : 4;
-            sig->out_real = (uint8_t)real_class(lw, rt->out);
+            sig->out_size = real_class_here(lw, rt->out) == IR_REAL_D ? 8 : real_size(lw);
+            sig->out_real = (uint8_t)real_class_here(lw, rt->out);
         }
         else if (rt->out->kind == TY_RECORD && rt->out->rec_size)
         {
@@ -2869,7 +2926,19 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
         return NULL;
     }
     et = array_element(y->type);
-    if (!elem_scalar_or_real(lw, et, &s) || array_dims(y->type) != nidx || nidx > MAX_DIMS)
+    if (lw->res->opt.data_layout == 100 && real_type_here(lw, et))
+    {
+        /* the ND-100 REAL ARRAY of the module: an element is three words (RH03). The array
+         * as a parameter, in a routine and with two dimensions stay refused. */
+        memset(&s, 0, sizeof s);
+        s.is_real = IR_REAL_F;
+        s.size = real_size(lw);
+    }
+    else if (!elem_scalar_or_real(lw, et, &s))
+    {
+        s.size = 0;
+    }
+    if (s.size == 0 || array_dims(y->type) != nidx || nidx > MAX_DIMS)
     {
         refuse(lw, n, "this kind of array or this number of indexes");
         return NULL;
@@ -5826,6 +5895,10 @@ static ir_expr *lower_unary_value(lowerer *lw, const fe_node *n)
             nd_double_neg(&d);
             return new_real8_const(lw, &d);
         }
+        if (e->real && e->kind == IRX_CONST && lw->res->opt.data_layout == 100)
+        {
+            return negate_real_const_100(lw, e);
+        }
         if (e->real && e->kind == IRX_CONST)
         {
             /* the minus of a literal: the sign of the word flips (probes RL14, RL17) */
@@ -5929,8 +6002,19 @@ static ir_expr *lower_binary_value(lowerer *lw, const fe_node *n)
          * get here, probes MIX01-MIX04). ** on a REAL (F AXI) is not built. */
         if (k == IRX_POW && a->real && lw->res->opt.data_layout == 100)
         {
-            refuse(lw, n, "** on a REAL");
-            return NULL;
+            /* ND-100 (RP01, RP05): a REAL base and a 16-bit INTEGER exponent, through the
+             * library (5RCVD, 5DXI, 5DCVR). A literal base and a 32-bit exponent were not
+             * probed. */
+            if (b->real || (b->kind != IRX_CONST && b->size > 2) || a->kind == IRX_CONST ||
+                b->kind == IRX_STORE)
+            {
+                refuse(lw, n, "** on a REAL with this base or exponent (BUGS.md nd100 D45)");
+                return NULL;
+            }
+            e = new_real_cls(lw, k, a->real);
+            e->a = a;
+            e->b = fit(lw, b, 2);
+            return e;
         }
         if (k == IRX_POW && a->real && !b->real && b->size <= 4)
         {

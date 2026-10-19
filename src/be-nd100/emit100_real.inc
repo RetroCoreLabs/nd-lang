@@ -35,10 +35,28 @@
  *     number into four words and leaves their address in X), the four words copied into the
  *     stack element, and JPL 5UTRE with the address of the copy at X+12B (RF08)
  *
- * NOT BUILT, each refused with its own message (BUGS.md B4): REAL literals and start values,
- * parameters, locals and elements, record components, INPUT, **, ++ and --, REAL8, a call or
- * a store inside a REAL expression, CONVERT from or to anything but a 16-bit INTEGER, and the
- * operand shapes no probe has measured (named where they are refused).
+ *   - a REAL LITERAL in code is three words in the list of address words, a word of its own
+ *     every time it is used, addressed LDF * d, FAD * d (no I; RK01, RK02, RM01 to RM05). In
+ *     every rule above it stands where a data-element stands as an operand (RM04, RM05: `0.5 -
+ *     g * h` is -(g * h), FAD 0.5; `0.5 + h` behind `.. =: h` is only FAD 0.5)
+ *   - a comparison with the literal 0.0 on the RIGHT looks at word 0 (the sign) alone: LDA of
+ *     it (a value that is worked out first goes STF ,B t ; LDA ,B t) and the skip or jump on A
+ *     of a comparison of an INTEGER with 0 (cond_skip_zero); with 0.0 on the left the general
+ *     difference is made (RM03, RM08). A is loaded again every time (RM08)
+ *
+ *   - PARAMETERS, in-values and out-values are three words written with STF ,X k and read with
+ *     LDF ,X k; a call is an operand, and the value of a call with WRITE parameters waits in
+ *     three words while they are copied back (RH02, RN01 to RN04; real_call_kept)
+ *   - an element of a REAL ARRAY of the module: X is three times the index (SAX 3k, or LDA I n ;
+ *     MPY * 3 ; COPY SA DX), then LDF ,X I ra (RH03, RQ01, RQ02; real_elem_prep)
+ *   - g ** n as the whole value stored: 5RCVD, 5DXI, 5DCVR (RP01, RP05; real_pow)
+ *
+ * NOT BUILT, each refused with its own message (BUGS.md B4, nd100 D45): arrays as parameters
+ * and in routines, record components, INPUT, ++ and -- (a fault of PLANC-100 F, 1.46), REAL8, a
+ * store inside a REAL expression, CONVERT from or to anything but a 16-bit INTEGER, arithmetic
+ * on two REAL literals (the real compiler works it out at compile time, RM07), OUTPUT of a REAL
+ * literal (RM06), ** inside an expression (RP06), and the operand shapes no probe has measured
+ * (named where they are refused).
  */
 
 /* A REAL data-element of the module, or three words of the stack element (a local), the whole
@@ -56,6 +74,101 @@ static int real_is_place(const ir_expr *e)
     return e->kind == IRX_LOCAL && !e->addr_slot && !e->in_record && e->value % 2 == 0;
 }
 
+/* A REAL literal: three words in the list of address words (lower.c, new_real_const_100). */
+static int real_is_lit(const ir_expr *e)
+{
+    return e != NULL && e->kind == IRX_CONST && e->real && e->size == 6;
+}
+
+/* A literal is zero in all its three words. */
+static int real_lit_zero(const ir_expr *e)
+{
+    return e->value == 0 && e->hi == 0;
+}
+
+/* An element of a REAL ARRAY of the module with a one-dimensional index of 16 bits (RH03). An
+ * element is three words, so the index into X is three times the index. */
+static int real_is_elem(const ir_expr *e)
+{
+    return e != NULL && e->kind == IRX_ELEM && e->real && e->size == 6 && e->a != NULL &&
+           e->a->kind == IRX_VAR && e->a->var != NULL && e->a->var->is_array &&
+           e->a->value % 6 == 0 && index_16(e->b) != NULL;
+}
+
+/* The constant index of an element, or 0 when it is worked out. */
+static int real_elem_const(const ir_expr *e, int32_t *k)
+{
+    return is_const(index_16(e->b), k);
+}
+
+/* An operand that is read from memory: a place, a literal, or an element with a constant index
+ * (the index goes into X without touching T,A,D). */
+static int real_is_mem(const ir_expr *e)
+{
+    int32_t k;
+    return real_is_place(e) || real_is_lit(e) || (real_is_elem(e) && real_elem_const(e, &k));
+}
+
+/* The index of an element into X, three times it (RH03):
+ *     ra(1)        SAX 3                                   (a constant, -128 to 127 words)
+ *     ra(n)        LDA I n ; MPY * 3 ; COPY SA DX          (A is used: nothing may wait there)
+ * `el` is filled for elem_op. `keep_in_a`: the three times the index stays in A (a variable index;
+ * a store waits it in a word of the stack element). Returns 0 after a refusal. */
+static int real_elem_prep(emitter *em, const ir_expr *e, elem *el, int keep_in_a)
+{
+    ir_expr as_word = *e;
+    int32_t k;
+    as_word.size = 2;
+    if (!elem_of(em, &as_word, el))
+    {
+        return 0;
+    }
+    if (el->through_frame || el->rec || el->bytes)
+    {
+        refuse(em, "an element of a REAL array of this kind (BUGS.md nd100 D45)");
+        return 0;
+    }
+    if (is_const(el->idx, &k))
+    {
+        int32_t x = (int32_t)(int16_t)((uint16_t)k * 3u);
+        if (x < -128 || x > 127)
+        {
+            refuse(em, "an element of a REAL array with a constant index beyond 42 (not "
+                       "measured, BUGS.md nd100 D45)");
+            return 0;
+        }
+        insn(em, "sax %d", (int)x);
+        return 1;
+    }
+    if (!is_simple(em, el->idx) || has_store(el->idx))
+    {
+        refuse(em, "an element of a REAL array with an index that is worked out (not measured, "
+                   "BUGS.md nd100 D45)");
+        return 0;
+    }
+    eval(em, el->idx);
+    ref(em, "mpy", constant_word(em, 3));
+    if (!keep_in_a)
+    {
+        insn(em, "copy sa dx");
+    }
+    return 1;
+}
+
+/* The entry of the list of address words that holds the three words of a literal. */
+static int real_lit_word(emitter *em, const ir_expr *e)
+{
+    char w0[28];
+    char w1[28];
+    char w2[28];
+    uint32_t v = (uint32_t)e->value;
+    check_fit(em, snprintf(w0, sizeof w0, "%u", (unsigned)(v >> 16)), sizeof w0);
+    check_fit(em, snprintf(w1, sizeof w1, "%u", (unsigned)(v & 0xffffu)), sizeof w1);
+    check_fit(em, snprintf(w2, sizeof w2, "%u", (unsigned)((uint32_t)e->hi & 0xffffu)),
+              sizeof w2);
+    return content_of3(em, w0, w1, w2);
+}
+
 /* The name the memory of T,A,D has for a place: the data-element, or the stand-in for the first
  * of the three words of the frame (emit100_regs.inc, frame_var). */
 static const ir_var *real_name(const emitter *em, const ir_expr *e)
@@ -67,6 +180,37 @@ static const ir_var *real_name(const emitter *em, const ir_expr *e)
     return frame_var(em, frame_peek(em, e->value));
 }
 
+/* A call of a routine with a REAL out-value that the call code of emit100_routines.inc can
+ * make from T,A,D: no routine pointer, no STANDARD routine, no routine inside a routine, and
+ * every argument and the in-value of a kind that stands in the stack element without a call
+ * (RH02; call_check_arg is the check for the parameters, this one keeps calls out of them). */
+static int real_call_ok(const ir_expr *e)
+{
+    int i;
+    if (e->kind != IRX_CALL || !e->real || e->size != 6 || e->callee == NULL || e->b != NULL ||
+        e->callee->standard || e->callee->outer != NULL || e->callee->out_size != 6)
+    {
+        return 0;
+    }
+    if (e->a != NULL && (e->a->real ? !real_no_call(e->a) : has_store(e->a)))
+    {
+        return 0;
+    }
+    for (i = 0; i < e->nargs; i++)
+    {
+        const ir_arg *a = &e->args[i];
+        if (a->e == NULL)
+        {
+            return 0;
+        }
+        if (a->mode == IRA_VALUE && (a->e->real ? !real_no_call(a->e) : has_store(a->e)))
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 /* 1 if a REAL expression holds a call or a store (not built). */
 static int real_has_store(const ir_expr *e)
 {
@@ -76,6 +220,14 @@ static int real_has_store(const ir_expr *e)
     }
     switch (e->kind)
     {
+    case IRX_CALL:
+        return !real_call_ok(e);
+    case IRX_POW:
+        return !e->real || e->size != 6 || real_has_store(e->a) || has_store(e->b);
+    case IRX_ELEM:
+        return !real_is_elem(e) || has_store(index_16(e->b));
+    case IRX_CONST:
+        return !real_is_lit(e);
     case IRX_VAR:
     case IRX_LOCAL:
         return !real_is_place(e);
@@ -91,6 +243,28 @@ static int real_has_store(const ir_expr *e)
         return has_store(e->a);
     default:
         return 1;
+    }
+}
+
+/* 1 if a REAL expression has no call and no store in it. */
+static int real_no_call(const ir_expr *e)
+{
+    if (e == NULL || e->kind == IRX_CALL || e->kind == IRX_POW)
+    {
+        return 0; /* ** is a call of the library as well */
+    }
+    switch (e->kind)
+    {
+    case IRX_ADD:
+    case IRX_SUB:
+    case IRX_MUL:
+    case IRX_DIV:
+        return real_no_call(e->a) && real_no_call(e->b);
+    case IRX_NEG:
+    case IRX_ABS:
+        return real_no_call(e->a);
+    default:
+        return !real_has_store(e);
     }
 }
 
@@ -113,6 +287,12 @@ static void real_regs_ref(emitter *em, const char *op, int content_index)
     {
         em->f_var = content_var(em, content_index);
     }
+    else if (strcmp(op, "stf ,x i") == 0)
+    {
+        /* a store into an element changes no register: T,A,D still holds what it held (RQ01: `g
+         * =: ra(1)` is LDF I g ; SAX 3 ; STF ,X I ra, and `g + h` behind it is only FAD I h) */
+        em->f_var = em->f_before;
+    }
 }
 
 /* The same for a word of the frame: LDF ,B d and STF ,B d leave T,A,D holding that REAL. */
@@ -123,12 +303,30 @@ static void real_regs_insn(emitter *em, const char *op)
     {
         em->f_var = frame_var(em, d);
     }
+    else if (starts(op, "sax ") || strcmp(op, "ldx ,b") == 0 || starts(op, "ldx ,b "))
+    {
+        em->f_var = em->f_before; /* SAX and LDX change X alone (RQ01) */
+    }
 }
 
 /* op with a REAL data-element: LDF I x, FAD I x, ... */
 static void real_op(emitter *em, const char *op, const ir_expr *x)
 {
     char opi[36];
+    if (x->kind == IRX_CONST)
+    {
+        ref(em, op, real_lit_word(em, x)); /* LDF * d, FAD * d: no I (RK01, RK02) */
+        return;
+    }
+    if (x->kind == IRX_ELEM)
+    {
+        elem el;
+        if (real_elem_prep(em, x, &el, 0))
+        {
+            elem_op(em, op, &el); /* SAX 3 ; FAD ,X I ra (RH03) */
+        }
+        return;
+    }
     if (x->kind == IRX_LOCAL)
     {
         insn(em, "%s ,b %d", op, frame_at(em, x->value));
@@ -139,43 +337,174 @@ static void real_op(emitter *em, const char *op, const ir_expr *x)
 }
 
 static void real_eval(emitter *em, const ir_expr *e);
+static int real_call_kept(emitter *em, const ir_expr *c);
 
 /* The value of `x` in T,A,D, kept for later in three words of the stack element. Returns
  * the displacement. */
 static int real_wait(emitter *em, const ir_expr *x)
 {
     int d;
-    real_eval(em, x);
+    if (x->kind == IRX_CALL)
+    {
+        /* a call that saved its value while the WRITE parameters were copied back already
+         * waits in three words: they are the waiting words (RN03: `w1(g, h) + w1(h, g)` has
+         * no LDF ,B t ; STF ,B t between the two calls) */
+        d = real_call_kept(em, x);
+        if (d != 0)
+        {
+            return d;
+        }
+    }
+    else
+    {
+        real_eval(em, x);
+    }
     d = slot_get(em, 3);
     insn(em, "stf ,b %d", d);
     return d;
 }
 
+/* A call whose value may stay in the three words it was saved in while the WRITE parameters
+ * were copied back: returns that displacement (the value is NOT in T,A,D; the caller gives the
+ * words back with slot_free), or 0 (the value is in T,A,D). RN02: `w1(g, h) + g` is
+ * `STF ,B t ; LDX ; LDF ,X 6 ; STF I g ; FAD ,B t`: the copy back left g in T,A,D. */
+static int real_call_kept(emitter *em, const ir_expr *c)
+{
+    call_routine(em, c, 3);
+    return em->why ? 0 : em->call_kept;
+}
+
+/* Two elements of REAL arrays, both with an index that is worked out: both indexes first, each
+ * waiting in a word, then the loads (RQ01): `ra(n) * ra(m)` is LDA I n ; MPY * 3 ; STA ,B t1 ;
+ * LDA I m ; MPY * 3 ; STA ,B t2 ; LDX ,B t1 ; LDF ,X I ra ; LDX ,B t2 ; FMU ,X I ra. Returns 1
+ * when it did them. */
+static int real_two_elems(emitter *em, const char *op, const ir_expr *a, const ir_expr *b)
+{
+    int32_t k;
+    elem ea;
+    elem eb;
+    int t1;
+    int t2;
+    if (!real_is_elem(a) || !real_is_elem(b) || real_elem_const(a, &k) || real_elem_const(b, &k))
+    {
+        return 0;
+    }
+    if (real_elem_prep(em, a, &ea, 1))
+    {
+        t1 = temp_get(em);
+        insn(em, "sta ,b %d", t1);
+        if (real_elem_prep(em, b, &eb, 1))
+        {
+            t2 = temp_get(em);
+            insn(em, "sta ,b %d", t2);
+            insn(em, "ldx ,b %d", t1);
+            elem_op(em, "ldf", &ea);
+            insn(em, "ldx ,b %d", t2);
+            temp_put(em);
+            temp_put(em);
+            elem_op(em, op, &eb);
+        }
+    }
+    return 1;
+}
+
 /* a op b for + and *: the instruction `op` is "fad" or "fmu". */
 static void real_commutative(emitter *em, const char *op, const ir_expr *a, const ir_expr *b)
 {
-    if (real_is_place(b))
+    if (real_two_elems(em, op, a, b))
     {
-        if (real_is_place(a) && em->f_var != NULL && em->f_var == real_name(em, b) &&
-            em->f_var != real_name(em, a))
+        return;
+    }
+    if ((a->kind == IRX_CALL && real_is_mem(b)) || (b->kind == IRX_CALL && real_is_mem(a)))
+    {
+        /* one side is a call and the other is read from memory: if the value of the call waits
+         * in a word of the stack element, T,A,D holds whatever the copy back stored last; if
+         * that is the other side, the operation takes the waiting words (RN02), else the value
+         * is loaded and the operation takes the other side */
+        const ir_expr *c = a->kind == IRX_CALL ? a : b;
+        const ir_expr *m = a->kind == IRX_CALL ? b : a;
+        int t = real_call_kept(em, c);
+        if (t == 0)
         {
-            real_op(em, op, a); /* RF03 517: T,A,D holds b, the operands change places */
+            real_op(em, op, m);
+        }
+        else
+        {
+            if (c != a)
+            {
+                real_eval(em, m); /* `h + w1(g, h)`: LDF I h ; FAD ,B t (RN03), no load when T,A,D
+                                   * holds m (`g + w1(g, h)`) */
+                insn(em, "%s ,b %d", op, t);
+            }
+            else if (real_is_place(m) && em->f_var != NULL && em->f_var == real_name(em, m))
+            {
+                insn(em, "%s ,b %d", op, t); /* `w1(g, h) + g`: T,A,D holds g (RN02) */
+            }
+            else
+            {
+                insn(em, "ldf ,b %d", t); /* `w1(g, h) + h`: the waiting value, then h (RN03) */
+                real_op(em, op, m);
+            }
+            slot_free(em, t);
+        }
+        return;
+    }
+    if (real_is_mem(b))
+    {
+        if (real_is_place(b) && real_is_mem(a) && em->f_var != NULL &&
+            em->f_var == real_name(em, b) && (!real_is_place(a) || em->f_var != real_name(em, a)))
+        {
+            /* RF03 517: T,A,D holds b, the operands change places; also for a literal (RK01
+             * `1.5 + g` behind `.. =: g`) and an element (RQ01 `ra(1) + h`: SAX 3 ; FAD ,X I) */
+            real_op(em, op, a);
+            return;
+        }
+        if (real_is_elem(b) && (real_is_place(a) || real_is_lit(a)))
+        {
+            /* RQ01: `h + ra(1)` is SAX 3 ; LDF ,X I ra ; FAD I h: the element first */
+            real_eval(em, b);
+            real_op(em, op, a);
             return;
         }
         real_eval(em, a);
         real_op(em, op, b);
         return;
     }
-    if (real_is_place(a))
+    if (real_is_mem(a))
     {
+        if (real_is_elem(a))
+        {
+            refuse(em, "an element of a REAL array beside a value that is worked out (not "
+                       "measured, BUGS.md nd100 D45)");
+            return;
+        }
         real_eval(em, b); /* RF06 514-517: s * t, then FAD r */
         real_op(em, op, a);
         return;
     }
+    if (real_is_elem(a) || real_is_elem(b))
+    {
+        refuse(em, "two elements of a REAL array, or one beside a value that is worked out, in "
+                   "this place (not measured, BUGS.md nd100 D45)");
+        return;
+    }
     {
         int d = real_wait(em, a); /* RF06 535-551 */
-        real_eval(em, b);
-        insn(em, "%s ,b %d", op, d);
+        int t = b->kind == IRX_CALL ? real_call_kept(em, b) : 0;
+        if (t != 0)
+        {
+            insn(em, "ldf ,b %d", d); /* RN03: `w1(g, h) + w1(h, g)` is LDF ,B t1 ; FAD ,B t2 */
+            insn(em, "%s ,b %d", op, t);
+            slot_free(em, t);
+        }
+        else
+        {
+            if (b->kind != IRX_CALL)
+            {
+                real_eval(em, b);
+            }
+            insn(em, "%s ,b %d", op, d);
+        }
         slot_free(em, d);
     }
 }
@@ -184,25 +513,107 @@ static void real_commutative(emitter *em, const char *op, const ir_expr *a, cons
 static void real_ordered(emitter *em, ir_expr_kind kind, const ir_expr *a, const ir_expr *b)
 {
     const char *op = kind == IRX_SUB ? "fsb" : "fdv";
-    if (kind == IRX_SUB && real_is_place(a) && real_is_place(b) && em->f_var != NULL &&
-        em->f_var == real_name(em, b) && em->f_var != real_name(em, a))
+    if (real_two_elems(em, op, a, b))
     {
-        /* RH05 520-523, RH06 520-522: T,A,D holds b, so a - b is -b, then FAD a; the same for a
-         * relation. A division with b in T,A,D is the plain LDF a, FDV b (RH06 526-527). */
+        return;
+    }
+    if (a->kind == IRX_CALL && real_is_mem(b))
+    {
+        int t = real_call_kept(em, a);
+        if (t == 0)
+        {
+            real_op(em, op, b);
+        }
+        else
+        {
+            if (kind == IRX_SUB && real_is_place(b) && em->f_var != NULL &&
+                em->f_var == real_name(em, b))
+            {
+                insn(em, "skp dt eql"); /* T,A,D holds b: -b, then the waiting a */
+                insn(em, "bset bcm 120 dt");
+                insn(em, "fad ,b %d", t);
+            }
+            else
+            {
+                insn(em, "ldf ,b %d", t);
+                real_op(em, op, b);
+            }
+            slot_free(em, t);
+        }
+        return;
+    }
+    if (b->kind == IRX_CALL && real_is_mem(a))
+    {
+        int t = real_call_kept(em, b);
+        if (t == 0 && kind == IRX_SUB)
+        {
+            insn(em, "skp dt eql"); /* RF06 520-523: -b, then FAD a */
+            insn(em, "bset bcm 120 dt");
+            real_op(em, "fad", a);
+        }
+        else if (t == 0)
+        {
+            int d = slot_get(em, 3); /* RF06 535-541: b waits, a is loaded, FDV ,B t */
+            insn(em, "stf ,b %d", d);
+            real_eval(em, a);
+            insn(em, "fdv ,b %d", d);
+            slot_free(em, d);
+        }
+        else
+        {
+            /* the value waits: a is loaded (not when T,A,D holds it) and the operation takes
+             * the waiting b (RN03: `h - w1(g, h)` is LDF I h ; FSB ,B t) */
+            real_eval(em, a);
+            insn(em, "%s ,b %d", op, t);
+            slot_free(em, t);
+        }
+        return;
+    }
+    if (kind == IRX_SUB && real_is_mem(a) && real_is_place(b) && em->f_var != NULL &&
+        em->f_var == real_name(em, b) && (!real_is_place(a) || em->f_var != real_name(em, a)))
+    {
+        /* RH05 520-523, RH06 520-522, RM05: T,A,D holds b, so a - b is -b, then FAD a (a may be
+         * a literal); the same for a relation. A division with b in T,A,D is the plain LDF a,
+         * FDV b (RH06 526-527). */
         insn(em, "skp dt eql");
         insn(em, "bset bcm 120 dt");
         real_op(em, "fad", a);
         return;
     }
-    if (real_is_place(b))
+    if (real_is_mem(b))
     {
         real_eval(em, a);
         real_op(em, op, b);
         return;
     }
+    if (real_is_elem(b) && (real_is_place(a) || real_is_lit(a)))
+    {
+        /* RQ01: `g < ra(n)` (the difference g - ra(n)): the index is worked out first and waits
+         * in a word, a is loaded, X is loaded from the word and the operation takes the element:
+         * LDA I n ; MPY * 3 ; STA ,B t ; LDF I g ; LDX ,B t ; FSB ,X I ra */
+        elem el;
+        int t;
+        if (!real_elem_prep(em, b, &el, 1))
+        {
+            return;
+        }
+        t = temp_get(em);
+        insn(em, "sta ,b %d", t);
+        real_eval(em, a);
+        insn(em, "ldx ,b %d", t);
+        temp_put(em);
+        elem_op(em, op, &el);
+        return;
+    }
+    if (real_is_elem(a) || real_is_elem(b))
+    {
+        refuse(em, "an element of a REAL array in a - or / beside a value that is worked out "
+                   "(not measured, BUGS.md nd100 D45)");
+        return;
+    }
     if (kind == IRX_SUB)
     {
-        if (real_is_place(a))
+        if (real_is_mem(a))
         {
             real_eval(em, b); /* RF06 520-523: -(s * t), then FAD r */
             insn(em, "skp dt eql");
@@ -212,15 +623,28 @@ static void real_ordered(emitter *em, ir_expr_kind kind, const ir_expr *a, const
         }
         {
             int d = real_wait(em, a); /* RF09 516-525: a, STF ,B t, -b, FAD ,B t */
-            real_eval(em, b);
-            insn(em, "skp dt eql");
-            insn(em, "bset bcm 120 dt");
-            insn(em, "fad ,b %d", d);
+            int t = b->kind == IRX_CALL ? real_call_kept(em, b) : 0;
+            if (t != 0)
+            {
+                insn(em, "ldf ,b %d", d); /* RN04: `w1(g, h) - w1(h, g)` is LDF ,B t1 ; FSB ,B t2 */
+                insn(em, "fsb ,b %d", t);
+                slot_free(em, t);
+            }
+            else
+            {
+                if (b->kind != IRX_CALL)
+                {
+                    real_eval(em, b);
+                }
+                insn(em, "skp dt eql");
+                insn(em, "bset bcm 120 dt");
+                insn(em, "fad ,b %d", d);
+            }
             slot_free(em, d);
         }
         return;
     }
-    if (real_is_place(a))
+    if (real_is_mem(a))
     {
         int d = real_wait(em, b); /* RF06 535-541 */
         real_eval(em, a);
@@ -238,6 +662,75 @@ static void real_ordered(emitter *em, ir_expr_kind kind, const ir_expr *a, const
     }
 }
 
+/* The exponent of ** that was measured: a 16-bit constant, a data-element or a local, or one of
+ * them plus or minus a constant (RP01: 2, n, 0, n + 1). */
+static int real_pow_exponent_ok(const emitter *em, const ir_expr *b)
+{
+    int32_t v;
+    if (is_simple(em, b) || (is_const(b, &v) && b->size == 2))
+    {
+        return 1;
+    }
+    return (b->kind == IRX_ADD || b->kind == IRX_SUB) && b->size == 2 && is_simple(em, b->a) &&
+           is_const(b->b, &v);
+}
+
+/*
+ * g ** n (RP01, RP05; the library does it in the four-word form of OUTPUT):
+ *     LDF I g ; JPL I 5RCVD ; JPL I 5ERET ; COPY SA DX ; LDF ,X 0 ; STF ,B t ; LDA ,X 3 ;
+ *     STA ,B t+3 ; SAA 2 ; LDX ,B -176 ; STA ,X 6 ; COPY SB DA ; AAA t ; JPL I 5DXI ; JPL I 5ERET
+ *     JPL I 5DCVR ; JPL I 5ERET                                  (the value is in T,A,D)
+ * The exponent is worked out into A after the four words are copied (n is LDA I n, n + 1 is LDA
+ * I n ; AAA 1), except the constant 0, which is stored first: LDX ,B -176 ; STZ ,X 6 ; COPY SA
+ * DX ; ... (the STZ does not need A, which holds the address from 5RCVD).
+ * LIMIT: a base that is a REAL expression without a call, a 16-bit exponent of the forms above;
+ * inside an argument of a call (FREES moved) it is refused.
+ */
+static void real_pow(emitter *em, const ir_expr *e)
+{
+    int32_t v;
+    int d;
+    int zero = is_const(e->b, &v) && v == 0;
+    int whole = em->pow_ok;
+    em->pow_ok = 0;
+    /* RP05: in `(h + 1.0) ** 2 * h` the result of 5DXI stays in the four-word form and the
+     * product is made there (5RCVD of h, then the double routines): only a ** that is the
+     * whole value stored ends with 5DCVR as built here */
+    if (!whole || em->block_at > X_PARAM || !real_no_call(e->a) ||
+        !real_pow_exponent_ok(em, e->b))
+    {
+        refuse(em, "** on a REAL here (not the whole value stored, an argument of a call, a call "
+                   "in the base, or an exponent not measured, BUGS.md nd100 D45)");
+        return;
+    }
+    real_eval(em, e->a);
+    ref(em, "jpl i", library(em, "5RCVD"));
+    error_exit(em, em->on_force);
+    if (zero)
+    {
+        need_x(em);
+        insn(em, "stz ,x %d", X_PARAM);
+    }
+    d = slot_get(em, 4);
+    insn(em, "copy sa dx");
+    insn(em, "ldf ,x 0");
+    insn(em, "stf ,b %d", d);
+    insn(em, "lda ,x 3");
+    insn(em, "sta ,b %d", d + 3);
+    if (!zero)
+    {
+        pow_exponent(em, e->b, 0, 0);
+    }
+    insn(em, "copy sb da");
+    insn(em, "aaa %d", d);
+    ref(em, "jpl i", library(em, "5DXI"));
+    error_exit(em, em->on_force);
+    ref(em, "jpl i", library(em, "5DCVR"));
+    error_exit(em, em->on_force);
+    em->x_frees = 0;
+    slot_free(em, d);
+}
+
 /* The value of a REAL expression into T,A,D. */
 static void real_eval(emitter *em, const ir_expr *e)
 {
@@ -252,6 +745,19 @@ static void real_eval(emitter *em, const ir_expr *e)
     }
     switch (e->kind)
     {
+    case IRX_CONST:
+        real_op(em, "ldf", e);
+        break;
+    case IRX_ELEM:
+        real_op(em, "ldf", e); /* SAX 3 ; LDF ,X I ra, or LDA I n ; MPY * 3 ; COPY SA DX ; LDF ,X I
+                                * ra (RH03) */
+        break;
+    case IRX_CALL:
+        call_routine(em, e, 1); /* the value comes back in T,A,D (RH02) */
+        break;
+    case IRX_POW:
+        real_pow(em, e);
+        break;
     case IRX_VAR:
     case IRX_LOCAL:
         if (em->f_var == NULL || em->f_var != real_name(em, e))
@@ -289,8 +795,104 @@ static void real_eval(emitter *em, const ir_expr *e)
 
 /* A REAL stored into a data-element, used as a statement or as a value (the value stays in
  * T,A,D). */
+static void real_store_elem(emitter *em, const ir_expr *st)
+{
+    int32_t k;
+    elem el;
+    if (st->a->kind == IRX_STORE)
+    {
+        refuse(em, "a REAL stored into an element and another place (not measured, BUGS.md "
+                   "nd100 D45)");
+        return;
+    }
+    if (real_elem_const(st->b, &k))
+    {
+        /* the value first, then the index: `n CONVERT REAL =: ra(1)` is LDA I n ; NLZ 20 ;
+         * SAX 3 ; STF ,X I ra (RH03) */
+        real_eval(em, st->a);
+        if (real_elem_prep(em, st->b, &el, 0))
+        {
+            elem_op(em, "stf", &el);
+        }
+        return;
+    }
+    {
+        const ir_expr *v = st->a;
+        int t;
+        elem el2;
+        if (real_is_place(v))
+        {
+            /* a variable index is worked out first and waits: `g =: ra(n)` is LDA I n ; MPY * 3
+             * ; STA ,B t ; LDF I g ; LDX ,B t ; STF ,X I ra (RH03) */
+            if (!real_elem_prep(em, st->b, &el, 1))
+            {
+                return;
+            }
+            t = temp_get(em);
+            insn(em, "sta ,b %d", t);
+            real_eval(em, v);
+            insn(em, "ldx ,b %d", t);
+            temp_put(em);
+            elem_op(em, "stf", &el);
+        }
+        else if (real_is_elem(v) && !real_elem_const(v, &k))
+        {
+            /* both indexes first, each waits: `ra(m) =: ra(n)` is LDA I m ; MPY * 3 ; STA ,B t1
+             * ; LDA I n ; MPY * 3 ; STA ,B t2 ; LDX ,B t1 ; LDF ,X I ra ; LDX ,B t2 ; STF ,X I ra
+             * (RQ01) */
+            int t2;
+            if (!real_elem_prep(em, v, &el2, 1))
+            {
+                return;
+            }
+            t = temp_get(em);
+            insn(em, "sta ,b %d", t);
+            if (!real_elem_prep(em, st->b, &el, 1))
+            {
+                return;
+            }
+            t2 = temp_get(em);
+            insn(em, "sta ,b %d", t2);
+            insn(em, "ldx ,b %d", t);
+            elem_op(em, "ldf", &el2);
+            insn(em, "ldx ,b %d", t2);
+            temp_put(em);
+            temp_put(em);
+            elem_op(em, "stf", &el);
+        }
+        else if (!real_is_mem(v) && !real_is_elem(v) && v->kind != IRX_CALL)
+        {
+            /* a value that is worked out is worked out first and waits in three words: `g + h =:
+             * ra(n)` is LDF I g ; FAD I h ; STF ,B t ; LDA I n ; MPY * 3 ; STA ,B u ; LDF ,B t ;
+             * LDX ,B u ; STF ,X I ra (RQ01) */
+            int d = real_wait(em, v);
+            if (!real_elem_prep(em, st->b, &el, 1))
+            {
+                return;
+            }
+            t = temp_get(em);
+            insn(em, "sta ,b %d", t);
+            insn(em, "ldf ,b %d", d);
+            insn(em, "ldx ,b %d", t);
+            temp_put(em);
+            slot_free(em, d);
+            elem_op(em, "stf", &el);
+        }
+        else
+        {
+            refuse(em, "a REAL stored into an element with a variable index from this kind of "
+                       "value (not measured, BUGS.md nd100 D45)");
+        }
+    }
+}
+
 static void real_store(emitter *em, const ir_expr *st)
 {
+    if (real_is_elem(st->b))
+    {
+        real_store_elem(em, st);
+        return;
+    }
     if (!real_is_place(st->b))
     {
         refuse(em, "a store into this kind of REAL place");
@@ -308,7 +910,9 @@ static void real_store(emitter *em, const ir_expr *st)
     }
     else
     {
+        em->pow_ok = st->a->kind == IRX_POW;
         real_eval(em, st->a);
+        em->pow_ok = 0;
     }
     real_op(em, "stf", st->b);
 }
@@ -345,6 +949,71 @@ static void real_cond_jump(emitter *em, const ir_expr *e, int l, int when)
         refuse(em, "a call or a store inside a REAL expression");
         return;
     }
+    if (real_is_lit(e->b) && real_lit_zero(e->b) && real_is_elem(e->a))
+    {
+        /* RQ02: the sign word of the element is loaded into A. A constant index: SAX 3 ; LDA ,X
+         * I ra. An index that is worked out waits in a word: LDA I n ; MPY * 3 ; STA ,B t ; LDX
+         * ,B t ; LDA ,X I ra. Then the skip or jump on A. */
+        int32_t k;
+        elem el;
+        if (real_elem_const(e->a, &k))
+        {
+            if (real_elem_prep(em, e->a, &el, 0))
+            {
+                elem_op(em, "lda", &el);
+            }
+        }
+        else if (real_elem_prep(em, e->a, &el, 1))
+        {
+            int t = temp_get(em);
+            insn(em, "sta ,b %d", t);
+            insn(em, "ldx ,b %d", t);
+            temp_put(em);
+            elem_op(em, "lda", &el);
+        }
+        if (!em->why)
+        {
+            cond_skip_zero(em, stay, l);
+        }
+        return;
+    }
+    if (real_is_lit(e->b) && real_lit_zero(e->b))
+    {
+        /* RM03: a comparison with 0.0 on the right looks at the first word alone, the one with
+         * the sign, like a comparison of an INTEGER with 0 (cond_skip_zero): the word is loaded
+         * into A (a value that is worked out is first stored in three words of the stack
+         * element) and the skip or the jump on A follows */
+        if (real_is_place(e->a))
+        {
+            if (e->a->kind == IRX_LOCAL)
+            {
+                insn(em, "lda ,b %d", frame_at(em, e->a->value));
+            }
+            else
+            {
+                ref(em, "lda i", address_of(em, e->a->var));
+            }
+        }
+        else
+        {
+            int d = e->a->kind == IRX_CALL ? real_call_kept(em, e->a) : 0;
+            if (d == 0)
+            {
+                if (e->a->kind != IRX_CALL)
+                {
+                    real_eval(em, e->a);
+                }
+                d = slot_get(em, 3);
+                insn(em, "stf ,b %d", d);
+            }
+            /* a call that saved its value already waits in three words (RN03: `w1(g, h) <
+             * 0.0` is ... STF I g ; LDA ,B -172) */
+            insn(em, "lda ,b %d", d);
+            slot_free(em, d);
+        }
+        cond_skip_zero(em, stay, l);
+        return;
+    }
     real_ordered(em, IRX_SUB, e->a, e->b);
     insn(em, "%s", skip);
     jump(em, l);
@@ -364,7 +1033,16 @@ static void statement_output_real(emitter *em, const ir_stmt *s)
         refuse(em, "OUTPUT of a REAL with a call or a store in it");
         return;
     }
+    if (real_is_lit(s->e2))
+    {
+        refuse(em, "OUTPUT of a REAL literal (not measured, BUGS.md nd100 D45)");
+        return;
+    }
+    /* the head has written the device and the format (X+6 to X+11): a call inside the value
+     * moves FREES past them, like an argument at X+10 (RN01) */
+    em->block_at = X_PARAM + 4;
     real_eval(em, s->e2);
+    em->block_at = 0;
     ref(em, "jpl i", library(em, "5RCVD"));
     error_exit(em, s->handler);
     /* 5RCVD leaves the address of four words in A (RF08 534-544): they are copied into the

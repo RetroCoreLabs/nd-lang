@@ -538,7 +538,10 @@ struct ir_expr
                                    instruction gets an integer operand, the machine converts
                                    it, table 13), `hi` 1 says `value` is the 32-bit float word
                                    (the instruction gets the 4-byte constant). Made by
-                                   src/fe/lower.c new_real_const; BUGS.md B3 third slice. An IRX_REL has it NOT (its value is a BOOLEAN):
+                                   src/fe/lower.c new_real_const; BUGS.md B3 third slice. On the ND-100 layout (size 6) an
+                                   IRX_CONST has the three words of the REAL: word 0 in the high
+                                   half of `value`, word 1 in its low half, word 2 in `hi`
+                                   (lower.c new_real_const_100). An IRX_REL has it NOT (its value is a BOOLEAN):
                                    its operands have it. Made for the ND-500 layout only and
                                    only the ND-500 back end writes code for it; the driver
                                    refuses a unit with ir_unit.uses_real for every other

@@ -395,7 +395,14 @@ static const char *const keeps_x[] = {
     "aat ",
     /* COPY SB DT: B to T, the address of a local record (tests/oracle100 DRT1: the second
      * descriptor of a text move into BYTES in a local record has no second LDX) */
-    "copy sb dt"};
+    "copy sb dt",
+    /* LDF ,X reads three words and changes no register but T, A and D: the copy back of a REAL
+     * WRITE parameter is LDX ,B -176 ; LDF ,X 6 ; STF I h and the next argument has no second
+     * LDX (tests/oracle100 RH02). The arithmetic on T,A,D from the stack element changes no X
+     * either: `w1(g, h) + g =: k ; g + w1(g, h)` has no second LDX (RN03). */
+    "ldf ,x", "fad ,b", "fsb ,b", "fmu ,b", "fdv ,b",
+    /* BSET BCM 170 DT (the minus of T,A,D) changes T alone (RN03) */
+    "bset bcm 120 dt"};
 
 static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char *op)
 {
@@ -505,6 +512,13 @@ static void regs_ref(emitter *em, const ir_var *a, const ir_var *t, const char *
         {
             em->z_var = z;
         }
+    }
+    else if (starts(op, "ldf") || starts(op, "stf") || starts(op, "fad") || starts(op, "fsb") ||
+             starts(op, "fmu") || starts(op, "fdv"))
+    {
+        /* the instructions on T,A,D change no X: behind LDF I and STF I the next argument of a
+         * call has no second LDX (RH02: LDX ,B -176 ; LDF ,X 6 ; STF I h ; LDF I g ; STF ,X 6) */
+        em->x_frees = em->x_before;
     }
     if (strcmp(op, "stz i") == 0 && v)
     {
@@ -1893,9 +1907,13 @@ static void pool_print(emitter *em, int before)
         {
             const content *c = &em->contents[en->content];
             out(em, "Lp%d:\t.word %s\n", (int)k + em->lp_base, c->text[0]);
-            if (c->words == 2)
+            if (c->words >= 2)
             {
                 out(em, "\t.word %s\n", c->text[1]);
+            }
+            if (c->words == 3)
+            {
+                out(em, "\t.word %s\n", c->text[2]);
             }
         }
     }

@@ -1,0 +1,27 @@
+MODULE rm01
+INTEGER ARRAY : stack(0:300)
+REAL : g, h
+BOOLEAN : f
+PROGRAM : main
+INISTACK stack
+1.5 =: g
+0.0 =: g
+g + 0.5 =: h
+0.5 + g =: h
+g - 0.5 =: h
+0.5 - g =: h
+g * 2.0 =: h
+2.0 * g =: h
+g / 4.0 =: h
+4.0 / g =: h
+g + 1.5 =: g
+1.5 + g =: g
+g < 1.5 =: f
+1.5 < g =: f
+-1.5 =: g
+g * -2.0 =: h
+-g * 2.0 =: h
+g + -0.5 =: h
+OUTPUT(1,'F8.3',g + 100.25)
+ENDROUTINE
+ENDMODULE

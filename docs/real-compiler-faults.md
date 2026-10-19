@@ -267,9 +267,14 @@ Sections:
 - **Why wrong:** the literal does not have the value written.
 - **Ours:** refuses a literal there by name (`src/fe/realnum100.c`, BUGS.md nd100 D45), it does not copy the wrong words.
 
+### 1.46 `++` and `--` on a REAL do not add or take 1 (PLANC-100 F, ND-100)
+- **Real:** `++ g` is `LDF I g ; FAD * k ; STF I g` and `-- g` the same with `FSB`, where the operand at `k` is read as three words but the list holds the two words `1 1` and then whatever word comes next (an address word, a literal). With g = 5.0, `++ g` followed by `g CONVERT INTEGER` gives 5, and two `-- g` give 5 again (`RP02`, `RP07`). The value changes by a number near zero, not by 1.
+- **Why wrong:** the manual gives `++`/`--` as add 1 / take 1; a REAL needs the three-word 1.0 (`040001 100000 000000`).
+- **Ours:** refuses `++` and `--` on a REAL by name (BUGS.md nd100 D45): a copy would depend on the neighbours of the word in the list.
+
 ### 1.40 OUTPUT of a REAL prints the wrong digits for some values (PLANC-LIB-F00 under nd100x, ND-100)
 - **Real:** `OUTPUT(1,'F10.3',x)` prints `0.000` for 1.0, 2.0, 3.142857 (22/7 and 3142.857/1000) and 7.0, the star field for 0.318 (7/22), and the right text for 22.0, 29.0, 154.0, -15.0, 0.5 and 3142.857 (probes `RF0C`, `RF0D`, `RF05`, `RF08`). The E format of a value that is not a whole number prints garbage in the exponent that changes from one run to the next (`1.00000E-U9`, then `0.00000E-V2`, for 22/7); the E format of 7.0 prints `0.000E-3`. The arithmetic itself is right: `CONVERT INTEGER` of 22/7*1000 gives 3142 and `22/7*1000` printed in F format is `3142.857`.
-- **Why wrong:** not known. The same library routine prints 3142.857 and 0.5 right, so the fault is in a path of 5RCVD or 5UTRE that only some values take. It is NOT verified whether the cause is the library, the nd100x emulator (one of its floating point instructions or a shift) or a real fault of the library. No instruction was isolated (see BUGS.md nd100 D45).
+- **Why wrong:** not known. The same library routine prints 3142.857 and 0.5 right, so the fault is in a path of 5RCVD or 5UTRE that only some values take. It is NOT verified whether the cause is the library, the nd100x emulator (one of its floating point instructions or a shift) or a real fault of the library. No instruction was isolated (see BUGS.md nd100 D45). A LITERAL goes the same way without 5RCVD: the compiler writes the four words itself, they decode to the right value, and `OUTPUT(1,'F8.3',1.0)` still prints `0.000` while 0.5, 10.0, 22.0 and 100.25 are right (`RM06`), so the cause is in 5UTRE or in nd100x, not in 5RCVD. The values that print wrong have the binary exponent 1, 2, 3 or -3 (the number is 0.1xxx times 2^e: 1.0, 1.5, 2.0, 2.5, 3.0, 7.0; 0.1); those with e = 0, 4, 5, 7, -5 are right (0.5, 10.0, 22.0, 100.25, 0.015625).
 - **Ours:** the same code calls the same library, so the printed text is equal to the real program's. The probes that print such a value keep only deterministic lines.
 
 ### 1.41 A named REAL constant as a REAL8 parameter or RETURN value is the cut 32-bit word, but with a minus in front it is the full double (ND-500)
@@ -495,6 +500,14 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 ### 2.30 `REAL PRECISION (n)`: 7 or less is a REAL, 8 or more a REAL8, and 0 or a negative number gives no message (ND-500)
 - **Real:** the data-element after `REAL PRECISION (n)` has 4 bytes for n = 1, 5, 6, 7, 0 and -3, and 8 bytes for n = 8, 9, 10, 11, 12, 15, 16, 17, 18, 20, 21, 40 and 100; no message for any of them (`RD50`, `RD51`). A constant expression is taken: a named constant and `3+4` (`RD52`); a variable is `UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME` and a cascade of messages, a real number `ILLEGAL DATA TYPE` (`RD51`). The same threshold holds for an array, a parameter and a local (`RD52`). The directive `$REAL-PRECISION 15` makes a plain `REAL` 8 bytes (`RD53`: the three data-elements lie at 2264B, 2274B, 2300B).
 - **Ours:** `REAL PRECISION (n)` with a constant n is built (`src/fe/parse.c`); a variable n and `$REAL-PRECISION` stay refused by name (BUGS.md B3).
+
+### 2.31 A REAL literal is compared with 0.0 by its first word alone, and arithmetic on two literals is worked out wide (ND-100)
+- **Real:** `g < 0.0`, `g <= 0.0`, `g > 0.0`, `g >= 0.0`, `g = 0.0`, `g >< 0.0` load only word 0 of `g` (`LDA I g`, the sign and exponent word) and use the skips and jumps of `a < 0` on an INTEGER (`JAP`, `SKP GRE SA`, `SKP LST SA`, `JAN`, `JAF`, `JAZ`); `0.0 < g` and any other literal go the general way `LDF ; FSB ; SKP DT ...` (`RM03`, `RM08`). `2.0 * 3.0`, `1.5 + 1.5`, `0.1 * 3.0`, `1.0 / 3.0` are worked out at compile time and written as one literal: in a form wider than 32 bits and then cut (not rounded) to 32 bits - `1.0 / 3.0` is `037777 125252 125252`, `0.1 * 3.0` is the cut of the exact 0.3 and `1.0 / 3.0 * 3.0` is exactly 1.0 (`RM07`, `RK02`). A literal in `OUTPUT` is turned into the four words of the output form by the compiler itself and 5RCVD is not called (`RM06`, `RK01`).
+- **Ours:** the comparison with 0.0 and the literal in code are built (`emit100_real.inc`); the arithmetic on two literals and the OUTPUT of a literal are refused by name (BUGS.md nd100 D45).
+
+### 2.32 A REAL `**` ends in the four-word form when it is part of a larger expression (ND-100)
+- **Real:** `g ** n =: h` is `5RCVD` (g to four words), `5DXI`, `5DCVR` (back to a REAL): 5 ** 3 prints 125 (`RP01`, `RP05`). In `(h + 1.0) ** 2 * h` the result of `5DXI` is NOT turned back: it is copied, h is turned with `5RCVD` and the product is made in the four-word form, `5DCVR` comes last; it prints 180 (`RP06`). The conversion of a four-word number to a REAL is the same routine either way, so the value is right; only the code differs.
+- **Ours:** builds `**` as the whole value stored; a `**` inside an expression is refused by name (BUGS.md nd100 D45).
 
 ## 3. The real library and compiler against the manual
 
