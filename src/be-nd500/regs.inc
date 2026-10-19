@@ -104,11 +104,11 @@
  *   with sign (val_store). Everything else of the list above is still the old code's.
  */
 
-#define E_ZERO  0
-#define E_ONE   1
-#define E_R     3
-#define E_W1    4
-#define E_W4    7
+#define E_ZERO 0
+#define E_ONE  1
+#define E_R    3
+#define E_W1   4
+#define E_W4   7
 /* The floating registers F1..F4 are entries 8..11 of the same tables (0800B6F0 and its two
  * companions have 12 entries, see the head of this file). They are given out by the same
  * rule as W1..W4, each file on its own: giveout_in(). REAL, 32 bits, data type F (BUGS.md
@@ -236,12 +236,12 @@ struct regmem
                                        (val_statement). BUGS.md C20 */
     value pool[64]; /* the inner parts of the places of one statement */
     int npool;
-    int pin_want; /* asm_place is called for a component with pin_index (ir.h): the index
+    int pin_want;       /* asm_place is called for a component with pin_index (ir.h): the index
                    * of its element is worked out once and its register kept (pin_reg) */
-    int pin_reg;  /* the register that holds that index, or 0 */
+    int pin_reg;        /* the register that holds that index, or 0 */
     int pk_value_first; /* val_binary loads its left operand: a signed component of an element
                          * takes the register of the value BEFORE the index (PKV39) */
-    int pin_left; /* statements that may still use it (statement_begin) */
+    int pin_left;       /* statements that may still use it (statement_begin) */
     struct
     { /* an element whose array is a component of a record
                                        reached through BY RLADDR has TWO inner parts: its
@@ -272,7 +272,7 @@ struct regmem
                                        (desc_take): the frame offset of each */
     uint8_t desc_busy[16];
     int ndesc;
-    int in_frame;  /* the parameter block being filled is that of a
+    int in_frame;     /* the parameter block being filled is that of a
                                        routine declared inside this one: its slots are
                                        words of this frame, B.x, and R is not needed
                                        (val_call, "a call of a routine declared inside
@@ -3429,49 +3429,114 @@ static int addr_register(emitter *em, int wanted)
     return wanted;
 }
 
+/* The address of an element of an array into a register: LADDR array(index register). The
+ * index is the one that waited in v->inner, or is worked out here. Returns the register. */
+static int addr_load_elem(emitter *em, value *v, int wanted)
+{
+    struct regmem *rm = rm_of(em);
+    const ir_expr *p = v->place->a;
+    char sa[96];
+    char rn[16];
+    int r;
+    int q;
+
+    value iv;
+    value *in = v->inner;
+    if (in)
+    {
+        q = load_value(em, in, 0);
+        rm->busy[q] = 1;
+        r = addr_register(em, wanted);
+        rm->busy[q] = 0;
+    }
+    else
+    {
+        eval(em, p->b, &iv);
+        in = &iv;
+        r = addr_register(em, wanted);
+        q = load_value(em, in, r);
+    }
+    if (p->a->kind == IRX_DESC) /* an array parameter: addr_elem_is_plain */
+    {
+        snprintf(sa, sizeof sa, "ind(b.%" PRId64 ")", (int64_t)p->a->value);
+    }
+    else if (p->a->kind == IRX_LOCAL)
+    {
+        snprintf(sa, sizeof sa, "b.%" PRId64, (int64_t)p->a->value);
+    }
+    else
+    {
+        sym_text(p->a, sa, sizeof sa);
+    }
+    out(em, "        %s laddr %s(r%d)\n", regname((int)p->size, r, rn, sizeof rn), sa,
+        q - E_W1 + 1);
+    consume(em, in);
+    return r;
+}
+
+/* The address of a data-element of the module, as a number or by LADDR. Returns the register. */
+static int addr_load_data(emitter *em, const ir_expr *p, int wanted)
+{
+    struct regmem *rm = rm_of(em);
+    char sa[96];
+    int r;
+
+    /*
+         * THE ADDRESS OF A DATA-ELEMENT OF THE MODULE: A NUMBER, OR LADDR WHEN A REGISTER
+         * HOLDS THE DATA-ELEMENT
+         *
+         * Rule: "ADDR x" is Wn := the address as a number (five or six bytes). When one of
+         *   W1..W4 holds x at that moment - x was just loaded or stored from it - the real
+         *   compiler writes Wn LADDR x instead (one byte more), into a new register.
+         *   The entries "last stored with 0 / 1" and R holding the address of the record
+         *   do not count: the number is written.
+         * Why: PLANC-500 G writes that; why it does was not read in its code.
+         * Evidence (card R6), tests/oracle/be:
+         *   PL02 line 27  "ADDR pa =: ppa" behind a call (nothing holds pa): W2 := number;
+         *        line 30  "c + 1 =: a; ADDR a =: pb" (W2 holds a): W3 LADDR a;
+         *        line 38  "ADDR b =: pb; c + 2 =: b; ADDR pb =: ppa" (W2 holds pb, a store
+         *                 of another data-element in between): W4 LADDR pb;
+         *        lines 32 and 34, a record and a record pointer behind a call: the number.
+         *   PL03 lines 20 and 23  "0 =: a; ADDR a =: pa", "1 =: b; ADDR b =: pb": the number;
+         *        line 26  "4 =: r1.f1; ADDR r1 =: q" (R holds the address of r1): the number.
+         *   PL01 lines 24 and 26  "ADDR a =: pa; ADDR pa =: ppa": W1 := number; W1 =: pa;
+         *        W2 LADDR pa - the two places that kept PL01 open beside the pointer rule.
+         *   And the register that held x is FORGOTTEN (entry and stamp), after the new
+         *   register was picked: PL01 line 24 picks W2 while W1 still holds pa, and line 25
+         *   then gets W1 for the next address (stamp 0, the lowest number) although W3 and
+         *   W4 were never used; PL02 line 39 ("c + 3 =: a") gets W2, the register that
+         *   held pb, although W1 was stamped earlier (by the call).
+         * Limit: the type of x makes no difference in these probes (INTEGER, a pointer).
+         */
+    int held = find_elem(rm, p);
+    r = addr_register(em, wanted);
+    sym_text(p, sa, sizeof sa);
+    if (held)
+    {
+        out(em, "        w%d laddr %s\n", r - E_W1 + 1, sa);
+        if (held != r)
+        {
+            forget(rm, held);
+        }
+    }
+    else
+    {
+        out(em, "        w%d := $%s\n", r - E_W1 + 1, sa);
+    }
+    return r;
+}
+
 static int addr_load(emitter *em, value *v, int wanted)
 {
     struct regmem *rm = rm_of(em);
     const ir_expr *e = v->place;
     const ir_expr *p = e->a;
     char sa[96];
-    char rn[16];
     int r;
-    int q;
 
     if (p->kind == IRX_ELEM)
     {
-        value iv;
-        value *in = v->inner;
-        if (in)
-        {
-            q = load_value(em, in, 0);
-            rm->busy[q] = 1;
-            r = addr_register(em, wanted);
-            rm->busy[q] = 0;
-        }
-        else
-        {
-            eval(em, p->b, &iv);
-            in = &iv;
-            r = addr_register(em, wanted);
-            q = load_value(em, in, r);
-        }
-        if (p->a->kind == IRX_DESC) /* an array parameter: addr_elem_is_plain */
-        {
-            snprintf(sa, sizeof sa, "ind(b.%" PRId64 ")", (int64_t)p->a->value);
-        }
-        else if (p->a->kind == IRX_LOCAL)
-        {
-            snprintf(sa, sizeof sa, "b.%" PRId64, (int64_t)p->a->value);
-        }
-        else
-        {
-            sym_text(p->a, sa, sizeof sa);
-        }
-        out(em, "        %s laddr %s(r%d)\n", regname((int)p->size, r, rn, sizeof rn), sa,
-            q - E_W1 + 1);
-        consume(em, in);
+        r = addr_load_elem(em, v, wanted);
     }
     else if (p->kind == IRX_AT && !e->rec_addr && is_rladdr(p->a))
     {
@@ -3502,7 +3567,10 @@ static int addr_load(emitter *em, value *v, int wanted)
         asm_place(em, p, NULL, sa, sizeof sa);
         rm->busy[r] = 0;
         /* BY for a record, W / H for a component of four / two bytes (addr_known) */
-        out(em, "        %s%d laddr %s\n", e->rec_addr ? "by" : p->size == 2 ? "h" : "w",
+        out(em, "        %s%d laddr %s\n",
+            e->rec_addr    ? "by"
+            : p->size == 2 ? "h"
+                           : "w",
             r - E_W1 + 1, sa);
     }
     else if (p->kind == IRX_LOCAL)
@@ -3517,52 +3585,14 @@ static int addr_load(emitter *em, value *v, int wanted)
         base_record(em, p->var);
         /* BY for a record inside the record, W for a component of one word (addr_known) */
         out(em, "        %s%d laddr r.%" PRId64 "\n",
-            e->rec_addr ? "by" : p->size == 2 ? "h" : "w", r - E_W1 + 1, (int64_t)p->value);
+            e->rec_addr    ? "by"
+            : p->size == 2 ? "h"
+                           : "w",
+            r - E_W1 + 1, (int64_t)p->value);
     }
     else
     {
-        /*
-         * THE ADDRESS OF A DATA-ELEMENT OF THE MODULE: A NUMBER, OR LADDR WHEN A REGISTER
-         * HOLDS THE DATA-ELEMENT
-         *
-         * Rule: "ADDR x" is Wn := the address as a number (five or six bytes). When one of
-         *   W1..W4 holds x at that moment - x was just loaded or stored from it - the real
-         *   compiler writes Wn LADDR x instead (one byte more), into a new register.
-         *   The entries "last stored with 0 / 1" and R holding the address of the record
-         *   do not count: the number is written.
-         * Why: PLANC-500 G writes that; why it does was not read in its code.
-         * Evidence (card R6), tests/oracle/be:
-         *   PL02 line 27  "ADDR pa =: ppa" behind a call (nothing holds pa): W2 := number;
-         *        line 30  "c + 1 =: a; ADDR a =: pb" (W2 holds a): W3 LADDR a;
-         *        line 38  "ADDR b =: pb; c + 2 =: b; ADDR pb =: ppa" (W2 holds pb, a store
-         *                 of another data-element in between): W4 LADDR pb;
-         *        lines 32 and 34, a record and a record pointer behind a call: the number.
-         *   PL03 lines 20 and 23  "0 =: a; ADDR a =: pa", "1 =: b; ADDR b =: pb": the number;
-         *        line 26  "4 =: r1.f1; ADDR r1 =: q" (R holds the address of r1): the number.
-         *   PL01 lines 24 and 26  "ADDR a =: pa; ADDR pa =: ppa": W1 := number; W1 =: pa;
-         *        W2 LADDR pa - the two places that kept PL01 open beside the pointer rule.
-         *   And the register that held x is FORGOTTEN (entry and stamp), after the new
-         *   register was picked: PL01 line 24 picks W2 while W1 still holds pa, and line 25
-         *   then gets W1 for the next address (stamp 0, the lowest number) although W3 and
-         *   W4 were never used; PL02 line 39 ("c + 3 =: a") gets W2, the register that
-         *   held pb, although W1 was stamped earlier (by the call).
-         * Limit: the type of x makes no difference in these probes (INTEGER, a pointer).
-         */
-        int held = find_elem(rm, p);
-        r = addr_register(em, wanted);
-        sym_text(p, sa, sizeof sa);
-        if (held)
-        {
-            out(em, "        w%d laddr %s\n", r - E_W1 + 1, sa);
-            if (held != r)
-            {
-                forget(rm, held);
-            }
-        }
-        else
-        {
-            out(em, "        w%d := $%s\n", r - E_W1 + 1, sa);
-        }
+        r = addr_load_data(em, p, wanted);
     }
     rm->zext[r] = 4;
     take(em, v, r, 4);
@@ -3644,60 +3674,13 @@ static void block_note(emitter *em, const ir_expr *dst, int64_t n)
     }
 }
 
-/*
- * A RECORD STORED INTO A RECORD: BY BMOVE source,destination,bytes
- *
- * Rule: the two sides are operands like those of any store, and the test that says
- *   whether a store may be ONE MOVE (can_move) says here whether the destination may
- *   stand in the instruction as it is. It may not when the source is reached through a
- *   pointer (IND(p), a record parameter, the record a call gave back), when two
- *   components would meet, and never when it is an element of an array: then its
- *   ADDRESS is brought into the register GIREG gives - Wn := address for a record of
- *   the module, BYn LADDR for one in the frame, for an element and for a component,
- *   Wn := pointer for IND(p) and a record parameter - and the destination is Wn.0B.
- *   That register is given out first; then the source operand is put together (R, an
- *   index), then the destination's if it stands as it is.
- * Why: read in PLANC-500 G - the block move routine 08015478, which GSTOR calls for a
- *   source of a record type (08016094). It takes the smaller of the two sizes
- *   (0801549F), asks the store test 0801C234 unless the destination is indexed
- *   (080154C3-080154D4), and when the answer is no: GIREG (080154D8), the address of
- *   the destination into that register with 0801A71B (080154F7), the operand byte
- *   "Wn.0" (08015509) and the register in use (0801550D) while the source is written
- *   by ASSM with the operation FD20 hex, BY BMOVE (080155EB); then the destination
- *   (08015602 or 0801562D) and the length as a constant (0801565C).
- * Evidence: tests/oracle/be RC02, routine "cops", lines 30 to 41 -
- *     r1 =: lr            BY BMOVE r1,B.24B,21B
- *     lr =: lr2           BY BMOVE B.24B,B.45B,21B
- *     IND(rp) =: lr       BY1 LADDR B.24B; R := rp; BY BMOVE R.0B,W1.0B,21B
- *     lr2 =: IND(rp)      W2 := rp; BY BMOVE B.45B,W2.0B,21B
- *     IND(rp) =: r2       W4 := address of r2; R := rp; BY BMOVE R.0B,W4.0B,21B
- *     ra(i) =: lr         W1 := i; W1 * 21B; BY BMOVE ra(W1),B.24B,21B
- *     lr =: ra(i)         W2 := i; W2 * 21B; BY3 LADDR ra(W2); BY BMOVE B.24B,W3.0B,21B
- *     ra(2) =: ra(3)      W1 := 63B; BY4 LADDR ra(W1); W2 := 42B; BY BMOVE ra(W2),W4.0B
- *     w1.in1 =: r2        R := address of w1; BY BMOVE R.4B,r2,21B
- *     r1 =: w1.in1        BY BMOVE r1,R.4B,21B
- *   and routine "pas", "q =: lr" with q a record parameter: BY1 LADDR B.30B;
- *   BY BMOVE IND(B.24B),W1.0B,21B; "q =: r2": W2 := address of r2. BE26 "s =: d"
- *   between two record parameters (W1 := B.24B; BY BMOVE IND(B.30B),W1.0B,11B) and
- *   "mk(7) =: lr2" (CALL; BY2 LADDR B.41B; R := W1; BY BMOVE R.0B,W2.0B,11B); BE35
- *   lines 40 and 42; GEN22 line 23.
- * Limit: an array pointer stored into another (twelve bytes, IRX_DESC) is not a record
- *   and stays the old code's. What the copy wrote is forgotten here (block_note),
- *   which PLANC-500 G does not do.
- */
-static int val_copy(emitter *em, const ir_expr *e)
+/* The copies of a record whose source or target is an array pointer (descriptor): one BY BMOVE
+ * with both sides named. Returns 1 when e was one of them. */
+static int copy_desc_forms(emitter *em, const ir_expr *src, const ir_expr *dst)
 {
     struct regmem *rm = rm_of(em);
-    const ir_expr *src = block_form(e->a);
-    const ir_expr *dst = block_form(e->b);
-    value v;
-    value *din = NULL;
     char stext[96];
     char dtext[96];
-    char tmp[96];
-    int direct;
-    int r = 0;
-    int dleaf;
 
     if (src->kind == IRX_ADDR_ARR && src->a->kind == IRX_VAR && src->lo == 0 &&
         dst->kind == IRX_DESC && dst->var)
@@ -3753,6 +3736,110 @@ static int val_copy(emitter *em, const ir_expr *e)
         block_note(em, dst, 12);
         return 1;
     }
+    return 0;
+}
+
+/* The target of a record copy that is not moved directly: its address goes into the register r
+ * (given out by the caller), and dtext names where the move writes. */
+static void copy_dst_in_register(emitter *em, const ir_expr *dst, value *din, int r, char *dtext,
+                                 size_t dtext_cap)
+{
+    struct regmem *rm = rm_of(em);
+    char tmp[96];
+    int dleaf = is_place(dst);
+
+    rm->busy[r] = 1;
+    if (dst->kind == IRX_VAR && dst->shape != 1)
+    {
+        sym_text(dst, tmp, sizeof tmp);
+        out(em, "        w%d := $%s\n", r - E_W1 + 1, tmp);
+    }
+    else if (dst->kind == IRX_AT && dst->value == 0 && !is_rladdr(dst->a))
+    {
+        /* through a pointer: the pointer is the address */
+        value pv;
+        value *pp = din;
+        if (!pp)
+        {
+            eval(em, dst->a, &pv);
+            pp = &pv;
+        }
+        out(em, "        w%d := %s\n", r - E_W1 + 1, src_text(em, pp, tmp, sizeof tmp));
+        consume(em, pp);
+    }
+    else
+    {
+        if (dleaf)
+        {
+            operand(dst, tmp, sizeof tmp);
+        }
+        else
+        {
+            asm_place(em, dst, din, tmp, sizeof tmp);
+        }
+        out(em, "        by%d laddr %s\n", r - E_W1 + 1, tmp);
+    }
+    snprintf(dtext, dtext_cap, "r%d.0", r - E_W1 + 1);
+}
+
+/*
+ * A RECORD STORED INTO A RECORD: BY BMOVE source,destination,bytes
+ *
+ * Rule: the two sides are operands like those of any store, and the test that says
+ *   whether a store may be ONE MOVE (can_move) says here whether the destination may
+ *   stand in the instruction as it is. It may not when the source is reached through a
+ *   pointer (IND(p), a record parameter, the record a call gave back), when two
+ *   components would meet, and never when it is an element of an array: then its
+ *   ADDRESS is brought into the register GIREG gives - Wn := address for a record of
+ *   the module, BYn LADDR for one in the frame, for an element and for a component,
+ *   Wn := pointer for IND(p) and a record parameter - and the destination is Wn.0B.
+ *   That register is given out first; then the source operand is put together (R, an
+ *   index), then the destination's if it stands as it is.
+ * Why: read in PLANC-500 G - the block move routine 08015478, which GSTOR calls for a
+ *   source of a record type (08016094). It takes the smaller of the two sizes
+ *   (0801549F), asks the store test 0801C234 unless the destination is indexed
+ *   (080154C3-080154D4), and when the answer is no: GIREG (080154D8), the address of
+ *   the destination into that register with 0801A71B (080154F7), the operand byte
+ *   "Wn.0" (08015509) and the register in use (0801550D) while the source is written
+ *   by ASSM with the operation FD20 hex, BY BMOVE (080155EB); then the destination
+ *   (08015602 or 0801562D) and the length as a constant (0801565C).
+ * Evidence: tests/oracle/be RC02, routine "cops", lines 30 to 41 -
+ *     r1 =: lr            BY BMOVE r1,B.24B,21B
+ *     lr =: lr2           BY BMOVE B.24B,B.45B,21B
+ *     IND(rp) =: lr       BY1 LADDR B.24B; R := rp; BY BMOVE R.0B,W1.0B,21B
+ *     lr2 =: IND(rp)      W2 := rp; BY BMOVE B.45B,W2.0B,21B
+ *     IND(rp) =: r2       W4 := address of r2; R := rp; BY BMOVE R.0B,W4.0B,21B
+ *     ra(i) =: lr         W1 := i; W1 * 21B; BY BMOVE ra(W1),B.24B,21B
+ *     lr =: ra(i)         W2 := i; W2 * 21B; BY3 LADDR ra(W2); BY BMOVE B.24B,W3.0B,21B
+ *     ra(2) =: ra(3)      W1 := 63B; BY4 LADDR ra(W1); W2 := 42B; BY BMOVE ra(W2),W4.0B
+ *     w1.in1 =: r2        R := address of w1; BY BMOVE R.4B,r2,21B
+ *     r1 =: w1.in1        BY BMOVE r1,R.4B,21B
+ *   and routine "pas", "q =: lr" with q a record parameter: BY1 LADDR B.30B;
+ *   BY BMOVE IND(B.24B),W1.0B,21B; "q =: r2": W2 := address of r2. BE26 "s =: d"
+ *   between two record parameters (W1 := B.24B; BY BMOVE IND(B.30B),W1.0B,11B) and
+ *   "mk(7) =: lr2" (CALL; BY2 LADDR B.41B; R := W1; BY BMOVE R.0B,W2.0B,11B); BE35
+ *   lines 40 and 42; GEN22 line 23.
+ * Limit: an array pointer stored into another (twelve bytes, IRX_DESC) is not a record
+ *   and stays the old code's. What the copy wrote is forgotten here (block_note),
+ *   which PLANC-500 G does not do.
+ */
+static int val_copy(emitter *em, const ir_expr *e)
+{
+    struct regmem *rm = rm_of(em);
+    const ir_expr *src = block_form(e->a);
+    const ir_expr *dst = block_form(e->b);
+    value v;
+    value *din = NULL;
+    char stext[96];
+    char dtext[96];
+    int direct;
+    int r = 0;
+    int dleaf;
+
+    if (copy_desc_forms(em, src, dst))
+    {
+        return 1;
+    }
     if ((src->kind != IRX_VAR && src->kind != IRX_LOCAL && src->kind != IRX_ELEM &&
          src->kind != IRX_AT) ||
         (dst->kind != IRX_VAR && dst->kind != IRX_LOCAL && dst->kind != IRX_ELEM &&
@@ -3781,38 +3868,7 @@ static int val_copy(emitter *em, const ir_expr *e)
     if (!direct)
     {
         r = giveout(em);
-        rm->busy[r] = 1;
-        if (dst->kind == IRX_VAR && dst->shape != 1)
-        {
-            sym_text(dst, tmp, sizeof tmp);
-            out(em, "        w%d := $%s\n", r - E_W1 + 1, tmp);
-        }
-        else if (dst->kind == IRX_AT && dst->value == 0 && !is_rladdr(dst->a))
-        {
-            /* through a pointer: the pointer is the address */
-            value pv;
-            value *pp = din;
-            if (!pp)
-            {
-                eval(em, dst->a, &pv);
-                pp = &pv;
-            }
-            out(em, "        w%d := %s\n", r - E_W1 + 1, src_text(em, pp, tmp, sizeof tmp));
-            consume(em, pp);
-        }
-        else
-        {
-            if (dleaf)
-            {
-                operand(dst, tmp, sizeof tmp);
-            }
-            else
-            {
-                asm_place(em, dst, din, tmp, sizeof tmp);
-            }
-            out(em, "        by%d laddr %s\n", r - E_W1 + 1, tmp);
-        }
-        snprintf(dtext, sizeof dtext, "r%d.0", r - E_W1 + 1);
+        copy_dst_in_register(em, dst, din, r, dtext, sizeof dtext);
     }
     src_text(em, &v, stext, sizeof stext);
     if (direct)
@@ -5043,7 +5099,8 @@ static int eval_change(emitter *em, const ir_expr *e, value *res)
                 return 0;
             }
             val_operand(em, e->a, (int)pl->size, &a);
-            if (pl->real && a.kind != V_REG && !(a.kind == V_MEM && a.leaf && find_elem(rm, a.leaf)))
+            if (pl->real && a.kind != V_REG &&
+                !(a.kind == V_MEM && a.leaf && find_elem(rm, a.leaf)))
             {
                 limit_hit(":=: on a REAL whose left value is in no register (BUGS.md B3)");
             }
@@ -5745,8 +5802,7 @@ static int addr_elem_is_plain(const ir_expr *e)
     /* An element of a local array of words or halfwords with a data-element index:
      * W2 := k; W2 LADDR B.20B(W2) and H2 LADDR B.22B(W2) (probes AE11 to AE13, equal) */
     if (el->kind == IRX_ELEM && (el->size == 4 || el->size == 2) && el->a->kind == IRX_LOCAL &&
-        el->a->shape == 0 &&
-        (el->b->kind == IRX_CONST || (is_place(el->b) && el->b->shape == 0)))
+        el->a->shape == 0 && (el->b->kind == IRX_CONST || (is_place(el->b) && el->b->shape == 0)))
     {
         return 1;
     }
@@ -6021,8 +6077,7 @@ static void array_param(emitter *em, const ir_expr *e, uint64_t offset)
         desc_free(em, t);
         return;
     }
-    if (e->kind == IRX_ADDR_ARR &&
-        (e->a->kind == IRX_LOCAL || e->lo != 0 || e->b || comp_array(e)))
+    if (e->kind == IRX_ADDR_ARR && (e->a->kind == IRX_LOCAL || e->lo != 0 || e->b || comp_array(e)))
     {
         value k;
         if (comp_array(e))
@@ -7137,6 +7192,86 @@ static int mon_call_plain(const ir_expr *e)
     return 1;
 }
 
+/* The operand of the MONITOR_CALL number: a constant goes into a word of the frame, a
+ * component of some bits through its address, anything else is the operand itself. */
+static void mon_call_number(emitter *em, const ir_expr *e, char *src, size_t src_cap)
+{
+    int t;
+
+    if (e->a->kind == IRX_CONST)
+    {
+        t = temp_take(em, 4);
+        out(em, "        w move $%" PRId64 ",b.%d\n", (int64_t)e->a->value, t);
+        snprintf(src, src_cap, "b.%d", t);
+    }
+    else if (e->a->kind == IRX_BITFIELD)
+    {
+        /* a component of some bits as the NUMBER: its address goes into the first word of
+         * the block (B.24B) and the call passes IND(B.24B), the way a parameter of this
+         * kind goes (probe PKM09: BY2 LADDR R.1B; W2 =: B.24B; .. CALL #MON_P,3B,IND(B.24B),..) */
+        ir_arg na;
+        value nv;
+        memset(&na, 0, sizeof na);
+        na.mode = IRA_REF;
+        na.e = e->a;
+        na.size = e->a->size;
+        std_arg(em, &na, src, src_cap, &nv, NULL);
+    }
+    else
+    {
+        operand(e->a, src, src_cap);
+    }
+}
+
+/* The three words of an array parameter of a MONITOR_CALL: new words of the frame. Returns
+ * the offset of the first one. */
+static int mon_call_array_arg(emitter *em, const ir_arg *a)
+{
+    int t;
+
+    struct regmem *rm = rm_of(em);
+    /* The three words of an array of MONITOR_CALL are NEW words of the frame at
+             * every array and are never used again in the routine (BE29, "never": B.64B,
+             * B.104B, B.120B, B.134B for four arrays; ENTS 104 against our 68 when they
+             * were given back after the call). The single words of the other parameters
+             * are given back as before. Marked 3, like a hidden word of the front end. */
+    {
+        int k = temp_new(em, 12, 3);
+        t = (int)em->temp_base + (int)em->slot_at[k];
+    }
+    rm->in_frame = 1;
+    array_param(em, a->e, (uint64_t)t);
+    rm->in_frame = 0;
+    return t;
+}
+
+/* The value of one parameter of a MONITOR_CALL, written as for a STANDARD routine. */
+static void mon_call_value_arg(emitter *em, const ir_arg *a, int i, char *src, size_t src_cap,
+                               value *dv_i)
+{
+    struct regmem *rm = rm_of(em);
+    rm->frees_up = 0;
+    if (a->e->kind != IRX_CONST && !is_place(a->e) && !plain_expr(a->e) && wrap_expr(a->e))
+    {
+        rm->frees_up = 20 + (4 * (int64_t)(i + 1));
+    }
+    /*
+             * A VALUE THAT IS WORKED OUT STAYS IN ITS REGISTER UNTIL THE CALL
+             *
+             * Rule: as for a STANDARD call (std_arg, `defer`): the value of a parameter that
+             *   needs code is not stored into its word at once; the CALL saves it into the
+             *   next free word (call_clobber) - the CALL of the inner routine when there is
+             *   one, else the CALL of #MON_P.
+             * Evidence: tests/oracle/be OE03 "last", "MONITOR_CALL(267B, dev, ch + 1, g,
+             *   dbl(n))": W1 := ch; W1 + 1B; then the ADD2, R := B.10B, the in-value of dbl,
+             *   and the sum is saved by the CALL of dbl (W1 =: B.34B) - not in front of the
+             *   ADD2. OE02 line 19 ("ch + 1" alone: W2 =: B.34B in front of the CALL) is
+             *   the same rule.
+             */
+    std_arg(em, a, src, src_cap, dv_i, NULL);
+    rm->frees_up = 0;
+}
+
 /*
  * MONITOR_CALL (CP 3.5 for the parameters, probe BE29)
  *
@@ -7159,29 +7294,7 @@ static void val_mon_call(emitter *em, const ir_expr *e)
     int i;
     int t;
     int count = 1;
-    if (e->a->kind == IRX_CONST)
-    {
-        t = temp_take(em, 4);
-        out(em, "        w move $%" PRId64 ",b.%d\n", (int64_t)e->a->value, t);
-        snprintf(src, sizeof src, "b.%d", t);
-    }
-    else if (e->a->kind == IRX_BITFIELD)
-    {
-        /* a component of some bits as the NUMBER: its address goes into the first word of
-         * the block (B.24B) and the call passes IND(B.24B), the way a parameter of this
-         * kind goes (probe PKM09: BY2 LADDR R.1B; W2 =: B.24B; .. CALL #MON_P,3B,IND(B.24B),..) */
-        ir_arg na;
-        value nv;
-        memset(&na, 0, sizeof na);
-        na.mode = IRA_REF;
-        na.e = e->a;
-        na.size = e->a->size;
-        std_arg(em, &na, src, sizeof src, &nv, NULL);
-    }
-    else
-    {
-        operand(e->a, src, sizeof src);
-    }
+    mon_call_number(em, e, src, sizeof src);
     used += (size_t)snprintf(ops + used, sizeof ops - used, ",%s", src);
     for (i = 0; i < e->nargs && i < 64; i++)
     {
@@ -7190,19 +7303,7 @@ static void val_mon_call(emitter *em, const ir_expr *e)
         piece[i][0] = 0;
         if (a->mode == IRA_DESC)
         {
-            struct regmem *rm = rm_of(em);
-            /* The three words of an array of MONITOR_CALL are NEW words of the frame at
-             * every array and are never used again in the routine (BE29, "never": B.64B,
-             * B.104B, B.120B, B.134B for four arrays; ENTS 104 against our 68 when they
-             * were given back after the call). The single words of the other parameters
-             * are given back as before. Marked 3, like a hidden word of the front end. */
-            {
-                int k = temp_new(em, 12, 3);
-                t = (int)em->temp_base + (int)em->slot_at[k];
-            }
-            rm->in_frame = 1;
-            array_param(em, a->e, (uint64_t)t);
-            rm->in_frame = 0;
+            t = mon_call_array_arg(em, a);
             snprintf(piece[i], sizeof piece[i], ",ind(b.%d),ind(b.%d),ind(b.%d)", t, t + 4, t + 8);
             count += 3;
         }
@@ -7240,27 +7341,7 @@ static void val_mon_call(emitter *em, const ir_expr *e)
              * Limit: only the values wrap_expr takes (the forms TS04 shows) are written
              *   this way; another value with a call stays as before.
              */
-            struct regmem *rm = rm_of(em);
-            rm->frees_up = 0;
-            if (a->e->kind != IRX_CONST && !is_place(a->e) && !plain_expr(a->e) && wrap_expr(a->e))
-            {
-                rm->frees_up = 20 + (4 * (int64_t)(i + 1));
-            }
-            /*
-             * A VALUE THAT IS WORKED OUT STAYS IN ITS REGISTER UNTIL THE CALL
-             *
-             * Rule: as for a STANDARD call (std_arg, `defer`): the value of a parameter that
-             *   needs code is not stored into its word at once; the CALL saves it into the
-             *   next free word (call_clobber) - the CALL of the inner routine when there is
-             *   one, else the CALL of #MON_P.
-             * Evidence: tests/oracle/be OE03 "last", "MONITOR_CALL(267B, dev, ch + 1, g,
-             *   dbl(n))": W1 := ch; W1 + 1B; then the ADD2, R := B.10B, the in-value of dbl,
-             *   and the sum is saved by the CALL of dbl (W1 =: B.34B) - not in front of the
-             *   ADD2. OE02 line 19 ("ch + 1" alone: W2 =: B.34B in front of the CALL) is
-             *   the same rule.
-             */
-            std_arg(em, a, src, sizeof src, &dv[i], NULL);
-            rm->frees_up = 0;
+            mon_call_value_arg(em, a, i, src, sizeof src, &dv[i]);
             wait[i] = src[0] == 0;
             snprintf(piece[i], sizeof piece[i], ",%s", src);
             count++;
@@ -7301,7 +7382,8 @@ static void val_mon_call(emitter *em, const ir_expr *e)
  */
 static int val_output(emitter *em, const ir_stmt *s)
 {
-    int is_input = s->kind == IRS_INPUT_INT || s->kind == IRS_INPUT_TEXT || s->kind == IRS_INPUT_REAL;
+    int is_input =
+        s->kind == IRS_INPUT_INT || s->kind == IRS_INPUT_TEXT || s->kind == IRS_INPUT_REAL;
     int is_text = s->kind == IRS_OUTPUT_TEXT || s->kind == IRS_INPUT_TEXT;
     int dev_early = !plain_expr(s->e);
     /* a value whose calls can be written with FREES moved up around them is worked out
@@ -8434,54 +8516,17 @@ static void val_textrel(emitter *em, const ir_expr *e, int t)
     }
 }
 
-static int val_text_move(emitter *em, const ir_expr *e)
+/* The name of the source descriptor of a text move. */
+static void text_move_src(emitter *em, const ir_expr *src, char *sa, size_t sa_cap)
 {
-    struct regmem *rm = rm_of(em);
-    const ir_expr *src = e->a;
-    const ir_expr *dst = e->b;
-    char sa[96];
-    char sb[96];
-    char skip[24];
-    int d;
-    int i;
     int taken = 0;
-    int dst_row = 0;
-    int64_t first;
-    int64_t len;
+    int d;
 
-    if (!text_side_known(src, 0) || !text_side_known(dst, 1))
-    {
-        return 0;
-    }
-    /*
-     * THE WORDS OF THE FRAME OF A PART OF A BYTES: EIGHT THAT STAY UNUSED, AND TWELVE
-     *
-     * Rule: a side that is a part "s(lowest:highest)" takes the eight bytes every built
-     *   side takes and does not use them; its descriptor is built in a temporary of
-     *   TWELVE bytes of its own (the first free one of that size, else a new one):
-     *   the length in its first word, the address in its second.
-     * Evidence: PLANC-500 G, tests/oracle/be TM03 (INIT asks for 74B bytes): the whole
-     *   BYTES of line 12 has its descriptor at B.24B; the part of line 13 at B.34B
-     *   (W2 =: B.40B; W3 =: B.34B) although B.24B is free; line 15, a part as the source
-     *   and a whole BYTES as the target: the part at B.34B again, the target at B.50B -
-     *   not B.24B, which the source took and left unused; line 19, a part on both sides:
-     *   B.34B and B.60B.
-     */
-    if (row_array(src) && row_array(dst))
-    {
-        limit_hit("a text move with a row of an array of BYTES on both sides (BUGS.md T15: "
-                  "not measured)");
-    }
-    if (row_array(dst))
-    { /* its twelve bytes first (row_side_finish) */
-        dst_row = desc_take(em);
-        row_desc_build(em, dst, dst_row);
-    }
     if (row_array(src))
     { /* 1 */
         int t = desc_take(em);
         row_desc_build(em, src, t);
-        snprintf(sa, sizeof sa, "b.%d", row_side_finish(em, t));
+        snprintf(sa, sa_cap, "b.%d", row_side_finish(em, t));
     }
     else if (text_side_built(src))
     {
@@ -8491,19 +8536,29 @@ static int val_text_move(emitter *em, const ir_expr *e)
             d = temp_take(em, 12);
         }
         text_side_build(em, src, d);
-        snprintf(sa, sizeof sa, "b.%d", d);
+        snprintf(sa, sa_cap, "b.%d", d);
     }
     else
     {
-        text_descriptor(em, src, sa, sizeof sa, &taken); /* data: takes no word */
+        text_descriptor(em, src, sa, sa_cap, &taken); /* data: takes no word */
     }
+}
+
+/* The name of the target descriptor of a text move, and the label that skips the move when
+ * the descriptor build left a condition. */
+static void text_move_dst(emitter *em, const ir_expr *dst, int dst_row, char *sb, size_t sb_cap,
+                          char *skip, size_t skip_cap)
+{
+    int taken = 0;
+    int d;
+
     skip[0] = 0;
     if (row_array(dst))
     { /* 2 */
         d = row_side_finish(em, dst_row);
-        snprintf(skip, sizeof skip, "M%d", own_label(em));
+        snprintf(skip, skip_cap, "M%d", own_label(em));
         out(em, "        if < go %s\n", skip);
-        snprintf(sb, sizeof sb, "b.%d", d);
+        snprintf(sb, sb_cap, "b.%d", d);
     }
     else if (text_side_built(dst))
     {
@@ -8513,26 +8568,25 @@ static int val_text_move(emitter *em, const ir_expr *e)
             d = temp_take(em, 12);
         }
         text_side_build(em, dst, d);
-        snprintf(skip, sizeof skip, "M%d", own_label(em));
+        snprintf(skip, skip_cap, "M%d", own_label(em));
         out(em, "        if < go %s\n", skip);
-        snprintf(sb, sizeof sb, "b.%d", d);
+        snprintf(sb, sb_cap, "b.%d", d);
     }
     else
     {
         (void)temp_take(em, 8); /* taken also when the descriptor is data (rule 2) */
-        text_descriptor(em, dst, sb, sizeof sb, &taken);
+        text_descriptor(em, dst, sb, sb_cap, &taken);
     }
-    savrg(em, E_W1); /* 3 */
-    savrg(em, E_W1 + 1);
-    out(em, "        w1 clr\n");
-    out(em, "        w2 clr\n");
-    /* BY SMOVE for BYTES, H SMOVE and W SMOVE for arrays of halfwords and words
-     * (tests/oracle/be WM01 lines 24, 26, 28 and 19) */
-    out(em, "        %s smove %s,%s\n", ty((int)dst->a->size), sa, sb);
-    if (skip[0])
-    {
-        out(em, "%s:\n", skip);
-    }
+}
+
+/* The register entries a text move to dst makes stale. */
+static void text_move_forget(emitter *em, const ir_expr *src, const ir_expr *dst)
+{
+    struct regmem *rm = rm_of(em);
+    int64_t first;
+    int64_t len;
+    int i;
+
     first = (int64_t)dst->a->value + ((int64_t)dst->lo * (int64_t)dst->a->size); /* 4 */
     len = ((int64_t)dst->hi - (int64_t)dst->lo + 1) * (int64_t)dst->a->size;
     if (dst->kind == IRX_SUB_ARR)
@@ -8589,6 +8643,59 @@ static int val_text_move(emitter *em, const ir_expr *e)
             forget(rm, i);
         }
     }
+}
+
+static int val_text_move(emitter *em, const ir_expr *e)
+{
+    const ir_expr *src = e->a;
+    const ir_expr *dst = e->b;
+    char sa[96];
+    char sb[96];
+    char skip[24];
+    int dst_row = 0;
+
+    if (!text_side_known(src, 0) || !text_side_known(dst, 1))
+    {
+        return 0;
+    }
+    /*
+     * THE WORDS OF THE FRAME OF A PART OF A BYTES: EIGHT THAT STAY UNUSED, AND TWELVE
+     *
+     * Rule: a side that is a part "s(lowest:highest)" takes the eight bytes every built
+     *   side takes and does not use them; its descriptor is built in a temporary of
+     *   TWELVE bytes of its own (the first free one of that size, else a new one):
+     *   the length in its first word, the address in its second.
+     * Evidence: PLANC-500 G, tests/oracle/be TM03 (INIT asks for 74B bytes): the whole
+     *   BYTES of line 12 has its descriptor at B.24B; the part of line 13 at B.34B
+     *   (W2 =: B.40B; W3 =: B.34B) although B.24B is free; line 15, a part as the source
+     *   and a whole BYTES as the target: the part at B.34B again, the target at B.50B -
+     *   not B.24B, which the source took and left unused; line 19, a part on both sides:
+     *   B.34B and B.60B.
+     */
+    if (row_array(src) && row_array(dst))
+    {
+        limit_hit("a text move with a row of an array of BYTES on both sides (BUGS.md T15: "
+                  "not measured)");
+    }
+    if (row_array(dst))
+    { /* its twelve bytes first (row_side_finish) */
+        dst_row = desc_take(em);
+        row_desc_build(em, dst, dst_row);
+    }
+    text_move_src(em, src, sa, sizeof sa);
+    text_move_dst(em, dst, dst_row, sb, sizeof sb, skip, sizeof skip);
+    savrg(em, E_W1); /* 3 */
+    savrg(em, E_W1 + 1);
+    out(em, "        w1 clr\n");
+    out(em, "        w2 clr\n");
+    /* BY SMOVE for BYTES, H SMOVE and W SMOVE for arrays of halfwords and words
+     * (tests/oracle/be WM01 lines 24, 26, 28 and 19) */
+    out(em, "        %s smove %s,%s\n", ty((int)dst->a->size), sa, sb);
+    if (skip[0])
+    {
+        out(em, "%s:\n", skip);
+    }
+    text_move_forget(em, src, dst);
     return 1;
 }
 
