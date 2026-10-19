@@ -6003,6 +6003,133 @@ static void check_inistack(parser *p, const fe_node *st)
     }
 }
 
+/* The symbol kind of the real compiler for a statement word (IF to ON/ENDON and THEN), or -1
+ * when the keyword is none of those. */
+static int shadow_statement_word(const planc_token *t)
+{
+    switch ((planc_keyword)t->sub)
+    {
+    case PLANC_KW_IF:
+        return 0x17;
+    case PLANC_KW_ELSIF:
+        return 0x19;
+    case PLANC_KW_ELSE:
+        return 0x1A;
+    case PLANC_KW_ENDIF:
+        return 0x1B;
+    case PLANC_KW_CASE:
+        return 0x1C;
+    case PLANC_KW_INCASE:
+        return 0x1D;
+    case PLANC_KW_ENDCASE:
+        return 0x1E;
+    case PLANC_KW_FOR:
+        return 0x1F;
+    case PLANC_KW_DO:
+        return 0x20;
+    case PLANC_KW_EXITFOR:
+        return 0x21;
+    case PLANC_KW_EXITWHILE:
+        return 0x22;
+    case PLANC_KW_ENDFOR:
+        return 0x23;
+    case PLANC_KW_ENDDO:
+        return 0x24;
+    case PLANC_KW_WHILE:
+        return 0x25;
+    case PLANC_KW_GO:
+        return 0x26;
+    case PLANC_KW_ASSERT:
+        return 0x27;
+    case PLANC_KW_ON:
+        return 0x28;
+    case PLANC_KW_ENDON:
+        return 0x29;
+    case PLANC_KW_THEN:
+        return 0x18;
+    default:
+        return -1;
+    }
+}
+
+/* The symbol kind of the real compiler for a declaration, type or value word, or -1 when the
+ * keyword is none of those. klass is set for the words that have a class. */
+static int shadow_declaration_word(const planc_token *t, int *klass)
+{
+    switch ((planc_keyword)t->sub)
+    {
+    case PLANC_KW_MODULE:
+        return FE_KIND_MODULE;
+    case PLANC_KW_ENDMODULE:
+        return FE_KIND_ENDMODULE;
+    case PLANC_KW_ENDROUTINE:
+        return FE_KIND_ENDROUTINE;
+    case PLANC_KW_IMPORT:
+        return FE_KIND_IMPORT;
+    case PLANC_KW_EXPORT:
+        return FE_KIND_EXPORT;
+    case PLANC_KW_TYPE:
+        return FE_KIND_TYPE;
+    case PLANC_KW_CONSTANT:
+        return FE_KIND_CONSTANT;
+    case PLANC_KW_PROGRAM:
+    case PLANC_KW_ROUTINE: /* a routine heading: type kind, class B */
+        *klass = FE_CLASS_ROUTINE;
+        return FE_KIND_TYPE_NAME;
+    case PLANC_KW_LABEL:
+        *klass = FE_CLASS_LABEL;
+        return FE_KIND_TYPE_NAME;
+    case PLANC_KW_BITS:
+    case PLANC_KW_BOOLEAN:
+    case PLANC_KW_BYTE:
+    case PLANC_KW_BYTES:
+    case PLANC_KW_INTEGER:
+    case PLANC_KW_INTEGER1:
+    case PLANC_KW_INTEGER2:
+    case PLANC_KW_INTEGER4:
+    case PLANC_KW_REAL:
+    case PLANC_KW_REAL8:
+    case PLANC_KW_VOID:
+    case PLANC_KW_ENUMERATION:
+        return FE_KIND_TYPE_NAME;
+    case PLANC_KW_TRUE:
+    case PLANC_KW_FALSE:
+    case PLANC_KW_NIL:
+        return 0x02;
+    case PLANC_KW_RETURN:
+    case PLANC_KW_ERRETURN:
+    case PLANC_KW_ASSERTFALSE:
+    case PLANC_KW_ERRCODE:
+        return FE_KIND_VALUE;
+    case PLANC_KW_POINTER:
+        return 0x05;
+    case PLANC_KW_ARRAY:
+        return 0x06;
+    case PLANC_KW_SET:
+        return 0x07;
+    case PLANC_KW_RANGE:
+        return 0x08;
+    case PLANC_KW_PRECISION:
+        return 0x09;
+    case PLANC_KW_READ:
+        return 0x0B;
+    case PLANC_KW_RECORD:
+        return 0x0F;
+    case PLANC_KW_ALIAS:
+        return 0x52;
+    case PLANC_KW_REVERSE:
+        return 0x53;
+    case PLANC_KW_ROUTINEERROR:
+    case PLANC_KW_OVERFLOW:
+    case PLANC_KW_RANGEERROR:
+    case PLANC_KW_POINTERERROR:
+    case PLANC_KW_STACKERROR:
+        return 0x2E;
+    default:
+        return -1;
+    }
+}
+
 /*
  * THE REAL ORDER CHECK (plan K3)
  *
@@ -6065,116 +6192,14 @@ static int shadow_kind(parser *p, const planc_token *t, int *klass)
         }
         return 0x3B;
     case PLANC_TOK_KEYWORD:
-        switch ((planc_keyword)t->sub)
+    {
+        int k = shadow_statement_word(t);
+        if (k < 0)
         {
-        case PLANC_KW_IF:
-            return 0x17;
-        case PLANC_KW_ELSIF:
-            return 0x19;
-        case PLANC_KW_ELSE:
-            return 0x1A;
-        case PLANC_KW_ENDIF:
-            return 0x1B;
-        case PLANC_KW_CASE:
-            return 0x1C;
-        case PLANC_KW_INCASE:
-            return 0x1D;
-        case PLANC_KW_ENDCASE:
-            return 0x1E;
-        case PLANC_KW_FOR:
-            return 0x1F;
-        case PLANC_KW_DO:
-            return 0x20;
-        case PLANC_KW_EXITFOR:
-            return 0x21;
-        case PLANC_KW_EXITWHILE:
-            return 0x22;
-        case PLANC_KW_ENDFOR:
-            return 0x23;
-        case PLANC_KW_ENDDO:
-            return 0x24;
-        case PLANC_KW_WHILE:
-            return 0x25;
-        case PLANC_KW_GO:
-            return 0x26;
-        case PLANC_KW_ASSERT:
-            return 0x27;
-        case PLANC_KW_ON:
-            return 0x28;
-        case PLANC_KW_ENDON:
-            return 0x29;
-        case PLANC_KW_THEN:
-            return 0x18;
-        case PLANC_KW_MODULE:
-            return FE_KIND_MODULE;
-        case PLANC_KW_ENDMODULE:
-            return FE_KIND_ENDMODULE;
-        case PLANC_KW_ENDROUTINE:
-            return FE_KIND_ENDROUTINE;
-        case PLANC_KW_IMPORT:
-            return FE_KIND_IMPORT;
-        case PLANC_KW_EXPORT:
-            return FE_KIND_EXPORT;
-        case PLANC_KW_TYPE:
-            return FE_KIND_TYPE;
-        case PLANC_KW_CONSTANT:
-            return FE_KIND_CONSTANT;
-        case PLANC_KW_PROGRAM:
-        case PLANC_KW_ROUTINE: /* a routine heading: type kind, class B */
-            *klass = FE_CLASS_ROUTINE;
-            return FE_KIND_TYPE_NAME;
-        case PLANC_KW_LABEL:
-            *klass = FE_CLASS_LABEL;
-            return FE_KIND_TYPE_NAME;
-        case PLANC_KW_BITS:
-        case PLANC_KW_BOOLEAN:
-        case PLANC_KW_BYTE:
-        case PLANC_KW_BYTES:
-        case PLANC_KW_INTEGER:
-        case PLANC_KW_INTEGER1:
-        case PLANC_KW_INTEGER2:
-        case PLANC_KW_INTEGER4:
-        case PLANC_KW_REAL:
-        case PLANC_KW_REAL8:
-        case PLANC_KW_VOID:
-        case PLANC_KW_ENUMERATION:
-            return FE_KIND_TYPE_NAME;
-        case PLANC_KW_TRUE:
-        case PLANC_KW_FALSE:
-        case PLANC_KW_NIL:
-            return 0x02;
-        case PLANC_KW_RETURN:
-        case PLANC_KW_ERRETURN:
-        case PLANC_KW_ASSERTFALSE:
-        case PLANC_KW_ERRCODE:
-            return FE_KIND_VALUE;
-        case PLANC_KW_POINTER:
-            return 0x05;
-        case PLANC_KW_ARRAY:
-            return 0x06;
-        case PLANC_KW_SET:
-            return 0x07;
-        case PLANC_KW_RANGE:
-            return 0x08;
-        case PLANC_KW_PRECISION:
-            return 0x09;
-        case PLANC_KW_READ:
-            return 0x0B;
-        case PLANC_KW_RECORD:
-            return 0x0F;
-        case PLANC_KW_ALIAS:
-            return 0x52;
-        case PLANC_KW_REVERSE:
-            return 0x53;
-        case PLANC_KW_ROUTINEERROR:
-        case PLANC_KW_OVERFLOW:
-        case PLANC_KW_RANGEERROR:
-        case PLANC_KW_POINTERERROR:
-        case PLANC_KW_STACKERROR:
-            return 0x2E;
-        default:
-            return 0x05; /* the other words: no check */
+            k = shadow_declaration_word(t, klass);
         }
+        return k >= 0 ? k : 0x05; /* the other words: no check */
+    }
     case PLANC_TOK_IDENT:
     {
         const fe_sym *s = lookup(p, t->text);
@@ -7337,6 +7362,88 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
     }
 }
 
+/* The name after MODULE: looked up, not declared (BUGS.md A6). Returns the index of the
+ * module's entry for the tools. */
+static int32_t module_name(parser *p)
+{
+    int32_t sym_index = -1;
+
+    const planc_token *name = tk(p);
+    if (name->kind == PLANC_TOK_KEYWORD || lookup(p, name->text))
+    {
+        char buf[120];
+        char key[PLANC_IDENT_SIGNIFICANT + 1];
+        make_key(key, name->text);
+        snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ALREADY_DECLARED),
+                 key);
+        diag_at(p, name, PLANC_SEV_ERROR, PLANC_D_ALREADY_DECLARED, buf);
+        p->module_broken = 1;
+    }
+    if (!p->module_broken)
+    {
+        p->shadow.level++; /* the real MODULE statement stops at the error (MOD01) */
+    }
+    /* for the tools: a module has no symbol in the compiler; it has an entry */
+    sym_index = sym_record(p, tk(p), PLANC_SYM_MODULE, NULL);
+    next(p);
+    if (sym_index >= 0)
+    {
+        fe_symrec *sr = &p->res->symrecs[sym_index];
+        uint32_t end = prev_token_end(p, sr->info.file);
+        sr->block = 1;
+        sr->head_length = end > sr->info.decl_offset ? end - sr->info.decl_offset : 0;
+    }
+    return sym_index;
+}
+
+/* At the end of a module: the names whose declaration failed are named once more. */
+static void late_undeclared_names(parser *p)
+{
+    /* The names whose declaration failed for want of bounds are named once more
+     * when the module ends, as names that were never declared - a warning (probe
+     * DCL66: NOT PREVIOUSLY DECLARED "ZZ" and "M3" on the line of the ENDMODULE). */
+    const fe_sym *late[64]; /* our own limit: the 65th such name of one module is not
+                               named again */
+    const fe_sym *y;
+    int n = 0;
+    for (y = p->sc->syms; y; y = y->next)
+    {
+        if (y->pending == 2 && n < 64)
+        {
+            late[n++] = y;
+        }
+    }
+    while (n-- > 0)
+    { /* the scope lists the newest first */
+        char buf[120];
+        snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_NOT_DECLARED),
+                 late[n]->key);
+        diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_NOT_DECLARED, buf);
+    }
+}
+
+/* At the end of a module: the warning for each EXPORT name that has no declaration. */
+static void exports_not_declared(parser *p, int32_t sym_index)
+{
+    /* An EXPORT name with no declaration in this module (an inner module's does not
+     * count) is the warning IDENTIFIER IN EXPORT, BUT NO DECLARATION on the line of the
+     * ENDMODULE, one for each name in the order they were exported (probes EXQ01-EXQ05,
+     * tutorial T1403). Not measured: the order against the other messages given here. */
+    const planc_result *res = p->res;
+    size_t k;
+    for (k = 0; k < res->nexports; k++)
+    {
+        char buf[160];
+        if (res->exports[k].module != sym_index || find_in(p->sc->syms, res->exports[k].key))
+        {
+            continue;
+        }
+        snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_EXPORT_NOT_DECLARED),
+                 res->exports[k].key);
+        diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_EXPORT_NOT_DECLARED, buf);
+    }
+}
+
 /* MODULE name ... ENDMODULE (M-003). Modules nest (M-033); each has its own scope. */
 static void parse_module(parser *p, fe_node *parent)
 {
@@ -7367,31 +7474,7 @@ static void parse_module(parser *p, fe_node *parent)
          * is not declared (MOD05).
          * Believed before: "the name of a module is never looked up"; a word of the
          * language there was ILLEGAL SYNTAX. */
-        const planc_token *name = tk(p);
-        if (name->kind == PLANC_TOK_KEYWORD || lookup(p, name->text))
-        {
-            char buf[120];
-            char key[PLANC_IDENT_SIGNIFICANT + 1];
-            make_key(key, name->text);
-            snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ALREADY_DECLARED),
-                     key);
-            diag_at(p, name, PLANC_SEV_ERROR, PLANC_D_ALREADY_DECLARED, buf);
-            p->module_broken = 1;
-        }
-        if (!p->module_broken)
-        {
-            p->shadow.level++; /* the real MODULE statement stops at the error (MOD01) */
-        }
-        /* for the tools: a module has no symbol in the compiler; it has an entry */
-        sym_index = sym_record(p, tk(p), PLANC_SYM_MODULE, NULL);
-        next(p);
-        if (sym_index >= 0)
-        {
-            fe_symrec *sr = &p->res->symrecs[sym_index];
-            uint32_t end = prev_token_end(p, sr->info.file);
-            sr->block = 1;
-            sr->head_length = end > sr->info.decl_offset ? end - sr->info.decl_offset : 0;
-        }
+        sym_index = module_name(p);
     }
     else if (is_eos(p))
     {
@@ -7416,47 +7499,11 @@ static void parse_module(parser *p, fe_node *parent)
     p->sym_parent = saved_parent;
     p->sym_module = saved_module;
     {
-        /* The names whose declaration failed for want of bounds are named once more
-         * when the module ends, as names that were never declared - a warning (probe
-         * DCL66: NOT PREVIOUSLY DECLARED "ZZ" and "M3" on the line of the ENDMODULE). */
-        const fe_sym *late[64]; /* our own limit: the 65th such name of one module is not
-                                   named again */
-        const fe_sym *y;
-        int n = 0;
-        for (y = p->sc->syms; y; y = y->next)
-        {
-            if (y->pending == 2 && n < 64)
-            {
-                late[n++] = y;
-            }
-        }
-        while (n-- > 0)
-        { /* the scope lists the newest first */
-            char buf[120];
-            snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_NOT_DECLARED),
-                     late[n]->key);
-            diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_NOT_DECLARED, buf);
-        }
+        late_undeclared_names(p);
     }
     forward_types_left(p); /* probe TYN08: on the ENDMODULE */
     {
-        /* An EXPORT name with no declaration in this module (an inner module's does not
-         * count) is the warning IDENTIFIER IN EXPORT, BUT NO DECLARATION on the line of the
-         * ENDMODULE, one for each name in the order they were exported (probes EXQ01-EXQ05,
-         * tutorial T1403). Not measured: the order against the other messages given here. */
-        const planc_result *res = p->res;
-        size_t k;
-        for (k = 0; k < res->nexports; k++)
-        {
-            char buf[160];
-            if (res->exports[k].module != sym_index || find_in(p->sc->syms, res->exports[k].key))
-            {
-                continue;
-            }
-            snprintf(buf, sizeof buf, "%s \"%s\"",
-                     planc_message_head_str(PLANC_D_EXPORT_NOT_DECLARED), res->exports[k].key);
-            diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_EXPORT_NOT_DECLARED, buf);
-        }
+        exports_not_declared(p, sym_index);
     }
     pop_scope(p);
     if (p->module_broken && is_kw(p, PLANC_KW_ENDMODULE))
