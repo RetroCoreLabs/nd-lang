@@ -11,8 +11,10 @@
  *      what the same source printed when the REAL PLANC-500 compiler and the REAL ND
  *      Linker built it (tools/oracle/planc500-oracle.sh).
  *
- * The domain is not compared byte for byte with the real one: our compiler's code is not
- * the real compiler's code. What must be the same is what the program does.
+ * This test compares what the program PRINTS. It is necessary and no longer enough: the
+ * final :DOM must also match the real one byte for byte (PLAN.md, "Requirement: the final
+ * files must match"). That comparison is another test, tests/bytes/domains_nd500.c (and
+ * tests/bytes/bytes_nd500.c for the objects), with its own named open list.
  *
  * What the test needs from outside the repository comes from environment variables:
  *

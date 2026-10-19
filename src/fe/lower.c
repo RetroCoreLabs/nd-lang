@@ -432,7 +432,13 @@ typedef struct
  *   INTEGER1, BYTE                            1
  *   INTEGER RANGE (lo:hi)                     the smallest of 1, 2, 4 that holds the range
  * A range that starts at 0 or above is read with a plain narrow load and used as it is, one
- * with a negative bound is widened by sign (CP 4.4, probe GEN31). */
+ * with a negative bound is widened by sign (CP 4.4, probe GEN31).
+ * REAL and REAL8 are not here ON PURPOSE: everything with REAL is refused on every
+ * target, as "this kind of data-element". The real PLANC-500 G under nd500x makes wrong
+ * REAL constants (1.5 and 2.5 give the same bytes, 1.0 =: r stores zero; probes LEX46,
+ * GEN01), so there is no oracle to check ours against (BUGS.md B3). REAL literals are
+ * kept as text by the front end; no back end converts them. Do not add a case that
+ * routes them through a host double: the ND real formats are not the host's. */
 static int scalar_of(const lowerer *lw, const fe_type *t, scalar *s)
 {
     /* the sizes of the machine compiled for: the row of the table in layout.inc. A size
@@ -850,9 +856,17 @@ static rinfo *rinfo_of(lowerer *lw, const fe_sym *y)
 
 /* ---- the layout of a routine heading ------------------------------------------------- */
 
-/* Lays out parameters and value slot from `at` on (CP 2.3). Measured in probe BE03: the
- * value slot has the size of the in-value type, or of the out-value type if there is no
- * in-value; INTEGER2 and INTEGER1 values travel in the low part of the same register. */
+/* Lays out parameters and value slot from `at` on (CP 2.3).
+ *
+ * The value slot: ONE slot serves the in-value and the out-value, and it has the size of
+ * the WIDER of the two types. Measured (docs/measurements/backend-2026-10-11.md 1.1):
+ * probe BE03, "ROUTINE INTEGER2,INTEGER2" has a one-byte local straight after at B.26B,
+ * so the slot is two bytes; probe BE15, "INTEGER1 in, INTEGER out" stores the in-value
+ * at B.24B and has its first local at B.30B, so the slot is four. INTEGER2 and INTEGER1
+ * values travel in the low part of the same register (BY1, H1).
+ * Not measured: a two-byte type beside a one-byte type. The rule above is used for it.
+ * Callers and the routine itself must agree on this layout, and so must the real library:
+ * do not change it without a probe. */
 static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at, signature *sig)
 {
     int i;
@@ -1129,7 +1143,11 @@ static ir_expr *fit(lowerer *lw, ir_expr *e, int size)
  * probe BE05: "b1 + 200" with an INTEGER1 is a byte add of the byte 310B (and gives 44
  * for b1 = 100), "b1 + 1000" widens b1 to a halfword first; probe BE06: "v1 > 40000" with
  * a two-byte range is H COMP2 v1,116100B. So a constant counts as fitting a size when it
- * can be written in it with or without sign. */
+ * can be written in it with or without sign.
+ * docs/measurements/backend-2026-10-11.md 1.2. The two ranges are used for every operand,
+ * whatever its type. Not measured: a constant above 32767 beside an INTEGER2 (ours puts
+ * it in a halfword). divide() and shift() use this function too, so a change here changes
+ * which divide and which shift a line gets (1.23, 1.24). */
 static int const_size(int32_t v)
 {
     if (v >= -128 && v <= 255)
@@ -1617,6 +1635,14 @@ static int is_wide_range(const fe_type *t)
  *    The result is used as the wide register without a conversion - it counts as never
  *    negative - when every operand that is not a constant is never negative (BE36,
  *    BE38: "W3 =: w" straight after "H3 / H2"); otherwise it is widened by sign.
+ *
+ * DO NOT SIMPLIFY THIS FUNCTION. Two results differ from what the manual gives and are
+ * what PLANC-500 G does: 40000 / 200 with a (0:65535) and a (0:255) operand is 65409,
+ * and 200 / -3 with a (0:255) operand is 18. Decided by the rule "a measurement
+ * overrules the manual".
+ * Refused, not measured: a divisor of the type of rule 1 that is neither a data-element,
+ * a call nor the result of an operator (the value of a store, CONVERT). x / 0 is left to
+ * the machine: no trap is enabled (docs/measurements/nd500-traps-2026-10-11.md).
  */
 static ir_expr *divide(lowerer *lw, const fe_node *at, ir_expr_kind kind, ir_expr *a, ir_expr *b,
                        const fe_node *bn)
@@ -3580,6 +3606,9 @@ static ir_expr *lower_call_to(lowerer *lw, const fe_node *n, const fe_type *rt,
             int wide_ok = lw->res->opt.data_layout == 100 && a->mode == IRA_WRITE && a->size == 2 &&
                           a->e && a->e->size == 4 &&
                           (a->e->kind == IRX_VAR || a->e->kind == IRX_LOCAL);
+            /* Refused: a WRITE parameter of another size than the parameter. Not measured
+             * (backend-2026-10-11.md section 5): how the real compiler copies a slot back
+             * into a place of another size. */
             if (a->e &&
                 ((a->e->size != a->size && !wide_ok) ||
                  (a->e->kind != IRX_VAR && a->e->kind != IRX_LOCAL && a->e->kind != IRX_ELEM &&
@@ -3732,6 +3761,11 @@ static int set_image(const fe_node *list, uint32_t bits, uint8_t *image)
         {
             return 0;
         }
+        /* A member the set has no bit for is refused here. The real compiler takes
+         * "(41)" for a set of (0:40) and "s3 (1, 7)" for (0:3) with no message, and
+         * warns SET MEMBER OVERLAP only below 0 or above 255 (probes DCL57, DCL38;
+         * docs/measurements/types-2026-10-12.md section 2). Which bits it then writes
+         * was not measured, so no image is made up for it. */
         if (lo < 0 || hi >= (int32_t)bits)
         {
             return 0;
@@ -4317,7 +4351,12 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
          * T4): PLANC-500 G does nothing to the value - "w FORCE colour =: c" is
          * W MOVE w,c (tests/oracle/be SU01 line 26). A CONSTANT forced to an enumeration
          * gets the warning ILLEGAL DATA-ELEMENT TO BE CONVERTED there and stays refused
-         * here; CONVERT to an enumeration and the ND-100 were not measured. */
+         * here; CONVERT to an enumeration and the ND-100 were not measured.
+         * Refused, because the CODE was not measured: CONVERT to or from BOOLEAN and
+         * REAL (backend-2026-10-11.md 1.15). The real compiler takes "i CONVERT BOOLEAN",
+         * "f CONVERT INTEGER" and "c CONVERT INTEGER" with no message (probe TYP12,
+         * types-2026-10-12.md section 5); what it emits for them was not read from a
+         * listing. BIT_SIZE and BIT_POSITION: the same. */
         if (!scalar_of(lw, to, &ts) || ts.is_bool || a->is_bool ||
             (ts.is_enum &&
              (key[0] != 'F' || a->kind == IRX_CONST || lw->res->opt.data_layout == 100)))
@@ -6261,8 +6300,15 @@ static void lower_for(lowerer *lw, const fe_node *n)
 }
 
 /* CASE selector INCASE values group ... [ELSE group] ENDCASE (S-014..S-020). The real
- * compiler jumps through a table (CP 6.3); here the selector is compared with the values
- * of each group in turn, which picks the same group. */
+ * compiler jumps through a table (CP 6.3): BY1 := highest value, W COMP2 x,W1,
+ * IF > GO else-group, W2 := x, JUMPG table(W2). Here the selector is compared with the
+ * values of each group in turn. For a selector from 0 up that picks the same group. For a
+ * NEGATIVE selector it does not do the same: the real code uses the value as an index in
+ * front of its table, ours takes the ELSE group
+ * (docs/measurements/backend-2026-10-11.md 1.10). The front end has warned OUT OF RANGE
+ * for such a CASE (docs/measurements/types-2026-10-12.md section 2).
+ * Limit: the bytes are not the real compiler's for any CASE; the jump table is owed to
+ * "the final files must match" (PLAN.md). CASE on a BOOLEAN is refused: not measured. */
 static void lower_case(lowerer *lw, const fe_node *n)
 {
     int end = new_label(lw);
@@ -6799,6 +6845,9 @@ static void lower_local(lowerer *lw, const fe_node *d)
         refuse(lw, d, "this kind of data-element declared inside a routine");
         return;
     }
+    /* A start value or an equivalence on a data-element inside a routine is refused:
+     * not measured (backend-2026-10-11.md section 5) - when the real compiler stores
+     * the value (at every entry?) was never read from a listing. */
     for (k = (uint32_t)dims.ndims; k < d->nkids; k++)
     {
         if (d->kids[k])
@@ -6834,7 +6883,10 @@ static void lower_local(lowerer *lw, const fe_node *d)
  *     NEW type (lo:hi)         the bounds are put aside, (hi - lo + 1) * element size
  *                              bytes are asked for (#DEMAND), the address for index 0 is
  *                              block - lo * element size, and only then the three words
- *                              are copied into the pointer (CP 7.4 line 21) */
+ *                              are copied into the pointer (CP 7.4 line 21)
+ * Refused, not measured (docs/measurements/backend-2026-10-11.md 1.13): an array pointer
+ * inside a record or behind another pointer, NEW of an array IN an array, pointers to
+ * arrays with two dimensions. */
 static void lower_desc_store(lowerer *lw, const fe_node *st)
 {
     const fe_node *src = st->kids[0];
@@ -7670,6 +7722,14 @@ static void lower_statement(lowerer *lw, const fe_node *n)
         emit_jump(lw, l->label, n);
         return;
     }
+    /* Refused in RETURN, ERRETURN and ON below, each because it was not measured
+     * (backend-2026-10-11.md section 5; CP 13): RETURN inside the body of a FOR over a
+     * list or inside ON ... ENDON (both are local subroutines: a return address would
+     * be left behind); ERRETURN in the main program, in a routine inside a routine or
+     * in a FOR-list body; ON with more than one condition, or with RANGEERROR,
+     * POINTERERROR, STACKERROR (the manual says the last two are not implemented by
+     * ND, RM 6.8); ON inside a routine inside a routine, inside a FOR-list body or
+     * inside another ON. */
     case N_RETURN:
     {
         ir_stmt *s;
@@ -7988,6 +8048,11 @@ static void lower_routine(lowerer *lw, rinfo *ri)
                 }
             }
         }
+        /* The real compiler says INISTACK INVOCATION MISSING twice - on the line of
+         * PROGRAM and on the line of the first statement - then MISPLACED STATEMENT
+         * "ENDMODULE", and prints no summary line (docs/tutorial/new-findings.md B.3,
+         * program ch01/T0104). The front end does not give those messages yet; this
+         * refusal is ours and is what the user sees. */
         if (out->is_main && !out->stack && !lw->failed)
         {
             refuse(lw, r, "a main program without INISTACK");
@@ -8002,6 +8067,10 @@ static void lower_routine(lowerer *lw, rinfo *ri)
         int saved_depth = lw->sub_depth;
         uint32_t saved_leave = lw->leave_slot; /* of the routine around it, if there is one */
         ir_stmt *s;
+        /* Refused, not measured (backend-2026-10-11.md 1.18 and section 5; CP 13): a
+         * routine inside a routine that has INISTACK of its own (probe BE28 has none;
+         * what stands after a call there, and where the return address slot lies on the
+         * new stack, is not known). */
         if (lw->routine->stack && !lw->routine->is_main)
         {
             refuse(lw, r,
@@ -8770,6 +8839,13 @@ static void collect_routines(lowerer *lw, const fe_node *n, int depth)
  * instruction (checked: labels B, R1, W1 are plain symbols). The only names of ours in
  * upper case are the jump targets Ln and Mn of the ND-500 back end: such a name cannot be
  * exported or imported yet. */
+/* Found later, and it limits the sentence above: nd500-as does NOT keep every name in
+ * capitals apart from its own words. A name that starts with a capital L, is neither
+ * defined nor declared .globl in the file and has + or - beside it ends the assembler with
+ * a segmentation fault (BUGS.md C3; docs/measurements/backend-2026-10-11.md section 4).
+ * The emitter declares every imported name with .globl for that reason (emit_unit in
+ * src/be-nd500/emit.c). Which other capital names the assembler treats in a way of its
+ * own is not known. */
 static void check_link_name(lowerer *lw, const fe_node *at, const char *name)
 {
     const char *p = name + 1;
@@ -8804,6 +8880,12 @@ static ir_unit *lower_module(planc_result *res, const fe_node *module, int *fail
     lw->unit->module = res->tokens[module->tok + 1].text;
 
     /* EXPORT name { , name } (M-014): the names, as written */
+    /* Refused here, each because nothing was measured for it (CP 13;
+     * docs/measurements/backend-2026-10-11.md 1.11): EXPORT with ALIAS (which name the
+     * real compiler writes into the DEF group), IMPORT (SYSTEM) and IMPORT (COMMON)
+     * (common blocks: BUGS.md N3 on the linker side), and a module inside a module.
+     * Each needs one probe with the real compiler's NRF read with nrfdump before it is
+     * built. */
     for (i = 0; i < module->nkids; i++)
     {
         if (module->kids[i]->kind == N_EXPORT)

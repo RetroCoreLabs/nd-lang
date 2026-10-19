@@ -16,6 +16,11 @@
  *   3. the real BRF-LINKER, with the real PLANC-1BANK library, under nd100x, loads our
  *      object AND the real compiler's object (as R<NAME>) in the same session, and both
  *      programs are run (tools/oracle/planc100-oracle.sh; one boot for all probes).
+ *      The script reads the compiler's banner (kept in compiler.txt, for example "ND-100
+ *      PLANC COMPILER - APRIL 18, 1985   VERSION F") and fails the source when it is not
+ *      an ND-100 PLANC COMPILER: a pack may hold either compiler, both or another version
+ *      (script comment), and a golden file from the wrong one would look right. This
+ *      test relies on the script for that check and has none of its own.
  *   4. OUTPUT: what our program printed against tests/oracle100/NAME.out.
  *   5. PROG LEVEL: the :PROG made from our object against the :PROG made from the real
  *      object, byte for byte over the 512 bytes of the header and every word of the
