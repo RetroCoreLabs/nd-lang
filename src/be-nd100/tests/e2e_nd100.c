@@ -362,6 +362,10 @@ static const char *const must[] = {
      * also as a parameter (TM2, TM3, TM11 to TM19; D19) */
     "MR1+MR2", "TM2", "TM3", "TM11", "TM12", "TM13", "TM14", "TM15", "TM16", "TM17", "TM18",
     "TM19",
+    /* E13 (docs/measurements/e12-front-end-refusals-nd100-2026-10-19.md section 4): loops whose
+     * body stores a pair or a word through X beside the control variable, and T behind the end
+     * of a loop (D38 edge (d)) */
+    "EQ01", "EQ02", "EQ03", "EQ04", "EQ05", "EQ06", "EQ07", "EQ08", "EQ09", "EQ10", "EQ11", "EQ12",
     // clang-format on
     /* the room cache test: its source imports the cache of CHAT, so the real BRF-LINKER
      * loads it with CHAT, CHATARR and CHATLIB and the same libraries (no build file of
@@ -532,6 +536,12 @@ static const char *const open_object[] = {"RC03", "KGJ", "ELA"};
 // clang-format off
 static const char *const object_only[] = {
     "CHATLIB", "CHATARR", "CHATKT", "CHATVT",
+    /* E13, D38 (a) and (b) (genp16.py): a third jump to one label whose oldest word is out of
+     * reach (EP00 to EP19), and the far jump back of a handler call with comparisons with 0 in
+     * between (EM00 to EM11) */
+    "EP00", "EP01", "EP02", "EP03", "EP04", "EP05", "EP06", "EP07", "EP08", "EP09", "EP10", "EP11",
+    "EP12", "EP13", "EP14", "EP15", "EP16", "EP17", "EP18", "EP19", "EM00", "EM01", "EM02", "EM03",
+    "EM04", "EM05", "EM06", "EM07", "EM08", "EM09", "EM10", "EM11",
     /* the rest of the NOT, ABS, SHIFT and ** probes (see `must`): every constant count of a
      * 16-bit and of a 32-bit shift (XD, XJ), counts that are worked out, NOT, ABS and **
      * with every kind of operand, as arguments, in conditions and as out-values */
