@@ -1194,8 +1194,18 @@ static ir_expr *once(lowerer *lw, ir_expr *e, int size, const fe_node *at);
 static ir_expr *once_copy(lowerer *lw, ir_expr *e, int size, const fe_node *at);
 static ir_expr *copy_expr(lowerer *lw, const ir_expr *e);
 static void emit_store(lowerer *lw, ir_expr *value, const ir_expr *place, const fe_node *at);
-static void emit_jump_rel(lowerer *lw, ir_stmt_kind kind, const ir_expr *a, ir_cmp cmp,
-                          const ir_expr *b, int no_sign, int label, const fe_node *at);
+/* Where and how a relation jump goes: the comparison, whether it is unsigned, the target
+   label and the source node. */
+typedef struct
+{
+    ir_cmp cmp;
+    int no_sign;
+    int label;
+    const fe_node *at;
+} jump_rel;
+
+static void emit_jump_rel(lowerer *lw, ir_stmt_kind kind, const ir_expr *a, const ir_expr *b,
+                          const jump_rel *j);
 static const fe_type *set_type_of(const fe_node *n);
 static ir_expr *set_relation(lowerer *lw, const fe_node *n);
 static ir_expr *desc_word(lowerer *lw, const ir_expr *desc, int k);
@@ -5804,19 +5814,19 @@ static void emit_for_value(lowerer *lw, ir_expr *value, const ir_expr *place, co
     emit(lw, IRS_EVAL, at)->e = st;
 }
 
-static void emit_jump_rel(lowerer *lw, ir_stmt_kind kind, const ir_expr *a, ir_cmp cmp,
-                          const ir_expr *b, int no_sign, int label, const fe_node *at)
+static void emit_jump_rel(lowerer *lw, ir_stmt_kind kind, const ir_expr *a, const ir_expr *b,
+                          const jump_rel *j)
 {
     ir_expr *r = new_expr(lw, IRX_REL, bool_size(lw));
     ir_stmt *s;
-    r->cmp = cmp;
-    r->no_sign = (uint8_t)no_sign;
+    r->cmp = j->cmp;
+    r->no_sign = (uint8_t)j->no_sign;
     r->a = copy_expr(lw, a);
     r->b = copy_expr(lw, b);
     r->is_bool = 1;
-    s = emit(lw, kind, at);
+    s = emit(lw, kind, j->at);
     s->e = r;
-    s->label = label;
+    s->label = j->label;
 }
 
 /*
@@ -6280,20 +6290,21 @@ static void for_first_test(lowerer *lw, for_state *fs)
             w->a = a;
             a = w;
         }
-        emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_LT : IRC_GT, b, 0, fs->after, n);
+        emit_jump_rel(lw, IRS_JUMP_IF, a, b,
+                      &(jump_rel){reverse ? IRC_LT : IRC_GT, 0, fs->after, n});
     }
     else if ((!fs->both_const || fs->lo_c > fs->hi_c) && fs->mode == FOR_OTHER_SIZE)
     {
         ir_expr *a = copy_expr(lw, var);
         ir_expr *b = copy_expr(lw, fs->limit);
         unify(lw, &a, &b);
-        emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_LT : IRC_GT, b, fs->cmp_nosign, fs->after,
-                      n);
+        emit_jump_rel(lw, IRS_JUMP_IF, a, b,
+                      &(jump_rel){reverse ? IRC_LT : IRC_GT, fs->cmp_nosign, fs->after, n});
     }
     else if (!fs->both_const || fs->lo_c > fs->hi_c)
     {
-        emit_jump_rel(lw, IRS_JUMP_IF, var, reverse ? IRC_LT : IRC_GT, fs->limit,
-                      fs->mode == FOR_ENUM, fs->after, n);
+        emit_jump_rel(lw, IRS_JUMP_IF, var, fs->limit,
+                      &(jump_rel){reverse ? IRC_LT : IRC_GT, fs->mode == FOR_ENUM, fs->after, n});
     }
 }
 
@@ -6346,8 +6357,8 @@ static void for_end_enum_bits(lowerer *lw, for_state *fs)
     /* IN REVERSE the compare is without sign too, for every limit (card R3, PKU24:
      * "REVERSE red:blue" 131B W2 GETBF; W TEST W2; IF >>= GO, "REVERSE c2:black" 263B
      * W2 GETBF; W2 COMP c2; IF >>= GO; PKU18 "REVERSE green:blue") */
-    emit_jump_rel(lw, IRS_JUMP_IF, copy_expr(lw, var), reverse ? IRC_GE : IRC_LE,
-                  copy_expr(lw, fs->limit), 1, fs->top, n);
+    emit_jump_rel(lw, IRS_JUMP_IF, copy_expr(lw, var), copy_expr(lw, fs->limit),
+                  &(jump_rel){reverse ? IRC_GE : IRC_LE, 1, fs->top, n});
 }
 
 /* End of a round: counted in place, then compared. */
@@ -6372,8 +6383,9 @@ static void for_end_in_place(lowerer *lw, for_state *fs)
      * FR04 line 12, "REVERSE green:pink", W COMP2 c,1B; IF >>= GO; line 14, "REVERSE
      * c2:blue", W COMP2 c,c2; IF >>= GO; line 16, "REVERSE red:blue", W TEST c;
      * IF >>= GO - the last one never ends by itself) */
-    emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_GE : IRC_LE, b,
-                  fs->mode == FOR_ENUM || fs->cmp_nosign, fs->top, n);
+    emit_jump_rel(
+        lw, IRS_JUMP_IF, a, b,
+        &(jump_rel){reverse ? IRC_GE : IRC_LE, fs->mode == FOR_ENUM || fs->cmp_nosign, fs->top, n});
 }
 
 /* End of a round: a narrow variable with a sign, widened, added to and stored back. */
@@ -6398,7 +6410,8 @@ static void for_end_widened(lowerer *lw, for_state *fs)
     }
     emit_store(lw, sum, var, n);
     unify(lw, &a, &b);
-    emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_GE : IRC_LE, b, fs->cmp_nosign, fs->top, n);
+    emit_jump_rel(lw, IRS_JUMP_IF, a, b,
+                  &(jump_rel){reverse ? IRC_GE : IRC_LE, fs->cmp_nosign, fs->top, n});
 }
 
 /* End of a round: a variable of one or two bytes that is never negative. */
@@ -6437,8 +6450,8 @@ static void for_end_nonneg(lowerer *lw, for_state *fs)
         w->a = a;
         a = w;
     }
-    emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_GE : IRC_LE,
-                  fit(lw, copy_expr(lw, fs->limit), fs->cmp_size), 0, fs->top, n);
+    emit_jump_rel(lw, IRS_JUMP_IF, a, fit(lw, copy_expr(lw, fs->limit), fs->cmp_size),
+                  &(jump_rel){reverse ? IRC_GE : IRC_LE, 0, fs->top, n});
 }
 
 /* One range "lo : hi" of a FOR: the control variable runs from lo up to hi, or with
@@ -6610,11 +6623,11 @@ static void for_linked_list(lowerer *lw, const fe_node *n, ir_expr *var, int rev
              * fetched with ONE MOVE through R, W MOVE R.4B,cur (probes BE19, BE41) */
         next->shape = 1;
         emit_store(lw, head, var, n);
-        emit_jump_rel(lw, IRS_JUMP_IF, var, IRC_EQ, new_const(lw, 0), 0, past, n);
+        emit_jump_rel(lw, IRS_JUMP_IF, var, new_const(lw, 0), &(jump_rel){IRC_EQ, 0, past, n});
         emit_label(lw, top, n);
         lower_block(lw, body);
         emit_store(lw, next, var, n);
-        emit_jump_rel(lw, IRS_JUMP_IF, var, IRC_NE, new_const(lw, 0), 0, top, n);
+        emit_jump_rel(lw, IRS_JUMP_IF, var, new_const(lw, 0), &(jump_rel){IRC_NE, 0, top, n});
         emit_label(lw, past, n);
     }
 }
@@ -6690,7 +6703,7 @@ static int for_pointer_array(lowerer *lw, const fe_node *n, ir_expr *var, int re
         made = emit(lw, IRS_EVAL, n);
         made->e = st;
         note_hidden(lw, IRH_FOR_LIMIT, (uint32_t)word->value, 4, made);
-        emit_jump_rel(lw, IRS_JUMP_IF, var, IRC_GT, word, 1, past, n);
+        emit_jump_rel(lw, IRS_JUMP_IF, var, word, &(jump_rel){IRC_GT, 1, past, n});
         emit_label(lw, top, n);
         lower_block(lw, body);
         sum = new_expr(lw, IRX_ADD, 4);
@@ -6700,7 +6713,8 @@ static int for_pointer_array(lowerer *lw, const fe_node *n, ir_expr *var, int re
         step->a = sum;
         step->b = copy_expr(lw, var);
         emit(lw, IRS_EVAL, n)->e = step;
-        emit_jump_rel(lw, IRS_JUMP_IF, copy_expr(lw, var), IRC_LE, copy_expr(lw, word), 1, top, n);
+        emit_jump_rel(lw, IRS_JUMP_IF, copy_expr(lw, var), copy_expr(lw, word),
+                      &(jump_rel){IRC_LE, 1, top, n});
         emit_label(lw, past, n);
     }
     return 0;
@@ -7203,15 +7217,16 @@ static int case_compares(lowerer *lw, const fe_node *n, ir_expr *sel, const case
                 const_int(v->kids[1], &hi))
             {
                 int skip = new_label(lw);
-                emit_jump_rel(lw, IRS_JUMP_IF, sel, IRC_LT, new_const(lw, lo), is_enum, skip, arm);
-                emit_jump_rel(lw, IRS_JUMP_IF, sel, IRC_LE, new_const(lw, hi), is_enum,
-                              arm_label[i], arm);
+                emit_jump_rel(lw, IRS_JUMP_IF, sel, new_const(lw, lo),
+                              &(jump_rel){IRC_LT, is_enum, skip, arm});
+                emit_jump_rel(lw, IRS_JUMP_IF, sel, new_const(lw, hi),
+                              &(jump_rel){IRC_LE, is_enum, arm_label[i], arm});
                 emit_label(lw, skip, arm);
             }
             else if (const_int(v, &lo))
             {
-                emit_jump_rel(lw, IRS_JUMP_IF, sel, IRC_EQ, new_const(lw, lo), is_enum,
-                              arm_label[i], arm);
+                emit_jump_rel(lw, IRS_JUMP_IF, sel, new_const(lw, lo),
+                              &(jump_rel){IRC_EQ, is_enum, arm_label[i], arm});
             }
             else
             {
