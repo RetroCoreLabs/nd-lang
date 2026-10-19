@@ -572,6 +572,23 @@ static const program programs[] = {
     P("real/RO02"),
     P("real/RO03"),
     P("real/RO04"),
+    /* REAL8: the D registers, arithmetic, relations, CONVERT, parameters, arrays, OUTPUT, **,
+     * ++ and --, literals beside a REAL8; the printed values are the real ones (BUGS.md B3,
+     * REAL8). R8X03 to R8X05 read their input from the oracle and are in bytes_nd500 only. */
+    P("real/R8L12"),
+    P("real/R8L13"),
+    P("real/R8P01"),
+    P("real/R8P02"),
+    P("real/R8P03"),
+    P("real/R8P04"),
+    P("real/R8P05"),
+    P("real/R8A01"),
+    P("real/R8A02"),
+    P("real/R8A03"),
+    P("real/R8X01"),
+    P("real/R8X02"),
+    P("real/RD01"),
+    P("real/RD64"),
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */
     P("dcl/RS04"),
     /* an expression that stores nothing is worked out and dropped (probe NS01, T0309) */

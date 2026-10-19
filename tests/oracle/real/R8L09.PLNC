@@ -1,0 +1,22 @@
+MODULE r8l09
+INTEGER ARRAY : stack(0:300)
+REAL8 : r, s, t
+BOOLEAN : f
+INTEGER : n
+ROUTINE VOID,INTEGER (INTEGER) : fi(p)
+  p + 1 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+r * (fi(n) CONVERT REAL8) + s =: t
+(fi(n) CONVERT REAL8) * r =: t
+(n + 1) CONVERT REAL8 =: t
+r CONVERT INTEGER + n =: n
+(r + s) CONVERT INTEGER =: n
+fi(r CONVERT INTEGER) =: n
+IF r < s AND s < t THEN 1 =: n ENDIF
+IF r + s < t * r THEN 2 =: n ENDIF
+(r < s) OR (s > t) =: f
+r + s > t =: f
+ENDROUTINE
+ENDMODULE

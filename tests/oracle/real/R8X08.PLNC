@@ -1,0 +1,23 @@
+MODULE r8x08
+% :=: where a register holds the left value (INTEGER twin of RX06) and where none does (after
+% a call), for INTEGER and REAL8. Objects only.
+INTEGER ARRAY : stack(0:300)
+REAL8 : a, b, c
+INTEGER : i, j, k, n
+PROGRAM : main
+INISTACK stack
+n CONVERT REAL8 =: a
+a =: b
+a :=: b
+n =: i
+i =: j
+i :=: j
+OUTPUT(1,'I4',n)
+a :=: c
+i :=: k
+n CONVERT REAL8 =: c
+b :=: c
+OUTPUT(1,'I4',n)
+a :=: b =: c
+ENDROUTINE
+ENDMODULE

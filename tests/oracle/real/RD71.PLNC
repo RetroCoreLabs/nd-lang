@@ -1,0 +1,16 @@
+MODULE rd71
+% a named REAL constant beside a REAL8 (not a literal: it is converted, F DCONV)
+INTEGER ARRAY : stack(0:300)
+CONSTANT pi = 3.14159, two = 2.0, half = 0.5, neg = -1.5, big = 100000.0
+REAL8 : d, e
+BOOLEAN : f
+PROGRAM : main
+INISTACK stack
+d * pi =: e
+d + two =: e
+e - big =: d
+d >= half =: f
+pi * d =: e
+neg - d =: e
+ENDROUTINE
+ENDMODULE

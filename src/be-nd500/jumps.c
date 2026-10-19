@@ -520,7 +520,7 @@ static int operand_length(span op, char cls)
 typedef struct
 {
     const char *name;
-    uint8_t len[5]; /* BI, BY, H, W, F (F: 32-bit REAL, BUGS.md B3) */
+    uint8_t len[6]; /* BI, BY, H, W, F, D (F: 32-bit REAL, D: REAL8, BUGS.md B3) */
     const char *ops;
 } form;
 
@@ -533,17 +533,17 @@ typedef struct
 /* "TY mnemonic operands": by, h, w, bi */
 // clang-format off
 static const form typed_forms[] = {
-    { "stz",   { 2, 1, 1, 1, 1 }, "D" },
+    { "stz",   { 2, 1, 1, 1, 1, 1 }, "D" },
     { "set1",  { 2, 2, 2, 1 }, "D" },
-    { "move",  { 2, 1, 2, 1, 1 }, "TD" },
-    { "comp2", { 2, 1, 2, 1, 1 }, "TT" },
+    { "move",  { 2, 1, 2, 1, 1, 1 }, "TD" },
+    { "comp2", { 2, 1, 2, 1, 1, 1 }, "TT" },
     { "test",  { 1, 1, 1, 1 }, "T" },
-    { "incr",  { 0, 2, 1, 1, 1 }, "D" },
-    { "decr",  { 0, 2, 2, 1, 2 }, "D" },
-    { "add2",  { 0, 2, 2, 1, 2 }, "DT" },
-    { "sub2",  { 0, 2, 2, 1, 2 }, "DT" },
-    { "mul2",  { 0, 2, 2, 2, 2 }, "DT" },
-    { "div2",  { 0, 2, 2, 2, 2 }, "DT" },
+    { "incr",  { 0, 2, 1, 1, 1, 2 }, "D" },
+    { "decr",  { 0, 2, 2, 1, 2, 2 }, "D" },
+    { "add2",  { 0, 2, 2, 1, 2, 2 }, "DT" },
+    { "sub2",  { 0, 2, 2, 1, 2, 2 }, "DT" },
+    { "mul2",  { 0, 2, 2, 2, 2, 2 }, "DT" },
+    { "div2",  { 0, 2, 2, 2, 2, 2 }, "DT" },
     { "add3",  { 0, 2, 2, 2 }, "TTD" },
     { "sub3",  { 0, 2, 2, 2 }, "TTD" },
     { "mul3",  { 0, 2, 2, 2 }, "TTD" },
@@ -551,12 +551,14 @@ static const form typed_forms[] = {
     { "swap",  { 2, 2, 2, 1, 2 }, "DD" },
     { "sha",   { 0, 2, 2, 2 }, "DB" },
     { "shl",   { 0, 2, 2, 2 }, "DB" },
-    { "wconv", { 2, 2, 2, 0, 2 }, "TD" },
+    { "wconv", { 2, 2, 2, 0, 2, 2 }, "TD" },
     { "fconv", { 0, 2, 2, 2, 0 }, "TD" },   /* BY, H, W FCONV int,Fn: assembled 2026-10-19 (BUGS.md B3) */
-    { "byconv", { 0, 0, 0, 0, 2 }, "TD" },  /* F BYCONV Fn,BYn: assembled for F only, 2026-10-19 */
+    { "dconv", { 0, 2, 2, 2, 2, 0 }, "TD" },  /* BY, H, W DCONV int,Dn and F DCONV Fn,Dn: assembled 2026-10-19 (BUGS.md B3, REAL8) */
+    { "fconr", { 0, 0, 0, 0, 0, 2 }, "TD" },  /* D FCONR Dn,Fn: assembled 2026-10-19 */
+    { "byconv", { 0, 0, 0, 0, 2, 2 }, "TD" },  /* F BYCONV Fn,BYn, D BYCONV Dn,BYn: assembled 2026-10-19 */
     { "biconv", { 0, 0, 0, 2 }, "TD" },     /* W BICONV word,bit(Wn): FD 53 (ND5 9301);
                                                assembled for W only, 2026-10-13 */
-    { "hconv", { 2, 2, 0, 2, 2 }, "TD" },
+    { "hconv", { 2, 2, 0, 2, 2, 2 }, "TD" },
     { "bmove", { 0, 2, 2, 2 }, "TDW" },
     { "smove", { 2, 2, 2, 2 }, "TT" },
     { "scopa", { 2, 2, 2, 2 }, "TTT" },     /* BY SCOPA d1,d2,fill: the listing of the
@@ -575,18 +577,18 @@ static const form typed_forms[] = {
 /* "TYn mnemonic operands": by1..by4, h1..h4, w1..w4, bi1..bi4 */
 // clang-format off
 static const form register_forms[] = {
-    { ":=",    { 2, 1, 1, 1, 1 }, "T" },
-    { "=:",    { 2, 1, 2, 1, 1 }, "D" },
-    { "+",     { 0, 2, 2, 1, 1 }, "T" },
-    { "-",     { 0, 2, 2, 1, 1 }, "T" },
-    { "*",     { 0, 2, 2, 1, 1 }, "T" },
-    { "/",     { 0, 2, 2, 1, 1 }, "T" },
+    { ":=",    { 2, 1, 1, 1, 1, 1 }, "T" },
+    { "=:",    { 2, 1, 2, 1, 1, 1 }, "D" },
+    { "+",     { 0, 2, 2, 1, 1, 1 }, "T" },
+    { "-",     { 0, 2, 2, 1, 1, 1 }, "T" },
+    { "*",     { 0, 2, 2, 1, 1, 1 }, "T" },
+    { "/",     { 0, 2, 2, 1, 1, 1 }, "T" },
     { "and",   { 2, 2, 2, 1 }, "T" },
     { "or",    { 2, 2, 2, 1 }, "T" },
     { "xor",   { 2, 2, 2, 1 }, "T" },
-    { "comp",  { 2, 1, 2, 1, 1 }, "T" },
-    { "neg",   { 0, 2, 2, 1, 1 }, "" },
-    { "abs",   { 0, 2, 2, 2, 2 }, "" },
+    { "comp",  { 2, 1, 2, 1, 1, 1 }, "T" },
+    { "neg",   { 0, 2, 2, 1, 1, 1 }, "" },
+    { "abs",   { 0, 2, 2, 2, 2, 2 }, "" },
     { "inv",   { 2, 2, 2, 1 }, "" },
     { "clr",   { 1, 1, 1, 1 }, "" },
     { "laddr", { 2, 2, 2, 2 }, "D" },
@@ -595,7 +597,7 @@ static const form register_forms[] = {
     { "div4",  { 0, 2, 2, 2 }, "TTD" },
     { "mul4",  { 0, 2, 2, 2 }, "TTD" },
     { "ixi",   { 0, 2, 2, 2 }, "TT" },
-    { "axi",   { 0, 0, 0, 0, 2 }, "TW" },     /* Fn AXI Fm,exponent: measured on the real listing of tests/oracle/real RX01 (opcode 2 bytes), 2026-10-19 */
+    { "axi",   { 0, 0, 0, 0, 2, 2 }, "TW" },     /* Fn AXI Fm,exponent: measured on the real listing of tests/oracle/real RX01 (opcode 2 bytes), 2026-10-19 */
     { "sfill", { 2, 2, 2, 2 }, "T" },
     { "getbi", { 0, 2, 2, 2 }, "TB" },
     { "putbi", { 0, 2, 2, 2 }, "DB" },
@@ -629,9 +631,9 @@ static const char *const conditions[] = {
 
 static int data_type(span w, int *reg)
 {
-    static const char *const names[] = {"bi", "by", "h", "w", "f"};
+    static const char *const names[] = {"bi", "by", "h", "w", "f", "d"};
     int t;
-    for (t = 0; t < 5; t++)
+    for (t = 0; t < 6; t++)
     {
         size_t n = strlen(names[t]);
         if (w.n == n && memcmp(w.p, names[t], n) == 0)
@@ -670,7 +672,7 @@ static int operands_length(span rest, const char *ops, int t, char more)
 {
     /* F: a constant is allowed since the REAL literals (BUGS.md B3, third slice): a whole
      * number as for W, the float word as $0xHHHHHHHH */
-    static const char type_class[] = {'B', 'B', 'H', 'W', 'W'};
+    static const char type_class[] = {'B', 'B', 'H', 'W', 'W', 'W'}; /* D: the lengths of a W constant too (assembled 2026-10-19: d move $5 1, $100 2, $128 3, $32768 5) */
     span op;
     int total = 0;
     int n;

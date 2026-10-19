@@ -1,0 +1,21 @@
+MODULE rd63
+% ** , ++ , -- on a REAL8; and ABS, negation of a REAL8 in a few shapes
+INTEGER ARRAY : stack(0:300)
+REAL8 : d, e
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+d ** 2 =: e
+d ** n =: e
+d ** 0 =: e
+d ** (n - 1) + e =: e
+e * d ** 2 =: e
+++ d
+-- d
+-- e
+-d =: e
+ABS e =: d
+-(d + e) =: d
+ABS(d * e) =: e
+ENDROUTINE
+ENDMODULE

@@ -337,6 +337,13 @@ static char *generate_text(const ir_unit *unit, const cli_args *c, size_t *assem
         fputs("planc: not compiled yet: REAL on this back end (BUGS.md B3)\n", stderr);
         return NULL;
     }
+    if (unit->uses_real == 2 && c->emit_c)
+    {
+        /* the host back end has the 32-bit REAL (BUGS.md H21); the 64-bit REAL8 and its D
+         * registers are the ND-500 back end only */
+        fputs("planc: not compiled yet: REAL8 on the host back end (BUGS.md B4)\n", stderr);
+        return NULL;
+    }
     if (c->emit_c && c->opt.data_layout == 100)
     {
         fputs("planc: --emit c with --target 100: the host back end has the ND-500 sizes\n",

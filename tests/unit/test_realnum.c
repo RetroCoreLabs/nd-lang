@@ -581,10 +581,46 @@ static void range_ends(void)
     CHECK(!nd_float_whole(0x44000000u, &v));   /* 32768.0 */
 }
 
+/* The whole-number test on the double (REAL8): the integer operand or the 8-byte constant.
+ * Every row is a literal of tests/oracle/real/RL19 and the operand the real compiler wrote
+ * for it (D STZ / D MOVE 3F, 40, FF as an integer; 32768.0 and 100000.0 as the constant CC). */
+static void double_whole_numbers(void)
+{
+    static const struct
+    {
+        const char *text;
+        int whole;
+        int32_t value;
+    } rows[] = {{"0.0", 1, 0},      {"1.0", 1, 1},          {"63.0", 1, 63},
+                {"64.0", 1, 64},    {"255.0", 1, 255},      {"32768.0", 0, 0},
+                {"100000.0", 0, 0}, {"0.5", 0, 0},          {"0.1", 0, 0},
+                {"3.14159", 0, 0},  {"100.0", 1, 100},      {"2147483648.0", 0, 0}};
+    nd_double d;
+    int32_t v = -1;
+    size_t i;
+
+    for (i = 0; i < sizeof rows / sizeof rows[0]; i++)
+    {
+        CHECK(nd_double_from_text(&d, rows[i].text));
+        CHECK(nd_double_whole(&d, &v) == rows[i].whole);
+        if (rows[i].whole)
+        {
+            CHECK(v == rows[i].value);
+        }
+    }
+    CHECK(nd_double_from_text(&d, "100.0"));
+    nd_double_neg(&d); /* -100.0 (RL19: the minus of a literal flips the sign) */
+    CHECK(nd_double_whole(&d, &v) && v == -100);
+    CHECK(nd_double_from_text(&d, "0.0"));
+    nd_double_neg(&d); /* a zero stays zero */
+    CHECK(nd_double_whole(&d, &v) && v == 0);
+}
+
 const ptest_case realnum_cases[] = {
     {"realnum: literal cut to 32 bits equals the real compiler's word", literal_cut_words},
     {"realnum: REAL8 literal equals the real compiler's double", literal_double_words},
     {"realnum: start values equal the real compiler's rounded words", start_value_rounds},
     {"realnum: D MUL2, ADD2, DIV2 equal nd500x", arithmetic_matches_nd500x},
     {"realnum: ends of the range and the whole-number test", range_ends},
+    {"realnum: the whole-number test on a double (REAL8 operand forms)", double_whole_numbers},
     {NULL, NULL}};

@@ -1,0 +1,24 @@
+MODULE rd70
+% named REAL constants: in REAL arithmetic, relations and stores, and stored into a REAL8
+INTEGER ARRAY : stack(0:300)
+CONSTANT pi = 3.14159, two = 2.0, half = 0.5, neg = -1.5, big = 100000.0, zero = 0.0
+REAL : r, area
+REAL8 : d, e
+BOOLEAN : f
+PROGRAM : main
+INISTACK stack
+pi =: r
+pi * r =: area
+r + two =: area
+area * half =: area
+neg + r =: area
+zero =: r
+big =: area
+r < half =: f
+IF area > two THEN OUTPUT(1,'A','Y') ENDIF
+pi =: d
+neg =: e
+zero =: d
+two =: e
+ENDROUTINE
+ENDMODULE

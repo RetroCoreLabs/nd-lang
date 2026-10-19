@@ -1,0 +1,21 @@
+MODULE r8l03
+INTEGER ARRAY : stack(0:300)
+REAL8 : r, s
+BOOLEAN : f
+INTEGER : i
+PROGRAM : main
+INISTACK stack
+r = s =: f
+r >< s =: f
+r < s =: f
+r > s =: f
+r <= s =: f
+r >= s =: f
+IF r < s THEN 1 =: i ENDIF
+IF r >= s THEN 2 =: i ELSE 3 =: i ENDIF
+IF r = s THEN 4 =: i ENDIF
+IF r >< s THEN 5 =: i ENDIF
+IF r > s THEN 6 =: i ENDIF
+IF r <= s THEN 7 =: i ENDIF
+ENDROUTINE
+ENDMODULE

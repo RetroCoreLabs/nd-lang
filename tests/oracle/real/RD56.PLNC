@@ -1,0 +1,20 @@
+$REAL-PRECISION 15
+MODULE rd56
+% $REAL-PRECISION 15: a plain REAL is a REAL8 in code too; REAL PRECISION (6) and REAL8 beside it
+INTEGER ARRAY : stack(0:300)
+REAL : a, b
+REAL PRECISION (6) : c
+REAL8 : d
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+n CONVERT REAL =: a
+a + b =: b
+1.5 =: a
+a * 2.5 =: b
+OUTPUT(1,'F8.3',a) ; OUTPUT(1,'A','$')
+c + c =: c
+1.5 =: c
+a + d =: d
+ENDROUTINE
+ENDMODULE

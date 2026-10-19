@@ -375,6 +375,9 @@ struct fe_sym
     int has_value;    /* SY_CONST: the value is known at compile time */
     int32_t value;
     int is_bool; /* SY_CONST with has_value: TRUE or FALSE */
+    const fe_node *real_def; /* SY_CONST of a REAL: the literal it is defined as (N_REAL, or the
+                                   minus of one); the value is not worked out by the front end
+                                   (BUGS.md B3, probe RD70) */
     /* where a data-element lies (SY_VAR at module level: in the data area of its module;
      * SY_FIELD: in its record). `count` is the number of elements its bounds give, 1 for a
      * data-element without bounds. `placed` is 0 when the size is not known at compile time. */

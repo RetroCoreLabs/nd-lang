@@ -1,0 +1,21 @@
+MODULE rd52
+% REAL PRECISION with a named constant and an expression, in an array, a parameter and a local
+INTEGER ARRAY : stack(0:300)
+CONSTANT n6 = 6, n15 = 15
+REAL PRECISION (n6) : a
+REAL PRECISION (n15) : b
+REAL PRECISION (3+4) : c
+REAL PRECISION (7) ARRAY : va(0:2)
+REAL PRECISION (15) ARRAY : vb(0:2)
+INTEGER : after
+ROUTINE VOID,VOID (REAL PRECISION (6)) : show(x)
+  REAL PRECISION (15) : loc
+  x CONVERT REAL8 =: loc
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+show(a)
+b =: vb(1)
+a =: va(1)
+ENDROUTINE
+ENDMODULE

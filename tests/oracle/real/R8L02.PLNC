@@ -1,0 +1,17 @@
+MODULE r8l02
+INTEGER ARRAY : stack(0:300)
+REAL8 : r, s, t
+PROGRAM : main
+INISTACK stack
+r + s =: t
+r - s =: t
+r * s =: t
+r / s =: t
+-r =: t
+ABS r =: t
+r + s * t =: t
+(r + s) * t =: r
+r + r =: r
+r + s =: r
+ENDROUTINE
+ENDMODULE

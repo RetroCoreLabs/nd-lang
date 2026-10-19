@@ -1,0 +1,21 @@
+MODULE r8x02
+INTEGER ARRAY : stack(0:300)
+REAL8 ARRAY : v(0:2)
+REAL8 : a
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+5 =: n
+n CONVERT REAL8 =: a
+++ a
+OUTPUT(1,'F8.3',a) ; OUTPUT(1,'A','$')
+-- a
+-- a
+OUTPUT(1,'F8.3',a) ; OUTPUT(1,'A','$')
+a =: v(1)
+++ v(1)
+OUTPUT(1,'F8.3',v(1)) ; OUTPUT(1,'A','$')
+-- v(n - 4)
+OUTPUT(1,'F8.3',v(1)) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

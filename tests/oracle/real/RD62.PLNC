@@ -1,0 +1,21 @@
+MODULE rd62
+% REAL beside REAL8: the object the real compiler writes for the mixes it accepts
+INTEGER ARRAY : stack(0:300)
+REAL : r, s
+REAL8 : d, e
+BOOLEAN : f
+PROGRAM : main
+INISTACK stack
+r + d =: e
+d + r =: e
+r =: d
+d =: r
+r < d =: f
+d < r =: f
+d - r =: d
+r * d =: r
+r / d =: d
+IF d > r THEN OUTPUT(1,'A','Y') ENDIF
+r + s * d =: e
+ENDROUTINE
+ENDMODULE

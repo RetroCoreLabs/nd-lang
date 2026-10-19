@@ -1,0 +1,101 @@
+     1          MODULE rd63
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          % ** , ++ , -- on a REAL8; and ABS, negation of a REAL8 in a few shapes
+     3          INTEGER ARRAY : stack(0:300)
+                   3    0B: (REP,4 2264B)
+                   3    0B: . (LDI,1) DATA 0B  
+     4          REAL8 : d, e
+                   4    2264B: (REP,1 10B)
+                   4    2264B: . (LDI,1) DATA 0B  
+                   4    2274B: (REP,1 10B)
+                   4    2274B: . (LDI,1) DATA 0B  
+     5          INTEGER : n
+                   5    2304B: (REP,1 4B)
+                   5    2304B: . (LDI,1) DATA 0B  
+     6          PROGRAM : main
+     7          INISTACK stack
+     8          d ** 2 =: e
+     9          d ** n =: e
+    10          d ** 0 =: e
+    11          d ** (n - 1) + e =: e
+    12          e * d ** 2 =: e
+    13          ++ d
+    14          -- d
+    15          -- e
+    16          -d =: e
+    17          ABS e =: d
+    18          -(d + e) =: d
+    19          ABS(d * e) =: e
+    20          ENDROUTINE
+                  20    2310B: (PMO,0)
+                  20    0B: (MSA,0)
+                  20    0B: (LDI,1) INIT 
+                  20    1B: (ADA,4) #DCLC+37'777775470B,
+                  20    5B: (LDI,1) 
+                  20    6B: (LDI,4) +0B,
+                  20    12B: (LDI,3) 2264B
+                   8    15B: (LDI,3) D1 AXI 
+                   8    20B: (ADA,4) #DCLC+37777777754B,
+                   8    24B: (LDI,1) 2B
+                   8    25B: (LDI,2) D1 =: 
+                   8    27B: (ADA,4) #DCLC+37777777764B
+                   9    33B: (LDI,3) D2 AXI 
+                   9    36B: (ADA,4) #DCLC+37777777754B,
+                   9    42B: (LDI,1) 
+                   9    43B: (ADA,4) #DCLC+37777777774B
+                   9    47B: (LDI,2) D2 =: 
+                   9    51B: (ADA,4) #DCLC+37777777764B
+                  10    55B: (LDI,3) D1 AXI 
+                  10    60B: (ADA,4) #DCLC+37777777754B,
+                  10    64B: (LDI,1) 0B
+                  10    65B: (LDI,2) D1 =: 
+                  10    67B: (ADA,4) #DCLC+37777777764B
+                  11    73B: (LDI,2) W1 := 
+                  11    75B: (ADA,4) #DCLC+37777777774B
+                  11    101B: (LDI,2) W1 - 1B
+                  11    103B: (LDI,3) D2 AXI 
+                  11    106B: (ADA,4) #DCLC+37777777754B,
+                  11    112B: (LDI,1) W1
+                  11    113B: (LDI,2) D1 + D2
+                  11    115B: (LDI,2) D1 =: 
+                  11    117B: (ADA,4) #DCLC+37777777764B
+                  12    123B: (LDI,3) D3 AXI 
+                  12    126B: (ADA,4) #DCLC+37777777754B,
+                  12    132B: (LDI,1) 2B
+                  12    133B: (LDI,2) D3 * D1
+                  12    135B: (LDI,2) D3 =: 
+                  12    137B: (ADA,4) #DCLC+37777777764B
+                  13    143B: (LDI,3) D INCR 
+                  13    146B: (ADA,4) #DCLC+37777777754B
+                  14    152B: (LDI,3) D DECR 
+                  14    155B: (ADA,4) #DCLC+37777777754B
+                  15    161B: (LDI,3) D DECR 
+                  15    164B: (ADA,4) #DCLC+37777777764B
+                  16    170B: (LDI,2) D1 := 
+                  16    172B: (ADA,4) #DCLC+37777777754B
+                  16    176B: (LDI,1) F1 NEG
+                  16    177B: (LDI,2) D1 =: 
+                  16    201B: (ADA,4) #DCLC+37777777764B
+                  17    205B: (LDI,2) F1 ABS
+                  17    207B: (LDI,2) D1 =: 
+                  17    211B: (ADA,4) #DCLC+37777777754B
+                  18    215B: (LDI,2) D1 + 
+                  18    217B: (ADA,4) #DCLC+37777777764B
+                  18    223B: (LDI,1) F1 NEG
+                  18    224B: (LDI,2) D1 =: 
+                  18    226B: (ADA,4) #DCLC+37777777754B
+                  19    232B: (LDI,2) D1 * 
+                  19    234B: (ADA,4) #DCLC+37777777764B
+                  19    240B: (LDI,2) F1 ABS
+                  19    242B: (LDI,2) D1 =: 
+                  19    244B: (ADA,4) #DCLC+37777777764B
+                  20    250B: (LDI,6) CALL 37'0B,0B
+                  20    256B: (DMO,0)
+                  20    2310B: (PMO,0)
+                  20    256B: (FMO,4 #PCLC-250B)
+                  20    6B: (ADI,4) DATA (#DCLC)+24B
+                  20    12B: (DMO,0)
+    21          ENDMODULE
+                  21    2310B: (END,0)
+    22          

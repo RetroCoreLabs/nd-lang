@@ -109,16 +109,23 @@
 #define E_R    3
 #define E_W1   4
 #define E_W4   7
-/* The floating registers F1..F4 are entries 8..11 of the same tables (0800B6F0 and its two
- * companions have 12 entries, see the head of this file). They are given out by the same
- * rule as W1..W4, each file on its own: giveout_in(). REAL, 32 bits, data type F (BUGS.md
- * B3). */
+/* The floating registers are entries 8..11 of the same tables (0800B6F0 and its two companions
+ * have 12 entries, see the head of this file). They are given out by the same rule as W1..W4,
+ * among themselves: giveout_in(). F1..F4 (REAL, 32 bits, data type F) and D1..D4 (REAL8, 64
+ * bits, data type D) are THE SAME FOUR ENTRIES: a D1 and an F1 are one register to the
+ * allocator, with one stamp and one use flag (probes R8L12, R8A01, RD01: the F register that
+ * D FCONR writes is the next one by the stamps that the D registers made; BUGS.md B3). */
 #define E_F1    8
 #define E_F4    11
+#define E_D1    E_F1
+#define E_D4    E_F4
 #define E_COUNT 12
-/* The number a register has in the text of an instruction: r1 is W1 or F1, by the data
+/* The number a register has in the text of an instruction: r1 is W1, F1 or D1, by the data
  * type of the instruction. */
 #define ORD(r) ((r) >= E_F1 ? (r) - E_F1 + 1 : (r) - E_W1 + 1)
+/* The first register of the file a value of floating class `cls` (ir.h IR_REAL_F, IR_REAL_D;
+ * 0: an integer) lives in. */
+#define REGFIRST(cls) ((cls) ? E_F1 : E_W1)
 
 enum
 {
@@ -320,7 +327,7 @@ static const char *regname(int size, int entry, char *buf, size_t cap)
 {
     if (entry >= E_F1)
     {
-        snprintf(buf, cap, "f%d", ORD(entry));
+        snprintf(buf, cap, "%c%d", size == 8 ? 'd' : 'f', ORD(entry));
     }
     else
     {
@@ -333,7 +340,7 @@ static const char *regname(int size, int entry, char *buf, size_t cap)
  * REAL, else BY, H, W. */
 static const char *tyr(int size, int real)
 {
-    return real ? "f" : ty(size);
+    return real == IR_REAL_D ? "d" : real ? "f" : ty(size);
 }
 
 /* ---- forgetting ---------------------------------------------------------------------- */
@@ -645,7 +652,7 @@ static void remember(struct regmem *rm, int i, const ir_expr *p)
 static int find_elem(struct regmem *rm, const ir_expr *p)
 {
     int i;
-    for (i = p->real ? E_F1 : E_W1; i <= (p->real ? E_F4 : E_W4); i++)
+    for (i = REGFIRST(p->real); i <= REGFIRST(p->real) + 3; i++)
     {
         if (holds_elem(&rm->ent[i], p))
         {
@@ -894,7 +901,7 @@ static void take(emitter *em, value *v, int r, int size)
     v->kind = V_REG;
     v->size = size;
     v->reg = r;
-    v->real = r >= E_F1;
+    v->real = r >= E_F1 ? (size == 8 ? IR_REAL_D : IR_REAL_F) : 0;
     v->temp = -1;
     rm->ent[r].kind = WH_VALUE;
     rm->ent[r].val = v;
@@ -953,9 +960,18 @@ static const char *src_text(emitter *em, const value *v, char *buf, size_t cap)
     }
     else if (v->kind == V_CONST && v->raw)
     {
-        /* the float word as the 4-byte constant of an F instruction (nd500-as writes a
-         * constant of four bytes as it is, without the conversion of table 13) */
-        snprintf(buf, cap, "$0x%08" PRIX32, (uint32_t)v->k);
+        if (v->real == IR_REAL_D)
+        {
+            /* the 8-byte constant of a D instruction: the instruction is written as bytes
+             * (emit.c, raw_d8_line) */
+            snprintf(buf, cap, "$d8:%016" PRIX64, (uint64_t)v->k);
+        }
+        else
+        {
+            /* the float word as the 4-byte constant of an F instruction (nd500-as writes a
+             * constant of four bytes as it is, without the conversion of table 13) */
+            snprintf(buf, cap, "$0x%08" PRIX32, (uint32_t)v->k);
+        }
     }
     else if (v->kind == V_CONST)
     {
@@ -1098,7 +1114,7 @@ static void load_pick_dst(emitter *em, value *v, int wanted, load_state *ls)
     }
     else
     {
-        ls->dst = giveout_in(em, v->real ? E_F1 : E_W1);
+        ls->dst = giveout_in(em, REGFIRST(v->real));
     }
 }
 
@@ -2612,7 +2628,7 @@ static int store_same_place(emitter *em, value *res, store_state *st)
             }
             return 1;
         }
-        for (i = E_W1; i <= E_F4; i++) /* b: the floating registers too */
+        for (i = E_W1; i <= E_D4; i++) /* b: the floating registers too */
         {
             if (touches(&rm->ent[i], dst))
             {
@@ -2654,7 +2670,7 @@ static int store_stz_set1(emitter *em, store_state *st)
             {
                 asm_place(em, dst, din, st->dtext, sizeof st->dtext);
             }
-            out(em, "        f stz %s\n", st->dtext);
+            out(em, "        %s stz %s\n", tyr(size, st->real), st->dtext);
             store_note(em, dst);
             return 1;
         }
@@ -2778,7 +2794,7 @@ static int store_move_form(emitter *em, store_state *st)
             asm_place(em, dst, din, st->dtext, sizeof st->dtext);
         }
         snprintf(rn, sizeof rn, "%s move", tyr(size, st->real));
-        if (st->v.kind == V_CONST && !fits(st->v.k, size))
+        if (st->v.kind == V_CONST && !st->v.real && !fits(st->v.k, size))
         {
             snprintf(st->src, sizeof st->src, "$%" PRId64, st->v.k & (size == 1 ? 0xFF : 0xFFFF));
         }
@@ -3061,9 +3077,42 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
     {
         return;
     }
+    if (!res && st.leaf && (e->a->kind == IRX_FTOD || e->a->kind == IRX_DTOF) && e->a->shape == 1 &&
+        is_place(e->a->a) && e->a->a->kind != IRX_ELEM)
+    {
+        /*
+         * A REAL INTO A REAL8 AND BACK, BETWEEN TWO DATA-ELEMENTS: ONE CONVERSION INTO THE PLACE
+         *
+         * Rule: "r =: d" is F DCONV r,d and "d =: r" is D FCONR d,r - the conversion writes
+         *   into memory, no register is given out. (An operation stored into the other class
+         *   goes through a register: D FCONR D4,F1; F1 =: r, as for any value.)
+         * Evidence: tests/oracle/real RD62 lines 11 and 12 (DOM of the real run:
+         *   FD 5C B8 C0 and FE 84 C0 B8).
+         * Limit: both places plain data-elements; the register memory is told as for a MOVE.
+         */
+        value sv;
+        char sa[96];
+        char dd[96];
+        val_operand(em, e->a->a, (int)e->a->a->size, &sv);
+        src_text(em, &sv, sa, sizeof sa);
+        operand(dst, dd, sizeof dd);
+        out(em, "        %s %s %s,%s\n", e->a->kind == IRX_FTOD ? "f" : "d",
+            e->a->kind == IRX_FTOD ? "dconv" : "fconr", sa, dd);
+        consume(em, &sv);
+        store_note(em, dst);
+        return;
+    }
+    if (e->shape == 8 && !st.leaf)
+    {
+        /* INPUT of a REAL8 into an element: the index first, then R, F DCONV (probe R8X05) */
+        st.din = place_inner(em, dst);
+    }
     eval_src(em, e->a, &st.v); /* an address waits for its load: addr_load */
     store_cut_wide(em, &st);
-    st.din = st.leaf ? NULL : place_inner(em, dst);     /* an index that is an operation: now */
+    if (e->shape != 8 || st.leaf)
+    {
+        st.din = st.leaf ? NULL : place_inner(em, dst); /* an index that is an operation: now */
+    }
     st.dst_in_reg = st.leaf && find_elem(rm, dst) != 0; /* asked before b forgets it: see d */
     if (store_same_place(em, res, &st))
     {
@@ -3148,6 +3197,8 @@ static int plain_expr(const ir_expr *e)
     case IRX_NARROW:
     case IRX_ITOR:
     case IRX_RTOI:
+    case IRX_FTOD:
+    case IRX_DTOF:
         return plain_expr(e->a);
     case IRX_WIDEN:
         return plain_expr(e->a);
@@ -3183,6 +3234,8 @@ static int rel_operation(const ir_expr *x)
     case IRX_XOR:
     case IRX_SHIFT:
     case IRX_NEG:
+    case IRX_FTOD: /* F DCONV before the W STZ of the relation: probes RD62 line 13, RD71 */
+    case IRX_DTOF:
         return 1;
     default:
         return 0;
@@ -4596,8 +4649,17 @@ static void eval_const(emitter *em, const ir_expr *e, value *res)
     if (e->real)
     {
         /* a REAL literal (ir.h, IRX_CONST with `real`; src/fe/lower.c, new_real_const) */
-        val_const(res, e->hi ? (int64_t)(uint32_t)e->value : (int64_t)e->value);
-        res->real = 1;
+        if (e->real == IR_REAL_D && e->hi)
+        {
+            /* the 8-byte constant of a REAL8: high word in `value`, low word in `lo` */
+            val_const(res, (int64_t)(((uint64_t)(uint32_t)e->value << 32) | (uint32_t)e->lo));
+        }
+        else
+        {
+            val_const(res, e->hi ? (int64_t)(uint32_t)e->value : (int64_t)e->value);
+        }
+        res->real = e->real;
+        res->size = e->real == IR_REAL_D ? 8 : 4;
         res->raw = e->hi != 0;
         return;
     }
@@ -4810,15 +4872,15 @@ static void eval_mod_pow(emitter *em, const ir_expr *e, value *res)
     {
         /* a REAL base and a word exponent: Fn AXI base,exponent (probe RX01); the exponent
          * is an INTEGER operand of its own size, the result is in the next F register */
-        val_operand(em, e->a, 4, &a);
+        val_operand(em, e->a, (int)e->size, &a);
         val_operand(em, e->b, 4, &b);
-        r = giveout_in(em, E_F1);
+        r = giveout_in(em, REGFIRST(e->real));
         src_text(em, &a, sa, sizeof sa);
         src_text(em, &b, sb, sizeof sb);
-        out(em, "        %s axi %s,%s\n", regname(4, r, rn, sizeof rn), sa, sb);
+        out(em, "        %s axi %s,%s\n", regname((int)e->size, r, rn, sizeof rn), sa, sb);
         consume(em, &a);
         consume(em, &b);
-        take(em, res, r, 4);
+        take(em, res, r, (int)e->size);
         return;
     }
     val_operand(em, e->a, size, &a);
@@ -5051,7 +5113,11 @@ static int eval_widen(emitter *em, const ir_expr *e, value *res)
 static void eval_real_convert(emitter *em, const ir_expr *e, value *res)
 {
     struct regmem *rm = rm_of(em);
-    int to_real = e->kind == IRX_ITOR;
+    /* the class of the register the result is in: the class of the result for a conversion
+     * to a floating value, a W register for RTOI */
+    const int to_cls = e->kind == IRX_RTOI ? 0 : e->real;
+    /* the class of the operand: floating for RTOI, FTOD and DTOF, an integer for ITOR */
+    const int from_cls = e->kind == IRX_ITOR ? 0 : e->a->real;
     value a;
     char sa[96];
     int r;
@@ -5059,7 +5125,7 @@ static void eval_real_convert(emitter *em, const ir_expr *e, value *res)
     int src_size;
 
     eval(em, e->a, &a);
-    r = giveout_in(em, to_real ? E_F1 : E_W1);
+    r = giveout_in(em, REGFIRST(to_cls));
     src_text(em, &a, sa, sizeof sa);
     if (a.kind == V_CONST)
     {
@@ -5073,17 +5139,28 @@ static void eval_real_convert(emitter *em, const ir_expr *e, value *res)
     {
         src_size = a.size;
     }
-    if (to_real)
+    if (e->kind == IRX_ITOR)
     {
-        out(em, "        %s fconv %s,r%d\n", ty(src_size), sa, ORD(r));
+        /* W FCONV i,F1 and W DCONV i,D1 (probes RL10, RL11, R8L10, R8L11) */
+        out(em, "        %s %sconv %s,r%d\n", ty(src_size), to_cls == IR_REAL_D ? "d" : "f", sa,
+            ORD(r));
+    }
+    else if (e->kind == IRX_RTOI)
+    {
+        out(em, "        %s %sconv %s,r%d\n", from_cls == IR_REAL_D ? "d" : "f",
+            ty((int)e->size), sa, ORD(r));
+    }
+    else if (e->kind == IRX_FTOD)
+    {
+        out(em, "        f dconv %s,r%d\n", sa, ORD(r)); /* probe RD62, R8L12 */
     }
     else
     {
-        out(em, "        f %sconv %s,r%d\n", ty((int)e->size), sa, ORD(r));
+        out(em, "        d fconr %s,r%d\n", sa, ORD(r)); /* probe RD01 line 21 */
     }
     consume(em, &a);
     rm->zext[r] = 4;
-    take(em, res, r, to_real ? 4 : (int)e->size);
+    take(em, res, r, (int)e->size);
 }
 
 static int eval_change(emitter *em, const ir_expr *e, value *res)
@@ -5465,6 +5542,8 @@ static int eval_node_arith(emitter *em, const ir_expr *e, value *res)
         return eval_widen(em, e, res);
     case IRX_ITOR:
     case IRX_RTOI:
+    case IRX_FTOD:
+    case IRX_DTOF:
         eval_real_convert(em, e, res);
         return 1;
     case IRX_NARROW:
@@ -5619,7 +5698,7 @@ static void param_store(emitter *em, value *v, int size, uint64_t offset)
             forget(rm, zero ? E_ZERO : E_ONE);
         }
     }
-    else if ((v->kind != V_CONST || fits(v->k, size)) && can_move(em, v, NULL, size))
+    else if ((v->kind != V_CONST || v->real || fits(v->k, size)) && can_move(em, v, NULL, size))
     {
         /* R is loaded first, then the index of an element that is the source (probe
          * DCL15 line 8: R := B.10B; ..; W1 := 3B; W MOVE ia(W1),R.44B:S) */
@@ -5690,7 +5769,7 @@ static void call_clobber(emitter *em)
 {
     struct regmem *rm = rm_of(em);
     int i;
-    for (i = E_W1; i <= E_F4; i++) /* the floating registers too */
+    for (i = E_W1; i <= E_D4; i++) /* the floating registers too */
     {
         savrg(em, i);
     }
@@ -6433,7 +6512,7 @@ static void call_in_value(emitter *em, const ir_expr *e, call_state *cs)
         }
         else
         {
-            load_value(em, &cs->in, cs->callee->in_real ? E_F1 : E_W1); /* RP03 */
+            load_value(em, &cs->in, REGFIRST(cs->callee->in_real)); /* RP03 */
         }
         /* No W1 AND 377B here, whatever W1 holds (card Q1B; owner rule 2026-10-13: copy the
          * real compiler). The real compiler never cuts a value that is in W1 already
@@ -6507,7 +6586,7 @@ static void call_finish(emitter *em, const ir_expr *e, value *res, call_state *c
     after_call(em, e->handler, e->leave_slot);
     if (res)
     {
-        take(em, res, e->real ? E_F1 : E_W1, (int)e->size);
+        take(em, res, REGFIRST(e->real), (int)e->size);
     }
     /*
      * THE OUT-VALUE OF A NARROW ROUTINE IS TRUSTED (card Q1B; owner rule 2026-10-13)
@@ -6592,6 +6671,43 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
 static void copy_back_slot(emitter *em, const ir_expr *p, uint32_t offset, int size, int in_frame)
 {
     char dst[96];
+    if (p->real == IR_REAL_D && size == 4 && !in_frame)
+    {
+        /*
+         * INPUT of a REAL8: #INRE leaves a REAL (4 bytes) at R.44B, and the real compiler
+         * converts it: F DCONV R.44B:S,D1; D1 =: place (probes R8X03 to R8X05).
+         */
+        ir_expr loc;
+        ir_expr slot;
+        ir_expr cv;
+        ir_expr st;
+
+        memset(&loc, 0, sizeof loc);
+        loc.kind = IRX_LOCAL;
+        loc.size = 4;
+        loc.value = 8;
+        memset(&slot, 0, sizeof slot);
+        slot.kind = IRX_AT;
+        slot.real = IR_REAL_F;
+        slot.size = 4;
+        slot.a = &loc;
+        slot.shape = 1;
+        slot.value = (int32_t)offset;
+        memset(&cv, 0, sizeof cv);
+        cv.kind = IRX_FTOD;
+        cv.real = IR_REAL_D;
+        cv.size = 8;
+        cv.a = &slot;
+        memset(&st, 0, sizeof st);
+        st.kind = IRX_STORE;
+        st.real = IR_REAL_D;
+        st.size = 8;
+        st.shape = 8; /* the index of the place before the conversion (ir.h, IRX_STORE) */
+        st.a = &cv;
+        st.b = (ir_expr *)p;
+        val_store(em, &st, NULL);
+        return;
+    }
     if (!is_place(p) || p->shape == 1)
     {
         /* (a component of a record in the frame is IRX_LOCAL with shape 1: also stored
@@ -7195,7 +7311,7 @@ static void val_std_call(emitter *em, const ir_expr *e, value *res)
      * entries 0 and 1) */
     if (res && callee->out_size)
     {
-        take(em, res, callee->out_real ? E_F1 : E_W1, (int)callee->out_size);
+        take(em, res, REGFIRST(callee->out_real), (int)callee->out_size);
     }
 }
 
@@ -7871,8 +7987,8 @@ static void routine_begin(emitter *em, const ir_routine *rt)
         slot.size = rt->in_size;
         slot.real = rt->in_real;
         em->pos++; /* Xn =: B.slot */
-        remember(rm, rt->in_real ? E_F1 : E_W1, &slot);
-        rm->stamp[rt->in_real ? E_F1 : E_W1] = em->pos;
+        remember(rm, REGFIRST(rt->in_real), &slot);
+        rm->stamp[REGFIRST(rt->in_real)] = em->pos;
         /* the caller cut a narrow in-value: the rest of W1 is zero (val_call, "a narrow
          * in-value is cut by the caller"; probe tests/oracle/be BE06 line 17: H1 + 1750B
          * right behind BY1 =: B.24B) */
@@ -8001,7 +8117,7 @@ static int in_place_form(const ir_expr *e)
      */
     if (e->a->kind == IRX_MUL || e->a->kind == IRX_DIV)
     {
-        return e->b->size == 4 ? (e->a->kind == IRX_MUL ? 5 : 6) : 0;
+        return (e->b->size == 4 || e->b->real) ? (e->a->kind == IRX_MUL ? 5 : 6) : 0;
     }
     /* "s + 1.0 =: s" on a REAL is F ADD2 s,1B, not F INCR (probe RL29, RL22 line 29) */
     if (x->kind == IRX_CONST && x->value == 1 && !e->b->real)
@@ -9659,10 +9775,10 @@ static int val_return_stmt(emitter *em, const ir_stmt *s)
         {
             narrow_const(&v, em->rt->out_size);
         }
-        load_value(em, &v, em->rt->out_real ? E_F1 : E_W1);
+        load_value(em, &v, REGFIRST(em->rt->out_real));
         consume(em, &v);
-        rm->ent[em->rt->out_real ? E_F1 : E_W1].kind = WH_NONE;
-        rm->ent[em->rt->out_real ? E_F1 : E_W1].val = NULL;
+        rm->ent[REGFIRST(em->rt->out_real)].kind = WH_NONE;
+        rm->ent[REGFIRST(em->rt->out_real)].val = NULL;
     }
     /* A RETURN WITHOUT A VALUE leaves what W1 holds: the routine for it (08013C39)
      * touches no table; only the one with a value (GENERET 08013CBA) loads W1 and

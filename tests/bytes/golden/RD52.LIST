@@ -1,0 +1,83 @@
+     1          MODULE rd52
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          % REAL PRECISION with a named constant and an expression, in an array, a parameter and a local
+     3          INTEGER ARRAY : stack(0:300)
+                   3    0B: (REP,4 2264B)
+                   3    0B: . (LDI,1) DATA 0B  
+     4          CONSTANT n6 = 6, n15 = 15
+     5          REAL PRECISION (n6) : a
+                   5    2264B: (REP,1 4B)
+                   5    2264B: . (LDI,1) DATA 0B  
+     6          REAL PRECISION (n15) : b
+                   6    2270B: (REP,1 10B)
+                   6    2270B: . (LDI,1) DATA 0B  
+     7          REAL PRECISION (3+4) : c
+                   7    2300B: (REP,1 4B)
+                   7    2300B: . (LDI,1) DATA 0B  
+     8          REAL PRECISION (7) ARRAY : va(0:2)
+                   8    2304B: (REP,1 14B)
+                   8    2304B: . (LDI,1) DATA 0B  
+     9          REAL PRECISION (15) ARRAY : vb(0:2)
+                   9    2320B: (REP,1 30B)
+                   9    2320B: . (LDI,1) DATA 0B  
+    10          INTEGER : after
+                  10    2350B: (REP,1 4B)
+                  10    2350B: . (LDI,1) DATA 0B  
+    11          ROUTINE VOID,VOID (REAL PRECISION (6)) : show(x)
+    12            REAL PRECISION (15) : loc
+    13            x CONVERT REAL8 =: loc
+    14          ENDROUTINE
+                  14    2354B: (PMO,0)
+                  14    0B: (LDI,1) ENTS 
+                  14    1B: (LDI,1) 
+                  14    2B: (LDI,4) +0B
+                  13    6B: (LDI,3) F DCONV B.24B:S,
+                  13    11B: (LDI,1) D1
+                  13    12B: (LDI,2) D1 =: B.30B:S
+                  14    14B: (LDI,1) RET
+                  14    15B: (DMO,0)
+                  14    2354B: (PMO,0)
+                  14    15B: (FMO,4 #PCLC-13B)
+                  14    2B: (ADI,4) DATA (#DCLC)+40B
+                  14    6B: (DMO,0)
+    15          PROGRAM : main
+    16          INISTACK stack
+    17          show(a)
+    18          b =: vb(1)
+    19          a =: va(1)
+    20          ENDROUTINE
+                  20    2354B: (PMO,0)
+                  20    15B: (MSA,0)
+                  20    15B: (LDI,1) INIT 
+                  20    16B: (ADA,4) #DCLC+37'777775424B,
+                  20    22B: (LDI,1) 
+                  20    23B: (LDI,4) +0B,
+                  20    27B: (LDI,3) 2264B
+                  17    32B: (LDI,2) R := B.10B:S
+                  17    34B: (LDI,2) F MOVE 
+                  17    36B: (ADA,4) #DCLC+37777777710B,
+                  17    42B: (LDI,1) R.24B:S
+                  17    43B: (LDI,1) CALL 
+                  17    44B: (APA,4) #PCLC+37'777777734B,
+                  17    50B: (LDI,1) 0B
+                  17    51B: (LDI,1) IF K  RET
+                  18    52B: (LDI,2) W2 := 1B
+                  18    54B: (LDI,2) D MOVE 
+                  18    56B: (ADA,4) #DCLC+37777777714B,
+                  18    62B: (LDI,1) 
+                  18    63B: (ADA,4) #DCLC+37777777744B(W2)
+                  19    67B: (LDI,2) W3 := 1B
+                  19    71B: (LDI,2) F MOVE 
+                  19    73B: (ADA,4) #DCLC+37777777710B,
+                  19    77B: (LDI,1) 
+                  19    100B: (ADA,4) #DCLC+37777777730B(W3)
+                  20    104B: (LDI,6) CALL 37'0B,0B
+                  20    112B: (DMO,0)
+                  20    2354B: (PMO,0)
+                  20    112B: (FMO,4 #PCLC-67B)
+                  20    23B: (ADI,4) DATA (#DCLC)+24B
+                  20    27B: (DMO,0)
+    21          ENDMODULE
+                  21    2354B: (END,0)
+    22          

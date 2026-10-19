@@ -1,0 +1,42 @@
+MODULE r8a03
+INTEGER ARRAY : stack(0:300)
+REAL8 ARRAY ARRAY : m(0:2,0:3)
+REAL8 ARRAY : x(1:4)
+REAL8 : r
+INTEGER : i, j
+ROUTINE VOID,REAL8 (REAL8) : sq(a)
+  a * a RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (REAL8 WRITE) : seven(a)
+  7 CONVERT REAL8 =: a
+ENDROUTINE
+ROUTINE REAL8,REAL8 (REAL8) : plus(a)
+  @ + a RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+FOR i IN 0:2 DO
+  FOR j IN 0:3 DO
+    (i * 10 + j) CONVERT REAL8 =: m(i, j)
+  ENDFOR
+ENDFOR
+OUTPUT(1,'F8.3',m(2, 3)) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',m(1, 2) + m(0, 1)) ; OUTPUT(1,'A','$')
+1 =: i
+2 =: j
+OUTPUT(1,'F8.3',m(i, j)) ; OUTPUT(1,'A','$')
+sq(m(1, 3)) =: r
+OUTPUT(1,'F8.3',r) ; OUTPUT(1,'A','$')
+seven(x(2))
+seven(m(i, j))
+OUTPUT(1,'F8.3',x(2)) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',m(1, 2)) ; OUTPUT(1,'A','$')
+x(2) =: x(4)
+x(4) plus(x(2)) =: x(1)
+OUTPUT(1,'F8.3',x(1)) ; OUTPUT(1,'A','$')
+x(1) + sq(x(2)) * x(4) =: x(3)
+OUTPUT(1,'F8.3',x(3)) ; OUTPUT(1,'A','$')
+IF x(3) >= x(1) AND x(2) = x(4) THEN OUTPUT(1,'A','Y') ENDIF
+OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

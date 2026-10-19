@@ -1912,9 +1912,27 @@ static fe_type *parse_keyword_type(parser *p, const planc_token *t)
         ty = copy_type(p, &p->ty_real);
         if (accept_kw(p, PLANC_KW_PRECISION))
         { /* RM 4365 */
+            /* REAL PRECISION (n) is a REAL of 4 bytes for n up to 7 and a REAL8 of 8 bytes
+             * from 8 on; zero and a negative number give the 4-byte REAL, no message (probes
+             * tests/oracle/real RD50, RD51, RD52 on PLANC-500 G: the size of the data-element
+             * that follows). The number is a constant expression, also a named constant or a
+             * sum (RD52); a value that is not constant is a message of the real compiler,
+             * which is not copied (refused by name). */
+            fe_node *prec;
+            int32_t digits = 0;
             expect_punct(p, '(');
-            parse_expr(p, 2);
+            prec = parse_expr(p, 2);
             expect_punct(p, ')');
+            if (eval(p->lay, prec, &digits) != 1)
+            {
+                fe_refuse(p->res, tk(p),
+                          "REAL PRECISION with a value that is not a constant integer");
+            }
+            else if (digits >= 8 && p->lay->machine != 100)
+            {
+                /* (PLANC-100 F was not probed: its REAL PRECISION stays as it was) */
+                ty->bits = 64;
+            }
         }
         break;
     case PLANC_KW_REAL8:
@@ -3297,7 +3315,9 @@ static void check_store(parser *p, fe_node *st)
     }
     if (target->type->access == ACC_READ ||
         (p->lay->machine != 100 && value->type && value->type->kind == TY_REAL &&
-         target->type->kind == TY_INTEGER)) /* PLANC-100 F takes a REAL into an INTEGER */
+         target->type->kind == TY_INTEGER) || /* PLANC-100 F takes a REAL into an INTEGER */
+        (st->kind == N_CHANGE && p->lay->machine != 100 && target->type->kind == TY_REAL &&
+         target->type->bits == 64)) /* ":=:" into a REAL8: probes R8X06 to R8X09, RD61 */
     {
         error_named(p, tt, PLANC_D_ILLEGAL_DATA_TYPE);
     }
@@ -4653,6 +4673,7 @@ static void parse_constant(parser *p, fe_node *parent)
         fe_type *ty = &p->ty_int;
         int32_t v = p->next_const;
         int known = 1;
+        fe_node *def = NULL; /* the expression behind "=" */
         if (name->kind != PLANC_TOK_IDENT)
         {
             error_syntax(p);
@@ -4669,6 +4690,7 @@ static void parse_constant(parser *p, fe_node *parent)
         if (accept_op(p, PLANC_OP_EQ))
         {
             fe_node *e = parse_expr(p, 2);
+            def = e;
             add(p, d, e);
             if (e && e->type)
             {
@@ -4682,6 +4704,13 @@ static void parse_constant(parser *p, fe_node *parent)
             return;
         }
         d->sym->has_value = known != 0;
+        if (!known && def &&
+            (def->kind == N_REAL ||
+             (def->kind == N_UNARY && def->op == PLANC_OP_MINUS && def->nkids == 1 &&
+              def->kids[0] && def->kids[0]->kind == N_REAL)))
+        {
+            d->sym->real_def = def; /* a named REAL constant: the lowering reads the literal */
+        }
         d->sym->is_bool = known == 2;
         d->sym->value = v;
         if (known == 1)

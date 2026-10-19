@@ -1,0 +1,11 @@
+$REAL-PRECISION 15
+MODULE rd53
+% the directive $REAL-PRECISION 15: does a plain REAL become 64 bits?
+INTEGER ARRAY : stack(0:300)
+REAL : a
+INTEGER : k
+REAL : b
+PROGRAM : main
+INISTACK stack
+ENDROUTINE
+ENDMODULE
