@@ -108,6 +108,22 @@ bytes (`40 D0 00 00`), compiles `1.0 =: r` to a store of zero, and the programs 
 
 **Re-checked 2026-10-19: still open.** LEX46 run through `tools/oracle/planc500-oracle.sh` on today's nd500x prints `0.00 0.00 0.00 0.00` for 1E5, 11., 1.5E2 and 2.5e1, the same as `LEX46.out`. The cause is still not known.
 
+**Measured 2026-10-19 (second slice, literals): not derivable.** Probes `tests/oracle/real/RL14`
+and `RL15` (45 literals: whole and fractional, negative, with exponents, up to `1.0E30`, small
+down to `1.0E-10`, REAL8 targets; real `.diag` and `.out` kept, not in any list). The real
+compiler writes every literal as the instruction `F MOVE n,` (`D MOVE` for REAL8) with a ONE
+byte whole-number operand, or as `F STZ` (`D STZ`); there is no 4-byte floating-point operand
+in any of the 45. The numbers are not the values: `1.5`, `2.5`, `0.5`, `0.25` all give 5;
+`-1.5` gives -5; `0.1` gives 1; `3.14159` gives 9; `123.456` gives 6; `1.5E1` gives 8; `1.0`,
+`2.0`, `3.0`, `10.0`, `100.0`, `1000.0`, `0.000123` and every `1.0E..` give `F STZ`. Mostly the
+last digit of the text survives, and nothing else. This looks like broken floating-point
+arithmetic while the compiler converts the text, not an encoding the compiler chose (not
+verified: the cause is not known), so no rule for the bits can be taken from these objects.
+Every literal and every start value stays refused by name. Open: find why the arithmetic is
+wrong (the emulator's floating point in repository nd500x, or a compiler step that nd500x does
+not run right); until then there is no real object to copy. A literal that starts with a dot
+(`.5`) is `ILLEGAL SYNTAX "."` (seen while writing RL15).
+
 **Built 2026-10-19 (first slice, ND-500 only; probes `tests/oracle/real` RL01 to RL12, all in
 `tests/bytes/MATCH`, byte for byte; RL12 also in `e2e_nd500`; the tutorial programs T1701,
 T1703 and T1706 print what the real build prints):** OUTPUT of a REAL (IRS_OUTPUT_REAL, F MOVE
