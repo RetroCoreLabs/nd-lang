@@ -28,7 +28,7 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `tutorial_host` (the tutorial, natively) | 127 of 174; 4 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
 | `ndlink_oracle` | 204 + 1 + 292 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |
 | `e2e_nd100` | 384 of 384 probes match the real object (measured 2026-10-19 after arrays and BYTES inside a record, 375 before; 2026-10-18 after arrays of records, 365 before; and after the NOT, SHIFT, ABS, `**`, AND/OR/XOR, WRITE-element, BYTES-store and 32-bit FOR work; 293 before), 222 of 222 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 25 minutes more than the rest (it was 14 before that work added 72 probes that are loaded and run, and about 250 that are compared as objects only) |
-| Message texts word for word (G) | 1180 match, 1 open (LEX77); tutorial: 42 match, 1 open (T1212); PLANC-100 F: 442 match |
+| Message texts word for word (G) | 1197 match, 1 open (LEX77); tutorial: 42 match, 1 open (T1212); PLANC-100 F: 446 match |
 
 ## Phases and todos
 
@@ -85,7 +85,7 @@ Exit gate: `TEXT-OPEN` and `tests/tutorial/TEXT-OPEN` empty, or each line a name
 |---|---|---|
 | C2 | B2: follow-on messages after an error. Every message of the real compiler raises the error the catchers of `docs/measurements/recovery-2026-10-15.md` take (built for malformed tokens in `src/fe/parse.c`); give the other messages the same path, one probe per case | the 28 B2 probes match |
 | C6 | The 13 tutorial message differences | `tests/tutorial/TEXT-OPEN` empty |
-| C7 | B4 rest: the messages after `ILLEGAL SYNTAX ":"` for `INTEGER ARRAY : t` and `INTEGER POINTER : t` in an inner block (probes FIB13, FIB15 to FIB31 hold the real ones) | the parse of the real compiler read in Ghidra; probes in a MANIFEST |
+| C7 | B4 rest: the messages after `ILLEGAL SYNTAX ":"` for `INTEGER ARRAY : t` and `INTEGER POINTER : t` in an inner block (probes FIB13, FIB15 to FIB23, FIB26 to FIB31 hold the real ones; FIB24 and FIB25 match) | the parse of the real compiler read in Ghidra; probes in a MANIFEST |
 | C8 | A3 rest: `NOT d =: f` for a set of 8 bytes (probes SL08, SM08): the real frame has 8 bytes more before the temporaries (`b.0x1C`, ours `b.0x14`); the range from 0 does the same | SL08 and SM08 move from `tests/bytes/OPEN` to `MATCH` |
 | C9 | A6 rest (probes kept, not in the MANIFEST): the four-message cascade of `INISTACK` with no array (STI03, STI07, STJ16, STM02, STM04-STM07, STM09), `inistack` as a value (STI11, STI13), the argument checks of `or(n)` ... `blocksize(n)` (STL01-STL03, STL05, STL09, STL11, STL19, STL24, STL27, STL28, STL32), `2 mod 3` with MOD declared (STD06) | the probes are in the MANIFEST and match |
 | C10 | A14: the 8 special cases built by likeness, one probe each | each proven or refused |
@@ -107,7 +107,6 @@ Exit gate: nothing refused by name that a real program can reach.
 | D4 | The other inline assembly forms on the ND-500 and the ND-100 (the list in `BUGS.md` A1: conditional jumps, SKP, shifts, IOX, MON, expressions, `,B` and JPL behind a name, a bare `$*`); the message `OPERATION NOT RECOGNIZED` (`ASM4`) | the same |
 | D9b | An element of a BOOLEAN ARRAY PACKED as a MONITOR_CALL parameter (PKM03: the real compiler traps, `BUGS.md` PD5) | no object to copy; stays refused by name |
 | D8 | Rows of bits in a record (`PKU10`, `PKU11`) and `= other` over a row of bits (`PKA01`): measure | measurement written; build after Q3 |
-| D17 | Re-check every open A, B, C entry of `BUGS.md` against today's tree | each closed or still proven open |
 | D19 | `nd500-as` C3, C5, C6, C7 in pcc-nd500 (owner may fix himself) | fixed there, our work-rounds removed |
 
 ### Phase E - ND-100 back end (in progress)
