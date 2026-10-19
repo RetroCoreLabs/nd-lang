@@ -185,6 +185,99 @@ static void take_comment(lexer *lx)
     }
 }
 
+/* A tab: the blanks up to the next tab stop, one at a time. Returns 1 when r holds a blank, 0
+ * when the tab was dropped (past the last stop). */
+static int rd_tab(lexer *lx, cchar *r)
+{
+    uint32_t stop = tab_stop_after(lx->st.vcol);
+    if (lx->st.pad == 0)
+    {
+        if (stop == 0)
+        { /* past the last stop: no blank at all */
+            advance(lx, 1);
+            lx->st.vcol--;
+            return 0;
+        }
+        lx->st.pad = stop - lx->st.vcol;
+    }
+    lx->st.pad--;
+    lx->st.vcol++;
+    if (lx->st.pad == 0)
+    {
+        lx->st.pos++;
+        lx->st.column++;
+    }
+    r->kind = C_CHAR;
+    r->c = ' ';
+    return 1;
+}
+
+/* An '&': one literal ampersand, a continuation of the statement on the next line, or a bad
+ * character. Returns 1 when r holds a character, 0 when the lines were joined and the next
+ * character is to be read. */
+static int rd_amp(lexer *lx, cchar *r)
+{
+    uint32_t p;
+    int d;
+    /* '&&' is one literal ampersand (RM 3782). */
+    if (raw_at(lx, lx->st.pos + 1) == '&')
+    {
+        advance(lx, 2);
+        r->kind = C_LIT;
+        return 1;
+    }
+    /* A single '&' continues the statement on the next line (RM 3485). Only
+     * blanks or a comment may follow it on its line (probes LEX01, LEX33).
+     *
+     * Exactly ONE line end is taken. So '&' followed by an empty line joins that
+     * empty line and the statement ends there, not on the line after (probe LEX32:
+     * ILLEGAL SYNTAX "END OF STATEMENT" on the line after). A line that holds only
+     * '&' is harmless for the same reason (probe LEX35). Do not make this skip
+     * empty lines.
+     *
+     * This runs inside a string as well, because lex_string reads through rd():
+     * a single '&' followed by text in a string is C_BAD (probe LEX21). */
+    p = lx->st.pos + 1;
+    while ((d = raw_at(lx, p)) == ' ' || d == '\t')
+    {
+        p++;
+    }
+    if (d < 0 || is_eol_char(d) || d == '%')
+    {
+        /* A '%' after the blanks starts a comment whatever follows it, "%%" too
+         * (08001550; probe LEX92). */
+        advance(lx, p - lx->st.pos);
+        if (d == '%')
+        {
+            take_comment(lx);
+        }
+        if (raw_at(lx, lx->st.pos) >= 0)
+        {
+            take_eol(lx); /* the line end is swallowed: the lines are joined */
+        }
+        /* The first character of the line that is joined on is read raw: a '%', an
+         * '&' or a control character there is not a comment, a continuation or
+         * dropped, it is the literal character, which is ILLEGAL CHARACTER outside a
+         * string (08001571; probes LEX91 and LEX93). NUL and DEL are dropped when the
+         * line is read; a tab is blanks. */
+        d = raw_at(lx, lx->st.pos);
+        if (d == '%' || d == '&' || (d > 0 && d < ' ' && d != '\t' && !is_eol_char(d)))
+        {
+            r->offset = lx->st.pos;
+            r->line = lx->st.line;
+            r->column = lx->st.column;
+            r->c = d;
+            advance(lx, 1);
+            r->kind = C_LIT;
+            return 1;
+        }
+        return 0;
+    }
+    advance(lx, 1);
+    r->kind = C_BAD;
+    return 1;
+}
+
 /* Reads the next character through the comment/continuation layer. */
 static cchar rd(lexer *lx)
 {
@@ -224,27 +317,11 @@ static cchar rd(lexer *lx)
             /* A tab becomes blanks up to the next tab stop (see tab_stop_after; probe LEX86:
              * 'x<tab>y' printed as x, 14 blanks, y). The blanks are handed out one at a time
              * with `pad`; the tab itself is left when the last one has gone. */
-            uint32_t stop = tab_stop_after(lx->st.vcol);
-            if (lx->st.pad == 0)
+            if (rd_tab(lx, &r))
             {
-                if (stop == 0)
-                { /* past the last stop: no blank at all */
-                    advance(lx, 1);
-                    lx->st.vcol--;
-                    continue;
-                }
-                lx->st.pad = stop - lx->st.vcol;
+                return r;
             }
-            lx->st.pad--;
-            lx->st.vcol++;
-            if (lx->st.pad == 0)
-            {
-                lx->st.pos++;
-                lx->st.column++;
-            }
-            r.kind = C_CHAR;
-            r.c = ' ';
-            return r;
+            continue;
         }
         if (c == '%')
         {
@@ -261,65 +338,11 @@ static cchar rd(lexer *lx)
         }
         if (c == '&')
         {
-            uint32_t p;
-            int d;
-            /* '&&' is one literal ampersand (RM 3782). */
-            if (raw_at(lx, lx->st.pos + 1) == '&')
+            if (rd_amp(lx, &r))
             {
-                advance(lx, 2);
-                r.kind = C_LIT;
                 return r;
             }
-            /* A single '&' continues the statement on the next line (RM 3485). Only
-             * blanks or a comment may follow it on its line (probes LEX01, LEX33).
-             *
-             * Exactly ONE line end is taken. So '&' followed by an empty line joins that
-             * empty line and the statement ends there, not on the line after (probe LEX32:
-             * ILLEGAL SYNTAX "END OF STATEMENT" on the line after). A line that holds only
-             * '&' is harmless for the same reason (probe LEX35). Do not make this skip
-             * empty lines.
-             *
-             * This runs inside a string as well, because lex_string reads through rd():
-             * a single '&' followed by text in a string is C_BAD (probe LEX21). */
-            p = lx->st.pos + 1;
-            while ((d = raw_at(lx, p)) == ' ' || d == '\t')
-            {
-                p++;
-            }
-            if (d < 0 || is_eol_char(d) || d == '%')
-            {
-                /* A '%' after the blanks starts a comment whatever follows it, "%%" too
-                 * (08001550; probe LEX92). */
-                advance(lx, p - lx->st.pos);
-                if (d == '%')
-                {
-                    take_comment(lx);
-                }
-                if (raw_at(lx, lx->st.pos) >= 0)
-                {
-                    take_eol(lx); /* the line end is swallowed: the lines are joined */
-                }
-                /* The first character of the line that is joined on is read raw: a '%', an
-                 * '&' or a control character there is not a comment, a continuation or
-                 * dropped, it is the literal character, which is ILLEGAL CHARACTER outside a
-                 * string (08001571; probes LEX91 and LEX93). NUL and DEL are dropped when the
-                 * line is read; a tab is blanks. */
-                d = raw_at(lx, lx->st.pos);
-                if (d == '%' || d == '&' || (d > 0 && d < ' ' && d != '\t' && !is_eol_char(d)))
-                {
-                    r.offset = lx->st.pos;
-                    r.line = lx->st.line;
-                    r.column = lx->st.column;
-                    r.c = d;
-                    advance(lx, 1);
-                    r.kind = C_LIT;
-                    return r;
-                }
-                continue;
-            }
-            advance(lx, 1);
-            r.kind = C_BAD;
-            return r;
+            continue;
         }
         advance(lx, 1);
         r.kind = C_CHAR;
@@ -1391,6 +1414,129 @@ static void lex_simple(lexer *lx, const cchar *first, planc_tok_kind kind, int s
     finish_token(lx, &t);
 }
 
+/* The end-of-file token for a source that stops ($EOF, or an error in an included file). */
+static void lex_stop_token(lexer *lx)
+{
+    planc_result *res = lx->res;
+
+    planc_token t;
+    memset(&t, 0, sizeof t);
+    t.kind = PLANC_TOK_EOF;
+    t.sub = lx->exit_stop; /* 1: the end of the source is a $EXIT (probes CMD35, EOF03) */
+    t.offset = lx->st.pos;
+    t.line = lx->st.line;
+    t.column = lx->st.column;
+    stamp(lx, &t);
+    fe_push_token(res, &t);
+}
+
+/* The check at the start of a line: a line that is too long is dropped with the error.
+ * Returns 1 when it was dropped. */
+static int line_too_long(lexer *lx)
+{
+    planc_result *res = lx->res;
+
+    uint32_t len = 0;
+    lx->checked_line = lx->st.line;
+    while (raw_at(lx, lx->st.pos + len) >= 0 && !is_eol_char(raw_at(lx, lx->st.pos + len)))
+    {
+        len++;
+    }
+    /* PLANC-100 F cuts at 150 (probes FLN15 and FLM09: 149 is read, 150 is not; 25 lengths
+     * from 80 to 150 tried) */
+    if (len >= (res->opt.target_machine == 100 ? 150u : 256u))
+    {
+        cchar at;
+        planc_token t;
+        at.kind = C_CHAR;
+        at.c = raw_at(lx, lx->st.pos);
+        at.offset = lx->st.pos;
+        at.line = lx->st.line;
+        at.column = lx->st.column;
+        start_token(&t, PLANC_TOK_ERROR, &at);
+        scanner_error(lx, &t, PLANC_D_LINE_TOO_LONG, planc_message_text(PLANC_D_LINE_TOO_LONG));
+        return 1;
+    }
+    return 0;
+}
+
+/* One character that starts a token: a blank is skipped, anything else makes its token. */
+static void lex_character(lexer *lx, cchar *ch)
+{
+    int c;
+
+    c = fold(ch->c);
+    if (is_blank(c))
+    {
+        return;
+    }
+    if (is_letter(c))
+    {
+        lex_word(lx, ch);
+    }
+    else if (is_digit(c))
+    {
+        lex_number(lx, ch);
+    }
+    else if (c == '\'')
+    {
+        lex_string(lx, ch);
+    }
+    else if (c == '#')
+    {
+        lex_char(lx, ch);
+    }
+    else if (c == ';')
+    {
+        lex_simple(lx, ch, PLANC_TOK_EOS, ';');
+    }
+    else if (c == '$')
+    {
+        if (dollar_starts_command(lx))
+        {
+            lex_directive(lx, ch);
+        }
+        else
+        {
+            cchar n = peek(lx);
+            lex_simple(lx, ch, PLANC_TOK_EOS, '$'); /* probes LEX43, LEX59 */
+            if (n.kind == C_CHAR && !is_blank(fold(n.c)))
+            { /* the character after '$' goes with it (probes LEX115 to LEX121) */
+                rd(lx);
+            }
+        }
+    }
+    else if (c == '_')
+    { /* probe LEX39 */
+        planc_token t;
+        start_token(&t, PLANC_TOK_ERROR, ch);
+        illegal_character(lx, &t);
+    }
+    else if (c == '.')
+    {
+        /* '.' starts a run of operator characters but never continues one (class 5 of
+         * the real compiler's table, 08000F3B): ".+" is ONE token (probe LEX76). Alone
+         * it is the dot of a component. */
+        cchar n = peek(lx);
+        if (is_run_char(&n))
+        {
+            lex_run(lx, ch);
+        }
+        else
+        {
+            lex_simple(lx, ch, PLANC_TOK_PUNCT, c);
+        }
+    }
+    else if (is_solo(c))
+    {
+        lex_simple(lx, ch, PLANC_TOK_PUNCT, c);
+    }
+    else
+    {
+        lex_run(lx, ch);
+    }
+}
+
 /* Turns the whole of lx->src into tokens, ending with an end-of-file token. */
 static void lex_source(lexer *lx)
 {
@@ -1400,19 +1546,10 @@ static void lex_source(lexer *lx)
     for (;;)
     {
         cchar ch;
-        int c;
 
         if (lx->stop)
         { /* $EOF, or an error in an included file */
-            planc_token t;
-            memset(&t, 0, sizeof t);
-            t.kind = PLANC_TOK_EOF;
-            t.sub = lx->exit_stop; /* 1: the end of the source is a $EXIT (probes CMD35, EOF03) */
-            t.offset = lx->st.pos;
-            t.line = lx->st.line;
-            t.column = lx->st.column;
-            stamp(lx, &t);
-            fe_push_token(res, &t);
+            lex_stop_token(lx);
             break;
         }
         if (lx->st.column == 1 && lx->st.line != lx->checked_line && !lx->expansion)
@@ -1422,26 +1559,8 @@ static void lex_source(lexer *lx)
              * CHARACTER. LIMIT: the length is the source's, with a tab as one character (the
              * real compiler counts the blanks it makes), and a line joined with '&' is not
              * measured. */
-            uint32_t len = 0;
-            lx->checked_line = lx->st.line;
-            while (raw_at(lx, lx->st.pos + len) >= 0 && !is_eol_char(raw_at(lx, lx->st.pos + len)))
+            if (line_too_long(lx))
             {
-                len++;
-            }
-            /* PLANC-100 F cuts at 150 (probes FLN15 and FLM09: 149 is read, 150 is not; 25 lengths
-             * from 80 to 150 tried) */
-            if (len >= (res->opt.target_machine == 100 ? 150u : 256u))
-            {
-                cchar at;
-                planc_token t;
-                at.kind = C_CHAR;
-                at.c = raw_at(lx, lx->st.pos);
-                at.offset = lx->st.pos;
-                at.line = lx->st.line;
-                at.column = lx->st.column;
-                start_token(&t, PLANC_TOK_ERROR, &at);
-                scanner_error(lx, &t, PLANC_D_LINE_TOO_LONG,
-                              planc_message_text(PLANC_D_LINE_TOO_LONG));
                 continue;
             }
         }
@@ -1485,76 +1604,7 @@ static void lex_source(lexer *lx)
             illegal_character(lx, &t);
             continue;
         }
-        c = fold(ch.c);
-        if (is_blank(c))
-        {
-            continue;
-        }
-        if (is_letter(c))
-        {
-            lex_word(lx, &ch);
-        }
-        else if (is_digit(c))
-        {
-            lex_number(lx, &ch);
-        }
-        else if (c == '\'')
-        {
-            lex_string(lx, &ch);
-        }
-        else if (c == '#')
-        {
-            lex_char(lx, &ch);
-        }
-        else if (c == ';')
-        {
-            lex_simple(lx, &ch, PLANC_TOK_EOS, ';');
-        }
-        else if (c == '$')
-        {
-            if (dollar_starts_command(lx))
-            {
-                lex_directive(lx, &ch);
-            }
-            else
-            {
-                cchar n = peek(lx);
-                lex_simple(lx, &ch, PLANC_TOK_EOS, '$'); /* probes LEX43, LEX59 */
-                if (n.kind == C_CHAR && !is_blank(fold(n.c)))
-                { /* the character after '$' goes with it (probes LEX115 to LEX121) */
-                    rd(lx);
-                }
-            }
-        }
-        else if (c == '_')
-        { /* probe LEX39 */
-            planc_token t;
-            start_token(&t, PLANC_TOK_ERROR, &ch);
-            illegal_character(lx, &t);
-        }
-        else if (c == '.')
-        {
-            /* '.' starts a run of operator characters but never continues one (class 5 of
-             * the real compiler's table, 08000F3B): ".+" is ONE token (probe LEX76). Alone
-             * it is the dot of a component. */
-            cchar n = peek(lx);
-            if (is_run_char(&n))
-            {
-                lex_run(lx, &ch);
-            }
-            else
-            {
-                lex_simple(lx, &ch, PLANC_TOK_PUNCT, c);
-            }
-        }
-        else if (is_solo(c))
-        {
-            lex_simple(lx, &ch, PLANC_TOK_PUNCT, c);
-        }
-        else
-        {
-            lex_run(lx, &ch);
-        }
+        lex_character(lx, &ch);
     }
     fe_sort_tokens(res, first_token);
 }

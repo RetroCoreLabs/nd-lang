@@ -300,24 +300,249 @@ static fe_node *a5_node(parser *p, const char *text, const a5_operand *ops, int 
     return ins;
 }
 
+/* What the three forms of one inline instruction share: the parser, the token, the line the
+ * instruction is added to and the end of the instruction text. */
+typedef struct
+{
+    parser *p;
+    const planc_token *t;
+    fe_node *line;
+    const char *e;
+} a5_ctx;
+
+/* "GO label" or "IF cond GO label"; r is after the first word. 0, 1 or 2 as for
+ * a5_instruction. */
+static int a5_branch(const a5_ctx *ctx, const char *w1, const char *r)
+{
+    parser *p = ctx->p;
+    const planc_token *t = ctx->t;
+    fe_node *line = ctx->line;
+    const char *e = ctx->e;
+    char w2[40];
+    char buf[160];
+    a5_operand op[2];
+    size_t n2;
+    int rc;
+
+    const char *lab;
+    const char *c = NULL;
+    size_t cn = 0;
+    char cond[4];
+    if (w1[0] == 'I')
+    {
+        size_t i;
+        int found = 0;
+        c = r;
+        while (r + cn < e && !a1_is_blank(r[cn]) && cn < sizeof cond - 1)
+        {
+            cond[cn] = r[cn];
+            cn++;
+        }
+        cond[cn] = 0;
+        for (i = 0; i < sizeof a5_conds / sizeof a5_conds[0]; i++)
+        {
+            found |= strcmp(cond, a5_conds[i]) == 0;
+        }
+        r = a5_skip(r + cn, e);
+        n2 = a1_word(r, e, w2, sizeof w2);
+        if (!found || n2 != 2 || strcmp(w2, "GO") != 0)
+        {
+            return a5_refused(p, t, A1_NOT_MEASURED);
+        }
+        r = a5_skip(r + 2, e);
+    }
+    lab = r;
+    if (a1_is_digit(*lab))
+    {
+        return a5_message(p, t, PLANC_D_ILLEGAL_GO_DESTINATION);
+    }
+    rc = a5_operand_parse(p, t, lab, e, &op[0]);
+    if (rc)
+    {
+        return rc;
+    }
+    if (op[0].kind != A5_LABEL)
+    {
+        return a5_refused(p, t, A1_NOT_MEASURED);
+    }
+    snprintf(buf, sizeof buf, c ? "if %s go %%L" : "go %%L", c ? cond : "");
+    add(p, line, a5_node(p, buf, op, 1));
+    return 0;
+}
+
+/* "Wn OP operand": size is the size of the register named by the first word w1 (n1 characters);
+ * r is after it. 0, 1 or 2 as for a5_instruction. */
+static int a5_register_form(const a5_ctx *c, char *w1, size_t n1, int size, const char *r)
+{
+    parser *p = c->p;
+    const planc_token *t = c->t;
+    fe_node *line = c->line;
+    const char *e = c->e;
+    char w2[40];
+    char buf[160];
+    a5_operand op[2];
+    size_t n2;
+    int rc;
+    int k;
+
+    char opn[8];
+    size_t on = 0;
+    int is_store;
+    int is_move;
+    if (r < e && (*r == '+' || *r == '-' || *r == '*' || *r == '/'))
+    {
+        opn[on++] = *r++;
+    }
+    else if (r + 1 < e && ((r[0] == ':' && r[1] == '=') || (r[0] == '=' && r[1] == ':')))
+    {
+        opn[on++] = r[0];
+        opn[on++] = r[1];
+        r += 2;
+    }
+    else
+    {
+        n2 = a1_word(r, e, w2, sizeof w2);
+        if (n2 && n2 < sizeof w2 &&
+            (strcmp(w2, "AND") == 0 || strcmp(w2, "OR") == 0 || strcmp(w2, "XOR") == 0) &&
+            (r + n2 >= e || a1_is_blank(r[n2])))
+        {
+            for (k = 0; k < (int)n2; k++)
+            {
+                opn[on++] = (char)(w2[k] | 0x20);
+            }
+            r += n2;
+        }
+    }
+    opn[on] = 0;
+    if (!on)
+    {
+        return a5_refused(p, t, A1_NOT_MEASURED);
+    }
+    is_store = strcmp(opn, "=:") == 0;
+    is_move = strcmp(opn, ":=") == 0;
+    (void)is_move;
+    rc = a5_operand_parse(p, t, a5_skip(r, e), e, &op[0]);
+    if (rc)
+    {
+        return rc;
+    }
+    if (op[0].kind == A5_LABEL || (is_store && op[0].kind != A5_NAME))
+    {
+        return a5_refused(p, t,
+                          "an operand of an inline assembly line that is not a number, "
+                          "a register or a data-element (BUGS.md A1)");
+    }
+    if (op[0].kind == A5_REG && size != 4)
+    {
+        return a5_refused(p, t, A1_NOT_MEASURED);
+    }
+    for (k = 0; k < (int)n1; k++)
+    {
+        w1[k] = (char)(w1[k] | 0x20);
+    }
+    snprintf(buf, sizeof buf, "%s %s %s", w1, opn, op[0].kind == A5_NAME ? "%1" : op[0].text);
+    add(p, line, a5_node(p, buf, op, 1));
+    return 0;
+}
+
+/* "W | H | BY  MNEMONIC  operands": size is the size of the first word w1 (n1 characters); r is
+ * after it. 0, 1 or 2 as for a5_instruction. */
+static int a5_typed_form(const a5_ctx *c, char *w1, size_t n1, int size, const char *r)
+{
+    parser *p = c->p;
+    const planc_token *t = c->t;
+    fe_node *line = c->line;
+    const char *e = c->e;
+    char w2[40];
+    char buf[160];
+    a5_operand op[2];
+    size_t n2;
+    int rc;
+    int k;
+
+    const a5_typed *m = NULL;
+    size_t i;
+    const char *comma;
+    n2 = a1_word(r, e, w2, sizeof w2);
+    for (i = 0; n2 && i < sizeof a5_typed_table / sizeof a5_typed_table[0]; i++)
+    {
+        if (strcmp(w2, a5_typed_table[i].name) == 0)
+        {
+            m = &a5_typed_table[i];
+        }
+    }
+    if (!m || size != 4)
+    {
+        return a5_refused(p, t, A1_NOT_MEASURED);
+    }
+    r = a5_skip(r + n2, e);
+    for (k = 0; k < m->nops; k++)
+    {
+        comma = r;
+        while (comma < e && *comma != ',')
+        {
+            comma++;
+        }
+        if ((k + 1 < m->nops) != (comma < e))
+        {
+            return a5_refused(p, t, A1_NOT_MEASURED);
+        }
+        rc = a5_operand_parse(p, t, a5_skip(r, comma), a5_trim_end(a5_skip(r, comma), comma),
+                              &op[k]);
+        if (rc)
+        {
+            return rc;
+        }
+        if (m->shift ? (k == 0 ? op[k].kind != A5_REG : op[k].kind != A5_NUM)
+                     : op[k].kind != A5_NAME)
+        {
+            return a5_refused(p, t,
+                              "an operand of an inline assembly instruction of a kind that "
+                              "was not measured (BUGS.md A1)");
+        }
+        r = comma < e ? comma + 1 : comma;
+    }
+    for (k = 0; k < (int)n1; k++)
+    {
+        w1[k] = (char)(w1[k] | 0x20);
+    }
+    for (k = 0; k < (int)n2; k++)
+    {
+        w2[k] = (char)(w2[k] | 0x20);
+    }
+    if (m->shift)
+    {
+        snprintf(buf, sizeof buf, "%s %s %s,%s", w1, w2, op[0].text, op[1].text);
+    }
+    else if (m->nops == 1)
+    {
+        snprintf(buf, sizeof buf, "%s %s %%1", w1, w2);
+    }
+    else
+    {
+        snprintf(buf, sizeof buf, "%s %s %%1,%%2", w1, w2);
+    }
+    add(p, line, a5_node(p, buf, op, m->nops));
+    return 0;
+}
+
 /* One instruction [s, e) of the line. Returns 0 (taken), 1 (message) or 2 (refused). */
 static int a5_instruction(parser *p, const planc_token *t, const char *s, const char *e,
                           fe_node *line)
 {
     char w1[40];
-    char w2[40];
-    char buf[160];
-    a5_operand op[2];
     const char *r;
     size_t n1;
-    size_t n2;
     int reg = 0;
     int size;
-    int rc;
-    int k;
+    a5_ctx ctx;
 
     s = a5_skip(s, e);
     e = a5_trim_end(s, e);
+    ctx.p = p;
+    ctx.t = t;
+    ctx.line = line;
+    ctx.e = e;
     if (s >= e)
     {
         return 0;
@@ -339,184 +564,21 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
     /* GO label, IF cond GO label */
     if (strcmp(w1, "GO") == 0 || strcmp(w1, "IF") == 0)
     {
-        const char *lab;
-        const char *c = NULL;
-        size_t cn = 0;
-        char cond[4];
-        if (w1[0] == 'I')
-        {
-            size_t i;
-            int found = 0;
-            c = r;
-            while (r + cn < e && !a1_is_blank(r[cn]) && cn < sizeof cond - 1)
-            {
-                cond[cn] = r[cn];
-                cn++;
-            }
-            cond[cn] = 0;
-            for (i = 0; i < sizeof a5_conds / sizeof a5_conds[0]; i++)
-            {
-                found |= strcmp(cond, a5_conds[i]) == 0;
-            }
-            r = a5_skip(r + cn, e);
-            n2 = a1_word(r, e, w2, sizeof w2);
-            if (!found || n2 != 2 || strcmp(w2, "GO") != 0)
-            {
-                return a5_refused(p, t, A1_NOT_MEASURED);
-            }
-            r = a5_skip(r + 2, e);
-        }
-        lab = r;
-        if (a1_is_digit(*lab))
-        {
-            return a5_message(p, t, PLANC_D_ILLEGAL_GO_DESTINATION);
-        }
-        rc = a5_operand_parse(p, t, lab, e, &op[0]);
-        if (rc)
-        {
-            return rc;
-        }
-        if (op[0].kind != A5_LABEL)
-        {
-            return a5_refused(p, t, A1_NOT_MEASURED);
-        }
-        snprintf(buf, sizeof buf, c ? "if %s go %%L" : "go %%L", c ? cond : "");
-        add(p, line, a5_node(p, buf, op, 1));
-        return 0;
+        return a5_branch(&ctx, w1, r);
     }
 
     /* Wn OP operand */
     size = a5_register(w1, &reg);
     if (size)
     {
-        char opn[8];
-        size_t on = 0;
-        int is_store;
-        int is_move;
-        if (r < e && (*r == '+' || *r == '-' || *r == '*' || *r == '/'))
-        {
-            opn[on++] = *r++;
-        }
-        else if (r + 1 < e && ((r[0] == ':' && r[1] == '=') || (r[0] == '=' && r[1] == ':')))
-        {
-            opn[on++] = r[0];
-            opn[on++] = r[1];
-            r += 2;
-        }
-        else
-        {
-            n2 = a1_word(r, e, w2, sizeof w2);
-            if (n2 && n2 < sizeof w2 &&
-                (strcmp(w2, "AND") == 0 || strcmp(w2, "OR") == 0 || strcmp(w2, "XOR") == 0) &&
-                (r + n2 >= e || a1_is_blank(r[n2])))
-            {
-                for (k = 0; k < (int)n2; k++)
-                {
-                    opn[on++] = (char)(w2[k] | 0x20);
-                }
-                r += n2;
-            }
-        }
-        opn[on] = 0;
-        if (!on)
-        {
-            return a5_refused(p, t, A1_NOT_MEASURED);
-        }
-        is_store = strcmp(opn, "=:") == 0;
-        is_move = strcmp(opn, ":=") == 0;
-        (void)is_move;
-        rc = a5_operand_parse(p, t, a5_skip(r, e), e, &op[0]);
-        if (rc)
-        {
-            return rc;
-        }
-        if (op[0].kind == A5_LABEL || (is_store && op[0].kind != A5_NAME))
-        {
-            return a5_refused(p, t,
-                              "an operand of an inline assembly line that is not a number, "
-                              "a register or a data-element (BUGS.md A1)");
-        }
-        if (op[0].kind == A5_REG && size != 4)
-        {
-            return a5_refused(p, t, A1_NOT_MEASURED);
-        }
-        for (k = 0; k < (int)n1; k++)
-        {
-            w1[k] = (char)(w1[k] | 0x20);
-        }
-        snprintf(buf, sizeof buf, "%s %s %s", w1, opn, op[0].kind == A5_NAME ? "%1" : op[0].text);
-        add(p, line, a5_node(p, buf, op, 1));
-        return 0;
+        return a5_register_form(&ctx, w1, n1, size, r);
     }
 
     /* W | H | BY  MNEMONIC  operands */
     size = a5_size_of(w1);
     if (size)
     {
-        const a5_typed *m = NULL;
-        size_t i;
-        const char *comma;
-        n2 = a1_word(r, e, w2, sizeof w2);
-        for (i = 0; n2 && i < sizeof a5_typed_table / sizeof a5_typed_table[0]; i++)
-        {
-            if (strcmp(w2, a5_typed_table[i].name) == 0)
-            {
-                m = &a5_typed_table[i];
-            }
-        }
-        if (!m || size != 4)
-        {
-            return a5_refused(p, t, A1_NOT_MEASURED);
-        }
-        r = a5_skip(r + n2, e);
-        for (k = 0; k < m->nops; k++)
-        {
-            comma = r;
-            while (comma < e && *comma != ',')
-            {
-                comma++;
-            }
-            if ((k + 1 < m->nops) != (comma < e))
-            {
-                return a5_refused(p, t, A1_NOT_MEASURED);
-            }
-            rc = a5_operand_parse(p, t, a5_skip(r, comma), a5_trim_end(a5_skip(r, comma), comma),
-                                  &op[k]);
-            if (rc)
-            {
-                return rc;
-            }
-            if (m->shift ? (k == 0 ? op[k].kind != A5_REG : op[k].kind != A5_NUM)
-                         : op[k].kind != A5_NAME)
-            {
-                return a5_refused(p, t,
-                                  "an operand of an inline assembly instruction of a kind that "
-                                  "was not measured (BUGS.md A1)");
-            }
-            r = comma < e ? comma + 1 : comma;
-        }
-        for (k = 0; k < (int)n1; k++)
-        {
-            w1[k] = (char)(w1[k] | 0x20);
-        }
-        for (k = 0; k < (int)n2; k++)
-        {
-            w2[k] = (char)(w2[k] | 0x20);
-        }
-        if (m->shift)
-        {
-            snprintf(buf, sizeof buf, "%s %s %s,%s", w1, w2, op[0].text, op[1].text);
-        }
-        else if (m->nops == 1)
-        {
-            snprintf(buf, sizeof buf, "%s %s %%1", w1, w2);
-        }
-        else
-        {
-            snprintf(buf, sizeof buf, "%s %s %%1,%%2", w1, w2);
-        }
-        add(p, line, a5_node(p, buf, op, m->nops));
-        return 0;
+        return a5_typed_form(&ctx, w1, n1, size, r);
     }
     return a5_refused(p, t, A1_NOT_MEASURED);
 }
