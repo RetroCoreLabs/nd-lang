@@ -638,6 +638,188 @@ static int sym_size(const target_layout *L, const fe_sym *y, uint32_t *size, uin
     return 1;
 }
 
+/* The ND-500 place of an equivalence over a component that ends on a byte, in a PACKED record:
+ * a component of 8, 16 or 32 bits with a type of just that size. `g` is the other component,
+ * `on_byte` says it ends on a byte. See layout_equivalence. */
+static void layout_equivalence_nd500(const target_layout *L, fe_sym *f, const fe_sym *g,
+                                     int on_byte, int w, uint32_t size)
+{
+    /*
+     * 8, 16 OR 32 BITS "= a component that starts on a byte" (ND-500): THE BYTES
+     * FROM THAT BYTE ON
+     *
+     * Rule: the component is plain bytes (bit_width 0) that start at the byte
+     *   the other component starts at.
+     * Why: the manual - an equivalence shares the storage of the other one from
+     *   its start (RM 4541). PLANC-500 G does NOT do that for a wider one over a
+     *   narrower one: "16 bits = the first 8-bit component" is read one byte in
+     *   FRONT of it (H2 := R.37777777777B) and "16 bits = the third" at byte 1
+     *   (H2 := R.1B), so its program prints 1 and 515 where the bytes 1 2 3 4
+     *   hold 258 and 772. PLANC-100 F prints 258 and 772. Ours follows the
+     *   manual: a WRITTEN DIFFERENCE from PLANC-500 G (BUGS.md A18;
+     *   tests/bytes/OPEN, dcl/PKR05).
+     * Evidence: tests/oracle/dcl PKR05, listing 324B and 373B, and PKR05.out;
+     *   tests/oracle100 PKL1.out (258, 772).
+     * Limit: a component of 8, 16 or 32 bits with a type of just that size,
+     *   over a component that starts on a byte. Anything else (some bits "= "
+     *   another, or over a component that does not start on a byte) gets no
+     *   place and is refused by name: which bits the manual means there is not
+     *   said, and the real compiler was not measured. The ND-100 keeps the
+     *   branch of layout_equivalence for a whole pack word (measured right, PKL1).
+     */
+    /*
+     * CARD R8 (2026-10-13): THE ND-500 PLACE IS THE REAL COMPILER'S, NOT THE
+     * MANUAL'S (owner's rule "copy the real compiler"; the block above is the
+     * record of what was built before and of the manual's reading).
+     *
+     * Rule (ND-500, RECORD PACKED, a component of 8, 16 or 32 bits with a type of
+     *   just that size, declared "= g" with g ending on a byte):
+     *   8 or 16 bits  END where g ends: the last byte of the component is the
+     *                 last byte of g. Over a narrower g it so starts IN FRONT of g
+     *                 (16 bits over the first byte of a record start one byte in
+     *                 front of the record: the offset is -1, kept as the 32-bit
+     *                 number 37777777777B as the real object has it); over a wider
+     *                 g it is the LOW end of g.
+     *   32 bits       over an 8-bit g: the four-byte pack word that holds g.
+     * Evidence, every line run on PLANC-500 G (tests/oracle/dcl, listings in
+     *   tests/bytes/golden):
+     *   PKR08  16 bits over each of four bytes, in a record with four known bytes
+     *          on each side: reads 1029 1286 1543 1800 from the bytes 4 5 6 7 8
+     *          (the manual's place gives 1286 1543 1800 2057); a store of 25700
+     *          changes the byte in front of the named one and the named one.
+     *   PKR09  32 bits over the first and over the third byte: both 84281096, the
+     *          bytes 5 6 7 8, and a store fills those four; 8 bits over each of
+     *          two halfwords: the LOW byte (2 and 4 from 258 and 772).
+     *   PKR10  a record of eight bytes: 32 bits over the fifth, sixth and eighth
+     *          byte are all W2 := R.4B (151653132); 16 bits over the fifth byte are
+     *          H2 := R.3B (2057) - across the two pack words.
+     *   PKR11  16 and 8 bits over an INTEGER4 and over an INTEGER2, with and
+     *          without a sign: H2 := R.2B, R.6B; BY2 := R.3B, R.7B; BY3 := R.13B;
+     *          BY2 := R.11B - always the low end (772 1800 4 8 1800 12 10).
+     *   PKR05  the probe this began with: 1 and 515.
+     * docs/be-nd500/byte-differences.md 33; BUGS.md A18.
+     * Limit: 32 bits over a g that is not one byte of a pack word and does not
+     *   start a pack word (the whole-pack-word branch of layout_equivalence) was not
+     *   measured: no place, refused by name. An array, BYTES or a record declared "= g" starts where
+     *   g starts (the branch for w == 0; PKR05, c12).
+     */
+    if (L->machine != 100 && on_byte && (w == 8 || w == 16) &&
+             (uint32_t)w == 8u * size)
+    {
+        uint32_t gbytes = g->bit_width ? g->bit_width / 8u : g->size;
+        f->offset = f->offset + gbytes - size; /* may wrap below 0: see above */
+        f->placed = 1;
+    }
+    else if (L->machine != 100 && on_byte && w == 32 && size == 4 && g->bit_width == 0 &&
+             g->size == 1 && !g->same_as)
+    {
+        /* g is one byte of a pack word, reached as plain bytes (rule 5) */
+        f->offset = g->word_at; /* the pack word that holds g */
+        f->placed = 1;
+    }
+}
+
+/* Rule 6 of layout_record: "name = other" (an equivalence) takes no room and starts where
+ * the other one starts. `w` is the pack width of the component, `wbits` the bits of a pack
+ * word. The component keeps no place when the measured place is not sound (see below). */
+static void layout_equivalence(const target_layout *L, const fe_type *rec, fe_sym *f, uint32_t size,
+                               int w, uint32_t wbits)
+{
+    const fe_sym *g = f->same_as;
+    int on_byte = g->bit_width == 0 || (wbits - g->bit_first - g->bit_width) % 8u == 0;
+    f->placed = 0;
+    f->size = size;
+    if (!g->placed || g->kind != SY_FIELD)
+    {
+        return;
+    }
+    f->offset = g->offset;
+    if (g->bit_width)
+    {
+        f->offset += (wbits - g->bit_first - g->bit_width) / 8u;
+    }
+    if (!rec->packed)
+    {
+        f->placed = 1;
+    }
+    else if (w == 0)
+    {
+        f->placed = on_byte && (L->machine != 100 || f->offset % 2u == 0);
+    }
+    else if (w > 0 && g->at_word_top &&
+             ((uint32_t)w == wbits || (L->machine == 100 && w == 32)) &&
+             (uint32_t)w == 8u * size)
+    {
+        f->placed = 1;
+    }
+    else
+    {
+        layout_equivalence_nd500(L, f, g, on_byte, w, size);
+    }
+}
+
+/* Where layout_record is in the record: the next free byte (not packed) or the start of the
+ * pack word in use (packed), the bits of that word taken, and the size of a pack word. */
+typedef struct
+{
+    uint32_t pos;
+    uint32_t used;
+    uint32_t wbytes;
+    uint32_t wbits;
+} pack_cursor;
+
+/* One simple or composite component of a PACKED record (rules 1 to 5 of layout_record). `w` is
+ * its pack width. Returns 0 when the record gets no size (rec_size is 0), else 1. */
+static int layout_packed_field(const target_layout *L, fe_type *rec, fe_sym *f, uint32_t size,
+                               int w, pack_cursor *cur)
+{
+    const uint32_t wbits = cur->wbits;
+    if (w < 0 || (w == 0 && L->machine == 100 && f->type->kind == TY_ARRAY && f->type->base &&
+                  f->type->base->kind != TY_BYTE))
+    {
+        rec->rec_size = 0; /* not measured: see the limit in the comment of layout_record */
+        return 0;
+    }
+    if (w == 0 || (uint32_t)w > wbits)
+    {
+        /* rule 3, and on the ND-100 the 32 bits that are two whole words */
+        cur->pos += (cur->used + 7u) / 8u;
+        cur->pos = (cur->pos + L->unit - 1u) / L->unit * L->unit;
+        f->offset = cur->pos;
+        f->size = size;
+        f->placed = 1;
+        f->at_word_top = 1;
+        cur->pos += size;
+        cur->pos = (cur->pos + L->unit - 1u) / L->unit * L->unit;
+        cur->used = 0;
+        return 1;
+    }
+    if (cur->used + (uint32_t)w > wbits)
+    { /* rule 2 */
+        cur->pos += (cur->used + 7u) / 8u;
+        cur->pos = (cur->pos + L->unit - 1u) / L->unit * L->unit;
+        cur->used = 0;
+    }
+    f->at_word_top = cur->used == 0;
+    f->word_at = cur->pos;
+    if (cur->used % 8u == 0 && (uint32_t)w == 8u * size &&
+        (w == 8 || w == 16 || (uint32_t)w == wbits))
+    {
+        f->offset = cur->pos + (cur->used / 8u); /* rule 5: plain bytes */
+        f->size = size;
+    }
+    else
+    {
+        f->offset = cur->pos;
+        f->size = cur->wbytes;
+        f->bit_width = (uint8_t)w;
+        f->bit_first = (uint8_t)(wbits - cur->used - (uint32_t)w);
+    }
+    f->placed = 1;
+    cur->used += (uint32_t)w;
+    return 1;
+}
+
 /*
  * Gives every component of a record its place and the record its size.
  *
@@ -691,11 +873,12 @@ static int sym_size(const target_layout *L, const fe_sym *y, uint32_t *size, uin
 static void layout_record(const target_layout *L, fe_type *rec)
 {
     fe_sym *f;
-    uint32_t pos = 0;  /* not packed: next free byte. Packed: where the
-                                           pack word in use starts */
-    uint32_t used = 0; /* packed: bits of that word taken, from the top */
-    const uint32_t wbytes = pack_word_bytes(L);
-    const uint32_t wbits = 8u * wbytes;
+    pack_cursor cur;
+
+    cur.pos = 0;  /* not packed: next free byte. Packed: where the pack word in use starts */
+    cur.used = 0; /* packed: bits of that word taken, from the top */
+    cur.wbytes = pack_word_bytes(L);
+    cur.wbits = 8u * cur.wbytes;
 
     for (f = rec->fields; f; f = f->next)
     {
@@ -714,173 +897,35 @@ static void layout_record(const target_layout *L, fe_type *rec)
         w = rec->packed && f->count == 1 ? pack_width(L, f->type) : 0;
         if (f->same_as)
         { /* rule 6 */
-            const fe_sym *g = f->same_as;
-            int on_byte = g->bit_width == 0 || (wbits - g->bit_first - g->bit_width) % 8u == 0;
-            f->placed = 0;
-            f->size = size;
-            if (!g->placed || g->kind != SY_FIELD)
-            {
-                continue;
-            }
-            f->offset = g->offset;
-            if (g->bit_width)
-            {
-                f->offset += (wbits - g->bit_first - g->bit_width) / 8u;
-            }
-            if (!rec->packed)
-            {
-                f->placed = 1;
-            }
-            else if (w == 0)
-            {
-                f->placed = on_byte && (L->machine != 100 || f->offset % 2u == 0);
-            }
-            else if (w > 0 && g->at_word_top &&
-                     ((uint32_t)w == wbits || (L->machine == 100 && w == 32)) &&
-                     (uint32_t)w == 8u * size)
-            {
-                f->placed = 1;
-            }
-            /*
-             * 8, 16 OR 32 BITS "= a component that starts on a byte" (ND-500): THE BYTES
-             * FROM THAT BYTE ON
-             *
-             * Rule: the component is plain bytes (bit_width 0) that start at the byte
-             *   the other component starts at.
-             * Why: the manual - an equivalence shares the storage of the other one from
-             *   its start (RM 4541). PLANC-500 G does NOT do that for a wider one over a
-             *   narrower one: "16 bits = the first 8-bit component" is read one byte in
-             *   FRONT of it (H2 := R.37777777777B) and "16 bits = the third" at byte 1
-             *   (H2 := R.1B), so its program prints 1 and 515 where the bytes 1 2 3 4
-             *   hold 258 and 772. PLANC-100 F prints 258 and 772. Ours follows the
-             *   manual: a WRITTEN DIFFERENCE from PLANC-500 G (BUGS.md A18;
-             *   tests/bytes/OPEN, dcl/PKR05).
-             * Evidence: tests/oracle/dcl PKR05, listing 324B and 373B, and PKR05.out;
-             *   tests/oracle100 PKL1.out (258, 772).
-             * Limit: a component of 8, 16 or 32 bits with a type of just that size,
-             *   over a component that starts on a byte. Anything else (some bits "= "
-             *   another, or over a component that does not start on a byte) gets no
-             *   place and is refused by name: which bits the manual means there is not
-             *   said, and the real compiler was not measured. The ND-100 keeps the
-             *   branch above (measured right, PKL1).
-             */
-            /*
-             * CARD R8 (2026-10-13): THE ND-500 PLACE IS THE REAL COMPILER'S, NOT THE
-             * MANUAL'S (owner's rule "copy the real compiler"; the block above is the
-             * record of what was built before and of the manual's reading).
-             *
-             * Rule (ND-500, RECORD PACKED, a component of 8, 16 or 32 bits with a type of
-             *   just that size, declared "= g" with g ending on a byte):
-             *   8 or 16 bits  END where g ends: the last byte of the component is the
-             *                 last byte of g. Over a narrower g it so starts IN FRONT of g
-             *                 (16 bits over the first byte of a record start one byte in
-             *                 front of the record: the offset is -1, kept as the 32-bit
-             *                 number 37777777777B as the real object has it); over a wider
-             *                 g it is the LOW end of g.
-             *   32 bits       over an 8-bit g: the four-byte pack word that holds g.
-             * Evidence, every line run on PLANC-500 G (tests/oracle/dcl, listings in
-             *   tests/bytes/golden):
-             *   PKR08  16 bits over each of four bytes, in a record with four known bytes
-             *          on each side: reads 1029 1286 1543 1800 from the bytes 4 5 6 7 8
-             *          (the manual's place gives 1286 1543 1800 2057); a store of 25700
-             *          changes the byte in front of the named one and the named one.
-             *   PKR09  32 bits over the first and over the third byte: both 84281096, the
-             *          bytes 5 6 7 8, and a store fills those four; 8 bits over each of
-             *          two halfwords: the LOW byte (2 and 4 from 258 and 772).
-             *   PKR10  a record of eight bytes: 32 bits over the fifth, sixth and eighth
-             *          byte are all W2 := R.4B (151653132); 16 bits over the fifth byte are
-             *          H2 := R.3B (2057) - across the two pack words.
-             *   PKR11  16 and 8 bits over an INTEGER4 and over an INTEGER2, with and
-             *          without a sign: H2 := R.2B, R.6B; BY2 := R.3B, R.7B; BY3 := R.13B;
-             *          BY2 := R.11B - always the low end (772 1800 4 8 1800 12 10).
-             *   PKR05  the probe this began with: 1 and 515.
-             * docs/be-nd500/byte-differences.md 33; BUGS.md A18.
-             * Limit: 32 bits over a g that is not one byte of a pack word and does not
-             *   start a pack word (the branch two above) was not measured: no place,
-             *   refused by name. An array, BYTES or a record declared "= g" starts where
-             *   g starts (the branch for w == 0; PKR05, c12).
-             */
-            else if (L->machine != 100 && on_byte && (w == 8 || w == 16) &&
-                     (uint32_t)w == 8u * size)
-            {
-                uint32_t gbytes = g->bit_width ? g->bit_width / 8u : g->size;
-                f->offset = f->offset + gbytes - size; /* may wrap below 0: see above */
-                f->placed = 1;
-            }
-            else if (L->machine != 100 && on_byte && w == 32 && size == 4 && g->bit_width == 0 &&
-                     g->size == 1 && !g->same_as)
-            {
-                /* g is one byte of a pack word, reached as plain bytes (rule 5) */
-                f->offset = g->word_at; /* the pack word that holds g */
-                f->placed = 1;
-            }
+            layout_equivalence(L, rec, f, size, w, cur.wbits);
             continue;
         }
         if (!rec->packed)
         {
-            pos = (pos + align - 1u) / align * align;
+            cur.pos = (cur.pos + align - 1u) / align * align;
             /* ND-100: BYTES with an odd lowest index have one unused byte in front, as a
              * data-element of the module has (fe_bytes_pad): "BYTES : ob(1:4)" after one
              * word takes the words 1 to 3 and the next component lies at word 4 (probe
              * tests/oracle100 DRD10, the real PLANC-100 F object). The offset is where the
              * first used byte lies, so the address for index 0 is the even byte before. */
-            pos += fe_bytes_pad(L, f);
-            f->offset = pos;
+            cur.pos += fe_bytes_pad(L, f);
+            f->offset = cur.pos;
             f->size = size;
             f->placed = 1;
-            pos += size;
+            cur.pos += size;
             continue;
         }
-        if (w < 0 || (w == 0 && L->machine == 100 && f->type->kind == TY_ARRAY && f->type->base &&
-                      f->type->base->kind != TY_BYTE))
+        if (!layout_packed_field(L, rec, f, size, w, &cur))
         {
-            rec->rec_size = 0; /* not measured: see the limit above */
             return;
         }
-        if (w == 0 || (uint32_t)w > wbits)
-        {
-            /* rule 3, and on the ND-100 the 32 bits that are two whole words */
-            pos += (used + 7u) / 8u;
-            pos = (pos + L->unit - 1u) / L->unit * L->unit;
-            f->offset = pos;
-            f->size = size;
-            f->placed = 1;
-            f->at_word_top = 1;
-            pos += size;
-            pos = (pos + L->unit - 1u) / L->unit * L->unit;
-            used = 0;
-            continue;
-        }
-        if (used + (uint32_t)w > wbits)
-        { /* rule 2 */
-            pos += (used + 7u) / 8u;
-            pos = (pos + L->unit - 1u) / L->unit * L->unit;
-            used = 0;
-        }
-        f->at_word_top = used == 0;
-        f->word_at = pos;
-        if (used % 8u == 0 && (uint32_t)w == 8u * size &&
-            (w == 8 || w == 16 || (uint32_t)w == wbits))
-        {
-            f->offset = pos + (used / 8u); /* rule 5: plain bytes */
-            f->size = size;
-        }
-        else
-        {
-            f->offset = pos;
-            f->size = wbytes;
-            f->bit_width = (uint8_t)w;
-            f->bit_first = (uint8_t)(wbits - used - (uint32_t)w);
-        }
-        f->placed = 1;
-        used += (uint32_t)w;
     }
     if (rec->packed)
     {
-        pos += (used + 7u) / 8u;
-        pos = (pos + L->unit - 1u) / L->unit * L->unit;
+        cur.pos += (cur.used + 7u) / 8u;
+        cur.pos = (cur.pos + L->unit - 1u) / L->unit * L->unit;
     }
-    rec->rec_size = pos;
+    rec->rec_size = cur.pos;
 }
 
 /* Gives a newly declared data-element its place in the data area of its module. Only
