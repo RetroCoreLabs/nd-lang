@@ -5050,6 +5050,7 @@ static ir_expr *lower_condition(lowerer *lw, const fe_node *n)
 
 static void lower_block(lowerer *lw, const fe_node *block);
 static void lower_routine(lowerer *lw, rinfo *ri);
+static void lower_statement(lowerer *lw, const fe_node *n);
 
 /* Room in the frame of the routine being built (the outermost one, CP 2.4). */
 static uint32_t frame_alloc(lowerer *lw, uint32_t size, uint32_t align)
@@ -7221,349 +7222,404 @@ static void lower_record_store(lowerer *lw, const fe_node *st)
     emit(lw, IRS_EVAL, st)->e = x;
 }
 
-static void lower_statement(lowerer *lw, const fe_node *n)
+/* An inline assembly line (parse_asm in parse.c; BUGS.md A1): one IRS_ASM per
+ * instruction. The operand must have the register's size (a number any). */
+static void lower_asm_statement(lowerer *lw, const fe_node *n)
 {
-    if (!n)
+    uint32_t k;
+    if (lw->res->opt.data_layout == 100)
     {
-        return;
-    }
-    switch (n->kind)
-    {
-    case N_DIRECTIVE:
-    {
-        /* an inline assembly line (parse_asm in parse.c; BUGS.md A1): one IRS_ASM per
-         * instruction. The operand must have the register's size (a number any). */
-        uint32_t k;
-        if (lw->res->opt.data_layout == 100)
-        {
-            /* PLANC-100 F (asm100.inc): ivalue = word | kind << 16 | flags << 20. A finished
+        /* PLANC-100 F (asm100.inc): ivalue = word | kind << 16 | flags << 20. A finished
              * word (kind 0) is IRS_ASM with format 100 and label = the word; a word with a
              * PLANC name (kind 1) is format 101, label = the word without displacement,
              * slot = the flags, e = the data-element. The back end tells which names it
              * takes. */
-            for (k = 0; k < n->nkids; k++)
-            {
-                const fe_node *ins = n->kids[k];
-                unsigned kind = (ins->ivalue >> 16) & 0xF;
-                ir_stmt *s;
-                ir_expr *o = NULL;
-                if (kind == 1)
-                {
-                    o = lower_place(lw, ins->kids[0]);
-                    if (!o)
-                    {
-                        return;
-                    }
-                    if ((o->kind != IRX_VAR && o->kind != IRX_LOCAL) || o->size != 2 || o->is_bool)
-                    {
-                        refuse(lw, ins->kids[0],
-                               "an operand of an inline assembly line that is not an INTEGER "
-                               "data-element (BUGS.md A1)");
-                        return;
-                    }
-                }
-                s = emit(lw, IRS_ASM, n);
-                s->format = kind == 1 ? 101 : 100;
-                s->label = (int)(ins->ivalue & 0xFFFF);
-                s->slot = (ins->ivalue >> 20) & 0xF;
-                s->e = o;
-            }
-            return;
-        }
-        /* PLANC-500 G (asm500.inc): format 500, text = the instruction with %1 %2 for the
-         * data-elements (e, e2) and %L for the label (the IR label in `label`, else -1) */
         for (k = 0; k < n->nkids; k++)
         {
             const fe_node *ins = n->kids[k];
-            ir_expr *o[2] = {NULL, NULL};
-            uint32_t j;
+            unsigned kind = (ins->ivalue >> 16) & 0xF;
             ir_stmt *s;
-            for (j = 0; j < ins->nkids && j < 2; j++)
+            ir_expr *o = NULL;
+            if (kind == 1)
             {
-                o[j] = lower_place(lw, ins->kids[j]);
-                if (!o[j])
+                o = lower_place(lw, ins->kids[0]);
+                if (!o)
                 {
                     return;
                 }
-                if ((o[j]->kind != IRX_VAR && o[j]->kind != IRX_LOCAL) || o[j]->size != 4 ||
-                    o[j]->is_bool)
+                if ((o->kind != IRX_VAR && o->kind != IRX_LOCAL) || o->size != 2 || o->is_bool)
                 {
-                    refuse(lw, ins->kids[j],
+                    refuse(lw, ins->kids[0],
                            "an operand of an inline assembly line that is not an INTEGER "
                            "data-element (BUGS.md A1)");
                     return;
                 }
             }
             s = emit(lw, IRS_ASM, n);
-            s->format = 500;
-            s->text = ins->text;
-            s->e = o[0];
-            s->e2 = o[1];
-            s->label = -1;
-            if (ins->sym)
-            {
-                if (lw->sub_depth || lw->in_nested)
-                {
-                    refuse(lw, n,
-                           "GO inside a routine that is inside a routine, or inside FOR over "
-                           "a list");
-                    return;
-                }
-                s->label = label_of(lw, ins->sym)->label;
-            }
+            s->format = kind == 1 ? 101 : 100;
+            s->label = (int)(ins->ivalue & 0xFFFF);
+            s->slot = (ins->ivalue >> 20) & 0xF;
+            s->e = o;
         }
         return;
     }
-    case N_EXPR:
+    /* PLANC-500 G (asm500.inc): format 500, text = the instruction with %1 %2 for the
+         * data-elements (e, e2) and %L for the label (the IR label in `label`, else -1) */
+    for (k = 0; k < n->nkids; k++)
     {
-        const fe_node *e = n->nkids ? n->kids[0] : NULL;
-        ir_expr *x;
+        const fe_node *ins = n->kids[k];
+        ir_expr *o[2] = {NULL, NULL};
+        uint32_t j;
+        ir_stmt *s;
+        for (j = 0; j < ins->nkids && j < 2; j++)
         {
-            /* the call of OUTPUT or INPUT whose VALUE this statement may take: the first
+            o[j] = lower_place(lw, ins->kids[j]);
+            if (!o[j])
+            {
+                return;
+            }
+            if ((o[j]->kind != IRX_VAR && o[j]->kind != IRX_LOCAL) || o[j]->size != 4 ||
+                o[j]->is_bool)
+            {
+                refuse(lw, ins->kids[j],
+                       "an operand of an inline assembly line that is not an INTEGER "
+                       "data-element (BUGS.md A1)");
+                return;
+            }
+        }
+        s = emit(lw, IRS_ASM, n);
+        s->format = 500;
+        s->text = ins->text;
+        s->e = o[0];
+        s->e2 = o[1];
+        s->label = -1;
+        if (ins->sym)
+        {
+            if (lw->sub_depth || lw->in_nested)
+            {
+                refuse(lw, n,
+                       "GO inside a routine that is inside a routine, or inside FOR over "
+                       "a list");
+                return;
+            }
+            s->label = label_of(lw, ins->sym)->label;
+        }
+    }
+    return;
+}
+
+/* The call of OUTPUT or INPUT whose VALUE the statement e may take: the first thing it
+ * works out, at the left end of a chain of stores and binary operators. */
+static void set_io_first(lowerer *lw, const fe_node *e)
+{
+    /* the call of OUTPUT or INPUT whose VALUE this statement may take: the first
              * thing it works out, at the left end of a chain of stores and binary
              * operators ("OUTPUT(1,'I',k) + total =: total"; lower_standard) */
-            /* the right operand of a binary operator on the way is a data-element or a
+    /* the right operand of a binary operator on the way is a data-element or a
              * number - the shape that was measured (IN02 line 12); anything with a call
              * in it might be worked out first */
-            const fe_node *l = e;
-            while (l && (l->kind == N_STORE || l->kind == N_BINARY) && l->nkids == 2 &&
-                   (l->kind == N_STORE ||
-                    (l->kids[1] && (l->kids[1]->kind == N_NAME || l->kids[1]->kind == N_INT))))
-            {
-                l = l->kids[0];
-            }
-            lw->io_first =
-                l && l != e && l->kind == N_CALL && l->sym && l->sym->std &&
-                        (strcmp(l->sym->key, "OUTPUT") == 0 || strcmp(l->sym->key, "INPUT") == 0)
-                    ? l
-                    : NULL;
-        }
-        if (e && e->kind == N_CALL && e->sym && e->sym->std)
+    const fe_node *l = e;
+    while (l && (l->kind == N_STORE || l->kind == N_BINARY) && l->nkids == 2 &&
+           (l->kind == N_STORE ||
+            (l->kids[1] && (l->kids[1]->kind == N_NAME || l->kids[1]->kind == N_INT))))
+    {
+        l = l->kids[0];
+    }
+    lw->io_first = l && l != e && l->kind == N_CALL && l->sym && l->sym->std &&
+                           (strcmp(l->sym->key, "OUTPUT") == 0 || strcmp(l->sym->key, "INPUT") == 0)
+                       ? l
+                       : NULL;
+}
+
+/* A statement that is a call of OUTPUT, INPUT, MONITOR_CA or INISTACK. Returns 1 when it
+ * was lowered (also when refused), 0 when e is some other call. */
+static int std_call_statement(lowerer *lw, const fe_node *e)
+{
+    if (!(e && e->kind == N_CALL && e->sym && e->sym->std))
+    {
+        return 0;
+    }
+    if (strcmp(e->sym->key, "OUTPUT") == 0)
+    {
+        (void)lower_output(lw, e, 1);
+        return 1;
+    }
+    if (strcmp(e->sym->key, "INPUT") == 0)
+    {
+        (void)lower_input(lw, e, 1);
+        return 1;
+    }
+    if (strcmp(e->sym->key, "MONITOR_CA") == 0)
+    { /* names count by 10 characters */
+        lower_monitor_call(lw, e);
+        return 1;
+    }
+    if (strcmp(e->sym->key, "INISTACK") == 0)
+    {
+        const fe_node *arr = e->nkids ? e->kids[0] : NULL;
+        if (lw->in_nested || !arr || arr->kind != N_NAME || !var_of(lw, arr->sym))
         {
-            if (strcmp(e->sym->key, "OUTPUT") == 0)
-            {
-                (void)lower_output(lw, e, 1);
-                return;
-            }
-            if (strcmp(e->sym->key, "INPUT") == 0)
-            {
-                (void)lower_input(lw, e, 1);
-                return;
-            }
-            if (strcmp(e->sym->key, "MONITOR_CA") == 0)
-            { /* names count by 10 characters */
-                lower_monitor_call(lw, e);
-                return;
-            }
-            if (strcmp(e->sym->key, "INISTACK") == 0)
-            {
-                const fe_node *arr = e->nkids ? e->kids[0] : NULL;
-                if (lw->in_nested || !arr || arr->kind != N_NAME || !var_of(lw, arr->sym))
-                {
-                    refuse(lw, e,
-                           "INISTACK in a routine that is inside a routine, or with "
-                           "something that is not an array of the module");
-                    return;
-                }
-                if (lw->routine->stack || (lw->routine->body && !lw->routine->is_main))
-                {
-                    /* in a routine that is not the main program it is measured only
+            refuse(lw, e,
+                   "INISTACK in a routine that is inside a routine, or with "
+                   "something that is not an array of the module");
+            return 1;
+        }
+        if (lw->routine->stack || (lw->routine->body && !lw->routine->is_main))
+        {
+            /* in a routine that is not the main program it is measured only
                      * as the first statement (CP 2.1, probe BE28) */
-                    refuse(lw, e, "INISTACK that is not the first statement of its routine");
-                    return;
-                }
-                lw->routine->stack = var_of(lw, arr->sym);
-                if (!lw->routine->is_main && !lw->cx->info->sig.standard)
-                {
-                    /* parameters and value slot are copied into the new frame on entry
+            refuse(lw, e, "INISTACK that is not the first statement of its routine");
+            return 1;
+        }
+        lw->routine->stack = var_of(lw, arr->sym);
+        if (!lw->routine->is_main && !lw->cx->info->sig.standard)
+        {
+            /* parameters and value slot are copied into the new frame on entry
                      * (probe BE28: 10B for one INTEGER parameter and an out-value) */
-                    lw->routine->param_bytes = lw->cx->info->sig.end - frame_head(lw);
-                }
-                return;
-            }
+            lw->routine->param_bytes = lw->cx->info->sig.end - frame_head(lw);
         }
-        if (e && e->kind == N_STORE && e->nkids == 2 && e->kids[1] && e->kids[1]->kind == N_NAME &&
-            e->kids[1]->sym && e->kids[1]->sym->type && e->kids[1]->sym->type->kind == TY_POINTER &&
-            e->kids[1]->sym->type->base && e->kids[1]->sym->type->base->kind == TY_ARRAY)
-        {
-            lower_desc_store(lw, e);
-            return;
-        }
-        if (e && e->kind == N_STORE && e->nkids == 2 && e->kids[0] && e->kids[1] &&
-            e->kids[1]->type && e->kids[1]->type->kind == TY_RECORD)
-        {
-            lower_record_store(lw, e);
-            return;
-        }
-        if (e && e->kind == N_STORE && e->nkids == 2 && e->kids[1] && e->kids[1]->kind == N_NAME &&
-            set_type_of(e->kids[1]))
-        {
-            lower_set_store(lw, e);
-            return;
-        }
-        if (e && e->kind == N_STORE && e->nkids == 2 && e->kids[0] && e->kids[1] &&
-            lw->res->opt.data_layout != 100 &&
-            (is_sub_array(e->kids[0]) || is_sub_array(e->kids[1])) &&
-            (is_sub_array(e->kids[0]) || is_array_node(e->kids[0])) &&
-            (is_sub_array(e->kids[1]) || (is_array_node(e->kids[1]) && e->kids[1]->kind == N_NAME)))
-        {
-            /* a text move with a PART of a BYTES on one side or on both:
+        return 1;
+    }
+    return 0;
+}
+
+/* A text move with a PART of a BYTES on one side or both. Returns 1 when the statement was lowered (also when refused). */
+static int sub_array_text_move(lowerer *lw, const fe_node *n, const fe_node *e)
+{
+    ir_expr *x;
+    if (e && e->kind == N_STORE && e->nkids == 2 && e->kids[0] && e->kids[1] &&
+        lw->res->opt.data_layout != 100 && (is_sub_array(e->kids[0]) || is_sub_array(e->kids[1])) &&
+        (is_sub_array(e->kids[0]) || is_array_node(e->kids[0])) &&
+        (is_sub_array(e->kids[1]) || (is_array_node(e->kids[1]) && e->kids[1]->kind == N_NAME)))
+    {
+        /* a text move with a PART of a BYTES on one side or on both:
              * 'abc' =: s(5:15), s(9:13) =: t (BUGS.md T6; the tutorial program T0805).
              * The back end takes a part of a BYTES of the module with constant bounds and
              * stops by name for any other. */
-            ir_expr *side[2];
-            int k;
-            for (k = 0; k < 2; k++)
-            {
-                const fe_node *sn = e->kids[k];
-                const fe_node *an = is_sub_array(sn) ? sn->kids[0] : sn;
-                const fe_type *et = an->kind == N_STRING       ? NULL
-                                    : an->sym && an->sym->type ? array_element(an->sym->type)
-                                                               : NULL;
-                side[k] = is_sub_array(sn) ? sub_array_argument(lw, sn) : array_argument(lw, sn);
-                if (!side[k])
-                {
-                    return;
-                }
-                if ((an->kind != N_STRING && (!et || et->kind != TY_BYTE)) ||
-                    side[k]->kind == IRX_DESC)
-                {
-                    refuse(lw, e,
-                           "a store of a part of an array that is not BYTES, or of a "
-                           "BYTES parameter");
-                    return;
-                }
-            }
-            x = new_expr(lw, IRX_TEXT_MOVE, 1);
-            x->a = side[0];
-            x->b = side[1];
-            emit(lw, IRS_EVAL, n)->e = x;
-            return;
-        }
-        if (e && e->kind == N_STORE && e->nkids == 2 && e->kids[0] && e->kids[1] &&
-            (is_bytes_field(e->kids[0]) || is_bytes_field(e->kids[1])) &&
-            (is_bytes_field(e->kids[0]) || is_array_node(e->kids[0])) &&
-            (is_bytes_field(e->kids[1]) ||
-             (is_array_node(e->kids[1]) && e->kids[1]->kind == N_NAME)))
+        ir_expr *side[2];
+        int k;
+        for (k = 0; k < 2; k++)
         {
-            /* a text move with a BYTES component of a record on one side or on both:
-             * 'abc' =: r.name, r.name =: s (BUGS.md T6; tests/oracle/be TM02) */
-            ir_expr *src = is_bytes_field(e->kids[0]) ? field_array_argument(lw, e->kids[0])
-                                                      : array_argument(lw, e->kids[0]);
-            ir_expr *dst = is_bytes_field(e->kids[1]) ? field_array_argument(lw, e->kids[1])
-                                                      : array_argument(lw, e->kids[1]);
-            const fe_type *st = is_bytes_field(e->kids[0]) || e->kids[0]->kind == N_STRING
-                                    ? NULL
-                                    : array_element(e->kids[0]->sym->type);
-            const fe_type *dt =
-                is_bytes_field(e->kids[1]) ? NULL : array_element(e->kids[1]->sym->type);
-            if (!src || !dst)
+            const fe_node *sn = e->kids[k];
+            const fe_node *an = is_sub_array(sn) ? sn->kids[0] : sn;
+            const fe_type *et = an->kind == N_STRING       ? NULL
+                                : an->sym && an->sym->type ? array_element(an->sym->type)
+                                                           : NULL;
+            side[k] = is_sub_array(sn) ? sub_array_argument(lw, sn) : array_argument(lw, sn);
+            if (!side[k])
             {
-                return;
+                return 1;
             }
-            if ((st && st->kind != TY_BYTE) || (dt && dt->kind != TY_BYTE) ||
-                src->kind == IRX_DESC || dst->kind == IRX_DESC)
+            if ((an->kind != N_STRING && (!et || et->kind != TY_BYTE)) || side[k]->kind == IRX_DESC)
+            {
+                refuse(lw, e,
+                       "a store of a part of an array that is not BYTES, or of a "
+                       "BYTES parameter");
+                return 1;
+            }
+        }
+        x = new_expr(lw, IRX_TEXT_MOVE, 1);
+        x->a = side[0];
+        x->b = side[1];
+        emit(lw, IRS_EVAL, n)->e = x;
+        return 1;
+    }
+    return 0;
+}
+
+/* A text move with a BYTES component of a record on one side or both. Returns 1 when the statement was lowered (also when refused). */
+static int bytes_field_text_move(lowerer *lw, const fe_node *n, const fe_node *e)
+{
+    ir_expr *x;
+    if (e && e->kind == N_STORE && e->nkids == 2 && e->kids[0] && e->kids[1] &&
+        (is_bytes_field(e->kids[0]) || is_bytes_field(e->kids[1])) &&
+        (is_bytes_field(e->kids[0]) || is_array_node(e->kids[0])) &&
+        (is_bytes_field(e->kids[1]) || (is_array_node(e->kids[1]) && e->kids[1]->kind == N_NAME)))
+    {
+        /* a text move with a BYTES component of a record on one side or on both:
+             * 'abc' =: r.name, r.name =: s (BUGS.md T6; tests/oracle/be TM02) */
+        ir_expr *src = is_bytes_field(e->kids[0]) ? field_array_argument(lw, e->kids[0])
+                                                  : array_argument(lw, e->kids[0]);
+        ir_expr *dst = is_bytes_field(e->kids[1]) ? field_array_argument(lw, e->kids[1])
+                                                  : array_argument(lw, e->kids[1]);
+        const fe_type *st = is_bytes_field(e->kids[0]) || e->kids[0]->kind == N_STRING
+                                ? NULL
+                                : array_element(e->kids[0]->sym->type);
+        const fe_type *dt =
+            is_bytes_field(e->kids[1]) ? NULL : array_element(e->kids[1]->sym->type);
+        if (!src || !dst)
+        {
+            return 1;
+        }
+        if ((st && st->kind != TY_BYTE) || (dt && dt->kind != TY_BYTE) || src->kind == IRX_DESC ||
+            dst->kind == IRX_DESC)
+        {
+            refuse(lw, e,
+                   "a store of a whole array that is not BYTES, or of a BYTES "
+                   "parameter");
+            return 1;
+        }
+        x = new_expr(lw, IRX_TEXT_MOVE, 1);
+        x->a = src;
+        x->b = dst;
+        emit(lw, IRS_EVAL, n)->e = x;
+        return 1;
+    }
+    return 0;
+}
+
+/* A store of a whole array into another (text into BYTES). Returns 1 when the statement was lowered (also when refused). */
+static int whole_array_text_move(lowerer *lw, const fe_node *n, const fe_node *e)
+{
+    ir_expr *x;
+    if (e && e->kind == N_STORE && e->nkids == 2 && is_array_node(e->kids[0]) &&
+        is_array_node(e->kids[1]) && e->kids[1]->kind == N_NAME)
+    {
+        /* text into BYTES: 'abc' =: s, s =: t (CP 1.4, 7.3) */
+        ir_expr *src = array_argument(lw, e->kids[0]);
+        ir_expr *dst = array_argument(lw, e->kids[1]);
+        const fe_type *st =
+            e->kids[0]->kind == N_STRING ? NULL : array_element(e->kids[0]->sym->type);
+        const fe_type *dt = array_element(e->kids[1]->sym->type);
+        int wide100 = 0;
+        if (!src || !dst)
+        {
+            return 1;
+        }
+        {
+            /* a whole array of halfwords or words into another of the same element
+                 * size is the same move with H SMOVE / W SMOVE on the ND-500 layout
+                 * ("a =: b" - BUGS.md T7, tests/oracle/be WM01) */
+            scalar ss;
+            scalar ds;
+            int wide = lw->res->opt.data_layout != 100 && st && dt && st->kind != TY_BYTE &&
+                       dt->kind != TY_BYTE && scalar_of(lw, st, &ss) && scalar_of(lw, dt, &ds) &&
+                       ss.size == ds.size && (ds.size == 2 || ds.size == 4) && !ss.is_bool &&
+                       !ds.is_bool;
+            /* ND-100: a whole INTEGER array into another is the call of 5MOVE with the
+                 * pair (2, 1) in A,D in place of (1, 1) (probes TM3, TM18, TM19) */
+            wide100 = lw->res->opt.data_layout == 100 && st && dt && st->kind != TY_BYTE &&
+                      dt->kind != TY_BYTE && scalar_of(lw, st, &ss) && scalar_of(lw, dt, &ds) &&
+                      ss.size == 2 && ds.size == 2 && !ss.is_bool && !ds.is_bool;
+            /* a BYTES parameter as the source or the target: the ND-100 passes its three
+                 * words on like an argument (LDF ,B d ; STF ,X k; probe TM2); not built
+                 * for the ND-500 */
+            if ((!wide && !wide100 &&
+                 ((st && st->kind != TY_BYTE) || !dt || dt->kind != TY_BYTE)) ||
+                ((src->kind == IRX_DESC || dst->kind == IRX_DESC) &&
+                 lw->res->opt.data_layout != 100))
             {
                 refuse(lw, e,
                        "a store of a whole array that is not BYTES, or of a BYTES "
                        "parameter");
-                return;
+                return 1;
             }
-            x = new_expr(lw, IRX_TEXT_MOVE, 1);
-            x->a = src;
-            x->b = dst;
-            emit(lw, IRS_EVAL, n)->e = x;
-            return;
         }
-        if (e && e->kind == N_STORE && e->nkids == 2 && is_array_node(e->kids[0]) &&
-            is_array_node(e->kids[1]) && e->kids[1]->kind == N_NAME)
+        x = new_expr(lw, IRX_TEXT_MOVE, wide100 ? 2 : 1);
+        x->a = src;
+        x->b = dst;
+        emit(lw, IRS_EVAL, n)->e = x;
+        return 1;
+    }
+    return 0;
+}
+
+/* The ND-100 store of a value into a whole BYTES: the value is worked out ONCE into a
+ * word of the frame of its own (see fill_whole_array). Returns 0 when refused. */
+static int fill_value_once_100(lowerer *lw, const fe_node *e, ir_expr **vp)
+{
+    ir_expr *v = *vp;
+    ir_stmt **from = lw->tail;
+    if (v->size == 4)
+    {
+        /* a 32-bit value gives its low word (probes XB06, XB17: LDD ; COPY SD
+                     * DA ; STA ,B -172, then the loop with LDA ,B -172 in it). One that is
+                     * worked out is first stored into a pair of the frame of its own, and
+                     * the word of the low half is the next one (probe XB21: STD ,B -172 ;
+                     * COPY SD DA ; STA ,B -170) */
+        ir_expr *low;
+        if (v->kind != IRX_VAR && v->kind != IRX_LOCAL)
         {
-            /* text into BYTES: 'abc' =: s, s =: t (CP 1.4, 7.3) */
-            ir_expr *src = array_argument(lw, e->kids[0]);
-            ir_expr *dst = array_argument(lw, e->kids[1]);
-            const fe_type *st =
-                e->kids[0]->kind == N_STRING ? NULL : array_element(e->kids[0]->sym->type);
-            const fe_type *dt = array_element(e->kids[1]->sym->type);
-            int wide100 = 0;
-            if (!src || !dst)
+            ir_stmt **from4 = lw->tail;
+            v = once(lw, v, 4, e);
+            if (v && *from4 && (*from4)->kind == IRS_EVAL && (*from4)->e &&
+                (*from4)->e->kind == IRX_STORE && (*from4)->e->b == v)
             {
-                return;
+                note_hidden(lw, IRH_FILL_VALUE, (uint32_t)v->value, 4, *from4);
             }
+            if (!v)
             {
-                /* a whole array of halfwords or words into another of the same element
-                 * size is the same move with H SMOVE / W SMOVE on the ND-500 layout
-                 * ("a =: b" - BUGS.md T7, tests/oracle/be WM01) */
-                scalar ss;
-                scalar ds;
-                int wide = lw->res->opt.data_layout != 100 && st && dt && st->kind != TY_BYTE &&
-                           dt->kind != TY_BYTE && scalar_of(lw, st, &ss) &&
-                           scalar_of(lw, dt, &ds) && ss.size == ds.size &&
-                           (ds.size == 2 || ds.size == 4) && !ss.is_bool && !ds.is_bool;
-                /* ND-100: a whole INTEGER array into another is the call of 5MOVE with the
-                 * pair (2, 1) in A,D in place of (1, 1) (probes TM3, TM18, TM19) */
-                wide100 = lw->res->opt.data_layout == 100 && st && dt && st->kind != TY_BYTE &&
-                          dt->kind != TY_BYTE && scalar_of(lw, st, &ss) &&
-                          scalar_of(lw, dt, &ds) && ss.size == 2 && ds.size == 2 &&
-                          !ss.is_bool && !ds.is_bool;
-                /* a BYTES parameter as the source or the target: the ND-100 passes its three
-                 * words on like an argument (LDF ,B d ; STF ,X k; probe TM2); not built
-                 * for the ND-500 */
-                if ((!wide && !wide100 &&
-                     ((st && st->kind != TY_BYTE) || !dt || dt->kind != TY_BYTE)) ||
-                    ((src->kind == IRX_DESC || dst->kind == IRX_DESC) &&
-                     lw->res->opt.data_layout != 100))
-                {
-                    refuse(lw, e,
-                           "a store of a whole array that is not BYTES, or of a BYTES "
-                           "parameter");
-                    return;
-                }
+                return 0;
             }
-            x = new_expr(lw, IRX_TEXT_MOVE, wide100 ? 2 : 1);
-            x->a = src;
-            x->b = dst;
-            emit(lw, IRS_EVAL, n)->e = x;
-            return;
         }
-        if (e && e->kind == N_STORE && e->nkids == 2 && e->kids[0] && !is_array_node(e->kids[0]) &&
-            !is_sub_array(e->kids[0]) && is_array_node(e->kids[1]) && e->kids[1]->kind == N_NAME)
-        {
-            /* a single value into a whole BYTES data-element: every element gets the
+        low = new_expr(lw, IRX_NARROW, 2);
+        low->a = v;
+        v = low;
+    }
+    if (v->size != 2)
+    {
+        refuse(lw, e,
+               "a value that is not 16 or 32 bits stored into a whole BYTES "
+               "for the ND-100");
+        return 0;
+    }
+    from = lw->tail; /* the statement of the 16-bit word, not that of the pair */
+    v = once(lw, v, 2, e);
+    if (v && *from && (*from)->kind == IRS_EVAL && (*from)->e && (*from)->e->kind == IRX_STORE &&
+        (*from)->e->b == v)
+    {
+        note_hidden(lw, IRH_FILL_VALUE, (uint32_t)v->value, 2, *from);
+    }
+    if (!v)
+    {
+        return 0;
+    }
+    *vp = v;
+    return 1;
+}
+
+/* A single value into a whole array (every element gets the low byte or the value). */
+static int fill_whole_array(lowerer *lw, const fe_node *n, const fe_node *e)
+{
+    ir_expr *x;
+    if (e && e->kind == N_STORE && e->nkids == 2 && e->kids[0] && !is_array_node(e->kids[0]) &&
+        !is_sub_array(e->kids[0]) && is_array_node(e->kids[1]) && e->kids[1]->kind == N_NAME)
+    {
+        /* a single value into a whole BYTES data-element: every element gets the
              * low byte of the value (probe BE33: "buf(7) =: two" leaves 'hh' in
              * two(0:1); BYn := value, W2 CLR, BYn SFILL descriptor). Measured for BYTES
              * of the module and of the frame; a BYTES parameter and arrays of other
              * elements are not measured. */
-            const fe_type *dt = array_element(e->kids[1]->sym->type);
-            ir_expr *v;
-            ir_expr *dst;
-            scalar fsc;
-            /* an array of halfwords or words takes one value too on the ND-500 layout
+        const fe_type *dt = array_element(e->kids[1]->sym->type);
+        ir_expr *v;
+        ir_expr *dst;
+        scalar fsc;
+        /* an array of halfwords or words takes one value too on the ND-500 layout
              * ("7 =: a": W3 := 7B; W3 SFILL descriptor - BUGS.md T7, tests/oracle/be
              * WM01; the back end's val_fill_wide) */
-            if (!dt || array_dims(e->kids[1]->sym->type) != 1 ||
-                (dt->kind != TY_BYTE &&
-                 (lw->res->opt.data_layout == 100 || !scalar_of(lw, dt, &fsc) || fsc.is_bool ||
-                  (fsc.size != 2 && fsc.size != 4))))
-            {
-                refuse(lw, e,
-                       "a store of a single value into a whole array that is not "
-                       "BYTES");
-                return;
-            }
-            v = lower_expr(lw, e->kids[0]);
-            dst = array_argument(lw, e->kids[1]);
-            if (!v || !dst)
-            {
-                return;
-            }
-            if (v->is_bool || dst->kind != IRX_ADDR_ARR)
-            {
-                refuse(lw, e,
-                       "a store of a BOOLEAN into BYTES, or of a value into a "
-                       "BYTES parameter");
-                return;
-            }
-            /* THE ND-100: the store is a LOOP over the elements that reads the value in
+        if (!dt || array_dims(e->kids[1]->sym->type) != 1 ||
+            (dt->kind != TY_BYTE && (lw->res->opt.data_layout == 100 || !scalar_of(lw, dt, &fsc) ||
+                                     fsc.is_bool || (fsc.size != 2 && fsc.size != 4))))
+        {
+            refuse(lw, e,
+                   "a store of a single value into a whole array that is not "
+                   "BYTES");
+            return 1;
+        }
+        v = lower_expr(lw, e->kids[0]);
+        dst = array_argument(lw, e->kids[1]);
+        if (!v || !dst)
+        {
+            return 1;
+        }
+        if (v->is_bool || dst->kind != IRX_ADDR_ARR)
+        {
+            refuse(lw, e,
+                   "a store of a BOOLEAN into BYTES, or of a value into a "
+                   "BYTES parameter");
+            return 1;
+        }
+        /* THE ND-100: the store is a LOOP over the elements that reads the value in
              * every round, so a value that is more than a constant or a data-element is
              * worked out ONCE into a word of the frame of its own, which is never used
              * for anything else afterwards. Measured on PLANC-100 F: "buf(i) =: one" is
@@ -7576,82 +7632,89 @@ static void lower_statement(lowerer *lw, const fe_node *n)
              * limit of a FOR (ir.h, ir_hidden). The ND-500 has one instruction for the
              * whole store (SFILL) and nothing changes there. A 32-bit value into BYTES
              * was not measured on the ND-100 and is refused. */
-            if (lw->res->opt.data_layout == 100 && v->kind != IRX_CONST)
+        if (lw->res->opt.data_layout == 100 && v->kind != IRX_CONST)
+        {
+            if (!fill_value_once_100(lw, e, &v))
             {
-                ir_stmt **from = lw->tail;
-                if (v->size == 4)
-                {
-                    /* a 32-bit value gives its low word (probes XB06, XB17: LDD ; COPY SD
-                     * DA ; STA ,B -172, then the loop with LDA ,B -172 in it). One that is
-                     * worked out is first stored into a pair of the frame of its own, and
-                     * the word of the low half is the next one (probe XB21: STD ,B -172 ;
-                     * COPY SD DA ; STA ,B -170) */
-                    ir_expr *low;
-                    if (v->kind != IRX_VAR && v->kind != IRX_LOCAL)
-                    {
-                        ir_stmt **from4 = lw->tail;
-                        v = once(lw, v, 4, e);
-                        if (v && *from4 && (*from4)->kind == IRS_EVAL && (*from4)->e &&
-                            (*from4)->e->kind == IRX_STORE && (*from4)->e->b == v)
-                        {
-                            note_hidden(lw, IRH_FILL_VALUE, (uint32_t)v->value, 4, *from4);
-                        }
-                        if (!v)
-                        {
-                            return;
-                        }
-                    }
-                    low = new_expr(lw, IRX_NARROW, 2);
-                    low->a = v;
-                    v = low;
-                }
-                if (v->size != 2)
-                {
-                    refuse(lw, e,
-                           "a value that is not 16 or 32 bits stored into a whole BYTES "
-                           "for the ND-100");
-                    return;
-                }
-                from = lw->tail; /* the statement of the 16-bit word, not that of the pair */
-                v = once(lw, v, 2, e);
-                if (v && *from && (*from)->kind == IRS_EVAL && (*from)->e &&
-                    (*from)->e->kind == IRX_STORE && (*from)->e->b == v)
-                {
-                    note_hidden(lw, IRH_FILL_VALUE, (uint32_t)v->value, 2, *from);
-                }
-                if (!v)
-                {
-                    return;
-                }
+                return 1;
             }
-            if (v->kind == IRX_CONST)
-            {
-                v->size = 4;
-            }
-            x = new_expr(lw, IRX_FILL, 1);
-            x->a = v;
-            x->b = dst;
-            emit(lw, IRS_EVAL, n)->e = x;
-            return;
         }
-        x = lower_expr(lw, e);
+        if (v->kind == IRX_CONST)
+        {
+            v->size = 4;
+        }
+        x = new_expr(lw, IRX_FILL, 1);
+        x->a = v;
+        x->b = dst;
         emit(lw, IRS_EVAL, n)->e = x;
+        return 1;
+    }
+    return 0;
+}
+
+static void lower_expr_statement(lowerer *lw, const fe_node *n)
+{
+    const fe_node *e = n->nkids ? n->kids[0] : NULL;
+    ir_expr *x;
+    set_io_first(lw, e);
+    if (std_call_statement(lw, e))
+    {
         return;
     }
-    case N_IF:
+    if (e && e->kind == N_STORE && e->nkids == 2 && e->kids[1] && e->kids[1]->kind == N_NAME &&
+        e->kids[1]->sym && e->kids[1]->sym->type && e->kids[1]->sym->type->kind == TY_POINTER &&
+        e->kids[1]->sym->type->base && e->kids[1]->sym->type->base->kind == TY_ARRAY)
     {
-        /* kids: condition, block { condition, block } [ block ] (S-010) */
-        int end = new_label(lw);
-        uint32_t i = 0;
-        while (i + 1 < n->nkids && n->kids[i]->kind != N_BLOCK)
-        {
-            int next = new_label(lw);
-            ir_expr *c = lower_condition(lw, n->kids[i]);
-            ir_stmt *s = emit(lw, IRS_JUMP_UNLESS, n->kids[i]);
-            s->label = next;
-            s->e = c;
-            lower_block(lw, n->kids[i + 1]);
-            /* The jump to the end of the whole IF stands only at the end of a group
+        lower_desc_store(lw, e);
+        return;
+    }
+    if (e && e->kind == N_STORE && e->nkids == 2 && e->kids[0] && e->kids[1] && e->kids[1]->type &&
+        e->kids[1]->type->kind == TY_RECORD)
+    {
+        lower_record_store(lw, e);
+        return;
+    }
+    if (e && e->kind == N_STORE && e->nkids == 2 && e->kids[1] && e->kids[1]->kind == N_NAME &&
+        set_type_of(e->kids[1]))
+    {
+        lower_set_store(lw, e);
+        return;
+    }
+    if (sub_array_text_move(lw, n, e))
+    {
+        return;
+    }
+    if (bytes_field_text_move(lw, n, e))
+    {
+        return;
+    }
+    if (whole_array_text_move(lw, n, e))
+    {
+        return;
+    }
+    if (fill_whole_array(lw, n, e))
+    {
+        return;
+    }
+    x = lower_expr(lw, e);
+    emit(lw, IRS_EVAL, n)->e = x;
+    return;
+}
+
+static void lower_if_statement(lowerer *lw, const fe_node *n)
+{
+    /* kids: condition, block { condition, block } [ block ] (S-010) */
+    int end = new_label(lw);
+    uint32_t i = 0;
+    while (i + 1 < n->nkids && n->kids[i]->kind != N_BLOCK)
+    {
+        int next = new_label(lw);
+        ir_expr *c = lower_condition(lw, n->kids[i]);
+        ir_stmt *s = emit(lw, IRS_JUMP_UNLESS, n->kids[i]);
+        s->label = next;
+        s->e = c;
+        lower_block(lw, n->kids[i + 1]);
+        /* The jump to the end of the whole IF stands only at the end of a group
              * that is FOLLOWED by ELSIF or ELSE; the last group runs into ENDIF, which
              * makes no code. Both real compilers do that: PLANC-500 G (CP 6.1, probe
              * GEN15 lines 6-8: no GO after "2 =: b"; lines 9-13: "GO 11B" in front of
@@ -7659,117 +7722,32 @@ static void lower_statement(lowerer *lw, const fe_node *n)
              * THEN RETURN ENDIF" is LDA ; JAF ; JPL with no JMP; N100E 561-567: with an
              * ELSE the JMP is there even behind a RETURN). The jump of the last group
              * is therefore not made (BUGS.md nd100 D7). */
-            if (i + 2 < n->nkids)
-            {
-                ir_stmt *j = emit(lw, IRS_JUMP, n);
-                j->label = end;
-            }
-            {
-                ir_stmt *l = emit(lw, IRS_LABEL, n);
-                l->label = next;
-                /* the last group of an IF without ELSE: the code in front of this label
+        if (i + 2 < n->nkids)
+        {
+            ir_stmt *j = emit(lw, IRS_JUMP, n);
+            j->label = end;
+        }
+        {
+            ir_stmt *l = emit(lw, IRS_LABEL, n);
+            l->label = next;
+            /* the last group of an IF without ELSE: the code in front of this label
                  * also reaches the label that follows (ir.h, IRS_LABEL slot 1) */
-                if (i + 2 >= n->nkids)
-                {
-                    l->slot = 1;
-                }
+            if (i + 2 >= n->nkids)
+            {
+                l->slot = 1;
             }
-            i += 2;
         }
-        if (i < n->nkids)
-        {
-            lower_block(lw, n->kids[i]);
-        }
-        emit_label(lw, end, n);
-        return;
+        i += 2;
     }
-    case N_DO:
+    if (i < n->nkids)
     {
-        /* DO statements ENDDO runs again and again; a WHILE inside leaves it (S-021,
-         * S-036); the EXITWHILE group runs on that way out (S-038) */
-        int top = new_label(lw);
-        int out = new_label(lw);
-        int saved = lw->loop_exit;
-        emit_label(lw, top, n);
-        lw->loop_exit = out;
-        if (n->nkids)
-        {
-            lower_block(lw, n->kids[0]);
-        }
-        lw->loop_exit = saved;
-        emit_jump(lw, top, n);
-        emit_label(lw, out, n);
-        if (n->nkids > 1)
-        {
-            lower_block(lw, n->kids[1]);
-        }
-        return;
+        lower_block(lw, n->kids[i]);
     }
-    case N_WHILE:
-    {
-        ir_stmt *s;
-        ir_expr *c;
-        if (lw->loop_exit < 0)
-        {
-            refuse(lw, n, "WHILE outside a loop");
-            return;
-        }
-        c = lower_condition(lw, n->nkids ? n->kids[0] : NULL);
-        s = emit(lw, IRS_JUMP_UNLESS, n);
-        s->label = lw->loop_exit;
-        s->e = c;
-        return;
-    }
-    case N_FOR:
-        lower_for(lw, n);
-        return;
-    case N_CASE:
-        if (!n->nkids)
-        {
-            lw->failed = 1;
-            return;
-        }
-        lower_case(lw, n);
-        return;
-    case N_LABELLED:
-    {
-        /* label : statement (S-005). A label emits nothing but a place to jump to. */
-        label_entry *l = label_of(lw, n->sym);
-        if (l->depth >= 0)
-        {
-            refuse(lw, n, "a label that stands at two statements");
-            return;
-        }
-        l->depth = lw->sub_depth;
-        emit_label(lw, l->label, n);
-        if (n->nkids)
-        {
-            lower_statement(lw, n->kids[0]);
-        }
-        return;
-    }
-    case N_GO:
-    {
-        label_entry *l;
-        if (!n->sym)
-        {
-            lw->failed = 1;
-            return;
-        }
-        if (lw->sub_depth || lw->in_nested)
-        {
-            /* a jump out of a routine inside a routine or out of the body of a FOR over
-             * a list leaves a return address behind: not measured */
-            refuse(lw, n,
-                   "GO inside a routine that is inside a routine, or inside FOR over "
-                   "a list");
-            return;
-        }
-        l = label_of(lw, n->sym);
-        emit_jump(lw, l->label, n);
-        return;
-    }
-    /* Refused in RETURN, ERRETURN and ON below, each because it was not measured
+    emit_label(lw, end, n);
+    return;
+}
+
+/* Refused in RETURN, ERRETURN and ON below, each because it was not measured
      * (backend-2026-10-11.md section 5; CP 13): RETURN inside the body of a FOR over a
      * list or inside ON ... ENDON (both are local subroutines: a return address would
      * be left behind); ERRETURN in the main program, in a routine inside a routine or
@@ -7777,72 +7755,57 @@ static void lower_statement(lowerer *lw, const fe_node *n)
      * POINTERERROR, STACKERROR (the manual says the last two are not implemented by
      * ND, RM 6.8); ON inside a routine inside a routine, inside a FOR-list body or
      * inside another ON. */
-    case N_RETURN:
+static void lower_return_statement(lowerer *lw, const fe_node *n)
+{
+    ir_stmt *s;
+    ir_expr *v = NULL;
+    rinfo *ri = lw->cx->info;
+    if (lw->routine->is_main && !lw->in_nested && n->nkids)
     {
-        ir_stmt *s;
-        ir_expr *v = NULL;
-        rinfo *ri = lw->cx->info;
-        if (lw->routine->is_main && !lw->in_nested && n->nkids)
-        {
-            refuse(lw, n, "a value before RETURN in the main program");
-            return;
-        }
-        /* RETURN in a handler is measured on PLANC-100 F only (probes HR1, HR3: "55 RETURN" is
+        refuse(lw, n, "a value before RETURN in the main program");
+        return;
+    }
+    /* RETURN in a handler is measured on PLANC-100 F only (probes HR1, HR3: "55 RETURN" is
          * SAA 67 ; JPL I (5LEAV, the end of the handler is written behind it) */
-        if (lw->sub_depth || (lw->in_handler && lw->res->opt.data_layout != 100))
+    if (lw->sub_depth || (lw->in_handler && lw->res->opt.data_layout != 100))
+    {
+        refuse(lw, n, "RETURN inside FOR over a list or inside ON ... ENDON");
+        return;
+    }
+    if (n->nkids)
+    {
+        if (!ri->sig.out_size)
         {
-            refuse(lw, n, "RETURN inside FOR over a list or inside ON ... ENDON");
+            refuse(lw, n, "a value before RETURN in a routine without out-value");
             return;
         }
-        if (n->nkids)
+        if (ri->sig.out_rec) /* a record: W1 := its address (CP 3.5 line 25) */
         {
-            if (!ri->sig.out_size)
-            {
-                refuse(lw, n, "a value before RETURN in a routine without out-value");
-                return;
-            }
-            if (ri->sig.out_rec) /* a record: W1 := its address (CP 3.5 line 25) */
-            {
-                v = record_argument(lw, n->kids[0]);
-            }
-            else
-            {
-                v = fit(lw, lower_expr(lw, n->kids[0]), ri->sig.out_size);
-            }
-        }
-        if (lw->in_nested)
-        {
-            /* CLRK and a jump through the saved return address (CP 2.4) */
-            s = emit(lw, IRS_SUB_RETURN, n);
-            s->slot = ri->ir->sub_slot;
-            s->label = 1;
+            v = record_argument(lw, n->kids[0]);
         }
         else
         {
-            s = emit(lw, IRS_RETURN, n);
+            v = fit(lw, lower_expr(lw, n->kids[0]), ri->sig.out_size);
         }
-        s->e = v;
-        return;
     }
-    case N_ERRETURN:
+    if (lw->in_nested)
     {
-        ir_stmt *s;
-        ir_expr *v;
-        if (lw->in_nested || lw->sub_depth || (lw->routine->is_main))
-        {
-            refuse(lw, n,
-                   "ERRETURN in the main program, in a routine inside a routine or "
-                   "inside FOR over a list");
-            return;
-        }
-        v = fit(lw, lower_expr(lw, n->nkids ? n->kids[0] : NULL), 4);
-        s = emit(lw, IRS_ERRETURN, n);
-        s->e = v;
-        return;
+        /* CLRK and a jump through the saved return address (CP 2.4) */
+        s = emit(lw, IRS_SUB_RETURN, n);
+        s->slot = ri->ir->sub_slot;
+        s->label = 1;
     }
-    case N_ON:
+    else
     {
-        /* ON condition DO statements ENDON (S-043; CP 6.7). The handler is a local
+        s = emit(lw, IRS_RETURN, n);
+    }
+    s->e = v;
+    return;
+}
+
+static void lower_on_statement(lowerer *lw, const fe_node *n)
+{
+    /* ON condition DO statements ENDON (S-043; CP 6.7). The handler is a local
          * subroutine: a jump around it, ENTD, the return address into its own slot of
          * the frame, the error value from W1 into the ERRCODE slot, the statements,
          * CLRK and back. From here to the end of the routine a ROUTINEERROR handler is
@@ -7850,36 +7813,36 @@ static void lower_statement(lowerer *lw, const fe_node *n)
          * ASSERTFALSE handler by every ASSERT that does not hold. An OVERFLOW handler is
          * compiled and never called: no trap is enabled in a program linked the usual
          * way (docs/measurements/nd500-traps-2026-10-11.md). */
-        int past = new_label(lw);
-        int sub = new_label(lw);
-        int saved_exit = lw->loop_exit;
-        int saved_error = lw->on_error;
-        uint32_t cond = n->flags & (NF_ON_ROUTINEERROR | NF_ON_ASSERTFALSE | NF_ON_OVERFLOW);
-        uint32_t slot;
-        const uint32_t on_word = fe_layout(lw->res->opt.data_layout)->frame_addr;
-        ir_stmt *s;
+    int past = new_label(lw);
+    int sub = new_label(lw);
+    int saved_exit = lw->loop_exit;
+    int saved_error = lw->on_error;
+    uint32_t cond = n->flags & (NF_ON_ROUTINEERROR | NF_ON_ASSERTFALSE | NF_ON_OVERFLOW);
+    uint32_t slot;
+    const uint32_t on_word = fe_layout(lw->res->opt.data_layout)->frame_addr;
+    ir_stmt *s;
 
-        if (n->ivalue != 1 || !cond)
-        {
-            refuse(lw, n, "ON with this condition or with more than one condition");
-            return;
-        }
-        if (lw->in_nested || lw->sub_depth || lw->in_handler)
-        {
-            refuse(lw, n,
-                   "ON ... ENDON inside a routine that is inside a routine, inside "
-                   "FOR over a list or inside another ON ... ENDON");
-            return;
-        }
-        if (lw->routine->stack && !lw->routine->is_main)
-        {
-            /* not measured: what stands after a call there (probe BE28 has no handler) */
-            refuse(lw, n,
-                   "ON ... ENDON in a routine with INISTACK that is not the main "
-                   "program");
-            return;
-        }
-        /* THE HANDLER'S WORD AND ERRCODE HAVE THE SIZE OF THE MACHINE: the word for the
+    if (n->ivalue != 1 || !cond)
+    {
+        refuse(lw, n, "ON with this condition or with more than one condition");
+        return;
+    }
+    if (lw->in_nested || lw->sub_depth || lw->in_handler)
+    {
+        refuse(lw, n,
+               "ON ... ENDON inside a routine that is inside a routine, inside "
+               "FOR over a list or inside another ON ... ENDON");
+        return;
+    }
+    if (lw->routine->stack && !lw->routine->is_main)
+    {
+        /* not measured: what stands after a call there (probe BE28 has no handler) */
+        refuse(lw, n,
+               "ON ... ENDON in a routine with INISTACK that is not the main "
+               "program");
+        return;
+    }
+    /* THE HANDLER'S WORD AND ERRCODE HAVE THE SIZE OF THE MACHINE: the word for the
          * return address is an address, ERRCODE an INTEGER of the head of the frame - 4
          * bytes each on the ND-500 (as before), ONE word of 2 bytes each on the ND-100
          * (the address column of the table in layout.inc). Measured on PLANC-100 F:
@@ -7887,19 +7850,19 @@ static void lower_statement(lowerer *lw, const fe_node *n)
          * is "LDA ,B -173" (tests/oracle100 HN1, listing 505-512; HN4 "waits": two
          * handlers at -171 and -170). The ON ASSERTFALSE and ON OVERFLOW handlers of
          * the ND-100 have the same entry (probes AS1, OV1: COPY SL DX ; STX ; STA ,B -173). */
-        slot = frame_alloc(lw, on_word, on_word);
-        emit_jump(lw, past, n);
-        s = emit(lw, IRS_SUB_ENTRY, n);
-        s->label = sub;
-        s->slot = slot;
-        /* ir.h: ir_stmt.handler. 2 for ON OVERFLOW on the ND-100 only: the ND-500 back end
+    slot = frame_alloc(lw, on_word, on_word);
+    emit_jump(lw, past, n);
+    s = emit(lw, IRS_SUB_ENTRY, n);
+    s->label = sub;
+    s->slot = slot;
+    /* ir.h: ir_stmt.handler. 2 for ON OVERFLOW on the ND-100 only: the ND-500 back end
          * reads no handler kind from the entry. */
-        s->handler = cond == NF_ON_ASSERTFALSE
-                         ? 1
-                         : (cond == NF_ON_OVERFLOW && lw->res->opt.data_layout == 100 ? 2 : 0);
-        note_hidden(lw, IRH_HANDLER, slot, on_word, s);
-        s->e = new_local(lw, frame_errcode(lw), (int)on_word);
-        /* Inside a handler the handler in force is the one that was in force in front of
+    s->handler = cond == NF_ON_ASSERTFALSE
+                     ? 1
+                     : (cond == NF_ON_OVERFLOW && lw->res->opt.data_layout == 100 ? 2 : 0);
+    note_hidden(lw, IRH_HANDLER, slot, on_word, s);
+    s->e = new_local(lw, frame_errcode(lw), (int)on_word);
+    /* Inside a handler the handler in force is the one that was in force in front of
          * its ON: none in the first handler of a routine (calls there are followed by
          * IF K RET, probe BE13 line 55), the EARLIER ROUTINEERROR handler in a later one
          * (BE13 line 66, the second handler of "mid4": CALL p; IF -K GO over; CALL the
@@ -7913,106 +7876,261 @@ static void lower_statement(lowerer *lw, const fe_node *n)
          * the first handler of "first" is followed by JPL I (5ERET, listing 514-515;
          * the call in the second handler of "second" by JPL to the first handler,
          * 563-564, and the probe prints 20212: both handlers ran). */
-        lw->loop_exit = -1;
-        lw->in_handler++;
-        if (n->nkids)
-        {
-            lower_block(lw, n->kids[0]);
-        }
-        lw->in_handler--;
-        lw->loop_exit = saved_exit;
-        lw->on_error = saved_error;
-        s = emit(lw, IRS_SUB_RETURN, n);
-        s->slot = slot;
-        s->label = 1;
-        emit(lw, IRS_SUB_END, n);
-        emit_label(lw, past, n);
-        if (cond == NF_ON_ROUTINEERROR)
-        {
-            lw->on_error = sub + 1;
-        }
-        else if (cond == NF_ON_ASSERTFALSE)
-        {
-            lw->on_assert = sub + 1;
-        }
-        return;
-    }
-    case N_ASSERT:
+    lw->loop_exit = -1;
+    lw->in_handler++;
+    if (n->nkids)
     {
-        /* ASSERT condition: the condition as in IF, jumping over the call of the
-         * handler or of the library's #FATA when it holds (S-041; CP 6.6) */
-        int ok = new_label(lw);
-        ir_expr *c = lower_condition(lw, n->nkids ? n->kids[0] : NULL);
-        ir_stmt *s = emit(lw, IRS_JUMP_IF, n);
-        s->e = c;
-        s->label = ok;
-        emit(lw, IRS_FATAL, n)->handler = lw->on_assert;
-        emit_label(lw, ok, n);
-        return;
+        lower_block(lw, n->kids[0]);
     }
-    case N_DECL:
-        lower_local(lw, n);
-        return;
-    case N_USING:
+    lw->in_handler--;
+    lw->loop_exit = saved_exit;
+    lw->on_error = saved_error;
+    s = emit(lw, IRS_SUB_RETURN, n);
+    s->slot = slot;
+    s->label = 1;
+    emit(lw, IRS_SUB_END, n);
+    emit_label(lw, past, n);
+    if (cond == NF_ON_ROUTINEERROR)
     {
-        /* USING ... ENDUSING (S-062..S-065; probes USE01, USE06). The parser has made it
+        lw->on_error = sub + 1;
+    }
+    else if (cond == NF_ON_ASSERTFALSE)
+    {
+        lw->on_assert = sub + 1;
+    }
+    return;
+}
+
+static void lower_using_statement(lowerer *lw, const fe_node *n)
+{
+    /* USING ... ENDUSING (S-062..S-065; probes USE01, USE06). The parser has made it
          * what the real compiler makes of it: for every item a hidden pointer in the
          * frame - taken here, in the order the USINGs stand in the routine, after the
          * declared data-elements, each with a place of its own (probe USE06: B.44B,
          * B.50B, B.54B) - and one store of the record's address into it; then the
          * statements, in which a component is pointer.component. */
-        uint32_t i;
-        for (i = 0; i < n->nkids; i++)
+    uint32_t i;
+    for (i = 0; i < n->nkids; i++)
+    {
+        if (n->kids[i]->kind == N_BLOCK)
         {
-            if (n->kids[i]->kind == N_BLOCK)
-            {
-                lower_block(lw, n->kids[i]);
-            }
-            else
-            {
-                /* The store of the record's address into the hidden pointer is marked
+            lower_block(lw, n->kids[i]);
+        }
+        else
+        {
+            /* The store of the record's address into the hidden pointer is marked
                  * for the ND-500 back end (ir.h, ir_expr.shape 2 on IRX_STORE):
                  * PLANC-500 G brings the address into a register and stores that, also
                  * when it is a data-element - W2 := B.24B:S; W2 =: B.44B:S for "USING r"
                  * with r a record parameter (probe USE06 line 13) - so that the pointer
                  * is in a register for the components that follow. Not for the ND-100. */
-                ir_stmt **from = lw->tail;
-                ir_stmt *st;
-                ir_stmt *last = NULL;
-                lower_statement(lw, n->kids[i]);
-                for (st = *from; st; st = st->next)
+            ir_stmt **from = lw->tail;
+            ir_stmt *st;
+            ir_stmt *last = NULL;
+            lower_statement(lw, n->kids[i]);
+            for (st = *from; st; st = st->next)
+            {
+                if (st->kind == IRS_EVAL && st->e && st->e->kind == IRX_STORE && st->e->b &&
+                    st->e->b->kind == IRX_LOCAL)
                 {
-                    if (st->kind == IRS_EVAL && st->e && st->e->kind == IRX_STORE && st->e->b &&
-                        st->e->b->kind == IRX_LOCAL)
-                    {
-                        last = st;
-                    }
-                }
-                if (last && lw->res->opt.data_layout != 100)
-                {
-                    last->e->shape = 2;
+                    last = st;
                 }
             }
+            if (last && lw->res->opt.data_layout != 100)
+            {
+                last->e->shape = 2;
+            }
         }
+    }
+    return;
+}
+
+static void lower_do_statement(lowerer *lw, const fe_node *n)
+{
+    /* DO statements ENDDO runs again and again; a WHILE inside leaves it (S-021,
+         * S-036); the EXITWHILE group runs on that way out (S-038) */
+    int top = new_label(lw);
+    int out = new_label(lw);
+    int saved = lw->loop_exit;
+    emit_label(lw, top, n);
+    lw->loop_exit = out;
+    if (n->nkids)
+    {
+        lower_block(lw, n->kids[0]);
+    }
+    lw->loop_exit = saved;
+    emit_jump(lw, top, n);
+    emit_label(lw, out, n);
+    if (n->nkids > 1)
+    {
+        lower_block(lw, n->kids[1]);
+    }
+    return;
+}
+
+static void lower_labelled_statement(lowerer *lw, const fe_node *n)
+{
+    /* label : statement (S-005). A label emits nothing but a place to jump to. */
+    label_entry *l = label_of(lw, n->sym);
+    if (l->depth >= 0)
+    {
+        refuse(lw, n, "a label that stands at two statements");
         return;
     }
+    l->depth = lw->sub_depth;
+    emit_label(lw, l->label, n);
+    if (n->nkids)
+    {
+        lower_statement(lw, n->kids[0]);
+    }
+    return;
+}
+
+static void lower_go_statement(lowerer *lw, const fe_node *n)
+{
+    label_entry *l;
+    if (!n->sym)
+    {
+        lw->failed = 1;
+        return;
+    }
+    if (lw->sub_depth || lw->in_nested)
+    {
+        /* a jump out of a routine inside a routine or out of the body of a FOR over
+             * a list leaves a return address behind: not measured */
+        refuse(lw, n,
+               "GO inside a routine that is inside a routine, or inside FOR over "
+               "a list");
+        return;
+    }
+    l = label_of(lw, n->sym);
+    emit_jump(lw, l->label, n);
+    return;
+}
+
+static void lower_nested_routine(lowerer *lw, const fe_node *n)
+{
+    /* a routine declared inside a routine (CP 2.4) */
+    rinfo *ri = rinfo_of(lw, n->sym);
+    if (!n->nkids)
+    {
+        refuse(lw, n, "a predeclaration of a routine inside a routine");
+    }
+    else if (ri)
+    {
+        lower_routine(lw, ri);
+    }
+    return;
+}
+
+static void lower_while_statement(lowerer *lw, const fe_node *n)
+{
+    ir_stmt *s;
+    ir_expr *c;
+    if (lw->loop_exit < 0)
+    {
+        refuse(lw, n, "WHILE outside a loop");
+        return;
+    }
+    c = lower_condition(lw, n->nkids ? n->kids[0] : NULL);
+    s = emit(lw, IRS_JUMP_UNLESS, n);
+    s->label = lw->loop_exit;
+    s->e = c;
+}
+
+static void lower_erreturn_statement(lowerer *lw, const fe_node *n)
+{
+    ir_stmt *s;
+    ir_expr *v;
+    if (lw->in_nested || lw->sub_depth || (lw->routine->is_main))
+    {
+        refuse(lw, n,
+               "ERRETURN in the main program, in a routine inside a routine or "
+               "inside FOR over a list");
+        return;
+    }
+    v = fit(lw, lower_expr(lw, n->nkids ? n->kids[0] : NULL), 4);
+    s = emit(lw, IRS_ERRETURN, n);
+    s->e = v;
+}
+
+/* ASSERT condition: the condition as in IF, jumping over the call of the
+ * handler or of the library's #FATA when it holds (S-041; CP 6.6) */
+static void lower_assert_statement(lowerer *lw, const fe_node *n)
+{
+    int ok = new_label(lw);
+    ir_expr *c = lower_condition(lw, n->nkids ? n->kids[0] : NULL);
+    ir_stmt *s = emit(lw, IRS_JUMP_IF, n);
+    s->e = c;
+    s->label = ok;
+    emit(lw, IRS_FATAL, n)->handler = lw->on_assert;
+    emit_label(lw, ok, n);
+}
+
+static void lower_statement(lowerer *lw, const fe_node *n)
+{
+    if (!n)
+    {
+        return;
+    }
+    switch (n->kind)
+    {
+    case N_DIRECTIVE:
+        lower_asm_statement(lw, n);
+        return;
+    case N_EXPR:
+        lower_expr_statement(lw, n);
+        return;
+    case N_IF:
+        lower_if_statement(lw, n);
+        return;
+    case N_DO:
+        lower_do_statement(lw, n);
+        return;
+    case N_WHILE:
+        lower_while_statement(lw, n);
+        return;
+    case N_FOR:
+        lower_for(lw, n);
+        return;
+    case N_CASE:
+        if (!n->nkids)
+        {
+            lw->failed = 1;
+            return;
+        }
+        lower_case(lw, n);
+        return;
+    case N_LABELLED:
+        lower_labelled_statement(lw, n);
+        return;
+    case N_GO:
+        lower_go_statement(lw, n);
+        return;
+    case N_RETURN:
+        lower_return_statement(lw, n);
+        return;
+    case N_ERRETURN:
+        lower_erreturn_statement(lw, n);
+        return;
+    case N_ON:
+        lower_on_statement(lw, n);
+        return;
+    case N_ASSERT:
+        lower_assert_statement(lw, n);
+        return;
+    case N_DECL:
+        lower_local(lw, n);
+        return;
+    case N_USING:
+        lower_using_statement(lw, n);
+        return;
     case N_TYPEDEF:
     case N_CONSTDEF:
         return;
     case N_ROUTINE:
-    {
-        /* a routine declared inside a routine (CP 2.4) */
-        rinfo *ri = rinfo_of(lw, n->sym);
-        if (!n->nkids)
-        {
-            refuse(lw, n, "a predeclaration of a routine inside a routine");
-        }
-        else if (ri)
-        {
-            lower_routine(lw, ri);
-        }
+        lower_nested_routine(lw, n);
         return;
-    }
     default:
         refuse(lw, n, "this statement");
         return;
