@@ -3806,6 +3806,63 @@ static ir_expr *index_bound(lowerer *lw, const fe_node *call, int want_max)
     return new_const(lw, want_max ? dims->hi[dim - 1] : dims->lo[dim - 1]);
 }
 
+/* One argument of a call of a STANDARD routine: the address of the argument goes into the CALL.
+ * 0, or -1 when it is refused. */
+static int lower_standard_arg(lowerer *lw, const fe_type *rt, const signature *sig, uint32_t i,
+                              const fe_node *arg, ir_arg *a)
+{
+    const fe_type *pt = rt->params[i];
+
+    /* the address of the argument goes into the CALL (CP 3.5). A WRITE
+     * parameter needs a data-element of exactly the parameter's size; anything
+     * else is passed as a value in a temporary of that size. */
+    a->mode = IRA_REF;
+    a->size = sig->type_size[i];
+    if (sig->is_desc[i])
+    {
+        /* an array: the address for index 0 is the parameter (probe SA01) */
+        if (is_sub_array(arg))
+        {
+            refuse(lw, arg, "a part of an array as a parameter of a STANDARD routine");
+            return -1;
+        }
+        fsym *pf = arg && arg->kind == N_NAME && arg->sym ? find_fsym(lw, arg->sym) : NULL;
+        if (pf && pf->kind == F_DESC && pf->one_word)
+        {
+            /* an array parameter of a STANDARD routine passed on: its word is
+             * copied into a word of the frame (probe SA03) */
+            a->e = new_expr(lw, IRX_DESC, 4);
+            a->e->value = (int32_t)pf->offset;
+            return 0;
+        }
+        a->e = array_argument(lw, arg);
+        if (a->e && a->e->kind != IRX_ADDR_ARR)
+        {
+            refuse(lw, arg, "this kind of array as a parameter of a STANDARD routine");
+            return -1;
+        }
+    }
+    else if (sig->is_rec[i])
+    {
+        /* ND-100: the address of the record (probes NSL, NSQ) */
+        a->e = record_argument(lw, arg);
+    }
+    else if (pt->access & ACC_WRITE)
+    {
+        a->e = lower_place(lw, arg);
+        if (a->e && a->e->size != a->size)
+        {
+            refuse(lw, arg, "a WRITE parameter of another size than the argument");
+            return -1;
+        }
+    }
+    else
+    {
+        a->e = fit(lw, lower_expr(lw, arg), a->size);
+    }
+    return 0;
+}
+
 /* One argument of a call: its mode, size and value in `a`. 0, or -1 when it is refused. */
 static int lower_call_arg(lowerer *lw, const fe_type *rt, const signature *sig, uint32_t i,
                           const fe_node *arg, ir_arg *a)
@@ -3816,53 +3873,7 @@ static int lower_call_arg(lowerer *lw, const fe_type *rt, const signature *sig, 
     a->size = sig->size[i];
     if (sig->standard)
     {
-        /* the address of the argument goes into the CALL (CP 3.5). A WRITE
-         * parameter needs a data-element of exactly the parameter's size; anything
-         * else is passed as a value in a temporary of that size. */
-        a->mode = IRA_REF;
-        a->size = sig->type_size[i];
-        if (sig->is_desc[i])
-        {
-            /* an array: the address for index 0 is the parameter (probe SA01) */
-            if (is_sub_array(arg))
-            {
-                refuse(lw, arg, "a part of an array as a parameter of a STANDARD routine");
-                return -1;
-            }
-            fsym *pf = arg && arg->kind == N_NAME && arg->sym ? find_fsym(lw, arg->sym) : NULL;
-            if (pf && pf->kind == F_DESC && pf->one_word)
-            {
-                /* an array parameter of a STANDARD routine passed on: its word is
-                 * copied into a word of the frame (probe SA03) */
-                a->e = new_expr(lw, IRX_DESC, 4);
-                a->e->value = (int32_t)pf->offset;
-                return 0;
-            }
-            a->e = array_argument(lw, arg);
-            if (a->e && a->e->kind != IRX_ADDR_ARR)
-            {
-                refuse(lw, arg, "this kind of array as a parameter of a STANDARD routine");
-                return -1;
-            }
-        }
-        else if (sig->is_rec[i])
-        {
-            /* ND-100: the address of the record (probes NSL, NSQ) */
-            a->e = record_argument(lw, arg);
-        }
-        else if (pt->access & ACC_WRITE)
-        {
-            a->e = lower_place(lw, arg);
-            if (a->e && a->e->size != a->size)
-            {
-                refuse(lw, arg, "a WRITE parameter of another size than the argument");
-                return -1;
-            }
-        }
-        else
-        {
-            a->e = fit(lw, lower_expr(lw, arg), a->size);
-        }
+        return lower_standard_arg(lw, rt, sig, i, arg, a);
     }
     else if (sig->is_desc[i] == 2)
     {
