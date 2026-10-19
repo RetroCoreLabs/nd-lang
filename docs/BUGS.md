@@ -197,12 +197,16 @@ on an element); as a value they stay refused (`a REAL in this place`). `r :=: s`
 INPUT of a REAL is `CALL #INRE` and `F MOVE R.44B:S,place` (RX03 data-element, RX04 WRITE
 parameter with an element as argument, RX05 element; byte for byte; the programs print the
 right values on the real build, but `e2e_nd500` cannot give them a line to read, so they are in
-`bytes_nd500` and `domains_nd500` only). **Open, refused by name** (`:=: on a REAL whose left
-value is in no register`): `n CONVERT REAL =: a; a =: b; a :=: b` (RX06, RX08): the real
-compiler loads `a` into F1 (`F1 := a`) where our stamp rule, which matches every other probe,
-gives F2; a version that leaves FCONV unstamped breaks eight other probes, so the cause is not
-the FCONV stamp. Not understood. Also: the programs of RX06 and RX08 print 0.000 where b should
-be the old a, under nd500x (the object is `F SWAP`; not known whether compiler or emulator).
+`bytes_nd500` and `domains_nd500` only). **`:=:` with the left value in no register, closed
+2026-10-20 (fifth slice; RX06, RX08, RX10, RX11 byte for byte):** `n CONVERT REAL =: a; a =: b;
+a :=: b` loads `a` into F1 because F1 is the register that holds `b` (the last store left it
+naming `b`): the left value goes into the register that holds the place it is swapped with, when
+there is one of the same file. The INTEGER twin does the same (RX10: `a =: b; a :=: b` is
+`W1 := a; W SWAP b,W1`, where the stamp rule alone gave W2): it was not a REAL fault, the
+stamp rule did not know this case (`swap_hint`, `src/be-nd500/regs.inc`). **Not known:** the
+programs of RX06 and RX08 print 0.000 where b should be the old a, under nd500x (the object is
+`F SWAP`; whether the compiler, the library or the emulator is wrong was not found; nd500x is
+not edited here).
 
 **Built 2026-10-19 (first slice, ND-500 only; probes `tests/oracle/real` RL01 to RL12, all in
 `tests/bytes/MATCH`, byte for byte; RL12 also in `e2e_nd500`; the tutorial programs T1701,

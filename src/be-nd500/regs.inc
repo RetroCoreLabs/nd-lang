@@ -5242,6 +5242,34 @@ static void eval_real_convert(emitter *em, const ir_expr *e, value *res)
     take(em, res, r, (int)e->size);
 }
 
+/*
+ * THE REGISTER THE LEFT VALUE OF ":=:" IS LOADED INTO WHEN NONE HOLDS IT
+ *
+ * Rule: when the left value is in no register and a register of the same file holds the place
+ *   it is swapped with, the value is loaded into THAT register (the one the last store left
+ *   naming the place). Otherwise the usual rule gives the register (0 here).
+ * Evidence: PLANC-500 G, tests/oracle/real RX10 (INTEGER) and RX06, RX08, RX11 (REAL):
+ *   "a =: b; a :=: b" is W1 := a; W SWAP b,W1 where W1 held b, not W2.
+ * Limit: what the probes show.
+ */
+static int swap_hint(emitter *em, const value *a, const ir_expr *place)
+{
+    struct regmem *rm = rm_of(em);
+    int h;
+
+    if (a->kind == V_REG || (a->kind == V_MEM && a->leaf && find_elem(rm, a->leaf)) ||
+        a->kind == V_CONST || !is_place(place))
+    {
+        return 0;
+    }
+    h = find_elem(rm, place);
+    if (h == 0 || rm->busy[h] || (place->real ? h < E_F1 : h >= E_F1))
+    {
+        return 0;
+    }
+    return h;
+}
+
 static int eval_change(emitter *em, const ir_expr *e, value *res)
 {
     struct regmem *rm = rm_of(em);
@@ -5294,11 +5322,6 @@ static int eval_change(emitter *em, const ir_expr *e, value *res)
                 return 0;
             }
             val_operand(em, e->a, (int)pl->size, &a);
-            if (pl->real && a.kind != V_REG &&
-                !(a.kind == V_MEM && a.leaf && find_elem(rm, a.leaf)))
-            {
-                limit_hit(":=: on a REAL whose left value is in no register (BUGS.md B3)");
-            }
             r = load_value(em, &a, 0);
             was = rm->busy[r];
             rm->busy[r] = 1;
@@ -5313,14 +5336,7 @@ static int eval_change(emitter *em, const ir_expr *e, value *res)
         }
     }
     val_operand(em, e->a, (int)e->b->size, &a);
-    if (e->b->real && a.kind != V_REG && !(a.kind == V_MEM && a.leaf && find_elem(rm, a.leaf)))
-    {
-        /* Measured, not understood (BUGS.md B3, probes RX06 and RX08): when no F register
-         * holds the left value, the real compiler loads it into F1 where the stamp rule
-         * gives F2. Stopped by name instead of writing the wrong register. */
-        limit_hit(":=: on a REAL whose left value is in no register (BUGS.md B3)");
-    }
-    r = load_value(em, &a, 0);
+    r = load_value(em, &a, swap_hint(em, &a, e->b));
     out(em, "        %s swap %s,r%d\n", tyr((int)e->b->size, e->b->real),
         operand(e->b, sa, sizeof sa), ORD(r));
     write_note(em, e->b);

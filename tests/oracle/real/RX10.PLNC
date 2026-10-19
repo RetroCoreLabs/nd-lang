@@ -1,0 +1,23 @@
+MODULE rx10
+% :=: where the left value is in no register, INTEGER, after stores from a register
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c, d, e, n, m
+PROGRAM : main
+INISTACK stack
+n + 1 =: a
+a =: b
+a :=: b
+n + 2 =: c
+c =: d
+d =: e
+c :=: e
+n + 3 =: m
+m :=: a
+a :=: c
+b :=: d
+n * 2 =: a
+a =: b
+a =: c
+b :=: c
+ENDROUTINE
+ENDMODULE
