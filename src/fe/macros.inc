@@ -789,58 +789,29 @@ static int copy_body(parser *p, const planc_token *cmd, int file, uint32_t from,
     return ok;
 }
 
-/* $MACRO name [(formal {, formal})] / body / $ENDMACRO. The parser is at the $MACRO. */
-static void define_macro(parser *p)
+/* The size of the buffer for a macro name. */
+enum
 {
-    size_t at = p->i;
-    size_t j;
-    planc_token cmd = p->t[at];
-    const char *s = cmd.text;
-    char name[64];
-    char formal[MACRO_MAX_FORMALS][PLANC_IDENT_SIGNIFICANT + 1];
+    MACRO_NAME_SIZE = 64
+};
+
+/* The command line of $MACRO: the name, and the formal parameters in parentheses. Returns the
+ * reason when the line is of a shape that is refused, else NULL. missing_end is set when the
+ * definition has no $ENDMACRO. */
+static const char *macro_command_line(const char *s, char name[MACRO_NAME_SIZE], size_t *pn,
+                                      char formal[][PLANC_IDENT_SIGNIFICANT + 1], int *pnformals,
+                                      int missing_end)
+{
     size_t n = 0;
     int nformals = 0;
-    int file = cmd.file;
     int g;
     const char *why = NULL;
-    uint32_t from;
-    uint32_t to;
-    fe_sym *old;
-    fe_sym *y;
-    fe_macro *m;
-    fe_buf body;
 
-    /* Inside the text of a call: the real compiler stops reading that text (probe MAC09:
-     * a definition cannot hold another one - the first $ENDMACRO ends the outer one - so
-     * the inner $MACRO is met only when the outer macro is called). */
-    if (file_depth(p, file) > 0)
-    {
-        macro_diag(p, &cmd, PLANC_SEV_ERROR, PLANC_D_MACRO_NESTED_DEFINITION,
-                   planc_message_text(PLANC_D_MACRO_NESTED_DEFINITION));
-        j = at;
-        while (p->t[j].kind != PLANC_TOK_EOF && p->t[j].file == file)
-        {
-            j++;
-        }
-        p->i = j;
-        return;
-    }
-
-    /* the end of the body: the first $ENDMACRO (probe MAC09) */
-    j = at + 1;
-    while (p->t[j].kind != PLANC_TOK_EOF &&
-           !(p->t[j].kind == PLANC_TOK_DIRECTIVE && p->t[j].sub == PLANC_CMD_ENDMACRO &&
-             p->t[j].file == file))
-    {
-        j++;
-    }
-
-    /* the command line: a name, and the formal parameters in parentheses */
     if (is_name_start(*s))
     {
         while (is_name_char(*s))
         {
-            if (n < sizeof name - 1)
+            if (n < MACRO_NAME_SIZE - 1)
             {
                 name[n++] = (char)fold_upper(*s);
             }
@@ -928,23 +899,20 @@ static void define_macro(parser *p)
     {
         why = "text after the name and the parameters on the $MACRO line";
     }
-    if (!why && p->t[j].kind == PLANC_TOK_EOF)
+    if (!why && missing_end)
     {
         why = "$MACRO without $ENDMACRO";
     }
-    /* Every `why` above is a shape of the $MACRO line that was not run on the real
-     * compiler (M 1.7, "Not measured": a definition on one line, a parameter list that
-     * goes on after '&'; also no name, a formal that is no name, the same formal twice,
-     * a list that is not closed, text after the list, no $ENDMACRO). The whole definition
-     * up to its $ENDMACRO is skipped with one error of our own; nothing of it is
-     * compiled. */
-    if (why)
-    {
-        macro_not_measured(p, &cmd, why);
-        p->i = p->t[j].kind == PLANC_TOK_EOF ? j : j + 1;
-        return;
-    }
+    *pn = n;
+    *pnformals = nformals;
+    return why;
+}
 
+/* The name of the macro is taken. Returns 1 when the definition was dealt with (the error was
+ * given and the tokens of the line were put back). */
+static int macro_name_taken(parser *p, const planc_token *cmd, size_t at, const char *name)
+{
+    fe_sym *old;
     /* A macro shares its names with everything else. If the name is taken, the real
      * compiler gives the error and then compiles the rest of the line, the body and the
      * $ENDMACRO as the source text they are (probes MAC04, MAC19).
@@ -972,7 +940,7 @@ static void define_macro(parser *p)
              * body. A word that is taken is the name of the message; a number is not a name
              * and the message names the macro (probes MAC19, MAD01-MAD04). */
             size_t k;
-            body_toks = lex_text(p, old->macro->body, old->macro->body_len, &cmd, 0, &nbody);
+            body_toks = lex_text(p, old->macro->body, old->macro->body_len, cmd, 0, &nbody);
             for (k = 0; k < nbody; k++)
             {
                 if (body_toks[k].kind != PLANC_TOK_EOS && body_toks[k].kind != PLANC_TOK_COMMENT)
@@ -997,7 +965,7 @@ static void define_macro(parser *p)
         }
         snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ALREADY_DECLARED),
                  shown);
-        macro_diag(p, &cmd, PLANC_SEV_ERROR, PLANC_D_ALREADY_DECLARED, buf);
+        macro_diag(p, cmd, PLANC_SEV_ERROR, PLANC_D_ALREADY_DECLARED, buf);
         /* The command token stays in the list, in front of the tokens of its line: the
          * messages are put in the order of the token list, and this one comes first. */
         if (keep != (size_t)-1)
@@ -1005,32 +973,23 @@ static void define_macro(parser *p)
             replace_tokens(p, at + 1, at + 1, body_toks + keep, 1);
             free(body_toks);
             p->i = at + 1;
-            return;
+            return 1;
         }
         free(body_toks);
-        made = lex_text(p, cmd.text, strlen(cmd.text), &cmd, 0, &nmade);
+        made = lex_text(p, cmd->text, strlen(cmd->text), cmd, 0, &nmade);
         replace_tokens(p, at + 1, at + 1, made, nmade);
         free(made);
         p->i = at + 1;
-        return;
+        return 1;
     }
+    return 0;
+}
 
-    /* the body: from the line after $MACRO up to the $ENDMACRO, which may stand on the
-     * last line of the body (probe MAC07) */
-    from = cmd.offset + cmd.length;
-    if (text_at(p, file, from) == '\r')
-    {
-        from++;
-    }
-    if (text_at(p, file, from) == '\n')
-    {
-        from++;
-    }
-    to = p->t[j].offset;
-    if (to < from)
-    {
-        to = from;
-    }
+/* An operator character that touches the $ENDMACRO: PLANC-500 never finishes on it (probe
+ * MAC24). Returns 1 after the refusal. */
+static int macro_end_blocked(parser *p, const planc_token *cmd, int file, uint32_t from,
+                             uint32_t to)
+{
     /* An operator character that touches the $ENDMACRO - on the same line, or on the line
      * before with '&' after it: the real compiler does not find the end of the definition
      * and never finishes (probe MAC24, a body that is "-&"). Refused.
@@ -1067,13 +1026,130 @@ static void define_macro(parser *p)
         }
         if (q > from && is_operator_char(text_at(p, file, q - 1)) && text_at(p, file, q - 1) != '"')
         {
-            fe_diag(p->res, PLANC_SEV_ERROR, PLANC_D_NOT_SUPPORTED_YET, 0, &cmd,
+            fe_diag(p->res, PLANC_SEV_ERROR, PLANC_D_NOT_SUPPORTED_YET, 0, cmd,
                     "macro: an operator character directly in front of $ENDMACRO "
                     "(PLANC-500 never finishes on this)");
             p->res->diags[p->res->ndiags - 1].routine = p->res->routine;
-            p->i = j + 1;
-            return;
+            return 1;
         }
+    }
+    return 0;
+}
+
+/* For the tools: the name is read out of the command line and has no token of its own, so the
+ * entry stands at the $MACRO command and runs to the end of the $ENDMACRO (token j). */
+static void record_macro_symbol(parser *p, const planc_token *cmd, fe_sym *y, size_t j)
+{
+    {
+        /* for the tools: the name is read out of the command line and has no token of
+         * its own, so the entry stands at the $MACRO command and runs to the end of the
+         * $ENDMACRO */
+        planc_token at_cmd = *cmd;
+        const planc_token *saved_stmt = p->stmt;
+        int32_t idx;
+        at_cmd.text = y->name;
+        p->stmt = NULL;
+        idx = sym_record(p, &at_cmd, PLANC_SYM_MACRO, y);
+        p->stmt = saved_stmt;
+        if (idx >= 0)
+        {
+            fe_symrec *sr = &p->res->symrecs[idx];
+            uint32_t end = p->t[j].file == cmd->file ? p->t[j].offset + p->t[j].length : 0;
+            sr->head_length = cmd->length;
+            sr->info.decl_length = end > cmd->offset ? end - cmd->offset : 0;
+            sr->closed = 1;
+        }
+    }
+}
+
+/* Inside the text of a call: the real compiler stops reading that text (probe MAC09:
+ * a definition cannot hold another one - the first $ENDMACRO ends the outer one - so
+ * the inner $MACRO is met only when the outer macro is called). */
+static void macro_nested_definition(parser *p, const planc_token *cmd, size_t at, int file)
+{
+    size_t j;
+    macro_diag(p, cmd, PLANC_SEV_ERROR, PLANC_D_MACRO_NESTED_DEFINITION,
+               planc_message_text(PLANC_D_MACRO_NESTED_DEFINITION));
+    j = at;
+    while (p->t[j].kind != PLANC_TOK_EOF && p->t[j].file == file)
+    {
+        j++;
+    }
+    p->i = j;
+}
+
+/* $MACRO name [(formal {, formal})] / body / $ENDMACRO. The parser is at the $MACRO. */
+static void define_macro(parser *p)
+{
+    size_t at = p->i;
+    size_t j;
+    planc_token cmd = p->t[at];
+    char name[MACRO_NAME_SIZE];
+    char formal[MACRO_MAX_FORMALS][PLANC_IDENT_SIGNIFICANT + 1];
+    size_t n = 0;
+    int nformals = 0;
+    int file = cmd.file;
+    const char *why = NULL;
+    uint32_t from;
+    uint32_t to;
+    fe_sym *y;
+    fe_macro *m;
+    fe_buf body;
+
+    if (file_depth(p, file) > 0)
+    {
+        macro_nested_definition(p, &cmd, at, file);
+        return;
+    }
+
+    /* the end of the body: the first $ENDMACRO (probe MAC09) */
+    j = at + 1;
+    while (p->t[j].kind != PLANC_TOK_EOF &&
+           !(p->t[j].kind == PLANC_TOK_DIRECTIVE && p->t[j].sub == PLANC_CMD_ENDMACRO &&
+             p->t[j].file == file))
+    {
+        j++;
+    }
+
+    why = macro_command_line(cmd.text, name, &n, formal, &nformals, p->t[j].kind == PLANC_TOK_EOF);
+    /* Every `why` above is a shape of the $MACRO line that was not run on the real
+     * compiler (M 1.7, "Not measured": a definition on one line, a parameter list that
+     * goes on after '&'; also no name, a formal that is no name, the same formal twice,
+     * a list that is not closed, text after the list, no $ENDMACRO). The whole definition
+     * up to its $ENDMACRO is skipped with one error of our own; nothing of it is
+     * compiled. */
+    if (why)
+    {
+        macro_not_measured(p, &cmd, why);
+        p->i = p->t[j].kind == PLANC_TOK_EOF ? j : j + 1;
+        return;
+    }
+
+    if (macro_name_taken(p, &cmd, at, name))
+    {
+        return;
+    }
+
+    /* the body: from the line after $MACRO up to the $ENDMACRO, which may stand on the
+     * last line of the body (probe MAC07) */
+    from = cmd.offset + cmd.length;
+    if (text_at(p, file, from) == '\r')
+    {
+        from++;
+    }
+    if (text_at(p, file, from) == '\n')
+    {
+        from++;
+    }
+    to = p->t[j].offset;
+    if (to < from)
+    {
+        to = from;
+    }
+    if (macro_end_blocked(p, &cmd, file, from, to))
+    {
+        p->i = j + 1;
+        return;
     }
     fe_buf_init(&body);
     drop_diagnostics(p, file, from, to); /* the lexer read the body as PLANC text */
@@ -1093,26 +1169,7 @@ static void define_macro(parser *p)
     y->macro = m;
     y->next = p->sc->syms;
     p->sc->syms = y;
-    {
-        /* for the tools: the name is read out of the command line and has no token of
-         * its own, so the entry stands at the $MACRO command and runs to the end of the
-         * $ENDMACRO */
-        planc_token at_cmd = cmd;
-        const planc_token *saved_stmt = p->stmt;
-        int32_t idx;
-        at_cmd.text = y->name;
-        p->stmt = NULL;
-        idx = sym_record(p, &at_cmd, PLANC_SYM_MACRO, y);
-        p->stmt = saved_stmt;
-        if (idx >= 0)
-        {
-            fe_symrec *sr = &p->res->symrecs[idx];
-            uint32_t end = p->t[j].file == cmd.file ? p->t[j].offset + p->t[j].length : 0;
-            sr->head_length = cmd.length;
-            sr->info.decl_length = end > cmd.offset ? end - cmd.offset : 0;
-            sr->closed = 1;
-        }
-    }
+    record_macro_symbol(p, &cmd, y, j);
     p->nmacros++;
     p->not_macro = 0;
     p->i = j + 1;
