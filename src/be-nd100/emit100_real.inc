@@ -35,10 +35,20 @@
  *     number into four words and leaves their address in X), the four words copied into the
  *     stack element, and JPL 5UTRE with the address of the copy at X+12B (RF08)
  *
- * NOT BUILT, each refused with its own message (BUGS.md B4): REAL literals and start values,
- * parameters, locals and elements, record components, INPUT, **, ++ and --, REAL8, a call or
- * a store inside a REAL expression, CONVERT from or to anything but a 16-bit INTEGER, and the
- * operand shapes no probe has measured (named where they are refused).
+ *   - a REAL LITERAL in code is three words in the list of address words, a word of its own
+ *     every time it is used, addressed LDF * d, FAD * d (no I; RK01, RK02, RM01 to RM05). In
+ *     every rule above it stands where a data-element stands as an operand (RM04, RM05: `0.5 -
+ *     g * h` is -(g * h), FAD 0.5; `0.5 + h` behind `.. =: h` is only FAD 0.5)
+ *   - a comparison with the literal 0.0 on the RIGHT looks at word 0 (the sign) alone: LDA of
+ *     it (a value that is worked out first goes STF ,B t ; LDA ,B t) and the skip or jump on A
+ *     of a comparison of an INTEGER with 0 (cond_skip_zero); with 0.0 on the left the general
+ *     difference is made (RM03, RM08). A is loaded again every time (RM08)
+ *
+ * NOT BUILT, each refused with its own message (BUGS.md B4, nd100 D45): parameters, elements,
+ * record components, INPUT, **, ++ and --, REAL8, a call or a store inside a REAL expression,
+ * CONVERT from or to anything but a 16-bit INTEGER, arithmetic on two REAL literals (the real
+ * compiler works it out at compile time, RM07), OUTPUT of a REAL literal (RM06), and the operand
+ * shapes no probe has measured (named where they are refused).
  */
 
 /* A REAL data-element of the module, or three words of the stack element (a local), the whole
@@ -54,6 +64,38 @@ static int real_is_place(const ir_expr *e)
         return e->var != NULL && e->value == 0 && !e->var->is_record;
     }
     return e->kind == IRX_LOCAL && !e->addr_slot && !e->in_record && e->value % 2 == 0;
+}
+
+/* A REAL literal: three words in the list of address words (lower.c, new_real_const_100). */
+static int real_is_lit(const ir_expr *e)
+{
+    return e != NULL && e->kind == IRX_CONST && e->real && e->size == 6;
+}
+
+/* A literal is zero in all its three words. */
+static int real_lit_zero(const ir_expr *e)
+{
+    return e->value == 0 && e->hi == 0;
+}
+
+/* An operand that is read from memory: a place or a literal. */
+static int real_is_mem(const ir_expr *e)
+{
+    return real_is_place(e) || real_is_lit(e);
+}
+
+/* The entry of the list of address words that holds the three words of a literal. */
+static int real_lit_word(emitter *em, const ir_expr *e)
+{
+    char w0[28];
+    char w1[28];
+    char w2[28];
+    uint32_t v = (uint32_t)e->value;
+    check_fit(em, snprintf(w0, sizeof w0, "%u", (unsigned)(v >> 16)), sizeof w0);
+    check_fit(em, snprintf(w1, sizeof w1, "%u", (unsigned)(v & 0xffffu)), sizeof w1);
+    check_fit(em, snprintf(w2, sizeof w2, "%u", (unsigned)((uint32_t)e->hi & 0xffffu)),
+              sizeof w2);
+    return content_of3(em, w0, w1, w2);
 }
 
 /* The name the memory of T,A,D has for a place: the data-element, or the stand-in for the first
@@ -76,6 +118,8 @@ static int real_has_store(const ir_expr *e)
     }
     switch (e->kind)
     {
+    case IRX_CONST:
+        return !real_is_lit(e);
     case IRX_VAR:
     case IRX_LOCAL:
         return !real_is_place(e);
@@ -129,6 +173,11 @@ static void real_regs_insn(emitter *em, const char *op)
 static void real_op(emitter *em, const char *op, const ir_expr *x)
 {
     char opi[36];
+    if (x->kind == IRX_CONST)
+    {
+        ref(em, op, real_lit_word(em, x)); /* LDF * d, FAD * d: no I (RK01, RK02) */
+        return;
+    }
     if (x->kind == IRX_LOCAL)
     {
         insn(em, "%s ,b %d", op, frame_at(em, x->value));
@@ -154,10 +203,16 @@ static int real_wait(emitter *em, const ir_expr *x)
 /* a op b for + and *: the instruction `op` is "fad" or "fmu". */
 static void real_commutative(emitter *em, const char *op, const ir_expr *a, const ir_expr *b)
 {
-    if (real_is_place(b))
+    if (real_is_mem(b))
     {
-        if (real_is_place(a) && em->f_var != NULL && em->f_var == real_name(em, b) &&
-            em->f_var != real_name(em, a))
+        if (real_is_lit(a) && real_is_place(b) && em->f_var != NULL &&
+            em->f_var == real_name(em, b))
+        {
+            real_op(em, op, a); /* RK01 `1.5 + g` behind `.. =: g`: FAD * 1.5 */
+            return;
+        }
+        if (real_is_place(a) && real_is_place(b) && em->f_var != NULL &&
+            em->f_var == real_name(em, b) && em->f_var != real_name(em, a))
         {
             real_op(em, op, a); /* RF03 517: T,A,D holds b, the operands change places */
             return;
@@ -166,7 +221,7 @@ static void real_commutative(emitter *em, const char *op, const ir_expr *a, cons
         real_op(em, op, b);
         return;
     }
-    if (real_is_place(a))
+    if (real_is_mem(a))
     {
         real_eval(em, b); /* RF06 514-517: s * t, then FAD r */
         real_op(em, op, a);
@@ -184,17 +239,18 @@ static void real_commutative(emitter *em, const char *op, const ir_expr *a, cons
 static void real_ordered(emitter *em, ir_expr_kind kind, const ir_expr *a, const ir_expr *b)
 {
     const char *op = kind == IRX_SUB ? "fsb" : "fdv";
-    if (kind == IRX_SUB && real_is_place(a) && real_is_place(b) && em->f_var != NULL &&
-        em->f_var == real_name(em, b) && em->f_var != real_name(em, a))
+    if (kind == IRX_SUB && real_is_mem(a) && real_is_place(b) && em->f_var != NULL &&
+        em->f_var == real_name(em, b) && (real_is_lit(a) || em->f_var != real_name(em, a)))
     {
-        /* RH05 520-523, RH06 520-522: T,A,D holds b, so a - b is -b, then FAD a; the same for a
-         * relation. A division with b in T,A,D is the plain LDF a, FDV b (RH06 526-527). */
+        /* RH05 520-523, RH06 520-522, RM05: T,A,D holds b, so a - b is -b, then FAD a (a may be
+         * a literal); the same for a relation. A division with b in T,A,D is the plain LDF a,
+         * FDV b (RH06 526-527). */
         insn(em, "skp dt eql");
         insn(em, "bset bcm 120 dt");
         real_op(em, "fad", a);
         return;
     }
-    if (real_is_place(b))
+    if (real_is_mem(b))
     {
         real_eval(em, a);
         real_op(em, op, b);
@@ -202,7 +258,7 @@ static void real_ordered(emitter *em, ir_expr_kind kind, const ir_expr *a, const
     }
     if (kind == IRX_SUB)
     {
-        if (real_is_place(a))
+        if (real_is_mem(a))
         {
             real_eval(em, b); /* RF06 520-523: -(s * t), then FAD r */
             insn(em, "skp dt eql");
@@ -220,7 +276,7 @@ static void real_ordered(emitter *em, ir_expr_kind kind, const ir_expr *a, const
         }
         return;
     }
-    if (real_is_place(a))
+    if (real_is_mem(a))
     {
         int d = real_wait(em, b); /* RF06 535-541 */
         real_eval(em, a);
@@ -252,6 +308,9 @@ static void real_eval(emitter *em, const ir_expr *e)
     }
     switch (e->kind)
     {
+    case IRX_CONST:
+        real_op(em, "ldf", e);
+        break;
     case IRX_VAR:
     case IRX_LOCAL:
         if (em->f_var == NULL || em->f_var != real_name(em, e))
@@ -345,6 +404,35 @@ static void real_cond_jump(emitter *em, const ir_expr *e, int l, int when)
         refuse(em, "a call or a store inside a REAL expression");
         return;
     }
+    if (real_is_lit(e->b) && real_lit_zero(e->b))
+    {
+        /* RM03: a comparison with 0.0 on the right looks at the first word alone, the one with
+         * the sign, like a comparison of an INTEGER with 0 (cond_skip_zero): the word is loaded
+         * into A (a value that is worked out is first stored in three words of the stack
+         * element) and the skip or the jump on A follows */
+        if (real_is_place(e->a))
+        {
+            if (e->a->kind == IRX_LOCAL)
+            {
+                insn(em, "lda ,b %d", frame_at(em, e->a->value));
+            }
+            else
+            {
+                ref(em, "lda i", address_of(em, e->a->var));
+            }
+        }
+        else
+        {
+            int d;
+            real_eval(em, e->a);
+            d = slot_get(em, 3);
+            insn(em, "stf ,b %d", d);
+            insn(em, "lda ,b %d", d);
+            slot_free(em, d);
+        }
+        cond_skip_zero(em, stay, l);
+        return;
+    }
     real_ordered(em, IRX_SUB, e->a, e->b);
     insn(em, "%s", skip);
     jump(em, l);
@@ -362,6 +450,11 @@ static void statement_output_real(emitter *em, const ir_stmt *s)
     if (real_has_store(s->e2))
     {
         refuse(em, "OUTPUT of a REAL with a call or a store in it");
+        return;
+    }
+    if (real_is_lit(s->e2))
+    {
+        refuse(em, "OUTPUT of a REAL literal (not measured, BUGS.md nd100 D45)");
         return;
     }
     real_eval(em, s->e2);

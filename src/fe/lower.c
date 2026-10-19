@@ -644,15 +644,67 @@ static int real_literal_word(lowerer *lw, const fe_node *n, uint32_t *word)
     return 1;
 }
 
-/* A REAL literal as a value (lower_expr). The ND-100 has its own REAL: not measured. */
+/*
+ * A REAL LITERAL IN CODE ON THE ND-100 (docs/measurements/real-nd100-2026-10-19.md section 2)
+ *
+ * Rule: IRX_CONST with `real` set and size 6. The three words are those of src/fe/realnum100.c
+ *   (the same words as a start value): `value` holds word 0 in its high half and word 1 in its
+ *   low half, `hi` holds word 2. The back end puts them in the list of address words (three
+ *   words, LDF * d and FAD * d, no I).
+ * Evidence: RK01, RK02 and the RM probes (tests/oracle100).
+ * Limit: a literal near the ends of the range is refused (BUGS.md nd100 D45).
+ */
+static ir_expr *new_real_const_100(lowerer *lw, const uint16_t w[3])
+{
+    ir_expr *e = new_real(lw, IRX_CONST);
+    e->value = (int32_t)(((uint32_t)w[0] << 16) | w[1]);
+    e->hi = (int32_t)w[2];
+    return e;
+}
+
+static ir_expr *lower_real_literal_100(lowerer *lw, const fe_node *n)
+{
+    uint16_t w[3];
+    int r = nd100_real_words(lw->res->tokens[n->tok].text, 0, w);
+
+    if (r < 0)
+    {
+        refuse(lw, n,
+               "a REAL literal near the ends of the range on the ND-100 (BUGS.md nd100 D45)");
+        return NULL;
+    }
+    if (r == 0)
+    {
+        refuse(lw, n, "a REAL literal");
+        return NULL;
+    }
+    return new_real_const_100(lw, w);
+}
+
+/* The minus of a REAL literal on the ND-100: bit 15 of word 0 turns, a zero stays (RK01,
+ * RK02: -1.5, -2.0, -0.5, -(2.5)). */
+static ir_expr *negate_real_const_100(lowerer *lw, const ir_expr *e)
+{
+    uint16_t w[3];
+
+    w[0] = (uint16_t)((uint32_t)e->value >> 16);
+    w[1] = (uint16_t)((uint32_t)e->value & 0xffffu);
+    w[2] = (uint16_t)e->hi;
+    if ((w[0] | w[1] | w[2]) != 0)
+    {
+        w[0] ^= 0x8000u;
+    }
+    return new_real_const_100(lw, w);
+}
+
+/* A REAL literal as a value (lower_expr). */
 static ir_expr *lower_real_literal(lowerer *lw, const fe_node *n)
 {
     uint32_t word;
 
     if (lw->res->opt.data_layout == 100)
     {
-        refuse(lw, n, "a REAL literal on the ND-100");
-        return NULL;
+        return lower_real_literal_100(lw, n);
     }
     if (!real_literal_word(lw, n, &word))
     {
@@ -2416,9 +2468,10 @@ static ir_expr *relation(lowerer *lw, const fe_node *n)
                 a = to_real8(lw, n->kids[0], a);
             }
         }
-        if (a->kind == IRX_CONST && b->kind == IRX_CONST)
+        if (a->kind == IRX_CONST && b->kind == IRX_CONST && lw->res->opt.data_layout != 100)
         {
-            /* PLANC-500 G works a relation of two literals out itself (not measured) */
+            /* PLANC-500 G works a relation of two literals out itself (not measured); the
+             * ND-100 runs it (RK02: LDF * ; FSB * ; SKP DT LST) */
             refuse(lw, n, "a relation between two REAL literals");
             return NULL;
         }
@@ -5655,6 +5708,10 @@ static ir_expr *lower_unary_value(lowerer *lw, const fe_node *n)
         if (!e)
         {
             return NULL;
+        }
+        if (e->real && e->kind == IRX_CONST && lw->res->opt.data_layout == 100)
+        {
+            return negate_real_const_100(lw, e);
         }
         if (e->real && e->kind == IRX_CONST)
         {

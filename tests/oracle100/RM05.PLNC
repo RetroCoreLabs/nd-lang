@@ -1,0 +1,21 @@
+MODULE rm05
+INTEGER ARRAY : stack(0:300)
+REAL : g, h, k
+PROGRAM : main
+INISTACK stack
+g + 1.0 =: h
+0.5 + h =: k
+h * 2.0 =: g
+2.0 * g =: k
+g - 1.0 =: h
+0.5 - h =: k
+g / 2.0 =: h
+2.0 / h =: k
+h + 3.0 =: g
+g + 3.0 =: k
+1.5 =: g
+g + 1.0 =: k
+1.5 =: g
+1.5 =: h
+ENDROUTINE
+ENDMODULE

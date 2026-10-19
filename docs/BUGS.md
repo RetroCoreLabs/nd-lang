@@ -3629,15 +3629,18 @@ REAL in any format; the start value of a REAL data-element (`REAL : r := 1.5`, `
 the real compiler works it out: `src/fe/realnum100.c`, 169 rows of the real object in
 `tests/unit/test_realnum100.c`).
 
+**Built 2026-10-19, second slice, group 1:** a REAL LITERAL in code (`RK01`, `RM01` to `RM05`,
+`RM08` on the `must` list; three words in the list of address words, `LDF * d`, `FAD * d`; the
+literal stands where a data-element stands in every operand rule; a comparison with `0.0` on the
+right looks at the sign word; `0.5 < 1.5` is run; the minus of a literal).
+
 **Refused by name, with the real forms kept as probes without a list entry** (`not compiled yet: ...`):
-- A REAL LITERAL in code (`RK01`, `RK02`; `RH04`). The words are known (the same as the start
-  value). The code forms were read and NOT built: the literal is three words in the list of address
-  words, addressed with `LDF * d`, `FAD * d` (no `I`), a literal used twice is two copies, a
-  comparison with `0.0` is `LDA I g ; JAN * 3` (the sign word), `OUTPUT(..., 1.5)` is `LDD * ; STD ,B
-  ; LDD * ; STD ,B`, `2.0 * 3.0` and `1.5 + 1.5` are folded into one constant (RK02 504-507) and
-  `0.5 < 1.5` is not (RK02 510-517: `LDF * ; FSB *`). That needs three-word entries in
-  the lists of `emit100_regs.inc` and a probe per form. To close it: probe those forms first (RK01
-  and RK02 hold them).
+- ARITHMETIC ON TWO REAL LITERALS (`2.0 * 3.0`, `1.0 / 3.0`; RM07, RK02): the real compiler works
+  it out at compile time in a wider form and cuts the result to 32 bits; the rounding of the wide
+  form is not derivable from the 13 values measured (`real-nd100-2026-10-19.md` 2.2). OUTPUT of a
+  REAL LITERAL (RM06, RK01): the compiler makes the four words of 5RCVD itself (a 55-bit form,
+  decoded in section 2.2 of the measurement note); the rounding at the 55th bit is not settled.
+  Both are refused by name in `lower.c` and `emit100_real.inc`.
 - A REAL parameter, in-value and out-value (`RH02`), a REAL ARRAY (`RH03`), a REAL in a record
   component, `**`, `++`, `--` and INPUT of a REAL, REAL8 and `REAL PRECISION`, `CONVERT` between a REAL
   and INTEGER1, INTEGER4 or an INTEGER2 range, `CASE` and `FOR` on a REAL. Not probed here.

@@ -1,0 +1,31 @@
+MODULE rm03
+INTEGER ARRAY : stack(0:300)
+REAL : g, h
+BOOLEAN : f
+PROGRAM : main
+INISTACK stack
+g < 0.0 =: f
+g <= 0.0 =: f
+g > 0.0 =: f
+g >= 0.0 =: f
+g = 0.0 =: f
+g >< 0.0 =: f
+0.0 < g =: f
+0.0 <= g =: f
+0.0 > g =: f
+0.0 >= g =: f
+0.0 = g =: f
+0.0 >< g =: f
+g + h < 0.0 =: f
+g + h >= 0.0 =: f
+g < 1.5 =: f
+g > -1.5 =: f
+IF g < 0.0 THEN 1.5 =: h ENDIF
+IF g >= 0.0 THEN 2.5 =: h ENDIF
+IF g > 0.0 THEN 3.5 =: h ENDIF
+IF g <= 0.0 THEN 4.5 =: h ENDIF
+IF g = 0.0 THEN 5.5 =: h ENDIF
+IF g >< 0.0 THEN 6.5 =: h ENDIF
+IF g < 1.5 THEN 7.5 =: h ENDIF
+ENDROUTINE
+ENDMODULE

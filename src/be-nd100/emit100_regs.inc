@@ -1893,9 +1893,13 @@ static void pool_print(emitter *em, int before)
         {
             const content *c = &em->contents[en->content];
             out(em, "Lp%d:\t.word %s\n", (int)k + em->lp_base, c->text[0]);
-            if (c->words == 2)
+            if (c->words >= 2)
             {
                 out(em, "\t.word %s\n", c->text[1]);
+            }
+            if (c->words == 3)
+            {
+                out(em, "\t.word %s\n", c->text[2]);
             }
         }
     }

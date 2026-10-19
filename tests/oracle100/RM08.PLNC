@@ -1,0 +1,36 @@
+MODULE rm08
+INTEGER ARRAY : stack(0:300)
+REAL : g, h
+BOOLEAN : f
+INTEGER : n
+ROUTINE VOID,VOID : r1
+  REAL : a, b
+  a + 1.0 =: b
+  IF b < 0.0 THEN 1 =: n ENDIF
+  IF a >= 0.0 THEN 2 =: n ENDIF
+  IF a >= 0.0 THEN 3 =: n ENDIF
+  a < 0.0 =: f
+  a > 0.0 =: f
+  b = 0.0 =: f
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+g + 1.0 =: h
+h < 0.0 =: f
+g < 0.0 =: f
+g >= 0.0 =: f
+IF g < 0.0 THEN 1 =: n ENDIF
+IF g >= 0.0 THEN 2 =: n ENDIF
+IF g > 0.0 THEN 3 =: n ENDIF
+g =: h
+g < 0.0 =: f
+h < 0.0 =: f
+h >= 0.00 =: f
+h >= 0E0 =: f
+h >= -0.0 =: f
+0.0 >= h =: f
+h >= 1.0E-70 =: f
+IF h < 0.0 AND g > 0.0 THEN 4 =: n ENDIF
+r1
+ENDROUTINE
+ENDMODULE

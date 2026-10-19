@@ -216,7 +216,7 @@ typedef struct
 /* What a word of a list holds: one or two ".word" operands. */
 typedef struct
 {
-    char text[2][28];
+    char text[3][28]; /* three words: a REAL literal (content_of3) */
     int words;
     int64_t placed1;        /* emit100_regs.inc: first-pass address of the last word */
     int64_t ghosts1;        /* the words left out of lists that stood in front of that
@@ -686,6 +686,22 @@ static int content_of(emitter *em, const char *w0, const char *w1)
         check_fit(em, snprintf(c->text[1], sizeof c->text[1], "%s", w1), sizeof c->text[1]);
     }
     c->words = w1 ? 2 : 1;
+    return (int)em->ncontents++;
+}
+
+/* The three words of a REAL literal as one entry of a list (emit100_real.inc). A number is a
+ * word of its own every time it is used (ref_kind: K_ONE). */
+static int content_of3(emitter *em, const char *w0, const char *w1, const char *w2)
+{
+    content *c = content_next(em);
+    if (c == NULL)
+    {
+        return 0; /* out of memory: the unit is refused; index 0 is reserved memory */
+    }
+    check_fit(em, snprintf(c->text[0], sizeof c->text[0], "%s", w0), sizeof c->text[0]);
+    check_fit(em, snprintf(c->text[1], sizeof c->text[1], "%s", w1), sizeof c->text[1]);
+    check_fit(em, snprintf(c->text[2], sizeof c->text[2], "%s", w2), sizeof c->text[2]);
+    c->words = 3;
     return (int)em->ncontents++;
 }
 
