@@ -2809,12 +2809,15 @@ static ir_expr *field_array_argument(lowerer *lw, const fe_node *n)
         return NULL;
     }
     if (lw->res->opt.data_layout == 100 &&
-        (!loc.var || loc.addr || loc.comp || loc.off != 0 || loc.var->is_array))
+        (loc.addr ? (loc.off != 0 || fld->bound_lo[0] != 0)
+                  : (loc.var ? (loc.comp || loc.off != 0 || loc.var->is_array)
+                             : (n->kids[0]->kind != N_NAME || fld->bound_lo[0] != 0))))
     {
-        /* ND-100: only a record that is a data-element of the module (tests/oracle100 DRD5,
-         * DR4: T := the address of the record, AAT the words to the BYTES, in the
-         * descriptor); behind a pointer, a parameter, a local record and an element of an
-         * array of records were not measured */
+        /* ND-100: a record that is a data-element of the module (tests/oracle100 DRD5, DR4:
+         * T := the address of the record, AAT the words to the BYTES, in the descriptor),
+         * behind a pointer, a record parameter, a local record or an element of an array of
+         * records (DRT1: the same, T from the pointer, the parameter, B or the array; the
+         * back end knows which it has built). A lowest index above 0 was not measured. */
         refuse(lw, n, "a whole BYTES component of this kind of record as a text (the ND-100)");
         return NULL;
     }
@@ -2850,6 +2853,11 @@ static ir_expr *field_array_argument(lowerer *lw, const fe_node *n)
         base = new_expr(lw, IRX_LOCAL, 1);
         base->value = at;
         base->shape = 1;
+        if (lw->res->opt.data_layout == 100)
+        {
+            base->in_record = 1; /* as in field_elem_place: lo is the start of the record */
+            base->lo = (int32_t)loc.off;
+        }
     }
     e = new_expr(lw, IRX_ADDR_ARR, 4);
     e->a = base;

@@ -951,6 +951,33 @@ static void bytes_base(emitter *em, const elem *el)
     }
 }
 
+/* T := the address of the BYTES `arr` (the array of an IRX_ADDR_ARR) when they lie inside a
+ * record behind a pointer, a record parameter, in a local record or in an element of an array
+ * of records (E2b; DRT1): the address of the record, then AAT the words to the BYTES. The
+ * same as bytes_base for an element, found by asking elem_of for the element with index 0.
+ * Returns 0 after a refusal. */
+static int reca_text_t(emitter *em, const ir_expr *arr)
+{
+    ir_expr zero;
+    ir_expr fake;
+    elem el;
+
+    memset(&zero, 0, sizeof zero);
+    memset(&fake, 0, sizeof fake);
+    zero.kind = IRX_CONST;
+    zero.size = 2;
+    fake.kind = IRX_ELEM;
+    fake.size = 1;
+    fake.a = (ir_expr *)arr;
+    fake.b = &zero;
+    if (!elem_of(em, &fake, &el))
+    {
+        return 0;
+    }
+    bytes_base(em, &el);
+    return em->why == NULL;
+}
+
 /*
  * The value of an element into A (DP 2.1, 2.2): the index into X, then "LDA ,X I" for a
  * word, "LDT base ; LBYT" for a byte.
@@ -1676,6 +1703,7 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
     /* an array declared in the routine: its word */
     int local_d = 0;
     int local = 0;
+    int rec_other = 0; /* BYTES inside a record that is not a data-element of the module */
     const ir_var *arr = NULL; /* the array, for the word with its highest index */
 
     if (em->why)
@@ -1715,6 +1743,18 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
         hi = e->hi;
         local = 1;
         local_d = frame_at(em, e->a->value);
+    }
+    else if (e != NULL && e->kind == IRX_ADDR_ARR && e->a &&
+             (e->a->kind == IRX_AT || (e->a->kind == IRX_LOCAL && e->a->in_record)) &&
+             e->a->shape == 1 && e->lo == 0)
+    {
+        /* BYTES inside a record behind a pointer, a record parameter, a local record or an
+         * element of an array of records (E2b, tests/oracle100 DRT1): the same descriptor,
+         * T from the pointer, the parameter word, B or the array, then AAT the words to the
+         * BYTES */
+        lo = e->lo;
+        hi = e->hi;
+        rec_other = 1;
     }
     else if (e != NULL && e->kind == IRX_ADDR_ARR && e->a && e->a->kind == IRX_VAR && e->a->var &&
              e->a->var->is_record && !e->a->var->is_array && !e->a->var->external &&
@@ -1773,7 +1813,14 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
         insn(em, "copy sa dd");
         insn(em, "saa %d", (int16_t)lo);
     }
-    if (local)
+    if (rec_other)
+    {
+        if (!reca_text_t(em, e->a))
+        {
+            return;
+        }
+    }
+    else if (local)
     {
         insn(em, "ldt ,b %d", local_d);
     }
