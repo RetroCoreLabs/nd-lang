@@ -884,14 +884,29 @@ static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
         {
             const fe_type *st = rt->params[i];
             if (st && st->kind == TY_ARRAY && array_dims(st) == 1 && !(st->access & ACC_WRITE) &&
-                elem_scalar_of(lw, st->base, &s) && (s.size == 4 || st->base->kind == TY_BYTE))
+                elem_scalar_of(lw, st->base, &s) &&
+                (s.size == (lw->res->opt.data_layout == 100 ? 2 : 4) || st->base->kind == TY_BYTE))
             {
+                /* (ND-100: an INTEGER is one word, so the element is 2 bytes; probes NSA,
+                 * NSM, NSN: the caller writes the three words of the descriptor, the callee
+                 * reads the first, and the next parameter is the next word) */
                 /* an INTEGER ARRAY (probe SA01): one word, the address for index 0, and
                  * no bounds travel. Not measured: other element types, a WRITE array. */
                 sig->offset[i] = at;
                 sig->size[i] = (uint8_t)addr;
                 sig->type_size[i] = (uint8_t)addr;
                 sig->is_desc[i] = 1;
+                at += addr;
+                continue;
+            }
+            if (st && st->kind == TY_RECORD && st->rec_size && lw->res->opt.data_layout == 100)
+            {
+                /* ND-100: a record is its address, one word, as in any routine (probes NSL,
+                 * NSQ). Not measured on the ND-500, where it stays refused. */
+                sig->offset[i] = at;
+                sig->size[i] = (uint8_t)addr;
+                sig->type_size[i] = (uint8_t)addr;
+                sig->is_rec[i] = 1;
                 at += addr;
                 continue;
             }
@@ -3509,6 +3524,11 @@ static ir_expr *lower_call_to(lowerer *lw, const fe_node *n, const fe_type *rt,
                     refuse(lw, arg, "this kind of array as a parameter of a STANDARD routine");
                     return NULL;
                 }
+            }
+            else if (sig->is_rec[i])
+            {
+                /* ND-100: the address of the record (probes NSL, NSQ) */
+                a->e = record_argument(lw, arg);
             }
             else if (pt->access & ACC_WRITE)
             {

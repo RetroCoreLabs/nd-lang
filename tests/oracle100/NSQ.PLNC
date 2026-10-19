@@ -1,0 +1,18 @@
+MODULE nsq
+INTEGER ARRAY : stack(0:300)
+TYPE rec = RECORD
+  INTEGER : f1
+  INTEGER : f2
+ENDRECORD
+rec : r1
+INTEGER : g
+ROUTINE STANDARD VOID,VOID (rec, INTEGER WRITE) : sr(r, q)
+  r.f1 + 1 =: q
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+6 =: r1.f1
+sr(r1, g)
+OUTPUT(1,'I7',g)
+ENDROUTINE
+ENDMODULE

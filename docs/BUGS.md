@@ -2257,15 +2257,20 @@ behind the main program is BUILT (EN1, EN7).
   D44.** Not measured: a pointer that is a local or a parameter, a pointer call with an
   in-value, a routine pointer as a parameter of the routine that calls (NP7 is the real
   program, the object not compared because of D44).
-- **STANDARD routines: measured, NOT built** (NS1 to NS3; `routine-patterns.md` section 13):
-  the arguments go as addresses, `5CALL` with FREES + 6 in A and the number of parameters in T,
-  no word behind the call, `LDA I ,B` in the callee. What an array, record, element or local
-  argument is, two worked-out arguments and a call in an argument were not probed. Ours
-  refuses a STANDARD routine.
+- **STANDARD routines: BUILT (round fourteen, 2026-10-19, E9; 33 probes NS1 to NSZ, the real
+  object and program, `docs/measurements/standard-routines-nd100-2026-10-19.md`,
+  `routine-patterns.md` section 13).** Constants and values, locals, parameters, parameters
+  passed on, elements (constant and worked-out index), record components, whole records, whole
+  arrays and BYTES, INTEGER4, a call in an argument. **Still refused, each by name:** an
+  in-value on a STANDARD routine, a handler in force at the call, a STANDARD routine or call
+  inside a routine inside a routine, a pointer call to a STANDARD routine, INISTACK in a
+  STANDARD routine, a part of an array as an argument, an index that is not a data-element or
+  a data-element plus a constant, an element of a BYTES array or of an array of records, a
+  local array as an argument. Not verified: any of those on the real compiler.
 
 **Still refused, each with its own message:**
-- ON ROUTINEERROR handlers inside a routine inside a routine (above), a pointer call of the
-  kinds above, and a STANDARD routine;
+- ON ROUTINEERROR handlers inside a routine inside a routine (above) and a pointer call of the
+  kinds above;
 - record, array, BYTES and BOOLEAN parameters and values are built since 2026-10-12
   (`emit100_rec.inc` D15, `emit100_data.inc` D13).
 

@@ -354,6 +354,16 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Recorded:** `docs/measurements/export-names-2026-10-19.md`; `BUGS.md` PE1.
 - **Ours:** refuses a module with such names (`mod_check_names`).
 
+### 2.26 An array passed to a STANDARD routine: three words written, one read, the next argument over the second (ND-100)
+- **Real:** a STANDARD routine takes one word per parameter, so `(INTEGER ARRAY, INTEGER WRITE)` has the array at B-172 and the INTEGER at B-171. The
+  caller still writes the whole descriptor of the array, three words, with `STF ,X 6` (the address, the lowest index, the highest index)
+  and the next argument is stored over the second of them: `STF ,X 6 ; LDA * ; STA ,X 7`. The callee reads only the first word (`LDA ,X I ,B -172`). When
+  the array comes last the two extra words are written and never read; a STANDARD routine that passes its array parameter on loads three words from the
+  frame, `LDF ,B -172`, of which the second is the next parameter, and the next argument is stored over it again (probes `NSA`, `NSM`, `NSN`, `NSO`).
+- **Why strange:** the descriptor is written in full for a parameter that is one word. The results are right.
+- **Recorded:** `docs/measurements/standard-routines-nd100-2026-10-19.md`; `BUGS.md` D2.
+- **Ours:** copies it (`call_standard`, `desc_arg`).
+
 ## 3. The real library and compiler against the manual
 
 The library items 3.1 to 3.8 are from PLANC-LIB-F00 on the ND-500, read from its machine code

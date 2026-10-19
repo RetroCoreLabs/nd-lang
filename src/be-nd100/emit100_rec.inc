@@ -1509,6 +1509,33 @@ static void rec_addr_eval(emitter *em, const ir_expr *e)
         {
             return;
         }
+        if (!el.bytes && !el.through_frame && !el.rec && !is_const(el.idx, &ci))
+        {
+            /* The address of a word-array element of the module, the index worked out (an
+             * argument of a STANDARD routine, NS8):
+             *     ar(h)        LDA * (the address word) ; ADD I h
+             *     ar(h + 1)    LDX I h ; AAX 1 ; LDA * (the address word) ; RADD SX DA
+             * LIMIT: the index is a data-element of the module, or one plus or minus a
+             * constant; anything else was not measured and is refused. */
+            const ir_expr *ix = el.idx;
+            if (is_place(em, ix))
+            {
+                ref(em, "lda", el.word);
+                op_simple(em, "add", ix);
+                return;
+            }
+            if ((ix->kind == IRX_ADD || ix->kind == IRX_SUB) && is_place(em, ix->a) &&
+                is_const(ix->b, &ci) && (int16_t)ci >= -128 && (int16_t)ci <= 127)
+            {
+                index_to_x(em, ix);
+                ref(em, "lda", el.word);
+                insn(em, "radd sx da");
+                return;
+            }
+            refuse(em, "the address of an array element whose index is worked out in a way "
+                       "that was not measured (BUGS.md nd100 D15)");
+            return;
+        }
         if (!is_const(el.idx, &ci) || (int16_t)ci < -128 || (int16_t)ci > 127 ||
             (!el.bytes && (int16_t)ci == 0))
         {

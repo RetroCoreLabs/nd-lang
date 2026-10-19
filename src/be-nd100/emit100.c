@@ -398,6 +398,9 @@ typedef struct
     } *tdum;
     size_t ntdum;
     size_t captdum; /* the stand-ins of named constants (named_tvar): freed at the end */
+    int std_depth;         /* call_standard: how many calls of a STANDARD routine are being
+                                   built one inside the other; the words an inner one took stay
+                                   taken until the outermost is done (NSH) */
     int call_kept;         /* call_routine with used == 2: the word of the stack element the
                                    out-value of the call waits in, 0 if it stands in A */
     int fwd_label;         /* 1 + a label of this back end's own that is being put
@@ -745,6 +748,11 @@ static const ir_expr *rec_16(emitter *em, const ir_expr *e);
 static int rec_index_has_store(const ir_expr *e);
 static int rec_addr_has_store(const ir_expr *e);
 static void rec_check(emitter *em);
+/* emit100_mon.inc, included further down: the words of a MONITOR_CALL parameter, used by the
+ * call of a STANDARD routine (emit100_routines.inc) */
+static void mon_const(emitter *em, int32_t v);
+static void mon_word(emitter *em, int k);
+static int mon_has_call(const ir_expr *e);
 /* emit100_packed.inc, included further down: packing by bits (RECORD PACKED, BITS) */
 static int pk_eval(emitter *em, const ir_expr *e);
 static int pk_statement(emitter *em, const ir_expr *e);

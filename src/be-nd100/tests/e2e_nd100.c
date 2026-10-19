@@ -447,7 +447,16 @@ static const char *const must_object[] = {
      * to LX9: one and two dimensions, a lowest index that is not 0, next to INTEGER and BYTES
      * arrays, handed on as an argument), two dimensions at the module level (LXA), and the
      * local records that were already right (LX4, LXD, and LXE at the module) (E7, D13) */
-    "LX1", "LX2", "LX4", "LX6", "LX7", "LX8", "LX9", "LXA", "LXD", "LXE"
+    "LX1", "LX2", "LX4", "LX6", "LX7", "LX8", "LX9", "LXA", "LXD", "LXE",
+    /* STANDARD routines (tools/oracle/probes100/genp15.py, BUGS.md nd100 D2, E9): every
+     * argument is an address - constants and values in a word of the frame, locals,
+     * parameters passed on, elements of a global array with a constant index and with a
+     * worked-out one, record components, INTEGER4 and INTEGER2, whole arrays, a whole record,
+     * a call in an argument - and the callee reads and writes through it
+     * (docs/be-nd100/routine-patterns.md section 13) */
+    "NS1", "NS2", "NS3", "NS4", "NS5", "NS6", "NS7", "NS8", "NS9", "NSA", "NSB", "NSC", "NSD",
+    "NSE", "NSF", "NSG", "NSH", "NSI", "NSJ", "NSK", "NSL", "NSM", "NSN", "NSO", "NSQ", "NSR",
+    "NSS", "NST", "NSU", "NSW", "NSX", "NSY", "NSZ"
     /* NB3 is not on the list: its object and program file are the real ones (the sweep of
      * tests/nd100-golden says SAME), but the byte it prints is one OUTSIDE its data - "nd(-1)"
      * of a BYTES (-4:3) with a start value, the real program printed 12 and the same program

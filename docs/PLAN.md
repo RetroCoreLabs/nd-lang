@@ -118,7 +118,6 @@ Exit gate: `e2e_nd100` green with every measured construct built.
 |---|---|---|
 | E2b | D15 rest: arrays and BYTES inside a record behind a pointer, as a record parameter, in a local record and in an element of an array of records (measured: DRD3, DRD4, `docs/measurements/record-inner-arrays-nd100-2026-10-19.md` section 5); the front end gives the first three as an address worked out (IRX_AT over an ADD), so it needs an element form for the ND-100 first; a text move or OUTPUT of such BYTES | the probes match |
 | E7 | D13: an array of records declared in a routine (measured: LX3, LX5, `docs/measurements/local-arrays-32bit-nd100-2026-10-19.md`; the front end has no element form for a record array behind a pointer word in the frame); the three open differences of that page (LXC, LX2M, LX2P) | the probes match |
-| E9 | D2: STANDARD routines (`NS1` to `NS3`) | the same |
 | E10 | D2: a pointer call through a local or a parameter; inner routine refusals | the same |
 | E11 | D41 rest: a worked-out CASE selector | the same |
 | E12 | D17, D18, D19: front-end refusals for the ND-100 | real messages or built |
