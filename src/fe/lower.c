@@ -425,6 +425,7 @@ typedef struct
     uint8_t nonneg; /* narrow and never negative: widened with zeros */
     uint8_t is_bool;
     uint8_t is_enum;
+    uint8_t is_real; /* a 32-bit REAL element (elem_scalar_or_real only) */
 } scalar;
 
 /* The integer types, BYTE, BOOLEAN and enumerations. Sizes as measured (CP 1.1; the same
@@ -547,6 +548,20 @@ static int elem_scalar_of(const lowerer *lw, const fe_type *t, scalar *s)
     }
     s->size = fe_layout(lw->res->opt.data_layout)->element[k];
     return s->size != 0;
+}
+
+/* elem_scalar_of, and a 32-bit REAL element too (BUGS.md B3, arrays). Only the paths that
+ * set `real` on what they make ask for this; every other path still refuses a REAL. */
+static int elem_scalar_or_real(const lowerer *lw, const fe_type *t, scalar *s)
+{
+    if (real_type(lw, t))
+    {
+        memset(s, 0, sizeof *s);
+        s->size = fe_layout(lw->res->opt.data_layout)->element[LK_REAL];
+        s->is_real = 1;
+        return s->size != 0;
+    }
+    return elem_scalar_of(lw, t, s);
 }
 
 /* A set type: how many bytes it takes and how many members it can have. A set is a row
@@ -1010,7 +1025,7 @@ static uint32_t lay_out_parameters(const lowerer *lw, const fe_type *rt, uint32_
             }
         }
         else if (pt && pt->kind == TY_ARRAY && array_dims(pt) == 1 &&
-                 elem_scalar_of(lw, pt->base, &s))
+                 elem_scalar_or_real(lw, pt->base, &s))
         {
             at = align_up(at, slot_align(lw, 4)); /* a descriptor: three words (CP 1.5, 3.4) */
             sig->offset[i] = at;
@@ -2268,7 +2283,7 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
         return NULL;
     }
     et = array_element(y->type);
-    if (!elem_scalar_of(lw, et, &s) || array_dims(y->type) != nidx || nidx > MAX_DIMS)
+    if (!elem_scalar_or_real(lw, et, &s) || array_dims(y->type) != nidx || nidx > MAX_DIMS)
     {
         refuse(lw, n, "this kind of array or this number of indexes");
         return NULL;
@@ -2399,6 +2414,11 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
     e->b = index;
     e->nonneg = s.nonneg;
     e->is_bool = s.is_bool;
+    if (s.is_real)
+    {
+        e->real = 1;
+        lw->unit->uses_real = 1;
+    }
     return e;
 }
 
@@ -3233,7 +3253,7 @@ static ir_expr *array_argument(lowerer *lw, const fe_node *n)
     }
     y = n && n->kind == N_NAME ? n->sym : NULL;
     if (!y || y->kind != SY_VAR || !y->type || y->type->kind != TY_ARRAY ||
-        array_dims(y->type) != 1 || !elem_scalar_of(lw, y->type->base, &s))
+        array_dims(y->type) != 1 || !elem_scalar_or_real(lw, y->type->base, &s))
     {
         if (n)
         {
@@ -7490,7 +7510,9 @@ static void lower_local(lowerer *lw, const fe_node *d)
     }
     /* a 32-bit REAL: four bytes, four-aligned, a plain data-element only (an array of REAL
      * stays refused - storage_of does not know REAL) */
-    real_local = y->kind == SY_VAR && real_type(lw, y->type);
+    real_local = y->kind == SY_VAR &&
+                 (real_type(lw, y->type) ||
+                  (y->type && y->type->kind == TY_ARRAY && real_type(lw, array_element(y->type))));
     if (real_local)
     {
         size = align = 4;

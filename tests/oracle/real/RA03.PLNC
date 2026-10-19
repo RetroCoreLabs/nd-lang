@@ -1,0 +1,42 @@
+MODULE ra03
+INTEGER ARRAY : stack(0:300)
+REAL ARRAY ARRAY : m(0:2,0:3)
+REAL ARRAY : x(1:4)
+REAL : r
+INTEGER : i, j
+ROUTINE VOID,REAL (REAL) : sq(a)
+  a * a RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (REAL WRITE) : seven(a)
+  7 CONVERT REAL =: a
+ENDROUTINE
+ROUTINE REAL,REAL (REAL) : plus(a)
+  @ + a RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+FOR i IN 0:2 DO
+  FOR j IN 0:3 DO
+    (i * 10 + j) CONVERT REAL =: m(i, j)
+  ENDFOR
+ENDFOR
+OUTPUT(1,'F8.3',m(2, 3)) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',m(1, 2) + m(0, 1)) ; OUTPUT(1,'A','$')
+1 =: i
+2 =: j
+OUTPUT(1,'F8.3',m(i, j)) ; OUTPUT(1,'A','$')
+sq(m(1, 3)) =: r
+OUTPUT(1,'F8.3',r) ; OUTPUT(1,'A','$')
+seven(x(2))
+seven(m(i, j))
+OUTPUT(1,'F8.3',x(2)) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',m(1, 2)) ; OUTPUT(1,'A','$')
+x(2) =: x(4)
+x(4) plus(x(2)) =: x(1)
+OUTPUT(1,'F8.3',x(1)) ; OUTPUT(1,'A','$')
+x(1) + sq(x(2)) * x(4) =: x(3)
+OUTPUT(1,'F8.3',x(3)) ; OUTPUT(1,'A','$')
+IF x(3) >= x(1) AND x(2) = x(4) THEN OUTPUT(1,'A','Y') ENDIF
+OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

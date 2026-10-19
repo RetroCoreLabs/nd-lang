@@ -133,6 +133,14 @@ is four bytes like an INTEGER. A WRITE-only parameter does not receive the calle
 (the slot holds zero), as for INTEGER. Not measured: a REAL through a STANDARD routine, a
 routine pointer or a routine inside a routine (refused by the heading check or untested).
 
+**Built 2026-10-19 (second slice, arrays; probes `RA01` to `RA03`, byte for byte, also in
+`e2e_nd500`):** `REAL ARRAY` of the module and of a routine (one and two dimensions), the
+element as a value, as a place, as an argument and as a WRITE parameter, and `REAL ARRAY` as a
+parameter (descriptor, `MININDEX`/`MAXINDEX`, a loop over it). The element is four bytes and
+is worked out like an INTEGER element (index in W, value in F). Not measured: an array of REAL
+inside a record, an array pointer to REAL, a part of a REAL array (lo:hi), `REAL ARRAY` through
+a STANDARD routine (all refused by the old checks).
+
 **Built 2026-10-19 (first slice, ND-500 only; probes `tests/oracle/real` RL01 to RL12, all in
 `tests/bytes/MATCH`, byte for byte; RL12 also in `e2e_nd500`; the tutorial programs T1701,
 T1703 and T1706 print what the real build prints):** OUTPUT of a REAL (IRS_OUTPUT_REAL, F MOVE
@@ -148,7 +156,7 @@ RL11). The registers F1 to F4 are entries 8 to 11 of the register memory
 `src/fe/lower.c`) refuses a REAL that reaches a path made for integers. **Still refused by
 name:**
 every REAL literal (the real compiler's value is wrong in this lane, the cause above), a start
-value, REAL8, REAL arrays, records with REAL
+value, REAL8, records with REAL
 components, `**` on a REAL, `++`/`--`/`:=:` on a REAL, INPUT of a REAL, CONVERT of a negative
 named constant, and the host and ND-100 back ends (B4).
 

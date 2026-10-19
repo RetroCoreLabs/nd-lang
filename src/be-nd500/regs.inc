@@ -1954,6 +1954,7 @@ static void val_place(emitter *em, value *v, const ir_expr *e)
     v->size = (int)e->size;
     v->temp = -1;
     v->place = e;
+    v->real = e->real;
     v->inner = inner;
     v->based = e->kind != IRX_ELEM && e->shape == 1;
 }
