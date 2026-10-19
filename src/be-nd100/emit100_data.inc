@@ -1184,108 +1184,127 @@ static const ir_expr *elem_value(const ir_expr *value)
     return NULL;
 }
 
-static void elem_store(emitter *em, const ir_expr *st)
+/* What the steps of elem_store() hand to each other. */
+typedef struct
 {
-    const ir_expr *value = st->a;
-    const ir_expr *src = NULL;
+    const ir_expr *value;
+    const ir_expr *src;
     elem el;
     elem sel;
-    int32_t v = 0;
+    int32_t v;
     int constant;
     int plain;
-    int form;
-    int taken = 0;
+    int taken;
     /* the index of the value, when it is an element */
-    int vi = W_NONE;
-    int vi_t = 0;
-    int vi_slot = 0; /* vi_t was taken by the hook of emit100_pair.inc */
+    int vi;
+    int vi_t;
+    int vi_slot; /* vi_t was taken by the hook of emit100_pair.inc */
     /* a value that is worked out */
-    int va = W_NONE;
-    int va_t = 0;
+    int va;
+    int va_t;
     /* the index of the place */
-    int pi = W_NONE;
-    int pi_t = 0;
-
-    if (!elem_of(em, st->b, &el))
+    int pi;
+    int pi_t;
+} estore;
+/* The place and the value are looked at; returns 1 when the store is done or refused.
+ * Split out of elem_store(); the code is unchanged. */
+static int elem_store_head(emitter *em, const ir_expr *st, estore *es)
+{
+    if (!elem_of(em, st->b, &es->el))
     {
-        return;
+        return 1;
     }
-    if (has_store(value))
+    if (has_store(es->value))
     {
         refuse(em, "a call or a store in the value stored into an array element");
-        return;
+        return 1;
     }
-    memset(&sel, 0, sizeof sel);
-    if (el.rec && !el.bytes)
+    memset(&es->sel, 0, sizeof es->sel);
+    if (es->el.rec && !es->el.bytes)
     {
-        reca_store(em, value, &el); /* a word of an array inside a record: emit100_rec.inc */
-        return;
+        /* a word of an array inside a record: emit100_rec.inc */
+        reca_store(em, es->value, &es->el);
+        return 1;
     }
-    constant = is_const(value, &v);
-    if (constant && (int16_t)v == 0)
+    es->constant = is_const(es->value, &es->v);
+    if (es->constant && (int16_t)es->v == 0)
     {
         /* the constant 0: see the block above */
-        index_to_x(em, el.idx);
-        if (el.bytes)
+        index_to_x(em, es->el.idx);
+        if (es->el.bytes)
         {
-            bytes_base(em, &el);
+            bytes_base(em, &es->el);
             insn(em, "saa 0");
             insn(em, "sbyt");
         }
         else
         {
-            elem_op(em, "stz", &el);
+            elem_op(em, "stz", &es->el);
         }
-        return;
+        return 1;
     }
-    plain = constant || is_place(em, value);
-    if (!plain && !rec_is_operand(em, value))
+    es->plain = es->constant || is_place(em, es->value);
+    if (!es->plain && !rec_is_operand(em, es->value))
     {
-        src = elem_value(value);
+        es->src = elem_value(es->value);
     }
+    return 0;
+}
 
-    /* the value is described */
-    if (src != NULL)
+/* The value is described; returns 1 when it is refused.
+ * Split out of elem_store(); the code is unchanged. */
+static int elem_store_value(emitter *em, estore *es)
+{
+    int form;
+
+    if (es->src != NULL)
     {
-        if (!elem_of(em, src, &sel))
+        if (!elem_of(em, es->src, &es->sel))
         {
-            return;
+            return 1;
         }
-        form = index_form(em, sel.idx);
+        form = index_form(em, es->sel.idx);
         if (form == 1)
         {
-            index_to_x(em, sel.idx);
-            vi = W_X;
+            index_to_x(em, es->sel.idx);
+            es->vi = W_X;
         }
         else if (form == 2)
         {
-            eval(em, sel.idx);
-            vi = W_A;
+            eval(em, es->sel.idx);
+            es->vi = W_A;
         }
     }
-    else if (!plain)
+    else if (!es->plain)
     {
-        eval(em, value);
-        va = W_A;
+        eval(em, es->value);
+        es->va = W_A;
     }
+    return 0;
+}
 
-    /* the index of the place is described */
-    form = index_form(em, el.idx);
+/* The index of the place is described.
+ * Split out of elem_store(); the code is unchanged. */
+static void elem_store_index(emitter *em, estore *es)
+{
+    int form;
+
+    form = index_form(em, es->el.idx);
     if (form == 1)
     {
-        if (vi == W_X)
+        if (es->vi == W_X)
         {
-            vi_t = temp_get(em);
-            taken++;
-            insn(em, "stx ,b %d", vi_t);
-            vi = W_SAVED;
+            es->vi_t = temp_get(em);
+            es->taken++;
+            insn(em, "stx ,b %d", es->vi_t);
+            es->vi = W_SAVED;
         }
-        index_to_x(em, el.idx);
-        pi = W_X;
+        index_to_x(em, es->el.idx);
+        es->pi = W_X;
     }
     else if (form == 2)
     {
-        if (vi == W_X)
+        if (es->vi == W_X)
         {
             /* RULE: the index of the value stays in X while the index of the place is
              * worked out, and is saved with STX only if working that out needs X.
@@ -1297,118 +1316,156 @@ static void elem_store(emitter *em, const ir_expr *st)
              * LIMIT: the save is made by the hook there, in front of the first line
              * that may change X; the word is given back at the end of this function. */
             pair_hold_x(em);
-            eval(em, el.idx);
-            if (pair_held_x(em, &vi_t))
+            eval(em, es->el.idx);
+            if (pair_held_x(em, &es->vi_t))
             {
-                vi = W_SAVED;
-                vi_slot = 1;
+                es->vi = W_SAVED;
+                es->vi_slot = 1;
             }
-            pi = W_A;
+            es->pi = W_A;
         }
-        if (vi == W_A)
+        if (es->vi == W_A)
         {
-            vi_t = temp_get(em);
-            taken++;
-            insn(em, "sta ,b %d", vi_t);
-            vi = W_SAVED;
+            es->vi_t = temp_get(em);
+            es->taken++;
+            insn(em, "sta ,b %d", es->vi_t);
+            es->vi = W_SAVED;
         }
-        if (va == W_A)
+        if (es->va == W_A)
         {
-            va_t = temp_get(em);
-            taken++;
-            insn(em, "sta ,b %d", va_t);
-            va = W_SAVED;
+            es->va_t = temp_get(em);
+            es->taken++;
+            insn(em, "sta ,b %d", es->va_t);
+            es->va = W_SAVED;
         }
-        if (pi != W_A) /* not worked out above, with the value's index in X */
+        if (es->pi != W_A) /* not worked out above, with the value's index in X */
         {
-            eval(em, el.idx);
+            eval(em, es->el.idx);
         }
-        pi = W_A;
+        es->pi = W_A;
     }
+}
 
-    /* the value into A; what stands in its way goes into a word of the stack element */
-    if (plain || src != NULL || va == W_SAVED)
+/* The value into A; what stands in its way goes into a word of the stack element.
+ * Split out of elem_store(); the code is unchanged. */
+static void elem_store_load(emitter *em, estore *es)
+{
+    if (es->plain || es->src != NULL || es->va == W_SAVED)
     {
-        if (pi == W_A || (pi == W_X && src != NULL))
+        if (es->pi == W_A || (es->pi == W_X && es->src != NULL))
         {
-            pi_t = temp_get(em);
-            taken++;
-            insn(em, pi == W_A ? "sta ,b %d" : "stx ,b %d", pi_t);
-            pi = W_SAVED;
+            es->pi_t = temp_get(em);
+            es->taken++;
+            insn(em, es->pi == W_A ? "sta ,b %d" : "stx ,b %d", es->pi_t);
+            es->pi = W_SAVED;
         }
     }
-    if (constant)
+    if (es->constant)
     {
         /* the constant may say one byte (a BYTES element): it is loaded as a word of
          * the ND-100, and SBYT takes the low byte */
-        if ((int16_t)v >= -128 && (int16_t)v <= 127)
+        if ((int16_t)es->v >= -128 && (int16_t)es->v <= 127)
         {
-            insn(em, "saa %d", (int16_t)v);
+            insn(em, "saa %d", (int16_t)es->v);
         }
         else
         {
-            ref(em, "lda", constant_word(em, v));
+            ref(em, "lda", constant_word(em, es->v));
         }
     }
-    else if (plain)
+    else if (es->plain)
     {
-        eval(em, value);
+        eval(em, es->value);
     }
-    else if (src != NULL)
+    else if (es->src != NULL)
     {
-        if (vi == W_A)
+        if (es->vi == W_A)
         {
             insn(em, "copy sa dx");
         }
-        else if (vi == W_SAVED)
+        else if (es->vi == W_SAVED)
         {
-            insn(em, "ldx ,b %d", vi_t);
+            insn(em, "ldx ,b %d", es->vi_t);
         }
-        else if (vi == W_NONE)
+        else if (es->vi == W_NONE)
         {
-            index_to_x(em, sel.idx);
+            index_to_x(em, es->sel.idx);
         }
-        if (sel.bytes)
+        if (es->sel.bytes)
         {
-            bytes_base(em, &sel);
+            bytes_base(em, &es->sel);
             insn(em, "lbyt");
         }
         else
         {
-            elem_op(em, "lda", &sel);
+            elem_op(em, "lda", &es->sel);
         }
     }
-    else if (va == W_SAVED)
+    else if (es->va == W_SAVED)
     {
-        insn(em, "lda ,b %d", va_t);
+        insn(em, "lda ,b %d", es->va_t);
     }
+}
 
-    /* the index of the place into X, and the store */
-    if (pi == W_SAVED)
+/* The index of the place into X, and the store.
+ * Split out of elem_store(); the code is unchanged. */
+static void elem_store_put(emitter *em, estore *es)
+{
+    if (es->pi == W_SAVED)
     {
-        insn(em, "ldx ,b %d", pi_t);
+        insn(em, "ldx ,b %d", es->pi_t);
     }
-    else if (pi == W_NONE)
+    else if (es->pi == W_NONE)
     {
-        index_to_x(em, el.idx);
+        index_to_x(em, es->el.idx);
     }
-    if (el.bytes)
+    if (es->el.bytes)
     {
-        bytes_base(em, &el);
+        bytes_base(em, &es->el);
         insn(em, "sbyt");
     }
     else
     {
-        elem_op(em, "sta", &el);
+        elem_op(em, "sta", &es->el);
     }
-    while (taken-- > 0)
+    while (es->taken-- > 0)
     {
         temp_put(em);
     }
-    if (vi_slot)
+    if (es->vi_slot)
     {
-        slot_free(em, vi_t);
+        slot_free(em, es->vi_t);
     }
+}
+
+static void elem_store(emitter *em, const ir_expr *st)
+{
+    estore es;
+
+    memset(&es, 0, sizeof es);
+    es.value = st->a;
+    es.vi = W_NONE;
+    es.va = W_NONE;
+    es.pi = W_NONE;
+    if (elem_store_head(em, st, &es))
+    {
+        return;
+    }
+
+    /* the value is described */
+    if (elem_store_value(em, &es))
+    {
+        return;
+    }
+
+    /* the index of the place is described */
+    elem_store_index(em, &es);
+
+    /* the value into A; what stands in its way goes into a word of the stack element */
+    elem_store_load(em, &es);
+
+    /* the index of the place into X, and the store */
+    elem_store_put(em, &es);
 }
 
 /*
