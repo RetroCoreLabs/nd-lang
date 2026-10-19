@@ -243,133 +243,13 @@ static int ctl_var(emitter *em, const ir_var *v)
     return 0;
 }
 
-static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char *op)
+/* What the words of the frame say about the registers (regs_insn). Split out of regs_insn();
+ * the code is unchanged. */
+static void regs_frame_insn(emitter *em, const ir_var *a, const ir_var *t, const ir_var *z, const char *op)
 {
-    /* A is NOT kept over a store through X ("sta ,x"): the real compiler loads again
-     * behind one - "mix(x, y, x)" is LDA ,B x ; STA ,X 6 ; LDA ,B x ; STA ,X 10 (BE02
-     * 546-551), "v2(g, g)" the same with LDA I g twice (RL05). */
-    /* "aax", "sax": they change X and nothing else (ND-06.014.2A), and the real compiler
-     * goes on using A behind them - "70 =: x ; 0 =: r ; IF x < ia(k + 1)" is SAA 106 ; STA
-     * I x ; STZ I r ; LDX I k ; AAX 1 ; LDT ,X I ; SKP DA LST ST with no load of x
-     * (tests/oracle100 EL8, the first IF; regs_ref has the LDX I). */
-    /* "stz ,x": STZ through X does not use A, and the real compiler goes on using A behind it:
-     * "5 =: i ; i ** 0" is SAA 5 ; STA I i ; LDX ,B -176 ; STZ ,X 6 ; JPL I (5IXI with no load
-     * of i (tests/oracle100 XG5, listing 546-550). A store of A through X ("sta ,x") is not
-     * on the list: the real compiler loads again behind that one. */
-    static const char *const keeps_a[] = {"sta ,b", "stz ,b", "ldt ", "ldx ,b", "sat ", "skp ",
-                                          "copy sa dt", "copy sa dx", "aax ", "sax ", "stz ,x",
-                                          /* AAT adds a number to T and nothing else
-                                           * (ND-06.014.2A); it follows LDT in the address of
-                                           * BYTES inside a record, in front of LBYT and SBYT */
-                                          "aat "};
-    static const char *const keeps_t[] = {"sta ,b",
-                                          "stz ,b",
-                                          "lda ",
-                                          "ldx ,b",
-                                          "saa ",
-                                          "aaa ",
-                                          "add ",
-                                          "sub ",
-                                          "radd sx da",
-                                          "mpy ",
-                                          "sha ",
-                                          "rdiv st",
-                                          ".word " WORD_SAD_SHR_16,
-                                          "skp ",
-                                          "copy cm1 ad1 sa da",
-                                          "radd sa da",
-                                          "rsub sa da",
-                                          "radd st da",
-                                          "rsub st da",
-                                          "copy ad1 st da",
-                                          "copy sa dx"};
-    /* X (regs_x below): everything this back end writes that cannot change X */
-    /* "ldf ,b": LDF loads T, A and D from three words and leaves X alone (ND-06.014.2A).
-     * The second array argument of a call has no second LDX: "two(v, k + 1, w)" is LDF ,B
-     * v ; LDX ,B -176 ; STF ,X 6 ; LDA ,B k ; AAA 1 ; STA ,X 11 ; LDF ,B w ; STF ,X 12
-     * (tests/oracle100 RL07, listing 514-523). */
-    /* "copy sb da": A := B, nothing else changes (ND-06.014.2A). The operands of a
-     * MONITOR_CALL that are words of the stack element follow each other with ONE load of
-     * X: COPY SB DA ; AAA -165 ; LDX ,B -176 ; STA ,X 6 ; COPY SB DA ; AAA -171 ; STA ,X 7
-     * (tests/oracle100 MC2, listing 556-564; emit100_mon.inc). */
-    /* "stf ,b": STF stores T, A and D and changes no register (ND-06.014.2A). The
-     * second of two arguments that are parts of arrays has no second load of X: STF ,B
-     * -172 ; LDF ,B -172 ; LDX ,B -176 ; STF ,X 6 ; ... STF ,B -172 ; LDF ,B -172 ; STF ,X
-     * 11 (tests/oracle100 SA1, listing 1111-1122; emit100_part.inc). */
-    static const char *const keeps_x[] = {
-        "copy sb da", "stf ,b", "radd sx da", "ldf ,b", "sta ", "stz ", "std ,x", "stf ,x", "lda ",
-        "ldt ", "saa ", "sat ", "aaa ", "add ", "sub ", "mpy ", "sha ", "rdiv st",
-        ".word " WORD_SAD_SHR_16, "skp ", "copy sa dt", "copy st da", "copy cm1 ad1 sa da",
-        "swap cld sa dd", "copy sx da", "copy ad1 sx da", "radd sa da", "rsub sa da", "radd st da",
-        "rsub st da", "copy ad1 st da",
-        /* NOT of a 16-bit value, EXR ST (the variable SHIFT) and REXO ST DA (XOR) change no
-         * X: "r2(1, NOT i)", "r2(1, i SHIFT j)" and "OUTPUT(1,'I7',p XOR y)" have no second
-         * LDX before STA ,X / STD ,X (tests/oracle100 XX75, XX76, XO55, listing 616-617,
-         * 625-626, 543-546) */
-        "copy cm1 sa da", "exr st", "rexo st da",
-        /* COPY SA DD (the highest index of a part into D)
-                                            * changes D alone: "SAA 3 ; STA ,X 7 ; ... ; COPY SA
-                                            * DD ; LDA ,B ; LDT * ; STF ,B t ; LDF ,B t ; STF ,X
-                                            * 11" has no second LDX (the chat user interface
-                                            * CHATUI, its real object at 32600-32605) */
-        "copy sa dd",
-        /* SHT shifts T and nothing else (ND-06.014.2A);
-                                            * written for the address of a BYTES element,
-                                            * where the real compiler does not load X
-                                            * again behind it: "dif(ADDR(s(4)) ...,
-                                            * ADDR(s(0)) ...)" is ... STA ,X 6 ; SAT 0 ;
-                                            * SHT SHR 1 ; LDA * ; RADD ST DA ; STA ,X 7
-                                            * (tests/oracle100 DF1, listing 1001-1006) */
-        "sht ",
-        /* AAT changes T alone: the second descriptor of a text move into BYTES inside a
-         * record is LDT * ; AAT 1 ; STF ,X 11 with no second LDX (tests/oracle100 DRD5) */
-        "aat "};
-    const ir_var *z = em->z_before;
     const ir_var *p;
-    int x = em->x_before;
     int d;
-    size_t i;
-    em->a_var = em->t_var = em->z_var = NULL;
-    em->x_frees = 0;
-    for (i = 0; i < sizeof keeps_a / sizeof keeps_a[0]; i++)
-    {
-        if (starts(op, keeps_a[i]))
-        {
-            em->a_var = a;
-        }
-    }
-    for (i = 0; i < sizeof keeps_t / sizeof keeps_t[0]; i++)
-    {
-        if (starts(op, keeps_t[i]))
-        {
-            em->t_var = t;
-        }
-    }
-    for (i = 0; i < sizeof keeps_x / sizeof keeps_x[0]; i++)
-    {
-        if (starts(op, keeps_x[i]))
-        {
-            em->x_frees = x;
-        }
-    }
-    /* the control variable of a FOR stays in A over a store into an array element (D39) */
-    if (starts(op, "sta ,x i ,b ") && a != NULL && ctl_var(em, a))
-    {
-        em->a_var = a;
-    }
-    /* Z (regs_z below) is kept over what keeps T, and over a load of T */
-    for (i = 0; i < sizeof keeps_t / sizeof keeps_t[0]; i++)
-    {
-        if (starts(op, keeps_t[i]))
-        {
-            em->z_var = z;
-        }
-    }
-    if (starts(op, "ldt ") || starts(op, "sat ") || starts(op, "copy sa dt") ||
-        starts(op, "copy st da"))
-    {
-        em->z_var = z;
-    }
+
     /* The words of the frame (frame_var above; BR 1.9). A store into a word makes A
      * known to hold it and T and Z forget it; a load makes the register known to hold
      * it; STZ makes every register forget it and Z hold it. A word that has no name (a
@@ -430,6 +310,135 @@ static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char 
         /* X := A: X holds FREES if A is known to hold it (need_x) */
         em->x_frees = a != NULL && a == frame_var(em, B_FREES);
     }
+}
+
+/* A is NOT kept over a store through X ("sta ,x"): the real compiler loads again
+ * behind one - "mix(x, y, x)" is LDA ,B x ; STA ,X 6 ; LDA ,B x ; STA ,X 10 (BE02
+ * 546-551), "v2(g, g)" the same with LDA I g twice (RL05). */
+/* "aax", "sax": they change X and nothing else (ND-06.014.2A), and the real compiler
+ * goes on using A behind them - "70 =: x ; 0 =: r ; IF x < ia(k + 1)" is SAA 106 ; STA
+ * I x ; STZ I r ; LDX I k ; AAX 1 ; LDT ,X I ; SKP DA LST ST with no load of x
+ * (tests/oracle100 EL8, the first IF; regs_ref has the LDX I). */
+/* "stz ,x": STZ through X does not use A, and the real compiler goes on using A behind it:
+ * "5 =: i ; i ** 0" is SAA 5 ; STA I i ; LDX ,B -176 ; STZ ,X 6 ; JPL I (5IXI with no load
+ * of i (tests/oracle100 XG5, listing 546-550). A store of A through X ("sta ,x") is not
+ * on the list: the real compiler loads again behind that one. */
+static const char *const keeps_a[] = {"sta ,b", "stz ,b", "ldt ", "ldx ,b", "sat ", "skp ",
+                                      "copy sa dt", "copy sa dx", "aax ", "sax ", "stz ,x",
+                                      /* AAT adds a number to T and nothing else
+                                       * (ND-06.014.2A); it follows LDT in the address of
+                                       * BYTES inside a record, in front of LBYT and SBYT */
+                                      "aat "};
+static const char *const keeps_t[] = {"sta ,b",
+                                      "stz ,b",
+                                      "lda ",
+                                      "ldx ,b",
+                                      "saa ",
+                                      "aaa ",
+                                      "add ",
+                                      "sub ",
+                                      "radd sx da",
+                                      "mpy ",
+                                      "sha ",
+                                      "rdiv st",
+                                      ".word " WORD_SAD_SHR_16,
+                                      "skp ",
+                                      "copy cm1 ad1 sa da",
+                                      "radd sa da",
+                                      "rsub sa da",
+                                      "radd st da",
+                                      "rsub st da",
+                                      "copy ad1 st da",
+                                      "copy sa dx"};
+/* X (regs_x below): everything this back end writes that cannot change X */
+/* "ldf ,b": LDF loads T, A and D from three words and leaves X alone (ND-06.014.2A).
+ * The second array argument of a call has no second LDX: "two(v, k + 1, w)" is LDF ,B
+ * v ; LDX ,B -176 ; STF ,X 6 ; LDA ,B k ; AAA 1 ; STA ,X 11 ; LDF ,B w ; STF ,X 12
+ * (tests/oracle100 RL07, listing 514-523). */
+/* "copy sb da": A := B, nothing else changes (ND-06.014.2A). The operands of a
+ * MONITOR_CALL that are words of the stack element follow each other with ONE load of
+ * X: COPY SB DA ; AAA -165 ; LDX ,B -176 ; STA ,X 6 ; COPY SB DA ; AAA -171 ; STA ,X 7
+ * (tests/oracle100 MC2, listing 556-564; emit100_mon.inc). */
+/* "stf ,b": STF stores T, A and D and changes no register (ND-06.014.2A). The
+ * second of two arguments that are parts of arrays has no second load of X: STF ,B
+ * -172 ; LDF ,B -172 ; LDX ,B -176 ; STF ,X 6 ; ... STF ,B -172 ; LDF ,B -172 ; STF ,X
+ * 11 (tests/oracle100 SA1, listing 1111-1122; emit100_part.inc). */
+static const char *const keeps_x[] = {
+    "copy sb da", "stf ,b", "radd sx da", "ldf ,b", "sta ", "stz ", "std ,x", "stf ,x", "lda ",
+    "ldt ", "saa ", "sat ", "aaa ", "add ", "sub ", "mpy ", "sha ", "rdiv st",
+    ".word " WORD_SAD_SHR_16, "skp ", "copy sa dt", "copy st da", "copy cm1 ad1 sa da",
+    "swap cld sa dd", "copy sx da", "copy ad1 sx da", "radd sa da", "rsub sa da", "radd st da",
+    "rsub st da", "copy ad1 st da",
+    /* NOT of a 16-bit value, EXR ST (the variable SHIFT) and REXO ST DA (XOR) change no
+     * X: "r2(1, NOT i)", "r2(1, i SHIFT j)" and "OUTPUT(1,'I7',p XOR y)" have no second
+     * LDX before STA ,X / STD ,X (tests/oracle100 XX75, XX76, XO55, listing 616-617,
+     * 625-626, 543-546) */
+    "copy cm1 sa da", "exr st", "rexo st da",
+    /* COPY SA DD (the highest index of a part into D)
+                                        * changes D alone: "SAA 3 ; STA ,X 7 ; ... ; COPY SA
+                                        * DD ; LDA ,B ; LDT * ; STF ,B t ; LDF ,B t ; STF ,X
+                                        * 11" has no second LDX (the chat user interface
+                                        * CHATUI, its real object at 32600-32605) */
+    "copy sa dd",
+    /* SHT shifts T and nothing else (ND-06.014.2A);
+                                        * written for the address of a BYTES element,
+                                        * where the real compiler does not load X
+                                        * again behind it: "dif(ADDR(s(4)) ...,
+                                        * ADDR(s(0)) ...)" is ... STA ,X 6 ; SAT 0 ;
+                                        * SHT SHR 1 ; LDA * ; RADD ST DA ; STA ,X 7
+                                        * (tests/oracle100 DF1, listing 1001-1006) */
+    "sht ",
+    /* AAT changes T alone: the second descriptor of a text move into BYTES inside a
+     * record is LDT * ; AAT 1 ; STF ,X 11 with no second LDX (tests/oracle100 DRD5) */
+    "aat "};
+
+static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char *op)
+{
+    const ir_var *z = em->z_before;
+    int x = em->x_before;
+    size_t i;
+    em->a_var = em->t_var = em->z_var = NULL;
+    em->x_frees = 0;
+    for (i = 0; i < sizeof keeps_a / sizeof keeps_a[0]; i++)
+    {
+        if (starts(op, keeps_a[i]))
+        {
+            em->a_var = a;
+        }
+    }
+    for (i = 0; i < sizeof keeps_t / sizeof keeps_t[0]; i++)
+    {
+        if (starts(op, keeps_t[i]))
+        {
+            em->t_var = t;
+        }
+    }
+    for (i = 0; i < sizeof keeps_x / sizeof keeps_x[0]; i++)
+    {
+        if (starts(op, keeps_x[i]))
+        {
+            em->x_frees = x;
+        }
+    }
+    /* the control variable of a FOR stays in A over a store into an array element (D39) */
+    if (starts(op, "sta ,x i ,b ") && a != NULL && ctl_var(em, a))
+    {
+        em->a_var = a;
+    }
+    /* Z (regs_z below) is kept over what keeps T, and over a load of T */
+    for (i = 0; i < sizeof keeps_t / sizeof keeps_t[0]; i++)
+    {
+        if (starts(op, keeps_t[i]))
+        {
+            em->z_var = z;
+        }
+    }
+    if (starts(op, "ldt ") || starts(op, "sat ") || starts(op, "copy sa dt") ||
+        starts(op, "copy st da"))
+    {
+        em->z_var = z;
+    }
+    regs_frame_insn(em, a, t, z, op);
     /* RULE: "COPY SA DT" with A known to hold v leaves T known to hold v too.
      * WHY: "5 =: b ; a < b =: p ; a = b =: q" is SAA 5 ; STA I b ; COPY SA DT ; LDA I a ;
      * SKP DA LST ST ... STA I p ; LDA I a ; SKP DA EQL ST (tests/oracle100 DB1, listing
