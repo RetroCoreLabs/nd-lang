@@ -327,10 +327,89 @@ static int displacement(int64_t n)
     return n <= 255 ? 2 : 3;
 }
 
-static int operand_length(span op, char cls)
+/* The length of NAME, NAME+n or NAME-n (s starts with a name character): the address
+ * takes four bytes after the mode byte, so 5; -1 if the text is none of the three. */
+static int name_offset_length(span s)
 {
     int64_t v;
     size_t k;
+
+    for (k = 1; k < s.n && name_char(s.p[k]); k++)
+        ;
+    if (k < s.n)
+    {
+        span t;
+        if (s.p[k] != '+' && s.p[k] != '-')
+        {
+            return -1;
+        }
+        t.p = s.p + k + 1;
+        t.n = s.n - k - 1;
+        if (!t.n || number(t, &v) != t.n || v < 0)
+        {
+            return -1;
+        }
+    }
+    return 5;
+}
+
+/* The length of an operand that starts with '$' (c is the text behind the '$'): a
+ * constant, a constant with its size, or an address as a value. */
+static int immediate_length(span c, char cls)
+{
+    int64_t v;
+    size_t k;
+
+    k = number(c, &v);
+    if (k)
+    {
+        if (k + 2 == c.n && c.p[k] == ':')
+        {
+            switch (c.p[k + 1])
+            {
+            case 'b':
+                return 2;
+            case 'h':
+                return 3;
+            case 'w':
+                return 5;
+            default:
+                return -1;
+            }
+        }
+        if (k != c.n || cls == 'D' || cls == 'X')
+        {
+            return -1;
+        }
+        if (v >= -32 && v <= 31)
+        {
+            return 1;
+        }
+        if (cls == 'B')
+        {
+            return 2;
+        }
+        if (v >= -128 && v <= 127)
+        {
+            return 2;
+        }
+        if (cls == 'H')
+        {
+            return 3;
+        }
+        return v >= -32768 && v <= 32767 ? 3 : 5;
+    }
+    /* an address as a value: $NAME, $NAME+n, $NAME-n */
+    if (!c.n || !name_start(c.p[0]) || cls == 'D' || cls == 'X')
+    {
+        return -1;
+    }
+    return name_offset_length(c);
+}
+
+static int operand_length(span op, char cls)
+{
+    int64_t v;
     int indexed;
 
     if (!op.n)
@@ -342,67 +421,7 @@ static int operand_length(span op, char cls)
         span c;
         c.p = op.p + 1;
         c.n = op.n - 1;
-        k = number(c, &v);
-        if (k)
-        {
-            if (k + 2 == c.n && c.p[k] == ':')
-            {
-                switch (c.p[k + 1])
-                {
-                case 'b':
-                    return 2;
-                case 'h':
-                    return 3;
-                case 'w':
-                    return 5;
-                default:
-                    return -1;
-                }
-            }
-            if (k != c.n || cls == 'D' || cls == 'X')
-            {
-                return -1;
-            }
-            if (v >= -32 && v <= 31)
-            {
-                return 1;
-            }
-            if (cls == 'B')
-            {
-                return 2;
-            }
-            if (v >= -128 && v <= 127)
-            {
-                return 2;
-            }
-            if (cls == 'H')
-            {
-                return 3;
-            }
-            return v >= -32768 && v <= 32767 ? 3 : 5;
-        }
-        /* an address as a value: $NAME, $NAME+n, $NAME-n */
-        if (!c.n || !name_start(c.p[0]) || cls == 'D' || cls == 'X')
-        {
-            return -1;
-        }
-        for (k = 1; k < c.n && name_char(c.p[k]); k++)
-            ;
-        if (k < c.n)
-        {
-            span t;
-            if (c.p[k] != '+' && c.p[k] != '-')
-            {
-                return -1;
-            }
-            t.p = c.p + k + 1;
-            t.n = c.n - k - 1;
-            if (!t.n || number(t, &v) != t.n || v < 0)
-            {
-                return -1;
-            }
-        }
-        return 5;
+        return immediate_length(c, cls);
     }
     indexed = cut_index(&op);
     if (op.n == 2 && op.p[0] == 'r' && op.p[1] >= '1' && op.p[1] <= '4')
@@ -463,23 +482,7 @@ static int operand_length(span op, char cls)
     {
         return -1;
     }
-    for (k = 1; k < op.n && name_char(op.p[k]); k++)
-        ;
-    if (k < op.n)
-    {
-        span t;
-        if (op.p[k] != '+' && op.p[k] != '-')
-        {
-            return -1;
-        }
-        t.p = op.p + k + 1;
-        t.n = op.n - k - 1;
-        if (!t.n || number(t, &v) != t.n || v < 0)
-        {
-            return -1;
-        }
-    }
-    return 5;
+    return name_offset_length(op);
 }
 
 /*
@@ -717,165 +720,51 @@ static int jump_label(item *it, span target)
     return 0;
 }
 
-/*
- * THE LENGTH OF ONE INSTRUCTION LINE
- *
- * Rule: opcode bytes plus the bytes of every operand. The shapes, as the emitter writes
- *   them:
- *     go L                    1 + distance              (long form: 3)
- *     if C go L               1 + distance              (long form: 3)
- *     if k ret                1
- *     TY loopi a,b,L          opcode + operands + distance
- *     TY mnemonic operands    typed_forms
- *     TYn mnemonic operands   register_forms
- *     r := x, tos := x, l =: x ...   plain_forms
- *     call NAME,$n,operands   1 + 4 (the address) + the count as a byte + operands
- *     callg place,$n,operands 1 + place + count + operands
- *     jumpg place             1 + place
- *     init NAME,$n:w,$m:h     1 + 4 + the two constants in the size the text gives
- *     entm NAME,$n:w,$m:h     the same
- *     ents $n:w               1 + the constant
- *     entd, ret, retk         1
- *     clrk, setk              2 (FE 03, FE 02)
- * Evidence: assembled with nd500-as, lengths read from the object (2026-10-12);
- *   docs/be-nd500/code-patterns.md section 10 has many of the same lines with their
- *   bytes.
- * Limit: see the head of the file. Returns 0 and fills `it`, or -1 for a line that is
- *   not one of these shapes.
- */
-static int instruction_length(item *it, span s)
+/* "if COND go L" or "if k ret": rest is the text behind "if". Same result as
+ * instruction_length. */
+static int if_length(item *it, span rest)
 {
-    span rest = s;
-    span w0;
-    span w1;
-    span op;
-    const form *f;
-    int t;
-    int reg;
-    int n;
+    span cond = word(&rest);
+    span what = word(&rest);
     size_t i;
 
-    w0 = word(&rest);
-    it->kind = K_CODE;
+    for (i = 0; i < COUNT(conditions); i++)
+    {
+        if (is(cond, conditions[i]))
+        {
+            break;
+        }
+    }
+    if (i == COUNT(conditions))
+    {
+        return -1;
+    }
+    if (is(what, "ret"))
+    {
+        if (!is(cond, "k") || rest.n)
+        {
+            return -1;
+        }
+        it->size = 1;
+        return 0;
+    }
+    if (!is(what, "go"))
+    {
+        return -1;
+    }
+    it->kind = K_JUMP;
+    it->size = 3;
+    return jump_label(it, rest);
+}
 
-    if (is(w0, "go"))
-    {
-        it->kind = K_JUMP;
-        it->is_go = 1;
-        it->size = 3;
-        return jump_label(it, rest);
-    }
-    if (is(w0, "if"))
-    {
-        span cond = word(&rest);
-        span what = word(&rest);
-        for (i = 0; i < COUNT(conditions); i++)
-        {
-            if (is(cond, conditions[i]))
-            {
-                break;
-            }
-        }
-        if (i == COUNT(conditions))
-        {
-            return -1;
-        }
-        if (is(what, "ret"))
-        {
-            if (!is(cond, "k") || rest.n)
-            {
-                return -1;
-            }
-            it->size = 1;
-            return 0;
-        }
-        if (!is(what, "go"))
-        {
-            return -1;
-        }
-        it->kind = K_JUMP;
-        it->size = 3;
-        return jump_label(it, rest);
-    }
-    t = data_type(w0, &reg);
-    if (t >= 0)
-    {
-        w1 = word(&rest);
-        f = NULL;
-        if (!reg)
-        {
-            f = find_form(loop_forms, COUNT(loop_forms), w1);
-        }
-        if (f != NULL)
-        {
-            /* the label is the last operand; the ones before it are sized as usual */
-            span list = rest;
-            span last;
-            size_t cut = 0;
-            if (!f->len[t])
-            {
-                return -1;
-            }
-            last.p = NULL;
-            last.n = 0;
-            while (next_operand(&list, &op))
-            {
-                last = op;
-                cut = (size_t)(op.p - rest.p);
-            }
-            if (!last.p)
-            {
-                return -1;
-            }
-            rest.n = cut;
-            rest = trim(rest.p, rest.n);
-            if (rest.n && rest.p[rest.n - 1] == ',')
-            {
-                rest.n--;
-            }
-            n = operands_length(rest, f->ops, t, 0);
-            if (n < 0)
-            {
-                return -1;
-            }
-            it->kind = K_JUMP;
-            it->size = f->len[t] + n + 2;
-            return jump_label(it, last);
-        }
-        f = reg ? find_form(register_forms, COUNT(register_forms), w1)
-                : find_form(typed_forms, COUNT(typed_forms), w1);
-        if (!f || !f->len[t])
-        {
-            return -1;
-        }
-        n = operands_length(rest, f->ops, t, 0);
-        if (n < 0)
-        {
-            return -1;
-        }
-        it->size = f->len[t] + n;
-        return 0;
-    }
-    for (i = 0; i < COUNT(plain_forms); i++)
-    {
-        span r2 = rest;
-        if (!is(w0, plain_forms[i].reg))
-        {
-            continue;
-        }
-        w1 = word(&r2);
-        if (!is(w1, plain_forms[i].op))
-        {
-            continue;
-        }
-        n = operand_length(r2, plain_forms[i].cls);
-        if (n < 0)
-        {
-            return -1;
-        }
-        it->size = plain_forms[i].len + n;
-        return 0;
-    }
+/* The lines with a mnemonic of their own: call, init, entm, callg, jumpg, ents, entd, ret,
+ * retk, clrk, setk. w0 is the mnemonic, rest the text behind it. Same result as
+ * instruction_length. */
+static int special_length(item *it, span w0, span rest)
+{
+    span op;
+    int n;
+
     if (is(w0, "call") || is(w0, "init") || is(w0, "entm"))
     {
         /* the first operand is an address of four bytes, not an operand of the usual
@@ -937,6 +826,150 @@ static int instruction_length(item *it, span s)
         return 0;
     }
     return -1;
+}
+
+/* "TY mnemonic operands" and "TYn mnemonic operands" (data type t, reg set for a register
+ * form) and the loop forms; rest is the text behind the first word. Same result as
+ * instruction_length. */
+static int typed_length(item *it, span rest, int t, int reg)
+{
+    span w1;
+    span op;
+    const form *f = NULL;
+    int n;
+
+    w1 = word(&rest);
+    if (!reg)
+    {
+        f = find_form(loop_forms, COUNT(loop_forms), w1);
+    }
+    if (f != NULL)
+    {
+        /* the label is the last operand; the ones before it are sized as usual */
+        span list = rest;
+        span last;
+        size_t cut = 0;
+        if (!f->len[t])
+        {
+            return -1;
+        }
+        last.p = NULL;
+        last.n = 0;
+        while (next_operand(&list, &op))
+        {
+            last = op;
+            cut = (size_t)(op.p - rest.p);
+        }
+        if (!last.p)
+        {
+            return -1;
+        }
+        rest.n = cut;
+        rest = trim(rest.p, rest.n);
+        if (rest.n && rest.p[rest.n - 1] == ',')
+        {
+            rest.n--;
+        }
+        n = operands_length(rest, f->ops, t, 0);
+        if (n < 0)
+        {
+            return -1;
+        }
+        it->kind = K_JUMP;
+        it->size = f->len[t] + n + 2;
+        return jump_label(it, last);
+    }
+    f = reg ? find_form(register_forms, COUNT(register_forms), w1)
+            : find_form(typed_forms, COUNT(typed_forms), w1);
+    if (!f || !f->len[t])
+    {
+        return -1;
+    }
+    n = operands_length(rest, f->ops, t, 0);
+    if (n < 0)
+    {
+        return -1;
+    }
+    it->size = f->len[t] + n;
+    return 0;
+}
+
+/*
+ * THE LENGTH OF ONE INSTRUCTION LINE
+ *
+ * Rule: opcode bytes plus the bytes of every operand. The shapes, as the emitter writes
+ *   them:
+ *     go L                    1 + distance              (long form: 3)
+ *     if C go L               1 + distance              (long form: 3)
+ *     if k ret                1
+ *     TY loopi a,b,L          opcode + operands + distance
+ *     TY mnemonic operands    typed_forms
+ *     TYn mnemonic operands   register_forms
+ *     r := x, tos := x, l =: x ...   plain_forms
+ *     call NAME,$n,operands   1 + 4 (the address) + the count as a byte + operands
+ *     callg place,$n,operands 1 + place + count + operands
+ *     jumpg place             1 + place
+ *     init NAME,$n:w,$m:h     1 + 4 + the two constants in the size the text gives
+ *     entm NAME,$n:w,$m:h     the same
+ *     ents $n:w               1 + the constant
+ *     entd, ret, retk         1
+ *     clrk, setk              2 (FE 03, FE 02)
+ * Evidence: assembled with nd500-as, lengths read from the object (2026-10-12);
+ *   docs/be-nd500/code-patterns.md section 10 has many of the same lines with their
+ *   bytes.
+ * Limit: see the head of the file. Returns 0 and fills `it`, or -1 for a line that is
+ *   not one of these shapes.
+ */
+static int instruction_length(item *it, span s)
+{
+    span rest = s;
+    span w0;
+    span w1;
+    int t;
+    int reg;
+    int n;
+    size_t i;
+
+    w0 = word(&rest);
+    it->kind = K_CODE;
+
+    if (is(w0, "go"))
+    {
+        it->kind = K_JUMP;
+        it->is_go = 1;
+        it->size = 3;
+        return jump_label(it, rest);
+    }
+    if (is(w0, "if"))
+    {
+        return if_length(it, rest);
+    }
+    t = data_type(w0, &reg);
+    if (t >= 0)
+    {
+        return typed_length(it, rest, t, reg);
+    }
+    for (i = 0; i < COUNT(plain_forms); i++)
+    {
+        span r2 = rest;
+        if (!is(w0, plain_forms[i].reg))
+        {
+            continue;
+        }
+        w1 = word(&r2);
+        if (!is(w1, plain_forms[i].op))
+        {
+            continue;
+        }
+        n = operand_length(r2, plain_forms[i].cls);
+        if (n < 0)
+        {
+            return -1;
+        }
+        it->size = plain_forms[i].len + n;
+        return 0;
+    }
+    return special_length(it, w0, rest);
 }
 
 typedef struct

@@ -194,64 +194,45 @@ static int run_lint(int argc, char **argv)
     return status;
 }
 
-int main(int argc, char **argv)
+/* The command line of the compiler proper, as parse_args leaves it. */
+typedef struct
 {
-    const char *in_path = NULL;
-    const char *out_path = NULL;
-    char *text;
-    char *assembly;
-    size_t len = 0;
-    size_t assembly_len = 0;
-    size_t ndiags = 0;
-    size_t i;
-    planc_source *src;
-    planc_result *res;
-    const planc_diag *diags;
-    const ir_unit *unit;
-    FILE *out;
-    int a;
-    int emit_c = 0;
-    const char *why = NULL;
+    const char *in_path;
+    const char *out_path;
+    int emit_c;
     include_dirs dirs;
     planc_options opt;
+} cli_args;
 
-    if (argc >= 2 && strcmp(argv[1], "--lsp") == 0)
+/* planc --grammar: the words of the language as JSON on standard output. */
+static int run_grammar(int argc)
+{
+    char *json;
+    if (argc != 2)
     {
-        if (argc != 2)
-        {
-            usage();
-            return 1;
-        }
-        return planc_lsp_serve();
+        usage();
+        return 1;
     }
-    if (argc >= 2 && strcmp(argv[1], "--lint") == 0)
+    json = planc_grammar_json();
+    if (json == NULL)
     {
-        return run_lint(argc - 1, argv + 1);
+        fputs("planc: out of memory\n", stderr);
+        return 1;
     }
-    if (argc >= 2 && strcmp(argv[1], "--grammar") == 0)
-    {
-        char *json;
-        if (argc != 2)
-        {
-            usage();
-            return 1;
-        }
-        json = planc_grammar_json();
-        if (json == NULL)
-        {
-            fputs("planc: out of memory\n", stderr);
-            return 1;
-        }
-        fputs(json, stdout);
-        free(json);
-        return fflush(stdout) == 0 ? 0 : 1;
-    }
+    fputs(json, stdout);
+    free(json);
+    return fflush(stdout) == 0 ? 0 : 1;
+}
 
-    memset(&dirs, 0, sizeof dirs);
-    memset(&opt, 0, sizeof opt);
+/* Reads the options of the compiler into *c. Returns 0, or 1 after printing the usage. */
+static int parse_args(int argc, char **argv, cli_args *c)
+{
+    int a;
+
+    memset(c, 0, sizeof *c);
     /* the compiler gives up the way PLANC-500 G does: silence after the fourth ILLEGAL
      * CHARACTER in a row (decided 2026-10-12; planc.h) */
-    opt.max_chained_illegal_characters = PLANCC_DEFAULT_MAX_ILLEGAL_CHARACTERS;
+    c->opt.max_chained_illegal_characters = PLANCC_DEFAULT_MAX_ILLEGAL_CHARACTERS;
 
     for (a = 1; a < argc; a++)
     {
@@ -262,16 +243,16 @@ int main(int argc, char **argv)
                 usage();
                 return 1;
             }
-            out_path = argv[a];
+            c->out_path = argv[a];
         }
         else if (strcmp(argv[a], "-I") == 0)
         {
-            if (++a >= argc || dirs.n == MAX_INCLUDE_DIRS)
+            if (++a >= argc || c->dirs.n == MAX_INCLUDE_DIRS)
             {
                 usage();
                 return 1;
             }
-            dirs.dir[dirs.n++] = argv[a];
+            c->dirs.dir[c->dirs.n++] = argv[a];
         }
         else if (strcmp(argv[a], "--target") == 0)
         {
@@ -281,12 +262,12 @@ int main(int argc, char **argv)
                 return 1;
             }
             /* the value is "100" or "500": checked in the test above */
-            opt.target_machine = (strcmp(argv[a], "100") == 0) ? 100 : 500;
+            c->opt.target_machine = (strcmp(argv[a], "100") == 0) ? 100 : 500;
             /* Two options on purpose: target_machine is what $TARGET-MACHINE gives in
              * the source, data_layout picks the sizes and offsets (src/fe/layout.inc).
              * The driver always sets both to the same machine; nothing learnt on the
              * ND-500 holds for the ND-100 (docs/be-nd100/nd100-vs-nd500.md). */
-            opt.data_layout = opt.target_machine; /* the sizes of that machine too */
+            c->opt.data_layout = c->opt.target_machine; /* the sizes of that machine too */
         }
         else if (strcmp(argv[a], "--max-illegal-characters") == 0)
         {
@@ -303,11 +284,11 @@ int main(int argc, char **argv)
                 usage();
                 return 1;
             }
-            opt.max_chained_illegal_characters = (int)n;
+            c->opt.max_chained_illegal_characters = (int)n;
         }
         else if (strcmp(argv[a], "--order-shadow") == 0)
         {
-            opt.order_shadow = 1; /* internal: plan K3, the real order check beside the parser */
+            c->opt.order_shadow = 1; /* internal: plan K3, the real order check beside the parser */
         }
         else if (strcmp(argv[a], "--emit") == 0)
         {
@@ -317,76 +298,45 @@ int main(int argc, char **argv)
                 usage();
                 return 1;
             }
-            emit_c = strcmp(argv[a], "c") == 0;
+            c->emit_c = strcmp(argv[a], "c") == 0;
         }
-        else if (argv[a][0] == '-' || in_path != NULL)
+        else if (argv[a][0] == '-' || c->in_path != NULL)
         {
             usage();
             return 1;
         }
         else
         {
-            in_path = argv[a];
+            c->in_path = argv[a];
         }
     }
-    if (in_path == NULL || out_path == NULL)
+    if (c->in_path == NULL || c->out_path == NULL)
     {
         usage();
         return 1;
     }
+    return 0;
+}
 
-    text = read_file(in_path, &len);
-    if (text == NULL)
-    {
-        fprintf(stderr, "planc: cannot read %s\n", in_path);
-        return 1;
-    }
-    src = planc_source_from_buffer(in_path, text, len); /* copies the text */
-    free(text);
-    opt.include = find_include;
-    opt.include_user = &dirs;
-    res = src ? planc_analyse(src, &opt) : NULL;
-    if (res == NULL)
-    {
-        fputs("planc: out of memory\n", stderr);
-        planc_source_free(src);
-        return 1;
-    }
-
-    /* Lower before printing: a construct that is not compiled yet is reported as one
-     * more diagnostic, added by planc_lower.
-     * THE RULE BEHIND IT: what the compiler cannot compile properly it refuses by name
-     * ("not compiled yet: ..."); nothing is dropped silently and no output file is
-     * written. A back end has the same rule one step later (`why` below). Do not add a
-     * way to "compile what we can". */
-    unit = planc_lower(res);
-    diags = planc_diagnostics(res, &ndiags);
-    for (i = 0; i < ndiags; i++)
-    {
-        fprintf(stderr, "%s:%" PRIu64 ": %s\n", diags[i].file ? diags[i].file : in_path,
-                (uint64_t)diags[i].line, diags[i].text);
-    }
-    if (unit == NULL)
-    {
-        planc_free(res);
-        planc_source_free(src);
-        return 1;
-    }
+/* Makes the assembly (or C) text of the unit for the chosen back end. NULL after printing
+ * why; the result is to be freed. */
+static char *generate_text(const ir_unit *unit, const cli_args *c, size_t *assembly_len)
+{
+    char *assembly;
+    const char *why = NULL;
 
     /* The host back end and its runtime have the ND-500's sizes and frame layout built
      * in (decided 2026-10-12: a native program keeps the ND-500's memory picture). With
      * the ND-100's offsets the C text would compile and compute something else, so the
      * mix is refused here. A native build with ND-100 sizes does not exist (PLAN.md,
      * "Monitor calls"). */
-    if (emit_c && opt.data_layout == 100)
+    if (c->emit_c && c->opt.data_layout == 100)
     {
         fputs("planc: --emit c with --target 100: the host back end has the ND-500 sizes\n",
               stderr);
-        planc_free(res);
-        planc_source_free(src);
-        return 1;
+        return NULL;
     }
-    if (emit_c)
+    if (c->emit_c)
     {
         /*
          * THE HOST PROGRAM PRINTS WHAT THE REAL ND-500 PROGRAM PRINTS (owner, PLAN.md Q21)
@@ -407,27 +357,25 @@ int main(int argc, char **argv)
                   "cannot know what the real program prints\n",
                   stderr);
             ir_facts_free(&facts);
-            planc_free(res);
-            planc_source_free(src);
-            return 1;
+            return NULL;
         }
         free(nd500_text);
-        assembly = c_emit_facts(unit, &assembly_len, &why, &facts);
+        assembly = c_emit_facts(unit, assembly_len, &why, &facts);
         ir_facts_free(&facts);
     }
     else
     {
-        assembly = opt.data_layout == 100 ? nd100_emit(unit, &assembly_len, &why)
-                                          : nd500_emit(unit, &assembly_len);
+        assembly = c->opt.data_layout == 100 ? nd100_emit(unit, assembly_len, &why)
+                                             : nd500_emit(unit, assembly_len);
     }
     if (assembly == NULL)
     {
-        if (opt.data_layout == 100)
+        if (c->opt.data_layout == 100)
         {
             fprintf(stderr, "planc: the ND-100 back end does not compile this yet: %s\n",
                     why ? why : "no reason given");
         }
-        else if (emit_c)
+        else if (c->emit_c)
         {
             fprintf(stderr, "planc: %s\n", why ? why : "the host back end gave no text");
         }
@@ -435,11 +383,14 @@ int main(int argc, char **argv)
         {
             fputs("planc: the ND-500 back end gave no text\n", stderr);
         }
-        planc_free(res);
-        planc_source_free(src);
-        return 1;
     }
-    out = fopen(out_path, "wb");
+    return assembly;
+}
+
+/* Writes the text to the output file; removes a half-written file. Returns 0 or 1. */
+static int write_output(const char *out_path, const char *assembly, size_t assembly_len)
+{
+    FILE *out = fopen(out_path, "wb");
     if (out == NULL || fwrite(assembly, 1, assembly_len, out) != assembly_len || fclose(out) != 0)
     {
         fprintf(stderr, "planc: cannot write %s\n", out_path);
@@ -447,13 +398,96 @@ int main(int argc, char **argv)
         {
             remove(out_path);
         }
-        free(assembly);
+        return 1;
+    }
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    char *text;
+    char *assembly;
+    size_t len = 0;
+    size_t assembly_len = 0;
+    size_t ndiags = 0;
+    size_t i;
+    planc_source *src;
+    planc_result *res;
+    const planc_diag *diags;
+    const ir_unit *unit;
+    int status;
+    cli_args c;
+
+    if (argc >= 2 && strcmp(argv[1], "--lsp") == 0)
+    {
+        if (argc != 2)
+        {
+            usage();
+            return 1;
+        }
+        return planc_lsp_serve();
+    }
+    if (argc >= 2 && strcmp(argv[1], "--lint") == 0)
+    {
+        return run_lint(argc - 1, argv + 1);
+    }
+    if (argc >= 2 && strcmp(argv[1], "--grammar") == 0)
+    {
+        return run_grammar(argc);
+    }
+    if (parse_args(argc, argv, &c) != 0)
+    {
+        return 1;
+    }
+
+    text = read_file(c.in_path, &len);
+    if (text == NULL)
+    {
+        fprintf(stderr, "planc: cannot read %s\n", c.in_path);
+        return 1;
+    }
+    src = planc_source_from_buffer(c.in_path, text, len); /* copies the text */
+    free(text);
+    c.opt.include = find_include;
+    c.opt.include_user = &c.dirs;
+    res = src ? planc_analyse(src, &c.opt) : NULL;
+    if (res == NULL)
+    {
+        fputs("planc: out of memory\n", stderr);
+        planc_source_free(src);
+        return 1;
+    }
+
+    /* Lower before printing: a construct that is not compiled yet is reported as one
+     * more diagnostic, added by planc_lower.
+     * THE RULE BEHIND IT: what the compiler cannot compile properly it refuses by name
+     * ("not compiled yet: ..."); nothing is dropped silently and no output file is
+     * written. A back end has the same rule one step later (`why` below). Do not add a
+     * way to "compile what we can". */
+    unit = planc_lower(res);
+    diags = planc_diagnostics(res, &ndiags);
+    for (i = 0; i < ndiags; i++)
+    {
+        fprintf(stderr, "%s:%" PRIu64 ": %s\n", diags[i].file ? diags[i].file : c.in_path,
+                (uint64_t)diags[i].line, diags[i].text);
+    }
+    if (unit == NULL)
+    {
         planc_free(res);
         planc_source_free(src);
         return 1;
     }
+
+    assembly = generate_text(unit, &c, &assembly_len);
+    if (assembly == NULL)
+    {
+        planc_free(res);
+        planc_source_free(src);
+        return 1;
+    }
+    status = write_output(c.out_path, assembly, assembly_len);
     free(assembly);
     planc_free(res);
     planc_source_free(src);
-    return 0;
+    return status;
 }
