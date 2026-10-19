@@ -12,6 +12,23 @@
  * docs/be-nd100/byte-rules.md ("BR n"); for data-elements of the module this back end
  * remembers what the real compiler remembers.
  *
+ * THE ND-100 IS NOT A SMALL ND-500. Measured on PLANC-100 F with the same sources
+ * (docs/be-nd100/nd100-vs-nd500.md); nothing learnt on the ND-500 may be taken over here
+ * without a probe on PLANC-100:
+ *   - INTEGER is 16 bits; a constant, a start value or a range bound that does not fit
+ *     is cut to its low 16 bits with no message (section 3.1);
+ *   - INTEGER1, BYTE and ranges that fit a byte are NOT cut to one byte: the same sums
+ *     give a full 16-bit value (3.3);
+ *   - an ERRETURN nobody handles ends the program with "NO ROUTINEERROR HANDLER,
+ *     ERRETURN=nnnnnnB" (3.4); on the ND-500 the program goes on;
+ *   - 10 / 0 is 0, and an ON OVERFLOW handler DOES run for it and for 32767 + 1 (3.5);
+ *   - a CASE over a range without ELSE that does not name every value is an ERROR, and
+ *     a FOR range that runs downwards a warning (section 2). Both are the front end's
+ *     to say.
+ * WHAT IS NOT WRITTEN AT ALL: a BPUN file. The word BPUN stood in no file of these
+ * folders when this was written (docs/comment-audit-2026-10-12.md); that BPUN is wanted
+ * as an output is unverified here. BRF comes from src/brf, :PROG from the real BRF-LINKER.
+ *
  * WHAT IS COVERED - everything else is refused with a message, nothing is left out
  * silently:
  *   data     module-level data-elements that have a place (src/fe/layout.inc, the ND-100
@@ -912,6 +929,10 @@ static int address_of(emitter *em, const ir_var *v)
     return content_of(em, w, NULL);
 }
 
+/* A constant as one word of a list. The value is cut to its low 16 bits with no message,
+ * as PLANC-100 F does it: "100000 =: k" stores -31072 and compiles with 0 DIAGNOSTICS
+ * (docs/be-nd100/nd100-vs-nd500.md 3.1, probes BE05, BE06, BE11). Do not add a range
+ * message here. */
 static int constant_word(emitter *em, int32_t v)
 {
     char w[28];
@@ -1655,6 +1676,12 @@ static void binary(emitter *em, const ir_expr *e)
         break;
     case IRX_MOD:
     case IRX_DIV:
+        /* Nothing is done about a divisor of 0: the instruction is RDIV ST as the real
+         * compiler writes it, and the result is the machine's and the library's. Measured
+         * on PLANC-100 F: 10 / 0 prints 0 with no handler, and with ON OVERFLOW in force
+         * the handler runs (docs/be-nd100/nd100-vs-nd500.md 3.5, probes TRAP1, TRAP2).
+         * That is NOT the ND-500's answer (the largest value, no handler); do not bring
+         * the ND-500 rule over. */
         /*
          * RULE: "a MOD b" is the division "a / b" and then COPY SD DA (146115B): RDIV ST
          * leaves the quotient in A and the remainder in D, and the remainder is taken.
@@ -2704,6 +2731,9 @@ static void statement(emitter *em, const ir_stmt *s)
         loop_step(em, s, s->kind == IRS_LOOP_DOWN);
         break;
     case IRS_ERRETURN:
+        /* On the ND-100 an ERRETURN that no handler takes ends the program with "NO
+         * ROUTINEERROR HANDLER, ERRETURN=000007B" (docs/be-nd100/nd100-vs-nd500.md 3.4,
+         * probe BE04) - the main program does NOT go on as it does on the ND-500. */
         if (em->sub != NULL)
         {
             refuse(em, "ERRETURN in a routine inside a routine (not measured, BUGS.md nd100 "
@@ -3188,8 +3218,8 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
              * source (probe EN1: the routine at 524 follows the main program that ends at
              * 523; BUGS.md nd100 D2). PT 3: eight zero words stand in front of the main
              * program in every object the real compiler wrote (an AFL 10 group). What uses
-             * them is not known (design.md, open points); they are written because the
-             * real compiler writes them. */
+             * them is not known (BUGS.md nd100 D3; design.md, open points); they are
+             * written because the real compiler writes them. */
             if (!set_routine(&em, r))
             {
                 break;

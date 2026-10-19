@@ -704,7 +704,11 @@ static void describe(const field *f, char *buf, size_t cap)
     }
 }
 
-/* Compare one area (the rules are at the head of this file). */
+/* Compare one area (the rules are at the head of this file).
+ * Stops at the FIRST place that differs and says where. It never counts differing
+ * bytes: one instruction of another length moves everything after it, so a count says
+ * nothing about how many instructions are wrong (measured on the first five probes,
+ * 2026-10-12). Fix the first difference, run again. */
 static void compare_area(const side *real, const side *ours, char area, verdict *v)
 {
     const uint8_t *rb = area == 'P' ? real->prog : real->data;

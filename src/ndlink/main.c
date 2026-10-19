@@ -14,6 +14,12 @@
  * Which of the two kinds an object is, is seen from its first four bytes (aout.h), not
  * from its name.
  *
+ * The order of the -l options matters, as the order of SPECIAL-LOAD lines does for the
+ * real linker: a library is gone through when it is named, and a module is taken only if
+ * one of its symbols is wanted at that moment. A program with MONITOR_CALL needs
+ * MON-CALL-LIB-A00 (it defines #MON_P) BEFORE PLANC-LIB - the order of the job file the
+ * real link was made with (docs/measurements/backend-2026-10-11.md 1.19).
+ *
  * An nd500-as object does not say which language it was written in; an NRF module does,
  * and the domain header records it. ndlink is the linker of the PLANC compiler in this
  * repository, so such an object counts as PLANC unless --language says otherwise

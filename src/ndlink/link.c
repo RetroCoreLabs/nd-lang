@@ -477,7 +477,12 @@ static void fill_reference(struct area *a, uint32_t off, unsigned nbytes, uint32
 static int check_kind(ndl_linker *l, size_t at, const struct symbol *s, int data_ref)
 {
     /* A reference out of an a.out object does not say which kind of symbol it wants
-     * (REF_ANY): the assembler knows nothing about a name it does not define. */
+     * (REF_ANY): the assembler knows nothing about a name it does not define. So it is
+     * filled from a DEF or a DDF alike. This is all that linking separately compiled
+     * modules needs: measured with a pair of modules compiled by both compilers, all
+     * five mixes of our objects and the real compiler's NRF print the same
+     * (docs/measurements/backend-2026-10-11.md 1.11, probe BE17). Do not add a kind
+     * check for a.out references: the object has nothing to check against. */
     if (data_ref == REF_ANY)
     {
         return 0;

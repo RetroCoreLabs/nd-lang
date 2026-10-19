@@ -345,7 +345,14 @@ typedef enum
                                         gives the names their numbers is not there */
     PLANC_D_INVALID_MON_NAME,      /* "INVALID MONITOR CALL NAME" */
     PLANC_D_ARRAY_BOUNDS_MISSING,  /* "ARRAY BOUNDS MISSING \"<name>\"": an array in IMPORT
-                                        without bounds (probe BE34) */
+                                        without bounds (probe BE34) or at the outer level
+                                        of a module (DCL66). Given unless target_machine
+                                        is 100: the corpus program SPLITB was written for
+                                        PLANC-100 and has such an IMPORT. For the ND-500
+                                        the error IS the right result for SPLITB and the
+                                        corpus test expects exactly it (tests/corpus/
+                                        README.md; parse.c, parse_declaration). Do not
+                                        turn it into a warning to make SPLITB compile. */
     /* macros: docs/measurements/macros-using-2026-10-12.md section 1 */
     PLANC_D_MACRO_FORMAL,            /* warning "ILLEGAL FORMAL PARAMETER IN MACRO" */
     PLANC_D_MACRO_REFERENCE,         /* warning "ILLEGAL PARAMETER REFERENCE IN MACRO BODY" */

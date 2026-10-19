@@ -1125,3 +1125,19 @@ manual line stands behind - or things that were measured, are not built, and hav
   `docs/tools/lint-rules.md` records that 39 of 56 rules were not carried over.
 - No file in the repository writes or names BPUN, which is in the owner's order for the
   ND-100 target.
+
+## 9. Section 7 texts put into the code (2026-10-19)
+
+Each text of section 7 was checked against the code first. Comments only; no code changed.
+
+- **Added now:** P1, P2, P4, P5, P6, P10 (the refused cases only), P14, P15, P16 (the size
+  case only), P17 (the INISTACK case only), P19 (planc.h), P20 (without the BE08 clause),
+  P26, P27, P29, P30, F5, F6, F8, F9, F12 (the BPUN sentence marked unverified), F13, F14,
+  F15, F16.
+- **Already in the code in another form:** P3, P7, P8, P9, P11, P12, P21, P22, P23, P24, P25,
+  P31, F10; also the ND-500 NIL and ADDR notes of P10.
+- **No longer true, so not added:** P13 (set relations are now one byte loop like the real
+  compiler), P18 and P28 (the fill of an array and FOR over a list in REVERSE are built),
+  F1 to F4 and F11 (link.c now carries its own N8 text, the link information is written
+  by linkinfo.c, and the pad byte is handled in ndl_load_aout), F7
+  (BE08 is copied now, owner rule of 2026-10-13).
