@@ -245,7 +245,6 @@ typedef struct
  *   lower for the tests (nd500_emit_test_limits); nothing else may call that.
  */
 static jmp_buf limit_way_back;
-static int limit_armed;
 static uint32_t limit_line; /* the source line of the statement being written */
 static int limit_temp_words = TEMP_SLOTS;
 static int limit_indexed = 64;
@@ -267,11 +266,10 @@ static void limit_hit(const char *what)
         snprintf(limit_text, sizeof limit_text, "nd500 back end: %s", what);
     }
     fprintf(stderr, "%s\n", limit_text);
-    if (limit_armed)
-    {
-        longjmp(limit_way_back, 1);
-    }
-    exit(1); /* never reached from nd500_emit */
+    /* limit_hit is static and every caller runs inside nd500_emit, which has set
+     * limit_way_back before it starts; the library does not call exit() (rule 7.4): it
+     * goes back to nd500_emit, which returns the error to its caller. */
+    longjmp(limit_way_back, 1);
 }
 
 /* The result of an snprintf that wrote an operand text: when the text did not fit it
@@ -2340,12 +2338,10 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
     memset(em, 0, sizeof *em);
     sym_em = em;
     limit_line = 0;
-    limit_armed = 1;
     if (setjmp(limit_way_back))
     {
         /* a limit of the back end was hit (limit_hit): the message is printed; give
          * the buffers back and end the compile of this file */
-        limit_armed = 0;
         free(em->text);
         free(em->head); /* set aside while a routine body was made */
         free(em->raw);  /* the body frame_rewrite was reading */
