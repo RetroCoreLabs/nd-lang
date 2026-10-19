@@ -3634,6 +3634,15 @@ the real compiler works it out: `src/fe/realnum100.c`, 169 rows of the real obje
 literal stands where a data-element stands in every operand rule; a comparison with `0.0` on the
 right looks at the sign word; `0.5 < 1.5` is run; the minus of a literal).
 
+**Built 2026-10-19, second slice, group 2:** REAL parameters, in-values and out-values (`RH02`,
+`RN01` to `RN04` on the `must` list: a REAL value, WRITE and READ WRITE parameter, a REAL
+in-value, a REAL out-value in any operand place, in a relation and in OUTPUT, the value saved in
+three words while WRITE parameters are copied back).
+Refused by name: a REAL parameter of a routine inside a routine, a REAL WRITE parameter that is
+not a data-element or a local, a REAL argument or in-value with a call in it, a REAL in-value of
+a routine with its own INISTACK or with arrays, a routine pointer or STANDARD routine with a REAL
+(`real-nd100-2026-10-19.md` 2.3).
+
 **Refused by name, with the real forms kept as probes without a list entry** (`not compiled yet: ...`):
 - ARITHMETIC ON TWO REAL LITERALS (`2.0 * 3.0`, `1.0 / 3.0`; RM07, RK02): the real compiler works
   it out at compile time in a wider form and cuts the result to 32 bits; the rounding of the wide
@@ -3641,7 +3650,7 @@ right looks at the sign word; `0.5 < 1.5` is run; the minus of a literal).
   REAL LITERAL (RM06, RK01): the compiler makes the four words of 5RCVD itself (a 55-bit form,
   decoded in section 2.2 of the measurement note); the rounding at the 55th bit is not settled.
   Both are refused by name in `lower.c` and `emit100_real.inc`.
-- A REAL parameter, in-value and out-value (`RH02`), a REAL ARRAY (`RH03`), a REAL in a record
+- A REAL ARRAY (`RH03`), a REAL in a record
   component, `**`, `++`, `--` and INPUT of a REAL, REAL8 and `REAL PRECISION`, `CONVERT` between a REAL
   and INTEGER1, INTEGER4 or an INTEGER2 range, `CASE` and `FOR` on a REAL. Not probed here.
 - A literal at the ends of the range (net decimal exponent below -76, or a value from 2^254 up or

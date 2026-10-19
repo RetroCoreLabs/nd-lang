@@ -109,6 +109,37 @@ static const ir_var *real_name(const emitter *em, const ir_expr *e)
     return frame_var(em, frame_peek(em, e->value));
 }
 
+/* A call of a routine with a REAL out-value that the call code of emit100_routines.inc can
+ * make from T,A,D: no routine pointer, no STANDARD routine, no routine inside a routine, and
+ * every argument and the in-value of a kind that stands in the stack element without a call
+ * (RH02; call_check_arg is the check for the parameters, this one keeps calls out of them). */
+static int real_call_ok(const ir_expr *e)
+{
+    int i;
+    if (e->kind != IRX_CALL || !e->real || e->size != 6 || e->callee == NULL || e->b != NULL ||
+        e->callee->standard || e->callee->outer != NULL || e->callee->out_size != 6)
+    {
+        return 0;
+    }
+    if (e->a != NULL && (e->a->real ? !real_no_call(e->a) : has_store(e->a)))
+    {
+        return 0;
+    }
+    for (i = 0; i < e->nargs; i++)
+    {
+        const ir_arg *a = &e->args[i];
+        if (a->e == NULL)
+        {
+            return 0;
+        }
+        if (a->mode == IRA_VALUE && (a->e->real ? !real_no_call(a->e) : has_store(a->e)))
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 /* 1 if a REAL expression holds a call or a store (not built). */
 static int real_has_store(const ir_expr *e)
 {
@@ -118,6 +149,8 @@ static int real_has_store(const ir_expr *e)
     }
     switch (e->kind)
     {
+    case IRX_CALL:
+        return !real_call_ok(e);
     case IRX_CONST:
         return !real_is_lit(e);
     case IRX_VAR:
@@ -135,6 +168,28 @@ static int real_has_store(const ir_expr *e)
         return has_store(e->a);
     default:
         return 1;
+    }
+}
+
+/* 1 if a REAL expression has no call and no store in it. */
+static int real_no_call(const ir_expr *e)
+{
+    if (e == NULL || e->kind == IRX_CALL)
+    {
+        return 0;
+    }
+    switch (e->kind)
+    {
+    case IRX_ADD:
+    case IRX_SUB:
+    case IRX_MUL:
+    case IRX_DIV:
+        return real_no_call(e->a) && real_no_call(e->b);
+    case IRX_NEG:
+    case IRX_ABS:
+        return real_no_call(e->a);
+    default:
+        return !real_has_store(e);
     }
 }
 
@@ -188,21 +243,80 @@ static void real_op(emitter *em, const char *op, const ir_expr *x)
 }
 
 static void real_eval(emitter *em, const ir_expr *e);
+static int real_call_kept(emitter *em, const ir_expr *c);
 
 /* The value of `x` in T,A,D, kept for later in three words of the stack element. Returns
  * the displacement. */
 static int real_wait(emitter *em, const ir_expr *x)
 {
     int d;
-    real_eval(em, x);
+    if (x->kind == IRX_CALL)
+    {
+        /* a call that saved its value while the WRITE parameters were copied back already
+         * waits in three words: they are the waiting words (RN03: `w1(g, h) + w1(h, g)` has
+         * no LDF ,B t ; STF ,B t between the two calls) */
+        d = real_call_kept(em, x);
+        if (d != 0)
+        {
+            return d;
+        }
+    }
+    else
+    {
+        real_eval(em, x);
+    }
     d = slot_get(em, 3);
     insn(em, "stf ,b %d", d);
     return d;
 }
 
+/* A call whose value may stay in the three words it was saved in while the WRITE parameters
+ * were copied back: returns that displacement (the value is NOT in T,A,D; the caller gives the
+ * words back with slot_free), or 0 (the value is in T,A,D). RN02: `w1(g, h) + g` is
+ * `STF ,B t ; LDX ; LDF ,X 6 ; STF I g ; FAD ,B t`: the copy back left g in T,A,D. */
+static int real_call_kept(emitter *em, const ir_expr *c)
+{
+    call_routine(em, c, 3);
+    return em->why ? 0 : em->call_kept;
+}
+
 /* a op b for + and *: the instruction `op` is "fad" or "fmu". */
 static void real_commutative(emitter *em, const char *op, const ir_expr *a, const ir_expr *b)
 {
+    if ((a->kind == IRX_CALL && real_is_mem(b)) || (b->kind == IRX_CALL && real_is_mem(a)))
+    {
+        /* one side is a call and the other is read from memory: if the value of the call waits
+         * in a word of the stack element, T,A,D holds whatever the copy back stored last; if
+         * that is the other side, the operation takes the waiting words (RN02), else the value
+         * is loaded and the operation takes the other side */
+        const ir_expr *c = a->kind == IRX_CALL ? a : b;
+        const ir_expr *m = a->kind == IRX_CALL ? b : a;
+        int t = real_call_kept(em, c);
+        if (t == 0)
+        {
+            real_op(em, op, m);
+        }
+        else
+        {
+            if (c != a)
+            {
+                real_eval(em, m); /* `h + w1(g, h)`: LDF I h ; FAD ,B t (RN03), no load when T,A,D
+                                   * holds m (`g + w1(g, h)`) */
+                insn(em, "%s ,b %d", op, t);
+            }
+            else if (real_is_place(m) && em->f_var != NULL && em->f_var == real_name(em, m))
+            {
+                insn(em, "%s ,b %d", op, t); /* `w1(g, h) + g`: T,A,D holds g (RN02) */
+            }
+            else
+            {
+                insn(em, "ldf ,b %d", t); /* `w1(g, h) + h`: the waiting value, then h (RN03) */
+                real_op(em, op, m);
+            }
+            slot_free(em, t);
+        }
+        return;
+    }
     if (real_is_mem(b))
     {
         if (real_is_lit(a) && real_is_place(b) && em->f_var != NULL &&
@@ -229,8 +343,21 @@ static void real_commutative(emitter *em, const char *op, const ir_expr *a, cons
     }
     {
         int d = real_wait(em, a); /* RF06 535-551 */
-        real_eval(em, b);
-        insn(em, "%s ,b %d", op, d);
+        int t = b->kind == IRX_CALL ? real_call_kept(em, b) : 0;
+        if (t != 0)
+        {
+            insn(em, "ldf ,b %d", d); /* RN03: `w1(g, h) + w1(h, g)` is LDF ,B t1 ; FAD ,B t2 */
+            insn(em, "%s ,b %d", op, t);
+            slot_free(em, t);
+        }
+        else
+        {
+            if (b->kind != IRX_CALL)
+            {
+                real_eval(em, b);
+            }
+            insn(em, "%s ,b %d", op, d);
+        }
         slot_free(em, d);
     }
 }
@@ -239,6 +366,58 @@ static void real_commutative(emitter *em, const char *op, const ir_expr *a, cons
 static void real_ordered(emitter *em, ir_expr_kind kind, const ir_expr *a, const ir_expr *b)
 {
     const char *op = kind == IRX_SUB ? "fsb" : "fdv";
+    if (a->kind == IRX_CALL && real_is_mem(b))
+    {
+        int t = real_call_kept(em, a);
+        if (t == 0)
+        {
+            real_op(em, op, b);
+        }
+        else
+        {
+            if (kind == IRX_SUB && real_is_place(b) && em->f_var != NULL &&
+                em->f_var == real_name(em, b))
+            {
+                insn(em, "skp dt eql"); /* T,A,D holds b: -b, then the waiting a */
+                insn(em, "bset bcm 120 dt");
+                insn(em, "fad ,b %d", t);
+            }
+            else
+            {
+                insn(em, "ldf ,b %d", t);
+                real_op(em, op, b);
+            }
+            slot_free(em, t);
+        }
+        return;
+    }
+    if (b->kind == IRX_CALL && real_is_mem(a))
+    {
+        int t = real_call_kept(em, b);
+        if (t == 0 && kind == IRX_SUB)
+        {
+            insn(em, "skp dt eql"); /* RF06 520-523: -b, then FAD a */
+            insn(em, "bset bcm 120 dt");
+            real_op(em, "fad", a);
+        }
+        else if (t == 0)
+        {
+            int d = slot_get(em, 3); /* RF06 535-541: b waits, a is loaded, FDV ,B t */
+            insn(em, "stf ,b %d", d);
+            real_eval(em, a);
+            insn(em, "fdv ,b %d", d);
+            slot_free(em, d);
+        }
+        else
+        {
+            /* the value waits: a is loaded (not when T,A,D holds it) and the operation takes
+             * the waiting b (RN03: `h - w1(g, h)` is LDF I h ; FSB ,B t) */
+            real_eval(em, a);
+            insn(em, "%s ,b %d", op, t);
+            slot_free(em, t);
+        }
+        return;
+    }
     if (kind == IRX_SUB && real_is_mem(a) && real_is_place(b) && em->f_var != NULL &&
         em->f_var == real_name(em, b) && (real_is_lit(a) || em->f_var != real_name(em, a)))
     {
@@ -268,10 +447,23 @@ static void real_ordered(emitter *em, ir_expr_kind kind, const ir_expr *a, const
         }
         {
             int d = real_wait(em, a); /* RF09 516-525: a, STF ,B t, -b, FAD ,B t */
-            real_eval(em, b);
-            insn(em, "skp dt eql");
-            insn(em, "bset bcm 120 dt");
-            insn(em, "fad ,b %d", d);
+            int t = b->kind == IRX_CALL ? real_call_kept(em, b) : 0;
+            if (t != 0)
+            {
+                insn(em, "ldf ,b %d", d); /* RN04: `w1(g, h) - w1(h, g)` is LDF ,B t1 ; FSB ,B t2 */
+                insn(em, "fsb ,b %d", t);
+                slot_free(em, t);
+            }
+            else
+            {
+                if (b->kind != IRX_CALL)
+                {
+                    real_eval(em, b);
+                }
+                insn(em, "skp dt eql");
+                insn(em, "bset bcm 120 dt");
+                insn(em, "fad ,b %d", d);
+            }
             slot_free(em, d);
         }
         return;
@@ -310,6 +502,9 @@ static void real_eval(emitter *em, const ir_expr *e)
     {
     case IRX_CONST:
         real_op(em, "ldf", e);
+        break;
+    case IRX_CALL:
+        call_routine(em, e, 1); /* the value comes back in T,A,D (RH02) */
         break;
     case IRX_VAR:
     case IRX_LOCAL:
@@ -423,10 +618,18 @@ static void real_cond_jump(emitter *em, const ir_expr *e, int l, int when)
         }
         else
         {
-            int d;
-            real_eval(em, e->a);
-            d = slot_get(em, 3);
-            insn(em, "stf ,b %d", d);
+            int d = e->a->kind == IRX_CALL ? real_call_kept(em, e->a) : 0;
+            if (d == 0)
+            {
+                if (e->a->kind != IRX_CALL)
+                {
+                    real_eval(em, e->a);
+                }
+                d = slot_get(em, 3);
+                insn(em, "stf ,b %d", d);
+            }
+            /* a call that saved its value already waits in three words (RN03: `w1(g, h) <
+             * 0.0` is ... STF I g ; LDA ,B -172) */
             insn(em, "lda ,b %d", d);
             slot_free(em, d);
         }
@@ -457,7 +660,11 @@ static void statement_output_real(emitter *em, const ir_stmt *s)
         refuse(em, "OUTPUT of a REAL literal (not measured, BUGS.md nd100 D45)");
         return;
     }
+    /* the head has written the device and the format (X+6 to X+11): a call inside the value
+     * moves FREES past them, like an argument at X+10 (RN01) */
+    em->block_at = X_PARAM + 4;
     real_eval(em, s->e2);
+    em->block_at = 0;
     ref(em, "jpl i", library(em, "5RCVD"));
     error_exit(em, s->handler);
     /* 5RCVD leaves the address of four words in A (RF08 534-544): they are copied into the

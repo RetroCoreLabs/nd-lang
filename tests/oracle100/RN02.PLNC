@@ -1,0 +1,39 @@
+MODULE rn02
+INTEGER ARRAY : stack(0:300)
+REAL : g, h, k
+INTEGER : n
+ROUTINE VOID,REAL (REAL WRITE, REAL) : w1(a, b)
+  b =: a
+  b + 1.0 RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (REAL READ WRITE) : rw(a)
+  a + a =: a
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, REAL WRITE) : w2(i, a)
+  i CONVERT REAL =: a
+ENDROUTINE
+ROUTINE VOID,REAL (REAL) : f1(a)
+  IF a < 0.0 THEN -a RETURN ENDIF
+  a RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (REAL, REAL) : p2(a, b)
+  REAL : x, y
+  a + b =: x
+  x * a =: y
+  rw(x)
+  w2(n, y)
+  w1(x, y) =: g
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+w1(g, h) =: k
+rw(g)
+rw(h)
+w2(n, k)
+w2(3, g)
+f1(g) =: h
+p2(g, h)
+p2(g + 1.0, h * 2.0)
+w1(g, h) + g =: k
+ENDROUTINE
+ENDMODULE

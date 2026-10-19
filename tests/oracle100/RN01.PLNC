@@ -1,0 +1,47 @@
+MODULE rn01
+INTEGER ARRAY : stack(0:300)
+REAL : g, h, k
+INTEGER : n
+BOOLEAN : f
+ROUTINE VOID,VOID (REAL) : p1(a)
+  a + 1.5 =: g
+ENDROUTINE
+ROUTINE VOID,REAL (REAL) : f1(a)
+  a * 2.0 RETURN
+ENDROUTINE
+ROUTINE REAL,REAL (REAL) : f3(b)
+  @ + b RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (REAL) : p2(a)
+  REAL : loc
+  a * 3.0 =: loc
+  p1(loc)
+  p1(a)
+  f1(a) =: g
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+p1(1.5)
+p1(g + h)
+p1(g * 2.0)
+p1(-g)
+p1(g)
+p1(g)
+f1(g) * 2.0 =: h
+f1(g) + g =: h
+g + f1(h) =: k
+f1(g) + f1(h) =: k
+f1(g) - h =: k
+h - f1(g) =: k
+IF f1(g) > 2.0 THEN 1 =: n ENDIF
+f1(g) < 0.0 =: f
+f1(g) < h =: f
+f1(g) CONVERT INTEGER =: n
+OUTPUT(1,'F8.3',f1(g))
+g f3(h) =: k
+g + 1.0 f3(h) =: k
+f1(1.5) =: g
+p2(g)
+f1(g)
+ENDROUTINE
+ENDMODULE

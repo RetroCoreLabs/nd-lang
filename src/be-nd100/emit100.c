@@ -822,6 +822,10 @@ static void text_move(emitter *em, const ir_expr *st);
 /* emit100_real.inc: the REAL of PLANC-100 F */
 static int real_conv_has_store(const ir_expr *e);
 static void real_eval(emitter *em, const ir_expr *e);
+static void real_op(emitter *em, const char *op, const ir_expr *x);
+static int real_is_place(const ir_expr *e);
+static int real_is_mem(const ir_expr *e);
+static int real_no_call(const ir_expr *e);
 static void real_store(emitter *em, const ir_expr *st);
 static void real_cond_jump(emitter *em, const ir_expr *e, int l, int when);
 static void statement_output_real(emitter *em, const ir_stmt *s);

@@ -1343,11 +1343,13 @@ static uint32_t lay_out_parameters(const lowerer *lw, const fe_type *rt, uint32_
             sig->size[i] = s.size;
             at += s.size;
         }
-        else if (real_type(lw, pt))
+        else if (real_type_here(lw, pt))
         {
             /* a REAL: a four-byte slot like an INTEGER (probes RP01, RP02); a REAL8: eight
-             * bytes, four-aligned (probes R8P01 to R8P05) */
-            const uint32_t rsz = real_class(lw, pt) == IR_REAL_D ? 8u : 4u;
+             * bytes, four-aligned (probes R8P01 to R8P05). On the ND-100 a REAL is three
+             * words, one after the other with the other parameters (RH02: a at -172, the
+             * INTEGER behind it at -167, the second REAL at -166) */
+            const uint32_t rsz = real_class_here(lw, pt) == IR_REAL_D ? 8u : real_size(lw);
             at = align_up(at, slot_align(lw, 4));
             sig->offset[i] = at;
             sig->size[i] = (uint8_t)rsz;
@@ -1392,10 +1394,10 @@ static void lay_out_value_slot(const lowerer *lw, const fe_type *rt, uint32_t at
         {
             sig->in_size = s.size;
         }
-        else if (real_type(lw, rt->in))
+        else if (real_type_here(lw, rt->in))
         {
-            sig->in_size = real_class(lw, rt->in) == IR_REAL_D ? 8 : 4;
-            sig->in_real = (uint8_t)real_class(lw, rt->in);
+            sig->in_size = real_class_here(lw, rt->in) == IR_REAL_D ? 8 : real_size(lw);
+            sig->in_real = (uint8_t)real_class_here(lw, rt->in);
         }
         else if (rt->in->kind == TY_RECORD && rt->in->rec_size)
         {
@@ -1417,10 +1419,10 @@ static void lay_out_value_slot(const lowerer *lw, const fe_type *rt, uint32_t at
         {
             sig->out_size = s.size;
         }
-        else if (real_type(lw, rt->out))
+        else if (real_type_here(lw, rt->out))
         {
-            sig->out_size = real_class(lw, rt->out) == IR_REAL_D ? 8 : 4;
-            sig->out_real = (uint8_t)real_class(lw, rt->out);
+            sig->out_size = real_class_here(lw, rt->out) == IR_REAL_D ? 8 : real_size(lw);
+            sig->out_real = (uint8_t)real_class_here(lw, rt->out);
         }
         else if (rt->out->kind == TY_RECORD && rt->out->rec_size)
         {
