@@ -37,6 +37,8 @@ set_directory_properties(PROPERTIES COMPILE_OPTIONS "${planc_own_options}")
 add_library(planc STATIC
   planc_core.c
   planc_arith.c
+  planc_real.c
+  planc_real_out.c
   planc_io.c
   planc_lib.c
   planc_monlib.c

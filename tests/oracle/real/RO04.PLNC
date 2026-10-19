@@ -1,0 +1,40 @@
+MODULE ro04
+% the value of OUTPUT of a REAL: the count of characters, and what a star field gives
+INTEGER ARRAY : stack(0:300)
+REAL : x, big, tiny, zero
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+7 CONVERT REAL =: x
+1 CONVERT REAL =: big
+0 CONVERT REAL =: zero
+big / zero =: big
+OUTPUT(1,'F8.3',x) =: n
+OUTPUT(1,'A','$') ; OUTPUT(1,'I6',n) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',big) =: n
+OUTPUT(1,'A','$') ; OUTPUT(1,'I6',n) ; OUTPUT(1,'A','$')
+OUTPUT(1,'E14.6',x) =: n
+OUTPUT(1,'A','$') ; OUTPUT(1,'I6',n) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F4.1',x) =: n
+OUTPUT(1,'A','$') ; OUTPUT(1,'I6',n) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F3.2',x) =: n
+OUTPUT(1,'A','$') ; OUTPUT(1,'I6',n) ; OUTPUT(1,'A','$')
+OUTPUT(1,'E10.6',x) =: n
+OUTPUT(1,'A','$') ; OUTPUT(1,'I6',n) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F1.0',x) =: n
+OUTPUT(1,'A','$') ; OUTPUT(1,'I6',n) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F2.0',x) =: n
+OUTPUT(1,'A','$') ; OUTPUT(1,'I6',n) ; OUTPUT(1,'A','$')
+-x =: x
+OUTPUT(1,'F2.0',x) =: n
+OUTPUT(1,'A','$') ; OUTPUT(1,'I6',n) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F3.0',x) =: n
+OUTPUT(1,'A','$') ; OUTPUT(1,'I6',n) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F3.1',x) =: n
+OUTPUT(1,'A','$') ; OUTPUT(1,'I6',n) ; OUTPUT(1,'A','$')
+OUTPUT(1,'E9.6',x) =: n
+OUTPUT(1,'A','$') ; OUTPUT(1,'I6',n) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F0.0',x) =: n
+OUTPUT(1,'A','$') ; OUTPUT(1,'I6',n) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

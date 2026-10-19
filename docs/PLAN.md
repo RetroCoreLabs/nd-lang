@@ -24,8 +24,8 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `domains_nd500` (whole `:DOM` = the real one) | 553 equal; 1 refused by name (PKA01; BUGS.md A2) |
 | `e2e_nd500` (runs on nd500x, prints what the real build prints) | 477 of 477 |
 | `tutorial_nd500` | 140 of 188; 4 open (`tests/tutorial/OPEN`: `ch16/T1601` and three REAL8 programs of chapter 17, B3), 44 have no output to compare |
-| `e2e_host` (runs natively) | 260 of 260 |
-| `tutorial_host` (the tutorial, natively) | 132 of 188; 12 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15, B3 and others) |
+| `e2e_host` (runs natively) | 275 of 275 (measured 2026-10-19 after the host REAL work; 15 REAL probes among them) |
+| `tutorial_host` (the tutorial, natively) | 136 of 188; 8 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15, H21, B3 and others) (measured 2026-10-19 after the host REAL work) |
 | `ndlink_oracle` | 204 + 1 + 499 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |
 | `e2e_nd100` | 501 of 501 probes match the real object and program file (measured 2026-10-19 after record arrays behind addresses, 489 before; and after E12, E13 and the D20 rest, 384 before; 2026-10-19 after arrays and BYTES inside a record, 375 before; 2026-10-18 after arrays of records, 365 before; and after the NOT, SHIFT, ABS, `**`, AND/OR/XOR, WRITE-element, BYTES-store and 32-bit FOR work; 293 before), 322 of 322 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 34 minutes more than the rest (2022 s measured) (it was 14 before that work added 72 probes that are loaded and run, and about 250 that are compared as objects only) |
 | Message texts word for word (G) | 1317 match, 1 open (LEX77); tutorial: 43 match, 1 open (T1212); PLANC-100 F: 501 match |
@@ -55,7 +55,7 @@ Exit gate: `ch16/T1601` passes on the ND-500 and the host; REAL refused nowhere.
 | B2a | Probe EOF01 (`docs/measurements/end-of-input-2026-10-14.md`) into the gates: `e2e_nd500` and `e2e_host` need a data file in the SINTRAN root of the run | EOF01 in both gates |
 | B5 | H18 rest: the compiler's trap on DCL06 (not the nd500x CONV fault: DCL06.diag is the same under the fixed nd500x) | explained |
 | B3 | REAL on the ND-500, what is left after the third slice (`docs/measurements/real-literals-2026-10-19.md`; literals and start values of a 32-bit REAL are built): REAL8 and `REAL PRECISION` (the D registers, an 8-byte constant that `nd500-as` cannot write from bits: RL15, RL19, RL21, RL27, RD01 hold the real forms), arithmetic and relations between two REAL literals (the real compiler folds them: RL28), record components of REAL, `:=:` on a REAL whose left value is in no register (RX06, RX08: the real compiler picks F1 where the stamp rule gives F2), REAL through a STANDARD routine, a routine pointer or a routine inside a routine | the open programs of `tests/tutorial/OPEN` (T1601, T1702, T1704, T1708) pass |
-| B4 | Build REAL on the host, with the `F`, `E`, `D` output formats | T1601 passes on the host |
+| B4 | REAL on the host, what is left (BUGS.md H21; arithmetic, conversions, parameters, arrays and OUTPUT in F, E, D are built and tested): INPUT of a REAL (port `#INRE`, U 0542 and 07A6 of probe RX03's domain), `r ** n` (the AXI algorithm is not in the manual), REAL8 and `REAL PRECISION` with B3 | T1705 passes on the host; T1601, T1702, T1704, T1708 pass on the host once B3 builds REAL8 |
 
 ### Phase K - The front end on the real compiler's mechanism (owner 2026-10-15: map, then port)
 

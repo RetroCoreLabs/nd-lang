@@ -236,6 +236,21 @@ Sections:
 - **Why wrong:** floating overflow gives the largest value with the sign of the result (manual 6.5.1).
 - **Ours:** copies it (`nd_float_round`).
 
+### 1.34 #UTRE (OUTPUT of a REAL) reads eight bytes where the program stored four (PLANC-LIB-F00, ND-500)
+- **Real:** the program stores the REAL with `F1 =: R.44B:S` (four bytes), and the library routine moves eight (`D MOVE B.44B,R.44B`, U 0666). The REAL is the high word of a double; the low word is the word behind it in the frame, whatever the stack held. It only changes the digits behind the 16th (`F22.18`, `E22.14`).
+- **Why wrong:** the value printed is not the REAL stored, but the REAL with a word of the stack under it.
+- **Ours:** `planc_utre` reads the host memory behind the value in the same place (`runtime/planc_io.c`). The probes `RO01` to `RO04` (28 formats, about 3000 printed lines, all equal to nd500x) include `F22.18` and `F22.15`, which show the digits that the word behind changes; so the host frame holds the same word there. Not shown for every program: where the word behind comes from in a frame that was used differently (BUGS.md H21).
+
+### 1.35 #UTRE is not exact: the digits come from D arithmetic and a table (PLANC-LIB-F00, ND-500)
+- **Real:** the value is moved into 0.1 to 1.0 by one D multiply or divide with a power of ten from a table, 0.5 * 10**-n is added, and the digits are cut from the 64-bit fraction. One table entry is not the nearest double: 10**24 (data 075C) is one bit off; the other 76 entries and the constants 0.1, 0.5, log10(2) are the nearest (checked against exact fractions). A REAL that is exactly 1.0 prints as `1.000000000000000003` with `F22.18` (T1704: the product 1/3 * 3 is 1.0 after the rounding of the float multiply, and the printed digits are those of the D arithmetic that scaled it).
+- **Why wrong:** the printed digits are not those of the stored value; the manual (RM chapter 9) promises no digits behind the accuracy of the type.
+- **Ours:** `runtime/planc_real_out.c` runs the same steps with the same constants (copied byte for byte from the library's data) on the ND-500's own D arithmetic (`runtime/planc_real.c`), so the digits agree (T1704 and the 3000 lines of RO01 to RO04).
+
+### 1.36 #UTRE with a value above 5.8E76 prints the star field and returns 0 (PLANC-LIB-F00, ND-500)
+- **Real:** the star field is written (a blank and width - 1 stars), but the count the routine leaves in W1 is the count of characters written before it, which is 0 (U 0A34 loads the counter that the star field did not touch). `OUTPUT(...) =: n` gives 0, where #UTI4 gives minus the star field.
+- **Why wrong:** the out-value is not the number of characters; the other output routines give minus their length.
+- **Ours:** copies it.
+
 ---
 
 ## 2. Strange but harmless

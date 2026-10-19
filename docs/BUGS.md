@@ -188,8 +188,8 @@ arithmetic and a relation between two REAL literals (`a REAL literal` messages: 
 compiler works `0.1 + 0.2` out itself, probe `RL28`, rule not measured), a REAL literal on the
 ND-100, a START VALUE inside a routine (the real compiler says `INITIAL VALUE ILLEGAL HERE`, `RL26`,
 our message is the same), records with REAL components, `++`/`--` as a value on a REAL, `:=:` on a REAL
-whose left value is in no register, CONVERT of a negative named constant, and the host and
-ND-100 back ends (B4). `CONSTANT pi = 3.14159` and the REAL8 literal of `T1601` are open with REAL8.
+whose left value is in no register, CONVERT of a negative named constant, and the ND-100 back end; the host
+back end has REAL since 2026-10-19 (BUGS.md H21). `CONSTANT pi = 3.14159` and the REAL8 literal of `T1601` are open with REAL8.
 
 **REAL8 literals, measured (`RL15`, `RL19`, `RL21`, `RL27`; real `.diag`/`.out` kept, no golden
 object in `tests/bytes/golden`):** `D MOVE` with the whole numbers of -32767 to 32767 as integer
@@ -2171,6 +2171,62 @@ entry has it:
   program reads the word behind the operands in the frame, and `amount` read as INTEGER1 is 8
   afterwards; natively it is 0. What lies in that word on the ND-500 was not read; the host's
   frame has something else there. Not measured.
+
+### H21 - REAL on the host: built 2026-10-19; what is left (PLAN.md B3)
+
+**Built** (`docs/measurements/real-host-2026-10-19.md`): a 32-bit REAL is the ND-500 float word in a
+`uint32_t`; `+ - * /`, negation, `ABS`, the six relations, `++` and `--`, `i CONVERT REAL`,
+`r CONVERT INTEGER`, REAL constants (the float word, or a whole number the machine converts),
+parameters, in-values, out-values, array elements and `OUTPUT` of a REAL in `F`, `E` and `D`
+(`planc_utre`). The arithmetic is `runtime/planc_real.c`: the ND-500's own format and the rounding of
+ND-05.009.4 7.2.7, exact result and one rounding, no host float anywhere. `#UTRE` is
+`runtime/planc_real_out.c`, ported step for step from the library's machine code (domain of probe
+RL12). Tests: `host_unit_real` (the arithmetic against a second implementation of the manual written
+with another representation, against 1400 rows measured on nd500x, and `#UTRE` against the
+printed lines of the real runs); `e2e_host` has `real/RL12`, `RP01` to `RP05`, `RA01`, `RA02`,
+`RX02`, `RL20`, `RL22` and the new `RO01` to `RO04` (about 3000 lines of `#UTRE` output for 160
+values in 28 formats, and REAL arithmetic in loops, overflow, underflow and division by zero);
+`tutorial_host` passes `ch17/T1701`, `T1703`, `T1706`, `T1707`.
+
+**Open, each refused or stopped by name (none prints a guessed value):**
+
+1. **REAL8 and `REAL PRECISION`** (`ch16/T1601`, `ch17/T1702`, `T1704`, `T1708`): the front end refuses
+   them (BUGS.md B3). The routines for the 64-bit double are in `planc_real.c` and are tested on
+   nd500x rows; what is missing is the compiler side (the D registers, the 8-byte constant). The
+   manual (7.2.6, 15.2) is enough for the arithmetic and `D WCONV`, but `D FCONV`/`FCONR` and the
+   REAL8 `OUTPUT` (`D FCONR D2,F3` first, so the D format of `#UTRE` sees a REAL) are the next step.
+2. **`r ** n` on a REAL** (`RX01`, the REAL part of `T1704`): the manual (12.1) says what `F AXI`
+   gives, not how it multiplies; repeated multiplication and squaring differ in the last bit. The
+   microcode was not read. nd500x would give a value, but that is the emulator's, not the machine's.
+3. **INPUT of a REAL** (`T1705`, `RX03` to `RX05`): `#INRE` is not ported. Its machine code was
+   read as far as the entry (U 0542, then 07A6); the decimal reader is large and nd500-dis loses
+   its place inside it (a jump table and `ENTD` at 094A), so it needs a second pass by hand.
+4. **A REAL that does not fit the INTEGER** (`r CONVERT INTEGER` with 40000.0 into INTEGER2, or 1.0E10
+   into INTEGER4): the manual says "may cause integer overflow" and names no value (15.2). nd500x
+   leaves the low bits for a small excess and the largest or smallest word for a large one (the
+   rows are in `tests/host/real_rows_c.inc` and are counted, not compared); the host stops with
+   a message (`planc_f_to_int`).
+5. **`D FCONR`** (the rounding conversion from a double to a single): nd500x rounds one bit low,
+   at the bit after the 24th significant bit as an IEEE float would, where 7.2.7 rounds at the bit
+   after the 23rd. 26 of 120 measured rows differ. `planc_fx_to_float` follows the manual; nothing
+   in a compiled program calls it yet.
+6. **In `#UTRE` two places were not reached by any value and stop the program by name:** a 64-bit
+   shift of 32 bits or more (U 0B84; it goes through `W SHL x,0x20`, a shift by the size of the
+   operand, an illegal operand value in the manual), and a carry out of the high word of the
+   multiply by ten (U 0C34 tests bit 3 of the status register, which Table 7 of the manual does
+   not name). The routine also treats the 64-bit negate by the plain two's complement; the carry
+   flag it relies on (U 0C12, `W4 SUBC`) was not checked, since only a high word with its top bit
+   set takes that way and none was seen.
+7. **The word behind the REAL.** `#UTRE` moves eight bytes where the program stored four
+   (real-compiler-faults.md 1.34). The host reads the host frame there. It is equal to nd500x in
+   every probe so far; a program that uses its stack differently may leave another word, and the
+   13th to 18th digits then differ. Same question as H15's "frame word behind the operands"
+   (T1406). Not measured.
+8. **`NEG` and `ABS` of a minus zero** (an exponent field of 0 with the sign bit set): the manual
+   says such a word is exactly zero (7.2.5); `planc_fx_neg` and `planc_fx_abs` give plain zero.
+   Not measured on nd500x.
+9. **`RA03`** (a REAL array element as a WRITE argument) is refused as every type is
+   (`docs/host/design.md` 8); it is not in `e2e_host`.
 
 ### H17 - A routine without RET (CS08): the host stops where the real program runs into the next routine
 

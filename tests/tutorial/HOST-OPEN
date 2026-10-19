@@ -5,13 +5,9 @@
 # taken out; a program that fails and is not on this list fails the gate.
 ch11/T1106 BUGS.md H2: a failed ASSERT prints (HOST) for the address; the real .out also holds nd500x's own [ENTF] line
 ch14/T1406 BUGS.md H15: a call one parameter short reads a frame word the host does not have
-ch16/T1601 BUGS.md B3: REAL is not built
 ch16/T1605 BUGS.md A1: inline assembly on the host (PLAN.md Q12)
-ch17/T1701 BUGS.md B3: REAL is not built
-ch17/T1702 BUGS.md B3: REAL is not built
-ch17/T1703 BUGS.md B3: REAL is not built
-ch17/T1704 BUGS.md B3: REAL is not built
-ch17/T1705 BUGS.md B3: REAL is not built
-ch17/T1706 BUGS.md B3: REAL is not built
-ch17/T1707 BUGS.md B3: REAL is not built
-ch17/T1708 BUGS.md B3: REAL is not built
+ch16/T1601 BUGS.md B3: REAL8 and REAL PRECISION are not built (the D registers; refused by name by the front end)
+ch17/T1702 BUGS.md B3: REAL8 is not built (x CONVERT REAL8, the D format of OUTPUT)
+ch17/T1704 BUGS.md B3: REAL8 is not built, and `**` on a REAL is refused (BUGS.md B4: the AXI algorithm is not known)
+ch17/T1705 BUGS.md B4: INPUT of a REAL is refused (the library routine #INRE is not ported)
+ch17/T1708 BUGS.md B3: REAL8 and REAL PRECISION are not built

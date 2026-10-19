@@ -1,0 +1,140 @@
+MODULE ro01
+% many REAL values in many formats: the output routine #UTRE
+INTEGER ARRAY : stack(0:300)
+REAL ARRAY : v0(0:5) := (0.0, 1.0, -1.0, 0.1, 0.5, 0.25)
+REAL ARRAY : v1(0:5) := (0.3, 0.7, 1.5, 2.5, 3.14159, 2.71828)
+REAL ARRAY : v2(0:5) := (9.99999, 99.9995, 999.9999, 12345.678, 0.001234, 0.00000123)
+REAL ARRAY : v3(0:5) := (1.0E-10, 1.0E10, 123456789.0, 8.7E-76, -0.000123, 4194304.5)
+REAL ARRAY : v4(0:5) := (8388607.0, 16777215.0, 0.999999, 0.9999999, 7.0E-5, 1234567.0)
+REAL ARRAY : v5(0:5) := (65536.0, 33.3333, 66.6667, 0.05, 0.005, 0.0005)
+REAL ARRAY : v6(0:5) := (1.0E-5, 2.0E-6, 9.5, 0.95, 99.5, 999.5)
+REAL ARRAY : v7(0:5) := (1.0E5, 1.0E15, 1.0E30, 1.0E-30, -5.0E-40, 6.02E23)
+REAL ARRAY : v8(0:5) := (1.38E-23, 2.267459E18, 2.511554, 272.3748, 9.6245, 961.8123)
+REAL ARRAY : v9(0:5) := (72936.0, 43608.0E15, 5.297962E24, 4.779858, 87001.0, 8.768360)
+REAL ARRAY : v10(0:5) := (629.9718, 789.3268, 35295.0, 877.8396, 9.209546, 9.653776)
+REAL ARRAY : v11(0:2) := (-650.2903, -2.910245, 112.3024)
+INTEGER : i
+PROGRAM : main
+INISTACK stack
+FOR i IN 0:5 DO
+  OUTPUT(1,'F12.4',v0(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E14.6',v0(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F10.0',v0(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E10.2',v0(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F22.15',v0(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F6.1',v0(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'D16.8',v0(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F9.3',v0(i)) ; OUTPUT(1,'A','$')
+ENDFOR
+FOR i IN 0:5 DO
+  OUTPUT(1,'F12.4',v1(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E14.6',v1(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F10.0',v1(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E10.2',v1(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F22.15',v1(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F6.1',v1(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'D16.8',v1(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F9.3',v1(i)) ; OUTPUT(1,'A','$')
+ENDFOR
+FOR i IN 0:5 DO
+  OUTPUT(1,'F12.4',v2(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E14.6',v2(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F10.0',v2(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E10.2',v2(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F22.15',v2(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F6.1',v2(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'D16.8',v2(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F9.3',v2(i)) ; OUTPUT(1,'A','$')
+ENDFOR
+FOR i IN 0:5 DO
+  OUTPUT(1,'F12.4',v3(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E14.6',v3(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F10.0',v3(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E10.2',v3(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F22.15',v3(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F6.1',v3(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'D16.8',v3(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F9.3',v3(i)) ; OUTPUT(1,'A','$')
+ENDFOR
+FOR i IN 0:5 DO
+  OUTPUT(1,'F12.4',v4(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E14.6',v4(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F10.0',v4(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E10.2',v4(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F22.15',v4(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F6.1',v4(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'D16.8',v4(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F9.3',v4(i)) ; OUTPUT(1,'A','$')
+ENDFOR
+FOR i IN 0:5 DO
+  OUTPUT(1,'F12.4',v5(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E14.6',v5(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F10.0',v5(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E10.2',v5(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F22.15',v5(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F6.1',v5(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'D16.8',v5(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F9.3',v5(i)) ; OUTPUT(1,'A','$')
+ENDFOR
+FOR i IN 0:5 DO
+  OUTPUT(1,'F12.4',v6(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E14.6',v6(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F10.0',v6(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E10.2',v6(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F22.15',v6(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F6.1',v6(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'D16.8',v6(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F9.3',v6(i)) ; OUTPUT(1,'A','$')
+ENDFOR
+FOR i IN 0:5 DO
+  OUTPUT(1,'F12.4',v7(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E14.6',v7(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F10.0',v7(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E10.2',v7(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F22.15',v7(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F6.1',v7(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'D16.8',v7(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F9.3',v7(i)) ; OUTPUT(1,'A','$')
+ENDFOR
+FOR i IN 0:5 DO
+  OUTPUT(1,'F12.4',v8(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E14.6',v8(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F10.0',v8(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E10.2',v8(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F22.15',v8(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F6.1',v8(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'D16.8',v8(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F9.3',v8(i)) ; OUTPUT(1,'A','$')
+ENDFOR
+FOR i IN 0:5 DO
+  OUTPUT(1,'F12.4',v9(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E14.6',v9(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F10.0',v9(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E10.2',v9(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F22.15',v9(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F6.1',v9(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'D16.8',v9(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F9.3',v9(i)) ; OUTPUT(1,'A','$')
+ENDFOR
+FOR i IN 0:5 DO
+  OUTPUT(1,'F12.4',v10(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E14.6',v10(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F10.0',v10(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E10.2',v10(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F22.15',v10(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F6.1',v10(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'D16.8',v10(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F9.3',v10(i)) ; OUTPUT(1,'A','$')
+ENDFOR
+FOR i IN 0:2 DO
+  OUTPUT(1,'F12.4',v11(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E14.6',v11(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F10.0',v11(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'E10.2',v11(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F22.15',v11(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F6.1',v11(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'D16.8',v11(i)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F9.3',v11(i)) ; OUTPUT(1,'A','$')
+ENDFOR
+ENDROUTINE
+ENDMODULE

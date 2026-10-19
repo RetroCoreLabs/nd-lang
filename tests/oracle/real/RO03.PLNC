@@ -1,0 +1,62 @@
+MODULE ro03
+% REAL arithmetic in loops: sums of reciprocals, products, repeated division, overflow, zero
+INTEGER ARRAY : stack(0:300)
+REAL : x, y, z, one, ten, zero, t
+INTEGER : i, n, k
+PROGRAM : main
+INISTACK stack
+1 CONVERT REAL =: one
+10 CONVERT REAL =: ten
+0 CONVERT REAL =: zero
+0 CONVERT REAL =: x
+FOR i IN 1:60 DO
+  one / (i CONVERT REAL) =: y
+  x + y =: x
+  OUTPUT(1,'F22.18',x) ; OUTPUT(1,'A','$')
+ENDFOR
+1 CONVERT REAL =: x
+FOR i IN 1:50 DO
+  x * ten / (i CONVERT REAL) =: x
+  OUTPUT(1,'E16.8',x) ; OUTPUT(1,'A','$')
+ENDFOR
+1 CONVERT REAL =: x
+FOR i IN 1:45 DO
+  x / ten - one / (i CONVERT REAL) =: x
+  OUTPUT(1,'E18.10',x) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F20.8',ABS x) ; OUTPUT(1,'A','$')
+ENDFOR
+1 CONVERT REAL =: x
+FOR i IN 1:30 DO
+  x * x * ten =: x
+  OUTPUT(1,'E14.6',x) ; OUTPUT(1,'A','$')
+ENDFOR
+1 CONVERT REAL =: x
+FOR i IN 1:30 DO
+  x / ten / ten / ten / ten =: x
+  OUTPUT(1,'E14.6',x) ; OUTPUT(1,'A','$')
+ENDFOR
+FOR i IN 1:40 DO
+  (i * i * i) CONVERT REAL / (i + 7) CONVERT REAL =: y
+  y CONVERT INTEGER =: n
+  OUTPUT(1,'F14.5',y) ; OUTPUT(1,'I8',n) ; OUTPUT(1,'A','$')
+  IF y > ten THEN OUTPUT(1,'A','big$') ENDIF
+  IF y = ten THEN OUTPUT(1,'A','ten$') ENDIF
+  IF y < one THEN OUTPUT(1,'A','small$') ENDIF
+  IF -y <= zero THEN OUTPUT(1,'A','neg$') ENDIF
+ENDFOR
+one / zero =: z
+OUTPUT(1,'F8.3',z) ; OUTPUT(1,'A','$')
+zero / zero =: z
+OUTPUT(1,'F8.3',z) ; OUTPUT(1,'A','$')
+zero - one / zero =: z
+OUTPUT(1,'E12.4',z) ; OUTPUT(1,'A','$')
+-one =: t
+t * t =: t
+OUTPUT(1,'F8.3',t) ; OUTPUT(1,'A','$')
+FOR k IN 1:20 DO
+  k CONVERT REAL * 1000 CONVERT REAL * 1000 CONVERT REAL =: t
+  t * t * t =: t
+  OUTPUT(1,'E12.4',t) ; OUTPUT(1,'A','$')
+ENDFOR
+ENDROUTINE
+ENDMODULE
