@@ -35,6 +35,13 @@ say NOT RUN, never passed, when a file is missing. The list, the sizes and how e
 | `NDLINK_XMP_LIB`, `NDLINK_INTERF_LIB`, `NDLINK_SCREEN_LIB`, `NDLINK_VTM_LIB` | chat and screen libraries | `~/npc-chat/root/SYSTEM/` |
 | `ND100X`, `ND100_IMAGE` | the `nd100x` emulator and a pack image with SINTRAN, `BRF-LINKER-C01` and `PLANC-1BANK-F00` (only `e2e_nd100`, 14 minutes) | `~/repos/nd100x/build/bin/nd100x`, `~/repos/nd100x/BIGDISK0-K-100.IMG` |
 
+The `nd500x` binary must include the Table 13 fix of 2026-10-19 (short constants in F and D
+instructions are converted to float or double; float divide by zero gives the largest value, ND-05.009.4
+6.5.1). Without it the real compiler under nd500x writes wrong REAL literals (BUGS.md B3) and the
+golden output of tutorial program T1706 differs. The fix was written in the nd500x repository on
+2026-10-19; check that your build has it (the conformance test file has the `FConst_` cases).
+
+
 `tools/make-sintran-root.sh ROOT SOURCE_DIR [SOURCE_DIR ...]` makes the private SINTRAN root (the folder
 `SINTRAN_ROOT` names). It copies every plain file of each source folder into `ROOT/SYSTEM` with the name in
 upper case (the first folder that holds a name wins), makes `GUEST`, `SCRATCH` and `CHAT`, takes
