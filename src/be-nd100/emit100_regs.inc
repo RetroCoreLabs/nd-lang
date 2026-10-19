@@ -1242,47 +1242,47 @@ static int64_t pool_oldest(const emitter *em, const pass1 *p)
     return best;
 }
 
-/* The first pass: every line gets its first address, every instruction its word. */
-static void pool_first(emitter *em, int64_t start)
+/* Sets the first pass up; returns the list of waiting labels, or NULL when out of memory.
+ * Split out of pool_first(); the code is unchanged. */
+static size_t *pool_first_init(emitter *em, pass1 *p, int64_t start)
 {
-    pass1 p;
-    size_t i;
-    size_t k;
     size_t c;
     size_t *wait; /* the labels in front of the next instruction (P6) */
-    size_t nwait = 0;
 
-    /* the end of the routine is a place where a list can be written with a jump round
-     * it (P7 below): it needs a line to stand in front of */
-    if (em->nitems == 0 || em->items[em->nitems - 1].kind != IT_BREAK)
-    {
-        new_item(em, IT_BREAK);
-    }
     em->nentries = 0;
     em->nskips = 0;
     for (c = 0; c < em->ncontents; c++)
     {
         em->contents[c].placed_entry = 0;
     }
-    p.lc = start;
-    p.first = 0;
-    p.ghosts = 0;
-    p.removed = NULL;
-    p.nremoved = p.capremoved = 0;
-    p.oom = 0;
-    p.label1 = (int64_t *)calloc((size_t)em->nlabels + 2u, sizeof *p.label1);
-    p.defined = (char *)calloc((size_t)em->nlabels + 2u, 1);
-    p.here = (char *)calloc((size_t)em->nlabels + 2u, 1);
+    p->lc = start;
+    p->first = 0;
+    p->ghosts = 0;
+    p->removed = NULL;
+    p->nremoved = p->capremoved = 0;
+    p->oom = 0;
+    p->label1 = (int64_t *)calloc((size_t)em->nlabels + 2u, sizeof *p->label1);
+    p->defined = (char *)calloc((size_t)em->nlabels + 2u, 1);
+    p->here = (char *)calloc((size_t)em->nlabels + 2u, 1);
     wait = (size_t *)calloc(em->nitems + 1u, sizeof *wait);
-    if (p.label1 == NULL || p.defined == NULL || p.here == NULL || wait == NULL)
+    if (p->label1 == NULL || p->defined == NULL || p->here == NULL || wait == NULL)
     {
         refuse(em, "out of memory");
-        free(p.label1);
-        free(p.defined);
-        free(p.here);
+        free(p->label1);
+        free(p->defined);
+        free(p->here);
         free(wait);
-        return;
+        return NULL;
     }
+    return wait;
+}
+
+/* Clears what the first pass sets in every line.
+ * Split out of pool_first(); the code is unchanged. */
+static void pool_items_reset(emitter *em)
+{
+    size_t i;
+
     for (i = 0; i < em->nitems; i++)
     {
         em->items[i].entry = -1;
@@ -1293,6 +1293,282 @@ static void pool_first(emitter *em, int64_t start)
         em->items[i].lone = 0;
         em->items[i].older = 0;
     }
+}
+
+/* P5: writes a list in front of a line that is too far from the oldest word.
+ * Split out of pool_first(); the code is unchanged. */
+static void pool_first_limit(emitter *em, pass1 *p, const size_t *wait, size_t nwait,
+                         const item *it, size_t i)
+{
+    size_t k;
+
+    /* RULE: in front of the first skip (or jump on A) of a relation between 32-bit
+     * values the limit is 119: five words less than 124, whatever the relation and
+     * however many words its skips and jumps are (three to five).
+     * WHY: probes with that first word 117 to 123 words past the call of 5INIT, the
+     * oldest thing on the list: at 118 no list is written there, at 119 the list
+     * stands in front of it - "a4 < b4" (tests/oracle100 QA118, QA119), "a4 = b4"
+     * (QB118, QB119), "a4 >< b4" (QC118, QC119), "a4 >= b4" (QG118, QG119), "a4 <
+     * 0" (QD118, QD119), "a4 = 0" (QE118, QE119), "a4 >< 0" (QF118, QF120). The
+     * loads in front of the skips are measured like any instruction (QA122: LDD I
+     * at 121 has no list in front of it, the skip at 122 has).
+     * LIMIT: item.ahead is set by long_cond_jump (emit100_long.inc) and by nothing
+     * else. Five is the longest of these sequences; that the three-word one has
+     * the same limit says the real compiler asks for the room of the longest. */
+    if (p->first < em->nentries &&
+        p->lc - pool_oldest(em, p) >= POOL_LIMIT - (it->ahead           ? it->ahead
+                                                    : pool_group(em, i) ? POOL_GROUP
+                                                                        : 0))
+    {
+        for (k = 0; k < nwait; k++)
+        {
+            p->here[em->items[wait[k]].n] = 1;
+        }
+        pool_write(em, p, (int)(nwait ? wait[0] : i));
+        for (k = 0; k < nwait; k++)
+        {
+            p->here[em->items[wait[k]].n] = 0;
+        }
+    }
+}
+
+/* A line that uses a word of the list (P1, P2, P3, P8).
+ * Split out of pool_first(); the code is unchanged. */
+static void pool_first_ref(emitter *em, pass1 *p, item *it, size_t i)
+{
+    size_t k;
+
+    int kind = ref_kind(em, it);
+    content *co = &em->contents[it->n];
+    int pend = -1;
+    if (kind != K_ONE)
+    {
+        for (k = p->first; k < em->nentries; k++)
+        {
+            if (em->entries[k].kind == kind && em->entries[k].content == it->n)
+            {
+                pend = (int)k;
+            }
+        }
+    }
+    if (kind == K_ONE || (kind == K_CALL && pend < 0))
+    {
+        pend = new_entry(em, kind, it->n, -1, p->lc, (int)i); /* P1, P3 */
+    }
+    /* P2, said exactly (BUGS.md nd100 D11, closed): the distance to a word that
+     * is written is counted in the FIRST addresses, and in those a word of a call
+     * that was left out of a list (P3) still takes its place - so every such
+     * word between the old word and the instruction makes the way one longer.
+     * When it is more than 127 the address gets a NEW word on the list; which of
+     * the two the instruction then takes is settled by pool_aim.
+     * WHY: "LDA I r" 127 words behind the word with the address of r takes that
+     * word (LDA I * -177) and the next list has a second word for r, which the
+     * next "STA I r" takes (tests/oracle100 EL6, listing 1637, 2036, 2060, 2065;
+     * no other instruction could have put it on that list). The list at 1637 is
+     * r, then the words of the two calls of an OUTPUT that used older words and
+     * were left out, then i: 127 + 2 in the first count. In N100A the same
+     * instruction 127 words behind its word puts no second word on the list
+     * (1072; the list at 1105): the list its word stands in is the first of the
+     * program, with every word written. */
+    /* P8: whether a CALL needs a word of its own is not settled when it is made but
+     * when the list is written (pool_write): then it is counted in the addresses
+     * as they are with the words already known to be taken away gone, and a call
+     * that reaches an older word of the same routine needs none. "JPL I (5ERET"
+     * 126 words behind its word as written, 128 in the first count, takes the
+     * old word and no new one stands in the list (the chat server, real object at
+     * 32037; "JPL I" 127 behind in the routine behind it, at 40162; BUGS.md nd100
+     * D36). Not measured for the address of a data-element (K_VAR), which keeps
+     * the first count and pool_aim. */
+    if (kind == K_VAR && co->placed_entry &&
+        (p->lc + p->ghosts - co->ghosts1) - co->placed1 <= REACH)
+    {
+        it->entry = co->placed_entry - 1; /* P2 */
+    }
+    else
+    {
+        if ((kind == K_VAR || kind == K_CALL) && co->placed_entry)
+        {
+            it->older = co->placed_entry;
+        }
+        if (pend < 0)
+        {
+            pend = new_entry(em, kind, it->n, -1, p->lc, (int)i); /* P1 */
+        }
+        it->entry = pend;
+        it->forward = 1;
+    }
+}
+
+/* A jump to a label that is not defined yet (P4).
+ * Split out of pool_first(); the code is unchanged. */
+static void pool_first_jump_forward(emitter *em, pass1 *p, item *it, size_t i)
+{
+    size_t k;
+
+    /* P4a: a second jump to a label whose word is on the list and not yet
+     * written uses that word (the chat server, real object at 42634 and 42637:
+     * "JMP I" and "JMP I" through ONE word). For a word that has been written
+     * already see P4b below. */
+    int pend = -1;
+    int ghost = -1;
+    for (k = p->first; k < em->nentries; k++)
+    {
+        if (em->entries[k].kind == K_JUMP && em->entries[k].label == it->n)
+        {
+            if (em->entries[k].ghost)
+            {
+                ghost = (int)k;
+            }
+            else
+            {
+                pend = (int)k;
+            }
+        }
+    }
+    /* P4b: a second jump to a label whose word was WRITTEN in an earlier list
+     * uses that word while it is in reach, and no new word is made (the chat
+     * client, real object at 5427, 5445 and 5463: the ends of the INCASE groups
+     * of showStatus jump to the end of the routine through the word of the
+     * list at 5265, 126 words back; nine jumps share it, the list in front of
+     * the first of them wrote it). The reach is counted in the first addresses
+     * like P2. LIMIT: not measured where the word is exactly 127 or 128 words
+     * back, nor where the label came in between (then it is a short jump).
+     * ROUND TWELVE (tests/oracle100 EA00 to EA19, D43 item 1): the reach is
+     * 127 words in the first count and 128 is not reached (EA09: JMP I * -177,
+     * EA10: a new word), and the jump that uses the older word still puts a
+     * word of its own on the list: the list behind it stands 124 words past
+     * THAT jump (EA09: the last list 124 after the jump), the word is not
+     * written (a "ghost", as the word of a call that uses an older one, P3).
+     * LIMIT: a later jump to the same label whose older word is out of reach
+     * takes the ghost of the list and the ghost is then written; not measured
+     * (it needs two jumps of one label 128 apart on one list). */
+    if (pend < 0)
+    {
+        for (k = 0; k < p->first; k++)
+        {
+            if (em->entries[k].kind == K_JUMP && em->entries[k].label == it->n &&
+                em->entries[k].written && p->lc - em->entries[k].addr1 <= REACH)
+            {
+                pend = (int)k;
+            }
+        }
+    }
+    if (pend >= 0 && (size_t)pend < p->first)
+    {
+        it->is_long = 1;
+        if (ghost < 0)
+        {
+            ghost = new_entry(em, K_JUMP, -1, it->n, p->lc, (int)i);
+            em->entries[ghost].ghost = 1;
+        }
+        it->entry = pend;
+    }
+    else if (pend < 0 && ghost >= 0)
+    {
+        em->entries[ghost].ghost = 0; /* needed after all: written */
+        it->entry = ghost;
+    }
+    else
+    {
+        it->entry =
+            pend >= 0 ? pend : new_entry(em, K_JUMP, -1, it->n, p->lc, (int)i); /* P4 */
+    }
+}
+
+/* A jump back that is too long.
+ * Split out of pool_first(); the code is unchanged. */
+static void pool_first_jump_far_back(emitter *em, pass1 *p, item *it, size_t i)
+{
+    size_t k;
+
+    /* a jump back that is too long goes through a word with the address of
+     * its target (N100D 2343); two such jumps to one target share the word
+     * while it is on the list */
+    int pend = -1;
+    for (k = p->first; k < em->nentries; k++)
+    {
+        if (em->entries[k].kind == K_BACK && em->entries[k].label == it->n)
+        {
+            pend = (int)k;
+        }
+    }
+    /* P3 for a far jump back (a call of the handler, "JPL handler"): the word
+     * written in an earlier list for the same label is remembered (item.older)
+     * and used in the end if it is in reach (pool_aim); a new word is put on
+     * this list all the same and is written only if an instruction before it
+     * needs it (pool_write). */
+    for (k = 0; k < p->first && it->call; k++)
+    {
+        if (em->entries[k].kind == K_BACK && em->entries[k].label == it->n &&
+            em->entries[k].written)
+        {
+            it->older = (int)k + 1;
+        }
+    }
+    if (pend < 0)
+    {
+        pend = new_entry(em, K_BACK, -1, it->n, p->lc, (int)i);
+    }
+    it->entry = pend;
+    it->is_long = 1;
+}
+
+/* P7 and the end of the first pass.
+ * Split out of pool_first(); the code is unchanged. */
+static void pool_first_end(emitter *em, pass1 *p, size_t *wait, size_t nwait)
+{
+    size_t k;
+
+    for (k = 0; k < nwait; k++)
+    {
+        pool_label(em, p, em->items[wait[k]].n);
+    }
+    /* P7: the end of the routine is measured like an instruction. If it is 124 words or
+     * more past the oldest thing on the list, the last list has a jump round it like a
+     * list in the middle, though nothing but the texts follows.
+     * WHY: RL06 1023-1046: "JPL I (5UTI4 ; JPL I (5ERET ; JPL I (5QUIT" stand 121, 122
+     * and 123 words past the oldest, and behind them comes JMP * 21, the list of 16 words
+     * with (5QUIT as its last, and the end. With the end at 123 or less there is no jump
+     * (every other probe).
+     * LIMIT: measured at the end of a main program; the end of a routine is taken to be
+     * the same (one mechanism). */
+    if (p->first < em->nentries && p->lc - pool_oldest(em, p) >= POOL_LIMIT)
+    {
+        pool_write(em, p, (int)em->nitems - 1);
+    }
+    pool_write(em, p, -1);
+    free(p->removed);
+    free(p->label1);
+    free(p->defined);
+    free(p->here);
+    free(wait);
+    if (p->oom)
+    {
+        refuse(em, "out of memory");
+    }
+}
+
+/* The first pass: every line gets its first address, every instruction its word. */
+static void pool_first(emitter *em, int64_t start)
+{
+    pass1 p;
+    size_t i;
+    size_t k;
+    size_t *wait; /* the labels in front of the next instruction (P6) */
+    size_t nwait = 0;
+
+    /* the end of the routine is a place where a list can be written with a jump round
+     * it (P7 below): it needs a line to stand in front of */
+    if (em->nitems == 0 || em->items[em->nitems - 1].kind != IT_BREAK)
+    {
+        new_item(em, IT_BREAK);
+    }
+    wait = pool_first_init(em, &p, start);
+    if (wait == NULL)
+    {
+        return;
+    }
+    pool_items_reset(em);
     for (i = 0; i < em->nitems; i++)
     {
         item *it = &em->items[i];
@@ -1306,34 +1582,7 @@ static void pool_first(emitter *em, int64_t start)
             continue;
         }
         /* P5 */
-        /* RULE: in front of the first skip (or jump on A) of a relation between 32-bit
-         * values the limit is 119: five words less than 124, whatever the relation and
-         * however many words its skips and jumps are (three to five).
-         * WHY: probes with that first word 117 to 123 words past the call of 5INIT, the
-         * oldest thing on the list: at 118 no list is written there, at 119 the list
-         * stands in front of it - "a4 < b4" (tests/oracle100 QA118, QA119), "a4 = b4"
-         * (QB118, QB119), "a4 >< b4" (QC118, QC119), "a4 >= b4" (QG118, QG119), "a4 <
-         * 0" (QD118, QD119), "a4 = 0" (QE118, QE119), "a4 >< 0" (QF118, QF120). The
-         * loads in front of the skips are measured like any instruction (QA122: LDD I
-         * at 121 has no list in front of it, the skip at 122 has).
-         * LIMIT: item.ahead is set by long_cond_jump (emit100_long.inc) and by nothing
-         * else. Five is the longest of these sequences; that the three-word one has
-         * the same limit says the real compiler asks for the room of the longest. */
-        if (p.first < em->nentries &&
-            p.lc - pool_oldest(em, &p) >= POOL_LIMIT - (it->ahead           ? it->ahead
-                                                        : pool_group(em, i) ? POOL_GROUP
-                                                                            : 0))
-        {
-            for (k = 0; k < nwait; k++)
-            {
-                p.here[em->items[wait[k]].n] = 1;
-            }
-            pool_write(em, &p, (int)(nwait ? wait[0] : i));
-            for (k = 0; k < nwait; k++)
-            {
-                p.here[em->items[wait[k]].n] = 0;
-            }
-        }
+        pool_first_limit(em, &p, wait, nwait, it, i);
         for (k = 0; k < nwait; k++) /* P6 */
         {
             pool_label(em, &p, em->items[wait[k]].n);
@@ -1356,65 +1605,7 @@ static void pool_first(emitter *em, int64_t start)
         }
         else if (it->kind == IT_REF)
         {
-            int kind = ref_kind(em, it);
-            content *co = &em->contents[it->n];
-            int pend = -1;
-            if (kind != K_ONE)
-            {
-                for (k = p.first; k < em->nentries; k++)
-                {
-                    if (em->entries[k].kind == kind && em->entries[k].content == it->n)
-                    {
-                        pend = (int)k;
-                    }
-                }
-            }
-            if (kind == K_ONE || (kind == K_CALL && pend < 0))
-            {
-                pend = new_entry(em, kind, it->n, -1, p.lc, (int)i); /* P1, P3 */
-            }
-            /* P2, said exactly (BUGS.md nd100 D11, closed): the distance to a word that
-             * is written is counted in the FIRST addresses, and in those a word of a call
-             * that was left out of a list (P3) still takes its place - so every such
-             * word between the old word and the instruction makes the way one longer.
-             * When it is more than 127 the address gets a NEW word on the list; which of
-             * the two the instruction then takes is settled by pool_aim.
-             * WHY: "LDA I r" 127 words behind the word with the address of r takes that
-             * word (LDA I * -177) and the next list has a second word for r, which the
-             * next "STA I r" takes (tests/oracle100 EL6, listing 1637, 2036, 2060, 2065;
-             * no other instruction could have put it on that list). The list at 1637 is
-             * r, then the words of the two calls of an OUTPUT that used older words and
-             * were left out, then i: 127 + 2 in the first count. In N100A the same
-             * instruction 127 words behind its word puts no second word on the list
-             * (1072; the list at 1105): the list its word stands in is the first of the
-             * program, with every word written. */
-            /* P8: whether a CALL needs a word of its own is not settled when it is made but
-             * when the list is written (pool_write): then it is counted in the addresses
-             * as they are with the words already known to be taken away gone, and a call
-             * that reaches an older word of the same routine needs none. "JPL I (5ERET"
-             * 126 words behind its word as written, 128 in the first count, takes the
-             * old word and no new one stands in the list (the chat server, real object at
-             * 32037; "JPL I" 127 behind in the routine behind it, at 40162; BUGS.md nd100
-             * D36). Not measured for the address of a data-element (K_VAR), which keeps
-             * the first count and pool_aim. */
-            if (kind == K_VAR && co->placed_entry &&
-                (p.lc + p.ghosts - co->ghosts1) - co->placed1 <= REACH)
-            {
-                it->entry = co->placed_entry - 1; /* P2 */
-            }
-            else
-            {
-                if ((kind == K_VAR || kind == K_CALL) && co->placed_entry)
-                {
-                    it->older = co->placed_entry;
-                }
-                if (pend < 0)
-                {
-                    pend = new_entry(em, kind, it->n, -1, p.lc, (int)i); /* P1 */
-                }
-                it->entry = pend;
-                it->forward = 1;
-            }
+            pool_first_ref(em, &p, it, i);
         }
         else if (it->kind == IT_JUMP && it->near)
         {
@@ -1432,74 +1623,7 @@ static void pool_first(emitter *em, int64_t start)
         {
             if (!p.defined[it->n])
             {
-                /* P4a: a second jump to a label whose word is on the list and not yet
-                 * written uses that word (the chat server, real object at 42634 and 42637:
-                 * "JMP I" and "JMP I" through ONE word). For a word that has been written
-                 * already see P4b below. */
-                int pend = -1;
-                int ghost = -1;
-                for (k = p.first; k < em->nentries; k++)
-                {
-                    if (em->entries[k].kind == K_JUMP && em->entries[k].label == it->n)
-                    {
-                        if (em->entries[k].ghost)
-                        {
-                            ghost = (int)k;
-                        }
-                        else
-                        {
-                            pend = (int)k;
-                        }
-                    }
-                }
-                /* P4b: a second jump to a label whose word was WRITTEN in an earlier list
-                 * uses that word while it is in reach, and no new word is made (the chat
-                 * client, real object at 5427, 5445 and 5463: the ends of the INCASE groups
-                 * of showStatus jump to the end of the routine through the word of the
-                 * list at 5265, 126 words back; nine jumps share it, the list in front of
-                 * the first of them wrote it). The reach is counted in the first addresses
-                 * like P2. LIMIT: not measured where the word is exactly 127 or 128 words
-                 * back, nor where the label came in between (then it is a short jump).
-                 * ROUND TWELVE (tests/oracle100 EA00 to EA19, D43 item 1): the reach is
-                 * 127 words in the first count and 128 is not reached (EA09: JMP I * -177,
-                 * EA10: a new word), and the jump that uses the older word still puts a
-                 * word of its own on the list: the list behind it stands 124 words past
-                 * THAT jump (EA09: the last list 124 after the jump), the word is not
-                 * written (a "ghost", as the word of a call that uses an older one, P3).
-                 * LIMIT: a later jump to the same label whose older word is out of reach
-                 * takes the ghost of the list and the ghost is then written; not measured
-                 * (it needs two jumps of one label 128 apart on one list). */
-                if (pend < 0)
-                {
-                    for (k = 0; k < p.first; k++)
-                    {
-                        if (em->entries[k].kind == K_JUMP && em->entries[k].label == it->n &&
-                            em->entries[k].written && p.lc - em->entries[k].addr1 <= REACH)
-                        {
-                            pend = (int)k;
-                        }
-                    }
-                }
-                if (pend >= 0 && (size_t)pend < p.first)
-                {
-                    it->is_long = 1;
-                    if (ghost < 0)
-                    {
-                        ghost = new_entry(em, K_JUMP, -1, it->n, p.lc, (int)i);
-                        em->entries[ghost].ghost = 1;
-                    }
-                    it->entry = pend;
-                }
-                else if (pend < 0 && ghost >= 0)
-                {
-                    em->entries[ghost].ghost = 0; /* needed after all: written */
-                    it->entry = ghost;
-                }
-                else
-                {
-                    it->entry =
-                        pend >= 0 ? pend : new_entry(em, K_JUMP, -1, it->n, p.lc, (int)i); /* P4 */
-                }
+                pool_first_jump_forward(em, &p, it, i);
             }
             else if (p.label1[it->n] - p.lc >= -128)
             {
@@ -1507,67 +1631,12 @@ static void pool_first(emitter *em, int64_t start)
             }
             else if (p.label1[it->n] - p.lc < -128)
             {
-                /* a jump back that is too long goes through a word with the address of
-                 * its target (N100D 2343); two such jumps to one target share the word
-                 * while it is on the list */
-                int pend = -1;
-                for (k = p.first; k < em->nentries; k++)
-                {
-                    if (em->entries[k].kind == K_BACK && em->entries[k].label == it->n)
-                    {
-                        pend = (int)k;
-                    }
-                }
-                /* P3 for a far jump back (a call of the handler, "JPL handler"): the word
-                 * written in an earlier list for the same label is remembered (item.older)
-                 * and used in the end if it is in reach (pool_aim); a new word is put on
-                 * this list all the same and is written only if an instruction before it
-                 * needs it (pool_write). */
-                for (k = 0; k < p.first && it->call; k++)
-                {
-                    if (em->entries[k].kind == K_BACK && em->entries[k].label == it->n &&
-                        em->entries[k].written)
-                    {
-                        it->older = (int)k + 1;
-                    }
-                }
-                if (pend < 0)
-                {
-                    pend = new_entry(em, K_BACK, -1, it->n, p.lc, (int)i);
-                }
-                it->entry = pend;
-                it->is_long = 1;
+                pool_first_jump_far_back(em, &p, it, i);
             }
         }
         p.lc++;
     }
-    for (k = 0; k < nwait; k++)
-    {
-        pool_label(em, &p, em->items[wait[k]].n);
-    }
-    /* P7: the end of the routine is measured like an instruction. If it is 124 words or
-     * more past the oldest thing on the list, the last list has a jump round it like a
-     * list in the middle, though nothing but the texts follows.
-     * WHY: RL06 1023-1046: "JPL I (5UTI4 ; JPL I (5ERET ; JPL I (5QUIT" stand 121, 122
-     * and 123 words past the oldest, and behind them comes JMP * 21, the list of 16 words
-     * with (5QUIT as its last, and the end. With the end at 123 or less there is no jump
-     * (every other probe).
-     * LIMIT: measured at the end of a main program; the end of a routine is taken to be
-     * the same (one mechanism). */
-    if (p.first < em->nentries && p.lc - pool_oldest(em, &p) >= POOL_LIMIT)
-    {
-        pool_write(em, &p, (int)em->nitems - 1);
-    }
-    pool_write(em, &p, -1);
-    free(p.removed);
-    free(p.label1);
-    free(p.defined);
-    free(p.here);
-    free(wait);
-    if (p.oom)
-    {
-        refuse(em, "out of memory");
-    }
+    pool_first_end(em, &p, wait, nwait);
 }
 
 /*
