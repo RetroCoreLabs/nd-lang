@@ -1087,19 +1087,19 @@ static void no_main_start_address(void)
  * BUGS.md lists them under the same numbers. The link must stop, not guess. */
 static void open_points_stop_the_link(void)
 {
-    /* N1: MIS ADD / SUB / MUL / DIV (LM 8412-8415). */
+    /* (N1, MIS ADD / SUB / MUL / DIV, N2, REP with count 0, N5, N6, N7, N8 without a
+     * vector, N10 with a machine below 32, N11 and N12 are no refusals any more: each is
+     * measured on ND Linker B01 and compared whole, tests/ndlink/order F1A to N12K.) */
+
+    /* N1 that is left: a MIS operation before a reference with a numeric field of one to
+     * three bytes. */
     begin_program(&w);
     nw_ldi(&w, 4, 0);
+    nw_group(&w, NRF_DEF, 0, 0, "OPA");
     nw_group(&w, NRF_MIS, 1, NRF_MIS_ADD, NULL);
+    nw_group(&w, NRF_REF, 1, 3, "OPA");
     nw_end(&w);
     expect_failure(&w, "N1");
-
-    /* N2: REP with count 0 (LM 11005-11007). */
-    begin_program(&w);
-    nw_group(&w, NRF_REP, 1, 0, NULL);
-    nw_ldi(&w, 1, 0);
-    nw_end(&w);
-    expect_failure(&w, "N2");
 
     /* N3: common blocks - a data LIB with a size (LM 8247) ... */
     nw_reset(&w);
@@ -1128,62 +1128,27 @@ static void open_points_stop_the_link(void)
     /* (N4, LRF, is no refusal any more: ND Linker B01 carries an LRF out as a REF - the
      * case "measured: LRF is carried out as REF" below.) */
 
-    /* N8: a module with no END - the file just stops. */
-    begin_program(&w);
-    nw_ldi(&w, 1, 0);
-    expect_failure(&w, "N8");
-
     /* N9: debug information (LM 8396). */
     begin_program(&w);
     nw_group(&w, NRF_DBG, 0, 0, NULL);
     nw_end(&w);
     expect_failure(&w, "N9");
 
-    /* N10: a BEG that names a target machine (LM 8174). */
+    /* N10 that is left: a BEG that names a target machine from 32 to 63 (the real
+     * linker then writes a domain with no data part). */
     nw_reset(&w);
-    nw_group(&w, NRF_BEG, 4, 0x00020401, NULL);
+    nw_group(&w, NRF_BEG, 4, 0x00020420, NULL);
     nw_end(&w);
     expect_failure(&w, "N10");
-
-    /* N7: a symbol defined twice. */
-    begin_program(&w);
-    nw_group(&w, NRF_DEF, 0, 0, "TWICE");
-    nw_group(&w, NRF_DEF, 0, 0, "TWICE");
-    nw_end(&w);
-    expect_failure(&w, "N7");
-
-    /* N6: REF to a data symbol. */
-    begin_program(&w);
-    nw_group(&w, NRF_DDF, 0, 0, "D");
-    nw_group(&w, NRF_REF, 0, 0, "D");
-    nw_end(&w);
-    expect_failure(&w, "N6");
-
-    /* N5: a group that changes bytes still waiting for a symbol. */
-    begin_program(&w);
-    nw_group(&w, NRF_REF, 0, 0, "LATER");
-    nw_group(&w, NRF_FMO, 1, -4, "");
-    nw_group(&w, NRF_ADI, 4, 1, NULL);
-    nw_end(&w);
-    expect_failure(&w, "N5");
-
-    /* N11: SPECIAL-LOAD LIBRARY of a module that has no LIB group (LM 7485). */
-    begin_program(&w);
-    nw_ldi(&w, 1, 0);
-    nw_end(&w);
-    lk = ndl_create(NULL, NULL);
-    CHECK(ndl_load(lk, "lib", w.b, w.n, NDL_LOAD_LIBRARY) == -1);
-    CHECK_CONTAINS(ndl_error(lk), "N11");
-    done();
 
     /* (N15, a fast load vector entry without a symbol, is no refusal any more: the case
      * "measured: a vector entry without a symbol" below.) */
 
-    /* N12: bytes loaded above where the load address ends. */
+    /* N12 that is left: a group behind the END of a module that ended in data mode. */
     begin_program(&w);
-    nw_ldi(&w, 4, 0);
-    nw_group(&w, NRF_PMO, 1, -2, NULL);
+    nw_group(&w, NRF_DMO, 0, 0, NULL);
     nw_end(&w);
+    nw_ldi(&w, 1, 0);
     expect_failure(&w, "N12");
 }
 
@@ -1196,11 +1161,8 @@ static void illegal_files_stop_the_link(void)
     nw_end(&w);
     expect_failure(&w, "IHB");
 
-    /* "BEG - END may not be nested" (LM 8216). */
-    begin_program(&w);
-    nw_beg(&w, NRF_LANG_PLANC);
-    nw_end(&w);
-    expect_failure(&w, "BEG inside a module");
+    /* (A BEG inside a module, "BEG - END may not be nested" (LM 8216), is accepted by the
+     * real linker: tests/ndlink/order F1Q to F1T.) */
 
     /* Only LBB and MSG may stand outside BEG - END (LM 8216). */
     nw_reset(&w);
@@ -1214,19 +1176,9 @@ static void illegal_files_stop_the_link(void)
     nw_end(&w);
     expect_failure(&w, "LIB after other groups");
 
-    /* A LIB symbol "must be defined ... before the end of the module" (LM 8249). */
-    begin_program(&w2);
-    nw_group(&w2, NRF_REF, 0, 0, "PROMISED");
-    nw_end(&w2);
-    nw_reset(&w);
-    nw_beg(&w, NRF_LANG_PLANC);
-    nw_group(&w, NRF_LIB, 0, 0, "PROMISED");
-    nw_end(&w);
-    lk = ndl_create(NULL, NULL);
-    CHECK(ndl_load(lk, "p", w2.b, w2.n, NDL_LOAD) == 0);
-    CHECK(ndl_load(lk, "l", w.b, w.n, NDL_LOAD) == -1);
-    CHECK_CONTAINS(ndl_error(lk), "does not define");
-    done();
+    /* (A LIB symbol "must be defined ... before the end of the module" (LM 8249): the
+     * real linker loads a module that does not, with no message - tests/ndlink/order
+     * F1O.) */
 
     /* NUL with a numeric field (LM 8149). */
     begin_program(&w);

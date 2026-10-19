@@ -368,3 +368,170 @@ SL11 planc SL11
 SL12 planc SL12
 SM01 planc SM01
 SM07 planc SM07
+# ---- Links of hand-made files, measured on ND Linker B01 (docs/ndlink/measurements.md
+# section 14; the files are written by make-f-cases.py in this folder, the domains by
+# tools/oracle/pack-order-case.sh). A library word that is not none or planc is a hand-made
+# library of this folder. Partners: RAA (LDI A1, REF AA), R1E (REF 1EH "QQ"), RZZ (REF ZZ),
+# DAA (DEF AA = 08000005H), DAD (DEF AD = 3), DBB (DEF BB after N1x).
+#
+# N8 without a vector: a module that ends with the file has no END group. Same domain as
+# with an END group (checked on the real linker for each, not kept) except that a name
+# 1EH,"QQ" stays in the table (F1B2). F1A to F1L: the last group is LDI, LDI, REF, APA,
+# DRF; F1G is in data mode, F1H ends in REP; F1C, F1N, F1O, F1P, F1P2 are libraries
+# (SPECIAL-LOAD LIBRARY) with LIB groups, one with the module left out, one with a LIB
+# that is never defined.
+F1A none F1A
+F1A2 none F1A RAA
+F1B none F1B
+F1B2 none F1B R1E
+F1D none F1D RAA
+F1E none F1E R1E
+F1G none F1G RAA
+F1H none F1H RAA
+F1I none F1I RAA
+F1J none F1J RAA
+F1L none F1L RAA
+F1C F1C RAA
+F1N F1N RAA
+F1O F1O RZZ
+F1P F1P RZZ
+F1P2 F1P RAA
+# A BEG inside a module sets the language and nothing else (F1F, F1Q, F1R); END behind END
+# and groups behind an END run in the module's state (F1T, F1V, F1W, F1X, F1Y); F1U2: a
+# nested BEG and a name 1EH,"QQ".
+F1F none F1F
+F1Q none F1Q
+F1R none F1R
+F1S none F1S
+F1T none F1T
+F1U2 none F1U R1E
+F1V none F1V
+F1W none F1W
+F1X none F1X
+F1Y none F1Y
+G2 none G2
+# N2: REP with count 0 loads the next group (or compound group) zero times; the count is
+# unsigned (N2D: FFH = 255 times); REP with NL 0 is REP 0 (N2E).
+N2A none N2A
+N2B none N2B
+N2C none N2C
+N2D none N2D
+N2E none N2E
+# N7: a symbol defined twice. The second definition is ignored with a warning (N7A, N7B,
+# N7E); DEF and DDF of one name are two symbols (N7C, N7D).
+N7A none N7A
+N7B none N7B
+N7C none N7C
+N7D none N7D
+N7E none N7E
+# N6: REF finds only DEF symbols, DRF only DDF symbols.
+N6A none N6A
+N6B none N6B
+L61 none N6E N6C
+L62 none N6F N6D
+L63 none N6C N6E
+L64 none N6D N6F
+L65 none N6E N6D
+L66 none N6F N6C
+# N5: groups that load, add to or refer over the place of a reference that waits. Alone
+# (the place stays as changed, a second reference gets an entry of its own), then followed
+# by DAA, which defines AA: the definition ADDS the symbol value to what the place holds.
+N5A none N5A
+N5B none N5B
+N5C none N5C
+N5D none N5D
+N5E none N5E
+N5F none N5F
+N5G none N5G
+N5H none N5H
+N5J none N5J
+N5K none N5K
+N5L none N5L
+D5A none N5A DAA
+D5B none N5B DAA
+D5C none N5C DAA
+D5D none N5D DAA
+D5E none N5E DAA
+D5F none N5F DAA
+D5G none N5G DAA
+D5J none N5J DAA
+D5K none N5K DAA
+D5O none N5O DAA
+D5P none DAA N5P
+D5Q none DAA N5Q
+# N10: the 4th and 5th numeric byte of BEG are the MACHINE and OSID bytes of the header,
+# the first non-zero value of each stays; priority, address length and later bytes change
+# nothing. A machine of 32 to 63 changes the whole layout (N10V44, no domain compared:
+# ndlink refuses it by name).
+N10A none N10A
+N10B none N10B
+N10C none N10C
+N10D none N10D
+N10E none N10E
+N10F none N10F
+N10G none N10G
+N10H none N10H
+N10I none N10I
+N10J none N10J
+N10L none N10L
+V10 none N10V10
+V31 none N10V31
+V64 none N10V64
+# N11: SPECIAL-LOAD LIBRARY of modules with no LIB group. Behind RAA (REF AA): L1 has a
+# module with DEF AA (loaded), DEF BB (left out) and one without a definition (loaded);
+# L3 stops after LDI 11 at DEF BB; L4 and L5 differ in the order of DEF AA and DEF BB; a
+# DDF counts (L6); a module with no definition is loaded whole (L7, L8); L9: both wanted.
+L1 LN1 RAA
+L1B LN1 RZZ
+L2 LN2 RAA
+L2B LN2
+L3 LN3 RAA
+L4 LN4 RAA
+L5 LN5 RAA
+L6 LN6 RAA
+L7 LN7 RAA
+L8 LN8 RAA
+L9 LN9 RAA
+# N12: bytes above the load address are in the file, the size stays the load address; a
+# program segment the load address never moved in has size 0 and is not used.
+N12A none N12A
+N12B none N12B
+N12C none N12C
+N12D none N12D
+N12E none N12E
+N12F none N12F
+N12G none N12G
+N12H none N12H
+N12I none N12I
+N12J none N12J
+N12K none N12K
+# N1: MIS ADD, SUB, MUL, DIV (A, S, M, D) with AA defined; H and I: signed (DAD, AD = 3);
+# Y: the operation is used up by one reference; Z: kept over a LDI; Q: the later MIS
+# wins; F: not in free mode; E: no reference follows; U, T, W, X: the symbol is not
+# defined yet, the operation is dropped and the entry carries it; R: the same for a DRF.
+M1A none DAA N1A
+M1S none DAA N1S
+M1M none DAA N1M
+M1D none DAA N1D
+M1H none DAD N1H
+M1I none DAD N1I
+M1Y none DAA N1Y
+M1Z none DAA N1Z
+M1Q none DAA N1Q
+M1F none DAA N1F
+M1E none DAA N1E
+M1U none DAA N1U DBB
+M1T none DAA N1T DBB
+M1W none DAA N1W DBB
+M1X none DAA N1X DBB
+M1R none DAA N1R
+# F3: the names of the printed list; the domain files are compared here, the printed text by
+# the test ndlink_long_names (LONGn.list)
+LONG16 none LONG16
+LONG17 none LONG17
+LONG18 none LONG18
+LONG19 none LONG19
+LONG24 none LONG24
+LONG58 none LONG58
+LONG59 none LONG59
+LONG70 none LONG70

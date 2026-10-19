@@ -36,6 +36,15 @@ target_compile_definitions(ndlink_unit_tests PRIVATE
 # Part 1: everything that needs only files in this repository.
 add_test(NAME ndlink_unit COMMAND ndlink_unit_tests)
 
+# The list of undefined entries for names of 16 to 70 letters, against the text the real
+# linker printed (tests/ndlink/long-names.cmake).
+add_test(NAME ndlink_long_names
+  COMMAND ${CMAKE_COMMAND}
+    -DNDLINK=$<TARGET_FILE:ndlink>
+    -DORDER=${CMAKE_SOURCE_DIR}/tests/ndlink/order
+    -DOUT=${CMAKE_CURRENT_BINARY_DIR}
+    -P ${CMAKE_SOURCE_DIR}/tests/ndlink/long-names.cmake)
+
 # Part 2: links the real compiler's objects against the real PLANC library, which is not in
 # this repository, and compares each WHOLE domain file with the one the real ND Linker
 # wrote (tests/ndlink/TRAP2.DOM, LEX46.DOM, and the 205 packed domains of

@@ -18,6 +18,7 @@ Sections:
 2. Strange but harmless - extra or missing words or instructions that change no result
 3. The real library or compiler against the manual
 4. The real compiler itself stops, traps or never finishes
+5. The real linker (ND Linker B01) against its manual and itself
 
 ---
 
@@ -542,6 +543,38 @@ inside the compiler. Without a text in the list (`k(1,2,3)`, `output(n)`) there 
 A line that holds `MODULE` and nothing else (or `MODULE ;`) gives `IDENTIFIER ALREADY SPECIFIED/DECLARED "MODULE"` - the word is
 taken as its own name - and no other message; the module stays open. Probes `pre/CSX16` to `CSX19`, `CSX07`;
 `docs/measurements/csx-constant-name-2026-10-19.md`. **Ours:** the same since 2026-10-19. PLANC-100 F not measured.
+
+---
+
+## 5. The real linker (ND Linker B01) against its manual and itself
+
+Measured 2026-10-19 with hand-made NRF files (`docs/ndlink/measurements.md` section 14,
+`tests/ndlink/order`). "Ours" is `ndlink`.
+
+### 5.1 A module with no END group, a BEG inside a module, groups behind an END
+- **Real:** none of the three is a fault to the linker. The end of a file ends a module like END (the names that start with 1EH stay in the table); a `BEG` inside a module only changes the language (LM 8216: "may not be nested"); groups behind an END run as if the module went on, in data mode too (probe `G1`: the byte lands in the program segment at the data load address).
+- **Ours:** copies the first three; refuses `G1` by name (`BUGS.md` N8, N12).
+
+### 5.2 A LIB with no DEF
+- **Real:** a module whose `LIB ZZ` is never followed by a `DEF ZZ` is loaded with no message and ZZ stays undefined; LM 8249 says it must be defined.
+- **Ours:** copies it (probe `F1O`).
+
+### 5.3 Groups over a place that waits, and the definition that adds
+- **Real:** the symbol value is ADDED to the bytes the place holds when the name is defined, not written over them; a group that loaded or added over the place before is therefore part of the sum (`D5A` to `D5Q`).
+- **Ours:** copies it.
+
+### 5.4 MIS ADD, SUB, MUL, DIV
+- **Real:** a division by a symbol of value 0 stops the linker: `*** ND LINKER abortion ***` (`N1J`). A MIS with an undefined symbol drops the operation but writes it into the table entry (OPER 0 to 3).
+- **Ours:** copies the entry; stops by name at the division by 0.
+
+### 5.5 LDN with a two-byte count
+- **Real:** loads nothing (`BUGS.md` N19b). **Ours:** loads the bytes; open.
+
+### 5.6 A machine byte of 32 to 63 in BEG
+- **Real:** the whole domain layout changes (FLAGS 70H, no data part, THA 0; `N10V44`). **Ours:** refuses by name.
+
+### 5.7 A program segment that was never loaded upon
+- **Real:** header size 0, not "used", and the message `Program segment 1 not loaded upon, segment not allocated.` although the line above it says `Program: 4B`. **Ours:** copies it.
 
 ---
 

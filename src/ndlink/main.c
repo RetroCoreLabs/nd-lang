@@ -125,9 +125,8 @@ static uint8_t *read_file(const char *path, size_t *len)
  *       MARR.............../pppp......133B P01  MDAT.............../pppp.......65B P01
  *       MDAT.............../pppp......335B P01  MTWO.............../pppp......217B P01
  * Limit: read from two lists (LK02, LK03) with names of four and five letters, all places
- *   in the program area (a place in the data area: see below). A name of 19 letters or
- *   more and what "pppp" stands for were not measured; such a name is printed whole with
- *   one dot.
+ *   in the program area (a place in the data area: see below). What "pppp" stands for was
+ *   not measured. A name of 18 letters or more: see list_undefined.
  */
 /*
  * The order and the groups (2026-10-12): the list is not sorted here. It is the list the
@@ -168,15 +167,43 @@ static void list_undefined(const ndl_linker *l, uint64_t count)
             column = 0;
         }
         before = kind;
+        /* A NAME OF 18 LETTERS OR MORE. Rule: the name field is 19 characters wide for a
+         * name of up to 17 letters (name, then dots, two at least), and 59 wide for one of
+         * 18 to 58 letters (name, then dots, one at least), which makes the entry as long
+         * as a pair of ordinary entries: it stands alone on its line, the entry before it
+         * is ended with a line break and the entry after it begins a new line. A name of
+         * 59 letters or more is cut to its first 57 letters, then "+" and one dot.
+         * Evidence: hand-made modules with a reference to a name of 16, 17, 18, 19, 20,
+         * 24, 30, 40, 55, 58, 59, 60 and 70 letters and to SHORT (tests/ndlink/order
+         * LONG*; docs/ndlink/measurements.md section 14). */
+        int wide = len > 17;
+        if (wide && column != 0)
+        {
+            putchar('\n');
+            column = 0;
+        }
         if (column != 0)
         {
             fputs("  ", stdout);
         }
-        for (k = 0; k < len; k++)
+        for (k = 0; k < len && k < (len > 58 ? 57u : len); k++)
         {
             putchar(name[k] >= 0x20 && name[k] < 0x7F ? name[k] : '?');
         }
-        for (dots = len < 19 ? 19 - len : 1; dots > 0; dots--)
+        if (len > 58)
+        {
+            putchar('+');
+            dots = 1;
+        }
+        else
+        {
+            dots = len <= 17 ? 19 - len : 59 - len;
+            if (dots == 0)
+            {
+                dots = 1;
+            }
+        }
+        for (; dots > 0; dots--)
         {
             putchar('.');
         }
@@ -187,7 +214,7 @@ static void list_undefined(const ndl_linker *l, uint64_t count)
             putchar('.');
         }
         printf("%sB %c%02u", number, area, NDL_DEFAULT_SEGMENT);
-        if (++column == 2)
+        if (++column == 2 || wide)
         {
             putchar('\n');
             column = 0;

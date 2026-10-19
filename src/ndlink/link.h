@@ -133,6 +133,9 @@ typedef struct ndl_domain
     uint32_t program_size;         /* bytes in it                                         */
     const uint8_t *data;           /* the data segment, from byte 0, trap area included   */
     uint32_t data_size;            /* bytes in it                                         */
+    uint32_t program_bytes;        /* bytes to write: more than program_size when groups
+                                     loaded bytes above the load address (BUGS.md N12) */
+    uint32_t data_bytes;           /* the same for the data segment                      */
     uint32_t start_address;        /* main start address, a full ND-500 address           */
     uint32_t trap_handler_address; /* THA: where the trap area starts              */
     uint32_t language_mask;        /* one bit per language loaded, bit 31 - code, LM 9040 */
@@ -146,6 +149,8 @@ typedef struct ndl_domain
                                      domain is "insufficiently loaded" (ndl_close)        */
     uint32_t undefined_data;       /* how many of them wait for a DATA symbol (DRF); the
                                       others wait for a program symbol (REF)             */
+    uint8_t machine;               /* header byte MACHINE: the first non-zero 4th BEG byte    */
+    uint8_t os_id;                 /* header byte OSID: the first non-zero 5th BEG byte     */
 } ndl_domain;
 
 /*

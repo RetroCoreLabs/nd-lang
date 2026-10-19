@@ -20,3 +20,9 @@ tests/corpus/** -text
 # The real compiler's listings beside its objects are kept byte for byte as the oracle
 # left them (CR LF)
 tests/bytes/golden/*.LIST -text
+# The printed lists of the real linker (tests/ndlink/order/LONGn.list) and the script that makes the
+# hand-made NRF files keep LF on every checkout: the test compares them byte for byte
+tests/ndlink/order/*.list text eol=lf
+tests/ndlink/order/*.py text eol=lf
+tests/ndlink/*.cmake text eol=lf
+tests/ndlink/order/*.packed binary

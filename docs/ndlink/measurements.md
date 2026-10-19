@@ -607,3 +607,145 @@ program AND two undefined names) has the same two values.
 **Not measured:** a waiting place in the data area in the printed list; a name of 19
 letters or more there; what "pppp" stands for; what a later session (APPEND-DOMAIN, then a
 load that defines the names) does with such a domain; a domain of more than one segment.
+
+## 14. Hand-made files for the open points N1, N2, N5 to N8, N10 to N12 (2026-10-19)
+
+Everything in this section was typed to the real ND Linker B01 under nd500x
+(`OPEN-DOMAIN`, `LOAD`, `SPECIAL-LOAD ... LIBRARY`, `CLOSE YES,NO`, `EXIT`) with NRF files
+written byte by byte by `tests/ndlink/order/make-f-cases.py`. The whole domain file of each link
+is kept in `tests/ndlink/order` (`NAME.packed`, made by `tools/oracle/pack-order-case.sh NAME`) and
+`ndlink` writes the same file for 420 of 420 links of that folder (`ndlink_oracle`). The `LIST`
+file says which case shows what. "Same as with END" means: the same hand-made file with an END
+group added at the end was linked too, and the two domain files were compared byte for byte (those
+pairs are not kept, only the file without END).
+
+### N8 - a module with no END, in a file with no fast load vector
+
+The end of the file ends the module as an END group would, with these differences and no others:
+the names that start with 1EH stay in the table (a later module's `REF 1EH,"QQ"` finds the
+definition; with END it stays undefined: `F1B2`), and no checksum is looked at. The last group
+does not count twice (that is the vector case of section 10): the last group LDI, REF, DRF, APA,
+REP, or a DMO in front of it gave the same domain as with END (`F1A` to `F1L`). In
+`SPECIAL-LOAD LIBRARY` a module that is left out (its LIB names are not wanted) is left out the
+same way with and without END (`F1N`, `F1P`, `F1P2`); a LIB that no DEF follows gives no message
+and the name stays undefined (`F1O`; LM 8249 says it must be defined). Not measured: a last group
+MIS; a checksum.
+
+### A BEG inside a module, and groups behind an END
+
+`BEG` inside a module (LM 8216: "may not be nested") is accepted without a message. It changes
+the language of the module (the symbols defined behind it are listed with that language, `ffff`
+for language 1 where `pppp` stands for language 2) and sets the bit of that language in the
+domain header (byte 248H) in addition to the first one; no pointer, mode or name changes (`F1Q` to
+`F1T`). A group behind an END (before the next BEG) is carried out as if the module went on: a
+second END changes nothing (`F1V`), an `LDI` loads at the next place (`F1W`), a `DEF` defines
+(`F1X`), a `BEG` starts the next module (`F1Y`). A module that ended in data mode, an END, and an
+`LDI` behind it (probe `G1`): the byte is loaded into the PROGRAM segment at the offset of the
+data load address, and the data load address moves. No domain of it is kept, it is not understood,
+and `ndlink` refuses it by name.
+
+### N2 - REP with count 0
+
+`REP` with the count 0 loads the next group, or the next compound group, zero times. The load goes
+on behind it (`N2A`, `N2B`). `REP` with NL 0 is the same (`N2E`). The count is an unsigned number:
+`REP` with the one byte FFH repeats 255 times (`N2D`: program 404B = 4 + 255 + 1).
+
+### N7 - a symbol defined twice
+
+The first definition stays. The second gives `*** WARNING - Redefinition of AA = 1000000005B
+ignored.` (the number is the value the ignored definition would have had, octal, with the letter B)
+and nothing else changes (`N7A` in one module, `N7B` in two, `N7E` with a `REF AA` between). A name
+defined by `DEF` and again by `DDF` is two symbols and no warning (`N7C`, `N7D`; "Defined entries"
+lists `AA ... P01` and `AA ... D01`).
+
+### N6 - REF to a data symbol, DRF to a program symbol
+
+The program symbols (DEF, REF) and the data symbols (DDF, DRF) are two tables. A `REF` is
+satisfied only by a `DEF`; against a name that only `DDF` defines it stays undefined, and a later
+`DEF` of the name fills it in. The same for `DRF` and `DEF` (`N6A`, `N6B`, `L61` to `L66`).
+
+### N5 - groups over the place of a reference that waits
+
+All of them are carried out like on any other bytes: `ADI` (`N5A`, `N5E`), `LDI` (`N5C`, `N5D`,
+`N5G`), `APA` (`N5F`), a second `REF AA` over the same place (`N5J`: two entries), a `REF BB` or a
+`DRF BB` over it (`N5B`, `N5K`, `N5H` over half of it: an entry of its own each). In a domain
+closed with the name undefined the place keeps the changed bytes. **When the name is defined later,
+the symbol value is ADDED to the bytes the place holds then** (`D5A` to `D5Q`): `ADI 5` and `LDI
+77` over a place gave `05 77 00 00`, AA = 08000005H made it `0D 77 00 09`. The numeric value of the
+reference that ndlink stored is the same thing when nothing was loaded over the place. In `D5O` the
+next module overwrote the first byte of the place (EEH) and the file holds `F6 66 00 09`.
+
+### N12 - bytes above the load address, and a program segment never loaded upon
+
+Bytes that groups loaded above the place where the load address ends (free mode, `SLA` or `AJS`
+set back) are in the domain file all the same; the size in the header stays the load address
+(`N12A` to `N12E`, `N5B`: `Program: 10B`, byte 77H at offset 8). In the data segment the trap area
+(400H bytes from the data load address as it stood, before it is rounded up to four) is written as
+zero over such bytes (`N12D`). If the program load address never left its first value (4) the
+header holds size 0 and the attributes `10000000H` (not "used") and the linker says `Program
+segment 1 not loaded upon, segment not allocated.` (`N12G`, `N12K`); a `PMO` of 8 and nothing else
+gives size 12 (`N12F`), a `REF` 8 (`N12H`), one byte 5 (`N12I`).
+
+### N10 - the numeric bytes of BEG
+
+The 4th byte is written to the MACHINE byte of the domain header (07H), the 5th to the OSID byte
+(08H); with several modules the first non-zero value of each stays: 5 then 9 gives 5, 0 then 9
+gives 9, 9 then 0 gives 9 (`N10A`, `N10H`, `N10I`, `N10J`, `N10L`). The 3rd byte (address length 5
+tried), the 1st (priority 7 tried) and every byte from the 6th on change nothing and give no
+message (`N10B`, `N10D`, `N10F`, `N10G`). Machine values 1, 2, 3, 5, 9, 10, 16, 24, 28, 30, 31 and
+64, 100, 127, 128, 255 change only that byte (`V10`, `V31`, `V64`). **32 to 63 (32, 33, 43 to 48, 56
+and 63 tried) change the whole layout**: FLAGS 70H instead of F0H, THA 0, data size 0 and the data
+part not "used" (`N10V44.NRF`; not built, `ndlink` refuses it by name). Not measured: the BEG of a
+module that is left out of a library, and a BEG inside a module with these bytes.
+
+### N11 - SPECIAL-LOAD LIBRARY of a module without a LIB group
+
+The module is carried out group by group until its first `DEF` or `DDF`. If that name is wanted
+(referenced, undefined) the module is loaded to its END, whatever its later definitions are. If
+not, the load of the module stops there: what came before stays (`LN3`: `LDI 11` is loaded, the
+`22` behind the definition is not), and the next module is looked at. A module with no definition
+at all is loaded whole (`LN2`, the third module of `LN1`, `LN8`). `LN4` (DEF AA, DEF BB) loads
+both, `LN5` (DEF BB, DEF AA) none; a `DDF` counts (`LN6`). `LOAD` of the same file loads all
+modules. Not measured: the language bit in the header for a module that stopped at its first
+definition.
+
+### N1 - MIS ADD, SUB, MUL, DIV
+
+A `MIS` with the subcontrol 2, 3, 4 or 5 sets an operation that waits for the next `REF`, `LRF` or
+`DRF`, whatever comes between (`N1Z`: a `LDI`), and a later `MIS` replaces an earlier one (`N1Q`).
+That reference, if its symbol is defined, replaces the four bytes at BP by (those four bytes) op
+(the symbol value), as signed 32-bit numbers, and moves BP by four as a `REF` does: `00000010H`
+and AA = 08000005H give 08000015H, F800000BH, 80000050H and 0 (`N1A`, `N1S`, `N1M`, `N1D`); -16 / 3
+is -5 and -16 * 3 is -48 (`N1H`, `N1I`). It works outside free mode (`N1F`) and is used up by one
+reference (`N1Y`). If the symbol is not defined the operation is dropped: the place gets the
+numeric value of the reference and waits, with the operation 0 to 3 (add, subtract, multiply,
+divide) in the field OPER of the table entry instead of 4 (`N1U`, `N1T`, `N1W`, `N1X`, `N1R`; byte
+05B of the entry: 02H, 06H, 0AH, 0EH). A `MIS` followed by no reference changes nothing (`N1E`).
+**Division by a symbol whose value is 0 stops the linker** with `*** ND LINKER abortion ***`
+(`N1J.NRF`; no domain kept; `ndlink` stops by name). A reference with NL 1 to 3 after a MIS
+operation (`N1N.NRF`: `REF NL=1 N=3 AA`, result 08000010H) is not explained (see N19), and refused.
+A `LRF` after a MIS ADD (`N1G.NRF`) works like a REF. Every LRF group makes the linker print
+`Please report to ND. PUT_NRF: LRF NRF contol group used .` (the message 40CH of BUGS.md N4: it
+was missed in the first run of N4; `N4A` shows it twice, one line per LRF; `ndlink` prints it
+since 2026-10-19). `N1P` (a PMO between the MIS and the REF) gave the same bytes as
+without the PMO and is no evidence either way.
+
+### The printed list of undefined entries, long names (A11)
+
+The name field of an entry of the list is 19 characters wide up to a name of 17 letters (name,
+then dots, at least two) and two entries stand on one line. For a name of 18 to 58 letters the
+field is 59 wide (name, then dots, at least one), which makes the entry as long as two ordinary
+ones: it stands alone on its line, the entry before it is ended and the entry after it begins a
+new line. A name of 59 letters or more is cut to its first 57 letters, `+`, one dot. The tried
+names had 16, 17, 18, 19, 20, 24, 30, 40, 55, 58, 59, 60 and 70 letters; the text of 8 of them is
+kept in `tests/ndlink/order/LONGn.list` and checked by the test `ndlink_long_names`
+(`tests/ndlink/long-names.cmake`). The domain files are the same as `ndlink`'s for all 13 names, as
+reference and as definition. What "pppp" stands for: not measured.
+
+### What stays open from this round
+
+`LDN` with a two-byte count (`DA 00 02`, then two bytes) loaded NOTHING in the real linker and
+`ndlink` loads the two bytes (a hand-made `BEG, DEF AA, LDI 11 22, LDN 2 bytes, END`; with NL=1,
+section 10, it works). Not built, not understood; BUGS.md N19b. A `MIS` followed by a reference
+with NL 1 to 3. The groups behind an END in data mode (G1). A BEG machine byte of 32 to 63.
+APPEND-DOMAIN: BUGS.md A11.

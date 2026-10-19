@@ -218,6 +218,15 @@ int lit_reference(lit_table *t, const uint8_t *name, unsigned len, int data_symb
                   int place_in_data, unsigned language);
 
 /**
+ * @brief lit_reference() for a reference that a MIS ADD, SUB, MUL or DIV came before.
+ *
+ * @param oper  the operation field: 0 add, 1 subtract, 2 multiply, 3 divide, 4 normal
+ *              (LIT_OPER_NORMAL, what lit_reference() writes)
+ */
+int lit_reference_op(lit_table *t, const uint8_t *name, unsigned len, int data_symbol,
+                     uint32_t place, int place_in_data, unsigned language, unsigned oper);
+
+/**
  * @brief Enter a DEF (data_symbol 0) or DDF (1) group (B01 22F5F).
  *
  * The entries of the references that waited for the symbol are taken out and their blocks
