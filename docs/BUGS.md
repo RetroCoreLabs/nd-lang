@@ -42,7 +42,7 @@ probe of B1 is left in `tests/oracle/TEXT-OPEN`.
 - A macro call that cannot be carried out becomes the same malformed token; whether the real
   catchers treat it the same is not measured (MAC05, MAC14, MAC17, MAC18, MAC21 match).
 
-## B2 - Follow-on messages in a statement that already has an error
+## B2 - Follow-on messages in a statement that already has an error (probes closed 2026-10-19; CSX leftover open)
 
 **2026-10-15, closed from the list below** (in the frame of
 `docs/measurements/recovery-2026-10-15.md`): INI07 (INISTACK INVOCATION MISSING is given by the
@@ -61,6 +61,8 @@ outer level is read as an unknown type, as RB02 with the end of a statement). 35
 the heading line; a type or "(" before the colon is taken as the name - PROGRAM for "(" - and is the
 error IDENTIFIER ALREADY SPECIFIED/DECLARED, the body then standing at the outer level). Then CMD36, CMD38, CMD40 ($IF with a test that is no
 BOOLEAN: MISPLACED STATEMENT and EXPRESSION DOES NOT STORE A VALUE after the ILLEGAL DATA TYPE). 27 open.
+
+**Re-checked 2026-10-19: CLOSED for every probe named in this entry.** MAC01, TYN09, IMP08, INI07, STO05, MPG01 to MPG05, CMD08, CMD21, CMD35, CMD36, CMD38, CMD40, DCL20, DCL26, DCL27, LEX40 and LR03 are all in `tests/oracle/MANIFEST` and match word for word; `tests/oracle/TEXT-OPEN` holds LEX77 only (K2-1). The "27 open" above is history. **Open leftover found by the same check, in no entry before:** a `$CONSTANT` name at the start of a statement, probes `pre/CSX01`, `CSX04`, `CSX05`, `CSX07` to `CSX10` (`ka = 2 7`, `ka ; 7`): the real compiler gives MISPLACED STATEMENT "KA" and the warning, and the pair again for the rest of the line (2 to 4 messages); ours gives one. `CSX06` and `CMD27` never finished on the real compiler (no summary line). Not in the MANIFEST.
 
 **Seen in:** message comparison for probes DCL20, DCL26, DCL27,
 LEX40, MAC01, CMD35, CMD36, CMD38, CMD40, IMP08, INI07, STO05, MPG01 to MPG05
@@ -104,6 +106,8 @@ probe per case.
 **What happens:** PLANC-500 G, run in the nd500x emulator, turns `1.5` and `2.5` into the same
 bytes (`40 D0 00 00`), compiles `1.0 =: r` to a store of zero, and the programs print `0.00`.
 
+**Re-checked 2026-10-19: still open.** LEX46 run through `tools/oracle/planc500-oracle.sh` on today's nd500x prints `0.00 0.00 0.00 0.00` for 1E5, 11., 1.5E2 and 2.5e1, the same as `LEX46.out`. The cause is still not known.
+
 **Not known:** whether the fault is in the compiler or in the emulator's floating point (the
 compiler converts the literal with the machine's own real arithmetic while it runs).
 
@@ -137,6 +141,8 @@ DCL33, DCL57). **Fixed for the ND-500 2026-10-12** (probe `tests/oracle/dcl/FB01
   FIB14 on PLANC-100 F; `tests/oracle/dcl/FB02` to `FB14` on PLANC-500 G, the same messages).
   Ours read a declaration there and compiled it. All these probes match word for word and are in
   the MANIFEST of both folders.
+
+**Re-checked 2026-10-19:** FIB24 and FIB25 match the real messages now (they are in the MANIFEST of `tests/oracle100-fe`). FIB13, FIB15 to FIB23 and FIB26 to FIB31 still differ (ours gives fewer messages).
 
 **Open (not derivable from the probes, so refused by the message difference, not guessed):** the
 messages after the first `ILLEGAL SYNTAX ":"` when the type word is followed by `ARRAY`,
@@ -289,7 +295,7 @@ held both).
 
 ## K5-1 - PLANC-100 F: after a scanner error, a next line that starts with IF or FOR is not built
 
-The word of the next line joins the failed statement (docs/measurements/planc100-f-start-2026-10-18.md, "The rule built from the probes"). Built 2026-10-18: a number, a name or a minus sign (EXPRESSION DOES NOT STORE A VALUE), a bracket in the line (ILLEGAL SYNTAX ")" at the first ")", FSZ03, FSY04, FSX01-FSX03, FSX08), a routine name alone (read as a call: EXPECTS "(", FSX04), a blank line, `;` and ENDROUTINE or ENDIF at once (nothing / MISPLACED STATEMENT "ENDIF", FSX07). Open, probes with the real results kept: a line that starts with IF (FSZ04 `IF a = 1 THEN 1 =: a ENDIF`: MISPLACED STATEMENT "ENDIF" and no warning; FSX05 `IF a = 1 THEN 1 =: a` then ENDIF on the next line: the warning, then ILLEGAL SYNTAX "ENDIF"; FSY06 `IF a = 1 THEN` alone: MISPLACED STATEMENT "THEN" and ILLEGAL SYNTAX "ENDIF" later) and with FOR (FSX06: no message for the FOR line, then EXPECTS "ENDDO" ILLEGAL SYNTAX "ENDFOR" and ILLEGAL SYNTAX "ENDFOR" at the ENDFOR). Ours gives only the first message for these four. Twelve more probes FSW01-FSW12 are kept with their real results (docs/measurements/planc100-f-start-2026-10-18.md, last section); the rows give no one rule, so the IF and FOR cases stay unbuilt. The code that decides it in the real compiler is read only in part (the warning at ram:5be2, not its line number or the statement end).
+The word of the next line joins the failed statement (docs/measurements/planc100-f-start-2026-10-18.md, "The rule built from the probes"). Built 2026-10-18: a number, a name or a minus sign (EXPRESSION DOES NOT STORE A VALUE), a bracket in the line (ILLEGAL SYNTAX ")" at the first ")", FSZ03, FSY04, FSX01-FSX03, FSX08), a routine name alone (read as a call: EXPECTS "(", FSX04), a blank line, `;` and ENDROUTINE or ENDIF at once (nothing / MISPLACED STATEMENT "ENDIF", FSX07). Open, probes with the real results kept: a line that starts with IF (FSZ04 `IF a = 1 THEN 1 =: a ENDIF`: MISPLACED STATEMENT "ENDIF" and no warning; FSX05 `IF a = 1 THEN 1 =: a` then ENDIF on the next line: the warning, then ILLEGAL SYNTAX "ENDIF"; FSY06 `IF a = 1 THEN` alone: MISPLACED STATEMENT "THEN" and ILLEGAL SYNTAX "ENDIF" later) and with FOR (FSX06: no message for the FOR line, then EXPECTS "ENDDO" ILLEGAL SYNTAX "ENDFOR" and ILLEGAL SYNTAX "ENDFOR" at the ENDFOR). Ours gives only the first message for these four. Re-checked 2026-10-19: still open; FSX05, FSX06, FSY06, FSZ04 and FSW01 to FSW12 all differ from the real messages (FSW06 real 3 messages, ours 0; FSW12 real 2, ours 5). Twelve more probes FSW01-FSW12 are kept with their real results (docs/measurements/planc100-f-start-2026-10-18.md, last section); the rows give no one rule, so the IF and FOR cases stay unbuilt. The code that decides it in the real compiler is read only in part (the warning at ram:5be2, not its line number or the statement end).
 
 ## K2-1 - `$` goes on with a run of operator characters in the real compiler; not built
 
@@ -300,7 +306,7 @@ the `$`. It is not built because a macro body is recorded here from tokens: `"p1
 line that starts with `$ENDMACRO` would join into one run, and the command would be lost (unit
 test `macro.text_is_joined`, probe MAC20). The real compiler records a macro body in a mode of its
 own (flag `08008F6C`; there a `"` is a token of its own, `08000E4D`). Open until the macro
-mechanism is ported (plan phase K); `LEX77` is named in `tests/oracle/TEXT-OPEN`.
+mechanism is ported (plan phase K); `LEX77` is named in `tests/oracle/TEXT-OPEN`. Re-checked 2026-10-19: still open (the gate passes with LEX77 held open).
 
 ## K2-2 - What follows a dot after a number (`7B. =: a`) - closed 2026-10-18
 
@@ -661,6 +667,7 @@ no trap came back when each was alone), and the same programs with the range fro
 (`docs/measurements/set-from-one-2026-10-19.md`). Built: `set_shape` lets a range from 1 through,
 and `NOT` of a one-word set of numbers is `W INV` alone (before: refused). SL01-SL07, SL09-SL12,
 SM01 and SM07 are the real object and domain byte for byte.
+**Re-checked 2026-10-19: still open.** `bytes_nd500` passes with SL08 and SM08 held on `tests/bytes/OPEN`; the messages of SL08 match, only the frame bytes differ.
 **Open:** `NOT d =: f` for an 8-byte set (SL08, and SM08 with the range from 0): the real
 frame has 8 bytes more before the temporaries (`b.0x1C`, ours `b.0x14`), so the later offsets differ;
 the cause is not looked into (`tests/bytes/OPEN`). The same on PLANC-100 F is not built: sets
@@ -681,6 +688,7 @@ built and equal: the five infix words `insert append remove convert force` first
 round a data-element (INVALID ARRAY ...), INISTACK after a statement (MISPLACED STATEMENT), the name
 `BIT_POSITI` cut to ten letters in the store message, the G-only warning ILLEGAL DATA TYPE "*ELSTR"
 (STD07, STD11, STP01-STP10).
+**Re-checked 2026-10-19: all still open.** Every probe named below differs from its `.diag` (STD06, STI03, STI07, STI11, STI13, STJ16, STL01-STL03, STL05, STL09, STL11, STL19, STL24, STL27, STL28, STL32, STM02, STM04-STM07, STM09). Example: STL24 real ILLEGAL DATA TYPE "DISPOSE", ours a back end refusal; STI03 real 5 messages, ours 2.
 **Open, probes kept with the real results, not in the MANIFEST:** why these words (the flag of the
 real entry is not read); the four-message cascade of `INISTACK` followed by `=:`, a number or the end
 of the line (STI03, STI07, STJ16, STM02, STM06) and of `INISTACK (n + 1)`, `INISTACK (stack, n)`,
@@ -765,6 +773,8 @@ no command and a name that fits several (`INVALID COMMAND`, `AMBIGUOUS COMMAND`)
 message of a `$IF` whose test has no value (it was the wrong one, and it was lost with the
 skipped branch), and the character after a double quote in a macro body (only `)` is taken,
 the four others are refused).
+
+**Re-checked 2026-10-19:** CMD41 (real: no message, ours an error of its own), CMD44 (real: one message, ours also the `$IF` error) and OPT3 (real INVALID COMMAND, ours a longer text of its own) still differ.
 
 **Still open in the front end, nothing changed:**
 - `directives.inc`, `skip_branch_text`: a malformed token in text a `$IF` skips still
@@ -863,6 +873,8 @@ in it, `LEN-4(r2)` assembles too.
 `.globl NAME` at the start of the module - a statement of fact about the name that the text did
 not make before. For names that assembled before, the object is byte for byte the same with and
 without the line; CHATVT now assembles.
+
+**Re-checked 2026-10-19: still open.** The two lines above, run through the installed `/usr/local/bin/nd500-as` (dated 14 Oct, the old build), end with a segmentation fault (exit 139).
 
 **What stays open:** the fault is in the assembler (the pcc-nd500 repository), not found and not
 fixed. Why a capital `L` matters was not looked up (`l` is a register of the machine). Whoever
