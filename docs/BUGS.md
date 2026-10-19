@@ -135,12 +135,43 @@ is worked out like an INTEGER element (index in W, value in F). Not measured: an
 inside a record, an array pointer to REAL, a part of a REAL array (lo:hi), `REAL ARRAY` through
 a STANDARD routine (all refused by the old checks).
 
-**Measured, not built (REAL8, probe `RD01`, real `.diag` and `.out` kept, in no list):** REAL8
-has a register file of its own, D1 to D4, besides W and F. The real compiler writes
-`W DCONV n,D1`, `D1 =: d`, `D2 + D1`, `D1 * mem`, `D COMP2`, `D WCONV D1,W2`, `F DCONV F1,D2`,
-and `OUTPUT` of a REAL8 first converts it, `D FCONR D2,F3`, then calls `#UTRE` with the F value.
-Building it needs a fourth register class (entries, stamps, SAVRG, the lengths of the D forms
-in `jumps.c`). Not started; REAL8 and `REAL PRECISION` stay refused by name.
+**Built 2026-10-19 (fourth slice, REAL8 and `REAL PRECISION`; probes `R8A01` to `R8A03`, `R8L01` to
+`R8L04`, `R8L07` to `R8L13`, `R8P01` to `R8P05`, `R8X01` to `R8X05` (the REAL probes with REAL8 in
+place of REAL), `RD01`, `RD50`, `RD52`, `RD62`, `RD63`, `RD64`, `RD70`, `RD71`, `RL15`, `RL19`,
+`RL21`, `RL27`: all in `tests/bytes/MATCH` byte for byte and in the real domain list; 14 also in
+`e2e_nd500`; `T1601`, `T1702`, `T1704` and `T1708` print what the real build prints; the whole
+measurement is `docs/measurements/real8-2026-10-19.md`):** REAL8 is a value of class `IR_REAL_D`
+(8 bytes, data type D). **D1 to D4 are the SAME four entries of the register memory as F1 to
+F4** (entries 8 to 11: one stamp and one use flag for `Dn` and `Fn`; the F register that
+`D FCONR` writes is the next one by the stamps the D registers made). Built: REAL8 data-elements,
+arrays, locals, parameters (an 8-byte slot, four-aligned), in-value and out-value in D1,
+`+ - * /`, negation, `ABS`, the six relations, `**` with an INTEGER, `++`, `--`, `n CONVERT REAL8`
+(`BY/H/W DCONV`), `d CONVERT INTEGER` (`D BYCONV/HCONV/WCONV`), `r CONVERT REAL8` (`F DCONV`),
+`d CONVERT REAL` (`D FCONR`), OUTPUT (`D FCONR d,Fn` and then `#UTRE`, the same call as for a
+REAL: only 24 bits reach the library, real-compiler-faults 1.37), INPUT (`F DCONV R.44B:S,D1`),
+start values (the two words of the double, `RL21`, `RL27`), REAL8 literals (`RL15`, `RL19`,
+`RD64`: a whole number from -32767 to 32767 is an integer operand, `D STZ` for 0, anything else
+the 8-byte constant `CC` and eight bytes), a REAL beside a REAL8 (the REAL is converted with
+`F DCONV` into the next D register, a literal is the REAL8 constant, `RD62`, `RD71`; a REAL
+data-element stored into a REAL8 is `F DCONV r,d` and back `D FCONR d,r`), named REAL constants
+(`CONSTANT pi = 3.14159`, `RD70`, `RD71`), `REAL PRECISION (n)` with a constant n (7 or less
+a REAL, 8 or more a REAL8, `RD50`, `RD52`). `:=:` into a REAL8 is `ILLEGAL DATA TYPE` at the
+target (`R8X06` to `R8X09`, `RD61`, now also our message). **The 8-byte constant:** `nd500-as`
+writes it only from decimal text through the host double (`d move $3.14159,y` gives low word `B8`,
+the real compiler `B9`), so an instruction with such a constant is written as `.byte` lines with a
+`.long` for each symbol (`raw_d8_line` in `src/be-nd500/emit.c`, the way `raw_jump` writes a far
+jump); the opcodes and the operand bytes are those of `nd500-as` for the same instruction,
+the constant is `CC` and the eight bytes of the real compiler's own double (`src/fe/realnum.c`,
+as for the REAL literal). Other forms of operand than the ones listed there stop the compile
+by name. **Still refused by name:**
+- `$REAL-PRECISION n` (measured: `RD53`, `RD54`, `RD55`, `RD56`; the threshold is 7 and 8 as for
+  `REAL PRECISION`; a plain `REAL` is then 8 bytes and computed in D, and `OUTPUT` of it calls
+  another library routine with an 8-byte parameter that is not identified: `RD56`), and
+  `REAL PRECISION (v)` with a variable (the real compiler answers with a cascade of messages, `RD51`);
+- a REAL beside a REAL8 as an argument, an in-value, the value of RETURN or the store of an
+  expression or an element (not measured; only the store between two data-elements, a literal and
+  a named constant are);
+- the host back end (`planc: not compiled yet: REAL8 on the host back end`, BUGS.md B4) and the ND-100.
 
 **Built 2026-10-19 (second slice, `**`, `++`, `--`, `:=:`, INPUT; probes `RX01` to `RX09`):**
 `REAL ** INTEGER` is `Fn AXI Fm,exponent` (RX01, byte for byte, also in `e2e_nd500`); a REAL
@@ -182,22 +213,13 @@ float word (`F MOVE +10030000000B`); the minus of a literal flips the sign of th
 the double ROUNDED to nearest, ties to even, always the 4-byte word (`REAL : h := 3.14159` is
 `0x40A487E8`, the same literal in a statement `0x40A487E7`). `T1707` passes (`tests/tutorial/OPEN`
 no longer lists it). Faults of the real compiler found on the way are in
-`docs/real-compiler-faults.md` 1.31 to 1.33. **Still refused by name:** REAL8 and `REAL PRECISION`
-(needs the D registers and the 8-byte constant; the real forms are measured, see below),
-arithmetic and a relation between two REAL literals (`a REAL literal` messages: the real
-compiler works `0.1 + 0.2` out itself, probe `RL28`, rule not measured), a REAL literal on the
-ND-100, a START VALUE inside a routine (the real compiler says `INITIAL VALUE ILLEGAL HERE`, `RL26`,
-our message is the same), records with REAL components, `++`/`--` as a value on a REAL, `:=:` on a REAL
-whose left value is in no register, CONVERT of a negative named constant, and the ND-100 back end; the host
-back end has REAL since 2026-10-19 (BUGS.md H21). `CONSTANT pi = 3.14159` and the REAL8 literal of `T1601` are open with REAL8.
-
-**REAL8 literals, measured (`RL15`, `RL19`, `RL21`, `RL27`; real `.diag`/`.out` kept, no golden
-object in `tests/bytes/golden`):** `D MOVE` with the whole numbers of -32767 to 32767 as integer
-operands, `D STZ` for zero, else an 8-byte constant (high word then low word of the double,
-`D MOVE 10030000000B'0B,`); the double is the full result of the text routine (not cut). The
-assembler `nd500-as` can write an 8-byte constant only from decimal text it converts itself
-through the host double (`d move $3.14159,y` gives low word `B8`, the real compiler `B9`), so
-the real bytes cannot be made through it; a REAL8 start value is the two words of the double.
+`docs/real-compiler-faults.md` 1.31 to 1.33. **Still refused by name (REAL):** arithmetic and a
+relation between two REAL literals (`a REAL literal` messages: the real compiler works `0.1 + 0.2`
+out itself, probe `RL28`, rule not measured), a REAL literal on the ND-100, a START VALUE inside a
+routine (the real compiler says `INITIAL VALUE ILLEGAL HERE`, `RL26`, our message is the same),
+records with REAL components, `++`/`--` as a value on a REAL, `:=:` on a REAL whose left value is in
+no register, CONVERT of a negative named constant, and the ND-100 back end; the host back end has
+REAL since 2026-10-19 (BUGS.md H21). `CONSTANT pi = 3.14159` is built with REAL8 (above).
 
 **Cause found 2026-10-19: the nd500x CPU emulation, not the compiler.** The compiler's
 text-to-number routine multiplies a D value by the 6-bit constants `$10` and `$1` (`D MUL2
@@ -2190,11 +2212,13 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
 
 **Open, each refused or stopped by name (none prints a guessed value):**
 
-1. **REAL8 and `REAL PRECISION`** (`ch16/T1601`, `ch17/T1702`, `T1704`, `T1708`): the front end refuses
-   them (BUGS.md B3). The routines for the 64-bit double are in `planc_real.c` and are tested on
-   nd500x rows; what is missing is the compiler side (the D registers, the 8-byte constant). The
-   manual (7.2.6, 15.2) is enough for the arithmetic and `D WCONV`, but `D FCONV`/`FCONR` and the
-   REAL8 `OUTPUT` (`D FCONR D2,F3` first, so the D format of `#UTRE` sees a REAL) are the next step.
+1. **REAL8 and `REAL PRECISION`** (`ch16/T1601`, `ch17/T1702`, `T1704`, `T1708`): the ND-500 back end
+   builds them since the fourth slice of BUGS.md B3 (2026-10-19); the driver refuses them for the host
+   by name (`REAL8 on the host back end`). The routines for the 64-bit double are in `planc_real.c` and
+   are tested on nd500x rows; what is missing is the C emitter's use of them: the D registers have no
+   host counterpart yet, `F DCONV` and `D FCONR` need the host routines (`planc_fx_to_float` follows the
+   manual; nd500x rounds one bit low, item 5), and the REAL8 `OUTPUT` is `D FCONR d,F` first, so the D
+   format of `#UTRE` sees a REAL (real-compiler-faults 1.37).
 2. **`r ** n` on a REAL** (`RX01`, the REAL part of `T1704`): the manual (12.1) says what `F AXI`
    gives, not how it multiplies; repeated multiplication and squaring differ in the last bit. The
    microcode was not read. nd500x would give a value, but that is the emulator's, not the machine's.
