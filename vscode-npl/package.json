@@ -2,7 +2,7 @@
   "name": "nd-lang",
   "displayName": "ND Languages",
   "description": "ND languages (NPL, MAC, PLANC): NPL (NORD PL) language support with errors in the Problems panel, outline, go to definition, hover and completion from the npl compiler (npl --lsp); live MAC text and address listing beside your code; hover help written from the manuals; debugging in nd100x.",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "publisher": "retrocorelabs",
   "repository": {
     "type": "git",

@@ -415,12 +415,36 @@ static void test_options_and_records(void)
     npl_result_free(&c);
 }
 
+/* A number of more than 16 bits: the MAC text and the console text are those of the real compiler (it says nothing; probes
+ * OV01..OV04 and NW01..NW04), and one warning record NPL026 per such number is there for the editor. */
+static void test_wide_number(void)
+{
+    static const char wide[] = "SUBR S\nS: A:=123442342323442\nA:=177777\nA:=200000\nEXIT\nRBUS\n";
+    npl_result r;
+    memset(&r, 0, sizeof r);
+    (void)npl_compile(wide, sizeof wide - 1, &r);
+    CHECK(r.errors == 0, "a wide number gave %d errors", r.errors);
+    CHECK(strstr(r.mac, "LDA          (123442") != NULL, "the low 16 bits of the wide number are not kept");
+    CHECK(strstr(r.mac, "COPY      DA") != NULL, "200000 is not COPY DA");
+    CHECK(strstr(r.diag, "NPL026") == NULL && strstr(r.diag, "0 ERRORS DETECTED") != NULL,
+          "the classic console text is not that of the real compiler");
+    CHECK(r.ndiags == 2, "expected 2 warning records (123442342323442 and 200000), got %zu", r.ndiags);
+    if (r.ndiags == 2)
+    {
+        CHECK(!strcmp(r.diags[0].code, "NPL026") && r.diags[0].severity == NPL_DIAG_WARNING &&
+                  r.diags[0].line == 2 && r.diags[0].col == 7,
+              "record 0: %s line %d col %d", r.diags[0].code, r.diags[0].line, r.diags[0].col);
+    }
+    npl_result_free(&r);
+}
+
 int main(void)
 {
     test_empty();
     test_deterministic();
     test_error_table();
     test_options_and_records();
+    test_wide_number();
     test_grammar();
     test_tokens_and_names();
     test_probes();

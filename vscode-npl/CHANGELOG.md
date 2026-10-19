@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.3
+
+- A number of more than 16 bits gets a warning in the editor (NPL026): only its low 16 bits are kept, and the real compiler says nothing about it. The warning is
+  not in the console text, the listing or the MAC text, so those stay equal to the real compiler.
+
+
 ## 0.4.2
 
 - Quick fixes in the light bulb menu (Ctrl+.) for two errors: NPL002 declare the unknown name as INTEGER in its routine, NPL010 remove an ELSE, FI or OD that closes

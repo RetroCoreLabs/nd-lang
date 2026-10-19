@@ -255,6 +255,31 @@ exports.run = async function run() {
         }
     }
 
+    // 14. a number of more than 16 bits: a warning (not an error) in the Problems list, on the number, and the MAC text is that of the real compiler
+    {
+        await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+        const wideFile = path.join(dir, 'wide.npl');
+        fs.writeFileSync(wideFile, 'SUBR S\nS: A:=123442342323442\nEXIT\nRBUS\n');
+        const wdoc = await vscode.workspace.openTextDocument(wideFile);
+        await vscode.window.showTextDocument(wdoc, vscode.ViewColumn.One);
+        const wd = await until(() => {
+            const all = vscode.languages.getDiagnostics(wdoc.uri);
+            return all.length > 0 ? all : undefined;
+        }, 15000);
+        const w0 = wd && wd[0];
+        const wcode = w0 ? String(w0.code && w0.code.value !== undefined ? w0.code.value : w0.code) : '';
+        check(wd !== undefined && wd.length === 1 && wcode === 'NPL026', 'the wide number gives one problem, code NPL026: ' + JSON.stringify((wd || []).map((d) => d.code && d.code.value !== undefined ? d.code.value : d.code)));
+        check(w0 !== undefined && w0.severity === vscode.DiagnosticSeverity.Warning, 'it is a warning, not an error (severity ' + (w0 && w0.severity) + ')');
+        check(w0 !== undefined && wdoc.getText(w0.range).startsWith('123442342323442'), 'the warning is on the number: ' + JSON.stringify(w0 && wdoc.getText(w0.range)));
+        await vscode.commands.executeCommand('npl.showMac');
+        const wmac = await until(() => {
+            const d = vscode.workspace.textDocuments.find((x) => x.uri.scheme === 'npl-mac' && /LDA\s+\(123442/.test(x.getText()));
+            return d ? d.getText() : undefined;
+        }, 15000);
+        const macTabs = vscode.workspace.textDocuments.filter((x) => x.uri.scheme === 'npl-mac').map((x) => x.getText().slice(0, 150));
+        check(wmac !== undefined && !/NPL026|warning/i.test(wmac), 'the MAC text keeps the low 16 bits (LDA (123442) and has no warning text; tabs: ' + JSON.stringify(macTabs) + ')');
+    }
+
     console.log(checks + ' checks, ' + failed + ' failed');
     if (failed > 0) throw new Error(failed + ' checks failed');
 };

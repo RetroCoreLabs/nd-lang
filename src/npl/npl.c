@@ -187,6 +187,7 @@ typedef struct
         ev; /* TK_MACBLK: what the compiler said about its lines, pairs (kind, source line): 1 TOO LONG INPUT LINE, 2 BUFFER FULL */
     int nev;  /* the number of ints in ev */
     int cost; /* TK_NUM: the bytes the number takes in the statement buffer (digits and one more) */
+    int wide; /* TK_NUM: the number does not fit 16 bits; val holds the low 16 bits (the editor warning NPL026) */
     int closed; /* TK_QUOTE: the closing quote was found on the line */
     int lost; /* TK_CMD: read inside a declaration that had not ended (@ICR): it has no effect (Y623 Y628 Y631) */
     size_t
@@ -1128,8 +1129,12 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                     for (; p < q; p++)
                     {
                         v = v * (dec ? 10u : 8u) + (unsigned long)(ln[p] - '0');
+                        if (v > 0xFFFFu)
+                        {
+                            k->wide = 1; /* stays set: v may wrap round after a hundred digits */
+                        }
                     }
-                    k->val = (long)(v & 0xFFFFu); /* the real compiler keeps 16 bits of a number: 200000 is 0, A:=200000 is COPY DA (measured: BG03, BG04) */
+                    k->val =(long)(v & 0xFFFFu); /* the real compiler keeps 16 bits of a number: 200000 is 0, A:=200000 is COPY DA (measured: BG03, BG04) */
                 }
                 continue;
             }
@@ -2029,6 +2034,11 @@ static const struct
  * (measured: probes MW08, MW11-MW20); a warning, not counted in ERRORS DETECTED. */
 #define CODE_ENTRY    "NPL025"
 #define CLASSIC_ENTRY "WARNING: SUBROUTINE ENTRYPOINT CHANGED TO"
+/* A number of more than 16 bits. The real compiler keeps the low 16 bits and says nothing (measured: NW01, NW03, NW04 and the
+ * OV probes), so this is NOT a message of the real compiler: it goes to the editor only (npl_diag records, --lsp, json),
+ * never to the console text, the listing or the MAC text, and it does not count as an error. */
+#define CODE_WIDE  "NPL026"
+#define PLAIN_WIDE "the number does not fit in 16 bits: only its low 16 bits are kept (the real compiler says nothing)"
 #define PLAIN_ENTRY                                                                                \
     "the SUBR name is also a MAC word: the entry point gets a comma in front and is cut to five "  \
     "characters"
@@ -2046,8 +2056,8 @@ static void classic_text(int code, char *out, size_t n)
 /* The table for a tool (npl --list-errors, the editor extension, the documentation): entry i, 0 <= i < npl_error_count(). */
 size_t npl_error_count(void)
 {
-    return (size_t)E_COUNT + 3;
-} /* the table, TOO LONG INPUT LINE, END OF FILE, the entry warning */
+    return (size_t)E_COUNT + 4;
+} /* the table, TOO LONG INPUT LINE, END OF FILE, the entry warning, the 16-bit number warning */
 void npl_error_info_at(size_t i, npl_error_info *out)
 {
     memset(out, 0, sizeof *out);
@@ -2082,6 +2092,12 @@ void npl_error_info_at(size_t i, npl_error_info *out)
         out->code = CODE_ENTRY;
         snprintf(out->classic, sizeof out->classic, "%s", CLASSIC_ENTRY);
         out->plain = PLAIN_ENTRY;
+    }
+    else if (i == (size_t)E_BUFFER_FULL + 4)
+    {
+        out->code = CODE_WIDE;
+        snprintf(out->classic, sizeof out->classic, "%s", "(none: the real compiler says nothing)");
+        out->plain = PLAIN_WIDE;
     }
 }
 
@@ -2509,6 +2525,30 @@ static void console_entry(C *c, const char *name, const Tok *at)
         buf_str(&c->diag, ln);
     }
     c->console_dirty = 1;
+}
+
+/* NPL026 for every number token of more than 16 bits: a record for the editor only, no console text, no listing line. */
+static void warn_wide_numbers(C *c)
+{
+    for (int i = 0; i < c->ts.n; i++)
+    {
+        const Tok *t = &c->ts.t[i];
+        npl_diag d;
+        if (t->type != TK_NUM || !t->wide)
+        {
+            continue;
+        }
+        memset(&d, 0, sizeof d);
+        d.severity = NPL_DIAG_WARNING;
+        snprintf(d.code, sizeof d.code, "%s", CODE_WIDE);
+        snprintf(d.message, sizeof d.message, "%s", PLAIN_WIDE);
+        snprintf(d.classic, sizeof d.classic, "%s", "(none)");
+        snprintf(d.routine, sizeof d.routine, "%s", c->subr);
+        d.line = d.end_line = t->line;
+        d.col = t->col + 1;
+        d.end_col = t->ecol < 0 ? 0 : t->ecol + 1;
+        diag_add(c, &d);
+    }
 }
 
 static void console_end(C *c)

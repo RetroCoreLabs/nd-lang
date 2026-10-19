@@ -4022,6 +4022,7 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
         out_line(&c, "%");
         buf_str(&c.mac, "\f");
     }
+    warn_wide_numbers(&c);
     console_end(&c);
     result_text(&c.mac, out, &out->mac, &out->mac_len);
     result_text(&c.diag, out, &out->diag, &out->diag_len);
