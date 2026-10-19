@@ -98,7 +98,7 @@ package, `nd100x` does not. The chain compile, assemble was run with the real pr
 - Gate: a probe `.npl` goes from source to a running `nd100x` with the three commands from the editor (the owner looks; nothing drives his
   editor). The commands were not run inside a VS Code here. On Windows `nd100x` has no debugger yet (phase 4c, phase 9 facts).
 
-### What `vscode-nd100-dev` already has (read 2026-10-15, `RetroCoreLabs/vscode-nd100-dev`, 7 commits, last 2026-09-08)
+### What `vscode-nd-dev` already has (read 2026-10-15, `RetroCoreLabs/vscode-nd-dev`, 7 commits, last 2026-09-08)
 
 The owner's ND-100 extension (`nd100-dev` 0.0.4, folder `extension/`, language `ndasm` = `nd100-as` assembly) is the pattern to
 copy or to extend:
@@ -192,7 +192,7 @@ real object shows it: argument-instruction forward references, `,B`/`,X` address
 Facts this rests on (read 2026-10-15):
 
 - Naming standard `NAMING.md` ("Editor / tool plugin: host first, lowercase": `vscode-nd100-dev`, `ghidra-nd100`, `rz-nd100`). The org
-  has `vscode-nd100-dev` (PUBLIC), `vscode-nd100-assembly` (PUBLIC, the older name; the extension's `package.json` still says publisher
+  has `vscode-nd-dev` (PUBLIC; it was `vscode-nd100-dev` when read), `vscode-nd100-assembly` (PUBLIC, the older name; the extension's `package.json` still says publisher
   `hackercorplabs` and the repository URL `HackerCorpLabs/vscode-nd100-assembly`), and `vs-extension-nd110-uc` (PUBLIC, the microcode
   editor, a name outside the standard).
 - Visibility: `nd-lang`, `nd100-pcc`, `nd100-tools`, `pcc-nd500` are PRIVATE; `nd100x`, `nd500x`, `libdap`, `libsymbols`,
@@ -218,7 +218,7 @@ repository with the same extension; it stays or is archived, the owner's call.
 
 1. **Its own repository `vscode-nd-dev`, the tools as externals only when they are built into it.** The extension is a product of many
    repositories (nd-lang, nd100-tools, nd100-pcc, pcc-nd500, nd100x, nd500x, libdap, libsymbols, nd100-definitions), so it belongs to
-   none of them. In the early phases it calls programs found on the PATH or named in settings (what `vscode-nd100-dev` does today, and
+   none of them. In the early phases it calls programs found on the PATH or named in settings (what `vscode-nd-dev` does today, and
    what the owner wants as the override anyway). Later phases add submodules and build steps for the tools it embeds. Release: a `.vsix`
    on the GitHub release of this one repository, built by its workflow (`release-vsix.yml` exists). Cost: versions of the tools and the
    extension are kept in step by the submodule pins; a private tool repository is pinned but not fetchable by the public until it is
@@ -233,7 +233,7 @@ repository with the same extension; it stays or is archived, the owner's call.
 ### Tools inside the extension, in three steps (the last is WebAssembly)
 
 - **Step 1, PATH and settings (phases 3 to 4c).** Every tool is a setting with a PATH default (`nd-dev.tools.npl`, `.mac`, `.plancc`,
-  `.ndlink`, `.nd100as`, `.nd100ld`, `.pcc`, `.nd100x`, `.nd500x`); the settings panel of `vscode-nd100-dev` shows them. This stays for
+  `.ndlink`, `.nd100as`, `.nd100ld`, `.pcc`, `.nd100x`, `.nd500x`); the settings panel of `vscode-nd-dev` shows them. This stays for
   good as the override and the upgrade path, whatever the later steps bring.
 - **Step 2, native binaries in the package.** One `.vsix` per platform (`vsce package --target win32-x64 | linux-x64 | darwin-arm64`)
   with the tools under `bin/<platform>/`; a setting left empty means the bundled one. The emulators are the exception on Windows (no
@@ -289,4 +289,4 @@ GOSW claims were measured in `nd100x` under the debugger (not part of the automa
 - D1 (answered 2026-10-18): way (a), one map file read by the emulators (phase 4c).
 - D2 (answered 2026-10-15): another session is building PLANC; this track does not touch `lint.c` or `emit.c`. The Windows server
   binary is built with a plain `gcc` line (like `src/mac`) until the PLANC track makes `build.bat test` pass.
-- D3 (answered 2026-10-15): ONE extension, `vscode-nd100-dev` extended; the name, the home repository and the WebAssembly order are in phase 9 (name and home asked; WebAssembly is the last step, owner).
+- D3 (answered 2026-10-15): ONE extension, `vscode-nd-dev` extended; the name, the home repository and the WebAssembly order are in phase 9 (name and home asked; WebAssembly is the last step, owner).
