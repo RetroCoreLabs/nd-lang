@@ -538,8 +538,18 @@ static void add_to_place(struct area *a, uint32_t off, unsigned nbytes, uint32_t
     put_be(a->bytes + off, nbytes, now + symbol_value);
 }
 
-static int refer_to(ndl_linker *l, const uint8_t *name, unsigned len, struct area *a,
-                    uint32_t off, unsigned nbytes, uint32_t addend, int data_ref);
+/* A place that refers to a symbol: `nbytes` bytes at `off` in area `a`, with the numeric value
+ * of the reference in `addend`. */
+struct place
+{
+    struct area *a;
+    uint32_t off;
+    unsigned nbytes;
+    uint32_t addend;
+};
+
+static int refer_to(ndl_linker *l, const uint8_t *name, unsigned len, const struct place *pl,
+                    int data_ref);
 
 /* DEF and DDF: enter the symbol with its value and fill in the references that waited. */
 static int define_symbol(ndl_linker *l, const nrf_group *g, int is_data, uint32_t value)
@@ -630,12 +640,17 @@ static int reference_symbol(ndl_linker *l, size_t at, const nrf_group *g, int da
     uint32_t *bp = current_pointer(l);
     struct area *a;
     uint32_t off;
+    struct place pl;
 
     if (locate(l, at, *bp, nbytes, &a, &off) != 0)
     {
         return -1;
     }
-    if (refer_to(l, g->sym, g->sl, a, off, nbytes, (uint32_t)g->value, data_ref) != 0)
+    pl.a = a;
+    pl.off = off;
+    pl.nbytes = nbytes;
+    pl.addend = (uint32_t)g->value;
+    if (refer_to(l, g->sym, g->sl, &pl, data_ref) != 0)
     {
         return -1;
     }
@@ -645,12 +660,146 @@ static int reference_symbol(ndl_linker *l, size_t at, const nrf_group *g, int da
 }
 
 /*
+ * MIS ADD, SUB, MUL, DIV for a reference to the DEFINED symbol `s`: the four bytes of the
+ * place are replaced, see the rule below. Returns 0, or -1 with the reason in l->err.
+ */
+static int apply_mis_op(ndl_linker *l, const struct place *pl, const struct symbol *s, int mis_op)
+{
+    struct area *a = pl->a;
+    uint32_t off = pl->off;
+    unsigned nbytes = pl->nbytes;
+
+    /*
+     * MIS ADD, SUB, MUL, DIV
+     *
+     * Rule: the MIS group sets an operation that waits for the next REF, LRF or DRF,
+     *   whatever groups come in between (a LDI, a free mode, another MIS: the later
+     *   MIS replaces the earlier). That reference, if its symbol is DEFINED, does not
+     *   store the symbol value: it replaces the four bytes at BP with (the four bytes
+     *   at BP) op (the symbol value), as signed 32-bit numbers, wrapping; DIV
+     *   truncates toward zero. BP moves four bytes as a REF moves it. The operation is
+     *   used up by that one reference. If the symbol is NOT defined the operation is
+     *   dropped: the reference is an ordinary one (its numeric value is stored and
+     *   the place waits).
+     * Evidence: N1A, N1S, N1M, N1D (AA = 08000005, place 00000010: 08000015, F800000B,
+     *   80000050, 0), N1H and N1I (place FFFFFFF0, symbol 3: DIV gives FFFFFFFB, MUL
+     *   FFFFFFD0), N1Z (a LDI between MIS and REF: still applied), N1Q (MIS ADD then
+     *   MIS SUB: SUB), N1Y (the next REF is plain), N1U to N1X (undefined BB, defined
+     *   later: 0800000B for all four, the 10H gone), N1F (not in free mode, BP = PP),
+     *   tests/ndlink/order, whole domains from ND Linker B01.
+     * Not measured: a reference with a numeric field (NL 1 to 3; N1N gave a value
+     *   that is not explained), whether the operation lives on into the next module,
+     *   and an operation on a reference whose place lies in the other area.
+     */
+    int32_t loc =
+        (int32_t)(((uint32_t)a->bytes[off] << 24) | ((uint32_t)a->bytes[off + 1] << 16) |
+                  ((uint32_t)a->bytes[off + 2] << 8) | (uint32_t)a->bytes[off + 3]);
+    int32_t v = (int32_t)s->value;
+    int64_t r = 0;
+    if (nbytes != 4)
+    {
+        return fail(l, "MIS ADD/SUB/MUL/DIV before a reference with a numeric field of "
+                       "1 to 3 bytes; not measured on the real linker (BUGS.md, ndlink N1)");
+    }
+    switch (mis_op)
+    {
+    case NRF_MIS_ADD:
+        r = (int64_t)loc + v;
+        break;
+    case NRF_MIS_SUB:
+        r = (int64_t)loc - v;
+        break;
+    case NRF_MIS_MUL:
+        r = (int64_t)loc * v;
+        break;
+    default:
+        if (v == 0)
+        {
+            return fail(l, "MIS DIV by a symbol whose value is 0: the real linker stops "
+                           "with '*** ND LINKER abortion ***' (BUGS.md, ndlink N1)");
+        }
+        r = (int64_t)loc / v;
+        break;
+    }
+    put_be(a->bytes + off, 4, (uint32_t)r);
+    return 0;
+}
+
+/* A reference to a symbol that is not defined yet: remember the place until it is (symbol
+ * number `i`), and enter it in the real linker's table. Returns 0, or -1 with the reason in
+ * l->err. */
+static int defer_reference(ndl_linker *l, const struct place *pl, ptrdiff_t i, int data_ref,
+                           int mis_op)
+{
+    struct area *a = pl->a;
+    uint32_t off = pl->off;
+    unsigned nbytes = pl->nbytes;
+    uint32_t addend = pl->addend;
+    struct symbol *s = &l->syms[i];
+    struct fixup *f;
+    unsigned b;
+    if (l->nfixups == l->capfixups)
+    {
+        size_t want = l->capfixups ? l->capfixups * 2 : 64;
+        struct fixup *nf = (struct fixup *)realloc(l->fixups, want * sizeof *nf);
+        if (nf == NULL)
+        {
+            return fail(l, "out of memory");
+        }
+        l->fixups = nf;
+        l->capfixups = want;
+    }
+    f = &l->fixups[l->nfixups++];
+    f->sym = (size_t)i;
+    f->area = a;
+    f->offset = off;
+    f->nbytes = nbytes;
+    f->addend = addend;
+    f->data_ref = data_ref;
+    f->open = 1;
+    s->waiting++;
+    /*
+     * A WAITING PLACE HOLDS THE NUMBER OF ITS REFERENCE
+     *
+     * Rule: the numeric value of a reference to a name that is not defined yet is
+     *   written into the place at once; the definition later adds the symbol value.
+     * Why: that is what ND Linker B01 leaves in a domain closed with the name still
+     *   undefined, and such a domain is written (ndl_close).
+     * Evidence: tests/ndlink/order/LK02.packed, program byte 5BH: FF FF FF FC where
+     *   LK02.NRF has DRF MARR with the number -4 (the address of element 0 of an
+     *   array that starts at 1); the places of references without a number are zero.
+     * Limit: for a reference out of an nd500-as object the number already stands in
+     *   the place (it was read from there), so this writes the same bytes again.
+     */
+    put_be(a->bytes + off, nbytes, addend);
+    for (b = 0; b < nbytes; b++)
+    {
+        a->pending[off + b] = 1;
+    }
+    /* The real linker's table: one entry for this place (linkinfo.c, lit_reference).
+     * A reference out of an nd500-as object does not say which kind of symbol it
+     * wants; it is entered as a reference to a program symbol (BUGS.md, N18). */
+    if (data_ref == REF_ANY)
+    {
+        s->any_kind = 1;
+    }
+    if (lit_reference_op(l->table, s->name, s->len, data_ref == 1,
+                         ((uint32_t)NDL_DEFAULT_SEGMENT << NDL_OFFSET_BITS) | off,
+                         a == &l->data, l->mod_language,
+                         mis_op != 0 ? (unsigned)(mis_op - NRF_MIS_ADD) : LIT_OPER_NORMAL) != 0)
+    {
+        return fail(l, "out of memory");
+    }
+    return 0;
+}
+
+/*
  * The `nbytes` bytes at `off` in area `a` refer to the symbol `name`: put
  * addend + symbol value there now if the symbol is defined, or remember the place until
  * it is.
  */
-static int refer_to(ndl_linker *l, const uint8_t *name, unsigned len, struct area *a,
-                    uint32_t off, unsigned nbytes, uint32_t addend, int data_ref)
+static int refer_to(ndl_linker *l, const uint8_t *name, unsigned len, const struct place *pl,
+                    int data_ref)
 {
     struct symbol *s;
     ptrdiff_t i;
@@ -682,126 +831,18 @@ static int refer_to(ndl_linker *l, const uint8_t *name, unsigned len, struct are
         }
     }
     s = &l->syms[i];
-    note_field(l, a, off, nbytes, NDL_FIELD_SYMBOL, s->name, s->len, addend);
+    note_field(l, pl->a, pl->off, pl->nbytes, NDL_FIELD_SYMBOL, s->name, s->len, pl->addend);
 
     if (s->defined && mis_op != 0)
     {
-        /*
-         * MIS ADD, SUB, MUL, DIV
-         *
-         * Rule: the MIS group sets an operation that waits for the next REF, LRF or DRF,
-         *   whatever groups come in between (a LDI, a free mode, another MIS: the later
-         *   MIS replaces the earlier). That reference, if its symbol is DEFINED, does not
-         *   store the symbol value: it replaces the four bytes at BP with (the four bytes
-         *   at BP) op (the symbol value), as signed 32-bit numbers, wrapping; DIV
-         *   truncates toward zero. BP moves four bytes as a REF moves it. The operation is
-         *   used up by that one reference. If the symbol is NOT defined the operation is
-         *   dropped: the reference is an ordinary one (its numeric value is stored and
-         *   the place waits).
-         * Evidence: N1A, N1S, N1M, N1D (AA = 08000005, place 00000010: 08000015, F800000B,
-         *   80000050, 0), N1H and N1I (place FFFFFFF0, symbol 3: DIV gives FFFFFFFB, MUL
-         *   FFFFFFD0), N1Z (a LDI between MIS and REF: still applied), N1Q (MIS ADD then
-         *   MIS SUB: SUB), N1Y (the next REF is plain), N1U to N1X (undefined BB, defined
-         *   later: 0800000B for all four, the 10H gone), N1F (not in free mode, BP = PP),
-         *   tests/ndlink/order, whole domains from ND Linker B01.
-         * Not measured: a reference with a numeric field (NL 1 to 3; N1N gave a value
-         *   that is not explained), whether the operation lives on into the next module,
-         *   and an operation on a reference whose place lies in the other area.
-         */
-        int32_t loc =
-            (int32_t)(((uint32_t)a->bytes[off] << 24) | ((uint32_t)a->bytes[off + 1] << 16) |
-                      ((uint32_t)a->bytes[off + 2] << 8) | (uint32_t)a->bytes[off + 3]);
-        int32_t v = (int32_t)s->value;
-        int64_t r = 0;
-        if (nbytes != 4)
-        {
-            return fail(l, "MIS ADD/SUB/MUL/DIV before a reference with a numeric field of "
-                           "1 to 3 bytes; not measured on the real linker (BUGS.md, ndlink N1)");
-        }
-        switch (mis_op)
-        {
-        case NRF_MIS_ADD:
-            r = (int64_t)loc + v;
-            break;
-        case NRF_MIS_SUB:
-            r = (int64_t)loc - v;
-            break;
-        case NRF_MIS_MUL:
-            r = (int64_t)loc * v;
-            break;
-        default:
-            if (v == 0)
-            {
-                return fail(l, "MIS DIV by a symbol whose value is 0: the real linker stops "
-                               "with '*** ND LINKER abortion ***' (BUGS.md, ndlink N1)");
-            }
-            r = (int64_t)loc / v;
-            break;
-        }
-        put_be(a->bytes + off, 4, (uint32_t)r);
+        return apply_mis_op(l, pl, s, mis_op);
     }
-    else if (s->defined)
+    if (s->defined)
     {
-        fill_reference(a, off, nbytes, addend, s->value);
+        fill_reference(pl->a, pl->off, pl->nbytes, pl->addend, s->value);
+        return 0;
     }
-    else
-    {
-        struct fixup *f;
-        unsigned b;
-        if (l->nfixups == l->capfixups)
-        {
-            size_t want = l->capfixups ? l->capfixups * 2 : 64;
-            struct fixup *nf = (struct fixup *)realloc(l->fixups, want * sizeof *nf);
-            if (nf == NULL)
-            {
-                return fail(l, "out of memory");
-            }
-            l->fixups = nf;
-            l->capfixups = want;
-        }
-        f = &l->fixups[l->nfixups++];
-        f->sym = (size_t)i;
-        f->area = a;
-        f->offset = off;
-        f->nbytes = nbytes;
-        f->addend = addend;
-        f->data_ref = data_ref;
-        f->open = 1;
-        s->waiting++;
-        /*
-         * A WAITING PLACE HOLDS THE NUMBER OF ITS REFERENCE
-         *
-         * Rule: the numeric value of a reference to a name that is not defined yet is
-         *   written into the place at once; the definition later adds the symbol value.
-         * Why: that is what ND Linker B01 leaves in a domain closed with the name still
-         *   undefined, and such a domain is written (ndl_close).
-         * Evidence: tests/ndlink/order/LK02.packed, program byte 5BH: FF FF FF FC where
-         *   LK02.NRF has DRF MARR with the number -4 (the address of element 0 of an
-         *   array that starts at 1); the places of references without a number are zero.
-         * Limit: for a reference out of an nd500-as object the number already stands in
-         *   the place (it was read from there), so this writes the same bytes again.
-         */
-        put_be(a->bytes + off, nbytes, addend);
-        for (b = 0; b < nbytes; b++)
-        {
-            a->pending[off + b] = 1;
-        }
-        /* The real linker's table: one entry for this place (linkinfo.c, lit_reference).
-         * A reference out of an nd500-as object does not say which kind of symbol it
-         * wants; it is entered as a reference to a program symbol (BUGS.md, N18). */
-        if (data_ref == REF_ANY)
-        {
-            s->any_kind = 1;
-        }
-        if (lit_reference_op(l->table, s->name, s->len, data_ref == 1,
-                             ((uint32_t)NDL_DEFAULT_SEGMENT << NDL_OFFSET_BITS) | off,
-                             a == &l->data, l->mod_language,
-                             mis_op != 0 ? (unsigned)(mis_op - NRF_MIS_ADD) : LIT_OPER_NORMAL) != 0)
-        {
-            return fail(l, "out of memory");
-        }
-    }
-    return 0;
+    return defer_reference(l, pl, i, data_ref, mis_op);
 }
 
 int ndl_symbol_value(const ndl_linker *l, const char *name, uint32_t *value)
@@ -2510,6 +2551,7 @@ static int aout_relocate(ndl_linker *l, const aout_file *f, int in_data, size_t 
             uint8_t name[256];
             int len;
             int data_ref;
+            struct place pl;
             if (r.symbolnum >= f->nsymbols || aout_symbol_at(f, r.symbolnum, &s) != 0)
             {
                 return fail(
@@ -2534,7 +2576,11 @@ static int aout_relocate(ndl_linker *l, const aout_file *f, int in_data, size_t 
             {
                 return fail(l, "%s: symbol name longer than 255 bytes", l->fname);
             }
-            return refer_to(l, name, (unsigned)len, a, seg_off + r.address, 4, value, data_ref);
+            pl.a = a;
+            pl.off = seg_off + r.address;
+            pl.nbytes = 4;
+            pl.addend = value;
+            return refer_to(l, name, (unsigned)len, &pl, data_ref);
         }
         switch (r.symbolnum & AOUT_N_TYPE)
         {
