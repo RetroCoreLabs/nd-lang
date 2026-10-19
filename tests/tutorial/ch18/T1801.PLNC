@@ -1,0 +1,18 @@
+MODULE monnames
+INTEGER ARRAY : stack(0:300)
+INTEGER : terminal := 1
+PROGRAM : main
+  INISTACK stack
+  MONITOR_CALL(2B, terminal, #A)             % by number
+  MONITOR_CALL('OutByte', terminal, #B)      % by the long name
+  MONITOR_CALL('OUTBT', terminal, #C)        % by the short name
+  MONITOR_CALL('outbyte', terminal, #D)      % small letters
+  MONITOR_CALL('OutByt', terminal, #E)       % the start of one name
+  MONITOR_CALL('OutByte ', terminal, #F)     % a blank at the end
+  MONITOR_CALL(2B, terminal, 15B)
+  MONITOR_CALL(2B, terminal, 12B)
+  MONITOR_CALL('Msg', 'short name of OutMessage')
+  MONITOR_CALL('Leave')
+  OUTPUT(1,'A','not reached$')
+ENDROUTINE
+ENDMODULE

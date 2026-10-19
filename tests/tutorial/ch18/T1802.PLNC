@@ -1,0 +1,13 @@
+MODULE monbadnames
+INTEGER ARRAY : stack(0:300)
+INTEGER : terminal := 1
+PROGRAM : main
+  INISTACK stack
+  MONITOR_CALL('Out', terminal, #A)          % the start of several names
+  MONITOR_CALL('NoSuchCall', terminal, #A)
+  MONITOR_CALL('OutByteX', terminal, #A)
+  MONITOR_CALL('', terminal, #A)
+  MONITOR_CALL(' OutByte', terminal, #A)
+  MONITOR_CALL('UELOGIN', terminal, #A)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,11 @@
+MODULE monoperands
+INTEGER ARRAY : stack(0:300)
+BYTES : text := 'a BYTES data-element'
+PROGRAM : main
+  INISTACK stack
+  MONITOR_CALL('OutMessage', text)
+  MONITOR_CALL(2B, 1, 15B)
+  MONITOR_CALL(2B, 1, 12B)
+  MONITOR_CALL('OutMessage', 'a text constant')
+ENDROUTINE
+ENDMODULE

@@ -141,7 +141,7 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 
 | # | Todo | Done when |
 |---|---|---|
-| G2 | Write the thin tutorial chapters: REAL, files, monitor calls, inline assembly, ND-100 differences | chapters with real-compiled programs |
+| G2 | Write the chapters still missing: files, inline assembly, ND-100 differences (chapters 17 REAL numbers and 18 monitor calls are written; their programs are open in `tests/tutorial/OPEN` and `HOST-OPEN` until REAL is built, BUGS.md B3) | chapters with real-compiled programs |
 | G6 | Publish the tutorial on GitHub Pages - **blocked on Q16** | - |
 
 ### Phase H - Editor and tools

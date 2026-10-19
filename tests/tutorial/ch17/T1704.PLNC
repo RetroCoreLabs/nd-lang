@@ -1,0 +1,22 @@
+MODULE realdigits
+INTEGER ARRAY : stack(0:300)
+REAL : r, three
+REAL8 : d, three8
+PROGRAM : main
+  INISTACK stack
+  3 CONVERT REAL =: three
+  1 CONVERT REAL / three =: r
+  3 CONVERT REAL8 =: three8
+  1 CONVERT REAL8 / three8 =: d
+  OUTPUT(1,'A','REAL   1/3: ') ; OUTPUT(1,'F22.18',r) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','REAL8  1/3: ') ; OUTPUT(1,'F22.18',d) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','REAL   1/3: ') ; OUTPUT(1,'E22.14',r) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','REAL8  1/3: ') ; OUTPUT(1,'D22.14',d) ; OUTPUT(1,'A','$')
+  r * three =: r
+  d * three8 =: d
+  OUTPUT(1,'A','REAL   *3:  ') ; OUTPUT(1,'F22.18',r) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','REAL8  *3:  ') ; OUTPUT(1,'F22.18',d) ; OUTPUT(1,'A','$')
+  three ** 2 =: r
+  OUTPUT(1,'A','3 ** 2:     ') ; OUTPUT(1,'F8.3',r) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

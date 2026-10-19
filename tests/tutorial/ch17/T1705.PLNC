@@ -1,0 +1,14 @@
+MODULE realinput
+INTEGER ARRAY : stack(0:300)
+REAL : x, two
+INTEGER : got
+PROGRAM : main
+  INISTACK stack
+  2 CONVERT REAL =: two
+  INPUT(1,'F8.2',x) =: got
+  OUTPUT(1,'A','read: ') ; OUTPUT(1,'F8.3',x)
+  OUTPUT(1,'A','  got ') ; OUTPUT(1,'I3',got) ; OUTPUT(1,'A','$')
+  x * two =: x
+  OUTPUT(1,'A','twice: ') ; OUTPUT(1,'F8.3',x) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

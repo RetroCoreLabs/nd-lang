@@ -4,3 +4,11 @@
 # pass fails the gate until its line is taken out; a program that fails and is not on this
 # list fails the gate. Every one of these the real PLANC-500 G compiles without a message.
 ch16/T1601 BUGS.md B3: REAL is not built
+ch17/T1701 BUGS.md B3: REAL is not built
+ch17/T1702 BUGS.md B3: REAL is not built
+ch17/T1703 BUGS.md B3: REAL is not built
+ch17/T1704 BUGS.md B3: REAL is not built
+ch17/T1705 BUGS.md B3: REAL is not built
+ch17/T1706 BUGS.md B3: REAL is not built
+ch17/T1707 BUGS.md B3: REAL is not built
+ch17/T1708 BUGS.md B3: REAL is not built

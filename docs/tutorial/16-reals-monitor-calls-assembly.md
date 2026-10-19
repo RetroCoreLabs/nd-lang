@@ -102,6 +102,9 @@ real literals into the wrong bits: `1.5` and `2.5` come out as the same four byt
 (`BUGS.md` B3). It is not known whether the compiler or the emulator's floating point is at
 fault.
 
+Chapter 17 goes on from here: it makes reals from whole numbers, which avoids the fault, and
+measures what arithmetic, `CONVERT` and the formats print.
+
 So that you can see what "cannot be trusted" means, this is what the first program above
 printed. **It is wrong**, and it is here only as evidence:
 
@@ -113,9 +116,10 @@ printed. **It is wrong**, and it is here only as evidence:
 The area of a circle of radius 2.5 is not 0, 7 halved is not 7, and one thousandth is not 0.
 
 What stands in the first part of this section is therefore taken from the manual and from
-what the compiler accepts, not from a run. The following are **not verified**: what any real
-operation gives, how `CONVERT` rounds, what the `F`, `E` and `D` formats print. A chapter on
-real numbers with checked examples has to wait until B3 is settled.
+what the compiler accepts, not from a run. What arithmetic, `CONVERT` and the `F`, `E` and
+`D` formats print when no literal is used is measured in chapter 17. (The `7.000` above fits
+chapter 17's `T1706`: `2.0` became 0, and a real divided by a real zero stored its own
+value. That is a match of two results, not a proof of the cause.)
 
 ## Monitor calls
 
@@ -209,12 +213,9 @@ sent with OutMessage
 ### What could not be checked
 
 The emulator answers the monitor calls itself; there is no real SINTRAN behind it. It
-answers only a handful: 0 (leave), 2 (`OutByte`), 11B (the clock, but only so that it
-returns) and 32B (`OutMessage`). Every other call - files, terminals, timing, other
-programs - **could not be run here**, and nothing is claimed about them. The compiled code
-tests for the error exit after every monitor call
-(`docs/measurements/backend-2026-10-11.md`, 1.19), so a failing call should reach an
-`ON ROUTINEERROR` handler as in chapter 11; no failing call was run to see it.
+answers only some of them. Chapter 18 measures more of them, names and parameters, and shows
+a failing call reaching an `ON ROUTINEERROR` handler. Files, reading from terminals, timing
+and other programs **could not be run here**, and nothing is claimed about them.
 
 For real work you need the SINTRAN III Monitor Calls manual for the list of calls and their
 parameters, and a real SINTRAN to try them on.
@@ -275,7 +276,8 @@ have no test lane here at all.
 ## The end of the tour
 
 That is the whole language: sixteen chapters, from `Hello, world!` to the machine's own
-instructions. Three things are worth carrying away.
+instructions. Chapters 17 (real numbers) and 18 (monitor calls) measure two of the thin
+parts of this chapter further. Three things are worth carrying away.
 
 1. **Read from left to right.** A value is worked out and flows on - into a place (`=:`),
    into a routine (the in-value), into the next operator.

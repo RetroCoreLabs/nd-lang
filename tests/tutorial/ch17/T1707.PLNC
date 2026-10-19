@@ -1,0 +1,15 @@
+MODULE realliteral
+INTEGER ARRAY : stack(0:300)
+REAL : a, b
+PROGRAM : main
+  INISTACK stack
+  1.5 =: a
+  2.5 =: b
+  OUTPUT(1,'A','a: ') ; OUTPUT(1,'F8.3',a) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','b: ') ; OUTPUT(1,'F8.3',b) ; OUTPUT(1,'A','$')
+  a + b =: a
+  OUTPUT(1,'A','a + b: ') ; OUTPUT(1,'F8.3',a) ; OUTPUT(1,'A','$')
+  4 CONVERT REAL * 0.5 =: b
+  OUTPUT(1,'A','4 * 0.5: ') ; OUTPUT(1,'F8.3',b) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

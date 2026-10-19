@@ -1,0 +1,17 @@
+MODULE monclose
+INTEGER ARRAY : stack(0:300)
+INTEGER : file := 5
+PROGRAM : main
+  INISTACK stack
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','  (error exit, code') ; OUTPUT(1,'I4',ERRCODE)
+    OUTPUT(1,'A',')$')
+  ENDON
+  OUTPUT(1,'A','Close file 5:')
+  MONITOR_CALL('CloseFile', file)
+  OUTPUT(1,'A','$back from the call$')
+  OUTPUT(1,'A','OutNumber:')
+  MONITOR_CALL('OutNumber', 1, 42)
+  OUTPUT(1,'A','$back from the call$')
+ENDROUTINE
+ENDMODULE
