@@ -15,11 +15,11 @@ and the host (C with `libplanc` on ndmonlib); the linker `ndlink`. The real comp
 are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End goal: the chat client and server
 (NDInsight, `SINTRAN/XMSG/SINTRAN-CHAT`) compiled by ours run on the host, the emulated ND-5000 and a real ND-5000.
 
-## Where it stands (measured 2026-10-19, Debug build, tree `da8e786f` plus the REAL8 work of the B3 fourth slice)
+## Where it stands (measured 2026-10-19, Debug build, tree `b47a9a36`)
 
 | Gate | Result |
 |---|---|
-| `planc_unit_tests` | 210 of 210 |
+| `planc_unit_tests` | 212 of 212 |
 | `bytes_nd500` (ND-500 object = the real one) | 580 of 586 probes; 6 open (NH01, NH02, NH04, NH06, BUGS.md PD6; SL08, SM08, BUGS.md A3) |
 | `domains_nd500` (whole `:DOM` = the real one) | 589 equal; 1 refused by name (PKA01; BUGS.md A2) |
 | `e2e_nd500` (runs on nd500x, prints what the real build prints) | 495 of 495 |
