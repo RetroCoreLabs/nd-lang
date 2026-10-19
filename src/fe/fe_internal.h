@@ -524,6 +524,7 @@ struct fe_node
     fe_sym *sym;
     fe_type *type;
     uint32_t ivalue;
+    const char *text; /* N_DIRECTIVE of a "$*" line for PLANC-500 G: the instruction (asm500.inc) */
 };
 
 /* Phases */

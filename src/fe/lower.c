@@ -7253,29 +7253,47 @@ static void lower_statement(lowerer *lw, const fe_node *n)
             }
             return;
         }
+        /* PLANC-500 G (asm500.inc): format 500, text = the instruction with %1 %2 for the
+         * data-elements (e, e2) and %L for the label (the IR label in `label`, else -1) */
         for (k = 0; k < n->nkids; k++)
         {
             const fe_node *ins = n->kids[k];
-            int size = (int)(ins->ivalue >> 8 & 0xFF);
-            ir_expr *o = ins->kids[0]->kind == N_INT ? new_const(lw, (int32_t)ins->kids[0]->ivalue)
-                                                     : lower_place(lw, ins->kids[0]);
+            ir_expr *o[2] = {NULL, NULL};
+            uint32_t j;
             ir_stmt *s;
-            if (!o)
+            for (j = 0; j < ins->nkids && j < 2; j++)
             {
-                return;
-            }
-            if (o->kind != IRX_CONST && (o->size != size || o->is_bool))
-            {
-                refuse(lw, ins->kids[0],
-                       "an operand of an inline assembly line that is not "
-                       "of the register's size (BUGS.md A1)");
-                return;
+                o[j] = lower_place(lw, ins->kids[j]);
+                if (!o[j])
+                {
+                    return;
+                }
+                if ((o[j]->kind != IRX_VAR && o[j]->kind != IRX_LOCAL) || o[j]->size != 4 ||
+                    o[j]->is_bool)
+                {
+                    refuse(lw, ins->kids[j],
+                           "an operand of an inline assembly line that is not an INTEGER "
+                           "data-element (BUGS.md A1)");
+                    return;
+                }
             }
             s = emit(lw, IRS_ASM, n);
-            s->label = (int)(ins->ivalue >> 16 & 0xFF);
-            s->format = size;
-            s->slot = ins->ivalue & 0xFF;
-            s->e = o;
+            s->format = 500;
+            s->text = ins->text;
+            s->e = o[0];
+            s->e2 = o[1];
+            s->label = -1;
+            if (ins->sym)
+            {
+                if (lw->sub_depth || lw->in_nested)
+                {
+                    refuse(lw, n,
+                           "GO inside a routine that is inside a routine, or inside FOR over "
+                           "a list");
+                    return;
+                }
+                s->label = label_of(lw, ins->sym)->label;
+            }
         }
         return;
     }

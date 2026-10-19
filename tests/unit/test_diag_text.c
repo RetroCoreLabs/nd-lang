@@ -665,12 +665,27 @@ static void t_inline_assembly_fails_the_compile(void)
                         &front, &compiled));
     CHECK(front == 0);
     CHECK(compiled == 1);
-    CHECK(compile_says(PROG_HEAD "$* W1 * n\n" PROG_TAIL, 0,
+    CHECK(compile_says(PROG_HEAD "$* W1 MOD 7\n" PROG_TAIL, 0,
                        "not compiled yet: an inline assembly instruction of a form that was "
                        "not measured",
                        &front, &compiled));
     CHECK(front == 0);
     CHECK(compiled == 0);
+    /* PLANC-500 G (src/fe/asm500.inc; tests/oracle/pre ASM6 to ASM64): the measured forms
+     * compile, the three messages are the real ones */
+    CHECK(!compile_says(PROG_HEAD "$* W1 := n; W1 * 3; W SHA W1,2; W1 =: m\n" PROG_TAIL, 0,
+                        "not compiled yet", &front, &compiled));
+    CHECK(front == 0);
+    CHECK(compiled == 1);
+    CHECK(compile_says(PROG_HEAD "$* W1 := nosuch\n" PROG_TAIL, 0, "ILLEGAL REFERENCE(S)", &front,
+                       &compiled));
+    CHECK(front == 1);
+    CHECK(compile_says(PROG_HEAD "$* W1 := n+1\n" PROG_TAIL, 0,
+                       "OPERATION   UPON WRONG DATA TYPE", &front, &compiled));
+    CHECK(front == 1);
+    CHECK(compile_says(PROG_HEAD "$* W COMP2 n,m; IF = GO 10B\n" PROG_TAIL, 0,
+                       "ILLEGAL GO DESTINATION", &front, &compiled));
+    CHECK(front == 1);
     /* PLANC-100 F (src/fe/asm100.inc; tests/oracle100 IA.. to JB..): the measured forms
      * compile, a form that was not measured fails the compile by name, a mistake is the
      * real message on the line */

@@ -716,11 +716,11 @@ typedef enum
     IRS_INPUT_TEXT,  /* e = the device, format, e2 = the BYTES the text is read into, as
                         for IRS_OUTPUT_TEXT (#INBY; IN01 line 14, IN02 line 10)        */
     IRS_ASM,         /* one instruction of an inline assembly line ($*, BUGS.md A1):
-                        label = the register number (1 to 4), format = its size (4 W,
-                        2 H, 1 BY), slot = the operation (0 :=, 1 =:, 2 +, 3 -), e = the
-                        operand: IRX_CONST, or a place of the register's size. Written
-                        as it stands; what the registers hold is unknown behind it.
-                        ND-500 only (tests/oracle/pre ASM1, ASM3).
+                        PLANC-500 G (format 500, src/fe/asm500.inc): text = the
+                        instruction, "%1" and "%2" the data-elements e and e2 (INTEGER
+                        words), "%L" the label `label` (an IR label, else -1). Written as
+                        it stands; what the registers hold is unknown behind it, and a
+                        label it jumps to is told so (tests/oracle/pre ASM1 to ASM64).
                         PLANC-100 F (docs/measurements/inline-asm100-2026-10-18.md):
                         format 100 = a finished instruction word, label = the word, no
                         operand; format 101 = a memory reference whose operand is a PLANC
@@ -809,6 +809,7 @@ struct ir_stmt
     const int *table;    /* IRS_CASE: see there */
     int ntable;
     ir_stmt *chain_end; /* IRS_CASE: see there */
+    const char *text;   /* IRS_ASM with format 500: the instruction (see there) */
     uint8_t keep_temps; /* 1: this statement belongs to the SAME source statement as
                                    the one in front of it as far as the temporaries of the
                                    frame go - the pool of temporaries is not emptied at its

@@ -144,6 +144,12 @@ static const planc_message table[] = {
      "A line of inline assembly has a character or a digit the assembler does not take."},
     {PLANC_D_ILL_INSTRUCTION, "PLANC060", "ILL. INSTRUCTION/EXPRESSION",
      "A line of inline assembly has an operand that does not fit the instruction."},
+    {PLANC_D_ILLEGAL_REFERENCE, "PLANC061", "ILLEGAL REFERENCE(S)",
+     "A line of inline assembly (ND-500) names something that is not declared."},
+    {PLANC_D_OPERATION_WRONG_TYPE, "PLANC062", "OPERATION   UPON WRONG DATA TYPE",
+     "A line of inline assembly (ND-500) adds a number to a data-element or takes one away."},
+    {PLANC_D_ILLEGAL_GO_DESTINATION, "PLANC063", "ILLEGAL GO DESTINATION",
+     "A GO in a line of inline assembly (ND-500) names a number, not a label."},
 };
 
 const planc_message *planc_messages(size_t *count)
