@@ -856,18 +856,96 @@ static rinfo *rinfo_of(lowerer *lw, const fe_sym *y)
 
 /* ---- the layout of a routine heading ------------------------------------------------- */
 
-/* Lays out parameters and value slot from `at` on (CP 2.3).
- *
- * The value slot: ONE slot serves the in-value and the out-value, and it has the size of
- * the WIDER of the two types. Measured (docs/measurements/backend-2026-10-11.md 1.1):
- * probe BE03, "ROUTINE INTEGER2,INTEGER2" has a one-byte local straight after at B.26B,
- * so the slot is two bytes; probe BE15, "INTEGER1 in, INTEGER out" stores the in-value
- * at B.24B and has its first local at B.30B, so the slot is four. INTEGER2 and INTEGER1
- * values travel in the low part of the same register (BY1, H1).
- * Not measured: a two-byte type beside a one-byte type. The rule above is used for it.
- * Callers and the routine itself must agree on this layout, and so must the real library:
- * do not change it without a probe. */
-static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at, signature *sig)
+/* The layout of a STANDARD routine (CP 3.5, probe GEN34): one word per parameter, the address
+ * of the argument; the out-value comes back in register 1 as always. Measured with
+ * integer parameters and no in-value (ENTS demand 1CH for two parameters);
+ * arrays, records and an in-value are not, and are refused. See lay_out_signature. */
+static void lay_out_standard_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
+                                       signature *sig)
+{
+    int i;
+    scalar s;
+    /* bytes of an address parameter on the machine compiled for (4 on the ND-500; 0: not
+     * measured, the heading is refused) - see THE FRAME PER MACHINE */
+    const uint32_t addr = fe_layout(lw->res->opt.data_layout)->frame_addr;
+
+    sig->standard = 1;
+    for (i = 0; i < rt->nparams; i++)
+    {
+        const fe_type *st = rt->params[i];
+        if (st && st->kind == TY_ARRAY && array_dims(st) == 1 && !(st->access & ACC_WRITE) &&
+            elem_scalar_of(lw, st->base, &s) &&
+            (s.size == (lw->res->opt.data_layout == 100 ? 2 : 4) || st->base->kind == TY_BYTE))
+        {
+            /* (ND-100: an INTEGER is one word, so the element is 2 bytes; probes NSA,
+             * NSM, NSN: the caller writes the three words of the descriptor, the callee
+             * reads the first, and the next parameter is the next word) */
+            /* an INTEGER ARRAY (probe SA01): one word, the address for index 0, and
+             * no bounds travel. Not measured: other element types, a WRITE array. */
+            sig->offset[i] = at;
+            sig->size[i] = (uint8_t)addr;
+            sig->type_size[i] = (uint8_t)addr;
+            sig->is_desc[i] = 1;
+            at += addr;
+            continue;
+        }
+        if (st && st->kind == TY_RECORD && st->rec_size && lw->res->opt.data_layout == 100)
+        {
+            /* ND-100: a record is its address, one word, as in any routine (probes NSL,
+             * NSQ). Not measured on the ND-500, where it stays refused. */
+            sig->offset[i] = at;
+            sig->size[i] = (uint8_t)addr;
+            sig->type_size[i] = (uint8_t)addr;
+            sig->is_rec[i] = 1;
+            at += addr;
+            continue;
+        }
+        if (!scalar_of(lw, rt->params[i], &s))
+        {
+            sig->ok = 0;
+            continue;
+        }
+        sig->offset[i] = at;
+        sig->size[i] = (uint8_t)addr;
+        sig->type_size[i] = s.size;
+        at += addr;
+    }
+    if (addr == 0)
+    {
+        sig->ok = 0; /* not measured on this machine */
+    }
+    if (rt->in && rt->in->kind != TY_VOID)
+    {
+        sig->ok = 0;
+    }
+    if (rt->out && rt->out->kind != TY_VOID)
+    {
+        if (scalar_of(lw, rt->out, &s))
+        {
+            sig->out_size = s.size;
+        }
+        else
+        {
+            sig->ok = 0;
+        }
+    }
+    if (sig->out_size)
+    {
+        /* the value slot is there as in any routine: "STANDARD VOID,INTEGER
+         * (INTEGER)" asks for 34B bytes (CP 3.5, sf), and in probe BE28 the first
+         * local of "STANDARD VOID,INTEGER (INTEGER, INTEGER READ WRITE)" lies at
+         * B.40B */
+        at = align_up(at, slot_align(lw, sig->out_size));
+        sig->value_slot = (int32_t)at;
+        at += sig->out_size;
+    }
+    sig->end = at;
+}
+
+/* The slots of the parameters of an ordinary routine, from `at` on; returns the offset behind
+ * the last one. See lay_out_signature. */
+static uint32_t lay_out_parameters(const lowerer *lw, const fe_type *rt, uint32_t at,
+                                   signature *sig)
 {
     int i;
     scalar s;
@@ -877,95 +955,6 @@ static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
     const uint32_t desc = fe_layout(lw->res->opt.data_layout)->frame_desc;
     const uint32_t addr = fe_layout(lw->res->opt.data_layout)->frame_addr;
 
-    memset(sig, 0, sizeof *sig);
-    sig->ok = 1;
-    sig->value_slot = -1;
-    sig->nparams = rt->nparams;
-    if (rt->nparams < 0 || rt->nparams > MAX_PARAMS || (rt->mods & ~(MOD_MAIN | MOD_STANDARD)) != 0)
-    {
-        sig->ok = 0; /* INLINE, REFERENCE, SPECIAL: not measured */
-        sig->nparams = 0;
-        return;
-    }
-    if (rt->mods & MOD_STANDARD)
-    {
-        /* STANDARD (CP 3.5, probe GEN34): one word per parameter, the address of the
-         * argument; the out-value comes back in register 1 as always. Measured with
-         * integer parameters and no in-value (ENTS demand 1CH for two parameters);
-         * arrays, records and an in-value are not, and are refused. */
-        sig->standard = 1;
-        for (i = 0; i < rt->nparams; i++)
-        {
-            const fe_type *st = rt->params[i];
-            if (st && st->kind == TY_ARRAY && array_dims(st) == 1 && !(st->access & ACC_WRITE) &&
-                elem_scalar_of(lw, st->base, &s) &&
-                (s.size == (lw->res->opt.data_layout == 100 ? 2 : 4) || st->base->kind == TY_BYTE))
-            {
-                /* (ND-100: an INTEGER is one word, so the element is 2 bytes; probes NSA,
-                 * NSM, NSN: the caller writes the three words of the descriptor, the callee
-                 * reads the first, and the next parameter is the next word) */
-                /* an INTEGER ARRAY (probe SA01): one word, the address for index 0, and
-                 * no bounds travel. Not measured: other element types, a WRITE array. */
-                sig->offset[i] = at;
-                sig->size[i] = (uint8_t)addr;
-                sig->type_size[i] = (uint8_t)addr;
-                sig->is_desc[i] = 1;
-                at += addr;
-                continue;
-            }
-            if (st && st->kind == TY_RECORD && st->rec_size && lw->res->opt.data_layout == 100)
-            {
-                /* ND-100: a record is its address, one word, as in any routine (probes NSL,
-                 * NSQ). Not measured on the ND-500, where it stays refused. */
-                sig->offset[i] = at;
-                sig->size[i] = (uint8_t)addr;
-                sig->type_size[i] = (uint8_t)addr;
-                sig->is_rec[i] = 1;
-                at += addr;
-                continue;
-            }
-            if (!scalar_of(lw, rt->params[i], &s))
-            {
-                sig->ok = 0;
-                continue;
-            }
-            sig->offset[i] = at;
-            sig->size[i] = (uint8_t)addr;
-            sig->type_size[i] = s.size;
-            at += addr;
-        }
-        if (addr == 0)
-        {
-            sig->ok = 0; /* not measured on this machine */
-        }
-        if (rt->in && rt->in->kind != TY_VOID)
-        {
-            sig->ok = 0;
-        }
-        if (rt->out && rt->out->kind != TY_VOID)
-        {
-            if (scalar_of(lw, rt->out, &s))
-            {
-                sig->out_size = s.size;
-            }
-            else
-            {
-                sig->ok = 0;
-            }
-        }
-        if (sig->out_size)
-        {
-            /* the value slot is there as in any routine: "STANDARD VOID,INTEGER
-             * (INTEGER)" asks for 34B bytes (CP 3.5, sf), and in probe BE28 the first
-             * local of "STANDARD VOID,INTEGER (INTEGER, INTEGER READ WRITE)" lies at
-             * B.40B */
-            at = align_up(at, slot_align(lw, sig->out_size));
-            sig->value_slot = (int32_t)at;
-            at += sig->out_size;
-        }
-        sig->end = at;
-        return;
-    }
     for (i = 0; i < rt->nparams; i++)
     {
         const fe_type *pt = rt->params[i];
@@ -1029,6 +1018,16 @@ static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
             sig->ok = 0;
         }
     }
+    return at;
+}
+
+/* The in-value, the out-value and the one slot they share, from `at` on; sets sig->end. See
+ * lay_out_signature. */
+static void lay_out_value_slot(const lowerer *lw, const fe_type *rt, uint32_t at, signature *sig)
+{
+    scalar s;
+    const uint32_t addr = fe_layout(lw->res->opt.data_layout)->frame_addr;
+
     /* a record in-value or out-value is its address, and its slot is one word (probe
      * BE26: in "ROUTINE rec,INTEGER (INTEGER)" the in-value is stored at B.30B and the
      * first local lies at B.34B; in "ROUTINE VOID,rec (INTEGER)" the first local lies at
@@ -1086,6 +1085,38 @@ static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
         at += size;
     }
     sig->end = at;
+}
+
+/* Lays out parameters and value slot from `at` on (CP 2.3).
+ *
+ * The value slot: ONE slot serves the in-value and the out-value, and it has the size of
+ * the WIDER of the two types. Measured (docs/measurements/backend-2026-10-11.md 1.1):
+ * probe BE03, "ROUTINE INTEGER2,INTEGER2" has a one-byte local straight after at B.26B,
+ * so the slot is two bytes; probe BE15, "INTEGER1 in, INTEGER out" stores the in-value
+ * at B.24B and has its first local at B.30B, so the slot is four. INTEGER2 and INTEGER1
+ * values travel in the low part of the same register (BY1, H1).
+ * Not measured: a two-byte type beside a one-byte type. The rule above is used for it.
+ * Callers and the routine itself must agree on this layout, and so must the real library:
+ * do not change it without a probe. */
+static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at, signature *sig)
+{
+    memset(sig, 0, sizeof *sig);
+    sig->ok = 1;
+    sig->value_slot = -1;
+    sig->nparams = rt->nparams;
+    if (rt->nparams < 0 || rt->nparams > MAX_PARAMS || (rt->mods & ~(MOD_MAIN | MOD_STANDARD)) != 0)
+    {
+        sig->ok = 0; /* INLINE, REFERENCE, SPECIAL: not measured */
+        sig->nparams = 0;
+        return;
+    }
+    if (rt->mods & MOD_STANDARD)
+    {
+        lay_out_standard_signature(lw, rt, at, sig);
+        return;
+    }
+    at = lay_out_parameters(lw, rt, at, sig);
+    lay_out_value_slot(lw, rt, at, sig);
 }
 
 /* ---- expressions -------------------------------------------------------------------- */
@@ -4842,6 +4873,265 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
     return NULL;
 }
 
+/* A name read as a value: a constant, an enumeration literal or a data-element. */
+static ir_expr *lower_name_value(lowerer *lw, const fe_node *n)
+{
+    ir_expr *e;
+    if (n->sym && n->sym->kind == SY_CONST && n->sym->has_value)
+    {
+        e = new_const(lw, n->sym->value);
+        e->is_bool = (uint8_t)(n->sym->is_bool != 0);
+        e->cname = n->sym->name; /* ir.h: only the ND-100 back end reads it */
+        return e;
+    }
+    if (n->sym && n->sym->kind == SY_ENUMLIT)
+    {
+        int32_t v;
+        if (enum_value(n->sym, &v))
+        {
+            e = new_const(lw, v); /* its position, counted from 0 (CP 1.1) */
+            e->literal = n->sym;  /* ir.h: the identity of the literal */
+            return e;
+        }
+    }
+    e = name_place(lw, n);
+    if (!e)
+    {
+        refuse(lw, n, "this kind of data-element in an expression");
+    }
+    return e;
+}
+
+/* An array element read as a VALUE is never narrower than the addressing unit
+ * of the machine: a byte on the ND-500 (nothing changes there), a word on the
+ * ND-100.
+ * Why: PLANC-100 F reads a BYTES element into A with LBYT, as a word from 0 to
+ * 255, and goes on in 16 bits - "s(i) + 200 =: x" with s(i) = 99 gives 299
+ * (tests/oracle100 DA7, listing 1521-1525: LDX I i ; LDT ; LBYT ; ADD * ; STA I
+ * x). PLANC-500 G adds in one byte there (CP 4.4).
+ * Limit: only the read is widened; as the target of a store the element keeps
+ * its own size (lower_place). */
+static ir_expr *lower_index_value(lowerer *lw, const fe_node *n)
+{
+    ir_expr *e;
+    lw->bits_ok = 1; /* a value read: src/fe/packed.inc */
+    e = lower_place(lw, n);
+    lw->bits_ok = 0;
+    if (e && e->kind == IRX_ELEM && e->size < fe_layout(lw->res->opt.data_layout)->unit)
+    {
+        e = fit(lw, e, fe_layout(lw->res->opt.data_layout)->unit);
+    }
+    return e;
+}
+
+/* "++ p" and "-- p" on a pointer step by the size of what it points at.
+ *
+ * Rule: "++ p" with p a pointer to a type of n bytes is p + n =: p, "-- p" is
+ *   p - n =: p. Written as that store, the ND-500 back end makes it the add in
+ *   place the real compiler writes.
+ * Evidence: PLANC-500 G on the tutorial program tests/tutorial/ch12/T1206 line 17,
+ *   "++ ip" with ip an INTEGER POINTER: W ADD2 ip,4B - the program prints 20 and
+ *   then 30, the next element of the array ip points into. tests/oracle/be AD02
+ *   has it for a pointer to a record and for "--". Until 2026-10-13 ours wrote
+ *   W INCR ip, one byte on, and the program printed 5120 (found by the gate
+ *   tutorial_nd500).
+ * Limit: the ND-500 layout; a pointer to something of one byte keeps the plain
+ *   form (the two are the same there); a pointer to an array and the ND-100 were
+ *   not measured and keep the plain form too.
+ * Returns the store, or NULL when the plain form (e) stays. */
+static ir_expr *pointer_step_store(lowerer *lw, const fe_node *n, const ir_expr *e)
+{
+    const fe_type *pt = n->kids[0] ? n->kids[0]->type : NULL;
+    uint32_t psize = 0;
+    uint32_t palign = 0;
+    if (lw->res->opt.data_layout != 100 && pt && pt->kind == TY_POINTER && pt->base &&
+        pt->base->kind != TY_ARRAY && e->b->size == 4 &&
+        storage_of(lw, pt->base, &psize, &palign) && psize > 1)
+    {
+        ir_expr *sum = new_expr(lw, n->op == PLANC_OP_PLUSPLUS ? IRX_ADD : IRX_SUB, 4);
+        ir_expr *st = new_expr(lw, IRX_STORE, 4);
+        sum->a = copy_expr(lw, e->b);
+        sum->b = new_const(lw, (int32_t)psize);
+        st->a = sum;
+        st->b = e->b;
+        return st;
+    }
+    return NULL;
+}
+
+/* A unary operator in a value: the minus sign, ++ and --. */
+static ir_expr *lower_unary_value(lowerer *lw, const fe_node *n)
+{
+    ir_expr *e;
+    ir_expr *st;
+    if (n->nkids != 1)
+    {
+        lw->failed = 1;
+        return NULL;
+    }
+    if (n->op == PLANC_OP_MINUS)
+    {
+        int32_t v;
+        if (const_int(n, &v))
+        {
+            return new_const(lw, v);
+        }
+        e = lower_expr(lw, n->kids[0]);
+        if (!e)
+        {
+            return NULL;
+        }
+        {
+            ir_expr *neg = fold_constants(lw, n, IRX_NEG, IRC_EQ, e, NULL);
+            if (neg)
+            {
+                return neg; /* of a constant: see fold_constants */
+            }
+            neg = new_expr(lw, IRX_NEG, e->size);
+            neg->a = e;
+            return neg;
+        }
+    }
+    /* ++ place, -- place (CP 4.2) */
+    e = new_expr(lw, n->op == PLANC_OP_PLUSPLUS ? IRX_INCR : IRX_DECR, 4);
+    /* a component of some bits as the place of ++ and --: built for the ND-500 layout
+     * (src/be-nd500/packed.inc, packed_incr; probe PKU01); the ND-100 refuses it */
+    lw->bits_ok = lw->res->opt.data_layout != 100;
+    e->b = lower_place(lw, n->kids[0]);
+    lw->bits_ok = 0;
+    if (!e->b)
+    {
+        return NULL;
+    }
+    e->size = e->b->size;
+    e->nonneg = e->b->nonneg;
+    st = pointer_step_store(lw, n, e);
+    return st ? st : e;
+}
+
+/* A binary operator in a value: arithmetic here, relations in `relation`. */
+static ir_expr *lower_binary_value(lowerer *lw, const fe_node *n)
+{
+    ir_expr_kind k;
+    ir_expr *a;
+    ir_expr *b;
+    ir_expr *e;
+    if (n->nkids != 2)
+    {
+        lw->failed = 1;
+        return NULL;
+    }
+    switch (n->op)
+    {
+    case PLANC_OP_PLUS:
+        k = IRX_ADD;
+        break;
+    case PLANC_OP_MINUS:
+        k = IRX_SUB;
+        break;
+    case PLANC_OP_STAR:
+        k = IRX_MUL;
+        break;
+    case PLANC_OP_SLASH:
+        k = IRX_DIV;
+        break;
+    case PLANC_OP_POWER:
+        k = IRX_POW;
+        break;
+    case PLANC_OP_EQ:
+    case PLANC_OP_NE:
+    case PLANC_OP_GT:
+    case PLANC_OP_LT:
+    case PLANC_OP_GE:
+    case PLANC_OP_LE:
+        return relation(lw, n);
+    default:
+        refuse(lw, n, "this operator in a value");
+        return NULL;
+    }
+    a = lower_expr(lw, n->kids[0]);
+    b = lower_expr(lw, n->kids[1]);
+    if (!a || !b)
+    {
+        return NULL;
+    }
+    e = fold_constants(lw, n, k, IRC_EQ, a, b);
+    if (e != NULL)
+    {
+        return e; /* between constants: see fold_constants */
+    }
+    if (k == IRX_DIV)
+    {
+        return divide(lw, n, k, a, b, n->kids[1]);
+    }
+    return binary(lw, n, k, a, b);
+}
+
+/* A store (=:) or a change (:=:) used as a value. */
+static ir_expr *lower_store_value(lowerer *lw, const fe_node *n)
+{
+    const fe_node *target = n->nkids > 1 ? n->kids[1] : NULL;
+    ir_expr *value;
+    ir_expr *place;
+    ir_expr *e;
+    if (!target)
+    {
+        refuse(lw, n, "a store into this kind of data-element");
+        return NULL;
+    }
+    if (is_array_node(n->kids[0]) || is_array_node(target))
+    {
+        refuse(lw, n, "a store of a whole array or of text");
+        return NULL;
+    }
+    value = lower_expr(lw, n->kids[0]);
+    /* a plain store, and ":=:" for the ND-500 layout (probe PKU02): src/fe/packed.inc */
+    lw->bits_ok = n->kind == N_STORE || lw->res->opt.data_layout != 100;
+    place = lower_place(lw, target);
+    lw->bits_ok = 0;
+    if (!value || !place)
+    {
+        return NULL;
+    }
+    if (value->is_bool != place->is_bool && value->kind != IRX_CONST)
+    {
+        refuse(lw, n, "a store between a BOOLEAN and a number");
+        return NULL;
+    }
+    /* ir.h, holds_ptr: the place is of a pointer type (or its type is not known
+     * here, which is taken as "may be one") */
+    if (!target->type || target->type->kind == TY_POINTER)
+    {
+        place->holds_ptr = 1;
+    }
+    e = new_expr(lw, n->kind == N_STORE ? IRX_STORE : IRX_CHANGE, place->size);
+    e->a = fit(lw, value, place->size);
+    e->b = place;
+    e->nonneg = place->nonneg;
+    e->is_bool = place->is_bool;
+    return e;
+}
+
+/* A call used as a value. */
+static ir_expr *lower_call_value(lowerer *lw, const fe_node *n)
+{
+    if (!n->sym)
+    {
+        return lower_pointer_call(lw, n);
+    }
+    /* IND(rp) without parameters: measured on PLANC-100 F only (probes NP3, NP8) */
+    if (n->sym->std && strcmp(n->sym->key, "IND") == 0 && n->nkids == 1 && n->type &&
+        n->type->kind == TY_ROUTINE && lw->res->opt.data_layout == 100)
+    {
+        return lower_pointer_call(lw, n);
+    }
+    if (n->sym->std)
+    {
+        return lower_standard(lw, n);
+    }
+    return lower_call(lw, n);
+}
+
 static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
 {
     ir_expr *e;
@@ -4864,49 +5154,9 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
         e->is_bool = 1;
         return e;
     case N_NAME:
-        if (n->sym && n->sym->kind == SY_CONST && n->sym->has_value)
-        {
-            e = new_const(lw, n->sym->value);
-            e->is_bool = (uint8_t)(n->sym->is_bool != 0);
-            e->cname = n->sym->name; /* ir.h: only the ND-100 back end reads it */
-            return e;
-        }
-        if (n->sym && n->sym->kind == SY_ENUMLIT)
-        {
-            int32_t v;
-            if (enum_value(n->sym, &v))
-            {
-                e = new_const(lw, v); /* its position, counted from 0 (CP 1.1) */
-                e->literal = n->sym;  /* ir.h: the identity of the literal */
-                return e;
-            }
-        }
-        e = name_place(lw, n);
-        if (!e)
-        {
-            refuse(lw, n, "this kind of data-element in an expression");
-        }
-        return e;
+        return lower_name_value(lw, n);
     case N_INDEX:
-        /*
-         * An array element read as a VALUE is never narrower than the addressing unit
-         * of the machine: a byte on the ND-500 (nothing changes there), a word on the
-         * ND-100.
-         * Why: PLANC-100 F reads a BYTES element into A with LBYT, as a word from 0 to
-         * 255, and goes on in 16 bits - "s(i) + 200 =: x" with s(i) = 99 gives 299
-         * (tests/oracle100 DA7, listing 1521-1525: LDX I i ; LDT ; LBYT ; ADD * ; STA I
-         * x). PLANC-500 G adds in one byte there (CP 4.4).
-         * Limit: only the read is widened; as the target of a store the element keeps
-         * its own size (lower_place).
-         */
-        lw->bits_ok = 1; /* a value read: src/fe/packed.inc */
-        e = lower_place(lw, n);
-        lw->bits_ok = 0;
-        if (e && e->kind == IRX_ELEM && e->size < fe_layout(lw->res->opt.data_layout)->unit)
-        {
-            e = fit(lw, e, fe_layout(lw->res->opt.data_layout)->unit);
-        }
-        return e;
+        return lower_index_value(lw, n);
     case N_FIELD:
     case N_INVALUE:
         lw->bits_ok = 1; /* a value read: src/fe/packed.inc */
@@ -4926,195 +5176,14 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
         return new_local(lw, frame_errcode(lw),
                          (int)fe_layout(lw->res->opt.data_layout)->frame_addr);
     case N_UNARY:
-        if (n->nkids != 1)
-        {
-            lw->failed = 1;
-            return NULL;
-        }
-        if (n->op == PLANC_OP_MINUS)
-        {
-            int32_t v;
-            if (const_int(n, &v))
-            {
-                return new_const(lw, v);
-            }
-            e = lower_expr(lw, n->kids[0]);
-            if (!e)
-            {
-                return NULL;
-            }
-            {
-                ir_expr *neg = fold_constants(lw, n, IRX_NEG, IRC_EQ, e, NULL);
-                if (neg)
-                {
-                    return neg; /* of a constant: see fold_constants */
-                }
-                neg = new_expr(lw, IRX_NEG, e->size);
-                neg->a = e;
-                return neg;
-            }
-        }
-        /* ++ place, -- place (CP 4.2) */
-        e = new_expr(lw, n->op == PLANC_OP_PLUSPLUS ? IRX_INCR : IRX_DECR, 4);
-        /* a component of some bits as the place of ++ and --: built for the ND-500 layout
-         * (src/be-nd500/packed.inc, packed_incr; probe PKU01); the ND-100 refuses it */
-        lw->bits_ok = lw->res->opt.data_layout != 100;
-        e->b = lower_place(lw, n->kids[0]);
-        lw->bits_ok = 0;
-        if (!e->b)
-        {
-            return NULL;
-        }
-        e->size = e->b->size;
-        e->nonneg = e->b->nonneg;
-        /*
-         * "++" AND "--" ON A POINTER STEP BY THE SIZE OF WHAT IT POINTS AT
-         *
-         * Rule: "++ p" with p a pointer to a type of n bytes is p + n =: p, "-- p" is
-         *   p - n =: p. Written as that store, the ND-500 back end makes it the add in
-         *   place the real compiler writes.
-         * Evidence: PLANC-500 G on the tutorial program tests/tutorial/ch12/T1206 line 17,
-         *   "++ ip" with ip an INTEGER POINTER: W ADD2 ip,4B - the program prints 20 and
-         *   then 30, the next element of the array ip points into. tests/oracle/be AD02
-         *   has it for a pointer to a record and for "--". Until 2026-10-13 ours wrote
-         *   W INCR ip, one byte on, and the program printed 5120 (found by the gate
-         *   tutorial_nd500).
-         * Limit: the ND-500 layout; a pointer to something of one byte keeps the plain
-         *   form (the two are the same there); a pointer to an array and the ND-100 were
-         *   not measured and keep the plain form too.
-         */
-        {
-            const fe_type *pt = n->kids[0] ? n->kids[0]->type : NULL;
-            uint32_t psize = 0;
-            uint32_t palign = 0;
-            if (lw->res->opt.data_layout != 100 && pt && pt->kind == TY_POINTER && pt->base &&
-                pt->base->kind != TY_ARRAY && e->b->size == 4 &&
-                storage_of(lw, pt->base, &psize, &palign) && psize > 1)
-            {
-                ir_expr *sum = new_expr(lw, n->op == PLANC_OP_PLUSPLUS ? IRX_ADD : IRX_SUB, 4);
-                ir_expr *st = new_expr(lw, IRX_STORE, 4);
-                sum->a = copy_expr(lw, e->b);
-                sum->b = new_const(lw, (int32_t)psize);
-                st->a = sum;
-                st->b = e->b;
-                return st;
-            }
-        }
-        return e;
+        return lower_unary_value(lw, n);
     case N_BINARY:
-    {
-        ir_expr_kind k;
-        if (n->nkids != 2)
-        {
-            lw->failed = 1;
-            return NULL;
-        }
-        switch (n->op)
-        {
-        case PLANC_OP_PLUS:
-            k = IRX_ADD;
-            break;
-        case PLANC_OP_MINUS:
-            k = IRX_SUB;
-            break;
-        case PLANC_OP_STAR:
-            k = IRX_MUL;
-            break;
-        case PLANC_OP_SLASH:
-            k = IRX_DIV;
-            break;
-        case PLANC_OP_POWER:
-            k = IRX_POW;
-            break;
-        case PLANC_OP_EQ:
-        case PLANC_OP_NE:
-        case PLANC_OP_GT:
-        case PLANC_OP_LT:
-        case PLANC_OP_GE:
-        case PLANC_OP_LE:
-            return relation(lw, n);
-        default:
-            refuse(lw, n, "this operator in a value");
-            return NULL;
-        }
-        {
-            ir_expr *a = lower_expr(lw, n->kids[0]);
-            ir_expr *b = lower_expr(lw, n->kids[1]);
-            if (!a || !b)
-            {
-                return NULL;
-            }
-            e = fold_constants(lw, n, k, IRC_EQ, a, b);
-            if (e != NULL)
-            {
-                return e; /* between constants: see fold_constants */
-            }
-            if (k == IRX_DIV)
-            {
-                return divide(lw, n, k, a, b, n->kids[1]);
-            }
-            return binary(lw, n, k, a, b);
-        }
-    }
+        return lower_binary_value(lw, n);
     case N_STORE:
     case N_CHANGE:
-    {
-        const fe_node *target = n->nkids > 1 ? n->kids[1] : NULL;
-        ir_expr *value;
-        ir_expr *place;
-        if (!target)
-        {
-            refuse(lw, n, "a store into this kind of data-element");
-            return NULL;
-        }
-        if (is_array_node(n->kids[0]) || is_array_node(target))
-        {
-            refuse(lw, n, "a store of a whole array or of text");
-            return NULL;
-        }
-        value = lower_expr(lw, n->kids[0]);
-        /* a plain store, and ":=:" for the ND-500 layout (probe PKU02): src/fe/packed.inc */
-        lw->bits_ok = n->kind == N_STORE || lw->res->opt.data_layout != 100;
-        place = lower_place(lw, target);
-        lw->bits_ok = 0;
-        if (!value || !place)
-        {
-            return NULL;
-        }
-        if (value->is_bool != place->is_bool && value->kind != IRX_CONST)
-        {
-            refuse(lw, n, "a store between a BOOLEAN and a number");
-            return NULL;
-        }
-        /* ir.h, holds_ptr: the place is of a pointer type (or its type is not known
-         * here, which is taken as "may be one") */
-        if (!target->type || target->type->kind == TY_POINTER)
-        {
-            place->holds_ptr = 1;
-        }
-        e = new_expr(lw, n->kind == N_STORE ? IRX_STORE : IRX_CHANGE, place->size);
-        e->a = fit(lw, value, place->size);
-        e->b = place;
-        e->nonneg = place->nonneg;
-        e->is_bool = place->is_bool;
-        return e;
-    }
+        return lower_store_value(lw, n);
     case N_CALL:
-        if (!n->sym)
-        {
-            return lower_pointer_call(lw, n);
-        }
-        /* IND(rp) without parameters: measured on PLANC-100 F only (probes NP3, NP8) */
-        if (n->sym->std && strcmp(n->sym->key, "IND") == 0 && n->nkids == 1 && n->type &&
-            n->type->kind == TY_ROUTINE && lw->res->opt.data_layout == 100)
-        {
-            return lower_pointer_call(lw, n);
-        }
-        if (n->sym->std)
-        {
-            return lower_standard(lw, n);
-        }
-        return lower_call(lw, n);
+        return lower_call_value(lw, n);
     default:
         refuse(lw, n, "this kind of expression");
         return NULL;
@@ -5554,48 +5623,51 @@ static int for_limit_type_has_no_sign(const fe_node *lim_n)
     return t->kind == TY_INTEGER && t->has_range && t->lo >= 0;
 }
 
-/* One range "lo : hi" of a FOR: the control variable runs from lo up to hi, or with
- * REVERSE from hi down to lo. `call_label` >= 0: the body is a local subroutine that is
- * called for every value (a FOR over a list, CP 6.5); otherwise the body is lowered here.
- * `after` is where control goes when the range is used up. */
-static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, const fe_node *lo_n,
-                            const fe_node *hi_n, ir_expr *lo_e, ir_expr *hi_e, int reverse,
-                            int call_label, const fe_node *body)
+/* The ways a FOR range ends a round (lower_for_range). */
+enum
 {
+    FOR_LOOPI = 0,
+    FOR_ENUM,
+    FOR_OTHER_SIZE,
+    FOR_NONNEG
+};
+
+/* What lower_for_range is given (nine values, so they travel in one struct). */
+typedef struct
+{
+    const fe_node *n;
+    const ir_expr *var;
+    const fe_node *lo_n;
+    const fe_node *hi_n;
+    ir_expr *lo_e;
+    ir_expr *hi_e;
+    int reverse;
+    int call_label;
+    const fe_node *body;
+} for_range_args;
+
+/* What the parts of lower_for_range share. */
+typedef struct
+{
+    const for_range_args *a;
     ir_expr *lo;
     ir_expr *hi;
     ir_expr *start;
     ir_expr *limit;
-    int limit_word = 0; /* ND-100, a 32-bit control variable: the 16-bit limit goes into a word */
-    int top = new_label(lw);
-    int after = new_label(lw);
+    int limit_word; /* ND-100, a 32-bit control variable: the 16-bit limit goes into a word */
+    int top;
+    int after;
     int32_t lo_c;
     int32_t hi_c;
     int both_const;
-    ir_stmt *s;
-    int mode = 0; /* FOR_LOOPI, or one of the forms without LOOPI below */
-    int wide = 0;
-    int cmp_size = 0; /* FOR_NONNEG: the sizes of its compare */
-    int lim_read = 0; /* the limit is a plain variable: read again at every round */
-    int cmp_nosign = 0; /* FOR_OTHER_SIZE: the compares are without sign (limit without sign) */
-    enum
-    {
-        FOR_LOOPI = 0,
-        FOR_ENUM,
-        FOR_OTHER_SIZE,
-        FOR_NONNEG
-    };
+    int mode; /* FOR_LOOPI, or one of the forms without LOOPI */
+    int wide;
+    int cmp_size;   /* FOR_NONNEG: the sizes of its compare */
+    int lim_read;   /* the limit is a plain variable: read again at every round */
+    int cmp_nosign; /* FOR_OTHER_SIZE: the compares are without sign (limit without sign) */
+} for_state;
 
-    lo = lo_e ? lo_e : lower_expr(lw, lo_n);
-    hi = hi_e ? hi_e : lower_expr(lw, hi_n);
-    if (!lo || !hi)
-    {
-        return;
-    }
-    both_const = lo->kind == IRX_CONST && hi->kind == IRX_CONST;
-    lo_c = lo->value;
-    hi_c = hi->value;
-    /*
+/*
      * WHICH FOR ENDS WITH THE LOOP INSTRUCTION, AND WHICH WITH AN ADD AND A COMPARE
      * (ND-500 layout and the host; the ND-100 layout is as before)
      *
@@ -5651,38 +5723,47 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
      *   keeps the loop instruction with a converted copy, as before (correct, and not
      *   measured). The host back end gets the same statements and so the same results.
      */
+static void for_choose_mode(lowerer *lw, for_state *fs)
+{
+    const fe_node *n = fs->a->n;
+    const ir_expr *var = fs->a->var;
+    const fe_node *lo_n = fs->a->lo_n;
+    const fe_node *hi_n = fs->a->hi_n;
+    const int reverse = fs->a->reverse;
     if (lw->res->opt.data_layout != 100)
     {
-        const ir_expr *lim = reverse ? lo : hi;
+        const ir_expr *lim = reverse ? fs->lo : fs->hi;
         const fe_node *lim_n = reverse ? lo_n : hi_n;
         int lim_leaf = (lim->kind == IRX_VAR || lim->kind == IRX_LOCAL) && lim->shape == 0;
         /* a limit that is the name of a plain variable is read at every round, as both real
          * compilers do (for_limit_is_plain_variable has the rule, BUGS.md C15) */
-        lim_read = lim_leaf && for_limit_is_plain_variable(lim_n);
+        fs->lim_read = lim_leaf && for_limit_is_plain_variable(lim_n);
         if (is_enum_node(n->kids[0]))
         {
-            mode = FOR_ENUM;
+            fs->mode = FOR_ENUM;
         }
         else if (var->nonneg && var->size < 4)
         {
-            mode = FOR_NONNEG;
+            fs->mode = FOR_NONNEG;
         }
-        else if (lim_read && var->kind != IRX_BITFIELD && for_limit_type_has_no_sign(lim_n) &&
+        else if (fs->lim_read && var->kind != IRX_BITFIELD && for_limit_type_has_no_sign(lim_n) &&
                  lim->size >= var->size)
         {
             /* a variable with a sign and a limit WITHOUT sign that is as big or bigger: no
              * loop instruction, and the compares are without sign (probe FX02, section 16.7
              * of docs/be-nd500/byte-differences.md) */
-            mode = FOR_OTHER_SIZE;
-            cmp_nosign = 1;
+            fs->mode = FOR_OTHER_SIZE;
+            fs->cmp_nosign = 1;
         }
-        else if (lim_read && lim->size != var->size &&
+        else if (fs->lim_read && lim->size != var->size &&
                  (!lim->nonneg || (lim->size < var->size && var->kind != IRX_BITFIELD)))
         {
-            mode = FOR_OTHER_SIZE;
+            fs->mode = FOR_OTHER_SIZE;
         }
     }
-    /* A component of some bits as the control variable (ND-500, a RECORD PACKED of the module).
+}
+
+/* A component of some bits as the control variable (ND-500, a RECORD PACKED of the module).
      * Measured on PLANC-500 G, probes tests/oracle/be:
      *   PKU05  never negative, counting up:  W2 GETBF; W2 + 1B; W2 PUTBF; W3 GETBF; H3 COMP 4B
      *   PKU16  never negative, REVERSE:      the same with W2 - 1B and "H3 COMP 1B; IF >="
@@ -5694,9 +5775,16 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
      *          variable: always IF >>=), a signed component with a plain variable as limit.
      * Not measured, so refused by name: a signed component with a limit that is worked
      * out or a record component. */
+static int for_bitfield_mode(lowerer *lw, for_state *fs)
+{
+    const fe_node *n = fs->a->n;
+    const ir_expr *var = fs->a->var;
+    const fe_node *lo_n = fs->a->lo_n;
+    const fe_node *hi_n = fs->a->hi_n;
+    const int reverse = fs->a->reverse;
     if (var->kind == IRX_BITFIELD)
     {
-        const ir_expr *blim = reverse ? lo : hi;
+        const ir_expr *blim = reverse ? fs->lo : fs->hi;
         /* PKU19: a limit that is the name of a plain variable is read again at every compare,
          * "W4 COMP n", as in the loop of FR06 (BUGS.md C15; both real compilers read such a
          * limit at every round). A limit that is a record component or is worked out is not
@@ -5704,21 +5792,24 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
         int blim_leaf =
             (blim->kind == IRX_VAR || blim->kind == IRX_LOCAL) && blim->shape == 0 &&
             (!(reverse ? lo_n : hi_n) || for_limit_is_plain_variable(reverse ? lo_n : hi_n));
-        if (mode == FOR_LOOPI && !var->nonneg && (blim->kind == IRX_CONST || blim_leaf))
+        if (fs->mode == FOR_LOOPI && !var->nonneg && (blim->kind == IRX_CONST || blim_leaf))
         {
-            mode = FOR_OTHER_SIZE; /* a signed narrow variable: widen, add, store, compare */
+            fs->mode = FOR_OTHER_SIZE; /* a signed narrow variable: widen, add, store, compare */
         }
-        int ok = mode == FOR_NONNEG || mode == FOR_ENUM || mode == FOR_OTHER_SIZE;
+        int ok = fs->mode == FOR_NONNEG || fs->mode == FOR_ENUM || fs->mode == FOR_OTHER_SIZE;
         if (!ok)
         {
             refuse(lw, n->kids[0],
                    "this kind of control variable (a component of some bits "
                    "that has a sign with a limit that is not a constant, or an "
                    "enumeration, and counts down: not measured)");
-            return;
+            return 0;
         }
     }
-    /* The limit is worked out once. Both real compilers store the start value FIRST and
+    return 1;
+}
+
+/* The limit is worked out once. Both real compilers store the start value FIRST and
      * work the limit out after it. PLANC-500 G: tests/oracle/be FR01 line 21 and
      * gen/GEN18 line 13 (W MOVE n,i stands before W1 := n; W1 + 3B; W1 =: B.24B:S in the
      * object - an earlier reading of the listing's text order had it the other way round).
@@ -5728,6 +5819,13 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
      * variable gives another loop in the two orders. A limit that is a constant or a
      * plain data-element makes no code here in either order: it is read at every round
      * (N100I 577 and 610: LDT I n both times). */
+static int for_nd100_modes(lowerer *lw, for_state *fs)
+{
+    const fe_node *n = fs->a->n;
+    const ir_expr *var = fs->a->var;
+    const fe_node *lo_n = fs->a->lo_n;
+    const fe_node *hi_n = fs->a->hi_n;
+    const int reverse = fs->a->reverse;
     if (lw->res->opt.data_layout == 100 && var->size == 4 && var->kind != IRX_BITFIELD)
     {
         /* ND-100, a 32-bit control variable (probes XF01 to XF13): a constant or a plain
@@ -5737,64 +5835,77 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
          * compare with the limit widened: XF03, XF07, XF08). Any other limit - worked out
          * into a word, an element, a component, a REVERSE with a 16-bit limit - was not
          * measured. */
-        const ir_expr *l = reverse ? lo : hi;
+        const ir_expr *l = reverse ? fs->lo : fs->hi;
         const fe_node *ln = reverse ? lo_n : hi_n;
         int plain = (l->kind == IRX_VAR || l->kind == IRX_LOCAL) && l->shape == 0 &&
                     (!ln || for_limit_is_plain_variable(ln));
-        int word_limit = l->kind == IRX_ELEM || l->kind == IRX_ADD || l->kind == IRX_SUB ||
-                         l->kind == IRX_MUL;
+        int word_limit =
+            l->kind == IRX_ELEM || l->kind == IRX_ADD || l->kind == IRX_SUB || l->kind == IRX_MUL;
         if (l->kind == IRX_CONST || (plain && l->size == 4))
         {
-            mode = FOR_LOOPI;
+            fs->mode = FOR_LOOPI;
         }
         else if (plain && l->size == 2)
         {
-            mode = FOR_OTHER_SIZE;
+            fs->mode = FOR_OTHER_SIZE;
         }
         else if (word_limit && l->size == 2)
         {
             /* a 16-bit limit that is worked out or is an element (XG01 to XG04, XG11, XG12,
              * XG14, XF20): worked out into a word of 16 bits, widened at every compare */
-            mode = FOR_OTHER_SIZE;
-            limit_word = 1;
+            fs->mode = FOR_OTHER_SIZE;
+            fs->limit_word = 1;
         }
         else if (word_limit && l->size == 4)
         {
-            mode = FOR_LOOPI; /* a 32-bit limit that is worked out: its own pair of words (XG05) */
+            fs->mode =
+                FOR_LOOPI; /* a 32-bit limit that is worked out: its own pair of words (XG05) */
         }
         else
         {
             refuse(lw, n->kids[0],
                    "a FOR with a 32-bit control variable and a limit that is a component, a "
                    "call or another kind of value (not measured on PLANC-100 F)");
-            return;
+            return 0;
         }
     }
     if (lw->res->opt.data_layout == 100 && var->size == 2 && !var->nonneg &&
-        var->kind != IRX_BITFIELD && mode == FOR_LOOPI)
+        var->kind != IRX_BITFIELD && fs->mode == FOR_LOOPI)
     {
         /* ND-100: a 16-bit control variable with a sign and a plain 32-bit data-element as
          * limit (probe XF19): the variable is widened, added to, stored back and compared with
          * the limit in 32 bits - the add-and-compare of the ND-500 for a narrow variable. */
-        const ir_expr *l = reverse ? lo : hi;
+        const ir_expr *l = reverse ? fs->lo : fs->hi;
         const fe_node *ln = reverse ? lo_n : hi_n;
         if ((l->kind == IRX_VAR || l->kind == IRX_LOCAL) && l->shape == 0 && l->size == 4 &&
             (!ln || for_limit_is_plain_variable(ln)))
         {
-            mode = FOR_OTHER_SIZE;
+            fs->mode = FOR_OTHER_SIZE;
         }
     }
-    start = reverse ? hi : lo;
+    return 1;
+}
+
+/* Gives the control variable its start value and works the limit out (the order is the
+ * back end's: for_start_first). */
+static void for_start_and_limit(lowerer *lw, for_state *fs)
+{
+    const fe_node *n = fs->a->n;
+    const ir_expr *var = fs->a->var;
+    const fe_node *lo_n = fs->a->lo_n;
+    const fe_node *hi_n = fs->a->hi_n;
+    const int reverse = fs->a->reverse;
+    fs->start = reverse ? fs->hi : fs->lo;
     /* (a value of an enumeration is a constant of the variable's own size: W MOVE 2B,c
      * for "FOR c IN REVERSE red:blue", tests/oracle/be FR04 line 13 - no BY WCONV, so
      * the store is not marked as the start value of a FOR) */
-    if (fe_layout(lw->res->opt.data_layout)->for_start_first && mode == FOR_ENUM)
+    if (fe_layout(lw->res->opt.data_layout)->for_start_first && fs->mode == FOR_ENUM)
     {
-        emit_store(lw, start, var, n);
+        emit_store(lw, fs->start, var, n);
     }
     else if (fe_layout(lw->res->opt.data_layout)->for_start_first)
     {
-        emit_for_value(lw, start, var, n);
+        emit_for_value(lw, fs->start, var, n);
     }
     {
         /* A limit that is worked out into its word of the frame goes there THROUGH A
@@ -5804,40 +5915,41 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
          * 4651B; the same for an operation, probe FR01 line 21). Without the mark the
          * ND-500 back end wrote W MOVE element,B.64B:S and compared with the word. */
         ir_stmt **from = lw->tail;
-        ir_expr *lim = reverse ? lo : hi;
-        if (mode == FOR_OTHER_SIZE && limit_word)
+        ir_expr *lim = reverse ? fs->lo : fs->hi;
+        if (fs->mode == FOR_OTHER_SIZE && fs->limit_word)
         {
-            limit = once_copy(lw, lim, lim->size, n); /* ND-100: the 16-bit word of XF20 */
+            fs->limit = once_copy(lw, lim, lim->size, n); /* ND-100: the 16-bit word of XF20 */
         }
-        else if (mode == FOR_OTHER_SIZE)
+        else if (fs->mode == FOR_OTHER_SIZE)
         {
-            limit = lim; /* read and converted at every compare */
+            fs->limit = lim; /* read and converted at every compare */
         }
-        else if (mode == FOR_NONNEG)
+        else if (fs->mode == FOR_NONNEG)
         {
             /* the compare is in the next size up, or in the size of a wider limit; a
              * limit that is a data-element is read at every compare, one that is worked
              * out goes into a word of its own size (FR05 line 28: W1 =: B.24B) */
-            wide = var->size == 1 ? 2 : 4;
-            cmp_size = lim->kind != IRX_CONST && lim->size > wide ? lim->size : wide;
-            if (lim->kind == IRX_CONST || lim_read)
+            fs->wide = var->size == 1 ? 2 : 4;
+            fs->cmp_size = lim->kind != IRX_CONST && lim->size > fs->wide ? lim->size : fs->wide;
+            if (lim->kind == IRX_CONST || fs->lim_read)
             {
-                limit = lim;
+                fs->limit = lim;
             }
             else
             {
                 /* (once() keeps a data-element of the size asked for as it is: a copy
                  * is wanted here, so the word is made by hand) */
-                ir_expr *word = new_local(
-                    lw, frame_alloc(lw, (uint32_t)cmp_size, (uint32_t)cmp_size), cmp_size);
-                ir_expr *st = new_expr(lw, IRX_STORE, cmp_size);
+                ir_expr *word =
+                    new_local(lw, frame_alloc(lw, (uint32_t)fs->cmp_size, (uint32_t)fs->cmp_size),
+                              fs->cmp_size);
+                ir_expr *st = new_expr(lw, IRX_STORE, fs->cmp_size);
                 ir_stmt *made;
-                st->a = fit(lw, lim, cmp_size);
+                st->a = fit(lw, lim, fs->cmp_size);
                 st->b = word;
                 made = emit(lw, IRS_EVAL, n);
                 made->e = st;
                 note_hidden(lw, IRH_FOR_LIMIT, (uint32_t)word->value, word->size, made);
-                limit = word;
+                fs->limit = word;
                 from = lw->tail; /* nothing more to mark or to note below */
             }
         }
@@ -5848,14 +5960,14 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
              * would keep it as it is. An enumeration variable is not measured: as before. */
             const ir_expr *l0 = lim;
             const fe_node *l0n = reverse ? lo_n : hi_n;
-            if (mode != FOR_ENUM && l0n && (l0->kind == IRX_VAR || l0->kind == IRX_LOCAL) &&
+            if (fs->mode != FOR_ENUM && l0n && (l0->kind == IRX_VAR || l0->kind == IRX_LOCAL) &&
                 !for_limit_is_plain_variable(l0n))
             {
-                limit = once_copy(lw, lim, var->size, n);
+                fs->limit = once_copy(lw, lim, var->size, n);
             }
             else
             {
-                limit = once(lw, lim, var->size, n);
+                fs->limit = once(lw, lim, var->size, n);
             }
         }
         if (*from && (*from)->kind == IRS_EVAL && (*from)->e && (*from)->e->kind == IRX_STORE &&
@@ -5864,66 +5976,83 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
             (*from)->e->shape = 2;
         }
         /* the word once() made for the limit (the statement at *from is its store) */
-        if (limit && *from && (*from)->kind == IRS_EVAL && (*from)->e &&
-            (*from)->e->kind == IRX_STORE && (*from)->e->b == limit)
+        if (fs->limit && *from && (*from)->kind == IRS_EVAL && (*from)->e &&
+            (*from)->e->kind == IRX_STORE && (*from)->e->b == fs->limit)
         {
-            note_hidden(lw, IRH_FOR_LIMIT, (uint32_t)limit->value, limit->size, *from);
+            note_hidden(lw, IRH_FOR_LIMIT, (uint32_t)fs->limit->value, fs->limit->size, *from);
         }
     }
     if (!fe_layout(lw->res->opt.data_layout)->for_start_first)
     {
-        emit_for_value(lw, start, var, n);
+        emit_for_value(lw, fs->start, var, n);
     }
-    /* A range whose bounds are not both constants may be empty: test before the first
+}
+
+/* A range whose bounds are not both constants may be empty: test before the first
      * round (CP 6.5: W COMP2 i,n and IF > GO past the loop). */
-    /* Two constant bounds that give no round at all ("FOR i IN 3:1 DO"): for the ND-500
+/* Two constant bounds that give no round at all ("FOR i IN 3:1 DO"): for the ND-500
      * sizes a plain jump past the loop, no compare. PLANC-500 G works the relation
      * between the two constants out when it compiles, as it does every relation between
      * constants (fold_constants): BY WCONV 3B,i; GO past (probe tests/oracle/be BE09
      * line 180, program 2760B to 2772B). The variable has just been given the start
      * value, so the compare this replaces was always true. For the ND-100 nothing is
      * changed: PLANC-100 F warns about such a loop and its code was not measured. */
-    if (lw->res->opt.data_layout == 100 && var->size == 4 && both_const)
+static void for_first_test(lowerer *lw, for_state *fs)
+{
+    const fe_node *n = fs->a->n;
+    const ir_expr *var = fs->a->var;
+    const int reverse = fs->a->reverse;
+    if (lw->res->opt.data_layout == 100 && var->size == 4 && fs->both_const)
     {
         /* ND-100, a 32-bit control variable, two constants: no compare in front of the first
          * round; "FOR k4 IN 5:3" is a plain jump past the loop, as on the ND-500 (probe XF13,
          * with the warning FOR-ENDFOR LOOP WITH MAXIMUM 1 ITERATION). */
-        if (lo_c > hi_c)
+        if (fs->lo_c > fs->hi_c)
         {
-            emit_jump(lw, after, n);
+            emit_jump(lw, fs->after, n);
         }
     }
-    else if (both_const && lo_c > hi_c && lw->res->opt.data_layout != 100)
+    else if (fs->both_const && fs->lo_c > fs->hi_c && lw->res->opt.data_layout != 100)
     {
-        emit_jump(lw, after, n);
+        emit_jump(lw, fs->after, n);
     }
-    else if ((!both_const || lo_c > hi_c) && mode == FOR_NONNEG)
+    else if ((!fs->both_const || fs->lo_c > fs->hi_c) && fs->mode == FOR_NONNEG)
     {
         /* the variable in the next size up, as a value with sign (see the head) */
-        ir_expr *a = new_expr(lw, IRX_WIDEN, wide);
-        ir_expr *b = fit(lw, copy_expr(lw, limit), cmp_size);
+        ir_expr *a = new_expr(lw, IRX_WIDEN, fs->wide);
+        ir_expr *b = fit(lw, copy_expr(lw, fs->limit), fs->cmp_size);
         a->a = copy_expr(lw, var);
-        if (cmp_size > wide)
+        if (fs->cmp_size > fs->wide)
         {
-            ir_expr *w = new_expr(lw, IRX_WIDEN, cmp_size);
+            ir_expr *w = new_expr(lw, IRX_WIDEN, fs->cmp_size);
             w->a = a;
             a = w;
         }
-        emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_LT : IRC_GT, b, 0, after, n);
+        emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_LT : IRC_GT, b, 0, fs->after, n);
     }
-    else if ((!both_const || lo_c > hi_c) && mode == FOR_OTHER_SIZE)
+    else if ((!fs->both_const || fs->lo_c > fs->hi_c) && fs->mode == FOR_OTHER_SIZE)
     {
         ir_expr *a = copy_expr(lw, var);
-        ir_expr *b = copy_expr(lw, limit);
+        ir_expr *b = copy_expr(lw, fs->limit);
         unify(lw, &a, &b);
-        emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_LT : IRC_GT, b, cmp_nosign, after, n);
+        emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_LT : IRC_GT, b, fs->cmp_nosign, fs->after,
+                      n);
     }
-    else if (!both_const || lo_c > hi_c)
+    else if (!fs->both_const || fs->lo_c > fs->hi_c)
     {
-        emit_jump_rel(lw, IRS_JUMP_IF, var, reverse ? IRC_LT : IRC_GT, limit, mode == FOR_ENUM,
-                      after, n);
+        emit_jump_rel(lw, IRS_JUMP_IF, var, reverse ? IRC_LT : IRC_GT, fs->limit,
+                      fs->mode == FOR_ENUM, fs->after, n);
     }
-    emit_label(lw, top, n);
+}
+
+/* The body of one round: the call of the local subroutine of a list, the member test of a
+ * set, or the body lowered here. */
+static void for_round_body(lowerer *lw, for_state *fs)
+{
+    const fe_node *n = fs->a->n;
+    const fe_node *body = fs->a->body;
+    const int call_label = fs->a->call_label;
+    ir_stmt *s;
     if (call_label >= 0 && lw->for_set)
     {
         /* FOR over a set: the body is called only for a member that is in the set -
@@ -5947,105 +6076,184 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
     {
         lower_block(lw, body);
     }
-    ir_stmt **pin_from = lw->tail;
-    if (mode == FOR_ENUM && var->kind == IRX_BITFIELD)
+}
+
+/* End of a round, an enumeration that is a component of some bits. */
+static void for_end_enum_bits(lowerer *lw, for_state *fs)
+{
+    const fe_node *n = fs->a->n;
+    const ir_expr *var = fs->a->var;
+    const int reverse = fs->a->reverse;
+    /* an enumeration that is a component of some bits (PKU15): "W2 GETBF; W2 + 1B; W2
+     * PUTBF; W3 GETBF; W3 COMP 4B; IF <<= GO" - the add and store as for a number
+     * without sign, then the component is READ AGAIN and compared without sign */
+    ir_expr *sum = new_expr(lw, reverse ? IRX_SUB : IRX_ADD, 4);
+    sum->a = fit(lw, copy_expr(lw, var), 4);
+    sum->b = new_const(lw, 1);
+    emit_store(lw, sum, var, n);
+    /* IN REVERSE the compare is without sign too, for every limit (card R3, PKU24:
+     * "REVERSE red:blue" 131B W2 GETBF; W TEST W2; IF >>= GO, "REVERSE c2:black" 263B
+     * W2 GETBF; W2 COMP c2; IF >>= GO; PKU18 "REVERSE green:blue") */
+    emit_jump_rel(lw, IRS_JUMP_IF, copy_expr(lw, var), reverse ? IRC_GE : IRC_LE,
+                  copy_expr(lw, fs->limit), 1, fs->top, n);
+}
+
+/* End of a round: counted in place, then compared. */
+static void for_end_in_place(lowerer *lw, for_state *fs)
+{
+    const fe_node *n = fs->a->n;
+    const ir_expr *var = fs->a->var;
+    const int reverse = fs->a->reverse;
+    /* counted in place, then compared: an enumeration without sign, IN REVERSE too -
+     * as PLANC-500 G compares it (the head; card R3) */
+    ir_expr *step = new_expr(lw, reverse ? IRX_DECR : IRX_INCR, var->size);
+    ir_expr *a = copy_expr(lw, var);
+    ir_expr *b = copy_expr(lw, fs->limit);
+    step->b = copy_expr(lw, var);
+    step->nonneg = var->nonneg;
+    emit(lw, IRS_EVAL, n)->e = step;
+    if (fs->mode == FOR_OTHER_SIZE)
     {
-        /* an enumeration that is a component of some bits (PKU15): "W2 GETBF; W2 + 1B; W2
-         * PUTBF; W3 GETBF; W3 COMP 4B; IF <<= GO" - the add and store as for a number
-         * without sign, then the component is READ AGAIN and compared without sign */
-        ir_expr *sum = new_expr(lw, reverse ? IRX_SUB : IRX_ADD, 4);
-        sum->a = fit(lw, copy_expr(lw, var), 4);
-        sum->b = new_const(lw, 1);
-        emit_store(lw, sum, var, n);
-        /* IN REVERSE the compare is without sign too, for every limit (card R3, PKU24:
-         * "REVERSE red:blue" 131B W2 GETBF; W TEST W2; IF >>= GO, "REVERSE c2:black" 263B
-         * W2 GETBF; W2 COMP c2; IF >>= GO; PKU18 "REVERSE green:blue") */
-        emit_jump_rel(lw, IRS_JUMP_IF, copy_expr(lw, var), reverse ? IRC_GE : IRC_LE,
-                      copy_expr(lw, limit), 1, top, n);
-    }
-    else if (mode == FOR_ENUM ||
-             (mode == FOR_OTHER_SIZE && var->size == 4 && var->kind != IRX_BITFIELD))
-    {
-        /* counted in place, then compared: an enumeration without sign, IN REVERSE too -
-         * as PLANC-500 G compares it (the head; card R3) */
-        ir_expr *step = new_expr(lw, reverse ? IRX_DECR : IRX_INCR, var->size);
-        ir_expr *a = copy_expr(lw, var);
-        ir_expr *b = copy_expr(lw, limit);
-        step->b = copy_expr(lw, var);
-        step->nonneg = var->nonneg;
-        emit(lw, IRS_EVAL, n)->e = step;
-        if (mode == FOR_OTHER_SIZE)
-        {
-            unify(lw, &a, &b);
-        }
-        /* (IN REVERSE the compare is without sign for every limit PLANC-500 G was given:
-         * FR04 line 12, "REVERSE green:pink", W COMP2 c,1B; IF >>= GO; line 14, "REVERSE
-         * c2:blue", W COMP2 c,c2; IF >>= GO; line 16, "REVERSE red:blue", W TEST c;
-         * IF >>= GO - the last one never ends by itself) */
-        emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_GE : IRC_LE, b,
-                      mode == FOR_ENUM || cmp_nosign, top, n);
-    }
-    else if (mode == FOR_OTHER_SIZE)
-    {
-        /* a narrow variable with a sign: widened, added to, stored back, and the
-         * variable is compared (the register holds it) */
-        int nd100 = lw->res->opt.data_layout == 100;
-        ir_expr *sum = new_expr(lw, reverse ? IRX_SUB : IRX_ADD, nd100 ? var->size : 4);
-        ir_expr *a = copy_expr(lw, var);
-        ir_expr *b = copy_expr(lw, limit);
-        /* ND-100 (probe XF19): the add is made in the size of the variable, LDA I i ; AAA 1 ;
-         * STA I i, and the variable is widened for the compare */
-        sum->a = nd100 ? copy_expr(lw, var) : fit(lw, copy_expr(lw, var), 4);
-        sum->b = new_const(lw, 1);
-        if (nd100)
-        {
-            sum->b->size = (uint8_t)var->size;
-        }
-        emit_store(lw, sum, var, n);
         unify(lw, &a, &b);
-        emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_GE : IRC_LE, b, cmp_nosign, top, n);
     }
-    else if (mode == FOR_NONNEG)
+    /* (IN REVERSE the compare is without sign for every limit PLANC-500 G was given:
+     * FR04 line 12, "REVERSE green:pink", W COMP2 c,1B; IF >>= GO; line 14, "REVERSE
+     * c2:blue", W COMP2 c,c2; IF >>= GO; line 16, "REVERSE red:blue", W TEST c;
+     * IF >>= GO - the last one never ends by itself) */
+    emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_GE : IRC_LE, b,
+                  fs->mode == FOR_ENUM || fs->cmp_nosign, fs->top, n);
+}
+
+/* End of a round: a narrow variable with a sign, widened, added to and stored back. */
+static void for_end_widened(lowerer *lw, for_state *fs)
+{
+    const fe_node *n = fs->a->n;
+    const ir_expr *var = fs->a->var;
+    const int reverse = fs->a->reverse;
+    /* a narrow variable with a sign: widened, added to, stored back, and the
+     * variable is compared (the register holds it) */
+    int nd100 = lw->res->opt.data_layout == 100;
+    ir_expr *sum = new_expr(lw, reverse ? IRX_SUB : IRX_ADD, nd100 ? var->size : 4);
+    ir_expr *a = copy_expr(lw, var);
+    ir_expr *b = copy_expr(lw, fs->limit);
+    /* ND-100 (probe XF19): the add is made in the size of the variable, LDA I i ; AAA 1 ;
+     * STA I i, and the variable is widened for the compare */
+    sum->a = nd100 ? copy_expr(lw, var) : fit(lw, copy_expr(lw, var), 4);
+    sum->b = new_const(lw, 1);
+    if (nd100)
     {
-        /* ir.h, shape 4 on IRX_STORE: the value of the store is the sum as it stands
-         * in the register, four bytes, not the part that was stored */
-        ir_expr *sum = new_expr(lw, reverse ? IRX_SUB : IRX_ADD, 4);
-        ir_expr *st = new_expr(lw, IRX_STORE, 4);
-        ir_expr *a = st;
-        sum->a = fit(lw, copy_expr(lw, var), 4);
-        sum->b = new_const(lw, 1);
-        st->a = sum;
-        st->b = copy_expr(lw, var);
-        st->shape = 4;
-        if (var->kind == IRX_BITFIELD)
-        {
-            /* a component of some bits: the register is not the component any more (PUTBF
-             * took the low bits); the compare reads it again - "W2 PUTBF ..; W3 GETBF ..;
-             * H3 COMP 4B" (tests/oracle/be PKU05 line 24) */
-            emit(lw, IRS_EVAL, n)->e = st;
-            a = new_expr(lw, IRX_WIDEN, wide);
-            a->a = copy_expr(lw, var);
-        }
-        else if (wide < 4)
-        {
-            a = new_expr(lw, IRX_NARROW, wide);
-            a->a = st;
-        }
-        if (cmp_size > wide)
-        {
-            ir_expr *w = new_expr(lw, IRX_WIDEN, cmp_size);
-            w->a = a;
-            a = w;
-        }
-        emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_GE : IRC_LE,
-                      fit(lw, copy_expr(lw, limit), cmp_size), 0, top, n);
+        sum->b->size = (uint8_t)var->size;
+    }
+    emit_store(lw, sum, var, n);
+    unify(lw, &a, &b);
+    emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_GE : IRC_LE, b, fs->cmp_nosign, fs->top, n);
+}
+
+/* End of a round: a variable of one or two bytes that is never negative. */
+static void for_end_nonneg(lowerer *lw, for_state *fs)
+{
+    const fe_node *n = fs->a->n;
+    const ir_expr *var = fs->a->var;
+    const int reverse = fs->a->reverse;
+    /* ir.h, shape 4 on IRX_STORE: the value of the store is the sum as it stands
+     * in the register, four bytes, not the part that was stored */
+    ir_expr *sum = new_expr(lw, reverse ? IRX_SUB : IRX_ADD, 4);
+    ir_expr *st = new_expr(lw, IRX_STORE, 4);
+    ir_expr *a = st;
+    sum->a = fit(lw, copy_expr(lw, var), 4);
+    sum->b = new_const(lw, 1);
+    st->a = sum;
+    st->b = copy_expr(lw, var);
+    st->shape = 4;
+    if (var->kind == IRX_BITFIELD)
+    {
+        /* a component of some bits: the register is not the component any more (PUTBF
+         * took the low bits); the compare reads it again - "W2 PUTBF ..; W3 GETBF ..;
+         * H3 COMP 4B" (tests/oracle/be PKU05 line 24) */
+        emit(lw, IRS_EVAL, n)->e = st;
+        a = new_expr(lw, IRX_WIDEN, fs->wide);
+        a->a = copy_expr(lw, var);
+    }
+    else if (fs->wide < 4)
+    {
+        a = new_expr(lw, IRX_NARROW, fs->wide);
+        a->a = st;
+    }
+    if (fs->cmp_size > fs->wide)
+    {
+        ir_expr *w = new_expr(lw, IRX_WIDEN, fs->cmp_size);
+        w->a = a;
+        a = w;
+    }
+    emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_GE : IRC_LE,
+                  fit(lw, copy_expr(lw, fs->limit), fs->cmp_size), 0, fs->top, n);
+}
+
+/* One range "lo : hi" of a FOR: the control variable runs from lo up to hi, or with
+ * REVERSE from hi down to lo. `call_label` >= 0: the body is a local subroutine that is
+ * called for every value (a FOR over a list, CP 6.5); otherwise the body is lowered here.
+ * `after` is where control goes when the range is used up. */
+static void lower_for_range(lowerer *lw, const for_range_args *args)
+{
+    for_state fs;
+    const ir_expr *var = args->var;
+    const fe_node *n = args->n;
+    ir_stmt **pin_from;
+    ir_stmt *s;
+
+    memset(&fs, 0, sizeof fs);
+    fs.a = args;
+    fs.top = new_label(lw);
+    fs.after = new_label(lw);
+    fs.lo = args->lo_e ? args->lo_e : lower_expr(lw, args->lo_n);
+    fs.hi = args->hi_e ? args->hi_e : lower_expr(lw, args->hi_n);
+    if (!fs.lo || !fs.hi)
+    {
+        return;
+    }
+    fs.both_const = fs.lo->kind == IRX_CONST && fs.hi->kind == IRX_CONST;
+    fs.lo_c = fs.lo->value;
+    fs.hi_c = fs.hi->value;
+    if (lw->res->opt.data_layout != 100)
+    {
+        for_choose_mode(lw, &fs);
+    }
+    if (var->kind == IRX_BITFIELD && !for_bitfield_mode(lw, &fs))
+    {
+        return;
+    }
+    if (!for_nd100_modes(lw, &fs))
+    {
+        return;
+    }
+    for_start_and_limit(lw, &fs);
+    for_first_test(lw, &fs);
+    emit_label(lw, fs.top, n);
+    for_round_body(lw, &fs);
+    pin_from = lw->tail;
+    if (fs.mode == FOR_ENUM && var->kind == IRX_BITFIELD)
+    {
+        for_end_enum_bits(lw, &fs);
+    }
+    else if (fs.mode == FOR_ENUM ||
+             (fs.mode == FOR_OTHER_SIZE && var->size == 4 && var->kind != IRX_BITFIELD))
+    {
+        for_end_in_place(lw, &fs);
+    }
+    else if (fs.mode == FOR_OTHER_SIZE)
+    {
+        for_end_widened(lw, &fs);
+    }
+    else if (fs.mode == FOR_NONNEG)
+    {
+        for_end_nonneg(lw, &fs);
     }
     else
     {
-        s = emit(lw, reverse ? IRS_LOOP_DOWN : IRS_LOOP_UP, n);
+        s = emit(lw, args->reverse ? IRS_LOOP_DOWN : IRS_LOOP_UP, n);
         s->e = copy_expr(lw, var);
-        s->e2 = copy_expr(lw, limit);
-        s->label = top;
+        s->e2 = copy_expr(lw, fs.limit);
+        s->label = fs.top;
     }
     if (var->kind == IRX_BITFIELD && lw->res->opt.data_layout != 100)
     {
@@ -6057,7 +6265,7 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
             pin_for_places(end->e2, 0);
         }
     }
-    emit_label(lw, after, n);
+    emit_label(lw, fs.after, n);
 }
 
 /* Sorts the kids of a FOR into the body, the items and the EXITFOR and EXITWHILE groups.
@@ -6286,9 +6494,12 @@ static int for_set_members(lowerer *lw, const fe_node *n, ir_expr *var, const fe
         return 1;
     }
     lw->for_set = item;
-    lower_for_range(lw, n, var, NULL, NULL, new_const(lw, 0),
-                    new_const(lw, (int32_t)(is_enum ? members - 1u : (bytes * 8u) - 1u)), 0, sub,
-                    NULL);
+    {
+        for_range_args ra = {n, var, NULL, NULL, NULL, NULL, 0, sub, NULL};
+        ra.hi_e = new_const(lw, (int32_t)(is_enum ? members - 1u : (bytes * 8u) - 1u));
+        ra.lo_e = new_const(lw, 0);
+        lower_for_range(lw, &ra);
+    }
     lw->for_set = NULL;
     return 0;
 }
@@ -6326,8 +6537,9 @@ static int for_over_list(lowerer *lw, const fe_node *n, ir_expr *var, int revers
         const fe_node *item = n->kids[i];
         if (item->kind == N_RANGE)
         {
-            lower_for_range(lw, n, var, item->kids[0], item->kids[1], NULL, NULL, reverse, sub,
-                            NULL);
+            for_range_args ra = {n, var, item->kids[0], item->kids[1], NULL, NULL, reverse, sub,
+                                 NULL};
+            lower_for_range(lw, &ra);
         }
         else if (item->kind == N_NAME && set_type_of(item))
         {
@@ -6440,8 +6652,9 @@ static void lower_for(lowerer *lw, const fe_node *n)
         const fe_node *item = n->kids[1];
         if (item->kind == N_RANGE)
         {
-            lower_for_range(lw, n, var, item->kids[0], item->kids[1], NULL, NULL, reverse, -1,
-                            body);
+            for_range_args ra = {n, var, item->kids[0], item->kids[1], NULL, NULL, reverse, -1,
+                                 body};
+            lower_for_range(lw, &ra);
         }
         else if (n->kids[0]->type && n->kids[0]->type->kind == TY_POINTER)
         {
@@ -6462,7 +6675,8 @@ static void lower_for(lowerer *lw, const fe_node *n)
             hi = index_bound(lw, &fake, 1);
             if (lo && hi)
             {
-                lower_for_range(lw, n, var, NULL, NULL, lo, hi, reverse, -1, body);
+                for_range_args ra = {n, var, NULL, NULL, lo, hi, reverse, -1, body};
+                lower_for_range(lw, &ra);
             }
         }
     }
