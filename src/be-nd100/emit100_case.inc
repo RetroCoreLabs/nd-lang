@@ -33,6 +33,21 @@
 
 static void index_to_x(emitter *em, const ir_expr *idx); /* emit100_data.inc */
 
+/* 1 if the selector is a word of the frame that the front end made for it (the selector
+ * was worked out: IRH_CASE_SELECTOR, placed by on_take in emit100_on.inc). */
+static int case_word_made(const emitter *em, const ir_expr *sel)
+{
+    int i;
+    for (i = 0; i < em->nhmap; i++)
+    {
+        if ((int64_t)em->hmap[i].offset == sel->value)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* The code of the jump through the table. `s` is the IRS_CASE statement. */
 static void case_code(emitter *em, const ir_stmt *s)
 {
@@ -59,8 +74,11 @@ static void case_code(emitter *em, const ir_stmt *s)
     if (s->e2 == NULL)
     {
         /* an enumeration: the selector straight into X (CSC 464) */
-        if (!is_local(em, sel))
+        if (!is_local(em, sel) || case_word_made(em, sel))
         {
+            /* RULE: a selector that was worked out and stored into a word the front end
+             * made is in A still: COPY SA DX, as any index is (index_to_x). WHY: CW1 to CW3,
+             * CW2 502-505: ... STA ,B -172 ; COPY SA DX ; LDX ,X I * table ; JMP ,X 0. */
             /* ROUND TWELVE (probe ES1): an enumeration data-element of the module goes into
              * X as every index does (index_to_x): COPY SA DX when A holds it, else LDX I. */
             index_to_x(em, sel);

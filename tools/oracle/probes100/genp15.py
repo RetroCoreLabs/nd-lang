@@ -157,7 +157,75 @@ def ns():
          ['st3(1, sf(g), h)', o('h')])
 
 
-FAMILIES = {'NS': ns}
+def cw():
+    """D41: a CASE whose selector is worked out (not a plain data-element or parameter)."""
+    col = ['TYPE colour = ENUMERATION (red, green, blue)']
+    sm = ['TYPE small = INTEGER RANGE (0:3)']
+    # the groups of an enumeration CASE and of a range CASE, each one prints its own number
+    def ecase(sel):
+        return ['CASE ' + sel, 'INCASE red', '1 =: r', 'INCASE green', '2 =: r', 'INCASE blue',
+                '3 =: r', 'ENDCASE', o('r')]
+
+    def rcase(sel):
+        return ['CASE ' + sel, 'INCASE 0', '10 =: r', 'INCASE 1, 2', '20 =: r', 'ELSE',
+                '30 =: r', 'ENDCASE', o('r')]
+    # CW1: an enumeration component of a record of the module
+    prog('CW1', col + ['TYPE rec = RECORD', '  INTEGER : f1', '  colour : c', 'ENDRECORD',
+                       'rec : r1', 'INTEGER : r'], [],
+         ['green =: r1.c'] + ecase('r1.c'))
+    # CW2: an enumeration array element, constant and variable index
+    prog('CW2', col + ['colour ARRAY : ea(0:3)', 'INTEGER : r, i'], [],
+         ['2 =: i', 'blue =: ea(2)', 'red =: ea(1)'] + ecase('ea(i)') + ecase('ea(1)'))
+    # CW3: an enumeration returned by a routine
+    prog('CW3', col + ['INTEGER : r'],
+         ['ROUTINE VOID,colour (INTEGER) : pc(n)', '  IF n > 1 THEN blue RETURN ENDIF',
+          '  green RETURN', 'ENDROUTINE'],
+         ecase('pc(5)'))
+    # CW4: a range returned by a routine
+    prog('CW4', sm + ['INTEGER : r'],
+         ['ROUTINE VOID,small (INTEGER) : rc(n)', '  n RETURN', 'ENDROUTINE'],
+         [] + rcase('rc(2)'))
+    # CW5: a range array element
+    prog('CW5', sm + ['small ARRAY : sa(0:4)', 'INTEGER : r, i'], [],
+         ['1 =: i', '2 =: sa(1)'] + rcase('sa(i)'))
+    # CW6: a sum of a range data-element and a constant
+    prog('CW6', sm + ['small : k', 'INTEGER : r'], [],
+         ['1 =: k'] + rcase('k + 1'))
+    # CW7: an INTEGER expression as the selector
+    prog('CW7', ['INTEGER : n, r'], [], ['2 =: n'] + rcase('n MOD 4'))
+    # CW8: a range through a pointer
+    prog('CW8', sm + ['small : k', 'small POINTER : kp', 'INTEGER : r'], [],
+         ['1 =: k', 'ADDR(k) =: kp'] + rcase('IND(kp)'))
+    # CW9: a range component of a record
+    prog('CW9', sm + ['TYPE rec = RECORD', '  INTEGER : f1', '  small : c', 'ENDRECORD',
+                      'rec : r1', 'INTEGER : r'], [],
+         ['2 =: r1.c'] + rcase('r1.c'))
+    # CWA: a range element of a record in a routine, by a parameter
+    prog('CWA', sm + ['INTEGER : r', 'small ARRAY : sa(0:4)'],
+         ['ROUTINE VOID,INTEGER (small ARRAY) : pk(a)', '  INTEGER : q',
+          '  CASE a(1)', '  INCASE 0', '  10 =: q', '  INCASE 1, 2', '  20 =: q', '  ELSE',
+          '  30 =: q', '  ENDCASE', '  q RETURN', 'ENDROUTINE'],
+         ['1 =: sa(1)', 'pk(sa) =: r', o('r')])
+    # CWB: a value that waits after a CASE with a worked-out selector (is its word given back?)
+    prog('CWB', col + ['colour ARRAY : ea(0:3)', 'INTEGER : r, i, g, h'], [],
+         ['1 =: i', '2 =: g', '3 =: h', 'blue =: ea(1)'] + ecase('ea(i)') +
+         ['(g + 1) * (h + 2) =: r', o('r')])
+    # CWC: the CASE in a loop, and a routine with locals
+    prog('CWC', sm + ['small ARRAY : sa(0:4)', 'INTEGER : r'],
+         ['ROUTINE VOID,INTEGER : lp', '  INTEGER : i, t', '  0 =: t',
+          '  FOR i IN 0:2 DO', '    CASE sa(i)', '    INCASE 0', '    t + 1 =: t',
+          '    INCASE 1, 2', '    t + 10 =: t', '    ELSE', '    t + 100 =: t', '    ENDCASE',
+          '  ENDFOR', '  t RETURN', 'ENDROUTINE'],
+         ['1 =: sa(0)', '2 =: sa(1)', 'lp =: r', o('r')])
+    # CWD: a worked-out CASE inside a group of a worked-out CASE
+    prog('CWD', col + sm + ['colour ARRAY : ea(0:3)', 'small ARRAY : sa(0:3)',
+                            'INTEGER : r, i'], [],
+         ['1 =: i', 'green =: ea(1)', '2 =: sa(1)', 'CASE ea(i)', 'INCASE red', '1 =: r',
+          'INCASE green', 'CASE sa(i)', 'INCASE 0', '5 =: r', 'INCASE 1, 2', '6 =: r', 'ELSE',
+          '7 =: r', 'ENDCASE', 'INCASE blue', '3 =: r', 'ENDCASE', o('r')])
+
+
+FAMILIES = {'NS': ns, 'CW': cw}
 
 if __name__ == '__main__':
     names = sys.argv[1:] or sorted(FAMILIES)

@@ -3185,8 +3185,16 @@ a CASE on an ENUMERATION with a group for every value and no ELSE (the real comp
 for a parameter or local (ES2) and for a data-element of the module (ES1: `COPY SA DX` when A holds
 it, else `LDX I`): the real object. Behind it A is known when every group left the same thing
 in it (ES2: `r RETURN` is `JPL I (5LEAV` with no load), because nothing jumps to the ELSE label
-(`emit100_case.inc`, `lower.c` `lower_case`). Refused with a message that names this entry: a
-selector that is worked out, a constant selector (the real compiler gives the warning
+(`emit100_case.inc`, `lower.c` `lower_case`). **Round fourteen (2026-10-19, E11):** a selector
+that is worked out - a record component, an array element, the value of a call, a value behind
+a pointer - for a range and for an enumeration: the value is stored into a new word of the
+frame that is never given back, and the jump follows with it in A (probes CW1 to CW5, CW8,
+CW9, CWA to CWD, the real object and program;
+`docs/be-nd100/case-patterns.md` section 4). **Still open:** a selector that is an INTEGER
+expression (`k + 1`, `n MOD 4`): the real compiler gives the warning `OUT OF RANGE` and writes
+an object that is not run (CW6, CW7, no `.out`); ours gives the warning and refuses the CASE.
+What the real object does was not read. Refused with a message that names this entry: a
+constant selector (the real compiler gives the warning
 `OUT OF RANGE`, ES3, and no object), a CASE over a range without ELSE (the real compiler asks for
 ELSE or all values, BE09), 32-bit selectors, values outside the type. Before round ten the ND-100
 back end wrote a chain of compares for a CASE: correct code, never the real bytes; no probe had one.

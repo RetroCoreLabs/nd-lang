@@ -456,7 +456,12 @@ static const char *const must_object[] = {
      * (docs/be-nd100/routine-patterns.md section 13) */
     "NS1", "NS2", "NS3", "NS4", "NS5", "NS6", "NS7", "NS8", "NS9", "NSA", "NSB", "NSC", "NSD",
     "NSE", "NSF", "NSG", "NSH", "NSI", "NSJ", "NSK", "NSL", "NSM", "NSN", "NSO", "NSQ", "NSR",
-    "NSS", "NST", "NSU", "NSW", "NSX", "NSY", "NSZ"
+    "NSS", "NST", "NSU", "NSW", "NSX", "NSY", "NSZ",
+    /* D41, E11: a CASE whose selector is worked out - a record component, an array element,
+     * the value of a call, a value behind a pointer, a range and an enumeration, the word
+     * that is never given back, a CASE in a loop and inside a CASE (CW1 to CW5, CW8, CW9,
+     * CWA to CWD; docs/be-nd100/case-patterns.md section 4) */
+    "CW1", "CW2", "CW3", "CW4", "CW5", "CW8", "CW9", "CWA", "CWB", "CWC", "CWD"
     /* NB3 is not on the list: its object and program file are the real ones (the sweep of
      * tests/nd100-golden says SAME), but the byte it prints is one OUTSIDE its data - "nd(-1)"
      * of a BYTES (-4:3) with a start value, the real program printed 12 and the same program

@@ -1,0 +1,30 @@
+MODULE cw2
+INTEGER ARRAY : stack(0:300)
+TYPE colour = ENUMERATION (red, green, blue)
+colour ARRAY : ea(0:3)
+INTEGER : r, i
+PROGRAM : main
+INISTACK stack
+2 =: i
+blue =: ea(2)
+red =: ea(1)
+CASE ea(i)
+INCASE red
+1 =: r
+INCASE green
+2 =: r
+INCASE blue
+3 =: r
+ENDCASE
+OUTPUT(1,'I7',r)
+CASE ea(1)
+INCASE red
+1 =: r
+INCASE green
+2 =: r
+INCASE blue
+3 =: r
+ENDCASE
+OUTPUT(1,'I7',r)
+ENDROUTINE
+ENDMODULE

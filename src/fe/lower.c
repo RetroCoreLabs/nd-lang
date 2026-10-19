@@ -6274,7 +6274,6 @@ static void lower_case(lowerer *lw, const fe_node *n)
     int *arm_label;
     int is_enum = is_enum_node(n->kids[0]);
     ir_stmt *case_stmt = NULL;
-    int sel_made = 0; /* the selector was worked out into a word of the frame */
     const int nd100 = lw->res->opt.data_layout == 100;
 
     sel = lower_expr(lw, n->kids[0]);
@@ -6295,8 +6294,18 @@ static void lower_case(lowerer *lw, const fe_node *n)
          * tests/oracle/be CS01 line 71, program 673B. Without the mark the ND-500 back
          * end moved the element straight into the word (BY MOVE), as for any store. */
         ir_stmt **from = lw->tail;
-        sel = once(lw, sel, sel->kind == IRX_CONST ? 4 : sel->size, n);
-        sel_made = *from != NULL;
+        /* ND-100: a component of a record of the module is read through the record's
+         * address and stored into a word of its own like any value that is worked out
+         * (probes CW1, CW9: LDA ,X 1 ; STA ,B t) */
+        if (lw->res->opt.data_layout == 100 && sel->kind == IRX_VAR && sel->var != NULL &&
+            sel->var->is_record && sel->size == 2)
+        {
+            sel = once_copy(lw, sel, sel->size, n);
+        }
+        else
+        {
+            sel = once(lw, sel, sel->kind == IRX_CONST ? 4 : sel->size, n);
+        }
         if (*from && (*from)->kind == IRS_EVAL && (*from)->e && (*from)->e->kind == IRX_STORE &&
             lw->res->opt.data_layout != 100)
         {
@@ -6348,12 +6357,16 @@ static void lower_case(lowerer *lw, const fe_node *n)
      *   a selector that has to be worked out, a CASE without ELSE and a constant selector
      *   are not measured and are refused for the ND-100.
      */
-    if (nd100 && (sel->kind == IRX_CONST || sel_made || sel->size != 2 || sel->is_bool ||
+    /* A selector that is worked out is stored into a word of the frame the front end made
+     * (made), which the back end places (IRH_CASE_SELECTOR; probes CW1 to CW9, CWA:
+     * "STA ,B t" and the jump through the table, docs/be-nd100/case-patterns.md section
+     * 4). A constant selector is a warning of the real compiler and no object (ES3). */
+    if (nd100 && (sel->kind == IRX_CONST || sel->size != 2 || sel->is_bool ||
                   (sel->kind != IRX_LOCAL && sel->kind != IRX_VAR)))
     {
         refuse(lw, n,
-               "a CASE for the ND-100 whose selector is not a plain data-element or "
-               "parameter (not measured, BUGS.md nd100 D41)");
+               "a CASE for the ND-100 whose selector is a constant or not one word (not "
+               "measured, BUGS.md nd100 D41)");
         return;
     }
     if (nd100)
