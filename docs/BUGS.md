@@ -188,8 +188,8 @@ arithmetic and a relation between two REAL literals (`a REAL literal` messages: 
 compiler works `0.1 + 0.2` out itself, probe `RL28`, rule not measured), a REAL literal on the
 ND-100, a START VALUE inside a routine (the real compiler says `INITIAL VALUE ILLEGAL HERE`, `RL26`,
 our message is the same), records with REAL components, `++`/`--` as a value on a REAL, `:=:` on a REAL
-whose left value is in no register, CONVERT of a negative named constant, and the host and
-ND-100 back ends (B4). `CONSTANT pi = 3.14159` and the REAL8 literal of `T1601` are open with REAL8.
+whose left value is in no register, CONVERT of a negative named constant, and the ND-100 back end; the host
+back end has REAL since 2026-10-19 (BUGS.md H21). `CONSTANT pi = 3.14159` and the REAL8 literal of `T1601` are open with REAL8.
 
 **REAL8 literals, measured (`RL15`, `RL19`, `RL21`, `RL27`; real `.diag`/`.out` kept, no golden
 object in `tests/bytes/golden`):** `D MOVE` with the whole numbers of -32767 to 32767 as integer
