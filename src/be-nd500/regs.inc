@@ -2359,47 +2359,28 @@ static void val_unary(emitter *em, const ir_expr *e, const char *op, int bit, va
     take(em, res, r, size);
 }
 
-/*
- * A STORE INTO A DATA-ELEMENT (GSTOR, 08015FE1)
- *
- * Rule, in the order of the real compiler:
- *   a. the same data-element on both sides: nothing is written;
- *   b. the register that holds the destination forgets it (08016167);
- *   c. the source is the constant 0, or the data-element that entry 0 names: X STZ dst, and
- *      entry 0 becomes dst (080161AF). The same with 1, entry 1 and X SET1 (0801621D);
- *   d. else, the source is not in a register: one X MOVE source,dst, and every entry that
- *      names dst is cleared (080162F1-08016353);
- *   e. else the source is brought into a register and "Xn =: dst" is written; the register
- *      now holds dst and every other entry that names dst is cleared (0801645D-080164CE).
- * Why / evidence: read in GSTOR. Probes: RM01 (e: "W1 =: c", then W1 holds c and no longer
- *   b), RM02 (d forgets), LEX38 line 10 and RM07 lines 9-11 (c), GEN30 line 10 (d), CP 4.1.
- * Limit: c and d are only taken when the value of the store is not used afterwards; a store
- *   that is a value goes through a register ("9 =: a =: b" is W2 := 11B; W2 =: a; W2 =: b,
- *   EXP01 line 14). The value of a store is its destination - which the register then
- *   holds. Entries 0 and 1 are forgotten on EVERY write to their data-element here
- *   (write_note), which the real compiler does not do for INCR: see there.
- */
-static void val_store(emitter *em, const ir_expr *e, value *res)
+/* What the parts of val_store share. */
+typedef struct
 {
-    struct regmem *rm = rm_of(em);
-    const ir_expr *dst = elem_form(e->b); /* ir.h, shape 3 on IRX_AT */
+    value v;
     char dtext[96];
     char src[96];
-    char rn[16];
-    int size = (int)dst->size;
-    int r;
-    int i;
-    int leaf = is_place(dst);
-    int by_register = 0;
+    int by_register;
+    const ir_expr *dst;
+    int size;
+    int leaf;
     int dst_in_reg;
-    value v;
     value *din;
+} store_state;
 
-    if (packed_is(dst))
-    { /* packed.inc: PUTBF, BI SET1, BICONV */
-        packed_store(em, e, res);
-        return;
-    }
+/* val_store: the start value of a FOR from a narrower data-element with sign. Returns 1
+ * when the store is written. */
+static int store_for_start(emitter *em, const ir_expr *e, value *res, store_state *st)
+{
+    const ir_expr *dst = st->dst;
+    int size = st->size;
+    int leaf = st->leaf;
+
     /*
      * THE START VALUE OF A FOR FROM A NARROWER DATA-ELEMENT WITH SIGN IS ONE CONVERSION
      * INTO THE VARIABLE
@@ -2421,14 +2402,21 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
     if (!res && e->shape == 1 && leaf && e->a->kind == IRX_WIDEN && !e->a->a->nonneg &&
         is_place(e->a->a) && e->a->a->shape == 0 && (int)e->a->a->size < size)
     {
-        val_leaf(&v, e->a->a);
-        operand(dst, dtext, sizeof dtext);
+        val_leaf(&st->v, e->a->a);
+        operand(dst, st->dtext, sizeof st->dtext);
         out(em, "        %s %sconv %s,%s\n", ty((int)e->a->a->size), ty(size),
-            src_text(em, &v, src, sizeof src), dtext);
+            src_text(em, &st->v, st->src, sizeof st->src), st->dtext);
         store_note(em, dst);
-        return;
+        return 1;
     }
-    eval_src(em, e->a, &v); /* an address waits for its load: addr_load */
+    return 0;
+}
+
+/* val_store: a wider source stored into a narrower place is loaded and cut first. */
+static void store_cut_wide(emitter *em, store_state *st)
+{
+    const ir_expr *dst = st->dst;
+
     /*
      * A WIDER DATA-ELEMENT STORED INTO A NARROWER PLACE IS A PART RESULT
      *
@@ -2450,10 +2438,10 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
      *   When the place is a data-element the register holds THAT afterwards, as for
      *   every store (rule e below).
      */
-    if (v.kind == V_MEM && v.leaf && !v.place && v.size > (int)dst->size)
+    if (st->v.kind == V_MEM && st->v.leaf && !st->v.place && st->v.size > (int)dst->size)
     {
-        int r0 = load_value(em, &v, 0);
-        take(em, &v, r0, (int)dst->size);
+        int r0 = load_value(em, &st->v, 0);
+        take(em, &st->v, r0, (int)dst->size);
     }
     /*
      * THE SAME FOR A WIDER ARRAY ELEMENT OR COMPONENT: IT IS LOADED BEFORE THE INDEX OF
@@ -2472,25 +2460,35 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
      * Limit: the order of two loads that do not depend on each other; the value that
      *   is stored is the same.
      */
-    else if (v.kind == V_MEM && v.place && v.temp < 0 && v.size > (int)dst->size &&
-             !packed_is(v.place))
+    else if (st->v.kind == V_MEM && st->v.place && st->v.temp < 0 && st->v.size > (int)dst->size &&
+             !packed_is(st->v.place))
     {
-        int r0 = load_value(em, &v, 0);
-        take(em, &v, r0, (int)dst->size);
+        int r0 = load_value(em, &st->v, 0);
+        take(em, &st->v, r0, (int)dst->size);
     }
-    din = leaf ? NULL : place_inner(em, dst);     /* an index that is an operation: now */
-    dst_in_reg = leaf && find_elem(rm, dst) != 0; /* asked before b forgets it: see d */
+}
+
+/* val_store: a data-element stored into itself writes nothing; any other store forgets the
+ * registers that hold the place. Returns 1 when the store is done. */
+static int store_same_place(emitter *em, value *res, store_state *st)
+{
+    const ir_expr *dst = st->dst;
+    int leaf = st->leaf;
+    struct regmem *rm = rm_of(em);
+    int i;
+
     if (leaf)
     {
-        operand(dst, dtext, sizeof dtext);
-        if (v.kind == V_MEM && v.leaf && v.leaf->kind == dst->kind && v.leaf->var == dst->var &&
-            v.leaf->value == dst->value && v.leaf->size == dst->size)
+        operand(dst, st->dtext, sizeof st->dtext);
+        if (st->v.kind == V_MEM && st->v.leaf && st->v.leaf->kind == dst->kind &&
+            st->v.leaf->var == dst->var && st->v.leaf->value == dst->value &&
+            st->v.leaf->size == dst->size)
         {
             if (res)
             {
                 val_leaf(res, dst); /* a */
             }
-            return;
+            return 1;
         }
         for (i = E_W1; i <= E_W4; i++) /* b */
         {
@@ -2500,165 +2498,210 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
             }
         }
     }
-    /* The pointer of a USING (ir.h, shape 2 on the store) always goes through a register,
-     * like a store whose value is used: W2 := B.24B:S; W2 =: B.44B:S (probe USE06 line 13),
-     * and the register then holds the pointer for the components that follow (USE02 line
-     * 17: W MOVE 5B,IND(B.30B); W MOVE 7B,W2.4B). */
-    /* (A pointer that IS a data-element of the module is moved as it is: W MOVE gp,B.50B
-     * for "USING gp", probe USE06 line 17 - only a record PARAMETER, whose address word
-     * is a component of the frame, goes through a register, and so does a CASE selector
-     * that was worked out.) */
-    if (!res && (e->shape != 2 || (v.kind == V_MEM && v.leaf && v.leaf->kind == IRX_VAR &&
-                                   v.leaf->shape == 0 && v.leaf->size == 4 && !v.place)))
+    return 0;
+}
+
+/* val_store: the constant 0 or 1 (or a data-element known to hold it) is STZ or SET1 into the
+ * place. Returns 1 when the store is written. */
+static int store_stz_set1(emitter *em, store_state *st)
+{
+    const ir_expr *dst = st->dst;
+    int size = st->size;
+    int leaf = st->leaf;
+    value *din = st->din;
+    struct regmem *rm = rm_of(em);
+
+    int zero = (st->v.kind == V_CONST && st->v.k == 0) ||
+               (st->v.kind == V_MEM && st->v.leaf && holds_elem(&rm->ent[E_ZERO], st->v.leaf));
+    int one = (st->v.kind == V_CONST && st->v.k == 1) ||
+              (st->v.kind == V_MEM && st->v.leaf && holds_elem(&rm->ent[E_ONE], st->v.leaf));
+    if ((zero || one) && !dst->in_packed_rec)
     {
-        int zero = (v.kind == V_CONST && v.k == 0) ||
-                   (v.kind == V_MEM && v.leaf && holds_elem(&rm->ent[E_ZERO], v.leaf));
-        int one = (v.kind == V_CONST && v.k == 1) ||
-                  (v.kind == V_MEM && v.leaf && holds_elem(&rm->ent[E_ONE], v.leaf));
-        if ((zero || one) && !dst->in_packed_rec)
+        /* c; a narrow component of a RECORD PACKED takes a register (PKR05 line 45) */
+        /* STZ and SET1 are written into ANY kind of place: GSTOR tests no operand
+         * shape for them (080161A2-080161EA, 08016210-08016259). Into a place that
+         * is no data-element the entry "keeps the source" (0801645D): after a
+         * constant it names no data-element any more - as in param_store. */
+        if (!leaf)
         {
-            /* c; a narrow component of a RECORD PACKED takes a register (PKR05 line 45) */
-            /* STZ and SET1 are written into ANY kind of place: GSTOR tests no operand
-             * shape for them (080161A2-080161EA, 08016210-08016259). Into a place that
-             * is no data-element the entry "keeps the source" (0801645D): after a
-             * constant it names no data-element any more - as in param_store. */
+            asm_place(em, dst, din, st->dtext, sizeof st->dtext);
+        }
+        if (st->v.kind == V_MEM && st->v.leaf)
+        {
+            fact_const(em, st->v.leaf, zero ? E_ZERO : E_ONE);
+        }
+        out(em, "        %s %s %s\n", ty(size), zero ? "stz" : "set1", st->dtext);
+        store_note(em, dst);
+        if (leaf)
+        {
+            remember(rm, zero ? E_ZERO : E_ONE, dst);
+        }
+        else if (st->v.kind == V_CONST)
+        {
+            forget(rm, zero ? E_ZERO : E_ONE);
+        }
+        return 1;
+    }
+    return 0;
+}
+
+/* val_store: the start value of a FOR keeps the size a constant has by itself. Returns 1 when
+ * the store is written. */
+static int store_for_const(emitter *em, const ir_expr *e, store_state *st)
+{
+    const ir_expr *dst = st->dst;
+    int size = st->size;
+    int leaf = st->leaf;
+    value *din = st->din;
+
+    /*
+     * THE VALUE OF A FOR KEEPS THE SIZE A CONSTANT HAS BY ITSELF
+     *
+     * Rule: in the store of a start value or list value of a FOR (ir.h, shape 1) a
+     *   constant has its own size - one byte for -128..255, two for -32768..65535 -
+     *   and counts as "with sign" up to 127 / 32767. Narrower than the variable and
+     *   with sign: one conversion into the variable, BY WCONV 2B,i. Narrower and
+     *   without sign (128..255, 32768..65535): loaded narrow, stored wide,
+     *   BY1 := 310B; W1 =: i. As wide as the variable or wider: the plain MOVE.
+     * Why: PLANC-500 G - its parser builds this store from the constant as it was
+     *   written, and GSTOR moves a narrower source straight into the place only when
+     *   its type has a sign (080162B3-080162C2, table 0800B478).
+     * Evidence: probes FR01 lines 16 to 20 and FR02 (all of: BY WCONV 177B,i;
+     *   BY1 := 200B, W1 =: i; H WCONV 177577B,i; H1 := 116100B, W1 =: i; W MOVE
+     *   +210560B,i; BY HCONV 5B,h1; BY1 := 310B, H1 =: h1; H MOVE 1750B,h1;
+     *   BY MOVE 5B,b1), BE16 line 13, GEN18, JMP04 line 138.
+     * Limit: the variable gets the same value in every form. 0 and 1 are STZ and SET1
+     *   (rule c above; FR01 line 20, FR02 "BY SET1").
+     */
+    if (e->shape == 1 && st->v.kind == V_CONST)
+    {
+        int csize = st->v.k >= -128 && st->v.k <= 255       ? 1
+                    : st->v.k >= -32768 && st->v.k <= 65535 ? 2
+                                                            : 4;
+        int sign = csize == 1 ? st->v.k <= 127 : csize == 2 ? st->v.k <= 32767 : 1;
+        if (csize < size && sign)
+        {
             if (!leaf)
             {
-                asm_place(em, dst, din, dtext, sizeof dtext);
+                asm_place(em, dst, din, st->dtext, sizeof st->dtext);
             }
-            if (v.kind == V_MEM && v.leaf)
-            {
-                fact_const(em, v.leaf, zero ? E_ZERO : E_ONE);
-            }
-            out(em, "        %s %s %s\n", ty(size), zero ? "stz" : "set1", dtext);
+            out(em, "        %s %sconv $%" PRId64 ",%s\n", ty(csize), ty(size), st->v.k, st->dtext);
             store_note(em, dst);
-            if (leaf)
-            {
-                remember(rm, zero ? E_ZERO : E_ONE, dst);
-            }
-            else if (v.kind == V_CONST)
-            {
-                forget(rm, zero ? E_ZERO : E_ONE);
-            }
-            return;
+            return 1;
         }
-        /*
-         * THE VALUE OF A FOR KEEPS THE SIZE A CONSTANT HAS BY ITSELF
-         *
-         * Rule: in the store of a start value or list value of a FOR (ir.h, shape 1) a
-         *   constant has its own size - one byte for -128..255, two for -32768..65535 -
-         *   and counts as "with sign" up to 127 / 32767. Narrower than the variable and
-         *   with sign: one conversion into the variable, BY WCONV 2B,i. Narrower and
-         *   without sign (128..255, 32768..65535): loaded narrow, stored wide,
-         *   BY1 := 310B; W1 =: i. As wide as the variable or wider: the plain MOVE.
-         * Why: PLANC-500 G - its parser builds this store from the constant as it was
-         *   written, and GSTOR moves a narrower source straight into the place only when
-         *   its type has a sign (080162B3-080162C2, table 0800B478).
-         * Evidence: probes FR01 lines 16 to 20 and FR02 (all of: BY WCONV 177B,i;
-         *   BY1 := 200B, W1 =: i; H WCONV 177577B,i; H1 := 116100B, W1 =: i; W MOVE
-         *   +210560B,i; BY HCONV 5B,h1; BY1 := 310B, H1 =: h1; H MOVE 1750B,h1;
-         *   BY MOVE 5B,b1), BE16 line 13, GEN18, JMP04 line 138.
-         * Limit: the variable gets the same value in every form. 0 and 1 are STZ and SET1
-         *   (rule c above; FR01 line 20, FR02 "BY SET1").
-         */
-        if (e->shape == 1 && v.kind == V_CONST)
+        if (csize < size)
         {
-            int csize = v.k >= -128 && v.k <= 255 ? 1 : v.k >= -32768 && v.k <= 65535 ? 2 : 4;
-            int sign = csize == 1 ? v.k <= 127 : csize == 2 ? v.k <= 32767 : 1;
-            if (csize < size && sign)
-            {
-                if (!leaf)
-                {
-                    asm_place(em, dst, din, dtext, sizeof dtext);
-                }
-                out(em, "        %s %sconv $%" PRId64 ",%s\n", ty(csize), ty(size), v.k, dtext);
-                store_note(em, dst);
-                return;
-            }
-            if (csize < size)
-            {
-                v.size = csize;
-                by_register = 1;
-            }
-        }
-        /*
-         * A CONSTANT THAT DOES NOT FIT THE PLACE IS CUT WHEN IT IS COMPILED
-         *
-         * Rule: "300 =: r" with r one byte is BY MOVE 54B,r - the low byte of 300; with
-         *   two bytes "70000 =: i" is H MOVE 10560B,i.
-         * Why: PLANC-500 G writes that. Ours loaded the whole constant into a register
-         *   and stored its low part - the same byte in memory, other instructions, and
-         *   the register then counted as holding the data-element.
-         * Evidence: probes DCL38 line 12 (BY MOVE 54B), MAC20 line 9 (H MOVE 10560B).
-         * Limit: the place gets exactly the bytes the register store put there (the low
-         *   bytes), so nothing a program computes changes. A constant that is cut to 0 or
-         *   1 is still written as a MOVE here: STZ / SET1 for such a one is not measured.
-         */
-        if (!by_register && can_move(em, &v, dst, size))
-        { /* d */
-            /* The destination first: its index is loaded, and R for its base, before
-             * the source operand is written (0801C38A-0801C3FD; probe PT02 line 27:
-             * W4 := i; R := r1; W MOVE R.0B,ia(W4)). */
-            if (!leaf)
-            {
-                asm_place(em, dst, din, dtext, sizeof dtext);
-            }
-            snprintf(rn, sizeof rn, "%s move", ty(size));
-            if (v.kind == V_CONST && !fits(v.k, size))
-            {
-                snprintf(src, sizeof src, "$%" PRId64, v.k & (size == 1 ? 0xFF : 0xFFFF));
-            }
-            else /* packed.inc: BI WCONV for an element of a row of bits */
-            {
-                packed_move(em, &v, size, src, sizeof src, rn, sizeof rn);
-            }
-            out(em, "        %s %s,%s\n", rn, src, dtext);
-            consume(em, &v);
-            store_note(em, dst);
-            /*
-             * A MOVE INTO A PLACE THAT NO REGISTER HOLDS FORGETS "LAST STORED WITH 0"
-             *
-             * Rule: after a store that was written as one MOVE, entry 0 is cleared when
-             *   the destination was in none of the registers - whatever data-element the
-             *   entry named.
-             * Why: PLANC-500 G does so, by the way its loop is written (GSTOR
-             *   080162F1-08016338): for each entry i from 0 to 11 it asks "which register
-             *   holds the destination" (0801A4E8, which answers 0 for none) and clears
-             *   entry i when the answer equals i - so with the answer 0 it clears entry
-             *   0. Ours kept the entry and wrote W STZ where the real object has a MOVE.
-             * Evidence: tests/oracle/be FR03 lines 14 to 16 - "0 =: n; 5 =: s; n =: t" is
-             *   W STZ n; W MOVE 5B,s; W MOVE n,t - and lines 18 to 20 (the start value of
-             *   a FOR the same way), against lines 9 and 10 with no MOVE between: W STZ i.
-             *   BE09 line 103.
-             * Limit: forgetting more than needed cannot change what a program computes.
-             *   Entry 1 is not touched by this (the loop's test is for the answer 0).
-             *   Done for the MOVE of a store and of a parameter; the STZ / SET1 and the
-             *   register forms of a store end another way (0801645D) and are as before.
-             */
-            if (!dst_in_reg)
-            {
-                forget(rm, E_ZERO);
-            }
-            return;
+            st->v.size = csize;
+            st->by_register = 1;
         }
     }
+    return 0;
+}
+
+/* val_store: the source stands in the instruction, one X MOVE into the place. Returns 1 when
+ * the store is written. */
+static int store_move_form(emitter *em, store_state *st)
+{
+    const ir_expr *dst = st->dst;
+    int size = st->size;
+    int leaf = st->leaf;
+    int dst_in_reg = st->dst_in_reg;
+    value *din = st->din;
+    struct regmem *rm = rm_of(em);
+    char rn[16];
+
+    /*
+     * A CONSTANT THAT DOES NOT FIT THE PLACE IS CUT WHEN IT IS COMPILED
+     *
+     * Rule: "300 =: r" with r one byte is BY MOVE 54B,r - the low byte of 300; with
+     *   two bytes "70000 =: i" is H MOVE 10560B,i.
+     * Why: PLANC-500 G writes that. Ours loaded the whole constant into a register
+     *   and stored its low part - the same byte in memory, other instructions, and
+     *   the register then counted as holding the data-element.
+     * Evidence: probes DCL38 line 12 (BY MOVE 54B), MAC20 line 9 (H MOVE 10560B).
+     * Limit: the place gets exactly the bytes the register store put there (the low
+     *   bytes), so nothing a program computes changes. A constant that is cut to 0 or
+     *   1 is still written as a MOVE here: STZ / SET1 for such a one is not measured.
+     */
+    if (!st->by_register && can_move(em, &st->v, dst, size))
+    { /* d */
+        /* The destination first: its index is loaded, and R for its base, before
+         * the source operand is written (0801C38A-0801C3FD; probe PT02 line 27:
+         * W4 := i; R := r1; W MOVE R.0B,ia(W4)). */
+        if (!leaf)
+        {
+            asm_place(em, dst, din, st->dtext, sizeof st->dtext);
+        }
+        snprintf(rn, sizeof rn, "%s move", ty(size));
+        if (st->v.kind == V_CONST && !fits(st->v.k, size))
+        {
+            snprintf(st->src, sizeof st->src, "$%" PRId64, st->v.k & (size == 1 ? 0xFF : 0xFFFF));
+        }
+        else /* packed.inc: BI WCONV for an element of a row of bits */
+        {
+            packed_move(em, &st->v, size, st->src, sizeof st->src, rn, sizeof rn);
+        }
+        out(em, "        %s %s,%s\n", rn, st->src, st->dtext);
+        consume(em, &st->v);
+        store_note(em, dst);
+        /*
+         * A MOVE INTO A PLACE THAT NO REGISTER HOLDS FORGETS "LAST STORED WITH 0"
+         *
+         * Rule: after a store that was written as one MOVE, entry 0 is cleared when
+         *   the destination was in none of the registers - whatever data-element the
+         *   entry named.
+         * Why: PLANC-500 G does so, by the way its loop is written (GSTOR
+         *   080162F1-08016338): for each entry i from 0 to 11 it asks "which register
+         *   holds the destination" (0801A4E8, which answers 0 for none) and clears
+         *   entry i when the answer equals i - so with the answer 0 it clears entry
+         *   0. Ours kept the entry and wrote W STZ where the real object has a MOVE.
+         * Evidence: tests/oracle/be FR03 lines 14 to 16 - "0 =: n; 5 =: s; n =: t" is
+         *   W STZ n; W MOVE 5B,s; W MOVE n,t - and lines 18 to 20 (the start value of
+         *   a FOR the same way), against lines 9 and 10 with no MOVE between: W STZ i.
+         *   BE09 line 103.
+         * Limit: forgetting more than needed cannot change what a program computes.
+         *   Entry 1 is not touched by this (the loop's test is for the answer 0).
+         *   Done for the MOVE of a store and of a parameter; the STZ / SET1 and the
+         *   register forms of a store end another way (0801645D) and are as before.
+         */
+        if (!dst_in_reg)
+        {
+            forget(rm, E_ZERO);
+        }
+        return 1;
+    }
+    return 0;
+}
+
+/* val_store: the source is brought into a register and stored from there; returns the
+ * register. */
+static int store_into_register(emitter *em, const ir_expr *e, store_state *st)
+{
+    const ir_expr *dst = st->dst;
+    int size = st->size;
+    int leaf = st->leaf;
+    value *din = st->din;
+    struct regmem *rm = rm_of(em);
+    char rn[16];
+    int r;
+
     /* A constant that is stored as a value ("77 =: b1 =: h1") is loaded in the size of
      * the place: BY2 := 115B; BY2 =: b1 (probe BE05 line 62). A narrow load clears the
      * rest of the register (ND5 2718). */
-    if (!by_register && v.kind == V_CONST && size < 4 && fits(v.k, size))
+    if (!st->by_register && st->v.kind == V_CONST && size < 4 && fits(st->v.k, size))
     {
-        v.size = size;
+        st->v.size = size;
     }
-    r = load_value(em, &v, 0); /* e */
-    if (v.kind != V_CONST && v.size < size)
+    r = load_value(em, &st->v, 0); /* e */
+    if (st->v.kind != V_CONST && st->v.size < size)
     {
-        make_clean(em, r, v.size);
+        make_clean(em, r, st->v.size);
     }
     /* the register holds the value of the source (a constant loaded in the size of the
      * place holds it cut to that size): the C side keeps a copy of it, for a later read
      * of the place that is served from the register (the mark below) */
     {
-        int cut = v.kind == V_CONST && v.size < 4 ? v.size : 4;
+        int cut = st->v.kind == V_CONST && st->v.size < 4 ? st->v.size : 4;
         int was_diff = rm->diff[r];
         fact_keep(em, e->a, r, cut);
         rm->diff[r] = was_diff;
@@ -2669,11 +2712,110 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
          * loaded (GEN08 line 27: W1 := 7B; W2 := 2B; W1 =: IND(B.24B)(W2); the register
          * is marked in use meanwhile, 08016435) */
         rm->busy[r] = 1;
-        asm_place(em, dst, din, dtext, sizeof dtext);
+        asm_place(em, dst, din, st->dtext, sizeof st->dtext);
         rm->busy[r] = 0;
     }
-    out(em, "        %s =: %s\n", regname(size, r, rn, sizeof rn), dtext);
+    out(em, "        %s =: %s\n", regname(size, r, rn, sizeof rn), st->dtext);
     store_note(em, dst);
+    return r;
+}
+
+/* val_store: after a store into a data-element the register counts as holding it. */
+static void store_leaf_held(emitter *em, value *res, store_state *st, int r)
+{
+    const ir_expr *dst = st->dst;
+    int size = st->size;
+    struct regmem *rm = rm_of(em);
+
+    remember(rm, r, dst);
+    /*
+     * A REGISTER STORED INTO A NARROW DATA-ELEMENT THAT IS NEVER NEGATIVE COUNTS AS
+     * HOLDING THE WHOLE VALUE OF IT (probe BE08, copied from the real compiler)
+     *
+     * Rule: after "BYn =: u" (or "Hn =: u") with u a one- or two-byte data-element
+     *   that is never negative (INTEGER RANGE (0:255), (0:65535)), the register
+     *   counts as holding u, and a later read of u that finds it there takes the
+     *   WHOLE register: no AND, no cut. A data-element with a sign (INTEGER1,
+     *   INTEGER2, RANGE (-100:100)) is read back with BY WCONV and is not held.
+     * Why: PLANC-500 G marks the register with u at the store and a use of u that
+     *   finds the mark uses the register as it is. The manual (ND-60.117.5, 5.1)
+     *   says the value is cut to the receiving data-element at the store (so 300
+     *   into a byte is 44); the real program keeps 300 in the register and passes it
+     *   on - the difference is written in docs/be-nd500/byte-differences.md, section
+     *   26. The mark goes away by the same rules as every other mark (a call, a
+     *   write to u, a store of the register into another place, a changed register).
+     * Evidence: tests/oracle/be BE08 and the probes of section 26 on PLANC-500 G:
+     *   "w =: u1; u1 =: x" prints 300; the same with INTEGER1 prints 44 (BY WCONV
+     *   BY2,W3); with RANGE (0:65535) and 70000 it prints 70000, with INTEGER2 4464;
+     *   after a call, 44. The register is also used whole by "u1 + z" (W1 + z, 307).
+     * Limit: zext = the size of u here, which is what makes make_clean and the
+     *   in-value cut (val_call) leave the register alone - the same use the real
+     *   compiler makes. Nothing else about u is claimed.
+     */
+    if (!res && size < 4 && dst->nonneg)
+    {
+        rm->zext[r] = size;
+        /* the register keeps the WHOLE value, the data-element its low part: a read of
+         * the data-element served from here gives another value than the data-element
+         * (300 for 44, BE08). The C side was told the value above (fact_keep). */
+        rm->diff[r] = 1;
+    }
+    rm->kept[r] = 1; /* remember cleared it; the content is the source's */
+    if (res)
+    {
+        val_leaf(res, dst);
+        res->based = dst->shape == 1;
+    }
+}
+
+/* val_store: after a store into a place that needs a register the register holds nothing
+ * of the data-element. */
+static void store_part_result(emitter *em, store_state *st, int r)
+{
+    struct regmem *rm = rm_of(em);
+
+    /*
+     * A REGISTER STORED INTO A PLACE THAT NEEDS A REGISTER NO LONGER HOLDS ITS
+     * DATA-ELEMENT IN THE NEXT STATEMENT
+     *
+     * Rule: after "Wn =: element", "Wn =: R.offset" or "Wn =: IND(..)" - a store
+     *   into an array element, a component or through a pointer - register n does
+     *   not count as holding the data-element it was loaded from or last stored
+     *   into. Its stamp stays.
+     * Why: PLANC-500 G. Measured, not read: round two had read the end of GSTOR
+     *   (0801645D) as "the entry keeps what the load put there", and until round
+     *   eight ours kept the name; round four found the same thing for a store
+     *   that narrows and took the narrowing for the cause (the block at the head
+     *   of this routine).
+     * Evidence: tests/oracle/be RM16 - "f(v) =: st; st =: oa(n); st =: g;
+     *   st RETURN" is W1 =: st; W2 := n; W1 =: oa(W2); W MOVE st,g; W1 := st, and
+     *   the same with st =: r1.num, st =: gp.cnt and st =: IND(ip) (routines "cm",
+     *   "cp", "id"), and "v + 1 =: g; g =: oa(n); g =: t" (routine "ch":
+     *   W MOVE g,t). CO01 routines "hold1" to "hold4": behind an IF whose THEN part
+     *   is such a store the register is not known (W COMP2 st,121B), behind a THEN
+     *   part with only a MOVE or an INCR it is (W1 COMP 121B). The corpus program
+     *   KEYPROB at 563B.
+     * Limit: forgetting what a register holds cannot change what a program
+     *   computes. Inside the same statement the value of the store is still the
+     *   register (the branch above).
+     */
+    consume(em, &st->v); /* a part result is used up */
+    if (rm->ent[r].kind == WH_ELEM)
+    {
+        rm->ent[r].kind = WH_NONE;
+        rm->ent[r].var = NULL;
+        rm->ent[r].val = NULL;
+    }
+}
+
+/* val_store: what the register or the result holds after the store. */
+static void store_finish(emitter *em, const ir_expr *e, value *res, store_state *st, int r)
+{
+    const ir_expr *dst = st->dst;
+    int size = st->size;
+    int leaf = st->leaf;
+    struct regmem *rm = rm_of(em);
+
     if (leaf && dst->kind == IRX_LOCAL && dst->shape == 1)
     {
         /* A component of a record that is a LOCAL is a word of the frame, and a store
@@ -2687,7 +2829,7 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
         }
         else
         {
-            consume(em, &v);
+            consume(em, &st->v);
             if (rm->ent[r].kind == WH_ELEM)
             {
                 rm->ent[r].kind = WH_NONE;
@@ -2719,45 +2861,7 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
     }
     else if (leaf)
     {
-        remember(rm, r, dst);
-        /*
-         * A REGISTER STORED INTO A NARROW DATA-ELEMENT THAT IS NEVER NEGATIVE COUNTS AS
-         * HOLDING THE WHOLE VALUE OF IT (probe BE08, copied from the real compiler)
-         *
-         * Rule: after "BYn =: u" (or "Hn =: u") with u a one- or two-byte data-element
-         *   that is never negative (INTEGER RANGE (0:255), (0:65535)), the register
-         *   counts as holding u, and a later read of u that finds it there takes the
-         *   WHOLE register: no AND, no cut. A data-element with a sign (INTEGER1,
-         *   INTEGER2, RANGE (-100:100)) is read back with BY WCONV and is not held.
-         * Why: PLANC-500 G marks the register with u at the store and a use of u that
-         *   finds the mark uses the register as it is. The manual (ND-60.117.5, 5.1)
-         *   says the value is cut to the receiving data-element at the store (so 300
-         *   into a byte is 44); the real program keeps 300 in the register and passes it
-         *   on - the difference is written in docs/be-nd500/byte-differences.md, section
-         *   26. The mark goes away by the same rules as every other mark (a call, a
-         *   write to u, a store of the register into another place, a changed register).
-         * Evidence: tests/oracle/be BE08 and the probes of section 26 on PLANC-500 G:
-         *   "w =: u1; u1 =: x" prints 300; the same with INTEGER1 prints 44 (BY WCONV
-         *   BY2,W3); with RANGE (0:65535) and 70000 it prints 70000, with INTEGER2 4464;
-         *   after a call, 44. The register is also used whole by "u1 + z" (W1 + z, 307).
-         * Limit: zext = the size of u here, which is what makes make_clean and the
-         *   in-value cut (val_call) leave the register alone - the same use the real
-         *   compiler makes. Nothing else about u is claimed.
-         */
-        if (!res && size < 4 && dst->nonneg)
-        {
-            rm->zext[r] = size;
-            /* the register keeps the WHOLE value, the data-element its low part: a read of
-             * the data-element served from here gives another value than the data-element
-             * (300 for 44, BE08). The C side was told the value above (fact_keep). */
-            rm->diff[r] = 1;
-        }
-        rm->kept[r] = 1; /* remember cleared it; the content is the source's */
-        if (res)
-        {
-            val_leaf(res, dst);
-            res->based = dst->shape == 1;
-        }
+        store_leaf_held(em, res, st, r);
     }
     else if (res)
     {
@@ -2765,39 +2869,78 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
     }
     else
     {
-        /*
-         * A REGISTER STORED INTO A PLACE THAT NEEDS A REGISTER NO LONGER HOLDS ITS
-         * DATA-ELEMENT IN THE NEXT STATEMENT
-         *
-         * Rule: after "Wn =: element", "Wn =: R.offset" or "Wn =: IND(..)" - a store
-         *   into an array element, a component or through a pointer - register n does
-         *   not count as holding the data-element it was loaded from or last stored
-         *   into. Its stamp stays.
-         * Why: PLANC-500 G. Measured, not read: round two had read the end of GSTOR
-         *   (0801645D) as "the entry keeps what the load put there", and until round
-         *   eight ours kept the name; round four found the same thing for a store
-         *   that narrows and took the narrowing for the cause (the block at the head
-         *   of this routine).
-         * Evidence: tests/oracle/be RM16 - "f(v) =: st; st =: oa(n); st =: g;
-         *   st RETURN" is W1 =: st; W2 := n; W1 =: oa(W2); W MOVE st,g; W1 := st, and
-         *   the same with st =: r1.num, st =: gp.cnt and st =: IND(ip) (routines "cm",
-         *   "cp", "id"), and "v + 1 =: g; g =: oa(n); g =: t" (routine "ch":
-         *   W MOVE g,t). CO01 routines "hold1" to "hold4": behind an IF whose THEN part
-         *   is such a store the register is not known (W COMP2 st,121B), behind a THEN
-         *   part with only a MOVE or an INCR it is (W1 COMP 121B). The corpus program
-         *   KEYPROB at 563B.
-         * Limit: forgetting what a register holds cannot change what a program
-         *   computes. Inside the same statement the value of the store is still the
-         *   register (the branch above).
-         */
-        consume(em, &v); /* a part result is used up */
-        if (rm->ent[r].kind == WH_ELEM)
+        store_part_result(em, st, r);
+    }
+}
+
+/*
+ * A STORE INTO A DATA-ELEMENT (GSTOR, 08015FE1)
+ *
+ * Rule, in the order of the real compiler:
+ *   a. the same data-element on both sides: nothing is written;
+ *   b. the register that holds the destination forgets it (08016167);
+ *   c. the source is the constant 0, or the data-element that entry 0 names: X STZ dst, and
+ *      entry 0 becomes dst (080161AF). The same with 1, entry 1 and X SET1 (0801621D);
+ *   d. else, the source is not in a register: one X MOVE source,dst, and every entry that
+ *      names dst is cleared (080162F1-08016353);
+ *   e. else the source is brought into a register and "Xn =: dst" is written; the register
+ *      now holds dst and every other entry that names dst is cleared (0801645D-080164CE).
+ * Why / evidence: read in GSTOR. Probes: RM01 (e: "W1 =: c", then W1 holds c and no longer
+ *   b), RM02 (d forgets), LEX38 line 10 and RM07 lines 9-11 (c), GEN30 line 10 (d), CP 4.1.
+ * Limit: c and d are only taken when the value of the store is not used afterwards; a store
+ *   that is a value goes through a register ("9 =: a =: b" is W2 := 11B; W2 =: a; W2 =: b,
+ *   EXP01 line 14). The value of a store is its destination - which the register then
+ *   holds. Entries 0 and 1 are forgotten on EVERY write to their data-element here
+ *   (write_note), which the real compiler does not do for INCR: see there.
+ */
+static void val_store(emitter *em, const ir_expr *e, value *res)
+{
+    struct regmem *rm = rm_of(em);
+    const ir_expr *dst = elem_form(e->b); /* ir.h, shape 3 on IRX_AT */
+    store_state st;
+    int r;
+
+    st.dst = dst;
+    st.size = (int)dst->size;
+    st.leaf = is_place(dst);
+    st.by_register = 0;
+    st.dst_in_reg = 0;
+    st.din = NULL;
+    if (packed_is(dst))
+    { /* packed.inc: PUTBF, BI SET1, BICONV */
+        packed_store(em, e, res);
+        return;
+    }
+    if (store_for_start(em, e, res, &st))
+    {
+        return;
+    }
+    eval_src(em, e->a, &st.v); /* an address waits for its load: addr_load */
+    store_cut_wide(em, &st);
+    st.din = st.leaf ? NULL : place_inner(em, dst);     /* an index that is an operation: now */
+    st.dst_in_reg = st.leaf && find_elem(rm, dst) != 0; /* asked before b forgets it: see d */
+    if (store_same_place(em, res, &st))
+    {
+        return;
+    }
+    if (!res && (e->shape != 2 || (st.v.kind == V_MEM && st.v.leaf && st.v.leaf->kind == IRX_VAR &&
+                                   st.v.leaf->shape == 0 && st.v.leaf->size == 4 && !st.v.place)))
+    {
+        if (store_stz_set1(em, &st))
         {
-            rm->ent[r].kind = WH_NONE;
-            rm->ent[r].var = NULL;
-            rm->ent[r].val = NULL;
+            return;
+        }
+        if (store_for_const(em, e, &st))
+        {
+            return;
+        }
+        if (store_move_form(em, &st))
+        {
+            return;
         }
     }
+    r = store_into_register(em, e, &st);
+    store_finish(em, e, res, &st, r);
 }
 
 static int addr_elem_is_plain(const ir_expr *e);
@@ -8340,243 +8483,673 @@ static int val_sub(emitter *em, const ir_stmt *s)
     }
 }
 
+static int val_eval_early(emitter *em, const ir_stmt *s)
+{
+    char a[96];
+    char b[96];
+    value v;
+
+    if (!s->e)
+    {
+        return 1;
+    }
+    /*
+     * A CONSTANT AS A STATEMENT WRITES NOTHING
+     *
+     * Rule: an expression that is a constant and stores nothing ("12" on a line of its
+     *   own) gives the warning EXPRESSION DOES NOT STORE A VALUE and no code at all.
+     * Why / evidence: tests/oracle/pre MAC25 line 11 (a macro that leaves "12" in front
+     *   of "3 =: a"): the real listing has OUTPUT's IF K RET at 56B and the next
+     *   instruction, W MOVE 3B, at 57B. Before round fifteen the old statement code
+     *   loaded the constant into W1 here.
+     * Limit: only a constant; another expression that stores nothing never reaches
+     *   this back end (the front end drops it: DCL25, DCL33, STO05 and others).
+     */
+    if (s->e->kind == IRX_CONST)
+    {
+        return 1;
+    }
+    if (s->e->kind == IRX_STORE && s->e->new_range == 2)
+    {
+        return 1; /* written with the lowest bound (val_new_range) */
+    }
+    if (s->e->kind == IRX_STORE && s->e->new_range == 1 && s->next && s->next->e &&
+        s->next->e->kind == IRX_STORE && s->next->e->new_range == 2)
+    {
+        val_new_range(em, s->e, s->next->e);
+        return 1;
+    }
+    if (s->e->kind == IRX_STORE && s->e->shape == 0 && s->e->b->kind == IRX_AT &&
+        s->e->b->from_using && (s->e->a->kind == IRX_ADD || s->e->a->kind == IRX_SUB) &&
+        s->e->a->size == s->e->b->size && s->e->a->a->kind == IRX_AT &&
+        s->e->a->a->a->kind == s->e->b->a->kind && s->e->a->a->a->var == s->e->b->a->var &&
+        s->e->a->a->a->value == s->e->b->a->value && s->e->a->a->value == s->e->b->value &&
+        s->e->a->a->size == s->e->b->size && s->e->a->a->from_using &&
+        s->e->a->b->size == s->e->b->size &&
+        (s->e->a->b->kind == IRX_CONST || is_operand(s->e->a->b, (int)s->e->b->size)) &&
+        s->e->b->size == 4 && s->e->b->shape == 1 && ptr_is_leaf(s->e->b))
+    {
+        /*
+         * A COMPONENT NAMED ALONE INSIDE USING IS ADDED TO IN PLACE
+         *
+         * Rule: "num + 100 =: num" inside USING is R := hidden pointer; W ADD2 R.0B,144B
+         *   (and SUB2 for -). The same component written "gp.num + 100 =: gp.num"
+         *   is loaded, added to and stored.
+         * Why / evidence: PLANC-500 G, probe tests/oracle/exp USE06 line 16 against
+         *   tests/oracle/be IP02 and RC03. The real compiler treats the name of a
+         *   USING as the place itself where it treats "pointer.component" as a
+         *   component of a record.
+         * Limit: a word, an operand that is a constant or a data-element of the
+         *   same size, + and - only (as the in-place add of a data-element); the
+         *   place is forgotten everywhere after it (store_note).
+         */
+        const ir_expr *pl = s->e->b;
+        asm_place(em, pl, place_inner(em, pl), a, sizeof a);
+        eval(em, s->e->a->b, &v);
+        out(em, "        w %s %s,%s\n", s->e->a->kind == IRX_ADD ? "add2" : "sub2", a,
+            src_text(em, &v, b, sizeof b));
+        consume(em, &v);
+        store_note(em, pl);
+        return 1;
+    }
+    return -1;
+}
+
+static int val_eval_store(emitter *em, const ir_stmt *s)
+{
+    char a[96];
+    char b[96];
+    value v;
+    int form;
+
+    if (s->e->kind == IRX_STORE && s->e->b->kind != IRX_BIT)
+    {
+        form = in_place_form(s->e);
+        if (form)
+        {
+            /* X INCR / X DECR / X ADD2 on the place (see gen_effect). The place is
+             * written: the registers forget it, the entries "last stored with 0" and
+             * "last stored with 1" do not - as the real compiler
+             * (write_note_in_place, probes RM07 and RM07A to RM07C). */
+            operand(s->e->b, a, sizeof a);
+            if (form >= 3)
+            {
+                eval(em, s->e->a->b, &v);
+                out(em, "        %s %s %s,%s\n", ty((int)s->e->b->size),
+                    form == 3   ? "add2"
+                    : form == 4 ? "sub2"
+                    : form == 5 ? "mul2"
+                                : "div2",
+                    a, src_text(em, &v, b, sizeof b));
+            }
+            else
+            {
+                out(em, "        %s %s %s\n", ty((int)s->e->b->size), form == 1 ? "incr" : "decr",
+                    a);
+            }
+            write_note_in_place(em, s->e->b);
+            return 1;
+        }
+        val_store(em, s->e, NULL);
+        if (s->e->b->forget_r)
+        {
+            forget(rm_of(em), E_R); /* ir.h, forget_r (probe AP04) */
+        }
+        return 1;
+    }
+    return -1;
+}
+
+static int val_eval_bits_calls(emitter *em, const ir_stmt *s)
+{
+    char a[96];
+    value v;
+
+    if (s->e->kind == IRX_STORE && s->e->b->kind == IRX_BIT && s->e->a->kind == IRX_CONST)
+    {
+        /* "member INSERT set" / "member REMOVE set": BI SET1 set(Wn) / BI STZ set(Wn)
+         * (CP 9.2 lines 23 and 24; bit_operand has the rule and the probes). The set
+         * is written: bit_store_note. */
+        out(em, "        bi %s %s\n", s->e->a->value ? "set1" : "stz",
+            bit_operand(em, s->e->b, a, sizeof a));
+        bit_store_note(em, s->e->b->a);
+        return 1;
+    }
+    if ((s->e->kind == IRX_INCR || s->e->kind == IRX_DECR) && s->e->b->kind == IRX_BITFIELD)
+    {
+        packed_incr(em, s->e, 0, &v); /* GETBF, + 1B, PUTBF; the value is unused */
+        consume(em, &v);
+        return 1;
+    }
+    if ((s->e->kind == IRX_INCR || s->e->kind == IRX_DECR) && s->e->b->in_packed_rec &&
+        s->e->b->size < 4)
+    {
+        val_packed_incr(em, s->e, &v); /* GETBF, + 1B, PUTBF, SHA SHA */
+        consume(em, &v);
+        return 1;
+    }
+    if ((s->e->kind == IRX_INCR || s->e->kind == IRX_DECR) && s->e->b->kind != IRX_BIT)
+    {
+        /* also on an element or a component (probe PT02 lines 30 and 32:
+         * W INCR ia(W1), W INCR R.4B:S) */
+        const ir_expr *pl = elem_form(s->e->b); /* ir.h, shape 3 on IRX_AT */
+        asm_place(em, pl, place_inner(em, pl), a, sizeof a);
+        out(em, "        %s %s %s\n", ty((int)pl->size), s->e->kind == IRX_INCR ? "incr" : "decr",
+            a);
+        /* a plain data-element keeps its entries "last stored with 0 / 1"
+         * (write_note_in_place); an element or a component is noted as any store */
+        if (pl->kind == IRX_VAR || pl->kind == IRX_LOCAL)
+        {
+            write_note_in_place(em, pl);
+        }
+        else
+        {
+            store_note(em, pl);
+        }
+        return 1;
+    }
+    if (s->e->kind == IRX_CALL && call_is_plain(s->e))
+    {
+        val_call(em, s->e, NULL);
+        return 1;
+    }
+    if (s->e->kind == IRX_CALL && std_call_plain(s->e))
+    {
+        val_std_call(em, s->e, NULL);
+        return 1;
+    }
+    if (s->e->kind == IRX_MON_CALL && mon_call_plain(s->e))
+    {
+        val_mon_call(em, s->e);
+        return 1;
+    }
+    return -1;
+}
+
+static int val_eval_rest(emitter *em, const ir_stmt *s)
+{
+    value v;
+
+    if (s->e->kind == IRX_CHANGE &&
+        (is_place(s->e->b) || s->e->b->kind == IRX_BITFIELD ||
+         (!packed_is(elem_form(s->e->b)) &&
+          (elem_form(s->e->b)->kind == IRX_ELEM || elem_form(s->e->b)->kind == IRX_AT ||
+           (s->e->b->kind == IRX_VAR && s->e->b->shape == 1)))))
+    {
+        eval(em, s->e, &v); /* see IRX_CHANGE in eval */
+        consume(em, &v);
+        return 1;
+    }
+    if (s->e->kind == IRX_SETOP)
+    {
+        val_setop(em, s->e); /* AND, OR, XOR, NOT of sets of more than a word */
+        return 1;
+    }
+    if (s->e->kind == IRX_COPY)
+    {
+        return val_copy(em, s->e); /* a record into a record; 0: the old code writes it */
+    }
+    if (s->e->kind == IRX_DISPOSE && plain_expr(s->e->a))
+    {
+        /* W1 := pointer; CALL #DISPOSE,0B; IF K RET (BE19 line 69). The pointer is
+         * loaded into W1 whatever a register holds, like the in-value of a call. */
+        eval_src(em, s->e->a, &v);
+        load_value(em, &v, E_W1);
+        consume(em, &v);
+        call_clobber(em);
+        out(em, "        call ndlib_DISPOSE,$0\n");
+        call_done(em);
+        /* IF K RET also while a handler is in force: the handler is NOT called for
+         * DISPOSE (the note at the call of #NEW in eval; tests/oracle/be ND01 lines
+         * 30 and 31) */
+        after_call(em, 0, s->e->leave_slot);
+        return 1;
+    }
+    if (s->e->kind == IRX_LIST_INSERT || s->e->kind == IRX_LIST_APPEND ||
+        s->e->kind == IRX_LIST_REMOVE)
+    {
+        return val_list(em, s->e);
+    }
+    if (s->e->kind == IRX_FILL)
+    {
+        return val_fill(em, s->e);
+    }
+    if (s->e->kind == IRX_TEXT_MOVE)
+    {
+        return val_text_move(em, s->e);
+    }
+    if (plain_expr(s->e))
+    {
+        /*
+         * AN EXPRESSION THAT STORES NOTHING IS WORKED OUT AND DROPPED
+         *
+         * Rule: "a + 1" or "b = a + 1" as a statement (the warning EXPRESSION DOES NOT
+         *   STORE A VALUE) is worked out as any value is, and the result is left
+         *   where it ends: W1 := a; W1 + 1 - a relation in a word of the frame
+         *   (W STZ B.t; W COMP2; IF GO; W SET1 B.t).
+         * Evidence: PLANC-500 G, tests/oracle/be NS01 (the tutorial program T0309)
+         *   lines 10 to 12 in a routine (W1 := v; W1 * 2B - W2 := k; W2 - v - W STZ
+         *   B.34B; W COMP2 v,k; IF = GO; W SET1 B.34B) and 17, 18 in the main program.
+         * Limit: an expression with no call in it (plain_expr); one with a call stops
+         *   by name below (not measured).
+         */
+        eval(em, s->e, &v);
+        consume(em, &v);
+        return 1;
+    }
+    return 0;
+}
+
+static int val_eval(emitter *em, const ir_stmt *s)
+{
+    int res;
+
+    res = val_eval_early(em, s);
+    if (res >= 0)
+    {
+        return res;
+    }
+    res = val_eval_store(em, s);
+    if (res >= 0)
+    {
+        return res;
+    }
+    res = val_eval_bits_calls(em, s);
+    if (res >= 0)
+    {
+        return res;
+    }
+    return val_eval_rest(em, s);
+}
+
+static int val_asm_stmt(emitter *em, const ir_stmt *s)
+{
+    char a[96];
+
+    /*
+     * ONE INSTRUCTION OF AN INLINE ASSEMBLY LINE ($*, BUGS.md A1)
+     *
+     * Rule: written as it stands (s->text, src/fe/asm500.inc): a data-element as an
+     *   operand as any is (d_N for one of the module, B.offset for a parameter or a
+     *   local), a number as a constant ($n), a label as L<n>. What the registers held
+     *   is forgotten behind it: the line changes registers behind the compiler's back.
+     *   A label the instruction jumps to is told that nothing is known (no jump of
+     *   the intermediate form reaches it that could say more).
+     * Evidence: PLANC-500 G, tests/oracle/pre ASM1 ("$* W1 := n; W1 + 1; W1 =: m",
+     *   module data-elements, prints 21; the tutorial program T1605) and ASM3 (a
+     *   parameter and a local: W1 := B.24B:S); ASM6 to ASM64 for the other forms
+     *   (docs/measurements/inline-asm500-2026-10-19.md). All are the real object.
+     * Limit: the forms parse_asm takes (src/fe/parse.c); a place that is no
+     *   data-element of a word stops here by name.
+     */
+    char line[160];
+    size_t at = 0;
+    const char *tx = s->text;
+    for (; *tx && at + 40 < sizeof line; tx++)
+    {
+        if (tx[0] == '%' && (tx[1] == '1' || tx[1] == '2'))
+        {
+            const ir_expr *o = tx[1] == '1' ? s->e : s->e2;
+            if (!o || !is_place(o))
+            {
+                limit_hit("an inline assembly operand that is not a data-element (BUGS.md A1)");
+            }
+            operand(o, a, sizeof a);
+            at += (size_t)snprintf(line + at, sizeof line - at, "%s", a);
+            tx++;
+        }
+        else if (tx[0] == '%' && tx[1] == 'L')
+        {
+            at += (size_t)snprintf(line + at, sizeof line - at, "L%d", em->label_base + s->label);
+            tx++;
+        }
+        else
+        {
+            line[at++] = *tx;
+        }
+    }
+    line[at] = 0;
+    out(em, "        %s\n", line);
+    forget_everything(em);
+    if (s->label >= 0)
+    {
+        jump_note(em, label_of(em, s->label));
+    }
+    return 1;
+}
+
+static void val_case_tables(emitter *em, const ir_stmt *s, int n_lim, int n_tab)
+{
+    struct regmem *m = rm_of(em);
+    char line[64];
+    int i;
+
+    /* the limit and the table wait for the label that ends the CASE */
+    if (m->ncases >= limit_case_depth)
+    {
+        limit_hit("more than 64 CASE statements inside each other");
+    }
+    m->cases[m->ncases].end = (int)s->slot;
+    m->cases[m->ncases].text = NULL;
+    m->cases[m->ncases].len = m->cases[m->ncases].cap = 0;
+    m->cases[m->ncases].limit_len = 0;
+    if (n_lim >= 0)
+    {
+        snprintf(line, sizeof line, "vd_%d:   .byte %" PRId64 "\n", n_lim, (int64_t)s->e2->value);
+        grow(&m->cases[m->ncases].text, &m->cases[m->ncases].len, &m->cases[m->ncases].cap, line,
+             strlen(line));
+        m->cases[m->ncases].limit_len = strlen(line);
+    }
+    for (i = 0; i < s->ntable; i++)
+    { /* eight addresses to a line */
+        if (i == 0)
+        {
+            snprintf(line, sizeof line, "vd_%d:   .long L%d", n_tab, em->label_base + s->table[i]);
+        }
+        else if (i % 8 == 0)
+        {
+            snprintf(line, sizeof line, "\n        .long L%d", em->label_base + s->table[i]);
+        }
+        else
+        {
+            snprintf(line, sizeof line, ", L%d", em->label_base + s->table[i]);
+        }
+        grow(&m->cases[m->ncases].text, &m->cases[m->ncases].len, &m->cases[m->ncases].cap, line,
+             strlen(line));
+    }
+    grow(&m->cases[m->ncases].text, &m->cases[m->ncases].len, &m->cases[m->ncases].cap, "\n", 1);
+    m->ncases++;
+}
+
+/*
+ * CASE: ONE JUMP THROUGH A TABLE IN THE DATA AREA (CP 6.3; ir.h, IRS_CASE)
+ *
+ * Rule:
+ *   selector of an enumeration     Wn := sel; JUMPG table(Wn)
+ *   selector a one-byte number     BY COMP2 sel,limit; IF >> GO other;
+ *                                  BYn := sel; JUMPG table(Wn)
+ *     and when a register holds the selector already (it was just worked out
+ *     and stored into its word of the frame): BYn COMP limit; IF >> GO other;
+ *     JUMPG table(Wn).
+ *   The limit - the highest value that has a group - is one BYTE in the data
+ *   area, not a constant in the instruction. The table is one program address
+ *   per value from 0 up. The limit byte, zero bytes to a multiple of four and the
+ *   table are literals of the routine and lie where the ENDCASE stands in the
+ *   order of the statements: behind the literals of the groups, and the table of
+ *   a CASE inside a group in front of the outer one. The register is the one the
+ *   ordinary load gives (GIREG). Behind the JUMPG nothing is known (GENJPL
+ *   08019BFB clears every entry and stamp).
+ * Why: PLANC-500 G writes that (CASE parser 08009752-08009B26; the selector is
+ *   loaded through 0801436D, which calls the load routine 0801A5D7 with no wanted
+ *   register). This emitter compared the selector with every value in turn: the
+ *   same group is picked, with other bytes and no table in the data.
+ * Evidence: tests/oracle/be CS02 line 9 (program 62B: BY COMP2 B.24B:S,limit;
+ *   IF >> GO; BY2 := B.24B:S; JUMPG table(W2) - W1 held b; data 2324B: the byte 2,
+ *   three zero bytes, three addresses) and line 21 (BY1); CS01 line 71
+ *   ("CASE ra(a)": W4 := a; BY3 := ra(W4); BY3 =: B.24B:S; BY3 COMP limit;
+ *   IF >> GO; JUMPG table(W3)); tests/oracle/gen GEN16 line 38 and be CS07 (an
+ *   enumeration: W1 := c; JUMPG table(W1)); CS03 (where the tables lie among the
+ *   literals).
+ * What is ours alone, for the owner's limit:
+ *   - A value without a group reaches the label `other` through the TABLE, with
+ *     the selector's register loaded - after the IF >> GO told that label what
+ *     the registers hold. So the label is told again at the JUMPG (jump_note
+ *     keeps only what is the same at both). Whether PLANC-500 G does that was not
+ *     read; without it a register the selector was loaded into would be taken
+ *     for what it held before.
+ * THE SELECTOR IS NOT CUT (card Q1B; owner rule 2026-10-13: copy the real compiler)
+ *   Rule: no W AND 377B stands in front of the JUMPG. The compare above looks at
+ *   the BYTE; the jump uses the WHOLE register. Evidence: probe MK01 (the value
+ *   fits: 10 12 112 99 99, no mask in the real object) and MK02 (selector 257:
+ *   the real program prints 11, then jumps through a word outside the table to
+ *   address 0 and stops; the manual, 6.3, says the CASE is skipped or takes
+ *   ELSE). A difference from the manual, written in
+ *   docs/be-nd500/byte-differences.md section 24 and BUGS.md C8. In the chat
+ *   client: 2146B and 2774B.
+ * Limit: a selector of another size is never given to this place (lower_case).
+ *   BYn COMP for a selector that a register holds follows the compare rule
+ *   (GENRLOP, val_jump) and is measured only for the stored word of CS01.
+ */
+static int val_case_stmt(emitter *em, const ir_stmt *s)
+{
+    struct regmem *m = rm_of(em);
+    value sel;
+    char lim[24];
+    char tab[24];
+    char rn[16];
+    int size = (int)s->e->size;
+    int r;
+    int i;
+    int n_lim = -1;
+    int n_tab;
+    int other_used = 0;
+    label_state *other = label_of(em, s->label);
+
+    val_leaf(&sel, s->e);
+    if (s->e2)
+    {
+        n_lim = em->descriptors++;
+        snprintf(lim, sizeof lim, "vd_%d", n_lim);
+        r = find_elem(m, s->e);
+        if (r)
+        {
+            fact_read(em, s->e, r); /* the selector as the register holds it */
+        }
+        if (r)
+        {
+            out(em, "        %s comp %s\n", regname(size, r, rn, sizeof rn), lim);
+        }
+        else
+        {
+            out(em, "        %s comp2 %s,%s\n", ty(size), sel.text, lim);
+        }
+        out(em, "        if >> go L%d\n", em->label_base + s->label);
+        jump_note(em, other);
+        other_used = 1;
+    }
+    n_tab = em->descriptors++;
+    snprintf(tab, sizeof tab, "vd_%d", n_tab);
+    r = load_value(em, &sel, 0);
+    out(em, "        jumpg %s(r%d)\n", tab, r - E_W1 + 1);
+    for (i = 0; i < s->ntable; i++)
+    {
+        if (s->table[i] == s->label)
+        {
+            other_used = 1;
+        }
+    }
+    if (other_used)
+    {
+        jump_note(em, other); /* reached through the table too: see above */
+    }
+    else if (other)
+    {
+        other->unused = 1; /* no way leads to it: IRS_LABEL */
+    }
+    forget_everything(em);
+    val_case_tables(em, s, n_lim, n_tab);
+    return 1;
+}
+
+static int val_label_stmt(emitter *em, const ir_stmt *s)
+{
+    struct regmem *rm = rm_of(em);
+
+    /*
+     * A LABEL MARKED slot = 1 TELLS THE LABEL BEHIND IT WHAT THE REGISTERS HOLD
+     *
+     * Rule: at a label the front end marks (ir.h, IRS_LABEL slot 1) the label that
+     *   follows it directly gets the state of the registers, as if a jump to it stood
+     *   here. That is the jump the front end made at the end of the last group of an IF
+     *   without ELSE and behind the loop instruction of a FOR without EXITWHILE until
+     *   the ND-100 worker took it out (BUGS.md nd100 D7); it was marked slot = 1 and
+     *   never written.
+     * Why: PLANC-500 G calls its jump routine there (08019B79 GENJUMP, which tells the
+     *   label what the registers hold) and writes no instruction for it. Without the
+     *   note the label is "reached from nowhere above" and everything is forgotten
+     *   there (label_define).
+     * Evidence: the bytes of 26 probes that matched before the front end changed (GEN14,
+     *   RM09, SC01, ..., CHATSV), 2026-10-12, round thirteen.
+     */
+    if (s->slot == 1 && s->next && s->next->kind == IRS_LABEL)
+    {
+        jump_note(em, label_of(em, s->next->label));
+    }
+    out(em, "L%d:\n", em->label_base + s->label);
+    /* the label that ends a CASE: its limit byte and table go into the data here
+     * (IRS_CASE above) */
+    if (rm->ncases && rm->cases[rm->ncases - 1].end == s->label)
+    {
+        size_t lim;
+        rm->ncases--;
+        /*
+         * THE LIMIT BYTE OF A CASE STANDS WHERE THE DATA COUNTER STANDS
+         *
+         * Rule: the limit byte is written like a text - with no zero bytes in
+         *   front of it; the zero bytes to a multiple of four come behind it, in
+         *   front of the table.
+         * Why: PLANC-500 G writes it so. Until round six it went in with the
+         *   table, behind the alignment, which gave the real bytes only where the
+         *   counter stood on a multiple of four already.
+         * Evidence: tests/oracle/be FL02 "casesel" (the array ra ends at 3127B:
+         *   BY2 COMP 3127B, the table at 3130B) and FL03 "casen" (limit 3125B,
+         *   table 3130B); CS01 to CS04 and CS07 match with both orders.
+         * Limit: the label of an ENDCASE has no other literal of its own, so
+         *   "text first, then the aligned things" (pool_flush) is the whole order.
+         */
+        lim = rm->cases[rm->ncases].limit_len;
+        if (lim)
+        {
+            grow(&em->pend_text, &em->pend_text_len, &em->pend_text_cap, rm->cases[rm->ncases].text,
+                 lim);
+        }
+        grow(&em->pend_desc, &em->pend_desc_len, &em->pend_desc_cap,
+             rm->cases[rm->ncases].text + lim, rm->cases[rm->ncases].len - lim);
+        free(rm->cases[rm->ncases].text);
+        rm->cases[rm->ncases].text = NULL;
+    }
+    /* the label for "no group" of a CASE that no way leads to (an enumeration with a
+     * group for every value): PLANC-500 G then goes on behind the last group's GO
+     * with what the groups left in the registers (tests/oracle/be CS07, routine h:
+     * "d =: e" behind the ENDCASE is W1 =: e). Code that only falls into a label
+     * needs nothing forgotten. */
+    if (label_of(em, s->label) && label_of(em, s->label)->unused)
+    {
+        return 1;
+    }
+    label_define(em, label_of(em, s->label));
+    return 1;
+}
+
+static int val_jump_stmt(emitter *em, const ir_stmt *s)
+{
+    struct regmem *rm = rm_of(em);
+
+    if (s->slot == 1)
+    {
+        /*
+         * NO GO TO THE LABEL THAT FOLLOWS DIRECTLY
+         *
+         * Rule: the jump the front end makes at the end of the last group of an IF
+         *   without ELSE, and behind the loop instruction of a FOR, is not written.
+         * Why: PLANC-500 G writes none (CP 6.1, probe GEN15 lines 6-8 for the IF;
+         *   probes JMP04 line 24 and GEN27 line 95 for the FOR: W LOOPI, then RET).
+         *   Ours wrote "go" to the next instruction (BUGS.md D7).
+         * Limit: only a jump the front end marks slot = 1 (src/ir/ir.h, IRS_JUMP):
+         *   nothing but labels lies between it and its label, so leaving it out
+         *   changes nothing the program does. The label is still told what the
+         *   registers hold here, as code that falls into it.
+         */
+        jump_note(em, label_of(em, s->label));
+        return 1;
+    }
+    out(em, "        go L%d\n", em->label_base + s->label); /* CP 6.2 */
+    jump_note(em, label_of(em, s->label));
+    rm->go_pos = em->pos;
+    return 1;
+}
+
+static int val_return_stmt(emitter *em, const ir_stmt *s)
+{
+    struct regmem *rm = rm_of(em);
+    value v;
+
+    /* the value is forced into W1, then W1 is forgotten (GENERET; probes BE01 line 25
+     * "W1 := 1B; RET", GEN05 line 28: nothing but RET when W1 holds the value) */
+    if (s->e)
+    {
+        eval_src(em, s->e, &v); /* an address waits: addr_load ("r2 RETURN") */
+        /* a constant out-value of a narrow routine is loaded narrow (probe BE40 line
+         * 20, "7 RETURN" in a routine that gives two bytes: H1 := 7B) */
+        if (s->kind == IRS_RETURN && em->rt->out_size)
+        {
+            narrow_const(&v, em->rt->out_size);
+        }
+        load_value(em, &v, E_W1);
+        consume(em, &v);
+        rm->ent[E_W1].kind = WH_NONE;
+        rm->ent[E_W1].val = NULL;
+    }
+    /* A RETURN WITHOUT A VALUE leaves what W1 holds: the routine for it (08013C39)
+     * touches no table; only the one with a value (GENERET 08013CBA) loads W1 and
+     * clears its entry (08013CDE). So at the ENDIF behind "IF .. THEN RETURN ENDIF" a
+     * data-element W1 held at the jump is still held: the chat client, program
+     * 21171B to 21204B (routine winGo) - W1 := w; W TEST winUsed(W1); IF >< GO; RET;
+     * W1 COMP curWin - and tests/oracle/be RM12 line 15. Until round five ours
+     * cleared W1 here always and wrote W COMP2 w,curWin. */
+    if (s->kind == IRS_ERRETURN)
+    {
+        leave(em, "retk"); /* CP 2.2 */
+    }
+    else if (em->rt->is_main) /* the program ends (probe BE23; CP 2.1) */
+    {
+        out(em, "        call 0xf8000000,$0\n");
+    }
+    else
+    {
+        leave(em, "ret");
+    }
+    return 1;
+}
+
+static int val_sub_call_stmt(emitter *em, const ir_stmt *s)
+{
+    int i;
+
+    /*
+     * THE CALL OF A LOCAL SUBROUTINE DOES NOT STAMP W1
+     *
+     * Rule: the registers are saved (a part result goes into the frame) and forgotten,
+     *   R and the two entries 0 and 1 too, and W1 gets NO stamp - unlike the CALL of
+     *   a routine (call_clobber). The next value goes to W1.
+     * Why / evidence: tests/oracle/be HST02 line 18, "FOR n IN -1,-30,..": behind each
+     *   CALL of the body of the loop the constant is loaded into BY1 (BY1 := 200B);
+     *   with the stamp of a routine call it went to BY2.
+     * Limit: only the call of the body of a FOR over a list and of a handler (the
+     *   statements IRS_SUB_CALL makes); until round fourteen this was the old code
+     *   between two fences, which did the same.
+     */
+    for (i = E_W1; i <= E_W4; i++)
+    {
+        savrg(em, i);
+    }
+    out(em, "        call L%d,$0\n", em->label_base + s->label); /* CP 6.5 */
+    call_done(em);
+    return 1;
+}
+
 static int val_statement(emitter *em, const ir_stmt *s)
 {
     struct regmem *rm = rm_of(em);
     char a[96];
     char b[96];
-    value v;
-    int form;
 
     rm->r_part = 0; /* a part result in R does not outlive its statement
                                            (load_frees; tests/oracle/be PL05 "tostore") */
     switch (s->kind)
     {
     case IRS_EVAL:
-        if (!s->e)
-        {
-            return 1;
-        }
-        /*
-         * A CONSTANT AS A STATEMENT WRITES NOTHING
-         *
-         * Rule: an expression that is a constant and stores nothing ("12" on a line of its
-         *   own) gives the warning EXPRESSION DOES NOT STORE A VALUE and no code at all.
-         * Why / evidence: tests/oracle/pre MAC25 line 11 (a macro that leaves "12" in front
-         *   of "3 =: a"): the real listing has OUTPUT's IF K RET at 56B and the next
-         *   instruction, W MOVE 3B, at 57B. Before round fifteen the old statement code
-         *   loaded the constant into W1 here.
-         * Limit: only a constant; another expression that stores nothing never reaches
-         *   this back end (the front end drops it: DCL25, DCL33, STO05 and others).
-         */
-        if (s->e->kind == IRX_CONST)
-        {
-            return 1;
-        }
-        if (s->e->kind == IRX_STORE && s->e->new_range == 2)
-        {
-            return 1; /* written with the lowest bound (val_new_range) */
-        }
-        if (s->e->kind == IRX_STORE && s->e->new_range == 1 && s->next && s->next->e &&
-            s->next->e->kind == IRX_STORE && s->next->e->new_range == 2)
-        {
-            val_new_range(em, s->e, s->next->e);
-            return 1;
-        }
-        if (s->e->kind == IRX_STORE && s->e->shape == 0 && s->e->b->kind == IRX_AT &&
-            s->e->b->from_using && (s->e->a->kind == IRX_ADD || s->e->a->kind == IRX_SUB) &&
-            s->e->a->size == s->e->b->size && s->e->a->a->kind == IRX_AT &&
-            s->e->a->a->a->kind == s->e->b->a->kind && s->e->a->a->a->var == s->e->b->a->var &&
-            s->e->a->a->a->value == s->e->b->a->value && s->e->a->a->value == s->e->b->value &&
-            s->e->a->a->size == s->e->b->size && s->e->a->a->from_using &&
-            s->e->a->b->size == s->e->b->size &&
-            (s->e->a->b->kind == IRX_CONST || is_operand(s->e->a->b, (int)s->e->b->size)) &&
-            s->e->b->size == 4 && s->e->b->shape == 1 && ptr_is_leaf(s->e->b))
-        {
-            /*
-             * A COMPONENT NAMED ALONE INSIDE USING IS ADDED TO IN PLACE
-             *
-             * Rule: "num + 100 =: num" inside USING is R := hidden pointer; W ADD2 R.0B,144B
-             *   (and SUB2 for -). The same component written "gp.num + 100 =: gp.num"
-             *   is loaded, added to and stored.
-             * Why / evidence: PLANC-500 G, probe tests/oracle/exp USE06 line 16 against
-             *   tests/oracle/be IP02 and RC03. The real compiler treats the name of a
-             *   USING as the place itself where it treats "pointer.component" as a
-             *   component of a record.
-             * Limit: a word, an operand that is a constant or a data-element of the
-             *   same size, + and - only (as the in-place add of a data-element); the
-             *   place is forgotten everywhere after it (store_note).
-             */
-            const ir_expr *pl = s->e->b;
-            asm_place(em, pl, place_inner(em, pl), a, sizeof a);
-            eval(em, s->e->a->b, &v);
-            out(em, "        w %s %s,%s\n", s->e->a->kind == IRX_ADD ? "add2" : "sub2", a,
-                src_text(em, &v, b, sizeof b));
-            consume(em, &v);
-            store_note(em, pl);
-            return 1;
-        }
-        if (s->e->kind == IRX_STORE && s->e->b->kind != IRX_BIT)
-        {
-            form = in_place_form(s->e);
-            if (form)
-            {
-                /* X INCR / X DECR / X ADD2 on the place (see gen_effect). The place is
-                 * written: the registers forget it, the entries "last stored with 0" and
-                 * "last stored with 1" do not - as the real compiler
-                 * (write_note_in_place, probes RM07 and RM07A to RM07C). */
-                operand(s->e->b, a, sizeof a);
-                if (form >= 3)
-                {
-                    eval(em, s->e->a->b, &v);
-                    out(em, "        %s %s %s,%s\n", ty((int)s->e->b->size),
-                        form == 3   ? "add2"
-                        : form == 4 ? "sub2"
-                        : form == 5 ? "mul2"
-                                    : "div2",
-                        a, src_text(em, &v, b, sizeof b));
-                }
-                else
-                {
-                    out(em, "        %s %s %s\n", ty((int)s->e->b->size),
-                        form == 1 ? "incr" : "decr", a);
-                }
-                write_note_in_place(em, s->e->b);
-                return 1;
-            }
-            val_store(em, s->e, NULL);
-            if (s->e->b->forget_r)
-            {
-                forget(rm_of(em), E_R); /* ir.h, forget_r (probe AP04) */
-            }
-            return 1;
-        }
-        if (s->e->kind == IRX_STORE && s->e->b->kind == IRX_BIT && s->e->a->kind == IRX_CONST)
-        {
-            /* "member INSERT set" / "member REMOVE set": BI SET1 set(Wn) / BI STZ set(Wn)
-             * (CP 9.2 lines 23 and 24; bit_operand has the rule and the probes). The set
-             * is written: bit_store_note. */
-            out(em, "        bi %s %s\n", s->e->a->value ? "set1" : "stz",
-                bit_operand(em, s->e->b, a, sizeof a));
-            bit_store_note(em, s->e->b->a);
-            return 1;
-        }
-        if ((s->e->kind == IRX_INCR || s->e->kind == IRX_DECR) && s->e->b->kind == IRX_BITFIELD)
-        {
-            packed_incr(em, s->e, 0, &v); /* GETBF, + 1B, PUTBF; the value is unused */
-            consume(em, &v);
-            return 1;
-        }
-        if ((s->e->kind == IRX_INCR || s->e->kind == IRX_DECR) && s->e->b->in_packed_rec &&
-            s->e->b->size < 4)
-        {
-            val_packed_incr(em, s->e, &v); /* GETBF, + 1B, PUTBF, SHA SHA */
-            consume(em, &v);
-            return 1;
-        }
-        if ((s->e->kind == IRX_INCR || s->e->kind == IRX_DECR) && s->e->b->kind != IRX_BIT)
-        {
-            /* also on an element or a component (probe PT02 lines 30 and 32:
-             * W INCR ia(W1), W INCR R.4B:S) */
-            const ir_expr *pl = elem_form(s->e->b); /* ir.h, shape 3 on IRX_AT */
-            asm_place(em, pl, place_inner(em, pl), a, sizeof a);
-            out(em, "        %s %s %s\n", ty((int)pl->size),
-                s->e->kind == IRX_INCR ? "incr" : "decr", a);
-            /* a plain data-element keeps its entries "last stored with 0 / 1"
-             * (write_note_in_place); an element or a component is noted as any store */
-            if (pl->kind == IRX_VAR || pl->kind == IRX_LOCAL)
-            {
-                write_note_in_place(em, pl);
-            }
-            else
-            {
-                store_note(em, pl);
-            }
-            return 1;
-        }
-        if (s->e->kind == IRX_CALL && call_is_plain(s->e))
-        {
-            val_call(em, s->e, NULL);
-            return 1;
-        }
-        if (s->e->kind == IRX_CALL && std_call_plain(s->e))
-        {
-            val_std_call(em, s->e, NULL);
-            return 1;
-        }
-        if (s->e->kind == IRX_MON_CALL && mon_call_plain(s->e))
-        {
-            val_mon_call(em, s->e);
-            return 1;
-        }
-        if (s->e->kind == IRX_CHANGE &&
-            (is_place(s->e->b) || s->e->b->kind == IRX_BITFIELD ||
-             (!packed_is(elem_form(s->e->b)) &&
-              (elem_form(s->e->b)->kind == IRX_ELEM || elem_form(s->e->b)->kind == IRX_AT ||
-               (s->e->b->kind == IRX_VAR && s->e->b->shape == 1)))))
-        {
-            eval(em, s->e, &v); /* see IRX_CHANGE in eval */
-            consume(em, &v);
-            return 1;
-        }
-        if (s->e->kind == IRX_SETOP)
-        {
-            val_setop(em, s->e); /* AND, OR, XOR, NOT of sets of more than a word */
-            return 1;
-        }
-        if (s->e->kind == IRX_COPY)
-        {
-            return val_copy(em, s->e); /* a record into a record; 0: the old code writes it */
-        }
-        if (s->e->kind == IRX_DISPOSE && plain_expr(s->e->a))
-        {
-            /* W1 := pointer; CALL #DISPOSE,0B; IF K RET (BE19 line 69). The pointer is
-             * loaded into W1 whatever a register holds, like the in-value of a call. */
-            eval_src(em, s->e->a, &v);
-            load_value(em, &v, E_W1);
-            consume(em, &v);
-            call_clobber(em);
-            out(em, "        call ndlib_DISPOSE,$0\n");
-            call_done(em);
-            /* IF K RET also while a handler is in force: the handler is NOT called for
-             * DISPOSE (the note at the call of #NEW in eval; tests/oracle/be ND01 lines
-             * 30 and 31) */
-            after_call(em, 0, s->e->leave_slot);
-            return 1;
-        }
-        if (s->e->kind == IRX_LIST_INSERT || s->e->kind == IRX_LIST_APPEND ||
-            s->e->kind == IRX_LIST_REMOVE)
-        {
-            return val_list(em, s->e);
-        }
-        if (s->e->kind == IRX_FILL)
-        {
-            return val_fill(em, s->e);
-        }
-        if (s->e->kind == IRX_TEXT_MOVE)
-        {
-            return val_text_move(em, s->e);
-        }
-        if (plain_expr(s->e))
-        {
-            /*
-             * AN EXPRESSION THAT STORES NOTHING IS WORKED OUT AND DROPPED
-             *
-             * Rule: "a + 1" or "b = a + 1" as a statement (the warning EXPRESSION DOES NOT
-             *   STORE A VALUE) is worked out as any value is, and the result is left
-             *   where it ends: W1 := a; W1 + 1 - a relation in a word of the frame
-             *   (W STZ B.t; W COMP2; IF GO; W SET1 B.t).
-             * Evidence: PLANC-500 G, tests/oracle/be NS01 (the tutorial program T0309)
-             *   lines 10 to 12 in a routine (W1 := v; W1 * 2B - W2 := k; W2 - v - W STZ
-             *   B.34B; W COMP2 v,k; IF = GO; W SET1 B.34B) and 17, 18 in the main program.
-             * Limit: an expression with no call in it (plain_expr); one with a call stops
-             *   by name below (not measured).
-             */
-            eval(em, s->e, &v);
-            consume(em, &v);
-            return 1;
-        }
-        return 0;
+        return val_eval(em, s);
     case IRS_OUTPUT_INT:
     case IRS_OUTPUT_BOOL:
     case IRS_OUTPUT_TEXT:
@@ -8584,294 +9157,13 @@ static int val_statement(emitter *em, const ir_stmt *s)
     case IRS_INPUT_TEXT:
         return val_output(em, s);
     case IRS_ASM:
-    {
-        /*
-         * ONE INSTRUCTION OF AN INLINE ASSEMBLY LINE ($*, BUGS.md A1)
-         *
-         * Rule: written as it stands (s->text, src/fe/asm500.inc): a data-element as an
-         *   operand as any is (d_N for one of the module, B.offset for a parameter or a
-         *   local), a number as a constant ($n), a label as L<n>. What the registers held
-         *   is forgotten behind it: the line changes registers behind the compiler's back.
-         *   A label the instruction jumps to is told that nothing is known (no jump of
-         *   the intermediate form reaches it that could say more).
-         * Evidence: PLANC-500 G, tests/oracle/pre ASM1 ("$* W1 := n; W1 + 1; W1 =: m",
-         *   module data-elements, prints 21; the tutorial program T1605) and ASM3 (a
-         *   parameter and a local: W1 := B.24B:S); ASM6 to ASM64 for the other forms
-         *   (docs/measurements/inline-asm500-2026-10-19.md). All are the real object.
-         * Limit: the forms parse_asm takes (src/fe/parse.c); a place that is no
-         *   data-element of a word stops here by name.
-         */
-        char line[160];
-        size_t at = 0;
-        const char *tx = s->text;
-        for (; *tx && at + 40 < sizeof line; tx++)
-        {
-            if (tx[0] == '%' && (tx[1] == '1' || tx[1] == '2'))
-            {
-                const ir_expr *o = tx[1] == '1' ? s->e : s->e2;
-                if (!o || !is_place(o))
-                {
-                    limit_hit("an inline assembly operand that is not a data-element (BUGS.md A1)");
-                }
-                operand(o, a, sizeof a);
-                at += (size_t)snprintf(line + at, sizeof line - at, "%s", a);
-                tx++;
-            }
-            else if (tx[0] == '%' && tx[1] == 'L')
-            {
-                at += (size_t)snprintf(line + at, sizeof line - at, "L%d",
-                                       em->label_base + s->label);
-                tx++;
-            }
-            else
-            {
-                line[at++] = *tx;
-            }
-        }
-        line[at] = 0;
-        out(em, "        %s\n", line);
-        forget_everything(em);
-        if (s->label >= 0)
-        {
-            jump_note(em, label_of(em, s->label));
-        }
-        return 1;
-    }
+        return val_asm_stmt(em, s);
     case IRS_CASE:
-    {
-        /*
-         * CASE: ONE JUMP THROUGH A TABLE IN THE DATA AREA (CP 6.3; ir.h, IRS_CASE)
-         *
-         * Rule:
-         *   selector of an enumeration     Wn := sel; JUMPG table(Wn)
-         *   selector a one-byte number     BY COMP2 sel,limit; IF >> GO other;
-         *                                  BYn := sel; JUMPG table(Wn)
-         *     and when a register holds the selector already (it was just worked out
-         *     and stored into its word of the frame): BYn COMP limit; IF >> GO other;
-         *     JUMPG table(Wn).
-         *   The limit - the highest value that has a group - is one BYTE in the data
-         *   area, not a constant in the instruction. The table is one program address
-         *   per value from 0 up. The limit byte, zero bytes to a multiple of four and the
-         *   table are literals of the routine and lie where the ENDCASE stands in the
-         *   order of the statements: behind the literals of the groups, and the table of
-         *   a CASE inside a group in front of the outer one. The register is the one the
-         *   ordinary load gives (GIREG). Behind the JUMPG nothing is known (GENJPL
-         *   08019BFB clears every entry and stamp).
-         * Why: PLANC-500 G writes that (CASE parser 08009752-08009B26; the selector is
-         *   loaded through 0801436D, which calls the load routine 0801A5D7 with no wanted
-         *   register). This emitter compared the selector with every value in turn: the
-         *   same group is picked, with other bytes and no table in the data.
-         * Evidence: tests/oracle/be CS02 line 9 (program 62B: BY COMP2 B.24B:S,limit;
-         *   IF >> GO; BY2 := B.24B:S; JUMPG table(W2) - W1 held b; data 2324B: the byte 2,
-         *   three zero bytes, three addresses) and line 21 (BY1); CS01 line 71
-         *   ("CASE ra(a)": W4 := a; BY3 := ra(W4); BY3 =: B.24B:S; BY3 COMP limit;
-         *   IF >> GO; JUMPG table(W3)); tests/oracle/gen GEN16 line 38 and be CS07 (an
-         *   enumeration: W1 := c; JUMPG table(W1)); CS03 (where the tables lie among the
-         *   literals).
-         * What is ours alone, for the owner's limit:
-         *   - A value without a group reaches the label `other` through the TABLE, with
-         *     the selector's register loaded - after the IF >> GO told that label what
-         *     the registers hold. So the label is told again at the JUMPG (jump_note
-         *     keeps only what is the same at both). Whether PLANC-500 G does that was not
-         *     read; without it a register the selector was loaded into would be taken
-         *     for what it held before.
-         * THE SELECTOR IS NOT CUT (card Q1B; owner rule 2026-10-13: copy the real compiler)
-         *   Rule: no W AND 377B stands in front of the JUMPG. The compare above looks at
-         *   the BYTE; the jump uses the WHOLE register. Evidence: probe MK01 (the value
-         *   fits: 10 12 112 99 99, no mask in the real object) and MK02 (selector 257:
-         *   the real program prints 11, then jumps through a word outside the table to
-         *   address 0 and stops; the manual, 6.3, says the CASE is skipped or takes
-         *   ELSE). A difference from the manual, written in
-         *   docs/be-nd500/byte-differences.md section 24 and BUGS.md C8. In the chat
-         *   client: 2146B and 2774B.
-         * Limit: a selector of another size is never given to this place (lower_case).
-         *   BYn COMP for a selector that a register holds follows the compare rule
-         *   (GENRLOP, val_jump) and is measured only for the stored word of CS01.
-         */
-        struct regmem *m = rm;
-        value sel;
-        char lim[24];
-        char tab[24];
-        char line[64];
-        char rn[16];
-        int size = (int)s->e->size;
-        int r;
-        int i;
-        int n_lim = -1;
-        int n_tab;
-        int other_used = 0;
-        label_state *other = label_of(em, s->label);
-
-        val_leaf(&sel, s->e);
-        if (s->e2)
-        {
-            n_lim = em->descriptors++;
-            snprintf(lim, sizeof lim, "vd_%d", n_lim);
-            r = find_elem(m, s->e);
-            if (r)
-            {
-                fact_read(em, s->e, r); /* the selector as the register holds it */
-            }
-            if (r)
-            {
-                out(em, "        %s comp %s\n", regname(size, r, rn, sizeof rn), lim);
-            }
-            else
-            {
-                out(em, "        %s comp2 %s,%s\n", ty(size), sel.text, lim);
-            }
-            out(em, "        if >> go L%d\n", em->label_base + s->label);
-            jump_note(em, other);
-            other_used = 1;
-        }
-        n_tab = em->descriptors++;
-        snprintf(tab, sizeof tab, "vd_%d", n_tab);
-        r = load_value(em, &sel, 0);
-        out(em, "        jumpg %s(r%d)\n", tab, r - E_W1 + 1);
-        for (i = 0; i < s->ntable; i++)
-        {
-            if (s->table[i] == s->label)
-            {
-                other_used = 1;
-            }
-        }
-        if (other_used)
-        {
-            jump_note(em, other); /* reached through the table too: see above */
-        }
-        else if (other)
-        {
-            other->unused = 1; /* no way leads to it: IRS_LABEL */
-        }
-        forget_everything(em);
-        /* the limit and the table wait for the label that ends the CASE */
-        if (m->ncases >= limit_case_depth)
-        {
-            limit_hit("more than 64 CASE statements inside each other");
-        }
-        m->cases[m->ncases].end = (int)s->slot;
-        m->cases[m->ncases].text = NULL;
-        m->cases[m->ncases].len = m->cases[m->ncases].cap = 0;
-        m->cases[m->ncases].limit_len = 0;
-        if (n_lim >= 0)
-        {
-            snprintf(line, sizeof line, "vd_%d:   .byte %" PRId64 "\n", n_lim,
-                     (int64_t)s->e2->value);
-            grow(&m->cases[m->ncases].text, &m->cases[m->ncases].len, &m->cases[m->ncases].cap,
-                 line, strlen(line));
-            m->cases[m->ncases].limit_len = strlen(line);
-        }
-        for (i = 0; i < s->ntable; i++)
-        { /* eight addresses to a line */
-            if (i == 0)
-            {
-                snprintf(line, sizeof line, "vd_%d:   .long L%d", n_tab,
-                         em->label_base + s->table[i]);
-            }
-            else if (i % 8 == 0)
-            {
-                snprintf(line, sizeof line, "\n        .long L%d", em->label_base + s->table[i]);
-            }
-            else
-            {
-                snprintf(line, sizeof line, ", L%d", em->label_base + s->table[i]);
-            }
-            grow(&m->cases[m->ncases].text, &m->cases[m->ncases].len, &m->cases[m->ncases].cap,
-                 line, strlen(line));
-        }
-        grow(&m->cases[m->ncases].text, &m->cases[m->ncases].len, &m->cases[m->ncases].cap, "\n",
-             1);
-        m->ncases++;
-        return 1;
-    }
+        return val_case_stmt(em, s);
     case IRS_LABEL:
-        /*
-         * A LABEL MARKED slot = 1 TELLS THE LABEL BEHIND IT WHAT THE REGISTERS HOLD
-         *
-         * Rule: at a label the front end marks (ir.h, IRS_LABEL slot 1) the label that
-         *   follows it directly gets the state of the registers, as if a jump to it stood
-         *   here. That is the jump the front end made at the end of the last group of an IF
-         *   without ELSE and behind the loop instruction of a FOR without EXITWHILE until
-         *   the ND-100 worker took it out (BUGS.md nd100 D7); it was marked slot = 1 and
-         *   never written.
-         * Why: PLANC-500 G calls its jump routine there (08019B79 GENJUMP, which tells the
-         *   label what the registers hold) and writes no instruction for it. Without the
-         *   note the label is "reached from nowhere above" and everything is forgotten
-         *   there (label_define).
-         * Evidence: the bytes of 26 probes that matched before the front end changed (GEN14,
-         *   RM09, SC01, ..., CHATSV), 2026-10-12, round thirteen.
-         */
-        if (s->slot == 1 && s->next && s->next->kind == IRS_LABEL)
-        {
-            jump_note(em, label_of(em, s->next->label));
-        }
-        out(em, "L%d:\n", em->label_base + s->label);
-        /* the label that ends a CASE: its limit byte and table go into the data here
-         * (IRS_CASE above) */
-        if (rm->ncases && rm->cases[rm->ncases - 1].end == s->label)
-        {
-            size_t lim;
-            rm->ncases--;
-            /*
-             * THE LIMIT BYTE OF A CASE STANDS WHERE THE DATA COUNTER STANDS
-             *
-             * Rule: the limit byte is written like a text - with no zero bytes in
-             *   front of it; the zero bytes to a multiple of four come behind it, in
-             *   front of the table.
-             * Why: PLANC-500 G writes it so. Until round six it went in with the
-             *   table, behind the alignment, which gave the real bytes only where the
-             *   counter stood on a multiple of four already.
-             * Evidence: tests/oracle/be FL02 "casesel" (the array ra ends at 3127B:
-             *   BY2 COMP 3127B, the table at 3130B) and FL03 "casen" (limit 3125B,
-             *   table 3130B); CS01 to CS04 and CS07 match with both orders.
-             * Limit: the label of an ENDCASE has no other literal of its own, so
-             *   "text first, then the aligned things" (pool_flush) is the whole order.
-             */
-            lim = rm->cases[rm->ncases].limit_len;
-            if (lim)
-            {
-                grow(&em->pend_text, &em->pend_text_len, &em->pend_text_cap,
-                     rm->cases[rm->ncases].text, lim);
-            }
-            grow(&em->pend_desc, &em->pend_desc_len, &em->pend_desc_cap,
-                 rm->cases[rm->ncases].text + lim, rm->cases[rm->ncases].len - lim);
-            free(rm->cases[rm->ncases].text);
-            rm->cases[rm->ncases].text = NULL;
-        }
-        /* the label for "no group" of a CASE that no way leads to (an enumeration with a
-         * group for every value): PLANC-500 G then goes on behind the last group's GO
-         * with what the groups left in the registers (tests/oracle/be CS07, routine h:
-         * "d =: e" behind the ENDCASE is W1 =: e). Code that only falls into a label
-         * needs nothing forgotten. */
-        if (label_of(em, s->label) && label_of(em, s->label)->unused)
-        {
-            return 1;
-        }
-        label_define(em, label_of(em, s->label));
-        return 1;
+        return val_label_stmt(em, s);
     case IRS_JUMP:
-        if (s->slot == 1)
-        {
-            /*
-             * NO GO TO THE LABEL THAT FOLLOWS DIRECTLY
-             *
-             * Rule: the jump the front end makes at the end of the last group of an IF
-             *   without ELSE, and behind the loop instruction of a FOR, is not written.
-             * Why: PLANC-500 G writes none (CP 6.1, probe GEN15 lines 6-8 for the IF;
-             *   probes JMP04 line 24 and GEN27 line 95 for the FOR: W LOOPI, then RET).
-             *   Ours wrote "go" to the next instruction (BUGS.md D7).
-             * Limit: only a jump the front end marks slot = 1 (src/ir/ir.h, IRS_JUMP):
-             *   nothing but labels lies between it and its label, so leaving it out
-             *   changes nothing the program does. The label is still told what the
-             *   registers hold here, as code that falls into it.
-             */
-            jump_note(em, label_of(em, s->label));
-            return 1;
-        }
-        out(em, "        go L%d\n", em->label_base + s->label); /* CP 6.2 */
-        jump_note(em, label_of(em, s->label));
-        rm->go_pos = em->pos;
-        return 1;
+        return val_jump_stmt(em, s);
     case IRS_JUMP_UNLESS:
     case IRS_JUMP_IF:
         snprintf(a, sizeof a, "L%d", em->label_base + s->label);
@@ -8888,66 +9180,9 @@ static int val_statement(emitter *em, const ir_stmt *s)
         return 1;
     case IRS_RETURN:
     case IRS_ERRETURN:
-        /* the value is forced into W1, then W1 is forgotten (GENERET; probes BE01 line 25
-         * "W1 := 1B; RET", GEN05 line 28: nothing but RET when W1 holds the value) */
-        if (s->e)
-        {
-            eval_src(em, s->e, &v); /* an address waits: addr_load ("r2 RETURN") */
-            /* a constant out-value of a narrow routine is loaded narrow (probe BE40 line
-             * 20, "7 RETURN" in a routine that gives two bytes: H1 := 7B) */
-            if (s->kind == IRS_RETURN && em->rt->out_size)
-            {
-                narrow_const(&v, em->rt->out_size);
-            }
-            load_value(em, &v, E_W1);
-            consume(em, &v);
-            rm->ent[E_W1].kind = WH_NONE;
-            rm->ent[E_W1].val = NULL;
-        }
-        /* A RETURN WITHOUT A VALUE leaves what W1 holds: the routine for it (08013C39)
-         * touches no table; only the one with a value (GENERET 08013CBA) loads W1 and
-         * clears its entry (08013CDE). So at the ENDIF behind "IF .. THEN RETURN ENDIF" a
-         * data-element W1 held at the jump is still held: the chat client, program
-         * 21171B to 21204B (routine winGo) - W1 := w; W TEST winUsed(W1); IF >< GO; RET;
-         * W1 COMP curWin - and tests/oracle/be RM12 line 15. Until round five ours
-         * cleared W1 here always and wrote W COMP2 w,curWin. */
-        if (s->kind == IRS_ERRETURN)
-        {
-            leave(em, "retk"); /* CP 2.2 */
-        }
-        else if (em->rt->is_main) /* the program ends (probe BE23; CP 2.1) */
-        {
-            out(em, "        call 0xf8000000,$0\n");
-        }
-        else
-        {
-            leave(em, "ret");
-        }
-        return 1;
+        return val_return_stmt(em, s);
     case IRS_SUB_CALL:
-        /*
-         * THE CALL OF A LOCAL SUBROUTINE DOES NOT STAMP W1
-         *
-         * Rule: the registers are saved (a part result goes into the frame) and forgotten,
-         *   R and the two entries 0 and 1 too, and W1 gets NO stamp - unlike the CALL of
-         *   a routine (call_clobber). The next value goes to W1.
-         * Why / evidence: tests/oracle/be HST02 line 18, "FOR n IN -1,-30,..": behind each
-         *   CALL of the body of the loop the constant is loaded into BY1 (BY1 := 200B);
-         *   with the stamp of a routine call it went to BY2.
-         * Limit: only the call of the body of a FOR over a list and of a handler (the
-         *   statements IRS_SUB_CALL makes); until round fourteen this was the old code
-         *   between two fences, which did the same.
-         */
-        {
-            int i;
-            for (i = E_W1; i <= E_W4; i++)
-            {
-                savrg(em, i);
-            }
-        }
-        out(em, "        call L%d,$0\n", em->label_base + s->label); /* CP 6.5 */
-        call_done(em);
-        return 1;
+        return val_sub_call_stmt(em, s);
     case IRS_SUB_ENTRY:
     case IRS_SUB_RETURN:
     case IRS_SUB_END:
