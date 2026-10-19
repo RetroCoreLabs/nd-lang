@@ -68,14 +68,84 @@ enum
     splitb_error_line = 26
 };
 
+/* SPLITB must give exactly the real compiler's one message and no code. */
+static void check_splitb_result(const ir_unit *unit, const planc_result *res)
+{
+    size_t ndiag;
+    const planc_diag *d = planc_diagnostics(res, &ndiag);
+    CHECK(unit == NULL);
+    CHECK_INT((int)ndiag, 1);
+    if (ndiag >= 1)
+    {
+        CHECK(d[0].severity == PLANC_SEV_ERROR);
+        CHECK(d[0].from_compiler == 1);
+        CHECK_INT((int)d[0].line, splitb_error_line);
+        CHECK_STR(d[0].text, splitb_error);
+    }
+}
+
+/* A program that was refused or is in error: say why, with the first messages. */
+static void report_not_compiled(const char *name, const planc_result *res)
+{
+    size_t ndiag;
+    size_t i;
+    size_t shown = 0;
+    const planc_diag *d;
+    printf("    %s: not compiled\n", name);
+    d = planc_diagnostics(res, &ndiag);
+    for (i = 0; i < ndiag; i++)
+    {
+        if (d[i].severity == PLANC_SEV_ERROR && shown++ < 4)
+        {
+            printf("      %s:%u: %s\n", d[i].file, (unsigned)d[i].line, d[i].text);
+        }
+    }
+    ptest_failed_checks++;
+}
+
+/* Writes the assembler text of one program and runs nd500-as on it; counts a success in
+ * *assembled. */
+static void assemble_text(const char *name, const char *as, int *assembled)
+{
+    char path[1400];
+    char base[64];
+    char obj[1400];
+    char logpath[1400];
+    FILE *f;
+
+    base_name(name, base, sizeof base);
+    snprintf(path, sizeof path, "%s/corpus_%s.s", PLANC_TEST_WORK_DIR, base);
+    f = fopen(path, "wb");
+    CHECK(f != NULL);
+    if (f)
+    {
+        const char *const as_argv[] = {"nd500-as", "-o", obj, path, NULL};
+        fputs(as, f);
+        fclose(f);
+        snprintf(obj, sizeof obj, "%s/corpus_%s.o", PLANC_TEST_WORK_DIR, base);
+        snprintf(logpath, sizeof logpath, "%s/corpus_%s.log", PLANC_TEST_WORK_DIR, base);
+        if (runcmd_to_log(as_argv, logpath, NULL) != 0)
+        {
+            char *log;
+            size_t loglen;
+            snprintf(path, sizeof path, "%s/corpus_%s.log", PLANC_TEST_WORK_DIR, base);
+            log = test_read_file(path, &loglen);
+            printf("    %s: nd500-as rejects our text:\n%.600s\n", name, log ? log : "");
+            free(log);
+            ptest_failed_checks++;
+        }
+        else
+        {
+            (*assembled)++;
+        }
+    }
+}
+
 static void t_corpus_compiles_and_assembles(void)
 {
     char path[1400];
     char name[512];
     char incdir[1024];
-    char base[64];
-    char obj[1400];
-    char logpath[1400];
     FILE *m;
     int files = 0;
     int compiled = 0;
@@ -97,15 +167,10 @@ static void t_corpus_compiles_and_assembles(void)
         char *text;
         char *as = NULL;
         size_t len;
-        size_t ndiag;
-        size_t i;
-        size_t shown = 0;
         planc_source *src;
         planc_result *res;
         const ir_unit *unit;
-        const planc_diag *d;
         planc_options opt;
-        FILE *f;
 
         name[strcspn(name, "\r\n")] = 0;
         if (!name[0])
@@ -132,17 +197,8 @@ static void t_corpus_compiles_and_assembles(void)
         {
             /* the one program that is in error for the ND-500: exactly the real
              * compiler's one message, and no code */
-            d = planc_diagnostics(res, &ndiag);
             in_error++;
-            CHECK(unit == NULL);
-            CHECK_INT((int)ndiag, 1);
-            if (ndiag >= 1)
-            {
-                CHECK(d[0].severity == PLANC_SEV_ERROR);
-                CHECK(d[0].from_compiler == 1);
-                CHECK_INT((int)d[0].line, splitb_error_line);
-                CHECK_STR(d[0].text, splitb_error);
-            }
+            check_splitb_result(unit, res);
             planc_free(res);
             planc_source_free(src);
             free(text);
@@ -154,17 +210,7 @@ static void t_corpus_compiles_and_assembles(void)
         }
         if (!as)
         {
-            /* refused, or in error: say why, with the first messages */
-            printf("    %s: not compiled\n", name);
-            d = planc_diagnostics(res, &ndiag);
-            for (i = 0; i < ndiag; i++)
-            {
-                if (d[i].severity == PLANC_SEV_ERROR && shown++ < 4)
-                {
-                    printf("      %s:%u: %s\n", d[i].file, (unsigned)d[i].line, d[i].text);
-                }
-            }
-            ptest_failed_checks++;
+            report_not_compiled(name, res);
         }
         else
         {
@@ -178,32 +224,7 @@ static void t_corpus_compiles_and_assembles(void)
             free(as);
             continue;
         }
-        base_name(name, base, sizeof base);
-        snprintf(path, sizeof path, "%s/corpus_%s.s", PLANC_TEST_WORK_DIR, base);
-        f = fopen(path, "wb");
-        CHECK(f != NULL);
-        if (f)
-        {
-            const char *const as_argv[] = {"nd500-as", "-o", obj, path, NULL};
-            fputs(as, f);
-            fclose(f);
-            snprintf(obj, sizeof obj, "%s/corpus_%s.o", PLANC_TEST_WORK_DIR, base);
-            snprintf(logpath, sizeof logpath, "%s/corpus_%s.log", PLANC_TEST_WORK_DIR, base);
-            if (runcmd_to_log(as_argv, logpath, NULL) != 0)
-            {
-                char *log;
-                size_t loglen;
-                snprintf(path, sizeof path, "%s/corpus_%s.log", PLANC_TEST_WORK_DIR, base);
-                log = test_read_file(path, &loglen);
-                printf("    %s: nd500-as rejects our text:\n%.600s\n", name, log ? log : "");
-                free(log);
-                ptest_failed_checks++;
-            }
-            else
-            {
-                assembled++;
-            }
-        }
+        assemble_text(name, as, &assembled);
         free(as);
     }
     fclose(m);
