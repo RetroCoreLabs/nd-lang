@@ -1,0 +1,13 @@
+MODULE rl27
+% start values at the exact halfway point between two 32-bit values (the bit kept ends in 0,
+% and in 1) and one step either side; the same four as REAL8 are exact
+INTEGER ARRAY : stack(0:300)
+REAL : a := 8388609.0, b := 8388611.0, c := -8388609.0, d := -8388611.0
+REAL : e := 16777218.0, f := 16777222.0, g := 8388609.5, h := 8388608.5
+REAL : i := 8388610.5, j := 8388610.9, k := 8388611.1, l := 33554436.0
+REAL : m := 0.5000000298023224, n := 0.50000008940696716, o := 1.00000011920928955
+REAL8 : p := 8388609.0, q := 1.00000011920928955
+PROGRAM : main
+INISTACK stack
+ENDROUTINE
+ENDMODULE
