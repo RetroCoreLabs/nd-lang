@@ -181,6 +181,9 @@ typedef struct
     const fe_node *io_first; /* the call of OUTPUT or INPUT that is the first thing the
                                    statement being lowered works out, or NULL: the only
                                    place its value is taken (lower_standard, BUGS.md T1) */
+    int real_double;         /* the module stands behind a $REAL-PRECISION of 8 or more: every
+                                   REAL is a REAL8, a literal is the 8-byte constant, and
+                                   OUTPUT of one moves the 8 bytes (probes RD56 to RD73) */
 } lowerer;
 
 /* ---- the frame per machine ----------------------------------------------------------
@@ -644,6 +647,8 @@ static int real_literal_word(lowerer *lw, const fe_node *n, uint32_t *word)
     return 1;
 }
 
+static ir_expr *new_real8_const(lowerer *lw, const nd_double *d);
+
 /* A REAL literal as a value (lower_expr). The ND-100 has its own REAL: not measured. */
 static ir_expr *lower_real_literal(lowerer *lw, const fe_node *n)
 {
@@ -653,6 +658,18 @@ static ir_expr *lower_real_literal(lowerer *lw, const fe_node *n)
     {
         refuse(lw, n, "a REAL literal on the ND-100");
         return NULL;
+    }
+    if (lw->real_double)
+    {
+        /* behind $REAL-PRECISION 8 or more a REAL literal is the 8-byte constant (RD56,
+         * RD66); the double is the whole result of the literal routine */
+        nd_double d;
+        if (!nd_double_from_text(&d, lw->res->tokens[n->tok].text))
+        {
+            refuse(lw, n, "a REAL literal");
+            return NULL;
+        }
+        return new_real8_const(lw, &d);
     }
     if (!real_literal_word(lw, n, &word))
     {
@@ -4989,6 +5006,15 @@ static ir_expr *std_convert(lowerer *lw, const fe_node *n, const char *key)
             c->a = lw->res->opt.data_layout == 100 ? fit(lw, a, 2) : a;
             return c;
         }
+        if (real_type(lw, to) && a->real == IR_REAL_D && real_class(lw, to) == IR_REAL_D &&
+            lw->real_double)
+        {
+            /* behind $REAL-PRECISION 8 or more both are a REAL8: the value is only
+             * loaded into a D register (RD57) */
+            ir_expr *c = new_real_cls(lw, IRX_DTOF, IR_REAL_D);
+            c->a = a;
+            return c;
+        }
         if (real_type(lw, to) && a->real && real_class(lw, to) != a->real)
         {
             /* REAL to REAL8: F DCONV; REAL8 to REAL: D FCONR (probes R8L, RD01, RD62) */
@@ -5656,6 +5682,19 @@ static ir_expr *lower_unary_value(lowerer *lw, const fe_node *n)
         {
             return NULL;
         }
+        if (e->real == IR_REAL_D && e->kind == IRX_CONST)
+        {
+            /* the minus of a literal behind $REAL-PRECISION 8 or more: the sign of the
+             * double flips (as for a REAL8 literal, RD64) */
+            nd_double d;
+            if (!literal_double(lw, n->kids[0], &d, 1))
+            {
+                refuse(lw, n, "the minus of this REAL constant");
+                return NULL;
+            }
+            nd_double_neg(&d);
+            return new_real8_const(lw, &d);
+        }
         if (e->real && e->kind == IRX_CONST)
         {
             /* the minus of a literal: the sign of the word flips (probes RL14, RL17) */
@@ -6092,10 +6131,12 @@ static ir_stmt *lower_output(lowerer *lw, const fe_node *call, int linked)
         else if (v && v->real)
         {
             s = io_stmt(lw, linked, IRS_OUTPUT_REAL, call); /* #UTRE (BUGS.md B3) */
-            if (v->real == IR_REAL_D)
+            if (v->real == IR_REAL_D && !lw->real_double)
             {
                 /* a REAL8 is converted first, D FCONR d,F, and #UTRE gets the REAL (probe
-                 * RD01 lines 13 to 15, R8L12) */
+                 * RD01 lines 13 to 15, R8L12). Behind $REAL-PRECISION 8 or more the
+                 * 8 bytes go into R.44B as they are, D MOVE d,R.44B or D1 =: R.44B, for
+                 * every floating value, a REAL8 too (RD56, RD57, RD66). */
                 ir_expr *c = new_real_cls(lw, IRX_DTOF, IR_REAL_F);
                 c->a = v;
                 v = c;
@@ -6105,7 +6146,8 @@ static ir_stmt *lower_output(lowerer *lw, const fe_node *call, int linked)
         {
             s = io_stmt(lw, linked, IRS_OUTPUT_INT, call); /* #UTI4, also for a BYTE */
         }
-        if (!(v && v->real && lw->res->opt.data_layout == 100))
+        if (!(v && v->real && lw->res->opt.data_layout == 100) &&
+            !(v && v->real == IR_REAL_D)) /* (fit would give an 8-byte constant the size 4) */
         {
             v = fit(lw, v, 4);
         }
@@ -6114,6 +6156,7 @@ static ir_stmt *lower_output(lowerer *lw, const fe_node *call, int linked)
     s->leave_slot = lw->leave_slot;
     s->e = dev;
     s->e2 = v;
+    s->wide_real = (uint8_t)(lw->real_double && v && v->real == IR_REAL_D);
     s->format = add_string(lw, &lw->res->tokens[fmt->tok]);
     return s;
 }
@@ -6266,6 +6309,7 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
     s->leave_slot = lw->leave_slot;
     s->e = dev;
     s->e2 = v;
+    s->wide_real = (uint8_t)(lw->real_double && v && v->real == IR_REAL_D);
     s->format = add_string(lw, &lw->res->tokens[call->kids[1]->tok]);
     return s;
 }
@@ -10712,6 +10756,7 @@ static ir_unit *lower_module(planc_result *res, const fe_node *module, int *fail
     memset(lw, 0, sizeof *lw);
     lw->res = res;
     lw->loop_exit = -1;
+    lw->real_double = (module->flags & NF_REAL_DOUBLE) != 0;
     lw->unit = fe_alloc(res, sizeof *lw->unit);
     memset(lw->unit, 0, sizeof *lw->unit);
     lw->unit->module = res->tokens[module->tok + 1].text;

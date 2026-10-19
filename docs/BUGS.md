@@ -164,10 +164,12 @@ jump); the opcodes and the operand bytes are those of `nd500-as` for the same in
 the constant is `CC` and the eight bytes of the real compiler's own double (`src/fe/realnum.c`,
 as for the REAL literal). Other forms of operand than the ones listed there stop the compile
 by name. **Still refused by name:**
-- `$REAL-PRECISION n` (measured: `RD53`, `RD54`, `RD55`, `RD56`; the threshold is 7 and 8 as for
-  `REAL PRECISION`; a plain `REAL` is then 8 bytes and computed in D, and `OUTPUT` of it calls
-  another library routine with an 8-byte parameter that is not identified: `RD56`), and
-  `REAL PRECISION (v)` with a variable (the real compiler answers with a cascade of messages, `RD51`);
+- (`$REAL-PRECISION n` is built since the fifth slice, 2026-10-19: `RD53` to `RD60`, `RD65` to
+  `RD69`, `RD72` to `RD74`, `docs/measurements/real8-2026-10-19.md` 6.1. Not built: the directive
+  inside a module, which is `COMMAND NOT PERMITTED WITHIN MODULES` on the real compiler (RD58,
+  RD60), without a number (`?`, CMD27) and on PLANC-100 F.) `REAL PRECISION (v)` with a variable
+  is refused by name (the real compiler answers with a cascade of messages, `RD51`; whether it
+  accepts the form with a variable that is a constant is `RD52`, built);
 - a REAL beside a REAL8 as an argument, an in-value, the value of RETURN or the store of an
   expression or an element (not measured; only the store between two data-elements, a literal and
   a named constant are);

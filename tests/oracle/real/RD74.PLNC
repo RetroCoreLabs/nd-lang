@@ -1,0 +1,22 @@
+$REAL-PRECISION 15
+MODULE rd74
+% $REAL-PRECISION 15: INPUT of a plain REAL and of a REAL8 into a data-element and an element.
+% Run with ORACLE_INPUT=12.5
+INTEGER ARRAY : stack(0:300)
+REAL : x
+REAL8 : y
+REAL ARRAY : v(0:2)
+INTEGER : got, n
+PROGRAM : main
+  INISTACK stack
+  1 =: n
+  INPUT(1,'F8.2',x) =: got
+  OUTPUT(1,'F8.3',x) ; OUTPUT(1,'A','$')
+  INPUT(1,'F8.2',y)
+  OUTPUT(1,'F8.3',y) ; OUTPUT(1,'A','$')
+  INPUT(1,'F8.2',v(n))
+  OUTPUT(1,'F8.3',v(1)) ; OUTPUT(1,'A','$')
+  x * 2.0 =: x
+  OUTPUT(1,'F8.3',x) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

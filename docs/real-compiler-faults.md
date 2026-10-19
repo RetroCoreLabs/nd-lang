@@ -272,6 +272,12 @@ Sections:
 - **Why wrong:** not known. The same library routine prints 3142.857 and 0.5 right, so the fault is in a path of 5RCVD or 5UTRE that only some values take. It is NOT verified whether the cause is the library, the nd100x emulator (one of its floating point instructions or a shift) or a real fault of the library. No instruction was isolated (see BUGS.md nd100 D45).
 - **Ours:** the same code calls the same library, so the printed text is equal to the real program's. The probes that print such a value keep only deterministic lines.
 
+### 1.41 `$REAL-PRECISION 8` or more makes EVERY REAL a REAL8, a later `$REAL-PRECISION 7` does not take it back, and OUTPUT then passes the 8 bytes (ND-500)
+- **Real:** a directive of 8 or more in front of a module makes a plain REAL, `REAL PRECISION (6)`, a REAL literal and a named REAL constant all REAL8: the code is `D MOVE`, `D1 + ...`, the literal is the 8-byte constant (`RD56`, `RD57`, `RD59`, `RD66`). `OUTPUT` of any floating value, a declared REAL8 too, then writes the 8 bytes into `R.44B` (`D MOVE x,R.44B`, or `D1 =: R.44B`) and calls the same `#UTRE`, where without the directive a REAL8 is first converted with `D FCONR` (1.37); `INPUT` copies the 8 bytes back (`D MOVE R.44B,x`, `RD74`). The directive is not taken back: `15` then `7` in front of one module (`RD72`) or between two (`RD68`, `RD73`) leaves D code; `7` alone is the same object as none (`RD54`, `RD65`). Inside a module it is `COMMAND NOT PERMITTED WITHIN MODULES` (`RD58`, `RD60`).
+- **Why wrong:** the manual (RM 11039) describes the directive as the number of digits of a REAL, 7 for 32 bits; that a smaller number could not lower it again was not stated (not verified in the manual text). What the library routine reads of the 8 bytes was not verified; the printed text of `RD56` and `RD57` is the text of the value.
+- **Probes:** `tests/oracle/real/RD53` to `RD60`, `RD65` to `RD69`, `RD72` to `RD74`. **Recorded:** `docs/measurements/real8-2026-10-19.md` section 6.
+- **Ours:** copies it (`NF_REAL_DOUBLE` on the module, `real_double` in `src/fe/lower.c`; `wide_real` on the OUTPUT and INPUT statements); the message for the directive inside a module is not built, the compile is refused by name.
+
 ---
 
 ## 2. Strange but harmless

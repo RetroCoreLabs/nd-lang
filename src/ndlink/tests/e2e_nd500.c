@@ -589,6 +589,18 @@ static const program programs[] = {
     P("real/R8X02"),
     P("real/RD01"),
     P("real/RD64"),
+    /* $REAL-PRECISION 8 or more: every REAL is a REAL8, OUTPUT moves the 8 bytes (RD56 to
+     * RD73; RD74 reads its input from the oracle and is in bytes_nd500 only) */
+    P("real/RD56"),
+    P("real/RD57"),
+    P("real/RD59"),
+    P("real/RD65"),
+    P("real/RD66"),
+    P("real/RD67"),
+    P("real/RD68"),
+    P("real/RD69"),
+    P("real/RD72"),
+    P("real/RD73"),
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */
     P("dcl/RS04"),
     /* an expression that stores nothing is worked out and dropped (probe NS01, T0309) */

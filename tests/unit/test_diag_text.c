@@ -755,7 +755,10 @@ static void t_commands_that_change_code_fail_the_compile(void)
         {"$LIBRARY-MODE OFF\n", 0, 1},       /* CMD29 */
         {"$MODULE-LIBRARY-MODE ON\n", 0, 0}, /* CMD07 */
         {"$MODULE-LIBRARY-MODE OFF\n", 0, 1},
-        {"$REAL-PRECISION 7\n", 0, 0},   /* RM 11039 */
+        {"$REAL-PRECISION 7\n", 0, 1},   /* CMD04: the same object; RD54, RD65 */
+        {"$REAL-PRECISION 15\n", 0, 1},  /* RD53, RD56: every REAL is a REAL8 (no REAL here) */
+        {"$REAL-PRECISION 7\n", 100, 0}, /* CH04: the effect on PLANC-100 F was not probed */
+        {"$REAL-PRECISION\n", 0, 0},     /* CMD27: the real compiler answers "?" and stops */
         {"$DEBUG-MODE ON\n", 0, 1},      /* CMD05: DBG groups only */
         {"$SEPARATE-DATA ON\n", 0, 1},   /* CMD01: the same object */
         {"$SEPARATE-DATA ON\n", 100, 0}, /* CH01: a two-bank object */
@@ -791,6 +794,21 @@ static void t_commands_that_change_code_fail_the_compile(void)
         CHECK(compiled == rows[i].compiles);
         CHECK(refused == !rows[i].compiles);
     }
+}
+
+/* $REAL-PRECISION inside a module is COMMAND NOT PERMITTED WITHIN MODULES on the real
+ * compiler (probes RD58, RD60). That message is not built: the compile is refused by name,
+ * and the same line in front of the module is taken. */
+static void t_real_precision_inside_a_module_is_refused(void)
+{
+    size_t front = 99;
+    int compiled = -1;
+    CHECK(compile_says("MODULE cmd\n$REAL-PRECISION 15\nINTEGER ARRAY : stack(0:300)\n"
+                       "INTEGER : n, m\nPROGRAM : main\n  INISTACK stack\n  20 =: n\n"
+                       "  n + 1 =: m\n  OUTPUT(1,'I4',m)\nENDROUTINE\nENDMODULE\n",
+                       0, "not compiled yet: $REAL-PRECISION inside a module", &front,
+                       &compiled));
+    CHECK(compiled == 0);
 }
 
 /* Probes the real compiler never finished: it gave its messages and then no summary
@@ -1228,6 +1246,8 @@ const ptest_case diag_text_cases[] = {
     {"diag_text.messages_match_tutorial_without_output", t_texts_match_tutorial},
     {"commands.inline_assembly_fails_the_compile", t_inline_assembly_fails_the_compile},
     {"commands.what_changes_code_fails_the_compile", t_commands_that_change_code_fail_the_compile},
+    {"commands.real_precision_inside_a_module_is_refused",
+     t_real_precision_inside_a_module_is_refused},
     {"diag_text.messages_match_planc500_word_for_word", t_texts_match},
     {"diag_text.messages_match_with_the_compilers_limit_of_4", t_texts_match_limit_4},
     {"diag_text.chain_limit_4_is_the_real_compilers_list", t_chain_limit_as_the_real_compiler},

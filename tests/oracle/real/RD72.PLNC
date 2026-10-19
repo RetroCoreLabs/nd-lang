@@ -1,0 +1,12 @@
+$REAL-PRECISION 15
+$REAL-PRECISION 7
+MODULE rd72
+% two directives before the module: the last one counts?
+INTEGER ARRAY : stack(0:300)
+REAL : b
+PROGRAM : main
+INISTACK stack
+2.5 =: b
+OUTPUT(1,'F8.3',b) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,25 @@
+$REAL-PRECISION 8
+MODULE rd60
+% $REAL-PRECISION 8 and then 7 between routines: declarations in a routine
+INTEGER ARRAY : stack(0:300)
+REAL : a
+ROUTINE VOID,VOID : r1
+  REAL : x
+  1.5 =: x
+  OUTPUT(1,'F8.3',x) ; OUTPUT(1,'A','$')
+ENDROUTINE
+$REAL-PRECISION 7
+ROUTINE VOID,VOID : r2
+  REAL : y
+  2.5 =: y
+  OUTPUT(1,'F8.3',y) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F8.3',a) ; OUTPUT(1,'A','$')
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+3.5 =: a
+r1
+r2
+OUTPUT(1,'F8.3',a) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

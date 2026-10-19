@@ -1,0 +1,18 @@
+$REAL-PRECISION 15
+MODULE rd67a
+% the directive stands before the first of two modules; the second has none of its own
+INTEGER ARRAY : stack(0:300)
+REAL : a
+ROUTINE VOID,VOID : r1
+  1.5 =: a
+ENDROUTINE
+ENDMODULE
+MODULE rd67
+INTEGER ARRAY : stack(0:300)
+REAL : b
+PROGRAM : main
+INISTACK stack
+2.5 =: b
+OUTPUT(1,'F8.3',b) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

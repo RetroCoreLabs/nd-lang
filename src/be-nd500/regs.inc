@@ -5124,6 +5124,14 @@ static void eval_real_convert(emitter *em, const ir_expr *e, value *res)
 
     int src_size;
 
+    if (e->kind == IRX_DTOF && e->real == IR_REAL_D)
+    {
+        /* both sides REAL8: nothing to convert, the value is loaded (RD57 lines 18, 19) */
+        eval(em, e->a, &a);
+        r = load_value(em, &a, 0);
+        take(em, res, r, (int)e->size);
+        return;
+    }
     eval(em, e->a, &a);
     r = giveout_in(em, REGFIRST(to_cls));
     src_text(em, &a, sa, sizeof sa);
@@ -7605,7 +7613,8 @@ static int val_output(emitter *em, const ir_stmt *s)
             eval(em, s->e2, &val);
             rm_of(em)->frees_up = 0;
         }
-        param_store(em, &val, 4, 36);
+        /* a REAL8 value (behind $REAL-PRECISION 8 or more, RD56): D MOVE d,R.44B:S */
+        param_store(em, &val, s->wide_real ? 8 : 4, 36);
     }
     call_clobber(em);
     out(em, "        call ndlib_%s,$0\n",
@@ -7620,7 +7629,9 @@ static int val_output(emitter *em, const ir_stmt *s)
     after_call(em, s->handler, s->leave_slot);
     if (s->kind == IRS_INPUT_INT || s->kind == IRS_INPUT_REAL)
     {
-        copy_back_slot(em, s->e2, 36, 4, 0); /* the number read, from R.44B */
+        /* the number read, from R.44B; behind $REAL-PRECISION 8 or more a REAL8 comes back
+         * whole: D MOVE R.44B,place (RD74) */
+        copy_back_slot(em, s->e2, 36, s->wide_real ? 8 : 4, 0);
     }
     return 1;
 }

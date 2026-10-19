@@ -1,0 +1,25 @@
+$REAL-PRECISION 15
+MODULE rd66
+% $REAL-PRECISION 15: named REAL constants, start values, CONVERT, a literal in OUTPUT, an element
+INTEGER ARRAY : stack(0:300)
+CONSTANT pi = 3.14159
+REAL : a := 1.25
+REAL8 : e := 2.5
+REAL ARRAY : v(0:2)
+INTEGER : n, i
+PROGRAM : main
+INISTACK stack
+pi =: a
+a * pi =: e
+pi + e =: a
+5 =: n
+n CONVERT REAL =: a
+a CONVERT INTEGER =: i
+OUTPUT(1,'F8.3',2.5) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',v(n)) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',pi) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',a * e) ; OUTPUT(1,'A','$')
+a =: v(i)
+v(i) + a =: e
+ENDROUTINE
+ENDMODULE

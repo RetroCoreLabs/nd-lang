@@ -1102,11 +1102,49 @@ static int command(parser *p)
      * (probes CMD04, CH04; the object is the same when the program has no REAL). This
      * compiler knows one size per REAL type, so the compile is refused. (Every REAL is
      * refused today anyway, BUGS.md B3; this line must not start to pass in silence the
-     * day REAL is built.) */
+     * day REAL is built.)
+     * PLANC-500 G, probes RD53 to RD73 (docs/measurements/real8-2026-10-19.md section 6):
+     * a number of 8 or more makes EVERY REAL of the modules that follow a REAL8 (a plain
+     * REAL, REAL PRECISION (6), a REAL literal, a named REAL constant); 7 and less change
+     * nothing (RD54, RD65). A later 7 does not take it back (RD68, RD72), and the line
+     * stands between modules, not inside one (RD58, RD60: COMMAND NOT PERMITTED WITHIN
+     * MODULES, a message this compiler does not have: refused). Without a number the
+     * real compiler answers "?" and stops (CMD27): refused. PLANC-100 F was not probed
+     * for the effect: refused as before. */
     case PLANC_CMD_REAL_PRECISION:
-        fe_refuse(p->res, t, "$REAL-PRECISION (it changes the size of every REAL)");
+    {
+        char word[16];
+        size_t n = command_word(t->text ? t->text : "", word, sizeof word);
+        size_t k;
+        int digits_only = n > 0 && n <= 9; /* nine digits fit an int32_t */
+        int32_t value = 0;
+
+        for (k = 0; digits_only && k < n; k++)
+        {
+            digits_only = word[k] >= '0' && word[k] <= '9';
+            value = digits_only ? value * 10 + (word[k] - '0') : value;
+        }
+        if (p->lay->machine == 100)
+        {
+            fe_refuse(p->res, t, "$REAL-PRECISION on PLANC-100 F (the effect was not measured)");
+        }
+        else if (!digits_only)
+        {
+            fe_refuse(p->res, t, "$REAL-PRECISION without a plain number (not measured)");
+        }
+        else if (p->sc->kind != SC_OUTER)
+        {
+            fe_refuse(p->res, t,
+                      "$REAL-PRECISION inside a module (the real compiler says COMMAND NOT "
+                      "PERMITTED WITHIN MODULES, probes RD58 and RD60; the message is not built)");
+        }
+        else if (value >= 8)
+        {
+            p->real_double = 1;
+        }
         next(p);
         return 1;
+    }
     /* $LIBRARY-MODE ON puts a library mark in front of each outer module (RM
      * 11051-11081): the loader then takes the module only when something refers to it.
      * Measured on both compilers: with a module that exports, the object is another one
