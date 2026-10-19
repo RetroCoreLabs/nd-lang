@@ -460,7 +460,10 @@ typedef enum
                        F DCONV a,D1. `real` IR_REAL_D, size 8 (BUGS.md B3, REAL8).
                        `shape` 1: the conversion that a STORE of a REAL into a REAL8 makes
                        by itself ("r =: d"): between two data-elements it is written straight
-                       into the place, F DCONV r,d, with no register (probe RD62 line 11) */
+                       into the place, F DCONV r,d, with no register (probe RD62 line 11).
+                       `shape` 2: the conversion that a STORE of an operation makes by itself
+                       ("r + s =: d"): the register that holds the destination takes the
+                       converted value, when a register of that file holds it (RD82) */
     IRX_DTOF      /* a, a REAL8 (a->real IR_REAL_D), as a 32-bit REAL ("d CONVERT REAL"):
                        D FCONR a,F1. `real` IR_REAL_F, size 4 (BUGS.md B3, REAL8). `shape` 1
                        as for IRX_FTOD: "d =: r" is D FCONR d,r (probe RD62 line 12).

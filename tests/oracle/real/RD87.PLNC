@@ -1,0 +1,21 @@
+MODULE rd87
+% a REAL as the argument of a WRITE or READ WRITE parameter of REAL8, and the other way
+INTEGER ARRAY : stack(0:300)
+REAL : r
+REAL8 : d
+ROUTINE VOID,VOID (REAL8 WRITE) : set8(x)
+  2.5 =: x
+ENDROUTINE
+ROUTINE VOID,VOID (REAL WRITE) : set4(x)
+  1.5 =: x
+ENDROUTINE
+ROUTINE VOID,VOID (REAL8 READ WRITE) : dbl8(x)
+  x + x =: x
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+set8(r)
+set4(d)
+dbl8(r)
+ENDROUTINE
+ENDMODULE

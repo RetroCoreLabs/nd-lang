@@ -713,12 +713,15 @@ static ir_expr *new_real8_const(lowerer *lw, const nd_double *d)
     return e;
 }
 
+static int real_store_place(const ir_expr *e);
+static int real_store_operation(const ir_expr *e);
+
 /* The double of a REAL literal node, or of the minus of one. 0: the node is anything else. */
 static int literal_double(lowerer *lw, const fe_node *n, nd_double *d, int allow_name)
 {
     int neg = 0;
 
-    if (allow_name && n && n->kind == N_NAME && n->sym && n->sym->kind == SY_CONST &&
+    if (allow_name == 1 && n && n->kind == N_NAME && n->sym && n->sym->kind == SY_CONST &&
         n->sym->real_def)
     {
         n = n->sym->real_def;
@@ -727,6 +730,18 @@ static int literal_double(lowerer *lw, const fe_node *n, nd_double *d, int allow
     {
         neg = 1;
         n = n->kids[0];
+        /* allow_name 2: a named constant is the double only under a minus (RD84:
+         * "show8(-pi)" is D MOVE of the double, "show8(pi)" is F DCONV of the word) */
+        if (allow_name == 2 && n && n->kind == N_NAME && n->sym && n->sym->kind == SY_CONST &&
+            n->sym->real_def)
+        {
+            n = n->sym->real_def;
+            if (n->kind == N_UNARY && n->op == PLANC_OP_MINUS && n->nkids == 1)
+            {
+                neg = 0; /* the minus of a constant that was defined with a minus: "-neg" */
+                n = n->kids[0];
+            }
+        }
     }
     if (!n || n->kind != N_REAL || !nd_double_from_text(d, lw->res->tokens[n->tok].text))
     {
@@ -759,8 +774,37 @@ static ir_expr *coerce_real_const(lowerer *lw, const fe_node *n, ir_expr *e, int
     {
         return new_real8_const(lw, &d);
     }
-    refuse(lw, n, "a REAL beside a REAL8 (probe RD62)");
+    if (e->kind == IRX_CONST || real_store_place(e) || real_store_operation(e))
+    {
+        /* a variable, an element, an operation or a named constant of the other class is
+         * converted into a register: F DCONV x,Dn or D FCONR x,Fn, then the store or the move
+         * goes on from there (probes RD80 for a parameter and an in-value, RD81 for RETURN,
+         * RD84 for a named constant: F DCONV word,D1) */
+        ir_expr *c = new_real_cls(lw, e->real == IR_REAL_F ? IRX_FTOD : IRX_DTOF, want);
+        c->a = e;
+        return c;
+    }
+    refuse(lw, n, "this kind of REAL where the other floating type is wanted (not measured)");
     return NULL;
+}
+
+/* A place a REAL or REAL8 is stored from or into with the conversion of the other floating
+ * type measured: a data-element or a word of the frame, or an element of an array
+ * (probe RD82). A component of a record, a place behind a pointer and a parameter that is
+ * an address were not measured. */
+static int real_store_place(const ir_expr *e)
+{
+    return e && (((e->kind == IRX_VAR || e->kind == IRX_LOCAL) && !e->shape) ||
+                 (e->kind == IRX_ELEM && e->a &&
+                  (e->a->kind == IRX_VAR || e->a->kind == IRX_LOCAL) && !e->a->shape));
+}
+
+/* An operation whose result is converted into a register before it is stored in the other
+ * floating type (probe RD82: + - * / negation ABS). */
+static int real_store_operation(const ir_expr *e)
+{
+    return e && (e->kind == IRX_ADD || e->kind == IRX_SUB || e->kind == IRX_MUL ||
+                 e->kind == IRX_DIV || e->kind == IRX_NEG || e->kind == IRX_ABS);
 }
 
 /*
@@ -4199,7 +4243,14 @@ static int lower_call_arg(lowerer *lw, const fe_type *rt, const signature *sig, 
         /* Refused: a WRITE parameter of another size than the parameter. Not measured
          * (backend-2026-10-11.md section 5): how the real compiler copies a slot back
          * into a place of another size. */
-        if (a->e && ((a->e->size != a->size && !wide_ok) ||
+        /* ND-500: a REAL data-element for a REAL8 WRITE or READ WRITE parameter and the other
+         * way round: the slot is converted before the call (READ WRITE) and when it is copied
+         * back, D FCONR R.24B:S,r or F DCONV R.24B:S,d (probe RD87) */
+        int mixed_ok = lw->res->opt.data_layout != 100 && a->e && a->e->real &&
+                       (a->e->kind == IRX_VAR || a->e->kind == IRX_LOCAL) && !a->e->shape &&
+                       ((a->e->real == IR_REAL_F && a->size == 8) ||
+                        (a->e->real == IR_REAL_D && a->size == 4));
+        if (a->e && (((a->e->size != a->size && !wide_ok && !mixed_ok)) ||
                      (a->e->kind != IRX_VAR && a->e->kind != IRX_LOCAL && a->e->kind != IRX_ELEM &&
                       a->e->kind != IRX_AT && a->e->kind != IRX_BITFIELD)))
         {
@@ -4215,7 +4266,7 @@ static int lower_call_arg(lowerer *lw, const fe_type *rt, const signature *sig, 
         a->e = lower_expr(lw, arg);
         if (a->e && real_type(lw, pt))
         {
-            a->e = coerce_real_const(lw, arg, a->e, real_class(lw, pt), 0);
+            a->e = coerce_real_const(lw, arg, a->e, real_class(lw, pt), 2);
         }
         a->e = fit(lw, a->e, a->size);
     }
@@ -4267,7 +4318,7 @@ static ir_expr *lower_call_to(lowerer *lw, const fe_node *n, const fe_type *rt,
             e->a = lower_expr(lw, n->kids[first]);
             if (e->a && sig->in_real)
             {
-                e->a = coerce_real_const(lw, n->kids[first], e->a, sig->in_real, 0);
+                e->a = coerce_real_const(lw, n->kids[first], e->a, sig->in_real, 2);
             }
             e->a = fit(lw, e->a, sig->in_size);
         }
@@ -5885,8 +5936,9 @@ static ir_expr *lower_store_value(lowerer *lw, const fe_node *n)
     if (value->real != place->real && place->real == IR_REAL_D && value->real == IR_REAL_F)
     {
         /* a REAL literal or named constant into a REAL8 is a REAL8 constant (probes RL19,
-         * RD64, RD70); a REAL data-element into a REAL8 data-element is F DCONV r,d
-         * (RD62 line 11). Another REAL (an expression, an element) was not measured. */
+         * RD64, RD70); a REAL data-element or element into a REAL8 data-element or element
+         * is F DCONV r,d with no register, unless both are elements (RD62 line 11, RD82); an
+         * operation is converted into a register first (RD82). */
         if (value->kind == IRX_CONST)
         {
             value = coerce_real_const(lw, n->kids[0], value, IR_REAL_D, 1);
@@ -5895,13 +5947,18 @@ static ir_expr *lower_store_value(lowerer *lw, const fe_node *n)
                 return NULL;
             }
         }
-        else if ((value->kind == IRX_VAR || value->kind == IRX_LOCAL) && !value->shape &&
-                 (place->kind == IRX_VAR || place->kind == IRX_LOCAL) && !place->shape &&
-                 n->kind == N_STORE)
+        else if (n->kind == N_STORE && real_store_place(place) && real_store_place(value))
         {
             ir_expr *c = new_real_cls(lw, IRX_FTOD, IR_REAL_D);
             c->a = value;
             c->shape = 1; /* the conversion of the store itself (ir.h, IRX_FTOD) */
+            value = c;
+        }
+        else if (n->kind == N_STORE && real_store_place(place) && real_store_operation(value))
+        {
+            ir_expr *c = new_real_cls(lw, IRX_FTOD, IR_REAL_D);
+            c->a = value;
+            c->shape = 2; /* the conversion of a store of an operation (ir.h, IRX_FTOD) */
             value = c;
         }
         else
@@ -5912,14 +5969,22 @@ static ir_expr *lower_store_value(lowerer *lw, const fe_node *n)
     }
     else if (value->real != place->real && place->real == IR_REAL_F && value->real == IR_REAL_D)
     {
-        /* a REAL8 into a REAL: D FCONR d,r for two data-elements (RD62 line 12), and an
-         * operation is converted into a register first (D FCONR D4,F1; F1 =: r, line 16) */
-        if ((place->kind == IRX_VAR || place->kind == IRX_LOCAL) && !place->shape &&
-            n->kind == N_STORE && value->kind != IRX_CONST)
+        /* a REAL8 into a REAL: D FCONR d,r for two data-elements or elements (RD62 line 12,
+         * RD82), and an operation is converted into a register first (D FCONR D4,F1; F1 =: r,
+         * RD62 line 16, RD82) */
+        if (n->kind == N_STORE && real_store_place(place) && value->kind != IRX_CONST &&
+            real_store_place(value))
         {
             ir_expr *c = new_real_cls(lw, IRX_DTOF, IR_REAL_F);
             c->a = value;
             c->shape = 1; /* the conversion of the store itself (ir.h, IRX_DTOF) */
+            value = c;
+        }
+        else if (n->kind == N_STORE && real_store_place(place) && real_store_operation(value))
+        {
+            ir_expr *c = new_real_cls(lw, IRX_DTOF, IR_REAL_F);
+            c->a = value;
+            c->shape = 2; /* the conversion of a store of an operation (ir.h, IRX_DTOF) */
             value = c;
         }
         else
@@ -9158,7 +9223,7 @@ static void lower_return_statement(lowerer *lw, const fe_node *n)
             v = lower_expr(lw, n->kids[0]);
             if (v && ri->sig.out_real)
             {
-                v = coerce_real_const(lw, n->kids[0], v, ri->sig.out_real, 0);
+                v = coerce_real_const(lw, n->kids[0], v, ri->sig.out_real, 2);
             }
             v = fit(lw, v, ri->sig.out_size);
         }

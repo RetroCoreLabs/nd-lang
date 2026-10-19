@@ -1,0 +1,26 @@
+MODULE rd85
+% the in-value of a routine: a REAL where a REAL8 is wanted and back
+INTEGER ARRAY : stack(0:300)
+REAL : r, s
+REAL8 : d, e
+REAL ARRAY : v(0:2)
+INTEGER : n
+ROUTINE REAL8,VOID : in8
+  OUTPUT(1,'F8.3',@) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ROUTINE REAL,VOID : in4
+  OUTPUT(1,'F8.3',@) ; OUTPUT(1,'A','$')
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+1.5 =: r
+2.5 =: d
+1 =: n
+r in8
+d in4
+(r + s) in8
+(d + e) in4
+v(n) in8
+1.25 in8
+ENDROUTINE
+ENDMODULE

@@ -170,9 +170,11 @@ by name. **Still refused by name:**
   RD60), without a number (`?`, CMD27) and on PLANC-100 F.) `REAL PRECISION (v)` with a variable
   is refused by name (the real compiler answers with a cascade of messages, `RD51`; whether it
   accepts the form with a variable that is a constant is `RD52`, built);
-- a REAL beside a REAL8 as an argument, an in-value, the value of RETURN or the store of an
-  expression or an element (not measured; only the store between two data-elements, a literal and
-  a named constant are);
+- (a REAL beside a REAL8 as an argument, an in-value, the value of RETURN, the store of an
+  operation or an element and a WRITE or READ WRITE argument is built since the fifth slice,
+  2026-10-19: `RD80` to `RD88`, `docs/measurements/real8-2026-10-19.md` 5.1.) Still refused by
+  name: the value of a CALL, an element of a parameter array, a record component, a pointer
+  target or an element as the argument or store across the two types (not measured);
 - the host back end (`planc: not compiled yet: REAL8 on the host back end`, BUGS.md B4) and the ND-100.
 
 **Built 2026-10-19 (second slice, `**`, `++`, `--`, `:=:`, INPUT; probes `RX01` to `RX09`):**

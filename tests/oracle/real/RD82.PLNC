@@ -1,0 +1,31 @@
+MODULE rd82
+% the store of an expression or an element of one floating type into the other
+INTEGER ARRAY : stack(0:300)
+REAL : r, s
+REAL8 : d, e
+REAL ARRAY : v(0:2)
+REAL8 ARRAY : w(0:2)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+1.5 =: r
+2.5 =: d
+1 =: n
+r + s =: d
+r * 2.0 =: d
+v(n) =: d
+d + e =: r
+d * 2.0 =: r
+w(n) =: r
+d =: v(n)
+r =: w(n)
+v(n) =: w(n)
+w(n) =: v(n)
+v(n) =: w(2)
+r + s =: w(n)
+d + e =: v(n)
+-r =: d
+ABS d =: r
+OUTPUT(1,'F8.3',d) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

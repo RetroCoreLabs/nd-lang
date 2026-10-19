@@ -1,0 +1,38 @@
+MODULE rd86
+% stores of an operation into the other floating type, in a row that reuses the destinations
+INTEGER ARRAY : stack(0:300)
+REAL : r, s, t
+REAL8 : d, e, f
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+1.5 =: r
+2.5 =: d
+r + s =: d
+d + e =: r
+r + s =: e
+e + f =: s
+r * s =: f
+f * d =: t
+r - s =: d
+r - s =: d
+d - e =: r
+d - e =: r
+r + s =: e
+t + r =: f
+t + r =: f
+d / e =: s
+s / r =: e
+r + 1.0 =: d
+d + 1.0 =: r
+r + s =: d
+d =: r
+r =: f
+f =: t
+t =: e
+e =: s
+-t =: e
+ABS e =: t
+OUTPUT(1,'F8.3',t) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

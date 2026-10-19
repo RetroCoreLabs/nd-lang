@@ -601,6 +601,17 @@ static const program programs[] = {
     P("real/RD69"),
     P("real/RD72"),
     P("real/RD73"),
+    /* a REAL beside a REAL8 as an argument, an in-value, the value of RETURN and the store of
+     * an operation or an element (RD80 to RD87) */
+    P("real/RD80"),
+    P("real/RD81"),
+    P("real/RD82"),
+    P("real/RD83"),
+    P("real/RD84"),
+    P("real/RD85"),
+    P("real/RD86"),
+    P("real/RD87"),
+    P("real/RD88"),
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */
     P("dcl/RS04"),
     /* an expression that stores nothing is worked out and dropped (probe NS01, T0309) */
