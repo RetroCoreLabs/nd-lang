@@ -7794,6 +7794,90 @@ static void lower_local(lowerer *lw, const fe_node *d)
     f->dims = dims;
 }
 
+/* "NEW array-type (lo:hi) =: array-pointer" (the measured order is in lower_desc_store): the
+ * bounds put aside, NEW asked for the bytes, the three words built and copied. s is the
+ * element of the pointer. */
+static void desc_store_new(lowerer *lw, const fe_node *st, const fe_node *src, ir_expr *dst,
+                           const scalar *s)
+{
+    ir_expr *x;
+
+    scalar es;
+    ir_expr *tmp;
+    ir_expr *lo;
+    ir_expr *hi;
+    ir_expr *count;
+    ir_expr *nw;
+    ir_expr *origin;
+    scalar_of(lw, src->type->base->base, &es);
+    if (es.size != s->size)
+    {
+        refuse(lw, st, "NEW of an array into a pointer to another kind of array");
+        return;
+    }
+    tmp = new_expr(lw, IRX_DESC, 4);
+    tmp->value = (int32_t)frame_alloc(lw, 12, 4);
+    lo = fit(lw, lower_expr(lw, src->kids[1]->kids[0]), 4);
+    hi = fit(lw, lower_expr(lw, src->kids[1]->kids[1]), 4);
+    if (!lo || !hi)
+    {
+        return;
+    }
+    {
+        /* the three words are made at the statement that stores the lowest bound
+         * (ir.h, IRH_NEW_DESC): PLANC-500 G takes them from its pool of temporaries
+         * there (probe BE20 line 42: B.30B to B.40B, behind the word B.24B that the
+         * statements before used) */
+        ir_stmt **mark = lw->tail;
+        emit_store(lw, lo, desc_word(lw, tmp, 1), st);
+        if (*mark)
+        {
+            note_hidden(lw, IRH_NEW_DESC, (uint32_t)tmp->value, 12, *mark);
+            (*mark)->e->new_range = 1; /* ir.h: the ND-500 back end writes both */
+        }
+    }
+    {
+        ir_stmt **mark = lw->tail;
+        lw->keep_next = 1; /* the same source statement: the pool is kept */
+        emit_store(lw, hi, desc_word(lw, tmp, 2), st);
+        if (*mark)
+        {
+            (*mark)->e->new_range = 2;
+        }
+    }
+    /* the number of bytes: (hi - lo + 1) * element size, from the bounds put aside */
+    if (lo->kind == IRX_CONST && hi->kind == IRX_CONST)
+    {
+        /* both bounds are constants: the count of members is worked out when it is
+         * compiled (probe BE20 line 42: W1 := 3B; W1 * 4B) */
+        count = new_const(lw, hi->value - lo->value + 1);
+    }
+    else
+    {
+        count = binary(lw, st, IRX_SUB, desc_word(lw, tmp, 2), desc_word(lw, tmp, 1));
+        count = binary(lw, st, IRX_ADD, count, new_const(lw, 1));
+    }
+    count = binary(lw, st, IRX_MUL, count, new_const(lw, es.size));
+    nw = new_expr(lw, IRX_NEW, 4);
+    nw->b = count;
+    nw->handler = lw->on_error;
+    nw->leave_slot = lw->leave_slot;
+    /* address for index 0 = lo * -size + block, ONE expression with the call of
+     * NEW in its right operand: the block waits in a word of the frame while the
+     * right operand is worked out (the call is the LEFT operand: CP 7.4: CALL #DEMAND;
+     * W1 =: B.24B; W1 := lowest; W1 * -4B; W1 + B.24B; W1 =: B.30B - probe BE20 line 42) */
+    origin = binary(lw, st, IRX_MUL, desc_word(lw, tmp, 1), new_const(lw, -(int32_t)es.size));
+    origin = binary(lw, st, IRX_ADD, nw, origin);
+    lw->keep_next = 1;
+    emit_store(lw, origin, desc_word(lw, tmp, 0), st);
+    x = new_expr(lw, IRX_COPY, 4);
+    x->a = tmp;
+    x->b = dst;
+    x->value = 12;
+    lw->keep_next = 1;
+    emit(lw, IRS_EVAL, st)->e = x;
+}
+
 /* "value =: array-pointer" as a statement. The pointer is a descriptor of three words
  * (CP 1.5, 7.4); what is stored, measured in probe BE20:
  *     NIL                      the descriptor is cleared
@@ -7890,80 +7974,8 @@ static void lower_desc_store(lowerer *lw, const fe_node *st)
         src->kids[1]->kind == N_RANGE && src->kids[1]->nkids == 2 &&
         is_array_pointer(lw, src->type))
     {
-        scalar es;
-        ir_expr *tmp;
-        ir_expr *lo;
-        ir_expr *hi;
-        ir_expr *count;
-        ir_expr *nw;
-        ir_expr *origin;
-        scalar_of(lw, src->type->base->base, &es);
-        if (es.size != s.size)
-        {
-            refuse(lw, st, "NEW of an array into a pointer to another kind of array");
-            return;
-        }
-        tmp = new_expr(lw, IRX_DESC, 4);
-        tmp->value = (int32_t)frame_alloc(lw, 12, 4);
-        lo = fit(lw, lower_expr(lw, src->kids[1]->kids[0]), 4);
-        hi = fit(lw, lower_expr(lw, src->kids[1]->kids[1]), 4);
-        if (!lo || !hi)
-        {
-            return;
-        }
-        {
-            /* the three words are made at the statement that stores the lowest bound
-             * (ir.h, IRH_NEW_DESC): PLANC-500 G takes them from its pool of temporaries
-             * there (probe BE20 line 42: B.30B to B.40B, behind the word B.24B that the
-             * statements before used) */
-            ir_stmt **mark = lw->tail;
-            emit_store(lw, lo, desc_word(lw, tmp, 1), st);
-            if (*mark)
-            {
-                note_hidden(lw, IRH_NEW_DESC, (uint32_t)tmp->value, 12, *mark);
-                (*mark)->e->new_range = 1; /* ir.h: the ND-500 back end writes both */
-            }
-        }
-        {
-            ir_stmt **mark = lw->tail;
-            lw->keep_next = 1; /* the same source statement: the pool is kept */
-            emit_store(lw, hi, desc_word(lw, tmp, 2), st);
-            if (*mark)
-            {
-                (*mark)->e->new_range = 2;
-            }
-        }
-        /* the number of bytes: (hi - lo + 1) * element size, from the bounds put aside */
-        if (lo->kind == IRX_CONST && hi->kind == IRX_CONST)
-        {
-            /* both bounds are constants: the count of members is worked out when it is
-             * compiled (probe BE20 line 42: W1 := 3B; W1 * 4B) */
-            count = new_const(lw, hi->value - lo->value + 1);
-        }
-        else
-        {
-            count = binary(lw, st, IRX_SUB, desc_word(lw, tmp, 2), desc_word(lw, tmp, 1));
-            count = binary(lw, st, IRX_ADD, count, new_const(lw, 1));
-        }
-        count = binary(lw, st, IRX_MUL, count, new_const(lw, es.size));
-        nw = new_expr(lw, IRX_NEW, 4);
-        nw->b = count;
-        nw->handler = lw->on_error;
-        nw->leave_slot = lw->leave_slot;
-        /* address for index 0 = lo * -size + block, ONE expression with the call of
-         * NEW in its right operand: the block waits in a word of the frame while the
-         * right operand is worked out (the call is the LEFT operand: CP 7.4: CALL #DEMAND;
-         * W1 =: B.24B; W1 := lowest; W1 * -4B; W1 + B.24B; W1 =: B.30B - probe BE20 line 42) */
-        origin = binary(lw, st, IRX_MUL, desc_word(lw, tmp, 1), new_const(lw, -(int32_t)es.size));
-        origin = binary(lw, st, IRX_ADD, nw, origin);
-        lw->keep_next = 1;
-        emit_store(lw, origin, desc_word(lw, tmp, 0), st);
-        x = new_expr(lw, IRX_COPY, 4);
-        x->a = tmp;
-        x->b = dst;
-        x->value = 12;
-        lw->keep_next = 1;
-        emit(lw, IRS_EVAL, st)->e = x;
+        desc_store_new(lw, st, src, dst, &s);
+        return;
         return;
     }
     refuse(lw, st, "a store of this kind of value into an array pointer");
@@ -9133,6 +9145,98 @@ static int real_misplaced(const ir_expr *e, int real_ok)
     return 0;
 }
 
+/* Refuses a REAL in a place that has no instruction for it: the first statement of the
+ * routine `out` that has one. */
+static void check_real_places(lowerer *lw, const fe_node *r, const ir_routine *out)
+{
+    const ir_stmt *st;
+    for (st = out->body; st; st = st->next)
+    {
+        const int real_incr = st->kind == IRS_EVAL && st->e && st->e->real &&
+                              (st->e->kind == IRX_INCR || st->e->kind == IRX_DECR);
+        if ((!real_incr && real_misplaced(st->e, st->kind == IRS_EVAL || st->kind == IRS_RETURN)) ||
+            real_misplaced(st->e2, st->kind == IRS_OUTPUT_REAL || st->kind == IRS_INPUT_REAL))
+        {
+            char what[100];
+            snprintf(what, sizeof what, "a REAL in this place (line %u)", (unsigned)st->line);
+            refuse(lw, r, what);
+            break;
+        }
+    }
+}
+
+/* A routine inside a routine: a local subroutine of the frame of the one around it. */
+static void lower_routine_inside(lowerer *lw, rinfo *ri, rctx *cx)
+{
+    const fe_node *r = ri->node;
+    ir_routine *out = ri->ir;
+
+    int past = new_label(lw);
+    int saved_exit = lw->loop_exit;
+    int saved_depth = lw->sub_depth;
+    uint32_t saved_leave = lw->leave_slot; /* of the routine around it, if there is one */
+    ir_stmt *s;
+    /* Refused, not measured (backend-2026-10-11.md 1.18 and section 5; CP 13): a
+     * routine inside a routine that has INISTACK of its own (probe BE28 has none;
+     * what stands after a call there, and where the return address slot lies on the
+     * new stack, is not known). */
+    if (lw->routine->stack && !lw->routine->is_main)
+    {
+        refuse(lw, r,
+               "a routine inside a routine with INISTACK that is not the main "
+               "program");
+        return;
+    }
+    out->outer = lw->routine;
+    /* the word for the return address: one word on the ND-100 (probes NA1 to NAC:
+     * "STX ,B -170" and the first parameter of the inner routine at -167) */
+    out->sub_slot = frame_alloc(lw, lw->res->opt.data_layout == 100 ? 2 : 4, 4);
+    out->sub_label = new_label(lw);
+    lay_out_signature(lw, r->sym->type, lw->routine->frame_size, &ri->sig);
+    if (!ri->sig.ok || (ri->sig.in_size && lw->res->opt.data_layout != 100) || ri->sig.standard)
+    {
+        /* a routine inside a routine with an in-value is not measured (CP 13) */
+        refuse(lw, r, "a routine inside a routine with this kind of heading");
+        return;
+    }
+    if (ri->sig.end > lw->routine->frame_size)
+    {
+        lw->routine->frame_size = ri->sig.end;
+    }
+    /* an in-value of a routine inside a routine is measured on the ND-100 only (NA9) */
+    out->in_slot = lw->res->opt.data_layout == 100 && ri->sig.in_size ? ri->sig.value_slot : -1;
+    out->in_size = lw->res->opt.data_layout == 100 ? ri->sig.in_size : 0;
+    out->out_size = ri->sig.out_size;
+    out->out_real = ri->sig.out_real;
+    emit_jump(lw, past, r);
+    s = emit(lw, IRS_SUB_ENTRY, r);
+    s->label = out->sub_label;
+    s->slot = out->sub_slot;
+    lw->cx = cx;
+    lw->in_nested++;
+    lw->leave_slot = out->sub_slot;
+    lw->loop_exit = -1;
+    lw->sub_depth = 0;
+    lower_block(lw, r->kids[0]);
+    /* ND-100: where the words of this routine end (its parameters, value word and
+     * locals), for the back end to move what follows by the waiting words the routine
+     * uses (BUGS.md nd100 D2, probe NAP) */
+    if (lw->res->opt.data_layout == 100)
+    {
+        out->frame_size = lw->routine->frame_size;
+    }
+    lw->in_nested--;
+    lw->leave_slot = saved_leave; /* 0 at depth 1; at depth 2 the slot of the routine around */
+    lw->loop_exit = saved_exit;
+    lw->sub_depth = saved_depth;
+    lw->cx = cx->up;
+    s = emit(lw, IRS_SUB_RETURN, r);
+    s->slot = out->sub_slot;
+    s->label = 1;
+    emit(lw, IRS_SUB_END, r);
+    emit_label(lw, past, r);
+}
+
 static void lower_routine(lowerer *lw, rinfo *ri)
 {
     const fe_node *r = ri->node;
@@ -9181,22 +9285,7 @@ static void lower_routine(lowerer *lw, rinfo *ri)
         lw->cx = NULL;
         if (!lw->failed)
         {
-            const ir_stmt *st;
-            for (st = out->body; st; st = st->next)
-            {
-                const int real_incr = st->kind == IRS_EVAL && st->e && st->e->real &&
-                                      (st->e->kind == IRX_INCR || st->e->kind == IRX_DECR);
-                if ((!real_incr &&
-                     real_misplaced(st->e, st->kind == IRS_EVAL || st->kind == IRS_RETURN)) ||
-                    real_misplaced(st->e2, st->kind == IRS_OUTPUT_REAL || st->kind == IRS_INPUT_REAL))
-                {
-                    char what[100];
-                    snprintf(what, sizeof what, "a REAL in this place (line %u)",
-                             (unsigned)st->line);
-                    refuse(lw, r, what);
-                    break;
-                }
-            }
+            check_real_places(lw, r, out);
         }
         {
             /* ir.h, ir_routine.end_unreached */
@@ -9229,70 +9318,7 @@ static void lower_routine(lowerer *lw, rinfo *ri)
     {
         /* CP 2.4: a slot for the return address, then parameters, value slot, locals -
          * all in the frame of the routine around it; the code is a local subroutine. */
-        int past = new_label(lw);
-        int saved_exit = lw->loop_exit;
-        int saved_depth = lw->sub_depth;
-        uint32_t saved_leave = lw->leave_slot; /* of the routine around it, if there is one */
-        ir_stmt *s;
-        /* Refused, not measured (backend-2026-10-11.md 1.18 and section 5; CP 13): a
-         * routine inside a routine that has INISTACK of its own (probe BE28 has none;
-         * what stands after a call there, and where the return address slot lies on the
-         * new stack, is not known). */
-        if (lw->routine->stack && !lw->routine->is_main)
-        {
-            refuse(lw, r,
-                   "a routine inside a routine with INISTACK that is not the main "
-                   "program");
-            return;
-        }
-        out->outer = lw->routine;
-        /* the word for the return address: one word on the ND-100 (probes NA1 to NAC:
-         * "STX ,B -170" and the first parameter of the inner routine at -167) */
-        out->sub_slot = frame_alloc(lw, lw->res->opt.data_layout == 100 ? 2 : 4, 4);
-        out->sub_label = new_label(lw);
-        lay_out_signature(lw, r->sym->type, lw->routine->frame_size, &ri->sig);
-        if (!ri->sig.ok || (ri->sig.in_size && lw->res->opt.data_layout != 100) || ri->sig.standard)
-        {
-            /* a routine inside a routine with an in-value is not measured (CP 13) */
-            refuse(lw, r, "a routine inside a routine with this kind of heading");
-            return;
-        }
-        if (ri->sig.end > lw->routine->frame_size)
-        {
-            lw->routine->frame_size = ri->sig.end;
-        }
-        /* an in-value of a routine inside a routine is measured on the ND-100 only (NA9) */
-        out->in_slot = lw->res->opt.data_layout == 100 && ri->sig.in_size ? ri->sig.value_slot : -1;
-        out->in_size = lw->res->opt.data_layout == 100 ? ri->sig.in_size : 0;
-        out->out_size = ri->sig.out_size;
-        out->out_real = ri->sig.out_real;
-        emit_jump(lw, past, r);
-        s = emit(lw, IRS_SUB_ENTRY, r);
-        s->label = out->sub_label;
-        s->slot = out->sub_slot;
-        lw->cx = &cx;
-        lw->in_nested++;
-        lw->leave_slot = out->sub_slot;
-        lw->loop_exit = -1;
-        lw->sub_depth = 0;
-        lower_block(lw, r->kids[0]);
-        /* ND-100: where the words of this routine end (its parameters, value word and
-         * locals), for the back end to move what follows by the waiting words the routine
-         * uses (BUGS.md nd100 D2, probe NAP) */
-        if (lw->res->opt.data_layout == 100)
-        {
-            out->frame_size = lw->routine->frame_size;
-        }
-        lw->in_nested--;
-        lw->leave_slot = saved_leave; /* 0 at depth 1; at depth 2 the slot of the routine around */
-        lw->loop_exit = saved_exit;
-        lw->sub_depth = saved_depth;
-        lw->cx = cx.up;
-        s = emit(lw, IRS_SUB_RETURN, r);
-        s->slot = out->sub_slot;
-        s->label = 1;
-        emit(lw, IRS_SUB_END, r);
-        emit_label(lw, past, r);
+        lower_routine_inside(lw, ri, &cx);
     }
 }
 
