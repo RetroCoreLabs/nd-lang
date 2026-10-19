@@ -15,7 +15,7 @@ and the host (C with `libplanc` on ndmonlib); the linker `ndlink`. The real comp
 are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End goal: the chat client and server
 (NDInsight, `SINTRAN/XMSG/SINTRAN-CHAT`) compiled by ours run on the host, the emulated ND-5000 and a real ND-5000.
 
-## Where it stands (measured 2026-10-19, Debug build, tree `659f9193`)
+## Where it stands (measured 2026-10-19, Debug build, tree `b520c528`)
 
 | Gate | Result |
 |---|---|
@@ -26,9 +26,9 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `tutorial_nd500` | 139 of 188; 5 open (`tests/tutorial/OPEN`: `ch16/T1601` and four REAL programs of chapter 17: literals, REAL8, B3), 44 have no output to compare |
 | `e2e_host` (runs natively) | 260 of 260 |
 | `tutorial_host` (the tutorial, natively) | 132 of 188; 12 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15, B3 and others) |
-| `ndlink_oracle` | 204 + 1 + 476 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |
-| `e2e_nd100` | 489 of 489 probes match the real object and program file (measured 2026-10-19 after E12, E13 and the D20 rest, 384 before; 2026-10-19 after arrays and BYTES inside a record, 375 before; 2026-10-18 after arrays of records, 365 before; and after the NOT, SHIFT, ABS, `**`, AND/OR/XOR, WRITE-element, BYTES-store and 32-bit FOR work; 293 before), 322 of 322 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 34 minutes more than the rest (2022 s measured) (it was 14 before that work added 72 probes that are loaded and run, and about 250 that are compared as objects only) |
-| Message texts word for word (G) | 1300 match, 1 open (LEX77); tutorial: 43 match, 1 open (T1212); PLANC-100 F: 501 match |
+| `ndlink_oracle` | 204 + 1 + 490 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |
+| `e2e_nd100` | 501 of 501 probes match the real object and program file (measured 2026-10-19 after record arrays behind addresses, 489 before; and after E12, E13 and the D20 rest, 384 before; 2026-10-19 after arrays and BYTES inside a record, 375 before; 2026-10-18 after arrays of records, 365 before; and after the NOT, SHIFT, ABS, `**`, AND/OR/XOR, WRITE-element, BYTES-store and 32-bit FOR work; 293 before), 322 of 322 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 34 minutes more than the rest (2022 s measured) (it was 14 before that work added 72 probes that are loaded and run, and about 250 that are compared as objects only) |
+| Message texts word for word (G) | 1315 match, 1 open (LEX77); tutorial: 43 match, 1 open (T1212); PLANC-100 F: 501 match |
 
 ## Phases and todos
 
