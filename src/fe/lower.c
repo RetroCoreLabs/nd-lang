@@ -564,8 +564,13 @@ static void note_real(lowerer *lw, int cls)
  */
 static int real_type_here(const lowerer *lw, const fe_type *t)
 {
-    (void)lw;
-    return t && t->kind == TY_REAL && t->bits != 64;
+    if (lw->res->opt.data_layout == 100)
+    {
+        /* the ND-100 has the 32-bit REAL only (REAL8 is refused by name, BUGS.md nd100 D45) */
+        return t && t->kind == TY_REAL && t->bits != 64;
+    }
+    /* the ND-500: REAL and REAL8 (BUGS.md B3) */
+    return real_type(lw, t);
 }
 
 /* The size of a 32-bit-class REAL in the intermediate form: 6 bytes on the ND-100, 4 on the
