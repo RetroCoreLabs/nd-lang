@@ -111,6 +111,18 @@ compiler converts the literal with the machine's own real arithmetic while it ru
 settled. Nothing in this repository works around it: REAL literals are kept as text by the
 front end and no back end converts them yet.
 
+**What the same lane gives for reals that come from whole numbers (chapter 17 of the tutorial,
+`tests/tutorial/ch17`, all eight programs open in `tests/tutorial/OPEN` and `HOST-OPEN`: neither
+our ND-500 back end nor the host back end builds `REAL` yet):** `n CONVERT REAL`, `+ - * /`,
+`ABS`, `**`, the comparisons, `CONVERT INTEGER` and the `F`, `E` and `D` formats print values
+that look right. Every literal (`1.5`, `0.5`) is read as 0 (`T1707`). Two results are written
+down as measured and NOT judged: in `T1704`, `1/3` in REAL8 prints `0.333333373069763183`,
+which is right to 8 digits only, and REAL and REAL8 give different digits; in `T1706` a REAL
+divided by a REAL zero stores 1.000 (the value x already had) and the program goes on; no
+error exit is taken. It is not
+known whether these are the compiler's code or the emulator's floating point, the same
+question as above.
+
 **Tried 2026-10-14, not settled:** LEX46 and GEN01 compiled under SINTRAN III on nd100x with
 its ND-5000 give the same objects as under nd500x, byte for byte
 (`docs/measurements/lane2-2026-10-14.md`). That does not decide it: nd100x builds its ND-5000

@@ -51,6 +51,8 @@ commands are its chapter 10 and the compiler's messages its chapter 11.
 | 14 | [Modules](14-modules.md) | several modules, `EXPORT`, `IMPORT` |
 | 15 | [The compiler's commands](15-compiler-commands.md) | `$INCLUDE`, `$IF`, `$MACRO`; words that are not reserved |
 | 16 | [Real numbers, monitor calls, inline assembly](16-reals-monitor-calls-assembly.md) | what the language offers, and what could not be checked |
+| 17 | [Real numbers](17-real-numbers.md) | reals made by `CONVERT REAL`, the operators, the `F`, `E` and `D` formats, `REAL8`, `REAL PRECISION`, `INPUT` of a real |
+| 18 | [Monitor calls](18-monitor-calls.md) | `MONITOR_CALL` by number and by name, the parameters, a call that answers, a call that fails |
 
 For the people who work on the compiler: [new-findings.md](new-findings.md) lists what the
 writing of this tutorial turned up about the real compiler that the measurement files of
@@ -58,20 +60,22 @@ this repository did not have yet.
 
 ## To come
 
-All sixteen chapters are written. These parts of them are thin, because they could not be
+All eighteen chapters are written. These parts of them are thin, because they could not be
 run on this lane, and are to be filled in when they can:
 
-- **Real numbers** (chapter 16). No value could be trusted (`BUGS.md` B3). Wanted: arithmetic,
-  `CONVERT`, the `F`, `E` and `D` formats, `REAL PRECISION`.
-- **Monitor calls** (chapter 16). Only the calls the emulator answers were run. Wanted:
-  files (`OPEN`, `CLOSE` and the monitor calls behind them), on a real SINTRAN.
+- **Real numbers** (chapter 17). Real literals still come out as 0 (`BUGS.md` B3); the chapter
+  works round that. Not run: `CONVERT INTEGER` of a `REAL8`, the border between `REAL` and
+  `REAL8` for `REAL PRECISION`, rounding of `CONVERT INTEGER` above one half.
+- **Monitor calls** (chapter 18). Eight calls were run. Wanted: files (open, read, write)
+  and the input calls, on a real SINTRAN.
+- **Files** (not written yet; `PLAN.md` G2).
 - **Inline assembly** (chapter 16). One line was run.
 - **The other machines.** Every program was run for the ND-500 only. What differs on the
   ND-100 (a 16-bit `INTEGER`, for one) is in `docs/be-nd100/nd100-vs-nd500.md` and is not
   yet worked into the chapters.
 - **Not covered at all**: routine families (several routines with one name) and `ALIAS`;
   `INLINE`, `STANDARD`, `SPECIAL` and `REFERENCE` routines; nested modules; `BITS`;
-  equivalence (`=` in a declaration); `REAL PRECISION`; `OPEN`, `CLOSE` and files; the
+  equivalence (`=` in a declaration); `OPEN`, `CLOSE` and files; the
   listing and library commands of the compiler.
 
 ## Running the programs again

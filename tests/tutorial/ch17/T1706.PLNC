@@ -1,0 +1,12 @@
+MODULE realzero
+INTEGER ARRAY : stack(0:300)
+REAL : x, zero
+PROGRAM : main
+  INISTACK stack
+  1 CONVERT REAL =: x
+  0 CONVERT REAL =: zero
+  OUTPUT(1,'A','before$')
+  x / zero =: x
+  OUTPUT(1,'A','after: ') ; OUTPUT(1,'F8.3',x) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

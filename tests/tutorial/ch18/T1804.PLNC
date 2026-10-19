@@ -1,0 +1,18 @@
+MODULE monanswers
+INTEGER ARRAY : stack(0:300)
+INTEGER : terminal := 1, kind := 7
+PROGRAM : main
+  INISTACK stack
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','  (error exit, code') ; OUTPUT(1,'I4',ERRCODE)
+    OUTPUT(1,'A',')$')
+  ENDON
+  OUTPUT(1,'A','OutByte:') ; MONITOR_CALL('OutByte', terminal, #X)
+  OUTPUT(1,'A','$ClearInBuffer:')
+  MONITOR_CALL('ClearInBuffer', terminal)
+  OUTPUT(1,'A','$GetTerminalType:')
+  MONITOR_CALL('GetTerminalType', terminal, kind)
+  OUTPUT(1,'A','$kind =') ; OUTPUT(1,'I4',kind)
+  OUTPUT(1,'A','$the program goes on$')
+ENDROUTINE
+ENDMODULE

@@ -18,6 +18,10 @@
 # compiles it with SOURCE_DATE_EPOCH=1791806400 (date=, BUGS.md B6).
 # T1601 is a REAL program: its .out is known to be WRONG on this lane (BUGS.md B3).
 # The include file ch15/T15INC1.SYMB belongs to T1501 and T1502.
+# The chapter 17 programs (reals) have a .out that is wrong where a real literal is used (T1707) and
+# is NOT judged where it looks wrong (T1704, T1706): BUGS.md B3. All of them are open in OPEN.
+# ch18/MON-CALL-NAMES.DATA is the names file of the Monitor Call Package, for the unit case that
+# compares the messages of T1802 (a copy of tests/oracle/be/MON-CALL-NAMES.DATA).
 ch01/T0101
 ch01/T0102
 ch01/T0103
@@ -192,3 +196,17 @@ ch16/T1602
 ch16/T1603 needs=moncalls
 ch16/T1604
 ch16/T1605
+ch17/T1701
+ch17/T1702
+ch17/T1703
+ch17/T1704
+ch17/T1705 input=2.75
+ch17/T1706
+ch17/T1707
+ch17/T1708
+ch18/T1801 needs=moncalls
+ch18/T1802 needs=moncalls
+ch18/T1803 needs=moncalls
+ch18/T1804 needs=moncalls
+ch18/T1805 needs=moncalls
+ch18/T1806 needs=moncalls

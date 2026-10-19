@@ -162,7 +162,7 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 
 | # | Todo | Done when |
 |---|---|---|
-| G2 | Write the thin tutorial chapters: REAL, files, monitor calls, inline assembly, ND-100 differences | chapters with real-compiled programs |
+| G2 | Write the chapters still missing: files, inline assembly, ND-100 differences (chapters 17 REAL numbers and 18 monitor calls are written; their programs are open in `tests/tutorial/OPEN` and `HOST-OPEN` until REAL is built, BUGS.md B3) | chapters with real-compiled programs |
 | G3 | Redraw `docs/how-it-builds.md` as the paths are today | diagrams match the code |
 | G4 | Refresh `docs/algorithms.md` numbers | done |
 | G5 | The 24 missing and 7 partial comment texts of `docs/comment-audit-2026-10-12.md` 7 | all in the code |

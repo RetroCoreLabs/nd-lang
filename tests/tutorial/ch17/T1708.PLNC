@@ -1,0 +1,14 @@
+MODULE realprec
+INTEGER ARRAY : stack(0:300)
+REAL PRECISION (6) : p6
+REAL PRECISION (15) : p15
+PROGRAM : main
+  INISTACK stack
+  1 CONVERT REAL / 3 CONVERT REAL =: p6
+  1 CONVERT REAL8 / 3 CONVERT REAL8 =: p15
+  OUTPUT(1,'A','size of p6:  ') ; OUTPUT(1,'I3',SIZE(p6)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','size of p15: ') ; OUTPUT(1,'I3',SIZE(p15)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','p6:  ') ; OUTPUT(1,'F14.10',p6) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','p15: ') ; OUTPUT(1,'F14.10',p15) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,11 @@
+MODULE montime
+INTEGER ARRAY : stack(0:300)
+INTEGER4 : t1 := 12345, t2 := 12345
+PROGRAM : main
+  INISTACK stack
+  MONITOR_CALL('GetBasicTime', t1)
+  MONITOR_CALL('GetBasicTime', t2)
+  OUTPUT(1,'A','t1 = ') ; OUTPUT(1,'I10',t1) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','t2 = ') ; OUTPUT(1,'I10',t2) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

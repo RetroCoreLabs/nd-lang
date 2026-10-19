@@ -1,0 +1,22 @@
+MODULE realcalc
+INTEGER ARRAY : stack(0:300)
+REAL : a, b, c
+INTEGER : n := 7, m := 2
+PROGRAM : main
+  INISTACK stack
+  n CONVERT REAL =: a
+  m CONVERT REAL =: b
+  a + b =: c
+  OUTPUT(1,'A','a + b: ') ; OUTPUT(1,'F8.3',c) ; OUTPUT(1,'A','$')
+  a - b =: c
+  OUTPUT(1,'A','a - b: ') ; OUTPUT(1,'F8.3',c) ; OUTPUT(1,'A','$')
+  a * b =: c
+  OUTPUT(1,'A','a * b: ') ; OUTPUT(1,'F8.3',c) ; OUTPUT(1,'A','$')
+  a / b =: c
+  OUTPUT(1,'A','a / b: ') ; OUTPUT(1,'F8.3',c) ; OUTPUT(1,'A','$')
+  -a =: c
+  OUTPUT(1,'A','-a:    ') ; OUTPUT(1,'F8.3',c) ; OUTPUT(1,'A','$')
+  ABS c =: c
+  OUTPUT(1,'A','ABS:   ') ; OUTPUT(1,'F8.3',c) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
