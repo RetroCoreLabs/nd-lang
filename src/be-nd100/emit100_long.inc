@@ -1213,6 +1213,122 @@ static void long_eval(emitter *em, const ir_expr *e)
 
 /* ---- relations -------------------------------------------------------------------------- */
 
+/* Works the two sides out and brings them into A,D and L,T; returns 1 for a comparison with 0,
+ * -1 when refused. Split out of long_cond_jump(); the code is unchanged. */
+static int long_rel_operands(emitter *em, const ir_expr *e)
+{
+    lop a;
+    lop b;
+    int zero;
+
+    em->lpend = NULL;
+    long_gen(em, e->a, &a);
+    long_hold(em, &a);
+    long_gen(em, e->b, &b);
+    if (em->why)
+    {
+        return -1;
+    }
+    zero = b.kind == LK_CONST && b.value == 0;
+    if (zero)
+    {
+        /* nothing into L,T */
+    }
+    else if (b.kind == LK_CONST && b.value >= -127 && b.value <= 127)
+    {
+        long_small_lt(em, (int)b.value);
+    }
+    else
+    {
+        long_load(em, &b);
+        long_to_lt(em, 0);
+    }
+    long_load(em, &a);
+    em->lpend = NULL;
+    if (em->why)
+    {
+        return -1;
+    }
+    return zero;
+}
+
+/* The skips of a relation between 32-bit values.
+ * Split out of long_cond_jump(); the code is unchanged. */
+static void long_skips(ir_cmp stay, int zero, const char **first, const char **second,
+                       const char **third, const char **jax)
+{
+    switch (stay)
+    {
+    case IRC_NE:
+        *first = zero ? "skp da eql" : "skp da eql sl";
+        *second = NULL;
+        *third = zero ? "skp dd ueq" : "skp dd ueq st";
+        *jax = "jaf";
+        break;
+    case IRC_LT:
+        *first = zero ? "skp da gre" : "skp da gre sl";
+        *second = zero ? "skp da ueq" : "skp da ueq sl";
+        *third = zero ? "skp dd mlst" : "skp dd mlst st";
+        *jax = "jan";
+        break;
+    case IRC_GT:
+        *first = zero ? "skp gre sa" : "skp dl gre sa";
+        *second = zero ? "skp da ueq" : "skp da ueq sl";
+        *third = zero ? "skp mlst sd" : "skp dt mlst sd";
+        break;
+    case IRC_LE:
+        *first = zero ? "skp da gre" : "skp da gre sl";
+        *second = zero ? "skp da ueq" : "skp da ueq sl";
+        *third = zero ? "skp mgre sd" : "skp dt mgre sd";
+        *jax = "jan";
+        break;
+    default: /* IRC_GE */
+        *first = zero ? "skp gre sa" : "skp dl gre sa";
+        *second = zero ? "skp da ueq" : "skp da ueq sl";
+        *third = zero ? "skp dd mgre" : "skp dd mgre st";
+        break;
+    }
+}
+
+/* The first skip and its jump.
+ * Split out of long_cond_jump(); the code is unchanged. */
+static void long_first_skip(emitter *em, const char *first, int zero, int usign, const char *jax,
+                            int t_label)
+{
+    /* RULE: with 0 on the right the first skip on A and its jump are ONE instruction
+ * from the start, JAN T or JAF T - not a skip and a jump that are made one
+ * afterwards, as the comparison of a 16-bit value with 0 is.
+ * WHY: the lists of address words stand where they stand with ONE word counted
+ * for it: in LG the first list is written in front of 676, 124 words past the
+ * call of 5INIT at 502, with "a4 >< 0" (JAF, 602) and "a4 <= 0" (JAN, 627) in
+ * between; counted as two words each it would stand two words earlier (the
+ * 16-bit rule is pool_shorten in emit100_regs.inc).
+ * LIMIT: T is three words on, or one list further; always in reach. */
+    if (zero && jax[0])
+    {
+        jump(em, t_label);
+        set_last_jax(em, jax);
+        em->items[em->nitems - 1].on_a = 1;
+    }
+    else
+    {
+        if (usign && strcmp(first, "skp da gre sl") == 0)
+        {
+            first = "skp da mgre sl"; /* 141445B */
+        }
+        else if (usign && strcmp(first, "skp dl gre sa") == 0)
+        {
+            first = "skp dl mgre sa"; /* 141454B */
+        }
+        else if (usign && strcmp(first, "skp gre sa") == 0)
+        {
+            first = "skp mgre sa"; /* 141450B */
+        }
+        insn(em, "%s", first);
+        jump(em, t_label);
+    }
+}
+
 /*
  * Jump to `l` if the relation between two 32-bit values holds (`when` = 1) or if it does
  * not (`when` = 0) (LP 3). The right side goes into L,T, the left side into A,D; then the
@@ -1260,9 +1376,7 @@ static void long_eval(emitter *em, const ir_expr *e)
  */
 static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when)
 {
-    lop a;
-    lop b;
-    ir_cmp stay = e->cmp;
+    ir_cmp stay;
     int zero;
     int t_label = -1;
     int usign;
@@ -1302,55 +1416,9 @@ static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when)
      * none, so "r4 + 1 > q4" is without sign because of q4 (LU 1542). */
     usign = (e->a->nonneg && e->a->kind != IRX_CONST && e->a->kind != IRX_WIDEN) ||
             (e->b->nonneg && e->b->kind != IRX_CONST && e->b->kind != IRX_WIDEN);
-    if (when)
-    { /* jump if it holds: stay if the opposite holds */
-        switch (e->cmp)
-        {
-        case IRC_EQ:
-            stay = IRC_NE;
-            break;
-        case IRC_NE:
-            stay = IRC_EQ;
-            break;
-        case IRC_LT:
-            stay = IRC_GE;
-            break;
-        case IRC_GE:
-            stay = IRC_LT;
-            break;
-        case IRC_GT:
-            stay = IRC_LE;
-            break;
-        default:
-            stay = IRC_GT;
-            break;
-        }
-    }
-    em->lpend = NULL;
-    long_gen(em, e->a, &a);
-    long_hold(em, &a);
-    long_gen(em, e->b, &b);
-    if (em->why)
-    {
-        return;
-    }
-    zero = b.kind == LK_CONST && b.value == 0;
-    if (zero)
-    {
-        /* nothing into L,T */
-    }
-    else if (b.kind == LK_CONST && b.value >= -127 && b.value <= 127)
-    {
-        long_small_lt(em, (int)b.value);
-    }
-    else
-    {
-        long_load(em, &b);
-        long_to_lt(em, 0);
-    }
-    long_load(em, &a);
-    em->lpend = NULL;
-    if (em->why)
+    stay = skip_relation(e, when);
+    zero = long_rel_operands(em, e);
+    if (zero < 0)
     {
         return;
     }
@@ -1368,69 +1436,8 @@ static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when)
     else
     {
         t_label = own_label(em);
-        switch (stay)
-        {
-        case IRC_NE:
-            first = zero ? "skp da eql" : "skp da eql sl";
-            second = NULL;
-            third = zero ? "skp dd ueq" : "skp dd ueq st";
-            jax = "jaf";
-            break;
-        case IRC_LT:
-            first = zero ? "skp da gre" : "skp da gre sl";
-            second = zero ? "skp da ueq" : "skp da ueq sl";
-            third = zero ? "skp dd mlst" : "skp dd mlst st";
-            jax = "jan";
-            break;
-        case IRC_GT:
-            first = zero ? "skp gre sa" : "skp dl gre sa";
-            second = zero ? "skp da ueq" : "skp da ueq sl";
-            third = zero ? "skp mlst sd" : "skp dt mlst sd";
-            break;
-        case IRC_LE:
-            first = zero ? "skp da gre" : "skp da gre sl";
-            second = zero ? "skp da ueq" : "skp da ueq sl";
-            third = zero ? "skp mgre sd" : "skp dt mgre sd";
-            jax = "jan";
-            break;
-        default: /* IRC_GE */
-            first = zero ? "skp gre sa" : "skp dl gre sa";
-            second = zero ? "skp da ueq" : "skp da ueq sl";
-            third = zero ? "skp dd mgre" : "skp dd mgre st";
-            break;
-        }
-        /* RULE: with 0 on the right the first skip on A and its jump are ONE instruction
-         * from the start, JAN T or JAF T - not a skip and a jump that are made one
-         * afterwards, as the comparison of a 16-bit value with 0 is.
-         * WHY: the lists of address words stand where they stand with ONE word counted
-         * for it: in LG the first list is written in front of 676, 124 words past the
-         * call of 5INIT at 502, with "a4 >< 0" (JAF, 602) and "a4 <= 0" (JAN, 627) in
-         * between; counted as two words each it would stand two words earlier (the
-         * 16-bit rule is pool_shorten in emit100_regs.inc).
-         * LIMIT: T is three words on, or one list further; always in reach. */
-        if (zero && jax[0])
-        {
-            jump(em, t_label);
-            set_last_jax(em, jax);
-            em->items[em->nitems - 1].on_a = 1;
-        }
-        else
-        {
-            if (usign && strcmp(first, "skp da gre sl") == 0)
-            {
-                first = "skp da mgre sl"; /* 141445B */
-            }
-            else if (usign && strcmp(first, "skp dl gre sa") == 0)
-            {
-                first = "skp dl mgre sa"; /* 141454B */
-            }
-            else if (usign && strcmp(first, "skp gre sa") == 0)
-            {
-                first = "skp mgre sa"; /* 141450B */
-            }
-            insn(em, "%s", first);
-            jump(em, t_label);
-        }
+        long_skips(stay, zero, &first, &second, &third, &jax);
+        long_first_skip(em, first, zero, usign, jax, t_label);
         em->items[em->nitems - 1].near = 1; /* no word of a list: pool_first */
         if (second)
         {

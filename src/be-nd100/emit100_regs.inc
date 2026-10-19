@@ -243,133 +243,13 @@ static int ctl_var(emitter *em, const ir_var *v)
     return 0;
 }
 
-static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char *op)
+/* What the words of the frame say about the registers (regs_insn). Split out of regs_insn();
+ * the code is unchanged. */
+static void regs_frame_insn(emitter *em, const ir_var *a, const ir_var *t, const ir_var *z, const char *op)
 {
-    /* A is NOT kept over a store through X ("sta ,x"): the real compiler loads again
-     * behind one - "mix(x, y, x)" is LDA ,B x ; STA ,X 6 ; LDA ,B x ; STA ,X 10 (BE02
-     * 546-551), "v2(g, g)" the same with LDA I g twice (RL05). */
-    /* "aax", "sax": they change X and nothing else (ND-06.014.2A), and the real compiler
-     * goes on using A behind them - "70 =: x ; 0 =: r ; IF x < ia(k + 1)" is SAA 106 ; STA
-     * I x ; STZ I r ; LDX I k ; AAX 1 ; LDT ,X I ; SKP DA LST ST with no load of x
-     * (tests/oracle100 EL8, the first IF; regs_ref has the LDX I). */
-    /* "stz ,x": STZ through X does not use A, and the real compiler goes on using A behind it:
-     * "5 =: i ; i ** 0" is SAA 5 ; STA I i ; LDX ,B -176 ; STZ ,X 6 ; JPL I (5IXI with no load
-     * of i (tests/oracle100 XG5, listing 546-550). A store of A through X ("sta ,x") is not
-     * on the list: the real compiler loads again behind that one. */
-    static const char *const keeps_a[] = {"sta ,b", "stz ,b", "ldt ", "ldx ,b", "sat ", "skp ",
-                                          "copy sa dt", "copy sa dx", "aax ", "sax ", "stz ,x",
-                                          /* AAT adds a number to T and nothing else
-                                           * (ND-06.014.2A); it follows LDT in the address of
-                                           * BYTES inside a record, in front of LBYT and SBYT */
-                                          "aat "};
-    static const char *const keeps_t[] = {"sta ,b",
-                                          "stz ,b",
-                                          "lda ",
-                                          "ldx ,b",
-                                          "saa ",
-                                          "aaa ",
-                                          "add ",
-                                          "sub ",
-                                          "radd sx da",
-                                          "mpy ",
-                                          "sha ",
-                                          "rdiv st",
-                                          ".word " WORD_SAD_SHR_16,
-                                          "skp ",
-                                          "copy cm1 ad1 sa da",
-                                          "radd sa da",
-                                          "rsub sa da",
-                                          "radd st da",
-                                          "rsub st da",
-                                          "copy ad1 st da",
-                                          "copy sa dx"};
-    /* X (regs_x below): everything this back end writes that cannot change X */
-    /* "ldf ,b": LDF loads T, A and D from three words and leaves X alone (ND-06.014.2A).
-     * The second array argument of a call has no second LDX: "two(v, k + 1, w)" is LDF ,B
-     * v ; LDX ,B -176 ; STF ,X 6 ; LDA ,B k ; AAA 1 ; STA ,X 11 ; LDF ,B w ; STF ,X 12
-     * (tests/oracle100 RL07, listing 514-523). */
-    /* "copy sb da": A := B, nothing else changes (ND-06.014.2A). The operands of a
-     * MONITOR_CALL that are words of the stack element follow each other with ONE load of
-     * X: COPY SB DA ; AAA -165 ; LDX ,B -176 ; STA ,X 6 ; COPY SB DA ; AAA -171 ; STA ,X 7
-     * (tests/oracle100 MC2, listing 556-564; emit100_mon.inc). */
-    /* "stf ,b": STF stores T, A and D and changes no register (ND-06.014.2A). The
-     * second of two arguments that are parts of arrays has no second load of X: STF ,B
-     * -172 ; LDF ,B -172 ; LDX ,B -176 ; STF ,X 6 ; ... STF ,B -172 ; LDF ,B -172 ; STF ,X
-     * 11 (tests/oracle100 SA1, listing 1111-1122; emit100_part.inc). */
-    static const char *const keeps_x[] = {
-        "copy sb da", "stf ,b", "radd sx da", "ldf ,b", "sta ", "stz ", "std ,x", "stf ,x", "lda ",
-        "ldt ", "saa ", "sat ", "aaa ", "add ", "sub ", "mpy ", "sha ", "rdiv st",
-        ".word " WORD_SAD_SHR_16, "skp ", "copy sa dt", "copy st da", "copy cm1 ad1 sa da",
-        "swap cld sa dd", "copy sx da", "copy ad1 sx da", "radd sa da", "rsub sa da", "radd st da",
-        "rsub st da", "copy ad1 st da",
-        /* NOT of a 16-bit value, EXR ST (the variable SHIFT) and REXO ST DA (XOR) change no
-         * X: "r2(1, NOT i)", "r2(1, i SHIFT j)" and "OUTPUT(1,'I7',p XOR y)" have no second
-         * LDX before STA ,X / STD ,X (tests/oracle100 XX75, XX76, XO55, listing 616-617,
-         * 625-626, 543-546) */
-        "copy cm1 sa da", "exr st", "rexo st da",
-        /* COPY SA DD (the highest index of a part into D)
-                                            * changes D alone: "SAA 3 ; STA ,X 7 ; ... ; COPY SA
-                                            * DD ; LDA ,B ; LDT * ; STF ,B t ; LDF ,B t ; STF ,X
-                                            * 11" has no second LDX (the chat user interface
-                                            * CHATUI, its real object at 32600-32605) */
-        "copy sa dd",
-        /* SHT shifts T and nothing else (ND-06.014.2A);
-                                            * written for the address of a BYTES element,
-                                            * where the real compiler does not load X
-                                            * again behind it: "dif(ADDR(s(4)) ...,
-                                            * ADDR(s(0)) ...)" is ... STA ,X 6 ; SAT 0 ;
-                                            * SHT SHR 1 ; LDA * ; RADD ST DA ; STA ,X 7
-                                            * (tests/oracle100 DF1, listing 1001-1006) */
-        "sht ",
-        /* AAT changes T alone: the second descriptor of a text move into BYTES inside a
-         * record is LDT * ; AAT 1 ; STF ,X 11 with no second LDX (tests/oracle100 DRD5) */
-        "aat "};
-    const ir_var *z = em->z_before;
     const ir_var *p;
-    int x = em->x_before;
     int d;
-    size_t i;
-    em->a_var = em->t_var = em->z_var = NULL;
-    em->x_frees = 0;
-    for (i = 0; i < sizeof keeps_a / sizeof keeps_a[0]; i++)
-    {
-        if (starts(op, keeps_a[i]))
-        {
-            em->a_var = a;
-        }
-    }
-    for (i = 0; i < sizeof keeps_t / sizeof keeps_t[0]; i++)
-    {
-        if (starts(op, keeps_t[i]))
-        {
-            em->t_var = t;
-        }
-    }
-    for (i = 0; i < sizeof keeps_x / sizeof keeps_x[0]; i++)
-    {
-        if (starts(op, keeps_x[i]))
-        {
-            em->x_frees = x;
-        }
-    }
-    /* the control variable of a FOR stays in A over a store into an array element (D39) */
-    if (starts(op, "sta ,x i ,b ") && a != NULL && ctl_var(em, a))
-    {
-        em->a_var = a;
-    }
-    /* Z (regs_z below) is kept over what keeps T, and over a load of T */
-    for (i = 0; i < sizeof keeps_t / sizeof keeps_t[0]; i++)
-    {
-        if (starts(op, keeps_t[i]))
-        {
-            em->z_var = z;
-        }
-    }
-    if (starts(op, "ldt ") || starts(op, "sat ") || starts(op, "copy sa dt") ||
-        starts(op, "copy st da"))
-    {
-        em->z_var = z;
-    }
+
     /* The words of the frame (frame_var above; BR 1.9). A store into a word makes A
      * known to hold it and T and Z forget it; a load makes the register known to hold
      * it; STZ makes every register forget it and Z hold it. A word that has no name (a
@@ -430,6 +310,135 @@ static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char 
         /* X := A: X holds FREES if A is known to hold it (need_x) */
         em->x_frees = a != NULL && a == frame_var(em, B_FREES);
     }
+}
+
+/* A is NOT kept over a store through X ("sta ,x"): the real compiler loads again
+ * behind one - "mix(x, y, x)" is LDA ,B x ; STA ,X 6 ; LDA ,B x ; STA ,X 10 (BE02
+ * 546-551), "v2(g, g)" the same with LDA I g twice (RL05). */
+/* "aax", "sax": they change X and nothing else (ND-06.014.2A), and the real compiler
+ * goes on using A behind them - "70 =: x ; 0 =: r ; IF x < ia(k + 1)" is SAA 106 ; STA
+ * I x ; STZ I r ; LDX I k ; AAX 1 ; LDT ,X I ; SKP DA LST ST with no load of x
+ * (tests/oracle100 EL8, the first IF; regs_ref has the LDX I). */
+/* "stz ,x": STZ through X does not use A, and the real compiler goes on using A behind it:
+ * "5 =: i ; i ** 0" is SAA 5 ; STA I i ; LDX ,B -176 ; STZ ,X 6 ; JPL I (5IXI with no load
+ * of i (tests/oracle100 XG5, listing 546-550). A store of A through X ("sta ,x") is not
+ * on the list: the real compiler loads again behind that one. */
+static const char *const keeps_a[] = {"sta ,b", "stz ,b", "ldt ", "ldx ,b", "sat ", "skp ",
+                                      "copy sa dt", "copy sa dx", "aax ", "sax ", "stz ,x",
+                                      /* AAT adds a number to T and nothing else
+                                       * (ND-06.014.2A); it follows LDT in the address of
+                                       * BYTES inside a record, in front of LBYT and SBYT */
+                                      "aat "};
+static const char *const keeps_t[] = {"sta ,b",
+                                      "stz ,b",
+                                      "lda ",
+                                      "ldx ,b",
+                                      "saa ",
+                                      "aaa ",
+                                      "add ",
+                                      "sub ",
+                                      "radd sx da",
+                                      "mpy ",
+                                      "sha ",
+                                      "rdiv st",
+                                      ".word " WORD_SAD_SHR_16,
+                                      "skp ",
+                                      "copy cm1 ad1 sa da",
+                                      "radd sa da",
+                                      "rsub sa da",
+                                      "radd st da",
+                                      "rsub st da",
+                                      "copy ad1 st da",
+                                      "copy sa dx"};
+/* X (regs_x below): everything this back end writes that cannot change X */
+/* "ldf ,b": LDF loads T, A and D from three words and leaves X alone (ND-06.014.2A).
+ * The second array argument of a call has no second LDX: "two(v, k + 1, w)" is LDF ,B
+ * v ; LDX ,B -176 ; STF ,X 6 ; LDA ,B k ; AAA 1 ; STA ,X 11 ; LDF ,B w ; STF ,X 12
+ * (tests/oracle100 RL07, listing 514-523). */
+/* "copy sb da": A := B, nothing else changes (ND-06.014.2A). The operands of a
+ * MONITOR_CALL that are words of the stack element follow each other with ONE load of
+ * X: COPY SB DA ; AAA -165 ; LDX ,B -176 ; STA ,X 6 ; COPY SB DA ; AAA -171 ; STA ,X 7
+ * (tests/oracle100 MC2, listing 556-564; emit100_mon.inc). */
+/* "stf ,b": STF stores T, A and D and changes no register (ND-06.014.2A). The
+ * second of two arguments that are parts of arrays has no second load of X: STF ,B
+ * -172 ; LDF ,B -172 ; LDX ,B -176 ; STF ,X 6 ; ... STF ,B -172 ; LDF ,B -172 ; STF ,X
+ * 11 (tests/oracle100 SA1, listing 1111-1122; emit100_part.inc). */
+static const char *const keeps_x[] = {
+    "copy sb da", "stf ,b", "radd sx da", "ldf ,b", "sta ", "stz ", "std ,x", "stf ,x", "lda ",
+    "ldt ", "saa ", "sat ", "aaa ", "add ", "sub ", "mpy ", "sha ", "rdiv st",
+    ".word " WORD_SAD_SHR_16, "skp ", "copy sa dt", "copy st da", "copy cm1 ad1 sa da",
+    "swap cld sa dd", "copy sx da", "copy ad1 sx da", "radd sa da", "rsub sa da", "radd st da",
+    "rsub st da", "copy ad1 st da",
+    /* NOT of a 16-bit value, EXR ST (the variable SHIFT) and REXO ST DA (XOR) change no
+     * X: "r2(1, NOT i)", "r2(1, i SHIFT j)" and "OUTPUT(1,'I7',p XOR y)" have no second
+     * LDX before STA ,X / STD ,X (tests/oracle100 XX75, XX76, XO55, listing 616-617,
+     * 625-626, 543-546) */
+    "copy cm1 sa da", "exr st", "rexo st da",
+    /* COPY SA DD (the highest index of a part into D)
+                                        * changes D alone: "SAA 3 ; STA ,X 7 ; ... ; COPY SA
+                                        * DD ; LDA ,B ; LDT * ; STF ,B t ; LDF ,B t ; STF ,X
+                                        * 11" has no second LDX (the chat user interface
+                                        * CHATUI, its real object at 32600-32605) */
+    "copy sa dd",
+    /* SHT shifts T and nothing else (ND-06.014.2A);
+                                        * written for the address of a BYTES element,
+                                        * where the real compiler does not load X
+                                        * again behind it: "dif(ADDR(s(4)) ...,
+                                        * ADDR(s(0)) ...)" is ... STA ,X 6 ; SAT 0 ;
+                                        * SHT SHR 1 ; LDA * ; RADD ST DA ; STA ,X 7
+                                        * (tests/oracle100 DF1, listing 1001-1006) */
+    "sht ",
+    /* AAT changes T alone: the second descriptor of a text move into BYTES inside a
+     * record is LDT * ; AAT 1 ; STF ,X 11 with no second LDX (tests/oracle100 DRD5) */
+    "aat "};
+
+static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char *op)
+{
+    const ir_var *z = em->z_before;
+    int x = em->x_before;
+    size_t i;
+    em->a_var = em->t_var = em->z_var = NULL;
+    em->x_frees = 0;
+    for (i = 0; i < sizeof keeps_a / sizeof keeps_a[0]; i++)
+    {
+        if (starts(op, keeps_a[i]))
+        {
+            em->a_var = a;
+        }
+    }
+    for (i = 0; i < sizeof keeps_t / sizeof keeps_t[0]; i++)
+    {
+        if (starts(op, keeps_t[i]))
+        {
+            em->t_var = t;
+        }
+    }
+    for (i = 0; i < sizeof keeps_x / sizeof keeps_x[0]; i++)
+    {
+        if (starts(op, keeps_x[i]))
+        {
+            em->x_frees = x;
+        }
+    }
+    /* the control variable of a FOR stays in A over a store into an array element (D39) */
+    if (starts(op, "sta ,x i ,b ") && a != NULL && ctl_var(em, a))
+    {
+        em->a_var = a;
+    }
+    /* Z (regs_z below) is kept over what keeps T, and over a load of T */
+    for (i = 0; i < sizeof keeps_t / sizeof keeps_t[0]; i++)
+    {
+        if (starts(op, keeps_t[i]))
+        {
+            em->z_var = z;
+        }
+    }
+    if (starts(op, "ldt ") || starts(op, "sat ") || starts(op, "copy sa dt") ||
+        starts(op, "copy st da"))
+    {
+        em->z_var = z;
+    }
+    regs_frame_insn(em, a, t, z, op);
     /* RULE: "COPY SA DT" with A known to hold v leaves T known to hold v too.
      * WHY: "5 =: b ; a < b =: p ; a = b =: q" is SAA 5 ; STA I b ; COPY SA DT ; LDA I a ;
      * SKP DA LST ST ... STA I p ; LDA I a ; SKP DA EQL ST (tests/oracle100 DB1, listing
@@ -1242,47 +1251,47 @@ static int64_t pool_oldest(const emitter *em, const pass1 *p)
     return best;
 }
 
-/* The first pass: every line gets its first address, every instruction its word. */
-static void pool_first(emitter *em, int64_t start)
+/* Sets the first pass up; returns the list of waiting labels, or NULL when out of memory.
+ * Split out of pool_first(); the code is unchanged. */
+static size_t *pool_first_init(emitter *em, pass1 *p, int64_t start)
 {
-    pass1 p;
-    size_t i;
-    size_t k;
     size_t c;
     size_t *wait; /* the labels in front of the next instruction (P6) */
-    size_t nwait = 0;
 
-    /* the end of the routine is a place where a list can be written with a jump round
-     * it (P7 below): it needs a line to stand in front of */
-    if (em->nitems == 0 || em->items[em->nitems - 1].kind != IT_BREAK)
-    {
-        new_item(em, IT_BREAK);
-    }
     em->nentries = 0;
     em->nskips = 0;
     for (c = 0; c < em->ncontents; c++)
     {
         em->contents[c].placed_entry = 0;
     }
-    p.lc = start;
-    p.first = 0;
-    p.ghosts = 0;
-    p.removed = NULL;
-    p.nremoved = p.capremoved = 0;
-    p.oom = 0;
-    p.label1 = (int64_t *)calloc((size_t)em->nlabels + 2u, sizeof *p.label1);
-    p.defined = (char *)calloc((size_t)em->nlabels + 2u, 1);
-    p.here = (char *)calloc((size_t)em->nlabels + 2u, 1);
+    p->lc = start;
+    p->first = 0;
+    p->ghosts = 0;
+    p->removed = NULL;
+    p->nremoved = p->capremoved = 0;
+    p->oom = 0;
+    p->label1 = (int64_t *)calloc((size_t)em->nlabels + 2u, sizeof *p->label1);
+    p->defined = (char *)calloc((size_t)em->nlabels + 2u, 1);
+    p->here = (char *)calloc((size_t)em->nlabels + 2u, 1);
     wait = (size_t *)calloc(em->nitems + 1u, sizeof *wait);
-    if (p.label1 == NULL || p.defined == NULL || p.here == NULL || wait == NULL)
+    if (p->label1 == NULL || p->defined == NULL || p->here == NULL || wait == NULL)
     {
         refuse(em, "out of memory");
-        free(p.label1);
-        free(p.defined);
-        free(p.here);
+        free(p->label1);
+        free(p->defined);
+        free(p->here);
         free(wait);
-        return;
+        return NULL;
     }
+    return wait;
+}
+
+/* Clears what the first pass sets in every line.
+ * Split out of pool_first(); the code is unchanged. */
+static void pool_items_reset(emitter *em)
+{
+    size_t i;
+
     for (i = 0; i < em->nitems; i++)
     {
         em->items[i].entry = -1;
@@ -1293,6 +1302,282 @@ static void pool_first(emitter *em, int64_t start)
         em->items[i].lone = 0;
         em->items[i].older = 0;
     }
+}
+
+/* P5: writes a list in front of a line that is too far from the oldest word.
+ * Split out of pool_first(); the code is unchanged. */
+static void pool_first_limit(emitter *em, pass1 *p, const size_t *wait, size_t nwait,
+                         const item *it, size_t i)
+{
+    size_t k;
+
+    /* RULE: in front of the first skip (or jump on A) of a relation between 32-bit
+     * values the limit is 119: five words less than 124, whatever the relation and
+     * however many words its skips and jumps are (three to five).
+     * WHY: probes with that first word 117 to 123 words past the call of 5INIT, the
+     * oldest thing on the list: at 118 no list is written there, at 119 the list
+     * stands in front of it - "a4 < b4" (tests/oracle100 QA118, QA119), "a4 = b4"
+     * (QB118, QB119), "a4 >< b4" (QC118, QC119), "a4 >= b4" (QG118, QG119), "a4 <
+     * 0" (QD118, QD119), "a4 = 0" (QE118, QE119), "a4 >< 0" (QF118, QF120). The
+     * loads in front of the skips are measured like any instruction (QA122: LDD I
+     * at 121 has no list in front of it, the skip at 122 has).
+     * LIMIT: item.ahead is set by long_cond_jump (emit100_long.inc) and by nothing
+     * else. Five is the longest of these sequences; that the three-word one has
+     * the same limit says the real compiler asks for the room of the longest. */
+    if (p->first < em->nentries &&
+        p->lc - pool_oldest(em, p) >= POOL_LIMIT - (it->ahead           ? it->ahead
+                                                    : pool_group(em, i) ? POOL_GROUP
+                                                                        : 0))
+    {
+        for (k = 0; k < nwait; k++)
+        {
+            p->here[em->items[wait[k]].n] = 1;
+        }
+        pool_write(em, p, (int)(nwait ? wait[0] : i));
+        for (k = 0; k < nwait; k++)
+        {
+            p->here[em->items[wait[k]].n] = 0;
+        }
+    }
+}
+
+/* A line that uses a word of the list (P1, P2, P3, P8).
+ * Split out of pool_first(); the code is unchanged. */
+static void pool_first_ref(emitter *em, pass1 *p, item *it, size_t i)
+{
+    size_t k;
+
+    int kind = ref_kind(em, it);
+    content *co = &em->contents[it->n];
+    int pend = -1;
+    if (kind != K_ONE)
+    {
+        for (k = p->first; k < em->nentries; k++)
+        {
+            if (em->entries[k].kind == kind && em->entries[k].content == it->n)
+            {
+                pend = (int)k;
+            }
+        }
+    }
+    if (kind == K_ONE || (kind == K_CALL && pend < 0))
+    {
+        pend = new_entry(em, kind, it->n, -1, p->lc, (int)i); /* P1, P3 */
+    }
+    /* P2, said exactly (BUGS.md nd100 D11, closed): the distance to a word that
+     * is written is counted in the FIRST addresses, and in those a word of a call
+     * that was left out of a list (P3) still takes its place - so every such
+     * word between the old word and the instruction makes the way one longer.
+     * When it is more than 127 the address gets a NEW word on the list; which of
+     * the two the instruction then takes is settled by pool_aim.
+     * WHY: "LDA I r" 127 words behind the word with the address of r takes that
+     * word (LDA I * -177) and the next list has a second word for r, which the
+     * next "STA I r" takes (tests/oracle100 EL6, listing 1637, 2036, 2060, 2065;
+     * no other instruction could have put it on that list). The list at 1637 is
+     * r, then the words of the two calls of an OUTPUT that used older words and
+     * were left out, then i: 127 + 2 in the first count. In N100A the same
+     * instruction 127 words behind its word puts no second word on the list
+     * (1072; the list at 1105): the list its word stands in is the first of the
+     * program, with every word written. */
+    /* P8: whether a CALL needs a word of its own is not settled when it is made but
+     * when the list is written (pool_write): then it is counted in the addresses
+     * as they are with the words already known to be taken away gone, and a call
+     * that reaches an older word of the same routine needs none. "JPL I (5ERET"
+     * 126 words behind its word as written, 128 in the first count, takes the
+     * old word and no new one stands in the list (the chat server, real object at
+     * 32037; "JPL I" 127 behind in the routine behind it, at 40162; BUGS.md nd100
+     * D36). Not measured for the address of a data-element (K_VAR), which keeps
+     * the first count and pool_aim. */
+    if (kind == K_VAR && co->placed_entry &&
+        (p->lc + p->ghosts - co->ghosts1) - co->placed1 <= REACH)
+    {
+        it->entry = co->placed_entry - 1; /* P2 */
+    }
+    else
+    {
+        if ((kind == K_VAR || kind == K_CALL) && co->placed_entry)
+        {
+            it->older = co->placed_entry;
+        }
+        if (pend < 0)
+        {
+            pend = new_entry(em, kind, it->n, -1, p->lc, (int)i); /* P1 */
+        }
+        it->entry = pend;
+        it->forward = 1;
+    }
+}
+
+/* A jump to a label that is not defined yet (P4).
+ * Split out of pool_first(); the code is unchanged. */
+static void pool_first_jump_forward(emitter *em, pass1 *p, item *it, size_t i)
+{
+    size_t k;
+
+    /* P4a: a second jump to a label whose word is on the list and not yet
+     * written uses that word (the chat server, real object at 42634 and 42637:
+     * "JMP I" and "JMP I" through ONE word). For a word that has been written
+     * already see P4b below. */
+    int pend = -1;
+    int ghost = -1;
+    for (k = p->first; k < em->nentries; k++)
+    {
+        if (em->entries[k].kind == K_JUMP && em->entries[k].label == it->n)
+        {
+            if (em->entries[k].ghost)
+            {
+                ghost = (int)k;
+            }
+            else
+            {
+                pend = (int)k;
+            }
+        }
+    }
+    /* P4b: a second jump to a label whose word was WRITTEN in an earlier list
+     * uses that word while it is in reach, and no new word is made (the chat
+     * client, real object at 5427, 5445 and 5463: the ends of the INCASE groups
+     * of showStatus jump to the end of the routine through the word of the
+     * list at 5265, 126 words back; nine jumps share it, the list in front of
+     * the first of them wrote it). The reach is counted in the first addresses
+     * like P2. LIMIT: not measured where the word is exactly 127 or 128 words
+     * back, nor where the label came in between (then it is a short jump).
+     * ROUND TWELVE (tests/oracle100 EA00 to EA19, D43 item 1): the reach is
+     * 127 words in the first count and 128 is not reached (EA09: JMP I * -177,
+     * EA10: a new word), and the jump that uses the older word still puts a
+     * word of its own on the list: the list behind it stands 124 words past
+     * THAT jump (EA09: the last list 124 after the jump), the word is not
+     * written (a "ghost", as the word of a call that uses an older one, P3).
+     * LIMIT: a later jump to the same label whose older word is out of reach
+     * takes the ghost of the list and the ghost is then written; not measured
+     * (it needs two jumps of one label 128 apart on one list). */
+    if (pend < 0)
+    {
+        for (k = 0; k < p->first; k++)
+        {
+            if (em->entries[k].kind == K_JUMP && em->entries[k].label == it->n &&
+                em->entries[k].written && p->lc - em->entries[k].addr1 <= REACH)
+            {
+                pend = (int)k;
+            }
+        }
+    }
+    if (pend >= 0 && (size_t)pend < p->first)
+    {
+        it->is_long = 1;
+        if (ghost < 0)
+        {
+            ghost = new_entry(em, K_JUMP, -1, it->n, p->lc, (int)i);
+            em->entries[ghost].ghost = 1;
+        }
+        it->entry = pend;
+    }
+    else if (pend < 0 && ghost >= 0)
+    {
+        em->entries[ghost].ghost = 0; /* needed after all: written */
+        it->entry = ghost;
+    }
+    else
+    {
+        it->entry =
+            pend >= 0 ? pend : new_entry(em, K_JUMP, -1, it->n, p->lc, (int)i); /* P4 */
+    }
+}
+
+/* A jump back that is too long.
+ * Split out of pool_first(); the code is unchanged. */
+static void pool_first_jump_far_back(emitter *em, pass1 *p, item *it, size_t i)
+{
+    size_t k;
+
+    /* a jump back that is too long goes through a word with the address of
+     * its target (N100D 2343); two such jumps to one target share the word
+     * while it is on the list */
+    int pend = -1;
+    for (k = p->first; k < em->nentries; k++)
+    {
+        if (em->entries[k].kind == K_BACK && em->entries[k].label == it->n)
+        {
+            pend = (int)k;
+        }
+    }
+    /* P3 for a far jump back (a call of the handler, "JPL handler"): the word
+     * written in an earlier list for the same label is remembered (item.older)
+     * and used in the end if it is in reach (pool_aim); a new word is put on
+     * this list all the same and is written only if an instruction before it
+     * needs it (pool_write). */
+    for (k = 0; k < p->first && it->call; k++)
+    {
+        if (em->entries[k].kind == K_BACK && em->entries[k].label == it->n &&
+            em->entries[k].written)
+        {
+            it->older = (int)k + 1;
+        }
+    }
+    if (pend < 0)
+    {
+        pend = new_entry(em, K_BACK, -1, it->n, p->lc, (int)i);
+    }
+    it->entry = pend;
+    it->is_long = 1;
+}
+
+/* P7 and the end of the first pass.
+ * Split out of pool_first(); the code is unchanged. */
+static void pool_first_end(emitter *em, pass1 *p, size_t *wait, size_t nwait)
+{
+    size_t k;
+
+    for (k = 0; k < nwait; k++)
+    {
+        pool_label(em, p, em->items[wait[k]].n);
+    }
+    /* P7: the end of the routine is measured like an instruction. If it is 124 words or
+     * more past the oldest thing on the list, the last list has a jump round it like a
+     * list in the middle, though nothing but the texts follows.
+     * WHY: RL06 1023-1046: "JPL I (5UTI4 ; JPL I (5ERET ; JPL I (5QUIT" stand 121, 122
+     * and 123 words past the oldest, and behind them comes JMP * 21, the list of 16 words
+     * with (5QUIT as its last, and the end. With the end at 123 or less there is no jump
+     * (every other probe).
+     * LIMIT: measured at the end of a main program; the end of a routine is taken to be
+     * the same (one mechanism). */
+    if (p->first < em->nentries && p->lc - pool_oldest(em, p) >= POOL_LIMIT)
+    {
+        pool_write(em, p, (int)em->nitems - 1);
+    }
+    pool_write(em, p, -1);
+    free(p->removed);
+    free(p->label1);
+    free(p->defined);
+    free(p->here);
+    free(wait);
+    if (p->oom)
+    {
+        refuse(em, "out of memory");
+    }
+}
+
+/* The first pass: every line gets its first address, every instruction its word. */
+static void pool_first(emitter *em, int64_t start)
+{
+    pass1 p;
+    size_t i;
+    size_t k;
+    size_t *wait; /* the labels in front of the next instruction (P6) */
+    size_t nwait = 0;
+
+    /* the end of the routine is a place where a list can be written with a jump round
+     * it (P7 below): it needs a line to stand in front of */
+    if (em->nitems == 0 || em->items[em->nitems - 1].kind != IT_BREAK)
+    {
+        new_item(em, IT_BREAK);
+    }
+    wait = pool_first_init(em, &p, start);
+    if (wait == NULL)
+    {
+        return;
+    }
+    pool_items_reset(em);
     for (i = 0; i < em->nitems; i++)
     {
         item *it = &em->items[i];
@@ -1306,34 +1591,7 @@ static void pool_first(emitter *em, int64_t start)
             continue;
         }
         /* P5 */
-        /* RULE: in front of the first skip (or jump on A) of a relation between 32-bit
-         * values the limit is 119: five words less than 124, whatever the relation and
-         * however many words its skips and jumps are (three to five).
-         * WHY: probes with that first word 117 to 123 words past the call of 5INIT, the
-         * oldest thing on the list: at 118 no list is written there, at 119 the list
-         * stands in front of it - "a4 < b4" (tests/oracle100 QA118, QA119), "a4 = b4"
-         * (QB118, QB119), "a4 >< b4" (QC118, QC119), "a4 >= b4" (QG118, QG119), "a4 <
-         * 0" (QD118, QD119), "a4 = 0" (QE118, QE119), "a4 >< 0" (QF118, QF120). The
-         * loads in front of the skips are measured like any instruction (QA122: LDD I
-         * at 121 has no list in front of it, the skip at 122 has).
-         * LIMIT: item.ahead is set by long_cond_jump (emit100_long.inc) and by nothing
-         * else. Five is the longest of these sequences; that the three-word one has
-         * the same limit says the real compiler asks for the room of the longest. */
-        if (p.first < em->nentries &&
-            p.lc - pool_oldest(em, &p) >= POOL_LIMIT - (it->ahead           ? it->ahead
-                                                        : pool_group(em, i) ? POOL_GROUP
-                                                                            : 0))
-        {
-            for (k = 0; k < nwait; k++)
-            {
-                p.here[em->items[wait[k]].n] = 1;
-            }
-            pool_write(em, &p, (int)(nwait ? wait[0] : i));
-            for (k = 0; k < nwait; k++)
-            {
-                p.here[em->items[wait[k]].n] = 0;
-            }
-        }
+        pool_first_limit(em, &p, wait, nwait, it, i);
         for (k = 0; k < nwait; k++) /* P6 */
         {
             pool_label(em, &p, em->items[wait[k]].n);
@@ -1356,65 +1614,7 @@ static void pool_first(emitter *em, int64_t start)
         }
         else if (it->kind == IT_REF)
         {
-            int kind = ref_kind(em, it);
-            content *co = &em->contents[it->n];
-            int pend = -1;
-            if (kind != K_ONE)
-            {
-                for (k = p.first; k < em->nentries; k++)
-                {
-                    if (em->entries[k].kind == kind && em->entries[k].content == it->n)
-                    {
-                        pend = (int)k;
-                    }
-                }
-            }
-            if (kind == K_ONE || (kind == K_CALL && pend < 0))
-            {
-                pend = new_entry(em, kind, it->n, -1, p.lc, (int)i); /* P1, P3 */
-            }
-            /* P2, said exactly (BUGS.md nd100 D11, closed): the distance to a word that
-             * is written is counted in the FIRST addresses, and in those a word of a call
-             * that was left out of a list (P3) still takes its place - so every such
-             * word between the old word and the instruction makes the way one longer.
-             * When it is more than 127 the address gets a NEW word on the list; which of
-             * the two the instruction then takes is settled by pool_aim.
-             * WHY: "LDA I r" 127 words behind the word with the address of r takes that
-             * word (LDA I * -177) and the next list has a second word for r, which the
-             * next "STA I r" takes (tests/oracle100 EL6, listing 1637, 2036, 2060, 2065;
-             * no other instruction could have put it on that list). The list at 1637 is
-             * r, then the words of the two calls of an OUTPUT that used older words and
-             * were left out, then i: 127 + 2 in the first count. In N100A the same
-             * instruction 127 words behind its word puts no second word on the list
-             * (1072; the list at 1105): the list its word stands in is the first of the
-             * program, with every word written. */
-            /* P8: whether a CALL needs a word of its own is not settled when it is made but
-             * when the list is written (pool_write): then it is counted in the addresses
-             * as they are with the words already known to be taken away gone, and a call
-             * that reaches an older word of the same routine needs none. "JPL I (5ERET"
-             * 126 words behind its word as written, 128 in the first count, takes the
-             * old word and no new one stands in the list (the chat server, real object at
-             * 32037; "JPL I" 127 behind in the routine behind it, at 40162; BUGS.md nd100
-             * D36). Not measured for the address of a data-element (K_VAR), which keeps
-             * the first count and pool_aim. */
-            if (kind == K_VAR && co->placed_entry &&
-                (p.lc + p.ghosts - co->ghosts1) - co->placed1 <= REACH)
-            {
-                it->entry = co->placed_entry - 1; /* P2 */
-            }
-            else
-            {
-                if ((kind == K_VAR || kind == K_CALL) && co->placed_entry)
-                {
-                    it->older = co->placed_entry;
-                }
-                if (pend < 0)
-                {
-                    pend = new_entry(em, kind, it->n, -1, p.lc, (int)i); /* P1 */
-                }
-                it->entry = pend;
-                it->forward = 1;
-            }
+            pool_first_ref(em, &p, it, i);
         }
         else if (it->kind == IT_JUMP && it->near)
         {
@@ -1432,74 +1632,7 @@ static void pool_first(emitter *em, int64_t start)
         {
             if (!p.defined[it->n])
             {
-                /* P4a: a second jump to a label whose word is on the list and not yet
-                 * written uses that word (the chat server, real object at 42634 and 42637:
-                 * "JMP I" and "JMP I" through ONE word). For a word that has been written
-                 * already see P4b below. */
-                int pend = -1;
-                int ghost = -1;
-                for (k = p.first; k < em->nentries; k++)
-                {
-                    if (em->entries[k].kind == K_JUMP && em->entries[k].label == it->n)
-                    {
-                        if (em->entries[k].ghost)
-                        {
-                            ghost = (int)k;
-                        }
-                        else
-                        {
-                            pend = (int)k;
-                        }
-                    }
-                }
-                /* P4b: a second jump to a label whose word was WRITTEN in an earlier list
-                 * uses that word while it is in reach, and no new word is made (the chat
-                 * client, real object at 5427, 5445 and 5463: the ends of the INCASE groups
-                 * of showStatus jump to the end of the routine through the word of the
-                 * list at 5265, 126 words back; nine jumps share it, the list in front of
-                 * the first of them wrote it). The reach is counted in the first addresses
-                 * like P2. LIMIT: not measured where the word is exactly 127 or 128 words
-                 * back, nor where the label came in between (then it is a short jump).
-                 * ROUND TWELVE (tests/oracle100 EA00 to EA19, D43 item 1): the reach is
-                 * 127 words in the first count and 128 is not reached (EA09: JMP I * -177,
-                 * EA10: a new word), and the jump that uses the older word still puts a
-                 * word of its own on the list: the list behind it stands 124 words past
-                 * THAT jump (EA09: the last list 124 after the jump), the word is not
-                 * written (a "ghost", as the word of a call that uses an older one, P3).
-                 * LIMIT: a later jump to the same label whose older word is out of reach
-                 * takes the ghost of the list and the ghost is then written; not measured
-                 * (it needs two jumps of one label 128 apart on one list). */
-                if (pend < 0)
-                {
-                    for (k = 0; k < p.first; k++)
-                    {
-                        if (em->entries[k].kind == K_JUMP && em->entries[k].label == it->n &&
-                            em->entries[k].written && p.lc - em->entries[k].addr1 <= REACH)
-                        {
-                            pend = (int)k;
-                        }
-                    }
-                }
-                if (pend >= 0 && (size_t)pend < p.first)
-                {
-                    it->is_long = 1;
-                    if (ghost < 0)
-                    {
-                        ghost = new_entry(em, K_JUMP, -1, it->n, p.lc, (int)i);
-                        em->entries[ghost].ghost = 1;
-                    }
-                    it->entry = pend;
-                }
-                else if (pend < 0 && ghost >= 0)
-                {
-                    em->entries[ghost].ghost = 0; /* needed after all: written */
-                    it->entry = ghost;
-                }
-                else
-                {
-                    it->entry =
-                        pend >= 0 ? pend : new_entry(em, K_JUMP, -1, it->n, p.lc, (int)i); /* P4 */
-                }
+                pool_first_jump_forward(em, &p, it, i);
             }
             else if (p.label1[it->n] - p.lc >= -128)
             {
@@ -1507,67 +1640,12 @@ static void pool_first(emitter *em, int64_t start)
             }
             else if (p.label1[it->n] - p.lc < -128)
             {
-                /* a jump back that is too long goes through a word with the address of
-                 * its target (N100D 2343); two such jumps to one target share the word
-                 * while it is on the list */
-                int pend = -1;
-                for (k = p.first; k < em->nentries; k++)
-                {
-                    if (em->entries[k].kind == K_BACK && em->entries[k].label == it->n)
-                    {
-                        pend = (int)k;
-                    }
-                }
-                /* P3 for a far jump back (a call of the handler, "JPL handler"): the word
-                 * written in an earlier list for the same label is remembered (item.older)
-                 * and used in the end if it is in reach (pool_aim); a new word is put on
-                 * this list all the same and is written only if an instruction before it
-                 * needs it (pool_write). */
-                for (k = 0; k < p.first && it->call; k++)
-                {
-                    if (em->entries[k].kind == K_BACK && em->entries[k].label == it->n &&
-                        em->entries[k].written)
-                    {
-                        it->older = (int)k + 1;
-                    }
-                }
-                if (pend < 0)
-                {
-                    pend = new_entry(em, K_BACK, -1, it->n, p.lc, (int)i);
-                }
-                it->entry = pend;
-                it->is_long = 1;
+                pool_first_jump_far_back(em, &p, it, i);
             }
         }
         p.lc++;
     }
-    for (k = 0; k < nwait; k++)
-    {
-        pool_label(em, &p, em->items[wait[k]].n);
-    }
-    /* P7: the end of the routine is measured like an instruction. If it is 124 words or
-     * more past the oldest thing on the list, the last list has a jump round it like a
-     * list in the middle, though nothing but the texts follows.
-     * WHY: RL06 1023-1046: "JPL I (5UTI4 ; JPL I (5ERET ; JPL I (5QUIT" stand 121, 122
-     * and 123 words past the oldest, and behind them comes JMP * 21, the list of 16 words
-     * with (5QUIT as its last, and the end. With the end at 123 or less there is no jump
-     * (every other probe).
-     * LIMIT: measured at the end of a main program; the end of a routine is taken to be
-     * the same (one mechanism). */
-    if (p.first < em->nentries && p.lc - pool_oldest(em, &p) >= POOL_LIMIT)
-    {
-        pool_write(em, &p, (int)em->nitems - 1);
-    }
-    pool_write(em, &p, -1);
-    free(p.removed);
-    free(p.label1);
-    free(p.defined);
-    free(p.here);
-    free(wait);
-    if (p.oom)
-    {
-        refuse(em, "out of memory");
-    }
+    pool_first_end(em, &p, wait, nwait);
 }
 
 /*
