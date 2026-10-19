@@ -588,13 +588,13 @@ enum
  */
 typedef struct
 {
-    const ir_var *var; /* the array */
-    int64_t off;       /* bytes from its start to the address for index 0 (base_word) */
-    int rs;            /* the words of one record */
-    int cst;           /* 1: the index is a constant */
-    int c;             /* cst: words from the address for index 0, -128 to 127 */
+    const ir_var *var;  /* the array */
+    int64_t off;        /* bytes from its start to the address for index 0 (base_word) */
+    int rs;             /* the words of one record */
+    int cst;            /* 1: the index is a constant */
+    int c;              /* cst: words from the address for index 0, -128 to 127 */
     const ir_expr *idx; /* !cst: the index as a 16-bit value (index_16) */
-    int frame;         /* 1: the array is declared in a routine (E7): `var` is NULL and `off` is
+    int frame;          /* 1: the array is declared in a routine (E7): `var` is NULL and `off` is
                           the frame offset of the word that holds the address for index 0 */
 } relem;
 
@@ -701,10 +701,10 @@ static int rec_elem_parse(const ir_expr *el, relem *r)
  * an element of an array of records, recognised or not. */
 static int rec_is_elem_addr(const ir_expr *addr)
 {
-    return addr != NULL && addr->kind == IRX_ADDR && addr->a != NULL &&
-           addr->a->kind == IRX_ELEM && addr->a->size == 1 && addr->a->a != NULL &&
-           ((addr->a->a->kind == IRX_VAR && addr->a->a->var != NULL &&
-             addr->a->a->var->is_array && addr->a->a->var->elem_size >= 2) ||
+    return addr != NULL && addr->kind == IRX_ADDR && addr->a != NULL && addr->a->kind == IRX_ELEM &&
+           addr->a->size == 1 && addr->a->a != NULL &&
+           ((addr->a->a->kind == IRX_VAR && addr->a->a->var != NULL && addr->a->a->var->is_array &&
+             addr->a->a->var->elem_size >= 2) ||
             (addr->a->a->kind == IRX_DESC && addr->a->a->var == NULL)); /* E7 */
 }
 
@@ -1662,6 +1662,136 @@ static void rec_load(emitter *em, const ir_expr *e)
     rec_op(em, "lda", &c);
 }
 
+/* The address of an element of an array of records into A (E1, DR4 651-655, DRC2 554-573). */
+static void rec_addr_rec_elem(emitter *em, const ir_expr *a)
+{
+    relem re;
+
+    /* An element of an array of records (E1, DR4 651-655, DRC2 554-573):
+             *     ADDR(ra(2))     LDA * (address for index 0) ; AAA 6   (index times words)
+             *     ADDR(ra(i))     LDA I i ; MPY * 3 ; STA ,B t ; LDA * ; ADD ,B t
+             *     ADDR(a2(i + 9)) the index worked out, SHA 1 for 2 words, then the same
+             *     ADDR(a1(i))     LDA * ; ADD I i        a record of ONE word: no product
+             * Index 0 (AAA 0), a record of more than 8 words that is a power of two and an
+             * index worked out for a one-word record were not measured. */
+    if (!rec_elem_parse(a, &re) || re.frame || (re.cst && re.c == 0) ||
+        (!re.cst && re.rs == 1 && !is_place(em, re.idx)))
+    {
+        refuse(em, "the address of this element of an array of records (index 0, or "
+                   "an index not measured; BUGS.md nd100 D15)");
+        return;
+    }
+    if (re.cst)
+    {
+        ref(em, "lda", base_word(em, re.var, re.off));
+        insn(em, "aaa %d", re.c);
+        return;
+    }
+    if (re.rs == 1)
+    {
+        ref(em, "lda", base_word(em, re.var, re.off));
+        op_simple(em, "add", re.idx);
+        return;
+    }
+    if (rec_velem_index(em, &re))
+    {
+        int t = temp_get(em);
+        insn(em, "sta ,b %d", t);
+        ref(em, "lda", base_word(em, re.var, re.off));
+        insn(em, "add ,b %d", t);
+        temp_put(em);
+    }
+}
+
+/* The address of an array element into A (RP 4.2, E1): a constant index of a word or BYTES
+ * array, an element of an array of records, an index of a word array that is worked out. */
+static void rec_addr_elem(emitter *em, const ir_expr *a)
+{
+    /* The address of an array element with a CONSTANT index (RP 4.2):
+         *     ADDR(ia(2))      LDA * (the address ia would have for index 0) ; AAA 2
+         *                                                                   (DF1 656-657)
+         *     ADDR(s(2))       SAT 2 ; SHT SHR 1 ; LDA * (the address of s) ; RADD ST DA
+         *                      - a BYTES element: the address of the WORD the byte lies
+         *                      in. The index goes into T, is halved there (154077B) and
+         *                      added to the word address; the compiler does not work the
+         *                      constant out itself: index 0 is SAT 0 ; SHT SHR 1 too
+         *                                                                   (DF1 536-541, 570-573)
+         *     ADDR(buf(0))     SAT 0 ; SHT SHR 1 ; LDA ,B -172 ; RADD ST DA    buf a BYTES
+         *                      parameter                                    (DF1 500-503)
+         * So ADDR(s(2)) and ADDR(s(3)) are the same address (the probe prints 1 for
+         * both differences from ADDR(s(0))).
+         * Limit - refused, not measured: an index that is no constant from -128 to 127;
+         * index 0 of a word array (whether AAA 0 is written); an array of records. */
+    elem el;
+    int32_t ci;
+    if (a->size == 1 && a->a != NULL && a->a->kind == IRX_VAR && a->a->var != NULL &&
+        a->a->var->is_array && a->a->var->elem_size >= 2)
+    {
+        rec_addr_rec_elem(em, a);
+        return;
+    }
+    if (!elem_of(em, a, &el))
+    {
+        return;
+    }
+    if (!el.bytes && !el.through_frame && !el.rec && !is_const(el.idx, &ci))
+    {
+        /* The address of a word-array element of the module, the index worked out (an
+             * argument of a STANDARD routine, NS8):
+             *     ar(h)        LDA * (the address word) ; ADD I h
+             *     ar(h + 1)    LDX I h ; AAX 1 ; LDA * (the address word) ; RADD SX DA
+             * LIMIT: the index is a data-element of the module, or one plus or minus a
+             * constant; anything else was not measured and is refused. */
+        const ir_expr *ix = el.idx;
+        if (is_place(em, ix))
+        {
+            ref(em, "lda", el.word);
+            op_simple(em, "add", ix);
+            return;
+        }
+        if ((ix->kind == IRX_ADD || ix->kind == IRX_SUB) && is_place(em, ix->a) &&
+            is_const(ix->b, &ci) && (int16_t)ci >= -128 && (int16_t)ci <= 127)
+        {
+            index_to_x(em, ix);
+            ref(em, "lda", el.word);
+            insn(em, "radd sx da");
+            return;
+        }
+        refuse(em, "the address of an array element whose index is worked out in a way "
+                   "that was not measured (BUGS.md nd100 D15)");
+        return;
+    }
+    if (!is_const(el.idx, &ci) || (int16_t)ci < -128 || (int16_t)ci > 127 ||
+        (!el.bytes && (int16_t)ci == 0))
+    {
+        refuse(em, "the address of an array element whose index is not a constant, "
+                   "or index 0 of a word array (BUGS.md nd100 D15)");
+        return;
+    }
+    if (el.bytes)
+    {
+        insn(em, "sat %d", (int16_t)ci);
+        insn(em, "sht shr 1");
+    }
+    if (el.through_frame)
+    {
+        insn(em, "lda ,b %d", el.d);
+    }
+    else
+    {
+        ref(em, "lda", el.word);
+    }
+    if (el.bytes)
+    {
+        insn(em, "radd st da");
+    }
+    else
+    {
+        insn(em, "aaa %d", (int16_t)ci);
+    }
+    return;
+}
+
 /*
  * An ADDRESS into A, as one word (RP 1.4).
  *     ADDR(r1) =: rp       LDA * (a word with the address of r1) ; STA I rp (DR2 510-511)
@@ -1725,8 +1855,8 @@ static void rec_addr_eval(emitter *em, const ir_expr *e)
     a = e->kind == IRX_ADDR ? e->a : NULL;
     /* ADDR of an imported data-element too: LDA * with a REF group at the word, as for its
      * components (rec_comp; tests/oracle100 MR1+MR2; BUGS.md nd100 D17) */
-    if (a != NULL && a->kind == IRX_VAR && a->var && a->value % 2 == 0 &&
-        a->value >= 0 && a->value / 2 <= 127)
+    if (a != NULL && a->kind == IRX_VAR && a->var && a->value % 2 == 0 && a->value >= 0 &&
+        a->value / 2 <= 127)
     {
         ref(em, "lda", address_of(em, a->var));
         if (a->value != 0)
@@ -1743,122 +1873,7 @@ static void rec_addr_eval(emitter *em, const ir_expr *e)
     }
     if (a != NULL && a->kind == IRX_ELEM)
     {
-        /* The address of an array element with a CONSTANT index (RP 4.2):
-         *     ADDR(ia(2))      LDA * (the address ia would have for index 0) ; AAA 2
-         *                                                                   (DF1 656-657)
-         *     ADDR(s(2))       SAT 2 ; SHT SHR 1 ; LDA * (the address of s) ; RADD ST DA
-         *                      - a BYTES element: the address of the WORD the byte lies
-         *                      in. The index goes into T, is halved there (154077B) and
-         *                      added to the word address; the compiler does not work the
-         *                      constant out itself: index 0 is SAT 0 ; SHT SHR 1 too
-         *                                                                   (DF1 536-541, 570-573)
-         *     ADDR(buf(0))     SAT 0 ; SHT SHR 1 ; LDA ,B -172 ; RADD ST DA    buf a BYTES
-         *                      parameter                                    (DF1 500-503)
-         * So ADDR(s(2)) and ADDR(s(3)) are the same address (the probe prints 1 for
-         * both differences from ADDR(s(0))).
-         * Limit - refused, not measured: an index that is no constant from -128 to 127;
-         * index 0 of a word array (whether AAA 0 is written); an array of records. */
-        elem el;
-        int32_t ci;
-        relem re;
-        if (a->size == 1 && a->a != NULL && a->a->kind == IRX_VAR && a->a->var != NULL &&
-            a->a->var->is_array && a->a->var->elem_size >= 2)
-        {
-            /* An element of an array of records (E1, DR4 651-655, DRC2 554-573):
-             *     ADDR(ra(2))     LDA * (address for index 0) ; AAA 6   (index times words)
-             *     ADDR(ra(i))     LDA I i ; MPY * 3 ; STA ,B t ; LDA * ; ADD ,B t
-             *     ADDR(a2(i + 9)) the index worked out, SHA 1 for 2 words, then the same
-             *     ADDR(a1(i))     LDA * ; ADD I i        a record of ONE word: no product
-             * Index 0 (AAA 0), a record of more than 8 words that is a power of two and an
-             * index worked out for a one-word record were not measured. */
-            if (!rec_elem_parse(a, &re) || re.frame || (re.cst && re.c == 0) ||
-                (!re.cst && re.rs == 1 && !is_place(em, re.idx)))
-            {
-                refuse(em, "the address of this element of an array of records (index 0, or "
-                           "an index not measured; BUGS.md nd100 D15)");
-                return;
-            }
-            if (re.cst)
-            {
-                ref(em, "lda", base_word(em, re.var, re.off));
-                insn(em, "aaa %d", re.c);
-                return;
-            }
-            if (re.rs == 1)
-            {
-                ref(em, "lda", base_word(em, re.var, re.off));
-                op_simple(em, "add", re.idx);
-                return;
-            }
-            if (rec_velem_index(em, &re))
-            {
-                int t = temp_get(em);
-                insn(em, "sta ,b %d", t);
-                ref(em, "lda", base_word(em, re.var, re.off));
-                insn(em, "add ,b %d", t);
-                temp_put(em);
-            }
-            return;
-        }
-        if (!elem_of(em, a, &el))
-        {
-            return;
-        }
-        if (!el.bytes && !el.through_frame && !el.rec && !is_const(el.idx, &ci))
-        {
-            /* The address of a word-array element of the module, the index worked out (an
-             * argument of a STANDARD routine, NS8):
-             *     ar(h)        LDA * (the address word) ; ADD I h
-             *     ar(h + 1)    LDX I h ; AAX 1 ; LDA * (the address word) ; RADD SX DA
-             * LIMIT: the index is a data-element of the module, or one plus or minus a
-             * constant; anything else was not measured and is refused. */
-            const ir_expr *ix = el.idx;
-            if (is_place(em, ix))
-            {
-                ref(em, "lda", el.word);
-                op_simple(em, "add", ix);
-                return;
-            }
-            if ((ix->kind == IRX_ADD || ix->kind == IRX_SUB) && is_place(em, ix->a) &&
-                is_const(ix->b, &ci) && (int16_t)ci >= -128 && (int16_t)ci <= 127)
-            {
-                index_to_x(em, ix);
-                ref(em, "lda", el.word);
-                insn(em, "radd sx da");
-                return;
-            }
-            refuse(em, "the address of an array element whose index is worked out in a way "
-                       "that was not measured (BUGS.md nd100 D15)");
-            return;
-        }
-        if (!is_const(el.idx, &ci) || (int16_t)ci < -128 || (int16_t)ci > 127 ||
-            (!el.bytes && (int16_t)ci == 0))
-        {
-            refuse(em, "the address of an array element whose index is not a constant, "
-                       "or index 0 of a word array (BUGS.md nd100 D15)");
-            return;
-        }
-        if (el.bytes)
-        {
-            insn(em, "sat %d", (int16_t)ci);
-            insn(em, "sht shr 1");
-        }
-        if (el.through_frame)
-        {
-            insn(em, "lda ,b %d", el.d);
-        }
-        else
-        {
-            ref(em, "lda", el.word);
-        }
-        if (el.bytes)
-        {
-            insn(em, "radd st da");
-        }
-        else
-        {
-            insn(em, "aaa %d", (int16_t)ci);
-        }
+        rec_addr_elem(em, a);
         return;
     }
     refuse(em, "the address of this (an array element, a component behind a pointer, an "
@@ -2116,9 +2131,9 @@ static void rec_copy(emitter *em, const ir_expr *e)
         return;
     }
     if (n > 128 || s.kind == 'L' || d.kind == 'L' || s.kind == 'E' || d.kind == 'E' ||
-        (s.kind == 'X' && d.kind == 'X') ||
-        (s.kind == 'X' && s.c.kind != RC_GPTR) || (d.kind == 'X' && d.c.kind != RC_GPTR) ||
-        (s.kind == 'X' && s.c.k != 0) || (d.kind == 'X' && d.c.k != 0))
+        (s.kind == 'X' && d.kind == 'X') || (s.kind == 'X' && s.c.kind != RC_GPTR) ||
+        (d.kind == 'X' && d.c.kind != RC_GPTR) || (s.kind == 'X' && s.c.k != 0) ||
+        (d.kind == 'X' && d.c.k != 0))
     {
         refuse(em, "a record of four words or more stored into a record in a shape that "
                    "is not measured (BUGS.md nd100 D15)");

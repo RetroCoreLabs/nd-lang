@@ -424,9 +424,9 @@ typedef struct
                            is the address of the RECORD and `rk` the words from it to where
                            index 0 of the array would lie */
     int rk;
-    int rsrc;           /* rec: where the address of the RECORD comes from (RS_*) */
-    const ir_var *rvar; /* RS_GPTR: the pointer of the module */
-    int rd;             /* RS_FPTR: the B displacement of the pointer or record parameter word;
+    int rsrc;            /* rec: where the address of the RECORD comes from (RS_*) */
+    const ir_var *rvar;  /* RS_GPTR: the pointer of the module */
+    int rd;              /* RS_FPTR: the B displacement of the pointer or record parameter word;
                            RS_LOCAL: the B displacement of the start of the record */
     const ir_expr *ridx; /* RS_VELEM: the index of the record in the array, 16 bits */
     int rrs;             /* RS_VELEM: the words of one record */
@@ -558,6 +558,95 @@ static int64_t bytes_index0(int64_t off)
     return off % 2 != 0 ? off + 1 : off;
 }
 
+/* Fills `el` for an element of an array or BYTES inside a record that is behind a pointer, a
+ * record parameter, an element of an array of records or in the frame (E2b, E7). Returns 0
+ * and refuses for what is not built. */
+static int elem_of_in_record(emitter *em, const ir_expr *base, elem *el)
+{
+    /* an array or BYTES inside a record that is behind a pointer, a record parameter
+         * or in the frame (E2b, probe DRD3): the same set-up as for a record of the module,
+         * the address of the record coming from the pointer, the parameter word or B.
+         * `rel`: bytes from the start of the record to where index 0 would lie. */
+    int64_t rel = base->kind == IRX_LOCAL ? (int64_t)base->value - base->lo : base->value;
+    int64_t at = el->bytes ? bytes_index0(rel) : rel;
+    const ir_var *gv = NULL;
+    int d = 0;
+    if (at % 2 != 0 || at / 2 < -128 || at / 2 > 127)
+    {
+        refuse(em, "an array inside a record whose address for index 0 is not a whole "
+                   "word, or is more than 127 words from the record (not measured)");
+        return 0;
+    }
+    el->rec = 1;
+    el->rk = (int)(at / 2);
+    if (base->kind == IRX_LOCAL)
+    {
+        el->rsrc = RS_LOCAL;
+        el->rd = frame_at(em, base->lo);
+        return em->why == NULL;
+    }
+    switch (rec_ptr(em, base->a, &gv, &d))
+    {
+    case 1:
+        el->rsrc = RS_GPTR;
+        el->rvar = gv;
+        break;
+    case 2:
+        el->rsrc = RS_FPTR;
+        el->rd = d;
+        break;
+    default:
+    {
+        const ir_var *av = NULL;
+        int64_t aoff = 0;
+        int words = 0;
+        int32_t icv = 0;
+        int rs = 0;
+        const ir_expr *ridx = NULL;
+        int how = reca_relem(base->a, &av, &aoff, &words, &ridx, &rs);
+        if (how == 0)
+        {
+            refuse(em, "an array inside a record behind an address that is worked out "
+                       "(a call): not built (BUGS.md nd100 D15)");
+            return 0;
+        }
+        if (av == NULL)
+        {
+            el->rframe = 1; /* declared in a routine (E7) */
+            el->rdesc = frame_at(em, aoff);
+        }
+        else
+        {
+            el->word = base_word(em, av, aoff);
+        }
+        if (how == 1)
+        {
+            /* DRD4 and DRQ2: LDX * (the array) ; AAX words of the element ; AAX the
+                 * words to the inner array ; AAX the inner index */
+            el->rsrc = RS_RELEM;
+            el->rd = words;
+            break;
+        }
+        /* an index that is worked out: DRD4, DRQ1, words with a constant inner index
+             * only; BYTES, a variable inner index and the operand forms were measured
+             * (DRQ1) and are not built */
+        if (!is_const(el->idx, &icv) || (int16_t)icv < -128 || (int16_t)icv > 127 ||
+            (el->bytes && (int16_t)icv == 0) || rs < 2)
+        {
+            refuse(em, "an index inside the record that is no constant (or is 0 for BYTES), "
+                       "of an array inside an element of an array of records whose index "
+                       "is worked out (measured in DRQ1, not built; BUGS.md nd100 D15)");
+            return 0;
+        }
+        el->rsrc = RS_VELEM;
+        el->rrs = rs;
+        el->ridx = ridx;
+        break;
+    }
+    }
+    return em->why == NULL;
+}
+
 /* Fills `el` for the element e (IRX_ELEM). Returns 0 and refuses for what is not built. */
 static int elem_of(emitter *em, const ir_expr *e, elem *el)
 {
@@ -592,88 +681,7 @@ static int elem_of(emitter *em, const ir_expr *e, elem *el)
     if ((base->kind == IRX_AT || base->kind == IRX_LOCAL) && base->shape == 1 &&
         (base->kind == IRX_AT || base->in_record))
     {
-        /* an array or BYTES inside a record that is behind a pointer, a record parameter
-         * or in the frame (E2b, probe DRD3): the same set-up as for a record of the module,
-         * the address of the record coming from the pointer, the parameter word or B.
-         * `rel`: bytes from the start of the record to where index 0 would lie. */
-        int64_t rel = base->kind == IRX_LOCAL ? (int64_t)base->value - base->lo : base->value;
-        int64_t at = el->bytes ? bytes_index0(rel) : rel;
-        const ir_var *gv = NULL;
-        int d = 0;
-        if (at % 2 != 0 || at / 2 < -128 || at / 2 > 127)
-        {
-            refuse(em, "an array inside a record whose address for index 0 is not a whole "
-                       "word, or is more than 127 words from the record (not measured)");
-            return 0;
-        }
-        el->rec = 1;
-        el->rk = (int)(at / 2);
-        if (base->kind == IRX_LOCAL)
-        {
-            el->rsrc = RS_LOCAL;
-            el->rd = frame_at(em, base->lo);
-            return em->why == NULL;
-        }
-        switch (rec_ptr(em, base->a, &gv, &d))
-        {
-        case 1:
-            el->rsrc = RS_GPTR;
-            el->rvar = gv;
-            break;
-        case 2:
-            el->rsrc = RS_FPTR;
-            el->rd = d;
-            break;
-        default:
-        {
-            const ir_var *av = NULL;
-            int64_t aoff = 0;
-            int words = 0;
-            int32_t icv = 0;
-            int rs = 0;
-            const ir_expr *ridx = NULL;
-            int how = reca_relem(base->a, &av, &aoff, &words, &ridx, &rs);
-            if (how == 0)
-            {
-                refuse(em, "an array inside a record behind an address that is worked out "
-                           "(a call): not built (BUGS.md nd100 D15)");
-                return 0;
-            }
-            if (av == NULL)
-            {
-                el->rframe = 1; /* declared in a routine (E7) */
-                el->rdesc = frame_at(em, aoff);
-            }
-            else
-            {
-                el->word = base_word(em, av, aoff);
-            }
-            if (how == 1)
-            {
-                /* DRD4 and DRQ2: LDX * (the array) ; AAX words of the element ; AAX the
-                 * words to the inner array ; AAX the inner index */
-                el->rsrc = RS_RELEM;
-                el->rd = words;
-                break;
-            }
-            /* an index that is worked out: DRD4, DRQ1, words with a constant inner index
-             * only; BYTES, a variable inner index and the operand forms were measured
-             * (DRQ1) and are not built */
-            if (!is_const(el->idx, &icv) || (int16_t)icv < -128 || (int16_t)icv > 127 ||
-                (el->bytes && (int16_t)icv == 0) || rs < 2)
-            {
-                refuse(em, "an index inside the record that is no constant (or is 0 for BYTES), "
-                           "of an array inside an element of an array of records whose index "
-                           "is worked out (measured in DRQ1, not built; BUGS.md nd100 D15)");
-                return 0;
-            }
-            el->rsrc = RS_VELEM;
-            el->rrs = rs;
-            el->ridx = ridx;
-            break;
-        }
-        }
-        return em->why == NULL;
+        return elem_of_in_record(em, base, el);
     }
     if (base->kind == IRX_LOCAL)
     {
@@ -1184,7 +1192,7 @@ static int bytes_operand(const emitter *em, const ir_expr *e)
         return 0;
     }
     if (!((b->a->kind == IRX_VAR && b->a->var && b->a->var->is_array &&
-           (b->a->value % 2 == 0 || b->a->value < 0)) || /* odd: bytes_index0 */
+           (b->a->value % 2 == 0 || b->a->value < 0)) ||  /* odd: bytes_index0 */
           (reca_is_bytes_elem(b) && !reca_is_velem(b)) || /* BYTES inside a record */
           (b->a->kind == IRX_DESC && b->a->var == NULL)))
     {
@@ -1727,33 +1735,32 @@ static void desc_store(emitter *em, int k)
     insn(em, "stf ,x %d", k);
 }
 
-static void desc_arg(emitter *em, const ir_expr *e, int k)
+/* What desc_arg finds out about an array argument: its bounds and where its address word is. */
+typedef struct
 {
     int32_t lo;
     int32_t hi;
+    int word;          /* the address word for index 0 (a word of the module) */
+    int rec_words;     /* BYTES inside a record: the words from the record to the BYTES */
+    int local_d;       /* an array declared in the routine: its word of the frame */
+    int local;         /* 1 for such an array */
+    int rec_other;     /* BYTES inside a record that is not a data-element of the module */
+    const ir_var *arr; /* the array, for the word with its highest index */
+} desc_info;
+
+/* Sorts the argument e (an array, BYTES or a text) into the cases of desc_arg and fills
+ * `di`. Returns 0 and refuses for what is not built. */
+static int desc_classify(emitter *em, const ir_expr *e, desc_info *di)
+{
+    int32_t lo = 0;
+    int32_t hi = 0;
     int word = -1;
-    int rec_words = 0; /* BYTES inside a record: the words from the record to the BYTES */
-    /* an array declared in the routine: its word */
+    int rec_words = 0;
     int local_d = 0;
     int local = 0;
-    int rec_other = 0; /* BYTES inside a record that is not a data-element of the module */
-    const ir_var *arr = NULL; /* the array, for the word with its highest index */
+    int rec_other = 0;
+    const ir_var *arr = NULL;
 
-    if (em->why)
-    {
-        return;
-    }
-    if (e != NULL && e->kind == IRX_DESC && e->var == NULL)
-    {
-        insn(em, "ldf ,b %d", frame_at(em, e->value));
-        desc_store(em, k);
-        return;
-    }
-    if (e != NULL && e->kind == IRX_SUB_ARR)
-    { /* a part, "name(lo:hi)": emit100_part.inc */
-        part_arg(em, e, k);
-        return;
-    }
     if (e != NULL && e->kind == IRX_ADDR_STR)
     {
         const ir_string *str = &em->unit->strings[e->value];
@@ -1820,8 +1827,32 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
     {
         refuse(em, "this kind of array as an argument (a part of an array, an array "
                    "declared inside a routine, BYTES with an odd lowest index)");
-        return;
+        return 0;
     }
+    di->lo = lo;
+    di->hi = hi;
+    di->word = word;
+    di->rec_words = rec_words;
+    di->local_d = local_d;
+    di->local = local;
+    di->rec_other = rec_other;
+    di->arr = arr;
+    return 1;
+}
+
+/* The code of an array argument once its bounds and address word are known: the high bound,
+ * the low bound, the address into T and the STF. */
+static void desc_emit(emitter *em, const ir_expr *e, int k, const desc_info *di)
+{
+    int32_t lo = di->lo;
+    int32_t hi = di->hi;
+    int word = di->word;
+    int rec_words = di->rec_words;
+    int local_d = di->local_d;
+    int local = di->local;
+    int rec_other = di->rec_other;
+    const ir_var *arr = di->arr;
+
     /* the bounds are 16-bit numbers on the ND-100: worked out here at that width */
     if ((int16_t)hi >= -128 && (int16_t)hi <= 127)
     {
@@ -1866,4 +1897,30 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
         }
     }
     desc_store(em, k);
+}
+
+static void desc_arg(emitter *em, const ir_expr *e, int k)
+{
+    desc_info di;
+
+    if (em->why)
+    {
+        return;
+    }
+    if (e != NULL && e->kind == IRX_DESC && e->var == NULL)
+    {
+        insn(em, "ldf ,b %d", frame_at(em, e->value));
+        desc_store(em, k);
+        return;
+    }
+    if (e != NULL && e->kind == IRX_SUB_ARR)
+    { /* a part, "name(lo:hi)": emit100_part.inc */
+        part_arg(em, e, k);
+        return;
+    }
+    if (!desc_classify(em, e, &di))
+    {
+        return;
+    }
+    desc_emit(em, e, k, &di);
 }
