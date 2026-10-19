@@ -169,6 +169,15 @@ async function main() {
         const av = await regA(f.id);
         check(av === a, 'after ' + command + ' on line ' + line + ' A should be ' + a + ', is ' + av);
     }
+    // disassemble at the current instruction: each instruction carries the NPL source file and line from the map
+    const sk2 = await c.request('stackTrace', { threadId: hit.body.threadId || 1 });
+    const f2 = sk2.body.stackFrames[0];
+    const dis = await c.request('disassemble', { memoryReference: f2.instructionPointerReference, instructionCount: 4, offset: 0, instructionOffset: 0, resolveSymbols: true });
+    if (process.env.DAP_TRACE) { console.log(JSON.stringify(dis)); }
+    check(dis.success, 'disassemble failed: ' + JSON.stringify(dis));
+    const first = dis.success ? dis.body.instructions[0] : undefined;
+    check(first !== undefined && first.line === f2.line, 'disassemble line ' + (first && first.line) + ', expected ' + f2.line);
+    check(first !== undefined && first.location !== undefined && /\.npl$/i.test(String(first.location.path || first.location.name || '')), 'disassemble location is not the NPL file: ' + JSON.stringify(first && first.location));
     await c.request('disconnect', {});
     c.socket.destroy();
 }
