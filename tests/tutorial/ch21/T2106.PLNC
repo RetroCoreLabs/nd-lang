@@ -1,0 +1,15 @@
+MODULE usingform
+INTEGER ARRAY : stack(0:300)
+TYPE point = RECORD
+  INTEGER : x, y
+ENDRECORD
+point : p
+PROGRAM : main
+  INISTACK stack
+  USING p
+    3 =: x
+    4 =: y
+  ENDUSING
+  OUTPUT(1,'I4',p.x) ; OUTPUT(1,'I4',p.y) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,22 @@
+MODULE width
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, w
+INTEGER RANGE (0:65535) : r
+PROGRAM : main
+  INISTACK stack
+  30000 =: a
+  a + a =: w
+  OUTPUT(1,'A','30000 + 30000     ') ; OUTPUT(1,'I12',w) ; OUTPUT(1,'A','$')
+  a + 100000 =: w
+  OUTPUT(1,'A','30000 + 100000    ') ; OUTPUT(1,'I12',w) ; OUTPUT(1,'A','$')
+  100000 =: w
+  OUTPUT(1,'A','100000 stored     ') ; OUTPUT(1,'I12',w) ; OUTPUT(1,'A','$')
+  a ** 2 =: w
+  OUTPUT(1,'A','30000 ** 2        ') ; OUTPUT(1,'I12',w) ; OUTPUT(1,'A','$')
+  60000 =: r
+  r =: w
+  OUTPUT(1,'A','RANGE 60000       ') ; OUTPUT(1,'I12',w) ; OUTPUT(1,'A','$')
+  r + r =: w
+  OUTPUT(1,'A','RANGE 60000 twice ') ; OUTPUT(1,'I12',w) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

@@ -11,3 +11,15 @@ ch17/T1702 BUGS.md B3: REAL8 on the host back end is refused by name (x CONVERT 
 ch17/T1704 BUGS.md B3: REAL8 on the host back end is refused by name, and `**` on a REAL is refused (BUGS.md B4: the AXI algorithm is not known)
 ch17/T1705 BUGS.md B4: INPUT of a REAL is refused (the library routine #INRE is not ported)
 ch17/T1708 BUGS.md B3: REAL8 and REAL PRECISION on the host back end are refused by name (BUGS.md B4)
+ch19/T1901 BUGS.md B10: the file standard routines (OPEN, CLOSE, FILESIZE, BLOCKSIZE, random OUTPUT and INPUT) are refused by name on the host back end
+ch19/T1902 BUGS.md B10: the file standard routines (OPEN, CLOSE, FILESIZE, BLOCKSIZE, random OUTPUT and INPUT) are refused by name on the host back end
+ch19/T1903 BUGS.md B10: the file standard routines (OPEN, CLOSE, FILESIZE, BLOCKSIZE, random OUTPUT and INPUT) are refused by name on the host back end
+ch19/T1904 BUGS.md B10: the file standard routines (OPEN, CLOSE, FILESIZE, BLOCKSIZE, random OUTPUT and INPUT) are refused by name on the host back end
+ch19/T1905 BUGS.md B10: the file standard routines (OPEN, CLOSE, FILESIZE, BLOCKSIZE, random OUTPUT and INPUT) are refused by name on the host back end
+ch19/T1907 BUGS.md B10: the file standard routines (OPEN, CLOSE, FILESIZE, BLOCKSIZE, random OUTPUT and INPUT) are refused by name on the host back end
+ch20/T2001 BUGS.md A1: inline assembly on the host (the host back end refuses every $* line)
+ch20/T2002 BUGS.md A1: inline assembly on the host (the host back end refuses every $* line)
+ch20/T2003 BUGS.md A1: inline assembly on the host (the host back end refuses every $* line)
+ch20/T2004 BUGS.md A1: inline assembly on the host (the host back end refuses every $* line)
+ch20/T2005 BUGS.md A1: inline assembly on the host (the host back end refuses every $* line)
+ch20/T2015 BUGS.md A1: inline assembly on the host (the host back end refuses every $* line)

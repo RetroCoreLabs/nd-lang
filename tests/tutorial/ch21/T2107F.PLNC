@@ -1,0 +1,21 @@
+MODULE bytesword
+INTEGER ARRAY : stack(0:300)
+BYTES : s(0:7)
+INTEGER : w, d1, d2
+PROGRAM : main
+  INISTACK stack
+  'abcdefgh' =: s
+  s(0) =: w
+  OUTPUT(1,'A','s(0)         ') ; OUTPUT(1,'I8',w) ; OUTPUT(1,'A','$')
+  s(0) + 200 =: w
+  OUTPUT(1,'A','s(0) + 200   ') ; OUTPUT(1,'I8',w) ; OUTPUT(1,'A','$')
+  ADDR(s(0)) FORCE INTEGER =: d1
+  ADDR(s(2)) FORCE INTEGER =: d2
+  d2 - d1 =: d2
+  ADDR(s(3)) FORCE INTEGER =: d1
+  ADDR(s(0)) FORCE INTEGER =: w
+  d1 - w =: d1
+  OUTPUT(1,'A','ADDR s(2)    ') ; OUTPUT(1,'I8',d2) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','ADDR s(3)    ') ; OUTPUT(1,'I8',d1) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,6 @@
+SAA 5          5
+SAA -5        -5
+RADD ST DA    45
+RSUB SX DA   -17
+RAND ST DA     0
+

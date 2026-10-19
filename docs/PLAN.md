@@ -135,8 +135,8 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 
 | # | Todo | Done when |
 |---|---|---|
-| G2 | Write the chapters still missing: files, inline assembly, ND-100 differences (chapters 17 REAL numbers and 18 monitor calls are written; their programs are open in `tests/tutorial/OPEN` and `HOST-OPEN` until REAL is built, BUGS.md B3) | chapters with real-compiled programs |
 | G6 | Publish the tutorial on GitHub Pages - **blocked on Q16** | - |
+| G7 | Build the file standard routines `OPEN`, `CLOSE`, `FILESIZE`, `BLOCKSIZE` and the random `INPUT` and `OUTPUT` for the ND-500 and the host, from the real object (`BUGS.md` B10; chapter 19); then make nd500x's `CloseFile` and file-size answers as SINTRAN III does | `ch19/T1901` to `T1905` and `T1907` leave `tests/tutorial/OPEN` and `HOST-OPEN` |
 
 ### Phase H - Editor and tools
 

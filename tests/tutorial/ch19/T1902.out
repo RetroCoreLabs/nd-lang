@@ -1,0 +1,8 @@
+OPEN R T19NONE  refused, code  46
+OPEN W T19NONE  refused, code  46
+OPEN Q T19DATA  refused, code  68
+back in main
+handler: code  46
+after the open
+back in main again
+

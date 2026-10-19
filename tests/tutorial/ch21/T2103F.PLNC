@@ -1,0 +1,21 @@
+MODULE failexit
+INTEGER ARRAY : stack(0:300)
+INTEGER : g
+ROUTINE VOID,INTEGER (INTEGER) : fail(p)
+  IF p = 0 THEN
+    1 RETURN
+  ENDIF
+  p ERRETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : mid(p)
+  fail(p) =: g
+  g + 100 RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  mid(0) =: g
+  OUTPUT(1,'A','mid(0) = ') ; OUTPUT(1,'I4',g) ; OUTPUT(1,'A','$')
+  mid(7) =: g
+  OUTPUT(1,'A','mid(7) = ') ; OUTPUT(1,'I4',g) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

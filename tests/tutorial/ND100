@@ -1,0 +1,22 @@
+# The tutorial programs that were run on the real PLANC-100 F (the ND-100 compiler), for the
+# chapters 19 to 21. One line a program: its path below tests/tutorial without .PLNC. They
+# are NOT in MANIFEST: tutorial_nd500 and tutorial_host build for the ND-500 and the host.
+# Beside each lie NAME.diag (the messages of F) and, for a program that compiled, loaded and
+# ran, NAME.out. They were made with tools/oracle/run-probes100.sh. A line that ends with
+# same=PATH is a copy of that MANIFEST program (the same source, run on the other compiler);
+# fill-chapters.py fails when the two sources differ.
+ch19/T1901F same=ch19/T1901
+ch20/T2011F
+ch20/T2012F
+ch20/T2013F
+ch20/T2014F
+ch20/T2015F same=ch20/T2015
+ch20/T2016F same=ch20/T2016
+ch21/T2101F same=ch21/T2101
+ch21/T2102F same=ch21/T2102
+ch21/T2103F same=ch21/T2103
+ch21/T2104F same=ch21/T2104
+ch21/T2105F same=ch21/T2105
+ch21/T2106F same=ch21/T2106
+ch21/T2107F same=ch21/T2107
+ch21/T2108F same=ch21/T2108

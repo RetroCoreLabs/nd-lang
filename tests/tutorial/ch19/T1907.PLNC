@@ -1,0 +1,13 @@
+MODULE closeunopened
+INTEGER ARRAY : stack(0:300)
+INTEGER : f
+PROGRAM : main
+  INISTACK stack
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','handler: code') ; OUTPUT(1,'I4',ERRCODE) ; OUTPUT(1,'A','$')
+  ENDON
+  77 =: f
+  CLOSE(f)
+  OUTPUT(1,'A','after the close$')
+ENDROUTINE
+ENDMODULE

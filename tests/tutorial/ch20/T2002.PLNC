@@ -1,0 +1,25 @@
+MODULE asmops
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, k, m
+PROGRAM : main
+  INISTACK stack
+  20 =: n
+  6 =: k
+$* W1 := n; W1 + k; W1 =: m
+  OUTPUT(1,'A','+  ') ; OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+$* W1 := n; W1 - k; W1 =: m
+  OUTPUT(1,'A','-  ') ; OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+$* W1 := n; W1 * k; W1 =: m
+  OUTPUT(1,'A','*  ') ; OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+$* W1 := n; W1 / k; W1 =: m
+  OUTPUT(1,'A','/  ') ; OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+$* W1 := n; W1 AND k; W1 =: m
+  OUTPUT(1,'A','AND') ; OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+$* W1 := n; W1 OR k; W1 =: m
+  OUTPUT(1,'A','OR ') ; OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+$* W1 := n; W1 XOR k; W1 =: m
+  OUTPUT(1,'A','XOR') ; OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+$* W1 := n; W2 := k; W1 + W2; W1 =: m
+  OUTPUT(1,'A','W2 ') ; OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

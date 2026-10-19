@@ -1,0 +1,51 @@
+MODULE filemodes
+INTEGER ARRAY : stack(0:300)
+INTEGER : f, n, k
+INTEGER4 : zero := 0, fsize
+BOOLEAN : failed
+BYTES : line(1:40), rec(0:15)
+ROUTINE VOID,VOID (INTEGER) : show(a)
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','  (error code') ; OUTPUT(1,'I4',ERRCODE) ; OUTPUT(1,'A',')$')
+  ENDON
+  OPEN(f,'R','T19MODES','DATA')
+  0 =: k
+  DO WHILE k < a
+    k + 1 =: k
+    '                                        ' =: line
+    INPUT(f,'A40',line) =: n
+    OUTPUT(1,'I3',n) ; OUTPUT(1,'A',' [') ; OUTPUT(1,'A',line) ; OUTPUT(1,'A',']$')
+  ENDDO
+  FILESIZE(f) =: fsize
+  OUTPUT(1,'A','size ') ; OUTPUT(1,'I6',fsize) ; OUTPUT(1,'A','$')
+  CLOSE(f)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  ON ROUTINEERROR DO
+    TRUE =: failed
+  ENDON
+  FALSE =: failed
+  OPEN(f,'W','T19MODES','DATA')
+  IF failed THEN
+    FALSE =: failed
+    MONITOR_CALL('CreateFile', 'T19MODES:DATA', zero, zero)
+    OPEN(f,'W','T19MODES','DATA')
+  ENDIF
+  OUTPUT(f,'A','one$')
+  OUTPUT(f,'A','two$')
+  CLOSE(f)
+  OUTPUT(1,'A','after W:$')
+  show(3)
+  OPEN(f,'WA','T19MODES','DATA')
+  OUTPUT(f,'A','three$')
+  CLOSE(f)
+  OUTPUT(1,'A','after WA:$')
+  show(4)
+  OPEN(f,'W','T19MODES','DATA')
+  OUTPUT(f,'A','new$')
+  CLOSE(f)
+  OUTPUT(1,'A','after W again:$')
+  show(2)
+ENDROUTINE
+ENDMODULE

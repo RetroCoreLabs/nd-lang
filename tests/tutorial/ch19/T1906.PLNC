@@ -1,0 +1,41 @@
+MODULE filemon
+INTEGER ARRAY : stack(0:300)
+INTEGER : dev, ch, k
+INTEGER4 : zero := 0, nbytes
+BOOLEAN : failed, done
+PROGRAM : main
+  INISTACK stack
+  ON ROUTINEERROR DO
+    TRUE =: failed
+  ENDON
+  FALSE =: failed
+  0 =: dev
+  MONITOR_CALL('OpenFile', dev, 0, 'T19MON', 'DATA')
+  IF failed THEN
+    FALSE =: failed
+    MONITOR_CALL('CreateFile', 'T19MON:DATA', zero, zero)
+    MONITOR_CALL('OpenFile', dev, 0, 'T19MON', 'DATA')
+  ENDIF
+  FOR k IN 65:70 DO
+    MONITOR_CALL('OutByte', dev, k)
+  ENDFOR
+  MONITOR_CALL('OutByte', dev, 15B)
+  MONITOR_CALL('OutByte', dev, 12B)
+  MONITOR_CALL('CloseFile', dev)
+  0 =: dev
+  MONITOR_CALL('OpenFile', dev, 1, 'T19MON', 'DATA')
+  MONITOR_CALL('GetBytesInFile', dev, nbytes)
+  OUTPUT(1,'A','bytes in the file') ; OUTPUT(1,'I4',nbytes) ; OUTPUT(1,'A','$')
+  FALSE =: done
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','  (error code') ; OUTPUT(1,'I4',ERRCODE) ; OUTPUT(1,'A',')$')
+    TRUE =: done
+  ENDON
+  DO WHILE NOT done
+    -1 =: ch
+    MONITOR_CALL('InByte', dev, ch)
+    IF NOT done THEN OUTPUT(1,'I4',ch) ENDIF
+  ENDDO
+  MONITOR_CALL('CloseFile', dev)
+ENDROUTINE
+ENDMODULE

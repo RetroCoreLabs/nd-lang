@@ -1,0 +1,33 @@
+MODULE filebasic
+INTEGER ARRAY : stack(0:300)
+INTEGER : f, g
+INTEGER4 : zero := 0
+BOOLEAN : failed
+BYTES : line(1:40)
+PROGRAM : main
+  INISTACK stack
+  ON ROUTINEERROR DO
+    TRUE =: failed
+  ENDON
+  FALSE =: failed
+  OPEN(f,'W','T19DATA','DATA')          % open for writing
+  IF failed THEN                        % no such file yet: make it, then open again
+    FALSE =: failed
+    MONITOR_CALL('CreateFile','T19DATA:DATA',zero,zero)
+    OPEN(f,'W','T19DATA','DATA')
+  ENDIF
+  OUTPUT(f,'A','first line$')           % the $ ends a line, as on the terminal
+  OUTPUT(f,'A','second line$')
+  OUTPUT(f,'I6',12345)
+  OUTPUT(f,'A','$')
+  CLOSE(f)
+  OPEN(g,'R','T19DATA','DATA')          % open for reading
+  INPUT(g,'A40',line)
+  OUTPUT(1,'A','[') ; OUTPUT(1,'A',line) ; OUTPUT(1,'A',']$')
+  INPUT(g,'A40',line)
+  OUTPUT(1,'A','[') ; OUTPUT(1,'A',line) ; OUTPUT(1,'A',']$')
+  INPUT(g,'I6',f)
+  OUTPUT(1,'A','number ') ; OUTPUT(1,'I6',f) ; OUTPUT(1,'A','$')
+  CLOSE(g)
+ENDROUTINE
+ENDMODULE
