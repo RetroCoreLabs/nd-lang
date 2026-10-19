@@ -59,9 +59,10 @@ static void text_move(emitter *em, const ir_expr *st)
     {
         return;
     }
-    /* the pair (1, 1): bytes. A pair of constants is a word pair of its own every time
-     * (TM1 702-703, 711-712, 716-717: three moves, three pairs). */
-    ref(em, "ldd", content_of(em, "1", "1"));
+    /* the pair (1, 1): bytes; (2, 1) for a whole INTEGER array into another (TM3, TM18,
+     * TM19: the front end gives the move the size 2). A pair of constants is a word pair of
+     * its own every time (TM1 702-703, 711-712, 716-717: three moves, three pairs). */
+    ref(em, "ldd", content_of(em, st->size == 2 ? "2" : "1", "1"));
     ref(em, "jpl i", library(em, "5MOVE"));
     ref(em, "jpl i", library(em, "5ERET"));
     em->x_frees = 0;

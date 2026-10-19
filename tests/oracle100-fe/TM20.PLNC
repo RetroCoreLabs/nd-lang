@@ -1,0 +1,18 @@
+MODULE tm20
+INTEGER ARRAY : stack(0:300)
+BYTES : g6(0:5), g4(0:3), g8(1:8)
+INTEGER ARRAY : ia(0:3) := (1,2,3,4)
+INTEGER ARRAY : ib(0:3)
+INTEGER : k
+ROUTINE VOID,VOID (BYTES) : mv(p)
+  g4 =: p
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+'abcdef' =: g6
+'1234' =: g4
+mv(g6)
+OUTPUT(1,'A',g6)
+OUTPUT(1,'A',g4)
+ENDROUTINE
+ENDMODULE

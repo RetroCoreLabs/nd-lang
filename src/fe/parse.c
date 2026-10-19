@@ -3217,6 +3217,17 @@ static void check_store(parser *p, fe_node *st)
          * a pointer parameter; an element of an array parameter is taken) */
         error_named(p, tt, PLANC_D_ILLEGAL_DATA_TYPE);
     }
+    else if (target->kind == N_NAME && target->sym && target->sym->formal &&
+             !(target->type->access & ACC_WRITE) && target->type->kind == TY_ARRAY &&
+             (p->lay->machine == 100 ||
+              (target->type->base && target->type->base->kind == TY_BYTE)))
+    {
+        /* a BYTES parameter that is not WRITE cannot be stored into either: a text, another
+         * BYTES or one value, ILLEGAL DATA TYPE with the name of the parameter (PLANC-500 G
+         * and PLANC-100 F: probes TM10, TM20, TM22, TM23, XB03; PLANC-100 F also for an INTEGER
+         * ARRAY parameter, TM21 - not measured on PLANC-500 G, so not given there) */
+        error_named(p, tt, PLANC_D_ILLEGAL_DATA_TYPE);
+    }
 }
 
 /* FORCE takes the stored value as it is, so the two types must have the same size (RM
@@ -4219,23 +4230,20 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
             next(p);
             parse_expr(p, 12);
         }
-        if (importing && !bounded && type->kind == TY_ARRAY && p->res->opt.target_machine != 100)
+        if (importing && !bounded && type->kind == TY_ARRAY)
         {
-            /* an imported array must have its bounds written: PLANC-500 G gives this
-             * error for "IMPORT (BYTES : xtxt)" and for "IMPORT (INTEGER ARRAY : xia)"
-             * and goes on with the next statement (probe BE34). The corpus program
-             * SPLITB, written for PLANC-100, has such an import; that PLANC-100 takes
-             * it is known only from that program and was not measured here, so with
-             * the ND-100 as target machine no message is given.
+            /* an imported array must have its bounds written: PLANC-500 G and PLANC-100 F
+             * give this error for "IMPORT (BYTES : xtxt)" and for "IMPORT (INTEGER ARRAY :
+             * xia)" and go on with the next statement (probe BE34 on both; the corpus
+             * program SPLITB, written for PLANC-100, has such an import and PLANC-100 F
+             * gives the message on its line 26, measured 2026-10-19 on the file itself).
              *
-             * Decided by the owner: for the ND-500 this error IS the right result for
-             * SPLITB - a corpus program the real PLANC-500 G refuses must give exactly
-             * its message, not compile (docs/measurements/backend-2026-10-11.md 1.21;
-             * tests/corpus/README.md). Do not drop the message to make the corpus
-             * "clean": tests/unit/test_corpus_compile.c holds the compiler to this one
-             * message on line 26 and no code. The other side of the rule is in
-             * tests/unit/test_corpus.c, which parses the corpus with target machine 100
-             * and so gets no message. Not measured: PLANC-100 itself on this import. */
+             * Decided by the owner: this error IS the right result for SPLITB - a corpus
+             * program the real compilers refuse must give exactly its message, not compile
+             * (docs/measurements/backend-2026-10-11.md 1.21; tests/corpus/README.md). Do not
+             * drop the message to make the corpus "clean": tests/unit/test_corpus_compile.c
+             * (ND-500) and tests/unit/test_corpus.c (ND-100) hold the compiler to this one
+             * message on line 26 and no code. */
             error_named(p, name, PLANC_D_ARRAY_BOUNDS_MISSING);
         }
         else if (strict && !bounded && !shares && !y->pending && type->kind == TY_ARRAY &&

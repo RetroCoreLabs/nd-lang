@@ -2357,13 +2357,11 @@ round thirteen: the size of the word for the return address of a routine inside 
 ### D3 - Eight zero words in front of the main program, use not known
 
 Every object of PLANC-100 F has an `AFL 10` group in front of its MAIN group. The back end
-writes eight zero words there because the real compiler does. What reads or writes them
-(`5INIT`?) was not found. Round thirteen tried to read the library's `5INIT` (the unit of
-`PLANC-1BANK-F00:BRF` that holds `5PGTB`, `5INIT`, `5ENTR`, `5ERET` and `5LEAV`) from the
-dump of `brfdump`: the words of that unit are patched by `AFR` groups, which the quick
-script did not apply, and the disassembly was not readable. Nothing was concluded. The
-route that will work: load the library with the real BRF-LINKER, take the `:PROG`, and
-disassemble `5INIT` from the loaded program (`tools/oracle/nd100-diff/dis.sh`). Not done.
+writes eight zero words there because the real compiler does. 2026-10-19 (E13, 
+`docs/measurements/e12-front-end-refusals-nd100-2026-10-19.md`): the loaded `:PROG` of HELLO was disassembled; the words lie at 463B to 472B, MAIN at 473B,
+`SAX 0 ; JPL I` reaches `5INIT` (1476B) and the three words behind the call are its parameters. In the lines of `5INIT` read (1476B to 1640B, skimmed) no
+displacement from L reaches the eight words; the rest of `5INIT` and the other library routines were not read. **Still open: what uses them.**
+Earlier (round thirteen) the library unit was read from a dump of `brfdump` without applying its `AFR` groups and was not readable.
 
 ### D4 - Type rules that depend on a size, for the ND-100 (measured in round twelve)
 
@@ -2418,7 +2416,11 @@ side into a second, then loads the left and subtracts or divides (N100E 1404-141
 the same; the object could never have matched. `both_wait` in
 `src/be-nd100/emit100_routines.inc`.
 
-### D9 - The list rule of the ND-100 back end: two corners that are not measured
+### D9 - The list rule of the ND-100 back end: corners (closed 2026-10-19)
+
+**2026-10-19 (E13): both corners are measured and nothing is open in this entry.** A word left out of a list counts in the first count
+(D11, closed; the jump form is D43 item 1, EA and EB) and the address of a BYTES data-element used by two OUTPUT statements (EJ1, EJ2) are the real
+object; `docs/measurements/e12-front-end-refusals-nd100-2026-10-19.md` section 4. The text below is what the entry said.
 
 Three of the five corners are measured and built (2026-10-12, `docs/be-nd100/byte-rules.md`
 2.7): a jump whose target is exactly 127 words on with a list in between (PT10); a list
@@ -2656,47 +2658,46 @@ are on the manifest of the message texts, 518 probes match word for word. The un
 `IND(rp).cb` and the component of what a pointer COMPONENT points at (`r.pc.v`, `rp.pc.v`,
 `x =: rp.pc.v`, `IND(r.pc).v`: DP2 to DP8, the real object; `record-patterns.md` section 5).
 
-### D17 - A component or ADDR of an IMPORTED record: measured, refused by the front end
+### D17 - A component or ADDR of an IMPORTED record (closed 2026-10-19)
 
-**Probe measured and not in a list of the gate:** MR1 + MR2 (`tests/oracle100`; the real
-objects are in `tests/nd100-golden`). `IMPORT (rt : rec1)` with `7 =: rec1.cb`, `ADDR(rec1)
-=: ptr` and `ADDR(xv) =: ip` for an imported INTEGER compile in PLANC-100 F; the code is
-that of a record of the module with a REF group at the word of the list
-(`docs/be-nd100/module-patterns.md` 4.3). Our front end refuses the component (`a
-component of something that is not a record data-element`, `record_where` in
-`src/fe/lower.c`: it only knows records that have a place in this module) and the ADDR
-(`ADDR of this kind of record`), for every target. The ND-100 back end therefore keeps
-both refused (`rec_comp`, `rec_addr_eval` in `emit100_rec.inc`): nothing in the gate
-could hold that code to the measurement. How to close it: `record_where` for a record
-that is `external`, a probe for PLANC-500 G, then the two refusals in `emit100_rec.inc`
-go and MR1+MR2 goes on the `must` list.
+`IMPORT (rt : rec1)` with `7 =: rec1.cb`, `rec1.cb + 1 =: rec1.cc`, `ADDR(rec1) =: ptr`,
+`ptr.cb =: k` and `ADDR(xv) =: ip` for an imported INTEGER compile in PLANC-100 F with
+the code of a record of the module and a REF group at the word of the list
+(`docs/be-nd100/module-patterns.md` 4.3). The front end already passed them (checked
+2026-10-19); the ND-100 back end refused the imported variable in `rec_comp` and
+`rec_addr_eval` (`emit100_rec.inc`). Both refusals are gone: probe MR1 with its exporting
+module MR2 is the real object and program file (`must` list of `e2e_nd100`, the program
+"MR1+MR2"; `docs/measurements/e12-front-end-refusals-nd100-2026-10-19.md` section 1). Not
+measured, so still refused: a whole imported record as the source or target of a record
+store (`rec_side`), an imported array of records, an imported BYTES inside a record
+(`reca_is_word_elem`, `reca_is_bytes_elem`), and PLANC-500 G on the same import.
 
-### D18 - `IMPORT` of an array without bounds: PLANC-100 F gives an error, ours a refusal
+### D18 - `IMPORT` of an array without bounds (closed 2026-10-19)
 
 `IMPORT (INTEGER ARRAY : xia)` is `*** ERROR   - ARRAY BOUNDS MISSING "XIA"` in PLANC-100
-F (probe BE34 of `tests/oracle100`, its `.diag`; measured a second time 2026-10-12 with
-a module of its own). So PLANC-100 F and PLANC-500 G agree, and the corpus program SPLITB
-is in error for both. With `--target 100` our front end gives no message and `lower.c`
-then refuses with `not compiled yet: IMPORT of an array without bounds (PLANC-500 G:
-ARRAY BOUNDS MISSING)`: no code is written, but the message is not the real compiler's.
-The rule is keyed on the target machine in `src/fe/parse.c` (near the comment "Decided by
-the owner"), with the note "Not measured: PLANC-100 itself on this import", and
-`tests/unit/test_corpus.c` parses the corpus for target 100 expecting no message. Not
-changed from the ND-100 side: it is the front end's rule and its test. What PLANC-100 I01
-says (SPLITB was written for some PLANC-100) is not measured: I01 was never run.
+F (probe BE34 of `tests/oracle100-fe`, its `.diag`; measured a second time 2026-10-12, and on
+the corpus program SPLITB itself on 2026-10-19: the same message on its line 26). So PLANC-100 F
+and PLANC-500 G agree and SPLITB is in error for both. The front end gives the message for
+every target now (`src/fe/parse.c`), BE34 is in `tests/oracle100-fe/MANIFEST`, and
+`tests/unit/test_corpus.c` expects exactly that one message on line 26 for the ND-100.
 
-### D19 - A text or BYTES moved into a BYTES parameter: measured, refused by the front end
+### D19 - A text or BYTES moved into a BYTES parameter (built 2026-10-19; two forms left)
 
-**Probe measured and not in a list of the gate:** TM2. `'xy' =: p` with `p` a `BYTES
-WRITE` parameter, `q =: g4` and `q =: p` with `q` a BYTES parameter compile in PLANC-100
-F: the three words of the parameter go into the new stack element with `LDF ,B d ; STF ,X
-k` and `5MOVE` is called (`docs/be-nd100/move-patterns.md` 4). The back end would write
-that (`text_move` calls `desc_arg`), but our front end refuses a store into a BYTES
-parameter for every target (`not compiled yet: a store of a whole array that is not
-BYTES, or of a BYTES parameter`, `src/fe/lower.c`). A BYTES parameter that is not WRITE
-as the target is `*** ERROR   - ILLEGAL DATA TYPE "P"` in PLANC-100 F; ours gives the
-refusal above in place of that message. A whole INTEGER array stored into another
-(probe TM3: the pair is (2, 1)) is refused by the front end too.
+Built (`docs/measurements/e12-front-end-refusals-nd100-2026-10-19.md` section 3; all the
+real object word for word and the same output): a text into a `BYTES WRITE` parameter, a
+BYTES parameter as the source or the target of a move, one WRITE parameter into another
+(TM2, TM11 to TM17: the three words of the parameter go into the new stack element with
+`LDF ,B d ; STF ,X k`), a whole INTEGER array stored into another, also as a parameter
+(TM3, TM18, TM19: the pair for `5MOVE` is (2, 1)). A parameter that is not WRITE as the
+target is `ILLEGAL DATA TYPE "<name>"` in both real compilers for a BYTES parameter (TM10,
+TM20, TM22, TM23, XB03) and in PLANC-100 F for an INTEGER ARRAY parameter (TM21; not
+measured on PLANC-500 G, so not given there): the message probes are in
+`tests/oracle100-fe/MANIFEST`. **Still refused, by name:** one value into a `BYTES WRITE`
+parameter (TM24: the real compiler takes it and prints `BBBBBB`, ours refuses "a store of a
+BOOLEAN into BYTES, or of a value into a BYTES parameter"), and a text into a part of a
+BYTES parameter (`g4 =: p(1:2)`, TM25: the real compiler takes it; ours refuses "a store
+of a whole array or of text"). The ND-500 still refuses a BYTES parameter as a move source
+or target.
 
 ### D20 - 32-bit values (INTEGER4) on the ND-100: built; what is left is refused
 
@@ -3328,14 +3329,15 @@ old list:
    and a word element with an index "data-element plus a constant" (EF4): built
    (`rel_left_elem`, `emit100_data.inc`); a BYTES element of the routine (EF5) goes as before.
    byte-rules 7.3.
-**Still open (not measured):** (a) a third jump to one label whose older word is out of reach
-while the second jump's word is still on the list (the ghost is then written, a reading of the
-mechanism, not seen); (b) whether the reach of the word of a handler call is counted in the
-first or the written addresses (no probe has a word taken away between the two ends: the same
-question as 7.1 EB, answered there only for the jump); (c) a plain loop jump back that is too
-long when an earlier far jump back to the same label exists: no source construct makes both;
-(d) STF and STD through X beside a control variable, a control variable of two words (an
-INTEGER4 FOR variable is refused: D20), and T (not only X) behind the end of a loop.
+**Measured 2026-10-19 (E13, `docs/measurements/e12-front-end-refusals-nd100-2026-10-19.md`
+section 4), all the real object:** (a) a third jump to one label whose oldest word is out of reach
+(EP00 to EP19, `tools/oracle/probes100/genp16.py`); (b) the far jump back of a handler call with
+two comparisons with 0 between the calls (EM00 to EM11); (d) a pair or a word stored through X
+beside a control variable and T behind the end of a loop (EQ01 to EQ12; the 32-bit control
+variable is built, XF and XG probes). Not shown for (a) and (b): that the edge of the reach
+lies inside the range tried (the objects are equal over all of it). **Named, not measured:**
+(c) a plain loop jump back that is too long when an earlier far jump back to the same label
+exists: no source construct makes both.
 
 ### D44 - The value of a call through a routine pointer: PLANC-100 F writes wrong code; ours refuses
 
@@ -3348,7 +3350,11 @@ ARGUMENT in place of the call, and the call is made behind it with whatever A ho
 value thrown away. A pointer call that is an argument of another call is right (NP6 prints
 10). Ours refuses the value of a pointer call by this name (`call_routine`); the pointer
 call as a statement (NP1, NP3, NP8) is the real object. To follow the manual would write
-code that no probe has: it is not built.
+code that no probe has: it is not built. **Named 2026-10-19 (E13), not built:** to copy
+the real code the whole statement is rewritten (the call moves behind it and its argument
+is whatever the statement left in A), and only these four statements were measured; a pointer
+call in a condition, in an index or with an in-value has no probe. It stays refused by name
+in `call_routine`. To close it: probe those shapes first.
 
 
 ### C12 and C10, round eleven (2026-10-12)

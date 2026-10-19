@@ -7414,6 +7414,7 @@ static void lower_statement(lowerer *lw, const fe_node *n)
             const fe_type *st =
                 e->kids[0]->kind == N_STRING ? NULL : array_element(e->kids[0]->sym->type);
             const fe_type *dt = array_element(e->kids[1]->sym->type);
+            int wide100 = 0;
             if (!src || !dst)
             {
                 return;
@@ -7428,8 +7429,19 @@ static void lower_statement(lowerer *lw, const fe_node *n)
                            dt->kind != TY_BYTE && scalar_of(lw, st, &ss) &&
                            scalar_of(lw, dt, &ds) && ss.size == ds.size &&
                            (ds.size == 2 || ds.size == 4) && !ss.is_bool && !ds.is_bool;
-                if ((!wide && ((st && st->kind != TY_BYTE) || !dt || dt->kind != TY_BYTE)) ||
-                    src->kind == IRX_DESC || dst->kind == IRX_DESC)
+                /* ND-100: a whole INTEGER array into another is the call of 5MOVE with the
+                 * pair (2, 1) in A,D in place of (1, 1) (probes TM3, TM18, TM19) */
+                wide100 = lw->res->opt.data_layout == 100 && st && dt && st->kind != TY_BYTE &&
+                          dt->kind != TY_BYTE && scalar_of(lw, st, &ss) &&
+                          scalar_of(lw, dt, &ds) && ss.size == 2 && ds.size == 2 &&
+                          !ss.is_bool && !ds.is_bool;
+                /* a BYTES parameter as the source or the target: the ND-100 passes its three
+                 * words on like an argument (LDF ,B d ; STF ,X k; probe TM2); not built
+                 * for the ND-500 */
+                if ((!wide && !wide100 &&
+                     ((st && st->kind != TY_BYTE) || !dt || dt->kind != TY_BYTE)) ||
+                    ((src->kind == IRX_DESC || dst->kind == IRX_DESC) &&
+                     lw->res->opt.data_layout != 100))
                 {
                     refuse(lw, e,
                            "a store of a whole array that is not BYTES, or of a BYTES "
@@ -7437,7 +7449,7 @@ static void lower_statement(lowerer *lw, const fe_node *n)
                     return;
                 }
             }
-            x = new_expr(lw, IRX_TEXT_MOVE, 1);
+            x = new_expr(lw, IRX_TEXT_MOVE, wide100 ? 2 : 1);
             x->a = src;
             x->b = dst;
             emit(lw, IRS_EVAL, n)->e = x;

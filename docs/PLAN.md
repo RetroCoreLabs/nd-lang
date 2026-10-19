@@ -27,8 +27,8 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `e2e_host` (runs natively) | 260 of 260 |
 | `tutorial_host` (the tutorial, natively) | 127 of 174; 4 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
 | `ndlink_oracle` | 204 + 1 + 420 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |
-| `e2e_nd100` | 384 of 384 probes match the real object (measured 2026-10-19 after arrays and BYTES inside a record, 375 before; 2026-10-18 after arrays of records, 365 before; and after the NOT, SHIFT, ABS, `**`, AND/OR/XOR, WRITE-element, BYTES-store and 32-bit FOR work; 293 before), 317 of 317 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 25 minutes more than the rest (it was 14 before that work added 72 probes that are loaded and run, and about 250 that are compared as objects only) |
-| Message texts word for word (G) | 1213 match, 1 open (LEX77); tutorial: 42 match, 1 open (T1212); PLANC-100 F: 446 match |
+| `e2e_nd100` | 489 of 489 probes match the real object and program file (measured 2026-10-19 after E12, E13 and the D20 rest, 384 before; 2026-10-19 after arrays and BYTES inside a record, 375 before; 2026-10-18 after arrays of records, 365 before; and after the NOT, SHIFT, ABS, `**`, AND/OR/XOR, WRITE-element, BYTES-store and 32-bit FOR work; 293 before), 317 of 317 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 34 minutes more than the rest (2022 s measured) (it was 14 before that work added 72 probes that are loaded and run, and about 250 that are compared as objects only) |
+| Message texts word for word (G) | 1213 match, 1 open (LEX77); tutorial: 42 match, 1 open (T1212); PLANC-100 F: 479 match |
 
 ## Phases and todos
 
@@ -119,8 +119,6 @@ Exit gate: `e2e_nd100` green with every measured construct built.
 | E7 | D13: an array of records declared in a routine (measured: LX3, LX5, `docs/measurements/local-arrays-32bit-nd100-2026-10-19.md`; the front end has no element form for a record array behind a pointer word in the frame); the three open differences of that page (LXC, LX2M, LX2P) | the probes match |
 | E10 | D2 rest: a routine inside a routine inside a routine (`NR4`, measured: innermost code first), a text or a WRITE 32-bit parameter and a 32-bit in-value of an inner routine, a handler, a FOR over a list, a local array or a BYTES store in a routine that has an inner routine, ERRETURN and MONITOR_CALL inside an inner routine | probes matching |
 | E11 | D41 rest: a CASE selector that is an INTEGER expression (`CW6`, `CW7`: the real compiler warns `OUT OF RANGE` and writes an object that is not run; read that object) | the object read and matched, or refused by name |
-| E12 | D17, D18, D19: front-end refusals for the ND-100 | real messages or built |
-| E13 | D38 edge, D9 corner, D3 (the eight zero words), D44 | each measured and closed or named |
 | E15 | Two-bank code | probe matching |
 | E16 | Chat on the ND-100 with two clients (needs a second terminal on nd100x) | session run, logged |
 | E17 | A20, A21 packing - **blocked on Q3, Q4**; D5, D6 assembler - **blocked on Q7** | - |

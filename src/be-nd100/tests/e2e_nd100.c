@@ -356,6 +356,12 @@ static const char *const must[] = {
     "XG08", "XG09", "XG10", "XG11", "XG12", "XG13", "XG14", "XB40", "XB41", "XB42", "XB43", "XB44",
     "XB45", "XB46", "XB47", "XB48", "XB49", "XB50", "XB51", "XB52", "XB53", "XB54", "XB55", "XB56",
     "XI01", "XI02", "XI03", "XI04", "XI05", "XI06", "XI08", "XI15", "XI16", "XI21", "XI22",
+    /* E12 (docs/measurements/e12-front-end-refusals-nd100-2026-10-19.md): a component of an
+     * imported record, ADDR of an imported record and data-element (MR1 with MR2, D17); a text
+     * or BYTES moved into and out of a BYTES parameter, a whole INTEGER array into another,
+     * also as a parameter (TM2, TM3, TM11 to TM19; D19) */
+    "MR1+MR2", "TM2", "TM3", "TM11", "TM12", "TM13", "TM14", "TM15", "TM16", "TM17", "TM18",
+    "TM19",
     // clang-format on
     /* the room cache test: its source imports the cache of CHAT, so the real BRF-LINKER
      * loads it with CHAT, CHATARR and CHATLIB and the same libraries (no build file of

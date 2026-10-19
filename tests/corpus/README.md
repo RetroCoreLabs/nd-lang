@@ -29,8 +29,9 @@ were written for the ND-100, but a compiler that reads a source as ND-100 text a
 code from it is neither of the real compilers, and nothing could be measured against it.
 
 One program is in error on the ND-500, and the test expects exactly that: `ndinsight/SPLITB.PLNC`
-imports an array without bounds (`IMPORT (BYTES : shrTxt)`, line 26). PLANC-100 took that. The
-real PLANC-500 G answers `ARRAY BOUNDS MISSING "SHRTXT"` on line 26 and makes no code (measured
+imports an array without bounds (`IMPORT (BYTES : shrTxt)`, line 26). The real PLANC-100 F gives
+the same message on that line (measured 2026-10-19 on the file itself), so the program is in error
+on both machines (`tests/unit/test_corpus.c` expects it for the ND-100). The real PLANC-500 G answers `ARRAY BOUNDS MISSING "SHRTXT"` on line 26 and makes no code (measured
 by running the file as it is through the oracle harness and by probe `tests/oracle/be/BE34.PLNC`;
 `docs/measurements/backend-2026-10-11.md` 1.21). The test holds our compiler to that one message
 on that line, no other message, and no code. Every other program must compile and assemble.
