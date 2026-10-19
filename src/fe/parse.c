@@ -2785,6 +2785,220 @@ static fe_node *parse_prefix_call(parser *p, fe_sym *y)
     return parse_postfix(p, call);
 }
 
+/* A "(" where an operand is wanted: a bracketed expression or a list of values. */
+static fe_node *parse_paren_operand(parser *p, const planc_token *t)
+{
+    fe_node *n;
+    int saved_comma = p->comma_list;
+    next(p);
+    p->comma_list = 0; /* inside brackets a "," ends the operand (not measured) */
+    n = parse_expr(p, 1);
+    p->comma_list = saved_comma;
+    if (n && !p->failed && is_punct(p, ',') && t == p->stmt)
+    {
+        /* a statement that starts with "(1, 3)": a set constant needs its type name,
+                 * the comma is ILLEGAL SYNTAX (probes SET01-SET04, tutorial T1304) */
+        error_syntax(p);
+        return n;
+    }
+    if (n && !p->failed && is_punct(p, ','))
+    {
+        /* "(a, b)" as an operand is a list of values: "pi(1,2)" with a routine
+                 * of one parameter is no syntax error but ILLEGAL DATA TYPE "PI" (probe
+                 * TYP08). The lowering refuses a list that is no set constant. */
+        fe_node *list = node(p, N_LIST);
+        list->tok = n->tok;
+        add(p, list, n);
+        p->comma_list = 0;
+        while (!p->failed && accept_punct(p, ','))
+        {
+            add(p, list, parse_expr(p, 1));
+        }
+        p->comma_list = saved_comma;
+        expect_punct(p, ')');
+        return list;
+    }
+    expect_punct(p, ')');
+    return n ? parse_postfix(p, n) : n;
+}
+
+/* A data-element (or a name that is none of the kinds above) as an operand. */
+static fe_node *parse_var_operand(parser *p, const planc_token *t, fe_sym *y)
+{
+    fe_node *n;
+    n = node(p, N_NAME);
+    n->sym = y;
+    n->type = y->type;
+    next(p);
+    if (y->kind == SY_VAR && y->type == &p->ty_err && !p->failed && !p->in_addr &&
+        p->errtype_stmt != p->stmt)
+    {
+        /* a data-element whose type is the error marker (it was declared with a name
+                 * that is not declared as its type, or taken over by one): the first use in
+                 * a statement is ILLEGAL DATA TYPE "<name>", and the statement is read on
+                 * (probes UPL02-UPL04; the condition of an IF and its THEN list are two
+                 * statements) */
+        char buf[160];
+        const planc_token *at = p->call_name && !is_punct(p, '.') ? p->call_name : t;
+        snprintf(buf, sizeof buf, "%s \"%.100s\"",
+                 planc_message_head_str(PLANC_D_ILLEGAL_DATA_TYPE), tok_name(at));
+        diag_at(p, at, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_DATA_TYPE, buf);
+        p->errtype_stmt = p->stmt;
+    }
+    if (y->kind == SY_VAR && is_punct(p, '(') && !p->no_postfix &&
+        (class_of(y->type) == C_INT || class_of(y->type) == C_BOOL || class_of(y->type) == C_ENUM ||
+         class_of(y->type) == C_REC || class_of(y->type) == C_SET || class_of(y->type) == C_REAL))
+    {
+        /* "name (" is an index list whatever the name is: with a data-element
+                 * that is no array, the list is read like any other and then the name
+                 * gets ILLEGAL DATA TYPE without a name (probe TYP10, "i(1) =: j"; probe
+                 * LEX54: "1 =: a (( 2" gives EXPECTS ")" twice, once for each bracket,
+                 * and then the message). */
+        fe_node *scratch = node(p, N_BLOCK);
+        parse_list(p, scratch, 0);
+        if (p->res->opt.target_machine != 100 && !p->failed)
+        {
+            /* PLANC-500 G only: a text among the values of that list adds the
+                     * warning ILLEGAL DATA TYPE "*ELSTR" (an internal name of the real
+                     * compiler) before the error; PLANC-100 F gives the error alone. Any
+                     * name that is no array does it, not only OUTPUT (probes STP01-STP10,
+                     * STD07, STD11). */
+            size_t k;
+            for (k = 0; k < scratch->nkids; k++)
+            {
+                if (scratch->kids[k] &&
+                    (scratch->kids[k]->kind == N_STRING || scratch->kids[k]->kind == N_CHAR))
+                {
+                    diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_DATA_TYPE,
+                            "ILLEGAL DATA TYPE \"*ELSTR\"");
+                    break;
+                }
+            }
+        }
+        error_text(p, t, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+        return n;
+    }
+    /* a pointer to a routine, or a routine variable, is called like a routine */
+    return parse_postfix(p, n);
+}
+
+/* A name that is declared, as an operand, by the kind of its symbol. */
+static fe_node *parse_symbol_operand(parser *p, const planc_token *t, fe_sym *y)
+{
+    fe_node *n;
+    switch (y->kind)
+    {
+    case SY_USING:
+    {
+        /* a component named alone inside USING: pointer.component (RM 6763) */
+        fe_node *via = node(p, N_NAME);
+        via->sym = y->using_ptr;
+        via->type = y->using_ptr->type;
+        n = node(p, N_FIELD);
+        n->flags |= NF_USING_NAME; /* see fe_internal.h */
+        add(p, n, via);
+        n->sym = y->using_field;
+        n->type = y->using_field->type;
+        next(p);
+        return parse_postfix(p, n);
+    }
+    case SY_TYPE:
+        if (y->unknown_type)
+        {
+            /* the name was read as a type once (an unknown declaration); as an operand it is
+                 * not declared (probes NPD01 line 7, UNK02 line 7, MAC01 lines 18-21) */
+            error_named(p, t, PLANC_D_NOT_DECLARED);
+            n = node(p, N_ERROR);
+            next(p);
+            return n;
+        }
+        n = node(p, N_TYPE);
+        n->type = parse_type(p);
+        if (is_punct(p, '('))
+        { /* set constant: type ( members ) RM 5755 */
+            fe_node *list = node(p, N_LIST);
+            add(p, list, n);
+            parse_list(p, list, 1);
+            list->type = n->type;
+            check_set_constant(p, n->type, list, 1, &p->t[n->tok]);
+            return list;
+        }
+        return n;
+    case SY_COMPONENT:
+        if (peek1(p)->kind == PLANC_TOK_PUNCT && peek1(p)->sub == '(' &&
+            class_of(y->type) != C_ARR && class_of(y->type) != C_UNKNOWN &&
+            class_of(y->type) != C_PTR)
+        {
+            /* as "name (" below: the index list is looked at first (probe DCL34) */
+            error_text(p, t, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+            n = node(p, N_ERROR);
+            next(p);
+            return n;
+        }
+        /* the name of a record component standing alone (probes DCL43, DCL58) */
+        error_named(p, t, PLANC_D_QUALIFIER_REQUIRED);
+        n = node(p, N_ERROR);
+        next(p);
+        return n;
+    case SY_ROUTINE:
+        if (y->std && t == p->stmt &&
+            (strcmp(y->key, "INSERT") == 0 || strcmp(y->key, "APPEND") == 0 ||
+             strcmp(y->key, "REMOVE") == 0 || strcmp(y->key, "CONVERT") == 0 ||
+             strcmp(y->key, "FORCE") == 0))
+        {
+            /* these five infix words as the first word of a statement: ILLEGAL SYNTAX
+                 * with the word itself, whatever follows - "w =: n", "w + 1 =: n" and
+                 * "w(n) =: n" give one message (probes STJ06-STJ08, STJ12, STJ13, STK06-
+                 * STK08, STK12, STK13, STL06-STL08, STL12, STL13; PLANC-500 G and PLANC-100
+                 * F alike). The other infix words (OR, AND, XOR, IN, SHIFT, MOD) are read as
+                 * an operand there. Not measured further into an expression. */
+            error_syntax(p);
+            n = node(p, N_ERROR);
+            next(p);
+            return n;
+        }
+        if (y->type->in && y->type->in->kind != TY_VOID && !y->std)
+        {
+            /* needs an in-value and none stands before it (probe TYP08, "ri"
+                 * alone: ILLEGAL DATA TYPE "RI") */
+            error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
+            n = node(p, N_ERROR);
+            next(p);
+            return n;
+        }
+        return parse_prefix_call(p, y);
+    default:
+        return parse_var_operand(p, t, y);
+    }
+}
+
+/* A name where an operand is wanted. */
+static fe_node *parse_name_operand(parser *p, const planc_token *t)
+{
+    fe_node *n;
+    fe_sym *y = lookup(p, t->text);
+    if (!y)
+    {
+        /* an unknown name where a value is wanted: the real compiler calls it a syntax
+             * error and names it (probe DCL20 line 9, ILLEGAL SYNTAX "LATE"; with a '('
+             * after the name too: probe MAC15, ILLEGAL SYNTAX "LOC") */
+        error_syntax(p);
+        n = node(p, N_ERROR);
+        next(p);
+        return n;
+    }
+    if (y->kind == SY_VAR && y->unknown_type)
+    {
+        /* a data element made from the word behind an unknown type ("xx yy"): its type is the
+             * error type, and as an operand it is ILLEGAL DATA TYPE (probe UNK02 line 6) */
+        error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
+        n = node(p, N_ERROR);
+        next(p);
+        return n;
+    }
+    return parse_symbol_operand(p, t, y);
+}
+
 static fe_node *parse_operand(parser *p)
 {
     const planc_token *t = tk(p);
@@ -2825,37 +3039,7 @@ static fe_node *parse_operand(parser *p)
     case PLANC_TOK_PUNCT:
         if (t->sub == '(')
         {
-            int saved_comma = p->comma_list;
-            next(p);
-            p->comma_list = 0; /* inside brackets a "," ends the operand (not measured) */
-            n = parse_expr(p, 1);
-            p->comma_list = saved_comma;
-            if (n && !p->failed && is_punct(p, ',') && t == p->stmt)
-            {
-                /* a statement that starts with "(1, 3)": a set constant needs its type name,
-                 * the comma is ILLEGAL SYNTAX (probes SET01-SET04, tutorial T1304) */
-                error_syntax(p);
-                return n;
-            }
-            if (n && !p->failed && is_punct(p, ','))
-            {
-                /* "(a, b)" as an operand is a list of values: "pi(1,2)" with a routine
-                 * of one parameter is no syntax error but ILLEGAL DATA TYPE "PI" (probe
-                 * TYP08). The lowering refuses a list that is no set constant. */
-                fe_node *list = node(p, N_LIST);
-                list->tok = n->tok;
-                add(p, list, n);
-                p->comma_list = 0;
-                while (!p->failed && accept_punct(p, ','))
-                {
-                    add(p, list, parse_expr(p, 1));
-                }
-                p->comma_list = saved_comma;
-                expect_punct(p, ')');
-                return list;
-            }
-            expect_punct(p, ')');
-            return n ? parse_postfix(p, n) : n;
+            return parse_paren_operand(p, t);
         }
         if (t->sub == '@')
         { /* the in-value (R-039) */
@@ -2941,166 +3125,7 @@ static fe_node *parse_operand(parser *p)
         }
         break;
     case PLANC_TOK_IDENT:
-    {
-        fe_sym *y = lookup(p, t->text);
-        if (!y)
-        {
-            /* an unknown name where a value is wanted: the real compiler calls it a syntax
-             * error and names it (probe DCL20 line 9, ILLEGAL SYNTAX "LATE"; with a '('
-             * after the name too: probe MAC15, ILLEGAL SYNTAX "LOC") */
-            error_syntax(p);
-            n = node(p, N_ERROR);
-            next(p);
-            return n;
-        }
-        if (y->kind == SY_VAR && y->unknown_type)
-        {
-            /* a data element made from the word behind an unknown type ("xx yy"): its type is the
-             * error type, and as an operand it is ILLEGAL DATA TYPE (probe UNK02 line 6) */
-            error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
-            n = node(p, N_ERROR);
-            next(p);
-            return n;
-        }
-        switch (y->kind)
-        {
-        case SY_USING:
-        {
-            /* a component named alone inside USING: pointer.component (RM 6763) */
-            fe_node *via = node(p, N_NAME);
-            via->sym = y->using_ptr;
-            via->type = y->using_ptr->type;
-            n = node(p, N_FIELD);
-            n->flags |= NF_USING_NAME; /* see fe_internal.h */
-            add(p, n, via);
-            n->sym = y->using_field;
-            n->type = y->using_field->type;
-            next(p);
-            return parse_postfix(p, n);
-        }
-        case SY_TYPE:
-            if (y->unknown_type)
-            {
-                /* the name was read as a type once (an unknown declaration); as an operand it is
-                 * not declared (probes NPD01 line 7, UNK02 line 7, MAC01 lines 18-21) */
-                error_named(p, t, PLANC_D_NOT_DECLARED);
-                n = node(p, N_ERROR);
-                next(p);
-                return n;
-            }
-            n = node(p, N_TYPE);
-            n->type = parse_type(p);
-            if (is_punct(p, '('))
-            { /* set constant: type ( members ) RM 5755 */
-                fe_node *list = node(p, N_LIST);
-                add(p, list, n);
-                parse_list(p, list, 1);
-                list->type = n->type;
-                check_set_constant(p, n->type, list, 1, &p->t[n->tok]);
-                return list;
-            }
-            return n;
-        case SY_COMPONENT:
-            if (peek1(p)->kind == PLANC_TOK_PUNCT && peek1(p)->sub == '(' &&
-                class_of(y->type) != C_ARR && class_of(y->type) != C_UNKNOWN &&
-                class_of(y->type) != C_PTR)
-            {
-                /* as "name (" below: the index list is looked at first (probe DCL34) */
-                error_text(p, t, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
-                n = node(p, N_ERROR);
-                next(p);
-                return n;
-            }
-            /* the name of a record component standing alone (probes DCL43, DCL58) */
-            error_named(p, t, PLANC_D_QUALIFIER_REQUIRED);
-            n = node(p, N_ERROR);
-            next(p);
-            return n;
-        case SY_ROUTINE:
-            if (y->std && t == p->stmt &&
-                (strcmp(y->key, "INSERT") == 0 || strcmp(y->key, "APPEND") == 0 ||
-                 strcmp(y->key, "REMOVE") == 0 || strcmp(y->key, "CONVERT") == 0 ||
-                 strcmp(y->key, "FORCE") == 0))
-            {
-                /* these five infix words as the first word of a statement: ILLEGAL SYNTAX
-                 * with the word itself, whatever follows - "w =: n", "w + 1 =: n" and
-                 * "w(n) =: n" give one message (probes STJ06-STJ08, STJ12, STJ13, STK06-
-                 * STK08, STK12, STK13, STL06-STL08, STL12, STL13; PLANC-500 G and PLANC-100
-                 * F alike). The other infix words (OR, AND, XOR, IN, SHIFT, MOD) are read as
-                 * an operand there. Not measured further into an expression. */
-                error_syntax(p);
-                n = node(p, N_ERROR);
-                next(p);
-                return n;
-            }
-            if (y->type->in && y->type->in->kind != TY_VOID && !y->std)
-            {
-                /* needs an in-value and none stands before it (probe TYP08, "ri"
-                 * alone: ILLEGAL DATA TYPE "RI") */
-                error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
-                n = node(p, N_ERROR);
-                next(p);
-                return n;
-            }
-            return parse_prefix_call(p, y);
-        default:
-            n = node(p, N_NAME);
-            n->sym = y;
-            n->type = y->type;
-            next(p);
-            if (y->kind == SY_VAR && y->type == &p->ty_err && !p->failed && !p->in_addr &&
-                p->errtype_stmt != p->stmt)
-            {
-                /* a data-element whose type is the error marker (it was declared with a name
-                 * that is not declared as its type, or taken over by one): the first use in
-                 * a statement is ILLEGAL DATA TYPE "<name>", and the statement is read on
-                 * (probes UPL02-UPL04; the condition of an IF and its THEN list are two
-                 * statements) */
-                char buf[160];
-                const planc_token *at = p->call_name && !is_punct(p, '.') ? p->call_name : t;
-                snprintf(buf, sizeof buf, "%s \"%.100s\"",
-                         planc_message_head_str(PLANC_D_ILLEGAL_DATA_TYPE), tok_name(at));
-                diag_at(p, at, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_DATA_TYPE, buf);
-                p->errtype_stmt = p->stmt;
-            }
-            if (y->kind == SY_VAR && is_punct(p, '(') && !p->no_postfix &&
-                (class_of(y->type) == C_INT || class_of(y->type) == C_BOOL ||
-                 class_of(y->type) == C_ENUM || class_of(y->type) == C_REC ||
-                 class_of(y->type) == C_SET || class_of(y->type) == C_REAL))
-            {
-                /* "name (" is an index list whatever the name is: with a data-element
-                 * that is no array, the list is read like any other and then the name
-                 * gets ILLEGAL DATA TYPE without a name (probe TYP10, "i(1) =: j"; probe
-                 * LEX54: "1 =: a (( 2" gives EXPECTS ")" twice, once for each bracket,
-                 * and then the message). */
-                fe_node *scratch = node(p, N_BLOCK);
-                parse_list(p, scratch, 0);
-                if (p->res->opt.target_machine != 100 && !p->failed)
-                {
-                    /* PLANC-500 G only: a text among the values of that list adds the
-                     * warning ILLEGAL DATA TYPE "*ELSTR" (an internal name of the real
-                     * compiler) before the error; PLANC-100 F gives the error alone. Any
-                     * name that is no array does it, not only OUTPUT (probes STP01-STP10,
-                     * STD07, STD11). */
-                    size_t k;
-                    for (k = 0; k < scratch->nkids; k++)
-                    {
-                        if (scratch->kids[k] && (scratch->kids[k]->kind == N_STRING ||
-                                                 scratch->kids[k]->kind == N_CHAR))
-                        {
-                            diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_DATA_TYPE,
-                                    "ILLEGAL DATA TYPE \"*ELSTR\"");
-                            break;
-                        }
-                    }
-                }
-                error_text(p, t, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
-                return n;
-            }
-            /* a pointer to a routine, or a routine variable, is called like a routine */
-            return parse_postfix(p, n);
-        }
-    }
+        return parse_name_operand(p, t);
     default:
         break;
     }
@@ -3931,200 +3956,134 @@ static int check_record_init(parser *p, const fe_type *t, const fe_node *init,
     return 0;
 }
 
-static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int importing)
+/* What the helpers of parse_declarator share. */
+typedef struct decl_state
 {
-    if (type->kind == TY_ROUTINE)
-    {
-        expect_op(p, PLANC_OP_COLON);
-        if (!p->failed)
-        {
-            parse_routine(p, parent, type, importing);
-        }
-        return;
-    }
-    expect_op(p, PLANC_OP_COLON);
-    do
-    {
-        fe_node *d = node(p, N_DECL);
-        const planc_token *name = tk(p);
-        fe_sym *y;
-        int bounded = 0;
-        int shares = 0;
-        int strict;
-        int depth;
-        int predeclared;
-        const fe_type *at;
+    fe_node *d;    /* the declaration node */
+    fe_sym *y;     /* the data-element */
+    fe_type *type; /* its type */
+    const planc_token *name;
+    int strict;      /* outer level of a module, not an import */
+    int predeclared; /* the name is a keyword or a standard routine */
+    int bounded;     /* bounds were written or taken from the start value */
+    int shares;      /* "= name": shares the place of another */
+    int importing;
+} decl_state;
 
-        while (tk(p)->kind == PLANC_TOK_EOS && tk(p)->sub == '\n' && d->tok != p->i)
-        {
-            next(p);
-        }
-        {
-            /* is the name a predeclared word - a keyword, or a standard routine (the rule
-             * of T14 below)? A copy of the text, so that the lookup binds nothing */
-            char nm[PLANC_IDENT_SIGNIFICANT + 32];
-            const fe_sym *was;
-            snprintf(nm, sizeof nm, "%s", name->text ? name->text : "");
-            was = name->kind == PLANC_TOK_IDENT ? lookup(p, nm) : NULL;
-            predeclared = name->kind == PLANC_TOK_KEYWORD || (was && was->std);
-        }
-        if (name->kind != PLANC_TOK_ERROR && !name_token(p, name))
-        {
-            /* Whatever stands in the place of the name is taken as the name, with the
-             * warning that any name that is not new gets: "INTEGER" at the end of a
-             * statement (probe DCL42 line 5, ... "END OF STATEMENT"), "dset (" (probe
-             * DCL33, ... "("). Nothing is declared. */
-            char buf[160];
-            snprintf(buf, sizeof buf, "%s \"%.100s\"",
-                     planc_message_head_str(PLANC_D_ALREADY_DECLARED), tok_name(name));
-            diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, buf);
-            if (!is_eos(p))
-            {
-                next(p);
-            }
-            if (type->kind == TY_ARRAY && p->sc->kind == SC_MODULE && !importing &&
-                !is_punct(p, '('))
-            {
-                /* ... and an array still wants its bounds (probe DCL66 line 4) */
-                error_named(p, name, PLANC_D_ARRAY_BOUNDS_MISSING);
-            }
-            continue;
-        }
-        if (name->kind == PLANC_TOK_ERROR)
-        {
-            error_syntax(p);
-            return;
-        }
-        if (name->kind == PLANC_TOK_KEYWORD && name->sub == (int)PLANC_KW_ENUMERATION)
-        {
-            /* A data-element named ENUMERATION (the first ten characters count): after the
+/* ENUMERATION as a data-element name: the type is checked as the base of an enumeration. */
+static void warn_enumeration_name(parser *p, const planc_token *name, const fe_type *type)
+{
+    /* A data-element named ENUMERATION (the first ten characters count): after the
              * warning for the taken name the type is checked as the base of an enumeration
              * would be - INTEGER and the ranges that are not "small" give the warning OUT OF
              * RANGE, BOOLEAN and REAL give ILLEGAL DATA TYPE "<type>", a small range gives
              * nothing (probes LEX89, LEX95, ENX01-ENX06). Other types are not measured. */
-            if (type->kind == TY_INTEGER && small_range_fails(type))
-            {
-                diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE,
-                        planc_message_text(PLANC_D_OUT_OF_RANGE));
-            }
-            else if (type->kind == TY_BOOLEAN || type->kind == TY_REAL)
-            {
-                char buf[80];
-                snprintf(buf, sizeof buf, "%s \"%s\"",
-                         planc_message_head_str(PLANC_D_ILLEGAL_DATA_TYPE),
-                         type->kind == TY_BOOLEAN ? "BOOLEAN" : "REAL");
-                diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_DATA_TYPE, buf);
-            }
-        }
-        next(p);
-        y = declare(p, name, type->kind == TY_LABEL ? SY_LABEL : SY_VAR, type);
-        d->sym = y;
-        d->type = type;
-        add(p, parent, d);
-        /* At the outer level of a module (the place that was measured, probe DCL66) the
-         * bounds are read by the number of ARRAY words in the type:
-         *   no array type          "(" is not read: "INTEGER : n(1:3)" ends at the name
-         *                          and "(1:3)" is the next statement
-         *   more bounds than that  EXPECTS ")" at the comma, and what follows the comma
-         *                          is taken as the next name of the list
-         *   fewer                  ILLEGAL SYNTAX at what follows the ")"
-         * An array without bounds and without a start value is ARRAY BOUNDS MISSING. A
-         * name that fails so is reported again at the ENDMODULE (pending = 2).
-         * Inside a routine none of this was measured (a local array without bounds,
-         * bounds on a local that is no array: docs/measurements/types-2026-10-12.md
-         * section 8), so there `strict` is 0: bounds are read as they come and nothing
-         * is said. That silence is not a measurement. */
-        strict = p->sc->kind == SC_MODULE && !importing;
-        for (depth = 0, at = type; at && at->kind == TY_ARRAY; at = at->base)
+    if (type->kind == TY_INTEGER && small_range_fails(type))
+    {
+        diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE,
+                planc_message_text(PLANC_D_OUT_OF_RANGE));
+    }
+    else if (type->kind == TY_BOOLEAN || type->kind == TY_REAL)
+    {
+        char buf[80];
+        snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ILLEGAL_DATA_TYPE),
+                 type->kind == TY_BOOLEAN ? "BOOLEAN" : "REAL");
+        diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_DATA_TYPE, buf);
+    }
+}
+
+/* The bounds of an array data-element (lit-expr : lit-expr). */
+static void declare_bounds(parser *p, decl_state *s)
+{
+    fe_node *d = s->d;
+    fe_sym *y = s->y;
+    fe_type *type = s->type;
+    const planc_token *name = s->name;
+    int depth;
+    const fe_type *at;
+    for (depth = 0, at = type; at && at->kind == TY_ARRAY; at = at->base)
+    {
+        depth++;
+    }
+    if ((depth || !s->strict) && accept_punct(p, '('))
+    { /* bounds: lit-expr : lit-expr */
+        int dim = 0;
+        int known = 1;
+        p->ranges++;
+        y->count = 1;
+        do
         {
-            depth++;
-        }
-        if ((depth || !strict) && accept_punct(p, '('))
-        { /* bounds: lit-expr : lit-expr */
-            int dim = 0;
-            int known = 1;
-            p->ranges++;
-            y->count = 1;
-            do
+            fe_node *b = parse_expr(p, 2);
+            int32_t lo;
+            int32_t hi;
+            add(p, d, b);
+            /* each bound pair gives hi - lo + 1 elements (RM 4716) */
+            if (y->count && b && b->kind == N_RANGE && b->nkids == 2 &&
+                eval(p->lay, b->kids[0], &lo) == 1 && eval(p->lay, b->kids[1], &hi) == 1 &&
+                hi >= lo)
             {
-                fe_node *b = parse_expr(p, 2);
-                int32_t lo;
-                int32_t hi;
-                add(p, d, b);
-                /* each bound pair gives hi - lo + 1 elements (RM 4716) */
-                if (y->count && b && b->kind == N_RANGE && b->nkids == 2 &&
-                    eval(p->lay, b->kids[0], &lo) == 1 && eval(p->lay, b->kids[1], &hi) == 1 &&
-                    hi >= lo)
-                {
-                    y->count *= (uint32_t)(hi - lo) + 1u;
-                    if (dim < 2)
-                    { /* kept for the lowering */
-                        y->bound_lo[dim] = lo;
-                        y->bound_hi[dim] = hi;
-                    }
+                y->count *= (uint32_t)(hi - lo) + 1u;
+                if (dim < 2)
+                { /* kept for the lowering */
+                    y->bound_lo[dim] = lo;
+                    y->bound_hi[dim] = hi;
                 }
-                else
-                {
-                    y->count = 0; /* not known at compile time */
-                    known = 0;
-                }
-                dim++;
-            } while (!(strict && dim >= depth) && accept_punct(p, ','));
-            expect_punct(p, ')');
-            p->ranges--;
-            bounded = 1;
-            /* BYTES with a negative lowest index: PLANC-100 F compiles it and says so
+            }
+            else
+            {
+                y->count = 0; /* not known at compile time */
+                known = 0;
+            }
+            dim++;
+        } while (!(s->strict && dim >= depth) && accept_punct(p, ','));
+        expect_punct(p, ')');
+        p->ranges--;
+        s->bounded = 1;
+        /* BYTES with a negative lowest index: PLANC-100 F compiles it and says so
              * (probes NB1 to NB3: odd and even bound, with and without a start value). Only
              * BYTES; INTEGER ARRAYs with a negative bound have no message there. The ND-500
              * compiler was not asked, so the warning is the ND-100's. */
-            /* The same for a PACKED array of BOOLEAN or of a range, and BITS (probes PKD02,
+        /* The same for a PACKED array of BOOLEAN or of a range, and BITS (probes PKD02,
              * PKX3, PKX5 on PLANC-100 F; BOOLEAN ARRAY, INTEGER ARRAY and INTEGER ARRAY PACKED
              * with a negative bound give none, probe PKX4). */
-            if (p->res->opt.data_layout == 100 && type->kind == TY_ARRAY && type->base &&
-                (type->base->kind == TY_BYTE ||
-                 (type->packed && (type->base->kind == TY_BOOLEAN ||
-                                   (type->base->kind == TY_INTEGER && type->base->has_range)))) &&
-                y->count && y->bound_lo[0] < 0)
-            {
-                char wbuf[160];
-                snprintf(wbuf, sizeof wbuf, "%s \"%.100s\"",
-                         planc_message_head_str(PLANC_D_NEGATIVE_BOUND), tok_name(name));
-                diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_NEGATIVE_BOUND, wbuf);
-            }
-            if (strict && dim < depth && !p->failed)
-            {
-                error_syntax(p);
-                y->pending = 2;
-            }
-            y->nbounds = known && dim <= 2 ? dim : 0;
-        }
-        if (p->res->routine && p->sc->kind != SC_RECORD && is_op(p, PLANC_OP_INIT) &&
-            type->kind != TY_ARRAY && type->kind != TY_RECORD)
+        if (p->res->opt.data_layout == 100 && type->kind == TY_ARRAY && type->base &&
+            (type->base->kind == TY_BYTE ||
+             (type->packed && (type->base->kind == TY_BOOLEAN ||
+                               (type->base->kind == TY_INTEGER && type->base->has_range)))) &&
+            y->count && y->bound_lo[0] < 0)
         {
-            /* A plain data-element of a routine with a start value: the ERROR INITIAL VALUE
-             * ILLEGAL HERE "name" at its line, and the value goes (probe tests/oracle/dcl
-             * MS08 on PLANC-500 G, "INTEGER : k := 5" in a routine; BUGS.md B8 row 45).
-             * Until 2026-10-14 ours took it and the lowering refused it by name. An array
-             * or a record of a routine with a start value is not measured: it stays
-             * refused in the lowering. */
-            error_named(p, name, PLANC_D_INITIAL_ILLEGAL);
-            p->failed = 0;
-            next(p);
-            (void)parse_init(p);
+            char wbuf[160];
+            snprintf(wbuf, sizeof wbuf, "%s \"%.100s\"",
+                     planc_message_head_str(PLANC_D_NEGATIVE_BOUND), tok_name(name));
+            diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_NEGATIVE_BOUND, wbuf);
         }
-        else if (accept_op(p, PLANC_OP_INIT))
+        if (s->strict && dim < depth && !p->failed)
         {
-            fe_node *init = parse_init(p);
-            add(p, d, init);
-            if (init && init->kind == N_LIST && !p->set_decl_warned)
-            {
-                check_set_constant(p, type, init, 0, name);
-            }
-            if (strict && init && init->kind == N_LIST)
-            {
-                (void)check_record_init(p, type, init, name); /* the errors fail the compile */
-            }
-            /*
+            error_syntax(p);
+            y->pending = 2;
+        }
+        y->nbounds = known && dim <= 2 ? dim : 0;
+    }
+}
+
+/* A start value: the list or string, the checks on it, and the bounds it gives. */
+static void declare_init(parser *p, decl_state *s)
+{
+    fe_node *d = s->d;
+    fe_sym *y = s->y;
+    fe_type *type = s->type;
+    const planc_token *name = s->name;
+    fe_node *init = parse_init(p);
+    add(p, d, init);
+    if (init && init->kind == N_LIST && !p->set_decl_warned)
+    {
+        check_set_constant(p, type, init, 0, name);
+    }
+    if (s->strict && init && init->kind == N_LIST)
+    {
+        (void)check_record_init(p, type, init, name); /* the errors fail the compile */
+    }
+    /*
              * AN ARRAY NAMED BY A PREDECLARED WORD, WITH A START VALUE (BUGS.md T14)
              *
              * Rule: at the outer level of a module, an array whose name is a keyword or a
@@ -4140,99 +4099,134 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
              * Limit: other array types and arrays in a routine were not measured: the
              *   compile is refused by name there.
              */
-            if (predeclared && type->kind == TY_ARRAY && init && !p->failed)
-            {
-                const planc_token *f = p->decl_first;
-                const char *what = NULL;
-                if (strict && f && f->text && strcmp(f->text, "BYTES") == 0)
-                {
-                    what = "MISPLACED STATEMENT \"BYTES\"";
-                }
-                else if (strict && f && f->text && strcmp(f->text, "INTEGER") == 0 && type->base &&
-                         type->base->kind != TY_ARRAY)
-                {
-                    what = "MISPLACED STATEMENT \"\"";
-                }
-                if (what)
-                {
-                    diag_at(p, name, PLANC_SEV_ERROR, PLANC_D_MISPLACED, what);
-                }
-                else
-                {
-                    fe_refuse(p->res, name,
-                              "an array of this type, or in a routine, named "
-                              "by a predeclared word and with a start value "
-                              "(BUGS.md T14: not measured)");
-                }
-            }
-            /* An array declared without bounds takes them from its start value: as many
+    if (s->predeclared && type->kind == TY_ARRAY && init && !p->failed)
+    {
+        const planc_token *f = p->decl_first;
+        const char *what = NULL;
+        if (s->strict && f && f->text && strcmp(f->text, "BYTES") == 0)
+        {
+            what = "MISPLACED STATEMENT \"BYTES\"";
+        }
+        else if (s->strict && f && f->text && strcmp(f->text, "INTEGER") == 0 && type->base &&
+                 type->base->kind != TY_ARRAY)
+        {
+            what = "MISPLACED STATEMENT \"\"";
+        }
+        if (what)
+        {
+            diag_at(p, name, PLANC_SEV_ERROR, PLANC_D_MISPLACED, what);
+        }
+        else
+        {
+            fe_refuse(p->res, name,
+                      "an array of this type, or in a routine, named "
+                      "by a s->predeclared word and with a start value "
+                      "(BUGS.md T14: not measured)");
+        }
+    }
+    /* An array declared without bounds takes them from its start value: as many
              * elements as the list or the string has, counted from 0. Measured: the
              * descriptor of "BYTES READ : crlf := (15B,12B)" is address, 0, 1 (probe GEN03). */
-            if (!bounded && init && type->kind == TY_ARRAY)
-            {
-                if (init->kind == N_LIST)
-                {
-                    y->count = init->nkids;
-                }
-                else if (init->kind == N_STRING)
-                {
-                    y->count = p->t[init->tok].text_len;
-                    /* an empty string gives an array without elements: MAXINDEX is -1
+    if (!s->bounded && init && type->kind == TY_ARRAY)
+    {
+        if (init->kind == N_LIST)
+        {
+            y->count = init->nkids;
+        }
+        else if (init->kind == N_STRING)
+        {
+            y->count = p->t[init->tok].text_len;
+            /* an empty string gives an array without elements: MAXINDEX is -1
                      * (probe DCL67) */
-                    y->empty = y->count == 0;
-                }
-                bounded = y->count != 0 || y->empty;
-                if (bounded && type->base && type->base->kind != TY_ARRAY)
-                {
-                    y->nbounds = 1; /* counted from 0 (probe GEN03) */
-                    y->bound_lo[0] = 0;
-                    y->bound_hi[0] = (int32_t)y->count - 1;
-                }
-            }
+            y->empty = y->count == 0;
         }
-        else if (accept_op(p, PLANC_OP_EQ))
-        { /* equivalence (RM 4541; probe DCL09) */
-            fe_node *same = parse_expr(p, 12);
-            add(p, d, same);
-            shares = 1;
-            /* layout_record (layout.inc) needs the component a component shares its
+        s->bounded = y->count != 0 || y->empty;
+        if (s->bounded && type->base && type->base->kind != TY_ARRAY)
+        {
+            y->nbounds = 1; /* counted from 0 (probe GEN03) */
+            y->bound_lo[0] = 0;
+            y->bound_hi[0] = (int32_t)y->count - 1;
+        }
+    }
+}
+
+/* The start value, the equivalence or the predeclaration of a data-element. */
+static void declare_start_value(parser *p, decl_state *s)
+{
+    fe_node *d = s->d;
+    fe_sym *y = s->y;
+    fe_type *type = s->type;
+    const planc_token *name = s->name;
+    if (p->res->routine && p->sc->kind != SC_RECORD && is_op(p, PLANC_OP_INIT) &&
+        type->kind != TY_ARRAY && type->kind != TY_RECORD)
+    {
+        /* A plain data-element of a routine with a start value: the ERROR INITIAL VALUE
+             * ILLEGAL HERE "name" at its line, and the value goes (probe tests/oracle/dcl
+             * MS08 on PLANC-500 G, "INTEGER : k := 5" in a routine; BUGS.md B8 row 45).
+             * Until 2026-10-14 ours took it and the lowering refused it by name. An array
+             * or a record of a routine with a start value is not measured: it stays
+             * refused in the lowering. */
+        error_named(p, name, PLANC_D_INITIAL_ILLEGAL);
+        p->failed = 0;
+        next(p);
+        (void)parse_init(p);
+    }
+    else if (accept_op(p, PLANC_OP_INIT))
+    {
+        declare_init(p, s);
+    }
+    else if (accept_op(p, PLANC_OP_EQ))
+    { /* equivalence (RM 4541; probe DCL09) */
+        fe_node *same = parse_expr(p, 12);
+        add(p, d, same);
+        s->shares = 1;
+        /* layout_record (layout.inc) needs the component a component s->shares its
              * place with: "BYTES : raw(0:45) = first" takes no room in the record */
-            if (same && same->kind == N_NAME && same->sym)
-            {
-                y->same_as = same->sym;
-            }
+        if (same && same->kind == N_NAME && same->sym)
+        {
+            y->same_as = same->sym;
         }
-        else if (accept_op(p, PLANC_OP_QUESTION))
-        { /* predeclaration (probe DCL10) */
-            y->pending = 1;
+    }
+    else if (accept_op(p, PLANC_OP_QUESTION))
+    { /* predeclaration (probe DCL10) */
+        y->pending = 1;
+        if (sym_rec_of(p, y))
+        {
+            sym_rec_of(p, y)->info.predeclared = 1;
+        }
+    }
+}
+
+/* ALIAS, the record component MOD, the checks on the bounds, and the place. */
+static void declare_finish(parser *p, decl_state *s)
+{
+    fe_node *d = s->d;
+    fe_sym *y = s->y;
+    fe_type *type = s->type;
+    const planc_token *name = s->name;
+    if (accept_kw(p, PLANC_KW_ALIAS))
+    { /* M-031 */
+        if (tk(p)->kind == PLANC_TOK_STRING)
+        {
             if (sym_rec_of(p, y))
             {
-                sym_rec_of(p, y)->info.predeclared = 1;
+                sym_rec_of(p, y)->info.alias = tk(p)->text;
             }
-        }
-        if (accept_kw(p, PLANC_KW_ALIAS))
-        { /* M-031 */
-            if (tk(p)->kind == PLANC_TOK_STRING)
-            {
-                if (sym_rec_of(p, y))
-                {
-                    sym_rec_of(p, y)->info.alias = tk(p)->text;
-                }
-                next(p);
-            }
-            else
-            {
-                error_syntax(p);
-            }
-        }
-        if (tk(p)->kind == PLANC_TOK_IDENT && strcmp(tk(p)->text, "MOD") == 0 && p->sc && type)
-        { /* record component MOD (RM 5167) */
             next(p);
-            parse_expr(p, 12);
         }
-        if (importing && !bounded && type->kind == TY_ARRAY)
+        else
         {
-            /* an imported array must have its bounds written: PLANC-500 G and PLANC-100 F
+            error_syntax(p);
+        }
+    }
+    if (tk(p)->kind == PLANC_TOK_IDENT && strcmp(tk(p)->text, "MOD") == 0 && p->sc && type)
+    { /* record component MOD (RM 5167) */
+        next(p);
+        parse_expr(p, 12);
+    }
+    if (s->importing && !s->bounded && type->kind == TY_ARRAY)
+    {
+        /* an imported array must have its bounds written: PLANC-500 G and PLANC-100 F
              * give this error for "IMPORT (BYTES : xtxt)" and for "IMPORT (INTEGER ARRAY :
              * xia)" and go on with the next statement (probe BE34 on both; the corpus
              * program SPLITB, written for PLANC-100, has such an import and PLANC-100 F
@@ -4244,20 +4238,125 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
              * drop the message to make the corpus "clean": tests/unit/test_corpus_compile.c
              * (ND-500) and tests/unit/test_corpus.c (ND-100) hold the compiler to this one
              * message on line 26 and no code. */
+        error_named(p, name, PLANC_D_ARRAY_BOUNDS_MISSING);
+    }
+    else if (s->strict && !s->bounded && !s->shares && !y->pending && type->kind == TY_ARRAY &&
+             !p->failed && d->nkids == 0)
+    {
+        /* probe DCL66: "INTEGER ARRAY : zz" */
+        error_named(p, name, PLANC_D_ARRAY_BOUNDS_MISSING);
+        y->pending = 2;
+    }
+    if (!s->bounded && !y->empty)
+    {
+        y->count = 1;
+    }
+    place(p, y, s->shares || s->importing || y->pending);
+}
+
+/* One name of a declaration. Returns 1 when parse_declaration must return at once. */
+static int parse_declarator(parser *p, fe_node *parent, fe_type *type, int importing)
+{
+    decl_state s;
+    fe_node *d = node(p, N_DECL);
+    const planc_token *name = tk(p);
+    fe_sym *y;
+    int predeclared;
+
+    while (tk(p)->kind == PLANC_TOK_EOS && tk(p)->sub == '\n' && d->tok != p->i)
+    {
+        next(p);
+    }
+    {
+        /* is the name a predeclared word - a keyword, or a standard routine (the rule
+             * of T14 below)? A copy of the text, so that the lookup binds nothing */
+        char nm[PLANC_IDENT_SIGNIFICANT + 32];
+        const fe_sym *was;
+        snprintf(nm, sizeof nm, "%s", name->text ? name->text : "");
+        was = name->kind == PLANC_TOK_IDENT ? lookup(p, nm) : NULL;
+        predeclared = name->kind == PLANC_TOK_KEYWORD || (was && was->std);
+    }
+    if (name->kind != PLANC_TOK_ERROR && !name_token(p, name))
+    {
+        /* Whatever stands in the place of the name is taken as the name, with the
+             * warning that any name that is not new gets: "INTEGER" at the end of a
+             * statement (probe DCL42 line 5, ... "END OF STATEMENT"), "dset (" (probe
+             * DCL33, ... "("). Nothing is declared. */
+        char buf[160];
+        snprintf(buf, sizeof buf, "%s \"%.100s\"", planc_message_head_str(PLANC_D_ALREADY_DECLARED),
+                 tok_name(name));
+        diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, buf);
+        if (!is_eos(p))
+        {
+            next(p);
+        }
+        if (type->kind == TY_ARRAY && p->sc->kind == SC_MODULE && !importing && !is_punct(p, '('))
+        {
+            /* ... and an array still wants its bounds (probe DCL66 line 4) */
             error_named(p, name, PLANC_D_ARRAY_BOUNDS_MISSING);
         }
-        else if (strict && !bounded && !shares && !y->pending && type->kind == TY_ARRAY &&
-                 !p->failed && d->nkids == 0)
+        return 0;
+    }
+    if (name->kind == PLANC_TOK_ERROR)
+    {
+        error_syntax(p);
+        return 1;
+    }
+    if (name->kind == PLANC_TOK_KEYWORD && name->sub == (int)PLANC_KW_ENUMERATION)
+    {
+        warn_enumeration_name(p, name, type);
+    }
+    next(p);
+    y = declare(p, name, type->kind == TY_LABEL ? SY_LABEL : SY_VAR, type);
+    d->sym = y;
+    d->type = type;
+    add(p, parent, d);
+    /* At the outer level of a module (the place that was measured, probe DCL66) the
+         * bounds are read by the number of ARRAY words in the type:
+         *   no array type          "(" is not read: "INTEGER : n(1:3)" ends at the name
+         *                          and "(1:3)" is the next statement
+         *   more bounds than that  EXPECTS ")" at the comma, and what follows the comma
+         *                          is taken as the next name of the list
+         *   fewer                  ILLEGAL SYNTAX at what follows the ")"
+         * An array without bounds and without a start value is ARRAY BOUNDS MISSING. A
+         * name that fails so is reported again at the ENDMODULE (pending = 2).
+         * Inside a routine none of this was measured (a local array without bounds,
+         * bounds on a local that is no array: docs/measurements/types-2026-10-12.md
+         * section 8), so there `strict` is 0: bounds are read as they come and nothing
+         * is said. That silence is not a measurement. */
+    s.d = d;
+    s.y = y;
+    s.type = type;
+    s.name = name;
+    s.strict = p->sc->kind == SC_MODULE && !importing;
+    s.predeclared = predeclared;
+    s.bounded = 0;
+    s.shares = 0;
+    s.importing = importing;
+    declare_bounds(p, &s);
+    declare_start_value(p, &s);
+    declare_finish(p, &s);
+    return 0;
+}
+
+static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int importing)
+{
+    if (type->kind == TY_ROUTINE)
+    {
+        expect_op(p, PLANC_OP_COLON);
+        if (!p->failed)
         {
-            /* probe DCL66: "INTEGER ARRAY : zz" */
-            error_named(p, name, PLANC_D_ARRAY_BOUNDS_MISSING);
-            y->pending = 2;
+            parse_routine(p, parent, type, importing);
         }
-        if (!bounded && !y->empty)
+        return;
+    }
+    expect_op(p, PLANC_OP_COLON);
+    do
+    {
+        if (parse_declarator(p, parent, type, importing))
         {
-            y->count = 1;
+            return;
         }
-        place(p, y, shares || importing || y->pending);
     } while (!p->failed && accept_punct(p, ','));
 }
 
@@ -4961,82 +5060,159 @@ static fe_node *parse_asm(parser *p)
     return parse_asm500(p, t, line);
 }
 
-static fe_node *parse_statement(parser *p)
+static fe_node *parse_statement(parser *p);
+
+/* The warnings a CASE selector gets at the CASE, and the highest INCASE value the selector
+ * allows (*limit stays -1 when there is no such bound). */
+static void case_selector_checks(parser *p, const planc_token *at, fe_node *sel, ty_class sc,
+                                 int32_t *limit)
 {
-    const planc_token *t = tk(p);
-    const planc_token *in_tok;
-    fe_node *n;
-
-    if (t->kind == PLANC_TOK_DIRECTIVE && t->sub == PLANC_CMD_ASM)
+    if (sel && !p->failed && (sc == C_BOOL || sc == C_PTR))
     {
-        return parse_asm(p);
+        /* a selector that is a BOOLEAN or a pointer is warned about with the
+                 * name of its type (probe TYP11) */
+        type_named_message(p, at, PLANC_SEV_WARNING, sel, sel->type);
     }
-
-    if (is_word(p, "USING"))
+    if (sel && !p->failed &&
+        (small_range_fails(sel->type) ||
+         /* "r + 1" with r a range: for the real compiler the sum is a plain
+                  * INTEGER, so the CASE is warned about (probe tests/oracle/be CS05 line
+                  * 32; BUGS.md B5). Ours gives the sum the range of r elsewhere; only the
+                  * measured operator, +, is taken here. */
+         (sel->kind == N_BINARY && sel->op == PLANC_OP_PLUS && class_of(sel->type) == C_INT)))
     {
-        return parse_using(p);
+        diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE,
+                planc_message_text(PLANC_D_OUT_OF_RANGE));
     }
-    if (is_word(p, "ENDUSING"))
+    else if (sel && sel->type && sel->type->kind == TY_INTEGER && sel->type->has_range &&
+             sel->type->range_known)
     {
-        /* an ENDUSING that ends no USING: a warning, and nothing else (probe USE04) */
-        diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_USING_NESTING,
-                planc_message_text(PLANC_D_USING_NESTING));
+        /* the highest INCASE value is the largest one the bits of the range's top
+                 * can hold: (0:9) takes 12 (probe NIC03), (0:7) does not take 9 (DCL49) */
+        int bits = 1;
+        while (bits < 8 && (1 << bits) <= sel->type->hi)
+        {
+            bits++;
+        }
+        *limit = (1 << bits) - 1;
+    }
+}
+
+/* The INCASE arms of one CASE. Returns 1 when the CASE was given up inside a list (the
+ * caller returns n at once); *broken is set when it was given up elsewhere. */
+static int parse_case_arms(parser *p, fe_node *n, ty_class sc, uint8_t *all, int32_t limit,
+                           int *broken)
+{
+    while (is_kw(p, PLANC_KW_INCASE))
+    {
+        fe_node *arm = node(p, N_INCASE);
+        const planc_token *in = tk(p);
+        p->failed = 0;
+        if ((*broken))
+        {
+            error_syntax(p);
+            skip_statement(p);
+            p->failed = 0;
+            add(p, arm, parse_statements(p));
+            add(p, n, arm);
+            continue;
+        }
         next(p);
-        return NULL;
-    }
-    if (t->kind == PLANC_TOK_KEYWORD)
-    {
-        switch ((planc_keyword)t->sub)
+        p->ranges++;
+        do
         {
-        case PLANC_KW_IF: /* S-010: IF e THEN .. {ELSIF e THEN ..} [ELSE ..] ENDIF */
-            n = node(p, N_IF);
-            next(p);
-            add(p, n, parse_expr(p, 1));
-            check_condition(p, n->kids[n->nkids - 1]);
-            condition_catches(p);
-            p->failed = 0; /* the IF wants THEN after a condition in error too (T0503 line 9) */
-            expect_kw(p, PLANC_KW_THEN);
-            add(p, n, parse_statements(p));
-            while (is_kw(p, PLANC_KW_ELSIF))
+            add(p, arm, parse_expr(p, 6));
+        } while (accept_punct(p, ','));
+        p->ranges--;
+        if (!p->failed)
+        {
+            check_incase(p, arm, sc, in);
+        }
+        if (!p->failed && check_members(p, arm, 0, in, all, limit))
+        {
+            error_text(p, in, PLANC_D_INCASE_INVALID, planc_message_text(PLANC_D_INCASE_INVALID));
+            if (p->list_nest > 0)
             {
-                next(p);
+                /* In a list inside IF, FOR, DO and the like the CASE is given up at
+                         * once and the first value of the INCASE is left: the list ends there,
+                         * the construct says EXPECTS ... ILLEGAL SYNTAX "" and the body reads the
+                         * value as a statement (probes NIC01, NIC02, NIC05, T0504). */
+                p->i = (size_t)(in - p->t) + 1;
                 p->failed = 0;
-                add(p, n, parse_expr(p, 1));
-                check_condition(p, n->kids[n->nkids - 1]);
-                condition_catches(p);
-                expect_kw(p, PLANC_KW_THEN);
+                p->leave_list = 1;
+                return 1;
+            }
+            skip_statement(p);
+            p->failed = 0;
+            (*broken) = 1;
+        }
+        add(p, arm, parse_statements(p));
+        add(p, n, arm);
+    }
+    return 0;
+}
 
-                add(p, n, parse_statements(p));
-            }
-            if (accept_kw(p, PLANC_KW_ELSE))
-            {
-                add(p, n, parse_statements(p));
-            }
-            /* The real IF expects ENDIF (0800972B): any other symbol is EXPECTS "ENDIF"
-             * ILLEGAL SYNTAX "<it>", the symbol stays, and the IF is done (probe LEX72:
-             * a THEN list that ended on a malformed token leaves the end of statement).
-             * MISSING KEYWORD is the statement list's message when it meets ENDROUTINE
-             * inside a construct (080049B5; probes LEX31, TYP13-TYP15); missing_end. */
-            if (go_lost_end(p, "ENDIF"))
-            {
-                return n;
-            }
-            if (!accept_kw(p, PLANC_KW_ENDIF))
-            {
-                if (is_kw(p, PLANC_KW_ENDROUTINE) || tk(p)->kind == PLANC_TOK_EOF)
-                {
-                    missing_end(p);
-                }
-                else
-                {
-                    p->failed = 0;
-                    error_expects(p, "ENDIF");
-                }
-            }
-            return n;
-        case PLANC_KW_CASE: /* S-014..S-020 */
+/* PLANC-100 F: an ERROR for every value of the selector without an INCASE, at
+                 * the ENDCASE (probes FDCL51 and the others of the CASE group in
+                 * tests/oracle100-fe; BE09 gives it twice). The values counted are 0 to 255
+                 * at most. */
+static void require_else_100(parser *p, const fe_node *sel, ty_class sc, uint8_t *all)
+{
+    int lo = 0;
+    int hi = 255;
+    int v;
+    int missing = 0;
+    int ignore_incase = 0;
+    if (sc == C_ENUM)
+    {
+        const fe_sym *f;
+        hi = -1;
+        for (f = sel->type->fields; f; f = f->next)
         {
-            /* The values of all the INCASE lists of one CASE, one bit each, and whether
+            hi++;
+        }
+    }
+    else if (sc == C_BOOL || sc == C_PTR)
+    {
+        ignore_incase = 1; /* all 256 are missing (probe FTYP11) */
+    }
+    else if (!small_range_fails(sel->type) && sel->type && sel->type->kind == TY_INTEGER &&
+             sel->type->has_range && sel->type->range_known)
+    {
+        /* a small range (the one that gets no OUT OF RANGE): the values the bits of
+                     * its highest value can hold - (1:5) gives 0 to 7 (probe FDCL48); any other
+                     * integer selector (the one that gets OUT OF RANGE) counts 0 to 255 */
+        int bits = 1;
+        while (bits < 8 && (1 << bits) <= sel->type->hi)
+        {
+            bits++;
+        }
+        hi = (1 << bits) - 1;
+    }
+    for (v = lo; v <= hi; v++)
+    {
+        if (ignore_incase || !(all[v >> 3] & (1u << (v & 7))))
+        {
+            missing++;
+        }
+    }
+    if (p->go_lost)
+    {
+        p->go_extra = missing; /* given between the EXPECTS and the GO again */
+    }
+    else
+    {
+        while (missing-- > 0)
+        {
+            error_text_at_force(p, tk(p), PLANC_D_REQUIRE_ELSE,
+                                "REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS");
+        }
+    }
+}
+
+static fe_node *parse_case_statement(parser *p, const planc_token *t)
+{
+    /* The values of all the INCASE lists of one CASE, one bit each, and whether
              * the CASE has been given up. Measured (probes DCL40, DCL48, DCL49, DCL51,
              * DCL53, DCL54, DCL56):
              *   - a selector of an integer type that is not "small" (small_range_fails):
@@ -5056,303 +5232,243 @@ static fe_node *parse_statement(parser *p)
              * real PLANC-100 makes it one (docs/be-nd100/nd100-vs-nd500.md) and that is
              * not built in this file.
              * Not measured: a CASE whose selector is a number. */
-            uint8_t all[32];
-            int broken = 0;
-            int has_else = 0;
-            int32_t limit = -1;
-            ty_class sc;
-            const planc_token *at = t;
-            fe_node *sel;
+    uint8_t all[32];
+    int broken = 0;
+    int has_else = 0;
+    int32_t limit = -1;
+    ty_class sc;
+    const planc_token *at = t;
+    fe_node *sel;
+    fe_node *n;
 
-            memset(all, 0, sizeof all);
-            n = node(p, N_CASE);
-            next(p);
-            sel = parse_expr(p, 1);
-            add(p, n, sel);
-            sc = sel ? class_of(sel->type) : C_UNKNOWN;
-            if (sel && !p->failed && (sc == C_BOOL || sc == C_PTR))
-            {
-                /* a selector that is a BOOLEAN or a pointer is warned about with the
-                 * name of its type (probe TYP11) */
-                type_named_message(p, at, PLANC_SEV_WARNING, sel, sel->type);
-            }
-            if (sel && !p->failed &&
-                (small_range_fails(sel->type) ||
-                 /* "r + 1" with r a range: for the real compiler the sum is a plain
-                  * INTEGER, so the CASE is warned about (probe tests/oracle/be CS05 line
-                  * 32; BUGS.md B5). Ours gives the sum the range of r elsewhere; only the
-                  * measured operator, +, is taken here. */
-                 (sel->kind == N_BINARY && sel->op == PLANC_OP_PLUS &&
-                  class_of(sel->type) == C_INT)))
-            {
-                diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE,
-                        planc_message_text(PLANC_D_OUT_OF_RANGE));
-            }
-            else if (sel && sel->type && sel->type->kind == TY_INTEGER && sel->type->has_range &&
-                     sel->type->range_known)
-            {
-                /* the highest INCASE value is the largest one the bits of the range's top
-                 * can hold: (0:9) takes 12 (probe NIC03), (0:7) does not take 9 (DCL49) */
-                int bits = 1;
-                while (bits < 8 && (1 << bits) <= sel->type->hi)
-                {
-                    bits++;
-                }
-                limit = (1 << bits) - 1;
-            }
-            while (tk(p)->kind == PLANC_TOK_EOS)
-            {
-                next(p);
-            }
-            while (is_kw(p, PLANC_KW_INCASE))
-            {
-                fe_node *arm = node(p, N_INCASE);
-                const planc_token *in = tk(p);
-                p->failed = 0;
-                if (broken)
-                {
-                    error_syntax(p);
-                    skip_statement(p);
-                    p->failed = 0;
-                    add(p, arm, parse_statements(p));
-                    add(p, n, arm);
-                    continue;
-                }
-                next(p);
-                p->ranges++;
-                do
-                {
-                    add(p, arm, parse_expr(p, 6));
-                } while (accept_punct(p, ','));
-                p->ranges--;
-                if (!p->failed)
-                {
-                    check_incase(p, arm, sc, in);
-                }
-                if (!p->failed && check_members(p, arm, 0, in, all, limit))
-                {
-                    error_text(p, in, PLANC_D_INCASE_INVALID,
-                               planc_message_text(PLANC_D_INCASE_INVALID));
-                    if (p->list_nest > 0)
-                    {
-                        /* In a list inside IF, FOR, DO and the like the CASE is given up at
-                         * once and the first value of the INCASE is left: the list ends there,
-                         * the construct says EXPECTS ... ILLEGAL SYNTAX "" and the body reads the
-                         * value as a statement (probes NIC01, NIC02, NIC05, T0504). */
-                        p->i = (size_t)(in - p->t) + 1;
-                        p->failed = 0;
-                        p->leave_list = 1;
-                        return n;
-                    }
-                    skip_statement(p);
-                    p->failed = 0;
-                    broken = 1;
-                }
-                add(p, arm, parse_statements(p));
-                add(p, n, arm);
-            }
-            if (is_kw(p, PLANC_KW_ELSE))
-            {
-                if (broken)
-                {
-                    p->failed = 0;
-                    error_syntax(p);
-                    p->failed = 0;
-                }
-                next(p);
-                has_else = 1;
-                add(p, n, parse_statements(p));
-            }
-            if (!broken && !has_else && (is_kw(p, PLANC_KW_ENDCASE) || p->go_lost) && sel &&
-                (!p->failed || p->go_lost) && p->res->opt.target_machine == 100)
-            {
-                /* PLANC-100 F: an ERROR for every value of the selector without an INCASE, at
-                 * the ENDCASE (probes FDCL51 and the others of the CASE group in
-                 * tests/oracle100-fe; BE09 gives it twice). The values counted are 0 to 255
-                 * at most. */
-                int lo = 0;
-                int hi = 255;
-                int v;
-                int missing = 0;
-                int ignore_incase = 0;
-                if (sc == C_ENUM)
-                {
-                    const fe_sym *f;
-                    hi = -1;
-                    for (f = sel->type->fields; f; f = f->next)
-                    {
-                        hi++;
-                    }
-                }
-                else if (sc == C_BOOL || sc == C_PTR)
-                {
-                    ignore_incase = 1; /* all 256 are missing (probe FTYP11) */
-                }
-                else if (!small_range_fails(sel->type) && sel->type &&
-                         sel->type->kind == TY_INTEGER && sel->type->has_range &&
-                         sel->type->range_known)
-                {
-                    /* a small range (the one that gets no OUT OF RANGE): the values the bits of
-                     * its highest value can hold - (1:5) gives 0 to 7 (probe FDCL48); any other
-                     * integer selector (the one that gets OUT OF RANGE) counts 0 to 255 */
-                    int bits = 1;
-                    while (bits < 8 && (1 << bits) <= sel->type->hi)
-                    {
-                        bits++;
-                    }
-                    hi = (1 << bits) - 1;
-                }
-                for (v = lo; v <= hi; v++)
-                {
-                    if (ignore_incase || !(all[v >> 3] & (1u << (v & 7))))
-                    {
-                        missing++;
-                    }
-                }
-                if (p->go_lost)
-                {
-                    p->go_extra = missing; /* given between the EXPECTS and the GO again */
-                }
-                else
-                {
-                    while (missing-- > 0)
-                    {
-                        error_text_at_force(
-                            p, tk(p), PLANC_D_REQUIRE_ELSE,
-                            "REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS");
-                    }
-                }
-            }
-            else if (!broken && !has_else && is_kw(p, PLANC_KW_ENDCASE) &&
-                     (sc == C_BOOL || sc == C_PTR || (sc == C_ENUM && !covers(sel->type, all))))
-            {
-                /* no ELSE, and not every value of the selector has its INCASE (probes
-                 * TYP11, TYP16, TYP18; an integer selector gets no such warning) */
-                diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_REQUIRE_ELSE,
-                        planc_message_text(PLANC_D_REQUIRE_ELSE));
-            }
-            if (broken && is_kw(p, PLANC_KW_ENDCASE))
-            {
-                p->failed = 0;
-                error_syntax(p);
-                p->failed = 0;
-                next(p);
-            }
-            else if (go_lost_end(p, "ENDCASE"))
-            {
-                return n;
-            }
-            else
-            {
-                expect_end(p, PLANC_KW_ENDCASE, "ENDCASE");
-            }
-            return n;
+    memset(all, 0, sizeof all);
+    n = node(p, N_CASE);
+    next(p);
+    sel = parse_expr(p, 1);
+    add(p, n, sel);
+    sc = sel ? class_of(sel->type) : C_UNKNOWN;
+    case_selector_checks(p, at, sel, sc, &limit);
+    while (tk(p)->kind == PLANC_TOK_EOS)
+    {
+        next(p);
+    }
+    if (parse_case_arms(p, n, sc, all, limit, &broken))
+    {
+        return n;
+    }
+    if (is_kw(p, PLANC_KW_ELSE))
+    {
+        if (broken)
+        {
+            p->failed = 0;
+            error_syntax(p);
+            p->failed = 0;
         }
-        case PLANC_KW_FOR: /* S-023..S-035: FOR x IN [REVERSE] list DO */
-            n = node(p, N_FOR);
-            next(p);
-            add(p, n, parse_expr(p, 12));
-            in_tok = tk(p);
-            if (tk(p)->kind == PLANC_TOK_IDENT && strcmp(tk(p)->text, "IN") == 0)
-            {
-                next(p);
-            }
-            else
-            {
-                error_expects(p, "IN");
-            }
-            if (accept_kw(p, PLANC_KW_REVERSE))
-            {
-                n->flags |= NF_REVERSE;
-            }
-            p->ranges++;
-            do
-            {
-                add(p, n, parse_expr(p, 6));
-            } while (accept_punct(p, ','));
-            p->ranges--;
-            if ((n->flags & NF_REVERSE) && n->nkids == 2 && n->kids[1] && n->kids[1]->type &&
-                n->kids[1]->type->kind == TY_SET && !p->failed)
-            {
-                /* FOR over the members of a set IN REVERSE: the warning NOT IMPLEMENTED at
+        next(p);
+        has_else = 1;
+        add(p, n, parse_statements(p));
+    }
+    if (!broken && !has_else && (is_kw(p, PLANC_KW_ENDCASE) || p->go_lost) && sel &&
+        (!p->failed || p->go_lost) && p->res->opt.target_machine == 100)
+    {
+        require_else_100(p, sel, sc, all);
+    }
+    else if (!broken && !has_else && is_kw(p, PLANC_KW_ENDCASE) &&
+             (sc == C_BOOL || sc == C_PTR || (sc == C_ENUM && !covers(sel->type, all))))
+    {
+        /* no ELSE, and not every value of the selector has its INCASE (probes
+                 * TYP11, TYP16, TYP18; an integer selector gets no such warning) */
+        diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_REQUIRE_ELSE,
+                planc_message_text(PLANC_D_REQUIRE_ELSE));
+    }
+    if (broken && is_kw(p, PLANC_KW_ENDCASE))
+    {
+        p->failed = 0;
+        error_syntax(p);
+        p->failed = 0;
+        next(p);
+    }
+    else if (go_lost_end(p, "ENDCASE"))
+    {
+        return n;
+    }
+    else
+    {
+        expect_end(p, PLANC_KW_ENDCASE, "ENDCASE");
+    }
+    return n;
+}
+
+static fe_node *parse_if_statement(parser *p)
+{
+    fe_node *n;
+    n = node(p, N_IF);
+    next(p);
+    add(p, n, parse_expr(p, 1));
+    check_condition(p, n->kids[n->nkids - 1]);
+    condition_catches(p);
+    p->failed = 0; /* the IF wants THEN after a condition in error too (T0503 line 9) */
+    expect_kw(p, PLANC_KW_THEN);
+    add(p, n, parse_statements(p));
+    while (is_kw(p, PLANC_KW_ELSIF))
+    {
+        next(p);
+        p->failed = 0;
+        add(p, n, parse_expr(p, 1));
+        check_condition(p, n->kids[n->nkids - 1]);
+        condition_catches(p);
+        expect_kw(p, PLANC_KW_THEN);
+
+        add(p, n, parse_statements(p));
+    }
+    if (accept_kw(p, PLANC_KW_ELSE))
+    {
+        add(p, n, parse_statements(p));
+    }
+    /* The real IF expects ENDIF (0800972B): any other symbol is EXPECTS "ENDIF"
+             * ILLEGAL SYNTAX "<it>", the symbol stays, and the IF is done (probe LEX72:
+             * a THEN list that ended on a malformed token leaves the end of statement).
+             * MISSING KEYWORD is the statement list's message when it meets ENDROUTINE
+             * inside a construct (080049B5; probes LEX31, TYP13-TYP15); missing_end. */
+    if (go_lost_end(p, "ENDIF"))
+    {
+        return n;
+    }
+    if (!accept_kw(p, PLANC_KW_ENDIF))
+    {
+        if (is_kw(p, PLANC_KW_ENDROUTINE) || tk(p)->kind == PLANC_TOK_EOF)
+        {
+            missing_end(p);
+        }
+        else
+        {
+            p->failed = 0;
+            error_expects(p, "ENDIF");
+        }
+    }
+    return n;
+}
+
+static fe_node *parse_for_statement(parser *p, const planc_token *t)
+{
+    fe_node *n;
+    const planc_token *in_tok;
+    n = node(p, N_FOR);
+    next(p);
+    add(p, n, parse_expr(p, 12));
+    in_tok = tk(p);
+    if (tk(p)->kind == PLANC_TOK_IDENT && strcmp(tk(p)->text, "IN") == 0)
+    {
+        next(p);
+    }
+    else
+    {
+        error_expects(p, "IN");
+    }
+    if (accept_kw(p, PLANC_KW_REVERSE))
+    {
+        n->flags |= NF_REVERSE;
+    }
+    p->ranges++;
+    do
+    {
+        add(p, n, parse_expr(p, 6));
+    } while (accept_punct(p, ','));
+    p->ranges--;
+    if ((n->flags & NF_REVERSE) && n->nkids == 2 && n->kids[1] && n->kids[1]->type &&
+        n->kids[1]->type->kind == TY_SET && !p->failed)
+    {
+        /* FOR over the members of a set IN REVERSE: the warning NOT IMPLEMENTED at
                  * the FOR, and the real compiler writes the loop forward (probe
                  * tests/oracle/be FS02 lines 15 and 23; the lowering ignores REVERSE there) */
-                diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_NOT_IMPLEMENTED,
-                        planc_message_text(PLANC_D_NOT_IMPLEMENTED));
-            }
-            if (!p->failed && check_for(p, n, in_tok))
-            {
-                /* after the error the rest of the line is not read: the ENDFOR on it
+        diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_NOT_IMPLEMENTED,
+                planc_message_text(PLANC_D_NOT_IMPLEMENTED));
+    }
+    if (!p->failed && check_for(p, n, in_tok))
+    {
+        /* after the error the rest of the line is not read: the ENDFOR on it
                  * is lost, and the FOR is closed by whatever closes it later (probes
                  * TYP13-TYP15: MISSING KEYWORD at the ENDROUTINE) */
-                skip_statement(p);
-                p->failed = 0;
-            }
-            else
-            {
-                expect_kw(p, PLANC_KW_DO);
-            }
-            p->loops++; /* the body and the EXIT groups */
-            add(p, n, parse_statements(p));
-            for (;;)
-            { /* either order: D-60 */
-                uint32_t which = accept_kw(p, PLANC_KW_EXITFOR)     ? NF_EXITFOR
-                                 : accept_kw(p, PLANC_KW_EXITWHILE) ? NF_EXITWHILE
-                                                                    : 0;
-                fe_node *group;
-                if (!which)
-                {
-                    break;
-                }
-                group = parse_statements(p);
-                group->flags |= which;
-                add(p, n, group);
-            }
-            p->loops--;
-            if (go_lost_end(p, "ENDFOR"))
-            {
-                return n;
-            }
-            expect_end(p, PLANC_KW_ENDFOR, "ENDFOR");
-            return n;
-        case PLANC_KW_DO: /* S-021 */
-            n = node(p, N_DO);
-            next(p);
-            p->loops++; /* the body and the EXITWHILE group (GEN17) */
-            add(p, n, parse_statements(p));
-            if (accept_kw(p, PLANC_KW_EXITWHILE))
-            {
-                add(p, n, parse_statements(p));
-            }
-            p->loops--;
-            if (go_lost_end(p, "ENDDO"))
-            {
-                return n;
-            }
-            expect_end(p, PLANC_KW_ENDDO, "ENDDO");
-            return n;
-        case PLANC_KW_WHILE: /* S-036 */
-            if (!p->loops)
-            {
-                /* WHILE in no DO and no FOR body: MISPLACED STATEMENT "WHILE", and the
+        skip_statement(p);
+        p->failed = 0;
+    }
+    else
+    {
+        expect_kw(p, PLANC_KW_DO);
+    }
+    p->loops++; /* the body and the EXIT groups */
+    add(p, n, parse_statements(p));
+    for (;;)
+    { /* either order: D-60 */
+        uint32_t which = accept_kw(p, PLANC_KW_EXITFOR)     ? NF_EXITFOR
+                         : accept_kw(p, PLANC_KW_EXITWHILE) ? NF_EXITWHILE
+                                                            : 0;
+        fe_node *group;
+        if (!which)
+        {
+            break;
+        }
+        group = parse_statements(p);
+        group->flags |= which;
+        add(p, n, group);
+    }
+    p->loops--;
+    if (go_lost_end(p, "ENDFOR"))
+    {
+        return n;
+    }
+    expect_end(p, PLANC_KW_ENDFOR, "ENDFOR");
+    return n;
+}
+
+static fe_node *parse_do_statement(parser *p)
+{
+    fe_node *n;
+    n = node(p, N_DO);
+    next(p);
+    p->loops++; /* the body and the EXITWHILE group (GEN17) */
+    add(p, n, parse_statements(p));
+    if (accept_kw(p, PLANC_KW_EXITWHILE))
+    {
+        add(p, n, parse_statements(p));
+    }
+    p->loops--;
+    if (go_lost_end(p, "ENDDO"))
+    {
+        return n;
+    }
+    expect_end(p, PLANC_KW_ENDDO, "ENDDO");
+    return n;
+}
+
+static fe_node *parse_while_statement(parser *p, const planc_token *t)
+{
+    fe_node *n;
+    if (!p->loops)
+    {
+        /* WHILE in no DO and no FOR body: MISPLACED STATEMENT "WHILE", and the
                  * rest of the line goes (probe tests/oracle/dcl MS03 on PLANC-500 G,
                  * "WHILE a < 3 DO" as the head of a loop; BUGS.md B8 row 14). Until
                  * 2026-10-14 ours took it and the lowering refused it by name. */
-                error_named(p, t, PLANC_D_MISPLACED);
-                skip_statement(p);
-                p->failed = 0;
-                return NULL;
-            }
-            n = node(p, N_WHILE);
-            next(p);
-            add(p, n, parse_expr(p, 1));
-            if (n->nkids)
-            {
-                check_condition(p, n->kids[0]);
-            }
-            return n;
-        case PLANC_KW_ON: /* S-043: ON cond {, cond} DO .. ENDON */
-            /* Every condition word is taken here without a message; which of them a
+        error_named(p, t, PLANC_D_MISPLACED);
+        skip_statement(p);
+        p->failed = 0;
+        return NULL;
+    }
+    n = node(p, N_WHILE);
+    next(p);
+    add(p, n, parse_expr(p, 1));
+    if (n->nkids)
+    {
+        check_condition(p, n->kids[0]);
+    }
+    return n;
+}
+
+static fe_node *parse_on_statement(parser *p)
+{
+    fe_node *n;
+    /* Every condition word is taken here without a message; which of them a
              * handler can be made for is decided in the lowering. Facts that must not be
              * "repaired" there or here (docs/measurements/nd500-traps-2026-10-11.md):
              * a PLANC-500 program linked the usual way has no trap enabled, so the body
@@ -5362,96 +5478,106 @@ static fe_node *parse_statement(parser *p)
              * POINTERERROR, STACKERROR (docs/measurements/backend-2026-10-11.md 5).
              * What the real compiler says about a word that is none of the six
              * (NF_ON_OTHER) is not measured. */
-            n = node(p, N_ON);
-            next(p);
-            while (tk(p)->kind == PLANC_TOK_KEYWORD && !is_kw(p, PLANC_KW_DO))
-            {
-                switch ((planc_keyword)tk(p)->sub)
-                {
-                case PLANC_KW_ROUTINEERROR:
-                    n->flags |= NF_ON_ROUTINEERROR;
-                    break;
-                case PLANC_KW_ASSERTFALSE:
-                    n->flags |= NF_ON_ASSERTFALSE;
-                    break;
-                case PLANC_KW_OVERFLOW:
-                    n->flags |= NF_ON_OVERFLOW;
-                    break;
-                case PLANC_KW_RANGEERROR:
-                    n->flags |= NF_ON_RANGEERROR;
-                    break;
-                case PLANC_KW_POINTERERROR:
-                    n->flags |= NF_ON_POINTERERROR;
-                    break;
-                case PLANC_KW_STACKERROR:
-                    n->flags |= NF_ON_STACKERROR;
-                    break;
-                default:
-                    n->flags |= NF_ON_OTHER;
-                    break;
-                }
-                n->ivalue++;
-                next(p);
-                accept_punct(p, ',');
-            }
-            expect_kw(p, PLANC_KW_DO);
-            add(p, n, parse_statements(p));
-            if (go_lost_end(p, "ENDON"))
-            {
-                return n;
-            }
-            expect_end(p, PLANC_KW_ENDON, "ENDON");
-            return n;
-        case PLANC_KW_GO: /* S-007 */
-            /* The label must have been declared with LABEL before: "GO lab" without it
-             * is ILLEGAL SYNTAX "LAB" and ILLEGAL DATA TYPE "GO", and every statement
-             * list around the GO reads it again (go_pair; probes GOP01-GOP10, DCL16). */
-            n = node(p, N_GO);
-            next(p);
-            if (tk(p)->kind == PLANC_TOK_IDENT && lookup(p, tk(p)->text) &&
-                lookup(p, tk(p)->text)->kind == SY_LABEL)
-            {
-                n->sym = lookup(p, tk(p)->text);
-                next(p);
-            }
-            else if (tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text))
-            {
-                p->go_lost = t;
-                p->go_label = tk(p);
-                go_pair(p);
-                p->failed = 1;
-            }
-            else
-            {
-                error_syntax(p);
-            }
-            return n;
-        case PLANC_KW_ASSERT: /* S-041 */
-            n = node(p, N_ASSERT);
-            next(p);
-            add(p, n, parse_expr(p, 1));
-            if (n->nkids)
-            {
-                check_condition(p, n->kids[0]);
-            }
-            return n;
-        case PLANC_KW_RETURN: /* S-055: RETURN with no value */
-            n = node(p, N_RETURN);
-            /* in a routine with an out-value: probe TYP09, routine q6 */
-            if (class_of(p->out_type) != C_UNKNOWN && class_of(p->out_type) != C_VOID)
-            {
-                error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
-            }
-            next(p);
-            return n;
+    n = node(p, N_ON);
+    next(p);
+    while (tk(p)->kind == PLANC_TOK_KEYWORD && !is_kw(p, PLANC_KW_DO))
+    {
+        switch ((planc_keyword)tk(p)->sub)
+        {
+        case PLANC_KW_ROUTINEERROR:
+            n->flags |= NF_ON_ROUTINEERROR;
+            break;
+        case PLANC_KW_ASSERTFALSE:
+            n->flags |= NF_ON_ASSERTFALSE;
+            break;
+        case PLANC_KW_OVERFLOW:
+            n->flags |= NF_ON_OVERFLOW;
+            break;
+        case PLANC_KW_RANGEERROR:
+            n->flags |= NF_ON_RANGEERROR;
+            break;
+        case PLANC_KW_POINTERERROR:
+            n->flags |= NF_ON_POINTERERROR;
+            break;
+        case PLANC_KW_STACKERROR:
+            n->flags |= NF_ON_STACKERROR;
+            break;
         default:
+            n->flags |= NF_ON_OTHER;
             break;
         }
+        n->ivalue++;
+        next(p);
+        accept_punct(p, ',');
     }
-    /* label : statement (S-005). The label must have been declared (probe DCL16). A
-     * label may stand on an empty statement, "next : ;", also as the last statement of
-     * a FOR body (program ch11/T1108, docs/tutorial/new-findings.md B.12): the statement
-     * ends are skipped and, if the block ends there, the label has no statement. */
+    expect_kw(p, PLANC_KW_DO);
+    add(p, n, parse_statements(p));
+    if (go_lost_end(p, "ENDON"))
+    {
+        return n;
+    }
+    expect_end(p, PLANC_KW_ENDON, "ENDON");
+    return n;
+}
+
+static fe_node *parse_go_statement(parser *p, const planc_token *t)
+{
+    fe_node *n;
+    /* The label must have been declared with LABEL before: "GO lab" without it
+             * is ILLEGAL SYNTAX "LAB" and ILLEGAL DATA TYPE "GO", and every statement
+             * list around the GO reads it again (go_pair; probes GOP01-GOP10, DCL16). */
+    n = node(p, N_GO);
+    next(p);
+    if (tk(p)->kind == PLANC_TOK_IDENT && lookup(p, tk(p)->text) &&
+        lookup(p, tk(p)->text)->kind == SY_LABEL)
+    {
+        n->sym = lookup(p, tk(p)->text);
+        next(p);
+    }
+    else if (tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text))
+    {
+        p->go_lost = t;
+        p->go_label = tk(p);
+        go_pair(p);
+        p->failed = 1;
+    }
+    else
+    {
+        error_syntax(p);
+    }
+    return n;
+}
+
+static fe_node *parse_assert_statement(parser *p)
+{
+    fe_node *n;
+    n = node(p, N_ASSERT);
+    next(p);
+    add(p, n, parse_expr(p, 1));
+    if (n->nkids)
+    {
+        check_condition(p, n->kids[0]);
+    }
+    return n;
+}
+
+static fe_node *parse_return_statement(parser *p, const planc_token *t)
+{
+    fe_node *n;
+    n = node(p, N_RETURN);
+    /* in a routine with an out-value: probe TYP09, routine q6 */
+    if (class_of(p->out_type) != C_UNKNOWN && class_of(p->out_type) != C_VOID)
+    {
+        error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
+    }
+    next(p);
+    return n;
+}
+
+/* label : statement. Returns NULL when t does not start a labelled statement. */
+static fe_node *parse_label_statement(parser *p, const planc_token *t)
+{
+    fe_node *n;
     if (t->kind == PLANC_TOK_IDENT && peek1(p)->kind == PLANC_TOK_OP &&
         peek1(p)->sub == PLANC_OP_COLON)
     {
@@ -5473,18 +5599,13 @@ static fe_node *parse_statement(parser *p)
             return n;
         }
     }
-    /* an unknown name followed by ':' is neither a label nor a declaration: the real
-     * compiler names it in ILLEGAL SYNTAX (probe DCL16). That is the rule AFTER the
-     * first statement of a routine. In the declaration part the real compiler reads
-     * "unknown : ..." as a declaration with an unknown type and says NOT PREVIOUSLY
-     * DECLARED (probe DCL24); that half is understood and not built - ours gives
-     * ILLEGAL SYNTAX in both places (BUGS.md B2; DCL24 is in tests/oracle/TEXT-OPEN). */
-    if (t->kind == PLANC_TOK_IDENT && peek1(p)->kind == PLANC_TOK_OP &&
-        peek1(p)->sub == PLANC_OP_COLON && !lookup(p, t->text))
-    {
-        error_syntax(p);
-        return NULL;
-    }
+    return NULL;
+}
+
+/* A statement that is an expression, a store, a call, or a value with RETURN or ERRETURN. */
+static fe_node *parse_expression_statement(parser *p)
+{
+    fe_node *n;
     n = node(p, N_EXPR);
     add(p, n, parse_expr(p, 1));
     if (!p->failed && n->nkids && is_punct(p, ','))
@@ -5557,6 +5678,74 @@ static fe_node *parse_statement(parser *p)
         }
     }
     return n;
+}
+
+static fe_node *parse_statement(parser *p)
+{
+    const planc_token *t = tk(p);
+    fe_node *n;
+
+    if (t->kind == PLANC_TOK_DIRECTIVE && t->sub == PLANC_CMD_ASM)
+    {
+        return parse_asm(p);
+    }
+
+    if (is_word(p, "USING"))
+    {
+        return parse_using(p);
+    }
+    if (is_word(p, "ENDUSING"))
+    {
+        /* an ENDUSING that ends no USING: a warning, and nothing else (probe USE04) */
+        diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_USING_NESTING,
+                planc_message_text(PLANC_D_USING_NESTING));
+        next(p);
+        return NULL;
+    }
+    if (t->kind == PLANC_TOK_KEYWORD)
+    {
+        switch ((planc_keyword)t->sub)
+        {
+        case PLANC_KW_IF: /* S-010: IF e THEN .. {ELSIF e THEN ..} [ELSE ..] ENDIF */
+            return parse_if_statement(p);
+        case PLANC_KW_CASE: /* S-014..S-020 */
+            return parse_case_statement(p, t);
+        case PLANC_KW_FOR: /* S-023..S-035: FOR x IN [REVERSE] list DO */
+            return parse_for_statement(p, t);
+        case PLANC_KW_DO: /* S-021 */
+            return parse_do_statement(p);
+        case PLANC_KW_WHILE: /* S-036 */
+            return parse_while_statement(p, t);
+        case PLANC_KW_ON: /* S-043: ON cond {, cond} DO .. ENDON */
+            return parse_on_statement(p);
+        case PLANC_KW_GO: /* S-007 */
+            return parse_go_statement(p, t);
+        case PLANC_KW_ASSERT: /* S-041 */
+            return parse_assert_statement(p);
+        case PLANC_KW_RETURN: /* S-055: RETURN with no value */
+            return parse_return_statement(p, t);
+        default:
+            break;
+        }
+    }
+    n = parse_label_statement(p, t);
+    if (n)
+    {
+        return n;
+    }
+    /* an unknown name followed by ':' is neither a label nor a declaration: the real
+     * compiler names it in ILLEGAL SYNTAX (probe DCL16). That is the rule AFTER the
+     * first statement of a routine. In the declaration part the real compiler reads
+     * "unknown : ..." as a declaration with an unknown type and says NOT PREVIOUSLY
+     * DECLARED (probe DCL24); that half is understood and not built - ours gives
+     * ILLEGAL SYNTAX in both places (BUGS.md B2; DCL24 is in tests/oracle/TEXT-OPEN). */
+    if (t->kind == PLANC_TOK_IDENT && peek1(p)->kind == PLANC_TOK_OP &&
+        peek1(p)->sub == PLANC_OP_COLON && !lookup(p, t->text))
+    {
+        error_syntax(p);
+        return NULL;
+    }
+    return parse_expression_statement(p);
 }
 
 /* Local declarations come first; after the first executable statement a type word is no
@@ -6483,125 +6672,90 @@ static void after_put_back(parser *p)
     skip_statement(p);
 }
 
-/* What may stand at the outer level of a module, and at file level before any module
- * (M-004, M-007, M-032). */
-static void parse_module_items(parser *p, fe_node *parent, int in_module)
+/* What parse_module_items does after one item: go on to the common end of the item, take the
+ * next item, stop the module, or (inside the helpers) no branch was meant. */
+enum
 {
-    for (;;)
+    MI_TAIL = 0,
+    MI_NEXT = 1,
+    MI_STOP = 2,
+    MI_NONE = 3
+};
+
+/* The start of an item: the end of the file, a malformed token, ENDROUTINE and ENDMODULE, and the
+ * statements of a routine an error left. */
+static int module_item_head(parser *p, const planc_token *t, int in_module, size_t first_sym)
+{
+    if (t->kind == PLANC_TOK_EOF)
     {
-        const planc_token *t;
-        size_t first_sym;
-        separators(p);
-        p->failed = 0;
-        t = tk(p);
-        p->stmt = t; /* for the tools: sym_record */
-        first_sym = p->res->nsymrecs;
-        if (t->kind == PLANC_TOK_EOF)
-        {
-            shadow_end(p);
-            return;
-        }
-        if (t->kind != PLANC_TOK_ERROR)
-        {
-            shadow_begin(p, t, -1, 0);
-        }
-        if (t->kind == PLANC_TOK_ERROR)
-        {
-            /* a malformed token where a statement starts: the module's catcher
+        shadow_end(p);
+        return MI_STOP;
+    }
+    if (t->kind != PLANC_TOK_ERROR)
+    {
+        shadow_begin(p, t, -1, 0);
+    }
+    if (t->kind == PLANC_TOK_ERROR)
+    {
+        /* a malformed token where a statement starts: the module's catcher
              * (recovery-2026-10-15.md) */
+        next(p);
+        module_catches(p);
+        return MI_NEXT;
+    }
+    if (routine_left(p) && is_kw(p, PLANC_KW_ENDROUTINE))
+    {
+        /* the ENDROUTINE of the routine an error left: it closes it (parse state 4
+             * to 2, 08004E40) */
+        next(p);
+        return MI_NEXT;
+    }
+    if (is_kw(p, PLANC_KW_ENDMODULE))
+    {
+        if (in_module && !routine_left(p))
+        {
+            return MI_STOP;
+        }
+        /* in parse state 4 (a routine left by an error is still open) ENDMODULE is
+             * misplaced, and the catcher skips (probe LEX67) */
+        error_named(p, t, PLANC_D_MISPLACED);
+        if (routine_left(p))
+        {
             next(p);
             module_catches(p);
-            continue;
         }
-        if (routine_left(p) && is_kw(p, PLANC_KW_ENDROUTINE))
+        else
         {
-            /* the ENDROUTINE of the routine an error left: it closes it (parse state 4
-             * to 2, 08004E40) */
-            next(p);
-            continue;
+            skip_statement(p);
         }
-        if (is_kw(p, PLANC_KW_ENDMODULE))
-        {
-            if (in_module && !routine_left(p))
-            {
-                return;
-            }
-            /* in parse state 4 (a routine left by an error is still open) ENDMODULE is
-             * misplaced, and the catcher skips (probe LEX67) */
-            error_named(p, t, PLANC_D_MISPLACED);
-            if (routine_left(p))
-            {
-                next(p);
-                module_catches(p);
-            }
-            else
-            {
-                skip_statement(p);
-            }
-            continue;
-        }
-        if (routine_left(p) && !starts_declaration(p))
-        {
-            /* parse state 4: the statements of the routine an error left are still read
+        return MI_NEXT;
+    }
+    if (routine_left(p) && !starts_declaration(p))
+    {
+        /* parse state 4: the statements of the routine an error left are still read
              * as statements, with their messages (probes LEX60, LEX61: "2 =: a" after the
              * chain gets no message). Not measured: whether they see the routine's own
              * names (here the routine's scope is closed already). */
-            fe_node *lost = node(p, N_BLOCK);
-            add(p, lost, parse_statement(p));
-            sym_close_statement(p, first_sym);
-            if (tk(p)->kind == PLANC_TOK_ERROR)
-            {
-                next(p);
-                module_catches(p);
-            }
-            else if (p->failed)
-            {
-                skip_statement(p);
-            }
-            continue;
-        }
-        if (is_kw(p, PLANC_KW_MODULE))
+        fe_node *lost = node(p, N_BLOCK);
+        add(p, lost, parse_statement(p));
+        sym_close_statement(p, first_sym);
+        if (tk(p)->kind == PLANC_TOK_ERROR)
         {
-            /* The order check refuses the word (parse state 2 after an unknown-name
-             * declaration, CMD08) and says MISPLACED STATEMENT, and the module handler
-             * (08005169) runs all the same: the instruction trace of CMD08 goes from the
-             * message (08004FAF) through 0800468C and 080047CE to 08005169 and reads the
-             * module's name and body with no further message. */
-            if (p->shadow_refused)
-            {
-                error_named(p, t, PLANC_D_MISPLACED);
-                p->failed = 0;
-            }
-            parse_module(p, parent);
+            next(p);
+            module_catches(p);
         }
-        else if (is_kw(p, PLANC_KW_TYPE))
+        else if (p->failed)
         {
-            parse_typedef(p, parent);
+            skip_statement(p);
         }
-        else if (is_kw(p, PLANC_KW_CONSTANT))
-        {
-            parse_constant(p, parent);
-        }
-        else if (!in_module && p->shadow_refused)
-        {
-            error_named(p, t, PLANC_D_MISPLACED);
-            if (p->dropped_line)
-            {
-                after_put_back(p);
-            }
-            else if (!misplaced_value(p))
-            {
-                /* before the module the refused statement is read as an expression too:
-                 * the warning, and what stands behind it is the next statement (probes
-                 * CSX01, CSX04, CSX05, CSX10; plain "7" and "7 7", probes CSX11, CSX12;
-                 * docs/measurements/csx-constant-name-2026-10-19.md) */
-                skip_statement(p);
-            }
-            continue;
-        }
-        else if ((is_kw(p, PLANC_KW_IMPORT) || is_kw(p, PLANC_KW_EXPORT)) && p->shadow_refused)
-        {
-            /* WHERE IMPORT AND EXPORT MAY STAND (BUGS.md A6, closed 2026-10-12;
+        return MI_NEXT;
+    }
+    return MI_TAIL;
+}
+
+static void misplaced_import_export(parser *p, const planc_token *t)
+{
+    /* WHERE IMPORT AND EXPORT MAY STAND (BUGS.md A6, closed 2026-10-12;
              * docs/measurements/frontend-2026-10-12.md section 2): only before the
              * first data-element, routine or main program of the module. After one of
              * those the statement is MISPLACED STATEMENT "IMPORT" / "EXPORT" (probes
@@ -6613,40 +6767,32 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
              * message for the name (IMP08, BUGS.md B2).
              * Not measured: whether a predeclaration ("name ?") counts as the first
              * data declaration - here it does - and PLANC-100. */
-            error_named(p, t, PLANC_D_MISPLACED);
-            if (is_kw(p, PLANC_KW_EXPORT) && peek1(p)->kind == PLANC_TOK_IDENT)
-            {
-                /* ... and behind a misplaced EXPORT the name that follows is ILLEGAL
+    error_named(p, t, PLANC_D_MISPLACED);
+    if (is_kw(p, PLANC_KW_EXPORT) && peek1(p)->kind == PLANC_TOK_IDENT)
+    {
+        /* ... and behind a misplaced EXPORT the name that follows is ILLEGAL
                  * SYNTAX "name", on the same line (probes IMP08 "EXPORT n", MS13 "EXPORT
                  * a"; BUGS.md B2 and B8 row 2). A misplaced IMPORT has no second message
                  * (IMP01, IMP03, IMP07). */
-                next(p);
-                p->failed = 0;
-                error_syntax(p);
-            }
-            skip_statement(p);
-            continue;
-        }
-        else if (is_kw(p, PLANC_KW_IMPORT))
-        {
-            parse_import(p, parent);
-        }
-        else if (is_kw(p, PLANC_KW_EXPORT))
-        {
-            parse_export(p, parent);
-        }
-        else if (is_kw(p, PLANC_KW_PROGRAM))
-        { /* PROGRAM : name ... ENDROUTINE (M-009) */
-            /* A main program without INISTACK: parse_statements gives the real
+        next(p);
+        p->failed = 0;
+        error_syntax(p);
+    }
+    skip_statement(p);
+}
+
+static int parse_program_item(parser *p, fe_node *parent)
+{
+    /* A main program without INISTACK: parse_statements gives the real
              * compiler's INISTACK INVOCATION MISSING. */
-            fe_type *rt = new_type(p, TY_ROUTINE);
-            p->sc->data_seen = 1;
-            rt->in = rt->out = &p->ty_void;
-            rt->mods = MOD_MAIN;
-            next(p);
-            if (!is_op(p, PLANC_OP_COLON) && (tk(p)->kind == PLANC_TOK_KEYWORD || is_punct(p, '(')))
-            {
-                /*
+    fe_type *rt = new_type(p, TY_ROUTINE);
+    p->sc->data_seen = 1;
+    rt->in = rt->out = &p->ty_void;
+    rt->mods = MOD_MAIN;
+    next(p);
+    if (!is_op(p, PLANC_OP_COLON) && (tk(p)->kind == PLANC_TOK_KEYWORD || is_punct(p, '(')))
+    {
+        /*
                  * A TYPE OR A PARAMETER LIST BETWEEN PROGRAM AND THE COLON
                  *
                  * Rule: EXPECTS ":" ILLEGAL SYNTAX "<word>", then the word where the colon
@@ -6660,49 +6806,149 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
                  *   (INTEGER), MPG04 and MPG05 "PROGRAM VOID, VOID ..." (VOID); BUGS.md B2.
                  *   Not measured: a plain name there ("PROGRAM main").
                  */
-                const planc_token *w = tk(p);
-                char buf[200];
-                error_expects(p, ":");
-                snprintf(buf, sizeof buf, "%s \"%s\"",
-                         planc_message_head_str(PLANC_D_ALREADY_DECLARED),
-                         is_punct(p, '(') ? "PROGRAM" : tok_name(w));
-                p->failed = 0;
-                error_text(p, w, PLANC_D_ALREADY_DECLARED, buf);
-                skip_statement(p);
-                continue;
-            }
-            expect_op(p, PLANC_OP_COLON);
-            if (!p->failed)
-            {
-                parse_routine(p, parent, rt, 0);
-            }
-        }
-        else if (is_kw(p, PLANC_KW_LABEL))
-        { /* probe DCL24 */
-            error_named(p, t, PLANC_D_MISPLACED);
-            skip_statement(p);
-            continue;
-        }
-        else if (t->kind == PLANC_TOK_OP && t->sub == PLANC_OP_EQ)
+        const planc_token *w = tk(p);
+        char buf[200];
+        error_expects(p, ":");
+        snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ALREADY_DECLARED),
+                 is_punct(p, '(') ? "PROGRAM" : tok_name(w));
+        p->failed = 0;
+        error_text(p, w, PLANC_D_ALREADY_DECLARED, buf);
+        skip_statement(p);
+        return MI_NEXT;
+    }
+    expect_op(p, PLANC_OP_COLON);
+    if (!p->failed)
+    {
+        parse_routine(p, parent, rt, 0);
+    }
+    return MI_TAIL;
+}
+
+static int module_item_keyword(parser *p, fe_node *parent, const planc_token *t, int in_module)
+{
+    if (is_kw(p, PLANC_KW_MODULE))
+    {
+        /* The order check refuses the word (parse state 2 after an unknown-name
+             * declaration, CMD08) and says MISPLACED STATEMENT, and the module handler
+             * (08005169) runs all the same: the instruction trace of CMD08 goes from the
+             * message (08004FAF) through 0800468C and 080047CE to 08005169 and reads the
+             * module's name and body with no further message. */
+        if (p->shadow_refused)
         {
-            /* "=" where a statement should start: only the "=" is dropped and what
+            error_named(p, t, PLANC_D_MISPLACED);
+            p->failed = 0;
+        }
+        parse_module(p, parent);
+        return MI_TAIL;
+    }
+    if (is_kw(p, PLANC_KW_TYPE))
+    {
+        parse_typedef(p, parent);
+        return MI_TAIL;
+    }
+    if (is_kw(p, PLANC_KW_CONSTANT))
+    {
+        parse_constant(p, parent);
+        return MI_TAIL;
+    }
+    if (!in_module && p->shadow_refused)
+    {
+        error_named(p, t, PLANC_D_MISPLACED);
+        if (p->dropped_line)
+        {
+            after_put_back(p);
+        }
+        else if (!misplaced_value(p))
+        {
+            /* before the module the refused statement is read as an expression too:
+                 * the warning, and what stands behind it is the next statement (probes
+                 * CSX01, CSX04, CSX05, CSX10; plain "7" and "7 7", probes CSX11, CSX12;
+                 * docs/measurements/csx-constant-name-2026-10-19.md) */
+            skip_statement(p);
+        }
+        return MI_NEXT;
+    }
+    if ((is_kw(p, PLANC_KW_IMPORT) || is_kw(p, PLANC_KW_EXPORT)) && p->shadow_refused)
+    {
+        misplaced_import_export(p, t);
+        return MI_NEXT;
+    }
+    if (is_kw(p, PLANC_KW_IMPORT))
+    {
+        parse_import(p, parent);
+        return MI_TAIL;
+    }
+    if (is_kw(p, PLANC_KW_EXPORT))
+    {
+        parse_export(p, parent);
+        return MI_TAIL;
+    }
+    if (is_kw(p, PLANC_KW_PROGRAM))
+    { /* PROGRAM : name ... ENDROUTINE (M-009) */
+        return parse_program_item(p, parent);
+    }
+    if (is_kw(p, PLANC_KW_LABEL))
+    { /* probe DCL24 */
+        error_named(p, t, PLANC_D_MISPLACED);
+        skip_statement(p);
+        return MI_NEXT;
+    }
+    return MI_NONE;
+}
+
+/* The statement was refused at the outer level of a module (MISPLACED STATEMENT). */
+static void misplaced_statement(parser *p, const planc_token *t)
+{
+    error_named(p, t, PLANC_D_MISPLACED);
+    if (p->dropped_line)
+    {
+        after_put_back(p);
+        return;
+    }
+    if (misplaced_value(p))
+    {
+        return; /* the ")" starts the next statement */
+    }
+    /* The real compiler parses the refused statement as an expression statement
+             * all the same (0800D33C). A malformed token in it raises the error there: the
+             * expression's catcher skips from it to an end word or the end of statement and
+             * leaves that, and the statement's catcher (0800D344) ends the statement
+             * (tutorial T0209: "1 =: count_" - the ENDROUTINE on the next line is then
+             * MISPLACED STATEMENT "ENDROUTINE"). */
+    while (!is_eos(p) && tk(p)->kind != PLANC_TOK_ERROR)
+    {
+        next(p);
+    }
+    if (tk(p)->kind == PLANC_TOK_ERROR)
+    {
+        expression_catcher_skip(p);
+        return;
+    }
+    skip_statement(p);
+}
+
+static int module_item_other(parser *p, fe_node *parent, const planc_token *t)
+{
+    if (t->kind == PLANC_TOK_OP && t->sub == PLANC_OP_EQ)
+    {
+        /* "=" where a statement should start: only the "=" is dropped and what
              * follows is read as the next statement. Seen after CONSTANT and TYPE with a
              * name that is taken - "CONSTANT x1 = 3" is the error for the name, then
              * ILLEGAL SYNTAX "=", then MISPLACED STATEMENT "" for the 3 (probes DCL42,
              * DCL62). Other operators in this place are not measured. */
-            error_syntax(p);
-            next(p);
-            continue;
-        }
-        else if (starts_declaration(p))
-        {
-            p->sc->data_seen = 1; /* IMPORT is misplaced from here on */
-            parse_decl_statement(p, parent);
-        }
-        else if (t->kind == PLANC_TOK_IDENT && !lookup(p, t->text) &&
-                 strcmp(t->text, "TYPEOF") != 0)
-        {
-            /*
+        error_syntax(p);
+        next(p);
+        return MI_NEXT;
+    }
+    if (starts_declaration(p))
+    {
+        p->sc->data_seen = 1; /* IMPORT is misplaced from here on */
+        parse_decl_statement(p, parent);
+        return MI_TAIL;
+    }
+    if (t->kind == PLANC_TOK_IDENT && !lookup(p, t->text) && strcmp(t->text, "TYPEOF") != 0)
+    {
+        /*
              * A NAME THAT IS NOT DECLARED, ALONE ON A LINE AT THE OUTER LEVEL OF A MODULE
              *
              * Rule: it is read as the type of a declaration that is not known - NOT
@@ -6717,102 +6963,113 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
              *   line 11, "x RETURN" - EXPECTS ":" ILLEGAL SYNTAX "RETURN". Not measured:
              *   such a name inside a routine, and other tokens behind it.
              */
-            unknown_type_statement(p);
-            continue;
-        }
-        else if (!p->shadow_refused &&
-                 fe_statement_route(p->shadow_kind).route == FE_ROUTE_ILLEGAL_SYNTAX)
-        {
-            /* the order check lets the word through and the statement table sends its kind to
+        unknown_type_statement(p);
+        return MI_NEXT;
+    }
+    if (!p->shadow_refused && fe_statement_route(p->shadow_kind).route == FE_ROUTE_ILLEGAL_SYNTAX)
+    {
+        /* the order check lets the word through and the statement table sends its kind to
              * ILLEGAL SYNTAX (08004848): a ":" that starts a statement (probe MAC01 line 12,
              * ": i,j" left alone by the macro) */
-            error_syntax(p);
-            next(p); /* only the word goes; the module's catcher (state 1 or 2)
+        error_syntax(p);
+        next(p); /* only the word goes; the module's catcher (state 1 or 2)
                                            skips nothing (MAC01: "i,j" is read after the colon) */
-            module_catches(p);
-            continue;
-        }
-        else
+        module_catches(p);
+        return MI_NEXT;
+    }
+    misplaced_statement(p, t);
+    return MI_NEXT;
+}
+
+/* The end of an item that was parsed: the recovery after a routine or a malformed token. */
+static void module_item_tail(parser *p, size_t first_sym)
+{
+    sym_close_statement(p, first_sym);
+    if (p->resume)
+    {
+        if (p->resume == 2 && !is_eos(p))
         {
-            error_named(p, t, PLANC_D_MISPLACED);
-            if (p->dropped_line)
-            {
-                after_put_back(p);
-                continue;
-            }
-            if (misplaced_value(p))
-            {
-                continue; /* the ")" starts the next statement */
-            }
-            /* The real compiler parses the refused statement as an expression statement
-             * all the same (0800D33C). A malformed token in it raises the error there: the
-             * expression's catcher skips from it to an end word or the end of statement and
-             * leaves that, and the statement's catcher (0800D344) ends the statement
-             * (tutorial T0209: "1 =: count_" - the ENDROUTINE on the next line is then
-             * MISPLACED STATEMENT "ENDROUTINE"). */
-            while (!is_eos(p) && tk(p)->kind != PLANC_TOK_ERROR)
-            {
-                next(p);
-            }
-            if (tk(p)->kind == PLANC_TOK_ERROR)
-            {
-                expression_catcher_skip(p);
-                continue;
-            }
-            skip_statement(p);
-            continue;
+            error_syntax(p);
+            p->failed = 0;
         }
-        sym_close_statement(p, first_sym);
-        if (p->resume)
-        {
-            if (p->resume == 2 && !is_eos(p))
-            {
-                error_syntax(p);
-                p->failed = 0;
-            }
-            p->resume = 0;
-            continue;
-        }
-        if (p->escape)
-        {
-            /* a routine was left by the error of a malformed token and its declaration
+        p->resume = 0;
+        return;
+    }
+    if (p->escape)
+    {
+        /* a routine was left by the error of a malformed token and its declaration
              * catcher passed it on: the module is in parse state 3 or 4 until an
              * ENDROUTINE, and its catcher skips */
-            p->escape = 0;
-            module_catches(p);
-            continue;
-        }
-        if (tk(p)->kind == PLANC_TOK_ERROR)
-        {
-            /* the declaration stopped at a malformed token: its catcher (080063DC) skips
+        p->escape = 0;
+        module_catches(p);
+        return;
+    }
+    if (tk(p)->kind == PLANC_TOK_ERROR)
+    {
+        /* the declaration stopped at a malformed token: its catcher (080063DC) skips
              * to the end of statement and passes the error on to the module's */
-            next(p);
-            catcher_skip(p, 0); /* a second one met here: the module's catcher skips on
+        next(p);
+        catcher_skip(p, 0); /* a second one met here: the module's catcher skips on
                                        from behind it */
-            module_catches(p);
-            continue;
-        }
-        if (p->failed)
-        {
-            skip_statement(p);
-            continue;
-        }
-        if (is_punct(p, '('))
-        {
-            /* probe DCL66 line 6, "INTEGER : n(1:3)": the declaration ends at the name
+        module_catches(p);
+        return;
+    }
+    if (p->failed)
+    {
+        skip_statement(p);
+        return;
+    }
+    if (is_punct(p, '('))
+    {
+        /* probe DCL66 line 6, "INTEGER : n(1:3)": the declaration ends at the name
              * (no ARRAY word, so parse_declaration reads no bounds) and "(1:3)" is the
              * next statement, with nothing between them. The loop meets the "(" next
              * and gives MISPLACED STATEMENT "(" and, through misplaced_value, the
              * warning EXPRESSION DOES NOT STORE A VALUE - the real compiler's two
              * messages. Without this line the "(" would be ILLEGAL SYNTAX below. */
-            continue;
-        }
-        if (!is_eos(p))
+        return;
+    }
+    if (!is_eos(p))
+    {
+        error_syntax(p);
+        skip_statement(p);
+        return;
+    }
+}
+
+/* What may stand at the outer level of a module, and at file level before any module
+ * (M-004, M-007, M-032). */
+static void parse_module_items(parser *p, fe_node *parent, int in_module)
+{
+    for (;;)
+    {
+        const planc_token *t;
+        size_t first_sym;
+        int r;
+        separators(p);
+        p->failed = 0;
+        t = tk(p);
+        p->stmt = t; /* for the tools: sym_record */
+        first_sym = p->res->nsymrecs;
+        r = module_item_head(p, t, in_module, first_sym);
+        if (r == MI_STOP)
         {
-            error_syntax(p);
-            skip_statement(p);
+            return;
+        }
+        if (r == MI_NEXT)
+        {
             continue;
         }
+        r = module_item_keyword(p, parent, t, in_module);
+        if (r == MI_NONE)
+        {
+            r = module_item_other(p, parent, t);
+        }
+        if (r == MI_NEXT)
+        {
+            continue;
+        }
+        module_item_tail(p, first_sym);
     }
 }
 
