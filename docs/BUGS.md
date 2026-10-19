@@ -124,6 +124,15 @@ wrong (the emulator's floating point in repository nd500x, or a compiler step th
 not run right); until then there is no real object to copy. A literal that starts with a dot
 (`.5`) is `ILLEGAL SYNTAX "."` (seen while writing RL15).
 
+**Built 2026-10-19 (second slice, parameters; probes `RP01` to `RP05`, all in `tests/bytes/MATCH`
+byte for byte and in `e2e_nd500`, the printed values are right):** a 32-bit REAL as a read
+parameter, a WRITE and a READ WRITE parameter (the copy back is F MOVE), an in-value (stored
+from F1 on entry, loaded into F1 by the caller), an out-value (RETURN loads F1, the caller
+takes F1), a local of a routine, recursion, calls inside REAL expressions. A parameter slot
+is four bytes like an INTEGER. A WRITE-only parameter does not receive the caller's value
+(the slot holds zero), as for INTEGER. Not measured: a REAL through a STANDARD routine, a
+routine pointer or a routine inside a routine (refused by the heading check or untested).
+
 **Built 2026-10-19 (first slice, ND-500 only; probes `tests/oracle/real` RL01 to RL12, all in
 `tests/bytes/MATCH`, byte for byte; RL12 also in `e2e_nd500`; the tutorial programs T1701,
 T1703 and T1706 print what the real build prints):** OUTPUT of a REAL (IRS_OUTPUT_REAL, F MOVE
@@ -139,7 +148,7 @@ RL11). The registers F1 to F4 are entries 8 to 11 of the register memory
 `src/fe/lower.c`) refuses a REAL that reaches a path made for integers. **Still refused by
 name:**
 every REAL literal (the real compiler's value is wrong in this lane, the cause above), a start
-value, REAL8, REAL parameters, in-values, out-values and arrays, records with REAL
+value, REAL8, REAL arrays, records with REAL
 components, `**` on a REAL, `++`/`--`/`:=:` on a REAL, INPUT of a REAL, CONVERT of a negative
 named constant, and the host and ND-100 back ends (B4).
 

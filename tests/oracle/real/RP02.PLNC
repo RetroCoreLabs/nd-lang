@@ -1,0 +1,28 @@
+MODULE rp02
+INTEGER ARRAY : stack(0:300)
+REAL : a, b, c
+INTEGER : n
+ROUTINE VOID,VOID (REAL WRITE) : setr(x)
+  n CONVERT REAL =: x
+ENDROUTINE
+ROUTINE VOID,VOID (REAL READ WRITE) : dbl(x)
+  x + x =: x
+ENDROUTINE
+ROUTINE VOID,VOID (REAL WRITE, REAL) : copy(x, y)
+  y =: x
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+5 =: n
+setr(a)
+OUTPUT(1,'F8.3',a) ; OUTPUT(1,'A','$')
+dbl(a)
+OUTPUT(1,'F8.3',a) ; OUTPUT(1,'A','$')
+copy(b, a)
+OUTPUT(1,'F8.3',b) ; OUTPUT(1,'A','$')
+dbl(b)
+dbl(b)
+copy(c, b)
+OUTPUT(1,'F8.3',c) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

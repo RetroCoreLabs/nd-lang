@@ -96,6 +96,8 @@ typedef struct
     int32_t value_slot;            /* in-value / out-value slot, or -1 */
     uint8_t in_size;               /* 0: none */
     uint8_t out_size;              /* 0: none */
+    uint8_t in_real;               /* the in-value is a 32-bit REAL (BUGS.md B3) */
+    uint8_t out_real;              /* the out-value is a 32-bit REAL */
     uint32_t end;                  /* first byte after parameters and value slot */
     int ok;                        /* 0: a type in the heading is not compiled yet */
 } signature;
@@ -1027,6 +1029,14 @@ static uint32_t lay_out_parameters(const lowerer *lw, const fe_type *rt, uint32_
             sig->size[i] = s.size;
             at += s.size;
         }
+        else if (real_type(lw, pt))
+        {
+            /* a 32-bit REAL: a four-byte slot like an INTEGER (probes RP01, RP02) */
+            at = align_up(at, slot_align(lw, 4));
+            sig->offset[i] = at;
+            sig->size[i] = 4;
+            at += 4;
+        }
         else if (pt && pt->kind == TY_RECORD && pt->rec_size)
         {
             /* a record: one word, its address (CP 3.4 line 17: R := B.24B:S; probe BE26:
@@ -1066,6 +1076,11 @@ static void lay_out_value_slot(const lowerer *lw, const fe_type *rt, uint32_t at
         {
             sig->in_size = s.size;
         }
+        else if (real_type(lw, rt->in))
+        {
+            sig->in_size = 4;
+            sig->in_real = 1;
+        }
         else if (rt->in->kind == TY_RECORD && rt->in->rec_size)
         {
             sig->in_size = (uint8_t)addr;
@@ -1085,6 +1100,11 @@ static void lay_out_value_slot(const lowerer *lw, const fe_type *rt, uint32_t at
         if (scalar_of(lw, rt->out, &s))
         {
             sig->out_size = s.size;
+        }
+        else if (real_type(lw, rt->out))
+        {
+            sig->out_size = 4;
+            sig->out_real = 1;
         }
         else if (rt->out->kind == TY_RECORD && rt->out->rec_size)
         {
@@ -3156,6 +3176,13 @@ static ir_expr *lower_place(lowerer *lw, const fe_node *n)
         if (lw->cx && lw->cx->info->sig.in_size)
         {
             scalar s;
+            if (lw->cx->info->sig.in_real)
+            {
+                e = new_local(lw, (uint32_t)lw->cx->info->sig.value_slot, 4);
+                e->real = 1;
+                lw->unit->uses_real = 1;
+                return e;
+            }
             scalar_of(lw, lw->cx->info->node->sym->type->in, &s);
             e = new_local(lw, (uint32_t)lw->cx->info->sig.value_slot, s.size);
             e->nonneg = s.nonneg;
@@ -3576,7 +3603,12 @@ static ir_expr *lower_call_to(lowerer *lw, const fe_node *n, const fe_type *rt,
     e->callee = callee;
     e->handler = lw->on_error;
     e->leave_slot = lw->leave_slot;
-    if (sig->out_size && scalar_of(lw, rt->out, &s))
+    if (sig->out_real)
+    {
+        e->real = 1; /* the out-value comes back in F1 (probe RP01) */
+        lw->unit->uses_real = 1;
+    }
+    else if (sig->out_size && scalar_of(lw, rt->out, &s))
     {
         e->nonneg = s.nonneg;
         e->is_bool = s.is_bool;
@@ -3770,6 +3802,8 @@ static ir_expr *lower_pointer_call(lowerer *lw, const fe_node *n)
     memset(shape, 0, sizeof *shape);
     shape->in_slot = -1;
     shape->out_size = sig.out_size;
+    shape->in_real = sig.in_real;
+    shape->out_real = sig.out_real;
     shape->standard = sig.standard;
     e = lower_call_to(lw, n, rt, &sig, shape, 1);
     if (e)
@@ -8802,6 +8836,9 @@ static int real_misplaced(const ir_expr *e, int real_ok)
     case IRX_ADDR:
         ok_a = 1;
         break;
+    case IRX_CALL:
+        ok_a = 1; /* a REAL in-value (the front end checked the heading) */
+        break;
     default:
         break;
     }
@@ -8811,7 +8848,8 @@ static int real_misplaced(const ir_expr *e, int real_ok)
     }
     for (i = 0; i < e->nargs; i++)
     {
-        if (real_misplaced(e->args[i].e, 0))
+        if (real_misplaced(e->args[i].e, e->args[i].mode == IRA_VALUE || e->args[i].mode == IRA_WRITE ||
+                                          e->args[i].mode == IRA_READWRITE))
         {
             return 1;
         }
@@ -8865,6 +8903,8 @@ static void lower_routine(lowerer *lw, rinfo *ri)
         out->in_slot = ri->sig.in_size ? ri->sig.value_slot : -1;
         out->in_size = ri->sig.in_size;
         out->out_size = ri->sig.out_size;
+        out->in_real = ri->sig.in_real;
+        out->out_real = ri->sig.out_real;
         lw->cx = &cx;
         lower_block(lw, r->kids[0]);
         lw->cx = NULL;
@@ -8873,7 +8913,7 @@ static void lower_routine(lowerer *lw, rinfo *ri)
             const ir_stmt *st;
             for (st = out->body; st; st = st->next)
             {
-                if (real_misplaced(st->e, st->kind == IRS_EVAL) ||
+                if (real_misplaced(st->e, st->kind == IRS_EVAL || st->kind == IRS_RETURN) ||
                     real_misplaced(st->e2, st->kind == IRS_OUTPUT_REAL))
                 {
                     char what[100];
@@ -8951,6 +8991,7 @@ static void lower_routine(lowerer *lw, rinfo *ri)
         out->in_slot = lw->res->opt.data_layout == 100 && ri->sig.in_size ? ri->sig.value_slot : -1;
         out->in_size = lw->res->opt.data_layout == 100 ? ri->sig.in_size : 0;
         out->out_size = ri->sig.out_size;
+        out->out_real = ri->sig.out_real;
         emit_jump(lw, past, r);
         s = emit(lw, IRS_SUB_ENTRY, r);
         s->label = out->sub_label;
@@ -9894,6 +9935,8 @@ static ir_unit *lower_module(planc_result *res, const fe_node *module, int *fail
                 lay_out_signature(lw, r->sym->type, frame_head(lw), &ri->sig);
                 out->in_size = ri->sig.in_size;
                 out->out_size = ri->sig.out_size;
+                out->in_real = ri->sig.in_real;
+                out->out_real = ri->sig.out_real;
                 out->standard = ri->sig.standard;
             }
         }

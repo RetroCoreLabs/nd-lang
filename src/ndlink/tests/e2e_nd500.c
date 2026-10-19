@@ -549,6 +549,13 @@ static const program programs[] = {
     /* 32-bit REAL: arithmetic, CONVERT and OUTPUT of a REAL with no REAL literal; the
      * printed values are right (3.5, 7, 9, -7, 0), BUGS.md B3 */
     P("real/RL12"),
+    /* 32-bit REAL as a parameter, in-value, out-value, WRITE parameter and local; the printed
+     * values are right (BUGS.md B3, second slice) */
+    P("real/RP01"),
+    P("real/RP02"),
+    P("real/RP03"),
+    P("real/RP04"),
+    P("real/RP05"),
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */
     P("dcl/RS04"),
     /* an expression that stores nothing is worked out and dropped (probe NS01, T0309) */

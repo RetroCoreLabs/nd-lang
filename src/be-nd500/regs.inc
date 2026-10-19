@@ -6312,7 +6312,7 @@ static void call_in_value(emitter *em, const ir_expr *e, call_state *cs)
         }
         else
         {
-            load_value(em, &cs->in, E_W1);
+            load_value(em, &cs->in, cs->callee->in_real ? E_F1 : E_W1); /* RP03 */
         }
         /* No W1 AND 377B here, whatever W1 holds (card Q1B; owner rule 2026-10-13: copy the
          * real compiler). The real compiler never cuts a value that is in W1 already
@@ -6386,7 +6386,7 @@ static void call_finish(emitter *em, const ir_expr *e, value *res, call_state *c
     after_call(em, e->handler, e->leave_slot);
     if (res)
     {
-        take(em, res, E_W1, (int)e->size);
+        take(em, res, e->real ? E_F1 : E_W1, (int)e->size);
     }
     /*
      * THE OUT-VALUE OF A NARROW ROUTINE IS TRUSTED (card Q1B; owner rule 2026-10-13)
@@ -6487,6 +6487,7 @@ static void copy_back_slot(emitter *em, const ir_expr *p, uint32_t offset, int s
         loc.size = 4;
         loc.value = 8;
         memset(&slot, 0, sizeof slot);
+        slot.real = p->real;
         slot.size = (uint8_t)size;
         if (in_frame)
         {
@@ -6502,6 +6503,7 @@ static void copy_back_slot(emitter *em, const ir_expr *p, uint32_t offset, int s
         }
         memset(&st, 0, sizeof st);
         st.kind = IRX_STORE;
+        st.real = p->real;
         st.size = (uint8_t)size;
         st.a = &slot;
         st.b = (ir_expr *)p;
@@ -6512,8 +6514,8 @@ static void copy_back_slot(emitter *em, const ir_expr *p, uint32_t offset, int s
     {
         load_frees(em); /* (an element is stored after its index: above) */
     }
-    out(em, "        %s move %s.%" PRIu64 ",%s\n", ty(size), in_frame ? "b" : "r", (uint64_t)offset,
-        operand(p, dst, sizeof dst));
+    out(em, "        %s move %s.%" PRIu64 ",%s\n", tyr(size, p->real), in_frame ? "b" : "r",
+        (uint64_t)offset, operand(p, dst, sizeof dst));
     write_note(em, p);
 }
 
@@ -7072,7 +7074,7 @@ static void val_std_call(emitter *em, const ir_expr *e, value *res)
      * entries 0 and 1) */
     if (res && callee->out_size)
     {
-        take(em, res, E_W1, (int)callee->out_size);
+        take(em, res, callee->out_real ? E_F1 : E_W1, (int)callee->out_size);
     }
 }
 
@@ -7718,9 +7720,10 @@ static void routine_begin(emitter *em, const ir_routine *rt)
         slot.kind = IRX_LOCAL;
         slot.value = rt->in_slot;
         slot.size = rt->in_size;
+        slot.real = rt->in_real;
         em->pos++; /* Xn =: B.slot */
-        remember(rm, E_W1, &slot);
-        rm->stamp[E_W1] = em->pos;
+        remember(rm, rt->in_real ? E_F1 : E_W1, &slot);
+        rm->stamp[rt->in_real ? E_F1 : E_W1] = em->pos;
         /* the caller cut a narrow in-value: the rest of W1 is zero (val_call, "a narrow
          * in-value is cut by the caller"; probe tests/oracle/be BE06 line 17: H1 + 1750B
          * right behind BY1 =: B.24B) */
@@ -9481,10 +9484,10 @@ static int val_return_stmt(emitter *em, const ir_stmt *s)
         {
             narrow_const(&v, em->rt->out_size);
         }
-        load_value(em, &v, E_W1);
+        load_value(em, &v, em->rt->out_real ? E_F1 : E_W1);
         consume(em, &v);
-        rm->ent[E_W1].kind = WH_NONE;
-        rm->ent[E_W1].val = NULL;
+        rm->ent[em->rt->out_real ? E_F1 : E_W1].kind = WH_NONE;
+        rm->ent[em->rt->out_real ? E_F1 : E_W1].val = NULL;
     }
     /* A RETURN WITHOUT A VALUE leaves what W1 holds: the routine for it (08013C39)
      * touches no table; only the one with a value (GENERET 08013CBA) loads W1 and

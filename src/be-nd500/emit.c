@@ -2355,7 +2355,8 @@ static void write_entry(emitter *em, const ir_routine *rt, uint32_t demand)
         }
         if (rt->in_slot >= 0)
         {
-            out(em, "        %s =: b.%" PRId64 "\n", r1(rt->in_size), (int64_t)rt->in_slot);
+            out(em, "        %s =: b.%" PRId64 "\n", rt->in_real ? "f1" : r1(rt->in_size),
+                (int64_t)rt->in_slot);
         }
     }
 }
