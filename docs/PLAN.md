@@ -15,7 +15,7 @@ and the host (C with `libplanc` on ndmonlib); the linker `ndlink`. The real comp
 are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End goal: the chat client and server
 (NDInsight, `SINTRAN/XMSG/SINTRAN-CHAT`) compiled by ours run on the host, the emulated ND-5000 and a real ND-5000.
 
-## Where it stands (measured 2026-10-19, Debug build, tree `0f1b9a8e`)
+## Where it stands (measured 2026-10-19, Debug build, tree `cbbd73d7`)
 
 | Gate | Result |
 |---|---|
@@ -27,8 +27,8 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `e2e_host` (runs natively) | 260 of 260 |
 | `tutorial_host` (the tutorial, natively) | 127 of 174; 4 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
 | `ndlink_oracle` | 204 + 1 + 420 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |
-| `e2e_nd100` | 384 of 384 probes match the real object (measured 2026-10-19 after arrays and BYTES inside a record, 375 before; 2026-10-18 after arrays of records, 365 before; and after the NOT, SHIFT, ABS, `**`, AND/OR/XOR, WRITE-element, BYTES-store and 32-bit FOR work; 293 before), 222 of 222 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 25 minutes more than the rest (it was 14 before that work added 72 probes that are loaded and run, and about 250 that are compared as objects only) |
-| Message texts word for word (G) | 1197 match, 1 open (LEX77); tutorial: 42 match, 1 open (T1212); PLANC-100 F: 446 match |
+| `e2e_nd100` | 384 of 384 probes match the real object (measured 2026-10-19 after arrays and BYTES inside a record, 375 before; 2026-10-18 after arrays of records, 365 before; and after the NOT, SHIFT, ABS, `**`, AND/OR/XOR, WRITE-element, BYTES-store and 32-bit FOR work; 293 before), 317 of 317 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 25 minutes more than the rest (it was 14 before that work added 72 probes that are loaded and run, and about 250 that are compared as objects only) |
+| Message texts word for word (G) | 1213 match, 1 open (LEX77); tutorial: 42 match, 1 open (T1212); PLANC-100 F: 446 match |
 
 ## Phases and todos
 
