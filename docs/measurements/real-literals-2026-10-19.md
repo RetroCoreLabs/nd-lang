@@ -54,7 +54,7 @@ overflow): "The largest possible floating point value will be stored in the dest
 | Where | Rule | Evidence |
 |---|---|---|
 | a literal in a statement or an expression (`1.5 =: r`, `r + 2.5`) | top 32 bits of the double, cut | `3.14159` `+10051103747B`, `65536.7` `+10420000054B` (fraction 44.8 gives 44) |
-| a START VALUE (`REAL : h := 3.14159`, and arrays) | the double rounded to nearest, ties to even (the rule of 7.2.7; the trace of a start value shows integer instructions on the bytes of the double: bit 7 of byte 4 tested, bytes 5 to 7 ORed, `w1 + $1` on the word. Not followed to the end; the rule is taken from the data) | `3.14159` `10051103750B`; `RL25`, `RL27`: 8388609.0 gives ..000, 8388611.0 gives ..002, -8388611.0 gives ..002 with the sign, 8388610.5 gives ..001; a value too large stays `17777777777B` |
+| a START VALUE (`REAL : h := 3.14159`, and arrays) | the double rounded to nearest, ties to even (the rule of 7.2.7; the trace of a start value shows integer instructions on the bytes of the double: bit 7 of byte 4 tested, bytes 5 to 7 ORed, `w1 + $1` on the word. Not followed to the end; the rule is taken from the data) | `3.14159` `10051103750B`; `RL25`, `RL27`: 8388609.0 gives ..000, 8388611.0 gives ..002, -8388611.0 gives ..002 with the sign, 8388610.5 gives ..001; the largest value `5.8E76` gives `20000000000B` (= 0x80000000: the word is incremented as a whole, the carry runs into the sign; a fault of the real compiler, `real-compiler-faults.md`) |
 
 A START VALUE is always the 32-bit word, also for `2.0`, `1E3`, `-7.0`, `0.0` (`DATA 0B`). A
 REAL8 start value is the whole double, high word then low word.
