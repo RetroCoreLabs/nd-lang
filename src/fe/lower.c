@@ -573,6 +573,17 @@ static int real_type_here(const lowerer *lw, const fe_type *t)
     return real_type(lw, t);
 }
 
+/* The class of a REAL where real_type_here() said yes: the ND-100 has IR_REAL_F only (three
+ * words), the ND-500 asks real_class(). */
+static int real_class_here(const lowerer *lw, const fe_type *t)
+{
+    if (lw->res->opt.data_layout == 100)
+    {
+        return real_type_here(lw, t) ? IR_REAL_F : 0;
+    }
+    return real_class(lw, t);
+}
+
 /* The size of a 32-bit-class REAL in the intermediate form: 6 bytes on the ND-100, 4 on the
  * ND-500. */
 static uint8_t real_size(const lowerer *lw)
@@ -2443,7 +2454,7 @@ static ir_expr *name_place(lowerer *lw, const fe_node *n)
     if (real_type_here(lw, y->type))
     {
         /* a REAL or REAL8: only a plain data-element (below) */
-        is_real = real_class(lw, y->type);
+        is_real = real_class_here(lw, y->type);
         memset(&s, 0, sizeof s);
         s.size = is_real == IR_REAL_D ? 8 : real_size(lw);
     }
@@ -4973,7 +4984,7 @@ static ir_expr *std_convert(lowerer *lw, const fe_node *n, const char *key)
                                          ? (a->size == 2 && from->bits == 0)
                                          : (a->size == 1 || a->size == 2 || a->size == 4))))
         {
-            ir_expr *c = new_real_cls(lw, IRX_ITOR, real_class(lw, to));
+            ir_expr *c = new_real_cls(lw, IRX_ITOR, real_class_here(lw, to));
             /* the ND-100 takes a 16-bit INTEGER (a constant is made 16 bits wide) */
             c->a = lw->res->opt.data_layout == 100 ? fit(lw, a, 2) : a;
             return c;
