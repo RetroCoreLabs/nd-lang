@@ -104,11 +104,23 @@ probe per case.
 **What happens:** PLANC-500 G, run in the nd500x emulator, turns `1.5` and `2.5` into the same
 bytes (`40 D0 00 00`), compiles `1.0 =: r` to a store of zero, and the programs print `0.00`.
 
-**Not known:** whether the fault is in the compiler or in the emulator's floating point (the
-compiler converts the literal with the machine's own real arithmetic while it runs).
+**Cause found 2026-10-19: the nd500x CPU emulation, not the compiler.** The compiler's
+text-to-number routine multiplies a D value by the 6-bit constants `$10` and `$1` (`D MUL2
+b.92,$10`, `D MOVE $1,b.100`). nd500x hands a short constant to an F or D instruction as the
+plain integer (`nd500_read_operand_value`, branch `ND500_ADDR_CONSTANT_SHORT`,
+`src/cpu/instruction_helpers.c`). The manual (ND-05.009.4, Table 13) says the hardware converts
+it to float (F) or double (D). The integer 10 as double bits has exponent 0, which is exactly
+zero, so every `* 10` gives zero and only the last digit survives. Evidence: instruction trace
+of the compile, a minimal probe (`docs/measurements/nd500x-real-literal-fault-probe.s`: `d move
+$1,a` stores `...01` instead of 1.0), and a scratch copy of nd500x with only that branch
+changed, where the real compiler writes real constants for `RL14` and `RL15` (`1.5` is
+`40 60 00 00`). Full text: `docs/measurements/nd500x-real-literal-fault-2026-10-19.md`.
+Still open: the fix belongs in nd500x (owner); the same table also asks for conversions of
+longer constants and for the divide-by-zero result, both found by reading only. Bit-exactness
+of every literal on a corrected emulator is not yet measured.
 
-**Effect here:** the oracle cannot be used for REAL constants or REAL output until this is
-settled. Nothing in this repository works around it: REAL literals are kept as text by the
+**Effect here:** the oracle cannot be used for REAL constants or REAL output until nd500x is
+corrected and `RL14`/`RL15` are measured again. Nothing in this repository works around it: REAL literals are kept as text by the
 front end and no back end converts them yet.
 
 **Tried 2026-10-14, not settled:** LEX46 and GEN01 compiled under SINTRAN III on nd100x with
