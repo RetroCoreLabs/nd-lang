@@ -86,12 +86,13 @@ void dom_build_header(const ndl_domain *d, uint8_t *header)
      * that CLOSE allocates on its own (LM 7206) does not make the block valid. The PLANC
      * auto job has no SET-TRAP-CONDITION, so PLANC domains have no valid trap block.
      *
-     * MACHINE stays 0, "undefined" (LM 8968): no PLANC module names a target machine in
-     * its BEG (the loader refuses modules that do, link.c). */
+     * MACHINE and OSID are the first non-zero 4th and 5th numeric bytes of the BEG groups
+     * loaded (link.c, "THE 4TH AND 5TH BYTE OF BEG"); 0, "undefined" (LM 8968), when no
+     * module names one, as no PLANC module does. */
     header[DOM_OFF_FLAGS] = (uint8_t)(DOM_FLAG_ND500 | DOM_FLAG_SINTRAN_III | DOM_FLAG_ROOT_DOMAIN |
                                       DOM_FLAG_IS_DOMAIN);
-    header[DOM_OFF_MACHINE] = 0;
-    header[DOM_OFF_OSID] = 0; /* 0 - 9: "ND-OS (SINTRAN-III)" (LM 9011) */
+    header[DOM_OFF_MACHINE] = d->machine;
+    header[DOM_OFF_OSID] = d->os_id; /* 0 - 9: "ND-OS (SINTRAN-III)" (LM 9011) */
     put16(header + DOM_OFF_PRIVILEGES, DOM_PRIVILEGES_WORD0_B01);
 
     /* ---- Common part ---- */
@@ -164,8 +165,12 @@ void dom_build_header(const ndl_domain *d, uint8_t *header)
     {
         uint32_t program_waits = d->undefined > d->undefined_data ? DOM_ATT_INSUFF_LOADED : 0;
         uint32_t data_waits = d->undefined_data != 0 ? DOM_ATT_INSUFF_LOADED : 0;
+        /* A program segment with size 0 was never loaded upon: not "used" (link.c,
+         * "A PROGRAM SEGMENT THAT WAS NEVER LOADED UPON"). */
         put_segment_part(seg, DOM_PROGRAM_AT, d->program_size,
-                         DOM_ATT_PROGRAM_DEFAULT | program_waits);
+                         (d->program_size != 0 ? DOM_ATT_PROGRAM_DEFAULT
+                                               : DOM_ATT_PROGRAM_DEFAULT & ~DOM_ATT_SEGMENT_USED) |
+                             program_waits);
         put_segment_part(seg + DOM_SEGMENT_PART, DOM_DATA_AT, d->data_size,
                          DOM_ATT_DATA_DEFAULT | data_waits);
     }
@@ -175,12 +180,14 @@ uint32_t dom_file_size(const ndl_domain *d)
 {
     /* Measured: TRAP2.DOM is 6301868 bytes = 602000H + 8ACH, its data segment size. The
      * trap area at the end of the data segment is all zero but counts. */
-    return DOM_DATA_AT + d->data_size;
+    return DOM_DATA_AT + (d->data_bytes > d->data_size ? d->data_bytes : d->data_size);
 }
 
 int dom_write(FILE *f, const ndl_domain *d)
 {
     uint8_t header[DOM_HEADER_BYTES];
+    uint32_t pbytes;
+    uint32_t dbytes;
 
     dom_build_header(d, header);
     if (fwrite(header, 1, sizeof header, f) != sizeof header)
@@ -201,24 +208,27 @@ int dom_write(FILE *f, const ndl_domain *d)
             return -1;
         }
     }
-    if (d->program_size > 0)
+    /* The bytes above the load address are in the file too (BUGS.md N12). */
+    pbytes = d->program_bytes > d->program_size ? d->program_bytes : d->program_size;
+    dbytes = d->data_bytes > d->data_size ? d->data_bytes : d->data_size;
+    if (pbytes > 0)
     {
         if (fseek(f, (long)DOM_PROGRAM_AT, SEEK_SET) != 0)
         {
             return -1;
         }
-        if (fwrite(d->program, 1, d->program_size, f) != d->program_size)
+        if (fwrite(d->program, 1, pbytes, f) != pbytes)
         {
             return -1;
         }
     }
-    if (d->data_size > 0)
+    if (dbytes > 0)
     {
         if (fseek(f, (long)DOM_DATA_AT, SEEK_SET) != 0)
         {
             return -1;
         }
-        if (fwrite(d->data, 1, d->data_size, f) != d->data_size)
+        if (fwrite(d->data, 1, dbytes, f) != dbytes)
         {
             return -1;
         }

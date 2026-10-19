@@ -729,10 +729,17 @@ measurements: `docs/ndlink/measurements.md` section 13.
 
 **Left, each by name:**
 
-- A later session on such a domain (APPEND-DOMAIN, then a load that defines the names) is
-  not measured.
-- In the printed list: a name of 19 letters or more and what "pppp" stands for are not
-  measured.
+- A later session on such a domain: measured 2026-10-19 (`docs/ndlink/measurements.md`
+  section 14), **not built**. `OPEN-DOMAIN "APA"`, `LOAD RAA` (REF AA), `CLOSE`, `EXIT`; then, in
+  a new run of the linker, `APPEND-DOMAIN APA` (the name must be written WITHOUT quotes here:
+  with quotes the linker answers "Illegal character in parameter" or stops), `LOAD DAA`
+  (DEF AA), `CLOSE`: the domain is the same as one session `LOAD RAA`, `LOAD DAA` byte for
+  byte, except FLAGS (header byte 06H) F8H instead of F0H, "trap block valid". The data
+  load address of the second session starts behind the trap area of the first (2004B), and no
+  second trap area is made. `ndlink` takes all objects in one run and needs no append; reading an
+  existing domain into the symbol table would be a new part. Only this one case is measured.
+- In the printed list: names of 16 to 70 letters are built and measured (section 14, test
+  `ndlink_long_names`). What "pppp" stands for is not measured.
 
 **Closed on 2026-10-12 (the linker round after the corpus programs):**
 
@@ -1668,7 +1675,10 @@ entries (A11, closed), and CHATARR was also a fault of the test, which linked a 
 without a main program WITH the library (`libraries_of` in `tests/bytes/domains_nd500.c`).
 All three are the real file now, from the real objects and from ours.
 
-**Left, each by name** (not measured in the round of 2026-10-12 either):
+**Left, each by name** (not measured in the round of 2026-10-12 either; looked at again
+2026-10-19: the first three cannot be measured on the real linker - it reads NRF files only and
+never sees an object from nd500-as, so there is no real file to compare with; they stay as
+written):
 
 - **A plain outside name** - an object written by hand or by another compiler, and the
   run-time routines our compiler calls as `ndlib_X` - does not say its kind (`REF_ANY`):
@@ -1680,9 +1690,11 @@ All three are the real file now, from the real objects and from ours.
 - **Module boundaries** inside one object are not said. The real linker takes names that
   start with the byte 1EH out at the END of a module; PLANC-500 G makes none.
 - **The stack array of INISTACK or of a routine with a stack of its own**, if exported:
-  the emitter writes its own label, the real compiler would write a DRF. Not measured.
+  the emitter writes its own label, the real compiler would write a DRF. Not measured: it is a
+  question to PLANC-500 G (a probe with an exported stack array and its NRF), not to the linker;
+  not done in the linker round of 2026-10-19.
 
-### N8 - A module that ends with the file, without END: built for a library with a vector; a file without a vector is open
+### N8 - A module that ends with the file, without END: built for a library with a vector and for a file without one
 
 **Done (2026-10-12) for a module the fast load vector names.** The last module of the real
 `PLANC-LIB-F00` (LIB `FREE_P`) has no END group, and the real linker ended with the data
@@ -1699,11 +1711,20 @@ links. Measured with the real library and with six libraries written by hand (la
 END, LDN, LDI, REF, APA, LDI in data mode), whole files compared: `tests/ndlink/order`
 N8, NVEND, NVLDN, NVLDI2, NVREF, NVAPA, NVLDI3.
 
-**Left, by name:** a module without END in a file that has NO vector (the earlier round
-measured only that the load addresses come out as if END stood there; whether the names
-END takes out are taken out was not measured) - `ndlink` stops there with this number;
-a last group that is REP or MIS; what a module loaded AFTER such a one meets (B01 leaves
-its mark "inside a vector module" set, cell 2614CH).
+**A file without a vector: built 2026-10-19** (`docs/ndlink/measurements.md` section 14, "N8").
+The end of the file ends the module like END, but the names that start with 1EH stay in the
+table and no checksum is looked at; `tests/ndlink/order` F1A to F1L (the last group LDI, REF,
+DRF, APA, REP), F1C, F1N, F1O, F1P, F1P2 (libraries). The same round found that the real linker
+accepts a BEG inside a module (it changes the language), runs groups behind an END as if the
+module went on, loads a module with a LIB that no DEF follows without a message (so `ndlink`
+no longer stops for that), and does not call a missing END a fault anywhere.
+
+**Left, by name:** a last group that is MIS (vector or not); what a module loaded AFTER a
+vector module that ends with the file meets (B01 leaves its mark "inside a vector module" set,
+cell 2614CH); groups behind the END of a module that ended in DATA mode (probe `G1`: the real
+linker loads the byte into the PROGRAM segment at the data load address and moves the data
+load address; `ndlink` refuses it, nothing understood); groups at the start of a file, before
+any BEG (refused as before).
 
 ### N15 - Fast load vector entry without a symbol (closed 2026-10-12)
 
@@ -1730,6 +1751,15 @@ libraries looked at has NL 0 or 4). The routine (B01 23863) was not read to the 
 is not known whether this is meant. **Decision needed from the owner:** follow the manual
 (as now; `ndlink`'s domain of N4B differs from B01's in 13 bytes) or the real linker.
 `N4B.NRF` is kept; it is in no list.
+
+### N19b - LDN with a two-byte count: ND Linker B01 loads nothing (found 2026-10-19, open)
+
+A hand-made module `BEG, DEF AA, LDI 11 22, LDN (control byte DAH, count 00 02, bytes 31 32), END`
+(`tests/ndlink/order/make-f-cases.py` had it as `F1K` while the round was on; the file is not kept)
+linked by B01 gives program 6B: the LDN loaded nothing. `ndlink` loads the two bytes (program 10B).
+The same with a one-byte count (`D9 02`, section 10 of `docs/ndlink/measurements.md`, `NVLDN`)
+works: the two bytes are loaded. No real file has an LDN with NL 2. Whether B01 reads the count
+differently (as a symbolic length? as a count in words?) is not known. Not built; not in any list.
 
 ### N20 - `ndlink` fed the real object of `be/OC02` did not give the real domain (CLOSED 2026-10-12, round fourteen)
 
@@ -1758,12 +1788,22 @@ Every group of every object and library at hand was decoded and counted on 2026-
 COBOL-85-LIB, USLIB3, DEBUGGER-B), MON-CALL-LIB-A00, XMP-500-B02 and INTERF. Each entry
 below says what that count found.
 
-- **N1 - MIS ADD / SUB / MUL / DIV** (LM 8412-8415): not said what the numeric field of the
-  reference does, nor whether BP moves. No file holds any MIS group. Not measured with a
-  hand-made file yet. (Read in B01 while looking at REF: the operation is kept in the cell
-  268A8H and the four sums are at 239D1-23A2A.)
-- **N2 - REP with count 0** (LM 11005-11007, "is not repeated"): loaded once, or not at all?
-  No file holds one (the counts are 1 and up). Not measured with a hand-made file yet.
+All the entries here that name a "measured 2026-10-19" are in `docs/ndlink/measurements.md`
+section 14, with the hand-made files (`tests/ndlink/order/make-f-cases.py`) and the real domains
+(`tests/ndlink/order/*.packed`, listed in `tests/ndlink/order/LIST`).
+
+- **N1 - MIS ADD / SUB / MUL / DIV** (LM 8412-8415): **built 2026-10-19.** The operation waits
+  for the next REF, LRF or DRF (any groups in between), is carried out on the four bytes at BP
+  as signed 32-bit numbers if the symbol is defined, and BP moves four bytes; an undefined
+  symbol drops the operation and the table entry carries it (field OPER 0 to 3). Cases `M1A` to
+  `M1X`. **Left:** a reference with NL 1 to 3 after the MIS (`N1N.NRF` gave 08000010H where
+  the manual's sum is 08000018H; it is the N19 behaviour of NL 1 to 3 and refused); division by
+  a symbol of value 0 (the real linker stops with `*** ND LINKER abortion ***`, `N1J.NRF`;
+  `ndlink` stops by name); whether the operation lives on into the next module (`ndlink`
+  forgets it).
+- **N2 - REP with count 0** (LM 11005-11007, "is not repeated"): **built 2026-10-19.** The next
+  group or compound group is loaded zero times; the count is unsigned (`REP` with FFH is 255).
+  Cases `N2A` to `N2E`.
 - **N4 - LRF (closed 2026-10-12).** B01 has no LRF routine: it sends message 40CH ("LRF NRF
   contol group used") and calls the routine of REF. Measured with
   `tests/ndlink/order/N4A.NRF`, whole file compared; `ndlink` carries LRF out as REF. No
@@ -1772,27 +1812,39 @@ below says what that count found.
   at program byte 0AH AND an entry in the link information (flags 01H, value `0800000AH`),
   so the place waits like a REF. The NDInsight `NRF-FILE-FORMAT.md` row for LRF copies the
   manual ("a zero is written instead") and does not say that; see
-  `docs/ndinsight-format-review.md`, doc bug 5.
+  `docs/ndinsight-format-review.md`, doc bug 5. The message 40CH does show on the console, once
+  per LRF group (seen 2026-10-19; the first run missed it); `ndlink` prints it now.
 - **N5 - a group that changes bytes still waiting for an undefined symbol** (ADI, a second
-  REF, a load on top of them).
-- **N6 - REF to a symbol defined by DDF, or DRF to one defined by DEF.**
-- **N7 - a symbol defined twice.** The real linker has a "Redefinition ignored" warning
-  (LM 7445); when it applies and which value stays is not measured.
-- **N10 - BEG with a target machine or operating system byte** (LM 8174-8214): where they go
-  in the domain header is not measured. PLANC-500 G writes neither, and no file has a BEG
-  with more than three numeric bytes (999 with two, 1072 with three).
-  Looked at again 2026-10-12 against the NDInsight review (`docs/ndinsight-format-review.md`):
-  `DOM-FILE-FORMAT.md` there names header byte 07H MACHINE and byte 08H OS_ID (from `dom.h` of
-  the pcc-nd500 tool chain), and byte 08H alone would fit "OS ID". The real domains do not
-  settle it: both bytes are 0 in all 15 real domains read (13 vendor domains, TRAP2, LEX46;
-  what BEG groups their modules had is not known). Counted again: the 1789
-  BEG groups of the 12 real libraries have 2 numeric bytes (717) or 3 (1072), the 250 objects
-  of `tests/bytes/golden` all 2. Still open; a hand-made BEG with four and five numeric bytes
-  is the test.
+  REF, a load on top of them): **built 2026-10-19.** All are carried out like on other bytes;
+  the definition ADDS the symbol value to the bytes the place holds (it does not overwrite
+  them with the stored numeric value). Cases `N5A` to `N5L`, `D5A` to `D5Q`. The earlier
+  refusal of `ndlink` was a gap in `ndlink`, the real linker has no such stop.
+- **N6 - REF to a symbol defined by DDF, or DRF to one defined by DEF**: **built 2026-10-19.**
+  Two symbol tables; a REF finds only DEF symbols, a DRF only DDF symbols; the other stays
+  undefined. Cases `N6A`, `N6B`, `L61` to `L66`. (A reference out of an nd500-as object that does
+  not say its kind, N18, still takes whichever is defined.)
+- **N7 - a symbol defined twice**: **built 2026-10-19.** The first definition stays, the second
+  gives `*** WARNING - Redefinition of AA = 1000000005B ignored.` and changes nothing; DEF and DDF
+  of one name are two symbols. Cases `N7A` to `N7E`. **Left:** the text is checked by eye only
+  (the order tests compare domain files, not the console text); a redefinition by a module of
+  another language is not tried.
+- **N10 - BEG with a target machine or operating system byte** (LM 8174-8214): **built
+  2026-10-19 for a machine byte outside 32 to 63.** The 4th byte goes to header byte 07H, the
+  5th to 08H, the first non-zero value of each stays; priority, address length and later bytes
+  change nothing. Cases `N10A` to `N10L`, `V10`, `V31`, `V64`. **Left:** a machine byte of 32 to 63
+  (`N10V44.NRF`; FLAGS 70H, THA 0, data size 0 and the data part not used; refused by name);
+  the BEG of a library module that is left out; a BEG inside a module with these bytes.
 - **N11 - SPECIAL-LOAD LIBRARY of a module that has no LIB group** (LM 7485, "only loads
-  entries which are referred"): how the module is chosen is not measured.
+  entries which are referred"): **built 2026-10-19.** The module is loaded group by group up to
+  its first DEF or DDF; a wanted name accepts the module, any other stops its load there.
+  Cases `L1` to `L9`. **Left:** the language bit in the header for a module that stopped at
+  its first definition.
 - **N12 - bytes loaded above the place where the load address ends** (a module that moves PP
-  or DP back): which size the real linker writes for the segment is not measured.
+  or DP back): **built 2026-10-19.** They are in the file; the size stays the load address;
+  the trap area zeroes them in the data segment. A program segment the load address never
+  moved in has size 0, is not "used", and the linker says "Program segment 1 not loaded upon,
+  segment not allocated." Cases `N12A` to `N12K`. **Left:** the groups behind an END in data
+  mode (`G1`, see N8).
 
 ### Parts not written
 

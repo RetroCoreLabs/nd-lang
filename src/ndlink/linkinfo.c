@@ -367,7 +367,7 @@ static uint32_t enter(lit_table *t, const uint8_t *name, unsigned len, uint32_t 
  * Where: B01 23AFB-23BA3. 23B19 "W SETBI R.4,0"; 23B23 language; 23B34 DREF when the cell
  *   267D0H (the area in use) is the data area; 23B45 DSYM when the group is DRF; 23B51
  *   VAL; 23B5E "W4 PUTBF R.4,18,3" with W4 from the cell 268A8H, which holds 4 unless a
- *   MIS ADD/SUB/MUL/DIV group came before (ndlink stops at those, BUGS.md N1).
+ *   MIS ADD/SUB/MUL/DIV group came before (lit_reference_op below; BUGS.md N1).
  * Evidence: LI 6, measurement S4 - REF in data mode 03H, DRF in program mode 05H, DRF in
  *   data mode 07H, REF in free mode over the data area 03H; each with 12H at 05B.
  * Limit: a reference to a defined symbol makes no entry and changes none (S3: AA keeps
@@ -375,6 +375,20 @@ static uint32_t enter(lit_table *t, const uint8_t *name, unsigned len, uint32_t 
  */
 int lit_reference(lit_table *t, const uint8_t *name, unsigned len, int data_symbol, uint32_t place,
                   int place_in_data, unsigned language)
+{
+    return lit_reference_op(t, name, len, data_symbol, place, place_in_data, language,
+                            LIT_OPER_NORMAL);
+}
+
+/*
+ * The same, for a reference that a MIS ADD, SUB, MUL or DIV group came before: the
+ * operation field holds the operation, 0 to 3 in the order add, subtract, multiply,
+ * divide (LM 9297), and not 4. Evidence: N1U, N1T, N1W, N1X (tests/ndlink/order), four
+ * undefined references behind the four groups: 05B is 02H, 06H, 0AH, 0EH (SAVE, OPER 0 to
+ * 3), and 12H without a MIS group.
+ */
+int lit_reference_op(lit_table *t, const uint8_t *name, unsigned len, int data_symbol,
+                     uint32_t place, int place_in_data, unsigned language, unsigned oper)
 {
     uint32_t e = enter(t, name, len, place);
     uint8_t *p;
@@ -395,7 +409,7 @@ int lit_reference(lit_table *t, const uint8_t *name, unsigned len, int data_symb
     }
     put32(p + LIT_OFF_VAL, place);
     p[LIT_OFF_B5] =
-        (uint8_t)((p[LIT_OFF_B5] & ~LIT_B5_OPER) | (LIT_OPER_NORMAL << LIT_B5_OPER_SHIFT));
+        (uint8_t)((p[LIT_OFF_B5] & ~LIT_B5_OPER) | (oper << LIT_B5_OPER_SHIFT));
     if (len)
     {
         memcpy(p + LIT_OFF_NAME, name, len);

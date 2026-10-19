@@ -26,7 +26,7 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `tutorial_nd500` | 130 of 174; 1 open (`ch16/T1601`, REAL, B3), 43 have no output to compare |
 | `e2e_host` (runs natively) | 260 of 260 |
 | `tutorial_host` (the tutorial, natively) | 127 of 174; 4 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15 and others) |
-| `ndlink_oracle` | 204 + 1 + 292 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |
+| `ndlink_oracle` | 204 + 1 + 420 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |
 | `e2e_nd100` | 384 of 384 probes match the real object (measured 2026-10-19 after arrays and BYTES inside a record, 375 before; 2026-10-18 after arrays of records, 365 before; and after the NOT, SHIFT, ABS, `**`, AND/OR/XOR, WRITE-element, BYTES-store and 32-bit FOR work; 293 before), 222 of 222 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 25 minutes more than the rest (it was 14 before that work added 72 probes that are loaded and run, and about 250 that are compared as objects only) |
 | Message texts word for word (G) | 1180 match, 1 open (LEX77); tutorial: 42 match, 1 open (T1212); PLANC-100 F: 442 match |
 
@@ -134,9 +134,6 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 
 | # | Todo | Done when |
 |---|---|---|
-| F1 | N8: a module without END in a file with no fast load vector | built, unit case |
-| F2 | N1, N2, N5, N6, N7, N10, N11, N12: one hand-made file each on the real linker | each measured and built |
-| F3 | N18, A11 leftovers (`REF_ANY`, no order marks, module boundaries, exported stack array, `APPEND-DOMAIN`, 19-letter names) | each built or named |
 | F4 | The `a.out` to NRF converter (`--emit-nrf`) so the real linker links our objects | real linker makes the real `:DOM` from it |
 | F5 | Build `ndlink` and its tests on Windows | `ndlink_unit` passes on Windows |
 | F6 | N19 - **blocked on Q6** | - |

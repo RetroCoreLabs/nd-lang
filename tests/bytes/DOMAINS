@@ -70,3 +70,133 @@ notours NULAST program and library written by hand: a vector entry without a sym
 link CHATMON mon+planc corpus/ndinsight/CHATMON
 link CHATUI mon+planc corpus/ndinsight/CHATUI
 link TESTUI screen+vtm+mon+planc corpus/ndinsight/TESTUI
+# Hand-made modules of the linker probes (docs/ndlink/measurements.md section 14,
+# tests/ndlink/order/make-f-cases.py); there is no PLANC source for any of them
+notours F1A written by hand for N8, a BEG inside a module and groups behind END
+notours F1A2 written by hand for N8, a BEG inside a module and groups behind END
+notours F1B written by hand for N8, a BEG inside a module and groups behind END
+notours F1B2 written by hand for N8, a BEG inside a module and groups behind END
+notours F1D written by hand for N8, a BEG inside a module and groups behind END
+notours F1E written by hand for N8, a BEG inside a module and groups behind END
+notours F1G written by hand for N8, a BEG inside a module and groups behind END
+notours F1H written by hand for N8, a BEG inside a module and groups behind END
+notours F1I written by hand for N8, a BEG inside a module and groups behind END
+notours F1J written by hand for N8, a BEG inside a module and groups behind END
+notours F1L written by hand for N8, a BEG inside a module and groups behind END
+notours F1C written by hand for N8, a BEG inside a module and groups behind END
+notours F1N written by hand for N8, a BEG inside a module and groups behind END
+notours F1O written by hand for N8, a BEG inside a module and groups behind END
+notours F1P written by hand for N8, a BEG inside a module and groups behind END
+notours F1P2 written by hand for N8, a BEG inside a module and groups behind END
+notours F1F written by hand for N8, a BEG inside a module and groups behind END
+notours F1Q written by hand for N8, a BEG inside a module and groups behind END
+notours F1R written by hand for N8, a BEG inside a module and groups behind END
+notours F1S written by hand for N8, a BEG inside a module and groups behind END
+notours F1T written by hand for N8, a BEG inside a module and groups behind END
+notours F1U2 written by hand for N8, a BEG inside a module and groups behind END
+notours F1V written by hand for N8, a BEG inside a module and groups behind END
+notours F1W written by hand for N8, a BEG inside a module and groups behind END
+notours F1X written by hand for N8, a BEG inside a module and groups behind END
+notours F1Y written by hand for N8, a BEG inside a module and groups behind END
+notours G2 written by hand for N8, a BEG inside a module and groups behind END
+notours N2A written by hand for N2, REP with count 0
+notours N2B written by hand for N2, REP with count 0
+notours N2C written by hand for N2, REP with count 0
+notours N2D written by hand for N2, REP with count 0
+notours N2E written by hand for N2, REP with count 0
+notours N7A written by hand for N7, a symbol defined twice
+notours N7B written by hand for N7, a symbol defined twice
+notours N7C written by hand for N7, a symbol defined twice
+notours N7D written by hand for N7, a symbol defined twice
+notours N7E written by hand for N7, a symbol defined twice
+notours N6A written by hand for N6, REF and DRF against DEF and DDF
+notours N6B written by hand for N6, REF and DRF against DEF and DDF
+notours L61 written by hand for N6, REF and DRF against DEF and DDF
+notours L62 written by hand for N6, REF and DRF against DEF and DDF
+notours L63 written by hand for N6, REF and DRF against DEF and DDF
+notours L64 written by hand for N6, REF and DRF against DEF and DDF
+notours L65 written by hand for N6, REF and DRF against DEF and DDF
+notours L66 written by hand for N6, REF and DRF against DEF and DDF
+notours N5A written by hand for N5, groups over the place of a waiting reference
+notours N5B written by hand for N5, groups over the place of a waiting reference
+notours N5C written by hand for N5, groups over the place of a waiting reference
+notours N5D written by hand for N5, groups over the place of a waiting reference
+notours N5E written by hand for N5, groups over the place of a waiting reference
+notours N5F written by hand for N5, groups over the place of a waiting reference
+notours N5G written by hand for N5, groups over the place of a waiting reference
+notours N5H written by hand for N5, groups over the place of a waiting reference
+notours N5J written by hand for N5, groups over the place of a waiting reference
+notours N5K written by hand for N5, groups over the place of a waiting reference
+notours N5L written by hand for N5, groups over the place of a waiting reference
+notours D5A written by hand for N5, groups over the place of a waiting reference
+notours D5B written by hand for N5, groups over the place of a waiting reference
+notours D5C written by hand for N5, groups over the place of a waiting reference
+notours D5D written by hand for N5, groups over the place of a waiting reference
+notours D5E written by hand for N5, groups over the place of a waiting reference
+notours D5F written by hand for N5, groups over the place of a waiting reference
+notours D5G written by hand for N5, groups over the place of a waiting reference
+notours D5J written by hand for N5, groups over the place of a waiting reference
+notours D5K written by hand for N5, groups over the place of a waiting reference
+notours D5O written by hand for N5, groups over the place of a waiting reference
+notours D5P written by hand for N5, groups over the place of a waiting reference
+notours D5Q written by hand for N5, groups over the place of a waiting reference
+notours N10A written by hand for N10, the numeric bytes of BEG
+notours N10B written by hand for N10, the numeric bytes of BEG
+notours N10C written by hand for N10, the numeric bytes of BEG
+notours N10D written by hand for N10, the numeric bytes of BEG
+notours N10E written by hand for N10, the numeric bytes of BEG
+notours N10F written by hand for N10, the numeric bytes of BEG
+notours N10G written by hand for N10, the numeric bytes of BEG
+notours N10H written by hand for N10, the numeric bytes of BEG
+notours N10I written by hand for N10, the numeric bytes of BEG
+notours N10J written by hand for N10, the numeric bytes of BEG
+notours N10L written by hand for N10, the numeric bytes of BEG
+notours V10 written by hand for N10, the numeric bytes of BEG
+notours V31 written by hand for N10, the numeric bytes of BEG
+notours V64 written by hand for N10, the numeric bytes of BEG
+notours L1 written by hand for N11, SPECIAL-LOAD LIBRARY of modules without a LIB group
+notours L1B written by hand for N11, SPECIAL-LOAD LIBRARY of modules without a LIB group
+notours L2 written by hand for N11, SPECIAL-LOAD LIBRARY of modules without a LIB group
+notours L2B written by hand for N11, SPECIAL-LOAD LIBRARY of modules without a LIB group
+notours L3 written by hand for N11, SPECIAL-LOAD LIBRARY of modules without a LIB group
+notours L4 written by hand for N11, SPECIAL-LOAD LIBRARY of modules without a LIB group
+notours L5 written by hand for N11, SPECIAL-LOAD LIBRARY of modules without a LIB group
+notours L6 written by hand for N6, REF and DRF against DEF and DDF
+notours L7 written by hand for N11, SPECIAL-LOAD LIBRARY of modules without a LIB group
+notours L8 written by hand for N11, SPECIAL-LOAD LIBRARY of modules without a LIB group
+notours L9 written by hand for N11, SPECIAL-LOAD LIBRARY of modules without a LIB group
+notours N12A written by hand for N12, bytes above the load address
+notours N12B written by hand for N12, bytes above the load address
+notours N12C written by hand for N12, bytes above the load address
+notours N12D written by hand for N12, bytes above the load address
+notours N12E written by hand for N12, bytes above the load address
+notours N12F written by hand for N12, bytes above the load address
+notours N12G written by hand for N12, bytes above the load address
+notours N12H written by hand for N12, bytes above the load address
+notours N12I written by hand for N12, bytes above the load address
+notours N12J written by hand for N12, bytes above the load address
+notours N12K written by hand for N12, bytes above the load address
+notours M1A written by hand for N1, MIS ADD, SUB, MUL, DIV
+notours M1S written by hand for N1, MIS ADD, SUB, MUL, DIV
+notours M1M written by hand for N1, MIS ADD, SUB, MUL, DIV
+notours M1D written by hand for N1, MIS ADD, SUB, MUL, DIV
+notours M1H written by hand for N1, MIS ADD, SUB, MUL, DIV
+notours M1I written by hand for N1, MIS ADD, SUB, MUL, DIV
+notours M1Y written by hand for N1, MIS ADD, SUB, MUL, DIV
+notours M1Z written by hand for N1, MIS ADD, SUB, MUL, DIV
+notours M1Q written by hand for N1, MIS ADD, SUB, MUL, DIV
+notours M1F written by hand for N1, MIS ADD, SUB, MUL, DIV
+notours M1E written by hand for N1, MIS ADD, SUB, MUL, DIV
+notours M1U written by hand for N1, MIS ADD, SUB, MUL, DIV
+notours M1T written by hand for N1, MIS ADD, SUB, MUL, DIV
+notours M1W written by hand for N1, MIS ADD, SUB, MUL, DIV
+notours M1X written by hand for N1, MIS ADD, SUB, MUL, DIV
+notours M1R written by hand for N1, MIS ADD, SUB, MUL, DIV
+notours LONG16 written by hand for F3, a reference to a long name (the printed list)
+notours LONG17 written by hand for F3, a reference to a long name (the printed list)
+notours LONG18 written by hand for F3, a reference to a long name (the printed list)
+notours LONG19 written by hand for F3, a reference to a long name (the printed list)
+notours LONG24 written by hand for F3, a reference to a long name (the printed list)
+notours LONG58 written by hand for F3, a reference to a long name (the printed list)
+notours LONG59 written by hand for F3, a reference to a long name (the printed list)
+notours LONG70 written by hand for F3, a reference to a long name (the printed list)
