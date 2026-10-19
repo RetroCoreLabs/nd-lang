@@ -558,9 +558,12 @@ static void note_real(lowerer *lw, int cls)
  *
  * PLANC-100 F has a REAL of three words (6 bytes, T-A-D, the instructions LDF STF FAD FSB FMU
  * FDV). It is built on this layout only where real_type_here() is asked: a data-element of
- * the module, + - * /, unary minus, ABS, the six relations, =: , CONVERT from and to an
- * INTEGER of 16 bits, OUTPUT. Every other path asks real_type() and refuses a REAL on the
- * ND-100 as before (arrays, parameters, locals, start values, literals, INPUT, ** ++ --).
+ * the module or of a routine, + - * /, unary minus, ABS, the six relations, =: , CONVERT from
+ * and to an INTEGER of 16 bits, OUTPUT, start values, literals, parameters, in-values and
+ * out-values, ** with a 16-bit exponent, and the elements of a REAL ARRAY of the module
+ * (name_place, lay_out_parameters, lay_out_value_slot, the ** branch of binary). Every other
+ * path asks real_type() and refuses a REAL on the ND-100 as before (arrays as parameters,
+ * INPUT, ++ --, REAL8).
  */
 static int real_type_here(const lowerer *lw, const fe_type *t)
 {

@@ -44,11 +44,19 @@
  *     of a comparison of an INTEGER with 0 (cond_skip_zero); with 0.0 on the left the general
  *     difference is made (RM03, RM08). A is loaded again every time (RM08)
  *
- * NOT BUILT, each refused with its own message (BUGS.md B4, nd100 D45): parameters, elements,
- * record components, INPUT, **, ++ and --, REAL8, a call or a store inside a REAL expression,
- * CONVERT from or to anything but a 16-bit INTEGER, arithmetic on two REAL literals (the real
- * compiler works it out at compile time, RM07), OUTPUT of a REAL literal (RM06), and the operand
- * shapes no probe has measured (named where they are refused).
+ *   - PARAMETERS, in-values and out-values are three words written with STF ,X k and read with
+ *     LDF ,X k; a call is an operand, and the value of a call with WRITE parameters waits in
+ *     three words while they are copied back (RH02, RN01 to RN04; real_call_kept)
+ *   - an element of a REAL ARRAY of the module: X is three times the index (SAX 3k, or LDA I n ;
+ *     MPY * 3 ; COPY SA DX), then LDF ,X I ra (RH03, RQ01, RQ02; real_elem_prep)
+ *   - g ** n as the whole value stored: 5RCVD, 5DXI, 5DCVR (RP01, RP05; real_pow)
+ *
+ * NOT BUILT, each refused with its own message (BUGS.md B4, nd100 D45): arrays as parameters
+ * and in routines, record components, INPUT, ++ and -- (a fault of PLANC-100 F, 1.41), REAL8, a
+ * store inside a REAL expression, CONVERT from or to anything but a 16-bit INTEGER, arithmetic
+ * on two REAL literals (the real compiler works it out at compile time, RM07), OUTPUT of a REAL
+ * literal (RM06), ** inside an expression (RP06), and the operand shapes no probe has measured
+ * (named where they are refused).
  */
 
 /* A REAL data-element of the module, or three words of the stack element (a local), the whole
@@ -669,8 +677,8 @@ static int real_pow_exponent_ok(const emitter *em, const ir_expr *b)
 
 /*
  * g ** n (RP01, RP05; the library does it in the four-word form of OUTPUT):
- *     LDF I g ; JPL I 5RCVD ; JPL I 5ERET ; COPY SA DX ; LDF ,X 0 ; STF ,B t ; LDA ,X 3 ; STA ,B t+3
- *     SAA 2 ; LDX ,B -176 ; STA ,X 6 ; COPY SB DA ; AAA t ; JPL I 5DXI ; JPL I 5ERET
+ *     LDF I g ; JPL I 5RCVD ; JPL I 5ERET ; COPY SA DX ; LDF ,X 0 ; STF ,B t ; LDA ,X 3 ;
+ *     STA ,B t+3 ; SAA 2 ; LDX ,B -176 ; STA ,X 6 ; COPY SB DA ; AAA t ; JPL I 5DXI ; JPL I 5ERET
  *     JPL I 5DCVR ; JPL I 5ERET                                  (the value is in T,A,D)
  * The exponent is worked out into A after the four words are copied (n is LDA I n, n + 1 is LDA
  * I n ; AAA 1), except the constant 0, which is stored first: LDX ,B -176 ; STZ ,X 6 ; COPY SA
