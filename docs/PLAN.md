@@ -15,7 +15,7 @@ and the host (C with `libplanc` on ndmonlib); the linker `ndlink`. The real comp
 are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End goal: the chat client and server
 (NDInsight, `SINTRAN/XMSG/SINTRAN-CHAT`) compiled by ours run on the host, the emulated ND-5000 and a real ND-5000.
 
-## Where it stands (measured 2026-10-19, Debug build, tree `b47a9a36`)
+## Where it stands (measured 2026-10-20, Debug build, tree `162ef880`)
 
 | Gate | Result |
 |---|---|
