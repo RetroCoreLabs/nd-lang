@@ -12,7 +12,7 @@
  *   2. nd500x: tests/host/real_rows_f.inc and real_rows_d.inc hold rows measured on the
  *      emulator (the build of 2026-10-19 13:59), and the conversion rows below were
  *      measured the same way. Where the emulator and the manual disagree the row is not
- *      in the table and the place is named (BUGS.md B4).
+ *      in the table and the place is named (BUGS.md H21).
  *   3. The real PLANC-LIB-F00 routine #UTRE: the OUTPUT texts of tests/oracle/real RL12,
  *      tests/tutorial/ch17 and tests/host/probes HSR01 are what the real program printed.
  */
@@ -37,7 +37,7 @@ static int checks;
 
 /* ---- the reference: ND-05.009.4 7.2.5 to 7.2.7, one cell for each bit ----------------------- */
 
-#define NB 1400  /* cells: bit i has the weight 2**(i - OFF) */
+#define NB  1400 /* cells: bit i has the weight 2**(i - OFF) */
 #define OFF 700
 
 typedef struct
@@ -271,7 +271,8 @@ static uint64_t ref_div(uint64_t a, uint64_t b, int dbl)
     uint64_t rest = 0;
     int ea;
     int eb;
-    int kk = 150; /* extra quotient bits: the dividend has been cut to its set cells, so a small dividend would give too few without it */
+    int kk =
+        150; /* extra quotient bits: the dividend has been cut to its set cells, so a small dividend would give too few without it */
     ref_decode(a, dbl, &x);
     ref_decode(b, dbl, &y);
     /* the divisor and the dividend as integers: the lowest set cell is the unit */
@@ -419,10 +420,11 @@ static void test_measured_rows(void)
         {
             if (bad++ < 10)
             {
-                printf("F row %u: op %d %08llX %08llX nd500x %08llX runtime %08llX reference %08llX\n",
-                       (unsigned)i, rows_f[i].op, (unsigned long long)rows_f[i].a,
-                       (unsigned long long)rows_f[i].b, (unsigned long long)rows_f[i].r,
-                       (unsigned long long)p, (unsigned long long)q);
+                printf(
+                    "F row %u: op %d %08llX %08llX nd500x %08llX runtime %08llX reference %08llX\n",
+                    (unsigned)i, rows_f[i].op, (unsigned long long)rows_f[i].a,
+                    (unsigned long long)rows_f[i].b, (unsigned long long)rows_f[i].r,
+                    (unsigned long long)p, (unsigned long long)q);
             }
         }
         checks++;
@@ -435,7 +437,8 @@ static void test_measured_rows(void)
         {
             if (bad++ < 10)
             {
-                printf("D row %u: op %d %016llX %016llX nd500x %016llX runtime %016llX reference %016llX\n",
+                printf("D row %u: op %d %016llX %016llX nd500x %016llX runtime %016llX reference "
+                       "%016llX\n",
                        (unsigned)i, rows_d[i].op, (unsigned long long)rows_d[i].a,
                        (unsigned long long)rows_d[i].b, (unsigned long long)rows_d[i].r,
                        (unsigned long long)p, (unsigned long long)q);
@@ -462,7 +465,7 @@ static const crow conv_rows[] = {
  * names no value (15.2), and the value nd500x leaves is not in the manual either (a large
  * exponent gives the largest or the smallest word, a smaller one the low bits). Those rows
  * are counted but not compared; the runtime stops the program for such a value instead of
- * inventing one (planc_f_to_int in planc_real.c; BUGS.md B4). The rest must agree.
+ * inventing one (planc_f_to_int in planc_real.c; BUGS.md H21). The rest must agree.
  */
 static void test_conversions(void)
 {
@@ -537,8 +540,8 @@ static void test_conversions(void)
  * width of the mantissa, ties, the ends of the range). */
 static uint64_t next_operand(uint32_t *state, int dbl)
 {
-    static const int exps[] = {256, 257, 255, 258, 254, 280, 233, 234, 235, 202, 203,
-                               204, 1,   2,   510, 511, 100, 400, 0,   300};
+    static const int exps[] = {256, 257, 255, 258, 254, 280, 233, 234, 235, 202,
+                               203, 204, 1,   2,   510, 511, 100, 400, 0,   300};
     int mb = dbl ? 54 : 22;
     uint64_t m;
     uint64_t sign;
@@ -707,8 +710,8 @@ static int says(const char *format, uint32_t word, const char *want)
     const char *got = out_real(format, word, 0u);
     if (strcmp(got, want) != 0)
     {
-        printf("  %s of %08X: got \"%s\", the real library prints \"%s\"\n", format,
-               (unsigned)word, got, want);
+        printf("  %s of %08X: got \"%s\", the real library prints \"%s\"\n", format, (unsigned)word,
+               got, want);
     }
     return strcmp(got, want) == 0;
 }
@@ -720,8 +723,8 @@ static int says(const char *format, uint32_t word, const char *want)
  */
 static void test_output(void)
 {
-    uint32_t x = ratio(12345, 10); /* T1702: n CONVERT REAL / ten */
-    CHECK(says("F8.3", ratio(7, 2), "   3.500"));       /* RL12, T1701 a / b */
+    uint32_t x = ratio(12345, 10);                /* T1702: n CONVERT REAL / ten */
+    CHECK(says("F8.3", ratio(7, 2), "   3.500")); /* RL12, T1701 a / b */
     CHECK(says("F8.3", planc_f_from_int(4, 7), "   7.000"));
     CHECK(says("E14.6", planc_f_from_int(4, 9), "  9.000000E+00")); /* RL12 */
     CHECK(says("F10.2", planc_f_from_int(4, (uint32_t)-7), "     -7.00"));
@@ -741,7 +744,8 @@ static void test_output(void)
     CHECK(says("F22.18", ratio(1, 3), "  0.333333313465118408")); /* T1704 */
     CHECK(says("E22.14", ratio(1, 3), "  3.33333313465118E-01"));
     CHECK(says("F8.3", planc_f_div(planc_f_from_int(4, 1), 0u), " *******")); /* T1706 */
-    CHECK(says("F22.18", planc_f_mul(ratio(1, 3), planc_f_from_int(4, 3)), "  1.000000000000000003")); /* T1704 */
+    CHECK(says("F22.18", planc_f_mul(ratio(1, 3), planc_f_from_int(4, 3)),
+               "  1.000000000000000003"));        /* T1704 */
     CHECK(says("F8.3", ratio(3, 2), "   1.500")); /* T1707 */
     CHECK(says("F8.3", ratio(5, 2), "   2.500"));
 }

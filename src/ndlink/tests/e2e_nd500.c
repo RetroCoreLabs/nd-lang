@@ -565,6 +565,13 @@ static const program programs[] = {
      * (BUGS.md B3, third slice) */
     P("real/RL20"),
     P("real/RL22"),
+    /* OUTPUT of a REAL in 28 formats for 160 values, REAL arithmetic in loops, overflow,
+     * underflow and division by zero, and the value of OUTPUT of a REAL (BUGS.md H21; the
+     * same programs run natively in e2e_host) */
+    P("real/RO01"),
+    P("real/RO02"),
+    P("real/RO03"),
+    P("real/RO04"),
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */
     P("dcl/RS04"),
     /* an expression that stores nothing is worked out and dropped (probe NS01, T0309) */

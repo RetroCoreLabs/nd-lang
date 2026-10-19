@@ -52,8 +52,10 @@
  *     writes C that gives a likely value. The list is docs/host/design.md 8.
  *
  * WHAT IS NOT COVERED
- *   - REAL never gets here: the front end refuses it (BUGS.md B3). INPUT is refused here
- *     by name (gen_output; BUGS.md T1).
+ *   - REAL is carried by the float word of the ND-500 in a uint32_t, and every operation on
+ *     it is a call of the runtime's own float arithmetic (runtime/planc_real.c); a host
+ *     float is never used (BUGS.md B3, B4). Refused by name: REAL8 and REAL PRECISION
+ *     (the front end), `**` on a REAL, INPUT of a REAL.
  *   - --target 100: the driver refuses "--emit c" with it, because the offsets and sizes
  *     this file gets would be the ND-100's (src/driver/planc.c).
  *   - Not built or run on Windows, macOS, ARM or a big-endian host (design.md 9).
@@ -402,6 +404,19 @@ static txt direct_addr(cg *g, const ir_expr *e)
     return mk("(B + 0x%" PRIx64 "u)", (uint64_t)(uint32_t)e->value);
 }
 
+/* The text of a constant. A REAL constant (ir.h, ir_expr.real) is either the float word
+ * itself (`hi` 1: the instruction has the 4-byte constant) or a whole number that the
+ * machine turns into a float (`hi` 0: an integer operand, table 13 of the manual); the
+ * conversion of a whole number below 2**23 is exact. */
+static txt const_text(const ir_expr *e)
+{
+    if (e->real && !e->hi)
+    {
+        return mk("planc_f_from_int(4, 0x%" PRIx64 "u)", (uint64_t)(uint32_t)e->value);
+    }
+    return mk("0x%" PRIx64 "u", (uint64_t)(uint32_t)e->value);
+}
+
 /* A constant or directly addressed storage as an operand of an instruction of `size`
  * bytes. The storage is read where the text is used - at the instruction, as on the
  * ND-500. */
@@ -410,7 +425,7 @@ static txt operand(cg *g, const ir_expr *e, int size)
     txt r;
     if (e->kind == IRX_CONST)
     {
-        return mk("0x%" PRIx64 "u", (uint64_t)(uint32_t)e->value);
+        return const_text(e);
     }
     if (fact_read_c(g, e, &r)) /* served from a register: the copy */
     {
@@ -539,6 +554,19 @@ static txt compare(ir_cmp c, int no_sign, int size, const char *a, const char *b
     return mk("planc_%c%d(%s) %s planc_%c%d(%s)", f, size, a, op, f, size, b);
 }
 
+/* "a cmp b" on two REAL values: the sign of planc_f_cmp (the ND-500 float compare, which
+ * knows that an exponent field of 0 is zero) against 0. */
+static txt compare_real(ir_cmp c, const char *a, const char *b)
+{
+    const char *op = c == IRC_EQ   ? "=="
+                     : c == IRC_NE ? "!="
+                     : c == IRC_GT ? ">"
+                     : c == IRC_LT ? "<"
+                     : c == IRC_GE ? ">="
+                                   : "<=";
+    return mk("planc_f_cmp(%s, %s) %s 0", a, b, op);
+}
+
 /* Jumps to the label if the BOOLEAN e is `when` (emit.c gen_jump; CP 5). */
 static void gen_jump(cg *g, const ir_expr *e, int target, int when)
 {
@@ -629,7 +657,15 @@ static void gen_jump(cg *g, const ir_expr *e, int target, int when)
             }
             b = gen(g, e->b);
         }
-        out(g, "    if (%s)", compare(c, e->no_sign, size, a.s, b.s).s);
+        if (e->a->real || e->b->real)
+        {
+            /* F COMP2 / F COMP: the two floats compared as numbers (planc_f_cmp) */
+            out(g, "    if (%s)", compare_real(c, a.s, b.s).s);
+        }
+        else
+        {
+            out(g, "    if (%s)", compare(c, e->no_sign, size, a.s, b.s).s);
+        }
         go(g, target);
         return;
     }
@@ -670,7 +706,13 @@ static txt gen_binary(cg *g, const ir_expr *e, const char *op, int is_fn)
         b = gen(g, e->b);
     }
     r = new_temp(g);
-    if (is_fn)
+    if (e->real)
+    {
+        /* F ADD2 / F SUB2 / F MUL2 / F DIV2 and the register forms: `op` is the runtime
+         * routine of the ND-500's own float arithmetic (planc_real.c); no host float */
+        out(g, "    %s = %s(%s, %s);\n", r.s, op, a.s, b.s);
+    }
+    else if (is_fn)
     {
         out(g, "    %s = %s(%d, %s, %s);\n", r.s, op, size, a.s, b.s);
     }
@@ -742,6 +784,47 @@ static txt gen(cg *g, const ir_expr *e)
         }
         r = mk("fw[%" PRIu64 "]", (uint64_t)idx);
     }
+    return r;
+}
+
+/*
+ * "i CONVERT REAL" and "r CONVERT INTEGER" (IRX_ITOR, IRX_RTOI): W FCONV i,F1 and F WCONV
+ * r,W1. The source is read where it is, in the size it has.
+ *   A constant that is converted: the real compiler writes it in the smallest UNSIGNED size
+ *   (0 a word, 1 to 255 a byte, 256 to 65535 a halfword, more a word; probe RL11) and the
+ *   machine reads it back WITH a sign, so 128 CONVERT REAL is -128.0 and 200 is -56.0
+ *   (probe RL13, real-compiler-faults.md 1.30). The real program does that, and so does
+ *   this one.
+ *   The conversion of an integer to a float is not rounded (ND5 15.2), the conversion
+ *   back drops the fraction; a REAL that does not fit the integer stops the program
+ *   (planc_f_to_int).
+ */
+static txt gen_convert(cg *g, const ir_expr *e)
+{
+    txt a;
+    txt r;
+    int size;
+
+    if (e->kind == IRX_ITOR)
+    {
+        if (e->a->kind == IRX_CONST)
+        {
+            uint32_t k = (uint32_t)e->a->value;
+            size = k == 0u ? 4 : k <= 255u ? 1 : k <= 65535u ? 2 : 4;
+            a = mk("0x%" PRIx64 "u", (uint64_t)k);
+        }
+        else
+        {
+            size = e->a->size;
+            a = is_operand(e->a, size) ? operand(g, e->a, size) : gen(g, e->a);
+        }
+        r = new_temp(g);
+        out(g, "    %s = planc_f_from_int(%d, %s);\n", r.s, size, a.s);
+        return r;
+    }
+    a = is_operand(e->a, 4) ? operand(g, e->a, 4) : gen(g, e->a);
+    r = new_temp(g);
+    out(g, "    %s = planc_f_to_int(%d, %s);\n", r.s, e->size, a.s);
     return r;
 }
 
@@ -1019,8 +1102,8 @@ static txt gen_node_basic(cg *g, const ir_expr *e, int *done)
     *done = 1;
     switch (e->kind)
     {
-    case IRX_CONST: /* W1 := constant: the whole word */
-        return mk("0x%" PRIx64 "u", (uint64_t)(uint32_t)e->value);
+    case IRX_CONST: /* W1 := constant: the whole word; a REAL constant: see const_text */
+        return const_text(e);
     case IRX_VAR:
     case IRX_LOCAL:
         r = new_temp(g);
@@ -1064,16 +1147,29 @@ static txt gen_node_arith(cg *g, const ir_expr *e, int *done)
     *done = 1;
     switch (e->kind)
     {
-    case IRX_NEG: /* Xn NEG: two's complement (ND5 4636) */
+    case IRX_NEG: /* Xn NEG: two's complement (ND5 4636); F NEG: the sign of the float */
         a = gen(g, e->a);
         r = new_temp(g);
+        if (e->real)
+        {
+            out(g, "    %s = planc_f_neg(%s);\n", r.s, a.s);
+            return r;
+        }
         out(g, "    %s = planc_z%d(0u - %s);\n", r.s, e->size, a.s);
         return r;
     case IRX_ABS: /* Xn ABS (ND5 4758) */
         a = gen(g, e->a);
         r = new_temp(g);
+        if (e->real)
+        {
+            out(g, "    %s = planc_f_abs(%s);\n", r.s, a.s);
+            return r;
+        }
         out(g, "    %s = planc_abs(%d, %s);\n", r.s, e->size, a.s);
         return r;
+    case IRX_ITOR: /* W FCONV / H FCONV / BY FCONV: the integer as a float, not rounded */
+    case IRX_RTOI: /* F WCONV / F HCONV / F BYCONV: the fraction dropped */
+        return gen_convert(g, e);
     case IRX_INV: /* Xn INV: every bit turned (ND5 4680) */
         a = gen(g, e->a);
         r = new_temp(g);
@@ -1085,11 +1181,11 @@ static txt gen_node_arith(cg *g, const ir_expr *e, int *done)
         out(g, "    %s = (~%s) & 1u;\n", r.s, a.s);
         return r;
     case IRX_ADD:
-        return gen_binary(g, e, "+", 0);
+        return gen_binary(g, e, e->real ? "planc_f_add" : "+", 0);
     case IRX_SUB:
-        return gen_binary(g, e, "-", 0);
+        return gen_binary(g, e, e->real ? "planc_f_sub" : "-", 0);
     case IRX_MUL:
-        return gen_binary(g, e, "*", 0);
+        return gen_binary(g, e, e->real ? "planc_f_mul" : "*", 0);
     case IRX_AND:
         return gen_binary(g, e, "&", 0);
     case IRX_OR:
@@ -1097,6 +1193,10 @@ static txt gen_node_arith(cg *g, const ir_expr *e, int *done)
     case IRX_XOR:
         return gen_binary(g, e, "^", 0);
     case IRX_DIV:
+        if (e->real)
+        {
+            return gen_binary(g, e, "planc_f_div", 0); /* F / operand */
+        }
         if (!e->no_sign)
         {
             return gen_binary(g, e, "planc_div", 1); /* Xn / operand */
@@ -1120,6 +1220,16 @@ static txt gen_node_arith(cg *g, const ir_expr *e, int *done)
             e->kind == IRX_DIV ? "div" : "mod", e->size, a.s, b.s);
         return r;
     case IRX_POW: /* Xn IXI base,exponent */
+        if (e->real)
+        {
+            /* Fn AXI: the manual (ND5 12.1) says what the result is, not how the machine
+             * multiplies; powers by repeated multiplication and by squaring differ in the
+             * last bit, and the microcode was not read. Refused rather than guessed. */
+            refuse(
+                g,
+                "REAL ** INTEGER (the algorithm of the AXI instruction is not known: BUGS.md H21)");
+            return mk("0u");
+        }
         two_operands(g, e, &a, &b);
         r = new_temp(g);
         out(g, "    %s = planc_ixi(%d, %s, %s);\n", r.s, e->size, a.s, b.s);
@@ -1224,8 +1334,17 @@ static txt gen_node_effect(cg *g, const ir_expr *e, int *done)
         /* X INCR place / X DECR place, then the new content is loaded (CP 4.2) */
         pr = place_prepare(g, e->b);
         b = place_addr(g, e->b, pr);
-        out(g, "    planc_st%d(%s, planc_ld%d(%s) %c 1u);\n", e->b->size, b.s, e->b->size, b.s,
-            e->kind == IRX_INCR ? '+' : '-');
+        if (e->real)
+        {
+            /* F INCR / F DECR: one added to or taken from the float */
+            out(g, "    planc_st4(%s, planc_f_%s(planc_ld4(%s), planc_f_from_int(4, 1u)));\n", b.s,
+                e->kind == IRX_INCR ? "add" : "sub", b.s);
+        }
+        else
+        {
+            out(g, "    planc_st%d(%s, planc_ld%d(%s) %c 1u);\n", e->b->size, b.s, e->b->size, b.s,
+                e->kind == IRX_INCR ? '+' : '-');
+        }
         r = new_temp(g);
         out(g, "    %s = planc_ld%d(%s);\n", r.s, e->b->size, b.s);
         return r;
@@ -1469,6 +1588,12 @@ static void gen_effect(cg *g, const ir_expr *e)
     {
         pr = place_prepare(g, e->b);
         da = place_addr(g, e->b, pr);
+        if (e->real)
+        {
+            out(g, "    planc_st4(%s, planc_f_%s(planc_ld4(%s), planc_f_from_int(4, 1u)));\n", da.s,
+                e->kind == IRX_INCR ? "add" : "sub", da.s);
+            return;
+        }
         out(g, "    planc_st%d(%s, planc_ld%d(%s) %c 1u);\n", e->b->size, da.s, e->b->size, da.s,
             e->kind == IRX_INCR ? '+' : '-');
         return;
@@ -2014,6 +2139,12 @@ static void gen_output(cg *g, const ir_stmt *s)
     txt d[3];
     ir_expr fmt;
 
+    if (s->kind == IRS_INPUT_REAL)
+    {
+        /* also reached through IRX_IO_VALUE: INPUT(...) =: n */
+        refuse(g, "INPUT of a REAL (the library routine #INRE is not ported: BUGS.md H21)");
+        return;
+    }
     dev = val = mk("0u");
     if (!is_operand(s->e, 4))
     {
@@ -2063,6 +2194,7 @@ static void gen_output(cg *g, const ir_stmt *s)
         : s->kind == IRS_INPUT_TEXT  ? "inby"
         : is_text                    ? "utby"
         : s->kind == IRS_OUTPUT_BOOL ? "utbo"
+        : s->kind == IRS_OUTPUT_REAL ? "utre"
                                      : "uti4");
     after_call(g, s->handler, s->leave_slot);
     if (in_int)
@@ -2197,9 +2329,14 @@ static void gen_statement(cg *g, const ir_stmt *s)
     case IRS_OUTPUT_INT:
     case IRS_OUTPUT_BOOL:
     case IRS_OUTPUT_TEXT:
+    case IRS_OUTPUT_REAL:
     case IRS_INPUT_INT:
     case IRS_INPUT_TEXT:
         gen_output(g, s);
+        return;
+    case IRS_INPUT_REAL:
+        /* #INRE has not been read from the library (BUGS.md H21) */
+        refuse(g, "INPUT of a REAL (the library routine #INRE is not ported: BUGS.md H21)");
         return;
     case IRS_ASM:
         /* ND-500 instructions cannot run in a native program (BUGS.md A1: whether the host

@@ -92,8 +92,8 @@ static const char *fail_word = "FAILED ";
  *
  * MUST STAY IN STEP with the list in src/ndlink/tests/e2e_nd500.c: a probe added there
  * belongs here too, or this comment must say why not. Not in either list: a probe with
- * a diagnostic (the harness makes no .out for it) and everything with REAL (BUGS.md
- * B3). BE29 needs the names file of MONITOR_CALL beside it (own_include); unlike the
+ * a diagnostic (the harness makes no .out for it) and the probes that print a REAL
+ * through INPUT of a REAL or `**` on a REAL (BUGS.md H21). BE29 needs the names file of MONITOR_CALL beside it (own_include); unlike the
  * ND-500 test it needs no library from outside, so here it always runs. */
 static const program programs[] = {
     P("be/BE01"),
@@ -376,6 +376,26 @@ static const program programs[] = {
     P("be/PKV30"),
     P("be/PKV31"),
     P("be/PKV32"),
+    /* 32-bit REAL on the host (BUGS.md B3, B4): the ND-500's own float arithmetic of
+     * runtime/planc_real.c and the output routine #UTRE of runtime/planc_real_out.c print
+     * what the real program printed. The same programs as src/ndlink/tests/e2e_nd500.c. */
+    P("real/RL12"),
+    P("real/RP01"),
+    P("real/RP02"),
+    P("real/RP03"),
+    P("real/RP04"),
+    P("real/RP05"),
+    P("real/RA01"),
+    P("real/RA02"),
+    /* not here: RA03 (a WRITE argument that is an array element: refused for every type,
+     * docs/host/design.md 8) and RX01 (`**` on a REAL, BUGS.md H21) */
+    P("real/RX02"),
+    P("real/RL20"),
+    P("real/RL22"),
+    P("real/RO01"),
+    P("real/RO02"),
+    P("real/RO03"),
+    P("real/RO04"),
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */
     P("dcl/RS04"),
     /* an expression that stores nothing is worked out and dropped (probe NS01, T0309) */

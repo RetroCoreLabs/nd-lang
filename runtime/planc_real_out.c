@@ -42,13 +42,14 @@
 
 /* The constants of the real routine, data segment 0658 to 0690. */
 #define K_ZERO UINT64_C(0x0000000000000000)
-#define K_MIN UINT64_C(0x011CA23849C7D44E)  /* 0660: below this the value counts as zero */
-#define K_TENTH UINT64_C(0x3F66666666666666) /* 0668: "0.1", the multiplier that moves the value down */
-#define K_LOG2 UINT64_C(0x3FCD104D427DE7FC)  /* 0670: log10(2) */
-#define K_HALF UINT64_C(0x4000000000000000)  /* 0678: 0.5 */
-#define K_ONE UINT64_C(0x4040000000000000)   /* 0680: 1.0 */
-#define K_TEN UINT64_C(0x4110000000000000)   /* 0688: 10.0 */
-#define K_MAX UINT64_C(0x7F586F329C466457)   /* 0690: the largest value that is printed */
+#define K_MIN  UINT64_C(0x011CA23849C7D44E) /* 0660: below this the value counts as zero */
+#define K_TENTH                                                                                    \
+    UINT64_C(0x3F66666666666666) /* 0668: "0.1", the multiplier that moves the value down */
+#define K_LOG2 UINT64_C(0x3FCD104D427DE7FC) /* 0670: log10(2) */
+#define K_HALF UINT64_C(0x4000000000000000) /* 0678: 0.5 */
+#define K_ONE  UINT64_C(0x4040000000000000) /* 0680: 1.0 */
+#define K_TEN  UINT64_C(0x4110000000000000) /* 0688: 10.0 */
+#define K_MAX  UINT64_C(0x7F586F329C466457) /* 0690: the largest value that is printed */
 
 /* The powers of ten, data 069C on: 10**0 to 10**76, eight bytes each. */
 static const uint64_t pow10_tab[77] = {
@@ -157,7 +158,7 @@ static void shift64(uint32_t *h, uint32_t *l, int32_t count)
     if (count > 31 || count < -31)
     {
         planc_stop("#UTRE: a shift of 32 or more bits (U 0B84): not reached by any value seen; "
-                   "what the machine leaves for it is not known (BUGS.md B4)");
+                   "what the machine leaves for it is not known (BUGS.md H21)");
     }
     if (count > 0)
     {
@@ -211,7 +212,7 @@ static int mul10(uint32_t *h, uint32_t *l)
     if (nh < (uint32_t)phi)
     {
         planc_stop("#UTRE: carry out of the high word (U 0C34): bit 3 of the status register "
-                   "is not known (BUGS.md B4)");
+                   "is not known (BUGS.md H21)");
     }
     ll = (uint32_t)plo;
     if (negative)

@@ -663,9 +663,9 @@ uint32_t planc_f_to_int(int size, uint32_t f)
          * value is named. nd500x leaves the low bits for a small excess and the largest or
          * smallest word for a large one; that is the emulator's choice, not the manual's,
          * so the program stops here rather than print a value nobody has shown to be the
-         * machine's (BUGS.md B4). */
+         * machine's (BUGS.md H21). */
         planc_stop("r CONVERT INTEGER: the REAL does not fit the INTEGER (ND5 15.2 gives no "
-                   "value for the overflow; BUGS.md B4)");
+                   "value for the overflow; BUGS.md H21)");
     }
     return size == 1 ? planc_z1(v) : size == 2 ? planc_z2(v) : v;
 }
