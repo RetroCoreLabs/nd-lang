@@ -219,6 +219,23 @@ Sections:
 - **Probes:** `tests/oracle/real/RL11` (the code), `RL13` (the printed values; `RL13` has no `.out` in `e2e_nd500`, the output is wrong). **Recorded:** `BUGS.md` B3.
 - **Ours:** copies it (`eval_real_convert` in `src/be-nd500/regs.inc`); the object is the real one.
 
+### 1.31 A REAL literal reads 17 digits and drops the rest without changing the size (ND-500)
+- **Real:** only the first 17 digits count, integer and fraction digits together, leading zeros included. `12345678901234567890.0` is 12345678901234567 (1.2345677E16, a thousand times too small); `0.000000000000000012345` (21 digits) is zero; `0.00000000000000012345` is 1.0E-16; `00000000000000001.5` is 1 and `000000000000000001.5` is zero (`RL18`, `RL24`).
+- **Why wrong:** the manual gives a literal its value (RM 2.7.2); no limit of digits is stated in the lines read for this entry.
+- **Probes:** `tests/oracle/real/RL18`, `RL24`. **Recorded:** `docs/measurements/real-literals-2026-10-19.md` section 3.
+- **Ours:** copies it (`nd_double_from_text`, `src/fe/realnum.c`).
+
+### 1.32 A REAL literal in code is cut to 32 bits; the same literal as a start value is rounded (ND-500)
+- **Real:** `3.14159 =: r` stores 0x40A487E7 (the top 32 bits of the double); `REAL : r := 3.14159` has the data word 0x40A487E8. `65536.7` is ...054B in code (fraction 44.8 cut to 44) (`RL14`, `RL15`, `RL18`, `RL20`, `RL25`, `RL27`).
+- **Why wrong:** the manual says a conversion instruction "is not rounded" and a conversion "with rounding" is a separate instruction (ND-05.009.4 15.2, 15.3); the compiler uses neither (no double to float conversion instruction runs in the compile).
+- **Probes:** as listed. **Recorded:** `docs/measurements/real-literals-2026-10-19.md` sections 1 and 2.
+- **Ours:** copies both (`nd_float_cut` for code, `nd_float_round` for start values).
+
+### 1.33 The start value 5.8E76 is 0x80000000 (ND-500)
+- **Real:** a START VALUE that rounds up from the largest float word 0x7FFFFFFF gets 1 added to the whole word, so the carry runs into the sign bit: `REAL : u := 5.8E76` has the data word 0x80000000. In code the same literal is 0x7FFFFFFF (`RL25`).
+- **Why wrong:** floating overflow gives the largest value with the sign of the result (manual 6.5.1).
+- **Ours:** copies it (`nd_float_round`).
+
 ---
 
 ## 2. Strange but harmless

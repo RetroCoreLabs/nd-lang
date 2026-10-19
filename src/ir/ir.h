@@ -511,7 +511,12 @@ struct ir_expr
     uint8_t real;          /* The value is a 32-bit REAL, 4 bytes (data type F on the ND-500,
                                    registers F1..F4): a place of type REAL, IRX_ADD, IRX_SUB,
                                    IRX_MUL, IRX_DIV, IRX_NEG, IRX_ABS, IRX_STORE of one, and
-                                   IRX_ITOR. An IRX_REL has it NOT (its value is a BOOLEAN):
+                                   IRX_ITOR, and IRX_CONST made from a REAL literal: `hi` 0
+                                   says `value` is a whole number from -32767 to 32767 (the
+                                   instruction gets an integer operand, the machine converts
+                                   it, table 13), `hi` 1 says `value` is the 32-bit float word
+                                   (the instruction gets the 4-byte constant). Made by
+                                   src/fe/lower.c new_real_const; BUGS.md B3 third slice. An IRX_REL has it NOT (its value is a BOOLEAN):
                                    its operands have it. Made for the ND-500 layout only and
                                    only the ND-500 back end writes code for it; the driver
                                    refuses a unit with ir_unit.uses_real for every other

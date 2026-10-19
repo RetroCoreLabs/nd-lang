@@ -1,0 +1,16 @@
+MODULE rl26
+% a REAL start value in a routine, a REAL8 data-element read, and a REAL literal as an
+% argument of a routine with a REAL8 parameter is not here (see RL19, RL21)
+INTEGER ARRAY : stack(0:300)
+REAL : g := 2.5
+ROUTINE VOID,VOID : loc
+  REAL : t := 1.5
+  REAL : u := 3.14159
+  t + u =: g
+  OUTPUT(1,'F8.3',g) ; OUTPUT(1,'A','$')
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+loc
+ENDROUTINE
+ENDMODULE

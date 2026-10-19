@@ -94,32 +94,23 @@ ENDMODULE
 (`docs/measurements/lexer-2026-10-11.md`, "Numbers"; `docs/measurements/types-2026-10-12.md`,
 sections 4 and 5.)
 
-### What could not be checked: every value
+### What the first program prints
 
-**No output of a REAL program is shown in this tutorial as correct, because none can be
-trusted on this lane.** When the real compiler runs under the emulator used here, it turns
-real literals into the wrong bits: `1.5` and `2.5` come out as the same four bytes
-(`BUGS.md` B3). It is not known whether the compiler or the emulator's floating point is at
-fault.
-
-Chapter 17 goes on from here: it makes reals from whole numbers, which avoids the fault, and
-measures what arithmetic, `CONVERT` and the formats print.
-
-So that you can see what "cannot be trusted" means, this is what the first program above
-printed. **It is wrong**, and it is here only as evidence:
+The first version of this chapter showed `0.000     7.000  0.000000E+00` here and said no
+value could be trusted. That output came from an error of the emulator the real compiler
+ran in: it passed the short constants of floating point instructions as plain integers, so
+every real literal came out wrong (`BUGS.md` B3). The error was found and fixed on
+2026-10-19, and the program was run again with the real compiler. It prints:
 
 <!-- file: ch16/T1601.out -->
 ```text
-     0.000     7.000  0.000000E+00
+    19.635     3.500  1.000000E-03  big
 ```
 
-The area of a circle of radius 2.5 is not 0, 7 halved is not 7, and one thousandth is not 0.
-
-What stands in the first part of this section is therefore taken from the manual and from
-what the compiler accepts, not from a run. What arithmetic, `CONVERT` and the `F`, `E` and
-`D` formats print when no literal is used is measured in chapter 17. (The `7.000` above fits
-chapter 17's `T1706`: `2.0` became 0, and a real divided by a real zero stored its own
-value. That is a match of two results, not a proof of the cause.)
+The area of a circle of radius 2.5 with `pi` 3.14159 is 19.635, 7 halved is 3.5, one
+thousandth is `1.000000E-03`, and 19.635 is more than 19.0. How the compiler turns the text of
+a literal into bits (cut to 32 bits in a statement, rounded in a start value, at most 17
+digits read) is in chapter 17.
 
 ## Monitor calls
 

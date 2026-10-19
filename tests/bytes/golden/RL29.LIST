@@ -1,0 +1,108 @@
+     1          MODULE rl29
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          % a REAL literal as the right operand of an operation done in place
+     3          INTEGER ARRAY : stack(0:300)
+                   3    0B: (REP,4 2264B)
+                   3    0B: . (LDI,1) DATA 0B  
+     4          REAL : s, t
+                   4    2264B: (REP,1 4B)
+                   4    2264B: . (LDI,1) DATA 0B  
+                   4    2270B: (REP,1 4B)
+                   4    2270B: . (LDI,1) DATA 0B  
+     5          PROGRAM : main
+     6          INISTACK stack
+     7          s + 1.0 =: s
+     8          s - 1.0 =: s
+     9          s + 2.0 =: s
+    10          s - 2.0 =: s
+    11          s * 3.0 =: s
+    12          s / 2.0 =: s
+    13          s + 0.0 =: s
+    14          s * 1.0 =: s
+    15          s / 1.0 =: s
+    16          s + 1.5 =: s
+    17          s - 0.5 =: s
+    18          s + 1.0 =: t
+    19          1.0 + s =: s
+    20          2.0 + s =: s
+    21          2.0 - s =: s
+    22          2.0 * s =: s
+    23          s + -1.0 =: s
+    24          s - -1.0 =: s
+    25          ENDROUTINE
+                  25    2274B: (PMO,0)
+                  25    0B: (MSA,0)
+                  25    0B: (LDI,1) INIT 
+                  25    1B: (ADA,4) #DCLC+37'777775504B,
+                  25    5B: (LDI,1) 
+                  25    6B: (LDI,4) +0B,
+                  25    12B: (LDI,3) 2264B
+                   7    15B: (LDI,3) F ADD2 
+                   7    20B: (ADA,4) #DCLC+37777777770B,
+                   7    24B: (LDI,1) 1B
+                   8    25B: (LDI,3) F SUB2 
+                   8    30B: (ADA,4) #DCLC+37777777770B,
+                   8    34B: (LDI,1) 1B
+                   9    35B: (LDI,3) F ADD2 
+                   9    40B: (ADA,4) #DCLC+37777777770B,
+                   9    44B: (LDI,1) 2B
+                  10    45B: (LDI,3) F SUB2 
+                  10    50B: (ADA,4) #DCLC+37777777770B,
+                  10    54B: (LDI,1) 2B
+                  11    55B: (LDI,3) F MUL2 
+                  11    60B: (ADA,4) #DCLC+37777777770B,
+                  11    64B: (LDI,1) 3B
+                  12    65B: (LDI,3) F DIV2 
+                  12    70B: (ADA,4) #DCLC+37777777770B,
+                  12    74B: (LDI,1) 2B
+                  13    75B: (LDI,3) F ADD2 
+                  13    100B: (ADA,4) #DCLC+37777777770B,
+                  13    104B: (LDI,1) 0B
+                  14    105B: (LDI,3) F MUL2 
+                  14    110B: (ADA,4) #DCLC+37777777770B,
+                  14    114B: (LDI,1) 1B
+                  15    115B: (LDI,3) F DIV2 
+                  15    120B: (ADA,4) #DCLC+37777777770B,
+                  15    124B: (LDI,1) 1B
+                  16    125B: (LDI,3) F ADD2 
+                  16    130B: (ADA,4) #DCLC+37777777770B,
+                  16    134B: (LDI,5) +10030000000B
+                  17    141B: (LDI,3) F SUB2 
+                  17    144B: (ADA,4) #DCLC+37777777770B,
+                  17    150B: (LDI,5) +10000000000B
+                  18    155B: (LDI,2) F1 := 
+                  18    157B: (ADA,4) #DCLC+37777777770B
+                  18    163B: (LDI,2) F1 + 1B
+                  18    165B: (LDI,2) F1 =: 
+                  18    167B: (ADA,4) #DCLC+37777777774B
+                  19    173B: (LDI,2) F2 := 1B
+                  19    175B: (LDI,2) F2 + 
+                  19    177B: (ADA,4) #DCLC+37777777770B
+                  19    203B: (LDI,2) F2 =: 
+                  19    205B: (ADA,4) #DCLC+37777777770B
+                  20    211B: (LDI,2) F2 + 2B
+                  20    213B: (LDI,2) F2 =: 
+                  20    215B: (ADA,4) #DCLC+37777777770B
+                  21    221B: (LDI,2) F3 := 2B
+                  21    223B: (LDI,2) F3 - F2
+                  21    225B: (LDI,2) F3 =: 
+                  21    227B: (ADA,4) #DCLC+37777777770B
+                  22    233B: (LDI,2) F3 * 2B
+                  22    235B: (LDI,2) F3 =: 
+                  22    237B: (ADA,4) #DCLC+37777777770B
+                  23    243B: (LDI,3) F ADD2 
+                  23    246B: (ADA,4) #DCLC+37777777770B,
+                  23    252B: (LDI,1) -1B
+                  24    253B: (LDI,3) F SUB2 
+                  24    256B: (ADA,4) #DCLC+37777777770B,
+                  24    262B: (LDI,1) -1B
+                  25    263B: (LDI,6) CALL 37'0B,0B
+                  25    271B: (DMO,0)
+                  25    2274B: (PMO,0)
+                  25    271B: (FMO,4 #PCLC-263B)
+                  25    6B: (ADI,4) DATA (#DCLC)+24B
+                  25    12B: (DMO,0)
+    26          ENDMODULE
+                  26    2274B: (END,0)
+    27          

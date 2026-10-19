@@ -1,0 +1,14 @@
+MODULE rl25
+% start values: the cut to 32 bits at the exact halfway points (L = 0 and L = 1), and
+% values a little above and below, positive and negative
+INTEGER ARRAY : stack(0:300)
+REAL : a := 8388608.5, b := 8388609.5, c := 16777217.0, d := 16777219.0
+REAL : e := 33554434.0, f := 33554438.0, g := 8388608.75, h := 8388608.25
+REAL : i := -8388608.5, j := -8388609.5, k := 1.00000001, l := 1.0000001
+REAL : m := 3.14159, n := 123.456, o := 0.1, p := 1.0E-10, q := 1.0E30
+REAL : s := 17.0, t := -0.3, u := 5.8E76, v := 1.0E-76
+REAL : w := 12345678901234567890.0, x := 0.000000000000000000001
+PROGRAM : main
+INISTACK stack
+ENDROUTINE
+ENDMODULE

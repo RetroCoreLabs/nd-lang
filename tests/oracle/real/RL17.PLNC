@@ -1,0 +1,40 @@
+MODULE rl17
+% fractional REAL literals: signs, magnitudes, digits that need rounding in D
+INTEGER ARRAY : stack(0:300)
+REAL : r
+PROGRAM : main
+INISTACK stack
+0.001 =: r
+0.01 =: r
+0.2 =: r
+0.3 =: r
+0.7 =: r
+0.9 =: r
+0.125 =: r
+1.25 =: r
+2.75 =: r
+9.99 =: r
+99.99 =: r
+0.333333 =: r
+1.1 =: r
+2.2 =: r
+3.3 =: r
+4.4 =: r
+5.5 =: r
+6.6 =: r
+7.7 =: r
+-0.1 =: r
+-0.5 =: r
+-3.14159 =: r
+-123.456 =: r
+8388607.5 =: r
+8388608.5 =: r
+16777216.5 =: r
+0.00000001 =: r
+1.00000001 =: r
+1.0000001 =: r
+1.00000012 =: r
+0.9999999 =: r
+33554431.5 =: r
+ENDROUTINE
+ENDMODULE

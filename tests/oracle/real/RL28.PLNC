@@ -1,0 +1,18 @@
+MODULE rl28
+% arithmetic and relations between REAL literals: the real compiler works them out itself
+% (0.1 + 0.2 is the constant 0.3, (1.5 + 2.5) * 2.0 is 8)
+INTEGER ARRAY : stack(0:300)
+REAL : s
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+0.1 + 0.2 =: s
+(1.5 + 2.5) * 2.0 =: s
+2.0 * 3.0 =: s
+7.0 / 2.0 =: s
+1.5 - 0.25 =: s
+-1.5 + 2.0 =: s
+IF 1.5 < 2.5 THEN 1 =: n ENDIF
+OUTPUT(1,'F8.3',s) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

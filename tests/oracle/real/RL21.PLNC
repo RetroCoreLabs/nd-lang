@@ -1,0 +1,11 @@
+MODULE rl21
+% start values of REAL8 data-elements and arrays
+INTEGER ARRAY : stack(0:300)
+REAL8 : a := 1.5, b := 2.0, c := 0.0, d := -3.25, e := 100000.0, f := 1.0E30, g := 0.1
+REAL8 : h := 3.14159265358979
+REAL8 ARRAY : va(0:2) := (1.5, 2.0, -0.5)
+INTEGER : n := 7
+PROGRAM : main
+INISTACK stack
+ENDROUTINE
+ENDMODULE

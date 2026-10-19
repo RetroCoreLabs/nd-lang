@@ -27,6 +27,7 @@ add_library(plancfe STATIC
   src/fe/messages.c
   src/fe/order.c
   src/fe/stmt.c
+  src/fe/realnum.c
 )
 target_include_directories(plancfe PUBLIC src/fe)
 
@@ -57,6 +58,7 @@ add_executable(planc_unit_tests
   tests/unit/test_symbols.c
   tests/unit/test_order.c
   tests/unit/test_stmt.c
+  tests/unit/test_realnum.c
 )
 target_link_libraries(planc_unit_tests PRIVATE plancfe plancbe500)
 # Where the checked-in test programs are. Passed in by the build so that no path is

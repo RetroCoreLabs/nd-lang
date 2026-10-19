@@ -1,0 +1,11 @@
+MODULE rl23
+% REAL literals the real compiler refuses: a plus sign in the exponent, exponent range
+INTEGER ARRAY : stack(0:300)
+REAL : r
+PROGRAM : main
+INISTACK stack
+2.5E+3 =: r
+1.0E-77 =: r
+1.0E77 =: r
+ENDROUTINE
+ENDMODULE

@@ -561,6 +561,10 @@ static const program programs[] = {
     P("real/RA03"),
     P("real/RX01"),
     P("real/RX02"),
+    /* REAL literals and start values on the fixed nd500x: the printed values are right
+     * (BUGS.md B3, third slice) */
+    P("real/RL20"),
+    P("real/RL22"),
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */
     P("dcl/RS04"),
     /* an expression that stores nothing is worked out and dropped (probe NS01, T0309) */

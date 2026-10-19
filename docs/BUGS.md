@@ -106,23 +106,17 @@ probe per case.
 **What happens:** PLANC-500 G, run in the nd500x emulator, turns `1.5` and `2.5` into the same
 bytes (`40 D0 00 00`), compiles `1.0 =: r` to a store of zero, and the programs print `0.00`.
 
-**Re-checked 2026-10-19: still open.** LEX46 run through `tools/oracle/planc500-oracle.sh` on today's nd500x prints `0.00 0.00 0.00 0.00` for 1E5, 11., 1.5E2 and 2.5e1, the same as `LEX46.out`. The cause is still not known.
-
-**Measured 2026-10-19 (second slice, literals): not derivable.** Probes `tests/oracle/real/RL14`
-and `RL15` (45 literals: whole and fractional, negative, with exponents, up to `1.0E30`, small
-down to `1.0E-10`, REAL8 targets; real `.diag` and `.out` kept, not in any list). The real
-compiler writes every literal as the instruction `F MOVE n,` (`D MOVE` for REAL8) with a ONE
-byte whole-number operand, or as `F STZ` (`D STZ`); there is no 4-byte floating-point operand
-in any of the 45. The numbers are not the values: `1.5`, `2.5`, `0.5`, `0.25` all give 5;
-`-1.5` gives -5; `0.1` gives 1; `3.14159` gives 9; `123.456` gives 6; `1.5E1` gives 8; `1.0`,
-`2.0`, `3.0`, `10.0`, `100.0`, `1000.0`, `0.000123` and every `1.0E..` give `F STZ`. Mostly the
-last digit of the text survives, and nothing else. This looks like broken floating-point
-arithmetic while the compiler converts the text, not an encoding the compiler chose (not
-verified: the cause is not known), so no rule for the bits can be taken from these objects.
-Every literal and every start value stays refused by name. Open: find why the arithmetic is
-wrong (the emulator's floating point in repository nd500x, or a compiler step that nd500x does
-not run right); until then there is no real object to copy. A literal that starts with a dot
-(`.5`) is `ILLEGAL SYNTAX "."` (seen while writing RL15).
+**Cause found 2026-10-19: the emulator (nd500x passed short constants of F and D instructions as
+plain integers), fixed there the same day** (`docs/measurements/nd500x-real-literal-fault-2026-10-19.md`).
+The old probe results (`1.5` and `2.5` giving 5, `1.0` giving `F STZ`, `LEX46` printing 0.00)
+came from that. **Third slice, 2026-10-19: the real objects were measured again on the fixed
+nd500x** (`docs/measurements/real-literals-2026-10-19.md`, probes `RL14` to `RL27`). The
+question whether the compiler cuts `3.14159` to `0x40A487E7` or the emulator has a second error
+is answered: the compiler cuts the double (no D FCONV runs in the compile; 110 cases of D DIV2,
+MUL2 and ADD2 on nd500x equal the rounding rule of the manual, 7.2.7). No second emulator error
+was found. The rules (literal: top 32 bits of the double; start value: rounded to nearest, ties
+to even; at most 17 digits read; the operand forms) are in the measurement document. A literal
+that starts with a dot (`.5`) is `ILLEGAL SYNTAX "."` (seen while writing RL15).
 
 **Built 2026-10-19 (second slice, parameters; probes `RP01` to `RP05`, all in `tests/bytes/MATCH`
 byte for byte and in `e2e_nd500`, the printed values are right):** a 32-bit REAL as a read
@@ -176,12 +170,34 @@ constant is converted when the program runs, as BY FCONV 3B, for 0 as W FCONV, 1
 BY, 256 to 65535 as H, more as W; `-3 CONVERT REAL` is the negation of `3 CONVERT REAL`,
 RL11). The registers F1 to F4 are entries 8 to 11 of the register memory
 (`src/be-nd500/regs.inc`). A safety net after each routine (`real_misplaced` in
-`src/fe/lower.c`) refuses a REAL that reaches a path made for integers. **Still refused by
-name:**
-every REAL literal (the real compiler's value is wrong in this lane, the cause above), a start
-value, REAL8, records with REAL
-components, `++`/`--` as a value on a REAL, `:=:` on a REAL whose left value is in no register, CONVERT of a negative
-named constant, and the host and ND-100 back ends (B4).
+`src/fe/lower.c`) refuses a REAL that reaches a path made for integers. **Built 2026-10-19
+(third slice, REAL literals and start values; probes `RL14`, `RL16` to `RL18`, `RL20`, `RL22`,
+`RL24`, `RL25`, `RL29`, all in `tests/bytes/MATCH` byte for byte and in the real domain list;
+`RL20`, `RL22` also in `e2e_nd500`):** a 32-bit REAL literal in code is the top 32 bits of the
+double the real compiler's text routine makes (`src/fe/realnum.c`: 55-bit doubles, the
+rounding of ND-05.009.4 7.2.7 at every `D` step, at most 17 digits read); a whole number from
+-32767 to 32767 is an integer operand (`F MOVE 7B`, `F STZ` for zero), anything else the 4-byte
+float word (`F MOVE +10030000000B`); the minus of a literal flips the sign of the word; `s + 1.0
+=: s` is `F ADD2 s,1B` (not `F INCR`). The START VALUE of a REAL and of a REAL ARRAY (a list) is
+the double ROUNDED to nearest, ties to even, always the 4-byte word (`REAL : h := 3.14159` is
+`0x40A487E8`, the same literal in a statement `0x40A487E7`). `T1707` passes (`tests/tutorial/OPEN`
+no longer lists it). Faults of the real compiler found on the way are in
+`docs/real-compiler-faults.md` 1.31 to 1.33. **Still refused by name:** REAL8 and `REAL PRECISION`
+(needs the D registers and the 8-byte constant; the real forms are measured, see below),
+arithmetic and a relation between two REAL literals (`a REAL literal` messages: the real
+compiler works `0.1 + 0.2` out itself, probe `RL28`, rule not measured), a REAL literal on the
+ND-100, a START VALUE inside a routine (the real compiler says `INITIAL VALUE ILLEGAL HERE`, `RL26`,
+our message is the same), records with REAL components, `++`/`--` as a value on a REAL, `:=:` on a REAL
+whose left value is in no register, CONVERT of a negative named constant, and the host and
+ND-100 back ends (B4). `CONSTANT pi = 3.14159` and the REAL8 literal of `T1601` are open with REAL8.
+
+**REAL8 literals, measured (`RL15`, `RL19`, `RL21`, `RL27`; real `.diag`/`.out` kept, no golden
+object in `tests/bytes/golden`):** `D MOVE` with the whole numbers of -32767 to 32767 as integer
+operands, `D STZ` for zero, else an 8-byte constant (high word then low word of the double,
+`D MOVE 10030000000B'0B,`); the double is the full result of the text routine (not cut). The
+assembler `nd500-as` can write an 8-byte constant only from decimal text it converts itself
+through the host double (`d move $3.14159,y` gives low word `B8`, the real compiler `B9`), so
+the real bytes cannot be made through it; a REAL8 start value is the two words of the double.
 
 **Cause found 2026-10-19: the nd500x CPU emulation, not the compiler.** The compiler's
 text-to-number routine multiplies a D value by the 6-bit constants `$10` and `$1` (`D MUL2
@@ -194,26 +210,24 @@ of the compile, a minimal probe (`docs/measurements/nd500x-real-literal-fault-pr
 $1,a` stores `...01` instead of 1.0), and a scratch copy of nd500x with only that branch
 changed, where the real compiler writes real constants for `RL14` and `RL15` (`1.5` is
 `40 60 00 00`). Full text: `docs/measurements/nd500x-real-literal-fault-2026-10-19.md`.
-Still open: the fix belongs in nd500x (owner); the same table also asks for conversions of
-longer constants and for the divide-by-zero result, both found by reading only. Bit-exactness
-of every literal on a corrected emulator is not yet measured.
-
-**Effect here:** the oracle cannot be used for REAL constants or REAL output until nd500x is
-corrected and `RL14`/`RL15` are measured again. Nothing in this repository works around it: REAL literals are kept as text by the
-front end and no back end converts them yet.
+**Fixed in nd500x 2026-10-19** (owner; the binary the gates use). The same table also asks for
+conversions of longer constants (`:W`/`:F` as 32LZ), found by reading only; no probe needs it.
+On the fixed emulator the text routine's `D` results equal the manual's rounding (110 cases,
+`real-literals-2026-10-19.md` section 1).
 
 **What the same lane gives for reals that come from whole numbers (chapter 17 of the tutorial,
-`tests/tutorial/ch17`, all eight programs open in `tests/tutorial/OPEN` and `HOST-OPEN`: neither
-our ND-500 back end nor the host back end builds `REAL` yet):** `n CONVERT REAL`, `+ - * /`,
-`ABS`, `**`, the comparisons, `CONVERT INTEGER` and the `F`, `E` and `D` formats print values
-that look right. Every literal (`1.5`, `0.5`) is read as 0 (`T1707`). Two results are written
+`tests/tutorial/ch17`; `T1701`, `T1703`, `T1705`, `T1706`, `T1707` pass on the ND-500, `T1702`,
+`T1704`, `T1708` are open with REAL8; the host back end builds no `REAL` yet):** `n CONVERT REAL`,
+`+ - * /`, `ABS`, `**`, the comparisons, `CONVERT INTEGER`, literals and the `F`, `E` and `D` formats
+print values that look right. Two results are written
 down as measured and NOT judged: in `T1704`, `1/3` in REAL8 prints `0.333333373069763183`,
 which is right to 8 digits only, and REAL and REAL8 give different digits; in `T1706` a REAL divided by a REAL zero printed 1.000 (the value x already had) when the real
 build ran on the old nd500x; on the fixed nd500x (2026-10-19, short constants and divide by zero,
 `docs/measurements/nd500x-real-literal-fault-2026-10-19.md`) it stores the largest value and `F8.3`
 prints stars, as ND-05.009.4 section 6.5.1 says. `T1706.out` was recorded again.
 
-**Tried 2026-10-14, not settled:** LEX46 and GEN01 compiled under SINTRAN III on nd100x with
+**Tried 2026-10-14 (settled 2026-10-19: the cause was the CPU code shared by nd500x and
+nd100x's ND-5000, see above):** LEX46 and GEN01 compiled under SINTRAN III on nd100x with
 its ND-5000 give the same objects as under nd500x, byte for byte
 (`docs/measurements/lane2-2026-10-14.md`). That does not decide it: nd100x builds its ND-5000
 from nd500x (submodule `external/nd500x`), so both runs used the same CPU code and the same

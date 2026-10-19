@@ -168,7 +168,9 @@ struct value
     const ir_expr *leaf;  /* V_MEM: the data-element (IRX_VAR, IRX_LOCAL), or NULL */
     const void *lit;      /* V_CONST: the enumeration literal it is (ir.h, literal) */
     int real;             /* a 32-bit REAL: V_REG in F1..F4, or V_MEM storage / temporary
-                                   of data type F (BUGS.md B3) */
+                                   of data type F (BUGS.md B3). V_CONST: a REAL literal */
+    int raw;              /* V_CONST with `real`: k is the float word, written as the
+                                   4-byte constant $0xHHHHHHHH; else k is a whole number */
     const ir_expr *place; /* V_MEM: storage that needs a register to be reached (an
                                    array element, a record component through R or a
                                    pointer, IND). Its operand text is made - and its
@@ -948,6 +950,12 @@ static const char *src_text(emitter *em, const value *v, char *buf, size_t cap)
          *   literal loaded as a byte is found for a word use was not measured.
          */
         snprintf(buf, cap, "r%d", ORD(r));
+    }
+    else if (v->kind == V_CONST && v->raw)
+    {
+        /* the float word as the 4-byte constant of an F instruction (nd500-as writes a
+         * constant of four bytes as it is, without the conversion of table 13) */
+        snprintf(buf, cap, "$0x%08" PRIX32, (uint32_t)v->k);
     }
     else if (v->kind == V_CONST)
     {
@@ -2629,6 +2637,29 @@ static int store_stz_set1(emitter *em, store_state *st)
                (st->v.kind == V_MEM && st->v.leaf && holds_elem(&rm->ent[E_ZERO], st->v.leaf));
     int one = (st->v.kind == V_CONST && st->v.k == 1) ||
               (st->v.kind == V_MEM && st->v.leaf && holds_elem(&rm->ent[E_ONE], st->v.leaf));
+    if (st->real && st->v.kind == V_CONST && st->v.real)
+    {
+        /*
+         * A REAL LITERAL: F STZ FOR ZERO, F MOVE FOR EVERYTHING ELSE, ONE TOO
+         *
+         * Rule: "0.0 =: r" is F STZ r; "1.0 =: r" is F MOVE 1B,r - there is no F SET1.
+         * Evidence: tests/oracle/real RL14 (lines 6, 7), RL18 (-0.0 and the zero of a
+         *   cut), RL24.
+         * Limit: that a REAL zero does not count as "last stored with 0" for W stores is
+         *   NOT measured; it is not remembered here.
+         */
+        if (st->v.k == 0 && !dst->in_packed_rec)
+        {
+            if (!leaf)
+            {
+                asm_place(em, dst, din, st->dtext, sizeof st->dtext);
+            }
+            out(em, "        f stz %s\n", st->dtext);
+            store_note(em, dst);
+            return 1;
+        }
+        return 0;
+    }
     if ((zero || one) && !dst->in_packed_rec)
     {
         /* c; a narrow component of a RECORD PACKED takes a register (PKR05 line 45) */
@@ -4560,6 +4591,14 @@ static void eval_const(emitter *em, const ir_expr *e, value *res)
         }
         rm->zext[r] = 1;
         take(em, res, r, 1);
+        return;
+    }
+    if (e->real)
+    {
+        /* a REAL literal (ir.h, IRX_CONST with `real`; src/fe/lower.c, new_real_const) */
+        val_const(res, e->hi ? (int64_t)(uint32_t)e->value : (int64_t)e->value);
+        res->real = 1;
+        res->raw = e->hi != 0;
         return;
     }
     val_const(res, (int64_t)e->value);
@@ -7964,7 +8003,8 @@ static int in_place_form(const ir_expr *e)
     {
         return e->b->size == 4 ? (e->a->kind == IRX_MUL ? 5 : 6) : 0;
     }
-    if (x->kind == IRX_CONST && x->value == 1)
+    /* "s + 1.0 =: s" on a REAL is F ADD2 s,1B, not F INCR (probe RL29, RL22 line 29) */
+    if (x->kind == IRX_CONST && x->value == 1 && !e->b->real)
     {
         return e->a->kind == IRX_ADD ? 1 : 2;
     }

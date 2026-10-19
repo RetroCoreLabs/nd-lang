@@ -1905,10 +1905,9 @@ static fe_type *parse_keyword_type(parser *p, const planc_token *t)
         break;
     case PLANC_KW_REAL:
         /* REAL is read and type-checked here like any other type. Code is made for a
-         * 32-bit REAL data-element on the ND-500 only (src/fe/lower.c, real_type). The
-         * real compiler under nd500x makes wrong real constants (1.5 and 2.5 give the
-         * same bytes), so a REAL literal is not turned into a value (BUGS.md B3, open).
-         * It stays the text the lexer kept (N_REAL has no value). */
+         * 32-bit REAL data-element on the ND-500 only (src/fe/lower.c, real_type). A REAL
+         * literal stays the text the lexer kept (N_REAL has no value); the lowering works
+         * it out (src/fe/realnum.c, BUGS.md B3). */
         next(p);
         ty = copy_type(p, &p->ty_real);
         if (accept_kw(p, PLANC_KW_PRECISION))
