@@ -7347,6 +7347,7 @@ static int val_output(emitter *em, const ir_stmt *s)
         : s->kind == IRS_INPUT_TEXT  ? "INBY"
         : is_text                    ? "UTBY"
         : s->kind == IRS_OUTPUT_BOOL ? "UTBO"
+        : s->kind == IRS_OUTPUT_REAL ? "UTRE"
                                      : "UTI4");
     call_done(em);
     after_call(em, s->handler, s->leave_slot);
@@ -9547,6 +9548,7 @@ static int val_statement(emitter *em, const ir_stmt *s)
         return val_eval(em, s);
     case IRS_OUTPUT_INT:
     case IRS_OUTPUT_BOOL:
+    case IRS_OUTPUT_REAL:
     case IRS_OUTPUT_TEXT:
     case IRS_INPUT_INT:
     case IRS_INPUT_TEXT:

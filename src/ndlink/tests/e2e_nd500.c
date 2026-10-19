@@ -546,6 +546,9 @@ static const program programs[] = {
     P("pre/ASM62"),
     P("pre/ASM63"),
     P("pre/ASM64"),
+    /* 32-bit REAL: arithmetic, CONVERT and OUTPUT of a REAL with no REAL literal; the
+     * printed values are right (3.5, 7, 9, -7, 0), BUGS.md B3 */
+    P("real/RL12"),
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */
     P("dcl/RS04"),
     /* an expression that stores nothing is worked out and dropped (probe NS01, T0309) */

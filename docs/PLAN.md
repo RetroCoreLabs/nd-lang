@@ -23,7 +23,7 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `bytes_nd500` (ND-500 object = the real one) | 508 of 514 probes; 6 open (NH01, NH02, NH04, NH06, BUGS.md PD6; SL08, SM08, BUGS.md A3) |
 | `domains_nd500` (whole `:DOM` = the real one) | 517 equal; 1 refused by name (PKA01; BUGS.md A2) |
 | `e2e_nd500` (runs on nd500x, prints what the real build prints) | 464 of 464 |
-| `tutorial_nd500` | 135 of 188; 9 open (`tests/tutorial/OPEN`: `ch16/T1601` and the eight REAL programs of chapter 17, REAL, B3), 44 have no output to compare |
+| `tutorial_nd500` | 138 of 188; 6 open (`tests/tutorial/OPEN`: `ch16/T1601` and five REAL programs of chapter 17: literals, REAL8, INPUT of a REAL, B3), 44 have no output to compare |
 | `e2e_host` (runs natively) | 260 of 260 |
 | `tutorial_host` (the tutorial, natively) | 132 of 188; 12 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15, B3 and others) |
 | `ndlink_oracle` | 204 + 1 + 463 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |

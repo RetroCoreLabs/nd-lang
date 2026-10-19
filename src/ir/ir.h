@@ -778,7 +778,7 @@ typedef enum
     IRS_FATAL,       /* an ASSERT did not hold: handler = 1 + the label of the ON
                         ASSERTFALSE handler to call, or 0: the library's fatal error
                         routine is called (CP 6.6, 6.7)                                */
-    IRS_CASE         /* A CASE as ONE jump through a table. It stands IN FRONT OF the
+    IRS_CASE,        /* A CASE as ONE jump through a table. It stands IN FRONT OF the
                         compares and jumps that pick the same group, and says the same
                         thing a second way: a back end either writes the table and goes
                         on behind `chain_end`, or leaves this statement out and runs the
@@ -802,6 +802,9 @@ typedef enum
                         keeps the table in its data puts it where that label stands).
                         chain_end = the last statement of the compares and jumps this
                         one stands for.                                                */
+    IRS_OUTPUT_REAL  /* e = the device, format, e2 = a 32-bit REAL (#UTRE). ND-500 layout
+                        only; the value goes into the parameter block with F MOVE or
+                        Fn =: (probe tests/oracle/gen GEN25 lines 32, 33; BUGS.md B3)  */
 } ir_stmt_kind;
 
 struct ir_stmt

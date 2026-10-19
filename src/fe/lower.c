@@ -5423,6 +5423,10 @@ static ir_stmt *lower_output(lowerer *lw, const fe_node *call, int linked)
         {
             s = io_stmt(lw, linked, IRS_OUTPUT_BOOL, call); /* #UTBO */
         }
+        else if (v && v->real)
+        {
+            s = io_stmt(lw, linked, IRS_OUTPUT_REAL, call); /* #UTRE (BUGS.md B3) */
+        }
         else
         {
             s = io_stmt(lw, linked, IRS_OUTPUT_INT, call); /* #UTI4, also for a BYTE */
@@ -8813,7 +8817,7 @@ static int real_misplaced(const ir_expr *e, int real_ok)
         }
     }
     if (e->kind == IRX_IO_VALUE && e->io &&
-        (real_misplaced(e->io->e, 0) || real_misplaced(e->io->e2, 0)))
+        (real_misplaced(e->io->e, 0) || real_misplaced(e->io->e2, e->io->kind == IRS_OUTPUT_REAL)))
     {
         return 1;
     }
@@ -8869,7 +8873,8 @@ static void lower_routine(lowerer *lw, rinfo *ri)
             const ir_stmt *st;
             for (st = out->body; st; st = st->next)
             {
-                if (real_misplaced(st->e, st->kind == IRS_EVAL) || real_misplaced(st->e2, 0))
+                if (real_misplaced(st->e, st->kind == IRS_EVAL) ||
+                    real_misplaced(st->e2, st->kind == IRS_OUTPUT_REAL))
                 {
                     char what[100];
                     snprintf(what, sizeof what, "a REAL in this place (line %u)",
