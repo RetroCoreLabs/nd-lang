@@ -1,0 +1,29 @@
+MODULE lx8
+INTEGER ARRAY : stack(0:300)
+INTEGER4 : g4
+INTEGER : x
+ROUTINE VOID,INTEGER4 (INTEGER4 ARRAY) : sum(arr)
+  INTEGER : k
+  INTEGER4 : s
+  0 =: s
+  FOR k IN MININDEX(arr,1):MAXINDEX(arr,1) DO
+    s + arr(k) =: s
+  ENDFOR
+  s RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : outer(n)
+  INTEGER4 ARRAY : q(0:3)
+  INTEGER : k
+  FOR k IN 0:3 DO
+    k + n =: q(k)
+  ENDFOR
+  sum(q) =: g4
+  q(3) CONVERT INTEGER RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer(100000) =: x
+OUTPUT(1,'I7',x)
+OUTPUT(1,'I11',g4)
+ENDROUTINE
+ENDMODULE

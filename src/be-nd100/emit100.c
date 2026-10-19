@@ -356,6 +356,9 @@ typedef struct
                                    against what the front end says) */
     int on_depth;         /* 1: the lines being made are the body of a handler */
     int on_assert;        /* the handler being made is an ON ASSERTFALSE one */
+    int on_ovf;           /* the handler being made is an ON OVERFLOW one */
+    int ovf_force;        /* 1 + the label of the ON OVERFLOW handler in force, 0: none
+                                   (ovf_test, emit100_on.inc) */
     int assert_force;     /* 1 + the label of the ON ASSERTFALSE handler in force, 0:
                                    none (ASSERT; emit100_on.inc) */
     const ir_hidden *hid; /* the next word the front end made by itself (ir.h,
@@ -812,6 +815,7 @@ static void on_statement_start(emitter *em, const ir_stmt *s);
 static int on_jump_round(emitter *em, const ir_stmt *s);
 static void on_statement(emitter *em, const ir_stmt *s);
 static void error_exit(emitter *em, int handler);
+static void ovf_after(emitter *em, const ir_expr *e, int wide); /* emit100_on.inc */
 static int on_words(const emitter *em);
 static void case_code(emitter *em, const ir_stmt *s); /* emit100_case.inc */
 static void case_end_label(emitter *em, int l);
@@ -1962,6 +1966,7 @@ static void eval(emitter *em, const ir_expr *e)
     case IRX_DIV:
     case IRX_MOD:
         binary(em, e);
+        ovf_after(em, e, 0); /* ON OVERFLOW: the test behind the operator's instruction */
         break;
     case IRX_AND:
     case IRX_OR:

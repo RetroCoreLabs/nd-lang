@@ -1,0 +1,27 @@
+MODULE ovl
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h, cnt
+INTEGER ARRAY : ia(0:9)
+INTEGER4 : a4, b4, c4
+ROUTINE VOID,VOID (INTEGER, INTEGER) : ovf(u, v)
+  INTEGER : i
+  ON OVERFLOW DO
+    cnt + 1000 =: cnt
+  ENDON
+  FOR i IN 1:u DO
+    g + i =: g
+  ENDFOR
+  g * 2 =: h
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: cnt
+5 =: ia(1)
+6 =: ia(2)
+7 =: ia(3)
+ovf(3, 1)
+OUTPUT(1,'I7',cnt)
+OUTPUT(1,'I7',g)
+OUTPUT(1,'I7',h)
+ENDROUTINE
+ENDMODULE

@@ -458,9 +458,11 @@ static int long_elem(emitter *em, const ir_expr *e, elem *el)
 {
     ir_expr as_word = *e;
     as_word.size = 2;
-    if (index_16(e->b) == NULL)
+    /* two dimensions: elem_of works "first * length + second" out in 16 bits (rec_16), the
+     * doubling is done by the caller as for one dimension (LX6) */
+    if (index_16(e->b) == NULL && !index_two_dims(e->b))
     {
-        refuse(em, "an element of a 32-bit array with two dimensions (not measured)");
+        refuse(em, "an element of a 32-bit array with an index of this kind (not measured)");
         return 0;
     }
     return elem_of(em, &as_word, el);
@@ -1157,6 +1159,7 @@ static void long_work(emitter *em, const ir_expr *e)
         refuse(em, "an operator on 32-bit values the ND-100 back end does not make code "
                    "for (++ and --: not measured)");
     }
+    ovf_after(em, e, 1); /* ON OVERFLOW: emit100_on.inc */
 }
 
 /* A 32-bit value into A,D, or the low word of one into A ("a4 CONVERT INTEGER": the

@@ -6661,8 +6661,11 @@ static label_entry *label_of(lowerer *lw, const fe_sym *y)
  *   of index k is byte k from the address word, so an odd lowest index leaves one unused
  *   byte in front (fe_bytes_pad for the module; LV3: ob(1:4) is 3 words) and the address
  *   word lies `lowest / 2` words in front of the first element word.
- * Limit: INTEGER, INTEGER1, INTEGER2, BOOLEAN, pointers and BYTES in one or two
- *   dimensions. 32-bit elements and records are refused like at the module level (D15);
+ * 32-bit elements: two words each, so `count * 2` words and the address for index 0 is
+ *   `lowest * 2` words in front of the first (probes LX1, LX2, LX6 to LX9, LXA: the
+ *   entry code, the order of the pointer words and the element code are the real ones).
+ * Limit: INTEGER, INTEGER1, INTEGER2, INTEGER4, BOOLEAN, pointers and BYTES in one or two
+ *   dimensions. Records are refused (LX3, LX5; BUGS.md nd100 D13, D15);
  *   BYTES with a negative lowest index is a WARNING of the real compiler and refused.
  */
 static void lower_local_array_100(lowerer *lw, const fe_node *d, uint32_t es, const bounds *dims)
@@ -6677,10 +6680,10 @@ static void lower_local_array_100(lowerer *lw, const fe_node *d, uint32_t es, co
     int k;
     fsym *f;
 
-    if ((es != 1 && es != 2) || dims->ndims < 1 || dims->ndims > 2)
+    if ((es != 1 && es != 2 && es != 4) || dims->ndims < 1 || dims->ndims > 2)
     {
         refuse(lw, d,
-               "an array of 32-bit values or of records declared inside a routine "
+               "an array of records or of this kind of element declared inside a routine "
                "(BUGS.md nd100 D13, D15)");
         return;
     }
@@ -6699,15 +6702,16 @@ static void lower_local_array_100(lowerer *lw, const fe_node *d, uint32_t es, co
     flat = dims->ndims == 1
                ? dims->lo[0]
                : ((int64_t)dims->lo[0] * (dims->hi[1] - dims->lo[1] + 1)) + dims->lo[1];
-    if (count > 32767 || flat > 32767 || flat < -32767)
+    if (count > 32767 || flat > 32767 || flat < -32767 || (es == 4 && (count > 16383 || flat > 16383 || flat < -16383)))
     {
         refuse(lw, d, "an array declared inside a routine with more than 32767 elements");
         return;
     }
-    if (es == 2)
+    if (es == 2 || es == 4)
     {
-        words = (uint32_t)count;
-        origin = (int32_t)-flat;
+        /* a word element is one word, a 32-bit element two (LX1, LX2) */
+        words = (uint32_t)(count * (es / 2));
+        origin = (int32_t)(-flat * (es / 2));
     }
     else
     {
@@ -7741,20 +7745,18 @@ static void lower_statement(lowerer *lw, const fe_node *n)
          * (the address column of the table in layout.inc). Measured on PLANC-100 F:
          * "STX ,B -167" beside the locals at -172 .. -170 and a count word of 4, ERRCODE
          * is "LDA ,B -173" (tests/oracle100 HN1, listing 505-512; HN4 "waits": two
-         * handlers at -171 and -170). Only the ROUTINEERROR handler is built for the
-         * ND-100: how PLANC-100 F gets into an ON OVERFLOW handler (it does run: probe
-         * HN6 prints 1001) is not measured, nor ON ASSERTFALSE (BUGS.md nd100 D31). */
-        if (lw->res->opt.data_layout == 100 && cond == NF_ON_OVERFLOW)
-        {
-            refuse(lw, n, "ON OVERFLOW for the ND-100 (BUGS.md nd100 D31)");
-            return;
-        }
+         * handlers at -171 and -170). The ON ASSERTFALSE and ON OVERFLOW handlers of
+         * the ND-100 have the same entry (probes AS1, OV1: COPY SL DX ; STX ; STA ,B -173). */
         slot = frame_alloc(lw, on_word, on_word);
         emit_jump(lw, past, n);
         s = emit(lw, IRS_SUB_ENTRY, n);
         s->label = sub;
         s->slot = slot;
-        s->handler = cond == NF_ON_ASSERTFALSE; /* ir.h: ir_stmt.handler */
+        /* ir.h: ir_stmt.handler. 2 for ON OVERFLOW on the ND-100 only: the ND-500 back end
+         * reads no handler kind from the entry. */
+        s->handler = cond == NF_ON_ASSERTFALSE
+                         ? 1
+                         : (cond == NF_ON_OVERFLOW && lw->res->opt.data_layout == 100 ? 2 : 0);
         note_hidden(lw, IRH_HANDLER, slot, on_word, s);
         s->e = new_local(lw, frame_errcode(lw), (int)on_word);
         /* Inside a handler the handler in force is the one that was in force in front of

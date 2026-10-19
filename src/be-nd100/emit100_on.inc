@@ -116,6 +116,7 @@ static void on_reset(emitter *em)
     uint32_t top;
     em->on_force = 0;
     em->assert_force = 0;
+    em->ovf_force = 0;
     em->on_depth = 0;
     em->max_frame = 0;
     em->nhmap = 0;
@@ -248,6 +249,88 @@ static void error_exit(emitter *em, int handler)
     it->errw = 1; /* pool_group: one group with the call in front */
 }
 
+/* ---- ON OVERFLOW ------------------------------------------------------------------------ */
+
+/*
+ * RULE: with an ON OVERFLOW handler in force, the instruction of an operator of the source
+ * that can overflow is followed by "BSKP ZRO SSQ ; JPL handler" (175040B and a JPL to the
+ * handler); behind the RDIV of a division "BSKP ONE SSZ" (175230B) comes first. The
+ * operators: + - * / on INTEGER (ADD, SUB, AAA, MPY, SHA for a product with 2, RDIV ST) and
+ * + and - on INTEGER4 (RADD ADC SL DA, the last instruction of both). No test behind MOD,
+ * a minus sign, ABS, SHIFT, ** or an INTEGER4 *, / and MOD (the library routine; only its
+ * error exit stands behind it, as it does without a handler), and none behind the
+ * statements of the handler itself. The handler is in force from its ENDON to the end of the
+ * routine, and in the body of a handler that comes later (a ROUTINEERROR handler after it).
+ * WHY: tests/oracle100 OV1 to OVG, OVD, OVE, OVF, OVH to OVQ (docs/be-nd100/handler-
+ * patterns.md 1.8; measurements/on-overflow-nd100-2026-10-19.md): the handler runs when
+ * the test says so and the statement goes on with what the handler left in A (OV1 prints
+ * 1000 for g). A handler out of reach of JPL (OVH, 70 statements on) is JPL I through a
+ * word of the list, as for a call.
+ * LIMIT: the test is written behind the LAST instruction of the operator, so only for the
+ * forms that were measured: ADD, SUB, MPY, AAA, SHA (a product), RDIV ST, and RADD ADC SL
+ * DA. Any other last instruction (RADD SA DA, COPY AD1, an element form not measured, a
+ * division by a power of two) refuses the unit by name: nothing is written that was not
+ * measured. Called from eval and long_work for ADD, SUB, MUL, DIV and MOD.
+ */
+static void ovf_test(emitter *em, int div)
+{
+    item *it;
+    if (div)
+    {
+        insn(em, ".word 0175230"); /* BSKP ONE SSZ */
+    }
+    insn(em, ".word 0175040"); /* BSKP ZRO SSQ; pk_is_skip keeps it with the jump */
+    it = new_item(em, IT_JUMP);
+    it->n = em->ovf_force - 1;
+    it->call = 1;
+}
+
+static void ovf_after(emitter *em, const ir_expr *e, int wide)
+{
+    const item *last;
+    if (em->why || !em->ovf_force || e->kind == IRX_MOD)
+    {
+        return;
+    }
+    if (em->nitems == 0)
+    {
+        return;
+    }
+    last = &em->items[em->nitems - 1];
+    if (wide)
+    {
+        /* INTEGER4: the sum and the difference end in RADD ADC SL DA; the product,
+         * quotient and remainder end in the call of the library and its error exit */
+        if (e->kind == IRX_ADD || e->kind == IRX_SUB)
+        {
+            if (last->kind == IT_INSN && strcmp(last->op, "radd adc sl da") == 0)
+            {
+                ovf_test(em, 0);
+                return;
+            }
+        }
+        else if (last->kind == IT_JUMP || (last->kind == IT_REF && starts(last->op, "jpl")))
+        {
+            return;
+        }
+        refuse(em, "an INTEGER4 operator of this form under ON OVERFLOW (not measured)");
+        return;
+    }
+    if ((last->kind == IT_INSN || last->kind == IT_REF) &&
+        (starts(last->op, "add") || starts(last->op, "sub") || starts(last->op, "mpy") ||
+         starts(last->op, "aaa") || (e->kind == IRX_MUL && starts(last->op, "sha"))))
+    {
+        ovf_test(em, 0);
+        return;
+    }
+    if (e->kind == IRX_DIV && last->kind == IT_INSN && strcmp(last->op, "rdiv st") == 0)
+    {
+        ovf_test(em, 1);
+        return;
+    }
+    refuse(em, "an operator of this form under ON OVERFLOW (not measured; BUGS.md nd100 D31)");
+}
+
 /* ---- the handler ------------------------------------------------------------------------ */
 
 /*
@@ -322,7 +405,8 @@ static void on_entry(emitter *em, const ir_stmt *s)
     insn(em, "stx ,b %d", d);
     insn(em, "sta ,b %d", B_FIRST - 1); /* regs_insn: A is now known to hold ERRCODE */
     em->on_depth = s->label + 1;
-    em->on_assert = s->handler; /* ir.h: 1 for an ON ASSERTFALSE handler */
+    em->on_assert = s->handler == 1; /* ir.h: 1 for an ON ASSERTFALSE handler */
+    em->on_ovf = s->handler == 2;    /* 2 for an ON OVERFLOW handler */
 }
 
 /* A statement of a local subroutine. Only the three of a handler are compiled. */
@@ -360,12 +444,17 @@ static void on_statement(emitter *em, const ir_stmt *s)
         {
             em->assert_force = em->on_depth; /* an ASSERT calls it; no call does */
         }
+        else if (em->on_ovf)
+        {
+            em->ovf_force = em->on_depth; /* the operators call it (ovf_after) */
+        }
         else
         {
             em->on_force = em->on_depth;
         }
         em->on_depth = 0;
         em->on_assert = 0;
+        em->on_ovf = 0;
         return;
     default:
         refuse(em, "a routine inside a routine or a FOR over a list of values");

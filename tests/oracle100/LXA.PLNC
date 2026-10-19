@@ -1,0 +1,22 @@
+MODULE lxa
+INTEGER ARRAY : stack(0:300)
+INTEGER4 ARRAY ARRAY : m(1:2,1:3)
+INTEGER4 ARRAY : q(0:3)
+INTEGER4 : a4
+INTEGER : x, i, j
+PROGRAM : main
+INISTACK stack
+2 =: i
+3 =: j
+70000 =: m(2,3)
+i + 40000 =: m(1,j)
+m(2,3) + m(1,j) =: a4
+OUTPUT(1,'I11',a4)
+m(i,1) =: a4
+a4 CONVERT INTEGER =: x
+OUTPUT(1,'I7',x)
+q(i + 1) =: a4
+a4 CONVERT INTEGER =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

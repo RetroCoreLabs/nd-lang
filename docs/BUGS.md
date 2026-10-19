@@ -2424,8 +2424,11 @@ Probes DA1, DA2, DA3, DA4, DA7 and DA8 are the real compiler's object and progra
   entry code `COPY SB DA ; AAA n ; STA ,B word` with the arrays in the order of the real
   compiler's name table (a hash of the first and third character of the name; probes LV1 to
   LVV, `docs/be-nd100/data-patterns.md` 2.15). `src/fe/lower.c` (`lower_local_array_100`,
-  `F_PTR`), `src/ir/ir.h` (`ir_local_array`), `src/be-nd100/emit100_arrays.inc`. Still
-  refused: arrays of 32-bit elements and of records, BYTES with a negative lowest index, a
+  `F_PTR`), `src/ir/ir.h` (`ir_local_array`), `src/be-nd100/emit100_arrays.inc`.
+  **Arrays of 32-bit elements: built 2026-10-19** (E7; probes LX1, LX2, LX6 to LX9, LXA, the
+  real object; `docs/measurements/local-arrays-32bit-nd100-2026-10-19.md`), also two
+  dimensions, also at the module level. Still
+  refused: arrays of records (LX3, LX5: measured, not built), BYTES with a negative lowest index, a
   start value (the real compiler refuses it too: `INITIAL VALUE ILLEGAL HERE`, probe LVS), a
   32-bit in-value in such a routine, a whole two-dimensional array as an argument.
 - **BYTES whose lowest index is odd: built 2026-10-13** for data-elements of the module
@@ -2933,21 +2936,41 @@ is a word (INTEGER2 is 16 bits like INTEGER), so there is nothing to widen; the 
 zero routine, the named constants) is the real object (`e2e_nd100`, `must`). Not measured on either
 compiler: AND, XOR, `/` and MOD with 0.
 
-### D31 - ON OVERFLOW on the ND-100: measured per operator, refused; ON ASSERTFALSE and RETURN in a handler are built
+### D31 - ON OVERFLOW on the ND-100: built for the measured forms; the rest is refused by name
 
 **Built in round thirteen:** `ON ASSERTFALSE` and ASSERT with and without a handler (AS1,
 AS2: `JPL handler`, `JPL I (5FATA`), RETURN and ERRETURN inside a ROUTINEERROR handler (HR1
-to HR3). All five are the real object. `ir_stmt.handler` of a handler's `IRS_SUB_ENTRY` tells
-the back end an ASSERTFALSE handler (`handler-patterns.md` section 1.8).
+to HR3). `ir_stmt.handler` of a handler's `IRS_SUB_ENTRY` tells the back end the kind: 1 an
+ASSERTFALSE handler, 2 an OVERFLOW handler (`handler-patterns.md` section 1.8).
 
-**ON OVERFLOW stays refused for the ND-100** (`ON OVERFLOW for the ND-100`). Measured with 17
-probes (OV0 to OVG, OVD): the test `BSKP ZRO SSQ ; JPL handler` stands behind `ADD`, `SUB`,
-`MPY` and `AAA` of an operator of the source, and `BSKP ONE SSZ ; BSKP ZRO SSQ ; JPL
-handler` behind the `RDIV` of a division; not behind MOD, a minus sign, ABS, SHIFT or `**`.
-The table is in `handler-patterns.md` section 1.8. Not measured: INTEGER4 operators, `++`, the
-step of a FOR, indexes, a handler more than 128 words back, an OVERFLOW and a ROUTINEERROR
-handler together. To build it: `ir_stmt.handler` 2 for the handler, and the two or three
-words behind the four instructions in `binary` of `emit100.c` while the handler is in force.
+**Built 2026-10-19:** ON OVERFLOW. `ovf_after` / `ovf_test` (`emit100_on.inc`) write `BSKP ZRO
+SSQ ; JPL handler` behind the instruction of an operator (`BSKP ONE SSZ` first behind a
+division). 26 probes OV0 to OVQ, all the real object word for word, on the `must` list of
+`e2e_nd100` (`docs/measurements/on-overflow-nd100-2026-10-19.md`).
+
+**Still refused** (`an operator of this form under ON OVERFLOW (not measured)`): an operator whose
+last instruction is not ADD, SUB, MPY, AAA, SHA of a product, `RDIV ST` (INTEGER) or `RADD ADC SL
+DA` (INTEGER4 + and -): `u + u` (RADD SA DA), `v + 1` with v in T (COPY AD1), an operand in T or
+X by another form, a division by a power of two, an INTEGER4 operator with a constant operand,
+`++`, and an index that is worked out. Each needs a probe of the real compiler first.
+
+### D13c - Open since E7 (2026-10-19): arrays of records in a routine, and three differences the probes found
+
+Measured on the real PLANC-100 F, kept in `tests/oracle100` and `tests/nd100-golden` and on no
+list of the gate (`docs/measurements/local-arrays-32bit-nd100-2026-10-19.md`):
+- **LX3, LX5: an array of records declared in a routine or in the main program.** Refused
+  (`an array of records or of this kind of element declared inside a routine`). The real
+  object is read (entry `AAA -3` for `ra(1:4)` of 3-word records, element `LDX ,B ptr ; AAX k*3 ;
+  STA ,X comp`); what is missing is an element form of the front end for a record array behind
+  a pointer word of the frame (the same missing piece as E2b).
+- **LXC: a 32-bit component of a record declared in a routine.** Ours writes `STD ,B c ; LDD ,B c`
+  where the real compiler writes the `STD` only (the same source with the record in the module,
+  LXE, is the real object). Cause not looked into.
+- **LX2P, LX2M: `i * 70000 =: q(i)`** (INTEGER4 array element, the product by the library
+  routine 5IMU, the index worked out after it). The real compiler keeps the pair that held the
+  argument (`-163`) until the end of the statement and puts the result at `-161` and the doubled
+  index at `-157`; ours reuses `-163`. The same at the module level (LX2M), so it is no fault of
+  local arrays. Rule for when a waiting pair is freed: not derived from these two probes.
 
 ### D32 - A value that waits inside a handler: PLANC-100 F writes over the statement it cut into; ours refuses
 
