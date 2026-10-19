@@ -1640,12 +1640,200 @@ static void real_domain_is_covered(void *ctx, const char *name)
     failed++;
 }
 
+/* The probes of MATCH, one object each. The text is cut up in place. */
+static void judge_match_probes(char *match)
+{
+    char *p;
+    for (p = match; p != NULL && *p;)
+    {
+        char sources[MAX_PARTS][512];
+        char line[1024];
+        char real[1200];
+        const char *name;
+        char *next = strchr(p, '\n');
+        size_t n;
+
+        /* cut the line out by hand: one_domain() uses strtok for the library words */
+        if (next != NULL)
+        {
+            *next++ = 0;
+        }
+        n = strlen(p);
+        while (n > 0 && (p[n - 1] == '\r' || p[n - 1] == ' '))
+        {
+            p[--n] = 0;
+        }
+        name = base_name(p);
+        if (p[0] != '#' && p[0] != 0 && domains_line("link", name, line, sizeof line) == NULL)
+        {
+            /* (a probe with a link line of its own name is taken by that line below) */
+            snprintf(sources[0], sizeof sources[0], "oracle/%s", p);
+            snprintf(real, sizeof real, "%s/ndlink/whole/%s.packed", DOMAINS_TESTS_DIR, name);
+            if (!exists(real))
+            {
+                snprintf(real, sizeof real, "%s/ndlink/order/%s.packed", DOMAINS_TESTS_DIR, name);
+            }
+            judge(name, libraries_of(name), sources, 1, real);
+        }
+        p = next;
+    }
+}
+
+/* The link lines: "link NAME LIBRARIES SOURCE ...". */
+static void judge_link_lines(void)
+{
+    char *p;
+    for (p = domains_text; *p;)
+    {
+        char line[1024];
+        char name[64];
+        char libs[64];
+        char real[1200];
+        char sources[MAX_PARTS][512];
+        char *end = strchr(p, '\n');
+        size_t n = end ? (size_t)(end - p) : strlen(p);
+        int nsources = 0;
+        int used = 0;
+        char *q;
+
+        if (n >= sizeof line)
+        {
+            n = sizeof line - 1;
+        }
+        memcpy(line, p, n);
+        line[n] = 0;
+        p = end ? end + 1 : p + strlen(p);
+        if (strncmp(line, "link ", 5) != 0)
+        {
+            continue;
+        }
+        if (sscanf(line + 5, "%63s %63s%n", name, libs, &used) != 2)
+        {
+            printf("FAILED  a link line of tests/bytes/DOMAINS has no name and library\n");
+            failed++;
+            continue;
+        }
+        for (q = strtok(line + 5 + used, " \r"); q != NULL && nsources < MAX_PARTS;
+             q = strtok(NULL, " \r"))
+        {
+            snprintf(sources[nsources++], sizeof sources[0], "%s", q);
+        }
+        snprintf(real, sizeof real, "%s/ndlink/order/%s.packed", DOMAINS_TESTS_DIR, name);
+        if (!exists(real))
+        {
+            snprintf(real, sizeof real, "%s/ndlink/chat/%s.real-domain", DOMAINS_TESTS_DIR, name);
+        }
+        if (nsources == 0)
+        {
+            printf("FAILED  %s: its link line names no source\n", name);
+            failed++;
+            continue;
+        }
+        judge(name, libs, sources, nsources, real);
+    }
+}
+
+/*
+ * The "refused" lines: "refused NAME SOURCE BUGS.md Xn: why" - planc does not compile
+ * the source yet, so there is no object of ours and no domain. The line is held to
+ * what it says: the BUGS.md entry must exist, and planc must really refuse the
+ * source; when it compiles, the line fails the test until the probe is put into
+ * tests/bytes/MATCH or tests/bytes/OPEN.
+ */
+static void judge_refused_lines(void)
+{
+    char *p;
+    for (p = domains_text; *p;)
+    {
+        char line[1024];
+        char name[64];
+        char source[512];
+        char work[1024];
+        char *end = strchr(p, '\n');
+        size_t n = end ? (size_t)(end - p) : strlen(p);
+
+        if (n >= sizeof line)
+        {
+            n = sizeof line - 1;
+        }
+        memcpy(line, p, n);
+        line[n] = 0;
+        p = end ? end + 1 : p + strlen(p);
+        if (strncmp(line, "refused ", 8) != 0)
+        {
+            continue;
+        }
+        if (sscanf(line + 8, "%63s %511s", name, source) != 2)
+        {
+            printf("FAILED  a refused line of tests/bytes/DOMAINS has no name and source\n");
+            failed++;
+            continue;
+        }
+        note_judged(name);
+        if (!cause_is_written_up(name, line))
+        {
+            failed++;
+            continue;
+        }
+        snprintf(work, sizeof work, "%s/%s.refused", DOMAINS_WORK_DIR, name);
+        if (planc_compile(source, work) == 0)
+        {
+            printf("FAILED  %s: planc compiles %s now - take its refused line out of "
+                   "tests/bytes/DOMAINS and put the probe into tests/bytes/MATCH or "
+                   "tests/bytes/OPEN\n",
+                   name, source);
+            failed++;
+        }
+        else
+        {
+            printf("refused %s:%s\n", name, strstr(line, "BUGS.md") - 1);
+            refused_count++;
+        }
+    }
+}
+
+/* No real domain file may drop out without a word (the head of this file). */
+static void check_real_domain_coverage(void)
+{
+    static const struct
+    {
+        const char *folder;
+        const char *suffix;
+    } folders[] = {{"ndlink/whole", ".packed"},
+                   {"ndlink/order", ".packed"},
+                   {"ndlink/chat", ".real-domain"}};
+    char path[1200];
+    struct coverage c;
+    size_t k;
+
+    snprintf(path, sizeof path, "%s/bytes/OPEN", DOMAINS_TESTS_DIR);
+    c.open_text = (char *)read_file(path, &c.open_len);
+    if (c.open_text == NULL)
+    {
+        printf("FAILED  cannot read tests/bytes/OPEN\n");
+        failed++;
+    }
+    for (k = 0; c.open_text != NULL && k < sizeof folders / sizeof folders[0]; k++)
+    {
+        c.folder = folders[k].folder;
+        c.suffix = folders[k].suffix;
+        snprintf(path, sizeof path, "%s/%s", DOMAINS_TESTS_DIR, folders[k].folder);
+        if (covered_each_file(path, folders[k].suffix, real_domain_is_covered, &c) <= 0)
+        {
+            printf("FAILED  the folder tests/%s cannot be read or holds no real domain "
+                   "file\n",
+                   folders[k].folder);
+            failed++;
+        }
+    }
+    free((void *)c.open_text);
+}
+
 int main(void)
 {
     char path[1200];
     size_t len = 0;
     char *match;
-    char *p;
 
     setvbuf(stdout, NULL, _IOLBF, 0);
     assembler = getenv("ND500_AS");
@@ -1699,180 +1887,10 @@ int main(void)
         }
     }
 
-    /* The probes of MATCH, one object each. */
-    for (p = match; p != NULL && *p;)
-    {
-        char sources[MAX_PARTS][512];
-        char line[1024];
-        char real[1200];
-        const char *name;
-        char *next = strchr(p, '\n');
-        size_t n;
-
-        /* cut the line out by hand: one_domain() uses strtok for the library words */
-        if (next != NULL)
-        {
-            *next++ = 0;
-        }
-        n = strlen(p);
-        while (n > 0 && (p[n - 1] == '\r' || p[n - 1] == ' '))
-        {
-            p[--n] = 0;
-        }
-        name = base_name(p);
-        if (p[0] != '#' && p[0] != 0 && domains_line("link", name, line, sizeof line) == NULL)
-        {
-            /* (a probe with a link line of its own name is taken by that line below) */
-            snprintf(sources[0], sizeof sources[0], "oracle/%s", p);
-            snprintf(real, sizeof real, "%s/ndlink/whole/%s.packed", DOMAINS_TESTS_DIR, name);
-            if (!exists(real))
-            {
-                snprintf(real, sizeof real, "%s/ndlink/order/%s.packed", DOMAINS_TESTS_DIR, name);
-            }
-            judge(name, libraries_of(name), sources, 1, real);
-        }
-        p = next;
-    }
-
-    /* The link lines: "link NAME LIBRARIES SOURCE ...". */
-    for (p = domains_text; *p;)
-    {
-        char line[1024];
-        char name[64];
-        char libs[64];
-        char real[1200];
-        char sources[MAX_PARTS][512];
-        char *end = strchr(p, '\n');
-        size_t n = end ? (size_t)(end - p) : strlen(p);
-        int nsources = 0;
-        int used = 0;
-        char *q;
-
-        if (n >= sizeof line)
-        {
-            n = sizeof line - 1;
-        }
-        memcpy(line, p, n);
-        line[n] = 0;
-        p = end ? end + 1 : p + strlen(p);
-        if (strncmp(line, "link ", 5) != 0)
-        {
-            continue;
-        }
-        if (sscanf(line + 5, "%63s %63s%n", name, libs, &used) != 2)
-        {
-            printf("FAILED  a link line of tests/bytes/DOMAINS has no name and library\n");
-            failed++;
-            continue;
-        }
-        for (q = strtok(line + 5 + used, " \r"); q != NULL && nsources < MAX_PARTS;
-             q = strtok(NULL, " \r"))
-        {
-            snprintf(sources[nsources++], sizeof sources[0], "%s", q);
-        }
-        snprintf(real, sizeof real, "%s/ndlink/order/%s.packed", DOMAINS_TESTS_DIR, name);
-        if (!exists(real))
-        {
-            snprintf(real, sizeof real, "%s/ndlink/chat/%s.real-domain", DOMAINS_TESTS_DIR, name);
-        }
-        if (nsources == 0)
-        {
-            printf("FAILED  %s: its link line names no source\n", name);
-            failed++;
-            continue;
-        }
-        judge(name, libs, sources, nsources, real);
-    }
-
-    /*
-     * The "refused" lines: "refused NAME SOURCE BUGS.md Xn: why" - planc does not compile
-     * the source yet, so there is no object of ours and no domain. The line is held to
-     * what it says: the BUGS.md entry must exist, and planc must really refuse the
-     * source; when it compiles, the line fails the test until the probe is put into
-     * tests/bytes/MATCH or tests/bytes/OPEN.
-     */
-    for (p = domains_text; *p;)
-    {
-        char line[1024];
-        char name[64];
-        char source[512];
-        char work[1024];
-        char *end = strchr(p, '\n');
-        size_t n = end ? (size_t)(end - p) : strlen(p);
-
-        if (n >= sizeof line)
-        {
-            n = sizeof line - 1;
-        }
-        memcpy(line, p, n);
-        line[n] = 0;
-        p = end ? end + 1 : p + strlen(p);
-        if (strncmp(line, "refused ", 8) != 0)
-        {
-            continue;
-        }
-        if (sscanf(line + 8, "%63s %511s", name, source) != 2)
-        {
-            printf("FAILED  a refused line of tests/bytes/DOMAINS has no name and source\n");
-            failed++;
-            continue;
-        }
-        note_judged(name);
-        if (!cause_is_written_up(name, line))
-        {
-            failed++;
-            continue;
-        }
-        snprintf(work, sizeof work, "%s/%s.refused", DOMAINS_WORK_DIR, name);
-        if (planc_compile(source, work) == 0)
-        {
-            printf("FAILED  %s: planc compiles %s now - take its refused line out of "
-                   "tests/bytes/DOMAINS and put the probe into tests/bytes/MATCH or "
-                   "tests/bytes/OPEN\n",
-                   name, source);
-            failed++;
-        }
-        else
-        {
-            printf("refused %s:%s\n", name, strstr(line, "BUGS.md") - 1);
-            refused_count++;
-        }
-    }
-
-    /* No real domain file may drop out without a word (the head of this file). */
-    {
-        static const struct
-        {
-            const char *folder;
-            const char *suffix;
-        } folders[] = {{"ndlink/whole", ".packed"},
-                       {"ndlink/order", ".packed"},
-                       {"ndlink/chat", ".real-domain"}};
-        struct coverage c;
-        size_t k;
-
-        snprintf(path, sizeof path, "%s/bytes/OPEN", DOMAINS_TESTS_DIR);
-        c.open_text = (char *)read_file(path, &c.open_len);
-        if (c.open_text == NULL)
-        {
-            printf("FAILED  cannot read tests/bytes/OPEN\n");
-            failed++;
-        }
-        for (k = 0; c.open_text != NULL && k < sizeof folders / sizeof folders[0]; k++)
-        {
-            c.folder = folders[k].folder;
-            c.suffix = folders[k].suffix;
-            snprintf(path, sizeof path, "%s/%s", DOMAINS_TESTS_DIR, folders[k].folder);
-            if (covered_each_file(path, folders[k].suffix, real_domain_is_covered, &c) <= 0)
-            {
-                printf("FAILED  the folder tests/%s cannot be read or holds no real domain "
-                       "file\n",
-                       folders[k].folder);
-                failed++;
-            }
-        }
-        free((void *)c.open_text);
-    }
+    judge_match_probes(match);
+    judge_link_lines();
+    judge_refused_lines();
+    check_real_domain_coverage();
 
     printf("%d domains from our whole chain are the real file, %d open (%d of them held "
            "to their stated places), %d refused by planc, %d failed, %d not run\n",
