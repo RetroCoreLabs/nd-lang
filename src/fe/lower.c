@@ -6060,56 +6060,44 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
     emit_label(lw, after, n);
 }
 
-/* FOR variable IN [REVERSE] item { , item } DO body [EXITFOR group] [EXITWHILE group]
- * ENDFOR (S-023..S-035; CP 6.5). */
-static void lower_for(lowerer *lw, const fe_node *n)
+/* Sorts the kids of a FOR into the body, the items and the EXITFOR and EXITWHILE groups.
+ * Returns 0 when the form is refused. */
+static int for_split_items(lowerer *lw, const fe_node *n, const fe_node **body,
+                           const fe_node **exitfor, const fe_node **exitwhile, uint32_t *nitems)
 {
-    const fe_node *body = NULL;
-    const fe_node *exitfor = NULL;
-    const fe_node *exitwhile = NULL;
-    uint32_t nitems = 0;
     uint32_t i;
-    int reverse = 0;
-    int saved_exit = lw->loop_exit;
-    int out = new_label(lw);
-    int end = new_label(lw);
-    ir_expr *var;
-
     for (i = 1; i < n->nkids; i++)
     {
         const fe_node *k = n->kids[i];
-        if (k->kind == N_BLOCK && !body)
+        if (k->kind == N_BLOCK && !(*body))
         {
-            body = k;
-            nitems = i - 1;
+            (*body) = k;
+            (*nitems) = i - 1;
         }
-        else if (k->kind == N_BLOCK && body)
+        else if (k->kind == N_BLOCK && (*body))
         {
             if (k->flags & NF_EXITFOR)
             {
-                exitfor = k;
+                (*exitfor) = k;
             }
             else if (k->flags & NF_EXITWHILE)
             {
-                exitwhile = k;
+                (*exitwhile) = k;
             }
             else
             {
                 refuse(lw, n, "this form of FOR");
-                return;
+                return 0;
             }
         }
     }
-    /* the control variable may be a component of some bits of a RECORD PACKED for the ND-500
-     * layout (probe PKU05); every other component or element is refused as before */
-    if (!body || nitems == 0 ||
-        (n->kids[0]->kind != N_NAME &&
-         !(n->kids[0]->kind == N_FIELD && lw->res->opt.data_layout != 100)))
-    {
-        refuse(lw, n, "this form of FOR");
-        return;
-    }
-    reverse = (n->flags & NF_REVERSE) != 0;
+    return 1;
+}
+
+/* The control variable of a FOR; NULL (after a refusal) when it is not one that is built. */
+static ir_expr *for_control_var(lowerer *lw, const fe_node *n)
+{
+    ir_expr *var;
     if (n->kids[0]->kind == N_FIELD)
     {
         lw->bits_ok = 1; /* src/fe/packed.inc */
@@ -6118,7 +6106,7 @@ static void lower_for(lowerer *lw, const fe_node *n)
         if (var && var->kind != IRX_BITFIELD)
         {
             refuse(lw, n->kids[0], "this kind of control variable");
-            return;
+            return NULL;
         }
     }
     else
@@ -6128,58 +6116,54 @@ static void lower_for(lowerer *lw, const fe_node *n)
     if (!var || var->is_bool)
     {
         refuse(lw, n->kids[0], "this kind of control variable");
-        return;
+        return NULL;
     }
+    return var;
+}
 
-    lw->loop_exit = out;
-    if (nitems == 1 && n->kids[1]->kind == N_RANGE && n->kids[1]->nkids == 2 &&
-        n->kids[1]->kids[1] && n->kids[1]->kids[1]->kind == N_NAME && n->kids[1]->kids[1]->sym &&
-        n->kids[1]->kids[1]->sym->kind == SY_FIELD)
-    {
-        /* FOR p IN head:link - p walks a linked list until it is NIL (RM 3332, 7180).
+/* FOR p IN head:link - p walks a linked list until it is NIL (RM 3332, 7180). */
+static void for_linked_list(lowerer *lw, const fe_node *n, ir_expr *var, int reverse,
+                            const fe_node *body)
+{
+    /* FOR p IN head:link - p walks a linked list until it is NIL (RM 3332, 7180).
          * Measured in probe BE19:
          *     W MOVE head,p; W TEST p; IF = GO past
          *     body
          *     R := p; W MOVE R.link,p; W TEST p; IF >< GO body */
-        const fe_sym *link = n->kids[1]->kids[1]->sym;
-        ir_expr *head = lower_expr(lw, n->kids[1]->kids[0]);
-        int top = new_label(lw);
-        int past = new_label(lw);
-        if (reverse || !link->placed || var->size != 4 || !head)
+    const fe_sym *link = n->kids[1]->kids[1]->sym;
+    ir_expr *head = lower_expr(lw, n->kids[1]->kids[0]);
+    int top = new_label(lw);
+    int past = new_label(lw);
+    if (reverse || !link->placed || var->size != 4 || !head)
+    {
+        if (head)
         {
-            if (head)
-            {
-                refuse(lw, n, "this form of FOR over a linked list");
-            }
-        }
-        else
-        {
-            ir_expr *next = new_expr(lw, IRX_AT, 4);
-            next->a = copy_expr(lw, var);
-            next->value = (int32_t)link->offset;
-            /* "record . name" through a pointer (ir.h, shape 1): the next record is
-             * fetched with ONE MOVE through R, W MOVE R.4B,cur (probes BE19, BE41) */
-            next->shape = 1;
-            emit_store(lw, head, var, n);
-            emit_jump_rel(lw, IRS_JUMP_IF, var, IRC_EQ, new_const(lw, 0), 0, past, n);
-            emit_label(lw, top, n);
-            lower_block(lw, body);
-            emit_store(lw, next, var, n);
-            emit_jump_rel(lw, IRS_JUMP_IF, var, IRC_NE, new_const(lw, 0), 0, top, n);
-            emit_label(lw, past, n);
+            refuse(lw, n, "this form of FOR over a linked list");
         }
     }
-    else if (nitems == 1 && (n->kids[1]->kind == N_RANGE || is_array_node(n->kids[1])))
+    else
     {
-        const fe_node *item = n->kids[1];
-        if (item->kind == N_RANGE)
-        {
-            lower_for_range(lw, n, var, item->kids[0], item->kids[1], NULL, NULL, reverse, -1,
-                            body);
-        }
-        else if (n->kids[0]->type && n->kids[0]->type->kind == TY_POINTER)
-        {
-            /*
+        ir_expr *next = new_expr(lw, IRX_AT, 4);
+        next->a = copy_expr(lw, var);
+        next->value = (int32_t)link->offset;
+        /* "record . name" through a pointer (ir.h, shape 1): the next record is
+             * fetched with ONE MOVE through R, W MOVE R.4B,cur (probes BE19, BE41) */
+        next->shape = 1;
+        emit_store(lw, head, var, n);
+        emit_jump_rel(lw, IRS_JUMP_IF, var, IRC_EQ, new_const(lw, 0), 0, past, n);
+        emit_label(lw, top, n);
+        lower_block(lw, body);
+        emit_store(lw, next, var, n);
+        emit_jump_rel(lw, IRS_JUMP_IF, var, IRC_NE, new_const(lw, 0), 0, top, n);
+        emit_label(lw, past, n);
+    }
+}
+
+/* FOR pointer IN array. Returns 1 when lower_for must return at once. */
+static int for_pointer_array(lowerer *lw, const fe_node *n, ir_expr *var, int reverse,
+                             const fe_node *body)
+{
+    /*
              * FOR pointer IN array: THE POINTER WALKS OVER THE ELEMENTS
              *
              * Rule: the pointer gets the ADDRESS of the first element, the address of the
@@ -6200,119 +6184,69 @@ static void lower_for(lowerer *lw, const fe_node *n)
              *   REVERSE, the ND-500 layout. Everything else with a pointer as the control
              *   variable stops the compile by name: not measured.
              */
-            ir_expr *arr = array_argument(lw, n->kids[1]);
-            const fe_type *et = n->kids[1]->sym ? array_element(n->kids[1]->sym->type) : NULL;
-            uint32_t esize = 0;
-            uint32_t ealign = 0;
-            if (!arr)
-            {
-                return;
-            }
-            if (reverse || lw->res->opt.data_layout == 100 || arr->kind != IRX_ADDR_ARR ||
-                (arr->a->kind != IRX_VAR && arr->a->kind != IRX_LOCAL) || var->size != 4 || !et ||
-                !storage_of(lw, et, &esize, &ealign) || esize == 0)
-            {
-                refuse(lw, n,
-                       "FOR with a pointer as its control variable over this (only "
-                       "over an array data-element, not IN REVERSE, is built)");
-            }
-            else
-            {
-                int top = new_label(lw);
-                int past = new_label(lw);
-                ir_expr *el;
-                ir_expr *first;
-                ir_expr *last;
-                ir_expr *word;
-                ir_expr *st;
-                ir_expr *sum;
-                ir_expr *step;
-                ir_stmt *made;
-                el = new_expr(lw, IRX_ELEM, (int)esize);
-                el->a = arr->a;
-                el->b = new_const(lw, arr->lo);
-                first = new_expr(lw, IRX_ADDR, 4);
-                first->a = el;
-                el = new_expr(lw, IRX_ELEM, (int)esize);
-                el->a = copy_expr(lw, arr->a);
-                el->b = new_const(lw, arr->hi);
-                last = new_expr(lw, IRX_ADDR, 4);
-                last->a = el;
-                emit_store(lw, first, var, n);
-                word = new_local(lw, frame_alloc(lw, 4, 4), 4);
-                st = new_expr(lw, IRX_STORE, 4);
-                st->a = last;
-                st->b = word;
-                made = emit(lw, IRS_EVAL, n);
-                made->e = st;
-                note_hidden(lw, IRH_FOR_LIMIT, (uint32_t)word->value, 4, made);
-                emit_jump_rel(lw, IRS_JUMP_IF, var, IRC_GT, word, 1, past, n);
-                emit_label(lw, top, n);
-                lower_block(lw, body);
-                sum = new_expr(lw, IRX_ADD, 4);
-                sum->a = copy_expr(lw, var);
-                sum->b = new_const(lw, (int32_t)esize);
-                step = new_expr(lw, IRX_STORE, 4);
-                step->a = sum;
-                step->b = copy_expr(lw, var);
-                emit(lw, IRS_EVAL, n)->e = step;
-                emit_jump_rel(lw, IRS_JUMP_IF, copy_expr(lw, var), IRC_LE, copy_expr(lw, word), 1,
-                              top, n);
-                emit_label(lw, past, n);
-            }
-        }
-        else
-        {
-            /* FOR i IN array: the index set of the array (CP 6.5, line 28) */
-            fe_node fake = *n;
-            ir_expr *lo;
-            ir_expr *hi;
-            fake.kids = (fe_node **)&n->kids[1];
-            fake.nkids = 1;
-            lo = index_bound(lw, &fake, 0);
-            hi = index_bound(lw, &fake, 1);
-            if (lo && hi)
-            {
-                lower_for_range(lw, n, var, NULL, NULL, lo, hi, reverse, -1, body);
-            }
-        }
+    ir_expr *arr = array_argument(lw, n->kids[1]);
+    const fe_type *et = n->kids[1]->sym ? array_element(n->kids[1]->sym->type) : NULL;
+    uint32_t esize = 0;
+    uint32_t ealign = 0;
+    if (!arr)
+    {
+        return 1;
+    }
+    if (reverse || lw->res->opt.data_layout == 100 || arr->kind != IRX_ADDR_ARR ||
+        (arr->a->kind != IRX_VAR && arr->a->kind != IRX_LOCAL) || var->size != 4 || !et ||
+        !storage_of(lw, et, &esize, &ealign) || esize == 0)
+    {
+        refuse(lw, n,
+               "FOR with a pointer as its control variable over this (only "
+               "over an array data-element, not IN REVERSE, is built)");
     }
     else
     {
-        /* A list: the body is compiled once as a local subroutine and called for every
-         * value (CP 6.5, lines 22 and 25). */
-        int sub = new_label(lw);
+        int top = new_label(lw);
         int past = new_label(lw);
-        uint32_t slot;
-        ir_stmt *s;
-        /*
-         * FOR ... IN REVERSE OVER A LIST (BUGS.md T3)
-         *
-         * Rule: the items of the list are taken in the order written; REVERSE only turns
-         *   each RANGE round - it runs from its highest value down (W LOOPD).
-         * Evidence: PLANC-500 G, tests/oracle/be SU01 line 30, "FOR i IN REVERSE 1:3, 7,
-         *   10:12": BY WCONV 3B,i; CALL body; W LOOPD i,1B; BY WCONV 7B,i; CALL body;
-         *   BY WCONV 14B,i; CALL body; W LOOPD i,12B - the program prints 3 2 1 7 12 11 10.
-         * Limit: the ND-100 was not measured and stays refused.
-         */
-        if (reverse && lw->res->opt.data_layout == 100)
-        {
-            refuse(lw, n, "FOR ... IN REVERSE over a list");
-            lw->loop_exit = saved_exit;
-            return;
-        }
-        slot = frame_alloc(lw, 4, 4);
-        for (i = 1; i <= nitems; i++)
-        {
-            const fe_node *item = n->kids[i];
-            if (item->kind == N_RANGE)
-            {
-                lower_for_range(lw, n, var, item->kids[0], item->kids[1], NULL, NULL, reverse, sub,
-                                NULL);
-            }
-            else if (item->kind == N_NAME && set_type_of(item))
-            {
-                /*
+        ir_expr *el;
+        ir_expr *first;
+        ir_expr *last;
+        ir_expr *word;
+        ir_expr *st;
+        ir_expr *sum;
+        ir_expr *step;
+        ir_stmt *made;
+        el = new_expr(lw, IRX_ELEM, (int)esize);
+        el->a = arr->a;
+        el->b = new_const(lw, arr->lo);
+        first = new_expr(lw, IRX_ADDR, 4);
+        first->a = el;
+        el = new_expr(lw, IRX_ELEM, (int)esize);
+        el->a = copy_expr(lw, arr->a);
+        el->b = new_const(lw, arr->hi);
+        last = new_expr(lw, IRX_ADDR, 4);
+        last->a = el;
+        emit_store(lw, first, var, n);
+        word = new_local(lw, frame_alloc(lw, 4, 4), 4);
+        st = new_expr(lw, IRX_STORE, 4);
+        st->a = last;
+        st->b = word;
+        made = emit(lw, IRS_EVAL, n);
+        made->e = st;
+        note_hidden(lw, IRH_FOR_LIMIT, (uint32_t)word->value, 4, made);
+        emit_jump_rel(lw, IRS_JUMP_IF, var, IRC_GT, word, 1, past, n);
+        emit_label(lw, top, n);
+        lower_block(lw, body);
+        sum = new_expr(lw, IRX_ADD, 4);
+        sum->a = copy_expr(lw, var);
+        sum->b = new_const(lw, (int32_t)esize);
+        step = new_expr(lw, IRX_STORE, 4);
+        step->a = sum;
+        step->b = copy_expr(lw, var);
+        emit(lw, IRS_EVAL, n)->e = step;
+        emit_jump_rel(lw, IRS_JUMP_IF, copy_expr(lw, var), IRC_LE, copy_expr(lw, word), 1, top, n);
+        emit_label(lw, past, n);
+    }
+    return 0;
+}
+
+/*
                  * FOR OVER THE MEMBERS OF A SET THAT IS A DATA-ELEMENT (BUGS.md T9)
                  *
                  * Rule: the control variable runs over every member the set TYPE can
@@ -6337,51 +6271,101 @@ static void lower_for(lowerer *lw, const fe_node *n)
                  * Limit: sets of at most eight bytes, the ND-500 layout; the rest is
                  *   refused by name (not measured).
                  */
-                uint32_t bytes = 0;
-                uint32_t members = 0;
-                int is_enum = 0;
-                (void)reverse;
-                if (lw->res->opt.data_layout == 100 ||
-                    !set_shape(set_type_of(item), &bytes, &members, &is_enum) || bytes > 8)
-                {
-                    refuse(lw, item,
-                           "FOR over a set of more than eight bytes, or "
-                           "on the ND-100 (BUGS.md T9: not measured)");
-                    break;
-                }
-                lw->for_set = item;
-                lower_for_range(
-                    lw, n, var, NULL, NULL, new_const(lw, 0),
+static int for_set_members(lowerer *lw, const fe_node *n, ir_expr *var, const fe_node *item,
+                           int sub)
+{
+    uint32_t bytes = 0;
+    uint32_t members = 0;
+    int is_enum = 0;
+    if (lw->res->opt.data_layout == 100 ||
+        !set_shape(set_type_of(item), &bytes, &members, &is_enum) || bytes > 8)
+    {
+        refuse(lw, item,
+               "FOR over a set of more than eight bytes, or "
+               "on the ND-100 (BUGS.md T9: not measured)");
+        return 1;
+    }
+    lw->for_set = item;
+    lower_for_range(lw, n, var, NULL, NULL, new_const(lw, 0),
                     new_const(lw, (int32_t)(is_enum ? members - 1u : (bytes * 8u) - 1u)), 0, sub,
                     NULL);
-                lw->for_set = NULL;
-            }
-            else
+    lw->for_set = NULL;
+    return 0;
+}
+
+/* A FOR over a list: the body is compiled once as a local subroutine and called for every
+ * value. Returns 1 when lower_for must restore the exit label and return. */
+static int for_over_list(lowerer *lw, const fe_node *n, ir_expr *var, int reverse, uint32_t nitems,
+                         const fe_node *body)
+{
+    uint32_t i;
+    /* A list: the body is compiled once as a local subroutine and called for every
+         * value (CP 6.5, lines 22 and 25). */
+    int sub = new_label(lw);
+    int past = new_label(lw);
+    uint32_t slot;
+    ir_stmt *s;
+    /*
+         * FOR ... IN REVERSE OVER A LIST (BUGS.md T3)
+         *
+         * Rule: the items of the list are taken in the order written; REVERSE only turns
+         *   each RANGE round - it runs from its highest value down (W LOOPD).
+         * Evidence: PLANC-500 G, tests/oracle/be SU01 line 30, "FOR i IN REVERSE 1:3, 7,
+         *   10:12": BY WCONV 3B,i; CALL body; W LOOPD i,1B; BY WCONV 7B,i; CALL body;
+         *   BY WCONV 14B,i; CALL body; W LOOPD i,12B - the program prints 3 2 1 7 12 11 10.
+         * Limit: the ND-100 was not measured and stays refused.
+         */
+    if (reverse && lw->res->opt.data_layout == 100)
+    {
+        refuse(lw, n, "FOR ... IN REVERSE over a list");
+        return 1;
+    }
+    slot = frame_alloc(lw, 4, 4);
+    for (i = 1; i <= nitems; i++)
+    {
+        const fe_node *item = n->kids[i];
+        if (item->kind == N_RANGE)
+        {
+            lower_for_range(lw, n, var, item->kids[0], item->kids[1], NULL, NULL, reverse, sub,
+                            NULL);
+        }
+        else if (item->kind == N_NAME && set_type_of(item))
+        {
+            if (for_set_members(lw, n, var, item, sub))
             {
-                ir_expr *v = lower_expr(lw, item);
-                if (!v)
-                {
-                    break;
-                }
-                emit_for_value(lw, v, var, n);
-                emit(lw, IRS_SUB_CALL, n)->label = sub;
+                break;
             }
         }
-        emit_jump(lw, past, n);
-        s = emit(lw, IRS_SUB_ENTRY, n);
-        s->label = sub;
-        s->slot = slot;
-        note_hidden(lw, IRH_FOR_LIST, slot, 4, s);
-        lw->sub_depth++;
-        lower_block(lw, body);
-        lw->sub_depth--;
-        emit(lw, IRS_SUB_RETURN, n)->slot = slot;
-        emit(lw, IRS_SUB_END, n);
-        emit_label(lw, past, n);
+        else
+        {
+            ir_expr *v = lower_expr(lw, item);
+            if (!v)
+            {
+                break;
+            }
+            emit_for_value(lw, v, var, n);
+            emit(lw, IRS_SUB_CALL, n)->label = sub;
+        }
     }
-    lw->loop_exit = saved_exit;
-    /* the EXITFOR group runs when the list is used up, the EXITWHILE group when a WHILE
-     * left the loop (CP 6.5, line 31) */
+    emit_jump(lw, past, n);
+    s = emit(lw, IRS_SUB_ENTRY, n);
+    s->label = sub;
+    s->slot = slot;
+    note_hidden(lw, IRH_FOR_LIST, slot, 4, s);
+    lw->sub_depth++;
+    lower_block(lw, body);
+    lw->sub_depth--;
+    emit(lw, IRS_SUB_RETURN, n)->slot = slot;
+    emit(lw, IRS_SUB_END, n);
+    emit_label(lw, past, n);
+    return 0;
+}
+
+/* The EXITFOR group runs when the list is used up, the EXITWHILE group when a WHILE left the
+ * loop (CP 6.5, line 31). */
+static void for_exit_groups(lowerer *lw, const fe_node *n, const fe_node *exitfor,
+                            const fe_node *exitwhile, int out, int end)
+{
     if (exitfor)
     {
         lower_block(lw, exitfor);
@@ -6408,6 +6392,90 @@ static void lower_for(lowerer *lw, const fe_node *n)
         lower_block(lw, exitwhile);
     }
     emit_label(lw, end, n);
+}
+
+/* FOR variable IN [REVERSE] item { , item } DO body [EXITFOR group] [EXITWHILE group]
+ * ENDFOR (S-023..S-035; CP 6.5). */
+static void lower_for(lowerer *lw, const fe_node *n)
+{
+    const fe_node *body = NULL;
+    const fe_node *exitfor = NULL;
+    const fe_node *exitwhile = NULL;
+    uint32_t nitems = 0;
+    int reverse = 0;
+    int saved_exit = lw->loop_exit;
+    int out = new_label(lw);
+    int end = new_label(lw);
+    ir_expr *var;
+
+    if (!for_split_items(lw, n, &body, &exitfor, &exitwhile, &nitems))
+    {
+        return;
+    }
+    /* the control variable may be a component of some bits of a RECORD PACKED for the ND-500
+     * layout (probe PKU05); every other component or element is refused as before */
+    if (!body || nitems == 0 ||
+        (n->kids[0]->kind != N_NAME &&
+         !(n->kids[0]->kind == N_FIELD && lw->res->opt.data_layout != 100)))
+    {
+        refuse(lw, n, "this form of FOR");
+        return;
+    }
+    reverse = (n->flags & NF_REVERSE) != 0;
+    var = for_control_var(lw, n);
+    if (!var)
+    {
+        return;
+    }
+
+    lw->loop_exit = out;
+    if (nitems == 1 && n->kids[1]->kind == N_RANGE && n->kids[1]->nkids == 2 &&
+        n->kids[1]->kids[1] && n->kids[1]->kids[1]->kind == N_NAME && n->kids[1]->kids[1]->sym &&
+        n->kids[1]->kids[1]->sym->kind == SY_FIELD)
+    {
+        for_linked_list(lw, n, var, reverse, body);
+    }
+    else if (nitems == 1 && (n->kids[1]->kind == N_RANGE || is_array_node(n->kids[1])))
+    {
+        const fe_node *item = n->kids[1];
+        if (item->kind == N_RANGE)
+        {
+            lower_for_range(lw, n, var, item->kids[0], item->kids[1], NULL, NULL, reverse, -1,
+                            body);
+        }
+        else if (n->kids[0]->type && n->kids[0]->type->kind == TY_POINTER)
+        {
+            if (for_pointer_array(lw, n, var, reverse, body))
+            {
+                return;
+            }
+        }
+        else
+        {
+            /* FOR i IN array: the index set of the array (CP 6.5, line 28) */
+            fe_node fake = *n;
+            ir_expr *lo;
+            ir_expr *hi;
+            fake.kids = (fe_node **)&n->kids[1];
+            fake.nkids = 1;
+            lo = index_bound(lw, &fake, 0);
+            hi = index_bound(lw, &fake, 1);
+            if (lo && hi)
+            {
+                lower_for_range(lw, n, var, NULL, NULL, lo, hi, reverse, -1, body);
+            }
+        }
+    }
+    else
+    {
+        if (for_over_list(lw, n, var, reverse, nitems, body))
+        {
+            lw->loop_exit = saved_exit;
+            return;
+        }
+    }
+    lw->loop_exit = saved_exit;
+    for_exit_groups(lw, n, exitfor, exitwhile, out, end);
 }
 
 /* CASE selector INCASE values group ... [ELSE group] ENDCASE (S-014..S-020). The real
