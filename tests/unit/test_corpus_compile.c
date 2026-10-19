@@ -50,7 +50,8 @@ static void base_name(const char *name, char *out, size_t cap)
 
 /*
  * SPLITB imports an array without bounds, "IMPORT (BYTES : shrTxt)" on its line 26.
- * PLANC-100 took that; PLANC-500 G does not. Measured by running the file as it is through
+ * Neither real compiler takes that (PLANC-100 F: measured 2026-10-19 on the file itself,
+ * the same message on line 26). Measured by running the file as it is through
  * the real compiler (the oracle harness) and by probe tests/oracle/be/BE34.PLNC
  * (docs/measurements/backend-2026-10-11.md 1.21, "An imported array must have its bounds"):
  *

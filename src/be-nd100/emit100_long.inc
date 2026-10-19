@@ -149,6 +149,9 @@ static int long_is_value(const ir_expr *e)
         return e->a != NULL && e->a->size == 2;
     case IRX_STORE:
         return e->b != NULL && e->b->size == 4 && e->a != NULL && long_is_value(e->a);
+    case IRX_INCR:
+    case IRX_DECR:
+        return e->b != NULL && long_is_place(e->b);
     case IRX_CALL:
         return e->callee != NULL && e->callee->out_size == 4;
     default:
@@ -376,6 +379,7 @@ typedef struct lop
 
 static void long_work(emitter *em, const ir_expr *e);
 static void long_store(emitter *em, const ir_expr *e);
+static void long_incr(emitter *em, const ir_expr *e);
 
 /* The word with a constant pair, the high word first (LA 677-703: 100000 is 1B 103240B,
  * 5 is 0 5). A pair is a word of its own every time it is used (ref_kind: K_ONE). */
@@ -556,6 +560,26 @@ static void long_gen(emitter *em, const ir_expr *e, lop *d)
     if (e->kind == IRX_STORE && e->b != NULL && long_is_place(e->b))
     {
         long_store(em, e);
+        d->kind = LK_PLACE;
+        d->e = e->b;
+        return;
+    }
+    /* RULE: "++ a4" and "-- a4" as a VALUE is the statement (long_incr) and the value is the
+     * data-element, in A,D at once: "++ a4 =: b4" is LDD I a4 ; RINC DD ; RADD ADC DA ; STD I
+     * a4 ; STD I b4 (tests/oracle100 XI01, XI03, XI06, XI14).
+     * LIMIT: a plain 32-bit data-element; inside an operator it is a store (long_has_store)
+     * and the operators refuse it: the order of XI04, XI08, XI13 is not built. */
+    if ((e->kind == IRX_INCR || e->kind == IRX_DECR) && long_is_place(e->b))
+    {
+        if (!em->incr_ok)
+        {
+            refuse(em, "++ or -- as a value in this place (only the shapes of tests/oracle100 "
+                       "XI01 to XI23 that were measured are built: incr_site)");
+            return;
+        }
+        em->incr_ok = 0;
+        long_free_a(em);
+        long_incr(em, e);
         d->kind = LK_PLACE;
         d->e = e->b;
         return;

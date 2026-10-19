@@ -347,6 +347,30 @@ static const char *const must[] = {
     "IO23", "IO26", "IO28", "IO29", "IO30", "IO31", "IO37", "IO41", "IO42", "IO43", "IO44", "IO45",
     "IO46", "IO47", "IO48", "IO51", "IO52", "IU01", "IU02", "IU03", "IU04", "IU05", "IU06", "IU07",
     "IU08", "IY01", "IY02", "IY03", "IY04", "IY05", "IY06", "IY07", "JB03", "JB05", "JB07",
+    /* NOT as a parameter: the one that is not followed by a comma (XN01, XN02, XN13, XN14, XN16,
+     * XN20 with brackets), and the other words of the same row (XN08, XN09, XN39, XN41) */
+    "XN01", "XN02", "XN08", "XN09", "XN13", "XN14", "XN16", "XN20", "XN39", "XN41",
+    /* E18 (docs/measurements/d20-rest-nd100-2026-10-19.md): ** of an array element whose index
+     * is worked out (XXA3, XQ01 to XQ26), a FOR with a 32-bit variable and a limit that is
+     * worked out or an element, or REVERSE down to a 16-bit data-element (XF20, XG01 to XG14),
+     * a value stored into a BYTES declared in a routine or in the main program, and OUTPUT of
+     * one (XB04, XB40 to XB56), and ++ and -- as a statement and as a value (XI01 to XI22) */
+    "XXA3", "XF20", "XB04", "XQ01", "XQ02", "XQ03", "XQ04", "XQ05", "XQ06", "XQ07", "XQ08", "XQ09",
+    "XQ10", "XQ11", "XQ12", "XQ13", "XQ14", "XQ15", "XQ16", "XQ17", "XQ18", "XQ19", "XQ20", "XQ21",
+    "XQ22", "XQ23", "XQ24", "XQ25", "XQ26", "XG01", "XG02", "XG03", "XG04", "XG05", "XG06", "XG07",
+    "XG08", "XG09", "XG10", "XG11", "XG12", "XG13", "XG14", "XB40", "XB41", "XB42", "XB43", "XB44",
+    "XB45", "XB46", "XB47", "XB48", "XB49", "XB50", "XB51", "XB52", "XB53", "XB54", "XB55", "XB56",
+    "XI01", "XI02", "XI03", "XI04", "XI05", "XI06", "XI08", "XI15", "XI16", "XI21", "XI22",
+    /* E12 (docs/measurements/e12-front-end-refusals-nd100-2026-10-19.md): a component of an
+     * imported record, ADDR of an imported record and data-element (MR1 with MR2, D17); a text
+     * or BYTES moved into and out of a BYTES parameter, a whole INTEGER array into another,
+     * also as a parameter (TM2, TM3, TM11 to TM19; D19) */
+    "MR1+MR2", "TM2", "TM3", "TM11", "TM12", "TM13", "TM14", "TM15", "TM16", "TM17", "TM18",
+    "TM19",
+    /* E13 (docs/measurements/e12-front-end-refusals-nd100-2026-10-19.md section 4): loops whose
+     * body stores a pair or a word through X beside the control variable, and T behind the end
+     * of a loop (D38 edge (d)) */
+    "EQ01", "EQ02", "EQ03", "EQ04", "EQ05", "EQ06", "EQ07", "EQ08", "EQ09", "EQ10", "EQ11", "EQ12",
     // clang-format on
     /* the room cache test: its source imports the cache of CHAT, so the real BRF-LINKER
      * loads it with CHAT, CHATARR and CHATLIB and the same libraries (no build file of
@@ -517,6 +541,12 @@ static const char *const open_object[] = {"RC03", "KGJ", "ELA"};
 // clang-format off
 static const char *const object_only[] = {
     "CHATLIB", "CHATARR", "CHATKT", "CHATVT",
+    /* E13, D38 (a) and (b) (genp16.py): a third jump to one label whose oldest word is out of
+     * reach (EP00 to EP19), and the far jump back of a handler call with comparisons with 0 in
+     * between (EM00 to EM11) */
+    "EP00", "EP01", "EP02", "EP03", "EP04", "EP05", "EP06", "EP07", "EP08", "EP09", "EP10", "EP11",
+    "EP12", "EP13", "EP14", "EP15", "EP16", "EP17", "EP18", "EP19", "EM00", "EM01", "EM02", "EM03",
+    "EM04", "EM05", "EM06", "EM07", "EM08", "EM09", "EM10", "EM11",
     /* the rest of the NOT, ABS, SHIFT and ** probes (see `must`): every constant count of a
      * 16-bit and of a 32-bit shift (XD, XJ), counts that are worked out, NOT, ABS and **
      * with every kind of operand, as arguments, in conditions and as out-values */
@@ -591,7 +621,7 @@ static const char *open_cause(const char *name)
     return "D1";
 }
 /* room for this many probes in the tables of main() */
-#define MAX_PROBES 512
+#define MAX_PROBES 768
 
 /* A list of program arguments: the strings one behind the other, each ended by its zero.
  * Room for the objects of a run with E2E100_LOAD_ALL (see `list` in main): the list of

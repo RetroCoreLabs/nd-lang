@@ -99,6 +99,11 @@ typedef struct
                                         Elsewhere ':' cannot go on an expression: a
                                         declaration after the first statement of a routine
                                         gives ILLEGAL SYNTAX ":" (probes DCL20, DCL26) */
+    int comma_list;                         /* 1: inside the parameters of a call. A "," then
+                                        goes on an operand of NOT, AND, OR or XOR (the words
+                                        of strength 4 and below): "r2(NOT i, j)" is
+                                        NOT (i, j), one parameter (probes XN03-XN44,
+                                        PLANC-100 F and PLANC-500 G alike) */
     fe_type ty_int;
     fe_type ty_bool;
     fe_type ty_void;
@@ -2131,8 +2136,10 @@ static fe_type *parse_type(parser *p)
 static fe_node *parse_list(parser *p, fe_node *call, int ranges)
 {
     int saved = p->ranges;
+    int saved_comma = p->comma_list;
     const planc_token *saved_call = p->call_name;
     p->ranges = ranges;
+    p->comma_list = ranges == 0; /* the parameters of a call, not an index set */
     /* the arguments of a standard routine: a data-element of the error type among them is
      * ILLEGAL DATA TYPE with the name of the routine (probe UPL02, OUTPUT) */
     if (call->sym && call->sym->std)
@@ -2149,6 +2156,7 @@ static fe_node *parse_list(parser *p, fe_node *call, int ranges)
     }
     expect_punct(p, ')');
     p->ranges = saved;
+    p->comma_list = saved_comma;
     p->call_name = saved_call;
     return call;
 }
@@ -2218,7 +2226,9 @@ static fe_node *parse_postfix(parser *p, fe_node *n)
             fe_node *ix = node(p, N_INDEX);
             fe_type *ty = n->type;
             int saved = p->ranges;
+            int saved_comma = p->comma_list;
             p->ranges = 1; /* sub-array: a(4:8) (RM 5003) */
+            p->comma_list = 0; /* "ia(NOT 1, 1)" has no message (probe XN36) */
             add(p, ix, n);
             next(p);
             do
@@ -2249,6 +2259,7 @@ static fe_node *parse_postfix(parser *p, fe_node *n)
             } while (accept_punct(p, ','));
             expect_punct(p, ')');
             p->ranges = saved;
+            p->comma_list = saved_comma;
             ix->type = ty;
             n = ix;
         }
@@ -2745,6 +2756,12 @@ static fe_node *parse_prefix_call(parser *p, fe_sym *y)
          * OUT07, T0709); an INTEGER, a REAL and a BOOLEAN are, with the formats tried */
         error_named(p, name, PLANC_D_ILLEGAL_DATA_TYPE);
     }
+    else if (y->std && !p->failed && strcmp(y->key, "OUTPUT") == 0 && call->nkids == 3 &&
+             swallowed_list(call->kids[2]))
+    {
+        /* "OUTPUT(1,'I7',NOT i, j)": the value is the list NOT (i, j) (probe XN37) */
+        error_named(p, name, PLANC_D_ILLEGAL_DATA_TYPE);
+    }
     if (!y->std)
     {
         check_user_call(p, call, name, 0);
@@ -2808,8 +2825,11 @@ static fe_node *parse_operand(parser *p)
     case PLANC_TOK_PUNCT:
         if (t->sub == '(')
         {
+            int saved_comma = p->comma_list;
             next(p);
+            p->comma_list = 0; /* inside brackets a "," ends the operand (not measured) */
             n = parse_expr(p, 1);
+            p->comma_list = saved_comma;
             if (n && !p->failed && is_punct(p, ',') && t == p->stmt)
             {
                 /* a statement that starts with "(1, 3)": a set constant needs its type name,
@@ -2825,10 +2845,12 @@ static fe_node *parse_operand(parser *p)
                 fe_node *list = node(p, N_LIST);
                 list->tok = n->tok;
                 add(p, list, n);
+                p->comma_list = 0;
                 while (!p->failed && accept_punct(p, ','))
                 {
                     add(p, list, parse_expr(p, 1));
                 }
+                p->comma_list = saved_comma;
                 expect_punct(p, ')');
                 return list;
             }
@@ -3195,6 +3217,17 @@ static void check_store(parser *p, fe_node *st)
          * a pointer parameter; an element of an array parameter is taken) */
         error_named(p, tt, PLANC_D_ILLEGAL_DATA_TYPE);
     }
+    else if (target->kind == N_NAME && target->sym && target->sym->formal &&
+             !(target->type->access & ACC_WRITE) && target->type->kind == TY_ARRAY &&
+             (p->lay->machine == 100 ||
+              (target->type->base && target->type->base->kind == TY_BYTE)))
+    {
+        /* a BYTES parameter that is not WRITE cannot be stored into either: a text, another
+         * BYTES or one value, ILLEGAL DATA TYPE with the name of the parameter (PLANC-500 G
+         * and PLANC-100 F: probes TM10, TM20, TM22, TM23, XB03; PLANC-100 F also for an INTEGER
+         * ARRAY parameter, TM21 - not measured on PLANC-500 G, so not given there) */
+        error_named(p, tt, PLANC_D_ILLEGAL_DATA_TYPE);
+    }
 }
 
 /* FORCE takes the stored value as it is, so the two types must have the same size (RM
@@ -3348,6 +3381,38 @@ static fe_node *parse_expr(parser *p, int min)
                 }
             }
             break;
+        }
+        if (p->comma_list && min >= 3 && min <= 5 && t->kind == PLANC_TOK_PUNCT && t->sub == ',')
+        {
+            /* THE "," IS STRONGER THAN NOT, AND, OR AND XOR, WEAKER THAN IN AND THE
+             * RELATIONS (probes XN03-XN44, PLANC-100 F and PLANC-500 G give the same):
+             * the operand of a word of strength 4 and below, read at 3 to 5, takes the
+             * list behind it. "r2(NOT i, j)" is NOT (i, j): one parameter, so INVALID
+             * PARAMETER LIST "R2"; "r2(i AND j, 3)" is i AND (j, 3), ILLEGAL DATA TYPE
+             * "AND". A list of a BOOLEAN and an integer is ILLEGAL DATA TYPE "," (XN33).
+             * Read at the strength of a relation or above, the comma ends the operand. */
+            fe_node *list = node(p, N_LIST);
+            ty_class first = class_of(left->type);
+            int mixed = 0;
+            list->tok = left->tok;
+            list->ivalue = 1; /* a list made from a comma behind a weak word */
+            add(p, list, left);
+            while (!p->failed && is_punct(p, ','))
+            {
+                const planc_token *comma = tk(p);
+                fe_node *item;
+                next(p);
+                item = parse_expr(p, 6);
+                add(p, list, item);
+                if (item && first != C_UNKNOWN && class_of(item->type) != C_UNKNOWN &&
+                    class_of(item->type) != first && !mixed)
+                {
+                    mixed = 1;
+                    error_named(p, comma, PLANC_D_ILLEGAL_DATA_TYPE);
+                }
+            }
+            left = list;
+            continue;
         }
         if (t->kind != PLANC_TOK_OP)
         {
@@ -4165,23 +4230,20 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
             next(p);
             parse_expr(p, 12);
         }
-        if (importing && !bounded && type->kind == TY_ARRAY && p->res->opt.target_machine != 100)
+        if (importing && !bounded && type->kind == TY_ARRAY)
         {
-            /* an imported array must have its bounds written: PLANC-500 G gives this
-             * error for "IMPORT (BYTES : xtxt)" and for "IMPORT (INTEGER ARRAY : xia)"
-             * and goes on with the next statement (probe BE34). The corpus program
-             * SPLITB, written for PLANC-100, has such an import; that PLANC-100 takes
-             * it is known only from that program and was not measured here, so with
-             * the ND-100 as target machine no message is given.
+            /* an imported array must have its bounds written: PLANC-500 G and PLANC-100 F
+             * give this error for "IMPORT (BYTES : xtxt)" and for "IMPORT (INTEGER ARRAY :
+             * xia)" and go on with the next statement (probe BE34 on both; the corpus
+             * program SPLITB, written for PLANC-100, has such an import and PLANC-100 F
+             * gives the message on its line 26, measured 2026-10-19 on the file itself).
              *
-             * Decided by the owner: for the ND-500 this error IS the right result for
-             * SPLITB - a corpus program the real PLANC-500 G refuses must give exactly
-             * its message, not compile (docs/measurements/backend-2026-10-11.md 1.21;
-             * tests/corpus/README.md). Do not drop the message to make the corpus
-             * "clean": tests/unit/test_corpus_compile.c holds the compiler to this one
-             * message on line 26 and no code. The other side of the rule is in
-             * tests/unit/test_corpus.c, which parses the corpus with target machine 100
-             * and so gets no message. Not measured: PLANC-100 itself on this import. */
+             * Decided by the owner: this error IS the right result for SPLITB - a corpus
+             * program the real compilers refuse must give exactly its message, not compile
+             * (docs/measurements/backend-2026-10-11.md 1.21; tests/corpus/README.md). Do not
+             * drop the message to make the corpus "clean": tests/unit/test_corpus_compile.c
+             * (ND-500) and tests/unit/test_corpus.c (ND-100) hold the compiler to this one
+             * message on line 26 and no code. */
             error_named(p, name, PLANC_D_ARRAY_BOUNDS_MISSING);
         }
         else if (strict && !bounded && !shares && !y->pending && type->kind == TY_ARRAY &&

@@ -48,6 +48,17 @@
  * (D13); a BYTES parameter is a message of the real compiler (XB03: ILLEGAL DATA TYPE
  * "S"), the front end refuses it.
  */
+/* T := the word address for index 0 of the BYTES the store goes into. */
+static void fill_base(emitter *em, const ir_expr *dst, int local)
+{
+    if (local)
+    {
+        insn(em, "ldt ,b %d", frame_at(em, dst->a->value));
+        return;
+    }
+    ref(em, "ldt", base_word(em, dst->a->var, bytes_index0(dst->a->value)));
+}
+
 static void fill_bytes(emitter *em, const ir_expr *e)
 {
     const ir_expr *v = e->a;
@@ -61,13 +72,19 @@ static void fill_bytes(emitter *em, const ir_expr *e)
     {
         return;
     }
+    /* A BYTES declared in a routine or in the main program is reached through the word of the
+     * frame that holds the address for index 0 (lower.c, array_argument: IRX_DESC): its base
+     * is LDT ,B word where a BYTES of the module has LDT * (XB04, XB40 to XB52). */
+    int local = dst != NULL && dst->kind == IRX_ADDR_ARR && dst->a != NULL &&
+                dst->a->kind == IRX_DESC && dst->a->var == NULL;
+
     if (v == NULL || dst == NULL || dst->kind != IRX_ADDR_ARR || dst->a == NULL ||
-        dst->a->kind != IRX_VAR || dst->a->var == NULL || dst->a->var->external ||
-        dst->a->size != 1 || dst->lo < -128 || dst->lo > 127 ||
-        dst->hi < dst->lo)
+        !(local || (dst->a->kind == IRX_VAR && dst->a->var != NULL && !dst->a->var->external &&
+                    dst->a->size == 1)) ||
+        dst->lo < -128 || dst->lo > 127 || dst->hi < dst->lo)
     {
-        refuse(em, "a value stored into a whole BYTES that is not a BYTES of the module "
-                   "with a lowest index from -128 to 127 (BUGS.md nd100 D34)");
+        refuse(em, "a value stored into a whole BYTES that is not a BYTES of the module or "
+                   "of the routine with a lowest index from -128 to 127 (BUGS.md nd100 D34)");
         return;
     }
     if (is_const(v, &c))
@@ -120,7 +137,7 @@ static void fill_bytes(emitter *em, const ir_expr *e)
      * 128), loaded in front of the base like SAA. */
     if (is_const(v, &c) && (int16_t)c == 0)
     {
-        ref(em, "ldt", base_word(em, dst->a->var, bytes_index0(dst->a->value)));
+        fill_base(em, dst, local);
         insn(em, "saa 0");
     }
     else
@@ -137,7 +154,7 @@ static void fill_bytes(emitter *em, const ir_expr *e)
         {
             eval(em, v); /* LDA I x, LDA ,B v: nothing is known here */
         }
-        ref(em, "ldt", base_word(em, dst->a->var, bytes_index0(dst->a->value)));
+        fill_base(em, dst, local);
     }
     insn(em, "sbyt");
     insn(em, "copy ad1 sx da");

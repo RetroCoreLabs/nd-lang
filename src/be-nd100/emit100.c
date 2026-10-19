@@ -365,6 +365,10 @@ typedef struct
      * that word, 0 until it is saved. */
     int pend_t;
     int pend_t_slot;
+    /* 1 while the statement is one of the shapes with "++" or "--" as a VALUE that were
+     * measured (incr_site); the first value of that kind clears it. A "++" met with 0 here
+     * stands in a shape nobody measured and is refused (tests/oracle100 XI01 to XI23). */
+    int incr_ok;
 
     /* ON ROUTINEERROR handlers and the words of the stack element the front end made
      * (emit100_on.inc) */
@@ -1857,6 +1861,85 @@ static void binary(emitter *em, const ir_expr *e)
     }
 }
 
+/*
+ * "++ i" and "-- i" of a one-word data-element of the module or of the stack element, as a
+ * statement and as a value. RULE: it is "i + 1 =: i" (or "i - 1"): the value, AAA 1 (AAA -1),
+ * the store; the value of the expression is i, which A holds.
+ * WHY: tests/oracle100 XI15 "++ i" is LDA I i ; AAA 1 ; STA I i, XI02 "++ i =: k" the same
+ * with STA I k behind, XI22 "++ i =: j" then "++ j =: k" is LDA I i ; AAA 1 ; STA I i ; STA I
+ * j ; AAA 1 ; STA I j ; STA I k (the real object; the 32-bit pair is long_incr).
+ * LIMIT: a plain data-element or a word of the frame. An element or a component is described
+ * as an ADDRESS first (XI17 "++ ia(2)" is LDX * (a word with the address) ; AAX 2 ; LDA ,X 0
+ * ; AAA 1 ; STA ,X 0; XI19 "++ ia(i)" LDT I i ; LDX * ; RADD ST DX ; ...): refused by name.
+ */
+static void incr_word(emitter *em, const ir_expr *e)
+{
+    ir_expr one;
+    ir_expr sum;
+    ir_expr st;
+
+    if (e->size != 2 || e->b == NULL || !(is_global(em, e->b) || is_local(em, e->b)))
+    {
+        refuse(em, "++ or -- of an element, a component or a 32-bit place as a value (the "
+                   "real compiler describes the address of an element first: tests/oracle100 "
+                   "XI17 to XI20; not built)");
+        return;
+    }
+    memset(&one, 0, sizeof one);
+    one.kind = IRX_CONST;
+    one.size = 2;
+    one.value = 1;
+    memset(&sum, 0, sizeof sum);
+    sum.kind = e->kind == IRX_INCR ? IRX_ADD : IRX_SUB;
+    sum.size = 2;
+    sum.a = e->b;
+    sum.b = &one;
+    memset(&st, 0, sizeof st);
+    st.kind = IRX_STORE;
+    st.size = 2;
+    st.a = &sum;
+    st.b = e->b;
+    eval(em, &st);
+}
+
+/*
+ * Which statements may have "++" or "--" as a VALUE. Only the shapes the real compiler was
+ * measured on (tests/oracle100 XI01 to XI23; all the real object):
+ *     ++ x =: y             a store whose value is the ++ itself, 16 or 32 bits  (XI01 to XI03,
+ *                           XI05, XI22)
+ *     ++ a4 + 1 =: c4       a 32-bit ++ and a constant                           (XI08)
+ *     b4 + ++ a4 =: c4      a 32-bit place and a 32-bit ++                       (XI04)
+ * and OUTPUT of a 32-bit ++ (XI06, the caller). Anywhere else the ++ is refused when it is
+ * met (eval, long_gen): an index (XI10), two of them (XI13), a relation (XI07) differ from
+ * what a general rule would write, or are refused by the operators.
+ */
+static void incr_site(emitter *em, const ir_expr *e)
+{
+    const ir_expr *v;
+    if (e == NULL || e->kind != IRX_STORE || e->a == NULL)
+    {
+        return;
+    }
+    v = e->a;
+    if (v->kind == IRX_INCR || v->kind == IRX_DECR)
+    {
+        em->incr_ok = 1;
+        return;
+    }
+    if (v->kind == IRX_ADD && v->a != NULL && v->b != NULL && v->size == 4)
+    {
+        int32_t c;
+        if ((v->a->kind == IRX_INCR || v->a->kind == IRX_DECR) && long_const(v->b, &c))
+        {
+            em->incr_ok = 1;
+        }
+        else if ((v->b->kind == IRX_INCR || v->b->kind == IRX_DECR) && long_is_place(v->a))
+        {
+            em->incr_ok = 1;
+        }
+    }
+}
+
 /* The value of a 16-bit expression into the A register. */
 static void eval(emitter *em, const ir_expr *e)
 {
@@ -2082,6 +2165,17 @@ static void eval(emitter *em, const ir_expr *e)
         break;
     case IRX_CALL:
         call_routine(em, e, 1);
+        break;
+    case IRX_INCR:
+    case IRX_DECR:
+        if (!em->incr_ok)
+        {
+            refuse(em, "++ or -- as a value in this place (only the shapes of tests/oracle100 "
+                       "XI01 to XI23 that were measured are built: incr_site)");
+            break;
+        }
+        em->incr_ok = 0;
+        incr_word(em, e);
         break;
     case IRX_ELEM:
         elem_load(em, e); /* emit100_data.inc */
@@ -2540,6 +2634,16 @@ static void statement(emitter *em, const ir_stmt *s)
     }
     on_statement_start(em, s); /* emit100_on.inc: the words of the stack element */
     pair_t_drop(em);           /* emit100_pair.inc: no T that waits goes over a statement */
+    em->incr_ok = 0;
+    if (s->kind == IRS_EVAL)
+    {
+        incr_site(em, s->e);
+    }
+    else if (s->kind == IRS_OUTPUT_INT && s->e2 != NULL && s->e2->size == 4 &&
+             (s->e2->kind == IRX_INCR || s->e2->kind == IRX_DECR))
+    {
+        em->incr_ok = 1; /* OUTPUT(1,'I12', ++ a4): XI06 */
+    }
     switch (s->kind)
     {
     case IRS_EVAL:
@@ -2586,6 +2690,12 @@ static void statement(emitter *em, const ir_stmt *s)
             s->e->b != NULL && long_is_place(s->e->b))
         {
             long_incr(em, s->e);
+            break;
+        }
+        /* ++ and -- of a one-word data-element as a statement (incr_word) */
+        if ((s->e->kind == IRX_INCR || s->e->kind == IRX_DECR) && s->e->size == 2)
+        {
+            incr_word(em, s->e);
             break;
         }
         if (s->e->kind != IRX_STORE)
@@ -2783,6 +2893,32 @@ static void statement(emitter *em, const ir_stmt *s)
             insn(em, "copy sa dd");
             insn(em, "saa %d", (int)t->lo);
             ref(em, "ldt", base_word(em, t->a->var, bytes_index0(t->a->value)));
+            insn(em, "stf ,x %d", X_PARAM + 4);
+            ref(em, "jpl i", library(em, "5UTBY"));
+            error_exit(em, s->handler);
+            break;
+        }
+        else if (t->kind == IRX_ADDR_ARR && t->a && t->a->kind == IRX_DESC && t->a->var == NULL &&
+                 t->lo >= -128 && t->hi <= 127 && t->hi >= t->lo)
+        {
+            /* RULE: OUTPUT of a BYTES declared in a routine or in the main program: the base
+             * is the word of the frame that holds the address for index 0, LDT ,B word; the
+             * rest is the text of a module BYTES (highest index into D, and the lowest into A
+             * when it is not 0).
+             * WHY: "OUTPUT(1,'A10',lb)" with lb(0:9) is SAA 11 ; SWAP CLD SA DD ; LDT ,B -172
+             * ; STF ,X 12 ; JPL I (5UTBY (tests/oracle100 XB04, XB40).
+             * LIMIT: a highest index up to 127. */
+            insn(em, "saa %d", (int)t->hi);
+            if (t->lo == 0)
+            {
+                insn(em, "swap cld sa dd");
+            }
+            else
+            {
+                insn(em, "copy sa dd");
+                insn(em, "saa %d", (int)t->lo);
+            }
+            insn(em, "ldt ,b %d", frame_at(em, t->a->value));
             insn(em, "stf ,x %d", X_PARAM + 4);
             ref(em, "jpl i", library(em, "5UTBY"));
             error_exit(em, s->handler);

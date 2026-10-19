@@ -378,6 +378,18 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Recorded:** `docs/measurements/standard-routines-nd100-2026-10-19.md`; `BUGS.md` D2.
 - **Ours:** copies it (`call_standard`, `desc_arg`).
 
+### 2.27 `++` and `--` of an array element work out the ADDRESS of the element, not the element (ND-100)
+- **Real:** `++ ia(2)` is `LDX * (a word that holds the address of ia) ; AAX 2 ; LDA ,X 0 ; AAA 1 ; STA ,X 0`; `++ ia(i)` is
+  `LDT I i ; LDX * ; RADD ST DX ; LDA ,X 0 ; AAA 1 ; STA ,X 0`; `++ la(2)` for 32 bits is `LDX * ; AAX 4 ; LDD ,X 0 ; RINC DD ; RADD ADC DA ;
+  STD ,X 0`. Everywhere else an element is reached as `SAX 2 ; LDA ,X I ia`. A plain data-element is the ordinary `LDA I i ; AAA 1 ; STA I i`
+  (probes `XI15` to `XI20`).
+- **Why strange:** the form of `ADDR(ia(2))` is used for the element; the results are right.
+- **Ours:** refuses `++` and `--` of an element or a component by name (`incr_word`).
+
+### 2.28 `++` as a value of a 32-bit place stays in A,D, and the next `+ 1` is a second `RINC` (ND-100)
+- **Real:** `++ a4 + 1 =: c4` is `LDD I a4 ; RINC DD ; RADD ADC DA ; STD I a4 ; RINC DD ; RADD ADC DA ; STD I c4`: the value of the `++` is the
+  pair A,D, and `+ 1` on a pair is `RINC DD` (probes `XI08`, `XI04`, `XI06`). **Ours:** copies the shapes measured (`incr_site`).
+
 ## 3. The real library and compiler against the manual
 
 The library items 3.1 to 3.8 are from PLANC-LIB-F00 on the ND-500, read from its machine code
@@ -469,11 +481,17 @@ worked out (`5+1` and `2*3` are `6B`, `ASM43`, `ASM44`), but a data-element with
 (`W1 := n+1`, `n-1`) is `OPERATION   UPON WRONG DATA TYPE` (`ASM8`, `ASM42`) - the same expression that the ND-100
 inline assembler takes as `n` alone (1.27). **Ours:** copies all of it (`src/fe/asm500.inc`).
 
-### 3.15 `NOT a4` as an argument is `INVALID PARAMETER LIST` (ND-100)
-`r4(NOT a4, i)` with `r4` taking (INTEGER4, INTEGER) and `a4` an INTEGER4 gets `*** ERROR - INVALID PARAMETER LIST
-"R4"`; `NOT a4 =: b4` is fine, and `r4(ABS a4, ...)`, `r4(a4 SHIFT 2, ...)`, `r4(a4 ** 2, NOT i)` are fine (probes
-`XX6`, `XX61`; `XX62` to `XX65`). Why only NOT of a 32-bit value is not taken as an INTEGER4 argument is not
-known; the manual was not read for it. **Ours:** says nothing and writes the call (`BUGS.md` D20).
+### 3.15 In the parameters of a call a "," goes on the operand of NOT, AND, OR and XOR (both compilers)
+`r4(NOT a4, i)` with `r4` taking (INTEGER4, INTEGER) gets `*** ERROR - INVALID PARAMETER LIST "R4"` (probes `XX6`, `XX61`). It is
+not the type: `r2(NOT i, j)` with two INTEGER parameters is the same error, and so is `r2(NOT 5, j)` (XN03, XN07, XN11, XN17). The
+operand of NOT is read with the comma behind it, `NOT (i, j)`, which is ONE parameter: a routine with one parameter says `ILLEGAL
+DATA TYPE "R1"` (XN35), `OUTPUT(1,'I7',NOT i, j)` says `ILLEGAL DATA TYPE "OUTPUT"` (XN37), `i + NOT j, k` says `ILLEGAL DATA TYPE
+"+"` (XN06, XN15), `r2(i AND j, 3)` says `ILLEGAL DATA TYPE "AND"` (also OR, XOR: XN30 to XN32, XN43, XN44), and `NOT i = j, 3` says
+`ILLEGAL DATA TYPE ","` (the list holds a BOOLEAN and an integer; XN33). The comma ends the operand of `=` and the other relations,
+of IN, of the arithmetic operators and of `NOT` when it is the LAST parameter (`r2(i, NOT j)`, XN14), in brackets (`r2((NOT i), j)`,
+XN20) and in an index list (`ia(NOT 1, 1)`, XN36, which gives no message). PLANC-500 G gives the same messages (XN03, XN07, XN13,
+XN15, XN18 measured on both). **Ours:** copies it (`comma_list` in `src/fe/parse.c`, `swallowed_list` in `src/fe/types.inc`); XN36 differs
+(ours: MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION).
 
 ### 3.16 A SHIFT count counts only its low six bits (ND-100)
 The shift instruction has a 6-bit count field and the compiler writes `count AND 63` into it for a constant, and

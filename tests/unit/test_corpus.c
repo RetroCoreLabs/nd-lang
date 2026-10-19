@@ -12,10 +12,10 @@
  *
  * The whole front end is run with the ND-100 as target machine, because the programs were
  * written for PLANC-100. That matters for one program: SPLITB imports an array without
- * bounds, which PLANC-500 G refuses with ARRAY BOUNDS MISSING and which the front end
- * only reports when the target machine is not 100 (parse_declaration in src/fe/parse.c).
- * The ND-500 side of the same rule - exactly that one message, no code - is held by
- * test_corpus_compile.c. The two tests must stay in step with that one condition.
+ * bounds, which both real compilers refuse with ARRAY BOUNDS MISSING (PLANC-100 F measured
+ * 2026-10-19 on the file itself, line 26). Here exactly that one message is expected for
+ * it; the ND-500 side of the same rule - exactly that message, no code - is held by
+ * test_corpus_compile.c.
  *
  * ndinsight/CHATXMS.PLNC is in the folder and not in the MANIFEST: it is a fragment that
  * uses a type from another file, and the real compiler refuses it too
@@ -166,6 +166,7 @@ static void t_corpus_parses_clean(void)
         planc_result *res;
         const planc_diag *d;
         planc_options opt;
+        int splitb_seen = 0;
 
         name[strcspn(name, "\r\n")] = 0;
         if (!name[0])
@@ -194,6 +195,15 @@ static void t_corpus_parses_clean(void)
             {
                 continue;
             }
+            /* SPLITB has its one error on both machines: the real PLANC-100 F gives
+             * ARRAY BOUNDS MISSING "SHRTXT" on its line 26 (measured 2026-10-19 on the
+             * file as it is, and by probe BE34 of tests/oracle100-fe) */
+            if (strstr(name, "SPLITB.PLNC") != NULL && d[i].line == 26 &&
+                strstr(d[i].text, "ARRAY BOUNDS MISSING \"SHRTXT\"") != NULL)
+            {
+                splitb_seen++;
+                continue;
+            }
             errors++;
             if (shown++ < 3)
             {
@@ -201,6 +211,7 @@ static void t_corpus_parses_clean(void)
                        (unsigned)d[i].column, d[i].text);
             }
         }
+        CHECK(strstr(name, "SPLITB.PLNC") == NULL || splitb_seen == 1);
         if (errors)
         {
             printf("    %s: %u errors\n", name, (unsigned)errors);
