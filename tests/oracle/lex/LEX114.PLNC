@@ -1,0 +1,12 @@
+MODULE lex114
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+BYTES : s(0:10)
+PROGRAM : main
+INISTACK stack
+% C11: a name of 11 characters that starts like a keyword, used.
+INTEGER : assertfalsex
+1 =: assertfalsex
+1 =: b
+ENDROUTINE
+ENDMODULE

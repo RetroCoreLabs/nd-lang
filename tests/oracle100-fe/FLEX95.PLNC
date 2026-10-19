@@ -1,0 +1,11 @@
+MODULE flex95
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+BYTES : s(0:10)
+PROGRAM : main
+INISTACK stack
+% C11: control character 01H and 1FH inside a statement.
+1 =: a
+1 =: b
+ENDROUTINE
+ENDMODULE

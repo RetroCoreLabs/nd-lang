@@ -638,3 +638,9 @@ These come up in the same entries but the entries do not call them faults:
 - A stack array that is too small: the program never ends with no message (`ch10/T1014`); the manual says `STACKERROR` is "not implemented" (RM 6.8).
 - A wrong type in an `IMPORT` inside one file is not caught (`ch14/T1406`); the manual compares the pair only when both modules are nested in another (RM 8.3).
 - `ERRETURN` with no handler: the ND-500 main program goes on, the ND-100 stops with a message (`BE04`; `nd100-vs-nd500.md` 3.4). Not compared with the manual there.
+
+## Lexer leftovers (C11, 2026-10-19)
+
+- PLANC-500 G, `tests/oracle/lex/LEX114`: `INTEGER : assertfalsex` then `1 =: assertfalsex` (a name whose first ten characters are the keyword ASSERTFALSE) gives three messages and then no summary line: the compiler prints `*EXIT` and `ILLEGAL MODULE TERMINATION` and leaves. PLANC-100 F on the same text (`tests/oracle100-fe/FLEX101`) finishes with `13 LINES COMPILED. 3 DIAGNOSTICS.`.
+- Both compilers look a name up on its first ten characters, so `ENUMERATIONX`, `ENDROUTINEX`, `ASSERTFALSEX` are the reserved words; the message shows ten characters (`ASSERTFALS`, `ENDROUTINE`).
+- Both compilers: `$` followed by a character that is no letter, digit or operator character drops that character together with the `$` (`1 =: a $) 2 =: b` stores both), but `$1` and `$+` are a command word and give INVALID COMMAND for the rest of the line (`LEX96`, `LEX97`, `LEX115` to `LEX124`).

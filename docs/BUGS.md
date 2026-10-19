@@ -821,9 +821,22 @@ the four others are refused).
 - `directives.inc`, `option_command`: an option name ours does not know is an error of our
   own; PLANC-500 G says `INVALID COMMAND` for the one name tried (probe `OPT3`, not in the
   MANIFEST). Its option table was not read.
-- `lexer.c`, `dollar_starts_command`: `$` followed by anything but a letter, `*` or a blank
-  ends the statement; only the blank was measured (LEX43).
-- `lexer.c`, `is_run_char`: `%%` and `&&` outside a string join an operator run. Not measured.
+- (closed 2026-10-19, C11, `docs/measurements/lexer-leftovers-2026-10-19.md`: `$` and a digit
+  or class-3 character is a command word, `$` and any other character ends the statement and
+  takes that character with it; `%%` and `&&` outside a string are ILLEGAL CHARACTER; control
+  characters, `#` at a line end and reserved words over 10 characters match on both compilers.)
+- C11, open, probes kept and NOT in the MANIFEST: (a) `tests/oracle/lex/LEX106`: two lines in a
+  row with a bad token (`1 =: a %% 2`, `1 =: b && 3`) then `ENDROUTINE`: the real G gives the
+  two messages and the normal summary; ours adds MISPLACED STATEMENT "ENDMODULE" (the model of
+  `recovery-2026-10-15.md` LEX67 would eat `ENDROUTINE`; the real compiler does not here; not
+  read why). (b) `tests/oracle100-fe/FLEX88` to `FLEX93`: PLANC-100 F after INVALID COMMAND or
+  ILLEGAL CHARACTER, a next line that starts with a number gives EXPRESSION DOES NOT STORE A
+  VALUE or, for FLEX93, a second ILLEGAL CHARACTER: this is K5-1, not the lexer. (c)
+  `LEX114` and `FLEX101` (`1 =: assertfalsex`): the real message is ILLEGAL OPERAND FOR STORE
+  OPERATOR "ASSERTFALS" and then ILLEGAL SYNTAX "ASSERTFALS" (ten characters); ours gives
+  ILLEGAL SYNTAX "ASSERTFALSEX". The store-target list in `parse.c` (`store_target_refused`) does
+  not know the word ASSERTFALSE; what a store into each keyword gives was not measured. On G the
+  compile of LEX114 ends without a summary line (`real-compiler-faults.md`).
 - `lexer.c`, `fold`: the code folds 140B-176B, the measurement file says 140B-177B; only `~`
   and `{` were measured.
 - `types.inc`, `type_name`: every number up to 127 is named "INTEGER1"; only 1 was measured.

@@ -28,7 +28,7 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `tutorial_host` (the tutorial, natively) | 132 of 188; 12 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15, B3 and others) |
 | `ndlink_oracle` | 204 + 1 + 463 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |
 | `e2e_nd100` | 489 of 489 probes match the real object and program file (measured 2026-10-19 after E12, E13 and the D20 rest, 384 before; 2026-10-19 after arrays and BYTES inside a record, 375 before; 2026-10-18 after arrays of records, 365 before; and after the NOT, SHIFT, ABS, `**`, AND/OR/XOR, WRITE-element, BYTES-store and 32-bit FOR work; 293 before), 317 of 317 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 34 minutes more than the rest (2022 s measured) (it was 14 before that work added 72 probes that are loaded and run, and about 250 that are compared as objects only) |
-| Message texts word for word (G) | 1260 match, 1 open (LEX77); tutorial: 42 match, 1 open (T1212); PLANC-100 F: 479 match |
+| Message texts word for word (G) | 1287 match, 1 open (LEX77); tutorial: 43 match, 1 open (T1212); PLANC-100 F: 501 match |
 
 ## Phases and todos
 
@@ -87,7 +87,6 @@ Exit gate: `TEXT-OPEN` and `tests/tutorial/TEXT-OPEN` empty, or each line a name
 | C8 | A3 rest: `NOT d =: f` for a set of 8 bytes (probes SL08, SM08): the real frame has 8 bytes more before the temporaries (`b.0x1C`, ours `b.0x14`); the range from 0 does the same | SL08 and SM08 move from `tests/bytes/OPEN` to `MATCH` |
 | C9 | A6 rest (probes kept, not in the MANIFEST): the four-message cascade of `INISTACK` with no array (STI03, STI07, STJ16, STM02, STM04-STM07, STM09), `inistack` as a value (STI11, STI13), the argument checks of `or(n)` ... `blocksize(n)` (STL01-STL03, STL05, STL09, STL11, STL19, STL24, STL27, STL28, STL32), `2 mod 3` with MOD declared (STD06) | the probes are in the MANIFEST and match |
 | C10 | A14: the 8 special cases built by likeness, one probe each | each proven or refused |
-| C11 | Lexer leftovers (`%%` outside a string, `$` and blank, unknown `$` word, control characters, `#` at line end, reserved words over 10 characters) | one probe each, matching |
 | C12 | `docs/ir.md` section 10 checks (2-D array parameter descriptor, `REFERENCE`, order of `FOR x IN set`) | measured, written down |
 | C13 | The 197 "doubtful point" rows in `docs/spec/`, one probe each | no `D-` row left |
 | C14 | `$DATE` on the ND-100 | probe matches on `e2e_nd100` |
