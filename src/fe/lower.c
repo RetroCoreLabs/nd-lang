@@ -6478,80 +6478,130 @@ static void lower_for(lowerer *lw, const fe_node *n)
     for_exit_groups(lw, n, exitfor, exitwhile, out, end);
 }
 
-/* CASE selector INCASE values group ... [ELSE group] ENDCASE (S-014..S-020). The real
- * compiler jumps through a table (CP 6.3): BY1 := highest value, W COMP2 x,W1,
- * IF > GO else-group, W2 := x, JUMPG table(W2). Here the selector is compared with the
- * values of each group in turn. For a selector from 0 up that picks the same group. For a
- * NEGATIVE selector it does not do the same: the real code uses the value as an index in
- * front of its table, ours takes the ELSE group
- * (docs/measurements/backend-2026-10-11.md 1.10). The front end has warned OUT OF RANGE
- * for such a CASE (docs/measurements/types-2026-10-12.md section 2).
- * Limit: the bytes are not the real compiler's for any CASE; the jump table is owed to
- * "the final files must match" (PLAN.md). CASE on a BOOLEAN is refused: not measured. */
-static void lower_case(lowerer *lw, const fe_node *n)
+/* What the helpers of lower_case share. */
+typedef struct case_ctx
 {
-    int end = new_label(lw);
-    int other = new_label(lw);
-    const fe_node *else_block = NULL;
-    ir_expr *sel;
-    uint32_t i;
-    uint32_t k;
-    int *arm_label;
-    int is_enum = is_enum_node(n->kids[0]);
-    ir_stmt *case_stmt = NULL;
-    const int nd100 = lw->res->opt.data_layout == 100;
+    int *arm_label;     /* the label of every INCASE arm, by kid index */
+    int is_enum;        /* the selector is an enumeration */
+    int end;            /* the label behind the CASE */
+    int other;          /* the label of the ELSE group, or of the end */
+    ir_stmt *case_stmt; /* the jump through a table, or NULL */
+} case_ctx;
 
-    sel = lower_expr(lw, n->kids[0]);
-    if (!sel)
-    {
-        return;
-    }
-    if (sel->is_bool)
-    {
-        refuse(lw, n, "CASE on a BOOLEAN");
-        return;
-    }
-    {
-        /* A selector that is worked out is stored into its word of the frame THROUGH A
+/* A selector that is worked out is stored into its word of the frame THROUGH A REGISTER. */
+static ir_expr *case_selector_once(lowerer *lw, const fe_node *n, ir_expr *sel)
+{
+    /* A selector that is worked out is stored into its word of the frame THROUGH A
          * REGISTER, which then holds it for the compare with the limit and for the jump
          * (ir.h, shape 2 on the store): "CASE ra(a)" is W4 := a; BY3 := ra(W4);
          * BY3 =: B.24B:S; BY3 COMP limit; IF >> GO; JUMPG table(W3) - probe
          * tests/oracle/be CS01 line 71, program 673B. Without the mark the ND-500 back
          * end moved the element straight into the word (BY MOVE), as for any store. */
-        ir_stmt **from = lw->tail;
-        /* ND-100: a component of a record of the module is read through the record's
+    ir_stmt **from = lw->tail;
+    /* ND-100: a component of a record of the module is read through the record's
          * address and stored into a word of its own like any value that is worked out
          * (probes CW1, CW9: LDA ,X 1 ; STA ,B t) */
-        if (lw->res->opt.data_layout == 100 && sel->kind == IRX_VAR && sel->var != NULL &&
-            sel->var->is_record && sel->size == 2)
-        {
-            sel = once_copy(lw, sel, sel->size, n);
-        }
-        else
-        {
-            sel = once(lw, sel, sel->kind == IRX_CONST ? 4 : sel->size, n);
-        }
-        if (*from && (*from)->kind == IRS_EVAL && (*from)->e && (*from)->e->kind == IRX_STORE &&
-            lw->res->opt.data_layout != 100)
-        {
-            (*from)->e->shape = 2;
-        }
-        /* the word once() made for the selector (the statement at *from is its store) */
-        if (sel && *from && (*from)->kind == IRS_EVAL && (*from)->e &&
-            (*from)->e->kind == IRX_STORE && (*from)->e->b == sel)
-        {
-            note_hidden(lw, IRH_CASE_SELECTOR, (uint32_t)sel->value, sel->size, *from);
-        }
-    }
-    arm_label = fe_alloc(lw->res, (n->nkids + 1) * sizeof *arm_label);
-    for (i = 1; i < n->nkids; i++)
+    if (lw->res->opt.data_layout == 100 && sel->kind == IRX_VAR && sel->var != NULL &&
+        sel->var->is_record && sel->size == 2)
     {
-        if (n->kids[i]->kind == N_INCASE)
+        sel = once_copy(lw, sel, sel->size, n);
+    }
+    else
+    {
+        sel = once(lw, sel, sel->kind == IRX_CONST ? 4 : sel->size, n);
+    }
+    if (*from && (*from)->kind == IRS_EVAL && (*from)->e && (*from)->e->kind == IRX_STORE &&
+        lw->res->opt.data_layout != 100)
+    {
+        (*from)->e->shape = 2;
+    }
+    /* the word once() made for the selector (the statement at *from is its store) */
+    if (sel && *from && (*from)->kind == IRS_EVAL && (*from)->e && (*from)->e->kind == IRX_STORE &&
+        (*from)->e->b == sel)
+    {
+        note_hidden(lw, IRH_CASE_SELECTOR, (uint32_t)sel->value, sel->size, *from);
+    }
+    return sel;
+}
+
+/* The size of the jump table of a CASE and its highest value in use. Returns 0 when a
+ * value is not of the kinds the table takes. */
+static int case_table_extent(lowerer *lw, const fe_node *n, const ir_expr *sel, int is_enum,
+                             int32_t *pnvalues, int32_t *ptop)
+{
+    const int nd100 = lw->res->opt.data_layout == 100;
+    uint32_t i;
+    uint32_t k;
+    int32_t lo;
+    int32_t hi;
+    const fe_type *st = n->kids[0]->type;
+    int32_t nvalues = 0;
+    int32_t top = -1;
+    int ok = 1;
+    if (is_enum && st && st->kind == TY_ENUM)
+    {
+        const fe_sym *f;
+        for (f = st->fields; f; f = f->next)
         {
-            arm_label[i] = new_label(lw);
+            nvalues++;
         }
     }
-    /*
+    else if (!is_enum && st && st->kind == TY_INTEGER && st->has_range && st->range_known &&
+             st->lo >= 0 && st->hi >= st->lo && st->hi <= 255 && sel->size == (nd100 ? 2 : 1))
+    {
+        nvalues = st->hi + 1;
+        if (nd100)
+        { /* the bits the highest value needs, at least one */
+            int bits = 1;
+            while ((1 << bits) <= st->hi)
+            {
+                bits++;
+            }
+            nvalues = 1 << bits;
+        }
+    }
+    for (i = 1; ok && i < n->nkids; i++)
+    {
+        const fe_node *arm = n->kids[i];
+        if (arm->kind != N_INCASE)
+        {
+            continue;
+        }
+        for (k = 0; k + 1 < arm->nkids; k++)
+        {
+            const fe_node *v = arm->kids[k];
+            if (v->kind == N_RANGE && v->nkids == 2 && const_int(v->kids[0], &lo) &&
+                const_int(v->kids[1], &hi))
+            {
+                if (lo < 0 || hi < lo || hi >= nvalues)
+                {
+                    ok = 0;
+                }
+            }
+            else if (const_int(v, &lo))
+            {
+                hi = lo;
+                if (lo < 0 || lo >= nvalues)
+                {
+                    ok = 0;
+                }
+            }
+            else
+            {
+                ok = 0;
+            }
+            if (ok && hi > top)
+            {
+                top = hi;
+            }
+        }
+    }
+    *pnvalues = nvalues;
+    *ptop = top;
+    return ok;
+}
+
+/*
      * THE CASE AS ONE JUMP THROUGH A TABLE (ir.h, IRS_CASE) - in front of the compares
      *
      * Rule: for the ND-500 sizes a CASE whose selector is of an enumeration, or of an
@@ -6582,71 +6632,37 @@ static void lower_case(lowerer *lw, const fe_node *n)
      *   a selector that has to be worked out, a CASE without ELSE and a constant selector
      *   are not measured and are refused for the ND-100.
      */
-    /* A selector that is worked out is stored into a word of the frame the front end made
-     * (made), which the back end places (IRH_CASE_SELECTOR; probes CW1 to CW9, CWA:
-     * "STA ,B t" and the jump through the table, docs/be-nd100/case-patterns.md section
-     * 4). A constant selector is a warning of the real compiler and no object (ES3). */
-    if (nd100 && (sel->kind == IRX_CONST || sel->size != 2 || sel->is_bool ||
-                  (sel->kind != IRX_LOCAL && sel->kind != IRX_VAR)))
+/* The CASE as one jump through a table (ir.h, IRS_CASE). Returns 0 after a refusal. */
+static int case_jump_table(lowerer *lw, const fe_node *n, ir_expr *sel, case_ctx *c)
+{
+    const int nd100 = lw->res->opt.data_layout == 100;
+    int *arm_label = c->arm_label;
+    const int is_enum = c->is_enum;
+    const int other = c->other;
+    ir_stmt *case_stmt = NULL;
+    int32_t nvalues = 0;
+    int32_t top = -1;
+    int32_t lo;
+    int32_t hi;
+    uint32_t i;
+    uint32_t k;
+    int ok;
+
+    if (sel->kind == IRX_CONST)
     {
-        refuse(lw, n,
-               "a CASE for the ND-100 whose selector is a constant or not one word (not "
-               "measured, BUGS.md nd100 D41)");
-        return;
+        return 1;
     }
-    if (nd100)
+    ok = case_table_extent(lw, n, sel, is_enum, &nvalues, &top);
+    if (ok && nvalues > 0 && top >= 0)
     {
-        int has_else = 0;
+        int32_t ntable = is_enum || nd100 ? nvalues : top + 1;
+        int32_t v;
+        int *table = fe_alloc(lw->res, (size_t)ntable * sizeof *table);
+        for (v = 0; v < ntable; v++)
+        {
+            table[v] = other;
+        }
         for (i = 1; i < n->nkids; i++)
-        {
-            if (n->kids[i]->kind != N_INCASE)
-            {
-                has_else = 1;
-            }
-        }
-        /* An enumeration with a group for every value needs no ELSE: PLANC-100 F writes the
-         * same jump through a table and the groups (probes ES1, ES2; a missing value is an
-         * error that the checks in front of this give). A range without ELSE is an error
-         * of the real compiler too (BE09), so none gets here. */
-        if (!has_else && !is_enum)
-        {
-            refuse(lw, n,
-                   "a CASE without an ELSE group for the ND-100 (not measured, "
-                   "BUGS.md nd100 D41)");
-            return;
-        }
-    }
-    if (sel->kind != IRX_CONST)
-    {
-        const fe_type *st = n->kids[0]->type;
-        int32_t nvalues = 0;
-        int32_t top = -1;
-        int32_t lo;
-        int32_t hi;
-        int ok = 1;
-        if (is_enum && st && st->kind == TY_ENUM)
-        {
-            const fe_sym *f;
-            for (f = st->fields; f; f = f->next)
-            {
-                nvalues++;
-            }
-        }
-        else if (!is_enum && st && st->kind == TY_INTEGER && st->has_range && st->range_known &&
-                 st->lo >= 0 && st->hi >= st->lo && st->hi <= 255 && sel->size == (nd100 ? 2 : 1))
-        {
-            nvalues = st->hi + 1;
-            if (nd100)
-            { /* the bits the highest value needs, at least one */
-                int bits = 1;
-                while ((1 << bits) <= st->hi)
-                {
-                    bits++;
-                }
-                nvalues = 1 << bits;
-            }
-        }
-        for (i = 1; ok && i < n->nkids; i++)
         {
             const fe_node *arm = n->kids[i];
             if (arm->kind != N_INCASE)
@@ -6655,94 +6671,61 @@ static void lower_case(lowerer *lw, const fe_node *n)
             }
             for (k = 0; k + 1 < arm->nkids; k++)
             {
-                const fe_node *v = arm->kids[k];
-                if (v->kind == N_RANGE && v->nkids == 2 && const_int(v->kids[0], &lo) &&
-                    const_int(v->kids[1], &hi))
+                const fe_node *vn = arm->kids[k];
+                if (vn->kind == N_RANGE)
                 {
-                    if (lo < 0 || hi < lo || hi >= nvalues)
-                    {
-                        ok = 0;
-                    }
-                }
-                else if (const_int(v, &lo))
-                {
-                    hi = lo;
-                    if (lo < 0 || lo >= nvalues)
-                    {
-                        ok = 0;
-                    }
+                    const_int(vn->kids[0], &lo);
+                    const_int(vn->kids[1], &hi);
                 }
                 else
                 {
-                    ok = 0;
+                    const_int(vn, &lo);
+                    hi = lo;
                 }
-                if (ok && hi > top)
+                for (v = lo; v <= hi; v++)
                 {
-                    top = hi;
-                }
-            }
-        }
-        if (ok && nvalues > 0 && top >= 0)
-        {
-            int32_t ntable = is_enum || nd100 ? nvalues : top + 1;
-            int32_t v;
-            int *table = fe_alloc(lw->res, (size_t)ntable * sizeof *table);
-            for (v = 0; v < ntable; v++)
-            {
-                table[v] = other;
-            }
-            for (i = 1; i < n->nkids; i++)
-            {
-                const fe_node *arm = n->kids[i];
-                if (arm->kind != N_INCASE)
-                {
-                    continue;
-                }
-                for (k = 0; k + 1 < arm->nkids; k++)
-                {
-                    const fe_node *vn = arm->kids[k];
-                    if (vn->kind == N_RANGE)
+                    if (table[v] == other) /* the first group that names it */
                     {
-                        const_int(vn->kids[0], &lo);
-                        const_int(vn->kids[1], &hi);
-                    }
-                    else
-                    {
-                        const_int(vn, &lo);
-                        hi = lo;
-                    }
-                    for (v = lo; v <= hi; v++)
-                    {
-                        if (table[v] == other) /* the first group that names it */
-                        {
-                            table[v] = arm_label[i];
-                        }
+                        table[v] = arm_label[i];
                     }
                 }
             }
-            case_stmt = emit(lw, IRS_CASE, n);
-            case_stmt->e = copy_expr(lw, sel);
-            case_stmt->e2 = is_enum ? NULL : new_const(lw, nd100 ? nvalues - 1 : top);
-            case_stmt->label = other;
-            case_stmt->slot = (uint32_t)end;
-            case_stmt->table = table;
-            case_stmt->ntable = (int)ntable;
         }
-        else if (nd100)
-        {
-            refuse(lw, n,
-                   "a CASE for the ND-100 whose selector or values are not of the "
-                   "measured kinds (a range from 0 or 1 up to 255, or an "
-                   "enumeration; BUGS.md nd100 D41)");
-            return;
-        }
+        case_stmt = emit(lw, IRS_CASE, n);
+        case_stmt->e = copy_expr(lw, sel);
+        case_stmt->e2 = is_enum ? NULL : new_const(lw, nd100 ? nvalues - 1 : top);
+        case_stmt->label = other;
+        case_stmt->slot = (uint32_t)c->end;
+        case_stmt->table = table;
+        case_stmt->ntable = (int)ntable;
     }
+    else if (nd100)
+    {
+        refuse(lw, n,
+               "a CASE for the ND-100 whose selector or values are not of the "
+               "measured kinds (a range from 0 or 1 up to 255, or an "
+               "enumeration; BUGS.md nd100 D41)");
+        return 0;
+    }
+    c->case_stmt = case_stmt;
+    return 1;
+}
+
+/* The compares of the INCASE values, one jump to the arm for each. Returns 0 after a
+ * refusal. */
+static int case_compares(lowerer *lw, const fe_node *n, ir_expr *sel, const case_ctx *c,
+                         const fe_node **else_block)
+{
+    int *arm_label = c->arm_label;
+    const int is_enum = c->is_enum;
+    uint32_t i;
+    uint32_t k;
     for (i = 1; i < n->nkids; i++)
     {
         const fe_node *arm = n->kids[i];
         if (arm->kind != N_INCASE)
         {
-            else_block = arm;
+            *else_block = arm;
             continue;
         }
         for (k = 0; k + 1 < arm->nkids; k++)
@@ -6767,16 +6750,115 @@ static void lower_case(lowerer *lw, const fe_node *n)
             else
             {
                 refuse(lw, v, "an INCASE value that is not known at compile time");
-                return;
+                return 0;
             }
         }
+    }
+    return 1;
+}
+
+/* A selector that is worked out is stored into a word of the frame the front end made
+     * (made), which the back end places (IRH_CASE_SELECTOR; probes CW1 to CW9, CWA:
+     * "STA ,B t" and the jump through the table, docs/be-nd100/case-patterns.md section
+     * 4). A constant selector is a warning of the real compiler and no object (ES3). */
+static int case_nd100_checks(lowerer *lw, const fe_node *n, const ir_expr *sel, int is_enum)
+{
+    const int nd100 = lw->res->opt.data_layout == 100;
+    uint32_t i;
+    if (nd100 && (sel->kind == IRX_CONST || sel->size != 2 || sel->is_bool ||
+                  (sel->kind != IRX_LOCAL && sel->kind != IRX_VAR)))
+    {
+        refuse(lw, n,
+               "a CASE for the ND-100 whose selector is a constant or not one word (not "
+               "measured, BUGS.md nd100 D41)");
+        return 0;
+    }
+    if (nd100)
+    {
+        int has_else = 0;
+        for (i = 1; i < n->nkids; i++)
+        {
+            if (n->kids[i]->kind != N_INCASE)
+            {
+                has_else = 1;
+            }
+        }
+        /* An enumeration with a group for every value needs no ELSE: PLANC-100 F writes the
+         * same jump through a table and the groups (probes ES1, ES2; a missing value is an
+         * error that the checks in front of this give). A range without ELSE is an error
+         * of the real compiler too (BE09), so none gets here. */
+        if (!has_else && !is_enum)
+        {
+            refuse(lw, n,
+                   "a CASE without an ELSE group for the ND-100 (not measured, "
+                   "BUGS.md nd100 D41)");
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* CASE selector INCASE values group ... [ELSE group] ENDCASE (S-014..S-020). The real
+ * compiler jumps through a table (CP 6.3): BY1 := highest value, W COMP2 x,W1,
+ * IF > GO else-group, W2 := x, JUMPG table(W2). Here the selector is compared with the
+ * values of each group in turn. For a selector from 0 up that picks the same group. For a
+ * NEGATIVE selector it does not do the same: the real code uses the value as an index in
+ * front of its table, ours takes the ELSE group
+ * (docs/measurements/backend-2026-10-11.md 1.10). The front end has warned OUT OF RANGE
+ * for such a CASE (docs/measurements/types-2026-10-12.md section 2).
+ * Limit: the bytes are not the real compiler's for any CASE; the jump table is owed to
+ * "the final files must match" (PLAN.md). CASE on a BOOLEAN is refused: not measured. */
+static void lower_case(lowerer *lw, const fe_node *n)
+{
+    int end = new_label(lw);
+    int other = new_label(lw);
+    const fe_node *else_block = NULL;
+    ir_expr *sel;
+    uint32_t i;
+    int is_enum = is_enum_node(n->kids[0]);
+    case_ctx c;
+
+    sel = lower_expr(lw, n->kids[0]);
+    if (!sel)
+    {
+        return;
+    }
+    if (sel->is_bool)
+    {
+        refuse(lw, n, "CASE on a BOOLEAN");
+        return;
+    }
+    sel = case_selector_once(lw, n, sel);
+    c.arm_label = fe_alloc(lw->res, (n->nkids + 1) * sizeof *c.arm_label);
+    for (i = 1; i < n->nkids; i++)
+    {
+        if (n->kids[i]->kind == N_INCASE)
+        {
+            c.arm_label[i] = new_label(lw);
+        }
+    }
+    c.is_enum = is_enum;
+    c.end = end;
+    c.other = other;
+    c.case_stmt = NULL;
+    if (!case_nd100_checks(lw, n, sel, is_enum))
+    {
+        return;
+    }
+    if (!case_jump_table(lw, n, sel, &c))
+    {
+        return;
+    }
+    if (!case_compares(lw, n, sel, &c, &else_block))
+    {
+        return;
     }
     {
         ir_stmt *last = emit(lw, IRS_JUMP, n);
         last->label = other;
-        if (case_stmt)
+        if (c.case_stmt)
         {
-            case_stmt->chain_end = last; /* ir.h, IRS_CASE */
+            c.case_stmt->chain_end = last; /* ir.h, IRS_CASE */
         }
     }
     for (i = 1; i < n->nkids; i++)
@@ -6786,7 +6868,7 @@ static void lower_case(lowerer *lw, const fe_node *n)
         {
             continue;
         }
-        emit_label(lw, arm_label[i], arm);
+        emit_label(lw, c.arm_label[i], arm);
         lower_block(lw, arm->kids[arm->nkids - 1]);
         emit_jump(lw, end, arm);
     }
