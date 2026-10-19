@@ -141,6 +141,22 @@ is worked out like an INTEGER element (index in W, value in F). Not measured: an
 inside a record, an array pointer to REAL, a part of a REAL array (lo:hi), `REAL ARRAY` through
 a STANDARD routine (all refused by the old checks).
 
+**Built 2026-10-19 (second slice, `**`, `++`, `--`, `:=:`, INPUT; probes `RX01` to `RX09`):**
+`REAL ** INTEGER` is `Fn AXI Fm,exponent` (RX01, byte for byte, also in `e2e_nd500`); a REAL
+exponent, whatever the base, is `ILLEGAL DATA TYPE "**"` (RX07, now also our message; one more
+rule of `check_binary`). `++ r` and `-- r` as a statement are `F INCR` and `F DECR` (RX02, also
+on an element); as a value they stay refused (`a REAL in this place`). `r :=: s` is
+`F1 := r ; F SWAP s,F1` when a register holds the left value (RX09, byte for byte).
+INPUT of a REAL is `CALL #INRE` and `F MOVE R.44B:S,place` (RX03 data-element, RX04 WRITE
+parameter with an element as argument, RX05 element; byte for byte; the programs print the
+right values on the real build, but `e2e_nd500` cannot give them a line to read, so they are in
+`bytes_nd500` and `domains_nd500` only). **Open, refused by name** (`:=: on a REAL whose left
+value is in no register`): `n CONVERT REAL =: a; a =: b; a :=: b` (RX06, RX08): the real
+compiler loads `a` into F1 (`F1 := a`) where our stamp rule, which matches every other probe,
+gives F2; a version that leaves FCONV unstamped breaks eight other probes, so the cause is not
+the FCONV stamp. Not understood. Also: the programs of RX06 and RX08 print 0.000 where b should
+be the old a, under nd500x (the object is `F SWAP`; not known whether compiler or emulator).
+
 **Built 2026-10-19 (first slice, ND-500 only; probes `tests/oracle/real` RL01 to RL12, all in
 `tests/bytes/MATCH`, byte for byte; RL12 also in `e2e_nd500`; the tutorial programs T1701,
 T1703 and T1706 print what the real build prints):** OUTPUT of a REAL (IRS_OUTPUT_REAL, F MOVE
@@ -157,7 +173,7 @@ RL11). The registers F1 to F4 are entries 8 to 11 of the register memory
 name:**
 every REAL literal (the real compiler's value is wrong in this lane, the cause above), a start
 value, REAL8, records with REAL
-components, `**` on a REAL, `++`/`--`/`:=:` on a REAL, INPUT of a REAL, CONVERT of a negative
+components, `++`/`--` as a value on a REAL, `:=:` on a REAL whose left value is in no register, CONVERT of a negative
 named constant, and the host and ND-100 back ends (B4).
 
 **Not known:** whether the fault is in the compiler or in the emulator's floating point (the

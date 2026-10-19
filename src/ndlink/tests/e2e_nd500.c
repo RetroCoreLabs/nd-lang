@@ -559,6 +559,8 @@ static const program programs[] = {
     P("real/RA01"),
     P("real/RA02"),
     P("real/RA03"),
+    P("real/RX01"),
+    P("real/RX02"),
     /* an array with fewer start values than elements: the rest are 0 (BUGS.md T14) */
     P("dcl/RS04"),
     /* an expression that stores nothing is worked out and dropped (probe NS01, T0309) */

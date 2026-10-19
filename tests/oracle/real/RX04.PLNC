@@ -1,0 +1,14 @@
+MODULE rx04
+% INPUT of a REAL into a WRITE parameter whose argument is an array element.
+% Run with ORACLE_INPUT=7.25
+INTEGER ARRAY : stack(0:300)
+REAL ARRAY : v(0:1)
+ROUTINE VOID,VOID (REAL WRITE) : rd(p)
+  INPUT(1,'F8.2',p)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  rd(v(1))
+  OUTPUT(1,'F8.3',v(1)) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

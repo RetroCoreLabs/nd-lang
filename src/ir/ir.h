@@ -805,6 +805,10 @@ typedef enum
     IRS_OUTPUT_REAL  /* e = the device, format, e2 = a 32-bit REAL (#UTRE). ND-500 layout
                         only; the value goes into the parameter block with F MOVE or
                         Fn =: (probe tests/oracle/gen GEN25 lines 32, 33; BUGS.md B3)  */
+    ,
+    IRS_INPUT_REAL   /* e = the device, format, e2 = the place of a 32-bit REAL the number read
+                        goes into (#INRE; it comes back in R.44B and is moved into the place
+                        with F MOVE; probes tests/oracle/real RX03 to RX05). ND-500 only.  */
 } ir_stmt_kind;
 
 struct ir_stmt

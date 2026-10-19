@@ -5167,8 +5167,10 @@ static ir_expr *lower_unary_value(lowerer *lw, const fe_node *n)
     }
     if (e->b->real)
     {
-        refuse(lw, n, "++ or -- on a REAL");
-        return NULL;
+        /* F INCR / F DECR place (probe RX02). Only as a statement: used as a value it is
+         * refused by real_misplaced. */
+        e->real = 1;
+        lw->unit->uses_real = 1;
     }
     e->size = e->b->size;
     e->nonneg = e->b->nonneg;
@@ -5226,6 +5228,14 @@ static ir_expr *lower_binary_value(lowerer *lw, const fe_node *n)
     {
         /* REAL beside REAL (a REAL beside an INTEGER is ILLEGAL DATA TYPE before we
          * get here, probes MIX01-MIX04). ** on a REAL (F AXI) is not built. */
+        if (k == IRX_POW && a->real && !b->real && b->size <= 4)
+        {
+            /* a REAL base, an INTEGER exponent: F AXI (probe RX01) */
+            e = new_real(lw, k);
+            e->a = a;
+            e->b = fit(lw, b, 4);
+            return e;
+        }
         if (!a->real || !b->real || k == IRX_POW)
         {
             refuse(lw, n, k == IRX_POW ? "** on a REAL" : "REAL beside a number that is not REAL");
@@ -5279,10 +5289,10 @@ static ir_expr *lower_store_value(lowerer *lw, const fe_node *n)
         refuse(lw, n, "a store between a BOOLEAN and a number");
         return NULL;
     }
-    if (value->real != place->real || (place->real && n->kind != N_STORE))
+    if (value->real != place->real)
     {
-        /* a REAL goes into a REAL by =: ; :=: on a REAL and a REAL into an INTEGER are
-         * not built (BUGS.md B3) */
+        /* a REAL goes into a REAL by =: or :=: ; a REAL into an INTEGER is not built
+         * (BUGS.md B3) */
         refuse(lw, n, "this store of or into a REAL");
         return NULL;
     }
@@ -5594,7 +5604,8 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
     if (f && (f->kind != F_SLOT || (lw->cx && f->offset < lw->cx->info->sig.end)) &&
         !(val->kind == N_NAME && is_array_node(val)) &&
         !(f->kind == F_SLOT && val->kind == N_NAME && base->sym->type &&
-          base->sym->type->kind == TY_INTEGER && (base->sym->type->access & ACC_WRITE)))
+          (base->sym->type->kind == TY_INTEGER || real_type(lw, base->sym->type)) &&
+          (base->sym->type->access & ACC_WRITE)))
     {
         /* A parameter. An INTEGER WRITE parameter is a word of the frame copied back at
          * the return, and INPUT goes into it as into a local: W MOVE R.44B,B.24B (probe
@@ -5635,7 +5646,8 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
             refuse(lw, val, "INPUT into a place that is not an INTEGER of 4 bytes (not measured)");
             return NULL;
         }
-        s = io_stmt(lw, linked, IRS_INPUT_INT, call);
+        /* a 32-bit REAL: #INRE, the number comes back in R.44B (probes RX03 to RX05) */
+        s = io_stmt(lw, linked, v->real ? IRS_INPUT_REAL : IRS_INPUT_INT, call);
     }
     s->handler = lw->on_error; /* a library call is a call too (CP 6.7) */
     s->leave_slot = lw->leave_slot;
@@ -8838,6 +8850,10 @@ static int real_misplaced(const ir_expr *e, int real_ok)
     {
         return 1;
     }
+    if (e->real && (e->kind == IRX_INCR || e->kind == IRX_DECR))
+    {
+        return 1; /* ++ and -- on a REAL: a statement only (lower_routine skips the root) */
+    }
     switch (e->kind)
     {
     case IRX_ADD:
@@ -8847,8 +8863,12 @@ static int real_misplaced(const ir_expr *e, int real_ok)
     case IRX_NEG:
     case IRX_ABS:
     case IRX_STORE:
+    case IRX_CHANGE:
         ok_a = e->real;
         ok_b = e->real;
+        break;
+    case IRX_POW:
+        ok_a = e->real; /* the exponent of a REAL base is an INTEGER */
         break;
     case IRX_REL:
         ok_a = e->a && e->a->real;
@@ -8877,7 +8897,7 @@ static int real_misplaced(const ir_expr *e, int real_ok)
         }
     }
     if (e->kind == IRX_IO_VALUE && e->io &&
-        (real_misplaced(e->io->e, 0) || real_misplaced(e->io->e2, e->io->kind == IRS_OUTPUT_REAL)))
+        (real_misplaced(e->io->e, 0) || real_misplaced(e->io->e2, e->io->kind == IRS_OUTPUT_REAL || e->io->kind == IRS_INPUT_REAL)))
     {
         return 1;
     }
@@ -8935,8 +8955,11 @@ static void lower_routine(lowerer *lw, rinfo *ri)
             const ir_stmt *st;
             for (st = out->body; st; st = st->next)
             {
-                if (real_misplaced(st->e, st->kind == IRS_EVAL || st->kind == IRS_RETURN) ||
-                    real_misplaced(st->e2, st->kind == IRS_OUTPUT_REAL))
+                const int real_incr = st->kind == IRS_EVAL && st->e && st->e->real &&
+                                      (st->e->kind == IRX_INCR || st->e->kind == IRX_DECR);
+                if ((!real_incr &&
+                     real_misplaced(st->e, st->kind == IRS_EVAL || st->kind == IRS_RETURN)) ||
+                    real_misplaced(st->e2, st->kind == IRS_OUTPUT_REAL || st->kind == IRS_INPUT_REAL))
                 {
                     char what[100];
                     snprintf(what, sizeof what, "a REAL in this place (line %u)",

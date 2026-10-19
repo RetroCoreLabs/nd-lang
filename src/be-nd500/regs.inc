@@ -4711,6 +4711,21 @@ static void eval_mod_pow(emitter *em, const ir_expr *e, value *res)
         val_udiv(em, e, res);
         return;
     }
+    if (e->real)
+    {
+        /* a REAL base and a word exponent: Fn AXI base,exponent (probe RX01); the exponent
+         * is an INTEGER operand of its own size, the result is in the next F register */
+        val_operand(em, e->a, 4, &a);
+        val_operand(em, e->b, 4, &b);
+        r = giveout_in(em, E_F1);
+        src_text(em, &a, sa, sizeof sa);
+        src_text(em, &b, sb, sizeof sb);
+        out(em, "        %s axi %s,%s\n", regname(4, r, rn, sizeof rn), sa, sb);
+        consume(em, &a);
+        consume(em, &b);
+        take(em, res, r, 4);
+        return;
+    }
     val_operand(em, e->a, size, &a);
     val_operand(em, e->b, size, &b);
     r = giveout(em);
@@ -5028,13 +5043,17 @@ static int eval_change(emitter *em, const ir_expr *e, value *res)
                 return 0;
             }
             val_operand(em, e->a, (int)pl->size, &a);
+            if (pl->real && a.kind != V_REG && !(a.kind == V_MEM && a.leaf && find_elem(rm, a.leaf)))
+            {
+                limit_hit(":=: on a REAL whose left value is in no register (BUGS.md B3)");
+            }
             r = load_value(em, &a, 0);
             was = rm->busy[r];
             rm->busy[r] = 1;
             din = place_inner(em, pl);
             asm_place(em, pl, din, sa, sizeof sa);
             rm->busy[r] = was;
-            out(em, "        %s swap %s,r%d\n", ty((int)pl->size), sa, r - E_W1 + 1);
+            out(em, "        %s swap %s,r%d\n", tyr((int)pl->size, pl->real), sa, ORD(r));
             store_note(em, pl);
             rm->zext[r] = 4;
             take(em, res, r, (int)pl->size);
@@ -5042,9 +5061,16 @@ static int eval_change(emitter *em, const ir_expr *e, value *res)
         }
     }
     val_operand(em, e->a, (int)e->b->size, &a);
+    if (e->b->real && a.kind != V_REG && !(a.kind == V_MEM && a.leaf && find_elem(rm, a.leaf)))
+    {
+        /* Measured, not understood (BUGS.md B3, probes RX06 and RX08): when no F register
+         * holds the left value, the real compiler loads it into F1 where the stamp rule
+         * gives F2. Stopped by name instead of writing the wrong register. */
+        limit_hit(":=: on a REAL whose left value is in no register (BUGS.md B3)");
+    }
     r = load_value(em, &a, 0);
-    out(em, "        %s swap %s,r%d\n", ty((int)e->b->size), operand(e->b, sa, sizeof sa),
-        r - E_W1 + 1);
+    out(em, "        %s swap %s,r%d\n", tyr((int)e->b->size, e->b->real),
+        operand(e->b, sa, sizeof sa), ORD(r));
     write_note(em, e->b);
     rm->zext[r] = 4;
     take(em, res, r, (int)e->b->size);
@@ -7275,7 +7301,7 @@ static void val_mon_call(emitter *em, const ir_expr *e)
  */
 static int val_output(emitter *em, const ir_stmt *s)
 {
-    int is_input = s->kind == IRS_INPUT_INT || s->kind == IRS_INPUT_TEXT;
+    int is_input = s->kind == IRS_INPUT_INT || s->kind == IRS_INPUT_TEXT || s->kind == IRS_INPUT_REAL;
     int is_text = s->kind == IRS_OUTPUT_TEXT || s->kind == IRS_INPUT_TEXT;
     int dev_early = !plain_expr(s->e);
     /* a value whose calls can be written with FREES moved up around them is worked out
@@ -7347,6 +7373,7 @@ static int val_output(emitter *em, const ir_stmt *s)
     call_clobber(em);
     out(em, "        call ndlib_%s,$0\n",
         s->kind == IRS_INPUT_INT     ? "INI4"
+        : s->kind == IRS_INPUT_REAL  ? "INRE"
         : s->kind == IRS_INPUT_TEXT  ? "INBY"
         : is_text                    ? "UTBY"
         : s->kind == IRS_OUTPUT_BOOL ? "UTBO"
@@ -7354,7 +7381,7 @@ static int val_output(emitter *em, const ir_stmt *s)
                                      : "UTI4");
     call_done(em);
     after_call(em, s->handler, s->leave_slot);
-    if (s->kind == IRS_INPUT_INT)
+    if (s->kind == IRS_INPUT_INT || s->kind == IRS_INPUT_REAL)
     {
         copy_back_slot(em, s->e2, 36, 4, 0); /* the number read, from R.44B */
     }
@@ -8984,8 +9011,8 @@ static int val_eval_store(emitter *em, const ir_stmt *s)
             }
             else
             {
-                out(em, "        %s %s %s\n", ty((int)s->e->b->size), form == 1 ? "incr" : "decr",
-                    a);
+                out(em, "        %s %s %s\n", tyr((int)s->e->b->size, s->e->b->real),
+                    form == 1 ? "incr" : "decr", a);
             }
             write_note_in_place(em, s->e->b);
             return 1;
@@ -9034,8 +9061,8 @@ static int val_eval_bits_calls(emitter *em, const ir_stmt *s)
          * W INCR ia(W1), W INCR R.4B:S) */
         const ir_expr *pl = elem_form(s->e->b); /* ir.h, shape 3 on IRX_AT */
         asm_place(em, pl, place_inner(em, pl), a, sizeof a);
-        out(em, "        %s %s %s\n", ty((int)pl->size), s->e->kind == IRX_INCR ? "incr" : "decr",
-            a);
+        out(em, "        %s %s %s\n", tyr((int)pl->size, pl->real),
+            s->e->kind == IRX_INCR ? "incr" : "decr", a);
         /* a plain data-element keeps its entries "last stored with 0 / 1"
          * (write_note_in_place); an element or a component is noted as any store */
         if (pl->kind == IRX_VAR || pl->kind == IRX_LOCAL)
@@ -9555,6 +9582,7 @@ static int val_statement(emitter *em, const ir_stmt *s)
     case IRS_OUTPUT_REAL:
     case IRS_OUTPUT_TEXT:
     case IRS_INPUT_INT:
+    case IRS_INPUT_REAL:
     case IRS_INPUT_TEXT:
         return val_output(em, s);
     case IRS_ASM:
