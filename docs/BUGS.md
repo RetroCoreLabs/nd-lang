@@ -2698,20 +2698,23 @@ DF1 are the real compiler's object and program file.
 **Refused, each with its own message:**
 - **An array inside a record, BYTES inside a record**: built 2026-10-19 for a record that
   is a data-element of the module (E2; probes DR4, DRD1, DRD2, DRD5 to DRD10;
-  `docs/measurements/record-inner-arrays-nd100-2026-10-19.md`). **Still refused, each by
-  name; measured on the real compiler in DRD3 and DRD4, the code is in the document:** the
-  same behind a pointer, as a record parameter, in a local record (the front end gives
-  these as an address worked out, not as an element: they stop at `the address of this
-  (an array element, a component behind a pointer ...)` and `a store into this kind of
-  record component`), and in an element of an array of records (the product of the index
-  goes through `STA ,B` / `LDT ,B`, and BYTES reload X after `RADD SX DT`); a text moved
-  into or OUTPUT of such BYTES in any of those places (`a whole BYTES component of this
-  kind of record as a text (the ND-100)`); OUTPUT of BYTES inside a record with a lowest
-  index other than 0; an index of a word element inside a record that is worked out in A,
-  or is an element (`b1.bi(i * 2)`: not measured); an element stored into an element when
-  only one of the two indexes is `i +/- c`; a word element on the left of a relation whose
-  right side is in A; a component more than 127 words into the record.
-- **An array of records** is built (E1, 2026-10-18). **Still refused, each by name:**
+  `docs/measurements/record-inner-arrays-nd100-2026-10-19.md`), and the same day behind a
+  pointer, as a record parameter, in a local record and in an element of an array of
+  records (E2b; DRD3, DRD4, DRP1 to DRP6, DRQ2 to DRQ4, DRT1;
+  `docs/measurements/record-inner-arrays-behind-addresses-nd100-2026-10-19.md`), with a text
+  moved into or OUTPUT of such BYTES (not in an element whose index is worked out).
+  **Still refused, each by name:** a variable index inside the record when the index of the
+  record is worked out (DRQ1, DRT2: measured, the real compiler loads the inner index twice,
+  `real-compiler-faults.md` 2.29); an element of the array of records worked out as an
+  operand of an operator whose left side is not a data-element; a record of one word with an
+  array in it; an array inside a record that is behind an address worked out (a call); a
+  record inside a record behind an address or in a routine; OUTPUT of BYTES inside a record
+  with a lowest index other than 0; an index of a word element inside a record that is worked
+  out in A, or is an element (`b1.bi(i * 2)`: not measured); an element stored into an
+  element when only one of the two indexes is `i +/- c`; a word element on the left of a
+  relation whose right side is in A; a component more than 127 words into the record. **Not
+  verified:** whether A is kept behind a store of a data-element for the store after it in an
+  element with a constant index (DRQ2 shows it is not for an operand).- **An array of records** is built (E1, 2026-10-18). **Still refused, each by name:**
   an array of records that is a local or a parameter; a record of the array inside
   another record; the address for index 0 in `ADDR(ra(0))` and in a whole-element copy
   (`AAA 0` / `SAX 0` not measured; a component of element 0 is built, it writes no `AAX`,
@@ -3144,19 +3147,14 @@ DA` (INTEGER4 + and -): `u + u` (RADD SA DA), `v + 1` with v in T (COPY AD1), an
 X by another form, a division by a power of two, an INTEGER4 operator with a constant operand,
 `++`, and an index that is worked out. Each needs a probe of the real compiler first.
 
-### D13c - Open since E7 (2026-10-19): arrays of records in a routine, and three differences the probes found
+### D13c - Open since E7 (2026-10-19): the slot of the product in `i * 70000 =: q(i)`
 
-Measured on the real PLANC-100 F, kept in `tests/oracle100` and `tests/nd100-golden` and on no
-list of the gate (`docs/measurements/local-arrays-32bit-nd100-2026-10-19.md`):
-- **LX3, LX5: an array of records declared in a routine or in the main program.** Refused
-  (`an array of records or of this kind of element declared inside a routine`). The real
-  object is read (entry `AAA -3` for `ra(1:4)` of 3-word records, element `LDX ,B ptr ; AAX k*3 ;
-  STA ,X comp`); what is missing is an element form of the front end for a record array behind
-  a pointer word of the frame (the same missing piece as E2b).
-- **LXC: a 32-bit component of a record declared in a routine.** Ours writes `STD ,B c ; LDD ,B c`
-  where the real compiler writes the `STD` only (the same source with the record in the module,
-  LXE, is the real object). Cause not looked into.
-- **LX2P, LX2M: `i * 70000 =: q(i)`** (INTEGER4 array element, the product by the library
+Arrays of records declared in a routine or the main program (LX3, LX5, LX5M, LXR1) and a
+32-bit component of a record that is a local (LXC) were built the same day
+(`docs/measurements/record-inner-arrays-behind-addresses-nd100-2026-10-19.md` sections 5 and 6;
+all the real object word for word, on `e2e_nd100`). Still refused, by name: `ADDR` of an
+element of such an array, a whole element copy, two dimensions, a record array that is a
+parameter. What is open:- **LX2P, LX2M: `i * 70000 =: q(i)`** (INTEGER4 array element, the product by the library
   routine 5IMU, the index worked out after it). The real compiler keeps the pair that held the
   argument (`-163`) until the end of the statement and puts the result at `-161` and the doubled
   index at `-157`; ours reuses `-163`. The same at the module level (LX2M), so it is no fault of

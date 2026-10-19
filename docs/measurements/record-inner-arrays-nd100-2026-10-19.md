@@ -9,8 +9,8 @@ real object and program are `tests/nd100-golden/NAME.BRF` and `.PROG`.
 | DR4 | the first probe of the lot: an array of records, a record with BYTES and an INTEGER array, a text moved into the BYTES, OUTPUT of them | yes |
 | DRD1 | `INTEGER ARRAY : bi(1:3)` in a record of the module: constant index, data-element, `i - 1`, operands | yes |
 | DRD2 | `BYTES : bs(0:4)` in a record of the module: constant index, data-element, `#A`, byte to byte | yes |
-| DRD3 | the same behind a pointer, as a record parameter, in a local record | measured, not built |
-| DRD4 | the same in an element of an array of records | measured, not built |
+| DRD3 | the same behind a pointer, as a record parameter, in a local record | built later the same day (E2b) |
+| DRD4 | the same in an element of an array of records | built later the same day (E2b) |
 | DRD5 | `'abcde' =: b1.bs` and `OUTPUT(1,'A5',b1.bs)` | yes |
 | DRD6 | arrays with lowest index 0 and 2, at offset 0 and behind a word; every store and operand form | yes |
 | DRD7 | BYTES at offset 0 and behind a word; stores, `i - 1`, relations | yes |
@@ -96,7 +96,9 @@ OUTPUT(1,'A5',b1.bs)   SAA 1 ; LDX ,B -176 ; STA ,X 6 ; SAA 1 ; SWAP CLD SA DD ;
 
 The second `STF` has no second `LDX`: `AAT` changes T alone.
 
-## 5. Measured and NOT built (refused by name; BUGS.md nd100 D15)
+## 5. Measured here, built later the same day (E2b)
+
+Built, with more probes, in `record-inner-arrays-behind-addresses-nd100-2026-10-19.md`. What this section recorded when it was measured:
 
 - **Behind a pointer, a record parameter, a local record (DRD3).** The record address comes from the
   pointer: `bp.bi(3) =: x` is `LDX I bp ; AAX 3 ; AAX 3 ; LDA ,X 0`; a record parameter `LDX ,B d ; AAX 3 ;
