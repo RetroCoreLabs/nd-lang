@@ -536,6 +536,103 @@ static void packed_forget_elements(emitter *em)
     }
 }
 
+/* A store into a component of some bits: PUTBF / PUTBI of the value register, and when the
+ * store is used as a value, the register is that value (see the head comment). */
+static void packed_store_bits(emitter *em, const ir_expr *e, value *res)
+{
+    struct regmem *rm = rm_of(em);
+    const ir_expr *dst = e->b;
+    const ir_expr *src = e->a;
+    char op[96];
+    value v;
+    value *din;
+    int r;
+    int size = (int)dst->size;
+
+    /* "n =: v.py" with n a word: the front end cuts n to the byte of the type
+         * (IRX_NARROW); the real compiler loads the word and lets PUTBF take the low
+         * bits (PKR06 417B: W1 := n). The same bits are stored. */
+    int cut = src->kind == IRX_NARROW || (int)src->size > size;
+    if (src->kind == IRX_NARROW)
+    {
+        src = src->a;
+    }
+    eval(em, src, &v);
+    din = packed_inner(em, dst);
+    if (v.kind == V_CONST && size < 4 && fits(v.k, size))
+    {
+        v.size = size;
+    }
+    r = load_value(em, &v, 0);
+    rm->busy[r] = 1;
+    packed_place_asm(em, dst, din, op, sizeof op);
+    rm->busy[r] = 0;
+    if (dst->lo == 1)
+    {
+        out(em, "        w%d putbi %s,$%" PRId64 "\n", r - E_W1 + 1, op, (int64_t)dst->value);
+    }
+    else
+    {
+        out(em, "        w%d putbf %s,$%" PRId64 ",$%" PRId64 "\n", r - E_W1 + 1, op,
+            (int64_t)dst->value, (int64_t)dst->lo);
+    }
+    store_note(em, dst->a);
+    /* A register whose value was CUT to the component's type no longer counts as
+         * the data-element it was loaded from: PKR06 417B "n =: v.py" (a word into a
+         * byte type) is W1 := n; W1 PUTBF .., and 504B "n > 3" three statements later
+         * is W COMP2 n,3B - from memory. Without a cut it still does: PKR07 1215B
+         * "f =: v.pz; NOT f =: v.pz" is W2 := f; W2 PUTBI ..; BI2 INV; W2 PUTBI .. - no
+         * second load of f. The stamp stays in both cases. */
+    if (cut)
+    {
+        rm->ent[r].kind = WH_NONE;
+        rm->ent[r].val = NULL;
+    }
+    if (res)
+    {
+        /*
+             * THE VALUE OF A STORE INTO A COMPONENT OF SOME BITS, WHEN IT IS USED
+             * ("m =: v.py =: n")
+             *
+             * Rule (COPIED FROM PLANC-500 G, owner's rule of 2026-10-13): the register
+             *   that was stored is the value of the store, UNCUT. Nothing is written
+             *   behind the PUTBF. The register then counts as a value of the component's
+             *   type: one that is never negative is used whole (W1 =: n), one with a sign
+             *   is widened from its byte by whoever takes it (BY WCONV BY2,W3; W3 =: n).
+             * Evidence: tests/oracle/be PKU08 on PLANC-500 G - "13 =: m; m =: v.py =: n"
+             *   with py RANGE (0:7) is W1 := m; W1 PUTBF R.0B:S,34B,3B; W1 =: n (listing
+             *   62B to 103B) and prints 13 for n where the component holds 5; with 300
+             *   it prints 300 and 4. With ps RANGE (-8:7): W2 PUTBF ..; BY WCONV BY2,W3;
+             *   W3 =: n (276B to 307B), prints -3 and -3.
+             * DIFFERENCE WITH THE MANUAL (docs/be-nd500/byte-differences.md 27): RM 6148
+             *   says the conversion to the receiving data-element, with truncation, takes
+             *   place before the store, and RM 6163 that the store does not change the
+             *   resulting value - so the manual's value is the CUT one (5 and 4). Until
+             *   card R2 ours cut the register (Wn AND mask, or the two W SHA) and printed
+             *   5 and 4; now it prints 13 and 300 as the real program does.
+             * Limit: measured for a component of 3 and of 4 bits of a record of the
+             *   module, the value a plain data-element, the taker a store into a word.
+             *   The register names no data-element afterwards.
+             */
+        int width = (int)dst->lo;
+        if (dst->hi)
+        {
+            rm->zext[r] = 4;
+        }
+        else
+        {
+            rm->zext[r] = width <= 8 ? 1 : width <= 16 ? 2 : 4;
+        }
+        rm->ent[r].kind = WH_NONE;
+        rm->ent[r].val = NULL;
+        take(em, res, r, size);
+    }
+    else if (!cut)
+    {
+        consume(em, &v);
+    }
+}
+
 /*
  * regs.inc, val_store: A STORE INTO A PLACE PACKED BY BITS
  *
@@ -582,92 +679,10 @@ static void packed_store(emitter *em, const ir_expr *e, value *res)
     value v;
     value *din;
     int r;
-    int size = (int)dst->size;
 
     if (dst->kind == IRX_BITFIELD)
     {
-        /* "n =: v.py" with n a word: the front end cuts n to the byte of the type
-         * (IRX_NARROW); the real compiler loads the word and lets PUTBF take the low
-         * bits (PKR06 417B: W1 := n). The same bits are stored. */
-        int cut = src->kind == IRX_NARROW || (int)src->size > size;
-        if (src->kind == IRX_NARROW)
-        {
-            src = src->a;
-        }
-        eval(em, src, &v);
-        din = packed_inner(em, dst);
-        if (v.kind == V_CONST && size < 4 && fits(v.k, size))
-        {
-            v.size = size;
-        }
-        r = load_value(em, &v, 0);
-        rm->busy[r] = 1;
-        packed_place_asm(em, dst, din, op, sizeof op);
-        rm->busy[r] = 0;
-        if (dst->lo == 1)
-        {
-            out(em, "        w%d putbi %s,$%" PRId64 "\n", r - E_W1 + 1, op, (int64_t)dst->value);
-        }
-        else
-        {
-            out(em, "        w%d putbf %s,$%" PRId64 ",$%" PRId64 "\n", r - E_W1 + 1, op,
-                (int64_t)dst->value, (int64_t)dst->lo);
-        }
-        store_note(em, dst->a);
-        /* A register whose value was CUT to the component's type no longer counts as
-         * the data-element it was loaded from: PKR06 417B "n =: v.py" (a word into a
-         * byte type) is W1 := n; W1 PUTBF .., and 504B "n > 3" three statements later
-         * is W COMP2 n,3B - from memory. Without a cut it still does: PKR07 1215B
-         * "f =: v.pz; NOT f =: v.pz" is W2 := f; W2 PUTBI ..; BI2 INV; W2 PUTBI .. - no
-         * second load of f. The stamp stays in both cases. */
-        if (cut)
-        {
-            rm->ent[r].kind = WH_NONE;
-            rm->ent[r].val = NULL;
-        }
-        if (res)
-        {
-            /*
-             * THE VALUE OF A STORE INTO A COMPONENT OF SOME BITS, WHEN IT IS USED
-             * ("m =: v.py =: n")
-             *
-             * Rule (COPIED FROM PLANC-500 G, owner's rule of 2026-10-13): the register
-             *   that was stored is the value of the store, UNCUT. Nothing is written
-             *   behind the PUTBF. The register then counts as a value of the component's
-             *   type: one that is never negative is used whole (W1 =: n), one with a sign
-             *   is widened from its byte by whoever takes it (BY WCONV BY2,W3; W3 =: n).
-             * Evidence: tests/oracle/be PKU08 on PLANC-500 G - "13 =: m; m =: v.py =: n"
-             *   with py RANGE (0:7) is W1 := m; W1 PUTBF R.0B:S,34B,3B; W1 =: n (listing
-             *   62B to 103B) and prints 13 for n where the component holds 5; with 300
-             *   it prints 300 and 4. With ps RANGE (-8:7): W2 PUTBF ..; BY WCONV BY2,W3;
-             *   W3 =: n (276B to 307B), prints -3 and -3.
-             * DIFFERENCE WITH THE MANUAL (docs/be-nd500/byte-differences.md 27): RM 6148
-             *   says the conversion to the receiving data-element, with truncation, takes
-             *   place before the store, and RM 6163 that the store does not change the
-             *   resulting value - so the manual's value is the CUT one (5 and 4). Until
-             *   card R2 ours cut the register (Wn AND mask, or the two W SHA) and printed
-             *   5 and 4; now it prints 13 and 300 as the real program does.
-             * Limit: measured for a component of 3 and of 4 bits of a record of the
-             *   module, the value a plain data-element, the taker a store into a word.
-             *   The register names no data-element afterwards.
-             */
-            int width = (int)dst->lo;
-            if (dst->hi)
-            {
-                rm->zext[r] = 4;
-            }
-            else
-            {
-                rm->zext[r] = width <= 8 ? 1 : width <= 16 ? 2 : 4;
-            }
-            rm->ent[r].kind = WH_NONE;
-            rm->ent[r].val = NULL;
-            take(em, res, r, size);
-        }
-        else if (!cut)
-        {
-            consume(em, &v);
-        }
+        packed_store_bits(em, e, res);
         return;
     }
     eval(em, src, &v);
@@ -799,6 +814,62 @@ static void packed_incr(emitter *em, const ir_expr *e, int used, value *res)
     take(em, res, r, (int)pl->size);
 }
 
+/* The register for the new value of ":=: component": a data-element is loaded first (not for
+ * one bit), a constant is kept for later. Returns the register or 0; was is the busy flag
+ * the register had. */
+static int packed_change_value(emitter *em, value *v, int width, int size, int *was)
+{
+    struct regmem *rm = rm_of(em);
+    int rv = 0;
+
+    if (v->kind != V_CONST)
+    {
+        if (width > 1)
+        {
+            rv = load_value(em, v, 0);
+        }
+    }
+    else if (size < 4 && fits(v->k, size))
+    {
+        v->size = size;
+    }
+    if (rv)
+    {
+        *was = rm->busy[rv];
+        rm->busy[rv] = 1;
+    }
+    else
+    {
+        *was = 0;
+    }
+    return rv;
+}
+
+/* The PUTBF (PUTBI for one bit) of ":=: component", the release of the value register and the
+ * note that the pack word changed. */
+static void packed_change_put(emitter *em, const ir_expr *pl, const char *word, int rv, int was,
+                              value *v)
+{
+    struct regmem *rm = rm_of(em);
+    int width = (int)pl->lo;
+
+    if (width == 1) /* one bit: PUTBI (PKU23 107B), as in packed_store */
+    {
+        out(em, "        w%d putbi %s,$%" PRId64 "\n", rv - E_W1 + 1, word, (int64_t)pl->value);
+    }
+    else
+    {
+        out(em, "        w%d putbf %s,$%" PRId64 ",$%d\n", rv - E_W1 + 1, word, (int64_t)pl->value,
+            width);
+    }
+    if (was == 0 && rv)
+    {
+        rm->busy[rv] = 0;
+    }
+    store_note(em, pl->a); /* the pack word changed */
+    consume(em, v);
+}
+
 /*
  * "value :=: component" ON A COMPONENT OF SOME BITS (probe PKU02)
  *
@@ -838,7 +909,7 @@ static int packed_change(emitter *em, const ir_expr *e, value *res)
     value v;
     value *din;
     char word[96];
-    int rv = 0;
+    int rv;
     int ro;
     int size = (int)pl->size;
     int width = (int)pl->lo;
@@ -857,26 +928,7 @@ static int packed_change(emitter *em, const ir_expr *e, value *res)
     eval(em, src, &v);
     /* ONE BIT: the old content is read first and the new value is loaded behind it, a
      * data-element as a constant (PKU23 75B "f :=: v.pq": W2 GETBI; W3 := f; W3 PUTBI) */
-    if (v.kind != V_CONST)
-    {
-        if (width > 1)
-        {
-            rv = load_value(em, &v, 0);
-        }
-    }
-    else if (size < 4 && fits(v.k, size))
-    {
-        v.size = size;
-    }
-    if (rv)
-    {
-        was = rm->busy[rv];
-        rm->busy[rv] = 1;
-    }
-    else
-    {
-        was = 0;
-    }
+    rv = packed_change_value(em, &v, width, size, &was);
     /*
      * A COMPONENT IN AN ELEMENT OF AN ARRAY OF RECORDS (probe PKU22; the other places that
      * are not a record of the module - a local record, a record behind a pointer - are
@@ -932,21 +984,7 @@ static int packed_change(emitter *em, const ir_expr *e, value *res)
         rm->busy[ir] = 0;
     }
     rm->busy[ro] = 0;
-    if (width == 1) /* one bit: PUTBI (PKU23 107B), as in packed_store */
-    {
-        out(em, "        w%d putbi %s,$%" PRId64 "\n", rv - E_W1 + 1, word, (int64_t)pl->value);
-    }
-    else
-    {
-        out(em, "        w%d putbf %s,$%" PRId64 ",$%d\n", rv - E_W1 + 1, word, (int64_t)pl->value,
-            width);
-    }
-    if (was == 0 && rv)
-    {
-        rm->busy[rv] = 0;
-    }
-    store_note(em, pl->a); /* the pack word changed */
-    consume(em, &v);
+    packed_change_put(em, pl, word, rv, was, &v);
     if (cut)
     {
         /* a value cut to the component's type no longer counts as the data-element it was

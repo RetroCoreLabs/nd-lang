@@ -243,6 +243,103 @@ static int routine_word(emitter *em, const ir_routine *rt)
  * call would be a jump to the handler, RM 12268 - not measured).
  */
 
+static void call_standard(emitter *em, const ir_expr *e, int used);
+
+/* One argument of a call of a STANDARD routine: its address (or the address of a word that
+ * holds the value) into the word of the new stack element. Returns 0 when it was refused. */
+static int std_arg_one(emitter *em, const ir_arg *a)
+{
+    int32_t v;
+
+    const ir_expr *x = a->e;
+    int k = (int)(a->offset / 2u);
+    if (a->mode != IRA_REF || x == NULL || a->offset % 2u != 0 || k < X_PARAM || k > 126)
+    {
+        refuse(em, "this kind of argument of a STANDARD routine (an array, BUGS.md nd100 "
+                   "D2)");
+        return 0;
+    }
+    if (x->kind == IRX_ADDR_ARR || x->kind == IRX_DESC)
+    {
+        /* an array or BYTES: the three words of its descriptor, as for any routine
+             * (desc_arg, emit100_data.inc); the callee reads the first one, and the next
+             * argument is written over the second (NSM, NSN, NSO) */
+        desc_arg(em, x, k);
+    }
+    else if (x->kind == IRX_ADDR && rec_is_address(x, 1))
+    {
+        /* a record: its address (NSL, NSQ) */
+        rec_addr_eval(em, x);
+        need_x(em);
+        insn(em, "sta ,x %d", k);
+    }
+    else if (is_const(x, &v))
+    {
+        if (v < -32768 || v > 65535 || x->size != 2)
+        {
+            refuse(em, "a 32-bit constant as an argument of a STANDARD routine");
+            return 0;
+        }
+        mon_const(em, v);
+        mon_word(em, k);
+    }
+    else if (x->kind == IRX_VAR || x->kind == IRX_LOCAL || x->kind == IRX_ELEM || x->kind == IRX_AT)
+    {
+        /* a place: its address, by the code of ADDR (emit100_rec.inc) */
+        if (x->kind == IRX_AT)
+        {
+            /* the word of the frame holds the address already (a parameter of a
+                 * STANDARD routine passed on, NS9) */
+            rec_addr_eval(em, x->a);
+        }
+        else
+        {
+            ir_expr addr;
+            memset(&addr, 0, sizeof addr);
+            addr.kind = IRX_ADDR;
+            addr.size = 4;
+            addr.a = (ir_expr *)x; /* only read */
+            rec_addr_eval(em, &addr);
+        }
+        need_x(em);
+        insn(em, "sta ,x %d", k);
+    }
+    else if (x->kind == IRX_CALL && x->callee != NULL && x->callee->standard &&
+             x->callee->out_size == 2 && k > X_PARAM)
+    {
+        /* a STANDARD call in a later argument: its value waits in a word of the frame
+             * while FREES goes back, and that word is the argument - no load (NSY 541-550) */
+        int t;
+        em->block_at = k;
+        em->std_depth++;
+        call_standard(em, x, 2);
+        em->std_depth--;
+        em->block_at = 0;
+        t = em->call_kept;
+        em->call_kept = 0;
+        insn(em, "copy sb da");
+        insn(em, "aaa %d", t);
+        need_x(em);
+        insn(em, "sta ,x %d", k);
+    }
+    else if (x->size == 2 && !has_store(x))
+    {
+        em->block_at = k;
+        em->std_depth++;
+        eval(em, x);
+        em->std_depth--;
+        em->block_at = 0;
+        mon_word(em, k);
+    }
+    else
+    {
+        refuse(em, "this kind of argument of a STANDARD routine (a store or a call in "
+                   "it, BUGS.md nd100 D2)");
+        return 0;
+    }
+    return 1;
+}
+
 /*
  * A call of a STANDARD routine (probes NS1 to NSL; docs/be-nd100/routine-patterns.md 13).
  * Every argument goes into the new stack element as an ADDRESS, one word each:
@@ -267,7 +364,6 @@ static void call_standard(emitter *em, const ir_expr *e, int used)
     int save;
     int out_temp = 0;
     int i;
-    int32_t v;
 
     if (used == 2)
     {
@@ -277,8 +373,7 @@ static void call_standard(emitter *em, const ir_expr *e, int used)
     {
         return;
     }
-    if (e->a != NULL || e->handler != 0 || e->leave_slot || em->sub != NULL ||
-        callee->in_size != 0)
+    if (e->a != NULL || e->handler != 0 || e->leave_slot || em->sub != NULL || callee->in_size != 0)
     {
         refuse(em, "a call of a STANDARD routine with an in-value, with a handler in force or "
                    "inside a routine inside a routine (not measured, BUGS.md nd100 D2)");
@@ -297,91 +392,8 @@ static void call_standard(emitter *em, const ir_expr *e, int used)
     for (i = 0; i < e->nargs && !em->why; i++)
     {
         const ir_arg *a = &e->args[i];
-        const ir_expr *x = a->e;
-        int k = (int)(a->offset / 2u);
-        if (a->mode != IRA_REF || x == NULL || a->offset % 2u != 0 || k < X_PARAM || k > 126)
+        if (!std_arg_one(em, a))
         {
-            refuse(em, "this kind of argument of a STANDARD routine (an array, BUGS.md nd100 "
-                       "D2)");
-            return;
-        }
-        if (x->kind == IRX_ADDR_ARR || x->kind == IRX_DESC)
-        {
-            /* an array or BYTES: the three words of its descriptor, as for any routine
-             * (desc_arg, emit100_data.inc); the callee reads the first one, and the next
-             * argument is written over the second (NSM, NSN, NSO) */
-            desc_arg(em, x, k);
-        }
-        else if (x->kind == IRX_ADDR && rec_is_address(x, 1))
-        {
-            /* a record: its address (NSL, NSQ) */
-            rec_addr_eval(em, x);
-            need_x(em);
-            insn(em, "sta ,x %d", k);
-        }
-        else if (is_const(x, &v))
-        {
-            if (v < -32768 || v > 65535 || x->size != 2)
-            {
-                refuse(em, "a 32-bit constant as an argument of a STANDARD routine");
-                return;
-            }
-            mon_const(em, v);
-            mon_word(em, k);
-        }
-        else if (x->kind == IRX_VAR || x->kind == IRX_LOCAL || x->kind == IRX_ELEM ||
-                 x->kind == IRX_AT)
-        {
-            /* a place: its address, by the code of ADDR (emit100_rec.inc) */
-            if (x->kind == IRX_AT)
-            {
-                /* the word of the frame holds the address already (a parameter of a
-                 * STANDARD routine passed on, NS9) */
-                rec_addr_eval(em, x->a);
-            }
-            else
-            {
-                ir_expr addr;
-                memset(&addr, 0, sizeof addr);
-                addr.kind = IRX_ADDR;
-                addr.size = 4;
-                addr.a = (ir_expr *)x; /* only read */
-                rec_addr_eval(em, &addr);
-            }
-            need_x(em);
-            insn(em, "sta ,x %d", k);
-        }
-        else if (x->kind == IRX_CALL && x->callee != NULL && x->callee->standard &&
-                 x->callee->out_size == 2 && k > X_PARAM)
-        {
-            /* a STANDARD call in a later argument: its value waits in a word of the frame
-             * while FREES goes back, and that word is the argument - no load (NSY 541-550) */
-            int t;
-            em->block_at = k;
-            em->std_depth++;
-            call_standard(em, x, 2);
-            em->std_depth--;
-            em->block_at = 0;
-            t = em->call_kept;
-            em->call_kept = 0;
-            insn(em, "copy sb da");
-            insn(em, "aaa %d", t);
-            need_x(em);
-            insn(em, "sta ,x %d", k);
-        }
-        else if (x->size == 2 && !has_store(x))
-        {
-            em->block_at = k;
-            em->std_depth++;
-            eval(em, x);
-            em->std_depth--;
-            em->block_at = 0;
-            mon_word(em, k);
-        }
-        else
-        {
-            refuse(em, "this kind of argument of a STANDARD routine (a store or a call in "
-                       "it, BUGS.md nd100 D2)");
             return;
         }
     }
@@ -1643,7 +1655,7 @@ static int begin_routine(emitter *em, const ir_routine *rt)
  * entry label is the "Lr" name of the routine's record: the call of the routine round it
  * goes through a word with that name (routine_word), as for any routine. */
 static int64_t emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub,
-                     const ir_stmt *sub_entry, const ir_stmt *end, int64_t start)
+                        const ir_stmt *sub_entry, const ir_stmt *end, int64_t start)
 {
     const ir_stmt *s;
     const ir_stmt *last = NULL;
@@ -1763,12 +1775,121 @@ static int64_t emit_subs(emitter *em, const ir_routine *rt, int64_t start)
     return start;
 }
 
+/* The head of a routine: 5ENTR, or 5INIT with the stack of its own and the copy of the
+ * parameters (probes NI1 to NI4). */
+static void routine_head(emitter *em, const ir_routine *rt)
+{
+    if (rt->stack != NULL)
+    {
+        /* A ROUTINE WITH A STACK OF ITS OWN (probes NI1 to NI4; routine-patterns.md section
+         * 12): 5INIT in place of 5ENTR, and behind it the same five words as the main program
+         * has - the count, the address of the array, its length in words, two zeros. The
+         * parameters and the value word were written by the caller into the element that
+         * 5INIT leaves behind: they are copied from there, and an in-value, which is in A
+         * at the entry, waits in word 4 of the head meanwhile:
+         *     STA ,B -174 ; LDX ,B -177 ; LDX ,X -176 ; LDA ,X 6 ; STA ,B -172 ; ... ;
+         *     LDA ,B -174 ; STA ,B (the in-value word)                         (NI3 633-645)
+         * With no parameters and no value word nothing is copied (NI1). */
+        int words = (int)(rt->param_bytes / 2u);
+        int w;
+        ref(em, "jpl i", library(em, "5INIT"));
+        new_item(em, IT_FRAME);
+        insn(em, ".word Lv%d", (int)(rt->stack - em->unit->vars));
+        insn(em, ".word %" PRIu64, (uint64_t)(rt->stack->size / 2u));
+        insn(em, ".word 0");
+        insn(em, ".word 0");
+        if (rt->in_slot >= 0)
+        {
+            insn(em, "sta ,b %d", B_FIRST - 2);
+        }
+        if (words > 0)
+        {
+            insn(em, "ldx ,b %d", B_FREES - 1); /* PREVB, -177: the element of the caller */
+            insn(em, "ldx ,x %d", B_FREES);     /* its FREES, -176: where the caller wrote */
+            for (w = 0; w < words; w++)
+            {
+                insn(em, "lda ,x %d", X_PARAM + w);
+                insn(em, "sta ,b %d", B_FIRST + w);
+            }
+        }
+        if (rt->in_slot >= 0)
+        {
+            insn(em, "lda ,b %d", B_FIRST - 2);
+            insn(em, "sta ,b %d", frame_at(em, rt->in_slot));
+        }
+    }
+    else
+    {
+        ref(em, "jpl i", library(em, "5ENTR"));
+        new_item(em, IT_FRAME);
+    }
+}
+
+/* The in-value of a routine and the entry code of its arrays. Returns 0 when it was refused. */
+static int routine_in_value(emitter *em, const ir_routine *rt)
+{
+    if (rt->stack != NULL)
+    {
+        ; /* the head is written above */
+    }
+    else if (em->narr > 0 && rt->in_slot >= 0)
+    {
+        /* RULE: with arrays declared in the routine the in-value waits in word 4 of the
+         * head, B - 174B, while the entry code of the arrays uses A, and goes to its own
+         * word behind it.
+         * WHY: tests/oracle100 LVR 462-471: STA ,B -174 ; COPY SB DA ; AAA ... STA ,B
+         * array ; LDA ,B -174 ; STA ,B -171 (the in-value word).
+         * LIMIT: a one-word in-value; a 32-bit one is not measured and is refused. */
+        if (rt->in_size != 2)
+        {
+            refuse(em, "a 32-bit in-value in a routine with arrays declared inside it (not "
+                       "measured)");
+            return 0;
+        }
+        insn(em, "sta ,b %d", B_FIRST - 2);
+        array_entry(em);
+        insn(em, "lda ,b %d", B_FIRST - 2);
+        insn(em, "sta ,b %d", frame_at(em, rt->in_slot));
+    }
+    else
+    {
+        if (rt->in_slot >= 0 && rt->in_size == 4)
+        {
+            /* a 32-bit in-value: A,D into its two words - "twice" starts STD ,B -172 and
+             * goes on with the pair known to hold @ (LE 511-512; emit100_long.inc) */
+            insn(em, "std ,b %d", frame_at(em, rt->in_slot));
+        }
+        else if (rt->in_slot >= 0)
+        {
+            insn(em, "sta ,b %d", frame_at(em, rt->in_slot)); /* BE01 537: STA ,B -172 */
+        }
+        array_entry(em); /* the arrays of the routine (emit100_arrays.inc) */
+    }
+    return 1;
+}
+
+/* The statements of a routine, except the routines inside it, which are written in front. */
+static void routine_statements(emitter *em, const ir_routine *rt)
+{
+    const ir_stmt *s;
+
+    for (s = rt->body; s && !em->why; s = s->next)
+    {
+        const ir_stmt *skip = sub_skip(em, rt, s);
+        if (skip != NULL)
+        { /* a routine inside this one: written in front of it */
+            s = skip;
+            continue;
+        }
+        new_item(em, IT_BREAK);
+        statement(em, s);
+    }
+}
+
 /* One routine that is not the main program, at address `start`. Returns the address
  * after it. The shape is at the top of this file. */
 static int64_t emit_routine(emitter *em, const ir_routine *rt, int64_t start)
 {
-    const ir_stmt *s;
-
     if (rt->external) /* IMPORT: no code here (emit100_mod.inc) */
     {
         return start;
@@ -1815,98 +1936,12 @@ static int64_t emit_routine(emitter *em, const ir_routine *rt, int64_t start)
     /* RULE: a STANDARD routine is entered with COPY SL DX, not COPY AD1 SL DX: the caller
      * writes no word behind the call (NS1 460-461, docs/be-nd100/routine-patterns.md 13). */
     insn(em, rt->standard ? "copy sl dx" : "copy ad1 sl dx");
-    if (rt->stack != NULL)
+    routine_head(em, rt);
+    if (!routine_in_value(em, rt))
     {
-        /* A ROUTINE WITH A STACK OF ITS OWN (probes NI1 to NI4; routine-patterns.md section
-         * 12): 5INIT in place of 5ENTR, and behind it the same five words as the main program
-         * has - the count, the address of the array, its length in words, two zeros. The
-         * parameters and the value word were written by the caller into the element that
-         * 5INIT leaves behind: they are copied from there, and an in-value, which is in A
-         * at the entry, waits in word 4 of the head meanwhile:
-         *     STA ,B -174 ; LDX ,B -177 ; LDX ,X -176 ; LDA ,X 6 ; STA ,B -172 ; ... ;
-         *     LDA ,B -174 ; STA ,B (the in-value word)                         (NI3 633-645)
-         * With no parameters and no value word nothing is copied (NI1). */
-        int words = (int)(rt->param_bytes / 2u);
-        int w;
-        ref(em, "jpl i", library(em, "5INIT"));
-        new_item(em, IT_FRAME);
-        insn(em, ".word Lv%d", (int)(rt->stack - em->unit->vars));
-        insn(em, ".word %" PRIu64, (uint64_t)(rt->stack->size / 2u));
-        insn(em, ".word 0");
-        insn(em, ".word 0");
-        if (rt->in_slot >= 0)
-        {
-            insn(em, "sta ,b %d", B_FIRST - 2);
-        }
-        if (words > 0)
-        {
-            insn(em, "ldx ,b %d", B_FREES - 1); /* PREVB, -177: the element of the caller */
-            insn(em, "ldx ,x %d", B_FREES);     /* its FREES, -176: where the caller wrote */
-            for (w = 0; w < words; w++)
-            {
-                insn(em, "lda ,x %d", X_PARAM + w);
-                insn(em, "sta ,b %d", B_FIRST + w);
-            }
-        }
-        if (rt->in_slot >= 0)
-        {
-            insn(em, "lda ,b %d", B_FIRST - 2);
-            insn(em, "sta ,b %d", frame_at(em, rt->in_slot));
-        }
+        return start;
     }
-    else
-    {
-        ref(em, "jpl i", library(em, "5ENTR"));
-        new_item(em, IT_FRAME);
-    }
-    if (rt->stack != NULL)
-    {
-        ; /* the head is written above */
-    }
-    else if (em->narr > 0 && rt->in_slot >= 0)
-    {
-        /* RULE: with arrays declared in the routine the in-value waits in word 4 of the
-         * head, B - 174B, while the entry code of the arrays uses A, and goes to its own
-         * word behind it.
-         * WHY: tests/oracle100 LVR 462-471: STA ,B -174 ; COPY SB DA ; AAA ... STA ,B
-         * array ; LDA ,B -174 ; STA ,B -171 (the in-value word).
-         * LIMIT: a one-word in-value; a 32-bit one is not measured and is refused. */
-        if (rt->in_size != 2)
-        {
-            refuse(em, "a 32-bit in-value in a routine with arrays declared inside it (not "
-                       "measured)");
-            return start;
-        }
-        insn(em, "sta ,b %d", B_FIRST - 2);
-        array_entry(em);
-        insn(em, "lda ,b %d", B_FIRST - 2);
-        insn(em, "sta ,b %d", frame_at(em, rt->in_slot));
-    }
-    else
-    {
-        if (rt->in_slot >= 0 && rt->in_size == 4)
-        {
-            /* a 32-bit in-value: A,D into its two words - "twice" starts STD ,B -172 and
-             * goes on with the pair known to hold @ (LE 511-512; emit100_long.inc) */
-            insn(em, "std ,b %d", frame_at(em, rt->in_slot));
-        }
-        else if (rt->in_slot >= 0)
-        {
-            insn(em, "sta ,b %d", frame_at(em, rt->in_slot)); /* BE01 537: STA ,B -172 */
-        }
-        array_entry(em); /* the arrays of the routine (emit100_arrays.inc) */
-    }
-    for (s = rt->body; s && !em->why; s = s->next)
-    {
-        const ir_stmt *skip = sub_skip(em, rt, s);
-        if (skip != NULL)
-        { /* a routine inside this one: written in front of it */
-            s = skip;
-            continue;
-        }
-        new_item(em, IT_BREAK);
-        statement(em, s);
-    }
+    routine_statements(em, rt);
     pair_t_drop(em); /* no T that waits goes over the end of the body */
     if (!em->why && end_reached(em, rt))
     {

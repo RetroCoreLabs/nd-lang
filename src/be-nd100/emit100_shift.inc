@@ -282,6 +282,89 @@ static void long_abs(emitter *em, const ir_expr *e)
 
 /* ---- ** -------------------------------------------------------------------------------- */
 
+/* The exponent into word 6 of the new stack element (0 as STZ). */
+static void pow_exponent(emitter *em, const ir_expr *b, int wide, int zero)
+{
+    if (zero)
+    {
+        need_x(em);
+        insn(em, "stz ,x %d", X_PARAM);
+    }
+    else
+    {
+        if (wide)
+        {
+            long_free_a(em);
+        }
+        eval(em, b);
+        need_x(em);
+        insn(em, "sta ,x %d", X_PARAM);
+    }
+}
+
+/* The base into A (A,D when wide): from the held value, the word that waited, the described
+ * element or by eval. */
+static void pow_load_base(emitter *em, const ir_expr *e, int wide, lop *a, int ta,
+                          part100 *base_part)
+{
+    int base_described = base_part->where != PW_NONE;
+
+    if (wide)
+    {
+        long_load(em, a);
+    }
+    else if (ta)
+    {
+        insn(em, "lda ,b %d", ta);
+        temp_put(em);
+    }
+    else if (base_described)
+    {
+        /* the index from wherever the description left it, then the element */
+        pair_index_x(em, base_part);
+        if (base_part->el.bytes)
+        {
+            bytes_base(em, &base_part->el);
+            insn(em, "lbyt");
+        }
+        else
+        {
+            elem_op(em, "lda", &base_part->el);
+        }
+        pair_index_done(em, base_part);
+    }
+    else
+    {
+        eval(em, e->a);
+    }
+}
+
+/* Gives FREES back after the call of 5IXI / 5DIXDI; the result waits in a word meanwhile. */
+static void pow_release(emitter *em, int wide, int bump)
+{
+    int tr;
+
+    if (bump)
+    {
+        if (wide)
+        {
+            tr = slot_get(em, 2);
+            insn(em, "std ,b %d", tr);
+            frees_add(em, -bump);
+            insn(em, "ldd ,b %d", tr);
+            slot_free(em, tr);
+        }
+        else
+        {
+            tr = temp_get(em);
+            insn(em, "sta ,b %d", tr);
+            frees_add(em, -bump);
+            insn(em, "lda ,b %d", tr);
+            temp_put(em);
+        }
+    }
+}
+
 /*
  * The exponent into word 6 of the new stack element, the base into A or A,D, the call.
  * `wide`: the base is 32 bits (5DIXDI, the result in A,D), else 16 (5IXI, A).
@@ -292,13 +375,12 @@ static void pow_call(emitter *em, const ir_expr *e, int wide)
     int32_t v;
     lop a;
     int ta = 0;
-    int tr;
     int outer_at = em->block_at;
     int bump = 0;
     int zero;
     part100 base_part;
-    int base_described = 0;
 
+    base_part.where = PW_NONE; /* "not described" until pair_describe says otherwise */
     if (has_store(b) || (wide ? long_has_store(e->a) : has_store(e->a)))
     {
         refuse(em, "a store inside ** (the order the real compiler works the operands out "
@@ -355,7 +437,6 @@ static void pow_call(emitter *em, const ir_expr *e, int wide)
         {
             return;
         }
-        base_described = base_part.where != PW_NONE;
     }
     else if (!is_simple(em, e->a) && !is_elem_operand(em, e->a))
     {
@@ -363,71 +444,12 @@ static void pow_call(emitter *em, const ir_expr *e, int wide)
         ta = temp_get(em);
         insn(em, "sta ,b %d", ta);
     }
-    if (zero)
-    {
-        need_x(em);
-        insn(em, "stz ,x %d", X_PARAM);
-    }
-    else
-    {
-        if (wide)
-        {
-            long_free_a(em);
-        }
-        eval(em, b);
-        need_x(em);
-        insn(em, "sta ,x %d", X_PARAM);
-    }
-    if (wide)
-    {
-        long_load(em, &a);
-    }
-    else if (ta)
-    {
-        insn(em, "lda ,b %d", ta);
-        temp_put(em);
-    }
-    else if (base_described)
-    {
-        /* the index from wherever the description left it, then the element */
-        pair_index_x(em, &base_part);
-        if (base_part.el.bytes)
-        {
-            bytes_base(em, &base_part.el);
-            insn(em, "lbyt");
-        }
-        else
-        {
-            elem_op(em, "lda", &base_part.el);
-        }
-        pair_index_done(em, &base_part);
-    }
-    else
-    {
-        eval(em, e->a);
-    }
+    pow_exponent(em, b, wide, zero);
+    pow_load_base(em, e, wide, &a, ta, &base_part);
     ref(em, "jpl i", library(em, wide ? "5DIXDI" : "5IXI"));
     error_exit(em, em->on_force);
     em->x_frees = 0;
-    if (bump)
-    {
-        if (wide)
-        {
-            tr = slot_get(em, 2);
-            insn(em, "std ,b %d", tr);
-            frees_add(em, -bump);
-            insn(em, "ldd ,b %d", tr);
-            slot_free(em, tr);
-        }
-        else
-        {
-            tr = temp_get(em);
-            insn(em, "sta ,b %d", tr);
-            frees_add(em, -bump);
-            insn(em, "lda ,b %d", tr);
-            temp_put(em);
-        }
-    }
+    pow_release(em, wide, bump);
     em->block_at = outer_at;
 }
 
