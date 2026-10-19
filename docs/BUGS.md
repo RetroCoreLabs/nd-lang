@@ -2240,9 +2240,13 @@ behind the main program is BUILT (EN1, EN7).
   moves up by them (`em->shift`; `ir_routine.frame_size` is set for a nested routine on the
   ND-100 for it). `emit_sub` and `emit_subs` in `emit100_routines.inc`. **Still refused,
   each by name:** a handler, a FOR over a list, a local array or a value of a store into BYTES
-  in a routine that has an inner routine; ERRETURN, MONITOR_CALL and a call of the outer
-  routine inside the inner routine; an array, BYTES, text or 32-bit parameter or value of the
-  inner routine; a routine inside a routine inside a routine. **A PLANC-100 F defect, not
+  in a routine that has an inner routine; ERRETURN and MONITOR_CALL inside the inner routine;
+  a text, a WRITE 32-bit parameter or a 32-bit in-value of the inner routine; a routine inside
+  a routine inside a routine (NR4 measured, not built). **Round fourteen (2026-10-19, E10):
+  BUILT, the real object, probes NR1 to NR3 and NR5 to NR9:** an array or BYTES parameter, an
+  INTEGER4 parameter and out-value, the outer routine called from the inner one
+  (`docs/measurements/pointer-calls-nd100-2026-10-19.md` section 2); that call had been
+  written as a jump to a label the inner code does not have (a fault of ours, closed). **A PLANC-100 F defect, not
   copied:** an inner routine that calls ITSELF never ends in the real program - the return
   address is one word of the frame and the second call writes over it (probe `m + inner(m
   - 1)`, no `.out`, on no list).
@@ -2254,9 +2258,10 @@ behind the main program is BUILT (EN1, EN7).
 - **A call through a routine pointer: BUILT for a routine without an out-value** (NP1, NP3,
   NP8, the real object; `IND(vp)` with no parameter list is read as the call on the ND-100
   only). **The value of such a call is refused: PLANC-100 F writes wrong code for it, see
-  D44.** Not measured: a pointer that is a local or a parameter, a pointer call with an
-  in-value, a routine pointer as a parameter of the routine that calls (NP7 is the real
-  program, the object not compared because of D44).
+  D44.** Round fourteen (E10): a pointer that is a local or a parameter is measured and was
+  right (NQ1 to NQ7, with and without parameters); a pointer call with an in-value is wrong
+  code of the real compiler (the in-value is never loaded, NQA, `real-compiler-faults.md`
+  1.28) and stays refused by name (`docs/measurements/pointer-calls-nd100-2026-10-19.md`).
 - **STANDARD routines: BUILT (round fourteen, 2026-10-19, E9; 33 probes NS1 to NSZ, the real
   object and program, `docs/measurements/standard-routines-nd100-2026-10-19.md`,
   `routine-patterns.md` section 13).** Constants and values, locals, parameters, parameters

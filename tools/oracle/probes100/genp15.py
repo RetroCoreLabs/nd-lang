@@ -225,7 +225,154 @@ def cw():
           '7 =: r', 'ENDCASE', 'INCASE blue', '3 =: r', 'ENDCASE', o('r')])
 
 
-FAMILIES = {'NS': ns, 'CW': cw}
+def nq():
+    """D2: a call through a routine pointer that is a local or a parameter."""
+    ty = ['TYPE rtype = ROUTINE VOID,VOID (INTEGER)', 'TYPE vtype = ROUTINE VOID,VOID',
+          'TYPE r2type = ROUTINE VOID,VOID (INTEGER, INTEGER WRITE)',
+          'TYPE ftype = ROUTINE VOID,INTEGER (INTEGER)', 'INTEGER : g, h']
+    rts = ['ROUTINE VOID,VOID (INTEGER) : setg(p)', '  p =: g', 'ENDROUTINE',
+           'ROUTINE VOID,VOID : inc', '  g + 1 =: g', 'ENDROUTINE',
+           'ROUTINE VOID,VOID (INTEGER, INTEGER WRITE) : add1(p, q)', '  p + 1 =: q',
+           'ENDROUTINE',
+           'ROUTINE VOID,INTEGER (INTEGER) : dbl(p)', '  p * 2 RETURN', 'ENDROUTINE']
+    # NQ1: the pointer is a local of a routine, the call has a parameter
+    prog('NQ1', ty, rts + ['ROUTINE VOID,VOID : r', '  rtype POINTER : lp', '  ADDR setg =: lp',
+                           '  IND(lp)(5)', 'ENDROUTINE'], ['r', o('g')])
+    # NQ2: the pointer is a parameter of a routine, the call has a parameter
+    prog('NQ2', ty + ['rtype POINTER : mp'],
+         rts + ['ROUTINE VOID,VOID (rtype POINTER) : r(q)', '  IND(q)(7)', 'ENDROUTINE'],
+         ['ADDR setg =: mp', 'r(mp)', o('g')])
+    # NQ3: a parameter pointer, no parameters in the call
+    prog('NQ3', ty + ['vtype POINTER : mp'],
+         rts + ['ROUTINE VOID,VOID (vtype POINTER) : r(q)', '  IND(q)', 'ENDROUTINE'],
+         ['ADDR inc =: mp', '3 =: g', 'r(mp)', o('g')])
+    # NQ4: a local pointer, no parameters
+    prog('NQ4', ty,
+         rts + ['ROUTINE VOID,VOID : r', '  vtype POINTER : lp', '  ADDR inc =: lp', '  IND(lp)',
+                '  IND(lp)', 'ENDROUTINE'],
+         ['r', o('g')])
+    # NQ5: a parameter pointer, two parameters one of them WRITE
+    prog('NQ5', ty + ['r2type POINTER : mp'],
+         rts + ['ROUTINE VOID,VOID (r2type POINTER) : r(q)', '  IND(q)(3, h)', 'ENDROUTINE'],
+         ['ADDR add1 =: mp', 'r(mp)', o('h')])
+    # NQ6: a local pointer and a local variable argument
+    prog('NQ6', ty,
+         rts + ['ROUTINE VOID,VOID : r', '  r2type POINTER : lp', '  INTEGER : a, b',
+                '  ADDR add1 =: lp', '  4 =: a', '  IND(lp)(a, b)', '  b =: g', 'ENDROUTINE'],
+         ['r', o('g')])
+    # NQ7: a pointer that is a parameter, called twice, the second with a worked-out argument
+    prog('NQ7', ty + ['rtype POINTER : mp'],
+         rts + ['ROUTINE VOID,VOID (rtype POINTER) : r(q)', '  IND(q)(7)', '  IND(q)(g + 1)',
+                'ENDROUTINE'],
+         ['ADDR setg =: mp', 'r(mp)', o('g')])
+    # NQ8: the value of a call through a pointer that is a parameter (PLANC-100 F: D44)
+    prog('NQ8', ty + ['ftype POINTER : mp'],
+         rts + ['ROUTINE VOID,VOID (ftype POINTER) : r(q)', '  IND(q)(3) + 1 =: g', 'ENDROUTINE'],
+         ['ADDR dbl =: mp', 'r(mp)', o('g')])
+    # NQ9: an in-value on the routine the pointer names
+    prog('NQ9', ['TYPE itype = ROUTINE INTEGER,VOID', 'itype POINTER : mp', 'INTEGER : g'],
+         ['ROUTINE INTEGER,VOID : seti', '  @ =: g', 'ENDROUTINE'],
+         ['ADDR seti =: mp', 'IND(mp)(5)', o('g')])
+    prog('NQA', ['TYPE itype = ROUTINE INTEGER,VOID', 'itype POINTER : mp', 'INTEGER : g'],
+         ['ROUTINE INTEGER,VOID : seti', '  @ =: g', 'ENDROUTINE'],
+         ['ADDR seti =: mp', '(5) IND(mp)', o('g')])
+
+
+def nr():
+    """D2: a routine inside a routine, the shapes that were refused."""
+    d = ['INTEGER : x, y', 'INTEGER ARRAY : ar(0:9)', 'INTEGER4 : l']
+    # NR1: an array parameter of the inner routine
+    prog('NR1', d,
+         ['ROUTINE VOID,INTEGER (INTEGER) : outer(n)',
+          '  ROUTINE VOID,INTEGER (INTEGER ARRAY) : first(a)',
+          '    a(1) + 1 RETURN',
+          '  ENDROUTINE',
+          '  first(ar) + n RETURN',
+          'ENDROUTINE'],
+         ['4 =: ar(1)', 'outer(2) =: x', o('x')])
+    # NR2: a 32-bit parameter and value of the inner routine
+    prog('NR2', d,
+         ['ROUTINE VOID,INTEGER (INTEGER) : outer(n)',
+          '  ROUTINE VOID,INTEGER4 (INTEGER4) : twice4(a)',
+          '    a + a RETURN',
+          '  ENDROUTINE',
+          '  twice4(l) =: l',
+          '  n + 1 RETURN',
+          'ENDROUTINE'],
+         ['70000 =: l', 'outer(2) =: x', o('x'), "OUTPUT(1,'I11',l)"])
+    # NR6: the array parameter of the outer routine passed on to the inner one
+    prog('NR6', d,
+         ['ROUTINE VOID,INTEGER (INTEGER ARRAY) : outer(b)',
+          '  ROUTINE VOID,INTEGER (INTEGER ARRAY) : first(a)',
+          '    a(1) + 1 RETURN',
+          '  ENDROUTINE',
+          '  first(b) + 1 RETURN',
+          'ENDROUTINE'],
+         ['4 =: ar(1)', 'outer(ar) =: x', o('x')])
+    # NR7: an array and then a WRITE parameter of the inner routine
+    prog('NR7', d,
+         ['ROUTINE VOID,VOID (INTEGER) : outer(n)',
+          '  ROUTINE VOID,VOID (INTEGER ARRAY, INTEGER WRITE) : first(a, q)',
+          '    a(1) + 1 =: q',
+          '  ENDROUTINE',
+          '  first(ar, y)',
+          '  y + n =: x',
+          'ENDROUTINE'],
+         ['4 =: ar(1)', 'outer(2)', o('x')])
+    # NR8: a 32-bit parameter of the inner routine, no value
+    prog('NR8', d,
+         ['ROUTINE VOID,VOID (INTEGER) : outer(n)',
+          '  ROUTINE VOID,VOID (INTEGER4) : sets(a)',
+          '    a + 1 =: l',
+          '  ENDROUTINE',
+          '  sets(70000)',
+          'ENDROUTINE'],
+         ['outer(2)', "OUTPUT(1,'I11',l)"])
+    # NR9: a 32-bit value of the inner routine, one INTEGER parameter
+    prog('NR9', d,
+         ['ROUTINE VOID,VOID (INTEGER) : outer(n)',
+          '  ROUTINE VOID,INTEGER4 (INTEGER) : wide(a)',
+          '    a * 40000 RETURN',
+          '  ENDROUTINE',
+          '  wide(n) =: l',
+          'ENDROUTINE'],
+         ['outer(3)', "OUTPUT(1,'I11',l)"])
+    # NR3: the inner routine calls the outer one
+    prog('NR3', d,
+         ['ROUTINE VOID,VOID (INTEGER) : outer(n)',
+          '  ROUTINE VOID,VOID : inner',
+          '    x + 1 =: x',
+          '    IF x < n THEN',
+          '      outer(n)',
+          '    ENDIF',
+          '  ENDROUTINE',
+          '  inner',
+          'ENDROUTINE'],
+         ['0 =: x', 'outer(3)', o('x')])
+    # NR4: a routine inside a routine inside a routine
+    prog('NR4', d,
+         ['ROUTINE VOID,VOID : outer',
+          '  ROUTINE VOID,VOID : mid',
+          '    ROUTINE VOID,VOID : inner',
+          '      x + 1 =: x',
+          '    ENDROUTINE',
+          '    inner',
+          '  ENDROUTINE',
+          '  mid',
+          'ENDROUTINE'],
+         ['0 =: x', 'outer', o('x')])
+    # NR5: a BYTES parameter of the inner routine
+    prog('NR5', d + ['BYTES : by(0:9)'],
+         ['ROUTINE VOID,INTEGER (INTEGER) : outer(n)',
+          '  ROUTINE VOID,INTEGER (BYTES) : first(b)',
+          '    b(1) RETURN',
+          '  ENDROUTINE',
+          '  first(by) + n RETURN',
+          'ENDROUTINE'],
+         ['4 =: by(1)', 'outer(2) =: x', o('x')])
+
+
+FAMILIES = {'NS': ns, 'CW': cw, 'NQ': nq, 'NR': nr}
 
 if __name__ == '__main__':
     names = sys.argv[1:] or sorted(FAMILIES)

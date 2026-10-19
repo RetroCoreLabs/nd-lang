@@ -516,9 +516,9 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
                    "one that calls it (BUGS.md nd100 D2)");
         return;
     }
-    if (nested && (callee->in_size == 4 || callee->out_size == 4))
+    if (nested && callee->in_size == 4)
     {
-        refuse(em, "a 32-bit value of a routine inside a routine (not measured, BUGS.md "
+        refuse(em, "a 32-bit in-value of a routine inside a routine (not measured, BUGS.md "
                    "nd100 D2)");
         return;
     }
@@ -551,11 +551,27 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
     for (i = 0; i < e->nargs; i++)
     {
         const ir_arg *a = &e->args[i];
-        if (nested && (a->mode == IRA_DESC || a->size != 2 || a->e == NULL ||
-                       (a->e->size != 2 && !(a->mode == IRA_VALUE && rec_is_address(a->e, 1)))))
+        /* an array or BYTES parameter of a routine inside a routine: the three words of the
+         * descriptor go into the frame with STF ,B d (NR1, NR5); a part of an array and a
+         * text were not measured */
+        if (nested && a->mode == IRA_DESC &&
+            (a->e == NULL || a->e->kind == IRX_SUB_ARR || a->e->kind == IRX_ADDR_STR))
         {
-            refuse(em, "an array, BYTES, text or 32-bit parameter of a routine inside a "
+            refuse(em, "a part of an array or a text as a parameter of a routine inside a "
                        "routine (not measured, BUGS.md nd100 D2)");
+            return;
+        }
+        if (nested && a->mode == IRA_VALUE && a->size == 4 && a->e != NULL && a->e->size == 4 &&
+            long_is_value(a->e))
+        {
+            /* a 32-bit value parameter: STD ,B d into the frame round it (NR8) */
+        }
+        else if (nested && a->mode != IRA_DESC &&
+                 (a->size != 2 || a->e == NULL ||
+                  (a->e->size != 2 && !(a->mode == IRA_VALUE && rec_is_address(a->e, 1)))))
+        {
+            refuse(em, "a 32-bit or text parameter of a routine inside a routine (not "
+                       "measured, BUGS.md nd100 D2)");
             return;
         }
         if (a->mode == IRA_DESC)
@@ -692,17 +708,26 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         }
         if (a->mode == IRA_DESC)
         { /* three words: emit100_data.inc */
+            em->desc_b = nested ? frame_at(em, (int64_t)a->offset) : 0;
             desc_arg(em, a->e, k);
+            em->desc_b = 0;
             stored++;
             continue;
         }
         if (a->size == 4)
         { /* two words: emit100_long.inc */
-            em->block_at = k;
+            em->block_at = nested ? 0 : k;
             long_eval(em, a->e);
             em->block_at = 0;
-            need_x(em);
-            insn(em, "std ,x %d", k);
+            if (nested)
+            {
+                insn(em, "std ,b %d", frame_at(em, (int64_t)a->offset));
+            }
+            else
+            {
+                need_x(em);
+                insn(em, "std ,x %d", k);
+            }
             stored++;
             continue;
         }
@@ -798,8 +823,10 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         }
         insn(em, "jpl ,x 0");
     }
-    else if (callee == em->rt)
+    else if (callee == em->rt && em->sub == NULL)
     {
+        /* (inside an inner routine em->rt is the routine ROUND it: its call of the outer
+         * routine goes through the address word like the call of any other routine, NR3) */
         item *it = new_item(em, IT_JUMP);
         it->n = em->self_label;
         it->call = 1;
@@ -1537,10 +1564,11 @@ static int64_t emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub
                    "measured, BUGS.md nd100 D2)");
         return start;
     }
-    if ((sub->in_size != 0 && sub->in_size != 2) || (sub->out_size != 0 && sub->out_size != 2))
+    if ((sub->in_size != 0 && sub->in_size != 2) ||
+        (sub->out_size != 0 && sub->out_size != 2 && sub->out_size != 4))
     {
-        refuse(em, "a routine inside a routine with a value that is not one word (not "
-                   "measured, BUGS.md nd100 D2)");
+        refuse(em, "a routine inside a routine with an in-value that is not one word or an "
+                   "out-value that is not one word or 32 bits (not measured, BUGS.md nd100 D2)");
         return start;
     }
     if (!begin_routine(em, rt))

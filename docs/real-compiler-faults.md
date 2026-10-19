@@ -200,6 +200,12 @@ Sections:
 - **Probes:** as named. **Recorded:** `BUGS.md` A1; `docs/measurements/inline-asm100-2026-10-18.md`.
 - **Ours:** copies the memory reference and constant forms (the flags are ORed as the real compiler does them) and refuses every form of this list by name.
 
+### 1.28 The in-value of a call through a routine pointer is not passed (ND-100)
+- **Real:** `(5) IND(mp)` with `mp` pointing at `ROUTINE INTEGER,VOID : seti` (body `@ =: g`) prints 303: the code is `LDA * ; STA I mp ; LDX I mp ; JPL ,X 0 ; JPL I (5ERET`. The 5 is never loaded; A still holds the address of `seti` from `ADDR seti =: mp`, and `seti` stores that (octal 457 = 303). `5 IND(mp)` is `ILLEGAL DATA TYPE "IND"` and `IND(mp)(5)` is `ILLEGAL DATA TYPE`. The same kind of fault as 1.21.
+- **Why wrong:** the manual passes the in-value to the routine.
+- **Probes:** `oracle100/NQA`, `NQ9`. **Recorded:** `BUGS.md` D2, D44; `docs/measurements/pointer-calls-nd100-2026-10-19.md`.
+- **Ours:** refuses a pointer call with an in-value by name.
+
 ---
 
 ## 2. Strange but harmless

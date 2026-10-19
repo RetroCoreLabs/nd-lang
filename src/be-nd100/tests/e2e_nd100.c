@@ -461,7 +461,14 @@ static const char *const must_object[] = {
      * the value of a call, a value behind a pointer, a range and an enumeration, the word
      * that is never given back, a CASE in a loop and inside a CASE (CW1 to CW5, CW8, CW9,
      * CWA to CWD; docs/be-nd100/case-patterns.md section 4) */
-    "CW1", "CW2", "CW3", "CW4", "CW5", "CW8", "CW9", "CWA", "CWB", "CWC", "CWD"
+    "CW1", "CW2", "CW3", "CW4", "CW5", "CW8", "CW9", "CWA", "CWB", "CWC", "CWD",
+    /* E10: a call through a routine pointer that is a local or a parameter (NQ1 to NQ7), and
+     * the routine inside a routine with an array, a BYTES, an INTEGER4 parameter and value and
+     * a call of the outer routine (NR1 to NR3, NR5 to NR9; docs/measurements/
+     * pointer-calls-nd100-2026-10-19.md). NQ8 and NQA are wrong code of the real compiler
+     * (D44, real-compiler-faults.md 1.21, 1.28): refused, on no list. NR4 is refused. */
+    "NQ1", "NQ2", "NQ3", "NQ4", "NQ5", "NQ6", "NQ7", "NR1", "NR2", "NR3", "NR5", "NR6", "NR7",
+    "NR8", "NR9"
     /* NB3 is not on the list: its object and program file are the real ones (the sweep of
      * tests/nd100-golden says SAME), but the byte it prints is one OUTSIDE its data - "nd(-1)"
      * of a BYTES (-4:3) with a start value, the real program printed 12 and the same program

@@ -323,10 +323,15 @@ NA2  outer(n) with inner(a, b) : a - b RETURN ; inner(n, 2) RETURN
 - A routine that calls ITSELF from inside the inner routine is wrong in PLANC-100 F: the
   return address lives in one word, a second call writes over it, and the probe (`m +
   inner(m - 1)`) never ended. Nothing is built for it and the probe is not on a list.
+- Round fourteen (probes NR1 to NR3, NR5 to NR9; `docs/measurements/pointer-calls-nd100-2026-10-19.md`
+  section 2): an array or BYTES argument of an inner routine is `... LDT * ; STF ,B d` into the frame
+  of the outer routine; an INTEGER4 argument is `STD ,B d`; an INTEGER4 out-value is in A,D; the
+  inner routine may call the outer one (`JPL I` through the address word, then `JMP I ,B t`).
 - Not measured, refused by name: a handler, a FOR over a list or a local array in a routine
-  that has an inner routine; ERRETURN, a call of the outer routine and `MONITOR_CALL`
-  inside the inner routine; an array, BYTES, text or 32-bit parameter or value of the inner
-  routine; a routine inside a routine inside a routine.
+  that has an inner routine; ERRETURN and `MONITOR_CALL` inside the inner routine; a text, a
+  32-bit WRITE parameter or a 32-bit in-value of the inner routine. A routine inside a routine
+  inside a routine (NR4) is measured - the innermost code comes first, then the middle one,
+  then the outer one - and not built.
 
 ## 11. A call through a routine pointer (probes NP1 to NP8)
 
@@ -350,6 +355,10 @@ prints 4 (8), the same call in a routine's expression 4 (7). The call is made af
 statement, with whatever A holds, and the store takes the ARGUMENT. NP6, where the call is
 an argument of another pointer call, gave the right 10. Ours refuses the value of a call
 through a pointer by that name.
+
+A pointer that is a local or a parameter is loaded with `LDX ,B d` in place of `LDX I rp`, the rest is the same
+(NQ1 to NQ7). The in-value of a call through a pointer is never loaded by the real compiler (`(5) IND(mp)`, NQA;
+`real-compiler-faults.md` 1.28).
 
 ## 12. INISTACK in a routine that is not the main program (probes NI1 to NI4)
 

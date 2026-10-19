@@ -398,6 +398,9 @@ typedef struct
     } *tdum;
     size_t ntdum;
     size_t captdum; /* the stand-ins of named constants (named_tvar): freed at the end */
+    int desc_b;            /* not 0: desc_arg writes the three words of a descriptor into the frame
+                                   with STF ,B desc_b, not through X (an array argument of a routine
+                                   inside a routine, NR1, NR5) */
     int std_depth;         /* call_standard: how many calls of a STANDARD routine are being
                                    built one inside the other; the words an inner one took stay
                                    taken until the outermost is done (NSH) */
