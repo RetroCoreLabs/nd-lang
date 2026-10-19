@@ -1,0 +1,20 @@
+$REAL-PRECISION 7
+MODULE rd65
+% $REAL-PRECISION 7 (the default): REAL PRECISION (15) and REAL8 beside a plain REAL; OUTPUT of each
+INTEGER ARRAY : stack(0:300)
+REAL : a
+REAL PRECISION (15) : b
+REAL8 : c
+REAL PRECISION (6) : d
+PROGRAM : main
+INISTACK stack
+1.5 =: a
+2.5 =: b
+3.5 =: c
+4.5 =: d
+OUTPUT(1,'F8.3',a) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',b) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',c) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',d) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

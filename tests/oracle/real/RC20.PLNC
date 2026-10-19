@@ -1,0 +1,61 @@
+MODULE rc20
+% REAL and REAL8 as components of a record: of the module, of the frame, through a pointer, in an array
+INTEGER ARRAY : stack(0:300)
+TYPE rec = RECORD
+  INTEGER : k
+  REAL : x
+  REAL8 : y
+  REAL : z
+ENDRECORD
+rec : r1, r2
+rec POINTER : rp
+rec ARRAY : ra(0:2)
+REAL : a
+REAL8 : d
+INTEGER : n
+ROUTINE VOID,VOID : work
+  rec : lr
+  1.5 =: lr.x
+  2.5 =: lr.y
+  lr.x + a =: lr.z
+  lr.y + d =: d
+  lr.x =: a
+  OUTPUT(1,'F8.3',lr.x) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F8.3',lr.y) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ROUTINE VOID,VOID (rec) : show(q)
+  OUTPUT(1,'F8.3',q.x) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F8.3',q.y) ; OUTPUT(1,'A','$')
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+1.5 =: r1.x
+2.5 =: r1.y
+r1.x + a =: r1.z
+r1.y * d =: r2.y
+r1.x * 2.0 =: r2.x
+r1.x =: a
+r1.y =: d
+a =: r2.z
+d =: r2.y
+r1.z + r1.x =: r2.x
+OUTPUT(1,'F8.3',r1.x) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',r1.y) ; OUTPUT(1,'A','$')
+ADDR(r1) =: rp
+rp.x + a =: rp.z
+rp.y =: d
+a =: rp.x
+d =: rp.y
+OUTPUT(1,'F8.3',rp.x) ; OUTPUT(1,'A','$')
+1 =: n
+1.5 =: ra(n).x
+2.5 =: ra(n).y
+ra(n).x + ra(2).z =: ra(n).z
+ra(n).y =: d
+ra(0).x =: a
+OUTPUT(1,'F8.3',ra(n).y) ; OUTPUT(1,'A','$')
+work
+show(r1)
+r1.x :=: r2.x
+ENDROUTINE
+ENDMODULE

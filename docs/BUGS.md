@@ -135,6 +135,30 @@ is worked out like an INTEGER element (index in W, value in F). Not measured: an
 inside a record, an array pointer to REAL, a part of a REAL array (lo:hi), `REAL ARRAY` through
 a STANDARD routine (all refused by the old checks).
 
+**Built 2026-10-19/20 (fifth slice; `docs/measurements/real8-2026-10-19.md` 4.1, 5.1, 6.1; probes
+`RD53` to `RD60`, `RD65` to `RD69`, `RD72` to `RD74`, `RD80` to `RD88`, `RL28`, `RL30` to `RL34`, all in
+`tests/bytes/MATCH` byte for byte, the order list and, where they print, `e2e_nd500`):**
+`$REAL-PRECISION n` (8 or more makes every REAL a REAL8, OUTPUT and INPUT move the 8 bytes),
+a REAL beside a REAL8 as a parameter, an in-value, a RETURN value, a WRITE or READ WRITE argument and in
+a store of an operation or an element, and the fold of arithmetic between REAL literals (also
+division by zero, overflow, underflow and the whole-number test on the cut word, faults 1.42 and 1.43).
+A relation between two literals is `F COMP2 const,const` (not folded). Also built: `:=:` with the left
+value in no register (RX06, RX08, RX10, RX11: below), REAL and REAL8 components of records of every
+place (RC20 to RC23, also INPUT into them), REAL through STANDARD routines (RS30: an address, no
+conversion, faults 1.44), routine pointers and a routine inside a routine (RS31). **Open, by name,
+with the real results kept (unmanifested):** `REAL PRECISION (v)` and `REAL PRECISION (1.5)`: the
+real compiler gives a cascade of 7 messages (RD51), which is the message work of B2; the message
+`COMMAND NOT PERMITTED WITHIN MODULES` for `$REAL-PRECISION` inside a module (RD58, RD60) and
+`ILLEGAL DATA TYPE "<type>"` for any in-value on a STANDARD routine (RS32, RS34; with parameters a
+cascade follows) are not in the message table, so those programs are refused by name or compiled;
+an 8-byte REAL8 constant as a parameter of a STANDARD routine (RS33: `D MOVE <double>,B.18B`) needs the
+raw-bytes writer (`emit.c`, `out`) to wait for the frame offset of the temporary; the cross-type
+store or argument of the value of a CALL, of an element of a parameter array and of a component of a
+packed record is refused by name (not measured); a negative underflow beside a REAL8 (not
+measured). Facts found on the way: the integer operand of a REAL8 constant is decided on the cut
+word (faults 1.42), the fold has no message for a division by zero (faults 1.43), a REAL
+constant 1 for a parameter is `F MOVE $1` and 0 is `F STZ`.
+
 **Built 2026-10-19 (fourth slice, REAL8 and `REAL PRECISION`; probes `R8A01` to `R8A03`, `R8L01` to
 `R8L04`, `R8L07` to `R8L13`, `R8P01` to `R8P05`, `R8X01` to `R8X05` (the REAL probes with REAL8 in
 place of REAL), `RD01`, `RD50`, `RD52`, `RD62`, `RD63`, `RD64`, `RD70`, `RD71`, `RL15`, `RL19`,
@@ -164,13 +188,17 @@ jump); the opcodes and the operand bytes are those of `nd500-as` for the same in
 the constant is `CC` and the eight bytes of the real compiler's own double (`src/fe/realnum.c`,
 as for the REAL literal). Other forms of operand than the ones listed there stop the compile
 by name. **Still refused by name:**
-- `$REAL-PRECISION n` (measured: `RD53`, `RD54`, `RD55`, `RD56`; the threshold is 7 and 8 as for
-  `REAL PRECISION`; a plain `REAL` is then 8 bytes and computed in D, and `OUTPUT` of it calls
-  another library routine with an 8-byte parameter that is not identified: `RD56`), and
-  `REAL PRECISION (v)` with a variable (the real compiler answers with a cascade of messages, `RD51`);
-- a REAL beside a REAL8 as an argument, an in-value, the value of RETURN or the store of an
-  expression or an element (not measured; only the store between two data-elements, a literal and
-  a named constant are);
+- (`$REAL-PRECISION n` is built since the fifth slice, 2026-10-19: `RD53` to `RD60`, `RD65` to
+  `RD69`, `RD72` to `RD74`, `docs/measurements/real8-2026-10-19.md` 6.1. Not built: the directive
+  inside a module, which is `COMMAND NOT PERMITTED WITHIN MODULES` on the real compiler (RD58,
+  RD60), without a number (`?`, CMD27) and on PLANC-100 F.) `REAL PRECISION (v)` with a variable
+  is refused by name (the real compiler answers with a cascade of messages, `RD51`; whether it
+  accepts the form with a variable that is a constant is `RD52`, built);
+- (a REAL beside a REAL8 as an argument, an in-value, the value of RETURN, the store of an
+  operation or an element and a WRITE or READ WRITE argument is built since the fifth slice,
+  2026-10-19: `RD80` to `RD88`, `docs/measurements/real8-2026-10-19.md` 5.1.) Still refused by
+  name: the value of a CALL, an element of a parameter array, a record component, a pointer
+  target or an element as the argument or store across the two types (not measured);
 - the host back end (`planc: not compiled yet: REAL8 on the host back end`, BUGS.md B4) and the ND-100.
 
 **Built 2026-10-19 (second slice, `**`, `++`, `--`, `:=:`, INPUT; probes `RX01` to `RX09`):**
@@ -182,12 +210,16 @@ on an element); as a value they stay refused (`a REAL in this place`). `r :=: s`
 INPUT of a REAL is `CALL #INRE` and `F MOVE R.44B:S,place` (RX03 data-element, RX04 WRITE
 parameter with an element as argument, RX05 element; byte for byte; the programs print the
 right values on the real build, but `e2e_nd500` cannot give them a line to read, so they are in
-`bytes_nd500` and `domains_nd500` only). **Open, refused by name** (`:=: on a REAL whose left
-value is in no register`): `n CONVERT REAL =: a; a =: b; a :=: b` (RX06, RX08): the real
-compiler loads `a` into F1 (`F1 := a`) where our stamp rule, which matches every other probe,
-gives F2; a version that leaves FCONV unstamped breaks eight other probes, so the cause is not
-the FCONV stamp. Not understood. Also: the programs of RX06 and RX08 print 0.000 where b should
-be the old a, under nd500x (the object is `F SWAP`; not known whether compiler or emulator).
+`bytes_nd500` and `domains_nd500` only). **`:=:` with the left value in no register, closed
+2026-10-20 (fifth slice; RX06, RX08, RX10, RX11 byte for byte):** `n CONVERT REAL =: a; a =: b;
+a :=: b` loads `a` into F1 because F1 is the register that holds `b` (the last store left it
+naming `b`): the left value goes into the register that holds the place it is swapped with, when
+there is one of the same file. The INTEGER twin does the same (RX10: `a =: b; a :=: b` is
+`W1 := a; W SWAP b,W1`, where the stamp rule alone gave W2): it was not a REAL fault, the
+stamp rule did not know this case (`swap_hint`, `src/be-nd500/regs.inc`). **Not known:** the
+programs of RX06 and RX08 print 0.000 where b should be the old a, under nd500x (the object is
+`F SWAP`; whether the compiler, the library or the emulator is wrong was not found; nd500x is
+not edited here).
 
 **Built 2026-10-19 (first slice, ND-500 only; probes `tests/oracle/real` RL01 to RL12, all in
 `tests/bytes/MATCH`, byte for byte; RL12 also in `e2e_nd500`; the tutorial programs T1701,

@@ -1,0 +1,38 @@
+MODULE rc23
+% INPUT into a REAL or REAL8 component of a record behind a pointer, in the frame, in an array, a parameter
+% Run with ORACLE_INPUT of three numbers
+INTEGER ARRAY : stack(0:300)
+TYPE rec = RECORD
+  INTEGER : k
+  REAL : x
+  REAL8 : y
+ENDRECORD
+rec : r1
+rec POINTER : rp
+rec ARRAY : ra(0:2)
+INTEGER : n
+ROUTINE VOID,VOID (rec) : inrec(q)
+  rec : lr
+  INPUT(1,'F8.2',lr.x)
+  INPUT(1,'F8.2',lr.y)
+  INPUT(1,'F8.2',q.x)
+  INPUT(1,'F8.2',q.y)
+  OUTPUT(1,'F8.3',lr.x) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F8.3',lr.y) ; OUTPUT(1,'A','$')
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+ADDR(r1) =: rp
+1 =: n
+INPUT(1,'F8.2',rp.x)
+INPUT(1,'F8.2',rp.y)
+INPUT(1,'F8.2',ra(n).x)
+INPUT(1,'F8.2',ra(n).y)
+INPUT(1,'F8.2',ra(2).x)
+inrec(r1)
+OUTPUT(1,'F8.3',rp.x) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',rp.y) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',ra(n).x) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',ra(n).y) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

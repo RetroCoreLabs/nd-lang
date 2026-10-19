@@ -1,0 +1,46 @@
+MODULE rd84
+% a named REAL constant, and a REAL literal, where a REAL8 is wanted by a parameter and by RETURN
+INTEGER ARRAY : stack(0:300)
+CONSTANT pi = 3.14159, two = 2.0, zero = 0.0, neg = -1.5
+REAL8 : d
+REAL : r
+ROUTINE VOID,VOID (REAL8) : show8(x)
+  OUTPUT(1,'F8.3',x) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ROUTINE VOID,REAL8 : p8
+  pi RETURN
+ENDROUTINE
+ROUTINE VOID,REAL8 : t8
+  two RETURN
+ENDROUTINE
+ROUTINE VOID,REAL8 : z8
+  zero RETURN
+ENDROUTINE
+ROUTINE VOID,REAL8 : l8
+  3.5 RETURN
+ENDROUTINE
+ROUTINE VOID,REAL8 : m8
+  -pi RETURN
+ENDROUTINE
+ROUTINE VOID,REAL8 : n8
+  neg RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+show8(pi)
+show8(two)
+show8(zero)
+show8(3.5)
+show8(-pi)
+show8(neg)
+show8(-neg)
+show8(-two)
+show8(-3.5)
+p8 =: d
+t8 =: d
+z8 =: d
+l8 =: d
+m8 =: d
+n8 =: d
+ENDROUTINE
+ENDMODULE

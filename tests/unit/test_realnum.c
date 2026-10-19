@@ -616,7 +616,64 @@ static void double_whole_numbers(void)
     CHECK(nd_double_whole(&d, &v) && v == 0);
 }
 
+/* The whole-number test is on the 32-bit word (RL34: 1.0000000001 is the integer 1, 2.9999999999
+ * is not whole) and the signed arithmetic of the fold gives the real compiler's words (RL30 to
+ * RL33: 3.3 / 1.1 is the integer 3, 1.0 / 0.0 and 1.0E60 * 1.0E60 the largest value, a negative
+ * underflow the word 0x80000000). */
+static void fold_rules(void)
+{
+    static const struct
+    {
+        const char *text;
+        int whole;
+        int32_t value;
+    } rows[] = {{"1.0000000001", 1, 1},     {"3.00000001", 1, 3},   {"2.9999999999", 0, 0},
+                {"32767.0000001", 1, 32767}, {"0.9999999999", 0, 0}, {"100.000000000001", 1, 100}};
+    nd_double a;
+    nd_double b;
+    nd_double r;
+    int32_t v = 0;
+    size_t i;
+
+    for (i = 0; i < sizeof rows / sizeof rows[0]; i++)
+    {
+        CHECK(nd_double_from_text(&a, rows[i].text));
+        CHECK(nd_double_whole(&a, &v) == rows[i].whole);
+        if (rows[i].whole)
+        {
+            CHECK(v == rows[i].value);
+        }
+    }
+    CHECK(nd_double_from_text(&a, "3.3"));
+    CHECK(nd_double_from_text(&b, "1.1"));
+    nd_div_signed(&r, &a, &b);
+    CHECK(nd_double_whole(&r, &v) && v == 3);
+    CHECK(nd_double_from_text(&a, "0.1"));
+    CHECK(nd_double_from_text(&b, "0.2"));
+    nd_add_signed(&r, &a, &b);
+    CHECK(nd_float_cut(&r) == UINT32_C(0x3FCCCCCC)); /* RL31: F MOVE 0x3FCCCCCC */
+    nd_sub_signed(&r, &a, &a);
+    CHECK(nd_float_cut(&r) == 0u);
+    CHECK(nd_double_from_text(&a, "1.0"));
+    CHECK(nd_double_from_text(&b, "0.0"));
+    nd_div_signed(&r, &a, &b);
+    CHECK(nd_float_cut(&r) == UINT32_C(0x7FFFFFFF)); /* RL32 */
+    nd_double_neg(&a);
+    nd_div_signed(&r, &a, &b);
+    CHECK(nd_float_cut(&r) == UINT32_C(0xFFFFFFFF));
+    CHECK(nd_double_from_text(&a, "1.0E-60"));
+    nd_mul_signed(&r, &a, &a);
+    CHECK(nd_float_cut(&r) == 0u);
+    nd_double_neg(&a);
+    nd_mul_signed(&r, &a, &b); /* a zero operand: positive zero */
+    CHECK(nd_float_cut(&r) == 0u);
+    CHECK(nd_double_from_text(&b, "1.0E-60"));
+    nd_mul_signed(&r, &a, &b);
+    CHECK(nd_float_cut(&r) == UINT32_C(0x80000000));
+}
+
 const ptest_case realnum_cases[] = {
+    {"realnum: the fold of literals and the whole-number test on the word", fold_rules},
     {"realnum: literal cut to 32 bits equals the real compiler's word", literal_cut_words},
     {"realnum: REAL8 literal equals the real compiler's double", literal_double_words},
     {"realnum: start values equal the real compiler's rounded words", start_value_rounds},

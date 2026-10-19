@@ -460,10 +460,16 @@ typedef enum
                        F DCONV a,D1. `real` IR_REAL_D, size 8 (BUGS.md B3, REAL8).
                        `shape` 1: the conversion that a STORE of a REAL into a REAL8 makes
                        by itself ("r =: d"): between two data-elements it is written straight
-                       into the place, F DCONV r,d, with no register (probe RD62 line 11) */
+                       into the place, F DCONV r,d, with no register (probe RD62 line 11).
+                       `shape` 2: the conversion that a STORE of an operation makes by itself
+                       ("r + s =: d"): the register that holds the destination takes the
+                       converted value, when a register of that file holds it (RD82) */
     IRX_DTOF      /* a, a REAL8 (a->real IR_REAL_D), as a 32-bit REAL ("d CONVERT REAL"):
                        D FCONR a,F1. `real` IR_REAL_F, size 4 (BUGS.md B3, REAL8). `shape` 1
-                       as for IRX_FTOD: "d =: r" is D FCONR d,r (probe RD62 line 12) */
+                       as for IRX_FTOD: "d =: r" is D FCONR d,r (probe RD62 line 12).
+                       With `real` IR_REAL_D (both sides a REAL8, behind $REAL-PRECISION 8
+                       or more) it is no conversion: the operand is loaded, D1 := a (probe
+                       RD57 "a CONVERT REAL8 =: e" is D1 := a; D1 =: e) */
 } ir_expr_kind;
 
 typedef enum
@@ -859,6 +865,10 @@ struct ir_stmt
     int ntable;
     ir_stmt *chain_end; /* IRS_CASE: see there */
     const char *text;   /* IRS_ASM with format 500: the instruction (see there) */
+    uint8_t wide_real;  /* IRS_OUTPUT_REAL, IRS_INPUT_REAL: 1 when the 8 bytes of a REAL8 go to or
+                                   come from R.44B as they are (D MOVE), as behind $REAL-PRECISION
+                                   8 or more (probes RD56, RD74); 0: a 32-bit REAL, a REAL8 is
+                                   converted. ND-500 only */
     uint8_t keep_temps; /* 1: this statement belongs to the SAME source statement as
                                    the one in front of it as far as the temporaries of the
                                    frame go - the pool of temporaries is not emptied at its

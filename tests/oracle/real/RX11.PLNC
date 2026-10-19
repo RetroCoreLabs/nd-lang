@@ -1,0 +1,28 @@
+MODULE rx11
+% :=: where the left value is in no register, REAL, after stores from a register
+INTEGER ARRAY : stack(0:300)
+REAL : a, b, c, d, e, m, p
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+n CONVERT REAL =: a
+a =: b
+a :=: b
+a + p =: c
+c =: d
+d =: e
+c :=: e
+a + b =: m
+m :=: a
+a :=: c
+b :=: d
+a * b =: a
+a =: b
+a =: c
+b :=: c
+a + b =: m
+a + c =: p
+m :=: p
+a :=: d
+ENDROUTINE
+ENDMODULE

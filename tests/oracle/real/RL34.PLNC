@@ -1,0 +1,23 @@
+MODULE rl34
+% a REAL8 literal that is whole in its first 32 bits only: the integer operand or the 8-byte constant
+INTEGER ARRAY : stack(0:300)
+REAL8 : d, e
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+1.0000000001 =: d
+3.00000001 =: d
+2.9999999999 =: d
+-1.0000000001 =: d
+32767.0000001 =: d
+32768.0 =: d
+0.9999999999 =: d
+1.0000000000000001 =: d
+100.000000000001 =: d
+5.0000000000001 =: d
+0.00000000000000001 =: d
+d + 1.0000000001 =: e
+d * 3.00000001 =: e
+IF d < 1.0000000001 THEN 1 =: n ENDIF
+ENDROUTINE
+ENDMODULE

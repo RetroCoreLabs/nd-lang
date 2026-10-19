@@ -272,6 +272,36 @@ Sections:
 - **Why wrong:** not known. The same library routine prints 3142.857 and 0.5 right, so the fault is in a path of 5RCVD or 5UTRE that only some values take. It is NOT verified whether the cause is the library, the nd100x emulator (one of its floating point instructions or a shift) or a real fault of the library. No instruction was isolated (see BUGS.md nd100 D45).
 - **Ours:** the same code calls the same library, so the printed text is equal to the real program's. The probes that print such a value keep only deterministic lines.
 
+### 1.41 A named REAL constant as a REAL8 parameter or RETURN value is the cut 32-bit word, but with a minus in front it is the full double (ND-500)
+- **Real:** `show8(pi)` (a REAL8 parameter, `CONSTANT pi = 3.14159`) is `F DCONV $40A487E7,D1; D1 =: R.14` (the word the REAL literal is cut to, converted when the program runs), `show8(-pi)` is `D MOVE <the double of -3.14159>,R.14`, and so are `show8(-neg)` with `neg = -1.5` (the double of 1.5) and `-pi RETURN`; `show8(neg)` and `pi RETURN` are the converted word. A literal (`show8(3.14159)`) is always the double (`RD84`). So the same number reaches the routine with 24 bits or with 53 depending on a sign.
+- **Why wrong:** a minus should not change the precision of a constant.
+- **Probes:** `tests/oracle/real/RD84`. **Recorded:** `docs/measurements/real8-2026-10-19.md` section 5.
+- **Ours:** copies it (`literal_double` with `allow_name` 2, `coerce_real_const` in `src/fe/lower.c`).
+
+### 1.42 A REAL8 constant is the integer operand when its first 32 bits are a whole number, so the low digits are lost (ND-500)
+- **Real:** `1.0000000001 =: d` (REAL8) is `D MOVE $1,d`, `3.00000001` is `$3`, `32767.0000001` is `$7FFF`, `100.000000000001` is `$100`; `2.9999999999` (its cut word is below 3) and `0.9999999999` keep the 8-byte constant (`RL34`). The test is made on the 32-bit word the double is cut to, as for a REAL (`1.0000001` is the integer 1). The same rule shows in the fold: `3.3 / 1.1 =: d` is `$3` (the quotient is 3 plus one unit of the last place), `4.35 * 100.0` is `$435`, `1.15 * 100.0` is `$115`, `1.0 + 1.0E-16` is `$1` (`RL33`).
+- **Why wrong:** a REAL8 literal or the sum of two keeps 54 bits in a double; here a program that adds `1.0E-16` to 1.0 at compile time gets exactly 1.
+- **Probes:** `tests/oracle/real/RL33`, `RL34`. **Recorded:** `docs/measurements/real8-2026-10-19.md` section 4.1.
+- **Ours:** copies it (`nd_double_whole` in `src/fe/realnum.c` decides on the cut word).
+
+### 1.43 Arithmetic between REAL literals is folded by the compiler, also a division by zero and an overflow, without a message (ND-500)
+- **Real:** `0.1 + 0.2`, `(1.5 + 2.5) * 2.0`, `-(1.5 + 1.5)`, `ABS(1.5 - 3.0)`, `pi * 2.0` (`pi` a named constant) are one constant (`F MOVE word`, the integer operand when whole); `1.0 / 0.0` is the largest value `0x7FFFFFFF`, `-1.0 / 0.0` is `0xFFFFFFFF`, `0.0 / 0.0` and `0.0 * 5.0` are `F STZ`, `1.0E60 * 1.0E60` is the largest value, `1.0E-60 * 1.0E-60` is `F STZ` but `-1.0E-60 * 1.0E-60` is the word `0x80000000` (a zero with the sign bit); no message for any of them (`RL30`, `RL32`). A relation between two literals is not folded: `IF 1.5 < 2.5` is `F COMP2 const,const` with both constants (`RL28`, `RL31`). Beside a REAL8 the folded value stays a double (`d + (0.1 + 0.2)` is `D1 + <double>`, `RL31`).
+- **Why wrong:** no message for a division by zero in a constant; the sign bit on a zero is not a number of the format (7.2.6 says an exponent of 0 is exactly zero).
+- **Probes:** `tests/oracle/real/RL28`, `RL30` to `RL33`. **Recorded:** `docs/measurements/real8-2026-10-19.md` section 4.1.
+- **Ours:** copies it (`fold_real` in `src/fe/lower.c`, the signed operations of `src/fe/realnum.c`); the negative underflow beside a REAL8 is refused by name (not measured).
+
+### 1.44 A STANDARD routine gets the ADDRESS of a REAL for a REAL8 parameter, with no conversion (ND-500)
+- **Real:** `st8(a)` with `a` a REAL (4 bytes) and the parameter a REAL8 is `CALL st8,$1,a` (the address of `a`); the routine reads 8 bytes from there. `sw8(a, e)`, `st4(d)` (a REAL8 for a REAL parameter) and the out-value of `sf8(a)` are the same: no `F DCONV` / `D FCONR` as for an ordinary routine (`RS30`). An operation is stored into a temporary of its OWN class and the address of that is passed. A literal is typed by the parameter (`st8(2.0)` is a REAL8 constant in the temporary).
+- **Why wrong:** the routine sees the 4 bytes of `a` and 4 bytes of the next data-element as one REAL8; the same call to an ordinary routine converts.
+- **Probes:** `tests/oracle/real/RS30`. **Recorded:** `docs/measurements/real8-2026-10-19.md` section 5.2.
+- **Ours:** copies it (`lower_standard_arg` in `src/fe/lower.c`).
+
+### 1.45 `$REAL-PRECISION 8` or more makes EVERY REAL a REAL8, a later `$REAL-PRECISION 7` does not take it back, and OUTPUT then passes the 8 bytes (ND-500)
+- **Real:** a directive of 8 or more in front of a module makes a plain REAL, `REAL PRECISION (6)`, a REAL literal and a named REAL constant all REAL8: the code is `D MOVE`, `D1 + ...`, the literal is the 8-byte constant (`RD56`, `RD57`, `RD59`, `RD66`). `OUTPUT` of any floating value, a declared REAL8 too, then writes the 8 bytes into `R.44B` (`D MOVE x,R.44B`, or `D1 =: R.44B`) and calls the same `#UTRE`, where without the directive a REAL8 is first converted with `D FCONR` (1.37); `INPUT` copies the 8 bytes back (`D MOVE R.44B,x`, `RD74`). The directive is not taken back: `15` then `7` in front of one module (`RD72`) or between two (`RD68`, `RD73`) leaves D code; `7` alone is the same object as none (`RD54`, `RD65`). Inside a module it is `COMMAND NOT PERMITTED WITHIN MODULES` (`RD58`, `RD60`).
+- **Why wrong:** the manual (RM 11039) describes the directive as the number of digits of a REAL, 7 for 32 bits; that a smaller number could not lower it again was not stated (not verified in the manual text). What the library routine reads of the 8 bytes was not verified; the printed text of `RD56` and `RD57` is the text of the value.
+- **Probes:** `tests/oracle/real/RD53` to `RD60`, `RD65` to `RD69`, `RD72` to `RD74`. **Recorded:** `docs/measurements/real8-2026-10-19.md` section 6.
+- **Ours:** copies it (`NF_REAL_DOUBLE` on the module, `real_double` in `src/fe/lower.c`; `wide_real` on the OUTPUT and INPUT statements); the message for the directive inside a module is not built, the compile is refused by name.
+
 ---
 
 ## 2. Strange but harmless

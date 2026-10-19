@@ -1,0 +1,70 @@
+MODULE rc22
+% a REAL beside a REAL8 where one side is a record component
+INTEGER ARRAY : stack(0:300)
+TYPE rec = RECORD
+  INTEGER : k
+  REAL : x
+  REAL8 : y
+ENDRECORD
+rec : r1, r2
+rec POINTER : rp
+REAL : a, b
+REAL8 : d, e
+REAL ARRAY : v(0:2)
+REAL8 ARRAY : w(0:2)
+INTEGER : n
+rec ARRAY : ra(0:2)
+ROUTINE VOID,VOID (rec) : fromrec(q)
+  rec : lr
+  q.x =: d
+  q.y =: a
+  q.x + a =: e
+  lr.x =: d
+  d =: lr.x
+  lr.y =: a
+  a =: lr.y
+  lr.x =: lr.y
+  q.y + d =: lr.x
+ENDROUTINE
+ROUTINE VOID,VOID : arr
+  ra(n).x =: d
+  ra(n).y =: a
+  d =: ra(n).x
+  a =: ra(n).y
+  ra(1).x =: d
+  d =: ra(2).y
+  ra(n).x =: ra(2).y
+  a + b =: ra(n).y
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+1 =: n
+r1.x =: d
+r1.y =: a
+a =: r1.y
+d =: r1.x
+v(n) =: r1.y
+w(n) =: r1.x
+r1.x =: w(n)
+r1.y =: v(n)
+r1.x =: r2.y
+r1.y =: r2.x
+r1.x + a =: r1.y
+r1.y + d =: r1.x
+a + b =: r1.y
+d * e =: r1.x
+r1.x * 2.0 =: d
+r1.y * 2.0 =: a
+r1.x + r1.y =: e
+r1.y + r1.x =: b
+ADDR(r1) =: rp
+rp.x =: d
+rp.y =: a
+a =: rp.y
+d =: rp.x
+rp.x =: r2.y
+IF r1.x < d THEN 2 =: n ENDIF
+fromrec(r1)
+arr
+ENDROUTINE
+ENDMODULE

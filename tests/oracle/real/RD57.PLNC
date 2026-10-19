@@ -1,0 +1,22 @@
+$REAL-PRECISION 15
+MODULE rd57
+% $REAL-PRECISION 15: OUTPUT of a plain REAL, of a REAL8, of expressions of both
+INTEGER ARRAY : stack(0:300)
+REAL : a, b
+REAL8 : d, e
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+1.5 =: a
+2.5 =: d
+OUTPUT(1,'F8.3',a) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',d) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',a + a) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',d + d) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',a + d) ; OUTPUT(1,'A','$')
+a CONVERT REAL8 =: e
+d CONVERT REAL =: b
+a =: e
+d =: b
+ENDROUTINE
+ENDMODULE

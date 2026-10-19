@@ -297,6 +297,140 @@ void nd_div(nd_double *r, const nd_double *a, const nd_double *b)
     pack(r, 0, scale_of(&x) - scale_of(&y) - 57, u128_of(q), rem != 0);
 }
 
+/* ---- signed arithmetic (the fold of two REAL literals) ------------------------------------ */
+
+/* |x| - |y| for |x| >= |y|: the exact difference, rounded once by 7.2.7. */
+static void sub_magnitude(nd_double *r, const nd_double *x, const nd_double *y)
+{
+    int32_t d;
+    u128 mx;
+    u128 s;
+
+    if (is_zero(y))
+    {
+        *r = *x;
+        r->neg = 0;
+        return;
+    }
+    d = scale_of(x) - scale_of(y);
+    if (d > 70)
+    {
+        *r = *x; /* y is far below the lowest kept bit of x */
+        r->neg = 0;
+        return;
+    }
+    mx = shl128(u128_of(sig_of(x)), (unsigned)d);
+    s.lo = mx.lo - sig_of(y);
+    s.hi = mx.hi - (mx.lo < sig_of(y) ? 1u : 0u);
+    if (s.hi == 0 && s.lo == 0)
+    {
+        set_zero(r);
+        return;
+    }
+    pack(r, 0, scale_of(y), s, 0);
+}
+
+/* 1 when |a| < |b| */
+static int less_magnitude(const nd_double *a, const nd_double *b)
+{
+    if (is_zero(a) || is_zero(b))
+    {
+        return is_zero(a) && !is_zero(b);
+    }
+    if (a->exp != b->exp)
+    {
+        return a->exp < b->exp;
+    }
+    return a->frac < b->frac;
+}
+
+void nd_add_signed(nd_double *r, const nd_double *a, const nd_double *b)
+{
+    nd_double x = *a;
+    nd_double y = *b;
+
+    if (is_zero(&x))
+    {
+        *r = y;
+        return;
+    }
+    if (is_zero(&y))
+    {
+        *r = x;
+        return;
+    }
+    if (x.neg == y.neg)
+    {
+        uint8_t neg = x.neg;
+        nd_add(r, &x, &y);
+        r->neg = neg;
+        return;
+    }
+    if (less_magnitude(&x, &y))
+    {
+        nd_double t = x;
+        x = y;
+        y = t;
+    }
+    {
+        uint8_t neg = x.neg; /* the larger magnitude gives the sign */
+        sub_magnitude(r, &x, &y);
+        if (!is_zero(r))
+        {
+            r->neg = neg;
+        }
+    }
+}
+
+void nd_sub_signed(nd_double *r, const nd_double *a, const nd_double *b)
+{
+    nd_double nb = *b;
+    nd_double_neg(&nb);
+    nd_add_signed(r, a, &nb);
+}
+
+/* The sign of a product or quotient: an exact zero (an operand was zero) is positive; an
+ * underflow keeps the sign and is a zero with the sign bit set (RL32: -1.0E-60 * 1.0E-60 is
+ * the word 0x80000000, 1.0E-60 * 1.0E-60 is 0); an overflow is the largest value of that sign. */
+static void set_product_sign(nd_double *r, const nd_double *a, const nd_double *b, uint8_t neg)
+{
+    if (is_zero(r))
+    {
+        r->neg = (!is_zero(a) && !is_zero(b)) ? neg : 0;
+    }
+    else
+    {
+        r->neg = neg;
+    }
+}
+
+void nd_mul_signed(nd_double *r, const nd_double *a, const nd_double *b)
+{
+    uint8_t neg = (uint8_t)(a->neg ^ b->neg);
+    nd_mul(r, a, b);
+    set_product_sign(r, a, b, neg);
+}
+
+void nd_div_signed(nd_double *r, const nd_double *a, const nd_double *b)
+{
+    uint8_t neg = (uint8_t)(a->neg ^ b->neg);
+    if (is_zero(b))
+    {
+        /* division by zero: the largest value (6.5.1); 0 / 0 is 0 (RL32) */
+        if (is_zero(a))
+        {
+            set_zero(r);
+            return;
+        }
+        r->neg = neg;
+        r->exp = 511;
+        r->frac = (UINT64_C(1) << 54) - 1;
+        return;
+    }
+    nd_div(r, a, b);
+    set_product_sign(r, a, b, neg);
+}
+
 /* ---- the literal routine ------------------------------------------------------------------ */
 
 #define DIGITS_READ 17 /* the real compiler reads this many digits and drops the rest */
@@ -420,7 +554,7 @@ void nd_double_words(const nd_double *d, uint32_t *hi, uint32_t *lo)
 {
     if (is_zero(d))
     {
-        *hi = 0;
+        *hi = (uint32_t)d->neg << 31; /* only an underflow of a negative number has the bit */
         *lo = 0;
         return;
     }
@@ -493,6 +627,12 @@ int nd_float_whole(uint32_t word, int32_t *v)
 
     if (e == 0)
     {
+        /* the zero with the sign bit (the underflow of a negative number, RL32) is a 4-byte
+         * constant, not the integer 0 */
+        if ((word >> 31) != 0)
+        {
+            return 0;
+        }
         *v = 0;
         return 1;
     }
@@ -523,26 +663,8 @@ void nd_double_neg(nd_double *d)
 
 int nd_double_whole(const nd_double *d, int32_t *v)
 {
-    int k;
-    uint64_t m;
-    int32_t x;
-
-    if (is_zero(d))
-    {
-        *v = 0;
-        return 1;
-    }
-    k = (int)d->exp - BIAS;
-    if (k < 0 || k > 14)
-    {
-        return 0;
-    }
-    m = (UINT64_C(1) << 54) | d->frac;
-    if ((m & ((UINT64_C(1) << (54 - k)) - 1u)) != 0)
-    {
-        return 0;
-    }
-    x = (int32_t)(m >> (54 - k));
-    *v = d->neg ? -x : x;
-    return 1;
+    /* The real compiler decides on the 32-bit word the double is cut to, not on the double:
+     * 1.0000000001 as a REAL8 literal is the integer operand 1 and loses its low digits
+     * (probe RL34; the same decision explains why 3.3 / 1.1 is the integer 3 in RL33). */
+    return nd_float_whole(nd_float_cut(d), v);
 }

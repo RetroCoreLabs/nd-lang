@@ -1,0 +1,30 @@
+MODULE rd88
+% the other floating type stored into a WRITE parameter of the routine, and from a READ WRITE one
+INTEGER ARRAY : stack(0:300)
+REAL : r
+REAL8 : d
+ROUTINE VOID,VOID (REAL WRITE, REAL8) : w4(x, y)
+  y =: x
+  y + y =: x
+ENDROUTINE
+ROUTINE VOID,VOID (REAL8 WRITE, REAL) : w8(x, y)
+  y =: x
+  y * y =: x
+ENDROUTINE
+ROUTINE VOID,VOID (REAL READ WRITE, REAL8 READ WRITE) : rw(x, y)
+  y =: x
+  x =: y
+  x + x =: y
+  y + y =: x
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+1.5 =: r
+2.5 =: d
+w4(r, d)
+w8(d, r)
+rw(r, d)
+OUTPUT(1,'F8.3',r) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',d) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

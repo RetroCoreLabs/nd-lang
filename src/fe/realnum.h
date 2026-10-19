@@ -33,6 +33,15 @@ void nd_mul(nd_double *r, const nd_double *a, const nd_double *b);
 void nd_add(nd_double *r, const nd_double *a, const nd_double *b);
 void nd_div(nd_double *r, const nd_double *a, const nd_double *b);
 
+/* a + b, a - b, a * b and a / b of any signs, each rounded once by 7.2.7 (the fold of two REAL
+ * literals, BUGS.md B3, probes RL30 to RL32). An overflow is the largest value with the sign
+ * of the result, a division by zero too (6.5.1), 0 / 0 is 0; an underflow is zero, and a
+ * negative one has the sign bit set (the word 0x80000000, RL32). */
+void nd_add_signed(nd_double *r, const nd_double *a, const nd_double *b);
+void nd_sub_signed(nd_double *r, const nd_double *a, const nd_double *b);
+void nd_mul_signed(nd_double *r, const nd_double *a, const nd_double *b);
+void nd_div_signed(nd_double *r, const nd_double *a, const nd_double *b);
+
 /* The text of a REAL literal (digits, a point, E, an exponent with an optional minus; no sign)
  * as PLANC-500 G works it out: only the first 17 digits count, whatever their place; see the
  * measurement document. Returns 0 for a text it cannot read. */
@@ -63,8 +72,9 @@ uint32_t nd_float_from_int(int32_t v);
 /* The double flips its sign (a zero stays zero): the minus of a REAL8 literal. */
 void nd_double_neg(nd_double *d);
 
-/* Is the double a whole number from -32767 to 32767? Then *v is that number (the test that
- * decides between the integer operand and the 8-byte constant of a REAL8). */
+/* Is the 32-bit word the double is cut to a whole number from -32767 to 32767? Then *v is that
+ * number (the test that decides between the integer operand and the 8-byte constant of a
+ * REAL8: 1.0000000001 is the integer 1, probe RL34). */
 int nd_double_whole(const nd_double *d, int32_t *v);
 
 #endif

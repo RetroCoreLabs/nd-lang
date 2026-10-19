@@ -1,0 +1,49 @@
+MODULE rs30
+% REAL and REAL8 through STANDARD routines: value, WRITE, in-value, out-value, REAL8 beside REAL
+INTEGER ARRAY : stack(0:300)
+REAL : a, b
+REAL8 : d, e
+INTEGER : n
+ROUTINE STANDARD VOID,VOID (REAL) : st4(p)
+  OUTPUT(1,'F8.3',p) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ROUTINE STANDARD VOID,VOID (REAL8) : st8(p)
+  OUTPUT(1,'F8.3',p) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ROUTINE STANDARD VOID,VOID (REAL, REAL WRITE) : sw4(p, q)
+  p + p =: q
+ENDROUTINE
+ROUTINE STANDARD VOID,VOID (REAL8, REAL8 WRITE) : sw8(p, q)
+  p + p =: q
+ENDROUTINE
+ROUTINE STANDARD VOID,REAL (REAL) : sf4(p)
+  p * 2.0 RETURN
+ENDROUTINE
+ROUTINE STANDARD VOID,REAL8 (REAL8) : sf8(p)
+  p * 2.0 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+1.5 =: a
+2.5 =: d
+st4(a)
+st4(a + b)
+st4(1.25)
+st8(d)
+st8(d + e)
+st8(2.0)
+st8(0.0)
+st4(0.0)
+st4(1.0)
+st8(a)
+st4(d)
+sw4(a, b)
+sw8(d, e)
+sw8(a, e)
+sf4(a) =: b
+sf8(d) =: e
+sf8(a) =: e
+sf4(d) =: b
+OUTPUT(1,'F8.3',b) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

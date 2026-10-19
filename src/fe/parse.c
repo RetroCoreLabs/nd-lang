@@ -110,6 +110,9 @@ typedef struct
     fe_type ty_err;
     fe_type ty_byte;
     fe_type ty_real;
+    fe_type ty_real8; /* the type of a REAL literal after a $REAL-PRECISION of 8 or more */
+    int real_double;  /* a $REAL-PRECISION of 8 or more has been read (it is never taken back:
+                         probes RD68, RD72); the ND-500 only (directives.inc) */
     fe_type ty_label;
     fe_type ty_string;
     fe_type ty_bytes;
@@ -1909,7 +1912,7 @@ static fe_type *parse_keyword_type(parser *p, const planc_token *t)
          * literal stays the text the lexer kept (N_REAL has no value); the lowering works
          * it out (src/fe/realnum.c, BUGS.md B3). */
         next(p);
-        ty = copy_type(p, &p->ty_real);
+        ty = copy_type(p, p->real_double ? &p->ty_real8 : &p->ty_real);
         if (accept_kw(p, PLANC_KW_PRECISION))
         { /* RM 4365 */
             /* REAL PRECISION (n) is a REAL of 4 bytes for n up to 7 and a REAL8 of 8 bytes
@@ -3120,7 +3123,7 @@ static fe_node *parse_operand(parser *p)
     case PLANC_TOK_REAL:
         /* the literal stays text: no value is worked out (BUGS.md B3, see parse_type) */
         n = node(p, N_REAL);
-        n->type = &p->ty_real;
+        n->type = p->real_double ? &p->ty_real8 : &p->ty_real;
         next(p);
         return n;
     case PLANC_TOK_CHAR:
@@ -7484,6 +7487,10 @@ static void parse_module(parser *p, fe_node *parent)
     next(p);
     add(p, parent, m);
     p->module_broken = 0;
+    if (p->real_double)
+    {
+        m->flags |= NF_REAL_DOUBLE; /* every REAL of this module is a REAL8 (RD56 to RD73) */
+    }
     if (tk(p)->kind == PLANC_TOK_IDENT || tk(p)->kind == PLANC_TOK_KEYWORD)
     {
         /* THE NAME OF A MODULE IS LOOKED UP AND NOT DECLARED (BUGS.md A6, closed
@@ -7595,6 +7602,8 @@ void fe_parse(planc_result *res)
     init_type(&p->ty_err, TY_ERROR);
     init_type(&p->ty_byte, TY_BYTE);
     init_type(&p->ty_real, TY_REAL);
+    init_type(&p->ty_real8, TY_REAL);
+    p->ty_real8.bits = 64;
     init_type(&p->ty_label, TY_LABEL);
     init_type(&p->ty_string, TY_STRING);
     /* ty_any is what a standard routine gives and takes when nothing was measured about

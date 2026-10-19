@@ -1,0 +1,36 @@
+MODULE rd81
+% the value of RETURN where the other floating type is declared; the value of a call stored
+INTEGER ARRAY : stack(0:300)
+REAL : r, s
+REAL8 : d, e
+REAL ARRAY : v(0:2)
+INTEGER : n
+ROUTINE VOID,REAL8 : f8
+  r RETURN
+ENDROUTINE
+ROUTINE VOID,REAL : f4
+  d RETURN
+ENDROUTINE
+ROUTINE VOID,REAL8 : g8
+  r + s RETURN
+ENDROUTINE
+ROUTINE VOID,REAL : g4
+  d + e RETURN
+ENDROUTINE
+ROUTINE VOID,REAL8 : h8
+  v(n) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+1.5 =: r
+2.5 =: d
+1 =: n
+f8 =: e
+f4 =: s
+g8 =: e
+g4 =: s
+h8 =: e
+OUTPUT(1,'F8.3',e) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',s) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

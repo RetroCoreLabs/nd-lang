@@ -1,0 +1,21 @@
+MODULE rs32
+% a STANDARD routine with a REAL or REAL8 in-value: the real compiler's messages
+INTEGER ARRAY : stack(0:300)
+REAL : a, b
+REAL8 : d, e
+ROUTINE STANDARD REAL,REAL : si4
+  @ + @ RETURN
+ENDROUTINE
+ROUTINE STANDARD REAL8,REAL8 : si8
+  @ + @ RETURN
+ENDROUTINE
+ROUTINE STANDARD REAL,VOID : sv4
+  OUTPUT(1,'F8.3',@) ; OUTPUT(1,'A','$')
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+a si4 =: b
+d si8 =: e
+a sv4
+ENDROUTINE
+ENDMODULE

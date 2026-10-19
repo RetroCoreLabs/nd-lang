@@ -364,16 +364,17 @@ static void t_output_text(void)
                                             "        if k ret\n");
 }
 
-/* A REAL8 stored into an ELEMENT of a REAL array is refused: the lowering must give no unit and
+/* The value of a call of a REAL8 routine stored into a REAL is refused: the lowering must give no unit and
  * a "not compiled yet" message on that line. Why: the real compiler converts (D FCONR), and
- * only the store between two plain data-elements was measured (tests/oracle/real RD62, BUGS.md
+ * only the stores of data-elements, words of the frame, elements and operations were measured (RD62, RD82, BUGS.md
  * B3). A conversion that compiles to a plausible number with no oracle match is the one
  * outcome nobody would catch. */
 static void t_refuses_what_it_cannot_compile(void)
 {
     static const char src[] =
-        "MODULE m\nINTEGER ARRAY : stack(0:300)\nREAL8 : r\nREAL ARRAY : v(0:2)\nPROGRAM : main\n"
-        "INISTACK stack\nr =: v(1)\nENDROUTINE\nENDMODULE\n";
+        "MODULE m\nINTEGER ARRAY : stack(0:300)\nREAL : s\n"
+        "ROUTINE VOID,REAL8 : f\n  0.5 RETURN\nENDROUTINE\n"
+        "PROGRAM : main\nINISTACK stack\nf =: s\nENDROUTINE\nENDMODULE\n";
     planc_source *s = planc_source_from_buffer("refuse", src, sizeof src - 1);
     planc_result *res = planc_analyse(s, NULL);
     size_t n;
@@ -385,7 +386,7 @@ static void t_refuses_what_it_cannot_compile(void)
     d = planc_diagnostics(res, &n);
     for (i = 0; i < n; i++)
     {
-        if (d[i].id == PLANC_D_NOT_SUPPORTED_YET && d[i].line == 7)
+        if (d[i].id == PLANC_D_NOT_SUPPORTED_YET && d[i].line == 9)
         {
             named = 1;
         }

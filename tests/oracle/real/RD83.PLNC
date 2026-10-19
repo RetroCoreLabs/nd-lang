@@ -1,0 +1,41 @@
+MODULE rd83
+% RD82 again with locals of a routine, parameters and arrays of the frame
+INTEGER ARRAY : stack(0:300)
+REAL8 : gd
+INTEGER : n
+ROUTINE VOID,VOID (REAL, REAL8, INTEGER) : work(p, q, k)
+  REAL : r, s
+  REAL8 : d, e
+  REAL ARRAY : v(0:2)
+  REAL8 ARRAY : w(0:2)
+  1.5 =: r
+  2.5 =: d
+  r + s =: d
+  r * 2.0 =: d
+  v(k) =: d
+  d + e =: r
+  d * 2.0 =: r
+  w(k) =: r
+  d =: v(k)
+  r =: w(k)
+  v(k) =: w(k)
+  w(k) =: v(k)
+  r + s =: w(k)
+  d + e =: v(k)
+  -r =: d
+  ABS d =: r
+  p =: d
+  q =: r
+  p + r =: e
+  q * d =: s
+  p - r =: gd
+  gd + q =: r
+  OUTPUT(1,'F8.3',d) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'F8.3',p) ; OUTPUT(1,'A','$')
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+1 =: n
+work(1.5, 2.5, n)
+ENDROUTINE
+ENDMODULE

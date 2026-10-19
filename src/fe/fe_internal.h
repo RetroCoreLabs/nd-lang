@@ -513,6 +513,10 @@ typedef enum
                                        in place and a written "pointer.component" not
                                        (BUGS.md C10, probe USE06) */
 
+/* N_MODULE: a $REAL-PRECISION of 8 or more stood before the module, so every REAL of it is a
+ * REAL8 (probes RD56 to RD73, docs/measurements/real8-2026-10-19.md section 6) */
+#define NF_REAL_DOUBLE 0x4000u
+
 struct fe_node
 {
     node_kind kind;

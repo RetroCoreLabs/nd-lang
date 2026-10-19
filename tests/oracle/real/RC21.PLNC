@@ -1,0 +1,73 @@
+MODULE rc21
+% REAL and REAL8 components: nested records, as arguments, in relations, converted, read by INPUT
+INTEGER ARRAY : stack(0:300)
+TYPE inner = RECORD
+  REAL : p
+  REAL8 : q
+ENDRECORD
+TYPE rec = RECORD
+  INTEGER : k
+  inner : nn
+  REAL8 : y
+  BYTE : b
+  REAL : x
+ENDRECORD
+rec : r1
+rec POINTER : rp
+REAL : a
+REAL8 : d
+INTEGER : n
+BOOLEAN : f
+ROUTINE VOID,VOID (REAL) : show4(v)
+  OUTPUT(1,'F8.3',v) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ROUTINE VOID,VOID (REAL8) : show8(v)
+  OUTPUT(1,'F8.3',v) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ROUTINE VOID,VOID (REAL WRITE) : set4(v)
+  2.5 =: v
+ENDROUTINE
+ROUTINE VOID,VOID (REAL8 READ WRITE) : dbl8(v)
+  v + v =: v
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+1.5 =: r1.nn.p
+2.5 =: r1.nn.q
+r1.nn.p + r1.x =: r1.x
+r1.nn.q * r1.y =: r1.y
+r1.nn.p =: a
+r1.nn.q =: d
+r1.x =: r1.nn.q
+r1.y =: r1.nn.p
+show4(r1.x)
+show4(r1.nn.p)
+show8(r1.y)
+show8(r1.x)
+show4(r1.y)
+set4(r1.x)
+set4(r1.nn.p)
+dbl8(r1.y)
+dbl8(r1.nn.q)
+r1.x < r1.nn.p =: f
+r1.y > r1.nn.q =: f
+IF r1.x < a THEN OUTPUT(1,'A','Y') ENDIF
+IF r1.y > d THEN OUTPUT(1,'A','Z') ENDIF
+n CONVERT REAL =: r1.x
+n CONVERT REAL8 =: r1.y
+r1.x CONVERT INTEGER =: n
+r1.y CONVERT INTEGER =: n
+-r1.x =: a
+ABS r1.y =: d
+++ r1.x
+-- r1.y
+r1.x :=: a
+INPUT(1,'F8.2',r1.x)
+INPUT(1,'F8.2',r1.y)
+ADDR(r1) =: rp
+rp.nn.p + a =: rp.nn.p
+rp.nn.q * d =: rp.y
+OUTPUT(1,'F8.3',rp.nn.q) ; OUTPUT(1,'A','$')
+OUTPUT(1,'F8.3',r1.x) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
