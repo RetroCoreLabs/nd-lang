@@ -497,6 +497,46 @@ static void fill_words(brf_image *img, const brf_record *rec, size_t at, size_t 
     }
 }
 
+/* AFR: w0 is added to the word at w1, and w1 counts the first word as 1. Returns 0, or -1
+ * with the reason (the group at byte `at`). */
+static int apply_afr(brf_image *img, size_t at, unsigned w0, unsigned w1, char *why,
+                     size_t why_size)
+{
+    if (w1 == 0 || w1 > img->nwords)
+    {
+        snprintf(why, why_size,
+                 "AFR at byte %" PRIX64 "H changes word %o, which is not "
+                 "loaded yet",
+                 (uint64_t)at, w1);
+        return -1;
+    }
+    img->words[w1 - 1].value = (uint16_t)(img->words[w1 - 1].value + w0);
+    return 0;
+}
+
+/* Makes room for n words at index at and counts them in. Returns 0, or -1 with the reason
+ * (the group at byte `rec_at`); words cannot be loaded while the load address is moved. */
+static int make_room(brf_image *img, size_t at, size_t n, int moved, size_t rec_at, char *why,
+                     size_t why_size)
+{
+    if (moved)
+    {
+        snprintf(why, why_size,
+                 "words are loaded behind an SRL that moved the load "
+                 "address away from the end of the unit (byte %" PRIX64 "H): not built into "
+                 "the image loader",
+                 (uint64_t)rec_at);
+        return -1;
+    }
+    if (at + n > BRF_IMAGE_MAX_WORDS || image_room(img, at + n) == NULL)
+    {
+        snprintf(why, why_size, "the unit is longer than 64K words, or out of memory");
+        return -1;
+    }
+    img->nwords = at + n;
+    return 0;
+}
+
 int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, size_t why_size)
 {
     brf_reader r;
@@ -560,16 +600,10 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
             moved = (size_t)loc != img->nwords;
             break;
         case BRF_AFR:
-            /* W1 is added to the word at W2, and W2 counts the first word as 1 */
-            if (w1 == 0 || w1 > img->nwords)
+            if (apply_afr(img, rec.at, w0, w1, why, why_size) != 0)
             {
-                snprintf(why, why_size,
-                         "AFR at byte %" PRIX64 "H changes word %o, which is not "
-                         "loaded yet",
-                         (uint64_t)rec.at, w1);
                 return -1;
             }
-            img->words[w1 - 1].value = (uint16_t)(img->words[w1 - 1].value + w0);
             break;
         case BRF_MAIN:
         case BRF_ENTR:
@@ -596,21 +630,10 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
         {
             continue;
         }
-        if (moved)
+        if (make_room(img, at, n, moved, rec.at, why, why_size) != 0)
         {
-            snprintf(why, why_size,
-                     "words are loaded behind an SRL that moved the load "
-                     "address away from the end of the unit (byte %" PRIX64 "H): not built into "
-                     "the image loader",
-                     (uint64_t)rec.at);
             return -1;
         }
-        if (at + n > BRF_IMAGE_MAX_WORDS || image_room(img, at + n) == NULL)
-        {
-            snprintf(why, why_size, "the unit is longer than 64K words, or out of memory");
-            return -1;
-        }
-        img->nwords = at + n;
         fill_words(img, &rec, at, n, w0);
     }
     if (rc < 0)
