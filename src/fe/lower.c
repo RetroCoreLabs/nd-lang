@@ -433,12 +433,14 @@ typedef struct
  *   INTEGER RANGE (lo:hi)                     the smallest of 1, 2, 4 that holds the range
  * A range that starts at 0 or above is read with a plain narrow load and used as it is, one
  * with a negative bound is widened by sign (CP 4.4, probe GEN31).
- * REAL and REAL8 are not here ON PURPOSE: everything with REAL is refused on every
- * target, as "this kind of data-element". The real PLANC-500 G under nd500x makes wrong
- * REAL constants (1.5 and 2.5 give the same bytes, 1.0 =: r stores zero; probes LEX46,
- * GEN01), so there is no oracle to check ours against (BUGS.md B3). REAL literals are
- * kept as text by the front end; no back end converts them. Do not add a case that
- * routes them through a host double: the ND real formats are not the host's. */
+ * REAL and REAL8 are not here ON PURPOSE: a path that treats a 4-byte value as an integer
+ * must not take a REAL, so it is refused as "this kind of data-element". The few places
+ * that are built for a 32-bit REAL ask real_type() below. The real PLANC-500 G under
+ * nd500x makes wrong REAL constants (1.5 and 2.5 give the same bytes, 1.0 =: r stores
+ * zero; probes LEX46, GEN01), so there is no oracle to check a literal against (BUGS.md
+ * B3). REAL literals are kept as text by the front end; no back end converts them. Do
+ * not add a case that routes them through a host double: the ND real formats are not
+ * the host's. */
 static int scalar_of(const lowerer *lw, const fe_type *t, scalar *s)
 {
     /* the sizes of the machine compiled for: the row of the table in layout.inc. A size
@@ -495,6 +497,32 @@ static int scalar_of(const lowerer *lw, const fe_type *t, scalar *s)
     default:
         return 0;
     }
+}
+
+/*
+ * A 32-BIT REAL (BUGS.md B3, first slice)
+ *
+ * scalar_of above still says no to REAL, so every path that treats a 4-byte value as an
+ * integer (array index, FOR variable, CASE, a parameter, an element, a record component)
+ * still refuses it by name. REAL is built only where real_type() is asked on purpose:
+ * a module-level data-element, + - * / and unary minus, ABS, the six relations, a store of
+ * one REAL into another, and CONVERT between INTEGER and REAL. The ND-500 layout only: the
+ * ND-100 has its own REAL (PLANC-100 F, not measured here) and the host back end refuses
+ * the unit (ir_unit.uses_real). REAL8 and every REAL literal stay refused: the real
+ * compiler run under nd500x makes wrong values for a REAL literal (BUGS.md B3).
+ */
+static int real_type(const lowerer *lw, const fe_type *t)
+{
+    return t && t->kind == TY_REAL && t->bits != 64 && lw->res->opt.data_layout != 100;
+}
+
+/* A new expression that is a 32-bit REAL value. */
+static ir_expr *new_real(lowerer *lw, ir_expr_kind kind)
+{
+    ir_expr *e = new_expr(lw, kind, 4);
+    e->real = 1;
+    lw->unit->uses_real = 1;
+    return e;
 }
 
 /*
@@ -1960,6 +1988,19 @@ static ir_expr *relation(lowerer *lw, const fe_node *n)
     b = desc_place(lw, n->kids[1]);
     a = a ? desc_word(lw, a, 0) : lower_expr(lw, n->kids[0]);
     b = b ? desc_word(lw, b, 0) : lower_expr(lw, n->kids[1]);
+    if (a && b && (a->real || b->real))
+    {
+        /* two REALs compared: F COMP, the BOOLEAN is the relation (BUGS.md B3) */
+        if (!a->real || !b->real)
+        {
+            refuse(lw, n, "REAL compared with a number that is not REAL");
+            return NULL;
+        }
+        e->a = a;
+        e->b = b;
+        e->is_bool = 1;
+        return e;
+    }
     if (a && b)
     {
         ir_expr *k = fold_constants(lw, n, IRX_REL, e->cmp, a, b);
@@ -2010,12 +2051,28 @@ static ir_expr *name_place(lowerer *lw, const fe_node *n)
     scalar s;
     fsym *f;
     ir_expr *e;
+    int is_real = 0;
 
-    if (!y || y->kind != SY_VAR || !scalar_of(lw, y->type, &s))
+    if (!y || y->kind != SY_VAR)
+    {
+        return NULL;
+    }
+    if (real_type(lw, y->type))
+    {
+        /* a 32-bit REAL: only a plain data-element of the module (below) */
+        memset(&s, 0, sizeof s);
+        s.size = 4;
+        is_real = 1;
+    }
+    else if (!scalar_of(lw, y->type, &s))
     {
         return NULL;
     }
     f = find_fsym(lw, y);
+    if (is_real && f && (f->kind != F_SLOT || f->dims.ndims))
+    {
+        return NULL; /* a REAL reached by an address (a STANDARD routine's parameter): not built */
+    }
     if (f && f->kind == F_REF)
     {
         /* a parameter of a STANDARD routine: reached through the address in its slot
@@ -2043,6 +2100,11 @@ static ir_expr *name_place(lowerer *lw, const fe_node *n)
     }
     e->nonneg = s.nonneg;
     e->is_bool = s.is_bool;
+    if (is_real)
+    {
+        e->real = 1;
+        lw->unit->uses_real = 1;
+    }
     return e;
 }
 
@@ -4350,6 +4412,35 @@ static ir_expr *std_convert(lowerer *lw, const fe_node *n, const char *key)
     {
         return NULL;
     }
+    if (key[0] != 'F' && (real_type(lw, to) || a->real))
+    {
+        /* CONVERT between a 4-byte INTEGER and a 32-bit REAL: W FCONV and F WCONV
+         * (probe GEN25 lines 23 and 24; BUGS.md B3). Other sources and targets, and a
+         * constant, were not measured. */
+        const fe_type *from = n->kids[0]->type;
+        scalar ts4;
+        /* from an INTEGER of 1, 2 or 4 bytes with a sign, or from a constant that is not
+         * negative (probes RL10, RL11: "-3 CONVERT REAL" is the NEGATION of "3 CONVERT
+         * REAL", the parser has that already) */
+        if (real_type(lw, to) && !a->real && !a->is_bool && from && from->kind == TY_INTEGER &&
+            !from->has_range &&
+            (a->kind == IRX_CONST ? a->value >= 0
+                                  : (a->size == 1 || a->size == 2 || a->size == 4)))
+        {
+            ir_expr *c = new_real(lw, IRX_ITOR);
+            c->a = a;
+            return c;
+        }
+        if (a->real && to && to->kind == TY_INTEGER && !to->has_range &&
+            scalar_of(lw, to, &ts4) && (ts4.size == 1 || ts4.size == 2 || ts4.size == 4))
+        {
+            ir_expr *c = new_expr(lw, IRX_RTOI, ts4.size);
+            c->a = a;
+            return c;
+        }
+        refuse(lw, n, "CONVERT between this type and REAL (only INTEGER from and to a REAL)");
+        return NULL;
+    }
     /* FORCE of a word to an enumeration type is taken on the ND-500 layout (BUGS.md
          * T4): PLANC-500 G does nothing to the value - "w FORCE colour =: c" is
          * W MOVE w,c (tests/oracle/be SU01 line 26). A CONSTANT forced to an enumeration
@@ -4700,6 +4791,17 @@ static ir_expr *std_abs_not(lowerer *lw, const fe_node *n, const char *key)
     {
         return NULL;
     }
+    if (a->real)
+    {
+        if (key[0] != 'A')
+        {
+            refuse(lw, n, "NOT of a REAL");
+            return NULL;
+        }
+        e = new_real(lw, IRX_ABS); /* F2 ABS (BUGS.md B3) */
+        e->a = a;
+        return e;
+    }
     if (a->kind == IRX_CONST)
     {
         a->size = 4;
@@ -4981,6 +5083,12 @@ static ir_expr *lower_unary_value(lowerer *lw, const fe_node *n)
         {
             return NULL;
         }
+        if (e->real)
+        {
+            ir_expr *rneg = new_real(lw, IRX_NEG); /* F1 NEG (BUGS.md B3) */
+            rneg->a = e;
+            return rneg;
+        }
         {
             ir_expr *neg = fold_constants(lw, n, IRX_NEG, IRC_EQ, e, NULL);
             if (neg)
@@ -5001,6 +5109,11 @@ static ir_expr *lower_unary_value(lowerer *lw, const fe_node *n)
     lw->bits_ok = 0;
     if (!e->b)
     {
+        return NULL;
+    }
+    if (e->b->real)
+    {
+        refuse(lw, n, "++ or -- on a REAL");
         return NULL;
     }
     e->size = e->b->size;
@@ -5055,6 +5168,20 @@ static ir_expr *lower_binary_value(lowerer *lw, const fe_node *n)
     {
         return NULL;
     }
+    if (a->real || b->real)
+    {
+        /* REAL beside REAL (a REAL beside an INTEGER is ILLEGAL DATA TYPE before we
+         * get here, probes MIX01-MIX04). ** on a REAL (F AXI) is not built. */
+        if (!a->real || !b->real || k == IRX_POW)
+        {
+            refuse(lw, n, k == IRX_POW ? "** on a REAL" : "REAL beside a number that is not REAL");
+            return NULL;
+        }
+        e = new_real(lw, k);
+        e->a = a;
+        e->b = b;
+        return e;
+    }
     e = fold_constants(lw, n, k, IRC_EQ, a, b);
     if (e != NULL)
     {
@@ -5098,6 +5225,13 @@ static ir_expr *lower_store_value(lowerer *lw, const fe_node *n)
         refuse(lw, n, "a store between a BOOLEAN and a number");
         return NULL;
     }
+    if (value->real != place->real || (place->real && n->kind != N_STORE))
+    {
+        /* a REAL goes into a REAL by =: ; :=: on a REAL and a REAL into an INTEGER are
+         * not built (BUGS.md B3) */
+        refuse(lw, n, "this store of or into a REAL");
+        return NULL;
+    }
     /* ir.h, holds_ptr: the place is of a pointer type (or its type is not known
      * here, which is taken as "may be one") */
     if (!target->type || target->type->kind == TY_POINTER)
@@ -5109,6 +5243,7 @@ static ir_expr *lower_store_value(lowerer *lw, const fe_node *n)
     e->b = place;
     e->nonneg = place->nonneg;
     e->is_bool = place->is_bool;
+    e->real = place->real;
     return e;
 }
 
@@ -5287,6 +5422,10 @@ static ir_stmt *lower_output(lowerer *lw, const fe_node *call, int linked)
         if (v && v->is_bool)
         {
             s = io_stmt(lw, linked, IRS_OUTPUT_BOOL, call); /* #UTBO */
+        }
+        else if (v && v->real)
+        {
+            s = io_stmt(lw, linked, IRS_OUTPUT_REAL, call); /* #UTRE (BUGS.md B3) */
         }
         else
         {
@@ -6321,7 +6460,7 @@ static ir_expr *for_control_var(lowerer *lw, const fe_node *n)
     {
         var = name_place(lw, n->kids[0]);
     }
-    if (!var || var->is_bool)
+    if (!var || var->is_bool || var->real)
     {
         refuse(lw, n->kids[0], "this kind of control variable");
         return NULL;
@@ -7037,9 +7176,9 @@ static void lower_case(lowerer *lw, const fe_node *n)
     {
         return;
     }
-    if (sel->is_bool)
+    if (sel->is_bool || sel->real)
     {
-        refuse(lw, n, "CASE on a BOOLEAN");
+        refuse(lw, n, sel->real ? "CASE on a REAL" : "CASE on a BOOLEAN");
         return;
     }
     sel = case_selector_once(lw, n, sel);
@@ -7304,6 +7443,7 @@ static void lower_local(lowerer *lw, const fe_node *d)
     uint32_t k;
     bounds dims;
     fsym *f;
+    int real_local;
 
     if (!y || y->kind == SY_LABEL)
     {
@@ -7314,8 +7454,15 @@ static void lower_local(lowerer *lw, const fe_node *d)
         packed_local_bits(lw, d);
         return;
     }
-    if (y->kind != SY_VAR || !storage_of(lw, y->type, &size, &align) || y->count == 0 ||
-        !decl_bounds(d, &dims) || dims.ndims != array_dims(y->type))
+    /* a 32-bit REAL: four bytes, four-aligned, a plain data-element only (an array of REAL
+     * stays refused - storage_of does not know REAL) */
+    real_local = y->kind == SY_VAR && real_type(lw, y->type);
+    if (real_local)
+    {
+        size = align = 4;
+    }
+    if (y->kind != SY_VAR || (!real_local && !storage_of(lw, y->type, &size, &align)) ||
+        y->count == 0 || !decl_bounds(d, &dims) || dims.ndims != array_dims(y->type))
     {
         refuse(lw, d, "this kind of data-element declared inside a routine");
         return;
@@ -8609,6 +8756,74 @@ static void lower_block(lowerer *lw, const fe_node *block)
 
 /* One routine with its body. At module level it gets a statement list of its own; inside
  * another routine it becomes a local subroutine in that routine's list and frame. */
+/*
+ * WHERE A 32-BIT REAL MAY STAND IN THE INTERMEDIATE FORM (the safety net of BUGS.md B3)
+ *
+ * name_place and the REAL cases above make a REAL value in a few places only, but a path
+ * that was written for integers (OUTPUT, INPUT, a parameter, a MONITOR_CALL, a standard
+ * routine) would take a 4-byte REAL for an integer and write wrong code without a word.
+ * This looks at the whole tree after a routine is lowered: a REAL value may be the operand
+ * of REAL arithmetic, of a relation between REALs, of a store of a REAL, of
+ * CONVERT to INTEGER (IRX_RTOI) and of ADDR; the value of an expression statement. Any
+ * other place is refused by name.
+ * Returns 1 when a REAL stands where it may not.
+ */
+static int real_misplaced(const ir_expr *e, int real_ok)
+{
+    int ok_a = 0;
+    int ok_b = 0;
+    int i;
+
+    if (!e)
+    {
+        return 0;
+    }
+    if (e->real && !real_ok)
+    {
+        return 1;
+    }
+    switch (e->kind)
+    {
+    case IRX_ADD:
+    case IRX_SUB:
+    case IRX_MUL:
+    case IRX_DIV:
+    case IRX_NEG:
+    case IRX_ABS:
+    case IRX_STORE:
+        ok_a = e->real;
+        ok_b = e->real;
+        break;
+    case IRX_REL:
+        ok_a = e->a && e->a->real;
+        ok_b = ok_a;
+        break;
+    case IRX_RTOI:
+    case IRX_ADDR:
+        ok_a = 1;
+        break;
+    default:
+        break;
+    }
+    if (real_misplaced(e->a, ok_a) || real_misplaced(e->b, ok_b) || real_misplaced(e->c, 0))
+    {
+        return 1;
+    }
+    for (i = 0; i < e->nargs; i++)
+    {
+        if (real_misplaced(e->args[i].e, 0))
+        {
+            return 1;
+        }
+    }
+    if (e->kind == IRX_IO_VALUE && e->io &&
+        (real_misplaced(e->io->e, 0) || real_misplaced(e->io->e2, e->io->kind == IRS_OUTPUT_REAL)))
+    {
+        return 1;
+    }
+    return 0;
+}
+
 static void lower_routine(lowerer *lw, rinfo *ri)
 {
     const fe_node *r = ri->node;
@@ -8653,6 +8868,22 @@ static void lower_routine(lowerer *lw, rinfo *ri)
         lw->cx = &cx;
         lower_block(lw, r->kids[0]);
         lw->cx = NULL;
+        if (!lw->failed)
+        {
+            const ir_stmt *st;
+            for (st = out->body; st; st = st->next)
+            {
+                if (real_misplaced(st->e, st->kind == IRS_EVAL) ||
+                    real_misplaced(st->e2, st->kind == IRS_OUTPUT_REAL))
+                {
+                    char what[100];
+                    snprintf(what, sizeof what, "a REAL in this place (line %u)",
+                             (unsigned)st->line);
+                    refuse(lw, r, what);
+                    break;
+                }
+            }
+        }
         {
             /* ir.h, ir_routine.end_unreached */
             const fe_node *body = r->kids[0];

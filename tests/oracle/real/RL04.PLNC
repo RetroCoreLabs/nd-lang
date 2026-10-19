@@ -1,0 +1,17 @@
+MODULE rl04
+INTEGER ARRAY : stack(0:300)
+REAL : r, s, t
+PROGRAM : main
+INISTACK stack
+r + s =: t
+s + t =: s
+t + r =: t
+r - t =: r
+r * s =: r
+r / s =: r
+s * s =: s
+t - t =: t
+r + s =: r
+s - r =: s
+ENDROUTINE
+ENDMODULE

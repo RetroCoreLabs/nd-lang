@@ -1,0 +1,87 @@
+     1          MODULE rl10
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          INTEGER ARRAY : stack(0:300)
+                   2    0B: (REP,4 2264B)
+                   2    0B: . (LDI,1) DATA 0B  
+     3          REAL : r
+                   3    2264B: (REP,1 4B)
+                   3    2264B: . (LDI,1) DATA 0B  
+     4          INTEGER2 : h
+                   4    2270B: (REP,1 2B)
+                   4    2270B: . (LDI,1) DATA 0B  
+     5          INTEGER1 : b
+                   5    2272B: (REP,1 1B)
+                   5    2272B: . (LDI,1) DATA 0B  
+     6          INTEGER4 : q
+                   6    2273B: (LDI,1) DATA 0B  
+                   6    2274B: (REP,1 4B)
+                   6    2274B: . (LDI,1) DATA 0B  
+     7          INTEGER : n
+                   7    2300B: (REP,1 4B)
+                   7    2300B: . (LDI,1) DATA 0B  
+     8          PROGRAM : main
+     9          INISTACK stack
+    10          h CONVERT REAL =: r
+    11          b CONVERT REAL =: r
+    12          q CONVERT REAL =: r
+    13          r CONVERT INTEGER2 =: h
+    14          r CONVERT INTEGER1 =: b
+    15          r CONVERT INTEGER4 =: q
+    16          3 CONVERT REAL =: r
+    17          n CONVERT REAL CONVERT INTEGER =: n
+    18          ENDROUTINE
+                  18    2304B: (PMO,0)
+                  18    0B: (MSA,0)
+                  18    0B: (LDI,1) INIT 
+                  18    1B: (ADA,4) #DCLC+37'777775474B,
+                  18    5B: (LDI,1) 
+                  18    6B: (LDI,4) +0B,
+                  18    12B: (LDI,3) 2264B
+                  10    15B: (LDI,3) H FCONV 
+                  10    20B: (ADA,4) #DCLC+37777777764B,
+                  10    24B: (LDI,1) F1
+                  10    25B: (LDI,2) F1 =: 
+                  10    27B: (ADA,4) #DCLC+37777777760B
+                  11    33B: (LDI,3) BY FCONV 
+                  11    36B: (ADA,4) #DCLC+37777777766B,
+                  11    42B: (LDI,1) F2
+                  11    43B: (LDI,2) F2 =: 
+                  11    45B: (ADA,4) #DCLC+37777777760B
+                  12    51B: (LDI,3) W FCONV 
+                  12    54B: (ADA,4) #DCLC+37777777770B,
+                  12    60B: (LDI,1) F1
+                  12    61B: (LDI,2) F1 =: 
+                  12    63B: (ADA,4) #DCLC+37777777760B
+                  13    67B: (LDI,3) F HCONV F1,
+                  13    72B: (LDI,1) H1
+                  13    73B: (LDI,3) H1 =: 
+                  13    76B: (ADA,4) #DCLC+37777777764B
+                  14    102B: (LDI,3) F BYCONV F1,
+                  14    105B: (LDI,1) BY2
+                  14    106B: (LDI,2) BY2 =: 
+                  14    110B: (ADA,4) #DCLC+37777777766B
+                  15    114B: (LDI,3) F WCONV F1,
+                  15    117B: (LDI,1) W3
+                  15    120B: (LDI,2) W3 =: 
+                  15    122B: (ADA,4) #DCLC+37777777770B
+                  16    126B: (LDI,3) BY FCONV 3B,
+                  16    131B: (LDI,1) F2
+                  16    132B: (LDI,2) F2 =: 
+                  16    134B: (ADA,4) #DCLC+37777777760B
+                  17    140B: (LDI,3) W FCONV 
+                  17    143B: (ADA,4) #DCLC+37777777774B,
+                  17    147B: (LDI,1) F1
+                  17    150B: (LDI,3) F WCONV F1,
+                  17    153B: (LDI,1) W4
+                  17    154B: (LDI,2) W4 =: 
+                  17    156B: (ADA,4) #DCLC+37777777774B
+                  18    162B: (LDI,6) CALL 37'0B,0B
+                  18    170B: (DMO,0)
+                  18    2304B: (PMO,0)
+                  18    170B: (FMO,4 #PCLC-162B)
+                  18    6B: (ADI,4) DATA (#DCLC)+24B
+                  18    12B: (DMO,0)
+    19          ENDMODULE
+                  19    2304B: (END,0)
+    20          

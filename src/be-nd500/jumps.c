@@ -507,24 +507,29 @@ static int operand_length(span op, char cls)
 typedef struct
 {
     const char *name;
-    uint8_t len[4]; /* BI, BY, H, W */
+    uint8_t len[5]; /* BI, BY, H, W, F (F: 32-bit REAL, BUGS.md B3) */
     const char *ops;
 } form;
 
+/* The fifth column, F (the 32-bit REAL, BUGS.md B3), was assembled with nd500-as for each
+ * row that has it, two copies of the line so that an odd length shows (nd500-as rounds the
+ * text up to an even length): f1 := d (1 + 5), f1 neg 1, f1 abs 2, f comp2 1 + 5 + 5,
+ * f add2 2 + 5 + 5, w fconv d,r1 2 + 5 + 1, f wconv d,r1 2 + 5 + 1. A constant is not
+ * allowed in an F operand (type class D). */
 /* "TY mnemonic operands": by, h, w, bi */
 // clang-format off
 static const form typed_forms[] = {
-    { "stz",   { 2, 1, 1, 1 }, "D" },
+    { "stz",   { 2, 1, 1, 1, 1 }, "D" },
     { "set1",  { 2, 2, 2, 1 }, "D" },
-    { "move",  { 2, 1, 2, 1 }, "TD" },
-    { "comp2", { 2, 1, 2, 1 }, "TT" },
+    { "move",  { 2, 1, 2, 1, 1 }, "TD" },
+    { "comp2", { 2, 1, 2, 1, 1 }, "TT" },
     { "test",  { 1, 1, 1, 1 }, "T" },
     { "incr",  { 0, 2, 1, 1 }, "D" },
     { "decr",  { 0, 2, 2, 1 }, "D" },
-    { "add2",  { 0, 2, 2, 1 }, "DT" },
-    { "sub2",  { 0, 2, 2, 1 }, "DT" },
-    { "mul2",  { 0, 2, 2, 2 }, "DT" },
-    { "div2",  { 0, 2, 2, 2 }, "DT" },
+    { "add2",  { 0, 2, 2, 1, 2 }, "DT" },
+    { "sub2",  { 0, 2, 2, 1, 2 }, "DT" },
+    { "mul2",  { 0, 2, 2, 2, 2 }, "DT" },
+    { "div2",  { 0, 2, 2, 2, 2 }, "DT" },
     { "add3",  { 0, 2, 2, 2 }, "TTD" },
     { "sub3",  { 0, 2, 2, 2 }, "TTD" },
     { "mul3",  { 0, 2, 2, 2 }, "TTD" },
@@ -532,10 +537,12 @@ static const form typed_forms[] = {
     { "swap",  { 2, 2, 2, 1 }, "DD" },
     { "sha",   { 0, 2, 2, 2 }, "DB" },
     { "shl",   { 0, 2, 2, 2 }, "DB" },
-    { "wconv", { 2, 2, 2, 0 }, "TD" },
+    { "wconv", { 2, 2, 2, 0, 2 }, "TD" },
+    { "fconv", { 0, 2, 2, 2, 0 }, "TD" },   /* BY, H, W FCONV int,Fn: assembled 2026-10-19 (BUGS.md B3) */
+    { "byconv", { 0, 0, 0, 0, 2 }, "TD" },  /* F BYCONV Fn,BYn: assembled for F only, 2026-10-19 */
     { "biconv", { 0, 0, 0, 2 }, "TD" },     /* W BICONV word,bit(Wn): FD 53 (ND5 9301);
                                                assembled for W only, 2026-10-13 */
-    { "hconv", { 2, 2, 0, 2 }, "TD" },
+    { "hconv", { 2, 2, 0, 2, 2 }, "TD" },
     { "bmove", { 0, 2, 2, 2 }, "TDW" },
     { "smove", { 2, 2, 2, 2 }, "TT" },
     { "scopa", { 2, 2, 2, 2 }, "TTT" },     /* BY SCOPA d1,d2,fill: the listing of the
@@ -554,18 +561,18 @@ static const form typed_forms[] = {
 /* "TYn mnemonic operands": by1..by4, h1..h4, w1..w4, bi1..bi4 */
 // clang-format off
 static const form register_forms[] = {
-    { ":=",    { 2, 1, 1, 1 }, "T" },
-    { "=:",    { 2, 1, 2, 1 }, "D" },
-    { "+",     { 0, 2, 2, 1 }, "T" },
-    { "-",     { 0, 2, 2, 1 }, "T" },
-    { "*",     { 0, 2, 2, 1 }, "T" },
-    { "/",     { 0, 2, 2, 1 }, "T" },
+    { ":=",    { 2, 1, 1, 1, 1 }, "T" },
+    { "=:",    { 2, 1, 2, 1, 1 }, "D" },
+    { "+",     { 0, 2, 2, 1, 1 }, "T" },
+    { "-",     { 0, 2, 2, 1, 1 }, "T" },
+    { "*",     { 0, 2, 2, 1, 1 }, "T" },
+    { "/",     { 0, 2, 2, 1, 1 }, "T" },
     { "and",   { 2, 2, 2, 1 }, "T" },
     { "or",    { 2, 2, 2, 1 }, "T" },
     { "xor",   { 2, 2, 2, 1 }, "T" },
-    { "comp",  { 2, 1, 2, 1 }, "T" },
-    { "neg",   { 0, 2, 2, 1 }, "" },
-    { "abs",   { 0, 2, 2, 2 }, "" },
+    { "comp",  { 2, 1, 2, 1, 1 }, "T" },
+    { "neg",   { 0, 2, 2, 1, 1 }, "" },
+    { "abs",   { 0, 2, 2, 2, 2 }, "" },
     { "inv",   { 2, 2, 2, 1 }, "" },
     { "clr",   { 1, 1, 1, 1 }, "" },
     { "laddr", { 2, 2, 2, 2 }, "D" },
@@ -607,9 +614,9 @@ static const char *const conditions[] = {
 
 static int data_type(span w, int *reg)
 {
-    static const char *const names[] = {"bi", "by", "h", "w"};
+    static const char *const names[] = {"bi", "by", "h", "w", "f"};
     int t;
-    for (t = 0; t < 4; t++)
+    for (t = 0; t < 5; t++)
     {
         size_t n = strlen(names[t]);
         if (w.n == n && memcmp(w.p, names[t], n) == 0)
@@ -646,7 +653,7 @@ static const form *find_form(const form *table, size_t count, span name)
  * operand (0: there may be none). Returns the bytes, or -1. */
 static int operands_length(span rest, const char *ops, int t, char more)
 {
-    static const char type_class[] = {'B', 'B', 'H', 'W'};
+    static const char type_class[] = {'B', 'B', 'H', 'W', 'D'}; /* F: no constant */
     span op;
     int total = 0;
     int n;

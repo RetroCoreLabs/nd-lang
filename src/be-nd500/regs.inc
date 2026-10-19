@@ -16,7 +16,9 @@
  *   entry 1     the data-element last stored with the constant 1
  *   entry 3     what R was loaded from
  *   entry 4..7  W1..W4 (H1..H4 and BY1..BY4 are their low parts)
- *   (entry 2 was not seen in use; 8..11 are the floating registers - REAL is refused.)
+ *   entry 8..11 F1..F4, the floating registers of the 32-bit REAL (BUGS.md B3); they are
+ *   given out among themselves by the same rule as W1..W4 (giveout_in)
+ *   (entry 2 was not seen in use.)
  *   An entry holds ONE thing: a data-element, or a part result that is still needed.
  *
  * THE STAMP
@@ -107,7 +109,16 @@
 #define E_R     3
 #define E_W1    4
 #define E_W4    7
-#define E_COUNT 8
+/* The floating registers F1..F4 are entries 8..11 of the same tables (0800B6F0 and its two
+ * companions have 12 entries, see the head of this file). They are given out by the same
+ * rule as W1..W4, each file on its own: giveout_in(). REAL, 32 bits, data type F (BUGS.md
+ * B3). */
+#define E_F1    8
+#define E_F4    11
+#define E_COUNT 12
+/* The number a register has in the text of an instruction: r1 is W1 or F1, by the data
+ * type of the instruction. */
+#define ORD(r) ((r) >= E_F1 ? (r) - E_F1 + 1 : (r) - E_W1 + 1)
 
 enum
 {
@@ -156,6 +167,8 @@ struct value
     int temp;             /* V_MEM: the frame temporary a part result was saved in, or -1 */
     const ir_expr *leaf;  /* V_MEM: the data-element (IRX_VAR, IRX_LOCAL), or NULL */
     const void *lit;      /* V_CONST: the enumeration literal it is (ir.h, literal) */
+    int real;             /* a 32-bit REAL: V_REG in F1..F4, or V_MEM storage / temporary
+                                   of data type F (BUGS.md B3) */
     const ir_expr *place; /* V_MEM: storage that needs a register to be reached (an
                                    array element, a record component through R or a
                                    pointer, IND). Its operand text is made - and its
@@ -303,8 +316,22 @@ static struct regmem *rm_of(emitter *em)
 
 static const char *regname(int size, int entry, char *buf, size_t cap)
 {
-    snprintf(buf, cap, "%s%d", ty(size), entry - E_W1 + 1);
+    if (entry >= E_F1)
+    {
+        snprintf(buf, cap, "f%d", ORD(entry));
+    }
+    else
+    {
+        snprintf(buf, cap, "%s%d", ty(size), ORD(entry));
+    }
     return buf;
+}
+
+/* The data type letter of an instruction on a value or place of this size: F for a 32-bit
+ * REAL, else BY, H, W. */
+static const char *tyr(int size, int real)
+{
+    return real ? "f" : ty(size);
 }
 
 /* ---- forgetting ---------------------------------------------------------------------- */
@@ -616,7 +643,7 @@ static void remember(struct regmem *rm, int i, const ir_expr *p)
 static int find_elem(struct regmem *rm, const ir_expr *p)
 {
     int i;
-    for (i = E_W1; i <= E_W4; i++)
+    for (i = p->real ? E_F1 : E_W1; i <= (p->real ? E_F4 : E_W4); i++)
     {
         if (holds_elem(&rm->ent[i], p))
         {
@@ -782,13 +809,16 @@ static void savrg(emitter *em, int i)
  * Limit: a part result in the picked register is saved even when another register is free
  *   (GEN12 line 11) - that is the real compiler's rule, do not "improve" it.
  */
-static int giveout(emitter *em)
+static int giveout_in(emitter *em, int first)
 {
     struct regmem *rm = rm_of(em);
     int64_t best = em->pos;
     int i;
     int pick = 0;
-    for (i = E_W1; i < E_W1 + limit_registers; i++)
+    /* `first` is E_W1 or E_F1: the floating registers are given out by the same rule,
+     * among themselves (BUGS.md B3: probe RL02 lines 6 to 9 take F1, F2, F1, F2 as the
+     * stamp rule says) */
+    for (i = first; i < first + limit_registers; i++)
     {
         if (!rm->busy[i])
         {
@@ -800,7 +830,7 @@ static int giveout(emitter *em)
     {
         limit_hit("no register is free for a part result");
     }
-    for (i = E_W1; i <= E_W4; i++)
+    for (i = first; i <= first + 3; i++)
     {
         if (rm->stamp[i] < best && !rm->busy[i])
         {
@@ -812,6 +842,9 @@ static int giveout(emitter *em)
     rm->stamp[pick] = em->pos;
     return pick;
 }
+
+/* The integer registers W1..W4: what every caller before REAL meant. */
+#define giveout(em) giveout_in((em), E_W1)
 
 /* ---- values --------------------------------------------------------------------------- */
 
@@ -846,6 +879,7 @@ static void val_leaf(value *v, const ir_expr *e)
     v->size = (int)e->size;
     v->temp = -1;
     v->leaf = e;
+    v->real = e->real;
     operand(e, v->text, sizeof v->text);
 }
 
@@ -858,6 +892,7 @@ static void take(emitter *em, value *v, int r, int size)
     v->kind = V_REG;
     v->size = size;
     v->reg = r;
+    v->real = r >= E_F1;
     v->temp = -1;
     rm->ent[r].kind = WH_VALUE;
     rm->ent[r].val = v;
@@ -912,7 +947,7 @@ static const char *src_text(emitter *em, const value *v, char *buf, size_t cap)
          * Limit: the size of the register's load and of the use must be the same; whether a
          *   literal loaded as a byte is found for a word use was not measured.
          */
-        snprintf(buf, cap, "r%d", r - E_W1 + 1);
+        snprintf(buf, cap, "r%d", ORD(r));
     }
     else if (v->kind == V_CONST)
     {
@@ -920,7 +955,7 @@ static const char *src_text(emitter *em, const value *v, char *buf, size_t cap)
     }
     else if (v->kind == V_REG)
     {
-        snprintf(buf, cap, "r%d", v->reg - E_W1 + 1);
+        snprintf(buf, cap, "r%d", ORD(v->reg));
     }
     else if (v->place && v->place->kind == IRX_ADDR)
     {
@@ -936,7 +971,7 @@ static const char *src_text(emitter *em, const value *v, char *buf, size_t cap)
         r = v->leaf ? find_elem(rm_of(em), v->leaf) : 0;
         if (r != 0)
         {
-            snprintf(buf, cap, "r%d", r - E_W1 + 1);
+            snprintf(buf, cap, "r%d", ORD(r));
             fact_read(em, v->leaf, r);
         }
         else
@@ -1055,7 +1090,7 @@ static void load_pick_dst(emitter *em, value *v, int wanted, load_state *ls)
     }
     else
     {
-        ls->dst = giveout(em);
+        ls->dst = giveout_in(em, v->real ? E_F1 : E_W1);
     }
 }
 
@@ -1219,7 +1254,7 @@ static int load_value(emitter *em, value *v, int wanted)
     }
     if (ls.r)
     {
-        snprintf(ls.src, sizeof ls.src, "r%d", ls.r - E_W1 + 1);
+        snprintf(ls.src, sizeof ls.src, "r%d", ORD(ls.r));
         ls.zext = rm->zext[ls.r];
         if (v->kind == V_MEM && v->leaf)
         {
@@ -2447,6 +2482,7 @@ typedef struct
     int size;
     int leaf;
     int dst_in_reg;
+    int real; /* the place is a 32-bit REAL: data type F */
     value *din;
 } store_state;
 
@@ -2567,7 +2603,7 @@ static int store_same_place(emitter *em, value *res, store_state *st)
             }
             return 1;
         }
-        for (i = E_W1; i <= E_W4; i++) /* b */
+        for (i = E_W1; i <= E_F4; i++) /* b: the floating registers too */
         {
             if (touches(&rm->ent[i], dst))
             {
@@ -2709,7 +2745,7 @@ static int store_move_form(emitter *em, store_state *st)
         {
             asm_place(em, dst, din, st->dtext, sizeof st->dtext);
         }
-        snprintf(rn, sizeof rn, "%s move", ty(size));
+        snprintf(rn, sizeof rn, "%s move", tyr(size, st->real));
         if (st->v.kind == V_CONST && !fits(st->v.k, size))
         {
             snprintf(st->src, sizeof st->src, "$%" PRId64, st->v.k & (size == 1 ? 0xFF : 0xFFFF));
@@ -2982,6 +3018,7 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
     st.leaf = is_place(dst);
     st.by_register = 0;
     st.dst_in_reg = 0;
+    st.real = dst->real;
     st.din = NULL;
     if (packed_is(dst))
     { /* packed.inc: PUTBF, BI SET1, BICONV */
@@ -3077,6 +3114,8 @@ static int plain_expr(const ir_expr *e)
     case IRX_INV:
     case IRX_BNOT:
     case IRX_NARROW:
+    case IRX_ITOR:
+    case IRX_RTOI:
         return plain_expr(e->a);
     case IRX_WIDEN:
         return plain_expr(e->a);
@@ -4887,6 +4926,55 @@ static int eval_widen(emitter *em, const ir_expr *e, value *res)
     return 1;
 }
 
+/*
+ * "i CONVERT REAL" AND "r CONVERT INTEGER"
+ *
+ * Rule: the operand is worked out, a register of the TARGET file is given out, and one
+ *   conversion reads the operand where it is:  W FCONV i,F1  and  F WCONV r,W1. The
+ *   source stays where it is (a data-element is not loaded first); the register holds a
+ *   part result afterwards.
+ * Why / evidence: PLANC-500 G, probes tests/oracle/gen GEN25 lines 23 and 24 (W FCONV
+ *   .,F1 / F WCONV F1,W1) and tests/oracle/real RL01; PLAN.md B3.
+ * Limit: a 4-byte INTEGER only, and no constant (the front end refuses the rest).
+ */
+static void eval_real_convert(emitter *em, const ir_expr *e, value *res)
+{
+    struct regmem *rm = rm_of(em);
+    int to_real = e->kind == IRX_ITOR;
+    value a;
+    char sa[96];
+    int r;
+
+    int src_size;
+
+    eval(em, e->a, &a);
+    r = giveout_in(em, to_real ? E_F1 : E_W1);
+    src_text(em, &a, sa, sizeof sa);
+    if (a.kind == V_CONST)
+    {
+        /* The size of a constant that is converted (probe RL11): 0 is a word, 1 to 255 a
+         * byte (128 to 255 too, as the unsigned byte), 256 to 65535 a halfword, more a
+         * word. Not the size the constant has beside an operand (const_size in the front
+         * end): 0 and 128 to 255 differ. */
+        src_size = a.k == 0 ? 4 : a.k <= 255 ? 1 : a.k <= 65535 ? 2 : 4;
+    }
+    else
+    {
+        src_size = a.size;
+    }
+    if (to_real)
+    {
+        out(em, "        %s fconv %s,r%d\n", ty(src_size), sa, ORD(r));
+    }
+    else
+    {
+        out(em, "        f %sconv %s,r%d\n", ty((int)e->size), sa, ORD(r));
+    }
+    consume(em, &a);
+    rm->zext[r] = 4;
+    take(em, res, r, to_real ? 4 : (int)e->size);
+}
+
 static int eval_change(emitter *em, const ir_expr *e, value *res)
 {
     struct regmem *rm = rm_of(em);
@@ -5252,6 +5340,10 @@ static int eval_node_arith(emitter *em, const ir_expr *e, value *res)
         return 1;
     case IRX_WIDEN:
         return eval_widen(em, e, res);
+    case IRX_ITOR:
+    case IRX_RTOI:
+        eval_real_convert(em, e, res);
+        return 1;
     case IRX_NARROW:
         /* the low part of the register is the value (BE23: W2 := w, BY2 =: b1) */
         eval(em, e->a, &a);
@@ -5475,7 +5567,7 @@ static void call_clobber(emitter *em)
 {
     struct regmem *rm = rm_of(em);
     int i;
-    for (i = E_W1; i <= E_W4; i++)
+    for (i = E_W1; i <= E_F4; i++) /* the floating registers too */
     {
         savrg(em, i);
     }
@@ -7255,6 +7347,7 @@ static int val_output(emitter *em, const ir_stmt *s)
         : s->kind == IRS_INPUT_TEXT  ? "INBY"
         : is_text                    ? "UTBY"
         : s->kind == IRS_OUTPUT_BOOL ? "UTBO"
+        : s->kind == IRS_OUTPUT_REAL ? "UTRE"
                                      : "UTI4");
     call_done(em);
     after_call(em, s->handler, s->leave_slot);
@@ -7294,6 +7387,7 @@ typedef struct
     int size;
     int want_stz;
     int b_done;
+    int real; /* the operands are 32-bit REALs: F COMP / F COMP2 */
 } rel_state;
 
 /* val_jump: the left operand of a compare is worked out and loaded. */
@@ -7304,6 +7398,7 @@ static void rel_left(emitter *em, const ir_expr *e, rel_state *rs)
 
     rs->size = e->a->kind == IRX_CONST ? (int)e->b->size : (int)e->a->size;
     rs->b_done = 0;
+    rs->real = e->a->real;
     rs->want_stz = rm->want_stz;
     rm->want_stz = 0; /* (a relation inside an operand asks for itself) */
     val_operand(em, e->a, rs->size, &rs->a);
@@ -7405,7 +7500,7 @@ static void rel_compare(emitter *em, const ir_expr *e, rel_state *rs)
          */
         src_text(em, &rs->b, sb, sizeof sb);
         src_text(em, &rs->a, sa, sizeof sa);
-        out(em, "        %s comp2 %s,%s\n", ty(rs->size), sa, sb);
+        out(em, "        %s comp2 %s,%s\n", tyr(rs->size, rs->real), sa, sb);
     }
     compared(em, &rs->a);
     /*
@@ -8869,8 +8964,14 @@ static int val_eval_store(emitter *em, const ir_stmt *s)
             operand(s->e->b, a, sizeof a);
             if (form >= 3)
             {
+                /* The place is forgotten BEFORE the operand is read: "r + r =: r" with r
+                 * in a register is F ADD2 r,r from memory, not Fn (probes tests/oracle/real
+                 * RL02 line 14 for a REAL and RL06 line 8 for an INTEGER; the operand
+                 * "s" of "r + s =: r" is still taken from its register, RL04 line 7).
+                 * write_note_in_place is called again below, which changes nothing. */
+                write_note_in_place(em, s->e->b);
                 eval(em, s->e->a->b, &v);
-                out(em, "        %s %s %s,%s\n", ty((int)s->e->b->size),
+                out(em, "        %s %s %s,%s\n", tyr((int)s->e->b->size, s->e->b->real),
                     form == 3   ? "add2"
                     : form == 4 ? "sub2"
                     : form == 5 ? "mul2"
@@ -9447,6 +9548,7 @@ static int val_statement(emitter *em, const ir_stmt *s)
         return val_eval(em, s);
     case IRS_OUTPUT_INT:
     case IRS_OUTPUT_BOOL:
+    case IRS_OUTPUT_REAL:
     case IRS_OUTPUT_TEXT:
     case IRS_INPUT_INT:
     case IRS_INPUT_TEXT:

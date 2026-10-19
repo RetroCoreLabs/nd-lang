@@ -108,6 +108,25 @@ bytes (`40 D0 00 00`), compiles `1.0 =: r` to a store of zero, and the programs 
 
 **Re-checked 2026-10-19: still open.** LEX46 run through `tools/oracle/planc500-oracle.sh` on today's nd500x prints `0.00 0.00 0.00 0.00` for 1E5, 11., 1.5E2 and 2.5e1, the same as `LEX46.out`. The cause is still not known.
 
+**Built 2026-10-19 (first slice, ND-500 only; probes `tests/oracle/real` RL01 to RL12, all in
+`tests/bytes/MATCH`, byte for byte; RL12 also in `e2e_nd500`; the tutorial programs T1701,
+T1703 and T1706 print what the real build prints):** OUTPUT of a REAL (IRS_OUTPUT_REAL, F MOVE
+or Fn =: into R.44B, CALL #UTRE). A 32-bit REAL data-element of the module or of a
+routine (declared without a start value), `+ - * /`, unary minus, `ABS`, the six relations as
+values and in conditions, `=:` between two REALs (also in place: `r + s =: r` is F ADD2), and
+`n CONVERT REAL` / `r CONVERT INTEGER` for INTEGER1, INTEGER2 and INTEGER4 (BY, H and W
+FCONV; F BYCONV, HCONV, WCONV) and `CONVERT REAL` of a constant that is not negative (a
+constant is converted when the program runs, as BY FCONV 3B, for 0 as W FCONV, 1 to 255 as
+BY, 256 to 65535 as H, more as W; `-3 CONVERT REAL` is the negation of `3 CONVERT REAL`,
+RL11). The registers F1 to F4 are entries 8 to 11 of the register memory
+(`src/be-nd500/regs.inc`). A safety net after each routine (`real_misplaced` in
+`src/fe/lower.c`) refuses a REAL that reaches a path made for integers. **Still refused by
+name:**
+every REAL literal (the real compiler's value is wrong in this lane, the cause above), a start
+value, REAL8, REAL parameters, in-values, out-values and arrays, records with REAL
+components, `**` on a REAL, `++`/`--`/`:=:` on a REAL, INPUT of a REAL, CONVERT of a negative
+named constant, and the host and ND-100 back ends (B4).
+
 **Not known:** whether the fault is in the compiler or in the emulator's floating point (the
 compiler converts the literal with the machine's own real arithmetic while it runs).
 

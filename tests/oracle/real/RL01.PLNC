@@ -1,0 +1,12 @@
+MODULE rl01
+INTEGER ARRAY : stack(0:300)
+REAL : r, s, t
+INTEGER : i, j
+PROGRAM : main
+INISTACK stack
+i CONVERT REAL =: r
+r =: s
+s =: t
+r CONVERT INTEGER =: j
+ENDROUTINE
+ENDMODULE

@@ -423,7 +423,7 @@ static const char *packed_move(emitter *em, const value *v, int size, char *src,
     else
     {
         src_text(em, v, src, cap);
-        snprintf(mn, mcap, "%s move", ty(size));
+        snprintf(mn, mcap, "%s move", tyr(size, v->real));
     }
     return mn;
 }

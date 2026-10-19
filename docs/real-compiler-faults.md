@@ -213,6 +213,12 @@ Sections:
 - **Probes:** `tests/oracle/pre/ASM53`. **Recorded:** `BUGS.md` A1; `docs/measurements/inline-asm500-2026-10-19.md`.
 - **Ours:** refuses a number as the operand of `=:` by name.
 
+### 1.30 `n CONVERT REAL` of a constant from 128 up is a negative number (ND-500)
+- **Real:** the constant is converted by the program, not by the compiler, and it is written in the smallest unsigned size: 0 as a word, 1 to 255 as a byte, 256 to 65535 as a halfword, more as a word (`BY FCONV 200B,F1`; `RL11`). The instruction reads the byte or the halfword with a sign, so `128 CONVERT REAL` is -128.0, `200 CONVERT REAL` -56.0, `255 CONVERT REAL` -1.0, `32768 CONVERT REAL` -32768.0 and `65535 CONVERT REAL` -1.0 (the program of `RL13` prints them under nd500x). 0 to 127, 256 to 32767 and 65536 and up are right. `-200 CONVERT REAL` is the negation of that, 56.0.
+- **Why wrong:** the manual converts the number; a constant that fits in a byte or a halfword when written without sign is read with a sign.
+- **Probes:** `tests/oracle/real/RL11` (the code), `RL13` (the printed values; `RL13` has no `.out` in `e2e_nd500`, the output is wrong). **Recorded:** `BUGS.md` B3.
+- **Ours:** copies it (`eval_real_convert` in `src/be-nd500/regs.inc`); the object is the real one.
+
 ---
 
 ## 2. Strange but harmless
