@@ -2546,7 +2546,9 @@ static ir_expr *name_place(lowerer *lw, const fe_node *n)
         return NULL;
     }
     f = find_fsym(lw, y);
-    if (is_real && f && ((f->kind != F_SLOT && f->kind != F_REF) || f->dims.ndims))
+    if (is_real && f &&
+        ((f->kind != F_SLOT && (f->kind != F_REF || lw->res->opt.data_layout == 100)) ||
+         f->dims.ndims))
     {
         return NULL; /* a REAL that is no slot of the frame, and no address of a STANDARD routine (RS30) */
     }
