@@ -124,7 +124,6 @@ Exit gate: `e2e_nd100` green with every measured construct built.
 | E15 | Two-bank code | probe matching |
 | E16 | Chat on the ND-100 with two clients (needs a second terminal on nd100x) | session run, logged |
 | E17 | A20, A21 packing - **blocked on Q3, Q4**; D5, D6 assembler - **blocked on Q7** | - |
-| E18 | D20 rest of the measured shapes: `**` of an element whose index is worked out (`XXA3`), a FOR with a 32-bit variable and a worked-out limit (`XF20`), a BYTES in a routine stored whole (`XB04`), `INVALID PARAMETER LIST` for `NOT` of an INTEGER4 argument (`XX6`), `++` as an expression | each the real object or message |
 
 ### Phase F - ndlink (in progress)
 

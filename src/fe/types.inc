@@ -77,6 +77,19 @@ static ty_class class_of(const fe_type *t)
     }
 }
 
+/* Is `n` a list that a "," made behind NOT, AND, OR or XOR (parse_expr, probes XN03-XN44), or
+ * a NOT of one? The real compiler takes such a list as ONE value that fits no parameter and no
+ * operator: "r2(NOT i, j)" has one parameter, "i + NOT j, k" is ILLEGAL DATA TYPE "+". */
+static int swallowed_list(const fe_node *n)
+{
+    while (n && n->kind == N_CALL && n->sym && n->sym->std && n->nkids == 1 && n->kids[0] &&
+           strcmp(n->sym->key, "NOT") == 0)
+    {
+        n = n->kids[0];
+    }
+    return n && n->kind == N_LIST && n->ivalue == 1;
+}
+
 /* Are two types the same type, as far as the real compiler was seen to tell them apart?
  * A type that is not known is the same as anything: nothing is reported about it. Two
  * integers are the same when they take the same number of bytes (probe DCL41: an INTEGER
@@ -268,6 +281,10 @@ static int value_fits(const target_layout *L, const fe_node *v, const fe_type *t
     {
         return tc == C_INT; /* "NIL =: i": probe TYP02 */
     }
+    if (swallowed_list(v))
+    {
+        return 1; /* "r1(NOT i, j)": ILLEGAL DATA TYPE "R1" (probe XN35) */
+    }
     if (v->kind == N_LIST && !(v->type && v->type->kind == TY_SET))
     {
         return tc == C_INT; /* "pi(1,2)": probe TYP08 */
@@ -419,9 +436,9 @@ static fe_type *check_binary(parser *p, fe_node *bin, const planc_token *op)
     }
     /* the "value" of a routine without an out-value is no operand: "2 + 3 twice show" is
      * 2 + (3 twice show), and show has no value (tutorial T1013) */
-    if (lc == C_VOID || rc == C_VOID)
+    if (lc == C_VOID || rc == C_VOID || swallowed_list(l) || swallowed_list(r))
     {
-        bad = 1;
+        bad = 1; /* "i + NOT j, k": ILLEGAL DATA TYPE "+" (probes XN06, XN15) */
     }
     if (bad)
     {
@@ -477,6 +494,12 @@ static void check_std(parser *p, fe_node *call, const planc_token *op)
 
     if (!a || p->failed)
     {
+        return;
+    }
+    if (strcmp(k, "NOT") != 0 && (swallowed_list(a) || swallowed_list(b)))
+    {
+        /* "i AND j, 3" is i AND (j, 3): ILLEGAL DATA TYPE "AND" (probes XN30-XN32, XN43) */
+        error_named(p, op, PLANC_D_ILLEGAL_DATA_TYPE);
         return;
     }
     ac = class_of(a->type);

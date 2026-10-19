@@ -342,6 +342,20 @@ static const char *const must[] = {
     "IO23", "IO26", "IO28", "IO29", "IO30", "IO31", "IO37", "IO41", "IO42", "IO43", "IO44", "IO45",
     "IO46", "IO47", "IO48", "IO51", "IO52", "IU01", "IU02", "IU03", "IU04", "IU05", "IU06", "IU07",
     "IU08", "IY01", "IY02", "IY03", "IY04", "IY05", "IY06", "IY07", "JB03", "JB05", "JB07",
+    /* NOT as a parameter: the one that is not followed by a comma (XN01, XN02, XN13, XN14, XN16,
+     * XN20 with brackets), and the other words of the same row (XN08, XN09, XN39, XN41) */
+    "XN01", "XN02", "XN08", "XN09", "XN13", "XN14", "XN16", "XN20", "XN39", "XN41",
+    /* E18 (docs/measurements/d20-rest-nd100-2026-10-19.md): ** of an array element whose index
+     * is worked out (XXA3, XQ01 to XQ26), a FOR with a 32-bit variable and a limit that is
+     * worked out or an element, or REVERSE down to a 16-bit data-element (XF20, XG01 to XG14),
+     * a value stored into a BYTES declared in a routine or in the main program, and OUTPUT of
+     * one (XB04, XB40 to XB56), and ++ and -- as a statement and as a value (XI01 to XI22) */
+    "XXA3", "XF20", "XB04", "XQ01", "XQ02", "XQ03", "XQ04", "XQ05", "XQ06", "XQ07", "XQ08", "XQ09",
+    "XQ10", "XQ11", "XQ12", "XQ13", "XQ14", "XQ15", "XQ16", "XQ17", "XQ18", "XQ19", "XQ20", "XQ21",
+    "XQ22", "XQ23", "XQ24", "XQ25", "XQ26", "XG01", "XG02", "XG03", "XG04", "XG05", "XG06", "XG07",
+    "XG08", "XG09", "XG10", "XG11", "XG12", "XG13", "XG14", "XB40", "XB41", "XB42", "XB43", "XB44",
+    "XB45", "XB46", "XB47", "XB48", "XB49", "XB50", "XB51", "XB52", "XB53", "XB54", "XB55", "XB56",
+    "XI01", "XI02", "XI03", "XI04", "XI05", "XI06", "XI08", "XI15", "XI16", "XI21", "XI22",
     // clang-format on
     /* the room cache test: its source imports the cache of CHAT, so the real BRF-LINKER
      * loads it with CHAT, CHATARR and CHATLIB and the same libraries (no build file of
@@ -586,7 +600,7 @@ static const char *open_cause(const char *name)
     return "D1";
 }
 /* room for this many probes in the tables of main() */
-#define MAX_PROBES 512
+#define MAX_PROBES 768
 
 /* A list of program arguments: the strings one behind the other, each ended by its zero.
  * Room for the objects of a run with E2E100_LOAD_ALL (see `list` in main): the list of

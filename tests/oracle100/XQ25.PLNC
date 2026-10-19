@@ -1,0 +1,22 @@
+MODULE xq25
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, j, k
+INTEGER RANGE (0:65535) : u
+INTEGER4 : a4, b4, c4
+INTEGER ARRAY : ia(0:9), ib(0:9)
+INTEGER4 ARRAY : la(0:9)
+BYTES : bs(0:9)
+PROGRAM : main
+INISTACK stack
+3 =: ia(3)
+2 =: ia(2)
+4 =: ia(4)
+2 =: i
+3 =: j
+1 =: ib(2)
+3 =: la(3)
+3 =: bs(3)
+ia(i + j - 3) ** ia(i + 1) =: k
+OUTPUT(1,'I7',k)
+ENDROUTINE
+ENDMODULE

@@ -296,6 +296,8 @@ static void pow_call(emitter *em, const ir_expr *e, int wide)
     int outer_at = em->block_at;
     int bump = 0;
     int zero;
+    part100 base_part;
+    int base_described = 0;
 
     if (has_store(b) || (wide ? long_has_store(e->a) : has_store(e->a)))
     {
@@ -324,15 +326,36 @@ static void pow_call(emitter *em, const ir_expr *e, int wide)
         long_gen(em, e->a, &a);
         long_hold(em, &a);
     }
-    else if (e->a->kind == IRX_ELEM &&
-             (index_16(e->a->b) == NULL ||
-              !(is_const(index_16(e->a->b), &v) || is_place(em, index_16(e->a->b)))))
+    else if (pair_kind_of(em, e->a) == PK_ELEM)
     {
-        /* "ia(i + 1) ** 2" describes the index into X first and keeps it over the store of
-         * the exponent (STX ,B t ... LDX ,B t; XXA3): the pair functions of
-         * emit100_pair.inc are not used here */
-        refuse(em, "** of an array element whose index is worked out (not built)");
-        return;
+        /*
+         * THE BASE IS AN ARRAY ELEMENT (word, or BYTES under the widening). RULE: it is
+         * described first, as the operand of a pair is (emit100_pair.inc step 1): an index
+         * "data-element +- constant" goes into X (it waits there), any other worked-out
+         * index into A (it waits there); the exponent follows, and the hook saves what waits
+         * in the first line that changes that register (STX ,B t / STA ,B t). The element
+         * is loaded last, from X, loaded again from its word. An index that is a constant,
+         * a data-element or an element is described by nothing: the exponent comes first
+         * and the whole element after it (the old order of this function).
+         * WHY (PLANC-100 F; tests/oracle100 XXA3, XQ01 to XQ22):
+         *   ia(i + 1) ** j      LDX I i ; AAX 1 ; LDA I j ; STX ,B t ; LDX ,B -176 ; STA ,X 6 ;
+         *                       LDX ,B t ; LDA ,X I ia ; JPL I (5IXI                (XQ01)
+         *   ia(i + 1) ** ia(i)  LDX I i ; AAX 1 ; STX ,B t ; LDX I i ; LDA ,X I ia ; LDX ,B -176
+         *                       ; STA ,X 6 ; LDX ,B t ; LDA ,X I ia ...             (XQ12)
+         *   ia(i + j) ** 2      LDA I i ; ADD I j ; STA ,B t ; SAA 2 ; LDX ,B -176 ; STA ,X 6 ;
+         *                       LDX ,B t ; LDA ,X I ia ...                          (XQ05)
+         *   bs(i + 1) ** 2      ... SAA 2 ; STX ,B t ; LDX ,B -176 ; STA ,X 6 ; LDX ,B t ;
+         *                       LDT * ; LBYT ...                                    (XQ10)
+         *   bs(i) ** 2          SAA 2 ; LDX ,B -176 ; STA ,X 6 ; LDX I i ; LDT * ; LBYT (XQ17)
+         * LIMIT: an array of the module or an array parameter with a 16-bit index; the
+         * 32-bit base is the other branch.
+         */
+        pair_describe(em, &base_part, e->a);
+        if (em->why)
+        {
+            return;
+        }
+        base_described = base_part.where != PW_NONE;
     }
     else if (!is_simple(em, e->a) && !is_elem_operand(em, e->a))
     {
@@ -363,6 +386,21 @@ static void pow_call(emitter *em, const ir_expr *e, int wide)
     {
         insn(em, "lda ,b %d", ta);
         temp_put(em);
+    }
+    else if (base_described)
+    {
+        /* the index from wherever the description left it, then the element */
+        pair_index_x(em, &base_part);
+        if (base_part.el.bytes)
+        {
+            bytes_base(em, &base_part.el);
+            insn(em, "lbyt");
+        }
+        else
+        {
+            elem_op(em, "lda", &base_part.el);
+        }
+        pair_index_done(em, &base_part);
     }
     else
     {

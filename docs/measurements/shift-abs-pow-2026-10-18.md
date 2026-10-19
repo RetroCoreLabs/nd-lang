@@ -115,9 +115,8 @@ built the way `5IMU` has it).
 
 ## 5. NOT built, refused by name
 
-- `**` of an array element whose index is worked out: PLANC-100 F describes the index into X first, keeps
-  it over the store of the exponent (`STX ,B t ... LDX ,B t`, XXA3). Ours refuses ("** of an array element
-  whose index is worked out"); the probe is on no list.
+- `**` of an array element whose index is worked out: built 2026-10-19, see `d20-rest-nd100-2026-10-19.md`
+  section 1 (XXA3, XQ01 to XQ26).
 - `SHIFT` of a BYTES element, a record component or an element whose index is worked out by a count that
   is worked out: not measured.
 - a store inside an operand of one of the four operators; an exponent beyond 16 bits as a constant; an
@@ -135,6 +134,6 @@ Four rules the new code needed, each with its probe (a rule block in the code):
 
 ## 7. The three that differ
 
-- XX6, XX61: the real compiler says `INVALID PARAMETER LIST "R4"` for `r4(NOT a4, ...)` and writes code for
-  the rest; ours has no such message and writes the call. On no list (`BUGS.md` D20).
-- XXA3: refused (section 5).
+- XX6, XX61: closed 2026-10-19 (`d20-rest-nd100-2026-10-19.md` section 4): both compilers read the comma
+  after NOT as part of its operand; the message probes are in `tests/oracle100-fe`.
+- XXA3: closed 2026-10-19 (section 1 there).

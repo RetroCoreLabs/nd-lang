@@ -2730,15 +2730,25 @@ lists of address words stand and are on `must_object`.
 **Still refused, each with its own message, because PLANC-100 F was not measured for it:**
 - **NOT, SHIFT, ABS and `**` (16 and 32 bits) are built since 2026-10-18**
   (`emit100_shift.inc`; 184 probes `XA` to `XZ`, 181 the real object word for word;
-  `docs/measurements/shift-abs-pow-2026-10-18.md`). What is left of them: `**` of an
-  array element whose index is worked out (probe XXA3: the index goes into X first and
-  waits there; refused), SHIFT of a BYTES element or a record component by a count that is
-  worked out (not measured), and the message `INVALID PARAMETER LIST "R4"` that the real
-  compiler gives for `r4(NOT a4, i)` - NOT of an INTEGER4 as an argument (probes XX6,
-  XX61, on no list; ours writes the call and says nothing: front end, not measured for
-  other types). `++` and `--` of a 32-bit data-element as a statement are built (XF25 to XF29);
-  as an expression they are still refused.
-- `++` and `--` as an expression of 32 bits. **AND, OR and XOR on 32-bit
+  `docs/measurements/shift-abs-pow-2026-10-18.md`). **Closed 2026-10-19**
+  (`docs/measurements/d20-rest-nd100-2026-10-19.md`): `**` of an element whose index is
+  worked out (XXA3, XQ01 to XQ26, all the real object), and the message `INVALID PARAMETER
+  LIST "R4"` for `r4(NOT a4, i)` (XX6, XX61, XN03 to XN44: a front-end rule of both
+  compilers, the comma goes on the operand of NOT, AND, OR and XOR; 26 probes in
+  `tests/oracle100-fe/MANIFEST`). What is left of them: SHIFT of a BYTES element or a
+  record component by a count that is worked out (not measured). Two probes of that
+  series differ and are on no list: XN36 (`ia(NOT 1, 1)`: the real compiler gives no
+  message, ours MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION) and XN21 (`r2(ABS a4 + 0,
+  j)`: a 32-bit value for an INTEGER parameter, the real compiler takes it, ours refuses
+  with "a parameter that is not one word"). `++` and `--` of a place
+  as a statement and as a value: see the next bullet.
+- **`++` and `--` (2026-10-19, XI01 to XI23):** as a statement and as the value of a store,
+  of a one-word or 32-bit data-element or word of the frame, built (the real object);
+  `++ a4 + 1 =: c4`, `b4 + ++ a4 =: c4` and `OUTPUT` of a 32-bit `++` too. Refused by name:
+  `++` of an element or a component (the real compiler works out the ADDRESS first:
+  `real-compiler-faults.md` 2.27; XI12, XI17 to XI20), `++` inside an index (XI10), two in
+  one expression (XI13), in a relation (XI07), in `+` with a 16-bit left side (XI09, XI23),
+  of an element of a 32-bit array as a value (XI11). **AND, OR and XOR on 32-bit
   values are built since round nine** (`long_bitop` in `emit100_long.inc`; probes LW1 and
   LW2 are the real object and program file; `IF (termType AND bitVdu) = 0` and
   `termType AND 255 =: termKind` of KEYPROB and CHATUI): the left side into L,T, the right
@@ -2754,9 +2764,11 @@ lists of address words stand and are on `must_object`.
   `lower_for_range` in `src/fe/lower.c`): a constant or a 32-bit data-element as limit,
   REVERSE, a local, the start value widened; a plain 16-bit data-element as limit counting
   up (add in place, then compare); a 16-bit variable with a 32-bit data-element as limit.
-  **Still refused** (the front end, by name): a limit that is worked out into a word, an
-  element or a component (`FOR k4 IN 1:i + 1`, XF20: the real object is in
-  `tests/oracle100/XF20`, on no list) and REVERSE down to a 16-bit data-element.
+  **Closed 2026-10-19** (XF20, XG01 to XG14, all the real object): a 16-bit limit that is
+  worked out or an element goes into a word of 16 bits and is widened at every compare, a
+  32-bit limit that is worked out into a pair, REVERSE down to a plain or worked-out
+  16-bit limit. **Still refused** (the front end, by name): a limit that is a record
+  component, a call, or another kind of value (not measured).
 - **A WRITE parameter that is an array element or a record component is built since
   2026-10-18** (`emit100_back.inc`; XW01 to XW18 and LS, all the real object), also of 32
   bits: constant index, data-element index, "data-element + constant", a doubled index of
@@ -3090,9 +3102,10 @@ FI4 on the `must` list). PLANC-100 F writes a loop in line over the indexes.
 the real object): a lowest index other than 0 (the counter starts with `SAA lo`), a
 highest index above 127 (`LDT *`), a constant outside -128 to 127 (`LDA *`; 0 is written
 after the base), a 32-bit value (its low word first; a worked-out one first into a pair of
-its own). **Refused:** a BYTES parameter (the real compiler says `ILLEGAL DATA TYPE "S"`,
-XB03: ours refuses by name in the front end) and a BYTES declared in a routine (D13,
-XB04), a constant beyond 16 bits. **Not understood:** the loop takes two
+its own). **Built 2026-10-19** (XB04, XB40 to XB56, the real object): a BYTES declared in a
+routine or in the main program, also OUTPUT of one as a text (`LDT ,B word` in place of
+`LDT *`). **Refused:** a BYTES parameter (the real compiler says `ILLEGAL DATA TYPE "S"`,
+XB03: ours refuses by name in the front end), a constant beyond 16 bits. **Not understood:** the loop takes two
 words while it lasts, the counter and one behind it that no instruction names (the count
 word is 2 for a program whose only such statement is `72 =: one`, probe FI2); ours takes
 and gives back the same two so that the count word is the real one.

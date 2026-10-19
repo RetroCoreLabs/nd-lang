@@ -5433,6 +5433,7 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
     ir_expr *hi;
     ir_expr *start;
     ir_expr *limit;
+    int limit_word = 0; /* ND-100, a 32-bit control variable: the 16-bit limit goes into a word */
     int top = new_label(lw);
     int after = new_label(lw);
     int32_t lo_c;
@@ -5607,20 +5608,32 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
         const fe_node *ln = reverse ? lo_n : hi_n;
         int plain = (l->kind == IRX_VAR || l->kind == IRX_LOCAL) && l->shape == 0 &&
                     (!ln || for_limit_is_plain_variable(ln));
+        int word_limit = l->kind == IRX_ELEM || l->kind == IRX_ADD || l->kind == IRX_SUB ||
+                         l->kind == IRX_MUL;
         if (l->kind == IRX_CONST || (plain && l->size == 4))
         {
             mode = FOR_LOOPI;
         }
-        else if (plain && l->size == 2 && !reverse)
+        else if (plain && l->size == 2)
         {
             mode = FOR_OTHER_SIZE;
+        }
+        else if (word_limit && l->size == 2)
+        {
+            /* a 16-bit limit that is worked out or is an element (XG01 to XG04, XG11, XG12,
+             * XG14, XF20): worked out into a word of 16 bits, widened at every compare */
+            mode = FOR_OTHER_SIZE;
+            limit_word = 1;
+        }
+        else if (word_limit && l->size == 4)
+        {
+            mode = FOR_LOOPI; /* a 32-bit limit that is worked out: its own pair of words (XG05) */
         }
         else
         {
             refuse(lw, n->kids[0],
-                   "a FOR with a 32-bit control variable and a limit that is worked out, an "
-                   "element or a component, or counts down to a 16-bit data-element (not "
-                   "measured on PLANC-100 F)");
+                   "a FOR with a 32-bit control variable and a limit that is a component, a "
+                   "call or another kind of value (not measured on PLANC-100 F)");
             return;
         }
     }
@@ -5659,7 +5672,11 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var, c
          * ND-500 back end wrote W MOVE element,B.64B:S and compared with the word. */
         ir_stmt **from = lw->tail;
         ir_expr *lim = reverse ? lo : hi;
-        if (mode == FOR_OTHER_SIZE)
+        if (mode == FOR_OTHER_SIZE && limit_word)
+        {
+            limit = once_copy(lw, lim, lim->size, n); /* ND-100: the 16-bit word of XF20 */
+        }
+        else if (mode == FOR_OTHER_SIZE)
         {
             limit = lim; /* read and converted at every compare */
         }
