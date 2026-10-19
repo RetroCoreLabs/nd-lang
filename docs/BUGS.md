@@ -3841,3 +3841,13 @@ Plan item J3 (move the chat measurement scripts into `tools/`) was stopped. Of t
 (`chat-*.sh`, `chat-*.py`, `chat-tn.py`) live in the scratch folder `~/npc-chat/scripts` of an earlier
 session, with `sin/*.sh`; at least `chat-setup.sh` holds drive paths of that machine. They
 stay outside until the owner says which are kept.
+
+## S1 - The front end ends the process on out of memory (opened 2026-10-19)
+
+`src/fe/support.c`, `must()` calls `abort()` when an allocation fails. Library code must return an
+error (house rule 7.4). It has 16 call sites, all in `support.c`: the source buffer
+(`planc_source_from_buffer`), the arena block, the growth of tokens, diagnostics, `diag_file`,
+`diag_lex`, files and kept, the diagnostic sort key and the `planc_result` calloc. The arena and the
+appenders are called from the lexer and the parser, so a clean fix needs an arena that returns NULL,
+a sticky out-of-memory flag in `planc_result` and checks in the lexer and parser loops. Not done; no
+partial version was made. The back ends no longer call `exit` or `abort`.
