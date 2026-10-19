@@ -1,0 +1,22 @@
+MODULE rf0b
+INTEGER ARRAY : stack(0:300)
+REAL : r, s, t, u
+INTEGER : n, m
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'F8.2',r)
+OUTPUT(1,'F8.2',s)
+OUTPUT(2,'E12.4',r + s)
+n CONVERT REAL =: r
+OUTPUT(n,'F8.2',r)
+OUTPUT(1,'F8.2',r)
+r CONVERT INTEGER =: m
+OUTPUT(1,'I4',m)
+OUTPUT(1,'F8.2',(r + s) * t)
+OUTPUT(1,'F8.2',r)
+r + s =: t
+OUTPUT(1,'F8.2',t)
+t =: u
+OUTPUT(1,'F8.2',u)
+ENDROUTINE
+ENDMODULE

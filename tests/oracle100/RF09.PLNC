@@ -1,0 +1,19 @@
+MODULE rf09
+INTEGER ARRAY : stack(0:300)
+REAL : r, s, t, u, v
+INTEGER : m
+BOOLEAN : f
+PROGRAM : main
+INISTACK stack
+(r + s) - (t * u) =: v
+(r * s) - (t + u) =: v
+r < s * t =: f
+r * s < t =: f
+IF r + s < t THEN 0 =: m ENDIF
+IF r < s * t THEN 0 =: m ENDIF
+IF r * s >= t * u THEN 0 =: m ENDIF
+r + s * t - u / v =: r
+(r + s) * (t + u) * (r - s) =: v
+((r + s) * t - u) / (v - r) =: v
+ENDROUTINE
+ENDMODULE

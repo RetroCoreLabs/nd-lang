@@ -1607,6 +1607,7 @@ static int set_routine(emitter *em, const ir_routine *rt)
     em->case_skip = NULL;
     em->lpend = NULL; /* emit100_long.inc */
     em->d_var = em->d_before = NULL;
+    em->f_var = em->f_before = NULL;
     em->x_frees = 0;
     em->block_at = 0;
     em->self_label = -1;

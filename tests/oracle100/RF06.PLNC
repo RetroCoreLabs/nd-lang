@@ -1,0 +1,20 @@
+MODULE rf06
+INTEGER ARRAY : stack(0:300)
+REAL : r, s, t, u, v
+PROGRAM : main
+INISTACK stack
+r + s * t =: u
+(r + s) * (s - t) =: u
+r - s * t =: u
+r / (s + t) =: u
+r * s + t * u =: v
+-(r + s) =: u
+ABS (r - s) =: u
+r + (s + (t + (u + v))) =: u
+r * (s - (t / (u + v))) =: u
+(r + s) / (t - u) =: v
+r + s + t =: u
+r - s - t =: u
+r =: s =: t
+ENDROUTINE
+ENDMODULE

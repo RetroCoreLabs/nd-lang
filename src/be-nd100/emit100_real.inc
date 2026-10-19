@@ -1,0 +1,337 @@
+/*
+ * emit100_real.inc - the REAL of PLANC-100 F (three words, the registers T, A and D).
+ * Part of emit100.c (included there). BUGS.md B4; docs/measurements/real-nd100-2026-10-19.md.
+ *
+ * EVERY SEQUENCE BELOW WAS READ FROM CODE THE REAL PLANC-100 F WROTE: tests/oracle100 RF01
+ * to RF08 (and the later RF probes of the same file), the linker's LIST-BRF-CODE of their
+ * objects ("RF06 514" is the line with address 514 of RF06.CODE).
+ *
+ * THE MACHINE. A REAL is three words. LDF loads T,A,D from three words, STF stores them;
+ * FAD FSB FMU FDV take the number in T,A,D and the operand from three words, and leave the
+ * result in T,A,D. All of them are one word, addressed like LDA (through a word of the list
+ * "I", or from the stack element ",B"). The work is in memory-to-register form: there is no
+ * register-to-register form, so a value that waits goes into three words of the stack element
+ * (STF ,B d) and comes back as the operand (FAD ,B d).
+ *
+ * THE RULES (each is a measured line):
+ *   - a REAL data-element is LDF I x, unless T,A,D is known to hold it (f_var; RF03 520: the
+ *     `r + s =: t` behind `... =: s` is FAD r, and RF03 546: `r =: s` behind `... =: r` is
+ *     only STF s)
+ *   - a + b, a * b: b a data-element: the value a, then FAD b. a a data-element and b
+ *     worked out: b, then FAD a (the operands change places; RF06 514-517). Both worked out:
+ *     a, STF ,B t, b, FAD ,B t (RF06 535-551). Both data-elements and T,A,D holds b: FAD a
+ *     (RF03 517)
+ *   - a - b, a / b: b a data-element: a, then FSB b. b worked out and a a data-element: for
+ *     - the unary minus of b and FAD a (RF06 523, 574-576), for / b, STF ,B t, LDF a, FDV
+ *     ,B t (RF06 537-541). Both worked out, for /: a, STF ,B t1, b, STF ,B t2, LDF ,B t1,
+ *     FDV ,B t2 (RF06 603-611)
+ *   - the unary minus is SKP DT EQL ; BSET BCM 170 DT (the sign bit of T is turned unless
+ *     the number is zero; RF03 540-541); ABS is BSET ZRO 170 DT (RF03 544)
+ *   - a relation is the difference, then one skip: DT LST, GRE ST, LST ST, DT GRE, DT EQL,
+ *     DT UEQ for < <= > >= = >< (RF04)
+ *   - n CONVERT REAL is the integer in A and NLZ 20; r CONVERT INTEGER is DNZ -20 (RF02,
+ *     RF07); the result goes into A
+ *   - OUTPUT of a REAL: the head of every OUTPUT, the value in T,A,D, JPL 5RCVD (it turns the
+ *     number into four words and leaves their address in X), the four words copied into the
+ *     stack element, and JPL 5UTRE with the address of the copy at X+12B (RF08)
+ *
+ * NOT BUILT, each refused with its own message (BUGS.md B4): REAL literals and start values,
+ * parameters, locals and elements, record components, INPUT, **, ++ and --, REAL8, a call or
+ * a store inside a REAL expression, CONVERT from or to anything but a 16-bit INTEGER, and the
+ * operand shapes no probe has measured (named where they are refused).
+ */
+
+/* A REAL data-element of the module, the whole of it. */
+static int real_is_place(const ir_expr *e)
+{
+    return e != NULL && e->real && e->size == 6 && e->kind == IRX_VAR && e->var != NULL &&
+           e->value == 0 && !e->var->is_record;
+}
+
+/* 1 if a REAL expression holds a call or a store (not built). */
+static int real_has_store(const ir_expr *e)
+{
+    if (e == NULL)
+    {
+        return 0;
+    }
+    switch (e->kind)
+    {
+    case IRX_VAR:
+        return !real_is_place(e);
+    case IRX_ADD:
+    case IRX_SUB:
+    case IRX_MUL:
+    case IRX_DIV:
+        return real_has_store(e->a) || real_has_store(e->b);
+    case IRX_NEG:
+    case IRX_ABS:
+        return real_has_store(e->a);
+    case IRX_ITOR:
+        return has_store(e->a);
+    default:
+        return 1;
+    }
+}
+
+/* The conversions between a 16-bit INTEGER and a REAL, for has_store(): they store nothing
+ * when their operand does not. */
+static int real_conv_has_store(const ir_expr *e)
+{
+    if (e->kind == IRX_ITOR)
+    {
+        return has_store(e->a);
+    }
+    return real_has_store(e->a);
+}
+
+/* What T,A,D is known to hold after a line (the register memory of emit100_regs.inc, for the
+ * three words): the data-element behind LDF I and STF I, nothing behind anything else. */
+static void real_regs_ref(emitter *em, const char *op, int content_index)
+{
+    if (strcmp(op, "ldf i") == 0 || strcmp(op, "stf i") == 0)
+    {
+        em->f_var = content_var(em, content_index);
+    }
+}
+
+/* op with a REAL data-element: LDF I x, FAD I x, ... */
+static void real_op(emitter *em, const char *op, const ir_expr *x)
+{
+    char opi[36];
+    check_fit(em, snprintf(opi, sizeof opi, "%s i", op), sizeof opi);
+    ref(em, opi, address_of(em, x->var));
+}
+
+static void real_eval(emitter *em, const ir_expr *e);
+
+/* The value of `x` in T,A,D, kept for later in three words of the stack element. Returns
+ * the displacement. */
+static int real_wait(emitter *em, const ir_expr *x)
+{
+    int d;
+    real_eval(em, x);
+    d = slot_get(em, 3);
+    insn(em, "stf ,b %d", d);
+    return d;
+}
+
+/* a op b for + and *: the instruction `op` is "fad" or "fmu". */
+static void real_commutative(emitter *em, const char *op, const ir_expr *a, const ir_expr *b)
+{
+    if (real_is_place(b))
+    {
+        if (real_is_place(a) && em->f_var == b->var && em->f_var != a->var)
+        {
+            real_op(em, op, a); /* RF03 517: T,A,D holds b, the operands change places */
+            return;
+        }
+        real_eval(em, a);
+        real_op(em, op, b);
+        return;
+    }
+    if (real_is_place(a))
+    {
+        real_eval(em, b); /* RF06 514-517: s * t, then FAD r */
+        real_op(em, op, a);
+        return;
+    }
+    {
+        int d = real_wait(em, a); /* RF06 535-551 */
+        real_eval(em, b);
+        insn(em, "%s ,b %d", op, d);
+        slot_free(em, d);
+    }
+}
+
+/* a - b and a / b; a relation is the difference (RF09 553-562, 572-583). */
+static void real_ordered(emitter *em, ir_expr_kind kind, const ir_expr *a, const ir_expr *b)
+{
+    const char *op = kind == IRX_SUB ? "fsb" : "fdv";
+    if (real_is_place(b))
+    {
+        real_eval(em, a);
+        real_op(em, op, b);
+        return;
+    }
+    if (kind == IRX_SUB)
+    {
+        if (real_is_place(a))
+        {
+            real_eval(em, b); /* RF06 520-523: -(s * t), then FAD r */
+            insn(em, "skp dt eql");
+            insn(em, "bset bcm 120 dt");
+            real_op(em, "fad", a);
+            return;
+        }
+        {
+            int d = real_wait(em, a); /* RF09 516-525: a, STF ,B t, -b, FAD ,B t */
+            real_eval(em, b);
+            insn(em, "skp dt eql");
+            insn(em, "bset bcm 120 dt");
+            insn(em, "fad ,b %d", d);
+            slot_free(em, d);
+        }
+        return;
+    }
+    if (real_is_place(a))
+    {
+        int d = real_wait(em, b); /* RF06 535-541 */
+        real_eval(em, a);
+        insn(em, "fdv ,b %d", d);
+        slot_free(em, d);
+        return;
+    }
+    {
+        int d1 = real_wait(em, a); /* RF06 603-611 */
+        int d2 = real_wait(em, b);
+        insn(em, "ldf ,b %d", d1);
+        insn(em, "fdv ,b %d", d2);
+        slot_free(em, d2);
+        slot_free(em, d1);
+    }
+}
+
+/* The value of a REAL expression into T,A,D. */
+static void real_eval(emitter *em, const ir_expr *e)
+{
+    if (em->why)
+    {
+        return;
+    }
+    if (real_has_store(e))
+    {
+        refuse(em, "a call or a store inside a REAL expression");
+        return;
+    }
+    switch (e->kind)
+    {
+    case IRX_VAR:
+        if (em->f_var != e->var)
+        {
+            real_op(em, "ldf", e);
+        }
+        break;
+    case IRX_ADD:
+        real_commutative(em, "fad", e->a, e->b);
+        break;
+    case IRX_MUL:
+        real_commutative(em, "fmu", e->a, e->b);
+        break;
+    case IRX_SUB:
+    case IRX_DIV:
+        real_ordered(em, e->kind, e->a, e->b);
+        break;
+    case IRX_NEG:
+        real_eval(em, e->a);
+        insn(em, "skp dt eql"); /* RF03 540-541: the sign of a zero stays */
+        insn(em, "bset bcm 120 dt");
+        break;
+    case IRX_ABS:
+        real_eval(em, e->a);
+        insn(em, "bset zro 120 dt"); /* RF03 544 */
+        break;
+    case IRX_ITOR:
+        eval(em, e->a);
+        insn(em, "nlz 16"); /* NLZ 20 octal (RF02 507) */
+        break;
+    default:
+        refuse(em, "this kind of REAL value");
+    }
+}
+
+/* A REAL stored into a data-element, used as a statement or as a value (the value stays in
+ * T,A,D). */
+static void real_store(emitter *em, const ir_expr *st)
+{
+    if (!real_is_place(st->b))
+    {
+        refuse(em, "a store into this kind of REAL place");
+        return;
+    }
+    if (real_is_place(st->a) && st->a->var == st->b->var)
+    {
+        refuse(em, "a REAL stored into itself (not measured)");
+        return;
+    }
+    if (st->a->kind == IRX_STORE)
+    {
+        real_store(em, st->a); /* a =: b =: c: the value stays in T,A,D (RF06 622-624) */
+    }
+    else
+    {
+        real_eval(em, st->a);
+    }
+    real_op(em, "stf", st->b);
+}
+
+/* A relation between two REALs: the difference, then the skip that stands over the jump.
+ * `stay` is the relation under which the jump is NOT made (cond_skip_rel's rule). */
+static void real_cond_jump(emitter *em, const ir_expr *e, int l, int when)
+{
+    ir_cmp stay = skip_relation(e, when);
+    const char *skip;
+    switch (stay)
+    {
+    case IRC_LT:
+        skip = "skp dt lst";
+        break;
+    case IRC_LE:
+        skip = "skp gre st";
+        break;
+    case IRC_GT:
+        skip = "skp lst st";
+        break;
+    case IRC_GE:
+        skip = "skp dt gre";
+        break;
+    case IRC_EQ:
+        skip = "skp dt eql";
+        break;
+    default:
+        skip = "skp dt ueq";
+        break;
+    }
+    if (real_has_store(e->a) || real_has_store(e->b))
+    {
+        refuse(em, "a call or a store inside a REAL expression");
+        return;
+    }
+    real_ordered(em, IRX_SUB, e->a, e->b);
+    insn(em, "%s", skip);
+    jump(em, l);
+}
+
+/* OUTPUT(device, format, real). */
+static void statement_output_real(emitter *em, const ir_stmt *s)
+{
+    int d;
+    output_head(em, s);
+    if (em->why)
+    {
+        return;
+    }
+    if (real_has_store(s->e2))
+    {
+        refuse(em, "OUTPUT of a REAL with a call or a store in it");
+        return;
+    }
+    real_eval(em, s->e2);
+    ref(em, "jpl i", library(em, "5RCVD"));
+    error_exit(em, s->handler);
+    /* 5RCVD leaves the address of four words in A (RF08 534-544): they are copied into the
+     * stack element and 5UTRE is given the address of the copy */
+    d = slot_get(em, 4);
+    insn(em, "copy sa dx");
+    insn(em, "ldf ,x 0");
+    insn(em, "stf ,b %d", d);
+    insn(em, "lda ,x 3");
+    insn(em, "sta ,b %d", d + 3);
+    insn(em, "copy sb da");
+    insn(em, "aaa %d", d);
+    need_x(em);
+    insn(em, "sta ,x %d", X_PARAM + 4);
+    ref(em, "jpl i", library(em, "5UTRE"));
+    error_exit(em, s->handler);
+    slot_free(em, d);
+}

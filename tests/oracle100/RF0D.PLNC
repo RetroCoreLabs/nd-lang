@@ -1,0 +1,30 @@
+MODULE rf0d
+INTEGER ARRAY : stack(0:300)
+REAL : r, s, t, u
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+22 =: n
+n CONVERT REAL =: r
+7 =: n
+n CONVERT REAL =: s
+1000 =: n
+n CONVERT REAL =: u
+(r / s * u) CONVERT INTEGER =: n
+OUTPUT(1,'I6',n)
+(r / s) * u =: t
+t CONVERT INTEGER =: n
+OUTPUT(1,'I6',n)
+OUTPUT(1,'F10.3',t)
+OUTPUT(1,'F10.3',t / u)
+1 =: n
+n CONVERT REAL =: t
+2 =: n
+n CONVERT REAL =: u
+OUTPUT(1,'F10.3',t / u)
+OUTPUT(1,'F10.3',t)
+OUTPUT(1,'F10.3',u / t)
+t / u * u + t =: s
+OUTPUT(1,'F10.3',s)
+ENDROUTINE
+ENDMODULE

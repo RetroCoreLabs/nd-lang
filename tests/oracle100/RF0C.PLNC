@@ -1,0 +1,32 @@
+MODULE rf0c
+INTEGER ARRAY : stack(0:300)
+REAL : r, s, t
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+22 =: n
+n CONVERT REAL =: r
+7 =: n
+n CONVERT REAL =: s
+OUTPUT(1,'F10.3',r + s)
+OUTPUT(1,'F10.3',r - s)
+OUTPUT(1,'F10.3',s - r)
+OUTPUT(1,'F10.3',r * s)
+OUTPUT(1,'F10.3',r / s)
+OUTPUT(1,'F10.3',s / r)
+OUTPUT(1,'F10.3',r / r)
+OUTPUT(1,'F10.3',r / s * s)
+OUTPUT(1,'E15.5',r)
+OUTPUT(1,'D18.8',r)
+r / s =: t
+t CONVERT INTEGER =: n
+OUTPUT(1,'I4',n)
+r * s =: t
+t CONVERT INTEGER =: n
+OUTPUT(1,'I4',n)
+IF r / s > s THEN 1 =: n ELSE 2 =: n ENDIF
+OUTPUT(1,'I4',n)
+IF r / s < s THEN 1 =: n ELSE 2 =: n ENDIF
+OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

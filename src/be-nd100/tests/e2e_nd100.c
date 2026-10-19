@@ -167,6 +167,12 @@ static const char *const must[] = {
     /* two register rules found in the first real program compared (the chat library
      * module, BUGS.md nd100 D21): a word of the frame loaded from T, and X kept over LDF */
     "RL07",
+    /* the REAL of PLANC-100 F (emit100_real.inc; docs/measurements/real-nd100-2026-10-19.md):
+     * declaration (RF01), CONVERT from and to an INTEGER (RF02, RF07), + - * / the minus ABS and
+     * the register memory (RF03), the six relations (RF04), OUTPUT (RF05, RF08, RF0B), nested
+     * operands and the words that wait (RF06, RF09), conversions and conditions (RF0A) */
+    "RF01", "RF02", "RF03", "RF04", "RF05", "RF06", "RF07", "RF08", "RF09", "RF0A", "RF0B",
+    "RF0C", "RF0D",
     /* 32-bit values (emit100_long.inc; docs/be-nd100/long-patterns.md): load, store,
      * constants, + - and the minus (LA, LF); relations (LB, LG); the library routines
      * 5IMU, 5IDV, 5IMOD, also with a divisor of 0 (LC, LH); between 16 and 32 bits (LD,
@@ -1096,6 +1102,12 @@ static void check_run(const char *probe, result *r)
 
 static int load_all; /* E2E100_LOAD_ALL is set: the designed probes are loaded too */
 
+/* E2E100_ONLY="A:B:C" runs only those probes (a quick check while a rule is being built); the
+ * lists of designed and object-only probes are skipped. The names are copied once. */
+static char only_text[1024];
+static const char *only_name[64];
+static size_t only_count;
+
 /*
  * AT MOST THIS MANY OBJECTS GO INTO ONE BOOT OF SINTRAN.
  * Why: the objects are put on the pack copy with ndtool before the boot, and the 257th
@@ -1161,6 +1173,11 @@ static int run_session(const arglist *list)
  * Returns NULL behind the last one. */
 static const char *loaded_probe(size_t i, int *is_open)
 {
+    if (only_count > 0)
+    {
+        *is_open = 0;
+        return i < only_count ? only_name[i] : NULL;
+    }
     size_t nmust = sizeof must / sizeof must[0];
     size_t nopen = sizeof open_d1 / sizeof open_d1[0];
     size_t nobj = load_all ? sizeof must_object / sizeof must_object[0] : 0;
@@ -1459,6 +1476,15 @@ int main(void)
         return NOT_RUN;
     }
     load_all = getenv("E2E100_LOAD_ALL") != NULL;
+    if (getenv("E2E100_ONLY") != NULL)
+    {
+        char *tok;
+        snprintf(only_text, sizeof only_text, "%s", getenv("E2E100_ONLY"));
+        for (tok = strtok(only_text, ":"); tok != NULL && only_count < 64; tok = strtok(NULL, ":"))
+        {
+            only_name[only_count++] = tok;
+        }
+    }
     while (loaded_probe(total, &is_open) != NULL)
     {
         total++;
@@ -1489,6 +1515,12 @@ int main(void)
     }
     report_loaded(total, res, &failed, &matched, &still_open);
     /* the designed probes at object level (those not loaded above) */
+    if (only_count > 0)
+    {
+        printf("e2e_nd100: %d of %" PRIu64 " probes match (E2E100_ONLY); %d failed\n", matched,
+               (uint64_t)total, failed);
+        return failed ? 1 : 0;
+    }
     if (!load_all)
     {
         report_designed_objects(as, &failed);

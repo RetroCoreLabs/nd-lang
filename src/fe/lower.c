@@ -517,10 +517,32 @@ static int real_type(const lowerer *lw, const fe_type *t)
     return t && t->kind == TY_REAL && t->bits != 64 && lw->res->opt.data_layout != 100;
 }
 
+/*
+ * THE REAL OF THE ND-100 (BUGS.md B4; docs/measurements/real-nd100-2026-10-19.md)
+ *
+ * PLANC-100 F has a REAL of three words (6 bytes, T-A-D, the instructions LDF STF FAD FSB FMU
+ * FDV). It is built on this layout only where real_type_here() is asked: a data-element of
+ * the module, + - * /, unary minus, ABS, the six relations, =: , CONVERT from and to an
+ * INTEGER of 16 bits, OUTPUT. Every other path asks real_type() and refuses a REAL on the
+ * ND-100 as before (arrays, parameters, locals, start values, literals, INPUT, ** ++ --).
+ */
+static int real_type_here(const lowerer *lw, const fe_type *t)
+{
+    (void)lw;
+    return t && t->kind == TY_REAL && t->bits != 64;
+}
+
+/* The size of a 32-bit-class REAL in the intermediate form: 6 bytes on the ND-100, 4 on the
+ * ND-500. */
+static uint8_t real_size(const lowerer *lw)
+{
+    return lw->res->opt.data_layout == 100 ? 6 : 4;
+}
+
 /* A new expression that is a 32-bit REAL value. */
 static ir_expr *new_real(lowerer *lw, ir_expr_kind kind)
 {
-    ir_expr *e = new_expr(lw, kind, 4);
+    ir_expr *e = new_expr(lw, kind, real_size(lw));
     e->real = 1;
     lw->unit->uses_real = 1;
     return e;
@@ -2252,11 +2274,11 @@ static ir_expr *name_place(lowerer *lw, const fe_node *n)
     {
         return NULL;
     }
-    if (real_type(lw, y->type))
+    if (real_type_here(lw, y->type))
     {
         /* a 32-bit REAL: only a plain data-element of the module (below) */
         memset(&s, 0, sizeof s);
-        s.size = 4;
+        s.size = real_size(lw);
         is_real = 1;
     }
     else if (!scalar_of(lw, y->type, &s))
@@ -2267,6 +2289,10 @@ static ir_expr *name_place(lowerer *lw, const fe_node *n)
     if (is_real && f && (f->kind != F_SLOT || f->dims.ndims))
     {
         return NULL; /* a REAL reached by an address (a STANDARD routine's parameter): not built */
+    }
+    if (is_real && f && lw->res->opt.data_layout == 100)
+    {
+        return NULL; /* a REAL in the frame (local, parameter) on the ND-100: not built */
     }
     if (f && f->kind == F_REF)
     {
@@ -4756,7 +4782,7 @@ static ir_expr *std_convert(lowerer *lw, const fe_node *n, const char *key)
     {
         return NULL;
     }
-    if (key[0] != 'F' && (real_type(lw, to) || a->real))
+    if (key[0] != 'F' && (real_type_here(lw, to) || a->real))
     {
         /* CONVERT between a 4-byte INTEGER and a 32-bit REAL: W FCONV and F WCONV
          * (probe GEN25 lines 23 and 24; BUGS.md B3). Other sources and targets, and a
@@ -4766,17 +4792,23 @@ static ir_expr *std_convert(lowerer *lw, const fe_node *n, const char *key)
         /* from an INTEGER of 1, 2 or 4 bytes with a sign, or from a constant that is not
          * negative (probes RL10, RL11: "-3 CONVERT REAL" is the NEGATION of "3 CONVERT
          * REAL", the parser has that already) */
-        if (real_type(lw, to) && !a->real && !a->is_bool && from && from->kind == TY_INTEGER &&
+        if (real_type_here(lw, to) && !a->real && !a->is_bool && from && from->kind == TY_INTEGER &&
             !from->has_range &&
-            (a->kind == IRX_CONST ? a->value >= 0
-                                  : (a->size == 1 || a->size == 2 || a->size == 4)))
+            (a->kind == IRX_CONST ? (a->value >= 0 &&
+                                     (lw->res->opt.data_layout != 100 || a->value <= 32767))
+                                  : (lw->res->opt.data_layout == 100
+                                         ? (a->size == 2 && from->bits == 0)
+                                         : (a->size == 1 || a->size == 2 || a->size == 4))))
         {
             ir_expr *c = new_real(lw, IRX_ITOR);
-            c->a = a;
+            /* the ND-100 takes a 16-bit INTEGER (a constant is made 16 bits wide) */
+            c->a = lw->res->opt.data_layout == 100 ? fit(lw, a, 2) : a;
             return c;
         }
         if (a->real && to && to->kind == TY_INTEGER && !to->has_range &&
-            scalar_of(lw, to, &ts4) && (ts4.size == 1 || ts4.size == 2 || ts4.size == 4))
+            scalar_of(lw, to, &ts4) &&
+            (lw->res->opt.data_layout == 100 ? (ts4.size == 2 && to->bits == 0)
+                                             : (ts4.size == 1 || ts4.size == 2 || ts4.size == 4)))
         {
             ir_expr *c = new_expr(lw, IRX_RTOI, ts4.size);
             c->a = a;
@@ -5460,6 +5492,11 @@ static ir_expr *lower_unary_value(lowerer *lw, const fe_node *n)
     {
         return NULL;
     }
+    if (e->b->real && lw->res->opt.data_layout == 100)
+    {
+        refuse(lw, n, "++ and -- on a REAL on the ND-100");
+        return NULL;
+    }
     if (e->b->real)
     {
         /* F INCR / F DECR place (probe RX02). Only as a statement: used as a value it is
@@ -5523,6 +5560,11 @@ static ir_expr *lower_binary_value(lowerer *lw, const fe_node *n)
     {
         /* REAL beside REAL (a REAL beside an INTEGER is ILLEGAL DATA TYPE before we
          * get here, probes MIX01-MIX04). ** on a REAL (F AXI) is not built. */
+        if (k == IRX_POW && a->real && lw->res->opt.data_layout == 100)
+        {
+            refuse(lw, n, "** on a REAL");
+            return NULL;
+        }
         if (k == IRX_POW && a->real && !b->real && b->size <= 4)
         {
             /* a REAL base, an INTEGER exponent: F AXI (probe RX01) */
@@ -5799,7 +5841,10 @@ static ir_stmt *lower_output(lowerer *lw, const fe_node *call, int linked)
         {
             s = io_stmt(lw, linked, IRS_OUTPUT_INT, call); /* #UTI4, also for a BYTE */
         }
-        v = fit(lw, v, 4);
+        if (!(v && v->real && lw->res->opt.data_layout == 100))
+        {
+            v = fit(lw, v, 4);
+        }
     }
     s->handler = lw->on_error; /* a library call is a call too (CP 6.7) */
     s->leave_slot = lw->leave_slot;

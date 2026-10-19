@@ -1,0 +1,8 @@
+MODULE rf01
+INTEGER ARRAY : stack(0:300)
+REAL : r, s, t
+INTEGER : n, m
+PROGRAM : main
+INISTACK stack
+ENDROUTINE
+ENDMODULE
