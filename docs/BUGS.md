@@ -112,8 +112,14 @@ bytes (`40 D0 00 00`), compiles `1.0 =: r` to a store of zero, and the programs 
 `tests/bytes/MATCH`, byte for byte):** a 32-bit REAL data-element of the module or of a
 routine (declared without a start value), `+ - * /`, unary minus, `ABS`, the six relations as
 values and in conditions, `=:` between two REALs (also in place: `r + s =: r` is F ADD2), and
-`i CONVERT REAL` / `r CONVERT INTEGER` for a 4-byte INTEGER. The registers F1 to F4 are
-entries 8 to 11 of the register memory (`src/be-nd500/regs.inc`). **Still refused by name:**
+`n CONVERT REAL` / `r CONVERT INTEGER` for INTEGER1, INTEGER2 and INTEGER4 (BY, H and W
+FCONV; F BYCONV, HCONV, WCONV) and `CONVERT REAL` of a constant that is not negative (a
+constant is converted when the program runs, as BY FCONV 3B, for 0 as W FCONV, 1 to 255 as
+BY, 256 to 65535 as H, more as W; `-3 CONVERT REAL` is the negation of `3 CONVERT REAL`,
+RL11). The registers F1 to F4 are entries 8 to 11 of the register memory
+(`src/be-nd500/regs.inc`). A safety net after each routine (`real_misplaced` in
+`src/fe/lower.c`) refuses a REAL that reaches a path made for integers. **Still refused by
+name:**
 every REAL literal (the real compiler's value is wrong in this lane, the cause above), a start
 value, REAL8, REAL parameters, in-values, out-values and arrays, records with REAL
 components, `**` on a REAL, `++`/`--`/`:=:` on a REAL, OUTPUT and INPUT of a REAL, CONVERT of

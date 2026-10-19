@@ -1,0 +1,14 @@
+MODULE rl08
+INTEGER ARRAY : stack(0:300)
+REAL : a, b, c, d, e, f, g, h, k, m
+PROGRAM : main
+INISTACK stack
+(a + b) * ((c + d) * ((e + f) * ((g + h) * (k + m)))) =: a
+-(a + b) =: c
+ABS(a - b) =: c
+-(-a) =: b
+ABS(-a) =: b
+a =: b =: c
+a + b =: c =: d
+ENDROUTINE
+ENDMODULE

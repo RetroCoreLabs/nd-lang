@@ -4419,17 +4419,22 @@ static ir_expr *std_convert(lowerer *lw, const fe_node *n, const char *key)
          * constant, were not measured. */
         const fe_type *from = n->kids[0]->type;
         scalar ts4;
-        if (real_type(lw, to) && !a->real && a->kind != IRX_CONST && a->size == 4 && !a->is_bool &&
-            from && from->kind == TY_INTEGER && !from->has_range)
+        /* from an INTEGER of 1, 2 or 4 bytes with a sign, or from a constant that is not
+         * negative (probes RL10, RL11: "-3 CONVERT REAL" is the NEGATION of "3 CONVERT
+         * REAL", the parser has that already) */
+        if (real_type(lw, to) && !a->real && !a->is_bool && from && from->kind == TY_INTEGER &&
+            !from->has_range &&
+            (a->kind == IRX_CONST ? a->value >= 0
+                                  : (a->size == 1 || a->size == 2 || a->size == 4)))
         {
             ir_expr *c = new_real(lw, IRX_ITOR);
             c->a = a;
             return c;
         }
         if (a->real && to && to->kind == TY_INTEGER && !to->has_range &&
-            scalar_of(lw, to, &ts4) && ts4.size == 4)
+            scalar_of(lw, to, &ts4) && (ts4.size == 1 || ts4.size == 2 || ts4.size == 4))
         {
-            ir_expr *c = new_expr(lw, IRX_RTOI, 4);
+            ir_expr *c = new_expr(lw, IRX_RTOI, ts4.size);
             c->a = a;
             return c;
         }
@@ -8747,6 +8752,74 @@ static void lower_block(lowerer *lw, const fe_node *block)
 
 /* One routine with its body. At module level it gets a statement list of its own; inside
  * another routine it becomes a local subroutine in that routine's list and frame. */
+/*
+ * WHERE A 32-BIT REAL MAY STAND IN THE INTERMEDIATE FORM (the safety net of BUGS.md B3)
+ *
+ * name_place and the REAL cases above make a REAL value in a few places only, but a path
+ * that was written for integers (OUTPUT, INPUT, a parameter, a MONITOR_CALL, a standard
+ * routine) would take a 4-byte REAL for an integer and write wrong code without a word.
+ * This looks at the whole tree after a routine is lowered: a REAL value may be the operand
+ * of REAL arithmetic, of a relation between REALs, of a store of a REAL, of
+ * CONVERT to INTEGER (IRX_RTOI) and of ADDR; the value of an expression statement. Any
+ * other place is refused by name.
+ * Returns 1 when a REAL stands where it may not.
+ */
+static int real_misplaced(const ir_expr *e, int real_ok)
+{
+    int ok_a = 0;
+    int ok_b = 0;
+    int i;
+
+    if (!e)
+    {
+        return 0;
+    }
+    if (e->real && !real_ok)
+    {
+        return 1;
+    }
+    switch (e->kind)
+    {
+    case IRX_ADD:
+    case IRX_SUB:
+    case IRX_MUL:
+    case IRX_DIV:
+    case IRX_NEG:
+    case IRX_ABS:
+    case IRX_STORE:
+        ok_a = e->real;
+        ok_b = e->real;
+        break;
+    case IRX_REL:
+        ok_a = e->a && e->a->real;
+        ok_b = ok_a;
+        break;
+    case IRX_RTOI:
+    case IRX_ADDR:
+        ok_a = 1;
+        break;
+    default:
+        break;
+    }
+    if (real_misplaced(e->a, ok_a) || real_misplaced(e->b, ok_b) || real_misplaced(e->c, 0))
+    {
+        return 1;
+    }
+    for (i = 0; i < e->nargs; i++)
+    {
+        if (real_misplaced(e->args[i].e, 0))
+        {
+            return 1;
+        }
+    }
+    if (e->kind == IRX_IO_VALUE && e->io &&
+        (real_misplaced(e->io->e, 0) || real_misplaced(e->io->e2, 0)))
+    {
+        return 1;
+    }
+    return 0;
+}
+
 static void lower_routine(lowerer *lw, rinfo *ri)
 {
     const fe_node *r = ri->node;
@@ -8791,6 +8864,21 @@ static void lower_routine(lowerer *lw, rinfo *ri)
         lw->cx = &cx;
         lower_block(lw, r->kids[0]);
         lw->cx = NULL;
+        if (!lw->failed)
+        {
+            const ir_stmt *st;
+            for (st = out->body; st; st = st->next)
+            {
+                if (real_misplaced(st->e, st->kind == IRS_EVAL) || real_misplaced(st->e2, 0))
+                {
+                    char what[100];
+                    snprintf(what, sizeof what, "a REAL in this place (line %u)",
+                             (unsigned)st->line);
+                    refuse(lw, r, what);
+                    break;
+                }
+            }
+        }
         {
             /* ir.h, ir_routine.end_unreached */
             const fe_node *body = r->kids[0];

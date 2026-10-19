@@ -1,0 +1,174 @@
+     1          MODULE rl11
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          INTEGER ARRAY : stack(0:300)
+                   2    0B: (REP,4 2264B)
+                   2    0B: . (LDI,1) DATA 0B  
+     3          REAL : r
+                   3    2264B: (REP,1 4B)
+                   3    2264B: . (LDI,1) DATA 0B  
+     4          INTEGER : n
+                   4    2270B: (REP,1 4B)
+                   4    2270B: . (LDI,1) DATA 0B  
+     5          PROGRAM : main
+     6          INISTACK stack
+     7          0 CONVERT REAL =: r
+     8          1 CONVERT REAL =: r
+     9          -1 CONVERT REAL =: r
+    10          31 CONVERT REAL =: r
+    11          32 CONVERT REAL =: r
+    12          -32 CONVERT REAL =: r
+    13          -33 CONVERT REAL =: r
+    14          100 CONVERT REAL =: r
+    15          127 CONVERT REAL =: r
+    16          128 CONVERT REAL =: r
+    17          200 CONVERT REAL =: r
+    18          255 CONVERT REAL =: r
+    19          256 CONVERT REAL =: r
+    20          -128 CONVERT REAL =: r
+    21          -129 CONVERT REAL =: r
+    22          300 CONVERT REAL =: r
+    23          32767 CONVERT REAL =: r
+    24          32768 CONVERT REAL =: r
+    25          65535 CONVERT REAL =: r
+    26          65536 CONVERT REAL =: r
+    27          -32768 CONVERT REAL =: r
+    28          -32769 CONVERT REAL =: r
+                  28    2274B: (PMO,0)
+                  28    0B: (MSA,0)
+                  28    0B: (LDI,1) INIT 
+                  28    1B: (ADA,4) #DCLC+37'777775504B,
+                  28    5B: (LDI,1) 
+                  28    6B: (LDI,4) +0B,
+                  28    12B: (LDI,3) 2264B
+    29          100000 CONVERT REAL =: r
+                   7    15B: (LDI,3) W FCONV 0B,
+                   7    20B: (LDI,1) F1
+                   7    21B: (LDI,2) F1 =: 
+                   7    23B: (ADA,4) #DCLC+37777777770B
+                   8    27B: (LDI,3) BY FCONV 1B,
+    30          n CONVERT REAL + (7 CONVERT REAL) =: r
+                  30    32B: (LDI,1) F2
+                  30    33B: (LDI,2) F2 =: 
+                  30    35B: (ADA,4) #DCLC+37777777770B
+                   9    41B: (LDI,3) BY FCONV 1B,
+                   9    44B: (LDI,1) F1
+                   9    45B: (LDI,1) F1 NEG
+                   9    46B: (LDI,2) F1 =: 
+                   9    50B: (ADA,4) #DCLC+37777777770B
+                  10    54B: (LDI,3) BY FCONV 37B,
+    31          r + (7 CONVERT REAL) =: r
+                  31    57B: (LDI,1) F2
+                  31    60B: (LDI,2) F2 =: 
+                  31    62B: (ADA,4) #DCLC+37777777770B
+                  11    66B: (LDI,4) BY FCONV 40B,
+                  11    72B: (LDI,1) F1
+    32          (5 CONVERT REAL) * r =: r
+                  32    73B: (LDI,2) F1 =: 
+                  32    75B: (ADA,4) #DCLC+37777777770B
+                  12    101B: (LDI,4) BY FCONV 40B,
+                  12    105B: (LDI,1) F2
+                  12    106B: (LDI,1) F2 NEG
+    33          ENDROUTINE
+                  33    107B: (LDI,2) F2 =: 
+                  33    111B: (ADA,4) #DCLC+37777777770B
+                  13    115B: (LDI,4) BY FCONV 41B,
+                  13    121B: (LDI,1) F1
+                  13    122B: (LDI,1) F1 NEG
+                  13    123B: (LDI,2) F1 =: 
+                  13    125B: (ADA,4) #DCLC+37777777770B
+                  14    131B: (LDI,4) BY FCONV 144B,
+                  14    135B: (LDI,1) F2
+                  14    136B: (LDI,2) F2 =: 
+                  14    140B: (ADA,4) #DCLC+37777777770B
+                  15    144B: (LDI,4) BY FCONV 177B,
+                  15    150B: (LDI,1) F1
+                  15    151B: (LDI,2) F1 =: 
+                  15    153B: (ADA,4) #DCLC+37777777770B
+                  16    157B: (LDI,4) BY FCONV 200B,
+                  16    163B: (LDI,1) F2
+                  16    164B: (LDI,2) F2 =: 
+                  16    166B: (ADA,4) #DCLC+37777777770B
+                  17    172B: (LDI,4) BY FCONV 310B,
+                  17    176B: (LDI,1) F1
+                  17    177B: (LDI,2) F1 =: 
+                  17    201B: (ADA,4) #DCLC+37777777770B
+                  18    205B: (LDI,4) BY FCONV 377B,
+                  18    211B: (LDI,1) F2
+                  18    212B: (LDI,2) F2 =: 
+                  18    214B: (ADA,4) #DCLC+37777777770B
+                  19    220B: (LDI,5) H FCONV 400B,
+                  19    225B: (LDI,1) F1
+                  19    226B: (LDI,2) F1 =: 
+                  19    230B: (ADA,4) #DCLC+37777777770B
+                  20    234B: (LDI,4) BY FCONV 200B,
+                  20    240B: (LDI,1) F2
+                  20    241B: (LDI,1) F2 NEG
+                  20    242B: (LDI,2) F2 =: 
+                  20    244B: (ADA,4) #DCLC+37777777770B
+                  21    250B: (LDI,4) BY FCONV 201B,
+                  21    254B: (LDI,1) F1
+                  21    255B: (LDI,1) F1 NEG
+                  21    256B: (LDI,2) F1 =: 
+                  21    260B: (ADA,4) #DCLC+37777777770B
+                  22    264B: (LDI,5) H FCONV 454B,
+                  22    271B: (LDI,1) F2
+                  22    272B: (LDI,2) F2 =: 
+                  22    274B: (ADA,4) #DCLC+37777777770B
+                  23    300B: (LDI,5) H FCONV 77777B,
+                  23    305B: (LDI,1) F1
+                  23    306B: (LDI,2) F1 =: 
+                  23    310B: (ADA,4) #DCLC+37777777770B
+                  24    314B: (LDI,5) H FCONV 100000B,
+                  24    321B: (LDI,1) F2
+                  24    322B: (LDI,2) F2 =: 
+                  24    324B: (ADA,4) #DCLC+37777777770B
+                  25    330B: (LDI,5) H FCONV 177777B,
+                  25    335B: (LDI,1) F1
+                  25    336B: (LDI,2) F1 =: 
+                  25    340B: (ADA,4) #DCLC+37777777770B
+                  26    344B: (LDI,7) W FCONV +200000B,
+                  26    353B: (LDI,1) F2
+                  26    354B: (LDI,2) F2 =: 
+                  26    356B: (ADA,4) #DCLC+37777777770B
+                  27    362B: (LDI,5) H FCONV 100000B,
+                  27    367B: (LDI,1) F1
+                  27    370B: (LDI,1) F1 NEG
+                  27    371B: (LDI,2) F1 =: 
+                  27    373B: (ADA,4) #DCLC+37777777770B
+                  28    377B: (LDI,5) H FCONV 100001B,
+                  28    404B: (LDI,1) F2
+                  28    405B: (LDI,1) F2 NEG
+                  28    406B: (LDI,2) F2 =: 
+                  28    410B: (ADA,4) #DCLC+37777777770B
+                  29    414B: (LDI,7) W FCONV +303240B,
+                  29    423B: (LDI,1) F1
+                  29    424B: (LDI,2) F1 =: 
+                  29    426B: (ADA,4) #DCLC+37777777770B
+                  30    432B: (LDI,3) W FCONV 
+                  30    435B: (ADA,4) #DCLC+37777777774B,
+                  30    441B: (LDI,1) F2
+                  30    442B: (LDI,3) BY FCONV 7B,
+                  30    445B: (LDI,1) F3
+                  30    446B: (LDI,2) F3 + F2
+                  30    450B: (LDI,2) F3 =: 
+                  30    452B: (ADA,4) #DCLC+37777777770B
+                  31    456B: (LDI,3) BY FCONV 7B,
+                  31    461B: (LDI,1) F1
+                  31    462B: (LDI,2) F1 + F3
+                  31    464B: (LDI,2) F1 =: 
+                  31    466B: (ADA,4) #DCLC+37777777770B
+                  32    472B: (LDI,3) BY FCONV 5B,
+                  32    475B: (LDI,1) F3
+                  32    476B: (LDI,2) F1 * F3
+                  32    500B: (LDI,2) F1 =: 
+                  32    502B: (ADA,4) #DCLC+37777777770B
+                  33    506B: (LDI,6) CALL 37'0B,0B
+                  33    514B: (DMO,0)
+                  33    2274B: (PMO,0)
+                  33    514B: (FMO,4 #PCLC-506B)
+                  33    6B: (ADI,4) DATA (#DCLC)+24B
+                  33    12B: (DMO,0)
+    34          ENDMODULE
+                  34    2274B: (END,0)
+    35          

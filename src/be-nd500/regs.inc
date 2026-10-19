@@ -4945,13 +4945,34 @@ static void eval_real_convert(emitter *em, const ir_expr *e, value *res)
     char sa[96];
     int r;
 
+    int src_size;
+
     eval(em, e->a, &a);
     r = giveout_in(em, to_real ? E_F1 : E_W1);
     src_text(em, &a, sa, sizeof sa);
-    out(em, "        %s %sconv %s,r%d\n", to_real ? "w" : "f", to_real ? "f" : "w", sa, ORD(r));
+    if (a.kind == V_CONST)
+    {
+        /* The size of a constant that is converted (probe RL11): 0 is a word, 1 to 255 a
+         * byte (128 to 255 too, as the unsigned byte), 256 to 65535 a halfword, more a
+         * word. Not the size the constant has beside an operand (const_size in the front
+         * end): 0 and 128 to 255 differ. */
+        src_size = a.k == 0 ? 4 : a.k <= 255 ? 1 : a.k <= 65535 ? 2 : 4;
+    }
+    else
+    {
+        src_size = a.size;
+    }
+    if (to_real)
+    {
+        out(em, "        %s fconv %s,r%d\n", ty(src_size), sa, ORD(r));
+    }
+    else
+    {
+        out(em, "        f %sconv %s,r%d\n", ty((int)e->size), sa, ORD(r));
+    }
     consume(em, &a);
     rm->zext[r] = 4;
-    take(em, res, r, 4);
+    take(em, res, r, to_real ? 4 : (int)e->size);
 }
 
 static int eval_change(emitter *em, const ir_expr *e, value *res)
