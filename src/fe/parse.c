@@ -6573,125 +6573,90 @@ static void after_put_back(parser *p)
     skip_statement(p);
 }
 
-/* What may stand at the outer level of a module, and at file level before any module
- * (M-004, M-007, M-032). */
-static void parse_module_items(parser *p, fe_node *parent, int in_module)
+/* What parse_module_items does after one item: go on to the common end of the item, take the
+ * next item, stop the module, or (inside the helpers) no branch was meant. */
+enum
 {
-    for (;;)
+    MI_TAIL = 0,
+    MI_NEXT = 1,
+    MI_STOP = 2,
+    MI_NONE = 3
+};
+
+/* The start of an item: the end of the file, a malformed token, ENDROUTINE and ENDMODULE, and the
+ * statements of a routine an error left. */
+static int module_item_head(parser *p, const planc_token *t, int in_module, size_t first_sym)
+{
+    if (t->kind == PLANC_TOK_EOF)
     {
-        const planc_token *t;
-        size_t first_sym;
-        separators(p);
-        p->failed = 0;
-        t = tk(p);
-        p->stmt = t; /* for the tools: sym_record */
-        first_sym = p->res->nsymrecs;
-        if (t->kind == PLANC_TOK_EOF)
-        {
-            shadow_end(p);
-            return;
-        }
-        if (t->kind != PLANC_TOK_ERROR)
-        {
-            shadow_begin(p, t, -1, 0);
-        }
-        if (t->kind == PLANC_TOK_ERROR)
-        {
-            /* a malformed token where a statement starts: the module's catcher
+        shadow_end(p);
+        return MI_STOP;
+    }
+    if (t->kind != PLANC_TOK_ERROR)
+    {
+        shadow_begin(p, t, -1, 0);
+    }
+    if (t->kind == PLANC_TOK_ERROR)
+    {
+        /* a malformed token where a statement starts: the module's catcher
              * (recovery-2026-10-15.md) */
+        next(p);
+        module_catches(p);
+        return MI_NEXT;
+    }
+    if (routine_left(p) && is_kw(p, PLANC_KW_ENDROUTINE))
+    {
+        /* the ENDROUTINE of the routine an error left: it closes it (parse state 4
+             * to 2, 08004E40) */
+        next(p);
+        return MI_NEXT;
+    }
+    if (is_kw(p, PLANC_KW_ENDMODULE))
+    {
+        if (in_module && !routine_left(p))
+        {
+            return MI_STOP;
+        }
+        /* in parse state 4 (a routine left by an error is still open) ENDMODULE is
+             * misplaced, and the catcher skips (probe LEX67) */
+        error_named(p, t, PLANC_D_MISPLACED);
+        if (routine_left(p))
+        {
             next(p);
             module_catches(p);
-            continue;
         }
-        if (routine_left(p) && is_kw(p, PLANC_KW_ENDROUTINE))
+        else
         {
-            /* the ENDROUTINE of the routine an error left: it closes it (parse state 4
-             * to 2, 08004E40) */
-            next(p);
-            continue;
+            skip_statement(p);
         }
-        if (is_kw(p, PLANC_KW_ENDMODULE))
-        {
-            if (in_module && !routine_left(p))
-            {
-                return;
-            }
-            /* in parse state 4 (a routine left by an error is still open) ENDMODULE is
-             * misplaced, and the catcher skips (probe LEX67) */
-            error_named(p, t, PLANC_D_MISPLACED);
-            if (routine_left(p))
-            {
-                next(p);
-                module_catches(p);
-            }
-            else
-            {
-                skip_statement(p);
-            }
-            continue;
-        }
-        if (routine_left(p) && !starts_declaration(p))
-        {
-            /* parse state 4: the statements of the routine an error left are still read
+        return MI_NEXT;
+    }
+    if (routine_left(p) && !starts_declaration(p))
+    {
+        /* parse state 4: the statements of the routine an error left are still read
              * as statements, with their messages (probes LEX60, LEX61: "2 =: a" after the
              * chain gets no message). Not measured: whether they see the routine's own
              * names (here the routine's scope is closed already). */
-            fe_node *lost = node(p, N_BLOCK);
-            add(p, lost, parse_statement(p));
-            sym_close_statement(p, first_sym);
-            if (tk(p)->kind == PLANC_TOK_ERROR)
-            {
-                next(p);
-                module_catches(p);
-            }
-            else if (p->failed)
-            {
-                skip_statement(p);
-            }
-            continue;
-        }
-        if (is_kw(p, PLANC_KW_MODULE))
+        fe_node *lost = node(p, N_BLOCK);
+        add(p, lost, parse_statement(p));
+        sym_close_statement(p, first_sym);
+        if (tk(p)->kind == PLANC_TOK_ERROR)
         {
-            /* The order check refuses the word (parse state 2 after an unknown-name
-             * declaration, CMD08) and says MISPLACED STATEMENT, and the module handler
-             * (08005169) runs all the same: the instruction trace of CMD08 goes from the
-             * message (08004FAF) through 0800468C and 080047CE to 08005169 and reads the
-             * module's name and body with no further message. */
-            if (p->shadow_refused)
-            {
-                error_named(p, t, PLANC_D_MISPLACED);
-                p->failed = 0;
-            }
-            parse_module(p, parent);
+            next(p);
+            module_catches(p);
         }
-        else if (is_kw(p, PLANC_KW_TYPE))
+        else if (p->failed)
         {
-            parse_typedef(p, parent);
+            skip_statement(p);
         }
-        else if (is_kw(p, PLANC_KW_CONSTANT))
-        {
-            parse_constant(p, parent);
-        }
-        else if (!in_module && p->shadow_refused)
-        {
-            error_named(p, t, PLANC_D_MISPLACED);
-            if (p->dropped_line)
-            {
-                after_put_back(p);
-            }
-            else if (!misplaced_value(p))
-            {
-                /* before the module the refused statement is read as an expression too:
-                 * the warning, and what stands behind it is the next statement (probes
-                 * CSX01, CSX04, CSX05, CSX10; plain "7" and "7 7", probes CSX11, CSX12;
-                 * docs/measurements/csx-constant-name-2026-10-19.md) */
-                skip_statement(p);
-            }
-            continue;
-        }
-        else if ((is_kw(p, PLANC_KW_IMPORT) || is_kw(p, PLANC_KW_EXPORT)) && p->shadow_refused)
-        {
-            /* WHERE IMPORT AND EXPORT MAY STAND (BUGS.md A6, closed 2026-10-12;
+        return MI_NEXT;
+    }
+    return MI_TAIL;
+}
+
+static void misplaced_import_export(parser *p, const planc_token *t)
+{
+    /* WHERE IMPORT AND EXPORT MAY STAND (BUGS.md A6, closed 2026-10-12;
              * docs/measurements/frontend-2026-10-12.md section 2): only before the
              * first data-element, routine or main program of the module. After one of
              * those the statement is MISPLACED STATEMENT "IMPORT" / "EXPORT" (probes
@@ -6703,40 +6668,32 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
              * message for the name (IMP08, BUGS.md B2).
              * Not measured: whether a predeclaration ("name ?") counts as the first
              * data declaration - here it does - and PLANC-100. */
-            error_named(p, t, PLANC_D_MISPLACED);
-            if (is_kw(p, PLANC_KW_EXPORT) && peek1(p)->kind == PLANC_TOK_IDENT)
-            {
-                /* ... and behind a misplaced EXPORT the name that follows is ILLEGAL
+    error_named(p, t, PLANC_D_MISPLACED);
+    if (is_kw(p, PLANC_KW_EXPORT) && peek1(p)->kind == PLANC_TOK_IDENT)
+    {
+        /* ... and behind a misplaced EXPORT the name that follows is ILLEGAL
                  * SYNTAX "name", on the same line (probes IMP08 "EXPORT n", MS13 "EXPORT
                  * a"; BUGS.md B2 and B8 row 2). A misplaced IMPORT has no second message
                  * (IMP01, IMP03, IMP07). */
-                next(p);
-                p->failed = 0;
-                error_syntax(p);
-            }
-            skip_statement(p);
-            continue;
-        }
-        else if (is_kw(p, PLANC_KW_IMPORT))
-        {
-            parse_import(p, parent);
-        }
-        else if (is_kw(p, PLANC_KW_EXPORT))
-        {
-            parse_export(p, parent);
-        }
-        else if (is_kw(p, PLANC_KW_PROGRAM))
-        { /* PROGRAM : name ... ENDROUTINE (M-009) */
-            /* A main program without INISTACK: parse_statements gives the real
+        next(p);
+        p->failed = 0;
+        error_syntax(p);
+    }
+    skip_statement(p);
+}
+
+static int parse_program_item(parser *p, fe_node *parent)
+{
+    /* A main program without INISTACK: parse_statements gives the real
              * compiler's INISTACK INVOCATION MISSING. */
-            fe_type *rt = new_type(p, TY_ROUTINE);
-            p->sc->data_seen = 1;
-            rt->in = rt->out = &p->ty_void;
-            rt->mods = MOD_MAIN;
-            next(p);
-            if (!is_op(p, PLANC_OP_COLON) && (tk(p)->kind == PLANC_TOK_KEYWORD || is_punct(p, '(')))
-            {
-                /*
+    fe_type *rt = new_type(p, TY_ROUTINE);
+    p->sc->data_seen = 1;
+    rt->in = rt->out = &p->ty_void;
+    rt->mods = MOD_MAIN;
+    next(p);
+    if (!is_op(p, PLANC_OP_COLON) && (tk(p)->kind == PLANC_TOK_KEYWORD || is_punct(p, '(')))
+    {
+        /*
                  * A TYPE OR A PARAMETER LIST BETWEEN PROGRAM AND THE COLON
                  *
                  * Rule: EXPECTS ":" ILLEGAL SYNTAX "<word>", then the word where the colon
@@ -6750,49 +6707,149 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
                  *   (INTEGER), MPG04 and MPG05 "PROGRAM VOID, VOID ..." (VOID); BUGS.md B2.
                  *   Not measured: a plain name there ("PROGRAM main").
                  */
-                const planc_token *w = tk(p);
-                char buf[200];
-                error_expects(p, ":");
-                snprintf(buf, sizeof buf, "%s \"%s\"",
-                         planc_message_head_str(PLANC_D_ALREADY_DECLARED),
-                         is_punct(p, '(') ? "PROGRAM" : tok_name(w));
-                p->failed = 0;
-                error_text(p, w, PLANC_D_ALREADY_DECLARED, buf);
-                skip_statement(p);
-                continue;
-            }
-            expect_op(p, PLANC_OP_COLON);
-            if (!p->failed)
-            {
-                parse_routine(p, parent, rt, 0);
-            }
-        }
-        else if (is_kw(p, PLANC_KW_LABEL))
-        { /* probe DCL24 */
-            error_named(p, t, PLANC_D_MISPLACED);
-            skip_statement(p);
-            continue;
-        }
-        else if (t->kind == PLANC_TOK_OP && t->sub == PLANC_OP_EQ)
+        const planc_token *w = tk(p);
+        char buf[200];
+        error_expects(p, ":");
+        snprintf(buf, sizeof buf, "%s \"%s\"", planc_message_head_str(PLANC_D_ALREADY_DECLARED),
+                 is_punct(p, '(') ? "PROGRAM" : tok_name(w));
+        p->failed = 0;
+        error_text(p, w, PLANC_D_ALREADY_DECLARED, buf);
+        skip_statement(p);
+        return MI_NEXT;
+    }
+    expect_op(p, PLANC_OP_COLON);
+    if (!p->failed)
+    {
+        parse_routine(p, parent, rt, 0);
+    }
+    return MI_TAIL;
+}
+
+static int module_item_keyword(parser *p, fe_node *parent, const planc_token *t, int in_module)
+{
+    if (is_kw(p, PLANC_KW_MODULE))
+    {
+        /* The order check refuses the word (parse state 2 after an unknown-name
+             * declaration, CMD08) and says MISPLACED STATEMENT, and the module handler
+             * (08005169) runs all the same: the instruction trace of CMD08 goes from the
+             * message (08004FAF) through 0800468C and 080047CE to 08005169 and reads the
+             * module's name and body with no further message. */
+        if (p->shadow_refused)
         {
-            /* "=" where a statement should start: only the "=" is dropped and what
+            error_named(p, t, PLANC_D_MISPLACED);
+            p->failed = 0;
+        }
+        parse_module(p, parent);
+        return MI_TAIL;
+    }
+    if (is_kw(p, PLANC_KW_TYPE))
+    {
+        parse_typedef(p, parent);
+        return MI_TAIL;
+    }
+    if (is_kw(p, PLANC_KW_CONSTANT))
+    {
+        parse_constant(p, parent);
+        return MI_TAIL;
+    }
+    if (!in_module && p->shadow_refused)
+    {
+        error_named(p, t, PLANC_D_MISPLACED);
+        if (p->dropped_line)
+        {
+            after_put_back(p);
+        }
+        else if (!misplaced_value(p))
+        {
+            /* before the module the refused statement is read as an expression too:
+                 * the warning, and what stands behind it is the next statement (probes
+                 * CSX01, CSX04, CSX05, CSX10; plain "7" and "7 7", probes CSX11, CSX12;
+                 * docs/measurements/csx-constant-name-2026-10-19.md) */
+            skip_statement(p);
+        }
+        return MI_NEXT;
+    }
+    if ((is_kw(p, PLANC_KW_IMPORT) || is_kw(p, PLANC_KW_EXPORT)) && p->shadow_refused)
+    {
+        misplaced_import_export(p, t);
+        return MI_NEXT;
+    }
+    if (is_kw(p, PLANC_KW_IMPORT))
+    {
+        parse_import(p, parent);
+        return MI_TAIL;
+    }
+    if (is_kw(p, PLANC_KW_EXPORT))
+    {
+        parse_export(p, parent);
+        return MI_TAIL;
+    }
+    if (is_kw(p, PLANC_KW_PROGRAM))
+    { /* PROGRAM : name ... ENDROUTINE (M-009) */
+        return parse_program_item(p, parent);
+    }
+    if (is_kw(p, PLANC_KW_LABEL))
+    { /* probe DCL24 */
+        error_named(p, t, PLANC_D_MISPLACED);
+        skip_statement(p);
+        return MI_NEXT;
+    }
+    return MI_NONE;
+}
+
+/* The statement was refused at the outer level of a module (MISPLACED STATEMENT). */
+static void misplaced_statement(parser *p, const planc_token *t)
+{
+    error_named(p, t, PLANC_D_MISPLACED);
+    if (p->dropped_line)
+    {
+        after_put_back(p);
+        return;
+    }
+    if (misplaced_value(p))
+    {
+        return; /* the ")" starts the next statement */
+    }
+    /* The real compiler parses the refused statement as an expression statement
+             * all the same (0800D33C). A malformed token in it raises the error there: the
+             * expression's catcher skips from it to an end word or the end of statement and
+             * leaves that, and the statement's catcher (0800D344) ends the statement
+             * (tutorial T0209: "1 =: count_" - the ENDROUTINE on the next line is then
+             * MISPLACED STATEMENT "ENDROUTINE"). */
+    while (!is_eos(p) && tk(p)->kind != PLANC_TOK_ERROR)
+    {
+        next(p);
+    }
+    if (tk(p)->kind == PLANC_TOK_ERROR)
+    {
+        expression_catcher_skip(p);
+        return;
+    }
+    skip_statement(p);
+}
+
+static int module_item_other(parser *p, fe_node *parent, const planc_token *t)
+{
+    if (t->kind == PLANC_TOK_OP && t->sub == PLANC_OP_EQ)
+    {
+        /* "=" where a statement should start: only the "=" is dropped and what
              * follows is read as the next statement. Seen after CONSTANT and TYPE with a
              * name that is taken - "CONSTANT x1 = 3" is the error for the name, then
              * ILLEGAL SYNTAX "=", then MISPLACED STATEMENT "" for the 3 (probes DCL42,
              * DCL62). Other operators in this place are not measured. */
-            error_syntax(p);
-            next(p);
-            continue;
-        }
-        else if (starts_declaration(p))
-        {
-            p->sc->data_seen = 1; /* IMPORT is misplaced from here on */
-            parse_decl_statement(p, parent);
-        }
-        else if (t->kind == PLANC_TOK_IDENT && !lookup(p, t->text) &&
-                 strcmp(t->text, "TYPEOF") != 0)
-        {
-            /*
+        error_syntax(p);
+        next(p);
+        return MI_NEXT;
+    }
+    if (starts_declaration(p))
+    {
+        p->sc->data_seen = 1; /* IMPORT is misplaced from here on */
+        parse_decl_statement(p, parent);
+        return MI_TAIL;
+    }
+    if (t->kind == PLANC_TOK_IDENT && !lookup(p, t->text) && strcmp(t->text, "TYPEOF") != 0)
+    {
+        /*
              * A NAME THAT IS NOT DECLARED, ALONE ON A LINE AT THE OUTER LEVEL OF A MODULE
              *
              * Rule: it is read as the type of a declaration that is not known - NOT
@@ -6807,102 +6864,113 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
              *   line 11, "x RETURN" - EXPECTS ":" ILLEGAL SYNTAX "RETURN". Not measured:
              *   such a name inside a routine, and other tokens behind it.
              */
-            unknown_type_statement(p);
-            continue;
-        }
-        else if (!p->shadow_refused &&
-                 fe_statement_route(p->shadow_kind).route == FE_ROUTE_ILLEGAL_SYNTAX)
-        {
-            /* the order check lets the word through and the statement table sends its kind to
+        unknown_type_statement(p);
+        return MI_NEXT;
+    }
+    if (!p->shadow_refused && fe_statement_route(p->shadow_kind).route == FE_ROUTE_ILLEGAL_SYNTAX)
+    {
+        /* the order check lets the word through and the statement table sends its kind to
              * ILLEGAL SYNTAX (08004848): a ":" that starts a statement (probe MAC01 line 12,
              * ": i,j" left alone by the macro) */
-            error_syntax(p);
-            next(p); /* only the word goes; the module's catcher (state 1 or 2)
+        error_syntax(p);
+        next(p); /* only the word goes; the module's catcher (state 1 or 2)
                                            skips nothing (MAC01: "i,j" is read after the colon) */
-            module_catches(p);
-            continue;
-        }
-        else
+        module_catches(p);
+        return MI_NEXT;
+    }
+    misplaced_statement(p, t);
+    return MI_NEXT;
+}
+
+/* The end of an item that was parsed: the recovery after a routine or a malformed token. */
+static void module_item_tail(parser *p, size_t first_sym)
+{
+    sym_close_statement(p, first_sym);
+    if (p->resume)
+    {
+        if (p->resume == 2 && !is_eos(p))
         {
-            error_named(p, t, PLANC_D_MISPLACED);
-            if (p->dropped_line)
-            {
-                after_put_back(p);
-                continue;
-            }
-            if (misplaced_value(p))
-            {
-                continue; /* the ")" starts the next statement */
-            }
-            /* The real compiler parses the refused statement as an expression statement
-             * all the same (0800D33C). A malformed token in it raises the error there: the
-             * expression's catcher skips from it to an end word or the end of statement and
-             * leaves that, and the statement's catcher (0800D344) ends the statement
-             * (tutorial T0209: "1 =: count_" - the ENDROUTINE on the next line is then
-             * MISPLACED STATEMENT "ENDROUTINE"). */
-            while (!is_eos(p) && tk(p)->kind != PLANC_TOK_ERROR)
-            {
-                next(p);
-            }
-            if (tk(p)->kind == PLANC_TOK_ERROR)
-            {
-                expression_catcher_skip(p);
-                continue;
-            }
-            skip_statement(p);
-            continue;
+            error_syntax(p);
+            p->failed = 0;
         }
-        sym_close_statement(p, first_sym);
-        if (p->resume)
-        {
-            if (p->resume == 2 && !is_eos(p))
-            {
-                error_syntax(p);
-                p->failed = 0;
-            }
-            p->resume = 0;
-            continue;
-        }
-        if (p->escape)
-        {
-            /* a routine was left by the error of a malformed token and its declaration
+        p->resume = 0;
+        return;
+    }
+    if (p->escape)
+    {
+        /* a routine was left by the error of a malformed token and its declaration
              * catcher passed it on: the module is in parse state 3 or 4 until an
              * ENDROUTINE, and its catcher skips */
-            p->escape = 0;
-            module_catches(p);
-            continue;
-        }
-        if (tk(p)->kind == PLANC_TOK_ERROR)
-        {
-            /* the declaration stopped at a malformed token: its catcher (080063DC) skips
+        p->escape = 0;
+        module_catches(p);
+        return;
+    }
+    if (tk(p)->kind == PLANC_TOK_ERROR)
+    {
+        /* the declaration stopped at a malformed token: its catcher (080063DC) skips
              * to the end of statement and passes the error on to the module's */
-            next(p);
-            catcher_skip(p, 0); /* a second one met here: the module's catcher skips on
+        next(p);
+        catcher_skip(p, 0); /* a second one met here: the module's catcher skips on
                                        from behind it */
-            module_catches(p);
-            continue;
-        }
-        if (p->failed)
-        {
-            skip_statement(p);
-            continue;
-        }
-        if (is_punct(p, '('))
-        {
-            /* probe DCL66 line 6, "INTEGER : n(1:3)": the declaration ends at the name
+        module_catches(p);
+        return;
+    }
+    if (p->failed)
+    {
+        skip_statement(p);
+        return;
+    }
+    if (is_punct(p, '('))
+    {
+        /* probe DCL66 line 6, "INTEGER : n(1:3)": the declaration ends at the name
              * (no ARRAY word, so parse_declaration reads no bounds) and "(1:3)" is the
              * next statement, with nothing between them. The loop meets the "(" next
              * and gives MISPLACED STATEMENT "(" and, through misplaced_value, the
              * warning EXPRESSION DOES NOT STORE A VALUE - the real compiler's two
              * messages. Without this line the "(" would be ILLEGAL SYNTAX below. */
-            continue;
-        }
-        if (!is_eos(p))
+        return;
+    }
+    if (!is_eos(p))
+    {
+        error_syntax(p);
+        skip_statement(p);
+        return;
+    }
+}
+
+/* What may stand at the outer level of a module, and at file level before any module
+ * (M-004, M-007, M-032). */
+static void parse_module_items(parser *p, fe_node *parent, int in_module)
+{
+    for (;;)
+    {
+        const planc_token *t;
+        size_t first_sym;
+        int r;
+        separators(p);
+        p->failed = 0;
+        t = tk(p);
+        p->stmt = t; /* for the tools: sym_record */
+        first_sym = p->res->nsymrecs;
+        r = module_item_head(p, t, in_module, first_sym);
+        if (r == MI_STOP)
         {
-            error_syntax(p);
-            skip_statement(p);
+            return;
+        }
+        if (r == MI_NEXT)
+        {
             continue;
         }
+        r = module_item_keyword(p, parent, t, in_module);
+        if (r == MI_NONE)
+        {
+            r = module_item_other(p, parent, t);
+        }
+        if (r == MI_NEXT)
+        {
+            continue;
+        }
+        module_item_tail(p, first_sym);
     }
 }
 
