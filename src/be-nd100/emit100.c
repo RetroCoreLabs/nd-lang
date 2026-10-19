@@ -1396,7 +1396,8 @@ static void through_temp(emitter *em, const char *op, const ir_expr *first, cons
     temp_put(em);
 }
 
-/* The first rules of binary(): returns 1 when it wrote the code. Split out of binary(); the code is unchanged. */
+/* The first rules of binary(): returns 1 when it wrote the code.
+ * Split out of binary(); the code is unchanged. */
 static int binary_early(emitter *em, const ir_expr *e, const ir_expr *a, const ir_expr *b)
 {
     if (has_store(a) || has_store(b))
@@ -1447,7 +1448,8 @@ static int binary_early(emitter *em, const ir_expr *e, const ir_expr *a, const i
     return 0;
 }
 
-/* The rules of binary() behind the swap of a constant: returns 1 when it wrote the code. Split out of binary(); the code is unchanged. */
+/* The rules of binary() behind the swap of a constant: returns 1 when it wrote the code.
+ * Split out of binary(); the code is unchanged. */
 static int binary_late(emitter *em, const ir_expr *e, const ir_expr *a, const ir_expr *b)
 {
     if ((e->kind == IRX_ADD || e->kind == IRX_MUL) && place_var(em, a) != NULL &&
@@ -1513,67 +1515,13 @@ static int binary_late(emitter *em, const ir_expr *e, const ir_expr *a, const ir
     return 0;
 }
 
-/* The operator +. Split out of binary(); the code is unchanged. */
-static void binary_add(emitter *em, const ir_expr *a, const ir_expr *b)
+/* The operator + for a right side that is not a constant or a frame word. Split out of
+ * binary_add(); the code is unchanged. */
+static void binary_add_rest(emitter *em, const ir_expr *a, const ir_expr *b)
 {
     int32_t v;
 
-    if (is_const(b, &v) && v == 0)
-    {
-        /* RULE: "a + 0" and "a - 0", the constant 0 on the RIGHT, are a and nothing
-         * more - no AAA 0.
-         * WHY: "a + 0 =: b", "a + (3 - 3) =: b" and "a - 0 =: b" are LDA I a ; STA I b
-         * in PLANC-100 F (tests/oracle100 KG9); "0 + a" is written out, SAA 0 ; ADD I
-         * a. The 0 may be a part between constants that the front end worked out
-         * (fold_constants in lower.c). PLANC-500 G leaves the add out for "a + 0" only.
-         * LIMIT: 16-bit values, measured with a data-element of the module on the
-         * left; a 32-bit "a4 + 0" was not measured and is not touched
-         * (emit100_long.inc). A is what it was, so nothing a program computes changes. */
-        eval(em, a);
-    }
-    else if (is_const(b, &v) && (int16_t)v == 1 && place_var(em, a) != NULL &&
-             em->t_var == place_var(em, a) && em->a_var != place_var(em, a))
-    {
-        /* RULE: "v + 1" with v known to be in T and not in A is one instruction,
-         * COPY AD1 ST DA (146565B): A := T + 1.
-         * WHY: "b / a =: c ; a + 1 =: d" is ... RDIV ST ; STA I c ; COPY AD1 ST DA ;
-         * STA I d (RC02; byte-rules.md 1.10).
-         * LIMIT: measured for + 1 only; "v + 2" and "v - 1" with v in T were not in
-         * a probe and go the general way (the load from T, then AAA). */
-        insn(em, "copy ad1 st da");
-    }
-    else if (is_const(b, &v) && (int16_t)v == 1 && place_var(em, a) != NULL &&
-             em->a_var != place_var(em, a) && idx_x_holds(em, place_var(em, a)))
-    {
-        /* RULE: "v + 1" with v known to be in X (it was just used as an index) and
-         * not in A is one instruction, COPY AD1 SX DA (146575B): A := X + 1.
-         * WHY: "ia(n) =: k ; ib(n) + k =: k ; n + 1 =: n" is ... COPY AD1 SX DA ; STA
-         * I n (tests/oracle100 EL1, listing 576-577) - the instruction the end of a
-         * FOR has (loop_step).
-         * LIMIT: + 1 only, as for T above; X is known to hold v only by the rule of
-         * emit100_idx.inc. */
-        insn(em, "copy ad1 sx da");
-    }
-    else if (is_const(b, &v) && (int16_t)v >= -128 && (int16_t)v <= 127)
-    {
-        eval(em, a);
-        insn(em, "aaa %d", (int16_t)v); /* PT 4: a + 5, a + 127 */
-    }
-    else if (b->kind == IRX_LOCAL && b->shape == 2 && is_place(em, a) && a->shape != 2)
-    {
-        /* RULE: "v + MAXINDEX(s,1)" (or MININDEX) with v a data-element is worked
-         * out as the word of the descriptor first, then + v.
-         * WHY: "v + MAXINDEX(s,1) =: g" is LDA ,B -170 ; ADD ,B -167 ; STA I g with s
-         * at -172 to -170 and v at -167 (tests/oracle100 RM2, listing 474-476): to
-         * the real compiler the word of a descriptor is a value that is worked
-         * out, not a data-element (place_var gives it no name for the same reason).
-         * LIMIT: + only, with a data-element on the left; other operators and two
-         * words of descriptors go the general way, as SA1 has them ("MAXINDEX(s,1) -
-         * MININDEX(s,1) + 1" is LDA ,B ; SUB ,B ; AAA 1). */
-        eval(em, b);
-        op_simple(em, "add", a);
-    }
-    else if (is_simple(em, b))
+    if (is_simple(em, b))
     {
         eval(em, a);
         if (place_var(em, b) != NULL && place_var(em, a) != place_var(em, b) &&
@@ -1648,6 +1596,72 @@ static void binary_add(emitter *em, const ir_expr *a, const ir_expr *b)
     else
     {
         through_temp(em, "add", a, b, NULL); /* (a + 1) + (b - 2) */
+    }
+}
+
+/* The operator +. Split out of binary(); the code is unchanged. */
+static void binary_add(emitter *em, const ir_expr *a, const ir_expr *b)
+{
+    int32_t v;
+
+    if (is_const(b, &v) && v == 0)
+    {
+        /* RULE: "a + 0" and "a - 0", the constant 0 on the RIGHT, are a and nothing
+         * more - no AAA 0.
+         * WHY: "a + 0 =: b", "a + (3 - 3) =: b" and "a - 0 =: b" are LDA I a ; STA I b
+         * in PLANC-100 F (tests/oracle100 KG9); "0 + a" is written out, SAA 0 ; ADD I
+         * a. The 0 may be a part between constants that the front end worked out
+         * (fold_constants in lower.c). PLANC-500 G leaves the add out for "a + 0" only.
+         * LIMIT: 16-bit values, measured with a data-element of the module on the
+         * left; a 32-bit "a4 + 0" was not measured and is not touched
+         * (emit100_long.inc). A is what it was, so nothing a program computes changes. */
+        eval(em, a);
+    }
+    else if (is_const(b, &v) && (int16_t)v == 1 && place_var(em, a) != NULL &&
+             em->t_var == place_var(em, a) && em->a_var != place_var(em, a))
+    {
+        /* RULE: "v + 1" with v known to be in T and not in A is one instruction,
+         * COPY AD1 ST DA (146565B): A := T + 1.
+         * WHY: "b / a =: c ; a + 1 =: d" is ... RDIV ST ; STA I c ; COPY AD1 ST DA ;
+         * STA I d (RC02; byte-rules.md 1.10).
+         * LIMIT: measured for + 1 only; "v + 2" and "v - 1" with v in T were not in
+         * a probe and go the general way (the load from T, then AAA). */
+        insn(em, "copy ad1 st da");
+    }
+    else if (is_const(b, &v) && (int16_t)v == 1 && place_var(em, a) != NULL &&
+             em->a_var != place_var(em, a) && idx_x_holds(em, place_var(em, a)))
+    {
+        /* RULE: "v + 1" with v known to be in X (it was just used as an index) and
+         * not in A is one instruction, COPY AD1 SX DA (146575B): A := X + 1.
+         * WHY: "ia(n) =: k ; ib(n) + k =: k ; n + 1 =: n" is ... COPY AD1 SX DA ; STA
+         * I n (tests/oracle100 EL1, listing 576-577) - the instruction the end of a
+         * FOR has (loop_step).
+         * LIMIT: + 1 only, as for T above; X is known to hold v only by the rule of
+         * emit100_idx.inc. */
+        insn(em, "copy ad1 sx da");
+    }
+    else if (is_const(b, &v) && (int16_t)v >= -128 && (int16_t)v <= 127)
+    {
+        eval(em, a);
+        insn(em, "aaa %d", (int16_t)v); /* PT 4: a + 5, a + 127 */
+    }
+    else if (b->kind == IRX_LOCAL && b->shape == 2 && is_place(em, a) && a->shape != 2)
+    {
+        /* RULE: "v + MAXINDEX(s,1)" (or MININDEX) with v a data-element is worked
+         * out as the word of the descriptor first, then + v.
+         * WHY: "v + MAXINDEX(s,1) =: g" is LDA ,B -170 ; ADD ,B -167 ; STA I g with s
+         * at -172 to -170 and v at -167 (tests/oracle100 RM2, listing 474-476): to
+         * the real compiler the word of a descriptor is a value that is worked
+         * out, not a data-element (place_var gives it no name for the same reason).
+         * LIMIT: + only, with a data-element on the left; other operators and two
+         * words of descriptors go the general way, as SA1 has them ("MAXINDEX(s,1) -
+         * MININDEX(s,1) + 1" is LDA ,B ; SUB ,B ; AAA 1). */
+        eval(em, b);
+        op_simple(em, "add", a);
+    }
+    else
+    {
+        binary_add_rest(em, a, b);
     }
 }
 
@@ -1992,18 +2006,13 @@ static void incr_site(emitter *em, const ir_expr *e)
     }
 }
 
-/* The value of a 16-bit expression into the A register. */
-static void eval(emitter *em, const ir_expr *e)
+/* The forms of eval() that come before the switch; returns 1 when the code was written.
+ * Split out of eval(); the code is unchanged. */
+static int eval_early(emitter *em, const ir_expr *e)
 {
-    int32_t v;
-
-    if (em->why)
-    {
-        return;
-    }
     if (pk_eval(em, e)) /* a bit of a pack word or of a row of bits, read or */
     {
-        return; /* stored into: emit100_packed.inc */
+        return 1; /* stored into: emit100_packed.inc */
     }
     /* the low word of a 32-bit value ("a4 CONVERT INTEGER") into A: emit100_long.inc. A
      * 32-bit value itself never comes through here - eval() leaves ONE word in A; the
@@ -2011,7 +2020,7 @@ static void eval(emitter *em, const ir_expr *e)
     if (e->kind == IRX_NARROW && e->size == 2 && e->a && long_is_value(e->a))
     {
         long_eval(em, e);
-        return;
+        return 1;
     }
     /* RULE: a 32-bit value where one word is wanted is that value and COPY SD DA: its
      * low word. The front end hands a wider value over as it is (fit() in lower.c: "its
@@ -2025,106 +2034,179 @@ static void eval(emitter *em, const ir_expr *e)
     {
         long_eval(em, e);
         insn(em, "copy sd da");
-        return;
+        return 1;
     }
     /* a store into an array element, which may be one byte wide: emit100_data.inc */
     if (e->kind == IRX_STORE && e->b && e->b->kind == IRX_ELEM)
     {
         elem_store(em, e);
-        return;
+        return 1;
     }
     /* an address, a record component, a store into one: emit100_rec.inc */
     if (rec_eval(em, e))
     {
-        return;
+        return 1;
     }
     if (e->size != 2)
     {
         refuse(em, e->size == 4 ? "arithmetic on 32-bit values (INTEGER4, a wide RANGE)"
                                 : "a value of one byte");
-        return;
+        return 1;
     }
     /* a BOOLEAN that is worked out (a relation, NOT, AND, OR): emit100_data.inc. A
      * BOOLEAN constant, place, call or store is done below like any one-word value. */
     if (e->is_bool && bool_value(em, e))
+    {
+        return 1;
+    }
+    return 0;
+}
+
+/* A constant. Split out of eval(); the code is unchanged. */
+static void eval_const(emitter *em, const ir_expr *e)
+{
+    int32_t v;
+
+    v = (int16_t)e->value;
+    if (pk_a_is_true(em, e)) /* TRUE that A holds behind a bit store: emit100_packed.inc */
+    {
+        return;
+    }
+    if (named_tvar(em, e) != NULL && em->t_var == named_tvar(em, e))
+    {
+        /* a named constant that T holds is loaded from T (see named_tvar) */
+        insn(em, "copy st da");
+        return;
+    }
+    if (v >= -128 && v <= 127)
+    {
+        insn(em, "saa %d", v); /* PT 4: 7, -5, 127, -128 */
+    }
+    else
+    {
+        ref(em, "lda", named_word(em, e, v)); /* 300, -1000, 128, -129 */
+    }
+}
+
+/* A data-element of the module. Split out of eval(); the code is unchanged. */
+static void eval_var(emitter *em, const ir_expr *e)
+{
+    if (!is_global(em, e))
+    {
+        refuse(em, "this kind of data-element (imported, or a part of one)");
+        return;
+    }
+    /* RULE: no "LDA I v" when A is known to hold v.
+     * WHY: PLANC-100 F leaves the load out (N100A 502-505, RG01 501-503, N100C
+     * 477-503) - byte-rules.md 1.1.
+     * LIMIT: a_var is only ever set by the load or the store of v itself and given
+     * up by everything that may change A (emit100_regs.inc); leaving the load out
+     * must never change what the program computes. */
+    if (em->a_var == e->var)
+    {
+        return;
+    }
+    /* RULE: a data-element that T is known to hold is loaded from T: "COPY ST DA".
+     * WHY: "IF a < b AND b < 9" is LDA I a ; LDT I b ; SKP DA LST ST ; JMP ; COPY ST
+     * DA ; SAT 11 ; SKP DA LST ST (tests/oracle100 DB2, listing 701-707; again at
+     * 732-737 and DB3 517, 562) - no LDA I b.
+     * LIMIT: t_var is given up by everything that may change T or the data-element
+     * (emit100_regs.inc), so the value loaded is the one LDA I would load. */
+    if (em->t_var == e->var)
+    {
+        insn(em, "copy st da");
+        return;
+    }
+    /* RULE: a data-element that X is known to hold as an index (and neither A nor T
+     * holds) is loaded from X: "COPY SX DA" (146175B).
+     * WHY: "sb(i + j) =: sa(i) ; sb(i + j) =: sa(k - 1)" is ... LDX I i ; LDT * ; SBYT
+     * ; COPY SX DA ; ADD I j (tests/oracle100 EL3, listing 665-671; the word array
+     * the same, EL4 631-634) - no LDA I i. It is the load of "v + 1" with v in X,
+     * COPY AD1 SX DA (binary), without the 1.
+     * LIMIT: X is known to hold the data-element only by the rule of
+     * emit100_idx.inc, which reads every line written since the load, so the value
+     * is the one LDA I would load. Measured for a data-element of the module; a
+     * word of the frame is loaded with LDA ,B as before. A before T before X: only
+     * the case with neither A nor T was measured. */
+    if (idx_x_holds(em, e->var))
+    {
+        insn(em, "copy sx da");
+        /* RULE: A is known to hold the data-element it was loaded with, as after
+         * any load (byte-rules.md 1.1).
+         * WHY: "IF memberUsed(i) >< 0 THEN IF i >< skipSlot THEN sameRoom(i, ...)"
+         * of the chat server is ... LDX ,B i ; LDA ,X I memberUsed ; JAZ ; COPY SX DA
+         * ; LDT ,B skipSlot ; SKP DA UEQ ST ; JMP ; LDX ,B -176 ; STA ,X 6 - the
+         * first argument i is not loaded again (CHATSV, listing 23213 of the real
+         * object; BUGS.md nd100 D36). */
+        em->a_var = e->var;
+        return;
+    }
+    ref(em, "lda i", address_of(em, e->var)); /* PT 2 */
+}
+
+/* A word of the frame. Split out of eval(); the code is unchanged. */
+static void eval_local(emitter *em, const ir_expr *e)
+{
+    /* RULE: no "LDA ,B d" when A is known to hold that word of the frame.
+     * WHY: "p =: x ; x + 1 =: y" is LDA ,B p ; STA ,B x ; AAA 1 (RL01 463-466; BE01
+     * 603-605; byte-rules.md 1.9) - the rule of IRX_VAR above for a parameter, the
+     * value word or a local.
+     * LIMIT: as there; a_var names a word of the frame only after its own load or
+     * store (emit100_regs.inc, regs_insn). */
+    if (em->a_var != NULL && em->a_var == place_var(em, e))
+    {
+        return;
+    }
+    /* RULE: a word of the frame that T is known to hold is loaded from T: COPY ST DA
+     * - the rule of IRX_VAR above for a parameter, the value word or a local.
+     * WHY: "IF 3 + nl > room THEN room - 3 =: r" is SAA 3 ; ADD ,B nl ; LDT ,B room ;
+     * SKP DT LST SA ; JMP ; COPY ST DA ; AAA -3 ; STA ,B r (tests/oracle100 RL07,
+     * listing 475-504) - found in the first real program compared, the chat
+     * library module (BUGS.md nd100 D21).
+     * LIMIT: t_var is given up by everything that may change T or the word
+     * (emit100_regs.inc), so the value is the one LDA ,B would load. */
+    if (em->t_var != NULL && em->t_var == place_var(em, e))
+    {
+        insn(em, "copy st da");
+        return;
+    }
+    /* RULE: a word of the frame that X is known to hold as an index (and neither A
+     * nor T holds) is loaded from X: COPY SX DA - the rule of IRX_VAR above for a
+     * parameter or a local.
+     * WHY: "1 =: ia(n) ; n + 5 =: m" with the local n is SAA 1 ; LDX ,B n ; STA ,X I ;
+     * COPY SX DA ; AAA 5 ; STA ,B m (tests/oracle100 ELC, listing 612-617); a
+     * parameter the same (634-641), and behind a load of an element (656-662). It
+     * was the one word in which the chat source CHATVT differed from its real
+     * object (listing 2524).
+     * LIMIT: X is known to hold the word only by the rule of emit100_idx.inc, which
+     * reads every line written since the load. */
+    if (place_var(em, e) != NULL && idx_x_holds(em, place_var(em, e)))
+    {
+        insn(em, "copy sx da");
+        em->a_var = place_var(em, e); /* as above: A holds what it was loaded with */
+        return;
+    }
+    place_op(em, "lda", e); /* BE01 604: LDA ,B -172 */
+}
+
+/* The value of a 16-bit expression into the A register. */
+static void eval(emitter *em, const ir_expr *e)
+{
+    if (em->why)
+    {
+        return;
+    }
+    if (eval_early(em, e))
     {
         return;
     }
     switch (e->kind)
     {
     case IRX_CONST:
-        v = (int16_t)e->value;
-        if (pk_a_is_true(em, e)) /* TRUE that A holds behind a bit store: emit100_packed.inc */
-        {
-            break;
-        }
-        if (named_tvar(em, e) != NULL && em->t_var == named_tvar(em, e))
-        {
-            /* a named constant that T holds is loaded from T (see named_tvar) */
-            insn(em, "copy st da");
-            break;
-        }
-        if (v >= -128 && v <= 127)
-        {
-            insn(em, "saa %d", v); /* PT 4: 7, -5, 127, -128 */
-        }
-        else
-        {
-            ref(em, "lda", named_word(em, e, v)); /* 300, -1000, 128, -129 */
-        }
+        eval_const(em, e);
         break;
     case IRX_VAR:
-        if (!is_global(em, e))
-        {
-            refuse(em, "this kind of data-element (imported, or a part of one)");
-            return;
-        }
-        /* RULE: no "LDA I v" when A is known to hold v.
-         * WHY: PLANC-100 F leaves the load out (N100A 502-505, RG01 501-503, N100C
-         * 477-503) - byte-rules.md 1.1.
-         * LIMIT: a_var is only ever set by the load or the store of v itself and given
-         * up by everything that may change A (emit100_regs.inc); leaving the load out
-         * must never change what the program computes. */
-        if (em->a_var == e->var)
-        {
-            break;
-        }
-        /* RULE: a data-element that T is known to hold is loaded from T: "COPY ST DA".
-         * WHY: "IF a < b AND b < 9" is LDA I a ; LDT I b ; SKP DA LST ST ; JMP ; COPY ST
-         * DA ; SAT 11 ; SKP DA LST ST (tests/oracle100 DB2, listing 701-707; again at
-         * 732-737 and DB3 517, 562) - no LDA I b.
-         * LIMIT: t_var is given up by everything that may change T or the data-element
-         * (emit100_regs.inc), so the value loaded is the one LDA I would load. */
-        if (em->t_var == e->var)
-        {
-            insn(em, "copy st da");
-            break;
-        }
-        /* RULE: a data-element that X is known to hold as an index (and neither A nor T
-         * holds) is loaded from X: "COPY SX DA" (146175B).
-         * WHY: "sb(i + j) =: sa(i) ; sb(i + j) =: sa(k - 1)" is ... LDX I i ; LDT * ; SBYT
-         * ; COPY SX DA ; ADD I j (tests/oracle100 EL3, listing 665-671; the word array
-         * the same, EL4 631-634) - no LDA I i. It is the load of "v + 1" with v in X,
-         * COPY AD1 SX DA (binary), without the 1.
-         * LIMIT: X is known to hold the data-element only by the rule of
-         * emit100_idx.inc, which reads every line written since the load, so the value
-         * is the one LDA I would load. Measured for a data-element of the module; a
-         * word of the frame is loaded with LDA ,B as before. A before T before X: only
-         * the case with neither A nor T was measured. */
-        if (idx_x_holds(em, e->var))
-        {
-            insn(em, "copy sx da");
-            /* RULE: A is known to hold the data-element it was loaded with, as after
-             * any load (byte-rules.md 1.1).
-             * WHY: "IF memberUsed(i) >< 0 THEN IF i >< skipSlot THEN sameRoom(i, ...)"
-             * of the chat server is ... LDX ,B i ; LDA ,X I memberUsed ; JAZ ; COPY SX DA
-             * ; LDT ,B skipSlot ; SKP DA UEQ ST ; JMP ; LDX ,B -176 ; STA ,X 6 - the
-             * first argument i is not loaded again (CHATSV, listing 23213 of the real
-             * object; BUGS.md nd100 D36). */
-            em->a_var = e->var;
-            break;
-        }
-        ref(em, "lda i", address_of(em, e->var)); /* PT 2 */
+        eval_var(em, e);
         break;
     case IRX_NEG:
         eval(em, e->a);
@@ -2174,46 +2256,7 @@ static void eval(emitter *em, const ir_expr *e)
         ref(em, "sta i", address_of(em, e->b->var)); /* PT 2: STA I * n */
         break;
     case IRX_LOCAL:
-        /* RULE: no "LDA ,B d" when A is known to hold that word of the frame.
-         * WHY: "p =: x ; x + 1 =: y" is LDA ,B p ; STA ,B x ; AAA 1 (RL01 463-466; BE01
-         * 603-605; byte-rules.md 1.9) - the rule of IRX_VAR above for a parameter, the
-         * value word or a local.
-         * LIMIT: as there; a_var names a word of the frame only after its own load or
-         * store (emit100_regs.inc, regs_insn). */
-        if (em->a_var != NULL && em->a_var == place_var(em, e))
-        {
-            break;
-        }
-        /* RULE: a word of the frame that T is known to hold is loaded from T: COPY ST DA
-         * - the rule of IRX_VAR above for a parameter, the value word or a local.
-         * WHY: "IF 3 + nl > room THEN room - 3 =: r" is SAA 3 ; ADD ,B nl ; LDT ,B room ;
-         * SKP DT LST SA ; JMP ; COPY ST DA ; AAA -3 ; STA ,B r (tests/oracle100 RL07,
-         * listing 475-504) - found in the first real program compared, the chat
-         * library module (BUGS.md nd100 D21).
-         * LIMIT: t_var is given up by everything that may change T or the word
-         * (emit100_regs.inc), so the value is the one LDA ,B would load. */
-        if (em->t_var != NULL && em->t_var == place_var(em, e))
-        {
-            insn(em, "copy st da");
-            break;
-        }
-        /* RULE: a word of the frame that X is known to hold as an index (and neither A
-         * nor T holds) is loaded from X: COPY SX DA - the rule of IRX_VAR above for a
-         * parameter or a local.
-         * WHY: "1 =: ia(n) ; n + 5 =: m" with the local n is SAA 1 ; LDX ,B n ; STA ,X I ;
-         * COPY SX DA ; AAA 5 ; STA ,B m (tests/oracle100 ELC, listing 612-617); a
-         * parameter the same (634-641), and behind a load of an element (656-662). It
-         * was the one word in which the chat source CHATVT differed from its real
-         * object (listing 2524).
-         * LIMIT: X is known to hold the word only by the rule of emit100_idx.inc, which
-         * reads every line written since the load. */
-        if (place_var(em, e) != NULL && idx_x_holds(em, place_var(em, e)))
-        {
-            insn(em, "copy sx da");
-            em->a_var = place_var(em, e); /* as above: A holds what it was loaded with */
-            break;
-        }
-        place_op(em, "lda", e); /* BE01 604: LDA ,B -172 */
+        eval_local(em, e);
         break;
     case IRX_CALL:
         call_routine(em, e, 1);
@@ -2264,106 +2307,73 @@ static const ir_expr *as_16(const ir_expr *e)
     return NULL;
 }
 
-/* Jump to `l` if the condition holds (`when` = 1) or if it does not (`when` = 0). PT 7:
- *     LDA ... ; SAT n / LDT ... ; SKP <the condition under which NO jump is made> ; JMP l */
-static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
+/* Both sides of a relation wait or are worked out in turn. Split out of rel_operands();
+ * the code is unchanged. */
+static void rel_both_wait(emitter *em, const ir_expr *a, const ir_expr *b)
 {
-    const ir_expr *a;
-    const ir_expr *b;
-    int32_t v;
-    ir_cmp stay;       /* the relation under which the jump is skipped */
-    int with_zero = 0; /* the right side is the constant 0 */
+    /* a + 1 = b - 292: the left side waits in the frame, the right side goes from A
+     * to T, the left side comes back into A.
+     * RULE: the out-value of a call that was saved in a word of the stack element
+     * because FREES had to be restored (call_routine) waits in THAT word: it is not
+     * loaded back and stored again; and a right operand that is such a call is taken
+     * from its word, LDA left ; LDT right.
+     * WHY: "checkB('...', xrAddrOf(buf) = xrAddrOf(nm), FALSE)" with a BYTES argument
+     * is ... JPL ; JPL ; STA ,B -167 ; LDA ,B -176 ; AAA -11 ; STA ,B -176 ; AAA 11 ;
+     * STA ,B -176 ; ... JPL ; JPL ; STA ,B -163 ; LDA ,B -176 ; AAA -11 ; STA ,B -176 ;
+     * LDA ,B -167 ; LDT ,B -163 ; SKP DA EQL ST (the chat test program CHATTST, its
+     * real object at 15421-15446; BUGS.md nd100 D37). It is the order of both_wait for
+     * "fact(3) - fact(4)" (BE01 1354) with the call's own word as the waiting word.
+     * LIMIT: 16-bit out-values; a left call without a saved value, or any other left
+     * operand, waits as before. Measured with two calls, not with one. */
+    int t;
+    int t2 = 0;
+    if (a->kind == IRX_CALL && a->callee != NULL && a->callee->out_size == 2)
+    {
+        call_routine(em, a, 2);
+        t = em->call_kept;
+        if (t == 0)
+        {
+            t = temp_get(em);
+            insn(em, "sta ,b %d", t);
+        }
+    }
+    else
+    {
+        eval(em, a);
+        t = temp_get(em);
+        insn(em, "sta ,b %d", t);
+    }
+    if (b->kind == IRX_CALL && b->callee != NULL && b->callee->out_size == 2)
+    {
+        call_routine(em, b, 2);
+        t2 = em->call_kept;
+    }
+    else
+    {
+        eval(em, b);
+    }
+    if (t2 != 0)
+    {
+        insn(em, "lda ,b %d", t);
+        insn(em, "ldt ,b %d", t2);
+        temp_put(em);
+    }
+    else
+    {
+        insn(em, "copy sa dt");
+        insn(em, "lda ,b %d", t);
+    }
+    temp_put(em);
+}
 
-    if (em->why)
-    {
-        return;
-    }
-    if (is_const(e, &v))
-    { /* WHILE FALSE: JMP */
-        if ((v != 0) == (when != 0))
-        {
-            jump(em, l);
-            regs_dead(em); /* always taken: what follows is reached by a label */
-        }
-        return;
-    }
-    if (pk_cond(em, e, l, when)) /* a BOOLEAN bit as a condition: emit100_packed.inc */
-    {
-        return;
-    }
-    if (e->kind != IRX_REL)
-    {
-        /* a BOOLEAN data-element or call, NOT, AND, OR: emit100_data.inc */
-        cond_bool(em, e, l, when);
-        return;
-    }
-    /* a relation between 32-bit values: emit100_long.inc */
-    if (long_is_rel(e))
-    {
-        long_cond_jump(em, e, l, when);
-        return;
-    }
-    a = as_16(e->a);
-    b = as_16(e->b);
-    if (a == NULL || (b == NULL && !(is_const(e->b, &v) && v >= -32768 && v <= 32767)))
-    {
-        refuse(em, "a relation between values that are not 16-bit integers");
-        return;
-    }
-    if (has_store(a) || has_store(b ? b : e->b))
-    {
-        refuse(em, "a store or a call inside a relation");
-        return;
-    }
-    if (b != NULL && pair_wanted(em, PO_REL, a, b))
-    {
-        /* an array element on the right, or one on the left and a value that has to be
-         * worked out on the right: both sides are described first, then the left one
-         * comes into A and the right one into T (emit100_pair.inc; tests/oracle100 EL5,
-         * EL8, EL9; BUGS.md nd100 D24) */
-        pair_rel(em, a, b);
-    }
-    else if (is_const(e->b, &v) && (int16_t)v == 0)
-    {
-        /* a comparison with 0 needs no T: the forms are further down */
-        eval(em, a);
-        with_zero = 1;
-    }
-    else if (is_const(e->b, &v) && (int16_t)v >= -128 && (int16_t)v <= 127)
-    {
-        eval(em, a);
-        if (named_tvar(em, e->b) != NULL && em->t_var == named_tvar(em, e->b))
-        {
-            /* the named constant is in T already (named_tvar) */
-        }
-        else
-        {
-            insn(em, "sat %d", (int16_t)v);   /* a = 7, a = -5 */
-            em->t_var = named_tvar(em, e->b); /* T holds it, if it is named */
-        }
-    }
-    else if (is_const(e->b, &v))
-    {
-        eval(em, a);
-        {
-            /* RULE: T is not loaded again with a CONSTANT of the source it is known to hold.
-             * WHY: "IF a >= big THEN ... ENDIF ; x + 1 =: x ; IF x >= big" has one LDT for
-             * the two relations (the chat user interface CHATUI, its real object at
-             * 31647-31657; BUGS.md nd100 D13): the word of a named constant is one, and T
-             * holds it until something changes T or a label is reached (regs_ref).
-             * LIMIT: named constants only (named_word); a number has a word of its own
-             * every time and is loaded every time, as measured in CP1. */
-            int w = named_word(em, e->b, v);
-            if (!(em->contents[w].tvar != NULL && em->t_var == em->contents[w].tvar))
-            {
-                ref(em, "ldt", w); /* b >= 300 */
-            }
-        }
-    }
-    else if (place_var(em, b) != NULL && em->a_var == place_var(em, b) &&
-             ((place_var(em, a) != NULL && place_var(em, a) != place_var(em, b)) ||
-              (a->kind == IRX_ELEM && !rec_is_operand(em, a) && is_elem_operand(em, a)) ||
-              bytes_operand(em, a)))
+/* The sides of a relation that are neither a constant nor a pair. Split out of rel_operands();
+ * the code is unchanged. */
+static void rel_operands_rest(emitter *em, const ir_expr *a, const ir_expr *b)
+{
+    if (place_var(em, b) != NULL && em->a_var == place_var(em, b) &&
+        ((place_var(em, a) != NULL && place_var(em, a) != place_var(em, b)) ||
+         (a->kind == IRX_ELEM && !rec_is_operand(em, a) && is_elem_operand(em, a)) ||
+         bytes_operand(em, a)))
     {
         /* RULE: the right side of a relation that is known to be in A goes from A to T,
          * then the left side is loaded.
@@ -2435,60 +2445,74 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
     }
     else
     {
-        /* a + 1 = b - 292: the left side waits in the frame, the right side goes from A
-         * to T, the left side comes back into A.
-         * RULE: the out-value of a call that was saved in a word of the stack element
-         * because FREES had to be restored (call_routine) waits in THAT word: it is not
-         * loaded back and stored again; and a right operand that is such a call is taken
-         * from its word, LDA left ; LDT right.
-         * WHY: "checkB('...', xrAddrOf(buf) = xrAddrOf(nm), FALSE)" with a BYTES argument
-         * is ... JPL ; JPL ; STA ,B -167 ; LDA ,B -176 ; AAA -11 ; STA ,B -176 ; AAA 11 ;
-         * STA ,B -176 ; ... JPL ; JPL ; STA ,B -163 ; LDA ,B -176 ; AAA -11 ; STA ,B -176 ;
-         * LDA ,B -167 ; LDT ,B -163 ; SKP DA EQL ST (the chat test program CHATTST, its
-         * real object at 15421-15446; BUGS.md nd100 D37). It is the order of both_wait for
-         * "fact(3) - fact(4)" (BE01 1354) with the call's own word as the waiting word.
-         * LIMIT: 16-bit out-values; a left call without a saved value, or any other left
-         * operand, waits as before. Measured with two calls, not with one. */
-        int t;
-        int t2 = 0;
-        if (a->kind == IRX_CALL && a->callee != NULL && a->callee->out_size == 2)
+        rel_both_wait(em, a, b);
+    }
+}
+
+/* Brings the two sides of a relation into A and T; returns 1 for a comparison with 0.
+ * Split out of cond_jump(); the code is unchanged. */
+static int rel_operands(emitter *em, const ir_expr *e, const ir_expr *a, const ir_expr *b)
+{
+    int with_zero = 0; /* the right side is the constant 0 */
+    int32_t v;
+
+    if (b != NULL && pair_wanted(em, PO_REL, a, b))
+    {
+        /* an array element on the right, or one on the left and a value that has to be
+         * worked out on the right: both sides are described first, then the left one
+         * comes into A and the right one into T (emit100_pair.inc; tests/oracle100 EL5,
+         * EL8, EL9; BUGS.md nd100 D24) */
+        pair_rel(em, a, b);
+    }
+    else if (is_const(e->b, &v) && (int16_t)v == 0)
+    {
+        /* a comparison with 0 needs no T: the forms are further down */
+        eval(em, a);
+        with_zero = 1;
+    }
+    else if (is_const(e->b, &v) && (int16_t)v >= -128 && (int16_t)v <= 127)
+    {
+        eval(em, a);
+        if (named_tvar(em, e->b) != NULL && em->t_var == named_tvar(em, e->b))
         {
-            call_routine(em, a, 2);
-            t = em->call_kept;
-            if (t == 0)
+            /* the named constant is in T already (named_tvar) */
+        }
+        else
+        {
+            insn(em, "sat %d", (int16_t)v);   /* a = 7, a = -5 */
+            em->t_var = named_tvar(em, e->b); /* T holds it, if it is named */
+        }
+    }
+    else if (is_const(e->b, &v))
+    {
+        eval(em, a);
+        {
+            /* RULE: T is not loaded again with a CONSTANT of the source it is known to hold.
+             * WHY: "IF a >= big THEN ... ENDIF ; x + 1 =: x ; IF x >= big" has one LDT for
+             * the two relations (the chat user interface CHATUI, its real object at
+             * 31647-31657; BUGS.md nd100 D13): the word of a named constant is one, and T
+             * holds it until something changes T or a label is reached (regs_ref).
+             * LIMIT: named constants only (named_word); a number has a word of its own
+             * every time and is loaded every time, as measured in CP1. */
+            int w = named_word(em, e->b, v);
+            if (!(em->contents[w].tvar != NULL && em->t_var == em->contents[w].tvar))
             {
-                t = temp_get(em);
-                insn(em, "sta ,b %d", t);
+                ref(em, "ldt", w); /* b >= 300 */
             }
         }
-        else
-        {
-            eval(em, a);
-            t = temp_get(em);
-            insn(em, "sta ,b %d", t);
-        }
-        if (b->kind == IRX_CALL && b->callee != NULL && b->callee->out_size == 2)
-        {
-            call_routine(em, b, 2);
-            t2 = em->call_kept;
-        }
-        else
-        {
-            eval(em, b);
-        }
-        if (t2 != 0)
-        {
-            insn(em, "lda ,b %d", t);
-            insn(em, "ldt ,b %d", t2);
-            temp_put(em);
-        }
-        else
-        {
-            insn(em, "copy sa dt");
-            insn(em, "lda ,b %d", t);
-        }
-        temp_put(em);
     }
+    else
+    {
+        rel_operands_rest(em, a, b);
+    }
+    return with_zero;
+}
+
+/* The relation under which the jump is skipped. Split out of cond_jump(); the code is unchanged. */
+static ir_cmp skip_relation(const ir_expr *e, int when)
+{
+    ir_cmp stay; /* the relation under which the jump is skipped */
+
     stay = e->cmp;
     if (when)
     { /* jump if it holds: stay if the opposite holds */
@@ -2514,46 +2538,41 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
             break;
         }
     }
-    /*
-     * A relation "without sign" (ir.h: one side is an enumeration, a BYTE or an INTEGER
-     * RANGE that is never negative) is the same code with MLST for LST and MGRE for GRE:
-     * the two words are compared as numbers from 0 to 65535. = and >< are the same
-     * either way.
-     * Why: tests/oracle100 N100J - "u1 > u2" (two (0:255)) is LDA ; LDT ; SKP DT MLST SA
-     * (520, 143456B); "v1 < 40000" SKP DA MLST ST (606, 143465B); "b1 >= u1" SKP DA MGRE
-     * ST (744, 141465B); an enumeration, "c1 > green", SAT 1 ; SKP DT MLST SA (721).
-     * One such operand is enough: "w < u1" with w an INTEGER holding -5 is MLST (631) and
-     * does not hold. SKP DT MGRE SA (141456B, for <=) was not in a probe: it is the
-     * fourth of the same set, and nd100-as writes that word for it.
-     */
-    if (with_zero)
-    {
-        /* RULE: a comparison with 0 skips on A alone, and where the ND-100 has a jump
-         * on A for it the two words become that one instruction when the jump is short
-         * (emit100_regs.inc, pool_shorten - the skip is made here because the places of
-         * the address words are those of the two-word form).
-         * WHY (byte-rules.md 1.8): long jump: SKP DA LST / EQL / UEQ / GRE with nothing
-         * as the source, 143005B 140005B 142005B 141005B, then JMP I (PZ1..PZ4 504-505).
-         * Short jump: JAP for "< 0", JAN for ">= 0", JAF for "= 0", JAZ for ">< 0"
-         * (N100B 1153, 1200, 1211, 1215; RG04 513-601). "> 0" and "<= 0" have no jump
-         * on A: SKP LST SA 143050B and SKP GRE SA 141050B, then JMP (N100B 1157, 1204).
-         * LIMIT: only with the constant 0 on the right; "0 = a" is the general form in
-         * the real compiler too (N100B 1076-1100). The jump on A jumps when the relation
-         * does NOT hold, as the skipped JMP does. */
-        static const char *const skip[] = {"skp da eql", "skp da ueq", "skp da lst",
-                                           "skp da gre", "skp lst sa", "skp gre sa"};
-        static const char *const on_a[] = {"jaf", "jaz", "jap", "jan", "", ""};
-        int form = stay == IRC_EQ   ? 0
-                   : stay == IRC_NE ? 1
-                   : stay == IRC_LT ? 2
-                   : stay == IRC_GE ? 3
-                   : stay == IRC_GT ? 4
-                                    : 5;
-        insn(em, "%s", skip[form]);
-        jump(em, l);
-        set_last_jax(em, on_a[form]);
-        return;
-    }
+    return stay;
+}
+
+/* The skip and the jump of a comparison with 0. Split out of cond_jump(); the code is unchanged. */
+static void cond_skip_zero(emitter *em, ir_cmp stay, int l)
+{
+    /* RULE: a comparison with 0 skips on A alone, and where the ND-100 has a jump
+     * on A for it the two words become that one instruction when the jump is short
+     * (emit100_regs.inc, pool_shorten - the skip is made here because the places of
+     * the address words are those of the two-word form).
+     * WHY (byte-rules.md 1.8): long jump: SKP DA LST / EQL / UEQ / GRE with nothing
+     * as the source, 143005B 140005B 142005B 141005B, then JMP I (PZ1..PZ4 504-505).
+     * Short jump: JAP for "< 0", JAN for ">= 0", JAF for "= 0", JAZ for ">< 0"
+     * (N100B 1153, 1200, 1211, 1215; RG04 513-601). "> 0" and "<= 0" have no jump
+     * on A: SKP LST SA 143050B and SKP GRE SA 141050B, then JMP (N100B 1157, 1204).
+     * LIMIT: only with the constant 0 on the right; "0 = a" is the general form in
+     * the real compiler too (N100B 1076-1100). The jump on A jumps when the relation
+     * does NOT hold, as the skipped JMP does. */
+    static const char *const skip[] = {"skp da eql", "skp da ueq", "skp da lst",
+                                       "skp da gre", "skp lst sa", "skp gre sa"};
+    static const char *const on_a[] = {"jaf", "jaz", "jap", "jan", "", ""};
+    int form = stay == IRC_EQ   ? 0
+               : stay == IRC_NE ? 1
+               : stay == IRC_LT ? 2
+               : stay == IRC_GE ? 3
+               : stay == IRC_GT ? 4
+                                : 5;
+    insn(em, "%s", skip[form]);
+    jump(em, l);
+    set_last_jax(em, on_a[form]);
+}
+
+/* The skip of a relation in A and T. Split out of cond_jump(); the code is unchanged. */
+static void cond_skip_rel(emitter *em, const ir_expr *e, ir_cmp stay)
+{
     switch (stay)
     { /* PT 7, all six measured */
     case IRC_EQ:
@@ -2575,6 +2594,79 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
         insn(em, e->no_sign ? "skp dt mgre sa" : "skp dt gre sa");
         break; /* T >= A */
     }
+}
+
+/* Jump to `l` if the condition holds (`when` = 1) or if it does not (`when` = 0). PT 7:
+ *     LDA ... ; SAT n / LDT ... ; SKP <the condition under which NO jump is made> ; JMP l */
+static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
+{
+    const ir_expr *a;
+    const ir_expr *b;
+    int32_t v;
+    ir_cmp stay;       /* the relation under which the jump is skipped */
+    int with_zero = 0; /* the right side is the constant 0 */
+
+    if (em->why)
+    {
+        return;
+    }
+    if (is_const(e, &v))
+    { /* WHILE FALSE: JMP */
+        if ((v != 0) == (when != 0))
+        {
+            jump(em, l);
+            regs_dead(em); /* always taken: what follows is reached by a label */
+        }
+        return;
+    }
+    if (pk_cond(em, e, l, when)) /* a BOOLEAN bit as a condition: emit100_packed.inc */
+    {
+        return;
+    }
+    if (e->kind != IRX_REL)
+    {
+        /* a BOOLEAN data-element or call, NOT, AND, OR: emit100_data.inc */
+        cond_bool(em, e, l, when);
+        return;
+    }
+    /* a relation between 32-bit values: emit100_long.inc */
+    if (long_is_rel(e))
+    {
+        long_cond_jump(em, e, l, when);
+        return;
+    }
+    a = as_16(e->a);
+    b = as_16(e->b);
+    if (a == NULL || (b == NULL && !(is_const(e->b, &v) && v >= -32768 && v <= 32767)))
+    {
+        refuse(em, "a relation between values that are not 16-bit integers");
+        return;
+    }
+    if (has_store(a) || has_store(b ? b : e->b))
+    {
+        refuse(em, "a store or a call inside a relation");
+        return;
+    }
+    with_zero = rel_operands(em, e, a, b);
+    stay = skip_relation(e, when);
+    /*
+     * A relation "without sign" (ir.h: one side is an enumeration, a BYTE or an INTEGER
+     * RANGE that is never negative) is the same code with MLST for LST and MGRE for GRE:
+     * the two words are compared as numbers from 0 to 65535. = and >< are the same
+     * either way.
+     * Why: tests/oracle100 N100J - "u1 > u2" (two (0:255)) is LDA ; LDT ; SKP DT MLST SA
+     * (520, 143456B); "v1 < 40000" SKP DA MLST ST (606, 143465B); "b1 >= u1" SKP DA MGRE
+     * ST (744, 141465B); an enumeration, "c1 > green", SAT 1 ; SKP DT MLST SA (721).
+     * One such operand is enough: "w < u1" with w an INTEGER holding -5 is MLST (631) and
+     * does not hold. SKP DT MGRE SA (141456B, for <=) was not in a probe: it is the
+     * fourth of the same set, and nd100-as writes that word for it.
+     */
+    if (with_zero)
+    {
+        cond_skip_zero(em, stay, l);
+        return;
+    }
+    cond_skip_rel(em, e, stay);
     jump(em, l);
 }
 
@@ -2819,6 +2911,89 @@ static void statement_output_int(emitter *em, const ir_stmt *s)
     error_exit(em, s->handler); /* PT 5: the error exit */
 }
 
+/* OUTPUT of a BYTES parameter. Split out of statement_output_text(); the code is unchanged. */
+static void out_text_desc(emitter *em, const ir_stmt *s, const ir_expr *t)
+{
+    /* a BYTES parameter: the three words of its descriptor go from the stack
+     * element into the new one - LDF ,B -172 ; STF ,X 12 (tests/oracle100 DA3,
+     * listing 576-577; docs/be-nd100/data-patterns.md 2.4). X holds FREES since
+     * output_head. Limit: a length above 128 is not checked here as it is for a
+     * data-element; the library takes what the descriptor says. */
+    insn(em, "ldf ,b %d", frame_at(em, t->value));
+    insn(em, "stf ,x %d", X_PARAM + 4);
+    ref(em, "jpl i", library(em, "5UTBY"));
+    error_exit(em, s->handler);
+}
+
+/* OUTPUT of a part of an array. Split out of statement_output_text(); the code is unchanged. */
+static void out_text_part(emitter *em, const ir_stmt *s, const ir_expr *t)
+{
+    /* RULE: a part of an array as the text of OUTPUT, "OUTPUT(1,'A1',lineb(k:k))",
+     * is made as the part of an array as an argument of a call (part_arg,
+     * emit100_part.inc) and written at X + 10B like any text: the highest index
+     * into D, the lowest into A, the word for index 0 into T, STF ,B t ; LDF ,B t ;
+     * STF ,X 12.
+     * WHY: the chat client's putNum, probe LA1 (tests/oracle100 LA1, real object
+     * and program file; BUGS.md nd100 D40): ... SAA 1 ; SWAP CLD SA DD ; LDT * ; STF
+     * ,X 7 ; LDA ,B k ; COPY SA DD ; LDA ,B k ; LDT * ; STF ,B t ; LDF ,B t ; STF ,X
+     * 12 ; JPL I (5UTBY ; JPL I (5ERET.
+     * LIMIT: what part_arg takes (one dimension, bounds without a store or a call);
+     * a bound that is no 16-bit value is refused there. Measured with BYTES. */
+    part_arg(em, t, X_PARAM + 4);
+    if (em->why)
+    {
+        return;
+    }
+    ref(em, "jpl i", library(em, "5UTBY"));
+    error_exit(em, s->handler);
+}
+
+/* OUTPUT of a BYTES whose lowest index is not 0.
+ * Split out of statement_output_text(); the code is unchanged. */
+static void out_text_low_index(emitter *em, const ir_stmt *s, const ir_expr *t)
+{
+    /* RULE: OUTPUT of a BYTES whose lowest index is not 0 hands over the three
+     * words of its descriptor like an argument: the highest index into D, the
+     * lowest into A, the word for index 0 into T.
+     * WHY: "OUTPUT(1,'A4',b1)" with b1(1:4) is SAA 4 ; COPY SA DD ; SAA 1 ; LDT * ;
+     * STF ,X 12 (tests/oracle100 DA6, listing 603-607; DA10).
+     * LIMIT: a lowest index from 1 to 127, BYTES of the module. */
+    insn(em, "saa %d", (int)t->hi);
+    insn(em, "copy sa dd");
+    insn(em, "saa %d", (int)t->lo);
+    ref(em, "ldt", base_word(em, t->a->var, bytes_index0(t->a->value)));
+    insn(em, "stf ,x %d", X_PARAM + 4);
+    ref(em, "jpl i", library(em, "5UTBY"));
+    error_exit(em, s->handler);
+}
+
+/* OUTPUT of a BYTES of a routine or of the main program.
+ * Split out of statement_output_text(); the code is unchanged. */
+static void out_text_frame_bytes(emitter *em, const ir_stmt *s, const ir_expr *t)
+{
+    /* RULE: OUTPUT of a BYTES declared in a routine or in the main program: the base
+     * is the word of the frame that holds the address for index 0, LDT ,B word; the
+     * rest is the text of a module BYTES (highest index into D, and the lowest into A
+     * when it is not 0).
+     * WHY: "OUTPUT(1,'A10',lb)" with lb(0:9) is SAA 11 ; SWAP CLD SA DD ; LDT ,B -172
+     * ; STF ,X 12 ; JPL I (5UTBY (tests/oracle100 XB04, XB40).
+     * LIMIT: a highest index up to 127. */
+    insn(em, "saa %d", (int)t->hi);
+    if (t->lo == 0)
+    {
+        insn(em, "swap cld sa dd");
+    }
+    else
+    {
+        insn(em, "copy sa dd");
+        insn(em, "saa %d", (int)t->lo);
+    }
+    insn(em, "ldt ,b %d", frame_at(em, t->a->value));
+    insn(em, "stf ,x %d", X_PARAM + 4);
+    ref(em, "jpl i", library(em, "5UTBY"));
+    error_exit(em, s->handler);
+}
+
 /* OUTPUT of a text. Split out of statement(); the code is unchanged. */
 static void statement_output_text(emitter *em, const ir_stmt *s)
 {
@@ -2834,37 +3009,12 @@ static void statement_output_text(emitter *em, const ir_stmt *s)
     }
     if (t->kind == IRX_DESC && t->var == NULL)
     {
-        /* a BYTES parameter: the three words of its descriptor go from the stack
-         * element into the new one - LDF ,B -172 ; STF ,X 12 (tests/oracle100 DA3,
-         * listing 576-577; docs/be-nd100/data-patterns.md 2.4). X holds FREES since
-         * output_head. Limit: a length above 128 is not checked here as it is for a
-         * data-element; the library takes what the descriptor says. */
-        insn(em, "ldf ,b %d", frame_at(em, t->value));
-        insn(em, "stf ,x %d", X_PARAM + 4);
-        ref(em, "jpl i", library(em, "5UTBY"));
-        error_exit(em, s->handler);
+        out_text_desc(em, s, t);
         return;
     }
     if (t->kind == IRX_SUB_ARR)
     {
-        /* RULE: a part of an array as the text of OUTPUT, "OUTPUT(1,'A1',lineb(k:k))",
-         * is made as the part of an array as an argument of a call (part_arg,
-         * emit100_part.inc) and written at X + 10B like any text: the highest index
-         * into D, the lowest into A, the word for index 0 into T, STF ,B t ; LDF ,B t ;
-         * STF ,X 12.
-         * WHY: the chat client's putNum, probe LA1 (tests/oracle100 LA1, real object
-         * and program file; BUGS.md nd100 D40): ... SAA 1 ; SWAP CLD SA DD ; LDT * ; STF
-         * ,X 7 ; LDA ,B k ; COPY SA DD ; LDA ,B k ; LDT * ; STF ,B t ; LDF ,B t ; STF ,X
-         * 12 ; JPL I (5UTBY ; JPL I (5ERET.
-         * LIMIT: what part_arg takes (one dimension, bounds without a store or a call);
-         * a bound that is no 16-bit value is refused there. Measured with BYTES. */
-        part_arg(em, t, X_PARAM + 4);
-        if (em->why)
-        {
-            return;
-        }
-        ref(em, "jpl i", library(em, "5UTBY"));
-        error_exit(em, s->handler);
+        out_text_part(em, s, t);
         return;
     }
     if (t->kind == IRX_ADDR_STR)
@@ -2882,45 +3032,13 @@ static void statement_output_text(emitter *em, const ir_stmt *s)
              t->a->size == 1 && t->lo != 0 && t->lo >= -128 && t->lo <= 127 && t->hi >= t->lo &&
              t->hi <= 127 && (t->a->value == -t->lo || t->lo < 0))
     { /* lo < 0: NB5 */
-        /* RULE: OUTPUT of a BYTES whose lowest index is not 0 hands over the three
-         * words of its descriptor like an argument: the highest index into D, the
-         * lowest into A, the word for index 0 into T.
-         * WHY: "OUTPUT(1,'A4',b1)" with b1(1:4) is SAA 4 ; COPY SA DD ; SAA 1 ; LDT * ;
-         * STF ,X 12 (tests/oracle100 DA6, listing 603-607; DA10).
-         * LIMIT: a lowest index from 1 to 127, BYTES of the module. */
-        insn(em, "saa %d", (int)t->hi);
-        insn(em, "copy sa dd");
-        insn(em, "saa %d", (int)t->lo);
-        ref(em, "ldt", base_word(em, t->a->var, bytes_index0(t->a->value)));
-        insn(em, "stf ,x %d", X_PARAM + 4);
-        ref(em, "jpl i", library(em, "5UTBY"));
-        error_exit(em, s->handler);
+        out_text_low_index(em, s, t);
         return;
     }
     else if (t->kind == IRX_ADDR_ARR && t->a && t->a->kind == IRX_DESC && t->a->var == NULL &&
              t->lo >= -128 && t->hi <= 127 && t->hi >= t->lo)
     {
-        /* RULE: OUTPUT of a BYTES declared in a routine or in the main program: the base
-         * is the word of the frame that holds the address for index 0, LDT ,B word; the
-         * rest is the text of a module BYTES (highest index into D, and the lowest into A
-         * when it is not 0).
-         * WHY: "OUTPUT(1,'A10',lb)" with lb(0:9) is SAA 11 ; SWAP CLD SA DD ; LDT ,B -172
-         * ; STF ,X 12 ; JPL I (5UTBY (tests/oracle100 XB04, XB40).
-         * LIMIT: a highest index up to 127. */
-        insn(em, "saa %d", (int)t->hi);
-        if (t->lo == 0)
-        {
-            insn(em, "swap cld sa dd");
-        }
-        else
-        {
-            insn(em, "copy sa dd");
-            insn(em, "saa %d", (int)t->lo);
-        }
-        insn(em, "ldt ,b %d", frame_at(em, t->a->value));
-        insn(em, "stf ,x %d", X_PARAM + 4);
-        ref(em, "jpl i", library(em, "5UTBY"));
-        error_exit(em, s->handler);
+        out_text_frame_bytes(em, s, t);
         return;
     }
     else if (t->kind == IRX_ADDR_ARR && t->a && t->a->kind == IRX_VAR && t->a->var &&
@@ -3017,7 +3135,8 @@ static void statement_fatal(emitter *em, const ir_stmt *s)
     }
 }
 
-/* Marks whether a ++ or -- of a statement may be written as an increment. Split out of statement(); the code is unchanged. */
+/* Marks whether a ++ or -- of a statement may be written as an increment.
+ * Split out of statement(); the code is unchanged. */
 static void statement_incr_flag(emitter *em, const ir_stmt *s)
 {
     em->incr_ok = 0;
@@ -3512,10 +3631,110 @@ static int64_t emit_main(emitter *em, const ir_routine *rt, int64_t start)
     return start;
 }
 
+/* Clears the emitter and makes room for the first of each list.
+ * Split out of nd100_emit(); the code is unchanged. */
+static void emit_init(emitter *em, const ir_unit *unit)
+{
+    memset(em, 0, sizeof *em);
+    em->unit = unit;
+    ntexts = 0;
+    /* Room for the first of each list now, so that an index of 0 handed out after a later
+     * out-of-memory refusal still points at memory (grow, content_of, new_entry). */
+    em->out = (char *)grow(em, NULL, &em->cap, 1, 1);
+    em->items = (item *)grow(em, NULL, &em->capitems, 1, sizeof *em->items);
+    em->contents = (content *)grow(em, NULL, &em->capcontents, 1, sizeof *em->contents);
+    em->entries = (entry *)grow(em, NULL, &em->capentries, 1, sizeof *em->entries);
+    texts = (text_ref *)grow(em, NULL, &captexts, 1, sizeof *texts);
+    if (em->contents != NULL)
+    {
+        memset(em->contents, 0, em->capcontents * sizeof *em->contents);
+    }
+    if (em->entries != NULL)
+    {
+        memset(em->entries, 0, em->capentries * sizeof *em->entries);
+    }
+    if (texts != NULL)
+    {
+        memset(texts, 0, captexts * sizeof *texts);
+    }
+}
+
+/* The checks of the unit before anything is written.
+ * Split out of nd100_emit(); the code is unchanged. */
+static void check_unit(emitter *em, const ir_unit *unit)
+{
+    const ir_routine *main_rt = NULL;
+    size_t i;
+
+    if (unit->next)
+    {
+        refuse(em, "more than one module in a source file");
+    }
+    for (i = 0; i < unit->nroutines && !em->why; i++)
+    {
+        const ir_routine *r = &unit->routines[i];
+        if (r->is_main && main_rt == NULL)
+        {
+            main_rt = r;
+        }
+        else if (r->is_main)
+        {
+            refuse(em, "more than one main program");
+        }
+    }
+    /* A module without a main program is its data and its routines and nothing more:
+     * no eight zero words, no MAIN group (tests/oracle100 MA2, MB2, MD2: the unit ends
+     * with the address words of its last routine; emit100_mod.inc). */
+    if (!em->why)
+    {
+        mod_check_names(em);
+    }
+}
+
+/* Every data-element must have been written. Split out of nd100_emit(); the code is unchanged. */
+static void check_data_written(emitter *em, const ir_unit *unit, uint32_t bodies)
+{
+    size_t i;
+
+    for (i = 0; i < unit->nvars && !em->why; i++)
+    {
+        if (!unit->vars[i].external && unit->vars[i].after > bodies)
+        {
+            refuse(em, "a data-element declared behind a routine the ND-100 back end did "
+                        "not write (a fault of the ND-100 back end)");
+        }
+    }
+}
+
+/* Frees the lists of the emitter and the module lists.
+ * Split out of nd100_emit(); the code is unchanged. */
+static void emit_free(emitter *em)
+{
+    while (em->ntdum > 0)
+    {
+        free(em->tdum[--em->ntdum].var);
+    }
+    free(em->tdum);
+    free(em->items);
+    free(em->xl);
+    free(em->contents);
+    free(em->entries);
+    free(em->label_addr);
+    free((void *)em->lab_a);
+    free(em->lab_n);
+    free(em->lab_x);
+    free(em->ctl_mod);
+    free(texts);
+    texts = NULL;
+    ntexts = captexts = 0;
+    free(ctabs); /* the tables of CASE statements (emit100_case.inc) */
+    ctabs = NULL;
+    nctabs = capctabs = 0;
+}
+
 char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
 {
     emitter em;
-    const ir_routine *main_rt = NULL;
     size_t i;
     int64_t data_words;
     int64_t placed = 0;  /* words of data-elements written (emit_data) */
@@ -3529,51 +3748,8 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
         }
         return NULL;
     }
-    memset(&em, 0, sizeof em);
-    em.unit = unit;
-    ntexts = 0;
-    /* Room for the first of each list now, so that an index of 0 handed out after a later
-     * out-of-memory refusal still points at memory (grow, content_of, new_entry). */
-    em.out = (char *)grow(&em, NULL, &em.cap, 1, 1);
-    em.items = (item *)grow(&em, NULL, &em.capitems, 1, sizeof *em.items);
-    em.contents = (content *)grow(&em, NULL, &em.capcontents, 1, sizeof *em.contents);
-    em.entries = (entry *)grow(&em, NULL, &em.capentries, 1, sizeof *em.entries);
-    texts = (text_ref *)grow(&em, NULL, &captexts, 1, sizeof *texts);
-    if (em.contents != NULL)
-    {
-        memset(em.contents, 0, em.capcontents * sizeof *em.contents);
-    }
-    if (em.entries != NULL)
-    {
-        memset(em.entries, 0, em.capentries * sizeof *em.entries);
-    }
-    if (texts != NULL)
-    {
-        memset(texts, 0, captexts * sizeof *texts);
-    }
-    if (unit->next)
-    {
-        refuse(&em, "more than one module in a source file");
-    }
-    for (i = 0; i < unit->nroutines && !em.why; i++)
-    {
-        const ir_routine *r = &unit->routines[i];
-        if (r->is_main && main_rt == NULL)
-        {
-            main_rt = r;
-        }
-        else if (r->is_main)
-        {
-            refuse(&em, "more than one main program");
-        }
-    }
-    /* A module without a main program is its data and its routines and nothing more:
-     * no eight zero words, no MAIN group (tests/oracle100 MA2, MB2, MD2: the unit ends
-     * with the address words of its last routine; emit100_mod.inc). */
-    if (!em.why)
-    {
-        mod_check_names(&em);
-    }
+    emit_init(&em, unit);
+    check_unit(&em, unit);
 
     out(&em, "# module %s: ND-100 code for nd100-as, written by planc\n", unit->module);
     out(&em, "\t.text\n");
@@ -3630,34 +3806,8 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
     }
     /* every data-element must have been written: one the front end counts behind more
      * routines than this back end wrote would be left out without a word */
-    for (i = 0; i < unit->nvars && !em.why; i++)
-    {
-        if (!unit->vars[i].external && unit->vars[i].after > bodies)
-        {
-            refuse(&em, "a data-element declared behind a routine the ND-100 back end did "
-                        "not write (a fault of the ND-100 back end)");
-        }
-    }
-    while (em.ntdum > 0)
-    {
-        free(em.tdum[--em.ntdum].var);
-    }
-    free(em.tdum);
-    free(em.items);
-    free(em.xl);
-    free(em.contents);
-    free(em.entries);
-    free(em.label_addr);
-    free((void *)em.lab_a);
-    free(em.lab_n);
-    free(em.lab_x);
-    free(em.ctl_mod);
-    free(texts);
-    texts = NULL;
-    ntexts = captexts = 0;
-    free(ctabs); /* the tables of CASE statements (emit100_case.inc) */
-    ctabs = NULL;
-    nctabs = capctabs = 0;
+    check_data_written(&em, unit, bodies);
+    emit_free(&em);
     if (em.why)
     {
         free(em.out);
