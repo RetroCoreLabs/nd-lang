@@ -387,18 +387,34 @@ measured", or the back end's own text), nothing dropped:
   the line); ours refuses the one-operand COPY;
 - the order of two mistakes inside ONE instruction is not measured (`LDA zz,Y`, `LDA 8,Y`): ours reports the
   one met first from the left;
-- the message `OPERATION   NOT RECOGNIZED` of PLANC-500 G (ASM4) and the host.
+- the host (the ND-500 paragraph below).
 
-**Built 2026-10-14** for PLANC-500 G's measured forms: `Wn`, `Hn`, `BYn` with `:=`, `=:`, `+`, `-` and an
-operand that is a data-element (module, parameter, local) or a number (one digit, or digits with the octal
-mark `B`). The parser keeps the line as a statement with its names bound (`parse_asm` in `src/fe/parse.c`);
-the ND-500 back end writes each instruction as it stands and forgets what the registers held (`IRS_ASM`,
-`regs.inc`) - the real compiler also loads `loc` again behind the line (ASM3: `W1 =: B.34B; W1 := B.34B; RET`).
-`tests/oracle/pre/ASM1` and `ASM3` are the real objects and domains and run in `e2e_nd500`; the tutorial
-program `ch16/T1605` passes. Still open: every other form (refused by name: "an inline assembly instruction
-of a form that was not measured"), the message `OPERATION   NOT RECOGNIZED` (ASM4), and the host - ND-500
-instructions cannot run natively; whether the host should carry them out is the owner's to decide (refused
-by name until then). (The ND-100 and `ILL. REFERENCE(S)` are built since 2026-10-18, see above.)
+**Built 2026-10-14 and 2026-10-19** for PLANC-500 G's measured forms (`src/fe/asm500.inc`; every rule and
+probe: `docs/measurements/inline-asm500-2026-10-19.md`): `Wn`, `Hn`, `BYn` with `:=`, `=:`, `+`, `-`, `*`, `/`,
+`AND`, `OR`, `XOR` and a data-element, a decimal or `B` octal number (also `-n`, two numbers with `+` or `*`)
+or a word register; `W` with `STZ INCR TEST MOVE ADD2 COMP2 SHA`; `GO label` and `IF cond GO label` (cond `=
+>< > < >= <= >>`, the label declared with `LABEL`); empty instructions, lower case; the messages
+`ILLEGAL REFERENCE(S)`, `OPERATION   UPON WRONG DATA TYPE` and `ILLEGAL GO DESTINATION`. The parser keeps the
+instruction as a text with its data-elements bound (`parse_asm500`), the ND-500 back end writes it and forgets
+what the registers held (`IRS_ASM` format 500, `regs.inc`) - the real compiler also loads `loc` again behind
+the line (ASM3: `W1 =: B.34B; W1 := B.34B; RET`). 43 probes are the real objects and domains (`bytes_nd500`,
+`domains_nd500`, `e2e_nd500`); the tutorial program `ch16/T1605` passes.
+
+**Still open on the ND-500, each refused by name** ("an inline assembly instruction of a form that was not
+measured"):
+- every other mnemonic. The real message for a word that is no instruction is `OPERATION   NOT RECOGNIZED`
+  (ASM4, ASM21, ASM49 to ASM51, ASM57, ASM60); ours cannot tell such a word from an instruction that was not
+  measured, so it refuses all and does not give the message. The way out is to measure the mnemonics of the
+  ND-500 assembler one by one (or to read the table in the real compiler); it was not done;
+- `W1 =: 5` (the real compiler takes it, ASM53, `real-compiler-faults.md` 1.29); `RET` inside a `$*` line
+  (ASM32 ran on and was not explained); an expression other than two numbers (`n*2`, `5-1`, `5+n`; `n+1` and
+  `n-1` are the measured message); a `%` comment; H and BY registers as operands; the typed forms with `H` or
+  `BY`; a label that an ordinary `GO` also reaches from outside a `$*` line (what the real compiler tells the
+  label was not measured);
+- a bare `$*`: the real compiler takes the next line as its text (ASM13);
+- the host: ND-500 instructions cannot run natively; whether the host should carry them out is the owner's to
+  decide (PLAN A18; refused by name until then).
+(The ND-100 and `ILL. REFERENCE(S)` are built since 2026-10-18, see above.)
 
 The entry as it was opened:
 

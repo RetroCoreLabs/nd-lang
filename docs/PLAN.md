@@ -20,15 +20,15 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | Gate | Result |
 |---|---|
 | `planc_unit_tests` | 204 of 204 |
-| `bytes_nd500` (ND-500 object = the real one) | 465 of 471 probes; 6 open (NH01, NH02, NH04, NH06, BUGS.md PD6; SL08, SM08, BUGS.md A3) |
-| `domains_nd500` (whole `:DOM` = the real one) | 474 equal; 1 refused by name (PKA01; BUGS.md A2) |
-| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 421 of 421 |
+| `bytes_nd500` (ND-500 object = the real one) | 508 of 514 probes; 6 open (NH01, NH02, NH04, NH06, BUGS.md PD6; SL08, SM08, BUGS.md A3) |
+| `domains_nd500` (whole `:DOM` = the real one) | 517 equal; 1 refused by name (PKA01; BUGS.md A2) |
+| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 464 of 464 |
 | `tutorial_nd500` | 135 of 188; 9 open (`tests/tutorial/OPEN`: `ch16/T1601` and the eight REAL programs of chapter 17, REAL, B3), 44 have no output to compare |
 | `e2e_host` (runs natively) | 260 of 260 |
 | `tutorial_host` (the tutorial, natively) | 132 of 188; 12 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15, B3 and others) |
 | `ndlink_oracle` | 204 + 1 + 420 links, the real domain every byte; 3 sintran links equal but for the LINKLOCK |
 | `e2e_nd100` | 384 of 384 probes match the real object (measured 2026-10-19 after arrays and BYTES inside a record, 375 before; 2026-10-18 after arrays of records, 365 before; and after the NOT, SHIFT, ABS, `**`, AND/OR/XOR, WRITE-element, BYTES-store and 32-bit FOR work; 293 before), 317 of 317 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 25 minutes more than the rest (it was 14 before that work added 72 probes that are loaded and run, and about 250 that are compared as objects only) |
-| Message texts word for word (G) | 1213 match, 1 open (LEX77); tutorial: 42 match, 1 open (T1212); PLANC-100 F: 446 match |
+| Message texts word for word (G) | 1260 match, 1 open (LEX77); tutorial: 42 match, 1 open (T1212); PLANC-100 F: 446 match |
 
 ## Phases and todos
 
@@ -104,7 +104,7 @@ Exit gate: nothing refused by name that a real program can reach.
 | # | Todo | Done when |
 |---|---|---|
 | D5 | Records compared as a whole (built: module, frame, pointer of the module, parameters, elements; `docs/measurements/nd500-d-items-2026-10-18.md`): a pointer that lies in the frame, a record inside a record, an element with a data-element index beside `><` | probes matching or refused by name |
-| D4 | The other inline assembly forms on the ND-500 and the ND-100 (the list in `BUGS.md` A1: conditional jumps, SKP, shifts, IOX, MON, expressions, `,B` and JPL behind a name, a bare `$*`); the message `OPERATION NOT RECOGNIZED` (`ASM4`) | the same |
+| D4 | The inline assembly forms still refused (the list in `BUGS.md` A1). ND-500: the mnemonics not yet measured and with them the message `OPERATION NOT RECOGNIZED` (`ASM4`, `ASM21`, `ASM49` to `ASM60`), a store into a number, `RET` in a line, a bare `$*`, expressions other than two numbers (`docs/measurements/inline-asm500-2026-10-19.md` section 2). ND-100: the list of A1 | the same |
 | D9b | An element of a BOOLEAN ARRAY PACKED as a MONITOR_CALL parameter (PKM03: the real compiler traps, `BUGS.md` PD5) | no object to copy; stays refused by name |
 | D8 | Rows of bits in a record (`PKU10`, `PKU11`) and `= other` over a row of bits (`PKA01`): measure | measurement written; build after Q3 |
 | D19 | `nd500-as` C3, C5, C6, C7 in pcc-nd500 (owner may fix himself) | fixed there, our work-rounds removed |

@@ -1378,7 +1378,7 @@ static void label_scan(emitter *em, const ir_routine *rt)
             seen[s->label] = 1;
         }
         else if ((s->kind == IRS_JUMP || s->kind == IRS_JUMP_IF || s->kind == IRS_JUMP_UNLESS ||
-                  s->kind == IRS_LOOP_UP || s->kind == IRS_LOOP_DOWN) &&
+                  s->kind == IRS_LOOP_UP || s->kind == IRS_LOOP_DOWN || s->kind == IRS_ASM) &&
                  seen[s->label])
         {
             rm->lab[s->label].back = 1;
@@ -8450,35 +8450,52 @@ static int val_statement(emitter *em, const ir_stmt *s)
         /*
          * ONE INSTRUCTION OF AN INLINE ASSEMBLY LINE ($*, BUGS.md A1)
          *
-         * Rule: written as it stands, the data-element as any operand is (d_N for one of
-         *   the module, B.offset for a parameter or a local), a number as a constant.
-         *   What the registers held is forgotten behind it: the line changes registers
-         *   behind the compiler's back. A store writes its place (write_note).
+         * Rule: written as it stands (s->text, src/fe/asm500.inc): a data-element as an
+         *   operand as any is (d_N for one of the module, B.offset for a parameter or a
+         *   local), a number as a constant ($n), a label as L<n>. What the registers held
+         *   is forgotten behind it: the line changes registers behind the compiler's back.
+         *   A label the instruction jumps to is told that nothing is known (no jump of
+         *   the intermediate form reaches it that could say more).
          * Evidence: PLANC-500 G, tests/oracle/pre ASM1 ("$* W1 := n; W1 + 1; W1 =: m",
          *   module data-elements, prints 21; the tutorial program T1605) and ASM3 (a
-         *   parameter and a local: W1 := B.24B:S). Both are the real object.
+         *   parameter and a local: W1 := B.24B:S); ASM6 to ASM64 for the other forms
+         *   (docs/measurements/inline-asm500-2026-10-19.md). All are the real object.
          * Limit: the forms parse_asm takes (src/fe/parse.c); a place that is no
          *   data-element of a word stops here by name.
          */
-        static const char *const opname[4] = {":=", "=:", "+", "-"};
-        const char *rn = s->format == 4 ? "w" : s->format == 2 ? "h" : "by";
-        if (s->e->kind != IRX_CONST && !is_place(s->e))
+        char line[160];
+        size_t at = 0;
+        const char *tx = s->text;
+        for (; *tx && at + 40 < sizeof line; tx++)
         {
-            limit_hit("an inline assembly operand that is not a data-element (BUGS.md A1)");
+            if (tx[0] == '%' && (tx[1] == '1' || tx[1] == '2'))
+            {
+                const ir_expr *o = tx[1] == '1' ? s->e : s->e2;
+                if (!o || !is_place(o))
+                {
+                    limit_hit("an inline assembly operand that is not a data-element (BUGS.md A1)");
+                }
+                operand(o, a, sizeof a);
+                at += (size_t)snprintf(line + at, sizeof line - at, "%s", a);
+                tx++;
+            }
+            else if (tx[0] == '%' && tx[1] == 'L')
+            {
+                at += (size_t)snprintf(line + at, sizeof line - at, "L%d",
+                                       em->label_base + s->label);
+                tx++;
+            }
+            else
+            {
+                line[at++] = *tx;
+            }
         }
-        if (s->e->kind == IRX_CONST)
-        {
-            snprintf(a, sizeof a, "$%" PRId64, (int64_t)s->e->value);
-        }
-        else
-        {
-            operand(s->e, a, sizeof a);
-        }
-        out(em, "        %s%d %s %s\n", rn, s->label, opname[s->slot & 3], a);
+        line[at] = 0;
+        out(em, "        %s\n", line);
         forget_everything(em);
-        if (s->slot == 1)
+        if (s->label >= 0)
         {
-            write_note(em, s->e);
+            jump_note(em, label_of(em, s->label));
         }
         return 1;
     }

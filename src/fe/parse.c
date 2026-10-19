@@ -4871,31 +4871,22 @@ static fe_node *parse_using(parser *p)
 }
 
 #include "asm100.inc"
+#include "asm500.inc"
 
 /*
  * $* - A LINE OF INLINE ASSEMBLY (BUGS.md A1)
  *
  * The line is in the notation of the ND-500's own assembler (RM 11121-11154): several
  * instructions parted by ';', a PLANC name written bare. What is taken here is what was
- * measured on PLANC-500 G - tests/oracle/pre ASM1 (`$* W1 := n; W1 + 1; W1 =: m` with
- * module data-elements, prints 21) and ASM3 (the same with a parameter and a local):
- *     REGISTER  OPERATION  OPERAND
- *   REGISTER   W1 to W4, H1 to H4, BY1 to BY4
- *   OPERATION  :=  =:  +  -
- *   OPERAND    a data-element (bound here to its declaration), or a number of one digit, or
- *              digits with the octal mark B ("17B"). A number of more digits without B is
- *              refused: which base the line's numbers have was not measured.
+ * measured on PLANC-500 G; the forms and their probes are in asm500.inc.
  * The result is one N_DIRECTIVE node for the line, with one N_DIRECTIVE kid per
- * instruction: ivalue = operation | register size << 8 | register number << 16, kids[0] =
- * the operand (N_NAME or N_INT). Any other form is refused by name - never dropped
- * (`OPERATION   NOT RECOGNIZED`, the real message for an instruction that does not exist,
- * probe ASM4, is not given: ours cannot tell such a one from a form it does not take).
+ * instruction: text = the instruction as the back end writes it (%1 %2 the data-elements,
+ * %L the label), kids = the data-elements, sym = the label. Any other form is refused by
+ * name - never dropped.
  */
 static fe_node *parse_asm(parser *p)
 {
     const planc_token *t = tk(p);
-    const char *s = t->text;
-    const char *end = t->text + t->text_len;
     fe_node *line = node(p, N_DIRECTIVE);
 
     line->ivalue = 0xFFFFFFFFu; /* the line; its kids are the instructions */
@@ -4905,149 +4896,7 @@ static fe_node *parse_asm(parser *p)
          * the measured forms are taken in asm100.inc, every other is refused by name */
         return parse_asm100(p, t, line);
     }
-    while (s < end)
-    {
-        char word[48];
-        size_t n = 0;
-        int reg = 0;
-        int size = 0;
-        int op = -1;
-        fe_node *ins;
-        fe_node *opnd;
-        while (s < end && (*s == ' ' || *s == '\t'))
-        {
-            s++;
-        }
-        if (s >= end)
-        {
-            break;
-        }
-        /* the register */
-        while (s < end && n < sizeof word - 1 &&
-               ((*s >= 'A' && *s <= 'Z') || (*s >= 'a' && *s <= 'z')))
-        {
-            word[n++] = (char)(*s++ & ~0x20);
-        }
-        word[n] = 0;
-        if (s < end && *s >= '1' && *s <= '4')
-        {
-            reg = *s++ - '0';
-        }
-        size = strcmp(word, "W") == 0    ? 4
-               : strcmp(word, "H") == 0  ? 2
-               : strcmp(word, "BY") == 0 ? 1
-                                         : 0;
-        while (s < end && *s == ' ')
-        {
-            s++;
-        }
-        /* the operation */
-        if (end - s >= 2 && s[0] == ':' && s[1] == '=')
-        {
-            op = 0, s += 2;
-        }
-        else if (end - s >= 2 && s[0] == '=' && s[1] == ':')
-        {
-            op = 1, s += 2;
-        }
-        else if (s < end && *s == '+')
-        {
-            op = 2, s++;
-        }
-        else if (s < end && *s == '-')
-        {
-            op = 3, s++;
-        }
-        while (s < end && *s == ' ')
-        {
-            s++;
-        }
-        if (!size || !reg || op < 0)
-        {
-            fe_refuse(p->res, t,
-                      "an inline assembly instruction of a form that was not "
-                      "measured (BUGS.md A1: only Wn/Hn/BYn with := =: + -)");
-            next(p);
-            return NULL;
-        }
-        /* the operand */
-        n = 0;
-        while (s < end && *s != ';' && *s != ' ')
-        {
-            if (n < sizeof word - 1)
-            {
-                word[n++] = (char)((*s >= 'a' && *s <= 'z') ? *s - 0x20 : *s);
-            }
-            s++;
-        }
-        word[n] = 0;
-        opnd = node(p, N_NAME);
-        if (n && word[0] >= '0' && word[0] <= '9')
-        {
-            size_t k;
-            size_t digits = word[n - 1] == 'B' ? n - 1 : n;
-            uint32_t v = 0;
-            int ok = digits >= 1 && (digits == n - 1 || digits == 1);
-            for (k = 0; ok && k < digits; k++)
-            {
-                if (word[k] < '0' || word[k] > (digits == n - 1 ? '7' : '9'))
-                {
-                    ok = 0;
-                }
-                else
-                {
-                    v = (v * (digits == n - 1 ? 8u : 10u)) + (uint32_t)(word[k] - '0');
-                }
-            }
-            if (!ok)
-            {
-                fe_refuse(p->res, t,
-                          "a number of more than one digit without B in an inline "
-                          "assembly line (BUGS.md A1: the base was not measured)");
-                next(p);
-                return NULL;
-            }
-            opnd->kind = N_INT;
-            opnd->ivalue = v;
-            opnd->type = &p->ty_int;
-        }
-        else
-        {
-            fe_sym *y = n ? lookup(p, word) : NULL;
-            if (!y || y->kind != SY_VAR)
-            {
-                fe_refuse(p->res, t,
-                          "an operand of an inline assembly line that is not a "
-                          "number or a data-element (BUGS.md A1)");
-                next(p);
-                return NULL;
-            }
-            opnd->sym = y;
-            opnd->type = y->type;
-        }
-        ins = node(p, N_DIRECTIVE);
-        ins->ivalue = (uint32_t)op | (uint32_t)size << 8 | (uint32_t)reg << 16;
-        add(p, ins, opnd);
-        add(p, line, ins);
-        while (s < end && *s == ' ')
-        {
-            s++;
-        }
-        if (s < end && *s == ';')
-        {
-            s++;
-        }
-        else if (s < end)
-        {
-            fe_refuse(p->res, t,
-                      "an inline assembly instruction with more after its operand "
-                      "(BUGS.md A1)");
-            next(p);
-            return NULL;
-        }
-    }
-    next(p);
-    return line;
+    return parse_asm500(p, t, line);
 }
 
 static fe_node *parse_statement(parser *p)

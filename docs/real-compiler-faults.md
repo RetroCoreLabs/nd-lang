@@ -207,6 +207,12 @@ Sections:
 - **Probes:** `oracle100/NQA`, `NQ9`. **Recorded:** `BUGS.md` D2, D44; `docs/measurements/pointer-calls-nd100-2026-10-19.md`.
 - **Ours:** refuses a pointer call with an in-value by name.
 
+### 1.29 `$* W1 =: 5` stores into a number, with no message (ND-500)
+- **Real:** `$* W1 := n; W1 =: 5` compiles with 0 diagnostics and the object has `W1 =: 5B` (`ASM53`: the listing has the instruction and the constant 5B as its operand). The program runs and prints the unchanged `m`. A store needs a place; a number is none.
+- **Why wrong:** the assembler checks nothing about the destination of `=:`; the manual says the ND-500 assembler is the model, and a constant is not a place to store into.
+- **Probes:** `tests/oracle/pre/ASM53`. **Recorded:** `BUGS.md` A1; `docs/measurements/inline-asm500-2026-10-19.md`.
+- **Ours:** refuses a number as the operand of `=:` by name.
+
 ---
 
 ## 2. Strange but harmless
@@ -270,7 +276,8 @@ value, one more instruction. Probe `be/CV01`. `BUGS.md` T9; `byte-differences.md
 `$*` and a line end gives no empty line: the next line is read as the text of the `$*`, and its first character
 that is not an assembler character is `ILL. CHARACTER` - at the NEXT line's number (`JB04`: `7 =: m` after it, line
 8; `JB06`: a `$* lda n; sta m` after it, line 8). `$* ` with one blank is an empty line (`IO17`, `JB07`). **Ours:**
-refuses the bare `$*` by name (`BUGS.md` A1).
+refuses the bare `$*` by name (`BUGS.md` A1). The same on PLANC-500 G (ND-500): `$*` alone, then `  7 =: m` is
+`OPERATION   NOT RECOGNIZED` at the line of `7 =: m` (`ASM13`, line 10). **Ours (ND-500):** refuses it by name too.
 
 ### 2.15 The instruction word of a SHIFT whose count is worked out is stored and never read (ND-100)
 `i SHIFT (j + 1)` is `... AND ; ADD ; COPY SA DT ; STA ,B t ; LDA I i ; EXR ST`: behind `COPY SA DT` the word that
@@ -454,6 +461,13 @@ program T1509. `BUGS.md` B6; `docs/tutorial/new-findings.md` B.12. **Ours:** the
 `$* SAA 1000000` is `SAA 0`, `SAA 17777777` is `SAA -1`, `SAA 20000177` is `SAA 127`, `SAA 177777777777` is `SAA -1`
 (`IY01` to `IY07`, `IN17`). Only the low 16 bits count, and they must then lie in -200B to 177B; 100005B, 65536B (an
 octal number) and 7777B are `ILL. INSTRUCTION/EXPRESSION`. The same family as 3.10. **Ours:** copies it.
+
+### 3.14b A number in a `$*` line wraps at 32 bits without a message, and a data-element with a number is an error (ND-500)
+`$* W1 + 99999999999` is `W1 + 11035563777B` (`ASM64`): the low 32 bits of the decimal number, no message. A number
+without B is DECIMAL (`W1 := 20` is `24B`, `ASM9`; `ASM63`, `ASM27`), with B octal. Two numbers with `+` or `*` are
+worked out (`5+1` and `2*3` are `6B`, `ASM43`, `ASM44`), but a data-element with a number added or taken away
+(`W1 := n+1`, `n-1`) is `OPERATION   UPON WRONG DATA TYPE` (`ASM8`, `ASM42`) - the same expression that the ND-100
+inline assembler takes as `n` alone (1.27). **Ours:** copies all of it (`src/fe/asm500.inc`).
 
 ### 3.15 `NOT a4` as an argument is `INVALID PARAMETER LIST` (ND-100)
 `r4(NOT a4, i)` with `r4` taking (INTEGER4, INTEGER) and `a4` an INTEGER4 gets `*** ERROR - INVALID PARAMETER LIST

@@ -439,8 +439,16 @@ typedef enum
     PLANC_D_ILL_REFERENCE,  /* "ILL. REFERENCE(S)": a word that is no instruction and no
                                 declared name, a number with a letter behind it ("5B") */
     PLANC_D_ILL_CHARACTER,  /* "ILL. CHARACTER": 8 or 9 in a number, "." "(" "^" and quotes */
-    PLANC_D_ILL_INSTRUCTION /* "ILL. INSTRUCTION/EXPRESSION": a number that does not fit
+    PLANC_D_ILL_INSTRUCTION, /* "ILL. INSTRUCTION/EXPRESSION": a number that does not fit
                                 -200B to 177B, a name that stands twice, a blank after "," */
+    /* The inline assembler of PLANC-500 G (a "$*" line; tests/oracle/pre ASM4, ASM6 to ASM64,
+     * docs/measurements/inline-asm500-2026-10-19.md). One of them per line. */
+    PLANC_D_ILLEGAL_REFERENCE,    /* "ILLEGAL REFERENCE(S)": a name the line uses that is not
+                                     declared (ASM17, ASM52) */
+    PLANC_D_OPERATION_WRONG_TYPE, /* "OPERATION   UPON WRONG DATA TYPE": a data-element with
+                                     a number added or taken away (ASM8, ASM42) */
+    PLANC_D_ILLEGAL_GO_DESTINATION /* "ILLEGAL GO DESTINATION": GO or IF .. GO with a number
+                                     (ASM15) */
 } planc_diag_id;
 
 typedef struct
