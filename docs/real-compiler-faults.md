@@ -538,6 +538,11 @@ the warning `ILLEGAL DATA TYPE "*ELSTR"` and then the error `ILLEGAL DATA TYPE`.
 inside the compiler. Without a text in the list (`k(1,2,3)`, `output(n)`) there is no warning on either. Probes `dcl/STP01` to `STP10`,
 `STD07`, `STD11`. **Ours:** the same since 2026-10-19.
 
+### 4.16 MODULE with no name is "already declared" under its own name (PLANC-500 G only)
+A line that holds `MODULE` and nothing else (or `MODULE ;`) gives `IDENTIFIER ALREADY SPECIFIED/DECLARED "MODULE"` - the word is
+taken as its own name - and no other message; the module stays open. Probes `pre/CSX16` to `CSX19`, `CSX07`;
+`docs/measurements/csx-constant-name-2026-10-19.md`. **Ours:** the same since 2026-10-19. PLANC-100 F not measured.
+
 ---
 
 ## Looked at and left out
