@@ -292,6 +292,52 @@ static int take_word(brf_reader *r, uint16_t *v)
     return 1;
 }
 
+/* Reads the symbol of a group (2 or 3 words, which count in the sum) into rec->name.
+ * Returns 0, or -1 if the data ends inside it. */
+static int take_symbol(brf_reader *r, brf_record *rec)
+{
+    size_t n = r->longf ? BRF_LONG_NAME_BYTES : BRF_SHORT_NAME_BYTES;
+    size_t i;
+    uint16_t v;
+    if (r->len - r->pos < n)
+    {
+        return -1;
+    }
+    brf_unpack_name(r->data + r->pos, r->longf, rec->name);
+    for (i = 0; i < n; i += 2)
+    {
+        if (!take_word(r, &v))
+        {
+            return -1;
+        }
+    }
+    return 0;
+}
+
+/* How far the group moves the load address (RL 1330-1348). */
+static void advance_load_address(brf_reader *r, const brf_record *rec, int control, int nwords)
+{
+    switch (control)
+    {
+    case BRF_LF:
+    case BRF_LR:
+    case BRF_LC:
+    case BRF_REF:
+    case BRF_LRP:
+    case BRF_LRD:
+        r->clc = (uint16_t)(r->clc + 1);
+        break;
+    case BRF_LNF:
+        r->clc = (uint16_t)(r->clc + nwords);
+        break;
+    case BRF_AFL:
+        r->clc = (uint16_t)(r->clc + ((rec->words[0] << 8) | rec->words[1]));
+        break;
+    default:
+        break;
+    }
+}
+
 /*
  * THE ORDER OF THE STEPS
  *
@@ -346,21 +392,9 @@ int brf_next(brf_reader *r, brf_record *rec)
     r->sum = (uint16_t)(r->sum + control);
     rec->load_address = r->clc;
 
-    if (has_symbol)
+    if (has_symbol && take_symbol(r, rec) != 0)
     {
-        size_t n = r->longf ? BRF_LONG_NAME_BYTES : BRF_SHORT_NAME_BYTES;
-        if (r->len - r->pos < n)
-        {
-            return -1;
-        }
-        brf_unpack_name(r->data + r->pos, r->longf, rec->name);
-        for (i = 0; i < n; i += 2)
-        {
-            if (!take_word(r, &v))
-            {
-                return -1;
-            }
-        }
+        return -1;
     }
     if (control == BRF_END)
     {
@@ -394,26 +428,7 @@ int brf_next(brf_reader *r, brf_record *rec)
         }
     }
 
-    /* how far the group moves the load address (RL 1330-1348) */
-    switch (control)
-    {
-    case BRF_LF:
-    case BRF_LR:
-    case BRF_LC:
-    case BRF_REF:
-    case BRF_LRP:
-    case BRF_LRD:
-        r->clc = (uint16_t)(r->clc + 1);
-        break;
-    case BRF_LNF:
-        r->clc = (uint16_t)(r->clc + nwords);
-        break;
-    case BRF_AFL:
-        r->clc = (uint16_t)(r->clc + ((rec->words[0] << 8) | rec->words[1]));
-        break;
-    default:
-        break;
-    }
+    advance_load_address(r, rec, control, nwords);
     return 1;
 }
 
@@ -434,13 +449,60 @@ static brf_word *image_room(brf_image *img, size_t n)
     return w;
 }
 
+/* Adds the entry (or main) of rec at the given address. Returns 0, or -1 with the reason. */
+static int add_entry(brf_image *img, const brf_record *rec, uint16_t address, char *why,
+                     size_t why_size)
+{
+    brf_entry *e = (brf_entry *)realloc(img->entries, (img->nentries + 1) * sizeof *e);
+    if (e == NULL)
+    {
+        snprintf(why, why_size, "out of memory");
+        return -1;
+    }
+    img->entries = e;
+    e += img->nentries++;
+    memset(e, 0, sizeof *e);
+    snprintf(e->name, sizeof e->name, "%s", rec->name); /* same size as rec->name */
+    e->address = address;
+    e->is_main = rec->control == BRF_MAIN;
+    return 0;
+}
+
+/* Sets the n words of rec that were just made room for at index at; w0 is the first word
+ * of the group. */
+static void fill_words(brf_image *img, const brf_record *rec, size_t at, size_t n, unsigned w0)
+{
+    size_t i;
+    for (i = 0; i < n; i++)
+    {
+        brf_word *w = &img->words[at + i];
+        if (rec->control == BRF_LNF)
+        {
+            w->value = (uint16_t)((rec->words[2 * i] << 8) | rec->words[(2 * i) + 1]);
+        }
+        else if (rec->control == BRF_LF)
+        {
+            w->value = (uint16_t)w0;
+        }
+        else if (rec->control == BRF_LR)
+        {
+            w->value = (uint16_t)w0;
+            w->kind = BRF_W_RELATIVE;
+        }
+        else if (rec->control == BRF_REF)
+        {
+            w->kind = BRF_W_EXTERNAL;
+            snprintf(w->name, sizeof w->name, "%s", rec->name); /* same size as rec->name */
+        }
+    }
+}
+
 int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, size_t why_size)
 {
     brf_reader r;
     brf_record rec;
     int rc;
     int begun = 0;
-    size_t i;
     /* SRL: the load address was set to a place that is not the end of what is loaded.
      * `moved` is 1 while that holds and `loc` is the place, counted from 0. Only an ENTR
      * may stand there (see BRF_SRL below). */
@@ -511,21 +573,11 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
             break;
         case BRF_MAIN:
         case BRF_ENTR:
-        {
-            brf_entry *e = (brf_entry *)realloc(img->entries, (img->nentries + 1) * sizeof *e);
-            if (e == NULL)
+            if (add_entry(img, &rec, moved ? loc : (uint16_t)img->nwords, why, why_size) != 0)
             {
-                snprintf(why, why_size, "out of memory");
                 return -1;
             }
-            img->entries = e;
-            e += img->nentries++;
-            memset(e, 0, sizeof *e);
-            snprintf(e->name, sizeof e->name, "%s", rec.name); /* same size as rec.name */
-            e->address = moved ? loc : (uint16_t)img->nwords;
-            e->is_main = rec.control == BRF_MAIN;
             break;
-        }
         case BRF_END:
             if (!rec.checksum_ok)
             {
@@ -559,28 +611,7 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
             return -1;
         }
         img->nwords = at + n;
-        for (i = 0; i < n; i++)
-        {
-            brf_word *w = &img->words[at + i];
-            if (rec.control == BRF_LNF)
-            {
-                w->value = (uint16_t)((rec.words[2 * i] << 8) | rec.words[(2 * i) + 1]);
-            }
-            else if (rec.control == BRF_LF)
-            {
-                w->value = (uint16_t)w0;
-            }
-            else if (rec.control == BRF_LR)
-            {
-                w->value = (uint16_t)w0;
-                w->kind = BRF_W_RELATIVE;
-            }
-            else if (rec.control == BRF_REF)
-            {
-                w->kind = BRF_W_EXTERNAL;
-                snprintf(w->name, sizeof w->name, "%s", rec.name); /* same size as rec.name */
-            }
-        }
+        fill_words(img, &rec, at, n, w0);
     }
     if (rc < 0)
     {
