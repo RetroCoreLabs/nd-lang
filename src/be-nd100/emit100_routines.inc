@@ -435,38 +435,35 @@ static void call_standard(emitter *em, const ir_expr *e, int used)
     em->block_at = outer_at;
 }
 
-static void call_routine(emitter *em, const ir_expr *e, int used)
+/* What the steps of call_routine() hand to each other. */
+typedef struct
+{
+    int outer_at; /* block_at when the call began */
+    int bump;     /* the FREES that is moved round the call */
+    int stored;   /* arguments written into the new stack element */
+    int nback;    /* WRITE parameters to copy back */
+    int last_back;
+    int back_t[16];
+    int nback_t;
+    int in_temp;
+    int in_waits;
+    int in_last;
+    int out_temp;
+    int save; /* the out-value waits in a word while the parameters are copied back */
+} call_state;
+
+/* The checks in front of a call; returns 1 when the call is done or refused.
+ * Split out of call_routine(); the code is unchanged. */
+static int call_prelim(emitter *em, const ir_expr *e, int used)
 {
     const ir_routine *callee = e->callee;
     const ir_expr *in = e->a;
-    int outer_at = em->block_at;
-    int bump = 0;
-    int stored = 0;
-    int nback = 0;
-    int i;
-    int last_back = -1;
-    int back_t[16];
-    int nback_t = 0;
-    int in_temp = 0;
-    int in_waits = 0;
-    int in_last = 0;
-    int out_temp = 0;
-    int save;
     int nested;
-    int32_t v;
 
-    if (used == 2)
-    {
-        em->call_kept = 0; /* set at the end if the value waits in a word of its own */
-    }
-    if (em->why)
-    {
-        return;
-    }
     if (callee == NULL)
     {
         refuse(em, "a call through a routine pointer");
-        return;
+        return 1;
     }
     /* A CALL THROUGH A ROUTINE POINTER (probes NP1, NP6; docs/be-nd100/routine-patterns.md
      * section 11): the arguments as for any routine, then X := the pointer and "JPL ,X 0",
@@ -481,24 +478,24 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
     {
         refuse(em, "the value of a call through a routine pointer (PLANC-100 F writes wrong "
                    "code for it, BUGS.md nd100 D44)");
-        return;
+        return 1;
     }
     if (e->b != NULL && (callee->standard || e->a != NULL || em->sub != NULL))
     {
         refuse(em, "a call through a routine pointer to a STANDARD routine, with an in-value "
                    "or inside a routine inside a routine (not measured, BUGS.md nd100 D2)");
-        return;
+        return 1;
     }
     if (callee->standard)
     {
         call_standard(em, e, used);
-        return;
+        return 1;
     }
     if (e->leave_slot && (em->sub == NULL || e->leave_slot != em->sub->sub_slot))
     {
         refuse(em, "a call inside a routine that is declared inside another one (BUGS.md "
                    "nd100 D2)");
-        return;
+        return 1;
     }
     /* A ROUTINE INSIDE A ROUTINE (probes NA1 to NAC, tests/oracle100; docs/be-nd100/
      * routine-patterns.md section 10): it has no stack element of its own. Its parameters
@@ -514,13 +511,13 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
     {
         refuse(em, "a call of a routine that is declared inside another routine than the "
                    "one that calls it (BUGS.md nd100 D2)");
-        return;
+        return 1;
     }
     if (nested && callee->in_size == 4)
     {
         refuse(em, "a 32-bit in-value of a routine inside a routine (not measured, BUGS.md "
                    "nd100 D2)");
-        return;
+        return 1;
     }
     /* a record in-value is its address, one word (emit100_rec.inc, rec_is_address) */
     /* 32-BIT VALUES (emit100_long.inc; docs/be-nd100/long-patterns.md 6): an INTEGER4
@@ -546,118 +543,121 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
     {
         refuse(em, "a call with an in-value or out-value that is not one word or a 32-bit "
                    "value");
-        return;
+        return 1;
     }
-    for (i = 0; i < e->nargs; i++)
+    return 0;
+}
+
+/* The check of one argument; returns 1 when it is refused.
+ * Split out of call_routine(); the code is unchanged. */
+static int call_check_arg(emitter *em, const ir_arg *a, int nested, call_state *st)
+{
+    /* an array or BYTES parameter of a routine inside a routine: the three words of the
+     * descriptor go into the frame with STF ,B d (NR1, NR5); a part of an array and a
+     * text were not measured */
+    if (nested && a->mode == IRA_DESC &&
+        (a->e == NULL || a->e->kind == IRX_SUB_ARR || a->e->kind == IRX_ADDR_STR))
     {
-        const ir_arg *a = &e->args[i];
-        /* an array or BYTES parameter of a routine inside a routine: the three words of the
-         * descriptor go into the frame with STF ,B d (NR1, NR5); a part of an array and a
-         * text were not measured */
-        if (nested && a->mode == IRA_DESC &&
-            (a->e == NULL || a->e->kind == IRX_SUB_ARR || a->e->kind == IRX_ADDR_STR))
+        refuse(em, "a part of an array or a text as a parameter of a routine inside a "
+                   "routine (not measured, BUGS.md nd100 D2)");
+        return 1;
+    }
+    if (nested && a->mode == IRA_VALUE && a->size == 4 && a->e != NULL && a->e->size == 4 &&
+        long_is_value(a->e))
+    {
+        /* a 32-bit value parameter: STD ,B d into the frame round it (NR8) */
+    }
+    else if (nested && a->mode != IRA_DESC &&
+             (a->size != 2 || a->e == NULL ||
+              (a->e->size != 2 && !(a->mode == IRA_VALUE && rec_is_address(a->e, 1)))))
+    {
+        refuse(em, "a 32-bit or text parameter of a routine inside a routine (not "
+                   "measured, BUGS.md nd100 D2)");
+        return 1;
+    }
+    if (a->mode == IRA_DESC)
+    {
+        /* an array, BYTES or a text: three words, written by desc_arg()
+         * (emit100_data.inc; tests/oracle100 DA3 647-654), which refuses the kinds
+         * that are not built */
+        if (a->size != 6 || a->offset % 2u != 0 || a->offset / 2u < (uint32_t)X_PARAM ||
+            a->offset / 2u > 125u)
         {
-            refuse(em, "a part of an array or a text as a parameter of a routine inside a "
-                       "routine (not measured, BUGS.md nd100 D2)");
-            return;
+            refuse(em, "an array parameter that is not three words of the stack element");
+            return 1;
         }
-        if (nested && a->mode == IRA_VALUE && a->size == 4 && a->e != NULL && a->e->size == 4 &&
-            long_is_value(a->e))
-        {
-            /* a 32-bit value parameter: STD ,B d into the frame round it (NR8) */
-        }
-        else if (nested && a->mode != IRA_DESC &&
-                 (a->size != 2 || a->e == NULL ||
-                  (a->e->size != 2 && !(a->mode == IRA_VALUE && rec_is_address(a->e, 1)))))
-        {
-            refuse(em, "a 32-bit or text parameter of a routine inside a routine (not "
-                       "measured, BUGS.md nd100 D2)");
-            return;
-        }
-        if (a->mode == IRA_DESC)
-        {
-            /* an array, BYTES or a text: three words, written by desc_arg()
-             * (emit100_data.inc; tests/oracle100 DA3 647-654), which refuses the kinds
-             * that are not built */
-            if (a->size != 6 || a->offset % 2u != 0 || a->offset / 2u < (uint32_t)X_PARAM ||
-                a->offset / 2u > 125u)
-            {
-                refuse(em, "an array parameter that is not three words of the stack element");
-                return;
-            }
-            stored++;
-            continue;
-        }
-        /* a 32-bit parameter: two words (emit100_long.inc). A WRITE one is a data-element,
-         * or an element or a component (emit100_back.inc: the store of A,D into the
-         * stack element that nothing reads, LS 2720-2727, is built there). */
-        if (a->mode != IRA_REF && a->size == 4 && a->offset % 2u == 0 &&
-            a->offset / 2u >= (uint32_t)X_PARAM && a->offset / 2u <= 126u && a->e != NULL &&
-            a->e->size == 4 && long_is_value(a->e))
-        {
-            if (a->mode == IRA_WRITE || a->mode == IRA_READWRITE)
-            {
-                if (!long_is_place(a->e) && !back_ok(em, a))
-                {
-                    refuse(em, "a 32-bit WRITE parameter that is not a data-element, an "
-                               "element or a component of the kinds measured");
-                    return;
-                }
-                nback++;
-            }
-            if (a->mode != IRA_WRITE)
-            {
-                stored++;
-            }
-            continue;
-        }
-        /* RULE: an INTEGER4 data-element as an argument of an INTEGER WRITE parameter is
-         * taken without a message, and the word is copied back WIDENED into both words:
-         * LDX ,B -176 ; LDA ,X 6 ; SAD SHR 20 ; STD I l (probe TY09, real object at 530-535;
-         * for an INTEGER2 argument it is LDA ,X 6 ; STA I h, TY07; BUGS.md nd100 D4).
-         * LIMIT: WRITE only, the argument a data-element of the module or of the routine
-         * (long_is_place); READ WRITE would load the low word first, which was not measured. */
-        if (a->mode == IRA_WRITE && a->size == 2 && a->offset % 2u == 0 &&
-            a->offset / 2u >= (uint32_t)X_PARAM && a->offset / 2u <= 127u && a->e != NULL &&
-            a->e->size == 4 && long_is_place(a->e))
-        {
-            nback++;
-            continue;
-        }
-        /* a record parameter and a pointer got from ADDR are one word, an address, which
-         * the intermediate form hands over in four bytes (emit100_rec.inc) */
-        if (a->mode == IRA_REF || a->size != 2 || a->offset % 2u != 0 ||
-            a->offset / 2u < (uint32_t)X_PARAM || a->offset / 2u > 127u || a->e == NULL ||
-            (a->e->size != 2 && !(a->mode == IRA_VALUE && rec_is_address(a->e, 1))))
-        {
-            refuse(em, "a parameter that is not one word");
-            return;
-        }
+        st->stored++;
+        return 0;
+    }
+    /* a 32-bit parameter: two words (emit100_long.inc). A WRITE one is a data-element,
+     * or an element or a component (emit100_back.inc: the store of A,D into the
+     * stack element that nothing reads, LS 2720-2727, is built there). */
+    if (a->mode != IRA_REF && a->size == 4 && a->offset % 2u == 0 &&
+        a->offset / 2u >= (uint32_t)X_PARAM && a->offset / 2u <= 126u && a->e != NULL &&
+        a->e->size == 4 && long_is_value(a->e))
+    {
         if (a->mode == IRA_WRITE || a->mode == IRA_READWRITE)
         {
-            if (!is_place(em, a->e) && !back_ok(em, a))
+            if (!long_is_place(a->e) && !back_ok(em, a))
             {
-                refuse(em, "a WRITE parameter that is not a 16-bit data-element, an element "
-                           "or a component of the kinds measured");
-                return;
+                refuse(em, "a 32-bit WRITE parameter that is not a data-element, an "
+                           "element or a component of the kinds measured");
+                return 1;
             }
-            nback++;
+            st->nback++;
         }
         if (a->mode != IRA_WRITE)
         {
-            stored++;
+            st->stored++;
         }
+        return 0;
     }
-
-    /* 1 */
-    if (outer_at > X_PARAM)
+    /* RULE: an INTEGER4 data-element as an argument of an INTEGER WRITE parameter is
+     * taken without a message, and the word is copied back WIDENED into both words:
+     * LDX ,B -176 ; LDA ,X 6 ; SAD SHR 20 ; STD I l (probe TY09, real object at 530-535;
+     * for an INTEGER2 argument it is LDA ,X 6 ; STA I h, TY07; BUGS.md nd100 D4).
+     * LIMIT: WRITE only, the argument a data-element of the module or of the routine
+     * (long_is_place); READ WRITE would load the low word first, which was not measured. */
+    if (a->mode == IRA_WRITE && a->size == 2 && a->offset % 2u == 0 &&
+        a->offset / 2u >= (uint32_t)X_PARAM && a->offset / 2u <= 127u && a->e != NULL &&
+        a->e->size == 4 && long_is_place(a->e))
     {
-        bump = outer_at;
-        frees_add(em, bump);
+        st->nback++;
+        return 0;
     }
-    em->block_at = 0;
+    /* a record parameter and a pointer got from ADDR are one word, an address, which
+     * the intermediate form hands over in four bytes (emit100_rec.inc) */
+    if (a->mode == IRA_REF || a->size != 2 || a->offset % 2u != 0 ||
+        a->offset / 2u < (uint32_t)X_PARAM || a->offset / 2u > 127u || a->e == NULL ||
+        (a->e->size != 2 && !(a->mode == IRA_VALUE && rec_is_address(a->e, 1))))
+    {
+        refuse(em, "a parameter that is not one word");
+        return 1;
+    }
+    if (a->mode == IRA_WRITE || a->mode == IRA_READWRITE)
+    {
+        if (!is_place(em, a->e) && !back_ok(em, a))
+        {
+            refuse(em, "a WRITE parameter that is not a 16-bit data-element, an element "
+                       "or a component of the kinds measured");
+            return 1;
+        }
+        st->nback++;
+    }
+    if (a->mode != IRA_WRITE)
+    {
+        st->stored++;
+    }
+    return 0;
+}
 
-    /* 2 */
+/* Step 2: the in-value.
+ * Split out of call_routine(); the code is unchanged. */
+static void call_in_value(emitter *em, const ir_expr *e, call_state *st)
+{
+    const ir_routine *callee = e->callee;
+    const ir_expr *in = e->a;
+
     if (in != NULL && callee->in_size == 4)
     {
         /* a 32-bit in-value: a constant or a data-element is loaded last, anything else
@@ -665,16 +665,16 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         int32_t cv;
         if (long_const(in, &cv) || long_is_place(in))
         {
-            in_last = 1;
+            st->in_last = 1;
         }
         else
         {
             long_eval(em, in);
-            if (stored)
+            if (st->stored)
             {
-                in_temp = slot_get(em, 2);
-                in_waits = 1;
-                insn(em, "std ,b %d", in_temp);
+                st->in_temp = slot_get(em, 2);
+                st->in_waits = 1;
+                insn(em, "std ,b %d", st->in_temp);
             }
         }
     }
@@ -682,22 +682,30 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
     {
         if (is_simple(em, in) || rec_is_address(in, 1))
         {
-            in_last = 1; /* "r1 inr" is LDA * ; JPL I (DR3 1030-1031) */
+            st->in_last = 1; /* "r1 inr" is LDA * ; JPL I (DR3 1030-1031) */
         }
         else
         {
             eval(em, in);
-            if (stored)
+            if (st->stored)
             {
-                in_temp = temp_get(em);
-                in_waits = 1;
-                insn(em, "sta ,b %d", in_temp);
+                st->in_temp = temp_get(em);
+                st->in_waits = 1;
+                insn(em, "sta ,b %d", st->in_temp);
             }
         }
     }
+}
 
-    /* 3 */
-    stored = 0;
+/* Step 3: the arguments.
+ * Split out of call_routine(); the code is unchanged. */
+static void call_args(emitter *em, const ir_expr *e, call_state *st)
+{
+    int nested = e->callee->outer != NULL;
+    int32_t v;
+    int i;
+
+    st->stored = 0;
     for (i = 0; i < e->nargs && !em->why; i++)
     {
         const ir_arg *a = &e->args[i];
@@ -711,7 +719,7 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
             em->desc_b = nested ? frame_at(em, (int64_t)a->offset) : 0;
             desc_arg(em, a->e, k);
             em->desc_b = 0;
-            stored++;
+            st->stored++;
             continue;
         }
         if (a->size == 4)
@@ -728,7 +736,7 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
                 need_x(em);
                 insn(em, "std ,x %d", k);
             }
-            stored++;
+            st->stored++;
             continue;
         }
         if ((is_const(a->e, &v) && (int16_t)v == 0) ||
@@ -769,25 +777,28 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
                 insn(em, "sta ,x %d", k);
             }
         }
-        stored++;
+        st->stored++;
     }
-    if (em->why)
-    {
-        return;
-    }
+}
 
-    /* 2, the end of it */
-    if (in_waits && callee->in_size == 4)
+/* Step 2, the end of it.
+ * Split out of call_routine(); the code is unchanged. */
+static void call_in_end(emitter *em, const ir_expr *e, call_state *st)
+{
+    const ir_routine *callee = e->callee;
+    const ir_expr *in = e->a;
+
+    if (st->in_waits && callee->in_size == 4)
     {
-        insn(em, "ldd ,b %d", in_temp);
-        slot_free(em, in_temp);
+        insn(em, "ldd ,b %d", st->in_temp);
+        slot_free(em, st->in_temp);
     }
-    else if (in_waits)
+    else if (st->in_waits)
     {
-        insn(em, "lda ,b %d", in_temp);
+        insn(em, "lda ,b %d", st->in_temp);
         temp_put(em);
     }
-    else if (in_last)
+    else if (st->in_last)
     {
         if (callee->in_size == 4)
         {
@@ -802,8 +813,14 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
             eval(em, in);
         }
     }
+}
 
-    /* 4, 5 */
+/* Steps 4 and 5: the jump; returns 1 when it is refused.
+ * Split out of call_routine(); the code is unchanged. */
+static int call_jump(emitter *em, const ir_expr *e)
+{
+    const ir_routine *callee = e->callee;
+
     if (e->b != NULL)
     {
         const ir_expr *ptr = e->b->kind == IRX_WIDEN ? e->b->a : e->b;
@@ -819,7 +836,7 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         else
         {
             refuse(em, "this kind of routine pointer (not measured, BUGS.md nd100 D2)");
-            return;
+            return 1;
         }
         insn(em, "jpl ,x 0");
     }
@@ -839,24 +856,33 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
      * (emit100_on.inc, error_exit; tests/oracle100 HN1, listing 520-521) */
     error_exit(em, e->handler);
     em->x_frees = 0;
+    return 0;
+}
 
-    /* 6, 7 */
-    save = callee->out_size != 0 && (nback != 0 || bump != 0);
-    if (save && callee->out_size == 4)
+/* Steps 6 and 7: the out-value and the WRITE parameters.
+ * Split out of call_routine(); the code is unchanged. */
+static void call_copy_back(emitter *em, const ir_expr *e, call_state *st)
+{
+    const ir_routine *callee = e->callee;
+    int nested = callee->outer != NULL;
+    int i;
+
+    st->save = callee->out_size != 0 && (st->nback != 0 || st->bump != 0);
+    if (st->save && callee->out_size == 4)
     {
-        out_temp = slot_get(em, 2);
-        insn(em, "std ,b %d", out_temp);
+        st->out_temp = slot_get(em, 2);
+        insn(em, "std ,b %d", st->out_temp);
     }
-    else if (save)
+    else if (st->save)
     {
-        out_temp = temp_get(em);
-        insn(em, "sta ,b %d", out_temp);
+        st->out_temp = temp_get(em);
+        insn(em, "sta ,b %d", st->out_temp);
     }
     for (i = 0; i < e->nargs; i++)
     {
         if (e->args[i].mode == IRA_WRITE || e->args[i].mode == IRA_READWRITE)
         {
-            last_back = i;
+            st->last_back = i;
         }
     }
     for (i = 0; i < e->nargs && !em->why; i++)
@@ -876,7 +902,7 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
             !(a->size == 2 && a->e->size == 4 && long_is_place(a->e)))
         {
             /* an element or a component: emit100_back.inc */
-            back_store(em, a, i != last_back, back_t, &nback_t);
+            back_store(em, a, i != st->last_back, st->back_t, &st->nback_t);
             continue;
         }
         need_x(em);
@@ -896,39 +922,109 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         insn(em, "lda ,x %d", (int)(a->offset / 2u));
         place_op(em, "sta", a->e);
     }
-    while (nback_t > 0)
+    while (st->nback_t > 0)
     {
-        slot_free(em, back_t[--nback_t]); /* the words behind the stores into elements */
+        slot_free(em, st->back_t[--st->nback_t]); /* the words behind the stores into elements */
     }
-    if (bump)
+}
+
+/* The end of a call: FREES back, the out-value.
+ * Split out of call_routine(); the code is unchanged. */
+static void call_finish(emitter *em, const ir_routine *callee, call_state *st, int used)
+{
+    if (st->bump)
     {
-        frees_add(em, -bump);
+        frees_add(em, -st->bump);
     }
-    if (save && callee->out_size == 4)
+    if (st->save && callee->out_size == 4)
     {
         if (used)
         {
-            insn(em, "ldd ,b %d", out_temp);
+            insn(em, "ldd ,b %d", st->out_temp);
         }
-        slot_free(em, out_temp);
+        slot_free(em, st->out_temp);
     }
-    else if (save)
+    else if (st->save)
     {
         if (used == 1)
         {
-            insn(em, "lda ,b %d", out_temp);
+            insn(em, "lda ,b %d", st->out_temp);
         }
         /* used == 2: the caller takes the word the value waits in and gives it back */
         if (used == 2)
         {
-            em->call_kept = out_temp;
+            em->call_kept = st->out_temp;
         }
         else
         {
             temp_put(em);
         }
     }
-    em->block_at = outer_at;
+}
+
+static void call_routine(emitter *em, const ir_expr *e, int used)
+{
+    const ir_routine *callee = e->callee;
+    call_state st;
+    int i;
+    int nested;
+
+    memset(&st, 0, sizeof st);
+    st.outer_at = em->block_at;
+    st.last_back = -1;
+    if (used == 2)
+    {
+        em->call_kept = 0; /* set at the end if the value waits in a word of its own */
+    }
+    if (em->why)
+    {
+        return;
+    }
+    if (call_prelim(em, e, used))
+    {
+        return;
+    }
+    nested = callee->outer != NULL;
+    for (i = 0; i < e->nargs; i++)
+    {
+        const ir_arg *a = &e->args[i];
+        if (call_check_arg(em, a, nested, &st))
+        {
+            return;
+        }
+    }
+
+    /* 1 */
+    if (st.outer_at > X_PARAM)
+    {
+        st.bump = st.outer_at;
+        frees_add(em, st.bump);
+    }
+    em->block_at = 0;
+
+    /* 2 */
+    call_in_value(em, e, &st);
+
+    /* 3 */
+    call_args(em, e, &st);
+    if (em->why)
+    {
+        return;
+    }
+
+    /* 2, the end of it */
+    call_in_end(em, e, &st);
+
+    /* 4, 5 */
+    if (call_jump(em, e))
+    {
+        return;
+    }
+
+    /* 6, 7 */
+    call_copy_back(em, e, &st);
+    call_finish(em, callee, &st, used);
+    em->block_at = st.outer_at;
 }
 
 /* ---- two values that both have to wait --------------------------------------------- */
