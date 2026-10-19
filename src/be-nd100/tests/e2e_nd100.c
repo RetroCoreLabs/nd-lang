@@ -132,6 +132,11 @@ static const char *const must[] = {
      * (DRD3; DRP1 to DRP3 the pointer, DRP4 the parameter, DRP5 the local, DRP6 values
      * that are words of the frame) */
     "DRD3", "DRP1", "DRP2", "DRP3", "DRP4", "DRP5", "DRP6",
+    /* the same in an element of an array of records of the module (E2b): a constant index of
+     * the record is LDX * ; AAX the element ; AAX k ; AAX c (DRD4, DRQ2); an index worked
+     * out saves the product with STA ,B and takes it back with LDT ,B, also for a load
+     * (words with a constant index inside the record, DRQ3; BYTES, DRQ4) */
+    "DRD4", "DRQ2", "DRQ3", "DRQ4",
     /* modules (emit100_mod.inc; docs/be-nd100/module-patterns.md), each a program of a
      * main module and a module without a main program, loaded together: EXPORT and
      * IMPORT of INTEGERs, an array, BYTES and routines with every kind of parameter
