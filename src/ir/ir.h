@@ -438,7 +438,7 @@ typedef enum
                        3 NOT, hi = the frame offset of the word that counts the bytes. The
                        words c and hi are words of the frame that the front end made
                        (IRH_SET_TEMP). Probe BE22 lines 31 to 38. */
-    IRX_IO_VALUE  /* the VALUE of OUTPUT or INPUT (BUGS.md T1): `io` is the statement
+    IRX_IO_VALUE, /* the VALUE of OUTPUT or INPUT (BUGS.md T1): `io` is the statement
                        (IRS_OUTPUT_* or IRS_INPUT_*, not linked into any list) that is
                        written where this expression is worked out; the value is what the
                        library routine leaves in W1 - the number of characters written or
@@ -447,6 +447,10 @@ typedef enum
                        out (lower_standard). Probes tests/oracle/be SU02, IN01, IN02:
                        PLANC-500 G writes the call as for the statement and then uses W1
                        (CALL #UTI4; IF K RET; W1 =: n). */
+    IRX_ITOR,     /* a, a 4-byte INTEGER, as a 32-bit REAL ("i CONVERT REAL"): W FCONV
+                       a,F1. `real` is set, size 4. ND-500 layout only (BUGS.md B3) */
+    IRX_RTOI      /* a, a 32-bit REAL (`real` set) as a 4-byte INTEGER ("r CONVERT
+                       INTEGER"): F WCONV a,W1. ND-500 layout only (BUGS.md B3) */
 } ir_expr_kind;
 
 typedef enum
@@ -504,6 +508,14 @@ struct ir_expr
                                    the same literal is the register (probe PKU07); an
                                    ordinary number is never found again. Only the ND-500
                                    back end reads it. */
+    uint8_t real;          /* The value is a 32-bit REAL, 4 bytes (data type F on the ND-500,
+                                   registers F1..F4): a place of type REAL, IRX_ADD, IRX_SUB,
+                                   IRX_MUL, IRX_DIV, IRX_NEG, IRX_ABS, IRX_STORE of one, and
+                                   IRX_ITOR. An IRX_REL has it NOT (its value is a BOOLEAN):
+                                   its operands have it. Made for the ND-500 layout only and
+                                   only the ND-500 back end writes code for it; the driver
+                                   refuses a unit with ir_unit.uses_real for every other
+                                   back end (BUGS.md B3, B4). */
     uint8_t no_sign;       /* IRX_REL, IRX_DIV, IRX_MOD, IRX_SHIFT: see there */
     uint8_t not_in_place;  /* IRX_ADD, IRX_SUB made for SUCC and PRED: when this value
                                    is stored into its own operand ("SUCC x =: x") the store
@@ -993,6 +1005,8 @@ struct ir_unit
                                    another one are in the list too (see `outer`), and so
                                    are imported ones (see `external`) */
     size_t nroutines;
+    int uses_real;       /* an expression of this unit has `real` set: only the ND-500 back
+                                   end can write it (BUGS.md B3, B4) */
     const ir_unit *next; /* the next module of the same source file, or NULL */
 };
 

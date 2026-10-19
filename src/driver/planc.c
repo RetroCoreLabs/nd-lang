@@ -330,6 +330,13 @@ static char *generate_text(const ir_unit *unit, const cli_args *c, size_t *assem
      * the ND-100's offsets the C text would compile and compute something else, so the
      * mix is refused here. A native build with ND-100 sizes does not exist (PLAN.md,
      * "Monitor calls"). */
+    if (unit->uses_real && (c->emit_c || c->opt.data_layout == 100))
+    {
+        /* REAL is built for the ND-500 back end only (BUGS.md B3); the host back end
+         * is B4. The front end makes it for the ND-500 layout alone. */
+        fputs("planc: not compiled yet: REAL on this back end (BUGS.md B4)\n", stderr);
+        return NULL;
+    }
     if (c->emit_c && c->opt.data_layout == 100)
     {
         fputs("planc: --emit c with --target 100: the host back end has the ND-500 sizes\n",

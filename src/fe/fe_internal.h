@@ -242,9 +242,9 @@ typedef struct fe_node fe_node;
 typedef enum
 {
     TY_ERROR, /* something went wrong earlier; never reported twice */
-    /* TY_REAL is parsed and type-checked, but no back end makes code for it and no REAL
-     * literal is ever turned into a value: there is no trustworthy oracle for real
-     * constants (BUGS.md B3). */
+    /* TY_REAL is parsed and type-checked. The ND-500 back end makes code for a 32-bit REAL
+     * data-element (BUGS.md B3, first slice); no REAL literal is ever turned into a
+     * value: there is no trustworthy oracle for real constants (BUGS.md B3). */
     TY_VOID,
     TY_INTEGER,
     TY_REAL,
