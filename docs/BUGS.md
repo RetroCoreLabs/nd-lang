@@ -2101,16 +2101,37 @@ client's poll. To close: trace the messages the server sends for one join (`xmsg
 confirm the two messages, then decide where the order is made fixed. Until then run
 `e2e_chat_host` on a machine with no other builds running.
 
-### H20 - e2e_chat_host fails now and then on a busy machine
+### H20 - e2e_chat_host fails now and then (closed 2026-10-19)
 
-Seen 2026-10-15: it failed once in a full run of mine and once in a run of the NPL session (both
-while two sessions were building with the sanitizers at the same time) and passed every time it
-was run alone, 6 times alone, 3 times in the same list of tests, and under the load of other tests.
-The failure output was not kept, so the cause is not known. The test sequences its daemon,
-server and client with fixed pauses (`START_PAUSE_US`, `SCRIPT_PAUSE_US`, `CLIENT_LIMIT_S` in
-`tests/host/e2e_chat_host.c`), which a loaded machine can break. To do: keep the output of a
-failing run (`ctest --output-on-failure`), and replace the pauses by waiting for what the
-programs print (plan J7).
+**Closed 2026-10-19.** The cause was found by a trace and is the one H12 guessed: the client
+reads the server's welcome, its handler sends a member list request (type 0xB) to the server,
+and the client's `drainPort` polls again at once. When that poll reached the message system
+daemon (`ndxmsgd`) about 0.3 ms before the server's answer, the poll was answered "empty", the
+client read the answer one pass later and drew the screen a second time. The real stream, and
+most host runs, read both messages in one pass and draw once. Failing rate before the fix:
+1 of 5, 1 of 25, 6 of 50 alone, and 7 of 40 under 24 CPU burners.
+
+The fix is in the daemon and its kernel (`runtime/ndlibxmsg/xmsg_kernel.c`, `xmsg_server.c`),
+and it uses no delay and no retry. A message to a NAMED port of another program is a request to
+a service; the kernel keeps who is owed what (`xmk_owed_by`). A message is settled when the
+service has taken it and comes back to any receive, when the service waits in a blocking
+receive, or when the service is gone. A receive without XFWTF on an empty port, from a program
+that is still owed, is held by the daemon and answered when a message comes to that port, or
+when everything it is owed is settled. Nothing measures time. A message to a plain port (an
+answer, a broadcast) is not tracked: its receiver may wait on its keyboard before it receives
+again, and holding the sender for that stopped the chat server for 0.8 s in a first try. Two
+programs that hold a poll for each other are not counted against each other, so they cannot
+wait for ever.
+
+Proof: `e2e_chat_host` 100 of 100 alone and 100 of 100 under 24 CPU burners with `ctest -j3` of
+the other tests running; the comparison in `tests/host/e2e_chat_host.c` is the same exact one.
+Unit tests: `test_owed` and `test_hold` in `tests/host/test_xmsg.c`.
+
+Known limit: a program that sent a request to a service
+that is alive but never receives again (blocked on something else) has its no-wait polls held
+until that service receives or goes. The chat server receives in a loop. To close if a
+program needs it: a bound that is not a delay (for example the service's wait state), measured
+first.
 
 ## nd100 - the ND-100 back end, the BRF converter and the layout for the ND-100
 

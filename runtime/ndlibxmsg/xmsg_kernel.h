@@ -31,6 +31,7 @@
 enum xmk_limits
 {
     XMK_MAX_PORTS = 128,
+    XMK_MAX_FLOWS = 256, /* messages between programs that are tracked, xmk_owed_by */
     XMK_FIRST_PORT = 4,      /* ports 1 to 3 are held by the system on the measured
                                        machine: the server printed "port 4 command 5 trunk 6"
                                        as the first three it opened (docs/chat/status.md) */
@@ -217,6 +218,27 @@ int xmk_route(xmk *k, uint32_t task, uint32_t from_port, const uint8_t *data, ui
  *         enum xm_status for a fault.
  */
 int xmk_receive(xmk *k, uint32_t task, uint32_t port, xmk_msg **message);
+
+/**
+ * @brief The program waits in a blocking receive: it has finished with everything sent to
+ * it, whatever port it sits on, so nobody is owed an answer by it any more.
+ * @param k the kernel.
+ * @param task the waiting program.
+ */
+void xmk_task_waits(xmk *k, uint32_t task);
+
+/**
+ * @brief The programs that still owe `task` something: each has been sent a message by
+ * `task` that it has not taken, or has taken and not yet come back to a receive from. A
+ * program that answers does so before that next receive, so an empty poll of `task`
+ * while this list is not empty may be early.
+ * @param k the kernel.
+ * @param task the sending program.
+ * @param to receives the receiving programs, one per message (may repeat).
+ * @param max room in `to`.
+ * @return how many were written to `to`.
+ */
+uint32_t xmk_owed_by(const xmk *k, uint32_t task, uint32_t *to, uint32_t max);
 
 /**
  * @brief The owner of `port` wants a bell for every message that comes (XFWAK).

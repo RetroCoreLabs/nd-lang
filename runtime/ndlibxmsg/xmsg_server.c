@@ -25,6 +25,8 @@ typedef struct
     size_t in_room;
     int waiting; /* a receive with XFWTF waits for a message          */
     uint32_t waiting_port;
+    int polling; /* a no-wait receive is held: see hold_poll          */
+    uint32_t polling_port;
 } connection;
 
 struct xsrv
@@ -107,6 +109,81 @@ static connection *connection_of(xsrv *s, uint32_t task)
         }
     }
     return NULL;
+}
+
+/* ---- held polls --------------------------------------------------------------------- */
+
+/* Is `c` owed an answer by a program that can still give one? Its messages to a program
+ * that is itself holding a poll are not counted: two programs that each hold a poll
+ * for the other would wait for ever. */
+static int owed_by_live_program(xsrv *s, const connection *c)
+{
+    uint32_t to[XMK_MAX_FLOWS];
+    uint32_t n = xmk_owed_by(s->kernel, c->task, to, XMK_MAX_FLOWS);
+    uint32_t i;
+    for (i = 0; i < n; i++)
+    {
+        const connection *peer = connection_of(s, to[i]);
+        if (peer && !peer->polling)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* A receive without XFWTF on an empty port, from a program that has sent a message which
+ * the receiving program has not finished with, is held instead of answered: the answer
+ * to that message is on its way, and an answer "empty" now only says the receiving
+ * program has not run yet. The poll is answered when a message comes to the port, or
+ * when every program it waits for has come back to a receive (release_polls). This
+ * is the order the messages have on a machine where the receiving program runs at once;
+ * it is not a delay: nothing in it measures time. */
+static void hold_poll(connection *c, uint32_t port)
+{
+    c->polling = 1;
+    c->polling_port = port;
+}
+
+/* Answers the held polls that can be answered. A reply can settle messages and so free
+ * another poll, so it goes round until nothing changes. */
+static void release_polls(xsrv *s)
+{
+    int changed;
+    do
+    {
+        int i;
+        changed = 0;
+        for (i = 0; i < MAX_CONNECTIONS; i++)
+        {
+            connection *c = &s->conn[i];
+            if (c->sock == XN_INVALID || !c->polling)
+            {
+                continue;
+            }
+            if (xmk_queue_length(s->kernel, c->polling_port) > 0u)
+            {
+                xmk_msg *m = NULL;
+                c->polling = 0;
+                if (xmk_receive(s->kernel, c->task, c->polling_port, &m) == XM_OK)
+                {
+                    reply_message(c, m);
+                    xmk_msg_free(m);
+                }
+                else
+                {
+                    reply(c, XM_NOT_TERMINATED, NULL, 0);
+                }
+                changed = 1;
+            }
+            else if (!owed_by_live_program(s, c))
+            {
+                c->polling = 0;
+                reply(c, XM_NOT_TERMINATED, NULL, 0);
+                changed = 1;
+            }
+        }
+    } while (changed);
 }
 
 /* The kernel says a message came to `port`. A program that waits in a receive on that
@@ -242,6 +319,11 @@ static void handle(xsrv *s, connection *c, int op, const uint8_t *p, size_t n)
         {
             c->waiting = 1; /* the reply comes when a message does       */
             c->waiting_port = port;
+            xmk_task_waits(s->kernel, c->task);
+        }
+        else if (st == XM_NOT_TERMINATED && owed_by_live_program(s, c))
+        {
+            hold_poll(c, port);
         }
         else
         {
@@ -285,6 +367,7 @@ static void drop(xsrv *s, connection *c)
     c->in = NULL;
     c->in_length = c->in_room = 0;
     c->waiting = 0;
+    c->polling = 0;
 }
 
 /* Takes every whole frame out of the bytes read so far. Returns 0, or -1 when the
@@ -307,6 +390,7 @@ static int process_input(xsrv *s, connection *c)
         handle(s, c, c->in[at + FRAME_HEADER], c->in + at + FRAME_HEADER + 1, length - 1u);
         at += FRAME_HEADER + length;
         handled++;
+        release_polls(s);
     }
     if (c->in)
     {
@@ -483,5 +567,6 @@ int xsrv_step(xsrv *s, int timeout_ms)
             handled += r;
         }
     }
+    release_polls(s);
     return handled;
 }
