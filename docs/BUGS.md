@@ -3853,6 +3853,15 @@ with `& 0x3F` prints 1.000, 1.500, 2.000, 7.000, 0.100, 3.143, 0.318 and `1.5000
 RF05, RF08, RF0C, RF0D, RH01, RH04, RK01, RN04. The owner of nd100x is told the instruction, the
 operands, the expected and the actual result (note section 5); nd100x was not edited. NOT verified on
 a real ND-100 or ND-110: the nd100x commit that added the mask names a microcode oracle for it.
+**Proof attempt 2026-10-20 (`docs/measurements/nd100-shift-32-proof-2026-10-20.md`):** the "microcode
+oracle" of nd100x commit 34d223c is a C# model of the ND-110 (ND110Compile `Cpu.cs` LDLC, the line
+`tmplc &= 0x1F; // keep only 5 bit` turns field 040 into a count of 0); no run on a real machine is
+cited. The manuals ND-06.031.1 and ND-06.018.01 describe the loop counter as a 6-bit register with a
+sign bit (holds -32), the ND-120 circuit source (`CGA_MIC.v`) loads it sign-extended into an 8-bit up/down
+counter (-32 = 32 clocks), and the microcode has one path for every count. With the 32-place shift the
+trace of 1.0 gives A = D = 0, M = 1 and prints `1.000`; without it, `0.000`. Verdict: the evidence
+supports 32 places; it is NOT a measurement on an ND-100 or ND-110. Still open: a real-machine result
+(section 7 of the note).
 **To do when nd100x is fixed:** make the `.out` of RF05, RF08, RF0C, RF0D, RH01, RH04, RK01, RM06
 and RN04 again with `tools/oracle/run-probes100.sh` (they hold the wrong text now) and let the probes
 that print only deterministic lines print all their lines. Tools:
