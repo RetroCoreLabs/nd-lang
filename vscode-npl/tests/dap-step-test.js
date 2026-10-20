@@ -7,6 +7,10 @@
 // build/crt/*.o and lib/libc.a built. The assembly and C parts are reported as SKIPPED, by name, when their tools are not there.
 // Every expected line below was read off the source text of the program: the closing brace of a C function returns to the caller line,
 // a step over a call (JPL) stays in the line it started in and goes on to the next, a step in lands on the first line of the callee.
+// A call that its line skips (IF ... THEN CALL, if (c) f();) is not run by a step in: the step ends on the next line. A loop that stays on
+// one line, also one that comes back to the first instruction of the line, is part of the line; a line that never ends is ended by a pause.
+// Only C programs have call frames (stack depth), so the depth is checked on C steps only. STEP_ONLY=TEXT (or --only TEXT) runs the
+// sessions whose name has TEXT in it; STEP_LOG=1 prints the output of nd100x when a step does not stop.
 'use strict';
 const fs = require('fs');
 const net = require('net');
@@ -26,6 +30,7 @@ if (!npl || !mac || !nd100x) {
     console.log('usage: node tests/dap-step-test.js --npl PATH --mac PATH --nd100x PATH [--libc DIR] [--as PATH] [--ld PATH] [--ccom PATH] [--cpp PATH]');
     process.exit(2);
 }
+const only = opt('--only', process.env.STEP_ONLY);
 const libc = opt('--libc', path.join(os.homedir(), 'repos/nd100-tools/nd100-libc'));
 const asm = opt('--as', 'nd100-as');
 const ld = opt('--ld', 'nd100-ld');
@@ -117,8 +122,10 @@ async function connect(port, log) {
 
 // One debug session. program: { name, boot, image, map, src, breakLine, steps: [[request, 'file:line', depthChange?], ...] }
 // A step is [request, expected 'basename:line'] and an optional third value: the call depth change against the stop before.
+let nextPort = 4800 + Math.floor(Math.random() * 3000);
 async function session(prog) {
-    const port = 4800 + Math.floor(Math.random() * 90);
+    if (only && !prog.name.includes(only)) return; // --only TEXT: run the sessions whose name has TEXT in it
+    const port = nextPort++; // a new port for every session of this run
     const child = spawn(nd100x, ['--boot=' + prog.boot, '--image=' + prog.image, '-d', '-p', String(port)], { stdio: ['ignore', 'pipe', 'pipe'], cwd: path.dirname(prog.image) });
     let log = '';
     child.stdout.on('data', (d) => { log += d; });
@@ -154,19 +161,27 @@ async function session(prog) {
         check(here.at === prog.start, prog.name + ': starts at ' + here.at + ', expected ' + prog.start);
         for (let i = 0; i < prog.steps.length; i++) {
             const [req, want, depthChange] = prog.steps[i];
-            const r = await c.request(req, { threadId: tid });
+            // 'next+pause': a line that never ends. The step must still be running after a while, and a pause ends it
+            const paused = req.endsWith('+pause');
+            const r = await c.request(paused ? req.replace('+pause', '') : req, { threadId: tid });
             check(r.success, prog.name + ': ' + req + ' failed: ' + JSON.stringify(r));
+            if (paused) {
+                await new Promise((resolve) => setTimeout(resolve, 800));
+                check(!c.msgs.some((m) => m.type === 'event' && m.event === 'stopped'), prog.name + ': the step ended by itself on a line that never ends');
+                const pr = await c.request('pause', { threadId: tid });
+                check(pr.success, prog.name + ': pause failed: ' + JSON.stringify(pr));
+            }
             let ev;
             try {
                 ev = await c.until((m) => m.type === 'event' && m.event === 'stopped', 'stop after ' + req, 10000);
             } catch (e) {
-                check(false, prog.name + ': step ' + (i + 1) + ' ' + req + ' (expected ' + want + ') did not stop');
+                check(false, prog.name + ': step ' + (i + 1) + ' ' + req + ' (expected ' + want + ') did not stop' + (process.env.STEP_LOG ? '\n' + log.slice(-1500) : ''));
                 break;
             }
             await c.drainStops();
             const was = here;
             here = await where();
-            check(ev.body.reason === 'step', prog.name + ': step ' + (i + 1) + ' ' + req + ' stopped for reason ' + ev.body.reason);
+            check(ev.body.reason === (paused ? 'pause' : 'step'), prog.name + ': step ' + (i + 1) + ' ' + req + ' stopped for reason ' + ev.body.reason);
             check(here.at === want, prog.name + ': step ' + (i + 1) + ' ' + req + ' stopped at ' + here.at + ', expected ' + want);
             if (depthChange !== undefined) check(here.depth - was.depth === depthChange, prog.name + ': step ' + (i + 1) + ' ' + req + ' changed the call depth by ' + (here.depth - was.depth) + ', expected ' + depthChange);
         }
@@ -174,7 +189,11 @@ async function session(prog) {
     } catch (e) {
         check(false, prog.name + ': ' + e.message);
     } finally {
+        // wait until nd100x is gone: the next session may pick the same port, and a connect would reach the dying process
+        const gone = new Promise((resolve) => child.once('exit', resolve));
         child.kill();
+        await Promise.race([gone, new Promise((resolve) => setTimeout(resolve, 3000))]);
+        if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
     }
 }
 
@@ -195,6 +214,52 @@ async function main() {
         await session(p('step out of a routine', [['next', 'n1.npl:3'], ['stepIn', 'n1.npl:8'], ['stepOut', 'n1.npl:4']]));
     }
 
+    // --- NPL: a conditional call that is skipped, a conditional jump back, a loop on one line ---
+    // build one NPL program (npl, then mac -b and -S) and return the prog description of a session
+    const nplProg = (file, text) => {
+        const base = file.replace(/\.npl$/, '');
+        const src = path.join(dir, file);
+        fs.writeFileSync(src, text);
+        const a = run(npl, ['--messages=modern', '--map=' + base + '.map', file, base + '.mac'], dir);
+        const b = run(mac, ['-b', base + '.bpun', '-e', 'S', '-S', base + '.srcmap', '-n', file, base + '.map', base + '.mac'], dir);
+        check(a.ok && b.ok, 'NPL build of ' + file + ' failed: ' + a.text + b.text);
+        return (name, steps) => ({ name: 'npl ' + name, boot: 'bpun', image: path.join(dir, base + '.bpun'), map: path.join(dir, base + '.srcmap'), src, start: file + ':2', steps });
+    };
+    {
+        // line 3 calls OTHER only when A>5 (A is 1: skipped), line 5 calls it with A=11 (taken); OTHER is lines 10 to 11
+        const p = nplProg('n2.npl', 'SUBR S\nS: A:=1\nIF A>5 THEN CALL OTHER FI\nA:=A+10\nIF A>5 THEN CALL OTHER FI\nA:=A+20\n*MON 0\nRBUS\nSUBR OTHER\nOTHER: A:=A+2\nEXIT\nRBUS\n');
+        await session(p('next over a call that is skipped and one that is taken', [['next', 'n2.npl:3', 0], ['next', 'n2.npl:4', 0], ['next', 'n2.npl:5', 0], ['next', 'n2.npl:6', 0], ['next', 'n2.npl:7', 0]]));
+        await session(p('step in on a line whose call is skipped', [['next', 'n2.npl:3', 0], ['stepIn', 'n2.npl:4', 0], ['next', 'n2.npl:5', 0]]));
+        await session(p('step in on a line whose call is taken', [['next', 'n2.npl:3', 0], ['next', 'n2.npl:4', 0], ['next', 'n2.npl:5', 0], ['stepIn', 'n2.npl:10'], ['next', 'n2.npl:11'], ['next', 'n2.npl:6']]));
+        await session(p('step out of a routine called from a conditional line', [['next', 'n2.npl:3'], ['next', 'n2.npl:4'], ['next', 'n2.npl:5'], ['stepIn', 'n2.npl:10'], ['stepOut', 'n2.npl:6']]));
+    }
+    {
+        // IF A<3 GO L1 on line 4 jumps back to line 3 for A=1 and A=2, and goes on to line 5 for A=3
+        const p = nplProg('n3.npl', 'SUBR S\nS: A:=0\nL1: A:=A+1\nIF A<3 GO L1\nA:=A+100\n*MON 0\nRBUS\n');
+        await session(p('a conditional jump back, taken twice and then not', [['next', 'n3.npl:3', 0], ['next', 'n3.npl:4', 0], ['next', 'n3.npl:3', 0], ['next', 'n3.npl:4', 0], ['next', 'n3.npl:3', 0], ['next', 'n3.npl:4', 0], ['next', 'n3.npl:5', 0], ['next', 'n3.npl:6', 0]]));
+        await session(p('step in on a conditional jump', [['next', 'n3.npl:3'], ['next', 'n3.npl:4'], ['stepIn', 'n3.npl:3'], ['stepIn', 'n3.npl:4']]));
+    }
+    {
+        // line 3 is a loop of 100 turns that does not leave the line (FOR X:=1 TO 100 DO OD): the line has been executed when the loop is done
+        const p = nplProg('n4.npl', 'SUBR S\nS: A:=1\nFOR X:=1 TO 100 DO OD\nA:=A+10\n*MON 0\nRBUS\n');
+        await session(p('next over a loop that stays on one line', [['next', 'n4.npl:3', 0], ['next', 'n4.npl:4', 0], ['next', 'n4.npl:5', 0]]));
+        await session(p('step in on a loop that stays on one line', [['next', 'n4.npl:3'], ['stepIn', 'n4.npl:4']]));
+    }
+    {
+        // the loop head is the first instruction of line 3 (COPY SA DA AD1), so every turn of the loop comes back to where the line began;
+        // the line has been executed when the loop is left on A=100 (line 4)
+        const p = nplProg('n5.npl', 'SUBR S\nS: A:=1\nDO A:=A+1 IF A>=100 THEN GO OUT FI OD\nOUT: A:=A+10\n*MON 0\nRBUS\n');
+        await session(p('next over a loop whose head is the start of its line', [['next', 'n5.npl:3', 0], ['next', 'n5.npl:4', 0], ['next', 'n5.npl:5', 0]]));
+        await session(p('step in on a loop whose head is the start of its line', [['next', 'n5.npl:3'], ['stepIn', 'n5.npl:4']]));
+    }
+
+    {
+        // line 3 never ends (DO OD jumps to itself): next keeps running, and a pause ends it on line 3
+        const p = nplProg('n6.npl', 'SUBR S\nS: A:=1\nDO OD\nA:=A+10\n*MON 0\nRBUS\n');
+        await session(p('next over a line that never ends, ended by a pause', [['next', 'n6.npl:3', 0], ['next+pause', 'n6.npl:3', 0]]));
+        await session(p('step in on a line that never ends, ended by a pause', [['next', 'n6.npl:3', 0], ['stepIn+pause', 'n6.npl:3', 0]]));
+    }
+
     // --- assembly: nd100-as -ag ---
     if (!have(asm) || !have(ld)) {
         console.log('SKIPPED assembly: ' + asm + ' or ' + ld + ' not found');
@@ -209,6 +274,16 @@ async function main() {
         await session(p('next over a JPL', [['next', 'a1.s:5'], ['next', 'a1.s:6'], ['next', 'a1.s:7'], ['next', 'a1.s:9'], ['next', 'a1.s:10'], ['next', 'a1.s:11'], ['next', 'a1.s:9']]));
         await session(p('step in to a JPL', [['next', 'a1.s:5'], ['next', 'a1.s:6'], ['stepIn', 'a1.s:15'], ['next', 'a1.s:16'], ['next', 'a1.s:17'], ['next', 'a1.s:7']]));
         await session(p('step out of a routine', [['next', 'a1.s:5'], ['next', 'a1.s:6'], ['stepIn', 'a1.s:15'], ['stepOut', 'a1.s:7']]));
+
+        // a jump around a call (line 6 jumps to line 9, the call on line 7 is never run), then a call that is run (line 10)
+        const src2 = path.join(dir, 'a2.s');
+        fs.writeFileSync(src2, '.text\n.globl start\nstart:\n    rclr da\n    sat 3\n    jmp skip\n    jpl sub1\nskip:\n    aaa 1\n    jpl sub1\n    aaa 2\n    opcom\nsub1:\n    aaa 5\n    exit\n');
+        const a2 = run(asm, ['-u', '-ag', '-o', 'a2.o', 'a2.s'], dir);
+        const b2 = run(ld, ['-m', '-o', 'a2.out', 'a2.o'], dir);
+        check(a2.ok && b2.ok, 'assembly build of a2.s failed: ' + a2.text + b2.text);
+        const p2 = (name, steps) => ({ name: 'asm ' + name, boot: 'aout', image: path.join(dir, 'a2.out'), map: path.join(dir, 'a2.srcmap'), src: src2, start: 'a2.s:4', steps });
+        await session(p2('next over a jump that goes round a call', [['next', 'a2.s:5', 0], ['next', 'a2.s:6', 0], ['next', 'a2.s:9', 0], ['next', 'a2.s:10', 0], ['next', 'a2.s:11', 0], ['next', 'a2.s:12', 0]]));
+        await session(p2('step in after a jump round a call, and the exit back to the caller', [['next', 'a2.s:5'], ['next', 'a2.s:6'], ['next', 'a2.s:9'], ['next', 'a2.s:10'], ['stepIn', 'a2.s:14'], ['next', 'a2.s:15'], ['next', 'a2.s:11']]));
     }
 
     // --- C: PCC -g (STABS), nd100-ld -m writes the .srcmap ---
@@ -233,6 +308,21 @@ async function main() {
         await session(p('step in to the first line of a function', 17, 'c1.c:17', [['stepIn', 'c1.c:6', 1], ['next', 'c1.c:7', 0], ['next', 'c1.c:8', 0]]));
         await session(p('the closing brace returns to the caller', 8, 'c1.c:8', [['next', 'c1.c:17', -1], ['next', 'c1.c:18', 0]]));
         await session(p('step out of a function', 6, 'c1.c:6', [['stepOut', 'c1.c:17', -1]]));
+
+        // a call on the same line as its condition: line 12 does not call add (i is 1), line 14 does
+        const src2 = path.join(dir, 'c2.c');
+        fs.writeFileSync(src2, [
+            'int g;', '', 'int add(int a, int b)', '{', '    return a + b;', '}', '', 'int main(void)', '{', '    int i;', '    i = 1;',
+            '    if (i > 5) g = add(g, i);', '    g = g + 1;', '    if (i < 5) g = add(g, i);', '    g = g + 2;', '    return g;', '}', ''].join('\n'));
+        const a2 = run(cpp, ['-I', path.join(libc, 'include'), 'c2.c', 'c2.i'], dir);
+        const b2 = runPipe(ccom, ['-g', '-xuchar', 'c2.i'], dir, path.join(dir, 'c2.s'));
+        const c2 = run(asm, ['-u', '-ag', '-o', 'c2.o', 'c2.s'], dir);
+        const d2 = run(ld, ['-m', '-o', 'c2.out'].concat(crt, ['c2.o', '-L', path.join(libc, 'lib'), '-lc']), dir);
+        check(a2.ok && b2.ok && c2.ok && d2.ok, 'C build of c2.c failed: ' + a2.text + b2.text + c2.text + d2.text);
+        const q = (name, breakLine, start, steps) => ({ name: 'c ' + name, boot: 'aout', image: path.join(dir, 'c2.out'), map: path.join(dir, 'c2.srcmap'), src: src2, breakLine, start, steps });
+        await session(q('next over a call that is skipped and one that is taken', 11, 'c2.c:11', [['next', 'c2.c:12', 0], ['next', 'c2.c:13', 0], ['next', 'c2.c:14', 0], ['next', 'c2.c:15', 0], ['next', 'c2.c:16', 0]]));
+        await session(q('step in on a line whose call is skipped', 11, 'c2.c:11', [['next', 'c2.c:12'], ['stepIn', 'c2.c:13', 0], ['next', 'c2.c:14']]));
+        await session(q('step in on a line whose call is taken, then step out', 14, 'c2.c:14', [['stepIn', 'c2.c:5', 1], ['stepOut', 'c2.c:14', -1], ['next', 'c2.c:15', 0]]));
     }
 
     console.log(checks + ' checks, ' + failed + ' failed');
