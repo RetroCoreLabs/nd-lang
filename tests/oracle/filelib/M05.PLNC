@@ -1,0 +1,32 @@
+MODULE mfsize
+INTEGER ARRAY : stack(0:300)
+INTEGER : f, n
+INTEGER4 : zero := 0, sz
+BYTES : r16(0:15)
+PROGRAM : main
+  INISTACK stack
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','  code') ; OUTPUT(1,'I5',ERRCODE) ; OUTPUT(1,'A','$')
+  ENDON
+  MONITOR_CALL('CreateFile','M05DATA:DATA',zero,zero)
+  OUTPUT(1,'A','STEP open WX zero-page file$')
+  OPEN(f,'WX','M05DATA','DATA')
+  FILESIZE(f) =: sz
+  OUTPUT(1,'I8',sz) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','STEP out rec0$')
+  OUTPUT(f,0,r16) =: n
+  FILESIZE(f) =: sz
+  OUTPUT(1,'I8',sz) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','STEP 1000 blocksize, out rec 5 (byte 5000)$')
+  1000 BLOCKSIZE(f)
+  OUTPUT(f,5,r16) =: n
+  FILESIZE(f) =: sz
+  OUTPUT(1,'I8',sz) ; OUTPUT(1,'A','$')
+  CLOSE(f)
+  OUTPUT(1,'A','STEP reopen, filesize$')
+  OPEN(f,'RX','M05DATA','DATA')
+  FILESIZE(f) =: sz
+  OUTPUT(1,'I8',sz) ; OUTPUT(1,'A','$')
+  CLOSE(f)
+ENDROUTINE
+ENDMODULE

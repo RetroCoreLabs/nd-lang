@@ -1,0 +1,61 @@
+MODULE mfrw
+INTEGER ARRAY : stack(0:300)
+INTEGER : f, n
+INTEGER4 : zero := 0, one := 1, sz
+BOOLEAN : failed
+BYTES : r20(0:19)
+BYTES : r8(0:7)
+PROGRAM : main
+  INISTACK stack
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','  code') ; OUTPUT(1,'I5',ERRCODE) ; OUTPUT(1,'A','$')
+  ENDON
+  MONITOR_CALL('CreateFile','M03DATA:DATA',zero,one)
+  OUTPUT(1,'A','STEP open WX$')
+  OPEN(f,'WX','M03DATA','DATA')
+  '01234567890123456789' =: r20
+  OUTPUT(1,'A','STEP output rec1 bytes20$')
+  OUTPUT(f,1,r20) =: n
+  OUTPUT(1,'I5',n) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','STEP output rec3 again$')
+  OUTPUT(f,3,r20) =: n
+  OUTPUT(1,'I5',n) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','STEP filesize$')
+  FILESIZE(f) =: sz
+  OUTPUT(1,'I8',sz) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','STEP input rec1$')
+  INPUT(f,1,r20) =: n
+  OUTPUT(1,'I5',n) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','STEP input rec2 into 8 bytes$')
+  INPUT(f,2,r8) =: n
+  OUTPUT(1,'I5',n) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','STEP input rec40 past end$')
+  INPUT(f,40,r20) =: n
+  OUTPUT(1,'I5',n) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','STEP blocksize 100 then output rec 3$')
+  100 BLOCKSIZE(f)
+  OUTPUT(f,3,r20) =: n
+  OUTPUT(1,'I5',n) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','STEP blocksize 0$')
+  0 BLOCKSIZE(f)
+  OUTPUT(1,'A','STEP close$')
+  CLOSE(f)
+  OUTPUT(1,'A','STEP filesize of closed$')
+  FILESIZE(f) =: sz
+  OUTPUT(1,'A','STEP open R then output$')
+  OPEN(f,'R','M03DATA','DATA')
+  OUTPUT(f,0,r20) =: n
+  OUTPUT(1,'A','STEP input rec0 sequential file$')
+  CLOSE(f)
+  OUTPUT(1,'A','STEP open W (sequential) then filesize, output rec$')
+  OPEN(f,'W','M03DATA','DATA')
+  FILESIZE(f) =: sz
+  OUTPUT(1,'I8',sz) ; OUTPUT(1,'A','$')
+  OUTPUT(f,0,r20) =: n
+  CLOSE(f)
+  OUTPUT(1,'A','STEP close 77$')
+  77 =: f
+  CLOSE(f)
+  OUTPUT(1,'A','STEP end$')
+ENDROUTINE
+ENDMODULE
