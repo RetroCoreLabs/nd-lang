@@ -3862,6 +3862,12 @@ counter (-32 = 32 clocks), and the microcode has one path for every count. With 
 trace of 1.0 gives A = D = 0, M = 1 and prints `1.000`; without it, `0.000`. Verdict: the evidence
 supports 32 places; it is NOT a measurement on an ND-100 or ND-110. Still open: a real-machine result
 (section 7 of the note).
+**Circuit simulation 2026-10-20 (note section 8):** the ND-120 Verilog (nd-120 commit d82f7f5a, Verilator,
+FF mode) was run with the word 156640 from OPCOM. A:D = 100000/0 and 177777/177777 both end as
+000000/000000, which only a 32-place shift gives (156600 leaves its input unchanged; 156641 = 31 places
+right and 156637 = 31 places left give the 31-place results). So in the circuit the count 040 shifts 32
+places and is not masked to 0. This is the ND-120, not an ND-100 or ND-110; the M bit was not recorded;
+the claim that the 5-bit mask is wrong for real ND-100 or ND-110 hardware stays unproven by measurement.
 **To do when nd100x is fixed:** make the `.out` of RF05, RF08, RF0C, RF0D, RH01, RH04, RK01, RM06
 and RN04 again with `tools/oracle/run-probes100.sh` (they hold the wrong text now) and let the probes
 that print only deterministic lines print all their lines. Tools:
