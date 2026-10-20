@@ -35,7 +35,7 @@ was not called by any probe.
 ## Access text to AccessCode (M01, M02)
 
 The outer `#OPFI` takes the FIRST TWO characters of the text (a one-character text is padded with a blank;
-lower case is turned to upper case; every character after the second is ignored) and looks them up in a nine-entry
+lower case is turned to upper case; every character after the second is ignored) (blanks are skipped, see docs/measurements/file-routines-host-2026-10-20.md; corrected 2026-10-20) and looks them up in a ten-entry
 table in the program's data (domain data offset 1094H, 8 bytes per entry: two characters, two zero bytes, a
 word with the code; dumped from the domain file). No match gives -1. Only then the whole text is compared
 for equality with `READ` (code 11) and with `WRITE` (code 10), both upper case, no case folding. The code goes to
@@ -44,9 +44,9 @@ the monitor as it is.
 | Text | AccessCode sent | nd500x answer | Probe |
 |---|---|---|---|
 | `W` | 0 | open | M01 |
-| `R` (also `r`, ` R`, `R  X`) | 1 | open | M01, M02 |
+| `R` (also `r`, ` R`) | 1 | open | M01, M02 |
 | `WX` (also `Wx`, `WXA`) | 2 | open | M01, M02 |
-| `RX` (also `RXA`, `RXW`) | 3 | open | M01, M02 |
+| `RX` (also `RXA`, `RXW`, `R  X`) | 3 | open | M01, M02 |
 | `RW` | 4 | open | M01 |
 | `WA` (also `wa`) | 5 | open | M01, M02 |
 | `WC` | 6 | open | M02 |
@@ -114,8 +114,7 @@ next to the access table, which the outer routine seems to use when no type is g
 
 * The real SINTRAN III answer for every row above (access codes 10, 11, -1; error codes; FILESIZE rule). Only
   T1905 and T1907 were ever run there (BUGS.md B10 part 2).
-* How ` R` (leading blank) reaches code 1: the copy loop was not read to the end.
-* An empty file type, a lower-case name, a name over 149 characters, a type over 4.
+* (Answered 2026-10-20, docs/measurements/file-routines-host-2026-10-20.md: blanks of the access text are skipped, so ` R` is `R` and `R  X` is `RX`; an empty type is `SYMB`, a lower-case name is upper-cased, a type is cut at 4 characters. Still not run: a name over 149 characters.)
 * A file number that is not 65: the probes all got 65 (101 octal in the log) because the file was closed each time.
 * Several open files at once, the reuse of numbers, a second OPEN of an open file (monitor error 105B in
   ndmonlib, not run).

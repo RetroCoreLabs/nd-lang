@@ -461,36 +461,27 @@ component on the line of RECORD is the fault; the components are then read on as
 (named RC01 to RC03 until 2026-10-14, which `be/RC01` to `RC03` already were: one `oracle-out/RC01`
 held both).
 
-## B10 - The file standard routines are not built on the host; and nd500x's file calls differ from SINTRAN III in two places (found 2026-10-20, tutorial chapter 19)
+## B10 - The file standard routines: built on the ND-500 and on the host; nd500x's file calls differ from SINTRAN III in two places (found 2026-10-20, tutorial chapter 19)
 
-**Part 1: ND-500 built 2026-10-20, host not built.** `OPEN`, `CLOSE`, `FILESIZE`, `BLOCKSIZE` and the
+**Part 1: ND-500 built 2026-10-20, host built 2026-10-20 (below).** `OPEN`, `CLOSE`, `FILESIZE`, `BLOCKSIZE` and the
 random `OUTPUT(f, record, array)` and `INPUT(f, record, array)` are calls of the PLANC-LIB routines
 `#OPFI`, `#CLFI`, `#FILO`, `#BLACK`, `#UTFI`, `#INFI`, laid out like any call. Eleven probes
 `tests/oracle/file/FI01` to `FI11` are byte for byte the real object and the real domain
 (`docs/measurements/file-routines-2026-10-20.md`); `ch19/T1901` to `T1904` print what the real program
 prints on nd500x. Still refused by name, not measured: a file number of OPEN that is neither a
 four-byte data-element nor an INTEGER2 data-element of the module (an INTEGER2 array element, a BYTE);
-the ND-100 (`not compiled yet: this standard routine`); the host back end (`not compiled yet: the file
-standard routines on the host back end (BUGS.md B10)`; the six programs of `tests/tutorial/HOST-OPEN`).
-To do for the host: map the six routines to `ndmonlib` file calls, measured against the ND-500 program.
+the ND-100 (`not compiled yet: this standard routine`). (Until the host part below, the host back end said `not compiled yet: the file
+standard routines on the host back end (BUGS.md B10)`.)
 
-Host part, looked at 2026-10-20, NOT built (stop rule: the rule is not derivable from the measurements).
-The host back end needs the behaviour of the six library routines `#OPFI #CLFI #FILO #BLACK #UTFI #INFI`.
-The C back end would call `planc_p_OPFI` and the others (library name without the `#`); `runtime/` has no
-such function. `runtime/planc_monlib.c` has `MON50` (OpenFile) and `MON43` (CloseFile). Not known, because
-the library code was not read and only the outputs of T1901 to T1907 were seen: (1) how the access text
-('R', 'W', 'WA', 'RX', 'WX') becomes the access code of OpenFile; (2) where the code 68 for an access text
-that does not exist ('Q', T1902) is made, library or monitor; (3) which monitor call `#FILO` makes for the
-size and what `#BLACK` changes (T1905: record 2 of 16 bytes at block size 16, record 16 at block size 64
-reads what was written at record 2: offset = record number times block size, not verified); (4) whether
-`#UTFI` and `#INFI` use ReadFromFile and WriteToFile (117B, 120B) and what count they return (16 in T1905).
-A table written from the six outputs would fit the answer, not run the library's mechanism. To do: read the
-routines from the real `PLANC-LIB` code in the domains `tests/ndlink/whole/FI01.packed` to `FI11.packed`
-(nd500x has `--disasm`; Ghidra has no ND-500 program loaded), or trace the monitor calls the ND-500
-program makes on nd500x for each access text; then write the C routines to take the same steps. The six
-programs stay on `tests/tutorial/HOST-OPEN`.
-The formatted `OUTPUT(f,'A',...)` and `INPUT(f,'A40',...)` with a file number in a variable are in T1901
-to T1904 and match on the ND-500; nothing was measured about them on the host.
+**Host part, built 2026-10-20** (`runtime/planc_filelib.c`; `docs/measurements/file-routines-host-2026-10-20.md`).
+`planc_p_OPFI`, `planc_p_CLFI`, `planc_p_FILO`, `planc_p_BLACK`, `planc_p_UTFI` and `planc_p_INFI` take the steps
+of the real routines (read with `nd500-dis` from the linked domains of FI01, FI03, FI04, FI05) and make the
+monitor calls 50B, 43B, 62B, 76B, 120B and 117B straight into ndmonlib (`planc_mon_direct`); the refusal in
+`src/driver/planc.c` is removed. Nine programs, `tests/oracle/filelib/H01` to `H09`, print the same text on nd500x
+and on the host and are in `e2e_host` (`H08`, `H09` in `e2e_nd500` too; part 4 says why not the others); the tutorial programs `ch19/T1901` to `T1904` pass natively.
+`T1905` and `T1907` print on the host what nd500x prints (2048; code 90) and stay on `tests/tutorial/HOST-OPEN` and
+`tests/tutorial/OPEN` because the tutorial `.out` is SINTRAN III's (part 2). The formatted `OUTPUT(f,'A',...)` and
+`INPUT(f,'A40',...)` with a file number in a variable are in T1901 to T1904 and match on the host.
 
 **Part 2: two places where nd500x and SINTRAN III differ.** The real PLANC-500 G, the real
 linker and the real `PLANC-LIB` were run on nd500x with its own monitor calls (lane 1,
@@ -526,6 +517,18 @@ codes 10, 11 and -1, the error codes, the FILESIZE rule; nd500x answers the larg
 of the last write at four measured points); an empty file type, lower-case or long names; several open files
 and file numbers other than the first; a second OPEN of an open file; why a failed INPUT leaves `n` at 2; the
 routine of 73B SMAX.
+
+**Part 4: open after the host part, 2026-10-20** (`docs/measurements/file-routines-host-2026-10-20.md`).
+(1) The first file number: nd500x gives 65, ndmonlib on the host gives 64 (`M01`, `M02` print it; the gate probes
+`H01`, `H02` do not). Not verified why; it is the monitor, not the library. (2) `OPEN(fa(2), ...)` (FI08, an array
+element as the file number) is refused on the host by the general message `the host back end does not compile a
+WRITE parameter that is not a plain data-element yet`. (3) The host routines stop the program by name for a
+character above 7FH in a name, a type or an access text, and for an array with a negative lowest index that is
+not a multiple of 4 in OUTPUT and INPUT (`planc_filelib.c`): what the real routine does there was not run.
+(4) A lowest index that is positive and not a multiple of 4 reads and writes from `address + 4 * (lo / 4)` on
+both machines (a fault of the library, `docs/real-compiler-faults.md` 6.3); the text cannot be compared between
+nd500x and the host because the bytes before the array differ. (5) ndmonlib's 54B DeleteFile builds the host path from the name alone (`mon_build_host_path`, current directory), while OpenFile and CreateFile put the file under the SINTRAN root and user: on the host `GUEST/NAME:TYPE` finds a file made by CreateFile, on nd500x nothing does (code 46). This is why `H01` to `H07` run twice only on the host (ndmonlib is not this repository's; not changed). (6) Everything under part 3 "still not known" is
+still not known; the host copies nd500x, so it gives the same answers as nd500x and not SINTRAN III's.
 
 ## K5-1 - PLANC-100 F: after a scanner error, a next line that starts with IF or FOR is not built
 

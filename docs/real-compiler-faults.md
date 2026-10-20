@@ -774,6 +774,14 @@ The compiler is not at fault here: PLANC-500 G writes the same object for both p
 ### 6.2 CLOSE of a file number that was never opened
 - `ch19/T1907`: `CLOSE(77)`. **SINTRAN III:** no error, the program goes on. **nd500x:** the `ON ROUTINEERROR` handler runs with code 90. Ours: as nd500x. Not measured: what the monitor manual says.
 
+### 6.3 What the PLANC-LIB file routines do that nobody wrote down (read from the code, 2026-10-20)
+Read with `nd500-dis` from the real domain; ours copies each (`runtime/planc_filelib.c`, probes `tests/oracle/filelib/H01` to `H09` equal on nd500x and the host; `docs/measurements/file-routines-host-2026-10-20.md`).
+- **A file name or type stops at the first character outside a set.** The copy loop of `#OPFI` takes a character only if it is in a 128-bit set (letters, digits, `:`, `;`, and `"` `(` `)` `+` `-` `.`) and ends the name at the first one that is not. `'H06DATA_X'` opens `H06DATA`; `' H06DATA'` (a blank first) is an empty name (error 47). The manual says nothing of it. A lower case letter is upper-cased (`AND 60H = 60H`, then minus 20H).
+- **A name is cut at 149 characters and a type at 4; an empty type is `SYMB`.** `'DATAXYZ'` is `DATA`.
+- **Blanks in the access text are skipped, the first two other characters count.** `'R  X'` is `RX` (code 3), not `R`. After the table lookup fails, `READ` and `WRITE` are compared with the whole text, so `'READ'` is code 11 and the monitor of nd500x answers 68. (An earlier note listed `R  X` as code 1; it is 3.)
+- **OUTPUT and INPUT work on a word view of a BYTES array.** The library passes the lowest and highest index divided by 4 and the buffer address `address + 4 * (lowest / 4)`. For a lowest index that is not a multiple of 4 (an array `BYTES(5:12)`) the transfer starts before the first element. Measured with lowest index 4 and 8 only (probe H07). The byte count is the length rounded up to even; the value returned is `highest - lowest + 1`, not what the monitor moved.
+- **The inner routine of `#OPFI` copies 150 name bytes**, including the bytes behind the terminator 27B. The monitor stops at the 27B, so nothing shows. Not verified: where the inner routine keeps its copy of the type.
+
 ---
 
 ## Looked at and left out
