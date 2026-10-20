@@ -496,6 +496,21 @@ answer as SINTRAN III does (nd500x is not this repository's; not changed here; w
 the gate `tutorial_nd500` holds them open and names the line that differs. Not measured: why SINTRAN III gives 1040 (the bytes up to the end of the
 last record) and not the page; what the monitor manual says for CLOSE of a number that is not open.
 
+**Part 3: what the library does, measured 2026-10-20** (`docs/measurements/file-routines-library-2026-10-20.md`,
+probes `tests/oracle/filelib/M01` to `M05` with the monitor calls of each run). Now known: the access text is
+cut to its first two characters, upper-cased and looked up in a nine-entry table (W 0, R 1, WX 2, RX 3, RW 4, WA 5,
+WC 6, RC 7, D 8, DC 9; the whole text `WRITE` gives 10 and `READ` 11; anything else -1) and the code goes to
+MON 50B as it is; error 68 is made by nd500x's ndmonlib (access code above 9), not by the library; the
+library makes no error code of its own, it returns on K; OUTPUT and INPUT ask the monitor for the array length
+rounded up to even bytes and return the unrounded length, not the monitor's count; the record number goes
+through unchanged as BlockNo; BLOCKSIZE clears the lowest bit of its value; FILESIZE passes the monitor's number
+on; the 16 in T1905 is the length of `rec` (BYTES(0:15)) and, with `64 BLOCKSIZE`, record 16 = byte 1024 = record 2
+at the default block size 512. Still not known: every SINTRAN III answer other than T1905 and T1907 (access
+codes 10, 11 and -1, the error codes, the FILESIZE rule; nd500x answers the larger of the made size and the end
+of the last write at four measured points); an empty file type, lower-case or long names; several open files
+and file numbers other than the first; a second OPEN of an open file; why a failed INPUT leaves `n` at 2; the
+routine of 73B SMAX.
+
 ## K5-1 - PLANC-100 F: after a scanner error, a next line that starts with IF or FOR is not built
 
 The word of the next line joins the failed statement (docs/measurements/planc100-f-start-2026-10-18.md, "The rule built from the probes"). Built 2026-10-18: a number, a name or a minus sign (EXPRESSION DOES NOT STORE A VALUE), a bracket in the line (ILLEGAL SYNTAX ")" at the first ")", FSZ03, FSY04, FSX01-FSX03, FSX08), a routine name alone (read as a call: EXPECTS "(", FSX04), a blank line, `;` and ENDROUTINE or ENDIF at once (nothing / MISPLACED STATEMENT "ENDIF", FSX07). Open, probes with the real results kept: a line that starts with IF (FSZ04 `IF a = 1 THEN 1 =: a ENDIF`: MISPLACED STATEMENT "ENDIF" and no warning; FSX05 `IF a = 1 THEN 1 =: a` then ENDIF on the next line: the warning, then ILLEGAL SYNTAX "ENDIF"; FSY06 `IF a = 1 THEN` alone: MISPLACED STATEMENT "THEN" and ILLEGAL SYNTAX "ENDIF" later) and with FOR (FSX06: no message for the FOR line, then EXPECTS "ENDDO" ILLEGAL SYNTAX "ENDFOR" and ILLEGAL SYNTAX "ENDFOR" at the ENDFOR). Ours gives only the first message for these four. Re-checked 2026-10-19: still open; FSX05, FSX06, FSY06, FSZ04 and FSW01 to FSW12 all differ from the real messages (FSW06 real 3 messages, ours 0; FSW12 real 2, ours 5). Twelve more probes FSW01-FSW12 are kept with their real results (docs/measurements/planc100-f-start-2026-10-18.md, last section); the rows give no one rule, so the IF and FOR cases stay unbuilt. The code that decides it in the real compiler is read only in part (the warning at ram:5be2, not its line number or the statement end).

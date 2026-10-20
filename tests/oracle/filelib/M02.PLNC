@@ -1,0 +1,137 @@
+MODULE mfopen2
+INTEGER ARRAY : stack(0:300)
+INTEGER : f
+INTEGER4 : zero := 0, one := 1
+BOOLEAN : failed
+PROGRAM : main
+  INISTACK stack
+  ON ROUTINEERROR DO
+    TRUE =: failed
+    OUTPUT(1,'A','  code') ; OUTPUT(1,'I5',ERRCODE) ; OUTPUT(1,'A','$')
+  ENDON
+  FALSE =: failed
+  MONITOR_CALL('CreateFile','M01DATA:DATA',zero,one)
+  OUTPUT(1,'A','CREATED$')
+  FALSE =: failed
+  OUTPUT(1,'A','CASE D$')
+  OPEN(f,'D','M01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  f') ; OUTPUT(1,'I6',f) ; OUTPUT(1,'A','$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE DC$')
+  OPEN(f,'DC','M01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  f') ; OUTPUT(1,'I6',f) ; OUTPUT(1,'A','$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE WC$')
+  OPEN(f,'WC','M01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  f') ; OUTPUT(1,'I6',f) ; OUTPUT(1,'A','$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE RC$')
+  OPEN(f,'RC','M01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  f') ; OUTPUT(1,'I6',f) ; OUTPUT(1,'A','$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE READ$')
+  OPEN(f,'READ','M01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  f') ; OUTPUT(1,'I6',f) ; OUTPUT(1,'A','$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE WRITE$')
+  OPEN(f,'WRITE','M01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  f') ; OUTPUT(1,'I6',f) ; OUTPUT(1,'A','$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE READ-WRITE$')
+  OPEN(f,'READ-WRITE','M01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  f') ; OUTPUT(1,'I6',f) ; OUTPUT(1,'A','$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE read$')
+  OPEN(f,'read','M01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  f') ; OUTPUT(1,'I6',f) ; OUTPUT(1,'A','$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE wa$')
+  OPEN(f,'wa','M01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  f') ; OUTPUT(1,'I6',f) ; OUTPUT(1,'A','$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE Wx$')
+  OPEN(f,'Wx','M01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  f') ; OUTPUT(1,'I6',f) ; OUTPUT(1,'A','$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE _R$')
+  OPEN(f,' R','M01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  f') ; OUTPUT(1,'I6',f) ; OUTPUT(1,'A','$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE R__X$')
+  OPEN(f,'R  X','M01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  f') ; OUTPUT(1,'I6',f) ; OUTPUT(1,'A','$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE W,A$')
+  OPEN(f,'W,A','M01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  f') ; OUTPUT(1,'I6',f) ; OUTPUT(1,'A','$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE RXW$')
+  OPEN(f,'RXW','M01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  f') ; OUTPUT(1,'I6',f) ; OUTPUT(1,'A','$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE XR$')
+  OPEN(f,'XR','M01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  f') ; OUTPUT(1,'I6',f) ; OUTPUT(1,'A','$')
+    CLOSE(f)
+  ENDIF
+ENDROUTINE
+ENDMODULE
