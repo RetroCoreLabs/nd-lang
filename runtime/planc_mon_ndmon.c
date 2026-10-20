@@ -817,6 +817,16 @@ int planc_mon_outbyte(uint32_t device, uint32_t byte)
     return planc_k ? -1 : 0;
 }
 
+/* A monitor call made the way the PLANC library routines make it: CALL 37'0B+n with the
+ * operand addresses the routine itself prepared, no #MON_P in between (the file routines
+ * #OPFI, #CLFI, #FILO, #BLACK, #UTFI, #INFI of planc_filelib.c). K is cleared first, as
+ * the monitor leaves it clear on success. */
+void planc_mon_direct(uint32_t number, uint32_t count, const uint32_t *addr)
+{
+    planc_k = 0;
+    monitor(number, count, addr);
+}
+
 void planc_mon_leave(void)
 {
     monitor(0u, 0u, NULL);

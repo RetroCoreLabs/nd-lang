@@ -1,0 +1,22 @@
+CASE lower case name and type
+  open
+CASE trailing blanks in the name
+  open
+CASE underscore ends the name
+  open
+CASE dot stays in the name
+  code   46
+CASE minus stays in the name
+  code   46
+CASE type longer than four
+  open
+CASE empty type
+  open
+CASE leading blank in the name
+  code   47
+CASE blank ends the type
+  open
+CASE colon in the name
+  open
+CASE end
+

@@ -1,0 +1,32 @@
+CREATED
+CASE D
+  open
+CASE DC
+  open
+CASE WC
+  open
+CASE RC
+  open
+CASE READ
+  code   68
+CASE WRITE
+  code   68
+CASE READ-WRITE
+  code   68
+CASE read
+  code   68
+CASE wa
+  open
+CASE Wx
+  open
+CASE _R
+  open
+CASE R__X
+  open
+CASE W,A
+  code   68
+CASE RXW
+  open
+CASE XR
+  code   68
+

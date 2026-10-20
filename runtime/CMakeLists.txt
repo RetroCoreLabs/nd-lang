@@ -42,6 +42,7 @@ add_library(planc STATIC
   planc_io.c
   planc_lib.c
   planc_monlib.c
+  planc_filelib.c
   planc_term.c
   planc_mon_ndmon.c
   $<TARGET_OBJECTS:mon>

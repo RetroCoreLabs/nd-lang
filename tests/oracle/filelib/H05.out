@@ -1,0 +1,9 @@
+STEP open WX zero-page file
+       0
+STEP out rec0
+      16
+STEP 1000 blocksize, out rec 5 (byte 5000)
+    5016
+STEP reopen, filesize
+    5016
+

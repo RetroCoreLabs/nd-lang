@@ -1,0 +1,28 @@
+CREATED
+CASE R
+  open
+CASE W
+  open
+CASE WA
+  open
+CASE RX
+  open
+CASE WX
+  open
+CASE Q
+  code   68
+CASE A
+  code   68
+CASE RA
+  code   68
+CASE RW
+  open
+CASE XX
+  code   68
+CASE r
+  open
+CASE WXA
+  open
+CASE RXA
+  open
+

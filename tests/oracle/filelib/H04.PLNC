@@ -1,0 +1,43 @@
+MODULE hmfodd
+INTEGER ARRAY : stack(0:300)
+INTEGER : f, n
+INTEGER4 : zero := 0, one := 1, sz
+BYTES : r19(0:18), r1(0:0), r5(3:7)
+ROUTINE VOID,VOID : del
+  ON ROUTINEERROR DO
+  ENDON
+  MONITOR_CALL('DeleteFile','GUEST/H04DATA:DATA')
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  del
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','  code') ; OUTPUT(1,'I5',ERRCODE) ; OUTPUT(1,'A','$')
+  ENDON
+  MONITOR_CALL('CreateFile','H04DATA:DATA',zero,one)
+  OPEN(f,'WX','H04DATA','DATA')
+  OUTPUT(1,'A','STEP out 19 bytes$')
+  OUTPUT(f,0,r19) =: n
+  OUTPUT(1,'I5',n) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','STEP out 1 byte$')
+  OUTPUT(f,1,r1) =: n
+  OUTPUT(1,'I5',n) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','STEP out 5 bytes lower bound 3$')
+  OUTPUT(f,2,r5) =: n
+  OUTPUT(1,'I5',n) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','STEP blocksize 101$')
+  101 BLOCKSIZE(f)
+  OUTPUT(1,'A','STEP blocksize 1$')
+  1 BLOCKSIZE(f)
+  OUTPUT(1,'A','STEP blocksize 3$')
+  3 BLOCKSIZE(f)
+  OUTPUT(1,'A','STEP blocksize 100000$')
+  100000 BLOCKSIZE(f)
+  OUTPUT(1,'A','STEP out rec -1$')
+  OUTPUT(f,0-1,r19) =: n
+  OUTPUT(1,'A','STEP filesize$')
+  FILESIZE(f) =: sz
+  OUTPUT(1,'I8',sz) ; OUTPUT(1,'A','$')
+  CLOSE(f)
+ENDROUTINE
+ENDMODULE

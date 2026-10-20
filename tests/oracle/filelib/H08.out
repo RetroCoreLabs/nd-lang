@@ -1,0 +1,12 @@
+wrote  16
+wrote  16
+size   2048
+record 0  16 bytes
+  [record number 0 ]
+record 1  16 bytes
+record 2  16 bytes
+  [record number 2 ]
+with block size 64:
+record  0 [record number 0 ]
+record 16 [record number 2 ]
+

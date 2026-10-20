@@ -173,6 +173,13 @@ static const program programs[] = {
     P("be/BE28"),
     /* MONITOR_CALL: the library with #MON_P, and the names file beside the probe */
     {"be/BE29", "NDLINK_MON_LIB", 1, NULL, NULL, NULL},
+    /* The sources of tutorial T1905 and T1907 with nd500x's output (BUGS.md B10 part 2).
+     * filelib/H01 to H07 are NOT here: they are only for the host (tests/host/e2e_host.c);
+     * their .out is nd500x's first run, and the DeleteFile they start with finds a file
+     * made by CreateFile only on the host (ndmonlib resolves the name against the current
+     * directory, BUGS.md B10 part 4), so a second run on nd500x says code 62. */
+    {"filelib/H08", "NDLINK_MON_LIB", 1, NULL, NULL, NULL},
+    {"filelib/H09", "NDLINK_MON_LIB", 1, NULL, NULL, NULL},
     {"be/OE02", "NDLINK_MON_LIB", 1, NULL, NULL, NULL},
     {"be/OE03", "NDLINK_MON_LIB", 1, NULL, NULL, NULL},
     {"be/OE04", "NDLINK_MON_LIB", 1, NULL, NULL, NULL},

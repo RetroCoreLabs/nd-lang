@@ -172,6 +172,23 @@ static const program programs[] = {
     P("be/BE27"),
     P("be/BE28"),
     {"be/BE29", 1, 0, NULL, NULL, NULL},
+    /* the file standard routines (OPEN, CLOSE, FILESIZE, BLOCKSIZE, random OUTPUT and INPUT:
+     * runtime/planc_filelib.c). The .out files are nd500x's (first run). H01 to H07 delete
+     * their own file first, by the name GUEST/NAME: ndmonlib's DeleteFile resolves a name
+     * against the current directory, so only here (root ".", user GUEST) does it find the
+     * file, and these seven are NOT in e2e_nd500 (BUGS.md B10 part 4). The file number is
+     * not printed (65 on nd500x, 64 in ndmonlib on its own). */
+    {"filelib/H01", 1, 0, NULL, NULL, NULL},
+    {"filelib/H02", 1, 0, NULL, NULL, NULL},
+    {"filelib/H03", 1, 0, NULL, NULL, NULL},
+    {"filelib/H04", 1, 0, NULL, NULL, NULL},
+    {"filelib/H05", 1, 0, NULL, NULL, NULL},
+    {"filelib/H06", 1, 0, NULL, NULL, NULL},
+    {"filelib/H07", 1, 0, NULL, NULL, NULL},
+    /* the sources of tutorial T1905 and T1907 with nd500x's output (the tutorial .out is
+     * SINTRAN III's: BUGS.md B10 part 2) */
+    {"filelib/H08", 1, 0, NULL, NULL, NULL},
+    {"filelib/H09", 1, 0, NULL, NULL, NULL},
     P("be/BE33"),
     P("be/BE35"),
     P("dcl/DCL01"),

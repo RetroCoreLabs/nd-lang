@@ -1,0 +1,44 @@
+MODULE hmflow
+INTEGER ARRAY : stack(0:300)
+INTEGER : f, n
+INTEGER4 : zero := 0, one := 1
+BOOLEAN : failed
+BYTES : a(4:11), b(0:7), c(8:15)
+ROUTINE VOID,VOID : del
+  ON ROUTINEERROR DO
+  ENDON
+  MONITOR_CALL('DeleteFile','GUEST/H07DATA:DATA')
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  del
+  ON ROUTINEERROR DO
+    TRUE =: failed
+    OUTPUT(1,'A','  code') ; OUTPUT(1,'I5',ERRCODE) ; OUTPUT(1,'A','$')
+  ENDON
+  FALSE =: failed
+  MONITOR_CALL('CreateFile','H07DATA:DATA',zero,one)
+  OPEN(f,'WX','H07DATA','DATA')
+  OUTPUT(1,'A','STEP out an array with lowest index 4$')
+  'abcdefgh' =: a
+  OUTPUT(f,0,a) =: n
+  OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','STEP out an array with lowest index 8$')
+  'ijklmnop' =: c
+  OUTPUT(f,1,c) =: n
+  OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','STEP in to lowest index 0$')
+  '........' =: b
+  INPUT(f,0,b) =: n
+  OUTPUT(1,'I4',n) ; OUTPUT(1,'A','[') ; OUTPUT(1,'A',b) ; OUTPUT(1,'A',']$')
+  OUTPUT(1,'A','STEP in to lowest index 4$')
+  '........' =: a
+  INPUT(f,1,a) =: n
+  OUTPUT(1,'I4',n) ; OUTPUT(1,'A','[') ; OUTPUT(1,'A',a) ; OUTPUT(1,'A',']$')
+  OUTPUT(1,'A','STEP in to lowest index 8$')
+  '........' =: c
+  INPUT(f,0,c) =: n
+  OUTPUT(1,'I4',n) ; OUTPUT(1,'A','[') ; OUTPUT(1,'A',c) ; OUTPUT(1,'A',']$')
+  CLOSE(f)
+ENDROUTINE
+ENDMODULE

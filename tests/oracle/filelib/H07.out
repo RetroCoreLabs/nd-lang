@@ -1,0 +1,11 @@
+STEP out an array with lowest index 4
+   8
+STEP out an array with lowest index 8
+   8
+STEP in to lowest index 0
+   8[abcdefgh]
+STEP in to lowest index 4
+   8[ijklmnop]
+STEP in to lowest index 8
+   8[abcdefgh]
+

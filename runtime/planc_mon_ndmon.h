@@ -89,6 +89,17 @@ void planc_mon_host_served(uint32_t number);
 void planc_mon_call(uint32_t pb);
 
 /**
+ * @brief A monitor call made directly, as a library routine of PLANC-LIB makes it with
+ * CALL 37'0B+n: the operands are the addresses the routine prepared. Comes back with K
+ * clear, or K set and the error code in W1. Stops the program, as planc_mon_call does,
+ * for a call that is only a stub in ndmonlib.
+ * @param number the number of the monitor call, DECIMAL (50B is 40).
+ * @param count how many operand addresses there are.
+ * @param addr the operand addresses, as PLANC addresses.
+ */
+void planc_mon_direct(uint32_t number, uint32_t count, const uint32_t *addr);
+
+/**
  * @brief CALL 37'0B,0B: monitor call 0 with no operands, as the main program and the
  * routines #APPD, #REMV and #FATA of the PLANC library make it. Does not come back.
  */
