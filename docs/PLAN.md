@@ -22,6 +22,8 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `planc_unit_tests` | 214 of 214 (measured 2026-10-20) |
 | `bytes_nd500` (ND-500 object = the real one) | 619 of 625 probes (measured 2026-10-20); 6 open (NH01, NH02, NH04, NH06, BUGS.md PD6; SL08, SM08, BUGS.md A3) |
 | `domains_nd500` (whole `:DOM` = the real one) | 628 equal (measured 2026-10-20); 1 refused by name (PKA01; BUGS.md A2) |
+| `domains_nd500_via_nrf` (the same, each object written as NRF by `ndlink --emit-nrf` and loaded as NRF) | 628 equal (measured 2026-10-20); 1 refused by name (PKA01) |
+| `realnrf_nd500` (the REAL ND Linker B01 links the NRF that `ndlink --emit-nrf` wrote from our object; the domain compared with `tests/ndlink/whole`) | 203 of 203 (measured 2026-10-20) |
 | `e2e_nd500` (runs on nd500x, prints what the real build prints) | 518 of 518 (measured 2026-10-20) |
 | `tutorial_nd500` | 144 of 188; 0 open (`tests/tutorial/OPEN` is empty), 44 have no output to compare |
 | `e2e_host` (runs natively) | 275 of 275 (measured 2026-10-19 after the host REAL work; 15 REAL probes among them) |
@@ -126,7 +128,7 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 
 | # | Todo | Done when |
 |---|---|---|
-| F4 | The `a.out` to NRF converter (`--emit-nrf`) so the real linker links our objects | real linker makes the real `:DOM` from it |
+| F4b | Make the NRF of `ndlink --emit-nrf` the real compiler's file byte for byte (0 of 203 now; the domain is already the real one). The objects cannot say two things: declared storage (the `REP` groups, 1115) and late values (the `INIT` frame size, 512 `FMO` + `ADI`). Needs two marks in the assembly text from `src/be-nd500/emit.c` (not in the scope of the converter's job), then the forward patches (926 data, 129 text) in the converter. BUGS.md N21 | `ndlink --emit-nrf` of a `tests/bytes/MATCH` probe equals `tests/bytes/golden/NAME.NRF` |
 | F5 | Build `ndlink` and its tests on Windows | `ndlink_unit` passes on Windows |
 | F6 | N19 - **blocked on Q6** | - |
 | F7 | Later: common blocks, debug info, routine vectors, the ND-100 BRF reader and `:PROG` writer | - |
