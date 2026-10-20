@@ -1,0 +1,31 @@
+STEP open WX
+STEP output rec1 bytes20
+   20
+STEP output rec3 again
+   20
+STEP filesize
+    2048
+STEP input rec1
+   20
+STEP input rec2 into 8 bytes
+    8
+STEP input rec40 past end
+  code   18
+    2
+STEP blocksize 100 then output rec 3
+   20
+STEP blocksize 0
+  code  124
+STEP close
+STEP filesize of closed
+  code   90
+STEP open R then output
+  code   85
+STEP input rec0 sequential file
+STEP open W (sequential) then filesize, output rec
+    2048
+  code   85
+STEP close 77
+  code   90
+STEP end
+

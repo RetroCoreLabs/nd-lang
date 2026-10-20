@@ -1,0 +1,127 @@
+MODULE hmfopen
+INTEGER ARRAY : stack(0:300)
+INTEGER : f
+INTEGER4 : zero := 0, one := 1
+BOOLEAN : failed
+ROUTINE VOID,VOID : del
+  ON ROUTINEERROR DO
+  ENDON
+  MONITOR_CALL('DeleteFile','GUEST/H01DATA:DATA')
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  del
+  ON ROUTINEERROR DO
+    TRUE =: failed
+    OUTPUT(1,'A','  code') ; OUTPUT(1,'I5',ERRCODE) ; OUTPUT(1,'A','$')
+  ENDON
+  FALSE =: failed
+  MONITOR_CALL('CreateFile','H01DATA:DATA',zero,one)
+  OUTPUT(1,'A','CREATED$')
+  FALSE =: failed
+  OUTPUT(1,'A','CASE R$')
+  OPEN(f,'R','H01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE W$')
+  OPEN(f,'W','H01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE WA$')
+  OPEN(f,'WA','H01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE RX$')
+  OPEN(f,'RX','H01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE WX$')
+  OPEN(f,'WX','H01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE Q$')
+  OPEN(f,'Q','H01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE A$')
+  OPEN(f,'A','H01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE RA$')
+  OPEN(f,'RA','H01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE RW$')
+  OPEN(f,'RW','H01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE XX$')
+  OPEN(f,'XX','H01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE r$')
+  OPEN(f,'r','H01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE WXA$')
+  OPEN(f,'WXA','H01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE RXA$')
+  OPEN(f,'RXA','H01DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+ENDROUTINE
+ENDMODULE

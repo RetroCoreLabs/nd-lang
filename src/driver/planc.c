@@ -337,13 +337,6 @@ static char *generate_text(const ir_unit *unit, const cli_args *c, size_t *assem
         fputs("planc: not compiled yet: REAL8 on the host back end (BUGS.md B4)\n", stderr);
         return NULL;
     }
-    if (unit->uses_file_lib && c->emit_c)
-    {
-        fputs("planc: not compiled yet: the file standard routines on the host back end "
-              "(BUGS.md B10)\n",
-              stderr);
-        return NULL;
-    }
     if (c->emit_c && c->opt.data_layout == 100)
     {
         fputs("planc: --emit c with --target 100: the host back end has the ND-500 sizes\n",

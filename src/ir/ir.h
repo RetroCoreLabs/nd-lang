@@ -1060,8 +1060,8 @@ struct ir_unit
     int uses_real;       /* an expression of this unit has `real` set (1: only REAL; 2: a REAL8
                                    too): only the ND-500 back end writes a REAL8 (BUGS.md B3, B4) */
     int uses_file_lib;   /* the unit calls the file routines of PLANC-LIB (OPEN, CLOSE, FILESIZE,
-                                   BLOCKSIZE, OUTPUT / INPUT with a record number): only the ND-500
-                                   back end writes them (BUGS.md B10) */
+                                   BLOCKSIZE, OUTPUT / INPUT with a record number): the ND-500
+                                   and the host back end write them (BUGS.md B10) */
     const ir_unit *next; /* the next module of the same source file, or NULL */
 };
 

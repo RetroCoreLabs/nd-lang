@@ -1,0 +1,109 @@
+MODULE hmfname
+INTEGER ARRAY : stack(0:300)
+INTEGER : f
+INTEGER4 : zero := 0, one := 1
+BOOLEAN : failed
+ROUTINE VOID,VOID : del
+  ON ROUTINEERROR DO
+  ENDON
+  MONITOR_CALL('DeleteFile','GUEST/H06DATA:DATA')
+ENDROUTINE
+ROUTINE VOID,VOID : del2
+  ON ROUTINEERROR DO
+  ENDON
+  MONITOR_CALL('DeleteFile','GUEST/H06DATA:SYMB')
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  del
+  del2
+  ON ROUTINEERROR DO
+    TRUE =: failed
+    OUTPUT(1,'A','  code') ; OUTPUT(1,'I5',ERRCODE) ; OUTPUT(1,'A','$')
+  ENDON
+  FALSE =: failed
+  MONITOR_CALL('CreateFile','H06DATA:DATA',zero,one)
+  MONITOR_CALL('CreateFile','H06DATA:SYMB',zero,one)
+  OUTPUT(1,'A','CASE lower case name and type$')
+  OPEN(f,'R','h06data','data')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE trailing blanks in the name$')
+  OPEN(f,'R','H06DATA   ','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE underscore ends the name$')
+  OPEN(f,'R','H06DATA_X','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE dot stays in the name$')
+  OPEN(f,'R','H06DATA.X','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE minus stays in the name$')
+  OPEN(f,'R','H06-DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE type longer than four$')
+  OPEN(f,'R','H06DATA','DATAXYZ')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE empty type$')
+  OPEN(f,'R','H06DATA','')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE leading blank in the name$')
+  OPEN(f,'R',' H06DATA','DATA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE blank ends the type$')
+  OPEN(f,'R','H06DATA','DA TA')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE colon in the name$')
+  OPEN(f,'R','H06DATA:DATA','XXXX')
+  IF failed THEN
+    FALSE =: failed
+  ELSE
+    OUTPUT(1,'A','  open$')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','CASE end$')
+ENDROUTINE
+ENDMODULE

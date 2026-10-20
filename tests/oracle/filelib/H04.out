@@ -1,0 +1,16 @@
+STEP out 19 bytes
+   19
+STEP out 1 byte
+    1
+STEP out 5 bytes lower bound 3
+    5
+STEP blocksize 101
+STEP blocksize 1
+  code  124
+STEP blocksize 3
+STEP blocksize 100000
+  code  124
+STEP out rec -1
+STEP filesize
+    2048
+
