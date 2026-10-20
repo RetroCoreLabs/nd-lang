@@ -509,6 +509,12 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Real:** `g ** n =: h` is `5RCVD` (g to four words), `5DXI`, `5DCVR` (back to a REAL): 5 ** 3 prints 125 (`RP01`, `RP05`). In `(h + 1.0) ** 2 * h` the result of `5DXI` is NOT turned back: it is copied, h is turned with `5RCVD` and the product is made in the four-word form, `5DCVR` comes last; it prints 180 (`RP06`). The conversion of a four-word number to a REAL is the same routine either way, so the value is right; only the code differs.
 - **Ours:** builds `**` as the whole value stored; a `**` inside an expression is refused by name (BUGS.md nd100 D45).
 
+### 2.33 PLANC-500 G writes forward references, jump distances and frame sizes as patches (ND-500)
+- **Real:** in the NRF file the compiler writes a reference to a label that is not defined yet as the base of the part (`ADA` or `APA` with the position negated, so the field is zero) and goes back when the label is defined: `PMO`, `FMO -n`, `ADI target` (`DCL02`, `DCL04`). The same is done for the frame size of `INIT`, `ENTM` and `ENTS` (written as zero, patched with `ADI` when the routine and its literals are written, before the data-elements declared behind it, `DL01`) and for the two-byte distance of a forward jump (written as `0001`, patched with a two-byte `ADI` of target - field, `JMP03`). Several references to one label are patched newest first (`GEN18`). Every patch starts with `PMO`, also in program mode; when the patches are done the mode the stream was in is set again. Every routine ends with `DMO` and `PMO` also when it is nested (nothing is written in the data, `GEN07`, `BE15`). Declared storage (`INTEGER : a`, a stack array) is `REP n` with `LDI 0`, n up to 127 with a one-byte number and from 128 with four bytes; the gap `.align` leaves is plain zero bytes (`KW01`). Each `MODULE` is its own `BEG` .. `END` with the addresses counted from the start of the module (`GEN09`).
+- **Why it matters:** nothing for the program; the domain does not depend on it. It is the reason an NRF made from the a.out object needs marks from the compiler to be the real file.
+- **Recorded:** `docs/measurements/emit-nrf-2026-10-20.md` section 4; `BUGS.md` N21.
+- **Ours:** copied by `ndlink --emit-nrf` with the marks of `src/be-nd500/emit.c` and `src/be-nd500/jumps.c`: 203 of 203 probes are the real file, byte for byte (`emitnrf_bytes_nd500`).
+
 ## 3. The real library and compiler against the manual
 
 The library items 3.1 to 3.8 are from PLANC-LIB-F00 on the ND-500, read from its machine code

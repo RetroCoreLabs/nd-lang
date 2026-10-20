@@ -2,11 +2,15 @@
  * emitnrf.c - see emitnrf.h.
  *
  * One object becomes one module: BEG, the groups of the pieces in the order of aorder.h,
- * END. The group formats are those of nrf.h. The NRF is not the real compiler's file byte
- * for byte (docs/measurements/emit-nrf-2026-10-20.md section 4, BUGS.md N21): it has no REP
- * groups for declared storage (an a.out object does not tell declared zeros from other
- * zeros) and no FMO + ADI patches (forward references and late values). The real linker
- * makes the same domain from it all the same.
+ * END. The group formats are those of nrf.h. For an object of our compiler with its marks
+ * (aorder.h: storage, late values, jump distances, ends of nested routines, routine data,
+ * modules) the NRF is the real compiler's file byte for byte: 203 of 203 probes
+ * (docs/measurements/emit-nrf-2026-10-20.md section 4, ctest emitnrf_bytes_nd500). Declared
+ * storage is REP, a reference to an address that is not written yet is written as the base
+ * of the part and patched with PMO, FMO, ADI when the stream reaches the address, and the
+ * frame size of an entry instruction and the distance of a forward jump are patched at the
+ * end of the routine / at the label. An object without marks gets the groups its tables
+ * give; only the forward references are patched then.
  */
 #include "emitnrf.h"
 
@@ -25,6 +29,19 @@
 /* The largest count of an LDN with a one-byte count (read as unsigned). */
 #define EMIT_LDN_MAX 255u
 
+/* A text field that names an address not written yet: the real compiler writes the field
+ * as the base of its part (APA or ADA with the position negated, so the field is zero) and,
+ * when the label is defined, goes back with PMO, FMO, ADI target (N21). */
+struct emit_pending
+{
+    uint32_t field;  /* offset of the field in the text */
+    uint32_t len;    /* its length: 4 for an address, 2 for the distance of a jump */
+    uint32_t target; /* offset of the address in its part */
+    int target_in_data;
+    unsigned adi_nl; /* ADI numeric length: 4, with the target; 2, with target - field (a jump) */
+    int32_t adi;     /* the value ADI adds */
+};
+
 /* The module being written. */
 struct emit
 {
@@ -39,6 +56,12 @@ struct emit
     uint32_t data_len;
     uint32_t pos[2]; /* [0] text bytes written so far, [1] data bytes written so far */
     int mode;        /* -1 none yet, 0 program, 1 data */
+    const struct aout_order_list *ol; /* the marks: spans of declared storage, late fields */
+    uint8_t *text;   /* the text with the late fields set to zero (they are patched later) */
+    struct emit_pending *pend; /* forward references written as zero and patched later */
+    size_t npend;
+    size_t cappend;
+    uint32_t base[2]; /* [0] text offset, [1] data offset where the module being written starts */
 };
 
 static int emit_fail(struct emit *e, const char *fmt, ...)
@@ -113,13 +136,126 @@ static int set_mode(struct emit *e, int mode)
     return put_group(e, mode ? NRF_DMO : NRF_PMO, 0, 0, NULL, 0);
 }
 
-/* Write the bytes of one part from the position written so far up to `to`. A run of up to
+/* The REP group of one run of declared storage: REP n, then one zero byte (LDI 1 0). The
+ * numeric field of REP is one byte up to 127 and four bytes from 128 (measured in 1115 groups
+ * of the real objects: 1 to 108 with NL 1, 128 to 1604 with NL 4). */
+static int emit_rep(struct emit *e, uint32_t n)
+{
+    uint8_t zero[2];
+    if (set_mode(e, 1) != 0 || put_group(e, NRF_REP, n <= 127u ? 1u : 4u, (int32_t)n, NULL, 0) != 0)
+    {
+        return -1;
+    }
+    zero[0] = NRF_CONTROL_BYTE(NRF_LDI, 1);
+    zero[1] = 0;
+    return put_bytes(e, zero, 2);
+}
 
+/* The run of declared storage that starts at `from` in the data, or NULL. */
+static const struct aout_span *span_at(const struct emit *e, uint32_t from)
+{
+    size_t i;
+    for (i = 0; i < e->ol->nspans; i++)
+    {
+        if (e->ol->spans[i].from == from)
+        {
+            return &e->ol->spans[i];
+        }
+    }
+    return NULL;
+}
+
+/* The nearest start of a run of declared storage above `from` (and below `to`), else `to`. */
+static uint32_t next_span_start(const struct emit *e, uint32_t from, uint32_t to)
+{
+    size_t i;
+    uint32_t best = to;
+    for (i = 0; i < e->ol->nspans; i++)
+    {
+        uint32_t s = e->ol->spans[i].from;
+        if (s > from && s < best)
+        {
+            best = s;
+        }
+    }
+    return best;
+}
+
+/* Patch the forward references whose target the stream has reached in part `in_data`
+ * (the position written so far is the target or behind it). Newest reference first - the
+ * one whose field lies highest in the text; the real compiler's chain of references to one
+ * label runs from the last to the first (measured: GEN18). Each is PMO (always, even in
+ * program mode), FMO back to the field, ADI; when any was done, the mode the stream was in
+ * is set again. Called before anything is written at or behind the target. A reference
+ * whose field is not written yet is not patched (the jump marks are listed in front). */
+static int flush_pending(struct emit *e, int in_data)
+{
+    int cur = e->mode;
+    int done = 0;
+    for (;;)
+    {
+        size_t i;
+        size_t best = e->npend;
+        struct emit_pending p;
+        for (i = 0; i < e->npend; i++)
+        {
+            const struct emit_pending *q = &e->pend[i];
+            if (q->target_in_data == in_data && q->target <= e->pos[in_data] &&
+                q->field + q->len <= e->pos[0] &&
+                (best == e->npend || q->field > e->pend[best].field))
+            {
+                best = i;
+            }
+        }
+        if (best == e->npend)
+        {
+            break;
+        }
+        p = e->pend[best];
+        memmove(e->pend + best, e->pend + best + 1, (e->npend - best - 1) * sizeof *e->pend);
+        e->npend--;
+        if (put_group(e, NRF_PMO, 0, 0, NULL, 0) != 0 ||
+            put_group(e, NRF_FMO, 4, -(int32_t)(e->pos[0] - p.field), NULL, 0) != 0 ||
+            put_group(e, NRF_ADI, p.adi_nl, p.adi, NULL, 0) != 0)
+        {
+            return -1;
+        }
+        e->mode = 0;
+        done = 1;
+    }
+    if (done)
+    {
+        if (put_group(e, cur ? NRF_DMO : NRF_PMO, 0, 0, NULL, 0) != 0)
+        {
+            return -1;
+        }
+        e->mode = cur;
+    }
+    return 0;
+}
+
+/* The smallest target above `from` of a pending reference into part `in_data`, else `to`. */
+static uint32_t next_pending(const struct emit *e, int in_data, uint32_t from, uint32_t to)
+{
+    size_t i;
+    uint32_t best = to;
+    for (i = 0; i < e->npend; i++)
+    {
+        if (e->pend[i].target_in_data == in_data && e->pend[i].target > from &&
+            e->pend[i].target < best)
+        {
+            best = e->pend[i].target;
+        }
+    }
+    return best;
+}
+
+/* Write the bytes of one part from the position written so far up to `to`. A run of up to
  * seven bytes is an LDI, a longer one an LDN with its count (nrf.h); a run over 255 bytes
- * is cut into several. */
+ * is cut into several. Declared storage of the data is a REP group. */
 static int emit_upto(struct emit *e, int in_data, uint32_t to)
 {
-    const uint8_t *part = in_data ? e->f->data : e->f->text;
+    const uint8_t *part = in_data ? e->f->data : e->text;
     uint32_t from = e->pos[in_data];
     uint32_t n;
 
@@ -143,6 +279,32 @@ static int emit_upto(struct emit *e, int in_data, uint32_t to)
     {
         uint32_t chunk = n > EMIT_LDN_MAX ? EMIT_LDN_MAX : n;
         uint8_t head[2];
+        e->pos[in_data] = from;
+        if (flush_pending(e, in_data) != 0)
+        {
+            return -1;
+        }
+        chunk = next_pending(e, in_data, from, from + chunk) - from;
+        if (in_data)
+        {
+            const struct aout_span *sp = span_at(e, from);
+            if (sp != NULL)
+            {
+                if (sp->to > from + n)
+                {
+                    return emit_fail(e, "%s: a run of declared storage crosses an order",
+                                     e->fname);
+                }
+                if (emit_rep(e, sp->to - sp->from) != 0)
+                {
+                    return -1;
+                }
+                n -= sp->to - from;
+                from = sp->to;
+                continue;
+            }
+            chunk = next_span_start(e, from, from + chunk) - from;
+        }
         if (chunk <= EMIT_LDI_MAX)
         {
             /* LDI: the bytes ARE the numeric field. */
@@ -197,7 +359,8 @@ static int emit_relocation(struct emit *e, const struct aout_order *o)
         return emit_fail(e, "%s: a relocation at %" PRIX32 "H lies outside the %s", e->fname,
                          r.address, in_data ? "data" : "text");
     }
-    if (emit_upto(e, in_data, r.address) != 0)
+    if (emit_upto(e, in_data, r.address) != 0 || set_mode(e, in_data) != 0 ||
+        flush_pending(e, in_data) != 0)
     {
         return -1;
     }
@@ -253,6 +416,33 @@ static int emit_relocation(struct emit *e, const struct aout_order *o)
         {
             return -1;
         }
+        /* A field of the text that names an address which is not written yet: the real
+         * compiler writes the base of the part (the field is zero) and patches it when the
+         * label is defined (flush_pending). */
+        if (!in_data && value >= e->pos[kind == AOUT_N_DATA])
+        {
+            if (e->npend == e->cappend)
+            {
+                size_t cap = e->cappend ? e->cappend * 2 : 16;
+                struct emit_pending *np =
+                    (struct emit_pending *)realloc(e->pend, cap * sizeof *np);
+                if (np == NULL)
+                {
+                    return emit_fail(e, "out of memory");
+                }
+                e->pend = np;
+                e->cappend = cap;
+            }
+            e->pend[e->npend].field = r.address;
+            e->pend[e->npend].len = 4;
+            e->pend[e->npend].target = value;
+            e->pend[e->npend].target_in_data = kind == AOUT_N_DATA;
+            e->pend[e->npend].adi_nl = 4;
+            e->pend[e->npend].adi = (int32_t)(value - e->base[kind == AOUT_N_DATA]);
+            e->npend++;
+            /* numeric = base - position, so the field is zero in the module */
+            value = e->base[kind == AOUT_N_DATA];
+        }
         /* APA is PP + numeric, ADA is DP + numeric; the field holds the offset in the
          * part it refers to, PP and DP are the positions written so far (link.c). */
         if (put_group(e, kind == AOUT_N_TEXT ? NRF_APA : NRF_ADA, 4,
@@ -274,7 +464,8 @@ static int emit_definition(struct emit *e, const struct aout_order *o)
     int in_data = (int)o->in_data;
 
     aout_symbol_at(e->f, o->index, &s);
-    if (emit_upto(e, in_data, s.value) != 0)
+    if (emit_upto(e, in_data, s.value) != 0 || set_mode(e, in_data) != 0 ||
+        flush_pending(e, in_data) != 0)
     {
         return -1;
     }
@@ -352,6 +543,37 @@ static int emit_piece(struct emit *e, const struct aout_order_list *ol, int in_d
     return emit_upto(e, in_data, hi);
 }
 
+/* The late values of the text in [lo, hi): the real compiler wrote zeros where they stand and
+ * patches them when the routine is done: PMO, FMO back to the field, ADI the value, DMO
+ * (the mode the next piece starts in is the data). */
+static int flush_lates(struct emit *e, uint32_t lo, uint32_t hi)
+{
+    size_t i;
+    for (i = 0; i < e->ol->nlates; i++)
+    {
+        uint32_t at = e->ol->lates[i];
+        uint32_t value;
+        if (at < lo || at >= hi)
+        {
+            continue;
+        }
+        if (at + 4u > e->pos[0])
+        {
+            return emit_fail(e, "%s: a late value at %" PRIX32 "H is not written yet", e->fname,
+                             at);
+        }
+        value = ((uint32_t)e->f->text[at] << 24) | ((uint32_t)e->f->text[at + 1] << 16) |
+                ((uint32_t)e->f->text[at + 2] << 8) | e->f->text[at + 3];
+        if (set_mode(e, 1) != 0 || set_mode(e, 0) != 0 ||
+            put_group(e, NRF_FMO, 4, -(int32_t)(e->pos[0] - at), NULL, 0) != 0 ||
+            put_group(e, NRF_ADI, 4, (int32_t)value, NULL, 0) != 0 || set_mode(e, 1) != 0)
+        {
+            return -1;
+        }
+    }
+    return 0;
+}
+
 int ndl_emit_nrf(const uint8_t *buf, size_t len, const char *fname, unsigned language,
                  uint8_t **out, size_t *outlen, char *err, size_t errsz)
 {
@@ -403,10 +625,64 @@ int ndl_emit_nrf(const uint8_t *buf, size_t len, const char *fname, unsigned lan
         return -1;
     }
     scratch = (const struct aout_order **)malloc((ol.norders + 1) * sizeof *scratch);
-    if (scratch == NULL)
+    e.text = (uint8_t *)malloc((size_t)f.header.text + 1u);
+    e.ol = &ol;
+    if (scratch == NULL || e.text == NULL)
     {
+        free(scratch);
+        free(e.text);
         aout_order_free(&ol);
         return emit_fail(&e, "out of memory");
+    }
+    /* The late fields are written as zeros; flush_lates patches them. */
+    memcpy(e.text, f.text, f.header.text);
+    for (m = 0; m < ol.nlates; m++)
+    {
+        memset(e.text + ol.lates[m], 0, 4);
+    }
+    /* The distance of a forward jump: the real compiler writes 0001 and patches it with
+     * ADI (two bytes) when the label is defined, target - field. The distance in the
+     * object is the target - field + 1 (measured: JMP03, a 126-byte jump has 7Fh); it is
+     * measured from the mode byte, which lies in front of the field. */
+    for (m = 0; m < ol.njumps; m++)
+    {
+        uint32_t at = ol.jumps[m];
+        int32_t dist = (int16_t)(((uint32_t)f.text[at] << 8) | f.text[at + 1]);
+        if (dist <= 0)
+        {
+            continue; /* backward: written as it is */
+        }
+        if (e.npend == e.cappend)
+        {
+            size_t cap = e.cappend ? e.cappend * 2 : 16;
+            struct emit_pending *np = (struct emit_pending *)realloc(e.pend, cap * sizeof *np);
+            if (np == NULL)
+            {
+                free(scratch);
+                free(e.text);
+                aout_order_free(&ol);
+                return emit_fail(&e, "out of memory");
+            }
+            e.pend = np;
+            e.cappend = cap;
+        }
+        if ((uint32_t)dist - 1u + at > e.text_len || dist < 3)
+        {
+            free(scratch);
+            free(e.text);
+            free(e.pend);
+            aout_order_free(&ol);
+            return emit_fail(&e, "%s: the jump at %" PRIX32 "H goes outside the text", fname, at);
+        }
+        e.text[at] = 0;
+        e.text[at + 1] = 1;
+        e.pend[e.npend].field = at;
+        e.pend[e.npend].len = 2;
+        e.pend[e.npend].target = at + (uint32_t)dist - 1u;
+        e.pend[e.npend].target_in_data = 0;
+        e.pend[e.npend].adi_nl = 2;
+        e.pend[e.npend].adi = dist - 1;
+        e.npend++;
     }
 
     /* BEG: priority 0 and the language (nrf.h, enum nrf_beg_numeric). */
@@ -423,13 +699,93 @@ int ndl_emit_nrf(const uint8_t *buf, size_t len, const char *fname, unsigned lan
         int last = m == ol.nmarks;
         uint32_t t_hi = last ? e.text_len : ol.marks[2 * m];
         uint32_t d_hi = last ? e.data_len : ol.marks[2 * m + 1];
-        if (emit_piece(&e, &ol, 0, prev_t, t_hi, last, scratch) != 0 ||
-            emit_piece(&e, &ol, 1, prev_d, d_hi, last, scratch) != 0)
+        uint32_t sub = prev_t;
+        size_t k;
+        /* the ends of the routines nested in this one: a switch to the data and back with
+         * nothing written in the data (GEN07, BE15), and the late values of the routine */
+        for (k = 0; k < ol.nends; k++)
+        {
+            if (ol.ends[k] > sub && ol.ends[k] < t_hi)
+            {
+                if (emit_piece(&e, &ol, 0, sub, ol.ends[k], 0, scratch) != 0 ||
+                    set_mode(&e, 1) != 0 || flush_lates(&e, sub, ol.ends[k]) != 0)
+                {
+                    goto done;
+                }
+                sub = ol.ends[k];
+            }
+        }
+        /* routine m is the one whose piece this is (piece 0 is the data in front of the
+         * first routine) */
+        uint32_t rd = m < ol.nrds ? ol.rds[m] : AOUT_NO_MARK;
+        if (rd != AOUT_NO_MARK && (rd < prev_d || rd > d_hi))
+        {
+            emit_fail(&e, "%s: the routine mark %zu lies outside its piece of data", fname, m);
+            goto done;
+        }
+        if (emit_piece(&e, &ol, 0, sub, t_hi, last, scratch) != 0)
+        {
+            goto done;
+        }
+        /* A further module starts in this piece (its code is still empty here): the data up
+         * to the start of the module belongs to the module before, which ends; the real
+         * compiler writes each module as its own BEG .. END and counts its addresses from
+         * its own start. */
+        for (k = 1; k < ol.nmods; k++)
+        {
+            if (ol.mod_t[k] == t_hi && t_hi == prev_t && ol.mod_d[k] >= prev_d &&
+                ol.mod_d[k] <= d_hi)
+            {
+                uint8_t beg2[2];
+                if (emit_piece(&e, &ol, 1, prev_d, ol.mod_d[k], 0, scratch) != 0)
+                {
+                    goto done;
+                }
+                if (e.npend != 0)
+                {
+                    emit_fail(&e, "%s: %zu forward references name an address the module never "
+                                  "reaches",
+                              fname, e.npend);
+                    goto done;
+                }
+                beg2[0] = 0;
+                beg2[1] = (uint8_t)language;
+                if (put_group(&e, NRF_END, 0, 0, NULL, 0) != 0 ||
+                    put_group(&e, NRF_BEG, 2, (int32_t)((beg2[0] << 8) | beg2[1]), NULL, 0) != 0)
+                {
+                    goto done;
+                }
+                e.mode = -1;
+                e.base[0] = ol.mod_t[k];
+                e.base[1] = ol.mod_d[k];
+                prev_d = ol.mod_d[k];
+                break;
+            }
+        }
+        if (rd == AOUT_NO_MARK)
+        {
+            /* nothing is declared behind the routine: its late values are patched behind
+             * its literals, which are the whole data piece */
+            if (emit_piece(&e, &ol, 1, prev_d, d_hi, last, scratch) != 0 ||
+                flush_lates(&e, sub, t_hi) != 0)
+            {
+                goto done;
+            }
+        }
+        else if (emit_piece(&e, &ol, 1, prev_d, rd, 0, scratch) != 0 ||
+                 set_mode(&e, 1) != 0 || flush_lates(&e, sub, t_hi) != 0 ||
+                 emit_piece(&e, &ol, 1, rd, d_hi, last, scratch) != 0)
         {
             goto done;
         }
         prev_t = t_hi;
         prev_d = d_hi;
+    }
+    if (e.npend != 0)
+    {
+        emit_fail(&e, "%s: %zu forward references name an address the module never reaches",
+                  fname, e.npend);
+        goto done;
     }
     if (put_group(&e, NRF_END, 0, 0, NULL, 0) != 0)
     {
@@ -438,6 +794,8 @@ int ndl_emit_nrf(const uint8_t *buf, size_t len, const char *fname, unsigned lan
     rc = 0;
 done:
     free(scratch);
+    free(e.text);
+    free(e.pend);
     aout_order_free(&ol);
     if (rc != 0)
     {

@@ -2143,33 +2143,33 @@ section 14, with the hand-made files (`tests/ndlink/order/make-f-cases.py`) and 
   number 1, free segments (`:SEG`), linking to other files, SET-TRAP-CONDITION, the
   compressed file layout, and the NRF writer of `docs/ndlink-design.md`.
 
-### N21 - The NRF of `ndlink --emit-nrf` is not the real compiler's file byte for byte (opened 2026-10-20)
+### N21 - `ndlink --emit-nrf`: what is not measured (opened 2026-10-20; the main part closed 2026-10-20)
 
-Built and proved: the real ND Linker B01 makes the real domain from the NRF module of our object, 203
-of 203 probes (`realnrf_nd500`), and `ndlink`'s own loader does the same for 628 domains
-(`domains_nd500_via_nrf`). The file itself is not the real compiler's file in any of the 203 probes
-(`docs/measurements/emit-nrf-2026-10-20.md` section 4). The groups that name an address or a symbol are
-the same in number; three things differ:
+The NRF that `ndlink --emit-nrf` writes from an object of our compiler is the real compiler's
+file byte for byte in 203 of 203 probes (`emitnrf_bytes_nd500`, `tools/oracle/emitnrf-bytes-check.sh`;
+`docs/measurements/emit-nrf-2026-10-20.md` section 4). The a.out object cannot say several things, so
+the back end writes local labels into the assembly text (no byte of code or data) and `src/ndlink/aorder.c`
+reads them: `planc_stoN_d` / `planc_enoN_d` (declared storage, `REP`), `planc_lateN_bB_t` (the frame size
+of `INIT`, `ENTM`, `ENTS`), `planc_jmpN_t` (the two-byte distance of a jump), `planc_rtN_t` (the end of a
+nested routine), `planc_rdN_d` (where the data-elements declared behind a routine start), `planc_modN_t` /
+`planc_modN_d` (a further module). What is still open, each named, none seen in the 203 probes:
 
-1. **Declared storage.** The real compiler writes `REP n` + `LDI 1 0` (1115 groups); an object holds
-   zero bytes either way (`.space 1204` or `.byte 0,0,...`). Needs a mark in the assembly text from
-   `src/be-nd500/emit.c` where a `.space` starts and ends (the way `planc_syncN` marks the order), and
-   the converter reads it. Not built: `emit.c` is not part of the converter's job.
-2. **Late values.** The `INIT` frame size is written as `LDI 0` and fixed at the end of the routine
-   with `PMO`, `FMO`, `ADI`, `DMO` (512 of the 1595 patches in the 203 probes; 13 more patches of a
-   value that is neither a target nor a frame size, for example GEN27 line 21, are not understood).
-   Nothing in the object marks the field. Needs a mark from `emit.c`, as 1.
-3. **Forward patches.** 926 data and 129 text references to a target that is written later are `ADA`
-   (the data base, `-DP`) or zero first and `PMO`, `FMO`, `ADI target`, `DMO` at the place where the
-   target is written (the example DCL02: the descriptor `vd_0` at data 4B8H is patched after the
-   string literal and before the descriptor). The object can tell these (a relocation whose target is
-   above the part written so far) and the converter could write them; but without 1 and 2 no probe
-   would become identical, so it is not built. The order of several patches for one target, and 15 patches whose
-   value is not the target (BE43), are not measured.
-
-Also: `BEG` / `END` are written once per object; the real compiler writes one pair per `MODULE`
-(207 pairs in 203 probes). The domain does not depend on it; the object does not say where a module
-ends (`docs/ndlink/aout-object-order.md` section 7).
+1. **A data field that names a later address** (a table or descriptor in the data that points forward).
+   The real compiler's patch for it was not seen (all 1595 `FMO` groups are preceded by `PMO`, and none
+   is for a field in the data); the converter writes such a field as before (`ADA` with the offset
+   now), and the real linker makes the real domain from it. Not verified against the real file.
+2. **Jumps the jump pass writes as bytes** (`raw_jump`, `jumps.c`) and the four-byte `GO` (`:w`) get no
+   jump mark; whether the real compiler patches their distance is not measured. The forward jump with a
+   two-byte distance is a patch (`ADI` of two bytes, target - field); a jump whose distance field is zero
+   or negative is taken as a backward jump.
+3. **The order of a global definition and a patch at the same address.** The converter patches first, then
+   writes the `DEF` / `DDF` group (the unit test `emit`). The 203 probes have 15 definitions and do not decide it.
+4. **An object without the marks** (made by hand or by another compiler) gets the same groups as before
+   in the order of its tables, with the forward references patched; declared storage is plain zero bytes,
+   frame sizes are plain bytes, and the module is one `BEG` .. `END`.
+5. **Data of module N before its start.** The padding that `.align 2` puts in front of a further module
+   is written at the end of the module before it. The four probes with two modules (GEN09, BE17, BE27,
+   BE43) are equal; whether one of them has such padding was not checked.
 
 ## host - the C back end and libplanc
 

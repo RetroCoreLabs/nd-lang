@@ -36,6 +36,20 @@
 /* marks[2n] is the text offset of pair n, marks[2n + 1] its data offset; this value where
  * a half has not been seen. */
 #define AOUT_NO_MARK 0xFFFFFFFFu
+/* The marks of declared storage and of late values (BUGS.md N21): planc_stoN_d / planc_enoN_d
+ * start and end of a ".space" in the data, planc_lateN_bB_t after the four-byte frame-size field
+ * of an entry instruction with B bytes of the instruction behind the field. */
+#define AOUT_STORE_START_PREFIX "planc_sto"
+#define AOUT_STORE_END_PREFIX "planc_eno"
+#define AOUT_LATE_PREFIX "planc_late"
+/* planc_jmpN_t: behind a jump with a two-byte distance; the distance is the two bytes in front. */
+#define AOUT_JUMP_PREFIX "planc_jmp"
+/* planc_rtN_t: the end of a routine that is declared inside another (text offset). */
+#define AOUT_NESTED_END_PREFIX "planc_rt"
+/* planc_rdN_d: in the data, where the data-elements declared behind routine N start. */
+#define AOUT_ROUTINE_DATA_PREFIX "planc_rd"
+/* planc_modN_t / planc_modN_d: where module N (from 1) starts in the text and in the data. */
+#define AOUT_MODULE_PREFIX "planc_mod"
 /* *data_ref of aout_reference_name when the name does not say its kind. */
 #define AOUT_REF_ANY (-1)
 
@@ -55,6 +69,13 @@ struct aout_order
     size_t index;
 };
 
+/* One run of declared storage in the data: bytes from <= offset < to (an NRF "REP n, LDI 0"). */
+struct aout_span
+{
+    uint32_t from;
+    uint32_t to;
+};
+
 /* The sorted orders of one object. Fill f and name, call aout_order_build, free with
  * aout_order_free. */
 struct aout_order_list
@@ -65,6 +86,20 @@ struct aout_order_list
     size_t norders;
     uint32_t *marks; /* see AOUT_NO_MARK                                      */
     size_t nmarks;
+    struct aout_span *spans; /* declared storage in the data, by rising offset              */
+    size_t nspans;
+    uint32_t *lates; /* text offsets of four-byte late values (frame sizes), rising       */
+    size_t nlates;
+    uint32_t *jumps; /* text offsets of two-byte jump distances (the mark minus two), rising */
+    size_t njumps;
+    uint32_t *ends; /* text offsets of the ends of nested routines, rising */
+    size_t nends;
+    uint32_t *rds; /* [N]: the data offset where routine N's frame sizes are patched, or
+                      AOUT_NO_MARK; nrds is the highest N seen plus one */
+    size_t nrds;
+    uint32_t *mod_t; /* [N]: text offset where module N starts; N >= 1 */
+    uint32_t *mod_d; /* [N]: data offset where module N starts */
+    size_t nmods;    /* the highest N plus one (1 for an object of one module) */
     char err[256]; /* the reason, when aout_order_build returns -1          */
 };
 
