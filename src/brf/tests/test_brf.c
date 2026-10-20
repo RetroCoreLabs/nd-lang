@@ -301,7 +301,7 @@ static void test_bad_input(void)
 /* Builds an nd100-as object in memory: text words with their relocation words, symbols. */
 typedef struct
 {
-    uint8_t b[2048];
+    uint8_t b[65536]; /* room for the 4097 symbols of test_convert_too_many_symbols */
     size_t n;
 } obj;
 
@@ -495,6 +495,69 @@ static void expect_refused(int line, obj *o, const char *part)
     free(brf);
 }
 
+/* planc -g adds source stabs to the text: N_SO (64H) and N_SOL (84H) with the file name, and
+ * one N_SLINE (44H) per statement, which nd100-as writes with the line number in the high byte
+ * of the type word (line 5 is 544H, line 300 is 2C44H). The BRF file must be the one of the
+ * object without them. */
+static void test_convert_line_stabs(void)
+{
+    static const uint16_t text[3] = {1, 2, 3};
+    static const uint16_t rel[3] = {0, 0, 0};
+    static const char *const plain_names[] = {"_MAIN"};
+    static const unsigned plain_types[] = {0x22};
+    static const unsigned plain_values[] = {0};
+    static const char *const g_names[] = {"f.plnc", "f.plnc", "_MAIN", "", "", ""};
+    static const unsigned g_types[] = {0x64, 0x84, 0x22, 0x544, 0x2c44, 0x4c44};
+    static const unsigned g_values[] = {0, 0, 0, 0, 1, 2};
+    obj a;
+    obj b;
+    size_t na = 0;
+    size_t nb = 0;
+    char why[300] = "";
+    uint8_t *brf_plain;
+    uint8_t *brf_g;
+
+    make_obj(&a, text, rel, 3, plain_names, plain_types, plain_values, 1, 0);
+    make_obj(&b, text, rel, 3, g_names, g_types, g_values, 6, 0);
+    brf_plain = aout2brf(a.b, a.n, &na, why, sizeof why);
+    CHECK(brf_plain != NULL);
+    brf_g = aout2brf(b.b, b.n, &nb, why, sizeof why);
+    CHECK(brf_g != NULL);
+    if (brf_g == NULL)
+    {
+        printf("    %s\n", why);
+    }
+    if (brf_plain != NULL && brf_g != NULL)
+    {
+        CHECK(na == nb && memcmp(brf_plain, brf_g, na) == 0);
+    }
+    free(brf_plain);
+    free(brf_g);
+}
+
+/* nd100-as numbers the symbols of an object in the 12 bits of the relocation word and writes
+ * the wrong symbol above 4095 without a message (measured on CHATSV with the line entries of
+ * planc -g); the converter refuses such an object. */
+static void test_convert_too_many_symbols(void)
+{
+    static const uint16_t text[1] = {0};
+    static const uint16_t rel[1] = {0};
+    static const char *names[4097];
+    static unsigned types[4097];
+    static unsigned values[4097];
+    obj o;
+    unsigned i;
+
+    for (i = 0; i < 4097; i++)
+    {
+        names[i] = "_S";
+        types[i] = 0x22;
+        values[i] = 0;
+    }
+    make_obj(&o, text, rel, 1, names, types, values, 4097, 0);
+    expect_refused(__LINE__, &o, "12 bits");
+}
+
 /* What the converter cannot carry into BRF is refused, with the reason. */
 static void test_convert_refuses(void)
 {
@@ -547,6 +610,8 @@ int main(void)
         {"an object from the assembler becomes the expected groups", test_convert},
         {"a moved entry is SRL, ENTR, SRL and loads at the moved address",
          test_convert_moved_entry},
+        {"the source stabs of planc -g leave the BRF file as it is", test_convert_line_stabs},
+        {"an object with more than 4096 symbols is refused", test_convert_too_many_symbols},
         {"the converter refuses what BRF cannot carry", test_convert_refuses}};
     size_t i;
     int bad_cases = 0;

@@ -105,6 +105,14 @@ enum aout16_type
  * label ("NAME = label - 10" is a syntax error, measured 2026-10-12), and PLANC-100 F
  * gives an exported array with a lowest index other than 0 exactly such a value. */
 #define AOUT16_N_ENTRY 0xa4u
+/* The stabs of the source lines that `planc -g` writes, the forms of ccom -g: N_SO (64H) and
+ * N_SOL (84H) with the name of the source file, N_SLINE (44H, `.stabn 68,0,LINE,label`) for each
+ * statement. nd100-as keeps the line number in the high byte of the type word (line 5 gives
+ * 544H), so only the low byte is the stab. They hold no code and no name that a BRF file has,
+ * so they are passed over and the BRF file is the one of a compile without -g. */
+#define AOUT16_N_SO    0x64u
+#define AOUT16_N_SOL   0x84u
+#define AOUT16_N_SLINE 0x44u
 
 /*
  * The relocation word of one text word (the AOUT16_REL_ constants):
@@ -125,6 +133,9 @@ enum aout16_type
 #define AOUT16_REL_ABS    012u     /* absolute (refused here)                                */
 #define AOUT16_REL_UNDEXT 014u     /* an undefined external symbol; the symbol number says which */
 #define AOUT16_REL_SYMBOL_SHIFT 4u /* bits 15..4: the number of the symbol                  */
+/* The symbols an object can name in a relocation word: 12 bits. nd100-as writes the number modulo this,
+ * without a message (measured with the line entries of planc -g, CHATSV). */
+#define AOUT16_MAX_SYMBOLS 4096u
 
 /**
  * @brief Turns an a.out object into a BRF file with one unit and an EOF group.

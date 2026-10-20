@@ -1,7 +1,7 @@
 /*
  * planc.c - the planc program: the one program of the PLANC language.
  *
- *     planc [-I DIR]... [--target 100|500] [--emit c] [--max-illegal-characters N]
+ *     planc [-I DIR]... [--target 100|500] [--emit c] [--max-illegal-characters N] [-g]
  *           SOURCE.PLNC -o OUT.s                  the compiler (this file)
  *     planc --lsp                                 the editor mode: the language server
  *                                                 on standard input and output
@@ -33,6 +33,11 @@
  *                                                 SYMB, RM 10695)
  *                     with the letters in upper case, as SINTRAN has them (the rule is
  *                     planc_include_find in src/fe/planc.h).
+ *     -g              source line entries in the ND-100 text (--target 100 only): in front of
+ *                     every statement a `.stabn 68` entry and the `.stabs` / `.file` of the
+ *                     source file, the forms ccom -g writes (nd100-as makes line records of
+ *                     them, nd100-ld -m a source map for the debugger of nd100x). Without -g
+ *                     the text is the same as ever.
  *     --target N      the machine the code is made for: 100 or 500. Without it: 500.
  *                     It is also what $TARGET-MACHINE gives in the source (RM 11180).
  *                     500: ND-500 assembly text for nd500-as.
@@ -166,7 +171,7 @@ static planc_source *find_include(void *user, const char *name)
 static void usage(void)
 {
     fputs("usage: planc [-I DIR]... [--target 100|500] [--emit c]\n"
-          "             [--max-illegal-characters N] SOURCE.PLNC -o OUT\n"
+          "             [--max-illegal-characters N] [-g] SOURCE.PLNC -o OUT\n"
           "       planc --lsp\n"
           "       planc --grammar\n"
           "       planc --lint [-I DIR]... [--target 100|500] [--format text|json] FILE...\n",
@@ -200,6 +205,7 @@ typedef struct
     const char *in_path;
     const char *out_path;
     int emit_c;
+    int debug; /* -g */
     include_dirs dirs;
     planc_options opt;
 } cli_args;
@@ -290,6 +296,10 @@ static int parse_args(int argc, char **argv, cli_args *c)
         {
             c->opt.order_shadow = 1; /* internal: plan K3, the real order check beside the parser */
         }
+        else if (strcmp(argv[a], "-g") == 0)
+        {
+            c->debug = 1;
+        }
         else if (strcmp(argv[a], "--emit") == 0)
         {
             /* --emit c: C text for the host (src/be-c); --emit nd500: the default */
@@ -337,6 +347,11 @@ static char *generate_text(const ir_unit *unit, const cli_args *c, size_t *assem
         fputs("planc: not compiled yet: REAL8 on the host back end (BUGS.md B4)\n", stderr);
         return NULL;
     }
+    if (c->debug && c->opt.data_layout != 100)
+    {
+        fputs("planc: -g is for --target 100 only: the other back ends write no source lines\n", stderr);
+        return NULL;
+    }
     if (c->emit_c && c->opt.data_layout == 100)
     {
         fputs("planc: --emit c with --target 100: the host back end has the ND-500 sizes\n",
@@ -372,7 +387,7 @@ static char *generate_text(const ir_unit *unit, const cli_args *c, size_t *assem
     }
     else
     {
-        assembly = c->opt.data_layout == 100 ? nd100_emit(unit, assembly_len, &why)
+        assembly = c->opt.data_layout == 100 ? nd100_emit_g(unit, assembly_len, &why, c->debug ? c->in_path : NULL)
                                              : nd500_emit(unit, assembly_len);
     }
     if (assembly == NULL)

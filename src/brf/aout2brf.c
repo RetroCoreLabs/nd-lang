@@ -129,6 +129,11 @@ static int read_symbols(conv *cv)
     {
         FAIL(cv, "out of memory");
     }
+    if (cv->nsyms > AOUT16_MAX_SYMBOLS)
+    {
+        FAIL(cv, "the object has %u symbols; nd100-as numbers them in 12 bits and writes the wrong"
+             " symbol into a relocation word above %u", cv->nsyms, AOUT16_MAX_SYMBOLS);
+    }
     syms = cv->syms;
     for (i = 0; i < cv->nsyms; i++)
     {
@@ -153,6 +158,11 @@ static int read_symbols(conv *cv)
         else if (syms[i].type == AOUT16_N_ENTRY)
         {
             cv->nmoved++; /* looked up by name where the entry is written */
+        }
+        else if ((syms[i].type & 0xffu) == AOUT16_N_SO || (syms[i].type & 0xffu) == AOUT16_N_SOL ||
+                 (syms[i].type & 0xffu) == AOUT16_N_SLINE)
+        {
+            /* planc -g: source file and line entries, for the debugger only */
         }
         else if ((syms[i].type & ~AOUT16_N_EXT) > AOUT16_N_BSS)
         {

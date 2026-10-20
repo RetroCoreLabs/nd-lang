@@ -22,4 +22,15 @@
  */
 char *nd100_emit(const ir_unit *unit, size_t *len, const char **why);
 
+/**
+ * @brief nd100_emit() with the source line entries of "-g": in front of the code of every
+ *        statement a `.stabn 68` entry, and `.stabs` / `.file` for the source file, the
+ *        forms that ccom -g writes (nd100-as makes line records of them, nd100-ld -m a
+ *        source map for the debugger of nd100x).
+ *
+ * @param source_name The name of the source file as the debugger is to see it, or NULL:
+ *                    then the text is exactly the one of nd100_emit().
+ */
+char *nd100_emit_g(const ir_unit *unit, size_t *len, const char **why, const char *source_name);
+
 #endif /* PLANC_BE_ND100_EMIT_H */

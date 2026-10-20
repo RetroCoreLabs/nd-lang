@@ -245,6 +245,34 @@ worked out (`emitter-patterns.md` section 10, `BUGS.md` D1), which is one of the
 the bytes differ. The other is the register memory, which the emitter did not have when this
 was written.
 
+## 7b. Source lines for the debugger: `planc -g`
+
+`planc --target 100 -g` writes the line entries that `ccom -g` writes (read off the text
+of `nd100-nd-bsd-ccom -g` for a small C file): `.stabs "FILE",100,0,0,Lgso` with a label and
+`.file "FILE"` at the top, and in front of the first line of every statement
+`.stabn 68,0,LINE,Lgn` with its label `Lgn:`. The line is `ir_stmt.line`, the line the real
+compiler numbers. Nothing else in the text changes: the entry is written when the lines are
+printed, and the lines are not touched (src/be-nd100/emit100.c, `item.dbgline`, `print_routine`).
+
+What was measured (2026-10-20):
+
+- `nd100-as -u` takes the text, and `nd100-ld -m` writes a `.srcmap` from the object
+  (`AS1.PLNC:5 -> 000463`, ...). Line numbers above 255 come out right (300 and 70000
+  tried).
+- `aout2brf` stopped at the source-file stab (type 64H) and at the line stab (the line is in
+  the high byte of the type word: line 5 is 544H). It now passes over the stabs 64H, 84H and
+  44H by their low byte (src/brf/aout2brf.c). The BRF file of the `-g` text is the BRF file of
+  the plain text, byte for byte: `e2e_nd100` builds every probe both ways and compares
+  (`g_object_same`).
+- `-g` with `--target 500` is refused by name: the ND-500 back end writes no source lines.
+
+Not measured, not built (`PLAN.md` E18): the addresses of the map are those of `nd100-ld`'s
+layout of an a.out file. A program of the real chain is the `:PROG` that the BRF-LINKER makes
+with the runtime library under SINTRAN, and its addresses are the linker's. Until the map is
+made from the link map of that linker (or the runtime library is linked by `nd100-ld`), the
+map does not fit a PLANC program that runs under SINTRAN, and the debugger of nd100x
+(`--boot=bpun` / `aout`, no SINTRAN) cannot run it at all.
+
 ## 8. Not measured, not built
 
 - The four first probes (N100A..D) are the real compiler's bytes since the register memory

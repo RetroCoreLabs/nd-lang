@@ -900,6 +900,79 @@ static const char *libs_of(const char *probe)
     return lib ? lib : "";
 }
 
+/* planc -g adds source line entries (.stabs / .stabn) to the text and nothing else: nd100-as and
+ * aout2brf must give the same BRF file from it as from the plain text. Returns 1 when they do,
+ * else 0 with the reason in `why`. */
+static int g_object_same(const char *name, const char *src, const char *as,
+                         const unsigned char *plain, size_t nplain, char *why, size_t whysz)
+{
+    char s_path[1100];
+    char o_path[1100];
+    char brf_path[1100];
+    char log[1100];
+    const char *planc_argv[10];
+    const char *as_argv[7];
+    const char *brf_argv[6];
+    unsigned char *with_g;
+    size_t ng = 0;
+    int same;
+
+    snprintf(s_path, sizeof s_path, E2E100_WORK_DIR "/G%s.s", name);
+    snprintf(o_path, sizeof o_path, E2E100_WORK_DIR "/G%s.o", name);
+    snprintf(brf_path, sizeof brf_path, E2E100_WORK_DIR "/OG%s.BRF", name);
+    snprintf(log, sizeof log, E2E100_WORK_DIR "/G%s.planc.log", name);
+    planc_argv[0] = E2E100_PLANCC;
+    planc_argv[1] = "--target";
+    planc_argv[2] = "100";
+    planc_argv[3] = "-g";
+    planc_argv[4] = "-I";
+    planc_argv[5] = E2E100_INCLUDE_DIR;
+    planc_argv[6] = src;
+    planc_argv[7] = "-o";
+    planc_argv[8] = s_path;
+    planc_argv[9] = NULL;
+    if (run_logged(planc_argv, log, 1) != 0)
+    {
+        snprintf(why, whysz, "planc -g refused it (see G%s.planc.log)", name);
+        return 0;
+    }
+    snprintf(log, sizeof log, E2E100_WORK_DIR "/G%s.as.log", name);
+    as_argv[0] = as;
+    as_argv[1] = "-u";
+    as_argv[2] = "-o";
+    as_argv[3] = o_path;
+    as_argv[4] = s_path;
+    as_argv[5] = NULL;
+    if (run_logged(as_argv, log, 0) != 0)
+    {
+        snprintf(why, whysz, "nd100-as failed on the -g text (see G%s.as.log)", name);
+        return 0;
+    }
+    snprintf(log, sizeof log, E2E100_WORK_DIR "/G%s.brf.log", name);
+    brf_argv[0] = E2E100_AOUT2BRF;
+    brf_argv[1] = o_path;
+    brf_argv[2] = "-o";
+    brf_argv[3] = brf_path;
+    brf_argv[4] = NULL;
+    if (run_logged(brf_argv, log, 1) != 0)
+    {
+        snprintf(why, whysz, "aout2brf failed on the -g object (see G%s.brf.log)", name);
+        return 0;
+    }
+    {
+        char gname[80];
+        snprintf(gname, sizeof gname, "OG%s", name);
+        with_g = slurp(E2E100_WORK_DIR, gname, ".BRF", &ng);
+    }
+    same = with_g != NULL && ng == nplain && memcmp(with_g, plain, nplain) == 0;
+    if (!same)
+    {
+        snprintf(why, whysz, "the BRF file of the -g text differs from the plain one");
+    }
+    free(with_g);
+    return same;
+}
+
 static void build_module(const char *name, const char *as, result *r)
 {
     char why[300] = "";
@@ -990,6 +1063,13 @@ static void build_module(const char *name, const char *as, result *r)
         ours = slurp(E2E100_WORK_DIR, oname, ".BRF", &no);
     }
     real = slurp(E2E100_GOLDEN_DIR, name, ".BRF", &nr);
+    if (ours && !g_object_same(name, src, as, ours, no, why, sizeof why))
+    {
+        snprintf(r->note, sizeof r->note, "object of %s: %s", name, why);
+        free(ours);
+        free(real);
+        return; /* built stays 1, brf_same stays 0: a fault of -g is a failed probe */
+    }
     if (ours && real && brf_load_image(ours, no, &io, why, sizeof why) == 0)
     {
         if (brf_load_image(real, nr, &ir, why, sizeof why) == 0)

@@ -211,6 +211,8 @@ typedef struct
     int aaa;   /* IT_INSN: the first "AAA" of the entry code of the arrays of
                                the routine; its number is where the elements start, known
                                when the routine is finished (emit100_arrays.inc) */
+    uint32_t dbgline; /* -g: the source line of the statement whose first line this is
+                               (a `.stabn 68` entry is written in front of it); 0: none */
 } item;
 
 /* What a word of a list holds: one or two ".word" operands. */
@@ -445,6 +447,13 @@ typedef struct
         int d;
     } hmap[64];
     int nhmap;
+    /* -g (nd100_emit_g): the source line entries of the real compiler's `-g` output, the
+     * same `.stabs`/`.stabn` forms that ccom writes, which nd100-as turns into line
+     * records and nd100-ld -m into a source map. NULL source name: none are written and
+     * the text is the one of the plain compile. */
+    const char *dbg_src;
+    uint32_t dbg_pending; /* the line of the statement that has not made a line yet */
+    int dbg_n;            /* the number of the next Lg label */
 } emitter;
 
 /* The first thing that could not be compiled, with the source line of the statement it
@@ -611,6 +620,11 @@ static item *new_item(emitter *em, item_kind kind)
     memset(it, 0, sizeof *it);
     it->kind = kind;
     it->entry = -1;
+    if (kind != IT_BREAK)
+    {
+        it->dbgline = em->dbg_pending; /* -g: the first line of a statement carries its source line */
+        em->dbg_pending = 0;
+    }
     return it;
 }
 
@@ -3270,6 +3284,10 @@ static void statement(emitter *em, const ir_stmt *s)
     if (s->line != 0)
     {
         em->line = s->line; /* for refuse() */
+        if (em->dbg_src != NULL)
+        {
+            em->dbg_pending = s->line; /* -g: the next line made gets a `.stabn 68` entry */
+        }
     }
     on_statement_start(em, s); /* emit100_on.inc: the words of the stack element */
     pair_t_drop(em);           /* emit100_pair.inc: no T that waits goes over a statement */
@@ -3376,13 +3394,53 @@ static void settle(emitter *em, int64_t start)
     rec_check(em); /* emit100_rec.inc: the jump of a copy loop */
 }
 
+/* -g: the symbols of the object. nd100-as keeps the number of an undefined symbol in 12 bits of
+ * the relocation word (bits 15..4, src/brf/aout2brf.h), and writes the wrong symbol, without a
+ * message, when the table is longer (measured on CHATSV: 4172 symbols, a REF to XMPFREA came
+ * out as MEMBERL). Every line entry is a symbol, so the text is refused when the entries and
+ * the names the text uses could fill the table. The names are counted as every word that starts
+ * with an underscore, which is more than the symbols there are (an upper bound). */
+#define NDAS_MAX_SYMBOLS 4096
+static void dbg_check(emitter *em)
+{
+    size_t i;
+    size_t names = 0;
+    if (em->dbg_src == NULL || em->why != NULL)
+    {
+        return;
+    }
+    for (i = 0; i + 1 < em->len; i++)
+    {
+        if (em->out[i + 1] == '_' && em->out[i] != '_' && !isalnum((unsigned char)em->out[i]))
+        {
+            names++;
+        }
+    }
+    if ((size_t)em->dbg_n + names + 2 > NDAS_MAX_SYMBOLS)
+    {
+        em->why = "-g: more line entries than nd100-as can number (4096 symbols in an object, "
+                  "12 bits in the relocation word); compile this module without -g";
+    }
+}
+
 static void print_routine(emitter *em)
 {
     size_t i;
+    uint32_t last_line = 0; /* -g: the line of the entry written last in this routine */
     for (i = 0; i < em->nitems; i++)
     {
         const item *it = &em->items[i];
         pool_print(em, (int)i); /* a list written in front of this line */
+        if (em->dbg_src != NULL && it->dbgline != 0 && it->dbgline != last_line)
+        {
+            /* one entry for the first instruction of a run of one source line: every entry is
+             * a symbol of the object, and nd100-as numbers symbols in 12 bits (dbg_check) */
+            last_line = it->dbgline;
+            /* the form of ccom -g: N_SLINE (68) with the address given by a label */
+            out(em, "\t.stabn 68,0,%u,Lg%d\nLg%d:\n", (unsigned)it->dbgline, em->dbg_n,
+                em->dbg_n);
+            em->dbg_n++;
+        }
         if (it->gone)
         {
             continue; /* the skip of a comparison with 0: see the jump */
@@ -3831,6 +3889,11 @@ static void emit_free(emitter *em)
 
 char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
 {
+    return nd100_emit_g(unit, len, why, NULL);
+}
+
+char *nd100_emit_g(const ir_unit *unit, size_t *len, const char **why, const char *source_name)
+{
     emitter em;
     size_t i;
     int64_t data_words;
@@ -3846,10 +3909,16 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
         return NULL;
     }
     emit_init(&em, unit);
+    em.dbg_src = source_name;
     check_unit(&em, unit);
 
     out(&em, "# module %s: ND-100 code for nd100-as, written by planc\n", unit->module);
     out(&em, "\t.text\n");
+    if (em.dbg_src != NULL)
+    {
+        /* the source file of the line entries, in the form of ccom -g (N_SO 100, then the file) */
+        out(&em, "\t.stabs \"%s\",100,0,0,Lgso\nLgso:\n\t.file \"%s\"\n", em.dbg_src, em.dbg_src);
+    }
     data_words = em.why ? 0 : emit_data(&em, 0, &placed);
     /* the routines in the order of the source, straight after the data (BE01 460). A
      * routine inside a routine has no code of its own (ir.h, `outer`). Behind each
@@ -3904,6 +3973,7 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
     /* every data-element must have been written: one the front end counts behind more
      * routines than this back end wrote would be left out without a word */
     check_data_written(&em, unit, bodies);
+    dbg_check(&em);
     emit_free(&em);
     if (em.why)
     {
