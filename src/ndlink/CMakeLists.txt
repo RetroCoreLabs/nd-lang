@@ -130,4 +130,10 @@ if(NDLINK_BASH)
     COMMAND ${NDLINK_BASH} ${CMAKE_SOURCE_DIR}/tools/oracle/realnrf-check.sh
             $<TARGET_FILE:planc_driver> $<TARGET_FILE:ndlink>)
   set_tests_properties(realnrf_nd500 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 3600)
+  # Our NRF is the real compiler's NRF, byte for byte (tests/bytes/golden/NAME.NRF); needs
+  # only nd500-as, no emulator.
+  add_test(NAME emitnrf_bytes_nd500
+    COMMAND ${NDLINK_BASH} ${CMAKE_SOURCE_DIR}/tools/oracle/emitnrf-bytes-check.sh
+            $<TARGET_FILE:planc_driver> $<TARGET_FILE:ndlink>)
+  set_tests_properties(emitnrf_bytes_nd500 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
 endif()

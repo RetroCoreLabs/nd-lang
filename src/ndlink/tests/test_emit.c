@@ -22,32 +22,40 @@
 extern const uint8_t aout_test_rel_o[256];
 
 /*
- * The module of rel_o, every group (nrf.h for the control bytes: control number * 8 + NL):
+ * The module of rel_o, every group (nrf.h for the control bytes: control number * 8 + NL).
+ * A reference to an address that is not written yet is the base of the part (the field is
+ * zero) and is patched when the stream reaches the address: PMO, FMO back to the field, ADI
+ * the address, then the mode the stream was in (docs/measurements/emit-nrf-2026-10-20.md).
  *
  *   BEG 0,2                           0A 00 02
  *   PMO, MSA                          68  18             planc_start is at text 0
  *   text 0: two bytes                 8A 0C C4           LDI 2
- *   text 2: data address 4            A4 00 00 00 04     ADA, 4 - data position 0
- *   text 6: two bytes, then 8: 14H    8A 0C C4  A4 00 00 00 14
+ *   text 2: data address 4            A4 00 00 00 00     ADA, base - data position 0 (patched)
+ *   text 6: two bytes, then 8: 14H    8A 0C C4  A4 00 00 00 00        (patched)
  *   text 0CH: C3, then REF ext        89 C3  30 03 'ext'
  *   text 11H: 00, C3 (one run)        8A 00 C3
  *   text 13H: text address 6          9C FF FF FF F3     APA, 6 - text position 13H
  *   text 17H: 00                      89 00
  *   DMO                               70
  *   data 0: 7                         8C 00 00 00 07
+ *   data 4 is reached: patch text 2   68  7C FF FF FF EA 00  94 00 00 00 04  70
+ *                                     PMO, FMO -16H (text position 18H - 2), ADI 4, DMO
  *   data 4: text address 6            9C FF FF FF EE     APA, 6 - text position 18H
  *   data 8: data address 2            A4 FF FF FF FA     ADA, 2 - data position 8
  *   data 0CH: ext+8                   34 00 00 00 08 03 'ext'      REF, NL 4, add 8
  *   data 10H: ext                     30 03 'ext'
+ *   data 14H is reached: patch text 8 68  7C FF FF FF F0 00  94 00 00 00 14  70
  *   data 14H: gdat, then 1            40 04 'gdat'  8C 00 00 00 01      DDF
  *   END                               10
  */
 static const uint8_t rel_nrf[] = {
-    0x0A, 0x00, 0x02, 0x68, 0x18, 0x8A, 0x0C, 0xC4, 0xA4, 0x00, 0x00, 0x00, 0x04, 0x8A, 0x0C, 0xC4,
-    0xA4, 0x00, 0x00, 0x00, 0x14, 0x89, 0xC3, 0x30, 0x03, 'e',  'x',  't',  0x8A, 0x00, 0xC3, 0x9C,
-    0xFF, 0xFF, 0xFF, 0xF3, 0x89, 0x00, 0x70, 0x8C, 0x00, 0x00, 0x00, 0x07, 0x9C, 0xFF, 0xFF, 0xFF,
-    0xEE, 0xA4, 0xFF, 0xFF, 0xFF, 0xFA, 0x34, 0x00, 0x00, 0x00, 0x08, 0x03, 'e',  'x',  't',  0x30,
-    0x03, 'e',  'x',  't',  0x40, 0x04, 'g',  'd',  'a',  't',  0x8C, 0x00, 0x00, 0x00, 0x01, 0x10};
+    0x0A, 0x00, 0x02, 0x68, 0x18, 0x8A, 0x0C, 0xC4, 0xA4, 0x00, 0x00, 0x00, 0x00, 0x8A, 0x0C, 0xC4,
+    0xA4, 0x00, 0x00, 0x00, 0x00, 0x89, 0xC3, 0x30, 0x03, 'e',  'x',  't',  0x8A, 0x00, 0xC3, 0x9C,
+    0xFF, 0xFF, 0xFF, 0xF3, 0x89, 0x00, 0x70, 0x8C, 0x00, 0x00, 0x00, 0x07, 0x68, 0x7C, 0xFF, 0xFF,
+    0xFF, 0xEA, 0x00, 0x94, 0x00, 0x00, 0x00, 0x04, 0x70, 0x9C, 0xFF, 0xFF, 0xFF, 0xEE, 0xA4, 0xFF,
+    0xFF, 0xFF, 0xFA, 0x34, 0x00, 0x00, 0x00, 0x08, 0x03, 'e',  'x',  't',  0x30, 0x03, 'e',  'x',
+    't',  0x68, 0x7C, 0xFF, 0xFF, 0xFF, 0xF0, 0x00, 0x94, 0x00, 0x00, 0x00, 0x14, 0x70, 0x40, 0x04,
+    'g',  'd',  'a',  't',  0x8C, 0x00, 0x00, 0x00, 0x01, 0x10};
 
 static void groups_of_a_hand_made_object(void)
 {

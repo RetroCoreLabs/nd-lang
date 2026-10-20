@@ -26,7 +26,40 @@
 #include <stdlib.h>
 #include <string.h>
 
-static char *compile(const char *name, const char *text, size_t len, int want_ok)
+/* The labels the back end writes for ndlink --emit-nrf (BUGS.md N21): storage, late values,
+ * jump distances, ends of nested routines, routine data, module starts. They are no code;
+ * the checks below look for the code, so the labels are taken out of the text first. The
+ * test "n21_marks" looks at them on the raw text. */
+static void strip_n21_marks(char *as)
+{
+    static const char *const prefix[] = {"planc_sto", "planc_eno", "planc_late", "planc_jmp",
+                                         "planc_rt",  "planc_rd",  "planc_mod"};
+    char *r = as;
+    char *w = as;
+    while (*r)
+    {
+        char *eol = strchr(r, '\n');
+        size_t n = eol ? (size_t)(eol - r) + 1 : strlen(r);
+        int drop = 0;
+        size_t i;
+        for (i = 0; i < sizeof prefix / sizeof prefix[0]; i++)
+        {
+            if (strncmp(r, prefix[i], strlen(prefix[i])) == 0)
+            {
+                drop = 1;
+            }
+        }
+        if (!drop)
+        {
+            memmove(w, r, n);
+            w += n;
+        }
+        r += n;
+    }
+    *w = '\0';
+}
+
+static char *compile_raw(const char *name, const char *text, size_t len, int want_ok)
 {
     planc_source *src = planc_source_from_buffer(name, text, len);
     planc_result *res = planc_analyse(src, NULL);
@@ -51,6 +84,17 @@ static char *compile(const char *name, const char *text, size_t len, int want_ok
     }
     planc_free(res);
     planc_source_free(src);
+    return as;
+}
+
+/* The text without the labels of strip_n21_marks. */
+static char *compile(const char *name, const char *text, size_t len, int want_ok)
+{
+    char *as = compile_raw(name, text, len, want_ok);
+    if (as)
+    {
+        strip_n21_marks(as);
+    }
     return as;
 }
 
@@ -88,6 +132,29 @@ static void expect_no_mask(const char *src, const char *what)
     {
         printf("    %s: a W AND 377B is written, the real compiler writes none:\n%s\n", what, as);
         ptest_failed_checks++;
+    }
+    free(as);
+}
+
+/* The labels for ndlink --emit-nrf (BUGS.md N21), on the raw text: a mark around every
+ * declared storage and none around the gap bytes, a late mark behind the frame size of INIT
+ * (3 bytes follow: the mode byte and the halfword) and of ENTS (none follows), a jump mark
+ * behind a two-byte jump distance is written by the jump pass (test_jumps_nd500). */
+static void t_n21_marks(void)
+{
+    static const char src[] =
+        "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER : a\n"
+        "ROUTINE VOID,VOID : r\n  1 =: a\nENDROUTINE\nPROGRAM : main\nINISTACK stack\nr\n"
+        "ENDROUTINE\nENDMODULE\n";
+    char *as = compile_raw("marks", src, sizeof src - 1, 1);
+    CHECK(as != NULL);
+    if (as)
+    {
+        CHECK(strstr(as, "planc_sto0_d:\n        .space 1204\nplanc_eno0_d:\n") != NULL);
+        CHECK(strstr(as, "d_A:\nplanc_sto1_d:\n        .space 4\nplanc_eno1_d:\n") != NULL);
+        CHECK(strstr(as, ":w\nplanc_late0_b0_t:\n") != NULL);
+        CHECK(strstr(as, ":h\nplanc_late1_b3_t:\n") != NULL);
+        CHECK(strstr(as, "planc_rd1_d:") == NULL); /* nothing is declared behind the routine */
     }
     free(as);
 }
@@ -1876,6 +1943,7 @@ static void t_monitor_call(void)
     if (unit)
     {
         as = nd500_emit(unit, NULL);
+        strip_n21_marks(as);
     }
     for (i = 0; as && i < sizeof want / sizeof want[0]; i++)
     {
@@ -2000,6 +2068,10 @@ static void t_monitor_call_array_call(void)
     if (unit)
     {
         as = nd500_emit(unit, NULL);
+        if (as)
+        {
+            strip_n21_marks(as);
+        }
     }
     CHECK(as != NULL);
     for (i = 0; as && i < sizeof want / sizeof want[0]; i++)
@@ -3389,6 +3461,7 @@ const ptest_case be_nd500_cases[] = {
     {"be_nd500.arrays_and_records", t_arrays_and_records},
     {"be_nd500.using", t_using},
     {"be_nd500.round_eight", t_round_eight},
+    {"be_nd500.n21_marks", t_n21_marks},
     {"be_nd500.no_mask_for_narrow_values", t_no_mask_for_narrow_values},
     {"be_nd500.store_narrow_whole_register", t_store_narrow_whole_register},
     {"be_nd500.facts_for_the_host", t_facts_for_the_host},

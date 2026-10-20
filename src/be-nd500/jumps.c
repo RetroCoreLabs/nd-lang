@@ -1442,6 +1442,7 @@ char *nd500_size_jumps(const char *text, size_t len, size_t *out_len, char *err,
     size_t used = 0;
     size_t raws = 0;
     size_t i;
+    unsigned jump_marks = 0;
 
     r.err = err;
     r.cap = errcap;
@@ -1456,7 +1457,7 @@ char *nd500_size_jumps(const char *text, size_t len, size_t *out_len, char *err,
     {
         raws += list.v[i].raw;
     }
-    out = malloc(len + (3 * list.n) + (256 * raws) + 1);
+    out = malloc(len + (40 * list.n) + (256 * raws) + 1);
     if (!out)
     {
         fail(&r, NULL, 0, "out of memory");
@@ -1482,6 +1483,19 @@ char *nd500_size_jumps(const char *text, size_t len, size_t *out_len, char *err,
             used += it->label_end;
             out[used++] = ':';
             out[used++] = it->is_short ? 'b' : 'h';
+            if (!it->is_short)
+            {
+                /* THE JUMP MARK (BUGS.md N21). Rule: behind every jump with a two-byte
+                 * distance, one local text label planc_jmpN_t (N from 0 through the file);
+                 * the distance is the last two bytes in front of it. Why: PLANC-500 G
+                 * writes the distance of a forward jump as 0001 and patches it with FMO and
+                 * ADI when the label is defined; the object holds only the final distance.
+                 * The label is no byte. Evidence: probes JMP01, JMP03, JMP05, GEN27, CS03,
+                 * CS04 (docs/measurements/emit-nrf-2026-10-20.md). The name is a contract
+                 * with src/ndlink/aorder.c (aout_read_extras). */
+                out[used++] = '\n';
+                used += (size_t)sprintf(out + used, "planc_jmp%u_t:", jump_marks++);
+            }
         }
         else
         {

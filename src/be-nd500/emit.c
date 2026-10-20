@@ -173,6 +173,10 @@ typedef struct
     size_t late_len, late_cap;
     unsigned sync;   /* N18: the number of the next pair of order marks
                                        (emit_unit, "THE ORDER MARKS") */
+    unsigned store;  /* N21: the number of the next pair of storage marks
+                                       (emit_space, "THE STORAGE AND LATE MARKS") */
+    unsigned late_n; /* N21: the number of the next late-value mark (late_mark) */
+    unsigned nested_ends; /* N21: the number of the next end mark of a nested routine */
     char *head;      /* the text written before the routine whose body is
                                        being made: emit_unit sets it aside here (not in a
                                        local) so that the way out after a limit of the back
@@ -2244,6 +2248,35 @@ static void emit_bytes(emitter *em, const uint8_t *p, uint32_t n)
  *   own); should two entries have the same offset they are written in list order.
  */
 /*
+ * THE STORAGE AND LATE MARKS (BUGS.md N21)
+ *
+ * Rule: a ".space" in the data is written between two local labels planc_stoN_d and
+ *   planc_enoN_d (N from 0 through the whole file); the frame-size field of an entry
+ *   instruction (INIT, ENTM, ENTS: "$n:w") is followed by one local text label
+ *   planc_lateN_bB_t, where B is the number of bytes that lie between the end of the
+ *   four-byte field and the label. They are labels only: no byte of code or data.
+ * Why: PLANC-500 G writes declared storage as "REP n, LDI 0" and the frame size of a
+ *   routine as zero bytes that it patches with FMO + ADI at the end of the routine. The
+ *   a.out object holds the same bytes for ".space 4" and ".byte 0,0,0,0" and for the
+ *   frame size written at once, so "ndlink --emit-nrf" cannot tell them without a mark.
+ * Evidence: docs/measurements/emit-nrf-2026-10-20.md; the names are a contract with
+ *   src/ndlink/aorder.c (aout_read_extras).
+ */
+static void emit_space(emitter *em, uint64_t n)
+{
+    out(em, "planc_sto%u_d:\n", em->store);
+    out(em, "        .space %" PRIu64 "\n", n);
+    out(em, "planc_eno%u_d:\n", em->store++);
+}
+
+/* The late mark after the frame-size field of an entry instruction; `back` is the number
+ * of bytes of the instruction that follow the field. */
+static void late_mark(emitter *em, unsigned back)
+{
+    out(em, "planc_late%u_b%u_t:\n", em->late_n++, back);
+}
+
+/*
  * A DATA-ELEMENT DECLARED BEHIND A ROUTINE LIES BEHIND THAT ROUTINE'S LITERALS
  *
  * Rule: emit_data(em, 0) writes the data-elements declared in front of the first routine,
@@ -2308,6 +2341,15 @@ static void emit_data(emitter *em, uint32_t after)
         em->text = em->late;
         em->len = em->late_len;
         em->cap = em->late_cap;
+        /* THE ROUTINE-END MARK IN THE DATA (BUGS.md N21). Rule: one local data label
+         * planc_rdN_d (N the number of the pair of order marks that follows) in front of the
+         * data-elements declared behind a routine, i.e. behind the literals of that routine.
+         * Why: the
+         * real compiler patches the frame size of a routine (FMO, ADI) when the literals
+         * of the routine are written and before the data-elements that follow it (DL01);
+         * the object holds the data in this order but not where the routine ended. The
+         * name is a contract with src/ndlink/aorder.c. */
+        out(em, "planc_rd%u_d:\n", em->sync); /* the number of the pair that follows */
     }
     else
     {
@@ -2315,6 +2357,12 @@ static void emit_data(emitter *em, uint32_t after)
         if (em->module) /* a further module starts on a whole word */
         {
             out(em, "        .align 2\n"); /* 2**2 = four, see pool_flush */
+            /* THE MODULE MARKS (BUGS.md N21). Rule: planc_modN_d here, on the whole word the
+             * data of module N starts on, and planc_modN_t in front of its code (N from 1;
+             * module 0 starts at 0). Why: the real compiler writes every module as its own
+             * BEG .. END with the addresses counted from the start of the module. The
+             * object is one stream; the name is a contract with src/ndlink/aorder.c. */
+            out(em, "planc_mod%d_d:\n", em->module);
         }
     }
     for (i = 0; i < n; i++)
@@ -2333,6 +2381,8 @@ static void emit_data(emitter *em, uint32_t after)
         }
         else if (v->offset > pos) /* the gap alignment leaves: zeros */
         {
+            /* no storage mark: the real compiler writes the gap as plain zero bytes (LDI), not as
+             * declared storage (N21, KW01: LDI 0000 between two REP groups) */
             out(em, "        .space %" PRIu64 "\n", (uint64_t)(v->offset - pos));
         }
         if (v->exported)
@@ -2349,7 +2399,7 @@ static void emit_data(emitter *em, uint32_t after)
         }
         else
         {
-            out(em, "        .space %" PRIu64 "\n", (uint64_t)v->size);
+            emit_space(em, (uint64_t)v->size);
         }
         pos = v->offset + v->size;
     }
@@ -2460,6 +2510,10 @@ static void emit_unit(emitter *em, const ir_unit *unit)
      * length (aout_true_length in src/ndlink/link.c). The assembler's rounding itself
      * stays, BUGS.md C5. */
     out(em, "        .text\n");
+    if (em->module)
+    {
+        out(em, "planc_mod%d_t:\n", em->module); /* N21: THE MODULE MARKS (emit_data) */
+    }
     out(em, "planc_sync%u_t:\n", em->sync++); /* N18: ... lies in front of this text */
     for (r = 0; r < unit->nroutines; r++)
     {
@@ -2583,7 +2637,7 @@ static void write_nested_first(emitter *em, const ir_routine *rt, char *body, si
         {
             pre_len += em->nest_to[k] - em->nest_from[k];
         }
-        em->pre = malloc(pre_len + 1);
+        em->pre = malloc(pre_len + 1 + (size_t)em->npieces * 40u); /* + the end marks */
         if (!em->pre)
         {
             em->raw = body; /* given back by the way out */
@@ -2620,6 +2674,13 @@ static void write_nested_first(emitter *em, const ir_routine *rt, char *body, si
                 }
                 cur = nto;
             }
+            /* THE END MARK OF A NESTED ROUTINE (BUGS.md N21). Rule: one local text label
+             * planc_rtN_t (N from 0 through the file) behind the code of every routine that
+             * is declared inside another. Why: PLANC-500 G ends every routine, nested or
+             * not, with a switch to the data and back (DMO, PMO); the a.out object has no
+             * trace of where the nested routines end. Evidence: probes GEN07 and BE15.
+             * The name is a contract with src/ndlink/aorder.c. */
+            pre_len += (size_t)sprintf(em->pre + pre_len, "planc_rt%u_t:\n", em->nested_ends++);
         }
         /* the body: everything but the pieces of the first level, which end in the
              * order they stand in the body */
@@ -2658,6 +2719,7 @@ static void write_entry(emitter *em, const ir_routine *rt, uint32_t demand)
              * (CP 2.1). */
         out(em, "        init %s%s,$%" PRIu64 ":w,$%" PRIu64 ":%s\n", em->dp, rt->stack->name,
             (uint64_t)demand, (uint64_t)rt->stack->size, rt->stack->size <= 32767 ? "h" : "w");
+        late_mark(em, rt->stack->size <= 32767 ? 3 : 5); /* N21: mode byte + 2 or 4 bytes follow */
     }
     else
     {
@@ -2682,6 +2744,7 @@ static void write_entry(emitter *em, const ir_routine *rt, uint32_t demand)
                  * them (probe BE28) */
             out(em, "        entm %s%s,$%" PRIu64 ":w,$%" PRIu64 ":%s\n", em->dp, rt->stack->name,
                 (uint64_t)demand, (uint64_t)rt->stack->size, rt->stack->size <= 32767 ? "h" : "w");
+            late_mark(em, rt->stack->size <= 32767 ? 3 : 5); /* N21 */
             if (rt->param_bytes)
             {
                 out(em, "        r := b.0\n");
@@ -2692,6 +2755,7 @@ static void write_entry(emitter *em, const ir_routine *rt, uint32_t demand)
         else
         {
             out(em, "        ents $%" PRIu64 ":w\n", (uint64_t)demand);
+            late_mark(em, 0); /* N21 */
         }
         if (rt->in_slot >= 0)
         {

@@ -139,7 +139,9 @@ flowchart LR
   `src/ndlink/emitnrf.c`) lets the REAL ND Linker B01 link our objects: it makes the real
   domain from the NRF of all 203 probes tried (`tools/oracle/link-nrf.sh`,
   `tools/oracle/realnrf-check.sh`, `docs/measurements/emit-nrf-2026-10-20.md`). The NRF is
-  not the real compiler's file byte for byte (`BUGS.md` N21). `ndlink` stays the linker of
+  the real compiler's file byte for byte in all 203 probes tried, with the marks that
+  `src/be-nd500/emit.c` and `jumps.c` write into the assembly text
+  (`tools/oracle/emitnrf-bytes-check.sh`, `BUGS.md` N21). `ndlink` stays the linker of
   this path.
 - `nd500-as`, `nd500x` and the real libraries are not in this repository. Without them the
   tests that need them say NOT RUN.
