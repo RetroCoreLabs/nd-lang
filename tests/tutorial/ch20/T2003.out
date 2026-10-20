@@ -1,0 +1,7 @@
+STZ     0
+INCR    2
+MOVE   20
+ADD2   40
+SHA 2  80
+SHA-2   5
+

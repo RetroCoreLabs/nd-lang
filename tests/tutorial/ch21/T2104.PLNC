@@ -1,0 +1,19 @@
+MODULE divzero
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c
+INTEGER2 : h
+PROGRAM : main
+  INISTACK stack
+  10 =: a
+  0 =: b
+  a / b =: c
+  OUTPUT(1,'A','10 / 0      ') ; OUTPUT(1,'I12',c) ; OUTPUT(1,'A','$')
+  32767 =: h
+  h + 1 =: h
+  OUTPUT(1,'A','32767 + 1   ') ; OUTPUT(1,'I12',h) ; OUTPUT(1,'A','$')
+  2147483647 =: a
+  1 =: b
+  a + b =: c
+  OUTPUT(1,'A','2147483647 + 1') ; OUTPUT(1,'I12',c) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

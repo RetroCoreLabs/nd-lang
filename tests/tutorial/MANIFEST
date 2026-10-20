@@ -22,6 +22,11 @@
 # is NOT judged where it looks wrong (T1704, T1706): BUGS.md B3. All of them are open in OPEN.
 # ch18/MON-CALL-NAMES.DATA is the names file of the Monitor Call Package, for the unit case that
 # compares the messages of T1802 (a copy of tests/oracle/be/MON-CALL-NAMES.DATA).
+# The chapter 19 programs (files) make and keep files in the user directory (T19DATA:DATA and so
+# on); they run the same on a second run. The .out of T1905 and T1907 is from SINTRAN III
+# (tools/image/lane2-probes.sh), not from nd500x: BUGS.md B10. The other chapter 19 .out files
+# are the same on both.
+# Chapters 19 to 21 also hold programs run on PLANC-100 F: tests/tutorial/ND100 (not in this list).
 ch01/T0101
 ch01/T0102
 ch01/T0103
@@ -210,3 +215,27 @@ ch18/T1803 needs=moncalls
 ch18/T1804 needs=moncalls
 ch18/T1805 needs=moncalls
 ch18/T1806 needs=moncalls
+ch19/T1901 needs=moncalls
+ch19/T1902
+ch19/T1903 needs=moncalls
+ch19/T1904 needs=moncalls
+ch19/T1905 needs=moncalls
+ch19/T1906 needs=moncalls
+ch19/T1907
+ch20/T2001
+ch20/T2002
+ch20/T2003
+ch20/T2004
+ch20/T2005
+ch20/T2006
+ch20/T2007
+ch20/T2015
+ch20/T2016
+ch21/T2101
+ch21/T2102
+ch21/T2103
+ch21/T2104
+ch21/T2105
+ch21/T2106
+ch21/T2107
+ch21/T2108

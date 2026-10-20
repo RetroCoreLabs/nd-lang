@@ -1,0 +1,22 @@
+MODULE asmjump
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m, k
+PROGRAM : main
+LABEL : skip, big, again
+  INISTACK stack
+  20 =: n
+  0 =: m
+$* GO skip
+  99 =: m
+skip : OUTPUT(1,'A','GO       ') ; OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+$* W COMP2 n,m; IF > GO big
+  99 =: m
+big : OUTPUT(1,'A','IF > GO  ') ; OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+  5 =: k
+  0 =: m
+again : m + k =: m
+  k - 1 =: k
+$* W TEST k; IF > GO again
+  OUTPUT(1,'A','loop     ') ; OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

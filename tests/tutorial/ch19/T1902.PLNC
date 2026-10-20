@@ -1,0 +1,40 @@
+MODULE filefail
+INTEGER ARRAY : stack(0:300)
+INTEGER : f
+BOOLEAN : failed
+ROUTINE VOID,VOID (BYTES, BYTES) : try(access, name)
+  ON ROUTINEERROR DO
+    TRUE =: failed
+    OUTPUT(1,'A','  refused, code') ; OUTPUT(1,'I4',ERRCODE)
+  ENDON
+  FALSE =: failed
+  OUTPUT(1,'A','OPEN ') ; OUTPUT(1,'A',access) ; OUTPUT(1,'A',' ') ; OUTPUT(1,'A',name)
+  OPEN(f,access,name,'DATA')
+  IF NOT failed THEN
+    OUTPUT(1,'A','  opened')
+    CLOSE(f)
+  ENDIF
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ROUTINE VOID,VOID : nohandler
+  OPEN(f,'R','T19NONE','DATA')
+  OUTPUT(1,'A','not reached$')
+ENDROUTINE
+ROUTINE VOID,VOID : withhandler
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','handler: code') ; OUTPUT(1,'I4',ERRCODE) ; OUTPUT(1,'A','$')
+  ENDON
+  OPEN(f,'R','T19NONE','DATA')
+  OUTPUT(1,'A','after the open$')
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  try('R','T19NONE')
+  try('W','T19NONE')
+  try('Q','T19DATA')
+  nohandler
+  OUTPUT(1,'A','back in main$')
+  withhandler
+  OUTPUT(1,'A','back in main again$')
+ENDROUTINE
+ENDMODULE

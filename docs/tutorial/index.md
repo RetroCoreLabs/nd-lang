@@ -53,6 +53,9 @@ commands are its chapter 10 and the compiler's messages its chapter 11.
 | 16 | [Real numbers, monitor calls, inline assembly](16-reals-monitor-calls-assembly.md) | what the language offers, and what could not be checked |
 | 17 | [Real numbers](17-real-numbers.md) | reals made by `CONVERT REAL`, the operators, the `F`, `E` and `D` formats, `REAL8`, `REAL PRECISION`, `INPUT` of a real |
 | 18 | [Monitor calls](18-monitor-calls.md) | `MONITOR_CALL` by number and by name, the parameters, a call that answers, a call that fails |
+| 19 | [Files](19-files.md) | `OPEN`, `CLOSE`, `INPUT` and `OUTPUT` on a file, making a file, end of file, append, records at random places, files through monitor calls |
+| 20 | [Inline assembly](20-inline-assembly.md) | `$*` lines for the ND-500 and for the ND-100: the forms that were run, the numbers, the messages |
+| 21 | [The ND-100 differences](21-the-nd-100.md) | eight programs compiled and run by both real compilers: 16-bit `INTEGER`, one-byte types, `BYTES` addresses, `SIZE`, a failure without a handler, division by zero, `CASE`, `USING` |
 
 For the people who work on the compiler: [new-findings.md](new-findings.md) lists what the
 writing of this tutorial turned up about the real compiler that the measurement files of
@@ -60,23 +63,26 @@ this repository did not have yet.
 
 ## To come
 
-All eighteen chapters are written. These parts of them are thin, because they could not be
+All twenty-one chapters are written. These parts of them are thin, because they could not be
 run on this lane, and are to be filled in when they can:
 
-- **Real numbers** (chapter 17). Real literals still come out as 0 (`BUGS.md` B3); the chapter
-  works round that. Not run: `CONVERT INTEGER` of a `REAL8`, the border between `REAL` and
-  `REAL8` for `REAL PRECISION`, rounding of `CONVERT INTEGER` above one half.
-- **Monitor calls** (chapter 18). Eight calls were run. Wanted: files (open, read, write)
-  and the input calls, on a real SINTRAN.
-- **Files** (not written yet; `PLAN.md` G2).
-- **Inline assembly** (chapter 16). One line was run.
-- **The other machines.** Every program was run for the ND-500 only. What differs on the
-  ND-100 (a 16-bit `INTEGER`, for one) is in `docs/be-nd100/nd100-vs-nd500.md` and is not
-  yet worked into the chapters.
+- **Real numbers** (chapter 17). Not run: `CONVERT INTEGER` of a `REAL8`, the border between
+  `REAL` and `REAL8` for `REAL PRECISION`, rounding of `CONVERT INTEGER` above one half.
+- **Monitor calls** (chapter 18). Eight calls were run. Wanted: the input calls on a real
+  SINTRAN.
+- **Files** (chapter 19). Run on nd500x and under SINTRAN III (two places where they differ,
+  `BUGS.md` B10). Not run: the access codes `RW`, `RC`, `WC`, `D`, `DC`, the default file type,
+  a file name with a user, reading numbers other than whole numbers from a file. Our compiler
+  does not build `OPEN`, `CLOSE`, `FILESIZE`, `BLOCKSIZE` and the random `INPUT` and `OUTPUT`
+  yet (`BUGS.md` B10).
+- **Inline assembly** (chapter 20). Only the forms in the measurement documents; the rest is
+  refused by our compiler (`BUGS.md` A1).
+- **The other machines** (chapter 21). Eight differences were run on PLANC-100 F. Written
+  down but not run again: names cut to 7 characters, frames, `FOR` start order, the groups
+  of message differences, and everything of PLANC-100 I01.
 - **Not covered at all**: routine families (several routines with one name) and `ALIAS`;
   `INLINE`, `STANDARD`, `SPECIAL` and `REFERENCE` routines; nested modules; `BITS`;
-  equivalence (`=` in a declaration); `OPEN`, `CLOSE` and files; the
-  listing and library commands of the compiler.
+  equivalence (`=` in a declaration); the listing and library commands of the compiler.
 
 ## Running the programs again
 
@@ -87,5 +93,7 @@ python tests/tutorial/fill-chapters.py --check
 ```
 
 `run.sh` needs the nd500x emulator and the SINTRAN root that `tools/oracle/README.md`
-describes. One program (`T1603`) needs the root with the Monitor Call Package; `run.sh` says
-how it is named.
+describes. The programs with `needs=moncalls` in the MANIFEST need the root with the Monitor Call
+Package; `run.sh` says how it is named. The programs in `tests/tutorial/ND100` are run on
+PLANC-100 F with `tools/oracle/run-probes100.sh`; the chapters 19 to 21 say which files
+are from which compiler.

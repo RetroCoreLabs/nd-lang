@@ -1,0 +1,21 @@
+MODULE caseforms
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, g
+ROUTINE VOID,INTEGER (INTEGER RANGE (0:3)) : pick(x)
+  CASE x
+  INCASE 1
+    10 RETURN
+  INCASE 2
+    20 RETURN
+  ENDCASE
+  0 RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  FOR i IN 3:1 DO
+    OUTPUT(1,'A','down$')
+  ENDFOR
+  pick(2) =: g
+  OUTPUT(1,'I4',g) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

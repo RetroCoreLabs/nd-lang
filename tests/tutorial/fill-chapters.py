@@ -20,7 +20,13 @@ or what the program printed (.out). Run it from anywhere, after tests/tutorial/r
 Empty lines at the end of a file are not shown. For a .out that takes away, among
 others, the line end the emulator's shell prints before "-- program exited".
 It also checks that every program in MANIFEST is quoted somewhere and that every
-quoted program is in MANIFEST.
+quoted program is in MANIFEST or in ND100.
+
+ND100 lists the programs that PLANC-100 F (the ND-100 compiler) was run on, one a line,
+with the same files beside them (NAME.diag, NAME.out). They are no part of MANIFEST: the
+gates tutorial_nd500 and tutorial_host build for the ND-500 and the host. A line may end
+with "same=PATH": the program is a copy of that MANIFEST program (the same source run on
+the other compiler), and this script fails when the two sources differ.
 """
 import pathlib
 import re
@@ -87,12 +93,32 @@ def main():
     for ln in (HERE / "MANIFEST").read_text(encoding="ascii").splitlines():
         if ln.strip() and not ln.startswith("#"):
             manifest.add(ln.split()[0])
+    nd100 = {}
+    nd100_file = HERE / "ND100"
+    if nd100_file.is_file():
+        for ln in nd100_file.read_text(encoding="ascii").splitlines():
+            if ln.strip() and not ln.startswith("#"):
+                f = ln.split()
+                nd100[f[0]] = f[1][5:] if len(f) > 1 and f[1].startswith("same=") else None
     bad = 0
+    for name, twin in sorted(nd100.items()):
+        if twin is not None:
+            a = (HERE / (name + ".PLNC")).read_bytes().replace(b"\r\n", b"\n")
+            b = (HERE / (twin + ".PLNC")).read_bytes().replace(b"\r\n", b"\n")
+            if a != b:
+                print(f"{name}.PLNC is not the same source as {twin}.PLNC")
+                bad += 1
+        if name not in quoted:
+            print(f"in ND100 but quoted in no chapter: {name}")
+            bad += 1
+        if not (HERE / (name + ".diag")).is_file():
+            print(f"never run on PLANC-100 (no .diag): {name}")
+            bad += 1
     for name in sorted(manifest - quoted):
         print(f"in MANIFEST but quoted in no chapter: {name}")
         bad += 1
-    for name in sorted(quoted - manifest):
-        print(f"quoted in a chapter but not in MANIFEST: {name}")
+    for name in sorted(quoted - manifest - set(nd100)):
+        print(f"quoted in a chapter but not in MANIFEST or ND100: {name}")
         bad += 1
     for name in sorted(manifest):
         if not (HERE / (name + ".diag")).is_file():

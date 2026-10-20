@@ -1,0 +1,19 @@
+MODULE recsize
+INTEGER ARRAY : stack(0:300)
+TYPE small = RECORD
+  INTEGER1 : a, b, c
+  BOOLEAN : flag
+ENDRECORD
+small : r
+INTEGER1 ARRAY : v(1:10)
+INTEGER : n
+PROGRAM : main
+  INISTACK stack
+  SIZE(r) =: n
+  OUTPUT(1,'A','SIZE of 3 INTEGER1 and a BOOLEAN   ') ; OUTPUT(1,'I6',n) ; OUTPUT(1,'A','$')
+  SIZE(v) =: n
+  OUTPUT(1,'A','SIZE of 10 INTEGER1 in an array    ') ; OUTPUT(1,'I6',n) ; OUTPUT(1,'A','$')
+  SIZE(n) =: n
+  OUTPUT(1,'A','SIZE of an INTEGER                 ') ; OUTPUT(1,'I6',n) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

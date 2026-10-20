@@ -1,0 +1,18 @@
+MODULE asm100regs
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+  INISTACK stack
+  20 =: n
+$* SAA 5; STA m
+  OUTPUT(1,'A','SAA 5       ') ; OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+$* SAA -5; STA m
+  OUTPUT(1,'A','SAA -5      ') ; OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+$* LDA n; COPY SA DT; AAA 5; RADD ST DA; STA m
+  OUTPUT(1,'A','RADD ST DA  ') ; OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+$* LDA n; COPY SA DX; SAA 3; RSUB SX DA; STA m
+  OUTPUT(1,'A','RSUB SX DA  ') ; OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+$* LDA n; COPY SA DT; SAA 12; RAND ST DA; STA m
+  OUTPUT(1,'A','RAND ST DA  ') ; OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

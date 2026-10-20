@@ -461,6 +461,41 @@ component on the line of RECORD is the fault; the components are then read on as
 (named RC01 to RC03 until 2026-10-14, which `be/RC01` to `RC03` already were: one `oracle-out/RC01`
 held both).
 
+## B10 - The file standard routines are not built, on the ND-500 and on the host; and nd500x's file calls differ from SINTRAN III in two places (found 2026-10-20, tutorial chapter 19)
+
+**Part 1: not built.** `planc` refuses by name (message `not compiled yet: this standard routine`
+or `this form of OUTPUT` / `this form of INPUT`, `src/fe/lower.c`) these uses, which the real
+PLANC-500 G compiles without a message (programs `ch19/T1901` to `T1905` and `T1907`):
+
+- `OPEN(f, access, name, type)`, `CLOSE(f)`, `FILESIZE(f) =: n`, `n BLOCKSIZE(f)`;
+- the random forms `OUTPUT(f, record, array)` and `INPUT(f, record, array)`.
+
+The formatted `OUTPUT(f, 'A', ...)` and `INPUT(f, 'A40', ...)` with a file number in a variable are
+not refused by themselves (they are in lines that are refused for another reason, so whether they
+build and run was not tried). `T1906` (files through `MONITOR_CALL`) builds and passes both gates.
+The refusal is the same on the host back end (`--emit c`). All of them are on `tests/tutorial/OPEN`
+and `tests/tutorial/HOST-OPEN`. To do: build the routines the way the real compiler does (the
+calls of `PLANC-LIB`), measured on the real object first (the lists of `T1901` to `T1905` are in
+`oracle-out` when the programs are run; no listing was kept).
+
+**Part 2: two places where nd500x and SINTRAN III differ.** The real PLANC-500 G, the real
+linker and the real `PLANC-LIB` were run on nd500x with its own monitor calls (lane 1,
+`tools/oracle/run-probes.sh`) and under SINTRAN III on nd100x (lane 2,
+`tools/image/lane2-probes.sh`). Five file programs (`T1901`, `T1902`, `T1903`, `T1904`, `T1906`)
+print the same on both. These two do not:
+
+| program | nd500x (lane 1) | SINTRAN III (lane 2) |
+|---|---|---|
+| `T1905`: `FILESIZE` of a file made by `CreateFile` with one page, after two random writes (the last at byte 1024, 16 bytes) | 2048 | 1040 |
+| `T1907`: `CLOSE` of file number 77, which was never opened | the handler runs, code 90 | no error, the program goes on |
+
+The `.out` files of these two hold the SINTRAN III text. The real compiler's object (NRF) is the same
+on both lanes for both programs (`lane2-probes.sh`: "NRF=same"), so the difference is in the monitor
+calls: the emulator's ndmonlib answers the file-size question and `CloseFile` of a number that is not
+open differently from SINTRAN III. Not verified: which handler of ndmonlib it is. To do: make ndmonlib
+answer as SINTRAN III does. Not measured: why SINTRAN III gives 1040 (the bytes up to the end of the
+last record) and not the page; what the monitor manual says for CLOSE of a number that is not open.
+
 ## K5-1 - PLANC-100 F: after a scanner error, a next line that starts with IF or FOR is not built
 
 The word of the next line joins the failed statement (docs/measurements/planc100-f-start-2026-10-18.md, "The rule built from the probes"). Built 2026-10-18: a number, a name or a minus sign (EXPRESSION DOES NOT STORE A VALUE), a bracket in the line (ILLEGAL SYNTAX ")" at the first ")", FSZ03, FSY04, FSX01-FSX03, FSX08), a routine name alone (read as a call: EXPECTS "(", FSX04), a blank line, `;` and ENDROUTINE or ENDIF at once (nothing / MISPLACED STATEMENT "ENDIF", FSX07). Open, probes with the real results kept: a line that starts with IF (FSZ04 `IF a = 1 THEN 1 =: a ENDIF`: MISPLACED STATEMENT "ENDIF" and no warning; FSX05 `IF a = 1 THEN 1 =: a` then ENDIF on the next line: the warning, then ILLEGAL SYNTAX "ENDIF"; FSY06 `IF a = 1 THEN` alone: MISPLACED STATEMENT "THEN" and ILLEGAL SYNTAX "ENDIF" later) and with FOR (FSX06: no message for the FOR line, then EXPECTS "ENDDO" ILLEGAL SYNTAX "ENDFOR" and ILLEGAL SYNTAX "ENDFOR" at the ENDFOR). Ours gives only the first message for these four. Re-checked 2026-10-19: still open; FSX05, FSX06, FSY06, FSZ04 and FSW01 to FSW12 all differ from the real messages (FSW06 real 3 messages, ours 0; FSW12 real 2, ours 5). Twelve more probes FSW01-FSW12 are kept with their real results (docs/measurements/planc100-f-start-2026-10-18.md, last section); the rows give no one rule, so the IF and FOR cases stay unbuilt. The code that decides it in the real compiler is read only in part (the warning at ram:5be2, not its line number or the statement end).

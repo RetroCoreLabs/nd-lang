@@ -4,3 +4,5 @@
 # entry. A program on this list that starts to match fails the test until its line is taken
 # out; one that differs and is not on this list fails the test.
 ch12/T1212 the real compiler stops with an ND 500 TRAP after its messages (docs/real-compiler-faults.md section 4); no message of ours stands for that
+ch20/T2007 BUGS.md A1: the real compiler answers a word that is no ND-500 instruction with OPERATION   NOT RECOGNIZED; ours cannot tell it from an instruction that was not measured, refuses all of them by name, and gives no message
+ch20/T2016 BUGS.md A1: an ND-100 mnemonic (LDA) on PLANC-500 G is OPERATION   NOT RECOGNIZED on the real compiler; ours gives no message here and refuses the line by name when it builds

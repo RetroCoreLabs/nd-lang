@@ -1,0 +1,49 @@
+MODULE filerandom
+INTEGER ARRAY : stack(0:300)
+INTEGER : f, n, k
+INTEGER4 : zero := 0, one := 1, fsize
+BOOLEAN : failed
+BYTES : rec(0:15)
+PROGRAM : main
+  INISTACK stack
+  ON ROUTINEERROR DO
+    TRUE =: failed
+  ENDON
+  FALSE =: failed
+  OPEN(f,'WX','T19RAND','DATA')         % WX: random read and write
+  IF failed THEN
+    FALSE =: failed
+    MONITOR_CALL('CreateFile', 'T19RAND:DATA', zero, one)    % one page
+    OPEN(f,'WX','T19RAND','DATA')
+  ENDIF
+  'record number 2 ' =: rec
+  OUTPUT(f,2,rec) =: n                  % record 2 first
+  OUTPUT(1,'A','wrote') ; OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+  'record number 0 ' =: rec
+  OUTPUT(f,0,rec) =: n
+  OUTPUT(1,'A','wrote') ; OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+  FILESIZE(f) =: fsize
+  OUTPUT(1,'A','size ') ; OUTPUT(1,'I6',fsize) ; OUTPUT(1,'A','$')
+  CLOSE(f)
+  OPEN(f,'RX','T19RAND','DATA')
+  FOR k IN 0:2 DO
+    '................' =: rec
+    INPUT(f,k,rec) =: n
+    OUTPUT(1,'A','record') ; OUTPUT(1,'I2',k) ; OUTPUT(1,'I4',n) ; OUTPUT(1,'A',' bytes$')
+    IF k >< 1 THEN                      % record 1 was never written: show no text
+      OUTPUT(1,'A','  [') ; OUTPUT(1,'A',rec) ; OUTPUT(1,'A',']$')
+    ENDIF
+  ENDFOR
+  CLOSE(f)
+  OPEN(f,'RX','T19RAND','DATA')
+  64 BLOCKSIZE(f)                       % a record is now 64 bytes
+  OUTPUT(1,'A','with block size 64:$')
+  FOR k IN 0:1 DO
+    '................' =: rec
+    INPUT(f,k*16,rec) =: n              % record k*16 starts at byte k*1024
+    OUTPUT(1,'A','record') ; OUTPUT(1,'I3',k*16) ; OUTPUT(1,'A',' [')
+    OUTPUT(1,'A',rec) ; OUTPUT(1,'A',']$')
+  ENDFOR
+  CLOSE(f)
+ENDROUTINE
+ENDMODULE

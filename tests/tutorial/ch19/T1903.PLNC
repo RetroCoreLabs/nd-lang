@@ -1,0 +1,43 @@
+MODULE fileend
+INTEGER ARRAY : stack(0:300)
+INTEGER : f, n, count
+INTEGER4 : zero := 0, fsize
+BOOLEAN : failed, done
+BYTES : line(1:40)
+PROGRAM : main
+  INISTACK stack
+  ON ROUTINEERROR DO
+    TRUE =: failed
+  ENDON
+  FALSE =: failed
+  OPEN(f,'W','T19TEXT','DATA')
+  IF failed THEN
+    FALSE =: failed
+    MONITOR_CALL('CreateFile','T19TEXT:DATA',zero,zero)
+    OPEN(f,'W','T19TEXT','DATA')
+  ENDIF
+  OUTPUT(f,'A','first line$')
+  OUTPUT(f,'A','a, b, c$')
+  OUTPUT(f,'A','$')
+  OUTPUT(f,'A','last$')
+  CLOSE(f)
+  OPEN(f,'R','T19TEXT','DATA')
+  FILESIZE(f) =: fsize
+  OUTPUT(1,'A','the file holds') ; OUTPUT(1,'I4',fsize) ; OUTPUT(1,'A',' bytes$')
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','end of the file, code') ; OUTPUT(1,'I4',ERRCODE) ; OUTPUT(1,'A','$')
+    TRUE =: done
+  ENDON
+  FALSE =: done
+  0 =: count
+  DO WHILE NOT done
+    '                                        ' =: line
+    INPUT(f,'A40',line) =: n
+    IF NOT done THEN
+      count + 1 =: count
+      OUTPUT(1,'I2',count) ; OUTPUT(1,'I3',n) ; OUTPUT(1,'A',' [') ; OUTPUT(1,'A',line) ; OUTPUT(1,'A',']$')
+    ENDIF
+  ENDDO
+  CLOSE(f)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,19 @@
+after W:
+  3 [one                                     ]
+  3 [two                                     ]
+  (error code   3)
+  3 [                                        ]
+size     10
+after WA:
+  3 [one                                     ]
+  3 [two                                     ]
+  5 [three                                   ]
+  (error code   3)
+  3 [                                        ]
+size     17
+after W again:
+  3 [new                                     ]
+  (error code   3)
+  3 [                                        ]
+size      5
+
