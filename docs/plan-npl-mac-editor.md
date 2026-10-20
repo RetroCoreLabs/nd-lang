@@ -191,7 +191,7 @@ real object shows it: argument-instruction forward references, `,B`/`,X` address
 
 Facts this rests on (read 2026-10-15):
 
-- Naming standard `NAMING.md` ("Editor / tool plugin: host first, lowercase": `vscode-nd100-dev`, `ghidra-nd100`, `rz-nd100`). The org
+- Naming standard `NAMING.md` ("Editor / tool plugin: host first, lowercase": `vscode-nd-dev`, `ghidra-nd100`, `rz-nd100`). The org
   has `vscode-nd-dev` (PUBLIC; it was `vscode-nd100-dev` when read), `vscode-nd100-assembly` (PUBLIC, the older name; the extension's `package.json` still says publisher
   `hackercorplabs` and the repository URL `HackerCorpLabs/vscode-nd100-assembly`), and `vs-extension-nd110-uc` (PUBLIC, the microcode
   editor, a name outside the standard).
