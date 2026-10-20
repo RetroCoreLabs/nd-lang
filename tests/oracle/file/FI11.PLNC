@@ -1,0 +1,12 @@
+MODULE fi11
+% OPEN with an INTEGER2 as the file number: the copy back is W HCONV R.24B:S,h (BUGS.md B10).
+INTEGER ARRAY : stack(0:300)
+INTEGER2 : h
+ROUTINE VOID,VOID : o2
+  OPEN(h,'R','T19DATA','DATA')
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  o2
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,12 @@
+MODULE fi01
+% OPEN with four constants in a routine of its own (BUGS.md B10).
+INTEGER ARRAY : stack(0:300)
+INTEGER : f
+ROUTINE VOID,VOID : op
+  OPEN(f,'R','T19DATA','DATA')
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  op
+ENDROUTINE
+ENDMODULE

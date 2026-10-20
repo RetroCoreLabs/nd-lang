@@ -6037,7 +6037,9 @@ static int call_is_plain(const ir_expr *e)
                 * record in the frame, behind a pointer or in an element of an array of
                 * records whose index needs no call (probes PKV04 to PKV06) */
                (a->e->kind == IRX_BITFIELD && plain_expr(a->e))) &&
-              (a->e->size == a->size || (arg_mixed(a) && is_place(a->e)))))
+              (a->e->size == a->size || (arg_mixed(a) && is_place(a->e)) ||
+               /* the INTEGER2 file number of OPEN (probe FI11) */
+               (a->e->size == 2 && a->size == 4 && a->e->kind == IRX_VAR && !a->e->shape))))
         {
             return 0;
         }
@@ -6824,6 +6826,26 @@ static void call_finish(emitter *em, const ir_expr *e, value *res, call_state *c
                 out(em, "        %s %s %s.%" PRIu64 ",%s\n", a->size == 8 ? "d" : "f",
                     a->size == 8 ? "fconr" : "dconv", cs->in_frame ? "b" : "r",
                     (uint64_t)a->offset, operand(a->e, dst, sizeof dst));
+                write_note(em, a->e);
+                continue;
+            }
+            if (a->e->size == 2 && a->size == 4 && a->e->kind == IRX_VAR && !a->e->shape &&
+                !cs->in_frame)
+            {
+                /*
+                 * A WRITE PARAMETER OF FOUR BYTES GOES BACK INTO A DATA-ELEMENT OF TWO
+                 *
+                 * Rule: R := B.10B; W HCONV R.24B:S,h - the slot is narrowed straight
+                 *   into the data-element, no register.
+                 * Evidence: PLANC-500 G, tests/oracle/file FI11, "OPEN(h,...)" with an
+                 *   INTEGER2 h (listing 54B).
+                 * Limit: a data-element of the module; the lowering lets only the file
+                 *   standard routines through (lower_call_arg).
+                 */
+                char dst[96];
+                load_frees(em);
+                out(em, "        w hconv r.%" PRIu64 ",%s\n", (uint64_t)a->offset,
+                    operand(a->e, dst, sizeof dst));
                 write_note(em, a->e);
                 continue;
             }

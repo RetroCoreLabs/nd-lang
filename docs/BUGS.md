@@ -461,22 +461,20 @@ component on the line of RECORD is the fault; the components are then read on as
 (named RC01 to RC03 until 2026-10-14, which `be/RC01` to `RC03` already were: one `oracle-out/RC01`
 held both).
 
-## B10 - The file standard routines are not built, on the ND-500 and on the host; and nd500x's file calls differ from SINTRAN III in two places (found 2026-10-20, tutorial chapter 19)
+## B10 - The file standard routines are not built on the host; and nd500x's file calls differ from SINTRAN III in two places (found 2026-10-20, tutorial chapter 19)
 
-**Part 1: not built.** `planc` refuses by name (message `not compiled yet: this standard routine`
-or `this form of OUTPUT` / `this form of INPUT`, `src/fe/lower.c`) these uses, which the real
-PLANC-500 G compiles without a message (programs `ch19/T1901` to `T1905` and `T1907`):
-
-- `OPEN(f, access, name, type)`, `CLOSE(f)`, `FILESIZE(f) =: n`, `n BLOCKSIZE(f)`;
-- the random forms `OUTPUT(f, record, array)` and `INPUT(f, record, array)`.
-
-The formatted `OUTPUT(f, 'A', ...)` and `INPUT(f, 'A40', ...)` with a file number in a variable are
-not refused by themselves (they are in lines that are refused for another reason, so whether they
-build and run was not tried). `T1906` (files through `MONITOR_CALL`) builds and passes both gates.
-The refusal is the same on the host back end (`--emit c`). All of them are on `tests/tutorial/OPEN`
-and `tests/tutorial/HOST-OPEN`. To do: build the routines the way the real compiler does (the
-calls of `PLANC-LIB`), measured on the real object first (the lists of `T1901` to `T1905` are in
-`oracle-out` when the programs are run; no listing was kept).
+**Part 1: ND-500 built 2026-10-20, host not built.** `OPEN`, `CLOSE`, `FILESIZE`, `BLOCKSIZE` and the
+random `OUTPUT(f, record, array)` and `INPUT(f, record, array)` are calls of the PLANC-LIB routines
+`#OPFI`, `#CLFI`, `#FILO`, `#BLACK`, `#UTFI`, `#INFI`, laid out like any call. Eleven probes
+`tests/oracle/file/FI01` to `FI11` are byte for byte the real object and the real domain
+(`docs/measurements/file-routines-2026-10-20.md`); `ch19/T1901` to `T1904` print what the real program
+prints on nd500x. Still refused by name, not measured: a file number of OPEN that is neither a
+four-byte data-element nor an INTEGER2 data-element of the module (an INTEGER2 array element, a BYTE);
+the ND-100 (`not compiled yet: this standard routine`); the host back end (`not compiled yet: the file
+standard routines on the host back end (BUGS.md B10)`; the six programs of `tests/tutorial/HOST-OPEN`).
+To do for the host: map the six routines to `ndmonlib` file calls, measured against the ND-500 program.
+The formatted `OUTPUT(f,'A',...)` and `INPUT(f,'A40',...)` with a file number in a variable are in T1901
+to T1904 and match on the ND-500; nothing was measured about them on the host.
 
 **Part 2: two places where nd500x and SINTRAN III differ.** The real PLANC-500 G, the real
 linker and the real `PLANC-LIB` were run on nd500x with its own monitor calls (lane 1,
@@ -493,7 +491,9 @@ The `.out` files of these two hold the SINTRAN III text. The real compiler's obj
 on both lanes for both programs (`lane2-probes.sh`: "NRF=same"), so the difference is in the monitor
 calls: the emulator's ndmonlib answers the file-size question and `CloseFile` of a number that is not
 open differently from SINTRAN III. Not verified: which handler of ndmonlib it is. To do: make ndmonlib
-answer as SINTRAN III does. Not measured: why SINTRAN III gives 1040 (the bytes up to the end of the
+answer as SINTRAN III does (nd500x is not this repository's; not changed here; written in
+`docs/real-compiler-faults.md` section 6). Since 2026-10-20 our object for both programs is the real one and
+the gate `tutorial_nd500` holds them open and names the line that differs. Not measured: why SINTRAN III gives 1040 (the bytes up to the end of the
 last record) and not the page; what the monitor manual says for CLOSE of a number that is not open.
 
 ## K5-1 - PLANC-100 F: after a scanner error, a next line that starts with IF or FOR is not built

@@ -1,0 +1,26 @@
+MODULE fi09
+% random OUTPUT and INPUT as statements, with a record number in a variable and an INTEGER4 count (BUGS.md B10).
+INTEGER ARRAY : stack(0:300)
+INTEGER : f, k
+INTEGER4 : n4
+BYTES : rec(0:15)
+ROUTINE VOID,VOID : w1
+  OUTPUT(f,k,rec)
+ENDROUTINE
+ROUTINE VOID,VOID : r1
+  INPUT(f,k,rec)
+ENDROUTINE
+ROUTINE VOID,VOID : w2
+  OUTPUT(f,k,rec) =: n4
+ENDROUTINE
+ROUTINE VOID,VOID : r2
+  INPUT(f,k * 16,rec) =: k
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  w1
+  r1
+  w2
+  r2
+ENDROUTINE
+ENDMODULE

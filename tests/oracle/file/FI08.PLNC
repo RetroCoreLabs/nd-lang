@@ -1,0 +1,18 @@
+MODULE fi08
+% OPEN with BYTES variables and an array element as the file number (BUGS.md B10).
+INTEGER ARRAY : stack(0:300)
+INTEGER : f
+INTEGER ARRAY : fa(0:3)
+BYTES : acc(0:1), nm(0:9), ty(0:7)
+ROUTINE VOID,VOID : o1
+  OPEN(f,acc,nm,ty)
+ENDROUTINE
+ROUTINE VOID,VOID : o3
+  OPEN(fa(2),'R','T19DATA','DATA')
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  o1
+  o3
+ENDROUTINE
+ENDMODULE

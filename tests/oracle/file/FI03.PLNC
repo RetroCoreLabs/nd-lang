@@ -1,0 +1,13 @@
+MODULE fi03
+% FILESIZE of a file number in a variable, stored into an INTEGER4 (BUGS.md B10).
+INTEGER ARRAY : stack(0:300)
+INTEGER : f
+INTEGER4 : fsize
+ROUTINE VOID,VOID : r
+  FILESIZE(f) =: fsize
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  r
+ENDROUTINE
+ENDMODULE
