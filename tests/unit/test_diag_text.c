@@ -1030,6 +1030,39 @@ static void t_include_names(void)
     /* nowhere: NULL */
     memset(&ff, 0, sizeof ff);
     CHECK(planc_include_find("nosuch", dirs, 2, fake_read, &ff, NULL, 0) == NULL);
+
+    /* THE MEASURED RULES (tests/oracle-include/RESULTS.txt, both compilers; the same files under
+     * the same users): a name with a user is looked for in that user's directory and nowhere
+     * else - not under SYSTEM (IA2), not under the user who compiles (IA3), not under another
+     * user (IA4) */
+    memset(&ff, 0, sizeof ff);
+    ff.have[0] = "lib/SYSTEM/IA2.SYMB";
+    CHECK(planc_include_find("(ANNA)IA2", dirs, 2, fake_read, &ff, NULL, 0) == NULL);
+    memset(&ff, 0, sizeof ff);
+    ff.have[0] = "lib/KARI/IA4.SYMB";
+    CHECK(planc_include_find("(ANNA)IA4", dirs, 2, fake_read, &ff, NULL, 0) == NULL);
+    /* the user's file wins over the one under SYSTEM (IA5) */
+    memset(&ff, 0, sizeof ff);
+    ff.have[0] = "lib/SYSTEM/IA5.SYMB";
+    ff.have[1] = "lib/ANNA/IA5.SYMB";
+    src = planc_include_find("(ANNA)IA5", dirs, 2, fake_read, &ff, found, sizeof found);
+    CHECK(src != NULL && strcmp(found, "lib/ANNA/IA5.SYMB") == 0);
+    planc_source_free(src);
+    /* a name without a user: the own directory before SYSTEM (IB4), and a file under another
+     * user is not seen (IB3) */
+    memset(&ff, 0, sizeof ff);
+    ff.have[0] = "lib/SYSTEM/IB4.SYMB";
+    ff.have[1] = "lib/IB4.SYMB";
+    src = planc_include_find("IB4", dirs, 2, fake_read, &ff, found, sizeof found);
+    CHECK(src != NULL && strcmp(found, "lib/IB4.SYMB") == 0);
+    planc_source_free(src);
+    memset(&ff, 0, sizeof ff);
+    ff.have[0] = "lib/ANNA/IB3.SYMB";
+    CHECK(planc_include_find("IB3", dirs, 2, fake_read, &ff, NULL, 0) == NULL);
+    /* no type written: the type is SYMB and no other (IC4: a file IC4:DEFS is not taken) */
+    memset(&ff, 0, sizeof ff);
+    ff.have[0] = "own/IC4.DEFS";
+    CHECK(planc_include_find("IC4", dirs, 2, fake_read, &ff, NULL, 0) == NULL);
 }
 
 /* BUGS.md A2: what the real compiler packs by BITS is laid out as measured (layout_record

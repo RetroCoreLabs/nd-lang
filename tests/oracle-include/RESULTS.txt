@@ -1,0 +1,46 @@
+Where the real compilers look for an $INCLUDE file - measured 2026-10-20 with gen.sh.
+Both lanes gave the same answer for every probe that can be asked on both.
+
+ND-100: PLANC-100 F under real SINTRAN III in nd100x (user NPC compiles; ANNA and KARI are
+        users of the default pack, NPC is a friend of ANNA and KARI so access is not the question).
+ND-500: PLANC-500 G in nd500x (the file layer is the emulator's, not real SINTRAN; user GUEST
+        compiles; there is no user NPC, so IB5 and IB6 were asked on the ND-100 only).
+
+probe  include line            files placed (user value)                  result (value printed)
+IA1    $INCLUDE (ANNA)IA1      ANNA 11                                    found (11)
+IA2    $INCLUDE (ANNA)IA2      SYSTEM 12                                  NOT found
+IA3    $INCLUDE (ANNA)IA3      NPC 13                                     NOT found
+IA4    $INCLUDE (ANNA)IA4      KARI 14                                    NOT found
+IA5    $INCLUDE (ANNA)IA5      ANNA 15, SYSTEM 25                         found (15)
+IA6    $INCLUDE (ANNA)IA6      ANNA 16, NPC 26                            found (16)
+IB1    $INCLUDE IB1            NPC 21                                     found (21)
+IB2    $INCLUDE IB2            SYSTEM 22                                  found (22)
+IB3    $INCLUDE IB3            ANNA 23                                    NOT found
+IB4    $INCLUDE IB4            NPC 24, SYSTEM 34                          found (24)
+IB5    $INCLUDE (NPC)IB5       NPC 25, SYSTEM 35                          found (25)   [ND-100 only]
+IB6    $INCLUDE (NPC)IB6       SYSTEM 26                                  NOT found    [ND-100 only]
+IC1    $INCLUDE (ANNA)IC1      nothing                                    NOT found
+IC2    $INCLUDE IC2            nothing                                    NOT found
+IC3    $INCLUDE (NOUSER)IC3    nothing, no such user                      NOT found
+IC4    $INCLUDE IC4            NPC IC4:DEFS 31 (no SYMB)                  NOT found (the default type is SYMB)
+IC5    $INCLUDE IC5:DEFS       NPC IC5:DEFS 32                            found (32)
+IC6    $INCLUDE ic6            NPC IC6:SYMB 33                            found (33), lower case is fine
+IC7    $INCLUDE IC7:SYMB       NPC IC7:SYMB 34                            found (34)
+
+What the ND-100 compiler wrote when it did not find (probe compile.log; no summary line, the
+compile ends with the two lines "*EXIT" and "ILLEGAL MODULE TERMINATION"):
+  not found, user exists or not given   NO SUCH FILE NAME
+  (NOUSER)...                            NO SUCH USER NAME IN MAIN DIRECTORY
+  a file of another user, no friend      NOT READ ACCESS   (seen before the friend was added)
+The ND-500 compile writes nothing between "*EXIT" and "ILLEGAL MODULE TERMINATION" (as PRE05).
+
+Side facts seen on the way:
+  - An included file that has no $EOF ends the whole source (BUGS.md A8); every include file
+    here ends with $EOF.
+  - ND-100 only: in the first version of these probes the sources had the names of the
+    includes (IB3, IC2, IC4 compiled as IB3:PLNC and so on). An include with NO type and no
+    NAME:SYMB anywhere then read NAME:PLNC of the compiling user, which is the source itself
+    (a loop of "MISPLACED STATEMENT MODULE" ending in TOO MANY NESTED INCLUDES, MACRO/INLINE
+    EXPANSIONS). So the real compiler takes another type when SYMB is missing. Which types, and
+    whether it is "the type of the source" or a fixed list, was NOT measured (BUGS.md A22). The
+    probes now give the source another name (S<id>) and none of them reaches that case.

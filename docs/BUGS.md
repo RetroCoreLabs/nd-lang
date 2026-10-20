@@ -363,8 +363,10 @@ text (DT01 prints `JANUARY 2, 2026/14`). The lexer makes `$DATE` a string token 
 The byte tests compile every probe with `SOURCE_DATE_EPOCH=1767355200` (2026-01-02, the day DT01's real object
 was made on: `PROBE_DATE` in `tests/bytes/*.c`); the tutorial MANIFEST gives `ch15/T1509` `date=1791806400`
 (2026-10-12, the day of its real output) and the program passes `tutorial_nd500`. DT01 is in the byte test, not
-in `e2e_nd500` (that list has no date for a program). Still refused: the ND-100 (not measured) - now by name,
-"not compiled yet", no longer `ILLEGAL SYNTAX`. No unit case: the unit program cannot set the date.
+in `e2e_nd500` (that list has no date for a program). Built for the ND-100 on 2026-10-20: PLANC-100 F gives the same text
+(`JUNE 8, 1988`, the date of the SINTRAN clock of the oracle machine; probes `tests/oracle100/DT01` to `DT03`,
+in the `e2e_nd100` list with the real objects). A bare `$DATE` statement is `MISPLACED STATEMENT ""` and the
+warning that follows stands one line later (`real-compiler-faults.md` 3.13). No unit case: the unit program cannot set the date.
 
 The entry as it was opened:
 
@@ -1051,6 +1053,34 @@ measured for every operator (`docs/be-nd100/const-patterns.md`); `/`, MOD, `**` 
 give other values there than on the ND-500 and are worked out per machine
 (`src/fe/fold100.inc`).
 
+### A22 - `$INCLUDE`: what is measured and what is left (2026-10-20)
+
+The look-up is measured on both compilers (`tests/oracle-include/RESULTS.txt`, section 3 of
+`docs/measurements/include-lookup-2026-10-20.md`) and `planc_include_find` agrees with it. Left:
+
+1. **An include name with no type, and no `NAME:SYMB`.** PLANC-100 F then read `NAME:PLNC` of the
+   compiling user (the first version of the probes, where the include had the name of the source).
+   Which types it tries, and in which order, is not measured; ours takes SYMB only and says the file is
+   not there. Probes to write: a file `NAME:PLNC`, `NAME:DEFS` and `NAME:DATA` alone, with the source
+   named otherwise. Not verified on PLANC-500 G (its source has type SYMB in the nd500x harness).
+2. **A file that is not there.** The real compile ends at once: the ND-100 compiler writes the SINTRAN
+   text (`NO SUCH FILE NAME`, `NO SUCH USER NAME IN MAIN DIRECTORY`, `NOT READ ACCESS`), `*EXIT` and
+   `ILLEGAL MODULE TERMINATION`, with no summary line. Ours gives the error `cannot read the $INCLUDE
+   file` and reads on, so that the linter and the language server show the rest of the file. That is a
+   written difference of the tools, not of the compile; the compile (`planc SOURCE -o OUT`) should
+   stop as the real one does and print the SINTRAN text. Not built.
+3. **A plain directory.** For a name WITH a user ours also tries `DIR/FILE` after `DIR/USER/FILE`; the
+   real compiler looks in that user's directory only. This is for a folder of include files that is not
+   a SINTRAN root (`tests/corpus/include`, a project folder). The look-up the compiler does is the strict
+   one first; the plain directory is only reached when no user directory has the file.
+
+### A23 - A string as an operand of `+`: ours gives a warning, the real compilers an error
+
+`n + 'ABC'` (and `n + $DATE`) is `ILLEGAL DATA TYPE "+"` on both compilers (probes
+`tests/oracle/pre/DT07`, `DT08`, `tests/oracle100-fe/DT10`, `DT11`; not in a MANIFEST). Ours takes the
+statement as `EXPRESSION DOES NOT STORE A VALUE`. The same for the other operators with a string; not
+probed. For `$DATE` the error stands one line later, as the warning of the bare `$DATE` does
+(`real-compiler-faults.md` 3.13).
 ## Compiler (ND-500 back end)
 
 

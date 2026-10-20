@@ -968,8 +968,8 @@ static int command(parser *p)
      *
      * $DATE is made a STRING token by the lexer (lexer.c, date_text: "JANUARY 2, 2026",
      * the day from SOURCE_DATE_EPOCH when that is set, so the bytes can be made again;
-     * BUGS.md B6, probe tests/oracle/pre/DT01). It reaches this place only on the
-     * ND-100, where it was not measured; the expression parser refuses it by name. */
+     * BUGS.md B6, probe tests/oracle/pre/DT01). It reaches this place only when no
+     * date could be read; the expression parser refuses it by name. */
     case PLANC_CMD_TARGET_MACHINE:
     case PLANC_CMD_DATE:
         return 0;

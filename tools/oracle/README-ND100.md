@@ -61,6 +61,10 @@ Defaults: nd100x at `~/repos/nd100x/build/bin/nd100x`, `ndtool` on the PATH, pac
   `DIR/SYSTEM/NAME.TYPE`; the type is SYMB when none is written) and put on the copy
   with CR LF and even parity. What was done is in `includes.txt` of the output
   directory. A name found nowhere is only noted there: the compiler gives its message.
+- **`ORACLE_PUT`** - files put on the pack copy exactly where they are named, before any `$INCLUDE`
+  is looked for: `USER/NAME:TYPE=HOSTFILE`, separated by blanks. Each user named gets one more object
+  block and the compiling user as a friend (SYSTEM of the default pack holds 253 of the 256 files a block
+  allows; another user's file can be read only by a friend). Made for `tests/oracle-include/gen.sh`.
 - **`ORACLE_LIBS`** - libraries loaded in library mode in front of the runtime, separated
   by blanks, in the order the program's build file loads them. They must be on the
   pack. The chat server: `ORACLE_LIBS="XMP-100-1-B02 MON-CALL-1B-A00"`.
