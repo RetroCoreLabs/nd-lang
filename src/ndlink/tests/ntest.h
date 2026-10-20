@@ -104,6 +104,7 @@ void nw_end(nrf_writer *w);
 extern const ntest_case nrf_cases[];
 extern const ntest_case link_cases[];
 extern const ntest_case aout_cases[];
+extern const ntest_case emit_cases[];
 extern const ntest_case dom_cases[];
 extern const ntest_case linkinfo_cases[];
 extern const ntest_case oracle_cases[];

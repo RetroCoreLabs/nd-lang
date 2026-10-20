@@ -102,7 +102,9 @@ flowchart LR
     LD --> DOM["PROG.DOM<br/>domain file"]:::file
     DOM --> EMU["nd500x<br/>emulator"]:::run
     DOM -.-> REAL["real SINTRAN on an ND-5000<br/>not verified"]:::todo
-    NRFX["a.out to NRF converter<br/>(--emit-nrf), not built"]:::todo -.-> OBJ
+    OBJ --> NRFX["NRF module<br/>ndlink --emit-nrf"]:::ours
+    NRFX --> RLD["real ND Linker B01<br/>under nd500x"]:::nd
+    RLD --> DOM
 
     classDef file fill:#dbeafe,stroke:#2563eb,color:#0f172a
     classDef ours fill:#dcfce7,stroke:#16a34a,color:#0f172a
@@ -133,9 +135,12 @@ flowchart LR
   `ndlink` writes the SINTRAN III values by default (0 and 1, per the header of
   `src/ndlink/main.c`); the real linker has 2 and 3 under the nd500x emulator, which
   `--table-segment 2 --file-segment 3` gives (`BUGS.md` N14).
-- The converter from the a.out object to NRF (`--emit-nrf`), so that the real linker could
-  link our objects, is not built (`src/ndlink/main.c` has no such option). `ndlink` is the
-  only linker of this path.
+- The converter from the a.out object to NRF (`ndlink --emit-nrf -o X.NRF X.o`,
+  `src/ndlink/emitnrf.c`) lets the REAL ND Linker B01 link our objects: it makes the real
+  domain from the NRF of all 203 probes tried (`tools/oracle/link-nrf.sh`,
+  `tools/oracle/realnrf-check.sh`, `docs/measurements/emit-nrf-2026-10-20.md`). The NRF is
+  not the real compiler's file byte for byte (`BUGS.md` N21). `ndlink` stays the linker of
+  this path.
 - `nd500-as`, `nd500x` and the real libraries are not in this repository. Without them the
   tests that need them say NOT RUN.
 

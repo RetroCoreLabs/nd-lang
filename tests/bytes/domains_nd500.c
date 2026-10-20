@@ -62,6 +62,10 @@
  *   NDLINK_VTM_LIB - is reported NOT RUN by name when the variable is not set, and the
  *   test then ends with 77 unless something failed.
  *
+ * DOMAINS_VIA_NRF (the second ctest, domains_nd500_via_nrf): the same comparison with one
+ * more step - each object of ours is written as an NRF module (ndlink --emit-nrf,
+ * src/ndlink/emitnrf.c) and the loader reads THAT. The same open list holds.
+ *
  * Exit status: 0 nothing failed and everything ran, 1 something failed, 77 not run.
  */
 #ifndef _WIN32
@@ -76,6 +80,7 @@
 #include <string.h>
 
 #include "dom.h"
+#include "emitnrf.h"
 #include "link.h"
 #include "linkinfo.h"
 #include "nrf.h"
@@ -272,6 +277,14 @@ static const char *libraries_of(const char *name)
 /* ------------------------------------------------------------------------------------ */
 
 static const char *assembler;
+static int via_nrf; /* DOMAINS_VIA_NRF is set: see load_source_object */
+
+/* The two runs (with and without DOMAINS_VIA_NRF) may run at once under ctest -j: each has its
+ * own work folder. */
+static const char *work_suffix(void)
+{
+    return via_nrf ? "-nrf" : "";
+}
 static int passed;
 static int failed;
 static int open_count;
@@ -492,7 +505,8 @@ static int load_source_object(const char *name, ndl_linker *l, const char *sourc
         free(bytes);
         return 0;
     }
-    snprintf(work, sizeof work, "%s/%s.%s", DOMAINS_WORK_DIR, name, base_name(source));
+    snprintf(work, sizeof work, "%s%s/%s.%s", DOMAINS_WORK_DIR, work_suffix(), name,
+             base_name(source));
     snprintf(obj, sizeof obj, "%s.o", work);
     remove(obj);
     if (planc_compile(source, work) != 0)
@@ -518,6 +532,32 @@ static int load_source_object(const char *name, ndl_linker *l, const char *sourc
     {
         printf("FAILED  %s: nd500-as failed on %s.s\n", name, work);
         return -1;
+    }
+    if (via_nrf)
+    {
+        /* DOMAINS_VIA_NRF: the object goes through the converter (src/ndlink/emitnrf.c) and
+         * the loader reads the NRF module it made, as the real linker would. The domain
+         * must be the real file all the same. */
+        uint8_t *nrf = NULL;
+        size_t nrf_len = 0;
+        char why[256];
+        if (ndl_emit_nrf(bytes, obj_len, source, NRF_LANG_PLANC, &nrf, &nrf_len, why,
+                         sizeof why) != 0)
+        {
+            printf("FAILED  %s: the converter: %s\n", name, why);
+            free(bytes);
+            return -1;
+        }
+        if (ndl_load(l, source, nrf, nrf_len, NDL_LOAD) != 0)
+        {
+            printf("FAILED  %s: the converted object: %s\n", name, ndl_error(l));
+            free(nrf);
+            free(bytes);
+            return -1;
+        }
+        free(nrf);
+        free(bytes);
+        return 0;
     }
     if (ndl_load_aout(l, source, bytes, obj_len, NRF_LANG_PLANC) != 0)
     {
@@ -1805,7 +1845,7 @@ static void judge_refused_lines(void)
             failed++;
             continue;
         }
-        snprintf(work, sizeof work, "%s/%s.refused", DOMAINS_WORK_DIR, name);
+        snprintf(work, sizeof work, "%s%s/%s.refused", DOMAINS_WORK_DIR, work_suffix(), name);
         if (planc_compile(source, work) == 0)
         {
             printf("FAILED  %s: planc compiles %s now - take its refused line out of "
@@ -1866,6 +1906,7 @@ int main(void)
     char *match;
 
     setvbuf(stdout, NULL, _IOLBF, 0);
+    via_nrf = getenv("DOMAINS_VIA_NRF") != NULL;
     assembler = getenv("ND500_AS");
     if (assembler == NULL || assembler[0] == 0)
     {

@@ -172,6 +172,7 @@ int main(int argc, char **argv)
         failed += run_table("nrf", nrf_cases, &run);
         failed += run_table("link", link_cases, &run);
         failed += run_table("aout", aout_cases, &run);
+        failed += run_table("emit", emit_cases, &run);
         failed += run_table("dom", dom_cases, &run);
         failed += run_table("link information", linkinfo_cases, &run);
         failed += run_table("lists", lists_cases, &run);
