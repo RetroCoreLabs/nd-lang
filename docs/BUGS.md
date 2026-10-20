@@ -3806,15 +3806,24 @@ a routine with its own INISTACK or with arrays, a routine pointer or STANDARD ro
   T,A,D (`NEG ; FAD a`) and `a / b` with b in T,A,D (plain `LDF a ; FDV b`, RH06); a REAL local at an odd
   word of the frame and a REAL in a routine inside a routine were not probed.
 
-**Two doubts, not settled (`real-compiler-faults.md` 1.40):** (1) `OUTPUT` of a REAL prints `0.000`
-for 1.0, 2.0, 7.0 and 22/7 and stars for 7/22 under nd100x, and a garbage exponent in the E format
-that changes from run to run; 22.0, 29.0, 154.0 and 3142.857 are right. The compiled program and the
-real one print the same, so the test cannot tell; the values are wrong for the user. The cause is
-NOT found: 5UTRE (PLANC-1BANK-F00) or one floating point instruction of nd100x (not 5RCVD: a
-literal's four words are made by the compiler, are right, and print wrong all the same; the wrong
-values are those with binary exponent 1, 2, 3 and -3, measurement note 3). To close
-it: trace one OUTPUT of 1.0 (the four words 5RCVD leaves, then 5UTRE) against the manual
-(ND-06.014.2A 3.2.2.1.1). (2) the literal routine of PLANC-100 F gives the exact value cut to 32 bits
+**Doubt 1 found 2026-10-20: a fault of nd100x, open there, nothing of ours
+(`docs/measurements/real-nd100-d45-output-2026-10-20.md`, `real-compiler-faults.md` 1.40).**
+`OUTPUT` of a REAL prints `0.000` for 1.0, 2.0, 7.0 and 22/7 and stars for 7/22 under nd100x, and a
+garbage exponent in the E format. The library is right. The trace of 5UTRE for 1.0 (about 7000
+instructions) was checked instruction by instruction against a model of ND-06.014.2A: one
+disagreement. `SAD ZIN` with the count field 040 octal (word 156640, run by `EXR ST`) is a shift of 32
+places right (manual 3.2.2.2: "31 left shifts and 32 right shifts"); nd100x masks the count with
+`& 0x1F` (`shift_reg`, `shift_double_reg` in `src/cpu/cpu_instr.c`) and does no shift. With A = 115040,
+D = 115204, M = 0 the manual gives A = D = 0, M = 1; nd100x leaves A and D. A private copy of nd100x
+with `& 0x3F` prints 1.000, 1.500, 2.000, 7.000, 0.100, 3.143, 0.318 and `1.50000E+00` right in RM06,
+RF05, RF08, RF0C, RF0D, RH01, RH04, RK01, RN04. The owner of nd100x is told the instruction, the
+operands, the expected and the actual result (note section 5); nd100x was not edited. NOT verified on
+a real ND-100 or ND-110: the nd100x commit that added the mask names a microcode oracle for it.
+**To do when nd100x is fixed:** make the `.out` of RF05, RF08, RF0C, RF0D, RH01, RH04, RK01, RM06
+and RN04 again with `tools/oracle/run-probes100.sh` (they hold the wrong text now) and let the probes
+that print only deterministic lines print all their lines. Tools:
+`tools/oracle/nd100-diff/trace-5utre.sh`, `tools/oracle/nd100-diff/trace-model-check.py`.
+**Doubt 2, not settled:** the literal routine of PLANC-100 F gives the exact value cut to 32 bits
 for 169 literals; how it does that on a machine whose own floating point has 32 bits is not known.
 
 
