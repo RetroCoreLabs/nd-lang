@@ -1,0 +1,11 @@
+MODULE dt05
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+  INISTACK stack
+  $DATE
+
+  % c
+  7 =: n
+ENDROUTINE
+ENDMODULE

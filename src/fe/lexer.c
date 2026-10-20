@@ -1276,7 +1276,11 @@ static int dollar_starts_command(const lexer *lx)
  *   variable reproducible builds use, so two compiles on two days can give the same
  *   bytes), else today's date on this machine, as the real compiler takes the date of
  *   the machine it runs on.
- * Limit: PLANC-100 F was not measured; on the ND-100 $DATE is refused (parse.c).
+ * PLANC-100 F gives the same form (probes tests/oracle100-fe/DT01 to DT03: "JUNE 8, 1988", the
+ *   date of the SINTRAN clock of the nd100x oracle machine, whose pack holds 1988-06-08; the
+ *   text is 6 words in the object, the same 12 bytes). The day cannot be set in the oracle
+ *   machine (SINTRAN has no SET-DATE file), so a day below 10 is the only one measured on
+ *   the ND-100; the other days are not verified there.
  */
 static int date_text(char *buf, size_t cap)
 {
@@ -1343,11 +1347,11 @@ static void lex_directive(lexer *lx, const cchar *first)
         }
         name[n] = 0;
         cmd = find_command(name, n, lx->res->opt.target_machine);
-        if (cmd >= 0 && commands[cmd].id == PLANC_CMD_DATE && lx->res->opt.target_machine != 100 &&
-            date_text(date, sizeof date))
+        if (cmd >= 0 && commands[cmd].id == PLANC_CMD_DATE && date_text(date, sizeof date))
         {
             /* $DATE is a TEXT: the token becomes a string (date_text has the form) */
             t.kind = PLANC_TOK_STRING;
+            t.sub = PLANC_CMD_DATE; /* the parser knows the text came from $DATE (parse.c) */
             t.text = fe_strndup(lx->res, date, strlen(date));
             t.text_len = (uint32_t)strlen(date);
             finish_token(lx, &t);

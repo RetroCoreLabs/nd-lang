@@ -1,0 +1,8 @@
+MODULE mDT01
+INTEGER ARRAY : stack(0:300)
+BYTES : built(0:40) := $DATE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A',built)
+ENDROUTINE
+ENDMODULE

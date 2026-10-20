@@ -682,6 +682,25 @@ static void diag_at(parser *p, const planc_token *t, planc_severity sev, planc_d
     p->res->diags[p->res->ndiags - 1].routine = p->res->routine;
 }
 
+/* EXPRESSION DOES NOT STORE A VALUE for a statement that starts at `at`. When the statement
+ * is a bare $DATE the message stands one line LATER: reading the $ command takes the end of
+ * its line, so the compiler's line counter is already on the next line when the statement
+ * ends (probes tests/oracle/pre/DT02, DT03, DT05, DT06 and tests/oracle100-fe DT05, DT08,
+ * DT09: the warning is on the line behind the $DATE, with a blank line or a comment between
+ * as well). A string in quotes stays on its own line (pre/DT04, oracle100-fe DT06). */
+static void diag_no_store(parser *p, const planc_token *at)
+{
+    planc_token moved;
+    if (at->kind == PLANC_TOK_STRING && at->sub == PLANC_CMD_DATE)
+    {
+        moved = *at;
+        moved.line++;
+        moved.global_line++;
+        at = &moved;
+    }
+    diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_NO_STORE, planc_message_text(PLANC_D_NO_STORE));
+}
+
 /* One error per statement: after the first, the rest of the statement is skipped, so
  * further complaints about it would only be noise from our own recovery.
  *
@@ -754,7 +773,10 @@ static void error_named(parser *p, const planc_token *t, planc_diag_id id)
     char head[160];
     char buf[300];
     planc_message_head(id, head, sizeof head);
-    snprintf(buf, sizeof buf, "%s \"%.100s\"", head, tok_name(t));
+    /* A string (or $DATE) that starts a refused statement is named "" like a number, on
+     * both compilers (probes tests/oracle/pre/DT02, DT04; tests/oracle100-fe DT04, DT06). */
+    snprintf(buf, sizeof buf, "%s \"%.100s\"", head,
+             id == PLANC_D_MISPLACED && t->kind == PLANC_TOK_STRING ? "" : tok_name(t));
     error_text(p, t, id, buf);
 }
 
@@ -3217,9 +3239,8 @@ static fe_node *parse_operand(parser *p)
         if (t->sub == PLANC_CMD_DATE)
         {
             /* $DATE is a string token from the lexer (lexer.c, date_text); it is still a
-             * command only for the ND-100, where it was not measured, or when no date
-             * could be read (BUGS.md B6) */
-            fe_refuse(p->res, t, "$DATE on the ND-100 (not measured), or with no date");
+             * command only when no date could be read (BUGS.md B6) */
+            fe_refuse(p->res, t, "$DATE with no date");
             n = node(p, N_ERROR);
             next(p);
             return n;
@@ -5892,8 +5913,7 @@ static fe_node *parse_expression_statement(parser *p)
                      (e->kind == N_UNARY && e->op != PLANC_OP_MINUS);
         if (!stores)
         {
-            diag_at(p, &p->t[n->tok], PLANC_SEV_WARNING, PLANC_D_NO_STORE,
-                    planc_message_text(PLANC_D_NO_STORE));
+            diag_no_store(p, &p->t[n->tok]);
         }
     }
     return n;
@@ -6875,12 +6895,13 @@ static int misplaced_value(parser *p)
     int commas = 0;
 
     if (first->kind != PLANC_TOK_IDENT && first->kind != PLANC_TOK_INT &&
-        !(first->kind == PLANC_TOK_PUNCT && first->sub == '('))
+        first->kind != PLANC_TOK_STRING && !(first->kind == PLANC_TOK_PUNCT && first->sub == '('))
     {
         return 0;
     }
     /* "(1:3)" left over from "INTEGER : n(1:3)" is read as a value too (probe DCL66) */
-    if (first->kind == PLANC_TOK_PUNCT || first->kind == PLANC_TOK_INT)
+    if (first->kind == PLANC_TOK_PUNCT || first->kind == PLANC_TOK_INT ||
+        first->kind == PLANC_TOK_STRING)
     {
         p->ranges++;
         p->failed = 0;
@@ -6944,7 +6965,7 @@ static int misplaced_value(parser *p)
     {
         return 0;
     }
-    diag_at(p, first, PLANC_SEV_WARNING, PLANC_D_NO_STORE, planc_message_text(PLANC_D_NO_STORE));
+    diag_no_store(p, first);
     return is_punct(p, ')') || tk(p)->kind == PLANC_TOK_IDENT || tk(p)->kind == PLANC_TOK_INT ||
            next_statement_word(p);
 }

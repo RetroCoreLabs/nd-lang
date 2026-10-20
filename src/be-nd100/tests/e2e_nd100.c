@@ -78,6 +78,9 @@
 
 static const char *const must[] = {
     "HELLO",
+    /* $DATE (BUGS.md B6): the real objects hold "JUNE 8, 1988", the date of the SINTRAN
+     * clock of the oracle machine; main sets SOURCE_DATE_EPOCH to that day for the compile */
+    "DT01", "DT02", "DT03",
     /* routines with parameters, an in-value, a WRITE parameter, an out-value, and a call
      * inside the number of OUTPUT, written so that nothing depends on what the real
      * compiler remembers from the statement before */
@@ -1449,6 +1452,9 @@ static void report_open_object_only(const char *as, int *failed, int *still_open
 
 int main(void)
 {
+    /* 1988-06-08 12:00 UTC, the day the real objects of DT01 to DT03 were made on: the
+     * pack of the oracle machine holds that date (tests/oracle100/DT01) */
+    setenv("SOURCE_DATE_EPOCH", "581774400", 1);
     const char *as = getenv("ND100_AS");
     size_t i;
     size_t total = 0;
