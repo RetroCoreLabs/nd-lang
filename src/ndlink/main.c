@@ -3,6 +3,7 @@
  *
  *     ndlink [-v] [--language NAME] [--table-segment N] [--file-segment N]
  *            -o PROGRAM.DOM OBJECT ... [-l LIBRARY.NRF] ...
+ *     ndlink [--language NAME] --emit-nrf -o OBJECT.NRF OBJECT.o
  *
  * The files are loaded in the order they are written, the way one would type them to the
  * ND Linker:
@@ -60,6 +61,7 @@
 
 #include "aout.h"
 #include "dom.h"
+#include "emitnrf.h"
 #include "link.h"
 #include "linkinfo.h"
 #include "nrf.h"
@@ -254,6 +256,7 @@ struct options
     const char *out_path;
     int verbose;
     int nfiles;
+    int emit_nrf;     /* --emit-nrf: write the NRF module of one nd500-as object */
     unsigned language; /* for nd500-as objects, see the top */
     unsigned table_segment;
     unsigned file_segment;
@@ -274,6 +277,10 @@ static int parse_options(int argc, char **argv, struct options *opt)
                 return 1;
             }
             opt->out_path = argv[i];
+        }
+        else if (strcmp(argv[i], "--emit-nrf") == 0)
+        {
+            opt->emit_nrf = 1;
         }
         else if (strcmp(argv[i], "-v") == 0)
         {
@@ -371,7 +378,7 @@ static int load_files(ndl_linker *l, int argc, char **argv, unsigned language)
             i++;
             continue;
         }
-        if (strcmp(argv[i], "-v") == 0)
+        if (strcmp(argv[i], "-v") == 0 || strcmp(argv[i], "--emit-nrf") == 0)
         {
             continue;
         }
@@ -442,6 +449,69 @@ static int write_domain(const char *out_path, const ndl_domain *d)
     return 0;
 }
 
+/*
+ * --emit-nrf: the NRF module of ONE nd500-as object, written to the -o file, so that the
+ * real ND Linker can LOAD it (emitnrf.h). Returns the exit code.
+ */
+static int emit_nrf_file(int argc, char **argv, const struct options *opt)
+{
+    const char *in = NULL;
+    uint8_t *buf;
+    uint8_t *out = NULL;
+    size_t len = 0;
+    size_t outlen = 0;
+    char err[256];
+    FILE *f;
+    int i;
+
+    for (i = 1; i < argc; i++)
+    {
+        if (strcmp(argv[i], "-o") == 0 || strcmp(argv[i], "--language") == 0 ||
+            strcmp(argv[i], "--table-segment") == 0 || strcmp(argv[i], "--file-segment") == 0)
+        {
+            i++;
+        }
+        else if (strcmp(argv[i], "-v") != 0 && strcmp(argv[i], "--emit-nrf") != 0)
+        {
+            if (in != NULL || strcmp(argv[i], "-l") == 0)
+            {
+                fputs("ndlink: --emit-nrf takes exactly one nd500-as object\n", stderr);
+                return 1;
+            }
+            in = argv[i];
+        }
+    }
+    buf = read_file(in, &len);
+    if (buf == NULL)
+    {
+        fprintf(stderr, "ndlink: cannot read %s\n", in);
+        return 1;
+    }
+    if (!aout_is_object(buf, len))
+    {
+        fprintf(stderr, "ndlink: %s is not an nd500-as object\n", in);
+        free(buf);
+        return 1;
+    }
+    if (ndl_emit_nrf(buf, len, in, opt->language, &out, &outlen, err, sizeof err) != 0)
+    {
+        fprintf(stderr, "ndlink: %s\n", err);
+        free(buf);
+        return 1;
+    }
+    free(buf);
+    f = fopen(opt->out_path, "wb");
+    if (f == NULL || fwrite(out, 1, outlen, f) != outlen || fclose(f) != 0)
+    {
+        fprintf(stderr, "ndlink: write to %s failed\n", opt->out_path);
+        free(out);
+        return 1;
+    }
+    free(out);
+    printf("ndlink: %s written, %" PRIu64 " bytes\n", opt->out_path, (uint64_t)outlen);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     struct options opt;
@@ -451,12 +521,18 @@ int main(int argc, char **argv)
     opt.out_path = NULL;
     opt.verbose = 0;
     opt.nfiles = 0;
+    opt.emit_nrf = 0;
     opt.language = NRF_LANG_PLANC;
     opt.table_segment = LIT_DEFAULT_TABLE_SEGMENT;
     opt.file_segment = NDL_DEFAULT_FILE_SEGMENT;
     if (parse_options(argc, argv, &opt) != 0)
     {
         return 1;
+    }
+
+    if (opt.emit_nrf)
+    {
+        return emit_nrf_file(argc, argv, &opt);
     }
 
     l = ndl_create(stdout, opt.verbose ? stdout : NULL);

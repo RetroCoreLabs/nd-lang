@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# link-nrf.sh - link NRF files with the REAL ND Linker B01 under nd500x and keep the domain.
+#
+#   tools/oracle/link-nrf.sh OUT.DOM FILE.NRF [FILE.NRF ...]      (WSL side, stdin from /dev/null)
+#
+# The files are LOADed in the order written, then the domain is CLOSEd; CLOSE runs the
+# language job LINKER-AUTO-PLNC:JOB, which SPECIAL-LOADs the real PLANC-LIB (the same three
+# steps as planc500-oracle.sh stage 3). Use it for the NRF files that `ndlink --emit-nrf`
+# wrote from OUR objects, to see the domain the real linker makes of them
+# (docs/measurements/emit-nrf-2026-10-20.md).
+#
+# Environment: ND500X (default ~/repos/nd500x/build/bin/nd500x), VENDOR_ROOT (default
+# ~/ND500USERS; only its SYSTEM folder is read), WORK (default ~/npc-linknrf-work),
+# ORACLE_TIMEOUT (seconds, default 120). A private user folder is made under WORK and removed
+# at the end, so nothing is left in the vendor root. The linker's console text is kept next to
+# the domain as OUT.DOM.log.
+set -u
+ND500X="${ND500X:-$HOME/repos/nd500x/build/bin/nd500x}"
+VENDOR_ROOT="${VENDOR_ROOT:-${SINTRAN_ROOT:-$HOME/ND500USERS}}"
+WORK="${WORK:-$HOME/npc-linknrf-work}"
+ORACLE_TIMEOUT="${ORACLE_TIMEOUT:-120}"
+[ $# -ge 2 ] || { echo "usage: link-nrf.sh OUT.DOM FILE.NRF [FILE.NRF ...]" >&2; exit 2; }
+[ -x "$ND500X" ] || { echo "no $ND500X (set ND500X)" >&2; exit 2; }
+[ -f "$VENDOR_ROOT/SYSTEM/LINKER-B01.DOM" ] || { echo "no LINKER-B01.DOM under $VENDOR_ROOT/SYSTEM" >&2; exit 2; }
+OUT="$1"; shift
+OUTABS="$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")"
+# the domain name inside the linker: the file name without type, upper case, at most 16
+NAME="$(basename "$OUT")"; NAME="${NAME%.*}"; NAME="$(echo "$NAME" | tr '[:lower:]' '[:upper:]')"
+R="$WORK/root-$NAME-$$"
+rm -rf "$R"; mkdir -p "$R/GUEST"
+ln -s "$VENDOR_ROOT/SYSTEM" "$R/SYSTEM"
+cmds="$(printf 'LINKER-B01\nOPEN-DOMAIN "%s"\n' "$NAME")"
+for f in "$@"; do
+  b="$(basename "$f")"; b="${b%.*}"; b="$(echo "$b" | tr '[:lower:]' '[:upper:]')"
+  cp "$f" "$R/GUEST/$b.NRF" || exit 2
+  cmds="$cmds
+LOAD $b"
+done
+cmds="$cmds
+CLOSE
+EXIT
+EXIT"
+printf '%s\n' "$cmds" | timeout "$ORACLE_TIMEOUT" "$ND500X" --monitor --user GUEST --sintran-root "$R" 2> "$OUTABS.log.err" \
+  | sed -e 's/\x1b\[[0-9;]*[A-Za-z]//g' -e 's/\r//g' > "$OUTABS.log"
+status=1
+if [ -s "$R/GUEST/$NAME.DOM" ]; then
+  cp "$R/GUEST/$NAME.DOM" "$OUTABS"; status=0
+else
+  echo "link-nrf: the real linker made no $NAME.DOM (see $OUTABS.log)" >&2
+fi
+rm -rf "$R"
+exit $status

@@ -31,7 +31,8 @@
  *         call ext,$0
  *         call lab1,$0
  */
-static const uint8_t rel_o[256] = {
+const uint8_t aout_test_rel_o[256] = {
+#define rel_o aout_test_rel_o
     /* header: magic 0411, text 18H, data 18H, bss 0, symbols 48H, entry 4,
      * text relocations 20H, data relocations 20H */
     0x00, 0x00, 0x01, 0x09, 0x00, 0x00, 0x00, 0x18, 0x00, 0x00, 0x00, 0x18, 0x00, 0x00, 0x00, 0x00,

@@ -6,6 +6,8 @@
 add_library(ndlinklib STATIC
   nrf.c
   aout.c
+  aorder.c
+  emitnrf.c
   link.c
   linkinfo.c
   dom.c
@@ -21,6 +23,7 @@ add_executable(ndlink_unit_tests
   tests/test_nrf.c
   tests/test_link.c
   tests/test_aout.c
+  tests/test_emit.c
   tests/test_dom.c
   tests/test_linkinfo.c
   tests/test_lists.c
@@ -115,3 +118,16 @@ target_compile_definitions(ndlink_chat PRIVATE
   CHAT_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}/chat")
 add_test(NAME ndlink_chat COMMAND ndlink_chat)
 set_tests_properties(ndlink_chat PROPERTIES SKIP_RETURN_CODE 77)
+
+# The real ND Linker B01 (under nd500x) links the NRF module that `ndlink --emit-nrf` writes
+# from OUR object, for every probe of tests/ndlink/REALNRF, and the domain it makes is
+# compared byte for byte with the real one (tests/ndlink/whole). Needs bash, python3, nd500-as
+# and nd500x with the vendor SYSTEM folder (ND500X, VENDOR_ROOT); without them it prints NOT
+# RUN and exits 77, which ctest shows as "Skipped" - not as passed.
+find_program(NDLINK_BASH bash)
+if(NDLINK_BASH)
+  add_test(NAME realnrf_nd500
+    COMMAND ${NDLINK_BASH} ${CMAKE_SOURCE_DIR}/tools/oracle/realnrf-check.sh
+            $<TARGET_FILE:planc_driver> $<TARGET_FILE:ndlink>)
+  set_tests_properties(realnrf_nd500 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 3600)
+endif()

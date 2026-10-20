@@ -45,7 +45,7 @@ add_executable(domains_nd500 domains_nd500.c)
 target_link_libraries(domains_nd500 PRIVATE ndlinklib)
 target_include_directories(domains_nd500 PRIVATE ${CMAKE_SOURCE_DIR}/src/ndlink/tests)
 add_dependencies(domains_nd500 planc_driver)
-file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/work-domains")
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/work-domains" "${CMAKE_CURRENT_BINARY_DIR}/work-domains-nrf")
 target_compile_definitions(domains_nd500 PRIVATE
   DOMAINS_PLANCC="$<TARGET_FILE:planc_driver>"
   DOMAINS_TESTS_DIR="${CMAKE_SOURCE_DIR}/tests"
@@ -54,3 +54,10 @@ target_compile_definitions(domains_nd500 PRIVATE
   DOMAINS_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}/work-domains")
 add_test(NAME domains_nd500 COMMAND domains_nd500)
 set_tests_properties(domains_nd500 PROPERTIES SKIP_RETURN_CODE 77)
+
+# domains_nd500_via_nrf - the same test, but every object of ours goes through the converter
+# to NRF (ndlink --emit-nrf, src/ndlink/emitnrf.c) and the loader reads the NRF module. The
+# domain must be the real file all the same, with the same open list.
+add_test(NAME domains_nd500_via_nrf COMMAND domains_nd500)
+set_tests_properties(domains_nd500_via_nrf PROPERTIES SKIP_RETURN_CODE 77
+  ENVIRONMENT "DOMAINS_VIA_NRF=1")
