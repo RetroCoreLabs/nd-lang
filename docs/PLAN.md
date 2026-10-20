@@ -15,7 +15,7 @@ and the host (C with `libplanc` on ndmonlib); the linker `ndlink`. The real comp
 are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End goal: the chat client and server
 (NDInsight, `SINTRAN/XMSG/SINTRAN-CHAT`) compiled by ours run on the host, the emulated ND-5000 and a real ND-5000.
 
-## Where it stands (measured 2026-10-20, Debug build, tree `162ef880`)
+## Where it stands (measured 2026-10-20, Debug build, tree `41c47a68`, 27 of 27 ctest groups)
 
 | Gate | Result |
 |---|---|
@@ -25,12 +25,12 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `domains_nd500_via_nrf` (the same, each object written as NRF by `ndlink --emit-nrf` and loaded as NRF) | 628 equal (measured 2026-10-20); 1 refused by name (PKA01) |
 | `realnrf_nd500` (the REAL ND Linker B01 links the NRF that `ndlink --emit-nrf` wrote from our object; the domain compared with `tests/ndlink/whole`) | 203 of 203 (measured 2026-10-20) |
 | `e2e_nd500` (runs on nd500x, prints what the real build prints) | 518 of 518 (measured 2026-10-20) |
-| `tutorial_nd500` | 144 of 188; 0 open (`tests/tutorial/OPEN` is empty), 44 have no output to compare |
+| `tutorial_nd500` | 159 of 212; 6 open by name (`tests/tutorial/OPEN`, chapter 19 files, BUGS.md B10), 47 have no output to compare (measured 2026-10-20) |
 | `e2e_host` (runs natively) | 275 of 275 (measured 2026-10-19 after the host REAL work; 15 REAL probes among them) |
-| `tutorial_host` (the tutorial, natively) | 136 of 188; 8 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15, H21, B3 and others) (measured 2026-10-19 after the host REAL work) |
+| `tutorial_host` (the tutorial, natively) | 145 of 212; 20 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15, H21, B3, B10 and others), 47 have no output to compare (measured 2026-10-20) |
 | `ndlink_oracle` | 204 + 1 + 574 links (measured 2026-10-20), the real domain every byte; 3 sintran links equal but for the LINKLOCK |
-| `e2e_nd100` | 535 of 535 probes match the real object and program file, 322 of 322 designed (measured 2026-10-20 after the ND-100 REAL second slice, 518 before; and 2026-10-19 after the ND-100 REAL first slice, 501 before; and 2026-10-19 after record arrays behind addresses, 489 before; and after E12, E13 and the D20 rest, 384 before; 2026-10-19 after arrays and BYTES inside a record, 375 before; 2026-10-18 after arrays of records, 365 before; and after the NOT, SHIFT, ABS, `**`, AND/OR/XOR, WRITE-element, BYTES-store and 32-bit FOR work; 293 before), 322 of 322 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 34 minutes more than the rest (2022 s measured) (it was 14 before that work added 72 probes that are loaded and run, and about 250 that are compared as objects only) |
-| Message texts word for word (G) | 1322 match, 1 open (LEX77); tutorial: 43 match, 1 open (T1212); PLANC-100 F: 501 match |
+| `e2e_nd100` | 538 of 538 probes (measured 2026-10-20 after the C14/C15 work, 535 before) match the real object and program file, 322 of 322 designed (measured 2026-10-20 after the ND-100 REAL second slice, 518 before; and 2026-10-19 after the ND-100 REAL first slice, 501 before; and 2026-10-19 after record arrays behind addresses, 489 before; and after E12, E13 and the D20 rest, 384 before; 2026-10-19 after arrays and BYTES inside a record, 375 before; 2026-10-18 after arrays of records, 365 before; and after the NOT, SHIFT, ABS, `**`, AND/OR/XOR, WRITE-element, BYTES-store and 32-bit FOR work; 293 before), 322 of 322 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 34 minutes more than the rest (2022 s measured) (it was 14 before that work added 72 probes that are loaded and run, and about 250 that are compared as objects only) |
+| Message texts word for word (G) | 1327 match, 1 open (LEX77); tutorial: 44 match, 3 open; PLANC-100 F: 506 match (measured 2026-10-20) |
 
 ## Phases and todos
 
