@@ -756,6 +756,20 @@ Measured 2026-10-19 with hand-made NRF files (`docs/ndlink/measurements.md` sect
 
 ---
 
+## 6. The file routines: nd500x against SINTRAN III (G7, 2026-10-20)
+
+The compiler is not at fault here: PLANC-500 G writes the same object for both programs on both lanes
+(`lane2-probes.sh`: "NRF=same"). The difference is in the monitor calls under the library routines
+`#FILO` and `#CLFI` (`BUGS.md` B10 part 2). Not verified: which handler of ndmonlib answers.
+
+### 6.1 FILESIZE after random writes
+- `ch19/T1905`: a file of one page made by `CreateFile`, two random writes of a 16-byte record (record 2, then record 0), then `FILESIZE(f)`. **SINTRAN III:** 1040. **nd500x:** 2048. Ours (the real object, run on nd500x): 2048. Not measured: why SINTRAN III gives 1040.
+
+### 6.2 CLOSE of a file number that was never opened
+- `ch19/T1907`: `CLOSE(77)`. **SINTRAN III:** no error, the program goes on. **nd500x:** the `ON ROUTINEERROR` handler runs with code 90. Ours: as nd500x. Not measured: what the monitor manual says.
+
+---
+
 ## Looked at and left out
 
 These come up in the same entries but the entries do not call them faults:

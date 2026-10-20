@@ -1,0 +1,13 @@
+MODULE fi05
+% random OUTPUT of an array to a record number, the count stored (BUGS.md B10).
+INTEGER ARRAY : stack(0:300)
+INTEGER : f, n
+BYTES : rec(0:15)
+ROUTINE VOID,VOID : r
+  OUTPUT(f,2,rec) =: n
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  r
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,21 @@
+MODULE fi10
+% FILESIZE and BLOCKSIZE with a variable in-value, FILESIZE inside an expression (BUGS.md B10).
+INTEGER ARRAY : stack(0:300)
+INTEGER : f, bs
+INTEGER4 : fsize
+ROUTINE VOID,VOID : r1
+  bs BLOCKSIZE(f)
+ENDROUTINE
+ROUTINE VOID,VOID : r2
+  FILESIZE(f) + 1 =: fsize
+ENDROUTINE
+ROUTINE VOID,VOID : r3
+  FILESIZE(f)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  r1
+  r2
+  r3
+ENDROUTINE
+ENDMODULE

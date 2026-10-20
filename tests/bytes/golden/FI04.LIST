@@ -1,0 +1,56 @@
+     1          MODULE fi04
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          % BLOCKSIZE with a constant in-value (BUGS.md B10).
+     3          INTEGER ARRAY : stack(0:300)
+                   3    0B: (REP,4 2264B)
+                   3    0B: . (LDI,1) DATA 0B  
+     4          INTEGER : f
+                   4    2264B: (REP,1 4B)
+                   4    2264B: . (LDI,1) DATA 0B  
+     5          ROUTINE VOID,VOID : r
+     6            64 BLOCKSIZE(f)
+     7          ENDROUTINE
+                   7    2270B: (PMO,0)
+                   7    0B: (LDI,1) ENTS 
+                   7    1B: (LDI,1) 
+                   7    2B: (LDI,4) +0B
+                   6    6B: (LDI,2) R := B.10B:S
+                   6    10B: (LDI,2) W MOVE 
+                   6    12B: (ADA,4) #DCLC+37777777774B,
+                   6    16B: (LDI,1) R.24B:S
+                   6    17B: (LDI,3) W1 := 100B
+                   6    22B: (LDI,1) CALL 
+                   6    23B: (REF,0) #BLACK,
+                   6    27B: (LDI,1) 0B
+                   6    30B: (LDI,1) IF K  RET
+                   7    31B: (LDI,1) RET
+                   7    32B: (DMO,0)
+                   7    2270B: (PMO,0)
+                   7    32B: (FMO,4 #PCLC-30B)
+                   7    2B: (ADI,4) DATA (#DCLC)+24B
+                   7    6B: (DMO,0)
+     8          PROGRAM : main
+     9            INISTACK stack
+    10            r
+    11          ENDROUTINE
+                  11    2270B: (PMO,0)
+                  11    32B: (MSA,0)
+                  11    32B: (LDI,1) INIT 
+                  11    33B: (ADA,4) #DCLC+37'777775510B,
+                  11    37B: (LDI,1) 
+                  11    40B: (LDI,4) +0B,
+                  11    44B: (LDI,3) 2264B
+                  10    47B: (LDI,1) CALL 
+                  10    50B: (APA,4) #PCLC+37'777777730B,
+                  10    54B: (LDI,1) 0B
+                  10    55B: (LDI,1) IF K  RET
+                  11    56B: (LDI,6) CALL 37'0B,0B
+                  11    64B: (DMO,0)
+                  11    2270B: (PMO,0)
+                  11    64B: (FMO,4 #PCLC-24B)
+                  11    40B: (ADI,4) DATA (#DCLC)+24B
+                  11    44B: (DMO,0)
+    12          ENDMODULE
+                  12    2270B: (END,0)
+    13          

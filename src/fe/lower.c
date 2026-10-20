@@ -178,6 +178,7 @@ typedef struct
     const fe_node *for_set;  /* FOR over the members of a set: the set data-element whose
                                    member test stands in front of each call of the body
                                    (lower_for, lower_for_range; BUGS.md T9), or NULL */
+    int file_call;           /* a file standard routine is being lowered (lower_file_call) */
     const fe_node *io_first; /* the call of OUTPUT or INPUT that is the first thing the
                                    statement being lowered works out, or NULL: the only
                                    place its value is taken (lower_standard, BUGS.md T1) */
@@ -4395,11 +4396,15 @@ static int lower_call_arg(lowerer *lw, const fe_type *rt, const signature *sig, 
         /* ND-500: a REAL data-element for a REAL8 WRITE or READ WRITE parameter and the other
          * way round: the slot is converted before the call (READ WRITE) and when it is copied
          * back, D FCONR R.24B:S,r or F DCONV R.24B:S,d (probe RD87) */
+        /* ND-500: an INTEGER2 data-element of the module for the file number of OPEN: the slot
+         * of four bytes goes back with W HCONV (probe FI11) */
+        int file_narrow = lw->file_call && a->size == 4 && a->e && a->e->size == 2 &&
+                          a->e->kind == IRX_VAR && !a->e->shape && !a->e->real;
         int mixed_ok = lw->res->opt.data_layout != 100 && a->e && a->e->real &&
                        (a->e->kind == IRX_VAR || a->e->kind == IRX_LOCAL) && !a->e->shape &&
                        ((a->e->real == IR_REAL_F && a->size == 8) ||
                         (a->e->real == IR_REAL_D && a->size == 4));
-        if (a->e && (((a->e->size != a->size && !wide_ok && !mixed_ok)) ||
+        if (a->e && (((a->e->size != a->size && !wide_ok && !mixed_ok && !file_narrow)) ||
                      (a->e->kind != IRX_VAR && a->e->kind != IRX_LOCAL && a->e->kind != IRX_ELEM &&
                       a->e->kind != IRX_AT && a->e->kind != IRX_BITFIELD)))
         {
@@ -4501,6 +4506,150 @@ static ir_expr *lower_call(lowerer *lw, const fe_node *n)
         return NULL;
     }
     return lower_call_to(lw, n, n->sym->type, &ri->sig, ri->ir, 0);
+}
+
+/*
+ * THE FILE STANDARD ROUTINES ARE CALLS OF THE LIBRARY ROUTINES, LAID OUT LIKE ANY CALL
+ *
+ * Rule: OPEN, CLOSE, FILESIZE, BLOCKSIZE and the random forms of OUTPUT and INPUT are
+ *   calls of a routine of PLANC-LIB, each with the frame of a routine that is not
+ *   STANDARD: the parameters one after the other from B.24B (R.24B after R := B.10B), an
+ *   array as its 12-byte descriptor, the in-value in W1 and the out-value in W1 behind
+ *   the call, and the error exit (IF K RET) after it.
+ *     OPEN(f,access,name,type)   #OPFI   f WRITE (stored from R.24B:S after the call),
+ *                                        three BYTES arrays (R.30B, R.44B, R.60B)
+ *     CLOSE(f)                   #CLFI   f by value
+ *     FILESIZE(f)                #FILO   f by value; the size in W1
+ *     n BLOCKSIZE(f)             #BLACK  f by value, n in W1
+ *     OUTPUT(f,rec,array)        #UTFI   f and the record number by value, the array
+ *                                        (R.34B); the count in W1
+ *     INPUT(f,rec,array)         #INFI   the same
+ * Why: that is what PLANC-500 G writes; a file number is not changed by anything but OPEN.
+ * Evidence: PLANC-500 G, tests/oracle/file FI01 (OPEN, constants), FI02 (CLOSE), FI03
+ *   (FILESIZE), FI04 (BLOCKSIZE), FI05 and FI06 (OUTPUT and INPUT with a record number),
+ *   FI07 (CLOSE of a constant, an INTEGER2 and an array element), FI08 (OPEN with BYTES
+ *   variables, INTEGER2 and an array element as the file number), FI09, FI10.
+ * Limit: the file number of OPEN must be a data-element of four bytes (an INTEGER2 gets an
+ *   H WCONV copy-back in the real object; the general WRITE rule refuses it by name). The
+ *   ND-100 was not measured. The host back end refuses a unit that uses them (planc.c).
+ *   SINTRAN III and nd500x differ for FILESIZE after random writes and for CLOSE of a
+ *   number that was never opened (BUGS.md B10, docs/real-compiler-faults.md).
+ */
+typedef struct
+{
+    const char *key;    /* the predeclared word, cut to ten characters */
+    const char *lib;    /* the library routine, as the ALIAS names it */
+    const char *params; /* W: INTEGER WRITE, I: INTEGER, B: BYTES array */
+    int in;             /* the routine takes an in-value */
+    int out;            /* the routine has an out-value */
+} file_routine;
+
+static const file_routine file_routines[] = {{"OPEN", "#OPFI", "WBBB", 0, 0},
+                                             {"CLOSE", "#CLFI", "I", 0, 0},
+                                             {"FILESIZE", "#FILO", "I", 0, 1},
+                                             {"BLOCKSIZE", "#BLACK", "I", 1, 0},
+                                             {"OUTPUT", "#UTFI", "IIB", 0, 1},
+                                             {"INPUT", "#INFI", "IIB", 0, 1}};
+
+/* The OUTPUT or INPUT with a record number: no format text, a number, an array. */
+static int is_random_io(const fe_node *n)
+{
+    return n->nkids == 3 && n->kids[0] && n->kids[1] && n->kids[1]->kind != N_STRING &&
+           !is_array_node(n->kids[1]) && n->kids[2] && is_array_node(n->kids[2]);
+}
+
+/* 1 when the standard call n is OPEN, CLOSE, FILESIZE, BLOCKSIZE or OUTPUT / INPUT with a record
+ * number. */
+static int is_file_call(const fe_node *n)
+{
+    const char *key = n->sym->key;
+    return strcmp(key, "OPEN") == 0 || strcmp(key, "CLOSE") == 0 || strcmp(key, "FILESIZE") == 0 ||
+           strcmp(key, "BLOCKSIZE") == 0 ||
+           ((strcmp(key, "OUTPUT") == 0 || strcmp(key, "INPUT") == 0) && is_random_io(n));
+}
+
+/* The call of a file standard routine, or NULL after a refusal. `n` is an N_CALL of one of the
+ * predeclared words above. */
+static ir_expr *lower_file_call(lowerer *lw, const fe_node *n)
+{
+    const file_routine *fr = NULL;
+    fe_type *tv;
+    fe_type *ti;
+    fe_type *tw;
+    fe_type *tb;
+    fe_type *ta;
+    fe_type *rt;
+    signature sig;
+    ir_routine *callee = NULL;
+    ir_expr *call;
+    size_t i;
+    size_t len;
+
+    for (i = 0; i < sizeof file_routines / sizeof file_routines[0]; i++)
+    {
+        if (strcmp(file_routines[i].key, n->sym->key) == 0)
+        {
+            fr = &file_routines[i];
+        }
+    }
+    if (!fr || lw->res->opt.data_layout == 100)
+    {
+        refuse(lw, n, "this standard routine");
+        return NULL;
+    }
+    tv = fe_alloc(lw->res, sizeof *tv);
+    ti = fe_alloc(lw->res, sizeof *ti);
+    tw = fe_alloc(lw->res, sizeof *tw);
+    tb = fe_alloc(lw->res, sizeof *tb);
+    ta = fe_alloc(lw->res, sizeof *ta);
+    rt = fe_alloc(lw->res, sizeof *rt);
+    memset(tv, 0, sizeof *tv);
+    memset(ti, 0, sizeof *ti);
+    memset(tb, 0, sizeof *tb);
+    memset(ta, 0, sizeof *ta);
+    memset(rt, 0, sizeof *rt);
+    tv->kind = TY_VOID;
+    ti->kind = TY_INTEGER;
+    *tw = *ti;
+    tw->access = ACC_WRITE;
+    tb->kind = TY_BYTE;
+    ta->kind = TY_ARRAY;
+    ta->base = tb;
+    len = strlen(fr->params);
+    rt->kind = TY_ROUTINE;
+    rt->in = fr->in ? ti : tv;
+    rt->out = fr->out ? ti : tv;
+    rt->nparams = (int)len;
+    rt->params = fe_alloc(lw->res, len * sizeof *rt->params);
+    for (i = 0; i < len; i++)
+    {
+        rt->params[i] = fr->params[i] == 'W' ? tw : fr->params[i] == 'B' ? ta : ti;
+    }
+    lay_out_signature(lw, rt, frame_head(lw), &sig);
+    for (i = 0; i < lw->unit->nroutines; i++)
+    {
+        if (lw->unit->routines[i].external && lw->unit->routines[i].alias &&
+            strcmp(lw->unit->routines[i].alias, fr->lib) == 0)
+        {
+            callee = &lw->unit->routines[i];
+        }
+    }
+    if (!callee)
+    {
+        callee = &lw->unit->routines[lw->unit->nroutines++];
+        memset(callee, 0, sizeof *callee);
+        callee->name = fr->lib + 1;
+        callee->alias = fr->lib;
+        callee->external = 1;
+        callee->in_slot = -1;
+        callee->in_size = sig.in_size;
+        callee->out_size = sig.out_size;
+        lw->unit->uses_file_lib = 1;
+    }
+    lw->file_call = 1;
+    call = lower_call_to(lw, n, rt, &sig, callee, 0);
+    lw->file_call = 0;
+    return call;
 }
 
 /* A call through a routine pointer: IND(rp)(parameters) (R-074; CP 3.5 line 36, probe
@@ -5697,6 +5846,10 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
     if (strcmp(key, "IN") == 0 && n->nkids == 2)
     {
         return lower_in(lw, n);
+    }
+    if (is_file_call(n))
+    {
+        return lower_file_call(lw, n);
     }
     if (strcmp(key, "OUTPUT") == 0 || strcmp(key, "INPUT") == 0)
     {
@@ -9058,6 +9211,15 @@ static int std_call_statement(lowerer *lw, const fe_node *e)
     {
         return 0;
     }
+    if (is_file_call(e))
+    {
+        ir_expr *x = lower_file_call(lw, e);
+        if (x)
+        {
+            emit(lw, IRS_EVAL, e)->e = x;
+        }
+        return 1;
+    }
     if (strcmp(e->sym->key, "OUTPUT") == 0)
     {
         (void)lower_output(lw, e, 1);
@@ -11175,7 +11337,8 @@ static ir_unit *lower_module(planc_result *res, const fe_node *module, int *fail
         }
     }
     nroutines = count_routines(module, 0);
-    lw->unit->routines = fe_alloc(res, (nroutines + 1) * sizeof *lw->unit->routines);
+    /* room for the six library routines of the file standard routines (lower_file_call) */
+    lw->unit->routines = fe_alloc(res, (nroutines + 7) * sizeof *lw->unit->routines);
     lw->rinfos = fe_alloc(res, (nroutines + 1) * sizeof *lw->rinfos);
     for (i = 0; i < module->nkids; i++)
     {

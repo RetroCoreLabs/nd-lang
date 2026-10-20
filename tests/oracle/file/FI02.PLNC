@@ -1,0 +1,12 @@
+MODULE fi02
+% CLOSE of a file number in a variable (BUGS.md B10).
+INTEGER ARRAY : stack(0:300)
+INTEGER : f
+ROUTINE VOID,VOID : cl
+  CLOSE(f)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  cl
+ENDROUTINE
+ENDMODULE
