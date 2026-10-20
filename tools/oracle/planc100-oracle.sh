@@ -47,6 +47,8 @@
 #                    mapping of our compiler's -I). What was done: includes.txt.
 #   ORACLE_LIBS      libraries loaded in library mode in front of the runtime, separated
 #                    by blanks, in the order given (they must be on the pack)
+#   ORACLE_PUT       files put on the pack copy where they are named, before the $INCLUDE files
+#                    are looked for: USER/NAME:TYPE=HOSTFILE, separated by blanks
 #   ORACLE_NO_RUN    1 = build the program and do not start it
 #   ND100_KEEP       1 = keep the run directory (image copy, raw session log) for reading
 #
@@ -286,7 +288,30 @@ done
 #    LIMIT: a $INCLUDE that stands inside a $IF that is not taken is copied too.
 IFS=':' read -r -a INC_DIRS <<< "${ORACLE_INCLUDE:-}"
 PACK_LIST="$RUN/pack-files.txt"
+PUT_USERS=""
 "$NDTOOL" -t "$IMG" < /dev/null 2>/dev/null > "$PACK_LIST"
+# ORACLE_PUT: files put on the pack copy exactly where they are named, before any $INCLUDE is
+# looked for - to measure where the compiler looks (docs/measurements/include-lookup-2026-10-20.md).
+# Entries are separated by blanks: USER/NAME:TYPE=HOSTFILE (the user must be on the pack).
+# SYSTEM holds 253 files of the 256 one object block allows: every user named gets one more
+# block first (ndtool --giveobjblocks, the @GIVE-OBJECT-BLOCKS equivalent)
+for pe in ${ORACLE_PUT:-}; do
+    pdest="${pe%%=*}"
+    case " $PUT_USERS " in *" ${pdest%%/*} "*) ;; *) PUT_USERS="$PUT_USERS ${pdest%%/*}"
+        "$NDTOOL" --giveobjblocks "${pdest%%/*}" 1 "$IMG" < /dev/null > /dev/null 2>&1
+        # a file of another user can be read only by a friend of that user
+        case "${pdest%%/*}" in SYSTEM|"$ND100_USER") ;; *)
+            "$NDTOOL" --friendadd "${pdest%%/*}:$ND100_USER:RWACD" "$IMG" < /dev/null > /dev/null 2>&1 ;; esac ;; esac
+done
+for pe in ${ORACLE_PUT:-}; do
+    pdest="${pe%%=*}"; phost="${pe#*=}"; puser="${pdest%%/*}"; pname="${pdest#*/}"
+    [ -f "$phost" ] || die "ORACLE_PUT: no such file: $phost"
+    mkdir -p "$RUN/putx"
+    tr -d '\r' < "$phost" | sed 's/$/\r/' | tr -d '\200-\377' > "$RUN/putx/f"
+    "$NDTOOL" -p --put "$RUN/putx/f" "$puser/$pname" "$IMG" < /dev/null > "$RUN/put-x.log" 2>&1 \
+        || die "ORACLE_PUT: cannot put $pdest (see $RUN/put-x.log)"
+    echo "($puser)$pname;" >> "$PACK_LIST"
+done
 on_pack() { grep -a -q -F "($1)$2;" "$PACK_LIST"; }          # on_pack USER NAME:TYPE
 INC_SEEN=" "
 # put_includes HOSTFILE NOTES - every $INCLUDE of HOSTFILE, and of the files those name

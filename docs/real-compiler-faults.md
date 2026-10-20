@@ -588,6 +588,17 @@ The manual prints `month dd, 19yy`; PLANC-500 G gives `JANUARY 2, 2026`, `DECEMB
 not in the compiler's HELP list, but it works. Probe `pre/DT01` (the emulator's clock fixed), the tutorial
 program T1509. `BUGS.md` B6; `docs/tutorial/new-findings.md` B.12. **Ours:** the same text.
 
+PLANC-100 F gives the same form (probes `tests/oracle100/DT01` to `DT03`): `JUNE 8, 1988`. The date is the one
+of the SINTRAN clock of the machine the compile runs on - the nd100x oracle machine starts on the pack's date,
+1988-06-08, and SINTRAN of that pack has no command to set it, so only a day below 10 is measured on the ND-100.
+Both compilers: a `$DATE` that stands alone as a statement is `MISPLACED STATEMENT ""` (the name is empty, as for a
+number or a string in quotes) and the warning `EXPRESSION DOES NOT STORE A VALUE` that follows is reported on the
+line AFTER the `$DATE`, also when a blank line or a comment lies between (probes `tests/oracle/pre/DT02`, `DT03`,
+`DT05`, `DT06`; `tests/oracle100-fe/DT04`, `DT05`, `DT08`, `DT09`). Reading a `$` command takes the end of its
+line. A string in quotes in the same place stays on its own line (`pre/DT04`, `oracle100-fe/DT06`). `n + $DATE`
+is `ILLEGAL DATA TYPE "+"`, one line later too, and so is `n + 'ABC'` on its own line; ours does not give that
+error for a string operand (`BUGS.md` A23). **Ours:** the same for the bare statement.
+
 ### 3.14 An octal number in a `$*` line wraps at 16 bits without a message (ND-100)
 `$* SAA 1000000` is `SAA 0`, `SAA 17777777` is `SAA -1`, `SAA 20000177` is `SAA 127`, `SAA 177777777777` is `SAA -1`
 (`IY01` to `IY07`, `IN17`). Only the low 16 bits count, and they must then lie in -200B to 177B; 100005B, 65536B (an
