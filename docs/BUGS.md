@@ -473,6 +473,22 @@ four-byte data-element nor an INTEGER2 data-element of the module (an INTEGER2 a
 the ND-100 (`not compiled yet: this standard routine`); the host back end (`not compiled yet: the file
 standard routines on the host back end (BUGS.md B10)`; the six programs of `tests/tutorial/HOST-OPEN`).
 To do for the host: map the six routines to `ndmonlib` file calls, measured against the ND-500 program.
+
+Host part, looked at 2026-10-20, NOT built (stop rule: the rule is not derivable from the measurements).
+The host back end needs the behaviour of the six library routines `#OPFI #CLFI #FILO #BLACK #UTFI #INFI`.
+The C back end would call `planc_p_OPFI` and the others (library name without the `#`); `runtime/` has no
+such function. `runtime/planc_monlib.c` has `MON50` (OpenFile) and `MON43` (CloseFile). Not known, because
+the library code was not read and only the outputs of T1901 to T1907 were seen: (1) how the access text
+('R', 'W', 'WA', 'RX', 'WX') becomes the access code of OpenFile; (2) where the code 68 for an access text
+that does not exist ('Q', T1902) is made, library or monitor; (3) which monitor call `#FILO` makes for the
+size and what `#BLACK` changes (T1905: record 2 of 16 bytes at block size 16, record 16 at block size 64
+reads what was written at record 2: offset = record number times block size, not verified); (4) whether
+`#UTFI` and `#INFI` use ReadFromFile and WriteToFile (117B, 120B) and what count they return (16 in T1905).
+A table written from the six outputs would fit the answer, not run the library's mechanism. To do: read the
+routines from the real `PLANC-LIB` code in the domains `tests/ndlink/whole/FI01.packed` to `FI11.packed`
+(nd500x has `--disasm`; Ghidra has no ND-500 program loaded), or trace the monitor calls the ND-500
+program makes on nd500x for each access text; then write the C routines to take the same steps. The six
+programs stay on `tests/tutorial/HOST-OPEN`.
 The formatted `OUTPUT(f,'A',...)` and `INPUT(f,'A40',...)` with a file number in a variable are in T1901
 to T1904 and match on the ND-500; nothing was measured about them on the host.
 
