@@ -350,6 +350,55 @@ static void add_utf8(sbuf *b, uint32_t cp)
     }
 }
 
+/* Reads the four hex digits after "\u" (and the second escape of a surrogate pair) and adds
+ * the character to b. Returns 1, or 0 after fail(). */
+static int read_unicode_escape(reader *r, sbuf *b)
+{
+    int32_t hi = read_hex4(r);
+    if (hi < 0)
+    {
+        fail(r, "\\u is not followed by four hex digits");
+        return 0;
+    }
+    if (hi >= 0xD800 && hi <= 0xDBFF)
+    {
+        /* A high surrogate: it is half of a character above FFFF hex, and the
+         * other half must follow as its own \u escape (RFC 8259 section 7). */
+        size_t save = r->pos;
+        int32_t lo = -1;
+        if (r->len - r->pos >= 2 && r->text[r->pos] == '\\' && r->text[r->pos + 1] == 'u')
+        {
+            r->pos += 2;
+            lo = read_hex4(r);
+            if (lo < 0)
+            {
+                fail(r, "\\u is not followed by four hex digits");
+                return 0;
+            }
+        }
+        if (lo >= 0xDC00 && lo <= 0xDFFF)
+        {
+            add_utf8(b, 0x10000u + (((uint32_t)hi - 0xD800u) << 10) + ((uint32_t)lo - 0xDC00u));
+        }
+        else
+        {
+            /* Alone: the replacement character, and what followed is read again
+             * as whatever it is. */
+            r->pos = save;
+            add_utf8(b, 0xFFFDu);
+        }
+    }
+    else if (hi >= 0xDC00 && hi <= 0xDFFF)
+    {
+        add_utf8(b, 0xFFFDu); /* a low surrogate with no high one */
+    }
+    else
+    {
+        add_utf8(b, (uint32_t)hi);
+    }
+    return 1;
+}
+
 /* Reads a string; r->pos is at the opening quote. Returns the text (to be freed) and
  * sets *out_len, or returns NULL after fail(). */
 static char *read_string(reader *r, size_t *out_len)
@@ -422,52 +471,11 @@ static char *read_string(reader *r, size_t *out_len)
             sbuf_addc(&b, '\t');
             break;
         case 'u':
-        {
-            int32_t hi = read_hex4(r);
-            if (hi < 0)
+            if (!read_unicode_escape(r, &b))
             {
-                fail(r, "\\u is not followed by four hex digits");
                 goto bad;
             }
-            if (hi >= 0xD800 && hi <= 0xDBFF)
-            {
-                /* A high surrogate: it is half of a character above FFFF hex, and the
-                 * other half must follow as its own \u escape (RFC 8259 section 7). */
-                size_t save = r->pos;
-                int32_t lo = -1;
-                if (r->len - r->pos >= 2 && r->text[r->pos] == '\\' && r->text[r->pos + 1] == 'u')
-                {
-                    r->pos += 2;
-                    lo = read_hex4(r);
-                    if (lo < 0)
-                    {
-                        fail(r, "\\u is not followed by four hex digits");
-                        goto bad;
-                    }
-                }
-                if (lo >= 0xDC00 && lo <= 0xDFFF)
-                {
-                    add_utf8(&b, 0x10000u + (((uint32_t)hi - 0xD800u) << 10) +
-                                     ((uint32_t)lo - 0xDC00u));
-                }
-                else
-                {
-                    /* Alone: the replacement character, and what followed is read again
-                     * as whatever it is. */
-                    r->pos = save;
-                    add_utf8(&b, 0xFFFDu);
-                }
-            }
-            else if (hi >= 0xDC00 && hi <= 0xDFFF)
-            {
-                add_utf8(&b, 0xFFFDu); /* a low surrogate with no high one */
-            }
-            else
-            {
-                add_utf8(&b, (uint32_t)hi);
-            }
             break;
-        }
         default:
             r->pos--;
             fail(r, "an unknown escape after a backslash");
