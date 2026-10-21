@@ -625,18 +625,40 @@ what the registers held (`IRS_ASM` format 500, `regs.inc`) - the real compiler a
 the line (ASM3: `W1 =: B.34B; W1 := B.34B; RET`). 43 probes are the real objects and domains (`bytes_nd500`,
 `domains_nd500`, `e2e_nd500`); the tutorial program `ch16/T1605` passes.
 
+**Built 2026-10-21 for the ND-500, second round** (`src/fe/asm500_words.inc`, `asm500_expr.inc`,
+`src/be-nd500/jumps_forms.inc`; every rule and probe: `docs/measurements/inline-asm500-2026-10-21.md`): the message
+`OPERATION   NOT RECOGNIZED` for a first word that is in none of the real assembler's tables, a type letter followed
+by a word it does not take, a register number outside 1 to 4, a register followed by a word it does not take, and the
+special registers with a wrong operator (ASM4, ASM14, ASM21, ASM49 to ASM51, ASM57, ASM60, `ASN01` to `ASN23`,
+tutorial T2007, T2016; checked on 5749 battery lines, 0 wrong claims); number expressions of an operand (`+ - * /`,
+parentheses, one sign, decimal, `B`, `D` and `H` numbers, 32 bits, with the messages ILLEGAL EXPRESSION, BAD
+OPERAND, BAD NUMBER, ATTEMPT TO DIVIDE BY ZERO, ILLEGAL REFERENCE(S) and OPERATION   UPON WRONG DATA TYPE for
+names; `ASE01` to `ASE57`); a bare `$*` takes the next line (ASM13, `ASB01` to `ASB08`); the instructions without
+operands (`RET RETK RETB RETBK RETD RETT NOOP SETK CLRK SOLO TUTTI BP PCC DCC DMON PMON DMOF PMOF CPGU CWIP PCTSB
+DCTSB`, `ASZ01` to `ASZ25`, ASM32 is the same as `ASZ25`); every other typed word and register word with its
+operands (names, numbers, registers of the letter of the instruction; `MISSING OPERAND(S)` and `TOO MANY
+OPERANDS` from the count of the word; `ASW01` to `ASW101`, `ASO01` to `ASO26`; 1021 patterns equal to the real
+object). The lengths for the jump pass are made from nd500-as by `tools/oracle/gen-lengths.py`. Also `IF cond GO
+label` with the conditions `Z -Z S -S K -K >>= C << -C <<=`, `IF K RET`, `GO` or `IF = GO` without a label
+(`MISSING OPERAND(S)`) and `NOT RECOGNIZED` for the other `IF` forms (`ASJ01` to `ASJ22`, `ASJ24`).
+
 **Still open on the ND-500, each refused by name** ("an inline assembly instruction of a form that was not
-measured"):
-- every other mnemonic. The real message for a word that is no instruction is `OPERATION   NOT RECOGNIZED`
-  (ASM4, ASM21, ASM49 to ASM51, ASM57, ASM60); ours cannot tell such a word from an instruction that was not
-  measured, so it refuses all and does not give the message. The way out is to measure the mnemonics of the
-  ND-500 assembler one by one (or to read the table in the real compiler); it was not done;
-- `W1 =: 5` (the real compiler takes it, ASM53, `real-compiler-faults.md` 1.29); `RET` inside a `$*` line
-  (ASM32 ran on and was not explained); an expression other than two numbers (`n*2`, `5-1`, `5+n`; `n+1` and
-  `n-1` are the measured message); a `%` comment; H and BY registers as operands; the typed forms with `H` or
-  `BY`; a label that an ordinary `GO` also reaches from outside a `$*` line (what the real compiler tells the
-  label was not measured);
-- a bare `$*`: the real compiler takes the next line as its text (ASM13);
+measured", or the text of the back end):
+- `W1 =: 5` and every number in a place that is written to (the real compiler takes it: ASM53, `W STZ 5`;
+  `real-compiler-faults.md` 1.29, 1.47): nd500-as ends with a fault on `w1 =: $5` and has no length for the rest;
+- `LOOPI`, `LOOPD`, `LOOP` (the size of their jump is not measured); `IF ST GO` and `IF -ST GO` (the real compiler
+  answers ILLEGAL DATA REFERENCE, ASJ23; nd500-as does not know them); `F1 := n` and `D1 := n` (the operators on F
+  and D registers); `GO` to a label that an ordinary `GO` also reaches (not measured);
+- the words that nd500-as does not know, so the jump pass has no length: `WHOLE RHOLE MHOLE PLCCN NCPLC SSMOV REXT
+  WEXT AREMB AMODB POLY`, and the special registers (`L := x`, `TOS =: x`, `CAD := x` ...: the real compiler takes
+  them, none of them is built); `ENTD`, `ENTS`, `CALL` ... (words of one name with operands);
+- an operand that is a BYTES, a record or an array element (a place with an index is not built); `%` comments;
+  quotes; a register inside a number expression (`W1+1` is BAD OPERAND, `1+W1` ILLEGAL EXPRESSION);
+  a name together with an operator and a mistake in one operand, or declared and undeclared names together (the
+  order of the messages is not measured); a blank inside a word where the real compiler takes it (`W 1 := n`, `IFKGO`,
+  `real-compiler-faults.md` 1.48); the order of two mistakes in ONE instruction is measured only for the count
+  and the operands (`W STZ zz,m`);
+- a `$*` at the very end of the source with nothing behind it (not measured);
 - the host: ND-500 instructions cannot run natively; whether the host should carry them out is the owner's to
   decide (PLAN A18; refused by name until then).
 (The ND-100 and `ILL. REFERENCE(S)` are built since 2026-10-18, see above.)

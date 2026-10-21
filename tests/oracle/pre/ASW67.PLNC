@@ -1,0 +1,23 @@
+MODULE assembly
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+LABEL : lab
+  INISTACK stack
+  20 =: n
+  0 =: m
+$* GO lab
+$* W1 PUTBI n,m
+$* W1 PUTBI W2,m
+$* W1 PUTBI n,5
+$* H1 PUTBI n,m
+$* H1 PUTBI H2,m
+$* H1 PUTBI n,5
+$* BY1 PUTBI n,m
+$* BY1 PUTBI BY2,m
+$* BY1 PUTBI n,5
+$* BY1 PUTBI n,BY2
+lab : m + 1 =: m
+  OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

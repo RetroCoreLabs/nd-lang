@@ -1,0 +1,20 @@
+MODULE assembly
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+LABEL : lab
+  INISTACK stack
+  20 =: n
+  0 =: m
+$* GO lab
+$* BY SMVWH n,m,n,m
+$* BY SMVWH 5,m,n,m
+$* BY SMVWH n,5,n,m
+$* BY SMVWH n,m,5,m
+$* BY SMVWH n,m,BY2,m
+$* BY SMVWH n,m,n,5
+$* BY SMVWH n,m,n,BY2
+lab : m + 1 =: m
+  OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

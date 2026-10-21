@@ -665,12 +665,17 @@ static void t_inline_assembly_fails_the_compile(void)
                         &front, &compiled));
     CHECK(front == 0);
     CHECK(compiled == 1);
-    CHECK(compile_says(PROG_HEAD "$* W1 MOD 7\n" PROG_TAIL, 0,
+    CHECK(compile_says(PROG_HEAD "$* W1 := 'x'\n" PROG_TAIL, 0,
                        "not compiled yet: an inline assembly instruction of a form that was "
                        "not measured",
                        &front, &compiled));
     CHECK(front == 0);
     CHECK(compiled == 0);
+    /* a word that no table of the real assembler holds (ASM4, ASM21, ASM49 to ASM51, ASM57,
+     * ASM60, tutorial T2007, T2016) */
+    CHECK(compile_says(PROG_HEAD "$* W1 MOD 7\n" PROG_TAIL, 0, "OPERATION   NOT RECOGNIZED",
+                       &front, &compiled));
+    CHECK(front == 1);
     /* PLANC-500 G (src/fe/asm500.inc; tests/oracle/pre ASM6 to ASM64): the measured forms
      * compile, the three messages are the real ones */
     CHECK(!compile_says(PROG_HEAD "$* W1 := n; W1 * 3; W SHA W1,2; W1 =: m\n" PROG_TAIL, 0,
@@ -726,9 +731,7 @@ static void t_inline_assembly_fails_the_compile(void)
     CHECK(compiled == 1);
     /* the same words on the ND-500 are not ND-100 instructions */
     CHECK(compile_says(PROG_HEAD "$* LDA n; AAA 1; STA m\n" PROG_TAIL, 0,
-                       "not compiled yet: an inline assembly instruction of a form that was "
-                       "not measured",
-                       &front, &compiled));
+                       "OPERATION   NOT RECOGNIZED", &front, &compiled));
     /* the same program without the line compiles */
     CHECK(!compile_says(PROG_HEAD "  n + 1 =: m\n" PROG_TAIL, 0, "not compiled yet", &front,
                         &compiled));

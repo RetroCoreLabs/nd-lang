@@ -1,0 +1,43 @@
+MODULE assembly
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+LABEL : lab
+  INISTACK stack
+  20 =: n
+  0 =: m
+$* GO lab
+$* W MUL3 n,m,n
+$* W MUL3 5,m,n
+$* W MUL3 W2,m,n
+$* W MUL3 n,5,n
+$* W MUL3 n,W2,n
+$* W MUL3 n,m,W2
+$* H MUL3 n,m,n
+$* H MUL3 5,m,n
+$* H MUL3 H2,m,n
+$* H MUL3 n,5,n
+$* H MUL3 n,H2,n
+$* H MUL3 n,m,H2
+$* BY MUL3 n,m,n
+$* BY MUL3 5,m,n
+$* BY MUL3 BY2,m,n
+$* BY MUL3 n,5,n
+$* BY MUL3 n,BY2,n
+$* BY MUL3 n,m,BY2
+$* F MUL3 n,m,n
+$* F MUL3 5,m,n
+$* F MUL3 F2,m,n
+$* F MUL3 n,5,n
+$* F MUL3 n,F2,n
+$* F MUL3 n,m,F2
+$* D MUL3 n,m,n
+$* D MUL3 5,m,n
+$* D MUL3 D2,m,n
+$* D MUL3 n,5,n
+$* D MUL3 n,D2,n
+$* D MUL3 n,m,D2
+lab : m + 1 =: m
+  OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

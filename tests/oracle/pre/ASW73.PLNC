@@ -1,0 +1,25 @@
+MODULE assembly
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+LABEL : lab
+  INISTACK stack
+  20 =: n
+  0 =: m
+$* GO lab
+$* F1 REM n,m,n
+$* F1 REM 5,m,n
+$* F1 REM F2,m,n
+$* F1 REM n,5,n
+$* F1 REM n,F2,n
+$* F1 REM n,m,F2
+$* D1 REM n,m,n
+$* D1 REM 5,m,n
+$* D1 REM D2,m,n
+$* D1 REM n,5,n
+$* D1 REM n,D2,n
+$* D1 REM n,m,D2
+lab : m + 1 =: m
+  OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

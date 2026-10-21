@@ -447,8 +447,19 @@ typedef enum
                                      declared (ASM17, ASM52) */
     PLANC_D_OPERATION_WRONG_TYPE, /* "OPERATION   UPON WRONG DATA TYPE": a data-element with
                                      a number added or taken away (ASM8, ASM42) */
-    PLANC_D_ILLEGAL_GO_DESTINATION /* "ILLEGAL GO DESTINATION": GO or IF .. GO with a number
+    PLANC_D_ILLEGAL_GO_DESTINATION, /* "ILLEGAL GO DESTINATION": GO or IF .. GO with a number
                                      (ASM15) */
+    PLANC_D_OPERATION_NOT_RECOGNIZED, /* "OPERATION   NOT RECOGNIZED": the first words of the
+                                     instruction are in none of the assembler's tables (ASM4,
+                                     ASM21, ASM49 to ASM51, ASM57, ASM60) */
+    PLANC_D_ILLEGAL_EXPRESSION,       /* "ILLEGAL EXPRESSION": an operand is missing in the
+                                         expression of an operand (asm500_expr.inc) */
+    PLANC_D_BAD_OPERAND,              /* "BAD OPERAND": something follows a complete operand */
+    PLANC_D_BAD_NUMBER,               /* "BAD NUMBER": "8B" */
+    PLANC_D_DIVIDE_BY_ZERO,           /* "ATTEMPT TO DIVIDE BY ZERO": in a number expression */
+    PLANC_D_TOO_MANY_OPERANDS,        /* "TOO MANY OPERANDS": more operands than the instruction
+                                         takes */
+    PLANC_D_MISSING_OPERANDS          /* "MISSING OPERAND(S)": fewer than it needs */
 } planc_diag_id;
 
 typedef struct

@@ -9240,10 +9240,10 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
     for (k = 0; k < n->nkids; k++)
     {
         const fe_node *ins = n->kids[k];
-        ir_expr *o[2] = {NULL, NULL};
+        ir_expr *o[4] = {NULL, NULL, NULL, NULL};
         uint32_t j;
         ir_stmt *s;
-        for (j = 0; j < ins->nkids && j < 2; j++)
+        for (j = 0; j < ins->nkids && j < 4; j++)
         {
             o[j] = lower_place(lw, ins->kids[j]);
             if (!o[j])
@@ -9264,6 +9264,8 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
         s->text = ins->text;
         s->e = o[0];
         s->e2 = o[1];
+        s->e3 = o[2];
+        s->e4 = o[3];
         s->label = -1;
         if (ins->sym)
         {

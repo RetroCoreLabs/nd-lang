@@ -1,0 +1,23 @@
+MODULE assembly
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+LABEL : lab
+  INISTACK stack
+  20 =: n
+  0 =: m
+$* GO lab
+$* W CLEBI n,m
+$* W CLEBI W2,m
+$* W CLEBI n,5
+$* H CLEBI n,m
+$* H CLEBI H2,m
+$* H CLEBI n,5
+$* BY CLEBI n,m
+$* BY CLEBI BY2,m
+$* BY CLEBI n,5
+$* BY CLEBI n,BY2
+lab : m + 1 =: m
+  OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

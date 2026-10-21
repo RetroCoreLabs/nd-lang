@@ -1,0 +1,18 @@
+MODULE assembly
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+LABEL : lab
+  INISTACK stack
+  20 =: n
+  0 =: m
+$* GO lab
+$* BY SCOPT n,m,n,m
+$* BY SCOPT 5,m,n,m
+$* BY SCOPT n,5,n,m
+$* BY SCOPT n,m,n,5
+$* BY SCOPT n,m,n,BY2
+lab : m + 1 =: m
+  OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

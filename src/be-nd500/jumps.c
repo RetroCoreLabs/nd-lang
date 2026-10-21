@@ -525,6 +525,8 @@ typedef struct
     const char *name;
     uint8_t len[6]; /* BI, BY, H, W, F, D (F: 32-bit REAL, D: REAL8, BUGS.md B3) */
     const char *ops;
+    /* generated rows: one character per operand, "x" where nd500-as refuses a register; or NULL */
+    const char *noreg;
 } form;
 
 /* The fifth column, F (the 32-bit REAL, BUGS.md B3), was assembled with nd500-as for each
@@ -536,39 +538,39 @@ typedef struct
 /* "TY mnemonic operands": by, h, w, bi */
 // clang-format off
 static const form typed_forms[] = {
-    { "stz",   { 2, 1, 1, 1, 1, 1 }, "D" },
-    { "set1",  { 2, 2, 2, 1 }, "D" },
-    { "move",  { 2, 1, 2, 1, 1, 1 }, "TD" },
-    { "comp2", { 2, 1, 2, 1, 1, 1 }, "TT" },
-    { "test",  { 1, 1, 1, 1 }, "T" },
-    { "incr",  { 0, 2, 1, 1, 1, 2 }, "D" },
-    { "decr",  { 0, 2, 2, 1, 2, 2 }, "D" },
-    { "add2",  { 0, 2, 2, 1, 2, 2 }, "DT" },
-    { "sub2",  { 0, 2, 2, 1, 2, 2 }, "DT" },
-    { "mul2",  { 0, 2, 2, 2, 2, 2 }, "DT" },
-    { "div2",  { 0, 2, 2, 2, 2, 2 }, "DT" },
-    { "add3",  { 0, 2, 2, 2 }, "TTD" },
-    { "sub3",  { 0, 2, 2, 2 }, "TTD" },
-    { "mul3",  { 0, 2, 2, 2 }, "TTD" },
-    { "div3",  { 0, 2, 2, 2 }, "TTD" },
-    { "swap",  { 2, 2, 2, 1, 2 }, "DD" },
-    { "sha",   { 0, 2, 2, 2 }, "DB" },
-    { "shl",   { 0, 2, 2, 2 }, "DB" },
-    { "wconv", { 2, 2, 2, 0, 2, 2 }, "TD" },
-    { "fconv", { 0, 2, 2, 2, 0 }, "TD" },   /* BY, H, W FCONV int,Fn: assembled 2026-10-19 (BUGS.md B3) */
-    { "dconv", { 0, 2, 2, 2, 2, 0 }, "TD" },  /* BY, H, W DCONV int,Dn and F DCONV Fn,Dn: assembled 2026-10-19 (BUGS.md B3, REAL8) */
-    { "fconr", { 0, 0, 0, 0, 0, 2 }, "TD" },  /* D FCONR Dn,Fn: assembled 2026-10-19 */
-    { "byconv", { 0, 0, 0, 0, 2, 2 }, "TD" },  /* F BYCONV Fn,BYn, D BYCONV Dn,BYn: assembled 2026-10-19 */
-    { "biconv", { 0, 0, 0, 2 }, "TD" },     /* W BICONV word,bit(Wn): FD 53 (ND5 9301);
+    { "stz",   { 2, 1, 1, 1, 1, 1 }, "D", NULL},
+    { "set1",  { 2, 2, 2, 1 }, "D", NULL},
+    { "move",  { 2, 1, 2, 1, 1, 1 }, "TD", NULL},
+    { "comp2", { 2, 1, 2, 1, 1, 1 }, "TT", NULL},
+    { "test",  { 1, 1, 1, 1 }, "T", NULL},
+    { "incr",  { 0, 2, 1, 1, 1, 2 }, "D", NULL},
+    { "decr",  { 0, 2, 2, 1, 2, 2 }, "D", NULL},
+    { "add2",  { 0, 2, 2, 1, 2, 2 }, "DT", NULL},
+    { "sub2",  { 0, 2, 2, 1, 2, 2 }, "DT", NULL},
+    { "mul2",  { 0, 2, 2, 2, 2, 2 }, "DT", NULL},
+    { "div2",  { 0, 2, 2, 2, 2, 2 }, "DT", NULL},
+    { "add3",  { 0, 2, 2, 2 }, "TTD", NULL},
+    { "sub3",  { 0, 2, 2, 2 }, "TTD", NULL},
+    { "mul3",  { 0, 2, 2, 2 }, "TTD", NULL},
+    { "div3",  { 0, 2, 2, 2 }, "TTD", NULL},
+    { "swap",  { 2, 2, 2, 1, 2 }, "DD", NULL},
+    { "sha",   { 0, 2, 2, 2 }, "DB", NULL},
+    { "shl",   { 0, 2, 2, 2 }, "DB", NULL},
+    { "wconv", { 2, 2, 2, 0, 2, 2 }, "TD", NULL},
+    { "fconv", { 0, 2, 2, 2, 0 }, "TD", NULL},   /* BY, H, W FCONV int,Fn: assembled 2026-10-19 (BUGS.md B3) */
+    { "dconv", { 0, 2, 2, 2, 2, 0 }, "TD", NULL},  /* BY, H, W DCONV int,Dn and F DCONV Fn,Dn: assembled 2026-10-19 (BUGS.md B3, REAL8) */
+    { "fconr", { 0, 0, 0, 0, 0, 2 }, "TD", NULL},  /* D FCONR Dn,Fn: assembled 2026-10-19 */
+    { "byconv", { 0, 0, 0, 0, 2, 2 }, "TD", NULL},  /* F BYCONV Fn,BYn, D BYCONV Dn,BYn: assembled 2026-10-19 */
+    { "biconv", { 0, 0, 0, 2 }, "TD", NULL},     /* W BICONV word,bit(Wn): FD 53 (ND5 9301);
                                                assembled for W only, 2026-10-13 */
-    { "hconv", { 2, 2, 0, 2, 2, 2 }, "TD" },
-    { "bmove", { 0, 2, 2, 2 }, "TDW" },
-    { "smove", { 2, 2, 2, 2 }, "TT" },
-    { "scopa", { 2, 2, 2, 2 }, "TTT" },     /* BY SCOPA d1,d2,fill: the listing of the
+    { "hconv", { 2, 2, 0, 2, 2, 2 }, "TD", NULL},
+    { "bmove", { 0, 2, 2, 2 }, "TDW", NULL},
+    { "smove", { 2, 2, 2, 2 }, "TT", NULL},
+    { "scopa", { 2, 2, 2, 2 }, "TTT", NULL},     /* BY SCOPA d1,d2,fill: the listing of the
                                                tutorial program T0809 has the instruction
                                                and its first operand as three bytes, like
                                                SMOVE; assembled 2026-10-14 (BUGS.md T8) */
-    { "rladdr", { 0, 2, 0, 1 }, "D" },      /* BY RLADDR place: FC 5A (assembled for BY,
+    { "rladdr", { 0, 2, 0, 1 }, "D", NULL},      /* BY RLADDR place: FC 5A (assembled for BY,
                                                2026-10-12; tests/oracle/be RC01). W RLADDR
                                                place: one byte (the real listing of
                                                tests/oracle/be RM07F line 20 has the
@@ -580,40 +582,44 @@ static const form typed_forms[] = {
 /* "TYn mnemonic operands": by1..by4, h1..h4, w1..w4, bi1..bi4 */
 // clang-format off
 static const form register_forms[] = {
-    { ":=",    { 2, 1, 1, 1, 1, 1 }, "T" },
-    { "=:",    { 2, 1, 2, 1, 1, 1 }, "D" },
-    { "+",     { 0, 2, 2, 1, 1, 1 }, "T" },
-    { "-",     { 0, 2, 2, 1, 1, 1 }, "T" },
-    { "*",     { 0, 2, 2, 1, 1, 1 }, "T" },
-    { "/",     { 0, 2, 2, 1, 1, 1 }, "T" },
-    { "and",   { 2, 2, 2, 1 }, "T" },
-    { "or",    { 2, 2, 2, 1 }, "T" },
-    { "xor",   { 2, 2, 2, 1 }, "T" },
-    { "comp",  { 2, 1, 2, 1, 1, 1 }, "T" },
-    { "neg",   { 0, 2, 2, 1, 1, 1 }, "" },
-    { "abs",   { 0, 2, 2, 2, 2, 2 }, "" },
-    { "inv",   { 2, 2, 2, 1 }, "" },
-    { "clr",   { 1, 1, 1, 1 }, "" },
-    { "laddr", { 2, 2, 2, 2 }, "D" },
-    { "udiv",  { 0, 0, 0, 2 }, "WWD" },
-    { "umul",  { 0, 0, 0, 2 }, "WWD" },
-    { "div4",  { 0, 2, 2, 2 }, "TTD" },
-    { "mul4",  { 0, 2, 2, 2 }, "TTD" },
-    { "ixi",   { 0, 2, 2, 2 }, "TT" },
-    { "axi",   { 0, 0, 0, 0, 2, 2 }, "TW" },     /* Fn AXI Fm,exponent: measured on the real listing of tests/oracle/real RX01 (opcode 2 bytes), 2026-10-19 */
-    { "sfill", { 2, 2, 2, 2 }, "T" },
-    { "getbi", { 0, 2, 2, 2 }, "TB" },
-    { "putbi", { 0, 2, 2, 2 }, "DB" },
-    { "getbf", { 0, 2, 2, 2 }, "TBB" },
-    { "putbf", { 0, 2, 2, 2 }, "DBB" },
+    { ":=",    { 2, 1, 1, 1, 1, 1 }, "T", NULL},
+    { "=:",    { 2, 1, 2, 1, 1, 1 }, "D", NULL},
+    { "+",     { 0, 2, 2, 1, 1, 1 }, "T", NULL},
+    { "-",     { 0, 2, 2, 1, 1, 1 }, "T", NULL},
+    { "*",     { 0, 2, 2, 1, 1, 1 }, "T", NULL},
+    { "/",     { 0, 2, 2, 1, 1, 1 }, "T", NULL},
+    { "and",   { 2, 2, 2, 1 }, "T", NULL},
+    { "or",    { 2, 2, 2, 1 }, "T", NULL},
+    { "xor",   { 2, 2, 2, 1 }, "T", NULL},
+    { "comp",  { 2, 1, 2, 1, 1, 1 }, "T", NULL},
+    { "neg",   { 0, 2, 2, 1, 1, 1 }, "", NULL},
+    { "abs",   { 0, 2, 2, 2, 2, 2 }, "", NULL},
+    { "inv",   { 2, 2, 2, 1 }, "", NULL},
+    { "clr",   { 1, 1, 1, 1 }, "", NULL},
+    { "laddr", { 2, 2, 2, 2 }, "D", NULL},
+    { "udiv",  { 0, 0, 0, 2 }, "WWD", NULL},
+    { "umul",  { 0, 0, 0, 2 }, "WWD", NULL},
+    { "div4",  { 0, 2, 2, 2 }, "TTD", NULL},
+    { "mul4",  { 0, 2, 2, 2 }, "TTD", NULL},
+    { "ixi",   { 0, 2, 2, 2 }, "TT", NULL},
+    { "axi",   { 0, 0, 0, 0, 2, 2 }, "TW", NULL},     /* Fn AXI Fm,exponent: measured on the real listing of tests/oracle/real RX01 (opcode 2 bytes), 2026-10-19 */
+    { "sfill", { 2, 2, 2, 2 }, "T", NULL},
+    { "getbi", { 0, 2, 2, 2 }, "TB", NULL},
+    { "putbi", { 0, 2, 2, 2 }, "DB", NULL},
+    { "getbf", { 0, 2, 2, 2 }, "TBB", NULL},
+    { "putbf", { 0, 2, 2, 2 }, "DBB", NULL},
 };
 // clang-format on
+
+/* The rows for the words of the inline assembler that the tables above do not have (or have
+ * not for a type), made by tools/oracle/gen-lengths.py from nd500-as. */
+#include "jumps_forms.inc"
 
 /* The loops: the opcode has the same length in the short and in the long form
  * (W LOOPI is BF / E1, W LOOPD is FD 25 / FD 2A, H LOOPI is FC DF / FD 1F ...). */
 static const form loop_forms[] = {
-    {"loopi", {0, 2, 2, 1}, "DT"},
-    {"loopd", {0, 2, 2, 2}, "DT"},
+    {"loopi", {0, 2, 2, 1}, "DT", NULL},
+    {"loopd", {0, 2, 2, 2}, "DT", NULL},
 };
 
 /* "X := operand" and "X =: operand" for the registers that have no number */
@@ -630,7 +636,10 @@ static const struct
 /* The conditions of "if C go": each is a one-byte opcode in both forms (C4..CF, D0..DB;
  * assembled 2026-10-12). */
 static const char *const conditions[] = {
-    "=", "><", ">", "<", ">=", "<=", ">>", "<<", ">>=", "<<=", "k", "-k"};
+    "=", "><", ">", "<", ">=", "<=", ">>", "<<", ">>=", "<<=", "k", "-k",
+    /* the other names of the real table (its records give z the code of =, -z of ><, s of <, -s
+     * of >=, c of >>=, -c of <<): one byte opcodes too, assembled 2026-10-21 */
+    "z", "-z", "s", "-s", "c", "-c"};
 
 static int data_type(span w, int *reg)
 {
@@ -786,6 +795,8 @@ static int if_length(item *it, span rest)
     return jump_label(it, rest);
 }
 
+static int no_operand_length(item *it, span w0);
+
 /* The lines with a mnemonic of their own: call, init, entm, callg, jumpg, ents, entd, ret,
  * retk, clrk, setk. w0 is the mnemonic, rest the text behind it. Same result as
  * instruction_length. */
@@ -854,7 +865,53 @@ static int special_length(item *it, span w0, span rest)
         it->size = 2;
         return 0;
     }
+    return no_operand_length(it, w0);
+}
+
+/* The instructions of one word that take no operand, besides the ones above: assembled with
+ * nd500-as and the length read from the object (2026-10-21, four copies minus two copies).
+ * One byte: noop, retd, rett, bp. Two bytes (the opcode starts with FE): retb, retbk, solo,
+ * tutti, pcc, dcc, dmon, pmon, dmof, pmof, cpgu, cwip, pctsb, dctsb. */
+static int no_operand_length(item *it, span w0)
+{
+    static const char *const one[] = {"noop", "retd", "rett", "bp"};
+    static const char *const two[] = {"retb", "retbk", "solo", "tutti", "pcc",  "dcc",   "dmon",
+                                      "pmon", "dmof",  "pmof", "cpgu",  "cwip", "pctsb", "dctsb"};
+    size_t i;
+    for (i = 0; i < COUNT(one); i++)
+    {
+        if (is(w0, one[i]))
+        {
+            it->size = 1;
+            return 0;
+        }
+    }
+    for (i = 0; i < COUNT(two); i++)
+    {
+        if (is(w0, two[i]))
+        {
+            it->size = 2;
+            return 0;
+        }
+    }
     return -1;
+}
+
+/* 1 when an operand is a register "rN" in a place where nd500-as refuses one (the "x" of the
+ * noreg string of the generated row; assembled 2026-10-21, for example "w bmove n,r2,n",
+ * "w rladdr r2", "w1 laddr r2", "by smvtr n,m,r2"). */
+static int place_has_register(span rest, const char *noreg)
+{
+    span op;
+    while (noreg && *noreg && next_operand(&rest, &op))
+    {
+        if (*noreg == 'x' && op.n == 2 && op.p[0] == 'r' && op.p[1] >= '1' && op.p[1] <= '4')
+        {
+            return 1;
+        }
+        noreg++;
+    }
+    return 0;
 }
 
 /* "TY mnemonic operands" and "TYn mnemonic operands" (data type t, reg set for a register
@@ -865,6 +922,7 @@ static int typed_length(item *it, span rest, int t, int reg)
     span w1;
     span op;
     const form *f = NULL;
+    const form *g;
     int n;
 
     w1 = word(&rest);
@@ -910,9 +968,19 @@ static int typed_length(item *it, span rest, int t, int reg)
     }
     f = reg ? find_form(register_forms, COUNT(register_forms), w1)
             : find_form(typed_forms, COUNT(typed_forms), w1);
+    g = reg ? find_form(generated_register_forms, COUNT(generated_register_forms), w1)
+            : find_form(generated_typed_forms, COUNT(generated_typed_forms), w1);
+    if (!f || !f->len[t])
+    {
+        f = g;
+    }
     if (!f || !f->len[t])
     {
         return -1;
+    }
+    if (g && place_has_register(rest, g->noreg))
+    {
+        return -1; /* nd500-as refuses a register in this place */
     }
     n = operands_length(rest, f->ops, t, 0);
     if (n < 0)

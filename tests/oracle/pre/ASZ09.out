@@ -1,0 +1,2 @@
+[ERROR] RETT at PC=0x0800001E: Not in trap handler (CED=1 PS=0x0 B=0x08000004 THA=0x0800052C DIT=0x0 dit_ITH=0)
+

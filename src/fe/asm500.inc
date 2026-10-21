@@ -3,58 +3,49 @@
  * asm100.inc (it uses that file's small helpers: a1_error, a1_refuse, a1_word ...).
  *
  * Every rule here is read from a probe run on the real PLANC-500 G, the real ND Linker B01
- * and the program run on nd500x (tests/oracle/pre ASM1 to ASM64; the measurements and the
- * odd things: docs/measurements/inline-asm500-2026-10-19.md, docs/real-compiler-faults.md
- * 1.29, 2.14, 3.14b). The real compiler has the whole ND-500 assembler inside; this file takes
- * the forms that were measured and refuses every other by name (fe_refuse), never drops
- * one.
+ * and the program run on nd500x (tests/oracle/pre ASM1 to ASM64 and ASN, ASE, ASB, ASZ, ASW,
+ * ASO; the measurements and the odd things: docs/measurements/inline-asm500-2026-10-19.md and
+ * -2026-10-21.md, docs/real-compiler-faults.md 1.29, 1.47, 1.48, 2.14, 2.36, 3.14b). The real
+ * compiler has the whole ND-500 assembler inside; this file takes the forms that were
+ * measured and refuses every other by name (fe_refuse), never drops one.
+ *
+ * Files: asm500_words.inc (which words the real assembler knows after which letter or
+ * register, their operand counts, OPERATION NOT RECOGNIZED), asm500_expr.inc (the number
+ * expression of an operand).
  *
  * THE LINE: instructions parted by ';'. An empty instruction is nothing, and so is a blank
- * in front of ';' (ASM24, ASM25, ASM28). Upper and lower case are the same (ASM23).
+ * in front of ';' (ASM24, ASM25, ASM28). Upper and lower case are the same (ASM23). A "$*"
+ * with nothing behind it takes the next line (lexer.c, ASM13).
  *
- * THE INSTRUCTION - four shapes (each one is written to the assembler as text; the data-
+ * THE INSTRUCTION - the shapes (each one is written to the assembler as text; the data-
  * elements in it are put in by the back end, the numbers are written here):
  *
  *   register   Wn | Hn | BYn  OP  OPERAND         n = 1 to 4
  *              OP: := =: + - * / AND OR XOR (ASM1, ASM6, ASM7, ASM22, ASM46, ASM48)
- *              OPERAND: a register of the same sort (ASM11, ASM45, ASM47), a number, or a
- *              data-element. "=:" takes a data-element only.
- *   typed      W  MNEMONIC (only W was measured)  operands, the MNEMONIC one of: STZ INCR TEST (one
- *              data-element), MOVE ADD2 COMP2 (two data-elements), SHA (a register and a
- *              number) - ASM10, ASM12, ASM19, ASM20, ASM16, ASM18, ASM41, ASM17
+ *              OPERAND: a word register, a number expression, or a data-element. "=:" takes
+ *              a data-element only (a number is refused: nd500-as faults on it).
+ *   typed      W | H | BY | F | D  WORD  operands: every word of a5_typed_words for the
+ *              letters its row allows (ASW01 to ASW54), also glued: WSTZ n
+ *   reg word   Rn WORD operands: every word of a5_register_words (ASW55 to ASW101)
+ *   no operand RET NOOP SETK ... (a5_noarg_words, ASZ01 to ASZ25)
  *   jump       GO label
- *   jump       IF cond GO label, cond one of = >< > < >= <= >>   (ASM17, ASM31, ASM33 to
+ *   jump       IF cond GO label, IF K RET, cond one of the twenty of the table (a5_if_conditions;
+ *              ST and -ST refused)   (ASM17, ASM31, ASM33 to
  *              ASM39); the label is declared with LABEL and stands in the routine
  *
- * A NUMBER is DECIMAL; with a B behind it, octal (ASM9: "W1 := 20" is 24B). A minus sign in
- * front is taken (ASM26). It wraps at 32 bits without a message (ASM64). Two numbers with
- * + or * between are worked out by the assembler (ASM43, ASM44).
+ * An operand is a data-element (an INTEGER word, up to four in an instruction), a number
+ * expression (asm500_expr.inc), or a register of the letter of the instruction.
  *
- * MESSAGES, one per line, the first mistake: a name that is not declared is
- * ILLEGAL REFERENCE(S) (ASM17, ASM52); a data-element with + or - and a number is
- * OPERATION   UPON WRONG DATA TYPE (ASM8, ASM42); a number after GO is ILLEGAL GO
- * DESTINATION (ASM15).
+ * MESSAGES, one per line, the first mistake: OPERATION   NOT RECOGNIZED (asm500_words.inc),
+ * MISSING OPERAND(S) and TOO MANY OPERANDS (the counts of the word), ILLEGAL EXPRESSION, BAD
+ * OPERAND, BAD NUMBER, ATTEMPT TO DIVIDE BY ZERO (asm500_expr.inc), ILLEGAL REFERENCE(S),
+ * OPERATION   UPON WRONG DATA TYPE, ILLEGAL GO DESTINATION (ASM15).
  *
- * NOT BUILT, each refused by name: every other mnemonic (the real message for a word that
- * is no instruction is OPERATION   NOT RECOGNIZED, ASM4, ASM21, ASM49 to ASM51, ASM57,
- * ASM60: ours cannot tell such a word from an instruction that was not measured), a number
- * as the destination of "=:" (ASM53: the real compiler takes it), "%" comments, an
- * expression other than two numbers with + or *, a bare "$*" (the real compiler takes the
- * next line as its text, ASM13).
+ * NOT BUILT, each refused by name: LOOPI LOOPD LOOP, IF ST GO, F and D
+ * registers with the operators, the special registers, a number as a place that is written to,
+ * "%" comments, blanks inside a word, operands that are BYTES or elements (list: BUGS.md A1).
  */
 
-typedef struct
-{
-    const char *name;
-    int nops;  /* operands */
-    int shift; /* 1: a register and a number (SHA) */
-} a5_typed;
-
-static const a5_typed a5_typed_table[] = {{"STZ", 1, 0},  {"INCR", 1, 0}, {"TEST", 1, 0},
-                                          {"MOVE", 2, 0}, {"ADD2", 2, 0}, {"COMP2", 2, 0},
-                                          {"SHA", 2, 1}};
-
-static const char *const a5_conds[] = {"=", "><", ">", "<", ">=", "<=", ">>"};
 
 typedef enum
 {
@@ -67,8 +58,9 @@ typedef enum
 typedef struct
 {
     a5_kind kind;
-    char text[16]; /* a register: its text in lower case; a number: "$n" */
-    fe_sym *sym;   /* a name or a label */
+    char text[16];   /* a register: its text in lower case; a number: "$n" */
+    fe_sym *sym;     /* a name or a label */
+    unsigned letter; /* a register: A5L_W, A5L_H, A5L_BY, A5L_F or A5L_D */
 } a5_operand;
 
 /* The line is over with a refusal by name (2) or with a message (1). */
@@ -123,129 +115,9 @@ static const char *a5_trim_end(const char *s, const char *e)
     return e;
 }
 
-/* A number at s: digits, with a B behind it octal. Returns the length (0: no digit, -1: a
- * digit the base does not have or a letter right behind). The value wraps at 32 bits. */
-static int a5_number_at(const char *s, const char *e, uint32_t *v)
-{
-    size_t n = 0;
-    int octal;
-    uint32_t x = 0;
-    size_t k;
-    while (s + n < e && a1_is_digit(s[n]))
-    {
-        n++;
-    }
-    if (!n)
-    {
-        return 0;
-    }
-    octal = s + n < e && (s[n] == 'B' || s[n] == 'b');
-    if (s + n + (octal ? 1 : 0) < e &&
-        (a1_is_alpha(s[n + (octal ? 1 : 0)]) || a1_is_digit(s[n + (octal ? 1 : 0)]) ||
-         s[n + (octal ? 1 : 0)] == '_'))
-    {
-        return -1;
-    }
-    if (!octal && s + n < e && a1_is_alpha(s[n]))
-    {
-        return -1;
-    }
-    for (k = 0; k < n; k++)
-    {
-        if (octal && s[k] > '7')
-        {
-            return -1;
-        }
-        x = x * (octal ? 8u : 10u) + (uint32_t)(s[k] - '0');
-    }
-    *v = x;
-    return (int)(n + (octal ? 1 : 0));
-}
+#include "asm500_words.inc"
 
-/* An operand that starts with a number: a number, or two numbers with + or * between. */
-static int a5_operand_number(parser *p, const planc_token *t, const char *s, const char *e,
-                             a5_operand *op)
-{
-    int neg = *s == '-';
-    uint32_t v1 = 0;
-    uint32_t v2 = 0;
-    int len = a5_number_at(s + neg, e, &v1);
-    const char *r;
-    if (len <= 0)
-    {
-        return a5_refused(p, t, A1_NOT_MEASURED);
-    }
-    r = a5_skip(s + neg + len, e);
-    if (r < e)
-    {
-        /* two numbers with + or * between (ASM43, ASM44); nothing else was measured */
-        int len2;
-        char o = *r;
-        if (neg || (o != '+' && o != '*'))
-        {
-            return a5_refused(p, t, A1_NOT_MEASURED);
-        }
-        r = a5_skip(r + 1, e);
-        len2 = a5_number_at(r, e, &v2);
-        if (len2 <= 0 || a5_skip(r + len2, e) != e)
-        {
-            return a5_refused(p, t, A1_NOT_MEASURED);
-        }
-        v1 = o == '+' ? v1 + v2 : v1 * v2;
-    }
-    else if (neg)
-    {
-        v1 = 0u - v1;
-    }
-    op->kind = A5_NUM;
-    snprintf(op->text, sizeof op->text, "$%d", (int)(int32_t)v1);
-    return 0;
-}
-
-
-/* An operand that is a name (word; `rest` is the text behind it): a label or a data-element. */
-static int a5_operand_name(parser *p, const planc_token *t, const char *rest, const char *e,
-                           const char *word, a5_operand *op)
-{
-    fe_sym *y = lookup(p, word);
-    const char *r = a5_skip(rest, e);
-    if (!y)
-    {
-        return a5_message(p, t, PLANC_D_ILLEGAL_REFERENCE);
-    }
-    if (r < e)
-    {
-        /* a data-element with a number added or taken away (ASM8, ASM42); an operator
-         * with anything else was not measured */
-        uint32_t v;
-        const char *q;
-        if ((*r != '+' && *r != '-') || y->kind != SY_VAR)
-        {
-            return a5_refused(p, t, A1_NOT_MEASURED);
-        }
-        q = a5_skip(r + 1, e);
-        if (a5_number_at(q, e, &v) <= 0)
-        {
-            return a5_refused(p, t, A1_NOT_MEASURED);
-        }
-        return a5_message(p, t, PLANC_D_OPERATION_WRONG_TYPE);
-    }
-    if (y->kind == SY_LABEL)
-    {
-        op->kind = A5_LABEL;
-        op->sym = y;
-        return 0;
-    }
-    if (y->kind != SY_VAR)
-    {
-        return a5_refused(p, t,
-                          "a routine, a constant or a type as an operand of an inline "
-                          "assembly line (BUGS.md A1)");
-    }
-    op->kind = A5_NAME;
-    op->sym = y;
-    return 0;
-}
+#include "asm500_expr.inc"
 
 /* One operand [s, e), trimmed. Returns 0 (done), 1 (a message was given: the line is over)
  * or 2 (refused by name: the line is over). */
@@ -255,6 +127,8 @@ static int a5_operand_parse(parser *p, const planc_token *t, const char *s, cons
     char word[40];
     size_t wn;
     int reg = 0;
+    a5_val val;
+    int rc;
 
     op->sym = NULL;
     op->text[0] = 0;
@@ -262,29 +136,33 @@ static int a5_operand_parse(parser *p, const planc_token *t, const char *s, cons
     {
         return a5_refused(p, t, A1_NOT_MEASURED);
     }
-    if (a1_is_digit(*s) || (*s == '-' && s + 1 < e && a1_is_digit(s[1])))
-    {
-        return a5_operand_number(p, t, s, e, op);
-    }
     wn = a1_word(s, e, word, sizeof word);
-    if (!wn || wn >= sizeof word || !(a1_is_alpha(*s) || *s == '_'))
+    if (wn && wn < sizeof word && s + wn == e && (a1_is_alpha(*s) || *s == '_') &&
+        a5_register_bit(word, &reg))
     {
-        return a5_refused(p, t, A1_NOT_MEASURED);
-    }
-    if (s + wn == e && a5_register(word, &reg))
-    {
-        /* a register as an operand is written "rN" to the assembler; only a word register
-         * was measured (ASM11, ASM45, ASM47, ASM16) */
-        if (a5_register(word, &reg) != 4)
-        {
-            return a5_refused(p, t, A1_NOT_MEASURED);
-        }
+        /* a register as an operand is written "rN" to the assembler (ASM11, ASM45, ASM47,
+         * ASM16); the callers decide which sorts they take */
         op->kind = A5_REG;
+        op->letter = a5_register_bit(word, &reg);
         snprintf(op->text, sizeof op->text, "r%d", reg);
         return 0;
     }
-    return a5_operand_name(p, t, s + wn, e, word, op);
+    rc = a5_expression(p, t, s, e, &val);
+    if (rc)
+    {
+        return rc;
+    }
+    if (val.kind == 0)
+    {
+        op->kind = A5_NUM;
+        snprintf(op->text, sizeof op->text, "$%d", (int)(int32_t)val.v);
+        return 0;
+    }
+    op->kind = val.kind == 2 ? A5_LABEL : A5_NAME;
+    op->sym = val.sym;
+    return 0;
 }
+
 
 /* Builds the node of one instruction: text = the template the back end fills in (%1 and %2
  * the data-elements, %L the label), kids = the data-elements in order, sym = the label. */
@@ -323,8 +201,30 @@ typedef struct
     const char *e;
 } a5_ctx;
 
-/* "GO label" or "IF cond GO label"; r is after the first word. 0, 1 or 2 as for
- * a5_instruction. */
+/* The condition of "IF cond GO / RET", r after the IF: the condition in upper case into cond
+ * (cap bytes) and *rest = behind it and its blanks. 1 when it is one of the twenty of the real
+ * table, 0 when it is not (the caller refuses). */
+static int a5_if_condition(const char *r, const char *e, char *cond, size_t cap, const char **rest)
+{
+    size_t cn = 0;
+    size_t i;
+    int found = 0;
+    while (r + cn < e && !a1_is_blank(r[cn]) && cn + 1 < cap)
+    {
+        cond[cn] = a1_upper(r[cn]);
+        cn++;
+    }
+    cond[cn] = 0;
+    for (i = 0; i < sizeof a5_if_conditions / sizeof a5_if_conditions[0]; i++)
+    {
+        found |= strcmp(cond, a5_if_conditions[i]) == 0;
+    }
+    *rest = a5_skip(r + cn, e);
+    return found;
+}
+
+/* "GO label" or "IF cond GO label" or "IF K RET"; r is after the first word. 0, 1 or 2 as for
+ * a5_instruction. ST and -ST are in the real table but nd500-as does not know them. */
 static int a5_branch(const a5_ctx *ctx, const char *w1, const char *r)
 {
     parser *p = ctx->p;
@@ -338,33 +238,41 @@ static int a5_branch(const a5_ctx *ctx, const char *w1, const char *r)
     int rc;
 
     const char *lab;
-    const char *c = NULL;
-    size_t cn = 0;
-    char cond[4];
+    int has_cond = 0;
+    char cond[8];
     if (w1[0] == 'I')
     {
-        size_t i;
-        int found = 0;
-        c = r;
-        while (r + cn < e && !a1_is_blank(r[cn]) && cn < sizeof cond - 1)
+        has_cond = 1;
+        if (!a5_if_condition(r, e, cond, sizeof cond, &r) || strcmp(cond, "ST") == 0 ||
+            strcmp(cond, "-ST") == 0)
         {
-            cond[cn] = r[cn];
-            cn++;
+            return a5_refused(p, t, A1_NOT_MEASURED);
         }
-        cond[cn] = 0;
-        for (i = 0; i < sizeof a5_conds / sizeof a5_conds[0]; i++)
-        {
-            found |= strcmp(cond, a5_conds[i]) == 0;
-        }
-        r = a5_skip(r + cn, e);
         n2 = a1_word(r, e, w2, sizeof w2);
-        if (!found || n2 != 2 || strcmp(w2, "GO") != 0)
+        if (n2 == 3 && strcmp(w2, "RET") == 0 && strcmp(cond, "K") == 0)
+        {
+            /* IF K RET: no label; a word or a number behind it is TOO MANY OPERANDS */
+            r = a5_skip(r + 3, e);
+            if (r < e)
+            {
+                return a1_is_alpha(*r) || a1_is_digit(*r)
+                           ? a5_message(p, t, PLANC_D_TOO_MANY_OPERANDS)
+                           : a5_refused(p, t, A1_NOT_MEASURED);
+            }
+            add(p, line, a5_node(p, "if k ret", NULL, 0));
+            return 0;
+        }
+        if (n2 != 2 || strcmp(w2, "GO") != 0)
         {
             return a5_refused(p, t, A1_NOT_MEASURED);
         }
         r = a5_skip(r + 2, e);
     }
     lab = r;
+    if (lab >= e)
+    {
+        return a5_message(p, t, PLANC_D_MISSING_OPERANDS); /* "GO", "IF = GO" */
+    }
     if (a1_is_digit(*lab))
     {
         return a5_message(p, t, PLANC_D_ILLEGAL_GO_DESTINATION);
@@ -378,7 +286,19 @@ static int a5_branch(const a5_ctx *ctx, const char *w1, const char *r)
     {
         return a5_refused(p, t, A1_NOT_MEASURED);
     }
-    snprintf(buf, sizeof buf, c ? "if %s go %%L" : "go %%L", c ? cond : "");
+    if (has_cond)
+    {
+        char *q;
+        for (q = cond; *q; q++)
+        {
+            *q = (char)(*q | 0x20);
+        }
+        snprintf(buf, sizeof buf, "if %s go %%L", cond);
+    }
+    else
+    {
+        snprintf(buf, sizeof buf, "go %%L");
+    }
     add(p, line, a5_node(p, buf, op, 1));
     return 0;
 }
@@ -439,13 +359,21 @@ static int a5_register_form(const a5_ctx *c, char *w1, size_t n1, int size, cons
     {
         return rc;
     }
+    if (is_store && op[0].kind == A5_NUM)
+    {
+        /* the real object has the instruction with the constant as the place (ASM53: 20 05); the
+         * assembler nd500-as ends with a fault on "w1 =: $5" (BUGS.md A1) */
+        return a5_refused(p, t,
+                          "a store into a number in an inline assembly line (nd500-as ends "
+                          "with a fault on it, BUGS.md A1)");
+    }
     if (op[0].kind == A5_LABEL || (is_store && op[0].kind != A5_NAME))
     {
         return a5_refused(p, t,
                           "an operand of an inline assembly line that is not a number, "
                           "a register or a data-element (BUGS.md A1)");
     }
-    if (op[0].kind == A5_REG && size != 4)
+    if (op[0].kind == A5_REG && (size != 4 || op[0].letter != A5L_W))
     {
         return a5_refused(p, t, A1_NOT_MEASURED);
     }
@@ -458,85 +386,189 @@ static int a5_register_form(const a5_ctx *c, char *w1, size_t n1, int size, cons
     return 0;
 }
 
-/* "W | H | BY  MNEMONIC  operands": size is the size of the first word w1 (n1 characters); r is
- * after it. 0, 1 or 2 as for a5_instruction. */
-static int a5_typed_form(const a5_ctx *c, char *w1, size_t n1, int size, const char *r)
+/* Instructions of one word that take no operand (each given with an operand is TOO MANY
+ * OPERANDS on the real compiler: probes of docs/measurements/inline-asm500-2026-10-21.md). */
+static const char *const a5_noarg_words[] = {
+    "RET", "RETK", "RETB", "RETBK", "RETD", "RETT", "NOOP", "SETK", "CLRK", "SOLO",  "TUTTI",
+    "BP",  "PCC",  "DCC",  "DMON",  "PMON", "DMOF", "PMOF", "CPGU", "CWIP", "PCTSB", "DCTSB"};
+
+/* "NOOP": the word alone; behind it a word or a number is TOO MANY OPERANDS. */
+static int a5_noarg_form(const a5_ctx *c, char *w1, size_t n1, const char *r)
+{
+    char buf[40];
+    size_t k;
+    if (r < c->e)
+    {
+        if (a1_is_alpha(*r) || a1_is_digit(*r))
+        {
+            return a5_message(c->p, c->t, PLANC_D_TOO_MANY_OPERANDS);
+        }
+        return a5_refused(c->p, c->t, A1_NOT_MEASURED);
+    }
+    for (k = 0; k < n1; k++)
+    {
+        buf[k] = (char)(w1[k] | 0x20);
+    }
+    buf[n1] = 0;
+    add(c->p, c->line, a5_node(c->p, buf, NULL, 0));
+    return 0;
+}
+
+/* The operands of an instruction of the word tables: r is the text behind the word. They are met
+ * from the left, as the real compiler meets them (probes Pq01 to Pq17 of the measurement file): an
+ * operand beyond the most the word takes is TOO MANY OPERANDS before it is looked at, an empty one
+ * is ILLEGAL EXPRESSION, a bad one gives its own message, and fewer than the word needs is
+ * MISSING OPERAND(S) once the list has ended. Returns 0, 1 or 2 as a5_instruction; *nops is the
+ * count. */
+static int a5_operand_list(const a5_ctx *c, const a5_vocab *v, const char *r, a5_operand *op,
+                           int *nops)
 {
     parser *p = c->p;
     const planc_token *t = c->t;
-    fe_node *line = c->line;
     const char *e = c->e;
-    char w2[40];
-    char buf[160];
-    a5_operand op[2];
-    size_t n2;
-    int rc;
-    int k;
+    int k = 0;
 
-    const a5_typed *m = NULL;
-    size_t i;
-    const char *comma;
-    n2 = a1_word(r, e, w2, sizeof w2);
-    for (i = 0; n2 && i < sizeof a5_typed_table / sizeof a5_typed_table[0]; i++)
+    r = a5_skip(r, e);
+    while (r < e || (k > 0 && r == e && e[-1] == ','))
     {
-        if (strcmp(w2, a5_typed_table[i].name) == 0)
+        const char *q = r;
+        const char *last;
+        int depth = 0;
+        int rc;
+        while (q < e && !(*q == ',' && depth == 0))
         {
-            m = &a5_typed_table[i];
+            depth += *q == '(' ? 1 : *q == ')' ? -1 : 0;
+            q++;
         }
-    }
-    if (!m || size != 4)
-    {
-        return a5_refused(p, t, A1_NOT_MEASURED);
-    }
-    r = a5_skip(r + n2, e);
-    for (k = 0; k < m->nops; k++)
-    {
-        comma = r;
-        while (comma < e && *comma != ',')
+        if (k >= v->max_ops)
         {
-            comma++;
+            return a5_message(p, t, PLANC_D_TOO_MANY_OPERANDS);
         }
-        if ((k + 1 < m->nops) != (comma < e))
+        if (k >= 4)
         {
-            return a5_refused(p, t, A1_NOT_MEASURED);
+            return a5_refused(p, t,
+                              "an inline assembly instruction with more than four operands "
+                              "(BUGS.md A1)");
         }
-        rc = a5_operand_parse(p, t, a5_skip(r, comma), a5_trim_end(a5_skip(r, comma), comma),
-                              &op[k]);
+        last = a5_trim_end(a5_skip(r, q), q);
+        if (a5_skip(r, q) >= last)
+        {
+            return a5_message(p, t, PLANC_D_ILLEGAL_EXPRESSION);
+        }
+        rc = a5_operand_parse(p, t, a5_skip(r, q), last, &op[k]);
         if (rc)
         {
             return rc;
         }
-        if (m->shift ? (k == 0 ? op[k].kind != A5_REG : op[k].kind != A5_NUM)
-                     : op[k].kind != A5_NAME)
+        k++;
+        if (q >= e)
         {
-            return a5_refused(p, t,
+            break;
+        }
+        r = q + 1;
+    }
+    if (k < v->min_ops)
+    {
+        return a5_message(p, t, PLANC_D_MISSING_OPERANDS);
+    }
+    *nops = k;
+    return 0;
+}
+
+/* The text of an instruction of the word tables: "w stz %1", "w1 clr", "h add3 %1,r2,$5". */
+static void a5_word_text(char *buf, size_t cap, const char *first, const char *word,
+                         const a5_operand *op, int nops)
+{
+    size_t at = 0;
+    int k;
+    int names = 0;
+    size_t i;
+    at += (size_t)snprintf(buf + at, cap - at, "%s %s", first, word);
+    for (i = 0; buf[i]; i++)
+    {
+        buf[i] = (char)((buf[i] >= 'A' && buf[i] <= 'Z') ? buf[i] | 0x20 : buf[i]);
+    }
+    for (k = 0; k < nops && at + 12 < cap; k++)
+    {
+        if (op[k].kind == A5_NAME)
+        {
+            names++;
+            at += (size_t)snprintf(buf + at, cap - at, "%s%%%d", k ? "," : " ", names);
+        }
+        else
+        {
+            at += (size_t)snprintf(buf + at, cap - at, "%s%s", k ? "," : " ", op[k].text);
+        }
+    }
+}
+
+/* "TYPE WORD operands" and "Rn WORD operands" for a word of the tables (a5_typed_words,
+ * a5_register_words). first is the letter or the register as written (upper case), letter its bit,
+ * v the entry, w2 the word, r the text behind it. A register operand must have the letter of
+ * the instruction; a label, and the loops, are refused by name. 0, 1 or 2 as a5_instruction. */
+static int a5_word_form(const a5_ctx *c, const char *first, unsigned letter, const a5_vocab *v,
+                        const char *w2, const char *r)
+{
+    a5_operand op[4];
+    char buf[160];
+    int nops = 0;
+    int k;
+    int rc;
+
+    if (strncmp(w2, "LOOP", 4) == 0)
+    {
+        return a5_refused(c->p, c->t,
+                          "LOOPI, LOOPD or LOOP in an inline assembly line (the size of its "
+                          "jump is not measured, BUGS.md A1)");
+    }
+    rc = a5_operand_list(c, v, r, op, &nops);
+    if (rc)
+    {
+        return rc;
+    }
+    for (k = 0; k < nops; k++)
+    {
+        if (op[k].kind == A5_LABEL || (op[k].kind == A5_REG && op[k].letter != letter))
+        {
+            return a5_refused(c->p, c->t,
                               "an operand of an inline assembly instruction of a kind that "
                               "was not measured (BUGS.md A1)");
         }
-        r = comma < e ? comma + 1 : comma;
     }
-    for (k = 0; k < (int)n1; k++)
+    a5_word_text(buf, sizeof buf, first, w2, op, nops);
+    add(c->p, c->line, a5_node(c->p, buf, op, nops));
+    return 0;
+}
+
+/* "W STZ n" and "WSTZ n": w1 is the first word (upper case, n1 characters), r the text behind it.
+ * 0, 1 or 2 as a5_instruction. */
+static int a5_typed_form(const a5_ctx *c, const char *w1, const char *r)
+{
+    size_t ll;
+    unsigned letter = a5_letter_at(w1, &ll);
+    char w2[40];
+    char first[4];
+    const a5_vocab *v;
+    const char *after = r;
+
+    memcpy(first, w1, ll);
+    first[ll] = 0;
+    if (w1[ll])
     {
-        w1[k] = (char)(w1[k] | 0x20);
-    }
-    for (k = 0; k < (int)n2; k++)
-    {
-        w2[k] = (char)(w2[k] | 0x20);
-    }
-    if (m->shift)
-    {
-        snprintf(buf, sizeof buf, "%s %s %s,%s", w1, w2, op[0].text, op[1].text);
-    }
-    else if (m->nops == 1)
-    {
-        snprintf(buf, sizeof buf, "%s %s %%1", w1, w2);
+        strncpy(w2, w1 + ll, sizeof w2 - 1); /* the word is glued to the letter */
+        w2[sizeof w2 - 1] = 0;
     }
     else
     {
-        snprintf(buf, sizeof buf, "%s %s %%1,%%2", w1, w2);
+        size_t n2 = a1_word(r, c->e, w2, sizeof w2);
+        after = r + n2;
     }
-    add(p, line, a5_node(p, buf, op, m->nops));
-    return 0;
+    v = a5_vocab_find(a5_typed_words, sizeof a5_typed_words / sizeof a5_typed_words[0], w2);
+    if (!v || !(v->letters & letter))
+    {
+        return a5_refused(c->p, c->t, A1_NOT_MEASURED);
+    }
+    return a5_word_form(c, first, letter, v, w2, after);
 }
 
 /* One instruction [s, e) of the line. Returns 0 (taken), 1 (message) or 2 (refused). */
@@ -548,6 +580,8 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
     size_t n1;
     int reg = 0;
     int size;
+    unsigned letter;
+    size_t ll;
     a5_ctx ctx;
 
     s = a5_skip(s, e);
@@ -559,6 +593,10 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
     if (s >= e)
     {
         return 0;
+    }
+    if (a5_not_recognized(s, e))
+    {
+        return a5_message(p, t, PLANC_D_OPERATION_NOT_RECOGNIZED);
     }
     for (r = s; r < e; r++)
     {
@@ -580,18 +618,47 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
         return a5_branch(&ctx, w1, r);
     }
 
+    /* an instruction without operands: RET, NOOP ... */
+    if (a5_in_list(a5_noarg_words, sizeof a5_noarg_words / sizeof a5_noarg_words[0], w1))
+    {
+        return a5_noarg_form(&ctx, w1, n1, r);
+    }
+
+    /* Rn WORD operands: CLR, NEG, COMP, MUL4 ... (the register words of the table) */
+    letter = a5_register_bit(w1, &reg);
+    if (letter)
+    {
+        char w2[40];
+        size_t n2 = a1_word(r, e, w2, sizeof w2);
+        const a5_vocab *v =
+            (n2 && n2 < sizeof w2)
+                ? a5_vocab_find(a5_register_words,
+                                sizeof a5_register_words / sizeof a5_register_words[0], w2)
+                : NULL;
+        if (v && (v->letters & letter) && strcmp(w2, "AND") != 0 && strcmp(w2, "OR") != 0 &&
+            strcmp(w2, "XOR") != 0)
+        {
+            return a5_word_form(&ctx, w1, letter, v, w2, r + n2);
+        }
+    }
+
     /* Wn OP operand */
     size = a5_register(w1, &reg);
     if (size)
     {
         return a5_register_form(&ctx, w1, n1, size, r);
     }
-
-    /* W | H | BY  MNEMONIC  operands */
-    size = a5_size_of(w1);
-    if (size)
+    if (letter)
     {
-        return a5_typed_form(&ctx, w1, n1, size, r);
+        return a5_refused(p, t, A1_NOT_MEASURED); /* F1, D1 with an operator: not built */
+    }
+
+    /* W | H | BY | F | D  WORD  operands, also glued: WSTZ n */
+    if (a5_letter_at(w1, &ll) &&
+        (w1[ll] == 0 ||
+         a5_vocab_find(a5_typed_words, sizeof a5_typed_words / sizeof a5_typed_words[0], w1 + ll)))
+    {
+        return a5_typed_form(&ctx, w1, r);
     }
     return a5_refused(p, t, A1_NOT_MEASURED);
 }

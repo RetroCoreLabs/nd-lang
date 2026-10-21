@@ -768,8 +768,8 @@ typedef enum
                         for IRS_OUTPUT_TEXT (#INBY; IN01 line 14, IN02 line 10)        */
     IRS_ASM,         /* one instruction of an inline assembly line ($*, BUGS.md A1):
                         PLANC-500 G (format 500, src/fe/asm500.inc): text = the
-                        instruction, "%1" and "%2" the data-elements e and e2 (INTEGER
-                        words), "%L" the label `label` (an IR label, else -1). Written as
+                        instruction, "%1" to "%4" the data-elements e, e2, e3 and e4
+                        (INTEGER words), "%L" the label `label` (an IR label, else -1). Written as
                         it stands; what the registers hold is unknown behind it, and a
                         label it jumps to is told so (tests/oracle/pre ASM1 to ASM64).
                         PLANC-100 F (docs/measurements/inline-asm100-2026-10-18.md):
@@ -856,6 +856,8 @@ struct ir_stmt
     uint32_t line; /* the source line, as the real compiler numbers it */
     ir_expr *e;
     ir_expr *e2;
+    ir_expr *e3; /* IRS_ASM with format 500: the third and fourth data-element ("%3", "%4") */
+    ir_expr *e4;
     int format; /* index into ir_unit.strings */
     int label;
     uint32_t slot;
