@@ -1,0 +1,27 @@
+MODULE rk11
+% PLAN.md D5: a record inside a record of the FRAME, compared with a record of the frame
+% (line 19), with another one (line 20), with >< (line 22).
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD
+  INTEGER : f, g
+ENDRECORD
+TYPE outer = RECORD
+  INTEGER : z
+  pair : q
+ENDRECORD
+ROUTINE VOID,VOID : p
+  outer : o1, o2
+  pair : a
+  1 =: a.f ; 2 =: a.g
+  1 =: o1.q.f ; 2 =: o1.q.g
+  1 =: o2.q.f ; 3 =: o2.q.g
+  OUTPUT(1,'L',o1.q = a)
+  OUTPUT(1,'L',o1.q = o2.q)
+  3 =: o1.q.g
+  OUTPUT(1,'L',a >< o1.q)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p
+ENDROUTINE
+ENDMODULE

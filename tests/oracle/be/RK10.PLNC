@@ -1,0 +1,24 @@
+MODULE rk10
+% PLAN.md D5: a record inside a record of the module, compared with a record (line 21), with
+% a record inside another record (line 22) and with >< (line 24).
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD
+  INTEGER : f, g
+ENDRECORD
+TYPE outer = RECORD
+  INTEGER : z
+  pair : q
+ENDRECORD
+outer : o1, o2
+pair : a
+PROGRAM : main
+  INISTACK stack
+  1 =: a.f ; 2 =: a.g
+  1 =: o1.q.f ; 2 =: o1.q.g
+  1 =: o2.q.f ; 3 =: o2.q.g
+  OUTPUT(1,'L',o1.q = a)
+  OUTPUT(1,'L',o1.q = o2.q)
+  3 =: o1.q.g
+  OUTPUT(1,'L',a >< o1.q)
+ENDROUTINE
+ENDMODULE

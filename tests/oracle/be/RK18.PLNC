@@ -1,0 +1,29 @@
+MODULE rk18
+% PLAN.md D5: a record that is the FIRST component of another record (offset 0), of the
+% module (line 21), behind a pointer (line 22) and of the frame (line 28).
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD
+  INTEGER : f, g
+ENDRECORD
+TYPE outer = RECORD
+  pair : q
+  INTEGER : z
+ENDRECORD
+outer : o2
+outer POINTER : op
+pair : a
+ROUTINE VOID,VOID : p
+  outer : fo
+  1 =: fo.q.f ; 2 =: fo.q.g
+  OUTPUT(1,'L',fo.q = a)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  1 =: a.f ; 2 =: a.g
+  1 =: o2.q.f ; 2 =: o2.q.g
+  ADDR o2 =: op
+  OUTPUT(1,'L',o2.q = a)
+  OUTPUT(1,'L',op.q = a)
+  p
+ENDROUTINE
+ENDMODULE

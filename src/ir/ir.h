@@ -830,7 +830,8 @@ typedef enum
                         compares. Made for the ND-500 sizes, and only for the
                         selectors PLANC-500 G was measured with (lower_case in
                         src/fe/lower.c), and for the ND-100 for a selector that is a
-                        place of one word, a range or an enumeration, with an ELSE group
+                        place of one word, a value worked out or a constant, of a range,
+                        an enumeration or an INTEGER kind, with an ELSE group
                         (PLANC-100 F, docs/be-nd100/case-patterns.md): there the table
                         is as long as the TYPE says (e2 = its last index), not cut to
                         the highest value used, and the ND-100 back end always writes
@@ -846,7 +847,13 @@ typedef enum
                         the end. slot = the label that ends the CASE (a back end that
                         keeps the table in its data puts it where that label stands).
                         chain_end = the last statement of the compares and jumps this
-                        one stands for.                                                */
+                        one stands for.
+                        case_signed (ND-100 only) = 1: the selector is an INTEGER that can
+                        be negative (a plain INTEGER, or an expression with a minus or an
+                        INTEGER in it): T >= A is a signed compare and a negative A goes
+                        to `label` through a second test (SKP DA GRE) - probes CX1, CY1,
+                        CZ9; 0: the compare of a range is by magnitude (SKP DT MGRE SA and
+                        SKP DA MGRE). e2 is then 255 and the table has 256 entries.     */
     IRS_OUTPUT_REAL  /* e = the device, format, e2 = a 32-bit REAL (#UTRE). ND-500 layout
                         only; the value goes into the parameter block with F MOVE or
                         Fn =: (probe tests/oracle/gen GEN25 lines 32, 33; BUGS.md B3)  */
@@ -875,6 +882,7 @@ struct ir_stmt
     const int *table;    /* IRS_CASE: see there */
     int ntable;
     ir_stmt *chain_end; /* IRS_CASE: see there */
+    uint8_t case_signed; /* IRS_CASE, ND-100: see there */
     const char *text;   /* IRS_ASM with format 500: the instruction (see there) */
     uint8_t wide_real;  /* IRS_OUTPUT_REAL, IRS_INPUT_REAL: 1 when the 8 bytes of a REAL8 go to or
                                    come from R.44B as they are (D MOVE), as behind $REAL-PRECISION

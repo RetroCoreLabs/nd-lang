@@ -4165,13 +4165,55 @@ static int set_side_is_ptr(const ir_expr *p)
     return p->kind == IRX_AT && p->a->kind == IRX_VAR;
 }
 
-static void set_side_load(emitter *em, const ir_expr *p, int tmp)
+/*
+ * A RECORD INSIDE A RECORD AS A SIDE OF THE COMPARE LOOP (probes RK10, RK11, RK13)
+ *
+ * Rule: the side is IRX_ADDR over the place of the inner record. In the loop, in front of the
+ *   load that needs it, the address is taken and stored into a word of the frame, and the load
+ *   reads through that word:
+ *       R := o1 ; BY2 LADDR R.4B ; W2 =: B.tmp ; ... BY1 := IND(B.tmp)(W3)
+ *   (a record of the frame: BY2 LADDR B.off without R; behind a pointer of the module:
+ *   R := pointer first). With such a LEFT side the address goes through W2, the count is
+ *   loaded into W3 and the value of the right side into BY4 (BY4 := b(W3)); a right side that
+ *   is also such a record takes W2 again and the same word of the frame. With such a RIGHT
+ *   side and a plain left side (count in W2) the address goes through W4 and the value into
+ *   BY3.
+ * Evidence: RK10 lines 19, 20, 22 (a record of the module), RK11 lines 18, 19, 21 (of the
+ *   frame), RK13 lines 20, 21 (behind a pointer of the module).
+ * Limit: beside a side that is an element or a record behind an address the registers were
+ *   not measured (limit_hit in setrel_setup).
+ */
+static int set_side_is_addr(const ir_expr *p)
+{
+    return p->kind == IRX_ADDR;
+}
+
+/* Is the place of the inner record one of the measured kinds (see above)? */
+static int addr_side_known(const ir_expr *p)
+{
+    const ir_expr *pl = p->a;
+    if (pl->kind == IRX_VAR || pl->kind == IRX_LOCAL)
+    {
+        return 1;
+    }
+    return pl->kind == IRX_AT && pl->shape == 1 && (pl->a->kind == IRX_VAR || pl->a->kind == IRX_LOCAL) &&
+           pl->a->size == 4;
+}
+
+static void set_side_load(emitter *em, const ir_expr *p, int tmp, int reg)
 {
     char pt[96];
+    char comp[96];
     if (set_side_is_ptr(p))
     {
         sym_text(p->a, pt, sizeof pt);
         out(em, "        w move %s,b.%d\n", pt, tmp);
+    }
+    else if (set_side_is_addr(p))
+    {
+        asm_place(em, p->a, NULL, comp, sizeof comp);
+        out(em, "        by%d laddr %s\n", reg, comp);
+        out(em, "        w%d =: b.%d\n", reg, tmp);
     }
 }
 
@@ -4186,6 +4228,11 @@ static void set_text(const ir_expr *p, char *buf, size_t cap)
 static void set_text_at(const ir_expr *p, int tmp, int reg, char *buf, size_t cap)
 {
     char base[96];
+    if (set_side_is_addr(p))
+    {
+        operand_fits(snprintf(buf, cap, "ind(b.%" PRId64 ")(r%d)", (int64_t)tmp, reg), cap);
+        return;
+    }
     if (p->kind == IRX_AT)
     {
         operand_fits(snprintf(buf, cap, "ind(b.%" PRId64 ")(r%d)",
@@ -4306,6 +4353,8 @@ typedef struct
     int idx;
     int tmp;
     int count_in_w2; /* W2 holds the count when the right side is read */
+    int cnt;         /* the word register of the count: 2, or 3 behind an address on the left */
+    int rv;          /* the byte register of the right side's value: 3, or 4 with cnt 3 */
     int var_idx;     /* a side is an element with a data-element index */
     value sv[2];
     int sv_tmp[2];
@@ -4336,7 +4385,7 @@ static void setrel_setup(emitter *em, const ir_expr *e, setrel_state *ss)
      *   the count into W4 and reads through W4; an element on the right uses `W4 := off;
      *   W4 + W2` when the count is still in W2 and `W4 + B.idx` when it is not.
      * Evidence: RK04 lines 17 to 19, RK05 lines 16, 17, 18 and 23, RK06 lines 15 to 17.
-     * Limit: a data-element index in the jump form of the LEFT side and a side that is an
+     * Limit: the < <= > >= forms with an element were not measured (limit_hit); ><, measured in RK12,
      *   element beside a pointer or parameter side were measured only where those probes
      *   show them; the other mixes stop here (limit_hit). The < <= > >= forms with an
      *   element were not measured.
@@ -4346,11 +4395,21 @@ static void setrel_setup(emitter *em, const ir_expr *e, setrel_state *ss)
         int eb = e->b->kind == IRX_ELEM;
         int va = ea && e->a->b->kind != IRX_CONST;
         int vb = eb && e->b->b->kind != IRX_CONST;
-        if ((ea || eb) && (ss->sub || ((va || vb) && ss->kform)))
+        int aa = set_side_is_addr(e->a);
+        int ab = set_side_is_addr(e->b);
+        /* The place of an inner record that was measured (RK10 to RK18): a record of the
+         * module or of the frame, or behind a word that holds an address (a pointer of the
+         * module or the frame, a record parameter). A record inside an element of an array
+         * of records (RK19) takes other registers and is not built. */
+        if ((aa && !addr_side_known(e->a)) || (ab && !addr_side_known(e->b)))
         {
-            limit_hit("two records compared with an element of an array of records beside a "
-                      "record parameter or a pointer, or with a data-element index and ><, "
-                      "(BUGS.md T8: not measured)");
+            limit_hit("a record inside an element of an array of records in a whole-record "
+                      "compare (BUGS.md T8: RK19 shows other registers)");
+        }
+        if ((ea || eb) && ss->sub)
+        {
+            limit_hit("two records compared with an element of an array of records beside "
+                      "< <= > >= (BUGS.md T8: not measured)");
         }
         ss->var_idx = va || vb;
         if (!ss->var_idx)
@@ -4375,10 +4434,6 @@ static void setrel_setup(emitter *em, const ir_expr *e, setrel_state *ss)
     {
         ss->fail = ss->when ? ss->skip : ss->target;
     }
-    if (ss->kform)
-    {
-        out(em, "        clrk\n");
-    }
     ss->idx = temp_take(em, 4);
     if (e->a->kind == IRX_ELEM && e->a->b->kind != IRX_CONST)
     {
@@ -4402,11 +4457,18 @@ static void setrel_setup(emitter *em, const ir_expr *e, setrel_state *ss)
     {
         set_regs_free(em); /* (the loop's registers are given up where the loop starts) */
     }
+    if (ss->kform)
+    {
+        /* after the saved offsets of a data-element index, before the count is cleared
+         * (RK12 line 16: W STZ flag; W2 =: B.34B; CLRK; W STZ count) */
+        out(em, "        clrk\n");
+    }
     out(em, "        w stz b.%d\n", ss->idx);
     set_stamp(em, E_W1 + 1);
-    if (set_side_is_ptr(e->a) || set_side_is_ptr(e->b))
+    if (set_side_is_ptr(e->a) || set_side_is_ptr(e->b) || set_side_is_addr(e->a) ||
+        set_side_is_addr(e->b))
     {
-        ss->tmp = temp_take(em, 4); /* the word the pointer is copied into, in the loop */
+        ss->tmp = temp_take(em, 4); /* the word the pointer or address is put into, in the loop */
     }
 }
 
@@ -4418,7 +4480,6 @@ static void setrel_loop(emitter *em, const ir_expr *e, setrel_state *ss)
     char tb[96];
 
     out(em, "%s:\n", ss->top); /* the loop starts at the load of the count */
-    set_side_load(em, e->a, ss->tmp);
     /* The head of the loop is a label only the LOOPI from further down reaches: the real
      * compiler clears the register memory there (GENLDEF, label_define), R too - after
      * "a >< b" as the value of an OUTPUT parameter it loads R := B.10B again (probe
@@ -4426,7 +4487,18 @@ static void setrel_loop(emitter *em, const ir_expr *e, setrel_state *ss)
      * the loop below; whether W4 and the entries "last stored with 0 / 1" go too is not
      * measured. */
     forget(rm, E_R);
-    if (e->a->kind == IRX_ELEM)
+    set_side_load(em, e->a, ss->tmp, 2);
+    if (set_side_is_addr(e->a))
+    {
+        /* the address went through W2: the count is loaded into W3 (RK10 line 19) */
+        set_stamp(em, E_W1 + 1);
+        ss->cnt = 3;
+        ss->rv = 4;
+        ss->count_in_w2 = 0;
+        out(em, "        w3 := b.%d\n", ss->idx);
+        set_stamp(em, E_W1 + 2);
+    }
+    else if (e->a->kind == IRX_ELEM)
     {
         if (e->a->b->kind == IRX_CONST)
         {
@@ -4445,11 +4517,40 @@ static void setrel_loop(emitter *em, const ir_expr *e, setrel_state *ss)
         out(em, "        w2 := b.%d\n", ss->idx);
         set_stamp(em, E_W1);
     }
-    set_text_at(e->a, ss->tmp, 2, ta, sizeof ta);
+    set_text_at(e->a, ss->tmp, ss->cnt, ta, sizeof ta);
     out(em, "        by1 := %s\n", ta);
     set_stamp(em, E_W1 + 2);
-    set_side_load(em, e->b, ss->tmp);
-    if (e->b->kind == IRX_ELEM)
+    set_side_load(em, e->b, ss->tmp, set_side_is_addr(e->a) ? 2 : 4);
+    if (set_side_is_addr(e->b) && !set_side_is_addr(e->a))
+    {
+        set_stamp(em, E_W1 + 3); /* W4 took the address (RK10 line 22) */
+    }
+    if (set_side_is_addr(e->a))
+    {
+        /* the count is in W3, the value of the right side goes to BY4 (RK10 lines 19, 20);
+         * an element on the right takes W2, which is free again: W2 := offset; W2 + W3
+         * (RK14, "o1.q = ra(2)") */
+        set_stamp(em, E_W1 + 3);
+        if (e->b->kind == IRX_ELEM)
+        {
+            if (e->b->b->kind == IRX_CONST)
+            {
+                out(em, "        w2 := $%" PRId64 "\n", (int64_t)e->b->b->value);
+            }
+            else
+            {
+                out(em, "        w2 := b.%d\n", ss->sv_tmp[1]); /* RK17 line 20 */
+            }
+            set_stamp(em, E_W1 + 1);
+            out(em, "        w2 + r3\n");
+            set_text_at(e->b, ss->tmp, 2, tb, sizeof tb);
+        }
+        else
+        {
+            set_text_at(e->b, ss->tmp, 3, tb, sizeof tb);
+        }
+    }
+    else if (e->b->kind == IRX_ELEM)
     {
         if (e->b->b->kind == IRX_CONST)
         {
@@ -4463,6 +4564,13 @@ static void setrel_loop(emitter *em, const ir_expr *e, setrel_state *ss)
         out(em, ss->count_in_w2 ? "        w4 + r2\n" : "        w4 + b.%d\n", ss->idx);
         set_text_at(e->b, ss->tmp, 4, tb, sizeof tb);
     }
+    else if (!ss->count_in_w2 && set_side_is_addr(e->b))
+    {
+        /* W4 took the address: the count is loaded into W2 again (RK14, "ra(k) >< o1.q") */
+        out(em, "        w2 := b.%d\n", ss->idx);
+        set_stamp(em, E_W1);
+        set_text_at(e->b, ss->tmp, 2, tb, sizeof tb);
+    }
     else if (!ss->count_in_w2)
     {
         out(em, "        w4 := b.%d\n", ss->idx);
@@ -4473,12 +4581,12 @@ static void setrel_loop(emitter *em, const ir_expr *e, setrel_state *ss)
     {
         set_text_at(e->b, ss->tmp, 2, tb, sizeof tb);
     }
-    out(em, "        by3 := %s\n", tb);
+    out(em, "        by%d := %s\n", ss->rv, tb);
     if (ss->sub && !ss->kform)
     {
         out(em, "        %s\n", ss->op == 2 ? "by3 and r1" : "by1 and r3");
     }
-    out(em, "        by1 comp r3\n");
+    out(em, "        by1 comp r%d\n", ss->rv);
     if (!ss->kform)
     {
         out(em, "        if >< go %s\n", ss->fail);
@@ -4514,8 +4622,14 @@ static void setrel_exit(emitter *em, const ir_expr *e, setrel_state *ss)
     forget(rm, E_W1);
     forget(rm, E_W1 + 1);
     forget(rm, E_W1 + 2);
-    if (e->a->kind == IRX_ELEM || e->b->kind == IRX_ELEM)
+    if (set_side_is_addr(e->a) || set_side_is_addr(e->b))
     {
+        forget(rm, E_R); /* the address of the inner record went through R */
+    }
+    if (e->a->kind == IRX_ELEM || e->b->kind == IRX_ELEM || set_side_is_addr(e->a) ||
+        set_side_is_addr(e->b))
+    {
+        /* With an element or an inner record (RK10 to RK13: W1 := B.flag) */
         /* With an element on either side the next value goes to W1, never W4 (probes RK04
          * to RK06: every value form continues with "W1 := B.flag"): W4 was loaded in the
          * loop and W1 has the oldest stamp. */
@@ -4573,6 +4687,8 @@ static void setrel_code(emitter *em, const ir_expr *e, int flag, const char *tar
     ss.sub = ss.op >= 2;
     ss.tmp = 0;
     ss.count_in_w2 = 1;
+    ss.cnt = 2;
+    ss.rv = 3;
     ss.var_idx = 0;
     ss.sv_tmp[0] = 0;
     ss.sv_tmp[1] = 0;

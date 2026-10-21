@@ -3729,13 +3729,24 @@ that is worked out - a record component, an array element, the value of a call, 
 a pointer - for a range and for an enumeration: the value is stored into a new word of the
 frame that is never given back, and the jump follows with it in A (probes CW1 to CW5, CW8,
 CW9, CWA to CWD, the real object and program;
-`docs/be-nd100/case-patterns.md` section 4). **Still open:** a selector that is an INTEGER
-expression (`k + 1`, `n MOD 4`): the real compiler gives the warning `OUT OF RANGE` and writes
-an object that is not run (CW6, CW7, no `.out`); ours gives the warning and refuses the CASE.
-What the real object does was not read. Refused with a message that names this entry: a
-constant selector (the real compiler gives the warning
-`OUT OF RANGE`, ES3, and no object), a CASE over a range without ELSE (the real compiler asks for
-ELSE or all values, BE09), 32-bit selectors, values outside the type. Before round ten the ND-100
+`docs/be-nd100/case-patterns.md` section 4). **Round fifteen (2026-10-21, E11):** a selector of type INTEGER - a plain
+INTEGER or INTEGER2, a component, an element, a call, any expression of them (`k + 1`, `n MOD 4`,
+`k - 1`, `- k`) - and a constant selector: the real compiler warns `OUT OF RANGE` (not for a
+constant from 128 to 255) and WRITES the object, which runs; the oracle script only stops after
+a warning, so the objects were loaded from the BRF. A compare with 255, a table of 256 words,
+signed (`GRE` and `JAN`) or by magnitude (`MGRE`) by what is in the expression
+(probes CW6, CW7, CX1 to CX9, CY1 to CYT, CZ2 to CZM, CU1 to CUF, CV1 to CV8, ES3;
+`docs/be-nd100/case-patterns.md` sections 5 and 6; `docs/measurements/case-integer-nd100-2026-10-21.md`;
+`docs/real-compiler-faults.md` 2.37). **Still open, refused by name:** `k - 0` (CZ1: the
+real compiler writes no subtraction and compares by magnitude; the rule that drops a `- 0` is
+not measured for other operands), `ABS`, `SHIFT`, `XOR`, `**` or a `BYTE`, `INTEGER1`,
+`INTEGER4` inside the selector; a range type from 2 up or above 255 as a plain selector; a
+range of values (`INCASE 250:300`) that goes outside 0 to 255 in a CASE of this kind; a
+constant selector of an enumeration. A CASE with no ELSE and an INTEGER selector is an error of
+the real compiler (254 times `REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS`, CX3),
+no object. Refused with a message that names this entry: a CASE over a range without ELSE (the
+real compiler asks for ELSE or all values, BE09), 32-bit selectors, values outside the type of a
+range. Before round ten the ND-100
 back end wrote a chain of compares for a CASE: correct code, never the real bytes; no probe had one.
 
 ### D42 - CHAT, the chat client: five places differed (closed)
@@ -4170,9 +4181,16 @@ that loop (a label only the LOOPI reaches), so behind it R := B.10B comes again:
 `setrel_code`. RQ02 is the real object and domain and passes `e2e_nd500` and `e2e_host`. **Built 2026-10-18** (PLAN.md D5): records behind a pointer of
 the module, record parameters and elements of arrays of records, as either side (probes `be/RK02` to `RK08`,
 equal to PLANC-500 G; `src/fe/lower.c` `record_operand`, `src/be-nd500/regs.inc` `setrel_code`). `<` `>` `<=`
-`>=` between records are `ILLEGAL DATA TYPE "<"` in the real compiler (probe `RK01`) and in ours. Still
-refused by name: a pointer that lies in the frame, a record inside a record, and an element with a
-data-element index beside `><` (the order of the saves was not measured).
+`>=` between records are `ILLEGAL DATA TYPE "<"` in the real compiler (probe `RK01`) and in ours.
+**Built 2026-10-21** (PLAN.md D5, `docs/measurements/nd500-d-items-2026-10-18.md`): a pointer that lies in
+the frame (`RK09`, `RK15`), a record inside a record of the module, the frame or behind a pointer, also at
+offset 0 and as a parameter component (`RK10`, `RK11`, `RK13`, `RK14`, `RK16`, `RK17`, `RK18`), and an
+element with a data-element index beside `><` (`RK12`); all equal to PLANC-500 G. Still refused by name,
+probe `RK19` (real result kept, not in `MATCH`): a record inside an ELEMENT of an array of records
+(`rb(2).q = a`). The real compiler uses other registers there (count in W4, value of the right side in
+BY2, the address of the element through `BY RLADDR rb(W3)` first) and the rule behind the choice of
+registers was not worked out from one probe. Ordering forms between records are `ILLEGAL DATA TYPE`
+(`RK01`), so none is open.
 
 **Built 2026-10-14: two BYTES as a value** (`=`, `><`, `<`; BYTES of the module or of a routine, or a text):
 the new node `IRX_TEXTREL` (`src/ir/ir.h`), made by `relation` in `src/fe/lower.c`, written by `val_textrel`
