@@ -1035,7 +1035,38 @@ static void statement_output_real(emitter *em, const ir_stmt *s)
     }
     if (real_is_lit(s->e2))
     {
-        refuse(em, "OUTPUT of a REAL literal (not measured, BUGS.md nd100 D45)");
+        /* RM06: the compiler makes the four words of 5RCVD itself and copies them from the
+         * list with two LDD; nothing is called before 5UTRE */
+        char w[4][28];
+        int k;
+        int pool;
+        size_t first;
+
+        if (!s->e2->has_wide)
+        {
+            refuse(em, "OUTPUT of a REAL literal outside the range derived (BUGS.md nd100 D45)");
+            return;
+        }
+        for (k = 0; k < 4; k++)
+        {
+            check_fit(em, snprintf(w[k], sizeof w[k], "%u", (unsigned)s->e2->wide[k]), sizeof w[k]);
+        }
+        pool = content_of4(em, w[0], w[1], w[2], w[3]);
+        d = slot_get(em, 4);
+        ref(em, "ldd", pool);
+        first = em->nitems - 1;
+        insn(em, "std ,b %d", d);
+        ref(em, "ldd", pool);
+        em->items[em->nitems - 1].share = (int)first + 1;
+        em->items[em->nitems - 1].half = 2;
+        insn(em, "std ,b %d", d + 2);
+        insn(em, "copy sb da");
+        insn(em, "aaa %d", d);
+        need_x(em);
+        insn(em, "sta ,x %d", X_PARAM + 4);
+        ref(em, "jpl i", library(em, "5UTRE"));
+        error_exit(em, s->handler);
+        slot_free(em, d);
         return;
     }
     /* the head has written the device and the format (X+6 to X+11): a call inside the value

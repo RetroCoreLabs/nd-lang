@@ -65,6 +65,43 @@ static void literal_words_equal_the_real_compilers(void)
     }
 }
 
+typedef struct
+{
+    const char *probe;
+    const char *text;
+    uint16_t w[4];
+    int expect; /* 1: the words; -1: the routine refuses the text */
+} wide_row;
+
+static const wide_row wide_rows[] = {
+#include "realnum100_wide_table.inc"
+};
+
+static void four_words_equal_the_real_compilers(void)
+{
+    size_t i;
+    for (i = 0; i < sizeof wide_rows / sizeof wide_rows[0]; i++)
+    {
+        uint16_t w[4] = {1, 1, 1, 1};
+        const char *text = wide_rows[i].text;
+        int neg = text[0] == '-';
+        int r;
+        if (neg)
+        {
+            text++;
+        }
+        r = nd100_real_wide(text, neg, w);
+        CHECK(r == wide_rows[i].expect);
+        if (wide_rows[i].expect == 1)
+        {
+            CHECK(w[0] == wide_rows[i].w[0]);
+            CHECK(w[1] == wide_rows[i].w[1]);
+            CHECK(w[2] == wide_rows[i].w[2]);
+            CHECK(w[3] == wide_rows[i].w[3]);
+        }
+    }
+}
+
 static void texts_it_cannot_read(void)
 {
     uint16_t w[3];
@@ -77,5 +114,7 @@ static void texts_it_cannot_read(void)
 const ptest_case realnum100_cases[] = {
     {"realnum100: literal words equal the real PLANC-100 F's",
      literal_words_equal_the_real_compilers},
+    {"realnum100: the four words of OUTPUT equal the real PLANC-100 F's",
+     four_words_equal_the_real_compilers},
     {"realnum100: a text it cannot read", texts_it_cannot_read},
     {NULL, NULL}};

@@ -1911,9 +1911,13 @@ static void pool_print(emitter *em, int before)
             {
                 out(em, "\t.word %s\n", c->text[1]);
             }
-            if (c->words == 3)
+            if (c->words >= 3)
             {
                 out(em, "\t.word %s\n", c->text[2]);
+            }
+            if (c->words == 4)
+            {
+                out(em, "\t.word %s\n", c->text[3]);
             }
         }
     }

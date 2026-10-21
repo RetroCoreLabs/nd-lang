@@ -741,6 +741,12 @@ struct ir_expr
                                    that does not fit an instruction ONE word of the list
                                    for all its uses (tests/oracle100 CP2), a number a word
                                    of its own every time */
+    uint8_t has_wide;    /* IRX_CONST with `real` on the ND-100 layout: `wide` holds the four
+                                   words of the 55-bit form that OUTPUT of the literal puts in
+                                   the stack element (src/fe/realnum100.c nd100_real_wide). 0:
+                                   not known (the literal is out of the range that was
+                                   derived, or the value is worked out) */
+    uint16_t wide[4];
 };
 
 /*

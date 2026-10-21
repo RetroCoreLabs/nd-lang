@@ -687,7 +687,14 @@ static ir_expr *lower_real_literal_100(lowerer *lw, const fe_node *n)
         refuse(lw, n, "a REAL literal");
         return NULL;
     }
-    return new_real_const_100(lw, w);
+    {
+        ir_expr *e = new_real_const_100(lw, w);
+
+        /* the four words for OUTPUT of the literal; when the rule does not reach this text the
+         * literal has no wide form and OUTPUT of it is refused by name (emit100_real.inc) */
+        e->has_wide = (uint8_t)(nd100_real_wide(lw->res->tokens[n->tok].text, 0, e->wide) > 0);
+        return e;
+    }
 }
 
 /* The minus of a REAL literal on the ND-100: bit 15 of word 0 turns, a zero stays (RK01,
@@ -703,7 +710,18 @@ static ir_expr *negate_real_const_100(lowerer *lw, const ir_expr *e)
     {
         w[0] ^= 0x8000u;
     }
-    return new_real_const_100(lw, w);
+    {
+        ir_expr *r = new_real_const_100(lw, w);
+
+        /* the sign bit of the four-word form turns the same way (RM06: -1.5 is 140140 0 0 0) */
+        r->has_wide = e->has_wide;
+        memcpy(r->wide, e->wide, sizeof r->wide);
+        if (r->has_wide && (r->wide[0] | r->wide[1] | r->wide[2] | r->wide[3]) != 0)
+        {
+            r->wide[0] ^= 0x8000u;
+        }
+        return r;
+    }
 }
 
 /* A REAL literal as a value (lower_expr). */

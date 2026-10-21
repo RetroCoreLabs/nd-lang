@@ -218,7 +218,8 @@ typedef struct
 /* What a word of a list holds: one or two ".word" operands. */
 typedef struct
 {
-    char text[3][28]; /* three words: a REAL literal (content_of3) */
+    char text[4][28]; /* three words: a REAL literal (content_of3); four: the 55-bit form of
+                         a REAL literal for OUTPUT (content_of4) */
     int words;
     int64_t placed1;        /* emit100_regs.inc: first-pass address of the last word */
     int64_t ghosts1;        /* the words left out of lists that stood in front of that
@@ -723,6 +724,24 @@ static int content_of3(emitter *em, const char *w0, const char *w1, const char *
     check_fit(em, snprintf(c->text[1], sizeof c->text[1], "%s", w1), sizeof c->text[1]);
     check_fit(em, snprintf(c->text[2], sizeof c->text[2], "%s", w2), sizeof c->text[2]);
     c->words = 3;
+    return (int)em->ncontents++;
+}
+
+/* The four words of a REAL literal that OUTPUT copies into the stack element (RM06): one entry
+ * of a list, read by two LDD (the second with `half` 2). A number is a word of its own every
+ * time it is used (ref_kind: K_ONE). */
+static int content_of4(emitter *em, const char *w0, const char *w1, const char *w2, const char *w3)
+{
+    content *c = content_next(em);
+    if (c == NULL)
+    {
+        return 0; /* out of memory: the unit is refused; index 0 is reserved memory */
+    }
+    check_fit(em, snprintf(c->text[0], sizeof c->text[0], "%s", w0), sizeof c->text[0]);
+    check_fit(em, snprintf(c->text[1], sizeof c->text[1], "%s", w1), sizeof c->text[1]);
+    check_fit(em, snprintf(c->text[2], sizeof c->text[2], "%s", w2), sizeof c->text[2]);
+    check_fit(em, snprintf(c->text[3], sizeof c->text[3], "%s", w3), sizeof c->text[3]);
+    c->words = 4;
     return (int)em->ncontents++;
 }
 
@@ -3475,7 +3494,14 @@ static void print_routine(emitter *em)
             break;
         case IT_REF:
             /* `half`: the second word of a constant pair (emit100_long.inc) */
-            out(em, "\t%s Lp%d%s\n", it->op, it->entry + em->lp_base, it->half ? "+1" : "");
+            if (it->half)
+            {
+                out(em, "\t%s Lp%d+%d\n", it->op, it->entry + em->lp_base, it->half);
+            }
+            else
+            {
+                out(em, "\t%s Lp%d\n", it->op, it->entry + em->lp_base);
+            }
             break;
         case IT_LABEL:
             out(em, "Ll%d:\n", it->n + em->ll_base);
