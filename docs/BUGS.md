@@ -3868,7 +3868,14 @@ FF mode) was run with the word 156640 from OPCOM. A:D = 100000/0 and 177777/1777
 right and 156637 = 31 places left give the 31-place results). So in the circuit the count 040 shifts 32
 places and is not masked to 0. This is the ND-120, not an ND-100 or ND-110; the M bit was not recorded;
 the claim that the 5-bit mask is wrong for real ND-100 or ND-110 hardware stays unproven by measurement.
-**To do when nd100x is fixed:** make the `.out` of RF05, RF08, RF0C, RF0D, RH01, RH04, RK01, RM06
+**Done 2026-10-21 (owner: fix it, uncommitted in nd100x):** `shift_reg` and `shift_double_reg` in nd100x
+`src/cpu/cpu_instr.c` now mask the right-shift count with `& 0x3F` (32 places for field 040). nd100x: 91 of 91
+tests pass. The `.out` of RF05, RF08, RF0C, RF0D, RH01, RH04, RK01, RM06 and RN04 were made again with
+that build (they print 1.000, 3.143, 7.000E+00 and so on). The change in nd100x is NOT committed there;
+these `.out` files and `e2e_nd100` hold only on an nd100x with it. The same 5-bit mask is in RetroCore
+`CpuND100.Fetch.cs` (siNumber) with its test `ND110_CompareOpcodes.Shift_CountZero_And_Field040_MatchMicrocode`
+and in the ND110Compile oracle `Cpu.cs` LDLC: open there.
+**Was: to do when nd100x is fixed:** make the `.out` of RF05, RF08, RF0C, RF0D, RH01, RH04, RK01, RM06
 and RN04 again with `tools/oracle/run-probes100.sh` (they hold the wrong text now) and let the probes
 that print only deterministic lines print all their lines. Tools:
 `tools/oracle/nd100-diff/trace-5utre.sh`, `tools/oracle/nd100-diff/trace-model-check.py`.
