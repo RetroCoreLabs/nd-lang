@@ -920,10 +920,12 @@ no trap came back when each was alone), and the same programs with the range fro
 (`docs/measurements/set-from-one-2026-10-19.md`). Built: `set_shape` lets a range from 1 through,
 and `NOT` of a one-word set of numbers is `W INV` alone (before: refused). SL01-SL07, SL09-SL12,
 SM01 and SM07 are the real object and domain byte for byte.
-**Re-checked 2026-10-19: still open.** `bytes_nd500` passes with SL08 and SM08 held on `tests/bytes/OPEN`; the messages of SL08 match, only the frame bytes differ.
-**Open:** `NOT d =: f` for an 8-byte set (SL08, and SM08 with the range from 0): the real
-frame has 8 bytes more before the temporaries (`b.0x1C`, ours `b.0x14`), so the later offsets differ;
-the cause is not looked into (`tests/bytes/OPEN`). The same on PLANC-100 F is not built: sets
+**Fixed 2026-10-21** (`docs/measurements/set-temps-2026-10-21.md`, probes SQ01 to SQ27): SL08 and SM08 are the real object
+now. The cause was not a frame gap: the real compiler takes the RESULT of a set operator first and the COUNT behind it
+(ours: count first), and the count is free again behind its loop. And the size of a set is a power of two of bytes (4, 8,
+16, 32; ours had whole words, 12 bytes for 65 to 96 members). SQ01 to SQ24, SQ26, SQ27 are the real object.
+**Open:** SQ25, `IF NOT d = e` between two sets: the real compiler works the relation out as a value (flag, count, `W4 INV`,
+test); ours folds the NOT into the jump (`tests/bytes/OPEN`). The same on PLANC-100 F is not built: sets
 are still refused there by the lowering (the front end takes them; `set_word` is 0 for that machine).
 
 ### A6 - A predeclared name that was declared again keeps its old meaning in the real compiler

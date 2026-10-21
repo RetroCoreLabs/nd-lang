@@ -1,0 +1,161 @@
+     1          MODULE sq27
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          INTEGER ARRAY : stack(0:300)
+                   2    0B: (REP,4 2264B)
+                   2    0B: . (LDI,1) DATA 0B  
+     3          TYPE t31 = INTEGER RANGE (0:31) SET
+     4          TYPE t32 = INTEGER RANGE (0:32) SET
+     5          TYPE t63 = INTEGER RANGE (0:63) SET
+     6          TYPE t64 = INTEGER RANGE (0:64) SET
+     7          TYPE t65 = INTEGER RANGE (0:65) SET
+     8          TYPE t70 = INTEGER RANGE (0:70) SET
+     9          TYPE t95 = INTEGER RANGE (0:95) SET
+    10          TYPE t96 = INTEGER RANGE (0:96) SET
+    11          TYPE t97 = INTEGER RANGE (0:97) SET
+    12          TYPE t127 = INTEGER RANGE (0:127) SET
+    13          TYPE t128 = INTEGER RANGE (0:128) SET
+    14          TYPE t129 = INTEGER RANGE (0:129) SET
+    15          TYPE t159 = INTEGER RANGE (0:159) SET
+    16          TYPE t160 = INTEGER RANGE (0:160) SET
+    17          TYPE t161 = INTEGER RANGE (0:161) SET
+    18          TYPE t191 = INTEGER RANGE (0:191) SET
+    19          TYPE t192 = INTEGER RANGE (0:192) SET
+    20          TYPE t193 = INTEGER RANGE (0:193) SET
+    21          TYPE t255 = INTEGER RANGE (0:255) SET
+    22          t31 : v31
+                  22    2264B: (REP,1 4B)
+                  22    2264B: . (LDI,1) DATA 0B  
+    23          INTEGER : m31
+                  23    2270B: (REP,1 4B)
+                  23    2270B: . (LDI,1) DATA 0B  
+    24          t32 : v32
+                  24    2274B: (REP,1 10B)
+                  24    2274B: . (LDI,1) DATA 0B  
+    25          INTEGER : m32
+                  25    2304B: (REP,1 4B)
+                  25    2304B: . (LDI,1) DATA 0B  
+    26          t63 : v63
+                  26    2310B: (REP,1 10B)
+                  26    2310B: . (LDI,1) DATA 0B  
+    27          INTEGER : m63
+                  27    2320B: (REP,1 4B)
+                  27    2320B: . (LDI,1) DATA 0B  
+    28          t64 : v64
+                  28    2324B: (REP,1 20B)
+                  28    2324B: . (LDI,1) DATA 0B  
+    29          INTEGER : m64
+                  29    2344B: (REP,1 4B)
+                  29    2344B: . (LDI,1) DATA 0B  
+    30          t65 : v65
+                  30    2350B: (REP,1 20B)
+                  30    2350B: . (LDI,1) DATA 0B  
+    31          INTEGER : m65
+                  31    2370B: (REP,1 4B)
+                  31    2370B: . (LDI,1) DATA 0B  
+    32          t70 : v70
+                  32    2374B: (REP,1 20B)
+                  32    2374B: . (LDI,1) DATA 0B  
+    33          INTEGER : m70
+                  33    2414B: (REP,1 4B)
+                  33    2414B: . (LDI,1) DATA 0B  
+    34          t95 : v95
+                  34    2420B: (REP,1 20B)
+                  34    2420B: . (LDI,1) DATA 0B  
+    35          INTEGER : m95
+                  35    2440B: (REP,1 4B)
+                  35    2440B: . (LDI,1) DATA 0B  
+    36          t96 : v96
+                  36    2444B: (REP,1 20B)
+                  36    2444B: . (LDI,1) DATA 0B  
+    37          INTEGER : m96
+                  37    2464B: (REP,1 4B)
+                  37    2464B: . (LDI,1) DATA 0B  
+    38          t97 : v97
+                  38    2470B: (REP,1 20B)
+                  38    2470B: . (LDI,1) DATA 0B  
+    39          INTEGER : m97
+                  39    2510B: (REP,1 4B)
+                  39    2510B: . (LDI,1) DATA 0B  
+    40          t127 : v127
+                  40    2514B: (REP,1 20B)
+                  40    2514B: . (LDI,1) DATA 0B  
+    41          INTEGER : m127
+                  41    2534B: (REP,1 4B)
+                  41    2534B: . (LDI,1) DATA 0B  
+    42          t128 : v128
+                  42    2540B: (REP,1 40B)
+                  42    2540B: . (LDI,1) DATA 0B  
+    43          INTEGER : m128
+                  43    2600B: (REP,1 4B)
+                  43    2600B: . (LDI,1) DATA 0B  
+    44          t129 : v129
+                  44    2604B: (REP,1 40B)
+                  44    2604B: . (LDI,1) DATA 0B  
+    45          INTEGER : m129
+                  45    2644B: (REP,1 4B)
+                  45    2644B: . (LDI,1) DATA 0B  
+    46          t159 : v159
+                  46    2650B: (REP,1 40B)
+                  46    2650B: . (LDI,1) DATA 0B  
+    47          INTEGER : m159
+                  47    2710B: (REP,1 4B)
+                  47    2710B: . (LDI,1) DATA 0B  
+    48          t160 : v160
+                  48    2714B: (REP,1 40B)
+                  48    2714B: . (LDI,1) DATA 0B  
+    49          INTEGER : m160
+                  49    2754B: (REP,1 4B)
+                  49    2754B: . (LDI,1) DATA 0B  
+    50          t161 : v161
+                  50    2760B: (REP,1 40B)
+                  50    2760B: . (LDI,1) DATA 0B  
+    51          INTEGER : m161
+                  51    3020B: (REP,1 4B)
+                  51    3020B: . (LDI,1) DATA 0B  
+    52          t191 : v191
+                  52    3024B: (REP,1 40B)
+                  52    3024B: . (LDI,1) DATA 0B  
+    53          INTEGER : m191
+                  53    3064B: (REP,1 4B)
+                  53    3064B: . (LDI,1) DATA 0B  
+    54          t192 : v192
+                  54    3070B: (REP,1 40B)
+                  54    3070B: . (LDI,1) DATA 0B  
+    55          INTEGER : m192
+                  55    3130B: (REP,1 4B)
+                  55    3130B: . (LDI,1) DATA 0B  
+    56          t193 : v193
+                  56    3134B: (REP,1 40B)
+                  56    3134B: . (LDI,1) DATA 0B  
+    57          INTEGER : m193
+                  57    3174B: (REP,1 4B)
+                  57    3174B: . (LDI,1) DATA 0B  
+    58          t255 : v255
+                  58    3200B: (REP,1 40B)
+                  58    3200B: . (LDI,1) DATA 0B  
+    59          INTEGER : m255
+                  59    3240B: (REP,1 4B)
+                  59    3240B: . (LDI,1) DATA 0B  
+    60          PROGRAM : main
+    61            INISTACK stack
+    62            0 =: m31
+    63          ENDROUTINE
+                  63    3244B: (PMO,0)
+                  63    0B: (MSA,0)
+                  63    0B: (LDI,1) INIT 
+                  63    1B: (ADA,4) #DCLC+37'777774534B,
+                  63    5B: (LDI,1) 
+                  63    6B: (LDI,4) +0B,
+                  63    12B: (LDI,3) 2264B
+                  62    15B: (LDI,2) W STZ 
+                  62    17B: (ADA,4) #DCLC+37777777024B
+                  63    23B: (LDI,6) CALL 37'0B,0B
+                  63    31B: (DMO,0)
+                  63    3244B: (PMO,0)
+                  63    31B: (FMO,4 #PCLC-23B)
+                  63    6B: (ADI,4) DATA (#DCLC)+24B
+                  63    12B: (DMO,0)
+    64          ENDMODULE
+                  64    3244B: (END,0)
+    65          

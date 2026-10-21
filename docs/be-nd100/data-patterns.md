@@ -1444,6 +1444,7 @@ data-elements, so these are sizes, not code.
 | `pr ARRAY (1:3)` of the first, and of the third, `ARRAY PACKED` | 6, 9 | LY4 |
 
 The bits of a set are rounded up to a power of two of at least 16, NOT to whole words of 32
-members as on the ND-500 (65 to 96 members are 12 bytes there and 16 here). Only the SIZE is
+members; the ND-500 rounds up to a power of two of bytes as well (probe SQ27: 65 to 96
+members are 16 bytes there too). Only the SIZE is
 built for sets: every operation on one is still refused for the ND-100 (`set_word` is 0 in
 the row). An array of array pointers was not measured.

@@ -33,7 +33,7 @@
  *                                            REFUSED here: type_size_of below. Other
  *                                            element types: PACKED changes nothing
  *                                            (probe PKD02).
- *   set                                      one bit per member, in whole 4-byte words
+ *   set                                      one bit per member, 4, 8, 16 or 32 bytes (a power of two)
  *
  * THE ND-100 ROW. Read from what the real PLANC-100 F compiler put into its object for
  * probe GEN01 (docs/be-nd100/code-patterns.md section 1; the load addresses of
@@ -232,8 +232,8 @@ static int set_size_of(const target_layout *L, const fe_type *t, uint32_t *size,
         /* THE ND-100: the bits of the members are rounded up to a power of two, at
          * least one word (probes LY1 and LY5 of tests/oracle100, PLANC-100 F): 1 to 16
          * members are 1 word, 17 to 32 two words, 33 to 64 four, 65 to 128 eight, 129
-         * to 256 sixteen. (The ND-500 rounds up to whole words of 32 members: 65 to 96
-         * members are 12 bytes there.) Only the size is built: a set is still refused
+         * to 256 sixteen. (The ND-500 rounds up to a power of two too: 65 to 96
+         * members are 16 bytes there too: probe SQ27.) Only the size is built: a set is still refused
          * by every operation, set_word stays 0 for this machine. */
         uint32_t bits = 16u;
         while (bits < members)
@@ -244,7 +244,16 @@ static int set_size_of(const target_layout *L, const fe_type *t, uint32_t *size,
         *align = 2;
         return 1;
     }
-    *size = (members + (L->set_word * 8u) - 1u) / (L->set_word * 8u) * L->set_word;
+    /* ND-500: 4, 8, 16 or 32 bytes - the members rounded up to a power of two of at least
+     * one word (probe SQ27, 19 ranges from 0:31 to 0:255; the same as set_shape). */
+    {
+        uint32_t sz = L->set_word;
+        while (sz * 8u < members && sz < 32u)
+        {
+            sz *= 2u;
+        }
+        *size = sz;
+    }
     *align = L->set_word;
     return *size != 0;
 }

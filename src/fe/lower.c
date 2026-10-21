@@ -999,7 +999,17 @@ static int set_shape(const fe_type *t, uint32_t *bytes, uint32_t *members, int *
      * Evidence: tests/oracle/be SC03 (data 3210B, line 16: 32 bytes against our 40).
      * Limit: the program is not to be run (SC03 is kept for its listing).
      */
-    *bytes = m > 256u ? 32u : (m + 31u) / 32u * 4u;
+    /* The bytes are 4, 8, 16 or 32: the members rounded up to a power of two of at least
+     * one word (probe SQ27, 19 ranges from 0:31 to 0:255: 33 to 64 members 8 bytes, 65 to
+     * 128 members 16, 129 to 256 members 32; never 12, 20, 24 or 28). */
+    {
+        uint32_t sz = 4u;
+        while (sz * 8u < m && sz < 32u)
+        {
+            sz *= 2u;
+        }
+        *bytes = m > 256u ? 32u : sz;
+    }
     return m != 0;
 }
 
@@ -4847,8 +4857,9 @@ static ir_var *hidden_var(lowerer *lw, const uint8_t *image, uint32_t size)
  *   end writes the loop over the bytes (CP 9.2 line 27: W STZ index; W2 := index; back:
  *   BY1 := a(W2); BY1 OR b(W2); BY1 =: temp(W2); W LOOPI index,7B,back). The count of the
  *   loop and the bytes of the result are two words of the frame that are made HERE and told
- *   to the back end as IRH_SET_TEMP, in the order PLANC-500 G takes them: the count first,
- *   the result behind it. The statement that uses the result (the store, the relation, the
+ *   to the back end as IRH_SET_TEMP, in the order PLANC-500 G takes them: the result first,
+ *   the count behind it (probes SQ01 to SQ26; the count is free again behind the loop,
+ *   val_setop). The statement that uses the result (the store, the relation, the
  *   test of a member) keeps the pool, so these words are not given back before it ran.
  * Why: PLANC-500 G takes both from its pool of temporaries and gives them back at the
  *   start of the next source statement (probe BE22: every statement with a set operator
@@ -4869,10 +4880,12 @@ static ir_expr *set_op(lowerer *lw, const fe_node *at, int op, const ir_expr *a,
     ir_expr *dst;
     ir_stmt *s;
 
-    io = frame_alloc(lw, 4, 4);
-    note_hidden(lw, IRH_SET_TEMP, io, 4, NULL);
+    /* The result is taken first, the count behind it (probes SQ01 to SQ26: with an empty
+     * pool the result lies at B.24B and the count at B.24B plus the size of the result). */
     dd = frame_alloc(lw, bytes, 4);
     note_hidden(lw, IRH_SET_TEMP, dd, bytes, NULL);
+    io = frame_alloc(lw, 4, 4);
+    note_hidden(lw, IRH_SET_TEMP, io, 4, NULL);
     for (h = lw->routine->hidden; h; h = h->next)
     {
         h1 = h2; /* the last two of the list */
