@@ -1003,7 +1003,27 @@ static void long_muldiv(emitter *em, const ir_expr *e)
     long_load(em, &b);
     need_x(em);
     insn(em, "std ,x %d", X_PARAM);
-    long_load(em, &a);
+    if (a.kind == LK_TEMP)
+    {
+        /* The left operand waited in a pair of words: PLANC-100 F keeps that pair taken to the
+         * end of the statement, the result and the index of a target element go to the next
+         * words ("i * 70000 =: q(i)": the pair at -157, the product at -155, the index at
+         * -153; tests/oracle100 QS01 to QS32, the same for 5IDV and 5IMOD). A pair that
+         * held an index or a sum of another operator is free at its load, as before. */
+        if (em->ndeferred >= (int)(sizeof em->deferred / sizeof em->deferred[0]))
+        {
+            refuse(em, "more than 8 pairs kept to the end of a statement");
+            return;
+        }
+        long_free_a(em);
+        insn(em, "ldd ,b %d", a.t);
+        em->deferred[em->ndeferred++] = a.t;
+        a.kind = LK_REG;
+    }
+    else
+    {
+        long_load(em, &a);
+    }
     ref(em, "jpl i",
         library(em, e->kind == IRX_MUL   ? "5IMU"
                     : e->kind == IRX_DIV ? "5IDV"

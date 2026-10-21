@@ -516,6 +516,12 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Recorded:** `docs/measurements/emit-nrf-2026-10-20.md` section 4; `BUGS.md` N21.
 - **Ours:** copied by `ndlink --emit-nrf` with the marks of `src/be-nd500/emit.c` and `src/be-nd500/jumps.c`: 203 of 203 probes are the real file, byte for byte (`emitnrf_bytes_nd500`).
 
+### 2.34 PLANC-100 F keeps the pair of the left operand of a 32-bit `*`, `/`, `MOD` to the end of the statement (ND-100)
+- **Real:** `i * 70000 =: q(i)`: the widened `i` waits in -157, is loaded for the call of `5IMU`, and the pair stays taken: the product goes to -155 and the doubled index to -153. A pair that held a sum of `+`/`-` or an index word is given back at its load (`QS30`, `QS15`). 22 probes.
+- **Why strange:** nothing uses the pair again; three words of the frame more than needed.
+- **Recorded:** `docs/measurements/product-slot-nd100-2026-10-21.md`; `BUGS.md` D13c.
+- **Ours:** copied (`long_muldiv`, `statement`): LX2P, LX2M and QS01 to QS32 are the real object word for word.
+
 ## 3. The real library and compiler against the manual
 
 The library items 3.1 to 3.8 are from PLANC-LIB-F00 on the ND-500, read from its machine code

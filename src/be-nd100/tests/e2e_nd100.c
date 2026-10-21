@@ -512,6 +512,13 @@ static const char *const must_object[] = {
      * component and a constant index; a 32-bit component of a local record is the STD only
      * (LXC) */
     "LX3", "LX5", "LX5M", "LXR1", "LXC",
+    /* the pair that held the left operand of a 32-bit *, / or MOD stays taken to the end of the
+     * statement, so the product and the index of the target element go to the next words (LX2P,
+     * LX2M and QS01 to QS32; BUGS.md nd100 D13c, docs/measurements/product-slot-nd100-2026-10-21.md)
+     */
+    "LX2P", "LX2M",
+    "QS01", "QS02", "QS03", "QS04", "QS08", "QS09", "QS13", "QS15", "QS17", "QS18", "QS19", "QS20",
+    "QS22", "QS23", "QS24", "QS25", "QS26", "QS27", "QS28", "QS30", "QS31", "QS32",
     /* STANDARD routines (tools/oracle/probes100/genp15.py, BUGS.md nd100 D2, E9): every
      * argument is an address - constants and values in a word of the frame, locals,
      * parameters passed on, elements of a global array with a constant index and with a

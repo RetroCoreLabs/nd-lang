@@ -1713,6 +1713,7 @@ static int set_routine(emitter *em, const ir_routine *rt)
     em->frame_words = (int)(rt->frame_size / 2u) - X_PARAM;
     em->temps = em->max_temps = 0;
     em->ntslots = em->ntstack = 0; /* the words for values that wait (slot_get) */
+    em->ndeferred = 0;
     on_reset(em);                  /* emit100_on.inc: the handlers, and frame_words
                                            as it is in front of the first statement */
     arrays_reset(em);              /* emit100_arrays.inc: the arrays of the routine */
