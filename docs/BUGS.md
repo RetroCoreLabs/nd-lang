@@ -4406,3 +4406,15 @@ caller. That is a design choice, so none was changed:
 `lit_reference` (7), `lit_define` (7) (all linkinfo.h), `ndl_symbol_at`, `ndl_undefined_at`,
 `ndl_listed_at` (7 each, link.h). Every function in `src/ndlink/*.c` is now 100 lines or shorter,
 except `exec_group` (one switch over the NRF control code, marked as a size exemption).
+
+## S3 - front end: two functions over 100 lines and one public function with 7 parameters (house rule 7.1, opened 2026-10-21)
+
+`src/fe/directives.inc`, `command()` (260 lines, most of them the probe comments of each case) and
+`src/fe/stmt.c`, `fe_statement_route()` (118 lines) are each one switch with a few lines per case
+(the compiler command, the statement kind) and are marked `size exemption: opcode table`.
+`planc_include_find` in `src/fe/support.c` takes 7 parameters (written name, directories, count,
+read function, context, found path, capacity). It is declared in `planc.h` and called from the
+compiler driver, the linter, the language server and the tests, so fewer parameters means a new
+public signature (a struct of arguments) and a change in every caller. That is a design choice,
+so it was not changed. `src/fe/lower.c` was not part of this pass (another session was editing it);
+its functions over 100 lines or with more than 6 parameters are still to do.
