@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
-# model2.py : the fitted model of the fold arithmetic. Values are (neg, e, M) with M a 55-bit
+# real-fold-model100.py : the fitted model of the fold arithmetic. Values are (neg, e, M) with M a 55-bit
 # integer (2^54 <= M < 2^55), value = M/2^55 * 2^e, or None for zero.
 import re
 from fractions import Fraction
-import wide
+import importlib.util
+import os
+
+_spec = importlib.util.spec_from_file_location(
+    "wide", os.path.join(os.path.dirname(os.path.abspath(__file__)), "real-wide100.py"))
+wide = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(wide)
 
 W = 55
 TIE = "up"         # mul tie rule
