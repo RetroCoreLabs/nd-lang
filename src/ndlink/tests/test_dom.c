@@ -19,6 +19,9 @@ static uint32_t be32(const uint8_t *p)
  * byte, a PLANC program. */
 static void trap2_domain(ndl_domain *d, const uint8_t *program, const uint8_t *data)
 {
+    /* Every field not set below must be zero: the caller's struct lives on the stack, and
+     * dom_write reads program_bytes, data_bytes, machine and os_id. */
+    memset(d, 0, sizeof *d);
     d->program = program;
     d->program_size = 0x757;
     d->data = data;

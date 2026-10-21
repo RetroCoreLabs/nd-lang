@@ -62,19 +62,9 @@ static void put_segment_part(uint8_t *p, uint32_t file_offset, uint32_t size, ui
     put16(p + DOM_SEG_MAXP, 0);
 }
 
-void dom_build_header(const ndl_domain *d, uint8_t *header)
+/* The file header part of the domain header (dom_build_header, "File header"). */
+static void put_file_header(const ndl_domain *d, uint8_t *header)
 {
-    uint64_t temm = dom_trap_modification_mask();
-    uint8_t *seg;
-
-    /* Everything not set below is zero: no mother and no child domains (LM 8617-8624), no
-     * indirect segments (LM 8698-8707), an empty name pool with FREIND 0, priority 0,
-     * machine and operating system 0. Measured: the 74 real headers differ from each other
-     * only in the fields this function takes from `d`, and in the size of the link
-     * information. */
-    memset(header, 0, DOM_HEADER_BYTES);
-
-    /* ---- File header ---- */
     put32(header + DOM_OFF_LINKLOCK, DOM_LINKLOCK);
     header[DOM_OFF_VERSION] = DOM_VERSION_B01;
     header[DOM_OFF_REVISION] = DOM_REVISION_B01;
@@ -94,8 +84,13 @@ void dom_build_header(const ndl_domain *d, uint8_t *header)
     header[DOM_OFF_MACHINE] = d->machine;
     header[DOM_OFF_OSID] = d->os_id; /* 0 - 9: "ND-OS (SINTRAN-III)" (LM 9011) */
     put16(header + DOM_OFF_PRIVILEGES, DOM_PRIVILEGES_WORD0_B01);
+}
 
-    /* ---- Common part ---- */
+/* The common part of the domain header (dom_build_header, "Common part"). */
+static void put_common_part(const ndl_domain *d, uint8_t *header)
+{
+    uint64_t temm = dom_trap_modification_mask();
+
     put16(header + DOM_OFF_FREIND, 0);
     /* Both areas start where the real linker puts them. The debug area is empty. */
     put32(header + DOM_OFF_DEBUG_LB, DOM_DEBUG_AT);
@@ -122,17 +117,13 @@ void dom_build_header(const ndl_domain *d, uint8_t *header)
     put32(header + DOM_OFF_TEMM2, (uint32_t)(temm >> 32));
     put32(header + DOM_OFF_TEMM1, (uint32_t)temm);
     put32(header + DOM_OFF_PRIORITY, 0);
+}
 
-    /* ---- Language ---- */
-    /* Bits 31 down to 22: one per source language loaded. Bits 7 to 0: the language of
-     * the main start address (LM 9040-9055). Measured: 20000002H for a PLANC program, and
-     * A0000002H for one that also pulled an assembly module out of the library. */
-    put32(header + DOM_OFF_LANGUAGE_MSAL,
-          d->language_mask | ((d->msa_language & DOM_LANG_MSA_MASK) << DOM_LANG_MSA_SHIFT));
-
-    /* ---- Segment table ---- */
+/* The segment table of the domain header (dom_build_header, "Segment table"). */
+static void put_segment_table(const ndl_domain *d, uint8_t *header)
+{
     /* Entry n describes logical segment n: program part, then data part (LM 9103-9122). */
-    seg = header + DOM_OFF_SEGMENT_TABLE + d->segment * DOM_SEGMENT_ENTRY;
+    uint8_t *seg = header + DOM_OFF_SEGMENT_TABLE + d->segment * DOM_SEGMENT_ENTRY;
     /*
      * "INSUFFICIENTLY LOADED"
      *
@@ -174,6 +165,28 @@ void dom_build_header(const ndl_domain *d, uint8_t *header)
         put_segment_part(seg + DOM_SEGMENT_PART, DOM_DATA_AT, d->data_size,
                          DOM_ATT_DATA_DEFAULT | data_waits);
     }
+}
+
+void dom_build_header(const ndl_domain *d, uint8_t *header)
+{
+    /* Everything not set below is zero: no mother and no child domains (LM 8617-8624), no
+     * indirect segments (LM 8698-8707), an empty name pool with FREIND 0, priority 0,
+     * machine and operating system 0. Measured: the 74 real headers differ from each other
+     * only in the fields this function takes from `d`, and in the size of the link
+     * information. */
+    memset(header, 0, DOM_HEADER_BYTES);
+
+    put_file_header(d, header);
+    put_common_part(d, header);
+
+    /* ---- Language ---- */
+    /* Bits 31 down to 22: one per source language loaded. Bits 7 to 0: the language of
+     * the main start address (LM 9040-9055). Measured: 20000002H for a PLANC program, and
+     * A0000002H for one that also pulled an assembly module out of the library. */
+    put32(header + DOM_OFF_LANGUAGE_MSAL,
+          d->language_mask | ((d->msa_language & DOM_LANG_MSA_MASK) << DOM_LANG_MSA_SHIFT));
+
+    put_segment_table(d, header);
 }
 
 uint32_t dom_file_size(const ndl_domain *d)
