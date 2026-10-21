@@ -4427,7 +4427,7 @@ public signature (a struct of arguments) and a change in every caller. That is a
 so it was not changed. `src/fe/lower.c` was not part of this pass (another session was editing it);
 its functions over 100 lines or with more than 6 parameters are still to do.
 
-### H22 - File probes saw files left by other programs and earlier runs (closed 2026-10-21; two parts open)
+### H22 - File probes saw files left by other programs and earlier runs (closed 2026-10-21; one part open)
 
 **Closed.** The host gates ran every program in the test's own current directory (ndmonlib
 root "." and user GUEST) and the nd500x gates ran every program in the one SINTRAN root user
@@ -4446,9 +4446,13 @@ every file of that type (ndmonlib `sintran_resolve_abbrev`, `mon_file_table.c`).
 measured in the oracle's GUEST with thousands of files. H06 now creates a second file
 (`H06OTHR:DATA`) itself; in a clean root nd500x prints the committed .out exactly.
 
-**Open.** (1) `tools/oracle/planc500-oracle.sh` still compiles, links and runs in the one
-persistent root user folder: a second run of H06 there prints `code 62` (CreateFile of a file
-that is there; the `DeleteFile 'GUEST/NAME:TYPE'` of H01 to H07 does not find it on nd500x).
-New .out files must be measured in a clean root (SYSTEM link, user folder holding only
-`LINKER-AUTO-PLNC.JOB`). (2) `e2e_chat_host` and the Windows branch of `e2e_host` still run in
-the shared directory.
+**Oracle closed.** `tools/oracle/planc500-oracle.sh` (and so `run-probes.sh`) now compiles,
+links and runs every probe in a private root: `SYSTEM` a link to the real `SYSTEM`, new empty
+user folders, and the oracle's own `LINKER-AUTO-PLNC.JOB` copied into the user folder (it adds
+`MON-CALL-LIB-A00`; without it `#MON_P` stays undefined). The root is removed when the script
+ends, and only a directory under `ORACLE_WORK` named `npc-oracle-run.*` is ever removed.
+`ORACLE_PERSISTENT_ROOT=1` gives the old way. No stored probe needs a file from the persistent
+GUEST. `e2e_chat_host` now makes its root with `tmproot.h` and removes it after the pair ran.
+
+**Open.** The Windows branch of `e2e_host` still runs in the shared directory (the POSIX
+branch uses `tmproot.h`; the Windows branch has no equivalent yet).

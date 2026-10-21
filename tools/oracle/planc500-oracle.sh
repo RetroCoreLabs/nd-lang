@@ -19,8 +19,20 @@
 #   TRACEF          path stem: every emulator run writes an instruction trace to <stem>.<log name>
 #                   (compile, link, run). Large (100 MB and more per run). Default: no trace.
 #   ORACLE_INPUT    text fed to the program on stdin after it starts (default: none)
+#   ORACLE_PERSISTENT_ROOT  1: compile, link and run in SINTRAN_ROOT itself, in its one user
+#                   folder (the old way: files a probe writes stay for the next probe and the
+#                   next run, BUGS.md H22). Default 0: every run gets a private root made fresh
+#                   (see below) and removed at the end. No existing probe needs files from the
+#                   persistent GUEST (the stored results of tests/oracle/file and
+#                   tests/oracle/filelib are reproduced in a private root, 2026-10-21).
+#   ORACLE_WORK     directory that holds the private root (default: $HOME)
 #   ORACLE_LINK_WARNINGS  1: a compile with warnings and no error is linked and run too (a
 #                   probe that is kept for its listing, as be/SC03; default: 0)
+#
+# Private root: <ORACLE_WORK>/npc-oracle-run.XXXXXX with SYSTEM a link to the real SYSTEM
+# (vendor programs and libraries, only read; LINKER-AUTO-PLNC.JOB is read from there) and
+# new empty folders for the user and the other users. Removed when the script ends, by code
+# that checks the path begins with the prefix it made it under and has no "..".
 #
 # Output directory (default: ./oracle-out/<NAME>) receives:
 #   NAME.PLNC        the source as compiled (CR LF line ends, 7-bit)
@@ -48,8 +60,27 @@ SINTRAN_ROOT="${SINTRAN_ROOT:-$HOME/ND500USERS}"
 SINTRAN_USER="${SINTRAN_USER:-GUEST}"
 ORACLE_TIMEOUT="${ORACLE_TIMEOUT:-300}"
 ORACLE_INPUT="${ORACLE_INPUT:-}"
+ORACLE_PERSISTENT_ROOT="${ORACLE_PERSISTENT_ROOT:-0}"
+ORACLE_WORK="${ORACLE_WORK:-$HOME}"
+RUN_PREFIX="npc-oracle-run."
+PRIVATE_ROOT=""
 
 die() { echo "planc500-oracle: $*" >&2; exit 2; }
+
+# Removes the private root and nothing else: only a path directly under ORACLE_WORK whose name
+# starts with RUN_PREFIX, has no "..", and is a real directory (not a link).
+cleanup_private_root() {
+    [ -n "$PRIVATE_ROOT" ] || return 0
+    case "$PRIVATE_ROOT" in
+        *..*) echo "planc500-oracle: not removing '$PRIVATE_ROOT' (has ..)" >&2; return 1 ;;
+        "$ORACLE_WORK/$RUN_PREFIX"?*) ;;
+        *) echo "planc500-oracle: not removing '$PRIVATE_ROOT' (not made by this script)" >&2; return 1 ;;
+    esac
+    { [ -d "$PRIVATE_ROOT" ] && [ ! -L "$PRIVATE_ROOT" ]; } || return 0
+    # unlink the SYSTEM link first so nothing can be removed through it
+    [ -L "$PRIVATE_ROOT/SYSTEM" ] && rm -f "$PRIVATE_ROOT/SYSTEM"
+    rm -rf "$PRIVATE_ROOT"
+}
 
 [ $# -ge 1 ] || die "usage: planc500-oracle.sh <file.plnc> [out-dir]"
 SRC="$1"
@@ -66,6 +97,23 @@ NAME="$(echo "${BASE%.*}" | tr '[:lower:]' '[:upper:]' | tr -c 'A-Z0-9-\n' '-')"
 
 OUT="${2:-./oracle-out/$NAME}"
 mkdir -p "$OUT"
+if [ "$ORACLE_PERSISTENT_ROOT" != 1 ]; then
+    PRIVATE_ROOT="$(mktemp -d "$ORACLE_WORK/${RUN_PREFIX}XXXXXX")" || die "cannot make a private root under $ORACLE_WORK"
+    trap cleanup_private_root EXIT
+    ln -s "$SINTRAN_ROOT/SYSTEM" "$PRIVATE_ROOT/SYSTEM" || die "cannot link SYSTEM"
+    for d in SCRATCH UTILITY DOMAIN-USER FLOPPY-USER "$SINTRAN_USER"; do
+        mkdir -p "$PRIVATE_ROOT/$d" || die "cannot make $PRIVATE_ROOT/$d"
+    done
+    # The one file the run needs from the user folder: the user's own LINKER-AUTO-PLNC.JOB, which
+    # the linker reads before the one in SYSTEM. The oracle's user folder holds one that also
+    # loads (SYSTEM)MON-CALL-LIB-A00 (needed by every probe that calls MONITOR_CALL); without it
+    # #MON_P stays undefined. Taken from the real user folder; else the copy kept in this repo.
+    JOB_SRC="$SINTRAN_ROOT/$SINTRAN_USER/LINKER-AUTO-PLNC.JOB"
+    [ -f "$JOB_SRC" ] || JOB_SRC="$(dirname "$0")/../image/files/LINKER-AUTO-PLNC.JOB"
+    [ -f "$JOB_SRC" ] || die "no LINKER-AUTO-PLNC.JOB to put in the private root"
+    cp "$JOB_SRC" "$PRIVATE_ROOT/$SINTRAN_USER/LINKER-AUTO-PLNC.JOB" || die "cannot copy the job file"
+    SINTRAN_ROOT="$PRIVATE_ROOT"
+fi
 USERDIR="$SINTRAN_ROOT/$SINTRAN_USER"
 
 # 1. Put the source where the emulator's SINTRAN sees it: CR LF line ends, 7-bit, type :SYMB
