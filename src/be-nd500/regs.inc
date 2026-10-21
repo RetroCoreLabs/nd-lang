@@ -228,6 +228,8 @@ struct regmem
     int conv_reg;             /* ... and the register that already holds the destination: it
                                    takes the converted value (eval_real_convert, RD82) */
     what ent[E_COUNT];
+    ir_expr fill_own[E_COUNT]; /* fill_byte_value: the data-element a register's byte is kept
+                                   in; it must outlive the call (bv points at it) */
     int64_t stamp[E_COUNT];
     int busy[E_COUNT]; /* 0800B750: may not be given out just now */
     int zext[E_COUNT]; /* W1..W4: the register is zero above this many bytes
@@ -8714,7 +8716,6 @@ static int val_fill_wide(emitter *em, const ir_expr *e)
 static void fill_byte_value(emitter *em, const ir_expr *val, value *bv)
 {
     struct regmem *rm = rm_of(em);
-    ir_expr own; /* the value's own temporary, as a data-element */
     value v;
     char rn[16];
     int r;
@@ -8755,13 +8756,15 @@ static void fill_byte_value(emitter *em, const ir_expr *val, value *bv)
         rm->stamp[r] = em->pos;
         if (val->size == 1)
         {
-            memset(&own, 0, sizeof own);
-            own.kind = IRX_LOCAL;
-            own.size = 1;
-            own.value = (int32_t)((int)em->temp_base + (int)em->slot_at[k]);
-            remember(rm, r, &own);
+            ir_expr *own = &rm->fill_own[r];
+
+            memset(own, 0, sizeof *own);
+            own->kind = IRX_LOCAL;
+            own->size = 1;
+            own->value = (int32_t)((int)em->temp_base + (int)em->slot_at[k]);
+            remember(rm, r, own);
             rm->zext[r] = 4;
-            val_leaf(bv, &own);
+            val_leaf(bv, own);
         }
         else
         {
