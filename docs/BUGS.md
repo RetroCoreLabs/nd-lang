@@ -4457,3 +4457,21 @@ GUEST. `e2e_chat_host` now makes its root with `tmproot.h` and removes it after 
 
 **Open.** The Windows branch of `e2e_host` still runs in the shared directory (the POSIX
 branch uses `tmproot.h`; the Windows branch has no equivalent yet).
+
+## S5 - runtime, be-c, brf, lint, lsp: functions still over 100 lines or over 6 parameters (house rule 7.1, opened 2026-10-21)
+
+Split this round (pure moves, same output): `monp_inner`, `planc_mon_call`, `planc_uti4`,
+`planc_real_out` (and `format_e`, `format_f`), `gen_jump`, `gen_node_arith`, `c_emit_facts`,
+`brf_load_image`, `rule_output_width`, `lsp_read_frame`, `read_string`, `semantic_tokens`,
+`add_finding`, `report`.
+
+Left, with the reason:
+- `planc_real_out` (7 parameters, `planc_rt.h`) and `tool_end_position` (8, `lint.h`) are public
+  and have callers in several directories and the tests; fewer parameters means a new public
+  signature and a change in every caller.
+- Static, 7 or 8 parameters, not changed: `make_room` (`src/brf/brf.c`), `position_params`
+  (`src/lsp/server.c`), `put` (`runtime/planc_monx.c`).
+- `runtime/ndlibxmsg/*` (not touched: no XMSG work without the owner): `handle` in
+  `xmsg_server.c` (138 lines, one switch over the request code), `xcl_open` (8 parameters),
+  `xmk_open_port` (9), `enqueue` (8), `xmk_send` (7).
+- `runtime/ndlibscreen/vt100.c`, `vt_read_key` (120 lines, the escape-sequence reader).
