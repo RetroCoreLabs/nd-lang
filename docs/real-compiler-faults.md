@@ -528,6 +528,13 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Recorded:** `docs/measurements/set-temps-2026-10-21.md`; `BUGS.md` A3.
 - **Ours:** the size, the order of the words and the free count are copied; SQ25 is open.
 
+### 2.36 A CASE on an INTEGER warns OUT OF RANGE, writes the object, and the oracle then stops (ND-100)
+- **Real:** PLANC-100 F gives `OUT OF RANGE` at the CASE for any selector that is not a range from 0 or 1 up to 255: a plain INTEGER or INTEGER2, a record component, an array element, a call, and every expression made of them (`k + 1`, `n MOD 4`, `k * 2`, `k - 1`, `- k`). It writes the object all the same and the object runs. The oracle script stops on a warning, so the first probes (CW6, CW7) had no `.out`; loading the BRF the compiler wrote with the real linker (`run-probes100.sh` on the `.BRF`) runs it. The code is `SAT`/`LDT * 255`, a compare, `COPY SA DX`, `LDX ,X I * table`, `JMP ,X 0` with a table of 256 words whatever the labels are. A selector that can be negative is compared signed and tested for the sign (`SKP DT GRE SA ; JMP else ; JAN else`); one that cannot is compared by magnitude, as a range is. A label outside 0 to 255 has its group written and no table entry.
+- **Odd inside it:** `k + (0 - 1)` (a range plus the constant -1) is compared by magnitude, as if it could not be negative, while `k - 1` is signed (CZ5, CY1). `k - 0` writes no subtraction (CZ1). A constant selector from 128 to 255 gets no warning, 0 to 127 and everything outside 0 to 255 do (CU1 to CUF); a constant outside 0 to 255 is a `JMP` to the ELSE group followed by the dead code of a jump that is never reached (CV4, CV5, CU7 to CU9).
+- **Why strange:** a CASE on an INTEGER is the plainest use of the statement and the manual allows it; the compiler warns about the ordinary case and the table is 256 words for a CASE of three groups.
+- **Probes:** `oracle100/CW6`, `CW7`, `CX1` to `CX9`, `CY1` to `CYT`, `CZ1` to `CZM`, `CU1` to `CUF`, `CV1` to `CV8`, `ES3`. **Recorded:** `docs/measurements/case-integer-nd100-2026-10-21.md`; `docs/be-nd100/case-patterns.md` sections 5 and 6; `BUGS.md` D41.
+- **Ours:** copied (`src/be-nd100/emit100_case.inc`, `src/fe/lower.c` `case_int_kind`), the warning too (`src/fe/parse.c` `case_worked_out_100`). `k - 0` is refused by name.
+
 ## 3. The real library and compiler against the manual
 
 The library items 3.1 to 3.8 are from PLANC-LIB-F00 on the ND-500, read from its machine code
