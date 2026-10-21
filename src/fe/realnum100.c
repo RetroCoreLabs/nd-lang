@@ -105,7 +105,10 @@ static uint64_t big_take(const big *a, int lo)
     return v;
 }
 
-int nd100_real_words(const char *text, int negative, uint16_t words[3])
+/* Reads the digits, the point and the exponent of a real constant. n is the first 17 digits as an
+ * integer, nfrac how many of them stand behind the point, exp the exponent. Returns 0 when the
+ * text is no real constant. */
+static int real100_scan(const char *text, uint64_t *pn, int *pnfrac, int *pexp)
 {
     uint64_t n = 0;
     int ndig = 0;    /* digits taken, at most 17 */
@@ -113,9 +116,6 @@ int nd100_real_words(const char *text, int negative, uint16_t words[3])
     int infrac = 0;
     int exp = 0;
     int expneg = 0;
-    int net;
-    int e;
-    uint64_t m;
     const char *p = text;
 
     while ((*p >= '0' && *p <= '9') || *p == '.')
@@ -172,6 +172,92 @@ int nd100_real_words(const char *text, int negative, uint16_t words[3])
     {
         return 0;
     }
+    *pn = n;
+    *pnfrac = nfrac;
+    *pexp = exp;
+    return 1;
+}
+
+/* n * 10^net for net >= 0: the binary exponent e and the 32 bits of the mantissa below its top bit. */
+static void real100_scale_up(uint64_t n, int net, int *pe, uint64_t *pm)
+{
+    big v;
+    int bits;
+    int i;
+
+    big_set(&v, n);
+    for (i = 0; i < net; i++)
+    {
+        big_mul10(&v);
+    }
+    bits = big_bits(&v);
+    *pe = bits;
+    *pm = big_take(&v, bits - 32) & UINT32_C(0xFFFFFFFF);
+}
+
+/* n / 10^(-net) for net < 0: same results as real100_scale_up. */
+static void real100_scale_down(uint64_t n, int net, int *pe, uint64_t *pm)
+{
+    big num;
+    big den;
+    big rem;
+    big quo;
+    int nb;
+    int db;
+    int s;
+    int i;
+    int top;
+    int qbits;
+
+    big_set(&den, 1);
+    for (i = 0; i < -net; i++)
+    {
+        big_mul10(&den);
+    }
+    big_set(&num, n);
+    nb = big_bits(&num);
+    db = big_bits(&den);
+    s = 33 + db - nb;
+    if (s < 0)
+    {
+        s = 0;
+    }
+    for (i = 0; i < s; i++)
+    {
+        big_shl1(&num, 0);
+    }
+    /* num / den by long division, one bit at a time */
+    memset(&rem, 0, sizeof rem);
+    memset(&quo, 0, sizeof quo);
+    top = big_bits(&num);
+    for (i = top - 1; i >= 0; i--)
+    {
+        big_shl1(&rem, big_bit(&num, i));
+        big_shl1(&quo, 0);
+        if (big_ge(&rem, &den))
+        {
+            big_sub(&rem, &den);
+            quo.w[0] |= 1u;
+        }
+    }
+    qbits = big_bits(&quo);
+    *pe = qbits - s;
+    *pm = big_take(&quo, qbits - 32) & UINT32_C(0xFFFFFFFF);
+}
+
+int nd100_real_words(const char *text, int negative, uint16_t words[3])
+{
+    uint64_t n = 0;
+    int nfrac = 0;
+    int exp = 0;
+    int net;
+    int e;
+    uint64_t m;
+
+    if (!real100_scan(text, &n, &nfrac, &exp))
+    {
+        return 0;
+    }
     net = exp - nfrac;
     if (net < -76 || net > 120)
     {
@@ -184,64 +270,11 @@ int nd100_real_words(const char *text, int negative, uint16_t words[3])
     }
     if (net >= 0)
     {
-        big v;
-        int bits;
-        int i;
-        big_set(&v, n);
-        for (i = 0; i < net; i++)
-        {
-            big_mul10(&v);
-        }
-        bits = big_bits(&v);
-        e = bits;
-        m = big_take(&v, bits - 32) & UINT32_C(0xFFFFFFFF);
+        real100_scale_up(n, net, &e, &m);
     }
     else
     {
-        big num;
-        big den;
-        big rem;
-        big quo;
-        int nb;
-        int db;
-        int s;
-        int i;
-        int top;
-        int qbits;
-        big_set(&den, 1);
-        for (i = 0; i < -net; i++)
-        {
-            big_mul10(&den);
-        }
-        big_set(&num, n);
-        nb = big_bits(&num);
-        db = big_bits(&den);
-        s = 33 + db - nb;
-        if (s < 0)
-        {
-            s = 0;
-        }
-        for (i = 0; i < s; i++)
-        {
-            big_shl1(&num, 0);
-        }
-        /* num / den by long division, one bit at a time */
-        memset(&rem, 0, sizeof rem);
-        memset(&quo, 0, sizeof quo);
-        top = big_bits(&num);
-        for (i = top - 1; i >= 0; i--)
-        {
-            big_shl1(&rem, big_bit(&num, i));
-            big_shl1(&quo, 0);
-            if (big_ge(&rem, &den))
-            {
-                big_sub(&rem, &den);
-                quo.w[0] |= 1u;
-            }
-        }
-        qbits = big_bits(&quo);
-        e = qbits - s;
-        m = big_take(&quo, qbits - 32) & UINT32_C(0xFFFFFFFF);
+        real100_scale_down(n, net, &e, &m);
     }
     if (e > 253 || e < -249)
     {

@@ -712,6 +712,145 @@ static int is_glue_B(int c)
     return is_letter(c) || is_digit(c);
 }
 
+/* What a helper of lex_number tells it: the token is complete (NUM_OK), a message was given and
+ * the buffer freed (NUM_DONE), or the number is ILLEGAL CHARACTER (NUM_BAD, the caller frees
+ * the buffer and gives the message). */
+enum
+{
+    NUM_OK,
+    NUM_DONE,
+    NUM_BAD
+};
+
+/* A based number base#digits# (08001 15D-080011F9; probe LEX80: 2#101# is 5, 16#FF# is
+ * 255, 36#Z# is 35). The base is the decimal number before the #, 2 to 36 (LEX81: 37#1#
+ * and 1#0# are "Illegal number base"). A digit is c-'0' for a digit and c-'A'+10 for
+ * anything else; a value below 0 or not below the base is ILLEGAL CHARACTER (LEX81:
+ * 8#9#). LIMIT: what the real scanner does after the closing # (its number loop goes
+ * on) is not read to the end; here the number ends there. */
+static int lex_number_based(lexer *lx, planc_token *t, fe_buf *b, uint32_t dec)
+{
+    uint32_t base = dec;
+    uint32_t value = 0;
+
+    rd(lx);
+    fe_buf_put(b, '#');
+    if (base < 2 || base > 36)
+    {
+        fe_buf_free(b);
+        scanner_error(lx, t, PLANC_D_ILLEGAL_NUMBER_BASE,
+                      planc_message_text(PLANC_D_ILLEGAL_NUMBER_BASE));
+        return NUM_DONE;
+    }
+    for (;;)
+    {
+        cchar n = peek(lx);
+        int ch = fold(n.c);
+        int d;
+        if (n.kind == C_CHAR && ch == '#')
+        {
+            rd(lx);
+            fe_buf_put(b, '#');
+            break;
+        }
+        d = is_digit(ch) ? ch - '0' : ch - 'A' + 10;
+        if (n.kind != C_CHAR || d < 0 || (uint32_t)d >= base)
+        {
+            fe_buf_free(b);
+            illegal_character(lx, t);
+            return NUM_DONE;
+        }
+        rd(lx);
+        fe_buf_put(b, ch);
+        value = (value * base) + (uint32_t)d;
+    }
+    t->sub = 10;
+    t->ivalue = value;
+    if (peek_is(lx, is_glue_B))
+    {
+        return NUM_BAD;
+    }
+    return NUM_OK;
+}
+
+/* The exponent of a real, from the 'E' on: 'E' ['-'] digits. */
+static int lex_number_exponent(lexer *lx, planc_token *t, fe_buf *b)
+{
+    int digits = 0;
+    uint32_t exponent = 0;
+
+    rd(lx);
+    fe_buf_put(b, 'E');
+    if (peek_is(lx, is_minus))
+    {
+        rd(lx);
+        fe_buf_put(b, '-');
+    }
+    while (peek_is(lx, is_digit))
+    {
+        int d = rd(lx).c;
+        fe_buf_put(b, d);
+        digits++;
+        if (exponent <= 1000u)
+        {
+            exponent = (exponent * 10u) + (uint32_t)(d - '0');
+        }
+    }
+    if (digits == 0)
+    {
+        return NUM_BAD;
+    }
+    if (exponent > EXPONENT_MAX)
+    {
+        fe_buf_free(b);
+        scanner_error(lx, t, PLANC_D_EXPONENT_TOO_LARGE,
+                      planc_message_text_for(PLANC_D_EXPONENT_TOO_LARGE,
+                                             lx->res->opt.target_machine));
+        return NUM_DONE;
+    }
+    return NUM_OK;
+}
+
+/* A decimal integer or a real: digits ['.' [digits]] [exponent]. */
+static int lex_number_decimal(lexer *lx, planc_token *t, fe_buf *b, uint32_t dec)
+{
+    int is_real = 0;
+
+    t->sub = 10;
+    t->ivalue = dec;
+    if (peek_is(lx, is_point))
+    {
+        is_real = 1;
+        rd(lx);
+        fe_buf_put(b, '.');
+        while (peek_is(lx, is_digit))
+        {
+            fe_buf_put(b, rd(lx).c);
+        }
+    }
+    if (peek_is(lx, is_E))
+    {
+        int r;
+        is_real = 1;
+        r = lex_number_exponent(lx, t, b);
+        if (r != NUM_OK)
+        {
+            return r;
+        }
+    }
+    if (peek_is(lx, is_glue))
+    {
+        return NUM_BAD;
+    }
+    if (is_real)
+    {
+        t->kind = PLANC_TOK_REAL;
+        t->sub = 0;
+        t->ivalue = 0;
+    }
+    return NUM_OK;
+}
+
 /* Numbers (RM 3537-3621 and the "Numbers" table of the measurement file):
  *   decimal   digits
  *   octal     digits 'B'                      8 or 9 in it: ILLEGAL CHARACTER
@@ -750,9 +889,9 @@ static void lex_number(lexer *lx, const cchar *first)
     uint32_t dec = 0;
     uint32_t oct = 0;
     int has89 = 0;
-    int is_real = 0;
     int c;
     int counted = 0;
+    int r;
 
     start_token(&t, PLANC_TOK_INT, first);
     fe_buf_init(&b);
@@ -780,130 +919,33 @@ static void lex_number(lexer *lx, const cchar *first)
     {
         /* PLANC-100 F has no based numbers: a # behind a number starts a character constant
          * (probe FLEX80, FLEX81). */
-        /* A based number base#digits# (08001 15D-080011F9; probe LEX80: 2#101# is 5, 16#FF# is
-         * 255, 36#Z# is 35). The base is the decimal number before the #, 2 to 36 (LEX81: 37#1#
-         * and 1#0# are "Illegal number base"). A digit is c-'0' for a digit and c-'A'+10 for
-         * anything else; a value below 0 or not below the base is ILLEGAL CHARACTER (LEX81:
-         * 8#9#). LIMIT: what the real scanner does after the closing # (its number loop goes
-         * on) is not read to the end; here the number ends there. */
-        uint32_t base = dec;
-        uint32_t value = 0;
-        rd(lx);
-        fe_buf_put(&b, '#');
-        if (base < 2 || base > 36)
-        {
-            fe_buf_free(&b);
-            scanner_error(lx, &t, PLANC_D_ILLEGAL_NUMBER_BASE,
-                          planc_message_text(PLANC_D_ILLEGAL_NUMBER_BASE));
-            return;
-        }
-        for (;;)
-        {
-            cchar n = peek(lx);
-            int ch = fold(n.c);
-            int d;
-            if (n.kind == C_CHAR && ch == '#')
-            {
-                rd(lx);
-                fe_buf_put(&b, '#');
-                break;
-            }
-            d = is_digit(ch) ? ch - '0' : ch - 'A' + 10;
-            if (n.kind != C_CHAR || d < 0 || (uint32_t)d >= base)
-            {
-                fe_buf_free(&b);
-                illegal_character(lx, &t);
-                return;
-            }
-            rd(lx);
-            fe_buf_put(&b, ch);
-            value = (value * base) + (uint32_t)d;
-        }
-        t.sub = 10;
-        t.ivalue = value;
-        if (peek_is(lx, is_glue_B))
-        {
-            goto bad;
-        }
+        r = lex_number_based(lx, &t, &b, dec);
     }
     else if (peek_is(lx, is_B))
     {
         rd(lx);
         t.sub = 8;
         t.ivalue = oct;
-        if (has89 || peek_is(lx, is_glue_B))
-        {
-            goto bad;
-        }
+        r = (has89 || peek_is(lx, is_glue_B)) ? NUM_BAD : NUM_OK;
     }
     else
     {
-        t.sub = 10;
-        t.ivalue = dec;
-        if (peek_is(lx, is_point))
-        {
-            is_real = 1;
-            rd(lx);
-            fe_buf_put(&b, '.');
-            while (peek_is(lx, is_digit))
-            {
-                fe_buf_put(&b, rd(lx).c);
-            }
-        }
-        if (peek_is(lx, is_E))
-        {
-            int digits = 0;
-            uint32_t exponent = 0;
-            is_real = 1;
-            rd(lx);
-            fe_buf_put(&b, 'E');
-            if (peek_is(lx, is_minus))
-            {
-                rd(lx);
-                fe_buf_put(&b, '-');
-            }
-            while (peek_is(lx, is_digit))
-            {
-                int d = rd(lx).c;
-                fe_buf_put(&b, d);
-                digits++;
-                if (exponent <= 1000u)
-                {
-                    exponent = (exponent * 10u) + (uint32_t)(d - '0');
-                }
-            }
-            if (digits == 0)
-            {
-                goto bad;
-            }
-            if (exponent > EXPONENT_MAX)
-            {
-                fe_buf_free(&b);
-                scanner_error(lx, &t, PLANC_D_EXPONENT_TOO_LARGE,
-                              planc_message_text_for(PLANC_D_EXPONENT_TOO_LARGE,
-                                                     lx->res->opt.target_machine));
-                return;
-            }
-        }
-        if (peek_is(lx, is_glue))
-        {
-            goto bad;
-        }
-        if (is_real)
-        {
-            t.kind = PLANC_TOK_REAL;
-            t.sub = 0;
-            t.ivalue = 0;
-        }
+        r = lex_number_decimal(lx, &t, &b, dec);
+    }
+    if (r == NUM_DONE)
+    {
+        return;
+    }
+    if (r == NUM_BAD)
+    {
+        fe_buf_free(&b);
+        illegal_character(lx, &t);
+        return;
     }
     t.text = fe_strndup(lx->res, b.p, b.n);
     t.text_len = b.n;
     fe_buf_free(&b);
     finish_token(lx, &t);
-    return;
-bad:
-    fe_buf_free(&b);
-    illegal_character(lx, &t);
 }
 
 /* '#' takes the next source character as it is: no case folding, and '%', '&', '\'' are

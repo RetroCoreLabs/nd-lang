@@ -435,27 +435,20 @@ void nd_div_signed(nd_double *r, const nd_double *a, const nd_double *b)
 
 #define DIGITS_READ 17 /* the real compiler reads this many digits and drops the rest */
 
-int nd_double_from_text(nd_double *d, const char *text)
+/* The digits and the point of a literal, up to the 'E' or the end: v is the value of the kept
+ * digits as an integer, *pnfrac how many of them stand behind the point. Returns the position
+ * where the scan stopped, or NULL when the text is no literal. */
+static const char *literal_digits(const char *text, nd_double *v, const nd_double *ten, int *pnfrac)
 {
     const char *p = text;
     int seen = 0;  /* digits seen, kept or not */
     int kept = 0;  /* digits that count */
     int nfrac = 0; /* kept digits behind the point */
     int after_point = 0;
-    int exp10 = 0;
-    int exp_neg = 0;
     int have_value = 0;
-    nd_double ten;
     nd_double digit;
-    nd_double v;
-    int n;
 
-    if (!text)
-    {
-        return 0;
-    }
-    nd_double_from_uint(&ten, 10);
-    set_zero(&v);
+    set_zero(v);
     while (*p != '\0' && *p != 'E' && *p != 'e')
     {
         if (*p == '.' && !after_point)
@@ -471,14 +464,14 @@ int nd_double_from_text(nd_double *d, const char *text)
 
                 if (!have_value)
                 {
-                    nd_double_from_uint(&v, dv); /* the first digit is the start value */
+                    nd_double_from_uint(v, dv); /* the first digit is the start value */
                     have_value = 1;
                 }
                 else
                 {
-                    nd_mul(&v, &v, &ten);
+                    nd_mul(v, v, ten);
                     nd_double_from_uint(&digit, dv);
-                    nd_add(&v, &v, &digit);
+                    nd_add(v, v, &digit);
                 }
                 kept++;
                 if (after_point)
@@ -489,14 +482,25 @@ int nd_double_from_text(nd_double *d, const char *text)
         }
         else
         {
-            return 0;
+            return NULL;
         }
         p++;
     }
     if (seen == 0)
     {
-        return 0;
+        return NULL;
     }
+    *pnfrac = nfrac;
+    return p;
+}
+
+/* The exponent part of a literal, from p (at the 'E' or at the end of the text) to the end of
+ * the text. Returns 0 when it is malformed; *pexp10 is the exponent with its sign. */
+static int literal_exponent(const char *p, int *pexp10)
+{
+    int exp10 = 0;
+    int exp_neg = 0;
+
     if (*p == 'E' || *p == 'e')
     {
         int exp_digits = 0;
@@ -522,7 +526,30 @@ int nd_double_from_text(nd_double *d, const char *text)
     {
         return 0;
     }
-    n = (exp_neg ? -exp10 : exp10) - nfrac;
+    *pexp10 = exp_neg ? -exp10 : exp10;
+    return 1;
+}
+
+int nd_double_from_text(nd_double *d, const char *text)
+{
+    const char *p;
+    int nfrac = 0; /* kept digits behind the point */
+    int exp10 = 0;
+    nd_double ten;
+    nd_double v;
+    int n;
+
+    if (!text)
+    {
+        return 0;
+    }
+    nd_double_from_uint(&ten, 10);
+    p = literal_digits(text, &v, &ten, &nfrac);
+    if (!p || !literal_exponent(p, &exp10))
+    {
+        return 0;
+    }
+    n = exp10 - nfrac;
     if (n >= 0)
     {
         int i;
