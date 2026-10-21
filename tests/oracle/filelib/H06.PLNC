@@ -13,10 +13,16 @@ ROUTINE VOID,VOID : del2
   ENDON
   MONITOR_CALL('DeleteFile','GUEST/H06DATA:SYMB')
 ENDROUTINE
+ROUTINE VOID,VOID : del3
+  ON ROUTINEERROR DO
+  ENDON
+  MONITOR_CALL('DeleteFile','GUEST/H06OTHR:DATA')
+ENDROUTINE
 PROGRAM : main
   INISTACK stack
   del
   del2
+  del3
   ON ROUTINEERROR DO
     TRUE =: failed
     OUTPUT(1,'A','  code') ; OUTPUT(1,'I5',ERRCODE) ; OUTPUT(1,'A','$')
@@ -24,6 +30,8 @@ PROGRAM : main
   FALSE =: failed
   MONITOR_CALL('CreateFile','H06DATA:DATA',zero,one)
   MONITOR_CALL('CreateFile','H06DATA:SYMB',zero,one)
+  MONITOR_CALL('CreateFile','H06OTHR:DATA',zero,one)   % a second DATA file: the empty name
+                                                       % case needs more than one to match
   OUTPUT(1,'A','CASE lower case name and type$')
   OPEN(f,'R','h06data','data')
   IF failed THEN

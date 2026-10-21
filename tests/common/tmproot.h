@@ -1,0 +1,97 @@
+/*
+ * tmproot.h - a private, empty directory for one program of a gate, removed after it.
+ *
+ * The gates run many programs one after the other. A program that writes a file (OPEN,
+ * CreateFile, a file the tutorial makes) leaves it behind, and the next program, or the next
+ * run of the gate, then finds it: probe filelib/H08 and tutorial T1905 both use the file
+ * T19RAND:DATA and print another FILESIZE when it is already there (BUGS.md H22). So each
+ * program gets a directory of its own, empty when it starts and removed when it ends.
+ *
+ * Only a directory made by tmproot_make is ever removed: tmproot_remove refuses a path that
+ * does not start with the base directory and ".run." and has no "..", and it does not follow
+ * symbolic links (a link is unlinked, never entered).
+ *
+ * POSIX only. The caller defines _POSIX_C_SOURCE 200809L before its first include, as for
+ * runcmd.h. Every test program finds this file through the include directory tests/common.
+ */
+#ifndef TMPROOT_H
+#define TMPROOT_H
+
+#ifndef _WIN32
+
+#include <dirent.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <unistd.h>
+
+#define TMPROOT_TAG "/.run."
+
+/* Makes the directory <base>/.run.<pid>.<name> (the process id keeps two test processes
+ * apart). Fails when the name exists: an old directory is never reused. 0 on success. */
+static inline int tmproot_make(const char *base, const char *name, char *root, size_t size)
+{
+    int n = snprintf(root, size, "%s" TMPROOT_TAG "%ld.%s", base, (long)getpid(), name);
+    if (n <= 0 || (size_t)n >= size)
+    {
+        return -1;
+    }
+    return mkdir(root, 0777);
+}
+
+/* Removes `path` and all that is in it (`top` is 1 for the directory tmproot_make made, 0 in
+ * the recursion). 0 when everything is gone. */
+static inline int tmproot_remove_in(const char *base, const char *path, int top)
+{
+    DIR *d;
+    struct dirent *e;
+    struct stat st;
+    char child[1400];
+    int rc = 0;
+
+    if (top && (strncmp(path, base, strlen(base)) != 0 ||
+                strncmp(path + strlen(base), TMPROOT_TAG, strlen(TMPROOT_TAG)) != 0 ||
+                strstr(path, "..") != NULL))
+    {
+        return -1;
+    }
+    d = opendir(path);
+    if (d == NULL)
+    {
+        return -1;
+    }
+    while ((e = readdir(d)) != NULL)
+    {
+        int n;
+        if (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0)
+        {
+            continue;
+        }
+        n = snprintf(child, sizeof child, "%s/%s", path, e->d_name);
+        if (n <= 0 || (size_t)n >= sizeof child || lstat(child, &st) != 0)
+        {
+            rc = -1;
+            continue;
+        }
+        if (S_ISDIR(st.st_mode))
+        {
+            rc |= tmproot_remove_in(base, child, 0);
+        }
+        else if (unlink(child) != 0)
+        {
+            rc = -1;
+        }
+    }
+    closedir(d);
+    return rc | rmdir(path);
+}
+
+static inline int tmproot_remove(const char *base, const char *path)
+{
+    return tmproot_remove_in(base, path, 1);
+}
+
+#endif /* _WIN32 */
+
+#endif /* TMPROOT_H */
