@@ -4181,9 +4181,16 @@ that loop (a label only the LOOPI reaches), so behind it R := B.10B comes again:
 `setrel_code`. RQ02 is the real object and domain and passes `e2e_nd500` and `e2e_host`. **Built 2026-10-18** (PLAN.md D5): records behind a pointer of
 the module, record parameters and elements of arrays of records, as either side (probes `be/RK02` to `RK08`,
 equal to PLANC-500 G; `src/fe/lower.c` `record_operand`, `src/be-nd500/regs.inc` `setrel_code`). `<` `>` `<=`
-`>=` between records are `ILLEGAL DATA TYPE "<"` in the real compiler (probe `RK01`) and in ours. Still
-refused by name: a pointer that lies in the frame, a record inside a record, and an element with a
-data-element index beside `><` (the order of the saves was not measured).
+`>=` between records are `ILLEGAL DATA TYPE "<"` in the real compiler (probe `RK01`) and in ours.
+**Built 2026-10-21** (PLAN.md D5, `docs/measurements/nd500-d-items-2026-10-18.md`): a pointer that lies in
+the frame (`RK09`, `RK15`), a record inside a record of the module, the frame or behind a pointer, also at
+offset 0 and as a parameter component (`RK10`, `RK11`, `RK13`, `RK14`, `RK16`, `RK17`, `RK18`), and an
+element with a data-element index beside `><` (`RK12`); all equal to PLANC-500 G. Still refused by name,
+probe `RK19` (real result kept, not in `MATCH`): a record inside an ELEMENT of an array of records
+(`rb(2).q = a`). The real compiler uses other registers there (count in W4, value of the right side in
+BY2, the address of the element through `BY RLADDR rb(W3)` first) and the rule behind the choice of
+registers was not worked out from one probe. Ordering forms between records are `ILLEGAL DATA TYPE`
+(`RK01`), so none is open.
 
 **Built 2026-10-14: two BYTES as a value** (`=`, `><`, `<`; BYTES of the module or of a routine, or a text):
 the new node `IRX_TEXTREL` (`src/ir/ir.h`), made by `relation` in `src/fe/lower.c`, written by `val_textrel`

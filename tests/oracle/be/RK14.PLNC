@@ -1,0 +1,28 @@
+MODULE rk14
+% PLAN.md D5: a record inside a record of the module beside a record behind a pointer of the
+% module (lines 22 and 23), and beside an element of an array of records (lines 24 and 25).
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD
+  INTEGER : f, g
+ENDRECORD
+TYPE outer = RECORD
+  INTEGER : z
+  pair : q
+ENDRECORD
+outer : o1
+pair : a
+pair POINTER : pa
+pair ARRAY : ra(1:3)
+INTEGER : k := 2
+PROGRAM : main
+  INISTACK stack
+  1 =: o1.q.f ; 2 =: o1.q.g
+  1 =: ra(2).f ; 2 =: ra(2).g
+  ADDR a =: pa
+  1 =: a.f ; 2 =: a.g
+  OUTPUT(1,'L',o1.q >< IND(pa))
+  OUTPUT(1,'L',IND(pa) = o1.q)
+  OUTPUT(1,'L',o1.q = ra(2))
+  OUTPUT(1,'L',ra(k) >< o1.q)
+ENDROUTINE
+ENDMODULE

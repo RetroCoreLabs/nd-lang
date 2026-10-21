@@ -3686,9 +3686,24 @@ static ir_expr *record_operand(lowerer *lw, const fe_node *n)
 {
     recloc loc;
     ir_expr *e;
-    if (!record_where(lw, n, &loc) || loc.comp)
+    if (!record_where(lw, n, &loc))
     {
         return NULL;
+    }
+    if (loc.comp)
+    {
+        /* a record inside a record (probes RK10, RK11, RK13, RK18): the side is the ADDRESS
+         * of the inner record, which the loop loads (BYn LADDR place; Wn =: B.tmp) and
+         * reads through. Behind an address that is the component at its offset, also 0
+         * (RK18: BY2 LADDR R.0B), not the pointer itself that record_address returns. */
+        if (loc.addr)
+        {
+            e = new_expr(lw, IRX_ADDR, 4);
+            e->a = record_block(lw, &loc);
+            e->rec_addr = 1;
+            return e;
+        }
+        return record_address(lw, &loc);
     }
     if (loc.var)
     {
@@ -3708,8 +3723,10 @@ static ir_expr *record_operand(lowerer *lw, const fe_node *n)
          * array at the offset of the element (the index is already times the record size) */
         return loc.addr->a;
     }
+    /* a word of the frame that holds an address: the slot of a record parameter, or a
+     * POINTER data-element of the frame (probe RK09: the same IND(B.slot)(Wn)) */
     if (loc.off != 0 || loc.addr->size != 4 ||
-        !((loc.addr->kind == IRX_LOCAL && loc.addr->addr_slot) ||
+        !((loc.addr->kind == IRX_LOCAL && !loc.addr->shape) ||
           (loc.addr->kind == IRX_VAR && !loc.addr->shape)))
     {
         return NULL;

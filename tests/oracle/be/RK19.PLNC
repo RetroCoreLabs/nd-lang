@@ -1,0 +1,22 @@
+MODULE rk19
+% PLAN.md D5: a record inside an ELEMENT of an array of records, compared with a record of
+% the module: number index (line 18), data-element index (line 19).
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD
+  INTEGER : f, g
+ENDRECORD
+TYPE outer = RECORD
+  INTEGER : z
+  pair : q
+ENDRECORD
+outer ARRAY : rb(1:3)
+pair : a
+INTEGER : k := 2
+PROGRAM : main
+  INISTACK stack
+  1 =: a.f ; 2 =: a.g
+  1 =: rb(2).q.f ; 2 =: rb(2).q.g
+  OUTPUT(1,'L',rb(2).q = a)
+  OUTPUT(1,'L',rb(k).q >< a)
+ENDROUTINE
+ENDMODULE

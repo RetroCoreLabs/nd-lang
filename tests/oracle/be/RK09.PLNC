@@ -1,0 +1,25 @@
+MODULE rk09
+% PLAN.md D5: IND(pointer) of a POINTER that lies in the frame, on the left of = (line 18),
+% on the right of >< (line 19), and on both sides (line 21).
+INTEGER ARRAY : stack(0:300)
+TYPE pair = RECORD
+  INTEGER : f, g
+ENDRECORD
+pair : a
+ROUTINE VOID,VOID : p
+  pair : l
+  pair POINTER : lp, lq
+  1 =: a.f ; 2 =: a.g
+  1 =: l.f ; 2 =: l.g
+  ADDR l =: lp
+  ADDR a =: lq
+  OUTPUT(1,'L',IND(lp) = a)
+  OUTPUT(1,'L',a >< IND(lp))
+  3 =: l.g
+  OUTPUT(1,'L',IND(lp) = IND(lq))
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p
+ENDROUTINE
+ENDMODULE

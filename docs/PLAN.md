@@ -20,12 +20,12 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | Gate | Result |
 |---|---|
 | `planc_unit_tests` | 215 of 215 (measured 2026-10-20) |
-| `bytes_nd500` (ND-500 object = the real one) | 833 of 838 probes (measured 2026-10-21 after the inline assembly round two, 658 of 663 before); 5 open (NH01, NH02, NH04, NH06, BUGS.md PD6; SQ25, BUGS.md A3) |
-| `domains_nd500` (whole `:DOM` = the real one) | 842 equal (measured 2026-10-21 after the inline assembly round two, 667 before); 1 refused by name (PKA01; BUGS.md A2) |
-| `domains_nd500_via_nrf` (the same, each object written as NRF by `ndlink --emit-nrf` and loaded as NRF) | 842 equal (measured 2026-10-21 after the inline assembly round two, 667 before); 1 refused by name (PKA01) |
+| `bytes_nd500` (ND-500 object = the real one) | 843 of 848 probes (measured 2026-10-21 after D5, 833 of 838 before); 5 open (NH01, NH02, NH04, NH06, BUGS.md PD6; SQ25, BUGS.md A3) |
+| `domains_nd500` (whole `:DOM` = the real one) | 852 equal (measured 2026-10-21 after D5, 842 before); 1 refused by name (PKA01; BUGS.md A2) |
+| `domains_nd500_via_nrf` (the same, each object written as NRF by `ndlink --emit-nrf` and loaded as NRF) | 852 equal (measured 2026-10-21 after D5, 842 before); 1 refused by name (PKA01) |
 | `realnrf_nd500` (the REAL ND Linker B01 links the NRF that `ndlink --emit-nrf` wrote from our object; the domain compared with `tests/ndlink/whole`) | 203 of 203 (measured 2026-10-20) |
 | `emitnrf_bytes_nd500` (the NRF of `ndlink --emit-nrf` = the real compiler's NRF, byte for byte) | 203 of 203 (measured 2026-10-20) |
-| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 724 of 724 (measured 2026-10-21 after the inline assembly round two, 549 before) |
+| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 734 of 734 (measured 2026-10-21 after D5, 724 before) |
 | `tutorial_nd500` | 163 of 212; 2 open by name (`tests/tutorial/OPEN`: T1905, T1907, nd500x differs from SINTRAN III, BUGS.md B10), 47 have no output to compare (measured 2026-10-20) |
 | `e2e_host` (runs natively) | 284 of 284 (measured 2026-10-20 after the host file routines, 275 before; 15 REAL probes among them) |
 | `tutorial_host` (the tutorial, natively) | 149 of 212 (145 before the host file routines); 16 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15, H21, B3, B10 and others), 47 have no output to compare (measured 2026-10-20) |
@@ -100,7 +100,7 @@ Exit gate: nothing refused by name that a real program can reach.
 
 | # | Todo | Done when |
 |---|---|---|
-| D5 | Records compared as a whole (built: module, frame, pointer of the module, parameters, elements; `docs/measurements/nd500-d-items-2026-10-18.md`): a pointer that lies in the frame, a record inside a record, an element with a data-element index beside `><` | probes matching or refused by name |
+| D5 | A record inside an ELEMENT of an array of records, in a whole-record compare (probe `RK19`: other registers; `docs/measurements/nd500-d-items-2026-10-18.md`, `BUGS.md` T8). The rest of D5 is built | the register rule from more probes, or it stays refused by name |
 | D4 | The inline assembly forms still refused (the list in `BUGS.md` A1). ND-500, what is left after round two (`docs/measurements/inline-asm500-2026-10-21.md`): a number in a place that is written to (`W1 =: 5`, ASM53: nd500-as ends with a fault on it), `LOOPI` `LOOPD` `LOOP`, the F and D registers with the operators, the special registers (`L := x`, `TOS =: x` ...), the words nd500-as does not know (`WHOLE PLCCN SSMOV REXT AREMB POLY` ...), operands that are BYTES or elements, `%` comments, blanks inside a word. ND-100: the list of A1 | the same |
 | D9b | An element of a BOOLEAN ARRAY PACKED as a MONITOR_CALL parameter (PKM03: the real compiler traps, `BUGS.md` PD5) | no object to copy; stays refused by name |
 | D8 | Rows of bits in a record (`PKU10`, `PKU11`) and `= other` over a row of bits (`PKA01`): measure | measurement written; build after Q3 |
