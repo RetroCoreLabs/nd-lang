@@ -411,19 +411,20 @@ static int packed_bi_src(emitter *em, const value *v, int keep, char *buf, size_
  *   637B "pt(pa(3))": R := B.10B:S; W2 := 3B; BI WCONV pa(W2),R.24B:S. PKR06 735B
  *   "v.pz =: f": W2 GETBI R.0B:S,37B; W MOVE W2,f.
  * Limit: the place is a BOOLEAN, four bytes (the front end stores a BOOLEAN into
- *   nothing else); `size` is only used for the MOVE.
+ *   nothing else); `size` is only used for the MOVE. `mn` has room for PACKED_MOVE_MN
+ *   bytes (the caller's char[16]).
  */
 static const char *packed_move(emitter *em, const value *v, int size, char *src, size_t cap,
-                               char *mn, size_t mcap)
+                               char *mn)
 {
     if (packed_bi_src(em, v, 0, src, cap))
     {
-        snprintf(mn, mcap, "bi wconv");
+        snprintf(mn, PACKED_MOVE_MN, "bi wconv");
     }
     else
     {
         src_text(em, v, src, cap);
-        snprintf(mn, mcap, "%s move", tyr(size, v->real));
+        snprintf(mn, PACKED_MOVE_MN, "%s move", tyr(size, v->real));
     }
     return mn;
 }
