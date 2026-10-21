@@ -464,6 +464,136 @@ static void conditional(parser *p)
     }
 }
 
+/* The pieces include_file puts together: the old token list, the tokens of the included file and
+ * the place where the file goes in. */
+typedef struct
+{
+    planc_token *old;  /* the token list before the file (kept: pointers into it are in use) */
+    size_t nold;
+    planc_token *inc;  /* the tokens of the file, without the end-of-file token at index ninc */
+    size_t ninc;
+    size_t cut;        /* the file goes in before old[cut] */
+    size_t at;         /* index of the $INCLUDE token */
+    uint32_t lines;    /* lines the file adds to everything after it */
+    int file;          /* number of the included file */
+} include_parts;
+
+/* The included file has no $EOF: the source ends with this file (see the head comment of
+ * include_file). The tokens up to the $INCLUDE, the tokens of the file WITH its end-of-file
+ * token, and nothing of what stood after the $INCLUDE. */
+static void include_end_source(parser *p, const include_parts *ip)
+{
+    planc_result *res = p->res;
+    planc_token *old = ip->old;
+    planc_token *all;
+    size_t nold = ip->nold;
+    size_t ninc = ip->ninc;
+    size_t cut = ip->cut;
+    size_t i;
+    size_t k = 0;
+
+    all = malloc((cut + ninc + 1) * sizeof *all);
+    if (!all)
+    {
+        fputs("libplancfe: out of memory\n", stderr);
+        abort();
+    }
+    memcpy(all, old, cut * sizeof *all);
+    memcpy(all + cut, ip->inc, (ninc + 1) * sizeof *all);
+    /* the lexer ran over the including file before this was known: its messages
+     * for text that is never read go */
+    for (i = 0; i < res->ndiags; i++)
+    {
+        size_t j;
+        int gone = 0;
+        if (res->diag_file[i] != ip->file)
+        {
+            for (j = cut; j < nold; j++)
+            {
+                if (old[j].file == res->diag_file[i])
+                {
+                    gone = res->diags[i].offset >= old[j].offset;
+                    break;
+                }
+            }
+        }
+        if (gone)
+        {
+            continue;
+        }
+        res->diags[k] = res->diags[i];
+        res->diag_file[k] = res->diag_file[i];
+        res->diag_lex[k] = res->diag_lex[i];
+        k++;
+    }
+    res->ndiags = k;
+    free(ip->inc);
+    fe_keep(res, old); /* pointers into it are still in use */
+    res->tokens = all;
+    res->ntokens = res->captokens = cut + ninc + 1;
+    p->t = all;
+    p->n = res->ntokens;
+    p->i = ip->at + 1;
+}
+
+/* The included file ends with $EOF: its tokens go in at the cut and everything after moves up
+ * by the lines of the file. */
+static void include_insert(parser *p, const include_parts *ip)
+{
+    planc_result *res = p->res;
+    planc_token *old = ip->old;
+    planc_token *all;
+    size_t nold = ip->nold;
+    size_t ninc = ip->ninc;
+    size_t cut = ip->cut;
+    uint32_t lines = ip->lines;
+    size_t i;
+
+    all = malloc((nold + ninc) * sizeof *all);
+    if (!all)
+    {
+        fputs("libplancfe: out of memory\n", stderr);
+        abort();
+    }
+    memcpy(all, old, cut * sizeof *all);
+    if (ninc)
+    {
+        memcpy(all + cut, ip->inc, ninc * sizeof *all);
+    }
+    memcpy(all + cut + ninc, old + cut, (nold - cut) * sizeof *all);
+    for (i = cut + ninc; i < nold + ninc; i++)
+    {
+        all[i].global_line += lines;
+    }
+    /* messages the lexer already made for text that comes after this point */
+    for (i = 0; i < res->ndiags; i++)
+    {
+        size_t j;
+        if (res->diag_file[i] == ip->file)
+        {
+            continue;
+        }
+        for (j = cut + ninc; j < nold + ninc; j++)
+        {
+            if (all[j].file == res->diag_file[i])
+            {
+                if (res->diags[i].offset >= all[j].offset)
+                {
+                    res->diags[i].global_line += lines;
+                }
+                break;
+            }
+        }
+    }
+    free(ip->inc);
+    fe_keep(res, old); /* pointers into it are still in use */
+    res->tokens = all;
+    res->ntokens = res->captokens = nold + ninc;
+    p->t = all;
+    p->n = res->ntokens;
+    p->i = ip->at + 1;
+}
+
 /* $INCLUDE file (RM 10695; probes PRE02, PRE04). The file is lexed and its tokens are put
  * into the token list right after the command, so the parser simply reads on. Line
  * numbers: the real compiler counts every line it reads, so the lines of the file get the
@@ -514,18 +644,13 @@ static void include_file(parser *p)
     const planc_token *cmd = tk(p);
     char name[256];
     size_t n = 0;
-    size_t at = p->i;
-    size_t ninc;
-    size_t i;
-    size_t cut;
     planc_source *src;
-    planc_token *old = res->tokens;
-    planc_token *inc;
-    planc_token *all;
-    size_t nold = res->ntokens;
-    uint32_t lines;
-    int file;
+    include_parts ip;
     int ran_out;
+
+    ip.at = p->i;
+    ip.old = res->tokens;
+    ip.nold = res->ntokens;
 
     while (cmd->text[n] && cmd->text[n] != ' ' && cmd->text[n] != '\t' && n < sizeof name - 1)
     {
@@ -550,120 +675,33 @@ static void include_file(parser *p)
         next(p);
         return;
     }
-    file = fe_add_file(res, src);
+    ip.file = fe_add_file(res, src);
     res->tokens = NULL;
     res->ntokens = res->captokens = 0;
     res->include_ran_out = 0;
-    lines = fe_lex(res, src, file, cmd->global_line);
+    ip.lines = fe_lex(res, src, ip.file, cmd->global_line);
     ran_out = res->include_ran_out;
     res->include_ran_out = 0;
-    inc = res->tokens;
-    ninc = res->ntokens - 1; /* without its end-of-file token */
+    ip.inc = res->tokens;
+    ip.ninc = res->ntokens - 1; /* without its end-of-file token */
     /* The included tokens go behind the line end of the $INCLUDE line: the real compiler
      * has read that whole line before it reads the file. It matters after an error in the
      * file: the catcher that skips to the next end of statement then reads on into the
      * main file's next line (probe PRE04: "PROGRAM : main" is lost), where a line end
      * between them would stop it at once. */
-    cut = at + 1;
-    if (cut < nold && old[cut].kind == PLANC_TOK_EOS && old[cut].file == old[at].file)
+    ip.cut = ip.at + 1;
+    if (ip.cut < ip.nold && ip.old[ip.cut].kind == PLANC_TOK_EOS &&
+        ip.old[ip.cut].file == ip.old[ip.at].file)
     {
-        cut++;
+        ip.cut++;
     }
 
     if (ran_out)
     {
-        /* no $EOF: the source ends with this file (see the head comment). The tokens
-         * up to the $INCLUDE, the tokens of the file WITH its end-of-file token, and
-         * nothing of what stood after the $INCLUDE. */
-        size_t k = 0;
-        all = malloc((cut + ninc + 1) * sizeof *all);
-        if (!all)
-        {
-            fputs("libplancfe: out of memory\n", stderr);
-            abort();
-        }
-        memcpy(all, old, cut * sizeof *all);
-        memcpy(all + cut, inc, (ninc + 1) * sizeof *all);
-        /* the lexer ran over the including file before this was known: its messages
-         * for text that is never read go */
-        for (i = 0; i < res->ndiags; i++)
-        {
-            size_t j;
-            int gone = 0;
-            if (res->diag_file[i] != file)
-            {
-                for (j = cut; j < nold; j++)
-                {
-                    if (old[j].file == res->diag_file[i])
-                    {
-                        gone = res->diags[i].offset >= old[j].offset;
-                        break;
-                    }
-                }
-            }
-            if (gone)
-            {
-                continue;
-            }
-            res->diags[k] = res->diags[i];
-            res->diag_file[k] = res->diag_file[i];
-            res->diag_lex[k] = res->diag_lex[i];
-            k++;
-        }
-        res->ndiags = k;
-        free(inc);
-        fe_keep(res, old); /* pointers into it are still in use */
-        res->tokens = all;
-        res->ntokens = res->captokens = cut + ninc + 1;
-        p->t = all;
-        p->n = res->ntokens;
-        p->i = at + 1;
+        include_end_source(p, &ip);
         return;
     }
-
-    all = malloc((nold + ninc) * sizeof *all);
-    if (!all)
-    {
-        fputs("libplancfe: out of memory\n", stderr);
-        abort();
-    }
-    memcpy(all, old, cut * sizeof *all);
-    if (ninc)
-    {
-        memcpy(all + cut, inc, ninc * sizeof *all);
-    }
-    memcpy(all + cut + ninc, old + cut, (nold - cut) * sizeof *all);
-    for (i = cut + ninc; i < nold + ninc; i++)
-    {
-        all[i].global_line += lines;
-    }
-    /* messages the lexer already made for text that comes after this point */
-    for (i = 0; i < res->ndiags; i++)
-    {
-        size_t j;
-        if (res->diag_file[i] == file)
-        {
-            continue;
-        }
-        for (j = cut + ninc; j < nold + ninc; j++)
-        {
-            if (all[j].file == res->diag_file[i])
-            {
-                if (res->diags[i].offset >= all[j].offset)
-                {
-                    res->diags[i].global_line += lines;
-                }
-                break;
-            }
-        }
-    }
-    free(inc);
-    fe_keep(res, old); /* pointers into it are still in use */
-    res->tokens = all;
-    res->ntokens = res->captokens = nold + ninc;
-    p->t = all;
-    p->n = res->ntokens;
-    p->i = at + 1;
+    include_insert(p, &ip);
 }
 
 /* An error of our own (from_compiler = 0) for a compiler command: used where what
