@@ -29,7 +29,8 @@
  *   reg word   Rn WORD operands: every word of a5_register_words (ASW55 to ASW101)
  *   no operand RET NOOP SETK ... (a5_noarg_words, ASZ01 to ASZ25)
  *   jump       GO label
- *   jump       IF cond GO label, cond one of = >< > < >= <= >>   (ASM17, ASM31, ASM33 to
+ *   jump       IF cond GO label, IF K RET, cond one of the twenty of the table (a5_if_conditions;
+ *              ST and -ST refused)   (ASM17, ASM31, ASM33 to
  *              ASM39); the label is declared with LABEL and stands in the routine
  *
  * An operand is a data-element (an INTEGER word, up to four in an instruction), a number
@@ -40,12 +41,11 @@
  * OPERAND, BAD NUMBER, ATTEMPT TO DIVIDE BY ZERO (asm500_expr.inc), ILLEGAL REFERENCE(S),
  * OPERATION   UPON WRONG DATA TYPE, ILLEGAL GO DESTINATION (ASM15).
  *
- * NOT BUILT, each refused by name: LOOPI LOOPD LOOP, IF with the other conditions, F and D
+ * NOT BUILT, each refused by name: LOOPI LOOPD LOOP, IF ST GO, F and D
  * registers with the operators, the special registers, a number as a place that is written to,
  * "%" comments, blanks inside a word, operands that are BYTES or elements (list: BUGS.md A1).
  */
 
-static const char *const a5_conds[] = {"=", "><", ">", "<", ">=", "<=", ">>"};
 
 typedef enum
 {
@@ -201,8 +201,30 @@ typedef struct
     const char *e;
 } a5_ctx;
 
-/* "GO label" or "IF cond GO label"; r is after the first word. 0, 1 or 2 as for
- * a5_instruction. */
+/* The condition of "IF cond GO / RET", r after the IF: the condition in upper case into cond
+ * (cap bytes) and *rest = behind it and its blanks. 1 when it is one of the twenty of the real
+ * table, 0 when it is not (the caller refuses). */
+static int a5_if_condition(const char *r, const char *e, char *cond, size_t cap, const char **rest)
+{
+    size_t cn = 0;
+    size_t i;
+    int found = 0;
+    while (r + cn < e && !a1_is_blank(r[cn]) && cn + 1 < cap)
+    {
+        cond[cn] = a1_upper(r[cn]);
+        cn++;
+    }
+    cond[cn] = 0;
+    for (i = 0; i < sizeof a5_if_conditions / sizeof a5_if_conditions[0]; i++)
+    {
+        found |= strcmp(cond, a5_if_conditions[i]) == 0;
+    }
+    *rest = a5_skip(r + cn, e);
+    return found;
+}
+
+/* "GO label" or "IF cond GO label" or "IF K RET"; r is after the first word. 0, 1 or 2 as for
+ * a5_instruction. ST and -ST are in the real table but nd500-as does not know them. */
 static int a5_branch(const a5_ctx *ctx, const char *w1, const char *r)
 {
     parser *p = ctx->p;
@@ -216,33 +238,41 @@ static int a5_branch(const a5_ctx *ctx, const char *w1, const char *r)
     int rc;
 
     const char *lab;
-    const char *c = NULL;
-    size_t cn = 0;
-    char cond[4];
+    int has_cond = 0;
+    char cond[8];
     if (w1[0] == 'I')
     {
-        size_t i;
-        int found = 0;
-        c = r;
-        while (r + cn < e && !a1_is_blank(r[cn]) && cn < sizeof cond - 1)
+        has_cond = 1;
+        if (!a5_if_condition(r, e, cond, sizeof cond, &r) || strcmp(cond, "ST") == 0 ||
+            strcmp(cond, "-ST") == 0)
         {
-            cond[cn] = r[cn];
-            cn++;
+            return a5_refused(p, t, A1_NOT_MEASURED);
         }
-        cond[cn] = 0;
-        for (i = 0; i < sizeof a5_conds / sizeof a5_conds[0]; i++)
-        {
-            found |= strcmp(cond, a5_conds[i]) == 0;
-        }
-        r = a5_skip(r + cn, e);
         n2 = a1_word(r, e, w2, sizeof w2);
-        if (!found || n2 != 2 || strcmp(w2, "GO") != 0)
+        if (n2 == 3 && strcmp(w2, "RET") == 0 && strcmp(cond, "K") == 0)
+        {
+            /* IF K RET: no label; a word or a number behind it is TOO MANY OPERANDS */
+            r = a5_skip(r + 3, e);
+            if (r < e)
+            {
+                return a1_is_alpha(*r) || a1_is_digit(*r)
+                           ? a5_message(p, t, PLANC_D_TOO_MANY_OPERANDS)
+                           : a5_refused(p, t, A1_NOT_MEASURED);
+            }
+            add(p, line, a5_node(p, "if k ret", NULL, 0));
+            return 0;
+        }
+        if (n2 != 2 || strcmp(w2, "GO") != 0)
         {
             return a5_refused(p, t, A1_NOT_MEASURED);
         }
         r = a5_skip(r + 2, e);
     }
     lab = r;
+    if (lab >= e)
+    {
+        return a5_message(p, t, PLANC_D_MISSING_OPERANDS); /* "GO", "IF = GO" */
+    }
     if (a1_is_digit(*lab))
     {
         return a5_message(p, t, PLANC_D_ILLEGAL_GO_DESTINATION);
@@ -256,7 +286,19 @@ static int a5_branch(const a5_ctx *ctx, const char *w1, const char *r)
     {
         return a5_refused(p, t, A1_NOT_MEASURED);
     }
-    snprintf(buf, sizeof buf, c ? "if %s go %%L" : "go %%L", c ? cond : "");
+    if (has_cond)
+    {
+        char *q;
+        for (q = cond; *q; q++)
+        {
+            *q = (char)(*q | 0x20);
+        }
+        snprintf(buf, sizeof buf, "if %s go %%L", cond);
+    }
+    else
+    {
+        snprintf(buf, sizeof buf, "go %%L");
+    }
     add(p, line, a5_node(p, buf, op, 1));
     return 0;
 }

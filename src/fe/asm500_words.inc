@@ -387,6 +387,65 @@ static int a5_letter_not_recognized(const char *w1, const char *r, const char *e
                : 1;
 }
 
+/* The conditions of "IF cond GO label" (the 20 of the real table; "IF K RET" is the one with RET). */
+static const char *const a5_if_conditions[] = {"=",  "Z",  "><", "-Z",  ">",  "<",  "S",
+                                               ">=", "-S", "<=", "K",   "-K", ">>", ">>=",
+                                               "C",  "<<", "-C", "<<=", "ST", "-ST"};
+
+/* "IF" has been read, r is behind it. 1 = NOT RECOGNIZED: the condition is none of the twenty
+ * and no condition starts it (glued text such as "IFKGO" is not claimed), or what follows it is
+ * not GO (RET only after K; probes of the batteries r7: "IF = RET", "IF K", "IF K FOO" ...). */
+static int a5_if_not_recognized(const char *r, const char *e)
+{
+    char cond[8];
+    char tail[8];
+    size_t n = 0;
+    size_t i;
+    const char *q = a5_skip(r, e);
+    int is_cond = 0;
+    int glue = 0;
+
+    while (q + n < e && !a1_is_blank(q[n]) && n < sizeof cond - 1)
+    {
+        cond[n] = a1_upper(q[n]);
+        n++;
+    }
+    cond[n] = 0;
+    if (!n || (q + n < e && !a1_is_blank(q[n])))
+    {
+        return 0; /* nothing, or a very long token */
+    }
+    for (i = 0; i < sizeof a5_if_conditions / sizeof a5_if_conditions[0]; i++)
+    {
+        size_t cl = strlen(a5_if_conditions[i]);
+        is_cond |= strcmp(cond, a5_if_conditions[i]) == 0;
+        glue |= strncmp(cond, a5_if_conditions[i], cl) == 0;
+    }
+    if (!is_cond)
+    {
+        return glue ? 0 : 1;
+    }
+    q = a5_skip(q + n, e);
+    n = a1_word(q, e, tail, sizeof tail);
+    if (!n)
+    {
+        return q >= e; /* "IF K" and nothing behind it */
+    }
+    if (n >= sizeof tail)
+    {
+        return 0;
+    }
+    if (strcmp(tail, "GO") == 0)
+    {
+        return 0;
+    }
+    if (strcmp(tail, "RET") == 0)
+    {
+        return strcmp(cond, "K") != 0;
+    }
+    return strncmp(tail, "GO", 2) != 0 && strncmp(tail, "RET", 3) != 0;
+}
+
 /* One instruction [s, e), blanks trimmed, not empty. 1 = the real compiler says OPERATION
  * NOT RECOGNIZED for it (this and nothing else is claimed); 0 = it is taken, or it is not
  * claimed and the caller refuses it by name. */
@@ -428,7 +487,7 @@ static int a5_not_recognized(const char *s, const char *e)
     }
     if (w1[0] == 'I' && w1[1] == 'F')
     {
-        return 0; /* IF forms are not claimed */
+        return w1[2] == 0 && a5_if_not_recognized(r, e);
     }
     if (w1[0] == 'W' || w1[0] == 'H' || w1[0] == 'F' || w1[0] == 'D' ||
         (w1[0] == 'B' && w1[1] == 'Y'))

@@ -636,7 +636,10 @@ static const struct
 /* The conditions of "if C go": each is a one-byte opcode in both forms (C4..CF, D0..DB;
  * assembled 2026-10-12). */
 static const char *const conditions[] = {
-    "=", "><", ">", "<", ">=", "<=", ">>", "<<", ">>=", "<<=", "k", "-k"};
+    "=", "><", ">", "<", ">=", "<=", ">>", "<<", ">>=", "<<=", "k", "-k",
+    /* the other names of the real table (its records give z the code of =, -z of ><, s of <, -s
+     * of >=, c of >>=, -c of <<): one byte opcodes too, assembled 2026-10-21 */
+    "z", "-z", "s", "-s", "c", "-c"};
 
 static int data_type(span w, int *reg)
 {

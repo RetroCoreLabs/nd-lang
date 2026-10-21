@@ -638,15 +638,17 @@ operands (`RET RETK RETB RETBK RETD RETT NOOP SETK CLRK SOLO TUTTI BP PCC DCC DM
 DCTSB`, `ASZ01` to `ASZ25`, ASM32 is the same as `ASZ25`); every other typed word and register word with its
 operands (names, numbers, registers of the letter of the instruction; `MISSING OPERAND(S)` and `TOO MANY
 OPERANDS` from the count of the word; `ASW01` to `ASW101`, `ASO01` to `ASO26`; 1021 patterns equal to the real
-object). The lengths for the jump pass are made from nd500-as by `tools/oracle/gen-lengths.py`.
+object). The lengths for the jump pass are made from nd500-as by `tools/oracle/gen-lengths.py`. Also `IF cond GO
+label` with the conditions `Z -Z S -S K -K >>= C << -C <<=`, `IF K RET`, `GO` or `IF = GO` without a label
+(`MISSING OPERAND(S)`) and `NOT RECOGNIZED` for the other `IF` forms (`ASJ01` to `ASJ22`, `ASJ24`).
 
 **Still open on the ND-500, each refused by name** ("an inline assembly instruction of a form that was not
 measured", or the text of the back end):
 - `W1 =: 5` and every number in a place that is written to (the real compiler takes it: ASM53, `W STZ 5`;
   `real-compiler-faults.md` 1.29, 1.47): nd500-as ends with a fault on `w1 =: $5` and has no length for the rest;
-- `LOOPI`, `LOOPD`, `LOOP` (the size of their jump is not measured); `IF` with the conditions other than `= >< > < >=
-  <= >>` (`Z -Z S -S K -K >>= C << -C <<= ST -ST` and `IF K RET` are in the real table); `F1 := n` and `D1 := n`
-  (the operators on F and D registers); `GO` to a label that an ordinary `GO` also reaches (not measured);
+- `LOOPI`, `LOOPD`, `LOOP` (the size of their jump is not measured); `IF ST GO` and `IF -ST GO` (the real compiler
+  answers ILLEGAL DATA REFERENCE, ASJ23; nd500-as does not know them); `F1 := n` and `D1 := n` (the operators on F
+  and D registers); `GO` to a label that an ordinary `GO` also reaches (not measured);
 - the words that nd500-as does not know, so the jump pass has no length: `WHOLE RHOLE MHOLE PLCCN NCPLC SSMOV REXT
   WEXT AREMB AMODB POLY`, and the special registers (`L := x`, `TOS =: x`, `CAD := x` ...: the real compiler takes
   them, none of them is built); `ENTD`, `ENTS`, `CALL` ... (words of one name with operands);
