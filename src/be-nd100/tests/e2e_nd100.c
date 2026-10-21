@@ -518,7 +518,11 @@ static const char *const must_object[] = {
      */
     "LX2P", "LX2M",
     "QS01", "QS02", "QS03", "QS04", "QS08", "QS09", "QS13", "QS15", "QS17", "QS18", "QS19", "QS20",
-    "QS22", "QS23", "QS24", "QS25", "QS26", "QS27", "QS28", "QS30", "QS31", "QS32",
+    "QS11", "QS12", "QS22", "QS23", "QS24", "QS25", "QS26", "QS27", "QS28", "QS29", "QS30", "QS31",
+    "QS32",
+    /* the same rule in an IF condition, an OUTPUT number and a call argument, and a 32-bit product
+     * stored into an INTEGER or INTEGER2 element (QS11, QS12, QS29 above; QS40 to QS50) */
+    "QS40", "QS41", "QS42", "QS43", "QS44", "QS45", "QS46", "QS47", "QS48", "QS49", "QS50",
     /* STANDARD routines (tools/oracle/probes100/genp15.py, BUGS.md nd100 D2, E9): every
      * argument is an address - constants and values in a word of the frame, locals,
      * parameters passed on, elements of a global array with a constant index and with a

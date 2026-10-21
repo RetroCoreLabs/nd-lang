@@ -584,8 +584,15 @@ static void long_gen(emitter *em, const ir_expr *e, lop *d)
         d->e = e->b;
         return;
     }
+    em->product_temp = 0;
     long_work(em, e);
     d->kind = LK_REG;
+    if (em->product_temp != 0)
+    {
+        d->kind = LK_TEMP;
+        d->t = em->product_temp;
+        em->product_temp = 0;
+    }
 }
 
 /* 1 if the operand is in A,D now without anything written: it was worked out there, or
@@ -978,6 +985,7 @@ static void long_muldiv(emitter *em, const ir_expr *e)
     lop b;
     int outer_at = em->block_at;
     int bump = 0;
+    int late_bump;
     int t;
 
     if ((e->kind == IRX_DIV || e->kind == IRX_MOD) && e->no_sign)
@@ -986,7 +994,15 @@ static void long_muldiv(emitter *em, const ir_expr *e)
                    "measured on PLANC-100)");
         return;
     }
-    if (outer_at > X_PARAM)
+    /* RULE: inside an argument that is not the first, a left operand that has to be worked
+     * out (the widened j of "j * 70000") is worked out BEFORE FREES moves; a place, a
+     * constant or an element of an array (not measured, so as it was) after it.
+     * WHY: add4(i * 70000, j * 70000) is ... LDX ,B -176 ; STD ,X 6 ; LDA ,B j ; SAD SHR 20 ;
+     * STD ,B t ; COPY SX DA ; AAA 10 ; STA ,B -176 ; LDD * 70000 ... (tests/oracle100 QS48).
+     * LIMIT: a left operand that is a sum or another call is not measured here. */
+    late_bump = outer_at > X_PARAM && !long_is_place(e->a) && e->a->kind != IRX_CONST &&
+                e->a->kind != IRX_ELEM;
+    if (outer_at > X_PARAM && !late_bump)
     {
         long_free_a(em);
         bump = outer_at;
@@ -995,6 +1011,12 @@ static void long_muldiv(emitter *em, const ir_expr *e)
     em->block_at = 0;
     long_gen(em, e->a, &a);
     long_hold(em, &a);
+    if (late_bump)
+    {
+        long_free_a(em);
+        bump = outer_at;
+        frees_add(em, bump);
+    }
     long_gen(em, e->b, &b);
     if (em->why)
     {
@@ -1035,11 +1057,15 @@ static void long_muldiv(emitter *em, const ir_expr *e)
     em->x_frees = 0;
     if (bump)
     {
+        /* RULE: the product waits in its pair; the consumer loads it (long_load, kind
+         * LK_TEMP) and nothing is loaded here. WHY: "OUTPUT(1,'I11',i * 70000 + j * 70000)"
+         * is STD ,B t1 for the first product, FREES back, then the second product the same
+         * with t2, and then LDD ,B t1 ; COPY SD DT ; COPY SA DL ; LDD ,B t2 ; RADD ; RADD -
+         * no reload of the pair after FREES (tests/oracle100 QS43, QS44, QS48). */
         t = slot_get(em, 2);
         insn(em, "std ,b %d", t);
         frees_add(em, -bump);
-        insn(em, "ldd ,b %d", t);
-        slot_free(em, t);
+        em->product_temp = t;
     }
     em->block_at = outer_at;
 }
