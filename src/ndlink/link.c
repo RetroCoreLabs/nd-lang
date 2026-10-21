@@ -358,22 +358,28 @@ static void put_be(uint8_t *dst, unsigned n, uint32_t value)
 }
 
 /* Tell the watcher, if there is one, about an address field (link.h, ndl_watch_fields). */
-static void note_field(ndl_linker *l, const struct area *a, uint32_t off, unsigned nbytes, int kind,
-                       const uint8_t *name, unsigned name_len, uint32_t addend)
+static void note_field(ndl_linker *l, const ndl_field *f)
 {
-    ndl_field f;
     if (l->note == NULL)
     {
         return;
     }
+    l->note(l->note_ctx, f);
+}
+
+/* note_field for the four-byte address of an APA, an ADA or an a.out relocation: no name, no
+ * addend. `kind` is NDL_FIELD_PROGRAM or NDL_FIELD_DATA. */
+static void note_address_field(ndl_linker *l, const struct area *a, uint32_t off, int kind)
+{
+    ndl_field f;
     f.area = a->letter;
     f.offset = off;
-    f.nbytes = nbytes;
+    f.nbytes = 4;
     f.kind = kind;
-    f.name = name;
-    f.name_len = name_len;
-    f.addend = addend;
-    l->note(l->note_ctx, &f);
+    f.name = NULL;
+    f.name_len = 0;
+    f.addend = 0;
+    note_field(l, &f);
 }
 
 /* Store a four-byte address at BP and move BP past it (APA and ADA). `kind` says which
@@ -388,7 +394,7 @@ static int load_address(ndl_linker *l, size_t at, uint32_t value, int kind)
     {
         return -1;
     }
-    note_field(l, a, off, 4, kind, NULL, 0, 0);
+    note_address_field(l, a, off, kind);
     return 0;
 }
 
@@ -832,7 +838,17 @@ static int refer_to(ndl_linker *l, const uint8_t *name, unsigned len, const stru
         }
     }
     s = &l->syms[i];
-    note_field(l, pl->a, pl->off, pl->nbytes, NDL_FIELD_SYMBOL, s->name, s->len, pl->addend);
+    {
+        ndl_field nf;
+        nf.area = pl->a->letter;
+        nf.offset = pl->off;
+        nf.nbytes = pl->nbytes;
+        nf.kind = NDL_FIELD_SYMBOL;
+        nf.name = s->name;
+        nf.name_len = s->len;
+        nf.addend = pl->addend;
+        note_field(l, &nf);
+    }
 
     if (s->defined && mis_op != 0)
     {
@@ -1823,6 +1839,68 @@ static int end_module_with_file(ndl_linker *l, size_t pos, const struct module_r
     return 0;
 }
 
+/* The end of do_module: the module's groups are loaded; `g` is the last one read. Check how the
+ * module ended (END, the end of the file, a skip), close it and report it. Same results as
+ * do_module (*loaded, *next, return value). */
+static int finish_module(ndl_linker *l, size_t pos, const nrf_group *g, struct module_run *m,
+                         int *loaded, size_t *next)
+{
+    if (m->skipped)
+    {
+        return module_loaded(l, m, loaded, next);
+    }
+    if (l->compound_depth != 0)
+    {
+        return fail_at(l, g->offset, "module ends inside a compound group");
+    }
+
+    /* The comment "A MODULE THAT ENDS WITH THE FILE" is at end_module_with_file. */
+    if (m->ended_by_file)
+    {
+        if (end_module_with_file(l, pos, m) != 0)
+        {
+            return -1;
+        }
+        return module_loaded(l, m, loaded, next);
+    }
+    /*
+     * A MODULE WITHOUT END, IN A FILE WITHOUT A FAST LOAD VECTOR
+     *
+     * Rule: the end of the file ends the module like an END group would, except that the
+     *   names that start with 1EH stay in the table (a later module can refer to them).
+     *   The load addresses do not move more (the last group is not counted twice, as it
+     *   is for a vector entry above), the checksum is not tested, and a module that is
+     *   left out (no LIB symbol wanted) is left out as with END.
+     * Evidence: hand-made files loaded with LOAD and with SPECIAL-LOAD LIBRARY, each next
+     *   to the same file with an END group appended; the whole domain files were compared.
+     *   Last group LDI, LDN, REF, DRF, APA, REP, a DMO then LDI, DEF and LIB: the real
+     *   domains are byte for byte the same with and without END. The one difference is a
+     *   defined name 1EH,"QQ" (F1B/R1E): with END a later REF to it stays undefined,
+     *   without END it is found, and "Defined entries" lists neither. Not measured: a last
+     *   group MIS, and the checksum (a file that ends has no END group to carry one).
+     *   tests/ndlink/order F1A to F1P.
+     */
+    if (m->ended_open)
+    {
+        return module_loaded(l, m, loaded, next);
+    }
+    if (check_checksum(l, pos, g) != 0)
+    {
+        return -1;
+    }
+
+    /* "If NL=0, the symbol in the LIB must be defined by a DEF or DDF before the end of
+     * the module where the LIB occurred." (LM 8249) Measured on ND Linker B01 (hand-made
+     * file E1O, tests/ndlink/order): a module with LIB ZZ, no DEF ZZ and an END is loaded
+     * without a message, and ZZ stays undefined. Nothing is checked here. */
+
+    /* Names that start with the byte 1EH live for one module only: the real linker takes
+     * every defined one out of its table at END (linkinfo.c, lit_end_module). */
+    lit_end_module(l->table, local_name_gone, l);
+
+    return module_loaded(l, m, loaded, next);
+}
+
 /*
  * Handle the module whose BEG is at `pos`: load it or leave it.
  *
@@ -1897,60 +1975,7 @@ static int do_module(ndl_linker *l, size_t pos, int forced, enum ndl_load_type t
     {
         return -1;
     }
-    if (m.skipped)
-    {
-        return module_loaded(l, &m, loaded, next);
-    }
-    if (l->compound_depth != 0)
-    {
-        return fail_at(l, g.offset, "module ends inside a compound group");
-    }
-
-    /* The comment "A MODULE THAT ENDS WITH THE FILE" is at end_module_with_file. */
-    if (m.ended_by_file)
-    {
-        if (end_module_with_file(l, pos, &m) != 0)
-        {
-            return -1;
-        }
-        return module_loaded(l, &m, loaded, next);
-    }
-    /*
-     * A MODULE WITHOUT END, IN A FILE WITHOUT A FAST LOAD VECTOR
-     *
-     * Rule: the end of the file ends the module like an END group would, except that the
-     *   names that start with 1EH stay in the table (a later module can refer to them).
-     *   The load addresses do not move more (the last group is not counted twice, as it
-     *   is for a vector entry above), the checksum is not tested, and a module that is
-     *   left out (no LIB symbol wanted) is left out as with END.
-     * Evidence: hand-made files loaded with LOAD and with SPECIAL-LOAD LIBRARY, each next
-     *   to the same file with an END group appended; the whole domain files were compared.
-     *   Last group LDI, LDN, REF, DRF, APA, REP, a DMO then LDI, DEF and LIB: the real
-     *   domains are byte for byte the same with and without END. The one difference is a
-     *   defined name 1EH,"QQ" (F1B/R1E): with END a later REF to it stays undefined,
-     *   without END it is found, and "Defined entries" lists neither. Not measured: a last
-     *   group MIS, and the checksum (a file that ends has no END group to carry one).
-     *   tests/ndlink/order F1A to F1P.
-     */
-    if (m.ended_open)
-    {
-        return module_loaded(l, &m, loaded, next);
-    }
-    if (check_checksum(l, pos, &g) != 0)
-    {
-        return -1;
-    }
-
-    /* "If NL=0, the symbol in the LIB must be defined by a DEF or DDF before the end of
-     * the module where the LIB occurred." (LM 8249) Measured on ND Linker B01 (hand-made
-     * file E1O, tests/ndlink/order): a module with LIB ZZ, no DEF ZZ and an END is loaded
-     * without a message, and ZZ stays undefined. Nothing is checked here. */
-
-    /* Names that start with the byte 1EH live for one module only: the real linker takes
-     * every defined one out of its table at END (linkinfo.c, lit_end_module). */
-    lit_end_module(l->table, local_name_gone, l);
-
-    return module_loaded(l, &m, loaded, next);
+    return finish_module(l, pos, &g, &m, loaded, next);
 }
 
 /* ------------------------------------------------------------------------------------ */
@@ -2101,6 +2126,50 @@ static int load_by_vector(ndl_linker *l, size_t pos, enum ndl_load_type type)
     return 0;
 }
 
+/*
+ * GROUPS BEHIND THE END OF A MODULE
+ *
+ * Rule: the real linker does not stop reading a module's groups at its END.
+ *   A group that follows an END (before the next BEG) is carried out as if it
+ *   were still inside the module: the mode, the pointers, the language and
+ *   the symbol table are as the module left them, and a second END does what
+ *   END does (names that start with 1EH go) and nothing more.
+ * Evidence: F1V (END END: the same domain as one END), F1W (LDI 99 behind the
+ *   END: loaded at the next place), F1X (DEF BB behind it: defined), G1 (a
+ *   module in data mode, END, LDI 22, DEF AA, DDF BB: the 22 lands in the data
+ *   area, AA at the program counter, BB at the data counter, both with the
+ *   language of the module), tests/ndlink/order. LM 8216 says only LBB and MSG
+ *   may stand outside BEG - END.
+ * Not measured: groups at the start of a file, before any BEG. In DATA mode
+ *   the real linker does something else and it is not understood: probe G1
+ *   (BEG, DMO, LDI 11, END, LDI 22) puts the 22 into the PROGRAM segment at
+ *   the data load address, and moves the data load address; ndlink refuses
+ *   (BUGS.md, N12).
+ *
+ * Carries out the group at *pos and moves *pos behind it. Returns 0, or -1 with the reason in
+ * l->err.
+ */
+static int exec_group_behind_end(ndl_linker *l, size_t *pos, const nrf_group *g)
+{
+    int r;
+
+    if (l->mode != MODE_PROGRAM)
+    {
+        return fail_at(l, *pos,
+                       "a %s group behind the END of a module that ended in data or "
+                       "free mode; the real linker's result is not understood "
+                       "(BUGS.md, ndlink N12, probe G1)",
+                       nrf_control_name(g->control));
+    }
+    r = exec_group(l, *pos, pos, 0);
+    if (r == GROUP_END)
+    {
+        lit_end_module(l->table, local_name_gone, l);
+        r = 0;
+    }
+    return r;
+}
+
 int ndl_load(ndl_linker *l, const char *name, const uint8_t *buf, size_t len,
              enum ndl_load_type type)
 {
@@ -2137,41 +2206,8 @@ int ndl_load(ndl_linker *l, const char *name, const uint8_t *buf, size_t len,
         else if (have_state && g.control != NRF_MSG && g.control != NRF_LBB &&
                  g.control != NRF_EOF && !(g.control == NRF_NUL && g.nl == 0))
         {
-            /*
-             * GROUPS BEHIND THE END OF A MODULE
-             *
-             * Rule: the real linker does not stop reading a module's groups at its END.
-             *   A group that follows an END (before the next BEG) is carried out as if it
-             *   were still inside the module: the mode, the pointers, the language and
-             *   the symbol table are as the module left them, and a second END does what
-             *   END does (names that start with 1EH go) and nothing more.
-             * Evidence: F1V (END END: the same domain as one END), F1W (LDI 99 behind the
-             *   END: loaded at the next place), F1X (DEF BB behind it: defined), G1 (a
-             *   module in data mode, END, LDI 22, DEF AA, DDF BB: the 22 lands in the data
-             *   area, AA at the program counter, BB at the data counter, both with the
-             *   language of the module), tests/ndlink/order. LM 8216 says only LBB and MSG
-             *   may stand outside BEG - END.
-             * Not measured: groups at the start of a file, before any BEG. In DATA mode
-             *   the real linker does something else and it is not understood: probe G1
-             *   (BEG, DMO, LDI 11, END, LDI 22) puts the 22 into the PROGRAM segment at
-             *   the data load address, and moves the data load address; ndlink refuses
-             *   (BUGS.md, N12).
-             */
-            if (l->mode != MODE_PROGRAM)
-            {
-                r = fail_at(l, pos,
-                            "a %s group behind the END of a module that ended in data or "
-                            "free mode; the real linker's result is not understood "
-                            "(BUGS.md, ndlink N12, probe G1)",
-                            nrf_control_name(g.control));
-                break;
-            }
-            r = exec_group(l, pos, &pos, 0);
-            if (r == GROUP_END)
-            {
-                lit_end_module(l->table, local_name_gone, l);
-                r = 0;
-            }
+            /* See exec_group_behind_end: GROUPS BEHIND THE END OF A MODULE. */
+            r = exec_group_behind_end(l, &pos, &g);
         }
         else if (g.control == NRF_MSG)
         {
@@ -2209,11 +2245,23 @@ int ndl_load(ndl_linker *l, const char *name, const uint8_t *buf, size_t len,
 /* a.out objects from nd500-as                                                           */
 /* ------------------------------------------------------------------------------------ */
 
+/* One a.out object while ndl_load_aout takes it in. */
+struct aout_load
+{
+    aout_file f;
+    const char *name;
+    unsigned language;
+    uint32_t text_base; /* where its text was loaded: a program address */
+    uint32_t data_base; /* where its data was loaded: a data address    */
+    uint32_t text_off;  /* the same, as an offset in the program area   */
+    uint32_t data_off;  /* the same, as an offset in the data area      */
+    struct aout_order_list ol; /* the sorted orders (aorder.h) */
+};
 
 /*
- * Apply ONE relocation of an a.out object (in_data 0: of its text, which was
- * loaded at offset `seg_off` of the program segment; in_data 1: of its data, in the data
- * segment).
+ * Apply ONE relocation of an a.out object (order `o`; o->in_data 0: of its text, which was
+ * loaded at offset ld->text_off of the program segment; o->in_data 1: of its data, in the data
+ * segment at ld->data_off).
  *
  * The rule is the one nd500-ld uses (ld.c, load2td): take the number that stands in the
  * field, add where the thing it refers to went, put it back.
@@ -2230,9 +2278,15 @@ int ndl_load(ndl_linker *l, const char *name, const uint8_t *buf, size_t len,
  * measurements.md section 12). So "where the text was loaded" is a program address and
  * "where the data was loaded" is a data address, and nothing else has to be changed.
  */
-static int aout_relocate(ndl_linker *l, const aout_file *f, int in_data, size_t i, struct area *a,
-                         uint32_t seg_off, uint32_t text_base, uint32_t data_base)
+static int aout_relocate(ndl_linker *l, const struct aout_load *ld, const struct aout_order *o)
 {
+    const aout_file *f = &ld->f;
+    int in_data = (int)o->in_data;
+    size_t i = o->index;
+    struct area *a = in_data ? &l->data : &l->program;
+    uint32_t seg_off = in_data ? ld->data_off : ld->text_off;
+    uint32_t text_base = ld->text_base;
+    uint32_t data_base = ld->data_base;
     uint32_t size = in_data ? f->header.data : f->header.text;
 
     {
@@ -2305,11 +2359,11 @@ static int aout_relocate(ndl_linker *l, const aout_file *f, int in_data, size_t 
         {
         case AOUT_N_TEXT:
             value += text_base;
-            note_field(l, a, seg_off + r.address, 4, NDL_FIELD_PROGRAM, NULL, 0, 0);
+            note_address_field(l, a, seg_off + r.address, NDL_FIELD_PROGRAM);
             break;
         case AOUT_N_DATA:
             value += data_base;
-            note_field(l, a, seg_off + r.address, 4, NDL_FIELD_DATA, NULL, 0, 0);
+            note_address_field(l, a, seg_off + r.address, NDL_FIELD_DATA);
             break;
         case AOUT_N_ABS:
             break;
@@ -2322,19 +2376,6 @@ static int aout_relocate(ndl_linker *l, const aout_file *f, int in_data, size_t 
     }
     return 0;
 }
-
-/* One a.out object while ndl_load_aout takes it in. */
-struct aout_load
-{
-    aout_file f;
-    const char *name;
-    unsigned language;
-    uint32_t text_base; /* where its text was loaded: a program address */
-    uint32_t data_base; /* where its data was loaded: a data address    */
-    uint32_t text_off;  /* the same, as an offset in the program area   */
-    uint32_t data_off;  /* the same, as an offset in the data area      */
-    struct aout_order_list ol; /* the sorted orders (aorder.h) */
-};
 
 /* Carry out the sorted orders: the relocations, and the definitions of the symbols. Returns
  * 0, or -1 with the reason in l->err. */
@@ -2352,10 +2393,7 @@ static int aout_carry_out_orders(ndl_linker *l, struct aout_load *ld)
 
         if (o->is_reloc)
         {
-            if (aout_relocate(l, &ld->f, (int)o->in_data, o->index,
-                              o->in_data ? &l->data : &l->program,
-                              o->in_data ? ld->data_off : ld->text_off, ld->text_base,
-                              ld->data_base) != 0)
+            if (aout_relocate(l, ld, o) != 0)
             {
                 return -1;
             }
