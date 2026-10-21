@@ -325,22 +325,175 @@ static void a1_emit(parser *p, fe_node *line, unsigned word, unsigned kind, unsi
     add(p, line, ins);
 }
 
+/* What a1_mem has read of the operand so far. */
+typedef struct
+{
+    unsigned flag_i;
+    unsigned flag_x;
+    unsigned flag_b;
+    unsigned star;
+    unsigned disp;
+    int have;
+    fe_sym *y;
+} a1_memop;
+
+/* A ',' in the operand of a memory reference instruction: ",X" or ",B". *ps is at the ','.
+ * Returns 0 when the part is read, 1 when the message was given or the form refused. */
+static int a1_mem_comma(parser *p, const planc_token *t, const char **ps, const char *e,
+                        a1_memop *m)
+{
+    const char *s = *ps;
+    char w[64];
+    size_t n;
+
+    s++;
+    if (s >= e || a1_is_blank(*s))
+    {
+        return a1_error(p, t, PLANC_D_ILL_INSTRUCTION); /* "n,", "n, X", "n , X" */
+    }
+    if (!a1_is_alpha(*s))
+    {
+        return a1_refuse(p, t, A1_NOT_MEASURED);
+    }
+    n = a1_word(s, e, w, sizeof w);
+    s += n;
+    if (strcmp(w, "X") == 0)
+    {
+        if (m->flag_x)
+        {
+            return a1_error(p, t, PLANC_D_ILL_INSTRUCTION); /* IW15 */
+        }
+        m->flag_x = 1;
+    }
+    else if (strcmp(w, "B") == 0)
+    {
+        if (m->flag_b)
+        {
+            return a1_refuse(p, t, A1_NOT_MEASURED);
+        }
+        m->flag_b = 1;
+    }
+    else
+    {
+        return a1_error(p, t, PLANC_D_ILL_REFERENCE); /* "n,Y", ",n" */
+    }
+    *ps = s;
+    return 0;
+}
+
+/* A number in the operand: the displacement. Same return values as a1_mem_comma. */
+static int a1_mem_number(parser *p, const planc_token *t, const char **ps, const char *e,
+                         a1_memop *m)
+{
+    unsigned v = 0;
+    size_t len = 0;
+    int r;
+
+    r = a1_number(p, t, *ps, e, &v, &len);
+    if (r)
+    {
+        return 1;
+    }
+    if (m->have)
+    {
+        return a1_refuse(p, t, A1_NOT_MEASURED); /* a second number, an expression */
+    }
+    m->have = 1;
+    m->disp = v & 0377u;
+    *ps += len;
+    return 0;
+}
+
+/* A word in the operand: "I" or the name of a variable. Same return values as a1_mem_comma. */
+static int a1_mem_word(parser *p, const planc_token *t, const char **ps, const char *e,
+                       a1_memop *m)
+{
+    const char *s = *ps;
+    char w[64];
+    size_t n = a1_word(s, e, w, sizeof w);
+    fe_sym *z;
+
+    s += n;
+    *ps = s;
+    if (strcmp(w, "I") == 0)
+    {
+        if (m->flag_i)
+        {
+            return a1_error(p, t, PLANC_D_ILL_INSTRUCTION); /* "I I n", "I n I" */
+        }
+        m->flag_i = 1;
+        return 0;
+    }
+    z = n < sizeof w ? lookup(p, w) : NULL;
+    if (m->have)
+    {
+        /* "n m" and "n+n" are ILL. INSTRUCTION/EXPRESSION, "n X" an unknown name
+         * ILL. REFERENCE(S) (IA20, IO03, IO33) */
+        return a1_error(p, t, z ? PLANC_D_ILL_INSTRUCTION : PLANC_D_ILL_REFERENCE);
+    }
+    if (!z)
+    {
+        return a1_error(p, t, PLANC_D_ILL_REFERENCE); /* IA22 */
+    }
+    if (z->kind != SY_VAR)
+    {
+        return a1_refuse(p, t,
+                         "a routine, a constant or a label as the operand of an "
+                         "inline assembly instruction (BUGS.md A1)");
+    }
+    m->y = z;
+    m->have = 1;
+    return 0;
+}
+
+/* A character that starts no part of the operand. Always returns 1 (a message or a refusal). */
+static int a1_mem_other(parser *p, const planc_token *t, const char *s, const char *e,
+                        const a1_memop *m)
+{
+    char c = *s;
+
+    if (c == '(' || c == '^' || c == '.' || c == '\'' || c == '"')
+    {
+        return a1_error(p, t, PLANC_D_ILL_CHARACTER); /* IA17, IE13, IN20 to IN22 */
+    }
+    if ((c == '+' || c == '-') && m->y != NULL)
+    {
+        /* "n+n" and "m+n": two names are ILL. INSTRUCTION/EXPRESSION (IO03, IO50);
+         * "n+2" is taken as n by the real compiler (the value is ignored) and is
+         * refused here */
+        const char *q = s + 1;
+        char w2[64];
+        while (q < e && a1_is_blank(*q))
+        {
+            q++;
+        }
+        if (q < e && a1_is_alpha(*q) && a1_word(q, e, w2, sizeof w2) < sizeof w2 &&
+            lookup(p, w2) != NULL)
+        {
+            return a1_error(p, t, PLANC_D_ILL_INSTRUCTION);
+        }
+    }
+    return a1_refuse(p, t, A1_NOT_MEASURED);
+}
+
 /* The operand of a memory reference instruction. Returns 0 when the instruction is made,
  * else the message has been given or the form refused. */
 static int a1_mem(parser *p, const planc_token *t, const char *s, const char *e, unsigned base,
                   fe_node *line)
 {
-    unsigned flag_i = 0;
-    unsigned flag_x = 0;
-    unsigned flag_b = 0;
-    unsigned star = 0;
-    unsigned disp = 0;
-    int have = 0;
-    fe_sym *y = NULL;
+    a1_memop m;
+    int r;
+
+    m.flag_i = 0;
+    m.flag_x = 0;
+    m.flag_b = 0;
+    m.star = 0;
+    m.disp = 0;
+    m.have = 0;
+    m.y = NULL;
 
     for (;;)
     {
-        char w[64];
         char c;
         while (s < e && a1_is_blank(*s))
         {
@@ -353,133 +506,147 @@ static int a1_mem(parser *p, const planc_token *t, const char *s, const char *e,
         c = *s;
         if (c == ',')
         {
-            size_t n;
-            s++;
-            if (s >= e || a1_is_blank(*s))
-            {
-                return a1_error(p, t, PLANC_D_ILL_INSTRUCTION); /* "n,", "n, X", "n , X" */
-            }
-            if (!a1_is_alpha(*s))
-            {
-                return a1_refuse(p, t, A1_NOT_MEASURED);
-            }
-            n = a1_word(s, e, w, sizeof w);
-            s += n;
-            if (strcmp(w, "X") == 0)
-            {
-                if (flag_x)
-                {
-                    return a1_error(p, t, PLANC_D_ILL_INSTRUCTION); /* IW15 */
-                }
-                flag_x = 1;
-            }
-            else if (strcmp(w, "B") == 0)
-            {
-                if (flag_b)
-                {
-                    return a1_refuse(p, t, A1_NOT_MEASURED);
-                }
-                flag_b = 1;
-            }
-            else
-            {
-                return a1_error(p, t, PLANC_D_ILL_REFERENCE); /* "n,Y", ",n" */
-            }
-            continue;
+            r = a1_mem_comma(p, t, &s, e, &m);
         }
-        if (c == '*')
+        else if (c == '*')
         {
             s++;
-            star = 1;
-            continue;
+            m.star = 1;
+            r = 0;
         }
-        if (a1_is_digit(c) || ((c == '+' || c == '-') && s + 1 < e && a1_is_digit(s[1])))
+        else if (a1_is_digit(c) || ((c == '+' || c == '-') && s + 1 < e && a1_is_digit(s[1])))
         {
-            unsigned v = 0;
-            size_t len = 0;
-            int r;
-            r = a1_number(p, t, s, e, &v, &len);
-            if (r)
-            {
-                return 1;
-            }
-            if (have)
-            {
-                return a1_refuse(p, t, A1_NOT_MEASURED); /* a second number, an expression */
-            }
-            have = 1;
-            disp = v & 0377u;
-            s += len;
-            continue;
+            r = a1_mem_number(p, t, &s, e, &m);
         }
-        if (a1_is_alpha(c))
+        else if (a1_is_alpha(c))
         {
-            size_t n = a1_word(s, e, w, sizeof w);
-            s += n;
-            if (strcmp(w, "I") == 0)
-            {
-                if (flag_i)
-                {
-                    return a1_error(p, t, PLANC_D_ILL_INSTRUCTION); /* "I I n", "I n I" */
-                }
-                flag_i = 1;
-                continue;
-            }
-            {
-                fe_sym *z = n < sizeof w ? lookup(p, w) : NULL;
-                if (have)
-                {
-                    /* "n m" and "n+n" are ILL. INSTRUCTION/EXPRESSION, "n X" an unknown name
-                     * ILL. REFERENCE(S) (IA20, IO03, IO33) */
-                    return a1_error(p, t, z ? PLANC_D_ILL_INSTRUCTION : PLANC_D_ILL_REFERENCE);
-                }
-                if (!z)
-                {
-                    return a1_error(p, t, PLANC_D_ILL_REFERENCE); /* IA22 */
-                }
-                if (z->kind != SY_VAR)
-                {
-                    return a1_refuse(p, t,
-                                     "a routine, a constant or a label as the operand of an "
-                                     "inline assembly instruction (BUGS.md A1)");
-                }
-                y = z;
-                have = 1;
-            }
-            continue;
+            r = a1_mem_word(p, t, &s, e, &m);
         }
-        if (c == '(' || c == '^' || c == '.' || c == '\'' || c == '"')
+        else
         {
-            return a1_error(p, t, PLANC_D_ILL_CHARACTER); /* IA17, IE13, IN20 to IN22 */
+            return a1_mem_other(p, t, s, e, &m);
         }
-        if ((c == '+' || c == '-') && y != NULL)
+        if (r)
         {
-            /* "n+n" and "m+n": two names are ILL. INSTRUCTION/EXPRESSION (IO03, IO50);
-             * "n+2" is taken as n by the real compiler (the value is ignored) and is
-             * refused here */
-            const char *q = s + 1;
-            char w2[64];
-            while (q < e && a1_is_blank(*q))
-            {
-                q++;
-            }
-            if (q < e && a1_is_alpha(*q) && a1_word(q, e, w2, sizeof w2) < sizeof w2 &&
-                lookup(p, w2) != NULL)
-            {
-                return a1_error(p, t, PLANC_D_ILL_INSTRUCTION);
-            }
+            return r;
         }
-        return a1_refuse(p, t, A1_NOT_MEASURED);
     }
-    if (y != NULL)
+    if (m.y != NULL)
     {
-        a1_emit(p, line, base, 1, flag_i | flag_x << 1 | flag_b << 2 | star << 3, y);
+        a1_emit(p, line, base, 1, m.flag_i | m.flag_x << 1 | m.flag_b << 2 | m.star << 3, m.y);
         return 0;
     }
     a1_emit(p, line,
-            base | (flag_i ? 01000u : 0) | (flag_x ? 02000u : 0) | (flag_b ? 0400u : 0) | disp, 0,
-            0, NULL);
+            base | (m.flag_i ? 01000u : 0) | (m.flag_x ? 02000u : 0) | (m.flag_b ? 0400u : 0) |
+                m.disp,
+            0, 0, NULL);
     return 0;
+}
+
+/* An instruction of class A1_CONST: the word, and a number as operand or none. Returns 0 when
+ * made, else the line is over. */
+static int a1_const(parser *p, const planc_token *t, const char *s, const char *e,
+                    const a1_mnemonic *m, fe_node *line)
+{
+    unsigned v = 0;
+    size_t len = 0;
+    int r;
+
+    if (s >= e)
+    {
+        a1_emit(p, line, m->word, 0, 0, NULL);
+        return 0;
+    }
+    r = a1_number(p, t, s, e, &v, &len);
+    if (r)
+    {
+        return 1;
+    }
+    s += len;
+    while (s < e && a1_is_blank(*s))
+    {
+        s++;
+    }
+    if (s < e)
+    {
+        return a1_refuse(p, t, A1_NOT_MEASURED);
+    }
+    a1_emit(p, line, m->word | (v & 0377u), 0, 0, NULL);
+    return 0;
+}
+
+/* An instruction of class A1_PAIR: "S? D?", a source and a destination register. */
+static int a1_pair(parser *p, const planc_token *t, const char *s, const char *e,
+                   const a1_mnemonic *m, fe_node *line)
+{
+    unsigned src;
+    unsigned dst;
+
+    if (e - s != 5 || a1_upper(s[0]) != 'S' || !a1_is_blank(s[2]) || a1_upper(s[3]) != 'D')
+    {
+        return a1_refuse(p, t, A1_NOT_MEASURED);
+    }
+    if (s[1] == '0')
+    {
+        return a1_error(p, t, PLANC_D_ILL_REFERENCE); /* "COPY S0 DA": S0 is no name (IT04) */
+    }
+    src = a1_register(s[1]);
+    dst = a1_register(s[4]);
+    if (!src || !dst)
+    {
+        return a1_refuse(p, t, A1_NOT_MEASURED);
+    }
+    a1_emit(p, line, m->word | src << 3 | dst, 0, 0, NULL);
+    return 0;
+}
+
+/* An instruction of class A1_DIV: RDIV ST, RDIV SD, RMPY ST, RMPY SD (IT26 to IT29):
+ * base | source << 3 */
+static int a1_div(parser *p, const planc_token *t, const char *s, const char *e,
+                  const a1_mnemonic *m, fe_node *line)
+{
+    unsigned src;
+
+    if (e - s != 2 || a1_upper(s[0]) != 'S' || (a1_upper(s[1]) != 'T' && a1_upper(s[1]) != 'D'))
+    {
+        return a1_refuse(p, t, A1_NOT_MEASURED);
+    }
+    src = a1_register(s[1]);
+    a1_emit(p, line, m->word | src << 3, 0, 0, NULL);
+    return 0;
+}
+
+/* An instruction of class A1_REF or A1_INS: the word is none of the instructions; the operand
+ * must be one of the shapes that were measured behind such a word: nothing, a number, a
+ * declared name (IM.., IQ.., IA18). Always returns 1. */
+static int a1_not_an_instruction(parser *p, const planc_token *t, const char *s, const char *e,
+                                 const a1_mnemonic *m)
+{
+    int shape_ok = s >= e;
+
+    if (!shape_ok)
+    {
+        size_t k;
+        char w2[64];
+        if (a1_is_alpha(*s))
+        {
+            k = a1_word(s, e, w2, sizeof w2);
+            shape_ok = k < sizeof w2 && s + k == e && lookup(p, w2) != NULL;
+        }
+        else
+        {
+            shape_ok = 1;
+            for (k = 0; s + k < e; k++)
+            {
+                shape_ok = shape_ok && s[k] >= '0' && s[k] <= '7';
+            }
+        }
+    }
+    if (!shape_ok)
+    {
+        return a1_refuse(p, t, A1_NOT_MEASURED);
+    }
+    return a1_error(p, t, m->cls == A1_REF ? PLANC_D_ILL_REFERENCE : PLANC_D_ILL_INSTRUCTION);
 }
 
 /* One instruction [s, e) of a line. Returns 0 when made, else the line is over. */
@@ -530,52 +697,9 @@ static int a1_instruction(parser *p, const planc_token *t, const char *s, const 
     case A1_MEM:
         return a1_mem(p, t, s, e, m->word, line);
     case A1_CONST:
-        if (s >= e)
-        {
-            a1_emit(p, line, m->word, 0, 0, NULL);
-            return 0;
-        }
-        {
-            unsigned v = 0;
-            size_t len = 0;
-            int r = a1_number(p, t, s, e, &v, &len);
-            if (r)
-            {
-                return 1;
-            }
-            s += len;
-            while (s < e && a1_is_blank(*s))
-            {
-                s++;
-            }
-            if (s < e)
-            {
-                return a1_refuse(p, t, A1_NOT_MEASURED);
-            }
-            a1_emit(p, line, m->word | (v & 0377u), 0, 0, NULL);
-            return 0;
-        }
+        return a1_const(p, t, s, e, m, line);
     case A1_PAIR:
-    {
-        unsigned src;
-        unsigned dst;
-        if (e - s != 5 || a1_upper(s[0]) != 'S' || !a1_is_blank(s[2]) || a1_upper(s[3]) != 'D')
-        {
-            return a1_refuse(p, t, A1_NOT_MEASURED);
-        }
-        if (s[1] == '0')
-        {
-            return a1_error(p, t, PLANC_D_ILL_REFERENCE); /* "COPY S0 DA": S0 is no name (IT04) */
-        }
-        src = a1_register(s[1]);
-        dst = a1_register(s[4]);
-        if (!src || !dst)
-        {
-            return a1_refuse(p, t, A1_NOT_MEASURED);
-        }
-        a1_emit(p, line, m->word | src << 3 | dst, 0, 0, NULL);
-        return 0;
-    }
+        return a1_pair(p, t, s, e, m, line);
     case A1_NONE:
         if (s < e)
         {
@@ -584,48 +708,10 @@ static int a1_instruction(parser *p, const planc_token *t, const char *s, const 
         a1_emit(p, line, m->word, 0, 0, NULL);
         return 0;
     case A1_DIV:
-    {
-        /* RDIV ST, RDIV SD, RMPY ST, RMPY SD (IT26 to IT29): base | source << 3 */
-        unsigned src;
-        if (e - s != 2 || a1_upper(s[0]) != 'S' || (a1_upper(s[1]) != 'T' && a1_upper(s[1]) != 'D'))
-        {
-            return a1_refuse(p, t, A1_NOT_MEASURED);
-        }
-        src = a1_register(s[1]);
-        a1_emit(p, line, m->word | src << 3, 0, 0, NULL);
-        return 0;
-    }
+        return a1_div(p, t, s, e, m, line);
     case A1_REF:
     case A1_INS:
-    {
-        /* the word is none of the instructions; the operand must be one of the shapes that
-         * were measured behind such a word: nothing, a number, a declared name (IM.., IQ..,
-         * IA18) */
-        int shape_ok = s >= e;
-        if (!shape_ok)
-        {
-            size_t k;
-            char w2[64];
-            if (a1_is_alpha(*s))
-            {
-                k = a1_word(s, e, w2, sizeof w2);
-                shape_ok = k < sizeof w2 && s + k == e && lookup(p, w2) != NULL;
-            }
-            else
-            {
-                shape_ok = 1;
-                for (k = 0; s + k < e; k++)
-                {
-                    shape_ok = shape_ok && s[k] >= '0' && s[k] <= '7';
-                }
-            }
-        }
-        if (!shape_ok)
-        {
-            return a1_refuse(p, t, A1_NOT_MEASURED);
-        }
-        return a1_error(p, t, m->cls == A1_REF ? PLANC_D_ILL_REFERENCE : PLANC_D_ILL_INSTRUCTION);
-    }
+        return a1_not_an_instruction(p, t, s, e, m);
     }
     return a1_refuse(p, t, A1_NOT_MEASURED);
 }

@@ -82,6 +82,34 @@ void fe_order_init(fe_order *o)
     o->state = FE_STATE_HEAD;
 }
 
+/* The declaration case of fe_order_check (4CF2): returns whether the declaration of class
+ * `klass` is allowed in state `old`, and sets *s to the state that follows. */
+static int order_declaration(const fe_order *o, int old, int klass, int *s)
+{
+    int allowed;
+
+    if (klass == FE_CLASS_ROUTINE)
+    { /* 4D2A, 4D49, 4D5C: a routine heading */
+        allowed = (old == FE_STATE_HEAD || old == FE_STATE_DECLS ||
+                   (old == FE_STATE_ROUTINE && o->record == 0) ||
+                   (old == FE_STATE_STATEMENTS && o->marker == 3));
+        *s = FE_STATE_ROUTINE;
+    }
+    else if (klass == FE_CLASS_LABEL)
+    { /* 4D6E */
+        allowed = (old == FE_STATE_ROUTINE);
+    }
+    else
+    { /* 4D80: an ordinary declaration */
+        allowed = (old == FE_STATE_HEAD || old == FE_STATE_DECLS || old == FE_STATE_ROUTINE);
+        if (old == FE_STATE_HEAD)
+        {
+            *s = FE_STATE_DECLS;
+        }
+    }
+    return allowed;
+}
+
 fe_order_out fe_order_check(fe_order *o, int kind, int klass)
 {
     fe_order_out out;
@@ -105,25 +133,7 @@ fe_order_out fe_order_check(fe_order *o, int kind, int klass)
         allowed = (old == FE_STATE_HEAD || old == FE_STATE_DECLS || old == FE_STATE_ROUTINE);
         break;
     case CASE_DECLARATION: /* 4CF2 */
-        if (klass == FE_CLASS_ROUTINE)
-        { /* 4D2A, 4D49, 4D5C: a routine heading */
-            allowed = (old == FE_STATE_HEAD || old == FE_STATE_DECLS ||
-                       (old == FE_STATE_ROUTINE && o->record == 0) ||
-                       (old == FE_STATE_STATEMENTS && o->marker == 3));
-            s = FE_STATE_ROUTINE;
-        }
-        else if (klass == FE_CLASS_LABEL)
-        { /* 4D6E */
-            allowed = (old == FE_STATE_ROUTINE);
-        }
-        else
-        { /* 4D80: an ordinary declaration */
-            allowed = (old == FE_STATE_HEAD || old == FE_STATE_DECLS || old == FE_STATE_ROUTINE);
-            if (old == FE_STATE_HEAD)
-            {
-                s = FE_STATE_DECLS;
-            }
-        }
+        allowed = order_declaration(o, old, klass, &s);
         break;
     case CASE_ENDROUTINE: /* 4DD4 */
         allowed = (old == FE_STATE_ROUTINE || old == FE_STATE_STATEMENTS);
