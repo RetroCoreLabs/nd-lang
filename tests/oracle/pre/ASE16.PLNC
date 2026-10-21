@@ -1,0 +1,11 @@
+MODULE assembly
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+  INISTACK stack
+  20 =: n
+  0 =: m
+$* W1 := 12 / (3 / 2); W1 =: m
+  OUTPUT(1,'I11',m) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

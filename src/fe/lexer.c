@@ -1369,6 +1369,7 @@ static void lex_directive(lexer *lx, const cchar *first)
     int c;
     int cmd;
     uint32_t body;
+    uint32_t after_word;
 
     start_token(&t, PLANC_TOK_DIRECTIVE, first);
     if (raw_at(lx, lx->st.pos) == '*')
@@ -1426,9 +1427,29 @@ static void lex_directive(lexer *lx, const cchar *first)
             lx->st.pos = t.offset + 1;
         }
     }
+    after_word = lx->st.pos;
     while (is_blank(raw_at(lx, lx->st.pos)))
     {
         advance(lx, 1);
+    }
+    if (t.sub == PLANC_CMD_ASM && lx->res->opt.target_machine != 100 &&
+        lx->st.pos == after_word && is_eol_char(raw_at(lx, lx->st.pos)))
+    {
+        /* PLANC-500 G: a "$*" with nothing behind it, not even a blank, takes the NEXT line as
+         * its text, and a message for it carries the number of that line (probes ASM13, Z01
+         * to Z14 of docs/measurements/inline-asm500-2026-10-21.md). Without a next line
+         * there is nothing to take (not measured) and the token stays as it was. */
+        rd_state keep = lx->st;
+        take_eol(lx);
+        if (raw_at(lx, lx->st.pos) < 0)
+        {
+            lx->st = keep;
+        }
+        else
+        {
+            t.line = lx->st.line;
+            t.column = lx->st.column;
+        }
     }
     body = lx->st.pos;
     while ((c = raw_at(lx, lx->st.pos)) >= 0 && !is_eol_char(c))

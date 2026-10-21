@@ -150,6 +150,21 @@ static const planc_message table[] = {
      "A line of inline assembly (ND-500) adds a number to a data-element or takes one away."},
     {PLANC_D_ILLEGAL_GO_DESTINATION, "PLANC063", "ILLEGAL GO DESTINATION",
      "A GO in a line of inline assembly (ND-500) names a number, not a label."},
+    {PLANC_D_OPERATION_NOT_RECOGNIZED, "PLANC064", "OPERATION   NOT RECOGNIZED",
+     "A line of inline assembly (ND-500) has a word that is no instruction, or a word that the "
+     "register or type in front of it does not take."},
+    {PLANC_D_ILLEGAL_EXPRESSION, "PLANC065", "ILLEGAL EXPRESSION",
+     "The expression of an operand of a line of inline assembly (ND-500) lacks an operand."},
+    {PLANC_D_BAD_OPERAND, "PLANC066", "BAD OPERAND",
+     "Something follows a complete operand in a line of inline assembly (ND-500)."},
+    {PLANC_D_BAD_NUMBER, "PLANC067", "BAD NUMBER",
+     "A number of a line of inline assembly (ND-500) has a digit its base does not have."},
+    {PLANC_D_DIVIDE_BY_ZERO, "PLANC068", "ATTEMPT TO DIVIDE BY ZERO",
+     "A number expression of a line of inline assembly (ND-500) divides by zero."},
+    {PLANC_D_TOO_MANY_OPERANDS, "PLANC069", "TOO MANY OPERANDS",
+     "An instruction of a line of inline assembly (ND-500) has more operands than it takes."},
+    {PLANC_D_MISSING_OPERANDS, "PLANC070", "MISSING OPERAND(S)",
+     "An instruction of a line of inline assembly (ND-500) has fewer operands than it needs."},
 };
 
 const planc_message *planc_messages(size_t *count)

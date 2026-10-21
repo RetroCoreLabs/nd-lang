@@ -123,129 +123,9 @@ static const char *a5_trim_end(const char *s, const char *e)
     return e;
 }
 
-/* A number at s: digits, with a B behind it octal. Returns the length (0: no digit, -1: a
- * digit the base does not have or a letter right behind). The value wraps at 32 bits. */
-static int a5_number_at(const char *s, const char *e, uint32_t *v)
-{
-    size_t n = 0;
-    int octal;
-    uint32_t x = 0;
-    size_t k;
-    while (s + n < e && a1_is_digit(s[n]))
-    {
-        n++;
-    }
-    if (!n)
-    {
-        return 0;
-    }
-    octal = s + n < e && (s[n] == 'B' || s[n] == 'b');
-    if (s + n + (octal ? 1 : 0) < e &&
-        (a1_is_alpha(s[n + (octal ? 1 : 0)]) || a1_is_digit(s[n + (octal ? 1 : 0)]) ||
-         s[n + (octal ? 1 : 0)] == '_'))
-    {
-        return -1;
-    }
-    if (!octal && s + n < e && a1_is_alpha(s[n]))
-    {
-        return -1;
-    }
-    for (k = 0; k < n; k++)
-    {
-        if (octal && s[k] > '7')
-        {
-            return -1;
-        }
-        x = x * (octal ? 8u : 10u) + (uint32_t)(s[k] - '0');
-    }
-    *v = x;
-    return (int)(n + (octal ? 1 : 0));
-}
+#include "asm500_words.inc"
 
-/* An operand that starts with a number: a number, or two numbers with + or * between. */
-static int a5_operand_number(parser *p, const planc_token *t, const char *s, const char *e,
-                             a5_operand *op)
-{
-    int neg = *s == '-';
-    uint32_t v1 = 0;
-    uint32_t v2 = 0;
-    int len = a5_number_at(s + neg, e, &v1);
-    const char *r;
-    if (len <= 0)
-    {
-        return a5_refused(p, t, A1_NOT_MEASURED);
-    }
-    r = a5_skip(s + neg + len, e);
-    if (r < e)
-    {
-        /* two numbers with + or * between (ASM43, ASM44); nothing else was measured */
-        int len2;
-        char o = *r;
-        if (neg || (o != '+' && o != '*'))
-        {
-            return a5_refused(p, t, A1_NOT_MEASURED);
-        }
-        r = a5_skip(r + 1, e);
-        len2 = a5_number_at(r, e, &v2);
-        if (len2 <= 0 || a5_skip(r + len2, e) != e)
-        {
-            return a5_refused(p, t, A1_NOT_MEASURED);
-        }
-        v1 = o == '+' ? v1 + v2 : v1 * v2;
-    }
-    else if (neg)
-    {
-        v1 = 0u - v1;
-    }
-    op->kind = A5_NUM;
-    snprintf(op->text, sizeof op->text, "$%d", (int)(int32_t)v1);
-    return 0;
-}
-
-
-/* An operand that is a name (word; `rest` is the text behind it): a label or a data-element. */
-static int a5_operand_name(parser *p, const planc_token *t, const char *rest, const char *e,
-                           const char *word, a5_operand *op)
-{
-    fe_sym *y = lookup(p, word);
-    const char *r = a5_skip(rest, e);
-    if (!y)
-    {
-        return a5_message(p, t, PLANC_D_ILLEGAL_REFERENCE);
-    }
-    if (r < e)
-    {
-        /* a data-element with a number added or taken away (ASM8, ASM42); an operator
-         * with anything else was not measured */
-        uint32_t v;
-        const char *q;
-        if ((*r != '+' && *r != '-') || y->kind != SY_VAR)
-        {
-            return a5_refused(p, t, A1_NOT_MEASURED);
-        }
-        q = a5_skip(r + 1, e);
-        if (a5_number_at(q, e, &v) <= 0)
-        {
-            return a5_refused(p, t, A1_NOT_MEASURED);
-        }
-        return a5_message(p, t, PLANC_D_OPERATION_WRONG_TYPE);
-    }
-    if (y->kind == SY_LABEL)
-    {
-        op->kind = A5_LABEL;
-        op->sym = y;
-        return 0;
-    }
-    if (y->kind != SY_VAR)
-    {
-        return a5_refused(p, t,
-                          "a routine, a constant or a type as an operand of an inline "
-                          "assembly line (BUGS.md A1)");
-    }
-    op->kind = A5_NAME;
-    op->sym = y;
-    return 0;
-}
+#include "asm500_expr.inc"
 
 /* One operand [s, e), trimmed. Returns 0 (done), 1 (a message was given: the line is over)
  * or 2 (refused by name: the line is over). */
@@ -255,6 +135,8 @@ static int a5_operand_parse(parser *p, const planc_token *t, const char *s, cons
     char word[40];
     size_t wn;
     int reg = 0;
+    a5_val val;
+    int rc;
 
     op->sym = NULL;
     op->text[0] = 0;
@@ -262,16 +144,9 @@ static int a5_operand_parse(parser *p, const planc_token *t, const char *s, cons
     {
         return a5_refused(p, t, A1_NOT_MEASURED);
     }
-    if (a1_is_digit(*s) || (*s == '-' && s + 1 < e && a1_is_digit(s[1])))
-    {
-        return a5_operand_number(p, t, s, e, op);
-    }
     wn = a1_word(s, e, word, sizeof word);
-    if (!wn || wn >= sizeof word || !(a1_is_alpha(*s) || *s == '_'))
-    {
-        return a5_refused(p, t, A1_NOT_MEASURED);
-    }
-    if (s + wn == e && a5_register(word, &reg))
+    if (wn && wn < sizeof word && s + wn == e && (a1_is_alpha(*s) || *s == '_') &&
+        a5_register(word, &reg))
     {
         /* a register as an operand is written "rN" to the assembler; only a word register
          * was measured (ASM11, ASM45, ASM47, ASM16) */
@@ -283,8 +158,22 @@ static int a5_operand_parse(parser *p, const planc_token *t, const char *s, cons
         snprintf(op->text, sizeof op->text, "r%d", reg);
         return 0;
     }
-    return a5_operand_name(p, t, s + wn, e, word, op);
+    rc = a5_expression(p, t, s, e, &val);
+    if (rc)
+    {
+        return rc;
+    }
+    if (val.kind == 0)
+    {
+        op->kind = A5_NUM;
+        snprintf(op->text, sizeof op->text, "$%d", (int)(int32_t)val.v);
+        return 0;
+    }
+    op->kind = val.kind == 2 ? A5_LABEL : A5_NAME;
+    op->sym = val.sym;
+    return 0;
 }
+
 
 /* Builds the node of one instruction: text = the template the back end fills in (%1 and %2
  * the data-elements, %L the label), kids = the data-elements in order, sym = the label. */
@@ -439,6 +328,14 @@ static int a5_register_form(const a5_ctx *c, char *w1, size_t n1, int size, cons
     {
         return rc;
     }
+    if (is_store && op[0].kind == A5_NUM)
+    {
+        /* the real object has the instruction with the constant as the place (ASM53: 20 05); the
+         * assembler nd500-as ends with a fault on "w1 =: $5" (BUGS.md A1) */
+        return a5_refused(p, t,
+                          "a store into a number in an inline assembly line (nd500-as ends "
+                          "with a fault on it, BUGS.md A1)");
+    }
     if (op[0].kind == A5_LABEL || (is_store && op[0].kind != A5_NAME))
     {
         return a5_refused(p, t,
@@ -455,6 +352,34 @@ static int a5_register_form(const a5_ctx *c, char *w1, size_t n1, int size, cons
     }
     snprintf(buf, sizeof buf, "%s %s %s", w1, opn, op[0].kind == A5_NAME ? "%1" : op[0].text);
     add(p, line, a5_node(p, buf, op, 1));
+    return 0;
+}
+
+/* Instructions of one word that take no operand (each given with an operand is TOO MANY
+ * OPERANDS on the real compiler: probes of docs/measurements/inline-asm500-2026-10-21.md). */
+static const char *const a5_noarg_words[] = {
+    "RET",  "RETK", "RETB", "RETBK", "RETD", "RETT", "NOOP", "SETK",  "CLRK",  "SOLO", "TUTTI",
+    "BP",   "PCC",  "DCC",  "DMON",  "PMON", "DMOF", "PMOF", "CPGU",  "CWIP",  "PCTSB", "DCTSB"};
+
+/* "NOOP": the word alone; behind it a word or a number is TOO MANY OPERANDS. */
+static int a5_noarg_form(const a5_ctx *c, char *w1, size_t n1, const char *r)
+{
+    char buf[40];
+    size_t k;
+    if (r < c->e)
+    {
+        if (a1_is_alpha(*r) || a1_is_digit(*r))
+        {
+            return a5_message(c->p, c->t, PLANC_D_TOO_MANY_OPERANDS);
+        }
+        return a5_refused(c->p, c->t, A1_NOT_MEASURED);
+    }
+    for (k = 0; k < n1; k++)
+    {
+        buf[k] = (char)(w1[k] | 0x20);
+    }
+    buf[n1] = 0;
+    add(c->p, c->line, a5_node(c->p, buf, NULL, 0));
     return 0;
 }
 
@@ -560,6 +485,10 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
     {
         return 0;
     }
+    if (a5_not_recognized(s, e))
+    {
+        return a5_message(p, t, PLANC_D_OPERATION_NOT_RECOGNIZED);
+    }
     for (r = s; r < e; r++)
     {
         if (*r == '%' || *r == '"' || *r == '\'')
@@ -578,6 +507,12 @@ static int a5_instruction(parser *p, const planc_token *t, const char *s, const 
     if (strcmp(w1, "GO") == 0 || strcmp(w1, "IF") == 0)
     {
         return a5_branch(&ctx, w1, r);
+    }
+
+    /* an instruction without operands: RET, NOOP ... */
+    if (a5_in_list(a5_noarg_words, sizeof a5_noarg_words / sizeof a5_noarg_words[0], w1))
+    {
+        return a5_noarg_form(&ctx, w1, n1, r);
     }
 
     /* Wn OP operand */

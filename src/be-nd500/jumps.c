@@ -786,6 +786,8 @@ static int if_length(item *it, span rest)
     return jump_label(it, rest);
 }
 
+static int no_operand_length(item *it, span w0);
+
 /* The lines with a mnemonic of their own: call, init, entm, callg, jumpg, ents, entd, ret,
  * retk, clrk, setk. w0 is the mnemonic, rest the text behind it. Same result as
  * instruction_length. */
@@ -853,6 +855,35 @@ static int special_length(item *it, span w0, span rest)
     {
         it->size = 2;
         return 0;
+    }
+    return no_operand_length(it, w0);
+}
+
+/* The instructions of one word that take no operand, besides the ones above: assembled with
+ * nd500-as and the length read from the object (2026-10-21, four copies minus two copies).
+ * One byte: noop, retd, rett, bp. Two bytes (the opcode starts with FE): retb, retbk, solo,
+ * tutti, pcc, dcc, dmon, pmon, dmof, pmof, cpgu, cwip, pctsb, dctsb. */
+static int no_operand_length(item *it, span w0)
+{
+    static const char *const one[] = {"noop", "retd", "rett", "bp"};
+    static const char *const two[] = {"retb", "retbk", "solo", "tutti", "pcc",   "dcc",   "dmon",
+                                      "pmon", "dmof",  "pmof", "cpgu",  "cwip",  "pctsb", "dctsb"};
+    size_t i;
+    for (i = 0; i < COUNT(one); i++)
+    {
+        if (is(w0, one[i]))
+        {
+            it->size = 1;
+            return 0;
+        }
+    }
+    for (i = 0; i < COUNT(two); i++)
+    {
+        if (is(w0, two[i]))
+        {
+            it->size = 2;
+            return 0;
+        }
     }
     return -1;
 }
