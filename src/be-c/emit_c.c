@@ -567,11 +567,55 @@ static txt compare_real(ir_cmp c, const char *a, const char *b)
     return mk("planc_f_cmp(%s, %s) %s 0", a, b, op);
 }
 
+static void gen_jump(cg *g, const ir_expr *e, int target, int when);
+
+/* gen_jump for a relation: the compare and the jump (emit.c gen_jump, case REL). */
+static void gen_jump_rel(cg *g, const ir_expr *e, int target, int when)
+{
+    txt a;
+    txt b;
+    int size = e->a->kind == IRX_CONST ? e->b->size : e->a->size;
+    ir_cmp c = when ? e->cmp : opposite(e->cmp);
+
+    if (is_operand(e->a, size) && is_operand(e->b, size))
+    {
+        a = operand(g, e->a, size); /* X COMP2 a,b */
+        b = operand(g, e->b, size);
+    }
+    else if (is_operand(e->b, size))
+    {
+        a = gen(g, e->a); /* Xn COMP b */
+        b = operand(g, e->b, size);
+    }
+    else
+    {
+        /* the left side first; a plain left side is read at the compare */
+        if (is_operand(e->a, size))
+        {
+            a = operand(g, e->a, size);
+        }
+        else
+        {
+            a = gen(g, e->a);
+        }
+        b = gen(g, e->b);
+    }
+    if (e->a->real || e->b->real)
+    {
+        /* F COMP2 / F COMP: the two floats compared as numbers (planc_f_cmp) */
+        out(g, "    if (%s)", compare_real(c, a.s, b.s).s);
+    }
+    else
+    {
+        out(g, "    if (%s)", compare(c, e->no_sign, size, a.s, b.s).s);
+    }
+    go(g, target);
+}
+
 /* Jumps to the label if the BOOLEAN e is `when` (emit.c gen_jump; CP 5). */
 static void gen_jump(cg *g, const ir_expr *e, int target, int when)
 {
     txt a;
-    txt b;
 
     if (!e)
     {
@@ -631,44 +675,8 @@ static void gen_jump(cg *g, const ir_expr *e, int target, int when)
         }
         break;
     case IRX_REL:
-    {
-        int size = e->a->kind == IRX_CONST ? e->b->size : e->a->size;
-        ir_cmp c = when ? e->cmp : opposite(e->cmp);
-        if (is_operand(e->a, size) && is_operand(e->b, size))
-        {
-            a = operand(g, e->a, size); /* X COMP2 a,b */
-            b = operand(g, e->b, size);
-        }
-        else if (is_operand(e->b, size))
-        {
-            a = gen(g, e->a); /* Xn COMP b */
-            b = operand(g, e->b, size);
-        }
-        else
-        {
-            /* the left side first; a plain left side is read at the compare */
-            if (is_operand(e->a, size))
-            {
-                a = operand(g, e->a, size);
-            }
-            else
-            {
-                a = gen(g, e->a);
-            }
-            b = gen(g, e->b);
-        }
-        if (e->a->real || e->b->real)
-        {
-            /* F COMP2 / F COMP: the two floats compared as numbers (planc_f_cmp) */
-            out(g, "    if (%s)", compare_real(c, a.s, b.s).s);
-        }
-        else
-        {
-            out(g, "    if (%s)", compare(c, e->no_sign, size, a.s, b.s).s);
-        }
-        go(g, target);
+        gen_jump_rel(g, e, target, when);
         return;
-    }
     default:
         break;
     }
@@ -1137,6 +1145,39 @@ static txt gen_node_basic(cg *g, const ir_expr *e, int *done)
     }
 }
 
+/* gen_node_arith, the one-operand kinds NEG, ABS, INV and BNOT. */
+static txt gen_unary(cg *g, const ir_expr *e)
+{
+    txt a = gen(g, e->a);
+    txt r = new_temp(g);
+
+    switch (e->kind)
+    {
+    case IRX_NEG: /* Xn NEG: two's complement (ND5 4636); F NEG: the sign of the float */
+        if (e->real)
+        {
+            out(g, "    %s = planc_f_neg(%s);\n", r.s, a.s);
+            return r;
+        }
+        out(g, "    %s = planc_z%d(0u - %s);\n", r.s, e->size, a.s);
+        return r;
+    case IRX_ABS: /* Xn ABS (ND5 4758) */
+        if (e->real)
+        {
+            out(g, "    %s = planc_f_abs(%s);\n", r.s, a.s);
+            return r;
+        }
+        out(g, "    %s = planc_abs(%d, %s);\n", r.s, e->size, a.s);
+        return r;
+    case IRX_INV: /* Xn INV: every bit turned (ND5 4680) */
+        out(g, "    %s = planc_z%d(~%s);\n", r.s, e->size, a.s);
+        return r;
+    default: /* IRX_BNOT: BI1 INV: one bit, the rest cleared */
+        out(g, "    %s = (~%s) & 1u;\n", r.s, a.s);
+        return r;
+    }
+}
+
 /* gen_node: arithmetic, logic and shifts. *done is 0 when the kind is not one of these. */
 static txt gen_node_arith(cg *g, const ir_expr *e, int *done)
 {
@@ -1147,39 +1188,14 @@ static txt gen_node_arith(cg *g, const ir_expr *e, int *done)
     *done = 1;
     switch (e->kind)
     {
-    case IRX_NEG: /* Xn NEG: two's complement (ND5 4636); F NEG: the sign of the float */
-        a = gen(g, e->a);
-        r = new_temp(g);
-        if (e->real)
-        {
-            out(g, "    %s = planc_f_neg(%s);\n", r.s, a.s);
-            return r;
-        }
-        out(g, "    %s = planc_z%d(0u - %s);\n", r.s, e->size, a.s);
-        return r;
-    case IRX_ABS: /* Xn ABS (ND5 4758) */
-        a = gen(g, e->a);
-        r = new_temp(g);
-        if (e->real)
-        {
-            out(g, "    %s = planc_f_abs(%s);\n", r.s, a.s);
-            return r;
-        }
-        out(g, "    %s = planc_abs(%d, %s);\n", r.s, e->size, a.s);
-        return r;
+    case IRX_NEG:
+    case IRX_ABS:
+    case IRX_INV:
+    case IRX_BNOT:
+        return gen_unary(g, e);
     case IRX_ITOR: /* W FCONV / H FCONV / BY FCONV: the integer as a float, not rounded */
     case IRX_RTOI: /* F WCONV / F HCONV / F BYCONV: the fraction dropped */
         return gen_convert(g, e);
-    case IRX_INV: /* Xn INV: every bit turned (ND5 4680) */
-        a = gen(g, e->a);
-        r = new_temp(g);
-        out(g, "    %s = planc_z%d(~%s);\n", r.s, e->size, a.s);
-        return r;
-    case IRX_BNOT: /* BI1 INV: one bit, the rest cleared */
-        a = gen(g, e->a);
-        r = new_temp(g);
-        out(g, "    %s = (~%s) & 1u;\n", r.s, a.s);
-        return r;
     case IRX_ADD:
         return gen_binary(g, e, e->real ? "planc_f_add" : "+", 0);
     case IRX_SUB:
@@ -2794,6 +2810,34 @@ static void emit_placing(cg *g, const ir_unit *u)
     free(off);
 }
 
+/* The function planc_place_all: places every module of the file, then asks for the
+ * addresses of the imported data-elements. */
+static void emit_place_all(cg *g, const ir_unit *unit)
+{
+    const ir_unit *u;
+    char name[128];
+    size_t i;
+
+    out(g, "\nstatic void planc_place_all(void)\n{\n    if (planc_placed)\n        return;\n"
+           "    planc_placed = 1;\n");
+    for (u = unit, g->module = 0; u; u = u->next, g->module++)
+    {
+        emit_placing(g, u);
+    }
+    for (u = unit, g->module = 0; u; u = u->next, g->module++)
+    {
+        for (i = 0; i < u->nvars; i++)
+        {
+            if (u->vars[i].external)
+            {
+                out(g, "    X%d_%" PRIu64 " = planc_x_%s();\n", g->module, (uint64_t)i,
+                    cname(u->vars[i].name, name, sizeof name));
+            }
+        }
+    }
+    out(g, "}\n");
+}
+
 char *c_emit(const ir_unit *unit, size_t *len, const char **why)
 {
     return c_emit_facts(unit, len, why, NULL);
@@ -2829,24 +2873,7 @@ char *c_emit_facts(const ir_unit *unit, size_t *len, const char **why, ir_facts 
      * imported as INTEGER1 reads the first byte. The real compiler and linker do not
      * compare either, also inside one file (tutorial program ch14/T1406,
      * docs/tutorial/new-findings.md A 10; RM 8.3). */
-    out(g, "\nstatic void planc_place_all(void)\n{\n    if (planc_placed)\n        return;\n"
-           "    planc_placed = 1;\n");
-    for (u = unit, g->module = 0; u; u = u->next, g->module++)
-    {
-        emit_placing(g, u);
-    }
-    for (u = unit, g->module = 0; u; u = u->next, g->module++)
-    {
-        for (i = 0; i < u->nvars; i++)
-        {
-            if (u->vars[i].external)
-            {
-                out(g, "    X%d_%" PRIu64 " = planc_x_%s();\n", g->module, (uint64_t)i,
-                    cname(u->vars[i].name, name, sizeof name));
-            }
-        }
-    }
-    out(g, "}\n");
+    emit_place_all(g, unit);
 
     for (u = unit, g->module = 0; u; u = u->next, g->module++)
     {
