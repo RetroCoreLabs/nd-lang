@@ -4424,8 +4424,9 @@ parameters.
 read function, context, found path, capacity). It is declared in `planc.h` and called from the
 compiler driver, the linter, the language server and the tests, so fewer parameters means a new
 public signature (a struct of arguments) and a change in every caller. That is a design choice,
-so it was not changed. `src/fe/lower.c` was not part of this pass (another session was editing it);
-its functions over 100 lines or with more than 6 parameters are still to do.
+so it was not changed. `src/fe/lower.c` was done in a later pass: its eight functions over 100
+lines were split into helpers and `init_nested` (8 parameters) now takes a small `init_shape`
+struct; none is left over the limits there.
 
 ### H22 - File probes saw files left by other programs and earlier runs (closed 2026-10-21; two parts open)
 
