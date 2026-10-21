@@ -21,8 +21,9 @@
  *
  * NAMES. A declared INTEGER data-element alone ("n", "+n", "(n)") is the data-element. Any
  * arithmetic on it ("n+1", "2*n", "-n", "(n+1)") is OPERATION   UPON WRONG DATA TYPE; an
- * undeclared name is ILLEGAL REFERENCE(S). A mix of both, or a name with a syntax mistake in
- * the line, is not measured and is refused by name.
+ * undeclared name is ILLEGAL REFERENCE(S). Declared and undeclared names together, or names with
+ * an operator in the same operand as a syntax mistake, are not measured and are refused by name
+ * ("n m" is BAD OPERAND and "(n,m)" is ILLEGAL EXPRESSION when no operator was met: ASO20, ASO21).
  *
  * MESSAGES for a mistake in the expression (the same on every one of 95 characters in the
  * sweep, five positions each):
@@ -45,6 +46,7 @@ typedef struct
     int unknown;    /* a name that is not declared */
     int nnames;     /* names met, declared or not */
     int last_name;  /* the last primary was a name */
+    int ops;        /* operators met so far (binary ones and a minus sign) */
 } a5_ex;
 
 enum
@@ -54,6 +56,7 @@ enum
     A5E_BAD_OPERAND,
     A5E_BAD_NUMBER,
     A5E_DIVIDE_BY_ZERO,
+    A5E_ILLEGAL_REFERENCE,
     A5E_NOT_MEASURED
 };
 
@@ -90,6 +93,51 @@ static int a5e_operand_missing_char(char c)
 static int a5e_operator_missing_char(char c)
 {
     return strchr("!\"$.<=>?[\\]^_{}~|()", c) != NULL;
+}
+
+/* Words that are no names for the real assembler: B and R, and R with a number ("R1"). */
+static int a5e_special_word(const char *w)
+{
+    size_t k;
+    if (strcmp(w, "B") == 0 || strcmp(w, "R") == 0)
+    {
+        return 1;
+    }
+    if (w[0] != 'R' || !w[1])
+    {
+        return 0;
+    }
+    for (k = 1; w[k]; k++)
+    {
+        if (!a1_is_digit(w[k]))
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* A word behind a complete operand and a blank ("n m", "n NEG", "5 B"): the real compiler reads it
+ * as a name, so an undeclared one is ILLEGAL REFERENCE(S) and a declared one BAD OPERAND
+ * (probes of the batteries: "n m", "W1 := n NEG"); a word that is a register or special is
+ * not measured. */
+static int a5e_word_behind(const a5_ex *x)
+{
+    char word[40];
+    int reg = 0;
+    size_t wn = a1_word(x->s, x->e, word, sizeof word);
+    fe_sym *y;
+    if (wn >= sizeof word || x->s == x->e || !a1_is_blank(x->s[-1]) ||
+        a5_register_bit(word, &reg) || a5e_special_word(word))
+    {
+        return A5E_NOT_MEASURED;
+    }
+    y = lookup(x->p, word);
+    if (!y)
+    {
+        return A5E_ILLEGAL_REFERENCE;
+    }
+    return y->kind == SY_VAR ? A5E_BAD_OPERAND : A5E_NOT_MEASURED;
 }
 
 /* A number token at x->s (a digit starts it). */
@@ -163,9 +211,11 @@ static int a5e_name(a5_ex *x, a5_val *out)
     size_t wn = a1_word(x->s, x->e, word, sizeof word);
     fe_sym *y;
 
-    if (wn >= sizeof word || a5_register(word, &reg))
+    if (wn >= sizeof word || a5_register_bit(word, &reg) || a5e_special_word(word))
     {
-        x->err = A5E_NOT_MEASURED; /* a register inside an expression ("W1+1" is BAD OPERAND) */
+        /* a register inside an expression ("W1+1" is BAD OPERAND); B and R are other messages
+         * (SYNTAX ERROR IN GENERAL OPERAND, ILLEGAL EXPRESSION), "W1 := R1" is taken */
+        x->err = A5E_NOT_MEASURED;
         return 1;
     }
     x->s += wn;
@@ -244,6 +294,7 @@ static int a5e_signed(a5_ex *x, a5_val *out, int depth)
     if (x->s < x->e && (*x->s == '+' || *x->s == '-'))
     {
         neg = *x->s == '-';
+        x->ops += neg;
         x->s++;
         a5e_blanks(x);
         if (x->s < x->e && (*x->s == '+' || *x->s == '-'))
@@ -321,6 +372,7 @@ static int a5e_term(a5_ex *x, a5_val *out, int depth)
             return 0;
         }
         op = *x->s++;
+        x->ops++;
         if (a5e_signed(x, &r, depth) || a5e_apply(x, op, out, &r))
         {
             return 1;
@@ -344,6 +396,7 @@ static int a5e_expr(a5_ex *x, a5_val *out, int depth)
             return 0;
         }
         op = *x->s++;
+        x->ops++;
         if (a5e_term(x, &r, depth) || a5e_apply(x, op, out, &r))
         {
             return 1;
@@ -353,8 +406,7 @@ static int a5e_expr(a5_ex *x, a5_val *out, int depth)
 
 /* The text [s, e) of one operand as an expression. Returns 0 and the value (a number, a
  * data-element or a label alone), 1 when the message has been given, 2 when refused. */
-static int a5_expression(parser *p, const planc_token *t, const char *s, const char *e,
-                         a5_val *out)
+static int a5_expression(parser *p, const planc_token *t, const char *s, const char *e, a5_val *out)
 {
     a5_ex x;
     int bad;
@@ -377,7 +429,11 @@ static int a5_expression(parser *p, const planc_token *t, const char *s, const c
             {
                 bad = A5E_NOT_MEASURED;
             }
-            else if (a1_is_digit(c) || a1_is_alpha(c) || a5e_operator_missing_char(c))
+            else if (a1_is_alpha(c))
+            {
+                bad = a5e_word_behind(&x);
+            }
+            else if (a1_is_digit(c) || a5e_operator_missing_char(c))
             {
                 bad = A5E_BAD_OPERAND;
             }
@@ -392,9 +448,9 @@ static int a5_expression(parser *p, const planc_token *t, const char *s, const c
     {
         bad = x.err;
     }
-    if (bad && x.nnames)
+    if (bad && x.nnames && (x.ops || x.unknown))
     {
-        bad = A5E_NOT_MEASURED; /* a name and a mistake in one operand: the order is not measured */
+        bad = A5E_NOT_MEASURED; /* names, an operator and a mistake: the order is not measured */
     }
     switch (bad)
     {
@@ -406,6 +462,8 @@ static int a5_expression(parser *p, const planc_token *t, const char *s, const c
         return a5_message(p, t, PLANC_D_BAD_OPERAND);
     case A5E_BAD_NUMBER:
         return a5_message(p, t, PLANC_D_BAD_NUMBER);
+    case A5E_ILLEGAL_REFERENCE:
+        return a5_message(p, t, PLANC_D_ILLEGAL_REFERENCE);
     case A5E_DIVIDE_BY_ZERO:
         return a5_message(p, t, PLANC_D_DIVIDE_BY_ZERO);
     default:

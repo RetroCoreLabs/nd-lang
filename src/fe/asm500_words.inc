@@ -34,161 +34,162 @@
  */
 
 /* The letters a word is taken with. */
-#define A5L_W 1u
-#define A5L_H 2u
+#define A5L_W  1u
+#define A5L_H  2u
 #define A5L_BY 4u
-#define A5L_F 8u
-#define A5L_D 16u
+#define A5L_F  8u
+#define A5L_D  16u
 
 typedef struct
 {
     const char *name;
     unsigned letters;
+    uint8_t min_ops; /* fewer operands: MISSING OPERAND(S) */
+    uint8_t max_ops; /* more operands: TOO MANY OPERANDS (for a loop: with the label) */
 } a5_vocab;
 
 /* Words taken after a type letter alone ("W STZ n") or glued to it ("WSTZ n"). */
 static const a5_vocab a5_typed_words[] = {
-    {"WHOLE", A5L_BY},
-    {"RHOLE", A5L_BY},
-    {"MHOLE", A5L_BY},
-    {"PLCCN", A5L_W},
-    {"NCPLC", A5L_W},
-    {"MOVE", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"SWAP", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"COMP2", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"TEST", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"ADD2", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"SUB2", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"MUL2", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"DIV2", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"ADD3", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"SUB3", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"MUL3", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"DIV3", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"STZ", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"SET1", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"INCR", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"DECR", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"SHL", A5L_W | A5L_H | A5L_BY},
-    {"SHA", A5L_W | A5L_H | A5L_BY},
-    {"SHR", A5L_W | A5L_H | A5L_BY},
-    {"CLEBI", A5L_W | A5L_H | A5L_BY},
-    {"SETBI", A5L_W | A5L_H | A5L_BY},
-    {"LOOPI", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"LOOPD", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"LOOP", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"SMOVE", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"SMVWH", A5L_BY},
-    {"SMVUN", A5L_BY},
-    {"SMVTR", A5L_BY},
-    {"SMVTU", A5L_BY},
-    {"SMOVN", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"SCOMP", A5L_BY},
-    {"SCOTR", A5L_BY},
-    {"SCOPA", A5L_BY},
-    {"SCOPT", A5L_BY},
-    {"SSKIP", A5L_BY},
-    {"SLOCA", A5L_BY},
-    {"SSCAN", A5L_BY},
-    {"SSPAN", A5L_BY},
-    {"SMATCH", A5L_BY},
-    {"SSPAR", A5L_BY},
-    {"SCHPAR", A5L_BY},
-    {"BMOVE", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"SSMOV", A5L_BY},
-    {"BICONV", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"BYCONV", A5L_W | A5L_H | A5L_F | A5L_D},
-    {"HCONV", A5L_W | A5L_BY | A5L_F | A5L_D},
-    {"WCONV", A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"FCONV", A5L_W | A5L_H | A5L_BY | A5L_D},
-    {"DCONV", A5L_W | A5L_H | A5L_BY | A5L_F},
-    {"BYCONR", A5L_F | A5L_D},
-    {"HCONR", A5L_F | A5L_D},
-    {"WCONR", A5L_F | A5L_D},
-    {"FCONR", A5L_W | A5L_D},
-    {"RLADDR", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"BLADDR", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"TSET", A5L_BY},
-    {"RIOM", A5L_H},
+    {"WHOLE", A5L_BY, 3, 3},
+    {"RHOLE", A5L_BY, 3, 3},
+    {"MHOLE", A5L_BY, 3, 3},
+    {"PLCCN", A5L_W, 3, 3},
+    {"NCPLC", A5L_W, 3, 3},
+    {"MOVE", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 2, 2},
+    {"SWAP", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 2, 2},
+    {"COMP2", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 2, 2},
+    {"TEST", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 1, 1},
+    {"ADD2", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 2, 2},
+    {"SUB2", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 2, 2},
+    {"MUL2", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 2, 2},
+    {"DIV2", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 2, 2},
+    {"ADD3", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 3, 3},
+    {"SUB3", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 3, 3},
+    {"MUL3", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 3, 3},
+    {"DIV3", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 3, 3},
+    {"STZ", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 1, 1},
+    {"SET1", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 1, 1},
+    {"INCR", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 1, 1},
+    {"DECR", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 1, 1},
+    {"SHL", A5L_W | A5L_H | A5L_BY, 2, 2},
+    {"SHA", A5L_W | A5L_H | A5L_BY, 2, 2},
+    {"SHR", A5L_W | A5L_H | A5L_BY, 2, 2},
+    {"CLEBI", A5L_W | A5L_H | A5L_BY, 2, 2},
+    {"SETBI", A5L_W | A5L_H | A5L_BY, 2, 2},
+    {"LOOPI", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 3, 5},
+    {"LOOPD", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 3, 5},
+    {"LOOP", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 4, 5},
+    {"SMOVE", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 2, 2},
+    {"SMVWH", A5L_BY, 4, 4},
+    {"SMVUN", A5L_BY, 4, 4},
+    {"SMVTR", A5L_BY, 3, 3},
+    {"SMVTU", A5L_BY, 3, 3},
+    {"SMOVN", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 3, 3},
+    {"SCOMP", A5L_BY, 2, 2},
+    {"SCOTR", A5L_BY, 3, 3},
+    {"SCOPA", A5L_BY, 3, 3},
+    {"SCOPT", A5L_BY, 4, 4},
+    {"SSKIP", A5L_BY, 2, 2},
+    {"SLOCA", A5L_BY, 2, 2},
+    {"SSCAN", A5L_BY, 3, 3},
+    {"SSPAN", A5L_BY, 3, 3},
+    {"SMATCH", A5L_BY, 2, 2},
+    {"SSPAR", A5L_BY, 2, 2},
+    {"SCHPAR", A5L_BY, 2, 2},
+    {"BMOVE", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 3, 3},
+    {"SSMOV", A5L_BY, 3, 3},
+    {"BICONV", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 2, 2},
+    {"BYCONV", A5L_W | A5L_H | A5L_F | A5L_D, 2, 2},
+    {"HCONV", A5L_W | A5L_BY | A5L_F | A5L_D, 2, 2},
+    {"WCONV", A5L_H | A5L_BY | A5L_F | A5L_D, 2, 2},
+    {"FCONV", A5L_W | A5L_H | A5L_BY | A5L_D, 2, 2},
+    {"DCONV", A5L_W | A5L_H | A5L_BY | A5L_F, 2, 2},
+    {"BYCONR", A5L_F | A5L_D, 2, 2},
+    {"HCONR", A5L_F | A5L_D, 2, 2},
+    {"WCONR", A5L_F | A5L_D, 2, 2},
+    {"FCONR", A5L_W | A5L_D, 2, 2},
+    {"RLADDR", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 1, 1},
+    {"BLADDR", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 1, 1},
+    {"TSET", A5L_BY, 1, 1},
+    {"RIOM", A5L_H, 3, 3},
 };
 
 /* Words taken after a register ("W1 AND n", "F2 SQRT n"). The operators := =: + - * / are
  * taken by every register and are not listed. */
 static const a5_vocab a5_register_words[] = {
-    {"REXT", A5L_W},
-    {"WEXT", A5L_W},
-    {"PHYLADR", A5L_W},
-    {"AREMB", A5L_W | A5L_H | A5L_BY},
-    {"AMODB", A5L_W | A5L_H | A5L_BY},
-    {"COMP", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"INV", A5L_W | A5L_H | A5L_BY},
-    {"INVC", A5L_W},
-    {"ABS", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"MUL4", A5L_W | A5L_H | A5L_BY},
-    {"DIV4", A5L_W | A5L_H | A5L_BY},
-    {"UMUL", A5L_W},
-    {"UDIV", A5L_W},
-    {"ADDC", A5L_W},
-    {"SUBC", A5L_W},
-    {"CLR", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"AND", A5L_W | A5L_H | A5L_BY},
-    {"OR", A5L_W | A5L_H | A5L_BY},
-    {"XOR", A5L_W | A5L_H | A5L_BY},
-    {"GETBI", A5L_W | A5L_H | A5L_BY},
-    {"PUTBI", A5L_W | A5L_H | A5L_BY},
-    {"GETBF", A5L_W | A5L_H | A5L_BY},
-    {"PUTBF", A5L_W | A5L_H | A5L_BY},
-    {"AXI", A5L_F | A5L_D},
-    {"IXI", A5L_W | A5L_H | A5L_BY},
-    {"SQRT", A5L_F | A5L_D},
-    {"POLY", A5L_F | A5L_D},
-    {"REM", A5L_F | A5L_D},
-    {"INT", A5L_F | A5L_D},
-    {"INTR", A5L_F | A5L_D},
-    {"MULAD", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"PSUM", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"LIND", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"CIND", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"SFILL", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"SFILLN", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"LADDR", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
-    {"CHAIN", A5L_W},
-    {"GETB", A5L_W},
-    {"RPGU", A5L_H},
-    {"RWIP", A5L_H},
-    {"RDUS", A5L_W | A5L_H | A5L_BY},
-    {"SIN", A5L_F | A5L_D},
-    {"ASIN", A5L_F | A5L_D},
-    {"COS", A5L_F | A5L_D},
-    {"ACOS", A5L_F | A5L_D},
-    {"TAN", A5L_F | A5L_D},
-    {"ATAN", A5L_F | A5L_D},
-    {"ATAN2", A5L_F | A5L_D},
-    {"EXP", A5L_F | A5L_D},
-    {"ALOG", A5L_F | A5L_D},
-    {"ALOG2", A5L_F | A5L_D},
-    {"ALOG10", A5L_F | A5L_D},
-    {"WPCONV", A5L_W},
-    {"PWCONV", A5L_W},
-    {"NEG", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D},
+    {"REXT", A5L_W, 1, 1},
+    {"WEXT", A5L_W, 1, 1},
+    {"PHYLADR", A5L_W, 1, 1},
+    {"AREMB", A5L_W | A5L_H | A5L_BY, 2, 2},
+    {"AMODB", A5L_W | A5L_H | A5L_BY, 2, 2},
+    {"COMP", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 1, 1},
+    {"INV", A5L_W | A5L_H | A5L_BY, 0, 0},
+    {"INVC", A5L_W, 0, 0},
+    {"ABS", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 0, 0},
+    {"MUL4", A5L_W | A5L_H | A5L_BY, 3, 3},
+    {"DIV4", A5L_W | A5L_H | A5L_BY, 3, 3},
+    {"UMUL", A5L_W, 3, 3},
+    {"UDIV", A5L_W, 3, 3},
+    {"ADDC", A5L_W, 1, 1},
+    {"SUBC", A5L_W, 1, 1},
+    {"CLR", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 0, 0},
+    {"AND", A5L_W | A5L_H | A5L_BY, 1, 1},
+    {"OR", A5L_W | A5L_H | A5L_BY, 1, 1},
+    {"XOR", A5L_W | A5L_H | A5L_BY, 1, 1},
+    {"GETBI", A5L_W | A5L_H | A5L_BY, 2, 2},
+    {"PUTBI", A5L_W | A5L_H | A5L_BY, 2, 2},
+    {"GETBF", A5L_W | A5L_H | A5L_BY, 3, 3},
+    {"PUTBF", A5L_W | A5L_H | A5L_BY, 3, 3},
+    {"AXI", A5L_F | A5L_D, 2, 2},
+    {"IXI", A5L_W | A5L_H | A5L_BY, 2, 2},
+    {"SQRT", A5L_F | A5L_D, 1, 1},
+    {"POLY", A5L_F | A5L_D, 2, 4},
+    {"REM", A5L_F | A5L_D, 3, 3},
+    {"INT", A5L_F | A5L_D, 1, 1},
+    {"INTR", A5L_F | A5L_D, 1, 1},
+    {"MULAD", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 2, 2},
+    {"PSUM", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 2, 2},
+    {"LIND", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 3, 3},
+    {"CIND", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 3, 3},
+    {"SFILL", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 1, 1},
+    {"SFILLN", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 2, 2},
+    {"LADDR", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 1, 1},
+    {"CHAIN", A5L_W, 3, 3},
+    {"GETB", A5L_W, 1, 1},
+    {"RPGU", A5L_H, 1, 1},
+    {"RWIP", A5L_H, 1, 1},
+    {"RDUS", A5L_W | A5L_H | A5L_BY, 1, 1},
+    {"SIN", A5L_F | A5L_D, 1, 1},
+    {"ASIN", A5L_F | A5L_D, 1, 1},
+    {"COS", A5L_F | A5L_D, 1, 1},
+    {"ACOS", A5L_F | A5L_D, 1, 1},
+    {"TAN", A5L_F | A5L_D, 1, 1},
+    {"ATAN", A5L_F | A5L_D, 1, 1},
+    {"ATAN2", A5L_F | A5L_D, 2, 2},
+    {"EXP", A5L_F | A5L_D, 1, 1},
+    {"ALOG", A5L_F | A5L_D, 1, 1},
+    {"ALOG2", A5L_F | A5L_D, 1, 1},
+    {"ALOG10", A5L_F | A5L_D, 1, 1},
+    {"WPCONV", A5L_W, 1, 1},
+    {"PWCONV", A5L_W, 1, 1},
+    {"NEG", A5L_W | A5L_H | A5L_BY | A5L_F | A5L_D, 0, 0},
 };
 
 /* Instructions of one word (they take no type letter and no register). */
 static const char *const a5_plain_words[] = {
-    "RPHS",   "WPHS",  "SREGBL", "LREGBL", "SCNTXT", "LCNTXT", "JUMPS", "SVERS",   "SCPUNO",
-    "GO",     "JUMPG", "CALL",   "CALLG",  "INIT",   "ENTM",   "ENTD",  "ENTS",    "ENTF",
-    "ENTSN",  "ENTFN", "ENTT",   "ENTB",   "RET",    "RETK",   "RETB",  "RETBK",   "RETD",
-    "RETT",   "NOOP",  "SETK",   "CLRK",   "FREEB",  "SOLO",   "TUTTI", "SETE",    "CLTE",
-    "BP",     "PCC",   "DCC",    "DMON",   "PMON",   "DMOF",   "PMOF",  "CPGU",    "CWIP",
-    "PCTSB",  "DCTSB", "PADD",   "PADDR",  "PSUB",   "PSUBR",  "PSHIFT", "PSHIFTR", "PCOMP",
-    "PMPY",   "PMPYR", "PPACK",  "PPACKR", "PUPACK", "PUPACKR"};
+    "RPHS",  "WPHS",  "SREGBL", "LREGBL", "SCNTXT", "LCNTXT", "JUMPS",  "SVERS",   "SCPUNO",
+    "GO",    "JUMPG", "CALL",   "CALLG",  "INIT",   "ENTM",   "ENTD",   "ENTS",    "ENTF",
+    "ENTSN", "ENTFN", "ENTT",   "ENTB",   "RET",    "RETK",   "RETB",   "RETBK",   "RETD",
+    "RETT",  "NOOP",  "SETK",   "CLRK",   "FREEB",  "SOLO",   "TUTTI",  "SETE",    "CLTE",
+    "BP",    "PCC",   "DCC",    "DMON",   "PMON",   "DMOF",   "PMOF",   "CPGU",    "CWIP",
+    "PCTSB", "DCTSB", "PADD",   "PADDR",  "PSUB",   "PSUBR",  "PSHIFT", "PSHIFTR", "PCOMP",
+    "PMPY",  "PMPYR", "PPACK",  "PPACKR", "PUPACK", "PUPACKR"};
 
 /* Special registers: they take ":=" (the first list) and "=:" (both lists) and nothing else. */
-static const char *const a5_special_from[] = {"R",   "B",    "L",    "HL",   "LL",   "ST1",
-                                              "TOS", "THA",  "CAD",  "OTE1", "OTE2"};
-static const char *const a5_special_to_only[] = {"CED",  "CES",  "CAS",   "PS",    "P",
-                                                 "MTE1", "MTE2", "CTE1",  "CTE2",  "TEMM1",
-                                                 "TEMM2"};
+static const char *const a5_special_from[] = {"R",   "B",   "L",   "HL",   "LL",  "ST1",
+                                              "TOS", "THA", "CAD", "OTE1", "OTE2"};
+static const char *const a5_special_to_only[] = {"CED",  "CES",  "CAS",  "PS",    "P",    "MTE1",
+                                                 "MTE2", "CTE1", "CTE2", "TEMM1", "TEMM2"};
 
 /* Symbols that start an instruction in no table (measured). */
 static const char *const a5_symbol_first[] = {"$", ",", "+", "*", "(", "\"", "@", "-"};
@@ -229,7 +230,38 @@ static unsigned a5_letter_at(const char *w, size_t *len)
         return A5L_BY;
     }
     *len = 1;
-    return w[0] == 'W' ? A5L_W : w[0] == 'H' ? A5L_H : w[0] == 'F' ? A5L_F : w[0] == 'D' ? A5L_D : 0u;
+    return w[0] == 'W'   ? A5L_W
+           : w[0] == 'H' ? A5L_H
+           : w[0] == 'F' ? A5L_F
+           : w[0] == 'D' ? A5L_D
+                         : 0u;
+}
+
+/* "W2", "H1", "BY4", "F3", "D1": the letter bit and *reg = 1 to 4, else 0. */
+static unsigned a5_register_bit(const char *w, int *reg)
+{
+    size_t ll;
+    unsigned b = a5_letter_at(w, &ll);
+    if (!b || !w[ll] || w[ll + 1] || w[ll] < '1' || w[ll] > '4')
+    {
+        return 0;
+    }
+    *reg = w[ll] - '0';
+    return b;
+}
+
+/* The entry of the table for a word, NULL if it is not in it. */
+static const a5_vocab *a5_vocab_find(const a5_vocab *tab, size_t n, const char *w)
+{
+    size_t i;
+    for (i = 0; i < n; i++)
+    {
+        if (strcmp(tab[i].name, w) == 0)
+        {
+            return &tab[i];
+        }
+    }
+    return NULL;
 }
 
 /* The next token of [s, e): a word into w (upper case) with *is_word = 1, or a symbol (":=",
@@ -349,7 +381,8 @@ static int a5_letter_not_recognized(const char *w1, const char *r, const char *e
     }
     /* a word glued to the letter: "WSTZ n" */
     return (a5_vocab_letters(a5_typed_words, sizeof a5_typed_words / sizeof a5_typed_words[0],
-                             rest) & letter)
+                             rest) &
+            letter)
                ? 0
                : 1;
 }

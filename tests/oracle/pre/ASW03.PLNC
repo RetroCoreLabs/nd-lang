@@ -1,0 +1,38 @@
+MODULE assembly
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+LABEL : lab
+  INISTACK stack
+  20 =: n
+  0 =: m
+$* GO lab
+$* W COMP2 n,m
+$* W COMP2 5,m
+$* W COMP2 W2,m
+$* W COMP2 n,5
+$* W COMP2 n,W2
+$* H COMP2 n,m
+$* H COMP2 5,m
+$* H COMP2 H2,m
+$* H COMP2 n,5
+$* H COMP2 n,H2
+$* BY COMP2 n,m
+$* BY COMP2 5,m
+$* BY COMP2 BY2,m
+$* BY COMP2 n,5
+$* BY COMP2 n,BY2
+$* F COMP2 n,m
+$* F COMP2 5,m
+$* F COMP2 F2,m
+$* F COMP2 n,5
+$* F COMP2 n,F2
+$* D COMP2 n,m
+$* D COMP2 5,m
+$* D COMP2 D2,m
+$* D COMP2 n,5
+$* D COMP2 n,D2
+lab : m + 1 =: m
+  OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

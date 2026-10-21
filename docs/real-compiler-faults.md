@@ -308,6 +308,18 @@ Sections:
 - **Probes:** `tests/oracle/real/RD53` to `RD60`, `RD65` to `RD69`, `RD72` to `RD74`. **Recorded:** `docs/measurements/real8-2026-10-19.md` section 6.
 - **Ours:** copies it (`NF_REAL_DOUBLE` on the module, `real_double` in `src/fe/lower.c`; `wide_real` on the OUTPUT and INPUT statements); the message for the directive inside a module is not built, the compile is refused by name.
 
+### 1.47 The `$*` assembler checks the width of no data-element: `H STZ n` with a word `n` is taken, and `W STZ 5` stores into a number (ND-500)
+- **Real:** every typed word takes every letter its table row allows, and the operand is not looked at for its width: `H STZ n`, `BY STZ n`, `F STZ n`, `D STZ n` with `n` an INTEGER word compile with no message and the object has the instruction with the address of `n` and the width of the letter (probes `ASW13`). A number in a place that is written to compiles too (`W STZ 5`, `W1 =: 5` ASM53, `W MOVE n,5`): the object has the constant where the place should be. A register of another width than the letter is `WRONG REGISTER TYPE` (not built). `W1 := W1 + 1` is BAD OPERAND but `W1 := 1 + W1` is ILLEGAL EXPRESSION (measured in a battery, not kept as probes).
+- **Why wrong:** the manual gives each instruction its data types; a place that is written to is no number and a word is no halfword.
+- **Probes:** `tests/oracle/pre/ASW13` to `ASW16`, ASM53. **Recorded:** `docs/measurements/inline-asm500-2026-10-21.md`; `BUGS.md` A1.
+- **Ours:** copies the widths (the text is written as it stands); the number in a place is refused by name, because nd500-as ends with a fault on it (`w1 =: $5`) or has no length for it in `jumps.c`.
+
+### 1.48 Blanks inside an assembler word: `W 1 := n`, `WSTZ n`, `IFKGO` are taken, `W S T Z n` and `GOLL` are not (ND-500)
+- **Real:** the type letter, the register number and the words of `IF cond GO` are read without regard to blanks between them (`W 1 := n` is `W1 := n`, `WSTZ n` is `W STZ n`, `IFKGO` and `IF KGO` are `IF K GO`), but a word is never split: `W S T Z n`, `W1 ANDn`, `W1STZ n`, `GOLL`, `NOOPW1 := n` are all `OPERATION   NOT RECOGNIZED` (measured in a battery; kept: `ASN16`, `ASN22`).
+- **Why strange:** no rule in the manual for where blanks may stand in an instruction.
+- **Recorded:** `docs/measurements/inline-asm500-2026-10-21.md`.
+- **Ours:** `WSTZ n` is taken as `W STZ n`; `W 1 := n`, `IFKGO` and `IF KGO` are not built and not claimed as NOT RECOGNIZED either (refused by name).
+
 ---
 
 ## 2. Strange but harmless
@@ -527,6 +539,12 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Why strange:** the manual says nothing about the size; the value form costs a flag word and four instructions.
 - **Recorded:** `docs/measurements/set-temps-2026-10-21.md`; `BUGS.md` A3.
 - **Ours:** the size, the order of the words and the free count are copied; SQ25 is open.
+
+### 2.36 The number expression of a `$*` operand wraps at 32 bits without a message, and `RET` in the middle of a program does not end it (ND-500)
+- **Real:** `W1 := 99999999999999999999` is 1661992959, `4294967296` is 0, `2147483647 + 1` is -2147483648, `-2147483648 / -1` is -2147483648: no BAD NUMBER, no overflow message (probes `ASE07` to `ASE10`, `ASE22`, `ASE23`). `$* RET` in the middle of the main program compiles to the one byte of `RET` and the program still prints its last `OUTPUT` (probes ASM32, `ASZ25`): why it goes on was not explained (the frame the startup builds is not read).
+- **Why strange:** the manual says nothing of the range of an assembler number; a `RET` that does not return is not explained.
+- **Recorded:** `docs/measurements/inline-asm500-2026-10-21.md`.
+- **Ours:** copies the wrap (`asm500_expr.inc`); `RET` gives the same bytes, so the same run.
 
 ## 3. The real library and compiler against the manual
 

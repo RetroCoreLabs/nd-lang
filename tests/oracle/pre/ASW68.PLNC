@@ -1,0 +1,30 @@
+MODULE assembly
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m
+PROGRAM : main
+LABEL : lab
+  INISTACK stack
+  20 =: n
+  0 =: m
+$* GO lab
+$* W1 GETBF n,m,n
+$* W1 GETBF 5,m,n
+$* W1 GETBF W2,m,n
+$* W1 GETBF n,5,n
+$* W1 GETBF n,m,5
+$* H1 GETBF n,m,n
+$* H1 GETBF 5,m,n
+$* H1 GETBF H2,m,n
+$* H1 GETBF n,5,n
+$* H1 GETBF n,m,5
+$* BY1 GETBF n,m,n
+$* BY1 GETBF 5,m,n
+$* BY1 GETBF BY2,m,n
+$* BY1 GETBF n,5,n
+$* BY1 GETBF n,BY2,n
+$* BY1 GETBF n,m,5
+$* BY1 GETBF n,m,BY2
+lab : m + 1 =: m
+  OUTPUT(1,'I4',m) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

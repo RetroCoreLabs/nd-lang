@@ -1432,8 +1432,8 @@ static void lex_directive(lexer *lx, const cchar *first)
     {
         advance(lx, 1);
     }
-    if (t.sub == PLANC_CMD_ASM && lx->res->opt.target_machine != 100 &&
-        lx->st.pos == after_word && is_eol_char(raw_at(lx, lx->st.pos)))
+    if (t.sub == PLANC_CMD_ASM && lx->res->opt.target_machine != 100 && lx->st.pos == after_word &&
+        is_eol_char(raw_at(lx, lx->st.pos)))
     {
         /* PLANC-500 G: a "$*" with nothing behind it, not even a blank, takes the NEXT line as
          * its text, and a message for it carries the number of that line (probes ASM13, Z01
