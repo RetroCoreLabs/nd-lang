@@ -190,6 +190,65 @@ int fe_layout_kind(const fe_type *t, layout_kind *k)
     }
 }
 
+/* Size and alignment of a set type (see type_size_of). Returns 0 if the size is not known. */
+static int set_size_of(const target_layout *L, const fe_type *t, uint32_t *size, uint32_t *align)
+{
+    /* Must stay in step with set_shape() in src/fe/lower.c: the same rule, whole
+     * words of 32 members (CP 1.2: 4 bytes for 4 or 7 members, 8 for 41; probe BE22:
+     * 16 for 100). A range that starts at 1 has the size of one that starts at 0: a
+     * set of (1:20) is 4 bytes, (1:31) 4, (1:32) 8 (probes tests/oracle/dcl/SET02 and
+     * SL01-SL12; BUGS.md A3). */
+    uint32_t members;
+    const fe_type *b = t->base;
+    if (!b || (!L->set_word && L->machine != 100))
+    {
+        return 0;
+    }
+    if (b->kind == TY_ENUM)
+    {
+        const fe_sym *f;
+        members = 0;
+        for (f = b->fields; f; f = f->next)
+        {
+            members++;
+        }
+    }
+    else if (b->kind == TY_INTEGER && b->has_range && b->range_known && b->hi >= 0)
+    {
+        members = (uint32_t)b->hi + 1u;
+    }
+    else
+    {
+        return 0;
+    }
+    if (members > 256u)
+    {
+        members = 256u; /* at most 256 members, RM 5551; the real compiler
+                                       gives a longer set 32 bytes (probe SC03; lower.c,
+                                       set_shape) */
+    }
+    if (L->machine == 100)
+    {
+        /* THE ND-100: the bits of the members are rounded up to a power of two, at
+         * least one word (probes LY1 and LY5 of tests/oracle100, PLANC-100 F): 1 to 16
+         * members are 1 word, 17 to 32 two words, 33 to 64 four, 65 to 128 eight, 129
+         * to 256 sixteen. (The ND-500 rounds up to whole words of 32 members: 65 to 96
+         * members are 12 bytes there.) Only the size is built: a set is still refused
+         * by every operation, set_word stays 0 for this machine. */
+        uint32_t bits = 16u;
+        while (bits < members)
+        {
+            bits *= 2u;
+        }
+        *size = bits / 8u;
+        *align = 2;
+        return 1;
+    }
+    *size = (members + (L->set_word * 8u) - 1u) / (L->set_word * 8u) * L->set_word;
+    *align = L->set_word;
+    return *size != 0;
+}
+
 /* Size and alignment of one data-element of a type; `element`: of one element of an array
  * of that type. Returns 0 if the size is not known at compile time or not measured on the
  * machine of `L`. */
@@ -255,62 +314,7 @@ static int type_size_of(const target_layout *L, const fe_type *t, int element, u
         *align = 1;
         return t->rec_size != 0;
     case TY_SET:
-    {
-        /* Must stay in step with set_shape() in src/fe/lower.c: the same rule, whole
-         * words of 32 members (CP 1.2: 4 bytes for 4 or 7 members, 8 for 41; probe BE22:
-         * 16 for 100). A range that starts at 1 has the size of one that starts at 0: a
-         * set of (1:20) is 4 bytes, (1:31) 4, (1:32) 8 (probes tests/oracle/dcl/SET02 and
-         * SL01-SL12; BUGS.md A3). */
-        uint32_t members;
-        const fe_type *b = t->base;
-        if (!b || (!L->set_word && L->machine != 100))
-        {
-            return 0;
-        }
-        if (b->kind == TY_ENUM)
-        {
-            const fe_sym *f;
-            members = 0;
-            for (f = b->fields; f; f = f->next)
-            {
-                members++;
-            }
-        }
-        else if (b->kind == TY_INTEGER && b->has_range && b->range_known && b->hi >= 0)
-        {
-            members = (uint32_t)b->hi + 1u;
-        }
-        else
-        {
-            return 0;
-        }
-        if (members > 256u)
-        {
-            members = 256u; /* at most 256 members, RM 5551; the real compiler
-                                           gives a longer set 32 bytes (probe SC03; lower.c,
-                                           set_shape) */
-        }
-        if (L->machine == 100)
-        {
-            /* THE ND-100: the bits of the members are rounded up to a power of two, at
-             * least one word (probes LY1 and LY5 of tests/oracle100, PLANC-100 F): 1 to 16
-             * members are 1 word, 17 to 32 two words, 33 to 64 four, 65 to 128 eight, 129
-             * to 256 sixteen. (The ND-500 rounds up to whole words of 32 members: 65 to 96
-             * members are 12 bytes there.) Only the size is built: a set is still refused
-             * by every operation, set_word stays 0 for this machine. */
-            uint32_t bits = 16u;
-            while (bits < members)
-            {
-                bits *= 2u;
-            }
-            *size = bits / 8u;
-            *align = 2;
-            return 1;
-        }
-        *size = (members + (L->set_word * 8u) - 1u) / (L->set_word * 8u) * L->set_word;
-        *align = L->set_word;
-        return *size != 0;
-    }
+        return set_size_of(L, t, size, align);
     default:
         return 0;
     }
@@ -349,6 +353,82 @@ static int bits_to_hold(uint32_t v)
     return n;
 }
 
+/* The bits a component of an INTEGER type takes in a packed record (see pack_width). */
+static int pack_width_integer(const target_layout *L, const fe_type *t)
+{
+    int word = 8 * (int)pack_word_bytes(L);
+    int w;
+
+    if (!t->has_range)
+    {
+        return t->bits ? t->bits : word;
+    }
+    if (!t->range_known)
+    {
+        return -1;
+    }
+    if (t->lo >= 0 && t->hi < 0)
+    {
+        return 32; /* highest value above 2**31 - 1: see
+                                              fe_layout_kind */
+    }
+    if (t->hi < t->lo)
+    {
+        return -1;
+    }
+    {
+        uint32_t a = t->lo < 0 ? 0u - (uint32_t)t->lo : (uint32_t)t->lo;
+        uint32_t b = t->hi < 0 ? 0u - (uint32_t)t->hi : (uint32_t)t->hi;
+        w = bits_to_hold(a > b ? a : b);
+    }
+    if (w == 0)
+    {
+        return -1;
+    }
+    /*
+     * A RANGE WITH A NEGATIVE LOWEST VALUE WHOSE HIGHEST VALUE HAS MORE BINARY
+     * DIGITS THAN THE SIZE OF THE LOWEST ONE GETS A SIGN BIT (ND-500)
+     *
+     * Rule: with L = -lowest and H = highest, when H has more binary digits than
+     *   L the width is (digits of H) + 1. (Otherwise it is the digits of L and no
+     *   bit is added - the lines below, which refuse the range when those bits
+     *   cannot hold it.)
+     * Why: that is the rule PLANC-500 G lays such a range out by, and with the
+     *   added bit the component holds every value of the range: what is read back
+     *   is what was stored, as the manual wants (RM 11998, "the number of bits
+     *   necessary to hold the required values").
+     * Evidence: tests/oracle/dcl PKW02 and PKW03, one record BOOLEAN, range,
+     *   BOOLEAN per range, the width read from the bit number of the second BOOLEAN:
+     *   (-1:2), (-1:3) 3 bits; (-1:4), (-1:7), (-2:4), (-2:5), (-3:4), (-3:7) 4;
+     *   (-1:8), (-3:8), (-5:8) 5; (-1:127) 8; (-1:128), (-100:128), (-1:255) 9;
+     *   (-1:256) 10; (-1:32767) 16; (-1:32768) 17 - and the lowest and the highest
+     *   value read back as stored (PKW03.out).
+     * Limit: the ND-500. On the ND-100 such a range was not measured: it falls to
+     *   the test below and is refused as before. The ranges the real compiler
+     *   gives too FEW bits stay refused (BUGS.md A19, the owner's decision).
+     */
+    if (L->machine != 100 && t->lo < 0 && t->hi > 0 &&
+        bits_to_hold((uint32_t)t->hi) > bits_to_hold(0u - (uint32_t)t->lo))
+    {
+        w = bits_to_hold((uint32_t)t->hi) + 1;
+    }
+    if (t->lo < 0)
+    {
+        /* the bits must hold the range as a number with sign */
+        int64_t low = -((int64_t)1 << (w - 1));
+        int64_t high = ((int64_t)1 << (w - 1)) - 1;
+        if (t->lo < low || t->hi > high)
+        {
+            return -1;
+        }
+    }
+    if (w > (L->machine == 100 ? 16 : 20) && w < 32)
+    {
+        return -1;
+    }
+    return w;
+}
+
 /*
  * HOW MANY BITS A COMPONENT OF A PACKED RECORD TAKES
  *
@@ -379,7 +459,6 @@ static int bits_to_hold(uint32_t v)
  */
 static int pack_width(const target_layout *L, const fe_type *t)
 {
-    int word = 8 * (int)pack_word_bytes(L);
     int w;
 
     switch (t->kind)
@@ -404,74 +483,7 @@ static int pack_width(const target_layout *L, const fe_type *t)
         return w < 8 ? w : -1;
     }
     case TY_INTEGER:
-        if (!t->has_range)
-        {
-            return t->bits ? t->bits : word;
-        }
-        if (!t->range_known)
-        {
-            return -1;
-        }
-        if (t->lo >= 0 && t->hi < 0)
-        {
-            return 32; /* highest value above 2**31 - 1: see
-                                                  fe_layout_kind */
-        }
-        if (t->hi < t->lo)
-        {
-            return -1;
-        }
-        {
-            uint32_t a = t->lo < 0 ? 0u - (uint32_t)t->lo : (uint32_t)t->lo;
-            uint32_t b = t->hi < 0 ? 0u - (uint32_t)t->hi : (uint32_t)t->hi;
-            w = bits_to_hold(a > b ? a : b);
-        }
-        if (w == 0)
-        {
-            return -1;
-        }
-        /*
-         * A RANGE WITH A NEGATIVE LOWEST VALUE WHOSE HIGHEST VALUE HAS MORE BINARY
-         * DIGITS THAN THE SIZE OF THE LOWEST ONE GETS A SIGN BIT (ND-500)
-         *
-         * Rule: with L = -lowest and H = highest, when H has more binary digits than
-         *   L the width is (digits of H) + 1. (Otherwise it is the digits of L and no
-         *   bit is added - the lines below, which refuse the range when those bits
-         *   cannot hold it.)
-         * Why: that is the rule PLANC-500 G lays such a range out by, and with the
-         *   added bit the component holds every value of the range: what is read back
-         *   is what was stored, as the manual wants (RM 11998, "the number of bits
-         *   necessary to hold the required values").
-         * Evidence: tests/oracle/dcl PKW02 and PKW03, one record BOOLEAN, range,
-         *   BOOLEAN per range, the width read from the bit number of the second BOOLEAN:
-         *   (-1:2), (-1:3) 3 bits; (-1:4), (-1:7), (-2:4), (-2:5), (-3:4), (-3:7) 4;
-         *   (-1:8), (-3:8), (-5:8) 5; (-1:127) 8; (-1:128), (-100:128), (-1:255) 9;
-         *   (-1:256) 10; (-1:32767) 16; (-1:32768) 17 - and the lowest and the highest
-         *   value read back as stored (PKW03.out).
-         * Limit: the ND-500. On the ND-100 such a range was not measured: it falls to
-         *   the test below and is refused as before. The ranges the real compiler
-         *   gives too FEW bits stay refused (BUGS.md A19, the owner's decision).
-         */
-        if (L->machine != 100 && t->lo < 0 && t->hi > 0 &&
-            bits_to_hold((uint32_t)t->hi) > bits_to_hold(0u - (uint32_t)t->lo))
-        {
-            w = bits_to_hold((uint32_t)t->hi) + 1;
-        }
-        if (t->lo < 0)
-        {
-            /* the bits must hold the range as a number with sign */
-            int64_t low = -((int64_t)1 << (w - 1));
-            int64_t high = ((int64_t)1 << (w - 1)) - 1;
-            if (t->lo < low || t->hi > high)
-            {
-                return -1;
-            }
-        }
-        if (w > (L->machine == 100 ? 16 : 20) && w < 32)
-        {
-            return -1;
-        }
-        return w;
+        return pack_width_integer(L, t);
     case TY_POINTER:
         if (L->machine == 100 || (t->base && t->base->kind == TY_ARRAY))
         {

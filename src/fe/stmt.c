@@ -5,6 +5,8 @@
 #include "stmt.h"
 #include "order.h"
 
+/* size exemption: opcode table - one switch over the statement kind, each case two or three
+ * lines, one case per row of the table in the measurement file */
 fe_route fe_statement_route(int kind)
 {
     fe_route r = {FE_ROUTE_ILLEGAL_SYNTAX, 0};
