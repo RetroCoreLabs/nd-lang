@@ -4396,3 +4396,13 @@ error (house rule 7.4). It has 16 call sites, all in `support.c`: the source buf
 appenders are called from the lexer and the parser, so a clean fix needs an arena that returns NULL,
 a sticky out-of-memory flag in `planc_result` and checks in the lexer and parser loops. Not done; no
 partial version was made. The back ends no longer call `exit` or `abort`.
+
+## S2 - ndlink: nine public functions have more than 6 parameters (house rule 7.1, opened 2026-10-21)
+
+Each is declared in a header and called from the unit tests, `tests/bytes` and `src/be-nd500`,
+so fewer parameters means a new public signature (a struct of arguments) and a change in every
+caller. That is a design choice, so none was changed:
+`aout_true_length` (9, aorder.h), `ndl_emit_nrf` (8, emitnrf.h), `lit_reference_op` (8),
+`lit_reference` (7), `lit_define` (7) (all linkinfo.h), `ndl_symbol_at`, `ndl_undefined_at`,
+`ndl_listed_at` (7 each, link.h). Every function in `src/ndlink/*.c` is now 100 lines or shorter,
+except `exec_group` (one switch over the NRF control code, marked as a size exemption).

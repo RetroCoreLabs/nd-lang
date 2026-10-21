@@ -400,6 +400,279 @@ static int aout_late_compare(const void *pa, const void *pb)
     return a < b ? -1 : (a > b ? 1 : 0);
 }
 
+/* What aout_read_extras works on: the object list, the size of the per-number tables and the
+ * two storage tables (start and end of each planc_stoN_d / planc_enoN_d pair). */
+struct extras_marks
+{
+    struct aout_order_list *ld;
+    size_t n;
+    uint32_t *start;
+    uint32_t *end;
+};
+
+/* Allocate the tables of aout_read_extras and fill the number tables with "no mark".
+ * Returns 0, or -1 (reason in ld->err) when memory is short; the caller frees start and end. */
+static int extras_alloc(struct extras_marks *m)
+{
+    struct aout_order_list *ld = m->ld;
+    size_t n = m->n;
+    size_t i;
+
+    ld->spans = (struct aout_span *)calloc(n, sizeof *ld->spans);
+    ld->lates = (uint32_t *)calloc(n, sizeof *ld->lates);
+    ld->jumps = (uint32_t *)calloc(n, sizeof *ld->jumps);
+    ld->ends = (uint32_t *)calloc(n, sizeof *ld->ends);
+    ld->rds = (uint32_t *)malloc(n * sizeof *ld->rds);
+    ld->mod_t = (uint32_t *)malloc(n * sizeof *ld->mod_t);
+    ld->mod_d = (uint32_t *)malloc(n * sizeof *ld->mod_d);
+    ld->nmods = 1;
+    m->start = (uint32_t *)malloc(n * sizeof *m->start);
+    m->end = (uint32_t *)malloc(n * sizeof *m->end);
+    ld->nspans = 0;
+    ld->nlates = 0;
+    ld->njumps = 0;
+    ld->nends = 0;
+    ld->nrds = 0;
+    if (ld->spans == NULL || ld->lates == NULL || ld->jumps == NULL || ld->ends == NULL ||
+        ld->rds == NULL || ld->mod_t == NULL || ld->mod_d == NULL || m->start == NULL ||
+        m->end == NULL)
+    {
+        aorder_fail(ld, "out of memory");
+        return -1;
+    }
+    for (i = 0; i < n; i++)
+    {
+        m->start[i] = AOUT_NO_MARK;
+        m->end[i] = AOUT_NO_MARK;
+        if (ld->rds != NULL && ld->mod_t != NULL && ld->mod_d != NULL)
+        {
+            ld->rds[i] = AOUT_NO_MARK;
+            ld->mod_t[i] = AOUT_NO_MARK;
+            ld->mod_d[i] = AOUT_NO_MARK;
+        }
+    }
+    return 0;
+}
+
+/* planc_stoN_d / planc_enoN_d: remember the place. Returns 0, or -1 with the reason in ld->err. */
+static int extras_store_mark(struct extras_marks *m, const aout_symbol *s)
+{
+    const aout_file *f = m->ld->f;
+    size_t ls = strlen(AOUT_STORE_START_PREFIX);
+    int is_start = strncmp(s->name, AOUT_STORE_START_PREFIX, ls) == 0;
+    const char *p = s->name + ls;
+    uint32_t number = 0;
+
+    if (!aout_mark_number(&p, &number) || strcmp(p, "_d") != 0 || number >= m->n ||
+        s->type != AOUT_N_DATA || s->value > f->header.data ||
+        (is_start ? m->start : m->end)[number] != AOUT_NO_MARK)
+    {
+        aorder_fail(m->ld, "%s: the storage mark '%s' is wrong or given twice", m->ld->name,
+                    s->name);
+        return -1;
+    }
+    (is_start ? m->start : m->end)[number] = s->value;
+    return 0;
+}
+
+/* planc_jumpN_t. A name that is not one of ours is skipped. Returns 0, or -1 (reason in ld->err). */
+static int extras_jump_mark(struct extras_marks *m, const aout_symbol *s)
+{
+    struct aout_order_list *ld = m->ld;
+    const aout_file *f = ld->f;
+    const char *p = s->name + strlen(AOUT_JUMP_PREFIX);
+    uint32_t number = 0;
+
+    if (!aout_mark_number(&p, &number) || strcmp(p, "_t") != 0)
+    {
+        return 0; /* not one of ours */
+    }
+    if (s->type != AOUT_N_TEXT || s->value < 2u || s->value > f->header.text)
+    {
+        aorder_fail(ld, "%s: the jump mark '%s' is wrong", ld->name, s->name);
+        return -1;
+    }
+    ld->jumps[ld->njumps++] = s->value - 2u;
+    return 0;
+}
+
+/* planc_modN_t / planc_modN_d. A name that is not one of ours is skipped. Returns 0, or -1. */
+static int extras_module_mark(struct extras_marks *m, const aout_symbol *s)
+{
+    struct aout_order_list *ld = m->ld;
+    const aout_file *f = ld->f;
+    int is_text;
+    const char *p = s->name + strlen(AOUT_MODULE_PREFIX);
+    uint32_t number = 0;
+
+    if (!aout_mark_number(&p, &number) || (strcmp(p, "_t") != 0 && strcmp(p, "_d") != 0))
+    {
+        return 0; /* not one of ours */
+    }
+    is_text = strcmp(p, "_t") == 0;
+    if (number == 0 || number >= m->n || s->type != (is_text ? AOUT_N_TEXT : AOUT_N_DATA) ||
+        s->value > (is_text ? f->header.text : f->header.data) ||
+        (is_text ? ld->mod_t : ld->mod_d)[number] != AOUT_NO_MARK)
+    {
+        aorder_fail(ld, "%s: the module mark '%s' is wrong or given twice", ld->name, s->name);
+        return -1;
+    }
+    (is_text ? ld->mod_t : ld->mod_d)[number] = s->value;
+    if (number + 1 > ld->nmods)
+    {
+        ld->nmods = number + 1;
+    }
+    return 0;
+}
+
+/* The routine-data mark. A name that is not one of ours is skipped. Returns 0, or -1. */
+static int extras_routine_mark(struct extras_marks *m, const aout_symbol *s)
+{
+    struct aout_order_list *ld = m->ld;
+    const aout_file *f = ld->f;
+    const char *p = s->name + strlen(AOUT_ROUTINE_DATA_PREFIX);
+    uint32_t number = 0;
+
+    if (!aout_mark_number(&p, &number) || strcmp(p, "_d") != 0)
+    {
+        return 0; /* not one of ours */
+    }
+    if (s->type != AOUT_N_DATA || s->value > f->header.data)
+    {
+        aorder_fail(ld, "%s: the routine mark '%s' is wrong", ld->name, s->name);
+        return -1;
+    }
+    if (number >= m->n || ld->rds[number] != AOUT_NO_MARK)
+    {
+        aorder_fail(ld, "%s: the routine mark '%s' is given twice", ld->name, s->name);
+        return -1;
+    }
+    ld->rds[number] = s->value;
+    if (number + 1 > ld->nrds)
+    {
+        ld->nrds = number + 1;
+    }
+    return 0;
+}
+
+/* The nested-end mark. A name that is not one of ours is skipped. Returns 0, or -1. */
+static int extras_nested_end_mark(struct extras_marks *m, const aout_symbol *s)
+{
+    struct aout_order_list *ld = m->ld;
+    const aout_file *f = ld->f;
+    const char *p = s->name + strlen(AOUT_NESTED_END_PREFIX);
+    uint32_t number = 0;
+
+    if (!aout_mark_number(&p, &number) || strcmp(p, "_t") != 0)
+    {
+        return 0; /* not one of ours */
+    }
+    if (s->type != AOUT_N_TEXT || s->value > f->header.text)
+    {
+        aorder_fail(ld, "%s: the end mark '%s' is wrong", ld->name, s->name);
+        return -1;
+    }
+    ld->ends[ld->nends++] = s->value;
+    return 0;
+}
+
+/* planc_lateN_bB_t. A name that is not one of ours is skipped. Returns 0, or -1. */
+static int extras_late_mark(struct extras_marks *m, const aout_symbol *s)
+{
+    struct aout_order_list *ld = m->ld;
+    const aout_file *f = ld->f;
+    const char *p = s->name + strlen(AOUT_LATE_PREFIX);
+    uint32_t number = 0;
+    uint32_t back = 0;
+
+    if (!aout_mark_number(&p, &number) || p[0] != '_' || p[1] != 'b')
+    {
+        return 0; /* not one of ours */
+    }
+    p += 2;
+    if (!aout_mark_number(&p, &back) || strcmp(p, "_t") != 0 || s->type != AOUT_N_TEXT ||
+        s->value < back + 4u || s->value > f->header.text)
+    {
+        aorder_fail(ld, "%s: the late mark '%s' is wrong", ld->name, s->name);
+        return -1;
+    }
+    ld->lates[ld->nlates++] = s->value - back - 4u;
+    return 0;
+}
+
+/* Take one local symbol in: pick the mark kind by the name prefix. Returns 0, or -1. */
+static int extras_symbol(struct extras_marks *m, const aout_symbol *s)
+{
+    size_t ls = strlen(AOUT_STORE_START_PREFIX);
+
+    if (strncmp(s->name, AOUT_STORE_START_PREFIX, ls) == 0 ||
+        strncmp(s->name, AOUT_STORE_END_PREFIX, ls) == 0)
+    {
+        return extras_store_mark(m, s);
+    }
+    if (strncmp(s->name, AOUT_JUMP_PREFIX, strlen(AOUT_JUMP_PREFIX)) == 0)
+    {
+        return extras_jump_mark(m, s);
+    }
+    if (strncmp(s->name, AOUT_MODULE_PREFIX, strlen(AOUT_MODULE_PREFIX)) == 0)
+    {
+        return extras_module_mark(m, s);
+    }
+    if (strncmp(s->name, AOUT_ROUTINE_DATA_PREFIX, strlen(AOUT_ROUTINE_DATA_PREFIX)) == 0)
+    {
+        return extras_routine_mark(m, s);
+    }
+    if (strncmp(s->name, AOUT_NESTED_END_PREFIX, strlen(AOUT_NESTED_END_PREFIX)) == 0)
+    {
+        return extras_nested_end_mark(m, s);
+    }
+    if (strncmp(s->name, AOUT_LATE_PREFIX, strlen(AOUT_LATE_PREFIX)) == 0)
+    {
+        return extras_late_mark(m, s);
+    }
+    return 0;
+}
+
+/* Pair the storage starts with the ends into ld->spans, and check the module marks lie in
+ * order. Returns 0, or -1 with the reason in ld->err. */
+static int extras_pair_marks(struct extras_marks *m)
+{
+    struct aout_order_list *ld = m->ld;
+    const char *name = ld->name;
+    size_t i;
+
+    for (i = 0; i < m->n; i++)
+    {
+        if (m->start[i] == AOUT_NO_MARK && m->end[i] == AOUT_NO_MARK)
+        {
+            continue;
+        }
+        if (m->start[i] == AOUT_NO_MARK || m->end[i] == AOUT_NO_MARK || m->end[i] <= m->start[i])
+        {
+            aorder_fail(ld, "%s: the storage marks planc_sto%" PRIu64 "_d and planc_eno%" PRIu64
+                            "_d are not a pair with a byte between them",
+                        name, (uint64_t)i, (uint64_t)i);
+            return -1;
+        }
+        ld->spans[ld->nspans].from = m->start[i];
+        ld->spans[ld->nspans].to = m->end[i];
+        ld->nspans++;
+    }
+    for (i = 1; i < ld->nmods; i++)
+    {
+        if (ld->mod_t[i] == AOUT_NO_MARK || ld->mod_d[i] == AOUT_NO_MARK ||
+            (i > 1 && (ld->mod_t[i] < ld->mod_t[i - 1] || ld->mod_d[i] < ld->mod_d[i - 1])))
+        {
+            aorder_fail(ld,
+                        "%s: the module marks planc_mod%" PRIu64 "_t and planc_mod%" PRIu64
+                        "_d are not a pair, or lie in front of the module before them",
+                        name, (uint64_t)i, (uint64_t)i);
+            return -1;
+        }
+    }
+    return 0;
+}
+
 /*
  * THE STORAGE AND LATE MARKS: "planc_stoN_d", "planc_enoN_d", "planc_lateN_bB_t"
  *
@@ -417,190 +690,35 @@ static int aout_late_compare(const void *pa, const void *pb)
 static int aout_read_extras(struct aout_order_list *ld)
 {
     const aout_file *f = ld->f;
-    const char *name = ld->name;
-    uint32_t *start = NULL;
-    uint32_t *end = NULL;
+    struct extras_marks m;
     size_t i;
-    size_t n = f->nsymbols + 1;
     int rc = -1;
 
-    ld->spans = (struct aout_span *)calloc(n, sizeof *ld->spans);
-    ld->lates = (uint32_t *)calloc(n, sizeof *ld->lates);
-    ld->jumps = (uint32_t *)calloc(n, sizeof *ld->jumps);
-    ld->ends = (uint32_t *)calloc(n, sizeof *ld->ends);
-    ld->rds = (uint32_t *)malloc(n * sizeof *ld->rds);
-    ld->mod_t = (uint32_t *)malloc(n * sizeof *ld->mod_t);
-    ld->mod_d = (uint32_t *)malloc(n * sizeof *ld->mod_d);
-    ld->nmods = 1;
-    start = (uint32_t *)malloc(n * sizeof *start);
-    end = (uint32_t *)malloc(n * sizeof *end);
-    ld->nspans = 0;
-    ld->nlates = 0;
-    ld->njumps = 0;
-    ld->nends = 0;
-    ld->nrds = 0;
-    if (ld->spans == NULL || ld->lates == NULL || ld->jumps == NULL || ld->ends == NULL ||
-        ld->rds == NULL || ld->mod_t == NULL || ld->mod_d == NULL || start == NULL || end == NULL)
+    m.ld = ld;
+    m.n = f->nsymbols + 1;
+    m.start = NULL;
+    m.end = NULL;
+    if (extras_alloc(&m) != 0)
     {
-        aorder_fail(ld, "out of memory");
         goto done;
-    }
-    for (i = 0; i < n; i++)
-    {
-        start[i] = AOUT_NO_MARK;
-        end[i] = AOUT_NO_MARK;
-        if (ld->rds != NULL && ld->mod_t != NULL && ld->mod_d != NULL)
-        {
-            ld->rds[i] = AOUT_NO_MARK;
-            ld->mod_t[i] = AOUT_NO_MARK;
-            ld->mod_d[i] = AOUT_NO_MARK;
-        }
     }
     for (i = 0; i < f->nsymbols; i++)
     {
         aout_symbol s;
-        const char *p;
-        uint32_t number = 0;
-        uint32_t back = 0;
-        size_t ls = strlen(AOUT_STORE_START_PREFIX);
 
         aout_symbol_at(f, i, &s);
         if ((s.type & AOUT_N_STAB) != 0 || (s.type & AOUT_N_EXT) != 0)
         {
             continue;
         }
-        if (strncmp(s.name, AOUT_STORE_START_PREFIX, ls) == 0 ||
-            strncmp(s.name, AOUT_STORE_END_PREFIX, ls) == 0)
+        if (extras_symbol(&m, &s) != 0)
         {
-            int is_start = strncmp(s.name, AOUT_STORE_START_PREFIX, ls) == 0;
-            p = s.name + ls;
-            if (!aout_mark_number(&p, &number) || strcmp(p, "_d") != 0 || number >= n ||
-                s.type != AOUT_N_DATA || s.value > f->header.data ||
-                (is_start ? start : end)[number] != AOUT_NO_MARK)
-            {
-                aorder_fail(ld, "%s: the storage mark '%s' is wrong or given twice", name, s.name);
-                goto done;
-            }
-            (is_start ? start : end)[number] = s.value;
-        }
-        else if (strncmp(s.name, AOUT_JUMP_PREFIX, strlen(AOUT_JUMP_PREFIX)) == 0)
-        {
-            p = s.name + strlen(AOUT_JUMP_PREFIX);
-            if (!aout_mark_number(&p, &number) || strcmp(p, "_t") != 0)
-            {
-                continue; /* not one of ours */
-            }
-            if (s.type != AOUT_N_TEXT || s.value < 2u || s.value > f->header.text)
-            {
-                aorder_fail(ld, "%s: the jump mark '%s' is wrong", name, s.name);
-                goto done;
-            }
-            ld->jumps[ld->njumps++] = s.value - 2u;
-        }
-        else if (strncmp(s.name, AOUT_MODULE_PREFIX, strlen(AOUT_MODULE_PREFIX)) == 0)
-        {
-            int is_text;
-            p = s.name + strlen(AOUT_MODULE_PREFIX);
-            if (!aout_mark_number(&p, &number) || (strcmp(p, "_t") != 0 && strcmp(p, "_d") != 0))
-            {
-                continue; /* not one of ours */
-            }
-            is_text = strcmp(p, "_t") == 0;
-            if (number == 0 || number >= n || s.type != (is_text ? AOUT_N_TEXT : AOUT_N_DATA) ||
-                s.value > (is_text ? f->header.text : f->header.data) ||
-                (is_text ? ld->mod_t : ld->mod_d)[number] != AOUT_NO_MARK)
-            {
-                aorder_fail(ld, "%s: the module mark '%s' is wrong or given twice", name, s.name);
-                goto done;
-            }
-            (is_text ? ld->mod_t : ld->mod_d)[number] = s.value;
-            if (number + 1 > ld->nmods)
-            {
-                ld->nmods = number + 1;
-            }
-        }
-        else if (strncmp(s.name, AOUT_ROUTINE_DATA_PREFIX, strlen(AOUT_ROUTINE_DATA_PREFIX)) == 0)
-        {
-            p = s.name + strlen(AOUT_ROUTINE_DATA_PREFIX);
-            if (!aout_mark_number(&p, &number) || strcmp(p, "_d") != 0)
-            {
-                continue; /* not one of ours */
-            }
-            if (s.type != AOUT_N_DATA || s.value > f->header.data)
-            {
-                aorder_fail(ld, "%s: the routine mark '%s' is wrong", name, s.name);
-                goto done;
-            }
-            if (number >= n || ld->rds[number] != AOUT_NO_MARK)
-            {
-                aorder_fail(ld, "%s: the routine mark '%s' is given twice", name, s.name);
-                goto done;
-            }
-            ld->rds[number] = s.value;
-            if (number + 1 > ld->nrds)
-            {
-                ld->nrds = number + 1;
-            }
-        }
-        else if (strncmp(s.name, AOUT_NESTED_END_PREFIX, strlen(AOUT_NESTED_END_PREFIX)) == 0)
-        {
-            p = s.name + strlen(AOUT_NESTED_END_PREFIX);
-            if (!aout_mark_number(&p, &number) || strcmp(p, "_t") != 0)
-            {
-                continue; /* not one of ours */
-            }
-            if (s.type != AOUT_N_TEXT || s.value > f->header.text)
-            {
-                aorder_fail(ld, "%s: the end mark '%s' is wrong", name, s.name);
-                goto done;
-            }
-            ld->ends[ld->nends++] = s.value;
-        }
-        else if (strncmp(s.name, AOUT_LATE_PREFIX, strlen(AOUT_LATE_PREFIX)) == 0)
-        {
-            p = s.name + strlen(AOUT_LATE_PREFIX);
-            if (!aout_mark_number(&p, &number) || p[0] != '_' || p[1] != 'b')
-            {
-                continue; /* not one of ours */
-            }
-            p += 2;
-            if (!aout_mark_number(&p, &back) || strcmp(p, "_t") != 0 || s.type != AOUT_N_TEXT ||
-                s.value < back + 4u || s.value > f->header.text)
-            {
-                aorder_fail(ld, "%s: the late mark '%s' is wrong", name, s.name);
-                goto done;
-            }
-            ld->lates[ld->nlates++] = s.value - back - 4u;
-        }
-    }
-    for (i = 0; i < n; i++)
-    {
-        if (start[i] == AOUT_NO_MARK && end[i] == AOUT_NO_MARK)
-        {
-            continue;
-        }
-        if (start[i] == AOUT_NO_MARK || end[i] == AOUT_NO_MARK || end[i] <= start[i])
-        {
-            aorder_fail(ld, "%s: the storage marks planc_sto%" PRIu64 "_d and planc_eno%" PRIu64
-                            "_d are not a pair with a byte between them",
-                        name, (uint64_t)i, (uint64_t)i);
             goto done;
         }
-        ld->spans[ld->nspans].from = start[i];
-        ld->spans[ld->nspans].to = end[i];
-        ld->nspans++;
     }
-    for (i = 1; i < ld->nmods; i++)
+    if (extras_pair_marks(&m) != 0)
     {
-        if (ld->mod_t[i] == AOUT_NO_MARK || ld->mod_d[i] == AOUT_NO_MARK ||
-            (i > 1 && (ld->mod_t[i] < ld->mod_t[i - 1] || ld->mod_d[i] < ld->mod_d[i - 1])))
-        {
-            aorder_fail(ld,
-                        "%s: the module marks planc_mod%" PRIu64 "_t and planc_mod%" PRIu64
-                        "_d are not a pair, or lie in front of the module before them",
-                        name, (uint64_t)i, (uint64_t)i);
-            goto done;
-        }
+        goto done;
     }
     qsort(ld->spans, ld->nspans, sizeof *ld->spans, aout_span_compare);
     qsort(ld->lates, ld->nlates, sizeof *ld->lates, aout_late_compare);
@@ -608,8 +726,8 @@ static int aout_read_extras(struct aout_order_list *ld)
     qsort(ld->ends, ld->nends, sizeof *ld->ends, aout_late_compare);
     rc = 0;
 done:
-    free(start);
-    free(end);
+    free(m.start);
+    free(m.end);
     return rc;
 }
 
