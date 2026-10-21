@@ -162,6 +162,91 @@ static int a5_number_at(const char *s, const char *e, uint32_t *v)
     return (int)(n + (octal ? 1 : 0));
 }
 
+/* An operand that starts with a number: a number, or two numbers with + or * between. */
+static int a5_operand_number(parser *p, const planc_token *t, const char *s, const char *e,
+                             a5_operand *op)
+{
+    int neg = *s == '-';
+    uint32_t v1 = 0;
+    uint32_t v2 = 0;
+    int len = a5_number_at(s + neg, e, &v1);
+    const char *r;
+    if (len <= 0)
+    {
+        return a5_refused(p, t, A1_NOT_MEASURED);
+    }
+    r = a5_skip(s + neg + len, e);
+    if (r < e)
+    {
+        /* two numbers with + or * between (ASM43, ASM44); nothing else was measured */
+        int len2;
+        char o = *r;
+        if (neg || (o != '+' && o != '*'))
+        {
+            return a5_refused(p, t, A1_NOT_MEASURED);
+        }
+        r = a5_skip(r + 1, e);
+        len2 = a5_number_at(r, e, &v2);
+        if (len2 <= 0 || a5_skip(r + len2, e) != e)
+        {
+            return a5_refused(p, t, A1_NOT_MEASURED);
+        }
+        v1 = o == '+' ? v1 + v2 : v1 * v2;
+    }
+    else if (neg)
+    {
+        v1 = 0u - v1;
+    }
+    op->kind = A5_NUM;
+    snprintf(op->text, sizeof op->text, "$%d", (int)(int32_t)v1);
+    return 0;
+}
+
+
+/* An operand that is a name (word; `rest` is the text behind it): a label or a data-element. */
+static int a5_operand_name(parser *p, const planc_token *t, const char *rest, const char *e,
+                           const char *word, a5_operand *op)
+{
+    fe_sym *y = lookup(p, word);
+    const char *r = a5_skip(rest, e);
+    if (!y)
+    {
+        return a5_message(p, t, PLANC_D_ILLEGAL_REFERENCE);
+    }
+    if (r < e)
+    {
+        /* a data-element with a number added or taken away (ASM8, ASM42); an operator
+         * with anything else was not measured */
+        uint32_t v;
+        const char *q;
+        if ((*r != '+' && *r != '-') || y->kind != SY_VAR)
+        {
+            return a5_refused(p, t, A1_NOT_MEASURED);
+        }
+        q = a5_skip(r + 1, e);
+        if (a5_number_at(q, e, &v) <= 0)
+        {
+            return a5_refused(p, t, A1_NOT_MEASURED);
+        }
+        return a5_message(p, t, PLANC_D_OPERATION_WRONG_TYPE);
+    }
+    if (y->kind == SY_LABEL)
+    {
+        op->kind = A5_LABEL;
+        op->sym = y;
+        return 0;
+    }
+    if (y->kind != SY_VAR)
+    {
+        return a5_refused(p, t,
+                          "a routine, a constant or a type as an operand of an inline "
+                          "assembly line (BUGS.md A1)");
+    }
+    op->kind = A5_NAME;
+    op->sym = y;
+    return 0;
+}
+
 /* One operand [s, e), trimmed. Returns 0 (done), 1 (a message was given: the line is over)
  * or 2 (refused by name: the line is over). */
 static int a5_operand_parse(parser *p, const planc_token *t, const char *s, const char *e,
@@ -179,40 +264,7 @@ static int a5_operand_parse(parser *p, const planc_token *t, const char *s, cons
     }
     if (a1_is_digit(*s) || (*s == '-' && s + 1 < e && a1_is_digit(s[1])))
     {
-        int neg = *s == '-';
-        uint32_t v1 = 0;
-        uint32_t v2 = 0;
-        int len = a5_number_at(s + neg, e, &v1);
-        const char *r;
-        if (len <= 0)
-        {
-            return a5_refused(p, t, A1_NOT_MEASURED);
-        }
-        r = a5_skip(s + neg + len, e);
-        if (r < e)
-        {
-            /* two numbers with + or * between (ASM43, ASM44); nothing else was measured */
-            int len2;
-            char o = *r;
-            if (neg || (o != '+' && o != '*'))
-            {
-                return a5_refused(p, t, A1_NOT_MEASURED);
-            }
-            r = a5_skip(r + 1, e);
-            len2 = a5_number_at(r, e, &v2);
-            if (len2 <= 0 || a5_skip(r + len2, e) != e)
-            {
-                return a5_refused(p, t, A1_NOT_MEASURED);
-            }
-            v1 = o == '+' ? v1 + v2 : v1 * v2;
-        }
-        else if (neg)
-        {
-            v1 = 0u - v1;
-        }
-        op->kind = A5_NUM;
-        snprintf(op->text, sizeof op->text, "$%d", (int)(int32_t)v1);
-        return 0;
+        return a5_operand_number(p, t, s, e, op);
     }
     wn = a1_word(s, e, word, sizeof word);
     if (!wn || wn >= sizeof word || !(a1_is_alpha(*s) || *s == '_'))
@@ -231,46 +283,7 @@ static int a5_operand_parse(parser *p, const planc_token *t, const char *s, cons
         snprintf(op->text, sizeof op->text, "r%d", reg);
         return 0;
     }
-    {
-        fe_sym *y = lookup(p, word);
-        const char *r = a5_skip(s + wn, e);
-        if (!y)
-        {
-            return a5_message(p, t, PLANC_D_ILLEGAL_REFERENCE);
-        }
-        if (r < e)
-        {
-            /* a data-element with a number added or taken away (ASM8, ASM42); an operator
-             * with anything else was not measured */
-            uint32_t v;
-            const char *q;
-            if ((*r != '+' && *r != '-') || y->kind != SY_VAR)
-            {
-                return a5_refused(p, t, A1_NOT_MEASURED);
-            }
-            q = a5_skip(r + 1, e);
-            if (a5_number_at(q, e, &v) <= 0)
-            {
-                return a5_refused(p, t, A1_NOT_MEASURED);
-            }
-            return a5_message(p, t, PLANC_D_OPERATION_WRONG_TYPE);
-        }
-        if (y->kind == SY_LABEL)
-        {
-            op->kind = A5_LABEL;
-            op->sym = y;
-            return 0;
-        }
-        if (y->kind != SY_VAR)
-        {
-            return a5_refused(p, t,
-                              "a routine, a constant or a type as an operand of an inline "
-                              "assembly line (BUGS.md A1)");
-        }
-        op->kind = A5_NAME;
-        op->sym = y;
-        return 0;
-    }
+    return a5_operand_name(p, t, s + wn, e, word, op);
 }
 
 /* Builds the node of one instruction: text = the template the back end fills in (%1 and %2
