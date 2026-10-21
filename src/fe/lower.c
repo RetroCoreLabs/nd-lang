@@ -8181,7 +8181,136 @@ typedef struct case_ctx
     int end;            /* the label behind the CASE */
     int other;          /* the label of the ELSE group, or of the end */
     ir_stmt *case_stmt; /* the jump through a table, or NULL */
+    int int_kind;       /* ND-100: 0 = the selector is a range or an enumeration; 1 = an INTEGER
+                         * expression that is never negative; 2 = an INTEGER that can be
+                         * negative (case_int_kind) */
 } case_ctx;
+
+/* MOD, AND and OR are standard routines written between their two operands (N_CALL). */
+static int case_int_infix(const fe_node *s)
+{
+    return s->kind == N_CALL && s->sym && s->sym->std && s->nkids == 2 && s->sym->key &&
+           (strcmp(s->sym->key, "MOD") == 0 || strcmp(s->sym->key, "AND") == 0 ||
+            strcmp(s->sym->key, "OR") == 0);
+}
+
+/* The part of case_int_kind that looks at the tree. Returns 0 for something that was not
+ * measured; *sign is set to 1 when the value can be negative. */
+static int case_int_walk(const fe_node *s, int *sign)
+{
+    int32_t v;
+    const fe_type *t;
+    if (const_int(s, &v))
+    {
+        return 1; /* a constant leaf does not change the sign (probe CZ5) */
+    }
+    switch (s->kind)
+    {
+    case N_UNARY:
+        if (s->op != PLANC_OP_MINUS || s->nkids != 1 || !case_int_walk(s->kids[0], sign))
+        {
+            return 0;
+        }
+        *sign = 1; /* CY5 */
+        return 1;
+    case N_BINARY:
+        if (s->nkids != 2 || !case_int_walk(s->kids[0], sign) || !case_int_walk(s->kids[1], sign))
+        {
+            return 0;
+        }
+        switch (s->op)
+        {
+        case PLANC_OP_PLUS:
+        case PLANC_OP_STAR:
+        case PLANC_OP_SLASH:
+        case PLANC_OP_MOD:
+        case PLANC_OP_AND:
+        case PLANC_OP_OR:
+            return 1; /* CY2, CY3, CY4, CY8, CY9, CZ3, CZ4, CZ6, CZ7, CZF, CZG */
+        case PLANC_OP_MINUS:
+            if (const_int(s->kids[1], &v) && v == 0)
+            {
+                return 0; /* "k - 0": the real compiler writes no subtraction (CZ1) */
+            }
+            *sign = 1; /* CY1, CZ2, CZB */
+            return 1;
+        default:
+            return 0;
+        }
+    case N_CALL:
+        if (case_int_infix(s))
+        {
+            return case_int_walk(s->kids[0], sign) && case_int_walk(s->kids[1], sign);
+            /* CY4, CZ3, CZ4, CYD */
+        }
+        if (s->sym && s->sym->std)
+        {
+            /* IND, ABS, SHIFT and the others are not measured as a part of the selector */
+            return 0;
+        }
+        /* a call of a routine of the program: its value is a leaf */
+        /* fall through */
+    case N_NAME:
+    case N_INDEX:
+    case N_FIELD:
+        t = s->type;
+        if (!t || t->kind != TY_INTEGER)
+        {
+            return 0;
+        }
+        if (!t->has_range)
+        {
+            if (t->bits != 0 && t->bits != 16)
+            {
+                return 0; /* INTEGER1 and INTEGER4 are not measured */
+            }
+            *sign = 1; /* a plain INTEGER or INTEGER2: CX1, CX6, CYL, CYQ */
+            return 1;
+        }
+        if (!t->range_known || t->hi > 255)
+        {
+            return 0;
+        }
+        if (t->lo < 0)
+        {
+            *sign = 1; /* CZ8, CZ9 */
+            return 1;
+        }
+        return t->lo == 0 || t->lo == 1; /* CY6, CYN: a range from 0 or 1 */
+    default:
+        return 0;
+    }
+}
+
+/* ND-100: which of the INTEGER selectors of PLANC-100 F is this one? PLANC-100 F gives the
+ * warning OUT OF RANGE for each and writes a table of 256 words behind a compare of the
+ * selector with 255 (probes CW6, CW7, CX1 to CX9, CY1 to CYT, CZ1 to CZG; the object is
+ * written and runs, the oracle only does not link it after a warning). Returns 0 when the
+ * selector is a range from 0 or 1 up to 255 (the plain range kind) or no integer at all,
+ * 1 when the value is never negative (magnitude compare), 2 when it can be negative
+ * (signed compare and a test of the sign), -1 for an expression that was not measured. */
+static int case_int_kind(const fe_node *s)
+{
+    const fe_type *t = s ? s->type : NULL;
+    int sign = 0;
+    const int worked_out = s && (s->kind == N_BINARY || s->kind == N_UNARY || case_int_infix(s));
+    if (!t || t->kind != TY_INTEGER)
+    {
+        return 0;
+    }
+    /* the type the parser gives to an expression is that of its first operand, so only a
+     * data-element, a component, an element or a call is judged by its type */
+    if (!worked_out && t->has_range && t->range_known && (t->lo == 0 || t->lo == 1) &&
+        t->hi <= 255)
+    {
+        return 0;
+    }
+    if (!case_int_walk(s, &sign))
+    {
+        return -1;
+    }
+    return sign ? 2 : 1;
+}
 
 /* A selector that is worked out is stored into its word of the frame THROUGH A REGISTER. */
 static ir_expr *case_selector_once(lowerer *lw, const fe_node *n, ir_expr *sel)
@@ -8221,9 +8350,10 @@ static ir_expr *case_selector_once(lowerer *lw, const fe_node *n, ir_expr *sel)
 
 /* The size of the jump table of a CASE and its highest value in use. Returns 0 when a
  * value is not of the kinds the table takes. */
-static int case_table_extent(lowerer *lw, const fe_node *n, const ir_expr *sel, int is_enum,
-                             int32_t *pnvalues, int32_t *ptop)
+static int case_table_extent(lowerer *lw, const fe_node *n, const ir_expr *sel,
+                             const case_ctx *c, int32_t *pnvalues, int32_t *ptop)
 {
+    const int is_enum = c->is_enum;
     const int nd100 = lw->res->opt.data_layout == 100;
     uint32_t i;
     uint32_t k;
@@ -8233,7 +8363,12 @@ static int case_table_extent(lowerer *lw, const fe_node *n, const ir_expr *sel, 
     int32_t nvalues = 0;
     int32_t top = -1;
     int ok = 1;
-    if (is_enum && st && st->kind == TY_ENUM)
+    if (c->int_kind)
+    { /* an INTEGER: 256 entries; a single value outside 0 to 255 has a group that no entry
+       * names (probes CYF 300, CYG -1) */
+        nvalues = 256;
+    }
+    else if (is_enum && st && st->kind == TY_ENUM)
     {
         const fe_sym *f;
         for (f = st->fields; f; f = f->next)
@@ -8276,6 +8411,10 @@ static int case_table_extent(lowerer *lw, const fe_node *n, const ir_expr *sel, 
             else if (const_int(v, &lo))
             {
                 hi = lo;
+                if (c->int_kind && (lo < 0 || lo >= nvalues))
+                {
+                    continue;
+                }
                 if (lo < 0 || lo >= nvalues)
                 {
                     ok = 0;
@@ -8323,9 +8462,11 @@ static int case_table_extent(lowerer *lw, const fe_node *n, const ir_expr *sel, 
      *   is as long as the TYPE says, not cut to the highest value used: a range takes the
      *   bits its highest value needs (0:255 and 0:128 are 256 entries, 0:100 is 128, 0:8
      *   and 1:9 are 16, 0:0 and 0:1 are 2), an enumeration one entry per member. Measured
-     *   with a variable, a parameter or a data-element as the selector and an ELSE group;
-     *   a selector that has to be worked out, a CASE without ELSE and a constant selector
-     *   are not measured and are refused for the ND-100.
+     *   with a variable, a parameter or a data-element as the selector and an ELSE group.
+     *   A selector that is worked out is stored first (case-patterns.md section 4); a
+     *   selector of type INTEGER, an expression of integers and a constant have a table of 256
+     *   entries (sections 5 and 6, case_int_kind); a CASE without ELSE is refused for the
+     *   ND-100 as a range (an error of the real compiler) and as an INTEGER (254 errors).
      */
 /* The CASE as one jump through a table (ir.h, IRS_CASE). Returns 0 after a refusal. */
 static int case_jump_table(lowerer *lw, const fe_node *n, ir_expr *sel, case_ctx *c)
@@ -8343,12 +8484,12 @@ static int case_jump_table(lowerer *lw, const fe_node *n, ir_expr *sel, case_ctx
     uint32_t k;
     int ok;
 
-    if (sel->kind == IRX_CONST)
+    if (sel->kind == IRX_CONST && !(nd100 && c->int_kind))
     {
         return 1;
     }
-    ok = case_table_extent(lw, n, sel, is_enum, &nvalues, &top);
-    if (ok && nvalues > 0 && top >= 0)
+    ok = case_table_extent(lw, n, sel, c, &nvalues, &top);
+    if (ok && nvalues > 0 && (top >= 0 || c->int_kind))
     {
         int32_t ntable = is_enum || nd100 ? nvalues : top + 1;
         int32_t v;
@@ -8377,6 +8518,10 @@ static int case_jump_table(lowerer *lw, const fe_node *n, ir_expr *sel, case_ctx
                     const_int(vn, &lo);
                     hi = lo;
                 }
+                if (c->int_kind && (lo < 0 || lo >= nvalues) && vn->kind != N_RANGE)
+                {
+                    continue; /* a group that no entry names */
+                }
                 for (v = lo; v <= hi; v++)
                 {
                     if (table[v] == other) /* the first group that names it */
@@ -8390,6 +8535,7 @@ static int case_jump_table(lowerer *lw, const fe_node *n, ir_expr *sel, case_ctx
         case_stmt->e = copy_expr(lw, sel);
         case_stmt->e2 = is_enum ? NULL : new_const(lw, nd100 ? nvalues - 1 : top);
         case_stmt->label = other;
+        case_stmt->case_signed = c->int_kind == 2;
         case_stmt->slot = (uint32_t)c->end;
         case_stmt->table = table;
         case_stmt->ntable = (int)ntable;
@@ -8456,13 +8602,19 @@ static int case_compares(lowerer *lw, const fe_node *n, ir_expr *sel, const case
 /* A selector that is worked out is stored into a word of the frame the front end made
      * (made), which the back end places (IRH_CASE_SELECTOR; probes CW1 to CW9, CWA:
      * "STA ,B t" and the jump through the table, docs/be-nd100/case-patterns.md section
-     * 4). A constant selector is a warning of the real compiler and no object (ES3). */
-static int case_nd100_checks(lowerer *lw, const fe_node *n, const ir_expr *sel, int is_enum)
+     * 4). A constant selector of an INTEGER kind has an object of the real compiler
+     * (probes CU1 to CV8, ES3; section 6). */
+static int case_nd100_checks(lowerer *lw, const fe_node *n, const ir_expr *sel, int is_enum,
+                             int int_kind)
 {
     const int nd100 = lw->res->opt.data_layout == 100;
     uint32_t i;
-    if (nd100 && (sel->kind == IRX_CONST || sel->size != 2 || sel->is_bool ||
-                  (sel->kind != IRX_LOCAL && sel->kind != IRX_VAR)))
+    /* a constant selector of an INTEGER kind is measured (CU1 to CUF, CV1 to CV8, CX7, CYT) */
+    const int const_ok =
+        nd100 && sel->kind == IRX_CONST && !is_enum && int_kind > 0 && !sel->is_bool;
+    if (nd100 && !const_ok &&
+        (sel->kind == IRX_CONST || sel->size != 2 || sel->is_bool ||
+         (sel->kind != IRX_LOCAL && sel->kind != IRX_VAR)))
     {
         refuse(lw, n,
                "a CASE for the ND-100 whose selector is a constant or not one word (not "
@@ -8534,10 +8686,22 @@ static void lower_case(lowerer *lw, const fe_node *n)
         }
     }
     c.is_enum = is_enum;
+    c.int_kind = 0;
+    if (lw->res->opt.data_layout == 100 && !is_enum)
+    {
+        c.int_kind = case_int_kind(n->kids[0]);
+        if (c.int_kind < 0)
+        {
+            refuse(lw, n,
+                   "a CASE for the ND-100 whose selector is an INTEGER expression of a kind "
+                   "that was not measured (BUGS.md nd100 D41)");
+            return;
+        }
+    }
     c.end = end;
     c.other = other;
     c.case_stmt = NULL;
-    if (!case_nd100_checks(lw, n, sel, is_enum))
+    if (!case_nd100_checks(lw, n, sel, is_enum, c.int_kind))
     {
         return;
     }

@@ -1,0 +1,21 @@
+MODULE czl
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, m, r
+PROGRAM : main
+INISTACK stack
+2 =: n
+1 =: m
+CASE n + 1
+INCASE 3
+CASE m * 2
+INCASE 2
+10 =: r
+ELSE
+11 =: r
+ENDCASE
+ELSE
+30 =: r
+ENDCASE
+OUTPUT(1,'I7',r)
+ENDROUTINE
+ENDMODULE

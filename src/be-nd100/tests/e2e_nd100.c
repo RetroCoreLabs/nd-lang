@@ -537,6 +537,19 @@ static const char *const must_object[] = {
      * that is never given back, a CASE in a loop and inside a CASE (CW1 to CW5, CW8, CW9,
      * CWA to CWD; docs/be-nd100/case-patterns.md section 4) */
     "CW1", "CW2", "CW3", "CW4", "CW5", "CW8", "CW9", "CWA", "CWB", "CWC", "CWD",
+    /* E11: a CASE whose selector is an INTEGER or an INTEGER expression - the real compiler warns
+     * OUT OF RANGE, writes the object and runs it when it is linked from the BRF: a compare of
+     * the selector with 255 and a table of 256 words (CW6, CW7, CX1 to CX9, CY1 to CYM, CYN,
+     * CYP to CYS, CZ2 to CZM; docs/be-nd100/case-patterns.md section 5) */
+    "CW6", "CW7", "CX1", "CX2", "CX4", "CX5", "CX6", "CX8", "CX9", "CY1", "CY2", "CY3", "CY4",
+    "CY5", "CY6", "CY7", "CY8", "CY9", "CYA", "CYB", "CYC", "CYD", "CYF", "CYG", "CYH", "CYK",
+    "CYL", "CYM", "CYN", "CYP", "CYQ", "CYR", "CYS", "CZ2", "CZ3", "CZ4", "CZ5", "CZ6",
+    "CZ7", "CZ8", "CZ9", "CZA", "CZB", "CZC", "CZD", "CZE", "CZF", "CZG", "CZH", "CZI", "CZL",
+    "CZM",
+    /* E11: a CASE on a constant - X is loaded with the value, a value outside 0 to 255 is a
+     * JMP to the ELSE group in front of the same code (CU1 to CUF, CV1 to CV8, CX7, CYT) */
+    "ES3", "CU1", "CU2", "CU3", "CU4", "CU5", "CU6", "CU7", "CU8", "CU9", "CUA", "CUB", "CUC",
+    "CUD", "CUE", "CUF", "CV1", "CV2", "CV3", "CV4", "CV5", "CV6", "CV7", "CV8", "CX7", "CYT",
     /* E10: a call through a routine pointer that is a local or a parameter (NQ1 to NQ7), and
      * the routine inside a routine with an array, a BYTES, an INTEGER4 parameter and value and
      * a call of the outer routine (NR1 to NR3, NR5 to NR9; docs/measurements/
