@@ -36,4 +36,4 @@ Extra rules for round 2 (all agents run at the same time on disjoint directories
 - Touch only the directories named for you. A struct field or function in a header that other directories read or call: do NOT change its type (list it in your report instead); change only things whose every user is inside your directories.
 - Do not touch src/npl, src/npl_lsp, src/mac, vscode-npl, tests/npl, tools/npl, docs/npl, external/.
 - Stop rule: one pass per rule, then report under 30 lines. No second round, no splitting of long functions.
-- No AI name and no Co-Authored-By in commits. Never push. Leave nothing staged. Delete your WSL copies when done.
+- No AI name and no co-author trailer in commits. Never push. Leave nothing staged. Delete your WSL copies when done.
