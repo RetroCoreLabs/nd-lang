@@ -35,6 +35,10 @@ say NOT RUN, never passed, when a file is missing. The list, the sizes and how e
 | `NDLINK_XMP_LIB`, `NDLINK_INTERF_LIB`, `NDLINK_SCREEN_LIB`, `NDLINK_VTM_LIB` | chat and screen libraries | `~/npc-chat/root/SYSTEM/` |
 | `ND100X`, `ND100_IMAGE` | the `nd100x` emulator and a pack image with SINTRAN, `BRF-LINKER-C01` and `PLANC-1BANK-F00` (only `e2e_nd100`, 14 minutes) | `~/repos/nd100x/build/bin/nd100x`, `~/repos/nd100x/BIGDISK0-K-100.IMG` |
 
+`SINTRAN_ROOT` is only read (its `SYSTEM` folder). Every program of the gates and every run of
+`tools/oracle/planc500-oracle.sh` works in a private root made fresh for it (`SYSTEM` a link, new
+empty user folders) and removed after; `ORACLE_WORK` (default `$HOME`) says where the oracle makes it.
+
 The `nd500x` binary must include the Table 13 fix of 2026-10-19 (short constants in F and D
 instructions are converted to float or double; float divide by zero gives the largest value, ND-05.009.4
 6.5.1). Without it the real compiler under nd500x writes wrong REAL literals (BUGS.md B3) and the

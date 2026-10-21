@@ -55,6 +55,8 @@ int main(void)
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include "tmproot.h"
+
 #ifndef E2E_NDXMSGD
 // clang-format off
 #error "the build must give E2E_NDXMSGD, E2E_CHAT_SERVER, E2E_CHAT_CLIENT," \
@@ -374,6 +376,7 @@ static const char *const script[] = {
 
 static void test_pair(void)
 {
+    char root[512];
     char path[512];
     char err[512];
     char line[256];
@@ -391,20 +394,21 @@ static void test_pair(void)
     char *text;
     int status;
 
-    snprintf(path, sizeof path, "%s/chat-root", E2E_WORK_DIR);
+    /* a root of its own, empty at the start and removed at the end (BUGS.md H22): the
+     * pair writes CHATH1:DATA and CHATLG2:SYMB and must never meet a file of an earlier run */
+    if (tmproot_make(E2E_WORK_DIR, "chat", root, sizeof root) != 0)
+    {
+        printf("FAIL: cannot make the private root under %s\n", E2E_WORK_DIR);
+        failures++;
+        return;
+    }
+    snprintf(path, sizeof path, "%s/SYSTEM", root);
     mkdir(path, 0755);
-    snprintf(path, sizeof path, "%s/chat-root/SYSTEM", E2E_WORK_DIR);
+    snprintf(path, sizeof path, "%s/GUEST", root);
     mkdir(path, 0755);
-    snprintf(path, sizeof path, "%s/chat-root/GUEST", E2E_WORK_DIR);
-    mkdir(path, 0755);
-    snprintf(path, sizeof path, "%s/chat-root/SYSTEM/CHATH1.DATA", E2E_WORK_DIR);
-    remove(path);
-    snprintf(path, sizeof path, "%s/chat-root/SYSTEM/CHATLG2.SYMB", E2E_WORK_DIR);
-    remove(path);
 
     /* the environment of every program of the pair */
-    snprintf(path, sizeof path, "%s/chat-root", E2E_WORK_DIR);
-    setenv("PLANC_SINTRAN_ROOT", path, 1);
+    setenv("PLANC_SINTRAN_ROOT", root, 1);
     setenv("PLANC_SINTRAN_USER", "SYSTEM", 1);
     snprintf(line, sizeof line, "%d", PINNED_CLOCK);
     setenv("ND500X_PIN_CLOCK", line, 1);
@@ -472,6 +476,7 @@ static void test_pair(void)
     CHECK(status == 0);
     stop(server);
     stop(daemon);
+    CHECK(tmproot_remove(E2E_WORK_DIR, root) == 0);
 
     /* the server's first line is the one the real server printed */
     snprintf(path, sizeof path, "%s/chat-server.out", E2E_WORK_DIR);

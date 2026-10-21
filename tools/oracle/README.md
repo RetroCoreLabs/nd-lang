@@ -31,6 +31,14 @@ Requirements in the SINTRAN root: `SYSTEM/PLANC-500-G00.DOM`, `SYSTEM/LINKER-B01
 `SYSTEM/PLANC-LIB.NRF`, `SYSTEM/LINKER-AUTO-PLNC.JOB`. The script checks the first two and stops
 with a message if they are missing.
 
+**Every run gets a private root.** The script makes `$ORACLE_WORK/npc-oracle-run.XXXXXX`
+(`ORACLE_WORK` defaults to `$HOME`) with `SYSTEM` a link to the real `SYSTEM` and new empty user
+folders, runs the compile, the link and the program there, and removes it when it ends (it only
+removes a directory under `ORACLE_WORK` whose name starts with `npc-oracle-run.`). So a file a
+probe writes is gone for the next probe and the next run (BUGS.md H22). `SINTRAN_ROOT` is only
+read: its `SYSTEM` folder. `ORACLE_PERSISTENT_ROOT=1` gives the old behaviour (everything in
+`SINTRAN_ROOT/GUEST`); no stored probe needs it.
+
 Exit status 0 means: 0 diagnostics, a DOM was produced, and the program ran to `MON 0B`. Anything
 else is 1, and `summary.txt` says which stage failed. Partial results are kept.
 
