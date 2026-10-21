@@ -287,6 +287,66 @@ static void ret(uint32_t w1)
 static const uint32_t ten[10] = {1000000000u, 100000000u, 10000000u, 1000000u, 100000u,
                                  10000u,      1000u,      100u,      10u,      1u};
 
+/* #UTI4 for the letters O, o and Z: the value in octal. Sends the digits and gives the
+ * count back through ret(). */
+static void uti4_octal(const parameters *p, uint32_t value, uint32_t width, uint32_t letter)
+{
+    uint32_t count = 0;
+    uint32_t digits;
+    uint32_t r;
+    uint32_t i;
+    /* digits = (number of the highest bit that is set) / 3 + 1 */
+    int top = 0;
+    int b;
+    for (b = 31; b > 0; b--)
+    {
+        if (value & (1u << b))
+        {
+            top = b;
+            break;
+        }
+    }
+    digits = ((uint32_t)top / 3u) + 1u;
+    if (width == 0u)
+    {
+        width = digits;
+    }
+    if (letter == 'Z')
+    {
+        for (i = digits; planc_s4(i) < planc_s4(width); i++)
+        {
+            planc_outbt(p->dev, '0');
+            count++;
+        }
+        if (planc_s4(width) < planc_s4(digits))
+        {
+            digits = width;
+        }
+    }
+    else
+    {
+        r = spasi(p->dev, width, ' ', digits);
+        count += r;
+        if (planc_s4(r) < 0)
+        {
+            ret(count);
+            return;
+        }
+    }
+    if (digits == 11u)
+    { /* the top digit holds two bits only */
+        planc_outbt(p->dev, '0' + ((value >> 30) & 3u));
+        count++;
+        digits = 10u;
+    }
+    for (i = digits; i > 0; i--)
+    {
+        planc_outbt(p->dev, '0' + ((value >> (3u * (i - 1u))) & 7u));
+        count++;
+    }
+    ret(count);
+}
+
 /*
  * #UTI4 - OUTPUT(device, format, integer). LIB #UTI4; RM 10103-10156.
  *
@@ -356,56 +416,7 @@ void planc_uti4(uint32_t pb)
     }
     if ((letter & 0xDFu) == 'O' || letter == 'Z')
     {
-        /* digits = (number of the highest bit that is set) / 3 + 1 */
-        int top = 0;
-        int b;
-        for (b = 31; b > 0; b--)
-        {
-            if (value & (1u << b))
-            {
-                top = b;
-                break;
-            }
-        }
-        digits = ((uint32_t)top / 3u) + 1u;
-        if (width == 0u)
-        {
-            width = digits;
-        }
-        if (letter == 'Z')
-        {
-            for (i = digits; planc_s4(i) < planc_s4(width); i++)
-            {
-                planc_outbt(p.dev, '0');
-                count++;
-            }
-            if (planc_s4(width) < planc_s4(digits))
-            {
-                digits = width;
-            }
-        }
-        else
-        {
-            r = spasi(p.dev, width, ' ', digits);
-            count += r;
-            if (planc_s4(r) < 0)
-            {
-                ret(count);
-                return;
-            }
-        }
-        if (digits == 11u)
-        { /* the top digit holds two bits only */
-            planc_outbt(p.dev, '0' + ((value >> 30) & 3u));
-            count++;
-            digits = 10u;
-        }
-        for (i = digits; i > 0; i--)
-        {
-            planc_outbt(p.dev, '0' + ((value >> (3u * (i - 1u))) & 7u));
-            count++;
-        }
-        ret(count);
+        uti4_octal(&p, value, width, letter);
         return;
     }
     if (planc_s4(value) < 0)

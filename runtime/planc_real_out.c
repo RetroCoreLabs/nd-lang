@@ -286,13 +286,30 @@ static void put_char(uint32_t dev, uint32_t c, uint32_t *count)
     (*count)++;
 }
 
+/* What format_e and format_f need: the device, the field, the digits after the point, the
+ * decimal exponent and the fixed point number h:l the digits are taken from. */
+typedef struct
+{
+    uint32_t dev;
+    uint32_t width;
+    uint32_t sign;
+    int32_t dec;
+    int32_t exp10;
+    uint32_t h;
+    uint32_t l;
+} real_fmt;
+
 /* U 0846: E and D. The number is in h:l as a fixed point number, four bits before the
  * point. `exp10` is the decimal exponent, `dec` the digits after the point. */
-static int format_e(uint32_t dev, uint32_t width, uint32_t sign, int32_t dec, int32_t exp10,
-                    uint32_t h, uint32_t l, uint32_t *count)
+static int format_e(const real_fmt *fm, uint32_t *count)
 {
+    uint32_t dev = fm->dev;
+    int32_t dec = fm->dec;
+    int32_t exp10 = fm->exp10;
+    uint32_t h = fm->h;
+    uint32_t l = fm->l;
     uint32_t n = 0u;
-    uint32_t r = spasr(dev, width, sign, (uint32_t)dec + 6u);
+    uint32_t r = spasr(dev, fm->width, fm->sign, (uint32_t)dec + 6u);
     int is_zero;
     n += r;
     if (planc_s4(n) < 0)
@@ -340,13 +357,17 @@ static int format_e(uint32_t dev, uint32_t width, uint32_t sign, int32_t dec, in
 }
 
 /* U 094B: F. */
-static int format_f(uint32_t dev, uint32_t width, uint32_t sign, int32_t dec, int32_t exp10,
-                    uint32_t h, uint32_t l, uint32_t *count)
+static int format_f(const real_fmt *fm, uint32_t *count)
 {
+    uint32_t dev = fm->dev;
+    int32_t dec = fm->dec;
+    int32_t exp10 = fm->exp10;
+    uint32_t h = fm->h;
+    uint32_t l = fm->l;
     uint32_t n = 0u;
     int32_t before = exp10 < 1 ? 1 : exp10;
     int32_t i;
-    n += spasr(dev, width, sign, (uint32_t)(before + 1 + dec));
+    n += spasr(dev, fm->width, fm->sign, (uint32_t)(before + 1 + dec));
     if (planc_s4(n) < 0)
     {
         *count = n;
@@ -388,6 +409,87 @@ static int format_f(uint32_t dev, uint32_t width, uint32_t sign, int32_t dec, in
     return 1;
 }
 
+/* The number being printed, scaled: the value, its decimal exponent, and the fixed
+ * point number h:l the digits are taken from. `stars` is set when it does not fit. */
+typedef struct
+{
+    uint64_t v;
+    int32_t exp10;
+    uint32_t h;
+    uint32_t l;
+    int stars;
+} scaled;
+
+/* U 0747 to 07FB: the decimal exponent, the value moved into 0.1 to 1.0, the rounding
+ * and the shift into the fixed point number. */
+static void scale_number(scaled *sc, int32_t dec, int is_f)
+{
+    /* U 0747: the decimal exponent, the value moved into 0.1 to 1.0 */
+    int over;
+    int32_t e = (int32_t)((uint32_t)(sc->v >> 32) >> 22) - 256;
+    uint64_t d1 = planc_fx_mul(planc_fx_from_int(e, 1, 0), K_LOG2, 1);
+    int32_t w3 = (int32_t)planc_fx_to_int(d1, 1, &over);
+    int32_t w4;
+    uint32_t hv;
+    uint32_t lv;
+    int carry_case = 0;
+    sc->exp10 = w3;
+    if (w3 >= 0)
+    {
+        sc->v = planc_fx_div(sc->v, pow10_tab[w3], 1);
+    }
+    else
+    {
+        sc->v = planc_fx_mul(sc->v, pow10_tab[-w3], 1);
+    }
+    if (dcmp(sc->v, K_TENTH) < 0)
+    {
+        sc->exp10--;
+        sc->v = planc_fx_mul(sc->v, K_TEN, 1);
+    }
+    else if (dcmp(sc->v, K_ONE) > 0)
+    {
+        sc->exp10++;
+        sc->v = planc_fx_mul(sc->v, K_TENTH, 1);
+    }
+    /* U 07A6: the digits wanted, and 0.5 * 10**-digits added (the word at data
+     * 0698, which the routine adds to the count, holds 0) */
+    w4 = dec + 1;
+    if (is_f)
+    {
+        w4 = w4 + sc->exp10 - 1;
+    }
+    if (w4 >= 0 && w4 < 20)
+    {
+        uint64_t d4 = planc_fx_div(K_HALF, pow10_tab[w4], 1);
+        sc->v = planc_fx_add(d4, sc->v, 1);
+        if (dcmp(sc->v, K_ONE) >= 0)
+        {
+            sc->exp10++;
+            if (sc->exp10 > 0x4B)
+            {
+                sc->stars = 1;
+            }
+            else
+            {
+                sc->h = 0x01999999u; /* 0.1 with four bits before the point */
+                sc->l = 0x9999999Au;
+                carry_case = 1;
+            }
+        }
+    }
+    if (!sc->stars && !carry_case)
+    {
+        /* U 07FB: 1 . 54 bits . 9 zeros, shifted so that four bits stand before
+         * the point */
+        hv = (uint32_t)(sc->v >> 32);
+        lv = (uint32_t)sc->v;
+        sc->h = ((hv << 9) + ((lv >> 23) & 0x1FFu)) | 0x80000000u;
+        sc->l = lv << 9;
+        shift64(&sc->h, &sc->l, (int32_t)(hv >> 22) - 0x104);
+    }
+}
+
 int planc_real_out(uint32_t dev, uint32_t letter, uint32_t width, uint32_t decimals, uint32_t hi,
                    uint32_t lo, uint32_t *count)
 {
@@ -400,6 +502,7 @@ int planc_real_out(uint32_t dev, uint32_t letter, uint32_t width, uint32_t decim
     uint32_t h = hi;
     uint32_t l = lo;
     int stars = 0;
+    real_fmt fm;
 
     *count = 0u;
     /* U 06D8 to 06F2: a letter other than E, D, F, and a width of 0, mean 9 and 2 */
@@ -430,70 +533,17 @@ int planc_real_out(uint32_t dev, uint32_t letter, uint32_t width, uint32_t decim
         }
         else
         {
-            /* U 0747: the decimal exponent, the value moved into 0.1 to 1.0 */
-            int over;
-            int32_t e = (int32_t)((uint32_t)(v >> 32) >> 22) - 256;
-            uint64_t d1 = planc_fx_mul(planc_fx_from_int(e, 1, 0), K_LOG2, 1);
-            int32_t w3 = (int32_t)planc_fx_to_int(d1, 1, &over);
-            int32_t w4;
-            uint32_t hv;
-            uint32_t lv;
-            int carry_case = 0;
-            exp10 = w3;
-            if (w3 >= 0)
-            {
-                v = planc_fx_div(v, pow10_tab[w3], 1);
-            }
-            else
-            {
-                v = planc_fx_mul(v, pow10_tab[-w3], 1);
-            }
-            if (dcmp(v, K_TENTH) < 0)
-            {
-                exp10--;
-                v = planc_fx_mul(v, K_TEN, 1);
-            }
-            else if (dcmp(v, K_ONE) > 0)
-            {
-                exp10++;
-                v = planc_fx_mul(v, K_TENTH, 1);
-            }
-            /* U 07A6: the digits wanted, and 0.5 * 10**-digits added (the word at data
-             * 0698, which the routine adds to the count, holds 0) */
-            w4 = dec + 1;
-            if (is_f)
-            {
-                w4 = w4 + exp10 - 1;
-            }
-            if (w4 >= 0 && w4 < 20)
-            {
-                uint64_t d4 = planc_fx_div(K_HALF, pow10_tab[w4], 1);
-                v = planc_fx_add(d4, v, 1);
-                if (dcmp(v, K_ONE) >= 0)
-                {
-                    exp10++;
-                    if (exp10 > 0x4B)
-                    {
-                        stars = 1;
-                    }
-                    else
-                    {
-                        h = 0x01999999u; /* 0.1 with four bits before the point */
-                        l = 0x9999999Au;
-                        carry_case = 1;
-                    }
-                }
-            }
-            if (!stars && !carry_case)
-            {
-                /* U 07FB: 1 . 54 bits . 9 zeros, shifted so that four bits stand before
-                 * the point */
-                hv = (uint32_t)(v >> 32);
-                lv = (uint32_t)v;
-                h = ((hv << 9) + ((lv >> 23) & 0x1FFu)) | 0x80000000u;
-                l = lv << 9;
-                shift64(&h, &l, (int32_t)(hv >> 22) - 0x104);
-            }
+            scaled sc;
+            sc.v = v;
+            sc.exp10 = exp10;
+            sc.h = h;
+            sc.l = l;
+            sc.stars = stars;
+            scale_number(&sc, dec, is_f);
+            exp10 = sc.exp10;
+            h = sc.h;
+            l = sc.l;
+            stars = sc.stars;
         }
     }
     if (stars)
@@ -501,9 +551,16 @@ int planc_real_out(uint32_t dev, uint32_t letter, uint32_t width, uint32_t decim
         planc_star_field(dev, width);
         return 1;
     }
+    fm.dev = dev;
+    fm.width = width;
+    fm.sign = sign;
+    fm.dec = dec;
+    fm.exp10 = exp10;
+    fm.h = h;
+    fm.l = l;
     if (is_f)
     {
-        return format_f(dev, width, sign, dec, exp10, h, l, count);
+        return format_f(&fm, count);
     }
-    return format_e(dev, width, sign, dec, exp10, h, l, count);
+    return format_e(&fm, count);
 }
