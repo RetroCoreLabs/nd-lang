@@ -7165,12 +7165,16 @@ static void parse_module(parser *p, fe_node *parent);
  * given, so nothing else is said about the statement. */
 /* A word behind a misplaced expression that starts the next statement instead of being
  * read into the expression: a type word (probe CSX20, "7 INTEGER : q"), MODULE (CSX07,
- * CSX21) and IF ("7 IF"). RETURN is not one of them ("7 RETURN", CSX22, gives ILLEGAL DATA TYPE and no
- * warning); other words are not measured. */
+ * CSX21), IF ("7 IF"), ELSE, ENDIF, FOR, CASE, WHILE and ROUTINE (CSX23 to CSX27, CSX29: the
+ * warning comes, the word starts the next statement). RETURN and OUTPUT are not among them
+ * ("7 RETURN", CSX22, gives ILLEGAL DATA TYPE and no warning; "7 OUTPUT", CSX28, gives
+ * EXPECTS "(" and no warning); other words are not measured. */
 static int next_statement_word(parser *p)
 {
     return tk(p)->kind == PLANC_TOK_KEYWORD &&
-           (starts_type(p) || is_kw(p, PLANC_KW_MODULE) || is_kw(p, PLANC_KW_IF));
+           (starts_type(p) || is_kw(p, PLANC_KW_MODULE) || is_kw(p, PLANC_KW_IF) ||
+            is_kw(p, PLANC_KW_ELSE) || is_kw(p, PLANC_KW_ENDIF) || is_kw(p, PLANC_KW_FOR) ||
+            is_kw(p, PLANC_KW_CASE) || is_kw(p, PLANC_KW_WHILE) || is_kw(p, PLANC_KW_ROUTINE));
 }
 
 static int misplaced_value(parser *p)
@@ -7486,6 +7490,14 @@ static int module_item_keyword(parser *p, fe_node *parent, const planc_token *t,
         }
         else if (!misplaced_value(p))
         {
+            if (is_kw(p, PLANC_KW_ELSE) || is_kw(p, PLANC_KW_ENDIF))
+            {
+                /* ELSE and ENDIF with no construct open: MISPLACED STATEMENT, then
+                 * ILLEGAL SYNTAX with the word (08004848, statement table; probes CSX23
+                 * and CSX24 behind "7"). The other closing words are not measured. */
+                p->failed = 0;
+                error_syntax(p);
+            }
             /* before the module the refused statement is read as an expression too:
                  * the warning, and what stands behind it is the next statement (probes
                  * CSX01, CSX04, CSX05, CSX10; plain "7" and "7 7", probes CSX11, CSX12;
