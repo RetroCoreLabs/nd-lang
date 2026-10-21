@@ -376,7 +376,7 @@ static const char *const script[] = {
 
 static void test_pair(void)
 {
-    char root[512];
+    char root[400];
     char path[512];
     char err[512];
     char line[256];
