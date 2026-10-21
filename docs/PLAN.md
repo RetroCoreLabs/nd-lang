@@ -100,7 +100,7 @@ Exit gate: nothing refused by name that a real program can reach.
 
 | # | Todo | Done when |
 |---|---|---|
-| D5 | Records compared as a whole (built: module, frame, pointer of the module, parameters, elements; `docs/measurements/nd500-d-items-2026-10-18.md`): a pointer that lies in the frame, a record inside a record, an element with a data-element index beside `><` | probes matching or refused by name |
+| D5 | A record inside an ELEMENT of an array of records, in a whole-record compare (probe `RK19`: other registers; `docs/measurements/nd500-d-items-2026-10-18.md`, `BUGS.md` T8). The rest of D5 is built | the register rule from more probes, or it stays refused by name |
 | D4 | The inline assembly forms still refused (the list in `BUGS.md` A1). ND-500, what is left after round two (`docs/measurements/inline-asm500-2026-10-21.md`): a number in a place that is written to (`W1 =: 5`, ASM53: nd500-as ends with a fault on it), `LOOPI` `LOOPD` `LOOP`, the F and D registers with the operators, the special registers (`L := x`, `TOS =: x` ...), the words nd500-as does not know (`WHOLE PLCCN SSMOV REXT AREMB POLY` ...), operands that are BYTES or elements, `%` comments, blanks inside a word. ND-100: the list of A1 | the same |
 | D9b | An element of a BOOLEAN ARRAY PACKED as a MONITOR_CALL parameter (PKM03: the real compiler traps, `BUGS.md` PD5) | no object to copy; stays refused by name |
 | D8 | Rows of bits in a record (`PKU10`, `PKU11`) and `= other` over a row of bits (`PKA01`): measure | measurement written; build after Q3 |

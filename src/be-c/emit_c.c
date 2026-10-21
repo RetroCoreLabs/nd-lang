@@ -1289,8 +1289,13 @@ static txt gen_node_rel(cg *g, const ir_expr *e, int *done)
              * address is the content of its word, not the place of the side itself */
             int pa = e->a->kind == IRX_AT || e->a->kind == IRX_ELEM;
             int pb = e->b->kind == IRX_AT || e->b->kind == IRX_ELEM;
-            txt sa = pa ? place_addr(g, e->a, place_prepare(g, e->a)) : direct_addr(g, e->a);
-            txt sb = pb ? place_addr(g, e->b, place_prepare(g, e->b)) : direct_addr(g, e->b);
+            /* a record inside a record is IRX_ADDR over its place: that node is the address */
+            txt sa = e->a->kind == IRX_ADDR ? gen_node(g, e->a)
+                     : pa                  ? place_addr(g, e->a, place_prepare(g, e->a))
+                                           : direct_addr(g, e->a);
+            txt sb = e->b->kind == IRX_ADDR ? gen_node(g, e->b)
+                     : pb                  ? place_addr(g, e->b, place_prepare(g, e->b))
+                                           : direct_addr(g, e->b);
             out(g, "    %s = planc_setrel(%s, %s, %" PRId64 "u, %" PRId64 ");\n", r.s, sa.s, sb.s,
                 (int64_t)e->lo, (int64_t)e->value);
         }
