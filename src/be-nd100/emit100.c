@@ -358,6 +358,11 @@ typedef struct
     int ntslots;
     int tstack[64]; /* temp_get / temp_put: the slots taken, last in first out */
     int ntstack;
+    /* Pairs of words that held the left operand of a 32-bit *, / or MOD (the library call
+     * 5IMU, 5IDV, 5IMOD) stay taken to the end of the statement; statement() gives them back
+     * (long_muldiv; tests/oracle100 QS01 to QS32). */
+    int deferred[8];
+    int ndeferred;
 
     /* an operand of an operator that was DESCRIBED and whose index or value stands in A
      * or in X: it goes into a word of the stack element when a line is about to change
@@ -3279,6 +3284,11 @@ static void statement(emitter *em, const ir_stmt *s)
             em->case_skip = NULL;
         }
         return;
+    }
+    /* the pairs a 32-bit * / MOD kept for its left operand (long_muldiv) are free again */
+    while (em->ndeferred > 0)
+    {
+        slot_free(em, em->deferred[--em->ndeferred]);
     }
     em->block_at = 0;
     if (s->line != 0)

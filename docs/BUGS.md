@@ -3475,18 +3475,24 @@ DA` (INTEGER4 + and -): `u + u` (RADD SA DA), `v + 1` with v in T (COPY AD1), an
 X by another form, a division by a power of two, an INTEGER4 operator with a constant operand,
 `++`, and an index that is worked out. Each needs a probe of the real compiler first.
 
-### D13c - Open since E7 (2026-10-19): the slot of the product in `i * 70000 =: q(i)`
+### D13c - The slot of the product in `i * 70000 =: q(i)`: built (2026-10-21)
 
 Arrays of records declared in a routine or the main program (LX3, LX5, LX5M, LXR1) and a
-32-bit component of a record that is a local (LXC) were built the same day
-(`docs/measurements/record-inner-arrays-behind-addresses-nd100-2026-10-19.md` sections 5 and 6;
-all the real object word for word, on `e2e_nd100`). Still refused, by name: `ADDR` of an
-element of such an array, a whole element copy, two dimensions, a record array that is a
-parameter. What is open:- **LX2P, LX2M: `i * 70000 =: q(i)`** (INTEGER4 array element, the product by the library
-  routine 5IMU, the index worked out after it). The real compiler keeps the pair that held the
-  argument (`-163`) until the end of the statement and puts the result at `-161` and the doubled
-  index at `-157`; ours reuses `-163`. The same at the module level (LX2M), so it is no fault of
-  local arrays. Rule for when a waiting pair is freed: not derived from these two probes.
+32-bit component of a record that is a local (LXC) were built on 2026-10-19
+(`docs/measurements/record-inner-arrays-behind-addresses-nd100-2026-10-19.md` sections 5 and 6).
+LX2P and LX2M (`i * 70000 =: q(i)`) are built since 2026-10-21 with 22 more probes `QS01` to
+`QS32`, all the real object word for word: the pair that held the left operand of a 32-bit `*`,
+`/` or `MOD` stays taken to the end of the statement (`docs/measurements/product-slot-nd100-2026-10-21.md`).
+Still refused, by name: `ADDR` of an element of such an array, a whole element copy, two
+dimensions, a record array that is a parameter. Open from the measurement:
+- **QS11, QS12, QS29** (`b * i =: ia(i)`, `b * i =: h(i)`, `i * 70000 =: h(i)` with an INTEGER or
+  INTEGER2 element as the target of a 32-bit product): the real compiler runs them (the index is
+  worked out first and kept at -161, then `COPY SD DA ; LDX ,B -161 ; STA ,X I ,B -170`); ours
+  refuses with `a call or a store in the value stored into an array element`. Probes and
+  results are in `tests/oracle100`, not on a list of the gate.
+- **The same product in an `IF`, an `OUTPUT` number or a call argument**: whether the pair is kept
+  to the end of that statement is not verified (no word is taken after the call in the older
+  probes, so they cannot tell). Needs a probe with a later slot in such a statement.
 
 ### D32 - A value that waits inside a handler: PLANC-100 F writes over the statement it cut into; ours refuses
 

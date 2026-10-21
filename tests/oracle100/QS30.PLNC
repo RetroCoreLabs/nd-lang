@@ -1,0 +1,48 @@
+MODULE qs30
+INTEGER ARRAY : stack(0:300)
+ROUTINE VOID,VOID : t
+  INTEGER4 ARRAY : q(1:4)
+  INTEGER ARRAY : ia(1:4)
+  INTEGER2 ARRAY : h(1:4)
+  INTEGER4 : a
+  INTEGER4 : b
+  INTEGER4 : c
+  INTEGER : i
+  INTEGER : j
+  0 =: q(1)
+  0 =: q(2)
+  0 =: q(3)
+  0 =: q(4)
+  0 =: ia(1)
+  0 =: ia(2)
+  0 =: ia(3)
+  0 =: ia(4)
+  0 =: h(1)
+  0 =: h(2)
+  0 =: h(3)
+  0 =: h(4)
+  0 =: c
+  70000 =: a
+  3 =: b
+  2 =: i
+  3 =: j
+  (a + 1) - (b - 2) =: q(i)
+  OUTPUT(1,'I11',q(1))
+  OUTPUT(1,'I11',q(2))
+  OUTPUT(1,'I11',q(3))
+  OUTPUT(1,'I11',q(4))
+  OUTPUT(1,'I7',ia(1))
+  OUTPUT(1,'I7',ia(2))
+  OUTPUT(1,'I7',ia(3))
+  OUTPUT(1,'I7',ia(4))
+  OUTPUT(1,'I7',h(1))
+  OUTPUT(1,'I7',h(2))
+  OUTPUT(1,'I7',h(3))
+  OUTPUT(1,'I7',h(4))
+  OUTPUT(1,'I11',c)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+t
+ENDROUTINE
+ENDMODULE
