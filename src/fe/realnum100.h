@@ -28,4 +28,16 @@
  * below -76: PLANC-100 F writes zero; a value from 2^254 up, or one below 2^-249). */
 int nd100_real_words(const char *text, int negative, uint16_t words[3]);
 
+/* The four words of a REAL literal that OUTPUT passes to the library (the 55-bit form of 5RCVD:
+ * word 0 is the sign, the exponent biased by 256 in bits 14 to 6 and the first 6 bits of the
+ * mantissa behind its leading 1, words 1 to 3 the next 48 bits; the number is 0.1xxx times 2^e).
+ * The real compiler makes them itself, without 5RCVD (RM06).
+ *
+ * Rule (measured, 70 literals: RM06, RM10, RM30, RM44): the value is the digits as above, the
+ * mantissa the NEAREST 55 bits (a tie goes down). Returns 1 and the words; 0 for a text that
+ * cannot be read; -1 for what is not derived: more than 55 bits of digits (RM11 holds four ties),
+ * a power of ten above 10^23 in a division, a product by a power of ten that does not fit 55
+ * bits (the real compiler's multiply rounds in a way that is not derived, BUGS.md nd100 D45). */
+int nd100_real_wide(const char *text, int negative, uint16_t words[4]);
+
 #endif

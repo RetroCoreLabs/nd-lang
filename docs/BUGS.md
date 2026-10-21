@@ -3825,6 +3825,12 @@ in `call_routine`. To close it: probe those shapes first.
 
 ### D45 - REAL on the ND-100: first slice built; what is refused, and two doubts about the library
 
+**2026-10-21 update (`docs/measurements/real-nd100-fold-2026-10-21.md`):** OUTPUT of a REAL literal is built (RM06, RK01 equal the real
+object; the four words are the nearest 55 bits, `nd100_real_wide`); doubt 2 is answered (55 bits, then cut). Literals whose
+product with a power of ten rounds, a division above 10^23 and 17-digit numbers of 2^55 or more are refused for OUTPUT. Open: the
+`*` rounding of the fold of two literals (RM41, RM51 to RM53 hold the numbers; `+ - /` are derived but not built because every
+gate probe with a fold also has a `*`), `**` inside an expression, `++`/`--`, INPUT of a REAL.
+
 **Built 2026-10-19** (`src/be-nd100/emit100_real.inc`, `docs/measurements/real-nd100-2026-10-19.md`;
 probes `RF01` to `RF0D`, `RH01`, `RH05`, `RH06`, `RK05`, all on the `must` list of `e2e_nd100`: the
 real object and program file, word for word): the 48-bit REAL of PLANC-100 F (three words, T-A-D, the

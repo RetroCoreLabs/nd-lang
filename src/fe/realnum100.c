@@ -285,3 +285,153 @@ int nd100_real_words(const char *text, int negative, uint16_t words[3])
     words[2] = (uint16_t)(m & 0xFFFFu);
     return 1;
 }
+
+/* ---- the four-word form (OUTPUT of a REAL literal) ----------------------------------------- */
+
+#define WIDE_MASK ((UINT64_C(1) << 55) - 1u)
+
+/* The largest power of ten that is a whole number of 55 bits: 10^23 = 5^23 * 2^23, and 5^23 has
+ * 54 bits. A literal whose digits are divided by a power of ten above this is not derived. */
+#define WIDE_MAX_DIV_POW 23
+
+/* 1 when the bits of v below its top 55 are all 0 (the value is exact in 55 bits). */
+static int wide_exact(const big *v, int bits)
+{
+    int i;
+    for (i = 0; i < bits - 55; i++)
+    {
+        if (big_bit(v, i))
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+int nd100_real_wide(const char *text, int negative, uint16_t words[4])
+{
+    uint64_t n = 0;
+    int nfrac = 0;
+    int exp = 0;
+    int net;
+    int e;
+    uint64_t m;
+    big v;
+    int i;
+
+    if (!real100_scan(text, &n, &nfrac, &exp))
+    {
+        return 0;
+    }
+    net = exp - nfrac;
+    if (n == 0)
+    {
+        words[0] = words[1] = words[2] = words[3] = 0;
+        return 1;
+    }
+    if (n >= (UINT64_C(1) << 55) || net > 120)
+    {
+        /* more than 55 bits of digits: how the real compiler rounds them is not derived beyond
+         * the four ties measured (RM11) */
+        return -1;
+    }
+    big_set(&v, n);
+    if (net >= 0)
+    {
+        int bits;
+
+        for (i = 0; i < net; i++)
+        {
+            big_mul10(&v);
+        }
+        bits = big_bits(&v);
+        if (bits > 55 && !wide_exact(&v, bits))
+        {
+            return -1; /* a product that rounds: the real compiler's multiply is not derived */
+        }
+        m = big_take(&v, bits - 55) & WIDE_MASK;
+        e = bits;
+    }
+    else
+    {
+        big den;
+        big rem;
+        big quo;
+        int nb;
+        int db;
+        int s;
+        int top;
+        int qbits;
+        int shift;
+        int rest = 0;
+
+        if (-net > WIDE_MAX_DIV_POW)
+        {
+            return -1; /* the power of ten is not a whole number of 55 bits (RM44) */
+        }
+        big_set(&den, 1);
+        for (i = 0; i < -net; i++)
+        {
+            big_mul10(&den);
+        }
+        nb = big_bits(&v);
+        db = big_bits(&den);
+        s = 58 + db - nb;
+        if (s < 0)
+        {
+            s = 0;
+        }
+        for (i = 0; i < s; i++)
+        {
+            big_shl1(&v, 0);
+        }
+        memset(&rem, 0, sizeof rem);
+        memset(&quo, 0, sizeof quo);
+        top = big_bits(&v);
+        for (i = top - 1; i >= 0; i--)
+        {
+            big_shl1(&rem, big_bit(&v, i));
+            big_shl1(&quo, 0);
+            if (big_ge(&rem, &den))
+            {
+                big_sub(&rem, &den);
+                quo.w[0] |= 1u;
+            }
+        }
+        qbits = big_bits(&quo);
+        shift = qbits - 55;
+        m = big_take(&quo, shift) & WIDE_MASK;
+        for (i = 0; i < shift - 1; i++)
+        {
+            if (big_bit(&quo, i))
+            {
+                rest = 1;
+            }
+        }
+        if (big_bits(&rem) != 0)
+        {
+            rest = 1;
+        }
+        /* the nearest 55 bits; a tie goes down (measured on the four ties of RM11) */
+        if (big_bit(&quo, shift - 1) && rest)
+        {
+            m++;
+        }
+        e = qbits - s;
+    }
+    if (m == (UINT64_C(1) << 55))
+    {
+        m >>= 1;
+        e++;
+    }
+    if (e + 256 < 1 || e + 256 > 511)
+    {
+        return -1;
+    }
+    words[0] = (uint16_t)((negative ? 0x8000u : 0u) | ((uint32_t)(e + 256) << 6) |
+                          (uint32_t)((m >> 48) & 0x3Fu));
+    words[1] = (uint16_t)((m >> 32) & 0xFFFFu);
+    words[2] = (uint16_t)((m >> 16) & 0xFFFFu);
+    words[3] = (uint16_t)(m & 0xFFFFu);
+    return 1;
+}

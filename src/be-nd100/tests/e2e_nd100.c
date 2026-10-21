@@ -178,11 +178,12 @@ static const char *const must[] = {
      * difference with b in T,A,D (RH05, RH06), start values (RK05); the second slice: literals
      * in code (RM01 to RM05, RM08, RH04), parameters, in-values and out-values with the value
      * saved over the copy back (RH02, RN01 to RN04), `**` (RP01, RP05), a REAL ARRAY of the
-     * module (RH03, RQ01, RQ02) */
+     * module (RH03, RQ01, RQ02); OUTPUT of a REAL literal, the four words made by the compiler
+     * itself (RM06, RK01; src/fe/realnum100.c nd100_real_wide) */
     "RF01", "RF02", "RF03", "RF04", "RF05", "RF06", "RF07", "RF08", "RF09", "RF0A", "RF0B",
     "RF0C", "RF0D", "RH01", "RH05", "RH06", "RK05", "RM01", "RM02", "RM03", "RM04", "RM05",
     "RM08", "RH02", "RH04", "RN01", "RN02", "RN03", "RN04", "RP01", "RP05", "RH03", "RQ01",
-    "RQ02",
+    "RQ02", "RM06", "RK01",
     /* 32-bit values (emit100_long.inc; docs/be-nd100/long-patterns.md): load, store,
      * constants, + - and the minus (LA, LF); relations (LB, LG); the library routines
      * 5IMU, 5IDV, 5IMOD, also with a divisor of 0 (LC, LH); between 16 and 32 bits (LD,
