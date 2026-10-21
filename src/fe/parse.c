@@ -2808,6 +2808,71 @@ static void addr_result_type(parser *p, fe_node *call, const fe_node *arg)
     }
 }
 
+/* Gives INVALID ARRAY FOR INISTACK INVOCATION when the INISTACK argument is no array. The
+ * real compiler checks it as soon as the name is read, so the message stands before whatever
+ * is left of the statement. Returns 1 when it gave the error. Defined with check_inistack. */
+static int inistack_array_error(parser *p, const fe_node *arg);
+
+/* INISTACK after the first statement of the main program (probes STI03, STI07, STJ16, STM02,
+ * STM04-STM07, STM09, STM11; the word declared again or not, the same). The word has been
+ * read. The array is a name, with or without brackets round it:
+ *   - "=:", a number or the end of the statement instead of the array: four messages, EXPECTS
+ *     "(" and ILLEGAL SYNTAX with the token, ILLEGAL SYNTAX again, EXPECTS ")" and then INVALID
+ *     ARRAY with the word INISTACK (STI03, STI07, STJ16, STM02, STM06);
+ *   - brackets: the name is read, ")" is asked for at the token behind it (EXPECTS ")" ILLEGAL
+ *     SYNTAX with that token, STM07, STM09), the array is checked, and what is left of the
+ *     statement is read as it stands ("(stack, n)" leaves ", n)": ILLEGAL SYNTAX ",");
+ *   - an element of an array, "stack(0)": the array is taken and the statement gets EXPRESSION
+ *     DOES NOT STORE A VALUE (STM04). Only this one shape of an element is measured.
+ * Signs are INVALID ARRAY with the sign (STK16, STM08): the caller has them. */
+static fe_node *prefix_inistack(parser *p, fe_node *call, const planc_token *name)
+{
+    int bracket = is_punct(p, '(');
+    fe_node *arg;
+    char buf[200];
+
+    if (name != p->stmt && is_punct(p, ')'))
+    {
+        /* the word as a value in a list, "OUTPUT(1,'I4',inistack)": ILLEGAL SYNTAX with the
+         * word itself, whether it is declared again or not (probes STI11, STI13). Only the
+         * bracket behind it is measured. */
+        snprintf(buf, sizeof buf, "%s \"%.100s\"", planc_message_head_str(PLANC_D_ILLEGAL_SYNTAX),
+                 tok_name(name));
+        error_text(p, name, PLANC_D_ILLEGAL_SYNTAX, buf);
+        return call;
+    }
+    if (!bracket && (tk(p)->kind == PLANC_TOK_INT || tk(p)->kind == PLANC_TOK_EOS ||
+                     tk(p)->kind == PLANC_TOK_EOF ||
+                     (tk(p)->kind == PLANC_TOK_OP && tk(p)->sub == PLANC_OP_STORE)))
+    {
+        const planc_token *at = tk(p);
+        error_expects(p, "(");
+        error_syntax(p);
+        expects_text(buf, sizeof buf, ")", tok_name(at));
+        error_text_at_force(p, at, PLANC_D_EXPECTS, buf);
+        planc_message_head(PLANC_D_INISTACK_ARRAY, buf, sizeof buf);
+        snprintf(buf + strlen(buf), sizeof buf - strlen(buf), " \"%.100s\"", tok_name(name));
+        error_text_at_force(p, name, PLANC_D_INISTACK_ARRAY, buf);
+        return call;
+    }
+    if (bracket)
+    {
+        next(p);
+    }
+    arg = parse_expr(p, 15);
+    add(p, call, arg);
+    if (bracket)
+    {
+        expect_punct(p, ')');
+    }
+    if (!p->failed && arg && !inistack_array_error(p, arg) && arg->kind == N_INDEX && arg->nkids &&
+        arg->kids[0] && arg->kids[0]->kind == N_NAME && class_of(arg->kids[0]->type) == C_ARR)
+    {
+        diag_no_store(p, name);
+    }
+    return call;
+}
+
 /* A routine with one parameter: name operand. The word has been read. */
 static fe_node *prefix_one_param(parser *p, fe_node *call, const fe_sym *y,
                                  const planc_token *name)
@@ -2844,6 +2909,10 @@ static fe_node *prefix_one_param(parser *p, fe_node *call, const fe_sym *y,
             next(p);
         }
         return call;
+    }
+    if (y->std && strcmp(y->key, "INISTACK") == 0)
+    {
+        return prefix_inistack(p, call, name);
     }
     if (y->std && strcmp(y->key, "IND") == 0 && is_punct(p, '('))
     {
@@ -2903,7 +2972,8 @@ static void prefix_args_checks(parser *p, fe_node *call, const fe_sym *y, const 
 {
     if (y->std && !p->failed &&
         (((strcmp(y->key, "OUTPUT") == 0 || strcmp(y->key, "INPUT") == 0) && call->nkids != 3) ||
-         (strcmp(y->key, "BIT") == 0 && call->nkids != 2)))
+         (strcmp(y->key, "BIT") == 0 && call->nkids != 2) ||
+         (strcmp(y->key, "OPEN") == 0 && call->nkids == 1)))
     {
         /* three parameters for OUTPUT and INPUT (the formatted and the random forms both
          * have three), two for BIT; 0, 1, 2, 4 and 5 for OUTPUT, 2 and 4 for INPUT, 1 and 3
@@ -3169,6 +3239,18 @@ static fe_node *parse_symbol_operand(parser *p, const planc_token *t, fe_sym *y)
                  * F alike). The other infix words (OR, AND, XOR, IN, SHIFT, MOD) are read as
                  * an operand there. Not measured further into an expression. */
             error_syntax(p);
+            n = node(p, N_ERROR);
+            next(p);
+            return n;
+        }
+        if (y->std && t == p->stmt && y->type->in && y->type->in->kind != TY_VOID &&
+            peek1(p)->kind == PLANC_TOK_PUNCT && peek1(p)->sub == '(')
+        {
+            /* the other infix words (OR, XOR, AND, IN, SHIFT, MOD, BLOCKSIZE) first in a
+             * statement with brackets behind them have no value on their left: ILLEGAL DATA
+             * TYPE with the word (probes STL01-STL03, STL05, STL09, STL11, STL32). Without
+             * the bracket they are read as an operand (STJ01-STJ05, STK01-STK05). */
+            error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE);
             n = node(p, N_ERROR);
             next(p);
             return n;
@@ -3483,6 +3565,15 @@ static void check_store(parser *p, fe_node *st)
     {
         /* a routine without an out-value where a value is wanted: the message names the
          * routine (probe TYP08, "pv =: i") */
+        error_named(p, &p->t[value->tok], PLANC_D_ILLEGAL_DATA_TYPE);
+    }
+    else if (value->kind == N_CALL && value->sym && value->sym->std &&
+             (strcmp(value->sym->key, "DISPOSE") == 0 || strcmp(value->sym->key, "CLOSE") == 0))
+    {
+        /* DISPOSE and CLOSE have no out-value: as the source of a store they are ILLEGAL DATA
+         * TYPE with the word (probes STL24, STL28), and CLOSE(f) as a statement is taken
+         * (probes file/FI02, FI07). The other standard routines without a value are not
+         * measured here. */
         error_named(p, &p->t[value->tok], PLANC_D_ILLEGAL_DATA_TYPE);
     }
     else if (value_fits(p->lay, value, target->type, 0))
@@ -6031,7 +6122,14 @@ static fe_node *parse_expression_statement(parser *p)
     fe_node *n;
     n = node(p, N_EXPR);
     add(p, n, parse_expr(p, 1));
-    if (!p->failed && n->nkids && is_punct(p, ','))
+    if (!p->failed && n->nkids && is_punct(p, ',') && n->kids[0] && n->kids[0]->kind == N_CALL &&
+        n->kids[0]->sym && n->kids[0]->sym->std && strcmp(n->kids[0]->sym->key, "INISTACK") == 0)
+    {
+        /* "INISTACK stack, stack" is not a list of values: ILLEGAL SYNTAX "," (probes STM05,
+         * STM09; the list of a plain value is the case below) */
+        error_syntax(p);
+    }
+    else if (!p->failed && n->nkids && is_punct(p, ','))
     {
         /* "a , b" as a statement is a list of values: one warning for the whole of it
          * and no error (probes LEX44, DCL57). What code the real compiler makes for it
@@ -6200,9 +6298,6 @@ static fe_node *parse_statement(parser *p)
 static void check_inistack(parser *p, const fe_node *st)
 {
     const fe_node *call = st && st->kind == N_EXPR && st->nkids ? st->kids[0] : NULL;
-    const fe_node *arg;
-    scope *s;
-
     if (call && call->kind == N_STORE && call->nkids)
     {
         call = call->kids[0]; /* "inistack(n) =: n": the call is the value that is stored */
@@ -6213,10 +6308,16 @@ static void check_inistack(parser *p, const fe_node *st)
     {
         return;
     }
-    arg = call->kids[0];
+    (void)inistack_array_error(p, call->kids[0]);
+}
+
+static int inistack_array_error(parser *p, const fe_node *arg)
+{
+    scope *s;
+
     if (!arg || arg->kind != N_NAME || !arg->sym)
     {
-        return;
+        return 0;
     }
     if (arg->sym->kind == SY_VAR && arg->sym->type &&
         (class_of(arg->sym->type) == C_INT || class_of(arg->sym->type) == C_BOOL ||
@@ -6225,16 +6326,17 @@ static void check_inistack(parser *p, const fe_node *st)
         /* a single data-element, global or not, with or without brackets round it: the
          * same message (probes STM01, STM11, STM12, STL16, STI04, STI09) */
         error_named(p, &p->t[arg->tok], PLANC_D_INISTACK_ARRAY);
-        return;
+        return 1;
     }
     for (s = p->sc; s && s->kind != SC_MODULE; s = s->up)
     {
         if (find_in(s->syms, arg->sym->name) == arg->sym)
         { /* not the module scope: a local */
             error_named(p, &p->t[arg->tok], PLANC_D_INISTACK_ARRAY);
-            return;
+            return 1;
         }
     }
+    return 0;
 }
 
 /* The symbol kind of the real compiler for a statement word (IF to ON/ENDON and THEN), or -1

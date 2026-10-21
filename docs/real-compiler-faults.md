@@ -839,3 +839,12 @@ These come up in the same entries but the entries do not call them faults:
 - PLANC-500 G, `tests/oracle/lex/LEX114`: `INTEGER : assertfalsex` then `1 =: assertfalsex` (a name whose first ten characters are the keyword ASSERTFALSE) gives three messages and then no summary line: the compiler prints `*EXIT` and `ILLEGAL MODULE TERMINATION` and leaves. PLANC-100 F on the same text (`tests/oracle100-fe/FLEX101`) finishes with `13 LINES COMPILED. 3 DIAGNOSTICS.`.
 - Both compilers look a name up on its first ten characters, so `ENUMERATIONX`, `ENDROUTINEX`, `ASSERTFALSEX` are the reserved words; the message shows ten characters (`ASSERTFALS`, `ENDROUTINE`).
 - Both compilers: `$` followed by a character that is no letter, digit or operator character drops that character together with the `$` (`1 =: a $) 2 =: b` stores both), but `$1` and `$+` are a command word and give INVALID COMMAND for the rest of the line (`LEX96`, `LEX97`, `LEX115` to `LEX124`).
+
+## INISTACK and standard words used wrong (C9, 2026-10-21)
+
+- PLANC-500 G, `tests/oracle/dcl/STI03`, `STM02`, `STM06`: `INISTACK` followed by `=:`, a number or the end of the statement (second INISTACK of the main program) gives four messages for one mistake: EXPECTS "(" ILLEGAL SYNTAX "x", ILLEGAL SYNTAX "x", EXPECTS ")" ILLEGAL SYNTAX "x", INVALID ARRAY FOR INISTACK INVOCATION "INISTACK". The last names the word, not the token. A number is printed as "".
+- `STM07`, `STM09`: `INISTACK (n + 1)` asks for ")" at the "+" and then checks `n` as the array; `INISTACK (stack, n)` asks for ")" at the "," and then reads the "," again as ILLEGAL SYNTAX.
+- `STM04`: `INISTACK stack(0)` (a second INISTACK) is taken and the statement gets EXPRESSION DOES NOT STORE A VALUE, as if the INISTACK stored nothing.
+- `STL24`, `STL28`: `close(n) =: n` and `dispose(n) =: n` are ILLEGAL DATA TYPE with the word, but `CLOSE(f)` alone with an INTEGER `f` is taken (`file/FI02`). The check is on the store, because the routine has no value.
+- `STL19`: `bit_position(n)` with a plain INTEGER prints INVALID PARAMETER LIST "BIT_POSITI", the word cut to ten letters; `bit_size(n)` and `size(n)` take the same text without a message.
+- `STD06`: `2 mod 3 =: n` with `INTEGER : mod` declared gives EXPECTS "(" ILLEGAL SYNTAX "" and INVALID PARAMETER LIST "MOD". Not built; `docs/BUGS.md` A6.
