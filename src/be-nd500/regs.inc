@@ -4276,6 +4276,21 @@ static void val_setop(emitter *em, const ir_expr *e)
     forget(rm_of(em), E_W1);
     forget(rm_of(em), E_W1 + 1);
     set_stamps_put_back(em, E_W1, E_W1 + 1);
+    /* The word of the count is free again behind the loop: a second set operator of the same
+     * source statement takes it for its own count (probes SQ14, SQ15, SQ24: "NOT d OR e =: f"
+     * has the second count in the word of the first); the result stays taken. */
+    {
+        const ir_hidden *h;
+        int i;
+        for (h = em->rt->hidden, i = 0; h; h = h->next, i++)
+        {
+            if (h->kind == IRH_SET_TEMP && (int64_t)h->offset == (int64_t)e->hi &&
+                em->hid_slot[i] >= 0)
+            {
+                em->slot[em->hid_slot[i]] = 0;
+            }
+        }
+    }
 }
 
 /* What the parts of setrel_code share. */

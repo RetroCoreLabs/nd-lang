@@ -20,18 +20,18 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | Gate | Result |
 |---|---|
 | `planc_unit_tests` | 215 of 215 (measured 2026-10-20) |
-| `bytes_nd500` (ND-500 object = the real one) | 630 of 636 probes (measured 2026-10-20 after the file routines, 619 of 625 before); 6 open (NH01, NH02, NH04, NH06, BUGS.md PD6; SL08, SM08, BUGS.md A3) |
-| `domains_nd500` (whole `:DOM` = the real one) | 639 equal (measured 2026-10-20 after the file routines, 628 before); 1 refused by name (PKA01; BUGS.md A2) |
-| `domains_nd500_via_nrf` (the same, each object written as NRF by `ndlink --emit-nrf` and loaded as NRF) | 639 equal (measured 2026-10-20); 1 refused by name (PKA01) |
+| `bytes_nd500` (ND-500 object = the real one) | 658 of 663 probes (measured 2026-10-21 after the set temporaries, 630 of 636 before); 5 open (NH01, NH02, NH04, NH06, BUGS.md PD6; SQ25, BUGS.md A3) |
+| `domains_nd500` (whole `:DOM` = the real one) | 667 equal (measured 2026-10-21 after the set temporaries, 639 before); 1 refused by name (PKA01; BUGS.md A2) |
+| `domains_nd500_via_nrf` (the same, each object written as NRF by `ndlink --emit-nrf` and loaded as NRF) | 667 equal (measured 2026-10-21); 1 refused by name (PKA01) |
 | `realnrf_nd500` (the REAL ND Linker B01 links the NRF that `ndlink --emit-nrf` wrote from our object; the domain compared with `tests/ndlink/whole`) | 203 of 203 (measured 2026-10-20) |
 | `emitnrf_bytes_nd500` (the NRF of `ndlink --emit-nrf` = the real compiler's NRF, byte for byte) | 203 of 203 (measured 2026-10-20) |
-| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 520 of 520 (measured 2026-10-20 after the host file routines, 518 before) |
+| `e2e_nd500` (runs on nd500x, prints what the real build prints) | 549 of 549 (measured 2026-10-21 after the set temporaries, 520 before) |
 | `tutorial_nd500` | 163 of 212; 2 open by name (`tests/tutorial/OPEN`: T1905, T1907, nd500x differs from SINTRAN III, BUGS.md B10), 47 have no output to compare (measured 2026-10-20) |
 | `e2e_host` (runs natively) | 284 of 284 (measured 2026-10-20 after the host file routines, 275 before; 15 REAL probes among them) |
 | `tutorial_host` (the tutorial, natively) | 149 of 212 (145 before the host file routines); 16 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15, H21, B3, B10 and others), 47 have no output to compare (measured 2026-10-20) |
 | `ndlink_oracle` | 215 + 1 + 574 links (measured 2026-10-20), the real domain every byte; 3 sintran links equal but for the LINKLOCK |
 | `e2e_nd100` | 538 of 538 probes (measured 2026-10-20 after the C14/C15 work, 535 before) match the real object and program file, 322 of 322 designed (measured 2026-10-20 after the ND-100 REAL second slice, 518 before; and 2026-10-19 after the ND-100 REAL first slice, 501 before; and 2026-10-19 after record arrays behind addresses, 489 before; and after E12, E13 and the D20 rest, 384 before; 2026-10-19 after arrays and BYTES inside a record, 375 before; 2026-10-18 after arrays of records, 365 before; and after the NOT, SHIFT, ABS, `**`, AND/OR/XOR, WRITE-element, BYTES-store and 32-bit FOR work; 293 before), 322 of 322 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 34 minutes more than the rest (2022 s measured) (it was 14 before that work added 72 probes that are loaded and run, and about 250 that are compared as objects only) |
-| Message texts word for word (G) | 1338 match, 1 open (LEX77); tutorial: 44 match, 3 open; PLANC-100 F: 506 match (measured 2026-10-21) |
+| Message texts word for word (G) | 1365 match, 1 open (LEX77); tutorial: 44 match, 3 open; PLANC-100 F: 506 match (measured 2026-10-21) |
 
 ## Phases and todos
 
@@ -87,7 +87,6 @@ Exit gate: `TEXT-OPEN` and `tests/tutorial/TEXT-OPEN` empty, or each line a name
 | C2 | B2: follow-on messages after an error. Every message of the real compiler raises the error the catchers of `docs/measurements/recovery-2026-10-15.md` take (built for malformed tokens in `src/fe/parse.c`); give the other messages the same path, one probe per case | the 28 B2 probes match |
 | C6 | The 13 tutorial message differences | `tests/tutorial/TEXT-OPEN` empty |
 | C7 | B4 rest: the messages after `ILLEGAL SYNTAX ":"` for `INTEGER ARRAY : t` and `INTEGER POINTER : t` in an inner block (probes FIB13, FIB15 to FIB23, FIB26 to FIB31 hold the real ones; FIB24 and FIB25 match) | the parse of the real compiler read in Ghidra; probes in a MANIFEST |
-| C8 | A3 rest: `NOT d =: f` for a set of 8 bytes (probes SL08, SM08): the real frame has 8 bytes more before the temporaries (`b.0x1C`, ours `b.0x14`); the range from 0 does the same | SL08 and SM08 move from `tests/bytes/OPEN` to `MATCH` |
 | C9 | A6 rest (probes kept, not in the MANIFEST): the four-message cascade of `INISTACK` with no array (STI03, STI07, STJ16, STM02, STM04-STM07, STM09), `inistack` as a value (STI11, STI13), the argument checks of `or(n)` ... `blocksize(n)` (STL01-STL03, STL05, STL09, STL11, STL19, STL24, STL27, STL28, STL32), `2 mod 3` with MOD declared (STD06) | the probes are in the MANIFEST and match |
 | C10 | A14: the 8 special cases built by likeness, one probe each | each proven or refused |
 | C12 | `docs/ir.md` section 10 checks (2-D array parameter descriptor, `REFERENCE`, order of `FOR x IN set`) | measured, written down |

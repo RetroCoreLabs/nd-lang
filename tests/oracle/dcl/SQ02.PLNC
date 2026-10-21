@@ -1,0 +1,17 @@
+MODULE sq02
+TYPE s16 = INTEGER RANGE (0:100) SET
+INTEGER ARRAY : stack(0:300)
+s16 : d := (1, 20), e := (3, 30), f, g
+INTEGER : k, n
+PROGRAM : main
+  INISTACK stack
+  0 =: n
+  NOT d =: f
+  FOR k IN 0:100 DO
+    IF k IN f THEN OUTPUT(1,'I4',k) ENDIF
+  ENDFOR
+  FOR k IN 0:100 DO
+    IF k IN g THEN OUTPUT(1,'I4',k) ENDIF
+  ENDFOR
+ENDROUTINE
+ENDMODULE

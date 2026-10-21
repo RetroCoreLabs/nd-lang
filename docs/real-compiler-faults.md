@@ -522,6 +522,12 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Recorded:** `docs/measurements/product-slot-nd100-2026-10-21.md`; `BUGS.md` D13c.
 - **Ours:** copied (`long_muldiv`, `statement`): LX2P, LX2M and QS01 to QS32 are the real object word for word.
 
+### 2.35 PLANC-500 G rounds a set up to a power of two of bytes, and works NOT of a set relation out as a value (ND-500)
+- **Real:** the bytes of a set are 4, 8, 16 or 32: 65 to 96 members are 16 bytes, not 12 (SQ27, 19 ranges). A set operator on sets longer than a word takes the result word first and the count word second; the count is free again behind its loop (SQ01 to SQ24). `IF NOT d = e` between two sets is worked out as a value (flag, count, `W4 INV`, test), not folded into the jump (SQ25).
+- **Why strange:** the manual says nothing about the size; the value form costs a flag word and four instructions.
+- **Recorded:** `docs/measurements/set-temps-2026-10-21.md`; `BUGS.md` A3.
+- **Ours:** the size, the order of the words and the free count are copied; SQ25 is open.
+
 ## 3. The real library and compiler against the manual
 
 The library items 3.1 to 3.8 are from PLANC-LIB-F00 on the ND-500, read from its machine code
