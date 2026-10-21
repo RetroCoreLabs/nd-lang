@@ -4406,3 +4406,11 @@ caller. That is a design choice, so none was changed:
 `lit_reference` (7), `lit_define` (7) (all linkinfo.h), `ndl_symbol_at`, `ndl_undefined_at`,
 `ndl_listed_at` (7 each, link.h). Every function in `src/ndlink/*.c` is now 100 lines or shorter,
 except `exec_group` (one switch over the NRF control code, marked as a size exemption).
+
+## S3 - be-nd500: one public function has more than 6 parameters (house rule 7.1, opened 2026-10-21)
+
+`nd500_text_labels` (7 parameters, jumps.h) is called from `tests/unit/test_jumps_nd500.c` and
+`tests/bytes/lengths_nd500.c`, so fewer parameters means a new public signature (a struct of
+arguments) and a change in every caller. That is a design choice, so it was not changed. Every
+other function in `src/be-nd500/*.c` and `*.inc` is 100 lines or shorter and takes at most 6
+parameters.

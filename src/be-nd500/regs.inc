@@ -311,8 +311,10 @@ static int packed_base_first(const value *v);
 static void packed_load_first(emitter *em, value *v, int *dst, int *zext);
 static const char *packed_operand(emitter *em, const ir_expr *p, value *inner, char *buf,
                                   size_t cap);
+/* The size of the mnemonic buffer packed_move writes into (the callers' char[16]). */
+#define PACKED_MOVE_MN 16
 static const char *packed_move(emitter *em, const value *v, int size, char *src, size_t cap,
-                               char *mn, size_t mcap);
+                               char *mn);
 static int packed_binary(emitter *em, const value *right, int r, const char *op);
 static int packed_jump(emitter *em, const ir_expr *e, const char *target, int when);
 static void packed_store(emitter *em, const ir_expr *e, value *res);
@@ -2888,7 +2890,7 @@ static int store_move_form(emitter *em, store_state *st)
         }
         else /* packed.inc: BI WCONV for an element of a row of bits */
         {
-            packed_move(em, &st->v, size, st->src, sizeof st->src, rn, sizeof rn);
+            packed_move(em, &st->v, size, st->src, sizeof st->src, rn);
         }
         out(em, "        %s %s,%s\n", rn, st->src, st->dtext);
         consume(em, &st->v);
@@ -3122,6 +3124,48 @@ static void store_finish(emitter *em, const ir_expr *e, value *res, store_state 
     }
 }
 
+/* A conversion between a REAL and a REAL8 stored from one place into another: the one
+ * instruction F DCONV / D FCONR that writes into the destination. LEAF is true when the
+ * destination is a plain data-element or frame word. */
+static void store_conv_direct_emit(emitter *em, const ir_expr *e, const ir_expr *dst, int leaf)
+{
+    /*
+     * A REAL INTO A REAL8 AND BACK, BETWEEN TWO PLACES: ONE CONVERSION INTO THE PLACE
+     *
+     * Rule: "r =: d" is F DCONV r,d and "d =: r" is D FCONR d,r - the conversion writes
+     *   into memory, no register is given out. The places are data-elements, words of the
+     *   frame or elements; the destination's index, if it is an element, is loaded first
+     *   as for a MOVE. Two elements go through a register (F DCONV v(W1),D4; D4 =:
+     *   w(W1)), as a MOVE of two elements does. An operation stored into the other class
+     *   goes through a register: D FCONR D4,F1; F1 =: r, as for any value.
+     * Evidence: tests/oracle/real RD62 lines 11 and 12 (DOM of the real run:
+     *   FD 5C B8 C0 and FE 84 C0 B8), RD82 (the element forms and the two elements).
+     * Limit: the places conv_store_direct names; the register memory is told as for a MOVE.
+     */
+    value sv;
+    value *din = NULL;
+    char sa[96];
+    char dd[96];
+    if (!leaf)
+    {
+        din = place_inner(em, dst);
+    }
+    val_operand(em, e->a->a, (int)e->a->a->size, &sv);
+    src_text(em, &sv, sa, sizeof sa);
+    if (leaf)
+    {
+        operand(dst, dd, sizeof dd);
+    }
+    else
+    {
+        asm_place(em, dst, din, dd, sizeof dd);
+    }
+    out(em, "        %s %s %s,%s\n", e->a->kind == IRX_FTOD ? "f" : "d",
+        e->a->kind == IRX_FTOD ? "dconv" : "fconr", sa, dd);
+    consume(em, &sv);
+    store_note(em, dst);
+}
+
 /*
  * A STORE INTO A DATA-ELEMENT (GSTOR, 08015FE1)
  *
@@ -3168,41 +3212,7 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
     if (!res && (e->a->kind == IRX_FTOD || e->a->kind == IRX_DTOF) && e->a->shape == 1 &&
         conv_store_direct(em, e->a->a, dst))
     {
-        /*
-         * A REAL INTO A REAL8 AND BACK, BETWEEN TWO PLACES: ONE CONVERSION INTO THE PLACE
-         *
-         * Rule: "r =: d" is F DCONV r,d and "d =: r" is D FCONR d,r - the conversion writes
-         *   into memory, no register is given out. The places are data-elements, words of the
-         *   frame or elements; the destination's index, if it is an element, is loaded first
-         *   as for a MOVE. Two elements go through a register (F DCONV v(W1),D4; D4 =:
-         *   w(W1)), as a MOVE of two elements does. An operation stored into the other class
-         *   goes through a register: D FCONR D4,F1; F1 =: r, as for any value.
-         * Evidence: tests/oracle/real RD62 lines 11 and 12 (DOM of the real run:
-         *   FD 5C B8 C0 and FE 84 C0 B8), RD82 (the element forms and the two elements).
-         * Limit: the places conv_store_direct names; the register memory is told as for a MOVE.
-         */
-        value sv;
-        value *din = NULL;
-        char sa[96];
-        char dd[96];
-        if (!st.leaf)
-        {
-            din = place_inner(em, dst);
-        }
-        val_operand(em, e->a->a, (int)e->a->a->size, &sv);
-        src_text(em, &sv, sa, sizeof sa);
-        if (st.leaf)
-        {
-            operand(dst, dd, sizeof dd);
-        }
-        else
-        {
-            asm_place(em, dst, din, dd, sizeof dd);
-        }
-        out(em, "        %s %s %s,%s\n", e->a->kind == IRX_FTOD ? "f" : "d",
-            e->a->kind == IRX_FTOD ? "dconv" : "fconr", sa, dd);
-        consume(em, &sv);
-        store_note(em, dst);
+        store_conv_direct_emit(em, e, dst, st.leaf);
         return;
     }
     /* INPUT of a REAL8 into an element: the index first, then R, F DCONV (probe R8X05). */
@@ -5873,7 +5883,7 @@ static void param_store(emitter *em, value *v, int size, uint64_t offset)
         /* R is loaded first, then the index of an element that is the source (probe
          * DCL15 line 8: R := B.10B; ..; W1 := 3B; W MOVE ia(W1),R.44B:S) */
         load_frees(em); /* packed.inc: BI WCONV for an element of a row of bits */
-        packed_move(em, v, size, src, sizeof src, rn, sizeof rn);
+        packed_move(em, v, size, src, sizeof src, rn);
         out(em, "        %s %s,%s.%" PRIu64 "\n", rn, src, pb, offset);
         forget(rm, E_ZERO); /* a MOVE into a place no register holds: val_store, d */
     }
@@ -6313,11 +6323,115 @@ static void row_desc_build(emitter *em, const ir_expr *x, int t)
     rm->stamp[r] = em->pos;
 }
 
-static void array_param(emitter *em, const ir_expr *e, uint64_t offset)
+/* A part of an array (IRX_SUB_ARR) as a parameter: the three descriptor words are built
+ * in a temporary and moved to the parameter block. */
+static void array_param_sub(emitter *em, const ir_expr *e, uint64_t offset)
 {
     struct regmem *rm = rm_of(em);
     char name[96];
     int r;
+    int t;
+
+    value lo;
+    value hi;
+    /* The bounds are worked out BEFORE the three words of the descriptor are taken: a
+     * result that waits over a second call has the first free word, the descriptor
+     * comes behind it (probe OC04 line 23: lo(1) waits in B.24B, the descriptor is
+     * B.30B). */
+    eval(em, e->b, &lo);
+    eval(em, e->c, &hi);
+    t = desc_take(em);
+    bound_store(em, &hi, t + 8);
+    bound_store(em, &lo, t + 4);
+    r = giveout(em);
+    if (e->a->kind == IRX_DESC && e->a->var)
+    {
+        sym_text(e->a, name, sizeof name);
+        out(em, "        w%d := %s\n", r - E_W1 + 1, name);
+    }
+    else if (e->a->kind == IRX_DESC)
+    {
+        out(em, "        w%d := b.%" PRId64 "\n", r - E_W1 + 1, (int64_t)e->a->value);
+    }
+    else if (e->a->kind == IRX_VAR)
+    {
+        sym_text(e->a, name, sizeof name);
+        out(em, "        w%d := $%s\n", r - E_W1 + 1, name);
+    }
+    else
+    {
+        out(em, "        w%d laddr b.%" PRId64 "\n", r - E_W1 + 1, (int64_t)e->a->value);
+    }
+    out(em, "        w%d =: b.%d\n", r - E_W1 + 1, t);
+    rm->ent[r].kind = WH_CONST; /* not empty, and never taken for a value */
+    rm->ent[r].var = NULL;
+    rm->ent[r].val = NULL;
+    rm->ent[r].at = em->pos;
+    rm->zext[r] = 4;
+    rm->stamp[r] = em->pos;
+    load_frees(em);
+    out(em, "        by bmove b.%d,%s.%" PRIu64 ",$12\n", t, rm->in_frame ? "b" : "r", offset);
+    desc_free(em, t);
+}
+
+/* An array with its own bounds (IRX_ADDR_ARR: a local, a lowest index other than 0, a
+ * second dimension or a component) as a parameter: the descriptor words are written
+ * straight into the parameter block. */
+static void array_param_addr(emitter *em, const ir_expr *e, uint64_t offset)
+{
+    struct regmem *rm = rm_of(em);
+    char name[96];
+    int r;
+
+    value k;
+    if (comp_array(e))
+    {
+        /* a BYTES component of a record: the three words are always written, also
+         * with a lowest index of 0 (TM02 line 22: W2 LADDR R.12B; W2 =: R.44B;
+         * W STZ R.50B; W MOVE 5B,R.54B) */
+        r = comp_array_laddr(em, e, 1);
+    }
+    else
+    {
+        r = giveout(em);
+        if (e->a->kind == IRX_VAR)
+        {
+            sym_text(e->a, name, sizeof name);
+            out(em, "        w%d := $%s\n", r - E_W1 + 1, name);
+        }
+        else
+        {
+            out(em, "        w%d laddr b.%" PRId64 "\n", r - E_W1 + 1, (int64_t)e->a->value);
+        }
+    }
+    rm->ent[r].kind = WH_CONST;
+    rm->ent[r].var = NULL;
+    rm->ent[r].val = NULL;
+    rm->ent[r].at = em->pos;
+    rm->zext[r] = 4;
+    rm->stamp[r] = em->pos;
+    load_frees(em);
+    out(em, "        w%d =: %s.%" PRIu64 "\n", r - E_W1 + 1, rm->in_frame ? "b" : "r", offset);
+    val_const(&k, (int64_t)e->lo);
+    param_store(em, &k, 4, offset + 4);
+    val_const(&k, (int64_t)e->hi);
+    param_store(em, &k, 4, offset + 8);
+    if (e->b)
+    {
+        /* a BYTES ARRAY of two dimensions: the length of a row, the lowest and the
+         * highest second index (probes RW03 to RW07) */
+        val_const(&k, (int64_t)e->c->value - (int64_t)e->b->value + 1);
+        param_store(em, &k, 4, offset + 12);
+        val_const(&k, (int64_t)e->b->value);
+        param_store(em, &k, 4, offset + 16);
+        val_const(&k, (int64_t)e->c->value);
+        param_store(em, &k, 4, offset + 20);
+    }
+}
+
+static void array_param(emitter *em, const ir_expr *e, uint64_t offset)
+{
+    struct regmem *rm = rm_of(em);
     int t;
 
     if (row_array(e))
@@ -6333,94 +6447,12 @@ static void array_param(emitter *em, const ir_expr *e, uint64_t offset)
     }
     if (e->kind == IRX_SUB_ARR)
     {
-        value lo;
-        value hi;
-        /* The bounds are worked out BEFORE the three words of the descriptor are taken: a
-         * result that waits over a second call has the first free word, the descriptor
-         * comes behind it (probe OC04 line 23: lo(1) waits in B.24B, the descriptor is
-         * B.30B). */
-        eval(em, e->b, &lo);
-        eval(em, e->c, &hi);
-        t = desc_take(em);
-        bound_store(em, &hi, t + 8);
-        bound_store(em, &lo, t + 4);
-        r = giveout(em);
-        if (e->a->kind == IRX_DESC && e->a->var)
-        {
-            sym_text(e->a, name, sizeof name);
-            out(em, "        w%d := %s\n", r - E_W1 + 1, name);
-        }
-        else if (e->a->kind == IRX_DESC)
-        {
-            out(em, "        w%d := b.%" PRId64 "\n", r - E_W1 + 1, (int64_t)e->a->value);
-        }
-        else if (e->a->kind == IRX_VAR)
-        {
-            sym_text(e->a, name, sizeof name);
-            out(em, "        w%d := $%s\n", r - E_W1 + 1, name);
-        }
-        else
-        {
-            out(em, "        w%d laddr b.%" PRId64 "\n", r - E_W1 + 1, (int64_t)e->a->value);
-        }
-        out(em, "        w%d =: b.%d\n", r - E_W1 + 1, t);
-        rm->ent[r].kind = WH_CONST; /* not empty, and never taken for a value */
-        rm->ent[r].var = NULL;
-        rm->ent[r].val = NULL;
-        rm->ent[r].at = em->pos;
-        rm->zext[r] = 4;
-        rm->stamp[r] = em->pos;
-        load_frees(em);
-        out(em, "        by bmove b.%d,%s.%" PRIu64 ",$12\n", t, rm->in_frame ? "b" : "r", offset);
-        desc_free(em, t);
+        array_param_sub(em, e, offset);
         return;
     }
     if (e->kind == IRX_ADDR_ARR && (e->a->kind == IRX_LOCAL || e->lo != 0 || e->b || comp_array(e)))
     {
-        value k;
-        if (comp_array(e))
-        {
-            /* a BYTES component of a record: the three words are always written, also
-             * with a lowest index of 0 (TM02 line 22: W2 LADDR R.12B; W2 =: R.44B;
-             * W STZ R.50B; W MOVE 5B,R.54B) */
-            r = comp_array_laddr(em, e, 1);
-        }
-        else
-        {
-            r = giveout(em);
-            if (e->a->kind == IRX_VAR)
-            {
-                sym_text(e->a, name, sizeof name);
-                out(em, "        w%d := $%s\n", r - E_W1 + 1, name);
-            }
-            else
-            {
-                out(em, "        w%d laddr b.%" PRId64 "\n", r - E_W1 + 1, (int64_t)e->a->value);
-            }
-        }
-        rm->ent[r].kind = WH_CONST;
-        rm->ent[r].var = NULL;
-        rm->ent[r].val = NULL;
-        rm->ent[r].at = em->pos;
-        rm->zext[r] = 4;
-        rm->stamp[r] = em->pos;
-        load_frees(em);
-        out(em, "        w%d =: %s.%" PRIu64 "\n", r - E_W1 + 1, rm->in_frame ? "b" : "r", offset);
-        val_const(&k, (int64_t)e->lo);
-        param_store(em, &k, 4, offset + 4);
-        val_const(&k, (int64_t)e->hi);
-        param_store(em, &k, 4, offset + 8);
-        if (e->b)
-        {
-            /* a BYTES ARRAY of two dimensions: the length of a row, the lowest and the
-             * highest second index (probes RW03 to RW07) */
-            val_const(&k, (int64_t)e->c->value - (int64_t)e->b->value + 1);
-            param_store(em, &k, 4, offset + 12);
-            val_const(&k, (int64_t)e->b->value);
-            param_store(em, &k, 4, offset + 16);
-            val_const(&k, (int64_t)e->c->value);
-            param_store(em, &k, 4, offset + 20);
-        }
+        array_param_addr(em, e, offset);
         return;
     }
     load_frees(em);
@@ -7018,37 +7050,11 @@ static int std_value_calls_ok(const ir_expr *x)
     }
 }
 
-/* Can val_std_call write this call? A STANDARD routine called by name, with parameters
- * that are data-elements, constants, an element whose address is known, or a plain
- * value (CP 3.5; the old gen_call keeps every other form). */
-static int std_arg_plain(const ir_arg *a)
+/* std_arg_plain: the forms of a parameter that are written as an address or a word of the
+ * call's own (descriptor word, whole array, record address, component, element). 1 when the
+ * parameter is one of them. */
+static int std_arg_plain_form(const ir_arg *a, const ir_expr *x)
 {
-    const ir_expr *x = a->e;
-    if (a->mode == IRA_DESC || !x)
-    {
-        return 0;
-    }
-    /* a REAL or REAL8 value (RS30): the address of a data-element or of a word of the frame, a
-     * constant or a worked-out value in a word of its own class; the size of the value, not
-     * the size of the parameter, decides (no conversion is made: "st8(a)" passes the address
-     * of the REAL a). Elements, components and calls were not measured. */
-    if (x->real && !(x->kind == IRX_AT && x->shape == 0))
-    {
-        if (x->kind == IRX_CONST)
-        {
-            return 1;
-        }
-        if ((x->kind == IRX_VAR || x->kind == IRX_LOCAL) && !x->shape)
-        {
-            return 1;
-        }
-        if (x->kind == IRX_VAR || x->kind == IRX_LOCAL || x->kind == IRX_ELEM ||
-            x->kind == IRX_AT || x->kind == IRX_BITFIELD || x->kind == IRX_CALL)
-        {
-            return 0;
-        }
-        return plain_expr(x);
-    }
     /* the one word of an array parameter of a STANDARD routine, passed on (probe SA03) */
     if (x->kind == IRX_DESC && !x->var && a->mode == IRA_REF && a->size == 4)
     {
@@ -7099,6 +7105,44 @@ static int std_arg_plain(const ir_arg *a)
     {
         return 1;
     }
+    return 0;
+}
+
+/* Can val_std_call write this call? A STANDARD routine called by name, with parameters
+ * that are data-elements, constants, an element whose address is known, or a plain
+ * value (CP 3.5; the old gen_call keeps every other form). */
+static int std_arg_plain(const ir_arg *a)
+{
+    const ir_expr *x = a->e;
+    if (a->mode == IRA_DESC || !x)
+    {
+        return 0;
+    }
+    /* a REAL or REAL8 value (RS30): the address of a data-element or of a word of the frame, a
+     * constant or a worked-out value in a word of its own class; the size of the value, not
+     * the size of the parameter, decides (no conversion is made: "st8(a)" passes the address
+     * of the REAL a). Elements, components and calls were not measured. */
+    if (x->real && !(x->kind == IRX_AT && x->shape == 0))
+    {
+        if (x->kind == IRX_CONST)
+        {
+            return 1;
+        }
+        if ((x->kind == IRX_VAR || x->kind == IRX_LOCAL) && !x->shape)
+        {
+            return 1;
+        }
+        if (x->kind == IRX_VAR || x->kind == IRX_LOCAL || x->kind == IRX_ELEM ||
+            x->kind == IRX_AT || x->kind == IRX_BITFIELD || x->kind == IRX_CALL)
+        {
+            return 0;
+        }
+        return plain_expr(x);
+    }
+    if (std_arg_plain_form(a, x))
+    {
+        return 1;
+    }
     if (x->kind == IRX_CONST)
     {
         return (a->size == 4 || a->size == 2 || a->size == 1) &&
@@ -7146,6 +7190,31 @@ static int std_call_plain(const ir_expr *e)
     return 1;
 }
 
+/* std_arg: a constant as a parameter, moved into a word of its own. */
+static void std_arg_const(emitter *em, const ir_arg *a, char *src, size_t cap)
+{
+    const ir_expr *x = a->e;
+    /* ALWAYS A MOVE, also for 0 and 1: "MONITOR_CALL(2B, 1, 67)" is W MOVE 1B,B.x
+     * where a store of 1 into a data-element is SET1 (BE29 line 51; 0 was not
+     * measured) */
+    char cs[96];
+    const int csz = x->real ? (int)x->size : (int)a->size; /* a REAL constant: its own size (RS30) */
+    int t = temp_take(em, csz);
+
+    if (x->real)
+    {
+        value cv;
+        eval(em, x, &cv); /* the constant as an operand text: the word or the 8 bytes (raw) */
+        src_text(em, &cv, cs, sizeof cs);
+    }
+    else
+    {
+        operand(x, cs, sizeof cs);
+    }
+    out(em, "        %s move %s,b.%d\n", tyr(csz, x->real), cs, t);
+    forget(rm_of(em), E_ZERO);
+    snprintf(src, cap, "b.%d", t);
+}
 /* std_arg: a constant, a descriptor word, an array or a record address as a parameter. */
 static int std_arg_addr(emitter *em, const ir_arg *a, char *src, size_t cap, int *dtemp)
 {
@@ -7158,26 +7227,9 @@ static int std_arg_addr(emitter *em, const ir_arg *a, char *src, size_t cap, int
 
     if (x->kind == IRX_CONST)
     {
-        /* ALWAYS A MOVE, also for 0 and 1: "MONITOR_CALL(2B, 1, 67)" is W MOVE 1B,B.x
-         * where a store of 1 into a data-element is SET1 (BE29 line 51; 0 was not
-         * measured) */
-        char cs[96];
-        const int csz = x->real ? (int)x->size : (int)a->size; /* a REAL constant: its own size (RS30) */
-        t = temp_take(em, csz);
-        if (x->real)
-        {
-            value cv;
-            eval(em, x, &cv); /* the constant as an operand text: the word or the 8 bytes (raw) */
-            src_text(em, &cv, cs, sizeof cs);
-        }
-        else
-        {
-            operand(x, cs, sizeof cs);
-        }
-        out(em, "        %s move %s,b.%d\n", tyr(csz, x->real), cs, t);
-        forget(rm_of(em), E_ZERO);
-        snprintf(src, cap, "b.%d", t);
+        std_arg_const(em, a, src, cap);
     }
+
     else if (x->kind == IRX_DESC && !x->var && a->mode == IRA_REF)
     {
         /* the word of an array parameter, copied into a word of its own: W MOVE
@@ -8526,32 +8578,16 @@ static int val_fill_wide(emitter *em, const ir_expr *e)
     return 1;
 }
 
-static int val_fill(emitter *em, const ir_expr *e)
+/* The fill value of a byte-array fill as the one byte `bv` to load into a register: a
+ * constant, a place, or the low byte of a computed value (kept in a temporary). */
+static void fill_byte_value(emitter *em, const ir_expr *val, value *bv)
 {
     struct regmem *rm = rm_of(em);
-    const ir_expr *val = e->a;
-    const ir_expr *arr = e->b->a;
-    int64_t len = (int64_t)e->b->hi - (int64_t)e->b->lo + 1;
-    int in_frame = arr->kind != IRX_VAR;
     ir_expr own; /* the value's own temporary, as a data-element */
     value v;
-    value bv;
-    char dsc[96];
     char rn[16];
-    char skip[24];
     int r;
-    int d;
-    int i;
-    int taken = 0;
 
-    if (arr->kind != IRX_VAR && arr->kind != IRX_LOCAL)
-    {
-        return 0;
-    }
-    if (arr->size != 1) /* an array of halfwords or words */
-    {
-        return val_fill_wide(em, e);
-    }
     if (val->kind == IRX_CONST)
     { /* 1 */
         /* A constant outside the byte is cut to its low 8 bits at compile time (probe
@@ -8563,18 +8599,18 @@ static int val_fill(emitter *em, const ir_expr *e)
         {
             k &= 255;
         }
-        val_const(&bv, k);
-        bv.size = 1;
+        val_const(bv, k);
+        bv->size = 1;
     }
     else if (is_place(val) && val->size == 1)
     {
-        val_leaf(&bv, val);
+        val_leaf(bv, val);
     }
     else if (is_place(val))
     {
         val_leaf(&v, val);
         r = load_value(em, &v, 0);
-        take(em, &bv, r, 1); /* its low byte, a part result */
+        take(em, bv, r, 1); /* its low byte, a part result */
     }
     else
     {
@@ -8594,13 +8630,63 @@ static int val_fill(emitter *em, const ir_expr *e)
             own.value = (int32_t)((int)em->temp_base + (int)em->slot_at[k]);
             remember(rm, r, &own);
             rm->zext[r] = 4;
-            val_leaf(&bv, &own);
+            val_leaf(bv, &own);
         }
         else
         {
-            take(em, &bv, r, 1);
+            take(em, bv, r, 1);
         }
     }
+}
+
+/* After a byte-array fill: forgets the registers W1 to W4 and every remembered element
+ * that lies in the filled bytes (or may alias the filled array). */
+static void fill_forget(struct regmem *rm, const ir_expr *arr, int64_t first, int64_t len,
+                        int in_frame)
+{
+    int i;
+
+    for (i = 0; i < E_COUNT; i++)
+    {
+        const what *w = &rm->ent[i];
+        int hit = i >= E_W1 && i <= E_W4;
+        if (!hit && w->kind == WH_ELEM && (w->var == NULL) == in_frame)
+        {
+            hit = in_frame             ? w->at < first + len && first < w->at + w->size
+                  : w->var != arr->var ? may_alias(w->var, arr->var)
+                                       : w->at < first + len && first < w->at + w->size;
+        }
+        if (hit)
+        {
+            forget(rm, i);
+        }
+    }
+}
+
+static int val_fill(emitter *em, const ir_expr *e)
+{
+    struct regmem *rm = rm_of(em);
+    const ir_expr *val = e->a;
+    const ir_expr *arr = e->b->a;
+    int64_t len = (int64_t)e->b->hi - (int64_t)e->b->lo + 1;
+    int in_frame = arr->kind != IRX_VAR;
+    value bv;
+    char dsc[96];
+    char rn[16];
+    char skip[24];
+    int r;
+    int d;
+    int taken = 0;
+
+    if (arr->kind != IRX_VAR && arr->kind != IRX_LOCAL)
+    {
+        return 0;
+    }
+    if (arr->size != 1) /* an array of halfwords or words */
+    {
+        return val_fill_wide(em, e);
+    }
+    fill_byte_value(em, val, &bv);
     d = temp_take(em, 8); /* 2 */
     skip[0] = 0;
     if (in_frame)
@@ -8629,22 +8715,7 @@ static int val_fill(emitter *em, const ir_expr *e)
     {
         out(em, "%s:\n", skip);
     }
-    for (i = 0; i < E_COUNT; i++)
-    { /* 5 */
-        const what *w = &rm->ent[i];
-        int64_t first = (int64_t)arr->value + (int64_t)e->b->lo;
-        int hit = i >= E_W1 && i <= E_W4;
-        if (!hit && w->kind == WH_ELEM && (w->var == NULL) == in_frame)
-        {
-            hit = in_frame             ? w->at < first + len && first < w->at + w->size
-                  : w->var != arr->var ? may_alias(w->var, arr->var)
-                                       : w->at < first + len && first < w->at + w->size;
-        }
-        if (hit)
-        {
-            forget(rm, i);
-        }
-    }
+    fill_forget(rm, arr, (int64_t)arr->value + (int64_t)e->b->lo, len, in_frame); /* 5 */
     return 1;
 }
 
@@ -8757,77 +8828,91 @@ static int row_side_finish(emitter *em, int t)
     return d;
 }
 
+/* text_side_build: a part of a BYTES (IRX_SUB_ARR) with two constant bounds. */
+static void text_side_sub(emitter *em, const ir_expr *x, int d)
+{
+    char sym[96];
+
+    /*
+     * A PART OF A BYTES AS A SIDE OF A TEXT MOVE: s(lowest:highest)
+     *
+     * Rule: three registers, each the one GIREG gives, and the length is worked out
+     *   by the program:
+     *     Wi := lowest
+     *     BYj LADDR s(Wi) ; Wj =: B.d+4        the address of the first byte
+     *     Wk := highest ; Wk + (1 - lowest) ; Wk =: B.d      the length
+     *   (and IF < GO behind it for the target, as always).
+     * Evidence: PLANC-500 G on the tutorial program tests/tutorial/ch08/T0805 -
+     *   line 8, 'abracadabra' =: magic(5:15): W1 := 5B; BY2 LADDR magic(W1);
+     *   W2 =: B.40B; W3 := 17B; W3 + -4B; W3 =: B.34B; IF < GO; W1 CLR; W2 CLR;
+     *   BY SMOVE literal,B.34B - line 11, magic(9:13) =: word as the SOURCE:
+     *   W2 := 11B; BY3 LADDR magic(W2); W3 =: B.40B; W4 := 15B; W4 + -10B;
+     *   W4 =: B.34B, then the target's descriptor at B.50B.
+     * Limit: a BYTES of the module, both bounds constants (part_array); anything
+     *   else stops the compile by name in text_side_known.
+     */
+    struct regmem *rm = rm_of(em);
+    int64_t lo = (int64_t)x->b->value;
+    int64_t hi = (int64_t)x->c->value;
+    int ri;
+    int rj;
+    int rk;
+    ri = giveout(em);
+    out(em, "        w%d := $%" PRId64 "\n", ri - E_W1 + 1, lo);
+    rm->busy[ri] = 1;
+    rj = giveout(em);
+    sym_text(x->a, sym, sizeof sym);
+    out(em, "        by%d laddr %s(r%d)\n", rj - E_W1 + 1, sym, ri - E_W1 + 1);
+    out(em, "        w%d =: b.%d\n", rj - E_W1 + 1, d + 4);
+    rm->busy[rj] = 1;
+    rk = giveout(em);
+    rm->busy[ri] = rm->busy[rj] = 0;
+    out(em, "        w%d := $%" PRId64 "\n", rk - E_W1 + 1, hi);
+    out(em, "        w%d + $%" PRId64 "\n", rk - E_W1 + 1, 1 - lo);
+    out(em, "        w%d =: b.%d\n", rk - E_W1 + 1, d);
+}
+
+/* text_side_build: a BYTES component of a record. */
+static void text_side_comp(emitter *em, const ir_expr *x, int d)
+{
+    /*
+     * A BYTES COMPONENT OF A RECORD AS A SIDE OF A TEXT MOVE
+     *
+     * Rule: as a BYTES of the frame, with the component's place:
+     *     lowest index 0        Wn LADDR place ; Wn =: B.d+4
+     *     another lowest index  Wn LADDR place of index 0 ; W ADD3 Wn,lowest,B.d+4
+     *   then W MOVE length,B.d (and IF < GO behind it for the target, as always).
+     * Evidence: PLANC-500 G, tests/oracle/be TM02 - "modrec" line 20 ('abcdef' =:
+     *   r1.one: R := address; W1 LADDR R.3B; W ADD3 W1,1B,B.30B; W MOVE 6B,B.24B;
+     *   IF < GO; W1 CLR; W2 CLR; BY SMOVE literal,B.24B) and line 21 (r1.zero:
+     *   W1 LADDR R.12B; W1 =: B.30B); "ptrrec", "arrrec" (comp_array has the
+     *   places); "source" line 42 (r1.one =: whole: the component's descriptor at
+     *   B.24B without IF < GO, the target's at B.34B with it).
+     */
+    int r = comp_array_laddr(em, x, 0);
+    if (x->lo == 0)
+    {
+        out(em, "        w%d =: b.%d\n", r - E_W1 + 1, d + 4);
+    }
+    else
+    {
+        out(em, "        w add3 r%d,$%" PRId64 ",b.%d\n", r - E_W1 + 1, (int64_t)x->lo, d + 4);
+    }
+    out(em, "        w move $%" PRId64 ",b.%d\n", (int64_t)x->hi - (int64_t)x->lo + 1, d);
+}
+
 /* Builds the descriptor of one side in the eight bytes at B.d (rule 1 above). */
 static void text_side_build(emitter *em, const ir_expr *x, int d)
 {
     char sym[96];
     if (x->kind == IRX_SUB_ARR)
     {
-        /*
-         * A PART OF A BYTES AS A SIDE OF A TEXT MOVE: s(lowest:highest)
-         *
-         * Rule: three registers, each the one GIREG gives, and the length is worked out
-         *   by the program:
-         *     Wi := lowest
-         *     BYj LADDR s(Wi) ; Wj =: B.d+4        the address of the first byte
-         *     Wk := highest ; Wk + (1 - lowest) ; Wk =: B.d      the length
-         *   (and IF < GO behind it for the target, as always).
-         * Evidence: PLANC-500 G on the tutorial program tests/tutorial/ch08/T0805 -
-         *   line 8, 'abracadabra' =: magic(5:15): W1 := 5B; BY2 LADDR magic(W1);
-         *   W2 =: B.40B; W3 := 17B; W3 + -4B; W3 =: B.34B; IF < GO; W1 CLR; W2 CLR;
-         *   BY SMOVE literal,B.34B - line 11, magic(9:13) =: word as the SOURCE:
-         *   W2 := 11B; BY3 LADDR magic(W2); W3 =: B.40B; W4 := 15B; W4 + -10B;
-         *   W4 =: B.34B, then the target's descriptor at B.50B.
-         * Limit: a BYTES of the module, both bounds constants (part_array); anything
-         *   else stops the compile by name in text_side_known.
-         */
-        struct regmem *rm = rm_of(em);
-        int64_t lo = (int64_t)x->b->value;
-        int64_t hi = (int64_t)x->c->value;
-        int ri;
-        int rj;
-        int rk;
-        ri = giveout(em);
-        out(em, "        w%d := $%" PRId64 "\n", ri - E_W1 + 1, lo);
-        rm->busy[ri] = 1;
-        rj = giveout(em);
-        sym_text(x->a, sym, sizeof sym);
-        out(em, "        by%d laddr %s(r%d)\n", rj - E_W1 + 1, sym, ri - E_W1 + 1);
-        out(em, "        w%d =: b.%d\n", rj - E_W1 + 1, d + 4);
-        rm->busy[rj] = 1;
-        rk = giveout(em);
-        rm->busy[ri] = rm->busy[rj] = 0;
-        out(em, "        w%d := $%" PRId64 "\n", rk - E_W1 + 1, hi);
-        out(em, "        w%d + $%" PRId64 "\n", rk - E_W1 + 1, 1 - lo);
-        out(em, "        w%d =: b.%d\n", rk - E_W1 + 1, d);
+        text_side_sub(em, x, d);
         return;
     }
     if (comp_array(x))
     {
-        /*
-         * A BYTES COMPONENT OF A RECORD AS A SIDE OF A TEXT MOVE
-         *
-         * Rule: as a BYTES of the frame, with the component's place:
-         *     lowest index 0        Wn LADDR place ; Wn =: B.d+4
-         *     another lowest index  Wn LADDR place of index 0 ; W ADD3 Wn,lowest,B.d+4
-         *   then W MOVE length,B.d (and IF < GO behind it for the target, as always).
-         * Evidence: PLANC-500 G, tests/oracle/be TM02 - "modrec" line 20 ('abcdef' =:
-         *   r1.one: R := address; W1 LADDR R.3B; W ADD3 W1,1B,B.30B; W MOVE 6B,B.24B;
-         *   IF < GO; W1 CLR; W2 CLR; BY SMOVE literal,B.24B) and line 21 (r1.zero:
-         *   W1 LADDR R.12B; W1 =: B.30B); "ptrrec", "arrrec" (comp_array has the
-         *   places); "source" line 42 (r1.one =: whole: the component's descriptor at
-         *   B.24B without IF < GO, the target's at B.34B with it).
-         */
-        int r = comp_array_laddr(em, x, 0);
-        if (x->lo == 0)
-        {
-            out(em, "        w%d =: b.%d\n", r - E_W1 + 1, d + 4);
-        }
-        else
-        {
-            out(em, "        w add3 r%d,$%" PRId64 ",b.%d\n", r - E_W1 + 1, (int64_t)x->lo, d + 4);
-        }
-        out(em, "        w move $%" PRId64 ",b.%d\n", (int64_t)x->hi - (int64_t)x->lo + 1, d);
+        text_side_comp(em, x, d);
         return;
     }
     /*
@@ -8964,11 +9049,16 @@ static void text_move_src(emitter *em, const ir_expr *src, char *sa, size_t sa_c
     }
 }
 
+/* The sizes of the buffers text_move_dst writes into (the caller's char[96] and char[24]). */
+#define TEXT_MOVE_SB 96
+#define TEXT_MOVE_SKIP 24
+
 /* The name of the target descriptor of a text move, and the label that skips the move when
  * the descriptor build left a condition. */
-static void text_move_dst(emitter *em, const ir_expr *dst, int dst_row, char *sb, size_t sb_cap,
-                          char *skip, size_t skip_cap)
+static void text_move_dst(emitter *em, const ir_expr *dst, int dst_row, char *sb, char *skip)
 {
+    const size_t sb_cap = TEXT_MOVE_SB;
+    const size_t skip_cap = TEXT_MOVE_SKIP;
     int taken = 0;
     int d;
 
@@ -9103,7 +9193,7 @@ static int val_text_move(emitter *em, const ir_expr *e)
         row_desc_build(em, dst, dst_row);
     }
     text_move_src(em, src, sa, sizeof sa);
-    text_move_dst(em, dst, dst_row, sb, sizeof sb, skip, sizeof skip);
+    text_move_dst(em, dst, dst_row, sb, skip);
     savrg(em, E_W1); /* 3 */
     savrg(em, E_W1 + 1);
     out(em, "        w1 clr\n");
@@ -9314,117 +9404,142 @@ static void val_new_range(emitter *em, const ir_expr *lo_st, const ir_expr *hi_s
  */
 static int for_list_slot(const emitter *em, uint32_t slot);
 
-static int val_sub(emitter *em, const ir_stmt *s)
+/* val_sub: the entry of a handler or of the body of a FOR over a list. */
+static void val_sub_entry(emitter *em, const ir_stmt *s)
 {
     struct regmem *rm = rm_of(em);
     char a[96];
     int i;
     int kind;
 
-    switch (s->kind)
+    if (em->sub_depth >= (int)sizeof em->sub_kind)
     {
-    case IRS_SUB_ENTRY:
-        if (em->sub_depth >= (int)sizeof em->sub_kind)
+        limit_hit("more local subroutines inside each other than the back end has "
+                  "room for");
+    }
+    for (i = E_W1; i <= E_W4; i++)
+    {
+        savrg(em, i);
+    }
+    forget_everything(em);
+    kind = s->e ? 1 : for_list_slot(em, s->slot) ? 2 : 0;
+    em->sub_kind[em->sub_depth++] = (uint8_t)kind;
+    if (s->e && !em->handler_depth)
+    {
+        em->handler_depth = em->sub_depth;
+    }
+    else if (kind != 2)
+    {
+        em->temp_floor = em->max_temps;
+    }
+    out(em, "L%d:\n", em->label_base + s->label);
+    out(em, "        entd\n");
+    out(em, "        l =: b.%" PRIu64 "\n", (uint64_t)s->slot);
+    if (s->e)
+    { /* W1 =: B.14B, the error value (CP 6.7) */
+        out(em, "        w1 =: %s\n", operand(s->e, a, sizeof a));
+        if (is_place(s->e))
         {
-            limit_hit("more local subroutines inside each other than the back end has "
-                      "room for");
+            remember(rm, E_W1, s->e);
         }
+        /* the host's copy of W1 is the error value here (emit_c.c, IRS_SUB_ENTRY) */
+        ir_facts_add(fact_sink, s, IR_FACT_KEEP, E_W1, 4, NULL);
+        rm->kept[E_W1] = 1;
+    }
+}
+
+/* val_sub: the return of a handler or of the body of a FOR over a list. */
+static void val_sub_return(emitter *em, const ir_stmt *s)
+{
+    struct regmem *rm = rm_of(em);
+    int i;
+    int kind;
+
+    if (s->e)
+    {
+        limit_hit("a value returned from a handler or from the body of a FOR over a "
+                  "list is not built");
+    }
+    if (em->sub_depth <= 0)
+    {
+        limit_hit("a return of a local subroutine that has no entry");
+    }
+    kind = em->sub_kind[em->sub_depth - 1];
+    if (kind != 1)
+    {
         for (i = E_W1; i <= E_W4; i++)
         {
             savrg(em, i);
         }
         forget_everything(em);
-        kind = s->e ? 1 : for_list_slot(em, s->slot) ? 2 : 0;
-        em->sub_kind[em->sub_depth++] = (uint8_t)kind;
-        if (s->e && !em->handler_depth)
+    }
+    else if (fact_sink)
+    {
+        /* A handler returns with the registers as it leaves them, and the statement it
+         * served goes on with W1 as the value of the call that failed (FL04). The host
+         * takes its copy of W1 - or stops by name when W1 was not followed. */
+        if (rm->kept[E_W1])
         {
-            em->handler_depth = em->sub_depth;
+            ir_facts_add(fact_sink, s, IR_FACT_FROM, E_W1, 0, NULL);
         }
-        else if (kind != 2)
+        else if (rm->native_w1)
+            ; /* what the last call left: planc_w1 has it */
+        else
         {
-            em->temp_floor = em->max_temps;
+            ir_facts_add(fact_sink, s, IR_FACT_STOP, E_W1, 0,
+                         "a handler that leaves a value in W1 the host back end was not "
+                         "told (docs/host/register-memory-on-host.md)");
         }
-        out(em, "L%d:\n", em->label_base + s->label);
-        out(em, "        entd\n");
-        out(em, "        l =: b.%" PRIu64 "\n", (uint64_t)s->slot);
-        if (s->e)
-        { /* W1 =: B.14B, the error value (CP 6.7) */
-            out(em, "        w1 =: %s\n", operand(s->e, a, sizeof a));
-            if (is_place(s->e))
-            {
-                remember(rm, E_W1, s->e);
-            }
-            /* the host's copy of W1 is the error value here (emit_c.c, IRS_SUB_ENTRY) */
-            ir_facts_add(fact_sink, s, IR_FACT_KEEP, E_W1, 4, NULL);
-            rm->kept[E_W1] = 1;
+    }
+    if (s->label)
+    {
+        out(em, "        clrk\n"); /* CP 2.4 */
+    }
+    out(em, "        jumpg b.%" PRIu64 "\n", (uint64_t)s->slot);
+}
+
+/* val_sub: the end of a handler or of the body of a FOR over a list. */
+static void val_sub_end(emitter *em)
+{
+    int i;
+    int kind;
+
+    if (em->sub_depth <= 0)
+    {
+        limit_hit("the end of a local subroutine that has no entry");
+    }
+    kind = em->sub_kind[em->sub_depth - 1];
+    if (kind != 1)
+    {
+        for (i = E_W1; i <= E_W4; i++)
+        {
+            savrg(em, i);
         }
+        forget_everything(em);
+    }
+    if (em->handler_depth && em->handler_depth == em->sub_depth)
+    {
+        em->handler_depth = 0; /* its words are free for the code behind it (the head) */
+    }
+    else if (kind != 2)
+    {
+        em->temp_floor = em->max_temps;
+    }
+    em->sub_depth--;
+}
+
+static int val_sub(emitter *em, const ir_stmt *s)
+{
+    switch (s->kind)
+    {
+    case IRS_SUB_ENTRY:
+        val_sub_entry(em, s);
         return 1;
     case IRS_SUB_RETURN:
-        if (s->e)
-        {
-            limit_hit("a value returned from a handler or from the body of a FOR over a "
-                      "list is not built");
-        }
-        if (em->sub_depth <= 0)
-        {
-            limit_hit("a return of a local subroutine that has no entry");
-        }
-        kind = em->sub_kind[em->sub_depth - 1];
-        if (kind != 1)
-        {
-            for (i = E_W1; i <= E_W4; i++)
-            {
-                savrg(em, i);
-            }
-            forget_everything(em);
-        }
-        else if (fact_sink)
-        {
-            /* A handler returns with the registers as it leaves them, and the statement it
-             * served goes on with W1 as the value of the call that failed (FL04). The host
-             * takes its copy of W1 - or stops by name when W1 was not followed. */
-            if (rm->kept[E_W1])
-            {
-                ir_facts_add(fact_sink, s, IR_FACT_FROM, E_W1, 0, NULL);
-            }
-            else if (rm->native_w1)
-                ; /* what the last call left: planc_w1 has it */
-            else
-            {
-                ir_facts_add(fact_sink, s, IR_FACT_STOP, E_W1, 0,
-                             "a handler that leaves a value in W1 the host back end was not "
-                             "told (docs/host/register-memory-on-host.md)");
-            }
-        }
-        if (s->label)
-        {
-            out(em, "        clrk\n"); /* CP 2.4 */
-        }
-        out(em, "        jumpg b.%" PRIu64 "\n", (uint64_t)s->slot);
+        val_sub_return(em, s);
         return 1;
     case IRS_SUB_END:
-        if (em->sub_depth <= 0)
-        {
-            limit_hit("the end of a local subroutine that has no entry");
-        }
-        kind = em->sub_kind[em->sub_depth - 1];
-        if (kind != 1)
-        {
-            for (i = E_W1; i <= E_W4; i++)
-            {
-                savrg(em, i);
-            }
-            forget_everything(em);
-        }
-        if (em->handler_depth && em->handler_depth == em->sub_depth)
-        {
-            em->handler_depth = 0; /* its words are free for the code behind it (the head) */
-        }
-        else if (kind != 2)
-        {
-            em->temp_floor = em->max_temps;
-        }
-        em->sub_depth--;
+        val_sub_end(em);
         return 1;
     default:
         return 0;

@@ -514,6 +514,98 @@ static int raw_split(char *ops, char **a, char **b)
     return 1;
 }
 
+/* "d <op> a,b" : the two-operand double forms (move, comp2, add2 ... div2). Writes the
+ * opcode bytes and both operands into r; 0 when the form is not known. */
+static int raw_d8_dd(rawbuf *r, const char *w2, char *a, char *b)
+{
+    unsigned char op[2];
+    int nop = 1;
+    int const_first = 0;
+
+    if (strcmp(w2, "move") == 0)
+    {
+        op[0] = 0x2C;
+        const_first = 1;
+    }
+    else if (strcmp(w2, "comp2") == 0)
+    {
+        op[0] = 0x40;
+        const_first = a && strncmp(a, "$d8:", 4) == 0;
+    }
+    else if (strcmp(w2, "add2") == 0 || strcmp(w2, "sub2") == 0 ||
+             strcmp(w2, "mul2") == 0 || strcmp(w2, "div2") == 0)
+    {
+        op[0] = 0xFC;
+        op[1] = strcmp(w2, "add2") == 0   ? 0x57
+                : strcmp(w2, "sub2") == 0 ? 0x5C
+                : strcmp(w2, "mul2") == 0 ? 0x61
+                                          : 0x66;
+        nop = 2;
+    }
+    else
+    {
+        return 0;
+    }
+    if (!a || !b)
+    {
+        return 0;
+    }
+    raw_byte(r, op[0]);
+    if (nop == 2)
+    {
+        raw_byte(r, op[1]);
+    }
+    if (const_first)
+    {
+        if (!raw_const(r, a) || !raw_operand(r, b))
+        {
+            return 0;
+        }
+    }
+    else if (!raw_operand(r, a) || !raw_const(r, b))
+    {
+        return 0;
+    }
+    return 1;
+}
+
+/* "dK <op> const" : the register-with-constant double forms (:= + - * / comp). */
+static int raw_d8_reg(rawbuf *r, int reg, const char *w2, char *a)
+{
+    unsigned char op;
+
+    if (strcmp(w2, ":=") == 0)
+    {
+        op = (unsigned char)(0x14 + reg);
+    }
+    else if (strcmp(w2, "+") == 0)
+    {
+        op = (unsigned char)(0x5C + reg);
+    }
+    else if (strcmp(w2, "-") == 0)
+    {
+        op = (unsigned char)(0x68 + reg);
+    }
+    else if (strcmp(w2, "*") == 0)
+    {
+        op = (unsigned char)(0x74 + reg);
+    }
+    else if (strcmp(w2, "/") == 0)
+    {
+        op = (unsigned char)(0xE8 + reg);
+    }
+    else if (strcmp(w2, "comp") == 0)
+    {
+        op = (unsigned char)(0x3C + reg);
+    }
+    else
+    {
+        return 0;
+    }
+    raw_byte(r, op);
+    return raw_const(r, a);
+}
+
 /* `line` (one assembler line, no newline) has an operand "$d8:..." : the bytes of the
  * instruction as text for the assembler, or NULL when the form is not known. */
 static const char *raw_d8_line(const char *line, rawbuf *r)
@@ -524,10 +616,6 @@ static const char *raw_d8_line(const char *line, rawbuf *r)
     char *ops;
     char *a;
     char *b;
-    unsigned char op[2];
-    int nop = 1;
-    int reg = 0;
-    int const_first = 0;
 
     r->len = 0;
     r->npend = 0;
@@ -557,84 +645,14 @@ static const char *raw_d8_line(const char *line, rawbuf *r)
     raw_split(ops, &a, &b);
     if (strcmp(w1, "d") == 0)
     {
-        if (strcmp(w2, "move") == 0)
-        {
-            op[0] = 0x2C;
-            const_first = 1;
-        }
-        else if (strcmp(w2, "comp2") == 0)
-        {
-            op[0] = 0x40;
-            const_first = a && strncmp(a, "$d8:", 4) == 0;
-        }
-        else if (strcmp(w2, "add2") == 0 || strcmp(w2, "sub2") == 0 ||
-                 strcmp(w2, "mul2") == 0 || strcmp(w2, "div2") == 0)
-        {
-            op[0] = 0xFC;
-            op[1] = strcmp(w2, "add2") == 0   ? 0x57
-                    : strcmp(w2, "sub2") == 0 ? 0x5C
-                    : strcmp(w2, "mul2") == 0 ? 0x61
-                                              : 0x66;
-            nop = 2;
-        }
-        else
-        {
-            return NULL;
-        }
-        if (!a || !b)
-        {
-            return NULL;
-        }
-        raw_byte(r, op[0]);
-        if (nop == 2)
-        {
-            raw_byte(r, op[1]);
-        }
-        if (const_first)
-        {
-            if (!raw_const(r, a) || !raw_operand(r, b))
-            {
-                return NULL;
-            }
-        }
-        else if (!raw_operand(r, a) || !raw_const(r, b))
+        if (!raw_d8_dd(r, w2, a, b))
         {
             return NULL;
         }
     }
     else if (w1[0] == 'd' && w1[1] >= '1' && w1[1] <= '4' && w1[2] == 0 && a && !b)
     {
-        reg = w1[1] - '1';
-        if (strcmp(w2, ":=") == 0)
-        {
-            op[0] = (unsigned char)(0x14 + reg);
-        }
-        else if (strcmp(w2, "+") == 0)
-        {
-            op[0] = (unsigned char)(0x5C + reg);
-        }
-        else if (strcmp(w2, "-") == 0)
-        {
-            op[0] = (unsigned char)(0x68 + reg);
-        }
-        else if (strcmp(w2, "*") == 0)
-        {
-            op[0] = (unsigned char)(0x74 + reg);
-        }
-        else if (strcmp(w2, "/") == 0)
-        {
-            op[0] = (unsigned char)(0xE8 + reg);
-        }
-        else if (strcmp(w2, "comp") == 0)
-        {
-            op[0] = (unsigned char)(0x3C + reg);
-        }
-        else
-        {
-            return NULL;
-        }
-        raw_byte(r, op[0]);
-        if (!raw_const(r, a))
+        if (!raw_d8_reg(r, w1[1] - '1', w2, a))
         {
             return NULL;
         }
@@ -2276,6 +2294,46 @@ static void late_mark(emitter *em, unsigned back)
     out(em, "planc_late%u_b%u_t:\n", em->late_n++, back);
 }
 
+/* One data-element of emit_data: its alignment or gap, its labels and its bytes. `pos` is
+ * the place the previous one ended; the place this one ends is returned. */
+static uint32_t emit_data_var(emitter *em, const ir_var *v, uint32_t pos, uint32_t after)
+{
+    if (after)
+    {
+        if (v->align >= 4)
+        {
+            out(em, "        .align 2\n");
+        }
+        else if (v->align == 2)
+        {
+            out(em, "        .align 1\n");
+        }
+    }
+    else if (v->offset > pos) /* the gap alignment leaves: zeros */
+    {
+        /* no storage mark: the real compiler writes the gap as plain zero bytes (LDI), not as
+         * declared storage (N21, KW01: LDI 0000 between two REP groups) */
+        out(em, "        .space %" PRIu64 "\n", (uint64_t)(v->offset - pos));
+    }
+    if (v->exported)
+    { /* reached from other modules: link_name() */
+        char ln[64];
+        link_name(v->name, v->alias, ln, sizeof ln);
+        out(em, "        .globl %s\n", ln);
+        out(em, "%s:\n", ln);
+    }
+    out(em, "%s%s:\n", em->dp, v->name);
+    if (v->init)
+    {
+        emit_bytes(em, v->init, v->size);
+    }
+    else
+    {
+        emit_space(em, (uint64_t)v->size);
+    }
+    return v->offset + v->size;
+}
+
 /*
  * A DATA-ELEMENT DECLARED BEHIND A ROUTINE LIES BEHIND THAT ROUTINE'S LITERALS
  *
@@ -2367,41 +2425,7 @@ static void emit_data(emitter *em, uint32_t after)
     }
     for (i = 0; i < n; i++)
     {
-        const ir_var *v = order[i];
-        if (after)
-        {
-            if (v->align >= 4)
-            {
-                out(em, "        .align 2\n");
-            }
-            else if (v->align == 2)
-            {
-                out(em, "        .align 1\n");
-            }
-        }
-        else if (v->offset > pos) /* the gap alignment leaves: zeros */
-        {
-            /* no storage mark: the real compiler writes the gap as plain zero bytes (LDI), not as
-             * declared storage (N21, KW01: LDI 0000 between two REP groups) */
-            out(em, "        .space %" PRIu64 "\n", (uint64_t)(v->offset - pos));
-        }
-        if (v->exported)
-        { /* reached from other modules: link_name() */
-            char ln[64];
-            link_name(v->name, v->alias, ln, sizeof ln);
-            out(em, "        .globl %s\n", ln);
-            out(em, "%s:\n", ln);
-        }
-        out(em, "%s%s:\n", em->dp, v->name);
-        if (v->init)
-        {
-            emit_bytes(em, v->init, v->size);
-        }
-        else
-        {
-            emit_space(em, (uint64_t)v->size);
-        }
-        pos = v->offset + v->size;
+        pos = emit_data_var(em, order[i], pos, after);
     }
     if (after)
     {

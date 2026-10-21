@@ -1007,6 +1007,63 @@ typedef struct
     size_t n, cap;
 } items;
 
+/* Room for one more item at the end of the list; NULL (and a message) when memory is out. */
+static item *items_append(items *out, report *r)
+{
+    if (out->n == out->cap)
+    {
+        item *grown;
+        out->cap = out->cap ? out->cap * 2 : 256;
+        grown = realloc(out->v, out->cap * sizeof *grown);
+        if (!grown)
+        {
+            fail(r, NULL, 0, "out of memory");
+            return NULL;
+        }
+        out->v = grown;
+    }
+    return &out->v[out->n++];
+}
+
+/* A line that starts with '.': .text and .data switch the part, the .byte / .long lines of
+ * a written-out jump get their length, any other directive in the text part is refused.
+ * Returns -1 after a message, else 0. */
+static int scan_directive(item *it, span s, int *in_text, report *r)
+{
+    span rest = s;
+    span d = word(&rest);
+
+    if (is(d, ".text"))
+    {
+        *in_text = 1;
+    }
+    else if (is(d, ".data"))
+    {
+        *in_text = 0;
+    }
+    else if (*in_text && (is(d, ".byte") || is(d, ".long")))
+    {
+        /* the bytes of a jump that raw_jump() wrote: one byte per value, four per
+         * .long */
+        span op;
+        int64_t count = 0;
+        while (next_operand(&rest, &op))
+        {
+            count++;
+        }
+        it->kind = K_CODE;
+        it->size = count * (is(d, ".long") ? 4 : 1);
+    }
+    else if (*in_text && !is(d, ".globl"))
+    {
+        fail(r, it->line, it->line_len,
+             "nd500 back end, jump sizes: a directive in the text part "
+             "that has no known length");
+        return -1;
+    }
+    return 0;
+}
+
 /* Cuts the text into lines and sizes those of the text part. A line of the data part,
  * a comment and a directive are only copied. */
 static int scan(const char *text, size_t len, items *out, report *r)
@@ -1028,19 +1085,11 @@ static int scan(const char *text, size_t len, items *out, report *r)
             n++;
         }
         at += n + (at + n < len ? 1 : 0);
-        if (out->n == out->cap)
+        it = items_append(out, r);
+        if (!it)
         {
-            item *grown;
-            out->cap = out->cap ? out->cap * 2 : 256;
-            grown = realloc(out->v, out->cap * sizeof *grown);
-            if (!grown)
-            {
-                fail(r, NULL, 0, "out of memory");
-                return -1;
-            }
-            out->v = grown;
+            return -1;
         }
-        it = &out->v[out->n++];
         memset(it, 0, sizeof *it);
         it->line = line;
         it->line_len = n;
@@ -1052,34 +1101,8 @@ static int scan(const char *text, size_t len, items *out, report *r)
         }
         if (s.p[0] == '.')
         {
-            span rest = s;
-            span d = word(&rest);
-            if (is(d, ".text"))
+            if (scan_directive(it, s, &in_text, r) != 0)
             {
-                in_text = 1;
-            }
-            else if (is(d, ".data"))
-            {
-                in_text = 0;
-            }
-            else if (in_text && (is(d, ".byte") || is(d, ".long")))
-            {
-                /* the bytes of a jump that raw_jump() wrote: one byte per value, four per
-                 * .long */
-                span op;
-                int64_t count = 0;
-                while (next_operand(&rest, &op))
-                {
-                    count++;
-                }
-                it->kind = K_CODE;
-                it->size = count * (is(d, ".long") ? 4 : 1);
-            }
-            else if (in_text && !is(d, ".globl"))
-            {
-                fail(r, line, n,
-                     "nd500 back end, jump sizes: a directive in the text part "
-                     "that has no known length");
                 return -1;
             }
             continue;
@@ -1243,6 +1266,64 @@ static void decide(items *list)
  * Limit: "if C go" back and a loop variable or constant of another form return -1; the
  *   caller stops the compile by name. The result has to be the same size as the jump.
  */
+/* The first operand of a loop jump when it is "b.n": the operand bytes into `first`.
+ * Returns -1 when n is out of range. */
+static int raw_jump_base(span a, char *first, size_t cap)
+{
+    int64_t v;
+    span nn = trim(a.p + 2, a.n - 2);
+
+    if (number(nn, &v) != nn.n || v < 0 || v > 65535)
+    {
+        return -1;
+    }
+    if (v <= 252 && v % 4 == 0)
+    {
+        snprintf(first, cap, "0x%02x", (unsigned)(0x40 + (v / 4)));
+    }
+    else if (v <= 255)
+    {
+        snprintf(first, cap, "0xc1,0x%02x", (unsigned)v);
+    }
+    else
+    {
+        snprintf(first, cap, "0xc2,0x%02x,0x%02x", (unsigned)(v >> 8), (unsigned)(v & 0xFF));
+    }
+    return 0;
+}
+
+/* The first operand of a loop jump when it is NAME, NAME+n or NAME-n: checks the form and
+ * copies the text into `name` (room for 96). Returns -1 when the form is not one of them. */
+static int raw_jump_name(span a, char *name, size_t cap)
+{
+    int64_t v;
+    size_t q;
+
+    if (!(a.n && name_start(a.p[0]) && a.n < cap &&
+          !(a.n == 2 && a.p[0] == 'r' && a.p[1] >= '1' && a.p[1] <= '4')))
+    {
+        return -1;
+    }
+    for (q = 1; q < a.n && name_char(a.p[q]); q++)
+        ;
+    if (q < a.n)
+    {
+        span nn;
+        if (a.p[q] != '+' && a.p[q] != '-')
+        {
+            return -1;
+        }
+        nn = trim(a.p + q + 1, a.n - q - 1);
+        if (!nn.n || number(nn, &v) != nn.n || v < 0)
+        {
+            return -1;
+        }
+    }
+    memcpy(name, a.p, a.n);
+    name[a.n] = 0;
+    return 0;
+}
+
 static int raw_jump(const item *it, int64_t d, char *buf, size_t cap)
 {
     static const char *const op_i[] = {"0xfd,0x1e", "0xfd,0x1f", "0xe1"};
@@ -1304,49 +1385,16 @@ static int raw_jump(const item *it, int64_t d, char *buf, size_t cap)
     first[0] = 0;
     if (a.n > 2 && a.p[0] == 'b' && a.p[1] == '.')
     {
-        span nn = trim(a.p + 2, a.n - 2);
-        if (number(nn, &v) != nn.n || v < 0 || v > 65535)
+        if (raw_jump_base(a, first, sizeof first) != 0)
         {
             return -1;
-        }
-        if (v <= 252 && v % 4 == 0)
-        {
-            snprintf(first, sizeof first, "0x%02x", (unsigned)(0x40 + (v / 4)));
-        }
-        else if (v <= 255)
-        {
-            snprintf(first, sizeof first, "0xc1,0x%02x", (unsigned)v);
-        }
-        else
-        {
-            snprintf(first, sizeof first, "0xc2,0x%02x,0x%02x", (unsigned)(v >> 8),
-                     (unsigned)(v & 0xFF));
         }
         n = snprintf(buf, cap, "        .byte %s,%s,%s", opc, first, tailb);
         return n > 0 && (size_t)n < cap ? 0 : -1;
     }
     /* NAME, NAME+n, NAME-n: an address with a relocation */
-    if (a.n && name_start(a.p[0]) && a.n < sizeof name &&
-        !(a.n == 2 && a.p[0] == 'r' && a.p[1] >= '1' && a.p[1] <= '4'))
+    if (raw_jump_name(a, name, sizeof name) == 0)
     {
-        size_t q;
-        for (q = 1; q < a.n && name_char(a.p[q]); q++)
-            ;
-        if (q < a.n)
-        {
-            span nn;
-            if (a.p[q] != '+' && a.p[q] != '-')
-            {
-                return -1;
-            }
-            nn = trim(a.p + q + 1, a.n - q - 1);
-            if (!nn.n || number(nn, &v) != nn.n || v < 0)
-            {
-                return -1;
-            }
-        }
-        memcpy(name, a.p, a.n);
-        name[a.n] = 0;
         n = snprintf(buf, cap, "        .byte %s,0xc4\n        .long %s\n        .byte %s", opc,
                      name, tailb);
         return n > 0 && (size_t)n < cap ? 0 : -1;
