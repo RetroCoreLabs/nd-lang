@@ -15,11 +15,11 @@ and the host (C with `libplanc` on ndmonlib); the linker `ndlink`. The real comp
 are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End goal: the chat client and server
 (NDInsight, `SINTRAN/XMSG/SINTRAN-CHAT`) compiled by ours run on the host, the emulated ND-5000 and a real ND-5000.
 
-## Where it stands (measured 2026-10-21, Debug build, tree `aee888d8`, 28 of 28 ctest groups with `tools/run-gates.sh --nd100`; `e2e_nd100` runs on an nd100x with the 32-place shift fix, which is NOT committed in nd100x, BUGS.md D45)
+## Where it stands (measured 2026-10-21, Debug build, tree `0a32326c`, 28 of 28 ctest groups with `tools/run-gates.sh --nd100`; `e2e_nd100` runs on an nd100x with the 32-place shift fix, which is NOT committed in nd100x, BUGS.md D45)
 
 | Gate | Result |
 |---|---|
-| `planc_unit_tests` | 215 of 215 (measured 2026-10-20) |
+| `planc_unit_tests` | 216 of 216 (measured 2026-10-21) |
 | `bytes_nd500` (ND-500 object = the real one) | 843 of 848 probes (measured 2026-10-21 after D5, 833 of 838 before); 5 open (NH01, NH02, NH04, NH06, BUGS.md PD6; SQ25, BUGS.md A3) |
 | `domains_nd500` (whole `:DOM` = the real one) | 852 equal (measured 2026-10-21 after D5, 842 before); 1 refused by name (PKA01; BUGS.md A2) |
 | `domains_nd500_via_nrf` (the same, each object written as NRF by `ndlink --emit-nrf` and loaded as NRF) | 852 equal (measured 2026-10-21 after D5, 842 before); 1 refused by name (PKA01) |
@@ -30,7 +30,7 @@ are the oracles. Our `:DOM` and `:PROG` are the real chain's, byte for byte. End
 | `e2e_host` (runs natively) | 284 of 284 (measured 2026-10-20 after the host file routines, 275 before; 15 REAL probes among them) |
 | `tutorial_host` (the tutorial, natively) | 149 of 212 (145 before the host file routines); 16 open by name (`tests/tutorial/HOST-OPEN`, BUGS.md H15, H21, B3, B10 and others), 47 have no output to compare (measured 2026-10-20) |
 | `ndlink_oracle` | 215 + 1 + 574 links (measured 2026-10-20), the real domain every byte; 3 sintran links equal but for the LINKLOCK |
-| `e2e_nd100` | 538 of 538 probes match the real object and program file, 438 of 438 designed (measured 2026-10-21 after the CASE selector rule, 360 before; and after the product-slot rule, 322 of 322 designed before; 538 since the C14/C15 work, 535 before; and 2026-10-20 after the ND-100 REAL second slice, 518 before; and 2026-10-19 after the ND-100 REAL first slice, 501 before; and 2026-10-19 after record arrays behind addresses, 489 before; and after E12, E13 and the D20 rest, 384 before; 2026-10-19 after arrays and BYTES inside a record, 375 before; 2026-10-18 after arrays of records, 365 before; and after the NOT, SHIFT, ABS, `**`, AND/OR/XOR, WRITE-element, BYTES-store and 32-bit FOR work; 293 before), 322 of 322 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 34 minutes more than the rest (2022 s measured) (it was 14 before that work added 72 probes that are loaded and run, and about 250 that are compared as objects only) |
+| `e2e_nd100` | 540 of 540 probes match the real object and program file, 438 of 438 designed (measured 2026-10-21 after the CASE selector rule, 360 before; and after the product-slot rule, 322 of 322 designed before; 538 since the C14/C15 work, 535 before; and 2026-10-20 after the ND-100 REAL second slice, 518 before; and 2026-10-19 after the ND-100 REAL first slice, 501 before; and 2026-10-19 after record arrays behind addresses, 489 before; and after E12, E13 and the D20 rest, 384 before; 2026-10-19 after arrays and BYTES inside a record, 375 before; 2026-10-18 after arrays of records, 365 before; and after the NOT, SHIFT, ABS, `**`, AND/OR/XOR, WRITE-element, BYTES-store and 32-bit FOR work; 293 before), 322 of 322 designed probes have the real object; 3 written differences (D12, D25, D26). Run with `tools/run-gates.sh --nd100`, 34 minutes more than the rest (2022 s measured) (it was 14 before that work added 72 probes that are loaded and run, and about 250 that are compared as objects only) |
 | Message texts word for word (G) | 1648 match, 1 open (LEX77); tutorial: 46 match, 1 open; PLANC-100 F: 506 match (measured 2026-10-21 after the inline assembly round two, 1365 before) |
 
 ## Phases and todos
