@@ -48,9 +48,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include "runcmd.h"
+#include "tmproot.h"
 
 #define NOT_RUN 77
 
@@ -1083,7 +1085,6 @@ typedef struct
     char s_path[1100];
     char o_path[1100];
     char dom_path[1100];
-    char dom_in_sintran[1024];
 } program_paths;
 
 /* The library the program needs beside PLANC-LIB, named by its environment variable.
@@ -1230,6 +1231,48 @@ static int link_step(const program_paths *pp, const char *extra_lib)
     return 1;
 }
 
+/* The SINTRAN root one program runs in. The real SINTRAN_ROOT keeps its user folder from run
+ * to run (the oracle root's GUEST holds thousands of files), so a program that wrote a
+ * file left it for the next program and the next run: T19RAND:DATA, H01 to H09 (BUGS.md
+ * H22). Each program gets a root of its own under the work directory: SYSTEM is a link to
+ * the real one (vendor programs and libraries, only read), the user folder and the other
+ * folders are new and empty. Returns 0 and fills root and dom_in, or -1 after a message. */
+static int make_private_root(const program_paths *pp, char *root, size_t root_size, char *dom_in,
+                             size_t dom_size)
+{
+    static const char *const extra[] = {"SCRATCH", "UTILITY", "DOMAIN-USER", "FLOPPY-USER"};
+    char from[1100];
+    char to[1300];
+    size_t i;
+
+    if (tmproot_make(E2E_WORK_DIR, pp->name, root, root_size) != 0)
+    {
+        printf("%s %s: cannot make the private root under %s\n", fail_word, pp->name,
+               E2E_WORK_DIR);
+        return -1;
+    }
+    snprintf(from, sizeof from, "%s/SYSTEM", sintran_root);
+    snprintf(to, sizeof to, "%s/SYSTEM", root);
+    if (symlink(from, to) != 0)
+    {
+        printf("%s %s: cannot link %s\n", fail_word, pp->name, to);
+        return -1;
+    }
+    for (i = 0; i < sizeof extra / sizeof extra[0]; i++)
+    {
+        snprintf(to, sizeof to, "%s/%s", root, extra[i]);
+        (void)mkdir(to, 0777);
+    }
+    snprintf(to, sizeof to, "%s/%s", root, sintran_user);
+    if (mkdir(to, 0777) != 0 && access(to, W_OK) != 0)
+    {
+        printf("%s %s: cannot make the user folder %s\n", fail_word, pp->name, to);
+        return -1;
+    }
+    snprintf(dom_in, dom_size, "%s/%s.DOM", to, domain_name);
+    return 0;
+}
+
 /* Step 4: the domain goes into the SINTRAN user directory, the emulator's shell gets its name
  * and then EXIT, as in the oracle harness. Returns what the program printed (inside
  * *run_log, which the caller frees), or NULL after a message. */
@@ -1242,11 +1285,19 @@ static char *run_step(const program *prog, const program_paths *pp, char **run_l
     runcmd_io io;
     size_t log_len = 0;
     char *got;
+    char root[1200];
+    char dom_in[1500];
 
     *run_log = NULL;
-    if (copy_file(pp->dom_path, pp->dom_in_sintran) != 0)
+    if (make_private_root(pp, root, sizeof root, dom_in, sizeof dom_in) != 0)
     {
-        printf("%s %s: cannot copy the domain to %s\n", fail_word, pp->name, pp->dom_in_sintran);
+        (void)tmproot_remove(E2E_WORK_DIR, root);
+        return NULL;
+    }
+    if (copy_file(pp->dom_path, dom_in) != 0)
+    {
+        printf("%s %s: cannot copy the domain to %s\n", fail_word, pp->name, dom_in);
+        (void)tmproot_remove(E2E_WORK_DIR, root);
         return NULL;
     }
     snprintf(log, sizeof log, "%s.run.log", pp->work);
@@ -1260,7 +1311,7 @@ static char *run_step(const program *prog, const program_paths *pp, char **run_l
         if (in == NULL)
         {
             printf("%s %s: cannot write %s\n", fail_word, pp->name, in_path);
-            remove(pp->dom_in_sintran);
+            (void)tmproot_remove(E2E_WORK_DIR, root);
             return NULL;
         }
         fprintf(in, "%s\n%s\nEXIT\n", domain_name, prog->input);
@@ -1279,14 +1330,18 @@ static char *run_step(const program *prog, const program_paths *pp, char **run_l
     emu_argv[4] = "--user";
     emu_argv[5] = sintran_user;
     emu_argv[6] = "--sintran-root";
-    emu_argv[7] = sintran_root;
+    emu_argv[7] = root;
     emu_argv[8] = NULL;
     memset(&io, 0, sizeof io);
     io.in_path = stdin_file;
     io.out_path = log;
     io.err_path = err_path;
     (void)runcmd(emu_argv, &io);
-    remove(pp->dom_in_sintran);
+    if (tmproot_remove(E2E_WORK_DIR, root) != 0)
+    {
+        printf("%s %s: cannot remove the private root %s\n", fail_word, pp->name, root);
+        return NULL;
+    }
     *run_log = read_file(log, &log_len);
     got = *run_log ? program_output(*run_log) : NULL;
     if (got == NULL)
@@ -1325,8 +1380,6 @@ static int one_program(const program *prog)
     snprintf(pp.s_path, sizeof pp.s_path, "%s.s", pp.work);
     snprintf(pp.o_path, sizeof pp.o_path, "%s.o", pp.work);
     snprintf(pp.dom_path, sizeof pp.dom_path, "%s.DOM", pp.work);
-    snprintf(pp.dom_in_sintran, sizeof pp.dom_in_sintran, "%s/%s/%s.DOM", sintran_root,
-             sintran_user, domain_name);
 
     want = read_file(want_path, &want_len);
     if (want == NULL)

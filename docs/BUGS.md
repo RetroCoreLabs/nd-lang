@@ -4426,3 +4426,29 @@ compiler driver, the linter, the language server and the tests, so fewer paramet
 public signature (a struct of arguments) and a change in every caller. That is a design choice,
 so it was not changed. `src/fe/lower.c` was not part of this pass (another session was editing it);
 its functions over 100 lines or with more than 6 parameters are still to do.
+
+### H22 - File probes saw files left by other programs and earlier runs (closed 2026-10-21; two parts open)
+
+**Closed.** The host gates ran every program in the test's own current directory (ndmonlib
+root "." and user GUEST) and the nd500x gates ran every program in the one SINTRAN root user
+folder, so a program that wrote a file left it for the next. Measured on the host with a
+`GUEST` folder filled with other sizes of `T19RAND.DATA` (and the H01 to H07 data files):
+`filelib/H08` and tutorial `ch19/T1905` printed another FILESIZE and `e2e_host` failed on H08
+(`tutorial_host` did not, because T1905 is on HOST-OPEN). No other program changed.
+`tests/common/tmproot.h` now makes an empty root per program before the run and removes it after
+(`e2e_host`, `tutorial_host`: the current directory; `e2e_nd500`, `tutorial_nd500`: a SINTRAN
+root whose SYSTEM is a link to the real one and whose user folder is new). Numbers unchanged:
+284, 149 of 212, 520, 163 of 212.
+
+**Probe H06 depended on the folder.** Its case "leading blank in the name" gives code 47
+(ambiguous) only when the user folder holds more than one `:DATA` file: an empty name matches
+every file of that type (ndmonlib `sintran_resolve_abbrev`, `mon_file_table.c`). The .out was
+measured in the oracle's GUEST with thousands of files. H06 now creates a second file
+(`H06OTHR:DATA`) itself; in a clean root nd500x prints the committed .out exactly.
+
+**Open.** (1) `tools/oracle/planc500-oracle.sh` still compiles, links and runs in the one
+persistent root user folder: a second run of H06 there prints `code 62` (CreateFile of a file
+that is there; the `DeleteFile 'GUEST/NAME:TYPE'` of H01 to H07 does not find it on nd500x).
+New .out files must be measured in a clean root (SYSTEM link, user folder holding only
+`LINKER-AUTO-PLNC.JOB`). (2) `e2e_chat_host` and the Windows branch of `e2e_host` still run in
+the shared directory.

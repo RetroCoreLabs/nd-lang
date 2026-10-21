@@ -35,6 +35,7 @@
 #include <string.h>
 
 #ifdef _WIN32
+#include <direct.h>
 #include <fcntl.h>
 #include <io.h>
 #include <process.h>
@@ -59,6 +60,8 @@ typedef struct runcmd_io
     int append_out;         /* out_path is added to at its end instead of cut to zero */
     const char *env_assign; /* "NAME=value": set in the child's environment */
     uint64_t fsize_limit;   /* POSIX only: the child may not write a file larger than this */
+    const char *work_dir;   /* the child starts with this as its current directory (the
+                               redirect paths above are opened first, from the parent's) */
 } runcmd_io;
 
 #ifndef _WIN32
@@ -145,6 +148,10 @@ static inline int runcmd(const char *const argv[], const runcmd_io *io)
                 {
                     _exit(1);
                 }
+            }
+            if (io->work_dir != NULL && chdir(io->work_dir) != 0)
+            {
+                _exit(1);
             }
             if (io->fsize_limit != 0)
             {
@@ -242,6 +249,7 @@ static inline int runcmd(const char *const argv[], const runcmd_io *io)
     char **quoted;
     char env_name[128] = "";
     char *old_env = NULL;
+    char old_cwd[1024] = "";
 
     while (argv[argc] != NULL)
     {
@@ -327,12 +335,26 @@ static inline int runcmd(const char *const argv[], const runcmd_io *io)
             }
         }
     }
+    if (io != NULL && io->work_dir != NULL)
+    {
+        /* the spawned program inherits the current directory of this one: change it
+         * round the call and put it back */
+        if (_getcwd(old_cwd, sizeof old_cwd) == NULL || _chdir(io->work_dir) != 0)
+        {
+            old_cwd[0] = '\0';
+            goto done;
+        }
+    }
     rc = (int)_spawnvp(_P_WAIT, quoted[0], (const char *const *)quoted);
     if (rc == -1)
     {
         rc = 127;
     }
 done:
+    if (old_cwd[0] != '\0')
+    {
+        _chdir(old_cwd);
+    }
     for (i = 2; i >= 0; i--)
     {
         if (saved[i] >= 0)

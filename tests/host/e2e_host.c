@@ -57,6 +57,7 @@
 #endif
 
 #include "runcmd.h"
+#include "tmproot.h"
 
 /* The exit status of a program the runtime stopped with PROTECT VIOLATION
  * (PLANC_EXIT_PROTECT in runtime/planc_rt.h; this test does not include the runtime). */
@@ -697,6 +698,7 @@ static char *run_step(const program *prog, const host_paths *hp, size_t *got_len
     char log[1100];
     char printed[1100];
     char stdin_path[1100];
+    char run_root[1200];
     const char *run_argv[8];
     runcmd_io io;
     int na;
@@ -744,7 +746,24 @@ static char *run_step(const program *prog, const host_paths *hp, size_t *got_len
 #endif
     run_argv[na++] = hp->exe_path;
     run_argv[na] = NULL;
+#ifndef _WIN32
+    /* a root of its own, empty (the Windows branch still shares the current directory:
+     * runcmd.h and this helper are not built there, BUGS.md H22) */
+    if (tmproot_make(E2E_WORK_DIR, hp->name, run_root, sizeof run_root) != 0)
+    {
+        printf("%s %s: cannot make the run directory %s\n", fail_word, hp->name, run_root);
+        return NULL;
+    }
+    io.work_dir = run_root;
+#endif
     ok = runcmd(run_argv, &io);
+#ifndef _WIN32
+    if (tmproot_remove(E2E_WORK_DIR, run_root) != 0)
+    {
+        printf("%s %s: cannot remove the run directory %s\n", fail_word, hp->name, run_root);
+        ok = -1;
+    }
+#endif
     got = read_file(printed, got_len);
     /* A program that stops with PROTECT VIOLATION (a read or write below its storage,
      * runtime/planc_rt.h) has run to its end as the machine runs it: what it printed up
