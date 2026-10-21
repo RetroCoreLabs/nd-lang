@@ -3879,7 +3879,11 @@ tests pass. The `.out` of RF05, RF08, RF0C, RF0D, RH01, RH04, RK01, RM06 and RN0
 that build (they print 1.000, 3.143, 7.000E+00 and so on). The change in nd100x is NOT committed there;
 these `.out` files and `e2e_nd100` hold only on an nd100x with it. The same 5-bit mask is in RetroCore
 `CpuND100.Fetch.cs` (siNumber) with its test `ND110_CompareOpcodes.Shift_CountZero_And_Field040_MatchMicrocode`
-and in the ND110Compile oracle `Cpu.cs` LDLC: open there.
+and in the ND110Compile oracle `Cpu.cs` LDLC. **Done 2026-10-21 (owner: fix RetroCore too, uncommitted there):**
+RetroCore `CpuND100.Fetch.cs` masks with `& 0x3F`, ND110Compile `Cpu.cs` LDLC the same, and the new test
+`ND100_MachineTests.ShiftRight32PlacesFieldOctal40` pins SAD ZIN SHR 40 (A = D = 0), SHA SHR 40 and the 31-place control;
+it passes with the other 118 tests of that class. `ND110_CompareOpcodes.Shift_CountZero_And_Field040_MatchMicrocode`
+needs a running ND110Compile built with the changed line: NOT run.
 **Was: to do when nd100x is fixed:** make the `.out` of RF05, RF08, RF0C, RF0D, RH01, RH04, RK01, RM06
 and RN04 again with `tools/oracle/run-probes100.sh` (they hold the wrong text now) and let the probes
 that print only deterministic lines print all their lines. Tools:
