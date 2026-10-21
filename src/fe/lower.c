@@ -3244,6 +3244,121 @@ static int record_where(lowerer *lw, const fe_node *n, recloc *loc)
     }
 }
 
+/* The element of an array in a record that is reached through an address. */
+static ir_expr *elem_through_address(lowerer *lw, const fe_node *n, recloc loc, scalar s,
+                                     ir_expr *index, int32_t at)
+{
+    ir_expr *e;
+    ir_expr *base;
+
+    if (loc.addr && lw->res->opt.data_layout == 100 && loc.off == 0)
+    {
+        /* ND-100: the element is said as an element of an array whose base is the place of
+         * index 0 as a component of the record at the address (an IRX_AT with shape 1, the
+         * same array the ND-500 gets in `c`). PLANC-100 F reaches the element from the
+         * record address with LDX / AAX, as for a record of the module (tests/oracle100
+         * DRD3); the back end (emit100_data.inc, elem_of) knows the address kinds it has
+         * measured and refuses the others by name. */
+        base = new_expr(lw, IRX_AT, 1);
+        base->a = loc.addr;
+        base->value = at;
+        base->shape = 1;
+        e = new_expr(lw, IRX_ELEM, s.size);
+        e->a = base;
+        e->b = index;
+        e->nonneg = s.nonneg;
+        e->is_bool = s.is_bool;
+        return e;
+    }
+    /* address of the record + where the array starts + index * element size, worked
+     * out where the element is used; the element lies at that address */
+    ir_expr *addr = loc.addr;
+    ir_expr *index0 = index; /* the index as written, not scaled */
+    if (s.size > 1)
+    {
+        index = binary(lw, n, IRX_MUL, index, new_const(lw, s.size));
+    }
+    if (at)
+    {
+        addr = binary(lw, n, IRX_ADD, addr, new_const(lw, at));
+    }
+    addr = binary(lw, n, IRX_ADD, addr, index);
+    if (!addr)
+    {
+        return NULL;
+    }
+    e = new_expr(lw, IRX_AT, s.size);
+    e->a = addr;
+    e->nonneg = s.nonneg;
+    e->is_bool = s.is_bool;
+    if (lw->res->opt.data_layout != 100)
+    {
+        /* ir.h, ir_expr.shape 3 on IRX_AT: the same storage said a second way, for
+         * the ND-500 back end - an element of the array that is a component of the
+         * record at loc.addr. PLANC-500 G takes the address of the array into a word
+         * of the frame and indexes through it (probes tests/oracle/be BE35 lines 19
+         * to 24, RC01 lines 50, 51 and 55). Every other reader takes `a`. */
+        ir_expr *arr = new_expr(lw, IRX_AT, s.size);
+        ir_expr *el = new_expr(lw, IRX_ELEM, s.size);
+        arr->a = loc.addr;
+        arr->value = at;
+        arr->shape = 1;
+        el->a = arr;
+        el->b = index0;
+        el->nonneg = s.nonneg;
+        el->is_bool = s.is_bool;
+        e->c = el;
+        e->shape = 3;
+    }
+    return e;
+}
+
+/* The array of IRX_ELEM for an array in a record of the module or of the frame. */
+static ir_expr *elem_base_in_record(lowerer *lw, const fe_node *fn, recloc loc, scalar s,
+                                    int32_t at)
+{
+    ir_expr *base;
+
+    if (loc.var)
+    {
+        base = new_expr(lw, IRX_VAR, s.size);
+        base->var = loc.var;
+        base->value = at;
+        /* ir.h, ir_expr.shape 1: the array is a component of a record of the module. The
+         * ND-500 back end takes its address through R first, as PLANC-500 G does (probe
+         * GEN22 line 21); any other reader sees an array at a known place, as before. */
+        /* Also when the lowest index puts "index 0" in front of the record (at < 0):
+         * PLANC-500 G writes the displacement below zero as it is (probe tests/oracle/be
+         * RC01 line 48, "r1.cv(6)" with cv(5:8) at byte 16: W1 LADDR R.37777777774B).
+         * Until round nine of the ND-500 back end that case stayed plain storage. */
+        if (lw->res->opt.data_layout != 100 && loc.off == 0 && !loc.var->is_array)
+        {
+            base->shape = 1;
+        }
+    }
+    else
+    {
+        base = new_expr(lw, IRX_LOCAL, s.size);
+        base->value = at;
+        if (lw->res->opt.data_layout == 100 && fn->kids[0]->kind == N_NAME)
+        {
+            /* ND-100: the array is a component of a record that is a local. The back end
+             * reaches it from the start of the record (COPY SB DX ; AAX frame place ;
+             * AAX words in), so the start is kept apart: `lo` (ir.h, IRX_LOCAL) */
+            base->in_record = 1;
+            base->shape = 1;
+            base->lo = (int32_t)loc.off;
+        }
+        /* ir.h, ir_expr.shape 1 on the array of IRX_ELEM: a component of a record that
+         * is a local (probe tests/oracle/be BE35 line 31; RC01 line 70). ND-500 layout. */
+        if (lw->res->opt.data_layout != 100)
+        {
+            base->shape = 1;
+        }
+    }
+    return base;
+}
+
 /* An element of an array that is a component of a record: record . name ( index )
  * (CP 7.2 lines 21, 22, 27). The real compiler takes the address of the array into a word
  * of the frame and reaches the element through it: W1 LADDR R.10B:S, W1 =: B.24B:S,
@@ -3291,106 +3406,11 @@ static ir_expr *field_elem_place(lowerer *lw, const fe_node *n)
         record_through(lw, &loc); /* the record is itself a component of a record */
     }
     at = (int32_t)(loc.off + fld->offset) - (fld->bound_lo[0] * (int32_t)s.size);
-    if (loc.addr && lw->res->opt.data_layout == 100 && loc.off == 0)
-    {
-        /* ND-100: the element is said as an element of an array whose base is the place of
-         * index 0 as a component of the record at the address (an IRX_AT with shape 1, the
-         * same array the ND-500 gets in `c`). PLANC-100 F reaches the element from the
-         * record address with LDX / AAX, as for a record of the module (tests/oracle100
-         * DRD3); the back end (emit100_data.inc, elem_of) knows the address kinds it has
-         * measured and refuses the others by name. */
-        base = new_expr(lw, IRX_AT, 1);
-        base->a = loc.addr;
-        base->value = at;
-        base->shape = 1;
-        e = new_expr(lw, IRX_ELEM, s.size);
-        e->a = base;
-        e->b = index;
-        e->nonneg = s.nonneg;
-        e->is_bool = s.is_bool;
-        return e;
-    }
     if (loc.addr)
     {
-        /* address of the record + where the array starts + index * element size, worked
-         * out where the element is used; the element lies at that address */
-        ir_expr *addr = loc.addr;
-        ir_expr *index0 = index; /* the index as written, not scaled */
-        if (s.size > 1)
-        {
-            index = binary(lw, n, IRX_MUL, index, new_const(lw, s.size));
-        }
-        if (at)
-        {
-            addr = binary(lw, n, IRX_ADD, addr, new_const(lw, at));
-        }
-        addr = binary(lw, n, IRX_ADD, addr, index);
-        if (!addr)
-        {
-            return NULL;
-        }
-        e = new_expr(lw, IRX_AT, s.size);
-        e->a = addr;
-        e->nonneg = s.nonneg;
-        e->is_bool = s.is_bool;
-        if (lw->res->opt.data_layout != 100)
-        {
-            /* ir.h, ir_expr.shape 3 on IRX_AT: the same storage said a second way, for
-             * the ND-500 back end - an element of the array that is a component of the
-             * record at loc.addr. PLANC-500 G takes the address of the array into a word
-             * of the frame and indexes through it (probes tests/oracle/be BE35 lines 19
-             * to 24, RC01 lines 50, 51 and 55). Every other reader takes `a`. */
-            ir_expr *arr = new_expr(lw, IRX_AT, s.size);
-            ir_expr *el = new_expr(lw, IRX_ELEM, s.size);
-            arr->a = loc.addr;
-            arr->value = at;
-            arr->shape = 1;
-            el->a = arr;
-            el->b = index0;
-            el->nonneg = s.nonneg;
-            el->is_bool = s.is_bool;
-            e->c = el;
-            e->shape = 3;
-        }
-        return e;
+        return elem_through_address(lw, n, loc, s, index, at);
     }
-    else if (loc.var)
-    {
-        base = new_expr(lw, IRX_VAR, s.size);
-        base->var = loc.var;
-        base->value = at;
-        /* ir.h, ir_expr.shape 1: the array is a component of a record of the module. The
-         * ND-500 back end takes its address through R first, as PLANC-500 G does (probe
-         * GEN22 line 21); any other reader sees an array at a known place, as before. */
-        /* Also when the lowest index puts "index 0" in front of the record (at < 0):
-         * PLANC-500 G writes the displacement below zero as it is (probe tests/oracle/be
-         * RC01 line 48, "r1.cv(6)" with cv(5:8) at byte 16: W1 LADDR R.37777777774B).
-         * Until round nine of the ND-500 back end that case stayed plain storage. */
-        if (lw->res->opt.data_layout != 100 && loc.off == 0 && !loc.var->is_array)
-        {
-            base->shape = 1;
-        }
-    }
-    else
-    {
-        base = new_expr(lw, IRX_LOCAL, s.size);
-        base->value = at;
-        if (lw->res->opt.data_layout == 100 && fn->kids[0]->kind == N_NAME)
-        {
-            /* ND-100: the array is a component of a record that is a local. The back end
-             * reaches it from the start of the record (COPY SB DX ; AAX frame place ;
-             * AAX words in), so the start is kept apart: `lo` (ir.h, IRX_LOCAL) */
-            base->in_record = 1;
-            base->shape = 1;
-            base->lo = (int32_t)loc.off;
-        }
-        /* ir.h, ir_expr.shape 1 on the array of IRX_ELEM: a component of a record that
-         * is a local (probe tests/oracle/be BE35 line 31; RC01 line 70). ND-500 layout. */
-        if (lw->res->opt.data_layout != 100)
-        {
-            base->shape = 1;
-        }
-    }
+    base = elem_base_in_record(lw, fn, loc, s, at);
     e = new_expr(lw, IRX_ELEM, s.size);
     e->a = base;
     e->b = index;
@@ -4883,6 +4903,72 @@ static ir_expr *set_op(lowerer *lw, const fe_node *at, int op, const ir_expr *a,
     return dst;
 }
 
+/* NOT of a set of one word (an enumeration set also keeps only the members there are). */
+static ir_expr *set_invert_word(lowerer *lw, ir_expr *a, int is_enum, uint32_t members)
+{
+    ir_expr *e;
+    /* A SET OF ENUMERATION VALUES: W4 INV, then W4 AND mask of the members there
+     * are (CP 9.2 line 19: +37600000000B for 7 members). A SET OF NUMBERS THAT
+     * FITS IN ONE WORD: W4 INV alone, all 32 bits turned and no mask - the
+     * bits past the last member come out set (probes SL01 and SL07, set from 1
+     * on; the same code for a set from 0 on, SM01 and SM07). A longer set is
+     * turned in all its bytes (probe BE22). */
+    ir_expr *inv = new_expr(lw, IRX_INV, 4);
+    if (!is_enum)
+    {
+        inv->a = a;
+        return inv;
+    }
+    inv->a = a;
+    e = new_expr(lw, IRX_AND, 4);
+    e->a = inv;
+    e->b =
+        new_const(lw, (int32_t)(members >= 32 ? 0xffffffffu : ~(0xffffffffu >> members)));
+    return e;
+}
+
+/* A set constant: a word or a block in the data area. */
+static ir_expr *set_constant(lowerer *lw, const fe_node *n, uint32_t bytes, int word)
+{
+    ir_expr *e;
+    uint8_t *image = fe_alloc(lw->res, bytes);
+    ir_var *v;
+    memset(image, 0, bytes);
+    if (!set_image(n, bytes * 8, image))
+    {
+        refuse(lw, n,
+               "a set constant with a member that is not known at compile time "
+               "or lies outside the set");
+        return NULL;
+    }
+    /*
+     * A SET CONSTANT OF ONE WORD IS A WORD IN THE DATA AREA TOO
+     *
+     * Rule: "nset (1, 2)" in a statement is a constant without a name in the data
+     *   area whatever its size - four bytes for a set of up to 32 members.
+     * Why: PLANC-500 G never writes such a constant into the instruction: "s3 (1, 7)
+     *   =: s" is W MOVE literal,s with the word 10100000000B behind the data-elements,
+     *   and the empty set "dset () =: u" is a word of zeros that is moved, not W STZ.
+     *   This stood as "one word: a constant in the instruction" (new_const) from a
+     *   reading of CP 9.2 line 30; the program was one byte longer and the data area
+     *   four bytes shorter for every such constant.
+     * Evidence: tests/oracle/dcl DCL38 line 15 (program 53B, data 2334B); tests/oracle/be
+     *   BE21 lines 26, 48, 59, 73; SC01 (the same constant twice is two words); SC02
+     *   line 15 ("3 IN nset (1, 3)" is BI TEST literal(W2)).
+     * Limit: the ND-500 sizes only - sets are not measured on the ND-100 and are
+     *   refused there before this place (set_shape, layout.inc set_word 0).
+     */
+    v = hidden_var(lw, image, bytes);
+    if (!v)
+    {
+        lw->failed = 1;
+        return NULL;
+    }
+    e = new_expr(lw, IRX_VAR, word ? 4 : 1);
+    e->var = v;
+    return e;
+}
+
 /* The value of a set expression of `bytes` bytes - see the note above for its form. */
 static ir_expr *set_value(lowerer *lw, const fe_node *n, uint32_t bytes)
 {
@@ -4919,42 +5005,7 @@ static ir_expr *set_value(lowerer *lw, const fe_node *n, uint32_t bytes)
     }
     if (n->kind == N_LIST)
     {
-        uint8_t *image = fe_alloc(lw->res, bytes);
-        ir_var *v;
-        memset(image, 0, bytes);
-        if (!set_image(n, bytes * 8, image))
-        {
-            refuse(lw, n,
-                   "a set constant with a member that is not known at compile time "
-                   "or lies outside the set");
-            return NULL;
-        }
-        /*
-         * A SET CONSTANT OF ONE WORD IS A WORD IN THE DATA AREA TOO
-         *
-         * Rule: "nset (1, 2)" in a statement is a constant without a name in the data
-         *   area whatever its size - four bytes for a set of up to 32 members.
-         * Why: PLANC-500 G never writes such a constant into the instruction: "s3 (1, 7)
-         *   =: s" is W MOVE literal,s with the word 10100000000B behind the data-elements,
-         *   and the empty set "dset () =: u" is a word of zeros that is moved, not W STZ.
-         *   This stood as "one word: a constant in the instruction" (new_const) from a
-         *   reading of CP 9.2 line 30; the program was one byte longer and the data area
-         *   four bytes shorter for every such constant.
-         * Evidence: tests/oracle/dcl DCL38 line 15 (program 53B, data 2334B); tests/oracle/be
-         *   BE21 lines 26, 48, 59, 73; SC01 (the same constant twice is two words); SC02
-         *   line 15 ("3 IN nset (1, 3)" is BI TEST literal(W2)).
-         * Limit: the ND-500 sizes only - sets are not measured on the ND-100 and are
-         *   refused there before this place (set_shape, layout.inc set_word 0).
-         */
-        v = hidden_var(lw, image, bytes);
-        if (!v)
-        {
-            lw->failed = 1;
-            return NULL;
-        }
-        e = new_expr(lw, IRX_VAR, word ? 4 : 1);
-        e->var = v;
-        return e;
+        return set_constant(lw, n, bytes, word);
     }
     a = set_value(lw, n->kids[0], bytes);
     if (!a)
@@ -4965,24 +5016,7 @@ static ir_expr *set_value(lowerer *lw, const fe_node *n, uint32_t bytes)
     { /* NOT */
         if (word)
         {
-            /* A SET OF ENUMERATION VALUES: W4 INV, then W4 AND mask of the members there
-             * are (CP 9.2 line 19: +37600000000B for 7 members). A SET OF NUMBERS THAT
-             * FITS IN ONE WORD: W4 INV alone, all 32 bits turned and no mask - the
-             * bits past the last member come out set (probes SL01 and SL07, set from 1
-             * on; the same code for a set from 0 on, SM01 and SM07). A longer set is
-             * turned in all its bytes (probe BE22). */
-            ir_expr *inv = new_expr(lw, IRX_INV, 4);
-            if (!is_enum)
-            {
-                inv->a = a;
-                return inv;
-            }
-            inv->a = a;
-            e = new_expr(lw, IRX_AND, 4);
-            e->a = inv;
-            e->b =
-                new_const(lw, (int32_t)(members >= 32 ? 0xffffffffu : ~(0xffffffffu >> members)));
-            return e;
+            return set_invert_word(lw, a, is_enum, members);
         }
         return set_op(lw, n, 3, a, NULL, bytes);
     }
@@ -5321,6 +5355,60 @@ static ir_expr *convert_integer(lowerer *lw, const fe_node *n, ir_expr *a, const
     return e;
 }
 
+/* CONVERT to or from a REAL (R-094). */
+static ir_expr *convert_real(lowerer *lw, const fe_node *n, ir_expr *a, const fe_type *to)
+{
+    /* CONVERT between a 4-byte INTEGER and a 32-bit REAL: W FCONV and F WCONV
+     * (probe GEN25 lines 23 and 24; BUGS.md B3). Other sources and targets, and a
+     * constant, were not measured. */
+    const fe_type *from = n->kids[0]->type;
+    scalar ts4;
+    /* from an INTEGER of 1, 2 or 4 bytes with a sign, or from a constant that is not
+     * negative (probes RL10, RL11: "-3 CONVERT REAL" is the NEGATION of "3 CONVERT
+     * REAL", the parser has that already) */
+    if (real_type_here(lw, to) && !a->real && !a->is_bool && from && from->kind == TY_INTEGER &&
+        !from->has_range &&
+        (a->kind == IRX_CONST ? (a->value >= 0 &&
+                                 (lw->res->opt.data_layout != 100 || a->value <= 32767))
+                              : (lw->res->opt.data_layout == 100
+                                     ? (a->size == 2 && from->bits == 0)
+                                     : (a->size == 1 || a->size == 2 || a->size == 4))))
+    {
+        ir_expr *c = new_real_cls(lw, IRX_ITOR, real_class_here(lw, to));
+        /* the ND-100 takes a 16-bit INTEGER (a constant is made 16 bits wide) */
+        c->a = lw->res->opt.data_layout == 100 ? fit(lw, a, 2) : a;
+        return c;
+    }
+    if (real_type(lw, to) && a->real == IR_REAL_D && real_class(lw, to) == IR_REAL_D &&
+        lw->real_double)
+    {
+        /* behind $REAL-PRECISION 8 or more both are a REAL8: the value is only
+         * loaded into a D register (RD57) */
+        ir_expr *c = new_real_cls(lw, IRX_DTOF, IR_REAL_D);
+        c->a = a;
+        return c;
+    }
+    if (real_type(lw, to) && a->real && real_class(lw, to) != a->real)
+    {
+        /* REAL to REAL8: F DCONV; REAL8 to REAL: D FCONR (probes R8L, RD01, RD62) */
+        ir_expr *c = new_real_cls(lw, a->real == IR_REAL_F ? IRX_FTOD : IRX_DTOF,
+                                  real_class(lw, to));
+        c->a = a;
+        return c;
+    }
+    if (a->real && to && to->kind == TY_INTEGER && !to->has_range &&
+        scalar_of(lw, to, &ts4) &&
+        (lw->res->opt.data_layout == 100 ? (ts4.size == 2 && to->bits == 0)
+                                         : (ts4.size == 1 || ts4.size == 2 || ts4.size == 4)))
+    {
+        ir_expr *c = new_expr(lw, IRX_RTOI, ts4.size);
+        c->a = a;
+        return c;
+    }
+    refuse(lw, n, "CONVERT between this type and REAL (only INTEGER from and to a REAL)");
+    return NULL;
+}
+
 /* CONVERT and FORCE of a value to a type (R-094). */
 static ir_expr *std_convert(lowerer *lw, const fe_node *n, const char *key)
 {
@@ -5334,55 +5422,7 @@ static ir_expr *std_convert(lowerer *lw, const fe_node *n, const char *key)
     }
     if (key[0] != 'F' && (real_type_here(lw, to) || a->real))
     {
-        /* CONVERT between a 4-byte INTEGER and a 32-bit REAL: W FCONV and F WCONV
-         * (probe GEN25 lines 23 and 24; BUGS.md B3). Other sources and targets, and a
-         * constant, were not measured. */
-        const fe_type *from = n->kids[0]->type;
-        scalar ts4;
-        /* from an INTEGER of 1, 2 or 4 bytes with a sign, or from a constant that is not
-         * negative (probes RL10, RL11: "-3 CONVERT REAL" is the NEGATION of "3 CONVERT
-         * REAL", the parser has that already) */
-        if (real_type_here(lw, to) && !a->real && !a->is_bool && from && from->kind == TY_INTEGER &&
-            !from->has_range &&
-            (a->kind == IRX_CONST ? (a->value >= 0 &&
-                                     (lw->res->opt.data_layout != 100 || a->value <= 32767))
-                                  : (lw->res->opt.data_layout == 100
-                                         ? (a->size == 2 && from->bits == 0)
-                                         : (a->size == 1 || a->size == 2 || a->size == 4))))
-        {
-            ir_expr *c = new_real_cls(lw, IRX_ITOR, real_class_here(lw, to));
-            /* the ND-100 takes a 16-bit INTEGER (a constant is made 16 bits wide) */
-            c->a = lw->res->opt.data_layout == 100 ? fit(lw, a, 2) : a;
-            return c;
-        }
-        if (real_type(lw, to) && a->real == IR_REAL_D && real_class(lw, to) == IR_REAL_D &&
-            lw->real_double)
-        {
-            /* behind $REAL-PRECISION 8 or more both are a REAL8: the value is only
-             * loaded into a D register (RD57) */
-            ir_expr *c = new_real_cls(lw, IRX_DTOF, IR_REAL_D);
-            c->a = a;
-            return c;
-        }
-        if (real_type(lw, to) && a->real && real_class(lw, to) != a->real)
-        {
-            /* REAL to REAL8: F DCONV; REAL8 to REAL: D FCONR (probes R8L, RD01, RD62) */
-            ir_expr *c = new_real_cls(lw, a->real == IR_REAL_F ? IRX_FTOD : IRX_DTOF,
-                                      real_class(lw, to));
-            c->a = a;
-            return c;
-        }
-        if (a->real && to && to->kind == TY_INTEGER && !to->has_range &&
-            scalar_of(lw, to, &ts4) &&
-            (lw->res->opt.data_layout == 100 ? (ts4.size == 2 && to->bits == 0)
-                                             : (ts4.size == 1 || ts4.size == 2 || ts4.size == 4)))
-        {
-            ir_expr *c = new_expr(lw, IRX_RTOI, ts4.size);
-            c->a = a;
-            return c;
-        }
-        refuse(lw, n, "CONVERT between this type and REAL (only INTEGER from and to a REAL)");
-        return NULL;
+        return convert_real(lw, n, a, to);
     }
     /* FORCE of a word to an enumeration type is taken on the ND-500 layout (BUGS.md
          * T4): PLANC-500 G does nothing to the value - "w FORCE colour =: c" is
@@ -6103,6 +6143,67 @@ static ir_expr *lower_unary_value(lowerer *lw, const fe_node *n)
     return st ? st : e;
 }
 
+/* A binary operator on REAL or REAL8 values. */
+static ir_expr *real_binary(lowerer *lw, const fe_node *n, ir_expr_kind k, ir_expr *a, ir_expr *b)
+{
+    ir_expr *e;
+    /* REAL beside REAL (a REAL beside an INTEGER is ILLEGAL DATA TYPE before we
+     * get here, probes MIX01-MIX04). ** on a REAL (F AXI) is not built. */
+    if (k == IRX_POW && a->real && lw->res->opt.data_layout == 100)
+    {
+        /* ND-100 (RP01, RP05): a REAL base and a 16-bit INTEGER exponent, through the
+         * library (5RCVD, 5DXI, 5DCVR). A literal base and a 32-bit exponent were not
+         * probed. */
+        if (b->real || (b->kind != IRX_CONST && b->size > 2) || a->kind == IRX_CONST ||
+            b->kind == IRX_STORE)
+        {
+            refuse(lw, n, "** on a REAL with this base or exponent (BUGS.md nd100 D45)");
+            return NULL;
+        }
+        e = new_real_cls(lw, k, a->real);
+        e->a = a;
+        e->b = fit(lw, b, 2);
+        return e;
+    }
+    if (k == IRX_POW && a->real && !b->real && b->size <= 4)
+    {
+        /* a REAL base, an INTEGER exponent: F AXI (probe RX01) */
+        e = new_real_cls(lw, k, a->real);
+        e->a = a;
+        e->b = fit(lw, b, 4);
+        return e;
+    }
+    if (!a->real || !b->real || k == IRX_POW)
+    {
+        refuse(lw, n, k == IRX_POW ? "** on a REAL" : "REAL beside a number that is not REAL");
+        return NULL;
+    }
+    if (a->kind == IRX_CONST && b->kind == IRX_CONST)
+    {
+        /* The real compiler folds "0.1 + 0.2" and "(1.5 + 2.5) * 2.0" into one constant
+         * (probe RL22: F MOVE 8B). In which arithmetic is not measured. */
+        refuse(lw, n, "arithmetic on two REAL literals");
+        return NULL;
+    }
+    if (a->real != b->real)
+    {
+        /* a REAL beside a REAL8: the REAL is converted, a literal is a REAL8 constant
+         * (probes RD62, RD64, RD71) */
+        if (a->real == IR_REAL_D)
+        {
+            b = to_real8(lw, n->kids[1], b);
+        }
+        else
+        {
+            a = to_real8(lw, n->kids[0], a);
+        }
+    }
+    e = new_real_cls(lw, k, a->real);
+    e->a = a;
+    e->b = b;
+    return e;
+}
+
 /* A binary operator in a value: arithmetic here, relations in `relation`. */
 static ir_expr *lower_binary_value(lowerer *lw, const fe_node *n)
 {
@@ -6151,61 +6252,7 @@ static ir_expr *lower_binary_value(lowerer *lw, const fe_node *n)
     }
     if (a->real || b->real)
     {
-        /* REAL beside REAL (a REAL beside an INTEGER is ILLEGAL DATA TYPE before we
-         * get here, probes MIX01-MIX04). ** on a REAL (F AXI) is not built. */
-        if (k == IRX_POW && a->real && lw->res->opt.data_layout == 100)
-        {
-            /* ND-100 (RP01, RP05): a REAL base and a 16-bit INTEGER exponent, through the
-             * library (5RCVD, 5DXI, 5DCVR). A literal base and a 32-bit exponent were not
-             * probed. */
-            if (b->real || (b->kind != IRX_CONST && b->size > 2) || a->kind == IRX_CONST ||
-                b->kind == IRX_STORE)
-            {
-                refuse(lw, n, "** on a REAL with this base or exponent (BUGS.md nd100 D45)");
-                return NULL;
-            }
-            e = new_real_cls(lw, k, a->real);
-            e->a = a;
-            e->b = fit(lw, b, 2);
-            return e;
-        }
-        if (k == IRX_POW && a->real && !b->real && b->size <= 4)
-        {
-            /* a REAL base, an INTEGER exponent: F AXI (probe RX01) */
-            e = new_real_cls(lw, k, a->real);
-            e->a = a;
-            e->b = fit(lw, b, 4);
-            return e;
-        }
-        if (!a->real || !b->real || k == IRX_POW)
-        {
-            refuse(lw, n, k == IRX_POW ? "** on a REAL" : "REAL beside a number that is not REAL");
-            return NULL;
-        }
-        if (a->kind == IRX_CONST && b->kind == IRX_CONST)
-        {
-            /* The real compiler folds "0.1 + 0.2" and "(1.5 + 2.5) * 2.0" into one constant
-             * (probe RL22: F MOVE 8B). In which arithmetic is not measured. */
-            refuse(lw, n, "arithmetic on two REAL literals");
-            return NULL;
-        }
-        if (a->real != b->real)
-        {
-            /* a REAL beside a REAL8: the REAL is converted, a literal is a REAL8 constant
-             * (probes RD62, RD64, RD71) */
-            if (a->real == IR_REAL_D)
-            {
-                b = to_real8(lw, n->kids[1], b);
-            }
-            else
-            {
-                a = to_real8(lw, n->kids[0], a);
-            }
-        }
-        e = new_real_cls(lw, k, a->real);
-        e->a = a;
-        e->b = b;
-        return e;
+        return real_binary(lw, n, k, a, b);
     }
     e = fold_constants(lw, n, k, IRC_EQ, a, b);
     if (e != NULL)
@@ -6217,6 +6264,76 @@ static ir_expr *lower_binary_value(lowerer *lw, const fe_node *n)
         return divide(lw, n, k, a, b, n->kids[1]);
     }
     return binary(lw, n, k, a, b);
+}
+
+/* A store between a REAL and a REAL8: the conversion the real compiler makes. Returns 0 when it
+ * is refused. */
+static int store_real_conversion(lowerer *lw, const fe_node *n, ir_expr *place, ir_expr **pv)
+{
+    ir_expr *value = *pv;
+
+    if (value->real != place->real && place->real == IR_REAL_D && value->real == IR_REAL_F)
+    {
+        /* a REAL literal or named constant into a REAL8 is a REAL8 constant (probes RL19,
+         * RD64, RD70); a REAL data-element or element into a REAL8 data-element or element
+         * is F DCONV r,d with no register, unless both are elements (RD62 line 11, RD82); an
+         * operation is converted into a register first (RD82). */
+        if (value->kind == IRX_CONST)
+        {
+            value = coerce_real_const(lw, n->kids[0], value, IR_REAL_D, 1);
+            if (!value)
+            {
+                return 0;
+            }
+        }
+        else if (n->kind == N_STORE && real_store_place(place) && real_store_place(value))
+        {
+            ir_expr *c = new_real_cls(lw, IRX_FTOD, IR_REAL_D);
+            c->a = value;
+            c->shape = 1; /* the conversion of the store itself (ir.h, IRX_FTOD) */
+            value = c;
+        }
+        else if (n->kind == N_STORE && real_store_place(place) && real_store_operation(value))
+        {
+            ir_expr *c = new_real_cls(lw, IRX_FTOD, IR_REAL_D);
+            c->a = value;
+            c->shape = 2; /* the conversion of a store of an operation (ir.h, IRX_FTOD) */
+            value = c;
+        }
+        else
+        {
+            refuse(lw, n, "a store of this kind of REAL into a REAL8 (not measured)");
+            return 0;
+        }
+    }
+    else if (value->real != place->real && place->real == IR_REAL_F && value->real == IR_REAL_D)
+    {
+        /* a REAL8 into a REAL: D FCONR d,r for two data-elements or elements (RD62 line 12,
+         * RD82), and an operation is converted into a register first (D FCONR D4,F1; F1 =: r,
+         * RD62 line 16, RD82) */
+        if (n->kind == N_STORE && real_store_place(place) && value->kind != IRX_CONST &&
+            real_store_place(value))
+        {
+            ir_expr *c = new_real_cls(lw, IRX_DTOF, IR_REAL_F);
+            c->a = value;
+            c->shape = 1; /* the conversion of the store itself (ir.h, IRX_DTOF) */
+            value = c;
+        }
+        else if (n->kind == N_STORE && real_store_place(place) && real_store_operation(value))
+        {
+            ir_expr *c = new_real_cls(lw, IRX_DTOF, IR_REAL_F);
+            c->a = value;
+            c->shape = 2; /* the conversion of a store of an operation (ir.h, IRX_DTOF) */
+            value = c;
+        }
+        else
+        {
+            refuse(lw, n, "a store of this kind of REAL8 into a REAL (not measured)");
+            return 0;
+        }
+    }
+    *pv = value;
+    return 1;
 }
 
 /* A store (=:) or a change (:=:) used as a value. */
@@ -6250,65 +6367,9 @@ static ir_expr *lower_store_value(lowerer *lw, const fe_node *n)
         refuse(lw, n, "a store between a BOOLEAN and a number");
         return NULL;
     }
-    if (value->real != place->real && place->real == IR_REAL_D && value->real == IR_REAL_F)
+    if (!store_real_conversion(lw, n, place, &value))
     {
-        /* a REAL literal or named constant into a REAL8 is a REAL8 constant (probes RL19,
-         * RD64, RD70); a REAL data-element or element into a REAL8 data-element or element
-         * is F DCONV r,d with no register, unless both are elements (RD62 line 11, RD82); an
-         * operation is converted into a register first (RD82). */
-        if (value->kind == IRX_CONST)
-        {
-            value = coerce_real_const(lw, n->kids[0], value, IR_REAL_D, 1);
-            if (!value)
-            {
-                return NULL;
-            }
-        }
-        else if (n->kind == N_STORE && real_store_place(place) && real_store_place(value))
-        {
-            ir_expr *c = new_real_cls(lw, IRX_FTOD, IR_REAL_D);
-            c->a = value;
-            c->shape = 1; /* the conversion of the store itself (ir.h, IRX_FTOD) */
-            value = c;
-        }
-        else if (n->kind == N_STORE && real_store_place(place) && real_store_operation(value))
-        {
-            ir_expr *c = new_real_cls(lw, IRX_FTOD, IR_REAL_D);
-            c->a = value;
-            c->shape = 2; /* the conversion of a store of an operation (ir.h, IRX_FTOD) */
-            value = c;
-        }
-        else
-        {
-            refuse(lw, n, "a store of this kind of REAL into a REAL8 (not measured)");
-            return NULL;
-        }
-    }
-    else if (value->real != place->real && place->real == IR_REAL_F && value->real == IR_REAL_D)
-    {
-        /* a REAL8 into a REAL: D FCONR d,r for two data-elements or elements (RD62 line 12,
-         * RD82), and an operation is converted into a register first (D FCONR D4,F1; F1 =: r,
-         * RD62 line 16, RD82) */
-        if (n->kind == N_STORE && real_store_place(place) && value->kind != IRX_CONST &&
-            real_store_place(value))
-        {
-            ir_expr *c = new_real_cls(lw, IRX_DTOF, IR_REAL_F);
-            c->a = value;
-            c->shape = 1; /* the conversion of the store itself (ir.h, IRX_DTOF) */
-            value = c;
-        }
-        else if (n->kind == N_STORE && real_store_place(place) && real_store_operation(value))
-        {
-            ir_expr *c = new_real_cls(lw, IRX_DTOF, IR_REAL_F);
-            c->a = value;
-            c->shape = 2; /* the conversion of a store of an operation (ir.h, IRX_DTOF) */
-            value = c;
-        }
-        else
-        {
-            refuse(lw, n, "a store of this kind of REAL8 into a REAL (not measured)");
-            return NULL;
-        }
+        return NULL;
     }
     if (value->real != place->real)
     {
@@ -6661,6 +6722,59 @@ static ir_stmt *lower_output(lowerer *lw, const fe_node *call, int linked)
     return s;
 }
 
+/* INPUT into a BYTES component of a record: read into the descriptor the component has. */
+static ir_stmt *input_bytes_component(lowerer *lw, const fe_node *call, int linked,
+                                      const fe_node *val)
+{
+    ir_stmt *s;
+    ir_expr *dev;
+    ir_expr *v;
+
+    dev = fit(lw, lower_expr(lw, call->kids[0]), 4);
+    v = field_array_argument(lw, val);
+    if (!v)
+    {
+        return NULL;
+    }
+    s = io_stmt(lw, linked, IRS_INPUT_TEXT, call);
+    s->handler = lw->on_error;
+    s->leave_slot = lw->leave_slot;
+    s->e = dev;
+    s->e2 = v;
+    s->format = add_string(lw, &lw->res->tokens[call->kids[1]->tok]);
+    return s;
+}
+
+/* INPUT into an INTEGER, REAL or REAL8 component of a record of the module. */
+static ir_stmt *input_field_component(lowerer *lw, const fe_node *call, int linked,
+                                      const fe_node *val)
+{
+    ir_stmt *s;
+    ir_expr *dev;
+    ir_expr *v;
+
+    dev = fit(lw, lower_expr(lw, call->kids[0]), 4);
+    v = lower_expr(lw, val);
+    if (!v)
+    {
+        return NULL;
+    }
+    if ((v->size != 4 && v->real != IR_REAL_D) || v->is_bool)
+    {
+        refuse(lw, val, "INPUT into a component that is not an INTEGER or a REAL (not measured)");
+        return NULL;
+    }
+    /* a REAL or REAL8 component: #INRE, then the slot goes into the component through a
+     * register (RC21: F1 := R.44B; F1 =: comp  and  F DCONV R.44B,D1; D1 =: comp) */
+    s = io_stmt(lw, linked, v->real ? IRS_INPUT_REAL : IRS_INPUT_INT, call);
+    s->handler = lw->on_error;
+    s->leave_slot = lw->leave_slot;
+    s->e = dev;
+    s->e2 = v;
+    s->format = add_string(lw, &lw->res->tokens[call->kids[1]->tok]);
+    return s;
+}
+
 /*
  * INPUT(device, format, place) - BUGS.md T1
  *
@@ -6708,19 +6822,7 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
     {
         /* a BYTES component of a record: read into the descriptor the component has, as
          * for OUTPUT of it (probe tests/oracle/be IN10 on PLANC-500 G) */
-        dev = fit(lw, lower_expr(lw, call->kids[0]), 4);
-        v = field_array_argument(lw, val);
-        if (!v)
-        {
-            return NULL;
-        }
-        s = io_stmt(lw, linked, IRS_INPUT_TEXT, call);
-        s->handler = lw->on_error;
-        s->leave_slot = lw->leave_slot;
-        s->e = dev;
-        s->e2 = v;
-        s->format = add_string(lw, &lw->res->tokens[call->kids[1]->tok]);
-        return s;
+        return input_bytes_component(lw, call, linked, val);
     }
     if (val->kind == N_FIELD)
     {
@@ -6729,26 +6831,7 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
          * PLANC-500 G; the copy back of a WRITE parameter writes it the same way, TX02:
          * copy_back_slot in src/be-nd500/regs.inc). Other records - in the frame, behind
          * a pointer, in an element - are not measured. */
-        dev = fit(lw, lower_expr(lw, call->kids[0]), 4);
-        v = lower_expr(lw, val);
-        if (!v)
-        {
-            return NULL;
-        }
-        if ((v->size != 4 && v->real != IR_REAL_D) || v->is_bool)
-        {
-            refuse(lw, val, "INPUT into a component that is not an INTEGER or a REAL (not measured)");
-            return NULL;
-        }
-        /* a REAL or REAL8 component: #INRE, then the slot goes into the component through a
-         * register (RC21: F1 := R.44B; F1 =: comp  and  F DCONV R.44B,D1; D1 =: comp) */
-        s = io_stmt(lw, linked, v->real ? IRS_INPUT_REAL : IRS_INPUT_INT, call);
-        s->handler = lw->on_error;
-        s->leave_slot = lw->leave_slot;
-        s->e = dev;
-        s->e2 = v;
-        s->format = add_string(lw, &lw->res->tokens[call->kids[1]->tok]);
-        return s;
+        return input_field_component(lw, call, linked, val);
     }
     /* the data-element the third parameter names: the name itself, or the array of an
      * element */
@@ -8940,6 +9023,76 @@ static void lower_desc_store(lowerer *lw, const fe_node *st)
     refuse(lw, st, "a store of this kind of value into an array pointer");
 }
 
+/* One parameter of MONITOR_CALL: what is passed for its kind. Returns 0 when it is refused or failed. */
+static int monitor_argument(lowerer *lw, const fe_node *k, ir_arg *a)
+{
+    if (!k)
+    {
+        lw->failed = 1;
+        return 0;
+    }
+    if (is_array_node(k))
+    {
+        /* an array, BYTES or a string literal: the three words of its descriptor */
+        a->mode = IRA_DESC;
+        a->size = 12;
+        a->e = array_argument(lw, k);
+    }
+    else if (k->type && k->type->kind == TY_RECORD)
+    {
+        /* a record: its address (BE29 lines 32 and 37) */
+        recloc loc;
+        if (!record_where(lw, k, &loc))
+        {
+            refuse(lw, k, "this kind of record as a MONITOR_CALL parameter");
+            return 0;
+        }
+        a->mode = IRA_REF;
+        a->size = 1;
+        a->e = record_block(lw, &loc);
+    }
+    else if ((k->kind == N_NAME && k->sym && k->sym->kind == SY_VAR) || k->kind == N_INDEX ||
+             k->kind == N_FIELD || k->kind == N_INVALUE || is_ind_call(k))
+    {
+        /* a data-element of any size: its address (BE29 lines 28 to 39). A component
+         * of some bits of a RECORD PACKED is allowed here (ND-500 layout): the back
+         * end writes its address as PLANC-500 G does (probes PKM01 to PKM11) */
+        a->mode = IRA_REF;
+        lw->bits_ok = k->kind == N_FIELD && lw->res->opt.data_layout != 100;
+        a->e = lower_place(lw, k);
+        lw->bits_ok = 0;
+        if (a->e)
+        {
+            a->size = a->e->size;
+        }
+    }
+    else
+    {
+        /* a value: into a word (BE29 lines 40, 41, 49). Only measured for constants
+         * and for values that are worked out in a word. */
+        a->mode = IRA_REF;
+        a->size = 4;
+        a->e = lower_expr(lw, k);
+        if (a->e && a->e->kind == IRX_CONST)
+        {
+            a->e->size = 4;
+        }
+        else if (a->e && a->e->size != 4 &&
+                 /* the ND-100: a word is 2 bytes, and PLANC-100 F puts a value worked
+                  * out in 16 bits into one word of the stack element - "MONITOR_CALL(
+                  * 'OutByte', 1, ch + 1)" is LDA I ch ; AAA 1 ; STA ,B -170 ; COPY SB
+                  * DA ; AAA -170 (tests/oracle100 MC1, listing 537-543) */
+                 !(lw->res->opt.data_layout == 100 && a->e->size == 2))
+        {
+            refuse(lw, k,
+                   "a MONITOR_CALL parameter that is worked out in less than a "
+                   "word");
+            return 0;
+        }
+    }
+    return a->e != NULL;
+}
+
 /* MONITOR_CALL(number, parameters) as a statement (RM 8750; probe BE29). The parser has
  * already put the number in place of a name. What is passed for each kind of parameter is
  * measured in BE29 and written down at IRX_MON_CALL in ir.h; kinds that were not measured
@@ -8987,73 +9140,7 @@ static void lower_monitor_call(lowerer *lw, const fe_node *call)
     memset(e->args, 0, (size_t)(e->nargs ? e->nargs : 1) * sizeof *e->args);
     for (i = 1; i < call->nkids; i++)
     {
-        const fe_node *k = call->kids[i];
-        ir_arg *a = &e->args[i - 1];
-        if (!k)
-        {
-            lw->failed = 1;
-            return;
-        }
-        if (is_array_node(k))
-        {
-            /* an array, BYTES or a string literal: the three words of its descriptor */
-            a->mode = IRA_DESC;
-            a->size = 12;
-            a->e = array_argument(lw, k);
-        }
-        else if (k->type && k->type->kind == TY_RECORD)
-        {
-            /* a record: its address (BE29 lines 32 and 37) */
-            recloc loc;
-            if (!record_where(lw, k, &loc))
-            {
-                refuse(lw, k, "this kind of record as a MONITOR_CALL parameter");
-                return;
-            }
-            a->mode = IRA_REF;
-            a->size = 1;
-            a->e = record_block(lw, &loc);
-        }
-        else if ((k->kind == N_NAME && k->sym && k->sym->kind == SY_VAR) || k->kind == N_INDEX ||
-                 k->kind == N_FIELD || k->kind == N_INVALUE || is_ind_call(k))
-        {
-            /* a data-element of any size: its address (BE29 lines 28 to 39). A component
-             * of some bits of a RECORD PACKED is allowed here (ND-500 layout): the back
-             * end writes its address as PLANC-500 G does (probes PKM01 to PKM11) */
-            a->mode = IRA_REF;
-            lw->bits_ok = k->kind == N_FIELD && lw->res->opt.data_layout != 100;
-            a->e = lower_place(lw, k);
-            lw->bits_ok = 0;
-            if (a->e)
-            {
-                a->size = a->e->size;
-            }
-        }
-        else
-        {
-            /* a value: into a word (BE29 lines 40, 41, 49). Only measured for constants
-             * and for values that are worked out in a word. */
-            a->mode = IRA_REF;
-            a->size = 4;
-            a->e = lower_expr(lw, k);
-            if (a->e && a->e->kind == IRX_CONST)
-            {
-                a->e->size = 4;
-            }
-            else if (a->e && a->e->size != 4 &&
-                     /* the ND-100: a word is 2 bytes, and PLANC-100 F puts a value worked
-                      * out in 16 bits into one word of the stack element - "MONITOR_CALL(
-                      * 'OutByte', 1, ch + 1)" is LDA I ch ; AAA 1 ; STA ,B -170 ; COPY SB
-                      * DA ; AAA -170 (tests/oracle100 MC1, listing 537-543) */
-                     !(lw->res->opt.data_layout == 100 && a->e->size == 2))
-            {
-                refuse(lw, k,
-                       "a MONITOR_CALL parameter that is worked out in less than a "
-                       "word");
-                return;
-            }
-        }
-        if (!a->e)
+        if (!monitor_argument(lw, call->kids[i], &e->args[i - 1]))
         {
             return;
         }
@@ -10386,6 +10473,17 @@ static int fill_init(lowerer *lw, const fe_node *init, uint8_t *image, uint32_t 
     return 0;
 }
 
+/* The type, the bounds of its dimensions and the size in bytes of the place a start value fills
+ * (init_nested has these four in one place so that it takes fewer parameters). */
+typedef struct
+{
+    const fe_type *t;
+    const int32_t *lo;
+    const int32_t *hi;
+    int nb;
+    uint32_t size;
+} init_shape;
+
 /*
  * A START VALUE THAT HAS LISTS INSIDE LISTS (BUGS.md T5; the ND-500 layout)
  *
@@ -10409,9 +10507,13 @@ static int fill_init(lowerer *lw, const fe_node *init, uint8_t *image, uint32_t 
  *   fill_init does for one list; the ND-100 layout is not measured and is not built.
  *   Returns 0 for what it does not take.
  */
-static int init_nested(lowerer *lw, const fe_type *t, const int32_t *lo, const int32_t *hi, int nb,
-                       const fe_node *init, uint8_t *image, uint32_t size)
+static int init_nested(lowerer *lw, const init_shape *sh, const fe_node *init, uint8_t *image)
 {
+    const fe_type *t = sh->t;
+    const int32_t *lo = sh->lo;
+    const int32_t *hi = sh->hi;
+    int nb = sh->nb;
+    uint32_t size = sh->size;
     int32_t v;
     if (!t || !init)
     {
@@ -10422,6 +10524,7 @@ static int init_nested(lowerer *lw, const fe_type *t, const int32_t *lo, const i
         uint32_t count;
         uint32_t el;
         uint32_t i;
+        init_shape sub;
         if (nb < 1 || hi[0] < lo[0])
         {
             return 0;
@@ -10443,8 +10546,12 @@ static int init_nested(lowerer *lw, const fe_type *t, const int32_t *lo, const i
         }
         for (i = 0; i < init->nkids; i++)
         {
-            if (!init_nested(lw, t->base, lo + 1, hi + 1, nb - 1, init->kids[i], image + (i * el),
-                             el))
+            sub.t = t->base;
+            sub.lo = lo + 1;
+            sub.hi = hi + 1;
+            sub.nb = nb - 1;
+            sub.size = el;
+            if (!init_nested(lw, &sub, init->kids[i], image + (i * el)))
             {
                 return 0;
             }
@@ -10454,6 +10561,7 @@ static int init_nested(lowerer *lw, const fe_type *t, const int32_t *lo, const i
     if (t->kind == TY_RECORD)
     {
         const fe_sym *f = t->fields;
+        init_shape sub;
         uint32_t c;
         if (init->kind != N_LIST)
         {
@@ -10462,9 +10570,16 @@ static int init_nested(lowerer *lw, const fe_type *t, const int32_t *lo, const i
         for (c = 0; c < init->nkids; c++, f = f->next)
         {
             if (!f || f->kind != SY_FIELD || !f->placed || f->bit_width || f->same_as ||
-                f->offset + f->size > size ||
-                !init_nested(lw, f->type, f->bound_lo, f->bound_hi, f->nbounds, init->kids[c],
-                             image + f->offset, f->size))
+                f->offset + f->size > size)
+            {
+                return 0;
+            }
+            sub.t = f->type;
+            sub.lo = f->bound_lo;
+            sub.hi = f->bound_hi;
+            sub.nb = f->nbounds;
+            sub.size = f->size;
+            if (!init_nested(lw, &sub, init->kids[c], image + f->offset))
             {
                 return 0;
             }
@@ -10485,6 +10600,19 @@ static int init_nested(lowerer *lw, const fe_type *t, const int32_t *lo, const i
     }
     put_be(image, size, (uint32_t)v);
     return 1;
+}
+
+/* init_nested for the type and bounds of a symbol. */
+static int init_nested_of_sym(lowerer *lw, const fe_sym *y, const fe_node *init, uint8_t *image,
+                              uint32_t size)
+{
+    init_shape sh;
+    sh.t = y->type;
+    sh.lo = y->bound_lo;
+    sh.hi = y->bound_hi;
+    sh.nb = y->nbounds;
+    sh.size = size;
+    return init_nested(lw, &sh, init, image);
 }
 
 /* Is the name of this symbol in an EXPORT of the module? Names count by their first ten
@@ -10844,8 +10972,7 @@ static void init_record_image(lowerer *lw, const fe_sym *y, const ir_var *v, con
                          * value again, type by type (init_nested; BUGS.md T5) */
             memset(image, 0, v->size);
             if (lw->res->opt.data_layout == 100 ||
-                !init_nested(lw, y->type, y->bound_lo, y->bound_hi, y->nbounds, init, image,
-                             v->size))
+                !init_nested_of_sym(lw, y, init, image, v->size))
             {
                 refuse(lw, init, "this kind of start value");
             }
@@ -11068,8 +11195,7 @@ static void lower_start_value(lowerer *lw, const fe_sym *y, ir_var *v, const fe_
                      * type by type (init_nested; BUGS.md T5) */
             memset(image, 0, v->size);
             if (lw->res->opt.data_layout == 100 ||
-                !init_nested(lw, y->type, y->bound_lo, y->bound_hi, y->nbounds, init, image,
-                             v->size))
+                !init_nested_of_sym(lw, y, init, image, v->size))
             {
                 refuse(lw, init, "this kind of start value");
             }
@@ -11256,22 +11382,12 @@ static void check_link_name(lowerer *lw, const fe_node *at, const char *name)
     }
 }
 
-/* One module of the source file. */
-static ir_unit *lower_module(planc_result *res, const fe_node *module, int *failed)
+/* EXPORT name { , name } of a module (M-014): the names, as written, and what is refused. */
+static void lower_exports(lowerer *lw, const fe_node *module)
 {
-    lowerer lws;
-    lowerer *lw = &lws;
+    planc_result *res = lw->res;
     uint32_t i;
     uint32_t k;
-    uint32_t nroutines;
-
-    memset(lw, 0, sizeof *lw);
-    lw->res = res;
-    lw->loop_exit = -1;
-    lw->real_double = (module->flags & NF_REAL_DOUBLE) != 0;
-    lw->unit = fe_alloc(res, sizeof *lw->unit);
-    memset(lw->unit, 0, sizeof *lw->unit);
-    lw->unit->module = res->tokens[module->tok + 1].text;
 
     /* EXPORT name { , name } (M-014): the names, as written */
     /* Refused here, each because nothing was measured for it (CP 13;
@@ -11306,6 +11422,14 @@ static ir_unit *lower_module(planc_result *res, const fe_node *module, int *fail
             check_link_name(lw, ex, res->tokens[ex->kids[k]->tok].text);
         }
     }
+}
+
+/* IMPORT (SYSTEM) and IMPORT (COMMON) are refused; the link names imported are checked. */
+static void check_imports(lowerer *lw, const fe_node *module)
+{
+    uint32_t i;
+    uint32_t k;
+
     for (i = 0; i < module->nkids; i++)
     {
         if (module->kids[i]->kind == N_IMPORT && (module->kids[i]->flags & NF_SYSTEM))
@@ -11327,6 +11451,60 @@ static ir_unit *lower_module(planc_result *res, const fe_node *module, int *fail
             }
         }
     }
+}
+
+/* The routines of one IMPORT ( ROUTINE ... : name ): each is called under its name. */
+static void collect_imported_routines(lowerer *lw, const fe_node *n)
+{
+    uint32_t k;
+
+    for (k = 0; k < n->nkids; k++)
+    {
+        const fe_node *r = n->kids[k];
+        rinfo *ri;
+        ir_routine *out;
+        if (r->kind != N_ROUTINE || !r->sym || !r->sym->type)
+        {
+            continue;
+        }
+        ri = &lw->rinfos[lw->nrinfos++];
+        out = &lw->unit->routines[lw->unit->nroutines++];
+        memset(ri, 0, sizeof *ri);
+        memset(out, 0, sizeof *out);
+        ri->sym = r->sym;
+        ri->node = r;
+        ri->ir = out;
+        out->name = r->sym->name;
+        out->alias = alias_of(lw, r->sym);
+        out->external = 1;
+        out->in_slot = -1;
+        lay_out_signature(lw, r->sym->type, frame_head(lw), &ri->sig);
+        out->in_size = ri->sig.in_size;
+        out->out_size = ri->sig.out_size;
+        out->in_real = ri->sig.in_real;
+        out->out_real = ri->sig.out_real;
+        out->standard = ri->sig.standard;
+    }
+}
+
+/* One module of the source file. */
+static ir_unit *lower_module(planc_result *res, const fe_node *module, int *failed)
+{
+    lowerer lws;
+    lowerer *lw = &lws;
+    uint32_t i;
+    uint32_t nroutines;
+
+    memset(lw, 0, sizeof *lw);
+    lw->res = res;
+    lw->loop_exit = -1;
+    lw->real_double = (module->flags & NF_REAL_DOUBLE) != 0;
+    lw->unit = fe_alloc(res, sizeof *lw->unit);
+    memset(lw->unit, 0, sizeof *lw->unit);
+    lw->unit->module = res->tokens[module->tok + 1].text;
+
+    lower_exports(lw, module);
+    check_imports(lw, module);
     lower_data(lw, module);
 
     for (i = 0; i < module->nkids; i++)
@@ -11351,33 +11529,7 @@ static ir_unit *lower_module(planc_result *res, const fe_node *module, int *fail
         {
             /* IMPORT ( ROUTINE ... : name ): a routine of another module, called under
              * its name with the same parameter layout (CP 1.6, 3.3) */
-            for (k = 0; k < n->nkids; k++)
-            {
-                const fe_node *r = n->kids[k];
-                rinfo *ri;
-                ir_routine *out;
-                if (r->kind != N_ROUTINE || !r->sym || !r->sym->type)
-                {
-                    continue;
-                }
-                ri = &lw->rinfos[lw->nrinfos++];
-                out = &lw->unit->routines[lw->unit->nroutines++];
-                memset(ri, 0, sizeof *ri);
-                memset(out, 0, sizeof *out);
-                ri->sym = r->sym;
-                ri->node = r;
-                ri->ir = out;
-                out->name = r->sym->name;
-                out->alias = alias_of(lw, r->sym);
-                out->external = 1;
-                out->in_slot = -1;
-                lay_out_signature(lw, r->sym->type, frame_head(lw), &ri->sig);
-                out->in_size = ri->sig.in_size;
-                out->out_size = ri->sig.out_size;
-                out->in_real = ri->sig.in_real;
-                out->out_real = ri->sig.out_real;
-                out->standard = ri->sig.standard;
-            }
+            collect_imported_routines(lw, n);
         }
     }
     for (i = 0; i < module->nkids; i++)
