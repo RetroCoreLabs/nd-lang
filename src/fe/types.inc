@@ -555,6 +555,21 @@ static void check_std(parser *p, fe_node *call, const planc_token *op)
             call->type = a->type;
         }
     }
+    else if (strcmp(k, "BIT_POSITI") == 0)
+    {
+        /* a plain INTEGER data-element is no record component: INVALID PARAMETER LIST with
+         * the word cut to ten letters (probe STL19; BIT_SIZE and SIZE take it, STL17,
+         * STL18) */
+        if (a->kind == N_NAME && a->sym && a->sym->kind == SY_VAR && ac == C_INT)
+        {
+            char head[160];
+            char buf[300];
+            planc_message_head(PLANC_D_INVALID_PARAMETER_LIST, head, sizeof head);
+            snprintf(buf, sizeof buf, "%s \"%.100s\"", head, k);
+            error_text(p, op, PLANC_D_INVALID_PARAMETER_LIST, buf);
+        }
+        return;
+    }
     else if (strcmp(k, "IN") == 0)
     {
         if (b && bc == C_SET && ac != C_UNKNOWN && b->type->base &&

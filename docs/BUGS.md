@@ -965,15 +965,25 @@ built and equal: the five infix words `insert append remove convert force` first
 round a data-element (INVALID ARRAY ...), INISTACK after a statement (MISPLACED STATEMENT), the name
 `BIT_POSITI` cut to ten letters in the store message, the G-only warning ILLEGAL DATA TYPE "*ELSTR"
 (STD07, STD11, STP01-STP10).
-**Re-checked 2026-10-19: all still open.** Every probe named below differs from its `.diag` (STD06, STI03, STI07, STI11, STI13, STJ16, STL01-STL03, STL05, STL09, STL11, STL19, STL24, STL27, STL28, STL32, STM02, STM04-STM07, STM09). Example: STL24 real ILLEGAL DATA TYPE "DISPOSE", ours a back end refusal; STI03 real 5 messages, ours 2.
-**Open, probes kept with the real results, not in the MANIFEST:** why these words (the flag of the
-real entry is not read); the four-message cascade of `INISTACK` followed by `=:`, a number or the end
-of the line (STI03, STI07, STJ16, STM02, STM06) and of `INISTACK (n + 1)`, `INISTACK (stack, n)`,
-`INISTACK stack, stack`, `INISTACK stack(0)` (STM04, STM05, STM07, STM09); `inistack` as a value in
-brackets (STI11, STI13); the argument checks of `or(n)`, `xor(n)`, `and(n)`, `in(n)`, `shift(n)`,
-`mod(n)` (ILLEGAL DATA TYPE with the word: STL01-STL03, STL05, STL09, STL11), `dispose(n)`,
-`close(n)`, `blocksize(n)` (STL24, STL28, STL32) and `bit_position(n)`, `open(n)` (INVALID PARAMETER
-LIST: STL19, STL27); `2 mod 3` with MOD declared (STD06). Ours gives fewer messages for all of these.
+**2026-10-21 (C9, `docs/measurements/inistack-cascade-2026-10-21.md`): 22 of the 23 probes that
+differed are built and in the MANIFEST** (STI03, STI07, STI11, STI13, STJ16, STL01-STL03, STL05,
+STL09, STL11, STL19, STL24, STL27, STL28, STL32, STM02, STM04-STM07, STM09). Built in
+`prefix_inistack`, `parse_symbol_operand`, `check_store`, `check_std` and `parse_expression_statement`:
+INISTACK followed by `=:`, a number or the end of the statement gives the four messages (EXPECTS "(",
+ILLEGAL SYNTAX, EXPECTS ")", INVALID ARRAY with the word); in brackets the name is read, ")" is asked
+for at the next token and the array is checked at once; `INISTACK a, b` is ILLEGAL SYNTAX ","; `INISTACK
+stack(0)` gives the NO STORE warning; the word as a value before ")" is ILLEGAL SYNTAX with the word;
+OR XOR AND IN SHIFT MOD BLOCKSIZE first in a statement with "(" behind are ILLEGAL DATA TYPE with the
+word; `dispose(..)` and `close(..)` as the source of a store are ILLEGAL DATA TYPE with the word
+(`close(f)` alone is taken, probes file/FI02, FI07); `open(n)` with one parameter and
+`bit_position(n)` with a plain INTEGER are INVALID PARAMETER LIST.
+**Still open: STD06** (`2 mod 3 =: n` with `INTEGER : mod` declared: real EXPECTS "(" ILLEGAL SYNTAX ""
+and INVALID PARAMETER LIST "MOD", ours two NO STORE warnings). The same expression with MOD not
+declared is taken without a message (tests/oracle/be/BE05), and this one probe does not say what the declaration
+changes, so nothing is built. Also open: why these words keep their meaning (the flag of the real
+entry is not read). The shapes built are the measured ones; for other tokens behind INISTACK, other
+argument types of DISPOSE and CLOSE, other counts of OPEN and a component for BIT_POSITION, the
+result is not verified.
 
 ### A9 - Host: the string literal layout fits neither the design nor the ND-500 emitter (FIXED 2026-10-14)
 
