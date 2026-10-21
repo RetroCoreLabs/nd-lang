@@ -93,7 +93,53 @@ CW1  r1.c an enum:    LDX * ; LDA ,X 1 ; STA ,B -172 ; COPY SA DX ; LDX ,X I * t
 - A CASE inside a group of a CASE, and a CASE in a FOR, take one word each (CWC, CWD).
 - A record component is worked out the same way (CW1, CW9), a value behind a pointer too (CW8),
   an element of an array parameter too (CWA).
-- An expression of type INTEGER - `k + 1`, `n MOD 4` - is a selector that is no range: the
-  real compiler gives `OUT OF RANGE` and builds an object that is not run (CW6, CW7, no
-  `.out`). Not built and not compared: ours gives the same warning and refuses the CASE for
-  the ND-100.
+- An expression of type INTEGER - `k + 1`, `n MOD 4` - is no range: section 5.
+
+## 5. A selector of type INTEGER (round fifteen; probes CW6, CW7, CX1 to CX9, CY1 to CYT, CZ1 to CZM)
+
+PLANC-100 F gives the warning `OUT OF RANGE` at the CASE and writes the object. It runs: the
+oracle script stops after a warning, so the object has to be loaded from the BRF
+(`tools/oracle/run-probes100.sh NAME.BRF`). Applies to a plain INTEGER or INTEGER2 (a data-element,
+a parameter, a component, an element, a value of a routine of the program) and to every expression
+made of them. The selector is worked out as in section 4 (a plain data-element or parameter is
+loaded and not stored; everything else is stored into a new word of the frame), then:
+
+```
+CX1  n (INTEGER):   LDT * (255) ; SKP DT GRE SA ; JMP else ; JAN else ; COPY SA DX ;
+                    LDX ,X I * table ; JMP ,X 0
+CW6  k + 1 (k a range from 0):  ... STA ,B -172 ; LDT * (255) ; SKP DT MGRE SA ; JMP else ;
+                    SKP DA MGRE ; JMP else ; COPY SA DX ; LDX ,X I * table ; JMP ,X 0
+```
+
+- The limit is always `LDT * 255`, never `SAT`. The table has 256 words whatever the labels are.
+- Two forms. **Signed** (GRE and `JAN`, the short jump of `SKP DA GRE`): the value can be negative.
+  **By magnitude** (MGRE, as a range): it cannot. Signed when one of these is in the tree: a plain
+  INTEGER or INTEGER2, a range with a bound below 0, a `-` (also unary) whose right operand is not
+  the constant 0 (`k - 1`, `k - k`, `- k`). Not signed: ranges from 0 or 1 combined with `+ * / MOD
+  AND OR` and constants (`k + 1`, `k * 2`, `k + k`, `k / 2`, `k MOD 2`, `k AND 1`, `k OR 1`, `k * 100`,
+  `k + 300`, `1 + k`), also `k + (0 - 1)` (CZ5). A range from 1 (`tw + 1`) is the same as from 0.
+- Operations: `AAA n`, `SHA 1` for `* 2`, `RADD SA DA`, `ADD`, `MPY`, `AND`, `ORA`, `COPY CM2 SA DA` for
+  `- k`, `RSUB SA DA`, `SAD SHR 20 ; SAT n ; RDIV ST ; COPY SD DA` for MOD and `/` (the code of the
+  expression alone, copied from the existing rules).
+- Labels outside 0 to 255 have their group written and no table entry (CYF 300, CYG -1). The
+  highest entry (255) works (CYM). A group of an INCASE that has two values shares the label.
+- A range `(-2:2)` or `(-100:100)` as a plain selector is signed too (CZ9, CZH). A range with a
+  bound above 255 or from 2 up is not measured: refused.
+- A negative selector or one above 255 goes to the ELSE group (the two jumps of the compare).
+- Not measured, refused by name: INTEGER1, INTEGER4, `k - 0`, `ABS`, `SHIFT`, `XOR`, `**`, BYTE.
+
+## 6. A constant selector
+
+```
+CV1  CASE 0:    ... STA I * ; SAX 0 ; LDX ,X I * table ; JMP ,X 0         (also 1, 2, 3, 4, 7, 100, 127)
+CU3  CASE 128:  ... STA I * ; LDX * (word with the value) ; LDX ,X I * table ; JMP ,X 0   (128 to 255)
+CV4  CASE 256:  ... JMP else ; LDX * (256) ; LDX ,X I * table ; JMP ,X 0
+CV5  CASE -1:   ... JMP else ; SAX -1 ; LDX ,X I * table ; JMP ,X 0
+```
+
+- No compare, no load of A. `SAX` takes -128 to 127; the other values come from a word of the
+  list by `LDX *`. A value outside 0 to 255 is a `JMP` to the ELSE group with the whole sequence
+  written behind it (CV4, CV5, CU7 to CU9, CUB).
+- Warning: `OUT OF RANGE` for 0 to 127 and for every value outside 0 to 255; none for 128 to 255.
+  The value may be written `100 + 100` or by the name of a CONSTANT (CUC, CUD, CV7).
+- ES3 (`CASE 2`) is such a selector: it has an object and runs (prints 2).

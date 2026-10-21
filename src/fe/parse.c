@@ -5443,6 +5443,47 @@ static fe_node *parse_asm(parser *p)
 
 static fe_node *parse_statement(parser *p);
 
+/* PLANC-100 F gives the warning OUT OF RANGE for every selector that is worked out from
+ * integers - a sum, a difference, a product, a quotient, a minus sign, MOD, AND, OR - also
+ * when the operands are ranges that start at 0 (probes tests/oracle100 CY1 to CY9, CYA to
+ * CYD, CZ2 to CZG; each .diag has the one warning at the CASE). PLANC-500 G was measured for
+ * the sum only. */
+static int case_worked_out_100(const parser *p, const fe_node *sel)
+{
+    const char *key;
+    if (p->res->opt.target_machine != 100 || !sel || class_of(sel->type) != C_INT)
+    {
+        return 0;
+    }
+    if (sel->kind == N_UNARY)
+    {
+        return sel->op == PLANC_OP_MINUS;
+    }
+    if (sel->kind == N_BINARY)
+    {
+        return sel->op == PLANC_OP_PLUS || sel->op == PLANC_OP_MINUS || sel->op == PLANC_OP_STAR ||
+               sel->op == PLANC_OP_SLASH;
+    }
+    if (sel->kind == N_CALL && sel->sym && sel->sym->std && sel->nkids == 2)
+    {
+        key = sel->sym->key;
+        return key && (strcmp(key, "MOD") == 0 || strcmp(key, "AND") == 0 ||
+                       strcmp(key, "OR") == 0);
+    }
+    return 0;
+}
+
+/* PLANC-100 F gives a constant selector from 128 to 255 NO warning - every other constant
+ * gets OUT OF RANGE, 0 to 127 and the ones outside 0 to 255 alike (probes CU1 to CUF, CV1 to CV8:
+ * 127 warns, 128, 129, 200, 254 and 255 do not, also written as 100 + 100 or by the name of a
+ * CONSTANT). */
+static int case_constant_in_byte_100(const parser *p, fe_node *sel)
+{
+    int32_t v;
+    return p->res->opt.target_machine == 100 && sel && eval(p->lay, sel, &v) == 1 && v >= 128 &&
+           v <= 255;
+}
+
 /* The warnings a CASE selector gets at the CASE, and the highest INCASE value the selector
  * allows (*limit stays -1 when there is no such bound). */
 static void case_selector_checks(parser *p, const planc_token *at, fe_node *sel, ty_class sc,
@@ -5454,13 +5495,14 @@ static void case_selector_checks(parser *p, const planc_token *at, fe_node *sel,
                  * name of its type (probe TYP11) */
         type_named_message(p, at, PLANC_SEV_WARNING, sel, sel->type);
     }
-    if (sel && !p->failed &&
+    if (sel && !p->failed && !case_constant_in_byte_100(p, sel) &&
         (small_range_fails(sel->type) ||
          /* "r + 1" with r a range: for the real compiler the sum is a plain
                   * INTEGER, so the CASE is warned about (probe tests/oracle/be CS05 line
                   * 32; BUGS.md B5). Ours gives the sum the range of r elsewhere; only the
                   * measured operator, +, is taken here. */
-         (sel->kind == N_BINARY && sel->op == PLANC_OP_PLUS && class_of(sel->type) == C_INT)))
+         (sel->kind == N_BINARY && sel->op == PLANC_OP_PLUS && class_of(sel->type) == C_INT) ||
+         case_worked_out_100(p, sel)))
     {
         diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE,
                 planc_message_text(PLANC_D_OUT_OF_RANGE));
@@ -5557,8 +5599,8 @@ static void require_else_100(parser *p, const fe_node *sel, ty_class sc, uint8_t
     {
         ignore_incase = 1; /* all 256 are missing (probe FTYP11) */
     }
-    else if (!small_range_fails(sel->type) && sel->type && sel->type->kind == TY_INTEGER &&
-             sel->type->has_range && sel->type->range_known)
+    else if (!small_range_fails(sel->type) && !case_worked_out_100(p, sel) && sel->type &&
+             sel->type->kind == TY_INTEGER && sel->type->has_range && sel->type->range_known)
     {
         /* a small range (the one that gets no OUT OF RANGE): the values the bits of
                      * its highest value can hold - (1:5) gives 0 to 7 (probe FDCL48); any other

@@ -1,0 +1,21 @@
+MODULE czh
+INTEGER ARRAY : stack(0:300)
+TYPE sh = INTEGER RANGE (-100:100)
+sh : j
+INTEGER : n
+INTEGER : r
+PROGRAM : main
+INISTACK stack
+1 =: j
+2 =: n
+CASE j
+INCASE 0
+10 =: r
+INCASE 1, 2
+20 =: r
+ELSE
+30 =: r
+ENDCASE
+OUTPUT(1,'I7',r)
+ENDROUTINE
+ENDMODULE

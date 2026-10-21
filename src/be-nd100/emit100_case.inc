@@ -26,9 +26,14 @@
  * value, or of the ELSE group. It stands behind the texts of the groups, where the
  * ENDCASE is: CSD has the texts of the first CASE, its table, the texts of the second,
  * its table (735-756, 757, 1357).
- * LIMIT: a selector that is a data-element, a local or a parameter of one word, with an
+ * A selector of type INTEGER (probes CW6, CW7, CX1 to CZM; case-patterns.md section 5): the
+ * limit is always LDT * 255, the compare is SKP DT GRE SA + JMP + JAN when the value can be
+ * negative and the magnitude form above when it cannot, the table has 256 words. A constant
+ * selector (CU1 to CV8; section 6): SAX or LDX * of the value, no compare; outside 0 to 255 a
+ * JMP to the ELSE group first.
+ * LIMIT: a selector that is a place of one word, a value worked out, or a constant, with an
  * ELSE group; the front end refuses the rest (lower.c, lower_case). Values that lie
- * outside the table are refused there too.
+ * outside the table are refused there too, except a single INCASE value of an INTEGER kind.
  */
 
 static void index_to_x(emitter *em, const ir_expr *idx); /* emit100_data.inc */
@@ -56,6 +61,8 @@ static void case_code(emitter *em, const ir_stmt *s)
     case_table *bigger;
     int i;
     int last = -1;
+    int32_t cv = 0;
+    int is_constant;
 
     if (em->why)
     {
@@ -66,12 +73,38 @@ static void case_code(emitter *em, const ir_stmt *s)
         refuse(em, "more than 8 CASE statements inside each other");
         return;
     }
-    if (sel == NULL || !is_place(em, sel))
+    is_constant = sel != NULL && s->e2 != NULL && is_const(sel, &cv);
+    if (is_constant)
+    {
+        /* RULE: a constant selector. A value outside 0 to 255 is judged here: "JMP else" first,
+         * and the code that follows is written all the same. The value goes into X by SAX when
+         * it lies in -128 to 127, else by LDX of a word of the list; nothing is loaded into A
+         * and the table is of 256 words as always. WHY: CU1 to CU9, CUB, CV1 to CV8, CX7, CYT
+         * (case-patterns.md section 6). */
+        if (cv < 0 || cv > 255)
+        {
+            jump(em, s->label);
+            regs_dead(em);
+        }
+        if (cv >= -128 && cv <= 127)
+        {
+            insn(em, "sax %d", (int)cv);
+        }
+        else
+        {
+            ref(em, "ldx", constant_word(em, cv));
+        }
+    }
+    else if (sel == NULL || !is_place(em, sel))
     {
         refuse(em, "a CASE whose selector is not a one-word data-element, local or parameter");
         return;
     }
-    if (s->e2 == NULL)
+    if (is_constant)
+    {
+        /* the value is in X already */
+    }
+    else if (s->e2 == NULL)
     {
         /* an enumeration: the selector straight into X (CSC 464) */
         if (!is_local(em, sel) || case_word_made(em, sel))
@@ -108,10 +141,23 @@ static void case_code(emitter *em, const ir_stmt *s)
         {
             ref(em, "ldt", constant_word(em, top));
         }
-        insn(em, "skp dt mgre sa");
-        jump(em, s->label);
-        insn(em, "skp da mgre");
-        jump(em, s->label);
+        if (s->case_signed)
+        {
+            /* RULE: a selector that is an INTEGER that can be negative: T >= A signed, then
+             * the sign of A: "SKP DT GRE SA ; JMP else ; SKP DA GRE ; JMP else", which the
+             * short jump makes JAN (cond_skip_zero, "A >= 0"). WHY: CX1 501-507, CY1 507-513,
+             * CZ9 505-511 (docs/be-nd100/case-patterns.md section 5). */
+            insn(em, "skp dt gre sa");
+            jump(em, s->label);
+            cond_skip_zero(em, IRC_GE, s->label);
+        }
+        else
+        {
+            insn(em, "skp dt mgre sa");
+            jump(em, s->label);
+            insn(em, "skp da mgre");
+            jump(em, s->label);
+        }
         insn(em, "copy sa dx");
     }
     bigger = (case_table *)grow(em, ctabs, &capctabs, nctabs + 1, sizeof *ctabs);
