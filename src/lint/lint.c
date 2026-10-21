@@ -63,11 +63,21 @@ static char *copy_string(const char *s)
     return c;
 }
 
+/* Where a finding is and what kind it is, for add_finding. */
+typedef struct
+{
+    planc_severity severity;
+    int from_compiler;
+    uint32_t line;
+    uint32_t column;
+    uint32_t end_line;
+    uint32_t end_column;
+    uint32_t global_line;
+} finding_head;
+
 /* Adds one finding. `file` and `text` are copied. */
-static void add_finding(lint_findings *f, planc_severity severity, const char *id,
-                        int from_compiler, const char *file, uint32_t line, uint32_t column,
-                        uint32_t end_line, uint32_t end_column, uint32_t global_line,
-                        const char *text)
+static void add_finding(lint_findings *f, const finding_head *h, const char *id,
+                        const char *file, const char *text)
 {
     lint_finding *x;
 
@@ -98,20 +108,20 @@ static void add_finding(lint_findings *f, planc_severity severity, const char *i
         f->failed = 1;
         return;
     }
-    x->severity = severity;
+    x->severity = h->severity;
     snprintf(x->id, sizeof x->id, "%s", id);
-    x->from_compiler = from_compiler;
-    x->line = line;
-    x->column = column;
-    x->end_line = end_line;
-    x->end_column = end_column;
-    x->global_line = global_line;
+    x->from_compiler = h->from_compiler;
+    x->line = h->line;
+    x->column = h->column;
+    x->end_line = h->end_line;
+    x->end_column = h->end_column;
+    x->global_line = h->global_line;
     /* Until lint_analyse knows better: the finding is in the source itself. */
     x->in_source = 1;
-    x->src_line = line;
-    x->src_column = column;
-    x->src_end_line = end_line;
-    x->src_end_column = end_column;
+    x->src_line = h->line;
+    x->src_column = h->column;
+    x->src_end_line = h->end_line;
+    x->src_end_column = h->end_column;
     f->n++;
 }
 
@@ -131,15 +141,31 @@ typedef struct
     lint_findings *out;
 } rule_input;
 
-static void report(const rule_input *in, const char *id, uint32_t offset, uint32_t length,
-                   uint32_t line, uint32_t column, uint32_t global_line, const char *text)
+/* Where a rule's finding is: the characters (offset, length) and the position of the first. */
+typedef struct
+{
+    uint32_t offset;
+    uint32_t length;
+    uint32_t line;
+    uint32_t column;
+    uint32_t global_line;
+} found_at;
+
+static void report(const rule_input *in, const char *id, const found_at *at, const char *text)
 {
     uint32_t el;
     uint32_t ec;
+    finding_head h;
 
-    tool_end_position(in->text, in->len, offset, length, line, column, &el, &ec);
-    add_finding(in->out, PLANC_SEV_WARNING, id, 0, in->name, line, column, el, ec, global_line,
-                text);
+    tool_end_position(in->text, in->len, at->offset, at->length, at->line, at->column, &el, &ec);
+    h.severity = PLANC_SEV_WARNING;
+    h.from_compiler = 0;
+    h.line = at->line;
+    h.column = at->column;
+    h.end_line = el;
+    h.end_column = ec;
+    h.global_line = at->global_line;
+    add_finding(in->out, &h, id, in->name, text);
 }
 
 /* report() with a printf message, built in a buffer of the size the message needs: the
@@ -150,6 +176,7 @@ static void report_format(const rule_input *in, const char *id, const planc_toke
     va_list ap;
     int n;
     char *msg;
+    found_at w;
 
     va_start(ap, format);
     n = vsnprintf(NULL, 0, format, ap);
@@ -168,7 +195,12 @@ static void report_format(const rule_input *in, const char *id, const planc_toke
     va_start(ap, format);
     vsnprintf(msg, (size_t)n + 1, format, ap);
     va_end(ap);
-    report(in, id, at->offset, at->length, at->line, at->column, at->global_line, msg);
+    w.offset = at->offset;
+    w.length = at->length;
+    w.line = at->line;
+    w.column = at->column;
+    w.global_line = at->global_line;
+    report(in, id, &w, msg);
     free(msg);
 }
 
@@ -226,6 +258,7 @@ static void rule_comment_words(const rule_input *in)
             {
                 size_t n = strlen(words[w]);
                 size_t j;
+                found_at fa;
                 char msg[160];
 
                 if (i + n > end)
@@ -259,8 +292,12 @@ static void rule_comment_words(const rule_input *in)
                          words[w]);
                 /* A comment is on one line, so the column is the token's plus the
                  * distance into it. */
-                report(in, "L001", (uint32_t)i, (uint32_t)n, k->line,
-                       k->column + (uint32_t)(i - k->offset), k->global_line, msg);
+                fa.offset = (uint32_t)i;
+                fa.length = (uint32_t)n;
+                fa.line = k->line;
+                fa.column = k->column + (uint32_t)(i - k->offset);
+                fa.global_line = k->global_line;
+                report(in, "L001", &fa, msg);
                 i += n - 1;
                 break;
             }
@@ -404,6 +441,41 @@ static int output_is_standard(const rule_input *in)
     return 1;
 }
 
+/* *up is the index of the "(" after OUTPUT. The first argument: everything up to the comma
+ * that is not inside brackets of its own. A statement end before that comma means this is
+ * not the shape. Gives 1 with *up at the comma, else 0. */
+static int skip_first_argument(const rule_input *in, size_t *up)
+{
+    size_t u;
+    int depth = 1;
+
+    for (u = *up + 1; u < in->ntok; u++)
+    {
+        const planc_token *a = &in->tok[u];
+        if (a->kind == PLANC_TOK_EOS || a->kind == PLANC_TOK_EOF)
+        {
+            break;
+        }
+        if (is_punct(a, '('))
+        {
+            depth++;
+        }
+        else if (is_punct(a, ')'))
+        {
+            if (--depth == 0)
+            {
+                break;
+            }
+        }
+        else if (is_punct(a, ',') && depth == 1)
+        {
+            break;
+        }
+    }
+    *up = u;
+    return u < in->ntok && is_punct(&in->tok[u], ',') && depth == 1;
+}
+
 /*
  * L002 and L003 - OUTPUT(device, 'ALn', 'literal') where n is not what the literal needs.
  *
@@ -460,7 +532,6 @@ static void rule_output_width(const rule_input *in)
         const planc_token *fmt;
         const planc_token *lit;
         size_t u;
-        int depth = 1;
         char side = 0;
         uint32_t width = 0;
 
@@ -474,32 +545,7 @@ static void rule_output_width(const rule_input *in)
         {
             continue;
         }
-        /* The first argument: everything up to the comma that is not inside brackets
-         * of its own. A statement end before that comma means this is not the shape. */
-        for (u = u + 1; u < in->ntok; u++)
-        {
-            const planc_token *a = &in->tok[u];
-            if (a->kind == PLANC_TOK_EOS || a->kind == PLANC_TOK_EOF)
-            {
-                break;
-            }
-            if (is_punct(a, '('))
-            {
-                depth++;
-            }
-            else if (is_punct(a, ')'))
-            {
-                if (--depth == 0)
-                {
-                    break;
-                }
-            }
-            else if (is_punct(a, ',') && depth == 1)
-            {
-                break;
-            }
-        }
-        if (u >= in->ntok || !is_punct(&in->tok[u], ',') || depth != 1)
+        if (!skip_first_argument(in, &u))
         {
             continue;
         }
@@ -611,6 +657,7 @@ static void add_compiler_findings(const rule_input *in, tool_files *files)
         uint32_t el = d->line;
         uint32_t ec = d->column + d->length;
         char id[12];
+        finding_head h;
 
         /* The end of the stretch, from the text it lies in. Without the text (which
          * does not happen for a file this code read itself) the stretch is taken to
@@ -628,8 +675,14 @@ static void add_compiler_findings(const rule_input *in, tool_files *files)
          * may be added to it or cut from it here. The "% 10000" only keeps the number
          * inside the 12 bytes of `id`. */
         snprintf(id, sizeof id, d->from_compiler ? "C%03d" : "F%04d", (int)d->id % 10000);
-        add_finding(out, d->severity, id, d->from_compiler, file, d->line, d->column, el, ec,
-                    d->global_line, d->text != NULL ? d->text : "");
+        h.severity = d->severity;
+        h.from_compiler = d->from_compiler;
+        h.line = d->line;
+        h.column = d->column;
+        h.end_line = el;
+        h.end_column = ec;
+        h.global_line = d->global_line;
+        add_finding(out, &h, id, file, d->text != NULL ? d->text : "");
     }
 }
 
