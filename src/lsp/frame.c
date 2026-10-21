@@ -150,20 +150,20 @@ static int skip_bytes(lsp_read_fn read, void *user, uint64_t length)
     return 0;
 }
 
-int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len, const char **error)
+/* What the header lines of one frame said. */
+typedef struct
+{
+    uint64_t length;
+    int have_length;
+    int bad;
+    const char *why; /* the first reason `bad` was set, last one wins as before */
+} frame_header;
+
+/* The header lines, up to the empty one. Returns 1 if the input ends first, else 0. */
+static int read_header(lsp_read_fn read, void *user, frame_header *h)
 {
     char line[MAX_HEADER_LINE];
-    uint64_t length = 0;
-    int have_length = 0;
-    int bad = 0;
-    const char *why = NULL;
-    char *buf;
-    size_t i;
 
-    *body = NULL;
-    *len = 0;
-
-    /* The header lines, up to the empty one. */
     for (;;)
     {
         size_t n = 0;
@@ -171,12 +171,12 @@ int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len, const
 
         if (read_header_line(read, user, line, &n, &too_long))
         {
-            return LSP_FRAME_END;
+            return 1;
         }
         if (too_long)
         {
-            bad = 1;
-            why = "a header line is too long";
+            h->bad = 1;
+            h->why = "a header line is too long";
             continue;
         }
         if (n == 0)
@@ -185,23 +185,47 @@ int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len, const
         }
         if (header_is(line, "Content-Length"))
         {
-            if (!parse_content_length(line, &length))
+            if (!parse_content_length(line, &h->length))
             {
-                bad = 1;
-                why = "Content-Length is not a number";
+                h->bad = 1;
+                h->why = "Content-Length is not a number";
             }
             else
             {
-                have_length = 1;
+                h->have_length = 1;
             }
         }
         else if (strchr(line, ':') == NULL)
         {
-            bad = 1;
-            why = "a header line has no colon";
+            h->bad = 1;
+            h->why = "a header line has no colon";
         }
         /* Any other header (Content-Type) is ignored. */
     }
+    return 0;
+}
+
+int lsp_read_frame(lsp_read_fn read, void *user, char **body, size_t *len, const char **error)
+{
+    frame_header h = {0, 0, 0, NULL};
+    uint64_t length;
+    int have_length;
+    int bad;
+    const char *why;
+    char *buf;
+    size_t i;
+
+    *body = NULL;
+    *len = 0;
+
+    if (read_header(read, user, &h))
+    {
+        return LSP_FRAME_END;
+    }
+    length = h.length;
+    have_length = h.have_length;
+    bad = h.bad;
+    why = h.why;
 
     if (bad)
     {

@@ -1073,6 +1073,103 @@ static uint32_t value_of_slot(const monp *m, unsigned slot)
     return planc_ld4(planc_ld4(m->b + 0x60u + (12u * slot)));
 }
 
+/* Way 12 of the inner routine (MP 0A80): the calls 327B FileSystemFunction, 152B GetRTName
+ * and the ones that make no monitor call at all. Gives back `out`, the index of the
+ * parameter after the ones passed. */
+static uint32_t inner_way12(uint32_t number, const uint32_t a[6])
+{
+    uint32_t args[6];
+    uint32_t out = 0;
+
+    if (number == 215u)
+    { /* 327B FileSystemFunction          */
+        out = 3u;
+        planc_w1 = planc_ld4(a[0]); /* the function number              */
+        if (planc_w1 == 2u)
+        { /* MP 0A93: parameters 1, 2, 4      */
+            args[0] = a[0];
+            args[1] = a[1];
+            args[2] = a[3];
+            monitor(number, 3u, args);
+        }
+        else if (planc_w1 == 3u) /* MP 0AAA */
+        {
+            monitor(number, 3u, a);
+        }
+        else /* MP 0ABA */
+        {
+            monitor(number, 2u, a);
+        }
+    }
+    else if (number == 106u)
+    { /* 152B GetRTName, MP 0AC8          */
+        cur_number = number;
+        cur_known = 1;
+        must_be_runnable(number); /* a stub in ndmonlib today         */
+        refuse("the part of #MON_P that unpacks the name (MP 08AF) is not written "
+               "in the host runtime");
+    }
+    else
+    { /* MP 0AF0: no monitor call at all  */
+        planc_k = 0;
+        planc_w1 = number;
+    }
+    return out;
+}
+
+/* Way 13 of the inner routine (MP 0AF3). `changed` is B.3CH, the word for a value the
+ * call changed. */
+static void inner_way13(uint32_t number, const uint32_t a[6], uint32_t changed)
+{
+    uint32_t args[6];
+
+    planc_w1 = planc_ld4(a[3]);
+    if (planc_w1 != 0u)
+    {
+        planc_w1 = (planc_ld4(a[1]) & 0x7Fu) + 0x80u;
+        planc_st4(changed, planc_w1);
+        args[0] = a[0];
+        args[1] = changed;
+        args[2] = a[2];
+        args[3] = a[4];
+        monitor(number, 4u, args);
+    }
+    else
+    {
+        monitor(number, 3u, a);
+    }
+}
+
+/* Way 14 of the inner routine (MP 0B27). */
+static void inner_way14(uint32_t number, const uint32_t a[6], uint32_t changed)
+{
+    uint32_t args[6];
+
+    if (number == 143u)
+    { /* 217B GetAllFileIndexes           */
+        cur_number = number;
+        cur_known = 1;
+        must_be_runnable(number); /* a stub in ndmonlib today         */
+        refuse("the part of #MON_P that moves a bit between two parameters (MP "
+               "0B42) is not written in the host runtime");
+    }
+    planc_w1 = number;
+    if (planc_ld4(a[4]) != 0u)
+    { /* MP 0B64 */
+        planc_st4(changed, (planc_ld4(a[1]) & 0x7Fu) + 0x80u);
+        args[0] = a[0];
+        args[1] = changed;
+        args[2] = a[2];
+        args[3] = a[3];
+        args[4] = a[5];
+        monitor(number, 5u, args);
+    }
+    else /* MP 0B89 */
+    {
+        monitor(number, 4u, a);
+    }
+}
+
 /* MP 0963: the inner routine. `a` holds the six addresses of the slots' words 0. It
  * makes the monitor call and gives back what it leaves in B.0CH of #MON_P: 0, or the
  * error code. */
@@ -1142,81 +1239,13 @@ static uint32_t monp_inner(const monp *m, uint32_t number, uint32_t number_addr,
         monitor(number, 5u, args);
         break;
     case 12: /* MP 0A80 */
-        if (number == 215u)
-        { /* 327B FileSystemFunction          */
-            out = 3u;
-            planc_w1 = planc_ld4(a[0]); /* the function number              */
-            if (planc_w1 == 2u)
-            { /* MP 0A93: parameters 1, 2, 4      */
-                args[0] = a[0];
-                args[1] = a[1];
-                args[2] = a[3];
-                monitor(number, 3u, args);
-            }
-            else if (planc_w1 == 3u) /* MP 0AAA */
-            {
-                monitor(number, 3u, a);
-            }
-            else /* MP 0ABA */
-            {
-                monitor(number, 2u, a);
-            }
-        }
-        else if (number == 106u)
-        { /* 152B GetRTName, MP 0AC8          */
-            cur_number = number;
-            cur_known = 1;
-            must_be_runnable(number); /* a stub in ndmonlib today         */
-            refuse("the part of #MON_P that unpacks the name (MP 08AF) is not written "
-                   "in the host runtime");
-        }
-        else
-        { /* MP 0AF0: no monitor call at all  */
-            planc_k = 0;
-            planc_w1 = number;
-        }
+        out = inner_way12(number, a);
         break;
     case 13: /* MP 0AF3 */
-        planc_w1 = planc_ld4(a[3]);
-        if (planc_w1 != 0u)
-        {
-            planc_w1 = (planc_ld4(a[1]) & 0x7Fu) + 0x80u;
-            planc_st4(changed, planc_w1);
-            args[0] = a[0];
-            args[1] = changed;
-            args[2] = a[2];
-            args[3] = a[4];
-            monitor(number, 4u, args);
-        }
-        else
-        {
-            monitor(number, 3u, a);
-        }
+        inner_way13(number, a, changed);
         break;
     case 14: /* MP 0B27 */
-        if (number == 143u)
-        { /* 217B GetAllFileIndexes           */
-            cur_number = number;
-            cur_known = 1;
-            must_be_runnable(number); /* a stub in ndmonlib today         */
-            refuse("the part of #MON_P that moves a bit between two parameters (MP "
-                   "0B42) is not written in the host runtime");
-        }
-        planc_w1 = number;
-        if (planc_ld4(a[4]) != 0u)
-        { /* MP 0B64 */
-            planc_st4(changed, (planc_ld4(a[1]) & 0x7Fu) + 0x80u);
-            args[0] = a[0];
-            args[1] = changed;
-            args[2] = a[2];
-            args[3] = a[3];
-            args[4] = a[5];
-            monitor(number, 5u, args);
-        }
-        else /* MP 0B89 */
-        {
-            monitor(number, 4u, a);
-        }
+        inner_way14(number, a, changed);
         break;
     default:
         /* 15: the jump table has 15 entries (data 88CH); the word behind them is no
@@ -1238,6 +1267,94 @@ static uint32_t monp_inner(const monp *m, uint32_t number, uint32_t number_addr,
     return 0u;
 }
 
+/* Shapes 20 and 21 (MP 0732, 0755): the operands go to the monitor as they are. MP 074A:
+ * IF -K GO to the end; else W1 =: B.0CH. The end (MP 08A7) tests B.0CH, which this path
+ * has only written after an error - the real routine reads a word of its frame it did
+ * not set. So does this one: the word is read from the byte array. */
+static void call_raw(const monp *m, uint32_t shape)
+{
+    uint32_t raw[14];
+    uint32_t code;
+    uint32_t i;
+    uint32_t count = shape == 20u ? 7u : 14u;
+
+    for (i = 0; i < count; i++)
+    {
+        raw[i] = planc_ld4(m->b + 0x18u + (4u * i));
+    }
+    monitor(shape == 20u ? 169u : 323u, count, raw);
+    if (planc_k)
+    {
+        planc_st4(m->b + 12u, planc_w1);
+    }
+    code = planc_ld4(m->b + 12u);
+    if (code != 0u)
+    { /* MP 08AB: W1 := B.0CH; RETK       */
+        planc_w1 = code;
+        planc_k = 1;
+    }
+    else
+    {
+        planc_k = 0; /* MP 08AE: RET clears K (ND5 8154) */
+    }
+    cur_known = 0;
+}
+
+/* Takes the operands of a call into the six slots as the shape's row says, then does the
+ * extra step some shapes have. Gives 0 when a text could not be taken (K set). */
+static int take_operands(monp *m, uint32_t shape)
+{
+    const char *row = monp_rows[shape];
+
+    for (; *row; row++)
+    {
+        if (*row == 'S')
+        {
+            take_single(m);
+        }
+        else if (*row == 'A')
+        {
+            take_array(m);
+        }
+        else if (!take_text(m))
+        {
+            return 0;
+        }
+    }
+    switch (shape)
+    {
+    case 15:
+    { /* MP 071E-072D */
+        uint32_t limit = value_of_slot(m, 2);
+        if (planc_s4(limit) >= 0 && planc_s4(planc_ld4(m->b + 0x70u)) > planc_s4(limit))
+        {
+            planc_st4(m->b + 0x70u, limit);
+        }
+        break;
+    }
+    case 17: /* MP 069D */
+    case 24: /* MP 07D7 */
+        if (value_of_slot(m, 3) != 0u && !take_text(m))
+        {
+            return 0;
+        }
+        break;
+    case 22: /* MP 06FB: W2 := B.74H; =: B.6CH   */
+        planc_st4(m->b + 0x6Cu, planc_ld4(m->b + 0x74u));
+        break;
+    case 23: /* MP 07A9 */
+    case 25: /* MP 080C */
+        if (value_of_slot(m, 4) != 0u && !take_text(m))
+        {
+            return 0;
+        }
+        break;
+    default:
+        break;
+    }
+    return 1;
+}
+
 void planc_mon_call(uint32_t pb)
 {
     monp m;
@@ -1245,10 +1362,8 @@ void planc_mon_call(uint32_t pb)
     uint32_t number;
     uint32_t shape;
     uint32_t a[6];
-    uint32_t raw[14];
     uint32_t code;
     uint32_t i;
-    const char *row;
 
     /* MP 04BD: ENTS 10CH. The caller's code has put the count and the operand addresses
      * where this frame lies. */
@@ -1278,80 +1393,13 @@ void planc_mon_call(uint32_t pb)
     shape = monp_shape[number];
     if (shape == 20u || shape == 21u)
     {
-        /* MP 0732, 0755: the operands go to the monitor as they are. MP 074A: IF -K GO
-         * to the end; else W1 =: B.0CH. The end (MP 08A7) tests B.0CH, which this path
-         * has only written after an error - the real routine reads a word of its frame
-         * it did not set. So does this one: the word is read from the byte array. */
-        uint32_t count = shape == 20u ? 7u : 14u;
-        for (i = 0; i < count; i++)
-        {
-            raw[i] = planc_ld4(m.b + 0x18u + (4u * i));
-        }
-        monitor(shape == 20u ? 169u : 323u, count, raw);
-        if (planc_k)
-        {
-            planc_st4(m.b + 12u, planc_w1);
-        }
-        code = planc_ld4(m.b + 12u);
-        if (code != 0u)
-        { /* MP 08AB: W1 := B.0CH; RETK       */
-            planc_w1 = code;
-            planc_k = 1;
-        }
-        else
-        {
-            planc_k = 0; /* MP 08AE: RET clears K (ND5 8154) */
-        }
-        cur_known = 0;
+        call_raw(&m, shape);
         return;
     }
 
-    row = monp_rows[shape];
-    for (; *row; row++)
+    if (!take_operands(&m, shape))
     {
-        if (*row == 'S')
-        {
-            take_single(&m);
-        }
-        else if (*row == 'A')
-        {
-            take_array(&m);
-        }
-        else if (!take_text(&m))
-        {
-            return; /* IF K RET: K set, W1 as it is     */
-        }
-    }
-    switch (shape)
-    {
-    case 15:
-    { /* MP 071E-072D */
-        uint32_t limit = value_of_slot(&m, 2);
-        if (planc_s4(limit) >= 0 && planc_s4(planc_ld4(m.b + 0x70u)) > planc_s4(limit))
-        {
-            planc_st4(m.b + 0x70u, limit);
-        }
-        break;
-    }
-    case 17: /* MP 069D */
-    case 24: /* MP 07D7 */
-        if (value_of_slot(&m, 3) != 0u && !take_text(&m))
-        {
-            return;
-        }
-        break;
-    case 22: /* MP 06FB: W2 := B.74H; =: B.6CH   */
-        planc_st4(m.b + 0x6Cu, planc_ld4(m.b + 0x74u));
-        break;
-    case 23: /* MP 07A9 */
-    case 25: /* MP 080C */
-        if (value_of_slot(&m, 4) != 0u && !take_text(&m))
-        {
-            return;
-        }
-        break;
-    default:
-        break;
+        return; /* IF K RET: K set, W1 as it is     */
     }
 
     /* MP 0875-0890: the inner routine gets the number and word 0 of all six slots. A

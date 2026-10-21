@@ -537,6 +537,26 @@ static int make_room(brf_image *img, size_t at, size_t n, int moved, size_t rec_
     return 0;
 }
 
+/* The load address, counted from 0, that the SRL group with the word w0 asks for.
+ *
+ * RULE: SRL W1 sets the load address to W1, which counts the first word of
+ * the unit as 1 like LR does. Here it is only followed as far as PLANC-100 F
+ * uses it: to give an ENTR an address that is not the place of the words
+ * that follow, and then to come back.
+ * WHY: an exported array whose lowest index is not 0 is known to other
+ * units by the address its index 0 WOULD have. "INTEGER ARRAY : hi10(10:12)"
+ * as the first data-element of a module is SRL 177767 ; ENTR HI10 ; SRL 1 ;
+ * LNF 3 (tests/oracle100 MD2, the first lines of the listing), and the
+ * linker's map puts HI10 ten words in front of the array
+ * (docs/be-nd100/module-patterns.md 2).
+ * LIMIT: loading words at a moved address is not built - the check is in
+ * brf_load_image, behind its switch.
+ */
+static uint16_t set_load_address(unsigned w0)
+{
+    return (uint16_t)(w0 - 1u);
+}
+
 int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, size_t why_size)
 {
     brf_reader r;
@@ -581,22 +601,8 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
         case BRF_AFL: /* the load address moves on over zero words */
             n = w0;
             break;
-        case BRF_SRL:
-            /*
-             * RULE: SRL W1 sets the load address to W1, which counts the first word of
-             * the unit as 1 like LR does. Here it is only followed as far as PLANC-100 F
-             * uses it: to give an ENTR an address that is not the place of the words
-             * that follow, and then to come back.
-             * WHY: an exported array whose lowest index is not 0 is known to other
-             * units by the address its index 0 WOULD have. "INTEGER ARRAY : hi10(10:12)"
-             * as the first data-element of a module is SRL 177767 ; ENTR HI10 ; SRL 1 ;
-             * LNF 3 (tests/oracle100 MD2, the first lines of the listing), and the
-             * linker's map puts HI10 ten words in front of the array
-             * (docs/be-nd100/module-patterns.md 2).
-             * LIMIT: loading words at a moved address is not built - the check is behind
-             * this switch.
-             */
-            loc = (uint16_t)(w0 - 1u);
+        case BRF_SRL: /* see set_load_address; the check for moved words is behind this switch */
+            loc = set_load_address(w0);
             moved = (size_t)loc != img->nwords;
             break;
         case BRF_AFR:

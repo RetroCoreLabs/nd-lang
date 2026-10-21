@@ -537,6 +537,87 @@ static int token_type(const planc_token *k)
     }
 }
 
+/* Where semantic_tokens is in the `data` array it writes into b. */
+typedef struct
+{
+    sbuf *b;
+    /* The end of the piece sent last, 0-based; the next piece must not start before. */
+    uint32_t prev_line;
+    uint32_t prev_start;
+    uint32_t last_line;
+    uint32_t last_end;
+    int any;
+} token_pieces;
+
+/* Adds the pieces of one token of the given type to the data array, one per line. */
+static void add_token_pieces(const document *d, const planc_token *k, int type, token_pieces *st)
+{
+    uint32_t line;
+    uint32_t col;
+    uint32_t start_col;
+    size_t pos = k->offset;
+    size_t end = pos + k->length;
+
+    if (end > d->len)
+    {
+        end = d->len;
+    }
+    line = k->line - 1;
+    col = start_col = k->column - 1;
+
+    /* A token may run over a line end (a string does, and a command takes the rest
+     * of its line). An editor is only sure to take tokens that lie on one line
+     * (the client capability multilineTokenSupport is off unless it says so), so
+     * the token is sent as one piece per line.
+     * That rule about the capability is from memory of the specification's text
+     * (docs/tools/lsp-notes.md section 3). The line end is not part of any piece.
+     * A string does run over a line end in PLANC: it is not ended by the end of a
+     * line (probe LEX19, docs/measurements/lexer-2026-10-11.md). */
+    for (;;)
+    {
+        int at_end = pos >= end;
+        char c = at_end ? 0 : (char)(d->text[pos] & 0x7F);
+
+        if (at_end || c == '\r' || c == '\n')
+        {
+            /* A piece ends here: columns start_col up to col on `line`. Pieces
+             * must come in order and must not lie over each other; a piece that
+             * would is not sent. The token list of the front end is in order, so
+             * this leaves nothing out - the unit tests check every token. */
+            if (col > start_col &&
+                (!st->any || line > st->last_line ||
+                 (line == st->last_line && start_col >= st->last_end)))
+            {
+                sbuf_addf(st->b, "%s%" PRIu32 ",%" PRIu32 ",%" PRIu32 ",%d,0",
+                          st->any ? "," : "", line - st->prev_line,
+                          line == st->prev_line ? start_col - st->prev_start : start_col,
+                          col - start_col, type);
+                st->any = 1;
+                st->prev_line = line;
+                st->prev_start = start_col;
+                st->last_line = line;
+                st->last_end = col;
+            }
+            if (at_end)
+            {
+                break;
+            }
+            pos++;
+            if (c == '\r' && pos < end && (d->text[pos] & 0x7F) == '\n')
+            {
+                pos++; /* CR LF is one line end */
+            }
+            line++;
+            col = start_col = 0;
+        }
+        else
+        {
+            pos++;
+            col++;
+        }
+    }
+}
+
 /* Answers textDocument/semanticTokens/full: the `data` array, five numbers a token
  * (LSP 3.17, "Semantic Tokens"): the line relative to the token before, the start
  * character (relative to the token before if on the same line), the length, the index
@@ -562,13 +643,10 @@ static void semantic_tokens(const document *d, const json_value *id, lsp_out *o)
     size_t ntok = 0;
     size_t t;
     sbuf b;
-    /* The end of the piece sent last, 0-based; the next piece must not start before. */
-    uint32_t prev_line = 0;
-    uint32_t prev_start = 0;
-    uint32_t last_line = 0;
-    uint32_t last_end = 0;
-    int any = 0;
+    token_pieces st;
 
+    memset(&st, 0, sizeof st);
+    st.b = &b;
     memset(&opt, 0, sizeof opt);
     opt.keep_comments = 1; /* comments are coloured too */
     opt.lexer_only = 1;    /* colouring needs the tokens of this text and no more */
@@ -588,75 +666,12 @@ static void semantic_tokens(const document *d, const json_value *id, lsp_out *o)
     {
         const planc_token *k = &tok[t];
         int type = token_type(k);
-        uint32_t line;
-        uint32_t col;
-        uint32_t start_col;
-        size_t pos;
-        size_t end;
 
         if (type < 0 || k->file != 0 || k->line == 0 || k->column == 0)
         {
             continue;
         }
-        pos = k->offset;
-        end = pos + k->length;
-        if (end > d->len)
-        {
-            end = d->len;
-        }
-        line = k->line - 1;
-        col = start_col = k->column - 1;
-
-        /* A token may run over a line end (a string does, and a command takes the rest
-         * of its line). An editor is only sure to take tokens that lie on one line
-         * (the client capability multilineTokenSupport is off unless it says so), so
-         * the token is sent as one piece per line.
-         * That rule about the capability is from memory of the specification's text
-         * (docs/tools/lsp-notes.md section 3). The line end is not part of any piece.
-         * A string does run over a line end in PLANC: it is not ended by the end of a
-         * line (probe LEX19, docs/measurements/lexer-2026-10-11.md). */
-        for (;;)
-        {
-            int at_end = pos >= end;
-            char c = at_end ? 0 : (char)(d->text[pos] & 0x7F);
-
-            if (at_end || c == '\r' || c == '\n')
-            {
-                /* A piece ends here: columns start_col up to col on `line`. Pieces
-                 * must come in order and must not lie over each other; a piece that
-                 * would is not sent. The token list of the front end is in order, so
-                 * this leaves nothing out - the unit tests check every token. */
-                if (col > start_col &&
-                    (!any || line > last_line || (line == last_line && start_col >= last_end)))
-                {
-                    sbuf_addf(&b, "%s%" PRIu32 ",%" PRIu32 ",%" PRIu32 ",%d,0", any ? "," : "",
-                              line - prev_line,
-                              line == prev_line ? start_col - prev_start : start_col,
-                              col - start_col, type);
-                    any = 1;
-                    prev_line = line;
-                    prev_start = start_col;
-                    last_line = line;
-                    last_end = col;
-                }
-                if (at_end)
-                {
-                    break;
-                }
-                pos++;
-                if (c == '\r' && pos < end && (d->text[pos] & 0x7F) == '\n')
-                {
-                    pos++; /* CR LF is one line end */
-                }
-                line++;
-                col = start_col = 0;
-            }
-            else
-            {
-                pos++;
-                col++;
-            }
-        }
+        add_token_pieces(d, k, type, &st);
     }
     sbuf_adds(&b, "]}");
     planc_free(res);
