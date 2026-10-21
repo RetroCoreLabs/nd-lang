@@ -520,7 +520,7 @@ with `LDT ,B`, where a load of a plain component of the same array uses `RADD SA
 - **Real:** `i * 70000 =: q(i)`: the widened `i` waits in -157, is loaded for the call of `5IMU`, and the pair stays taken: the product goes to -155 and the doubled index to -153. A pair that held a sum of `+`/`-` or an index word is given back at its load (`QS30`, `QS15`). 22 probes.
 - **Why strange:** nothing uses the pair again; three words of the frame more than needed.
 - **Recorded:** `docs/measurements/product-slot-nd100-2026-10-21.md`; `BUGS.md` D13c.
-- **Ours:** copied (`long_muldiv`, `statement`): LX2P, LX2M and QS01 to QS32 are the real object word for word.
+- **Ours:** copied (`long_muldiv`, `statement`): LX2P, LX2M and QS01 to QS32 are the real object word for word. The same in an IF condition, an OUTPUT number and a call argument (QS40 to QS50). Also: a 32-bit product stored into an INTEGER or INTEGER2 element is cut to its low word (`COPY SD DA`) with no message (QS11, QS12, QS29); and inside an argument that is not the first the left operand is worked out before FREES moves and the product stays in its pair until it is used (QS43, QS48).
 
 ### 2.35 PLANC-500 G rounds a set up to a power of two of bytes, and works NOT of a set relation out as a value (ND-500)
 - **Real:** the bytes of a set are 4, 8, 16 or 32: 65 to 96 members are 16 bytes, not 12 (SQ27, 19 ranges). A set operator on sets longer than a word takes the result word first and the count word second; the count is free again behind its loop (SQ01 to SQ24). `IF NOT d = e` between two sets is worked out as a value (flag, count, `W4 INV`, test), not folded into the jump (SQ25).

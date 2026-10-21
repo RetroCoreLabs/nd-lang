@@ -3486,15 +3486,12 @@ LX2P and LX2M (`i * 70000 =: q(i)`) are built since 2026-10-21 with 22 more prob
 `QS32`, all the real object word for word: the pair that held the left operand of a 32-bit `*`,
 `/` or `MOD` stays taken to the end of the statement (`docs/measurements/product-slot-nd100-2026-10-21.md`).
 Still refused, by name: `ADDR` of an element of such an array, a whole element copy, two
-dimensions, a record array that is a parameter. Open from the measurement:
-- **QS11, QS12, QS29** (`b * i =: ia(i)`, `b * i =: h(i)`, `i * 70000 =: h(i)` with an INTEGER or
-  INTEGER2 element as the target of a 32-bit product): the real compiler runs them (the index is
-  worked out first and kept at -161, then `COPY SD DA ; LDX ,B -161 ; STA ,X I ,B -170`); ours
-  refuses with `a call or a store in the value stored into an array element`. Probes and
-  results are in `tests/oracle100`, not on a list of the gate.
-- **The same product in an `IF`, an `OUTPUT` number or a call argument**: whether the pair is kept
-  to the end of that statement is not verified (no word is taken after the call in the older
-  probes, so they cannot tell). Needs a probe with a later slot in such a statement.
+dimensions, a record array that is a parameter. QS11, QS12 and QS29 (a 32-bit product stored
+into an INTEGER or INTEGER2 element) and the product in an `IF`, an `OUTPUT` number and a call
+argument (QS40 to QS50) are built since 2026-10-21, all the real object word for word (section
+"Round two" of the measurement document). Not measured, so still refused or as it was: an INTEGER
+element target whose index is worked out (needs A) behind a 32-bit product; a left operand that
+is a sum or another call inside an argument that is not the first.
 
 ### D32 - A value that waits inside a handler: PLANC-100 F writes over the statement it cut into; ours refuses
 

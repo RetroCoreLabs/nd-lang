@@ -363,6 +363,7 @@ typedef struct
      * (long_muldiv; tests/oracle100 QS01 to QS32). */
     int deferred[8];
     int ndeferred;
+    int product_temp; /* long_muldiv: the pair that holds the product, 0 if it is in A,D */
 
     /* an operand of an operator that was DESCRIBED and whose index or value stands in A
      * or in X: it goes into a word of the stack element when a line is about to change

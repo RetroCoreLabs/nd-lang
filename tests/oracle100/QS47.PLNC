@@ -1,0 +1,36 @@
+MODULE qs47
+INTEGER ARRAY : stack(0:300)
+ROUTINE VOID,INTEGER4 (INTEGER4, INTEGER4) : add4(p, r)
+  p + r RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER4) : show(p)
+  OUTPUT(1,'I11',p)
+ENDROUTINE
+ROUTINE VOID,VOID : t
+  INTEGER4 ARRAY : q(1:4)
+  INTEGER4 : a
+  INTEGER4 : b
+  INTEGER4 : c
+  INTEGER : i
+  INTEGER : j
+  INTEGER : k
+  0 =: q(1)
+  0 =: q(2)
+  0 =: q(3)
+  0 =: q(4)
+  0 =: c
+  0 =: k
+  70000 =: a
+  3 =: b
+  2 =: i
+  3 =: j
+  show(i * 70000)
+  show(j * 70000)
+  OUTPUT(1,'I11',c)
+  OUTPUT(1,'I5',k)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+t
+ENDROUTINE
+ENDMODULE

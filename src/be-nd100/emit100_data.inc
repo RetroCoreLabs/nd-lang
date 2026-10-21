@@ -1449,7 +1449,17 @@ static int elem_store_head(emitter *em, const ir_expr *st, estore *es)
     {
         return 1;
     }
-    if (has_store(es->value))
+    /* RULE: a 32-bit value with a call in it (the product of 5IMU, the quotient of 5IDV)
+     * stored into a word element is worked out first, COPY SD DA, and the index - a
+     * constant or a variable - is loaded into X after it: "b * i =: ia(i)" is SAD SHR 20 ;
+     * LDX ,B t ; STD ,X 6 ; LDD ,B b ; JPL I (5IMU ; JPL I (5ERET ; COPY SD DA ; LDX ,B i ;
+     * STA ,X I ,B ia (tests/oracle100 QS11, QS12, QS29; the real object in
+     * tests/nd100-golden).
+     * LIMIT: an index that is worked out (needs A) and a value with a store in it are not
+     * measured and stay refused. */
+    if (has_store(es->value) &&
+        !(long_is_value(es->value) && !es->el.bytes && !es->el.rec &&
+          (is_const(es->el.idx, &es->v) || is_place(em, es->el.idx))))
     {
         refuse(em, "a call or a store in the value stored into an array element");
         return 1;
