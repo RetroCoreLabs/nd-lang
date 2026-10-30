@@ -2059,7 +2059,8 @@
    &code_tab[525],
    1,
    &oprnd_tab[333],
-   NULL
+   NULL,
+   1
  },
 
  { "rphs",
@@ -2068,7 +2069,8 @@
    &code_tab[526],
    1,
    &oprnd_tab[334],
-   NULL
+   NULL,
+   1
  },
 
  { "ps:=",
@@ -2086,7 +2088,8 @@
    &code_tab[528],
    1,
    &oprnd_tab[336],
-   NULL
+   NULL,
+   1
  },
 
  { "sregbl",
@@ -2095,7 +2098,8 @@
    &code_tab[529],
    2,
    &oprnd_tab[337],
-   NULL
+   NULL,
+   1
  },
 
  { "lregbl",
@@ -2104,7 +2108,8 @@
    &code_tab[530],
    2,
    &oprnd_tab[339],
-   NULL
+   NULL,
+   1
  },
 
  { "scntxt",
@@ -2113,7 +2118,8 @@
    &code_tab[531],
    2,
    &oprnd_tab[341],
-   NULL
+   NULL,
+   1
  },
 
  { "lcntxt",
@@ -2122,7 +2128,8 @@
    &code_tab[532],
    3,
    &oprnd_tab[343],
-   NULL
+   NULL,
+   1
  },
 
  { "jumps",
@@ -2131,7 +2138,8 @@
    &code_tab[533],
    1,
    &oprnd_tab[346],
-   NULL
+   NULL,
+   1
  },
 
  { "svers",
@@ -2140,7 +2148,8 @@
    &code_tab[534],
    1,
    &oprnd_tab[347],
-   NULL
+   NULL,
+   1
  },
 
  { "scpuno",
@@ -2149,7 +2158,8 @@
    &code_tab[535],
    1,
    &oprnd_tab[348],
-   NULL
+   NULL,
+   1
  },
 
  { "phyladr",
@@ -2158,7 +2168,18 @@
    &code_tab[536],
    1,
    &oprnd_tab[349],
-   NULL
+   NULL,
+   1
+ },
+
+ { "ddirt",
+   0,
+   011,
+   &code_tab[538],
+   0,
+   NULL,
+   NULL,
+   1
  },
 
  { "ddirt",
@@ -2167,7 +2188,118 @@
    &code_tab[537],
    0,
    NULL,
-   NULL
+   NULL,
+   1
+ },
+
+ { "clinit",
+   0,
+   011,
+   &code_tab[539],
+   0,
+   NULL,
+   NULL,
+   1
+ },
+
+ { "clread",
+   0,
+   011,
+   &code_tab[540],
+   0,
+   NULL,
+   NULL,
+   1
+ },
+
+ { "plccn",
+   D_W,
+   011,
+   &code_tab[541],
+   2,
+   &oprnd_tab[350],
+   NULL,
+   1
+ },
+
+ { "ncplc",
+   D_W,
+   011,
+   &code_tab[542],
+   2,
+   &oprnd_tab[352],
+   NULL,
+   1
+ },
+
+ { "send",
+   D_W + R_1,
+   011,
+   &code_tab[543],
+   1,
+   &oprnd_tab[354],
+   NULL,
+   1
+ },
+
+ { "recve",
+   D_W + R_1,
+   011,
+   &code_tab[544],
+   2,
+   &oprnd_tab[355],
+   NULL,
+   1
+ },
+
+ { "rext",
+   D_W + R_N,
+   011,
+   &code_tab[545],
+   1,
+   &oprnd_tab[357],
+   NULL,
+   1
+ },
+
+ { "wext",
+   D_W + R_N,
+   011,
+   &code_tab[546],
+   1,
+   &oprnd_tab[358],
+   NULL,
+   1
+ },
+
+ { "whole",
+   D_BY,
+   011,
+   &code_tab[547],
+   2,
+   &oprnd_tab[359],
+   NULL,
+   1
+ },
+
+ { "tossp:=",
+   0,
+   011,
+   &code_tab[548],
+   1,
+   &oprnd_tab[361],
+   NULL,
+   1
+ },
+
+ { "entier",
+   D_F + D_D,
+   012,
+   &code_tab[549],
+   2,
+   &oprnd_tab[362],
+   NULL,
+   1
  }
 
  /* end of instr_tab[] init */

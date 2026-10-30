@@ -52,6 +52,7 @@
 #define D_MASK  0x3f	/* Mask for all the DTS bits */
 
 #define R_N	0x40	/* Register number prefix is required */
+#define R_1	0x80	/* Register number prefix is required and must be 1 (W1 SEND) */
 
 #define LINESIZE	2048	/* max size of assembler source line input */
 

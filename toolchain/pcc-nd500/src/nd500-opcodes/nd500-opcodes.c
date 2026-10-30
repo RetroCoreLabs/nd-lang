@@ -361,6 +361,17 @@ static struct mnemonic_map mnemonic_mapping[] = {
     {"sregbl", "Sregbl"},
     {"svers", "Svers"},
     {"ddirt", "Ddirt"},
+    {"clinit", "Clinit"},
+    {"clread", "Clread"},
+    {"plccn", "Plccn"},
+    {"ncplc", "Ncplc"},
+    {"send", "Send"},
+    {"recve", "Recve"},
+    {"rext", "Rext"},
+    {"wext", "Wext"},
+    {"whole", "Whole"},
+    {"entier", "Entier"},
+    {"tossp:=", "TosspSet"},
     
     {NULL, NULL}  /* End marker */
 };
@@ -385,6 +396,20 @@ const char* map_mnemonic_to_csharp(const char *mnemonic) {
 
 /* Categorize instruction by mnemonic */
 InstructionClass categorize_instruction(const char *mnemonic) {
+    /* ND-5000 '87 extension instructions. They are named first because several
+     * of the general name patterns below would class them wrongly (entier as
+     * CALL through "ent", clread as MOVE through "clr").
+     */
+    if (strcmp(mnemonic, "entier") == 0) return CAT_FLOAT_MATH;
+    if (strcmp(mnemonic, "clinit") == 0 || strcmp(mnemonic, "clread") == 0 ||
+        strcmp(mnemonic, "plccn") == 0 || strcmp(mnemonic, "ncplc") == 0) {
+        return CAT_SYSTEM;
+    }
+    if (strcmp(mnemonic, "send") == 0 || strcmp(mnemonic, "recve") == 0 ||
+        strcmp(mnemonic, "rext") == 0 || strcmp(mnemonic, "wext") == 0 ||
+        strcmp(mnemonic, "whole") == 0) {
+        return CAT_IO;
+    }
     /* BRANCH operations - check first since they have specific patterns */
     if (strstr(mnemonic, "if") == mnemonic && strstr(mnemonic, "go") != NULL) {
         return CAT_BRANCH;
@@ -615,6 +640,11 @@ const char* build_prefix_expression(uint8_t prefix_mask) {
     if (prefix_mask & R_N) {
         if (!first) strcat(buf, " | ");
         strcat(buf, "InstructionPrefixes.R_N");
+        first = 0;
+    }
+    if (prefix_mask & R_1) {
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "InstructionPrefixes.R_1");
         first = 0;
     }
     
@@ -1107,8 +1137,9 @@ void print_json_instruction(FILE *out, struct instr *instr, int variant_num, int
     fprintf(out, "      \"mnemonic\": \"%s\",\n", instr->name);
     fprintf(out, "      \"functionName\": \"%s\",\n", func_name);
     fprintf(out, "      \"class\": \"%s\",\n", category_name);
+    if (instr->ext) fprintf(out, "      \"extension\": \"87\",\n");
     fprintf(out, "      \"prefixes\": \"%s\",\n", prefix_expr);
-    fprintf(out, "      \"prefixMask\": \"0x%02X\",\n", instr->prefixes);
+    fprintf(out, "      \"prefixMask\": \"0x%02X\",\n", (unsigned int)(unsigned char)instr->prefixes);
     fprintf(out, "      \"operandCount\": %d,\n", fixed_count);
     fprintf(out, "      \"hasVariableOperands\": %s,\n", has_variable_operands(instr) ? "true" : "false");
     if (has_variable_operands(instr)) {
@@ -1934,6 +1965,7 @@ int main(int argc, char *argv[]) {
                 if (instr->prefixes & 0x10) { if (!first) strcat(prefix_str, " + "); strcat(prefix_str, "D_F"); first = 0; }
                 if (instr->prefixes & 0x20) { if (!first) strcat(prefix_str, " + "); strcat(prefix_str, "D_D"); first = 0; }
                 if (instr->prefixes & 0x40) { if (!first) strcat(prefix_str, " + "); strcat(prefix_str, "R_N"); first = 0; }
+                if (instr->prefixes & 0x80) { if (!first) strcat(prefix_str, " + "); strcat(prefix_str, "R_1"); first = 0; }
                 if (prefix_str[0] == '\0') strcpy(prefix_str, "NONE");
                 
                 /* Check if instruction has variable operands (O_REP flag) */

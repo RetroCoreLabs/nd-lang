@@ -1020,6 +1020,43 @@
  0177760,
 
 /* ddirt */
- 0177036
+ 0177036,
+
+/* ddirt (second encoding, ND-500 Reference Manual 16.11) */
+ 0177772,
+
+/* clinit */
+ 0177436,
+
+/* clread */
+ 0177437,
+
+/* plccn */
+ 0177775,
+
+/* ncplc */
+ 0177776,
+
+/* send */
+ 0266,
+
+/* recve */
+ 0267,
+
+/* rext */
+ 0177750,
+
+/* wext */
+ 0177754,
+
+/* whole */
+ 0177235,
+
+/* tossp:= */
+ 0177237,
+
+/* entier */
+ 0176707,
+ 0176710
 
  /* end of code_tab[] init */

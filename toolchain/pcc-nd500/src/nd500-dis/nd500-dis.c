@@ -1198,8 +1198,12 @@ void build_mnemonic_string(char *output, size_t size,
     int has_reg_variant = (strstr(instr->prefixes, "R_N") != NULL ||
                           strstr(instr->prefixes, "r1-4") != NULL);
     const char *data_type = get_data_type_prefix(instr);
+    /* R_1: the instruction exists for register 1 only (W1 SEND) */
+    int has_reg_one = (strstr(instr->prefixes, "R_1") != NULL);
 
-    if (has_reg_variant) {
+    if (has_reg_one) {
+        snprintf(output, size, "%s1 %s", data_type, instr->mnemonic);
+    } else if (has_reg_variant) {
         /* Extract register from opcode bits 1-0 */
         int reg = (opcode & 0x03) + 1;
 

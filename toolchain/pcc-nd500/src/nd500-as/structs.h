@@ -108,6 +108,7 @@ struct instr {
 	char prefixes;
 		/* Defines Prefix required.
 		 *
+		 * Bit 7:    Register Number 1 needed, no other. (R_1)
 		 * Bit 6:    Register Number needed. (R_N)
 		 * Bits 5-0: Mask of valid DTS prefixes -
 		 *   bit 5: d (D_D)   bit 3: w  (D_W)  bit 1: by (D_BY)
@@ -132,6 +133,11 @@ struct instr {
 		 */
 	struct instr *next;
 		/* for next instr in instr hash table */
+	char ext;
+		/* 1 if the instruction is an ND-5000 '87 extension
+		 * instruction (ND-500 Reference Manual ND-05.009.4,
+		 * June 1987), 0 otherwise.
+		 */
 };
 
 /* ----------------------------- Symbol Table ------------------------------ */

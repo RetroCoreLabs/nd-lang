@@ -50,9 +50,11 @@ check_instr()
 		yyerror("wrong data type specifier prefix");
 	} else if ((instr.rn < 0) || (instr.rn > 4)) {
 		yyerror("register number range is 1-4");
-	} else if ((instr.instr->prefixes & R_N) && !(instr.rn)) {
+	} else if ((instr.instr->prefixes & (R_N | R_1)) && !(instr.rn)) {
 		yyerror("missing register number");
-	} else if (!(instr.instr->prefixes & R_N) && (instr.rn)) {
+	} else if ((instr.instr->prefixes & R_1) && (instr.rn != 1)) {
+		yyerror("register number must be 1");
+	} else if (!(instr.instr->prefixes & (R_N | R_1)) && (instr.rn)) {
 		yyerror("unwanted register number");
 	} else {
 		/* instruction (not operands) is perfectly okay */

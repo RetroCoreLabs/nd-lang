@@ -834,5 +834,36 @@ O_ADDR + O_WS,
 
 /* ddirt */
 
+/* plccn */
+O_GEN,
+O_DEST,
+
+/* ncplc */
+O_GEN,
+O_DEST,
+
+/* send */
+O_GEN,
+
+/* recve */
+O_GEN,
+O_DEST,
+
+/* rext */
+O_GEN,
+
+/* wext */
+O_GEN,
+
+/* whole */
+O_BASIC + O_ALT,
+O_BASIC + O_ALT,
+
+/* tossp:= */
+O_GEN + O_WS,
+
+/* entier */
+O_GEN,
+O_DEST + O_WS
 
  /* end of oprnd_tab[] init */

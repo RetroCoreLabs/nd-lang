@@ -19,7 +19,7 @@ struct nd500_instruction {
     uint8_t has_variable_operands;  /* 1 if instruction accepts variable operands (CALL, CALLG, POLY) */
 };
 
-/* Instruction lookup table - 538 total variants */
+/* Instruction lookup table - 551 total variants */
 struct nd500_instruction nd500_instructions[] = {
     { 0xFC04, ":=", "D_BI + D_BY + D_H + D_W + D_F + D_D + R_N", 1, 0, 0x00, 0 },
     { 0xFC05, ":=", "D_BI + D_BY + D_H + D_W + D_F + D_D + R_N", 1, 0, 0x00, 0 },
@@ -1098,10 +1098,29 @@ struct nd500_instruction nd500_instructions[] = {
     { 0xFFF1, "phyladr", "D_W + R_N", 1, 0, 0x00, 0 },
     { 0xFFF2, "phyladr", "D_W + R_N", 1, 0, 0x00, 0 },
     { 0xFFF3, "phyladr", "D_W + R_N", 1, 0, 0x00, 0 },
-    { 0xFE1E, "ddirt", "NONE", 0, 0, 0x00, 0 }
+    { 0xFFFA, "ddirt", "NONE", 0, 0, 0x00, 0 },
+    { 0xFE1E, "ddirt", "NONE", 0, 0, 0x00, 0 },
+    { 0xFF1E, "clinit", "NONE", 0, 0, 0x00, 0 },
+    { 0xFF1F, "clread", "NONE", 0, 0, 0x00, 0 },
+    { 0xFFFD, "plccn", "D_W", 2, 0, 0x00, 0 },
+    { 0xFFFE, "ncplc", "D_W", 2, 0, 0x00, 0 },
+    { 0x00B6, "send", "D_W + R_1", 1, 0, 0x00, 0 },
+    { 0x00B7, "recve", "D_W + R_1", 2, 0, 0x00, 0 },
+    { 0xFFE8, "rext", "D_W + R_N", 1, 0, 0x00, 0 },
+    { 0xFFE9, "rext", "D_W + R_N", 1, 0, 0x00, 0 },
+    { 0xFFEA, "rext", "D_W + R_N", 1, 0, 0x00, 0 },
+    { 0xFFEB, "rext", "D_W + R_N", 1, 0, 0x00, 0 },
+    { 0xFFEC, "wext", "D_W + R_N", 1, 0, 0x00, 0 },
+    { 0xFFED, "wext", "D_W + R_N", 1, 0, 0x00, 0 },
+    { 0xFFEE, "wext", "D_W + R_N", 1, 0, 0x00, 0 },
+    { 0xFFEF, "wext", "D_W + R_N", 1, 0, 0x00, 0 },
+    { 0xFE9D, "whole", "D_BY", 2, 0, 0x00, 0 },
+    { 0xFE9F, "tossp:=", "NONE", 1, 0, 0x00, 0 },
+    { 0xFDC7, "entier", "D_F + D_D", 2, 0, 0x00, 0 },
+    { 0xFDC8, "entier", "D_F + D_D", 2, 1, 0x00, 0 }
 };
 
-/* Total instructions: 1078 (including register variants) */
-#define ND500_INSTRUCTION_COUNT 1078
+/* Total instructions: 1097 (including register variants) */
+#define ND500_INSTRUCTION_COUNT 1097
 
 #endif /* ND500_INSTRUCTIONS_H */
