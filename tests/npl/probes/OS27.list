@@ -1,0 +1,12 @@
+
+SUBR S
+@ICR;
++ + + + + + + +
++ + + + + + + +
+;
+***** ERROR IN EXPR.
+
+A:=2;
+RBUS
+@CR;
+@EOF

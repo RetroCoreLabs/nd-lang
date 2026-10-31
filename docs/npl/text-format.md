@@ -168,7 +168,10 @@ equal with `npl --list=FILE`; the probes keep the real one as `NAME.list` and `t
   text: a short one is empty (Y623..Y627).
 - Not known: a tab. The line reader turns a tab into one blank (5F37, 5F58), and `ndtool` puts the tab on the pack
   unchanged, but the real listing of `A:=<tab>1` shows four blanks (Y660). One sample does not give the rule, and no
-  real source has a tab, so Y660 has no `.list`. The open probes Y701, Y702, Y711 differ in their listings too.
+  real source has a tab, so Y660 has no `.list`.
+- A NUL character in a source line is left out of the listed line (Y605, 2026-10-31).
+- A too long line is listed cut after 128 characters, and the rest is listed as the next line (BF01..BF06). The rest that
+  the compiler reads again starts at the 129th character too (LF236, LF237).
 
 ## 9. Rules found with the prelude-wrapped SINTRAN units (U-numbers: `tools/npl/compare-units.py`)
 

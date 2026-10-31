@@ -1,0 +1,8 @@
+
+SUBR S
+- -
+***** ERROR, ILL. OPERATION
+
+A:=2
+RBUS
+@EOF

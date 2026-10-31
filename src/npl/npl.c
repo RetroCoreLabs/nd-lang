@@ -202,6 +202,7 @@ typedef struct
     int n, cap;
     int open_mac; /* the source ended inside an @MAC block */
     int open_cmd; /* the source ended inside a command under @ICR that was waiting for its ; (Y624) */
+    int open_hash; /* the source ended inside a ### text that found no closing # (Y701) */
     int in_quote; /* set by the caller: the text is the inside of a quote, so it follows the quote element 3F and a
                         * '*' in it is the multiply, never a MAC line (LEXER_FILL_ELEMENT_BUFFER 0x5D89) */
     int pcol; /* column where the token that is being read starts (set by the lexer) */
@@ -483,6 +484,7 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
         hash_need = 0; /* a # constant that still needs a character from the next line */
     int eol_used =
         0; /* a # constant took this line's end as its CR: the line gives no end of statement */
+    int hash3_open = 0; /* a ### text with no # after it ran to the end of the source */
     if (ts->cap == 0)
     {
         /* room for the first 256 tokens now, so that tok_new always has a token to fall back on */
@@ -520,6 +522,7 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
         i = e < len ? e + 1 : e;
         line++;
         int long_line = 0, rem_chars = 0;
+        int rest_bytes = 0; /* the bytes the leftover of a too long line (from the 128th character on) takes in the buffer */
         if (cmd_open)
         {
             /* the lines up to the ; belong to the command before them and are not read as source (measured: Y624 Y625
@@ -631,6 +634,21 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
             long_line =
                 1; /* the rest of the line counts as a line of its own for the numbers in the messages (U21) */
             tok_new(ts, TK_LONG, line);
+            {
+                Toks sub = {0};
+                rest_bytes = 1; /* its end */
+                /* the 128th character is not read again: the leftover is the line from the 129th on (a leftover of one
+                 * character is harmless, Y166; the edge of the second BUFFER FULL is 129 bytes no, 130 yes: LF236, LF237) */
+                lex_source(ln + 128, ll - 128, &sub);
+                for (int si = 0; si < sub.n; si++)
+                {
+                    if (sub.t[si].type != TK_EOL && sub.t[si].type != TK_EOF)
+                    {
+                        rest_bytes += tok_cost(&sub.t[si]);
+                    }
+                }
+                free(sub.t);
+            }
             ln[127] = 0;
             ll = 127;
         }
@@ -1009,6 +1027,26 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                 k->text[w] = 0;
                 continue;
             }
+            if (c == '#' && p + 2 < ll && ln[p + 1] == '#' && ln[p + 2] == '#' &&
+                !memchr(ln + p + 3, '#', ll - p - 3) && !memchr(src + i, '#', len - i))
+            {
+                /* ### starts a text that ends at the next # (5E46, T = 0 then 2: element 3C), line ends included. With no #
+                 * after it the text runs to the end of the source and takes the @EOF line the oracle appends with it: the
+                 * statement is never complete, nothing of it is compiled, and the compile ends at END OF FILE (measured:
+                 * Y701). A ### text that is closed is not measured and not built. */
+                while (ts->n > 0 && ts->t[ts->n - 1].type != TK_SEMI && ts->t[ts->n - 1].type != TK_EOL &&
+                       ts->t[ts->n - 1].type != TK_STAR && ts->t[ts->n - 1].type != TK_MACBLK &&
+                       ts->t[ts->n - 1].type != TK_CMD)
+                {
+                    ts->n--;
+                    free(ts->t[ts->n].big);
+                    free(ts->t[ts->n].ev);
+                    ts->t[ts->n].big = NULL;
+                    ts->t[ts->n].ev = NULL;
+                }
+                hash3_open = 1;
+                break;
+            }
             if (c == '#')
             {
                 /* #AB two characters, ##A one (5E46): they are taken from the source as they come, the line end too, as
@@ -1028,7 +1066,10 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                     hash_need--;
                     if (q >= ll)
                     {
+                        /* the constant ends after the line end, so it belongs to the next line: an error at it names that
+                         * line (#AB# and #AB#C: 4 IN S, the second constant on line 2; measured Y702, Y711) */
                         eol_used = 1;
+                        k->line = line + 1;
                         break;
                     }
                     q++;
@@ -1175,6 +1216,11 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                 p++;
             }
         }
+        if (hash3_open)
+        {
+            free(ln);
+            break;
+        }
         if (ts->n > 0 && ts->t[ts->n - 1].line == line && ts->t[ts->n - 1].ecol < 0 &&
             ts->t[ts->n - 1].type != TK_STAR && ts->t[ts->n - 1].type != TK_CMD &&
             ts->t[ts->n - 1].type != TK_STR)
@@ -1260,6 +1306,28 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
             if (over)
             {
                 rem_chars = 0;
+                /* The BUFFER FULL throws the leftover away as the line after it, but the leftover still goes through the
+                 * statement buffer: when it alone is more than 128 bytes (its end counts one) that is a second BUFFER FULL,
+                 * on the leftover's own line, and the line after it is lost too (measured: Y513, a leftover of 117
+                 * characters; Y506..Y512, up to 93, give one BUFFER FULL and keep the next line). That a command line
+                 * after it is kept is taken from the ERROR IN ELEMENT case (F05) and not measured here. */
+                {
+                    if (rest_bytes > 128)
+                    {
+                        Tok *k = tok_new(ts, TK_ELEMERR, line + 1);
+                        k->val = 1; /* a BUFFER FULL, not an ERROR IN ELEMENT */
+                        tok_new(ts, TK_EOL, line + 1);
+                        size_t q = i;
+                        while (q < len && (src[q] == ' ' || src[q] == '\t'))
+                        {
+                            q++;
+                        }
+                        if (!(q < len && src[q] == '@'))
+                        {
+                            skip_next_line = 1;
+                        }
+                    }
+                }
             }
         }
         if (long_line && rem_chars >= 2)
@@ -1319,6 +1387,10 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
     {
         ts->open_cmd = 1;
     }
+    if (hash3_open)
+    {
+        ts->open_hash = 1;
+    }
     tok_new(ts, TK_EOF, line + 1);
     free(macbuf.p);
 }
@@ -1359,6 +1431,8 @@ typedef struct
     int dline, dcol,
         dend; /* where the name stood when it was entered (1-based; 0: unknown), for the editor */
     char routine[24]; /* the SUBR it was entered in */
+    int dead_label; /* a label defined while the declaration mode was 0: not in )KILL, so it outlives the RBUS of its SUBR; a
+                     * later SUBR cannot jump to it or define it again (unit U38: ERR of WRDMT in RDDMH and WRDMH) */
     int dead; /* declared while the declaration mode was 0 (after PSID of a DISP that failed): printed as usual, but no name for an expression (D1..D4, E1..E6, U38) */
 } Sym;
 
@@ -1552,6 +1626,7 @@ typedef struct
     int ctrlreg;    /* FOR */
     int ctrlsym;    /* FOR: symbol index of a variable control, or -1 */
     long step;
+    int deadctrl; /* FOR V DO with V declared in the declaration mode 0: the loop is opened, its OD fails (unit U38) */
 } Nest;
 
 typedef struct
@@ -1634,7 +1709,7 @@ typedef struct
         cur_go; /* the statement before this one was a GO (the handler the compiler keeps in B-0x63): ELSE then writes no jump over the else part */
     int term_eaten; /* skip_stmt stopped on the end of the statement: the compiler read that end while it skipped, so it is no statement of its own */
     int in_mac_event; /* console_toolong is told about a line of an @MAC block: no blanks in front of it (L128) */
-    int num_start; /* the expression statement being read starts with a number: no name is read for an ILL. OPERATION (AF01) */
+    int num_start; /* the expression statement being read starts with a number: no name is read for an ILL. OPERATION (OP01..OP03) */
     int last_err_expr; /* the last message was ERROR IN EXPR. (the name after GO was still entered, U39) */
     int no_compare; /* the test of a WHILE with no DO: the loads are written, the compare is not (U37, Y78) */
     char bad_sym
@@ -2776,6 +2851,7 @@ static void lose_command(C *c)
     }
     c->ts.open_mac = sub.open_mac;
     c->ts.open_cmd = sub.open_cmd;
+    c->ts.open_hash = sub.open_hash;
     free(sub.t);
 }
 
@@ -2868,6 +2944,30 @@ static void last_name_read(C *c, char out[8])
         if (t->type == TK_ID)
         {
             canon5(t->text, out);
+            return;
+        }
+    }
+}
+
+/* as last_name_read, but a quote met on the way back counts with the last name its reader looked up (c->dexpr_name) */
+static void last_name_read_q(C *c, char out[8])
+{
+    out[0] = 0;
+    for (int k = c->pos - 1; k >= 0; k--)
+    {
+        Tok *t = &c->ts.t[k];
+        if (t->type == TK_EOL || t->type == TK_SEMI || t->type == TK_EOF || t->type == TK_CMD)
+        {
+            break;
+        }
+        if (t->type == TK_ID)
+        {
+            canon5(t->text, out);
+            return;
+        }
+        if (t->type == TK_QUOTE && t->text[0] && c->dexpr_name[0])
+        {
+            str_set(out, 8, c->dexpr_name);
             return;
         }
     }

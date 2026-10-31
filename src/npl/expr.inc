@@ -414,8 +414,9 @@ static void err_expr(C *c, const char *elem, Tok *at)
     {
         const char *fc = c->force_ctx;
         c->force_ctx = NULL;
-        report(c, fc ? ctx_error(fc) : E_EXPR, elem, at, at->line + 1, 1);
-    } /* ERROR IN IF -NAME- (measured: U12, U04) */
+        report(c, fc ? ctx_error(fc) : E_EXPR, elem, at, stmt_end_line(c, at) + 1, 1);
+    } /* ERROR IN IF -NAME- (measured: U12, U04); the line is the end of the statement, which under @ICR may be lines later
+       * (measured: Y534, Y558) */
     skip_stmt(c);
 }
 
@@ -560,11 +561,26 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
             /* a name not seen, at the start of a statement: ILL. ELEM (measured: Q23); as an operand it is OPERATION */
             int bare; /* the element after the name is the separator */
             int defdef = 0;
+            int dead_name = 0; /* the name was declared in the dead mode */
             {
                 /* an unknown name followed by a word of the language (BONE, SHZ ...): the word is the element (Y47, Y51, U08) */
                 Tok *nx = peek_at(c, 1);
                 char wn[8];
-                if (c->cond_word)
+                int cdead = 0;
+                for (int k = 0; c->cond_word && k < c->nsym; k++)
+                {
+                    if (c->sym[k].dead && !strcmp(c->sym[k].name, o.name))
+                    {
+                        cdead = 1;
+                    }
+                }
+                if (cdead)
+                {
+                    /* a name declared in the dead mode (after PSID of a failed DISP) that starts a condition is known: ILL.
+                     * OPERATION -NAME-, as in a plain statement (measured: unit U38, IF WIMFL><0 THEN at WRDMT+30) */
+                    error_at(c, E_OPERATION, o.name, start);
+                }
+                else if (c->cond_word)
                 {
                     report(
                         c, ctx_error(c->cond_word), o.name, start, start->line + 1,
@@ -584,6 +600,7 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                         if (c->sym[k].dead && !strcmp(c->sym[k].name, o.name))
                         {
                             dead = 1;
+                            dead_name = 1;
                         }
                     }
                     /* a global POINTER is known too and cannot be followed: RP:=A is ILL. OPERATION -RP- (measured: GP06) */
@@ -610,7 +627,10 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                              o.name, start);
                 }
             }
-            bare = !defdef && (peek_at(c, 1)->type == TK_SEMI || peek_at(c, 1)->type == TK_EOL);
+            /* a name declared in the dead mode is known: the compiler does not look past the separator for it, and the next
+             * statement stays (measured: unit U38 line 497, MIN "HOME"; 0/\0; SAVA then ERR: on the next line) */
+            bare = !defdef && !dead_name &&
+                   (peek_at(c, 1)->type == TK_SEMI || peek_at(c, 1)->type == TK_EOL);
             skip_stmt(c);
             if (bare)
             {
@@ -677,10 +697,29 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                 /* a statement that is the constant 0 and nothing else writes nothing: 5 is SAA 5, but 0 is not COPY DA, in a
                  * SUBR and outside one (measured: ZR01..ZR05, ZR07; A:=0 names the register and is COPY DA, N09) */
             }
+            else if (!forceR && is_op(c, "+") && peek_at(c, 1)->type == TK_ID && reg_of(peek_at(c, 1)->text) &&
+                     tok_is_stmt_end(peek_at(c, 2)))
+            {
+                /* 0+X with a register and nothing after it: RADD  SX, with no destination field (measured: OT10). Other
+                 * registers, 0-X and a longer statement are not measured. */
+                char f6[FIELD_CAP];
+                rfield(f6, 'S', reg_of(peek_at(c, 1)->text));
+                emit_zero_cmd(c, "RADD", f6, NULL, NULL);
+                adv(c);
+                adv(c);
+                return;
+            }
             else if (!forceR && (is_op(c, "+") || is_op(c, "-") || is_op(c, "*") || is_op(c, "/")))
             {
-                /* a bare 0 is not loaded, and an operation on it is ILL. OPERATION with no name (measured: AH01..AH03, AH06, AH10) */
-                err_op(c, "", cur(c));
+                /* a bare 0 is not loaded, and an operation on it is ILL. OPERATION with no name (measured: OP07..OP10, OP13).
+                 * The operand after the operator is read first: a name or a register there is the last name read and is
+                 * named (0/ and, under @ICR on the next line, A:=2 is -A-; measured: Y605) */
+                char on[8] = "";
+                if (peek_at(c, 1)->type == TK_ID)
+                {
+                    canon5(peek_at(c, 1)->text, on);
+                }
+                err_op(c, on, cur(c));
                 return;
             }
             else if (!forceR && cur(c)->type == TK_ID &&
@@ -688,13 +727,13 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                       word_of(cur(c)->text) == W_SHR || word_of(cur(c)->text) == W_SHL))
             {
                 char wn[8];
-                canon5(cur(c)->text, wn); /* the shift word is named (measured: AH09) */
+                canon5(cur(c)->text, wn); /* the shift word is named (measured: OP12) */
                 err_op(c, wn, cur(c));
                 return;
             }
             else if (!forceR && is_op(c, "<<"))
             {
-                /* not loaded either; the operator is refused below as ILL. STATEMENT (measured: AH07) */
+                /* not loaded either; the operator is refused below as ILL. STATEMENT (measured: OP11) */
             }
             else if (do_load(c, R, &o) < 0)
             {
@@ -984,7 +1023,9 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                         err_op(c, en, at);
                         return;
                     }
-                    err_op(c, o.sym >= 0 ? o.name : REGNAME[R], at);
+                    /* a store to a name that is not declared names that name, the last one the statement read (A=:B=:C+1...:
+                     * -C-; measured Y526..Y529) */
+                    err_op(c, (o.sym >= 0 || (at->type == TK_ID && o.name[0])) ? o.name : REGNAME[R], at);
                     return;
                 }
                 continue;

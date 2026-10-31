@@ -1,0 +1,15 @@
+
+SUBR S
+@ICR;
+X+1=:U % WRITE
+OD
+MIN 5; 0/
+***** ERROR, ILL. OPERATION  -U-
+
+A:=2;
+
+***** ERROR, ILL. OPERATION  -A-
+
+RBUS
+@CR;
+@EOF

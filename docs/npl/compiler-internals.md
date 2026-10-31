@@ -457,7 +457,8 @@ operators 3E..6C as they are; anything else is ERROR IN COMPILER.
 
 **Message names, the listing after RBUS, the end of the text** (measured 2026-10-17):
 - ILL. OPERATION for an operation the register cannot do names the last name the statement read: `V/`, `V+`, `A:=V/` name
-  `-V-`; `A:=` names `-A-` because A is that name (VO01..VO08, X01).
+  `-V-`; `A:=` names `-A-` because A is that name (VO01..VO08, X01). A store to a name that is not declared names that
+  name: `A=:B=:C+1+1...` is ILL. OPERATION -C- (Y526..Y529, built 2026-10-31).
 - In the listing the first message after an RBUS has an empty line in front, as a second message has, outside a SUBR and in
   the next SUBR alike; before any RBUS it has not (LS01..LS11, EF05, VO02).
 - When the source ends inside a SUBR, or after a refused statement outside one, with no RBUS, and the last line written was
@@ -567,7 +568,7 @@ BASE..RBUS, 1D..23 declarations, 3A `;`). The tables and the computed jumps carr
 | `'text'` over a line break | one element, the CR kept | the same now | fixed (Y668, Y683) |
 | `TAD:=-1.5` | ILL. OPERATION -TAD- | the same | equal (Y696); the sign path at 6200 is not decoded |
 | `#A` at the end of a line | the line end is the second character (CR), the statement goes on | the same now | fixed (Y703, Y717..Y719) |
-| `###...#` | element 3C, a text up to the next `#` | not built | open (Y701); no real source uses it |
+| `###...#` | element 3C, a text up to the next `#` | with no closing `#`: to the end of the source, END OF FILE | equal (Y701, 2026-10-31); a closed `###...#` is not measured; no real source uses it |
 | a register after an operand | ERROR IN EXPR. naming it | the same now | fixed (Y712..Y716) |
 
 **The # character constants** (5E46, then `SCAN_ELEMENT` 669B). `count` is B+0x3A, and the jump is on
@@ -587,13 +588,15 @@ ERROR IN EXPR. -X-, Y717). `##` at the end of a line is 15, and `#` alone takes 
 line (`LDA (6530`, Y719).
 
 `#AB#` and `#AB#C` are `#AB` and then a second `#` constant: `#` CR R (the R of the next line) or `#C` CR. Both use up the
-line end, so the statement runs into the next line and ERROR IN EXPR. -A- names line 4 (Y702, Y711; ours names 3).
-`###` with no `#` after it reads to the end of the source: END OF FILE (Y701).
+line end, so the statement runs into the next line and ERROR IN EXPR. -A- names line 4 (Y702, Y711). Built 2026-10-31: a
+`#` constant that uses up the line end carries the number of the next line, because it ends after that line end.
+`###` with no `#` after it reads to the end of the source and takes the appended `@EOF` with it: the statement is never
+compiled and the compile ends at END OF FILE (Y701, built 2026-10-31).
 
 The manual (M 2.1.2.2) describes only `##A` and `#AB`. None of the 142 NPL sources on this machine (the SINTRAN sources
 and the units) uses `###`, `#AB#` or a `#` at the end of a line outside a comment: those probes come from reading the
-branches of 5E46, not from a program. So the 3C text and the line number after `#AB#` are not built, and Y701, Y702 and
-Y711 stay open with this as their cause.
+branches of 5E46, not from a program. A `###` text that IS closed by a later `#` (element 3C, kind 2) is not measured
+and not built: what it writes needs a probe on the oracle.
 
 **Which lexer forms real code uses** (counted 2026-10-15 over the 142 NPL sources on this machine: the SINTRAN sources
 NPL-SOURCE and NPL-SOURCE-2 in the NDInsight repository and the units; comments, MAC lines, `@MAC` blocks and `)` command
@@ -708,9 +711,24 @@ A statement of exactly 128 bytes and its end gives the error, because the end is
 the names of a list, the entries of a GOSW table and the items of a DATA list are read a chunk at a time, so a table of
 64 entries is no trouble (probe Y32). `ERROR, BUFFER FULL` is reported with the line of the byte that did not fit plus one. Then the
 compiler **throws the line it was reading away from that byte, and the whole next line** (V1..V8): the `;` does not save the rest of
-the statement, and a statement on the next line is lost with it. The same happens without `@ICR`. What the compiler does with a
-junk statement that is longer than 128 bytes again (probes R3, R4, F, G series) is not found: after the first error the later
-messages differ (BUGS.md, U38).
+the statement, and a statement on the next line is lost with it. The same happens without `@ICR`.
+
+**Measured 2026-10-31** (probes OS01..OS27, QP01..QP09, OT01..OT13, LF232..LF239; the junk probes of the R, B, F and G series
+are all equal now):
+- The line of every message is the line where the statement ends, plus one; under `@ICR` that may be several lines after the
+  element at fault (`#AB #AB ...` over four lines then `;` on the fifth: the `;` line; Y534, Y558).
+- Inside a SUBR a statement that starts with `+ := =: /\ :=: \/ /` is ERROR IN EXPR. with no name, alone, doubled or with
+  an operand after it. A `-` with an operator, a register or the end after it is ILL. OPERATION with no name; `-1` and `- 1` are
+  the constant. A relation (`>< >>= = >= <`) there stays ILL. STATEMENT. Outside a SUBR all of them are ILL. STATEMENT.
+- After a finished expression that wrote text, a quote or a number is ERROR IN EXPR. with the last name read, and a name inside
+  a quote counts: `"ABC" "ABC"` and `"ABC" 1` are -ABC-.
+- A store to a name that is not declared names that name (`A=:B=:C+1...` is -C-).
+- An operation on a bare 0 names the operand after the operator when it is a name or a register (`0/X` -X-, `0/V` -V-), and
+  nothing for a constant (OP07..OP13). `0+X` with a register is valid and writes `RADD  SX` with no destination field.
+- The leftover of a too long line (from the 129th character on, as the listing shows it) goes through the buffer after the first
+  BUFFER FULL has thrown it away: when it alone is 130 bytes or more with its end, it is a second BUFFER FULL on its own line, and
+  the line after it is lost too (129 bytes no, 130 yes: LF236, LF237; Y513).
+- The listing leaves a NUL character out of the line it shows (Y605).
 
 **The lines of an `@MAC` block** go through the same reading as every other line (probes L125..L130, unit U06): a line of 126
 characters or less is copied; a line of exactly 127 gives ERROR, BUFFER FULL (the line and its end do not fit in the 128 bytes),
@@ -733,3 +751,18 @@ always (`B1=*;0`, and listed in `)KILL`) but the name cannot be used: `B1:=1` is
 mode again, so the damage ends with the routine. A name declared before the PSID, in the failed DISP, is an ordinary name. Not found:
 an array declared in the failed DISP (`A1:=2` is ILL. ELEM there), a second DISP in mode 0 (ERROR IN DATA EXPR -name-), and what
 other statements do in mode 0 (probe Y603).
+
+**Measured 2026-10-31** (unit U38, which is now equal, and probes DM01..DM10 that check each rule alone):
+- A name declared in mode 0 that starts a condition is ILL. OPERATION -NAME-, not ERROR IN IF (`IF WF><0`, `IF WF=0`).
+- `MIN "HP"` with HP declared in mode 0 is ILL. OPERATION -HP-.
+- `FOR CN DO` with CN declared in mode 0 opens the loop and writes its start label; its OD is ILL. OPERATION with no name and
+  writes nothing.
+- A name of mode 0 alone as a statement is ILL. OPERATION -NAME-, and the statement after it is NOT lost (an unknown name there
+  eats the next statement).
+- A label defined in mode 0 is not in `)KILL`, so it outlives the RBUS: in a later SUBR `GO ER` is ILL. OPERATION with no name
+  and `ER:` is DOUBLE DEF -ER-.
+- The name of a DISP that failed is not killed either: a later `DISP SW=...` with the same name is ILL. ELEM -SW- (the first one
+  was ILL. DISP), and that DISP counts as failed for its PSID.
+- In mode 0 a GO through a local POINTER is written as usual (`GO HP` is `JMP I HP`); a GO to a label is ILL. OPERATION.
+- WHILE with no DO open whose test fails to load (`WHILE X+DT<<5`, DT not declared: ILL. OPERATION -,DT-) gives only that
+  message, and the next line is read (its OD is ILL. ELSE/FI/OD).

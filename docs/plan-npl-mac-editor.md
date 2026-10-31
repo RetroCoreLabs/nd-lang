@@ -1,7 +1,7 @@
 # Plan: NPL compiler complete, a working VS Code extension, the MAC assembler in this repository
 
 **Next:** nothing is open that does not need the owner or another repository: see the items still open in each phase (phase 2 7c, 4b PLANC tasks, 4c the nd500x loader, 5 PLAN.md, 6 waits for a public nd-lang, 8, 9 rename and the rest of the WebAssembly work).
-The handoff of 2026-10-18 is `docs/npl/handoff-2026-10-18.md`.
+The handoff of 2026-10-31 is `docs/npl/handoff-2026-10-31.md` (the compiler); the one of 2026-10-18, `docs/npl/handoff-2026-10-18.md`, still covers the server, the extension and `mac`.
 
 This file holds outstanding work only. A finished todo is deleted; its facts go into `docs/npl/*.md` or `docs/mac-c-move-plan.md`.
 Each phase has a gate that is measured, never assumed. Reference material (the language, the oracle, the measured rules) stays in
@@ -12,14 +12,14 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 
 | What | Result | How measured |
 |---|---|---|
-| NPL probes (`tests/npl/probes`) | 1378 equal, 26 in `OPEN`, 0 different (2026-10-18; 427 listings checked) | `tools/npl/compare.sh` |
-| NPL listings (`NAME.list` beside the probes) | 427 checked, all equal | `tools/npl/compare.sh` with `npl --list=FILE` |
-| SINTRAN units s3vs-4 (`tests/npl/sintran/MATCH`) | 44 of 45 equal; U38 differs (after an error). U44 and U45 have their real texts from a boot of their own each: in the one-boot batch U44 ran out of pages and U45 gave no text | `tools/npl/compare-units.py` in WSL |
+| NPL probes (`tests/npl/probes`) | 1475 equal, `OPEN` empty, 0 different (2026-10-31) | `tools/npl/compare.sh` |
+| NPL listings (`NAME.list` beside the probes) | 516 checked, all equal (2026-10-31) | `tools/npl/compare.sh` with `npl --list=FILE` |
+| SINTRAN units s3vs-4 (`tests/npl/sintran/MATCH`) | all 45 equal (U38 joined 2026-10-31). U44 and U45 have their real texts from a boot of their own each: in the one-boot batch U44 ran out of pages and U45 gave no text | `tools/npl/compare-units.py` in WSL |
 | SINTRAN units version J (`NPL-SOURCE-2/NPL-CLEAN`, J01..J25) | all 25 equal in text and console (J15 and J19 have an empty text on both sides), 2026-10-18 | `compj.sh` of the handoff (real texts from boots of their own) |
 | Object check (phase 5 of the NPL plan) | 622 of 622 BRF equal | `tools/npl/object-check.sh`, 2026-10-14 |
 | `cmake` in WSL, Debug with `-fsanitize=address,undefined` | 27 of 27 pass (2026-10-15, tree `3f60441`) | `/tmp/cmks`, gcc 11.4 |
 | `build.bat test` on Windows | 27 tests, none failed (2026-10-15, same tree) | MinGW gcc 16.2, `-O3` |
-| NPL unit tests | 2858 checks, 0 failed (2026-10-18) | `npl_unit_tests` |
+| NPL unit tests | 3048 checks, 0 failed (2026-10-31, also under the sanitizers) | `npl_unit_tests` |
 | `npl --lsp` (was `npl-lsp` until 2026-10-15) | diagnostics only: `initialize`, `shutdown`, `exit`, `didOpen`, `didChange`, `didClose`, `didSave`, `publishDiagnostics`; `npl_lsp_unit` passes | `src/npl_lsp/npl_lsp.c`, `tests/npl/test_lsp.c` |
 | VS Code extension `vscode-npl` | compiles (`tsc`), packaged as `npl-0.1.0.vsix` (7 files, no server inside), installed on this machine as `retrocorelabs.npl`; `npl-lsp` is NOT on the PATH here, so the installed extension shows its "could not be started" message and gives colouring only | `npm run compile`, `unzip -l`, `code --list-extensions`, `which npl-lsp` |
 | `mac` assembler (`src/mac`) | `mac_unit` 756 passed, 0 failed in WSL (also under the sanitizers) and with MinGW gcc 16.2 | ctest `mac_unit` |
@@ -29,19 +29,11 @@ Each phase has a gate that is measured, never assumed. Reference material (the l
 "Complete" means: every probe equal, every SINTRAN unit with a real text equal, and every construct the corpus uses understood from a
 probe. Nothing is implemented from the manual alone (`copy-the-real-compiler` rule).
 
-- [ ] **A line for the owner's `docs/BUGS.md` (not entered yet):** "U38 differs only after `WRDMT+0 ILL. DISP` (the prelude's
-      `DISP SUWA=SYUWA` fails): from there real and ours both print ILL. OPERATION lines, but ours says ERROR IN IF -WIMFL- at
-      `WRDMT+30` and writes `MIN (HOME` at source line 300. Not matched by the 2026-10-14 decision (no matching after an error).
-      The 32 `OPEN` probes are the same kind (28 junk statements over 128 bytes, Y605 after a failed `DISP`) or forms no real
-      source uses (Y701, Y702, Y711, the `#` constants)."
-- [x] **Version J units (J01..J25 from `NPL-SOURCE-2/NPL-CLEAN`): all 25 byte-equal in text and console (2026-10-18).** J15 and J19 have an
-      empty text on both sides (the real compiler stops at END OF FILE before one whole 512 byte block is written). Delete this item
-      when the next session has read it; the measured rules are in `docs/npl/compiler-internals.md`, "Measured 2026-10-18".
-- [ ] **Small known gaps, unused by real code** (kept so nothing is forgotten; do them only if a real source needs them): the tab in
-      the listing (Y660, four blanks, rule unknown); the `###...#` text constant, element 3C (Y701); the sign path at 6200 for
-      `TAD:=-1.5` (equal by a general error path, not decoded); the element 3C as the first element of a data expression.
-- Gate: `tests/npl/probes/OPEN` is empty or every line in it is a `BUGS.md` entry; `MATCH` names every equal unit (44 U units
-  today, the J units as they become equal); the listing test passes.
+**Done 2026-10-31:** every probe equal (`OPEN` empty), all 45 U units and the 23 J units with a real text equal; the rules are in
+`docs/npl/compiler-internals.md`, "Measured 2026-10-31". Left, only if a real source ever needs them: a `###` text closed by a later `#`
+(element 3C, not measured), the tab in the listing (Y660), the sign path at 6200 for `TAD:=-1.5`.
+- Gate: `tests/npl/probes/OPEN` is empty or every line in it is a `BUGS.md` entry; `MATCH` names every equal unit (all 45 U units
+  since 2026-10-31); the listing test passes.
 
 ## Phase 2: table refactor of `src/npl` (owner, 2026-10-14)
 

@@ -1,0 +1,11 @@
+
+SUBR S
+@ICR;
+"ABCDEFGHIJ" "ABCDEFGHIJ"
+;
+***** ERROR IN EXPR.  -ABCDE-
+
+A:=2;
+RBUS
+@CR;
+@EOF

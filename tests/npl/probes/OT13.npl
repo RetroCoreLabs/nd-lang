@@ -1,0 +1,5 @@
+SUBR S
+INTEGER V
+0/V
+A:=2
+RBUS

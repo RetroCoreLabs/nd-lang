@@ -1,0 +1,12 @@
+
+SUBR S
+WHILE X+DT<<5
+***** ERROR, ILL. OPERATION  -,DT-
+
+OD
+
+***** ERROR, ILL. ELSE/FI/OD
+
+A:=2
+RBUS
+@EOF

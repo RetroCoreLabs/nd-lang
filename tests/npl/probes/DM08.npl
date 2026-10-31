@@ -1,0 +1,5 @@
+SUBR S
+WHILE X+DT<<5
+OD
+A:=2
+RBUS

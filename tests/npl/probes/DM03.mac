@@ -1,0 +1,15 @@
+
+
+Q1=*;0
+CN=*;0
+              ,0001=*
+SAA           1
+
+SAA           2
+)FILL
+)KILL Q1 CN
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

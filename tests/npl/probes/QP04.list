@@ -1,0 +1,6 @@
+
+SUBR S
+"ABC"
+A:=2
+RBUS
+@EOF

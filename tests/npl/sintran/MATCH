@@ -12,7 +12,8 @@
 # U31 joined 2026-10-14 (an empty quote is an error, a swallowed MAC line, FOR limit with a DATA EXPR error, an array name is entered before its size is judged).
 # U30 joined 2026-10-14 (more than 256 generated labels in a routine; at the end of the file outside a SUBR the message is ILL. STATEMENT).
 # U06 joined 2026-10-14 (the lines of an @MAC block are read like any other line: TOO LONG at 128, BUFFER FULL at 127; ELSE after a GO that failed).
-# Still not equal: U38.
+# U38 joined 2026-10-31 (the declaration mode 0 after a DISP that failed: names in conditions, MIN, FOR, labels and DISP names
+# that outlive the RBUS, GO through a pointer, a WHILE whose test fails). All 45 units are equal.
 U02
 U03
 U04
@@ -50,6 +51,7 @@ U34
 U35
 U36
 U37
+U38
 U39
 U40
 U41

@@ -1,0 +1,4 @@
+SUBR S
+"ABC" X
+A:=2
+RBUS

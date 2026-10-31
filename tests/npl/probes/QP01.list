@@ -1,0 +1,8 @@
+
+SUBR S
+"ABC" "ABC"
+***** ERROR IN EXPR.  -ABC-
+
+A:=2
+RBUS
+@EOF

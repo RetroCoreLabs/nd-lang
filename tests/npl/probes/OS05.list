@@ -1,0 +1,8 @@
+
+SUBR S
+:= :=
+***** ERROR IN EXPR.
+
+A:=2
+RBUS
+@EOF

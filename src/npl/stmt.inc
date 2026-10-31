@@ -1116,6 +1116,7 @@ static void do_while_body(C *c)
             }
             j++;
         }
+        int werr0 = c->errors;
         {
             /* the loads of the test are written, not the compare; then the error; the next line is lost (U37, Y78) */
             int pr = R_A, tlab = 0;
@@ -1146,6 +1147,16 @@ static void do_while_body(C *c)
         }
         c->nnest =
             0; /* the real WHILE pops the nesting list while it looks for a DO or FOR and finds none: the list is empty afterwards, so the next OD and FI say ILL. ELSE/FI/OD (measured: U23 MRP66; read in STMT_WHILE 0x5FE3/0x6000) */
+        if (c->errors != werr0)
+        {
+            /* a load of the test failed (WHILE X+DTLEN<<"ENDDD" with DTLEN not declared: ILL. OPERATION -DTLEN-): that is the
+             * only message, and the next line is read (its OD is ILL. ELSE/FI/OD; measured: unit U38 lines 672, 702) */
+            if (!tok_is_stmt_end(cur(c)))
+            {
+                skip_stmt(c);
+            }
+            return;
+        }
         error_at(c, E_WHILE, en[0] ? en : NULL, t);
         skip_stmt(c);
         if (!has_and && c->ts.t[c->pos].type == TK_EOL)
@@ -1224,6 +1235,13 @@ static void do_od(C *c)
         skip_stmt(c);
         return;
     }
+    if (n->type == N_FOR && n->deadctrl)
+    {
+        error_at(c, E_OPERATION, NULL, t); /* the MIN of a dead name (U38, see do_for) */
+        c->nnest--;
+        skip_stmt(c);
+        return;
+    }
     if (n->type == N_FOR && n->ctrlreg == R_X && n->step == 0)
     {
         /* FOR X:=-20 DO ... OD: the end of the loop is JNC to the start (measured: Y121, Y125) */
@@ -1290,6 +1308,23 @@ static void do_for(C *c)
         word_of(peek_at(c, 1)->type == TK_ID ? peek_at(c, 1)->text : "") == W_DO)
     {
         int vi = find_sym(c, cur(c)->text);
+        int dead = 0;
+        if (vi < 0)
+        {
+            /* FOR COUNT DO with COUNT declared in the declaration mode 0 (after PSID of a failed DISP): the loop is opened and
+             * its start label written as usual, and its OD is ILL. OPERATION and writes nothing (measured: unit U38 DOABM,
+             * lines 480 and 490) */
+            char dk[8];
+            symkey(cur(c)->text, dk);
+            for (int k = 0; k < c->nsym; k++)
+            {
+                if (c->sym[k].dead && c->sym[k].kind == SK_VAR && !strcmp(c->sym[k].name, dk))
+                {
+                    vi = k;
+                    dead = 1;
+                }
+            }
+        }
         if (vi >= 0 && c->sym[vi].kind == SK_VAR)
         {
             Nest *nn = nest_push(c, N_FOR);
@@ -1302,6 +1337,7 @@ static void do_for(C *c)
             nn->ctrlsym = vi;
             nn->ctrlreg = R_NONE;
             nn->step = 0; /* 0: the end of the loop is MIN V, no compare */
+            nn->deadctrl = dead;
             adv(c);
             adv(c);
             print_gen_label(c, nn->sl);
@@ -1544,7 +1580,14 @@ static void do_go_call(C *c, int is_call)
         skip_stmt(c);
         return;
     } /* GO FAR OD (measured: Y36) */
-    if (!is_call && c->decl_dead)
+    int ptr_target = 0;
+    {
+        int ps = cur(c)->type == TK_ID ? find_sym(c, cur(c)->text) : -1;
+        ptr_target = ps >= 0 && c->sym[ps].kind == SK_VAR && c->sym[ps].isptr && c->sym[ps].attr != AT_GLOBAL;
+    }
+    /* GO through a local POINTER is not refused there: GO HOME is JMP I HOME (measured: unit U38 line 705, HOME declared
+     * between a DISP that failed with ILL. ELEM and its PSID) */
+    if (!is_call && c->decl_dead && !ptr_target)
     {
         /* in the declaration mode 0 (after the PSID of a DISP that failed) a GO is ILL. OPERATION and writes nothing, to a
          * label before or after it; the rest of the statement is lost, a FI in it too (measured: Y654 Y655 Y656 Y658; U38) */
@@ -1558,6 +1601,14 @@ static void do_go_call(C *c, int is_call)
         char nm[8];
         symkey(nt->text, nm);
         adv(c);
+        if (si >= 0 && c->sym[si].dead_label && !is_call)
+        {
+            /* GO to a label that a SUBR before this one defined in the declaration mode 0: ILL. OPERATION, nothing written
+             * (measured: unit U38, GO ERR in RDDMH and WRDMH after ERR: in WRDMT) */
+            error_at(c, E_OPERATION, NULL, t0);
+            skip_stmt(c);
+            return;
+        }
         if (si >= 0 && c->sym[si].kind == SK_VAR && c->sym[si].isarr)
         {
             error_at(c, E_JUMP, NULL, t0); /* measured: R14 "IN JUMP" */
@@ -2756,7 +2807,7 @@ static void do_rbus(C *c)
         for (int i = 0; i < c->nsym; i++)
         {
             Sym *q = &c->sym[i];
-            if (q->local && !(q->kind == SK_LABEL && !q->defined && q->quote_only))
+            if (q->local && !(q->kind == SK_LABEL && !q->defined && q->quote_only) && !q->dead_label)
             {
                 srec_push(c, q);
                 q->kind = 0;
@@ -2837,6 +2888,10 @@ static void do_label(C *c)
     snprintf(ln, sizeof ln, "              %s=*", nm);
     out_line(c, ln);
     c->sym[si].defined = 1;
+    if (c->decl_dead && c->sym[si].kind == SK_LABEL)
+    {
+        c->sym[si].dead_label = 1;
+    }
     str_set(c->lastlabel_name, sizeof c->lastlabel_name, c->sym[si].name);
     c->lastlabel = si;
     c->lastlabel_line =
@@ -3040,6 +3095,23 @@ static void do_disp(C *c, int arg)
         dname = cur(c);
         pi = c->pos + 2;
     }
+    if (dname)
+    {
+        /* DISP NAME= with NAME left by a DISP that failed earlier (it is not killed, so it outlives RBUS): ILL. ELEM -NAME-,
+         * and the DISP stays failed, so its PSID gives the mode 0 (measured: unit U38, DISP SYWA=SYUWA a second and a third
+         * time, lines 564 and 644, after the first at line 449 was ILL. DISP) */
+        char dk[8];
+        int ds;
+        symkey(dname->text, dk);
+        ds = find_sym(c, dk);
+        if (ds >= 0 && c->sym[ds].kind == SK_DISP && c->sym[ds].novalue)
+        {
+            error_at(c, E_ELEM, c->sym[ds].name, t);
+            skip_stmt(c);
+            c->disp_err = 1;
+            return;
+        }
+    }
     c->dexpr_name[0] = 0;
     if (dexpr(c, &c->ts, &pi, &v, tx, sizeof tx, &isc) < 0 || !isc)
     {
@@ -3131,6 +3203,27 @@ static void do_min(C *c, int arg)
             emit_var(c, "MIN", o.sym, 0, 0);
             return;
         } /* MIN 9CLOC(X): MIN ,X I (9CLOC (measured: U44) */
+    }
+    {
+        /* MIN "HOME" with HOME declared in the dead mode (after PSID of a failed DISP): ILL. OPERATION -HOME- (measured: unit
+         * U38 at WRDMT+34, INTEGER POINTER HOME) */
+        char dn[8] = "";
+        if (o.kind == O_ADDR)
+        {
+            canon5(o.text, dn);
+        }
+        else if (o.sym >= 0)
+        {
+            str_set(dn, sizeof dn, c->sym[o.sym].name);
+        }
+        for (int k = 0; dn[0] && k < c->nsym; k++)
+        {
+            if (c->sym[k].dead && !strcmp(c->sym[k].name, dn))
+            {
+                err_op(c, dn, t);
+                return;
+            }
+        }
     }
     if (o.kind == O_ADDR)
     {
@@ -3270,8 +3363,10 @@ static const struct
 
 /* The compiler reads a statement into a buffer of 128 bytes before it looks at it: all of it up to the ; or the end of the
  * line, and the end counts one byte. A statement that does not fit gives ERROR, BUFFER FULL (the line is the line of the
- * byte that did not fit, as always plus one), and the rest of it, up to its end, is passed over without a word. What the
- * real compiler does when that rest is again longer than the buffer is not known (BUGS.md). Returns 1 when it reported. */
+ * byte that did not fit, as always plus one), and the rest of it, up to its end, is passed over without a word. When that
+ * rest is the leftover of a too long line and is itself longer than the buffer, it is a second BUFFER FULL (Y513; made in
+ * the lexer as a TK_ELEMERR with val 1). A rest on an ordinary next line that is longer than the buffer is not measured.
+ * Returns 1 when it reported. */
 static int buffer_full(C *c)
 {
     int bytes = 0, i;
@@ -3328,7 +3423,8 @@ static int buffer_full(C *c)
     {
         int last = ov->line + 1;
         i = (int)(ov - c->ts.t);
-        while (i < c->ts.n && c->ts.t[i].type != TK_EOF && c->ts.t[i].line <= last)
+        while (i < c->ts.n && c->ts.t[i].type != TK_EOF && c->ts.t[i].line <= last &&
+               !(c->ts.t[i].type == TK_ELEMERR && c->ts.t[i].val == 1))
         {
             i++;
         }
@@ -3418,6 +3514,13 @@ static void stmt(C *c)
         adv(c);
         return;
     case TK_ELEMERR:
+        if (t->val == 1)
+        {
+            /* the leftover of a too long line overflowed the buffer again (Y513, see the lexer) */
+            report(c, E_BUFFER_FULL, NULL, t, t->line + 1, 1);
+            adv(c);
+            return;
+        }
         error_at(c, E_ELEMENT, c->elemerr_name[0] ? c->elemerr_name : NULL, t);
         c->elemerr_name[0] = 0;
         adv(c);
@@ -3584,6 +3687,33 @@ static void stmt(C *c)
         return;
     }
     c->last_simple = 1;
+    if (t->type == TK_OP)
+    {
+        /* Inside a SUBR a statement that starts with an assignment or an arithmetic operator goes to the expression and is
+         * ERROR IN EXPR. with no name: + := =: /\ :=: alone, doubled, or with an operand after them (measured: OS01..OS07,
+         * OS14, OS16..OS19, OS21, OS22, OS25..OS27; Y541 Y543 Y545 Y550..Y552 Y554 under @ICR; \/ / and /1: OT01..OT03).
+         * A - with an operator, a register or the end after it is ILL. OPERATION with no name (OS11, OT04, OT05); -1 and - 1
+         * are the constant (OS10, OT06). A relation there stays ILL. STATEMENT (OS08 OS09 OS13 OS15 OS20 OS23
+         * OS24; Y547 Y549). */
+        static const char *const EXPR_START[] = {"+", ":=", "=:", "/\\", ":=:", "\\/", "/", NULL};
+        for (int k = 0; EXPR_START[k]; k++)
+        {
+            if (!strcmp(t->text, EXPR_START[k]))
+            {
+                error_at(c, E_EXPR, NULL, t);
+                skip_stmt(c);
+                return;
+            }
+        }
+        if (!strcmp(t->text, "-") &&
+            (peek_at(c, 1)->type == TK_OP || tok_is_stmt_end(peek_at(c, 1)) ||
+             (peek_at(c, 1)->type == TK_ID && reg_of(peek_at(c, 1)->text))))
+        {
+            error_at(c, E_OPERATION, NULL, t);
+            skip_stmt(c);
+            return;
+        }
+    }
     if (t->type == TK_QUOTE && t->text[0])
     {
         /* inside a SUBR too, a statement that starts with a quote: the quote's own error first, as outside (measured:
@@ -3646,13 +3776,15 @@ static void stmt(C *c)
                     skip_stmt(c);
                 }
             }
-            else if (e->type == TK_NUM && c->mac.n > mac0 && c->errors == errs0)
+            else if ((e->type == TK_NUM || (e->type == TK_QUOTE && e->text[0])) && c->mac.n > mac0 &&
+                     c->errors == errs0)
             {
                 /* MMON 3 : a number right after a finished expression statement that wrote text: ERROR IN EXPR. with the last name
-             * read (measured: P11) */
+             * read (measured: P11). A quote there is the same, and a name inside a quote counts as read: "ABC" "ABC" and
+             * "ABC" 1 are -ABC- (measured: QP01..QP03, QP05..QP08; Y537..Y540 under @ICR) */
                 char en[8];
-                last_name_read(c, en);
-                report(c, E_EXPR, en, e, e->line + 1, 1);
+                last_name_read_q(c, en);
+                error_at(c, E_EXPR, en, e); /* the line is the end of the statement (under @ICR: Y534, Y558) */
                 skip_stmt(c);
             }
             else if (e->type == TK_OP || e->type == TK_NUM || e->type == TK_QUOTE)
@@ -3723,6 +3855,22 @@ static void listing_entry(C *c, int m, int *nmsg, Buf *out)
     (*nmsg)++;
 }
 
+/* a source line as the listing shows it: a NUL character is not written (measured: Y605, MIN 5; 0/ then NUL is listed
+ * as MIN 5; 0/) */
+static void list_src(Buf *out, const char *p, size_t n)
+{
+    size_t a = 0;
+    for (size_t k = 0; k < n; k++)
+    {
+        if (p[k] == 0)
+        {
+            buf_add(out, p + a, k - a);
+            a = k + 1;
+        }
+    }
+    buf_add(out, p + a, n - a);
+}
+
 static void build_listing(C *c, const char *src, size_t len, Buf *out)
 {
     size_t i = 0;
@@ -3769,7 +3917,7 @@ static void build_listing(C *c, const char *src, size_t len, Buf *out)
         if (!(line < c->nolist_cap && c->nolist[line]))
         {
             buf_str(out, "\n");
-            buf_add(out, src + i, split ? 128 : ll);
+            list_src(out, src + i, split ? 128 : ll);
         }
         for (; m < c->nlst && c->lst_line[m] <= line + 1; m++)
         {
@@ -3781,7 +3929,7 @@ static void build_listing(C *c, const char *src, size_t len, Buf *out)
             if (!(line < c->nolist_cap && c->nolist[line]))
             {
                 buf_str(out, "\n");
-                buf_add(out, src + i + 128, ll - 128);
+                list_src(out, src + i + 128, ll - 128);
             }
             for (; m < c->nlst && c->lst_line[m] <= line + 1; m++)
             {
@@ -3964,7 +4112,7 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
         }
         stmt(&c);
     }
-    if (c.lib_skip || c.ts.open_mac || c.eof_lost || c.ts.open_cmd)
+    if (c.lib_skip || c.ts.open_mac || c.eof_lost || c.ts.open_cmd || c.ts.open_hash)
     {
         /* The file ended inside something open: text skipped by a false @LIB with no @ELIB, or an @MAC block with
          * no closing @. The appended @EOF line is lost in it, so the real compiler prints END OF FILE and waits
@@ -4029,7 +4177,7 @@ int npl_compile_ex(const char *src, size_t len, const npl_options *opt, npl_resu
     {
         Buf lst = {0, 0, 0};
         build_listing(&c, src, len, &lst);
-        if (c.lib_skip || c.ts.open_mac || c.eof_lost || c.ts.open_cmd)
+        if (c.lib_skip || c.ts.open_mac || c.eof_lost || c.ts.open_cmd || c.ts.open_hash)
         {
             /* the compile ended at END OF FILE: like the text file, the listing holds only the whole 512 byte blocks
              * written out, a line end counting as CR LF (measured: Y623..Y627, an empty listing) */

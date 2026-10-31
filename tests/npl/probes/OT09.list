@@ -1,0 +1,8 @@
+
+SUBR S
+A=:ZZ+1
+***** ERROR, ILL. OPERATION  -ZZ-
+
+A:=2
+RBUS
+@EOF

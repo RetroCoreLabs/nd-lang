@@ -1,0 +1,13 @@
+
+HP=*;0
+
+Q1=*;0
+COPY  SL  DA
+STA    I      HP
+JMP    I      HP
+)FILL
+)KILL HP Q1
+%
+)LINE
+%
+
