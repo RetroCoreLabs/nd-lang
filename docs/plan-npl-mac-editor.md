@@ -40,8 +40,8 @@ probe. Nothing is implemented from the manual alone (`copy-the-real-compiler` ru
 The eight table stages of `docs/npl/plan.md` phase 7b are in (checked 2026-10-18: `COL_*`, `MEM_MN`, `OPND_FORM`, `ERR`, `JUMP_FORM`,
 `REL_FORM`, `CONST_LOAD`, `STMT_TABLE`, the register widths and `SHIFT_MN` are tables in `npl.c`, `expr.inc` and `stmt.inc`).
 
-- [ ] Decide with the owner whether the per-construct parsing rules (about 130 `measured:` branches) get a grammar table (phase 7c). Asked
-      at the end of the 2026-10-18 session.
+- Answered 2026-10-31 (owner): phase 7c goes to the very end, after everything else, and is not started before a fresh count
+  shows it is not a huge job (count of 2026-10-31 in `docs/TODO.md`, step 9).
 - Gate: the same numbers as phase 1 after every stage.
 
 ## Phase 3: the language server does what an editor needs

@@ -18,7 +18,7 @@ phases 6 and 8). The order between those is the owner's to change. A finished st
 
 - [x] Commit the NPL work (d03dd0a7, 2026-10-31).
 - [x] The MAC and NPL lines in the gate table of `docs/PLAN.md` (eee316f7).
-- [ ] The owner decides whether the NPL parsing rules get a grammar table (phase 7c, `docs/plan-npl-mac-editor.md` phase 2).
+- [x] The grammar table for NPL (phase 7c): moved to the end, step 9 (owner, 2026-10-31).
 
 ## Step 2 - PLANC front end on the real mechanism (`docs/PLAN.md` phase K)
 
@@ -82,3 +82,11 @@ phases 6 and 8). The order between those is the owner's to change. A finished st
 | a real ND-5000 | I3 |
 | another repository | D19 (nd500-as), G7 (nd500x), the nd500x map loader, the libsymbols drive letter |
 | only if needed | reverse NPL, FMAC, MODULE/IMPORT/EXPORT, a closed `###` text, D9b, F7, J3, J6 |
+
+## Step 9 - Last of all: a grammar table for the NPL parser (phase 7c) - DO NOT START without the owner
+
+Moved here by the owner on 2026-10-31: only after everything above is done, and only after a fresh count shows it is not a huge
+job. Counted 2026-10-31 in `src/npl`: `stmt.inc` and `expr.inc` are 5545 of the compiler's 9716 lines; they hold 601 `if`/`else if`
+branches, 190 comments that mark a rule as measured, 156 places that report an error and 41 statement handlers for 25 statement
+words. A table would replace most of that, and every branch must give byte-equal output again (1475 probes, 45 units). By that
+count it is a large job: count again before starting, and ask the owner.
