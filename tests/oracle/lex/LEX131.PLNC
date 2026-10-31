@@ -1,0 +1,12 @@
+MODULE lex131
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+% K2: two lines joined with &, 254 characters in all (first 163 with the &, second 91).
+1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 &
+ + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1   =: b
+1 =: a
+WRITE (a)
+ENDROUTINE
+ENDMODULE

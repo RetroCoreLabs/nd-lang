@@ -128,7 +128,7 @@ it back (`08003486`).
 |---|---|---|
 | Only CR ends a line; LF, NUL, DEL bytes dropped (`080017DE`) | `take_eol`, `is_eol_char`, `rd` | NUL and DEL are dropped (built, probes LEX74, LEX75). LF alone ending a line is KEPT ON PURPOSE: SINTRAN files end lines with CR, host sources with LF, and the real rule would make every LF-only source one long line (a CR LF file reads the same either way) |
 | Tab to blanks at the stops 8, 14, 30, ..., 80 (`080017EF`) | `rd`, `tab_stop_after` | BUILT 2026-10-15 (probes LEX86, LEX90: stops 8, 14 and 30 measured); `#` followed by a tab is the first blank; the later stops are read, not measured |
-| A line of 256 characters or more: LINE IS TOO LONG | `lex_source` | BUILT 2026-10-15 (probe LEX87: 255 is read, 256 is not); the length is the source's, a tab counts one, a line joined with `&` is not measured |
+| A line of 256 characters or more: LINE IS TOO LONG | `lex_source` | BUILT 2026-10-15 (probe LEX87: 255 is read, 256 is not); the length is the source's, a tab counts one, a line joined with `&` of 254, 255, 256, 300 and 400 characters gives no LINE IS TOO LONG (probes LEX131 to LEX135, measured 2026-10-31) |
 | Control characters below 20H except CR dropped silently (`080014F3`) | `rd` | BUILT 2026-10-15 (probes LEX74, LEX75; DEL too) |
 | `%` comment, `%%` | `rd` | same |
 | `&`: after the CR the next line's first character is read raw (`08001571`) | `rd` | BUILT 2026-10-15 (probes LEX91 `%`, LEX93 form feed: ILLEGAL CHARACTER; inside a string it is the literal character) |
@@ -169,3 +169,10 @@ it back (`08003486`).
 
 The end of the file; `$` followed by a blank (probe LEX43); the macro and include text paths
 (`080073C4` 1-3, class 15); who reads `08007600`; which option makes the mask FFH.
+
+## Measured 2026-10-31 (K2)
+
+- A `$` command word of 19, 20, 21, 22 and 30 characters (`$EJECT` followed by A, probes LEX125 to LEX129) and a 20 character word ending in a digit (LEX130): the real compiler gives INVALID COMMAND on all of them, so no length limit shows. The probes cannot tell a 20 character limit from none.
+- Two lines joined with `&`, 254 to 400 characters in all (LEX131 to LEX135): the same messages for every length, no LINE IS TOO LONG.
+- Our compiler matches all eleven (`planc_unit_tests`, 216 of 216).
+- Full gates with `e2e_nd100`: 28 of 28 passed on 2026-10-31 (3577 s for `e2e_nd100`).

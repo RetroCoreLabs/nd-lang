@@ -1,0 +1,11 @@
+MODULE lex130
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+% K2: $EJECT then 14 A then 1, 20 characters with a digit last.
+$EJECTAAAAAAAAAAAAAA1
+1 =: a
+WRITE (a)
+ENDROUTINE
+ENDMODULE

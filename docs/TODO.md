@@ -12,7 +12,7 @@ phases 6 and 8). The order between those is the owner's to change. A finished st
 | NPL probes | 1475 equal, `OPEN` empty | 2026-10-31 |
 | NPL SINTRAN units | 45 of 45; version J 23 of 23 with a real text | 2026-10-31 |
 | MAC | `mac_unit` 770, `mac_brf` 622 of 622 | 2026-10-31 |
-| PLANC | the gate table of `docs/PLAN.md` | 2026-10-21, not rerun since |
+| PLANC | 28 of 28 gates, with `e2e_nd100` | 2026-10-31 |
 
 ## Step 1 - Close NPL and MAC
 
@@ -22,7 +22,7 @@ phases 6 and 8). The order between those is the owner's to change. A finished st
 
 ## Step 2 - PLANC front end on the real mechanism (`docs/PLAN.md` phase K)
 
-- [ ] Run the PLANC gates once (`tools/run-gates.sh --nd100`) so the start numbers are measured, not copied.
+- [x] Run the PLANC gates once (`tools/run-gates.sh --nd100`): 28 of 28 passed, 2026-10-31.
 - [ ] K2 the scanner leftovers.
 - [ ] K3 the statement level.
 - [ ] K4 declarations and expressions.

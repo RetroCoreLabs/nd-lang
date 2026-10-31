@@ -1,0 +1,11 @@
+MODULE lex126
+INTEGER ARRAY : stack(0:200)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+% K2: a $ command word of 20 characters (EJECT and A).
+$EJECTAAAAAAAAAAAAAAA
+1 =: a
+WRITE (a)
+ENDROUTINE
+ENDMODULE
