@@ -149,7 +149,7 @@ Windows and WSL therefore does not work, and VS Code Remote - WSL is the way on 
 Done 2026-10-18: steps 1 to 3 of `docs/mac-c-move-plan.md` (pin `074744d`, TSS is not touched), `mac_unit` 766 passed in WSL (also with the sanitizers) and with
 MinGW on Windows, run by `build.bat test` as part of the whole.
 
-- [ ] `docs/PLAN.md` (the owner edits it) gets the line: "MAC assembler: `src/mac`, test `mac_unit` 766; BRF output: `mac -B`, test `mac_brf` 622 of 622".
+Done 2026-10-31: the line is in `docs/PLAN.md` (`mac_unit` 770, `mac_brf` 622 of 622).
 - Note for the pin bump of phase 6: `src/mac` has changed since the pin (`-B`, `-S` rows with FUNC and slashes, a drive letter in a path); the TSS golden build is unchanged
   by it, to be checked at the bump.
 
