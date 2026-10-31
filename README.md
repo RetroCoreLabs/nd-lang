@@ -34,6 +34,7 @@ I01) run in emulators and serve as *oracles* for comparison, never as the specif
 
 | | |
 |---|---|
+| `docs/TODO.md` | the order to get NPL, MAC and PLANC done, step by step |
 | `docs/PLAN.md` | PLANC: what is outstanding, in order; "Next" at the top |
 | `docs/plan-npl-mac-editor.md` | NPL, MAC and the editor extension: what is outstanding |
 | `docs/npl/` | NPL: the language, the real compiler read in Ghidra, the text format, the handoff |
