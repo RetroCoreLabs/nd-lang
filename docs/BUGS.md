@@ -530,10 +530,6 @@ both machines (a fault of the library, `docs/real-compiler-faults.md` 6.3); the 
 nd500x and the host because the bytes before the array differ. (5) ndmonlib's 54B DeleteFile builds the host path from the name alone (`mon_build_host_path`, current directory), while OpenFile and CreateFile put the file under the SINTRAN root and user: on the host `GUEST/NAME:TYPE` finds a file made by CreateFile, on nd500x nothing does (code 46). This is why `H01` to `H07` run twice only on the host (ndmonlib is not this repository's; not changed). (6) Everything under part 3 "still not known" is
 still not known; the host copies nd500x, so it gives the same answers as nd500x and not SINTRAN III's.
 
-## K5-1 - PLANC-100 F: after a scanner error, a next line that starts with IF or FOR is not built
-
-The word of the next line joins the failed statement (docs/measurements/planc100-f-start-2026-10-18.md, "The rule built from the probes"). Built 2026-10-18: a number, a name or a minus sign (EXPRESSION DOES NOT STORE A VALUE), a bracket in the line (ILLEGAL SYNTAX ")" at the first ")", FSZ03, FSY04, FSX01-FSX03, FSX08), a routine name alone (read as a call: EXPECTS "(", FSX04), a blank line, `;` and ENDROUTINE or ENDIF at once (nothing / MISPLACED STATEMENT "ENDIF", FSX07). Open, probes with the real results kept: a line that starts with IF (FSZ04 `IF a = 1 THEN 1 =: a ENDIF`: MISPLACED STATEMENT "ENDIF" and no warning; FSX05 `IF a = 1 THEN 1 =: a` then ENDIF on the next line: the warning, then ILLEGAL SYNTAX "ENDIF"; FSY06 `IF a = 1 THEN` alone: MISPLACED STATEMENT "THEN" and ILLEGAL SYNTAX "ENDIF" later) and with FOR (FSX06: no message for the FOR line, then EXPECTS "ENDDO" ILLEGAL SYNTAX "ENDFOR" and ILLEGAL SYNTAX "ENDFOR" at the ENDFOR). Ours gives only the first message for these four. Re-checked 2026-10-19: still open; FSX05, FSX06, FSY06, FSZ04 and FSW01 to FSW12 all differ from the real messages (FSW06 real 3 messages, ours 0; FSW12 real 2, ours 5). Twelve more probes FSW01-FSW12 are kept with their real results (docs/measurements/planc100-f-start-2026-10-18.md, last section); the rows give no one rule, so the IF and FOR cases stay unbuilt. The code that decides it in the real compiler is read only in part (the warning at ram:5be2, not its line number or the statement end).
-
 ## K2-1 - `$` goes on with a run of operator characters in the real compiler; not built
 
 The real scanner takes `$` (class 9) as a character that goes on with a run, so `+$` is ONE
@@ -1090,7 +1086,7 @@ the four others are refused).
   `recovery-2026-10-15.md` LEX67 would eat `ENDROUTINE`; the real compiler does not here; not
   read why). (b) `tests/oracle100-fe/FLEX88` to `FLEX93`: PLANC-100 F after INVALID COMMAND or
   ILLEGAL CHARACTER, a next line that starts with a number gives EXPRESSION DOES NOT STORE A
-  VALUE or, for FLEX93, a second ILLEGAL CHARACTER: this is K5-1, not the lexer. (c)
+  VALUE or, for FLEX93, a second ILLEGAL CHARACTER: the F after-error rule, not the lexer. (c)
   `LEX114` and `FLEX101` (`1 =: assertfalsex`): the real message is ILLEGAL OPERAND FOR STORE
   OPERATOR "ASSERTFALS" and then ILLEGAL SYNTAX "ASSERTFALS" (ten characters); ours gives
   ILLEGAL SYNTAX "ASSERTFALSEX". The store-target list in `parse.c` (`store_target_refused`) does

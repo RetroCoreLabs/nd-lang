@@ -381,67 +381,58 @@ static fe_sym *lookup(parser *p, const char *name);
 static void diag_at(parser *p, const planc_token *t, planc_severity sev, planc_diag_id id,
                     const char *text);
 
-/* PLANC-100 F, after a scanner error (message, then the token cells are cleared and the
- * scan goes on, ram:14ef/04b6): the line end of the bad line is lost, so the first word of
- * the NEXT line joins the failed statement. Measured on the real compiler (probes
- * tests/oracle100-fe FSZ01, FSZ02, FSZ05, FSZ06, FSZ08, FSY01-FSY03, FSY05, FSY07, FSY08,
- * FLN15, FLEX82): a number, a name or a minus sign there is the whole statement - the rest
- * of that line is dropped - and it stores nothing, so EXPRESSION DOES NOT STORE A VALUE
- * comes with the number of that line. A blank line in between, a ";" and an end word
- * (ENDROUTINE) there give nothing. Not built, open: a name followed by "(" (FSZ03, FSY04:
- * ILLEGAL SYNTAX ")") and IF (FSZ04, FSY06). The mechanism of the warning is read only in
- * part (docs/measurements/planc100-f-start-2026-10-18.md, sixth look). */
+/* PLANC-100 F, after a scanner error in the first word of a line (read in
+ * PLANC-100-F00.PROG; docs/measurements/k5-1-statement-end-2026-11-01.md):
+ * - the scanner's error exit (ram:04b6) zeroes the line buffer cells 13a4/13a5: the rest of
+ *   the bad line and its line end are gone (the lexer has dropped them already);
+ * - the error comes back in the statement tail of the statement before (ram:1cd8) and goes
+ *   to the body list's catcher (ram:1c3a); in state 3 or 4 it reads words up to the next end
+ *   of statement or ENDROUTINE (ram:1c43-1c4c), puts that one back (ram:1c4d) and resumes in
+ *   the tail at ram:1cd9;
+ * - there the tail compares A with 2FH, but A holds what the put-back left in it, the
+ *   address of a history node (ram:54b3; the nodes lie from data 1c43 on), never 2FH; so the
+ *   tail puts back a SECOND time (ram:1cdd): the word before the stopper is read again.
+ * So the last word skipped is a statement of its own (the stopper after it ends it): a
+ * number or a name gives EXPRESSION DOES NOT STORE A VALUE, ")" ILLEGAL SYNTAX, a routine
+ * name a call without "(", ENDIF or THEN MISPLACED STATEMENT while the state is still 3,
+ * DO the start of a DO loop. When nothing is skipped (a blank line, ";", ENDROUTINE) the word
+ * read again is the line end before the bad token: nothing happens.
+ * Checked against the real results of tests/oracle100-fe FSZ*, FSY*, FSX*, FSW*.
+ * LIMIT: the case of a bad token that is not the first word of its line is not read. */
 static void next_line_joins(parser *p, const planc_token *bad)
 {
-    const planc_token *o;
-    /* the rest of the bad line goes (the lexer has already lost the line end) */
-    while (tk(p)->kind != PLANC_TOK_EOF && tk(p)->kind != PLANC_TOK_EOS &&
-           tk(p)->file == bad->file && tk(p)->line == bad->line)
-    {
-        next(p);
-    }
-    o = tk(p);
-    if (o->kind == PLANC_TOK_EOF || o->kind == PLANC_TOK_EOS || o->file != bad->file ||
-        o->line != bad->line + 1)
+    size_t from = p->i; /* the first token after the bad one */
+    size_t back;
+    const planc_token *stop;
+    if (p->eos_back)
     {
         return;
     }
-    if (!(o->kind == PLANC_TOK_INT || o->kind == PLANC_TOK_IDENT ||
-          (o->kind == PLANC_TOK_OP && o->sub == PLANC_OP_MINUS) ||
-          (o->kind == PLANC_TOK_PUNCT && o->sub == '(')))
+    stop = catcher_skip(p, 1);
+    if (stop != NULL)
+    {
+        return; /* a second malformed token while skipping: not measured */
+    }
+    if (tk(p)->kind == PLANC_TOK_EOF)
     {
         return;
     }
-    if (o->kind == PLANC_TOK_PUNCT || (peek1(p)->kind == PLANC_TOK_PUNCT && peek1(p)->sub == '('))
+    /* the word before the stopper, if the skip went past one */
+    back = p->i;
+    while (back > from)
     {
-        /* a bracket in the line (FSZ03, FSX01-FSX03, FSX08, FSY04): the line is dropped and
-         * the first ")" of it is ILLEGAL SYNTAX; measured with one ")" in the line */
-        while (tk(p)->kind != PLANC_TOK_EOF && tk(p)->kind != PLANC_TOK_EOS &&
-               tk(p)->file == o->file && tk(p)->line == o->line)
+        back--;
+        if (p->t[back].kind != PLANC_TOK_COMMENT)
         {
-            if (tk(p)->kind == PLANC_TOK_PUNCT && tk(p)->sub == ')')
-            {
-                error_syntax(p);
-                p->failed = 0;
-            }
-            next(p);
-        }
-        return;
-    }
-    if (o->kind == PLANC_TOK_IDENT)
-    {
-        const fe_sym *y = lookup(p, o->text);
-        if (y != NULL && y->kind == SY_ROUTINE)
-        {
-            return; /* a routine name alone is read as a call, "(" expected (FSX04) */
+            break;
         }
     }
-    while (tk(p)->kind != PLANC_TOK_EOF && tk(p)->kind != PLANC_TOK_EOS &&
-           tk(p)->file == o->file && tk(p)->line == o->line)
+    if (back < from || back == p->i || p->t[back].kind == PLANC_TOK_COMMENT)
     {
-        next(p);
+        return;
     }
-    diag_at(p, o, PLANC_SEV_WARNING, PLANC_D_NO_STORE, planc_message_text(PLANC_D_NO_STORE));
+    (void)bad;
+    p->i = back;
 }
 
 /* The catcher of a statement list met the malformed token at tk(p) (a statement starts
@@ -5818,8 +5809,11 @@ static fe_node *parse_if_statement(parser *p)
     fe_node *n;
     n = node(p, N_IF);
     next(p);
-    add(p, n, parse_expr(p, 1));
-    check_condition(p, n->kids[n->nkids - 1]);
+    {
+        fe_node *c = parse_expr(p, 1); /* NULL when the condition is missing (FSW06) */
+        add(p, n, c);
+        check_condition(p, c);
+    }
     condition_catches(p);
     p->failed = 0; /* the IF wants THEN after a condition in error too (T0503 line 9) */
     expect_kw(p, PLANC_KW_THEN);
@@ -5828,8 +5822,11 @@ static fe_node *parse_if_statement(parser *p)
     {
         next(p);
         p->failed = 0;
-        add(p, n, parse_expr(p, 1));
-        check_condition(p, n->kids[n->nkids - 1]);
+        {
+            fe_node *c = parse_expr(p, 1); /* NULL when the condition is missing */
+            add(p, n, c);
+            check_condition(p, c);
+        }
         condition_catches(p);
         expect_kw(p, PLANC_KW_THEN);
 
