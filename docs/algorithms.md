@@ -90,10 +90,6 @@ flowchart TB
 
     classDef file fill:#dbeafe,stroke:#2563eb,color:#0f172a
     classDef ours fill:#dcfce7,stroke:#16a34a,color:#0f172a
-    classDef tool fill:#ffedd5,stroke:#ea580c,color:#0f172a
-    classDef nd   fill:#ede9fe,stroke:#7c3aed,color:#0f172a
-    classDef run  fill:#f1f5f9,stroke:#475569,color:#0f172a
-    classDef todo fill:#f8fafc,stroke:#94a3b8,color:#475569,stroke-dasharray:5 4
 ```
 
 The picture shows the order of the work inside `planc` and which method each step uses; what

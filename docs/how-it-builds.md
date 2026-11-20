@@ -49,10 +49,6 @@ flowchart LR
 
     classDef file fill:#dbeafe,stroke:#2563eb,color:#0f172a
     classDef ours fill:#dcfce7,stroke:#16a34a,color:#0f172a
-    classDef tool fill:#ffedd5,stroke:#ea580c,color:#0f172a
-    classDef nd   fill:#ede9fe,stroke:#7c3aed,color:#0f172a
-    classDef run  fill:#f1f5f9,stroke:#475569,color:#0f172a
-    classDef todo fill:#f8fafc,stroke:#94a3b8,color:#475569,stroke-dasharray:5 4
 ```
 
 One front end serves the compiler, the linter and the language server. The linter and the
@@ -164,9 +160,7 @@ flowchart LR
     classDef file fill:#dbeafe,stroke:#2563eb,color:#0f172a
     classDef ours fill:#dcfce7,stroke:#16a34a,color:#0f172a
     classDef tool fill:#ffedd5,stroke:#ea580c,color:#0f172a
-    classDef nd   fill:#ede9fe,stroke:#7c3aed,color:#0f172a
     classDef run  fill:#f1f5f9,stroke:#475569,color:#0f172a
-    classDef todo fill:#f8fafc,stroke:#94a3b8,color:#475569,stroke-dasharray:5 4
 ```
 
 - The program's data lives in one byte array laid out as on the ND-500: the same sizes, the same
@@ -205,7 +199,6 @@ flowchart LR
     classDef tool fill:#ffedd5,stroke:#ea580c,color:#0f172a
     classDef nd   fill:#ede9fe,stroke:#7c3aed,color:#0f172a
     classDef run  fill:#f1f5f9,stroke:#475569,color:#0f172a
-    classDef todo fill:#f8fafc,stroke:#94a3b8,color:#475569,stroke-dasharray:5 4
 ```
 
 - The back end (`src/be-nd100`) is built and covers a part of the language. The list of what
@@ -250,11 +243,8 @@ flowchart TB
     end
 
     classDef file fill:#dbeafe,stroke:#2563eb,color:#0f172a
-    classDef ours fill:#dcfce7,stroke:#16a34a,color:#0f172a
-    classDef tool fill:#ffedd5,stroke:#ea580c,color:#0f172a
     classDef nd   fill:#ede9fe,stroke:#7c3aed,color:#0f172a
     classDef run  fill:#f1f5f9,stroke:#475569,color:#0f172a
-    classDef todo fill:#f8fafc,stroke:#94a3b8,color:#475569,stroke-dasharray:5 4
 ```
 
 There is one PLANC compiler for the ND-100 and another for the ND-500. Each harness reads the
@@ -287,10 +277,8 @@ flowchart LR
 
     classDef file fill:#dbeafe,stroke:#2563eb,color:#0f172a
     classDef ours fill:#dcfce7,stroke:#16a34a,color:#0f172a
-    classDef tool fill:#ffedd5,stroke:#ea580c,color:#0f172a
     classDef nd   fill:#ede9fe,stroke:#7c3aed,color:#0f172a
     classDef run  fill:#f1f5f9,stroke:#475569,color:#0f172a
-    classDef todo fill:#f8fafc,stroke:#94a3b8,color:#475569,stroke-dasharray:5 4
 ```
 
 | Check | Test | What it proves |
