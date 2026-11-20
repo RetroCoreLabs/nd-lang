@@ -1,0 +1,279 @@
+name: build
+
+# Builds every program on Linux, Windows and macOS, runs the tests, and on a pushed tag
+# v* publishes a GitHub Release with one archive per platform. The shape follows the
+# workflow of the sibling repository nd100x (build-release.yml).
+#
+# What a release holds, per platform:
+#   bin/      planc, npl, mac, ndlink, planc-run, aout2brf, brfdump (.exe on Windows)
+#   runtime/  planc_rt.h and libplanc.a - what planc-run (and a C compiler) needs to build
+#             a PLANC program for the PC; libplanc.a holds the objects of ndmonlib too
+#             (runtime/CMakeLists.txt)
+#   README.md, LICENSE
+#
+# planc-run has the folders of the machine that built it as its defaults (src/run/CMakeLists.txt).
+# From a release it is run with --planc, --runtime, --lib and --cc given (src/run/planc_run.c).
+
+on:
+  push:
+    branches:
+      - master
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+# A tag run is the one that makes the release: never cancel it. Pull requests only.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build-linux:
+    name: Build linux-x64
+    # 22.04: glibc 2.35, so the programs run on 22.04 and newer (as nd100x).
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 0
+
+      - name: Install build tools
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build
+
+      # The one submodule (.gitmodules). No --recursive.
+      - name: Initialise submodule
+        run: git submodule update --init external/ndmonlib
+
+      - name: Show tool versions
+        run: |
+          gcc --version | head -1
+          cmake --version | head -1
+          node --version
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build
+
+      # The tests that need the emulators and the Norsk Data files exit 77 without them and
+      # ctest shows them as Skipped (SKIP_RETURN_CODE in each CMakeLists.txt). Standard input
+      # from /dev/null: an old nd500-as waits on it (docs/setup-new-machine.md).
+      - name: Tests
+        run: ctest --test-dir build --output-on-failure < /dev/null
+
+      - name: Stage
+        run: |
+          set -euo pipefail
+          STAGE="dist/nd-lang-linux-x64"
+          mkdir -p "$STAGE/bin" "$STAGE/runtime"
+          for p in planc npl src/mac/mac src/ndlink/ndlink src/run/planc-run src/brf/aout2brf src/brf/brfdump; do
+            cp "build/$p" "$STAGE/bin/"
+          done
+          cp runtime/planc_rt.h build/runtime/libplanc.a "$STAGE/runtime/"
+          cp README.md LICENSE "$STAGE/"
+          ls -lR "$STAGE"
+          echo "=== shared libraries (informational) ==="
+          ldd "$STAGE/bin/planc" || true
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: nd-lang-linux-x64
+          path: dist/nd-lang-linux-x64/
+          if-no-files-found: error
+
+  build-windows:
+    name: Build windows-x64
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 0
+
+      # build.bat names w64devkit; this uses the same compiler family (MinGW-w64 GCC) from
+      # MSYS2's MINGW64 environment, as nd100x does. Not the same build of gcc.
+      - name: Set up MSYS2 (MINGW64)
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            git
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+
+      - name: Initialise submodule
+        run: git submodule update --init external/ndmonlib
+
+      - name: Show tool versions
+        run: |
+          gcc --version | head -1
+          cmake --version | head -1
+
+      # The same configure line as build.bat.
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=gcc
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Tests
+        run: ctest --test-dir build --output-on-failure < /dev/null
+
+      - name: Stage
+        run: |
+          set -euo pipefail
+          STAGE="dist/nd-lang-windows-x64"
+          mkdir -p "$STAGE/bin" "$STAGE/runtime"
+          for p in planc npl src/mac/mac src/ndlink/ndlink src/run/planc-run src/brf/aout2brf src/brf/brfdump; do
+            cp "build/$p.exe" "$STAGE/bin/"
+          done
+          cp runtime/planc_rt.h build/runtime/libplanc.a "$STAGE/runtime/"
+          cp README.md LICENSE "$STAGE/"
+          ls -lR "$STAGE"
+
+      # A missing DLL only shows when a user starts the program. Every DLL each .exe
+      # imports must be in the zip or in System32 (the same check as nd100x).
+      - name: Check every DLL a program needs is in Windows
+        run: |
+          set -euo pipefail
+          STAGE="dist/nd-lang-windows-x64"
+          SYS="$(cygpath -u "${WINDIR:-C:\\Windows}")/System32"
+          [ -d "$SYS" ] || { echo "::error::no System32 at $SYS"; exit 1; }
+          missing=0
+          for pe in "$STAGE"/bin/*.exe; do
+            for dll in $(objdump -p "$pe" | awk '/DLL Name:/ {print $3}'); do
+              # No grep -q at the end of a pipe: under pipefail an early exit reads as not found.
+              if ls "$STAGE/bin" | grep -ixF "$dll" > /dev/null; then continue; fi
+              if ls "$SYS" | grep -ixF "$dll" > /dev/null; then continue; fi
+              case "$dll" in api-ms-win-*|API-MS-WIN-*) continue ;; esac
+              echo "::error::$(basename "$pe") needs $dll, which is neither in the zip nor in System32"
+              missing=1
+            done
+          done
+          exit $missing
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: nd-lang-windows-x64
+          path: dist/nd-lang-windows-x64/
+          if-no-files-found: error
+
+  build-macos:
+    name: Build macos-arm64
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 0
+
+      - name: Install build tools
+        run: brew install cmake ninja
+
+      - name: Initialise submodule
+        run: git submodule update --init external/ndmonlib
+
+      - name: Show tool versions
+        run: |
+          cc --version | head -1
+          cmake --version | head -1
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Tests
+        run: ctest --test-dir build --output-on-failure < /dev/null
+
+      - name: Stage
+        run: |
+          set -euo pipefail
+          STAGE="dist/nd-lang-macos-arm64"
+          mkdir -p "$STAGE/bin" "$STAGE/runtime"
+          for p in planc npl src/mac/mac src/ndlink/ndlink src/run/planc-run src/brf/aout2brf src/brf/brfdump; do
+            cp "build/$p" "$STAGE/bin/"
+          done
+          cp runtime/planc_rt.h build/runtime/libplanc.a "$STAGE/runtime/"
+          cp README.md LICENSE "$STAGE/"
+          ls -lR "$STAGE"
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: nd-lang-macos-arm64
+          path: dist/nd-lang-macos-arm64/
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [build-linux, build-windows, build-macos]
+    runs-on: ubuntu-latest
+    # Only a pushed v* tag makes a release; a branch push or a manual run never does.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      # Each artifact comes back as dist/<name>/. One archive per platform with one top
+      # folder: zip for Windows, tar.gz for Linux and macOS.
+      - name: Package
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          cd dist
+          # upload-artifact stores every file as 644; the programs need their x bit back.
+          for d in nd-lang-linux-* nd-lang-macos-*; do
+            chmod +x "$d"/bin/*
+          done
+          for d in */; do
+            name="${d%/}"
+            case "$name" in
+              nd-lang-windows-*) zip -qr "../release/${name}.zip" "$name" ;;
+              nd-lang-linux-*|nd-lang-macos-*) tar czf "../release/${name}.tar.gz" "$name" ;;
+              *) echo "::error::unknown artifact $name"; exit 1 ;;
+            esac
+          done
+          cd ..
+          ls -la release/
+
+      - name: SHA256 sums
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/*
+          generate_release_notes: true
+          fail_on_unmatched_files: true
