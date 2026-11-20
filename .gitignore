@@ -18,3 +18,6 @@ vscode/*.vsix
 # Python byte code of the tools
 __pycache__/
 *.pyc
+
+# Instructions for AI sessions on this machine; kept out of the repository.
+/CLAUDE.md
