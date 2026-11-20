@@ -48,7 +48,7 @@ formats, the linker, the test harness that drives the real tools, and one editor
 
 ## Status
 
-No tagged release yet. The VS Code extension is version 0.5.0.
+Release 0.1.0 is the first tagged release ([Releases](#releases)). The VS Code extension is version 0.5.0.
 
 | Part | State |
 |---|---|
@@ -140,7 +140,8 @@ only as ND programs; this repository makes them usable, and checkable, on a PC.
 | `nd-lang-linux-x64.tar.gz` | Linux x64, glibc 2.35 or newer | `ubuntu-22.04`, gcc, CMake Release |
 | `nd-lang-windows-x64.zip` | Windows x64 | `windows-latest`, MinGW-w64 gcc from MSYS2, CMake Release |
 | `nd-lang-macos-arm64.tar.gz` | macOS on Apple Silicon | `macos-latest`, CMake Release |
-| `SHA256SUMS.txt` | all of the above | `sha256sum` over every archive |
+| `nd-lang-<platform>-<version>.vsix` | the VS Code extension for linux-x64, win32-x64 and darwin-arm64, with that platform's programs inside | `vscode-npl/scripts/package.js` from the programs above |
+| `SHA256SUMS.txt` | all of the above | `sha256sum` over every file |
 
 Each archive holds `bin/` (planc, npl, mac, ndlink, planc-run, aout2brf, brfdump) and `runtime/`
 (`planc_rt.h`, `libplanc.a`). A `planc-run` from a release is given its tools on the command line:
