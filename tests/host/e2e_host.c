@@ -753,8 +753,7 @@ static char *run_step(const program *prog, const host_paths *hp, size_t *got_len
     io.err_path = log;
     na = 0;
 #ifndef _WIN32
-    run_argv[na++] = "timeout";
-    run_argv[na++] = "60";
+    io.time_limit = 60;
     io.fsize_limit = (uint64_t)20480 * 512; /* the old ulimit -f 20480: blocks of 512 bytes */
 #endif
     run_argv[na++] = hp->exe_path;

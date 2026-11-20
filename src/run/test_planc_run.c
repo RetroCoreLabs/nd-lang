@@ -9,6 +9,9 @@
  * 2. A source with an error: status 3, and planc's message reaches the terminal.
  * 3. --on 500 and --on 100 with an emulator that is not there name it and stop with status 5
  *    (on Windows: status 2, Linux only).
+ * 4. runcmd's time limit (tests/common/runcmd.h, io.time_limit), which planc-run --on 500 and
+ *    the e2e tests use in place of the GNU timeout program: a program that would sleep 30
+ *    seconds is killed after 1, and a program that ends at once is not touched (POSIX only).
  *
  * With the argument 500 (ctest planc_run_500): planc-run --on 500 on probes with a real
  * output, run under nd500x with the gate's setup (ND500X, SINTRAN_ROOT, NDLINK_PLANC_LIB, and
@@ -60,6 +63,40 @@ static int code_of(int status)
     return (status != -1 && WIFEXITED(status)) ? WEXITSTATUS(status) : -1;
 #endif
 }
+
+#ifndef _WIN32
+static double seconds_since(const struct timespec *start)
+{
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return (double)(now.tv_sec - start->tv_sec) + (double)(now.tv_nsec - start->tv_nsec) / 1e9;
+}
+
+static void time_limit(void)
+{
+    const char *sleeper[3] = {"sleep", "30", NULL};
+    const char *quick[2] = {"true", NULL};
+    runcmd_io io;
+    struct timespec start;
+    double took;
+    int status;
+
+    memset(&io, 0, sizeof io);
+    io.time_limit = 1;
+    clock_gettime(CLOCK_MONOTONIC, &start);
+    status = runcmd(sleeper, &io);
+    took = seconds_since(&start);
+    check(status != -1 && WIFSIGNALED(status) && WTERMSIG(status) == SIGKILL,
+          "time limit: sleep 30 with a limit of 1 second was not killed by SIGKILL");
+    check(took >= 0.9 && took < 10.0, "time limit: sleep 30 with a limit of 1 second did not end after about 1 second");
+
+    clock_gettime(CLOCK_MONOTONIC, &start);
+    status = runcmd(quick, &io);
+    took = seconds_since(&start);
+    check(code_of(status) == 0, "time limit: true with a limit of 1 second did not exit 0");
+    check(took < 0.9, "time limit: true with a limit of 1 second was held until the limit");
+}
+#endif
 
 /* The whole file (malloc, *len), or NULL. */
 static char *read_all(const char *path, size_t *len)
@@ -377,6 +414,9 @@ int main(int argc, char **argv)
     source_with_error();
     emulator_missing("500", "--nd500x", "nd500x");
     emulator_missing("100", "--nd100x", "nd100x");
+#ifndef _WIN32
+    time_limit();
+#endif
     printf("planc_run: %d checks, %d failed\n", checks, failed);
     return failed != 0 ? 1 : 0;
 }

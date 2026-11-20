@@ -5,6 +5,9 @@
 *.PLNC  text
 *.md    text
 *.diag  text eol=lf
+# The real NPL compiler's MAC text (tests/npl/**/NAME.mac) is compared byte for byte with
+# ours, which writes LF on every system
+*.mac   text eol=lf
 # Real PLANC programs keep the line ends they were written with (CR LF, one CR-only)
 tests/corpus/** -text
 *.out   text eol=lf

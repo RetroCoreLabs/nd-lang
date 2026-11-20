@@ -11,6 +11,8 @@
  *   cmd >> file 2>&1        io.out_path = file, io.append_out = 1, io.err_to_out = 1
  *   NAME=value cmd          io.env_assign = "NAME=value"
  *   ulimit -f N; cmd        io.fsize_limit = N * 512 (POSIX only)
+ *   timeout N cmd           io.time_limit = N (POSIX only; the program is killed with
+ *                           SIGKILL after N seconds, WIFSIGNALED is then true)
  *   command -v name         have_program(name)
  * Exit status: on POSIX the wait status of the program (test it with WIFEXITED and
  * WEXITSTATUS), on Windows its exit code. A program that cannot be started gives status 127
@@ -42,10 +44,12 @@
 #else
 #include <errno.h>
 #include <fcntl.h>
+#include <signal.h>
 #include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
 #endif
 
@@ -62,6 +66,9 @@ typedef struct runcmd_io
     uint64_t fsize_limit;   /* POSIX only: the child may not write a file larger than this */
     const char *work_dir;   /* the child starts with this as its current directory (the
                                redirect paths above are opened first, from the parent's) */
+    unsigned time_limit;    /* POSIX only: seconds the child may run before it is killed;
+                               0 = no limit. This replaces the GNU `timeout` program,
+                               which macOS does not have. */
 } runcmd_io;
 
 #ifndef _WIN32
@@ -168,6 +175,40 @@ static inline int runcmd(const char *const argv[], const runcmd_io *io)
          * strings */
         execvp(argv[0], (char *const *)argv);
         _exit(127);
+    }
+    if (io != NULL && io->time_limit != 0)
+    {
+        /* Look every 10 ms whether the child has ended; past the limit it is killed and
+         * the wait below collects it, so its status says "killed by SIGKILL". */
+        struct timespec start;
+        struct timespec now;
+        struct timespec tick = { 0, 10 * 1000 * 1000 };
+        if (clock_gettime(CLOCK_MONOTONIC, &start) != 0)
+        {
+            return -1;
+        }
+        for (;;)
+        {
+            pid_t r = waitpid(pid, &status, WNOHANG);
+            if (r == pid)
+            {
+                return status;
+            }
+            if (r < 0 && errno != EINTR)
+            {
+                return -1;
+            }
+            if (clock_gettime(CLOCK_MONOTONIC, &now) != 0)
+            {
+                return -1;
+            }
+            if (now.tv_sec - start.tv_sec >= (time_t)io->time_limit)
+            {
+                (void)kill(pid, SIGKILL);
+                break;
+            }
+            (void)nanosleep(&tick, NULL);
+        }
     }
     while (waitpid(pid, &status, 0) < 0)
     {

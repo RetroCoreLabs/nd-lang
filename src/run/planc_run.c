@@ -655,6 +655,7 @@ static int run_on_500(const run_options *o)
     char link_log[1400];
     const char *argv[MAX_LIBS * 2 + 16];
     runcmd_io io;
+    unsigned time_limit;
     FILE *in;
     char *log;
     char *got;
@@ -778,9 +779,22 @@ static int run_on_500(const run_options *o)
         (void)tmproot_remove(work, root);
         return rc;
     }
+    /* the time limit is kept by runcmd itself (io.time_limit), not by the GNU timeout
+     * program, which macOS does not have */
+    {
+        char *end = NULL;
+        unsigned long secs = strtoul(o->timeout, &end, 10);
+        if (o->timeout[0] < '0' || o->timeout[0] > '9' || end == NULL || *end != '\0' ||
+            secs == 0 || secs > 86400)
+        {
+            fprintf(stderr, "planc-run: --timeout wants whole seconds from 1 to 86400, not %s\n",
+                    o->timeout);
+            (void)tmproot_remove(work, root);
+            return 2;
+        }
+        time_limit = (unsigned)secs;
+    }
     na = 0;
-    argv[na++] = "timeout";
-    argv[na++] = o->timeout;
     argv[na++] = o->nd500x;
     argv[na++] = "--monitor";
     argv[na++] = "--user";
@@ -792,6 +806,7 @@ static int run_on_500(const run_options *o)
     io.in_path = in_path;
     io.out_path = log_path;
     io.err_path = err_path;
+    io.time_limit = time_limit;
     (void)runcmd(argv, &io);
     if (tmproot_remove(work, root) != 0)
     {

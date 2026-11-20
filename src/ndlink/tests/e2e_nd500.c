@@ -81,7 +81,7 @@ static void make_domain_name(void)
 }
 
 /* Seconds one emulator run may take before it is stopped. */
-#define RUN_TIMEOUT "120"
+#define RUN_TIMEOUT 120u
 
 /*
  * The programs: paths under tests/oracle, without the file type. Every one of them is
@@ -1464,19 +1464,18 @@ static char *run_step(const program *prog, const program_paths *pp, char **run_l
         snprintf(stdin_file, sizeof stdin_file, "%s/stdin.txt", E2E_WORK_DIR);
     }
     snprintf(err_path, sizeof err_path, "%s.err", log);
-    emu_argv[0] = "timeout";
-    emu_argv[1] = RUN_TIMEOUT;
-    emu_argv[2] = nd500x;
-    emu_argv[3] = "--monitor";
-    emu_argv[4] = "--user";
-    emu_argv[5] = sintran_user;
-    emu_argv[6] = "--sintran-root";
-    emu_argv[7] = root;
-    emu_argv[8] = NULL;
+    emu_argv[0] = nd500x;
+    emu_argv[1] = "--monitor";
+    emu_argv[2] = "--user";
+    emu_argv[3] = sintran_user;
+    emu_argv[4] = "--sintran-root";
+    emu_argv[5] = root;
+    emu_argv[6] = NULL;
     memset(&io, 0, sizeof io);
     io.in_path = stdin_file;
     io.out_path = log;
     io.err_path = err_path;
+    io.time_limit = RUN_TIMEOUT;
     (void)runcmd(emu_argv, &io);
     if (tmproot_remove(E2E_WORK_DIR, root) != 0)
     {
@@ -1848,10 +1847,6 @@ static int check_environment(void)
     if (!have_program(assembler))
     {
         return not_run("the nd500-as assembler was not found.");
-    }
-    if (!have_program("timeout"))
-    {
-        return not_run("the 'timeout' command was not found.");
     }
     return 0;
 }
