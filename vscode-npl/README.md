@@ -265,6 +265,27 @@ code --install-extension nd-lang-win32-x64-0.5.0.vsix
 `npm run compile` alone gives the extension code without the programs inside; `npx vsce package` then makes a package
 that needs `npl` and `planc` on the PATH.
 
+## Releases and the VS Code Marketplace
+
+The `vscode` job in `.github/workflows/build.yml` makes the packages for linux-x64, win32-x64 and darwin-arm64 on every
+run, from the programs the three build jobs made and tested. They are kept as the run's `vscode-extension` artifact and,
+on a `v*` tag, attached to the GitHub release. The same job publishes them to the Marketplace on a tag, but only when the
+repository has a secret named `VSCE_PAT`; without it that step is left out.
+
+Setting up the Marketplace, once (it needs the owner's Microsoft account):
+
+1. Sign in at <https://marketplace.visualstudio.com/manage> and create the publisher with the ID `retrocorelabs`, the
+   name `publisher` in `package.json`.
+2. At <https://dev.azure.com>, with the same account, open User settings, Personal access tokens, New token:
+   organisation "All accessible organizations", scope Custom defined, Marketplace, Manage. Copy the token.
+3. In the GitHub repository: Settings, Secrets and variables, Actions, New repository secret, name `VSCE_PAT`, the token
+   as the value.
+4. The next `v*` tag publishes. A version can be published once: raise `version` in `package.json` before each release
+   that changes the extension.
+
+The token expires (one year at most); when it does, the publish step fails with an authentication error and a new
+token goes into the same secret.
+
 ## The language servers
 
 `npl --lsp` and `planc --lsp` (both built from this repository) speak the protocol on standard input and output. The

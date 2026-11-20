@@ -228,9 +228,68 @@ jobs:
           path: dist/nd-lang-macos-arm64/
           if-no-files-found: error
 
+  # The VS Code extension (vscode-npl), one .vsix per platform, made from the programs the
+  # three build jobs above made and tested: vscode-npl/scripts/package.js takes them with
+  # --npl, --mac, --planc, --planc-run and --runtime-lib and builds nothing itself. It only
+  # runs a program of its own platform (linux-x64 here) to check it answers --grammar.
+  vscode:
+    name: VS Code extension
+    needs: [build-linux, build-windows, build-macos]
+    runs-on: ubuntu-22.04
+    env:
+      # The Marketplace login key (an Azure DevOps personal access token for the publisher
+      # retrocorelabs), stored as a repository secret. Empty until it is added; then the
+      # publish step below is left out.
+      VSCE_PAT: ${{ secrets.VSCE_PAT }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 20
+
+      - name: Download the built programs
+        uses: actions/download-artifact@v7
+        with:
+          path: dist
+
+      - name: Install the extension's packages
+        working-directory: vscode-npl
+        run: npm ci
+
+      - name: Package
+        working-directory: vscode-npl
+        run: |
+          set -euo pipefail
+          chmod +x ../dist/nd-lang-linux-*/bin/* ../dist/nd-lang-macos-*/bin/*
+          pack() {   # <VS Code target> <artifact folder> <.exe or empty>
+            local d="../dist/$2/bin" e="$3"
+            node scripts/package.js --target "$1" \
+              --npl "$d/npl$e" --mac "$d/mac$e" --planc "$d/planc$e" \
+              --planc-run "$d/planc-run$e" --runtime-lib "../dist/$2/runtime/libplanc.a"
+          }
+          pack linux-x64    nd-lang-linux-x64    ""
+          pack win32-x64    nd-lang-windows-x64  ".exe"
+          pack darwin-arm64 nd-lang-macos-arm64  ""
+          ls -la *.vsix
+
+      - name: Upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: vscode-extension
+          path: vscode-npl/*.vsix
+          if-no-files-found: error
+
+      - name: Publish to the VS Code Marketplace
+        if: env.VSCE_PAT != '' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        working-directory: vscode-npl
+        run: npx vsce publish --packagePath *.vsix
+
   release:
     name: Publish GitHub Release
-    needs: [build-linux, build-windows, build-macos]
+    needs: [build-linux, build-windows, build-macos, vscode]
     runs-on: ubuntu-latest
     # Only a pushed v* tag makes a release; a branch push or a manual run never does.
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
@@ -258,6 +317,7 @@ jobs:
             case "$name" in
               nd-lang-windows-*) zip -qr "../release/${name}.zip" "$name" ;;
               nd-lang-linux-*|nd-lang-macos-*) tar czf "../release/${name}.tar.gz" "$name" ;;
+              vscode-extension) cp "$name"/*.vsix ../release/ ;;
               *) echo "::error::unknown artifact $name"; exit 1 ;;
             esac
           done
