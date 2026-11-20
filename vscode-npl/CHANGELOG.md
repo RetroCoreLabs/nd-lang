@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.5.0
+
+- A package for Linux (also for VS Code inside WSL): `node scripts/package.js --target linux-x64` with the Linux programs. A
+  program of the package that has lost its "may be run" flag (a Linux package zipped on Windows) gets it back the first time
+  the extension starts it.
+- NPL: the outline no longer fails with "name must not be falsy" while a SUBR has no name yet ("SUBR" just typed, or a register,
+  a word of the language, a number or a string after it): that SUBR is listed as "SUBR (no name), line N".
+- ND-lang: settings (the gear on an NPL, MAC or PLANC file, or the command palette): every setting of the extension in one window,
+  grouped by machine, with Browse buttons (a path inside WSL gets its Linux path back), "Check paths" (each filled-in path is tested,
+  the WSL ones inside WSL) and Save, which writes only what was changed to the user settings.
+- PLANC: show ND-500 assembly, show ND-100 assembly and show C code for the PC, each in a view beside the PLANC file (buttons on
+  the editor title), made again as you type, the same way as the NPL MAC view.
+- PLANC: run on all three writes into the output panel "PLANC run" as it goes: each machine as it starts and ends, the tools' output
+  and the time taken.
+- PLANC: the compiler's messages in the Problems panel as you type, from planc --lsp (the planc program comes inside the package). Settings
+  planc.serverPath, planc.includePaths and planc.target (check the source for the ND-500 or the ND-100: what $TARGET-MACHINE gives).
+  This replaces the separate PLANC extension.
+- PLANC: run on PC (the play button on a PLANC file): planc-run compiles the file to C, builds it with the C compiler (planc.tools.cc,
+  MinGW gcc on Windows) and runs it in a terminal; what it prints is what the real PLANC-500 program prints on the ND-500 (the gate
+  e2e_host). planc-run and the runtime library come inside the package.
+- PLANC: run on ND-500: planc-run --on 500 compiles the file for the ND-500, assembles it (nd500-as), links it (ndlink with the real
+  PLANC-LIB) and runs it under nd500x; what it prints is what the real compiler's program printed (the gate e2e_nd500). nd500-as and
+  nd500x are Linux programs: on Windows the command runs the planc-run of a build inside WSL (planc.wsl.runProgram) through
+  wsl.exe. Settings planc.nd500.*. The program reads the lines of planc.nd500.input, not the terminal.
+- PLANC: run on ND-100: planc-run --on 100 compiles the file for the ND-100, assembles it (nd100-as), makes the BRF object and runs it
+  under SINTRAN III on nd100x, loaded by the real BRF-LINKER with PLANC-1BANK (the gate e2e_nd100). One SINTRAN boot per run: about
+  20 to 30 seconds. Settings planc.nd100.*.
+- PLANC: run on all three (PC, ND-500, ND-100): the three runs, then one page with the three outputs and, for each pair, whether they
+  printed the same or the first line that differs.
+
 ## 0.4.3
 
 - A number of more than 16 bits gets a warning in the editor (NPL026): only its low 16 bits are kept, and the real compiler says nothing about it. The warning is

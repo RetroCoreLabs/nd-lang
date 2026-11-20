@@ -1,0 +1,35 @@
+# planc-run: compile one PLANC program and run it (src/run/planc_run.c, docs/TODO.md phase 2).
+# Its default tools are the ones this build makes and finds; each can be given on its
+# command line instead. No path is written into the source.
+add_executable(planc_run planc_run.c)
+set_target_properties(planc_run PROPERTIES OUTPUT_NAME planc-run)
+add_dependencies(planc_run planc_driver planc ndlink aout2brf)
+target_compile_definitions(planc_run PRIVATE
+  PLANC_RUN_PLANC="$<TARGET_FILE:planc_driver>"
+  PLANC_RUN_CC="${CMAKE_C_COMPILER}"
+  PLANC_RUN_RUNTIME_INCLUDE="${CMAKE_SOURCE_DIR}/runtime"
+  PLANC_RUN_RUNTIME_LIB="$<TARGET_FILE:planc>"
+  PLANC_RUN_NDLINK="$<TARGET_FILE:ndlink>"
+  PLANC_RUN_AOUT2BRF="$<TARGET_FILE:aout2brf>"
+  PLANC_RUN_ND100_SCRIPT="${CMAKE_SOURCE_DIR}/tools/oracle/planc100-oracle.sh")
+
+# The test: planc-run on probes whose real ND-500 output is in the repository, compared
+# the way tests/host/e2e_host.c compares; and the targets that are not built are refused.
+add_executable(planc_run_tests test_planc_run.c)
+add_dependencies(planc_run_tests planc_run)
+target_compile_definitions(planc_run_tests PRIVATE
+  PLANC_RUN_EXE="$<TARGET_FILE:planc_run>"
+  PLANC_RUN_PROBES="${CMAKE_SOURCE_DIR}/tests/oracle"
+  PLANC_RUN_PROBES100="${CMAKE_SOURCE_DIR}/tests/oracle100"
+  PLANC_RUN_WORK="${CMAKE_CURRENT_BINARY_DIR}")
+add_test(NAME planc_run COMMAND planc_run_tests)
+
+# planc-run --on 500 on probes, under nd500x: it needs what e2e_nd500 needs (ND500X,
+# SINTRAN_ROOT, NDLINK_PLANC_LIB, nd500-as); without it the test says NOT RUN (77, Skipped).
+add_test(NAME planc_run_500 COMMAND planc_run_tests 500)
+set_tests_properties(planc_run_500 PROPERTIES SKIP_RETURN_CODE 77)
+
+# planc-run --on 100 on probes, under SINTRAN on nd100x: it needs what e2e_nd100 needs (ND100X,
+# ND100_IMAGE, nd100-as, ndtool, bash); without it NOT RUN (77, Skipped). One boot per probe.
+add_test(NAME planc_run_100 COMMAND planc_run_tests 100)
+set_tests_properties(planc_run_100 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1200)

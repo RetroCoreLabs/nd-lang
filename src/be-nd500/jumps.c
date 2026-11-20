@@ -1341,7 +1341,8 @@ static int raw_jump_base(span a, char *first, size_t cap)
     int64_t v;
     span nn = trim(a.p + 2, a.n - 2);
 
-    if (number(nn, &v) != nn.n || v < 0 || v > 65535)
+    /* an empty n ("b.") is refused here: number() then reads nothing and sets no value */
+    if (nn.n == 0 || number(nn, &v) != nn.n || v < 0 || v > 65535)
     {
         return -1;
     }

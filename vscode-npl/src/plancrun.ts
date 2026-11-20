@@ -1,0 +1,203 @@
+// The command lines of PLANC: run on PC and PLANC: run on ND-500 (planc-run, src/run/planc_run.c of this repository). No VS Code
+// in here, so the headless tests (tests/run-tests.js) check the same functions the extension calls.
+//
+// What the package holds for run on PC (scripts/package.js): bin/<platform>/planc-run and planc, and runtime/planc_rt.h and
+// runtime/libplanc.a - the one header the C text planc writes includes, and the runtime library it is linked with. The C
+// compiler is the user's (planc.tools.cc).
+//
+// Run on ND-500 and run on ND-100 need assemblers and emulators that are built for Linux only. On Linux planc-run is
+// started as it is; on Windows it is the planc-run of a build inside WSL (planc.wsl.runProgram), started through wsl.exe,
+// and every Windows path on its command line is written as the WSL path of the same file (wslPath below).
+
+import * as fs from 'fs';
+import * as path from 'path';
+
+export interface RunTools {
+    run: string;        // the planc-run program
+    planc: string;      // the planc compiler it calls
+    cc: string;         // the C compiler
+    runtime?: string;   // a folder with planc_rt.h and libplanc.a; undefined: planc-run's own default (a build tree)
+}
+
+export interface RunCommand {
+    command: string;
+    args: string[];
+}
+
+// The runtime inside the package, or undefined when the package has none (an extension run from the source tree).
+export function bundledRuntime(extensionPath: string): string | undefined {
+    const dir = path.join(extensionPath, 'runtime');
+    return fs.existsSync(path.join(dir, 'planc_rt.h')) && fs.existsSync(path.join(dir, 'libplanc.a')) ? dir : undefined;
+}
+
+// planc-run --on host for one source. The folder of the source is given with -I first, then the include paths of the setting.
+export function runOnHostCommand(file: string, includePaths: string[], tools: RunTools): RunCommand {
+    const args: string[] = ['--on', 'host', '--planc', tools.planc, '--cc', tools.cc];
+    if (tools.runtime !== undefined) {
+        args.push('--runtime', tools.runtime, '--lib', path.join(tools.runtime, 'libplanc.a'));
+    }
+    for (const dir of [path.dirname(file)].concat(includePaths)) {
+        args.push('-I', dir);
+    }
+    args.push(file);
+    return { command: tools.run, args };
+}
+
+// The WSL path of a Windows path: the drive letter and its colon become the folder /mnt and the letter in lower case, the
+// backslashes become slashes; that is where WSL mounts the drives by default (the tests in tests/run-tests.js show it). A path that is not a drive path is given back with its backslashes made slashes.
+export function wslPath(p: string): string {
+    const m = /^([A-Za-z]):[\\/](.*)$/.exec(p);
+    if (m === null) return p.replace(/\\/g, '/');
+    return '/mnt/' + m[1].toLowerCase() + '/' + m[2].replace(/\\/g, '/');
+}
+
+export interface Nd500Tools {
+    run: string;            // planc-run (on Windows: its path inside WSL)
+    planc?: string;         // empty: planc-run's own default (the planc of its build)
+    nd500x?: string;        // empty: planc-run reads ND500X
+    sintranRoot?: string;   // empty: SINTRAN_ROOT
+    plancLib?: string;      // empty: NDLINK_PLANC_LIB
+    assembler?: string;     // empty: ND500_AS, then nd500-as on the PATH
+    libraries: string[];    // given with -l, before PLANC-LIB
+    inputs: string[];       // the lines the program reads (--input)
+}
+
+export interface Nd100Tools {
+    run: string;            // planc-run (on Windows: its path inside WSL)
+    planc?: string;         // empty: planc-run's own default (the planc of its build)
+    nd100x?: string;        // empty: planc-run reads ND100X
+    image?: string;         // empty: ND100_IMAGE
+    assembler?: string;     // empty: ND100_AS, then nd100-as on the PATH
+    inputs: string[];       // the lines typed at the program (--input)
+}
+
+// planc-run --on 500 for one source. windows: true on Windows, where it runs through wsl.exe and the paths of the source and of
+// the include folders are written as WSL paths (the tool paths of the settings are paths inside WSL already).
+export function runOn500Command(file: string, includePaths: string[], tools: Nd500Tools, windows: boolean): RunCommand {
+    const p = (s: string) => (windows ? wslPath(s) : s);
+    const args: string[] = ['--on', '500'];
+    const opt = (name: string, value: string | undefined) => {
+        if (value !== undefined && value.trim() !== '') args.push(name, value.trim());
+    };
+    opt('--planc', tools.planc);
+    opt('--nd500x', tools.nd500x);
+    opt('--sintran-root', tools.sintranRoot);
+    opt('--planc-lib', tools.plancLib);
+    opt('--as', tools.assembler);
+    for (const lib of tools.libraries) opt('-l', lib);
+    for (const line of tools.inputs) args.push('--input', line);
+    for (const dir of [path.dirname(file)].concat(includePaths)) {
+        args.push('-I', p(dir));
+    }
+    args.push(p(file));
+    return windows ? { command: 'wsl.exe', args: ['--', tools.run].concat(args) } : { command: tools.run, args };
+}
+
+// planc-run --on 100 for one source; windows as for runOn500Command.
+export function runOn100Command(file: string, includePaths: string[], tools: Nd100Tools, windows: boolean): RunCommand {
+    const p = (s: string) => (windows ? wslPath(s) : s);
+    const args: string[] = ['--on', '100'];
+    const opt = (name: string, value: string | undefined) => {
+        if (value !== undefined && value.trim() !== '') args.push(name, value.trim());
+    };
+    opt('--planc', tools.planc);
+    opt('--nd100x', tools.nd100x);
+    opt('--image', tools.image);
+    opt('--nd100-as', tools.assembler);
+    for (const line of tools.inputs) args.push('--input', line);
+    for (const dir of [path.dirname(file)].concat(includePaths)) {
+        args.push('-I', p(dir));
+    }
+    args.push(p(file));
+    return windows ? { command: 'wsl.exe', args: ['--', tools.run].concat(args) } : { command: tools.run, args };
+}
+
+// ---- run on all three: the report -------------------------------------------------------------------------------------------
+
+export interface RunResult {
+    machine: string;    // "PC", "ND-500", "ND-100"
+    status: number | null;
+    stdout: string;
+    stderr: string;
+}
+
+// The text compared: every carriage return out, and the line ends at the very end. The gates take the same view of those bytes:
+// tests/host/e2e_host.c takes out every carriage return of the host program and adds the one line end the emulator's shell
+// prints, so a line end at the end and a carriage return are the terminal's and the shell's, not the program's.
+export function comparable(text: string): string {
+    return text.replace(/\r/g, '').replace(/\n+$/, '');
+}
+
+// The first line where two texts differ (1-based), or 0 when they are the same.
+export function firstDifference(a: string, b: string): number {
+    const la = comparable(a).split('\n');
+    const lb = comparable(b).split('\n');
+    const n = Math.max(la.length, lb.length);
+    for (let i = 0; i < n; i++) {
+        if (la[i] !== lb[i]) return i + 1;
+    }
+    return 0;
+}
+
+// The page that "PLANC: run on all three" shows: one line per pair of machines (the same, or the first line that differs, with
+// both lines), then what each machine printed, then what each run said on its error output when it did not end with 0.
+export function allThreeReport(file: string, results: RunResult[]): string {
+    const out: string[] = [];
+    out.push('PLANC: run on all three - ' + file);
+    out.push('');
+    out.push('Compared without carriage returns and without the line ends at the very end (as the gates compare).');
+    for (let i = 0; i < results.length; i++) {
+        for (let j = i + 1; j < results.length; j++) {
+            const a = results[i];
+            const b = results[j];
+            if (a.status !== 0 || b.status !== 0) {
+                out.push(a.machine + ' and ' + b.machine + ': not compared, a run did not end with 0');
+                continue;
+            }
+            const d = firstDifference(a.stdout, b.stdout);
+            if (d === 0) {
+                out.push(a.machine + ' and ' + b.machine + ': the same');
+            } else {
+                const la = comparable(a.stdout).split('\n')[d - 1];
+                const lb = comparable(b.stdout).split('\n')[d - 1];
+                out.push(a.machine + ' and ' + b.machine + ': differ first on line ' + d);
+                out.push('    ' + a.machine + ': ' + (la === undefined ? '(no line)' : JSON.stringify(la)));
+                out.push('    ' + b.machine + ': ' + (lb === undefined ? '(no line)' : JSON.stringify(lb)));
+            }
+        }
+    }
+    for (const r of results) {
+        out.push('');
+        out.push('==== ' + r.machine + ' (status ' + (r.status === null ? 'none: stopped' : String(r.status)) + ') ====');
+        out.push(comparable(r.stdout));
+        if (r.status !== 0 && r.stderr.trim() !== '') {
+            out.push('---- ' + r.machine + ', error output ----');
+            out.push(r.stderr.replace(/\r/g, '').trimEnd());
+        }
+    }
+    return out.join('\n') + '\n';
+}
+
+// The path a WSL setting gets from a file picked in the Windows dialog (the ND-lang settings window, settingsview.ts): a file
+// under the WSL share (\\wsl.localhost\<distro>\... or \\wsl$\<distro>\...) gives its Linux path, a file on a drive its /mnt path.
+export function pickedToWsl(fsPath: string): string {
+    const m = /^\\\\(?:wsl\.localhost|wsl\$)\\[^\\]+(\\.*)?$/i.exec(fsPath);
+    if (m !== null) return (m[1] ?? '\\').replace(/\\/g, '/');
+    return wslPath(fsPath);
+}
+
+
+// A program that came inside the package, made runnable. On Linux and Mac a program needs its "may be run" flag, and a package
+// zipped on Windows (scripts/package.js --target linux-x64 run there) has lost it: chmod on a Windows disk does nothing, so the
+// Linux system refused to start the programs. The flag is set here, the first time the program is picked. If that fails the
+// path is still returned, and starting it gives the system's own error, which the caller shows (nothing is hidden).
+export function runnable(file: string): string {
+    if (process.platform === 'win32') return file;
+    try {
+        const mode = fs.statSync(file).mode;
+        if ((mode & 0o111) === 0) fs.chmodSync(file, mode | 0o755);
+    } catch {
+        // the start of the program reports the real problem (missing file, no permission)
+    }
+    return file;
+}

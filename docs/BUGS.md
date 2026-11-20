@@ -4536,3 +4536,32 @@ Left, with the reason:
   `xmsg_server.c` (138 lines, one switch over the request code), `xcl_open` (8 parameters),
   `xmk_open_port` (9), `enqueue` (8), `xmk_send` (7).
 - `runtime/ndlibscreen/vt100.c`, `vt_read_key` (120 lines, the escape-sequence reader).
+
+## P1 - npl --tokens puts a `#` name at the end of a line on the next line (OPEN, found 2026-11-02)
+
+What: in `tests/npl/probes/Y703-HS-A-END.npl` (line 2 `A:=#A`) and `Y718-HS-2H-EOL.npl`, `npl --tokens` gives the `#A`
+at the end of line 2 the line 3, column 3 to 5 - on top of `RBUS` there. The compiled output is not touched; only the token
+list for the editor is wrong.
+Seen by: `vscode-npl/tests/grammar-test.js` (`npm test`, one check failed: "number: 2 coloured differently from the
+compiler") with `npl.exe` built 2026-11-02 from the tree at d03dd0a7 and later. With the `npl.exe` that was in `build/win`
+before (built on a date that was not checked) the same test passed (360 checks, 0 failed, the same day). The last change to
+`src/npl` is d03dd0a7 (2026-10-31), so it is the likely place; NOT VERIFIED.
+Where to look: the place where `npl --tokens` takes the line of a token, for a `#` name read up to the end of the line (the
+scanner might read the line end before the token is written; a guess, not checked).
+
+## P2 - Three Linux-only end-to-end tests do not compile on Windows (OPEN, found 2026-11-03)
+
+What: a full build in `build/win` (w64devkit gcc, `-Werror`) stops in three test programs. The compiler, npl, mac, planc-run,
+ndlink, aout2brf and the runtime all build; only these tests fail:
+
+- `src/be-nd100/tests/e2e_nd100.c` (test `e2e_nd100`): calls `setenv`, which the Windows C library does not have.
+- `src/ndlink/tests/e2e_nd500.c` (tests `e2e_nd500` and `tutorial_nd500`): its private SINTRAN root uses `tmproot_make`,
+  `tmproot_remove`, `symlink` and the two-argument `mkdir` outside a Linux-only block, while `tmproot.h` and `unistd.h` are
+  included only inside `#ifndef _WIN32`.
+
+Measured: `ninja -C build/win -k 0`, 2026-11-03. Not new: the committed version of `e2e_nd500.c` (HEAD) already used
+`tmproot_make` unguarded, so these never compiled on Windows; the Windows build had been built target by target until now.
+The fourth one, an unused `run_root` in `tests/host/e2e_host.c`, was fixed the same day by declaring it inside the Linux block.
+
+Why it stays open: the tests run nd500x and nd100x, which are Linux programs, so on Windows they could only say "not here".
+Decide whether they are left out of the Windows build in CMake (with a message) or given a Windows branch.

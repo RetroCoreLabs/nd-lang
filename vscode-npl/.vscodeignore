@@ -7,3 +7,6 @@ tsconfig.json
 *.vsix
 scripts/**
 tests/**
+# build output of a test compile (the ND-100 a.out), never part of the package
+a.out
+*.out

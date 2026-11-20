@@ -1,0 +1,386 @@
+// PLANC in the editor: starts the planc compiler in its editor mode (planc --lsp) for PLANC files and restarts it when one
+// of its settings changes. Moved here from the separate PLANC extension (vscode/, 0.1.0) so that one extension serves NPL,
+// MAC and PLANC.
+//
+// The server publishes the diagnostics and the semantic colouring; this file computes nothing of its own. If the server
+// cannot be started the extension says so once and the TextMate colouring stays.
+//
+// Where the program comes from, in this order: the setting planc.serverPath; the planc program inside the package
+// (bin/<platform>-<arch>/planc, put there by scripts/package.js); the bare name planc on the PATH. The same rule as npl.
+
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import * as vscode from 'vscode';
+import {
+    LanguageClient,
+    LanguageClientOptions,
+    ServerOptions,
+    TransportKind
+} from 'vscode-languageclient/node';
+import * as childProcess from 'child_process';
+import { RunCommand, RunResult, allThreeReport, bundledRuntime, runnable, runOn100Command, runOn500Command, runOnHostCommand } from './plancrun';
+
+let client: LanguageClient | undefined;
+let extensionPath = '';
+
+// The program to start: see the head of this file.
+export function plancCommand(): string {
+    const configured = vscode.workspace.getConfiguration('planc').get<string>('serverPath', '').trim();
+    if (configured !== '') return configured;
+    const exe = process.platform === 'win32' ? 'planc.exe' : 'planc';
+    const bundled = path.join(extensionPath, 'bin', `${process.platform}-${process.arch}`, exe);
+    return fs.existsSync(bundled) ? runnable(bundled) : 'planc';
+}
+
+// The directories of the setting planc.includePaths. A path that is not absolute is taken from the first workspace folder,
+// because the server's own working directory is whatever the editor was started in.
+export function plancIncludePaths(): string[] {
+    const configured = vscode.workspace.getConfiguration('planc').get<string[]>('includePaths', []);
+    const folders = vscode.workspace.workspaceFolders;
+    const root = folders !== undefined && folders.length > 0 ? folders[0].uri.fsPath : undefined;
+    const result: string[] = [];
+    for (const entry of configured) {
+        if (typeof entry !== 'string' || entry.length === 0) continue;
+        result.push(path.isAbsolute(entry) || root === undefined ? entry : path.join(root, entry));
+    }
+    return result;
+}
+
+// The machine of the setting planc.target, as a number for the server: 100 or 500.
+export function plancTarget(): number {
+    return vscode.workspace.getConfiguration('planc').get<string>('target', '500') === '100' ? 100 : 500;
+}
+
+async function startServer(): Promise<void> {
+    const command = plancCommand();
+    // planc --lsp speaks the protocol on its standard input and output.
+    const serverOptions: ServerOptions = { command: command, args: ['--lsp'], transport: TransportKind.stdio };
+    const clientOptions: LanguageClientOptions = {
+        // Files on disk and files that have not been saved yet.
+        documentSelector: [
+            { scheme: 'file', language: 'planc' },
+            { scheme: 'untitled', language: 'planc' }
+        ],
+        // The server reads the include directories from this field of "initialize", once (src/lsp/server.c).
+        // and the target (planc.target, 100 or 500), which sets what $TARGET-MACHINE gives.
+        initializationOptions: { includePaths: plancIncludePaths(), target: plancTarget() }
+    };
+    const started = new LanguageClient('planc', 'PLANC language server', serverOptions, clientOptions);
+    client = started;
+    try {
+        await started.start();
+    } catch (error) {
+        client = undefined;
+        const reason = error instanceof Error ? error.message : String(error);
+        void vscode.window.showErrorMessage(
+            `PLANC: the language server "${command}" could not be started (${reason}). ` +
+            'Set planc.serverPath to the planc program, or install the package for your platform. Basic colouring still works.');
+    }
+}
+
+async function stopServer(): Promise<void> {
+    const running = client;
+    client = undefined;
+    if (running !== undefined) {
+        try {
+            await running.stop();
+        } catch {
+            // A server that never started cannot be stopped; nothing to do.
+        }
+    }
+}
+
+// A program of the package (bin/<platform>-<arch>/NAME), the setting planc.SETTING when it is set, else the bare name (the PATH).
+function plancTool(setting: string, name: string): string {
+    const configured = vscode.workspace.getConfiguration('planc').get<string>(setting, '').trim();
+    if (configured !== '') return configured;
+    const exe = process.platform === 'win32' ? name + '.exe' : name;
+    const bundled = path.join(extensionPath, 'bin', `${process.platform}-${process.arch}`, exe);
+    return fs.existsSync(bundled) ? runnable(bundled) : name;
+}
+
+// The PLANC file of the editor, saved; undefined after a message when there is none.
+async function plancFileFor(title: string): Promise<string | undefined> {
+    const editor = vscode.window.activeTextEditor;
+    if (editor === undefined || editor.document.languageId !== 'planc' || editor.document.uri.scheme !== 'file') {
+        void vscode.window.showErrorMessage(title + ' needs a PLANC file that is saved on disk.');
+        return undefined;
+    }
+    if (editor.document.isDirty && !(await editor.document.save())) return undefined;
+    return editor.document.uri.fsPath;
+}
+
+// The command line of each machine, from the settings. On the ND-500 and the ND-100 under Windows planc-run is the one inside
+// WSL (planc.wsl.runProgram), started through wsl.exe: undefined after a message when that setting is empty.
+function hostLine(file: string): RunCommand {
+    const cc = vscode.workspace.getConfiguration('planc').get<string>('tools.cc', 'gcc').trim() || 'gcc';
+    return runOnHostCommand(file, plancIncludePaths(), {
+        run: plancTool('tools.run', 'planc-run'), planc: plancCommand(), cc, runtime: bundledRuntime(extensionPath)
+    });
+}
+
+function emulatorRun(title: string, tools: string): string | undefined {
+    const windows = process.platform === 'win32';
+    const run = windows ? vscode.workspace.getConfiguration('planc').get<string>('wsl.runProgram', '').trim() : plancTool('tools.run', 'planc-run');
+    if (run === '') {
+        void vscode.window.showErrorMessage(title + ' on Windows needs planc.wsl.runProgram: the planc-run of a build inside WSL (' +
+            tools + ' are built for Linux).');
+        return undefined;
+    }
+    return run;
+}
+
+function nd500Line(file: string, title: string): RunCommand | undefined {
+    const run = emulatorRun(title, 'nd500-as and nd500x');
+    if (run === undefined) return undefined;
+    const c = vscode.workspace.getConfiguration('planc');
+    const windows = process.platform === 'win32';
+    return runOn500Command(file, plancIncludePaths(), {
+        run,
+        // on Windows the planc of the WSL build is the one planc-run knows; the Windows planc.exe cannot run inside WSL
+        planc: windows ? undefined : plancCommand(),
+        nd500x: c.get<string>('nd500.nd500x', ''),
+        sintranRoot: c.get<string>('nd500.sintranRoot', ''),
+        plancLib: c.get<string>('nd500.plancLib', ''),
+        assembler: c.get<string>('nd500.assembler', ''),
+        libraries: c.get<string[]>('nd500.libraries', []),
+        inputs: c.get<string[]>('nd500.input', [])
+    }, windows);
+}
+
+function nd100Line(file: string, title: string): RunCommand | undefined {
+    const run = emulatorRun(title, 'nd100-as and nd100x');
+    if (run === undefined) return undefined;
+    const c = vscode.workspace.getConfiguration('planc');
+    const windows = process.platform === 'win32';
+    return runOn100Command(file, plancIncludePaths(), {
+        run,
+        planc: windows ? undefined : plancCommand(),
+        nd100x: c.get<string>('nd100.nd100x', ''),
+        image: c.get<string>('nd100.image', ''),
+        assembler: c.get<string>('nd100.assembler', ''),
+        inputs: c.get<string[]>('nd100.input', [])
+    }, windows);
+}
+
+// One run in a terminal of its own: what the program prints shows there (on the PC it also reads from there).
+async function runInTerminal(kind: string, label: string, file: string, line: RunCommand): Promise<void> {
+    const task = new vscode.Task({ type: 'planc', command: kind, file }, vscode.TaskScope.Workspace,
+        label + ': ' + path.basename(file), 'planc', new vscode.ProcessExecution(line.command, line.args));
+    task.presentationOptions = { reveal: vscode.TaskRevealKind.Always, focus: true, clear: true, panel: vscode.TaskPanelKind.Dedicated };
+    await vscode.tasks.executeTask(task);
+}
+
+// PLANC: run on PC. planc-run compiles the file to C, builds it and runs it; planc's messages show in the terminal too.
+async function runOnHost(): Promise<void> {
+    const file = await plancFileFor('PLANC: run on PC');
+    if (file !== undefined) await runInTerminal('runOnHost', 'run on PC', file, hostLine(file));
+}
+
+// PLANC: run on ND-500. planc-run --on 500 compiles the file for the ND-500, assembles it with nd500-as, links it with ndlink
+// and the real PLANC-LIB, and runs it under nd500x in a SINTRAN root of its own.
+async function runOn500(): Promise<void> {
+    const file = await plancFileFor('PLANC: run on ND-500');
+    const line = file !== undefined ? nd500Line(file, 'PLANC: run on ND-500') : undefined;
+    if (file !== undefined && line !== undefined) await runInTerminal('runOn500', 'run on ND-500', file, line);
+}
+
+// PLANC: run on ND-100. planc-run --on 100 compiles the file for the ND-100, assembles it with nd100-as, makes the BRF object,
+// boots SINTRAN III on nd100x from a copy of the pack image, loads the object with the real BRF-LINKER and PLANC-1BANK and runs
+// it. One boot per run, so it takes longer than the other two (about 20 to 30 seconds, measured 2026-11-02).
+async function runOn100(): Promise<void> {
+    const file = await plancFileFor('PLANC: run on ND-100');
+    const line = file !== undefined ? nd100Line(file, 'PLANC: run on ND-100') : undefined;
+    if (file !== undefined && line !== undefined) await runInTerminal('runOn100', 'run on ND-100', file, line);
+}
+
+// The output panel "PLANC run" of run on all three. Every run writes into it AS IT HAPPENS: which machine starts, what the
+// program and the tools print, how long it took and its status. Without it the owner saw nothing for half a minute (the
+// ND-100 boots SINTRAN for every run) until the page at the end opened (2026-11-02).
+let runChannel: vscode.OutputChannel | undefined;
+function runPanel(): vscode.OutputChannel {
+    if (runChannel === undefined) runChannel = vscode.window.createOutputChannel('PLANC run');
+    return runChannel;
+}
+
+// One run with its output kept, for run on all three; what it prints is also written to the panel at once. Standard input is
+// closed: the PC program reads nothing (the emulators read their input lines from the settings).
+function capture(machine: string, line: RunCommand, panel: vscode.OutputChannel): Promise<RunResult> {
+    const started = Date.now();
+    panel.appendLine('==== ' + machine + ': started ' + new Date(started).toLocaleTimeString() + ' ====');
+    panel.appendLine('$ ' + line.command + ' ' + line.args.join(' '));
+    return new Promise((resolve) => {
+        let stdout = '';
+        let stderr = '';
+        const done = (status: number | null, extra: string): void => {
+            const seconds = ((Date.now() - started) / 1000).toFixed(1);
+            panel.appendLine('==== ' + machine + ': ended, status ' + String(status) + ', ' + seconds + ' s ====');
+            panel.appendLine('');
+            resolve({ machine, status, stdout, stderr: stderr + extra });
+        };
+        const child = childProcess.spawn(line.command, line.args, { stdio: ['ignore', 'pipe', 'pipe'] });
+        child.stdout.on('data', (d: Buffer) => { const s = d.toString('latin1'); stdout += s; panel.append(s); });
+        child.stderr.on('data', (d: Buffer) => { const s = d.toString('latin1'); stderr += s; panel.append(s); });
+        child.on('error', (e) => { panel.appendLine(String(e)); done(null, String(e)); });
+        child.on('close', (code) => done(code, ''));
+    });
+}
+
+// PLANC: run on all three. The three runs one after the other, then one page with the three outputs and, for each pair of
+// machines, whether they printed the same (allThreeReport in plancrun.ts).
+async function runOnAll(): Promise<void> {
+    const title = 'PLANC: run on all three';
+    const file = await plancFileFor(title);
+    if (file === undefined) return;
+    const l500 = nd500Line(file, title);
+    const l100 = l500 !== undefined ? nd100Line(file, title) : undefined;
+    if (l500 === undefined || l100 === undefined) return;
+    const results: RunResult[] = [];
+    const panel = runPanel();
+    panel.clear();
+    panel.appendLine(title + ' - ' + file);
+    panel.appendLine('');
+    panel.show(true); // shown at once, the cursor stays in the editor
+    await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title, cancellable: false }, async (progress) => {
+        progress.report({ message: '1 of 3: PC' });
+        results.push(await capture('PC', hostLine(file), panel));
+        progress.report({ message: '2 of 3: ND-500' });
+        results.push(await capture('ND-500', l500, panel));
+        progress.report({ message: '3 of 3: ND-100 (SINTRAN boots, about half a minute)' });
+        panel.appendLine('(the ND-100 boots SINTRAN III from a copy of the pack image first: about half a minute with no output)');
+        results.push(await capture('ND-100', l100, panel));
+    });
+    const doc = await vscode.workspace.openTextDocument({ content: allThreeReport(file, results), language: 'plaintext' });
+    await vscode.window.showTextDocument(doc, { preview: false });
+}
+
+// ---- The views beside the PLANC file: the ND-500 assembly, the ND-100 assembly and the C code for the PC ---------------------
+// The same way as the NPL MAC view (extension.ts): a read-only document of its own scheme, made by running the planc program
+// of the editor (plancCommand, the one inside the package on Windows) on the text in the editor, saved or not, and made again
+// 250 ms after the last change. planc writes the output to a file only (-o), so the text goes into a temporary folder and the
+// output is read back from there. $INCLUDE files are found from the folder of the PLANC file (-I) and planc.includePaths.
+// When planc refuses the text, the view shows its messages instead.
+
+interface PlancView { scheme: string; ending: string; language: string; args: string[]; what: string }
+const PLANC_VIEWS: PlancView[] = [
+    { scheme: 'planc-nd500', ending: '.nd500.s', language: 'plaintext', args: ['--target', '500'], what: 'ND-500 assembly' },
+    { scheme: 'planc-nd100', ending: '.nd100.s', language: 'plaintext', args: ['--target', '100'], what: 'ND-100 assembly' },
+    { scheme: 'planc-c', ending: '.c', language: 'c', args: ['--emit', 'c'], what: 'C code for the PC' }
+];
+
+function plancOutput(view: PlancView, source: vscode.TextDocument): Promise<string> {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'planc-view-'));
+    const base = path.basename(source.uri.path).replace(/\.[^.]*$/, '') || 'UNTITLED';
+    const input = path.join(dir, base + '.PLNC');
+    const output = path.join(dir, base + view.ending);
+    fs.writeFileSync(input, source.getText(), 'latin1');
+    const args = view.args.slice();
+    if (source.uri.scheme === 'file') args.push('-I', path.dirname(source.uri.fsPath));
+    const extra = plancIncludePaths();
+    for (let i = 0; i < extra.length; i++) args.push('-I', extra[i]);
+    args.push(input, '-o', output);
+    return new Promise((resolve) => {
+        childProcess.execFile(plancCommand(), args, { encoding: 'latin1', windowsHide: true }, (err, stdout, stderr) => {
+            try {
+                if (err === null && fs.existsSync(output)) {
+                    resolve(fs.readFileSync(output, 'latin1').replace(/\r/g, ''));
+                    return;
+                }
+                // the messages name the temporary copy; show them under the name of the file in the editor
+                const said = (String(stderr) + String(stdout)).split(input.replace(/\\/g, '/')).join(base + '.PLNC')
+                    .split(input).join(base + '.PLNC');
+                resolve('# ' + view.what + ': planc refused the text (' + (err !== null ? err.message.split('\n')[0] : 'no output') + ')\n' + said);
+            } finally {
+                fs.rmSync(dir, { recursive: true, force: true });
+            }
+        });
+    });
+}
+
+class PlancPreview implements vscode.TextDocumentContentProvider {
+    constructor(readonly view: PlancView) {}
+    private readonly changed = new vscode.EventEmitter<vscode.Uri>();
+    readonly onDidChange = this.changed.event;
+    private readonly timers = new Map<string, NodeJS.Timeout>();
+
+    uriFor(source: vscode.Uri): vscode.Uri {
+        const name = path.basename(source.path).replace(/\.[^.]*$/, '') + this.view.ending;
+        return vscode.Uri.from({ scheme: this.view.scheme, path: '/' + name, query: source.toString() });
+    }
+
+    refresh(source: vscode.Uri): void {
+        const key = source.toString();
+        if (!vscode.workspace.textDocuments.some((d) => d.uri.scheme === this.view.scheme && d.uri.query === key)) return;
+        const old = this.timers.get(key);
+        if (old !== undefined) clearTimeout(old);
+        this.timers.set(key, setTimeout(() => {
+            this.timers.delete(key);
+            this.changed.fire(this.uriFor(source));
+        }, 250));
+    }
+
+    async provideTextDocumentContent(uri: vscode.Uri): Promise<string> {
+        const doc = vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.query);
+        if (doc === undefined) return '# the PLANC file is not open any more\n';
+        return plancOutput(this.view, doc);
+    }
+}
+
+const plancPreviews: PlancPreview[] = [];
+
+async function showPlancBeside(index: number): Promise<void> {
+    const editor = vscode.window.activeTextEditor;
+    if (editor === undefined || editor.document.languageId !== 'planc') {
+        void vscode.window.showWarningMessage('PLANC: open a PLANC file first.');
+        return;
+    }
+    const preview = plancPreviews[index];
+    const doc = await vscode.workspace.openTextDocument(preview.uriFor(editor.document.uri));
+    if (doc.languageId !== preview.view.language) await vscode.languages.setTextDocumentLanguage(doc, preview.view.language);
+    await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true, preview: false });
+}
+
+export async function activatePlanc(context: vscode.ExtensionContext): Promise<void> {
+    extensionPath = context.extensionPath;
+    for (let i = 0; i < PLANC_VIEWS.length; i++) {
+        const p = new PlancPreview(PLANC_VIEWS[i]);
+        plancPreviews.push(p);
+        context.subscriptions.push(vscode.workspace.registerTextDocumentContentProvider(p.view.scheme, p));
+    }
+    const refreshAll = (d: vscode.TextDocument): void => {
+        if (d.languageId !== 'planc') return;
+        for (let i = 0; i < plancPreviews.length; i++) plancPreviews[i].refresh(d.uri);
+    };
+    context.subscriptions.push(
+        vscode.commands.registerCommand('planc.show500', () => showPlancBeside(0)),
+        vscode.commands.registerCommand('planc.show100', () => showPlancBeside(1)),
+        vscode.commands.registerCommand('planc.showC', () => showPlancBeside(2)),
+        vscode.workspace.onDidChangeTextDocument((e) => refreshAll(e.document)),
+        // a restored view shows its text as soon as the PLANC file it belongs to is open
+        vscode.workspace.onDidOpenTextDocument(refreshAll),
+        // the target setting does not change these views; planc.includePaths does
+        vscode.workspace.onDidChangeConfiguration((e) => {
+            if (!e.affectsConfiguration('planc.includePaths')) return;
+            const docs = vscode.workspace.textDocuments;
+            for (let i = 0; i < docs.length; i++) refreshAll(docs[i]);
+        }));
+    context.subscriptions.push(vscode.commands.registerCommand('planc.runOnHost', runOnHost),
+        vscode.commands.registerCommand('planc.runOn500', runOn500),
+        vscode.commands.registerCommand('planc.runOn100', runOn100),
+        vscode.commands.registerCommand('planc.runOnAll', runOnAll));
+    // The server gets its settings once, when it starts, so a change of any of them means a new server.
+    context.subscriptions.push(
+        vscode.workspace.onDidChangeConfiguration(async (event) => {
+            if (event.affectsConfiguration('planc.serverPath') || event.affectsConfiguration('planc.includePaths') ||
+                event.affectsConfiguration('planc.target')) {
+                await stopServer();
+                await startServer();
+            }
+        }));
+    await startServer();
+}
+
+export async function deactivatePlanc(): Promise<void> {
+    await stopServer();
+}

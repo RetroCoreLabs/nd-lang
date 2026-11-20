@@ -258,13 +258,18 @@ static uint32_t *current_pointer(ndl_linker *l)
 
 /*
  * Find the `n` bytes at address `addr` in the current area and make sure the area has
- * room for them. Sets *area and *offset.
+ * room for them. Sets *area and *offset on EVERY path, also when it fails (the callers
+ * use them only after a 0; gcc -O2 and up cannot see that fail_at always gives -1 and
+ * stopped the Linux Release build with "may be used uninitialized", 2026-11-03).
  */
 static int locate(ndl_linker *l, size_t at, uint32_t addr, uint32_t n, struct area **area,
                   uint32_t *offset)
 {
     struct area *a = current_area(l);
     uint32_t off = NDL_OFFSET_OF(addr);
+
+    *area = a;
+    *offset = off;
 
     /* Only the default segment exists (link.h, NDL_DEFAULT_SEGMENT). An address in any
      * other segment cannot be loaded here, for example after an SLA to an address with

@@ -1,0 +1,382 @@
+/*
+ * test_planc_run.c - the test of planc-run (src/run/planc_run.c).
+ *
+ * 1. planc-run on probes of tests/oracle whose NAME.out holds what the REAL PLANC-500
+ *    compiler's program printed on the ND-500: what planc-run prints must be that text,
+ *    compared as tests/host/e2e_host.c compares (every carriage return taken out, one line
+ *    feed added at the end: the emulator shell's, see the head of e2e_host.c). Standard
+ *    input holds "EXIT", as the oracle's harness typed it.
+ * 2. A source with an error: status 3, and planc's message reaches the terminal.
+ * 3. --on 500 and --on 100 with an emulator that is not there name it and stop with status 5
+ *    (on Windows: status 2, Linux only).
+ *
+ * With the argument 500 (ctest planc_run_500): planc-run --on 500 on probes with a real
+ * output, run under nd500x with the gate's setup (ND500X, SINTRAN_ROOT, NDLINK_PLANC_LIB, and
+ * nd500-as on the PATH or ND500_AS, as for src/ndlink/tests/e2e_nd500.c). What it prints must be
+ * NAME.out exactly: the gate compares the text cut out of the log with it as it is. Without that
+ * setup it prints NOT RUN and exits with 77, which ctest shows as Skipped, as e2e_nd500 does:
+ * nothing was tested then.
+ *
+ * With the argument 100 (ctest planc_run_100): planc-run --on 100 on probes of tests/oracle100
+ * with a real output, under SINTRAN on nd100x with the setup of e2e_nd100 (ND100X, ND100_IMAGE,
+ * nd100-as on the PATH or ND100_AS, ndtool and bash). What it prints must be NAME.out exactly, as
+ * in that gate. It prints how long each run took. Without the setup: NOT RUN, 77.
+ *
+ * Exit status 0 when every check passed, 1 when one failed, 77 not run.
+ */
+#ifndef _WIN32
+/* strict C99 hides fork and setenv, which runcmd.h needs */
+#define _POSIX_C_SOURCE 200809L
+#endif
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#ifndef _WIN32
+#include <sys/wait.h>
+#endif
+
+#include "runcmd.h"
+
+static int failed;
+static int checks;
+
+static void check(int ok, const char *what)
+{
+    checks++;
+    if (!ok)
+    {
+        failed++;
+        printf("FAIL %s\n", what);
+    }
+}
+
+static int code_of(int status)
+{
+#ifdef _WIN32
+    return status;
+#else
+    return (status != -1 && WIFEXITED(status)) ? WEXITSTATUS(status) : -1;
+#endif
+}
+
+/* The whole file (malloc, *len), or NULL. */
+static char *read_all(const char *path, size_t *len)
+{
+    FILE *f = fopen(path, "rb");
+    char *buf;
+    long n;
+
+    if (f == NULL)
+    {
+        return NULL;
+    }
+    if (fseek(f, 0, SEEK_END) != 0 || (n = ftell(f)) < 0 || fseek(f, 0, SEEK_SET) != 0)
+    {
+        fclose(f);
+        return NULL;
+    }
+    buf = malloc((size_t)n + 2);
+    if (buf != NULL && fread(buf, 1, (size_t)n, f) != (size_t)n)
+    {
+        free(buf);
+        buf = NULL;
+    }
+    fclose(f);
+    if (buf != NULL)
+    {
+        buf[n] = '\0';
+        *len = (size_t)n;
+    }
+    return buf;
+}
+
+/* Runs planc-run with the arguments; its standard output into NAME.stdout and its
+ * standard error into NAME.stderr in the work folder. Returns the exit code. */
+static int run_tool(const char *name, const char *const *args, char *out_path, char *err_path,
+                    size_t cap)
+{
+    char in_path[1200];
+    const char *argv[16];
+    runcmd_io io;
+    FILE *in;
+    int n = 0;
+
+    snprintf(in_path, sizeof in_path, "%s/%s.stdin", PLANC_RUN_WORK, name);
+    snprintf(out_path, cap, "%s/%s.stdout", PLANC_RUN_WORK, name);
+    snprintf(err_path, cap, "%s/%s.stderr", PLANC_RUN_WORK, name);
+    in = fopen(in_path, "wb");
+    if (in == NULL)
+    {
+        return -1;
+    }
+    fputs("EXIT\n", in);
+    fclose(in);
+    argv[n++] = PLANC_RUN_EXE;
+    while (*args != NULL && n < 15)
+    {
+        argv[n++] = *args++;
+    }
+    argv[n] = NULL;
+    memset(&io, 0, sizeof io);
+    io.in_path = in_path;
+    io.out_path = out_path;
+    io.err_path = err_path;
+    return code_of(runcmd(argv, &io));
+}
+
+/* 1. one probe with a real output */
+static void probe_output(const char *probe)
+{
+    char src[1200];
+    char want_path[1200];
+    char work[1200];
+    char out_path[1200];
+    char err_path[1200];
+    char what[1400];
+    const char *args[6];
+    char *want;
+    char *got;
+    size_t want_len = 0;
+    size_t got_len = 0;
+    size_t i;
+    size_t k = 0;
+    int code;
+
+    snprintf(src, sizeof src, "%s/%s.PLNC", PLANC_RUN_PROBES, probe);
+    snprintf(want_path, sizeof want_path, "%s/%s.out", PLANC_RUN_PROBES, probe);
+    snprintf(work, sizeof work, "%s/work", PLANC_RUN_WORK);
+    args[0] = "--work";
+    args[1] = work;
+    args[2] = src;
+    args[3] = NULL;
+    code = run_tool("probe", args, out_path, err_path, sizeof out_path);
+    snprintf(what, sizeof what, "%s: planc-run ended with %d", probe, code);
+    check(code == 0, what);
+    want = read_all(want_path, &want_len);
+    got = read_all(out_path, &got_len);
+    snprintf(what, sizeof what, "%s: the real output %s and what planc-run printed can be read",
+             probe, want_path);
+    check(want != NULL && got != NULL, what);
+    if (want != NULL && got != NULL)
+    {
+        /* the comparison of e2e_host.c: carriage returns out, one line feed at the end */
+        for (i = 0; i < got_len; i++)
+        {
+            if (got[i] != '\r')
+            {
+                got[k++] = got[i];
+            }
+        }
+        got[k++] = '\n';
+        got[k] = '\0';
+        snprintf(what, sizeof what, "%s: printed what the real ND-500 program printed", probe);
+        check(k == want_len && memcmp(got, want, k) == 0, what);
+    }
+    free(want);
+    free(got);
+}
+
+/* 2. an error in the source: status 3 and the message on the terminal */
+static void source_with_error(void)
+{
+    char src[1200];
+    char work[1200];
+    char out_path[1200];
+    char err_path[1200];
+    const char *args[4];
+    FILE *f;
+    char *out;
+    char *err;
+    size_t n1 = 0;
+    size_t n2 = 0;
+    int code;
+
+    snprintf(src, sizeof src, "%s/BAD.PLNC", PLANC_RUN_WORK);
+    snprintf(work, sizeof work, "%s/work", PLANC_RUN_WORK);
+    f = fopen(src, "wb");
+    check(f != NULL, "the source with an error can be written");
+    if (f == NULL)
+    {
+        return;
+    }
+    /* the same error as probe tests/oracle/pre/ASB03: ILLEGAL SYNTAX is enough here */
+    fputs("MODULE bad\nINTEGER ARRAY : stack(0:300)\nPROGRAM : main\nINISTACK stack\n"
+          "1 =: 2\nENDROUTINE\nENDMODULE\n",
+          f);
+    fclose(f);
+    args[0] = "--work";
+    args[1] = work;
+    args[2] = src;
+    args[3] = NULL;
+    code = run_tool("bad", args, out_path, err_path, sizeof out_path);
+    check(code == 3, "a source with an error: status 3");
+    out = read_all(out_path, &n1);
+    err = read_all(err_path, &n2);
+    check((out != NULL && strstr(out, "BAD.PLNC") != NULL) ||
+              (err != NULL && strstr(err, "BAD.PLNC") != NULL),
+          "a source with an error: planc's message names the file");
+    free(out);
+    free(err);
+}
+
+/* planc-run --on 500 on one probe: exactly NAME.out */
+static void probe_output_500(const char *probe)
+{
+    char src[1200];
+    char want_path[1200];
+    char work[1200];
+    char out_path[1200];
+    char err_path[1200];
+    char what[1400];
+    const char *args[8];
+    char *want;
+    char *got;
+    size_t want_len = 0;
+    size_t got_len = 0;
+    int code;
+
+    snprintf(src, sizeof src, "%s/%s.PLNC", PLANC_RUN_PROBES, probe);
+    snprintf(want_path, sizeof want_path, "%s/%s.out", PLANC_RUN_PROBES, probe);
+    snprintf(work, sizeof work, "%s/work500", PLANC_RUN_WORK);
+    args[0] = "--on";
+    args[1] = "500";
+    args[2] = "--work";
+    args[3] = work;
+    args[4] = src;
+    args[5] = NULL;
+    code = run_tool("probe500", args, out_path, err_path, sizeof out_path);
+    snprintf(what, sizeof what, "%s on the ND-500: planc-run ended with %d", probe, code);
+    check(code == 0, what);
+    want = read_all(want_path, &want_len);
+    got = read_all(out_path, &got_len);
+    snprintf(what, sizeof what, "%s on the ND-500: printed what the real compiler's program printed",
+             probe);
+    check(want != NULL && got != NULL && got_len == want_len && memcmp(got, want, got_len) == 0,
+          what);
+    free(want);
+    free(got);
+}
+
+/* --on 500 / --on 100 with an emulator that is not there */
+static void emulator_missing(const char *on, const char *option, const char *emulator)
+{
+    char out_path[1200];
+    char err_path[1200];
+    const char *args[6];
+    char *err;
+    size_t n = 0;
+    int code;
+
+    args[0] = "--on";
+    args[1] = on;
+    args[2] = option;
+    args[3] = "no-such-folder/emulator";
+    args[4] = "X.PLNC";
+    args[5] = NULL;
+    code = run_tool("missing", args, out_path, err_path, sizeof out_path);
+    err = read_all(err_path, &n);
+#ifdef _WIN32
+    (void)emulator;
+    check(code == 2, "on Windows: status 2");
+    check(err != NULL && strstr(err, "Linux only") != NULL, "on Windows: says Linux only");
+#else
+    check(code == 5, "without the emulator: status 5");
+    check(err != NULL && strstr(err, emulator) != NULL, "without the emulator: names it");
+#endif
+    free(err);
+}
+
+/* planc-run --on 100 on one probe of tests/oracle100: exactly NAME.out; the time it took */
+static void probe_output_100(const char *probe)
+{
+    char src[1200];
+    char want_path[1200];
+    char work[1200];
+    char out_path[1200];
+    char err_path[1200];
+    char what[1400];
+    const char *args[8];
+    char *want;
+    char *got;
+    size_t want_len = 0;
+    size_t got_len = 0;
+    time_t start = time(NULL);
+    int code;
+
+    snprintf(src, sizeof src, "%s/%s.PLNC", PLANC_RUN_PROBES100, probe);
+    snprintf(want_path, sizeof want_path, "%s/%s.out", PLANC_RUN_PROBES100, probe);
+    snprintf(work, sizeof work, "%s/work100", PLANC_RUN_WORK);
+    args[0] = "--on";
+    args[1] = "100";
+    args[2] = "--work";
+    args[3] = work;
+    args[4] = src;
+    args[5] = NULL;
+    code = run_tool("probe100", args, out_path, err_path, sizeof out_path);
+    printf("planc_run_100: %s took %ld seconds\n", probe, (long)(time(NULL) - start));
+    snprintf(what, sizeof what, "%s on the ND-100: planc-run ended with %d", probe, code);
+    check(code == 0, what);
+    want = read_all(want_path, &want_len);
+    got = read_all(out_path, &got_len);
+    snprintf(what, sizeof what, "%s on the ND-100: printed what the real compiler's program printed",
+             probe);
+    check(want != NULL && got != NULL && got_len == want_len && memcmp(got, want, got_len) == 0,
+          what);
+    free(want);
+    free(got);
+}
+
+int main(int argc, char **argv)
+{
+    if (argc > 1 && strcmp(argv[1], "500") == 0)
+    {
+        const char *need[3] = {"ND500X", "SINTRAN_ROOT", "NDLINK_PLANC_LIB"};
+        int i;
+        for (i = 0; i < 3; i++)
+        {
+            const char *v = getenv(need[i]);
+            if (v == NULL || v[0] == '\0')
+            {
+                printf("planc_run_500: NOT RUN - %s is not set (the setup of e2e_nd500). Nothing was "
+                       "tested.\n",
+                       need[i]);
+                return 77;
+            }
+        }
+        probe_output_500("be/BE01");
+        probe_output_500("be/BE02");
+        printf("planc_run_500: %d checks, %d failed\n", checks, failed);
+        return failed != 0 ? 1 : 0;
+    }
+    if (argc > 1 && strcmp(argv[1], "100") == 0)
+    {
+        const char *need[2] = {"ND100X", "ND100_IMAGE"};
+        int i;
+        for (i = 0; i < 2; i++)
+        {
+            const char *v = getenv(need[i]);
+            if (v == NULL || v[0] == '\0')
+            {
+                printf("planc_run_100: NOT RUN - %s is not set (the setup of e2e_nd100). Nothing was "
+                       "tested.\n",
+                       need[i]);
+                return 77;
+            }
+        }
+        probe_output_100("HELLO");
+        probe_output_100("N100A");
+        printf("planc_run_100: %d checks, %d failed\n", checks, failed);
+        return failed != 0 ? 1 : 0;
+    }
+    /* probes of the e2e_host list (tests/host/e2e_host.c) with an output of the real one */
+    probe_output("be/BE01");
+    probe_output("be/BE02");
+    probe_output("be/BE03");
+    source_with_error();
+    emulator_missing("500", "--nd500x", "nd500x");
+    emulator_missing("100", "--nd100x", "nd100x");
+    printf("planc_run: %d checks, %d failed\n", checks, failed);
+    return failed != 0 ? 1 : 0;
+}

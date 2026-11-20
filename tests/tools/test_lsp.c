@@ -1472,7 +1472,57 @@ static void reports_past_four_chained_illegal_characters(void)
     lsp_out_free(&out);
 }
 
+/* The target given at initialize (initializationOptions.target) is what $TARGET-MACHINE gives,
+ * as planc --lint --target does: the error inside "$IF $TARGET-MACHINE = 100" (line 5) is shown
+ * with the target 100 and not without it. Measured with planc --lint on this source
+ * 2026-11-02: two errors without the target, three with --target 100. */
+static void target_from_initialize(void)
+{
+    static const char src[] = "MODULE t\nINTEGER : a\nPROGRAM : main\n$IF $TARGET-MACHINE = 100 $THEN\n"
+                              "1 =: 2\n$ENDIF\nENDROUTINE\nENDMODULE\n";
+    static const char *const init[2] = {
+        "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":"
+        "{\"processId\":null,\"rootUri\":null,\"capabilities\":{}}}",
+        "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":"
+        "{\"processId\":null,\"rootUri\":null,\"capabilities\":{},"
+        "\"initializationOptions\":{\"target\":100}}}"};
+    static const size_t expect[2] = {2, 3};
+    const char *uri = "file:///target-test.PLNC";
+    int k;
+
+    for (k = 0; k < 2; k++)
+    {
+        lsp_out out;
+        lsp_server *s = lsp_server_new();
+        json_value *v;
+        const json_value *list;
+
+        lsp_out_init(&out);
+        CHECK(s != NULL);
+        if (s == NULL)
+        {
+            lsp_out_free(&out);
+            return;
+        }
+        send(s, init[k], &out);
+        CHECK_INT(out.n, 1);
+        send(s, "{\"jsonrpc\":\"2.0\",\"method\":\"initialized\",\"params\":{}}", &out);
+        open_or_change(s, 1, uri, 1, src, &out);
+        v = answer(&out, 0); /* send() clears out, so the diagnostics are the first answer */
+        list = diagnostics_of(v, uri);
+        CHECK(list != NULL && list->count == expect[k]);
+        if (k == 1 && list != NULL && list->count == 3)
+        {
+            CHECK_INT(num(json_get(json_get(list->items[0], "range"), "start"), "line"), 4);
+        }
+        json_free(v);
+        lsp_server_free(s);
+        lsp_out_free(&out);
+    }
+}
+
 const ttest_case lsp_cases[] = {
+    {"lsp.target_from_initialize", target_from_initialize},
     {"lsp.reports_past_four_chained_illegal_characters",
      reports_past_four_chained_illegal_characters},
     {"lsp.initialize_says_what_the_server_can_do", initialize_says_what_the_server_can_do},

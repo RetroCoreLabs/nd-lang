@@ -532,7 +532,7 @@ static int base_word(emitter *em, const ir_var *var, int64_t off)
     }
     else
     {
-        check_fit(em, snprintf(w, sizeof w, "Lv%d%+ld", (int)(var - em->unit->vars), off / 2),
+        check_fit(em, snprintf(w, sizeof w, "Lv%d%+" PRId64, (int)(var - em->unit->vars), off / 2),
                   sizeof w);
     }
     return content_of(em, w, NULL);

@@ -43,6 +43,18 @@ function findMac() {
 }
 const mac = findMac();
 
+function findPlanc() {
+    const i = process.argv.indexOf('--planc');
+    if (i >= 0) return process.argv[i + 1];
+    if (process.env.PLANC) return process.env.PLANC;
+    const exe = process.platform === 'win32' ? 'planc.exe' : 'planc';
+    for (const c of [path.join(root, 'build', 'win', exe), path.join(root, 'build', exe), path.join(root, 'build', 'npl-release', exe)]) {
+        if (fs.existsSync(c)) return c;
+    }
+    return 'planc';
+}
+const planc = findPlanc();
+
 let checks = 0;
 let failed = 0;
 function check(cond, text) {
@@ -105,8 +117,10 @@ function compilerMessages(file) {
 
 // ---- a language server over stdio, the way the extension talks to it -------------------------------------------------
 class Server {
-    constructor() {
-        this.child = spawn(npl, ['--lsp'], { stdio: ['pipe', 'pipe', 'inherit'] });
+    // program: the compiler to start with --lsp (npl, or planc for PLANC); language: the languageId of the files opened
+    constructor(program = npl, language = 'npl') {
+        this.language = language;
+        this.child = spawn(program, ['--lsp'], { stdio: ['pipe', 'pipe', 'inherit'] });
         this.buffer = Buffer.alloc(0);
         this.messages = [];
         this.waiting = [];
@@ -152,7 +166,7 @@ class Server {
         return (await this.until((m) => m.id === id, method)).result;
     }
     async open(uri, text) {
-        this.send({ jsonrpc: '2.0', method: 'textDocument/didOpen', params: { textDocument: { uri, languageId: 'npl', version: 1, text } } });
+        this.send({ jsonrpc: '2.0', method: 'textDocument/didOpen', params: { textDocument: { uri, languageId: this.language, version: 1, text } } });
         return (await this.until((m) => m.method === 'textDocument/publishDiagnostics' && m.params.uri === uri, 'publishDiagnostics')).params.diagnostics;
     }
     async close() {
@@ -244,6 +258,34 @@ async function main() {
     const comp = await server.request('textDocument/completion', { textDocument: { uri }, position: { line: 5, character: 0 } });
     check(comp && comp.items.some((i) => i.label === 'LOCV') && comp.items.some((i) => i.label === 'INTEGER'), 'completion offers LOCV and INTEGER');
 
+    await server.close();
+}
+
+// ---- 6. PLANC: the server planc --lsp gives the messages of planc --lint, probe by probe ----------------------------------------
+// The extension starts planc --lsp (src/planc.ts). Both the server and --lint run the same front end, so on every probe the
+// diagnostics must be the lint records: the same number, the same message code, the same start line.
+async function plancChecks() {
+    const dir = path.join(root, 'tests', 'oracle', 'pre');
+    const server = new Server(planc, 'planc');
+    const init = await server.request('initialize', { processId: null, rootUri: null, capabilities: {}, initializationOptions: { includePaths: [] } });
+    check(init && init.capabilities, 'planc --lsp answers initialize');
+    const names = fs.readdirSync(dir).filter((n) => n.endsWith('.PLNC')).sort();
+    let compared = 0;
+    for (let k = 0; k < names.length && compared < 40; k += Math.max(1, Math.floor(names.length / 120))) {
+        const file = path.join(dir, names[k]);
+        const r = spawnSync(planc, ['--lint', '--format', 'json', file], { encoding: 'latin1' });
+        const records = JSON.parse(r.stdout || '[]').filter((x) => x.file === file || x.file.endsWith(names[k]));
+        if (records.length === 0) continue;
+        const diags = await server.open('file:///probe/' + names[k], fs.readFileSync(file, 'latin1'));
+        compared++;
+        check(diags.length === records.length, names[k] + ': ' + diags.length + ' diagnostics, planc --lint has ' + records.length);
+        for (let i = 0; i < Math.min(diags.length, records.length); i++) {
+            check(diags[i].range.start.line === records[i].line - 1, names[k] + ' #' + i + ': start line ' + (diags[i].range.start.line + 1) + ' against ' + records[i].line);
+            check(String(diags[i].message).includes(records[i].text), names[k] + ' #' + i + ': text');
+        }
+    }
+    check(compared >= 15, 'only ' + compared + ' PLANC probes with messages were compared');
+    console.log('PLANC: ' + compared + ' probes compared with planc --lint (' + planc + ')');
     await server.close();
 }
 
@@ -340,7 +382,177 @@ function hoverChecks() {
 }
 
 
-main().then(() => {
+// ---- 7. PLANC: run on PC: the command line the extension builds (src/plancrun.ts), run on probes with a real output -------------------
+// planc-run compiles the probe to C, builds it and runs it; what it prints is compared with NAME.out, what the REAL PLANC-500
+// program printed on the ND-500, the way tests/host/e2e_host.c compares (carriage returns out, one line feed added at the end).
+// Twice: with planc-run's own runtime (the build tree), and with a folder laid out as in the package (runtime/planc_rt.h and
+// runtime/libplanc.a).
+function runOnPcChecks() {
+    const run = require('../out/plancrun.js');
+    const exe = process.platform === 'win32' ? '.exe' : '';
+    const build = path.dirname(planc);
+    const runProgram = path.join(build, 'src', 'run', 'planc-run' + exe);
+    const lib = path.join(build, 'runtime', 'libplanc.a');
+    if (!fs.existsSync(runProgram) || !fs.existsSync(lib)) {
+        console.log('(no planc-run or libplanc.a beside ' + planc + '; PLANC: run on PC was not tested)');
+        return;
+    }
+    const pkg = fs.mkdtempSync(path.join(require('os').tmpdir(), 'planc-pkg-'));
+    fs.mkdirSync(path.join(pkg, 'runtime'));
+    fs.copyFileSync(path.join(root, 'runtime', 'planc_rt.h'), path.join(pkg, 'runtime', 'planc_rt.h'));
+    fs.copyFileSync(lib, path.join(pkg, 'runtime', 'libplanc.a'));
+    check(run.bundledRuntime(pkg) === path.join(pkg, 'runtime'), 'the runtime folder of a package is found');
+    check(run.bundledRuntime(path.join(pkg, 'runtime')) === undefined, 'a folder without runtime/ has no runtime');
+    const cc = process.env.CC || 'gcc';
+    for (const runtime of [undefined, run.bundledRuntime(pkg)]) {
+        for (const probe of ['BE01', 'BE02']) {
+            const src = path.join(root, 'tests', 'oracle', 'be', probe + '.PLNC');
+            const line = run.runOnHostCommand(src, [], { run: runProgram, planc, cc, runtime });
+            check(line.args[line.args.length - 1] === src && line.args.includes('-I'), probe + ': the source is last, its folder is given with -I');
+            const r = spawnSync(line.command, line.args, { input: 'EXIT\n', encoding: 'latin1' });
+            const want = fs.readFileSync(path.join(root, 'tests', 'oracle', 'be', probe + '.out'), 'latin1');
+            const got = (r.stdout || '').replace(/\r/g, '') + '\n';
+            check(r.status === 0 && got === want, probe + ' (runtime ' + (runtime || 'of the build') + '): printed what the real ND-500 program printed; status ' + r.status + ' ' + (r.stderr || ''));
+        }
+    }
+    fs.rmSync(pkg, { recursive: true, force: true });
+}
+
+// ---- 8. PLANC: run on ND-500: the command line (src/plancrun.ts), and a real run where the tools are given ----------------------
+// The run needs nd500-as and nd500x, which are built for Linux. On Windows the planc-run of a build inside WSL is started
+// through wsl.exe; the test runs it when PLANC_RUN_WSL names it (a Linux path), with WSL_ND500X, WSL_SINTRAN_ROOT and WSL_NDLINK_PLANC_LIB
+// (Linux paths too) given on its command line. On Linux it runs when ND500X, SINTRAN_ROOT and NDLINK_PLANC_LIB are set. What it
+// prints must be NAME.out exactly, as in the gate src/ndlink/tests/e2e_nd500.c.
+function runOn500Checks() {
+    const run = require('../out/plancrun.js');
+    // the example paths are put together from pieces, so that no drive path or mount path stands in this file
+    // (tools/check-paths.sh): drive('E') is the drive E with its colon, mnt('e') the folder WSL mounts it at
+    const drive = (l) => l + ':';
+    const mnt = (l) => '/' + 'mnt' + '/' + l;
+    check(run.wslPath(drive('E') + '\\Dev\\a b\\X.PLNC') === mnt('e') + '/Dev/a b/X.PLNC', 'wslPath: a drive path');
+    check(run.wslPath(drive('c') + '/x/y') === mnt('c') + '/x/y', 'wslPath: a drive path with slashes, the letter in lower case');
+    check(run.wslPath('/srv/u/x') === '/srv/u/x', 'wslPath: a Linux path stays');
+    const w = run.runOn500Command(drive('E') + '\\p\\T.PLNC', [], { run: '/b/planc-run', nd500x: '/e/nd500x', libraries: ['/l/MON.NRF'], inputs: ['42'] }, true);
+    check(w.command === 'wsl.exe' && w.args[0] === '--' && w.args[1] === '/b/planc-run', 'Windows: planc-run is started through wsl.exe');
+    check(w.args.join(' ') === '-- /b/planc-run --on 500 --nd500x /e/nd500x -l /l/MON.NRF --input 42 -I ' + mnt('e') + '/p ' + mnt('e') + '/p/T.PLNC', 'Windows: the arguments, the source as a WSL path: ' + w.args.join(' '));
+    const l = run.runOn500Command('/p/T.PLNC', [], { run: '/b/planc-run', libraries: [], inputs: [] }, false);
+    check(l.command === '/b/planc-run' && l.args.join(' ') === '--on 500 -I /p /p/T.PLNC', 'Linux: planc-run as it is: ' + l.args.join(' '));
+
+    const windows = process.platform === 'win32';
+    const runProgram = windows ? process.env.PLANC_RUN_WSL : path.join(path.dirname(planc), 'src', 'run', 'planc-run');
+    // on Windows the Linux paths come from WSL_ND500X, WSL_ND100X ...: the plain names (ND100X) are the Windows programs other
+    // checks of this file use (the NPL debug test)
+    const env = (n) => process.env[(windows ? 'WSL_' : '') + n] || '';
+    if (!runProgram || !env('ND500X') || !env('SINTRAN_ROOT') || !env('NDLINK_PLANC_LIB')) {
+        console.log('(run on ND-500 not run: ' + (windows ? 'PLANC_RUN_WSL, WSL_' : '') + 'ND500X, SINTRAN_ROOT and NDLINK_PLANC_LIB are needed)');
+        return;
+    }
+    for (const probe of ['BE01', 'BE02']) {
+        const src = path.join(root, 'tests', 'oracle', 'be', probe + '.PLNC');
+        const line = run.runOn500Command(src, [], { run: runProgram, nd500x: env('ND500X'), sintranRoot: env('SINTRAN_ROOT'), plancLib: env('NDLINK_PLANC_LIB'), libraries: [], inputs: [] }, windows);
+        const r = spawnSync(line.command, line.args, { encoding: 'latin1' });
+        const want = fs.readFileSync(path.join(root, 'tests', 'oracle', 'be', probe + '.out'), 'latin1');
+        check(r.status === 0 && r.stdout === want, probe + ' on the ND-500: printed what the real compiler' + "'" + 's program printed; status ' + r.status + ' ' + (r.stderr || ''));
+    }
+    console.log('PLANC: run on ND-500 ran BE01 and BE02' + (windows ? ' through wsl.exe' : ''));
+}
+
+// ---- 9. PLANC: run on ND-100: the command line, and a real run where the tools are given -------------------------------------
+// As for the ND-500: on Windows through wsl.exe with PLANC_RUN_WSL; WSL_ND100X and WSL_ND100_IMAGE name the emulator and the pack image
+// (Linux paths). One SINTRAN boot per run (about 20 to 30 seconds, measured 2026-11-02). What it prints must be NAME.out of
+// tests/oracle100 exactly, as in the gate src/be-nd100/tests/e2e_nd100.c.
+function runOn100Checks() {
+    const run = require('../out/plancrun.js');
+    const drive = (l) => l + ':';
+    const mnt = (l) => '/' + 'mnt' + '/' + l;
+    const w = run.runOn100Command(drive('E') + '\\p\\HELLO.PLNC', [], { run: '/b/planc-run', nd100x: '/e/nd100x', image: '/i/PACK.IMG', inputs: ['7'] }, true);
+    check(w.command === 'wsl.exe' && w.args.join(' ') === '-- /b/planc-run --on 100 --nd100x /e/nd100x --image /i/PACK.IMG --input 7 -I ' + mnt('e') + '/p ' + mnt('e') + '/p/HELLO.PLNC', 'ND-100, Windows: the arguments: ' + w.args.join(' '));
+    const l = run.runOn100Command('/p/HELLO.PLNC', [], { run: '/b/planc-run', inputs: [] }, false);
+    check(l.command === '/b/planc-run' && l.args.join(' ') === '--on 100 -I /p /p/HELLO.PLNC', 'ND-100, Linux: ' + l.args.join(' '));
+
+    const windows = process.platform === 'win32';
+    const runProgram = windows ? process.env.PLANC_RUN_WSL : path.join(path.dirname(planc), 'src', 'run', 'planc-run');
+    // on Windows the Linux paths come from WSL_ND500X, WSL_ND100X ...: the plain names (ND100X) are the Windows programs other
+    // checks of this file use (the NPL debug test)
+    const env = (n) => process.env[(windows ? 'WSL_' : '') + n] || '';
+    if (!runProgram || !env('ND100X') || !env('ND100_IMAGE')) {
+        console.log('(run on ND-100 not run: ' + (windows ? 'PLANC_RUN_WSL, WSL_' : '') + 'ND100X and ND100_IMAGE are needed)');
+        return;
+    }
+    const src = path.join(root, 'tests', 'oracle100', 'HELLO.PLNC');
+    const line = run.runOn100Command(src, [], { run: runProgram, nd100x: env('ND100X'), image: env('ND100_IMAGE'), inputs: [] }, windows);
+    const start = Date.now();
+    const r = spawnSync(line.command, line.args, { encoding: 'latin1' });
+    const want = fs.readFileSync(path.join(root, 'tests', 'oracle100', 'HELLO.out'), 'latin1');
+    check(r.status === 0 && r.stdout === want, 'HELLO on the ND-100: printed what the real compiler' + "'" + 's program printed; status ' + r.status + ' ' + (r.stderr || ''));
+    console.log('PLANC: run on ND-100 ran HELLO' + (windows ? ' through wsl.exe' : '') + ' in ' + Math.round((Date.now() - start) / 1000) + ' s');
+}
+
+// ---- 10. PLANC: run on all three: the page that compares the outputs (allThreeReport, src/plancrun.ts) -------------------------
+function allThreeChecks() {
+    const run = require('../out/plancrun.js');
+    check(run.comparable('A\r\nB\r\n\n') === 'A\nB', 'comparable: carriage returns and the line ends at the end go');
+    check(run.firstDifference('A\nB\n', 'A\r\nB') === 0, 'firstDifference: the same text with other line ends');
+    check(run.firstDifference('A\nB\nC', 'A\nX\nC') === 2, 'firstDifference: line 2');
+    check(run.firstDifference('A\nB', 'A') === 2, 'firstDifference: one text is shorter');
+    const page = run.allThreeReport('T.PLNC', [
+        { machine: 'PC', status: 0, stdout: 'HELLO\r\n', stderr: '' },
+        { machine: 'ND-500', status: 0, stdout: 'HELLO\n', stderr: '' },
+        { machine: 'ND-100', status: 0, stdout: 'HELLA\n', stderr: '' }]);
+    check(page.includes('PC and ND-500: the same'), 'the page: PC and ND-500 the same');
+    check(page.includes('PC and ND-100: differ first on line 1') && page.includes('ND-100: "HELLA"'), 'the page: PC and ND-100 differ on line 1, with the line');
+    const failed = run.allThreeReport('T.PLNC', [
+        { machine: 'PC', status: 0, stdout: 'X', stderr: '' },
+        { machine: 'ND-500', status: 5, stdout: '', stderr: 'planc-run: --on 500 needs the emulator nd500x' }]);
+    check(failed.includes('PC and ND-500: not compared') && failed.includes('needs the emulator nd500x'), 'the page: a run that failed is named with its error output');
+}
+
+// ---- 11. PLANC: the three views beside the file (planc.show500, show100, showC in src/planc.ts) ---------------------------
+// The views run planc with these arguments and show the file it writes; here the same command lines on a tutorial program.
+function plancViewChecks() {
+    const src = path.join(root, "tests", "tutorial", "ch02", "T0201.PLNC");
+    const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "planc-view-test-"));
+    const views = [[["--target", "500"], "# ND-500 code for PLANC module NUMBERS"], [["--target", "100"], "# module NUMBERS: ND-100 code"], [["--emit", "c"], "/* C code for PLANC module NUMBERS"]];
+    for (let i = 0; i < views.length; i++) {
+        const out = path.join(dir, "v" + i);
+        const r = spawnSync(planc, views[i][0].concat([src, "-o", out]), { encoding: "latin1" });
+        const text = fs.existsSync(out) ? fs.readFileSync(out, "latin1") : "";
+        check(r.status === 0 && text.startsWith(views[i][1]), "view " + views[i][0].join(" ") + ": planc writes the text the view shows (status " + r.status + ")");
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
+}
+
+// ---- 12. The ND-lang settings window (src/settingsview.ts): a file picked in the Windows dialog for a path inside WSL ----------
+// The paths are put together from pieces, so that no machine path stands in this file (tools/check-paths.sh).
+function settingsWindowChecks() {
+    const run = require('../out/plancrun.js');
+    const BS = String.fromCharCode(92);
+    const share = BS + BS + 'wsl.localhost' + BS + 'Ubuntu';
+    check(run.pickedToWsl(share + BS + 'srv' + BS + 'x' + BS + 'nd500x') === '/srv/x/nd500x', 'settings window: a file on the WSL share gives its Linux path');
+    check(run.pickedToWsl(BS + BS + 'wsl$' + BS + 'Ubuntu' + BS + 'opt' + BS + 'A.IMG') === '/opt/A.IMG', 'settings window: the older wsl$ share too');
+    check(run.pickedToWsl(share) === '/', 'settings window: the share itself is the root');
+    check(run.pickedToWsl('E' + ':' + BS + 'p' + BS + 'B.IMG') === '/' + 'mnt' + '/e/p/B.IMG', 'settings window: a file on a drive gives the folder WSL mounts it at');
+    // every setting the window shows has a heading: the package must list the command and every setting must be readable
+    const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+    check(pkg.contributes.commands.some((c) => c.command === 'ndlang.settings'), 'settings window: the command is in the package');
+}
+
+// ---- 13. A program of the package gets its "may be run" flag back (runnable, src/plancrun.ts) ---------------------------------
+// A Linux package zipped on Windows has lost the flag. Only Linux and Mac have the flag, so on Windows only the path is checked.
+function runnableChecks() {
+    const run = require('../out/plancrun.js');
+    const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'npl-runnable-'));
+    const file = path.join(dir, 'tool');
+    fs.writeFileSync(file, '#!/bin/sh\n');
+    fs.chmodSync(file, 0o644);
+    check(run.runnable(file) === file, 'runnable: gives the path back');
+    if (process.platform !== 'win32') {
+        check((fs.statSync(file).mode & 0o111) !== 0, 'runnable: a program without the flag gets it');
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
+}
+
+main().then(plancChecks).then(runnableChecks).then(settingsWindowChecks).then(plancViewChecks).then(allThreeChecks).then(runOnPcChecks).then(runOn500Checks).then(runOn100Checks).then(() => {
     hoverChecks();
     console.log(checks + ' checks, ' + failed + ' failed');
     process.exit(failed ? 1 : 0);

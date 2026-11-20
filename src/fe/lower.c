@@ -8207,7 +8207,7 @@ typedef struct case_ctx
 /* MOD, AND and OR are standard routines written between their two operands (N_CALL). */
 static int case_int_infix(const fe_node *s)
 {
-    return s->kind == N_CALL && s->sym && s->sym->std && s->nkids == 2 && s->sym->key &&
+    return s->kind == N_CALL && s->sym && s->sym->std && s->nkids == 2 &&
            (strcmp(s->sym->key, "MOD") == 0 || strcmp(s->sym->key, "AND") == 0 ||
             strcmp(s->sym->key, "OR") == 0);
 }

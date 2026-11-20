@@ -1,8 +1,8 @@
 {
   "name": "nd-lang",
   "displayName": "ND Languages",
-  "description": "ND languages (NPL, MAC, PLANC): NPL (NORD PL) language support with errors in the Problems panel, outline, go to definition, hover and completion from the npl compiler (npl --lsp); live MAC text and address listing beside your code; hover help written from the manuals; debugging in nd100x.",
-  "version": "0.4.3",
+  "description": "ND languages (NPL, MAC, PLANC): NPL (NORD PL) language support with errors in the Problems panel, outline, go to definition, hover and completion from the npl compiler (npl --lsp); live MAC text and address listing beside your code; hover help written from the manuals; PLANC errors in the Problems panel from the planc compiler (planc --lsp); debugging in nd100x.",
+  "version": "0.5.0",
   "publisher": "retrocorelabs",
   "repository": {
     "type": "git",
@@ -15,7 +15,9 @@
     "Programming Languages"
   ],
   "main": "./out/extension.js",
-  "activationEvents": [],
+  "activationEvents": [
+    "onCommand:ndlang.settings"
+  ],
   "contributes": {
     "languages": [
       {
@@ -96,6 +98,106 @@
           "default": "",
           "description": "The npl program (started with --lsp). Empty: the program that came inside the package, and when the package has none the name npl on the PATH. A bare name is looked for on the PATH."
         },
+        "planc.serverPath": {
+          "type": "string",
+          "default": "",
+          "description": "The planc program (started with --lsp). Empty: the program that came inside the package, and when the package has none the name planc on the PATH. A bare name is looked for on the PATH."
+        },
+        "planc.target": {
+          "type": "string",
+          "enum": [
+            "500",
+            "100"
+          ],
+          "enumDescriptions": [
+            "ND-500: the messages of PLANC-500, and $TARGET-MACHINE gives 500",
+            "ND-100: $TARGET-MACHINE gives 100, so the parts of the source for the ND-100 are checked"
+          ],
+          "default": "500",
+          "description": "The machine the PLANC source is checked for in the editor."
+        },
+        "planc.tools.run": {
+          "type": "string",
+          "default": "",
+          "description": "The planc-run program (PLANC: run on PC). Empty: the one that came inside the package, and when the package has none the name planc-run on the PATH."
+        },
+        "planc.tools.cc": {
+          "type": "string",
+          "default": "gcc",
+          "description": "The C compiler PLANC: run on PC builds the program with. It must be the kind the runtime library was built with: MinGW gcc (w64devkit) for the Windows package, gcc for Linux."
+        },
+        "planc.wsl.runProgram": {
+          "type": "string",
+          "default": "",
+          "description": "Windows only: the planc-run program INSIDE WSL (a Linux path, for example the one a build in WSL made). PLANC: run on ND-500 and run on ND-100 start it through wsl.exe, because the assemblers and the emulators are built for Linux."
+        },
+        "planc.nd500.nd500x": {
+          "type": "string",
+          "default": "",
+          "description": "The ND-500 emulator nd500x (on Windows: its path inside WSL). Empty: planc-run reads ND500X."
+        },
+        "planc.nd500.sintranRoot": {
+          "type": "string",
+          "default": "",
+          "description": "The SINTRAN root folder nd500x runs in (on Windows: inside WSL). Its SYSTEM folder is used; the program runs in a new, empty user folder. Empty: SINTRAN_ROOT."
+        },
+        "planc.nd500.plancLib": {
+          "type": "string",
+          "default": "",
+          "description": "The real PLANC-LIB.NRF the program is linked with (on Windows: inside WSL). Empty: NDLINK_PLANC_LIB."
+        },
+        "planc.nd500.assembler": {
+          "type": "string",
+          "default": "",
+          "description": "The assembler nd500-as (on Windows: inside WSL). Empty: ND500_AS, then nd500-as on the PATH."
+        },
+        "planc.nd500.libraries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "More libraries, linked before PLANC-LIB (for example MON-CALL-LIB-A00.NRF for a program with MONITOR_CALL). On Windows: paths inside WSL."
+        },
+        "planc.nd500.input": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "The lines the program reads when it runs on the ND-500, one per entry; after them it reads EXIT. The program does not read from the terminal there."
+        },
+        "planc.nd100.nd100x": {
+          "type": "string",
+          "default": "",
+          "description": "The ND-100 emulator nd100x (on Windows: its path inside WSL). Empty: planc-run reads ND100X."
+        },
+        "planc.nd100.image": {
+          "type": "string",
+          "default": "",
+          "description": "The pack image with SINTRAN III, BRF-LINKER and PLANC-1BANK (on Windows: inside WSL). It is only read: every run works on a copy. Empty: ND100_IMAGE."
+        },
+        "planc.nd100.assembler": {
+          "type": "string",
+          "default": "",
+          "description": "The assembler nd100-as (on Windows: inside WSL). Empty: ND100_AS, then nd100-as on the PATH."
+        },
+        "planc.nd100.input": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "The lines typed at the program after it starts on the ND-100, one per entry. The program does not read from the terminal there."
+        },
+        "planc.includePaths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Directories to look for $INCLUDE files in, after the directory of the file itself. A path that is not absolute is taken from the first workspace folder."
+        },
         "npl.entry": {
           "type": "string",
           "default": "",
@@ -160,6 +262,26 @@
     "menus": {
       "editor/title": [
         {
+          "command": "planc.runOnHost",
+          "when": "resourceLangId == planc",
+          "group": "navigation"
+        },
+        {
+          "command": "planc.runOn500",
+          "when": "resourceLangId == planc",
+          "group": "navigation"
+        },
+        {
+          "command": "planc.runOn100",
+          "when": "resourceLangId == planc",
+          "group": "navigation"
+        },
+        {
+          "command": "planc.runOnAll",
+          "when": "resourceLangId == planc",
+          "group": "navigation"
+        },
+        {
           "command": "npl.showMac",
           "when": "resourceLangId == npl",
           "group": "navigation"
@@ -168,10 +290,50 @@
           "command": "npl.showListing",
           "when": "resourceLangId == npl",
           "group": "navigation"
+        },
+        {
+          "command": "planc.show500",
+          "when": "resourceLangId == planc",
+          "group": "navigation"
+        },
+        {
+          "command": "planc.show100",
+          "when": "resourceLangId == planc",
+          "group": "navigation"
+        },
+        {
+          "command": "planc.showC",
+          "when": "resourceLangId == planc",
+          "group": "navigation"
+        },
+        {
+          "command": "ndlang.settings",
+          "when": "resourceLangId == planc || resourceLangId == npl || resourceLangId == mac",
+          "group": "navigation@99"
         }
       ]
     },
     "commands": [
+      {
+        "command": "planc.runOnHost",
+        "title": "PLANC: run on PC",
+        "icon": "$(play)"
+      },
+      {
+        "command": "planc.runOn500",
+        "title": "PLANC: run on ND-500",
+        "icon": "$(server-process)"
+      },
+      {
+        "command": "planc.runOn100",
+        "title": "PLANC: run on ND-100",
+        "icon": "$(server-environment)"
+      },
+      {
+        "command": "planc.runOnAll",
+        "title": "PLANC: run on all three (PC, ND-500, ND-100) and compare",
+        "icon": "$(run-all)"
+      },
       {
         "command": "npl.showMac",
         "title": "NPL: show MAC text beside",
@@ -193,6 +355,26 @@
       {
         "command": "npl.run",
         "title": "NPL: run in nd100x (compile and assemble first)"
+      },
+      {
+        "command": "planc.show500",
+        "title": "PLANC: show ND-500 assembly beside",
+        "icon": "$(file-code)"
+      },
+      {
+        "command": "planc.show100",
+        "title": "PLANC: show ND-100 assembly beside",
+        "icon": "$(file-binary)"
+      },
+      {
+        "command": "planc.showC",
+        "title": "PLANC: show C code for the PC beside",
+        "icon": "$(code)"
+      },
+      {
+        "command": "ndlang.settings",
+        "title": "ND-lang: settings (all NPL, MAC and PLANC settings in one window)",
+        "icon": "$(gear)"
       }
     ],
     "taskDefinitions": [
@@ -215,6 +397,28 @@
           "file": {
             "type": "string",
             "description": "The NPL (.npl) or MAC (.mac) source. The files it makes stand next to it."
+          }
+        }
+      },
+      {
+        "type": "planc",
+        "required": [
+          "command",
+          "file"
+        ],
+        "properties": {
+          "command": {
+            "type": "string",
+            "enum": [
+              "runOnHost",
+              "runOn500",
+              "runOn100"
+            ],
+            "description": "runOnHost: planc-run --on host (compile to C, build with the C compiler, run on this machine); runOn500: planc-run --on 500 (planc, nd500-as, ndlink, nd500x); runOn100: planc-run --on 100 (planc, nd100-as, aout2brf, the real BRF-LINKER under SINTRAN on nd100x)"
+          },
+          "file": {
+            "type": "string",
+            "description": "The PLANC (.PLNC) source."
           }
         }
       }

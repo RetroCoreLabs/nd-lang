@@ -1,6 +1,6 @@
 # nd-lang - plan
 
-**Next:** phase K. K3 and K4 are closed except LEX77 (needs the macro port, BUGS.md K2-1), T1212 (the real compiler traps). K5: the PLANC-100 F groups that are not built (`docs/measurements/planc100-f-vs-g-2026-10-18.md`). The C16 message table is done. Round two of the C standard cleanup (one declaration per line, fixed-width types, no system()) is with four agents. Phase C's other message work waits for K (owner 2026-10-15). B5 (DCL06) waits on a run of the real compiler on a CPU that is not nd500x's. B3 (REAL): literals, start values, REAL8, REAL PRECISION, the directive, mixes, the fold, components, STANDARD routines and pointers are built (fifth slice); what is left is in the B3 row.
+**Next:** the order is now in `docs/TODO.md` (owner 2026-11-02: editor and running programs first). H1 (PLANC errors in VS Code) and H9 (run one program on the PC, the ND-500 and the ND-100 from the editor) are built (2026-11-02, extension 0.5.0); what is left of them is items 1.x and 2.x there. The front-end fidelity work (phase K, phase C) comes after the back-end gaps that real programs meet.
 
 This file holds outstanding work only. A finished todo is deleted, never ticked; its facts go into `docs/`. Defects are
 in `BUGS.md` by number. Older plans are in `docs/plan-archive-2026-10-13.md`.
@@ -151,6 +151,7 @@ Exit gate: `ndlink_oracle`, `ndlink_chat`, `domains_nd500` green; every N entry 
 | H6 | User documentation in `docs/plugin/` | written |
 | H7 | Host debugging with `#line` and gdb | a test stops on a PLANC line |
 | H8 | ND-500 / ND-100 debugging - **blocked on Q18** | - |
+| H9 | Run one program from the command line and from the editor: `planc-run --on host` (or `500`, `100`) `FILE.PLNC` (on the code of `e2e_host`, `e2e_nd500`, `e2e_nd100`), and the editor commands run on PC, run on ND-500, run on ND-100, run on all three with the outputs side by side (`docs/TODO.md` phase 2) | a tutorial program prints the same text on the three machines from the editor |
 
 ### Phase I - Chat on three machines (on hold: XMSG)
 

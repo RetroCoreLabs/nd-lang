@@ -21,6 +21,9 @@ import * as childProcess from 'child_process';
 import { Kind, buildCommand, debugCommand, previewCommand, previewText, steps } from './tasks';
 import { Hit, hoverFor, hoverNpl, hoverPlanc, loadHelp } from './hover';
 import { fixFor } from './fixes';
+import { activatePlanc, deactivatePlanc } from './planc';
+import { runnable } from './plancrun';
+import { registerSettingsWindow } from './settingsview';
 
 let client: LanguageClient | undefined;
 let extensionPath = '';
@@ -30,7 +33,7 @@ let extensionPath = '';
 function bundledTool(name: string): string | undefined {
     const exe = process.platform === 'win32' ? name + '.exe' : name;
     const candidate = path.join(extensionPath, 'bin', `${process.platform}-${process.arch}`, exe);
-    return fs.existsSync(candidate) ? candidate : undefined;
+    return fs.existsSync(candidate) ? runnable(candidate) : undefined;
 }
 
 // The setting wins when it is set; empty means the program inside the package, and when the package has none the bare name (the PATH).
@@ -446,8 +449,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
             }
         }));
     await startServer();
+    registerSettingsWindow(context);
+    await activatePlanc(context);
 }
 
 export async function deactivate(): Promise<void> {
     await stopServer();
+    await deactivatePlanc();
 }

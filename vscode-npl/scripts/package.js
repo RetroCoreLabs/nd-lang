@@ -1,6 +1,6 @@
 // package.js - builds the npl program, puts it inside the extension and makes the .vsix for one platform.
 //
-//   node scripts/package.js [--target win32-x64|linux-x64|darwin-arm64|...] [--npl PATH] [--mac PATH] [--generator NAME]
+//   node scripts/package.js [--target win32-x64|linux-x64|darwin-arm64|...] [--npl PATH] [--mac PATH] [--planc PATH] [--planc-run PATH] [--runtime-lib FILE] [--generator NAME]
 //
 // --target     the VS Code platform of the package (default: this machine, <process.platform>-<process.arch>). The program for
 //              another platform cannot be built here: give it with --npl, built on that platform.
@@ -8,6 +8,10 @@
 //              CMake in Release mode (build/npl-release), with --generator if the default generator is not the one to use
 //              (for example "MinGW Makefiles" or "Ninja").
 // --mac        the mac assembler that is already built (the commands of the extension use it); built with npl when not given.
+// --planc      the planc compiler that is already built (the PLANC language server, planc --lsp); built with npl when not given.
+// --planc-run  planc-run (PLANC: run on PC), already built; built with npl when not given.
+// --runtime-lib  libplanc.a, the runtime library planc-run links the program with, already built; built with npl when not given.
+//              It goes to runtime/ in the package with runtime/planc_rt.h, the one header the C text of planc includes.
 //
 // The programs go to bin/<target>/npl and bin/<target>/mac (.exe on Windows); the extension starts npl when npl.serverPath is
 // empty and mac when npl.tools.mac is empty. The
@@ -39,6 +43,11 @@ const exe = target.startsWith('win32') ? 'npl.exe' : 'npl';
 
 let program = option('--npl');
 let macProgram = option('--mac');
+let plancProgram = option('--planc');
+const plancExe = target.startsWith('win32') ? 'planc.exe' : 'planc';
+let runProgram = option('--planc-run');
+const runExe = target.startsWith('win32') ? 'planc-run.exe' : 'planc-run';
+let runtimeLib = option('--runtime-lib');
 const macExe = target.startsWith('win32') ? 'mac.exe' : 'mac';
 if (program === undefined) {
     if (target !== process.platform + '-' + process.arch) {
@@ -48,13 +57,28 @@ if (program === undefined) {
     const build = path.join(root, 'build', 'npl-release');
     const generator = option('--generator');
     run('cmake', ['-S', root, '-B', build, '-DCMAKE_BUILD_TYPE=Release'].concat(generator ? ['-G', generator] : []), root);
-    run('cmake', ['--build', build, '--config', 'Release', '--target', 'npl', 'mac'], root);
+    run('cmake', ['--build', build, '--config', 'Release', '--target', 'npl', 'mac', 'planc_driver', 'planc_run', 'planc'], root);
     for (const c of [path.join(build, exe), path.join(build, 'Release', exe)]) {
         if (fs.existsSync(c)) program = c;
     }
     if (program === undefined) {
         console.error('package.js: the build left no ' + exe + ' in ' + build);
         process.exit(1);
+    }
+    if (runProgram === undefined) {
+        for (const c of [path.join(build, 'src', 'run', runExe), path.join(build, 'src', 'run', 'Release', runExe)]) {
+            if (fs.existsSync(c)) runProgram = c;
+        }
+    }
+    if (runtimeLib === undefined) {
+        for (const c of [path.join(build, 'runtime', 'libplanc.a'), path.join(build, 'runtime', 'Release', 'libplanc.a')]) {
+            if (fs.existsSync(c)) runtimeLib = c;
+        }
+    }
+    if (plancProgram === undefined) {
+        for (const c of [path.join(build, plancExe), path.join(build, 'Release', plancExe)]) {
+            if (fs.existsSync(c)) plancProgram = c;
+        }
     }
     if (macProgram === undefined) {
         for (const c of [path.join(build, 'src', 'mac', macExe), path.join(build, 'src', 'mac', 'Release', macExe)]) {
@@ -87,6 +111,31 @@ if (macProgram !== undefined && fs.existsSync(macProgram)) {
     if (!target.startsWith('win32')) fs.chmodSync(path.join(bin, target, macExe), 0o755);
 } else {
     console.log('package.js: no mac program given or built: NPL: assemble needs mac on the PATH or npl.tools.mac');
+}
+if (plancProgram !== undefined && fs.existsSync(plancProgram)) {
+    if (target === process.platform + '-' + process.arch) {
+        const p = spawnSync(plancProgram, ['--grammar'], { encoding: 'utf8' });
+        if (p.status !== 0 || !p.stdout.includes('"language": "planc"')) {
+            console.error('package.js: ' + plancProgram + ' does not answer planc --grammar');
+            process.exit(1);
+        }
+    }
+    fs.copyFileSync(plancProgram, path.join(bin, target, plancExe));
+    if (!target.startsWith('win32')) fs.chmodSync(path.join(bin, target, plancExe), 0o755);
+} else {
+    console.log('package.js: no planc program given or built: PLANC errors need planc on the PATH or planc.serverPath');
+}
+// PLANC: run on PC: planc-run beside planc, and the runtime (header and library) in runtime/.
+const runtimeDir = path.join(extension, 'runtime');
+fs.rmSync(runtimeDir, { recursive: true, force: true });
+if (runProgram !== undefined && fs.existsSync(runProgram) && runtimeLib !== undefined && fs.existsSync(runtimeLib)) {
+    fs.copyFileSync(runProgram, path.join(bin, target, runExe));
+    if (!target.startsWith('win32')) fs.chmodSync(path.join(bin, target, runExe), 0o755);
+    fs.mkdirSync(runtimeDir, { recursive: true });
+    fs.copyFileSync(path.join(root, 'runtime', 'planc_rt.h'), path.join(runtimeDir, 'planc_rt.h'));
+    fs.copyFileSync(runtimeLib, path.join(runtimeDir, 'libplanc.a'));
+} else {
+    console.log('package.js: no planc-run or no libplanc.a given or built: PLANC: run on PC needs planc.tools.run');
 }
 
 // The names of the files in a zip (.vsix): the central directory at the end of the file.

@@ -521,12 +521,49 @@ static void test_features(void)
     npl_lsp_free(s);
 }
 
+/* Every outline entry has a name. A SUBR with no name the compiler takes ("SUBR" alone, the moment it is typed; a register, a word
+ * of the language, a number or a string after it) gave an entry with an empty name, and VS Code refused the whole outline with
+ * "name must not be falsy" (2026-11-02). The texts are the shapes measured with the server that day. */
+static void test_outline_names_never_empty(void)
+{
+    static const char *texts[] = {"SUBR\nRBUS\n",   "SUBR \n",      "SUBR A\nRBUS\n", "SUBR IF\nRBUS\n",
+                                  "SUBR 5\nRBUS\n", "SUBR \"SQ\"\nRBUS\n"};
+    for (size_t t = 0; t < sizeof texts / sizeof texts[0]; t++)
+    {
+        npl_lsp *s = npl_lsp_new();
+        npl_lsp_out o;
+        json_value *a;
+        char *msg;
+        char uri[32];
+        snprintf(uri, sizeof uri, "file:///t/n%u.npl", (unsigned)t);
+        initialize(s); /* the server answers nothing before initialize */
+        msg = open_message(uri, texts[t], 1, "textDocument/didOpen");
+        send(s, msg, &o);
+        free(msg);
+        npl_lsp_out_free(&o);
+        position_request(s, "textDocument/documentSymbol", uri, 0, 0, &o);
+        a = answer(&o, 0);
+        {
+            const json_value *list = json_get(a, "result");
+            const json_value *first = list && list->type == JSON_ARRAY && list->count > 0 ? list->items[0] : NULL;
+            const json_value *name = json_get(first, "name");
+            CHECK(first != NULL, "text %u: the outline holds the SUBR", (unsigned)t);
+            CHECK(name != NULL && name->type == JSON_STRING && strcmp(name->string, "SUBR (no name), line 1") == 0,
+                  "text %u: the SUBR with no name is named \"SUBR (no name), line 1\"", (unsigned)t);
+        }
+        json_free(a);
+        npl_lsp_out_free(&o);
+        npl_lsp_free(s);
+    }
+}
+
 int main(void)
 {
     test_handshake();
     test_diagnostics();
     test_range_to_end_of_line();
     test_features();
+    test_outline_names_never_empty();
     printf("%d checks, %d failed\n", g_checks, g_fail);
     return g_fail ? 1 : 0;
 }

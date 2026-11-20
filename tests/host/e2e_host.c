@@ -708,7 +708,10 @@ static char *run_step(const program *prog, const host_paths *hp, size_t *got_len
     char log[1100];
     char printed[1100];
     char stdin_path[1100];
-    char run_root[1200];
+#ifndef _WIN32
+    char run_root[1200]; /* only the Linux branch has a run root of its own (BUGS.md H22); declared there so the Windows build,
+                          * where it was unused, compiles under -Werror */
+#endif
     const char *run_argv[8];
     runcmd_io io;
     int na;

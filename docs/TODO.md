@@ -1,92 +1,201 @@
-# TODO - the order to get NPL, MAC and PLANC done
+# TODO - the order of the work, quickest value first
 
-The detail of every todo is in `docs/PLAN.md` (PLANC, ids A to K) and `docs/plan-npl-mac-editor.md` (NPL, MAC, the editor,
-phases 1 to 11). This page only fixes the order. What the files fix: phase K is next for PLANC (`docs/PLAN.md`, "Next"),
-and nd-lang goes public only when PLANC, NPL and MAC are done, the TSS switch after that (`docs/plan-npl-mac-editor.md`
-phases 6 and 8). The order between those is the owner's to change. A finished step is deleted here; its facts go to the files above.
+The owner's goal (2026-11-02): write PLANC in VS Code and see what the program prints on the ND-100, the ND-500 and the PC
+(x86, through the host back end). So the editor and "run it" come first; the compiler's remaining gaps follow in the order a
+real program meets them; matching the real compiler's message texts to the last word comes after that.
 
-## State (2026-10-31)
+The detail of every id (A14, E7, K5 ...) is in `docs/PLAN.md` (PLANC) and `docs/plan-npl-mac-editor.md` (NPL, MAC, the
+editor, phases 1 to 11). This page fixes the order. A finished item is deleted here; its facts go to the files above.
+
+## State (2026-11-02)
 
 | Gate | Result | Measured |
 |---|---|---|
+| PLANC gates (`tools/run-gates.sh --nd100`) | 28 of 28 | 2026-11-02 |
+| PLANC gates without the ND-100 part (`tools/run-gates.sh`) | 30 of 30, with `planc_run`, `planc_run_500`, `planc_run_100` | 2026-11-02 |
+| `npm test` in `vscode-npl` | 385 checks, 1 red (BUGS.md P1, NPL, not PLANC) | 2026-11-02 |
+| `planc_unit_tests` | 216 of 216; message texts 1683 match, 1 open (LEX77) | 2026-11-02 |
+| PLANC-100 F probes FS[WXYZ] | 36 of 36 equal (K5-1 built) | 2026-11-02 |
 | NPL probes | 1475 equal, `OPEN` empty | 2026-10-31 |
-| NPL SINTRAN units | 45 of 45; version J 23 of 23 with a real text | 2026-10-31 |
 | MAC | `mac_unit` 770, `mac_brf` 622 of 622 | 2026-10-31 |
-| PLANC | 28 of 28 gates, with `e2e_nd100` | 2026-10-31 |
 
-## Step 1 - Close NPL and MAC
+What exists today for the editor and for running a program (read 2026-11-02 from the tree):
 
-- [x] Commit the NPL work (d03dd0a7, 2026-10-31).
-- [x] The MAC and NPL lines in the gate table of `docs/PLAN.md` (eee316f7).
-- [x] The grammar table for NPL (phase 7c): moved to the end, step 9 (owner, 2026-10-31).
+- `vscode-npl` (0.4.3, "ND Languages"): NPL has the language server, tasks, run and debug; PLANC has only colouring and
+  hover help for keywords. `bin/win32-x64` carries `npl.exe` and `mac.exe`, no `planc`.
+- `vscode/` (PLANC 0.1.0): an older, separate extension that starts `planc --lsp` for the Problems panel. Not merged.
+- `planc` options: `--target 100|500`, `--emit c`, `-g`, `--lsp`, `--lint`, `--grammar`.
+- Running a program is done today only inside the test programs: `e2e_nd500` (planc, ndlink, nd500x with a SINTRAN root),
+  `e2e_host` (planc `--emit c`, the C compiler, `runtime/` libplanc), `e2e_nd100` (planc, aout2brf, the real BRF-LINKER
+  under SINTRAN on nd100x). For the PC, `planc-run` does it now (phase 2).
+- The emulators and the SINTRAN root are in the WSL here (`tools/run-gates.sh` names them); nd100x has no debugger on
+  Windows (`docs/plan-npl-mac-editor.md` phase 4c).
+- `planc`, the host runtime, `ndlink` and `planc-run` build on Windows (w64devkit, 2026-11-02); `planc_unit_tests` and the
+  `planc-run` test pass there. `ndlink_unit` was not run on Windows (F5).
 
-## Step 2 - PLANC front end on the real mechanism (`docs/PLAN.md` phase K)
+## Phase 1 - PLANC in the editor: errors as you type (small; value at once)
 
-- [x] Run the PLANC gates once (`tools/run-gates.sh --nd100`): 28 of 28 passed, 2026-10-31.
-- [ ] K2 the scanner leftovers.
-- [ ] K3 the statement level.
-- [ ] K4 declarations and expressions.
-- [ ] K5 where PLANC-100 F differs from G.
-- Done when: every part of `src/fe` stands for a routine of the real compiler read at its address; the 681 message probes and
-  the byte tests still pass.
+Built 2026-11-02 (`vscode-npl` 0.5.0, `src/planc.ts`): the `planc --lsp` client is in the one extension, `planc.exe` comes
+inside the Windows package (`scripts/package.js --planc`), and `npm test` compares the server with `planc --lint` on 40 probes
+(370 checks with phase 2.1). The setting `planc.target` (100 or 500) reaches the server as `initializationOptions.target`
+and sets what `$TARGET-MACHINE` gives, as `planc --lint --target` does (test `lsp.target_from_initialize`). `planc` builds on Windows (w64devkit, `build.bat`) after four faults the Windows compiler found were
+fixed; `planc_unit_tests` 216 of 216 there.
 
-## Step 3 - PLANC messages (`docs/PLAN.md` phase C)
+- [ ] 1.1 The owner opens a `.PLNC` file with an error in VS Code. (0.5.0 was installed in his VS Code on 2026-11-02, replacing 0.4.3,
+      and the `planc.wsl.*`, `planc.nd500.*` and `planc.nd100.*` user settings were set to the WSL tool paths.)
+- [ ] 1.2 `npm test` has one red check since `npl.exe` was rebuilt: the NPL token fault BUGS.md P1 (not PLANC).
+- [ ] 1.3 Remove `vscode/` once 1.1 is seen to work (its `.vsix` and `node_modules` with it).
+- Done when: a `.PLNC` file opened in VS Code shows the compiler's messages in the Problems panel, as NPL does now (the owner
+  looks; nothing drives his editor).
 
-- [ ] C16 one message table, C17 the real lexers.
-- [ ] C2, C7, C9 the probe groups.
-- [ ] C6 the 13 tutorial messages.
-- [ ] C10, C12, C13 the special cases and the doubtful rows.
-- Done when: `tests/oracle/TEXT-OPEN` and `tests/tutorial/TEXT-OPEN` are empty, or each line is a `BUGS.md` entry.
+## Phase 2 - "Run" for one program, on all three machines (the main value)
 
-## Step 4 - PLANC back ends and linker (`docs/PLAN.md` phases D, E, F)
+Each step is first a mode of `planc-run` (`src/run/planc_run.c`) with a test, then an editor command that calls it. The
+program runs in a VS Code terminal: what it prints shows there, what it reads is typed there.
 
-- [ ] D5, D4, D8 (ND-500).
-- [ ] E2b, E7, E10, E15 (ND-100).
-- [ ] F5 ndlink on Windows.
-- Done when: `e2e_nd100` green with every measured form built; nothing a real program reaches is refused on the ND-500; the
-  ndlink gates green.
+Built 2026-11-02: `planc-run --on host FILE.PLNC` (planc `--emit c`, the C compiler with libplanc, run; test `planc_run`:
+BE01 to BE03 print what the real ND-500 program printed, on Linux and on Windows) and the editor command "PLANC: run on PC"
+(the play button; `vscode-npl/src/plancrun.ts`, `npm test` runs its command line on BE01 and BE02). `planc-run` and the
+runtime (`planc_rt.h`, `libplanc.a`) come inside the package; the C compiler is the user's (`planc.tools.cc`).
 
-## Step 5 - PLANC on the host and REAL (`docs/PLAN.md` phases A, B)
+Built 2026-11-02 too: `planc-run --on 500` (planc, nd500-as, ndlink with the real PLANC-LIB, nd500x in a SINTRAN root of its
+own; the output cut out of the log by `tests/common/nd500log.h`, the same code as the gate `e2e_nd500`; test `planc_run_500`:
+BE01 and BE02 print exactly the real output) and the editor command "PLANC: run on ND-500" (settings `planc.nd500.*`). On
+Windows it runs the `planc-run` of the WSL build through `wsl.exe` with the paths written as WSL paths; `npm test` ran BE01 and
+BE02 that way. LIMIT: on the ND-500 the program reads the lines of `planc.nd500.input`, then EXIT - not the terminal.
 
-- [ ] A14, A15, A17 the monitor calls and handlers; A18 inline assembly on the host; A22 T1406.
-- [ ] B2a EOF01 into the gates; B5 the DCL06 trap.
-- [ ] B3, B4, B6 REAL on the ND-500, the host and the ND-100.
-- Done when: `tutorial_host` green; T1601 passes on the ND-500 and the host.
+Built 2026-11-02 too: `planc-run --on 100` (planc `--target 100`, nd100-as, aout2brf, then `tools/oracle/planc100-oracle.sh`:
+SINTRAN III boots on nd100x from a copy of the pack image, the real BRF-LINKER loads the object with PLANC-1BANK and the
+program runs; test `planc_run_100`: HELLO and N100A print exactly the real output). ONE RUN TAKES 18 TO 31 SECONDS, the boot
+included (measured 2026-11-02 in WSL: HELLO 31 s, N100A 18 s, T0201 18 s). The editor commands "PLANC: run on ND-100"
+(settings `planc.nd100.*`) and "PLANC: run on all three", which runs the three and opens one page with the three outputs
+and, for each pair of machines, whether they printed the same or the first line that differs (`allThreeReport` in
+`vscode-npl/src/plancrun.ts`, tested in `npm test`). On Windows both emulator commands run the `planc-run` of the WSL build
+(`planc.wsl.runProgram`) through `wsl.exe`; `npm test` ran HELLO on the ND-100 that way in 20 s.
 
-## Step 6 - Release
+Measured from the command line in WSL, 2026-11-02, with the command lines the editor builds: tutorial `ch02/T0201` prints
+"apples 12 / pears 30 / both 42" on the PC, the ND-500 and the ND-100, the same text on all three (the PC has one line end
+less at the end: the emulator shell prints that one, see `tests/host/e2e_host.c`); the ND-500 output is `T0201.out` byte
+for byte.
 
-- [ ] nd-lang public; the rename of the repository and of `vscode-npl` (`docs/plan-npl-mac-editor.md` phases 8, 9).
-- [ ] TSS takes nd-lang as a submodule (phase 6, five steps).
-- [ ] The `.vsix` files on the release (phase 4).
-- Done when: a fresh `--recurse-submodules` clone of TSS passes `make golden`.
+- [ ] 2.1 The owner runs "PLANC: run on all three" on `tests/tutorial/ch02/T0201.PLNC` in his VS Code (the commands were
+      not run inside a VS Code here; their command lines and the page were tested headless).
+- [ ] 2.2 The program reads from the terminal on the ND-500 and the ND-100 (today: the lines of `planc.nd500.input` and
+      `planc.nd100.input`). nd500x reads its shell's commands and the program's input from one standard input; the run
+      would have to hand the terminal over after the domain's name. On the ND-100 the script types the lines.
+Built 2026-11-02 too: the views beside the file ("PLANC: show ND-500 assembly / ND-100 assembly / C code for the PC beside",
+`vscode-npl/src/planc.ts`, test `plancViewChecks` in `npm test`) and the live panel "PLANC run" of run on all three (the owner
+saw nothing for half a minute before it). A Linux package (`nd-lang-linux-x64-0.5.0.vsix`, made from a Release build in the WSL home folder that a WSL restart
+does not empty) is installed in the owner's VS Code inside WSL (2026-11-03); the Windows setting `planc.wsl.runProgram`
+points at the `planc-run` of that build. Also the window "ND-lang: settings" (`vscode-npl/src/settingsview.ts`): every setting in one form, Browse, Check paths, Save.
 
-## Step 7 - One editor for the three languages
+- [ ] 2.3 The ND-100 run boots SINTRAN every time (18 to 31 s). Keep one SINTRAN running between runs.
+- Done when: from the editor, one tutorial program (ch02) prints the same text on the PC, the ND-500 and the ND-100 (the
+  owner looks).
 
-- [ ] One extension, the task provider, the per-platform packages (phase 9).
-- [ ] PLANC in the editor: H1 to H5 (`docs/PLAN.md`), compile and run from the editor (phase 4b).
-- [ ] The debugger: phase 4c, then H7 and E18.
-- [ ] Polish: phases 3 and 11.
-- Done when: a fresh VS Code with only the `.vsix` compiles, assembles and runs a probe (phase 9 gate).
+## Phase 3 - What a normal program hits: the back-end gaps
 
-## Step 8 - Documents
+A program that compiles must run. The order: what refuses or prints wrong output for common code first.
 
-- [ ] NPL training: the `@LIB`/`@ELIB` and real-time and BRF chapters, then a reading by a newcomer (phase 10).
-- [ ] PLANC user documentation (H6).
+- [ ] 3.1 PC (host): REAL input, `r ** n`, REAL8 and `REAL PRECISION` (B4; T1601, T1702, T1704, T1705, T1708). The 16 programs
+      in `tests/tutorial/HOST-OPEN`, one at a time.
+- [ ] 3.2 PC (host): the missing monitor calls and handlers (A14, A15, A17), the inline assembly (A18), T1406 (A22).
+- [ ] 3.3 ND-100: REAL leftovers (B6), INPUT (not built on the ND-100 at all), records and arrays behind addresses (E2b), arrays of
+      records in routines (E7), routines inside routines (E10), two-bank code (E15).
+- [ ] 3.4 ND-100: get the 32-place shift fix into nd100x (BUGS.md D45, not committed there), then make the `.out` files of RF05
+      RF08 RF0C RF0D RH01 RH04 RK01 RM06 RN04 again.
+- [ ] 3.5 ND-500: REAL leftovers (B3), D5 (RK19), the inline assembly forms still refused (D4), the 5 objects that differ (NH01,
+      NH02, NH04, NH06, SQ25).
+- [ ] 3.6 The 47 tutorial programs with no output to compare: give each a real output from the real compiler, so the tutorial
+      gates say something about them.
+- Done when: `tutorial_host` and `tutorial_nd500` green; `HOST-OPEN` and `tests/tutorial/OPEN` empty or each line a named
+  `BUGS.md` entry; nothing a tutorial program reaches is refused on any machine.
+
+## Phase 4 - Better editing
+
+- [ ] 4.1 The tree for the editor: trivia, ranges, error nodes, round trip (H2); recovery so a broken file still gives a tree (H3;
+      Q13 decides how far).
+- [ ] 4.2 Go to definition, references, rename, completion, signature help, formatting (H4).
+- [ ] 4.3 The lint rules not yet built (H5).
+- [ ] 4.4 The message table also feeds the language server and the docs (C16 rest).
+- Done when: one unit test for each feature, and the owner has used them on a tutorial program.
+
+## Phase 5 - Debugging
+
+- [ ] 5.1 PC: `#line` and gdb, stop on a PLANC line (H7). The quickest of the three.
+- [ ] 5.2 ND-500: a map loader in nd500x (its repository), a line table from planc through ndlink, a debug type for PLANC
+      (phase 4c; Q18 decides the way).
+- [ ] 5.3 ND-100: the `:PROG` under SINTRAN, the map moved by the load address (E18).
+- Done when: F5 stops on the first PLANC line and steps two lines, on each machine.
+
+## Phase 6 - Messages the same as the real compilers' (fidelity)
+
+Not needed to write and run programs; needed for "the same compiler".
+
+- [ ] 6.1 The PLANC-100 F groups that are not built (K5; `docs/measurements/planc100-f-vs-g-2026-10-18.md`), each read in Ghidra
+      first. FLEX90 to FLEX92 (after INVALID COMMAND) are one of them.
+- [ ] 6.2 PLANC-500 G: CSX22 and CSX25 to CSX29 (C2); the FIB probes after `ILLEGAL SYNTAX ":"` (C7); STD06 (C9).
+- [ ] 6.3 The front end on the real mechanism: K2 (scanner leftovers), K3 and K4 (the remaining branches, the list table
+      `080094E4`, UNK05), C17 (the real lexers).
+- [ ] 6.4 LEX77 (K2-1): the macro processor port.
+- [ ] 6.5 The 13 tutorial message differences (C6), the special cases (C10), the ir.md checks (C12), the 197 doubtful rows (C13).
+- Done when: `tests/oracle/TEXT-OPEN` and `tests/tutorial/TEXT-OPEN` empty, or each line a `BUGS.md` entry.
+
+## Phase 7 - Linker and tools
+
+- [ ] 7.1 `ndlink_unit` on Windows (F5: it builds there since 2026-11-02, the tests were not run).
+- [ ] 7.2 B2a (EOF01 into the gates), B5 (DCL06, needs a run of the real compiler on a CPU that is not nd500x's).
+- [ ] 7.3 nd500x file calls as SINTRAN III (G7, its repository): T1905, T1907.
+- [ ] 7.4 nd500-as faults C3, C5, C6, C7 (D19, pcc-nd500; the owner may fix them himself).
+
+## Phase 8 - Release and documents
+
+- [ ] 8.1 nd-lang public; the rename of the repository and of `vscode-npl`; the `.vsix` files on the release; packages for Linux
+      and macOS (`docs/plan-npl-mac-editor.md` phases 4, 8, 9).
+- [ ] 8.2 TSS takes nd-lang as a submodule (phase 6).
+- [ ] 8.3 PLANC user documentation (H6); NPL training chapters (phase 10); the tutorial on GitHub Pages (G6, Q16).
+- [ ] 8.4 Repository sweep (J6). Also: the root holds two stray folders, one named after a drive and one after a Windows home path with its slashes lost (seen 2026-11-02, not made
+      by this session; look before deleting).
+
+## Phase 9 - SIMULA: a new compiler, as documented in NDInsight
+
+Owner, 2026-11-20: nd-lang gets a SIMULA compiler, the language as documented in the NDInsight repository. Same method
+as NPL and PLANC: the real compiler under the emulator is the reference, our output is compared with its output, and
+every difference from the manual is written down.
+
+What NDInsight holds (read 2026-11-20):
+
+- `Developer/Languages/Application/SIMULA/`: `README.md` (which SIMULA, the sources), `SIMULA-LANGUAGE-GUIDE.md` (the
+  whole language, an example per feature, each fact tagged ND manual or SIMULA Common Base), `SIMULA-COMPILER-AND-RUN.md`
+  (the `>` commands, the options, separate compilation), `SIMULA-DEBUGGING.md` (option O, run-time errors),
+  `SIMULA-INSTALL.md` (floppy ND-10058O, `DRC-LOAD-O:MODE`, the files on it).
+- `Reference-Manuals/`: ND-60.092.03 (NORD-100 SINTRAN III SIMULA, 12/80) and ND-60208-1-EN (ND-500 SIMULA; not yet
+  used by the NDInsight pages).
+- The compiler is TPH SIMULA (TPH Data A.S., sold by ND as ND 10058), ND-100 only; the floppy holds "level 4", 1982-83,
+  newer than the manual (4.017) and the product sheet (4.036).
+- NDInsight says none of its SIMULA pages has been run on a machine: every command and example is from the manual.
+
+- [ ] 9.1 Get the real compiler running under nd100x: install from floppy ND-10058O as `SIMULA-INSTALL.md` says, compile
+      and run one program. Not verified: where the floppy image is on this machine, and whether it is complete.
+- [ ] 9.2 Find out what the real compiler writes (BRF objects, a `:PROG` through `S-LOAD`, `:BIN` with `>BIN`), and so
+      what our compiler must write to be compared byte for byte.
+- [ ] 9.3 Probes and an oracle script in `tools/oracle/`, as for NPL, and the first slice of the language.
+- [ ] 9.4 Decide on the ND-500: ND-60208-1-EN describes an ND-500 SIMULA. Not known: whether a real ND-500 SIMULA
+      compiler exists in any image we have.
+- Done when: written by the owner's next decision after 9.1 and 9.2 (scope, order against phases 1 to 8).
 
 ## Parked
 
 | Waits on | Todos |
 |---|---|
-| owner questions | Q3/Q4 and Q7 (E17), Q6 (F6), Q16 (G6), Q18 (H8), Q9 to Q11 (J5) |
+| owner questions | Q3/Q4 and Q7 (E17, D8), Q6 (F6), Q13 (H3), Q16 (G6), Q18 (5.2), Q9 to Q11 (J5) |
 | the XMSG hold | I1, I2, E16 |
 | a real ND-5000 | I3 |
-| another repository | D19 (nd500-as), G7 (nd500x), the nd500x map loader, the libsymbols drive letter |
-| only if needed | reverse NPL, FMAC, MODULE/IMPORT/EXPORT, a closed `###` text, D9b, F7, J3, J6 |
+| only if needed | reverse NPL, FMAC, MODULE/IMPORT/EXPORT, a closed `###` text, D9b, F7, J3 |
 
-## Step 9 - Last of all: a grammar table for the NPL parser (phase 7c) - DO NOT START without the owner
+## Last of all: a grammar table for the NPL parser (phase 7c) - DO NOT START without the owner
 
 Moved here by the owner on 2026-10-31: only after everything above is done, and only after a fresh count shows it is not a huge
-job. Counted 2026-10-31 in `src/npl`: `stmt.inc` and `expr.inc` are 5545 of the compiler's 9716 lines; they hold 601 `if`/`else if`
-branches, 190 comments that mark a rule as measured, 156 places that report an error and 41 statement handlers for 25 statement
-words. A table would replace most of that, and every branch must give byte-equal output again (1475 probes, 45 units). By that
-count it is a large job: count again before starting, and ask the owner.
+job. Counted 2026-10-31 in `src/npl`: `stmt.inc` and `expr.inc` are 5545 of the compiler's 9716 lines; 601 `if`/`else if`
+branches, 190 comments that mark a rule as measured, 156 places that report an error, 41 statement handlers for 25 statement
+words. Every branch must give byte-equal output again (1475 probes, 45 units). Count again before starting, and ask the owner.

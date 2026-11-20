@@ -44,9 +44,11 @@
  *     runs the whole front end on the document again (analyse_document). Simple, and
  *     never out of date; the cost for the two big chat sources (7 000 and 8 400
  *     lines) was not measured.
- *   - The target is always the default, the ND-500. There is no setting for 100, so
- *     a source written for PLANC-100 gets the ND-500's messages (an imported array
- *     without bounds is an error here: probe BE34).
+ *   - The target is initializationOptions.target (100 or 500, read once at initialize;
+ *     anything else is the default, the ND-500). It sets what $TARGET-MACHINE gives,
+ *     as planc --lint --target does; the data sizes stay the ND-500's (planc.h,
+ *     data_layout). Without it a source written for PLANC-100 gets the ND-500's
+ *     messages (an imported array without bounds is an error then: probe BE34).
  *
  * NOT VERIFIED (docs/tools/lsp-notes.md sections 3 and 4): the parts of the protocol
  * that are not in the machine-readable specification were written from memory of its
@@ -116,6 +118,7 @@ struct lsp_server
     int exit;
     int exit_status;
     char **include; /* initializationOptions.includePaths       */
+    int target;     /* initializationOptions.target: 100 or 500; 0 = the default, 500 */
     size_t ninclude;
     document *docs;
     size_t ndocs;
@@ -399,7 +402,7 @@ static void write_position(sbuf *b, uint32_t line, uint32_t column)
 /* Analyses the document and sends textDocument/publishDiagnostics for it.
  *
  * RULE: the list is what planc --lint would print for the file, finding for finding -
- * the same function makes it (lint_analyse), with the target 0 (the ND-500) and with
+ * the same function makes it (lint_analyse), with the target of initialize and with
  * no limit on chained ILLEGAL CHARACTER errors (the decision is at lint_analyse in
  * src/lint/lint.c). Do not build a second analysis here.
  *
@@ -434,7 +437,7 @@ static void publish_diagnostics(lsp_server *s, const document *d, lsp_out *o)
     }
 
     lint_findings_init(&found);
-    if (!lint_analyse(d->path, d->text, d->len, &files, 0, &found))
+    if (!lint_analyse(d->path, d->text, d->len, &files, s->target, &found))
     {
         log_error(o, SERVER_NAME ": out of memory while analysing a document");
         lint_findings_free(&found);
@@ -704,10 +707,13 @@ static void free_include_paths(lsp_server *s)
 static void do_initialize(lsp_server *s, const json_value *id, const json_value *params, lsp_out *o)
 {
     const json_value *paths = json_get(json_get(params, "initializationOptions"), "includePaths");
+    const json_value *target = json_get(json_get(params, "initializationOptions"), "target");
+    long t = 0;
     sbuf b;
     size_t i;
 
     free_include_paths(s);
+    s->target = (target != NULL && json_integer(target, &t) && (t == 100 || t == 500)) ? (int)t : 0;
     if (paths != NULL && paths->type == JSON_ARRAY && paths->count > 0)
     {
         s->include = (char **)calloc(paths->count, sizeof *s->include);
@@ -879,7 +885,7 @@ static void analysis_free(analysis *a)
  * max_chained_illegal_characters). Whether it still binds names there was not
  * looked at; with 0 the question does not come up.
  * MUST STAY IN STEP WITH publish_diagnostics: the same directories in the same order
- * and the same target (0), or hover would look in other include files than the
+ * and the same target (s->target), or hover would look in other include files than the
  * diagnostics on the screen came from. The options differ in one way only:
  * keep_comments is not set here (no lint rule runs).
  * LIMIT: nothing is kept. Each request pays for the whole front end again, included
@@ -902,6 +908,7 @@ static int analyse_document(lsp_server *s, const document *d, analysis *a)
     }
     memset(&opt, 0, sizeof opt);
     opt.include = tool_include;
+    opt.target_machine = s->target;
     opt.include_user = &a->files;
     a->src = planc_source_from_buffer(d->path, d->text, d->len);
     a->res = a->src != NULL ? planc_analyse(a->src, &opt) : NULL;

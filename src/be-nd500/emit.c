@@ -2649,7 +2649,7 @@ static void write_nested_first(emitter *em, const ir_routine *rt, char *body, si
          * Limit: only the place of the code moves; no instruction is another one.
          */
     em->pre = NULL;
-    if (em->npieces)
+    if (em->npieces > 0) /* a count, never below 0; > 0 also tells the compiler so */
     {
         size_t pre_len = 0;
         size_t keep = 0;

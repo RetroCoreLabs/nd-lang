@@ -2,3 +2,5 @@ node_modules/
 out/
 *.vsix
 bin/
+# made by scripts/package.js: the PLANC runtime header and library for PLANC: run on PC
+runtime/

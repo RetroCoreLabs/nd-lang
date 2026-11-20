@@ -13,6 +13,7 @@
 #include "npl.h"
 
 #include <stdint.h>
+#include <stdio.h> /* snprintf: the outline name of a SUBR with no name */
 #include <stdlib.h>
 #include <string.h>
 
@@ -655,7 +656,20 @@ static void do_document_symbol(npl_lsp *s, const json_value *id, const json_valu
         }
         first = 0;
         sbuf_adds(&b, "{\"name\":");
-        json_write_cstring(&b, u->name);
+        if (u->name[0])
+        {
+            json_write_cstring(&b, u->name);
+        }
+        else
+        {
+            /* A SUBR with no name the compiler could take: "SUBR" alone (the moment it is typed, before the name), or a register,
+             * a word of the language, a number or a string after it. The compiler keeps the body (as the real one does), so the
+             * outline keeps it too, but under a name: the protocol does not allow an empty one, and VS Code then refuses the
+             * WHOLE outline with "name must not be falsy" (seen by the owner 2026-11-02). */
+            char label[48];
+            snprintf(label, sizeof label, "SUBR (no name), line %d", u->line);
+            json_write_cstring(&b, label);
+        }
         sbuf_adds(&b, ",\"kind\":12,\"range\":");
         write_line_range(&b, d, u->line, u->end_line);
         sbuf_adds(&b, ",\"selectionRange\":");

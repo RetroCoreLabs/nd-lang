@@ -1,132 +1,254 @@
-# NPL for VS Code
+# ND Languages for VS Code
 
-Language support for NPL (NORD PL), the system language of SINTRAN III on the ND-100.
-NPL is its own language. It is not PLANC, and this extension is not the PLANC extension.
+Write **NPL**, **MAC** and **PLANC** - the programming languages of the Norsk Data ND-100 and ND-500 computers - in a
+modern editor, and see what your program prints on the real machines' emulators without leaving it.
 
-- Colouring comes from a TextMate grammar (scope `source.npl`) inside the extension.
-- Diagnostics come only from the compiler in its editor mode, `npl --lsp`. The extension computes none itself.
-  If the server cannot be started the extension shows one error message and the colouring stays.
-- The outline, go to definition, hover and completion also come from the compiler: `npl --lsp` answers `textDocument/documentSymbol`,
-  `definition`, `hover` and `completion` from the names the compiler entered (a name is its first five characters, so `INTEGER`
-  and `INTEG` are one name; a SUBR, a label, a variable, a SYMBOL constant and a DISP name each have their own kind). The
-  server has no parser of its own. A 5000 line unit answers each request in about 25 ms.
-
-- **Errors in a list.** Every compile error is in the Problems panel under the editor (see the FAQ below).
-- **Hover text** on NPL words, MAC text and the address listing, written from the manuals.
-
-To learn NPL from the first line, see the tutorial: `docs/tutorial-npl/index.md` in this repository (16 chapters; every example is checked against the real compiler).
-
-## The server it needs
-
-`npl` is built from `src/npl` of this repository; `npl --lsp` speaks the protocol on standard
-input and output and takes no arguments. A package made by `scripts/package.js` carries the program for its platform
-(`bin/<platform>/npl`, `npl.exe` on Windows) and starts it with no setting. A package without it looks for `npl` on the
-PATH; set `npl.serverPath` to use another program.
-
-## The MAC text beside your code
-
-Open an NPL file and press the **Open Preview to the Side** icon in the title bar (or run **NPL: show MAC text beside** from the command palette). A read-only tab
-opens to the right with the MAC text the compiler writes for the text in the editor. It updates 250 ms after you stop typing, also for text that is not saved.
-If the program has errors, the messages stand at the top of the tab as `%` comment lines. `npl.preview.position` set to `left` opens the tab to the left.
-
-## The address listing beside your code
-
-The second icon in the title bar of an NPL file (or **NPL: show address listing beside**) opens a read-only tab with the address listing of the text in the
-editor, made with `mac -L` and updated 250 ms after you stop typing. One row for each MAC line: the address (octal), the words (octal), the two characters of each
-word for a text string, the symbol the line defines, and the statement. Instructions have no character column. `examples/strings.npl` is a longer program with
-strings to try it on.
-
-## Hover text
-
-Hold the mouse over a word in NPL source (keywords, registers, operators, `@` commands), in the MAC text tab and in the listing tab (the `)` commands such as
-`)FILL` and `)KILL`, the built-in symbols such as `LDA` and `EXIT`, the symbols of the program, the signs `=` `*` `;`, the column names, the octal words) and in
-PLANC source (the keywords). The texts are in `data/*.json`, written from the manuals with the section they come from; a word without a text gets a short line
-saying so.
-
-## Compile, assemble, run
-
-Three commands in the command palette, on the file in the active editor (it is saved first):
-
-| Command | What runs | Writes next to the source |
+| Language | What it is | What the extension gives you |
 |---|---|---|
-| NPL: compile | `npl --messages=modern --map=NAME.map NAME.npl NAME.mac` | `NAME.mac`, `NAME.map` |
-| NPL: assemble | for a `.npl` file compile, then `mac -b NAME.bpun [-e ENTRY] -S NAME.srcmap -n NAME.npl NAME.map NAME.mac`; for a `.mac` file `mac -b NAME.bpun [-e ENTRY] -S NAME.srcmap NAME.mac` | `NAME.bpun`, `NAME.srcmap` |
-| NPL: run | compile and assemble, then `nd100x --boot=bpun --image=NAME.bpun` in the terminal | |
+| **PLANC** | ND's high-level systems language (PLANC-100, PLANC-500) | errors as you type, the ND-500 assembly, ND-100 assembly or C code beside your source, and **run on the PC, the ND-500 and the ND-100**, one at a time or all three compared |
+| **NPL** (NORD PL) | the system language SINTRAN III is written in, on the ND-100 | errors as you type, outline, go to definition, hover, completion, the MAC text and the address listing beside your source, compile / assemble / run, **debugging with breakpoints** in nd100x |
+| **MAC** | the ND-100 assembler | colouring and hover help |
 
-The messages of the compiler go to the Problems view (the problem matcher `$npl` reads the gcc shape of `--messages=modern`). A step
-that fails stops the chain, so a compile with errors does not go on to the assembler. The same three steps are tasks of the type
-`npl` (`{"type": "npl", "command": "compile", "file": "${file}"}` in tasks.json). `NAME.srcmap` is the line table of the emulator's
-debugger (plan phase 4c).
+NPL and PLANC are two different languages; the extension knows each one separately.
 
-`mac` comes inside the package like `npl`. `nd100x` does not: it is taken from the PATH or from `npl.tools.nd100x`.
+## Why it exists
 
-## Testing inside VS Code
+The ND compilers ran on the ND machines themselves. To try one line of PLANC you had to boot SINTRAN, start the
+editor, run the compiler, load the result and run it - in an emulator that is several minutes of typing at a terminal.
 
-`npm test` runs without VS Code. `npm run test:vscode` starts a separate VS Code (its own empty user-data and extensions folders, the installed VS Code
-is used, no key or mouse event goes to any other window), loads the extension from this folder and drives it through the VS Code API: it opens an NPL
-file, runs NPL: show MAC text beside, edits the file without saving and reads the preview tab (`tests/vscode/suite.js`, 18 checks, also the position left).
-It needs the compiler in `bin/<platform>/` (`node scripts/package.js` puts it there). A window is open for a few seconds.
+This extension does that chain for you, from one button, with **new compilers** written to behave exactly like the
+real ones:
 
-## Debugging in nd100x
+- `planc` (this repository) gives the same error messages as the real PLANC compilers and makes code for the ND-500,
+  the ND-100 and the PC.
+- `npl` and `mac` (this repository) give the same output as the real NPL compiler and MAC assembler, checked against
+  them byte for byte.
+- The runs on the ND-500 and the ND-100 use the **real ND libraries and the real ND linker** (PLANC-LIB, BRF-LINKER,
+  PLANC-1BANK) under the emulators `nd500x` and `nd100x`, so what you see printed is what the machine prints.
 
-F5 on an NPL file (debug type `npl`) compiles and assembles it, starts `nd100x --boot=bpun --image=NAME.bpun -d -p PORT` and connects
-VS Code to the port; the launch request carries `NAME.srcmap`, the line table `mac -S` wrote (NPL lines, through the line map of
-`npl`), so breakpoints and stepping are on NPL lines and the stack shows the NPL file. The extension has no adapter of its own: the debugger is
-the one inside nd100x (libdap). Attributes of the launch configuration: `program`, `mapFile`, `sourceFile`, `stopOnEntry`, `build`
-(false: do not compile and assemble first), `port`.
+## Commands
 
-Needs an nd100x built **with the debugger**, from the `main` branch of nd100x with libdap at commit `aa33549` or later (frames, step over, step in and disassembly
-name the NPL file and line from the source map; next and step in stay on the line until it ends). The session test has only been run on Linux (WSL); the
-Windows builds of nd100x list `-d` in `--help` but have not been tried with it. A source map names the file with the path `npl` was given, and
-the debugger reads it back, so one system must see all the paths. Set `npl.tools.nd100x` to that program.
-`tests/dap-test.js` runs a whole session without VS Code (initialize, launch, stop at the entry on NPL line 2, a breakpoint on line 4,
-the registers, four single steps with the line and A checked at each).
+Everything is in the command palette (`Ctrl+Shift+P`). Most commands also have a button on the editor's title bar when
+a file of that language is open.
 
-## FAQ: errors and debugging
+### PLANC
 
-**Is there a list of all the errors, so I can find them in a big file?** Yes: the Problems panel of VS Code (View > Problems, or `Ctrl+Shift+M`). It lists every
-error the compiler reports for the open file, with the line; a click goes to it. `F8` goes to the next error in the file and `Shift+F8` to the previous one. The
-errors come from the language server (`npl --lsp`) while you type, and from **NPL: compile** (the problem matcher `$npl`). The compiler goes on after an error, so one
-run can list several.
+| Command | Button | What it does | Needs |
+|---|---|---|---|
+| PLANC: run on PC | play | Compiles the file to C, builds it with your C compiler and runs it in a terminal. It prints what the real PLANC-500 program prints on the ND-500. | a C compiler (see Dependencies) |
+| PLANC: run on ND-500 | yes | Compiles for the ND-500, assembles with `nd500-as`, links with the real PLANC-LIB and runs it under `nd500x` in a SINTRAN folder of its own. | WSL on Windows, the ND-500 tools |
+| PLANC: run on ND-100 | yes | Compiles for the ND-100, assembles with `nd100-as`, boots SINTRAN III on `nd100x` from a copy of the pack image, loads the program with the real BRF-LINKER and PLANC-1BANK and runs it. SINTRAN boots for every run: **18 to 31 seconds**. | WSL on Windows, the ND-100 tools |
+| PLANC: run on all three (PC, ND-500, ND-100) and compare | yes | The three runs one after the other. The output panel **"PLANC run"** shows each one live as it goes; at the end one page shows the three outputs and, for each pair of machines, "the same" or the first line that differs. | all of the above |
+| PLANC: show ND-500 assembly beside | yes | The ND-500 assembly planc makes from the text in the editor, in a view beside it. Updated as you type, saved or not. | nothing extra |
+| PLANC: show ND-100 assembly beside | yes | The same for the ND-100. | nothing extra |
+| PLANC: show C code for the PC beside | yes | The C code that "run on PC" builds. | nothing extra |
 
-**There is an error, but I do not understand the message.** Each message has the classic text of the real compiler in brackets (for example `ERROR, ILL. ELEM`) and a
-plain text before it. Hold the mouse over the red line for the same message, and see `docs/tutorial-npl/16-traps.md` in the repository for the common mistakes.
+Errors appear in the **Problems panel** (`Ctrl+Shift+M`) while you type, from `planc --lsp`. `F8` / `Shift+F8` go to
+the next / previous error. Hover over a keyword for its explanation.
 
-**I pressed Fix on an error and it says "language model unavailable".** That Fix (and Explain) in the light bulb menu belong to VS Code itself, not to this extension: in the
-test window the menu for an error had this extension's own entry, "Declare 'E' as INTEGER in this routine", followed by "Fix" and "Explain". The two from VS Code ask a chat
-model, and they say "language model unavailable" when that VS Code has none. Use the first entry. The extension has two fixes, both certain ones: declare an unknown name
-(NPL002; not offered for a jump target, a called routine or an array use) and remove an ELSE, FI or OD that closes nothing (NPL010; only when it is alone on its line). Press
-`Ctrl+.` on the error to open the menu.
+**Input:** on the PC the program reads from the terminal. On the ND-500 and the ND-100 it does not (yet): it reads
+the lines of the settings `planc.nd500.input` and `planc.nd100.input`.
 
-**F5 does nothing, or says it cannot connect.** Debugging needs an nd100x built with the debugger and from the nd100x `main` branch as named in "Debugging in nd100x" above
-(`nd100x --help` must list `-d`). Set `npl.tools.nd100x` to that program.
+### NPL and MAC
 
-**The breakpoint is grey or never hit.** The line table (`NAME.srcmap`) comes from `mac -S`; only lines that produce words can stop. A line with only a declaration or
-a comment makes no code, so move the breakpoint to a statement.
+| Command | Button | What it does |
+|---|---|---|
+| NPL: show MAC text beside | yes | The MAC text the compiler writes for the text in the editor, in a read-only view. Updated 250 ms after you stop typing, saved or not. Errors stand at the top as `%` comment lines. |
+| NPL: show address listing beside | yes | The address listing (`mac -L`): for each MAC line the octal address, the octal words, the characters of a text string, the symbol and the statement. |
+| NPL: compile | | `npl --messages=modern --map=NAME.map NAME.npl NAME.mac`; writes `NAME.mac` and `NAME.map` next to the source. |
+| NPL: assemble (compile first for an NPL file) | | then `mac -b NAME.bpun [-e ENTRY] -S NAME.srcmap ...`; writes `NAME.bpun` and `NAME.srcmap`. |
+| NPL: run in nd100x (compile and assemble first) | | then `nd100x --boot=bpun --image=NAME.bpun` in a terminal. |
+| F5 (debug type `npl`) | | compiles, assembles, starts nd100x with its debugger and connects: breakpoints and stepping on NPL lines. See "Debugging NPL in nd100x". |
 
-**The listing tab or the MAC tab does not change when I type.** Both follow the text of the NPL file, saved or not. If one stops, close it and press the icon again.
+The three NPL steps are also tasks of the type `npl` (`{"type": "npl", "command": "compile", "file": "${file}"}` in
+`tasks.json`). Their messages go to the Problems panel; a step that fails stops the chain.
 
-## Settings
+### Settings
+
+| Command | Button | What it does |
+|---|---|---|
+| ND-lang: settings | gear | Every setting of the extension in one window. See "How to configure". |
+
+## Dependencies
+
+### Inside the package (nothing to install)
+
+| Program | Used for |
+|---|---|
+| `planc` | PLANC errors as you type, and the three "show ... beside" views |
+| `planc-run` and the PLANC runtime library | PLANC: run on PC |
+| `npl` | NPL errors, outline, hover, completion, the MAC view, NPL: compile |
+| `mac` | the address listing, NPL: assemble |
+
+### Installed by you
+
+| What | For | Where it comes from |
+|---|---|---|
+| A C compiler of the same kind the runtime library was built with: **MinGW gcc** on Windows (for example w64devkit), on the PATH or in `planc.tools.cc` | PLANC: run on PC | w64devkit or another MinGW-w64 gcc |
+| **WSL** (Windows only) | the ND-500 and ND-100 runs: their tools are Linux programs, started through `wsl.exe` | Windows: `wsl --install` |
+| A build of **this repository inside WSL** (its `planc-run`, with `planc`, `ndlink` and `aout2brf` beside it) | the ND-500 and ND-100 runs | `cmake -S . -B BUILD` then `cmake --build BUILD` inside WSL. `planc-run` remembers where its tools were built, so leave the build folder where it is. |
+| **nd500-as** | assembling for the ND-500 | the ND-500 assembler, on the PATH inside WSL |
+| **nd500x** | running on the ND-500 | the nd500x repository (RetroCoreLabs) |
+| A **SINTRAN folder** for nd500x and the real **PLANC-LIB.NRF** | running on the ND-500 | a SINTRAN III file tree with the PLANC-500 library from an ND system |
+| **nd100-as** | assembling for the ND-100 | the ND-100 assembler, on the PATH inside WSL |
+| **nd100x** | running on the ND-100, and NPL: run / debugging | the nd100x repository (RetroCoreLabs). For NPL debugging it must be built with its debugger (see below). |
+| An ND-100 **pack image** with SINTRAN III, BRF-LINKER and PLANC-1BANK on it | running on the ND-100 | an ND-100 disk image. It is only read: every run works on a copy. |
+
+What you need depends on what you use: errors, views and NPL work with the package alone; run on PC needs gcc; the
+ND-500 and ND-100 runs need their row of tools.
+
+## How to configure
+
+### The settings window
+
+Open it with the **gear button** on the title bar of any PLANC, NPL or MAC file, or `Ctrl+Shift+P` -> **ND-lang:
+settings**.
+
+- Every setting is listed, grouped by machine, with what it does and what happens when it is left empty.
+- **Browse...** beside a path opens the file dialog. For a setting marked **path inside WSL**, pick the file under
+  `\\wsl.localhost\<your distribution>\...` and the window fills in the Linux path (`/home/...`); a file picked on a
+  drive gets its `/mnt/<drive>/...` path.
+- **Check paths** tests every path that is filled in and writes **found** or **NOT FOUND** under it. The WSL paths are
+  tested inside WSL.
+- **Save** writes only the settings you changed, to your user settings. A field you empty removes the setting, and
+  the extension's rule for an empty setting applies again.
+- **Open settings.json** opens the settings file itself.
+
+The normal VS Code settings page (`Ctrl+,`, search for `planc` or `npl`) shows the same settings.
+
+### Setting up on Windows, step by step
+
+1. Install the package: `code --install-extension nd-lang-win32-x64-0.5.0.vsix`, then reload VS Code. For VS Code windows
+   opened INSIDE WSL (Remote - WSL), install the Linux package there too, from a WSL shell:
+   `code --install-extension nd-lang-linux-x64-0.5.0.vsix`. In a WSL window everything runs on the Linux side, so the
+   ND-500 and ND-100 runs need no `planc.wsl.runProgram`.
+2. **Errors and views:** open a `.PLNC` or `.npl` file. Nothing else is needed.
+3. **Run on PC:** put MinGW gcc on the PATH, or set `planc.tools.cc` to it. Press the play button on a PLANC file.
+4. **Run on ND-500 and ND-100:** in WSL, build this repository and install nd500-as, nd500x, nd100-as and nd100x
+   (see Dependencies). Then open the settings window and fill in:
+   - `planc.wsl.runProgram` - the `planc-run` of the WSL build;
+   - `planc.nd500.nd500x`, `planc.nd500.sintranRoot`, `planc.nd500.plancLib`;
+   - `planc.nd100.nd100x`, `planc.nd100.image`.
+
+   Press **Check paths**: every one must say found. Press **Save**.
+5. Try it: open a PLANC program and run **PLANC: run on all three**. The "PLANC run" panel shows the three runs as
+   they happen, then the comparison page opens.
+
+On Linux the same settings are plain Linux paths and no WSL is involved; `planc.wsl.runProgram` is not used.
+
+### All settings
+
+**PLANC in the editor**
 
 | Setting | Default | Meaning |
 |---|---|---|
+| `planc.serverPath` | empty | The planc program, started with `--lsp`. Empty: the one inside the package, else `planc` on the PATH. |
+| `planc.target` | 500 | The machine the source is checked for in the editor: 500 or 100. It sets what `$TARGET-MACHINE` gives. |
+| `planc.includePaths` | empty | Folders for `$INCLUDE` files, after the folder of the file itself. A relative folder is taken from the first workspace folder. |
+
+**PLANC: running programs**
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `planc.tools.run` | empty | The planc-run program for run on PC. Empty: the one inside the package, else `planc-run` on the PATH. |
+| `planc.tools.cc` | gcc | The C compiler run on PC builds the program with. |
+| `planc.wsl.runProgram` | empty | Windows only: the planc-run program inside WSL, for run on ND-500 and run on ND-100. Required for those two on Windows. |
+
+**PLANC on the ND-500** (on Windows: paths inside WSL)
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `planc.nd500.nd500x` | empty | The nd500x emulator. Empty: the environment variable `ND500X`. |
+| `planc.nd500.sintranRoot` | empty | The SINTRAN folder nd500x runs in; each run gets a new, empty user folder. Empty: `SINTRAN_ROOT`. |
+| `planc.nd500.plancLib` | empty | The real `PLANC-LIB.NRF`. Empty: `NDLINK_PLANC_LIB`. |
+| `planc.nd500.assembler` | empty | nd500-as. Empty: `ND500_AS`, else `nd500-as` on the PATH. |
+| `planc.nd500.libraries` | empty | More libraries, linked before PLANC-LIB (for example `MON-CALL-LIB-A00.NRF` for MONITOR_CALL). |
+| `planc.nd500.input` | empty | The lines the program reads on the ND-500, one per entry; after them it reads EXIT. |
+
+**PLANC on the ND-100** (on Windows: paths inside WSL)
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `planc.nd100.nd100x` | empty | The nd100x emulator. Empty: `ND100X`. |
+| `planc.nd100.image` | empty | The pack image with SINTRAN III, BRF-LINKER and PLANC-1BANK. Only read; every run works on a copy. Empty: `ND100_IMAGE`. |
+| `planc.nd100.assembler` | empty | nd100-as. Empty: `ND100_AS`, else `nd100-as` on the PATH. |
+| `planc.nd100.input` | empty | The lines typed at the program on the ND-100, one per entry. |
+
+**NPL and MAC**
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `npl.serverPath` | empty | The npl program, started with `--lsp`. Empty: the one inside the package, else `npl` on the PATH. The server restarts when this changes. |
+| `npl.tools.mac` | empty | The mac assembler. Empty: the one inside the package, else `mac` on the PATH. |
+| `npl.tools.nd100x` | empty | The nd100x emulator for NPL: run and debugging. Empty: `nd100x` on the PATH. |
 | `npl.entry` | empty | The start address for NPL: assemble (`mac -e`): an octal number or a name, for example `S` for `SUBR S`. |
-| `npl.tools.mac` | empty | The mac assembler. Empty: the one inside the package, and when the package has none `mac` on the PATH. |
-| `npl.debug.port` | 4711 | The port of the debugger of nd100x when the launch configuration names none. |
-| `npl.tools.nd100x` | empty | The nd100x emulator for NPL: run. Empty: `nd100x` on the PATH. |
-| `npl.serverPath` | empty | The npl program, started with `--lsp`. Empty: the program inside the package, and when the package has none `npl` on the PATH. A bare name is looked for on the PATH. The server is restarted when this changes. |
+| `npl.preview.position` | right | Where the MAC view opens: `right` or `left`. |
+| `npl.debug.port` | 4711 | The port of nd100x's debugger when the launch configuration names none. |
 
 ## File types
 
-Language id `npl`, extensions `.npl`, `.NPL` and `.SYMB`.
+| Language | Extensions |
+|---|---|
+| PLANC | `.plnc`, `.PLNC` |
+| NPL | `.npl`, `.NPL`, `.SYMB` |
+| MAC | `.mac`, `.MAC` |
+| MAC address listing | `.lst` |
 
-The PLANC extension also claims `.SYMB`. When two extensions claim one file, VS Code picks one of
-them. Choose the language yourself with the language picker (the language name in the status bar),
-or fix it for good in your settings, for example:
+The old separate PLANC extension (0.1.0) also claimed `.SYMB`. It is replaced by this one; if it is still installed,
+uninstall it, or fix the language in your settings: `"files.associations": { "*.SYMB": "npl" }`.
 
-```json
-"files.associations": { "*.SYMB": "npl" }
-```
+## Debugging NPL in nd100x
+
+F5 on an NPL file (debug type `npl`) compiles and assembles it, starts `nd100x --boot=bpun --image=NAME.bpun -d -p PORT`
+and connects VS Code to the port. The launch request carries `NAME.srcmap`, the line table `mac -S` wrote, so
+breakpoints and stepping are on NPL lines and the stack shows the NPL file. The debugger is the one inside nd100x
+(libdap); the extension has no adapter of its own. Launch configuration attributes: `program`, `mapFile`,
+`sourceFile`, `stopOnEntry`, `build` (false: do not compile and assemble first), `port`.
+
+Needs an nd100x built **with the debugger**, from the `main` branch of nd100x with libdap at commit `aa33549` or later.
+The session test has only been run on Linux (WSL); the Windows builds of nd100x list `-d` in `--help` but have not been
+tried with it. A source map names the file with the path `npl` was given and the debugger reads it back, so one system
+must see all the paths. Set `npl.tools.nd100x` to that program.
+
+## Questions and problems
+
+**Is there a list of all the errors?** Yes: the Problems panel (View > Problems, `Ctrl+Shift+M`). A click goes to the
+line; `F8` and `Shift+F8` go to the next and previous error. The compilers go on after an error, so one run lists
+several.
+
+**I do not understand an NPL message.** Each message has the classic text of the real compiler in brackets (for
+example `ERROR, ILL. ELEM`) and a plain text before it. See also `docs/tutorial-npl/16-traps.md` in this repository.
+
+**I pressed Fix on an error and it says "language model unavailable".** Fix and Explain in the light bulb menu belong
+to VS Code itself, not to this extension; they need a chat model. Use this extension's own entry, the first one (for
+example "Declare 'E' as INTEGER in this routine"). Its two fixes: declare an unknown name (NPL002) and remove an ELSE,
+FI or OD that closes nothing (NPL010). `Ctrl+.` opens the menu.
+
+**Run on ND-500 or ND-100 says it needs planc.wsl.runProgram.** On Windows those two runs need the `planc-run` of a
+build inside WSL. Set it in the settings window and press Check paths.
+
+**Run on ND-500 / ND-100 worked yesterday and now says NOT FOUND.** If the WSL build was in `/tmp`, WSL empties it
+when it restarts. Build into a folder that lasts, for example in your WSL home folder, and point the setting there. Use a
+build folder of its own: `tools/run-gates.sh` turns any folder it is given into a Debug build.
+
+**Run on all three seems to do nothing.** Look at the output panel "PLANC run": the ND-100 boots SINTRAN first, about
+half a minute with no output from the program.
+
+**F5 does nothing, or cannot connect.** Debugging needs an nd100x built with the debugger (`nd100x --help` must list
+`-d`). Set `npl.tools.nd100x` to it.
+
+**The breakpoint is grey or never hit.** Only lines that make code can stop; a declaration or a comment makes none.
+
+**A view beside the source stopped changing.** Close it and press its button again.
+
+## Learning the languages
+
+- NPL: `docs/tutorial-npl/index.md` in this repository, 16 chapters, every example checked against the real compiler.
+- PLANC: the tutorial programs in `tests/tutorial/` in this repository, by chapter; most have a `.out` file with what they print.
+
+---
+
+# For developers
 
 ## Build, package and install
 
@@ -135,87 +257,97 @@ cd vscode-npl
 npm install
 node scripts/package.js                       builds npl with CMake (Release), copies it into bin/, makes nd-lang-<platform>-<version>.vsix
 node scripts/package.js --npl PATH            the same with an npl program that is already built
-node scripts/package.js --target linux-x64 --npl PATH    a package for another platform (the program must come from that platform)
-code --install-extension nd-lang-win32-x64-0.3.0.vsix
+node scripts/package.js --npl PATH --planc PATH --planc-run PATH --runtime-lib FILE   with the PLANC programs already built
+node scripts/package.js --target linux-x64 --npl PATH    a package for another platform (the programs must come from that platform)
+code --install-extension nd-lang-win32-x64-0.5.0.vsix
 ```
 
-`npm run compile` alone gives the extension code without a program inside; `npx vsce package` then makes a
-package that needs `npl` on the PATH.
+`npm run compile` alone gives the extension code without the programs inside; `npx vsce package` then makes a package
+that needs `npl` and `planc` on the PATH.
+
+## The language servers
+
+`npl --lsp` and `planc --lsp` (both built from this repository) speak the protocol on standard input and output. The
+extension computes no diagnostics itself: everything comes from the compilers. If a server cannot be started the
+extension says so once and the colouring stays. `npl --lsp` answers `documentSymbol`, `definition`, `hover` and
+`completion` from the names the compiler entered (a name is its first five characters, so `INTEGER` and `INTEG` are one
+name); a 5000 line unit answers each request in about 25 ms. The hover texts are in `data/*.json`, written from the
+manuals with the section they come from.
 
 ## Tests
 
-`npm test` (from this folder) needs no VS Code and touches no editor. It uses the npl program found by `--npl PATH`, the
-`NPL` environment variable, `build/win/npl.exe` or `build/npl` of this repository, or the PATH:
+`npm test` (from this folder) needs no VS Code and touches no editor. It uses the npl program found by `--npl PATH`,
+the `NPL` environment variable, `build/win/npl.exe` or `build/npl` of this repository, or the PATH, and planc the same
+way (`--planc`, `PLANC`):
 
 - the word rules of the grammar are what `npl --grammar` says;
-- the language server is started as the extension starts it; for 60 probes of `tests/npl/probes` the published diagnostics are
-  the records of the compiler (`npl --messages=json`), and the outline, definition, hover and completion answer;
-- every probe is coloured by the grammar (the tokenizer of VS Code, `vscode-textmate`) and compared with the token classes the
-  compiler's lexer gives the same text (`npl --tokens`): 1368 probes, 23758 tokens. Four known differences are kept in
-  `tests/grammar-test.js` with the reason for each.
+- the language server is started as the extension starts it; for 60 probes of `tests/npl/probes` the published
+  diagnostics are the records of the compiler (`npl --messages=json`), and the outline, definition, hover and
+  completion answer;
+- every probe is coloured by the grammar (`vscode-textmate`, the tokenizer of VS Code) and compared with the token
+  classes the compiler's lexer gives the same text (`npl --tokens`); four known differences are kept in
+  `tests/grammar-test.js` with the reason for each;
+- PLANC: the diagnostics of `planc --lsp` against `planc --lint`, the command lines of the run commands, the
+  comparison page of run on all three, the three views, and the path conversion of the settings window; run on PC,
+  ND-500 and ND-100 are run for real when their tools are found (on Windows through WSL, with the `WSL_`-prefixed
+  environment variables).
 
-## MAC files
+`npm run test:vscode` starts a separate VS Code (its own empty user-data and extensions folders; no key or mouse event
+goes to any other window), loads the extension from this folder and drives it through the VS Code API
+(`tests/vscode/suite.js`). It needs the compiler in `bin/<platform>/`. A window is open for a few seconds.
 
-The language `mac` (extensions `.mac`, `.MAC`) colours the MAC text that `npl` writes and the assembler reads. The mnemonics (memory
-reference, 8 bit jump, argument instruction), the permanent symbols and the `)` commands in `syntaxes/mac.tmLanguage.json` are written by
-`scripts/gen-mac-grammar.js` from `mac --grammar`, the assembler's own tables (`node scripts/gen-mac-grammar.js --mac PATH [--check]`; the
-ctest `mac_grammar` runs the check). An unknown `)` command is marked as illegal. A name of MAC is significant to its last five
-characters, so a long name that ends in a permanent symbol is not coloured as that symbol.
+`tests/dap-test.js` runs a whole NPL debugging session without VS Code.
 
-## What the grammar is written from
+## Compiler messages outside the editor
 
-Only `docs/npl/language.md`, `docs/npl/text-format.md` and the function `lex_source` in
-`src/npl/npl.c`. Scopes: `comment.line.percentage` (`%` to end of line), `meta.preprocessor`
-(`@` commands, with the rest of the line as `string.unquoted.argument`; an `@MAC` block runs to a line
-holding only `@`), the MAC text of `*` lines and `@MAC` blocks (its own scopes: `keyword.other.mnemonic.mac`,
-`meta.preprocessor.mac` for `)` commands, `comment.line.percentage.mac`, `constant.numeric.mac`,
-`variable.other.mac`, `string.quoted.*.mac`), `entity.name.function` (the names after SUBR), `string.quoted.double` (`"NAME"`), `string.quoted.single` (`'text'`),
-`constant.numeric` (octal by default, `&octal`, `#xy` characters), `entity.name.function.label` (a scope every theme colours; `entity.name.label` is left white by many),
-`keyword.control`, `storage.type` (INTEGER ... SYMBOL), `storage.type.declaration` (DATA BASE ESAB
-DISP PSID SUBR RBUS), `keyword.operator.word`, `variable.language.register`, and the operators of
-`lex_source`.
-
-## Not sure about (kept here, not in the JSON)
-
-- The MAC text has no grammar of VS Code to lean on, so it has its own small one: the first word of a line is the
-  mnemonic, a `)` word is a MAC command, `%` starts a comment. It does not know the real instruction set, so a
-  misspelt mnemonic is coloured like a right one.
-- The grammar does not know `@DEC`, so it does not tell octal from decimal digits; every digit string
-  is `constant.numeric`.
-- Reserved words are matched in any case. A word of five or more letters is taken by its first five characters, as
-  the compiler does (`INTEGER`, `INTEG` and `INTEGERX` are all `INTEG`); the shorter words must be whole.
-  Tested with the tokenizer VS Code uses (vscode-textmate) on units of the SINTRAN source: scopes come out as
-  listed; the colours themselves depend on the theme and were not looked at in an editor.
-- The register list (A X T B L D P AD TAD K Z Q O C M) is from the manual list in `language.md`; a
-  user variable with one of these names (not possible per the compiler, but not checked here) would
-  be coloured as a register.
-- A label is taken as NAME and a colon at the start of a line or after a `;`. Under `@ICR` a
-  statement may start elsewhere; that is not followed.
-- Floating-point numbers (`#` as exponent) are not handled as one token.
-- A `*` that is the multiply operator at the start of a line under `@ICR` is coloured as a MAC line.
-- Nothing in the extension was tried inside a running VS Code at the time of writing.
-
-## The word rules are made by the compiler
-
-The part `repository.words` of `syntaxes/npl.tmLanguage.json` (reserved words by class, registers) is written by
-`scripts/gen-grammar.js` from the output of `npl --grammar`, the compiler's own tables. Do not edit it by hand:
-
-```
-node scripts/gen-grammar.js --npl path/to/npl            write it
-node scripts/gen-grammar.js --npl path/to/npl --check    the ctest npl_grammar: fails when the file is not what npl says
-```
-
-The rest of the grammar (comments, `@` commands, `*` MAC lines, `@MAC` blocks, labels, numbers, strings) is the shape of a
-line and is kept by hand.
-
-## Compiler messages outside the editor (make, a terminal)
-
-The editor gets the messages as diagnostics. The same compiler prints them in the shape of gcc for a build tool:
+The same compiler prints its messages in the shape of gcc for a build tool:
 
 ```
 npl --messages=modern UNIT.npl UNIT.mac UNIT.diag
 UNIT.npl:464:12: error: invalid expression: 'S0' (in routine M8OIN) [NPL007; NPL-1896D: ERROR IN EXPR.  -S0-]
 ```
 
-The text in square brackets carries the fixed code of the message and the words of the real compiler. `--messages=json` gives
-the records the editor works from. The default form is the console text of the real compiler, byte for byte.
+The text in square brackets carries the fixed code of the message and the words of the real compiler.
+`--messages=json` gives the records the editor works from. The default form is the console text of the real compiler,
+byte for byte.
+
+## The grammars
+
+**NPL.** The part `repository.words` of `syntaxes/npl.tmLanguage.json` (reserved words by class, registers) is written
+by `scripts/gen-grammar.js` from `npl --grammar`, the compiler's own tables. Do not edit it by hand:
+
+```
+node scripts/gen-grammar.js --npl path/to/npl            write it
+node scripts/gen-grammar.js --npl path/to/npl --check    the ctest npl_grammar: fails when the file is not what npl says
+```
+
+The rest (comments, `@` commands, `*` MAC lines, `@MAC` blocks, labels, numbers, strings) is the shape of a line and is
+kept by hand, written only from `docs/npl/language.md`, `docs/npl/text-format.md` and the function `lex_source` in
+`src/npl/npl.c`. Scopes: `comment.line.percentage` (`%` to end of line), `meta.preprocessor` (`@` commands, with the
+rest of the line as `string.unquoted.argument`; an `@MAC` block runs to a line holding only `@`), the MAC text of `*`
+lines and `@MAC` blocks (its own scopes: `keyword.other.mnemonic.mac`, `meta.preprocessor.mac` for `)` commands,
+`comment.line.percentage.mac`, `constant.numeric.mac`, `variable.other.mac`, `string.quoted.*.mac`),
+`entity.name.function` (the names after SUBR), `string.quoted.double` (`"NAME"`), `string.quoted.single` (`'text'`),
+`constant.numeric` (octal by default, `&octal`, `#xy` characters), `entity.name.function.label` (a scope every theme
+colours; `entity.name.label` is left white by many), `keyword.control`, `storage.type` (INTEGER ... SYMBOL),
+`storage.type.declaration` (DATA BASE ESAB DISP PSID SUBR RBUS), `keyword.operator.word`, `variable.language.register`,
+and the operators of `lex_source`.
+
+**MAC.** The mnemonics (memory reference, 8 bit jump, argument instruction), the permanent symbols and the `)` commands
+in `syntaxes/mac.tmLanguage.json` are written by `scripts/gen-mac-grammar.js` from `mac --grammar`, the assembler's
+own tables (`node scripts/gen-mac-grammar.js --mac PATH [--check]`; the ctest `mac_grammar` runs the check). An unknown
+`)` command is marked as illegal. A MAC name is significant to its last five characters, so a long name that ends in a
+permanent symbol is not coloured as that symbol.
+
+### Known limits of the NPL colouring
+
+- The grammar does not know `@DEC`, so it does not tell octal from decimal digits; every digit string is
+  `constant.numeric`.
+- Reserved words are matched in any case. A word of five or more letters is taken by its first five characters, as the
+  compiler does (`INTEGER`, `INTEG` and `INTEGERX` are all `INTEG`); the shorter words must be whole.
+- The register list (A X T B L D P AD TAD K Z Q O C M) is from the manual list in `language.md`; a user variable with
+  one of these names (not possible per the compiler, but not checked here) would be coloured as a register.
+- A label is taken as NAME and a colon at the start of a line or after a `;`. Under `@ICR` a statement may start
+  elsewhere; that is not followed.
+- Floating-point numbers (`#` as exponent) are not handled as one token.
+- A `*` that is the multiply operator at the start of a line under `@ICR` is coloured as a MAC line.
