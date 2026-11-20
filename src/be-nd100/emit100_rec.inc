@@ -210,7 +210,7 @@ static int rec_keeps_x(const char *op)
     static const char *const keeps[] = {
         "sta ", "stz ", "std ", "stf ", "lda ", "ldt ", "ldd ", "ldf ", "saa ", "sat ", "aaa ",
         "aat ", "add ", "sub ", "mpy ", "and ", "ora ", "sha ", "sht ", "rdiv st",
-        ".word " WORD_SAD_SHR_16, "skp ", "copy sa dt", "copy st da", "copy cm1 ad1 sa da",
+        (".word " WORD_SAD_SHR_16), "skp ", "copy sa dt", "copy st da", "copy cm1 ad1 sa da",
         "swap cld sa dd", "copy sa dd", "copy sx da", "copy ad1 sx da", "radd sa da", "rsub sa da",
         "radd st da", "rsub st da", "copy ad1 st da", "copy sb da", "radd sx da", "bset bcm 0 da",
         "lbyt", "sbyt",

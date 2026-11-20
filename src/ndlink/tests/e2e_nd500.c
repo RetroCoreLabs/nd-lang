@@ -1354,6 +1354,29 @@ static int link_step(const program_paths *pp, const char *extra_lib)
  * H22). Each program gets a root of its own under the work directory: SYSTEM is a link to
  * the real one (vendor programs and libraries, only read), the user folder and the other
  * folders are new and empty. Returns 0 and fills root and dom_in, or -1 after a message. */
+#ifdef _WIN32
+/* tests/common/tmproot.h and symlink() are POSIX only, and nd500x runs on Unix: on Windows
+ * check_environment() stops the test as NOT RUN before any program gets here. Reached all
+ * the same, this fails, never passes. */
+static int make_private_root(const program_paths *pp, char *root, size_t root_size, char *dom_in,
+                             size_t dom_size)
+{
+    (void)root_size;
+    (void)dom_in;
+    (void)dom_size;
+    root[0] = '\0';
+    printf("%s %s: a private SINTRAN root needs POSIX calls (tests/common/tmproot.h)\n", fail_word,
+           pp->name);
+    return -1;
+}
+
+/* Nothing was made on Windows (make_private_root above makes nothing), so nothing is removed. */
+static int tmproot_remove(const char *base, const char *path)
+{
+    (void)base;
+    return path[0] == '\0' ? 0 : -1;
+}
+#else
 static int make_private_root(const program_paths *pp, char *root, size_t root_size, char *dom_in,
                              size_t dom_size)
 {
@@ -1389,6 +1412,7 @@ static int make_private_root(const program_paths *pp, char *root, size_t root_si
     snprintf(dom_in, dom_size, "%s/%s.DOM", to, domain_name);
     return 0;
 }
+#endif
 
 /* Step 4: the domain goes into the SINTRAN user directory, the emulator's shell gets its name
  * and then EXIT, as in the oracle harness. Returns what the program printed (inside
@@ -1782,6 +1806,10 @@ static int tutorial_run(void)
  * exit code (NOT_RUN after the message). */
 static int check_environment(void)
 {
+#ifdef _WIN32
+    return not_run("this test runs where nd500x runs, on Unix: each program's private SINTRAN "
+                   "root is made with POSIX calls (tests/common/tmproot.h).");
+#endif
     planc_lib = getenv("NDLINK_PLANC_LIB");
     nd500x = getenv("ND500X");
     sintran_root = getenv("SINTRAN_ROOT");

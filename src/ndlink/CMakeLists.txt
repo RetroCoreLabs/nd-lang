@@ -125,6 +125,14 @@ set_tests_properties(ndlink_chat PROPERTIES SKIP_RETURN_CODE 77)
 # and nd500x with the vendor SYSTEM folder (ND500X, VENDOR_ROOT); without them it prints NOT
 # RUN and exits 77, which ctest shows as "Skipped" - not as passed.
 find_program(NDLINK_BASH bash)
+# On Windows, System32\bash.exe is the WSL launcher: it runs the script inside WSL, where a
+# Windows path such as E:/... names nothing ("No such file or directory"). Only a bash that
+# runs on Windows itself (Git Bash, MSYS2) can run these scripts.
+if(WIN32 AND NDLINK_BASH MATCHES "[Ss]ystem32")
+  message(STATUS "bash is the WSL launcher (${NDLINK_BASH}): realnrf_nd500 and emitnrf_bytes_nd500 are NOT RUN")
+  unset(NDLINK_BASH CACHE)
+  set(NDLINK_BASH "")
+endif()
 if(NDLINK_BASH)
   add_test(NAME realnrf_nd500
     COMMAND ${NDLINK_BASH} ${CMAKE_SOURCE_DIR}/tools/oracle/realnrf-check.sh

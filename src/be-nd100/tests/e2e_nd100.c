@@ -407,8 +407,8 @@ static const char *const must[] = {
      * the NDInsight repository does it: the order is the one of CHATCC:MODE with the test
      * program in front). tests/nd100-golden/CHATCTST.PROG is what the real linker made
      * from the real objects (114688 bytes), not a file of the chat authors */
-    "CHATCTST+CHAT+CHATARR+CHATLIB%XMP-100-1-B02,INTRF1B,VTMR,VTMDATA,VTMARR,MON-CALL-1B-A00"
-    "%norun"};
+    ("CHATCTST+CHAT+CHATARR+CHATLIB%XMP-100-1-B02,INTRF1B,VTMR,VTMDATA,VTMARR,MON-CALL-1B-A00"
+    "%norun")};
 /* THE DESIGNED PROBES of docs/be-nd100/byte-rules.md: each one settles a rule of the
  * register memory (RG) or of the lists of address words (PL, PS, PJ, PT, PZ, PD, PF, PX),
  * and is the regression test for it. They are compared at OBJECT level here (step 2 of
@@ -1559,7 +1559,11 @@ int main(void)
 {
     /* 1988-06-08 12:00 UTC, the day the real objects of DT01 to DT03 were made on: the
      * pack of the oracle machine holds that date (tests/oracle100/DT01) */
+#ifdef _WIN32
+    (void)_putenv("SOURCE_DATE_EPOCH=581774400"); /* Windows has no setenv */
+#else
     setenv("SOURCE_DATE_EPOCH", "581774400", 1);
+#endif
     const char *as = getenv("ND100_AS");
     size_t i;
     size_t total = 0;

@@ -1703,8 +1703,8 @@ static void t_handlers_and_text(void) /* code-patterns 6.6, 6.7, 1.4 */
         "        w1 clr\n"
         "        w2 clr\n"
         "        by smove vd_0,vd_1\n",
-        "vd_0:   .long 3, s_0\n"
-        "vd_1:   .long 10, d_S\n"};
+        ("vd_0:   .long 3, s_0\n"
+        "vd_1:   .long 10, d_S\n")};
     char *as = compile("handlers", src, sizeof src - 1, 1);
     size_t i;
     for (i = 0; as && i < sizeof want / sizeof want[0]; i++)
@@ -1911,8 +1911,8 @@ static void t_monitor_call(void)
         "        call ndlib_MON_P,$4,b.20,ind(b.28),ind(b.32),ind(b.36)\n",
         "vd_0:   .long d_MSG, 0, 9\n",
         /* no parameters: the number alone */
-        "        w move $0,b.20\n"
-        "        call ndlib_MON_P,$1,b.20\n"};
+        ("        w move $0,b.20\n"
+        "        call ndlib_MON_P,$1,b.20\n")};
     static const char bad[] = "MODULE m\n"
                               "INTEGER ARRAY : stack(0:300)\n"
                               "INTEGER : dev\n"
@@ -2125,8 +2125,8 @@ static void t_for_enum_reverse_unsigned(void)
                                        "        w test d_C\n"
                                        "        if >>= go ",
                                        /* PKU24 line 27: W1 PUTBF; W2 GETBF; W TEST W2; IF >>= GO */
-                                       "        w test r2\n"
-                                       "        if >>= go "};
+                                       ("        w test r2\n"
+                                       "        if >>= go ")};
     char *as;
 
     expect_program("FOR over an enumeration IN REVERSE", src, want, sizeof want / sizeof want[0]);
@@ -2644,8 +2644,8 @@ static void t_succ_force_reverse_list(void)
         "        w1 + $1\n"
         "        w1 =: d_LIGHT\n",
         /* SU01 line 21: PRED: - 1B, into another data-element (W1 holds light) */
-        "        w1 - $1\n"
-        "        w1 =: d_C\n",
+        ("        w1 - $1\n"
+        "        w1 =: d_C\n"),
         /* SU01 line 26: W MOVE w,c */
         "        w move d_W,d_C\n",
         /* SU01 line 30: the range from its highest value down */
@@ -2896,8 +2896,8 @@ static void t_record_relation(void)
                               "ENDROUTINE\n"
                               "ENDMODULE\n";
     static const char *const want[] = {"by1 := d_S1(r2)\n", "by3 := d_S2(r2)\n",
-                                       "        by1 comp r3\n"
-                                       "        if >< go ",
+                                       ("        by1 comp r3\n"
+                                       "        if >< go "),
                                        "        w loopi "};
     expect_program("two records compared", src, want, sizeof want / sizeof want[0]);
 }
