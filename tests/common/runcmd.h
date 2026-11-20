@@ -202,7 +202,10 @@ static inline int runcmd(const char *const argv[], const runcmd_io *io)
             {
                 return -1;
             }
-            if (now.tv_sec - start.tv_sec >= (time_t)io->time_limit)
+            /* whole nanoseconds: comparing tv_sec alone fired up to one second early (a
+             * start at 10.95 s and a look at 11.00 s counted as one second) */
+            if ((int64_t)(now.tv_sec - start.tv_sec) * 1000000000 + (now.tv_nsec - start.tv_nsec) >=
+                (int64_t)io->time_limit * 1000000000)
             {
                 (void)kill(pid, SIGKILL);
                 break;
