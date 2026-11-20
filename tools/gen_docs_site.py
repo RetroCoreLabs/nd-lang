@@ -147,9 +147,12 @@ OFF_SITE = [
 
 IMAGE_EXT = (".svg", ".png", ".jpg", ".jpeg", ".gif")
 
-# The site icon, from the repository (DOCS-SITE.md section 0 rule 7). Empty until the
-# repository has one: then the theme's own logo is shown, which is not allowed on a deploy.
-ICON_FILES = []
+# The site icon, from the repository (DOCS-SITE.md section 0 rule 7): (repository path,
+# path under build-site/docs/). docs-site/mkdocs.yml names the site paths as logo and favicon.
+ICON_FILES = [
+    ("assets/nd-lang.svg", "assets/nd-lang.svg"),
+    ("assets/nd-lang-512.png", "assets/nd-lang-512.png"),
+]
 
 
 # ---------------------------------------------------------------------------
@@ -372,6 +375,9 @@ def main():
         shutil.rmtree(OUT)
     os.makedirs(os.path.join(OUT, "docs"))
     extra = copy_pages(used, pathmap)
+    # The theme override (docs-site/overrides/main.html); theme.custom_dir in
+    # docs-site/mkdocs.yml is read relative to the child config in build-site/.
+    shutil.copytree(os.path.join(ROOT, "docs-site", "overrides"), os.path.join(OUT, "overrides"))
     write_child_config(nav)
     print(f"gen_docs_site: wrote build-site/ ({len(extra)} images copied)", file=sys.stderr)
 

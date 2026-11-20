@@ -22,6 +22,9 @@ copyright: >
 
 theme:
   name: material
+  custom_dir: overrides          # copied from docs-site/overrides by tools/gen_docs_site.py
+  logo: assets/nd-lang.svg
+  favicon: assets/nd-lang-512.png
   palette:
     - media: "(prefers-color-scheme)"
       toggle:

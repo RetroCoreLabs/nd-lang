@@ -5,6 +5,7 @@
   "version": "0.5.0",
   "publisher": "retrocorelabs",
   "license": "MIT",
+  "icon": "images/icon.png",
   "repository": {
     "type": "git",
     "url": "https://github.com/RetroCoreLabs/nd-lang"
