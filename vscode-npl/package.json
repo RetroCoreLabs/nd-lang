@@ -243,6 +243,26 @@
           "type": "number",
           "default": 4711,
           "description": "The port of the debugger of nd100x for NPL debug sessions when the launch configuration names none."
+        },
+        "ndlang.c.nd100.compiler": {
+          "type": "string",
+          "default": "nd100-nd-bsd-pcc",
+          "description": "The C compiler for the ND-100 (the pcc driver that runs ccom; on Windows: its path inside WSL, or a name on the PATH there)."
+        },
+        "ndlang.c.nd100.assembler": {
+          "type": "string",
+          "default": "nd100-as",
+          "description": "The assembler the ND-100 C compiler's output is assembled with (on Windows: its path inside WSL, or a name on the PATH there)."
+        },
+        "ndlang.c.nd500.compiler": {
+          "type": "string",
+          "default": "nd500-cc",
+          "description": "The C compiler for the ND-500, pcc-nd500 (on Windows: its path inside WSL, or a name on the PATH there)."
+        },
+        "ndlang.c.nd500.assembler": {
+          "type": "string",
+          "default": "nd500-as",
+          "description": "The assembler the ND-500 C compiler's output is assembled with (on Windows: its path inside WSL, or a name on the PATH there)."
         }
       }
     },
@@ -390,7 +410,7 @@
       },
       {
         "command": "ndlang.settings",
-        "title": "ND-lang: settings (all NPL, MAC and PLANC settings in one window)",
+        "title": "ND-lang: settings (compilers, assemblers, emulators and paths)",
         "icon": "$(gear)"
       }
     ],

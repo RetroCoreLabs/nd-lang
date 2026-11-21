@@ -535,6 +535,117 @@ function settingsWindowChecks() {
     // every setting the window shows has a heading: the package must list the command and every setting must be readable
     const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
     check(pkg.contributes.commands.some((c) => c.command === 'ndlang.settings'), 'settings window: the command is in the package');
+
+    // the window's own table (src/settingsmodel.ts): every setting of package.json has a group and a label
+    const sm = require('../out/settingsmodel.js');
+    const missing = sm.missingFromWindow(pkg);
+    check(missing.length === 0, 'settings window: every setting of package.json is in the window' + (missing.length ? ' (missing: ' + missing.join(', ') + ')' : ''));
+    const contributed = sm.contributedSettings(pkg).map((c) => c.key);
+    const stale = Object.keys(sm.SETTINGS).filter((k) => contributed.indexOf(k) < 0);
+    check(stale.length === 0, 'settings window: the window names no setting the package does not have' + (stale.length ? ' (' + stale.join(', ') + ')' : ''));
+    const groupIds = sm.GROUPS.map((g) => g.id);
+    check(Object.keys(sm.SETTINGS).every((k) => groupIds.indexOf(sm.SETTINGS[k].group) >= 0), 'settings window: every setting is in a group that exists');
+    check(groupIds.every((g) => Object.keys(sm.SETTINGS).some((k) => sm.SETTINGS[k].group === g)), 'settings window: no group is empty');
+    for (const k of ['ndlang.c.nd100.compiler', 'ndlang.c.nd100.assembler', 'ndlang.c.nd500.compiler', 'ndlang.c.nd500.assembler']) {
+        check(sm.SETTINGS[k] !== undefined && sm.SETTINGS[k].group === 'c' && sm.SETTINGS[k].wsl === true, 'settings window: ' + k + ' is a WSL setting in the group C compilers');
+    }
+
+    // fields as VS Code would give them: nothing set by the user
+    const defaults = {};
+    for (const c of sm.contributedSettings(pkg)) defaults[c.key] = c.defaultValue;
+    const fieldsWin = sm.makeFields(pkg, true, (k) => ({ user: undefined, folder: undefined, value: defaults[k] }));
+    const fieldsLinux = sm.makeFields(pkg, false, (k) => ({ user: undefined, folder: undefined, value: defaults[k] }));
+    check(fieldsWin.length === contributed.length, 'settings window: one row per setting');
+    const fw = (k) => fieldsWin.find((f) => f.key === k);
+    const fl = (k) => fieldsLinux.find((f) => f.key === k);
+    check(fw('planc.nd500.nd500x').wsl === true && fl('planc.nd500.nd500x').wsl === false, 'settings window: an ND-500 path is a WSL path on Windows only');
+    check(fw('npl.tools.nd100x').wsl === false, 'settings window: the nd100x of NPL is a path on this computer');
+
+    // what Check tests
+    const ctx = { bundledPath: (n) => path.join(require('os').tmpdir(), 'no-such-package', n), workspaceFolder: path.join(require('os').tmpdir(), 'ws') };
+    let plan = sm.planCheck(fw('planc.nd500.nd500x'), '/usr/local/bin/nd500x', ctx);
+    check(plan.probes.length === 1 && plan.probes[0].where === 'wsl' && plan.probes[0].test === 'exists' && plan.probes[0].target === '/usr/local/bin/nd500x', 'check: a WSL path is tested for existence inside WSL');
+    plan = sm.planCheck(fw('ndlang.c.nd500.compiler'), 'nd500-cc', ctx);
+    check(plan.probes.length === 1 && plan.probes[0].where === 'wsl' && plan.probes[0].test === 'path', 'check: a bare program name of a WSL setting is looked up on the PATH inside WSL');
+    plan = sm.planCheck(fw('planc.tools.cc'), 'gcc', ctx);
+    check(plan.probes.length === 1 && plan.probes[0].where === 'host' && plan.probes[0].test === 'path', 'check: a bare program name of a PC setting is looked up on the PATH of this computer');
+    plan = sm.planCheck(fw('planc.nd500.sintranRoot'), '', ctx);
+    check(plan.probes.length === 0 && /SINTRAN_ROOT/.test(plan.none), 'check: an empty setting read from an environment variable is "not checked" and says what is used');
+    plan = sm.planCheck(fw('planc.nd500.assembler'), '', ctx);
+    check(plan.probes.length === 1 && plan.probes[0].target === 'nd500-as' && plan.probes[0].test === 'path', 'check: an empty assembler setting looks for nd500-as on the PATH');
+    plan = sm.planCheck(fw('planc.serverPath'), '', ctx);
+    check(plan.probes.length === 1 && plan.probes[0].test === 'path' && plan.probes[0].target === 'planc', 'check: empty, and no program inside the package: planc on the PATH');
+    plan = sm.planCheck(fw('planc.includePaths'), ['inc', '/abs/x'], ctx);
+    check(plan.probes.length === 2 && plan.probes[0].target === path.join(ctx.workspaceFolder, 'inc'), 'check: a relative include folder is taken from the workspace folder');
+    plan = sm.planCheck(fw('npl.entry'), 'S', ctx);
+    check(plan.probes.length === 0 && plan.none === '', 'check: a plain text setting gets no mark');
+    plan = sm.planCheck(fw('planc.nd500.libraries'), ['/a/B.NRF', '/a/C.NRF'], ctx);
+    check(plan.probes.length === 2 && plan.probes.every((p) => p.where === 'wsl'), 'check: each library of the list is tested inside WSL');
+
+    // the PATH lookup, with a made-up file system
+    const BSL = String.fromCharCode(92);
+    const have = new Set([path.join('d1', 'gcc.EXE'), path.join('d2', 'tool')]);
+    check(sm.findOnPath('gcc', 'd0;d1', '.EXE;.CMD', true, (p) => have.has(p)) === path.join('d1', 'gcc.EXE'), 'check: on Windows a program is found with the endings of PATHEXT');
+    check(sm.findOnPath('tool', 'd1:d2', '', false, (p) => have.has(p)) === path.join('d2', 'tool'), 'check: on Linux the PATH is split at colons');
+    check(sm.findOnPath('cc', 'd1', '.EXE', true, (p) => have.has(p)) === undefined, 'check: a program not on the PATH is not found');
+    // the WSL answer
+    check(JSON.stringify(sm.wslArgs([{ where: 'wsl', test: 'exists', target: '/a' }, { where: 'wsl', test: 'path', target: 'x' }])) === '["e:/a","c:x"]', 'check: the WSL questions are passed as e:path and c:name');
+    check(JSON.stringify(sm.parseWslAnswer('Y\r\nN\r\n', 2)) === '[true,false]', 'check: the WSL answer lines are read in order');
+    check(typeof sm.parseWslAnswer('', 2) === 'string', 'check: no answer from WSL is an error, not "not found"');
+    // the mark of a row
+    let st = sm.rowStatus({ probes: [{}, {}], what: ['a', 'b'] }, [true, false]);
+    check(st.state === 'bad' && st.lines[0] === 'found: a' && st.lines[1] === 'not found: b', 'check: one of two missing gives not found, with both lines');
+    st = sm.rowStatus({ probes: [{}], what: ['a'] }, ['WSL did not answer']);
+    check(st.state === 'bad', 'check: WSL not answering marks the row as a problem');
+    st = sm.rowStatus({ probes: [], what: [], none: 'empty, not checked: x' }, []);
+    check(st.state === 'none' && st.lines.length === 1, 'check: an empty setting is shown as not checked');
+
+    // the host part really runs: a file that is there, one that is not, and node on the PATH
+    const tmpFile = path.join(require('os').tmpdir(), 'ndlang-settings-check-' + process.pid);
+    fs.writeFileSync(tmpFile, 'x');
+    const nodeName = path.basename(process.execPath).replace(/\.exe$/i, '');
+    return sm.runProbes([{ where: 'host', test: 'exists', target: tmpFile }, { where: 'host', test: 'exists', target: tmpFile + '-not' }, { where: 'host', test: 'path', target: nodeName }], process.platform === 'win32').then((answers) => {
+        fs.rmSync(tmpFile, { force: true });
+        check(answers[0] === true && answers[1] === false, 'check: a file on this computer is found, a missing one is not');
+        check(answers[2] === true, 'check: node is found on the PATH');
+
+        // Browse for a WSL setting
+        const share = BSL + BSL + 'wsl.localhost' + BSL + 'Ubuntu';
+        let r = sm.pickedForWsl(share + BSL + 'usr' + BSL + 'bin' + BSL + 'nd500-cc', 'Ubuntu');
+        check(r.value === '/usr/bin/nd500-cc', 'browse: a file in the WSL share gives its Linux path');
+        r = sm.pickedForWsl(BSL + BSL + 'wsl.localhost' + BSL + 'Debian' + BSL + 'x', 'Ubuntu');
+        check(r.error !== undefined && /Debian/.test(r.error), 'browse: a file of another WSL distribution is refused');
+        r = sm.pickedForWsl('E' + ':' + BSL + 'nd' + BSL + 'A.IMG', 'Ubuntu');
+        check(r.value === '/' + 'mnt' + '/e/nd/A.IMG', 'browse: a file on a drive gives its /mnt path');
+        r = sm.pickedForWsl(BSL + BSL + 'server' + BSL + 'share' + BSL + 'f', 'Ubuntu');
+        check(r.error !== undefined, 'browse: a network share WSL cannot reach is refused');
+
+        // what Save writes
+        const userSet = sm.makeFields(pkg, true, (k) => ({ user: k === 'planc.tools.cc' ? 'cc' : (k === 'planc.nd100.input' ? ['A'] : undefined), folder: undefined, value: defaults[k] }));
+        let w = sm.computeWrites(userSet, {});
+        check(w.length === 0, 'save: nothing changed, nothing written');
+        w = sm.computeWrites(userSet, { 'planc.nd500.nd500x': ' /opt/nd500x ' });
+        check(w.length === 1 && w[0].key === 'planc.nd500.nd500x' && w[0].value === '/opt/nd500x', 'save: a new value is written, without spaces at the ends');
+        w = sm.computeWrites(userSet, { 'planc.tools.cc': 'gcc' });
+        check(w.length === 1 && w[0].value === undefined, 'save: a value set back to the default removes the setting');
+        w = sm.computeWrites(userSet, { 'planc.tools.cc': '' });
+        check(w.length === 1 && w[0].value === undefined, 'save: an emptied field removes the setting');
+        w = sm.computeWrites(userSet, { 'ndlang.c.nd500.compiler': 'nd500-cc' });
+        check(w.length === 0, 'save: the default of a setting not set is not written');
+        w = sm.computeWrites(userSet, { 'npl.debug.port': '4712', 'planc.nd100.input': ['A', ' ', 'B'] });
+        check(w.length === 2 && w[0].value === 4712 && JSON.stringify(w[1].value) === '["A","B"]', 'save: a number is written as a number, a list without empty lines');
+        w = sm.computeWrites(userSet, { 'planc.nd100.input': ['A'] });
+        check(w.length === 0, 'save: the value already saved is not written again');
+
+        // the page: a Content-Security-Policy, one row per setting, nothing loaded from outside
+        const html = sm.renderPage(fieldsWin, 'NONCE1', 'vscode-resource:', true);
+        check(/http-equiv="Content-Security-Policy" content="default-src 'none';/.test(html) && html.indexOf("script-src 'nonce-NONCE1'") >= 0, 'page: a strict Content-Security-Policy with the nonce');
+        check(contributed.every((k) => html.indexOf('data-key="' + k + '"') >= 0), 'page: a row for every setting');
+        check(!/(src|href)="(https?:)?\/\//.test(html), 'page: nothing is loaded from outside');
+        check(!/#[0-9a-fA-F]{3,6}\b[;\s)]/.test(html.slice(html.indexOf('<style>'), html.indexOf('</style>'))), 'page: no fixed colours in the style, only the theme\'s');
+        check(html.indexOf('Browse WSL...') >= 0 && sm.renderPage(fieldsLinux, 'N', '', false).indexOf('Browse WSL...') < 0, 'page: WSL paths get "Browse WSL..." on Windows only');
+        check(html.indexOf('id="g-c"') >= 0 && html.indexOf('C compilers') >= 0, 'page: the group C compilers is shown');
+    });
 }
 
 // ---- 13. A program of the package gets its "may be run" flag back (runnable, src/plancrun.ts) ---------------------------------

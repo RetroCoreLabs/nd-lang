@@ -119,9 +119,6 @@ assembler listing with addresses and symbol names, or both); the assembly lines 
 highlighted; then debugging that steps in the source while the assembly follows. Order set by the owner: part 1, then part 2.
 
 Part 1 - views beside the source, with highlighting (shared work; per compiler only the line information):
-- [ ] 1a A settings window, simple and good-looking, for every compiler, assembler, emulator and path the extension uses
-      (NPL, MAC, PLANC, C for the ND-100 and the ND-500, nd100x, nd500x, the WSL programs), each with Browse and a check
-      that the program is there. Builds on the existing "ND-lang: settings" window (`vscode-npl/src/settingsview.ts`).
 - [ ] 1b C in the extension: compile a `.c` file with the ND-100 C compiler (ccom/nd100-as, WSL) and the ND-500 one
       (pcc-nd500: nd500-cc, nd500-as), and show its assembly beside it.
 - [ ] 1c Line information from every compiler: PLANC ND-100 has it (`planc -g`); PLANC ND-500 (our back end writes none),

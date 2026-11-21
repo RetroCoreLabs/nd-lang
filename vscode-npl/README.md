@@ -67,7 +67,7 @@ The three NPL steps are also tasks of the type `npl` (`{"type": "npl", "command"
 
 | Command | Button | What it does |
 |---|---|---|
-| ND-lang: settings | gear | Every setting of the extension in one window. See "How to configure". |
+| ND-lang: settings | gear | The compilers, assemblers, emulators and paths the extension uses, in one window, each with Browse and Check. See "How to configure". |
 
 ## Dependencies
 
@@ -104,14 +104,24 @@ ND-500 and ND-100 runs need their row of tools.
 Open it with the **gear button** on the title bar of any PLANC, NPL or MAC file, or `Ctrl+Shift+P` -> **ND-lang:
 settings**.
 
-- Every setting is listed, grouped by machine, with what it does and what happens when it is left empty.
-- **Browse...** beside a path opens the file dialog. For a setting marked **path inside WSL**, pick the file under
-  `\\wsl.localhost\<your distribution>\...` and the window fills in the Linux path (`/home/...`); a file picked on a
-  drive gets its `/mnt/<drive>/...` path.
-- **Check paths** tests every path that is filled in and writes **found** or **NOT FOUND** under it. The WSL paths are
-  tested inside WSL.
-- **Save** writes only the settings you changed, to your user settings. A field you empty removes the setting, and
-  the extension's rule for an empty setting applies again.
+- The settings are in groups by what they are for: NPL, MAC assembler, PLANC compiler, Run on the PC, the program
+  inside WSL (Windows only), Run on the ND-500, Run on the ND-100, and C compilers. The buttons at the top jump to a group.
+- Every row has a plain name, the setting's name in small grey text, one line on what it is, the value, and while
+  the field is empty, what is used instead (the program inside the package, a name on the PATH, an environment variable).
+- A setting marked **WSL path** holds a Linux path inside WSL. Its button is **Browse WSL...**: the file dialog opens
+  in the WSL share of the distribution `wsl.exe` starts (`\\wsl.localhost\<distribution>\`), and the window fills in
+  the Linux path (`/usr/...`). A file picked on a drive gets its `/mnt/<drive>/...` path. A file in the share of
+  another distribution is refused, because `wsl.exe` would not find it there. Other paths get **Browse...**, which
+  gives the Windows path.
+- **Check** tests every row that names a program, file or folder, and marks it: a tick and **found**, a cross and
+  **not found**, or a dash and **not checked** (with the reason, for example "read from the environment variable
+  SINTRAN_ROOT"). A Windows path is tested on the disk, a program name on the PATH of this computer; a WSL path is
+  tested inside WSL (`test -e`), a program name there with `command -v`, all in one start of `wsl.exe`. An empty
+  field is checked by what it falls back to, where the window can find it.
+- **Save** writes only the settings you changed, to your user settings. A value equal to the default, or an emptied
+  field, removes the setting instead of writing it, so the default applies. **Cancel**, or closing the window,
+  throws the changes away.
+- When the settings of the open folder set a value too, the row says so: that value wins over the user settings.
 - **Open settings.json** opens the settings file itself.
 
 The normal VS Code settings page (`Ctrl+,`, search for `planc` or `npl`) shows the same settings.
@@ -130,7 +140,7 @@ The normal VS Code settings page (`Ctrl+,`, search for `planc` or `npl`) shows t
    - `planc.nd500.nd500x`, `planc.nd500.sintranRoot`, `planc.nd500.plancLib`;
    - `planc.nd100.nd100x`, `planc.nd100.image`.
 
-   Press **Check paths**: every one must say found. Press **Save**.
+   Press **Check**: every one must say found. Press **Save**.
 5. Try it: open a PLANC program and run **PLANC: run on all three**. The "PLANC run" panel shows the three runs as
    they happen, then the comparison page opens.
 
@@ -185,6 +195,16 @@ On Linux the same settings are plain Linux paths and no WSL is involved; `planc.
 | `npl.preview.position` | right | Where the MAC view opens: `right` or `left`. |
 | `npl.debug.port` | 4711 | The port of nd100x's debugger when the launch configuration names none. |
 
+**C compilers** (on Windows: paths inside WSL, or names on the PATH there). No command uses these yet; compiling a
+`.c` file for the ND-100 and the ND-500 comes next. The defaults are the names the tools have when installed in WSL.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `ndlang.c.nd100.compiler` | nd100-nd-bsd-pcc | The C compiler for the ND-100 (the pcc driver that runs ccom). |
+| `ndlang.c.nd100.assembler` | nd100-as | The assembler for the ND-100 C compiler's output. |
+| `ndlang.c.nd500.compiler` | nd500-cc | The C compiler for the ND-500 (pcc-nd500). |
+| `ndlang.c.nd500.assembler` | nd500-as | The assembler for the ND-500 C compiler's output. |
+
 ## File types
 
 | Language | Extensions |
@@ -225,7 +245,7 @@ example "Declare 'E' as INTEGER in this routine"). Its two fixes: declare an unk
 FI or OD that closes nothing (NPL010). `Ctrl+.` opens the menu.
 
 **Run on ND-500 or ND-100 says it needs planc.wsl.runProgram.** On Windows those two runs need the `planc-run` of a
-build inside WSL. Set it in the settings window and press Check paths.
+build inside WSL. Set it in the settings window and press Check.
 
 **Run on ND-500 / ND-100 worked yesterday and now says NOT FOUND.** If the WSL build was in `/tmp`, WSL empties it
 when it restarts. Build into a folder that lasts, for example in your WSL home folder, and point the setting there. Use a
