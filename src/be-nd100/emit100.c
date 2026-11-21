@@ -259,6 +259,12 @@ typedef struct
 {
     const ir_unit *unit;
     const char *why; /* set once: why the unit is refused */
+    /* the library routine that takes the text of statement_output_text: NULL is 5UTBY
+     * (OUTPUT); INPUT of a BYTES sets "5INBY" for its call (emit100_input.inc) */
+    const char *text_lib;
+    /* 1 while the value of an INPUT may be made: the statement is "INPUT(...) =: v" with v
+     * a 16-bit data-element of the module (emit100_input.inc, input_value) */
+    int io_value_ok;
     uint32_t line;   /* the source line of the statement being compiled, 0: none */
 
     char *out; /* the text */
@@ -869,6 +875,10 @@ static int real_no_call(const ir_expr *e);
 static void real_store(emitter *em, const ir_expr *st);
 static void real_cond_jump(emitter *em, const ir_expr *e, int l, int when);
 static void statement_output_real(emitter *em, const ir_stmt *s);
+static void statement_output_text(emitter *em, const ir_stmt *s);
+static void input_int(emitter *em, const ir_stmt *s, int value);
+static void input_text(emitter *em, const ir_stmt *s);
+static void input_value(emitter *em, const ir_expr *e);
 
 static int long_is_value(const ir_expr *e);
 static void long_eval(emitter *em, const ir_expr *e);
@@ -2381,6 +2391,9 @@ static void eval(emitter *em, const ir_expr *e)
             refuse(em, "a value of one byte made a word (only a BYTES element is done)");
         }
         break;
+    case IRX_IO_VALUE:
+        input_value(em, e); /* emit100_input.inc */
+        break;
     default:
         refuse(em, "an expression the ND-100 back end does not make code for yet");
     }
@@ -2898,6 +2911,15 @@ static void statement_eval(emitter *em, const ir_stmt *s)
         real_store(em, s->e);
         return;
     }
+    /* "INPUT(...) =: v": the value of INPUT stored into a data-element of the module
+     * (emit100_input.inc) */
+    if (s->e->kind == IRX_STORE && s->e->a->kind == IRX_IO_VALUE && is_global(em, s->e->b))
+    {
+        em->io_value_ok = 1;
+        eval(em, s->e);
+        em->io_value_ok = 0;
+        return;
+    }
     /* a store of a 32-bit value: emit100_long.inc */
     if (s->e->kind == IRX_STORE && long_is_value(s->e))
     {
@@ -3028,7 +3050,7 @@ static void out_text_desc(emitter *em, const ir_stmt *s, const ir_expr *t)
      * data-element; the library takes what the descriptor says. */
     insn(em, "ldf ,b %d", frame_at(em, t->value));
     insn(em, "stf ,x %d", X_PARAM + 4);
-    ref(em, "jpl i", library(em, "5UTBY"));
+    ref(em, "jpl i", library(em, em->text_lib != NULL ? em->text_lib : "5UTBY"));
     error_exit(em, s->handler);
 }
 
@@ -3051,7 +3073,7 @@ static void out_text_part(emitter *em, const ir_stmt *s, const ir_expr *t)
     {
         return;
     }
-    ref(em, "jpl i", library(em, "5UTBY"));
+    ref(em, "jpl i", library(em, em->text_lib != NULL ? em->text_lib : "5UTBY"));
     error_exit(em, s->handler);
 }
 
@@ -3070,7 +3092,7 @@ static void out_text_low_index(emitter *em, const ir_stmt *s, const ir_expr *t)
     insn(em, "saa %d", (int)t->lo);
     ref(em, "ldt", base_word(em, t->a->var, bytes_index0(t->a->value)));
     insn(em, "stf ,x %d", X_PARAM + 4);
-    ref(em, "jpl i", library(em, "5UTBY"));
+    ref(em, "jpl i", library(em, em->text_lib != NULL ? em->text_lib : "5UTBY"));
     error_exit(em, s->handler);
 }
 
@@ -3097,7 +3119,7 @@ static void out_text_frame_bytes(emitter *em, const ir_stmt *s, const ir_expr *t
     }
     insn(em, "ldt ,b %d", frame_at(em, t->a->value));
     insn(em, "stf ,x %d", X_PARAM + 4);
-    ref(em, "jpl i", library(em, "5UTBY"));
+    ref(em, "jpl i", library(em, em->text_lib != NULL ? em->text_lib : "5UTBY"));
     error_exit(em, s->handler);
 }
 
@@ -3177,7 +3199,7 @@ static void statement_output_text(emitter *em, const ir_stmt *s)
             return;
         }
         insn(em, "stf ,x %d", X_PARAM + 4);
-        ref(em, "jpl i", library(em, "5UTBY"));
+        ref(em, "jpl i", library(em, em->text_lib != NULL ? em->text_lib : "5UTBY"));
         error_exit(em, s->handler);
         return;
     }
@@ -3209,7 +3231,7 @@ static void statement_output_text(emitter *em, const ir_stmt *s)
         insn(em, "aat %d", rec_words);
     }
     insn(em, "stf ,x %d", X_PARAM + 4);
-    ref(em, "jpl i", library(em, "5UTBY"));
+    ref(em, "jpl i", library(em, em->text_lib != NULL ? em->text_lib : "5UTBY"));
     error_exit(em, s->handler);
 }
 
@@ -3364,6 +3386,12 @@ static void statement(emitter *em, const ir_stmt *s)
         break;
     case IRS_OUTPUT_REAL:
         statement_output_real(em, s); /* emit100_real.inc */
+        break;
+    case IRS_INPUT_INT:
+        input_int(em, s, 0); /* emit100_input.inc */
+        break;
+    case IRS_INPUT_TEXT:
+        input_text(em, s); /* emit100_input.inc */
         break;
     case IRS_RETURN:
         statement_return(em, s);
@@ -3603,6 +3631,10 @@ static void print_routine(emitter *em)
 /* ---- a WRITE parameter copied back into an element or a component ------------------------ */
 
 #include "emit100_back.inc"
+
+/* ---- INPUT: 5INI4 and 5INBY --------------------------------------------------------------- */
+
+#include "emit100_input.inc"
 
 /* ---- the module ----------------------------------------------------------------------- */
 

@@ -1,0 +1,16 @@
+MODULE nin4
+INTEGER ARRAY : stack(0:300)
+ROUTINE VOID, VOID : rd
+  INTEGER : k
+  BYTES : c(0:3)
+  INPUT(1,'I4',k)
+  INPUT(1,'A4',c)
+  OUTPUT(1,'I',k + 1)
+  OUTPUT(1,'A',c)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  rd
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,13 @@
+MODULE nin3
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+BYTES : b(0:3)
+PROGRAM : main
+  INISTACK stack
+  INPUT(1,'I4',n)
+  INPUT(1,'A4',b)
+  OUTPUT(1,'I',n)
+  OUTPUT(1,'A',b)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

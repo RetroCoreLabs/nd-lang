@@ -39,7 +39,8 @@
 #                    prints nothing after "SINTRAN III RUNNING".
 #                                                    (default: START COSMOS BASIC MODULE)
 #   ORACLE_TIMEOUT   seconds per stage (compile, load, run)    (default: 120)
-#   ORACLE_INPUT     text typed at the program after it starts (default: none)
+#   ORACLE_INPUT     text typed at the program after it starts (default: none); one
+#                    program's own text is its "%in=TEXT" field (see LIBRARIES OF ONE PROGRAM)
 #   ORACLE_NO_LISTS  1 = no map of defined entries and no NAME.CODE: a load is then about
 #                    a third shorter. For runs that only want the program file and the output.
 #   ORACLE_INCLUDE   directories, separated by ":", where the $INCLUDE files of the sources
@@ -134,16 +135,20 @@ fi
 # A second field "%norun" builds this program and does not start it, as ORACLE_NO_RUN
 # does for all: "CHATSV.BRF+CHATLIB.BRF%XMP-100-1-B02,MON-CALL-1B-A00%norun". The
 # libraries must be on the pack. U_LIBS and U_NORUN hold them per argument.
-ALLNAMES=(); U_PATHS=(); U_NAMES=(); U_KINDS=(); U_LIBS=(); U_NORUN=()
+# A last field "%in=TEXT" is the text typed at THIS program after it starts, as ORACLE_INPUT
+# is for every program of the run (and in its place): "NIN1.PLNC%%in=21" for a program that
+# reads with INPUT and loads no library of its own. TEXT may hold no "%". U_INPUT holds it.
+ALLNAMES=(); U_PATHS=(); U_NAMES=(); U_KINDS=(); U_LIBS=(); U_NORUN=(); U_INPUT=()
 for s in "${SRCS[@]}"; do
     up=""; un=""; uk=""; first=1
-    plibs=""; pnorun=0
+    plibs=""; pnorun=0; pinput="$ORACLE_INPUT"
     case "$s" in
         *%*) opt="${s#*%}"; s="${s%%%*}"
              plibs="${opt%%%*}"
-             case "$opt" in *%norun) pnorun=1 ;; esac ;;
+             case "$opt" in *%in=*) pinput="${opt##*%in=}" ;; esac
+             case "$opt" in *%norun|*%norun%*) pnorun=1 ;; esac ;;
     esac
-    U_LIBS+=("${plibs//,/ }"); U_NORUN+=("$pnorun")
+    U_LIBS+=("${plibs//,/ }"); U_NORUN+=("$pnorun"); U_INPUT+=("$pinput")
     for part in ${s//+/ }; do
         [ -f "$part" ] || die "no such file: $part"
         b="$(basename "$part")"
@@ -674,7 +679,8 @@ for n in "${NAMES[@]}"; do
     elif [ "${S_LOAD[$i]}" = "load: ok" ] && [ $LOST -eq 0 ]; then
         r0=$(logsize)
         send "$n"
-        if [ -n "$ORACLE_INPUT" ]; then sleep 0.5; printf '%s\r' "$ORACLE_INPUT" >&3; fi
+        # the text typed at this program: its "%in=TEXT" field, else ORACLE_INPUT
+        if [ -n "${U_INPUT[$i]}" ]; then sleep 0.5; printf '%s\r' "${U_INPUT[$i]}" >&3; fi
         if wait_prompt "@" "$ORACLE_TIMEOUT"; then
             S_RUN[$i]="run: ok"
         else

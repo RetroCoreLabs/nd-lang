@@ -100,7 +100,8 @@ A program that compiles must run. The order: what refuses or prints wrong output
 - [ ] 3.1 PC (host): REAL input, `r ** n`, REAL8 and `REAL PRECISION` (B4; T1601, T1702, T1704, T1705, T1708). The 16 programs
       in `tests/tutorial/HOST-OPEN`, one at a time.
 - [ ] 3.2 PC (host): the missing monitor calls and handlers (A14, A15, A17), the inline assembly (A18), T1406 (A22).
-- [ ] 3.3 ND-100: REAL leftovers (B6), INPUT (not built on the ND-100 at all), records and arrays behind addresses (E2b), arrays of
+- [ ] 3.3 ND-100: REAL leftovers (B6), the INPUT forms still refused (BUGS.md nd100 D46: element, component, REAL, the value inside
+      an expression), records and arrays behind addresses (E2b), arrays of
       records in routines (E7), routines inside routines (E10), two-bank code (E15).
 - [ ] 3.4 ND-100: get the 32-place shift fix into nd100x (BUGS.md D45, not committed there), then make the `.out` files of RF05
       RF08 RF0C RF0D RH01 RH04 RK01 RM06 RN04 again.
@@ -110,6 +111,30 @@ A program that compiles must run. The order: what refuses or prints wrong output
       gates say something about them.
 - Done when: `tutorial_host` and `tutorial_nd500` green; `HOST-OPEN` and `tests/tutorial/OPEN` empty or each line a named
   `BUGS.md` entry; nothing a tutorial program reaches is refused on any machine.
+
+## Phase 3b - The editor: see the code a line becomes, then step it (owner 2026-11-21; next after the running ND-100 INPUT work)
+
+The owner's goal: program in NPL, PLANC or C in VS Code; beside the source, the assembly it became (the MAC text, the
+assembler listing with addresses and symbol names, or both); the assembly lines of the source line the cursor is on
+highlighted; then debugging that steps in the source while the assembly follows. Order set by the owner: part 1, then part 2.
+
+Part 1 - views beside the source, with highlighting (shared work; per compiler only the line information):
+- [ ] 1a A settings window, simple and good-looking, for every compiler, assembler, emulator and path the extension uses
+      (NPL, MAC, PLANC, C for the ND-100 and the ND-500, nd100x, nd500x, the WSL programs), each with Browse and a check
+      that the program is there. Builds on the existing "ND-lang: settings" window (`vscode-npl/src/settingsview.ts`).
+- [ ] 1b C in the extension: compile a `.c` file with the ND-100 C compiler (ccom/nd100-as, WSL) and the ND-500 one
+      (pcc-nd500: nd500-cc, nd500-as), and show its assembly beside it.
+- [ ] 1c Line information from every compiler: PLANC ND-100 has it (`planc -g`); PLANC ND-500 (our back end writes none),
+      PLANC host C text (`#line`), NPL to MAC (not checked), C ND-100 (ccom -g has it), C ND-500 (not checked).
+- [ ] 1d The listing with addresses and symbols: MAC has one (NPL); whether nd100-as and nd500-as print one is not checked.
+- [ ] 1e The view follows the cursor: the assembly lines of the current source line highlighted, and the other way round.
+- Done when: for each language and machine with line information, moving the cursor in the source highlights its code.
+
+Part 2 - debugging, one machine at a time, ND-100 first (the owner may change the order):
+- [ ] 2a nd100x's debugger follows a program SINTRAN loaded, at the addresses the real BRF-LINKER gave it.
+- [ ] 2b A table from those addresses to source lines, from the linker's output and the line information of part 1.
+- [ ] 2c F5 starts, a breakpoint on a source line stops, stepping moves the source and the assembly highlight together.
+- [ ] 2d Then the ND-500 (nd500x; its debugger not yet checked for this) and the PC (gdb on the C text).
 
 ## Phase 4 - Better editing
 

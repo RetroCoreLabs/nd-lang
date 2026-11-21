@@ -4101,6 +4101,23 @@ are the real object, 21 open (all written differences held to exact places), `do
   parameter) holds unchanged (`docs/be-nd500/byte-differences.md` 21.2). `OE04` has its packed real domain, a live line in
   `tests/ndlink/order/LIST`, its place in `e2e_nd500` and the unit case `be_nd500.monitor_call_array_call`.
 
+### D46 - INPUT on the ND-100: the measured forms built, the rest refused by name (OPEN, 2026-11-21)
+
+Built (`src/be-nd100/emit100_input.inc`), the object and program file equal the real PLANC-100 F's and the output is the same
+(`e2e_nd100`, probes `tests/oracle100` NIN1 to NIN4; each is run with its own typed text, the field `%in=TEXT` of
+`tools/oracle/planc100-oracle.sh`):
+- INPUT of a number into a whole 16-bit INTEGER of the module or of the frame: the head of OUTPUT, `JPL I (5INI4`, the
+  error word, `STA ,B t` (A, the number of characters read, into the first free word behind the locals, even when it is not
+  used), `LDX ,B -176 ; LDD ,X 12 ; COPY SD DA` and the store of the low word.
+- INPUT of a text into a whole BYTES of the module (lowest index 0 or not) or of the frame: the BYTES as for OUTPUT, `5INBY`.
+- The value of INPUT stored straight into a data-element of the module (`INPUT(...) =: got`, the form of T0407 and T0811).
+
+Refused by name, because no probe measured them (front end `lower_input` or the back end): INPUT into an element, a
+component, a part of a BYTES, a parameter, an imported data-element; INPUT of a REAL, an INTEGER4 or a BOOLEAN (RP03 holds
+`F8.3` and `E12.5` forms; the library routine and its words were not read); the value of INPUT anywhere but stored into a
+data-element of the module (inside an expression, into a local); the value of OUTPUT on the ND-100. To close: a probe per
+form through `planc100-oracle.sh` with `%in=`, then the code.
+
 ## The tutorial programs ours does not compile or run (T numbers), found by the gate `tutorial_nd500` on 2026-10-13
 
 The gate `tutorial_nd500` (card T46; `src/ndlink/tests/e2e_nd500.c` in its tutorial mode) puts every program

@@ -5537,7 +5537,9 @@ static ir_expr *std_io_value(lowerer *lw, const fe_node *n, const char *key)
          *   that was not measured. The ND-100 was not measured.
          */
     ir_stmt *s;
-    if (n != lw->io_first || lw->res->opt.data_layout == 100)
+    /* ND-100: the value of INPUT only (tests/oracle100 NIN1, NIN2: the number of characters
+     * read comes back in A); the value of OUTPUT was not measured there. */
+    if (n != lw->io_first || (lw->res->opt.data_layout == 100 && key[0] != 'I'))
     {
         refuse(lw, n,
                "the value of OUTPUT or INPUT that is not the first thing its "
@@ -5550,7 +5552,8 @@ static ir_expr *std_io_value(lowerer *lw, const fe_node *n, const char *key)
     {
         return NULL;
     }
-    e = new_expr(lw, IRX_IO_VALUE, 4);
+    /* one word on the ND-100 (A), 4 bytes on the ND-500 (W1) */
+    e = new_expr(lw, IRX_IO_VALUE, lw->res->opt.data_layout == 100 ? 2 : 4);
     e->io = s;
     return e;
 }
@@ -6844,7 +6847,10 @@ static ir_stmt *input_field_component(lowerer *lw, const fe_node *call, int link
  * Limit: what was measured. An INTEGER value parameter is refused by the real compiler
  *   with ILLEGAL DATA TYPE "INPUT" (IN03), by the front end. A number into a place that is
  *   not an INTEGER of 4 bytes, an element of an array of the frame, a BOOLEAN, a part of a
- *   BYTES, and the whole ND-100, were not measured and are refused.
+ *   BYTES were not measured and are refused.
+ * ND-100 (PLANC-100 F, tests/oracle100 NIN1 to NIN4, object and program equal in e2e_nd100):
+ *   a whole 16-bit INTEGER (5INI4) and a whole BYTES (5INBY), of the module and of the frame;
+ *   the code is src/be-nd100/emit100_input.inc. Everything else is refused (BUGS.md nd100 D46).
  */
 static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
 {
@@ -6855,17 +6861,22 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
     ir_expr *v;
     fsym *f;
 
-    if (lw->res->opt.data_layout == 100)
-    {
-        refuse(lw, call, "INPUT on the ND-100 (not measured)");
-        return NULL;
-    }
     if (call->nkids != 3 || !call->kids[1] || call->kids[1]->kind != N_STRING || !call->kids[2])
     {
         refuse(lw, call, "this form of INPUT");
         return NULL;
     }
     val = call->kids[2];
+    if (lw->res->opt.data_layout == 100 &&
+        (val->kind != N_NAME || !val->sym || val->sym->kind != SY_VAR))
+    {
+        /* ND-100 (PLANC-100 F): measured are a whole INTEGER and a whole BYTES, of the
+         * module and of the frame (tests/oracle100 NIN1 to NIN4). A component, an element
+         * and a part were not, and are refused (BUGS.md nd100 D46). */
+        refuse(lw, val, "INPUT on the ND-100 into a component, an element or a part (not "
+                        "measured, BUGS.md nd100 D46)");
+        return NULL;
+    }
     if (is_bytes_field(val))
     {
         /* a BYTES component of a record: read into the descriptor the component has, as
@@ -6930,7 +6941,19 @@ static ir_stmt *lower_input(lowerer *lw, const fe_node *call, int linked)
         {
             return NULL;
         }
-        if ((v->size != 4 && v->real != IR_REAL_D) || v->is_bool)
+        if (lw->res->opt.data_layout == 100)
+        {
+            /* ND-100: a 16-bit INTEGER, read by 5INI4 (tests/oracle100 NIN1, NIN3, NIN4). A
+             * REAL, an INTEGER4 and a BOOLEAN were not measured (BUGS.md nd100 D46). */
+            if (v->size != 2 || v->real || v->is_bool || !base->sym->type ||
+                base->sym->type->kind != TY_INTEGER)
+            {
+                refuse(lw, val, "INPUT on the ND-100 into a place that is not a 16-bit "
+                                "INTEGER or a BYTES (not measured, BUGS.md nd100 D46)");
+                return NULL;
+            }
+        }
+        else if ((v->size != 4 && v->real != IR_REAL_D) || v->is_bool)
         {
             refuse(lw, val, "INPUT into a place that is not an INTEGER of 4 bytes (not measured)");
             return NULL;

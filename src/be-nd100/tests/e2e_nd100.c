@@ -557,7 +557,12 @@ static const char *const must_object[] = {
      * pointer-calls-nd100-2026-10-19.md). NQ8 and NQA are wrong code of the real compiler
      * (D44, real-compiler-faults.md 1.21, 1.28): refused, on no list. NR4 is refused. */
     "NQ1", "NQ2", "NQ3", "NQ4", "NQ5", "NQ6", "NQ7", "NR1", "NR2", "NR3", "NR5", "NR6", "NR7",
-    "NR8", "NR9"
+    "NR8", "NR9",
+    /* INPUT (emit100_input.inc; BUGS.md nd100 D46): 5INI4 into a 16-bit INTEGER and 5INBY
+     * into a BYTES, of the module and of the frame, and the value of INPUT stored into an
+     * INTEGER. "%%in=TEXT" is the text typed at the program once it runs (no library of its
+     * own; tools/oracle/planc100-oracle.sh); the .out files were made with the same text. */
+    "NIN1%%in=21", "NIN2%%in=ronny", "NIN3%%in=1234abcd", "NIN4%%in=1234abcd"
     /* NB3 is not on the list: its object and program file are the real ones (the sweep of
      * tests/nd100-golden says SAME), but the byte it prints is one OUTSIDE its data - "nd(-1)"
      * of a BYTES (-4:3) with a start value, the real program printed 12 and the same program

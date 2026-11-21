@@ -1,0 +1,12 @@
+MODULE nin1
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, got
+PROGRAM : main
+  INISTACK stack
+  INPUT(1,'I8',n) =: got
+  OUTPUT(1,'I',n * 2)
+  OUTPUT(1,'A','$')
+  OUTPUT(1,'I',got)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
