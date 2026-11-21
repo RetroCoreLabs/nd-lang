@@ -2302,6 +2302,16 @@ and `(HOST)` where the number stands. The line cannot equal the real `.out` eith
 file holds the emulator's `[ENTF]` text. `tests/tutorial/HOST-OPEN` keeps `ch11/T1106` with
 this reason; no gate probe reaches `planc_fata`.
 
+Checked again 2026-11-21: the `[ENTF] ...` text is printed by nd500x itself, an unconditional
+`printf` at the end of the ENTF instruction (`src/cpu/instructions/CALL/Entf.c` of the nd500x
+repository, the line `[ENTF] Using fixed data area at B=0x%08X, args=%u, ret=0x%08X`). It is
+emulator trace output, not the program's nor SINTRAN's, and it is in `T1106.out` because the
+oracle script keeps the emulator's whole console. That is a defect of nd500x (a trace line on
+the program's console) and is not fixed in this repository; the host does not print it.
+Even with that text gone the line stays different: `01000000103` is the return address
+`0x08000043` in the linked domain, which the host program does not have. T1106 stays on
+`HOST-OPEN` under this entry.
+
 ### H6 - The monitor call routines MON1 ... MN120 are written from the manual, not read from the real code
 
 `runtime/planc_monlib.c`: the signatures are those of ND-60.117.5 appendix E, the monitor call's
@@ -2390,7 +2400,17 @@ entry has it:
 - **A routine called with one parameter short** through a wrong IMPORT (`ch14/T1406`): the real
   program reads the word behind the operands in the frame, and `amount` read as INTEGER1 is 8
   afterwards; natively it is 0. What lies in that word on the ND-500 was not read; the host's
-  frame has something else there. Not measured.
+  frame has something else there. Measured 2026-11-21 (oracle run of `ch14/T1406.PLNC`, the
+  domain disassembled with `nd500-dis`, the data part read from the `.DOM`): `addto` is
+  `ENTS` and reads `a` at `B.24B` and `b` at `B.30B` (byte 0x14 and 0x18 of its frame). The
+  caller writes only `R.24B` (`W SET1 R.24B:S`) before `CALL ADDTO`; the word at `R.30B` is
+  the one the OUTPUT before it left there: `BY BMOVE $0x80004F4,R.30B:S,14B` copied the
+  12-byte format argument of `'I5'`, whose first word is `0x080004F0`, the domain address of
+  the text `I5` in the data part. So `b` = 0x080004F0 and `amount` = 1000 + 1 + 0x080004F0 =
+  0x080008D9, whose first byte is 8. The value is an address the linker gave a constant in
+  the ND-500 domain; the host program keeps its texts at host addresses and passes OUTPUT's
+  format another way, so the word is not determinable on the host. It stays open; T1406
+  stays on `HOST-OPEN` under this entry.
 
 ### H21 - REAL on the host: built 2026-10-19; what is left (PLAN.md B3)
 

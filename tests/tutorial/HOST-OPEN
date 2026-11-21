@@ -3,8 +3,8 @@
 # printed. One line a program: its path as in MANIFEST, then the BUGS.md entry and the
 # cause. A program on this list that starts to pass fails the gate until its line is
 # taken out; a program that fails and is not on this list fails the gate.
-ch11/T1106 BUGS.md H2: a failed ASSERT prints (HOST) for the address; the real .out also holds nd500x's own [ENTF] line
-ch14/T1406 BUGS.md H15: a call one parameter short reads a frame word the host does not have
+ch11/T1106 BUGS.md H2: a failed ASSERT prints (HOST) for the address (the real one is the return address 0x08000043 in the linked domain); the real .out also holds nd500x's own [ENTF] trace line (Entf.c printf)
+ch14/T1406 BUGS.md H15: a call one parameter short reads the frame word left by the OUTPUT before it, the domain address 0x080004F0 of the text I5; the host has no such address
 ch16/T1605 BUGS.md A1: inline assembly on the host (PLAN.md Q12)
 ch16/T1601 BUGS.md H21 item 5: OUTPUT of the REAL8 1.0E-3 goes through D FCONR; the host rounds it by the manual (7.2.7, 15.3) to the word under 1.0E-3 and prints 9.999999E-04, nd500x rounds one bit low and prints 1.000000E-03
 ch17/T1704 BUGS.md H21 item 2: `**` on a REAL is refused (the algorithm of the AXI instruction is not known); it also prints the REAL8 1/3 through D FCONR, which is item 5 as for T1708
