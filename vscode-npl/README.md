@@ -75,6 +75,10 @@ for a highlighted range (`editor.rangeHighlightBackground`):
 - the cursor in the source: the assembly lines its code became are lit, and the first of them is scrolled into view;
 - the cursor in the assembly: the source line that assembly line belongs to is lit, and so is all of that line's code.
 
+When a view is made again (typing, a save), its highlight is set again from the cursor that set it last, in the source
+or in a view, whichever editor has the focus. Without that, VS Code moves the old highlight along with the change of
+text, onto lines that are not the code of the cursor line.
+
 Which views have it:
 
 | View | Line information | Highlight |

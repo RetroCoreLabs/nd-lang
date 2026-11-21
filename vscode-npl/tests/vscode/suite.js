@@ -280,6 +280,133 @@ exports.run = async function run() {
         check(wmac !== undefined && !/NPL026|warning/i.test(wmac), 'the MAC text keeps the low 16 bits (LDA (123442) and has no warning text; tabs: ' + JSON.stringify(macTabs) + ')');
     }
 
+    // 15. the highlight between a PLANC file and its ND-100, ND-500 and C views (asmlink.ts), both ways. The lit lines are
+    // read back with the command nd-lang.litLines; what they must be comes from buildAsmLineMap on the text the view shows.
+    // planc is the one of the extension (bin/<platform>-<arch>) or the one on the PATH.
+    {
+        await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+        const { buildAsmLineMap } = require(path.join(ext.extensionPath, 'out', 'asmlines.js'));
+        const t0201 = await vscode.workspace.openTextDocument(path.join(ext.extensionPath, '..', 'tests', 'tutorial', 'ch02', 'T0201.PLNC'));
+        const src = await vscode.window.showTextDocument(t0201, vscode.ViewColumn.One);
+        await vscode.commands.executeCommand('planc.show100');
+        await vscode.commands.executeCommand('planc.show500');
+        await vscode.commands.executeCommand('planc.showC');
+        // the commands open each view beside the source, in the same group; put them side by side, as the owner had them
+        const kinds = ['planc-nd100', 'planc-nd500', 'planc-c'];
+        for (let i = 0; i < kinds.length; i++) {
+            const d = vscode.workspace.textDocuments.find((x) => x.uri.scheme === kinds[i]);
+            if (d !== undefined) await vscode.window.showTextDocument(d, { viewColumn: i + 2, preserveFocus: true, preview: false });
+        }
+        const viewOf = (scheme) => vscode.window.visibleTextEditors.find((e) => e.document.uri.scheme === scheme);
+        const ready = await until(() => (['planc-nd100', 'planc-nd500', 'planc-c'].every((s) => viewOf(s) && /\.stab|#line/.test(viewOf(s).document.getText())) ? true : undefined), 15000);
+        check(ready === true, 'the ND-100, ND-500 and C views of T0201 open with their line marks: ' + JSON.stringify(['planc-nd100', 'planc-nd500', 'planc-c'].map((s) => (viewOf(s) ? viewOf(s).document.getText().slice(0, 200) : 'no view'))));
+        const lit = async () => (await vscode.commands.executeCommand('nd-lang.litLines')) || [];
+        const litOf = (all, uri) => all.find((x) => x.uri === uri.toString());
+        const want = (scheme, line) => {
+            const v = viewOf(scheme);
+            return buildAsmLineMap(scheme, v.document.getText()).rangesOf(line).map((r) => [r.first, r.last]);
+        };
+        // moves the cursor in the source to `line` and checks every view
+        const inSource = async (line, what) => {
+            const ed = await vscode.window.showTextDocument(t0201, src.viewColumn);
+            ed.selection = new vscode.Selection(line - 1, 2, line - 1, 2);
+            return checkViews(line, what);
+        };
+        // checks that every view lights the code of source line `line`, set on the text it shows now
+        const checkViews = async (line, what) => {
+            await sleep(700);
+            const all = await lit();
+            console.log('lit, cursor on source line ' + line + ' (' + what + '): ' + JSON.stringify(all));
+            const schemes = ['planc-nd100', 'planc-nd500', 'planc-c'];
+            for (let i = 0; i < schemes.length; i++) {
+                const v = viewOf(schemes[i]);
+                const got = v && litOf(all, v.document.uri);
+                const w = JSON.stringify(want(schemes[i], line));
+                check(got !== undefined && JSON.stringify(got.lines) === w && got.setAtVersion === got.version,
+                    schemes[i] + ' ' + what + ': lit ' + JSON.stringify(got && got.lines) + ' (set at version ' + (got && got.setAtVersion) + ', shown ' + (got && got.version) + '), wants ' + w);
+            }
+            const s = litOf(all, t0201.uri);
+            check(s === undefined || s.lines.length === 0, 'the source has no highlight of its own while the cursor is in it: ' + JSON.stringify(s && s.lines));
+            return all;
+        };
+        if (ready === true) {
+            const first = await inSource(7, 'line 7, 30 =: pears');
+            check(JSON.stringify(litOf(first, viewOf('planc-nd100').document.uri).lines) === '[[29,32]]', 'ND-100: line 7 is lines 29-32 (.stabn 68,0,7 .. sta i Lp2)');
+            check(JSON.stringify(litOf(first, viewOf('planc-nd500').document.uri).lines) === '[[26,27]]', 'ND-500: line 7 is lines 26-27 (.stabd 0104,0,07, w move $30,d_PEARS)');
+            await inSource(8, 'line 8');
+            // the cursor in the ND-100 view on saa 30 (line 31): the source lights line 7, the view its whole code
+            const v100 = viewOf('planc-nd100');
+            const ved = await vscode.window.showTextDocument(v100.document, v100.viewColumn);
+            ved.selection = new vscode.Selection(30, 1, 30, 1);
+            await sleep(700);
+            const fromView = await lit();
+            console.log('lit, cursor on ND-100 view line 31: ' + JSON.stringify(fromView));
+            const s = litOf(fromView, t0201.uri);
+            check(s !== undefined && JSON.stringify(s.lines) === '[[7,7]]', 'cursor in the ND-100 view on saa 30: the source lights line 7: ' + JSON.stringify(s && s.lines));
+            const own = litOf(fromView, v100.document.uri);
+            check(own !== undefined && JSON.stringify(own.lines) === '[[29,32]]', 'and the view lights the whole code of line 7: ' + JSON.stringify(own && own.lines));
+            await inSource(11, 'back in the source, line 11');
+            await inSource(7, 'line 7 again');
+            // a change of the source makes the views again (planc.ts); the highlight must follow the new text
+            const versions = () => ['planc-nd100', 'planc-nd500', 'planc-c'].map((k) => viewOf(k).document.version).join(',');
+            const before = versions();
+            const e1 = new vscode.WorkspaceEdit();
+            e1.insert(t0201.uri, new vscode.Position(0, 0), '\n');
+            await vscode.workspace.applyEdit(e1);
+            await until(() => (versions() !== before ? true : undefined), 8000);
+            await sleep(500); // the three views are made one after the other
+            console.log('view versions before ' + before + ', after ' + versions());
+            await checkViews(8, 'after a blank line on top, the cursor line is 8');
+            const e2 = new vscode.WorkspaceEdit();
+            e2.delete(t0201.uri, new vscode.Range(0, 0, 1, 0));
+            await vscode.workspace.applyEdit(e2);
+            const mid = versions();
+            await until(() => (versions() !== mid ? true : undefined), 8000);
+            console.log('view versions after the blank line went ' + versions());
+            await checkViews(7, 'after the blank line went, line 7');
+            // the views are made again while another editor has the focus (here a new empty file): the highlight VS Code
+            // moved along with the new text must be set again from the cursor in the source, which is still visible
+            const other = await vscode.workspace.openTextDocument({ content: 'another file\n' });
+            await vscode.window.showTextDocument(other, { viewColumn: 5, preview: false });
+            const e3 = new vscode.WorkspaceEdit();
+            e3.insert(t0201.uri, new vscode.Position(5, 0), '  1 =: pears\n'); // a new line 6: the cursor line 7 becomes 8
+            await vscode.workspace.applyEdit(e3);
+            const mid2 = versions();
+            await until(() => (versions() !== mid2 ? true : undefined), 8000);
+            await sleep(500);
+            check(vscode.window.activeTextEditor && vscode.window.activeTextEditor.document === other, 'the other file has the focus');
+            await checkViews(8, 'made again while another file has the focus, the cursor line is 8');
+            const e4 = new vscode.WorkspaceEdit();
+            e4.delete(t0201.uri, new vscode.Range(5, 0, 6, 0));
+            await vscode.workspace.applyEdit(e4);
+            const mid3 = versions();
+            await until(() => (versions() !== mid3 ? true : undefined), 8000);
+            await sleep(500);
+            await checkViews(7, 'and back, the cursor line is 7 again');
+            // the cursor in the ND-100 view, then the source changes below that line: VS Code reports a selection change of
+            // the source with the edit (measured here: its cursor stays on line 7), so the source drives the highlight again,
+            // and every view must be lit on its new text
+            const v1 = viewOf('planc-nd100');
+            const ved1 = await vscode.window.showTextDocument(v1.document, v1.viewColumn);
+            ved1.selection = new vscode.Selection(30, 1, 30, 1);
+            await sleep(500);
+            const e5 = new vscode.WorkspaceEdit();
+            e5.insert(t0201.uri, new vscode.Position(9, 0), '  1 =: pears\n'); // below the source cursor (line 7)
+            await vscode.workspace.applyEdit(e5);
+            const mid4 = versions();
+            await until(() => (versions() !== mid4 ? true : undefined), 8000);
+            await sleep(500);
+            await checkViews(7, 'cursor last in the ND-100 view, then the source changed below line 7');
+            const e6 = new vscode.WorkspaceEdit();
+            e6.delete(t0201.uri, new vscode.Range(9, 0, 10, 0));
+            await vscode.workspace.applyEdit(e6);
+            await sleep(1500);
+            await vscode.window.showTextDocument(t0201, src.viewColumn);
+            check(t0201.getText() === fs.readFileSync(t0201.uri.fsPath, 'latin1'), 'T0201 is back as on disk');
+            await vscode.commands.executeCommand('workbench.action.files.revert');
+        }
+    }
+
     console.log(checks + ' checks, ' + failed + ' failed');
     if (failed > 0) throw new Error(failed + ' checks failed');
 };
