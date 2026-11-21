@@ -1,3 +1,6 @@
 [submodule "external/ndmonlib"]
 	path = external/ndmonlib
 	url = https://github.com/RetroCoreLabs/ndmonlib.git
+[submodule "external/nd100-definitions"]
+	path = external/nd100-definitions
+	url = https://github.com/RetroCoreLabs/nd100-definitions.git

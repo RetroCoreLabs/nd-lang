@@ -153,6 +153,10 @@ Part 2 - debugging, one machine at a time, ND-100 first (the owner may change th
 
 ## Phase 4 - Better editing
 
+- Assembly hover (vscode-npl, `scripts/gen-asm.js`): the ND-500 instructions show only their nd500-as forms; a
+  description per instruction needs a source a program can read (the ND-500 reference manual in nd500x docs is prose).
+  ND-100 words without a description in nd100-definitions: `halt`, `ad1`, `adc`, `cld`, `cm1`, `cm2`, `shr`.
+
 - [ ] 4.1 The tree for the editor: trivia, ranges, error nodes, round trip (H2); recovery so a broken file still gives a tree (H3;
       Q13 decides how far).
 - [ ] 4.2 Go to definition, references, rename, completion, signature help, formatting (H4).

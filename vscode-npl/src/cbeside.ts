@@ -15,10 +15,10 @@ import { registerAsmLink } from './asmlink';
 import { CMachine, cAssemblyCommand, cAssemblyName, parseCProblems } from './cview';
 
 // format: the line marks of -g in the .s text (asmlines.ts), for the highlight between the C file and the view (asmlink.ts)
-interface CView { machine: CMachine; scheme: string; ending: string; what: string; format: 'c-nd100' | 'c-nd500' }
+interface CView { machine: CMachine; scheme: string; ending: string; what: string; format: 'c-nd100' | 'c-nd500'; language: 'nd100asm' | 'nd500asm' }
 const C_VIEWS: CView[] = [
-    { machine: 'nd100', scheme: 'ndc-nd100', ending: '.nd100.s', what: 'ND-100 assembly', format: 'c-nd100' },
-    { machine: 'nd500', scheme: 'ndc-nd500', ending: '.nd500.s', what: 'ND-500 assembly', format: 'c-nd500' }
+    { machine: 'nd100', scheme: 'ndc-nd100', ending: '.nd100.s', what: 'ND-100 assembly', format: 'c-nd100', language: 'nd100asm' },
+    { machine: 'nd500', scheme: 'ndc-nd500', ending: '.nd500.s', what: 'ND-500 assembly', format: 'c-nd500', language: 'nd500asm' }
 ];
 
 let problems: vscode.DiagnosticCollection | undefined;
@@ -114,7 +114,9 @@ async function showBeside(index: number): Promise<void> {
     }
     if (editor.document.isDirty && !(await editor.document.save())) return;
     const preview = previews[index];
-    const doc = await vscode.workspace.openTextDocument(preview.uriFor(editor.document.uri));
+    let doc = await vscode.workspace.openTextDocument(preview.uriFor(editor.document.uri));
+    // the language of the view by name: .s is also an ending of nd100asm, so the file name alone is not enough for the ND-500
+    if (doc.languageId !== preview.view.language) doc = await vscode.languages.setTextDocumentLanguage(doc, preview.view.language);
     await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true, preview: false });
 }
 

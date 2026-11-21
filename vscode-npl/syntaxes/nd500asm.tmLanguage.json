@@ -1,0 +1,214 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "ND-500 assembly (nd500-as)",
+  "scopeName": "source.nd500asm",
+  "comment": "MADE BY scripts/gen-asm.js - do not edit. Words: the nd500-as tables (data/asm/nd500-as-table.json). Statement form from nd500-as parse.y _instruction: [data type [register number]] instruction operands, or if <condition> go/ret. Comments: # to the line end and /* */ (lex.l).",
+  "patterns": [
+    {
+      "include": "#comment"
+    },
+    {
+      "comment": "nd100-as aslex.l and nd500-as lex.l: ; ends a statement",
+      "name": "punctuation.terminator.statement.asm",
+      "match": ";"
+    },
+    {
+      "include": "#statement"
+    }
+  ],
+  "repository": {
+    "comment": {
+      "patterns": [
+        {
+          "name": "comment.line.number-sign.nd500asm",
+          "match": "#.*$"
+        },
+        {
+          "name": "comment.block.nd500asm",
+          "begin": "/\\*",
+          "end": "\\*/"
+        }
+      ]
+    },
+    "string": {
+      "name": "string.quoted.double.nd500asm",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.nd500asm",
+          "match": "\\\\."
+        }
+      ]
+    },
+    "statement": {
+      "begin": "(?=\\S)",
+      "end": "(?=;|#|/\\*|$)",
+      "patterns": [
+        {
+          "comment": "NAME: is a label unless the letter after : is a size (lex.l {ID}\":\"/([^sbhfwd=])).",
+          "match": "([A-Za-z_.$][A-Za-z0-9_.$]*)(:)(?![sbhfwd=])",
+          "captures": {
+            "1": {
+              "name": "entity.name.function.label.nd500asm"
+            },
+            "2": {
+              "name": "punctuation.separator.nd500asm"
+            }
+          }
+        },
+        {
+          "begin": "(?<![A-Za-z0-9_.])(\\.[A-Za-z][A-Za-z0-9_]*)\\b",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.directive.nd500asm"
+            }
+          },
+          "end": "(?=;|#|$)",
+          "patterns": [
+            {
+              "include": "#operand"
+            }
+          ]
+        },
+        {
+          "comment": "if <condition> go / ret",
+          "begin": "\\b(if)\\s+(\\-st|<<=|>>=|\\-c|\\-k|\\-s|\\-z|<<|<=|><|>=|>>|st|<|=|>|c|k|s|z)\\s*(go|ret)\\b",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.condition.nd500asm"
+            },
+            "2": {
+              "name": "keyword.control.condition.nd500asm"
+            },
+            "3": {
+              "name": "keyword.control.condition.nd500asm"
+            }
+          },
+          "end": "(?=;|#|$)",
+          "patterns": [
+            {
+              "include": "#operand"
+            }
+          ]
+        },
+        {
+          "comment": "data type, register number, then the instruction (or := =: + - * /)",
+          "begin": "\\b(bi|by|h|w|f|d)([1-4])?\\s+(phyladr|pshiftr|pupackr|alog10|biconv|bladdr|byconr|byconv|clinit|clread|entier|lcntxt|lregbl|ppackr|pshift|pupack|pwconv|rladdr|schpar|scntxt|scpuno|sfilln|smatch|sregbl|wpconv|alog2|atan2|bmove|callg|chain|clebi|comp2|dconv|dctsb|ddirt|entfn|entsn|fconr|fconv|freeb|getbf|getbi|hconr|hconv|jumpg|jumps|laddr|loopd|loopi|mulad|ncplc|paddr|pcomp|pctsb|plccn|pmpyr|ppack|psubr|putbf|putbi|recve|retbk|scomp|scopa|scopt|scotr|setbi|sfill|sloca|smove|smovn|smvtr|smvtu|smvun|smvwh|sscan|sskip|sspan|sspar|svers|tutti|wconr|wconv|whole|acos|add2|add3|addc|alog|asin|atan|call|cind|clrk|clte|comp|cpgu|cwip|decr|div2|div3|div4|dmof|dmon|entb|entd|entf|entm|ents|entt|getb|incr|init|intr|invc|lind|loop|move|mul2|mul3|mul4|noop|padd|pmof|pmon|pmpy|poly|psub|psum|rdus|retb|retd|retk|rett|rext|riom|rpgu|rphs|rwip|send|set1|sete|setk|solo|sqrt|sub2|sub3|subc|swap|test|tset|udiv|umul|wdus|wext|wphs|zpgu|zwip|abs|and|axi|clr|cos|dcc|exp|int|inv|ixi|neg|pcc|rem|ret|sha|shl|shr|sin|stz|tan|xor|:=|=:|bp|go|or|:=|=:|[-+*/])(?![A-Za-z0-9_])",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.type.nd500asm"
+            },
+            "2": {
+              "name": "storage.modifier.register.nd500asm"
+            },
+            "3": {
+              "name": "keyword.other.instruction.nd500asm"
+            }
+          },
+          "end": "(?=;|#|$)",
+          "patterns": [
+            {
+              "include": "#operand"
+            }
+          ]
+        },
+        {
+          "comment": "a register load or store: r := , b =: , st1 := ...",
+          "begin": "(?<![A-Za-z0-9_.])(temm1|temm2|tossp|cte1|cte2|mte1|mte2|ote1|ote2|cad|ced|st1|tha|tos|a1|a2|a3|a4|e1|e2|e3|e4|hl|ll|ps|b|l|p|r)\\s*(:=|=:)",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.modifier.register.nd500asm"
+            },
+            "2": {
+              "name": "keyword.operator.nd500asm"
+            }
+          },
+          "end": "(?=;|#|$)",
+          "patterns": [
+            {
+              "include": "#operand"
+            }
+          ]
+        },
+        {
+          "comment": "an instruction without a data type",
+          "begin": "(?<![A-Za-z0-9_.])(phyladr|pshiftr|pupackr|alog10|biconv|bladdr|byconr|byconv|clinit|clread|entier|lcntxt|lregbl|ppackr|pshift|pupack|pwconv|rladdr|schpar|scntxt|scpuno|sfilln|smatch|sregbl|wpconv|alog2|atan2|bmove|callg|chain|clebi|comp2|dconv|dctsb|ddirt|entfn|entsn|fconr|fconv|freeb|getbf|getbi|hconr|hconv|jumpg|jumps|laddr|loopd|loopi|mulad|ncplc|paddr|pcomp|pctsb|plccn|pmpyr|ppack|psubr|putbf|putbi|recve|retbk|scomp|scopa|scopt|scotr|setbi|sfill|sloca|smove|smovn|smvtr|smvtu|smvun|smvwh|sscan|sskip|sspan|sspar|svers|tutti|wconr|wconv|whole|acos|add2|add3|addc|alog|asin|atan|call|cind|clrk|clte|comp|cpgu|cwip|decr|div2|div3|div4|dmof|dmon|entb|entd|entf|entm|ents|entt|getb|incr|init|intr|invc|lind|loop|move|mul2|mul3|mul4|noop|padd|pmof|pmon|pmpy|poly|psub|psum|rdus|retb|retd|retk|rett|rext|riom|rpgu|rphs|rwip|send|set1|sete|setk|solo|sqrt|sub2|sub3|subc|swap|test|tset|udiv|umul|wdus|wext|wphs|zpgu|zwip|abs|and|axi|clr|cos|dcc|exp|int|inv|ixi|neg|pcc|rem|ret|sha|shl|shr|sin|stz|tan|xor|:=|=:|bp|go|or)(?![A-Za-z0-9_])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.other.instruction.nd500asm"
+            }
+          },
+          "end": "(?=;|#|$)",
+          "patterns": [
+            {
+              "include": "#operand"
+            }
+          ]
+        },
+        {
+          "comment": "a word in the place of the instruction that nd500-as does not know",
+          "begin": "(?<![A-Za-z0-9_.])([A-Za-z_][A-Za-z0-9_]*)",
+          "beginCaptures": {
+            "1": {
+              "name": "invalid.illegal.unknown-word.nd500asm"
+            }
+          },
+          "end": "(?=;|#|$)",
+          "patterns": [
+            {
+              "include": "#operand"
+            }
+          ]
+        }
+      ]
+    },
+    "operand": {
+      "patterns": [
+        {
+          "include": "#string"
+        },
+        {
+          "comment": "b. local, r. record, r1. - r4. pre-indexed (lex.l)",
+          "match": "(?<![A-Za-z0-9_])(b|r[1-4]?)(\\.)",
+          "captures": {
+            "1": {
+              "name": "storage.modifier.register.nd500asm"
+            },
+            "2": {
+              "name": "punctuation.separator.nd500asm"
+            }
+          }
+        },
+        {
+          "comment": "r1 - r4 as an operand or a post index (lex.l R1234)",
+          "name": "storage.modifier.register.nd500asm",
+          "match": "(?<![A-Za-z0-9_.])r[1-4](?![A-Za-z0-9_.])"
+        },
+        {
+          "comment": "alt ind addr desc and the fixed offsets prevb reta sp aux narg (lex.l)",
+          "name": "support.constant.word.nd500asm",
+          "match": "(?<![A-Za-z0-9_.])(alt|ind|addr|desc|prevb|reta|sp|aux|narg)(?![A-Za-z0-9_.])"
+        },
+        {
+          "comment": "a size after an operand (lex.l :s :b :h :w :f :d)",
+          "name": "storage.type.size.nd500asm",
+          "match": ":[sbhwfd](?![A-Za-z0-9_])"
+        },
+        {
+          "comment": "numbers as lex.l reads them; $ marks a constant operand",
+          "name": "constant.numeric.nd500asm",
+          "match": "\\$|(?<![A-Za-z0-9_])(0[xX][0-9A-Fa-f]+|[0-9]+\\.[0-9]*|[0-9]+|'.)"
+        },
+        {
+          "name": "keyword.operator.nd500asm",
+          "match": ":=|=:|<<|>>|[-+*/%&|^!~,;()=]"
+        },
+        {
+          "name": "variable.other.symbol.nd500asm",
+          "match": "[A-Za-z_.$][A-Za-z0-9_.$]*"
+        }
+      ]
+    }
+  }
+}

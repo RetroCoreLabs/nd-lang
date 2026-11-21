@@ -83,6 +83,31 @@
           ".PLNC"
         ],
         "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "nd100asm",
+        "aliases": [
+          "ND-100 assembly",
+          "nd100asm"
+        ],
+        "extensions": [
+          ".s",
+          ".asm",
+          ".nd100.s"
+        ],
+        "configuration": "./language-configuration-asm.json"
+      },
+      {
+        "id": "nd500asm",
+        "aliases": [
+          "ND-500 assembly",
+          "nd500asm"
+        ],
+        "extensions": [
+          ".nd500.s",
+          ".s500"
+        ],
+        "configuration": "./language-configuration-asm.json"
       }
     ],
     "grammars": [
@@ -105,6 +130,16 @@
         "language": "planc",
         "scopeName": "source.planc",
         "path": "./syntaxes/planc.tmLanguage.json"
+      },
+      {
+        "language": "nd100asm",
+        "scopeName": "source.nd100asm",
+        "path": "./syntaxes/nd100asm.tmLanguage.json"
+      },
+      {
+        "language": "nd500asm",
+        "scopeName": "source.nd500asm",
+        "path": "./syntaxes/nd500asm.tmLanguage.json"
       }
     ],
     "configuration": {
@@ -598,7 +633,8 @@
     "package": "vsce package",
     "package:platform": "node scripts/package.js",
     "test": "tsc -p ./ && node tests/run-tests.js",
-    "test:vscode": "tsc -p ./ && node tests/vscode/run.js"
+    "test:vscode": "tsc -p ./ && node tests/vscode/run.js",
+    "gen-asm": "node scripts/gen-asm.js"
   },
   "dependencies": {
     "vscode-languageclient": "^9.0.1"
@@ -608,6 +644,7 @@
     "@types/vscode": "~1.82.0",
     "@vscode/test-electron": "^2.5.2",
     "@vscode/vsce": "^2.24.0",
+    "js-yaml": "^4.1.0",
     "typescript": "^5.4.0",
     "vscode-oniguruma": "^2.0.1",
     "vscode-textmate": "^9.1.0"

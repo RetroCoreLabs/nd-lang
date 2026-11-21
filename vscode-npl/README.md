@@ -288,9 +288,30 @@ On Linux the same settings are plain Linux paths and no WSL is involved; `planc.
 | NPL | `.npl`, `.NPL`, `.SYMB` |
 | MAC | `.mac`, `.MAC` |
 | MAC address listing | `.lst` |
+| ND-100 assembly (nd100-as) | `.s`, `.asm`, `*.nd100.s` |
+| ND-500 assembly (nd500-as) | `*.nd500.s`, `.s500` |
 
 The old separate PLANC extension (0.1.0) also claimed `.SYMB`. It is replaced by this one; if it is still installed,
 uninstall it, or fix the language in your settings: `"files.associations": { "*.SYMB": "npl" }`.
+
+**The old ND-100 assembly extension (`vscode-nd-dev`, language `ndasm`) must be uninstalled.** Its colouring and hover
+are now part of this extension, and both claim `.s` and `.asm`, so with both installed VS Code picks one of them for
+each file. ND-500 assembly has its own endings and never takes a plain `.s` file; a plain `.s` file is ND-100 assembly.
+
+The assembly views beside the source (PLANC: show ND-100 / ND-500 assembly beside, C: show ND-100 / ND-500 assembly
+beside) open in these two languages, so they are coloured and have the hover too.
+
+What the hover shows:
+
+- **ND-100**: every instruction of `nd100-definitions` (153) with its description, opcode, category, flags and
+  examples; the register words of the register instructions (`sa`, `dd` ...), the internal registers of TRA / TRR
+  (`sts`, `pcr` ...), the skip conditions (`eql`, `lss` ...) and the shift and bit words. A word that nd100-as
+  knows but `nd100-definitions` does not describe (`halt`, `ad1`, `adc`, `cld`, `cm1`, `cm2`, `shr`, the
+  directives) shows only its class and value in nd100-as and the line of the table it comes from.
+- **ND-500**: no description of the instructions was found in a form that can be read by a program, so every
+  instruction shows only what nd500-as accepts: the data types allowed in front of it, the kind of each operand
+  (nd500-as literals.h) and the class nd500x gives it. The data type words (`bi` `by` `h` `w` `f` `d`) have their
+  meaning. The hover says when there is no description; nothing is made up.
 
 ## Debugging NPL in nd100x
 
@@ -454,6 +475,33 @@ in `syntaxes/mac.tmLanguage.json` are written by `scripts/gen-mac-grammar.js` fr
 own tables (`node scripts/gen-mac-grammar.js --mac PATH [--check]`; the ctest `mac_grammar` runs the check). An unknown
 `)` command is marked as illegal. A MAC name is significant to its last five characters, so a long name that ends in a
 permanent symbol is not coloured as that symbol.
+
+**ND-100 and ND-500 assembly.** `syntaxes/nd100asm.tmLanguage.json`, `syntaxes/nd500asm.tmLanguage.json`,
+`data/asm/nd100-hover.json` and `data/asm/nd500-hover.json` are written by `scripts/gen-asm.js`; do not edit them.
+The sources:
+
+- the ND-100 descriptions: the git submodule `external/nd100-definitions` (`git submodule update --init
+  external/nd100-definitions`), read with `js-yaml`: `specs/instructions/*.yaml`, `specs/cpu.yaml` (registers, the
+  operand options of the instruction classes), `specs/internalregisters/*.yaml`;
+- the words nd100-as knows: `data/asm/nd100-as-table.json`, read out of the nd100-as source (`nd100-instr.awk`,
+  `directives.c`, `aslex.l`);
+- the words nd500-as knows: `data/asm/nd500-as-table.json`, read out of the nd500-as source of pcc-nd500
+  (`instrtab.h`, `oprndtab.h`, `literals.h`, `lex.l`) and nd500x (`docs/instructions/instructions.json`).
+
+Every entry of the two tables carries the file and line it came from. The assembler sources are not in this
+repository, so the tables are read again only when an assembler changes:
+
+```
+node scripts/gen-asm.js                                   write the grammars and hover files
+node scripts/gen-asm.js --check                           npm test: fails when one of them is not what the script makes
+node scripts/gen-asm.js --import-nd100as DIR              DIR: the nd100-as source folder
+node scripts/gen-asm.js --import-nd500as DIR --nd500x DIR2  DIR: pcc-nd500/src/nd500-as, DIR2: the nd500x repository
+```
+
+The line rules follow the two lexers: `#` starts a comment (nd100-as also `//`, nd500-as also `/* */`), `;` ends a
+statement, `NAME:` is a label. The old `ndasm` grammar took `;` as a comment; nd100-as does not (aslex.l), so this one
+does not either. A word in the place of the instruction that the assembler does not know is marked as illegal. npm test
+colours the saved output of planc and both C compilers in `tests/data` and fails on any such word.
 
 ### Known limits of the NPL colouring
 

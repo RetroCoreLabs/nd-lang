@@ -269,8 +269,8 @@ async function runOnAll(): Promise<void> {
 
 interface PlancView { scheme: string; ending: string; language: string; args: string[]; what: string }
 const PLANC_VIEWS: PlancView[] = [
-    { scheme: 'planc-nd500', ending: '.nd500.s', language: 'plaintext', args: ['-g', '--target', '500'], what: 'ND-500 assembly' },
-    { scheme: 'planc-nd100', ending: '.nd100.s', language: 'plaintext', args: ['-g', '--target', '100'], what: 'ND-100 assembly' },
+    { scheme: 'planc-nd500', ending: '.nd500.s', language: 'nd500asm', args: ['-g', '--target', '500'], what: 'ND-500 assembly' },
+    { scheme: 'planc-nd100', ending: '.nd100.s', language: 'nd100asm', args: ['-g', '--target', '100'], what: 'ND-100 assembly' },
     { scheme: 'planc-c', ending: '.c', language: 'c', args: ['-g', '--emit', 'c'], what: 'C code for the PC' }
 ];
 

@@ -1,0 +1,1250 @@
+{
+  "comment": "MADE BY scripts/gen-asm.js - do not edit.",
+  "words": {
+    ":=": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**:=**  nd500-as\n\n`[bi|by|h|w|f|d<register 1-4>] := op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:4)_\n  nd500x class MOVE, 24 opcodes (nd500x/docs/instructions/instructions.json)\n\n`b:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:13)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`r:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:22)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`l:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1390)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`hl:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1399)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`ll:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1408)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`st1:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1417)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`ote1:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1426)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`ote2:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1435)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`tos:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1444)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`tha:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1453)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`a1:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1624)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`a2:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1633)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`a3:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1642)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`a4:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1651)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`e1:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1660)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`e2:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1669)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`e3:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1678)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`e4:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1687)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`ps:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:2076)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`cad:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:2085)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`tossp:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:2285)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "b": {
+      "kind": "register",
+      "full": false,
+      "md": "**b**  nd500-as\n\n`b:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:13)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`b=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:40)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "r": {
+      "kind": "register",
+      "full": false,
+      "md": "**r**  nd500-as\n\n`r:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:22)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`r=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:49)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "=:": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**=:**  nd500-as\n\n`[bi|by|h|w|f|d<register 1-4>] =: op1`\n  - op1: writable general types (general without constant)\n  _(nd500-as/instrtab.h:31)_\n  nd500x class MOVE, 24 opcodes (nd500x/docs/instructions/instructions.json)\n\n`b=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:40)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`r=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:49)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`l=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1462)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`hl=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1471)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`ll=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1480)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`st1=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1489)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`ote1=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1498)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`ote2=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1507)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`mte1=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1516)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`mte2=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1525)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`cte1=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1534)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`cte2=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1543)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`temm1=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1552)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`temm2=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1561)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`ced=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1570)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`cad=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1579)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`ps=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1588)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`tos=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1597)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`tha=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1606)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`p=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1615)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`a1=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1696)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`a2=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1705)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`a3=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1714)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`a4=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1723)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`e1=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1732)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`e2=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1741)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`e3=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1750)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`e4=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1759)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "move": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**move**  nd500-as\n\n`[bi|by|h|w|f|d] move op1,op2`\n  - op1: general (non-direct) types\n  - op2: writable general types (general without constant)\n  _(nd500-as/instrtab.h:58)_\n  nd500x class MOVE, 6 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "swap": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**swap**  nd500-as\n\n`[bi|by|h|w|f|d] swap op1,op2`\n  - op1: writable general types (general without constant)\n  - op2: writable general types (general without constant)\n  _(nd500-as/instrtab.h:67)_\n  nd500x class MOVE, 6 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "comp": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**comp**  nd500-as\n\n`[bi|by|h|w|f|d<register 1-4>] comp op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:76)_\n  nd500x class COMPARE, 24 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "comp2": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**comp2**  nd500-as\n\n`[bi|by|h|w|f|d] comp2 op1,op2`\n  - op1: general (non-direct) types\n  - op2: general (non-direct) types\n  _(nd500-as/instrtab.h:85)_\n  nd500x class COMPARE, 6 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "test": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**test**  nd500-as\n\n`[bi|by|h|w|f|d] test op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:94)_\n  nd500x class COMPARE, 6 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "neg": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**neg**  nd500-as\n\n`[by|h|w|f|d<register 1-4>] neg`\n  _(nd500-as/instrtab.h:103)_\n  nd500x class ARITHMETIC, 20 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "inv": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**inv**  nd500-as\n\n`[bi|by|h|w<register 1-4>] inv`\n  _(nd500-as/instrtab.h:112)_\n  nd500x class LOGICAL, 16 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "invc": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**invc**  nd500-as\n\n`[w<register 1-4>] invc`\n  _(nd500-as/instrtab.h:121)_\n  nd500x class LOGICAL, 4 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "abs": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**abs**  nd500-as\n\n`[by|h|w|f|d<register 1-4>] abs`\n  _(nd500-as/instrtab.h:130)_\n  nd500x class ARITHMETIC, 20 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "clr": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**clr**  nd500-as\n\n`[bi|by|h|w|f|d<register 1-4>] clr`\n  _(nd500-as/instrtab.h:139)_\n  nd500x class MOVE, 24 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "stz": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**stz**  nd500-as\n\n`[bi|by|h|w|f|d] stz op1`\n  - op1: writable general types (general without constant)\n  _(nd500-as/instrtab.h:148)_\n  nd500x class MOVE, 6 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "set1": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**set1**  nd500-as\n\n`[bi|by|h|w|f|d] set1 op1`\n  - op1: writable general types (general without constant)\n  _(nd500-as/instrtab.h:157)_\n  nd500x class CONTROL, 6 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "incr": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**incr**  nd500-as\n\n`[by|h|w|f|d] incr op1`\n  - op1: writable general types (general without constant)\n  _(nd500-as/instrtab.h:166)_\n  nd500x class ARITHMETIC, 5 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "decr": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**decr**  nd500-as\n\n`[by|h|w|f|d] decr op1`\n  - op1: writable general types (general without constant)\n  _(nd500-as/instrtab.h:175)_\n  nd500x class ARITHMETIC, 5 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "and": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**and**  nd500-as\n\n`[bi|by|h|w<register 1-4>] and op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:184)_\n  nd500x class LOGICAL, 16 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "or": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**or**  nd500-as\n\n`[bi|by|h|w<register 1-4>] or op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:193)_\n  nd500x class LOGICAL, 16 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "xor": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**xor**  nd500-as\n\n`[bi|by|h|w<register 1-4>] xor op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:202)_\n  nd500x class LOGICAL, 16 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "shl": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**shl**  nd500-as\n\n`[by|h|w] shl op1,op2`\n  - op1: writable general types (general without constant)\n  - op2: general (non-direct) types + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:211)_\n  nd500x class SHIFT, 3 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "sha": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**sha**  nd500-as\n\n`[by|h|w] sha op1,op2`\n  - op1: writable general types (general without constant)\n  - op2: general (non-direct) types + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:220)_\n  nd500x class SHIFT, 3 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "shr": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**shr**  nd500-as\n\n`[by|h|w] shr op1,op2`\n  - op1: writable general types (general without constant)\n  - op2: general (non-direct) types + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:229)_\n  nd500x class SHIFT, 3 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "getbi": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**getbi**  nd500-as\n\n`[by|h|w<register 1-4>] getbi op1,op2`\n  - op1: general (non-direct) types\n  - op2: general (non-direct) types + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:238)_\n  nd500x class BITFIELD, 12 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "putbi": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**putbi**  nd500-as\n\n`[by|h|w<register 1-4>] putbi op1,op2`\n  - op1: writable general types (general without constant)\n  - op2: general (non-direct) types + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:247)_\n  nd500x class BITFIELD, 12 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "clebi": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**clebi**  nd500-as\n\n`[by|h|w] clebi op1,op2`\n  - op1: writable general types (general without constant)\n  - op2: general (non-direct) types + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:256)_\n  nd500x class BITFIELD, 3 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "setbi": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**setbi**  nd500-as\n\n`[by|h|w] setbi op1,op2`\n  - op1: writable general types (general without constant)\n  - op2: general (non-direct) types + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:265)_\n  nd500x class BITFIELD, 3 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "getbf": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**getbf**  nd500-as\n\n`[by|h|w<register 1-4>] getbf op1,op2,op3`\n  - op1: general (non-direct) types\n  - op2: general (non-direct) types + byte size\t\t(:b)\n  - op3: general (non-direct) types + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:274)_\n  nd500x class BITFIELD, 12 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "putbf": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**putbf**  nd500-as\n\n`[by|h|w<register 1-4>] putbf op1,op2,op3`\n  - op1: writable general types (general without constant)\n  - op2: general (non-direct) types + byte size\t\t(:b)\n  - op3: general (non-direct) types + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:283)_\n  nd500x class BITFIELD, 12 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "rem": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**rem**  nd500-as\n\n`[f|d<register 1-4>] rem op1,op2,op3`\n  - op1: general (non-direct) types\n  - op2: general (non-direct) types\n  - op3: writable general types (general without constant)\n  _(nd500-as/instrtab.h:292)_\n  nd500x class ARITHMETIC, 8 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "int": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**int**  nd500-as\n\n`[f|d<register 1-4>] int op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:301)_\n  nd500x class SYSTEM, 8 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "intr": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**intr**  nd500-as\n\n`[f|d<register 1-4>] intr op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:310)_\n  nd500x class SYSTEM, 8 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "+": {
+      "kind": "operator",
+      "full": false,
+      "md": "**+**  nd500-as\n\n`[by|h|w|f|d<register 1-4>] + op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:319)_\n  nd500x class ARITHMETIC, 20 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "-": {
+      "kind": "operator",
+      "full": false,
+      "md": "**-**  nd500-as\n\n`[by|h|w|f|d<register 1-4>] - op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:328)_\n  nd500x class ARITHMETIC, 20 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "*": {
+      "kind": "operator",
+      "full": false,
+      "md": "*****  nd500-as\n\n`[by|h|w|f|d<register 1-4>] * op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:337)_\n  nd500x class ARITHMETIC, 20 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "/": {
+      "kind": "operator",
+      "full": false,
+      "md": "**/**  nd500-as\n\n`[by|h|w|f|d<register 1-4>] / op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:346)_\n  nd500x class ARITHMETIC, 20 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "add2": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**add2**  nd500-as\n\n`[by|h|w|f|d] add2 op1,op2`\n  - op1: writable general types (general without constant)\n  - op2: general (non-direct) types\n  _(nd500-as/instrtab.h:355)_\n  nd500x class ARITHMETIC, 5 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "sub2": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**sub2**  nd500-as\n\n`[by|h|w|f|d] sub2 op1,op2`\n  - op1: writable general types (general without constant)\n  - op2: general (non-direct) types\n  _(nd500-as/instrtab.h:364)_\n  nd500x class ARITHMETIC, 5 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "mul2": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**mul2**  nd500-as\n\n`[by|h|w|f|d] mul2 op1,op2`\n  - op1: writable general types (general without constant)\n  - op2: general (non-direct) types\n  _(nd500-as/instrtab.h:373)_\n  nd500x class ARITHMETIC, 5 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "div2": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**div2**  nd500-as\n\n`[by|h|w|f|d] div2 op1,op2`\n  - op1: writable general types (general without constant)\n  - op2: general (non-direct) types\n  _(nd500-as/instrtab.h:382)_\n  nd500x class ARITHMETIC, 5 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "add3": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**add3**  nd500-as\n\n`[by|h|w|f|d] add3 op1,op2,op3`\n  - op1: general (non-direct) types\n  - op2: general (non-direct) types\n  - op3: writable general types (general without constant)\n  _(nd500-as/instrtab.h:391)_\n  nd500x class ARITHMETIC, 5 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "sub3": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**sub3**  nd500-as\n\n`[by|h|w|f|d] sub3 op1,op2,op3`\n  - op1: general (non-direct) types\n  - op2: general (non-direct) types\n  - op3: writable general types (general without constant)\n  _(nd500-as/instrtab.h:400)_\n  nd500x class ARITHMETIC, 5 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "mul3": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**mul3**  nd500-as\n\n`[by|h|w|f|d] mul3 op1,op2,op3`\n  - op1: general (non-direct) types\n  - op2: general (non-direct) types\n  - op3: writable general types (general without constant)\n  _(nd500-as/instrtab.h:409)_\n  nd500x class ARITHMETIC, 5 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "div3": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**div3**  nd500-as\n\n`[by|h|w|f|d] div3 op1,op2,op3`\n  - op1: general (non-direct) types\n  - op2: general (non-direct) types\n  - op3: writable general types (general without constant)\n  _(nd500-as/instrtab.h:418)_\n  nd500x class ARITHMETIC, 5 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "mul4": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**mul4**  nd500-as\n\n`[by|h|w<register 1-4>] mul4 op1,op2,op3`\n  - op1: general (non-direct) types\n  - op2: general (non-direct) types\n  - op3: writable general types (general without constant)\n  _(nd500-as/instrtab.h:427)_\n  nd500x class ARITHMETIC, 12 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "div4": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**div4**  nd500-as\n\n`[by|h|w<register 1-4>] div4 op1,op2,op3`\n  - op1: general (non-direct) types\n  - op2: general (non-direct) types\n  - op3: writable general types (general without constant)\n  _(nd500-as/instrtab.h:436)_\n  nd500x class ARITHMETIC, 12 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "umul": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**umul**  nd500-as\n\n`[w<register 1-4>] umul op1,op2,op3`\n  - op1: general (non-direct) types\n  - op2: general (non-direct) types\n  - op3: writable general types (general without constant)\n  _(nd500-as/instrtab.h:445)_\n  nd500x class ARITHMETIC, 4 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "udiv": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**udiv**  nd500-as\n\n`[w<register 1-4>] udiv op1,op2,op3`\n  - op1: general (non-direct) types\n  - op2: general (non-direct) types\n  - op3: writable general types (general without constant)\n  _(nd500-as/instrtab.h:454)_\n  nd500x class ARITHMETIC, 4 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "addc": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**addc**  nd500-as\n\n`[w<register 1-4>] addc op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:463)_\n  nd500x class ARITHMETIC, 4 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "subc": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**subc**  nd500-as\n\n`[w<register 1-4>] subc op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:472)_\n  nd500x class ARITHMETIC, 4 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "mulad": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**mulad**  nd500-as\n\n`[by|h|w|f|d<register 1-4>] mulad op1,op2`\n  - op1: general (non-direct) types\n  - op2: general (non-direct) types\n  _(nd500-as/instrtab.h:481)_\n  nd500x class ARITHMETIC, 20 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "psum": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**psum**  nd500-as\n\n`[by|h|w|f|d<register 1-4>] psum op1,op2`\n  - op1: general (non-direct) types\n  - op2: general (non-direct) types\n  _(nd500-as/instrtab.h:490)_\n  nd500x class ARITHMETIC, 20 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "axi": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**axi**  nd500-as\n\n`[f|d<register 1-4>] axi op1,op2`\n  - op1: general (non-direct) types\n  - op2: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:499)_\n  nd500x class ARITHMETIC, 8 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "ixi": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**ixi**  nd500-as\n\n`[by|h|w<register 1-4>] ixi op1,op2`\n  - op1: general (non-direct) types\n  - op2: general (non-direct) types\n  _(nd500-as/instrtab.h:508)_\n  nd500x class ARITHMETIC, 12 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "poly": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**poly**  nd500-as\n\n`[f|d<register 1-4>] poly op1,op2,op3`\n  - op1: general (non-direct) types\n  - op2: Constant + byte size\t\t(:b)\n  - op3: Applies to 0 or more operands (eg: \"call\" etc.) + general (non-direct) types\n  _(nd500-as/instrtab.h:517)_\n  nd500x class FLOAT_MATH, 8 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "sqrt": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**sqrt**  nd500-as\n\n`[f|d<register 1-4>] sqrt op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:526)_\n  nd500x class FLOAT_MATH, 8 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "sin": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**sin**  nd500-as\n\n`[f|d<register 1-4>] sin op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:535)_\n  nd500x class FLOAT_MATH, 8 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "asin": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**asin**  nd500-as\n\n`[f|d<register 1-4>] asin op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:544)_\n  nd500x class FLOAT_MATH, 8 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "cos": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**cos**  nd500-as\n\n`[f|d<register 1-4>] cos op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:553)_\n  nd500x class FLOAT_MATH, 8 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "acos": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**acos**  nd500-as\n\n`[f|d<register 1-4>] acos op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:562)_\n  nd500x class FLOAT_MATH, 8 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "tan": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**tan**  nd500-as\n\n`[f|d<register 1-4>] tan op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:571)_\n  nd500x class FLOAT_MATH, 8 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "atan": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**atan**  nd500-as\n\n`[f|d<register 1-4>] atan op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:580)_\n  nd500x class FLOAT_MATH, 8 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "atan2": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**atan2**  nd500-as\n\n`[f|d<register 1-4>] atan2 op1,op2`\n  - op1: general (non-direct) types\n  - op2: general (non-direct) types\n  _(nd500-as/instrtab.h:589)_\n  nd500x class FLOAT_MATH, 8 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "exp": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**exp**  nd500-as\n\n`[f|d<register 1-4>] exp op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:598)_\n  nd500x class FLOAT_MATH, 8 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "alog": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**alog**  nd500-as\n\n`[f|d<register 1-4>] alog op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:607)_\n  nd500x class FLOAT_MATH, 8 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "alog2": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**alog2**  nd500-as\n\n`[f|d<register 1-4>] alog2 op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:616)_\n  nd500x class FLOAT_MATH, 8 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "alog10": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**alog10**  nd500-as\n\n`[f|d<register 1-4>] alog10 op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:625)_\n  nd500x class FLOAT_MATH, 8 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "go": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**go**  nd500-as\n\n`go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:634)_\n  nd500x class BRANCH, 3 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if = go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:652)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if >< go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:661)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if > go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:670)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if < go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:679)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if >= go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:688)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if <= go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:697)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if k go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:706)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if -k go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:715)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if >> go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:724)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if >>= go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:733)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if << go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:742)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if <<= go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:751)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if st go op1,op2`\n  - op1: general (non-direct) types + byte size\t\t(:b)\n  - op2: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:760)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if -st go op1,op2`\n  - op1: general (non-direct) types + byte size\t\t(:b)\n  - op2: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:769)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "jumpg": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**jumpg**  nd500-as\n\n`jumpg op1`\n  - op1: basic types (general without prefixes) + Descriptor + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:643)_\n  nd500x class BRANCH, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "if": {
+      "kind": "condition",
+      "full": false,
+      "md": "**if**  nd500-as\n\n`if = go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:652)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if >< go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:661)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if > go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:670)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if < go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:679)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if >= go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:688)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if <= go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:697)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if k go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:706)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if -k go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:715)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if >> go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:724)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if >>= go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:733)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if << go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:742)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if <<= go op1`\n  - op1: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:751)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if st go op1,op2`\n  - op1: general (non-direct) types + byte size\t\t(:b)\n  - op2: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:760)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if -st go op1,op2`\n  - op1: general (non-direct) types + byte size\t\t(:b)\n  - op2: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:769)_\n  nd500x class BRANCH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`if k ret`\n  _(nd500-as/instrtab.h:940)_\n  nd500x class CALL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "loopi": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**loopi**  nd500-as\n\n`[by|h|w|f|d] loopi op1,op2,op3`\n  - op1: writable general types (general without constant)\n  - op2: general (non-direct) types\n  - op3: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:778)_\n  nd500x class BRANCH, 10 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "loopd": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**loopd**  nd500-as\n\n`[by|h|w|f|d] loopd op1,op2,op3`\n  - op1: writable general types (general without constant)\n  - op2: general (non-direct) types\n  - op3: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:787)_\n  nd500x class BRANCH, 10 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "loop": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**loop**  nd500-as\n\n`[by|h|w|f|d] loop op1,op2,op3,op4`\n  - op1: writable general types (general without constant)\n  - op2: general (non-direct) types\n  - op3: general (non-direct) types\n  - op4: Direct Operand is a displacement + Direct + byte size\t\t(:b) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:796)_\n  nd500x class BRANCH, 10 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "callg": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**callg**  nd500-as\n\n`callg op1,op2,op3`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  - op2: Constant + byte size\t\t(:b)\n  - op3: Applies to 0 or more operands (eg: \"call\" etc.) + addressable basic types (basic without reg/const) + Descriptor + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:805)_\n  nd500x class CALL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "call": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**call**  nd500-as\n\n`call op1,op2,op3`\n  - op1: Direct + word size\t  (:w or :f)\n  - op2: Constant + byte size\t\t(:b)\n  - op3: Applies to 0 or more operands (eg: \"call\" etc.) + addressable basic types (basic without reg/const) + Descriptor + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:814)_\n  nd500x class CALL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "init": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**init**  nd500-as\n\n`init op1,op2,op3`\n  - op1: Direct + word size\t  (:w or :f)\n  - op2: general (non-direct) types + word size\t  (:w or :f)\n  - op3: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:823)_\n  nd500x class CONTROL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "entm": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**entm**  nd500-as\n\n`entm op1,op2,op3`\n  - op1: Direct + word size\t  (:w or :f)\n  - op2: general (non-direct) types + word size\t  (:w or :f)\n  - op3: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:832)_\n  nd500x class CALL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "entd": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**entd**  nd500-as\n\n`entd`\n  _(nd500-as/instrtab.h:841)_\n  nd500x class CALL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "ents": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**ents**  nd500-as\n\n`ents op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:850)_\n  nd500x class CALL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "entsn": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**entsn**  nd500-as\n\n`entsn op1,op2`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  - op2: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:859)_\n  nd500x class CALL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "entf": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**entf**  nd500-as\n\n`entf op1`\n  - op1: Direct + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:868)_\n  nd500x class CALL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "entfn": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**entfn**  nd500-as\n\n`entfn op1,op2`\n  - op1: Direct + word size\t  (:w or :f)\n  - op2: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:877)_\n  nd500x class CALL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "entt": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**entt**  nd500-as\n\n`entt op1,op2`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  - op2: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:886)_\n  nd500x class CALL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "entb": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**entb**  nd500-as\n\n`entb op1`\n  - op1: general (non-direct) types + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:895)_\n  nd500x class CALL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "ret": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**ret**  nd500-as\n\n`ret`\n  _(nd500-as/instrtab.h:904)_\n  nd500x class CALL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`if k ret`\n  _(nd500-as/instrtab.h:940)_\n  nd500x class CALL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "retk": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**retk**  nd500-as\n\n`retk`\n  _(nd500-as/instrtab.h:913)_\n  nd500x class CALL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "retd": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**retd**  nd500-as\n\n`retd`\n  _(nd500-as/instrtab.h:922)_\n  nd500x class CALL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "rett": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**rett**  nd500-as\n\n`rett`\n  _(nd500-as/instrtab.h:931)_\n  nd500x class CALL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "retb": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**retb**  nd500-as\n\n`retb`\n  _(nd500-as/instrtab.h:949)_\n  nd500x class CALL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "retbk": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**retbk**  nd500-as\n\n`retbk`\n  _(nd500-as/instrtab.h:958)_\n  nd500x class CALL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "smove": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**smove**  nd500-as\n\n`[bi|by|h|w|f|d] smove op1,op2`\n  - op1: basic types (general without prefixes) + Alternative\n  - op2: basic types (general without prefixes) + Alternative\n  _(nd500-as/instrtab.h:967)_\n  nd500x class STRING, 6 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "smvwh": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**smvwh**  nd500-as\n\n`[by] smvwh op1,op2,op3,op4`\n  - op1: basic types (general without prefixes) + Alternative + byte size\t\t(:b)\n  - op2: basic types (general without prefixes) + Alternative + byte size\t\t(:b)\n  - op3: general (non-direct) types + byte size\t\t(:b)\n  - op4: general (non-direct) types + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:976)_\n  nd500x class STRING, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "smvun": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**smvun**  nd500-as\n\n`[by] smvun op1,op2,op3,op4`\n  - op1: basic types (general without prefixes) + Alternative + byte size\t\t(:b)\n  - op2: basic types (general without prefixes) + Alternative + byte size\t\t(:b)\n  - op3: general (non-direct) types + byte size\t\t(:b)\n  - op4: general (non-direct) types + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:985)_\n  nd500x class STRING, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "smvtr": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**smvtr**  nd500-as\n\n`[by] smvtr op1,op2,op3`\n  - op1: basic types (general without prefixes) + Alternative + byte size\t\t(:b)\n  - op2: basic types (general without prefixes) + Alternative + byte size\t\t(:b)\n  - op3: addressable basic types (basic without reg/const) + Alternative + Descriptor + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:994)_\n  nd500x class STRING, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "smvtu": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**smvtu**  nd500-as\n\n`[by] smvtu op1,op2,op3`\n  - op1: basic types (general without prefixes) + Alternative + byte size\t\t(:b)\n  - op2: basic types (general without prefixes) + Alternative + byte size\t\t(:b)\n  - op3: addressable basic types (basic without reg/const) + Alternative + Descriptor + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:1003)_\n  nd500x class STRING, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "smovn": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**smovn**  nd500-as\n\n`[bi|by|h|w|f|d] smovn op1,op2,op3`\n  - op1: basic types (general without prefixes) + Alternative\n  - op2: basic types (general without prefixes) + Alternative\n  - op3: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1012)_\n  nd500x class STRING, 6 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "sfill": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**sfill**  nd500-as\n\n`[bi|by|h|w|f|d<register 1-4>] sfill op1`\n  - op1: basic types (general without prefixes) + Alternative\n  _(nd500-as/instrtab.h:1021)_\n  nd500x class STRING, 24 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "sfilln": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**sfilln**  nd500-as\n\n`[bi|by|h|w|f|d<register 1-4>] sfilln op1,op2`\n  - op1: basic types (general without prefixes) + Alternative\n  - op2: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1030)_\n  nd500x class STRING, 24 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "scomp": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**scomp**  nd500-as\n\n`[by] scomp op1,op2`\n  - op1: basic types (general without prefixes) + Alternative + byte size\t\t(:b)\n  - op2: basic types (general without prefixes) + Alternative + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:1039)_\n  nd500x class COMPARE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "scotr": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**scotr**  nd500-as\n\n`[by] scotr op1,op2,op3`\n  - op1: basic types (general without prefixes) + Alternative + byte size\t\t(:b)\n  - op2: basic types (general without prefixes) + Alternative + byte size\t\t(:b)\n  - op3: addressable basic types (basic without reg/const) + Alternative + Descriptor + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:1048)_\n  nd500x class STRING, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "scopa": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**scopa**  nd500-as\n\n`[by] scopa op1,op2,op3`\n  - op1: basic types (general without prefixes) + Alternative + byte size\t\t(:b)\n  - op2: basic types (general without prefixes) + Alternative + byte size\t\t(:b)\n  - op3: general (non-direct) types + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:1057)_\n  nd500x class STRING, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "scopt": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**scopt**  nd500-as\n\n`[by] scopt op1,op2,op3,op4`\n  - op1: basic types (general without prefixes) + Alternative + byte size\t\t(:b)\n  - op2: basic types (general without prefixes) + Alternative + byte size\t\t(:b)\n  - op3: addressable basic types (basic without reg/const) + Alternative + Descriptor + byte size\t\t(:b)\n  - op4: general (non-direct) types + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:1066)_\n  nd500x class STRING, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "sskip": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**sskip**  nd500-as\n\n`[by] sskip op1,op2`\n  - op1: basic types (general without prefixes) + Alternative + byte size\t\t(:b)\n  - op2: general (non-direct) types + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:1075)_\n  nd500x class STRING, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "sloca": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**sloca**  nd500-as\n\n`[bi|by] sloca op1,op2`\n  - op1: basic types (general without prefixes) + Alternative\n  - op2: general (non-direct) types + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:1084)_\n  nd500x class SYSTEM, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "sscan": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**sscan**  nd500-as\n\n`[by] sscan op1,op2,op3`\n  - op1: basic types (general without prefixes) + Alternative + short (6 bit) size\t(:s) + byte size\t\t(:b)\n  - op2: general (non-direct) types + short (6 bit) size\t(:s) + byte size\t\t(:b)\n  - op3: addressable basic types (basic without reg/const) + Alternative + Descriptor + short (6 bit) size\t(:s) + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:1093)_\n  nd500x class STRING, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "sspan": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**sspan**  nd500-as\n\n`[by] sspan op1,op2,op3`\n  - op1: basic types (general without prefixes) + Alternative + short (6 bit) size\t(:s) + byte size\t\t(:b)\n  - op2: general (non-direct) types + short (6 bit) size\t(:s) + byte size\t\t(:b)\n  - op3: addressable basic types (basic without reg/const) + Alternative + Descriptor + short (6 bit) size\t(:s) + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:1102)_\n  nd500x class STRING, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "smatch": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**smatch**  nd500-as\n\n`[by] smatch op1,op2`\n  - op1: basic types (general without prefixes) + Alternative + short (6 bit) size\t(:s) + byte size\t\t(:b)\n  - op2: basic types (general without prefixes) + Alternative + short (6 bit) size\t(:s) + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:1111)_\n  nd500x class STRING, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "sspar": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**sspar**  nd500-as\n\n`[by] sspar op1,op2`\n  - op1: basic types (general without prefixes) + Alternative + short (6 bit) size\t(:s) + byte size\t\t(:b)\n  - op2: general (non-direct) types + short (6 bit) size\t(:s) + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:1120)_\n  nd500x class STRING, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "schpar": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**schpar**  nd500-as\n\n`[by] schpar op1,op2`\n  - op1: basic types (general without prefixes) + Alternative + byte size\t\t(:b)\n  - op2: general (non-direct) types + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:1129)_\n  nd500x class STRING, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "bmove": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**bmove**  nd500-as\n\n`[by|h|w|f|d] bmove op1,op2,op3`\n  - op1: general (non-direct) types\n  - op2: addressable basic types (basic without reg/const) + Alternative + Descriptor\n  - op3: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1138)_\n  nd500x class MOVE, 5 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "biconv": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**biconv**  nd500-as\n\n`[by|h|w|f|d] biconv op1,op2`\n  - op1: general (non-direct) types\n  - op2: writable general types (general without constant)\n  _(nd500-as/instrtab.h:1147)_\n  nd500x class FLOAT_MATH, 5 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "byconv": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**byconv**  nd500-as\n\n`[bi|h|w|f|d] byconv op1,op2`\n  - op1: general (non-direct) types\n  - op2: writable general types (general without constant) + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:1156)_\n  nd500x class FLOAT_MATH, 5 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "hconv": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**hconv**  nd500-as\n\n`[bi|by|w|f|d] hconv op1,op2`\n  - op1: general (non-direct) types\n  - op2: writable general types (general without constant) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:1165)_\n  nd500x class FLOAT_MATH, 5 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "wconv": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**wconv**  nd500-as\n\n`[bi|by|h|f|d] wconv op1,op2`\n  - op1: general (non-direct) types\n  - op2: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1174)_\n  nd500x class FLOAT_MATH, 5 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "fconv": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**fconv**  nd500-as\n\n`[bi|by|h|w|d] fconv op1,op2`\n  - op1: general (non-direct) types\n  - op2: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1183)_\n  nd500x class FLOAT_MATH, 5 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "dconv": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**dconv**  nd500-as\n\n`[bi|by|h|w|f] dconv op1,op2`\n  - op1: general (non-direct) types\n  - op2: writable general types (general without constant) + double size\t\t(:d)\n  _(nd500-as/instrtab.h:1192)_\n  nd500x class FLOAT_MATH, 5 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "byconr": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**byconr**  nd500-as\n\n`[f|d] byconr op1,op2`\n  - op1: general (non-direct) types\n  - op2: writable general types (general without constant) + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:1201)_\n  nd500x class FLOAT_MATH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "hconr": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**hconr**  nd500-as\n\n`[f|d] hconr op1,op2`\n  - op1: general (non-direct) types\n  - op2: writable general types (general without constant) + halfword size\t(:h)\n  _(nd500-as/instrtab.h:1210)_\n  nd500x class FLOAT_MATH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "wconr": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**wconr**  nd500-as\n\n`[f|d] wconr op1,op2`\n  - op1: general (non-direct) types\n  - op2: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1219)_\n  nd500x class FLOAT_MATH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "fconr": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**fconr**  nd500-as\n\n`[w|d] fconr op1,op2`\n  - op1: general (non-direct) types\n  - op2: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1228)_\n  nd500x class FLOAT_MATH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "laddr": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**laddr**  nd500-as\n\n`[bi|by|h|w|f|d<register 1-4>] laddr op1`\n  - op1: addressable basic types (basic without reg/const) + Descriptor + Alternative\n  _(nd500-as/instrtab.h:1237)_\n  nd500x class SYSTEM, 24 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "rladdr": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**rladdr**  nd500-as\n\n`[bi|by|h|w|f|d] rladdr op1`\n  - op1: addressable basic types (basic without reg/const) + Descriptor + Alternative\n  _(nd500-as/instrtab.h:1246)_\n  nd500x class SYSTEM, 6 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "bladdr": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**bladdr**  nd500-as\n\n`[bi|by|h|w|f|d] bladdr op1`\n  - op1: addressable basic types (basic without reg/const) + Descriptor + Alternative\n  _(nd500-as/instrtab.h:1255)_\n  nd500x class SYSTEM, 6 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "chain": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**chain**  nd500-as\n\n`[w<register 1-4>] chain op1,op2,op3`\n  - op1: addressable basic types (basic without reg/const) + Descriptor + Alternative + word size\t  (:w or :f)\n  - op2: general (non-direct) types + word size\t  (:w or :f)\n  - op3: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1264)_\n  nd500x class CALL, 4 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "lind": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**lind**  nd500-as\n\n`[by|h|w<register 1-4>] lind op1,op2,op3`\n  - op1: general (non-direct) types\n  - op2: general (non-direct) types\n  - op3: general (non-direct) types\n  _(nd500-as/instrtab.h:1273)_\n  nd500x class SYSTEM, 12 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "cind": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**cind**  nd500-as\n\n`[by|h|w<register 1-4>] cind op1,op2,op3`\n  - op1: general (non-direct) types\n  - op2: general (non-direct) types\n  - op3: general (non-direct) types\n  _(nd500-as/instrtab.h:1282)_\n  nd500x class SYSTEM, 12 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "noop": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**noop**  nd500-as\n\n`noop`\n  _(nd500-as/instrtab.h:1291)_\n  nd500x class CONTROL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "setk": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**setk**  nd500-as\n\n`setk`\n  _(nd500-as/instrtab.h:1300)_\n  nd500x class CONTROL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "clrk": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**clrk**  nd500-as\n\n`clrk`\n  _(nd500-as/instrtab.h:1309)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "getb": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**getb**  nd500-as\n\n`[w<register 1-4>] getb op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:1318)_\n  nd500x class BITFIELD, 4 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "freeb": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**freeb**  nd500-as\n\n`freeb op1,op2`\n  - op1: general (non-direct) types + byte size\t\t(:b)\n  - op2: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1327)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "solo": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**solo**  nd500-as\n\n`solo`\n  _(nd500-as/instrtab.h:1336)_\n  nd500x class CONTROL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "tutti": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**tutti**  nd500-as\n\n`tutti`\n  _(nd500-as/instrtab.h:1345)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "tset": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**tset**  nd500-as\n\n`[by] tset op1`\n  - op1: writable general types (general without constant) + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:1354)_\n  nd500x class CONTROL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "bp": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**bp**  nd500-as\n\n`bp`\n  _(nd500-as/instrtab.h:1363)_\n  nd500x class CONTROL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "sete": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**sete**  nd500-as\n\n`sete op1`\n  - op1: general (non-direct) types + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:1372)_\n  nd500x class CONTROL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "clte": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**clte**  nd500-as\n\n`clte op1`\n  - op1: general (non-direct) types + byte size\t\t(:b)\n  _(nd500-as/instrtab.h:1381)_\n  nd500x class CONTROL, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "l": {
+      "kind": "register",
+      "full": false,
+      "md": "**l**  nd500-as\n\n`l:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1390)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`l=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1462)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "hl": {
+      "kind": "register",
+      "full": false,
+      "md": "**hl**  nd500-as\n\n`hl:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1399)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`hl=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1471)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "ll": {
+      "kind": "register",
+      "full": false,
+      "md": "**ll**  nd500-as\n\n`ll:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1408)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`ll=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1480)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "st1": {
+      "kind": "register",
+      "full": false,
+      "md": "**st1**  nd500-as\n\n`st1:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1417)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`st1=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1489)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "ote1": {
+      "kind": "register",
+      "full": false,
+      "md": "**ote1**  nd500-as\n\n`ote1:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1426)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`ote1=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1498)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "ote2": {
+      "kind": "register",
+      "full": false,
+      "md": "**ote2**  nd500-as\n\n`ote2:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1435)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`ote2=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1507)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "tos": {
+      "kind": "register",
+      "full": false,
+      "md": "**tos**  nd500-as\n\n`tos:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1444)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`tos=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1597)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "tha": {
+      "kind": "register",
+      "full": false,
+      "md": "**tha**  nd500-as\n\n`tha:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1453)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`tha=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1606)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "mte1": {
+      "kind": "register",
+      "full": false,
+      "md": "**mte1**  nd500-as\n\n`mte1=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1516)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "mte2": {
+      "kind": "register",
+      "full": false,
+      "md": "**mte2**  nd500-as\n\n`mte2=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1525)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "cte1": {
+      "kind": "register",
+      "full": false,
+      "md": "**cte1**  nd500-as\n\n`cte1=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1534)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "cte2": {
+      "kind": "register",
+      "full": false,
+      "md": "**cte2**  nd500-as\n\n`cte2=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1543)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "temm1": {
+      "kind": "register",
+      "full": false,
+      "md": "**temm1**  nd500-as\n\n`temm1=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1552)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "temm2": {
+      "kind": "register",
+      "full": false,
+      "md": "**temm2**  nd500-as\n\n`temm2=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1561)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "ced": {
+      "kind": "register",
+      "full": false,
+      "md": "**ced**  nd500-as\n\n`ced=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1570)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "cad": {
+      "kind": "register",
+      "full": false,
+      "md": "**cad**  nd500-as\n\n`cad=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1579)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`cad:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:2085)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "ps": {
+      "kind": "register",
+      "full": false,
+      "md": "**ps**  nd500-as\n\n`ps=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1588)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`ps:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:2076)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "p": {
+      "kind": "register",
+      "full": false,
+      "md": "**p**  nd500-as\n\n`p=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1615)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "a1": {
+      "kind": "register",
+      "full": false,
+      "md": "**a1**  nd500-as\n\n`a1:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1624)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`a1=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1696)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "a2": {
+      "kind": "register",
+      "full": false,
+      "md": "**a2**  nd500-as\n\n`a2:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1633)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`a2=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1705)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "a3": {
+      "kind": "register",
+      "full": false,
+      "md": "**a3**  nd500-as\n\n`a3:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1642)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`a3=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1714)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "a4": {
+      "kind": "register",
+      "full": false,
+      "md": "**a4**  nd500-as\n\n`a4:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1651)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`a4=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1723)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "e1": {
+      "kind": "register",
+      "full": false,
+      "md": "**e1**  nd500-as\n\n`e1:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1660)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`e1=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1732)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "e2": {
+      "kind": "register",
+      "full": false,
+      "md": "**e2**  nd500-as\n\n`e2:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1669)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`e2=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1741)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "e3": {
+      "kind": "register",
+      "full": false,
+      "md": "**e3**  nd500-as\n\n`e3:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1678)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`e3=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1750)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "e4": {
+      "kind": "register",
+      "full": false,
+      "md": "**e4**  nd500-as\n\n`e4:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1687)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n`e4=: op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1759)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "dcc": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**dcc**  nd500-as\n\n`dcc`\n  _(nd500-as/instrtab.h:1768)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "pcc": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**pcc**  nd500-as\n\n`pcc`\n  _(nd500-as/instrtab.h:1777)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "dmon": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**dmon**  nd500-as\n\n`dmon`\n  _(nd500-as/instrtab.h:1786)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "pmon": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**pmon**  nd500-as\n\n`pmon`\n  _(nd500-as/instrtab.h:1795)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "dmof": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**dmof**  nd500-as\n\n`dmof`\n  _(nd500-as/instrtab.h:1804)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "pmof": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**pmof**  nd500-as\n\n`pmof`\n  _(nd500-as/instrtab.h:1813)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "rwip": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**rwip**  nd500-as\n\n`[bi|h<register 1-4>] rwip op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:1822)_\n  nd500x class SYSTEM, 8 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "zwip": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**zwip**  nd500-as\n\n`[bi] zwip op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1831)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "cwip": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**cwip**  nd500-as\n\n`cwip`\n  _(nd500-as/instrtab.h:1840)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "rpgu": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**rpgu**  nd500-as\n\n`[bi|h<register 1-4>] rpgu op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1849)_\n  nd500x class SYSTEM, 8 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "zpgu": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**zpgu**  nd500-as\n\n`[bi] zpgu op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1858)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "cpgu": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**cpgu**  nd500-as\n\n`cpgu`\n  _(nd500-as/instrtab.h:1867)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "riom": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**riom**  nd500-as\n\n`[h] riom op1,op2,op3`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  - op2: general (non-direct) types + short (6 bit) size\t(:s) + byte size\t\t(:b) + halfword size\t(:h) + word size\t  (:w or :f)\n  - op3: general (non-direct) types + short (6 bit) size\t(:s) + byte size\t\t(:b) + halfword size\t(:h) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:1876)_\n  nd500x class IO, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "pctsb": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**pctsb**  nd500-as\n\n`pctsb`\n  _(nd500-as/instrtab.h:1885)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "dctsb": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**dctsb**  nd500-as\n\n`dctsb`\n  _(nd500-as/instrtab.h:1894)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "rdus": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**rdus**  nd500-as\n\n`[bi|by|h|w<register 1-4>] rdus op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:1903)_\n  nd500x class SYSTEM, 16 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "wdus": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**wdus**  nd500-as\n\n`[by|h|w<register 1-4>] wdus op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:1912)_\n  nd500x class SYSTEM, 12 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "padd": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**padd**  nd500-as\n\n`padd op1,op2,op3`\n  - op1: basic types (general without prefixes) + Alternative\n  - op2: basic types (general without prefixes) + Alternative\n  - op3: basic types (general without prefixes) + Alternative\n  _(nd500-as/instrtab.h:1921)_\n  nd500x class ARITHMETIC, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "paddr": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**paddr**  nd500-as\n\n`paddr op1,op2,op3`\n  - op1: basic types (general without prefixes) + Alternative\n  - op2: basic types (general without prefixes) + Alternative\n  - op3: basic types (general without prefixes) + Alternative\n  _(nd500-as/instrtab.h:1930)_\n  nd500x class ARITHMETIC, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "psub": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**psub**  nd500-as\n\n`psub op1,op2,op3`\n  - op1: basic types (general without prefixes) + Alternative\n  - op2: basic types (general without prefixes) + Alternative\n  - op3: basic types (general without prefixes) + Alternative\n  _(nd500-as/instrtab.h:1939)_\n  nd500x class ARITHMETIC, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "psubr": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**psubr**  nd500-as\n\n`psubr op1,op2,op3`\n  - op1: basic types (general without prefixes) + Alternative\n  - op2: basic types (general without prefixes) + Alternative\n  - op3: basic types (general without prefixes) + Alternative\n  _(nd500-as/instrtab.h:1948)_\n  nd500x class ARITHMETIC, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "pmpy": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**pmpy**  nd500-as\n\n`pmpy op1,op2,op3`\n  - op1: basic types (general without prefixes) + Alternative\n  - op2: basic types (general without prefixes) + Alternative\n  - op3: basic types (general without prefixes) + Alternative\n  _(nd500-as/instrtab.h:1957)_\n  nd500x class ARITHMETIC, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "pmpyr": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**pmpyr**  nd500-as\n\n`pmpyr op1,op2,op3`\n  - op1: basic types (general without prefixes) + Alternative\n  - op2: basic types (general without prefixes) + Alternative\n  - op3: basic types (general without prefixes) + Alternative\n  _(nd500-as/instrtab.h:1966)_\n  nd500x class ARITHMETIC, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "pcomp": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**pcomp**  nd500-as\n\n`pcomp op1,op2`\n  - op1: basic types (general without prefixes) + Alternative\n  - op2: basic types (general without prefixes) + Alternative\n  _(nd500-as/instrtab.h:1975)_\n  nd500x class COMPARE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "pshift": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**pshift**  nd500-as\n\n`pshift op1,op2`\n  - op1: basic types (general without prefixes) + Alternative\n  - op2: basic types (general without prefixes) + Alternative\n  _(nd500-as/instrtab.h:1984)_\n  nd500x class SHIFT, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "pshiftr": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**pshiftr**  nd500-as\n\n`pshiftr op1,op2`\n  - op1: basic types (general without prefixes) + Alternative\n  - op2: basic types (general without prefixes) + Alternative\n  _(nd500-as/instrtab.h:1993)_\n  nd500x class SHIFT, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "ppack": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**ppack**  nd500-as\n\n`ppack op1,op2`\n  - op1: basic types (general without prefixes) + Alternative\n  - op2: basic types (general without prefixes) + Alternative\n  _(nd500-as/instrtab.h:2002)_\n  nd500x class ARITHMETIC, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "ppackr": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**ppackr**  nd500-as\n\n`ppackr op1,op2`\n  - op1: basic types (general without prefixes) + Alternative\n  - op2: basic types (general without prefixes) + Alternative\n  _(nd500-as/instrtab.h:2011)_\n  nd500x class ARITHMETIC, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "pupack": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**pupack**  nd500-as\n\n`pupack op1,op2`\n  - op1: basic types (general without prefixes) + Alternative\n  - op2: basic types (general without prefixes) + Alternative\n  _(nd500-as/instrtab.h:2020)_\n  nd500x class ARITHMETIC, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "pupackr": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**pupackr**  nd500-as\n\n`pupackr op1,op2`\n  - op1: basic types (general without prefixes) + Alternative\n  - op2: basic types (general without prefixes) + Alternative\n  _(nd500-as/instrtab.h:2029)_\n  nd500x class ARITHMETIC, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "pwconv": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**pwconv**  nd500-as\n\n`[w<register 1-4>] pwconv op1`\n  - op1: basic types (general without prefixes) + Alternative\n  _(nd500-as/instrtab.h:2038)_\n  nd500x class FLOAT_MATH, 4 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "wpconv": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**wpconv**  nd500-as\n\n`[w<register 1-4>] wpconv op1`\n  - op1: basic types (general without prefixes) + Alternative\n  _(nd500-as/instrtab.h:2047)_\n  nd500x class FLOAT_MATH, 4 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "wphs": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**wphs**  nd500-as\n\n`wphs op1`\n  - op1: all operand types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:2056)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "rphs": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**rphs**  nd500-as\n\n`rphs op1`\n  - op1: all operand types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:2066)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "sregbl": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**sregbl**  nd500-as\n\n`sregbl op1,op2`\n  - op1: all operand types + word size\t  (:w or :f)\n  - op2: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:2095)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "lregbl": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**lregbl**  nd500-as\n\n`lregbl op1,op2`\n  - op1: all operand types + word size\t  (:w or :f)\n  - op2: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:2105)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "scntxt": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**scntxt**  nd500-as\n\n`scntxt op1,op2`\n  - op1: all operand types + word size\t  (:w or :f)\n  - op2: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:2115)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "lcntxt": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**lcntxt**  nd500-as\n\n`lcntxt op1,op2,op3`\n  - op1: all operand types + word size\t  (:w or :f)\n  - op2: writable general types (general without constant) + word size\t  (:w or :f)\n  - op3: all operand types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:2125)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "jumps": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**jumps**  nd500-as\n\n`jumps op1`\n  - op1: basic types (general without prefixes) + Descriptor + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:2135)_\n  nd500x class BRANCH, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "svers": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**svers**  nd500-as\n\n`svers op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:2145)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "scpuno": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**scpuno**  nd500-as\n\n`scpuno op1`\n  - op1: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:2155)_\n  nd500x class STRING, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "phyladr": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**phyladr**  nd500-as\n\n`[w<register 1-4>] phyladr op1`\n  - op1: addressable basic types (basic without reg/const) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:2165)_\n  nd500x class SYSTEM, 4 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "ddirt": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**ddirt**  nd500-as\n\n`ddirt`\n  _(nd500-as/instrtab.h:2175)_\n  nd500x class SYSTEM, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n`ddirt`\n  _(nd500-as/instrtab.h:2185)_\n  nd500x class SYSTEM, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "clinit": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**clinit**  nd500-as\n\n`clinit`\n  _(nd500-as/instrtab.h:2195)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "clread": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**clread**  nd500-as\n\n`clread`\n  _(nd500-as/instrtab.h:2205)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "plccn": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**plccn**  nd500-as\n\n`[w] plccn op1,op2`\n  - op1: general (non-direct) types\n  - op2: writable general types (general without constant)\n  _(nd500-as/instrtab.h:2215)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "ncplc": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**ncplc**  nd500-as\n\n`[w] ncplc op1,op2`\n  - op1: general (non-direct) types\n  - op2: writable general types (general without constant)\n  _(nd500-as/instrtab.h:2225)_\n  nd500x class SYSTEM, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "send": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**send**  nd500-as\n\n`[w] send op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:2235)_\n  nd500x class IO, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "recve": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**recve**  nd500-as\n\n`[w] recve op1,op2`\n  - op1: general (non-direct) types\n  - op2: writable general types (general without constant)\n  _(nd500-as/instrtab.h:2245)_\n  nd500x class IO, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "rext": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**rext**  nd500-as\n\n`[w<register 1-4>] rext op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:2255)_\n  nd500x class IO, 4 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "wext": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**wext**  nd500-as\n\n`[w<register 1-4>] wext op1`\n  - op1: general (non-direct) types\n  _(nd500-as/instrtab.h:2265)_\n  nd500x class IO, 4 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "whole": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**whole**  nd500-as\n\n`[by] whole op1,op2`\n  - op1: basic types (general without prefixes) + Alternative\n  - op2: basic types (general without prefixes) + Alternative\n  _(nd500-as/instrtab.h:2275)_\n  nd500x class IO, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "tossp": {
+      "kind": "register",
+      "full": false,
+      "md": "**tossp**  nd500-as\n\n`tossp:= op1`\n  - op1: general (non-direct) types + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:2285)_\n  nd500x class MOVE, 1 opcode (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "entier": {
+      "kind": "instruction",
+      "full": false,
+      "md": "**entier**  nd500-as\n\n`[f|d] entier op1,op2`\n  - op1: general (non-direct) types\n  - op2: writable general types (general without constant) + word size\t  (:w or :f)\n  _(nd500-as/instrtab.h:2295)_\n  nd500x class FLOAT_MATH, 2 opcodes (nd500x/docs/instructions/instructions.json)\n\n_No description found in the sources; the forms are what nd500-as accepts._"
+    },
+    "bi": {
+      "kind": "datatype",
+      "full": true,
+      "md": "**bi**  data type of the instruction: bit. A register number after it (bi1) names the register.\n\n_From nd500-as/literals.h:45_"
+    },
+    "by": {
+      "kind": "datatype",
+      "full": true,
+      "md": "**by**  data type of the instruction: byte. A register number after it (by1) names the register.\n\n_From nd500-as/literals.h:46_"
+    },
+    "h": {
+      "kind": "datatype",
+      "full": true,
+      "md": "**h**  data type of the instruction: halfword. A register number after it (h1) names the register.\n\n_From nd500-as/literals.h:47_"
+    },
+    "w": {
+      "kind": "datatype",
+      "full": true,
+      "md": "**w**  data type of the instruction: word. A register number after it (w1) names the register.\n\n_From nd500-as/literals.h:48_"
+    },
+    "f": {
+      "kind": "datatype",
+      "full": true,
+      "md": "**f**  data type of the instruction: float. A register number after it (f1) names the register.\n\n_From nd500-as/literals.h:49_"
+    },
+    "d": {
+      "kind": "datatype",
+      "full": true,
+      "md": "**d**  data type of the instruction: double. A register number after it (d1) names the register.\n\n_From nd500-as/literals.h:50_"
+    },
+    ".ABORT": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.ABORT**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:453_"
+    },
+    ".file": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.file**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:458_"
+    },
+    ".line": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.line**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:463_"
+    },
+    ".data": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.data**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:468_"
+    },
+    ".text": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.text**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:473_"
+    },
+    ".bss": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.bss**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:478_"
+    },
+    ".align": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.align**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:483_"
+    },
+    ".org": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.org**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:488_"
+    },
+    ".space": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.space**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:493_"
+    },
+    ".fill": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.fill**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:498_"
+    },
+    ".byte": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.byte**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:503_"
+    },
+    ".half": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.half**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:508_"
+    },
+    ".long": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.long**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:513_"
+    },
+    ".quad": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.quad**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:518_"
+    },
+    ".float": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.float**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:523_"
+    },
+    ".double": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.double**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:528_"
+    },
+    ".ascii": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.ascii**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:533_"
+    },
+    ".asciz": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.asciz**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:538_"
+    },
+    ".comm": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.comm**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:543_"
+    },
+    ".lcomm": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.lcomm**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:548_"
+    },
+    ".globl": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.globl**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:553_"
+    },
+    ".set": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.set**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:558_"
+    },
+    ".stabs": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.stabs**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:563_"
+    },
+    ".stabn": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.stabn**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:568_"
+    },
+    ".stabd": {
+      "kind": "directive",
+      "full": false,
+      "md": "**.stabd**  nd500-as directive\n\n_No description in the sources. From nd500-as/lex.l:573_"
+    }
+  }
+}

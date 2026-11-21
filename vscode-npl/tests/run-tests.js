@@ -848,7 +848,7 @@ function cChecks() {
     }
 }
 
-main().then(plancChecks).then(runnableChecks).then(settingsWindowChecks).then(plancViewChecks).then(allThreeChecks).then(runOnPcChecks).then(runOn500Checks).then(runOn100Checks).then(() => {
+main().then(() => require('./asm-checks.js')(check)).then(plancChecks).then(runnableChecks).then(settingsWindowChecks).then(plancViewChecks).then(allThreeChecks).then(runOnPcChecks).then(runOn500Checks).then(runOn100Checks).then(() => {
     hoverChecks();
     cChecks();
     asmLineMapChecks();

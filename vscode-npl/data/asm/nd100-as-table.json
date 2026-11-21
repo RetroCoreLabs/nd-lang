@@ -1,0 +1,1437 @@
+{
+  "comment": "Read out of the nd100-as source by scripts/gen-asm.js --import-nd100as; do not edit by hand.",
+  "words": [
+    {
+      "word": "stz",
+      "type": "HARD",
+      "value": "0000000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:59"
+    },
+    {
+      "word": "sta",
+      "type": "HARD",
+      "value": "0004000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:60"
+    },
+    {
+      "word": "stt",
+      "type": "HARD",
+      "value": "0010000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:61"
+    },
+    {
+      "word": "stx",
+      "type": "HARD",
+      "value": "0014000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:62"
+    },
+    {
+      "word": "min",
+      "type": "HARD",
+      "value": "0040000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:63"
+    },
+    {
+      "word": "lda",
+      "type": "HARD",
+      "value": "0044000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:65"
+    },
+    {
+      "word": "ldt",
+      "type": "HARD",
+      "value": "0050000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:66"
+    },
+    {
+      "word": "ldx",
+      "type": "HARD",
+      "value": "0054000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:67"
+    },
+    {
+      "word": "add",
+      "type": "HARD",
+      "value": "0060000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:69"
+    },
+    {
+      "word": "sub",
+      "type": "HARD",
+      "value": "0064000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:70"
+    },
+    {
+      "word": "and",
+      "type": "HARD",
+      "value": "0070000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:71"
+    },
+    {
+      "word": "ora",
+      "type": "HARD",
+      "value": "0074000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:72"
+    },
+    {
+      "word": "mpy",
+      "type": "HARD",
+      "value": "0120000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:73"
+    },
+    {
+      "word": "std",
+      "type": "HARD",
+      "value": "0020000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:75"
+    },
+    {
+      "word": "ldd",
+      "type": "HARD",
+      "value": "0024000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:76"
+    },
+    {
+      "word": "stf",
+      "type": "HARD",
+      "value": "0030000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:78"
+    },
+    {
+      "word": "ldf",
+      "type": "HARD",
+      "value": "0034000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:79"
+    },
+    {
+      "word": "fad",
+      "type": "HARD",
+      "value": "0100000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:80"
+    },
+    {
+      "word": "fsb",
+      "type": "HARD",
+      "value": "0104000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:81"
+    },
+    {
+      "word": "fmu",
+      "type": "HARD",
+      "value": "0110000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:82"
+    },
+    {
+      "word": "fdv",
+      "type": "HARD",
+      "value": "0114000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:83"
+    },
+    {
+      "word": "sbyt",
+      "type": "HARD",
+      "value": "0142600",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:85"
+    },
+    {
+      "word": "lbyt",
+      "type": "HARD",
+      "value": "0142200",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:86"
+    },
+    {
+      "word": "radd",
+      "type": "HARD",
+      "value": "0146000",
+      "class": "ROP",
+      "source": "nd100-as/nd100-instr.awk:88"
+    },
+    {
+      "word": "rsub",
+      "type": "HARD",
+      "value": "0146600",
+      "class": "ROP",
+      "source": "nd100-as/nd100-instr.awk:89"
+    },
+    {
+      "word": "copy",
+      "type": "HARD",
+      "value": "0146100",
+      "class": "ROP",
+      "source": "nd100-as/nd100-instr.awk:90"
+    },
+    {
+      "word": "swap",
+      "type": "HARD",
+      "value": "0144000",
+      "class": "ROP",
+      "source": "nd100-as/nd100-instr.awk:91"
+    },
+    {
+      "word": "rand",
+      "type": "HARD",
+      "value": "0144400",
+      "class": "ROP",
+      "source": "nd100-as/nd100-instr.awk:92"
+    },
+    {
+      "word": "rexo",
+      "type": "HARD",
+      "value": "0145000",
+      "class": "ROP",
+      "source": "nd100-as/nd100-instr.awk:93"
+    },
+    {
+      "word": "rora",
+      "type": "HARD",
+      "value": "0145400",
+      "class": "ROP",
+      "source": "nd100-as/nd100-instr.awk:94"
+    },
+    {
+      "word": "ad1",
+      "type": "HARD",
+      "value": "0000400",
+      "class": "ROPARG",
+      "source": "nd100-as/nd100-instr.awk:103"
+    },
+    {
+      "word": "adc",
+      "type": "HARD",
+      "value": "0001000",
+      "class": "ROPARG",
+      "source": "nd100-as/nd100-instr.awk:104"
+    },
+    {
+      "word": "cld",
+      "type": "HARD",
+      "value": "0000100",
+      "class": "ROPARG",
+      "source": "nd100-as/nd100-instr.awk:105"
+    },
+    {
+      "word": "cm1",
+      "type": "HARD",
+      "value": "0000200",
+      "class": "ROPARG",
+      "source": "nd100-as/nd100-instr.awk:106"
+    },
+    {
+      "word": "cm2",
+      "type": "HARD",
+      "value": "0000600",
+      "class": "ROPARG",
+      "source": "nd100-as/nd100-instr.awk:107"
+    },
+    {
+      "word": "sd",
+      "type": "HARD",
+      "value": "0000010",
+      "class": "ROPSREG",
+      "source": "nd100-as/nd100-instr.awk:109"
+    },
+    {
+      "word": "sp",
+      "type": "HARD",
+      "value": "0000020",
+      "class": "ROPSREG",
+      "source": "nd100-as/nd100-instr.awk:110"
+    },
+    {
+      "word": "sb",
+      "type": "HARD",
+      "value": "0000030",
+      "class": "ROPSREG",
+      "source": "nd100-as/nd100-instr.awk:111"
+    },
+    {
+      "word": "sl",
+      "type": "HARD",
+      "value": "0000040",
+      "class": "ROPSREG",
+      "source": "nd100-as/nd100-instr.awk:112"
+    },
+    {
+      "word": "sa",
+      "type": "HARD",
+      "value": "0000050",
+      "class": "ROPSREG",
+      "source": "nd100-as/nd100-instr.awk:113"
+    },
+    {
+      "word": "st",
+      "type": "HARD",
+      "value": "0000060",
+      "class": "ROPSREG",
+      "source": "nd100-as/nd100-instr.awk:114"
+    },
+    {
+      "word": "sx",
+      "type": "HARD",
+      "value": "0000070",
+      "class": "ROPSREG",
+      "source": "nd100-as/nd100-instr.awk:115"
+    },
+    {
+      "word": "dd",
+      "type": "HARD",
+      "value": "0000001",
+      "class": "ROPDREG",
+      "source": "nd100-as/nd100-instr.awk:116"
+    },
+    {
+      "word": "dp",
+      "type": "HARD",
+      "value": "0000002",
+      "class": "ROPDREG",
+      "source": "nd100-as/nd100-instr.awk:117"
+    },
+    {
+      "word": "db",
+      "type": "HARD",
+      "value": "0000003",
+      "class": "ROPDREG",
+      "source": "nd100-as/nd100-instr.awk:118"
+    },
+    {
+      "word": "dl",
+      "type": "HARD",
+      "value": "0000004",
+      "class": "ROPDREG",
+      "source": "nd100-as/nd100-instr.awk:119"
+    },
+    {
+      "word": "da",
+      "type": "HARD",
+      "value": "0000005",
+      "class": "ROPDREG",
+      "source": "nd100-as/nd100-instr.awk:120"
+    },
+    {
+      "word": "dt",
+      "type": "HARD",
+      "value": "0000006",
+      "class": "ROPDREG",
+      "source": "nd100-as/nd100-instr.awk:121"
+    },
+    {
+      "word": "dx",
+      "type": "HARD",
+      "value": "0000007",
+      "class": "ROPDREG",
+      "source": "nd100-as/nd100-instr.awk:122"
+    },
+    {
+      "word": "exit",
+      "type": "HARD",
+      "value": "0146142",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:124"
+    },
+    {
+      "word": "rclr",
+      "type": "HARD",
+      "value": "0146100",
+      "class": "ROP",
+      "source": "nd100-as/nd100-instr.awk:125"
+    },
+    {
+      "word": "rinc",
+      "type": "HARD",
+      "value": "0146400",
+      "class": "ROP",
+      "source": "nd100-as/nd100-instr.awk:126"
+    },
+    {
+      "word": "rdcr",
+      "type": "HARD",
+      "value": "0146200",
+      "class": "ROP",
+      "source": "nd100-as/nd100-instr.awk:127"
+    },
+    {
+      "word": "rmpy",
+      "type": "HARD",
+      "value": "0141200",
+      "class": "ROP",
+      "source": "nd100-as/nd100-instr.awk:129"
+    },
+    {
+      "word": "rdiv",
+      "type": "HARD",
+      "value": "0141600",
+      "class": "ROP",
+      "source": "nd100-as/nd100-instr.awk:130"
+    },
+    {
+      "word": "mix3",
+      "type": "HARD",
+      "value": "0143200",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:131"
+    },
+    {
+      "word": "exr",
+      "type": "HARD",
+      "value": "0140600",
+      "class": "ROP",
+      "source": "nd100-as/nd100-instr.awk:132"
+    },
+    {
+      "word": "sht",
+      "type": "HARD",
+      "value": "0154000",
+      "class": "SHFT",
+      "source": "nd100-as/nd100-instr.awk:134"
+    },
+    {
+      "word": "shd",
+      "type": "HARD",
+      "value": "0154200",
+      "class": "SHFT",
+      "source": "nd100-as/nd100-instr.awk:135"
+    },
+    {
+      "word": "sha",
+      "type": "HARD",
+      "value": "0154400",
+      "class": "SHFT",
+      "source": "nd100-as/nd100-instr.awk:136"
+    },
+    {
+      "word": "sad",
+      "type": "HARD",
+      "value": "0154600",
+      "class": "SHFT",
+      "source": "nd100-as/nd100-instr.awk:137"
+    },
+    {
+      "word": "rot",
+      "type": "HARD",
+      "value": "0001000",
+      "class": "SHFTARG",
+      "source": "nd100-as/nd100-instr.awk:138"
+    },
+    {
+      "word": "zin",
+      "type": "HARD",
+      "value": "0002000",
+      "class": "SHFTARG",
+      "source": "nd100-as/nd100-instr.awk:139"
+    },
+    {
+      "word": "lin",
+      "type": "HARD",
+      "value": "0003000",
+      "class": "SHFTARG",
+      "source": "nd100-as/nd100-instr.awk:140"
+    },
+    {
+      "word": "shr",
+      "type": "HARD",
+      "value": "0000200",
+      "class": "SHFTR",
+      "source": "nd100-as/nd100-instr.awk:150"
+    },
+    {
+      "word": "nlz",
+      "type": "HARD",
+      "value": "0151400",
+      "class": "FCONV",
+      "source": "nd100-as/nd100-instr.awk:152"
+    },
+    {
+      "word": "dnz",
+      "type": "HARD",
+      "value": "0152000",
+      "class": "FCONV",
+      "source": "nd100-as/nd100-instr.awk:153"
+    },
+    {
+      "word": "jmp",
+      "type": "HARD",
+      "value": "0124000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:155"
+    },
+    {
+      "word": "jpl",
+      "type": "HARD",
+      "value": "0134000",
+      "class": "EA",
+      "source": "nd100-as/nd100-instr.awk:156"
+    },
+    {
+      "word": "jap",
+      "type": "HARD",
+      "value": "0130000",
+      "class": "OFF",
+      "source": "nd100-as/nd100-instr.awk:158"
+    },
+    {
+      "word": "jan",
+      "type": "HARD",
+      "value": "0130400",
+      "class": "OFF",
+      "source": "nd100-as/nd100-instr.awk:159"
+    },
+    {
+      "word": "jaz",
+      "type": "HARD",
+      "value": "0131000",
+      "class": "OFF",
+      "source": "nd100-as/nd100-instr.awk:160"
+    },
+    {
+      "word": "jaf",
+      "type": "HARD",
+      "value": "0131400",
+      "class": "OFF",
+      "source": "nd100-as/nd100-instr.awk:161"
+    },
+    {
+      "word": "jxn",
+      "type": "HARD",
+      "value": "0133400",
+      "class": "OFF",
+      "source": "nd100-as/nd100-instr.awk:162"
+    },
+    {
+      "word": "jxz",
+      "type": "HARD",
+      "value": "0133000",
+      "class": "OFF",
+      "source": "nd100-as/nd100-instr.awk:163"
+    },
+    {
+      "word": "jpc",
+      "type": "HARD",
+      "value": "0132000",
+      "class": "OFF",
+      "source": "nd100-as/nd100-instr.awk:164"
+    },
+    {
+      "word": "jnc",
+      "type": "HARD",
+      "value": "0132400",
+      "class": "OFF",
+      "source": "nd100-as/nd100-instr.awk:165"
+    },
+    {
+      "word": "bskp",
+      "type": "HARD",
+      "value": "0175000",
+      "class": "BSKP",
+      "source": "nd100-as/nd100-instr.awk:167"
+    },
+    {
+      "word": "bset",
+      "type": "HARD",
+      "value": "0174000",
+      "class": "BSKP",
+      "source": "nd100-as/nd100-instr.awk:168"
+    },
+    {
+      "word": "zro",
+      "type": "HARD",
+      "value": "0000000",
+      "class": "BSKPARG",
+      "source": "nd100-as/nd100-instr.awk:169"
+    },
+    {
+      "word": "one",
+      "type": "HARD",
+      "value": "0000200",
+      "class": "BSKPARG",
+      "source": "nd100-as/nd100-instr.awk:170"
+    },
+    {
+      "word": "bcm",
+      "type": "HARD",
+      "value": "0000400",
+      "class": "BSKPARG",
+      "source": "nd100-as/nd100-instr.awk:171"
+    },
+    {
+      "word": "bac",
+      "type": "HARD",
+      "value": "0000600",
+      "class": "BSKPARG",
+      "source": "nd100-as/nd100-instr.awk:172"
+    },
+    {
+      "word": "bsta",
+      "type": "HARD",
+      "value": "0176200",
+      "class": "OBA",
+      "source": "nd100-as/nd100-instr.awk:174"
+    },
+    {
+      "word": "bstc",
+      "type": "HARD",
+      "value": "0176000",
+      "class": "OBA",
+      "source": "nd100-as/nd100-instr.awk:175"
+    },
+    {
+      "word": "blda",
+      "type": "HARD",
+      "value": "0176600",
+      "class": "OBA",
+      "source": "nd100-as/nd100-instr.awk:176"
+    },
+    {
+      "word": "bldc",
+      "type": "HARD",
+      "value": "0176400",
+      "class": "OBA",
+      "source": "nd100-as/nd100-instr.awk:177"
+    },
+    {
+      "word": "banc",
+      "type": "HARD",
+      "value": "0177200",
+      "class": "OBA",
+      "source": "nd100-as/nd100-instr.awk:178"
+    },
+    {
+      "word": "borc",
+      "type": "HARD",
+      "value": "0177400",
+      "class": "OBA",
+      "source": "nd100-as/nd100-instr.awk:179"
+    },
+    {
+      "word": "band",
+      "type": "HARD",
+      "value": "0177200",
+      "class": "OBA",
+      "source": "nd100-as/nd100-instr.awk:180"
+    },
+    {
+      "word": "bora",
+      "type": "HARD",
+      "value": "0177600",
+      "class": "OBA",
+      "source": "nd100-as/nd100-instr.awk:181"
+    },
+    {
+      "word": "skp",
+      "type": "HARD",
+      "value": "0140000",
+      "class": "SKP",
+      "source": "nd100-as/nd100-instr.awk:183"
+    },
+    {
+      "word": "eql",
+      "type": "HARD",
+      "value": "0000000",
+      "class": "SKPARG",
+      "source": "nd100-as/nd100-instr.awk:184"
+    },
+    {
+      "word": "geq",
+      "type": "HARD",
+      "value": "0000400",
+      "class": "SKPARG",
+      "source": "nd100-as/nd100-instr.awk:185"
+    },
+    {
+      "word": "gre",
+      "type": "HARD",
+      "value": "0001000",
+      "class": "SKPARG",
+      "source": "nd100-as/nd100-instr.awk:186"
+    },
+    {
+      "word": "mgre",
+      "type": "HARD",
+      "value": "0001400",
+      "class": "SKPARG",
+      "source": "nd100-as/nd100-instr.awk:187"
+    },
+    {
+      "word": "ueq",
+      "type": "HARD",
+      "value": "0002000",
+      "class": "SKPARG",
+      "source": "nd100-as/nd100-instr.awk:188"
+    },
+    {
+      "word": "lss",
+      "type": "HARD",
+      "value": "0002400",
+      "class": "SKPARG",
+      "source": "nd100-as/nd100-instr.awk:189"
+    },
+    {
+      "word": "lst",
+      "type": "HARD",
+      "value": "0003000",
+      "class": "SKPARG",
+      "source": "nd100-as/nd100-instr.awk:190"
+    },
+    {
+      "word": "mlst",
+      "type": "HARD",
+      "value": "0003400",
+      "class": "SKPARG",
+      "source": "nd100-as/nd100-instr.awk:191"
+    },
+    {
+      "word": "saa",
+      "type": "HARD",
+      "value": "0170400",
+      "class": "OFF",
+      "source": "nd100-as/nd100-instr.awk:193"
+    },
+    {
+      "word": "aaa",
+      "type": "HARD",
+      "value": "0172400",
+      "class": "OFF",
+      "source": "nd100-as/nd100-instr.awk:194"
+    },
+    {
+      "word": "sax",
+      "type": "HARD",
+      "value": "0171400",
+      "class": "OFF",
+      "source": "nd100-as/nd100-instr.awk:195"
+    },
+    {
+      "word": "aax",
+      "type": "HARD",
+      "value": "0173400",
+      "class": "OFF",
+      "source": "nd100-as/nd100-instr.awk:196"
+    },
+    {
+      "word": "sat",
+      "type": "HARD",
+      "value": "0171000",
+      "class": "OFF",
+      "source": "nd100-as/nd100-instr.awk:197"
+    },
+    {
+      "word": "aat",
+      "type": "HARD",
+      "value": "0173000",
+      "class": "OFF",
+      "source": "nd100-as/nd100-instr.awk:198"
+    },
+    {
+      "word": "sab",
+      "type": "HARD",
+      "value": "0170000",
+      "class": "OFF",
+      "source": "nd100-as/nd100-instr.awk:199"
+    },
+    {
+      "word": "aab",
+      "type": "HARD",
+      "value": "0172000",
+      "class": "OFF",
+      "source": "nd100-as/nd100-instr.awk:200"
+    },
+    {
+      "word": "iof",
+      "type": "HARD",
+      "value": "0150401",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:202"
+    },
+    {
+      "word": "ion",
+      "type": "HARD",
+      "value": "0150402",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:203"
+    },
+    {
+      "word": "piof",
+      "type": "HARD",
+      "value": "0150405",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:204"
+    },
+    {
+      "word": "pion",
+      "type": "HARD",
+      "value": "0150412",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:205"
+    },
+    {
+      "word": "pof",
+      "type": "HARD",
+      "value": "0150404",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:206"
+    },
+    {
+      "word": "pon",
+      "type": "HARD",
+      "value": "0150410",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:207"
+    },
+    {
+      "word": "lwcs",
+      "type": "HARD",
+      "value": "0143500",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:208"
+    },
+    {
+      "word": "wait",
+      "type": "HARD",
+      "value": "0151000",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:209"
+    },
+    {
+      "word": "ident",
+      "type": "HARD",
+      "value": "0143600",
+      "class": "IDENT",
+      "source": "nd100-as/nd100-instr.awk:210"
+    },
+    {
+      "word": "iox",
+      "type": "HARD",
+      "value": "0164000",
+      "class": "IOX",
+      "source": "nd100-as/nd100-instr.awk:211"
+    },
+    {
+      "word": "ioxt",
+      "type": "HARD",
+      "value": "0150415",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:212"
+    },
+    {
+      "word": "tra",
+      "type": "HARD",
+      "value": "0150000",
+      "class": "TRARG",
+      "source": "nd100-as/nd100-instr.awk:213"
+    },
+    {
+      "word": "trr",
+      "type": "HARD",
+      "value": "0150100",
+      "class": "TRARG",
+      "source": "nd100-as/nd100-instr.awk:214"
+    },
+    {
+      "word": "mcl",
+      "type": "HARD",
+      "value": "0150200",
+      "class": "TRARG",
+      "source": "nd100-as/nd100-instr.awk:215"
+    },
+    {
+      "word": "mst",
+      "type": "HARD",
+      "value": "0150300",
+      "class": "TRARG",
+      "source": "nd100-as/nd100-instr.awk:216"
+    },
+    {
+      "word": "lrb",
+      "type": "HARD",
+      "value": "0152600",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:217"
+    },
+    {
+      "word": "srb",
+      "type": "HARD",
+      "value": "0152402",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:218"
+    },
+    {
+      "word": "irw",
+      "type": "HARD",
+      "value": "0153400",
+      "class": "IRARG",
+      "source": "nd100-as/nd100-instr.awk:219"
+    },
+    {
+      "word": "irr",
+      "type": "HARD",
+      "value": "0153600",
+      "class": "IRARG",
+      "source": "nd100-as/nd100-instr.awk:220"
+    },
+    {
+      "word": "mon",
+      "type": "HARD",
+      "value": "0153000",
+      "class": "MON",
+      "source": "nd100-as/nd100-instr.awk:222"
+    },
+    {
+      "word": "rex",
+      "type": "HARD",
+      "value": "0150407",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:223"
+    },
+    {
+      "word": "sex",
+      "type": "HARD",
+      "value": "0150406",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:224"
+    },
+    {
+      "word": "exam",
+      "type": "HARD",
+      "value": "0150416",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:225"
+    },
+    {
+      "word": "depo",
+      "type": "HARD",
+      "value": "0150417",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:226"
+    },
+    {
+      "word": "opcom",
+      "type": "HARD",
+      "value": "0150400",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:227"
+    },
+    {
+      "word": "pans",
+      "type": "HARD",
+      "value": "000000",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:229"
+    },
+    {
+      "word": "panc",
+      "type": "HARD",
+      "value": "000000",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:230"
+    },
+    {
+      "word": "sts",
+      "type": "HARD",
+      "value": "000001",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:231"
+    },
+    {
+      "word": "opr",
+      "type": "HARD",
+      "value": "000002",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:232"
+    },
+    {
+      "word": "lmp",
+      "type": "HARD",
+      "value": "000002",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:233"
+    },
+    {
+      "word": "psr",
+      "type": "HARD",
+      "value": "000003",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:234"
+    },
+    {
+      "word": "pcr",
+      "type": "HARD",
+      "value": "000003",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:235"
+    },
+    {
+      "word": "pvl",
+      "type": "HARD",
+      "value": "000004",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:236"
+    },
+    {
+      "word": "iic",
+      "type": "HARD",
+      "value": "000005",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:237"
+    },
+    {
+      "word": "iie",
+      "type": "HARD",
+      "value": "000005",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:238"
+    },
+    {
+      "word": "pid",
+      "type": "HARD",
+      "value": "000006",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:239"
+    },
+    {
+      "word": "pie",
+      "type": "HARD",
+      "value": "000007",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:240"
+    },
+    {
+      "word": "csr",
+      "type": "HARD",
+      "value": "000010",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:241"
+    },
+    {
+      "word": "ccl",
+      "type": "HARD",
+      "value": "000010",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:242"
+    },
+    {
+      "word": "actl",
+      "type": "HARD",
+      "value": "000011",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:243"
+    },
+    {
+      "word": "lcil",
+      "type": "HARD",
+      "value": "000011",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:244"
+    },
+    {
+      "word": "ald",
+      "type": "HARD",
+      "value": "000012",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:245"
+    },
+    {
+      "word": "ucil",
+      "type": "HARD",
+      "value": "000012",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:246"
+    },
+    {
+      "word": "pes",
+      "type": "HARD",
+      "value": "000013",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:247"
+    },
+    {
+      "word": "cilp",
+      "type": "HARD",
+      "value": "000013",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:248"
+    },
+    {
+      "word": "pgc",
+      "type": "HARD",
+      "value": "000014",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:249"
+    },
+    {
+      "word": "pea",
+      "type": "HARD",
+      "value": "000015",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:250"
+    },
+    {
+      "word": "eccr",
+      "type": "HARD",
+      "value": "000015",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:251"
+    },
+    {
+      "word": "cs",
+      "type": "HARD",
+      "value": "000017",
+      "class": "TRREG",
+      "source": "nd100-as/nd100-instr.awk:252"
+    },
+    {
+      "word": "pl10",
+      "type": "HARD",
+      "value": "0000004",
+      "class": "IDARG",
+      "source": "nd100-as/nd100-instr.awk:254"
+    },
+    {
+      "word": "pl11",
+      "type": "HARD",
+      "value": "0000011",
+      "class": "IDARG",
+      "source": "nd100-as/nd100-instr.awk:255"
+    },
+    {
+      "word": "pl12",
+      "type": "HARD",
+      "value": "0000022",
+      "class": "IDARG",
+      "source": "nd100-as/nd100-instr.awk:256"
+    },
+    {
+      "word": "pl13",
+      "type": "HARD",
+      "value": "0000043",
+      "class": "IDARG",
+      "source": "nd100-as/nd100-instr.awk:257"
+    },
+    {
+      "word": "bfill",
+      "type": "HARD",
+      "value": "0140130",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:259"
+    },
+    {
+      "word": "movb",
+      "type": "HARD",
+      "value": "0140131",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:260"
+    },
+    {
+      "word": "movbf",
+      "type": "HARD",
+      "value": "0140132",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:261"
+    },
+    {
+      "word": "ldatx",
+      "type": "HARD",
+      "value": "0143300",
+      "class": "PMRW",
+      "source": "nd100-as/nd100-instr.awk:263"
+    },
+    {
+      "word": "ldxtx",
+      "type": "HARD",
+      "value": "0143301",
+      "class": "PMRW",
+      "source": "nd100-as/nd100-instr.awk:264"
+    },
+    {
+      "word": "lddtx",
+      "type": "HARD",
+      "value": "0143302",
+      "class": "PMRW",
+      "source": "nd100-as/nd100-instr.awk:265"
+    },
+    {
+      "word": "ldbtx",
+      "type": "HARD",
+      "value": "0143303",
+      "class": "PMRW",
+      "source": "nd100-as/nd100-instr.awk:266"
+    },
+    {
+      "word": "statx",
+      "type": "HARD",
+      "value": "0143304",
+      "class": "PMRW",
+      "source": "nd100-as/nd100-instr.awk:267"
+    },
+    {
+      "word": "stztx",
+      "type": "HARD",
+      "value": "0143305",
+      "class": "PMRW",
+      "source": "nd100-as/nd100-instr.awk:268"
+    },
+    {
+      "word": "stdtx",
+      "type": "HARD",
+      "value": "0143306",
+      "class": "PMRW",
+      "source": "nd100-as/nd100-instr.awk:269"
+    },
+    {
+      "word": "addd",
+      "type": "HARD",
+      "value": "0140120",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:271"
+    },
+    {
+      "word": "subd",
+      "type": "HARD",
+      "value": "0140121",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:272"
+    },
+    {
+      "word": "comd",
+      "type": "HARD",
+      "value": "0140122",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:273"
+    },
+    {
+      "word": "pack",
+      "type": "HARD",
+      "value": "0140124",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:274"
+    },
+    {
+      "word": "upack",
+      "type": "HARD",
+      "value": "0140125",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:275"
+    },
+    {
+      "word": "shde",
+      "type": "HARD",
+      "value": "0140126",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:276"
+    },
+    {
+      "word": "init",
+      "type": "HARD",
+      "value": "0140134",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:278"
+    },
+    {
+      "word": "entr",
+      "type": "HARD",
+      "value": "0140135",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:279"
+    },
+    {
+      "word": "leave",
+      "type": "HARD",
+      "value": "0140136",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:280"
+    },
+    {
+      "word": "eleav",
+      "type": "HARD",
+      "value": "0140137",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:281"
+    },
+    {
+      "word": "halt",
+      "type": "HARD",
+      "value": "0140200",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:282"
+    },
+    {
+      "word": "movew",
+      "type": "HARD",
+      "value": "0143100",
+      "class": "MOVEW",
+      "source": "nd100-as/nd100-instr.awk:284"
+    },
+    {
+      "word": "tset",
+      "type": "HARD",
+      "value": "0140123",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:285"
+    },
+    {
+      "word": "rdus",
+      "type": "HARD",
+      "value": "0140127",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:286"
+    },
+    {
+      "word": "setpt",
+      "type": "HARD",
+      "value": "0140300",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:288"
+    },
+    {
+      "word": "clept",
+      "type": "HARD",
+      "value": "0140301",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:289"
+    },
+    {
+      "word": "clnreent",
+      "type": "HARD",
+      "value": "0140302",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:290"
+    },
+    {
+      "word": "chreentpages",
+      "type": "HARD",
+      "value": "0140303",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:291"
+    },
+    {
+      "word": "clepu",
+      "type": "HARD",
+      "value": "0140304",
+      "class": "NOARG",
+      "source": "nd100-as/nd100-instr.awk:292"
+    }
+  ],
+  "directives": [
+    {
+      "word": ".text",
+      "source": "nd100-as/directives.c:66"
+    },
+    {
+      "word": ".data",
+      "source": "nd100-as/directives.c:67"
+    },
+    {
+      "word": ".bss",
+      "source": "nd100-as/directives.c:68"
+    },
+    {
+      "word": ".byte",
+      "source": "nd100-as/directives.c:70"
+    },
+    {
+      "word": ".word",
+      "source": "nd100-as/directives.c:71"
+    },
+    {
+      "word": ".int",
+      "source": "nd100-as/directives.c:72"
+    },
+    {
+      "word": ".long",
+      "source": "nd100-as/directives.c:73"
+    },
+    {
+      "word": ".quad",
+      "source": "nd100-as/directives.c:74"
+    },
+    {
+      "word": ".comm",
+      "source": "nd100-as/directives.c:76"
+    },
+    {
+      "word": ".lcomm",
+      "source": "nd100-as/directives.c:77"
+    },
+    {
+      "word": ".set",
+      "source": "nd100-as/directives.c:78"
+    },
+    {
+      "word": ".space",
+      "source": "nd100-as/directives.c:80"
+    },
+    {
+      "word": ".org",
+      "source": "nd100-as/directives.c:81"
+    },
+    {
+      "word": ".align",
+      "source": "nd100-as/directives.c:82"
+    },
+    {
+      "word": ".globl",
+      "source": "nd100-as/directives.c:84"
+    },
+    {
+      "word": ".local",
+      "source": "nd100-as/directives.c:85"
+    },
+    {
+      "word": ".fill",
+      "source": "nd100-as/directives.c:86"
+    },
+    {
+      "word": ".ascii",
+      "source": "nd100-as/directives.c:87"
+    },
+    {
+      "word": ".asciz",
+      "source": "nd100-as/directives.c:88"
+    },
+    {
+      "word": ".stabs",
+      "source": "nd100-as/directives.c:90"
+    },
+    {
+      "word": ".stabn",
+      "source": "nd100-as/directives.c:91"
+    },
+    {
+      "word": ".stabd",
+      "source": "nd100-as/directives.c:92"
+    },
+    {
+      "word": ".file",
+      "source": "nd100-as/directives.c:94"
+    },
+    {
+      "word": ".entry",
+      "source": "nd100-as/directives.c:96"
+    },
+    {
+      "word": ".include",
+      "source": "nd100-as/aslex.l:71"
+    }
+  ]
+}

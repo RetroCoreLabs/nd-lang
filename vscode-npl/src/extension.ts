@@ -21,6 +21,7 @@ import * as childProcess from 'child_process';
 import { Kind, buildCommand, debugCommand, listingOwners, nplPreview, previewCommand, steps } from './tasks';
 import { Hit, hoverFor, hoverNpl, hoverPlanc, loadHelp } from './hover';
 import { fixFor } from './fixes';
+import { AsmLanguage, asmHoverFor, loadAsmWords } from './asmhover';
 import { activatePlanc, deactivatePlanc } from './planc';
 import { activateNdC } from './cbeside';
 import { activateAsmLink, giveLineMap, registerGivenLink } from './asmlink';
@@ -383,6 +384,18 @@ function registerHovers(context: vscode.ExtensionContext): void {
         vscode.languages.registerHoverProvider('mac', provide((line, ch, whole) => hoverFor(line, ch, whole, 'mac', help))),
         vscode.languages.registerHoverProvider('maclist', provide((line, ch, whole) => hoverFor(line, ch, whole, 'listing', help)))
     );
+    // the two assembly languages: data/asm/*-hover.json, made by scripts/gen-asm.js (src/asmhover.ts)
+    const asm: [AsmLanguage, string][] = [['nd100asm', 'nd100-hover.json'], ['nd500asm', 'nd500-hover.json']];
+    for (const [language, file] of asm) {
+        const words = loadAsmWords(() => {
+            try {
+                return fs.readFileSync(path.join(context.extensionPath, 'data', 'asm', file), 'utf8');
+            } catch {
+                return undefined;
+            }
+        });
+        context.subscriptions.push(vscode.languages.registerHoverProvider(language, provide((line, ch) => asmHoverFor(line, ch, language, words))));
+    }
 }
 
 // ---- quick fixes ---------------------------------------------------------------------------------------------------------------------

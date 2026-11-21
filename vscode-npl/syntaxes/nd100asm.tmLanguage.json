@@ -1,0 +1,160 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "ND-100 assembly (nd100-as)",
+  "scopeName": "source.nd100asm",
+  "comment": "MADE BY scripts/gen-asm.js - do not edit. Words: the nd100-as table (data/asm/nd100-as-table.json) and nd100-definitions. Lexer rules from nd100-as aslex.l: # and // start a comment, ; ends a statement like a new line, NAME: is a label.",
+  "patterns": [
+    {
+      "include": "#comment"
+    },
+    {
+      "comment": "nd100-as aslex.l and nd500-as lex.l: ; ends a statement",
+      "name": "punctuation.terminator.statement.asm",
+      "match": ";"
+    },
+    {
+      "include": "#statement"
+    }
+  ],
+  "repository": {
+    "comment": {
+      "patterns": [
+        {
+          "name": "comment.line.number-sign.nd100asm",
+          "match": "#.*$"
+        },
+        {
+          "name": "comment.line.double-slash.nd100asm",
+          "match": "//.*$"
+        }
+      ]
+    },
+    "string": {
+      "name": "string.quoted.double.nd100asm",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.nd100asm",
+          "match": "\\\\."
+        }
+      ]
+    },
+    "statement": {
+      "comment": "A statement: labels, then a directive or an instruction word, then operands up to ; # // or the line end.",
+      "begin": "(?=\\S)",
+      "end": "(?=;|#|//|$)",
+      "patterns": [
+        {
+          "match": "([.]?[A-Za-z_][A-Za-z0-9_]*|\"[^\"]+\")(:)",
+          "captures": {
+            "1": {
+              "name": "entity.name.function.label.nd100asm"
+            },
+            "2": {
+              "name": "punctuation.separator.nd100asm"
+            }
+          }
+        },
+        {
+          "begin": "(?<![A-Za-z0-9_.])(\\.[A-Za-z][A-Za-z0-9_]*)\\b",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.directive.nd100asm"
+            }
+          },
+          "end": "(?=;|#|//|$)",
+          "patterns": [
+            {
+              "include": "#operand"
+            }
+          ]
+        },
+        {
+          "begin": "(?i)(?<![A-Za-z0-9_.])(chreentpages|clnreent|bfill|clept|clepu|cnrek|eleav|ident|inspl|lbitp|lbytp|ldatx|ldbtx|lddtx|ldxtx|leave|movbf|movew|opcom|rdusp|rempl|rglob|sbitp|sbytp|setpt|statx|stdtx|stztx|tsetp|upack|versn|wglob|addd|banc|band|blda|bldc|bora|borc|bset|bskp|bsta|bstc|clpt|comd|copy|depo|enpt|entr|exam|exit|geco|halt|init|ioxt|lacb|lasb|lbit|lbyt|lwcs|lxcb|lxsb|mix3|movb|pack|piof|pion|radd|rand|rclr|rdcr|rdiv|rdus|rept|rexo|rinc|rmpy|rora|rsub|sacb|sasb|sbit|sbyt|shde|subd|swap|szcb|szsb|tset|wait|aaa|aab|aat|aax|add|and|dnz|exr|fad|fdv|fmu|fsb|iof|ion|iot|iox|irr|irw|jaf|jan|jap|jaz|jmp|jnc|jpc|jpl|jxn|jxz|lda|ldd|ldf|ldt|ldx|lrb|mcl|min|mon|mpy|mst|nlz|ora|pof|pon|rex|saa|sab|sad|sat|sax|sex|sha|shd|sht|skp|srb|sta|std|stf|stt|stx|stz|sub|tra|trr)(?![A-Za-z0-9_.$])",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.other.instruction.nd100asm"
+            }
+          },
+          "end": "(?=;|#|//|$)",
+          "patterns": [
+            {
+              "include": "#operand"
+            }
+          ]
+        },
+        {
+          "comment": "a word in the place of the instruction that nd100-as does not know",
+          "begin": "(?<![A-Za-z0-9_.])([A-Za-z][A-Za-z0-9_]*)\\b",
+          "beginCaptures": {
+            "1": {
+              "name": "invalid.illegal.unknown-word.nd100asm"
+            }
+          },
+          "end": "(?=;|#|//|$)",
+          "patterns": [
+            {
+              "include": "#operand"
+            }
+          ]
+        }
+      ]
+    },
+    "operand": {
+      "patterns": [
+        {
+          "include": "#string"
+        },
+        {
+          "comment": "Register fields and internal registers (nd100-as ROPSREG, ROPDREG, TRREG).",
+          "name": "storage.modifier.register.nd100asm",
+          "match": "(?i)(?<![A-Za-z0-9_.$])(actl|cilp|eccr|lcil|panc|pans|ucil|ald|ccl|csr|iic|iie|lmp|opr|pcr|pea|pes|pgc|pid|pie|psr|pvl|sts|cs|da|db|dd|dl|dp|dt|dx|sa|sb|sd|sl|sp|st|sx)(?![A-Za-z0-9_.$])"
+        },
+        {
+          "comment": "The modifier words of the register, shift, skip and bit instructions (nd100-as *ARG classes).",
+          "name": "support.constant.modifier.nd100asm",
+          "match": "(?i)(?<![A-Za-z0-9_.$])(mgre|mlst|pl10|pl11|pl12|pl13|ad1|adc|bac|bcm|cld|cm1|cm2|eql|geq|gre|lin|lss|lst|one|rot|shr|ueq|zin|zro)(?![A-Za-z0-9_.$])"
+        },
+        {
+          "comment": "A word used as an instruction inside [ ] (a literal) or as an operand.",
+          "name": "keyword.other.instruction.nd100asm",
+          "match": "(?i)(?<![A-Za-z0-9_.$])(chreentpages|clnreent|bfill|clept|clepu|cnrek|eleav|ident|inspl|lbitp|lbytp|ldatx|ldbtx|lddtx|ldxtx|leave|movbf|movew|opcom|rdusp|rempl|rglob|sbitp|sbytp|setpt|statx|stdtx|stztx|tsetp|upack|versn|wglob|addd|banc|band|blda|bldc|bora|borc|bset|bskp|bsta|bstc|clpt|comd|copy|depo|enpt|entr|exam|exit|geco|halt|init|ioxt|lacb|lasb|lbit|lbyt|lwcs|lxcb|lxsb|mix3|movb|pack|piof|pion|radd|rand|rclr|rdcr|rdiv|rdus|rept|rexo|rinc|rmpy|rora|rsub|sacb|sasb|sbit|sbyt|shde|subd|swap|szcb|szsb|tset|wait|aaa|aab|aat|aax|add|and|dnz|exr|fad|fdv|fmu|fsb|iof|ion|iot|iox|irr|irw|jaf|jan|jap|jaz|jmp|jnc|jpc|jpl|jxn|jxz|lda|ldd|ldf|ldt|ldx|lrb|mcl|min|mon|mpy|mst|nlz|ora|pof|pon|rex|saa|sab|sad|sat|sax|sex|sha|shd|sht|skp|srb|sta|std|stf|stt|stx|stz|sub|tra|trr)(?![A-Za-z0-9_.$])"
+        },
+        {
+          "name": "keyword.control.directive.nd100asm",
+          "match": "(?<![A-Za-z0-9_.])\\.[A-Za-z][A-Za-z0-9_]*\\b"
+        },
+        {
+          "comment": "The base of an address: ,b and ,x; a lone i means indirect.",
+          "match": "(,)\\s*([bx])\\b",
+          "captures": {
+            "1": {
+              "name": "punctuation.separator.nd100asm"
+            },
+            "2": {
+              "name": "storage.modifier.register.nd100asm"
+            }
+          }
+        },
+        {
+          "name": "storage.modifier.indirect.nd100asm",
+          "match": "(?<![A-Za-z0-9_.$])i(?![A-Za-z0-9_.$])"
+        },
+        {
+          "comment": "Numbers as aslex.l reads them: 0x hex, 0 octal, 0b binary, decimal, a quoted character.",
+          "name": "constant.numeric.nd100asm",
+          "match": "(?<![A-Za-z0-9_.$])(0[xX][0-9A-Fa-f]+|0[bB][01]+|[0-9]+|'(\\\\.|[^\\\\'])'?)"
+        },
+        {
+          "name": "keyword.operator.nd100asm",
+          "match": "<<|>>|[-+*/()\\[\\]&|^~!%,]"
+        },
+        {
+          "name": "variable.other.symbol.nd100asm",
+          "match": "[.]?[A-Za-z_][A-Za-z0-9_]*"
+        }
+      ]
+    }
+  }
+}
