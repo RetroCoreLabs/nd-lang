@@ -119,10 +119,13 @@ assembler listing with addresses and symbol names, or both); the assembly lines 
 highlighted; then debugging that steps in the source while the assembly follows. Order set by the owner: part 1, then part 2.
 
 Part 1 - views beside the source, with highlighting (shared work; per compiler only the line information):
-- [ ] 1c Line information from the compilers still without it in the views: PLANC ND-500 (our back end writes none),
-      PLANC to C for the PC (the text has `#line`, the view does not read it yet), NPL to MAC (not checked whether NPL
-      writes any). PLANC ND-100, C ND-100 and C ND-500 are read (vscode-npl/src/asmlines.ts). planc -g --target 100
-      writes no mark for `INISTACK`, so that line lights up nothing.
+- [ ] 1c Line information from the compilers still without it in the views: PLANC to C for the PC (the C text has no
+      `#line`: `planc --emit c` on LINES.PLNC writes only a comment with the line at each routine head; `-g` with
+      `--emit c` is refused), NPL to MAC. NPL, checked 2026-11-21 (not built): the MAC text holds nothing that names an
+      NPL line (it is byte-equal to the real NPL-1896D), but `npl --map=FILE` (or the fourth file name) writes one
+      number per MAC line, the NPL line it came from (`note_lines` in src/npl/npl.c, `linemap` in src/npl/npl.h); the
+      view would run npl with it and read that file. PLANC ND-100, PLANC ND-500 (`planc -g`: `.stabd 0104,0,N`, N in
+      octal), C ND-100 and C ND-500 are read (vscode-npl/src/asmlines.ts).
 - [ ] 1d The listing with addresses and symbols: MAC has one (NPL); whether nd100-as and nd500-as print one is not checked.
 - [ ] 1e The view follows the cursor: done for PLANC ND-100, C ND-100 and C ND-500 (vscode-npl/src/asmlink.ts); the other
       three views get it with their line information (1c).

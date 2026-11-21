@@ -262,12 +262,13 @@ async function runOnAll(): Promise<void> {
 // 250 ms after the last change. planc writes the output to a file only (-o), so the text goes into a temporary folder and the
 // output is read back from there. $INCLUDE files are found from the folder of the PLANC file (-I) and planc.includePaths.
 // When planc refuses the text, the view shows its messages instead.
-// The ND-100 view is made with -g: its .stabn line marks stay in the text and give the highlight between the PLANC file and
-// the view (asmlink.ts). planc -g writes line information for the ND-100 only, so the ND-500 and C views have no highlight.
+// The ND-100 and ND-500 views are made with -g: their line marks (.stabn on the ND-100, .stabd on the ND-500) stay in the text
+// and give the highlight between the PLANC file and
+// the view (asmlink.ts). The C view has no line information, so it has no highlight.
 
 interface PlancView { scheme: string; ending: string; language: string; args: string[]; what: string }
 const PLANC_VIEWS: PlancView[] = [
-    { scheme: 'planc-nd500', ending: '.nd500.s', language: 'plaintext', args: ['--target', '500'], what: 'ND-500 assembly' },
+    { scheme: 'planc-nd500', ending: '.nd500.s', language: 'plaintext', args: ['-g', '--target', '500'], what: 'ND-500 assembly' },
     { scheme: 'planc-nd100', ending: '.nd100.s', language: 'plaintext', args: ['-g', '--target', '100'], what: 'ND-100 assembly' },
     { scheme: 'planc-c', ending: '.c', language: 'c', args: ['--emit', 'c'], what: 'C code for the PC' }
 ];
@@ -350,6 +351,7 @@ export async function activatePlanc(context: vscode.ExtensionContext): Promise<v
         const p = new PlancPreview(PLANC_VIEWS[i]);
         plancPreviews.push(p);
         if (p.view.scheme === 'planc-nd100') registerAsmLink(p.view.scheme, 'planc-nd100');
+        if (p.view.scheme === 'planc-nd500') registerAsmLink(p.view.scheme, 'planc-nd500');
         context.subscriptions.push(vscode.workspace.registerTextDocumentContentProvider(p.view.scheme, p));
     }
     const refreshAll = (d: vscode.TextDocument): void => {

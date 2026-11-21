@@ -3801,6 +3801,10 @@ static int64_t emit_main(emitter *em, const ir_routine *rt, int64_t start)
     /* PT 3: SAX 0, the call of 5INIT, and the five words 5INIT reads behind the call: the
      * number of frame words the program uses, the address of the stack array, its length
      * in words, and two zero words. */
+    if (em->dbg_src != NULL)
+    {
+        em->dbg_pending = rt->stack_line; /* -g: this head is the code of INISTACK */
+    }
     insn(em, "sax 0");
     ref(em, "jpl i", library(em, "5INIT"));
     new_item(em, IT_FRAME);

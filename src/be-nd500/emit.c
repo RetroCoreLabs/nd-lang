@@ -186,6 +186,8 @@ typedef struct
     char *pend_text; /* the characters of the statement being written */
     size_t pend_text_len, pend_text_cap;
     int64_t pend_last; /* the literal pooled last into pend_text (pool_text) */
+    int debug;         /* -g: a line entry in front of the code of each source line */
+    uint32_t dbg_last; /* -g: the line of the entry written last (0: none yet in this piece) */
     char *pend_desc;   /* its descriptors */
     size_t pend_desc_len, pend_desc_cap;
     uint8_t *text_done;  /* per string literal of the module: 1 when its
@@ -2184,6 +2186,44 @@ static int nested_statement(emitter *em, const ir_stmt *s)
     return 0;
 }
 
+/*
+ * -g: THE LINE ENTRY IN FRONT OF THE CODE OF A SOURCE LINE
+ *
+ * Rule: in front of the first statement of a new source line, the line `.stabd 0104,0,N`
+ *   with N the line in octal and a leading 0 (line 8 is 010). One entry for a run of
+ *   statements of the same line. A local subroutine (IRS_SUB_ENTRY, IRS_SUB_END: a routine
+ *   inside a routine, a FOR over a list, an ON handler) starts a new run, because the text
+ *   of a routine inside a routine is moved in front of the routine around it (emit_unit,
+ *   write_nested_first) and the code on both sides must carry its own entry. The head of
+ *   a routine (ENTS, INIT) gets no entry: nd500-cc writes its first entry behind ENTS too.
+ * Why: the form nd500-cc -g -S writes (pcc-nd500): 0104 is the stabs type N_SLINE (68),
+ *   in octal like every number of its .stabd lines
+ *   (docs/measurements/c-compilers-assembly-and-lines-2026-11-21.md section 3). nd500-as
+ *   puts no byte into the text for it, and the jump sizes count none (jumps.c,
+ *   scan_directive). The line of a statement is the one lowering gave it (src/fe/lower.c;
+ *   the labels and jumps at a closing word have the line of that word, end_line).
+ */
+static void debug_line(emitter *em, const ir_stmt *s)
+{
+    if (s->kind == IRS_SUB_ENTRY)
+    {
+        /* no entry here: it would stay behind in the routine around when the text of a
+         * routine inside it is moved; the first statement inside writes the first one */
+        em->dbg_last = 0;
+        return;
+    }
+    if (s->kind == IRS_SUB_END)
+    {
+        em->dbg_last = 0;
+    }
+    if (s->line == 0 || s->line == em->dbg_last)
+    {
+        return;
+    }
+    em->dbg_last = s->line;
+    out(em, "\t.stabd\t0104,0,0%" PRIo32 "\n", s->line);
+}
+
 /* One statement of the body (emit_unit); em->prev is the statement before it. */
 static void gen_statement(emitter *em, const ir_stmt *s)
 {
@@ -2194,6 +2234,10 @@ static void gen_statement(emitter *em, const ir_stmt *s)
 static void gen_statement_1(emitter *em, const ir_stmt *s)
 {
     limit_line = s->line; /* for the message of limit_hit */
+    if (em->debug)
+    {
+        debug_line(em, s);
+    }
     statement_begin(em, s->keep_temps);
     hidden_take(em, s); /* a word the front end made comes to life here */
     if (nested_statement(em, s))
@@ -2604,6 +2648,7 @@ static void make_body(emitter *em, const ir_routine *rt, routine_body *b)
     em->npieces = em->nopen = em->nin = 0;
     em->next_id = em->nregions;
     em->nest_skip = NULL;
+    em->dbg_last = 0; /* -g: every routine starts with its own line entry */
     em->prev = NULL;
     for (s = rt->body; s; s = s->next)
     {
@@ -2731,6 +2776,17 @@ static void write_nested_first(emitter *em, const ir_routine *rt, char *body, si
 
 /* Writes the entry of rt: INIT for the main program, else the label, ENTM or ENTS and the
  * fetch of the parameters and the in-value. */
+/* -g: INIT and ENTM with a stack array are the code of the INISTACK statement, which makes
+ * no ir_stmt (ir.h, stack_line; BUGS.md P3): its line entry stands in front of them, in the
+ * form of debug_line. */
+static void debug_stack_line(emitter *em, const ir_routine *rt)
+{
+    if (em->debug && rt->stack_line != 0)
+    {
+        out(em, "\t.stabd\t0104,0,0%" PRIo32 "\n", rt->stack_line);
+    }
+}
+
 static void write_entry(emitter *em, const ir_routine *rt, uint32_t demand)
 {
     if (rt->is_main)
@@ -2741,6 +2797,7 @@ static void write_entry(emitter *em, const ir_routine *rt, uint32_t demand)
         /* PROGRAM + INISTACK are one instruction, INIT: the stack array, the stack
              * demand of the main program as a word, the size of the array as a halfword
              * (CP 2.1). */
+        debug_stack_line(em, rt);
         out(em, "        init %s%s,$%" PRIu64 ":w,$%" PRIu64 ":%s\n", em->dp, rt->stack->name,
             (uint64_t)demand, (uint64_t)rt->stack->size, rt->stack->size <= 32767 ? "h" : "w");
         late_mark(em, rt->stack->size <= 32767 ? 3 : 5); /* N21: mode byte + 2 or 4 bytes follow */
@@ -2766,6 +2823,7 @@ static void write_entry(emitter *em, const ir_routine *rt, uint32_t demand)
                  * size of the array, as INIT has them (CP 2.1, probe GEN34); then the
                  * parameters and the value slot are fetched from where the caller put
                  * them (probe BE28) */
+            debug_stack_line(em, rt);
             out(em, "        entm %s%s,$%" PRIu64 ":w,$%" PRIu64 ":%s\n", em->dp, rt->stack->name,
                 (uint64_t)demand, (uint64_t)rt->stack->size, rt->stack->size <= 32767 ? "h" : "w");
             late_mark(em, rt->stack->size <= 32767 ? 3 : 5); /* N21 */
@@ -2870,6 +2928,18 @@ static void free_after_limit(emitter *em)
     memset(em, 0, sizeof *em);
 }
 
+/* nd500_emit_g (emit.h): -g for this run, read after the memset of the emitter */
+static int run_debug;
+
+char *nd500_emit_g(const ir_unit *unit, size_t *len, int debug)
+{
+    char *text;
+    run_debug = debug;
+    text = nd500_emit(unit, len);
+    run_debug = 0;
+    return text;
+}
+
 char *nd500_emit(const ir_unit *unit, size_t *len)
 {
     static emitter ems; /* static: it must keep its value over the longjmp */
@@ -2884,6 +2954,7 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
     run_unit = unit;
     run_len = len;
     memset(em, 0, sizeof *em);
+    em->debug = run_debug;
     sym_em = em;
     limit_line = 0;
     if (setjmp(limit_way_back))

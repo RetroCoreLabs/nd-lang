@@ -4630,16 +4630,31 @@ The fourth one, an unused `run_root` in `tests/host/e2e_host.c`, was fixed the s
 Why it stays open: the tests run nd500x and nd100x, which are Linux programs, so on Windows they could only say "not here".
 Decide whether they are left out of the Windows build in CMake (with a message) or given a Windows branch.
 
-## P3 - `planc -g --target 100`: two places where the line marks are wrong (OPEN, found 2026-11-21)
+## P3 - `planc -g --target 100`: two places where the line marks were wrong (FIXED 2026-11-21)
 
 Found while building the editor's source-to-assembly highlight (vscode-npl/src/asmlines.ts); the test
 file is `vscode-npl/tests/data/planc/LINES.PLNC` and its saved output `LINES.nd100-g.s`.
 
-1. `INISTACK stack` (line 17 of that file) gets no line mark, so its code is counted with no source line
-   and the editor highlights nothing for that line.
-2. The mark written at ENDIF names the line of the IF (10), not the line of the ENDIF (12), so line 10
-   maps to two pieces of assembly, the second holding only labels.
+1. `INISTACK stack` (line 17 of that file) got no line mark, so its code was counted with no source line
+   and the editor highlighted nothing for that line.
+2. The mark written at ENDIF named the line of the IF (10), not the line of the ENDIF (12), so line 10
+   mapped to two pieces of assembly, the second holding only labels.
 
-Both are in our compiler's ND-100 back end, not in the editor. The editor's map shows what the marks say;
-it is not changed to hide them. Fix in the back end, then save `LINES.nd100-g.s` again from the fixed
-compiler (one npm test re-runs `planc -g --target 100` and compares with that file).
+**The causes.** 1: INISTACK makes no statement of the intermediate form; lowering keeps it as a property
+of the routine (`ir_routine.stack`), and its code is the head of the routine (SAX 0 and the call of 5INIT
+with its five words), written before any statement gives a line. 2: lowering gave every statement it made
+for a construct the line of the construct's first word (`emit(lw, kind, n)` with `n` the IF node), also
+the labels and jumps made at the word that closes one of its statement lists. The same was true for the
+jump in front of ELSIF / ELSE and the label behind it, the labels at ENDFOR (all forms of FOR), the back
+jump and the exit label of DO, the jump at the end of an INCASE group and the labels at ENDCASE, and the
+end of an ON handler, a FOR over a list and a routine inside a routine.
+
+**The fix.** The parser keeps, for every statement list, the token it stopped at (`fe_node.end_tok`, the
+closing word: ELSIF, ELSE, ENDIF, ENDFOR, ENDDO, INCASE, ENDCASE, ENDON, ENDROUTINE, ...). Lowering makes
+the statements at a closing word with that word's line (`end_line` and `emit_at_end` in
+`src/fe/lower.c`). INISTACK keeps its line in `ir_routine.stack_line`; with -g the ND-100 back end puts
+that line in front of SAX 0 of the main program and in front of 5INIT of a routine with a stack of its
+own, the ND-500 back end in front of INIT / ENTM. The step and test of a FOR loop stay at the FOR line.
+Without -g no text changes: every one of the 2809 corpus sources that compile for the ND-500 and 2258 for
+the ND-100 gives, with -g and the line entries taken out, the text without -g byte for byte. Unit tests
+`be_nd100.line_entries`, `be_nd500.line_entries`; `LINES.nd100-g.s` saved again from the fixed compiler.

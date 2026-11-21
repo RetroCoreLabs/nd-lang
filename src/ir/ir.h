@@ -998,6 +998,10 @@ struct ir_routine
                                    way out - RET, RETK, and the error exit after a call -
                                    the old top of stack is put back:
                                    R := B.0B:S; R := R.10B:S; TOS := R.0B:S */
+    uint32_t stack_line;  /* the source line of the INISTACK statement, 0 without one. INISTACK
+                                   makes no ir_stmt: its code is the head of the routine, and
+                                   with -g the ND-100 back end gives that head this line
+                                   (BUGS.md P3) */
     uint32_t param_bytes; /* a routine with a stack of its own that is not STANDARD:
                                    the bytes of its parameters and value slot. Its caller
                                    put them where the frame would have been on the old

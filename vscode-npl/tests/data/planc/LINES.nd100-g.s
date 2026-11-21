@@ -47,7 +47,7 @@ Lg2:
 	stf ,x 10
 	jpl i Lp6
 	jpl i Lp7
-	.stabn 68,0,10,Lg3
+	.stabn 68,0,12,Lg3
 Lg3:
 Ll2:
 Ll1:
@@ -85,6 +85,8 @@ Lt2:
 	.globl _MAIN
 	.stabs "_MAIN",0x2a,0,0,0
 _MAIN:
+	.stabn 68,0,17,Lg5
+Lg5:
 	sax 0
 	jpl i Lp11
 	.word 0
@@ -92,34 +94,36 @@ _MAIN:
 	.word 301
 	.word 0
 	.word 0
-	.stabn 68,0,18,Lg5
-Lg5:
-	stz i Lp12
-	.stabn 68,0,20,Lg6
+	.stabn 68,0,18,Lg6
 Lg6:
+	stz i Lp12
+	.stabn 68,0,20,Lg7
+Lg7:
 	saa 1
 	sta i Lp13
 Ll6:
-	.stabn 68,0,21,Lg7
-Lg7:
+	.stabn 68,0,21,Lg8
+Lg8:
 	lda i Lp13
 	jpl i Lp14
 	jpl i Lp15
 	add i Lp12
 	sta i Lp12
-	.stabn 68,0,20,Lg8
-Lg8:
+	.stabn 68,0,20,Lg9
+Lg9:
 	ldx i Lp13
 	copy ad1 sx da
 	sta i Lp13
 	sat 5
 	skp dx eql st
 	jmp Ll6
+	.stabn 68,0,22,Lg10
+Lg10:
 Ll7:
 Ll4:
 Ll5:
-	.stabn 68,0,23,Lg9
-Lg9:
+	.stabn 68,0,23,Lg11
+Lg11:
 	lda i Lp12
 	jpl i Lp16
 	jpl i Lp15

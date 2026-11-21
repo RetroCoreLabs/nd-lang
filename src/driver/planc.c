@@ -33,7 +33,9 @@
  *                                                 SYMB, RM 10695)
  *                     with the letters in upper case, as SINTRAN has them (the rule is
  *                     planc_include_find in src/fe/planc.h).
- *     -g              source line entries in the ND-100 text (--target 100 only): in front of
+ *     -g              source line entries in the ND-100 and ND-500 text (not with --emit c).
+ *                     ND-500: `.stabd 0104,0,N` (N in octal) in front of the code of each
+ *                     source line, the form nd500-cc -g -S writes. ND-100: in front of
  *                     every statement a `.stabn 68` entry and the `.stabs` / `.file` of the
  *                     source file, the forms ccom -g writes (nd100-as makes line records of
  *                     them, nd100-ld -m a source map for the debugger of nd100x). Without -g
@@ -343,9 +345,9 @@ static char *generate_text(const ir_unit *unit, const cli_args *c, size_t *assem
     /* REAL8 on the host: the C emitter builds the D arithmetic, the conversions and the
      * OUTPUT through D FCONR, and refuses by name what it does not build (src/be-c/emit_c.c,
      * BUGS.md H21) */
-    if (c->debug && c->opt.data_layout != 100)
+    if (c->debug && c->emit_c)
     {
-        fputs("planc: -g is for --target 100 only: the other back ends write no source lines\n", stderr);
+        fputs("planc: -g with --emit c: the host back end writes no source lines\n", stderr);
         return NULL;
     }
     if (c->emit_c && c->opt.data_layout == 100)
@@ -384,7 +386,7 @@ static char *generate_text(const ir_unit *unit, const cli_args *c, size_t *assem
     else
     {
         assembly = c->opt.data_layout == 100 ? nd100_emit_g(unit, assembly_len, &why, c->debug ? c->in_path : NULL)
-                                             : nd500_emit(unit, assembly_len);
+                                             : nd500_emit_g(unit, assembly_len, c->debug);
     }
     if (assembly == NULL)
     {

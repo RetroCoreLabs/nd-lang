@@ -525,6 +525,10 @@ struct fe_node
     fe_sym **formals; /* N_ROUTINE with a body: the formal parameters, in order */
     uint32_t nformals;
     uint32_t tok; /* index of the token the node starts at */
+    uint32_t end_tok; /* N_BLOCK: index of the token the statement list stopped at, the word
+                         that closes it (ELSIF, ELSE, ENDIF, ENDFOR, ENDDO, EXITFOR, INCASE,
+                         ENDCASE, ...). Lowering gives the labels and jumps made at that word
+                         its line (lower.c, end_line). 0 for every other node. */
     fe_node **kids;
     uint32_t nkids;
     uint32_t capkids;

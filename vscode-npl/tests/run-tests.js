@@ -524,8 +524,8 @@ function plancViewChecks() {
 
 // The map between a source file and its assembly view (src/asmlines.ts), built from the real -g output of the three
 // compilers that write line information, saved as test data: tests/data/c/lines.c with nd100-nd-bsd-pcc -g -S
-// (lines.nd100-g.s) and nd500-cc -g -S (lines.nd500-g.s), tests/data/planc/LINES.PLNC with planc -g --target 100
-// (LINES.nd100-g.s). The expected ranges are read off those files by line number; both directions, a line with no code,
+// (lines.nd100-g.s) and nd500-cc -g -S (lines.nd500-g.s), tests/data/planc/LINES.PLNC with planc -g --target 100 and 500
+// (LINES.nd100-g.s, LINES.nd500-g.s). The expected ranges are read off those files by line number; both directions, a line with no code,
 // and the setup code before the first mark of a function (no line).
 function asmLineMapChecks() {
     const a = require('../out/asmlines.js');
@@ -557,20 +557,41 @@ function asmLineMapChecks() {
     const p100 = a.buildAsmLineMap('planc-nd100', p100text);
     cases('map PLANC ND-100', p100,
         [[6, [[18, 21]]],               // @ * 2 RETURN, up to the pointer words Lp0
-         [10, [[30, 34], [50, 53]]],    // IF ... THEN: the test, and a second mark planc writes at the ENDIF
-         [11, [[35, 49]]], [13, [[54, 68]]], [21, [[103, 109]]], [20, [[98, 102], [110, 120]]],
-         [17, []],                      // INISTACK stack: planc writes no mark for it
+         [10, [[30, 34]]],              // IF ... THEN: the test only
+         [12, [[50, 53]]],              // ENDIF: its mark and the labels behind the IF, no instruction
+         [11, [[35, 49]]], [13, [[54, 68]]], [21, [[105, 111]]],
+         [20, [[100, 104], [112, 119]]],// FOR: the start, and the step and test of the loop up to the mark of ENDFOR
+         [22, [[120, 124]]],            // ENDFOR: its mark and the labels behind the loop
+         [17, [[88, 96]]],              // INISTACK stack: SAX 0, the call of 5INIT and its five words
          [19, []]],                     // an empty line
-        [[14, 0], [26, 0], [22, 0], [88, 0], [37, 11], [106, 21], [114, 20]]);
-    // planc of this repository still writes the same marks for LINES.PLNC
+        [[14, 0], [26, 0], [22, 0], [87, 0], [90, 17], [37, 11], [106, 21], [114, 20], [122, 22]]);
+    // planc -g on the ND-500 (planc -g LINES.PLNC): ".stabd 0104,0,LINE" with LINE in octal; nd500-as assembles the text
+    const p500text = fs.readFileSync(path.join(data, 'planc', 'LINES.nd500-g.s'), 'latin1');
+    const p500 = a.buildAsmLineMap('planc-nd500', p500text);
+    cases('map PLANC ND-500', p500,
+        [[6, [[22, 24]]],               // @ * 2 RETURN, up to the order mark planc_sync1_t in front of the next routine
+         [10, [[30, 32]]], [11, [[33, 39]]],
+         [12, [[40, 42]]],              // ENDIF (mark 014): the labels behind the IF
+         [13, [[43, 50]]],              // the last OUTPUT and the RET of ENDROUTINE, up to planc_sync2_t
+         [17, [[55, 57]]],              // INISTACK stack (mark 021): INIT
+         [18, [[58, 59]]], [20, [[60, 62], [69, 70]]], [21, [[63, 68]]],
+         [22, [[71, 74]]],              // ENDFOR (mark 026): the labels behind the loop
+         [23, [[75, 79]]],              // total show, and the end of the program, up to planc_sync3_t
+         [19, []]],                     // an empty line
+        [[19, 0], [21, 0], [27, 0],     // ENTS and the store of the in-value, before the first mark of a routine
+         [51, 0], [80, 0], [81, 0], [56, 17], [70, 20], [77, 23]]);
+    // planc of this repository still writes the same marks for LINES.PLNC, on both machines
     if (fs.existsSync(planc) || planc === 'planc') {
-        const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'asm-map-test-'));
-        const out = path.join(dir, 'LINES.nd100-g.s');
-        fs.copyFileSync(path.join(data, 'planc', 'LINES.PLNC'), path.join(dir, 'LINES.PLNC'));
-        const run = spawnSync(planc, ['-g', '--target', '100', 'LINES.PLNC', '-o', out], { cwd: dir, encoding: 'latin1' });
-        const now = fs.existsSync(out) ? fs.readFileSync(out, 'latin1') : '';
-        check(run.status === 0 && now === p100text, 'map PLANC ND-100: planc -g --target 100 writes LINES.nd100-g.s as saved (status ' + run.status + ')');
-        fs.rmSync(dir, { recursive: true, force: true });
+        const saved = [['LINES.nd100-g.s', ['-g', '--target', '100'], p100text], ['LINES.nd500-g.s', ['-g', '--target', '500'], p500text]];
+        for (let i = 0; i < saved.length; i++) {
+            const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'asm-map-test-'));
+            const out = path.join(dir, saved[i][0]);
+            fs.copyFileSync(path.join(data, 'planc', 'LINES.PLNC'), path.join(dir, 'LINES.PLNC'));
+            const run = spawnSync(planc, saved[i][1].concat(['LINES.PLNC', '-o', out]), { cwd: dir, encoding: 'latin1' });
+            const now = fs.existsSync(out) ? fs.readFileSync(out, 'latin1') : '';
+            check(run.status === 0 && now === saved[i][2], 'map PLANC: planc ' + saved[i][1].join(' ') + ' writes ' + saved[i][0] + ' as saved (status ' + run.status + ')');
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
     }
 }
 

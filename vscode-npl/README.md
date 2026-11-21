@@ -39,7 +39,7 @@ a file of that language is open.
 | PLANC: run on ND-500 | yes | Compiles for the ND-500, assembles with `nd500-as`, links with the real PLANC-LIB and runs it under `nd500x` in a SINTRAN folder of its own. | WSL on Windows, the ND-500 tools |
 | PLANC: run on ND-100 | yes | Compiles for the ND-100, assembles with `nd100-as`, boots SINTRAN III on `nd100x` from a copy of the pack image, loads the program with the real BRF-LINKER and PLANC-1BANK and runs it. SINTRAN boots for every run: **18 to 31 seconds**. | WSL on Windows, the ND-100 tools |
 | PLANC: run on all three (PC, ND-500, ND-100) and compare | yes | The three runs one after the other. The output panel **"PLANC run"** shows each one live as it goes; at the end one page shows the three outputs and, for each pair of machines, "the same" or the first line that differs. | all of the above |
-| PLANC: show ND-500 assembly beside | yes | The ND-500 assembly planc makes from the text in the editor, in a view beside it. Updated as you type, saved or not. | nothing extra |
+| PLANC: show ND-500 assembly beside | yes | The ND-500 assembly planc makes from the text in the editor, in a view beside it, made with `planc -g`: the cursor in the source lights up its assembly lines, and the other way round. Updated as you type, saved or not. | nothing extra |
 | PLANC: show ND-100 assembly beside | yes | The same for the ND-100, made with `planc -g`: the cursor in the source lights up its assembly lines, and the other way round (see "The source line and its assembly" below). | nothing extra |
 | PLANC: show C code for the PC beside | yes | The C code that "run on PC" builds. | nothing extra |
 
@@ -82,17 +82,18 @@ Which views have it:
 | PLANC: show ND-100 assembly beside | `planc -g --target 100`: `.stabn 68,0,LINE,LgN` | yes |
 | C: show ND-100 assembly beside | `nd100-nd-bsd-pcc -g -S`: `.stabn 68,0,LINE,LLn`, LINE in decimal | yes |
 | C: show ND-500 assembly beside | `nd500-cc -g -S`: `.stabd 0104,0,LINE`, LINE in **octal** | yes |
-| PLANC: show ND-500 assembly beside | none: our ND-500 back end writes no line marks | no |
-| PLANC: show C code for the PC beside | not read yet (the C text has `#line`) | no |
-| NPL: show MAC text beside | not checked whether NPL writes any | no |
+| PLANC: show ND-500 assembly beside | `planc -g --target 500`: `.stabd 0104,0,LINE`, LINE in **octal** (the form of `nd500-cc`) | yes |
+| PLANC: show C code for the PC beside | none: the C text has no `#line` | no |
+| NPL: show MAC text beside | none in the MAC text; `npl --map=FILE` writes a separate line map, not read yet | no |
 
 How the lines are matched: the code of source line N is the assembly from a mark of line N to the line before the next
-mark. One source line can have several marks (a loop head, an IF and its ENDIF), so several pieces of assembly. Code
+mark. One source line can have several marks (the line of a FOR: its start, and its step at the end of the loop), so several pieces of assembly. Code
 before the first mark of a function belongs to no line, and nothing is lit for it: that is the setup code of the
 function (the call of `csav` on the ND-100, `ents` on the ND-500, the `_5ENTR` call of a PLANC routine). A piece also
 stops where the next function or its data starts (`#ENDFTN` on the ND-100 C, `.set LFUn` on the ND-500 C, `LpN:`, `LtN:`,
-`LrN:` and `.globl` in the PLANC ND-100 text), so the last line of one function does not take in the head of the next.
-A source line with no mark (an empty line, or a line the compiler wrote no mark for, such as `INISTACK` in PLANC) lights
+`LrN:` and `.globl` in the PLANC ND-100 text, `planc_syncN_t:` and `.data` in the PLANC ND-500 text), so the last line
+of one function does not take in the head of the next.
+A source line with no mark (an empty line, or a line that makes no code, such as a declaration) lights
 up nothing.
 
 The mark lines stay in the view: you read the assembly as the compiler wrote it, with every symbol and stab. Each mark

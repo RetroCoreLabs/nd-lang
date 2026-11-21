@@ -1907,6 +1907,10 @@ static void routine_head(emitter *em, const ir_routine *rt)
          * With no parameters and no value word nothing is copied (NI1). */
         int words = (int)(rt->param_bytes / 2u);
         int w;
+        if (em->dbg_src != NULL)
+        {
+            em->dbg_pending = rt->stack_line; /* -g: 5INIT and its words are the code of INISTACK */
+        }
         ref(em, "jpl i", library(em, "5INIT"));
         new_item(em, IT_FRAME);
         insn(em, ".word Lv%d", (int)(rt->stack - em->unit->vars));

@@ -3396,7 +3396,92 @@ static void t_probes_assemble(void)
     }
 }
 
+/* The program of t_line_entries in test_be_nd100.c, line for line. */
+static const char lines_g[] = "MODULE lines\n"                         /* 1 */
+                              "INTEGER ARRAY : stack(0:300)\n"         /* 2 */
+                              "INTEGER : n, total\n"                   /* 3 */
+                              "\n"                                     /* 4 */
+                              "ROUTINE INTEGER,INTEGER : twice\n"      /* 5 */
+                              "  @ * 2 RETURN\n"                       /* 6 */
+                              "ENDROUTINE\n"                           /* 7 */
+                              "\n"                                     /* 8 */
+                              "ROUTINE INTEGER,VOID : show\n"          /* 9 */
+                              "  IF @ > 10 THEN\n"                     /* 10 */
+                              "    OUTPUT(1,'A',' big')\n"             /* 11 */
+                              "  ELSE\n"                               /* 12 */
+                              "    OUTPUT(1,'A',' low')\n"             /* 13 */
+                              "  ENDIF\n"                              /* 14 */
+                              "  OUTPUT(1,'I6',@)\n"                   /* 15 */
+                              "ENDROUTINE\n"                           /* 16 */
+                              "\n"                                     /* 17 */
+                              "PROGRAM : main\n"                       /* 18 */
+                              "  INISTACK stack\n"                     /* 19 */
+                              "  0 =: total\n"                         /* 20 */
+                              "  FOR n IN 1:5 DO\n"                    /* 21 */
+                              "    total + n twice =: total\n"         /* 22 */
+                              "  ENDFOR\n"                             /* 23 */
+                              "  total show\n"                         /* 24 */
+                              "ENDROUTINE\n"                           /* 25 */
+                              "ENDMODULE\n";                           /* 26 */
+
+/* planc -g on the ND-500: `.stabd 0104,0,N` with N in octal, the form of nd500-cc -g -S
+ * (docs/measurements/c-compilers-assembly-and-lines-2026-11-21.md section 3). The same lines
+ * as on the ND-100 (t_line_entries there): INISTACK (19 = 023) in front of INIT, ELSE (014)
+ * in front of the jump over the ELSE group, ENDIF (016) at its labels, ENDFOR (027). Without
+ * -g the text is the -g text with the entry lines taken out, byte for byte. */
+static void t_line_entries(void)
+{
+    planc_source *src = planc_source_from_buffer("LINES.PLNC", lines_g, strlen(lines_g));
+    planc_result *res = planc_analyse(src, NULL);
+    const ir_unit *unit = planc_lower(res);
+    char *with = NULL;
+    char *plain = NULL;
+    char got[256];
+    size_t used = 0;
+    const char *p;
+    const char mark[] = "\t.stabd\t0104,0,";
+
+    CHECK(unit != NULL);
+    if (unit)
+    {
+        with = nd500_emit_g(unit, NULL, 1);
+        plain = nd500_emit_g(unit, NULL, 0);
+    }
+    CHECK(with != NULL && plain != NULL);
+    if (with && plain)
+    {
+        char *w;
+        got[0] = '\0';
+        for (p = strstr(with, mark); p; p = strstr(p + 1, mark))
+        {
+            const char *d = p + sizeof mark - 1;
+            while (*d >= '0' && *d <= '9' && used + 2 < sizeof got)
+            {
+                got[used++] = *d++;
+            }
+            got[used++] = ' ';
+            got[used] = '\0';
+        }
+        CHECK_STR(got, "06 012 013 014 015 016 017 023 024 025 026 025 027 030 ");
+        CHECK(strstr(with, "\t.stabd\t0104,0,023\n        init d_STACK,") != NULL);
+        CHECK(strstr(with, "\t.stabd\t0104,0,014\n        go L0:b\n") != NULL);
+        CHECK(strstr(plain, ".stabd") == NULL);
+        /* take the entry lines out of the -g text: what is left is the text without -g */
+        for (w = strstr(with, mark); w; w = strstr(w, mark))
+        {
+            char *eol = strchr(w, '\n');
+            memmove(w, eol + 1, strlen(eol + 1) + 1);
+        }
+        CHECK_STR(with, plain);
+    }
+    free(with);
+    free(plain);
+    planc_free(res);
+    planc_source_free(src);
+}
+
 const ptest_case be_nd500_cases[] = {
+    {"be_nd500.line_entries", t_line_entries},
     {"be_nd500.program_frame", t_program_frame},
     {"be_nd500.data_area", t_data_area},
     {"be_nd500.store_and_add", t_store_and_add},

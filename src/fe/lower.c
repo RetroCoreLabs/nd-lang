@@ -388,6 +388,44 @@ static void emit_jump(lowerer *lw, int label, const fe_node *at)
     emit(lw, IRS_JUMP, at)->label = label;
 }
 
+/*
+ * THE LINE OF THE WORD THAT CLOSES A CONSTRUCT
+ *
+ * The labels and jumps a construct makes behind one of its statement lists (the jump to the
+ * end in front of ELSIF or ELSE, the label at ENDIF, the back jump at ENDDO, the labels at
+ * ENDFOR and ENDCASE) belong to the word that closed that list, not to the first word of the
+ * construct. With the construct's line, `planc -g` wrote a second line entry for the IF line
+ * at the labels of ENDIF (BUGS.md P3). `n` is the N_BLOCK, or a construct whose last kid is
+ * one (N_INCASE: its block is its last kid; N_CASE, N_FOR: the last list is the one that
+ * stops at ENDCASE / ENDFOR). 0 when no closing word is known; the caller then keeps the line
+ * of the construct.
+ */
+static uint32_t end_line(const lowerer *lw, const fe_node *n)
+{
+    while (n && n->kind != N_BLOCK && n->nkids)
+    {
+        n = n->kids[n->nkids - 1];
+    }
+    if (!n || n->kind != N_BLOCK || n->end_tok == 0)
+    {
+        return 0;
+    }
+    return lw->res->tokens[n->end_tok].global_line;
+}
+
+/* A statement made at the word that closes `closer` (see end_line). */
+static ir_stmt *emit_at_end(lowerer *lw, ir_stmt_kind kind, const fe_node *at,
+                            const fe_node *closer)
+{
+    ir_stmt *s = emit(lw, kind, at);
+    uint32_t line = end_line(lw, closer);
+    if (line != 0)
+    {
+        s->line = line;
+    }
+    return s;
+}
+
 static ir_var *var_of(lowerer *lw, const fe_sym *y)
 {
     size_t i;
@@ -7786,7 +7824,7 @@ static void lower_for_range(lowerer *lw, const for_range_args *args)
             pin_for_places(end->e2, 0);
         }
     }
-    emit_label(lw, fs.after, n);
+    emit_at_end(lw, IRS_LABEL, n, args->body)->label = fs.after;
 }
 
 /* Sorts the kids of a FOR into the body, the items and the EXITFOR and EXITWHILE groups.
@@ -7884,7 +7922,7 @@ static void for_linked_list(lowerer *lw, const fe_node *n, ir_expr *var, int rev
         lower_block(lw, body);
         emit_store(lw, next, var, n);
         emit_jump_rel(lw, IRS_JUMP_IF, var, new_const(lw, 0), &(jump_rel){IRC_NE, 0, top, n});
-        emit_label(lw, past, n);
+        emit_at_end(lw, IRS_LABEL, n, body)->label = past;
     }
 }
 
@@ -7971,7 +8009,7 @@ static int for_pointer_array(lowerer *lw, const fe_node *n, ir_expr *var, int re
         emit(lw, IRS_EVAL, n)->e = step;
         emit_jump_rel(lw, IRS_JUMP_IF, copy_expr(lw, var), copy_expr(lw, word),
                       &(jump_rel){IRC_LE, 1, top, n});
-        emit_label(lw, past, n);
+        emit_at_end(lw, IRS_LABEL, n, body)->label = past;
     }
     return 0;
 }
@@ -8089,15 +8127,16 @@ static int for_over_list(lowerer *lw, const fe_node *n, ir_expr *var, int revers
     lw->sub_depth++;
     lower_block(lw, body);
     lw->sub_depth--;
-    emit(lw, IRS_SUB_RETURN, n)->slot = slot;
-    emit(lw, IRS_SUB_END, n);
-    emit_label(lw, past, n);
+    emit_at_end(lw, IRS_SUB_RETURN, n, body)->slot = slot;
+    emit_at_end(lw, IRS_SUB_END, n, body);
+    emit_at_end(lw, IRS_LABEL, n, body)->label = past;
     return 0;
 }
 
 /* The EXITFOR group runs when the list is used up, the EXITWHILE group when a WHILE left the
  * loop (CP 6.5, line 31). */
-static void for_exit_groups(lowerer *lw, const fe_node *n, const fe_node *exitfor,
+static void for_exit_groups(lowerer *lw, const fe_node *n, const fe_node *body,
+                            const fe_node *exitfor,
                             const fe_node *exitwhile, int out, int end)
 {
     if (exitfor)
@@ -8110,11 +8149,11 @@ static void for_exit_groups(lowerer *lw, const fe_node *n, const fe_node *exitfo
      * PLANC-500 G: probes JMP04 line 24 and GEN27 line 95). BUGS.md nd100 D7. */
     if (exitwhile)
     {
-        ir_stmt *j = emit(lw, IRS_JUMP, n);
+        ir_stmt *j = emit_at_end(lw, IRS_JUMP, n, exitfor ? exitfor : body);
         j->label = end;
     }
     {
-        ir_stmt *l = emit(lw, IRS_LABEL, n);
+        ir_stmt *l = emit_at_end(lw, IRS_LABEL, n, exitfor ? exitfor : body);
         l->label = out;
         if (!exitwhile)
         {
@@ -8125,7 +8164,7 @@ static void for_exit_groups(lowerer *lw, const fe_node *n, const fe_node *exitfo
     {
         lower_block(lw, exitwhile);
     }
-    emit_label(lw, end, n);
+    emit_at_end(lw, IRS_LABEL, n, n)->label = end;
 }
 
 /* FOR variable IN [REVERSE] item { , item } DO body [EXITFOR group] [EXITWHILE group]
@@ -8211,7 +8250,7 @@ static void lower_for(lowerer *lw, const fe_node *n)
         }
     }
     lw->loop_exit = saved_exit;
-    for_exit_groups(lw, n, exitfor, exitwhile, out, end);
+    for_exit_groups(lw, n, body, exitfor, exitwhile, out, end);
 }
 
 /* What the helpers of lower_case share. */
@@ -8702,6 +8741,7 @@ static void lower_case(lowerer *lw, const fe_node *n)
     int end = new_label(lw);
     int other = new_label(lw);
     const fe_node *else_block = NULL;
+    const fe_node *last_arm; /* the last INCASE group: its list stops at ELSE or ENDCASE */
     ir_expr *sel;
     uint32_t i;
     int is_enum = is_enum_node(n->kids[0]);
@@ -8762,6 +8802,7 @@ static void lower_case(lowerer *lw, const fe_node *n)
             c.case_stmt->chain_end = last; /* ir.h, IRS_CASE */
         }
     }
+    last_arm = NULL;
     for (i = 1; i < n->nkids; i++)
     {
         const fe_node *arm = n->kids[i];
@@ -8771,14 +8812,15 @@ static void lower_case(lowerer *lw, const fe_node *n)
         }
         emit_label(lw, c.arm_label[i], arm);
         lower_block(lw, arm->kids[arm->nkids - 1]);
-        emit_jump(lw, end, arm);
+        emit_at_end(lw, IRS_JUMP, arm, arm)->label = end;
+        last_arm = arm;
     }
-    emit_label(lw, other, n);
+    emit_at_end(lw, IRS_LABEL, n, last_arm)->label = other; /* at the ELSE or ENDCASE */
     if (else_block)
     {
         lower_block(lw, else_block);
     }
-    emit_label(lw, end, n);
+    emit_at_end(lw, IRS_LABEL, n, n)->label = end;
 }
 
 /*
@@ -9577,6 +9619,8 @@ static int std_call_statement(lowerer *lw, const fe_node *e)
             return 1;
         }
         lw->routine->stack = var_of(lw, arr->sym);
+        /* -g: the line of its code (ir.h, stack_line) */
+        lw->routine->stack_line = lw->res->tokens[e->tok].global_line;
         if (!lw->routine->is_main && !lw->cx->info->sig.standard)
         {
             /* parameters and value slot are copied into the new frame on entry
@@ -9929,11 +9973,11 @@ static void lower_if_statement(lowerer *lw, const fe_node *n)
              * is therefore not made (BUGS.md nd100 D7). */
         if (i + 2 < n->nkids)
         {
-            ir_stmt *j = emit(lw, IRS_JUMP, n);
+            ir_stmt *j = emit_at_end(lw, IRS_JUMP, n, n->kids[i + 1]);
             j->label = end;
         }
         {
-            ir_stmt *l = emit(lw, IRS_LABEL, n);
+            ir_stmt *l = emit_at_end(lw, IRS_LABEL, n, n->kids[i + 1]);
             l->label = next;
             /* the last group of an IF without ELSE: the code in front of this label
                  * also reaches the label that follows (ir.h, IRS_LABEL slot 1) */
@@ -9948,7 +9992,7 @@ static void lower_if_statement(lowerer *lw, const fe_node *n)
     {
         lower_block(lw, n->kids[i]);
     }
-    emit_label(lw, end, n);
+    emit_at_end(lw, IRS_LABEL, n, n)->label = end;
     return;
 }
 
@@ -10095,11 +10139,11 @@ static void lower_on_statement(lowerer *lw, const fe_node *n)
     lw->in_handler--;
     lw->loop_exit = saved_exit;
     lw->on_error = saved_error;
-    s = emit(lw, IRS_SUB_RETURN, n);
+    s = emit_at_end(lw, IRS_SUB_RETURN, n, n->nkids ? n->kids[0] : NULL);
     s->slot = slot;
     s->label = 1;
-    emit(lw, IRS_SUB_END, n);
-    emit_label(lw, past, n);
+    emit_at_end(lw, IRS_SUB_END, n, n->nkids ? n->kids[0] : NULL);
+    emit_at_end(lw, IRS_LABEL, n, n->nkids ? n->kids[0] : NULL)->label = past;
     if (cond == NF_ON_ROUTINEERROR)
     {
         lw->on_error = sub + 1;
@@ -10169,8 +10213,8 @@ static void lower_do_statement(lowerer *lw, const fe_node *n)
         lower_block(lw, n->kids[0]);
     }
     lw->loop_exit = saved;
-    emit_jump(lw, top, n);
-    emit_label(lw, out, n);
+    emit_at_end(lw, IRS_JUMP, n, n->nkids ? n->kids[0] : NULL)->label = top;
+    emit_at_end(lw, IRS_LABEL, n, n->nkids ? n->kids[0] : NULL)->label = out;
     if (n->nkids > 1)
     {
         lower_block(lw, n->kids[1]);
@@ -10530,11 +10574,11 @@ static void lower_routine_inside(lowerer *lw, rinfo *ri, rctx *cx)
     lw->loop_exit = saved_exit;
     lw->sub_depth = saved_depth;
     lw->cx = cx->up;
-    s = emit(lw, IRS_SUB_RETURN, r);
+    s = emit_at_end(lw, IRS_SUB_RETURN, r, r->nkids ? r->kids[0] : NULL);
     s->slot = out->sub_slot;
     s->label = 1;
-    emit(lw, IRS_SUB_END, r);
-    emit_label(lw, past, r);
+    emit_at_end(lw, IRS_SUB_END, r, r->nkids ? r->kids[0] : NULL);
+    emit_at_end(lw, IRS_LABEL, r, r->nkids ? r->kids[0] : NULL)->label = past;
 }
 
 static void lower_routine(lowerer *lw, rinfo *ri)

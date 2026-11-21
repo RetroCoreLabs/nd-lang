@@ -3,8 +3,8 @@
 // source line that line belongs to. One module for every view that has line information; the map itself is asmlines.ts.
 //
 // A view is a read-only document of its own scheme whose query is the URI of its source file (planc.ts, cbeside.ts). Each
-// view that has line information is registered here with the format of its marks. Views of other schemes (PLANC to
-// ND-500, PLANC to C, NPL to MAC) are not registered: they have no line information, so they get no highlight.
+// view that has line information is registered here with the format of its marks. Views of other schemes (PLANC to C,
+// NPL to MAC) are not registered: they have no line information, so they get no highlight.
 
 import * as vscode from 'vscode';
 import { AsmLineFormat, AsmLineMap, buildAsmLineMap } from './asmlines';

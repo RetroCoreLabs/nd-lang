@@ -3,7 +3,8 @@
 // here, so the headless tests (tests/run-tests.js) check the same functions the editor uses (asmlink.ts).
 //
 // The rule: the code of source line N runs from a mark of line N to the line before the next mark. A compiler can write
-// several marks for one line (a loop head, an IF and its ENDIF), so one source line can have several ranges.
+// several marks for one line (a FOR: its start, and its step at the end of the loop), so one source line can have
+// several ranges.
 // Code before the first mark belongs to no line (the C prologue on the ND-100, the ENTR call of a PLANC routine), and so
 // does the code after a "stop" line up to the next mark: the stop lines are where a function, a literal pool or a data area
 // starts, so the last line of one function does not take in the head of the next one. The stop lines are per compiler,
@@ -12,16 +13,19 @@
 //   - C for the ND-500 (nd500-cc -g -S): every function ends with ".set LFUn, SIZE" after its "ret";
 //   - PLANC for the ND-100 (planc -g --target 100): after the code of a routine come its pointer words "LpN:" and text
 //     words "LtN:"; a routine starts at "LrN:"; the program starts at ".globl" and its name.
+//   - PLANC for the ND-500 (planc -g): between two routines stands an order mark "planc_syncN_t:", and the data part
+//     starts at ".data".
 // The mark lines themselves are kept in the view and belong to the range they start.
 
 import { cLineMarks } from './cview';
 
-export type AsmLineFormat = 'c-nd100' | 'c-nd500' | 'planc-nd100';
+export type AsmLineFormat = 'c-nd100' | 'c-nd500' | 'planc-nd100' | 'planc-nd500';
 
 const STOPS: { [k in AsmLineFormat]: RegExp } = {
     'c-nd100': /^#ENDFTN\b/,
     'c-nd500': /^\s*\.set\s+LFU\d+\s*,/,
-    'planc-nd100': /^(?:L[ptr]\d+:|\s*\.globl\s)/
+    'planc-nd100': /^(?:L[ptr]\d+:|\s*\.globl\s)/,
+    'planc-nd500': /^(?:planc_sync\d+_t:|\s*\.data\b)/
 };
 
 // One range of assembly lines, 1-based, both ends included.
@@ -36,8 +40,9 @@ export interface AsmLineMap {
 
 export function buildAsmLineMap(format: AsmLineFormat, asm: string): AsmLineMap {
     const lines = asm.replace(/\r/g, '').split('\n');
-    // the PLANC ND-100 marks have the same form as the C ND-100 ones: ".stabn 68,0,LINE,LgN", LINE in decimal
-    const marks = cLineMarks(format === 'c-nd500' ? 'nd500' : 'nd100', asm);
+    // the PLANC marks have the forms of the C ones: ".stabn 68,0,LINE,LgN" (LINE in decimal) on the ND-100,
+    // ".stabd 0104,0,LINE" (LINE in octal) on the ND-500
+    const marks = cLineMarks(format === 'c-nd500' || format === 'planc-nd500' ? 'nd500' : 'nd100', asm);
     const stop = STOPS[format];
     const owner = new Int32Array(lines.length + 2); // index: assembly line (1-based); value: source line, 0 for none
     const bySource = new Map<number, AsmRange[]>();

@@ -7148,6 +7148,16 @@ static fe_node *parse_statements(parser *p)
     {
         p->list_nest--;
     }
+    {
+        /* the word the list stopped at: the first token that is not a comment (read
+         * without tk(), which could carry out a macro call here) */
+        size_t at = p->i;
+        while (p->t[at].kind == PLANC_TOK_COMMENT)
+        {
+            at++;
+        }
+        sl.block->end_tok = (uint32_t)at;
+    }
     return sl.block;
 }
 

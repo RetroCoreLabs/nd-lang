@@ -22,6 +22,19 @@
 char *nd500_emit(const ir_unit *unit, size_t *len);
 
 /**
+ * @brief The same as nd500_emit(), with a source line entry when `debug` is not 0 (planc -g):
+ *        `.stabd 0104,0,N` in front of the code of each source line, N in octal with a
+ *        leading 0, the form nd500-cc -g -S writes. With `debug` 0 the text is the text of
+ *        nd500_emit(), byte for byte.
+ *
+ * @param unit   the first unit from the front end; not changed.
+ * @param len    if not NULL, gets the length of the text without the closing NUL.
+ * @param debug  1 for the line entries, 0 for none.
+ * @return as nd500_emit().
+ */
+char *nd500_emit_g(const ir_unit *unit, size_t *len, int debug);
+
+/**
  * @brief The same as nd500_emit(), and the facts of the register memory are added to
  *        `facts` while the text is written (src/ir/ir_facts.h): for `planc --emit c`,
  *        which throws the text away.

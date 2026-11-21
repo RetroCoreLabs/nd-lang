@@ -172,7 +172,87 @@ static void t_input_refused(void)
     }
 }
 
-const ptest_case be_nd100_cases[] = {{"be_nd100.input_int_value", t_input_int_value},
+/* A program with a line for each place that gets a line entry of its own: a routine, an IF
+ * with ELSE, INISTACK, a FOR and a call. The same text is in test_be_nd500.c (lines_g). */
+static const char lines_src[] = "MODULE lines\n"                         /* 1 */
+                                "INTEGER ARRAY : stack(0:300)\n"         /* 2 */
+                                "INTEGER : n, total\n"                   /* 3 */
+                                "\n"                                     /* 4 */
+                                "ROUTINE INTEGER,INTEGER : twice\n"      /* 5 */
+                                "  @ * 2 RETURN\n"                       /* 6 */
+                                "ENDROUTINE\n"                           /* 7 */
+                                "\n"                                     /* 8 */
+                                "ROUTINE INTEGER,VOID : show\n"          /* 9 */
+                                "  IF @ > 10 THEN\n"                     /* 10 */
+                                "    OUTPUT(1,'A',' big')\n"             /* 11 */
+                                "  ELSE\n"                               /* 12 */
+                                "    OUTPUT(1,'A',' low')\n"             /* 13 */
+                                "  ENDIF\n"                              /* 14 */
+                                "  OUTPUT(1,'I6',@)\n"                   /* 15 */
+                                "ENDROUTINE\n"                           /* 16 */
+                                "\n"                                     /* 17 */
+                                "PROGRAM : main\n"                       /* 18 */
+                                "  INISTACK stack\n"                     /* 19 */
+                                "  0 =: total\n"                         /* 20 */
+                                "  FOR n IN 1:5 DO\n"                    /* 21 */
+                                "    total + n twice =: total\n"         /* 22 */
+                                "  ENDFOR\n"                             /* 23 */
+                                "  total show\n"                         /* 24 */
+                                "ENDROUTINE\n"                           /* 25 */
+                                "ENDMODULE\n";                           /* 26 */
+
+/* planc -g --target 100 (BUGS.md P3): INISTACK gets the entry of its line in front of SAX 0
+ * and 5INIT (its code is the head of the main program); the jump in front of ELSE and the
+ * label behind it stand at the ELSE (12), the labels behind the IF at the ENDIF (14), the
+ * labels behind the loop at the ENDFOR (23). Before, INISTACK had no entry and the labels
+ * at ENDIF had a second entry for line 10. The step of the loop stays at the FOR (21). */
+static void t_line_entries(void)
+{
+    planc_options opt;
+    planc_source *src = planc_source_from_buffer("LINES.PLNC", lines_src, strlen(lines_src));
+    planc_result *res;
+    const ir_unit *unit;
+    const char *why = NULL;
+    char *as = NULL;
+    char got[256];
+    size_t used = 0;
+    const char *p;
+
+    memset(&opt, 0, sizeof opt);
+    opt.target_machine = 100;
+    opt.data_layout = 100;
+    res = planc_analyse(src, &opt);
+    unit = planc_lower(res);
+    CHECK(unit != NULL);
+    if (unit)
+    {
+        as = nd100_emit_g(unit, NULL, &why, "LINES.PLNC");
+    }
+    CHECK(as != NULL);
+    if (as)
+    {
+        got[0] = '\0';
+        for (p = strstr(as, ".stabn 68,0,"); p; p = strstr(p + 1, ".stabn 68,0,"))
+        {
+            int n = 0;
+            while (p[12 + n] >= '0' && p[12 + n] <= '9' && used + 2 < sizeof got)
+            {
+                got[used++] = p[12 + n];
+                n++;
+            }
+            got[used++] = ' ';
+            got[used] = '\0';
+        }
+        CHECK_STR(got, "6 10 11 12 13 14 15 19 20 21 22 21 23 24 ");
+        CHECK(strstr(as, "\t.stabn 68,0,19,Lg7\nLg7:\n\tsax 0\n") != NULL);
+        free(as);
+    }
+    planc_free(res);
+    planc_source_free(src);
+}
+
+const ptest_case be_nd100_cases[] = {{"be_nd100.line_entries", t_line_entries},
+                                     {"be_nd100.input_int_value", t_input_int_value},
                                      {"be_nd100.input_text_value", t_input_text_value},
                                      {"be_nd100.input_frame", t_input_frame},
                                      {"be_nd100.input_refused", t_input_refused},
