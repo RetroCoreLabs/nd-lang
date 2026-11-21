@@ -45,4 +45,28 @@ char *c_emit(const ir_unit *unit, size_t *len, const char **why);
  */
 char *c_emit_facts(const ir_unit *unit, size_t *len, const char **why, ir_facts *facts);
 
+/**
+ * @brief c_emit_facts with the source lines in the C text (planc -g --emit c).
+ *
+ * In front of every C line of the code of a PLANC source line N stands the line
+ * `#line N "SOURCE"`: the C compiler numbers the line after a #line with its number and
+ * counts on from there (C99 6.10.4), so one #line in front of a statement of several C
+ * lines would give its second line to the source line N + 1. After the body of each
+ * routine stands `#line K "C FILE"`, K the number of the line after it in the C text:
+ * the exit of the routine and the lines up to the next body are the C file's own lines
+ * again. The line of a statement is the one lowering gave it (src/fe/lower.c), as for
+ * the line entries of the ND-500 text. With source_name or c_name NULL: as c_emit_facts,
+ * the same bytes.
+ *
+ * @param unit         as for c_emit
+ * @param len          as for c_emit
+ * @param why          as for c_emit
+ * @param facts        as for c_emit_facts
+ * @param source_name  the name of the PLANC source file written into the #line lines
+ * @param c_name       the name of the C file this text is written to
+ * @return as for c_emit.
+ */
+char *c_emit_lines(const ir_unit *unit, size_t *len, const char **why, ir_facts *facts,
+                   const char *source_name, const char *c_name);
+
 #endif /* PLANC_BE_C_EMIT_C_H */

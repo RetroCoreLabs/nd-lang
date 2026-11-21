@@ -18,12 +18,12 @@ import {
 } from 'vscode-languageclient/node';
 import * as net from 'net';
 import * as childProcess from 'child_process';
-import { Kind, buildCommand, debugCommand, previewCommand, previewText, steps } from './tasks';
+import { Kind, buildCommand, debugCommand, listingOwners, nplPreview, previewCommand, steps } from './tasks';
 import { Hit, hoverFor, hoverNpl, hoverPlanc, loadHelp } from './hover';
 import { fixFor } from './fixes';
 import { activatePlanc, deactivatePlanc } from './planc';
 import { activateNdC } from './cbeside';
-import { activateAsmLink } from './asmlink';
+import { activateAsmLink, giveLineMap, registerGivenLink } from './asmlink';
 import { runnable } from './plancrun';
 import { registerSettingsWindow } from './settingsview';
 
@@ -229,23 +229,37 @@ class NplDebugAdapterDescriptorFactory implements vscode.DebugAdapterDescriptorF
 //
 // NPL: show MAC text beside opens a read-only tab (the scheme npl-mac) next to the NPL file. Its text is what `npl -` writes for the text in the
 // editor, saved or not, and it is made again 250 ms after the last key you press. The messages of the compiler stand on top as % comment lines.
+// npl writes the line map beside it (--map=FILE, into a temporary folder): the NPL line of every MAC line. The view hands it to asmlink.ts,
+// which lights up the MAC lines of the NPL line the cursor is on, and the other way round. The address listing (NPL: show listing beside)
+// gets the same: each of its rows names the MAC line it came from (mac -L, "FILE:LINE"), and that line has its NPL line.
 
 const PREVIEW_SCHEME = 'npl-mac';
 const LISTING_SCHEME = 'npl-lst';
 
-// The MAC text of an NPL text (what `npl -` writes); a text starting with % when the compiler could not be run.
-function compileText(text: string): Promise<{ mac: string; failed: boolean }> {
+// The MAC text of an NPL text (what `npl -` writes) and the NPL line of each of its lines (owners[i] for line i + 1, 0 for none); a text
+// starting with % when the compiler could not be run.
+function compileText(text: string): Promise<{ mac: string; owners: number[]; failed: boolean }> {
     const line = previewCommand(toolCommand('serverPath', 'npl'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'npl-map-'));
+    const mapFile = path.join(dir, 'view.map');
+    // the map option goes in front of the input name "-"
+    const args = line.args.slice(0, line.args.length - 1).concat(['--map=' + mapFile], line.args.slice(line.args.length - 1));
     return new Promise((resolve) => {
-        const child = childProcess.execFile(line.command, line.args, { timeout: 5000, maxBuffer: 16 * 1024 * 1024, encoding: 'latin1' },
+        const child = childProcess.execFile(line.command, args, { timeout: 5000, maxBuffer: 16 * 1024 * 1024, encoding: 'latin1' },
             (error, stdout, stderr) => {
-                // the compiler answers 1 when the program has errors; that is not a failure of the preview
-                const code = (error as (NodeJS.ErrnoException & { code?: string | number }) | null)?.code;
-                if (error !== null && typeof code === 'string') {
-                    resolve({ mac: '% NPL: the compiler "' + line.command + '" could not be run (' + error.message + ')\n', failed: true });
-                    return;
+                try {
+                    // the compiler answers 1 when the program has errors; that is not a failure of the preview
+                    const code = (error as (NodeJS.ErrnoException & { code?: string | number }) | null)?.code;
+                    if (error !== null && typeof code === 'string') {
+                        resolve({ mac: '% NPL: the compiler "' + line.command + '" could not be run (' + error.message + ')\n', owners: [], failed: true });
+                        return;
+                    }
+                    const map = fs.existsSync(mapFile) ? fs.readFileSync(mapFile, 'latin1') : '';
+                    const view = nplPreview(stdout, stderr, map);
+                    resolve({ mac: view.text, owners: view.owners, failed: false });
+                } finally {
+                    fs.rmSync(dir, { recursive: true, force: true });
                 }
-                resolve({ mac: previewText(stdout, stderr), failed: false });
             });
         child.stdin?.end(text, 'latin1');
     });
@@ -303,8 +317,13 @@ class MacPreview implements vscode.TextDocumentContentProvider {
         const doc = vscode.workspace.textDocuments.find((d) => d.uri.toString() === wanted);
         if (doc === undefined) return '% the NPL file is not open any more\n';
         const compiled = await compileText(doc.getText());
-        if (!this.listing || compiled.failed) return compiled.mac;
-        return listingText(compiled.mac, path.basename(doc.uri.path).replace(/\.[^.]*$/, ''));
+        if (!this.listing || compiled.failed) {
+            giveLineMap(uri.toString(), compiled.mac, compiled.owners);
+            return compiled.mac;
+        }
+        const listing = await listingText(compiled.mac, path.basename(doc.uri.path).replace(/\.[^.]*$/, ''));
+        giveLineMap(uri.toString(), listing, listingOwners(listing, compiled.owners));
+        return listing;
     }
 }
 
@@ -453,6 +472,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     await startServer();
     registerSettingsWindow(context);
     activateAsmLink(context);
+    // the MAC text and the listing carry no marks: their makers hand over the NPL line of each line (MacPreview, giveLineMap)
+    registerGivenLink(PREVIEW_SCHEME);
+    registerGivenLink(LISTING_SCHEME);
     activateNdC(context);
     await activatePlanc(context);
 }

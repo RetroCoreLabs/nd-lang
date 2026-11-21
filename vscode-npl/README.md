@@ -41,7 +41,7 @@ a file of that language is open.
 | PLANC: run on all three (PC, ND-500, ND-100) and compare | yes | The three runs one after the other. The output panel **"PLANC run"** shows each one live as it goes; at the end one page shows the three outputs and, for each pair of machines, "the same" or the first line that differs. | all of the above |
 | PLANC: show ND-500 assembly beside | yes | The ND-500 assembly planc makes from the text in the editor, in a view beside it, made with `planc -g`: the cursor in the source lights up its assembly lines, and the other way round. Updated as you type, saved or not. | nothing extra |
 | PLANC: show ND-100 assembly beside | yes | The same for the ND-100, made with `planc -g`: the cursor in the source lights up its assembly lines, and the other way round (see "The source line and its assembly" below). | nothing extra |
-| PLANC: show C code for the PC beside | yes | The C code that "run on PC" builds. | nothing extra |
+| PLANC: show C code for the PC beside | yes | The C code that "run on PC" builds, made with `planc -g --emit c`: its `#line` lines give the same highlight as the assembly views. | nothing extra |
 
 Errors appear in the **Problems panel** (`Ctrl+Shift+M`) while you type, from `planc --lsp`. `F8` / `Shift+F8` go to
 the next / previous error. Hover over a keyword for its explanation.
@@ -83,8 +83,9 @@ Which views have it:
 | C: show ND-100 assembly beside | `nd100-nd-bsd-pcc -g -S`: `.stabn 68,0,LINE,LLn`, LINE in decimal | yes |
 | C: show ND-500 assembly beside | `nd500-cc -g -S`: `.stabd 0104,0,LINE`, LINE in **octal** | yes |
 | PLANC: show ND-500 assembly beside | `planc -g --target 500`: `.stabd 0104,0,LINE`, LINE in **octal** (the form of `nd500-cc`) | yes |
-| PLANC: show C code for the PC beside | none: the C text has no `#line` | no |
-| NPL: show MAC text beside | none in the MAC text; `npl --map=FILE` writes a separate line map, not read yet | no |
+| PLANC: show C code for the PC beside | `planc -g --emit c`: `#line N "FILE"` in front of every C line of source line N | yes |
+| NPL: show MAC text beside | none in the MAC text (it is the text of the real compiler); `npl --map=FILE` writes the NPL line of every MAC line into a file of its own, and the view reads it | yes |
+| NPL: show address listing beside | each row of `mac -L` starts with `FILE:LINE`, the MAC line it came from, and that line has its NPL line from the map | yes |
 
 How the lines are matched: the code of source line N is the assembly from a mark of line N to the line before the next
 mark. One source line can have several marks (the line of a FOR: its start, and its step at the end of the loop), so several pieces of assembly. Code
@@ -95,6 +96,17 @@ stops where the next function or its data starts (`#ENDFTN` on the ND-100 C, `.s
 of one function does not take in the head of the next.
 A source line with no mark (an empty line, or a line that makes no code, such as a declaration) lights
 up nothing.
+
+The C text for the PC has a `#line` in front of **every** C line of a source line, not one in front of the first: the
+C compiler numbers the line after a `#line` with its number and counts on from there, so the second C line of one
+statement would otherwise count as the next PLANC line (for gdb too). After the body of each routine stands a `#line`
+back to the C file itself (its number is the line after it): the exit of the routine and the head of the next one belong
+to no PLANC line. The `#line` lines name the temporary copies the view runs planc on. A PLANC line whose only code is
+labels no jump names (an `ENDFOR`, often) has no C line, so it lights up nothing there.
+
+The NPL views have no marks to read: the view runs `npl --messages=modern --map=FILE -` and takes the line of each MAC
+line from FILE (one number per MAC line; 0, or no number, for none). The empty first line and the `%`, `)LINE`, `%` end
+that the view leaves out are taken out of the list too, and the message lines on top belong to no line.
 
 The mark lines stay in the view: you read the assembly as the compiler wrote it, with every symbol and stab. Each mark
 line belongs to the piece it starts.

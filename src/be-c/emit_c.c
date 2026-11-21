@@ -119,6 +119,13 @@ typedef struct
     uint32_t word_end; /* the number of fw words this function needs: one past
                                        the highest frame word (in words) a WORD fact put a
                                        waiting value into, or 0 */
+    /* -g (c_emit_lines): the two file names of the #line lines, each already written as
+     * a C string with its quotes; NULL without -g, and then no #line is written */
+    const char *line_source; /* the PLANC source file */
+    const char *line_c;      /* the C file itself */
+    uint32_t line_last;      /* the source line of the last line mark in the body, 0: none */
+    size_t nl_pos;           /* the newlines of text[0 .. nl_pos) are counted ... */
+    size_t nl_count;         /* ... and there are this many */
 } cg;
 
 /* ---- the register memory of the real compiler (ir_facts.h) ---------------------------
@@ -2614,15 +2621,55 @@ static void gen_statement(cg *g, const ir_stmt *s)
 
 /* ---- one routine -------------------------------------------------------------------- */
 
+/* -g: the line `#line K "C FILE"`, K the number of the line after it in the C text: the
+ * lines after it are the C file's own lines again (C99 6.10.4). */
+static void line_back(cg *g)
+{
+    size_t i;
+    for (i = g->nl_pos; i < g->len; i++)
+    {
+        g->nl_count += g->text[i] == '\n';
+    }
+    g->nl_pos = g->len;
+    out(g, "#line %" PRIu64 " %s\n", (uint64_t)g->nl_count + 2u, g->line_c);
+}
+
+/* A label line of the body (byte 1, number, newline): 1 when a goto names the label and
+ * put_body writes it, 0 when it is dropped. */
+static int label_kept(const cg *g, const char *p)
+{
+    char *num_end = NULL;
+    int64_t num = strtol(p + 1, &num_end, 10);
+    int id = (num_end != p + 1 && num >= 0 && num <= INT_MAX) ? (int)num : -1;
+    return id >= 0 && (size_t)id < g->label_cap && g->label_used[id];
+}
+
 /* Copies the body of a function, turning the label lines into labels: "Jn:;" for one a
  * goto names, nothing for the others. */
 static void put_body(cg *g, const char *body)
 {
     const char *p = body;
+    uint32_t line = 0; /* -g: the source line of the lines being copied, 0: none yet */
     while (*p)
     {
         const char *nl = strchr(p, '\n');
         size_t n = nl ? (size_t)(nl - p) + 1 : strlen(p);
+        if (*p == '\002')
+        {
+            /* -g: a line mark, the byte 2, a source line and a newline (emit_routine);
+             * it is not copied, the lines after it get their #line here */
+            line = (uint32_t)strtoul(p + 1, NULL, 10);
+            p += n;
+            continue;
+        }
+        if (line != 0 && !(*p == '\001' && !label_kept(g, p)))
+        {
+            /* -g: a #line in front of EVERY line of the code of a source line. The C
+             * compiler counts the lines after a #line on from its number (C99 6.10.4:
+             * "the line number of the next source line"), so without it the second line
+             * of one statement would be taken for the next PLANC line. */
+            out(g, "#line %" PRIu32 " %s\n", line, g->line_source);
+        }
         if (*p == '\001')
         {
             /* the line is the byte 1, a label number and a newline (written at the
@@ -2688,8 +2735,19 @@ static int routine_entry(cg *g, const ir_routine *rt, uint32_t demand)
             return 0;
         }
         out(g, "    (void)pb;\n");
+        if (g->line_source != NULL && rt->stack_line != 0)
+        {
+            /* -g: INISTACK is no statement of the body (ir.h, stack_line); its code is
+             * this one line, so it gets the #line of the INISTACK line, as the ND-500
+             * text gives it its line entry (be-nd500/emit.c, debug_stack_line) */
+            out(g, "#line %" PRIu32 " %s\n", rt->stack_line, g->line_source);
+        }
         out(g, "    B = planc_init(%s, %" PRIu64 "u, %" PRIu64 "u);\n", var_addr(g, rt->stack, 0).s,
             (uint64_t)demand, (uint64_t)rt->stack->size);
+        if (g->line_source != NULL && rt->stack_line != 0)
+        {
+            line_back(g);
+        }
     }
     else if (rt->stack)
     {
@@ -2784,8 +2842,17 @@ static void emit_routine(cg *g, const ir_routine *rt)
         memset(g->label_used, 0, g->label_cap);
     }
     g->ftemp_base = (rt->frame_size + 3u) / 4u * 4u;
+    g->line_last = 0;
     for (s = rt->body; s; s = s->next)
     {
+        if (g->line_source != NULL && s->line != 0 && s->line != g->line_last)
+        {
+            /* -g: in front of the first statement of a new source line, a mark that
+             * put_body turns into the #line lines (the line of a statement is the one
+             * lowering gave it, as for the .stabd of the ND-500 text) */
+            g->line_last = s->line;
+            out(g, "\002%" PRIu32 "\n", s->line);
+        }
         gen_statement(g, s);
     }
     body = g->text ? g->text : calloc(1, 1);
@@ -2821,6 +2888,12 @@ static void emit_routine(cg *g, const ir_routine *rt)
     }
     put_body(g, body);
     free(body);
+    if (g->line_source != NULL && g->line_last != 0)
+    {
+        /* -g: the lines after the body (the exit of the routine and everything after it
+         * up to the next body) are lines of the C file itself again */
+        line_back(g);
+    }
     routine_exit(g, rt);
     out(g, "}\n");
 }
@@ -3049,7 +3122,79 @@ char *c_emit(const ir_unit *unit, size_t *len, const char **why)
     return c_emit_facts(unit, len, why, NULL);
 }
 
+static char *c_emit_text(const ir_unit *unit, size_t *len, const char **why, ir_facts *facts,
+                         const char *line_source, const char *line_c);
+
 char *c_emit_facts(const ir_unit *unit, size_t *len, const char **why, ir_facts *facts)
+{
+    return c_emit_lines(unit, len, why, facts, NULL, NULL);
+}
+
+/* A file name as a C string with its quotes, for a #line: a backslash and a quote get a
+ * backslash in front (C99 6.4.5), a byte below 32 or from 127 up is written as an octal
+ * escape. NULL when the memory runs out. */
+static char *c_string(const char *name)
+{
+    size_t n = strlen(name);
+    char *q = (char *)malloc(n * 4u + 3u);
+    size_t k = 0;
+    size_t i;
+    if (q == NULL)
+    {
+        return NULL;
+    }
+    q[k++] = '"';
+    for (i = 0; i < n; i++)
+    {
+        unsigned char c = (unsigned char)name[i];
+        if (c == '\\' || c == '"')
+        {
+            q[k++] = '\\';
+            q[k++] = (char)c;
+        }
+        else if (c < 32u || c >= 127u)
+        {
+            k += (size_t)snprintf(q + k, 5, "\\%03o", (unsigned)c);
+        }
+        else
+        {
+            q[k++] = (char)c;
+        }
+    }
+    q[k++] = '"';
+    q[k] = 0;
+    return q;
+}
+
+char *c_emit_lines(const ir_unit *unit, size_t *len, const char **why, ir_facts *facts,
+                   const char *source_name, const char *c_name)
+{
+    char *line_source = NULL;
+    char *line_c = NULL;
+    char *text;
+    if (source_name != NULL && c_name != NULL)
+    {
+        line_source = c_string(source_name);
+        line_c = c_string(c_name);
+        if (line_source == NULL || line_c == NULL)
+        {
+            free(line_source);
+            free(line_c);
+            if (why)
+            {
+                *why = "out of memory";
+            }
+            return NULL;
+        }
+    }
+    text = c_emit_text(unit, len, why, facts, line_source, line_c);
+    free(line_source);
+    free(line_c);
+    return text;
+}
+
+static char *c_emit_text(const ir_unit *unit, size_t *len, const char **why, ir_facts *facts,
+                         const char *line_source, const char *line_c)
 {
     cg gs;
     cg *g = &gs;
@@ -3061,6 +3206,8 @@ char *c_emit_facts(const ir_unit *unit, size_t *len, const char **why, ir_facts 
 
     memset(g, 0, sizeof *g);
     mk_cut = 0;
+    g->line_source = line_source;
+    g->line_c = line_c;
     g->facts = facts && facts->reads ? facts : NULL;
     out(g,
         "/* C code for PLANC module %s - made by the new PLANC compiler.\n"

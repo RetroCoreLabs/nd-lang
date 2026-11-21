@@ -264,7 +264,9 @@ What was measured (2026-10-20):
   44H by their low byte (src/brf/aout2brf.c). The BRF file of the `-g` text is the BRF file of
   the plain text, byte for byte: `e2e_nd100` builds every probe both ways and compares
   (`g_object_same`).
-- `-g` with `--target 500` is refused by name: the ND-500 back end writes no source lines.
+- `-g` with `--target 500` writes `.stabd 0104,0,N` (N in octal) in front of each new source
+  line, the form pcc-nd500 writes; with `--emit c` it writes `#line N "file"` in front of every
+  C line (src/be-nd500/emit.c, src/be-c/emit_c.c).
 
 Not measured, not built (`PLAN.md` E18): the addresses of the map are those of `nd100-ld`'s
 layout of an a.out file. A program of the real chain is the `:PROG` that the BRF-LINKER makes

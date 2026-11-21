@@ -1,0 +1,39 @@
+
+V=*;0
+TAB=*
+1
+2
+3
+4
+5
+6
+7
+10
+11
+10
+11
+12
+              ,0001=*
+LDA           V
+JAF           ,0003
+EXIT
+              ,0003=*
+MIN           V
+JMP           ,0001
+              ,0002=*
+COPY      DX
+              ,0004=*
+SAT           5
+SKP   SX  DT  GRE
+JMP           ,0005
+LDA ,X I     (TAB
+AAX           1
+JMP           ,0004
+              ,0005=*
+)FILL
+)KILL V TAB
+)KILL ,0001 ,0002 ,0003 ,0004 ,0005
+%
+)LINE
+%
+

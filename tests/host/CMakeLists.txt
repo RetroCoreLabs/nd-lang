@@ -36,6 +36,23 @@ target_compile_definitions(e2e_host PRIVATE
   E2E_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}")
 add_test(NAME e2e_host COMMAND e2e_host)
 
+# The same gate with planc -g: the C text with its #line lines (src/be-c/emit_c.h) must
+# build with the same warnings as errors and print the same bytes.
+add_executable(e2e_host_g e2e_host.c)
+add_dependencies(e2e_host_g planc_driver planc)
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/with_g")
+target_compile_definitions(e2e_host_g PRIVATE
+  E2E_PLANC_G=1
+  E2E_PLANCC="$<TARGET_FILE:planc_driver>"
+  E2E_CC="${CMAKE_C_COMPILER}"
+  E2E_CFLAGS="${CMAKE_C_FLAGS}"
+  E2E_RUNTIME_INCLUDE="${CMAKE_SOURCE_DIR}/runtime"
+  E2E_RUNTIME_LIB="$<TARGET_FILE:planc>"
+  E2E_PROBE_DIR="${CMAKE_SOURCE_DIR}/tests/oracle"
+  E2E_HOST_PROBE_DIR="${CMAKE_SOURCE_DIR}/tests/host/probes"
+  E2E_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}/with_g")
+add_test(NAME e2e_host_g COMMAND e2e_host_g)
+
 # The same four steps for the programs of the tutorial (tests/tutorial/MANIFEST) that have
 # a real output: the same source in its tutorial mode, with the programs that do not pass
 # natively yet in tests/tutorial/HOST-OPEN, each with its BUGS.md entry (PLAN.md phase 8

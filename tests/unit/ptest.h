@@ -54,6 +54,7 @@ extern int ptest_failed_checks; /* in the case that is running */
 
 /* Each test file exports one table, ended by a {NULL, NULL} entry. */
 extern const ptest_case lexer_cases[];
+extern const ptest_case be_c_cases[];
 extern const ptest_case lexer_oracle_cases[];
 extern const ptest_case corpus_cases[];
 extern const ptest_case corpus_compile_cases[];

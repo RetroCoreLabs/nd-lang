@@ -1,0 +1,36 @@
+source           addr    emitted words (octal)                     ascii          symbol   statement
+---------------- ------  ----------------------------------------- -------------- -------- ---------
+VIEW.mac:1       000000  000000                                                   V        =*;0
+VIEW.mac:2       000001                                                           TAB      =*
+VIEW.mac:3       000001  000001                                                            1
+VIEW.mac:4       000002  000002                                                            2
+VIEW.mac:5       000003  000003                                                            3
+VIEW.mac:6       000004  000004                                                            4
+VIEW.mac:7       000005  000005                                                            5
+VIEW.mac:8       000006  000006                                                            6
+VIEW.mac:9       000007  000007                                                            7
+VIEW.mac:10      000010  000010                                                            10
+VIEW.mac:11      000011  000011                                                            11
+VIEW.mac:12      000012  000010                                                            10
+VIEW.mac:13      000013  000011                                                            11
+VIEW.mac:14      000014  000012                                                            12
+VIEW.mac:15      000015                                                                    ,0001=*
+VIEW.mac:16      000015  044363                                                            LDA    V
+VIEW.mac:17      000016  131402                                                            JAF    ,0003
+VIEW.mac:18      000017  146142                                                            EXIT
+VIEW.mac:19      000020                                                                    ,0003=*
+VIEW.mac:20      000020  040360                                                            MIN    V
+VIEW.mac:21      000021  124374                                                            JMP    ,0001
+VIEW.mac:22      000022                                                                    ,0002=*
+VIEW.mac:23      000022  146107                                                            COPY   DX
+VIEW.mac:24      000023                                                                    ,0004=*
+VIEW.mac:25      000023  171005                                                            SAT    5
+VIEW.mac:26      000024  141076                                                            SKP    SX  DT  GRE
+VIEW.mac:27      000025  124004                                                            JMP    ,0005
+VIEW.mac:28      000026  047003                                                            LDA    ,X I     (TAB
+VIEW.mac:29      000027  173401                                                            AAX    1
+VIEW.mac:30      000030  124373                                                            JMP    ,0004
+VIEW.mac:31      000031                                                                    ,0005=*
+VIEW.mac:32      000031  000001                                                            )FILL
+VIEW.mac:33      000032                                                                    )KILL V TAB
+VIEW.mac:34      000032                                                                    )KILL ,0001 ,0002 ,0003 ,0004 ,0005

@@ -33,7 +33,10 @@
  *                                                 SYMB, RM 10695)
  *                     with the letters in upper case, as SINTRAN has them (the rule is
  *                     planc_include_find in src/fe/planc.h).
- *     -g              source line entries in the ND-100 and ND-500 text (not with --emit c).
+ *     -g              source line entries in the ND-100 and ND-500 text and in the C text.
+ *                     C (--emit c): `#line N "SOURCE"` in front of every C line of the
+ *                     code of source line N, and after each routine body a #line back to
+ *                     the C file itself (src/be-c/emit_c.h, c_emit_lines).
  *                     ND-500: `.stabd 0104,0,N` (N in octal) in front of the code of each
  *                     source line, the form nd500-cc -g -S writes. ND-100: in front of
  *                     every statement a `.stabn 68` entry and the `.stabs` / `.file` of the
@@ -345,11 +348,6 @@ static char *generate_text(const ir_unit *unit, const cli_args *c, size_t *assem
     /* REAL8 on the host: the C emitter builds the D arithmetic, the conversions and the
      * OUTPUT through D FCONR, and refuses by name what it does not build (src/be-c/emit_c.c,
      * BUGS.md H21) */
-    if (c->debug && c->emit_c)
-    {
-        fputs("planc: -g with --emit c: the host back end writes no source lines\n", stderr);
-        return NULL;
-    }
     if (c->emit_c && c->opt.data_layout == 100)
     {
         fputs("planc: --emit c with --target 100: the host back end has the ND-500 sizes\n",
@@ -380,7 +378,10 @@ static char *generate_text(const ir_unit *unit, const cli_args *c, size_t *assem
             return NULL;
         }
         free(nd500_text);
-        assembly = c_emit_facts(unit, assembly_len, &why, &facts);
+        /* -g: the #line lines name the source as given and the output file (emit_c.h) */
+        assembly = c->debug ? c_emit_lines(unit, assembly_len, &why, &facts, c->in_path,
+                                           c->out_path)
+                            : c_emit_facts(unit, assembly_len, &why, &facts);
         ir_facts_free(&facts);
     }
     else

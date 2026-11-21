@@ -33,6 +33,10 @@
  *   the same handlers the native program runs: a pass there proves #MON_P, not the
  *   monitor (docs/host/ndmonlib-review.md section 10).
  *
+ * e2e_host_g (E2E_PLANC_G): the same programs and the same .out files with planc -g, the C
+ *   text with its #line lines (src/be-c/emit_c.h, c_emit_lines), built with the C
+ *   compiler's -g: the lines must change nothing of what the program prints.
+ *
  * HOW LONG IT TAKES: about 8 minutes on a build tree on a Windows disk seen from WSL,
  *   since libplanc.a holds ndmonlib; it took about 70 seconds before (BUGS.md H5, open).
  *
@@ -679,6 +683,10 @@ static int emit_c_step(const program *prog, const host_paths *hp, const char *di
     planc_argv[na++] = E2E_PLANCC;
     planc_argv[na++] = "--emit";
     planc_argv[na++] = "c";
+#ifdef E2E_PLANC_G
+    /* e2e_host_g: the C text with its #line lines (planc -g) must build and print the same */
+    planc_argv[na++] = "-g";
+#endif
     if (include_dir[0] != '\0')
     {
         planc_argv[na++] = "-I";
@@ -726,6 +734,9 @@ static int cc_step(const host_paths *hp)
     cc_argv[na++] = "-Wextra";
     cc_argv[na++] = "-Wpedantic";
     cc_argv[na++] = "-Werror";
+#ifdef E2E_PLANC_G
+    cc_argv[na++] = "-g"; /* the C compiler reads the #line lines into its line table */
+#endif
     cc_argv[na++] = runtime_include;
     cc_argv[na++] = hp->c_out;
     cc_argv[na++] = E2E_RUNTIME_LIB;

@@ -580,14 +580,71 @@ function asmLineMapChecks() {
          [19, []]],                     // an empty line
         [[19, 0], [21, 0], [27, 0],     // ENTS and the store of the in-value, before the first mark of a routine
          [51, 0], [80, 0], [81, 0], [56, 17], [70, 20], [77, 23]]);
-    // planc of this repository still writes the same marks for LINES.PLNC, on both machines
+    // planc -g --emit c LINES.PLNC -o LINES.host-g.c: "#line N" in front of every C line of source line N, and after each
+    // routine body and after INISTACK a #line back to the C file, which names the line after itself
+    const hosttext = fs.readFileSync(path.join(data, 'planc', 'LINES.host-g.c'), 'latin1');
+    const host = a.buildAsmLineMap('planc-c', hosttext);
+    cases('map PLANC C', host,
+        [[17, [[137, 138]]],             // INISTACK stack: the one line planc_init
+         [11, [[77, 98]]],               // the OUTPUT: eleven C lines, each with its own #line, one range
+         [12, [[99, 100]]],              // ENDIF: the label J1 the IF jumps to
+         [20, [[142, 145], [166, 169]]], // FOR: the start and the label, and the step and test of the loop
+         [21, [[146, 165]]], [23, [[170, 179]]],
+         [22, []],                       // ENDFOR: only labels no goto names, which the C text leaves out
+         [19, []]],                      // an empty line
+        [[74, 0], [59, 0], [60, 0], [120, 0], [139, 0], [181, 0], // the routine heads, and the lines back to the C file
+         [76, 10], [153, 21], [138, 17], [100, 12]]);
+    // NPL: npl --messages=modern --map=LINES.map - < LINES.npl > LINES.mac (tests/data/npl), and mac -L of the text the view
+    // shows (the MAC text without its empty first line and the %, )LINE, % end; saved as VIEW.mac) into LINES.lst
+    const t = require('../out/tasks.js');
+    const nplDir = path.join(data, 'npl');
+    const macRaw = fs.readFileSync(path.join(nplDir, 'LINES.mac'), 'latin1');
+    const nplMap = fs.readFileSync(path.join(nplDir, 'LINES.map'), 'latin1');
+    const view = t.nplPreview(macRaw, '', nplMap);
+    check(view.text === t.previewText(macRaw, ''), 'map NPL: the view text with the map is the view text without it');
+    check(view.owners.length === view.text.split('\n').length, 'map NPL: one owner for every line of the view (' + view.owners.length + ')');
+    const macView = a.buildGivenLineMap(view.owners);
+    cases('map NPL MAC', macView,
+        [[2, [[1, 1]]],                  // INTEGER V: V=*;0
+         [3, [[2, 14]]],                 // the array: its label and its twelve words
+         [5, [[15, 15]]], [7, [[17, 19]]], [9, [[21, 22]]],
+         [10, [[23, 27]]],               // FOR: COPY, the label of the loop, the test
+         [11, [[28, 28]]], [12, [[29, 31]]], [13, [[32, 34]]],
+         [1, []], [4, []]],              // SUBR S, and the empty line: no MAC line
+        [[35, 0], [16, 6], [26, 10]]);
+    // the same with a message on top: the message line and the empty line after it belong to no line
+    const withMessage = t.nplPreview(macRaw, '-:7:3: warning: something\n', nplMap);
+    check(withMessage.owners[0] === 0 && withMessage.owners[1] === 0 && withMessage.owners[2] === 2, 'map NPL: the message lines on top belong to no line');
+    const lstText = fs.readFileSync(path.join(nplDir, 'LINES.lst'), 'latin1');
+    const lst = a.buildGivenLineMap(t.listingOwners(lstText, view.owners));
+    cases('map NPL listing', lst,
+        [[3, [[4, 16]]], [7, [[19, 21]]], [10, [[25, 29]]], [1, []]],
+        [[1, 0], [2, 0], [3, 2], [30, 11]]);
+    if (fs.existsSync(npl) || npl === 'npl') {
+        const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'npl-map-test-'));
+        const r = spawnSync(npl, ['--messages=modern', '--map=' + path.join(dir, 'LINES.map'), '-'],
+            { input: fs.readFileSync(path.join(nplDir, 'LINES.npl'), 'latin1'), encoding: 'latin1' });
+        const now = fs.existsSync(path.join(dir, 'LINES.map')) ? fs.readFileSync(path.join(dir, 'LINES.map'), 'latin1') : '';
+        // standard output on Windows is a text stream: every line end comes as CR LF there; the view takes the CR out (nplPreview)
+        check(r.status === 0 && r.stdout.replace(/\r/g, '') === macRaw && now === nplMap, 'map NPL: npl writes LINES.mac and LINES.map as saved (status ' + r.status + ')');
+        if (fs.existsSync(mac) || mac === 'mac') {
+            fs.writeFileSync(path.join(dir, 'VIEW.mac'), view.text, 'latin1');
+            const m = spawnSync(mac, ['-L', 'LINES.lst', 'VIEW.mac'], { cwd: dir, encoding: 'latin1' });
+            const lstNow = fs.existsSync(path.join(dir, 'LINES.lst')) ? fs.readFileSync(path.join(dir, 'LINES.lst'), 'latin1').replace(/\r/g, '') : '';
+            check(m.status === 0 && lstNow === lstText, 'map NPL: mac -L writes LINES.lst as saved (status ' + m.status + ')');
+        }
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+    // planc of this repository still writes the same marks for LINES.PLNC, on both machines and in the C text
     if (fs.existsSync(planc) || planc === 'planc') {
-        const saved = [['LINES.nd100-g.s', ['-g', '--target', '100'], p100text], ['LINES.nd500-g.s', ['-g', '--target', '500'], p500text]];
+        const saved = [['LINES.nd100-g.s', ['-g', '--target', '100'], p100text], ['LINES.nd500-g.s', ['-g', '--target', '500'], p500text],
+            ['LINES.host-g.c', ['-g', '--emit', 'c'], hosttext]];
         for (let i = 0; i < saved.length; i++) {
             const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'asm-map-test-'));
             const out = path.join(dir, saved[i][0]);
             fs.copyFileSync(path.join(data, 'planc', 'LINES.PLNC'), path.join(dir, 'LINES.PLNC'));
-            const run = spawnSync(planc, saved[i][1].concat(['LINES.PLNC', '-o', out]), { cwd: dir, encoding: 'latin1' });
+            // the output named as in the folder: the C text names its own file in its #line lines
+            const run = spawnSync(planc, saved[i][1].concat(['LINES.PLNC', '-o', saved[i][0]]), { cwd: dir, encoding: 'latin1' });
             const now = fs.existsSync(out) ? fs.readFileSync(out, 'latin1') : '';
             check(run.status === 0 && now === saved[i][2], 'map PLANC: planc ' + saved[i][1].join(' ') + ' writes ' + saved[i][0] + ' as saved (status ' + run.status + ')');
             fs.rmSync(dir, { recursive: true, force: true });
