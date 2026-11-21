@@ -340,13 +340,9 @@ static char *generate_text(const ir_unit *unit, const cli_args *c, size_t *assem
      * the ND-100's offsets the C text would compile and compute something else, so the
      * mix is refused here. A native build with ND-100 sizes does not exist (PLAN.md,
      * "Monitor calls"). */
-    if (unit->uses_real == 2 && c->emit_c)
-    {
-        /* the host back end has the 32-bit REAL (BUGS.md H21); the 64-bit REAL8 and its D
-         * registers are the ND-500 back end only */
-        fputs("planc: not compiled yet: REAL8 on the host back end (BUGS.md B4)\n", stderr);
-        return NULL;
-    }
+    /* REAL8 on the host: the C emitter builds the D arithmetic, the conversions and the
+     * OUTPUT through D FCONR, and refuses by name what it does not build (src/be-c/emit_c.c,
+     * BUGS.md H21) */
     if (c->debug && c->opt.data_layout != 100)
     {
         fputs("planc: -g is for --target 100 only: the other back ends write no source lines\n", stderr);

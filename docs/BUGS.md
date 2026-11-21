@@ -2406,18 +2406,26 @@ with another representation, against 1400 rows measured on nd500x, and `#UTRE` a
 printed lines of the real runs); `e2e_host` has `real/RL12`, `RP01` to `RP05`, `RA01`, `RA02`,
 `RX02`, `RL20`, `RL22` and the new `RO01` to `RO04` (about 3000 lines of `#UTRE` output for 160
 values in 28 formats, and REAL arithmetic in loops, overflow, underflow and division by zero);
-`tutorial_host` passes `ch17/T1701`, `T1703`, `T1705`, `T1706`, `T1707`. INPUT of a REAL: `#INRE` in
+`tutorial_host` passes `ch17/T1701`, `T1702` (REAL8, item 1), `T1703`, `T1705`, `T1706`, `T1707`. INPUT of a REAL: `#INRE` in
 `runtime/planc_real_in.c` (item 3).
 
 **Open, each refused or stopped by name (none prints a guessed value):**
 
-1. **REAL8 and `REAL PRECISION`** (`ch16/T1601`, `ch17/T1702`, `T1704`, `T1708`): the ND-500 back end
-   builds them since the fourth slice of BUGS.md B3 (2026-10-19); the driver refuses them for the host
-   by name (`REAL8 on the host back end`). The routines for the 64-bit double are in `planc_real.c` and
-   are tested on nd500x rows; what is missing is the C emitter's use of them: the D registers have no
-   host counterpart yet, `F DCONV` and `D FCONR` need the host routines (`planc_fx_to_float` follows the
-   manual; nd500x rounds one bit low, item 5), and the REAL8 `OUTPUT` is `D FCONR d,F` first, so the D
-   format of `#UTRE` sees a REAL (real-compiler-faults 1.37).
+1. **REAL8 and `REAL PRECISION`: what the host does not build yet.** Built 2026-11-21: a REAL8 is
+   the 64-bit word of the ND-500 double in a `uint64_t` (`dt[n]` in the C text, `planc_ld8` /
+   `planc_st8`, high word first), with `planc_d_*` of `runtime/planc_real.c` for `+ - * /`, `NEG`,
+   `ABS`, the relations, `INCR`, `DECR`, `W/H/BY DCONV`, `D WCONV`, `F DCONV` and `D FCONR`, and
+   `OUTPUT` through `D FCONR d,F1` (real-compiler-faults 1.37). Tests: `host_unit_real`
+   (`test_double_forms`), `e2e_host` (`R8A01`, `R8L01` to `R8L04`, `R8L07` to `R8L13`, `R8X02`,
+   `RD01`, `RD50`, `RD52` to `RD55`, `RD62`, `RD65`, `RD70`, `RD71`, `RD82`, `RD86`), `tutorial_host`
+   `ch17/T1702`. Still refused by name by `src/be-c/emit_c.c`, none measured or built: a REAL8
+   parameter, in-value or out-value (they go in D1 or an 8-byte slot, the host hands over the 32-bit
+   W1 only: `R8A02`, `R8A03`, `R8P01` to `R8P05`, `RD64`, `RD80`, `RD81`, `RD83` to `RD85`, `RD87`,
+   `RD88`); INPUT into a REAL8 (`F DCONV R.44B:S,D1` behind `#INRE`: `R8X03` to `R8X05`, `RD74`);
+   OUTPUT of the eight bytes behind `$REAL-PRECISION 8` or more (`D MOVE x,R.44B`: `RD56`, `RD57`,
+   `RD59`, `RD66` to `RD69`, `RD72`, `RD73`); `**` on a REAL8 (item 2: `R8X01`, `RD63`); a REAL8
+   read served from a register copy (the copies `rg[]` are 32-bit). `ch16/T1601` and `ch17/T1708`
+   compile and run but differ from the real run by item 5.
 2. **`r ** n` on a REAL** (`RX01`, the REAL part of `T1704`): the manual (12.1) says what `F AXI`
    gives, not how it multiplies; repeated multiplication and squaring differ in the last bit. The
    microcode was not read. nd500x would give a value, but that is the emulator's, not the machine's.
@@ -2442,8 +2450,15 @@ values in 28 formats, and REAL arithmetic in loops, overflow, underflow and divi
    a message (`planc_f_to_int`).
 5. **`D FCONR`** (the rounding conversion from a double to a single): nd500x rounds one bit low,
    at the bit after the 24th significant bit as an IEEE float would, where 7.2.7 rounds at the bit
-   after the 23rd. 26 of 120 measured rows differ. `planc_fx_to_float` follows the manual; nothing
-   in a compiled program calls it yet.
+   after the 23rd. 26 of 120 measured rows differ. `planc_fx_to_float` follows the manual. Since
+   2026-11-21 a compiled host program calls it (`planc_d_to_f`, the `D FCONR` in front of every
+   OUTPUT of a REAL8), and two tutorial programs show the difference: `ch16/T1601` (1.0E-3, bits 24
+   and 25 of the mantissa are 0 and 1, the rest not zero: by 7.2.7 the word is cut, the host prints
+   `9.999999E-04`, the nd500x run printed `1.000000E-03`) and `ch17/T1708` (1/3, the same bit
+   pattern: host `0.3333333135`, nd500x `0.3333333731`, one unit of the last place higher). Both are
+   in `tests/tutorial/HOST-OPEN`. Which of the two a real ND-500 gives is not known: the microcode of
+   `D FCONR` was not read, and agreeing with nd500x is not proof. To close: read the D FCONR
+   microcode, or a run on a real ND-500.
 6. **In `#UTRE` two places were not reached by any value and stop the program by name:** a 64-bit
    shift of 32 bits or more (U 0B84; it goes through `W SHL x,0x20`, a shift by the size of the
    operand, an illegal operand value in the manual), and a carry out of the high word of the

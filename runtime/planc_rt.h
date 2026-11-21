@@ -126,6 +126,21 @@ static inline void planc_st4(uint32_t a, uint32_t v)
     p[3] = (uint8_t)(v & 0xFFu);
 }
 
+/* Eight bytes, the high word first: a REAL8 in memory is the two words of the ND-500 double
+ * (ND-05.009.4 7.2.6), the word with the sign and the exponent at the lower address
+ * (docs/measurements/real8-2026-10-19.md 4: "the eight bytes of the double, high word
+ * first"). */
+static inline uint64_t planc_ld8(uint32_t a)
+{
+    return ((uint64_t)planc_ld4(a) << 32) | planc_ld4(a + 4u);
+}
+
+static inline void planc_st8(uint32_t a, uint64_t v)
+{
+    planc_st4(a, (uint32_t)(v >> 32));
+    planc_st4(a + 4u, (uint32_t)(v & 0xFFFFFFFFu));
+}
+
 /* The low 1, 2 or 4 bytes of a register without sign ... */
 static inline uint32_t planc_z1(uint32_t v)
 {
@@ -552,6 +567,29 @@ uint32_t planc_f_from_int(int size, uint32_t v);
 /** @brief "r CONVERT INTEGER" into `size` bytes: the fraction dropped, the register is the
  * value cut to `size` bytes with the rest zero. */
 uint32_t planc_f_to_int(int size, uint32_t f);
+
+/* The REAL8 (double, 64 bits: sign, 9-bit exponent, 54 stored mantissa bits, 7.2.6) forms
+ * the compiled code calls: the D instructions. The value is the raw 64-bit word, never a
+ * host double (53 bits: two bits short of the 55 significant bits of the ND-500 double). */
+uint64_t planc_d_add(uint64_t a, uint64_t b); /* D ADD2, Dn + */
+uint64_t planc_d_sub(uint64_t a, uint64_t b); /* D SUB2, Dn - : a - b */
+uint64_t planc_d_mul(uint64_t a, uint64_t b); /* D MUL2, Dn * */
+uint64_t planc_d_div(uint64_t a, uint64_t b); /* D DIV2, Dn / : a / b */
+uint64_t planc_d_neg(uint64_t a);             /* Dn NEG */
+uint64_t planc_d_abs(uint64_t a);             /* Dn ABS */
+/** @brief D COMP2, Dn COMP: below 0, 0, above 0. */
+int planc_d_cmp(uint64_t a, uint64_t b);
+/** @brief W DCONV / H DCONV / BY DCONV: a whole number of `size` bytes with its sign as a
+ * double, not rounded (15.2; every 32-bit number fits the 55 significant bits exactly). */
+uint64_t planc_d_from_int(int size, uint32_t v);
+/** @brief D WCONV / D HCONV / D BYCONV into `size` bytes: the fraction dropped; a double that
+ * does not fit stops the program (15.2 names no value, as planc_f_to_int). */
+uint32_t planc_d_to_int(int size, uint64_t d);
+/** @brief F DCONV: the REAL as a REAL8, exact. */
+uint64_t planc_d_from_f(uint32_t f);
+/** @brief D FCONR: the REAL8 as a REAL, rounded by 7.2.7 at the bit after the 23rd
+ * significant bit (15.3). */
+uint32_t planc_d_to_f(uint64_t d);
 
 /** @brief #UTRE: OUTPUT of a REAL. @param pb the frame of the caller. */
 void planc_utre(uint32_t pb);

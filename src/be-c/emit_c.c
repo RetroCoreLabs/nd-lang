@@ -54,9 +54,14 @@
  * WHAT IS NOT COVERED
  *   - REAL is carried by the float word of the ND-500 in a uint32_t, and every operation on
  *     it is a call of the runtime's own float arithmetic (runtime/planc_real.c); a host
- *     float is never used (BUGS.md B3, B4). Refused by name: REAL8 and REAL PRECISION
- *     (the front end), `**` on a REAL, INPUT into a REAL8; INPUT of a REAL typed without a
- *     point stops the program (runtime/planc_real_in.c, BUGS.md H21).
+ *     float is never used (BUGS.md B3, B4). A REAL8 (and REAL PRECISION of 7 or more) is
+ *     the 64-bit double of the ND-500 in a uint64_t (dt[n], planc_ld8/planc_st8), with the
+ *     D routines of the same file (planc_d_*): + - * /, NEG, ABS, the relations, INCR,
+ *     DECR, W/H/BY DCONV, D WCONV, F DCONV, D FCONR, and OUTPUT through D FCONR.
+ *     Refused by name: `**` on a REAL or REAL8, INPUT into a REAL8, a REAL8 parameter,
+ *     in-value or out-value, OUTPUT of the eight bytes behind $REAL-PRECISION, a REAL8 read
+ *     served from a register; INPUT of a REAL typed without a point stops the program
+ *     (runtime/planc_real_in.c, BUGS.md H21).
  *   - --target 100: the driver refuses "--emit c" with it, because the offsets and sizes
  *     this file gets would be the ND-100's (src/driver/planc.c).
  *   - Not built or run on Windows, macOS, ARM or a big-endian host (design.md 9).
@@ -92,6 +97,8 @@ typedef struct
     int module;                /* number of the module in the file, from 0 */
     const ir_routine *rt;      /* the routine being written */
     int temps;                 /* C temporaries t[n] used so far in this function */
+    int dtemps;                /* C temporaries dt[n] (uint64_t) for REAL8 values, the D
+                                  registers: a 64-bit double does not fit t[n] */
     int own_labels;            /* labels made here: their numbers start at nlabels */
     unsigned char *label_used; /* one byte per label: a goto names it */
     size_t label_cap;
@@ -297,6 +304,40 @@ static txt new_temp(cg *g)
     return mk("t[%d]", g->temps++);
 }
 
+/* A temporary for the value of `e`: dt[n], a uint64_t, when `e` is a REAL8 (the D registers
+ * of the ND-500 hold the 64-bit double, 7.2.6: 55 significant bits, so it is kept as its raw
+ * 64 bits and never as a host double of 53), else t[n]. */
+static txt temp_of(cg *g, const ir_expr *e)
+{
+    if (e && e->real == IR_REAL_D)
+    {
+        return mk("dt[%d]", g->dtemps++);
+    }
+    return new_temp(g);
+}
+
+/* The runtime routine of a floating operation on `e`: planc_f_<op> for a REAL (F),
+ * planc_d_<op> for a REAL8 (D; runtime/planc_real.c). */
+static const char *real_op(const ir_expr *e, const char *op)
+{
+    /* string literals: the name is used after gen() of the operands has run */
+    static const char *const names[][2] = {
+        {"planc_f_add", "planc_d_add"}, {"planc_f_sub", "planc_d_sub"},
+        {"planc_f_mul", "planc_d_mul"}, {"planc_f_div", "planc_d_div"},
+        {"planc_f_neg", "planc_d_neg"}, {"planc_f_abs", "planc_d_abs"},
+    };
+    size_t i;
+    int d = e->real == IR_REAL_D;
+    for (i = 0; i < sizeof names / sizeof names[0]; i++)
+    {
+        if (strcmp(names[i][0] + 8, op) == 0)
+        {
+            return names[i][d];
+        }
+    }
+    return "planc_no_such_real_op";
+}
+
 /* A read the ND-500 back end served from a register (FROM): the copy of the register.
  * STOP: the register's value was not followed; the compile is refused by name. */
 static int fact_read_c(cg *g, const ir_expr *e, txt *res)
@@ -319,6 +360,14 @@ static int fact_read_c(cg *g, const ir_expr *e, txt *res)
     {
         return 0;
     }
+    if (e->real == IR_REAL_D)
+    {
+        /* rg[] are copies of the 32-bit W registers; a D register read again was not
+         * followed for the host */
+        refuse(g, "a REAL8 read served from a D register (BUGS.md H21)");
+        *res = mk("0u");
+        return 1;
+    }
     *res = mk("rg[%d]", f->reg);
     return 1;
 }
@@ -330,6 +379,11 @@ static void fact_keep_c(cg *g, const ir_expr *e, const char *value)
     const ir_fact *f = fact_of(g, e, IR_FACT_KEEP);
     if (!f)
     {
+        return;
+    }
+    if (e->real == IR_REAL_D)
+    {
+        refuse(g, "a REAL8 kept in a D register for a later read (BUGS.md H21)");
         return;
     }
     if (f->size == 1 || f->size == 2)
@@ -411,6 +465,19 @@ static txt direct_addr(cg *g, const ir_expr *e)
  * conversion of a whole number below 2**23 is exact. */
 static txt const_text(const ir_expr *e)
 {
+    if (e->real == IR_REAL_D)
+    {
+        /* A REAL8 constant (lower.c new_real8_const): `hi` 0 a whole number from -32767 to
+         * 32767, the integer operand the machine converts (exact in 55 bits); `hi` 1 the
+         * 8-byte constant, `value` its high word and `lo` its low word, as the real
+         * compiler writes it after the byte CC (real8-2026-10-19.md 4). */
+        if (!e->hi)
+        {
+            return mk("planc_d_from_int(4, 0x%" PRIx64 "u)", (uint64_t)(uint32_t)e->value);
+        }
+        return mk("UINT64_C(0x%08" PRIx64 "%08" PRIx64 ")", (uint64_t)(uint32_t)e->value,
+                  (uint64_t)(uint32_t)e->lo);
+    }
     if (e->real && !e->hi)
     {
         return mk("planc_f_from_int(4, 0x%" PRIx64 "u)", (uint64_t)(uint32_t)e->value);
@@ -556,8 +623,9 @@ static txt compare(ir_cmp c, int no_sign, int size, const char *a, const char *b
 }
 
 /* "a cmp b" on two REAL values: the sign of planc_f_cmp (the ND-500 float compare, which
- * knows that an exponent field of 0 is zero) against 0. */
-static txt compare_real(ir_cmp c, const char *a, const char *b)
+ * knows that an exponent field of 0 is zero) against 0; `dbl` 1: two REAL8 values, D COMP2 /
+ * D COMP, planc_d_cmp. */
+static txt compare_real(ir_cmp c, int dbl, const char *a, const char *b)
 {
     const char *op = c == IRC_EQ   ? "=="
                      : c == IRC_NE ? "!="
@@ -565,7 +633,7 @@ static txt compare_real(ir_cmp c, const char *a, const char *b)
                      : c == IRC_LT ? "<"
                      : c == IRC_GE ? ">="
                                    : "<=";
-    return mk("planc_f_cmp(%s, %s) %s 0", a, b, op);
+    return mk("planc_%c_cmp(%s, %s) %s 0", dbl ? 'd' : 'f', a, b, op);
 }
 
 static void gen_jump(cg *g, const ir_expr *e, int target, int when);
@@ -603,8 +671,10 @@ static void gen_jump_rel(cg *g, const ir_expr *e, int target, int when)
     }
     if (e->a->real || e->b->real)
     {
-        /* F COMP2 / F COMP: the two floats compared as numbers (planc_f_cmp) */
-        out(g, "    if (%s)", compare_real(c, a.s, b.s).s);
+        /* F COMP2 / F COMP (D COMP2 / D COMP for a REAL8): the two floats compared as
+         * numbers (planc_f_cmp, planc_d_cmp) */
+        int dbl = e->a->real == IR_REAL_D || e->b->real == IR_REAL_D;
+        out(g, "    if (%s)", compare_real(c, dbl, a.s, b.s).s);
     }
     else
     {
@@ -714,11 +784,12 @@ static txt gen_binary(cg *g, const ir_expr *e, const char *op, int is_fn)
         a = gen(g, e->a);
         b = gen(g, e->b);
     }
-    r = new_temp(g);
+    r = temp_of(g, e);
     if (e->real)
     {
-        /* F ADD2 / F SUB2 / F MUL2 / F DIV2 and the register forms: `op` is the runtime
-         * routine of the ND-500's own float arithmetic (planc_real.c); no host float */
+        /* F ADD2 / F SUB2 / F MUL2 / F DIV2 and the register forms, and the D forms for a
+         * REAL8: `op` is the runtime routine of the ND-500's own float arithmetic
+         * (planc_real.c); no host float */
         out(g, "    %s = %s(%s, %s);\n", r.s, op, a.s, b.s);
     }
     else if (is_fn)
@@ -827,8 +898,40 @@ static txt gen_convert(cg *g, const ir_expr *e)
             size = e->a->size;
             a = is_operand(e->a, size) ? operand(g, e->a, size) : gen(g, e->a);
         }
+        r = temp_of(g, e);
+        /* a REAL8 target: W DCONV / H DCONV / BY DCONV i,D1 (real8-2026-10-19.md 3) */
+        out(g, "    %s = planc_%c_from_int(%d, %s);\n", r.s, e->real == IR_REAL_D ? 'd' : 'f',
+            size, a.s);
+        return r;
+    }
+    if (e->kind == IRX_FTOD)
+    {
+        /* F DCONV r,D1: the REAL as a REAL8, exact (15.2) */
+        a = is_operand(e->a, 4) ? operand(g, e->a, 4) : gen(g, e->a);
+        r = temp_of(g, e);
+        out(g, "    %s = planc_d_from_f(%s);\n", r.s, a.s);
+        return r;
+    }
+    if (e->kind == IRX_DTOF)
+    {
+        a = is_operand(e->a, 8) ? operand(g, e->a, 8) : gen(g, e->a);
+        r = temp_of(g, e);
+        if (e->real == IR_REAL_D)
+        {
+            /* both sides a REAL8 (behind $REAL-PRECISION 8, ir.h IRX_DTOF): D1 := a */
+            out(g, "    %s = %s;\n", r.s, a.s);
+            return r;
+        }
+        /* D FCONR d,F1: rounded by 7.2.7 (15.3; BUGS.md H21 item 5 for what nd500x does) */
+        out(g, "    %s = planc_d_to_f(%s);\n", r.s, a.s);
+        return r;
+    }
+    if (e->a->real == IR_REAL_D)
+    {
+        /* D WCONV / D HCONV / D BYCONV d,W1: the fraction dropped */
+        a = is_operand(e->a, 8) ? operand(g, e->a, 8) : gen(g, e->a);
         r = new_temp(g);
-        out(g, "    %s = planc_f_from_int(%d, %s);\n", r.s, size, a.s);
+        out(g, "    %s = planc_d_to_int(%d, %s);\n", r.s, e->size, a.s);
         return r;
     }
     a = is_operand(e->a, 4) ? operand(g, e->a, 4) : gen(g, e->a);
@@ -1115,13 +1218,13 @@ static txt gen_node_basic(cg *g, const ir_expr *e, int *done)
         return const_text(e);
     case IRX_VAR:
     case IRX_LOCAL:
-        r = new_temp(g);
+        r = temp_of(g, e); /* a REAL8: dt[n], planc_ld8 */
         out(g, "    %s = %s;\n", r.s, operand(g, e, e->size).s);
         return r;
     case IRX_ELEM:
     case IRX_AT:
         pr = place_prepare(g, e);
-        r = new_temp(g);
+        r = temp_of(g, e);
         out(g, "    %s = planc_ld%d(%s);\n", r.s, e->size, place_addr(g, e, pr).s);
         return r;
     case IRX_BITFIELD: /* packed.inc: Wn GETBF, the two W SHA */
@@ -1150,22 +1253,22 @@ static txt gen_node_basic(cg *g, const ir_expr *e, int *done)
 static txt gen_unary(cg *g, const ir_expr *e)
 {
     txt a = gen(g, e->a);
-    txt r = new_temp(g);
+    txt r = temp_of(g, e);
 
     switch (e->kind)
     {
-    case IRX_NEG: /* Xn NEG: two's complement (ND5 4636); F NEG: the sign of the float */
+    case IRX_NEG: /* Xn NEG: two's complement (ND5 4636); F NEG / D NEG: the sign of the float */
         if (e->real)
         {
-            out(g, "    %s = planc_f_neg(%s);\n", r.s, a.s);
+            out(g, "    %s = %s(%s);\n", r.s, real_op(e, "neg"), a.s);
             return r;
         }
         out(g, "    %s = planc_z%d(0u - %s);\n", r.s, e->size, a.s);
         return r;
-    case IRX_ABS: /* Xn ABS (ND5 4758) */
+    case IRX_ABS: /* Xn ABS (ND5 4758); F ABS / D ABS */
         if (e->real)
         {
-            out(g, "    %s = planc_f_abs(%s);\n", r.s, a.s);
+            out(g, "    %s = %s(%s);\n", r.s, real_op(e, "abs"), a.s);
             return r;
         }
         out(g, "    %s = planc_abs(%d, %s);\n", r.s, e->size, a.s);
@@ -1196,13 +1299,15 @@ static txt gen_node_arith(cg *g, const ir_expr *e, int *done)
         return gen_unary(g, e);
     case IRX_ITOR: /* W FCONV / H FCONV / BY FCONV: the integer as a float, not rounded */
     case IRX_RTOI: /* F WCONV / F HCONV / F BYCONV: the fraction dropped */
+    case IRX_FTOD: /* F DCONV: REAL to REAL8 */
+    case IRX_DTOF: /* D FCONR: REAL8 to REAL */
         return gen_convert(g, e);
     case IRX_ADD:
-        return gen_binary(g, e, e->real ? "planc_f_add" : "+", 0);
+        return gen_binary(g, e, e->real ? real_op(e, "add") : "+", 0);
     case IRX_SUB:
-        return gen_binary(g, e, e->real ? "planc_f_sub" : "-", 0);
+        return gen_binary(g, e, e->real ? real_op(e, "sub") : "-", 0);
     case IRX_MUL:
-        return gen_binary(g, e, e->real ? "planc_f_mul" : "*", 0);
+        return gen_binary(g, e, e->real ? real_op(e, "mul") : "*", 0);
     case IRX_AND:
         return gen_binary(g, e, "&", 0);
     case IRX_OR:
@@ -1212,7 +1317,7 @@ static txt gen_node_arith(cg *g, const ir_expr *e, int *done)
     case IRX_DIV:
         if (e->real)
         {
-            return gen_binary(g, e, "planc_f_div", 0); /* F / operand */
+            return gen_binary(g, e, real_op(e, "div"), 0); /* F / or D / operand */
         }
         if (!e->no_sign)
         {
@@ -1347,7 +1452,7 @@ static txt gen_node_effect(cg *g, const ir_expr *e, int *done)
         pr = place_prepare(g, e->b);
         a = gen(g, e->a);
         b = place_addr(g, e->b, pr);
-        r = new_temp(g);
+        r = temp_of(g, e);
         out(g, "    %s = planc_ld%d(%s);\n", r.s, e->b->size, b.s);
         store(g, e->b->size, b.s, a.s);
         return r;
@@ -1356,6 +1461,15 @@ static txt gen_node_effect(cg *g, const ir_expr *e, int *done)
         /* X INCR place / X DECR place, then the new content is loaded (CP 4.2) */
         pr = place_prepare(g, e->b);
         b = place_addr(g, e->b, pr);
+        if (e->real == IR_REAL_D)
+        {
+            /* D INCR / D DECR (probe RD63): one added to or taken from the double */
+            out(g, "    planc_st8(%s, planc_d_%s(planc_ld8(%s), planc_d_from_int(4, 1u)));\n", b.s,
+                e->kind == IRX_INCR ? "add" : "sub", b.s);
+            r = temp_of(g, e);
+            out(g, "    %s = planc_ld8(%s);\n", r.s, b.s);
+            return r;
+        }
         if (e->real)
         {
             /* F INCR / F DECR: one added to or taken from the float */
@@ -1446,6 +1560,45 @@ static txt gen_node(cg *g, const ir_expr *e)
     if (!e)
     {
         return mk("0u");
+    }
+    if (e->real == IR_REAL_D)
+    {
+        /* The REAL8 kinds the host builds: each makes a dt[n] (uint64_t) or a 64-bit
+         * constant. Any other kind with a REAL8 value would put the double into a 32-bit
+         * C value, so it is refused by name (BUGS.md H21). */
+        switch (e->kind)
+        {
+        case IRX_CONST:
+        case IRX_VAR:
+        case IRX_LOCAL:
+        case IRX_ELEM:
+        case IRX_AT:
+        case IRX_NEG:
+        case IRX_ABS:
+        case IRX_ADD:
+        case IRX_SUB:
+        case IRX_MUL:
+        case IRX_DIV:
+        case IRX_POW: /* refused by name in gen_node_arith (the AXI algorithm) */
+        case IRX_ITOR:
+        case IRX_FTOD:
+        case IRX_DTOF:
+        case IRX_STORE:
+        case IRX_INCR:
+        case IRX_DECR:
+            break;
+        case IRX_CALL:
+            refuse(g, "a REAL8 out-value (the D1 register of a call; BUGS.md H21)");
+            return mk("0u");
+        default:
+            refuse(g, "this kind of REAL8 expression (BUGS.md H21)");
+            return mk("0u");
+        }
+        if (e->kind == IRX_STORE && (packed_is(e->b) || e->b->kind == IRX_BIT))
+        {
+            refuse(g, "a REAL8 stored into a packed place (BUGS.md H21)");
+            return mk("0u");
+        }
     }
     r = gen_node_basic(g, e, &done);
     if (done)
@@ -1610,6 +1763,13 @@ static void gen_effect(cg *g, const ir_expr *e)
     {
         pr = place_prepare(g, e->b);
         da = place_addr(g, e->b, pr);
+        if (e->real == IR_REAL_D)
+        {
+            /* D INCR / D DECR as a statement (probe RD63) */
+            out(g, "    planc_st8(%s, planc_d_%s(planc_ld8(%s), planc_d_from_int(4, 1u)));\n", da.s,
+                e->kind == IRX_INCR ? "add" : "sub", da.s);
+            return;
+        }
         if (e->real)
         {
             out(g, "    planc_st4(%s, planc_f_%s(planc_ld4(%s), planc_f_from_int(4, 1u)));\n", da.s,
@@ -2086,6 +2246,24 @@ static txt gen_call(cg *g, const ir_expr *e)
         refuse(g, "a call with this many parameters");
         return mk("0u");
     }
+    {
+        /* A REAL8 goes to a routine in D1 (in-value) or in an 8-byte slot; neither the D1
+         * hand-over nor the 8-byte slot is built on the host (BUGS.md H21) */
+        int i;
+        int wide = callee && (callee->in_real == IR_REAL_D || callee->out_real == IR_REAL_D);
+        for (i = 0; i < e->nargs; i++)
+        {
+            if (e->args[i].e && e->args[i].e->real == IR_REAL_D)
+            {
+                wide = 1;
+            }
+        }
+        if (wide)
+        {
+            refuse(g, "a REAL8 parameter, in-value or out-value (BUGS.md H21)");
+            return mk("0u");
+        }
+    }
     in_value = pointer = mk("0u");
     /* through a routine pointer: a pointer that needs code is worked out first */
     if (e->b && !is_operand(e->b, 4))
@@ -2167,6 +2345,15 @@ static void gen_output(cg *g, const ir_stmt *s)
     {
         /* a REAL8 place: F DCONV R.44B,D1 behind the call; REAL8 is not built on the host */
         refuse(g, "INPUT into a REAL8 (REAL8 on the host back end, BUGS.md H21)");
+        return;
+    }
+    if (s->kind == IRS_OUTPUT_REAL && (s->wide_real || !s->e2 || s->e2->real != IR_REAL_F))
+    {
+        /* behind $REAL-PRECISION 8 the eight bytes go to R.44B as they are (D MOVE x,R.44B,
+         * real-compiler-faults.md, the directive $REAL-PRECISION; probes RD56, RD74); not built
+         * on the host. Without the
+         * directive the lowering puts D FCONR in front (1.37), so e2 is a REAL. */
+        refuse(g, "OUTPUT of a REAL8 with its eight bytes (D MOVE x,R.44B; BUGS.md H21)");
         return;
     }
     dev = val = mk("0u");
@@ -2465,6 +2652,10 @@ static void routine_locals(cg *g, const ir_routine *rt)
     {
         out(g, "    uint32_t t[%d];\n    (void)t;\n", g->temps);
     }
+    if (g->dtemps) /* the REAL8 values: the raw 64-bit words of the ND-500 double */
+    {
+        out(g, "    uint64_t dt[%d];\n    (void)dt;\n", g->dtemps);
+    }
     if (g->facts) /* the copies of W1..W4 (fact_keep_c, fact_read_c) */
     {
         out(g, "    uint32_t rg[8] = { 0 };\n    (void)rg;\n");
@@ -2585,6 +2776,7 @@ static void emit_routine(cg *g, const ir_routine *rt)
     g->len = g->cap = 0;
     g->rt = rt;
     g->temps = g->own_labels = g->resumes = g->uses_dispatch = 0;
+    g->dtemps = 0;
     g->ftemps = g->max_ftemps = g->ftemp_floor = 0;
     g->word_end = 0;
     if (g->label_used)
@@ -2616,6 +2808,12 @@ static void emit_routine(cg *g, const ir_routine *rt)
     {
         free(body);
         return;
+    }
+    if (rt->in_real == IR_REAL_D || rt->out_real == IR_REAL_D)
+    {
+        /* the in-value and the out-value of a REAL8 are in D1 (real8-2026-10-19.md 3);
+         * planc_w1 is the 32-bit W1 (BUGS.md H21) */
+        refuse(g, "a routine with a REAL8 in-value or out-value (BUGS.md H21)");
     }
     if (!rt->is_main && rt->in_slot >= 0) /* W1 =: B.x - the in-value (CP 2.2) */
     {

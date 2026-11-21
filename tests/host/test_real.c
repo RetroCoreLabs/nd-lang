@@ -838,6 +838,73 @@ static void test_input(void)
     }
 }
 
+/* The REAL8 entry points the C emitter calls (planc_d_*, planc_ld8, planc_st8). The words
+ * are worked out by hand from the manual: 7.2.6 (sign bit 63, exponent field bits 62..54
+ * with bias 256, 54 stored mantissa bits behind an implicit 1, value 0.1m * 2**(e-256)),
+ * 7.2.7 (rounding), 15.2 (CONV not rounded), 15.3 (CONR rounded). */
+static void test_double_forms(void)
+{
+    const uint64_t one = UINT64_C(0x4040000000000000);   /* 1.0 = 0.5 * 2**1: field 257 */
+    const uint64_t two = UINT64_C(0x4080000000000000);   /* 2.0: field 258 */
+    const uint64_t three = UINT64_C(0x40A0000000000000); /* 3.0 = 0.11b * 2**2 */
+    const uint64_t m_one = UINT64_C(0xC040000000000000); /* -1.0: the sign bit */
+    /* 1/3 = 0.1010...b * 2**-1: field 255; the 55 significant bits end on a 1 and the
+     * bit after them is 0, so 7.2.7 adds nothing: stored bits 0101...01 (54 bits) */
+    const uint64_t third = UINT64_C(0x3FD5555555555555);
+    uint8_t bytes[8];
+    int i;
+
+    /* W DCONV, H DCONV, BY DCONV: the operand read with its sign (15.2) */
+    CHECK(planc_d_from_int(4, 1u) == one);
+    CHECK(planc_d_from_int(4, 3u) == three);
+    CHECK(planc_d_from_int(4, 0xFFFFFFFFu) == m_one);
+    CHECK(planc_d_from_int(1, 0xFFu) == m_one);   /* a byte 0xFF is -1 */
+    CHECK(planc_d_from_int(2, 0xFFFFu) == m_one); /* a halfword 0xFFFF is -1 */
+    CHECK(planc_d_from_int(4, 0u) == 0u);
+    /* 2**31 - 1 has 31 significant bits: exact in the 55 of the double (field 256 + 31) */
+    CHECK(planc_d_from_int(4, 0x7FFFFFFFu) ==
+          ((UINT64_C(287) << 54) | (UINT64_C(0x3FFFFFFF) << 24)));
+
+    /* the four operations, NEG, ABS, the compare */
+    CHECK(planc_d_add(one, one) == two);
+    CHECK(planc_d_sub(three, one) == two);
+    CHECK(planc_d_sub(one, three) == (two | (UINT64_C(1) << 63)));
+    CHECK(planc_d_mul(one, three) == three);
+    CHECK(planc_d_div(one, three) == third);
+    CHECK(planc_d_neg(one) == m_one);
+    CHECK(planc_d_abs(m_one) == one);
+    CHECK(planc_d_cmp(one, three) < 0);
+    CHECK(planc_d_cmp(three, one) > 0);
+    CHECK(planc_d_cmp(m_one, one) < 0);
+    CHECK(planc_d_cmp(one, one) == 0);
+
+    /* D WCONV: the fraction dropped */
+    CHECK(planc_d_to_int(4, three) == 3u);
+    CHECK(planc_d_to_int(4, m_one) == 0xFFFFFFFFu);
+    CHECK(planc_d_to_int(2, m_one) == 0xFFFFu); /* the register cut to the halfword */
+    CHECK(planc_d_to_int(4, third) == 0u);
+
+    /* F DCONV: exact; the single 1.0 is 0x40400000 (field 257 at bit 22) */
+    CHECK(planc_d_from_f(0x40400000u) == one);
+    CHECK(planc_d_from_f(0x3FD55555u) == UINT64_C(0x3FD5555500000000));
+
+    /* D FCONR of 1/3: 23 significant bits end on a 1 (s23), the bit after (s24) is 0, so
+     * 7.2.7 adds nothing: 0x3FD55555. nd500x gives 0x3FD55556 here (the tutorial program
+     * ch17/T1708 printed 0.3333333731, the word one higher: BUGS.md H21 item 5). */
+    CHECK(planc_d_to_f(third) == 0x3FD55555u);
+    CHECK(planc_d_to_f(one) == 0x40400000u);
+
+    /* a REAL8 in memory: eight bytes, the high word (sign, exponent) first */
+    planc_st8(area + 1000u, third);
+    for (i = 0; i < 8; i++)
+    {
+        bytes[i] = (uint8_t)planc_ld1(area + 1000u + (uint32_t)i);
+    }
+    CHECK(bytes[0] == 0x3Fu && bytes[1] == 0xD5u && bytes[2] == 0x55u && bytes[7] == 0x55u);
+    CHECK(planc_ld4(area + 1000u) == 0x3FD55555u);
+    CHECK(planc_ld8(area + 1000u) == third);
+}
+
 int main(void)
 {
     planc_start();
@@ -849,6 +916,7 @@ int main(void)
     test_measured_rows();
     test_conversions();
     test_against_reference();
+    test_double_forms();
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;
 }

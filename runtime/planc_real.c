@@ -669,3 +669,80 @@ uint32_t planc_f_to_int(int size, uint32_t f)
     }
     return size == 1 ? planc_z1(v) : size == 2 ? planc_z2(v) : v;
 }
+
+/* ---- the double (REAL8), as the compiled code calls it: the D instructions --------------
+ * The same routines with dbl 1: 55 significant bits, rounded by 7.2.7 (ND-05.009.4 7.2.6,
+ * 7.2.7). The 64-bit word is the value; no host double is used (it has 53 bits). */
+
+uint64_t planc_d_add(uint64_t a, uint64_t b)
+{
+    return planc_fx_add(a, b, 1);
+}
+
+uint64_t planc_d_sub(uint64_t a, uint64_t b)
+{
+    return planc_fx_sub(a, b, 1);
+}
+
+uint64_t planc_d_mul(uint64_t a, uint64_t b)
+{
+    return planc_fx_mul(a, b, 1);
+}
+
+uint64_t planc_d_div(uint64_t a, uint64_t b)
+{
+    return planc_fx_div(a, b, 1);
+}
+
+uint64_t planc_d_neg(uint64_t a)
+{
+    return planc_fx_neg(a, 1);
+}
+
+uint64_t planc_d_abs(uint64_t a)
+{
+    return planc_fx_abs(a, 1);
+}
+
+int planc_d_cmp(uint64_t a, uint64_t b)
+{
+    return planc_fx_cmp(a, b, 1);
+}
+
+/* W DCONV, H DCONV, BY DCONV (15.2: CONV is not rounded; a 32-bit number has at most 32
+ * significant bits and the double keeps 55, so nothing is dropped). */
+uint64_t planc_d_from_int(int size, uint32_t v)
+{
+    int32_t s = size == 1 ? planc_s1(v) : size == 2 ? planc_s2(v) : planc_s4(v);
+    return planc_fx_from_int(s, 1, 0);
+}
+
+/* D WCONV, D HCONV, D BYCONV: the fraction dropped (15.2). */
+uint32_t planc_d_to_int(int size, uint64_t d)
+{
+    int over;
+    uint32_t v = planc_fx_to_int(d, 1, &over);
+    int32_t s = (int32_t)v;
+    if (over || (size == 1 && (s < -128 || s > 127)) || (size == 2 && (s < -32768 || s > 32767)))
+    {
+        /* 15.2 names no value for the integer overflow of a conversion (as planc_f_to_int;
+         * BUGS.md H21 item 4) */
+        planc_stop("d CONVERT INTEGER: the REAL8 does not fit the INTEGER (ND5 15.2 gives no "
+                   "value for the overflow; BUGS.md H21)");
+    }
+    return size == 1 ? planc_z1(v) : size == 2 ? planc_z2(v) : v;
+}
+
+/* F DCONV: exact, the 23 significant bits fit the 55 (15.2). */
+uint64_t planc_d_from_f(uint32_t f)
+{
+    return planc_fx_to_double(f);
+}
+
+/* D FCONR: rounded by 7.2.7 (15.3: CONR rounds). nd500x rounds at the bit after the 24th
+ * significant bit instead (BUGS.md H21 item 5: 26 of 120 measured rows differ); this
+ * follows the manual. */
+uint32_t planc_d_to_f(uint64_t d)
+{
+    return planc_fx_to_float(d, 1);
+}
