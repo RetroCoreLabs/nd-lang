@@ -126,10 +126,30 @@ Part 1 - views beside the source, with highlighting (shared work; per compiler o
 - Done when: for each language and machine with line information, moving the cursor in the source highlights its code.
 
 Part 2 - debugging, one machine at a time, ND-100 first (the owner may change the order):
-- [ ] 2a nd100x's debugger follows a program SINTRAN loaded, at the addresses the real BRF-LINKER gave it.
-- [ ] 2b A table from those addresses to source lines, from the linker's output and the line information of part 1.
-- [ ] 2c F5 starts, a breakpoint on a source line stops, stepping moves the source and the assembly highlight together.
-- [ ] 2d Then the ND-500 (nd500x; its debugger not yet checked for this) and the PC (gdb on the C text).
+  Measured 2026-11-21 (`docs/measurements/nd100-debug-path-2026-11-21.md`): the program's addresses are the
+  linker's (first unit at 0, MAIN 470 = its offset in the object); a source breakpoint stops the program
+  under SINTRAN when nd100x is given the map by `launch` before the boot; stepping and breakpoints do not
+  know which program runs, so a step ends in another program when SINTRAN switches.
+- [ ] 2a In nd100x (its repository; the owner or its session): (1) a breakpoint and a step belong to one
+      program: stop only when the level and the page table of the running level (PIL and the PCR page-table
+      field) are those the program had when the session began (or that a launch argument names);
+      a step that leaves the program runs until the program is back, at the next line; (2) find why a
+      breakpoint on the first instruction of a `:PROG` (entered by a level switch) is missed; (3) `launch`
+      on an attached, running machine crashes (signal 11); (4) a way to load a map without `launch`
+      before the boot (e.g. attach with a map file), so that the session can start after log in.
+- [ ] 2b The line table for a SINTRAN program: `aout2brf -S NAME.srcmap` writes `FILE:LINE -> OFFSET`
+      from the line stabs of the object (the offsets `nd100-dump -s` shows); `planc-run --on 100` adds the
+      unit's load address, read from BRF-LINKER's `FREE: P lo-hi` line before that unit's LOAD in load.log
+      (0 for the first unit), and writes the map beside the program. Unit test: the map of N100A against
+      the measured table; one run with two units to measure the second unit's base.
+- [ ] 2c A debug mode of the ND-100 run: `planc-run --on 100 --debug PORT` starts nd100x with `-d -p PORT`,
+      waits for the client before the boot, then logs in and starts the program as now. The extension's
+      F5 (debug type `planc`) builds with `-g`, starts that, sends `launch` with the `:PROG`, the map and
+      the source, and continues; breakpoints are set after the program is started (needs 2a(1) to be safe).
+- [ ] 2d Stepping moves the assembly highlight: the stopped line from the debugger drives
+      vscode-npl/src/asmlines.ts as the cursor does. Test in vscode-npl/tests: one PLANC program stopped on
+      line 12 and stepped two lines (the measured session, scripted).
+- [ ] 2e Then the ND-500 (nd500x; its debugger not yet checked for this) and the PC (gdb on the C text).
 
 ## Phase 4 - Better editing
 
