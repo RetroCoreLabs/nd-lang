@@ -49,6 +49,33 @@ the next / previous error. Hover over a keyword for its explanation.
 **Input:** on the PC the program reads from the terminal. On the ND-500 and the ND-100 it does not (yet): it reads
 the lines of the settings `planc.nd500.input` and `planc.nd100.input`.
 
+### C for the ND-100 and the ND-500
+
+| Command | Button | What it does | Needs |
+|---|---|---|---|
+| C: show ND-100 assembly beside | yes | Compiles the saved C file with the ND-100 C compiler, stopped at assembly text, and shows the text in a read-only view beside the C file. Made again each time you save. | WSL on Windows, the ND-100 C compiler |
+| C: show ND-500 assembly beside | yes | The same with the ND-500 C compiler (pcc-nd500). | WSL on Windows, the ND-500 C compiler |
+
+The compiler's errors and warnings go to the **Problems panel** with their line, marked "ND-100 C" or "ND-500 C". When
+the compiler writes no assembly, the view shows its messages and the command line it ran.
+
+The command lines, run in a new temporary folder (on Windows inside WSL, with the paths written as WSL paths):
+
+    nd100-nd-bsd-pcc -S /path/to/FILE.c     # writes FILE.s in the current folder
+    nd500-cc -S /path/to/FILE.c             # writes FILE.s in the current folder; it ignores -o together with -S
+
+The compiler names come from `ndlang.c.nd100.compiler` and `ndlang.c.nd500.compiler`. The ND-500 C compiler only takes
+the old C form of function heads (`int add(a, b) int a, b; { ... }`): a head with types in the brackets gives
+"syntax error". What was measured: `docs/measurements/c-compilers-assembly-and-lines-2026-11-21.md`.
+
+**Only in folders you mark as ND C.** Every C project on the computer uses the same language, C, so the extension does not
+put these commands on every C file. They appear in the command palette and on the title bar of a C file only when the
+open folder says it holds ND C programs: set `ndlang.c.ndFolder` to true in the folder's settings
+(`.vscode/settings.json`: `"ndlang.c.ndFolder": true`), or pick "yes" for "This folder holds ND C programs" in the
+settings window, which writes it there. A setting was picked over a language of its own for ND C because a C file then
+keeps the C colouring and the C tools you already have; a language of its own would have had no colouring and would have
+taken those tools away from the file.
+
 ### NPL and MAC
 
 | Command | Button | What it does |
@@ -204,6 +231,7 @@ On Linux the same settings are plain Linux paths and no WSL is involved; `planc.
 | `ndlang.c.nd100.assembler` | nd100-as | The assembler for the ND-100 C compiler's output. |
 | `ndlang.c.nd500.compiler` | nd500-cc | The C compiler for the ND-500 (pcc-nd500). |
 | `ndlang.c.nd500.assembler` | nd500-as | The assembler for the ND-500 C compiler's output. |
+| `ndlang.c.ndFolder` | false | The open folder holds ND C programs: the two C commands are offered on its C files. Kept in the folder's settings. |
 
 ## File types
 

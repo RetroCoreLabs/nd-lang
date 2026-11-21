@@ -22,6 +22,7 @@ import { Kind, buildCommand, debugCommand, previewCommand, previewText, steps } 
 import { Hit, hoverFor, hoverNpl, hoverPlanc, loadHelp } from './hover';
 import { fixFor } from './fixes';
 import { activatePlanc, deactivatePlanc } from './planc';
+import { activateNdC } from './cbeside';
 import { runnable } from './plancrun';
 import { registerSettingsWindow } from './settingsview';
 
@@ -450,6 +451,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         }));
     await startServer();
     registerSettingsWindow(context);
+    activateNdC(context);
     await activatePlanc(context);
 }
 

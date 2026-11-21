@@ -263,6 +263,12 @@
           "type": "string",
           "default": "nd500-as",
           "description": "The assembler the ND-500 C compiler's output is assembled with (on Windows: its path inside WSL, or a name on the PATH there)."
+        },
+        "ndlang.c.ndFolder": {
+          "type": "boolean",
+          "default": false,
+          "scope": "window",
+          "description": "This folder holds C programs for the ND-100 and the ND-500: offer C: show ND-100 assembly beside and C: show ND-500 assembly beside on its C files. Set it in the folder (workspace) settings, not for every folder."
         }
       }
     },
@@ -344,9 +350,29 @@
           "group": "navigation"
         },
         {
+          "command": "ndlang.c.show100",
+          "when": "resourceLangId == c && config.ndlang.c.ndFolder",
+          "group": "navigation"
+        },
+        {
+          "command": "ndlang.c.show500",
+          "when": "resourceLangId == c && config.ndlang.c.ndFolder",
+          "group": "navigation"
+        },
+        {
           "command": "ndlang.settings",
-          "when": "resourceLangId == planc || resourceLangId == npl || resourceLangId == mac",
+          "when": "resourceLangId == planc || resourceLangId == npl || resourceLangId == mac || (resourceLangId == c && config.ndlang.c.ndFolder)",
           "group": "navigation@99"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "ndlang.c.show100",
+          "when": "resourceLangId == c && config.ndlang.c.ndFolder"
+        },
+        {
+          "command": "ndlang.c.show500",
+          "when": "resourceLangId == c && config.ndlang.c.ndFolder"
         }
       ]
     },
@@ -412,6 +438,16 @@
         "command": "ndlang.settings",
         "title": "ND-lang: settings (compilers, assemblers, emulators and paths)",
         "icon": "$(gear)"
+      },
+      {
+        "command": "ndlang.c.show100",
+        "title": "C: show ND-100 assembly beside",
+        "icon": "$(file-binary)"
+      },
+      {
+        "command": "ndlang.c.show500",
+        "title": "C: show ND-500 assembly beside",
+        "icon": "$(file-code)"
       }
     ],
     "taskDefinitions": [

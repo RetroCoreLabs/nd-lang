@@ -663,8 +663,64 @@ function runnableChecks() {
     fs.rmSync(dir, { recursive: true, force: true });
 }
 
+// C: show ND-100 / ND-500 assembly beside (src/cview.ts): the command line from the settings, the messages of each compiler
+// (tests/data/c/*-errors.txt, captured from the real compilers) as problems, and the line marks of -g. With the compilers
+// reachable (on Windows through wsl.exe) one small C file is compiled for each machine and the .s file must be there.
+function cChecks() {
+    const c = require('../out/cview.js');
+    const BS = String.fromCharCode(92);
+    const win = 'E' + ':' + BS + 'w' + BS + 'k.c';
+    let l = c.cAssemblyCommand('nd100-nd-bsd-pcc', win, 'C' + ':' + BS + 't' + BS + 'd', true, false);
+    check(l.command === 'wsl.exe' && JSON.stringify(l.args) === JSON.stringify(['-e', 'sh', '-c', 'cd "$1" && shift && exec "$@"', 'sh', '/' + 'mnt/c/t/d', 'nd100-nd-bsd-pcc', '-S', '/' + 'mnt/e/w/k.c']), 'C view: the ND-100 command line on Windows (' + JSON.stringify(l) + ')');
+    l = c.cAssemblyCommand('nd500-cc', '/src/k.c', '/tmp/d', false, true);
+    check(l.command === 'nd500-cc' && JSON.stringify(l.args) === JSON.stringify(['-S', '-g', '/src/k.c']) && l.cwd === '/tmp/d', 'C view: the ND-500 command line on Linux, with -g (' + JSON.stringify(l) + ')');
+    check(c.cAssemblyName('/src/prog.c') === 'prog.s' && c.cAssemblyName(win) === 'k.s', 'C view: the .s file is named from the C file');
+
+    const p100 = c.parseCProblems('nd100', fs.readFileSync(path.join(__dirname, 'data', 'c', 'nd100-errors.txt'), 'latin1'));
+    const want100 = [['err.c', 5, false, 'syntax error'], ['err.c', 5, false, 'cannot recover from earlier errors: goodbye!'],
+        ['err2.c', 6, true, 'illegal pointer combination'], ['err2.c', 7, false, 'q undefined'], ['err2.c', 7, false, 'cannot recover from earlier errors: goodbye!'],
+        ['inc.c', 1, false, "cannot find 'nope.h'"], ['warn.c', 1, true, 'illegal combination of pointer and integer']];
+    check(p100.length === 8, 'C view: the ND-100 messages give 8 problems (' + p100.length + ')');
+    for (let i = 0; i < want100.length; i++) {
+        const w = want100[i]; const g = p100[i] || {};
+        check(g.file === w[0] && g.line === w[1] && g.warning === w[2] && g.message === w[3], 'C view: ND-100 problem ' + (i + 1) + ' ' + JSON.stringify(g));
+    }
+    check(/^compiler error: Cannot generate code/.test((p100[7] || {}).message || ''), 'C view: ND-100 problem 8 is the compiler error of warn.c');
+    const p500 = c.parseCProblems('nd500', fs.readFileSync(path.join(__dirname, 'data', 'c', 'nd500-errors.txt'), 'latin1'));
+    const want500 = [['err.c', 5, false, 'syntax error'], ['err.c', 6, false, 'y undefined'], ['err2.c', 6, true, 'illegal pointer combination'],
+        ['err2.c', 7, false, 'q undefined'], ['inc.c', 2, false, "Can't find include file nope.h"]];
+    check(p500.length === want500.length, 'C view: the ND-500 messages give 5 problems (' + p500.length + ')');
+    for (let i = 0; i < want500.length; i++) {
+        const w = want500[i]; const g = p500[i] || {};
+        check(g.file === w[0] && g.line === w[1] && g.warning === w[2] && g.message === w[3], 'C view: ND-500 problem ' + (i + 1) + ' ' + JSON.stringify(g));
+    }
+
+    // the line marks of -g, from the .s text the compilers wrote for tests/data/c/long.c (measured 2026-11-21)
+    const m100 = c.cLineMarks('nd100', fs.readFileSync(path.join(__dirname, 'data', 'c', 'long.nd100-g.s'), 'latin1'));
+    check(JSON.stringify(m100.map((m) => m.sourceLine)) === JSON.stringify([3, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), 'C view: ND-100 -g marks lines 3 to 12, decimal (' + m100.map((m) => m.sourceLine) + ')');
+    const m500 = c.cLineMarks('nd500', fs.readFileSync(path.join(__dirname, 'data', 'c', 'long.nd500-g.s'), 'latin1'));
+    check(JSON.stringify(m500.map((m) => m.sourceLine)) === JSON.stringify([3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), 'C view: ND-500 -g marks lines 3 to 12, octal (' + m500.map((m) => m.sourceLine) + ')');
+    check(c.cLineMarks('nd500', '\t.stabd\t0104,0,010\n')[0].sourceLine === 8, 'C view: ND-500 line 010 is line 8');
+
+    // the real compilers, when they can be started
+    const windows = process.platform === 'win32';
+    const src = path.join(__dirname, 'data', 'c', 'long.c');
+    for (const [machine, compiler] of [['nd100', 'nd100-nd-bsd-pcc'], ['nd500', 'nd500-cc']]) {
+        const probe = windows ? spawnSync('wsl.exe', ['-e', 'sh', '-c', 'command -v ' + compiler], { encoding: 'utf8' }) : spawnSync('sh', ['-c', 'command -v ' + compiler], { encoding: 'utf8' });
+        if (probe.status !== 0) { console.log('(C view on ' + machine + ' not run: ' + compiler + ' not found' + (windows ? ' inside WSL' : '') + ')'); continue; }
+        const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'ndc-test-'));
+        const line = c.cAssemblyCommand(compiler, src, dir, windows, false);
+        const r = spawnSync(line.command, line.args, { cwd: line.cwd, encoding: 'latin1' });
+        const out = path.join(dir, c.cAssemblyName(src));
+        check(r.status === 0 && fs.existsSync(out) && /_f:/.test(fs.readFileSync(out, 'latin1')), 'C view: ' + compiler + ' -S writes long.s with the function _f (' + r.status + ' ' + String(r.stderr).trim() + ')');
+        // wsl.exe can hold its current folder for a moment after it ends (EBUSY on Windows): tried again
+        fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+    }
+}
+
 main().then(plancChecks).then(runnableChecks).then(settingsWindowChecks).then(plancViewChecks).then(allThreeChecks).then(runOnPcChecks).then(runOn500Checks).then(runOn100Checks).then(() => {
     hoverChecks();
+    cChecks();
     console.log(checks + ' checks, ' + failed + ' failed');
     process.exit(failed ? 1 : 0);
 }, (error) => {

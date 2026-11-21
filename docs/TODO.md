@@ -119,10 +119,8 @@ assembler listing with addresses and symbol names, or both); the assembly lines 
 highlighted; then debugging that steps in the source while the assembly follows. Order set by the owner: part 1, then part 2.
 
 Part 1 - views beside the source, with highlighting (shared work; per compiler only the line information):
-- [ ] 1b C in the extension: compile a `.c` file with the ND-100 C compiler (ccom/nd100-as, WSL) and the ND-500 one
-      (pcc-nd500: nd500-cc, nd500-as), and show its assembly beside it.
 - [ ] 1c Line information from every compiler: PLANC ND-100 has it (`planc -g`); PLANC ND-500 (our back end writes none),
-      PLANC host C text (`#line`), NPL to MAC (not checked), C ND-100 (ccom -g has it), C ND-500 (not checked).
+      PLANC host C text (`#line`), NPL to MAC (not checked), C ND-100 and C ND-500 (both have it with -g, as stabs: docs/measurements/c-compilers-assembly-and-lines-2026-11-21.md).
 - [ ] 1d The listing with addresses and symbols: MAC has one (NPL); whether nd100-as and nd500-as print one is not checked.
 - [ ] 1e The view follows the cursor: the assembly lines of the current source line highlighted, and the other way round.
 - Done when: for each language and machine with line information, moving the cursor in the source highlights its code.

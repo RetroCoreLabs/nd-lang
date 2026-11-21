@@ -1,0 +1,20 @@
+== err.c
+err.c, line 5: syntax error
+err.c, line 5: cannot recover from earlier errors: goodbye!
+error: /usr/local/libexec/nd100-nd-bsd-ccom terminated with status 1
+rc=1
+== err2.c
+err2.c, line 6: warning: illegal pointer combination
+err2.c, line 7: q undefined
+err2.c, line 7: cannot recover from earlier errors: goodbye!
+error: /usr/local/libexec/nd100-nd-bsd-ccom terminated with status 1
+rc=1
+== inc.c
+inc.c:1: error: cannot find 'nope.h'
+error: /usr/local/libexec/nd100-nd-bsd-cpp terminated with status 1
+rc=1
+== warn.c
+warn.c, line 1: warning: illegal combination of pointer and integer
+warn.c, line 1: compiler error: Cannot generate code, node 0x556e4f3bc9f0 op SCONV
+error: /usr/local/libexec/nd100-nd-bsd-ccom terminated with status 1
+rc=1

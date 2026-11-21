@@ -1,0 +1,11 @@
+== err.c
+"err.c", line 5: syntax error
+"err.c", line 6: y undefined
+rc=1
+== err2.c
+"err2.c", line 6: warning: illegal pointer combination
+"err2.c", line 7: q undefined
+rc=1
+== inc.c
+inc.c: 2: Can't find include file nope.h
+rc=1

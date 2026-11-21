@@ -30,8 +30,8 @@ export const GROUPS: Group[] = [
 // ---- What each setting is -------------------------------------------------------------------------------------------
 
 // What a setting holds. program: a path or a bare name looked up on the PATH; file, folder: a path; files, folders: a
-// list of paths, one per line; lines: a list of text lines; text, choice, number: a plain value.
-export type Kind = 'program' | 'file' | 'folder' | 'files' | 'folders' | 'lines' | 'text' | 'choice' | 'number';
+// list of paths, one per line; lines: a list of text lines; text, choice, number: a plain value; yesno: true or false.
+export type Kind = 'program' | 'file' | 'folder' | 'files' | 'folders' | 'lines' | 'text' | 'choice' | 'number' | 'yesno';
 
 export interface SettingInfo {
     group: string;
@@ -41,6 +41,7 @@ export interface SettingInfo {
     bundled?: string;    // empty: the program of this name inside the package (bin/<platform>-<arch>/) is used
     onPath?: string;     // empty (and nothing inside the package): this program name is looked up on the PATH
     empty?: string;      // what is used when the setting is empty, in plain words
+    folder?: boolean;    // saved to the settings of the open folder (workspace), not to the user settings
 }
 
 // Every setting of package.json must be in this table: the test "the window shows every setting" fails otherwise.
@@ -70,7 +71,8 @@ export const SETTINGS: Record<string, SettingInfo> = {
     'ndlang.c.nd100.compiler': { group: 'c', label: 'ND-100 C compiler', kind: 'program', wsl: true },
     'ndlang.c.nd100.assembler': { group: 'c', label: 'ND-100 assembler for C', kind: 'program', wsl: true },
     'ndlang.c.nd500.compiler': { group: 'c', label: 'ND-500 C compiler', kind: 'program', wsl: true },
-    'ndlang.c.nd500.assembler': { group: 'c', label: 'ND-500 assembler for C', kind: 'program', wsl: true }
+    'ndlang.c.nd500.assembler': { group: 'c', label: 'ND-500 assembler for C', kind: 'program', wsl: true },
+    'ndlang.c.ndFolder': { group: 'c', label: 'This folder holds ND C programs', kind: 'yesno', folder: true }
 };
 
 // A setting as the window shows it: the table above plus what package.json and the user settings say.
@@ -176,7 +178,7 @@ function isBareName(s: string): boolean {
 // What to test for a setting with the given value (as the window holds it now, not yet saved).
 export function planCheck(f: Field, value: unknown, ctx: CheckContext): CheckPlan {
     const kind = f.info.kind;
-    if (kind === 'text' || kind === 'choice' || kind === 'number' || kind === 'lines') return { probes: [], what: [], none: '' };
+    if (kind === 'text' || kind === 'choice' || kind === 'number' || kind === 'lines' || kind === 'yesno') return { probes: [], what: [], none: '' };
     const where: 'host' | 'wsl' = f.wsl ? 'wsl' : 'host';
     const inWsl = f.wsl ? ' inside WSL' : '';
     const list = Array.isArray(value) ? (value as unknown[]).map(String) : (value === undefined || value === null || String(value) === '' ? [] : [String(value)]);
@@ -303,6 +305,7 @@ export function pickedForWsl(fsPath: string, distro: string | undefined): { valu
 function normal(f: Field, v: unknown): unknown {
     if (Array.isArray(v)) return (v as unknown[]).map((s) => String(s).trim()).filter((s) => s.length > 0);
     if (f.info.kind === 'number') return v === '' || v === null || v === undefined ? undefined : Number(v);
+    if (f.info.kind === 'yesno') return v === true || v === 'true';
     if (typeof v === 'string') return v.trim();
     return v;
 }
@@ -320,7 +323,8 @@ export function computeWrites(fields: Field[], edited: Record<string, unknown>):
         if (!Object.prototype.hasOwnProperty.call(edited, f.key)) continue;
         let v = normal(f, edited[f.key]);
         if (v === '' || v === undefined || (Array.isArray(v) && v.length === 0) || same(v, f.defaultValue)) v = undefined;
-        if (!same(v, f.userValue)) out.push({ key: f.key, value: v });
+        // a folder setting is compared with what the folder holds, the others with the user settings
+        if (!same(v, f.info.folder === true ? f.folderValue : f.userValue)) out.push({ key: f.key, value: v });
     }
     return out;
 }
@@ -486,7 +490,9 @@ function renderRow(f: Field, i: number): string {
     const k = f.info.kind;
     const id = 'v-' + f.key;
     let control: string;
-    if (k === 'choice') {
+    if (k === 'yesno') {
+        control = '<select id="' + id + '">' + ['false', 'true'].map((c) => '<option value="' + c + '"' + (c === String(f.value === true) ? ' selected' : '') + '>' + (c === 'true' ? 'yes' : 'no') + '</option>').join('') + '</select>';
+    } else if (k === 'choice') {
         control = '<select id="' + id + '">' + f.choices.map((c) => '<option' + (c === String(f.value) ? ' selected' : '') + '>' + escapeHtml(c) + '</option>').join('') + '</select>';
     } else if (k === 'lines' || k === 'files' || k === 'folders') {
         const v = Array.isArray(f.value) ? (f.value as unknown[]).map(String).join('\n') : '';

@@ -15,7 +15,7 @@
 import * as path from 'path';
 import * as childProcess from 'child_process';
 import * as vscode from 'vscode';
-import { CheckPlan, Field, RowStatus, computeWrites, makeFields, pickedForWsl, planCheck, renderPage, rowStatus, runProbes, Probe } from './settingsmodel';
+import { CheckPlan, Field, RowStatus, computeWrites, makeFields, pickedForWsl, planCheck, renderPage, rowStatus, runProbes, Probe, SETTINGS } from './settingsmodel';
 
 let panel: vscode.WebviewPanel | undefined;
 let distroCache: string | undefined | null = null;   // null: not asked yet; undefined: WSL did not answer
@@ -109,12 +109,20 @@ function openSettings(context: vscode.ExtensionContext): void {
             void p.webview.postMessage({ kind: 'checked', status });
         } else if (msg.kind === 'save' && msg.values !== undefined) {
             const writes = computeWrites(fields, msg.values);
+            let toFolder = 0;
             for (let i = 0; i < writes.length; i++) {
                 const key = writes[i].key;
                 const dot = key.lastIndexOf('.');
-                await vscode.workspace.getConfiguration(key.slice(0, dot)).update(key.slice(dot + 1), writes[i].value, vscode.ConfigurationTarget.Global);
+                // a folder setting (SETTINGS[key].folder) goes to the settings of the open folder; it needs one open
+                const folder = SETTINGS[key] !== undefined && SETTINGS[key].folder === true;
+                if (folder && vscode.workspace.workspaceFolders === undefined) {
+                    void vscode.window.showWarningMessage(SETTINGS[key].label + ': open a folder first; this setting is kept in the settings of the folder.');
+                    continue;
+                }
+                if (folder) toFolder++;
+                await vscode.workspace.getConfiguration(key.slice(0, dot)).update(key.slice(dot + 1), writes[i].value, folder ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.Global);
             }
-            render(writes.length === 0 ? 'Nothing to write: the values are the ones already saved.' : 'Saved ' + writes.length + ' setting' + (writes.length === 1 ? '' : 's') + ' to your user settings.');
+            render(writes.length === 0 ? 'Nothing to write: the values are the ones already saved.' : 'Saved ' + writes.length + ' setting' + (writes.length === 1 ? '' : 's') + (toFolder > 0 ? ' (' + toFolder + ' to the settings of this folder, the rest to your user settings).' : ' to your user settings.'));
         } else if (msg.kind === 'cancel') {
             p.dispose();
         } else if (msg.kind === 'openJson') {
