@@ -12,6 +12,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { registerAsmLink } from './asmlink';
 import {
     LanguageClient,
     LanguageClientOptions,
@@ -261,11 +262,13 @@ async function runOnAll(): Promise<void> {
 // 250 ms after the last change. planc writes the output to a file only (-o), so the text goes into a temporary folder and the
 // output is read back from there. $INCLUDE files are found from the folder of the PLANC file (-I) and planc.includePaths.
 // When planc refuses the text, the view shows its messages instead.
+// The ND-100 view is made with -g: its .stabn line marks stay in the text and give the highlight between the PLANC file and
+// the view (asmlink.ts). planc -g writes line information for the ND-100 only, so the ND-500 and C views have no highlight.
 
 interface PlancView { scheme: string; ending: string; language: string; args: string[]; what: string }
 const PLANC_VIEWS: PlancView[] = [
     { scheme: 'planc-nd500', ending: '.nd500.s', language: 'plaintext', args: ['--target', '500'], what: 'ND-500 assembly' },
-    { scheme: 'planc-nd100', ending: '.nd100.s', language: 'plaintext', args: ['--target', '100'], what: 'ND-100 assembly' },
+    { scheme: 'planc-nd100', ending: '.nd100.s', language: 'plaintext', args: ['-g', '--target', '100'], what: 'ND-100 assembly' },
     { scheme: 'planc-c', ending: '.c', language: 'c', args: ['--emit', 'c'], what: 'C code for the PC' }
 ];
 
@@ -346,6 +349,7 @@ export async function activatePlanc(context: vscode.ExtensionContext): Promise<v
     for (let i = 0; i < PLANC_VIEWS.length; i++) {
         const p = new PlancPreview(PLANC_VIEWS[i]);
         plancPreviews.push(p);
+        if (p.view.scheme === 'planc-nd100') registerAsmLink(p.view.scheme, 'planc-nd100');
         context.subscriptions.push(vscode.workspace.registerTextDocumentContentProvider(p.view.scheme, p));
     }
     const refreshAll = (d: vscode.TextDocument): void => {

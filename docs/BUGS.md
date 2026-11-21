@@ -4629,3 +4629,17 @@ The fourth one, an unused `run_root` in `tests/host/e2e_host.c`, was fixed the s
 
 Why it stays open: the tests run nd500x and nd100x, which are Linux programs, so on Windows they could only say "not here".
 Decide whether they are left out of the Windows build in CMake (with a message) or given a Windows branch.
+
+## P3 - `planc -g --target 100`: two places where the line marks are wrong (OPEN, found 2026-11-21)
+
+Found while building the editor's source-to-assembly highlight (vscode-npl/src/asmlines.ts); the test
+file is `vscode-npl/tests/data/planc/LINES.PLNC` and its saved output `LINES.nd100-g.s`.
+
+1. `INISTACK stack` (line 17 of that file) gets no line mark, so its code is counted with no source line
+   and the editor highlights nothing for that line.
+2. The mark written at ENDIF names the line of the IF (10), not the line of the ENDIF (12), so line 10
+   maps to two pieces of assembly, the second holding only labels.
+
+Both are in our compiler's ND-100 back end, not in the editor. The editor's map shows what the marks say;
+it is not changed to hide them. Fix in the back end, then save `LINES.nd100-g.s` again from the fixed
+compiler (one npm test re-runs `planc -g --target 100` and compares with that file).

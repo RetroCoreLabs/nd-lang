@@ -119,10 +119,13 @@ assembler listing with addresses and symbol names, or both); the assembly lines 
 highlighted; then debugging that steps in the source while the assembly follows. Order set by the owner: part 1, then part 2.
 
 Part 1 - views beside the source, with highlighting (shared work; per compiler only the line information):
-- [ ] 1c Line information from every compiler: PLANC ND-100 has it (`planc -g`); PLANC ND-500 (our back end writes none),
-      PLANC host C text (`#line`), NPL to MAC (not checked), C ND-100 and C ND-500 (both have it with -g, as stabs: docs/measurements/c-compilers-assembly-and-lines-2026-11-21.md).
+- [ ] 1c Line information from the compilers still without it in the views: PLANC ND-500 (our back end writes none),
+      PLANC to C for the PC (the text has `#line`, the view does not read it yet), NPL to MAC (not checked whether NPL
+      writes any). PLANC ND-100, C ND-100 and C ND-500 are read (vscode-npl/src/asmlines.ts). planc -g --target 100
+      writes no mark for `INISTACK`, so that line lights up nothing.
 - [ ] 1d The listing with addresses and symbols: MAC has one (NPL); whether nd100-as and nd500-as print one is not checked.
-- [ ] 1e The view follows the cursor: the assembly lines of the current source line highlighted, and the other way round.
+- [ ] 1e The view follows the cursor: done for PLANC ND-100, C ND-100 and C ND-500 (vscode-npl/src/asmlink.ts); the other
+      three views get it with their line information (1c).
 - Done when: for each language and machine with line information, moving the cursor in the source highlights its code.
 
 Part 2 - debugging, one machine at a time, ND-100 first (the owner may change the order):

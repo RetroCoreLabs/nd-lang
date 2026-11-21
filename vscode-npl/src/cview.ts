@@ -74,7 +74,7 @@ export function parseCProblems(machine: CMachine, text: string): CProblem[] {
 //   ND-100: ".stabn 68,0,LINE,LABEL" with LINE in decimal, the label on the next line;
 //   ND-500: ".stabd 0104,0,LINE" with LINE in OCTAL (a leading 0: line 8 is written 010).
 // Both write the mark BEFORE the code of that line. Gives each source line mark in the order it appears: the 1-based
-// line of the .s text and the source line it names. The view does not use it yet (step 1c of docs/TODO.md).
+// line of the .s text and the source line it names. The map for the highlight (asmlines.ts) is built from these.
 export interface CLineMark { asmLine: number; sourceLine: number }
 
 export function cLineMarks(machine: CMachine, asm: string): CLineMark[] {

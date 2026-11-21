@@ -522,6 +522,58 @@ function plancViewChecks() {
     fs.rmSync(dir, { recursive: true, force: true });
 }
 
+// The map between a source file and its assembly view (src/asmlines.ts), built from the real -g output of the three
+// compilers that write line information, saved as test data: tests/data/c/lines.c with nd100-nd-bsd-pcc -g -S
+// (lines.nd100-g.s) and nd500-cc -g -S (lines.nd500-g.s), tests/data/planc/LINES.PLNC with planc -g --target 100
+// (LINES.nd100-g.s). The expected ranges are read off those files by line number; both directions, a line with no code,
+// and the setup code before the first mark of a function (no line).
+function asmLineMapChecks() {
+    const a = require('../out/asmlines.js');
+    const data = path.join(__dirname, 'data');
+    const r = (map, line) => JSON.stringify(map.rangesOf(line).map((x) => [x.first, x.last]));
+    function cases(name, map, ranges, owners) {
+        for (let i = 0; i < ranges.length; i++) {
+            check(r(map, ranges[i][0]) === JSON.stringify(ranges[i][1]), name + ': source line ' + ranges[i][0] + ' is assembly ' + JSON.stringify(ranges[i][1]) + ' (' + r(map, ranges[i][0]) + ')');
+        }
+        for (let i = 0; i < owners.length; i++) {
+            check(map.sourceOf(owners[i][0]) === owners[i][1], name + ': assembly line ' + owners[i][0] + ' belongs to source line ' + owners[i][1] + ' (' + map.sourceOf(owners[i][0]) + ')');
+        }
+    }
+    const c100 = a.buildAsmLineMap('c-nd100', fs.readFileSync(path.join(data, 'c', 'lines.nd100-g.s'), 'latin1'));
+    cases('map C ND-100', c100,
+        [[3, [[33, 35], [36, 40]]],     // the opening brace: two marks
+         [4, [[41, 47]]],               // return a * 2
+         [5, [[48, 53]]],               // the closing brace, up to #ENDFTN, not into the head of sum
+         [6, []],                       // the empty line between the functions: no mark, no code
+         [17, [[122, 132]]],            // t = t + twice(i), and the label L271 before the next mark
+         [13, [[99, 101]]]],            // an empty line inside the loop: a mark and its label, no instruction
+        [[25, 0], [60, 0], [64, 0],     // the prologue before the first mark of each function: no line
+         [44, 4], [127, 17], [54, 0], [181, 22]]);
+    const c500 = a.buildAsmLineMap('c-nd500', fs.readFileSync(path.join(data, 'c', 'lines.nd500-g.s'), 'latin1'));
+    cases('map C ND-500', c500,
+        [[4, [[25, 28]]], [5, [[29, 31]]], [6, []], [11, [[43, 45]]], [17, [[60, 65]]], [20, [[76, 81]]]],
+        [[22, 0], [37, 0], [32, 0], [27, 4], [62, 17], [88, 22], [89, 0]]); // 22 and 37 are "ents" before the first mark
+    const p100text = fs.readFileSync(path.join(data, 'planc', 'LINES.nd100-g.s'), 'latin1');
+    const p100 = a.buildAsmLineMap('planc-nd100', p100text);
+    cases('map PLANC ND-100', p100,
+        [[6, [[18, 21]]],               // @ * 2 RETURN, up to the pointer words Lp0
+         [10, [[30, 34], [50, 53]]],    // IF ... THEN: the test, and a second mark planc writes at the ENDIF
+         [11, [[35, 49]]], [13, [[54, 68]]], [21, [[103, 109]]], [20, [[98, 102], [110, 120]]],
+         [17, []],                      // INISTACK stack: planc writes no mark for it
+         [19, []]],                     // an empty line
+        [[14, 0], [26, 0], [22, 0], [88, 0], [37, 11], [106, 21], [114, 20]]);
+    // planc of this repository still writes the same marks for LINES.PLNC
+    if (fs.existsSync(planc) || planc === 'planc') {
+        const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'asm-map-test-'));
+        const out = path.join(dir, 'LINES.nd100-g.s');
+        fs.copyFileSync(path.join(data, 'planc', 'LINES.PLNC'), path.join(dir, 'LINES.PLNC'));
+        const run = spawnSync(planc, ['-g', '--target', '100', 'LINES.PLNC', '-o', out], { cwd: dir, encoding: 'latin1' });
+        const now = fs.existsSync(out) ? fs.readFileSync(out, 'latin1') : '';
+        check(run.status === 0 && now === p100text, 'map PLANC ND-100: planc -g --target 100 writes LINES.nd100-g.s as saved (status ' + run.status + ')');
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+}
+
 // ---- 12. The ND-lang settings window (src/settingsview.ts): a file picked in the Windows dialog for a path inside WSL ----------
 // The paths are put together from pieces, so that no machine path stands in this file (tools/check-paths.sh).
 function settingsWindowChecks() {
@@ -721,6 +773,7 @@ function cChecks() {
 main().then(plancChecks).then(runnableChecks).then(settingsWindowChecks).then(plancViewChecks).then(allThreeChecks).then(runOnPcChecks).then(runOn500Checks).then(runOn100Checks).then(() => {
     hoverChecks();
     cChecks();
+    asmLineMapChecks();
     console.log(checks + ' checks, ' + failed + ' failed');
     process.exit(failed ? 1 : 0);
 }, (error) => {

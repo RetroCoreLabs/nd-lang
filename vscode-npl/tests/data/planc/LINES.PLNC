@@ -1,0 +1,25 @@
+MODULE lines
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, total
+
+ROUTINE INTEGER,INTEGER : twice
+  @ * 2 RETURN
+ENDROUTINE
+
+ROUTINE INTEGER,VOID : show
+  IF @ > 10 THEN
+    OUTPUT(1,'A',' big')
+  ENDIF
+  OUTPUT(1,'I6',@)
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  0 =: total
+
+  FOR n IN 1:5 DO
+    total + n twice =: total
+  ENDFOR
+  total show
+ENDROUTINE
+ENDMODULE

@@ -23,6 +23,7 @@ import { Hit, hoverFor, hoverNpl, hoverPlanc, loadHelp } from './hover';
 import { fixFor } from './fixes';
 import { activatePlanc, deactivatePlanc } from './planc';
 import { activateNdC } from './cbeside';
+import { activateAsmLink } from './asmlink';
 import { runnable } from './plancrun';
 import { registerSettingsWindow } from './settingsview';
 
@@ -451,6 +452,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         }));
     await startServer();
     registerSettingsWindow(context);
+    activateAsmLink(context);
     activateNdC(context);
     await activatePlanc(context);
 }

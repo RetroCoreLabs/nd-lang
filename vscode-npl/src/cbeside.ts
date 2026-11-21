@@ -11,12 +11,14 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { registerAsmLink } from './asmlink';
 import { CMachine, cAssemblyCommand, cAssemblyName, parseCProblems } from './cview';
 
-interface CView { machine: CMachine; scheme: string; ending: string; what: string }
+// format: the line marks of -g in the .s text (asmlines.ts), for the highlight between the C file and the view (asmlink.ts)
+interface CView { machine: CMachine; scheme: string; ending: string; what: string; format: 'c-nd100' | 'c-nd500' }
 const C_VIEWS: CView[] = [
-    { machine: 'nd100', scheme: 'ndc-nd100', ending: '.nd100.s', what: 'ND-100 assembly' },
-    { machine: 'nd500', scheme: 'ndc-nd500', ending: '.nd500.s', what: 'ND-500 assembly' }
+    { machine: 'nd100', scheme: 'ndc-nd100', ending: '.nd100.s', what: 'ND-100 assembly', format: 'c-nd100' },
+    { machine: 'nd500', scheme: 'ndc-nd500', ending: '.nd500.s', what: 'ND-500 assembly', format: 'c-nd500' }
 ];
 
 let problems: vscode.DiagnosticCollection | undefined;
@@ -26,12 +28,13 @@ function compilerOf(machine: CMachine): string {
     return vscode.workspace.getConfiguration('ndlang').get<string>('c.' + machine + '.compiler', fallback).trim() || fallback;
 }
 
-// Runs the compiler on the saved C file in a fresh temporary folder; gives the .s text, or the messages when there is none.
+// Runs the compiler on the saved C file in a fresh temporary folder, with -g so the .s text carries the line marks the
+// highlight reads (the marks stay in the view); gives the .s text, or the messages when there is none.
 // The problems of this machine replace the ones it gave before for the same file.
 function compile(view: CView, source: vscode.Uri): Promise<string> {
     const file = source.fsPath;
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ndc-view-'));
-    const line = cAssemblyCommand(compilerOf(view.machine), file, dir, process.platform === 'win32', false);
+    const line = cAssemblyCommand(compilerOf(view.machine), file, dir, process.platform === 'win32', true);
     return new Promise((resolve) => {
         childProcess.execFile(line.command, line.args, { cwd: line.cwd, encoding: 'latin1', windowsHide: true }, (err, stdout, stderr) => {
             try {
@@ -121,6 +124,7 @@ export function activateNdC(context: vscode.ExtensionContext): void {
     for (let i = 0; i < C_VIEWS.length; i++) {
         const p = new CPreview(C_VIEWS[i]);
         previews.push(p);
+        registerAsmLink(p.view.scheme, p.view.format);
         context.subscriptions.push(vscode.workspace.registerTextDocumentContentProvider(p.view.scheme, p));
     }
     context.subscriptions.push(
